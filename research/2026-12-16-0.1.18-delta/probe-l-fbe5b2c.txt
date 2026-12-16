@@ -1,0 +1,19 @@
+   Compiling rusterpret v0.1.18 ($TMPDIR/delta)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.98s
+     Running tests/acceptance.rs (target/debug/build/rusterpret/d3799ba5a6a28ae0/out/acceptance-d3799ba5a6a28ae0)
+
+running 1 test
+PROBE workspace pipe above, kill: 503 [compiler], while running [(3065713, "sh", "/bin/sh -c exec 3<&0; \"$@\" </dev/null 3<&- & cargo=$!; (while read -r line; do :; done <&3; kill -KILL 0) >/dev/null 2>&1 & guard=$!; exec 3<&-; wait \"$cargo\"; "), (3065714, "cargo", "/srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/cargo -Zallow-features= --config unstable.codegen-backend=false --config unst"), (3065715, "sh", "/bin/sh -c exec 3<&0; \"$@\" </dev/null 3<&- & cargo=$!; (while read -r line; do :; done <&3; kill -KILL 0) >/dev/null 2>&1 & guard=$!; exec 3<&-; wait \"$cargo\"; "), (3065718, "rusterpret", "$TMPDIR/delta/target/debug/rusterpret --worker /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe8")]
+PROBE workspace pipe above, kill: left []
+PROBE workspace pipe above, term: 503 [compiler], while running [(3065749, "sh", "/bin/sh -c exec 3<&0; \"$@\" </dev/null 3<&- & cargo=$!; (while read -r line; do :; done <&3; kill -KILL 0) >/dev/null 2>&1 & guard=$!; exec 3<&-; wait \"$cargo\"; "), (3065750, "cargo", "/srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/cargo -Zallow-features= --config unstable.codegen-backend=false --config unst"), (3065751, "sh", "/bin/sh -c exec 3<&0; \"$@\" </dev/null 3<&- & cargo=$!; (while read -r line; do :; done <&3; kill -KILL 0) >/dev/null 2>&1 & guard=$!; exec 3<&-; wait \"$cargo\"; "), (3065758, "rusterpret", "$TMPDIR/delta/target/debug/rusterpret --worker /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe8")]
+PROBE workspace pipe above, term: left []
+PROBE workspace pipe above, int: 503 [compiler], while running [(3065826, "sh", "/bin/sh -c exec 3<&0; \"$@\" </dev/null 3<&- & cargo=$!; (while read -r line; do :; done <&3; kill -KILL 0) >/dev/null 2>&1 & guard=$!; exec 3<&-; wait \"$cargo\"; "), (3065827, "cargo", "/srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/cargo -Zallow-features= --config unstable.codegen-backend=false --config unst"), (3065828, "sh", "/bin/sh -c exec 3<&0; \"$@\" </dev/null 3<&- & cargo=$!; (while read -r line; do :; done <&3; kill -KILL 0) >/dev/null 2>&1 & guard=$!; exec 3<&-; wait \"$cargo\"; "), (3065841, "rusterpret", "$TMPDIR/delta/target/debug/rusterpret --worker /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe8")]
+PROBE workspace pipe above, int: left []
+PROBE no hang, kill: 200 [], while running [(3065924, "rusterpret", "$TMPDIR/delta/target/debug/rusterpret --worker /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe8")]
+PROBE no hang, kill: left []
+PROBE no hang, term: 200 [], while running [(3066010, "rusterpret", "$TMPDIR/delta/target/debug/rusterpret --worker /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe8")]
+PROBE no hang, term: left []
+test probe_l_nothing_of_the_server_outlives_it ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 255 filtered out; finished in 13.69s
+

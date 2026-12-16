@@ -5,26 +5,11 @@ import sys
 
 
 class Mutations:
-    BASE = pathlib.Path("/srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f")
+    BASE = pathlib.Path("$TMPDIR")
     SOURCE = BASE / "delta/src/main.rs"
     ORIGINAL = BASE / "rv/delta-main.rs.orig"
     LOGS = BASE / "rv/delta-mutations"
     CASES = {
-        "paths-untaken": (
-            """const TAKEN: [&'static str; 3] = ["patch", "replace", "paths"];""",
-            """const TAKEN: [&'static str; 3] = ["patch", "replace", "replace"];""",
-            "paths_in_a_configuration",
-        ),
-        "guard-never-kills": (
-            """done <&3; kill -KILL 0)""",
-            """done <&3; :)""",
-            "cargo",
-        ),
-        "guard-outside-a-group": (
-            """            .process_group(0)\n""",
-            """""",
-            "cargo",
-        ),
         "stop-keeps-the-pipe": (
             """        drop(process);""",
             """        std::mem::forget(process);""",
@@ -34,6 +19,21 @@ class Mutations:
             """self.owns(serial, move |running| running.process = Some(pipe));""",
             """std::mem::forget(pipe);""",
             "cargo",
+        ),
+        "odd-not-asked": (
+            """        let odd = self.odd(root);""",
+            """        let odd: Vec<String> = Vec::new();""",
+            "a_named_pipe_in_the_place_of_a_file",
+        ),
+        "special-never": (
+            """fs::metadata(path).is_ok_and(|found| !found.is_file() && !found.is_dir())""",
+            """fs::metadata(path).is_ok_and(|found| false && !found.is_file())""",
+            "a_named_pipe_in_the_place_of_a_file",
+        ),
+        "api-names-the-path": (
+            """let finding = match self.bare && !inside {""",
+            """let finding = match false && !inside {""",
+            "a_named_pipe_in_the_place_of_a_file",
         ),
         "version-short-flag": (
             """const VERSION: [&'static str; 2] = ["--version", "-V"];""",

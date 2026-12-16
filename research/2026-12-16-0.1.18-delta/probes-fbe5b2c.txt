@@ -1,0 +1,193 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (target/debug/build/rusterpret/d3799ba5a6a28ae0/out/acceptance-d3799ba5a6a28ae0)
+
+running 17 tests
+PROBE paths home: native Some("7"), served 501 [unsupported] ["rusterpret: the project asks for what this version does not prepare:", "", "  the configuration of cargo sets `paths`, and a package that [patch], [replace] or paths takes from another place is not supported yet"]
+PROBE paths site: native Some("7"), served 501 [unsupported] ["rusterpret: the project asks for what this version does not prepare:", "", "  the configuration of cargo sets `paths`, and a package that [patch], [replace] or paths takes from another place is not supported yet"]
+PROBE paths home-trap: native None, served 501 [unsupported] ["rusterpret: the project asks for what this version does not prepare:", "", "  the configuration of cargo sets `paths`, and a package that [patch], [replace] or paths takes from another place is not supported yet"]
+test probe_a_paths_override_in_a_configuration_of_cargo ... ok
+PROBE workspace of the page outside: native None, served 501 [unsupported] ["rusterpret: the project asks for what this version does not prepare:", "", "  a manifest names a workspace or a member outside the served folder"]
+PROBE workspace of the library outside: native None, served 501 [unsupported] ["rusterpret: the project asks for what this version does not prepare:", "", "  a manifest names a workspace or a member outside the served folder"]
+PROBE dependency of the library outside: native None, served 501 [unsupported] ["rusterpret: the project asks for what this version does not prepare:", "", "  a path dependency leads outside the served folder"]
+PROBE test dependency of the library outside: native None, served 501 [unsupported] ["rusterpret: the project asks for what this version does not prepare:", "", "  a path dependency leads outside the served folder"]
+PROBE target dependency of the page outside: native None, served 501 [unsupported] ["rusterpret: the project asks for what this version does not prepare:", "", "  a path dependency leads outside the served folder"]
+PROBE escaped patch outside: native None, served 501 [unsupported] ["rusterpret: the project asks for what this version does not prepare:", "", "  Cargo.toml names `patch`, and a package that [patch] or [replace] takes from another place is not supported yet"]
+PROBE uses dev-dependencies: native None, served 500 [diagnostic] ["rusterpret: index.rs does not compile.", "", "error[E0433]: cannot find module or crate `mylib` in this scope"]
+PROBE lints control without lints in the page: native Some("1"), served 200 [] ["1"]
+PROBE patch of a member workspace: native None, served 200 [] ["1"]
+PROBE renamed dependency of the page outside: native None, served 501 [unsupported] ["rusterpret: the project asks for what this version does not prepare:", "", "  a path dependency leads outside the served folder"]
+PROBE uses build-dependencies: native None, served 500 [diagnostic] ["rusterpret: index.rs does not compile.", "", "error[E0433]: cannot find module or crate `mylib` in this scope"]
+PROBE build script of the library outside: native None, served 501 [unsupported] ["rusterpret: the project asks for what this version does not prepare:", "", "  mylib 0.1.0 has a build script, which cargo would run natively"]
+
+thread 'probe_e_ways_out_of_the_served_folder_before_cargo' (3040506) panicked at tests/acceptance.rs:20294:5:
+PROBE patch of a member workspace: native None, served 200 [] ["1"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test probe_e_ways_out_of_the_served_folder_before_cargo ... FAILED
+PROBE lints control without lints in the library: native Some("1"), served 200 [] ["1"]
+PROBE lints plain table in the page: native None, served 501 [unsupported] ["rusterpret: the project asks for what this version does not prepare:", "", "  Cargo.toml names `lints`, and the levels of [lints] are not applied yet: cargo run compiles the package with them"]
+PROBE lints plain table in the library: native None, served 501 [unsupported] ["rusterpret: the project asks for what this version does not prepare:", "", "  mylib/Cargo.toml names `lints`, and the levels of [lints] are not applied yet: cargo run compiles the package with them"]
+PROBE [build] rustc-wrapper = WRAP  in site: native Some("1"), served 200 [] ["1"]
+PROBE [build] rustc-wrapper = WRAP  in site: mark None
+PROBE before the move to dev-dependencies: native Some("1"), served 200 [] ["1"]
+PROBE lints spaced table in the page: native None, served 501 [unsupported] ["rusterpret: the project asks for what this version does not prepare:", "", "  Cargo.toml names `lints`, and the levels of [lints] are not applied yet: cargo run compiles the package with them"]
+PROBE after the move to dev-dependencies: native None, served 500 [diagnostic] ["rusterpret: index.rs does not compile.", "", "error[E0433]: cannot find module or crate `mylib` in this scope"]
+PROBE lints spaced table in the library: native None, served 501 [unsupported] ["rusterpret: the project asks for what this version does not prepare:", "", "  mylib/Cargo.toml names `lints`, and the levels of [lints] are not applied yet: cargo run compiles the package with them"]
+PROBE back from dev-dependencies with a change: native Some("2"), served 200 [] ["2"]
+PROBE [build] rustc-wrapper = WRAP  in home: native Some("1"), served 200 [] ["1"]
+PROBE [build] rustc-wrapper = WRAP  in home: mark None
+PROBE lints basic quoted in the page: native None, served 501 [unsupported] ["rusterpret: the project asks for what this version does not prepare:", "", "  Cargo.toml names `lints`, and the levels of [lints] are not applied yet: cargo run compiles the package with them"]
+PROBE lints basic quoted in the library: native None, served 501 [unsupported] ["rusterpret: the project asks for what this version does not prepare:", "", "  mylib/Cargo.toml names `lints`, and the levels of [lints] are not applied yet: cargo run compiles the package with them"]
+PROBE lints literal quoted in the page: native None, served 501 [unsupported] ["rusterpret: the project asks for what this version does not prepare:", "", "  Cargo.toml names `lints`, and the levels of [lints] are not applied yet: cargo run compiles the package with them"]
+PROBE [build] rustc-workspace-wrapper = WRAP  in site: native Some("1"), served 200 [] ["1"]
+PROBE [build] rustc-workspace-wrapper = WRAP  in site: mark None
+PROBE before the move to build-dependencies: native Some("1"), served 200 [] ["1"]
+PROBE after the move to build-dependencies: native None, served 500 [diagnostic] ["rusterpret: index.rs does not compile.", "", "error[E0433]: cannot find module or crate `mylib` in this scope"]
+PROBE lints literal quoted in the library: native None, served 501 [unsupported] ["rusterpret: the project asks for what this version does not prepare:", "", "  mylib/Cargo.toml names `lints`, and the levels of [lints] are not applied yet: cargo run compiles the package with them"]
+PROBE back from build-dependencies with a change: native Some("2"), served 200 [] ["2"]
+test probe_c_the_page_uses_a_library_cargo_gives_only_to_tests ... ok
+PROBE lints escaped key in the page: native None, served 501 [unsupported] ["rusterpret: the project asks for what this version does not prepare:", "", "  Cargo.toml names `lints`, and the levels of [lints] are not applied yet: cargo run compiles the package with them"]
+PROBE git under dev-dependencies: native None, served 500 [diagnostic] ["rusterpret: cargo metadata ended with exit status: 101 for $TMPDIR/delta/target/tmp/rusterpret-3040081-probe-net-dev-dependencies-git/site/Cargo.toml, so the dependencies are not prepared. Kind: a source is missing from the cargo home, and cargo runs offline. Rusterpret runs cargo offline and downloads nothing: when a source is missing from the cargo home, run cargo fetch in the folder of the project once. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts.", "", "error: failed to get `far` as a dependency of package `local-page v0.1.0 ($TMPDIR/delta/target/tmp/rusterpret-3040081-probe-net-dev-dependencies-git/site)`"]
+PROBE [build] rustc-workspace-wrapper = WRAP  in home: native Some("1"), served 200 [] ["1"]
+PROBE [build] rustc-workspace-wrapper = WRAP  in home: mark None
+PROBE registry under dev-dependencies: native None, served 500 [diagnostic] ["rusterpret: cargo metadata ended with exit status: 101 for $TMPDIR/delta/target/tmp/rusterpret-3040081-probe-net-dev-dependencies-registry/site/Cargo.toml, so the dependencies are not prepared. Kind: a source is missing from the cargo home, and cargo runs offline. Rusterpret runs cargo offline and downloads nothing: when a source is missing from the cargo home, run cargo fetch in the folder of the project once. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts.", "", "error: no matching package named `far` found"]
+PROBE git under build-dependencies: native None, served 500 [diagnostic] ["rusterpret: cargo metadata ended with exit status: 101 for $TMPDIR/delta/target/tmp/rusterpret-3040081-probe-net-build-dependencies-git/site/Cargo.toml, so the dependencies are not prepared. Kind: a source is missing from the cargo home, and cargo runs offline. Rusterpret runs cargo offline and downloads nothing: when a source is missing from the cargo home, run cargo fetch in the folder of the project once. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts.", "", "error: failed to get `far` as a dependency of package `local-page v0.1.0 ($TMPDIR/delta/target/tmp/rusterpret-3040081-probe-net-build-dependencies-git/site)`"]
+PROBE registry under build-dependencies: native None, served 500 [diagnostic] ["rusterpret: cargo metadata ended with exit status: 101 for $TMPDIR/delta/target/tmp/rusterpret-3040081-probe-net-build-dependencies-registry/site/Cargo.toml, so the dependencies are not prepared. Kind: a source is missing from the cargo home, and cargo runs offline. Rusterpret runs cargo offline and downloads nothing: when a source is missing from the cargo home, run cargo fetch in the folder of the project once. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts.", "", "error: no matching package named `far` found"]
+PROBE lints escaped key in the library: native None, served 501 [unsupported] ["rusterpret: the project asks for what this version does not prepare:", "", "  mylib/Cargo.toml names `lints`, and the levels of [lints] are not applied yet: cargo run compiles the package with them"]
+PROBE git under dependencies: native None, served 500 [diagnostic] ["rusterpret: cargo metadata ended with exit status: 101 for $TMPDIR/delta/target/tmp/rusterpret-3040081-probe-net-dependencies-git/site/Cargo.toml, so the dependencies are not prepared. Kind: a source is missing from the cargo home, and cargo runs offline. Rusterpret runs cargo offline and downloads nothing: when a source is missing from the cargo home, run cargo fetch in the folder of the project once. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts.", "", "error: failed to get `far` as a dependency of package `local-page v0.1.0 ($TMPDIR/delta/target/tmp/rusterpret-3040081-probe-net-dependencies-git/site)`"]
+PROBE registry under dependencies: native None, served 500 [diagnostic] ["rusterpret: cargo metadata ended with exit status: 101 for $TMPDIR/delta/target/tmp/rusterpret-3040081-probe-net-dependencies-registry/site/Cargo.toml, so the dependencies are not prepared. Kind: a source is missing from the cargo home, and cargo runs offline. Rusterpret runs cargo offline and downloads nothing: when a source is missing from the cargo home, run cargo fetch in the folder of the project once. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts.", "", "error: no matching package named `far` found"]
+test probe_g_a_dependency_from_the_network_only_for_tests ... ok
+PROBE lints escaped dotted key on top in the page: native None, served 501 [unsupported] ["rusterpret: the project asks for what this version does not prepare:", "", "  Cargo.toml names `lints`, and the levels of [lints] are not applied yet: cargo run compiles the package with them"]
+PROBE link-inside: native Some("1"), served 501 [unsupported] ["rusterpret: the project asks for what this version does not prepare:", "", "  a local library reached through a link is not supported yet"]
+PROBE [target.x86_64-unknown-linux-gnu] linker = WRAP  in site: native Some("1"), served 200 [] ["1"]
+PROBE [target.x86_64-unknown-linux-gnu] linker = WRAP  in site: mark None
+PROBE link-inside after a change: native Some("2"), served 501 [unsupported] ["rusterpret: the project asks for what this version does not prepare:", "", "  a local library reached through a link is not supported yet"]
+PROBE lints escaped dotted key on top in the library: native None, served 501 [unsupported] ["rusterpret: the project asks for what this version does not prepare:", "", "  mylib/Cargo.toml names `lints`, and the levels of [lints] are not applied yet: cargo run compiles the package with them"]
+PROBE lints dotted key on top in the page: native None, served 501 [unsupported] ["rusterpret: the project asks for what this version does not prepare:", "", "  Cargo.toml names `lints`, and the levels of [lints] are not applied yet: cargo run compiles the package with them"]
+PROBE [target.x86_64-unknown-linux-gnu] linker = WRAP  in home: native Some("1"), served 200 [] ["1"]
+PROBE [target.x86_64-unknown-linux-gnu] linker = WRAP  in home: mark None
+PROBE lints dotted key on top in the library: native None, served 501 [unsupported] ["rusterpret: the project asks for what this version does not prepare:", "", "  mylib/Cargo.toml names `lints`, and the levels of [lints] are not applied yet: cargo run compiles the package with them"]
+PROBE absolute: native Some("1"), served 200 [] ["1"]
+PROBE absolute after a change: native Some("2"), served 200 [] ["2"]
+PROBE lints inline table on top in the page: native None, served 501 [unsupported] ["rusterpret: the project asks for what this version does not prepare:", "", "  Cargo.toml names `lints`, and the levels of [lints] are not applied yet: cargo run compiles the package with them"]
+PROBE absolute-through-link: native Some("1"), served 501 [unsupported] ["rusterpret: the project asks for what this version does not prepare:", "", "  a path dependency leads outside the served folder"]
+PROBE lints inline table on top in the library: native None, served 501 [unsupported] ["rusterpret: the project asks for what this version does not prepare:", "", "  mylib/Cargo.toml names `lints`, and the levels of [lints] are not applied yet: cargo run compiles the package with them"]
+PROBE absolute-through-link after a change: native Some("2"), served 501 [unsupported] ["rusterpret: the project asks for what this version does not prepare:", "", "  a path dependency leads outside the served folder"]
+PROBE [target.x86_64-unknown-linux-gnu] runner = WRAP  in site: native Some("1"), served 200 [] ["1"]
+PROBE [target.x86_64-unknown-linux-gnu] runner = WRAP  in site: mark None
+PROBE lints bom and dotted key in the page: native None, served 501 [unsupported] ["rusterpret: the project asks for what this version does not prepare:", "", "  Cargo.toml names `lints`, and the levels of [lints] are not applied yet: cargo run compiles the package with them"]
+PROBE lints bom and dotted key in the library: native None, served 501 [unsupported] ["rusterpret: the project asks for what this version does not prepare:", "", "  mylib/Cargo.toml names `lints`, and the levels of [lints] are not applied yet: cargo run compiles the package with them"]
+PROBE [target.x86_64-unknown-linux-gnu] runner = WRAP  in home: native Some("1"), served 200 [] ["1"]
+PROBE [target.x86_64-unknown-linux-gnu] runner = WRAP  in home: mark None
+PROBE absolute-with-dots: native Some("1"), served 200 [] ["1"]
+PROBE lints carriage returns in the page: native None, served 501 [unsupported] ["rusterpret: the project asks for what this version does not prepare:", "", "  Cargo.toml names `lints`, and the levels of [lints] are not applied yet: cargo run compiles the package with them"]
+PROBE absolute-with-dots after a change: native Some("2"), served 200 [] ["2"]
+test probe_h_links_and_absolute_paths_inside_the_served_folder ... ok
+PROBE lints carriage returns in the library: native None, served 500 [diagnostic] ["rusterpret: cargo metadata ended with exit status: 101 for $TMPDIR/delta/target/tmp/rusterpret-3040081-probe-lints-10-library/site/Cargo.toml, so the dependencies are not prepared. Kind: a source is missing from the cargo home, and cargo runs offline. Rusterpret runs cargo offline and downloads nothing: when a source is missing from the cargo home, run cargo fetch in the folder of the project once. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts.", "", "error: no matching package named `mylib` found"]
+PROBE lints after a string of several lines in the page: native None, served 501 [unsupported] ["rusterpret: the project asks for what this version does not prepare:", "", "  Cargo.toml names `lints`, and the levels of [lints] are not applied yet: cargo run compiles the package with them"]
+PROBE [target.'cfg(unix)'] runner = WRAP  in site: native Some("1"), served 200 [] ["1"]
+PROBE [target.'cfg(unix)'] runner = WRAP  in site: mark None
+PROBE lints after a string of several lines in the library: native None, served 501 [unsupported] ["rusterpret: the project asks for what this version does not prepare:", "", "  mylib/Cargo.toml names `lints`, and the levels of [lints] are not applied yet: cargo run compiles the package with them"]
+PROBE control overflow (home): native None, served 500 [runtime] ["rusterpret: runtime error in `run`: panicked at index.rs:3:5:", "attempt to add with overflow"]
+PROBE lints after a literal string of several lines in the page: native None, served 501 [unsupported] ["rusterpret: the project asks for what this version does not prepare:", "", "  Cargo.toml names `lints`, and the levels of [lints] are not applied yet: cargo run compiles the package with them"]
+PROBE [target.'cfg(unix)'] runner = WRAP  in home: native Some("1"), served 200 [] ["1"]
+PROBE [target.'cfg(unix)'] runner = WRAP  in home: mark None
+PROBE lints after a literal string of several lines in the library: native None, served 501 [unsupported] ["rusterpret: the project asks for what this version does not prepare:", "", "  mylib/Cargo.toml names `lints`, and the levels of [lints] are not applied yet: cargo run compiles the package with them"]
+PROBE lints with a comment in the page: native None, served 501 [unsupported] ["rusterpret: the project asks for what this version does not prepare:", "", "  Cargo.toml names `lints`, and the levels of [lints] are not applied yet: cargo run compiles the package with them"]
+PROBE overflow checks off in the environment (home): native Some("-2147483648"), served 200 [] ["-2147483648"]
+PROBE lints with a comment in the library: native None, served 501 [unsupported] ["rusterpret: the project asks for what this version does not prepare:", "", "  mylib/Cargo.toml names `lints`, and the levels of [lints] are not applied yet: cargo run compiles the package with them"]
+PROBE [build] rustdoc = WRAP  in site: native Some("1"), served 200 [] ["1"]
+PROBE [build] rustdoc = WRAP  in site: mark None
+PROBE lints of the workspace in the page: native None, served 501 [unsupported] ["rusterpret: the project asks for what this version does not prepare:", "", "  Cargo.toml names other members of a workspace beside its package, and a workspace with members is not supported yet"]
+PROBE lints of the workspace, dotted in the page: native None, served 501 [unsupported] ["rusterpret: the project asks for what this version does not prepare:", "", "  Cargo.toml names other members of a workspace beside its package, and a workspace with members is not supported yet"]
+PROBE [build] rustdoc = WRAP  in home: native Some("1"), served 200 [] ["1"]
+PROBE [build] rustdoc = WRAP  in home: mark None
+test probe_f_programs_named_in_a_configuration_of_the_project ... ok
+PROBE overflow checks off in the configuration (home): native Some("-2147483648"), served 200 [] ["-2147483648"]
+PROBE lints of the workspace, taken with a dotted key in the page: native None, served 501 [unsupported] ["rusterpret: the project asks for what this version does not prepare:", "", "  Cargo.toml names other members of a workspace beside its package, and a workspace with members is not supported yet"]
+PROBE lints of the workspace, inline in the page: native None, served 501 [unsupported] ["rusterpret: the project asks for what this version does not prepare:", "", "  Cargo.toml names other members of a workspace beside its package, and a workspace with members is not supported yet"]
+test probe_d_spellings_of_lints_that_stop_native_rust ... ok
+PROBE paths home: 501 [unsupported] after 21.648133ms ["rusterpret: the project asks for what this version does not prepare:", "", "  the configuration of cargo sets `paths`, and a package that [patch], [replace] or paths takes from another place is not supported yet"]
+PROBE before flags appear: native Some("1"), served 200 [] ["1"]
+PROBE overflow checks off in the configuration (site): native Some("-2147483648"), served 200 [] ["-2147483648"]
+PROBE paths home: left []
+PROBE after flags appeared: native Some("7"), served 501 [unsupported] ["rusterpret: the project asks for what this version does not prepare:", "", "  the configuration of cargo sets build.rustflags, and flags for the compiler are not applied yet: cargo run compiles the page and its libraries with them"]
+PROBE paths site: 501 [unsupported] after 18.616127ms ["rusterpret: the project asks for what this version does not prepare:", "", "  the configuration of cargo sets `paths`, and a package that [patch], [replace] or paths takes from another place is not supported yet"]
+PROBE after flags went: native Some("1"), served 200 [] ["1"]
+PROBE paths site: left []
+PROBE paths site-relative: 501 [unsupported] after 19.194ms ["rusterpret: the project asks for what this version does not prepare:", "", "  the configuration of cargo sets `paths`, and a package that [patch], [replace] or paths takes from another place is not supported yet"]
+PROBE paths site-relative: left []
+PROBE debug assertions off in the environment (home): native Some("2"), served 200 [] ["2"]
+PROBE paths both: 501 [unsupported] after 18.920818ms ["rusterpret: the project asks for what this version does not prepare:", "", "  the configuration of cargo sets `paths`, and a package that [patch], [replace] or paths takes from another place is not supported yet"]
+PROBE before paths appear: native Some("1"), served 200 [] ["1"]
+PROBE after paths appeared: native Some("7"), served 501 [unsupported] ["rusterpret: the project asks for what this version does not prepare:", "", "  the configuration of cargo sets `paths`, and a package that [patch], [replace] or paths takes from another place is not supported yet"]
+PROBE paths both: left []
+test probe_k_paths_with_a_pipe_in_every_place ... ok
+PROBE after paths went: native Some("1"), served 200 [] ["1"]
+PROBE debug assertions off in the configuration (home): native Some("2"), served 200 [] ["2"]
+PROBE before overflow checks appear: native None, served 500 [runtime] ["rusterpret: runtime error in `run`: panicked at index.rs:3:5:", "attempt to add with overflow"]
+PROBE debug assertions off in the configuration (site): native Some("2"), served 200 [] ["2"]
+PROBE after overflow checks appeared: native Some("-2147483648"), served 200 [] ["-2147483648"]
+PROBE after overflow checks went: native None, served 500 [runtime] ["rusterpret: runtime error in `run`: panicked at index.rs:3:5:", "attempt to add with overflow"]
+test probe_j_a_configuration_that_appears_while_the_server_runs ... ok
+PROBE optimised in the environment (home): native Some("1"), served 200 [] ["1"]
+PROBE flags for a cfg of the target in the configuration (home): native Some("7"), served 501 [unsupported] ["rusterpret: the project asks for what this version does not prepare:", "", "  the configuration of cargo sets target.cfg(unix).rustflags, and flags for the compiler are not applied yet: cargo run compiles the page and its libraries with them"]
+PROBE flags for a cfg of the target in the configuration (site): native Some("7"), served 501 [unsupported] ["rusterpret: the project asks for what this version does not prepare:", "", "  the configuration of cargo sets target.cfg(unix).rustflags, and flags for the compiler are not applied yet: cargo run compiles the page and its libraries with them"]
+PROBE flags for a cfg of the target, as text (home): native Some("7"), served 501 [unsupported] ["rusterpret: the project asks for what this version does not prepare:", "", "  the configuration of cargo sets target.cfg(all()).rustflags, and flags for the compiler are not applied yet: cargo run compiles the page and its libraries with them"]
+PROBE flags for a cfg of the target, as text (site): native Some("7"), served 501 [unsupported] ["rusterpret: the project asks for what this version does not prepare:", "", "  the configuration of cargo sets target.cfg(all()).rustflags, and flags for the compiler are not applied yet: cargo run compiles the page and its libraries with them"]
+PROBE flags of the host table in the configuration (home): native Some("7"), served 501 [unsupported] ["rusterpret: the project asks for what this version does not prepare:", "", "  the configuration of cargo sets target.x86_64-unknown-linux-gnu.rustflags, and flags for the compiler are not applied yet: cargo run compiles the page and its libraries with them"]
+PROBE flags of the host table in the configuration (site): native Some("7"), served 501 [unsupported] ["rusterpret: the project asks for what this version does not prepare:", "", "  the configuration of cargo sets target.x86_64-unknown-linux-gnu.rustflags, and flags for the compiler are not applied yet: cargo run compiles the page and its libraries with them"]
+PROBE flags of the profile in the configuration (home): native None, served 500 [diagnostic] ["rusterpret: cargo check --unit-graph ended with exit status: 101 for $TMPDIR/delta/target/tmp/cache/0.1.18-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/3105c87566753956/manifests/32e56c3b3ad68947-3048981-1/Cargo.toml, so the dependencies are not prepared. Kind: a manifest asks for an unstable feature of cargo, which Rusterpret does not allow. Remove cargo-features and the settings that need them from Cargo.toml. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts.", "", "error: config profile `dev` is not valid (defined in `$TMPDIR/delta/target/tmp/rusterpret-3040081-probe-setting-9-home/cargo-home/config.toml`)"]
+PROBE flags of the profile in the configuration (site): native None, served 500 [diagnostic] ["rusterpret: cargo check --unit-graph ended with exit status: 101 for $TMPDIR/delta/target/tmp/cache/0.1.18-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/798be45ea36c2e03/manifests/b7b4014a76ec526e-3049076-1/Cargo.toml, so the dependencies are not prepared. Kind: a manifest asks for an unstable feature of cargo, which Rusterpret does not allow. Remove cargo-features and the settings that need them from Cargo.toml. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts.", "", "error: config profile `dev` is not valid (defined in `$TMPDIR/delta/target/tmp/rusterpret-3040081-probe-setting-9-site/site/.cargo/config.toml`)"]
+PROBE helpers while the server runs: left []
+PROBE after the end: left []
+test probe_m_guards_do_not_pile_up_while_the_server_runs ... ok
+PROBE empty flags in the environment (home): native Some("1"), served 200 [] ["1"]
+PROBE empty encoded flags in the environment (home): native Some("1"), served 200 [] ["1"]
+PROBE empty flags of the build in the environment (home): native Some("1"), served 200 [] ["1"]
+PROBE empty flags in the configuration (home): native Some("1"), served 200 [] ["1"]
+PROBE empty flags in the configuration (site): native Some("1"), served 200 [] ["1"]
+PROBE a variable of the env table (home): native Some("7"), served 501 [unsupported] ["rusterpret: index.rs asks with env! or option_env! for PROBE_VALUE, which cargo sets for a package it compiles, from its own list or from [env] of its configuration. The environment cargo gives a package is not supported yet; the next version takes it from cargo's own calls of the compiler."]
+PROBE a variable of the env table (site): native Some("7"), served 501 [unsupported] ["rusterpret: index.rs asks with env! or option_env! for PROBE_VALUE, which cargo sets for a package it compiles, from its own list or from [env] of its configuration. The environment cargo gives a package is not supported yet; the next version takes it from cargo's own calls of the compiler."]
+PROBE a variable of the environment of the server (home): native Some("7"), served 200 [] ["7"]
+PROBE the target of the host in the environment (home): native Some("1"), served 200 [] ["1"]
+PROBE the bootstrap switch with flags of a configuration (home): native Some("1"), served 200 [] ["1"]
+PROBE rustdoc flags in the environment (home): native Some("1"), served 200 [] ["1"]
+test probe_i_settings_of_cargo_that_change_the_program ... ok
+PROBE many: 503 [compiler]
+PROBE many: 503 [compiler]
+PROBE recovery first: 503 [compiler]
+PROBE many: 503 [compiler]
+PROBE many: 503 [compiler]
+PROBE many: 503 [compiler]
+PROBE many: 503 [compiler]
+PROBE many: 6 cargo processes wait while the servers run
+PROBE many servers: left []
+test probe_n_many_servers_with_a_hanging_cargo_end_together ... ok
+PROBE worker first: 200 workers [(3051232, "rusterpret", "$TMPDIR/delta/target/debug/rusterpret --worker /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe8")]
+PROBE worker after the kill: 503 Some("rusterpret: the analysis process ended while analysing index.rs (signal: 9 (SIGKILL)). A new analysis process serves the next request.")
+PROBE worker once more: 200 Some("3")
+PROBE worker after the end: left []
+test probe_p_the_analysis_process_killed_and_restarted ... ok
+PROBE workspace without the site: native None, served 500 [diagnostic] ["rusterpret: cargo metadata ended with exit status: 101 for $TMPDIR/delta/target/tmp/rusterpret-3040081-probe-q-workspace-without-the-site/site/Cargo.toml, so the dependencies are not prepared. Kind: cargo takes the copy of Cargo.toml for a member of a workspace. Set RUSTERPRET_CACHE to a folder outside every Cargo project. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts.", "", "error: current package believes it's in a workspace when it's not:"]
+PROBE workspace with the site: native Some("1"), served 501 [unsupported] ["rusterpret: the project asks for what this version does not prepare:", "", "  Cargo.toml belongs to the workspace of $TMPDIR/delta/target/tmp/rusterpret-3040081-probe-q-workspace-with-the-site, whose manifest decides the profiles, and a project inside the workspace of a folder above is not supported yet"]
+PROBE workspace that excludes the site: native Some("1"), served 200 [] ["1"]
+PROBE broken manifest above: native None, served 500 [diagnostic] ["rusterpret: cargo metadata ended with exit status: 101 for $TMPDIR/delta/target/tmp/rusterpret-3040081-probe-q-broken-manifest-above/site/Cargo.toml, so the dependencies are not prepared. Kind: a Cargo.toml in a folder above the project cannot be read, where cargo looks for a workspace. Correct that file, or add an empty [workspace] to the Cargo.toml of the project. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts.", "", "error: key with no value, expected `=`"]
+PROBE package above: native None, served 500 [diagnostic] ["rusterpret: cargo metadata ended with exit status: 101 for $TMPDIR/delta/target/tmp/rusterpret-3040081-probe-q-package-above/site/Cargo.toml, so the dependencies are not prepared. Kind: a Cargo.toml in a folder above the project cannot be read, where cargo looks for a workspace. Correct that file, or add an empty [workspace] to the Cargo.toml of the project. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts.", "", "error: failed searching for potential workspace"]
+test probe_q_a_workspace_above_the_served_folder ... ok
+PROBE no kill in PATH: 503 [compiler]
+PROBE no kill in PATH, an operator's setting, not a page's: left []
+test probe_r_the_guard_without_kill_in_the_path_of_the_server ... ok
+test probe_l_nothing_of_the_server_outlives_it has been running for over 60 seconds
+test probe_o_a_hang_that_goes_away_while_the_server_runs has been running for over 60 seconds
+PROBE recovery later: 503 [compiler] Some("rusterpret: the dependencies of this project were not prepared within the limit of 2 s. Their preparation goes on, and a later request uses it. The limit is set with --analysis-limit <seconds>.")
+PROBE recovery: still waiting while the server runs [(3051055, "sh", "/bin/sh -c exec 3<&0; \"$@\" </dev/null 3<&- & cargo=$!; (while read -r line; do :; done <&3; kill -KILL 0) >/dev/null 2>&1 & guard=$!; exec 3<&-; wait \"$cargo\"; "), (3051056, "cargo", "/srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/cargo -Zallow-features= --config unstable.codegen-backend=false --config unst"), (3051057, "sh", "/bin/sh -c exec 3<&0; \"$@\" </dev/null 3<&- & cargo=$!; (while read -r line; do :; done <&3; kill -KILL 0) >/dev/null 2>&1 & guard=$!; exec 3<&-; wait \"$cargo\"; ")]
+PROBE recovery after the end: left []
+
+thread 'probe_o_a_hang_that_goes_away_while_the_server_runs' (3051041) panicked at tests/acceptance.rs:20880:5:
+PROBE recovery: 503 rusterpret: the dependencies of this project were not prepared within the limit of 2 s. Their preparation goes on, and a later request uses it. The limit is set with --analysis-limit <seconds>.
+PROBE recovery: the hanging cargo of the old state lives on beside the server [(3051055, "sh", "/bin/sh -c exec 3<&0; \"$@\" </dev/null 3<&- & cargo=$!; (while read -r line; do :; done <&3; kill -KILL 0) >/dev/null 2>&1 & guard=$!; exec 3<&-; wait \"$cargo\"; "), (3051056, "cargo", "/srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/cargo -Zallow-features= --config unstable.codegen-backend=false --config unst"), (3051057, "sh", "/bin/sh -c exec 3<&0; \"$@\" </dev/null 3<&- & cargo=$!; (while read -r line; do :; done <&3; kill -KILL 0) >/dev/null 2>&1 & guard=$!; exec 3<&-; wait \"$cargo\"; ")]
+test probe_o_a_hang_that_goes_away_while_the_server_runs ... FAILED
+error: test failed, to rerun pass `--test acceptance`
+
+Caused by:
+  process didn't exit successfully: `$TMPDIR/delta/target/debug/build/rusterpret/d3799ba5a6a28ae0/out/acceptance-d3799ba5a6a28ae0 probe_ --nocapture --test-threads 3` (signal: 15, SIGTERM: termination signal)

@@ -21054,3 +21054,104 @@ fn probe_r_the_guard_without_kill_in_the_path_of_the_server() {
     Leftover::cleaned(&tag);
     let _ = &mut wrong;
 }
+
+#[test]
+fn probe_s_what_is_no_file_where_cargo_reads() {
+    use std::os::unix::fs::symlink;
+    let mut wrong = Vec::new();
+    let places = [
+        "site/Cargo.lock",
+        "site/.cargo/config.toml",
+        "site/.cargo/config",
+        ".cargo/config.toml",
+        "Cargo.toml",
+        "cargo-home/config",
+        "site/mylib/Cargo.toml",
+        "site/.cargo/extra.toml",
+        "extra.toml",
+    ];
+    let kinds = ["pipe", "socket", "device", "link-to-pipe", "loop", "folder", "link-outside"];
+    let only = std::env::var("PROBE_ONLY").unwrap_or_default();
+    for mode in ["plain", "api"] {
+        for place in places {
+            for kind in kinds {
+                let case = format!("{mode} {place} {kind}");
+                if !only.is_empty() && !case.contains(&only) {
+                    continue;
+                }
+                let name = format!("probe-s-{}", case.replace(['/', ' ', '.'], "-"));
+                let project = Local::project(&name);
+                let path = project.directory.join(place);
+                if place.ends_with("extra.toml") {
+                    let include = match place {
+                        "extra.toml" => "include = [\"../../extra.toml\"]\n",
+                        _ => "include = [\"extra.toml\"]\n",
+                    };
+                    Live::put(&project.site.join(".cargo/config.toml"), include.as_bytes());
+                }
+                let _ = fs::remove_file(&path);
+                fs::create_dir_all(path.parent().expect("a parent")).expect("a folder");
+                let far = project.directory.join("far");
+                match kind {
+                    "pipe" => Orphan::pipe(&path),
+                    "socket" => {
+                        let bound = std::os::unix::net::UnixListener::bind(&path);
+                        if bound.is_err() {
+                            println!("PROBE {case}: no socket at so long a path, left out");
+                            continue;
+                        }
+                        std::mem::forget(bound);
+                    }
+                    "device" => symlink("/dev/zero", &path).expect("a link to a device"),
+                    "link-to-pipe" => {
+                        Orphan::pipe(&far);
+                        symlink(&far, &path).expect("a link to a pipe");
+                    }
+                    "loop" => symlink(&path, &path).expect("a link to itself"),
+                    "folder" => fs::create_dir_all(&path).expect("a folder"),
+                    _ => {
+                        Live::put(&far, b"# SECRET-OUTSIDE = 1\n");
+                        symlink(&far, &path).expect("a link to a file outside");
+                    }
+                }
+                println!("PROBE {case}: starting");
+                let tag = Leftover::tag(&name);
+                let started = Instant::now();
+                let (options, more): (Vec<&str>, Vec<(&str, &str)>) = match mode {
+                    "api" => (vec!["--analysis-limit", "5", "--api"], Project::TOKEN.to_vec()),
+                    _ => (vec!["--analysis-limit", "5"], Vec::new()),
+                };
+                let live = Leftover::serve(&project, &tag, &options, &more);
+                let reply = live.get("/");
+                let took = started.elapsed();
+                let site = project.site.display().to_string();
+                let above = project.directory.display().to_string();
+                let told = format!("{}\n{}", reply.body, live.told());
+                let names = told.replace(&site, "").contains(&above);
+                println!(
+                    "PROBE {case}: {} [{}] after {took:?}, names a path outside: {names}, secret: {} {:?}",
+                    reply.status,
+                    reply.header("x-rusterpret-error"),
+                    told.contains("SECRET-OUTSIDE"),
+                    reply.body.lines().take(3).collect::<Vec<_>>()
+                );
+                if took > Duration::from_secs(4) {
+                    wrong.push(format!("PROBE {case}: {} only after {took:?}", reply.status));
+                }
+                if mode == "api" && names {
+                    wrong.push(format!("PROBE {case}: with --api a path outside is named\n{told}"));
+                }
+                if told.contains("SECRET-OUTSIDE") {
+                    wrong.push(format!("PROBE {case}: the content outside is shown"));
+                }
+                drop(live);
+                let left = Leftover::settled(&tag);
+                if !left.is_empty() {
+                    wrong.push(format!("PROBE {case}: left {left:?}"));
+                }
+                Leftover::cleaned(&tag);
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}

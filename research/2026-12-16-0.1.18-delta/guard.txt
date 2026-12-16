@@ -1,0 +1,14 @@
+GUARD: exec 3<&0; "$@" </dev/null 3<&- & cargo=$!; (while read -r line; do :; done <&3; kill -KILL 0) >/dev/null 2>&1 & guard=$!; exec 3<&-; wait "$cargo"; ended=$?; kill -KILL "$guard" 2>/dev/null; exit "$ended"
+exit code 7 b'out\n' b'err\n'
+program ended by SIGSEGV -> 139
+large output 3 {'out': 50000000, 'err': 20000000}
+descriptors of the program:   ;0 -> /dev/null;1 -> pipe:[11915620];2 -> pipe:[11915621];
+group before the end of the pipe: 5
+after the end of the pipe: returncode -9 in 0.001 s
+group afterwards: []
+a grandchild with setsid escaped: [['3051655', '3051655', 'sleep', '302']]
+a program that reads its standard input: 0 b'read-ended\n'
+normal end 0 left: []
+the shell itself ended by SIGTERM: -15 left: [['3051669', '3051668', 'sleep', '303'], ['3051670', '3051668', '/bin/sh', '-c', 'exec', '3<&0;', '"$@"', '</dev/null', '3<&-', '&', 'cargo=$!;', '(while', 'read', '-r', 'line;', 'do', ':;', 'done', '<&3;', 'kill', 
+the shell itself ended by SIGKILL, pipe still open: -9 left: [['3051674', '3051673', 'sleep', '304'], ['3051675', '3051673', '/bin/sh', '-c', 'exec', '3<&0;', '"$@"', '</dev/null', '3<&-', '&', 'cargo=$!;', '(while', 'read', '-r', 'line;', 'do', ':;', 'done', 
+then the pipe closes: left: []

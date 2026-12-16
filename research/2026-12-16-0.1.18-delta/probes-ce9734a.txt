@@ -1,0 +1,315 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (target/debug/build/rusterpret/d3799ba5a6a28ae0/out/acceptance-d3799ba5a6a28ae0)
+
+running 9 tests
+PROBE workspace pipe above, kill: 501 [unsupported], while running [(3149514, "rusterpret", "$TMPDIR/delta/target/debug/rusterpret --worker /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe8")]
+PROBE paths home: 501 [unsupported] after 21.05602ms ["rusterpret: the project asks for what this version does not prepare:", "", "  the configuration of cargo sets `paths`, and a package that [patch], [replace] or paths takes from another place is not supported yet"]
+PROBE paths home: left []
+PROBE paths site: 501 [unsupported] after 20.298596ms ["rusterpret: the project asks for what this version does not prepare:", "", "  the configuration of cargo sets `paths`, and a package that [patch], [replace] or paths takes from another place is not supported yet"]
+PROBE workspace pipe above, kill: left []
+PROBE workspace pipe above, term: 501 [unsupported], while running [(3149688, "rusterpret", "$TMPDIR/delta/target/debug/rusterpret --worker /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe8")]
+PROBE paths site: left []
+PROBE paths site-relative: 501 [unsupported] after 18.978357ms ["rusterpret: the project asks for what this version does not prepare:", "", "  the configuration of cargo sets `paths`, and a package that [patch], [replace] or paths takes from another place is not supported yet"]
+PROBE workspace pipe above, term: left []
+PROBE workspace pipe above, int: 501 [unsupported], while running [(3149791, "rusterpret", "$TMPDIR/delta/target/debug/rusterpret --worker /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe8")]
+PROBE paths site-relative: left []
+PROBE paths both: 501 [unsupported] after 19.714163ms ["rusterpret: the project asks for what this version does not prepare:", "", "  the configuration of cargo sets `paths`, and a package that [patch], [replace] or paths takes from another place is not supported yet"]
+PROBE workspace pipe above, int: left []
+PROBE paths both: left []
+test probe_k_paths_with_a_pipe_in_every_place ... ok
+PROBE many: 501 [unsupported]
+PROBE many: 501 [unsupported]
+PROBE many: 501 [unsupported]
+PROBE many: 501 [unsupported]
+PROBE many: 501 [unsupported]
+PROBE many: 501 [unsupported]
+PROBE many: 0 cargo processes wait while the servers run
+PROBE many servers: left []
+test probe_n_many_servers_with_a_hanging_cargo_end_together ... ok
+PROBE recovery first: 501 [unsupported]
+PROBE no hang, kill: 200 [], while running [(3150251, "rusterpret", "$TMPDIR/delta/target/debug/rusterpret --worker /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe8")]
+PROBE no hang, kill: left []
+PROBE helpers while the server runs: left []
+PROBE recovery later: 200 [] Some("1")
+PROBE recovery: still waiting while the server runs []
+PROBE after the end: left []
+test probe_m_guards_do_not_pile_up_while_the_server_runs ... ok
+PROBE recovery after the end: left []
+test probe_o_a_hang_that_goes_away_while_the_server_runs ... ok
+PROBE workspace without the site: native None, served 500 [diagnostic] ["rusterpret: cargo metadata ended with exit status: 101 for $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-q-workspace-without-the-site/site/Cargo.toml, so the dependencies are not prepared. Kind: cargo takes the copy of Cargo.toml for a member of a workspace. Set RUSTERPRET_CACHE to a folder outside every Cargo project. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts.", "", "error: current package believes it's in a workspace when it's not:"]
+PROBE workspace with the site: native Some("1"), served 501 [unsupported] ["rusterpret: the project asks for what this version does not prepare:", "", "  Cargo.toml belongs to the workspace of $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-q-workspace-with-the-site, whose manifest decides the profiles, and a project inside the workspace of a folder above is not supported yet"]
+PROBE no hang, term: 200 [], while running [(3150506, "rusterpret", "$TMPDIR/delta/target/debug/rusterpret --worker /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe8")]
+PROBE no hang, term: left []
+test probe_l_nothing_of_the_server_outlives_it ... ok
+PROBE no kill in PATH: 501 [unsupported]
+PROBE worker first: 200 workers [(3150605, "rusterpret", "$TMPDIR/delta/target/debug/rusterpret --worker /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe8")]
+PROBE worker after the kill: 503 Some("rusterpret: the analysis process ended while analysing index.rs (signal: 9 (SIGKILL)). A new analysis process serves the next request.")
+PROBE no kill in PATH, an operator's setting, not a page's: left []
+test probe_r_the_guard_without_kill_in_the_path_of_the_server ... ok
+PROBE plain site/Cargo.lock pipe: starting
+PROBE plain site/Cargo.lock pipe: 501 [unsupported] after 8.323341ms, names a path outside: false, secret: false ["rusterpret: the project asks for what this version does not prepare:", "", "  $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-plain-site-Cargo-lock-pipe/site/Cargo.lock is not a regular file, and cargo would wait at it or read what is no file"]
+PROBE worker once more: 200 Some("3")
+PROBE worker after the end: left []
+test probe_p_the_analysis_process_killed_and_restarted ... ok
+PROBE workspace that excludes the site: native Some("1"), served 200 [] ["1"]
+PROBE broken manifest above: native None, served 500 [diagnostic] ["rusterpret: cargo metadata ended with exit status: 101 for $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-q-broken-manifest-above/site/Cargo.toml, so the dependencies are not prepared. Kind: a Cargo.toml in a folder above the project cannot be read, where cargo looks for a workspace. Correct that file, or add an empty [workspace] to the Cargo.toml of the project. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts.", "", "error: key with no value, expected `=`"]
+PROBE package above: native None, served 500 [diagnostic] ["rusterpret: cargo metadata ended with exit status: 101 for $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-q-package-above/site/Cargo.toml, so the dependencies are not prepared. Kind: a Cargo.toml in a folder above the project cannot be read, where cargo looks for a workspace. Correct that file, or add an empty [workspace] to the Cargo.toml of the project. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts.", "", "error: failed searching for potential workspace"]
+test probe_q_a_workspace_above_the_served_folder ... ok
+PROBE plain site/Cargo.lock socket: no socket at so long a path, left out
+PROBE plain site/Cargo.lock device: starting
+PROBE plain site/Cargo.lock device: 501 [unsupported] after 8.548173ms, names a path outside: false, secret: false ["rusterpret: the project asks for what this version does not prepare:", "", "  $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-plain-site-Cargo-lock-device/site/Cargo.lock is not a regular file, and cargo would wait at it or read what is no file"]
+PROBE plain site/Cargo.lock link-to-pipe: starting
+PROBE plain site/Cargo.lock link-to-pipe: 501 [unsupported] after 10.597075ms, names a path outside: false, secret: false ["rusterpret: the project asks for what this version does not prepare:", "", "  $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-plain-site-Cargo-lock-link-to-pipe/site/Cargo.lock is not a regular file, and cargo would wait at it or read what is no file"]
+PROBE plain site/Cargo.lock loop: starting
+PROBE plain site/Cargo.lock loop: 500 [diagnostic] after 10.937438ms, names a path outside: false, secret: false ["rusterpret: $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-plain-site-Cargo-lock-loop/site/Cargo.toml has no Cargo.lock beside it. Rusterpret prepares the dependencies a lockfile names and never writes one. Run cargo generate-lockfile or cargo build once in $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-plain-site-Cargo-lock-loop/site. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts."]
+PROBE plain site/Cargo.lock folder: starting
+PROBE plain site/Cargo.lock folder: 500 [diagnostic] after 9.288898ms, names a path outside: false, secret: false ["rusterpret: $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-plain-site-Cargo-lock-folder/site/Cargo.toml has no Cargo.lock beside it. Rusterpret prepares the dependencies a lockfile names and never writes one. Run cargo generate-lockfile or cargo build once in $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-plain-site-Cargo-lock-folder/site. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts."]
+PROBE plain site/Cargo.lock link-outside: starting
+PROBE plain site/Cargo.lock link-outside: 500 [diagnostic] after 209.163745ms, names a path outside: false, secret: false ["rusterpret: cargo metadata ended with exit status: 101 for $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-plain-site-Cargo-lock-link-outside/site/Cargo.toml, so the dependencies are not prepared. Kind: Cargo.lock does not fit Cargo.toml. Run cargo generate-lockfile or cargo build in the folder of the project once. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts.", "", "error: cannot update the lock file $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-plain-site-Cargo-lock-link-outside/site/Cargo.lock because --frozen was passed to prevent this"]
+PROBE plain site/.cargo/config.toml pipe: starting
+PROBE plain site/.cargo/config.toml pipe: 501 [unsupported] after 10.039522ms, names a path outside: false, secret: false ["rusterpret: the project asks for what this version does not prepare:", "", "  $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-plain-site--cargo-config-toml-pipe/site/.cargo/config.toml is not a regular file, and cargo would wait at it or read what is no file"]
+PROBE plain site/.cargo/config.toml socket: no socket at so long a path, left out
+PROBE plain site/.cargo/config.toml device: starting
+PROBE plain site/.cargo/config.toml device: 501 [unsupported] after 9.85465ms, names a path outside: false, secret: false ["rusterpret: the project asks for what this version does not prepare:", "", "  $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-plain-site--cargo-config-toml-device/site/.cargo/config.toml is not a regular file, and cargo would wait at it or read what is no file"]
+PROBE plain site/.cargo/config.toml link-to-pipe: starting
+PROBE plain site/.cargo/config.toml link-to-pipe: 501 [unsupported] after 9.304747ms, names a path outside: false, secret: false ["rusterpret: the project asks for what this version does not prepare:", "", "  $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-plain-site--cargo-config-toml-link-to-pipe/site/.cargo/config.toml is not a regular file, and cargo would wait at it or read what is no file"]
+PROBE plain site/.cargo/config.toml loop: starting
+PROBE plain site/.cargo/config.toml loop: 200 [] after 764.35837ms, names a path outside: false, secret: false ["1"]
+PROBE plain site/.cargo/config.toml folder: starting
+PROBE plain site/.cargo/config.toml folder: 500 [diagnostic] after 14.812491ms, names a path outside: false, secret: false ["rusterpret: cargo config get ended with exit status: 101 for $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-plain-site--cargo-config-toml-folder/site, so the dependencies are not prepared. Kind: a manifest that the project names cannot be read. Check the paths and the syntax of Cargo.toml. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts.", "", "error: could not load Cargo configuration"]
+PROBE plain site/.cargo/config.toml link-outside: starting
+PROBE plain site/.cargo/config.toml link-outside: 200 [] after 787.353812ms, names a path outside: false, secret: false ["1"]
+PROBE plain site/.cargo/config pipe: starting
+PROBE plain site/.cargo/config pipe: 501 [unsupported] after 8.606483ms, names a path outside: false, secret: false ["rusterpret: the project asks for what this version does not prepare:", "", "  $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-plain-site--cargo-config-pipe/site/.cargo/config is not a regular file, and cargo would wait at it or read what is no file"]
+PROBE plain site/.cargo/config socket: no socket at so long a path, left out
+PROBE plain site/.cargo/config device: starting
+PROBE plain site/.cargo/config device: 501 [unsupported] after 9.531539ms, names a path outside: false, secret: false ["rusterpret: the project asks for what this version does not prepare:", "", "  $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-plain-site--cargo-config-device/site/.cargo/config is not a regular file, and cargo would wait at it or read what is no file"]
+PROBE plain site/.cargo/config link-to-pipe: starting
+PROBE plain site/.cargo/config link-to-pipe: 501 [unsupported] after 9.367159ms, names a path outside: false, secret: false ["rusterpret: the project asks for what this version does not prepare:", "", "  $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-plain-site--cargo-config-link-to-pipe/site/.cargo/config is not a regular file, and cargo would wait at it or read what is no file"]
+PROBE plain site/.cargo/config loop: starting
+PROBE plain site/.cargo/config loop: 200 [] after 854.427885ms, names a path outside: false, secret: false ["1"]
+PROBE plain site/.cargo/config folder: starting
+PROBE plain site/.cargo/config folder: 500 [diagnostic] after 14.821642ms, names a path outside: false, secret: false ["rusterpret: cargo config get ended with exit status: 101 for $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-plain-site--cargo-config-folder/site, so the dependencies are not prepared. Kind: a manifest that the project names cannot be read. Check the paths and the syntax of Cargo.toml. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts.", "", "warning: `$TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-plain-site--cargo-config-folder/site/.cargo/config` is deprecated in favor of `config.toml`"]
+PROBE plain site/.cargo/config link-outside: starting
+PROBE plain site/.cargo/config link-outside: 200 [] after 796.107834ms, names a path outside: false, secret: false ["1"]
+PROBE plain .cargo/config.toml pipe: starting
+PROBE plain .cargo/config.toml pipe: 501 [unsupported] after 9.020246ms, names a path outside: true, secret: false ["rusterpret: the project asks for what this version does not prepare:", "", "  $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-plain--cargo-config-toml-pipe/.cargo/config.toml is not a regular file, and cargo would wait at it or read what is no file"]
+PROBE plain .cargo/config.toml socket: no socket at so long a path, left out
+PROBE plain .cargo/config.toml device: starting
+PROBE plain .cargo/config.toml device: 501 [unsupported] after 9.877711ms, names a path outside: true, secret: false ["rusterpret: the project asks for what this version does not prepare:", "", "  $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-plain--cargo-config-toml-device/.cargo/config.toml is not a regular file, and cargo would wait at it or read what is no file"]
+PROBE plain .cargo/config.toml link-to-pipe: starting
+PROBE plain .cargo/config.toml link-to-pipe: 501 [unsupported] after 9.63419ms, names a path outside: true, secret: false ["rusterpret: the project asks for what this version does not prepare:", "", "  $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-plain--cargo-config-toml-link-to-pipe/.cargo/config.toml is not a regular file, and cargo would wait at it or read what is no file"]
+PROBE plain .cargo/config.toml loop: starting
+PROBE plain .cargo/config.toml loop: 200 [] after 793.99173ms, names a path outside: false, secret: false ["1"]
+PROBE plain .cargo/config.toml folder: starting
+PROBE plain .cargo/config.toml folder: 500 [diagnostic] after 15.893329ms, names a path outside: true, secret: false ["rusterpret: cargo config get ended with exit status: 101 for $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-plain--cargo-config-toml-folder/site, so the dependencies are not prepared. Kind: a manifest that the project names cannot be read. Check the paths and the syntax of Cargo.toml. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts.", "", "error: could not load Cargo configuration"]
+PROBE plain .cargo/config.toml link-outside: starting
+PROBE plain .cargo/config.toml link-outside: 200 [] after 752.874495ms, names a path outside: false, secret: false ["1"]
+PROBE plain Cargo.toml pipe: starting
+PROBE plain Cargo.toml pipe: 501 [unsupported] after 9.305377ms, names a path outside: true, secret: false ["rusterpret: the project asks for what this version does not prepare:", "", "  $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-plain-Cargo-toml-pipe/Cargo.toml is not a regular file, and cargo would wait at it or read what is no file"]
+PROBE plain Cargo.toml socket: no socket at so long a path, left out
+PROBE plain Cargo.toml device: starting
+PROBE plain Cargo.toml device: 501 [unsupported] after 9.62123ms, names a path outside: true, secret: false ["rusterpret: the project asks for what this version does not prepare:", "", "  $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-plain-Cargo-toml-device/Cargo.toml is not a regular file, and cargo would wait at it or read what is no file"]
+PROBE plain Cargo.toml link-to-pipe: starting
+PROBE plain Cargo.toml link-to-pipe: 501 [unsupported] after 9.155567ms, names a path outside: true, secret: false ["rusterpret: the project asks for what this version does not prepare:", "", "  $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-plain-Cargo-toml-link-to-pipe/Cargo.toml is not a regular file, and cargo would wait at it or read what is no file"]
+PROBE plain Cargo.toml loop: starting
+PROBE plain Cargo.toml loop: 200 [] after 783.581843ms, names a path outside: false, secret: false ["1"]
+PROBE plain Cargo.toml folder: starting
+PROBE plain Cargo.toml folder: 500 [diagnostic] after 52.238873ms, names a path outside: true, secret: false ["rusterpret: cargo metadata ended with exit status: 101 for $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-plain-Cargo-toml-folder/site/Cargo.toml, so the dependencies are not prepared. Kind: a Cargo.toml in a folder above the project cannot be read, where cargo looks for a workspace. Correct that file, or add an empty [workspace] to the Cargo.toml of the project. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts.", "", "error: failed searching for potential workspace"]
+PROBE plain Cargo.toml link-outside: starting
+PROBE plain Cargo.toml link-outside: 500 [diagnostic] after 51.468398ms, names a path outside: true, secret: false ["rusterpret: cargo metadata ended with exit status: 101 for $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-plain-Cargo-toml-link-outside/site/Cargo.toml, so the dependencies are not prepared. Kind: a Cargo.toml in a folder above the project cannot be read, where cargo looks for a workspace. Correct that file, or add an empty [workspace] to the Cargo.toml of the project. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts.", "", "error: failed searching for potential workspace"]
+PROBE plain cargo-home/config pipe: starting
+PROBE plain cargo-home/config pipe: 501 [unsupported] after 9.64283ms, names a path outside: true, secret: false ["rusterpret: the project asks for what this version does not prepare:", "", "  $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-plain-cargo-home-config-pipe/cargo-home/config is not a regular file, and cargo would wait at it or read what is no file"]
+PROBE plain cargo-home/config socket: no socket at so long a path, left out
+PROBE plain cargo-home/config device: starting
+PROBE plain cargo-home/config device: 501 [unsupported] after 9.497469ms, names a path outside: true, secret: false ["rusterpret: the project asks for what this version does not prepare:", "", "  $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-plain-cargo-home-config-device/cargo-home/config is not a regular file, and cargo would wait at it or read what is no file"]
+PROBE plain cargo-home/config link-to-pipe: starting
+PROBE plain cargo-home/config link-to-pipe: 501 [unsupported] after 10.260443ms, names a path outside: true, secret: false ["rusterpret: the project asks for what this version does not prepare:", "", "  $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-plain-cargo-home-config-link-to-pipe/cargo-home/config is not a regular file, and cargo would wait at it or read what is no file"]
+PROBE plain cargo-home/config loop: starting
+PROBE plain cargo-home/config loop: 200 [] after 798.956026ms, names a path outside: false, secret: false ["1"]
+PROBE plain cargo-home/config folder: starting
+PROBE plain cargo-home/config folder: 500 [diagnostic] after 16.499432ms, names a path outside: true, secret: false ["rusterpret: cargo config get ended with exit status: 101 for $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-plain-cargo-home-config-folder/site, so the dependencies are not prepared. Kind: a manifest that the project names cannot be read. Check the paths and the syntax of Cargo.toml. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts.", "", "warning: both `$TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-plain-cargo-home-config-folder/cargo-home/config` and `$TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-plain-cargo-home-config-folder/cargo-home/config.toml` exist. Using `$TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-plain-cargo-home-config-folder/cargo-home/config`"]
+PROBE plain cargo-home/config link-outside: starting
+PROBE plain cargo-home/config link-outside: 200 [] after 825.807722ms, names a path outside: false, secret: false ["1"]
+PROBE plain site/mylib/Cargo.toml pipe: starting
+PROBE plain site/mylib/Cargo.toml pipe: 501 [unsupported] after 30.72081ms, names a path outside: false, secret: false ["rusterpret: the project asks for what this version does not prepare:", "", "  the Cargo.toml of a path dependency is not a regular file"]
+PROBE plain site/mylib/Cargo.toml socket: no socket at so long a path, left out
+PROBE plain site/mylib/Cargo.toml device: starting
+PROBE plain site/mylib/Cargo.toml device: 501 [unsupported] after 32.27725ms, names a path outside: false, secret: false ["rusterpret: the project asks for what this version does not prepare:", "", "  a path dependency leads outside the served folder"]
+PROBE plain site/mylib/Cargo.toml link-to-pipe: starting
+PROBE plain site/mylib/Cargo.toml link-to-pipe: 501 [unsupported] after 32.812592ms, names a path outside: false, secret: false ["rusterpret: the project asks for what this version does not prepare:", "", "  a path dependency leads outside the served folder"]
+PROBE plain site/mylib/Cargo.toml loop: starting
+PROBE plain site/mylib/Cargo.toml loop: 501 [unsupported] after 50.2051ms, names a path outside: false, secret: false ["rusterpret: the project asks for what this version does not prepare:", "", "  a path dependency leads outside the served folder"]
+PROBE plain site/mylib/Cargo.toml folder: starting
+PROBE plain site/mylib/Cargo.toml folder: 500 [diagnostic] after 83.327415ms, names a path outside: false, secret: false ["rusterpret: cargo metadata ended with exit status: 101 for $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-plain-site-mylib-Cargo-toml-folder/site/Cargo.toml, so the dependencies are not prepared. Kind: a manifest that the project names cannot be read. Check the paths and the syntax of Cargo.toml. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts.", "", "error: failed to get `mylib` as a dependency of package `local-page v0.1.0 ($TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-plain-site-mylib-Cargo-toml-folder/site)`"]
+PROBE plain site/mylib/Cargo.toml link-outside: starting
+PROBE plain site/mylib/Cargo.toml link-outside: 501 [unsupported] after 31.772306ms, names a path outside: false, secret: false ["rusterpret: the project asks for what this version does not prepare:", "", "  a path dependency leads outside the served folder"]
+PROBE plain site/.cargo/extra.toml pipe: starting
+PROBE plain site/.cargo/extra.toml pipe: 503 [compiler] after 10.008930369s, names a path outside: false, secret: false ["rusterpret: the dependencies of this project were not prepared within the limit of 5 s. Their preparation goes on, and a later request uses it. The limit is set with --analysis-limit <seconds>."]
+PROBE plain site/.cargo/extra.toml socket: no socket at so long a path, left out
+PROBE plain site/.cargo/extra.toml device: starting
+PROBE plain site/.cargo/extra.toml device: 503 [compiler] after 10.009808389s, names a path outside: false, secret: false ["rusterpret: the dependencies of this project were not prepared within the limit of 5 s. Their preparation goes on, and a later request uses it. The limit is set with --analysis-limit <seconds>."]
+PROBE plain site/.cargo/extra.toml link-to-pipe: starting
+PROBE plain site/.cargo/extra.toml link-to-pipe: 503 [compiler] after 10.009630295s, names a path outside: false, secret: false ["rusterpret: the dependencies of this project were not prepared within the limit of 5 s. Their preparation goes on, and a later request uses it. The limit is set with --analysis-limit <seconds>."]
+PROBE plain site/.cargo/extra.toml loop: starting
+PROBE plain site/.cargo/extra.toml loop: 500 [diagnostic] after 16.077579ms, names a path outside: false, secret: false ["rusterpret: cargo config get ended with exit status: 101 for $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-plain-site--cargo-extra-toml-loop/site, so the dependencies are not prepared. Kind: a manifest that the project names cannot be read. Check the paths and the syntax of Cargo.toml. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts.", "", "error: could not load Cargo configuration"]
+PROBE plain site/.cargo/extra.toml folder: starting
+PROBE plain site/.cargo/extra.toml folder: 500 [diagnostic] after 16.193009ms, names a path outside: false, secret: false ["rusterpret: cargo config get ended with exit status: 101 for $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-plain-site--cargo-extra-toml-folder/site, so the dependencies are not prepared. Kind: a manifest that the project names cannot be read. Check the paths and the syntax of Cargo.toml. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts.", "", "error: could not load Cargo configuration"]
+PROBE plain site/.cargo/extra.toml link-outside: starting
+PROBE plain site/.cargo/extra.toml link-outside: 200 [] after 810.711878ms, names a path outside: false, secret: false ["1"]
+PROBE plain extra.toml pipe: starting
+test probe_s_what_is_no_file_where_cargo_reads has been running for over 60 seconds
+PROBE plain extra.toml pipe: 503 [compiler] after 10.009798241s, names a path outside: false, secret: false ["rusterpret: the dependencies of this project were not prepared within the limit of 5 s. Their preparation goes on, and a later request uses it. The limit is set with --analysis-limit <seconds>."]
+PROBE plain extra.toml socket: no socket at so long a path, left out
+PROBE plain extra.toml device: starting
+PROBE plain extra.toml device: 503 [compiler] after 10.010052722s, names a path outside: false, secret: false ["rusterpret: the dependencies of this project were not prepared within the limit of 5 s. Their preparation goes on, and a later request uses it. The limit is set with --analysis-limit <seconds>."]
+PROBE plain extra.toml link-to-pipe: starting
+PROBE plain extra.toml link-to-pipe: 503 [compiler] after 10.009642081s, names a path outside: false, secret: false ["rusterpret: the dependencies of this project were not prepared within the limit of 5 s. Their preparation goes on, and a later request uses it. The limit is set with --analysis-limit <seconds>."]
+PROBE plain extra.toml loop: starting
+PROBE plain extra.toml loop: 500 [diagnostic] after 15.836907ms, names a path outside: true, secret: false ["rusterpret: cargo config get ended with exit status: 101 for $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-plain-extra-toml-loop/site, so the dependencies are not prepared. Kind: a manifest that the project names cannot be read. Check the paths and the syntax of Cargo.toml. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts.", "", "error: could not load Cargo configuration"]
+PROBE plain extra.toml folder: starting
+PROBE plain extra.toml folder: 500 [diagnostic] after 17.661829ms, names a path outside: true, secret: false ["rusterpret: cargo config get ended with exit status: 101 for $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-plain-extra-toml-folder/site, so the dependencies are not prepared. Kind: a manifest that the project names cannot be read. Check the paths and the syntax of Cargo.toml. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts.", "", "error: could not load Cargo configuration"]
+PROBE plain extra.toml link-outside: starting
+PROBE plain extra.toml link-outside: 200 [] after 790.842178ms, names a path outside: false, secret: false ["1"]
+PROBE api site/Cargo.lock pipe: starting
+PROBE api site/Cargo.lock pipe: 501 [unsupported] after 9.79905ms, names a path outside: false, secret: false ["rusterpret: the project asks for what this version does not prepare:", "", "  $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-api-site-Cargo-lock-pipe/site/Cargo.lock is not a regular file, and cargo would wait at it or read what is no file"]
+PROBE api site/Cargo.lock socket: no socket at so long a path, left out
+PROBE api site/Cargo.lock device: starting
+PROBE api site/Cargo.lock device: 501 [unsupported] after 9.170676ms, names a path outside: false, secret: false ["rusterpret: the project asks for what this version does not prepare:", "", "  $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-api-site-Cargo-lock-device/site/Cargo.lock is not a regular file, and cargo would wait at it or read what is no file"]
+PROBE api site/Cargo.lock link-to-pipe: starting
+PROBE api site/Cargo.lock link-to-pipe: 501 [unsupported] after 9.629299ms, names a path outside: false, secret: false ["rusterpret: the project asks for what this version does not prepare:", "", "  $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-api-site-Cargo-lock-link-to-pipe/site/Cargo.lock is not a regular file, and cargo would wait at it or read what is no file"]
+PROBE api site/Cargo.lock loop: starting
+PROBE api site/Cargo.lock loop: 500 [diagnostic] after 11.042427ms, names a path outside: false, secret: false ["rusterpret: $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-api-site-Cargo-lock-loop/site/Cargo.toml has no Cargo.lock beside it. Rusterpret prepares the dependencies a lockfile names and never writes one. Run cargo generate-lockfile or cargo build once in $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-api-site-Cargo-lock-loop/site. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts."]
+PROBE api site/Cargo.lock folder: starting
+PROBE api site/Cargo.lock folder: 500 [diagnostic] after 10.054011ms, names a path outside: false, secret: false ["rusterpret: $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-api-site-Cargo-lock-folder/site/Cargo.toml has no Cargo.lock beside it. Rusterpret prepares the dependencies a lockfile names and never writes one. Run cargo generate-lockfile or cargo build once in $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-api-site-Cargo-lock-folder/site. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts."]
+PROBE api site/Cargo.lock link-outside: starting
+PROBE api site/Cargo.lock link-outside: 500 [diagnostic] after 191.505473ms, names a path outside: false, secret: false ["rusterpret: cargo metadata ended with exit status: 101 for $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-api-site-Cargo-lock-link-outside/site/Cargo.toml, so the dependencies are not prepared. Kind: Cargo.lock does not fit Cargo.toml. Run cargo generate-lockfile or cargo build in the folder of the project once. While the interface for programs is on, the message of cargo is shown neither here nor in the log, because cargo quotes the files it reads, also outside the served folder; it is in <cache>/0.1.18-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/82f8d4c0a1e62e26/message-of-cargo.txt on the machine of the server. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts."]
+PROBE api site/.cargo/config.toml pipe: starting
+PROBE api site/.cargo/config.toml pipe: 501 [unsupported] after 15.655286ms, names a path outside: false, secret: false ["rusterpret: the project asks for what this version does not prepare:", "", "  $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-api-site--cargo-config-toml-pipe/site/.cargo/config.toml is not a regular file, and cargo would wait at it or read what is no file"]
+PROBE api site/.cargo/config.toml socket: no socket at so long a path, left out
+PROBE api site/.cargo/config.toml device: starting
+PROBE api site/.cargo/config.toml device: 501 [unsupported] after 11.835193ms, names a path outside: false, secret: false ["rusterpret: the project asks for what this version does not prepare:", "", "  $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-api-site--cargo-config-toml-device/site/.cargo/config.toml is not a regular file, and cargo would wait at it or read what is no file"]
+PROBE api site/.cargo/config.toml link-to-pipe: starting
+PROBE api site/.cargo/config.toml link-to-pipe: 501 [unsupported] after 9.85268ms, names a path outside: false, secret: false ["rusterpret: the project asks for what this version does not prepare:", "", "  $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-api-site--cargo-config-toml-link-to-pipe/site/.cargo/config.toml is not a regular file, and cargo would wait at it or read what is no file"]
+PROBE api site/.cargo/config.toml loop: starting
+PROBE api site/.cargo/config.toml loop: 200 [] after 784.76902ms, names a path outside: false, secret: false ["1"]
+PROBE api site/.cargo/config.toml folder: starting
+PROBE api site/.cargo/config.toml folder: 500 [diagnostic] after 16.184189ms, names a path outside: false, secret: false ["rusterpret: cargo config get ended with exit status: 101 for $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-api-site--cargo-config-toml-folder/site, so the dependencies are not prepared. Kind: a manifest that the project names cannot be read. Check the paths and the syntax of Cargo.toml. While the interface for programs is on, the message of cargo is shown neither here nor in the log, because cargo quotes the files it reads, also outside the served folder; it is in <cache>/0.1.18-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/3ae54f8f47dbcc58/message-of-cargo.txt on the machine of the server. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts."]
+PROBE api site/.cargo/config.toml link-outside: starting
+PROBE api site/.cargo/config.toml link-outside: 200 [] after 781.60331ms, names a path outside: false, secret: false ["1"]
+PROBE api site/.cargo/config pipe: starting
+PROBE api site/.cargo/config pipe: 501 [unsupported] after 10.470515ms, names a path outside: false, secret: false ["rusterpret: the project asks for what this version does not prepare:", "", "  $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-api-site--cargo-config-pipe/site/.cargo/config is not a regular file, and cargo would wait at it or read what is no file"]
+PROBE api site/.cargo/config socket: no socket at so long a path, left out
+PROBE api site/.cargo/config device: starting
+PROBE api site/.cargo/config device: 501 [unsupported] after 10.179243ms, names a path outside: false, secret: false ["rusterpret: the project asks for what this version does not prepare:", "", "  $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-api-site--cargo-config-device/site/.cargo/config is not a regular file, and cargo would wait at it or read what is no file"]
+PROBE api site/.cargo/config link-to-pipe: starting
+PROBE api site/.cargo/config link-to-pipe: 501 [unsupported] after 10.038452ms, names a path outside: false, secret: false ["rusterpret: the project asks for what this version does not prepare:", "", "  $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-api-site--cargo-config-link-to-pipe/site/.cargo/config is not a regular file, and cargo would wait at it or read what is no file"]
+PROBE api site/.cargo/config loop: starting
+PROBE api site/.cargo/config loop: 200 [] after 754.659485ms, names a path outside: false, secret: false ["1"]
+PROBE api site/.cargo/config folder: starting
+PROBE api site/.cargo/config folder: 500 [diagnostic] after 17.138815ms, names a path outside: false, secret: false ["rusterpret: cargo config get ended with exit status: 101 for $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-api-site--cargo-config-folder/site, so the dependencies are not prepared. Kind: a manifest that the project names cannot be read. Check the paths and the syntax of Cargo.toml. While the interface for programs is on, the message of cargo is shown neither here nor in the log, because cargo quotes the files it reads, also outside the served folder; it is in <cache>/0.1.18-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/1a8faa7a7eb00e89/message-of-cargo.txt on the machine of the server. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts."]
+PROBE api site/.cargo/config link-outside: starting
+PROBE api site/.cargo/config link-outside: 200 [] after 791.728491ms, names a path outside: false, secret: false ["1"]
+PROBE api .cargo/config.toml pipe: starting
+PROBE api .cargo/config.toml pipe: 501 [unsupported] after 9.75845ms, names a path outside: false, secret: false ["rusterpret: the project asks for what this version does not prepare:", "", "  a Cargo.toml or a configuration of cargo above the served folder or in the cargo home is not a regular file, and cargo would wait at it or read what is no file"]
+PROBE api .cargo/config.toml socket: no socket at so long a path, left out
+PROBE api .cargo/config.toml device: starting
+PROBE api .cargo/config.toml device: 501 [unsupported] after 10.203133ms, names a path outside: false, secret: false ["rusterpret: the project asks for what this version does not prepare:", "", "  a Cargo.toml or a configuration of cargo above the served folder or in the cargo home is not a regular file, and cargo would wait at it or read what is no file"]
+PROBE api .cargo/config.toml link-to-pipe: starting
+PROBE api .cargo/config.toml link-to-pipe: 501 [unsupported] after 9.83911ms, names a path outside: false, secret: false ["rusterpret: the project asks for what this version does not prepare:", "", "  a Cargo.toml or a configuration of cargo above the served folder or in the cargo home is not a regular file, and cargo would wait at it or read what is no file"]
+PROBE api .cargo/config.toml loop: starting
+PROBE api .cargo/config.toml loop: 200 [] after 760.65537ms, names a path outside: false, secret: false ["1"]
+PROBE api .cargo/config.toml folder: starting
+PROBE api .cargo/config.toml folder: 500 [diagnostic] after 15.829347ms, names a path outside: false, secret: false ["rusterpret: cargo config get ended with exit status: 101 for $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-api--cargo-config-toml-folder/site, so the dependencies are not prepared. Kind: a manifest that the project names cannot be read. Check the paths and the syntax of Cargo.toml. While the interface for programs is on, the message of cargo is shown neither here nor in the log, because cargo quotes the files it reads, also outside the served folder; it is in <cache>/0.1.18-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/e5f2c0d045548e20/message-of-cargo.txt on the machine of the server. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts."]
+PROBE api .cargo/config.toml link-outside: starting
+PROBE api .cargo/config.toml link-outside: 200 [] after 802.663847ms, names a path outside: false, secret: false ["1"]
+PROBE api Cargo.toml pipe: starting
+PROBE api Cargo.toml pipe: 501 [unsupported] after 10.180453ms, names a path outside: false, secret: false ["rusterpret: the project asks for what this version does not prepare:", "", "  a Cargo.toml or a configuration of cargo above the served folder or in the cargo home is not a regular file, and cargo would wait at it or read what is no file"]
+PROBE api Cargo.toml socket: no socket at so long a path, left out
+PROBE api Cargo.toml device: starting
+PROBE api Cargo.toml device: 501 [unsupported] after 9.81953ms, names a path outside: false, secret: false ["rusterpret: the project asks for what this version does not prepare:", "", "  a Cargo.toml or a configuration of cargo above the served folder or in the cargo home is not a regular file, and cargo would wait at it or read what is no file"]
+PROBE api Cargo.toml link-to-pipe: starting
+PROBE api Cargo.toml link-to-pipe: 501 [unsupported] after 10.715105ms, names a path outside: false, secret: false ["rusterpret: the project asks for what this version does not prepare:", "", "  a Cargo.toml or a configuration of cargo above the served folder or in the cargo home is not a regular file, and cargo would wait at it or read what is no file"]
+PROBE api Cargo.toml loop: starting
+PROBE api Cargo.toml loop: 200 [] after 780.470831ms, names a path outside: false, secret: false ["1"]
+PROBE api Cargo.toml folder: starting
+PROBE api Cargo.toml folder: 500 [diagnostic] after 52.25386ms, names a path outside: false, secret: false ["rusterpret: cargo metadata ended with exit status: 101 for $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-api-Cargo-toml-folder/site/Cargo.toml, so the dependencies are not prepared. Kind: a Cargo.toml in a folder above the project cannot be read, where cargo looks for a workspace. Correct that file, or add an empty [workspace] to the Cargo.toml of the project. While the interface for programs is on, the message of cargo is shown neither here nor in the log, because cargo quotes the files it reads, also outside the served folder; it is in <cache>/0.1.18-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/8fd654ae4783a38f/message-of-cargo.txt on the machine of the server. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts."]
+PROBE api Cargo.toml link-outside: starting
+PROBE api Cargo.toml link-outside: 500 [diagnostic] after 50.63646ms, names a path outside: false, secret: false ["rusterpret: cargo metadata ended with exit status: 101 for $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-api-Cargo-toml-link-outside/site/Cargo.toml, so the dependencies are not prepared. Kind: a Cargo.toml in a folder above the project cannot be read, where cargo looks for a workspace. Correct that file, or add an empty [workspace] to the Cargo.toml of the project. While the interface for programs is on, the message of cargo is shown neither here nor in the log, because cargo quotes the files it reads, also outside the served folder; it is in <cache>/0.1.18-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/3265857982f90820/message-of-cargo.txt on the machine of the server. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts."]
+PROBE api cargo-home/config pipe: starting
+PROBE api cargo-home/config pipe: 501 [unsupported] after 9.419648ms, names a path outside: false, secret: false ["rusterpret: the project asks for what this version does not prepare:", "", "  a Cargo.toml or a configuration of cargo above the served folder or in the cargo home is not a regular file, and cargo would wait at it or read what is no file"]
+PROBE api cargo-home/config socket: no socket at so long a path, left out
+PROBE api cargo-home/config device: starting
+PROBE api cargo-home/config device: 501 [unsupported] after 9.88723ms, names a path outside: false, secret: false ["rusterpret: the project asks for what this version does not prepare:", "", "  a Cargo.toml or a configuration of cargo above the served folder or in the cargo home is not a regular file, and cargo would wait at it or read what is no file"]
+PROBE api cargo-home/config link-to-pipe: starting
+PROBE api cargo-home/config link-to-pipe: 501 [unsupported] after 9.75489ms, names a path outside: false, secret: false ["rusterpret: the project asks for what this version does not prepare:", "", "  a Cargo.toml or a configuration of cargo above the served folder or in the cargo home is not a regular file, and cargo would wait at it or read what is no file"]
+PROBE api cargo-home/config loop: starting
+PROBE api cargo-home/config loop: 200 [] after 865.27257ms, names a path outside: false, secret: false ["1"]
+PROBE api cargo-home/config folder: starting
+PROBE api cargo-home/config folder: 500 [diagnostic] after 16.634862ms, names a path outside: false, secret: false ["rusterpret: cargo config get ended with exit status: 101 for $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-api-cargo-home-config-folder/site, so the dependencies are not prepared. Kind: a manifest that the project names cannot be read. Check the paths and the syntax of Cargo.toml. While the interface for programs is on, the message of cargo is shown neither here nor in the log, because cargo quotes the files it reads, also outside the served folder; it is in <cache>/0.1.18-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/30a910e4a8968d31/message-of-cargo.txt on the machine of the server. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts."]
+PROBE api cargo-home/config link-outside: starting
+PROBE api cargo-home/config link-outside: 200 [] after 864.841647ms, names a path outside: false, secret: false ["1"]
+PROBE api site/mylib/Cargo.toml pipe: starting
+PROBE api site/mylib/Cargo.toml pipe: 501 [unsupported] after 31.692024ms, names a path outside: false, secret: false ["rusterpret: the project asks for what this version does not prepare:", "", "  the Cargo.toml of a path dependency is not a regular file"]
+PROBE api site/mylib/Cargo.toml socket: no socket at so long a path, left out
+PROBE api site/mylib/Cargo.toml device: starting
+PROBE api site/mylib/Cargo.toml device: 501 [unsupported] after 31.574253ms, names a path outside: false, secret: false ["rusterpret: the project asks for what this version does not prepare:", "", "  a path dependency leads outside the served folder"]
+PROBE api site/mylib/Cargo.toml link-to-pipe: starting
+PROBE api site/mylib/Cargo.toml link-to-pipe: 501 [unsupported] after 30.287846ms, names a path outside: false, secret: false ["rusterpret: the project asks for what this version does not prepare:", "", "  a path dependency leads outside the served folder"]
+PROBE api site/mylib/Cargo.toml loop: starting
+PROBE api site/mylib/Cargo.toml loop: 501 [unsupported] after 33.954028ms, names a path outside: false, secret: false ["rusterpret: the project asks for what this version does not prepare:", "", "  a path dependency leads outside the served folder"]
+PROBE api site/mylib/Cargo.toml folder: starting
+PROBE api site/mylib/Cargo.toml folder: 500 [diagnostic] after 83.011649ms, names a path outside: false, secret: false ["rusterpret: cargo metadata ended with exit status: 101 for $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-api-site-mylib-Cargo-toml-folder/site/Cargo.toml, so the dependencies are not prepared. Kind: a manifest that the project names cannot be read. Check the paths and the syntax of Cargo.toml. While the interface for programs is on, the message of cargo is shown neither here nor in the log, because cargo quotes the files it reads, also outside the served folder; it is in <cache>/0.1.18-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/bab91e0a9a21e67f/message-of-cargo.txt on the machine of the server. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts."]
+PROBE api site/mylib/Cargo.toml link-outside: starting
+PROBE api site/mylib/Cargo.toml link-outside: 501 [unsupported] after 33.161983ms, names a path outside: false, secret: false ["rusterpret: the project asks for what this version does not prepare:", "", "  a path dependency leads outside the served folder"]
+PROBE api site/.cargo/extra.toml pipe: starting
+PROBE api site/.cargo/extra.toml pipe: 503 [compiler] after 10.010242229s, names a path outside: false, secret: false ["rusterpret: the dependencies of this project were not prepared within the limit of 5 s. Their preparation goes on, and a later request uses it. The limit is set with --analysis-limit <seconds>."]
+PROBE api site/.cargo/extra.toml socket: no socket at so long a path, left out
+PROBE api site/.cargo/extra.toml device: starting
+PROBE api site/.cargo/extra.toml device: 503 [compiler] after 10.010122103s, names a path outside: false, secret: false ["rusterpret: the dependencies of this project were not prepared within the limit of 5 s. Their preparation goes on, and a later request uses it. The limit is set with --analysis-limit <seconds>."]
+PROBE api site/.cargo/extra.toml link-to-pipe: starting
+PROBE api site/.cargo/extra.toml link-to-pipe: 503 [compiler] after 10.010834243s, names a path outside: false, secret: false ["rusterpret: the dependencies of this project were not prepared within the limit of 5 s. Their preparation goes on, and a later request uses it. The limit is set with --analysis-limit <seconds>."]
+PROBE api site/.cargo/extra.toml loop: starting
+PROBE api site/.cargo/extra.toml loop: 500 [diagnostic] after 16.554131ms, names a path outside: false, secret: false ["rusterpret: cargo config get ended with exit status: 101 for $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-api-site--cargo-extra-toml-loop/site, so the dependencies are not prepared. Kind: a manifest that the project names cannot be read. Check the paths and the syntax of Cargo.toml. While the interface for programs is on, the message of cargo is shown neither here nor in the log, because cargo quotes the files it reads, also outside the served folder; it is in <cache>/0.1.18-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/f7183c736187c8b1/message-of-cargo.txt on the machine of the server. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts."]
+PROBE api site/.cargo/extra.toml folder: starting
+PROBE api site/.cargo/extra.toml folder: 500 [diagnostic] after 16.104908ms, names a path outside: false, secret: false ["rusterpret: cargo config get ended with exit status: 101 for $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-api-site--cargo-extra-toml-folder/site, so the dependencies are not prepared. Kind: a manifest that the project names cannot be read. Check the paths and the syntax of Cargo.toml. While the interface for programs is on, the message of cargo is shown neither here nor in the log, because cargo quotes the files it reads, also outside the served folder; it is in <cache>/0.1.18-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/de1c74fb1d627a7a/message-of-cargo.txt on the machine of the server. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts."]
+PROBE api site/.cargo/extra.toml link-outside: starting
+PROBE api site/.cargo/extra.toml link-outside: 200 [] after 773.171039ms, names a path outside: false, secret: false ["1"]
+PROBE api extra.toml pipe: starting
+PROBE api extra.toml pipe: 503 [compiler] after 10.00983561s, names a path outside: false, secret: false ["rusterpret: the dependencies of this project were not prepared within the limit of 5 s. Their preparation goes on, and a later request uses it. The limit is set with --analysis-limit <seconds>."]
+PROBE api extra.toml socket: no socket at so long a path, left out
+PROBE api extra.toml device: starting
+PROBE api extra.toml device: 503 [compiler] after 10.010377552s, names a path outside: false, secret: false ["rusterpret: the dependencies of this project were not prepared within the limit of 5 s. Their preparation goes on, and a later request uses it. The limit is set with --analysis-limit <seconds>."]
+PROBE api extra.toml link-to-pipe: starting
+PROBE api extra.toml link-to-pipe: 503 [compiler] after 10.009728508s, names a path outside: false, secret: false ["rusterpret: the dependencies of this project were not prepared within the limit of 5 s. Their preparation goes on, and a later request uses it. The limit is set with --analysis-limit <seconds>."]
+PROBE api extra.toml loop: starting
+PROBE api extra.toml loop: 500 [diagnostic] after 16.959063ms, names a path outside: false, secret: false ["rusterpret: cargo config get ended with exit status: 101 for $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-api-extra-toml-loop/site, so the dependencies are not prepared. Kind: a manifest that the project names cannot be read. Check the paths and the syntax of Cargo.toml. While the interface for programs is on, the message of cargo is shown neither here nor in the log, because cargo quotes the files it reads, also outside the served folder; it is in <cache>/0.1.18-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/54e36a30a60a2e5f/message-of-cargo.txt on the machine of the server. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts."]
+PROBE api extra.toml folder: starting
+PROBE api extra.toml folder: 500 [diagnostic] after 15.801506ms, names a path outside: false, secret: false ["rusterpret: cargo config get ended with exit status: 101 for $TMPDIR/delta/target/tmp/rusterpret-3149493-probe-s-api-extra-toml-folder/site, so the dependencies are not prepared. Kind: a manifest that the project names cannot be read. Check the paths and the syntax of Cargo.toml. While the interface for programs is on, the message of cargo is shown neither here nor in the log, because cargo quotes the files it reads, also outside the served folder; it is in <cache>/0.1.18-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/dea365bb291ddc85/message-of-cargo.txt on the machine of the server. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts."]
+PROBE api extra.toml link-outside: starting
+PROBE api extra.toml link-outside: 200 [] after 818.040808ms, names a path outside: false, secret: false ["1"]
+
+thread 'probe_s_what_is_no_file_where_cargo_reads' (3150821) panicked at tests/acceptance.rs:21156:5:
+PROBE plain site/.cargo/extra.toml pipe: 503 only after 10.008930369s
+PROBE plain site/.cargo/extra.toml device: 503 only after 10.009808389s
+PROBE plain site/.cargo/extra.toml link-to-pipe: 503 only after 10.009630295s
+PROBE plain extra.toml pipe: 503 only after 10.009798241s
+PROBE plain extra.toml device: 503 only after 10.010052722s
+PROBE plain extra.toml link-to-pipe: 503 only after 10.009642081s
+PROBE api site/.cargo/extra.toml pipe: 503 only after 10.010242229s
+PROBE api site/.cargo/extra.toml device: 503 only after 10.010122103s
+PROBE api site/.cargo/extra.toml link-to-pipe: 503 only after 10.010834243s
+PROBE api extra.toml pipe: 503 only after 10.00983561s
+PROBE api extra.toml device: 503 only after 10.010377552s
+PROBE api extra.toml link-to-pipe: 503 only after 10.009728508s
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test probe_s_what_is_no_file_where_cargo_reads ... FAILED
+
+failures:
+
+failures:
+    probe_s_what_is_no_file_where_cargo_reads
+
+test result: FAILED. 8 passed; 1 failed; 0 ignored; 0 measured; 249 filtered out; finished in 161.74s
+
+error: test failed, to rerun pass `--test acceptance`
