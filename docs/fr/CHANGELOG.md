@@ -198,6 +198,39 @@ arm64 ; les tests de la 0.1.19 n'y ont pas tourné dans leur ensemble.
   au-dessus n'en reçoit aucun. Parmi les cas de la zone `cold-start`, 17 ont réussi ainsi que celui
   du cache sous le dossier servi. Non exécutés là-bas : les cas avec une source étrangère et son
   script de build, le lien qui ne mène nulle part, le tube nommé et la limite pour un cargo bloqué.
+- Également sur `64273bf` : un lien qui ne mène nulle part comme `~/.cargo/config.toml` répond 200
+  avec un cache vide et avec un cache rempli, comme nativement ; `paths` et une table
+  `source.rusterpret-std` répondent 501 puis 200 ; six serveurs arrêtés par SIGTERM ne laissent
+  rien. Le gardien y a tourné sous le `/bin/sh` de macOS, Bash 3.2.57, avec un remplaçant de
+  cargo : avec `--cargo-limit 2` la réponse est 503 avec la raison après 2,013 s pendant qu'une
+  page statique répond 200, après SIGTERM et SIGKILL du serveur les deux groupes de processus sont
+  vides au bout d'environ 40 ms, et un code de sortie de 42 avec 3 145 728 octets de sortie
+  standard et 4 194 304 octets d'erreur standard passe sans changement. Non exécuté sous macOS :
+  une source menée ailleurs avec un marqueur dans son script de build, un tube qui bloque, et
+  SIGKILL avec un vrai cargo bloqué ; sous Linux, la zone `cold-start` et les tests du gardien les
+  montrent.
+
+Les vérifications propres du développeur sous Linux, avec leur sortie dans
+`research/2026-12-16-0.1.19/` : des mutations du code, chacune construite et exécutée contre ses
+tests, dont 9 sur 10, 1 sur 1, 7 sur 7 et 7 sur 9 ont fait passer un test au rouge. Les trois
+restées vertes sont des protections sans test à elles : un lockfile que cargo laisse tel quel, un
+lockfile illisible pris pour un fichier absent, ce que rattrape la vérification des droits, et la
+lecture du plan de cargo, qu'aucun test n'atteint parce que le refus de la source vient d'abord.
+Une autre a mis fin à la passe qui la mesurait et ne compte pas. Un flag pour le compilateur dans
+l'environnement du serveur laisse la bibliothèque standard telle quelle et refuse un projet avec
+501, comme depuis la 0.1.18, tandis qu'un fichier seul répond 200 ; le cas `environment` de
+`cold-start` et le test des flags le fixent.
+
+`testctl.py full` a réussi sur `6443d45`, sur une copie isolée, avec le client de référence.
+Exécutées, les dix-sept zones : formatage et lint du programme, du paquet de fuzzing et de l'invité,
+les 252 tests avec 5 ignorés (le benchmark, l'exécution d'endurance et les trois du démarrage à
+froid), la page du playground, la vérification avec le SDK TypeScript 1.32.2, les tests avec la
+bibliothèque standard de `aarch64-apple-darwin`, dont deux sont laissés de côté comme avant,
+l'exécution aléatoire approfondie avec la graine 1797458251 sur 20 000 tours, 181 s de fuzzing pour
+chacune des quatre cibles, sans rien trouvé dans le budget pour aucune, le démarrage à froid avec
+3 tests en 474 s et le paquet. Repris d'une passe antérieure : rien. Sauté : Miri et Loom, qui
+n'ont rien à vérifier. Incomplet : rien. Aucune planification n'est en place. Après ce commit,
+seuls des documents ont changé.
 
 ### Erreurs de la 0.1.19 et leurs enseignements
 

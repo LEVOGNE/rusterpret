@@ -196,6 +196,38 @@ sobre arm64; las pruebas de la 0.1.19 no se ejecutaron allí en su conjunto.
   carpeta servida. No se ejecutaron allí: los casos con una fuente ajena y su script de
   compilación, el enlace que no lleva a ninguna parte, la tubería con nombre y el límite para un
   cargo que se cuelga.
+- También sobre `64273bf`: un enlace que no lleva a ninguna parte como `~/.cargo/config.toml`
+  responde 200 con la caché vacía y con la caché llena, como de forma nativa; `paths` y una tabla
+  `source.rusterpret-std` responden 501 y después 200; seis servidores terminados con SIGTERM no
+  dejan nada. El guardián se ejecutó allí bajo el `/bin/sh` de macOS, Bash 3.2.57, con un sustituto
+  de cargo: con `--cargo-limit 2` la respuesta es 503 con el motivo tras 2,013 s mientras una
+  página estática responde 200, tras SIGTERM y SIGKILL del servidor los dos grupos de procesos
+  quedan vacíos en unos 40 ms, y un código de salida de 42 con 3.145.728 bytes de salida estándar y
+  4.194.304 bytes de error estándar pasa sin cambios. No se ejecutó en macOS: una fuente llevada a
+  otro lugar con un marcador en su script de compilación, una tubería que bloquea, y SIGKILL con un
+  cargo real que se cuelga; en Linux los muestran el área `cold-start` y las pruebas del guardián.
+
+Las comprobaciones propias del desarrollador en Linux, con su salida en
+`research/2026-12-16-0.1.19/`: mutaciones del código, cada una construida y ejecutada contra sus
+pruebas, de las que 9 de 10, 1 de 1, 7 de 7 y 7 de 9 pusieron una prueba en rojo. Las tres que
+siguieron en verde son protecciones sin prueba propia: un lockfile que cargo deja como está, un
+lockfile que no se puede leer tomado por uno ausente, lo que atrapa la comprobación de los
+permisos, y la lectura del plan de cargo, a la que no llega ninguna prueba porque el rechazo de la
+fuente va primero. Una más terminó la ejecución que la medía y no cuenta. Un flag para el
+compilador en el entorno del servidor deja la biblioteca estándar como está y rechaza un proyecto
+con 501, como desde la 0.1.18, mientras un archivo suelto responde 200; el caso `environment` de
+`cold-start` y la prueba de los flags lo fijan.
+
+`testctl.py full` pasó sobre `6443d45`, en una copia aislada, con el cliente de referencia.
+Ejecutadas, las diecisiete áreas: formato y lint del programa, del paquete de fuzzing y del
+invitado, las 252 pruebas con 5 ignoradas (el benchmark, la ejecución de resistencia y las tres del
+arranque en frío), la página del playground, la comprobación con el SDK de TypeScript 1.32.2, las
+pruebas con la biblioteca estándar de `aarch64-apple-darwin`, de las que dos se dejan fuera como
+antes, la ejecución aleatoria en profundidad con la semilla 1797458251 durante 20.000 rondas, 181 s
+de fuzzing para cada uno de los cuatro objetivos, sin nada encontrado en el presupuesto en ninguno,
+el arranque en frío con 3 pruebas en 474 s y el paquete. Tomado de una ejecución anterior: nada.
+Omitido: Miri y Loom, que no tienen nada que comprobar. Incompleto: nada. No hay ninguna
+planificación configurada. Después de ese commit solo cambiaron documentos.
 
 ### Errores cometidos en la 0.1.19 y lo que enseñaron
 

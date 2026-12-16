@@ -194,6 +194,39 @@ die Tests von 0.1.19 liefen dort nicht als Ganzes.
   bestanden 17 und der mit dem Cache unter dem bedienten Ordner. Dort nicht gelaufen: die Fälle mit
   einer fremden Quelle und ihrem Build-Skript, der Link, der ins Leere führt, die benannte Pipe und
   die Frist für ein cargo, das hängt.
+- Ebenfalls auf `64273bf`: Ein Link ins Leere als `~/.cargo/config.toml` antwortet mit leerem und
+  mit gefülltem Cache mit 200, wie nativ; `paths` und eine Tabelle `source.rusterpret-std` antworten
+  mit 501 und danach mit 200; sechs Server, die mit SIGTERM beendet werden, hinterlassen nichts. Der
+  Wächter lief dort unter dem `/bin/sh` von macOS, Bash 3.2.57, mit einem Ersatz für cargo: Mit
+  `--cargo-limit 2` ist die Antwort 503 mit dem Grund nach 2,013 s, während eine statische Seite mit
+  200 antwortet, nach SIGTERM und SIGKILL des Servers sind beide Prozessgruppen nach etwa 40 ms
+  leer, und ein Exit-Code von 42 mit 3.145.728 Bytes Standardausgabe und 4.194.304 Bytes
+  Standardfehler geht unverändert hindurch. Auf macOS nicht gelaufen: eine Quelle, die woandershin
+  geführt wird, mit einem Marker in ihrem Build-Skript, eine Pipe, die blockiert, und SIGKILL mit
+  einem echten cargo, das hängt; unter Linux zeigen der Bereich `cold-start` und die Tests des
+  Wächters sie.
+
+Die eigenen Prüfungen des Entwicklers unter Linux, mit ihrer Ausgabe in
+`research/2026-12-16-0.1.19/`: Mutationen des Codes, jede gebaut und gegen ihre Tests ausgeführt,
+von denen 9 von 10, 1 von 1, 7 von 7 und 7 von 9 einen Test rot machten. Die drei, die grün
+blieben, sind Schutzmaßnahmen ohne eigenen Test: ein Lockfile, das cargo unverändert lässt, ein
+Lockfile, das sich nicht lesen lässt und für ein fehlendes gehalten wird, was die Prüfung der
+Rechte abfängt, und das Lesen von cargos Plan, das kein Test erreicht, weil die Ablehnung der
+Quelle zuerst kommt. Eine weitere beendete den Lauf, der sie maß, und zählt nicht. Ein Flag für den
+Compiler in der Umgebung des Servers lässt die Standardbibliothek, wie sie ist, und lehnt ein
+Projekt mit 501 ab, wie seit 0.1.18, während eine einzelne Datei mit 200 antwortet; der Fall
+`environment` von `cold-start` und der Test der Flags halten das fest.
+
+`testctl.py full` bestand auf `6443d45`, auf einer isolierten Kopie, mit dem Referenzclient.
+Ausgeführt, alle siebzehn Bereiche: Formatierung und Lint des Programms, des Fuzz-Pakets und des
+Gasts, die 252 Tests mit 5 ignorierten (der Benchmark, der Dauerlauf und die drei des Kaltstarts),
+die Seite des Playgrounds, die Prüfung mit dem TypeScript-SDK 1.32.2, die Tests mit der
+Standardbibliothek von `aarch64-apple-darwin`, von denen zwei wie bisher ausgelassen sind, der
+vertiefte Zufallslauf mit dem Seed 1797458251 über 20.000 Runden, 181 s Fuzzing für jedes der vier
+Ziele, in jedem im Budget nichts gefunden, der Kaltstart mit 3 Tests in 474 s und das Paket.
+Übernommen aus einem früheren Lauf: nichts. Übersprungen: Miri und Loom, die nichts zu prüfen
+haben. Unvollständig: nichts. Ein Zeitplan ist nicht eingerichtet. Nach diesem Commit haben sich
+nur Dokumente geändert.
 
 ### Fehler in 0.1.19 und was sie gelehrt haben
 

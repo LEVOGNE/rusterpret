@@ -191,6 +191,36 @@ macOS 27.3 ile; 0.1.19'un testleri orada bütün olarak çalışmadı.
   önbelleğin sunulan klasörün altında olduğu durum geçti. Orada çalıştırılmayanlar: yabancı bir
   kaynak ve derleme betiği içeren durumlar, hiçbir yere götürmeyen bağlantı, adlandırılmış boru ve
   takılan bir cargo için sınır.
+- Yine `64273bf` üzerinde: `~/.cargo/config.toml` olarak hiçbir yere götürmeyen bir bağlantı, boş
+  ve dolu önbellekle, yerelde olduğu gibi 200 yanıtı verir; `paths` ve bir `source.rusterpret-std`
+  tablosu 501 ve sonrasında 200 yanıtı verir; SIGTERM ile bitirilen altı sunucu geride hiçbir şey
+  bırakmaz. Bekçi orada macOS'un `/bin/sh` kabuğu olan Bash 3.2.57 altında, cargo yerine geçen bir
+  süreçle çalıştı: `--cargo-limit 2` ile yanıt 2,013 sn sonra gerekçesiyle 503 olur ve bu sırada
+  durağan bir sayfa 200 yanıtı verir; sunucuya SIGTERM ve SIGKILL gönderildikten sonra iki süreç
+  grubu da yaklaşık 40 ms sonra boşalır; 42 çıkış kodu, 3.145.728 baytlık standart çıktı ve
+  4.194.304 baytlık standart hata değişmeden geçer. macOS'ta çalıştırılmayanlar: derleme betiğinde
+  işaret bulunan ve başka yere yönlendirilen bir kaynak, engelleyen bir boru ve takılan gerçek bir
+  cargo ile SIGKILL; Linux'ta bunları `cold-start` alanı ve bekçinin testleri gösterir.
+
+Geliştiricinin Linux'taki kendi denetimleri, çıktılarıyla birlikte `research/2026-12-16-0.1.19/`
+klasöründe: kodun mutasyonları, her biri derlenip kendi testlerine karşı çalıştırıldı; bunlardan
+10'da 9, 1'de 1, 7'de 7 ve 9'da 7'si bir testi kırmızı yaptı. Yeşil kalan üçü, kendi testi olmayan
+korumalardır: cargo'nun olduğu gibi bıraktığı bir lockfile, okunamayan bir lockfile'ın eksik
+sayılması, ki bunu hakların denetimi yakalar, ve cargo'nun planının okunması, kaynağın reddi önce
+geldiği için hiçbir testin ulaşmadığı yer. Bir tanesi daha kendisini ölçen çalıştırmayı bitirdi ve
+sayılmaz. Sunucunun ortamındaki bir derleyici bayrağı standart kütüphaneyi olduğu gibi bırakır ve
+0.1.18'den beri olduğu gibi bir projeyi 501 ile reddeder, tek bir dosya ise 200 yanıtı verir;
+`cold-start` alanının `environment` durumu ve bayrakların testi bunu sabitler.
+
+`testctl.py full`, `6443d45` üzerinde, yalıtılmış bir kopyada, referans istemciyle geçti.
+Çalıştırılanlar, on yedi alanın hepsi: programın, fuzz paketinin ve konuğun biçimlendirmesi ve
+lint'i, 5'i yok sayılan 252 test (benchmark, dayanıklılık çalıştırması ve soğuk başlatmanın üçü),
+playground sayfası, TypeScript SDK 1.32.2 ile yapılan denetim, `aarch64-apple-darwin` standart
+kütüphanesiyle yapılan testler, bunlardan ikisi önceki gibi dışarıda bırakıldı, 1797458251
+tohumuyla 20.000 tur boyunca derin rastgele çalıştırma, dört hedefin her biri için 181 sn fuzzing,
+hiçbirinde bütçe içinde bir şey bulunmadı, 474 sn'de 3 testle soğuk başlatma ve paket. Önceki bir
+çalıştırmadan devralınan: yok. Atlananlar: denetleyecek bir şeyi olmayan Miri ve Loom. Eksik
+kalan: yok. Kurulu bir zamanlama yok. Bu commit'ten sonra yalnızca belgeler değişti.
 
 ### 0.1.19'daki hatalar ve öğrettikleri
 
