@@ -13472,21 +13472,23 @@ impl Crates {
         root: &Path,
         place: &Path,
         copy: &Scratch,
-        stale: &[u8],
+        stale: Option<&[u8]>,
         serial: u64,
     ) -> Result<Option<Inputs>, (Trouble, String)> {
         let lock = root.join(Self::LOCK);
         let shown = root.join(Self::MANIFEST).display().to_string();
         let unwritten = |error: io::Error| {
             let report = format!(
-                "rusterpret: {} does not fit Cargo.toml and cannot be written anew: {error}. {}\n",
+                "rusterpret: {} cannot be written anew: {error}. {}\n",
                 Self::LOCK,
                 Self::AGAIN
             );
             (Trouble::Diagnostic, report)
         };
-        copy.lay(&[(Path::new(Self::LOCK), stale)])
-            .map_err(unwritten)?;
+        if let Some(stale) = stale {
+            copy.lay(&[(Path::new(Self::LOCK), stale)])
+                .map_err(unwritten)?;
+        }
         let inner = fs::canonicalize(&copy.0).map_err(unwritten)?;
         let named = inner.join(Self::MANIFEST).display().to_string();
         let target = Library::target();
@@ -13516,10 +13518,10 @@ impl Crates {
             return Err((Trouble::Diagnostic, report));
         }
         let fresh = Self::regular(&inner.join(Self::LOCK)).map_err(unwritten)?;
-        if fresh == stale {
+        if Some(fresh.as_slice()) == stale {
             return Ok(None);
         }
-        if Self::regular(&lock).ok().as_deref() != Some(stale) {
+        if Self::regular(&lock).ok().as_deref() != stale {
             return Ok(self.inputs());
         }
         let beside = root.join(format!(
@@ -13541,8 +13543,12 @@ impl Crates {
             return Err(unwritten(error));
         }
         self.journal.note(format!(
-            "rusterpret: wrote {} anew, as cargo run does, because it did not fit Cargo.toml",
-            lock.display()
+            "rusterpret: wrote {} anew, as cargo run does, because it {}",
+            lock.display(),
+            match stale {
+                Some(_) => "did not fit Cargo.toml",
+                None => "was missing",
+            }
         ));
         Ok(self.inputs())
     }
@@ -13618,17 +13624,6 @@ impl Crates {
                 ),
             );
         }
-        let Some(lock) = &inputs.lock else {
-            return failed(
-                Trouble::Diagnostic,
-                format!(
-                    "rusterpret: {shown} has no {} beside it. Rusterpret prepares the dependencies a lockfile names, and writes one anew only when it is there and does not fit Cargo.toml. Run cargo generate-lockfile or cargo build once in {}. {}\n",
-                    Self::LOCK,
-                    root.display(),
-                    Self::AGAIN
-                ),
-            );
-        };
         let place = self.place(root);
         let settings = match self.table(root, &place, serial) {
             Ok(settings) => settings,
@@ -13650,10 +13645,41 @@ impl Crates {
             Ok(copy) => copy,
             Err((trouble, report)) => return failed(trouble, report),
         };
+        let Some(lock) = &inputs.lock else {
+            let fresh = match self.relocked(root, &place, &copy, None, serial) {
+                Ok(Some(fresh)) if fresh.mark != mark => fresh,
+                Ok(_) => {
+                    return failed(
+                        Trouble::Diagnostic,
+                        format!(
+                            "rusterpret: {shown} has no {} beside it, and none was written. {}\n",
+                            Self::LOCK,
+                            Self::AGAIN
+                        ),
+                    );
+                }
+                Err((trouble, report)) => {
+                    return failed(
+                        trouble,
+                        format!(
+                            "rusterpret: {shown} has no {} beside it, and it cannot be written as cargo run writes it without the network. Run cargo generate-lockfile or cargo build once in {}.\n\n{report}",
+                            Self::LOCK,
+                            root.display()
+                        ),
+                    );
+                }
+            };
+            drop(copy);
+            self.owns(serial, |running| running.mark = fresh.mark);
+            let mut built = self.build(&fresh, serial);
+            built.written.push(String::from(Self::LOCK));
+            return built;
+        };
         let seen = match self.metadata(root, &place, &manifest, serial) {
             Ok(seen) => seen,
             Err((trouble, report)) if report.contains(Self::STALE) => {
-                let fresh = match self.relocked(root, &place, &copy, lock, serial) {
+                let fresh = match self.relocked(root, &place, &copy, Some(lock.as_slice()), serial)
+                {
                     Ok(Some(fresh)) if fresh.mark != mark => fresh,
                     Ok(_) => return failed(trouble, report),
                     Err((trouble, report)) => return failed(trouble, report),

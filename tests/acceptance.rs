@@ -17585,6 +17585,125 @@ fn every_change_of_what_stands_in_the_place_of_a_configuration_of_cargo_is_a_new
 }
 
 #[test]
+fn a_missing_lockfile_is_written_as_cargo_run_writes_it_and_the_same_server_answers() {
+    let bare = |name: &str| {
+        Project::lay(
+            name,
+            &[
+                (
+                    "Cargo.toml",
+                    "[package]\nname = \"bare-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\npath = \"index.rs\"\n",
+                ),
+                ("index.rs", "pub fn run() -> i32 {\n    5\n}\n"),
+                (
+                    "src/main.rs",
+                    "fn main() {\n    println!(\"{}\", bare_page::run());\n}\n",
+                ),
+            ],
+        )
+    };
+    let laid = |case: &str, name: &str| match case {
+        "bare" => bare(name),
+        "local" => Local::project(name),
+        _ => Project::copied(name),
+    };
+    for case in ["bare", "local", "crate"] {
+        let twin = laid(case, &format!("lock-missing-{case}-twin"));
+        let _ = fs::remove_file(twin.site.join("Cargo.lock"));
+        let target = twin.directory.join("native-unlocked");
+        let native = Project::succeeded(twin.cargo(&[
+            "run",
+            "--offline",
+            "-q",
+            "--target-dir",
+            target.to_str().expect("the folder of the native program"),
+        ]));
+        let expected =
+            fs::read(twin.site.join("Cargo.lock")).expect("the lockfile cargo run wrote");
+
+        let project = laid(case, &format!("lock-missing-{case}"));
+        let lock = project.site.join("Cargo.lock");
+        let _ = fs::remove_file(&lock);
+        let live = project.serve(&["--api"], &Project::TOKEN);
+        let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.body.as_str()),
+            (200, native.as_str()),
+            "{case}: {}\n{}",
+            reply.body,
+            live.told()
+        );
+        assert_eq!(
+            fs::read(&lock).expect("the lockfile"),
+            expected,
+            "{case}: the lockfile is the one cargo run writes, byte for byte"
+        );
+        let described = Parsed::parse(&live.api("describe", r#"{"page":"/"}"#).body);
+        let written: Vec<String> = described
+            .get("dependencies")
+            .get("written")
+            .items()
+            .iter()
+            .map(|file| file.text().to_owned())
+            .collect();
+        assert_eq!(written, ["Cargo.lock"], "{case}: describe names the file");
+        let left: Vec<String> = fs::read_dir(&project.site)
+            .expect("the served folder")
+            .flatten()
+            .map(|entry| entry.file_name().to_string_lossy().into_owned())
+            .filter(|name| name.contains("rusterpret"))
+            .collect();
+        assert_eq!(left, Vec::<String>::new(), "{case}: a temporary file stays");
+        fs::remove_file(&lock).expect("the lockfile removed again");
+        let again = live.get("/");
+        assert_eq!(
+            (again.status, again.body.as_str()),
+            (200, native.as_str()),
+            "{case}: removed while the server runs\n{}",
+            live.told()
+        );
+        assert_eq!(
+            fs::read(&lock).expect("the lockfile"),
+            expected,
+            "{case}: again"
+        );
+    }
+}
+
+#[test]
+fn a_missing_lockfile_that_needs_the_network_is_not_written_and_the_answer_says_why() {
+    let project = Local::project("lock-missing-network");
+    let lock = project.site.join("Cargo.lock");
+    fs::remove_file(&lock).expect("the lockfile removed");
+    project.manifest(&format!(
+        "{}rusterpret-not-in-the-vendored-source = \"=9.9.9\"\n",
+        Local::origin("Cargo.toml")
+    ));
+    let live = project.serve(&[], &[]);
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.header("x-rusterpret-error")),
+        (500, "diagnostic"),
+        "{}",
+        reply.body
+    );
+    for part in ["has no Cargo.lock beside it", "cargo generate-lockfile"] {
+        assert!(reply.body.contains(part), "{part}\n{}", reply.body);
+    }
+    assert!(
+        fs::symlink_metadata(&lock).is_err(),
+        "a lockfile was written"
+    );
+    let left: Vec<String> = fs::read_dir(&project.site)
+        .expect("the served folder")
+        .flatten()
+        .map(|entry| entry.file_name().to_string_lossy().into_owned())
+        .filter(|name| name.contains("rusterpret"))
+        .collect();
+    assert_eq!(left, Vec::<String>::new(), "a temporary file stays");
+}
+
+#[test]
 fn a_lockfile_that_fits_is_not_touched() {
     let project = Local::project("local-lock-untouched");
     let lock = project.site.join("Cargo.lock");
