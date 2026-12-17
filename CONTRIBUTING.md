@@ -2533,13 +2533,15 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   - On a Mac only the cases of the debugger ran, by hand; the tests of 0.1.19 ran on Linux.
   - One protection of 0.1.19 has no test that turns red without it: that a lockfile which cannot
     be read is not taken for a missing one (the check of the rights catches the same case).
-  - A workspace above the cache whose `members` cargo cannot load (for example
-    `["elsewhere/*"]`) is refused with 501 and the reason "a manifest names a workspace or a
-    member outside the served folder", though the manifest of the project names nothing of the
-    kind: `Crates::traced` takes the paths after "failed to read" for paths beyond the served
-    folder also when they lie above the cache. The message of the case of the cache, with the
-    advice to set `RUSTERPRET_CACHE`, belongs there; `cargo run` runs the project. Found by the
-    delta round of the independent review (`research/2026-12-16-0.1.19-review-2/`).
+  - Done on the branch of 0.1.20, not published yet: a workspace above the cache whose `members`
+    cargo cannot load (`["elsewhere/*"]`, `["inner/**"]`) is refused with the message of the case
+    of the cache and the advice to set `RUSTERPRET_CACHE` (`Crates::claimed` reads the workspace
+    cargo names in its error); `Foreign::apple` of the tests takes the target from the host as
+    the server does, so `cargo test` needs no `RUSTERPRET_TARGET` on a Mac, and the peak of the
+    memory from `/proc` is asserted only on Linux; `--cargo-limit 2` ran with the installed 0.1.19
+    and a real cargo held by a named pipe: 503 with the reason after 2.2 s, twice, no cargo left
+    (`research/2026-12-17-0.1.20/cargo-limit-installed-0.1.19.txt`). Whether the three tests pass
+    on a Mac without `RUSTERPRET_TARGET` was not run there yet.
   - Only read by the independent review, not run: a lockfile of another owner, and the two
     moments between a check and the call of cargo that follows it (the plan of the standard
     library and its build, the look at a lockfile and its writing).

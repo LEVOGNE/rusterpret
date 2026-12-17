@@ -2943,7 +2943,11 @@ impl Foreign {
     ];
 
     fn apple() -> bool {
-        std::env::var("RUSTERPRET_TARGET").is_ok_and(|target| target.contains("-apple-"))
+        std::env::var("RUSTERPRET_TARGET")
+            .ok()
+            .filter(|target| !target.is_empty())
+            .unwrap_or_else(|| String::from(env!("RUSTERPRET_HOST")))
+            .contains("-apple-")
     }
 
     fn expected(native: &str) -> String {
@@ -17421,18 +17425,21 @@ fn a_file_of_cargo_larger_than_the_most_that_is_read_is_refused_and_not_taken_in
             started.elapsed() < Duration::from_secs(5),
             "{case}: the answer took as long as reading the file"
         );
-        let status = fs::read_to_string(format!("/proc/{}/status", live.child.id()))
-            .expect("the status of the server");
-        let peak: u64 = status
-            .lines()
-            .find_map(|line| line.strip_prefix("VmHWM:"))
-            .and_then(|rest| rest.split_whitespace().next())
-            .and_then(|number| number.parse().ok())
-            .expect("the peak of the memory");
-        assert!(
-            peak < 200 * 1024,
-            "{case}: the server took {peak} kB, so it read the file of 400 MiB"
-        );
+        #[cfg(target_os = "linux")]
+        {
+            let status = fs::read_to_string(format!("/proc/{}/status", live.child.id()))
+                .expect("the status of the server");
+            let peak: u64 = status
+                .lines()
+                .find_map(|line| line.strip_prefix("VmHWM:"))
+                .and_then(|rest| rest.split_whitespace().next())
+                .and_then(|number| number.parse().ok())
+                .expect("the peak of the memory");
+            assert!(
+                peak < 200 * 1024,
+                "{case}: the server took {peak} kB, so it read the file of 400 MiB"
+            );
+        }
         match kept {
             Some(bytes) => fs::write(&path, bytes).expect("the file as it was"),
             None => fs::remove_file(&path).expect("the large file removed"),
@@ -18573,11 +18580,28 @@ fn a_workspace_above_the_cache_that_claims_the_copy_of_a_project_is_refused_and_
             cache.to_str().expect("the cache folder"),
         )],
     );
-    project.refused(&live, "for a member of its workspace");
-    assert!(
-        fs::symlink_metadata(above.join("Cargo.lock")).is_err(),
-        "cargo wrote a lockfile above the cache"
-    );
+    for members in [
+        "inner/cache/*/crates/*/manifests/*",
+        "inner/**",
+        "elsewhere/*",
+    ] {
+        Live::put(
+            &above.join("Cargo.toml"),
+            format!(
+                "[workspace]\nmembers = [{members:?}]\nresolver = \"3\"\n\n[profile.dev]\noverflow-checks = false\n"
+            )
+            .as_bytes(),
+        );
+        project.refused(&live, "for a member of its workspace");
+        project.refused(
+            &live,
+            "Set RUSTERPRET_CACHE to a folder outside every Cargo project",
+        );
+        assert!(
+            fs::symlink_metadata(above.join("Cargo.lock")).is_err(),
+            "{members}: cargo wrote a lockfile above the cache"
+        );
+    }
     fs::remove_file(above.join("Cargo.toml")).expect("the manifest above the cache removed");
     Local::change(&project, 2);
     let back = live.get("/");

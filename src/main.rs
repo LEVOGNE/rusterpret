@@ -12315,6 +12315,7 @@ impl Crates {
     const GUARD: &'static str = "exec 3<&0; \"$@\" </dev/null 3<&- & cargo=$!; (while read -r line; do :; done <&3; kill -KILL 0) >/dev/null 2>&1 & guard=$!; exec 3<&-; wait \"$cargo\"; ended=$?; kill -KILL \"$guard\" 2>/dev/null; exit \"$ended\"";
     const LINTS: [&'static [&'static str]; 2] = [&["lints"], &["workspace", "lints"]];
     const MEMBER: &'static str = "believes it's in a workspace";
+    const WORKSPACE: &'static str = "by workspace at `";
     const UNREAD: [&'static str; 2] = ["failed to read `", "for workspace member `"];
     const SERVER: &'static str = "the environment of the server";
     const CONFIGURATION: &'static str = "the configuration of cargo";
@@ -13433,6 +13434,9 @@ impl Crates {
                     Self::above(&inner, &mut report);
                     return Err((Trouble::Diagnostic, report));
                 }
+                if let Some(above) = Self::claimed(&message, &inner) {
+                    return Err((Trouble::Unsupported, self.claim(above)));
+                }
                 paths = Self::quoted(&message);
                 if paths.is_empty() {
                     output.stderr = message.replace(&copy, &ground.display().to_string()).into();
@@ -13449,16 +13453,7 @@ impl Crates {
                         .and_then(|told| told.get("workspace_root")),
                 );
                 if folder.as_os_str().is_empty() && Path::new(&workspace) != inner {
-                    let above = match self.bare {
-                        true => String::from("a folder above the cache folder"),
-                        false => workspace,
-                    };
-                    return Err((
-                        Trouble::Unsupported,
-                        Self::refusal(&[format!(
-                            "a Cargo.toml in {above} takes the copy of the project in the cache folder for a member of its workspace, and cargo would prepare the project by the settings of that workspace. Set RUSTERPRET_CACHE to a folder outside every Cargo project"
-                        )]),
-                    ));
+                    return Err((Trouble::Unsupported, self.claim(workspace)));
                 }
                 let package = Graph::items(described.as_ref(), "packages")
                     .iter()
@@ -13713,6 +13708,23 @@ impl Crates {
             });
         }
         findings
+    }
+
+    fn claimed(message: &str, inner: &Path) -> Option<String> {
+        let rest = &message[message.find(Self::WORKSPACE)? + Self::WORKSPACE.len()..];
+        let manifest = Path::new(&rest[..rest.find('`')?]);
+        let folder = manifest.parent()?;
+        (folder != inner && inner.starts_with(folder)).then(|| folder.display().to_string())
+    }
+
+    fn claim(&self, workspace: String) -> String {
+        let above = match self.bare {
+            true => String::from("a folder above the cache folder"),
+            false => workspace,
+        };
+        Self::refusal(&[format!(
+            "a Cargo.toml in {above} takes the copy of the project in the cache folder for a member of its workspace, and cargo would prepare the project by the settings of that workspace. Set RUSTERPRET_CACHE to a folder outside every Cargo project"
+        )])
     }
 
     fn above(inner: &Path, report: &mut String) {
