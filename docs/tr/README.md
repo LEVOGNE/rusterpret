@@ -678,7 +678,11 @@ sunulan klasörün görünür kısmındaki bir klasörden ya da bağlantıdan ge
 zaman bir program sonraki başlatmanın önbelleği nereye koyacağını belirleyebilirdi. O zaman
 `RUSTERPRET_CACHE` ayarla. Bir playground oturumu bağımlılık hazırlamaz ve bir `Cargo.toml`
 dosyasına bunun orada desteklenmediğini yanıtlar. Tek bir dosya sunan bir sunucu hiçbir `Cargo.toml`
-okumaz.
+okumaz. Önbellek klasörü sunucuyu başlatan kullanıcıya aittir ve sunulan klasörün altında
+olmamalıdır: hazırlanan standart kütüphaneyi ve cargo'nun bir proje için sakladıklarını, bunların
+arasında derleyicinin yanıtlarını içerir; oraya yazabilen, bir sayfanın ne yanıt vereceğini
+belirler. Arayüz kapalıyken, klasör sunulan klasörün altındaysa bir sayfa oraya senin haklarınla
+yazar.
 
 ## Kendi kütüphanelerin
 

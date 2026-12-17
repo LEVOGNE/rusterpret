@@ -689,7 +689,11 @@ l'interface et d'une page. Il ne démarre pas non plus quand le chemin de son do
 par un dossier ou un lien de la partie visible du dossier servi, parce qu'un programme pourrait
 alors décider où le prochain démarrage place le cache. Fixez alors `RUSTERPRET_CACHE`. Une session
 du playground ne prépare pas de dépendances et répond à un `Cargo.toml` qu'il n'y est pas pris en
-charge. Un serveur qui sert un seul fichier ne lit aucun `Cargo.toml`.
+charge. Un serveur qui sert un seul fichier ne lit aucun `Cargo.toml`. Le dossier de cache
+appartient à l'utilisateur qui lance le serveur et n'a pas sa place sous le dossier servi : il
+contient la bibliothèque standard préparée et ce que cargo garde pour un projet, dont les réponses
+du compilateur, et qui peut y écrire décide de ce qu'une page répond. Sans l'interface, une page y
+écrit avec vos droits quand le dossier se trouve sous le dossier servi.
 
 ## Vos propres bibliothèques
 

@@ -661,7 +661,10 @@ and of a page. Nor does it start when the path of its cache folder leads through
 in the visible part of the served folder, because a program could then decide where the next start
 puts the cache. Set `RUSTERPRET_CACHE` then. A session of the playground prepares no dependencies
 and answers a `Cargo.toml` as not supported there. A server that serves one file reads no
-`Cargo.toml`.
+`Cargo.toml`. The cache folder belongs to the user who starts the server and does not belong below
+the served folder: it holds the prepared standard library and what cargo keeps for a project, among
+it the answers of the compiler, and who can write there decides what a page answers. Without the
+interface a page writes there with your rights when the folder lies below the served one.
 
 ## Your own libraries
 

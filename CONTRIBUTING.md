@@ -1798,8 +1798,14 @@ and a fixed case as well.
     it was, is used by cargo: the page answered 200 with 100 where `cargo run` prints 0
     (`research/2026-12-17-0.1.20/rustc-info-falsified.txt`). The file lies in the cache folder beside
     the prepared standard library, and the border is the same: who can write there can change
-    answers. The interface and the playground do not reach it; without the interface a page of a
-    served folder that holds the cache writes there with the rights of the developer.
+    answers. The interface and the playground do not reach it: with the cache below the served folder under a
+    name with a dot, `read`, `write`, `move` and `remove` of the interface answer "denied" and a
+    page that writes the file with `std::fs` ends with 501, and a session of the playground makes
+    no such file (`rustc-info-interface.txt`, `rustc-info-playground.txt` there). Without the
+    interface a page of a served folder that holds the cache writes there with the rights of the
+    developer. The decision (coordinator, 2026-12-17): a border that is documented, no check of
+    the file; the cache folder belongs to the user who starts the server and does not belong
+    below the served folder.
   - **`[lints]` of a package** is taken from the recorded call; `[lints]` of a workspace stays
     refused with the workspace.
   - **The environment:** the variables cargo gives the unit reach `env!` and `option_env!`; while

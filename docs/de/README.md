@@ -698,7 +698,11 @@ Cache-Ordners durch einen Ordner oder einen Link im sichtbaren Teil des ausgelie
 führt, weil ein Programm dann bestimmen könnte, wohin der nächste Start den Cache legt. Setze dann
 `RUSTERPRET_CACHE`. Eine Sitzung des Playgrounds bereitet keine Abhängigkeiten vor und beantwortet
 eine `Cargo.toml` als dort nicht unterstützt. Ein Server, der eine einzelne Datei ausliefert, liest
-keine `Cargo.toml`.
+keine `Cargo.toml`. Der Cache-Ordner gehört dem Nutzer, der den Server startet, und gehört nicht
+unter den ausgelieferten Ordner: Er enthält die vorbereitete Standardbibliothek und das, was cargo
+für ein Projekt behält, darunter die Auskünfte des Compilers, und wer dort schreiben kann, bestimmt,
+was eine Seite antwortet. Ohne die Schnittstelle schreibt eine Seite dort mit deinen Rechten, wenn
+der Ordner unter dem ausgelieferten liegt.
 
 ## Eigene Bibliotheken
 

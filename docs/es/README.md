@@ -682,7 +682,11 @@ alcance de la interfaz y de una página. Tampoco arranca cuando la ruta de su ca
 por una carpeta o un enlace de la parte visible de la carpeta servida, porque un programa podría
 decidir entonces dónde pone la caché el siguiente arranque. Fija entonces `RUSTERPRET_CACHE`. Una
 sesión del playground no prepara dependencias y responde a un `Cargo.toml` que allí no se admite. Un
-servidor que sirve un solo archivo no lee ningún `Cargo.toml`.
+servidor que sirve un solo archivo no lee ningún `Cargo.toml`. La carpeta de caché pertenece al
+usuario que arranca el servidor y no debe estar debajo de la carpeta servida: contiene la biblioteca
+estándar preparada y lo que cargo conserva para un proyecto, entre ello las respuestas del
+compilador, y quien puede escribir allí decide lo que responde una página. Sin la interfaz, una
+página escribe allí con tus permisos cuando la carpeta está debajo de la servida.
 
 ## Tus propias bibliotecas
 
