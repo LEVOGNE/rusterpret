@@ -1865,7 +1865,15 @@ and a fixed case as well.
     place of its library. `Crates::traced` finds them, as before, with `cargo metadata --no-deps`
     for each manifest and reads each through `Files::bound`, so a library that is not built passes
     the checks of one that is: a way out of the served folder and a manifest that is no regular
-    file are 501. Their manifests are watched like those of the libraries that are built.
+    file are 501. Their manifests are watched like those of the libraries that are built. Behind
+    the interface a name that starts with a dot is refused for both by one check
+    (`Graph::hidden`); the first candidate answered 200 for a library that is not built there,
+    which the independent review found. The test
+    `a_library_named_for_another_target_passes_the_checks_of_one_that_is_built` lays every form
+    twice, built and for another target, and holds that both answer alike: a dot name, a link
+    inside and outside, a path outside, a named pipe, a manifest of 17 MiB, an absolute path and
+    a workspace table. A manifest of a library of 17 MiB is accepted in both; the limit of 16 MiB
+    holds for the files of cargo of the project, not for the manifest of a library.
   - **A lockfile is given to cargo in the copy when it names a local package the plan does not
     hold,** and it is written anew only when cargo changes it there (`Crates::spare`,
     `Crates::relocked` with `sure` off). The plan is the one of `cargo metadata --frozen
@@ -2758,6 +2766,22 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
     which `Crates::traced` has read already.
   - `links`, a foreign target for the native side and more than one change at the same moment
     were not in the matrix. The tests of the matrix have not run on a Mac.
+  - A local library with a `[workspace]` table of its own that names members
+    (`members = ["../c"]`) answers 500 with the message of cargo, where `cargo run` runs; the
+    same for a library that is built, and not new in 0.1.21 (found by the independent review).
+  - A deliberate difference: a `Cargo.lock` that is a hard link to a file outside the served
+    folder is replaced by a new file when it has to change, and the file outside stays as it was;
+    `cargo run` writes through the link. A lockfile of version 1 was not checked.
+  - Four mutations of the review that no test turns red
+    (`research/2026-12-17-0.1.21-review/mutations-32dc70b.txt`): R2, `Crates::spare` looks a local
+    package up by its name only; the code compares name and version, and the case of a second
+    version of a local package answers and ends as `cargo run` either way, because cargo refuses
+    that lockfile with `--locked` by itself. R3, the words of a failure when cargo wrote a
+    lockfile before it failed. R5, the manifest of a library that is not built read without
+    `Files::bound`; `Crates::traced` has read it bound before, so this is a second wall that
+    counts only when the file is swapped between the two readings. R6, a failure of cargo that
+    leaves the lockfile as it was reported as a lockfile that fits; no case was found in which
+    cargo fails there after `cargo metadata --frozen` succeeded.
   - **Tests that hold nothing on a Mac** (found by the checking agent on 2026-12-17, read against
     `c7183b3`). `Orphan` finds the processes a server leaves through `/proc`; on a Mac it found
     none, and the process part of three tests passed without holding anything

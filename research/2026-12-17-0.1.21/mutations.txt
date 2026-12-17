@@ -27,3 +27,15 @@ check stayed green also against two tests written for them, because cargo refuse
    tangle_one_library_under_two_names_fails_as_cargo_fails: FAILED 04 plain, after the first start: the lockfile of the served folder is not the one cargo run wrote
 9. Crates::traced, a library named by an absolute and by a relative path is not refused:
    tangle_one_library_by_a_relative_and_by_an_absolute_path_is_refused_with_the_reason: FAILED assertion `left == right` failed: 15 plain, the first start
+
+After the independent review, on bbd8b4e, each built and run against its test:
+10. Crates::build, a library that is not built below a name with a dot is not refused behind the interface:
+   a_library_named_for_another_target_passes_the_checks_of_one_that_is_built: FAILED, "dot interface: a
+   library that is built and one for another target are checked alike".
+11. R4 of the review, Crates::spare takes an entry of the lockfile it cannot read for one that fits:
+   a_lockfile_with_an_entry_too_many_in_any_spelling_ends_as_cargo_run_leaves_it: FAILED.
+12. R2 of the review, Crates::spare looks a local package up by its name only: the same test passed. cargo
+   refuses a lockfile with a second version of a local package with --locked by itself, so the answer and
+   the lockfile are those of cargo run either way.
+13. R6 of the review, a lockfile cargo left as it was is reported as fitting also when cargo failed: the
+   six tests named a_lockfile_* passed. No case was found that reaches the branch.
