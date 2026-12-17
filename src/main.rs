@@ -12601,9 +12601,7 @@ impl Graph {
             }
             if !Self::wild(part) {
                 reached.iter_mut().for_each(|folder| folder.push(part));
-                reached.retain(|folder| {
-                    folder.as_os_str() == part || fs::symlink_metadata(ground.join(folder)).is_ok()
-                });
+                reached.retain(|folder| fs::symlink_metadata(ground.join(folder)).is_ok());
                 continue;
             }
             let shape: Vec<char> = part.chars().collect();
@@ -14542,12 +14540,8 @@ impl Crates {
                             Path::new(&Graph::text(package.get("manifest_path"))) == manifest
                         })
                         .map(|package| Graph::text(package.get("id")));
-                    let finding = match (&top, &described) {
-                        (None, _) => Some(String::from(Graph::VIRTUAL)),
-                        (Some(top), Some(told)) => Graph::chosen(told, top),
-                        (Some(_), None) => None,
-                    };
-                    if let Some(finding) = finding {
+                    if top.is_none() {
+                        let finding = String::from(Graph::VIRTUAL);
                         return Err((Trouble::Unsupported, Self::refusal(&[finding])));
                     }
                 }

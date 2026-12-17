@@ -25137,7 +25137,23 @@ fn a_member_of_a_workspace_passes_the_checks_of_a_path_dependency_before_its_man
     const LINKED: &str = "a local library reached through a link";
     const OUTSIDE: &str = "outside the served folder";
     const SPECIAL: &str = "is not a regular file";
-    let forms: [(&str, &str, [Option<&str>; 2]); 11] = [
+    let forms: [(&str, &str, [Option<&str>; 2]); 13] = [
+        (
+            "glob-dot-empty",
+            "\"a\", \"w\", \".m/*\"",
+            [
+                Some("failed to load manifest for workspace member"),
+                Some(DOTTED),
+            ],
+        ),
+        (
+            "glob-crowd",
+            "\"a\", \"w\", \"m/*\"",
+            [
+                Some("folders with more than 4096 entries are read"),
+                Some("folders with more than 4096 entries are read"),
+            ],
+        ),
         ("sound", "\"a\", \"w\"", [None, None]),
         ("dot", "\"a\", \".w\"", [None, Some(DOTTED)]),
         ("link", "\"a\", \"w\"", [Some(LINKED), Some(LINKED)]),
@@ -25187,6 +25203,15 @@ fn a_member_of_a_workspace_passes_the_checks_of_a_path_dependency_before_its_man
                     fs::remove_file(within.join("Cargo.toml")).expect("the manifest removed");
                     Orphan::pipe(&within.join("Cargo.toml"));
                 }
+                "glob-dot-empty" => {
+                    fs::create_dir_all(site.join(".m")).expect("the empty folder");
+                }
+                "glob-crowd" => {
+                    fs::create_dir_all(site.join("m")).expect("the folder of the members");
+                    for number in 0..4097 {
+                        fs::write(site.join("m").join(format!("f{number}")), b"").expect("a file");
+                    }
+                }
                 "glob" | "glob-pipe" | "glob-dot-pipe" | "glob-link" | "glob-many" => {
                     let folder = match case {
                         "glob-dot-pipe" => ".m",
@@ -25218,6 +25243,16 @@ fn a_member_of_a_workspace_passes_the_checks_of_a_path_dependency_before_its_man
             }
             let live = project.serve(options, &Project::TOKEN);
             match reason {
+                Some(reason) if reason.starts_with("failed to load") => {
+                    let reply = live.get("/");
+                    assert_eq!(
+                        (reply.status, reply.header("x-rusterpret-error")),
+                        (500, "diagnostic"),
+                        "{name}\n{}",
+                        reply.body
+                    );
+                    assert!(reply.body.contains(reason), "{name}\n{}", reply.body);
+                }
                 Some(reason) => {
                     Fold::refused(&live, &name, reason);
                     assert!(
@@ -25438,6 +25473,7 @@ fn a_pattern_for_members_meets_the_folders_cargo_meets() {
         ("file", "m/fil*", true, 200, 200),
         ("none", "m/zz*", false, 500, 500),
         ("two", "m/a?", true, 200, 200),
+        ("nowhere", "m/*/zz", false, 500, 500),
         ("deep", "m/**", false, 501, 501),
     ] {
         let top = Fold::top(&format!("\"a\", \"{pattern}\""), "");
