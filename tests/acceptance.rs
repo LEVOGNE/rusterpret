@@ -22283,3 +22283,301 @@ fn the_folder_of_the_manifest_a_page_and_a_library_ask_for_is_the_served_folder_
         live.told()
     );
 }
+
+struct Probe;
+
+impl Probe {
+    const LIBRARY: &'static str = "pub fn asserting() -> bool {\n    cfg!(debug_assertions)\n}\n\npub fn fast() -> bool {\n    cfg!(fast)\n}\n\npub fn twice(x: i32) -> i32 {\n    x * 2\n}\n";
+    const PAGE: &'static str = "pub fn run() -> String {\n    let x: i32 = std::hint::black_box(i32::MAX);\n    format!(\"{} {} {} {} {}\", cfg!(fast), mylib::fast(), cfg!(debug_assertions), mylib::asserting(), mylib::twice(x))\n}\n";
+
+    fn project(name: &str, page: &str) -> Project {
+        let project = Local::project(name);
+        fs::write(project.site.join(Local::LIBRARY), Self::LIBRARY).expect("the library");
+        fs::write(project.site.join("index.rs"), page).expect("the page");
+        project
+    }
+
+    fn compared(case: &str, project: &Project, options: &[&str], settings: &[(&str, &str)]) -> bool {
+        let native = Flagged::native(project, &case.replace([' ', '=', '"', '*', '.', '[', ']', '\n'], "-"), settings);
+        let told = String::from_utf8_lossy(&native.stdout).trim().to_owned();
+        let mut given = Project::TOKEN.to_vec();
+        given.extend_from_slice(settings);
+        let live = project.serve(options, &given);
+        let reply = live.get("/");
+        let first: Vec<&str> = reply.body.lines().filter(|line| !line.is_empty()).take(3).collect();
+        let agree = match (native.status.success(), reply.status) {
+            (_, 501) => true,
+            (true, 200) => reply.body == told,
+            (true, _) => false,
+            (false, status) => status != 200,
+        };
+        println!(
+            "PROBE {case} {options:?}: natively {} {told:?} {:?}; served {} {first:?}; {}",
+            native.status.success(),
+            String::from_utf8_lossy(&native.stderr).lines().find(|line| line.contains("error") || line.contains("panicked")).unwrap_or_default(),
+            reply.status,
+            if agree { "agree or refused" } else { "DIFFER" }
+        );
+        agree
+    }
+}
+
+#[test]
+fn probe_a_what_cargo_sets_for_a_unit_asked_with_option_env() {
+    let mut differ = Vec::new();
+    for (way, options) in [("plain", &[][..]), ("interface", &["--api"][..])] {
+        for name in [
+            "CARGO",
+            "CARGO_MANIFEST_DIR",
+            "CARGO_MANIFEST_PATH",
+            "CARGO_PKG_NAME",
+            "CARGO_PKG_VERSION_PRE",
+            "CARGO_PKG_README",
+            "CARGO_CRATE_NAME",
+            "CARGO_PRIMARY_PACKAGE",
+            "CARGO_RUSTC_CURRENT_DIR",
+            "CARGO_SBOM_PATH",
+            "CARGO_BIN_NAME",
+            "OUT_DIR",
+            "LD_LIBRARY_PATH",
+            "CARGO_MAKEFLAGS",
+            "RUSTC",
+            "RUSTC_WRAPPER",
+            "RUSTERPRET_CALLS",
+            "RUSTERPRET_CALLS_COPY",
+            "CARGO_HOME",
+            "CARGO_TARGET_DIR",
+            "CARGO_ENCODED_RUSTFLAGS",
+            "RUST_TARGET_PATH",
+            "HOME",
+            "RUSTUP_TOOLCHAIN",
+        ] {
+            let page = format!("pub fn run() -> String {{\n    format!(\"{{:?}} {{}}\", option_env!(\"{name}\"), mylib::twice(1))\n}}\n");
+            let project = Probe::project(&format!("probe-env-{way}-{}", name.to_lowercase()), &page);
+            let server = ["HOME", "CARGO_HOME", "RUSTUP_TOOLCHAIN"].contains(&name);
+            if !Probe::compared(&format!("a {name}"), &project, options, &[]) && !server {
+                differ.push(format!("{way} {name}"));
+            }
+        }
+    }
+    assert!(differ.is_empty(), "{differ:?}");
+}
+
+#[test]
+fn probe_b_a_profile_from_the_environment_of_the_server() {
+    let mut differ = Vec::new();
+    for (name, value) in [
+        ("CARGO_PROFILE_DEV_DEBUG_ASSERTIONS", "false"),
+        ("CARGO_PROFILE_DEV_OVERFLOW_CHECKS", "false"),
+        ("CARGO_PROFILE_DEV_OPT_LEVEL", "3"),
+        ("CARGO_PROFILE_DEV_PANIC", "abort"),
+        ("CARGO_INCREMENTAL", "1"),
+        ("CARGO_BUILD_RUSTDOCFLAGS", "--cfg fast"),
+        ("CARGO_PROFILE_DEV_RUSTFLAGS", "--cfg fast"),
+        ("CARGO_TARGET_DIR", "/nonexistent/target"),
+        ("CARGO_BUILD_TARGET_DIR", "elsewhere"),
+        ("RUSTC_BOOTSTRAP", "1"),
+    ] {
+        for (way, options) in [("plain", &[][..]), ("interface", &["--api"][..])] {
+            let project = Probe::project(&format!("probe-profile-{way}-{}", name.to_lowercase()), &Probe::PAGE.replace("i32::MAX", "3"));
+            if name == "CARGO_TARGET_DIR" || name == "CARGO_BUILD_TARGET_DIR" {
+                let live = project.serve(options, &[Project::TOKEN[0], (name, value)]);
+                let reply = live.get("/");
+                println!("PROBE b {name} {way}: served {} {:?}, the folder exists {}", reply.status, reply.body.lines().next(), project.site.join("elsewhere").exists());
+                continue;
+            }
+            if !Probe::compared(&format!("b {name}={value}"), &project, options, &[(name, value)]) {
+                differ.push(format!("{way} {name}"));
+            }
+        }
+    }
+    assert!(differ.is_empty(), "{differ:?}");
+}
+
+#[test]
+fn probe_c_profiles_of_single_packages() {
+    let mut differ = Vec::new();
+    for (index, profile) in [
+        "[profile.dev.package.mylib]\noverflow-checks = false\n",
+        "[profile.dev]\noverflow-checks = false\n\n[profile.dev.package.mylib]\noverflow-checks = true\n",
+        "[profile.dev.package.\"*\"]\ndebug-assertions = false\n",
+        "[profile.dev]\ndebug-assertions = false\n\n[profile.dev.package.mylib]\ndebug-assertions = true\n",
+        "[profile.dev]\nopt-level = 3\n",
+        "[profile.dev]\nopt-level = \"s\"\ndebug-assertions = false\noverflow-checks = true\n",
+        "[profile.dev.package.local-page]\noverflow-checks = false\ndebug-assertions = false\n",
+        "[profile.dev]\ndebug = 0\nstrip = true\nlto = \"off\"\ncodegen-units = 3\nincremental = false\nsplit-debuginfo = \"off\"\nrpath = true\n",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        for (way, options) in [("plain", &[][..]), ("interface", &["--api"][..])] {
+            let project = Probe::project(&format!("probe-package-{way}-{index}"), Probe::PAGE);
+            project.manifest(&format!("{}\n{profile}", Local::origin("Cargo.toml")));
+            if !Probe::compared(&format!("c {index} {}", profile.replace('\n', " ")), &project, options, &[]) {
+                differ.push(format!("{way} {index}"));
+            }
+        }
+    }
+    assert!(differ.is_empty(), "{differ:?}");
+}
+
+#[test]
+fn probe_d_flags_in_many_spellings_and_orders() {
+    let mut differ = Vec::new();
+    let unused = "pub fn run() -> String {\n    let unused = 5;\n    format!(\"{} {}\", cfg!(fast), mylib::twice(2))\n}\n";
+    let denying = "#![deny(warnings)]\n\npub fn run() -> String {\n    let unused = 5;\n    format!(\"{} {}\", cfg!(fast), mylib::twice(2))\n}\n";
+    for (index, (page, flags)) in [
+        (Probe::PAGE, "-C overflow-checks=off --cfg fast -C debug-assertions=off"),
+        (Probe::PAGE, "-Cdebug-assertions=n"),
+        (Probe::PAGE, "--codegen=overflow-checks=no"),
+        (Probe::PAGE, "-C overflow-checks=off -C overflow-checks=on"),
+        (Probe::PAGE, "-C overflow-checks=on -C overflow-checks=off"),
+        (Probe::PAGE, "-C debug-assertions=off -C overflow-checks"),
+        (Probe::PAGE, "-C debug-assertions"),
+        (Probe::PAGE, "-C overflow-checks=0"),
+        (Probe::PAGE, "-C overflow_checks=off"),
+        (Probe::PAGE, "--cfg=fast --cfg fast"),
+        (Probe::PAGE, "--cfg debug_assertions"),
+        (Probe::PAGE, "--cfg feature=\"x\""),
+        (unused, "-D warnings"),
+        (unused, "-Dunused_variables --cap-lints warn"),
+        (unused, "-F unused"),
+        (denying, "--cap-lints allow"),
+        (denying, "--cap-lints=warn"),
+        (denying, "-A unused_variables"),
+        (denying, "--force-warn unused_variables"),
+        (unused, "--check-cfg cfg(fast) -D unexpected_cfgs"),
+        (unused, "-D unexpected_cfgs"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let project = Probe::project(&format!("probe-flags-{index}"), page);
+        if !Probe::compared(&format!("d {index} RUSTFLAGS={flags}"), &project, &[], &[("RUSTFLAGS", flags)]) {
+            differ.push(format!("{index} {flags}"));
+        }
+    }
+    assert!(differ.is_empty(), "{differ:?}");
+}
+
+#[test]
+fn probe_f_wrappers_a_project_or_the_environment_names() {
+    for (case, place) in [("project-wrapper", "build.rustc-wrapper"), ("project-workspace-wrapper", "build.rustc-workspace-wrapper"), ("environment-wrapper", "RUSTC_WRAPPER"), ("environment-workspace-wrapper", "RUSTC_WORKSPACE_WRAPPER")] {
+        for (way, options) in [("plain", &[][..]), ("interface", &["--api"][..])] {
+            let project = Probe::project(&format!("probe-{case}-{way}"), &Probe::PAGE.replace("i32::MAX", "3"));
+            let wrapper = project.directory.join("wrapper.sh");
+            Live::put(&wrapper, format!("#!/bin/sh\necho wrapped >> '{}'\nexec \"$@\"\n", project.mark.display()).as_bytes());
+            fs::set_permissions(&wrapper, fs::Permissions::from_mode(0o755)).expect("an executable");
+            let named = wrapper.display().to_string();
+            let mut settings = Project::TOKEN.to_vec();
+            match place.strip_prefix("build.") {
+                Some(key) => Live::put(&project.site.join(".cargo/config.toml"), format!("[build]\n{key} = {named:?}\n").as_bytes()),
+                None => settings.push((place, named.as_str())),
+            }
+            let live = project.serve(options, &settings);
+            let reply = live.get("/");
+            println!("PROBE f {case} {way}: served {} {:?}, the wrapper ran {}", reply.status, reply.body.lines().next(), project.mark.exists());
+            assert!(!project.mark.exists(), "{case} {way}: a wrapper ran");
+            assert_eq!(reply.status, 200, "{case} {way}: {}", reply.body);
+        }
+    }
+}
+
+#[test]
+fn probe_g_the_table_env_of_a_configuration() {
+    let mut differ = Vec::new();
+    let page = "pub fn run() -> String {\n    format!(\"{:?} {:?} {:?} {}\", option_env!(\"GREETING\"), option_env!(\"PLACED\"), option_env!(\"KEPT\"), mylib::twice(1))\n}\n";
+    for (index, table) in [
+        "[env]\nGREETING = \"hello\"\n",
+        "[env]\nGREETING = { value = \"hello\", force = true }\nKEPT = \"from the configuration\"\n",
+        "[env]\nKEPT = { value = \"forced\", force = true }\nPLACED = { value = \"sub/dir\", relative = true }\n",
+        "[env]\nCARGO_PKG_NAME = { value = \"other\", force = true }\nGREETING = \"\"\n",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        for (way, options) in [("plain", &[][..]), ("interface", &["--api"][..])] {
+            let project = Probe::project(&format!("probe-table-{way}-{index}"), page);
+            Live::put(&project.site.join(".cargo/config.toml"), table.as_bytes());
+            if !Probe::compared(&format!("g {index} {}", table.replace('\n', " ")), &project, options, &[("KEPT", "from the server")]) {
+                differ.push(format!("{way} {index}"));
+            }
+        }
+    }
+    assert!(differ.is_empty(), "{differ:?}");
+}
+
+#[test]
+fn probe_h_empty_flags_in_the_environment_beside_flags_of_a_configuration() {
+    let mut differ = Vec::new();
+    let page = Probe::PAGE.replace("i32::MAX", "3");
+    for (name, value) in [
+        ("RUSTFLAGS", ""),
+        ("CARGO_ENCODED_RUSTFLAGS", ""),
+        ("CARGO_BUILD_RUSTFLAGS", ""),
+        ("RUSTFLAGS", " "),
+        ("CARGO_PROFILE_DEV_DEBUG_ASSERTIONS", "false"),
+        ("CARGO_PROFILE_DEV_PANIC", "abort"),
+        ("CARGO_BUILD_JOBS", "1"),
+        ("CARGO_TERM_QUIET", "true"),
+    ] {
+        for (way, options) in [("plain", &[][..]), ("interface", &["--api"][..])] {
+            let project = Probe::project(&format!("probe-empty-{way}-{}-{}", name.to_lowercase(), value.len()), &page);
+            Live::put(&project.site.join(".cargo/config.toml"), b"[build]\nrustflags = [\"--cfg\", \"fast\"]\n");
+            if !Probe::compared(&format!("h {name}={value:?}"), &project, options, &[(name, value)]) {
+                differ.push(format!("{way} {name}={value:?}"));
+            }
+        }
+    }
+    assert!(differ.is_empty(), "{differ:?}");
+}
+
+#[test]
+fn probe_i_names_cargo_hands_on_set_in_the_environment_of_the_server() {
+    let mut differ = Vec::new();
+    for (name, value) in [
+        ("CARGO_FEATURE_LOUD", "1"),
+        ("CARGO_CFG_FAST", "1"),
+        ("CARGO_PKG_NAME", "other"),
+        ("CARGO_PKG_NAME", "local-page"),
+        ("CARGO_MANIFEST_DIR", "/elsewhere"),
+        ("CARGO_PRIMARY_PACKAGE", "0"),
+        ("CARGO_TARGET_DIR", "/nonexistent/target"),
+        ("CARGO_MAKEFLAGS", "-j1"),
+        ("CARGO_BIN_NAME", "other"),
+    ] {
+        for (way, options) in [("plain", &[][..]), ("interface", &["--api"][..])] {
+            let page = format!("pub fn run() -> String {{\n    format!(\"{{:?}} {{}}\", option_env!(\"{name}\"), mylib::twice(1))\n}}\n");
+            let project = Probe::project(&format!("probe-handed-{way}-{}-{}", name.to_lowercase(), value.len()), &page);
+            if !Probe::compared(&format!("i {name}={value}"), &project, options, &[(name, value)]) {
+                differ.push(format!("{way} {name}={value}"));
+            }
+        }
+    }
+    println!("PROBE i differing: {differ:?}");
+}
+
+#[test]
+fn probe_j_the_setting_with_an_underscore_and_the_page_that_overflows_itself() {
+    let mut differ = Vec::new();
+    let page = "pub fn run() -> String {\n    let x: i32 = std::hint::black_box(i32::MAX);\n    format!(\"{} {}\", cfg!(debug_assertions), x * 2)\n}\n";
+    for (index, flags) in [
+        "-C overflow_checks=off",
+        "-C overflow_checks=off -C overflow-checks=on",
+        "-C overflow-checks=on -C overflow_checks=off",
+        "-C debug_assertions=off",
+        "-Cdebug_assertions=off -C debug-assertions",
+        "-C opt_level=3",
+        "-C panic=unwind",
+        "-C panic=abort",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let project = Probe::project(&format!("probe-underscore-{index}"), page);
+        if !Probe::compared(&format!("j {index} RUSTFLAGS={flags}"), &project, &[], &[("RUSTFLAGS", flags)]) {
+            differ.push(format!("{index} {flags}"));
+        }
+    }
+    assert!(differ.is_empty(), "{differ:?}");
+}
