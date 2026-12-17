@@ -177,13 +177,13 @@ dans [`BENCHMARKS.md`](BENCHMARKS.md).
   vide la variable que là où une configuration ou l'environnement nomme un tel wrapper, et dans
   aucun cas un wrapper ne tourne.
 - **Les pages n'ont pas changé** au-delà de ce dont diffèrent les passes d'un même programme : une
-  requête inchangée 0,178 à 0,209 ms à côté de 0,169 à 0,190 ms avec la 0.1.19, la première requête
-  après la modification d'une page de 196 lignes 36,9 à 38,2 ms à côté de 36,5 à 37,6 ms. Dans un
-  projet, une requête inchangée prend 0,41 à 0,50 ms à côté de 0,42 à 0,56 ms, et la première
-  requête après une modification de la page 6,8 à 6,9 ms à côté de 6,8 à 7,1 ms.
+  requête inchangée 0,155 à 0,207 ms à côté de 0,168 à 0,204 ms avec la 0.1.19, la première requête
+  après la modification d'une page de 196 lignes 36,6 à 40,0 ms à côté de 36,4 à 37,5 ms. Dans un
+  projet, une requête inchangée prend 0,41 à 0,50 ms à côté de 0,42 à 0,44 ms, et la première
+  requête après une modification de la page 6,8 à 7,2 ms à côté de 7,3 à 7,3 ms.
 - **Le premier démarrage après la mise à jour prépare de nouveau la bibliothèque standard,** comme
   après chaque mise à jour : 15,11 s à côté de 14,83 s pour la 0.1.19, un démarrage chacune.
-- **Le programme est plus grand de 4,1 pour cent :** 2 386 136 octets à côté de 2 291 880.
+- **Le programme est plus grand de 4,5 pour cent :** 2 395 616 octets à côté de 2 291 880.
 - **Sur un Mac, il en va de même,** mesuré par l'agent « Rusterpret Debugger » sur un Apple M5 Max
   sur batterie, médianes de 20 passes à tour de rôle : un démarrage ultérieur 153 ms à côté de 453
   ms avec la 0.1.19, la première requête après une modification de `Cargo.toml` 114 ms à côté de 295

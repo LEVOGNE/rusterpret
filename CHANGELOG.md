@@ -165,14 +165,14 @@ refused with the workspace itself.
   which switches off cargo's cache of what the compiler tells it, without intent. 0.1.20 empties the
   variable only where a configuration or the environment names such a wrapper, and no wrapper runs
   in either case.
-- **Pages did not change** beyond what the runs of one program differ: an unchanged request 0.178 to
-  0.209 ms beside 0.169 to 0.190 ms with 0.1.19, the first request after an edit of a page of 196
-  lines 36.9 to 38.2 ms beside 36.5 to 37.6 ms. In a project an unchanged request takes 0.41 to 0.50
-  ms beside 0.42 to 0.56 ms, and the first request after a change of the page 6.8 to 6.9 ms beside
-  6.8 to 7.1 ms.
+- **Pages did not change** beyond what the runs of one program differ: an unchanged request 0.155 to
+  0.207 ms beside 0.168 to 0.204 ms with 0.1.19, the first request after an edit of a page of 196
+  lines 36.6 to 40.0 ms beside 36.4 to 37.5 ms. In a project an unchanged request takes 0.41 to 0.50
+  ms beside 0.42 to 0.44 ms, and the first request after a change of the page 6.8 to 7.2 ms beside
+  7.3 to 7.3 ms.
 - **The first start after the update prepares the standard library anew,** as after every update:
   15.11 s beside 14.83 s for 0.1.19, one start each.
-- **The program is 4.1 percent larger:** 2,386,136 bytes beside 2,291,880.
+- **The program is 4.5 percent larger:** 2,395,616 bytes beside 2,291,880.
 - **On a Mac the same holds,** measured by the agent "Rusterpret Debugger" on an Apple M5 Max on
   battery, medians of 20 runs in turn: a later start 153 ms beside 453 ms with 0.1.19, the first
   request after a change of `Cargo.toml` 114 ms beside 295 ms. The first candidate was 360 to 370 ms

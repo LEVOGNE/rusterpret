@@ -173,13 +173,13 @@ La 0.1.20 contra la 0.1.19 tal como se instala desde crates.io, por turnos; las 
   que le dice el compilador, sin intención. La 0.1.20 vacía la variable solo donde una configuración
   o el entorno nombran un wrapper así, y en ningún caso se ejecuta un wrapper.
 - **Las páginas no cambiaron** más allá de lo que difieren las ejecuciones de un mismo programa: una
-  petición sin cambios 0,178 a 0,209 ms junto a 0,169 a 0,190 ms con la 0.1.19, la primera petición
-  tras editar una página de 196 líneas 36,9 a 38,2 ms junto a 36,5 a 37,6 ms. En un proyecto, una
-  petición sin cambios tarda 0,41 a 0,50 ms junto a 0,42 a 0,56 ms, y la primera petición tras un
-  cambio de la página 6,8 a 6,9 ms junto a 6,8 a 7,1 ms.
+  petición sin cambios 0,155 a 0,207 ms junto a 0,168 a 0,204 ms con la 0.1.19, la primera petición
+  tras editar una página de 196 líneas 36,6 a 40,0 ms junto a 36,4 a 37,5 ms. En un proyecto, una
+  petición sin cambios tarda 0,41 a 0,50 ms junto a 0,42 a 0,44 ms, y la primera petición tras un
+  cambio de la página 6,8 a 7,2 ms junto a 7,3 a 7,3 ms.
 - **El primer arranque tras la actualización prepara de nuevo la biblioteca estándar,** como tras
   cada actualización: 15,11 s junto a 14,83 s de la 0.1.19, un arranque de cada una.
-- **El programa es un 4,1 por ciento mayor:** 2.386.136 bytes junto a 2.291.880.
+- **El programa es un 4,5 por ciento mayor:** 2.395.616 bytes junto a 2.291.880.
 - **En un Mac ocurre lo mismo,** medido por el agente «Rusterpret Debugger» en un Apple M5 Max con
   batería, medianas de 20 ejecuciones por turnos: un arranque posterior 153 ms junto a 453 ms con la
   0.1.19, la primera petición tras un cambio de `Cargo.toml` 114 ms junto a 295 ms. El primer

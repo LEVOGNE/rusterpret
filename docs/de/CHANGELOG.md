@@ -177,13 +177,13 @@ eines Workspace bleibt mit dem Workspace selbst abgelehnt.
   des Compilers abschaltet, unbeabsichtigt. 0.1.20 leert die Variable nur dort, wo eine
   Konfiguration oder die Umgebung einen solchen Wrapper nennt, und in keinem Fall läuft ein Wrapper.
 - **Seiten haben sich nicht geändert,** über das hinaus, was die Läufe eines Programms voneinander
-  abweichen: eine unveränderte Anfrage 0,178 bis 0,209 ms neben 0,169 bis 0,190 ms mit 0.1.19, die
-  erste Anfrage nach der Änderung einer Seite von 196 Zeilen 36,9 bis 38,2 ms neben 36,5 bis 37,6
-  ms. In einem Projekt braucht eine unveränderte Anfrage 0,41 bis 0,50 ms neben 0,42 bis 0,56 ms und
-  die erste Anfrage nach einer Änderung der Seite 6,8 bis 6,9 ms neben 6,8 bis 7,1 ms.
+  abweichen: eine unveränderte Anfrage 0,155 bis 0,207 ms neben 0,168 bis 0,204 ms mit 0.1.19, die
+  erste Anfrage nach der Änderung einer Seite von 196 Zeilen 36,6 bis 40,0 ms neben 36,4 bis 37,5
+  ms. In einem Projekt braucht eine unveränderte Anfrage 0,41 bis 0,50 ms neben 0,42 bis 0,44 ms und
+  die erste Anfrage nach einer Änderung der Seite 6,8 bis 7,2 ms neben 7,3 bis 7,3 ms.
 - **Der erste Start nach dem Update bereitet die Standardbibliothek neu vor,** wie nach jedem
   Update: 15,11 s neben 14,83 s für 0.1.19, je ein Start.
-- **Das Programm ist 4,1 Prozent größer:** 2.386.136 Bytes neben 2.291.880.
+- **Das Programm ist 4,5 Prozent größer:** 2.395.616 Bytes neben 2.291.880.
 - **Auf einem Mac gilt dasselbe,** gemessen vom Agenten „Rusterpret Debugger“ auf einem Apple M5 Max
   im Akkubetrieb, Mediane aus 20 Läufen im Wechsel: ein späterer Start 153 ms neben 453 ms mit
   0.1.19, die erste Anfrage nach einer Änderung von `Cargo.toml` 114 ms neben 295 ms. Der erste

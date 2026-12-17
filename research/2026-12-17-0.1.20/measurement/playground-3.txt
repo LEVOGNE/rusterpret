@@ -1,5 +1,5 @@
 machine: AMD Ryzen 9 3950X 16-Core Processor, 32 logical processors, 61 GiB, Linux 7.0.0-48-generic, x86_64
-measured: target/release/rusterpret of the checkout at commit 4ba1b91be978173459b3730b4863619812eb3a7c
+measured: target/release/rusterpret of the checkout at commit c094e85ebe251903fb9deaf78445f5cc85e1a5e5
 a playground for 15 sessions without a border between them: every session is a process of the user of the playground, its folder is on the disk
 15 sessions are started one after another and stay; one of them is then asked 2000 times and saved 200 times, each save a new label of the button; then every session is reset
 every request opens a new connection and is timed until the last byte of the answer; every answer is checked for the label it has to show and for whether it was prepared by this request
@@ -8,20 +8,20 @@ median: the sorted sample at index n // 2; p95: the sorted sample at index round
 times
 | measurement | page | lines | samples | median ms | p95 ms | highest ms |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| the start of a session | / | 124 | 15 | 8.542 | 9.042 | 12.585 |
-| the first preview of a session | / | 124 | 15 | 69.185 | 76.240 | 83.581 |
-| an unchanged preview | / | 124 | 2000 | 0.513 | 0.710 | 1.231 |
-| a save until the preview shows it | / | 124 | 200 | 21.738 | 23.772 | 36.631 |
-| a reset: the session ends and a new one starts | / | 124 | 15 | 11.690 | 12.275 | 12.646 |
-| the first preview after a reset | / | 124 | 15 | 71.422 | 82.395 | 86.435 |
-| the same page from serve: an unchanged GET | / | 124 | 2000 | 0.371 | 0.455 | 0.842 |
-| the same page from serve: a save on the disk and the GET | / | 124 | 200 | 21.273 | 23.659 | 29.454 |
+| the start of a session | / | 124 | 15 | 8.521 | 9.172 | 9.352 |
+| the first preview of a session | / | 124 | 15 | 74.174 | 78.086 | 80.739 |
+| an unchanged preview | / | 124 | 2000 | 0.602 | 0.631 | 1.253 |
+| a save until the preview shows it | / | 124 | 200 | 24.273 | 32.651 | 69.782 |
+| a reset: the session ends and a new one starts | / | 124 | 15 | 11.819 | 12.260 | 12.278 |
+| the first preview after a reset | / | 124 | 15 | 71.913 | 81.962 | 83.711 |
+| the same page from serve: an unchanged GET | / | 124 | 2000 | 0.451 | 0.550 | 0.952 |
+| the same page from serve: a save on the disk and the GET | / | 124 | 200 | 23.500 | 30.507 | 37.542 |
 
 resident memory
 | measurement | page | lines | samples | median MiB | p95 MiB | highest MiB |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| the server of a session after its first preview | / | 124 | 15 | 32.637 | 32.664 | 32.672 |
-| the analysis process of a session after its first preview | / | 124 | 15 | 96.918 | 97.031 | 97.039 |
-| both processes of a session after its first preview | / | 124 | 15 | 129.578 | 129.695 | 129.695 |
-| both processes of a session after 200 saves | / | 124 | 1 | 144.594 | 144.594 | 144.594 |
-| the playground itself with 15 sessions | / | 124 | 1 | 29.543 | 29.543 | 29.543 |
+| the server of a session after its first preview | / | 124 | 15 | 32.605 | 32.645 | 32.695 |
+| the analysis process of a session after its first preview | / | 124 | 15 | 96.633 | 96.805 | 96.875 |
+| both processes of a session after its first preview | / | 124 | 15 | 129.250 | 129.445 | 129.480 |
+| both processes of a session after 200 saves | / | 124 | 1 | 144.188 | 144.188 | 144.188 |
+| the playground itself with 15 sessions | / | 124 | 1 | 29.527 | 29.527 | 29.527 |

@@ -169,13 +169,13 @@ workspace'in kendisiyle birlikte reddedilmeye devam eder.
   ya da ortamın böyle bir wrapper adlandırdığı yerde boşaltır ve hiçbir durumda bir wrapper
   çalışmaz.
 - **Sayfalar değişmedi,** bir programın çalıştırmalarının kendi aralarındaki farkın ötesinde:
-  değişmemiş bir istek 0.1.19 ile 0,169 ile 0,190 ms'nin yanında 0,178 ile 0,209 ms, 196 satırlık
-  bir sayfanın düzenlenmesinden sonraki ilk istek 36,5 ile 37,6 ms'nin yanında 36,9 ile 38,2 ms. Bir
-  projede değişmemiş bir istek 0,42 ile 0,56 ms'nin yanında 0,41 ile 0,50 ms, sayfa değişikliğinden
-  sonraki ilk istek 6,8 ile 7,1 ms'nin yanında 6,8 ile 6,9 ms sürer.
+  değişmemiş bir istek 0.1.19 ile 0,168 ile 0,204 ms'nin yanında 0,155 ile 0,207 ms, 196 satırlık
+  bir sayfanın düzenlenmesinden sonraki ilk istek 36,4 ile 37,5 ms'nin yanında 36,6 ile 40,0 ms. Bir
+  projede değişmemiş bir istek 0,42 ile 0,44 ms'nin yanında 0,41 ile 0,50 ms, sayfa değişikliğinden
+  sonraki ilk istek 7,3 ile 7,3 ms'nin yanında 6,8 ile 7,2 ms sürer.
 - **Güncellemeden sonraki ilk başlatma standart kütüphaneyi yeniden hazırlar,** her güncellemeden
   sonra olduğu gibi: 0.1.19 için 14,83 sn'nin yanında 15,11 sn, her biri için bir başlatma.
-- **Program yüzde 4,1 daha büyük:** 2.291.880 baytın yanında 2.386.136 bayt.
+- **Program yüzde 4,5 daha büyük:** 2.291.880 baytın yanında 2.395.616 bayt.
 - **Bir Mac'te de aynısı geçerli;** "Rusterpret Debugger" ajanı pille çalışan bir Apple M5 Max
   üzerinde ölçtü, sırayla 20 çalıştırmanın medyanları: sonraki bir başlatma 0.1.19 ile 453 ms'nin
   yanında 153 ms, `Cargo.toml` değişikliğinden sonraki ilk istek 295 ms'nin yanında 114 ms. İlk aday
