@@ -13734,6 +13734,13 @@ impl Crates {
                 Library::target()
             )
         };
+        let foreign = Library::target() != Library::HOST;
+        let elsewhere = |place: &str, name: &str| {
+            format!(
+                "{place} sets {name}, and Rusterpret prepares for {}, another target than this machine: cargo run would choose the flags of a target by this machine",
+                Library::target()
+            )
+        };
         let mut findings = Vec::new();
         let mut names: Vec<(String, String)> = std::env::vars_os()
             .filter_map(|(name, value)| Some((name.into_string().ok()?, value)))
@@ -13753,7 +13760,9 @@ impl Crates {
                     .filter(|word| !word.is_empty())
                     .map(str::to_owned)
                     .collect();
-                if self.bare {
+                if targeted && foreign {
+                    findings.push(elsewhere(Self::SERVER, name));
+                } else if self.bare {
                     findings.push(format!(
                         "{} sets {name}, and while the interface for programs is on cargo runs without the environment of the server, so these flags for the compiler are not applied: cargo run compiles the page and its libraries with them",
                         Self::SERVER
@@ -13785,8 +13794,11 @@ impl Crates {
         }
         let targets = settings.get("target").and_then(Json::members);
         for (target, table) in targets.unwrap_or_default() {
-            if let Some(flag) = Self::unaccepted(&Self::words(table.get("rustflags"))) {
-                let name = format!("target.{target}.rustflags");
+            let words = Self::words(table.get("rustflags"));
+            let name = format!("target.{target}.rustflags");
+            if foreign && !words.is_empty() {
+                findings.push(elsewhere(Self::CONFIGURATION, &name));
+            } else if let Some(flag) = Self::unaccepted(&words) {
                 findings.push(flags(Self::CONFIGURATION, &name, &flag));
             }
         }

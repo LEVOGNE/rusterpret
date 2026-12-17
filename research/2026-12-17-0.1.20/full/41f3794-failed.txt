@@ -1,0 +1,23 @@
+profile full, state 3250d0d07aa8, isolated copy of commit 41f3794bef817415321ef9bcaed40630c18a0e14
+executed   format          passed, 0.6 s, .teststatus/logs/format-20261217T032534Z.log
+executed   lint            passed, 3.4 s, .teststatus/logs/lint-20261217T032535Z.log
+executed   fuzz-format     passed, 1.1 s, .teststatus/logs/fuzz-format-20261217T032538Z.log
+executed   fuzz-lint       passed, 6.2 s, .teststatus/logs/fuzz-lint-20261217T032539Z.log
+executed   guest-format    passed, 0.1 s, .teststatus/logs/guest-format-20261217T032545Z.log
+executed   guest-lint      passed, 2.3 s, .teststatus/logs/guest-lint-20261217T032545Z.log
+executed   acceptance      passed, 135.6 s, .teststatus/logs/acceptance-20261217T032548Z.log
+executed   playground-page passed, 7.8 s, .teststatus/logs/playground-page-20261217T032803Z.log, Node v24.20.0
+executed   mcp-client      passed, 8.8 s, .teststatus/logs/mcp-client-20261217T032811Z.log, TypeScript SDK 1.32.2
+executed   random-deep     passed, 1101.0 s, .teststatus/logs/random-deep-20261217T033008Z.log, seed 1797478208, 20000 rounds in total, nothing found in budget
+executed   fuzz-request    passed, 187.7 s, .teststatus/logs/fuzz-request-20261217T034829Z.log, 13683872 inputs in 181 s, 13683872 inputs in total, nothing found in budget
+executed   fuzz-json       passed, 182.7 s, .teststatus/logs/fuzz-json-20261217T035137Z.log, 14276171 inputs in 181 s, 14276171 inputs in total, nothing found in budget
+executed   fuzz-message    passed, 190.4 s, .teststatus/logs/fuzz-message-20261217T035440Z.log, 1743645 inputs in 181 s, 1743645 inputs in total, nothing found in budget
+executed   fuzz-inputs     passed, 182.8 s, .teststatus/logs/fuzz-inputs-20261217T035750Z.log, 25335807 inputs in 181 s, 25335807 inputs in total, nothing found in budget
+executed   cold-start      passed, 556.7 s, .teststatus/logs/cold-start-20261217T040053Z.log
+executed   package         passed, 11.3 s, .teststatus/logs/package-20261217T041010Z.log
+skipped    miri            not applicable: no unsafe in src/, checked in this run; Miri is not installed
+skipped    loom            not applicable: no atomics and no UnsafeCell in src/, checked in this run
+schedule   nightly         not set up: no automatic run is recorded
+schedule   full            not set up: no automatic run is recorded
+incomplete foreign-target  failed (exit 101), 108.2 s, .teststatus/logs/foreign-target-20261217T032820Z.log, the standard library of aarch64-apple-darwin interpreted on this host; searches_in_text_and_vectors_of_the_processor_answer_like_native_rust left out: compares vector code of x86_64 with native x86_64; the_arguments_of_a_local_library_are_those_cargo_check_gives_the_same_unit left out: compares with `cargo check -v` for the target, and the toolchain of the host has no standard library of that target
+exit 1

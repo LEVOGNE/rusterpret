@@ -19534,6 +19534,11 @@ impl Flagged {
         ("-g", "-g"),
     ];
 
+    fn foreign() -> bool {
+        std::env::var("RUSTERPRET_TARGET")
+            .is_ok_and(|target| !target.is_empty() && target != env!("RUSTERPRET_HOST"))
+    }
+
     fn laid(name: &str) -> Project {
         let project = Local::project(name);
         fs::write(project.site.join("index.rs"), Self::BOTH).expect("a page that asks for cfg");
@@ -19628,6 +19633,15 @@ fn flags_for_the_compiler_in_a_configuration_of_cargo_apply_as_cargo_run_and_oth
                 native, "110",
                 "{way} {case}: natively the flags apply to the page and to the library"
             );
+            if case.starts_with("target") && Flagged::foreign() {
+                Flagged::refused(
+                    &live,
+                    &format!("{way} {case}"),
+                    "another target than this machine",
+                );
+                fs::remove_file(&configuration).expect("the configuration taken back");
+                continue;
+            }
             let flagged = live.get("/");
             assert_eq!(
                 (flagged.status, flagged.body.as_str()),
@@ -19700,6 +19714,14 @@ fn flags_for_the_compiler_in_the_environment_of_the_server_apply_as_cargo_run_an
             let mut settings = Project::TOKEN.to_vec();
             settings.push((name, value));
             let live = project.serve(options, &settings);
+            if name == targeted && Flagged::foreign() {
+                Flagged::refused(
+                    &live,
+                    &format!("{name} {way}"),
+                    "another target than this machine",
+                );
+                continue;
+            }
             if way == "interface" {
                 Flagged::refused(
                     &live,
