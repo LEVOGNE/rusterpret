@@ -671,7 +671,7 @@ construire aucune, et jamais le texte de `Cargo.toml` à lui seul. Il refuse ave
 - une source autre que crates.io et vos propres bibliothèques : une dépendance de git ou d'un autre
   registre, une dépendance de chemin hors du dossier servi et un paquet que `[patch]` ou `[replace]`
   prend dans un dossier, voir [Vos propres bibliothèques](#vos-propres-bibliothèques) ;
-- un projet à l'intérieur du workspace d'un dossier parent, et un workspace avec d'autres membres.
+- un projet à l'intérieur du workspace d'un dossier parent, et un workspace sans paquet à sa racine.
 
 Cargo refuse lui-même chaque fonctionnalité instable que demande `cargo-features` dans un manifeste,
 quelle que soit son écriture, parce que Rusterpret le lance avec `-Zallow-features=` : par une telle
@@ -794,7 +794,14 @@ côté. Depuis la 0.1.21, une bibliothèque nommée seulement pour une autre cib
 0.1.20 répondaient 500 pour le projet. Une bibliothèque nommée par un chemin absolu dans un
 manifeste et par un chemin relatif dans un autre répond 501 avec la raison.
 
-Ce qui répond 501, pas encore pris en charge : un workspace avec des membres, une bibliothèque
+Depuis la 0.1.22, le `Cargo.toml` de la page peut nommer des membres d'un workspace à côté de son
+paquet : `members`, y compris par un motif comme `crates/*`, `exclude`, et ce que
+`[workspace.package]`, `[workspace.dependencies]` et `[workspace.lints]` donnent aux membres. Un
+membre est une bibliothèque locale comme une autre, le lockfile contient chaque membre comme
+`cargo run` l'écrit, et un membre qui arrive sous un motif ou qui s'en va est suivi à la requête
+suivante. Un membre que personne n'utilise n'est pas compilé, et son script de build ne tourne pas.
+
+Ce qui répond 501, pas encore pris en charge : un workspace sans paquet à sa racine ou avec des `default-members` qui laissent la page de côté, une bibliothèque
 atteinte par un lien à l'intérieur du dossier servi, une bibliothèque nommée par un chemin absolu
 tant que l'interface pour les programmes est activée et, comme auparavant, une bibliothèque avec un
 script de build ou une qui est une macro procédurale, parce que cargo ou le compilateur
@@ -930,7 +937,7 @@ rusterpret: runtime error in `run`: the program reached a call to the foreign fu
 Pas encore pris en charge : les paramètres de types entiers de 128 bits, les fichiers hors du
 dossier servi, le propriétaire d'un fichier, l'environnement, les processus et les sockets, les
 threads, les fermetures `async`, les crates avec un script de build ou une macro procédurale, les
-workspaces avec des membres, les crates de git ou d'un registre autre que crates.io, les fonctions
+workspaces sans paquet à leur racine, les crates de git ou d'un registre autre que crates.io, les fonctions
 externes, l'assembleur en ligne, les opérations vectorielles au-delà de celles que la bibliothèque
 utilise pour le texte, `f16`, `f128` et les intrinsèques fast-math. Refusé dès la préparation de la
 page, dans la page, une bibliothèque locale ou une crate de crates.io de la même façon : une
@@ -1731,8 +1738,7 @@ compilateur sont en anglais.
 - Un projet ne peut dépendre que de crates de crates.io et de ses propres bibliothèques sous son
   dossier, sans script de build et sans macro procédurale. Une crate de crates.io ne peut pas
   activer `#![feature]`, parce que Rusterpret lance cargo avec `-Zallow-features=`. Une
-  bibliothèque locale atteinte par un lien, un crate de git ou d'un autre registre et un workspace
-  avec des membres sont refusés. Cargo tourne hors ligne : ce qui n'est pas dans le
+  bibliothèque locale atteinte par un lien, un crate de git ou d'un autre registre et un workspace sans paquet à sa racine sont refusés. Cargo tourne hors ligne : ce qui n'est pas dans le
   dossier de cargo, vous le téléchargez avec `cargo fetch`. Une préparation qui a échoué est
   conservée jusqu'à ce que `Cargo.toml`, `Cargo.lock` ou un fichier de configuration de cargo
   change, ou que le serveur démarre. Un serveur qui sert un seul fichier ne lit aucun `Cargo.toml`.

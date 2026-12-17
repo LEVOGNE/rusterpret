@@ -678,8 +678,7 @@ bauen, und nie den Text von `Cargo.toml` für sich allein. Es lehnt mit 501 ab:
   aus einer anderen Registry, eine Pfad-Abhängigkeit außerhalb des ausgelieferten Ordners und ein
   Paket, das `[patch]` oder `[replace]` aus einem Ordner nimmt, siehe
   [Eigene Bibliotheken](#eigene-bibliotheken);
-- ein Projekt innerhalb des Workspace eines darüberliegenden Ordners und einen Workspace mit
-  weiteren Mitgliedern.
+- ein Projekt innerhalb des Workspace eines darüberliegenden Ordners und einen Workspace ohne Paket an seiner Wurzel.
 
 Jede instabile Funktion, die `cargo-features` in einem Manifest verlangt, lehnt cargo selbst ab, in
 jeder Schreibweise, weil Rusterpret es mit `-Zallow-features=` startet: Über ein solches Feature
@@ -804,7 +803,14 @@ lässt. Seit 0.1.21 bleibt eine Bibliothek, die nur für ein anderes Ziel genann
 Projekt mit 500 antworteten. Eine Bibliothek, die in einem Manifest mit absolutem und in einem
 anderen mit relativem Pfad genannt ist, antwortet mit 501 und dem Grund.
 
-Was mit 501 antwortet, noch nicht unterstützt: ein Workspace mit Mitgliedern, eine Bibliothek, die
+Seit 0.1.22 darf die `Cargo.toml` der Seite neben ihrem Paket Mitglieder eines Workspace nennen:
+`members`, auch über ein Muster wie `crates/*`, `exclude`, und was `[workspace.package]`,
+`[workspace.dependencies]` und `[workspace.lints]` den Mitgliedern geben. Ein Mitglied ist eine
+lokale Bibliothek wie jede andere, das Lockfile enthält jedes Mitglied, wie `cargo run` es schreibt,
+und einem Mitglied, das unter einem Muster ankommt oder geht, wird bei der nächsten Anfrage gefolgt.
+Ein Mitglied, das niemand nutzt, wird nicht gebaut, und sein Build-Skript läuft nicht.
+
+Was mit 501 antwortet, noch nicht unterstützt: ein Workspace ohne Paket an seiner Wurzel oder mit `default-members`, die die Seite auslassen, eine Bibliothek, die
 über einen Link innerhalb des ausgelieferten Ordners erreicht wird, eine Bibliothek, die ein
 absoluter Pfad nennt, solange die Schnittstelle für Programme eingeschaltet ist, und wie bisher eine
 Bibliothek mit einem Build-Skript oder eine, die ein prozedurales Makro ist, weil cargo oder der
@@ -936,7 +942,7 @@ rusterpret: runtime error in `run`: the program reached a call to the foreign fu
 
 Noch nicht unterstützt: Parameter von 128-Bit-Ganzzahltypen, Dateien außerhalb des ausgelieferten
 Ordners, der Eigentümer einer Datei, die Umgebung, Prozesse und Sockets, Threads, `async`-Closures,
-Crates mit einem Build-Skript oder einem prozeduralen Makro, Workspaces mit Mitgliedern, Crates aus
+Crates mit einem Build-Skript oder einem prozeduralen Makro, Workspaces ohne Paket an ihrer Wurzel, Crates aus
 git oder aus einer anderen Registry als crates.io, fremde Funktionen, Inline-Assembler,
 Vektoroperationen über die hinaus, die die Bibliothek für Text verwendet, `f16`, `f128` und die
 Fast-Math-Intrinsics. Schon bei der Vorbereitung der Seite abgelehnt, in der Seite, einer lokalen
@@ -1745,7 +1751,7 @@ Compilers sind englisch.
   Ordners abhängen, ohne Build-Skript und ohne prozedurales Makro. Ein Crate von crates.io darf
   `#![feature]` nicht einschalten, weil Rusterpret cargo mit `-Zallow-features=` startet. Eine
   lokale Bibliothek, die über einen Link erreicht wird, ein Crate aus git oder aus einer anderen
-  Registry und ein Workspace mit Mitgliedern werden abgelehnt. Cargo läuft offline:
+  Registry und ein Workspace ohne Paket an seiner Wurzel werden abgelehnt. Cargo läuft offline:
   Was nicht im Cargo-Home liegt, holst du selbst mit `cargo fetch`. Eine gescheiterte Vorbereitung
   bleibt bestehen, bis sich `Cargo.toml`, `Cargo.lock` oder eine Konfigurationsdatei von cargo
   ändert oder der Server startet. Ein Server, der eine einzelne Datei ausliefert, liest keine

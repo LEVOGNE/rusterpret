@@ -662,7 +662,7 @@ her birimi hiçbirini derlemeden sıralayan `cargo check --unit-graph` planını
 - crates.io ve kendi kütüphanelerin dışındaki bir kaynağı: git'ten ya da başka bir registry'den bir
   bağımlılığı, sunulan klasörün dışındaki bir yol bağımlılığını ve `[patch]` ya da `[replace]` ile
   bir klasörden alınan bir paketi, bkz. [Kendi kütüphanelerin](#kendi-kütüphanelerin);
-- üst klasördeki bir workspace'in içindeki bir projeyi ve başka üyeleri olan bir workspace'i.
+- üst klasördeki bir workspace'in içindeki bir projeyi ve kökünde paket olmayan bir workspace'i.
 
 Bir manifestte `cargo-features` ile istenen her kararsız özelliği, nasıl yazılırsa yazılsın,
 cargo'nun kendisi reddeder, çünkü Rusterpret onu `-Zallow-features=` ile başlatır: böyle bir feature
@@ -782,7 +782,14 @@ aynı biçimde dokunulmaz; 0.1.19 ve 0.1.20 böyle bir proje için 500 yanıtın
 manifestte mutlak, bir başkasında göreli yolla adlandırılan bir kütüphane 501 ve nedeniyle
 yanıtlanır.
 
-501 ile yanıt verenler, henüz desteklenmiyor: üyeleri olan bir workspace, sunulan klasörün içindeki
+0.1.22'den beri sayfanın `Cargo.toml` dosyası kendi paketinin yanında bir workspace'in üyelerini
+adlandırabilir: `members`, `crates/*` gibi bir kalıpla da; `exclude`; ve `[workspace.package]`,
+`[workspace.dependencies]` ile `[workspace.lints]` tablolarının üyelere verdikleri. Bir üye,
+diğerleri gibi yerel bir kütüphanedir; lockfile her üyeyi `cargo run` nasıl yazıyorsa öyle içerir;
+bir kalıbın altına gelen ya da giden bir üye sonraki istekte izlenir. Kimsenin kullanmadığı bir üye
+derlenmez ve build script'i çalışmaz.
+
+501 ile yanıt verenler, henüz desteklenmiyor: kökünde paket olmayan ya da `default-members` tablosu sayfayı dışarıda bırakan bir workspace, sunulan klasörün içindeki
 bir bağlantı üzerinden ulaşılan bir kütüphane, programlar için arayüz açıkken mutlak bir yolla
 adlandırılan bir kütüphane ve daha önce olduğu gibi build script'i olan ya da prosedürel makro olan
 bir kütüphane, çünkü cargo ya da derleyici onların kodunu native olarak çalıştırırdı. Doğrudan ya da
@@ -909,7 +916,7 @@ rusterpret: runtime error in `run`: the program reached a call to the foreign fu
 
 Henüz desteklenmeyenler: 128 bit tamsayı tiplerinde parametreler, sunulan klasörün dışındaki
 dosyalar, bir dosyanın sahibi, ortam, süreçler ve soketler, thread'ler, `async` closure'lar, build
-script'i ya da prosedürel makrosu olan crate'ler, üyeleri olan workspace'ler, git'ten ya da
+script'i ya da prosedürel makrosu olan crate'ler, kökünde paket olmayan workspace'ler, git'ten ya da
 crates.io dışındaki bir registry'den gelen crate'ler, yabancı fonksiyonlar, satır içi assembly,
 kütüphanenin metin için kullandıklarının ötesindeki vektör işlemleri, `f16`, `f128` ve fast-math
 intrinsic'leri. Sayfa hazırlanırken, sayfada, yerel bir kütüphanede ya da crates.io'dan bir crate'te
@@ -1685,8 +1692,7 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
 - Bir proje yalnızca crates.io'dan crate'lere ve kendi klasörünün altındaki kendi kütüphanelerine,
   build script'i ve prosedürel makro olmadan bağımlı olabilir. crates.io'dan bir crate
   `#![feature]` açamaz, çünkü Rusterpret cargo'yu `-Zallow-features=` ile başlatır. Bir bağlantı
-  üzerinden ulaşılan yerel bir kütüphane, git'ten ya da başka bir registry'den bir crate ve üyeleri
-  olan bir workspace reddedilir. Cargo çevrimdışı çalışır: cargo
+  üzerinden ulaşılan yerel bir kütüphane, git'ten ya da başka bir registry'den bir crate ve kökünde paket olmayan bir workspace reddedilir. Cargo çevrimdışı çalışır: cargo
   klasöründe olmayanı `cargo fetch` ile sen indirirsin. Başarısız olan bir hazırlık, `Cargo.toml`,
   `Cargo.lock` ya da bir cargo yapılandırma dosyası değişene ya da sunucu başlayana kadar saklanır.
   Tek bir dosya sunan bir sunucu hiçbir `Cargo.toml` okumaz. Arayüz açıkken, önbellek klasörü

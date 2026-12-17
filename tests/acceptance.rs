@@ -25148,7 +25148,7 @@ fn a_member_of_a_workspace_passes_the_checks_of_a_path_dependency_before_its_man
         ),
         (
             "glob-crowd",
-            "\"a\", \"w\", \"m/*\"",
+            "\"a\", \"w\", \"m/zz*\"",
             [
                 Some("folders with more than 4096 entries are read"),
                 Some("folders with more than 4096 entries are read"),
@@ -25559,6 +25559,52 @@ fn a_folder_that_exclude_names_is_neither_checked_nor_read() {
             "{name}: {:?}",
             began.elapsed()
         );
+        assert_eq!(
+            (reply.status, reply.body.as_str()),
+            (200, "1"),
+            "{name}\n{}",
+            live.told()
+        );
+        Fold::same(&twin, &project, &name);
+    }
+}
+
+#[test]
+fn a_member_whose_source_arrives_after_its_manifest_runs_at_the_next_request() {
+    let top = Fold::top("\"a\", \"u\"", "");
+    for (way, options) in Fold::BOTH {
+        let name = format!("fold-source-later-{way}");
+        let twin = Tangle::project(&format!("{name}-native"), &top, None);
+        let project = Tangle::project(&name, &top, None);
+        for laid in [&twin, &project] {
+            Live::put(
+                &laid.site.join("u/Cargo.toml"),
+                Tangle::library("u").as_bytes(),
+            );
+            fs::create_dir_all(laid.site.join("u/src")).expect("the empty folder of the sources");
+        }
+        let native = Fold::run(&twin);
+        assert!(
+            !native.status.success(),
+            "natively a member without a target fails"
+        );
+        let live = project.serve(options, &Project::TOKEN);
+        let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error")),
+            (500, "diagnostic"),
+            "{name}\n{}",
+            reply.body
+        );
+        for laid in [&twin, &project] {
+            Live::put(&laid.site.join("u/src/lib.rs"), Tangle::VALUE.as_bytes());
+        }
+        let native = Fold::run(&twin);
+        assert!(
+            native.status.success(),
+            "natively the member runs with its source"
+        );
+        let reply = live.get("/");
         assert_eq!(
             (reply.status, reply.body.as_str()),
             (200, "1"),

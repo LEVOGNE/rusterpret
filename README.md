@@ -644,7 +644,7 @@ on its own. It refuses with 501:
 - a source other than crates.io and your own libraries: a dependency from git or from another
   registry, a path dependency outside the served folder, and a package that `[patch]` or `[replace]`
   takes from a folder, see [Your own libraries](#your-own-libraries);
-- a project inside the workspace of a folder above, and a workspace with other members.
+- a project inside the workspace of a folder above, and a workspace without a package at its root.
 
 Cargo itself refuses every unstable feature that `cargo-features` in a manifest asks for, in every
 spelling, because Rusterpret starts it with `-Zallow-features=`: through such a feature a profile
@@ -760,7 +760,14 @@ such as one under `[target.'cfg(windows)'.dependencies]`, is left alone in the s
 0.1.19 and 0.1.20 answered 500 for the project. A library named by an absolute path in one manifest
 and by a relative path in another answers 501 with the reason.
 
-What answers 501, not supported yet: a workspace with members, a library reached through a link
+Since 0.1.22 the `Cargo.toml` of the page may name members of a workspace beside its package:
+`members`, also by a pattern such as `crates/*`, `exclude`, and what `[workspace.package]`,
+`[workspace.dependencies]` and `[workspace.lints]` give the members. A member is a local library
+like any other, the lockfile holds every member as `cargo run` writes it, and a member that arrives
+below a pattern or goes is followed at the next request. A member nobody uses is not built, and its
+build script does not run.
+
+What answers 501, not supported yet: a workspace without a package at its root or with `default-members` that leave the page out, a library reached through a link
 inside the served folder, a library named by an absolute path while the interface for programs is
 on, and, as before, a library with a build script or one that is a procedural macro, because cargo
 or the compiler would run their code natively. A path that leads out of the served folder, directly
@@ -880,7 +887,7 @@ rusterpret: runtime error in `run`: the program reached a call to the foreign fu
 
 Not supported yet: parameters of 128-bit integer types, files outside the served folder, the owner
 of a file, the environment, processes and sockets, threads, `async` closures, crates with a build
-script or a procedural macro, workspaces with members, crates from git or from another registry than
+script or a procedural macro, workspaces without a package at their root, crates from git or from another registry than
 crates.io, foreign functions, inline assembly, vector operations beyond the ones the library uses
 for text, `f16`, `f128` and the fast-math intrinsics. Refused when the page is prepared, in the
 page, a local library or a crate from crates.io alike: a function that the loader of the system runs
@@ -1645,8 +1652,7 @@ English.
 - A project may depend only on crates from crates.io and on its own libraries below its folder,
   without a build script and without a procedural macro. A crate from crates.io may not turn on
   `#![feature]`, because Rusterpret starts cargo with `-Zallow-features=`. A local library reached
-  through a link, a crate from git or from another registry and a workspace with members are
-  refused. Cargo runs offline: what is not in the cargo home is fetched with
+  through a link, a crate from git or from another registry and a workspace without a package at its root are refused. Cargo runs offline: what is not in the cargo home is fetched with
   `cargo fetch`, by you. A preparation that failed is kept until `Cargo.toml`, `Cargo.lock` or a
   configuration file of cargo changes or the server starts. A server that serves one file reads no
   `Cargo.toml`. With the interface on, the server does not start when the cache folder lies inside

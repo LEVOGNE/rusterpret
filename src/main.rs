@@ -14458,17 +14458,6 @@ impl Crates {
                     real.join(Self::SOURCES),
                     real.join(Self::MANIFEST),
                 ]);
-                let absent = Files::stat(&ground, &real.join(Self::MANIFEST)).is_err();
-                if wild && absent {
-                    match Self::strayed(&ground, &folder) {
-                        Some(finding) => findings.push(finding),
-                        None => {
-                            scratch.hollow(&folder).map_err(unwritten)?;
-                            hollow.push((folder, true));
-                        }
-                    }
-                    continue;
-                }
                 if Self::taken(&scratch, &ground, &folder, &mut findings).map_err(unwritten)? {
                     folders.push(folder);
                 }
