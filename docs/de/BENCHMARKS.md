@@ -265,6 +265,23 @@ Ein Ordner mit 24 Seiten, jede einmal angefragt und zweimal geändert, ein Lauf 
 | der ersten Änderung jeder Seite | 82.1 MiB | 82.1 MiB | 134.8 MiB | 135.0 MiB |
 | der zweiten Änderung jeder Seite | 82.3 MiB | 82.3 MiB | 136.2 MiB | 135.3 MiB |
 
+### Das Projekt auf einem Mac in 0.1.20
+
+Der Agent „Rusterpret Debugger“ maß dasselbe Projekt auf einem Mac: ein MacBook Pro mit Apple M5
+Max, macOS 27.3 auf arm64, Release-Builds, im Akkubetrieb bei 16 bis 20 Prozent, 20 Läufe je Zeile
+mit beiden Programmen im Wechsel, die Zeit bis zur Antwort in Millisekunden. Bevor cargos
+Zwischenspeicher wieder eingeschaltet war, war der Kandidat `ac2c7d2` dort bei einem späteren Start
+360 bis 370 ms langsamer als 0.1.19, 869 ms neben 495 ms ohne das Projekt im Cache und 814 ms neben
+455 ms mit ihm. Die Tabelle zeigt den Stand `a379021`; ein Auszug der Rohausgabe liegt in
+`research/2026-12-17-0.1.20/mac-a379021/`.
+
+| Messung | 0.1.19 Median | 0.1.19 p95 | 0.1.20 Median | 0.1.20 p95 |
+| --- | ---: | ---: | ---: | ---: |
+| Ein späterer Start, das Projekt noch nicht im Cache | 493.85 | 507.17 | 330.24 | 354.58 |
+| Ein späterer Start, das Projekt im Cache | 452.88 | 470.04 | 152.63 | 154.05 |
+| Die erste Anfrage nach einer Änderung von `Cargo.toml` | 294.58 | 297.82 | 113.68 | 119.10 |
+| Der erste Start mit leerem Cache, die Standardbibliothek eingeschlossen | 8193.15 | 8257.50 | 8033.04 | 8112.96 |
+
 ## 0.1.19
 
 Gemessen am 2026-12-16 auf dem unter 0.0.3 beschriebenen Linux-Rechner, mit derselben Toolchain wie

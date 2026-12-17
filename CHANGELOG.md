@@ -138,6 +138,10 @@ refused with the workspace itself.
 - `--cfg` is given to the page, the libraries and the crates from crates.io, as natively; a name the
   standard library reads would act natively only with a standard library built for it, and that was
   not looked at.
+- A question with `env!` or `option_env!` for the path of the libraries (`LD_LIBRARY_PATH`, on macOS
+  `DYLD_FALLBACK_LIBRARY_PATH`) or for `CARGO_MAKEFLAGS` answers 501 also without the interface,
+  where `cargo run` gives a value: that value names cargo's folder of the real project, and
+  Rusterpret prepares in a copy, so a 200 would carry another path without a word.
 
 ### Tests
 
@@ -169,6 +173,10 @@ refused with the workspace itself.
 - **The first start after the update prepares the standard library anew,** as after every update:
   15.11 s beside 14.83 s for 0.1.19, one start each.
 - **The program is 4.1 percent larger:** 2,386,136 bytes beside 2,291,880.
+- **On a Mac the same holds,** measured by the agent "Rusterpret Debugger" on an Apple M5 Max on
+  battery, medians of 20 runs in turn: a later start 153 ms beside 453 ms with 0.1.19, the first
+  request after a change of `Cargo.toml` 114 ms beside 295 ms. The first candidate was 360 to 370 ms
+  slower there than 0.1.19.
 
 ### Verification of 0.1.20
 

@@ -139,6 +139,10 @@ workspace'in kendisiyle birlikte reddedilmeye devam eder.
 - `--cfg`, yerelde olduğu gibi sayfaya, kütüphanelere ve crates.io'dan gelen crate'lere verilir;
   standart kütüphanenin okuduğu bir ad yerelde yalnızca onun için derlenmiş bir standart
   kütüphaneyle etki ederdi ve buna bakılmadı.
+- Kütüphanelerin yolu (`LD_LIBRARY_PATH`, macOS'te `DYLD_FALLBACK_LIBRARY_PATH`) ya da
+  `CARGO_MAKEFLAGS` için `env!` ya da `option_env!` ile sorulan bir soru, arayüz olmadan da 501
+  yanıtını verir; `cargo run` ise bir değer verir: o değer cargo'nun gerçek projedeki klasörünü
+  adlandırır, Rusterpret ise bir kopyada hazırlar; bir 200, tek söz etmeden başka bir yol taşırdı.
 
 ### Testler
 
@@ -172,6 +176,10 @@ workspace'in kendisiyle birlikte reddedilmeye devam eder.
 - **Güncellemeden sonraki ilk başlatma standart kütüphaneyi yeniden hazırlar,** her güncellemeden
   sonra olduğu gibi: 0.1.19 için 14,83 sn'nin yanında 15,11 sn, her biri için bir başlatma.
 - **Program yüzde 4,1 daha büyük:** 2.291.880 baytın yanında 2.386.136 bayt.
+- **Bir Mac'te de aynısı geçerli;** "Rusterpret Debugger" ajanı pille çalışan bir Apple M5 Max
+  üzerinde ölçtü, sırayla 20 çalıştırmanın medyanları: sonraki bir başlatma 0.1.19 ile 453 ms'nin
+  yanında 153 ms, `Cargo.toml` değişikliğinden sonraki ilk istek 295 ms'nin yanında 114 ms. İlk aday
+  orada 0.1.19'dan 360 ile 370 ms yavaştı.
 
 ### 0.1.20'nin doğrulanması
 

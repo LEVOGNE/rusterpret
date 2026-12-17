@@ -147,6 +147,11 @@ eines Workspace bleibt mit dem Workspace selbst abgelehnt.
 - `--cfg` wird der Seite, den Bibliotheken und den Crates von crates.io gegeben, wie nativ; ein
   Name, den die Standardbibliothek liest, würde nativ nur mit einer dafür gebauten
   Standardbibliothek wirken, und dem wurde nicht nachgegangen.
+- Eine Frage mit `env!` oder `option_env!` nach dem Pfad der Bibliotheken (`LD_LIBRARY_PATH`, unter
+  macOS `DYLD_FALLBACK_LIBRARY_PATH`) oder nach `CARGO_MAKEFLAGS` antwortet auch ohne die
+  Schnittstelle mit 501, wo `cargo run` einen Wert gibt: Dieser Wert nennt cargos Ordner des echten
+  Projekts, und Rusterpret bereitet in einer Kopie vor, ein 200 trüge also ohne ein Wort einen
+  anderen Pfad.
 
 ### Tests
 
@@ -179,6 +184,10 @@ eines Workspace bleibt mit dem Workspace selbst abgelehnt.
 - **Der erste Start nach dem Update bereitet die Standardbibliothek neu vor,** wie nach jedem
   Update: 15,11 s neben 14,83 s für 0.1.19, je ein Start.
 - **Das Programm ist 4,1 Prozent größer:** 2.386.136 Bytes neben 2.291.880.
+- **Auf einem Mac gilt dasselbe,** gemessen vom Agenten „Rusterpret Debugger“ auf einem Apple M5 Max
+  im Akkubetrieb, Mediane aus 20 Läufen im Wechsel: ein späterer Start 153 ms neben 453 ms mit
+  0.1.19, die erste Anfrage nach einer Änderung von `Cargo.toml` 114 ms neben 295 ms. Der erste
+  Kandidat war dort 360 bis 370 ms langsamer als 0.1.19.
 
 ### Überprüfung von 0.1.20
 

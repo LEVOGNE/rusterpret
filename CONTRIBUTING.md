@@ -2637,6 +2637,11 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
     stands; the owner is asked before it is built. The cargo that prepares the standard library
     still gets both wrappers emptied, so it runs without that cache; whether the cache may be
     switched on there was not looked at.
+  - A question with `env!` or `option_env!` for the path of the libraries (`LD_LIBRARY_PATH`, on
+    macOS `DYLD_FALLBACK_LIBRARY_PATH`) or for `CARGO_MAKEFLAGS` answers 501 also without the
+    interface, where `cargo run` gives a value. The reason of the refusal: the native value names
+    cargo's folder of the real project, and Rusterpret prepares in its copy; a 200 with another path
+    would be a wrong value without a word (coordinator, 2026-12-17, after the run on a Mac).
   - `--cfg` with a name the standard library reads was not looked at: natively it acts only with a
     standard library built for it.
   - The tests of the wrapper run on Linux. On a Mac the run on `66ee3a1`, before the wrapper was

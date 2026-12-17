@@ -262,6 +262,23 @@ kütüphaneye bağlanan boş bir program 0.7 ms'nin yanında 7.3 ms. Tablo, heme
 | her sayfanın ilk düzenlenmesinden sonra | 82.1 MiB | 82.1 MiB | 134.8 MiB | 135.0 MiB |
 | her sayfanın ikinci düzenlenmesinden sonra | 82.3 MiB | 82.3 MiB | 136.2 MiB | 135.3 MiB |
 
+### 0.1.20'de proje bir Mac'te
+
+"Rusterpret Debugger" ajanı aynı projeyi bir Mac'te ölçtü: Apple M5 Max işlemcili bir MacBook Pro,
+arm64 üzerinde macOS 27.3, release derlemeleri, yüzde 16 ile 20 pil düzeyinde pille çalışırken,
+satır başına iki programla sırayla 20 çalıştırma, yanıta kadar geçen süre milisaniye olarak.
+cargo'nun önbelleği yeniden açılmadan önce `ac2c7d2` adayı orada sonraki bir başlatmada 0.1.19'dan
+360 ile 370 ms yavaştı; proje önbellekte değilken 495 ms'nin yanında 869 ms, önbellekteyken 455
+ms'nin yanında 814 ms. Tablo `a379021` durumudur; ham çıktının bir özeti
+`research/2026-12-17-0.1.20/mac-a379021/` klasöründedir.
+
+| Ölçüm | 0.1.19 medyan | 0.1.19 p95 | 0.1.20 medyan | 0.1.20 p95 |
+| --- | ---: | ---: | ---: | ---: |
+| Sonraki bir başlatma, proje henüz önbellekte değil | 493.85 | 507.17 | 330.24 | 354.58 |
+| Sonraki bir başlatma, proje önbellekte | 452.88 | 470.04 | 152.63 | 154.05 |
+| `Cargo.toml` değişikliğinden sonraki ilk istek | 294.58 | 297.82 | 113.68 | 119.10 |
+| Boş önbellekle ilk başlatma, standart kütüphane dahil | 8193.15 | 8257.50 | 8033.04 | 8112.96 |
+
 ## 0.1.19
 
 2026-12-16 tarihinde, 0.0.3 altında anlatılan Linux makinesinde, 0.1.18 ile aynı toolchain ile

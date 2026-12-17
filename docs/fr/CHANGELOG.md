@@ -146,6 +146,11 @@ reste refusé avec le workspace lui-même.
 - `--cfg` est donné à la page, aux bibliothèques et aux crates de crates.io, comme nativement ; un
   nom que lit la bibliothèque standard n'agirait nativement qu'avec une bibliothèque standard
   construite pour lui, et cela n'a pas été examiné.
+- Une question avec `env!` ou `option_env!` pour le chemin des bibliothèques (`LD_LIBRARY_PATH`,
+  sous macOS `DYLD_FALLBACK_LIBRARY_PATH`) ou pour `CARGO_MAKEFLAGS` répond 501 aussi sans
+  l'interface, là où `cargo run` donne une valeur : cette valeur nomme le dossier de cargo du projet
+  réel, et Rusterpret prépare dans une copie, si bien qu'un 200 porterait un autre chemin sans un
+  mot.
 
 ### Tests
 
@@ -179,6 +184,10 @@ dans [`BENCHMARKS.md`](BENCHMARKS.md).
 - **Le premier démarrage après la mise à jour prépare de nouveau la bibliothèque standard,** comme
   après chaque mise à jour : 15,11 s à côté de 14,83 s pour la 0.1.19, un démarrage chacune.
 - **Le programme est plus grand de 4,1 pour cent :** 2 386 136 octets à côté de 2 291 880.
+- **Sur un Mac, il en va de même,** mesuré par l'agent « Rusterpret Debugger » sur un Apple M5 Max
+  sur batterie, médianes de 20 passes à tour de rôle : un démarrage ultérieur 153 ms à côté de 453
+  ms avec la 0.1.19, la première requête après une modification de `Cargo.toml` 114 ms à côté de 295
+  ms. Le premier candidat y était plus lent de 360 à 370 ms que la 0.1.19.
 
 ### Vérification de la 0.1.20
 

@@ -261,6 +261,23 @@ Una carpeta de 24 páginas, cada una pedida una vez y editada dos veces, una eje
 | la primera edición de cada página | 82.1 MiB | 82.1 MiB | 134.8 MiB | 135.0 MiB |
 | la segunda edición de cada página | 82.3 MiB | 82.3 MiB | 136.2 MiB | 135.3 MiB |
 
+### El proyecto en un Mac en la 0.1.20
+
+El agente «Rusterpret Debugger» midió el mismo proyecto en un Mac: un MacBook Pro con Apple M5 Max,
+macOS 27.3 sobre arm64, compilaciones release, con batería al 16 a 20 por ciento, 20 ejecuciones por
+línea con ambos programas por turnos, el tiempo hasta la respuesta en milisegundos. Antes de volver
+a encender la caché de cargo, el candidato `ac2c7d2` era allí de 360 a 370 ms más lento que la
+0.1.19 en un arranque posterior, 869 ms junto a 495 ms sin el proyecto en la caché y 814 ms junto a
+455 ms con él. La tabla es el estado `a379021`; un extracto de la salida en bruto está en
+`research/2026-12-17-0.1.20/mac-a379021/`.
+
+| Medición | 0.1.19 mediana | 0.1.19 p95 | 0.1.20 mediana | 0.1.20 p95 |
+| --- | ---: | ---: | ---: | ---: |
+| Un arranque posterior, el proyecto aún no en la caché | 493.85 | 507.17 | 330.24 | 354.58 |
+| Un arranque posterior, el proyecto en la caché | 452.88 | 470.04 | 152.63 | 154.05 |
+| La primera petición tras un cambio de `Cargo.toml` | 294.58 | 297.82 | 113.68 | 119.10 |
+| El primer arranque con la caché vacía, incluida la biblioteca estándar | 8193.15 | 8257.50 | 8033.04 | 8112.96 |
+
 ## 0.1.19
 
 Medido el 2026-12-16 en la máquina Linux descrita en 0.0.3, con la misma toolchain que la 0.1.18. Lo
