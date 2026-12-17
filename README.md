@@ -1426,7 +1426,7 @@ every `mcp` with a port ran there with another port, and every `curl` asked that
 | Command | Result |
 | --- | --- |
 | `rustup toolchain install` in the checkout | installs `nightly-2026-11-14` with the components from `rust-toolchain.toml` |
-| `cargo build --release` | 11.59 s from a clean target directory at a load of 0.9, measured for 0.1.17 and not again since; binary of 2,287,280 bytes on the final code of 0.1.19 |
+| `cargo build --release` | 11.59 s from a clean target directory at a load of 0.9, measured for 0.1.17 and not again since; binary of 2,291,920 bytes on the final code of 0.1.19 |
 | `cargo run --release -- serve ./examples/calculator.rs` | serves on `127.0.0.1` and answers `16` |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | same, without cargo |
 | `cargo install --path . --root <directory>`, then `rusterpret serve ./examples/calculator.rs` | installed command serves on `127.0.0.1` and answers `16` |

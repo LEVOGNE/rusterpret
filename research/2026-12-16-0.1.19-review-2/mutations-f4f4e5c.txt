@@ -1,0 +1,17 @@
+The check of the origin of every unit in Library::build (src_path of cargo check --unit-graph) alone,
+on f4f4e5c with the refusal of the key source.rusterpret-std taken out
+(`if key == Self::SOURCE {` -> `if key == "never-this-name" {`), probe_a, case table:
+
+the foreign folder named by its plain path (PROBE_MOVED unset):
+  status 501, "cargo would take a package of it from another place than the sources of the toolchain:
+  <moved>/addr2line-0.27.1/src/lib.rs", no library, the build script of the moved source did not run.
+  The second layer holds.
+
+the foreign folder named through the sources of the toolchain,
+<toolchain>/lib/rustlib/src/rust/library/vendor/../../ ... /<moved> (PROBE_MOVED=through):
+  status 200 with 42, another standard library (50 files, another hash),
+  the build script of the moved source ran: true.
+  The second layer is passed: Path::starts_with compares the components as written, and cargo keeps
+  the `..` of the directory in src_path.
+
+Not reachable on f4f4e5c itself, where the key is refused before.

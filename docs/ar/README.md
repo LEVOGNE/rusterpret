@@ -879,7 +879,7 @@ $ cargo run --release -- serve ./examples/calculator.rs
 | الأمر | النتيجة |
 | --- | --- |
 | ‎`rustup toolchain install`‎ داخل النسخة المحلية | يثبّت ‎`nightly-2026-11-14`‎ مع المكوّنات المذكورة في ‎`rust-toolchain.toml`‎ |
-| ‎`cargo build --release`‎ | 11.59 s من مجلد target نظيف عند حِمل 0.9، قيس لـ 0.1.17 ولم يُقَس من جديد منذئذ؛ وملف تنفيذي بحجم 2,287,280 بايت بالشيفرة النهائية لـ 0.1.19 |
+| ‎`cargo build --release`‎ | 11.59 s من مجلد target نظيف عند حِمل 0.9، قيس لـ 0.1.17 ولم يُقَس من جديد منذئذ؛ وملف تنفيذي بحجم 2,291,920 بايت بالشيفرة النهائية لـ 0.1.19 |
 | ‎`cargo run --release -- serve ./examples/calculator.rs`‎ | الخادم يعمل على ‎`127.0.0.1`‎ ويردّ بـ ‎`16`‎ |
 | ‎`./target/release/rusterpret serve ./examples/calculator.rs`‎ | النتيجة نفسها، دون cargo |
 | ‎`cargo install --path . --root <directory>`‎ ثم ‎`rusterpret serve ./examples/calculator.rs`‎ | الأمر المثبَّت يعمل خادما على ‎`127.0.0.1`‎ ويردّ بـ ‎`16`‎ |
