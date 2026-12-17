@@ -1,0 +1,38 @@
+clean abs: rusterpret: runtime error in `run`: panicked at /srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/li
+tuned abs: rusterpret: runtime error in `run`: panicked at /srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/li
+clean fold: rusterpret: fold.rs does not compile.  error[E0689]: can't call method `wrapping_add` on ambiguous numeric type `{integer}`  --> fold.rs:2:65   | 2 | 
+tuned fold: rusterpret: fold.rs does not compile.  error[E0689]: can't call method `wrapping_add` on ambiguous numeric type `{integer}`  --> fold.rs:2:65   | 2 | 
+clean multiple: rusterpret: runtime error in `run`: panicked at /srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/li
+tuned multiple: rusterpret: runtime error in `run`: panicked at /srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/li
+clean plain: 11 [200]
+tuned plain: 11 [200]
+clean pow: rusterpret: runtime error in `run`: panicked at /srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/li
+tuned pow: rusterpret: runtime error in `run`: panicked at /srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/li
+clean product: rusterpret: runtime error in `run`: panicked at /srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/li
+tuned product: rusterpret: runtime error in `run`: panicked at /srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/li
+clean sum: rusterpret: runtime error in `run`: panicked at /srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/li
+tuned sum: rusterpret: runtime error in `run`: panicked at /srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/li
+clean time: 37603039761 [200]
+tuned time: 37603039761 [200]
+clean work: 800 [200]
+tuned work: 800 [200]
+clean wrapping: 0 [200]
+tuned wrapping: 0 [200]
+duration clean: 4 [200]
+duration tuned: 4 [200]
+hash clean: 547 [200]
+hash tuned: 547 [200]
+nextpow clean: rusterpret: runtime error in `run`: panicked at core/src/num/mod.rs:594:5: attempt to add with overflow [500]
+nextpow tuned: rusterpret: runtime error in `run`: panicked at core/src/num/mod.rs:594:5: attempt to add with overflow [500]
+nth clean: rusterpret: runtime error in `run`: panicked at core/src/iter/range.rs:549:1: attempt to add with overflow [500]
+nth tuned: rusterpret: runtime error in `run`: panicked at core/src/iter/range.rs:549:1: attempt to add with overflow [500]
+rangefrom clean: rusterpret: runtime error in `run`: panicked at core/src/iter/range.rs:549:1: attempt to add with overflow [500]
+rangefrom tuned: rusterpret: runtime error in `run`: panicked at core/src/iter/range.rs:549:1: attempt to add with overflow [500]
+slices clean: 16 [200]
+slices tuned: 16 [200]
+steps clean: rusterpret: runtime error in `run`: panicked at core/src/iter/range.rs:549:1: attempt to add with overflow [500]
+steps tuned: rusterpret: runtime error in `run`: panicked at core/src/iter/range.rs:549:1: attempt to add with overflow [500]
+text clean: 25 [200]
+text tuned: 25 [200]
+wide clean: 134 [200]
+wide tuned: 134 [200]

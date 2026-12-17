@@ -10,6 +10,293 @@ Messwerte gehören in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.19 (2026-12-17)
+
+In 0.1.19 geht es um die Dateien, die cargo für ein Projekt liest: das Lockfile, die Konfigurationen
+von cargo und die Quellen, die eine Konfiguration nennt. Die Regel ist die von 0.1.18: Ein
+unterstützter Fall gibt das Ergebnis von `cargo run`, und ein nicht unterstützter gibt 501 mit
+seinem Grund. Die Befunde stammen aus der unabhängigen Prüfung von 0.1.18 und aus den Prüfungen des
+Agenten „Rusterpret Debugger“ auf einem Mac am 2026-12-16. 0.1.19 wird unter Linux
+(`x86_64-unknown-linux-gnu`, Ubuntu 26.04) entwickelt und getestet, auf Grundlage von 0.1.18.
+
+### `Cargo.lock` wird geschrieben, wie `cargo run` es schreibt
+
+Bis 0.1.18 antwortete ein Projekt, dessen `Cargo.lock` nicht zu `Cargo.toml` passte, mit 500, bis
+jemand cargo von Hand ausführte, etwa nachdem sich die Version einer lokalen Bibliothek geändert
+hatte, und ein Projekt ohne Lockfile antwortete ebenfalls mit 500. `cargo run` schreibt die Datei in
+beiden Fällen. 0.1.19 tut dasselbe.
+
+- **Wie:** cargo löst offline in Rusterprets privater Kopie der Manifeste auf, nach jeder
+  Ablehnung, die vor cargo kommt. Geschrieben wird nur ein Ergebnis, das abweicht, über eine
+  temporäre Datei im bedienten Ordner und ein Umbenennen.
+- **Dieselbe Datei:** In einem Zwilling des Projekts schreibt `cargo run --offline` das Lockfile,
+  das der Test Byte für Byte vergleicht, für ein Projekt ohne Abhängigkeiten, mit einer lokalen
+  Bibliothek, mit einer Bibliothek, deren Quelltext an einem eigenen Ort liegt, und mit einem Crate
+  aus einer Verzeichnisquelle.
+- **Derselbe Server antwortet,** ohne Neustart. Ein Lockfile, das passt, wird nicht angefasst.
+- **Es wird gesagt:** Das Protokoll nennt, dass Rusterpret die Datei geschrieben hat, und
+  `describe` führt sie unter `dependencies.written`.
+- **Ohne das Netz.** Braucht das Lockfile ein Paket, das nicht im cargo-Home liegt, bleibt die
+  Antwort die laute, mit `cargo generate-lockfile` als Ausweg, und es entsteht keine Datei.
+- **Nie im Playground,** wo für eine Sitzung kein cargo läuft.
+- **Nicht vor einer Ablehnung, die cargo im Ordner hält.** Alles, was cargo davon abhält, außerhalb
+  des bedienten Ordners zu lesen oder zu schreiben oder ein Programm zu starten, wird zuerst
+  geprüft: die Art und die Größe der Dateien, Flags, `paths`, `include`, ein Weg aus dem Ordner und
+  ein Workspace in einem Ordner darüber, für den cargo das Lockfile dort schriebe und Rusterpret
+  keines schreibt.
+- **Es bleibt, wenn das Projekt danach abgelehnt wird.** Ein Projekt, das Rusterpret noch nicht
+  ausführen kann, mit einem Build-Skript oder `[lints]`, antwortet mit 501, und das Lockfile wird
+  trotzdem geschrieben: `cargo run` schreibt es in genau diesem Projekt, bevor es baut. `describe`
+  nennt es zusammen mit der Ablehnung.
+- **Nicht durch einen Link und nicht gegen die Rechte der Datei.** Ein `Cargo.lock`, das ein Link
+  ist, antwortet mit 501, wenn es geschrieben werden müsste, wo cargo durch den Link schreibt. Eines
+  ohne Schreibrecht oder eines, das sich nicht lesen lässt, antwortet mit 500, so wie `cargo run`
+  dort scheitert, und wird nicht ersetzt. Ob es geschrieben werden darf, wird so versucht, wie cargo
+  es versucht, durch Öffnen zum Schreiben, und nicht aus seinem Modus gelesen; ein Lockfile eines
+  anderen Eigentümers lief nicht.
+- **Keine Sperre des Pakets.** cargo hält eine Sperre, während es schreibt. Rusterpret vergleicht
+  die Datei vor dem Umbenennen noch einmal und schreibt nichts, wenn sie sich geändert hat; ein
+  Editor, der zwischen dem Vergleich und dem Umbenennen speichert, verliert seine Änderung.
+- **Ein Schutz hat keinen Test:** Lässt cargo das Lockfile unverändert, nachdem es dieses als
+  veraltet gemeldet hat, wird nichts geschrieben. Dieser Zustand ließ sich nicht herstellen.
+
+### Eine eigene Frist für cargo
+
+`--analysis-limit` beendet das Warten einer Anfrage und nicht cargo, deshalb blieb ein hängendes
+cargo bis zum Ende des Servers. `--cargo-limit <seconds>` beendet einen Aufruf von cargo, nach
+600 s, wenn nichts anderes gesetzt ist. Die wartenden Anfragen erhalten 503 mit dem Grund, das Ergebnis
+wird nicht behalten, und die nächste Anfrage bereitet die Abhängigkeiten erneut vor. Die Aufrufe von
+cargo, die die Standardbibliothek vorbereiten, stehen unter derselben Frist.
+
+### Was an der Stelle einer Datei von cargo steht
+
+- **Jede Art ist ein eigener Zustand.** Fehlend, eine Datei, ein Ordner, eine Sonderdatei, größer
+  als 16 MiB, nicht lesbar, ein Link, der ins Leere führt: Einem Wechsel von einer zur anderen folgt
+  derselbe Server. 0.1.18 hielt einen Ordner für eine fehlende Datei, deshalb antwortete ein Ordner
+  an der Stelle von `.cargo/config.toml` mit 500 und nach seinem Entfernen weiter mit 500 (gefunden
+  vom Debugger auf einem Mac).
+- **Woran cargo nativ scheitert, das ist 500 mit cargos Grund,** so wie `cargo run` der Seite
+  scheitert: ein Ordner an der Stelle einer Konfiguration oder von `Cargo.lock`, ein Syntaxfehler,
+  eine Datei, die sich nicht lesen lässt.
+- **Eine Datei über 16 MiB wird mit 501 abgelehnt** und nicht gelesen. Mit einer Konfiguration von
+  400 MiB brauchte der Server von 0.1.18 etwa 1.258 MB und 1,2 bis 1,4 s für jede Anfrage; 0.1.19
+  braucht etwa 31 MB und unter 1 ms (Release-Builds, je drei Läufe,
+  `research/2026-12-16-0.1.19/large.txt`; die Last der Maschine durch andere stieg während der
+  Läufe, wovon der Speicher nicht abhängt).
+
+### Neue Ablehnungen
+
+- **`include` in einer Konfiguration von cargo antwortet mit 501.** Nativ nimmt cargo die Dateien,
+  die es nennt. Rusterpret lehnt es vorerst ab, weil cargo diese Dateien läse, bevor Rusterpret sie
+  angesehen hat: Eine benannte Pipe dort hielt cargo fest. `include` anzunehmen ist offene Arbeit.
+- **Eine Verzeichnisquelle mit etwas, das keine Datei ist, antwortet mit 501:** Das Manifest und
+  die Liste der Prüfsummen jedes Pakets einer Verzeichnisquelle, die die Konfiguration nennt,
+  werden angesehen, bevor cargo sie liest.
+
+### Sicherheit und Korrektheit: die Standardbibliothek und die eigene Konfiguration von cargo
+
+Rusterpret bereitet die Standardbibliothek einmal je Version vor, mit cargo, im Ordner seines
+Caches. cargo liest jede `.cargo/config.toml` in einem Ordner über dem, in dem es läuft, und liegt
+der Cache an seinem üblichen Ort, ist das auch `~/.cargo/config.toml`. Bis 0.1.18 hatte das vier
+Wirkungen, gezeigt mit dem veröffentlichten 0.1.18 (`research/2026-12-16-0.1.19/cold-0.1.18-*.txt`):
+
+- Ein dort genannter `rustc-wrapper` lief, 40-mal im Lauf, und ein Linker des Hosts 5-mal.
+- Ein `[profile.release]` dort baute eine andere Standardbibliothek, die im Cache blieb. Eine
+  Seite, die mit einer solchen Bibliothek anders antwortet, wurde in 19 Fällen gesucht und nicht
+  gefunden.
+- `paths` auf einen Ordner, der fehlt, ein `include` einer fehlenden Datei oder ein Ordner an der
+  Stelle der Datei beendeten den Server, bevor er lauschte.
+- Eine `Cargo.toml` in einem Ordner über dem Cache, die das Hilfsprojekt der Vorbereitung als
+  Mitglied ihres Workspace nennt, entschied, wie die Bibliothek gebaut wurde: Mit einer
+  Überschreibung eines Pakets in ihrem Release-Profil antwortete die Seite mit 200 und einer
+  anderen Bibliothek, und cargo schrieb ein `Cargo.lock` in diesen Ordner. Gefunden von der
+  unabhängigen Prüfung von 0.1.19 und gezeigt mit dem veröffentlichten 0.1.18.
+
+Eine Konfiguration des Projekts selbst hatte keine Wirkung, und bei eingeschalteter Schnittstelle
+für Programme kann ein Programm keine schreiben: `write` und `move` von `.cargo/config.toml` werden
+verweigert, und eine Seite, die `.cargo` erreicht, wird angehalten. Ohne die Schnittstelle schreibt
+eine Seite mit den Rechten des Entwicklers, und liegt der Cache unter dem bedienten Ordner, konnte
+sie eine Konfiguration darüber hinterlassen.
+
+Seit 0.1.19:
+
+- **Dieselbe Bibliothek, was auch immer die Konfiguration und die Umgebung sagen.** cargo läuft mit
+  einer geleerten Umgebung, die `PATH`, `HOME`, `TMPDIR`, `SDKROOT` und `DEVELOPER_DIR` behält. Die
+  Wrapper werden geleert, der Linker des Hosts und zehn Werte des Release-Profils werden mit dem
+  Aufruf gesetzt, und die Quelle hat einen eigenen Namen, den keine Konfiguration nennen darf. Der
+  Test bereitet die Bibliothek mit jeder solchen Einstellung vor und vergleicht jede Datei mit der
+  Bibliothek eines Laufs ohne Konfiguration. Kein Programm einer Konfiguration läuft.
+- **Nichts über dem Cache gilt als Workspace.** Das Hilfsprojekt der Vorbereitung ist ein
+  eigener Workspace, cargo sucht also nicht weiter nach oben und schreibt dort kein Lockfile. Der
+  Test vergleicht die Bibliothek und die Liste der Dateien über dem Cache vorher und nachher. Die
+  private Kopie eines Projekts ist genauso geschützt: Nennt ein Workspace über dem Cache sie als
+  Mitglied, antwortet das Projekt mit 501, und cargo schreibt nichts.
+- **Was sich nicht überstimmen lässt, lehnt die Vorbereitung ab,** mit der Datei oder dem
+  Schlüssel und dem Ausweg: `[env]`, `paths`, `[patch]`, `include`, ein Linker in einer Tabelle
+  `target.'cfg(..)'`, eine Überschreibung eines Pakets im Profil, eine Tabelle, die Rusterpret
+  nicht kennt, eine Datei, die keine reguläre Datei oder größer als 16 MiB ist, ein Ordner, ein
+  Syntaxfehler. Die Antwort ist 501. Bevor etwas gebaut wird, wird cargos Plan gelesen, und ein
+  Paket der Standardbibliothek, das von einem anderen Ort als den Quellen der Toolchain käme, lehnt
+  die Vorbereitung ebenfalls ab; die Pfade werden zuerst aufgelöst, weil cargo ein `..` in ihnen
+  behält.
+- **Der Server lauscht trotzdem.** Jede Seite antwortet mit dem Grund, und sobald die
+  Konfiguration repariert ist, bereitet die nächste Anfrage die Bibliothek vor, ohne Neustart. Der
+  Playground endet bei seinem Start mit dem Grund und einem Exit-Code ungleich 0.
+- **Die Bibliothek wird für 0.1.19 neu gebaut,** wie für jede Version: Der Ordner des Caches
+  trägt die Version, eine Bibliothek von 0.1.18 wird also nicht übernommen.
+- **Gegenüber 0.1.18 unterscheiden sich die Aufrufe des Compilers in zwei Zusätzen,**
+  `-C linker=cc` und `-C codegen-units=16`, in allen 31 Units (`units.txt` dort).
+
+### In 0.1.19 noch nicht unterstützt
+
+- `include` in einer Konfiguration von cargo und ein Linker in einer Tabelle `target.'cfg(..)'`
+  über dem Ordner des Caches.
+- Andere Quellen als eine Verzeichnisquelle, zu denen eine Konfiguration cargo führt, werden nicht
+  angesehen; die Frist für cargo beendet ein cargo, das dort hängt.
+- Die Konfiguration in Rusterprets eigenem cargo-Home unter dem Cache-Ordner wird nicht angesehen,
+  bevor cargo läuft: Wer dort schreiben kann, kann auch die vorbereitete Bibliothek ersetzen. Und
+  cargo liest die Konfiguration dreimal, während die Standardbibliothek vorbereitet wird, für die
+  Einstellungen, den Plan und den Bau; eine Änderung dazwischen wird nicht bemerkt.
+- Was 0.1.18 aufgeführt hat, bleibt: Flags für den Compiler, `[lints]`, `[patch]` und `[replace]`,
+  ein Workspace mit Mitgliedern, eine Bibliothek, die über einen Link erreicht wird.
+
+### Tests
+
+- 14 neue Tests in `quick` und vier im neuen Bereich `cold-start` von `full`, der die
+  Standardbibliothek 29-mal mit einem eigenen leeren Cache vorbereitet (etwa 9 Minuten).
+- Mutationen, jede gebaut und gegen ihre Tests ausgeführt (`research/2026-12-16-0.1.19/`): 9 von 10
+  für das Lockfile, die Frist, `include`, die Größe und die Verzeichnisquelle wurden rot, die
+  zehnte ist der oben genannte Schutz ohne Test; die Mutation, die einen Ordner für eine fehlende
+  Datei hält, machte ihre beiden Tests rot; 7 von 7 für die Standardbibliothek wurden rot.
+
+### Gemessen
+
+0.1.19 gegen 0.1.18, wie es von crates.io installiert wird, im Wechsel, auf dem Commit `266200d` aus
+einem eigenen Worktree, die Phase `install` auf `64273bf` und die Phase `crates` noch einmal auf
+`e40c674`, dessen Code der endgültige ist; die Tabellen stehen in [`BENCHMARKS.md`](BENCHMARKS.md).
+
+- **Seiten haben sich nicht verändert,** über das hinaus, worin sich die Läufe eines Programms
+  unterscheiden: eine unveränderte Anfrage 0,162 bis 0,174 ms gegen 0,145 bis 0,172 ms, die erste
+  Anfrage nach einer Änderung einer Seite von 196 Zeilen 36,7 bis 39,3 ms gegen 36,4 bis 39,0 ms.
+  Das Formular für einen schon abgelegten Vorgang liegt in allen drei Läufen 0,02 ms niedriger.
+- **Ein Projekt mit einer `Cargo.toml` braucht so lange wie in 0.1.18:** ein späterer Start 296 bis
+  309 ms, die erste Anfrage nach einer Änderung von `Cargo.toml` 297 bis 298 ms, eine unveränderte
+  Anfrage 0,39 bis 0,49 ms.
+- **Der erste Start nach dem Update bereitet die Standardbibliothek neu vor,** wie nach jedem
+  Update: 15,34 s und 15,18 s mit leerem Cache, neben 15,09 s und 14,94 s für 0.1.18, je ein Start.
+  In der frischen Installation dauerte er in drei Läufen 14,7 bis 15,1 s. Dass die Aufrufe des
+  Compilers jetzt `-C linker=cc` und `-C codegen-units=16` tragen, zeigt sich in keiner Zeile der
+  Seiten.
+- **Eine Konfiguration von cargo mit 400 MiB** steht oben im Teil über die Dateien von cargo.
+
+### Überprüfung von 0.1.19
+
+Auf einem Mac liefen einzelne Fälle von Hand, auf den genannten Commits, mit macOS 27.3 auf arm64;
+die Tests von 0.1.19 liefen dort nicht als Ganzes.
+
+- Auf `46f26fe`: Ein Ordner an der Stelle von `.cargo/config.toml` und von `.cargo/config`, im
+  bedienten Ordner und im Ordner darüber, antwortet mit 500, dem Pfad und `Is a directory` und,
+  sobald er entfernt ist, mit 200 und dem nativen Wert aus demselben Prozess.
+- Auf `1f03ad5`: Mit leerem Cache und einer Konfiguration über dem Cache antworten ein Wrapper und
+  ein Linker mit 200, und ihr Marker wird nicht geschrieben, `overflow-checks` antwortet mit 200,
+  `[env]` und `paths` antworten mit 501 und dem Schlüssel, und ein Ordner antwortet mit 501 und
+  danach mit 200 aus demselben Prozess.
+- Auf `64273bf`, dem Code des ersten Kandidaten: Der erste Start mit leerem Cache antwortet mit 200,
+  mit und ohne `SDKROOT` und `DEVELOPER_DIR`, `cc` findet die Werkzeuge also in der geleerten
+  Umgebung; ein Wrapper in der Konfiguration und in der Umgebung des Servers hinterlässt keinen
+  Marker; `[env]`, `paths`, eine Tabelle `source.rusterpret-std` und ein Ordner antworten mit 501
+  und danach mit 200. Ein fehlendes Lockfile wird geschrieben, wie cargo es schreibt, eines ohne
+  Schreibrecht antwortet mit 500, so wie cargo scheitert, ein Link wird abgelehnt und Link und Ziel
+  bleiben unverändert, und ein Mitglied eines Workspace darüber bekommt keines. Von den Fällen des
+  Bereichs `cold-start` bestanden 17 und der mit dem Cache unter dem bedienten Ordner. Dort nicht
+  gelaufen: die Fälle mit einer fremden Quelle und ihrem Build-Skript, der Link, der ins Leere
+  führt, die benannte Pipe und die Frist für ein cargo, das hängt.
+- Ebenfalls auf `64273bf`: Ein Link ins Leere als `~/.cargo/config.toml` antwortet mit leerem und
+  mit gefülltem Cache mit 200, wie nativ; `paths` und eine Tabelle `source.rusterpret-std` antworten
+  mit 501 und danach mit 200; sechs Server, die mit SIGTERM beendet werden, hinterlassen nichts. Der
+  Wächter lief dort unter dem `/bin/sh` von macOS, Bash 3.2.57, mit einem Ersatz für cargo: Mit
+  `--cargo-limit 2` ist die Antwort 503 mit dem Grund nach 2,013 s, während eine statische Seite mit
+  200 antwortet, nach SIGTERM und SIGKILL des Servers sind beide Prozessgruppen nach etwa 40 ms
+  leer, und ein Exit-Code von 42 mit 3.145.728 Bytes Standardausgabe und 4.194.304 Bytes
+  Standardfehler geht unverändert hindurch. Auf macOS nicht gelaufen: eine Quelle, die woandershin
+  geführt wird, mit einem Marker in ihrem Build-Skript, eine Pipe, die blockiert, und SIGKILL mit
+  einem echten cargo, das hängt; unter Linux zeigen der Bereich `cold-start` und die Tests des
+  Wächters sie.
+
+Die unabhängige Prüfung des Kandidaten `f4f4e5c` durch einen anderen Thread des Entwicklers, der den
+Code nicht geschrieben hat (`research/2026-12-16-0.1.19-review-2/`): Ihre Proben hielten für eine
+Quelle der Standardbibliothek in vier Schreibweisen, für die Umgebung des Servers und `[alias]`, die
+nichts ändern, und für jeden Fall des Lockfiles, jeweils neben `cargo run`. Sie fand einen Fehler:
+Eine `Cargo.toml` über dem Cache-Ordner, die das Hilfsprojekt als Mitglied ihres Workspace nimmt,
+ergab eine andere Standardbibliothek und schrieb ein `Cargo.lock` neben sich, auch in 0.1.18. Und
+sie zeigte, dass sich die Prüfung von cargos Plan allein mit einem Pfad durch die Quellen der
+Toolchain umgehen ließ, dass das Schreibrecht eines Lockfiles aus seinem Modus gelesen wurde statt
+durch Öffnen, und dass die zwei Fristen nicht beschrieben waren. `e40c674` berichtigt die vier, wie
+oben beschrieben. Die Gegenprobe mit dem veröffentlichten 0.1.18 zeigt dort denselben Fehler: eine
+andere Bibliothek und ein `Cargo.lock`, das in den Ordner über dem Cache geschrieben wird
+(`research/2026-12-16-0.1.19/workspace-0.1.18.txt`). In ihrer zweiten Runde, auf `21dcc50` mit dem
+Code von `e40c674`, liefen elf Proben: Die zehn der ersten Runde bestanden unverändert, ein
+Workspace über dem Cache in vier Formen lässt dieselbe Bibliothek und kein `Cargo.lock` darüber, und
+ein Projekt, dessen Seite überläuft, antwortet unter einem Workspace über dem Cache mit eigenem
+Profil mit 501, wo ein 200 mit falschem Wert der Fehler gewesen wäre. Ohne die Ablehnung der Quelle
+lehnte die Prüfung des Plans allein den schlichten Pfad und den Pfad mit `..` mit 501 ab, und kein
+Build-Skript lief. Ihr Urteil war, zu veröffentlichen. Nur gelesen, nicht gefahren: ein Lockfile
+eines anderen Eigentümers, die zwei Momente zwischen einer Prüfung und dem Aufruf von cargo, der ihr
+folgt, und ein Lockfile, das cargo unverändert lässt. Eine Meldung bleibt als offene Arbeit: Ein
+Workspace über dem Cache, dessen Mitglieder cargo nicht laden kann, wird mit 501 wegen eines
+Mitglieds außerhalb des bedienten Ordners abgelehnt, wo der Rat hingehört, den Cache zu verlegen;
+nativ läuft das Projekt dort.
+
+Die eigenen Prüfungen des Entwicklers unter Linux, mit ihrer Ausgabe in
+`research/2026-12-16-0.1.19/`: Mutationen des Codes, jede gebaut und gegen ihre Tests ausgeführt,
+von denen 9 von 10, 1 von 1, 7 von 7, 7 von 9 und, für die Korrekturen nach der Prüfung, 4 von 4
+einen Test rot machten. Zwei, die grün blieben, sind Schutzmaßnahmen ohne eigenen Test: ein
+Lockfile, das cargo unverändert lässt, und ein Lockfile, das sich nicht lesen lässt und für ein
+fehlendes gehalten wird, was die Prüfung der Rechte abfängt. Das Lesen von cargos Plan, die dritte,
+die grün blieb, hat seit der Prüfung einen Test: Ohne die Ablehnung der Quelle lehnt der Plan allein
+den fremden Ordner weiterhin ab, und wenn zusätzlich seine Pfade nicht aufgelöst werden, wird der
+Kaltstart rot. Eine weitere beendete den Lauf, der sie maß, und zählt nicht. Ein Flag für den
+Compiler in der Umgebung des Servers lässt die Standardbibliothek, wie sie ist, und lehnt ein
+Projekt mit 501 ab, wie seit 0.1.18, während eine einzelne Datei mit 200 antwortet; der Fall
+`environment` von `cold-start` und der Test der Flags halten das fest.
+
+`testctl.py full` bestand auf `21dcc50`, auf einer isolierten Kopie, mit dem Referenzclient.
+Ausgeführt, alle siebzehn Bereiche: Formatierung und Lint des Programms, des Fuzz-Pakets und des
+Gasts, die 253 Tests mit 6 ignorierten (der Benchmark, der Dauerlauf und die vier des Kaltstarts),
+die Seite des Playgrounds, die Prüfung mit dem TypeScript-SDK 1.32.2, die Tests mit der
+Standardbibliothek von `aarch64-apple-darwin`, von denen zwei wie bisher ausgelassen sind, der
+vertiefte Zufallslauf mit dem Seed 1797464046 über 20.000 Runden, 181 s Fuzzing für jedes der vier
+Ziele, in jedem im Budget nichts gefunden, der Kaltstart mit 4 Tests in 541 s und das Paket.
+Übernommen aus einem früheren Lauf: nichts. Übersprungen: Miri und Loom, die nichts zu prüfen haben.
+Unvollständig: nichts. Ein Zeitplan ist nicht eingerichtet. Nach diesem Commit haben sich nur
+Dokumente geändert. Die Befehle des README liefen auf dem Release-Build von `e40c674`.
+
+### Fehler in 0.1.19 und was sie gelehrt haben
+
+- **Ein Commit, der jeden ersten Start ablehnte, wurde gepusht.** Die Prüfung von cargos Plan las
+  die Kennung eines Pakets, und cargo nennt die mitgelieferten Pakete der Toolchain mit der Kennung
+  von crates.io. `quick` bestand, weil sein Cache warm ist und es die Standardbibliothek nie
+  vorbereitet; der Bereich `cold-start` zeigte es Minuten später. Seitdem läuft bei einer Änderung
+  dieser Vorbereitung `cold-start` vor dem Push, und der Testplan nennt es als Auslöser.
+- **Eine Commit-Nachricht nannte einen grünen Lauf, der rot war.** Der Lauf von `quick` vor dem
+  Commit hatte einen Fehlschlag, durch einen Test, der das Protokoll des Servers las, bevor dessen
+  letzte Zeile da war; die Nachricht trug die Zahl eines früheren Laufs. Seitdem wird die Zahl in
+  einer Nachricht aus der Ausgabe des Laufs genau dieses Stands gelesen. Der Test wartet jetzt auf
+  seine Zeile.
+- **Ein Skript änderte das Programm und brach ab, bevor es den Test änderte.** Zweimal wiederholte
+  ein Lauf von sechs Minuten einen Fehlschlag, der als berichtigt galt, weil die Ausgabe des Skripts
+  weggefiltert war. Seitdem ändert ein solches Skript eine Datei oder gibt aus, was es geändert
+  hat, und seine Ausgabe wird ganz gelesen.
+- **Die Quellen wurden geändert, während ein Lauf sie benutzte.** Ein Lauf von `quick` kam mit
+  zwanzig roten Tests zurück, die mit der Änderung nichts zu tun hatten. Seitdem wird in dem
+  Ordner, aus dem ein Lauf baut, nichts geändert, bis er beendet ist.
+- **Eine Mutation beendete den Lauf, der sie maß.** Ohne eigene Prozessgruppe tötet der Wächter von
+  cargo die Gruppe des Servers, und unter einem Test ist das der Testlauf samt dem Skript darum.
+  Das Ergebnis gilt als nicht erhalten und wird so berichtet.
+- **Das Ersetzen der Versionsnummer traf einen neuen Satz.** In fünf Sprachen wurde aus dem Satz
+  über den Lauf von 0.1.18 auf einem Mac einer über 0.1.19. Die Zählung jeder Version je Sprache,
+  gegen die englische Datei, fand es vor dem Commit.
+
 ## 0.1.18 (2026-12-16)
 
 0.1.18 härtet die Bibliotheken eines Projekts von 0.1.17. Ihre Regel: Ein unterstützter Fall gibt

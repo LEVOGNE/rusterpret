@@ -10,6 +10,284 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
+## 0.1.19 (2026-12-17)
+
+0.1.19, cargo'nun bir proje için okuduğu dosyalarla ilgilidir: lockfile, cargo yapılandırmaları ve
+bir yapılandırmanın adını verdiği kaynaklar. Kuralı 0.1.18'in kuralıdır: desteklenen bir durum
+`cargo run`'ın sonucunu verir, desteklenmeyen bir durum ise gerekçesiyle 501 verir. Bulgular,
+0.1.18'in bağımsız incelemesinden ve "Rusterpret Debugger" ajanının 2026-12-16 tarihinde bir Mac'te
+yaptığı denetimlerden gelir. 0.1.19, Linux üzerinde (`x86_64-unknown-linux-gnu`, Ubuntu 26.04),
+0.1.18'in üzerine geliştirilir ve test edilir.
+
+### `Cargo.lock`, `cargo run`'ın yazdığı gibi yazılır
+
+0.1.18'e kadar, `Cargo.lock` dosyası `Cargo.toml` ile uyuşmayan bir proje, biri cargo'yu elle
+çalıştırana kadar 500 yanıtı veriyordu, örneğin yerel bir kütüphanenin sürümü değiştikten sonra;
+lockfile'ı olmayan bir proje de 500 yanıtı veriyordu. `cargo run` her iki durumda da dosyayı yazar.
+0.1.19 aynısını yapar.
+
+- **Nasıl:** cargo, Rusterpret'in manifestlerin özel kopyasında, cargo'dan önce gelen her retten
+  sonra çevrimdışı çözümler. Yalnızca farklı olan bir sonuç yazılır, sunulan klasördeki geçici bir
+  dosya ve bir yeniden adlandırma ile.
+- **Aynı dosya:** projenin bir ikizinde `cargo run --offline`, testin bayt bayt karşılaştırdığı
+  lockfile'ı yazar; bağımlılığı olmayan bir proje, yerel bir kütüphanesi olan, kaynağı kendi
+  yerinde duran bir kütüphanesi olan ve bir dizin kaynağından bir crate'i olan proje için.
+- **Aynı sunucu yanıt verir,** yeniden başlatma olmadan. Uyan bir lockfile'a dokunulmaz.
+- **Söylenir:** günlük, dosyayı Rusterpret'in yazdığını belirtir ve `describe` onu
+  `dependencies.written` altında adlandırır.
+- **Ağ olmadan.** Lockfile, cargo home'da bulunmayan bir pakete ihtiyaç duyduğunda yanıt yüksek
+  sesli olan olarak kalır, çıkış yolu olarak `cargo generate-lockfile` ile, ve hiçbir dosya oluşmaz.
+- **Playground'da asla,** çünkü orada bir oturum için cargo çalışmaz.
+- **cargo'yu içeride tutan bir retten önce değil.** cargo'nun sunulan klasörün dışında okumasını
+  ya da yazmasını veya bir program başlatmasını engelleyen her şey önce denetlenir: dosyaların türü
+  ve boyutu, bayraklar, `paths`, `include`, klasörden dışarı giden bir yol ve üstteki bir klasördeki
+  workspace; onun için cargo lockfile'ı oraya yazardı, Rusterpret ise hiç yazmaz.
+- **Proje sonradan reddedilse de kalır.** Rusterpret'in henüz çalıştıramadığı, derleme betiği ya da
+  `[lints]` içeren bir proje 501 yanıtı verir ve lockfile yine de yazılır: `cargo run` onu tam bu
+  projede derlemeden önce yazar. `describe` onu retle birlikte adlandırır.
+- **Bir bağlantının içinden değil, dosyanın haklarına karşı da değil.** Bağlantı olan bir
+  `Cargo.lock`, yazılması gerektiğinde 501 yanıtı verir; cargo ise bağlantının içinden yazar. Yazma
+  hakkı olmayan ya da okunamayan bir dosya 500 yanıtı verir, `cargo run` orada nasıl başarısız
+  oluyorsa öyle, ve değiştirilmez. Yazılıp yazılamayacağı cargo'nun denediği gibi, yazmak için
+  açılarak denenir, kipinden okunmaz; başka bir sahibin lockfile'ı çalıştırılmadı.
+- **Paket kilidi yok.** cargo yazarken bir kilit tutar. Rusterpret yeniden adlandırmadan önce
+  dosyayı bir kez daha karşılaştırır ve değişmişse hiçbir şey yazmaz; karşılaştırma ile yeniden
+  adlandırma arasında kaydeden bir düzenleyici değişikliğini kaybeder.
+- **Bir korumanın testi yok:** cargo, lockfile'ı eskimiş saydıktan sonra olduğu gibi bırakırsa
+  hiçbir şey yazılmaz. Bu durum üretilemedi.
+
+### cargo için kendine ait bir sınır
+
+`--analysis-limit` bir isteğin beklemesini bitirir, cargo'yu değil; bu yüzden takılan bir cargo
+sunucunun sonuna kadar kalıyordu. `--cargo-limit <seconds>` bir cargo çağrısını bitirir, başka bir
+değer verilmediyse 600 sn sonra. Bekleyen istekler gerekçesiyle 503 alır, sonuç saklanmaz ve
+sonraki istek bağımlılıkları yeniden hazırlar. Standart kütüphaneyi hazırlayan cargo çağrıları da
+aynı sınırın altındadır.
+
+### Bir cargo dosyasının yerinde ne duruyor
+
+- **Her tür ayrı bir durumdur.** Eksik, bir dosya, bir klasör, özel bir dosya, 16 MiB'den büyük,
+  okunamaz, hiçbir yere götürmeyen bir bağlantı: birinden ötekine geçişi aynı sunucu izler. 0.1.18
+  bir klasörü eksik dosya sayıyordu; bu yüzden `.cargo/config.toml` yerindeki bir klasör 500 yanıtı
+  veriyor ve kaldırıldıktan sonra da 500 vermeye devam ediyordu (hata ayıklayıcı tarafından bir
+  Mac'te bulundu).
+- **cargo'nun yerel olarak başarısız olduğu şey, cargo'nun gerekçesiyle 500'dür,** sayfanın
+  `cargo run`'ı nasıl başarısız oluyorsa öyle: bir yapılandırmanın ya da `Cargo.lock`'un yerinde
+  bir klasör, bir sözdizimi hatası, okunamayan bir dosya.
+- **16 MiB'den büyük bir dosya 501 ile reddedilir** ve okunmaz. 400 MiB'lik bir yapılandırmayla
+  0.1.18'in sunucusu yaklaşık 1.258 MB kullanıyor ve her istek için 1,2 ile 1,4 sn harcıyordu;
+  0.1.19 yaklaşık 31 MB kullanır ve 1 ms'den az harcar (release derlemeleri, her biri üç çalıştırma,
+  `research/2026-12-16-0.1.19/large.txt`; çalıştırmalar sırasında makinenin başkalarından gelen
+  yükü arttı, bellek buna bağlı değildir).
+
+### Yeni retler
+
+- **Bir cargo yapılandırmasındaki `include` 501 yanıtı verir.** cargo yerel olarak adını verdiği
+  dosyaları alır. Rusterpret bunu şimdilik reddeder, çünkü cargo o dosyaları Rusterpret onlara
+  bakmadan önce okurdu: oradaki adlandırılmış bir boru cargo'yu tutuyordu. `include`'u kabul etmek
+  açık iştir.
+- **Dosya olmayan bir şey içeren bir dizin kaynağı 501 yanıtı verir:** yapılandırmanın adını
+  verdiği bir dizin kaynağındaki her paketin manifesti ve sağlama toplamları listesi, cargo onları
+  okumadan önce incelenir.
+
+### Güvenlik ve doğruluk: standart kütüphane ve kendi cargo yapılandırman
+
+Rusterpret standart kütüphaneyi sürüm başına bir kez, cargo ile, önbelleğinin klasöründe hazırlar.
+cargo, çalıştığı klasörün üstündeki bir klasörde bulunan her `.cargo/config.toml` dosyasını okur ve
+önbellek alışılmış yerindeyken bu `~/.cargo/config.toml` dosyasını da kapsar. 0.1.18'e kadar bunun
+dört etkisi vardı; yayımlanmış 0.1.18 ile gösterildi
+(`research/2026-12-16-0.1.19/cold-0.1.18-*.txt`):
+
+- Orada adı verilen bir `rustc-wrapper` çalışıyordu, çalıştırmada 40 kez, ve ana makinenin bir
+  bağlayıcısı 5 kez.
+- Oradaki bir `[profile.release]` başka bir standart kütüphane derliyordu ve o önbellekte
+  kalıyordu. Böyle bir kütüphaneyle farklı yanıt veren bir sayfa 19 durumda arandı ve bulunmadı.
+- Eksik bir klasöre giden `paths`, eksik bir dosyanın `include`'u ya da dosyanın yerinde bir
+  klasör, sunucuyu dinlemeye başlamadan bitiriyordu.
+- Önbelleğin üstündeki bir klasörde bulunan ve hazırlığın yardımcı projesini workspace'inin üyesi
+  olarak adlandıran bir `Cargo.toml`, kütüphanenin nasıl derleneceğine karar veriyordu: release
+  profilindeki bir paket geçersiz kılmasıyla sayfa başka bir kütüphaneyle 200 yanıtı veriyor ve
+  cargo o klasöre bir `Cargo.lock` yazıyordu. 0.1.19'un bağımsız incelemesi tarafından bulundu ve
+  yayımlanmış 0.1.18 ile gösterildi.
+
+Projenin kendi yapılandırmasının bir etkisi yoktu ve programlar için arayüz açıkken bir program
+böyle bir dosya yazamaz: `.cargo/config.toml` için `write` ve `move` reddedilir ve `.cargo`'ya
+ulaşan bir sayfa durdurulur. Arayüz olmadan bir sayfa geliştiricinin haklarıyla yazar ve önbellek
+sunulan klasörün altındayken onun üstüne bir yapılandırma bırakabiliyordu.
+
+0.1.19'dan beri:
+
+- **Yapılandırma ve ortam ne derse desin aynı kütüphane.** cargo, `PATH`, `HOME`, `TMPDIR`,
+  `SDKROOT` ve `DEVELOPER_DIR` değişkenlerini koruyan boşaltılmış bir ortamla çalışır. Wrapper'lar
+  boşaltılır, ana makinenin bağlayıcısı ve release profilinin on değeri çağrıyla birlikte belirlenir
+  ve kaynağın, hiçbir yapılandırmanın adını veremeyeceği kendine ait bir adı vardır. Test,
+  kütüphaneyi bu ayarların her biriyle hazırlar ve her dosyayı yapılandırmasız bir çalıştırmanın
+  kütüphanesiyle karşılaştırır. Bir yapılandırmanın hiçbir programı çalışmaz.
+- **Önbelleğin üstündeki hiçbir şey workspace sayılmaz.** Hazırlığın yardımcı projesi kendi
+  başına bir workspace'tir; bu yüzden cargo daha yukarı bakmaz ve oraya lockfile yazmaz. Test,
+  kütüphaneyi ve önbelleğin üstündeki dosyaların listesini öncesi ve sonrasıyla karşılaştırır. Bir
+  projenin özel kopyası da aynı şekilde korunur: önbelleğin üstündeki bir workspace onu üye olarak
+  adlandırırsa proje 501 yanıtı verir ve cargo hiçbir şey yazmaz.
+- **Geçersiz kılınamayan şey hazırlığı reddeder,** dosya ya da anahtarla ve çıkış yoluyla:
+  `[env]`, `paths`, `[patch]`, `include`, bir `target.'cfg(..)'` tablosundaki bağlayıcı,
+  profildeki bir paket geçersiz kılması, Rusterpret'in tanımadığı bir tablo, normal dosya olmayan
+  ya da 16 MiB'den büyük bir dosya, bir klasör, bir sözdizimi hatası. Yanıt 501'dir. Herhangi bir
+  şey derlenmeden önce cargo'nun planı okunur ve standart kütüphanenin, toolchain'in kaynakları
+  dışında bir yerden gelecek bir paketi de hazırlığı reddeder; yollar önce çözümlenir, çünkü cargo
+  onlardaki `..` bileşenini korur.
+- **Sunucu yine de dinler.** Her sayfa gerekçeyle yanıt verir ve yapılandırma onarılınca sonraki
+  istek kütüphaneyi hazırlar, yeniden başlatma olmadan. Playground başlangıcında gerekçeyle ve
+  0'dan farklı bir çıkış koduyla biter.
+- **Kütüphane 0.1.19 için yeniden derlenir,** her sürümde olduğu gibi: önbelleğin klasörü sürümü
+  taşır, bu yüzden 0.1.18'in bir kütüphanesi devralınmaz.
+- **0.1.18'e göre derleyici çağrıları iki eklemeyle ayrılır,** `-C linker=cc` ve
+  `-C codegen-units=16`, 31 birimin hepsinde (oradaki `units.txt`).
+
+### 0.1.19'da henüz desteklenmeyenler
+
+- Bir cargo yapılandırmasındaki `include` ve önbellek klasörünün üstündeki bir
+  `target.'cfg(..)'` tablosundaki bağlayıcı.
+- Bir yapılandırmanın cargo'yu götürdüğü, dizin kaynağı dışındaki kaynaklar incelenmez; cargo
+  sınırı orada takılan bir cargo'yu bitirir.
+- Önbellek klasörünün altındaki, Rusterpret'in kendi cargo home'undaki yapılandırma, cargo
+  çalışmadan önce incelenmez: oraya yazabilen, hazırlanmış kütüphaneyi de değiştirebilir. Ayrıca
+  cargo, standart kütüphane hazırlanırken yapılandırmayı üç kez okur: ayarlar, plan ve derleme
+  için; aradaki bir değişiklik fark edilmez.
+- 0.1.18'in saydıkları kalır: derleyici bayrakları, `[lints]`, `[patch]` ve `[replace]`, üyeleri
+  olan bir workspace, bir bağlantı üzerinden ulaşılan bir kütüphane.
+
+### Testler
+
+- `quick` içinde 14 yeni test ve `full`'un yeni `cold-start` alanında dört test; bu alan standart
+  kütüphaneyi kendine ait boş bir önbellekle 29 kez hazırlar (yaklaşık 9 dakika).
+- Mutasyonlar, her biri derlenip kendi testlerine karşı çalıştırıldı
+  (`research/2026-12-16-0.1.19/`): lockfile, sınır, `include`, boyut ve dizin kaynağı için 10'dan
+  9'u kırmızı oldu, onuncusu yukarıda adı geçen testsiz korumadır; bir klasörü eksik dosya sayan
+  mutasyon iki testini de kırmızı yaptı; standart kütüphane için 7'den 7'si kırmızı oldu.
+
+### Ölçülenler
+
+0.1.19, crates.io'dan kurulduğu haliyle 0.1.18'e karşı, sırayla, kendi worktree'sinden `266200d`
+commit'i üzerinde; `install` aşaması `64273bf` üzerinde, `crates` aşaması ise bir kez daha, kodu son
+kod olan `e40c674` üzerinde ölçüldü; tablolar [`BENCHMARKS.md`](BENCHMARKS.md) dosyasındadır.
+
+- **Sayfalar değişmedi,** bir programın çalıştırmalarının kendi aralarındaki farkın ötesinde:
+  değişmemiş bir istek 0,145 ile 0,172 ms'ye karşı 0,162 ile 0,174 ms, 196 satırlık bir sayfanın
+  düzenlenmesinden sonraki ilk istek 36,4 ile 39,0 ms'ye karşı 36,7 ile 39,3 ms. Zaten kayıtlı bir
+  vakanın formu üç çalıştırmanın hepsinde 0,02 ms daha düşük.
+- **`Cargo.toml` içeren bir proje 0.1.18'deki kadar sürer:** sonraki bir başlatma 296 ile 309 ms,
+  `Cargo.toml` değişikliğinden sonraki ilk istek 297 ile 298 ms, değişmemiş bir istek 0,39 ile
+  0,49 ms.
+- **Güncellemeden sonraki ilk başlatma standart kütüphaneyi yeniden hazırlar,** her güncellemeden
+  sonra olduğu gibi: boş önbellekle 15,34 sn ve 15,18 sn, 0.1.18 için 15,09 sn ve 14,94 sn'nin
+  yanında, her biri için bir başlatma. Yeni kurulumda üç çalıştırmada 14,7 ile 15,1 sn sürdü.
+  Derleyici çağrılarının artık `-C linker=cc` ve `-C codegen-units=16` taşıması sayfaların hiçbir
+  satırında görünmüyor.
+- **400 MiB'lik bir cargo yapılandırması** yukarıda, cargo dosyalarıyla ilgili kısımdadır.
+
+### 0.1.19'un doğrulanması
+
+Bir Mac'te tek tek durumlar elle çalıştırıldı, adı verilen commit'ler üzerinde, arm64 üzerinde
+macOS 27.3 ile; 0.1.19'un testleri orada bütün olarak çalışmadı.
+
+- `46f26fe` üzerinde: sunulan klasörde ve üstündeki klasörde `.cargo/config.toml` ve
+  `.cargo/config` yerindeki bir klasör, yol ve `Is a directory` ile 500 yanıtı verir ve
+  kaldırıldıktan sonra aynı süreçten yerel değerle 200 verir.
+- `1f03ad5` üzerinde: boş bir önbellek ve önbelleğin üstünde bir yapılandırmayla bir wrapper ve
+  bir bağlayıcı 200 yanıtı verir ve işaretleri yazılmaz, `overflow-checks` 200 yanıtı verir,
+  `[env]` ve `paths` anahtarla 501 yanıtı verir, bir klasör ise 501 ve ardından aynı süreçten 200
+  verir.
+- İlk adayın kodu olan `64273bf` üzerinde: boş önbellekle ilk başlatma `SDKROOT` ve `DEVELOPER_DIR`
+  ile de onlarsız da 200 yanıtı verir, yani `cc` araçları boşaltılmış ortamda bulur;
+  yapılandırmadaki ve sunucunun ortamındaki bir wrapper işaret bırakmaz; `[env]`, `paths`, bir
+  `source.rusterpret-std` tablosu ve bir klasör 501 ve sonrasında 200 yanıtı verir. Eksik bir
+  lockfile cargo'nun yazdığı gibi yazılır, yazma hakkı olmayan bir dosya cargo'nun başarısız olduğu
+  gibi 500 yanıtı verir, bir bağlantı reddedilir ve bağlantı ile hedefi değişmeden kalır, üstteki
+  bir workspace'in üyesi ise hiçbirini almaz. `cold-start` alanının durumlarından 17'si ve
+  önbelleğin sunulan klasörün altında olduğu durum geçti. Orada çalıştırılmayanlar: yabancı bir
+  kaynak ve derleme betiği içeren durumlar, hiçbir yere götürmeyen bağlantı, adlandırılmış boru ve
+  takılan bir cargo için sınır.
+- Yine `64273bf` üzerinde: `~/.cargo/config.toml` olarak hiçbir yere götürmeyen bir bağlantı, boş
+  ve dolu önbellekle, yerelde olduğu gibi 200 yanıtı verir; `paths` ve bir `source.rusterpret-std`
+  tablosu 501 ve sonrasında 200 yanıtı verir; SIGTERM ile bitirilen altı sunucu geride hiçbir şey
+  bırakmaz. Bekçi orada macOS'un `/bin/sh` kabuğu olan Bash 3.2.57 altında, cargo yerine geçen bir
+  süreçle çalıştı: `--cargo-limit 2` ile yanıt 2,013 sn sonra gerekçesiyle 503 olur ve bu sırada
+  durağan bir sayfa 200 yanıtı verir; sunucuya SIGTERM ve SIGKILL gönderildikten sonra iki süreç
+  grubu da yaklaşık 40 ms sonra boşalır; 42 çıkış kodu, 3.145.728 baytlık standart çıktı ve
+  4.194.304 baytlık standart hata değişmeden geçer. macOS'ta çalıştırılmayanlar: derleme betiğinde
+  işaret bulunan ve başka yere yönlendirilen bir kaynak, engelleyen bir boru ve takılan gerçek bir
+  cargo ile SIGKILL; Linux'ta bunları `cold-start` alanı ve bekçinin testleri gösterir.
+
+`f4f4e5c` adayının, kodu yazmamış olan başka bir geliştirici thread'i tarafından bağımsız incelemesi
+(`research/2026-12-16-0.1.19-review-2/`): sondaları, standart kütüphanenin dört yazımla adlandırılan
+kaynağı için, hiçbir şeyi değiştirmeyen sunucu ortamı ve `[alias]` için ve lockfile'ın her durumu
+için, her biri `cargo run` yanında, tuttu. Bir hata buldu: önbellek klasörünün üstünde, yardımcı
+projeyi kendi workspace'inin üyesi sayan bir `Cargo.toml` başka bir standart kütüphane veriyor ve
+kendi yanına bir `Cargo.lock` yazıyordu; 0.1.18'de de öyle. Ayrıca şunları gösterdi: cargo'nun
+planının denetimi tek başına, toolchain kaynaklarının içinden geçen bir yolla aşılabiliyordu; bir
+lockfile'ın yazma hakkı dosya açılarak değil kipinden okunuyordu; iki sınır da anlatılmamıştı.
+`e40c674` dördünü de yukarıda anlatıldığı gibi düzeltir. Yayımlanmış 0.1.18 ile yapılan karşı deneme
+orada aynı hatayı gösterir: başka bir kütüphane ve önbelleğin üstündeki klasöre yazılan bir
+`Cargo.lock` (`research/2026-12-16-0.1.19/workspace-0.1.18.txt`). İkinci turunda, `e40c674` koduyla
+`21dcc50` üzerinde on bir sonda çalıştı: ilk turun onu değişmeden geçti, önbelleğin üstünde dört
+biçimde bir workspace aynı kütüphaneyi bırakır ve üstünde `Cargo.lock` oluşmaz, sayfası taşan bir
+proje ise önbelleğin üstünde kendi profili olan bir workspace altında 501 yanıtı verir; yanlış
+değerle bir 200 hata olurdu. Kaynağın reddi olmadan planın denetimi tek başına düz yolu ve `..`
+içeren yolu 501 ile reddetti ve hiçbir derleme betiği çalışmadı. Kararı yayımlamaktı. Yalnızca
+okunan, çalıştırılmayan: başka bir sahibin lockfile'ı, bir denetim ile onu izleyen cargo çağrısı
+arasındaki iki an ve cargo'nun olduğu gibi bıraktığı bir lockfile. Bir ileti açık iş olarak kalır:
+önbelleğin üstünde, üyelerini cargo'nun yükleyemediği bir workspace, sunulan klasörün dışındaki bir
+üye gerekçesiyle 501 ile reddedilir; oysa oraya önbelleği taşıma önerisi yakışır; yerelde proje
+orada çalışır.
+
+Geliştiricinin Linux'taki kendi denetimleri, çıktılarıyla birlikte `research/2026-12-16-0.1.19/`
+klasöründe: kodun mutasyonları, her biri derlenip kendi testlerine karşı çalıştırıldı; bunlardan
+10'da 9, 1'de 1, 7'de 7, 9'da 7 ve incelemeden sonraki düzeltmeler için 4'te 4'ü bir testi kırmızı
+yaptı. Yeşil kalan ikisi, kendi testi olmayan korumalardır: cargo'nun olduğu gibi bıraktığı bir
+lockfile ve okunamayan bir lockfile'ın eksik sayılması, ki bunu hakların denetimi yakalar. Yeşil
+kalan üçüncüsünün, cargo'nun planının okunmasının, incelemeden beri bir testi var: kaynağın reddi
+olmadan plan tek başına yabancı klasörü yine reddeder, yolları da çözümlenmeden bırakılırsa soğuk
+başlatma kırmızı olur. Bir tanesi daha kendisini ölçen çalıştırmayı bitirdi ve sayılmaz. Sunucunun
+ortamındaki bir derleyici bayrağı standart kütüphaneyi olduğu gibi bırakır ve 0.1.18'den beri olduğu
+gibi bir projeyi 501 ile reddeder, tek bir dosya ise 200 yanıtı verir; `cold-start` alanının
+`environment` durumu ve bayrakların testi bunu sabitler.
+
+`testctl.py full`, `21dcc50` üzerinde, yalıtılmış bir kopyada, referans istemciyle geçti.
+Çalıştırılanlar, on yedi alanın hepsi: programın, fuzz paketinin ve konuğun biçimlendirmesi ve
+lint'i, 6'i yok sayılan 253 test (benchmark, dayanıklılık çalıştırması ve soğuk başlatmanın dördü),
+playground sayfası, TypeScript SDK 1.32.2 ile yapılan denetim, `aarch64-apple-darwin` standart
+kütüphanesiyle yapılan testler, bunlardan ikisi önceki gibi dışarıda bırakıldı, 1797464046 tohumuyla
+20.000 tur boyunca derin rastgele çalıştırma, dört hedefin her biri için 181 sn fuzzing, hiçbirinde
+bütçe içinde bir şey bulunmadı, 541 sn'de 4 testle soğuk başlatma ve paket. Önceki bir çalıştırmadan
+devralınan: yok. Atlananlar: denetleyecek bir şeyi olmayan Miri ve Loom. Eksik kalan: yok. Kurulu
+bir zamanlama yok. Bu commit'ten sonra yalnızca belgeler değişti. README komutları `e40c674` release
+derlemesi üzerinde çalıştırıldı.
+
+### 0.1.19'daki hatalar ve öğrettikleri
+
+- **Her ilk başlatmayı reddeden bir commit gönderildi.** cargo'nun planının denetimi bir paketin
+  kimliğini okuyordu ve cargo, toolchain ile gelen paketleri crates.io kimliğiyle adlandırır.
+  `quick` geçti, çünkü önbelleği sıcaktır ve standart kütüphaneyi hiç hazırlamaz; `cold-start`
+  alanı bunu dakikalar sonra gösterdi. O zamandan beri bu hazırlıktaki bir değişiklik göndermeden
+  önce `cold-start` çalıştırır ve test planı bunu tetikleyici olarak adlandırır.
+- **Bir commit iletisi, kırmızı olan bir çalıştırmayı yeşil olarak andı.** Commit'ten önceki
+  `quick` çalıştırmasında bir başarısızlık vardı; sunucunun günlüğünü son satırı gelmeden okuyan bir
+  testten. İleti daha önceki bir çalıştırmanın sayısını taşıyordu. O zamandan beri bir iletideki
+  sayı, tam o durumun çalıştırmasının çıktısından okunur. Test artık satırını bekliyor.
+- **Bir betik programı değiştirdi ve testi değiştirmeden durdu.** Altı dakikalık bir çalıştırma,
+  düzeltildiği sanılan bir başarısızlığı iki kez tekrarladı, çünkü betiğin çıktısı süzülmüştü. O
+  zamandan beri böyle bir betik tek bir dosyayı değiştirir ya da neyi değiştirdiğini yazdırır ve
+  çıktısı bütünüyle okunur.
+- **Bir çalıştırma kullanırken kaynaklar düzenlendi.** Bir `quick` çalıştırması, değişiklikle
+  ilgisi olmayan yirmi kırmızı testle döndü. O zamandan beri bir çalıştırmanın derlediği klasörde,
+  çalıştırma bitene kadar hiçbir şey düzenlenmez.
+- **Bir mutasyon, kendisini ölçen çalıştırmayı bitirdi.** Kendi süreç grubu olmadan cargo'nun
+  bekçisi sunucunun grubunu öldürür; bir testin altında bu, test çalıştırması ve çevresindeki
+  betiktir. Sonuç elde edilmemiş sayılır ve öyle bildirilir.
+- **Sürüm numarasının değiştirilmesi yeni bir cümleye isabet etti.** Beş dilde, 0.1.18'in bir
+  Mac'teki çalıştırmasıyla ilgili cümle 0.1.19 hakkında bir cümleye dönüştü. Her sürümün dil
+  başına, İngilizce dosyaya karşı sayımı bunu commit'ten önce buldu.
+
 ## 0.1.18 (2026-12-16)
 
 0.1.18, 0.1.17'deki bir projenin kütüphanelerini sağlamlaştırır. Kuralı şudur: desteklenen bir

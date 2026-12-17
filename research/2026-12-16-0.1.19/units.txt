@@ -1,0 +1,7 @@
+The calls of rustc for the standard library, 2026-12-16: cargo check -v as 0.1.18 calls it against the
+call of 0.1.19 (wrappers emptied, linker cc, nine values of the release profile set by the
+environment, a source of its own name), without a configuration of cargo, hashes of 16 hex digits
+replaced. 36 lines each, 31 of them calls of rustc.
+The only differences, in all 31 calls: -C linker=cc and -C codegen-units=16 are added; 16 is the
+value cargo takes for a release build by itself, and without it a codegen-units of the user
+changed the library (the test of the cold start found that).

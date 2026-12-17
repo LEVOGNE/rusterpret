@@ -1,0 +1,37 @@
+time	purpose	threshold	longest wait s	waited s	load	reached
+2026-12-16 21:32:57	benchmark-older-1 attempt 1	2.00	300	90	2.00	yes
+2026-12-16 21:35:22	benchmark-older-1 attempt 2	2.00	300	25	1.95	yes
+2026-12-16 21:37:34	benchmark-older-1 attempt 3	2.00	300	15	1.93	yes
+2026-12-16 21:39:50	benchmark-1 attempt 1	2.00	300	20	1.99	yes
+2026-12-16 21:42:01	benchmark-1 attempt 2	2.00	300	15	1.98	yes
+2026-12-16 21:44:07	benchmark-1 attempt 3	2.00	300	10	1.99	yes
+2026-12-16 21:46:18	benchmark-older-2 attempt 1	2.00	300	15	1.94	yes
+2026-12-16 21:48:23	benchmark-older-2 attempt 2	2.00	300	10	1.99	yes
+2026-12-16 21:51:11	benchmark-older-2 attempt 3	2.00	300	30	1.95	yes
+2026-12-16 21:53:29	benchmark-2 attempt 1	2.00	300	20	1.93	yes
+2026-12-16 21:55:47	benchmark-2 attempt 2	2.00	300	20	2.00	yes
+2026-12-16 21:57:57	benchmark-2 attempt 3	2.00	300	15	1.95	yes
+2026-12-16 22:00:08	benchmark-older-3 attempt 1	2.00	300	15	1.96	yes
+2026-12-16 22:02:18	benchmark-older-3 attempt 2	2.00	300	15	1.94	yes
+2026-12-16 22:04:23	benchmark-older-3 attempt 3	2.00	300	10	2.00	yes
+2026-12-16 22:06:33	benchmark-3 attempt 1	2.00	300	15	2.00	yes
+2026-12-16 22:08:44	benchmark-3 attempt 2	2.00	300	15	1.99	yes
+2026-12-16 22:10:55	benchmark-3 attempt 3	2.00	300	15	1.97	yes
+2026-12-16 22:14:07	interface-1	2.00	300	0	1.96	yes
+2026-12-16 22:15:06	interface-2	2.00	300	15	1.95	yes
+2026-12-16 22:16:00	interface-3	2.00	300	10	1.97	yes
+2026-12-16 22:16:55	playground-1	2.00	300	10	1.99	yes
+2026-12-16 22:17:15	playground-2	2.00	300	5	1.99	yes
+2026-12-16 22:17:35	playground-3	2.00	300	5	1.98	yes
+2026-12-16 22:17:50	crates-1	2.00	300	0	1.98	yes
+2026-12-16 22:18:00	crates-2	2.00	300	0	1.99	yes
+2026-12-16 22:18:10	crates-3	2.00	300	0	1.99	yes
+2026-12-16 22:45:33	crates-1	2.00	300	105	1.97	yes
+2026-12-16 22:45:43	crates-2	2.00	300	0	1.97	yes
+2026-12-16 22:45:53	crates-3	2.00	300	0	1.98	yes
+2026-12-16 22:47:10	install-1	2.00	300	0	1.33	yes
+2026-12-16 22:48:42	install-2	2.00	300	30	1.94	yes
+2026-12-16 22:50:09	install-3	2.00	300	25	2.00	yes
+2026-12-17 00:25:26	crates-1	2.00	300	45	2.00	yes
+2026-12-17 00:25:36	crates-2	2.00	300	0	2.00	yes
+2026-12-17 00:25:52	crates-3	2.00	300	5	1.99	yes

@@ -1,0 +1,15 @@
+Memory and time with a configuration of cargo of 400 MiB (sparse file), 2026-12-16
+AMD Ryzen 9 3950X, 32 threads, Linux x86_64, release builds, three runs each, one warm-up request
+before the file was made large. The load of the machine by others rose from 8.6 to 17.8 during
+the runs: the times stand under that reservation, the memory does not depend on it.
+The program: large.sh <rusterpret> <project> <work folder> <port>.
+
+before, 0.1.18 (ce9734a):
+run 1: warm-up 200; first 500 18.469513 s; second 500 1.434166 s; third 500 1.351958 s; peak 1257896 kB; held 1182032 kB
+run 2: warm-up 200; first 500 18.706640 s; second 500 1.298216 s; third 500 1.264234 s; peak 1258572 kB; held 1182112 kB
+run 3: warm-up 200; first 500 16.100361 s; second 500 1.197176 s; third 500 1.221678 s; peak 1257376 kB; held 1182028 kB
+
+after, the branch lockfile-0.1.19:
+run 1: warm-up 200; first 501 0.000621 s; second 501 0.000432 s; third 501 0.000514 s; peak 30564 kB; held 30564 kB
+run 2: warm-up 200; first 501 0.000788 s; second 501 0.000742 s; third 501 0.000835 s; peak 30548 kB; held 30548 kB
+run 3: warm-up 200; first 501 0.000829 s; second 501 0.000593 s; third 501 0.000681 s; peak 30624 kB; held 30624 kB

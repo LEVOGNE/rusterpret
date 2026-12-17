@@ -47,6 +47,215 @@ avec un programme plus ancien, fixe l'état du cache de pages avant chaque exéc
 qu'utilisent les autres processus, et fait les autres mesures d'une section. `CONTRIBUTING.md`
 décrit ses phases.
 
+## 0.1.19
+
+Mesuré le 2026-12-16 sur la machine Linux décrite sous 0.0.3, avec la même toolchain que la 0.1.18.
+Ce qui a changé sur le chemin d'une requête : pour chaque fichier surveillé de cargo le serveur
+demande une fois ce qui se trouve à sa place, un dossier, un lien ou un fichier, et ne lit un
+fichier que jusqu'à 16 MiB. Ce qui a changé à côté : la bibliothèque standard est préparée par un
+cargo derrière le gardien, avec un environnement vidé, après lecture de sa configuration et de son
+plan, et `Cargo.lock` est écrit là où `cargo run` l'écrit. Le premier démarrage avec un cache vide,
+qui prépare la bibliothèque standard, a pris 15.34 s et 15.18 s avec la 0.1.19 et 15.09 s et 14.94 s
+avec la 0.1.18, un démarrage de chacune au début des deux passages. La 0.1.19 est comparée à la
+0.1.18 telle qu'installée depuis crates.io, à tour de rôle dans le benchmark et dans les phases
+`pause` et `pages`, où `measure.py` exécute les deux programmes.
+
+| Environnement | Valeur |
+| --- | --- |
+| Machine | AMD Ryzen 9 3950X, 16 cœurs, 32 threads, 60 GiB de mémoire |
+| Disque des dossiers mesurés | WDC WD30EFRX, un disque dur rotatif de 3 TB, avec ext4 (`noatime`) |
+| Système | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, en marche depuis le redémarrage du 2026-12-10 à 05:31 |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Compilation | profil `release` avec les valeurs par défaut de cargo, binaire de 2,271,728 octets pour le commit `266200d`, de 2,287,280 octets pour `64273bf` et de 2,291,920 octets pour `e40c674` |
+| Comparé avec | `rusterpret` 0.1.18 tel qu'installé depuis crates.io, 2,211,616 octets |
+| Limites | 100,000,000 pas, 1,000 appels imbriqués, une pile de 4 MiB et un tas de 64 MiB par requête |
+| Charge | deux passages de `measure.py` le 2026-12-16, avec un seuil de 2.0 au lieu de 0.9, parce qu'un processus d'un autre utilisateur a tenu un processeur tout le temps : de 21:31 à 22:18 sur `266200d`, à une charge de 1.7 à 5.2 dans les lignes de son journal, et de 22:43 à 22:51 sur `64273bf` pour les phases `crates` et `install`, à 1.3 à 6.6 ; et un troisième le 2026-12-17 de 00:24 à 00:26 sur `e40c674` pour la phase `crates`, à 2.0 à 3.1. Les 36 attentes ont atteint le seuil, la plus longue après 105 secondes |
+| Fréquence du processeur | gouverneur `schedutil` avec `acpi-cpufreq` : le processeur abaisse sa fréquence quand il n'a rien à faire |
+
+Le benchmark et les phases `pause`, `pages`, `interface` et `playground` ont été mesurés avec
+`measure.py` du dépôt sur le commit `266200d`, depuis un worktree à lui dans lequel rien n'a été
+modifié. Les commits suivants ne changent que le chemin de cargo, si bien que la phase `install` a
+été mesurée sur `64273bf` et la phase `crates` une fois de plus sur `e40c674`, dont le code est le
+code final ; la bibliothèque standard préparée est la même sur les deux, vérifié par son hash.
+Chaque tableau donne la valeur la plus basse et la plus haute de trois passes, en millisecondes sauf
+si une colonne dit autre chose, sauf le tableau de la mise en place unique, avec une valeur par
+passe, le tableau de la phase `pause`, avec 15 démarrages par ligne, et celui des 24 pages, avec une
+passe par version. Les bibliothèques préparées ont été retirées du cache de pages avant chaque passe
+du benchmark. Les phases `written`, `older_written`, `reread`, `starts`, `long` et `endurance` n'ont
+pas été exécutées. La sortie brute est dans `research/2026-12-16-0.1.19/measurement/`. Une
+configuration de cargo de 400 MiB a été mesurée à part, voir le journal des modifications.
+
+### Requêtes dans la 0.1.19
+
+Le benchmark de `tests/acceptance.rs`, trois passes contre la 0.1.18 et trois contre la 0.1.19, à
+tour de rôle. Le processus d'un autre utilisateur a occupé un processeur pendant tout le passage, si
+bien que chaque passe gardée a rencontré 1.03 à 1.05 processeurs d'autres processus, les deux
+programmes de la même façon. Aucune ligne de Rusterpret ne diffère de plus que les passes d'un même
+programme ne diffèrent entre elles, sauf le formulaire d'un cas déjà enregistré, plus bas de 0.02 ms
+dans la 0.1.19. La ligne du Rust natif est plus haute de 0.02 ms ; elle n'exécute aucun code de
+Rusterpret.
+
+| Mesure | Échantillons par exécution | Médiane 0.1.18 | 0.1.18 p95 | Médiane 0.1.19 | 0.1.19 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Du démarrage du processus à l'ouverture du port | 20 | 6.868 à 7.553 | 7.698 à 10.727 | 6.836 à 7.154 | 9.835 à 11.049 |
+| Première requête d'un processus neuf (première préparation comprise) | 20 | 35.929 à 37.304 | 50.232 à 51.398 | 36.201 à 44.118 | 47.360 à 51.601 |
+| Requête sur une version réutilisée, programme de 7 lignes, `x=7` | 5000 | 0.162 à 0.174 | 0.187 à 0.241 | 0.145 à 0.172 | 0.173 à 0.236 |
+| Requête après une modification, programme de 7 lignes | 300 | 6.623 à 6.699 | 7.449 à 8.515 | 6.571 à 6.719 | 7.415 à 8.530 |
+| Requête après une modification, programme de 59 lignes | 300 | 8.053 à 8.445 | 8.973 à 10.890 | 8.200 à 8.316 | 8.881 à 9.620 |
+| Requête après une modification, erreur de type (la réponse est le diagnostic) | 300 | 10.262 à 10.313 | 11.068 à 14.730 | 10.246 à 10.512 | 11.418 à 14.889 |
+| Requête après une modification, programme de 196 lignes (`abstractions.rs`) | 300 | 36.729 à 39.308 | 46.619 à 50.404 | 36.356 à 38.986 | 45.457 à 48.193 |
+| Requête après une modification d'un module, page et module de 101 lignes (`examples/vorgaenge`) | 300 | 25.626 à 25.791 | 35.181 à 35.337 | 25.379 à 25.781 | 27.090 à 35.673 |
+| Requête `fib(27)`, interprétée | 30 | 33.873 à 35.039 | 36.236 à 58.966 | 33.807 à 34.144 | 35.342 à 38.500 |
+| `fib(27)` en Rust natif, même fichier, dans le processus de test, après 300 ms de chauffe | 300 | 0.607 à 0.627 | 0.615 à 0.636 | 0.630 à 0.641 | 0.638 à 0.650 |
+| Requête arrêtée par la limite de pas | 10 | 526.208 à 547.323 | 529.410 à 551.441 | 521.360 à 529.651 | 538.103 à 542.007 |
+
+| Mesure | Échantillons par exécution | Médiane 0.1.18 | 0.1.18 p95 | Médiane 0.1.19 | 0.1.19 p95 | Plus haute 0.1.19 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Formulaire qui stocke une affaire : verrou, nouveau fichier, `sync_all`, `rename`, `sync_all` du dossier | 300 | 55.917 à 56.012 | 57.214 à 89.390 | 55.902 à 55.982 | 66.971 à 78.118 | 89.446 à 111.512 |
+| Formulaire pour une affaire déjà stockée : verrou et lecture | 300 | 0.407 à 0.430 | 0.497 à 0.550 | 0.392 à 0.402 | 0.518 à 0.715 | 0.917 à 0.989 |
+| Liste lue depuis le stockage | 300 | 0.372 à 0.388 | 0.402 à 0.437 | 0.371 à 0.384 | 0.413 à 0.472 | 0.684 à 0.702 |
+
+La première requête après une pause, 15 démarrages par ligne.
+
+| Pause avant la première requête | Médiane 0.1.18 | Plus basse et plus haute 0.1.18 | Médiane 0.1.19 | Plus basse et plus haute 0.1.19 |
+| --- | ---: | ---: | ---: | ---: |
+| aucune | 36.4 | 35.0 à 828.7 | 36.3 | 35.2 à 47.0 |
+| 0.2 seconde | 27.8 | 26.6 à 41.6 | 27.5 | 25.5 à 41.4 |
+| 0.5 seconde | 27.1 | 25.5 à 40.9 | 27.3 | 26.5 à 43.1 |
+| 1.0 seconde | 27.2 | 26.3 à 41.4 | 27.8 | 26.6 à 41.3 |
+
+### Pages ordinaires dans la 0.1.19
+
+Les pages des tests, chacune demandée 2,000 fois.
+
+| Programme | Lignes | Pas par requête, 0.1.18 | Pas par requête, 0.1.19 | Médiane 0.1.18 | Médiane 0.1.19 | 0.1.19 p95 | Médiane native, µs |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `doubled.rs`, la plus petite page | 7 | 447 | 447 | 0.146 à 0.183 | 0.161 à 0.197 | 0.187 à 0.242 | 0.04 |
+| `waiting.rs` | 49 | 4980 | 4980 | 0.218 à 0.262 | 0.215 à 0.227 | 0.263 à 0.329 | 0.34 à 0.35 |
+| `examples/vorgaenge`, page et module | 101 | 9957 | 9957 | 0.320 à 0.353 | 0.314 à 0.336 | 0.410 à 0.566 | 0.52 à 0.54 |
+| `abstractions.rs` | 196 | 25672 | 25672 | 0.378 à 0.385 | 0.384 à 0.387 | 0.456 à 0.668 | 1.37 à 1.38 |
+| `shapes.rs` | 169 | 26525 | 26525 | 0.372 à 0.423 | 0.373 à 0.377 | 0.629 à 0.642 | 1.66 à 1.74 |
+| `numbers.rs` | 72 | 35693 | 35693 | 0.461 à 0.513 | 0.468 à 0.482 | 0.545 à 0.811 | 1.95 à 1.99 |
+| `system.rs` | 101 | 39775 à 39887 | 39692 à 39925 | 0.491 à 0.496 | 0.495 à 0.525 | 0.543 à 0.884 | 1.30 à 1.34 |
+| `details.rs` | 212 | 83337 | 83337 | 0.849 à 0.906 | 0.856 à 0.906 | 0.950 à 1.006 | 4.73 à 4.83 |
+| `collections.rs` | 127 | 130905 | 130905 | 1.069 à 1.114 | 1.072 à 1.116 | 1.194 à 1.258 | 5.48 à 5.56 |
+| `math.rs` | 189 | 392548 | 392548 | 3.456 à 3.540 | 3.434 à 3.482 | 3.563 à 4.521 | 26.71 à 28.26 |
+| `integers.rs` | 214 | 1148961 | 1148961 | 9.061 à 9.215 | 9.181 à 9.220 | 10.215 à 10.682 | 83.03 à 88.62 |
+
+### Le même appel par quatre voies dans la 0.1.19
+
+Trois passes de la phase `interface` avec la 0.1.19 seule : la même page demandée 2,000 fois et
+modifiée 200 fois par chaque voie.
+
+| Voie | Page | Lignes | Appels par exécution | Médiane | p95 | Plus haute |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Navigateur : GET | `/small` | 8 | 2000 | 0.306 à 0.364 | 0.391 à 0.422 | 0.757 à 0.814 |
+| API HTTP : run | `/small` | 8 | 2000 | 0.382 à 0.411 | 0.437 à 0.483 | 0.597 à 0.709 |
+| MCP sur HTTP : run | `/small` | 8 | 2000 | 0.390 à 0.433 | 0.423 à 0.468 | 0.590 à 0.925 |
+| MCP sur l'entrée standard : run | `/small` | 8 | 2000 | 0.102 à 0.117 | 0.109 à 0.196 | 0.169 à 0.275 |
+| Navigateur : GET | `/large` | 196 | 2000 | 0.566 à 0.568 | 0.596 à 0.606 | 1.208 à 1.316 |
+| API HTTP : run | `/large` | 196 | 2000 | 0.620 à 0.625 | 0.695 à 0.700 | 1.200 à 1.265 |
+| MCP sur HTTP : run | `/large` | 196 | 2000 | 0.644 à 0.649 | 0.703 à 0.740 | 1.119 à 1.355 |
+| MCP sur l'entrée standard : run | `/large` | 196 | 2000 | 0.311 à 0.313 | 0.537 à 0.609 | 0.644 à 0.721 |
+
+La première requête après une modification, l'enregistrement et la requête séparés.
+
+| Voie | Page | Modification jusqu'à la réponse, médiane | Dont l'enregistrement, médiane | L'enregistrement, maximum | Dont la requête, médiane |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Navigateur | `/small` | 7.045 à 7.291 | 0.096 à 0.135 | 0.248 à 38.358 | 6.938 à 7.144 |
+| API HTTP | `/small` | 7.048 à 7.649 | 0.382 à 0.518 | 0.635 à 27.899 | 6.629 à 7.155 |
+| MCP sur HTTP | `/small` | 7.277 à 7.704 | 0.426 à 0.541 | 0.828 à 21.422 | 6.822 à 7.157 |
+| MCP sur l'entrée standard | `/small` | 6.740 à 6.954 | 0.119 à 0.126 | 0.241 à 1.838 | 6.608 à 6.822 |
+| Navigateur | `/large` | 37.144 à 37.455 | 0.163 à 0.212 | 0.292 à 16.293 | 36.941 à 37.177 |
+| API HTTP | `/large` | 37.133 à 37.244 | 0.777 à 0.794 | 1.033 à 1.067 | 36.338 à 36.471 |
+| MCP sur HTTP | `/large` | 37.178 à 37.321 | 0.822 à 0.838 | 1.012 à 1.074 | 36.320 à 36.483 |
+| MCP sur l'entrée standard | `/large` | 37.459 à 40.386 | 0.225 à 0.237 | 0.357 à 3.641 | 37.085 à 40.156 |
+
+### Le playground dans la 0.1.19
+
+Trois passes de la phase `playground`, avec 15 sessions.
+
+| Mesure | Échantillons par exécution | Médiane | p95 | Plus haute |
+| --- | ---: | ---: | ---: | ---: |
+| Le démarrage d'une session : `POST /.rusterpret/playground/session` jusqu'à sa réponse | 15 | 8.020 à 8.367 | 8.796 à 10.389 | 8.916 à 10.750 |
+| Le premier aperçu d'une session, qui prépare sa page | 15 | 71.052 à 71.851 | 73.829 à 85.278 | 75.114 à 86.258 |
+| Un aperçu inchangé | 2000 | 0.457 à 0.557 | 0.623 à 0.782 | 1.026 à 1.236 |
+| Un enregistrement par l'interface jusqu'à ce que l'aperçu le montre | 200 | 23.868 à 24.162 | 26.551 à 32.457 | 34.931 à 37.042 |
+| Une réinitialisation : la session se termine et une nouvelle démarre | 15 | 10.681 à 11.402 | 11.477 à 13.871 | 12.237 à 16.918 |
+| Le premier aperçu après une réinitialisation | 15 | 71.285 à 73.785 | 85.226 à 87.815 | 87.681 à 89.737 |
+| La même page depuis `serve` : un `GET` inchangé | 2000 | 0.370 à 0.435 | 0.463 à 0.553 | 0.889 à 1.015 |
+| La même page depuis `serve` : un enregistrement sur le disque et le `GET` | 200 | 23.261 à 24.236 | 26.120 à 34.193 | 33.854 à 36.207 |
+
+| Mémoire résidente | Échantillons par exécution | Médiane |
+| --- | ---: | ---: |
+| Le serveur d'une session après son premier aperçu | 15 | 32.6 MiB |
+| Le processus d'analyse d'une session après son premier aperçu | 15 | 96.9 MiB |
+| Les deux processus d'une session après son premier aperçu | 15 | 129.5 MiB |
+| Les deux processus d'une session après 200 enregistrements | 1 | 144.2 à 144.7 MiB |
+| Le playground lui-même avec 15 sessions | 1 | 29.5 MiB |
+
+### Un projet avec une bibliothèque de crates.io dans la 0.1.19
+
+Le projet de la première crate, `strsim` 0.11.1 depuis une source de répertoire : trois passes de la
+phase `crates` sur `e40c674`, avec la 0.1.19 seule, chacune à côté de 1.02 à 1.04 processeurs
+d'autres processus. Les médianes se trouvent là où la section de la 0.1.18 les a : un démarrage
+ultérieur 295.76 à 308.68 ms à côté de 301.00 à 308.59 ms, la première requête après une
+modification de `Cargo.toml` 296.80 à 298.35 ms à côté de 293.55 à 298.41 ms, une requête inchangée
+0.39 à 0.49 ms à côté de 0.39 à 0.51 ms. Les deux programmes n'ont pas tourné à tour de rôle sur ce
+projet.
+
+| Mesure | Échantillons par exécution | Médiane | p95 | Plus haute |
+| --- | ---: | ---: | ---: | ---: |
+| Le premier démarrage sur le projet, jusqu'à l'affichage de l'adresse | 1 | 479.56 à 509.10 | 479.56 à 509.10 | 479.56 à 509.10 |
+| Dont la préparation des dépendances, selon le journal | 1 | 470.00 à 501.00 | 470.00 à 501.00 | 470.00 à 501.00 |
+| Les démarrages suivants sur le même projet | 4 | 295.76 à 308.68 | 297.48 à 309.51 | 297.48 à 309.51 |
+| Dont la préparation des dépendances, selon le journal | 4 | 288.00 à 294.00 | 290.00 à 299.00 | 290.00 à 299.00 |
+| Une requête inchangée | 2000 | 0.39 à 0.49 | 0.51 à 0.58 | 36.54 à 37.66 |
+| Enregistrement et `GET`, la première requête après une modification de la page | 200 | 7.30 à 7.55 | 7.81 à 8.63 | 11.49 à 86.53 |
+| Enregistrement et `GET`, la première requête après une modification de `Cargo.toml` | 20 | 296.80 à 298.35 | 304.48 à 305.36 | 305.76 à 311.33 |
+
+### Une installation neuve sous Linux dans la 0.1.19
+
+Une installation neuve du checkout sur `64273bf`, trois passes : rustup, la toolchain,
+`cargo install`, le premier démarrage puis les requêtes de deux pages.
+
+| Étape | Exécution 1 | Exécution 2 | Exécution 3 |
+| --- | ---: | ---: | ---: |
+| rustup, téléchargé et configuré | 0.8 s | 0.7 s | 0.6 s |
+| La toolchain, téléchargée et installée | 18.3 s | 19.1 s | 18.1 s |
+| Taille de la toolchain | 1,527,084,112 octets | 1,527,084,112 octets | 1,527,084,112 octets |
+| `cargo install` | 12.7 s | 12.5 s | 12.8 s |
+| Taille de la commande installée | 2,291,792 octets | 2,291,712 octets | 2,291,616 octets |
+| Premier démarrage avec un dossier de cache vide, jusqu'à l'affichage de l'adresse | 14.74 s | 15.07 s | 15.05 s |
+| Dont la préparation de la bibliothèque standard | 14.72 s | 15.05 s | 15.04 s |
+| Taille du dossier de cache ensuite | 105,983,658 octets | 105,983,699 octets | 105,983,698 octets |
+| Première requête après le premier démarrage, `/calculator` | 114.99 ms | 112.50 ms | 118.53 ms |
+
+| Mesure | Échantillons par exécution | Médiane `/calculator` | p95 `/calculator` | Médiane `/vorgaenge` | p95 `/vorgaenge` |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Première requête après un démarrage du serveur | 15 | 30.60 à 31.72 | 31.88 à 40.21 | 48.78 à 49.67 | 51.28 à 56.60 |
+| Requête inchangée de la page préparée | 2000 | 0.290 | 0.353 à 0.366 | 0.376 à 0.508 | 0.533 à 0.572 |
+| Première requête après une modification, depuis la fin de l'enregistrement | 200 | 6.248 à 6.309 | 8.571 à 9.345 | 22.722 à 22.868 | 24.054 à 29.580 |
+| L'enregistrement lui-même | 200 | 0.139 à 0.157 | 42.975 à 150.714 | 0.152 à 0.192 | 0.172 à 0.263 |
+| D'avant l'enregistrement jusqu'à la réponse | 200 | 6.435 à 6.490 | 49.783 à 160.434 | 22.881 à 23.083 | 24.216 à 32.448 |
+
+| Mesure | Échantillons par exécution | Médiane | p95 |
+| --- | ---: | ---: | ---: |
+| Démarrage du serveur avec la bibliothèque préparée, jusqu'à l'affichage de l'adresse | 30 | 5 à 6 ms | 8 à 9 ms |
+| Mémoire résidente du serveur après l'exécution | 1 | 92.9 à 93.1 MiB |  |
+| Mémoire résidente de ses processus d'analyse après l'exécution | 1 | 152.8 à 163.3 MiB |  |
+
+### Mémoire avec 24 pages dans la 0.1.19
+
+Un dossier de 24 pages, chacune demandée une fois et modifiée deux fois, une passe par version.
+
+| Après | 0.1.18, serveur | 0.1.19, serveur | 0.1.18, processus d'analyse | 0.1.19, processus d'analyse |
+| --- | ---: | ---: | ---: | ---: |
+| la première page | 7.1 MiB | 7.1 MiB | 27.0 MiB | 27.1 MiB |
+| 24 pages, première préparation de chacune | 76.0 MiB | 76.0 MiB | 119.3 MiB | 121.5 MiB |
+| la première modification de chaque page | 82.1 MiB | 82.1 MiB | 133.7 MiB | 132.9 MiB |
+| la seconde modification de chaque page | 82.3 MiB | 82.3 MiB | 135.7 MiB | 134.8 MiB |
+
 ## 0.1.18
 
 Mesuré le 2026-12-16 sur la machine Linux décrite sous 0.0.3, avec la même toolchain que la 0.1.17.

@@ -1,0 +1,31 @@
+lock-through-a-link (case none): exit 101
+  test a_lockfile_is_written_only_where_cargo_run_writes_it_and_never_before_a_refusal ... FAILED
+  assertion `left == right` failed: 1
+  test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 256 filtered out; finished in 3.62s
+lock-against-the-rights (case none): exit 101
+  test a_lockfile_is_written_only_where_cargo_run_writes_it_and_never_before_a_refusal ... FAILED
+  assertion `left == right` failed: read-only: 1
+  test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 256 filtered out; finished in 2.07s
+lock-in-a-workspace-above (case none): exit 101
+  test a_lockfile_is_written_only_where_cargo_run_writes_it_and_never_before_a_refusal ... FAILED
+  assertion `left == right` failed: rusterpret: cargo metadata ended with exit status: 101 for $TMPDIR/w019/target/tmp/rusterpret-3579244-lock-wo
+  test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 256 filtered out; finished in 0.91s
+lock-unreadable-as-missing (case none): exit 0
+  test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 256 filtered out; finished in 3.12s
+written-lost-with-the-interface (case none): exit 101
+  test a_lockfile_is_written_only_where_cargo_run_writes_it_and_never_before_a_refusal ... FAILED
+  test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 256 filtered out; finished in 1.38s
+syntax-error-refused-early (case none): exit 101
+  test a_configuration_of_cargo_that_cargo_cannot_read_answers_like_native_rust_and_its_repair_is_followed ... FAILED
+  assertion `left == right` failed: syntax site/.cargo/config.toml: rusterpret: the project asks for what this version does not prepare:
+  test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 256 filtered out; finished in 0.55s
+own-source-taken (case own-source): exit 101
+  test cold_start_prepares_the_same_standard_library_with_any_configuration_of_cargo_above_the_cache ... FAILED
+  assertion `left == right` failed: own-source: rusterpret: cannot prepare the standard library: cargo ended with exit status: 101
+  test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 256 filtered out; finished in 16.75s
+environment-kept (case environment): exit 101
+  test cold_start_prepares_the_same_standard_library_with_any_configuration_of_cargo_above_the_cache ... FAILED
+  assertion `left == right` failed: environment: rusterpret: runtime error in `std::thread::ThreadId::new`: the program reached `std::thread::ThreadId::new`, for which the compiler has no MIR, which is 
+  test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 256 filtered out; finished in 58.28s
+plan-not-read (case own-source,environment): exit 0
+  test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 256 filtered out; finished in 50.21s

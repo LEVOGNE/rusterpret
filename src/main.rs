@@ -11250,15 +11250,38 @@ impl Share {
     }
 }
 
+struct Larder {
+    cache: Option<PathBuf>,
+    limit: Duration,
+    journal: Arc<Journal>,
+    ready: Mutex<bool>,
+}
+
+impl Larder {
+    fn ready(&self) -> Result<(), (Trouble, String)> {
+        let mut ready = self.ready.lock().unwrap_or_else(PoisonError::into_inner);
+        if *ready {
+            return Ok(());
+        }
+        if let Some(cache) = &self.cache {
+            Library::prepare(cache, &self.journal, self.limit)?;
+        }
+        *ready = true;
+        Ok(())
+    }
+}
+
 struct Workshop {
     shelf: Mutex<HashMap<PathBuf, Arc<Mutex<Slot>>>>,
     workers: Workers,
     crates: Arc<Crates>,
+    stock: Larder,
     journal: Arc<Journal>,
 }
 
 impl Workshop {
     fn built(&self) -> Result<Arc<Built>, (Trouble, String)> {
+        self.stock.ready()?;
         let deadline = Instant::now() + self.workers.patience;
         let built = self.crates.current(deadline).map_err(|()| {
             let report = format!(
@@ -11422,6 +11445,7 @@ struct Built {
     shown: Vec<Vec<String>>,
     page: Vec<String>,
     environment: Vec<String>,
+    written: Vec<String>,
     trouble: Option<(Trouble, String)>,
 }
 
@@ -11437,6 +11461,7 @@ impl Built {
             shown: Vec::new(),
             page: Vec::new(),
             environment: Vec::new(),
+            written: Vec::new(),
             trouble: None,
         }
     }
@@ -11492,6 +11517,12 @@ impl Built {
                 Json::List(self.page.iter().cloned().map(Json::Text).collect()),
             ),
         ];
+        if !self.written.is_empty() {
+            members.push((
+                String::from("written"),
+                Json::List(self.written.iter().cloned().map(Json::Text).collect()),
+            ));
+        }
         if let Some((_, report)) = &self.trouble {
             members.push((String::from("report"), Json::text(report.clone())));
         }
@@ -11504,6 +11535,8 @@ struct Yard {
     built: Option<Arc<Built>>,
     running: Option<Running>,
     issued: u64,
+    expired: u64,
+    lapsed: bool,
 }
 
 struct Running {
@@ -11515,6 +11548,7 @@ struct Running {
 struct Inputs {
     manifest: Vec<u8>,
     lock: Option<Vec<u8>>,
+    sort: u8,
     mark: u64,
 }
 
@@ -11962,12 +11996,16 @@ impl Graph {
         })
     }
 
+    fn beside(workspace: &str) -> String {
+        format!(
+            "Cargo.toml belongs to the workspace of {workspace}, whose manifest decides the profiles, and a project inside the workspace of a folder above is not supported yet"
+        )
+    }
+
     fn read(metadata: &Json, root: &Path, served: &Path, bare: bool) -> Result<Graph, Vec<String>> {
         let workspace = Self::text(metadata.get("workspace_root"));
         if Path::new(&workspace) != root {
-            return Err(vec![format!(
-                "Cargo.toml belongs to the workspace of {workspace}, whose manifest decides the profiles, and a project inside the workspace of a folder above is not supported yet"
-            )]);
+            return Err(vec![Self::beside(&workspace)]);
         }
         let manifest = root.join(Crates::MANIFEST);
         let packages = Self::items(Some(metadata), "packages");
@@ -12227,6 +12265,7 @@ struct Crates {
     home: PathBuf,
     watched: Vec<PathBuf>,
     above: Vec<PathBuf>,
+    limit: Duration,
     owned: Mutex<Vec<PathBuf>>,
     plain: Arc<Built>,
     yard: Mutex<Yard>,
@@ -12258,6 +12297,18 @@ impl Crates {
         "CARGO_BUILD_RUSTFLAGS",
     ];
     const AIMED: &'static str = "CARGO_BUILD_TARGET";
+    const STALE: &'static str = "Cargo.lock does not fit Cargo.toml";
+    const SETTING: &'static str = "--cargo-limit";
+    const LARGEST: u64 = 16 * 1024 * 1024;
+    const CHECKSUMS: &'static str = ".cargo-checksum.json";
+    const MISSING: u8 = 0;
+    const FILE: u8 = 1;
+    const SPECIAL: u8 = 2;
+    const FOLDER: u8 = 3;
+    const HEAVY: u8 = 4;
+    const UNREAD_FILE: u8 = 5;
+    const LINK: u8 = 6;
+    const LIMIT: u64 = 600;
     const UNREADABLE: &'static str = "a Cargo.toml or a configuration of cargo above the served folder or in the cargo home is not a regular file, and cargo would wait at it or read what is no file";
     const TAKEN: [&'static str; 3] = ["patch", "replace", "paths"];
     const SHELL: &'static str = "/bin/sh";
@@ -12296,6 +12347,7 @@ impl Crates {
         root: Option<PathBuf>,
         library: PathBuf,
         bare: bool,
+        limit: Duration,
         journal: Arc<Journal>,
     ) -> Arc<Crates> {
         let home = Self::home();
@@ -12310,6 +12362,13 @@ impl Crates {
                     .skip(1)
                     .map(|folder| folder.join(Self::MANIFEST)),
             );
+            above.extend(
+                library
+                    .parent()
+                    .into_iter()
+                    .flat_map(Path::ancestors)
+                    .map(|folder| folder.join(Self::MANIFEST)),
+            );
         }
         if !home.as_os_str().is_empty() {
             watched.extend([home.join("config.toml"), home.join("config")]);
@@ -12322,6 +12381,7 @@ impl Crates {
             home,
             watched,
             above,
+            limit,
             owned: Mutex::default(),
             plain: Arc::new(Built::plain()),
             yard: Mutex::default(),
@@ -12345,10 +12405,66 @@ impl Crates {
         fs::metadata(path).is_ok_and(|found| !found.is_file() && !found.is_dir())
     }
 
+    fn heavy(path: &Path) -> bool {
+        fs::metadata(path).is_ok_and(|found| found.is_file() && found.len() > Self::LARGEST)
+    }
+
     fn regular(path: &Path) -> io::Result<Vec<u8>> {
-        match fs::metadata(path)?.is_file() {
-            true => fs::read(path),
-            false => Err(io::Error::other("not a regular file")),
+        let found = fs::metadata(path)?;
+        if !found.is_file() {
+            return Err(io::Error::other("not a regular file"));
+        }
+        if found.len() > Self::LARGEST {
+            return Err(io::Error::other("larger than the most that is read"));
+        }
+        Self::bounded(path)
+    }
+
+    fn sorted(path: &Path, hasher: &mut DefaultHasher) -> (u8, Option<Vec<u8>>) {
+        let code = |error: io::Error| error.raw_os_error().unwrap_or(0);
+        let reached = |found: fs::Metadata| {
+            if found.is_dir() {
+                (Self::FOLDER, 0, None)
+            } else if !found.is_file() {
+                (Self::SPECIAL, 0, None)
+            } else if found.len() > Self::LARGEST {
+                (Self::HEAVY, 0, None)
+            } else {
+                match Self::bounded(path) {
+                    Ok(bytes) => (
+                        Self::FILE,
+                        i32::from(found.permissions().readonly()),
+                        Some(bytes),
+                    ),
+                    Err(error) => (Self::UNREAD_FILE, code(error), None),
+                }
+            }
+        };
+        let (sort, failure, bytes) = match fs::symlink_metadata(path) {
+            Err(error) => (Self::MISSING, code(error), None),
+            Ok(found) if found.is_symlink() => match fs::metadata(path) {
+                Ok(found) => reached(found),
+                Err(error) => (Self::LINK, code(error), None),
+            },
+            Ok(found) => reached(found),
+        };
+        hasher.write_u8(sort);
+        hasher.write_i32(failure);
+        if let Some(bytes) = &bytes {
+            hasher.write_u64(bytes.len() as u64);
+            hasher.write(bytes);
+        }
+        (sort, bytes)
+    }
+
+    fn bounded(path: &Path) -> io::Result<Vec<u8>> {
+        let mut bytes = Vec::new();
+        fs::File::open(path)?
+            .take(Self::LARGEST + 1)
+            .read_to_end(&mut bytes)?;
+        match bytes.len() as u64 > Self::LARGEST {
+            true => Err(io::Error::other("larger than the most that is read")),
+            false => Ok(bytes),
         }
     }
 
@@ -12360,13 +12476,23 @@ impl Crates {
         read.extend(self.watched.iter().cloned());
         let mut findings = Vec::new();
         for path in read {
-            if !Self::special(&path) {
+            let heavy = Self::heavy(&path);
+            if !heavy && !Self::special(&path) {
                 continue;
             }
             let inside = path.starts_with(root) || path.starts_with(&ground);
-            let finding = match self.bare && !inside {
-                true => String::from(Self::UNREADABLE),
-                false => format!(
+            let finding = match (self.bare && !inside, heavy) {
+                (true, false) => String::from(Self::UNREADABLE),
+                (true, true) => format!(
+                    "a Cargo.toml or a configuration of cargo above the served folder or in the cargo home is larger than {} MiB, the most Rusterpret reads of such a file",
+                    Self::LARGEST / (1024 * 1024)
+                ),
+                (false, true) => format!(
+                    "{} is larger than {} MiB, the most Rusterpret reads of a file of cargo",
+                    path.display(),
+                    Self::LARGEST / (1024 * 1024)
+                ),
+                (false, false) => format!(
                     "{} is not a regular file, and cargo would wait at it or read what is no file",
                     path.display()
                 ),
@@ -12378,24 +12504,102 @@ impl Crates {
         findings
     }
 
+    fn included(&self, root: &Path, unread: bool) -> Vec<String> {
+        let ground = fs::canonicalize(root).unwrap_or_else(|_| root.to_path_buf());
+        let mut findings = Vec::new();
+        for path in &self.watched {
+            let Ok(bytes) = Self::regular(path) else {
+                continue;
+            };
+            let Some(named) = Manifest::names(&bytes, &[&["include"]]).into_iter().next() else {
+                continue;
+            };
+            let inside = path.starts_with(root) || path.starts_with(&ground);
+            let place = match self.bare && !inside {
+                true => String::from("a configuration of cargo outside the served folder"),
+                false => path.display().to_string(),
+            };
+            if (named == Manifest::UNREAD) != unread {
+                continue;
+            }
+            let finding = match unread {
+                true => format!(
+                    "{place} is written in a form in which this version cannot tell whether it has `include`, which is not supported yet"
+                ),
+                false => format!(
+                    "{place} names `include`, and a configuration that takes in other files is not supported yet: cargo would read them before Rusterpret has looked at them"
+                ),
+            };
+            if !findings.contains(&finding) {
+                findings.push(finding);
+            }
+        }
+        findings
+    }
+
+    fn sourced(&self, settings: &Json, root: &Path) -> Vec<String> {
+        let ground = fs::canonicalize(root).unwrap_or_else(|_| root.to_path_buf());
+        let sources = settings.get("source").and_then(Json::members);
+        let mut findings = Vec::new();
+        for (_, table) in sources.unwrap_or_default() {
+            let Some(named) = table.get("directory").and_then(Json::as_text) else {
+                continue;
+            };
+            let named = Path::new(named);
+            let mut folders: Vec<PathBuf> = match named.is_absolute() {
+                true => vec![named.to_path_buf()],
+                false => self
+                    .watched
+                    .iter()
+                    .filter_map(|file| file.parent().and_then(Path::parent))
+                    .map(|base| base.join(named))
+                    .collect(),
+            };
+            folders.sort();
+            folders.dedup();
+            for folder in folders {
+                let mut read: Vec<PathBuf> = vec![folder.clone()];
+                for entry in fs::read_dir(&folder).into_iter().flatten().flatten() {
+                    read.push(entry.path().join(Self::MANIFEST));
+                    read.push(entry.path().join(Self::CHECKSUMS));
+                }
+                for path in read {
+                    let heavy = Self::heavy(&path);
+                    if !heavy && !Self::special(&path) {
+                        continue;
+                    }
+                    let inside = path.starts_with(root) || path.starts_with(&ground);
+                    let place = match self.bare && !inside {
+                        true => String::from("a file of a directory source of cargo"),
+                        false => path.display().to_string(),
+                    };
+                    let finding = match heavy {
+                        true => format!(
+                            "{place} is larger than {} MiB, the most Rusterpret reads of a file of cargo",
+                            Self::LARGEST / (1024 * 1024)
+                        ),
+                        false => format!(
+                            "{place} is not a regular file, and cargo would wait at it or read what is no file"
+                        ),
+                    };
+                    if !findings.contains(&finding) {
+                        findings.push(finding);
+                    }
+                }
+            }
+        }
+        findings
+    }
+
     fn inputs(&self) -> Option<Inputs> {
         let root = self.root.as_ref()?;
-        let named = root.join(Self::MANIFEST);
-        let manifest = match Self::regular(&named) {
-            Ok(manifest) => manifest,
-            Err(_) if Self::special(&named) => Vec::new(),
-            Err(_) => return None,
-        };
-        let lock = Self::regular(&root.join(Self::LOCK)).ok();
         let mut hasher = DefaultHasher::new();
-        hasher.write(&manifest);
-        match &lock {
-            Some(bytes) => {
-                hasher.write_u8(1);
-                hasher.write(bytes);
-            }
-            None => hasher.write_u8(0),
-        }
+        let manifest = match Self::sorted(&root.join(Self::MANIFEST), &mut hasher) {
+            (_, Some(manifest)) => manifest,
+            (Self::SPECIAL | Self::HEAVY, None) => Vec::new(),
+            (_, None) => return None,
+        };
+        let (sort, lock) = Self::sorted(&root.join(Self::LOCK), &mut hasher);
         let owned = self
             .owned
             .lock()
@@ -12403,17 +12607,7 @@ impl Crates {
             .clone();
         for path in self.watched.iter().chain(&owned) {
             path.hash(&mut hasher);
-            match fs::metadata(path) {
-                Ok(found) if found.is_file() => match fs::read(path) {
-                    Ok(bytes) => {
-                        hasher.write_u8(1);
-                        hasher.write(&bytes);
-                    }
-                    Err(_) => hasher.write_u8(0),
-                },
-                Ok(found) if !found.is_dir() => hasher.write_u8(2),
-                _ => hasher.write_u8(0),
-            }
+            Self::sorted(path, &mut hasher);
         }
         for path in &self.above {
             path.hash(&mut hasher);
@@ -12438,6 +12632,7 @@ impl Crates {
         Some(Inputs {
             manifest,
             lock,
+            sort,
             mark: hasher.finish().max(1),
         })
     }
@@ -12448,6 +12643,7 @@ impl Crates {
 
     fn current(self: &Arc<Self>, deadline: Instant) -> Result<Arc<Built>, ()> {
         let mut yard = self.yard.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut waited = false;
         loop {
             let Some(mark) = self.mark() else {
                 return Ok(Arc::clone(&self.plain));
@@ -12455,6 +12651,10 @@ impl Crates {
             if self.session {
                 let report = String::from(Self::PLAYGROUND);
                 return Ok(Arc::new(Built::failed(mark, Trouble::Unsupported, report)));
+            }
+            if yard.lapsed && !waited {
+                yard.lapsed = false;
+                yard.built = None;
             }
             if let Some(built) = yard.built.as_ref().filter(|built| built.mark == mark) {
                 return Ok(Arc::clone(built));
@@ -12486,6 +12686,7 @@ impl Crates {
                 .wait_timeout(yard, left)
                 .unwrap_or_else(PoisonError::into_inner)
                 .0;
+            waited = true;
         }
     }
 
@@ -12619,9 +12820,10 @@ impl Crates {
             _ => Built::plain(),
         };
         let built = match (&built.trouble, &self.root) {
-            (Some((trouble, report)), Some(root)) if self.bare => {
-                Built::failed(built.mark, *trouble, self.masked(&self.place(root), report))
-            }
+            (Some((trouble, report)), Some(root)) if self.bare => Built {
+                written: built.written.clone(),
+                ..Built::failed(built.mark, *trouble, self.masked(&self.place(root), report))
+            },
             _ => built,
         };
         let mut yard = self.yard.lock().unwrap_or_else(PoisonError::into_inner);
@@ -12629,13 +12831,32 @@ impl Crates {
             .running
             .as_ref()
             .is_some_and(|running| running.serial == serial);
+        let expired = own && yard.expired == serial;
         let detail = match &built.trouble {
             _ if !own => String::from("discarded, because a newer state was asked for"),
+            _ if expired => format!(
+                "ended, because a call of cargo ran longer than the limit of {} s that {} sets; the next request prepares them again",
+                self.limit.as_secs(),
+                Self::SETTING
+            ),
             None if built.packages.is_empty() => String::from("ready, no dependencies"),
             None => format!("ready: {}", built.packages.join(", ")),
             Some((trouble, _)) => String::from(trouble.name()),
         };
         if own {
+            let built = match expired {
+                true => Built::failed(
+                    built.mark,
+                    Trouble::Compiler,
+                    format!(
+                        "rusterpret: a call of cargo ran longer than the limit of {} s and was ended. The next request prepares the dependencies again. The limit is set with {} <seconds>.\n",
+                        self.limit.as_secs(),
+                        Self::SETTING
+                    ),
+                ),
+                false => built,
+            };
+            yard.lapsed = expired;
             yard.built = Some(Arc::new(built));
             yard.running = None;
         }
@@ -12718,7 +12939,22 @@ impl Crates {
         if let Some(pipe) = child.stdin.take() {
             self.owns(serial, move |running| running.process = Some(pipe));
         }
-        let output = child.wait_with_output();
+        let output = thread::scope(|scope| {
+            let (ended, waited) = mpsc::channel::<()>();
+            scope.spawn(move || {
+                if waited.recv_timeout(self.limit) == Err(mpsc::RecvTimeoutError::Timeout) {
+                    let mut yard = self.yard.lock().unwrap_or_else(PoisonError::into_inner);
+                    if let Some(running) = yard.running.as_mut().filter(|own| own.serial == serial)
+                    {
+                        running.process = None;
+                        yard.expired = serial;
+                    }
+                }
+            });
+            let output = child.wait_with_output();
+            drop(ended);
+            output
+        });
         self.owns(serial, |running| running.process = None);
         output
     }
@@ -12952,7 +13188,7 @@ impl Crates {
         let has = |part: &str| message.contains(part);
         if has("cannot update the lock file") {
             (
-                "Cargo.lock does not fit Cargo.toml",
+                Self::STALE,
                 "Run cargo generate-lockfile or cargo build in the folder of the project once.",
             )
         } else if has("not in the list of allowed features") || has("` is required") {
@@ -13143,7 +13379,7 @@ impl Crates {
         place: &Path,
         inputs: &Inputs,
         serial: u64,
-    ) -> Result<(), (Trouble, String)> {
+    ) -> Result<Scratch, (Trouble, String)> {
         let shown = root.join(Self::MANIFEST).display().to_string();
         let unwritten = |error: io::Error| {
             let report =
@@ -13207,6 +13443,23 @@ impl Crates {
                 let described = std::str::from_utf8(&output.stdout)
                     .ok()
                     .and_then(Json::parse);
+                let workspace = Graph::text(
+                    described
+                        .as_ref()
+                        .and_then(|told| told.get("workspace_root")),
+                );
+                if folder.as_os_str().is_empty() && Path::new(&workspace) != inner {
+                    let above = match self.bare {
+                        true => String::from("a folder above the cache folder"),
+                        false => workspace,
+                    };
+                    return Err((
+                        Trouble::Unsupported,
+                        Self::refusal(&[format!(
+                            "a Cargo.toml in {above} takes the copy of the project in the cache folder for a member of its workspace, and cargo would prepare the project by the settings of that workspace. Set RUSTERPRET_CACHE to a folder outside every Cargo project"
+                        )]),
+                    ));
+                }
                 let package = Graph::items(described.as_ref(), "packages")
                     .iter()
                     .find(|package| {
@@ -13267,9 +13520,168 @@ impl Crates {
         findings.sort();
         findings.dedup();
         match findings.is_empty() {
-            true => Ok(()),
+            true => Ok(scratch),
             false => Err((Trouble::Unsupported, Self::refusal(&findings))),
         }
+    }
+
+    fn rebuilt(&self, fresh: &Inputs, serial: u64) -> Built {
+        self.owns(serial, |running| running.mark = fresh.mark);
+        let mut built = self.build(fresh, serial);
+        built.written.push(String::from(Self::LOCK));
+        built
+    }
+
+    fn rooted(&self, root: &Path, place: &Path, serial: u64) -> Result<(), (Trouble, String)> {
+        let shown = root.join(Self::MANIFEST).display().to_string();
+        let target = Library::target();
+        let asked = [
+            "metadata",
+            "--no-deps",
+            "--format-version",
+            "1",
+            "--frozen",
+            "--filter-platform",
+            &target,
+            "--manifest-path",
+            &shown,
+        ];
+        let output = self
+            .cargo(root, place, &Self::ALLOWED, &asked, serial)
+            .map_err(|error| {
+                let report = format!("rusterpret: cargo cannot be started: {error}");
+                (Trouble::Compiler, report)
+            })?;
+        if !output.status.success() {
+            return Err((
+                Trouble::Diagnostic,
+                self.failure("metadata", &shown, place, "", &output),
+            ));
+        }
+        let described = std::str::from_utf8(&output.stdout)
+            .ok()
+            .and_then(Json::parse);
+        let workspace = Graph::text(
+            described
+                .as_ref()
+                .and_then(|told| told.get("workspace_root")),
+        );
+        match Path::new(&workspace) == root {
+            true => Ok(()),
+            false => Err((
+                Trouble::Unsupported,
+                Self::refusal(&[Graph::beside(&workspace)]),
+            )),
+        }
+    }
+
+    fn relocked(
+        &self,
+        root: &Path,
+        place: &Path,
+        copy: &Scratch,
+        stale: Option<&[u8]>,
+        serial: u64,
+    ) -> Result<Option<Inputs>, (Trouble, String)> {
+        let lock = root.join(Self::LOCK);
+        let shown = root.join(Self::MANIFEST).display().to_string();
+        let unwritten = |error: io::Error| {
+            let report = format!(
+                "rusterpret: {} cannot be written anew: {error}. {}\n",
+                Self::LOCK,
+                Self::AGAIN
+            );
+            (Trouble::Diagnostic, report)
+        };
+        match fs::symlink_metadata(&lock) {
+            Ok(found) if found.is_symlink() => {
+                return Err((
+                    Trouble::Unsupported,
+                    Self::refusal(&[format!(
+                        "{} is a link and does not fit Cargo.toml or leads nowhere: cargo run would write through the link, and Rusterpret neither writes through a link nor replaces one",
+                        Self::LOCK
+                    )]),
+                ));
+            }
+            Ok(_) if fs::OpenOptions::new().write(true).open(&lock).is_err() => {
+                return Err((
+                    Trouble::Diagnostic,
+                    format!(
+                        "rusterpret: {} does not fit Cargo.toml and may not be written, so cargo run fails at it as well: Permission denied. {}\n",
+                        lock.display(),
+                        Self::AGAIN
+                    ),
+                ));
+            }
+            _ => {}
+        }
+        self.rooted(root, place, serial)?;
+        if let Some(stale) = stale {
+            copy.lay(&[(Path::new(Self::LOCK), stale)])
+                .map_err(unwritten)?;
+        }
+        let inner = fs::canonicalize(&copy.0).map_err(unwritten)?;
+        let named = inner.join(Self::MANIFEST).display().to_string();
+        let target = Library::target();
+        let asked = [
+            "metadata",
+            "--format-version",
+            "1",
+            "--offline",
+            "--filter-platform",
+            &target,
+            "--manifest-path",
+            &named,
+        ];
+        let mut output = self
+            .cargo(root, place, &Self::ALLOWED, &asked, serial)
+            .map_err(|error| {
+                let report = format!("rusterpret: cargo cannot be started: {error}");
+                (Trouble::Compiler, report)
+            })?;
+        if !output.status.success() {
+            let ground = fs::canonicalize(root).unwrap_or_else(|_| root.to_path_buf());
+            let message = String::from_utf8_lossy(&output.stderr).into_owned();
+            output.stderr = message
+                .replace(&inner.display().to_string(), &ground.display().to_string())
+                .into();
+            let report = self.failure("metadata", &shown, place, "", &output);
+            return Err((Trouble::Diagnostic, report));
+        }
+        let fresh = Self::regular(&inner.join(Self::LOCK)).map_err(unwritten)?;
+        if Some(fresh.as_slice()) == stale {
+            return Ok(None);
+        }
+        if Self::regular(&lock).ok().as_deref() != stale {
+            return Ok(self.inputs());
+        }
+        let beside = root.join(format!(
+            ".{}.rusterpret-{}-{serial}",
+            Self::LOCK,
+            std::process::id()
+        ));
+        let laid = fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&beside)
+            .and_then(|mut file| {
+                file.write_all(&fresh)?;
+                file.sync_all()
+            })
+            .and_then(|()| fs::rename(&beside, &lock));
+        if let Err(error) = laid {
+            let _ = fs::remove_file(&beside);
+            return Err(unwritten(error));
+        }
+        self.journal.note(format!(
+            "rusterpret: wrote {} anew, as cargo run does, because it {}",
+            lock.display(),
+            match stale {
+                Some(_) => "did not fit Cargo.toml",
+                None => "was missing",
+            }
+        ));
+        Ok(self.inputs())
     }
 
     fn linted(&self, files: &[(PathBuf, Vec<u8>)], real: &Graph) -> Vec<String> {
@@ -13326,27 +13738,45 @@ impl Crates {
         let failed = |trouble: Trouble, report: String| Built::failed(mark, trouble, report);
         let manifest = root.join(Self::MANIFEST);
         let shown = manifest.display().to_string();
-        let odd = self.odd(root);
+        let mut odd = self.odd(root);
+        if odd.is_empty() {
+            odd = self.included(root, false);
+        }
         if !odd.is_empty() {
             return failed(Trouble::Unsupported, Self::refusal(&odd));
         }
-        let Some(lock) = &inputs.lock else {
+        if inputs.sort == Self::UNREAD_FILE {
             return failed(
                 Trouble::Diagnostic,
                 format!(
-                    "rusterpret: {shown} has no {} beside it. Rusterpret prepares the dependencies a lockfile names and never writes one. Run cargo generate-lockfile or cargo build once in {}. {}\n",
-                    Self::LOCK,
-                    root.display(),
+                    "rusterpret: {} cannot be read, so cargo cannot read it either: Permission denied. {}\n",
+                    root.join(Self::LOCK).display(),
                     Self::AGAIN
                 ),
             );
-        };
+        }
+        if inputs.sort == Self::FOLDER {
+            return failed(
+                Trouble::Diagnostic,
+                format!(
+                    "rusterpret: {} is a folder and no file, so cargo cannot read it: Is a directory. {}\n",
+                    root.join(Self::LOCK).display(),
+                    Self::AGAIN
+                ),
+            );
+        }
         let place = self.place(root);
         let settings = match self.table(root, &place, serial) {
             Ok(settings) => settings,
             Err((trouble, report)) => return failed(trouble, report),
         };
-        let flagged = Self::flagged(&settings);
+        let mut flagged = self.included(root, true);
+        if flagged.is_empty() {
+            flagged = Self::flagged(&settings);
+        }
+        if flagged.is_empty() {
+            flagged = self.sourced(&settings, root);
+        }
         if !flagged.is_empty() {
             return failed(Trouble::Unsupported, Self::refusal(&flagged));
         }
@@ -13355,13 +13785,55 @@ impl Crates {
         {
             return failed(trouble, report);
         }
-        if let Err((trouble, report)) = self.traced(root, &place, inputs, serial) {
-            return failed(trouble, report);
-        }
-        let seen = match self.metadata(root, &place, &manifest, serial) {
-            Ok(seen) => seen,
+        let copy = match self.traced(root, &place, inputs, serial) {
+            Ok(copy) => copy,
             Err((trouble, report)) => return failed(trouble, report),
         };
+        let Some(lock) = &inputs.lock else {
+            let fresh = match self.relocked(root, &place, &copy, None, serial) {
+                Ok(Some(fresh)) if fresh.mark != mark => fresh,
+                Ok(_) => {
+                    return failed(
+                        Trouble::Diagnostic,
+                        format!(
+                            "rusterpret: {shown} has no {} beside it, and none was written. {}\n",
+                            Self::LOCK,
+                            Self::AGAIN
+                        ),
+                    );
+                }
+                Err((Trouble::Unsupported, report)) => {
+                    return failed(Trouble::Unsupported, report);
+                }
+                Err((trouble, report)) => {
+                    return failed(
+                        trouble,
+                        format!(
+                            "rusterpret: {shown} has no {} beside it, and it cannot be written as cargo run writes it without the network. Run cargo generate-lockfile or cargo build once in {}.\n\n{report}",
+                            Self::LOCK,
+                            root.display()
+                        ),
+                    );
+                }
+            };
+            drop(copy);
+            return self.rebuilt(&fresh, serial);
+        };
+        let seen = match self.metadata(root, &place, &manifest, serial) {
+            Ok(seen) => seen,
+            Err((trouble, report)) if report.contains(Self::STALE) => {
+                let fresh = match self.relocked(root, &place, &copy, Some(lock.as_slice()), serial)
+                {
+                    Ok(Some(fresh)) if fresh.mark != mark => fresh,
+                    Ok(_) => return failed(trouble, report),
+                    Err((trouble, report)) => return failed(trouble, report),
+                };
+                drop(copy);
+                return self.rebuilt(&fresh, serial);
+            }
+            Err((trouble, report)) => return failed(trouble, report),
+        };
+        drop(copy);
         let real = match Graph::read(&seen, root, root, self.bare) {
             Ok(real) => real,
             Err(findings) => return failed(Trouble::Unsupported, Self::refusal(&findings)),
@@ -13625,6 +14097,7 @@ impl Crates {
             shown: shown_arguments,
             page: shown_page,
             environment,
+            written: Vec::new(),
             trouble: None,
         }
     }
@@ -14714,7 +15187,13 @@ impl Fuzz {
             Server {
                 workshop: Workshop {
                     shelf: Mutex::default(),
-                    crates: Crates::new(None, PathBuf::new(), true, Arc::clone(&journal)),
+                    crates: Crates::new(
+                        None,
+                        PathBuf::new(),
+                        true,
+                        Duration::from_secs(Crates::LIMIT),
+                        Arc::clone(&journal),
+                    ),
                     workers: Workers {
                         library: PathBuf::new(),
                         patience: Duration::from_secs(1),
@@ -14722,6 +15201,12 @@ impl Fuzz {
                         pool: Mutex::default(),
                         freed: Condvar::new(),
                         holdings: Mutex::default(),
+                    },
+                    stock: Larder {
+                        cache: None,
+                        limit: Duration::from_secs(Crates::LIMIT),
+                        journal: Arc::clone(&journal),
+                        ready: Mutex::new(true),
                     },
                     journal: Arc::clone(&journal),
                 },
@@ -15721,7 +16206,7 @@ impl Control<'_> {
             ),
             input: r#"{"type":"object","properties":{"page":{"type":"string","description":"Address of the page, for example / or /double."}},"required":["page"],"additionalProperties":false}"#,
             output: concat!(
-                r#"{"type":"object","properties":{"page":{"type":"string"},"kind":{"type":"string","enum":["program","file","moved"]},"file":{"type":"string"},"content_type":{"type":"string"},"bytes":{"type":"integer"},"location":{"type":"string","description":"Where a moved address leads."},"version":{"type":"integer","description":"Counts the preparations of this page."},"prepared":{"type":"string","description":"Whether this call prepared the page or found it prepared."},"hides":{"type":"string","description":"A file next to the program that the program answers for."},"sources":{"type":"array","items":{"type":"object","properties":{"file":{"type":"string"},"found":{"type":"boolean"}},"required":["file","found"],"additionalProperties":false}},"state":{"type":"string","description":"ready, or the kind of trouble that keeps the page from running."},"parameters":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"type":{"type":"string"},"example":{"type":"string"}},"required":["name","type","example"],"additionalProperties":false}},"returns":{"type":"string","enum":["integer","text","response"]},"form":{"type":"object","description":"The entry point `post`, which answers a form sent with POST.","properties":{"parameters":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"type":{"type":"string"},"example":{"type":"string"}},"required":["name","type","example"],"additionalProperties":false}},"returns":{"type":"string","enum":["integer","text","response"]}},"required":["parameters","returns"],"additionalProperties":false},"library_functions":{"type":"object","properties":{"kept":{"type":"integer"},"translated":{"type":"integer"}},"required":["kept","translated"],"additionalProperties":false},"dependencies":{"type":"object","description":"The dependencies of the project from Cargo.toml.","properties":{"state":{"type":"string","description":"none without a Cargo.toml, preparing, ready, or the kind of trouble that keeps them from being prepared."},"packages":{"type":"array","items":{"type":"string"}},"libraries":{"type":"array","description":"The local libraries of the project, each with its crate name, its folder, the arguments of the compiler that cargo planned for it and the local libraries it uses.","items":{"type":"object","properties":{"name":{"type":"string"},"path":{"type":"string"},"arguments":{"type":"array","items":{"type":"string"}},"uses":{"type":"array","items":{"type":"string"}}},"required":["name","path","arguments","uses"],"additionalProperties":false}},"page":{"type":"array","description":"The settings of the compiler that the page takes from the unit of its package in cargo's plan.","items":{"type":"string"}},"report":{"type":"string"}},"required":["state","packages","libraries","page"],"additionalProperties":false},"report":{"type":"string","description":"The diagnostic of the compiler or the reason the page cannot run."},"#,
+                r#"{"type":"object","properties":{"page":{"type":"string"},"kind":{"type":"string","enum":["program","file","moved"]},"file":{"type":"string"},"content_type":{"type":"string"},"bytes":{"type":"integer"},"location":{"type":"string","description":"Where a moved address leads."},"version":{"type":"integer","description":"Counts the preparations of this page."},"prepared":{"type":"string","description":"Whether this call prepared the page or found it prepared."},"hides":{"type":"string","description":"A file next to the program that the program answers for."},"sources":{"type":"array","items":{"type":"object","properties":{"file":{"type":"string"},"found":{"type":"boolean"}},"required":["file","found"],"additionalProperties":false}},"state":{"type":"string","description":"ready, or the kind of trouble that keeps the page from running."},"parameters":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"type":{"type":"string"},"example":{"type":"string"}},"required":["name","type","example"],"additionalProperties":false}},"returns":{"type":"string","enum":["integer","text","response"]},"form":{"type":"object","description":"The entry point `post`, which answers a form sent with POST.","properties":{"parameters":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"type":{"type":"string"},"example":{"type":"string"}},"required":["name","type","example"],"additionalProperties":false}},"returns":{"type":"string","enum":["integer","text","response"]}},"required":["parameters","returns"],"additionalProperties":false},"library_functions":{"type":"object","properties":{"kept":{"type":"integer"},"translated":{"type":"integer"}},"required":["kept","translated"],"additionalProperties":false},"dependencies":{"type":"object","description":"The dependencies of the project from Cargo.toml.","properties":{"state":{"type":"string","description":"none without a Cargo.toml, preparing, ready, or the kind of trouble that keeps them from being prepared."},"packages":{"type":"array","items":{"type":"string"}},"libraries":{"type":"array","description":"The local libraries of the project, each with its crate name, its folder, the arguments of the compiler that cargo planned for it and the local libraries it uses.","items":{"type":"object","properties":{"name":{"type":"string"},"path":{"type":"string"},"arguments":{"type":"array","items":{"type":"string"}},"uses":{"type":"array","items":{"type":"string"}}},"required":["name","path","arguments","uses"],"additionalProperties":false}},"page":{"type":"array","description":"The settings of the compiler that the page takes from the unit of its package in cargo's plan.","items":{"type":"string"}},"written":{"type":"array","description":"Files of the project that Rusterpret wrote while it prepared the dependencies, as cargo run does: Cargo.lock when it did not fit Cargo.toml.","items":{"type":"string"}},"report":{"type":"string"}},"required":["state","packages","libraries","page"],"additionalProperties":false},"report":{"type":"string","description":"The diagnostic of the compiler or the reason the page cannot run."},"#,
                 diagnostics_schema!(),
                 r#"},"required":["page","kind"],"additionalProperties":false}"#
             ),
@@ -18487,8 +18972,9 @@ impl Playground {
                 return code;
             }
         };
-        if let Err(message) = Library::prepare(&cache, &journal) {
-            eprintln!("rusterpret: {message}");
+        let limit = Duration::from_secs(Crates::LIMIT);
+        if let Err((_, report)) = Library::prepare(&cache, &journal, limit) {
+            eprint!("{report}");
             return ExitCode::FAILURE;
         }
         let home = std::env::temp_dir().join(format!("rusterpret-playground-{port}"));
@@ -19095,7 +19581,51 @@ impl Library {
 
     const SOURCES: &'static str = "lib/rustlib/src/rust/library";
     const FLAGS: &'static str = "-Zalways-encode-mir --cfg miri";
-    const MANIFEST: &'static str = "[package]\nname = \"rusterpret_probe\"\nversion = \"0.0.0\"\nedition = \"2024\"\n\n[lib]\npath = \"src/lib.rs\"\n";
+    const LINKER: &'static str = "cc";
+    const AWAY: &'static str = "Take the setting out of that file, or set RUSTERPRET_CACHE to a folder that has no configuration of cargo in a folder above it. The next request prepares the standard library again.";
+    const PROFILE: [(&'static str, &'static str); 10] = [
+        ("opt-level", "3"),
+        ("debug", "false"),
+        ("debug-assertions", "false"),
+        ("overflow-checks", "false"),
+        ("lto", "false"),
+        ("panic", "unwind"),
+        ("incremental", "false"),
+        ("codegen-units", "16"),
+        ("strip", "debuginfo"),
+        ("rpath", "false"),
+    ];
+    const SPARED: [&'static str; 1] = ["split-debuginfo"];
+    const BUILD: [&'static str; 11] = [
+        "jobs",
+        "rustc",
+        "rustc-wrapper",
+        "rustc-workspace-wrapper",
+        "rustdoc",
+        "rustflags",
+        "rustdocflags",
+        "target",
+        "target-dir",
+        "incremental",
+        "dep-info-basedir",
+    ];
+    const TARGET: [&'static str; 2] = ["runner", "rustflags"];
+    const SOURCE: &'static str = "rusterpret-std";
+    const KEPT: [&'static str; 5] = ["PATH", "HOME", "TMPDIR", "SDKROOT", "DEVELOPER_DIR"];
+    const HARMLESS: [&'static str; 11] = [
+        "alias",
+        "term",
+        "net",
+        "http",
+        "registries",
+        "registry",
+        "cargo-new",
+        "credential-alias",
+        "doc",
+        "future-incompat-report",
+        "install",
+    ];
+    const MANIFEST: &'static str = "[package]\nname = \"rusterpret_probe\"\nversion = \"0.0.0\"\nedition = \"2024\"\n\n[lib]\npath = \"src/lib.rs\"\n\n[workspace]\n";
 
     const CACHE: &'static str = "RUSTERPRET_CACHE";
     const LINKS: usize = 40;
@@ -19325,26 +19855,257 @@ impl Library {
             .or_else(|| named("HOME").map(|home| home.join(below)))
     }
 
-    fn prepare(home: &Path, journal: &Journal) -> Result<PathBuf, String> {
+    fn prepare(
+        home: &Path,
+        journal: &Journal,
+        limit: Duration,
+    ) -> Result<PathBuf, (Trouble, String)> {
         let toolchain = Path::new(Self::TOOLCHAIN);
         let name = Self::name();
+        let (folder, library, ready) = Self::places(home);
+        if ready.is_file() {
+            return Ok(library);
+        }
+        Self::build(toolchain, &name, &folder, &library, &ready, journal, limit)?;
+        Ok(library)
+    }
+
+    fn places(home: &Path) -> (PathBuf, PathBuf, PathBuf) {
         let target = Self::target();
         let other = match target == Self::HOST {
             true => String::new(),
             false => format!("-for-{target}"),
         };
         let folder = home.join(format!(
-            "{}-{}-{name}{other}",
+            "{}-{}-{}{other}",
             env!("CARGO_PKG_VERSION"),
-            Self::RECIPE
+            Self::RECIPE,
+            Self::name()
         ));
-        let (library, ready) = (folder.join("library"), folder.join("ready"));
-        if ready.is_file() {
-            return Ok(library);
+        (folder.clone(), folder.join("library"), folder.join("ready"))
+    }
+
+    fn cargo(toolchain: &Path, project: &Path, folder: &Path) -> Command {
+        let mut command = Command::new(Crates::SHELL);
+        command
+            .args(["-c", Crates::GUARD, "rusterpret-cargo"])
+            .arg(toolchain.join("bin/cargo"))
+            .current_dir(project)
+            .env_clear()
+            .envs(
+                Self::KEPT
+                    .iter()
+                    .filter_map(|kept| Some((*kept, std::env::var_os(kept)?))),
+            )
+            .env("RUSTC", toolchain.join("bin/rustc"))
+            .env("RUSTFLAGS", Self::FLAGS)
+            .env("CARGO_HOME", folder.join("cargo"))
+            .env(
+                format!(
+                    "CARGO_TARGET_{}_LINKER",
+                    Self::HOST.to_uppercase().replace(['-', '.'], "_")
+                ),
+                Self::LINKER,
+            )
+            .process_group(0)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped());
+        for emptied in Crates::EMPTIED {
+            command.env(emptied, "");
         }
-        Self::build(toolchain, &name, &folder, &library, &ready, journal)
-            .map_err(|error| format!("cannot prepare the standard library: {error}"))?;
-        Ok(library)
+        for (key, value) in Self::PROFILE {
+            command.env(
+                format!(
+                    "CARGO_PROFILE_RELEASE_{}",
+                    key.to_uppercase().replace('-', "_")
+                ),
+                value,
+            );
+        }
+        command
+    }
+
+    fn ran(mut command: Command, limit: Duration) -> io::Result<std::process::Output> {
+        let mut child = command.spawn()?;
+        let held = Mutex::new(child.stdin.take());
+        thread::scope(|scope| {
+            let (ended, waited) = mpsc::channel::<()>();
+            let held = &held;
+            let watch = scope.spawn(move || {
+                let late = waited.recv_timeout(limit) == Err(RecvTimeoutError::Timeout);
+                if late {
+                    held.lock().unwrap_or_else(PoisonError::into_inner).take();
+                }
+                late
+            });
+            let output = child.wait_with_output();
+            drop(ended);
+            match watch.join().unwrap_or(false) {
+                true => Err(io::Error::new(
+                    io::ErrorKind::TimedOut,
+                    format!(
+                        "a call of cargo ran longer than the limit of {} s and was ended. The limit is set with {} <seconds>",
+                        limit.as_secs(),
+                        Crates::SETTING
+                    ),
+                )),
+                false => output,
+            }
+        })
+    }
+
+    fn configured(
+        toolchain: &Path,
+        project: &Path,
+        folder: &Path,
+        limit: Duration,
+    ) -> Result<Vec<String>, (Trouble, String)> {
+        let refused = |findings: Vec<String>| {
+            let listed: Vec<String> = findings
+                .iter()
+                .map(|finding| format!("  {finding}"))
+                .collect();
+            (
+                Trouble::Unsupported,
+                format!(
+                    "rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it:\n\n{}\n\n{}\n",
+                    listed.join("\n"),
+                    Self::AWAY
+                ),
+            )
+        };
+        let mut findings = Vec::new();
+        for above in project.ancestors() {
+            for name in [".cargo/config.toml", ".cargo/config"] {
+                let path = above.join(name);
+                let mut hasher = DefaultHasher::new();
+                let (sort, bytes) = Crates::sorted(&path, &mut hasher);
+                let trouble = match sort {
+                    Crates::MISSING => continue,
+                    Crates::FILE => bytes
+                        .and_then(|bytes| {
+                            Manifest::names(&bytes, &[&["include"]])
+                                .into_iter()
+                                .next()
+                        })
+                        .map(|named| match named == Manifest::UNREAD {
+                            true => "is written in a form in which this version cannot tell whether it has `include`",
+                            false => "names `include`, and cargo would read other files for it",
+                        }),
+                    Crates::HEAVY => {
+                        Some("is larger than the most Rusterpret reads of a file of cargo")
+                    }
+                    Crates::SPECIAL => Some(
+                        "is not a regular file, and cargo would wait at it or read what is no file",
+                    ),
+                    _ => None,
+                };
+                if let Some(trouble) = trouble {
+                    findings.push(format!("{} {trouble}", path.display()));
+                }
+            }
+        }
+        if !findings.is_empty() {
+            return Err(refused(findings));
+        }
+        let mut asked = Self::cargo(toolchain, project, folder);
+        asked.args(["-Zunstable-options", "config", "get", "--format", "json"]);
+        let failed = |told: String| {
+            (
+                Trouble::Unsupported,
+                format!(
+                    "rusterpret: the standard library is not prepared, because cargo cannot read its configuration above the folder of the cache:\n\n{told}\n\n{}\n",
+                    Self::AWAY
+                ),
+            )
+        };
+        let output = Self::ran(asked, limit).map_err(|error| match error.kind() {
+            io::ErrorKind::TimedOut => (
+                Trouble::Compiler,
+                format!("rusterpret: cannot prepare the standard library: {error}\n"),
+            ),
+            _ => failed(error.to_string()),
+        })?;
+        if !output.status.success() {
+            return Err(failed(
+                String::from_utf8_lossy(&output.stderr)
+                    .trim_end()
+                    .to_owned(),
+            ));
+        }
+        let settings = std::str::from_utf8(&output.stdout)
+            .ok()
+            .and_then(Json::parse)
+            .ok_or_else(|| {
+                failed(String::from(
+                    "cargo config get answered in a form this version cannot read",
+                ))
+            })?;
+        let mut switched = Vec::new();
+        let named = |table: &str, key: &str| {
+            format!(
+                "it sets `{table}.{key}`, which Rusterpret cannot keep from the build of the standard library"
+            )
+        };
+        for (table, value) in settings.members().unwrap_or_default() {
+            let members = value.members().unwrap_or_default();
+            match table.as_str() {
+                "build" => {
+                    for (key, _) in members {
+                        if !Self::BUILD.contains(&key.as_str()) {
+                            findings.push(named(table, key));
+                        }
+                    }
+                }
+                "target" => {
+                    for (target, table) in members {
+                        for (key, _) in table.members().unwrap_or_default() {
+                            let own = target == Self::HOST && key == "linker";
+                            if !own && !Self::TARGET.contains(&key.as_str()) {
+                                findings.push(named(&format!("target.{target}"), key));
+                            }
+                        }
+                    }
+                }
+                "profile" => {
+                    for (profile, table) in members {
+                        if profile != "release" {
+                            continue;
+                        }
+                        for (key, _) in table.members().unwrap_or_default() {
+                            let known = Self::PROFILE.iter().any(|(own, _)| own == key);
+                            if !known && !Self::SPARED.contains(&key.as_str()) {
+                                findings.push(named("profile.release", key));
+                            }
+                        }
+                    }
+                }
+                "unstable" => {
+                    for (key, value) in members {
+                        match value {
+                            Json::Flag(_) => switched.push(format!("unstable.{key}=false")),
+                            _ => findings.push(named(table, key)),
+                        }
+                    }
+                }
+                "source" => {
+                    for (key, _) in members {
+                        if key == Self::SOURCE {
+                            findings.push(named(table, key));
+                        }
+                    }
+                }
+                other if Self::HARMLESS.contains(&other) => {}
+                other => findings.push(format!(
+                    "it sets `{other}`, which Rusterpret cannot keep from the build of the standard library"
+                )),
+            }
+        }
+        match findings.is_empty() {
+            true => Ok(switched),
+            false => Err(refused(findings)),
+        }
     }
 
     fn build(
@@ -19354,65 +20115,111 @@ impl Library {
         library: &Path,
         ready: &Path,
         journal: &Journal,
-    ) -> io::Result<()> {
-        fs::create_dir_all(folder)?;
-        let lock = fs::File::create(folder.join("lock"))?;
-        lock.lock()?;
+        limit: Duration,
+    ) -> Result<(), (Trouble, String)> {
+        let failed = |error: String| {
+            (
+                Trouble::Compiler,
+                format!("rusterpret: cannot prepare the standard library: {error}\n"),
+            )
+        };
+        let unwritten = |error: io::Error| failed(error.to_string());
+        fs::create_dir_all(folder).map_err(unwritten)?;
+        let lock = fs::File::create(folder.join("lock")).map_err(unwritten)?;
+        lock.lock().map_err(unwritten)?;
         if ready.is_file() {
             return Ok(());
         }
         let sources = toolchain.join(Self::SOURCES);
         if !sources.join("Cargo.toml").is_file() {
-            return Err(io::Error::other(format!(
+            return Err(failed(format!(
                 "the sources of the standard library are missing. Install them with: rustup component add rust-src --toolchain {name}"
             )));
         }
+        let (project, target) = (folder.join("project"), folder.join("target"));
+        fs::create_dir_all(project.join("src")).map_err(unwritten)?;
+        fs::write(project.join("Cargo.toml"), Self::MANIFEST).map_err(unwritten)?;
+        fs::write(project.join("src/lib.rs"), "").map_err(unwritten)?;
+        let switched = Self::configured(toolchain, &project, folder, limit)?;
         journal.note(
             "rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...",
         );
-        let (project, target) = (folder.join("project"), folder.join("target"));
-        fs::create_dir_all(project.join("src"))?;
-        fs::write(project.join("Cargo.toml"), Self::MANIFEST)?;
-        fs::write(project.join("src/lib.rs"), "")?;
-        let output = Command::new(toolchain.join("bin/cargo"))
-            .current_dir(&project)
-            .args([
-                "check",
-                "--release",
-                "--offline",
-                "-Zbuild-std=std,panic_unwind,test",
-            ])
-            .args(["--target", &Self::target(), "--target-dir"])
-            .arg(&target)
-            .args([
-                "--config",
-                "source.crates-io.replace-with=\"vendored\"",
-                "--config",
-            ])
-            .arg(format!(
-                "source.vendored.directory={:?}",
-                sources.join("vendor").display().to_string()
-            ))
-            .env("RUSTC", toolchain.join("bin/rustc"))
-            .env("RUSTFLAGS", Self::FLAGS)
-            .env("CARGO_HOME", folder.join("cargo"))
-            .env_remove("CARGO_ENCODED_RUSTFLAGS")
-            .env_remove("RUSTC_WRAPPER")
-            .env_remove("RUSTC_WORKSPACE_WRAPPER")
-            .env_remove("CARGO_BUILD_TARGET")
-            .env_remove("CARGO_TARGET_DIR")
-            .output()?;
+        let _ = fs::remove_dir_all(&target);
+        let asked = |plan: bool| {
+            let mut command = Self::cargo(toolchain, &project, folder);
+            command
+                .args([
+                    "check",
+                    "--release",
+                    "--offline",
+                    "-Zbuild-std=std,panic_unwind,test",
+                ])
+                .args(match plan {
+                    true => &["-Zunstable-options", "--unit-graph"][..],
+                    false => &[][..],
+                })
+                .args(["--target", &Self::target(), "--target-dir"])
+                .arg(&target)
+                .arg("--config")
+                .arg(format!(
+                    "source.crates-io.replace-with=\"{}\"",
+                    Self::SOURCE
+                ))
+                .arg("--config")
+                .arg(format!(
+                    "source.{}.directory={:?}",
+                    Self::SOURCE,
+                    sources.join("vendor").display().to_string()
+                ))
+                .args(switched.iter().flat_map(|setting| ["--config", setting]));
+            command
+        };
+        let planned = Self::ran(asked(true), limit).map_err(unwritten)?;
+        if !planned.status.success() {
+            return Err(failed(format!(
+                "cargo ended with {}\n{}",
+                planned.status,
+                String::from_utf8_lossy(&planned.stderr)
+            )));
+        }
+        let plan = std::str::from_utf8(&planned.stdout)
+            .ok()
+            .and_then(Json::parse);
+        let own: Vec<PathBuf> = [&sources, &project]
+            .into_iter()
+            .filter_map(|folder| fs::canonicalize(folder).ok())
+            .collect();
+        let units = Graph::items(plan.as_ref(), "units");
+        let foreign = units
+            .iter()
+            .map(|unit| Graph::text(unit.get("target").and_then(|target| target.get("src_path"))))
+            .find(|source| {
+                !fs::canonicalize(source)
+                    .is_ok_and(|real| own.iter().any(|folder| real.starts_with(folder)))
+            });
+        if own.len() != 2 || units.is_empty() || foreign.is_some() {
+            return Err((
+                Trouble::Unsupported,
+                format!(
+                    "rusterpret: the standard library is not prepared, because cargo would take a package of it from another place than the sources of the toolchain: {}\n\n{}\n",
+                    foreign.unwrap_or_else(|| String::from("its plan names no package")),
+                    Self::AWAY
+                ),
+            ));
+        }
+        let command = asked(false);
+        let output = Self::ran(command, limit).map_err(unwritten)?;
         if !output.status.success() {
-            return Err(io::Error::other(format!(
+            return Err(failed(format!(
                 "cargo ended with {}\n{}",
                 output.status,
                 String::from_utf8_lossy(&output.stderr)
             )));
         }
         let files = library.join("lib/rustlib").join(Self::target()).join("lib");
-        fs::create_dir_all(&files)?;
-        Self::collect(&target, &files)?;
-        fs::write(ready, Self::FLAGS)?;
+        fs::create_dir_all(&files).map_err(unwritten)?;
+        Self::collect(&target, &files).map_err(unwritten)?;
+        fs::write(ready, Self::FLAGS).map_err(unwritten)?;
         let _ = fs::remove_dir_all(&target);
         Ok(())
     }
@@ -19442,6 +20249,7 @@ struct Options {
     port: Option<u16>,
     patience: Duration,
     lock: Duration,
+    cargo: Duration,
     api: bool,
     hosts: Vec<String>,
 }
@@ -19450,13 +20258,14 @@ struct Cli;
 
 impl Cli {
     const VERSION: [&'static str; 2] = ["--version", "-V"];
-    const USAGE: &'static str = "usage: rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--lock-limit <seconds>] [--api [--host <name>]]\n       rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api] [--host <name>]] [--analysis-limit <seconds>] [--lock-limit <seconds>]\n       rusterpret playground [--port <port>] [--preview-port <port> | --one-address] [--sessions <number>] [--idle <seconds>] [--lifetime <seconds>] [--call-limit <seconds>] [--host <name>] [--machine <program> --kernel <file> --image <file> [--memory <MiB>] [--processors <number>]]\n       rusterpret --version | -V";
+    const USAGE: &'static str = "usage: rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--cargo-limit <seconds>] [--lock-limit <seconds>] [--api [--host <name>]]\n       rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api] [--host <name>]] [--analysis-limit <seconds>] [--cargo-limit <seconds>] [--lock-limit <seconds>]\n       rusterpret playground [--port <port>] [--preview-port <port> | --one-address] [--sessions <number>] [--idle <seconds>] [--lifetime <seconds>] [--call-limit <seconds>] [--host <name>] [--machine <program> --kernel <file> --image <file> [--memory <MiB>] [--processors <number>]]\n       rusterpret --version | -V";
 
     fn options(rest: &[&str], served: bool) -> Option<Options> {
         let mut options = Options {
             port: served.then_some(Server::PORT),
             patience: Duration::from_secs(Workers::PATIENCE),
             lock: Limits::DEFAULT.lock,
+            cargo: Duration::from_secs(Crates::LIMIT),
             api: false,
             hosts: Vec::new(),
         };
@@ -19471,15 +20280,17 @@ impl Cli {
                     options.hosts.push((*host).to_owned());
                 }
                 "--port" => options.port = Some(rest.next()?.parse().ok()?),
-                name if name == Workers::SETTING || name == Limits::LOCK => {
+                name if [Workers::SETTING, Limits::LOCK, Crates::SETTING].contains(&name) => {
                     let seconds = rest
                         .next()?
                         .parse()
                         .ok()
                         .filter(|seconds| (1..=Workers::LONGEST).contains(seconds))?;
-                    match name == Limits::LOCK {
-                        true => options.lock = Duration::from_secs(seconds),
-                        false => options.patience = Duration::from_secs(seconds),
+                    let limit = Duration::from_secs(seconds);
+                    match name {
+                        Limits::LOCK => options.lock = limit,
+                        Crates::SETTING => options.cargo = limit,
+                        _ => options.patience = limit,
                     }
                 }
                 _ => return None,
@@ -19568,11 +20379,21 @@ impl Cli {
                 return code;
             }
         };
-        let library = match Library::prepare(&cache, &journal) {
-            Ok(library) => library,
-            Err(message) => {
-                eprintln!("rusterpret: {message}");
-                return ExitCode::FAILURE;
+        let (_, library, _) = Library::places(&cache);
+        let stock = Larder {
+            cache: Some(cache),
+            limit: options.cargo,
+            journal: Arc::clone(&journal),
+            ready: Mutex::new(false),
+        };
+        let stocked = match stock.ready() {
+            Ok(()) => true,
+            Err((_, report)) => {
+                journal.note(report.trim_end());
+                journal.note(
+                    "rusterpret: the server starts without the standard library, and every page answers with this reason until it is prepared",
+                );
+                false
             }
         };
         let access = address
@@ -19587,14 +20408,18 @@ impl Cli {
             site.single.is_none().then(|| site.root.clone()),
             library.clone(),
             !within.is_empty(),
+            options.cargo,
             Arc::clone(&journal),
         );
-        crates.settle(options.patience);
+        if stocked {
+            crates.settle(options.patience);
+        }
         let server = Arc::new(Server {
             site,
             workshop: Workshop {
                 shelf: Mutex::default(),
                 crates,
+                stock,
                 workers: Workers {
                     library,
                     patience: options.patience,

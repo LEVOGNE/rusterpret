@@ -10,6 +10,275 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.19 (2026-12-17)
+
+0.1.19 is about the files cargo reads for a project: the lockfile, the configurations of cargo and
+the sources a configuration names. Its rule is the one of 0.1.18: a case that is supported gives
+the result of `cargo run`, and a case that is not gives 501 with its reason. The findings come from
+the independent review of 0.1.18 and from the checks of the agent "Rusterpret Debugger" on a Mac
+on 2026-12-16. 0.1.19 is developed and tested on Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04),
+on top of 0.1.18.
+
+### `Cargo.lock` is written as `cargo run` writes it
+
+Up to 0.1.18 a project whose `Cargo.lock` did not fit `Cargo.toml` answered 500 until someone ran
+cargo by hand, for example after the version of a local library changed, and a project without a
+lockfile answered 500 as well. `cargo run` writes the file in both cases. 0.1.19 does the same.
+
+- **How:** cargo resolves offline in Rusterpret's private copy of the manifests, after every
+  refusal that comes before cargo. Only a result that differs is written, through a temporary
+  file in the served folder and a rename.
+- **The same file:** in a twin of the project, `cargo run --offline` writes the lockfile the test
+  compares byte for byte, for a project without dependencies, with a local library, with a library
+  whose source has a place of its own, and with a crate of a directory source.
+- **The same server answers,** without a restart. A lockfile that fits is not touched.
+- **It is told:** the log says that Rusterpret wrote the file, and `describe` names it under
+  `dependencies.written`.
+- **Without the network.** When the lockfile needs a package that is not in the cargo home, the
+  answer stays the loud one, with `cargo generate-lockfile` as the way out, and no file appears.
+- **Never in the playground,** where no cargo runs for a session.
+- **Not before a refusal that keeps cargo inside.** Everything that keeps cargo from reading or
+  writing outside the served folder or from starting a program is checked first: the sort and the
+  size of the files, flags, `paths`, `include`, a way out of the folder, and a workspace in a
+  folder above, for which cargo would write the lockfile there and Rusterpret writes none.
+- **It stays when the project is refused afterwards.** A project Rusterpret cannot run yet, with
+  a build script or `[lints]`, answers 501, and the lockfile is written all the same: `cargo run`
+  writes it in exactly that project before it builds. `describe` names it with the refusal.
+- **Not through a link and not against the rights of the file.** A `Cargo.lock` that is a link
+  answers 501 when it would have to be written, where cargo writes through the link. One without
+  the right to write, or one that cannot be read, answers 500, as `cargo run` fails there, and is
+  not replaced. Whether it may be written is tried as cargo tries it, by opening it for writing,
+  and not read from its mode; a lockfile of another owner was not run.
+- **No lock of the package.** cargo holds a lock while it writes. Rusterpret compares the file
+  once more before the rename and writes nothing when it changed; an editor that saves between
+  the comparison and the rename loses its change.
+- **One protection has no test:** when cargo leaves the lockfile as it is after it called it
+  stale, nothing is written. That state could not be produced.
+
+### A limit of its own for cargo
+
+`--analysis-limit` ends the wait of a request and not cargo, so a cargo that hung stayed until the
+end of the server. `--cargo-limit <seconds>` ends a call of cargo, after 600 s unless it is set.
+The requests that waited are answered with 503 and the reason, the result is not kept, and the
+next request prepares the dependencies again. The calls of cargo that prepare the standard library
+stand under the same limit.
+
+### What stands in the place of a file of cargo
+
+- **Every sort is a state of its own.** Missing, a file, a folder, a special file, larger than
+  16 MiB, not readable, a link that leads nowhere: a change from one to another is followed by the
+  same server. 0.1.18 took a folder for a missing file, so a folder in the place of
+  `.cargo/config.toml` answered 500 and went on answering 500 after it was removed (found by the
+  debugger on a Mac).
+- **What cargo fails at natively is 500 with cargo's reason,** as `cargo run` of the page fails:
+  a folder in the place of a configuration or of `Cargo.lock`, a syntax error, a file that cannot
+  be read.
+- **A file larger than 16 MiB is refused with 501** and not read. With a configuration of 400 MiB
+  the server of 0.1.18 took about 1,258 MB and 1.2 to 1.4 s for every request; 0.1.19 takes about
+  31 MB and under 1 ms (release builds, three runs each, `research/2026-12-16-0.1.19/large.txt`;
+  the load of the machine by others rose during the runs, which the memory does not depend on).
+
+### New refusals
+
+- **`include` in a configuration of cargo answers 501.** cargo takes the files it names natively.
+  Rusterpret refuses it for now, because cargo would read those files before Rusterpret has looked
+  at them: a named pipe there held cargo. Taking `include` is open work.
+- **A directory source with what is no file answers 501:** the manifest and the list of checksums
+  of each package of a directory source that the configuration names are looked at before cargo
+  reads them.
+
+### Security and correctness: the standard library and your own configuration of cargo
+
+Rusterpret prepares the standard library once per version, with cargo, in the folder of its cache.
+cargo reads every `.cargo/config.toml` in a folder above the one it runs in, and with the cache at
+its usual place that is also `~/.cargo/config.toml`. Up to 0.1.18 this had four effects, shown
+with the published 0.1.18 (`research/2026-12-16-0.1.19/cold-0.1.18-*.txt`):
+
+- A `rustc-wrapper` named there ran, 40 times in the run, and a linker of the host 5 times.
+- A `[profile.release]` there built another standard library, which stayed in the cache. A page
+  that answers differently with such a library was looked for in 19 cases and not found.
+- `paths` to a folder that is missing, an `include` of a missing file or a folder in the place of
+  the file ended the server before it listened.
+- A `Cargo.toml` in a folder above the cache that names the helper project of the preparation as
+  a member of its workspace decided how the library was built: with an override of a package in
+  its release profile the page answered 200 with another library, and cargo wrote a `Cargo.lock`
+  into that folder. Found by the independent review of 0.1.19 and shown with the published 0.1.18.
+
+A configuration of the project itself had no effect, and with the interface for programs on, a
+program cannot write one: `write` and `move` of `.cargo/config.toml` are denied, and a page that
+reaches `.cargo` is stopped. Without the interface a page writes with the rights of the developer,
+and with the cache below the served folder it could leave a configuration above it.
+
+Since 0.1.19:
+
+- **The same library whatever the configuration and the environment say.** cargo runs with an
+  emptied environment that keeps `PATH`, `HOME`, `TMPDIR`, `SDKROOT` and `DEVELOPER_DIR`. The
+  wrappers are emptied, the linker of the host and ten values of the release profile are set with
+  the call, and the source has a name of its own, which no configuration may name. The test prepares
+  the library with each such setting and compares every file with the library of a run without a
+  configuration. No program of a configuration runs.
+- **Nothing above the cache is taken for the workspace.** The helper project of the preparation
+  is a workspace of its own, so cargo looks no further up and writes no lockfile there. The test
+  compares the library and the list of the files above the cache before and after. The private
+  copy of a project is protected the same way: when a workspace above the cache names it as a
+  member, the project answers 501 and cargo writes nothing.
+- **What cannot be overruled refuses the preparation,** with the file or the key and the way out:
+  `[env]`, `paths`, `[patch]`, `include`, a linker in a table `target.'cfg(..)'`, an override of a
+  package in the profile, a table Rusterpret does not know, a file that is no regular file or
+  larger than 16 MiB, a folder, a syntax error. The answer is 501. Before anything is built,
+  cargo's plan is read, and a package of the standard library that would come from another place
+  than the sources of the toolchain refuses the preparation as well; the paths are resolved
+  first, because cargo keeps a `..` in them.
+- **The server listens all the same.** Every page answers with the reason, and once the
+  configuration is repaired the next request prepares the library, without a restart. The
+  playground ends at its start with the reason and an exit code other than 0.
+- **The library is built anew for 0.1.19,** as for every version: the folder of the cache carries
+  the version, so a library of 0.1.18 is not taken over.
+- **Against 0.1.18 the calls of the compiler differ in two additions,** `-C linker=cc` and
+  `-C codegen-units=16`, in all 31 units (`units.txt` there).
+
+### Not supported yet in 0.1.19
+
+- `include` in a configuration of cargo, and a linker in a table `target.'cfg(..)'` above the
+  folder of the cache.
+- Sources other than a directory source that a configuration leads cargo to are not looked at;
+  the limit for cargo ends a cargo that hangs there.
+- The configuration in Rusterpret's own cargo home below the cache folder is not looked at before
+  cargo runs: who can write there can replace the prepared library as well. And cargo reads the
+  configuration three times while the standard library is prepared, for the settings, the plan
+  and the build; a change between them is not noticed.
+- What 0.1.18 listed stays: flags for the compiler, `[lints]`, `[patch]` and `[replace]`, a
+  workspace with members, a library reached through a link.
+
+### Tests
+
+- 14 new tests in `quick` and four in the new area `cold-start` of `full`, which prepares the
+  standard library 29 times with an empty cache of its own (about 9 minutes).
+- Mutations, each built and run against its tests (`research/2026-12-16-0.1.19/`): 9 of 10 for the
+  lockfile, the limit, `include`, the size and the directory source turned red, the tenth is the
+  protection without a test named above; the mutation that takes a folder for a missing file
+  turned both of its tests red; 7 of 7 for the standard library turned red.
+
+### Measured
+
+0.1.19 against 0.1.18 as installed from crates.io, in turn, on the commit `266200d` from a worktree
+of its own, the phase `install` on `64273bf`, and the phase `crates` once more on `e40c674`, whose
+code is the final one; the tables are in [`BENCHMARKS.md`](BENCHMARKS.md).
+
+- **Pages did not change** beyond what the runs of one program differ: an unchanged request 0.162
+  to 0.174 ms against 0.145 to 0.172 ms, the first request after an edit of a page of 196 lines
+  36.7 to 39.3 ms against 36.4 to 39.0 ms. The form for a case that is stored already is 0.02 ms
+  lower in all three runs.
+- **A project with a `Cargo.toml` takes as long as in 0.1.18:** a later start 296 to 309 ms, the
+  first request after a change of `Cargo.toml` 297 to 298 ms, an unchanged request 0.39 to
+  0.49 ms.
+- **The first start after the update prepares the standard library anew,** as after every update:
+  15.34 s and 15.18 s with an empty cache, beside 15.09 s and 14.94 s for 0.1.18, one start each.
+  In the fresh installation it took 14.7 to 15.1 s in three runs. That the calls of the compiler
+  now carry `-C linker=cc` and `-C codegen-units=16` shows in no line of the pages.
+- **A configuration of cargo of 400 MiB** is in the part about the files of cargo above.
+
+### Verification of 0.1.19
+
+On a Mac single cases ran by hand, on the commits named, with macOS 27.3 on arm64; the tests of
+0.1.19 did not run there as a whole.
+
+- On `46f26fe`: a folder in the place of `.cargo/config.toml` and of `.cargo/config`, in the
+  served folder and in the folder above, answers 500 with the path and `Is a directory` and, once
+  removed, 200 with the native value from the same process.
+- On `1f03ad5`: with an empty cache and a configuration above the cache, a wrapper and a linker
+  answer 200 and their marker is not written, `overflow-checks` answers 200, `[env]` and `paths`
+  answer 501 with the key, and a folder answers 501 and then 200 from the same process.
+- On `64273bf`, the code of the first candidate: the first start with an empty cache answers 200
+  with and without `SDKROOT` and `DEVELOPER_DIR`, so `cc` finds the tools in the emptied
+  environment; a wrapper in the configuration and in the environment of the server leaves no marker;
+  `[env]`, `paths`, a table `source.rusterpret-std` and a folder answer 501 and afterwards 200. A
+  missing lockfile is written as cargo writes it, one without the right to write answers 500 as
+  cargo fails, a link is refused with link and target unchanged, and a member of a workspace above
+  gets none. Of the cases of the area `cold-start`, 17 and the one with the cache below the served
+  folder passed. Not run there: the cases with a foreign source and its build script, the link that
+  leads nowhere, the named pipe and the limit for a cargo that hangs.
+- Also on `64273bf`: a link that leads nowhere as `~/.cargo/config.toml` answers 200 with an empty
+  and with a filled cache, as natively; `paths` and a table `source.rusterpret-std` answer 501 and
+  afterwards 200; six servers ended with SIGTERM leave nothing behind. The guard ran there under
+  the `/bin/sh` of macOS, Bash 3.2.57, with a stand-in for cargo: with `--cargo-limit 2` the
+  answer is 503 with the reason after 2.013 s while a static page answers 200, after SIGTERM and
+  SIGKILL of the server both process groups are empty after about 40 ms, and an exit code of 42
+  with 3,145,728 bytes of standard output and 4,194,304 bytes of standard error passes through
+  unchanged. Not run on macOS: a source led elsewhere with a marker in its build script, a pipe
+  that blocks, and SIGKILL with a real cargo that hangs; on Linux the area `cold-start` and the
+  tests of the guard show them.
+
+The independent review of the candidate `f4f4e5c` by another thread of the developer, which did not
+write the code (`research/2026-12-16-0.1.19-review-2/`): its probes held for a source of the
+standard library named in four spellings, for the environment of the server and `[alias]`, which
+change nothing, and for every case of the lockfile, each beside `cargo run`. It found one error: a
+`Cargo.toml` above the cache folder that takes the helper project for a member of its workspace gave
+another standard library and wrote a `Cargo.lock` beside itself, in 0.1.18 as well. And it showed
+that the check of cargo's plan alone could be passed by a path through the sources of the toolchain,
+that the right to write a lockfile was read from its mode instead of by opening it, and that the two
+limits were not described. `e40c674` corrects the four, as described above. The counter-check with
+the published 0.1.18 shows the same error there: another library, and a `Cargo.lock` written into
+the folder above the cache (`research/2026-12-16-0.1.19/workspace-0.1.18.txt`). In its second round,
+on `21dcc50` with the code of `e40c674`, eleven probes ran: the ten of the first round passed
+unchanged, a workspace above the cache in four forms leaves the same library and no `Cargo.lock`
+above it, and a project whose page overflows under a workspace above the cache with a profile of its
+own answers 501, where a 200 with a wrong value would have been the error. With the refusal of the
+source taken out, the check of the plan alone refused the plain path and the path with `..` with
+501, and no build script ran. Its verdict was to publish. Only read, not run: a lockfile of another
+owner, the two moments between a check and the call of cargo that follows it, and a lockfile cargo
+leaves as it is. One message is left as open work: a workspace above the cache whose members cargo
+cannot load is refused with 501 for a member outside the served folder, where the advice to move the
+cache belongs; natively the project runs there.
+
+The developer's own checks on Linux, with their output in `research/2026-12-16-0.1.19/`: mutations
+of the code, each built and run against its tests, of which 9 of 10, 1 of 1, 7 of 7, 7 of 9 and, for
+the corrections after the review, 4 of 4 turned a test red. Two that stayed green are protections
+without a test of their own: a lockfile cargo leaves as it is, and a lockfile that cannot be read
+taken for a missing one, which the check of the rights catches. The reading of cargo's plan, the
+third that stayed green, has a test since the review: with the refusal of the source taken out the
+plan alone still refuses the foreign folder, and with its paths left unresolved as well the cold
+start turns red. One more ended the run that measured it and does not count. A flag for the compiler
+in the environment of the server leaves the standard library as it is and refuses a project with
+501, as since 0.1.18, while a single file answers 200; the case `environment` of `cold-start` and
+the test of the flags hold that.
+
+`testctl.py full` passed on `21dcc50`, on an isolated copy, with the reference client. Executed, all
+seventeen areas: format and lint of the program, of the fuzz package and of the guest, the 253 tests
+with 6 ignored (the benchmark, the endurance run and the four of the cold start), the page of the
+playground, the check with the TypeScript SDK 1.32.2, the tests with the standard library of
+`aarch64-apple-darwin`, of which two are left out as before, the deep random run with the seed
+1797464046 over 20,000 rounds, 181 s of fuzzing for each of the four targets, in each nothing found
+in the budget, the cold start with 4 tests in 541 s, and the package. Taken over from an earlier
+run: nothing. Skipped: Miri and Loom, which have nothing to check. Incomplete: nothing. No schedule
+is set up. After that commit only documents changed. The commands of the README ran on the release
+build of `e40c674`.
+
+### Mistakes and what they taught in 0.1.19
+
+- **A commit that refused every first start was pushed.** The check of cargo's plan read the id
+  of a package, and cargo names the vendored packages of the toolchain by the id of crates.io.
+  `quick` passed, because its cache is warm and it never prepares the standard library; the area
+  `cold-start` showed it minutes later. Since then a change of that preparation runs `cold-start`
+  before the push, and the test plan names it as a trigger.
+- **A commit message named a green run that was red.** The run of `quick` before the commit had
+  one failure, by a test that read the log of the server before its last line was there; the
+  message carried the count of an earlier run. Since then the count in a message is read from the
+  output of the run of exactly that state. The test waits for its line now.
+- **A script changed the program and stopped before it changed the test.** Twice a run of six
+  minutes repeated a failure that was thought corrected, because the output of the script was
+  filtered away. Since then such a script changes one file or prints what it changed, and its
+  output is read whole.
+- **The sources were edited while a run used them.** A run of `quick` came back with twenty tests
+  red that had nothing to do with the change. Since then nothing is edited in the folder a run
+  builds from until it has ended.
+- **A mutation ended the run that measured it.** Without the process group of its own, the guard
+  of cargo kills the group of the server, and under a test that is the test run and the script
+  around it. The result counts as not obtained and is reported so.
+- **Replacing the version number hit a new sentence.** In five languages the sentence about the
+  run of 0.1.18 on a Mac became one about 0.1.19. The count of every version per language, against
+  the English file, found it before the commit.
+
 ## 0.1.18 (2026-12-16)
 
 0.1.18 hardens the libraries of a project of 0.1.17. Its rule: a case that is supported gives the

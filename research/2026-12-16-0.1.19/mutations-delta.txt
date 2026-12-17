@@ -1,0 +1,18 @@
+key-check-off, the plan alone (expected green): exit 0
+  test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 258 filtered out; finished in 33.32s
+key-check-off and paths not resolved: exit 101
+  test cold_start_takes_no_package_of_the_standard_library_from_a_folder_a_configuration_names ... FAILED
+  through-the-toolchain: the build script of a folder that a configuration names ran
+  test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 258 filtered out; finished in 32.28s
+helper project without a workspace: exit 101
+  test cold_start_prepares_the_same_standard_library_with_any_configuration_of_cargo_above_the_cache ... FAILED
+  assertion `left == right` failed: workspace-core: another standard library
+  test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 258 filtered out; finished in 32.40s
+copy of the project taken by a workspace above: exit 101
+  test a_workspace_above_the_cache_that_claims_the_copy_of_a_project_is_refused_and_writes_nothing ... FAILED
+  assertion `left == right` failed: rusterpret: cargo metadata ended with exit status: 101 for $TMPDIR/w019/target/tmp/rusterpret-119913-workspace-above-cache/caches/inner/cac
+  test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 258 filtered out; finished in 1.06s
+lockfile not opened for writing: exit 101
+  test a_lockfile_is_written_only_where_cargo_run_writes_it_and_never_before_a_refusal ... FAILED
+  assertion `left == right` failed: read-only: 1
+  test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 258 filtered out; finished in 2.06s

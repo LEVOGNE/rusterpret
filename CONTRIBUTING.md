@@ -261,6 +261,7 @@ All areas depend on the same state: a hash over `src/`, `tests/`, `examples/`, `
 | `fuzz-json` | the fuzz target `json` for 180 seconds, with the corpus of the earlier runs and the seeds in `fuzz/seeds/json` | nightly, full | varying, cumulative |
 | `fuzz-message` | the fuzz target `message` for 180 seconds, with the corpus of the earlier runs and the seeds in `fuzz/seeds/message` | nightly, full | varying, cumulative |
 | `fuzz-inputs` | the fuzz target `inputs` for 180 seconds, with the corpus of the earlier runs and the seeds in `fuzz/seeds/inputs` | nightly, full | varying, cumulative |
+| `cold-start` | `cargo test --test acceptance cold_start -- --ignored --test-threads 1 --nocapture`: with an empty cache folder of its own the standard library is prepared 29 times, with every setting of a configuration of cargo above the cache that is overruled, refused or that cargo fails at; about 9 minutes on the Linux machine | nightly, full | deterministic |
 | `package` | `cargo package --allow-dirty --target-dir target/verify` | nightly, full | deterministic |
 
 ### Profiles
@@ -351,6 +352,7 @@ measured with `measure.py` itself.
 | Translation or interpreter (`Lowering`, `Machine`) | `quick`, then `nightly` for `random-deep`, which runs every case of the catalogues of arithmetic and of calls, every file of the compiler's suite and every file of `tests/review/` |
 | Analysis processes, their limit or the cache (`Worker`, `Workers`, `Workshop`) | `quick`, then the measurement `endurance` |
 | The start of the server, the cache folder, or what a test shares with other tests (`Cli`, `Library`, the helpers of `tests/acceptance.rs`) | `quick`, then the tests once with an empty cache folder, as a first start meets it: `target/tmp/cache` removed, then `cargo test`. `full` does this only in a copy that is new |
+| The preparation of the standard library (`Library::cargo`, `Library::configured`, `Library::build`, `Larder`) | `quick`, then `cold-start` before the push: `quick` runs with a warm cache and does not prepare the library. On 2026-12-16 a commit that refused every preparation passed `quick` and was pushed |
 | `rust-toolchain.toml` or `Cargo.lock` | all earlier results are invalid (the hash changes): `full` |
 | New `unsafe`, atomics or `UnsafeCell` | would be new in the project. `testctl.py` finds them in `src/` and reports every run as incomplete until core cases run under Miri or a Loom model exists |
 
@@ -1640,6 +1642,102 @@ and a fixed case as well.
     toolchain named them. `util` stays refused there, a library of its own on a Mac, until a run
     shows a function of it. A call of a function of such a library is what it was, a 501 when it
     is reached.
+- **0.1.19 writes `Cargo.lock` as `cargo run` does** (coordinator, 2026-12-16). When the lockfile
+  does not fit `Cargo.toml`, or is missing, Rusterpret lets cargo resolve offline in its private
+  copy of the manifests and writes the result beside `Cargo.toml`: after every refusal that comes
+  before cargo, only when the bytes differ, through a temporary file in the served folder and a
+  rename, never while a session of the playground asks, and `describe` names the file under
+  `dependencies.written`. The test compares the file byte for byte with the one `cargo run
+  --offline` writes in a twin of the project. When the lockfile needs the network the answer
+  stays the loud one and no file appears. One protection has no test: when cargo leaves the
+  lockfile as it is after the frozen call named it stale, nothing is written and the first
+  report stays; that state could not be produced. The rule for the order has two halves
+  (coordinator, 2026-12-16, after the review of `266200d`):
+  - **Before the file is written** comes every refusal that keeps cargo from reading or writing
+    outside the served folder or from starting a program: the sort and the size of the files of
+    cargo, flags, `paths`, `include`, a way out of the folder, a workspace in a folder above
+    (asked with `cargo metadata --no-deps`), a `Cargo.lock` that is a link (501) or may not be
+    written or read (500, as natively).
+  - **After it** may come a 501 for what Rusterpret cannot run yet (`[lints]`, a build script, a
+    procedural macro). The lockfile stays, because `cargo run` writes it in that project as
+    well, and it is not taken back: that would be a second race and a state cargo never makes.
+  Rusterpret holds no lock of the package: it compares the file once more before the rename,
+  and an editor that saves in between loses its change.
+- **`--cargo-limit`** (coordinator, 2026-12-16): a call of cargo ends after 600 s unless the
+  option sets another time. The requests that waited are told so, the result is not kept and the
+  next request prepares again. `--analysis-limit` still ends only the wait of a request.
+- **What stands in the place of a file of cargo** (coordinator, 2026-12-16). `Crates::sorted`
+  gives every sort a mark of its own, with the error code: missing, a file, a special file, a
+  folder, larger than 16 MiB, not readable, a link that leads nowhere or to itself. Every change
+  between two sorts is a new state, so the removal of a folder is followed without a restart.
+  The answers follow one rule with two halves:
+  - **The project's own cargo.** Where native cargo fails as well (a folder in the place of a
+    file, a syntax error, a file that cannot be read), the answer is 500 `diagnostic` with the
+    path and cargo's reason, because `cargo run` of the page fails the same way. What cargo takes
+    natively and Rusterpret does not support on purpose is 501 with the name and the reason: a
+    named pipe or another special file, a file larger than 16 MiB, `include` in a configuration,
+    `paths`, `[patch]` and `[replace]`, a directory source with what is no file. A cargo that
+    fails for another reason or runs into a limit is 503.
+  - **The preparation of the standard library.** Every obstacle in a configuration of cargo
+    above the folder of the cache is 501 with the path and the reason, also a folder, a syntax
+    error and a file that cannot be read: natively the page is not touched by it, only
+    Rusterpret's own preparation cannot run. When the same file meets both ways, a project with
+    a `Cargo.toml` answers by the first half.
+- **The standard library does not depend on a configuration of cargo** (coordinator,
+  2026-12-16, after a finding of the debugger on a Mac). cargo for the standard library runs in
+  the folder of the cache and reads, as cargo always does, every `.cargo/config.toml` in a
+  folder above it, which with the cache at its usual place is also `~/.cargo/config.toml`. Up
+  to 0.1.18 a wrapper and a linker named there ran, a profile named there built another library,
+  and a broken configuration ended the server before it listened. Since 0.1.19 that cargo runs
+  behind the guard and Rusterpret reads those configurations first. Each key belongs to one of
+  three groups:
+  - **Overruled,** because a setting of higher rank is given with the call: `build.rustc-wrapper`
+    and `build.rustc-workspace-wrapper` (emptied in the environment), `build.rustc`,
+    `build.rustflags` and `target.*.rustflags` (`RUSTC` and `RUSTFLAGS` of the environment),
+    `build.target` and `build.target-dir` (options of the call), `target.<host>.linker`
+    (`CARGO_TARGET_<HOST>_LINKER=cc`), the keys of `profile.release` `opt-level`, `debug`,
+    `debug-assertions`, `overflow-checks`, `lto`, `panic`, `incremental`, `codegen-units`,
+    `strip` and `rpath` (`CARGO_PROFILE_RELEASE_*`, set to the values a release build has by
+    itself), a switch of `[unstable]` that is true or false (set to false), and the source that
+    replaces crates.io (a source of the name `rusterpret-std`, given with the call). The
+    environment is emptied but for `PATH`, `HOME`, `TMPDIR`, `SDKROOT` and `DEVELOPER_DIR`, which
+    the linker of the host needs to be found; the preparation is offline and from the toolchain,
+    so no variable of a proxy, of rustup or of cargo is needed.
+  - **Without effect on what is built:** `build.jobs`, `build.rustdoc`, `build.rustdocflags`,
+    `build.incremental`, `build.dep-info-basedir`, `target.*.runner`,
+    `profile.release.split-debuginfo`, profiles other than `release`, and the tables `alias`,
+    `term`, `net`, `http`, `registries`, `registry`, `cargo-new`, `credential-alias`, `doc`,
+    `future-incompat-report` and `install`, and a table of `source` under another name than
+    `rusterpret-std`.
+  - **Refused,** because nothing given with the call outranks it: every other key, among them
+    `[env]`, `paths`, `[patch]`, `include`, a linker in a table `target.'cfg(..)'`, an override
+    of a package or `build-override` in `profile.release`, a switch of `[unstable]` with another
+    value than true or false, a table `source.rusterpret-std`, which could lead the source of the
+    standard library elsewhere, and a configuration file that is no regular file or larger than
+    16 MiB. The preparation is refused with the file or the key and the way out: take the
+    setting away or set `RUSTERPRET_CACHE` to a folder with no configuration above it.
+  Before anything is built, `cargo check --unit-graph` gives cargo's plan, and a package that
+  would come from another place than the sources of the toolchain refuses the preparation; the
+  source file of every unit and the two folders are resolved with `canonicalize` first, because
+  cargo keeps a `..` of a configuration in the path. The criterion of the preparation
+  (coordinator, 2026-12-17, after the review of `f4f4e5c`): it reads no file above the folder of
+  the cache with an effect on what is built, and it writes nothing outside that folder. The
+  helper project carries `[workspace]`, so the search of cargo for a workspace ends at it; before
+  that a `Cargo.toml` above the cache could take it as a member, override the profile of a
+  package and get a `Cargo.lock` written beside itself. The test compares the library and the
+  list of the files above the cache. It is not shown with a trace of the calls of the system that
+  no other file above the cache is read. Two limits stay: the configuration in Rusterpret's own
+  cargo home below the cache is not looked at beforehand, and cargo reads the configuration three
+  times, for the settings, the plan and the build, so a change between them is not noticed.
+  The server listens all the same, every page answers with the reason, and the next request
+  prepares again. The playground ends at its start with the reason and an exit code other than
+  0: an operator should not open a service without a standard library to visitors. The test of
+  the cold start prepares the library with each overruled setting and compares every file of it
+  with the library of a run without a configuration. Against 0.1.18 the calls of rustc differ
+  in two additions in all 31 units, `-C linker=cc` and `-C codegen-units=16`
+  (`research/2026-12-16-0.1.19/units.txt`). A page that answers differently with the library of
+  a foreign profile was looked for in 19 cases on 0.1.18 and not found
+  (`effect-0.1.18.txt` there).
 - Several threads work on the project. The working folder on the Linux machine is the meeting point:
   it holds `main` and is clean after every release. Each thread develops on a branch of its own in a worktree
   of its own, and only one thread at a time releases. Heavy runs (the benchmark, the endurance
@@ -2420,26 +2518,35 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   `Cargo.toml` in a folder above the served one is read by cargo's search for a workspace; and
   nothing of 0.1.18 has run on a Mac, where `pthread` and `dl` are now taken and the native side
   of two tests was written from the debugger's report.
-- **0.1.19: dependency updates and the cache.** First case: the lockfile after a new version of a
-  local library (see the plan).
-- **0.1.19: a limit of its own for cargo** (coordinator, 2026-12-16). `--analysis-limit` ends
-  the wait of a request and not cargo, because a first preparation of large dependencies may take
-  longer and goes on for the next request. A cargo that hangs therefore stays until the next
-  state of the project or the end of the server. A separate, much longer limit for a call of
-  cargo ends it.
-- **0.1.19, found by the delta review of 0.1.18 and not new** (`research/2026-12-16-0.1.18-delta/`):
-  an `include` in a configuration of cargo leads cargo to a file that is not looked at; a pipe or
-  a device there holds cargo (503, the server answers on, nothing left after its end), and with
-  `/dev/zero` cargo reads without an end, its memory not measured. Refuse `include` before cargo
-  or look at its targets, with the limit for cargo. And a very large watched file: 400 MB as
-  `.cargo/config.toml` gave 500 after 50 s in spite of the limit, 2.5 s for every further answer
-  and a server of 1,230 MB, because `Crates::inputs` reads and hashes it at every request; not
-  run with 0.1.17. A limit of size for watched files.
-- **Files cargo reads that Rusterpret does not look at.** Since 0.1.18 a `Cargo.toml`, a
-  `Cargo.lock` and a configuration file of cargo that is no regular file is refused before cargo
-  runs. Not looked at: what a configuration leads cargo to, such as the folders of a directory
-  source, where a named pipe as the `Cargo.toml` of a package holds cargo; the tests of the guard
-  use exactly that. The guard ends such a cargo with the server.
+- **Left open by 0.1.19:**
+  - `include` in a configuration of cargo is refused with 501, though cargo takes it natively.
+    To take it: resolve the files it names, look at each as at the fixed names, watch them, and
+    then allow it.
+  - A directory source is looked at for the manifest and the list of checksums of each package.
+    Other sources a configuration leads cargo to (a local registry, a registry of another
+    address) are not looked at; `--cargo-limit` and the guard end a cargo that hangs there.
+  - A linker in a table `target.'cfg(..)'` above the cache refuses the preparation of the
+    standard library, because its rank against the table of the host was not shown.
+  - A socket in the place of a file of cargo was not run: the path of the test folder was too
+    long to bind one.
+  - The protection against a lockfile cargo leaves as it is has no test (see the decisions).
+  - On a Mac only the cases of the debugger ran, by hand; the tests of 0.1.19 ran on Linux.
+  - One protection of 0.1.19 has no test that turns red without it: that a lockfile which cannot
+    be read is not taken for a missing one (the check of the rights catches the same case).
+  - A workspace above the cache whose `members` cargo cannot load (for example
+    `["elsewhere/*"]`) is refused with 501 and the reason "a manifest names a workspace or a
+    member outside the served folder", though the manifest of the project names nothing of the
+    kind: `Crates::traced` takes the paths after "failed to read" for paths beyond the served
+    folder also when they lie above the cache. The message of the case of the cache, with the
+    advice to set `RUSTERPRET_CACHE`, belongs there; `cargo run` runs the project. Found by the
+    delta round of the independent review (`research/2026-12-16-0.1.19-review-2/`).
+  - Only read by the independent review, not run: a lockfile of another owner, and the two
+    moments between a check and the call of cargo that follows it (the plan of the standard
+    library and its build, the look at a lockfile and its writing).
+  - While the preparation of the standard library fails at `--cargo-limit`, every request tries
+    it again and waits up to that limit, one after the other. It should wait `--analysis-limit`
+    at most while the preparation goes on in the background, as for the dependencies of a project.
+    Only something that hangs in Rusterpret's own preparation leads there.
 - **0.1.20: cargo's calls of the compiler through Rusterpret,** decided by the coordinator on
   2026-12-05 for 0.1.18 and moved on 2026-12-15. Rusterpret is `RUSTC_WRAPPER` for every unit:
   it appends its own two settings
