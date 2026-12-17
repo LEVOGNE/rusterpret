@@ -641,23 +641,23 @@ configuration is not used.
 **Whom this trusts.** Without the interface for programs, Rusterpret prepares the dependencies on
 the same trust as your own `cargo build`: with your environment and your configuration of cargo,
 which can still set `[patch]`, `[source]`, `paths`, `include` and `build-dir` for the preparation.
-The values of `[env]` do not reach the analysis of a page or a library: a name from `[env]` that a
-page or library asks for with `env!` or `option_env!` is answered with 501, and while the interface
-is on it is absent, as with `rustc` alone, so that no answer tells a program which names your
-configuration sets. While the interface is on, it guards against what a program that drives it or a
-page can write, which is the files without a dot in the served folder: they can write `Cargo.toml`,
-but no `.cargo` folder, cargo gets no environment but `PATH`, `HOME` and `TMPDIR`, and a setting of
-`[unstable]` that is not true or false is refused. The message of cargo then reaches neither the
-answer nor the log of the interface, because cargo quotes the files it reads, also a `Cargo.toml`
-outside the served folder that a path dependency names; the answer names the kind of the failure and
-the file in the cache folder where you find the message. With `--api` or `rusterpret mcp` the server
-does not start when the served folder lies inside its cache folder, or its cache folder inside the
-served folder below a first name without a dot; below a first name with a dot, as `.cache` when you
-serve your home folder, the cache stays out of reach of the interface and of a page. Nor does it
-start when the path of its cache folder leads through a folder or a link in the visible part of the
-served folder, because a program could then decide where the next start puts the cache. Set
-`RUSTERPRET_CACHE` then. A session of the playground prepares no dependencies and answers a
-`Cargo.toml` as not supported there. A server that serves one file reads no `Cargo.toml`.
+Without the interface, a name from `[env]` reaches a page or a library that asks for it with `env!`
+or `option_env!`, as natively. While the interface is on it is absent, as with `rustc` alone, so
+that no answer tells a program which names your configuration sets. While the interface is on, it
+guards against what a program that drives it or a page can write, which is the files without a dot
+in the served folder: they can write `Cargo.toml`, but no `.cargo` folder, cargo gets no environment
+but `PATH`, `HOME` and `TMPDIR`, and a setting of `[unstable]` that is not true or false is refused.
+The message of cargo then reaches neither the answer nor the log of the interface, because cargo
+quotes the files it reads, also a `Cargo.toml` outside the served folder that a path dependency
+names; the answer names the kind of the failure and the file in the cache folder where you find the
+message. With `--api` or `rusterpret mcp` the server does not start when the served folder lies
+inside its cache folder, or its cache folder inside the served folder below a first name without a
+dot; below a first name with a dot, as `.cache` when you serve your home folder, the cache stays out
+of reach of the interface and of a page. Nor does it start when the path of its cache folder leads
+through a folder or a link in the visible part of the served folder, because a program could then
+decide where the next start puts the cache. Set `RUSTERPRET_CACHE` then. A session of the playground
+prepares no dependencies and answers a `Cargo.toml` as not supported there. A server that serves one
+file reads no `Cargo.toml`.
 
 ## Your own libraries
 
@@ -738,18 +738,22 @@ page and is left alone, as `cargo run` leaves it.
 What answers 501, not supported yet: a workspace with members, a library reached through a link
 inside the served folder, a library named by an absolute path while the interface for programs is
 on, and, as before, a library with a build script or one that is a procedural macro, because cargo
-or the compiler would run their code natively. A path that leads out of the served folder,
-directly or through a link, is refused before cargo opens anything there. While the interface for
-programs is on, a library below a name with a dot is refused as well, and a refusal names no
-package of a local library. A page or a library that asks with `env!` or `option_env!` for a
-variable cargo sets for a package, such as `CARGO_PKG_NAME`, or without the interface a name from
-`[env]` of the configuration of cargo, is answered with 501 that names the variable. Flags for the
-compiler are answered with 501 as well, with the name of the setting: `build.rustflags` or
-`target.<…>.rustflags` in a configuration of cargo, `RUSTFLAGS` and its relatives in the
-environment of the server, and a `build.target` for another machine. The same holds for `[lints]`
-in the `Cargo.toml` of the project or of a library it compiles, whose levels are not applied yet,
-and for `[patch]` and `[replace]` in a `Cargo.toml` or a configuration of cargo, which are refused
-before cargo opens the place they name.
+or the compiler would run their code natively. A path that leads out of the served folder, directly
+or through a link, is refused before cargo opens anything there. While the interface for programs is
+on, a library below a name with a dot is refused as well, and a refusal names no package of a local
+library. A page or a library that asks with `env!` or `option_env!` for a variable cargo sets for a
+package, such as `CARGO_PKG_NAME`, gets the value `cargo run` gives it, and without the interface a
+name from `[env]` of the configuration of cargo as well; a variable that cargo and the toolchain set
+for the build itself, such as `LD_LIBRARY_PATH`, is answered with 501 that names it. Since 0.1.20
+ten flags for the compiler are taken as `cargo run` takes them, from `build.rustflags` or
+`target.<…>.rustflags` in a configuration of cargo and from `RUSTFLAGS` and its relatives in the
+environment of the server: `--cfg`, `--check-cfg`, the lint levels `-A`, `-W`, `-D`, `-F` and
+`--force-warn`, `--cap-lints`, `-C overflow-checks` and `-C debug-assertions`. Every other flag is
+answered with 501 that names the setting and the flag, as is a `build.target` for another machine,
+and while the interface is on every flag in the environment of the server. The levels of `[lints]`
+in the `Cargo.toml` of the project or of a library it compiles apply as `cargo run` applies them.
+`[patch]` and `[replace]` in a `Cargo.toml` or a configuration of cargo are refused before cargo
+opens the place they name.
 
 A library compiled before and taken over brings its warnings at every preparation, in
 `diagnostics` and in the log of the server, as `cargo run` shows them every time, and the limits of
@@ -1224,11 +1228,10 @@ it to read what you never showed it. So while the interface is on, with `--api` 
   not read it, also when a link inside the folder leads there, and the diagnostic ends with the
   files that were not read. The sources of the standard library stay readable, because
   diagnostics quote them,
-- the analysis runs with an empty environment, so `option_env!` finds nothing and `env!` does not
-  compile. A name that `[env]` of a configuration of cargo sets is no exception: it is not set
-  there, and the answer is the one for any other name. In a project, a variable of cargo's own
-  list, such as `CARGO_PKG_NAME`, is answered with 501 that names it in both modes, and without
-  the interface a name from `[env]` is as well,
+- the analysis of a single file runs with an empty environment, so `option_env!` finds nothing and
+  `env!` does not compile. In a project it runs with the variables cargo gives the package, such as
+  `CARGO_PKG_NAME`, and nothing else of the environment: a name that `[env]` of a configuration of
+  cargo sets is not set there, and the answer is the one for any other name,
 - a running page reaches with `std::fs` only the same files: the served file alone when one file
   is served, and otherwise no path with a part that starts with a dot. Another path ends the request
   with 501, as a path outside the folder does, and so does a listing that reaches such a name, and a
@@ -1544,13 +1547,11 @@ English.
   how much was left out.
 - A parameter of `run` or `post` of a 128-bit integer type, or of type `&mut str`, ends the request
   with 501.
-- The page of a project and its local libraries are compiled by Rusterpret, not by cargo, and two
-  things cargo gives a crate do not reach them yet. Flags for the compiler are not applied: a
-  project whose configuration of cargo sets `rustflags`, or whose server runs with `RUSTFLAGS`, is
-  answered with 501 that names the setting, where 0.1.17 answered 200 with `cfg!(fast)` false. And
-  the levels of `[lints]` are not applied: a `Cargo.toml` with `[lints]` is answered with 501,
-  where 0.1.17 answered 200 for a page that cargo stops with the lint. A later version takes both
-  from the calls of the compiler that cargo makes itself.
+- The page of a project and its local libraries are compiled by Rusterpret, not by cargo, with the
+  settings cargo gives them in its own calls of the compiler. Of the flags for the compiler ten are
+  taken, see [Your own libraries](#your-own-libraries); a project that sets another one is answered
+  with 501 that names it, and so is every flag in the environment of the server while the interface
+  is on.
 - A page reaches only the files below the served folder, and while the interface for programs is
   on, only those the interface reaches. Every path is used through open folders, by the calls of a
   page, by the operations of the interface, by the delivery of a file and by the compiler while the
@@ -1620,13 +1621,12 @@ English.
   the served folder below a first name without a dot, as `~/Library/Caches/rusterpret` on macOS does
   when the home folder itself is served; `RUSTERPRET_CACHE` names another folder then. What cargo
   checked stays in the cache folder, in a folder for each project. None of this has run on a Mac.
-- Three things cargo gives a package natively do not reach a page or a local library yet: the
-  levels of `[lints]` in `Cargo.toml` and the rustflags of a configuration of cargo and of the
-  environment, each of which refuses the project with 501 and its name;
-  and the environment cargo sets for a package, such as `CARGO_PKG_NAME`, and the names of `[env]`
-  of its configuration, which `env!` and `option_env!` in a project answer with 501; while the
-  interface is on a name of `[env]` is absent instead. A later version takes all three from
-  cargo's own calls of the compiler.
+- Since 0.1.20 a page and a local library get from cargo's own calls of the compiler what cargo
+  gives a package natively: the levels of `[lints]` in `Cargo.toml`, ten flags for the compiler from
+  a configuration of cargo and from the environment, and the environment cargo sets for a package,
+  such as `CARGO_PKG_NAME`. A name of `[env]` of its configuration reaches the code without the
+  interface and is absent while it is on. A flag outside the ten refuses the project with 501 and
+  its name.
 - When `Cargo.lock` is missing or does not fit `Cargo.toml`, for example after the version of a
   local library changed, Rusterpret writes it as `cargo run` does, without the network. When the
   lockfile needs a package that is not in the cargo home, it answers 500, names
@@ -1654,9 +1654,9 @@ English.
   to a folder with no configuration of cargo in a folder above it. A `Cargo.toml` above the cache
   has no say either: the helper project of the preparation is a workspace of its own, and a
   project whose copy in the cache a workspace above would take as a member is answered with 501.
-- `[lints]`, `[patch]` and `[replace]` are found by the heads of the tables and the keys of the
-  `Cargo.toml`, in every spelling, not by a search for the word: a dependency that is itself named
-  `patch`, `replace` or `lints` runs. A `Cargo.toml` whose form Rusterpret cannot follow is refused.
+- `[patch]` and `[replace]` are found by the heads of the tables and the keys of the `Cargo.toml`,
+  in every spelling, not by a search for the word: a dependency that is itself named `patch`,
+  `replace` or `lints` runs. A `Cargo.toml` whose form Rusterpret cannot follow is refused.
 - `panic = "abort"` in a profile is answered with 501. The page takes `overflow-checks` and
   `debug-assertions` from the profile of its package, as a local library does.
 - Installing needs the Rust toolchain manager, 1.0 to 1.5 GB for the pinned toolchain, and 15 seconds
