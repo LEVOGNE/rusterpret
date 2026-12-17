@@ -5432,7 +5432,6 @@ impl Stock {
                 options: Vec::new(),
                 shipped: Vec::new(),
                 locals: Vec::new(),
-                project: false,
                 environment: Vec::new(),
             },
             library,
@@ -9931,9 +9930,10 @@ struct Local {
     crate_name: String,
     arguments: Vec<String>,
     uses: Vec<Use>,
+    environment: Vec<String>,
 }
 
-wire!(struct Local { name, path, source, crate_name, arguments, uses });
+wire!(struct Local { name, path, source, crate_name, arguments, uses, environment });
 
 struct Job {
     path: String,
@@ -9945,11 +9945,10 @@ struct Job {
     options: Vec<String>,
     shipped: Vec<String>,
     locals: Vec<Local>,
-    project: bool,
     environment: Vec<String>,
 }
 
-wire!(struct Job { path, source, root, within, held, edition, options, shipped, locals, project, environment });
+wire!(struct Job { path, source, root, within, held, edition, options, shipped, locals, environment });
 
 impl Job {
     const EDITION: &'static str = "2024";
@@ -10039,7 +10038,6 @@ struct Frontend {
     lowered: Option<Result<Program, Vec<Finding>>>,
     checked: Checked,
     stock: Stock,
-    project: bool,
     environment: Vec<String>,
     asked: Option<String>,
 }
@@ -10150,7 +10148,6 @@ impl Frontend {
             lowered: None,
             stock: std::mem::take(stock),
             checked: std::mem::take(checked),
-            project: job.project,
             environment: job.environment.clone(),
             asked: None,
         };
@@ -10203,10 +10200,11 @@ impl Frontend {
             notices = Notices::default();
         }
         let outcome = match (compiled, frontend.lowered) {
-            (Ok(_), _) if frontend.asked.is_some() => Outcome::Rejected(
-                Trouble::Unsupported,
-                Environment::refusal(path, frontend.asked.as_deref().unwrap_or_default()),
-            ),
+            (Ok(_), _) if frontend.asked.is_some() => {
+                let (trouble, report) =
+                    Environment::outcome(path, frontend.asked.as_deref().unwrap_or_default());
+                Outcome::Rejected(trouble, report)
+            }
             (Ok(Ok(())), Some(Ok(program))) => {
                 if !report.is_empty() {
                     eprint!("{report}");
@@ -10279,10 +10277,7 @@ impl Callbacks for Frontend {
     }
 
     fn after_expansion<'tcx>(&mut self, _compiler: &Compiler, tcx: TyCtxt<'tcx>) -> Compilation {
-        self.asked = self
-            .project
-            .then(|| Environment::asked(tcx, true, &self.environment))
-            .flatten();
+        self.asked = Environment::strayed(tcx, &self.environment, &[]);
         match self.asked {
             Some(_) => Compilation::Stop,
             None => Compilation::Continue,
@@ -10406,7 +10401,9 @@ impl Unbuilt {
 struct Crafted {
     arguments: Vec<String>,
     environment: Vec<String>,
+    other: Vec<String>,
     shipped: Vec<String>,
+    apart: bool,
     used: Vec<u64>,
     number: u64,
     seen: Vec<Seen>,
@@ -10495,7 +10492,8 @@ impl Workbench {
         let earlier = self.crafted.get(&local.source);
         if let Some(earlier) = earlier.filter(|earlier| {
             earlier.arguments == given
-                && earlier.environment == job.environment
+                && earlier.environment == local.environment
+                && earlier.other == job.environment
                 && earlier.shipped == job.shipped
                 && earlier.used == numbers
                 && earlier.file.is_file()
@@ -10510,6 +10508,7 @@ impl Workbench {
                 .absorb(earlier.notices.clone());
             return Ok((earlier.file.clone(), earlier.seen.clone()));
         }
+        let apart = earlier.is_some_and(|earlier| earlier.apart);
         let mark = self.mark();
         if let Err(error) = fs::create_dir_all(&self.folder) {
             let report = format!(
@@ -10529,67 +10528,65 @@ impl Workbench {
             String::from("--out-dir"),
             self.folder.display().to_string(),
         ]);
-        let own: Arc<Mutex<Notices>> = Arc::default();
-        let mut crafter = Crafter {
+        let craft = Craft {
+            arguments,
             root: job.root.clone(),
             within: job.within.clone(),
             shipped: job.shipped.clone(),
-            sources: Sources::default(),
-            diagnostics: Diagnostics::default(),
-            noted: Arc::clone(&own),
-            environment: job.environment.clone(),
-            asked: None,
+            environment: local.environment.clone(),
+            other: job.environment.clone(),
         };
-        let compiled = panic::catch_unwind(AssertUnwindSafe(|| {
-            rustc_driver::catch_fatal_errors(|| {
-                rustc_driver::compiler_entrypoint(&arguments, &mut crafter)
-            })
-        }));
-        let mut report = crafter.diagnostics.take();
-        let refused = crafter.sources.refused();
-        if !refused.is_empty() {
-            let _ = write!(
-                report,
-                "\nrusterpret: while the interface for programs is on, the compiler sees only files that interface can read. It was not shown: {}\n",
-                refused.join(", ")
-            );
-        }
-        let seen = crafter.sources.take();
-        let notices = std::mem::take(&mut *own.lock().unwrap_or_else(PoisonError::into_inner));
         let written = self.written(&local.crate_name, &mark);
-        let succeeded = matches!(compiled, Ok(Ok(()))) && crafter.asked.is_none();
+        let first = match apart {
+            true => None,
+            false => Some(craft.run()).filter(|attempt| {
+                attempt.strayed.is_empty() || Environment::plumbing(&attempt.strayed)
+            }),
+        };
+        let (attempt, apart) = match first {
+            Some(attempt) => (attempt, false),
+            None => {
+                for file in &written {
+                    let _ = fs::remove_file(file);
+                }
+                (craft.apart(), true)
+            }
+        };
+        let seen = attempt.seen;
+        let succeeded = attempt.state == Craft::COMPILED && attempt.strayed.is_empty();
         if !succeeded || !written[0].is_file() {
             for file in &written {
                 let _ = fs::remove_file(file);
             }
         }
-        if let Some(name) = &crafter.asked {
+        if !attempt.strayed.is_empty() {
             let place = format!("the local library {}", local.path);
-            return Err(Unbuilt::new(
-                Trouble::Unsupported,
-                Environment::refusal(&place, name),
-                seen,
-                false,
-            ));
+            let (trouble, report) = Environment::outcome(&place, &attempt.strayed);
+            return Err(Unbuilt::new(trouble, report, seen, false));
         }
+        let notices = attempt.notices;
         noted
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .absorb(notices.clone());
+        let report = attempt.report;
         let [file, _] = written;
-        match compiled {
-            Ok(Ok(())) if file.is_file() => {
+        match attempt.state {
+            Craft::COMPILED if file.is_file() => {
                 if !report.is_empty() {
                     eprint!("{report}");
                 }
+                let number = self.turns;
                 let replaced = self.crafted.insert(
                     local.source.clone(),
                     Crafted {
                         arguments: given,
-                        environment: job.environment.clone(),
+                        environment: local.environment.clone(),
+                        other: job.environment.clone(),
                         shipped: job.shipped.clone(),
+                        apart,
                         used: numbers,
-                        number: self.turns,
+                        number,
                         seen: seen.clone(),
                         file: file.clone(),
                         report,
@@ -10610,7 +10607,7 @@ impl Workbench {
                 }
                 Ok((file, seen))
             }
-            Ok(Ok(())) => Err(Unbuilt::new(
+            Craft::COMPILED => Err(Unbuilt::new(
                 Trouble::Compiler,
                 format!(
                     "rusterpret: the compiler wrote no library for the local library {}.\n\n{report}",
@@ -10619,7 +10616,7 @@ impl Workbench {
                 seen,
                 false,
             )),
-            Ok(Err(_)) => Err(Unbuilt::new(
+            Craft::DIAGNOSED => Err(Unbuilt::new(
                 Trouble::Diagnostic,
                 format!(
                     "rusterpret: the local library {} does not compile.\n\n{report}",
@@ -10628,15 +10625,139 @@ impl Workbench {
                 seen,
                 false,
             )),
-            Err(_) => Err(Unbuilt::new(
+            _ => Err(Unbuilt::new(
                 Trouble::Compiler,
                 format!(
                     "rusterpret: the Rust compiler crashed while compiling the local library {}. A new analysis process serves the next request.\n\n{report}",
                     local.path
                 ),
                 seen,
-                true,
+                !apart,
             )),
+        }
+    }
+}
+
+struct Attempt {
+    state: u8,
+    report: String,
+    seen: Vec<Seen>,
+    notices: Notices,
+    strayed: String,
+}
+
+wire!(struct Attempt { state, report, seen, notices, strayed });
+
+struct Craft {
+    arguments: Vec<String>,
+    root: String,
+    within: String,
+    shipped: Vec<String>,
+    environment: Vec<String>,
+    other: Vec<String>,
+}
+
+wire!(struct Craft { arguments, root, within, shipped, environment, other });
+
+impl Craft {
+    const FLAG: &'static str = "--craft";
+    const COMPILED: u8 = 0;
+    const DIAGNOSED: u8 = 1;
+    const CRASHED: u8 = 2;
+
+    fn run(&self) -> Attempt {
+        let noted: Arc<Mutex<Notices>> = Arc::default();
+        let mut crafter = Crafter {
+            root: self.root.clone(),
+            within: self.within.clone(),
+            shipped: self.shipped.clone(),
+            sources: Sources::default(),
+            diagnostics: Diagnostics::default(),
+            noted: Arc::clone(&noted),
+            environment: self.environment.clone(),
+            other: self.other.clone(),
+            asked: None,
+        };
+        let compiled = panic::catch_unwind(AssertUnwindSafe(|| {
+            rustc_driver::catch_fatal_errors(|| {
+                rustc_driver::compiler_entrypoint(&self.arguments, &mut crafter)
+            })
+        }));
+        let mut report = crafter.diagnostics.take();
+        let refused = crafter.sources.refused();
+        if !refused.is_empty() {
+            let _ = write!(
+                report,
+                "\nrusterpret: while the interface for programs is on, the compiler sees only files that interface can read. It was not shown: {}\n",
+                refused.join(", ")
+            );
+        }
+        let notices = std::mem::take(&mut *noted.lock().unwrap_or_else(PoisonError::into_inner));
+        Attempt {
+            state: match compiled {
+                Ok(Ok(())) => Self::COMPILED,
+                Ok(Err(_)) => Self::DIAGNOSED,
+                Err(_) => Self::CRASHED,
+            },
+            report,
+            seen: crafter.sources.take(),
+            notices,
+            strayed: crafter.asked.unwrap_or_default(),
+        }
+    }
+
+    fn apart(&self) -> Attempt {
+        let failed = |error: io::Error| Attempt {
+            state: Self::CRASHED,
+            report: format!(
+                "rusterpret: a process of its own for the library could not be used: {error}\n"
+            ),
+            seen: Vec::new(),
+            notices: Notices::default(),
+            strayed: String::new(),
+        };
+        let exchanged = || -> io::Result<Attempt> {
+            let mut command = Command::new(std::env::current_exe()?);
+            for (name, _) in Environment::handed(&self.other) {
+                command.env_remove(name);
+            }
+            let mut child = command
+                .envs(Environment::handed(&self.environment))
+                .arg(Self::FLAG)
+                .stdin(Stdio::piped())
+                .stdout(Stdio::piped())
+                .spawn()?;
+            let alone = Craft {
+                arguments: self.arguments.clone(),
+                root: self.root.clone(),
+                within: self.within.clone(),
+                shipped: self.shipped.clone(),
+                environment: self.environment.clone(),
+                other: Vec::new(),
+            };
+            let sent = child
+                .stdin
+                .take()
+                .ok_or_else(|| io::Error::other("no pipe to the process"))
+                .and_then(|input| Packet::of(&alone).send(input));
+            let answer = child
+                .stdout
+                .take()
+                .ok_or_else(|| io::Error::other("no pipe from the process"))
+                .and_then(Packet::receive::<Attempt>);
+            let _ = child.wait();
+            sent.and(answer)
+        };
+        exchanged().unwrap_or_else(failed)
+    }
+
+    fn work() -> ExitCode {
+        let Ok(craft) = Packet::receive::<Craft>(io::stdin().lock()) else {
+            return ExitCode::from(2);
+        };
+        match Packet::of(&craft.run()).send(io::stdout().lock()) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(_) => ExitCode::from(2),
         }
     }
 }
@@ -10657,60 +10778,575 @@ struct Crafter {
     diagnostics: Diagnostics,
     noted: Arc<Mutex<Notices>>,
     environment: Vec<String>,
+    other: Vec<String>,
     asked: Option<String>,
 }
 
 struct Environment;
 
 impl Environment {
-    const GIVEN: [&'static str; 20] = [
-        "CARGO",
+    const WITHHELD: char = '\u{1f}';
+    const PLUMBING: [&'static str; 8] = [
+        "PATH",
+        "LD_LIBRARY_PATH",
+        "DYLD_LIBRARY_PATH",
+        "DYLD_FALLBACK_LIBRARY_PATH",
         "CARGO_MAKEFLAGS",
-        Self::SEARCHED,
-        "CARGO_MANIFEST_DIR",
-        "CARGO_MANIFEST_PATH",
-        "CARGO_PKG_VERSION",
-        "CARGO_PKG_VERSION_MAJOR",
-        "CARGO_PKG_VERSION_MINOR",
-        "CARGO_PKG_VERSION_PATCH",
-        "CARGO_PKG_VERSION_PRE",
-        "CARGO_PKG_NAME",
-        "CARGO_PKG_DESCRIPTION",
-        "CARGO_PKG_HOMEPAGE",
-        "CARGO_PKG_REPOSITORY",
-        "CARGO_PKG_LICENSE",
-        "CARGO_PKG_LICENSE_FILE",
-        "CARGO_PKG_AUTHORS",
-        "CARGO_PKG_RUST_VERSION",
-        "CARGO_PKG_README",
-        "CARGO_CRATE_NAME",
+        "MAKEFLAGS",
+        "MFLAGS",
+        "CARGO_TARGET_DIR",
     ];
-    const PRIMARY: &'static str = "CARGO_PRIMARY_PACKAGE";
-    const SEARCHED: &'static str = if cfg!(target_os = "macos") {
-        "DYLD_FALLBACK_LIBRARY_PATH"
-    } else if cfg!(target_os = "aix") {
-        "LIBPATH"
-    } else {
-        "LD_LIBRARY_PATH"
-    };
 
-    fn asked(tcx: TyCtxt<'_>, primary: bool, configured: &[String]) -> Option<String> {
+    fn pairs(given: &[String]) -> impl Iterator<Item = (&str, &str)> {
+        given.iter().filter_map(|entry| entry.split_once('='))
+    }
+
+    fn given<'a>(given: &'a [String], name: &str) -> Option<&'a str> {
+        Self::pairs(given)
+            .find(|(known, _)| *known == name)
+            .map(|(_, value)| value)
+    }
+
+    fn handed(given: &[String]) -> impl Iterator<Item = (&str, &str)> {
+        Self::pairs(given).filter(|(name, _)| !Self::PLUMBING.contains(name))
+    }
+
+    fn strayed(tcx: TyCtxt<'_>, own: &[String], other: &[String]) -> Option<String> {
         let looked = tcx.sess.env_depinfo.borrow();
         looked
             .iter()
-            .map(|(name, _)| name.as_str())
-            .find(|name| {
-                Self::GIVEN.contains(name)
-                    || (primary && *name == Self::PRIMARY)
-                    || configured.iter().any(|set| set == name)
+            .find(|(name, seen)| {
+                let seen = seen.as_ref().map(|seen| seen.as_str());
+                match Self::given(own, name.as_str()) {
+                    Some(given) => seen != Some(given),
+                    None => {
+                        Self::given(other, name.as_str()).is_some()
+                            || Self::withheld(own, name.as_str())
+                            || (seen.is_some() && Self::plumbing(name.as_str()))
+                    }
+                }
             })
-            .map(str::to_owned)
+            .map(|(name, _)| match Self::withheld(own, name.as_str()) {
+                true => format!("{}{name}", Self::WITHHELD),
+                false => name.to_string(),
+            })
     }
 
-    fn refusal(place: &str, name: &str) -> String {
+    fn withheld(given: &[String], name: &str) -> bool {
+        given.iter().any(|entry| entry == name)
+    }
+
+    fn plumbing(name: &str) -> bool {
+        Self::PLUMBING.contains(&name) || name.starts_with(Self::WITHHELD)
+    }
+
+    fn outcome(place: &str, name: &str) -> (Trouble, String) {
+        if let Some(name) = name.strip_prefix(Self::WITHHELD) {
+            return (
+                Trouble::Unsupported,
+                Frontend::unsupported(
+                    place,
+                    &[Finding {
+                        position: None,
+                        text: format!(
+                            "a question with `env!` or `option_env!` for {name}, which cargo sets for the compiler and a project behind the interface does not get"
+                        ),
+                    }],
+                ),
+            );
+        }
+        match Self::plumbing(name) {
+            true => (
+                Trouble::Unsupported,
+                Frontend::unsupported(
+                    place,
+                    &[Finding {
+                        position: None,
+                        text: format!(
+                            "a question with `env!` or `option_env!` for {name}, which cargo and the toolchain set for the build itself"
+                        ),
+                    }],
+                ),
+            ),
+            false => (Trouble::Compiler, Self::report(place, name)),
+        }
+    }
+
+    fn report(place: &str, name: &str) -> String {
         format!(
-            "rusterpret: {place} asks with env! or option_env! for {name}, which cargo sets for a package it compiles, from its own list or from [env] of its configuration. The environment cargo gives a package is not supported yet; the next version takes it from cargo's own calls of the compiler.\n"
+            "rusterpret: {place} asks with env! or option_env! for {name}, and the analysis did not run with the value cargo gives its package. This is an error of Rusterpret, not of the program.\n"
         )
+    }
+}
+
+#[derive(Clone, Default)]
+struct Record {
+    crate_name: String,
+    arguments: Vec<String>,
+    environment: Vec<String>,
+}
+
+wire!(struct Record { crate_name, arguments, environment });
+
+#[derive(Clone, Copy, PartialEq)]
+enum Standing {
+    Taken,
+    Quiet,
+    Refused,
+}
+
+struct Setting {
+    name: String,
+    value: Option<String>,
+    words: Vec<String>,
+}
+
+impl Setting {
+    const FLAGS: [&'static str; 8] = [
+        "-h",
+        "--help",
+        "-g",
+        "-O",
+        "--test",
+        "-V",
+        "--version",
+        "-v",
+    ];
+    const SHORT: [(&'static str, &'static str); 10] = [
+        ("-L", "-L"),
+        ("-l", "-l"),
+        ("-o", "-o"),
+        ("-A", "--allow"),
+        ("-W", "--warn"),
+        ("-D", "--deny"),
+        ("-F", "--forbid"),
+        ("-C", "--codegen"),
+        ("-Z", "-Z"),
+        ("-j", "--jobs"),
+    ];
+    const LONG: [&'static str; 28] = [
+        "--cfg",
+        "--check-cfg",
+        "--crate-type",
+        "--crate-name",
+        "--edition",
+        "--emit",
+        "--print",
+        "--out-dir",
+        "--explain",
+        "--target",
+        "--allow",
+        "--warn",
+        "--force-warn",
+        "--deny",
+        "--forbid",
+        "--cap-lints",
+        "--codegen",
+        "--extern",
+        "--sysroot",
+        "--error-format",
+        "--json",
+        "--color",
+        "--diagnostic-width",
+        "--remap-path-prefix",
+        "--remap-path-scope",
+        "--jobs",
+        "--jobs-frontend",
+        "--jobs-backend",
+    ];
+    const TAKEN: [&'static str; 13] = [
+        "--edition",
+        "--crate-name",
+        "--crate-type",
+        "--cfg",
+        "--check-cfg",
+        "--allow",
+        "--warn",
+        "--deny",
+        "--forbid",
+        "--force-warn",
+        "--cap-lints",
+        "--extern",
+        "-L",
+    ];
+    const TAKEN_CODEGEN: [&'static str; 4] =
+        ["overflow-checks", "debug-assertions", "panic", "opt-level"];
+    const QUIET: [&'static str; 8] = [
+        "--error-format",
+        "--json",
+        "--color",
+        "--diagnostic-width",
+        "--emit",
+        "--out-dir",
+        "-o",
+        "--target",
+    ];
+    const QUIET_CODEGEN: [&'static str; 15] = [
+        "embed-bitcode",
+        "debuginfo",
+        "metadata",
+        "extra-filename",
+        "incremental",
+        "linker",
+        "linker-flavor",
+        "link-arg",
+        "link-args",
+        "strip",
+        "split-debuginfo",
+        "codegen-units",
+        "rpath",
+        "lto",
+        "prefer-dynamic",
+    ];
+    const QUIET_UNSTABLE: [&'static str; 1] = ["allow-features="];
+    const ASKING: &'static str = "unstable-options";
+
+    fn read(arguments: &[String]) -> Result<(Vec<Setting>, Vec<usize>), String> {
+        let (mut settings, mut inputs) = (Vec::new(), Vec::new());
+        let mut index = 0;
+        while index < arguments.len() {
+            let argument = arguments[index].as_str();
+            index += 1;
+            if argument == "-" || !argument.starts_with('-') {
+                inputs.push(index - 1);
+                continue;
+            }
+            let first = index - 1;
+            if Self::FLAGS.contains(&argument) {
+                settings.push(Setting {
+                    name: argument.to_owned(),
+                    value: None,
+                    words: arguments[first..index].to_vec(),
+                });
+                continue;
+            }
+            if let Some(rest) = argument.strip_prefix("--") {
+                let (name, joined) = match rest.split_once('=') {
+                    Some((name, value)) => (format!("--{name}"), Some(value.to_owned())),
+                    None => (argument.to_owned(), None),
+                };
+                if !Self::LONG.contains(&name.as_str()) {
+                    return Err(name);
+                }
+                let value = match joined {
+                    Some(value) => value,
+                    None => {
+                        index += 1;
+                        arguments.get(index - 1).cloned().ok_or(name.clone())?
+                    }
+                };
+                settings.push(Setting {
+                    name,
+                    value: Some(value),
+                    words: arguments[first..index].to_vec(),
+                });
+                continue;
+            }
+            let Some((short, name)) = Self::SHORT
+                .iter()
+                .find(|(short, _)| argument.starts_with(short))
+            else {
+                return Err(argument.to_owned());
+            };
+            let value = match &argument[short.len()..] {
+                "" => {
+                    index += 1;
+                    arguments
+                        .get(index - 1)
+                        .cloned()
+                        .ok_or((*short).to_owned())?
+                }
+                joined => joined.to_owned(),
+            };
+            settings.push(Setting {
+                name: (*name).to_owned(),
+                value: Some(value),
+                words: arguments[first..index].to_vec(),
+            });
+        }
+        Ok((settings, inputs))
+    }
+
+    fn key(&self) -> String {
+        let value = self.value.as_deref().unwrap_or_default();
+        let name = value.split('=').next().unwrap_or_default();
+        match self.name == "--codegen" {
+            true => name.replace('_', "-"),
+            false => name.to_owned(),
+        }
+    }
+
+    fn standing(&self, asking: bool) -> Standing {
+        let name = self.name.as_str();
+        let known = |list: &[&str], word: &str| list.contains(&word);
+        match name {
+            "-Z" if asking && self.value.as_deref() == Some(Self::ASKING) => Standing::Quiet,
+            "--codegen" if known(&Self::TAKEN_CODEGEN, &self.key()) => Standing::Taken,
+            "--codegen" if known(&Self::QUIET_CODEGEN, &self.key()) => Standing::Quiet,
+            "-Z" if known(
+                &Self::QUIET_UNSTABLE,
+                self.value.as_deref().unwrap_or_default(),
+            ) =>
+            {
+                Standing::Quiet
+            }
+            "-g" | "--print" => Standing::Quiet,
+            "-O" => Standing::Taken,
+            name if known(&Self::TAKEN, name) => Standing::Taken,
+            name if known(&Self::QUIET, name) => Standing::Quiet,
+            _ => Standing::Refused,
+        }
+    }
+
+    fn shown(&self) -> String {
+        match self.name.as_str() {
+            "--codegen" => format!("-C {}", self.key()),
+            "-Z" => format!("-Z {}", self.key()),
+            name => name.to_owned(),
+        }
+    }
+}
+
+struct Shim {
+    folder: PathBuf,
+    copy: PathBuf,
+    owned: Vec<PathBuf>,
+    library: OsString,
+    bare: bool,
+}
+
+impl Shim {
+    const SETTING: &'static str = "RUSTERPRET_CALLS";
+    const LIBRARY: &'static str = "RUSTERPRET_CALLS_LIBRARY";
+    const BARE: &'static str = "RUSTERPRET_CALLS_BARE";
+    const COPY: &'static str = "RUSTERPRET_CALLS_COPY";
+    const OWNED: &'static str = "RUSTERPRET_CALLS_OWNED";
+    const OWN: &'static str = "RUSTERPRET_CALLS";
+    const BASE: &'static str = "base";
+    const RECORDS: &'static str = "records";
+    const REFUSED: &'static str = "refused";
+    const EMPTY: &'static str = "empty.rs";
+    const VERSION: &'static str = "-vV";
+    const OURS: [&'static str; 1] = ["-Zalways-encode-mir"];
+    const EMITTED: [&'static str; 2] = ["dep-info", "metadata"];
+    const SPOKEN: [&'static str; 5] = [
+        "CARGO_PKG_",
+        "CARGO_CRATE_NAME",
+        "CARGO_MANIFEST_DIR",
+        "CARGO_MANIFEST_PATH",
+        "CARGO_PRIMARY_PACKAGE",
+    ];
+
+    fn active() -> Option<Shim> {
+        let folder = PathBuf::from(std::env::var_os(Self::SETTING)?);
+        let library = std::env::var_os(Self::LIBRARY)?;
+        Some(Shim {
+            folder,
+            copy: PathBuf::from(std::env::var_os(Self::COPY)?),
+            owned: std::env::var_os(Self::OWNED)
+                .map(|owned| std::env::split_paths(&owned).collect())
+                .unwrap_or_default(),
+            library,
+            bare: std::env::var_os(Self::BARE).is_some(),
+        })
+    }
+
+    fn refuse(&self, what: &str) -> ExitCode {
+        let note = self.folder.join(Self::REFUSED);
+        let _ = fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(note)
+            .and_then(|mut file| writeln!(file, "{what}"));
+        eprintln!("rusterpret: the compiler was not started: {what}");
+        ExitCode::from(1)
+    }
+
+    fn unfolded(words: Vec<String>) -> io::Result<Vec<String>> {
+        let mut unfolded = Vec::new();
+        for word in words {
+            match word.strip_prefix('@') {
+                Some(file) => unfolded.extend(fs::read_to_string(file)?.lines().map(str::to_owned)),
+                None => unfolded.push(word),
+            }
+        }
+        Ok(unfolded)
+    }
+
+    fn mark(value: &[u8]) -> u64 {
+        let mut hasher = DefaultHasher::new();
+        hasher.write(value);
+        hasher.finish()
+    }
+
+    fn based(folder: &Path, command: &Command, cleared: bool) -> io::Result<()> {
+        let mut base: HashMap<OsString, OsString> = match cleared {
+            true => HashMap::new(),
+            false => std::env::vars_os().collect(),
+        };
+        for (name, value) in command.get_envs() {
+            match value {
+                Some(value) => base.insert(name.to_owned(), value.to_owned()),
+                None => base.remove(name),
+            };
+        }
+        let mut lines = String::new();
+        for (name, value) in base {
+            let _ = writeln!(
+                lines,
+                "{:016x} {:016x}",
+                Self::mark(name.as_encoded_bytes()),
+                Self::mark(value.as_encoded_bytes())
+            );
+        }
+        fs::write(folder.join(Self::BASE), lines)
+    }
+
+    fn base(&self) -> Vec<(u64, u64)> {
+        fs::read_to_string(self.folder.join(Self::BASE))
+            .unwrap_or_default()
+            .lines()
+            .filter_map(|line| {
+                let (name, value) = line.split_once(' ')?;
+                Some((
+                    u64::from_str_radix(name, 16).ok()?,
+                    u64::from_str_radix(value, 16).ok()?,
+                ))
+            })
+            .collect()
+    }
+
+    fn spoken(name: &str) -> bool {
+        Self::SPOKEN
+            .iter()
+            .any(|spoken| name == *spoken || (spoken.ends_with('_') && name.starts_with(spoken)))
+    }
+
+    fn record(&self, crate_name: &str, arguments: &[String]) -> io::Result<()> {
+        let base = self.base();
+        let mut environment = Vec::new();
+        for (name, value) in std::env::vars_os() {
+            let marks = (
+                Self::mark(name.as_encoded_bytes()),
+                Self::mark(value.as_encoded_bytes()),
+            );
+            if base.contains(&marks) {
+                continue;
+            }
+            let (Some(name), Some(text)) = (name.to_str(), value.to_str()) else {
+                return Err(io::Error::other("a variable of cargo that is not UTF-8"));
+            };
+            if name.starts_with(Self::OWN) {
+                continue;
+            }
+            match self.bare && !Self::spoken(name) {
+                true => environment.push(name.to_owned()),
+                false => environment.push(format!("{name}={text}")),
+            }
+        }
+        environment.sort();
+        let record = Record {
+            crate_name: crate_name.to_owned(),
+            arguments: arguments.to_vec(),
+            environment,
+        };
+        let folder = self.folder.join(Self::RECORDS);
+        fs::create_dir_all(&folder)?;
+        let bytes = Packet::of(&record).0;
+        let file = folder.join(format!("{crate_name}-{:016x}", Self::mark(&bytes)));
+        fs::write(file, bytes)
+    }
+
+    fn run(self, given: Vec<OsString>) -> ExitCode {
+        let mut words = Vec::new();
+        for word in given {
+            match word.into_string() {
+                Ok(word) => words.push(word),
+                Err(_) => return self.refuse("an argument of the compiler that is not UTF-8"),
+            }
+        }
+        let member = std::env::var_os(Taken::PLACED).is_some_and(|placed| {
+            let placed = Path::new(&placed);
+            placed.starts_with(&self.copy) || self.owned.iter().any(|own| own == placed)
+        });
+        if words.is_empty() {
+            return self.refuse("a call without a compiler");
+        }
+        let rustc = words.remove(0);
+        if words == [Self::VERSION] {
+            let error = Command::new(&rustc).arg(Self::VERSION).exec();
+            eprintln!("rusterpret: the compiler could not be started: {error}");
+            return ExitCode::from(1);
+        }
+        let Ok(mut arguments) = Self::unfolded(words) else {
+            return self.refuse("a file of arguments that cannot be read");
+        };
+        let (settings, inputs) = match Setting::read(&arguments) {
+            Ok(read) => read,
+            Err(name) => {
+                return self.refuse(&format!(
+                    "the setting {name} of the compiler, which this version does not know"
+                ));
+            }
+        };
+        let values = |wanted: &str| {
+            settings
+                .iter()
+                .filter(|setting| setting.name == wanted)
+                .filter_map(|setting| setting.value.clone())
+                .collect::<Vec<String>>()
+        };
+        let asking = !values("--print").is_empty();
+        if let Some(setting) = settings
+            .iter()
+            .find(|setting| setting.standing(asking) == Standing::Refused)
+        {
+            return self.refuse(&format!(
+                "the setting {} of the compiler, which the analysis does not take over",
+                setting.shown()
+            ));
+        }
+        if !asking {
+            let emitted: Vec<String> = values("--emit")
+                .iter()
+                .flat_map(|emit| emit.split(','))
+                .map(|kind| kind.split('=').next().unwrap_or_default().to_owned())
+                .collect();
+            if values("--crate-type")
+                .iter()
+                .any(|kind| kind == "proc-macro")
+            {
+                return self.refuse("a procedural macro, which the compiler would run natively");
+            }
+            if emitted.is_empty()
+                || emitted
+                    .iter()
+                    .any(|kind| !Self::EMITTED.contains(&kind.as_str()))
+            {
+                return self.refuse(
+                    "a call that makes more than metadata: a program, a build script or anything that is linked",
+                );
+            }
+            let [input] = inputs.as_slice() else {
+                return self.refuse("a call of the compiler with other than one source file");
+            };
+            if member {
+                let crate_name = values("--crate-name").pop().unwrap_or_default();
+                if self.record(&crate_name, &arguments).is_err() {
+                    return self.refuse("a record of the call that could not be written");
+                }
+                arguments[*input] = self.folder.join(Self::EMPTY).display().to_string();
+                arguments.push(String::from("--cap-lints=allow"));
+            }
+        }
+        let mut command = Command::new(&rustc);
+        command.args(&arguments);
+        if !values("--target").is_empty() {
+            command.args(Self::OURS).arg("--sysroot").arg(&self.library);
+        }
+        let error = command.exec();
+        eprintln!("rusterpret: the compiler could not be started: {error}");
+        ExitCode::from(1)
     }
 }
 
@@ -10727,7 +11363,7 @@ impl LintCap {
 
 impl Callbacks for Crafter {
     fn after_expansion<'tcx>(&mut self, _compiler: &Compiler, tcx: TyCtxt<'tcx>) -> Compilation {
-        self.asked = Environment::asked(tcx, false, &self.environment);
+        self.asked = Environment::strayed(tcx, &self.environment, &self.other);
         match self.asked {
             Some(_) => Compilation::Stop,
             None => Compilation::Continue,
@@ -10765,12 +11401,13 @@ struct Worker {
     output: ChildStdout,
     serial: u64,
     bench: PathBuf,
+    given: Vec<String>,
 }
 
 impl Worker {
     const FLAG: &'static str = "--worker";
 
-    fn start(library: &Path, bare: bool, serial: u64) -> io::Result<Worker> {
+    fn start(library: &Path, bare: bool, serial: u64, given: &[String]) -> io::Result<Worker> {
         if cfg!(fuzzing) {
             return Err(io::Error::other("no analysis while fuzzing"));
         }
@@ -10783,6 +11420,7 @@ impl Worker {
                 }
             }
         }
+        command.envs(Environment::handed(given));
         let mut child = command
             .env("RUSTC_ICE", "0")
             .arg(Self::FLAG)
@@ -10798,6 +11436,7 @@ impl Worker {
                 output,
                 serial,
                 bench,
+                given: given.to_vec(),
             }),
             _ => Err(io::Error::other("the analysis process has no pipes")),
         }
@@ -10929,12 +11568,17 @@ impl Workers {
     const SETTING: &'static str = "--analysis-limit";
 
     fn warm(&self) {
-        if let Ok(Some(worker)) = self.take(Instant::now() + self.patience, None) {
+        if let Ok(Some(worker)) = self.take(Instant::now() + self.patience, None, &[]) {
             self.give(worker);
         }
     }
 
-    fn take(&self, deadline: Instant, keeper: Option<u64>) -> io::Result<Option<Worker>> {
+    fn take(
+        &self,
+        deadline: Instant,
+        keeper: Option<u64>,
+        given: &[String],
+    ) -> io::Result<Option<Worker>> {
         let mut pool = self.pool.lock().unwrap_or_else(PoisonError::into_inner);
         loop {
             let known = pool
@@ -10946,7 +11590,7 @@ impl Workers {
                 pool.idle.swap(position, last);
             }
             while let Some(mut worker) = pool.idle.pop() {
-                if worker.alive() {
+                if worker.alive() && worker.given == given {
                     return Ok(Some(worker));
                 }
                 worker.end();
@@ -10957,7 +11601,7 @@ impl Workers {
                 pool.started += 1;
                 let serial = pool.started;
                 drop(pool);
-                return Worker::start(&self.library, !self.within.is_empty(), serial)
+                return Worker::start(&self.library, !self.within.is_empty(), serial, given)
                     .map(Some)
                     .inspect_err(|_| self.lose());
             }
@@ -11007,7 +11651,7 @@ impl Workers {
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .keeper(&job.path);
-        let mut worker = match self.take(deadline, keeper) {
+        let mut worker = match self.take(deadline, keeper, &job.environment) {
             Ok(Some(worker)) => worker,
             Ok(None) => return unserved(&job.path),
             Err(error) => {
@@ -11308,7 +11952,6 @@ impl Workshop {
             options: built.options.clone(),
             shipped: built.shipped.clone(),
             locals: built.locals.clone(),
-            project: built.mark != 0,
             environment: built.environment.clone(),
         }
     }
@@ -11804,12 +12447,6 @@ impl Drop for Scratch {
     }
 }
 
-struct Planned {
-    crate_name: String,
-    arguments: Vec<String>,
-    uses: Vec<Use>,
-}
-
 struct Own {
     id: String,
     name: String,
@@ -11817,17 +12454,14 @@ struct Own {
     manifest: PathBuf,
     library: PathBuf,
     targets: Vec<PathBuf>,
-    declared: Vec<String>,
 }
 
 struct Graph {
-    edition: String,
     direct: Vec<(String, String)>,
     shipped: Vec<String>,
     packages: Vec<String>,
     owned: Vec<Own>,
     spare: Vec<Own>,
-    wanted: Vec<String>,
 }
 
 impl Graph {
@@ -11938,7 +12572,6 @@ impl Graph {
             true => library.ok_or_else(|| format!("{title} has no library to call"))?,
             false => library.unwrap_or_default(),
         };
-        let declared = Self::declared(found);
         Ok(Own {
             id: Self::text(found.get("id")),
             name,
@@ -11946,20 +12579,7 @@ impl Graph {
             relative,
             library,
             targets,
-            declared,
         })
-    }
-
-    fn declared(found: &Json) -> Vec<String> {
-        let mut declared: Vec<String> = found
-            .get("features")
-            .and_then(Json::members)
-            .unwrap_or_default()
-            .iter()
-            .map(|(feature, _)| feature.clone())
-            .collect();
-        declared.sort();
-        declared
     }
 
     fn library(target: &Json) -> bool {
@@ -11992,7 +12612,6 @@ impl Graph {
             manifest,
             library: library.clone(),
             targets: vec![library],
-            declared: Self::declared(top),
         })
     }
 
@@ -12063,7 +12682,7 @@ impl Graph {
         let real = |path: &Path| fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
         let grounds = (real(root), real(served));
         let (mut findings, mut shipped, mut named) = (Vec::new(), Vec::new(), Vec::new());
-        let (mut owned, mut wanted, mut spare) = (Vec::new(), Vec::new(), Vec::new());
+        let (mut owned, mut spare) = (Vec::new(), Vec::new());
         let mut say = |finding: String| {
             if !findings.contains(&finding) {
                 findings.push(finding);
@@ -12205,13 +12824,6 @@ impl Graph {
                         Ok(own) => owned.push(own),
                         Err(finding) => say(finding),
                     }
-                    for dependency in Self::items(node(id), "deps") {
-                        let normal = Self::kinds(dependency).any(|kind| kind.is_none());
-                        let used = Self::text(dependency.get("pkg"));
-                        if normal && !pathed(&used) && !wanted.contains(&used) {
-                            wanted.push(used);
-                        }
-                    }
                 }
                 Some(source) if !Self::CRATES_IO.contains(&source) => {
                     say(format!(
@@ -12240,19 +12852,12 @@ impl Graph {
                 )
             })
             .collect();
-        for (_, id) in &direct {
-            if !pathed(id) && !wanted.contains(id) {
-                wanted.push(id.clone());
-            }
-        }
         Ok(Graph {
-            edition: Self::text(top.get("edition")),
             direct,
             shipped,
             packages: named,
             owned,
             spare,
-            wanted,
         })
     }
 }
@@ -12267,6 +12872,7 @@ struct Crates {
     above: Vec<PathBuf>,
     limit: Duration,
     owned: Mutex<Vec<PathBuf>>,
+    unwrapped: Mutex<bool>,
     plain: Arc<Built>,
     yard: Mutex<Yard>,
     ready: Condvar,
@@ -12276,17 +12882,15 @@ struct Crates {
 impl Crates {
     const MANIFEST: &'static str = "Cargo.toml";
     const DISCOVERED: [&'static str; 2] = ["build.rs", "src/lib.rs"];
-    const ABORTING: &'static str = "the profile sets panic = \"abort\", which is not supported yet";
-    const PAGED: [(&'static str, &'static str); 2] = [
-        ("debug-assertions", "debug_assertions"),
-        ("overflow-checks", "overflow_checks"),
-    ];
     const LOCK: &'static str = "Cargo.lock";
     const SESSION: &'static str = "RUSTERPRET_SESSION";
     const KEPT: [&'static str; 3] = ["PATH", "HOME", "TMPDIR"];
     const EMPTIED: [&'static str; 2] = ["RUSTC_WRAPPER", "RUSTC_WORKSPACE_WRAPPER"];
-    const DROPPED: [&'static str; 4] = [
-        "RUSTFLAGS",
+    const WRAPPED: &'static str = "RUSTC_WRAPPER";
+    const UNWRAPPED: &'static str = "RUSTC_WORKSPACE_WRAPPER";
+    const COPIES: &'static str = "manifests";
+    const CALLS: &'static str = "calls";
+    const DROPPED: [&'static str; 3] = [
         "CARGO_BUILD_RUSTC_WRAPPER",
         "CARGO_BUILD_RUSTC_WORKSPACE_WRAPPER",
         "CARGO_BUILD_TARGET",
@@ -12296,6 +12900,38 @@ impl Crates {
         "CARGO_ENCODED_RUSTFLAGS",
         "CARGO_BUILD_RUSTFLAGS",
     ];
+    const ENCODED: &'static str = "CARGO_ENCODED_RUSTFLAGS";
+    const DROPPED_SETTING: &'static str = "a setting of cargo in the environment of the server, which a project behind the interface does not get";
+    const READ: [&'static str; 2] = ["RUSTFLAGS", "RUSTC_BOOTSTRAP"];
+    const HANDED: [&'static str; 14] = [
+        "CARGO_HOME",
+        "CARGO_TARGET_DIR",
+        "CARGO_MANIFEST_DIR",
+        "CARGO_MANIFEST_PATH",
+        "CARGO_PKG_*",
+        "CARGO_CRATE_NAME",
+        "CARGO_BIN_NAME",
+        "CARGO_BIN_EXE_*",
+        "CARGO_PRIMARY_PACKAGE",
+        "CARGO_TARGET_TMPDIR",
+        "CARGO_MAKEFLAGS",
+        "CARGO_CFG_*",
+        "CARGO_FEATURE_*",
+        "CARGO_DEP_*",
+    ];
+    const ENVIRONMENT: &'static str =
+        "a configuration of cargo sets `[env]`, which a project behind the interface does not get";
+    const ACCEPTED: [&'static str; 8] = [
+        "--cfg",
+        "--check-cfg",
+        "--allow",
+        "--warn",
+        "--deny",
+        "--forbid",
+        "--force-warn",
+        "--cap-lints",
+    ];
+    const ACCEPTED_CODEGEN: [&'static str; 2] = ["overflow-checks", "debug-assertions"];
     const AIMED: &'static str = "CARGO_BUILD_TARGET";
     const STALE: &'static str = "Cargo.lock does not fit Cargo.toml";
     const SETTING: &'static str = "--cargo-limit";
@@ -12313,8 +12949,8 @@ impl Crates {
     const TAKEN: [&'static str; 3] = ["patch", "replace", "paths"];
     const SHELL: &'static str = "/bin/sh";
     const GUARD: &'static str = "exec 3<&0; \"$@\" </dev/null 3<&- & cargo=$!; (while read -r line; do :; done <&3; kill -KILL 0) >/dev/null 2>&1 & guard=$!; exec 3<&-; wait \"$cargo\"; ended=$?; kill -KILL \"$guard\" 2>/dev/null; exit \"$ended\"";
-    const LINTS: [&'static [&'static str]; 2] = [&["lints"], &["workspace", "lints"]];
     const MEMBER: &'static str = "believes it's in a workspace";
+    const WORKSPACE: &'static str = "by workspace at `";
     const UNREAD: [&'static str; 2] = ["failed to read `", "for workspace member `"];
     const SERVER: &'static str = "the environment of the server";
     const CONFIGURATION: &'static str = "the configuration of cargo";
@@ -12383,6 +13019,7 @@ impl Crates {
             above,
             limit,
             owned: Mutex::default(),
+            unwrapped: Mutex::default(),
             plain: Arc::new(Built::plain()),
             yard: Mutex::default(),
             ready: Condvar::new(),
@@ -12742,6 +13379,106 @@ impl Crates {
         }
     }
 
+    fn checked(
+        &self,
+        root: &Path,
+        place: &Path,
+        copied: &str,
+        shown: &str,
+        page: &str,
+        serial: u64,
+    ) -> Result<Observed, (Trouble, String)> {
+        let target = Library::target();
+        let folder = place.display().to_string();
+        let asked = [
+            "check",
+            "--frozen",
+            "--message-format=json",
+            "--lib",
+            "--target",
+            &target,
+            "--target-dir",
+            &folder,
+            "--manifest-path",
+            copied,
+            "-p",
+            page,
+        ];
+        let records = self.calls(place, serial).join(Shim::RECORDS);
+        let _ = fs::remove_dir_all(&records);
+        Gate::pass("checking", shown);
+        let output = self
+            .cargo(root, place, &Self::ALLOWED, &asked, serial)
+            .map_err(|error| {
+                let report = format!("rusterpret: cargo cannot be started: {error}");
+                (Trouble::Compiler, report)
+            })?;
+        let (mut artifacts, mut messages) = (Vec::new(), String::new());
+        for line in String::from_utf8_lossy(&output.stdout).lines() {
+            let Some(message) = Json::parse(line) else {
+                continue;
+            };
+            match message.get("reason").and_then(Json::as_text) {
+                Some("compiler-artifact") => {
+                    let file = Graph::items(Some(&message), "filenames")
+                        .iter()
+                        .filter_map(Json::as_text)
+                        .find(|file| file.ends_with(".rmeta"));
+                    if let Some(file) = file {
+                        artifacts.push((Graph::text(message.get("package_id")), file.to_owned()));
+                    }
+                }
+                Some("compiler-message") => {
+                    let rendered = message
+                        .get("message")
+                        .and_then(|inner| inner.get("rendered"))
+                        .and_then(Json::as_text);
+                    messages.push_str(rendered.unwrap_or_default());
+                }
+                _ => {}
+            }
+        }
+        if let Some(refusal) = self.refused(place, serial) {
+            return Err(refusal);
+        }
+        if !output.status.success() {
+            let report = self.failure("check", shown, place, &messages, &output);
+            return Err((Trouble::Diagnostic, report));
+        }
+        let records = fs::read_dir(&records)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .filter_map(|entry| fs::read(entry.path()).ok())
+            .filter_map(|bytes| Packet(bytes).open().ok())
+            .collect();
+        Ok(Observed { artifacts, records })
+    }
+
+    fn copy(&self, place: &Path, serial: u64) -> PathBuf {
+        place
+            .join(Self::COPIES)
+            .join(format!("{}-{serial}", std::process::id()))
+    }
+
+    fn calls(&self, place: &Path, serial: u64) -> PathBuf {
+        place
+            .join(Self::CALLS)
+            .join(format!("{}-{serial}", std::process::id()))
+    }
+
+    fn refused(&self, place: &Path, serial: u64) -> Option<(Trouble, String)> {
+        let text = fs::read_to_string(self.calls(place, serial).join(Shim::REFUSED)).ok()?;
+        let mut findings: Vec<String> = Vec::new();
+        for line in text.lines() {
+            let finding = format!("cargo would start the compiler with {line}");
+            if !findings.contains(&finding) {
+                findings.push(finding);
+            }
+        }
+        (!findings.is_empty()).then(|| (Trouble::Unsupported, Self::refusal(&findings)))
+    }
+
     fn place(&self, root: &Path) -> PathBuf {
         self.library
             .parent()
@@ -12763,7 +13500,7 @@ impl Crates {
             found
         };
         let mut text = report.to_owned();
-        for copies in spellings(&place.join("manifests")) {
+        for copies in spellings(&place.join(Self::COPIES)) {
             let prefix = format!("{copies}/");
             while let Some(at) = text.find(&prefix) {
                 let rest = &text[at + prefix.len()..];
@@ -12868,6 +13605,13 @@ impl Crates {
         self.ready.notify_all();
     }
 
+    fn unwrap(&self, free: bool) {
+        *self
+            .unwrapped
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner) = free;
+    }
+
     fn refusal(findings: &[String]) -> String {
         let listed: Vec<String> = findings
             .iter()
@@ -12903,21 +13647,42 @@ impl Crates {
         for dropped in Self::DROPPED {
             command.env_remove(dropped);
         }
-        for emptied in Self::EMPTIED {
-            command.env(emptied, "");
-        }
         if !self.home.as_os_str().is_empty() {
             command.env("CARGO_HOME", &self.home);
         }
-        let mut rustflags = OsString::from("-Zalways-encode-mir\u{1f}--sysroot\u{1f}");
-        rustflags.push(&self.library);
+        let (calls, exe) = (self.calls(place, serial), std::env::current_exe()?);
+        fs::create_dir_all(&calls)?;
+        fs::write(calls.join(Shim::EMPTY), "")?;
+        command
+            .env(Self::WRAPPED, &exe)
+            .env_remove(Self::UNWRAPPED)
+            .env(Shim::SETTING, &calls)
+            .env(Shim::COPY, self.copy(&fs::canonicalize(place)?, serial))
+            .env(Shim::LIBRARY, &self.library);
+        if !*self
+            .unwrapped
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+        {
+            command.env(Self::UNWRAPPED, "");
+        }
+        if self.bare {
+            command.env(Shim::BARE, "1");
+        } else {
+            let owned = self.owned.lock().unwrap_or_else(PoisonError::into_inner);
+            let folders = owned.iter().filter_map(|manifest| manifest.parent());
+            command.env(
+                Shim::OWNED,
+                std::env::join_paths(folders).map_err(io::Error::other)?,
+            );
+        }
         let untargeted = place.join(Self::UNTARGETED);
         fs::create_dir_all(&untargeted)?;
         let linker = format!(
             "CARGO_TARGET_{}_LINKER",
             Library::HOST.to_uppercase().replace(['-', '.'], "_")
         );
-        let mut child = command
+        command
             .current_dir(root)
             .args(flags)
             .args(
@@ -12928,14 +13693,14 @@ impl Crates {
             .args(arguments)
             .env(linker, Self::UNLINKED)
             .env("RUSTC", toolchain.join("bin/rustc"))
-            .env("CARGO_ENCODED_RUSTFLAGS", rustflags)
             .env("RUST_TARGET_PATH", &untargeted)
             .env("CARGO_TARGET_DIR", place)
             .process_group(0)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()?;
+            .stderr(Stdio::piped());
+        Shim::based(&calls, &command, self.bare)?;
+        let mut child = command.spawn()?;
         if let Some(pipe) = child.stdin.take() {
             self.owns(serial, move |running| running.process = Some(pipe));
         }
@@ -12985,25 +13750,6 @@ impl Crates {
             })
     }
 
-    fn environment(settings: &Json) -> Vec<String> {
-        settings
-            .get("env")
-            .and_then(Json::members)
-            .unwrap_or_default()
-            .iter()
-            .map(|(name, _)| name.clone())
-            .collect()
-    }
-
-    fn set(value: Option<&Json>) -> bool {
-        match value {
-            Some(Json::Text(text)) => !text.trim().is_empty(),
-            Some(Json::List(items)) => !items.is_empty(),
-            Some(Json::Null) | None => false,
-            Some(_) => true,
-        }
-    }
-
     fn elsewhere(value: Option<&Json>) -> bool {
         let target = Library::target();
         match value {
@@ -13016,10 +13762,36 @@ impl Crates {
         }
     }
 
-    fn flagged(settings: &Json) -> Vec<String> {
-        let flags = |place: &str, name: &str| {
+    fn words(value: Option<&Json>) -> Vec<String> {
+        match value {
+            Some(Json::Text(text)) => text.split_whitespace().map(str::to_owned).collect(),
+            Some(Json::List(items)) => items.iter().map(|item| Graph::text(Some(item))).collect(),
+            Some(Json::Null) | None => Vec::new(),
+            Some(other) => vec![Graph::text(Some(other))],
+        }
+    }
+
+    fn unaccepted(words: &[String]) -> Option<String> {
+        let (settings, inputs) = match Setting::read(words) {
+            Ok(read) => read,
+            Err(name) => return Some(name),
+        };
+        if let Some(input) = inputs.first() {
+            return Some(words[*input].clone());
+        }
+        settings
+            .iter()
+            .find(|setting| match setting.name.as_str() {
+                "--codegen" => !Self::ACCEPTED_CODEGEN.contains(&setting.key().as_str()),
+                name => !Self::ACCEPTED.contains(&name),
+            })
+            .map(Setting::shown)
+    }
+
+    fn flagged(&self, settings: &Json) -> Vec<String> {
+        let flags = |place: &str, name: &str, flag: &str| {
             format!(
-                "{place} sets {name}, and flags for the compiler are not applied yet: cargo run compiles the page and its libraries with them"
+                "{place} sets {name} with {flag}, and this flag for the compiler is not applied yet: cargo run compiles the page and its libraries with it"
             )
         };
         let aimed = |place: &str, name: &str| {
@@ -13028,25 +13800,78 @@ impl Crates {
                 Library::target()
             )
         };
+        let foreign = Library::target() != Library::HOST;
+        let elsewhere = |place: &str, name: &str| {
+            format!(
+                "{place} sets {name}, and Rusterpret prepares for {}, another target than this machine: cargo run would choose the flags of a target by this machine",
+                Library::target()
+            )
+        };
         let mut findings = Vec::new();
+        let set = settings.get("env").and_then(Json::members);
+        if self.bare && set.is_some_and(|names| !names.is_empty()) {
+            findings.push(String::from(Self::ENVIRONMENT));
+        }
         let mut names: Vec<(String, String)> = std::env::vars_os()
             .filter_map(|(name, value)| Some((name.into_string().ok()?, value)))
             .map(|(name, value)| (name, value.to_string_lossy().into_owned()))
             .filter(|(_, value)| !value.trim().is_empty())
             .collect();
         names.sort();
-        for (name, value) in &names {
+        let mut dropped: Vec<String> = std::env::vars_os()
+            .filter(|_| self.bare)
+            .filter_map(|(name, _)| name.into_string().ok())
+            .filter(|name| {
+                let own = Self::HANDED
+                    .iter()
+                    .any(|known| match known.strip_suffix('*') {
+                        Some(start) => name.starts_with(start),
+                        None => name == known,
+                    });
+                (name.starts_with("CARGO_") || Self::READ.contains(&name.as_str())) && !own
+            })
+            .collect();
+        dropped.sort();
+        if !dropped.is_empty() {
+            eprintln!(
+                "rusterpret: {} sets {}, and while the interface for programs is on cargo runs without the environment of the server, so the project is refused",
+                Self::SERVER,
+                dropped.join(", ")
+            );
+            findings.push(String::from(Self::DROPPED_SETTING));
+        }
+        for (name, value) in names.iter().filter(|_| !self.bare) {
             let targeted = name.starts_with("CARGO_TARGET_") && name.ends_with("_RUSTFLAGS");
             if Self::FLAGS.contains(&name.as_str()) || targeted {
-                findings.push(flags(Self::SERVER, name));
+                let separator = match name == Self::ENCODED {
+                    true => '\u{1f}',
+                    false => ' ',
+                };
+                let words: Vec<String> = value
+                    .split(separator)
+                    .filter(|word| !word.is_empty())
+                    .map(str::to_owned)
+                    .collect();
+                if targeted && foreign {
+                    findings.push(elsewhere(Self::SERVER, name));
+                } else if self.bare {
+                    findings.push(format!(
+                        "{} sets {name}, and while the interface for programs is on cargo runs without the environment of the server, so these flags for the compiler are not applied: cargo run compiles the page and its libraries with them",
+                        Self::SERVER
+                    ));
+                } else if let Some(flag) = Self::unaccepted(&words) {
+                    findings.push(flags(Self::SERVER, name, &flag));
+                }
             }
             if name == Self::AIMED && *value != Library::target() {
                 findings.push(aimed(Self::SERVER, name));
             }
         }
         let build = settings.get("build");
-        if Self::set(build.and_then(|build| build.get("rustflags"))) {
-            findings.push(flags(Self::CONFIGURATION, "build.rustflags"));
+        if let Some(flag) =
+            Self::unaccepted(&Self::words(build.and_then(|build| build.get("rustflags"))))
+        {
+            findings.push(flags(Self::CONFIGURATION, "build.rustflags", &flag));
         }
         if Self::elsewhere(build.and_then(|build| build.get("target"))) {
             findings.push(aimed(Self::CONFIGURATION, "build.target"));
@@ -13061,9 +13886,12 @@ impl Crates {
         }
         let targets = settings.get("target").and_then(Json::members);
         for (target, table) in targets.unwrap_or_default() {
-            if Self::set(table.get("rustflags")) {
-                let name = format!("target.{target}.rustflags");
-                findings.push(flags(Self::CONFIGURATION, &name));
+            let words = Self::words(table.get("rustflags"));
+            let name = format!("target.{target}.rustflags");
+            if foreign && !words.is_empty() {
+                findings.push(elsewhere(Self::CONFIGURATION, &name));
+            } else if let Some(flag) = Self::unaccepted(&words) {
+                findings.push(flags(Self::CONFIGURATION, &name, &flag));
             }
         }
         findings
@@ -13121,6 +13949,9 @@ impl Crates {
                 let report = format!("rusterpret: cargo cannot be started: {error}");
                 (Trouble::Compiler, report)
             })?;
+        if let Some(refusal) = self.refused(place, serial) {
+            return Err(refusal);
+        }
         if !output.status.success() {
             return Err((
                 Trouble::Diagnostic,
@@ -13433,6 +14264,9 @@ impl Crates {
                     Self::above(&inner, &mut report);
                     return Err((Trouble::Diagnostic, report));
                 }
+                if let Some(above) = Self::claimed(&message, &inner) {
+                    return Err((Trouble::Unsupported, self.claim(above)));
+                }
                 paths = Self::quoted(&message);
                 if paths.is_empty() {
                     output.stderr = message.replace(&copy, &ground.display().to_string()).into();
@@ -13449,16 +14283,7 @@ impl Crates {
                         .and_then(|told| told.get("workspace_root")),
                 );
                 if folder.as_os_str().is_empty() && Path::new(&workspace) != inner {
-                    let above = match self.bare {
-                        true => String::from("a folder above the cache folder"),
-                        false => workspace,
-                    };
-                    return Err((
-                        Trouble::Unsupported,
-                        Self::refusal(&[format!(
-                            "a Cargo.toml in {above} takes the copy of the project in the cache folder for a member of its workspace, and cargo would prepare the project by the settings of that workspace. Set RUSTERPRET_CACHE to a folder outside every Cargo project"
-                        )]),
-                    ));
+                    return Err((Trouble::Unsupported, self.claim(workspace)));
                 }
                 let package = Graph::items(described.as_ref(), "packages")
                     .iter()
@@ -13684,35 +14509,21 @@ impl Crates {
         Ok(self.inputs())
     }
 
-    fn linted(&self, files: &[(PathBuf, Vec<u8>)], real: &Graph) -> Vec<String> {
-        let mut findings = Vec::new();
-        for (path, bytes) in files {
-            if path.file_name() != Some(std::ffi::OsStr::new(Self::MANIFEST)) {
-                continue;
-            }
-            let folder = path.parent().unwrap_or(Path::new(""));
-            let page = folder.as_os_str().is_empty();
-            if !page && !real.owned.iter().any(|own| own.relative == folder) {
-                continue;
-            }
-            let Some(named) = Manifest::names(bytes, &Self::LINTS).into_iter().next() else {
-                continue;
-            };
-            let place = match (page, self.bare) {
-                (true, _) => String::from("Cargo.toml"),
-                (false, true) => String::from("the Cargo.toml of a local library"),
-                (false, false) => format!("{}", path.display()),
-            };
-            findings.push(match named == Manifest::UNREAD {
-                true => format!(
-                    "{place} is written in a form in which this version cannot tell whether it has [lints], whose levels are not applied yet"
-                ),
-                false => format!(
-                    "{place} names `{named}`, and the levels of [lints] are not applied yet: cargo run compiles the package with them"
-                ),
-            });
-        }
-        findings
+    fn claimed(message: &str, inner: &Path) -> Option<String> {
+        let rest = &message[message.find(Self::WORKSPACE)? + Self::WORKSPACE.len()..];
+        let manifest = Path::new(&rest[..rest.find('`')?]);
+        let folder = manifest.parent()?;
+        (folder != inner && inner.starts_with(folder)).then(|| folder.display().to_string())
+    }
+
+    fn claim(&self, workspace: String) -> String {
+        let above = match self.bare {
+            true => String::from("a folder above the cache folder"),
+            false => workspace,
+        };
+        Self::refusal(&[format!(
+            "a Cargo.toml in {above} takes the copy of the project in the cache folder for a member of its workspace, and cargo would prepare the project by the settings of that workspace. Set RUSTERPRET_CACHE to a folder outside every Cargo project"
+        )])
     }
 
     fn above(inner: &Path, report: &mut String) {
@@ -13766,13 +14577,19 @@ impl Crates {
             );
         }
         let place = self.place(root);
+        self.unwrap(false);
         let settings = match self.table(root, &place, serial) {
             Ok(settings) => settings,
             Err((trouble, report)) => return failed(trouble, report),
         };
+        let named = settings
+            .get("build")
+            .and_then(|build| build.get("rustc-workspace-wrapper"))
+            .is_some_and(|wrapper| !matches!(wrapper, Json::Null));
+        self.unwrap(!named && std::env::var_os(Self::UNWRAPPED).is_none());
         let mut flagged = self.included(root, true);
         if flagged.is_empty() {
-            flagged = Self::flagged(&settings);
+            flagged = self.flagged(&settings);
         }
         if flagged.is_empty() {
             flagged = self.sourced(&settings, root);
@@ -13780,6 +14597,7 @@ impl Crates {
         if !flagged.is_empty() {
             return failed(Trouble::Unsupported, Self::refusal(&flagged));
         }
+        let _calls = Scratch(self.calls(&place, serial));
         if self.bare
             && let Err((trouble, report)) = Self::configured(&settings)
         {
@@ -13840,10 +14658,6 @@ impl Crates {
         };
         let mark = self.owning(&real, serial).unwrap_or(mark);
         let failed = |trouble: Trouble, report: String| Built::failed(mark, trouble, report);
-        let environment = match self.bare {
-            true => Vec::new(),
-            false => Self::environment(&settings),
-        };
         let ground = fs::canonicalize(root).unwrap_or_else(|_| root.clone());
         let mut files: Vec<(PathBuf, Vec<u8>)> = vec![
             (PathBuf::from(Self::MANIFEST), inputs.manifest.clone()),
@@ -13869,15 +14683,7 @@ impl Crates {
                 files.push((own.relative.join(target), Vec::new()));
             }
         }
-        let linted = self.linted(&files, &real);
-        if !linted.is_empty() {
-            return failed(Trouble::Unsupported, Self::refusal(&linted));
-        }
-        let scratch = Scratch(
-            place
-                .join("manifests")
-                .join(format!("{mark:016x}-{}-{serial}", std::process::id())),
-        );
+        let scratch = Scratch(self.copy(&place, serial));
         let laying: Vec<(&Path, &[u8])> = files
             .iter()
             .map(|(path, bytes)| (path.as_path(), bytes.as_slice()))
@@ -13921,73 +14727,31 @@ impl Crates {
             Ok(plan) => plan,
             Err((trouble, report)) => return failed(trouble, report),
         };
-        let mut artifacts: Vec<(String, String)> = Vec::new();
-        if !graph.wanted.is_empty() {
-            let target = Library::target();
-            let folder = place.display().to_string();
-            let mut asked = vec![
-                "check",
-                "--frozen",
-                "--message-format=json",
-                "--target",
-                &target,
-                "--target-dir",
-                &folder,
-                "--manifest-path",
-                &copied,
-            ];
-            for id in &graph.wanted {
-                asked.extend(["-p", id.as_str()]);
-            }
-            Gate::pass("checking", &shown);
-            let output = match self.cargo(root, &place, &Self::ALLOWED, &asked, serial) {
-                Ok(output) => output,
-                Err(error) => {
-                    return failed(
-                        Trouble::Compiler,
-                        format!("rusterpret: cargo cannot be started: {error}"),
-                    );
-                }
+        drop(plan);
+        let folders: Vec<[PathBuf; 2]> = std::iter::once([inner.clone(), inner.clone()])
+            .chain(
+                graph
+                    .owned
+                    .iter()
+                    .map(|own| [inner.join(&own.relative), ground.join(&own.relative)]),
+            )
+            .collect();
+        let own: Vec<&str> = std::iter::once(page.id.as_str())
+            .chain(graph.owned.iter().map(|own| own.id.as_str()))
+            .collect();
+        let mut checked = match self.checked(root, &place, &copied, &shown, &page.id, serial) {
+            Ok(checked) => checked,
+            Err((trouble, report)) => return failed(trouble, report),
+        };
+        if !folders
+            .iter()
+            .all(|places| places.iter().any(|folder| checked.recorded(folder)))
+        {
+            checked.cleared(&own, &place);
+            checked = match self.checked(root, &place, &copied, &shown, &page.id, serial) {
+                Ok(checked) => checked,
+                Err((trouble, report)) => return failed(trouble, report),
             };
-            let mut messages = String::new();
-            for line in String::from_utf8_lossy(&output.stdout).lines() {
-                let Some(message) = Json::parse(line) else {
-                    continue;
-                };
-                match message.get("reason").and_then(Json::as_text) {
-                    Some("compiler-artifact") => {
-                        let file = Graph::items(Some(&message), "filenames")
-                            .iter()
-                            .filter_map(Json::as_text)
-                            .find(|file| file.ends_with(".rmeta"));
-                        if let Some(file) = file {
-                            artifacts
-                                .push((Graph::text(message.get("package_id")), file.to_owned()));
-                        }
-                    }
-                    Some("compiler-message") => {
-                        let rendered = message
-                            .get("message")
-                            .and_then(|inner| inner.get("rendered"))
-                            .and_then(Json::as_text);
-                        messages.push_str(rendered.unwrap_or_default());
-                    }
-                    _ => {}
-                }
-            }
-            if !output.status.success() {
-                let report = self.failure("check", &shown, &place, &messages, &output);
-                return failed(Trouble::Diagnostic, report);
-            }
-        }
-        let mut folders: Vec<String> = Vec::new();
-        for (_, file) in &artifacts {
-            if let Some(parent) = Path::new(file).parent() {
-                let entry = format!("dependency={}", parent.display());
-                if !folders.contains(&entry) {
-                    folders.push(entry);
-                }
-            }
         }
         let mut sources = Vec::new();
         for own in &graph.owned {
@@ -14003,49 +14767,57 @@ impl Crates {
                     ),
                 );
             };
+            let placed = checked
+                .artifacts
+                .iter()
+                .find(|(id, _)| *id == own.id)
+                .map(|(_, file)| file.clone())
+                .unwrap_or_default();
             sources.push((
-                own.id.clone(),
+                placed,
                 origin.relative.join(&origin.library).display().to_string(),
             ));
         }
-        let top = Graph::items(Some(&plan), "units").iter().find(|unit| {
-            Graph::text(unit.get("pkg_id")) == page.id
-                && unit.get("target").is_some_and(Graph::library)
-        });
-        let Some(top) = top else {
-            return failed(
-                Trouble::Compiler,
-                String::from(
-                    "rusterpret: cargo check --unit-graph planned no unit for the package of the page.",
-                ),
-            );
+        let recorded = |places: &[PathBuf; 2]| {
+            let mut found = checked
+                .of(&places[0])
+                .chain(checked.of(&places[1]).filter(|_| places[0] != places[1]));
+            match (found.next(), found.next()) {
+                (Some(record), None) => Ok(record),
+                (None, _) => Err((
+                    Trouble::Compiler,
+                    String::from(
+                        "rusterpret: cargo did not start the compiler for a package of the project in this run, so its settings are not known.",
+                    ),
+                )),
+                (Some(_), Some(_)) => Err((
+                    Trouble::Compiler,
+                    String::from(
+                        "rusterpret: cargo started the compiler more than once for a package of the project, and this version expects one library of each.",
+                    ),
+                )),
+            }
         };
-        let options = match self.arguments(top, &plan, &page, &artifacts, &folders, &sources) {
-            Ok(planned) => Self::paged(&planned.arguments, top),
+        let (from, to) = (inner.display().to_string(), root.display().to_string());
+        let paged = recorded(&folders[0])
+            .and_then(|record| Taken::of(record, &sources, &self.library, (&from, &to)));
+        let (edition, options, environment) = match paged {
+            Ok(taken) => (taken.edition.clone(), taken.paged(), taken.environment),
             Err((trouble, report)) => return failed(trouble, report),
         };
         let mut unordered = Vec::new();
-        for (own, (_, source)) in graph.owned.iter().zip(&sources) {
-            let unit = Graph::items(Some(&plan), "units")
-                .iter()
-                .find(|unit| Graph::text(unit.get("pkg_id")) == own.id);
-            let Some(unit) = unit else {
-                return failed(
-                    Trouble::Compiler,
-                    format!(
-                        "rusterpret: cargo check --unit-graph planned no unit for the local library {}.",
-                        own.relative.display()
-                    ),
-                );
-            };
-            match self.arguments(unit, &plan, own, &artifacts, &folders, &sources) {
-                Ok(planned) => unordered.push(Local {
+        for ((own, (_, source)), places) in graph.owned.iter().zip(&sources).zip(&folders[1..]) {
+            let taken = recorded(places)
+                .and_then(|record| Taken::of(record, &sources, &self.library, (&from, &to)));
+            match taken {
+                Ok(taken) => unordered.push(Local {
                     name: own.name.clone(),
                     path: own.relative.display().to_string(),
                     source: source.clone(),
-                    crate_name: planned.crate_name,
-                    arguments: planned.arguments,
-                    uses: planned.uses,
+                    crate_name: taken.crate_name.clone(),
+                    arguments: taken.crafted(),
+                    uses: taken.uses,
+                    environment: taken.environment,
                 }),
                 Err((trouble, report)) => return failed(trouble, report),
             }
@@ -14067,6 +14839,7 @@ impl Crates {
             };
             locals.push(unordered.remove(ready));
         }
+        checked.cleared(&own, &place);
         let shown_page = options
             .iter()
             .map(|argument| match self.bare {
@@ -14089,7 +14862,7 @@ impl Crates {
             .collect();
         Built {
             mark,
-            edition: graph.edition,
+            edition,
             options,
             shipped: graph.shipped,
             packages: graph.packages,
@@ -14100,33 +14873,6 @@ impl Crates {
             written: Vec::new(),
             trouble: None,
         }
-    }
-
-    fn paged(arguments: &[String], unit: &Json) -> Vec<String> {
-        let mut options = Vec::new();
-        let mut words = arguments.iter();
-        while let Some(word) = words.next() {
-            match word.as_str() {
-                "--cfg" | "--check-cfg" | "-L" | "--extern" => {
-                    if let Some(value) = words.next() {
-                        options.extend([word.clone(), value.clone()]);
-                    }
-                }
-                "-C" | "--crate-name" | "--crate-type" | "--target" | "--sysroot" => {
-                    words.next();
-                }
-                _ => {}
-            }
-        }
-        for (setting, member) in Self::PAGED {
-            let on = matches!(
-                unit.get("profile").and_then(|profile| profile.get(member)),
-                Some(Json::Flag(true))
-            );
-            let state = if on { "on" } else { "off" };
-            options.extend([String::from("-C"), format!("{setting}={state}")]);
-        }
-        options
     }
 
     fn owning(&self, real: &Graph, serial: u64) -> Option<u64> {
@@ -14147,141 +14893,189 @@ impl Crates {
         }
         Some(mark)
     }
+}
 
-    fn arguments(
-        &self,
-        unit: &Json,
-        plan: &Json,
-        own: &Own,
-        artifacts: &[(String, String)],
-        folders: &[String],
-        locals: &[(String, String)],
-    ) -> Result<Planned, (Trouble, String)> {
-        let target = unit.get("target");
-        let profile = unit.get("profile");
-        let crate_name = Graph::text(target.and_then(|target| target.get("name")));
-        let edition = Graph::text(target.and_then(|target| target.get("edition")));
+struct Observed {
+    artifacts: Vec<(String, String)>,
+    records: Vec<Record>,
+}
+
+impl Observed {
+    const UNITS: &'static str = "build";
+    const OUTPUT: &'static str = "out";
+
+    fn of(&self, folder: &Path) -> impl Iterator<Item = &Record> {
+        let wanted = format!("{}={}", Taken::PLACED, folder.display());
+        self.records
+            .iter()
+            .filter(move |record| record.environment.contains(&wanted))
+    }
+
+    fn recorded(&self, folder: &Path) -> bool {
+        self.of(folder).next().is_some()
+    }
+
+    fn cleared(&self, own: &[&str], place: &Path) {
+        for (_, file) in self
+            .artifacts
+            .iter()
+            .filter(|(id, _)| own.contains(&id.as_str()))
+        {
+            let output = Path::new(file).parent();
+            let unit = output.and_then(Path::parent);
+            let units = unit.and_then(Path::parent).and_then(Path::parent);
+            let known = output.and_then(Path::file_name) == Some(Self::OUTPUT.as_ref())
+                && units.and_then(Path::file_name) == Some(Self::UNITS.as_ref());
+            if let Some(unit) = unit.filter(|unit| known && unit.starts_with(place)) {
+                let _ = fs::remove_dir_all(unit);
+            }
+        }
+    }
+}
+
+struct Taken {
+    crate_name: String,
+    edition: String,
+    settings: Vec<Setting>,
+    uses: Vec<Use>,
+    environment: Vec<String>,
+    library: String,
+}
+
+impl Taken {
+    const PLACED: &'static str = "CARGO_MANIFEST_DIR";
+    const ABORTING: &'static str =
+        "the settings of the compiler ask for panic = \"abort\", which is not supported yet";
+    const PROFILED: [&'static str; 3] = ["opt-level", "debug-assertions", "overflow-checks"];
+    const OFF: [&'static str; 5] = ["off", "no", "n", "false", "0"];
+
+    fn of(
+        record: &Record,
+        placed: &[(String, String)],
+        library: &Path,
+        moved: (&str, &str),
+    ) -> Result<Taken, (Trouble, String)> {
+        let unread = |name: String| {
+            let report = format!(
+                "rusterpret: cargo started the compiler with {name}, which this version cannot read."
+            );
+            (Trouble::Compiler, report)
+        };
+        let (read, _) = Setting::read(&record.arguments).map_err(unread)?;
+        let mut taken = Taken {
+            crate_name: String::new(),
+            edition: String::from(Job::EDITION),
+            settings: Vec::new(),
+            uses: Vec::new(),
+            environment: record
+                .environment
+                .iter()
+                .map(|entry| Self::moved(entry, moved))
+                .collect(),
+            library: library.display().to_string(),
+        };
+        for setting in read {
+            let value = setting.value.clone().unwrap_or_default();
+            match (setting.standing(false), setting.name.as_str()) {
+                (Standing::Refused, _) => return Err(unread(setting.shown())),
+                (Standing::Quiet, _) => {}
+                (Standing::Taken, "--crate-name") => taken.crate_name = value,
+                (Standing::Taken, "--edition") => taken.edition = value,
+                (Standing::Taken, "--codegen") if value == "panic=abort" => {
+                    let findings = [String::from(Self::ABORTING)];
+                    return Err((Trouble::Unsupported, Crates::refusal(&findings)));
+                }
+                (Standing::Taken, "--extern") => {
+                    let (name, file) = value.split_once('=').unwrap_or((value.as_str(), ""));
+                    let name = name.rsplit(':').next().unwrap_or(name);
+                    match placed.iter().find(|(found, _)| found == file) {
+                        Some((_, source)) if !file.is_empty() => taken.uses.push(Use {
+                            name: name.to_owned(),
+                            source: source.clone(),
+                        }),
+                        _ => taken.settings.push(setting),
+                    }
+                }
+                (Standing::Taken, _) => taken.settings.push(setting),
+            }
+        }
+        Ok(taken)
+    }
+
+    fn moved(entry: &str, (from, to): (&str, &str)) -> String {
+        let Some((name, value)) = entry.split_once('=') else {
+            return entry.to_owned();
+        };
+        match value.strip_prefix(from) {
+            Some(rest) if rest.is_empty() || rest.starts_with('/') => format!("{name}={to}{rest}"),
+            _ => entry.to_owned(),
+        }
+    }
+
+    fn profiled(setting: &Setting) -> bool {
+        setting.name == "-O"
+            || (setting.name == "--codegen" && Self::PROFILED.contains(&setting.key().as_str()))
+    }
+
+    fn stated(&self, key: &str) -> Option<&str> {
+        self.settings
+            .iter()
+            .rev()
+            .filter(|setting| setting.name == "--codegen" && setting.key() == key)
+            .map(|setting| {
+                let value = setting.value.as_deref().unwrap_or_default();
+                value.split_once('=').map_or("on", |(_, state)| state)
+            })
+            .next()
+    }
+
+    fn paged(&self) -> Vec<String> {
+        let unoptimized = !self.settings.iter().any(|setting| setting.name == "-O")
+            && self.stated("opt-level").is_none_or(|level| level == "0");
+        let on = |state: &str| !Self::OFF.contains(&state);
+        let asserting = self.stated("debug-assertions").map_or(unoptimized, on);
+        let checking = self.stated("overflow-checks").map_or(asserting, on);
+        let mut options: Vec<String> = self
+            .settings
+            .iter()
+            .filter(|setting| !Self::profiled(setting) && setting.name != "--crate-type")
+            .flat_map(|setting| setting.words.iter().cloned())
+            .collect();
+        for (name, state) in [
+            ("debug-assertions", asserting),
+            ("overflow-checks", checking),
+        ] {
+            let state = if state { "on" } else { "off" };
+            options.extend([String::from("-C"), format!("{name}={state}")]);
+        }
+        options
+    }
+
+    fn crafted(&self) -> Vec<String> {
         let mut arguments = vec![
             String::from("--crate-name"),
-            crate_name.clone(),
-            format!("--edition={edition}"),
+            self.crate_name.clone(),
+            format!("--edition={}", self.edition),
         ];
-        for kind in Graph::items(target, "crate_types") {
-            arguments.extend([String::from("--crate-type"), Graph::text(Some(kind))]);
-        }
-        arguments.extend([
-            String::from("--emit=dep-info,metadata"),
-            String::from("-C"),
-            String::from("embed-bitcode=no"),
-        ]);
-        let level = profile
-            .and_then(|profile| profile.get("opt_level"))
-            .map(|level| match level {
-                Json::Number(number) => number.clone(),
-                other => Graph::text(Some(other)),
-            })
-            .unwrap_or_else(|| String::from("0"));
-        let flag = |name: &str| {
-            matches!(
-                profile.and_then(|profile| profile.get(name)),
-                Some(Json::Flag(true))
-            )
-        };
-        let (asserted, checked) = (flag("debug_assertions"), flag("overflow_checks"));
-        if level != "0" {
-            arguments.extend([String::from("-C"), format!("opt-level={level}")]);
-        }
-        match (level == "0", asserted) {
-            (false, true) => {
-                arguments.extend([String::from("-C"), String::from("debug-assertions=on")])
-            }
-            (true, false) => {
-                arguments.extend([String::from("-C"), String::from("debug-assertions=off")])
-            }
-            _ => {}
-        }
-        if checked != asserted {
-            let state = if checked { "on" } else { "off" };
-            arguments.extend([String::from("-C"), format!("overflow-checks={state}")]);
-        }
-        match profile.and_then(|profile| profile.get("debuginfo")) {
-            Some(Json::Number(number)) if number != "0" => {
-                arguments.extend([String::from("-C"), format!("debuginfo={number}")]);
-            }
-            Some(Json::Text(text)) if text != "none" && text != "0" => {
-                arguments.extend([String::from("-C"), format!("debuginfo={text}")]);
-            }
-            _ => {}
-        }
-        if Graph::text(profile.and_then(|profile| profile.get("panic"))) == "abort" {
-            return Err((
-                Trouble::Unsupported,
-                Self::refusal(&[String::from(Self::ABORTING)]),
-            ));
-        }
-        let declared: Vec<String> = own
-            .declared
-            .iter()
-            .map(|feature| format!("\"{feature}\""))
-            .collect();
-        arguments.extend([
-            String::from("--check-cfg"),
-            String::from("cfg(docsrs,test)"),
-            String::from("--check-cfg"),
-            format!("cfg(feature, values({}))", declared.join(", ")),
-        ]);
-        for feature in Graph::items(Some(unit), "features") {
-            arguments.extend([
-                String::from("--cfg"),
-                format!("feature=\"{}\"", Graph::text(Some(feature))),
-            ]);
-        }
-        arguments.extend([String::from("--target"), Graph::text(unit.get("platform"))]);
-        let units = Graph::items(Some(plan), "units");
-        let (mut externs, mut uses) = (Vec::new(), Vec::new());
-        for entry in folders {
-            arguments.extend([String::from("-L"), entry.clone()]);
-        }
-        for dependency in Graph::items(Some(unit), "dependencies") {
-            let index = match dependency.get("index") {
-                Some(Json::Number(number)) => number.parse::<usize>().ok(),
-                _ => None,
-            };
-            let used = index
-                .and_then(|index| units.get(index))
-                .map(|used| Graph::text(used.get("pkg_id")))
-                .unwrap_or_default();
-            let name = Graph::text(dependency.get("extern_crate_name"));
-            if let Some((_, source)) = locals.iter().find(|(found, _)| *found == used) {
-                uses.push(Use {
-                    name,
-                    source: source.clone(),
-                });
-                continue;
-            }
-            let Some((_, file)) = artifacts.iter().find(|(found, _)| *found == used) else {
-                let report = format!(
-                    "rusterpret: cargo check named no library for {name}, which {} uses.",
-                    match own.name.is_empty() && own.relative.as_os_str().is_empty() {
-                        true => String::from("the package of the page"),
-                        false => format!("the local library {}", own.relative.display()),
-                    }
-                );
-                return Err((Trouble::Compiler, report));
-            };
-            externs.extend([String::from("--extern"), format!("{name}={file}")]);
-        }
-        arguments.extend(externs);
-        arguments.extend([
-            String::from("-Zalways-encode-mir"),
-            String::from("--sysroot"),
-            self.library.display().to_string(),
-        ]);
-        Ok(Planned {
-            crate_name,
-            arguments,
-            uses,
-        })
+        arguments.extend(
+            self.settings
+                .iter()
+                .flat_map(|setting| setting.words.iter().cloned()),
+        );
+        arguments.extend(
+            [
+                "--emit=dep-info,metadata",
+                "-C",
+                "embed-bitcode=no",
+                "--target",
+                &Library::target(),
+                "-Zalways-encode-mir",
+                "--sysroot",
+                &self.library,
+            ]
+            .map(String::from),
+        );
+        arguments
     }
 }
 
@@ -20319,6 +21113,12 @@ impl Cli {
             .skip(1)
             .filter_map(|argument| argument.into_string().ok())
             .collect();
+        if let Some(shim) = Shim::active() {
+            return shim.run(std::env::args_os().skip(1).collect());
+        }
+        if arguments == [Craft::FLAG] {
+            return Craft::work();
+        }
         if let [flag, library] = arguments.as_slice()
             && flag == Worker::FLAG
         {

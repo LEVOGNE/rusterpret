@@ -1,0 +1,20 @@
+== rusterpret 0.1.19, installed with the one-line installer; cargo is the real one, held by a named pipe as src/lib.rs of strsim in a directory source
+until the address is printed: 2.348436155 s
+GET /: 503 after 2.235186220 s
+rusterpret: a call of cargo ran longer than the limit of 2 s and was ended. The next request prepares the dependencies again. The limit is set with --cargo-limit <seconds>.
+
+cargo left while the server runs: 0
+GET / again: 503 after 2.227633652 s
+lines of the log that name the limit: 3
+after the end of the server: cargo left 0, port open 0
+-- the log of the server
+rusterpret: preparing the dependencies of <work>/site with cargo ...
+prepared the dependencies of <work>/site in 2319 ms (ended, because a call of cargo ran longer than the limit of 2 s that --cargo-limit sets; the next request prepares them again)
+rusterpret 0.1.19 serving <work>/site
+http://127.0.0.1:21114/
+rusterpret: preparing the dependencies of <work>/site with cargo ...
+prepared the dependencies of <work>/site in 2222 ms (ended, because a call of cargo ran longer than the limit of 2 s that --cargo-limit sets; the next request prepares them again)
+GET / -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of <work>/site with cargo ...
+prepared the dependencies of <work>/site in 2214 ms (ended, because a call of cargo ran longer than the limit of 2 s that --cargo-limit sets; the next request prepares them again)
+GET / -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh

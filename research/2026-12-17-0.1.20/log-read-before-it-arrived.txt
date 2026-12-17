@@ -1,0 +1,67 @@
+The test every_change_of_what_stands_in_the_place_of_a_configuration_of_cargo_is_a_new_state failed once
+in `testctl.py quick` on 2026-12-17, on the working copy after cf2e7b1 (263 passed, 1 failed, 6 ignored).
+
+The test asks the server, then counts the lines `preparing the dependencies of` in the log of the server.
+A thread of the test reads the log of the server and keeps the lines; the answer of a request can reach
+the test before that thread has kept the lines the server wrote before the answer. In the output below the
+log printed with the failed assertion ends with the answer 200 of the request before; the log printed when
+the server was closed holds two lines more, `preparing the dependencies` and `GET / -> 501`, which the
+server wrote for the request the test had just got its answer for. The server notes `GET / -> ...` before
+it hands the answer on.
+
+Corrected in the test: after every request it waits for the line `GET / ->` of that request before it
+counts. The test of the limit in the area cold-start, which counts in the same way since this version,
+waits likewise.
+
+Not forced again: under 64 busy loops the old test failed 0 of 5 times, under 160 busy loops 0 of 12
+times; the new one 0 of 17. The cause is read from the code of the test and from this output, not shown by
+a repetition. Other tests that read the log right after an answer were not gone through.
+
+The output of the failed test:
+thread 'every_change_of_what_stands_in_the_place_of_a_configuration_of_cargo_is_a_new_state' (35467) panicked at tests/acceptance.rs:17683:13:
+from missing to pipe: the server took it for the same state
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/w020/target/tmp/rusterpret-5779-config-sorts/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/w020/target/tmp/rusterpret-5779-config-sorts/site in 2872 ms (ready, no dependencies)
+rusterpret 0.1.20 serving /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/w020/target/tmp/rusterpret-5779-config-sorts/site
+http://127.0.0.1:34031/
+prepared index.rs version 1 in 546 ms (ready, 973 library functions kept, 0 translated, 973 sent)
+GET / -> 200 OK X-Rusterpret-Steps=449 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/w020/target/tmp/rusterpret-5779-config-sorts/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/w020/target/tmp/rusterpret-5779-config-sorts/site in 1124 ms (ready, no dependencies)
+prepared index.rs version 2 in 22 ms (ready, 973 library functions kept, 0 translated, 0 sent)
+GET / -> 200 OK X-Rusterpret-Steps=449 X-Rusterpret-Version=2 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/w020/target/tmp/rusterpret-5779-config-sorts/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/w020/target/tmp/rusterpret-5779-config-sorts/site in 656 ms (ready, no dependencies)
+prepared index.rs version 3 in 30 ms (ready, 973 library functions kept, 0 translated, 0 sent)
+GET / -> 200 OK X-Rusterpret-Steps=449 X-Rusterpret-Version=3 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/w020/target/tmp/rusterpret-5779-config-sorts/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/w020/target/tmp/rusterpret-5779-config-sorts/site in 9 ms (diagnostic)
+GET / -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/w020/target/tmp/rusterpret-5779-config-sorts/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/w020/target/tmp/rusterpret-5779-config-sorts/site in 420 ms (ready, no dependencies)
+GET / -> 200 OK X-Rusterpret-Steps=449 X-Rusterpret-Version=3 X-Rusterpret-Prepared=reused
+the log of the server at 127.0.0.1:34031:
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/w020/target/tmp/rusterpret-5779-config-sorts/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/w020/target/tmp/rusterpret-5779-config-sorts/site in 2872 ms (ready, no dependencies)
+rusterpret 0.1.20 serving /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/w020/target/tmp/rusterpret-5779-config-sorts/site
+http://127.0.0.1:34031/
+prepared index.rs version 1 in 546 ms (ready, 973 library functions kept, 0 translated, 973 sent)
+GET / -> 200 OK X-Rusterpret-Steps=449 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/w020/target/tmp/rusterpret-5779-config-sorts/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/w020/target/tmp/rusterpret-5779-config-sorts/site in 1124 ms (ready, no dependencies)
+prepared index.rs version 2 in 22 ms (ready, 973 library functions kept, 0 translated, 0 sent)
+GET / -> 200 OK X-Rusterpret-Steps=449 X-Rusterpret-Version=2 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/w020/target/tmp/rusterpret-5779-config-sorts/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/w020/target/tmp/rusterpret-5779-config-sorts/site in 656 ms (ready, no dependencies)
+prepared index.rs version 3 in 30 ms (ready, 973 library functions kept, 0 translated, 0 sent)
+GET / -> 200 OK X-Rusterpret-Steps=449 X-Rusterpret-Version=3 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/w020/target/tmp/rusterpret-5779-config-sorts/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/w020/target/tmp/rusterpret-5779-config-sorts/site in 9 ms (diagnostic)
+GET / -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/w020/target/tmp/rusterpret-5779-config-sorts/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/w020/target/tmp/rusterpret-5779-config-sorts/site in 420 ms (ready, no dependencies)
+GET / -> 200 OK X-Rusterpret-Steps=449 X-Rusterpret-Version=3 X-Rusterpret-Prepared=reused
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/w020/target/tmp/rusterpret-5779-config-sorts/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/w020/target/tmp/rusterpret-5779-config-sorts/site in 0 ms (unsupported)
+GET / -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+its standard error:

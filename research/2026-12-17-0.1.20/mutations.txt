@@ -1,0 +1,71 @@
+Mutations of the code of 0.1.20, each built and run against its test, on 2026-12-17 (Linux).
+Each line: the change, the test, the result.
+
+1. Crates::flagged, the names of the environment not looked at (`if false && ...`):
+   flags_in_the_environment_of_the_server_reach_no_compiler_before_they_are_refused: FAILED,
+   cargo metadata started the compiler with the flag ("failed to run `rustc` to learn about
+   target-specific information").
+2. Crates::unaccepted, `--emit` and `-g` taken as accepted:
+   flags_for_the_compiler_in_a_configuration_of_cargo_apply_as_cargo_run_and_others_are_refused_with_their_name:
+   FAILED; the wrapper refuses the call all the same ("a call that makes more than metadata"),
+   the name of the flag is missing.
+3. Crates::unaccepted, every `-C` flag taken as accepted: the same test FAILED; cargo metadata
+   ends with an error for `-C target-cpu=native`, which the wrapper refuses.
+
+Seen red on the way, before the correction that the commit carries:
+4. Without RUSTERPRET_CALLS_OWNED (a library named by an absolute path is no member for the
+   wrapper): a_local_library_named_by_an_absolute_path_answers_like_native_rust_and_is_refused_while_the_interface_is_on
+   FAILED with 503.
+5. With `-Zallow-features=` in the arguments of a local library:
+   a_local_library_that_turns_on_an_unstable_feature_of_the_compiler_answers_like_native_rust_as_a_page_does
+   and a_nightly_feature_in_a_local_library_works_like_native_rust FAILED with E0725.
+6. Flags of the environment accepted while the interface is on:
+   flags_for_the_compiler_in_the_environment_of_the_server_apply_as_cargo_run_and_others_are_refused_with_their_name
+   FAILED, the page answered 200 with 1 where cargo run prints 110.
+
+7. Crates::flagged, the refusal of `[env]` while the interface is on taken out, so that the page
+   answers by what it asks for:
+   while_the_interface_is_on_any_env_of_a_configuration_refuses_the_project_with_one_answer FAILED,
+   the page that asks for the set name answered 200. A variant that refuses only a page which
+   asks for a set name was not built apart; the cases `unset` and `none` of the test are the ones
+   it would answer with 200.
+
+8. Crates::flagged, `[env]` while the interface is on refused only when the page names one of
+   its names (the mutation reads index.rs and looks for the name in quotes), built and run on
+   request of the coordinator:
+   while_the_interface_is_on_any_env_of_a_configuration_refuses_the_project_with_one_answer FAILED
+   in the case `unset`, where the page asks for another name and answered 200 with "None 1".
+
+After the independent review of ac2c7d2, each built and run against its test:
+9. Shim::record, the names of the variables a project behind the interface does not get are not
+   recorded: a_variable_cargo_sets_for_the_compiler_answers_as_cargo_run_or_is_refused_with_its_name
+   FAILED.
+10. Crates::flagged, the variables of the environment that cargo reads are not refused behind the
+   interface: a_setting_of_cargo_in_the_environment_of_the_server_acts_as_cargo_run_or_is_refused_without_its_name
+   and while_the_interface_is_on_a_setting_of_cargo_from_the_environment_is_refused_without_its_name
+   FAILED.
+11. Taken::stated without `.rev()`, the first of two settings holds:
+   of_a_setting_of_the_compiler_given_twice_the_last_one_holds_as_for_cargo_run FAILED. The review
+   found this mutation green before the test was there.
+12. Setting::key, a name of `-C` with an underscore is not taken for the one with a hyphen: the same
+   test FAILED.
+13. Crates::flagged, the refusal behind the interface names the variables:
+   a_setting_of_cargo_in_the_environment_of_the_server_acts_as_cargo_run_or_is_refused_without_its_name
+   FAILED, the answer of the interface named the variable.
+14. Crates::cargo, RUSTC_WORKSPACE_WRAPPER never set empty:
+   a_workspace_wrapper_of_rustc_runs_from_no_place_and_without_one_cargo_keeps_what_the_compiler_told
+   FAILED, the wrapper of the configuration ran.
+15. Crates::unaccepted, every `-C` flag taken as accepted (mutation 3 again), with the cache of
+   cargo filled by the request before:
+   flags_for_the_compiler_in_a_configuration_of_cargo_apply_as_cargo_run_and_others_are_refused_with_their_name
+   FAILED; the wrapper refused the call of cargo metadata with `-C target-cpu`, so the second check
+   holds with a filled cache.
+16. Worker::start, the analysis process of a server with the interface on keeps the environment of
+   the server (`env_clear` left out):
+   behind_the_interface_a_question_for_a_variable_answers_alike_whether_the_server_has_it_or_not
+   FAILED, the page answered with the value of HOME of the server.
+17. Larder::ready keeps the first failure at the limit and never prepares again, against the test of
+   the limit as changed on 2026-12-17:
+   cold_start_ends_a_cargo_that_hangs_at_its_limit_and_the_next_request_prepares_again FAILED, the
+   first request after the pipe was taken away announced no preparation (the rounds under load are
+   in cold-start-limit-under-load.txt).

@@ -43,6 +43,239 @@ turnos contra un programa más antiguo, fija el estado de la caché de páginas 
 cuenta lo que usan los demás procesos y hace las demás mediciones de una sección. `CONTRIBUTING.md`
 describe sus fases.
 
+## 0.1.20
+
+Medido el 2026-12-17 en la máquina Linux descrita en 0.0.3, con la misma toolchain que la 0.1.19. Lo
+que cambió: las llamadas de cargo al compilador pasan por Rusterpret como `RUSTC_WRAPPER`, así que
+cada una de esas llamadas arranca primero Rusterpret, y los ajustes de una página y de una
+biblioteca local salen de las llamadas registradas. Eso afecta a la preparación de las dependencias
+de un proyecto, en un arranque y tras un cambio de `Cargo.toml` o de una configuración; el camino de
+una petición no cambió. El primer arranque con la caché vacía, que prepara la biblioteca estándar,
+tardó 15.11 s con la 0.1.20 y 14.83 s con la 0.1.19 (con el primer candidato `30814c8`), un arranque
+de cada una. La 0.1.20 se compara con la 0.1.19 tal como se instala desde crates.io, por turnos en
+el benchmark y en las fases `pause` y `pages`, donde `measure.py` ejecuta ambos programas, y de
+nuevo por turnos en la fase `crates`, con `side.py`.
+
+| Entorno | Valor |
+| --- | --- |
+| Máquina | AMD Ryzen 9 3950X, 16 núcleos, 32 hilos, 60 GiB de memoria |
+| Disco de las carpetas medidas | WDC WD30EFRX, un disco duro de 3 TB que gira, con ext4 (`noatime`) |
+| Sistema | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, en marcha desde el reinicio del 2026-12-10 a las 05:31 |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Compilación | perfil `release` con los valores por defecto de cargo, binario de 2,395,616 bytes, la compilación del commit `c094e85` |
+| Comparado con | `rusterpret` 0.1.19 tal como se instala desde crates.io, 2,291,880 bytes |
+| Límites | 100,000,000 de pasos, 1,000 llamadas anidadas, una pila de 4 MiB y un heap de 64 MiB por petición |
+| Carga | tres pasadas de `measure.py` el 2026-12-17, con un umbral de 2.0 en lugar de 0.9, porque un proceso de otro usuario mantuvo un procesador todo el tiempo: el benchmark y las fases `pause` y `pages` de 07:25 a 08:08, las fases `interface`, `playground` e `install` de 08:31 a 08:40, y la fase `crates` a las 07:13, con una carga de 1.7 a 3.7 en las líneas de sus registros. Las 30 esperas alcanzaron el umbral, la más larga tras 90 segundos; cada ejecución del benchmark se repitió dos veces por ese proceso |
+| Reloj del procesador | regulador `schedutil` con `acpi-cpufreq`: el procesador baja su frecuencia de reloj cuando no tiene nada que hacer |
+
+Cada fase se midió con `measure.py` del repositorio sobre el commit `c094e85`, desde un worktree
+propio en el que no se editó nada; los commits posteriores solo cambian pruebas y documentos. Una
+primera pasada sobre commits anteriores y una primera ejecución de las fases `interface`,
+`playground` e `install` sobre este se encontraron con la carga de otros y no se usan. Cada tabla da
+el valor más bajo y el más alto de tres ejecuciones, en milisegundos salvo que una columna diga otra
+cosa, excepto la tabla de la preparación única, con un valor por ejecución, la tabla de la fase
+`pause`, con 15 arranques por línea, y la de 24 páginas, con una ejecución por versión. Las
+bibliotecas preparadas se quitaron de la caché de páginas antes de cada ejecución del benchmark. Las
+fases `written`, `older_written`, `reread`, `starts`, `long` y `endurance` no se ejecutaron. La
+salida en bruto está en `research/2026-12-17-0.1.20/measurement/`.
+
+### Peticiones en la 0.1.20
+
+El benchmark de `tests/acceptance.rs`, tres ejecuciones contra la 0.1.19 y tres contra la 0.1.20,
+por turnos. El proceso de otro usuario mantuvo ocupado un procesador durante toda la pasada, así que
+cada ejecución conservada se encontró con 1.04 a 1.05 procesadores de otros procesos, igual para
+ambos programas. Ninguna línea de Rusterpret difiere más de lo que difieren entre sí las ejecuciones
+de un mismo programa.
+
+| Medición | Muestras por ejecución | Mediana 0.1.19 | 0.1.19 p95 | Mediana 0.1.20 | 0.1.20 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Desde el arranque del proceso hasta que el puerto está abierto | 20 | 6.930 a 7.422 | 7.985 a 11.009 | 6.980 a 7.720 | 8.245 a 10.755 |
+| Primera petición de un proceso recién iniciado (incluye la primera preparación) | 20 | 36.390 a 47.601 | 50.385 a 52.014 | 35.791 a 36.774 | 47.182 a 50.703 |
+| Petición sobre una versión reutilizada, programa de 7 líneas, `x=7` | 5000 | 0.168 a 0.204 | 0.224 a 0.245 | 0.155 a 0.207 | 0.191 a 0.251 |
+| Petición tras una edición, programa de 7 líneas | 300 | 6.545 a 6.655 | 7.309 a 8.349 | 6.501 a 6.733 | 7.884 a 8.613 |
+| Petición tras una edición, programa de 59 líneas | 300 | 8.193 a 8.686 | 9.242 a 11.676 | 8.095 a 8.359 | 8.988 a 11.241 |
+| Petición tras una edición, error de tipos (la respuesta es el diagnóstico) | 300 | 10.354 a 10.584 | 11.058 a 14.306 | 10.244 a 10.501 | 11.103 a 14.767 |
+| Petición tras una edición, programa de 196 líneas (`abstractions.rs`) | 300 | 36.400 a 37.454 | 46.918 a 48.926 | 36.580 a 39.982 | 43.848 a 49.651 |
+| Petición tras una edición de un módulo, página y módulo de 101 líneas (`examples/vorgaenge`) | 300 | 25.410 a 25.759 | 28.537 a 33.909 | 25.044 a 25.692 | 26.933 a 34.186 |
+| Petición `fib(27)`, interpretada | 30 | 33.634 a 33.802 | 34.749 a 34.949 | 33.984 a 35.082 | 35.895 a 52.312 |
+| `fib(27)` en Rust nativo, mismo archivo, dentro del proceso de pruebas, tras 300 ms de calentamiento | 300 | 0.527 a 0.543 | 0.533 a 0.552 | 0.523 a 0.551 | 0.530 a 0.559 |
+| Petición detenida por el límite de pasos | 10 | 522.339 a 526.102 | 529.974 a 547.475 | 520.735 a 529.485 | 534.211 a 543.047 |
+
+| Medición | Muestras por ejecución | Mediana 0.1.19 | 0.1.19 p95 | Mediana 0.1.20 | 0.1.20 p95 | Más alto 0.1.20 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Formulario que guarda un expediente: bloqueo, archivo nuevo, `sync_all`, `rename`, `sync_all` de la carpeta | 300 | 55.991 a 56.029 | 67.176 a 67.713 | 55.968 a 56.034 | 67.119 a 78.172 | 100.340 a 155.921 |
+| Formulario para un expediente que ya está guardado: bloqueo y lectura | 300 | 0.393 a 0.410 | 0.528 a 0.715 | 0.395 a 0.426 | 0.553 a 0.702 | 0.845 a 1.140 |
+| Lista leída del almacén | 300 | 0.375 a 0.392 | 0.422 a 0.693 | 0.369 a 0.418 | 0.410 a 0.681 | 0.698 a 0.824 |
+
+La primera petición tras una pausa, 15 arranques por línea.
+
+| Pausa antes de la primera petición | Mediana 0.1.19 | Más bajo y más alto 0.1.19 | Mediana 0.1.20 | Más bajo y más alto 0.1.20 |
+| --- | ---: | ---: | ---: | ---: |
+| ninguna | 35.4 | 34.9 a 882.6 | 37.1 | 34.7 a 49.3 |
+| 0.2 segundos | 26.6 | 25.7 a 41.7 | 26.9 | 25.6 a 39.1 |
+| 0.5 segundos | 26.8 | 26.1 a 41.6 | 26.5 | 25.8 a 41.1 |
+| 1.0 segundos | 27.7 | 26.8 a 42.5 | 27.4 | 25.3 a 39.9 |
+
+### Páginas normales en la 0.1.20
+
+Las páginas de las pruebas, cada una pedida 2,000 veces.
+
+| Programa | Líneas | Pasos por petición, 0.1.19 | Pasos por petición, 0.1.20 | Mediana 0.1.19 | Mediana 0.1.20 | 0.1.20 p95 | Mediana nativa, µs |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `doubled.rs`, la página más pequeña | 7 | 447 | 447 | 0.164 a 0.189 | 0.144 a 0.148 | 0.162 a 0.169 | 0.04 |
+| `waiting.rs` | 49 | 4980 | 4980 | 0.216 a 0.231 | 0.218 a 0.260 | 0.263 a 0.359 | 0.34 a 0.36 |
+| `examples/vorgaenge`, página y módulo | 101 | 9957 | 9957 | 0.339 a 0.347 | 0.331 a 0.369 | 0.555 a 0.587 | 0.53 |
+| `abstractions.rs` | 196 | 25672 | 25672 | 0.391 a 0.423 | 0.378 a 0.394 | 0.637 a 0.668 | 1.32 a 1.39 |
+| `shapes.rs` | 169 | 26525 | 26525 | 0.379 a 0.387 | 0.378 a 0.417 | 0.638 a 0.652 | 1.64 a 1.71 |
+| `numbers.rs` | 72 | 35693 | 35693 | 0.461 a 0.490 | 0.459 a 0.495 | 0.574 a 0.753 | 1.93 a 2.00 |
+| `system.rs` | 101 | 39664 a 39818 | 39692 a 39923 | 0.491 a 0.525 | 0.498 a 0.527 | 0.617 a 0.861 | 1.32 a 1.33 |
+| `details.rs` | 212 | 83337 | 83337 | 0.839 a 0.861 | 0.826 a 0.859 | 0.957 a 0.975 | 4.74 a 4.81 |
+| `collections.rs` | 127 | 130905 | 130905 | 1.063 a 1.093 | 1.070 a 1.074 | 1.145 a 1.229 | 5.58 a 5.66 |
+| `math.rs` | 189 | 392548 | 392548 | 3.371 a 3.466 | 3.360 a 3.489 | 3.534 a 4.677 | 24.96 a 26.57 |
+| `integers.rs` | 214 | 1148961 | 1148961 | 9.130 a 9.568 | 9.058 a 9.163 | 10.139 a 10.328 | 82.38 a 89.10 |
+
+### La misma llamada por cuatro vías en la 0.1.20
+
+Tres ejecuciones de la fase `interface` solo con la 0.1.20: la misma página pedida 2,000 veces y
+cambiada 200 veces por cada camino.
+
+| Vía | Página | Líneas | Llamadas por ejecución | Mediana | p95 | Más alto |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Navegador: GET | `/small` | 8 | 2000 | 0.298 a 0.451 | 0.366 a 0.502 | 0.727 a 0.774 |
+| API HTTP: run | `/small` | 8 | 2000 | 0.385 a 0.414 | 0.414 a 0.491 | 0.719 a 0.942 |
+| MCP sobre HTTP: run | `/small` | 8 | 2000 | 0.425 a 0.437 | 0.458 a 0.495 | 0.610 a 0.799 |
+| MCP sobre la entrada estándar: run | `/small` | 8 | 2000 | 0.103 a 0.122 | 0.110 a 0.135 | 0.186 a 0.255 |
+| Navegador: GET | `/large` | 196 | 2000 | 0.569 a 0.582 | 0.601 a 0.687 | 1.127 a 1.347 |
+| API HTTP: run | `/large` | 196 | 2000 | 0.613 a 0.623 | 0.655 a 0.696 | 1.095 a 1.212 |
+| MCP sobre HTTP: run | `/large` | 196 | 2000 | 0.647 a 0.686 | 0.722 a 0.955 | 1.158 a 1.686 |
+| MCP sobre la entrada estándar: run | `/large` | 196 | 2000 | 0.312 a 0.314 | 0.485 a 0.612 | 0.626 a 0.751 |
+
+La primera petición tras un cambio, con el guardado y la petición por separado.
+
+| Vía | Página | Cambio hasta la respuesta, mediana | De ello el guardado, mediana | El guardado, máximo | De ello la petición, mediana |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Navegador | `/small` | 7.102 a 7.340 | 0.084 a 0.132 | 0.221 a 451.392 | 7.004 a 7.207 |
+| API HTTP | `/small` | 7.629 a 7.788 | 0.484 a 0.524 | 35.377 a 61.011 | 7.130 a 7.258 |
+| MCP sobre HTTP | `/small` | 7.741 a 7.784 | 0.528 a 0.539 | 0.719 a 76.673 | 7.206 a 7.262 |
+| MCP sobre la entrada estándar | `/small` | 6.908 a 6.969 | 0.125 a 0.130 | 30.747 a 141.930 | 6.782 a 6.825 |
+| Navegador | `/large` | 37.307 a 39.044 | 0.208 a 0.219 | 0.311 a 23.811 | 37.149 a 38.481 |
+| API HTTP | `/large` | 37.412 a 37.650 | 0.771 a 0.813 | 1.045 a 28.071 | 36.618 a 36.899 |
+| MCP sobre HTTP | `/large` | 37.200 a 37.856 | 0.840 a 0.855 | 1.095 a 2.084 | 36.327 a 36.963 |
+| MCP sobre la entrada estándar | `/large` | 40.295 a 40.709 | 0.234 a 0.245 | 0.371 a 291.039 | 40.051 a 40.443 |
+
+### El playground en la 0.1.20
+
+Tres ejecuciones de la fase `playground`, con 15 sesiones.
+
+| Medición | Muestras por ejecución | Mediana | p95 | Más alto |
+| --- | ---: | ---: | ---: | ---: |
+| El inicio de una sesión: `POST /.rusterpret/playground/session` hasta su respuesta | 15 | 8.260 a 8.646 | 9.009 a 12.295 | 9.028 a 12.365 |
+| La primera vista previa de una sesión, que prepara su página | 15 | 71.882 a 74.174 | 75.795 a 85.431 | 80.739 a 88.089 |
+| Una vista previa sin cambios | 2000 | 0.518 a 0.602 | 0.552 a 0.669 | 1.137 a 1.253 |
+| Un guardado a través de la interfaz hasta que la vista previa lo muestra | 200 | 24.240 a 24.338 | 27.221 a 34.111 | 35.615 a 69.782 |
+| Un reinicio: la sesión termina y empieza una nueva | 15 | 11.144 a 11.819 | 11.890 a 12.260 | 12.079 a 14.380 |
+| La primera vista previa tras un reinicio | 15 | 71.913 a 75.623 | 78.341 a 86.653 | 82.187 a 88.411 |
+| La misma página desde `serve`: un `GET` sin cambios | 2000 | 0.369 a 0.451 | 0.456 a 0.550 | 0.952 a 1.081 |
+| La misma página desde `serve`: un guardado en el disco y el `GET` | 200 | 23.312 a 23.500 | 26.137 a 30.507 | 36.527 a 37.965 |
+
+| Memoria residente | Muestras por ejecución | Mediana |
+| --- | ---: | ---: |
+| El servidor de una sesión tras su primera vista previa | 15 | 32.6 MiB |
+| El proceso de análisis de una sesión tras su primera vista previa | 15 | 96.6 a 96.8 MiB |
+| Los dos procesos de una sesión tras su primera vista previa | 15 | 129.2 a 129.4 MiB |
+| Los dos procesos de una sesión tras 200 guardados | 1 | 143.8 a 144.7 MiB |
+| El propio playground con 15 sesiones | 1 | 29.5 MiB |
+
+### Un proyecto con una biblioteca de crates.io en la 0.1.20
+
+El proyecto de la primera crate, `strsim` 0.11.1 desde una fuente de directorio. Ambos programas por
+turnos sobre el mismo proyecto con `side.py`, tres ejecuciones cada uno sobre `c094e85`, desde las
+07:11, junto a 1.03 a 1.09 procesadores de otros procesos. Con la 0.1.20 la preparación de las
+dependencias tarda alrededor de un tercio del tiempo: un arranque posterior 114.61 a 118.42 ms junto
+a 310.23 a 314.66 ms con la 0.1.19, el primer arranque 357.90 a 375.04 ms junto a 473.41 a 513.20
+ms, la primera petición tras un cambio de `Cargo.toml` 112.55 a 114.14 ms junto a 298.09 a 299.41
+ms. Una petición sin cambios, 0.41 a 0.50 ms junto a 0.42 a 0.44 ms, y la primera petición tras un
+cambio de la página, 6.83 a 7.22 ms junto a 7.26 a 7.34 ms, no cambiaron. La causa: desde la 0.1.15
+Rusterpret ponía `RUSTC_WORKSPACE_WRAPPER` a un valor vacío en cada llamada de cargo, lo que apaga
+la caché de cargo con lo que le dice el compilador, de modo que cargo arrancaba el compilador unas
+27 veces para una preparación. La 0.1.20 vacía la variable solo donde una configuración o el entorno
+nombran un wrapper así. Antes de esa corrección, el wrapper de la 0.1.20 hacía la misma preparación
+unos 190 ms más lenta que la 0.1.19, 490.43 a 523.66 ms en un arranque posterior sobre `4ba1b91`,
+porque cada una de esas llamadas arrancaba primero Rusterpret, que carga la biblioteca del
+compilador: `rustc -vV` tardó 9.3 ms directamente y 16.3 ms a través del wrapper, medianas de 30
+ejecuciones, y un programa vacío enlazado contra esa biblioteca 7.3 ms junto a 0.7 ms. La tabla
+tiene las tres ejecuciones de la fase `crates` de `measure.py` solo con la 0.1.20, medidas justo
+después.
+
+| Medición | Muestras por ejecución | Mediana | p95 | Más alto |
+| --- | ---: | ---: | ---: | ---: |
+| El primer arranque sobre el proyecto, hasta que se imprime la dirección | 1 | 369.94 a 438.22 | 369.94 a 438.22 | 369.94 a 438.22 |
+| De él, la preparación de las dependencias, según el registro | 1 | 361.00 a 429.00 | 361.00 a 429.00 | 361.00 a 429.00 |
+| Los arranques posteriores sobre el mismo proyecto | 4 | 115.48 a 128.99 | 118.71 a 144.19 | 118.71 a 144.19 |
+| De ellos, la preparación de las dependencias, según el registro | 4 | 104.00 a 120.00 | 107.00 a 125.00 | 107.00 a 125.00 |
+| Una petición sin cambios | 2000 | 0.40 a 0.49 | 0.50 a 0.59 | 37.35 a 46.53 |
+| Guardar y `GET`, la primera petición después de un cambio de la página | 200 | 6.89 a 7.15 | 7.61 a 8.11 | 10.18 a 26.56 |
+| Guardar y `GET`, la primera petición después de un cambio de `Cargo.toml` | 20 | 114.29 a 115.06 | 117.45 a 138.30 | 121.91 a 138.87 |
+
+### Una instalación nueva en Linux en la 0.1.20
+
+Una instalación nueva del checkout en `4ba1b91`, tres ejecuciones: rustup, la toolchain,
+`cargo install`, el primer arranque y después las peticiones de dos páginas.
+
+| Paso | Ejecución 1 | Ejecución 2 | Ejecución 3 |
+| --- | ---: | ---: | ---: |
+| rustup, descargado y configurado | 0.8 s | 0.8 s | 0.7 s |
+| La toolchain, descargada e instalada | 19.5 s | 18.7 s | 18.7 s |
+| Tamaño de la toolchain | 1,527,084,112 bytes | 1,527,084,112 bytes | 1,527,084,112 bytes |
+| `cargo install` | 13.2 s | 13.1 s | 13.2 s |
+| Tamaño del comando instalado | 2,400,296 bytes | 2,400,088 bytes | 2,400,416 bytes |
+| Primer arranque con una carpeta de caché vacía, hasta que se imprime la dirección | 14.63 s | 15.01 s | 14.94 s |
+| De él, la preparación de la biblioteca estándar | 14.61 s | 14.99 s | 14.92 s |
+| Tamaño de la carpeta de caché después | 105,983,520 bytes | 105,983,679 bytes | 105,983,514 bytes |
+| Primera petición tras el primer arranque, `/calculator` | 116.77 ms | 116.51 ms | 126.35 ms |
+
+| Medición | Muestras por ejecución | Mediana `/calculator` | p95 `/calculator` | Mediana `/vorgaenge` | p95 `/vorgaenge` |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Primera petición tras un arranque del servidor | 15 | 31.14 a 32.25 | 40.19 a 43.90 | 50.57 a 51.58 | 57.80 a 67.18 |
+| Petición sin cambios de la página preparada | 2000 | 0.287 a 0.290 | 0.354 a 0.379 | 0.381 a 0.490 | 0.444 a 0.573 |
+| Primera petición tras un cambio, desde el final del guardado | 200 | 6.151 a 6.597 | 7.365 a 9.213 | 22.550 a 23.074 | 24.277 a 31.350 |
+| El guardado en sí | 200 | 0.087 a 0.189 | 104.222 a 265.237 | 0.087 a 0.161 | 0.198 a 0.260 |
+| Desde antes del guardado hasta la respuesta | 200 | 6.287 a 6.894 | 112.140 a 274.115 | 22.670 a 23.264 | 24.466 a 35.036 |
+
+| Medición | Muestras por ejecución | Mediana | p95 |
+| --- | ---: | ---: | ---: |
+| Arranque del servidor con la biblioteca preparada, hasta que se imprime la dirección | 30 | 6 ms | 8 a 9 ms |
+| Memoria residente del servidor tras la ejecución | 1 | 93.0 a 93.1 MiB |  |
+| Memoria residente de sus procesos de análisis tras la ejecución | 1 | 161.0 a 162.1 MiB |  |
+
+### Memoria con 24 páginas en la 0.1.20
+
+Una carpeta de 24 páginas, cada una pedida una vez y editada dos veces, una ejecución por versión.
+
+| Después de | 0.1.19, servidor | 0.1.20, servidor | 0.1.19, proceso de análisis | 0.1.20, proceso de análisis |
+| --- | ---: | ---: | ---: | ---: |
+| la primera página | 7.1 MiB | 7.1 MiB | 27.1 MiB | 26.8 MiB |
+| 24 páginas, primera preparación de cada una | 76.0 MiB | 76.0 MiB | 120.4 MiB | 125.9 MiB |
+| la primera edición de cada página | 82.1 MiB | 82.1 MiB | 131.9 MiB | 134.9 MiB |
+| la segunda edición de cada página | 82.3 MiB | 82.3 MiB | 131.9 MiB | 134.9 MiB |
+
+### El proyecto en un Mac en la 0.1.20
+
+El agente «Rusterpret Debugger» midió el mismo proyecto en un Mac: un MacBook Pro con Apple M5 Max,
+macOS 27.3 sobre arm64, compilaciones release, con batería al 16 a 20 por ciento, 20 ejecuciones por
+línea con ambos programas por turnos, el tiempo hasta la respuesta en milisegundos. Antes de volver
+a encender la caché de cargo, el candidato `ac2c7d2` era allí de 360 a 370 ms más lento que la
+0.1.19 en un arranque posterior, 869 ms junto a 495 ms sin el proyecto en la caché y 814 ms junto a
+455 ms con él. La tabla es el estado `a379021`; un extracto de la salida en bruto está en
+`research/2026-12-17-0.1.20/mac-a379021/`.
+
+| Medición | 0.1.19 mediana | 0.1.19 p95 | 0.1.20 mediana | 0.1.20 p95 |
+| --- | ---: | ---: | ---: | ---: |
+| Un arranque posterior, el proyecto aún no en la caché | 493.85 | 507.17 | 330.24 | 354.58 |
+| Un arranque posterior, el proyecto en la caché | 452.88 | 470.04 | 152.63 | 154.05 |
+| La primera petición tras un cambio de `Cargo.toml` | 294.58 | 297.82 | 113.68 | 119.10 |
+| El primer arranque con la caché vacía, incluida la biblioteca estándar | 8193.15 | 8257.50 | 8033.04 | 8112.96 |
+
 ## 0.1.19
 
 Medido el 2026-12-16 en la máquina Linux descrita en 0.0.3, con la misma toolchain que la 0.1.18. Lo

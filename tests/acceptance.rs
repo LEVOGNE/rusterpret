@@ -2943,7 +2943,11 @@ impl Foreign {
     ];
 
     fn apple() -> bool {
-        std::env::var("RUSTERPRET_TARGET").is_ok_and(|target| target.contains("-apple-"))
+        std::env::var("RUSTERPRET_TARGET")
+            .ok()
+            .filter(|target| !target.is_empty())
+            .unwrap_or_else(|| String::from(env!("RUSTERPRET_HOST")))
+            .contains("-apple-")
     }
 
     fn expected(native: &str) -> String {
@@ -11598,6 +11602,10 @@ impl Project {
     }
 
     fn serve(&self, options: &[&str], settings: &[(&str, &str)]) -> Live {
+        self.served(options, settings, &[])
+    }
+
+    fn served(&self, options: &[&str], settings: &[(&str, &str)], unset: &[&str]) -> Live {
         let mut command = Live::server();
         command
             .current_dir(&self.site)
@@ -11607,6 +11615,9 @@ impl Project {
             .env("HOME", &self.directory)
             .env(Self::MARKED, &self.mark)
             .envs(settings.iter().copied());
+        for name in unset {
+            command.env_remove(name);
+        }
         Live::launch(command, self.directory.clone(), self.site.join("index.rs"))
     }
 
@@ -12656,7 +12667,7 @@ fn a_codegen_backend_or_rustflags_that_a_configuration_of_cargo_unlocks_are_refu
 }
 
 #[test]
-fn while_the_interface_is_on_the_settings_of_cargo_from_the_environment_do_not_reach_it() {
+fn while_the_interface_is_on_a_setting_of_cargo_from_the_environment_is_refused_without_its_name() {
     let jobs = [("CARGO_BUILD_JOBS", "0")];
     let plain = Project::copied("crate-environment-plain");
     let reached = plain.serve(&[], &jobs).get("/");
@@ -12671,44 +12682,21 @@ fn while_the_interface_is_on_the_settings_of_cargo_from_the_environment_do_not_r
         "{}",
         reached.body
     );
-    let guarded = Project::copied("crate-environment-interface");
-    let backend = guarded.backend();
-    let settings = [
+    for (name, value) in [
         ("CARGO_BUILD_JOBS", "0"),
         ("CARGO_UNSTABLE_CODEGEN_BACKEND", "true"),
-        ("RUSTERPRET_TOKEN", Live::TOKEN),
-    ];
-    let live = guarded.serve(&["--api"], &settings);
-    let reply = live.get("/");
-    assert_eq!(
-        (reply.status, reply.body.as_str()),
-        (200, "1"),
-        "{}\n{}",
-        reply.body,
-        live.told()
-    );
-    guarded.manifest(&format!(
-        "{}\n[profile.dev]\ncodegen-backend = {backend}\n",
-        Project::origin("Cargo.toml")
-    ));
-    guarded.diagnosed(
-        &live,
-        "CARGO_UNSTABLE_CODEGEN_BACKEND",
-        "feature `codegen-backend` is required",
-    );
-    let output = Command::new(std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into()))
-        .current_dir(&guarded.site)
-        .args(["check", "--locked", "--offline", "--target-dir"])
-        .arg(guarded.directory.join("control"))
-        .env("CARGO_HOME", &guarded.home)
-        .env("CARGO_UNSTABLE_CODEGEN_BACKEND", "true")
-        .output()
-        .expect("cargo runs");
-    assert!(
-        String::from_utf8_lossy(&output.stderr).contains("couldn't load codegen backend"),
-        "the control: the setting from the environment unlocks the backend for cargo itself\n{}",
-        String::from_utf8_lossy(&output.stderr)
-    );
+    ] {
+        let guarded = Project::copied(&format!("crate-environment-interface-{}", name.len()));
+        let live = guarded.serve(
+            &["--api"],
+            &[(name, value), ("RUSTERPRET_TOKEN", Live::TOKEN)],
+        );
+        Flagged::refused(
+            &live,
+            name,
+            "a setting of cargo in the environment of the server, which a project behind the interface does not get",
+        );
+    }
 }
 
 #[test]
@@ -12862,6 +12850,109 @@ fn a_wrapper_of_rustc_in_a_configuration_of_cargo_does_not_run() {
         project.mark.exists(),
         "the control: cargo itself runs the wrapper of the configuration"
     );
+}
+
+#[test]
+fn a_workspace_wrapper_of_rustc_runs_from_no_place_and_without_one_cargo_keeps_what_the_compiler_told()
+ {
+    for (way, options) in [("plain", &[][..]), ("interface", &["--api"][..])] {
+        for place in ["none", "site", "home", "environment"] {
+            let project = Project::copied(&format!("crate-workspace-wrapper-{way}-{place}"));
+            let wrapper = project.directory.join("wrapper.sh");
+            Live::put(
+                &wrapper,
+                format!(
+                    "#!/bin/sh\necho wrapped > '{}'\nexec \"$@\"\n",
+                    project.mark.display()
+                )
+                .as_bytes(),
+            );
+            fs::set_permissions(&wrapper, fs::Permissions::from_mode(0o755))
+                .expect("an executable wrapper");
+            let named = wrapper.display().to_string();
+            let table = format!("[build]\nrustc-workspace-wrapper = {named:?}\n");
+            let mut settings = Project::TOKEN.to_vec();
+            match place {
+                "site" => Live::put(&project.site.join(".cargo/config.toml"), table.as_bytes()),
+                "home" => Live::put(
+                    &project.home.join("config.toml"),
+                    format!(
+                        "{}\n{table}",
+                        fs::read_to_string(project.home.join("config.toml"))
+                            .expect("the configuration")
+                    )
+                    .as_bytes(),
+                ),
+                "environment" => settings.push(("RUSTC_WORKSPACE_WRAPPER", named.as_str())),
+                _ => {}
+            }
+            let cache = Project::mirror(&project.directory.join("own"));
+            let folder = cache.display().to_string();
+            settings.push(("RUSTERPRET_CACHE", folder.as_str()));
+            let live = project.serve(options, &settings);
+            for round in ["cold", "warm"] {
+                if round == "warm" {
+                    project.manifest(&format!("{}\n", Project::origin("Cargo.toml")));
+                }
+                let reply = live.get("/");
+                assert_eq!(
+                    (reply.status, reply.body.as_str()),
+                    (200, "1"),
+                    "{way} {place} {round}\n{}",
+                    live.told()
+                );
+                assert!(
+                    !project.mark.exists(),
+                    "{way} {place} {round}: the wrapper ran\n{}",
+                    live.told()
+                );
+            }
+            let told: Vec<PathBuf> = fs::read_dir(&cache)
+                .expect("the cache of this test")
+                .flatten()
+                .flat_map(|version| {
+                    fs::read_dir(version.path().join("crates"))
+                        .into_iter()
+                        .flatten()
+                })
+                .flatten()
+                .map(|folder| folder.path().join(".rustc_info.json"))
+                .filter(|file| file.is_file())
+                .collect();
+            assert_eq!(
+                told.len(),
+                usize::from(place == "none"),
+                "{way} {place}: cargo keeps what the compiler told it only where no wrapper is named, and in the folder of the project in the cache\n{told:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_compiler_or_a_toolchain_named_in_the_environment_of_the_server_is_overruled_alike_with_and_without_the_interface()
+ {
+    let plain = Project::copied("crate-overruled-control");
+    let native = plain.native();
+    for (way, options) in [("plain", &[][..]), ("interface", &["--api"][..])] {
+        for (name, value) in [
+            ("RUSTC", "/nonexistent/rustc"),
+            ("RUSTC_WRAPPER", "/nonexistent/wrapper"),
+            ("RUSTC_WORKSPACE_WRAPPER", "/nonexistent/workspace-wrapper"),
+            ("RUSTUP_TOOLCHAIN", "no-such-toolchain"),
+        ] {
+            let project = Project::copied(&format!("crate-overruled-{way}-{}", name.len()));
+            let mut settings = Project::TOKEN.to_vec();
+            settings.push((name, value));
+            let live = project.serve(options, &settings);
+            let reply = live.get("/");
+            assert_eq!(
+                (reply.status, reply.body.as_str()),
+                (200, native.as_str()),
+                "{way} {name}: the answer of cargo run without the variable\n{}",
+                live.told()
+            );
+        }
+    }
 }
 
 #[test]
@@ -15955,12 +16046,13 @@ impl Shared {
             "--sysroot",
             "--cap-lints",
         ];
-        const LEFT_OUT: [&str; 6] = [
+        const LEFT_OUT: [&str; 7] = [
             "metadata=",
             "extra-filename=",
             "incremental=",
             "linker=",
             "strip=",
+            "debuginfo=",
             "split-debuginfo=",
         ];
         const REPORTING: [&str; 3] = [
@@ -17421,18 +17513,21 @@ fn a_file_of_cargo_larger_than_the_most_that_is_read_is_refused_and_not_taken_in
             started.elapsed() < Duration::from_secs(5),
             "{case}: the answer took as long as reading the file"
         );
-        let status = fs::read_to_string(format!("/proc/{}/status", live.child.id()))
-            .expect("the status of the server");
-        let peak: u64 = status
-            .lines()
-            .find_map(|line| line.strip_prefix("VmHWM:"))
-            .and_then(|rest| rest.split_whitespace().next())
-            .and_then(|number| number.parse().ok())
-            .expect("the peak of the memory");
-        assert!(
-            peak < 200 * 1024,
-            "{case}: the server took {peak} kB, so it read the file of 400 MiB"
-        );
+        #[cfg(target_os = "linux")]
+        {
+            let status = fs::read_to_string(format!("/proc/{}/status", live.child.id()))
+                .expect("the status of the server");
+            let peak: u64 = status
+                .lines()
+                .find_map(|line| line.strip_prefix("VmHWM:"))
+                .and_then(|rest| rest.split_whitespace().next())
+                .and_then(|number| number.parse().ok())
+                .expect("the peak of the memory");
+            assert!(
+                peak < 200 * 1024,
+                "{case}: the server took {peak} kB, so it read the file of 400 MiB"
+            );
+        }
         match kept {
             Some(bytes) => fs::write(&path, bytes).expect("the file as it was"),
             None => fs::remove_file(&path).expect("the large file removed"),
@@ -17582,9 +17677,11 @@ fn every_change_of_what_stands_in_the_place_of_a_configuration_of_cargo_is_a_new
             }
             set(from);
             let _ = live.get("/");
+            live.logged("GET / ->");
             let before = count();
             set(to);
             let _ = live.get("/");
+            live.logged("GET / ->");
             assert!(
                 count() > before,
                 "from {from} to {to}: the server took it for the same state\n{}",
@@ -18067,6 +18164,7 @@ fn cold_start_prepares_the_same_standard_library_with_any_configuration_of_cargo
             ("RUSTC_WRAPPER", script.as_str()),
             ("RUSTC_WORKSPACE_WRAPPER", script.as_str()),
             ("CARGO_BUILD_RUSTC_WRAPPER", script.as_str()),
+            ("RUSTFLAGS", "--cfg probe"),
             ("CARGO_ENCODED_RUSTFLAGS", "--cfg\u{1f}probe"),
             ("CARGO_BUILD_RUSTFLAGS", "--cfg probe"),
             ("CARGO_PROFILE_RELEASE_DEBUG", "2"),
@@ -18368,6 +18466,7 @@ fn cold_start_ends_a_cargo_that_hangs_at_its_limit_and_the_next_request_prepares
     let began = Instant::now();
     let live = Live::attach(command, scrap, cold.site.join("index.rs"));
     let reply = live.get("/");
+    live.logged("GET / ->");
     assert_eq!(
         (reply.status, reply.header("x-rusterpret-error")),
         (503, "compiler"),
@@ -18386,11 +18485,32 @@ fn cold_start_ends_a_cargo_that_hangs_at_its_limit_and_the_next_request_prepares
         began.elapsed()
     );
     fs::remove_file(&pipe).expect("the pipe removed");
-    let mended = live.get("/");
+    let announced = "preparing the standard library for interpretation";
+    assert!(!live.told().contains(announced), "{}", live.told());
+    let mut asked = 0;
+    let mended = loop {
+        let reply = live.get("/");
+        live.logged("GET / ->");
+        asked += 1;
+        assert!(
+            live.told().matches(announced).count() == asked,
+            "request {asked} after the pipe was taken away prepared again\n{}",
+            live.told()
+        );
+        if reply.status == 200 || asked == 4 {
+            break reply;
+        }
+        assert!(
+            reply.status == 503 && reply.body.contains("ran longer than the limit of 40 s"),
+            "request {asked} after the pipe was taken away\n{}\n{}",
+            reply.body,
+            live.told()
+        );
+    };
     assert_eq!(
         (mended.status, mended.body.as_str()),
         (200, "42"),
-        "the same server after the pipe was taken away\n{}",
+        "the same server after the pipe was taken away, asked {asked} times\n{}",
         live.told()
     );
 }
@@ -18573,11 +18693,28 @@ fn a_workspace_above_the_cache_that_claims_the_copy_of_a_project_is_refused_and_
             cache.to_str().expect("the cache folder"),
         )],
     );
-    project.refused(&live, "for a member of its workspace");
-    assert!(
-        fs::symlink_metadata(above.join("Cargo.lock")).is_err(),
-        "cargo wrote a lockfile above the cache"
-    );
+    for members in [
+        "inner/cache/*/crates/*/manifests/*",
+        "inner/**",
+        "elsewhere/*",
+    ] {
+        Live::put(
+            &above.join("Cargo.toml"),
+            format!(
+                "[workspace]\nmembers = [{members:?}]\nresolver = \"3\"\n\n[profile.dev]\noverflow-checks = false\n"
+            )
+            .as_bytes(),
+        );
+        project.refused(&live, "for a member of its workspace");
+        project.refused(
+            &live,
+            "Set RUSTERPRET_CACHE to a folder outside every Cargo project",
+        );
+        assert!(
+            fs::symlink_metadata(above.join("Cargo.lock")).is_err(),
+            "{members}: cargo wrote a lockfile above the cache"
+        );
+    }
     fs::remove_file(above.join("Cargo.toml")).expect("the manifest above the cache removed");
     Local::change(&project, 2);
     let back = live.get("/");
@@ -19158,8 +19295,7 @@ fn a_feature_of_cargo_that_cargo_has_stabilized_is_accepted_as_natively() {
 }
 
 #[test]
-fn a_question_for_the_environment_cargo_gives_a_package_is_refused_in_a_page_and_in_a_local_library()
- {
+fn the_environment_cargo_gives_a_package_reaches_a_page_and_a_local_library_as_natively() {
     for (name, options) in [
         ("local-asked", &[][..]),
         ("local-asked-interface", &["--api"][..]),
@@ -19193,37 +19329,17 @@ fn a_question_for_the_environment_cargo_gives_a_package_is_refused_in_a_page_and
             ),
         ] {
             fs::write(project.site.join(file), content).expect("the question for the environment");
-            let target = project
-                .directory
-                .join(format!("native-{asked}-{}", content.len()));
             assert_eq!(
-                Project::succeeded(project.cargo(&[
-                    "run",
-                    "--locked",
-                    "--offline",
-                    "-q",
-                    "--target-dir",
-                    target.to_str().expect("native target"),
-                ])),
+                project.native(),
                 native,
                 "{name} {asked}: as Cargo compiles it"
             );
             let reply = live.get("/");
             assert_eq!(
-                (reply.status, reply.header("x-rusterpret-error")),
-                (501, "unsupported"),
-                "{name} {asked}: {}",
-                reply.body
-            );
-            assert!(
-                reply
-                    .body
-                    .contains(&format!("for {asked}, which cargo sets"))
-                    && reply
-                        .body
-                        .contains("The environment cargo gives a package is not supported yet"),
-                "{name} {asked}: {}",
-                reply.body
+                (reply.status, reply.body.as_str()),
+                (200, native),
+                "{name} {asked}\n{}",
+                live.told()
             );
             fs::write(project.site.join(file), Local::origin(file)).expect("the file restored");
         }
@@ -19251,84 +19367,94 @@ fn a_page_without_a_cargo_toml_sees_no_variable_of_cargo_as_with_rustc_alone() {
 }
 
 #[test]
-fn lints_of_cargo_toml_are_refused_with_their_name_in_a_page_and_in_a_local_library_until_they_are_applied()
- {
-    let denied = "\n[lints.rust]\ndead_code = \"deny\"\n";
+fn lints_of_cargo_toml_apply_to_a_page_and_to_a_local_library_as_cargo_run_applies_them() {
     let unused = "fn unused() -> i32 {\n    2\n}\n\n";
-    for (case, manifest, source, named) in [
-        ("page", "Cargo.toml", "index.rs", "Cargo.toml names `lints`"),
+    let tables = [
+        ("table", "\n[lints.rust]\ndead_code = \"deny\"\n"),
+        ("inline", "\n[lints]\nrust = { dead_code = \"deny\" }\n"),
         (
-            "library",
-            "mylib/Cargo.toml",
-            Local::LIBRARY,
-            "mylib/Cargo.toml names `lints`",
+            "priority",
+            "\n[lints.rust]\ndead_code = { level = \"forbid\", priority = 1 }\nunused = { level = \"allow\", priority = 0 }\n",
         ),
+        ("allowed", "\n[lints.rust]\ndead_code = \"allow\"\n"),
+        ("clippy", "\n[lints.clippy]\nneedless_return = \"deny\"\n"),
+    ];
+    for (case, manifest, source) in [
+        ("page", "Cargo.toml", "index.rs"),
+        ("library", "mylib/Cargo.toml", Local::LIBRARY),
     ] {
-        let project = Local::project(&format!("lints-{case}"));
-        let live = project.serve(&["--api"], &Project::TOKEN);
-        let before = live.get("/");
-        assert_eq!((before.status, before.body.as_str()), (200, "1"), "{case}");
-        fs::write(
-            project.site.join(source),
-            format!("{unused}{}", Local::origin(source)),
-        )
-        .expect("a function nobody calls");
-        fs::write(
-            project.site.join(manifest),
-            format!("{}{denied}", Local::origin(manifest)),
-        )
-        .expect("the manifest with lints");
-        let target = project.directory.join("native").display().to_string();
-        let native = project.cargo(&[
-            "run",
-            "--locked",
-            "--offline",
-            "-q",
-            "--target-dir",
-            &target,
-        ]);
-        assert!(
-            !native.status.success()
-                && String::from_utf8_lossy(&native.stderr)
-                    .contains("function `unused` is never used"),
-            "{case}: natively [lints] denies dead code\n{}",
-            String::from_utf8_lossy(&native.stderr)
-        );
-        let reply = live.get("/");
-        assert_eq!(
-            (reply.status, reply.header("x-rusterpret-error")),
-            (501, "unsupported"),
-            "{case}: {}",
-            reply.body
-        );
-        let said = match case {
-            "page" => named,
-            _ => "the Cargo.toml of a local library names `lints`",
-        };
-        assert!(reply.body.contains(said), "{case}: {}", reply.body);
-        let ran = live.api("run", Local::PAGE);
-        assert_eq!(ran.status, 200, "{}", ran.body);
-        let (status, body) = Section::answer(&Parsed::parse(&ran.body));
-        assert_eq!(status, 501, "{case}: {body}");
-        assert!(body.contains(said), "{case}: {body}");
-        fs::write(project.site.join(manifest), Local::origin(manifest))
-            .expect("the manifest without lints");
-        let after = live.get("/");
-        assert_eq!(
-            (after.status, after.body.as_str()),
-            (200, "1"),
-            "{case}: without [lints], without a restart\n{}",
-            live.told()
-        );
-        drop(live);
-        let plain = Local::project(&format!("lints-{case}-plain"));
-        fs::write(
-            plain.site.join(manifest),
-            format!("{}{denied}", Local::origin(manifest)),
-        )
-        .expect("the manifest with lints");
-        let live = plain.serve(&[], &[]);
-        Flagged::refused(&live, case, named);
+        for (way, options) in [("plain", &[][..]), ("interface", &["--api"][..])] {
+            let project = Local::project(&format!("lints-{case}-{way}"));
+            let live = project.serve(options, &Project::TOKEN);
+            let before = live.get("/");
+            assert_eq!((before.status, before.body.as_str()), (200, "1"), "{case}");
+            fs::write(
+                project.site.join(source),
+                format!("{unused}{}", Local::origin(source)),
+            )
+            .expect("a function nobody calls");
+            let (mut denied, mut passed) = (false, false);
+            for (form, table) in tables {
+                fs::write(
+                    project.site.join(manifest),
+                    format!("{}{table}", Local::origin(manifest)),
+                )
+                .expect("the manifest with lints");
+                let target = project
+                    .directory
+                    .join(format!("native-{form}"))
+                    .display()
+                    .to_string();
+                let native = project.cargo(&[
+                    "run",
+                    "--locked",
+                    "--offline",
+                    "-q",
+                    "--target-dir",
+                    &target,
+                ]);
+                let said = String::from_utf8_lossy(&native.stderr).into_owned();
+                let reply = live.get("/");
+                let label = format!("{case} {way} {form}\n{said}\n{}", live.told());
+                match native.status.success() {
+                    true => {
+                        passed = true;
+                        assert_eq!(
+                            (reply.status, reply.body.as_str()),
+                            (200, String::from_utf8_lossy(&native.stdout).trim()),
+                            "{label}"
+                        );
+                    }
+                    false => {
+                        denied = true;
+                        assert!(said.contains("function `unused` is never used"), "{label}");
+                        assert_eq!(
+                            (reply.status, reply.header("x-rusterpret-error")),
+                            (500, "diagnostic"),
+                            "{label}"
+                        );
+                        assert!(
+                            reply.body.contains("function `unused` is never used"),
+                            "{label}\n{}",
+                            reply.body
+                        );
+                    }
+                }
+            }
+            assert!(
+                denied && passed,
+                "{case} {way}: natively the forms that deny fail and the others pass"
+            );
+            fs::write(project.site.join(manifest), Local::origin(manifest))
+                .expect("the manifest without lints");
+            let after = live.get("/");
+            assert_eq!(
+                (after.status, after.body.as_str()),
+                (200, "1"),
+                "{case} {way}: without [lints], without a restart\n{}",
+                live.told()
+            );
+        }
     }
     let unbuilt = Local::project("lints-unbuilt");
     unbuilt.manifest(&Local::origin("Cargo.toml").replace("[dependencies]", "[dev-dependencies]"));
@@ -19339,7 +19465,10 @@ fn lints_of_cargo_toml_are_refused_with_their_name_in_a_page_and_in_a_local_libr
     .expect("a page");
     fs::write(
         unbuilt.site.join("mylib/Cargo.toml"),
-        format!("{}{denied}", Local::origin("mylib/Cargo.toml")),
+        format!(
+            "{}\n[lints.rust]\ndead_code = \"deny\"\n",
+            Local::origin("mylib/Cargo.toml")
+        ),
     )
     .expect("the manifest with lints");
     unbuilt.locked();
@@ -19355,7 +19484,7 @@ fn lints_of_cargo_toml_are_refused_with_their_name_in_a_page_and_in_a_local_libr
 }
 
 #[test]
-fn a_local_library_named_patch_replace_or_lints_answers_like_native_rust_and_every_spelling_of_the_tables_is_refused()
+fn a_local_library_named_patch_replace_or_lints_answers_like_native_rust_and_every_spelling_of_patch_and_replace_is_refused()
  {
     let project = Project::lay(
         "names-of-tables",
@@ -19405,7 +19534,7 @@ fn a_local_library_named_patch_replace_or_lints_answers_like_native_rust_and_eve
         "{}",
         live.told()
     );
-    let lints = "names `lints`";
+    let lints = "";
     let inherited = "a workspace with members is not supported yet";
     let patch = "names `patch`";
     let replace = "names `replace`";
@@ -19436,7 +19565,18 @@ fn a_local_library_named_patch_replace_or_lints_answers_like_native_rust_and_eve
         ),
     ] {
         project.manifest(&format!("{manifest}\n{table}"));
-        Flagged::refused(&live, table, named);
+        match named.is_empty() {
+            true => {
+                let taken = live.get("/");
+                assert_eq!(
+                    (taken.status, taken.body.as_str()),
+                    (200, project.native().as_str()),
+                    "{table}: the levels of [lints] are taken as cargo run takes them\n{}",
+                    live.told()
+                );
+            }
+            false => Flagged::refused(&live, table, named),
+        }
         project.manifest(&manifest);
         let back = live.get("/");
         assert_eq!(
@@ -19463,15 +19603,53 @@ fn a_local_library_named_patch_replace_or_lints_answers_like_native_rust_and_eve
         ),
     ] {
         project.manifest(&format!("{line}{manifest}"));
-        Flagged::refused(&live, line, named);
+        match named.is_empty() {
+            true => {
+                let taken = live.get("/");
+                assert_eq!(
+                    (taken.status, taken.body.as_str()),
+                    (200, project.native().as_str()),
+                    "{line}: the levels of [lints] are taken as cargo run takes them\n{}",
+                    live.told()
+                );
+            }
+            false => Flagged::refused(&live, line, named),
+        }
     }
 }
 
 struct Flagged;
 
 impl Flagged {
-    const PAGE: &'static str = "pub fn run() -> i32 {\n    if cfg!(fast) { 100 } else { 0 }\n}\n";
     const FLAGS: &'static str = "rustflags = [\"--cfg\", \"fast\"]\n";
+    const BOTH: &'static str =
+        "pub fn run() -> i32 {\n    (if cfg!(fast) { 100 } else { 0 }) + mylib::value()\n}\n";
+    const SHARED: &'static str =
+        "pub fn value() -> i32 {\n    if cfg!(fast) { 10 } else { 1 }\n}\n";
+    const UNACCEPTED: [(&'static str, &'static str); 9] = [
+        ("-C target-cpu=native", "-C target-cpu"),
+        ("-C link-arg=-s", "-C link-arg"),
+        ("-C linker=cc", "-C linker"),
+        ("-C panic=abort", "-C panic"),
+        ("-C opt-level=3", "-C opt-level"),
+        ("-C codegen-units=1", "-C codegen-units"),
+        ("-Zthreads=2", "-Z threads"),
+        ("--emit=asm", "--emit"),
+        ("-g", "-g"),
+    ];
+
+    fn foreign() -> bool {
+        std::env::var("RUSTERPRET_TARGET")
+            .is_ok_and(|target| !target.is_empty() && target != env!("RUSTERPRET_HOST"))
+    }
+
+    fn laid(name: &str) -> Project {
+        let project = Local::project(name);
+        fs::write(project.site.join("index.rs"), Self::BOTH).expect("a page that asks for cfg");
+        fs::write(project.site.join(Local::LIBRARY), Self::SHARED)
+            .expect("a library that asks for cfg");
+        project
+    }
 
     fn host(project: &Project) -> String {
         let told = Command::new("rustc")
@@ -19514,14 +19692,13 @@ impl Flagged {
 }
 
 #[test]
-fn flags_for_the_compiler_in_a_configuration_of_cargo_are_refused_with_their_name_and_taken_back_without_a_restart()
+fn flags_for_the_compiler_in_a_configuration_of_cargo_apply_as_cargo_run_and_others_are_refused_with_their_name()
  {
     for (way, options) in [("plain", &[][..]), ("interface", &["--api"][..])] {
-        let project = Local::project(&format!("flags-configured-{way}"));
-        fs::write(project.site.join("index.rs"), Flagged::PAGE).expect("a page that asks for cfg");
+        let project = Flagged::laid(&format!("flags-configured-{way}"));
         let host = Flagged::host(&project);
         let unflagged = Project::succeeded(Flagged::native(&project, "unflagged", &[]));
-        assert_eq!(unflagged, "0", "natively no flag is set");
+        assert_eq!(unflagged, "1", "natively no flag is set");
         let live = project.serve(options, &Project::TOKEN);
         let first = live.get("/");
         assert_eq!(
@@ -19555,12 +19732,40 @@ fn flags_for_the_compiler_in_a_configuration_of_cargo_are_refused_with_their_nam
         let configuration = project.site.join(".cargo/config.toml");
         for (case, content, named) in &cases {
             Live::put(&configuration, content.as_bytes());
+            let native = Project::succeeded(Flagged::native(&project, case, &[]));
             assert_eq!(
-                Project::succeeded(Flagged::native(&project, case, &[])),
-                "100",
-                "{way} {case}: natively the flags apply"
+                native, "110",
+                "{way} {case}: natively the flags apply to the page and to the library"
             );
-            Flagged::refused(&live, &format!("{way} {case}"), named);
+            if case.starts_with("target") && Flagged::foreign() {
+                Flagged::refused(
+                    &live,
+                    &format!("{way} {case}"),
+                    "another target than this machine",
+                );
+                fs::remove_file(&configuration).expect("the configuration taken back");
+                continue;
+            }
+            let flagged = live.get("/");
+            assert_eq!(
+                (flagged.status, flagged.body.as_str()),
+                (200, native.as_str()),
+                "{way} {case}: the flags apply as cargo run applies them\n{}",
+                live.told()
+            );
+            for (flag, shown) in Flagged::UNACCEPTED {
+                let unaccepted = content.replace("--cfg fast", flag).replace(
+                    "[\"--cfg\", \"fast\"]",
+                    &format!("{:?}", flag.split(' ').collect::<Vec<_>>()),
+                );
+                assert_ne!(&unaccepted, content);
+                Live::put(&configuration, unaccepted.as_bytes());
+                Flagged::refused(
+                    &live,
+                    &format!("{way} {case} {flag}"),
+                    &format!("{named} with {shown}"),
+                );
+            }
             fs::remove_file(&configuration).expect("the configuration taken back");
             let back = live.get("/");
             assert_eq!(
@@ -19589,12 +19794,9 @@ fn flags_for_the_compiler_in_a_configuration_of_cargo_are_refused_with_their_nam
 }
 
 #[test]
-fn flags_for_the_compiler_in_the_environment_of_the_server_are_refused_with_their_name() {
-    let open = |name: &str| {
-        let project = Local::project(name);
-        fs::write(project.site.join("index.rs"), Flagged::PAGE).expect("a page that asks for cfg");
-        project
-    };
+fn flags_for_the_compiler_in_the_environment_of_the_server_apply_as_cargo_run_and_others_are_refused_with_their_name()
+ {
+    let open = Flagged::laid;
     let host = Flagged::host(&open("flags-environment-host"));
     let targeted = format!(
         "CARGO_TARGET_{}_RUSTFLAGS",
@@ -19608,19 +19810,57 @@ fn flags_for_the_compiler_in_the_environment_of_the_server_are_refused_with_thei
     ] {
         for (way, options) in [("plain", &[][..]), ("interface", &["--api"][..])] {
             let project = open(&format!("flags-environment-{way}-{}", name.len()));
+            let native = Project::succeeded(Flagged::native(&project, name, &[(name, value)]));
             assert_eq!(
-                Project::succeeded(Flagged::native(&project, name, &[(name, value)])),
-                "100",
-                "{name}: natively the flags apply"
+                native, "110",
+                "{name}: natively the flags apply to the page and to the library"
             );
             let mut settings = Project::TOKEN.to_vec();
             settings.push((name, value));
             let live = project.serve(options, &settings);
-            Flagged::refused(
-                &live,
-                &format!("{name} {way}"),
-                &format!("the environment of the server sets {name}"),
+            if name == targeted && Flagged::foreign() && way != "interface" {
+                Flagged::refused(
+                    &live,
+                    &format!("{name} {way}"),
+                    "another target than this machine",
+                );
+                continue;
+            }
+            if way == "interface" {
+                Flagged::refused(
+                    &live,
+                    &format!("{name} {way}"),
+                    "a setting of cargo in the environment of the server, which a project behind the interface does not get",
+                );
+                continue;
+            }
+            let flagged = live.get("/");
+            assert_eq!(
+                (flagged.status, flagged.body.as_str()),
+                (200, native.as_str()),
+                "{name} {way}: the flags apply as cargo run applies them\n{}",
+                live.told()
             );
+            drop(live);
+            for (index, (flag, shown)) in Flagged::UNACCEPTED.into_iter().enumerate() {
+                let project = open(&format!(
+                    "flags-environment-{way}-{}-unaccepted-{index}",
+                    name.len()
+                ));
+                let separator = match name == "CARGO_ENCODED_RUSTFLAGS" {
+                    true => "\u{1f}",
+                    false => " ",
+                };
+                let unaccepted = flag.replace(' ', separator);
+                let mut settings = Project::TOKEN.to_vec();
+                settings.push((name, unaccepted.as_str()));
+                let live = project.serve(options, &settings);
+                Flagged::refused(
+                    &live,
+                    &format!("{name} {way} {flag}"),
+                    &format!("the environment of the server sets {name} with {shown}"),
+                );
+            }
         }
     }
     let other = [("CARGO_BUILD_TARGET", "wasm32-unknown-unknown")];
@@ -19637,6 +19877,532 @@ fn flags_for_the_compiler_in_the_environment_of_the_server_are_refused_with_thei
         "CARGO_BUILD_TARGET",
         "the environment of the server sets CARGO_BUILD_TARGET to another target",
     );
+}
+
+#[test]
+fn every_accepted_flag_for_the_compiler_answers_as_cargo_run_with_it_and_without_it() {
+    let overflow =
+        "pub fn run() -> i32 {\n    std::hint::black_box(i32::MAX) + mylib::value()\n}\n";
+    let asserting =
+        "pub fn run() -> i32 {\n    i32::from(cfg!(debug_assertions)) + mylib::value()\n}\n";
+    let unused = "fn unused() -> i32 {\n    2\n}\n\npub fn run() -> i32 {\n    mylib::value()\n}\n";
+    let denying = "#![deny(dead_code)]\n\nfn unused() -> i32 {\n    2\n}\n\npub fn run() -> i32 {\n    mylib::value()\n}\n";
+    let checked =
+        "pub fn run() -> i32 {\n    (if cfg!(fast) { 100 } else { 0 }) + mylib::value()\n}\n";
+    let cases: [(&str, &str, &str); 10] = [
+        ("warn", unused, "[\"-W\", \"dead_code\"]"),
+        ("force-warn", denying, "[\"--force-warn\", \"dead_code\"]"),
+        ("overflow", overflow, "[\"-C\", \"overflow-checks=off\"]"),
+        ("overflow-on", overflow, "[\"-C\", \"overflow-checks=on\"]"),
+        (
+            "assertions",
+            asserting,
+            "[\"-C\", \"debug-assertions=off\"]",
+        ),
+        ("deny", unused, "[\"-D\", \"dead_code\"]"),
+        ("forbid", unused, "[\"--forbid\", \"dead_code\"]"),
+        ("allow", denying, "[\"-A\", \"dead_code\"]"),
+        ("cap", denying, "[\"--cap-lints\", \"allow\"]"),
+        (
+            "check-cfg",
+            checked,
+            "[\"--check-cfg\", \"cfg(fast)\", \"--cfg\", \"fast\", \"-D\", \"unexpected_cfgs\"]",
+        ),
+    ];
+    for (way, options) in [("plain", &[][..]), ("interface", &["--api"][..])] {
+        for (case, page, flags) in cases {
+            let project = Local::project(&format!("flags-accepted-{way}-{case}"));
+            fs::write(project.site.join("index.rs"), page).expect("the page of the case");
+            let configuration = project.site.join(".cargo/config.toml");
+            let live = project.serve(options, &Project::TOKEN);
+            for (state, content) in [
+                ("with", format!("[build]\nrustflags = {flags}\n")),
+                ("without", String::new()),
+            ] {
+                Live::put(&configuration, content.as_bytes());
+                let native = Flagged::native(&project, &format!("{case}-{state}"), &[]);
+                let said = String::from_utf8_lossy(&native.stderr).into_owned();
+                let reply = live.get("/");
+                let label = format!("{way} {case} {state} the flags\n{said}\n{}", live.told());
+                match (native.status.success(), said.contains("panicked at")) {
+                    (true, _) => assert_eq!(
+                        (reply.status, reply.body.as_str()),
+                        (200, String::from_utf8_lossy(&native.stdout).trim()),
+                        "{label}"
+                    ),
+                    (false, true) => assert_eq!(
+                        (reply.status, reply.header("x-rusterpret-error")),
+                        (500, "runtime"),
+                        "{label}"
+                    ),
+                    (false, false) => {
+                        assert_eq!(
+                            (reply.status, reply.header("x-rusterpret-error")),
+                            (500, "diagnostic"),
+                            "{label}"
+                        );
+                        assert!(
+                            said.contains("function `unused` is never used")
+                                && reply.body.contains("function `unused` is never used"),
+                            "{label}\n{}",
+                            reply.body
+                        );
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn flags_and_lints_beside_a_crate_from_crates_io_answer_as_cargo_run() {
+    let page = "pub fn run() -> i32 {\n    let base = if cfg!(fast) { 100 } else { 0 };\n    match strsim::hamming(\"caf\u{e9}\", \"cafe\") {\n        Ok(distance) => base + distance as i32,\n        Err(_) => -1,\n    }\n}\n";
+    let unused = "fn unused() -> i32 {\n    2\n}\n\n";
+    for (way, options) in [("plain", &[][..]), ("interface", &["--api"][..])] {
+        let project = Project::copied(&format!("flags-crate-{way}"));
+        fs::write(project.site.join("index.rs"), page).expect("the page with the crate");
+        let manifest = Project::origin("Cargo.toml");
+        let configuration = project.site.join(".cargo/config.toml");
+        let live = project.serve(options, &Project::TOKEN);
+        let checked = "[build]\nrustflags = [\"--cfg\", \"fast\", \"--check-cfg\", \"cfg(fast)\", \"-D\", \"warnings\"]\n";
+        let mut failed = Vec::new();
+        for (case, flags, lints, source) in [
+            ("plain", "", "", page.to_owned()),
+            (
+                "flags-unchecked",
+                "[build]\nrustflags = [\"--cfg\", \"fast\", \"-D\", \"warnings\"]\n",
+                "",
+                page.to_owned(),
+            ),
+            ("flags", checked, "", page.to_owned()),
+            ("flags-unused", checked, "", format!("{unused}{page}")),
+            (
+                "lints",
+                "",
+                "\n[lints.rust]\nwarnings = \"deny\"\n",
+                page.to_owned(),
+            ),
+            (
+                "lints-unused",
+                "",
+                "\n[lints.rust]\nwarnings = \"deny\"\n",
+                format!("{unused}{page}"),
+            ),
+        ] {
+            Live::put(&configuration, flags.as_bytes());
+            project.manifest(&format!("{manifest}{lints}"));
+            fs::write(project.site.join("index.rs"), &source).expect("the page of the case");
+            let native = Flagged::native(&project, case, &[]);
+            let said = String::from_utf8_lossy(&native.stderr).into_owned();
+            let reply = live.get("/");
+            let label = format!("{way} {case}\n{said}\n{}", live.told());
+            match native.status.success() {
+                true => assert_eq!(
+                    (reply.status, reply.body.as_str()),
+                    (200, String::from_utf8_lossy(&native.stdout).trim()),
+                    "{label}"
+                ),
+                false => {
+                    let first = said
+                        .lines()
+                        .find(|line| line.starts_with("error"))
+                        .expect("the first error of cargo run");
+                    assert_eq!(
+                        (reply.status, reply.header("x-rusterpret-error")),
+                        (500, "diagnostic"),
+                        "{label}"
+                    );
+                    assert!(reply.body.contains(first), "{label}\n{}", reply.body);
+                    failed.push(case);
+                }
+            }
+        }
+        Live::put(&configuration, b"");
+        project.manifest(&manifest);
+        fs::write(project.site.join("index.rs"), page).expect("the page with the crate");
+        for (flag, shown) in Flagged::UNACCEPTED {
+            let words: Vec<&str> = flag.split(' ').collect();
+            Live::put(
+                &configuration,
+                format!("[build]\nrustflags = {words:?}\n").as_bytes(),
+            );
+            Flagged::refused(
+                &live,
+                &format!("{way} {flag} beside a crate"),
+                &format!("build.rustflags with {shown}"),
+            );
+        }
+        assert_eq!(
+            failed,
+            ["flags-unchecked", "flags-unused", "lints", "lints-unused"],
+            "{way}: the cases cargo run refuses to compile"
+        );
+    }
+}
+
+#[test]
+fn a_variable_cargo_sets_for_the_compiler_answers_as_cargo_run_or_is_refused_with_its_name() {
+    let asked = |name: &str| {
+        format!(
+            "pub fn run() -> String {{\n    format!(\"{{}} {{}}\", option_env!(\"{name}\").is_some(), mylib::value())\n}}\n"
+        )
+    };
+    let shared = |name: &str| {
+        format!("pub fn value() -> i32 {{\n    i32::from(option_env!(\"{name}\").is_some())\n}}\n")
+    };
+    let built = "which cargo and the toolchain set for the build itself";
+    let withheld =
+        "which cargo sets for the compiler and a project behind the interface does not get";
+    let searched = match cfg!(target_vendor = "apple") {
+        true => "DYLD_FALLBACK_LIBRARY_PATH",
+        false => "LD_LIBRARY_PATH",
+    };
+    for (way, options) in [("plain", &[][..]), ("interface", &["--api"][..])] {
+        let project = Local::project(&format!("environment-compiler-{way}"));
+        let live = project.serve(options, &Project::TOKEN);
+        for (name, natively) in [
+            ("CARGO", true),
+            (searched, false),
+            ("CARGO_MAKEFLAGS", false),
+        ] {
+            for (file, content) in [("index.rs", asked(name)), (Local::LIBRARY, shared(name))] {
+                fs::write(project.site.join("index.rs"), Local::origin("index.rs"))
+                    .expect("the page restored");
+                fs::write(
+                    project.site.join(Local::LIBRARY),
+                    Local::origin(Local::LIBRARY),
+                )
+                .expect("the library restored");
+                fs::write(project.site.join(file), content).expect("the question");
+                let reply = live.get("/");
+                let label = format!("{way} {name} in {file}\n{}\n{}", reply.body, live.told());
+                if way == "plain" && natively {
+                    assert_eq!(
+                        (reply.status, reply.body.as_str()),
+                        (200, project.native().as_str()),
+                        "{label}"
+                    );
+                    continue;
+                }
+                assert_eq!(
+                    (reply.status, reply.header("x-rusterpret-error")),
+                    (501, "unsupported"),
+                    "{label}"
+                );
+                let said = match way {
+                    "plain" => built,
+                    _ => withheld,
+                };
+                assert!(
+                    reply.body.contains(&format!("for {name}, {said}")),
+                    "{label}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn behind_the_interface_a_question_for_a_variable_answers_alike_whether_the_server_has_it_or_not() {
+    let asked = |name: &str| {
+        format!(
+            "pub fn run() -> String {{\n    format!(\"{{:?}} {{}}\", option_env!(\"{name}\"), mylib::value())\n}}\n"
+        )
+    };
+    let shared = |name: &str| {
+        format!("pub fn value() -> i32 {{\n    i32::from(option_env!(\"{name}\").is_some())\n}}\n")
+    };
+    let invented = "ZULIO_OPERATOR_KEY";
+    let value = "kept-by-the-operator-41";
+    let names = [
+        "HOME",
+        invented,
+        "CARGO_FEATURE_LOUD",
+        "CARGO_CFG_FAST",
+        "CARGO_BIN_NAME",
+        "CARGO_TARGET_DIR",
+    ];
+    let question = |project: &Project, file: &str, name: &str| {
+        fs::write(project.site.join("index.rs"), Local::origin("index.rs"))
+            .expect("the page restored");
+        fs::write(
+            project.site.join(Local::LIBRARY),
+            Local::origin(Local::LIBRARY),
+        )
+        .expect("the library restored");
+        let content = match file {
+            "index.rs" => asked(name),
+            _ => shared(name),
+        };
+        fs::write(project.site.join(file), content).expect("the question");
+    };
+    let with = Local::project("environment-server-with");
+    let without = Local::project("environment-server-without");
+    let mut set = Project::TOKEN.to_vec();
+    set.extend(names.iter().skip(1).map(|name| (*name, value)));
+    let holding = with.serve(&["--api"], &set);
+    let lacking = without.served(&["--api"], &Project::TOKEN, &["HOME"]);
+    for file in ["index.rs", Local::LIBRARY] {
+        question(&with, file, invented);
+        let emptied = Project::succeeded(Flagged::native(
+            &with,
+            &format!("emptied-{}", file.len()),
+            &[],
+        ));
+        assert!(
+            emptied.starts_with("None") || emptied == "0",
+            "natively, without the variable: {emptied}"
+        );
+        for name in names {
+            question(&with, file, name);
+            question(&without, file, name);
+            let (held, lacked) = (holding.get("/"), lacking.get("/"));
+            let label = format!(
+                "{name} in {file}\n{}\n{}\n{}\n{}",
+                held.body,
+                holding.told(),
+                lacked.body,
+                lacking.told()
+            );
+            assert_eq!(
+                (held.status, held.body.as_str()),
+                (200, emptied.as_str()),
+                "the server has the variable\n{label}"
+            );
+            assert_eq!(
+                (lacked.status, &lacked.body),
+                (held.status, &held.body),
+                "the server does not have the variable\n{label}"
+            );
+            assert!(!held.body.contains(value), "{label}");
+        }
+    }
+    for (index, name) in names.iter().enumerate().skip(1) {
+        let plain = Local::project(&format!("environment-server-plain-{index}"));
+        question(&plain, "index.rs", name);
+        let native = Project::succeeded(Flagged::native(
+            &plain,
+            &format!("held-{index}"),
+            &[(name, value)],
+        ));
+        assert!(native.contains(value), "natively {name}: {native}");
+        let live = plain.serve(&[], &[(name, value)]);
+        let reply = live.get("/");
+        if *name == "CARGO_TARGET_DIR" {
+            assert!(
+                reply.status == 501
+                    && reply.body.contains(
+                        "for CARGO_TARGET_DIR, which cargo and the toolchain set for the build itself"
+                    ),
+                "{}\n{}",
+                reply.body,
+                live.told()
+            );
+            continue;
+        }
+        assert_eq!(
+            (reply.status, reply.body.as_str()),
+            (200, native.as_str()),
+            "without the interface {name} reaches the page as natively\n{}",
+            live.told()
+        );
+    }
+}
+
+#[test]
+fn a_setting_of_cargo_in_the_environment_of_the_server_acts_as_cargo_run_or_is_refused_without_its_name()
+ {
+    let asserting = "pub fn run() -> String {\n    format!(\"{} {}\", cfg!(debug_assertions), mylib::value())\n}\n";
+    let overflow =
+        "pub fn run() -> i32 {\n    std::hint::black_box(i32::MAX) + mylib::value()\n}\n";
+    let secret = "another-profile-7";
+    for (index, (name, value, page)) in [
+        ("CARGO_PROFILE_DEV_DEBUG_ASSERTIONS", "false", asserting),
+        ("CARGO_PROFILE_DEV_OVERFLOW_CHECKS", "false", overflow),
+        ("CARGO_PROFILE_DEV_OVERFLOW_CHECKS", "true", overflow),
+        ("CARGO_PROFILE_DEV_OPT_LEVEL", "1", asserting),
+        ("CARGO_PROFILE_DEV_PANIC", "abort", asserting),
+        ("CARGO_PROFILE_DEV_RUSTFLAGS", "--cfg fast", asserting),
+        ("CARGO_INCREMENTAL", "0", asserting),
+        ("CARGO_ENCODED_RUSTDOCFLAGS", secret, asserting),
+        ("RUSTC_BOOTSTRAP", "1", asserting),
+        (
+            "RUSTFLAGS",
+            "",
+            "pub fn run() -> i32 {\n    (if cfg!(fast) { 100 } else { 0 }) + mylib::value()\n}\n",
+        ),
+        (
+            "CARGO_ENCODED_RUSTFLAGS",
+            "",
+            "pub fn run() -> i32 {\n    (if cfg!(fast) { 100 } else { 0 }) + mylib::value()\n}\n",
+        ),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        for (way, options) in [("plain", &[][..]), ("interface", &["--api"][..])] {
+            let project = Local::project(&format!("environment-setting-{way}-{index}"));
+            fs::write(project.site.join("index.rs"), page).expect("the page of the case");
+            if value.is_empty() {
+                Live::put(
+                    &project.site.join(".cargo/config.toml"),
+                    b"[build]\nrustflags = [\"--cfg\", \"fast\"]\n",
+                );
+            }
+            let mut settings = Project::TOKEN.to_vec();
+            settings.push((name, value));
+            let live = project.serve(options, &settings);
+            let reply = live.get("/");
+            let label = format!("{way} {name}={value}\n{}\n{}", reply.body, live.told());
+            if way == "interface" {
+                assert_eq!(
+                    (reply.status, reply.header("x-rusterpret-error")),
+                    (501, "unsupported"),
+                    "{label}"
+                );
+                assert!(reply.body.contains("a setting of cargo in the environment of the server, which a project behind the interface does not get"), "{label}");
+                let logged = live.api("log", "{}").body;
+                let described = live.api("describe", r#"{"page":"/"}"#).body;
+                for (place, text) in [
+                    ("the answer", &reply.body),
+                    ("log", &logged),
+                    ("describe", &described),
+                ] {
+                    assert!(
+                        !text.contains(name) && !text.contains(secret),
+                        "{name}: {place} of the interface names the variable or its value\n{text}"
+                    );
+                }
+                continue;
+            }
+            if name.ends_with("_PANIC") {
+                assert!(
+                    reply.status == 501 && reply.body.contains("panic = \"abort\""),
+                    "{label}"
+                );
+                continue;
+            }
+            let native = Flagged::native(&project, &format!("setting-{index}"), &[(name, value)]);
+            let said = String::from_utf8_lossy(&native.stderr).into_owned();
+            match (native.status.success(), said.contains("panicked at")) {
+                (true, _) => assert_eq!(
+                    (reply.status, reply.body.as_str()),
+                    (200, String::from_utf8_lossy(&native.stdout).trim()),
+                    "{label}\n{said}"
+                ),
+                (false, true) => assert_eq!(
+                    (reply.status, reply.header("x-rusterpret-error")),
+                    (500, "runtime"),
+                    "{label}\n{said}"
+                ),
+                (false, false) => assert!(
+                    reply.status == 500 || reply.status == 501,
+                    "natively cargo run fails, and the page answers {}\n{label}\n{said}",
+                    reply.status
+                ),
+            }
+        }
+    }
+}
+
+#[test]
+fn of_a_setting_of_the_compiler_given_twice_the_last_one_holds_as_for_cargo_run() {
+    let overflow = "pub fn run() -> i32 {\n    std::hint::black_box(i32::MAX) + std::hint::black_box(1) + mylib::value()\n}\n";
+    let asserting = "pub fn run() -> String {\n    format!(\"{} {}\", cfg!(debug_assertions), mylib::value())\n}\n";
+    let mut outcomes = Vec::new();
+    for (index, (flags, page)) in [
+        ("-C overflow-checks=off -C overflow-checks=on", overflow),
+        ("-C overflow-checks=on -C overflow-checks=off", overflow),
+        ("-C debug-assertions=off -C debug-assertions=on", asserting),
+        ("-C debug-assertions=on -C debug-assertions=off", asserting),
+        ("-C overflow_checks=off", overflow),
+        ("-C debug_assertions=off -C overflow-checks=on", overflow),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let project = Local::project(&format!("flags-twice-{index}"));
+        fs::write(project.site.join("index.rs"), page).expect("the page of the case");
+        let native = Flagged::native(&project, "twice", &[("RUSTFLAGS", flags)]);
+        let said = String::from_utf8_lossy(&native.stderr).into_owned();
+        let live = project.serve(&[], &[("RUSTFLAGS", flags)]);
+        let reply = live.get("/");
+        let label = format!("{flags}\n{said}\n{}\n{}", reply.body, live.told());
+        match native.status.success() {
+            true => {
+                assert_eq!(
+                    (reply.status, reply.body.as_str()),
+                    (200, String::from_utf8_lossy(&native.stdout).trim()),
+                    "{label}"
+                );
+                outcomes.push(reply.body.clone());
+            }
+            false => {
+                assert!(said.contains("panicked at"), "{label}");
+                assert_eq!(
+                    (reply.status, reply.header("x-rusterpret-error")),
+                    (500, "runtime"),
+                    "{label}"
+                );
+                outcomes.push(String::from("panic"));
+            }
+        }
+    }
+    assert_eq!(
+        outcomes,
+        [
+            "panic",
+            "-2147483647",
+            "true 1",
+            "false 1",
+            "-2147483647",
+            "panic"
+        ],
+        "natively the last of two settings holds"
+    );
+}
+
+#[test]
+fn flags_in_the_environment_of_the_server_reach_no_compiler_before_they_are_refused() {
+    let host = Flagged::host(&Local::project("flags-unread-host"));
+    let targeted = format!(
+        "CARGO_TARGET_{}_RUSTFLAGS",
+        host.to_uppercase().replace(['-', '.'], "_")
+    );
+    let unknown = "--no-flag-of-the-compiler";
+    for name in [
+        "RUSTFLAGS",
+        "CARGO_ENCODED_RUSTFLAGS",
+        "CARGO_BUILD_RUSTFLAGS",
+        targeted.as_str(),
+    ] {
+        for (way, options) in [("plain", &[][..]), ("interface", &["--api"][..])] {
+            let project = Local::project(&format!("flags-unread-{way}-{}", name.len()));
+            let native = Flagged::native(&project, name, &[(name, unknown)]);
+            assert!(
+                !native.status.success(),
+                "{name}: the control, cargo run with the flag fails"
+            );
+            let mut settings = Project::TOKEN.to_vec();
+            settings.push((name, unknown));
+            let live = project.serve(options, &settings);
+            Flagged::refused(
+                &live,
+                &format!("{name} {way}"),
+                &match way {
+                    "interface" => String::from(
+                        "a setting of cargo in the environment of the server, which a project behind the interface does not get",
+                    ),
+                    _ => format!("the environment of the server sets {name}"),
+                },
+            );
+            let told = live.told();
+            assert!(
+                !told.contains(&unknown[2..]) && !told.contains("ended with exit status"),
+                "{name} {way}: a call of cargo started the compiler with the flag before the refusal\n{told}"
+            );
+        }
+    }
 }
 
 struct Profiled;
@@ -19727,9 +20493,9 @@ fn panic_abort_in_the_profile_is_refused_for_a_page_and_for_a_local_library() {
             reply.body
         );
         assert!(
-            reply
-                .body
-                .contains("the profile sets panic = \"abort\", which is not supported yet"),
+            reply.body.contains(
+                "the settings of the compiler ask for panic = \"abort\", which is not supported yet"
+            ),
             "{name}: {}",
             reply.body
         );
@@ -19737,7 +20503,7 @@ fn panic_abort_in_the_profile_is_refused_for_a_page_and_for_a_local_library() {
 }
 
 #[test]
-fn a_variable_from_env_of_the_configuration_of_cargo_is_refused_without_the_interface_and_absent_with_it()
+fn a_variable_from_env_of_the_configuration_of_cargo_reaches_the_code_without_the_interface_as_natively()
  {
     let page = "pub fn run() -> String {\n    format!(\"{:?} {}\", option_env!(\"GREETING\"), mylib::value())\n}\n";
     let library = Local::origin(Local::LIBRARY).replace(
@@ -19745,10 +20511,8 @@ fn a_variable_from_env_of_the_configuration_of_cargo_is_refused_without_the_inte
         "Counter { start: 0 }.next() + option_env!(\"GREETING\").map_or(0, |text| text.len() as i32)",
     );
     assert_ne!(library, Local::origin(Local::LIBRARY));
-    for (name, options, refused) in [
-        ("local-config-env", &[][..], true),
-        ("local-config-env-interface", &["--api"][..], false),
-    ] {
+    {
+        let (name, options): (&str, &[&str]) = ("local-config-env", &[]);
         let project = Local::project(name);
         Live::put(
             &project.home.join("config.toml"),
@@ -19765,37 +20529,19 @@ fn a_variable_from_env_of_the_configuration_of_cargo_is_refused_without_the_inte
             "{name}: natively [env] applies"
         );
         let live = project.serve(options, &Project::TOKEN);
-        for (file, content, absent) in [
-            ("index.rs", page, "None 1"),
-            (Local::LIBRARY, library.as_str(), "1"),
-        ] {
+        for (file, content) in [("index.rs", page), (Local::LIBRARY, library.as_str())] {
             fs::write(project.site.join(file), content).expect("the question for [env]");
             if file == Local::LIBRARY {
                 fs::write(project.site.join("index.rs"), Local::origin("index.rs"))
                     .expect("the page restored");
             }
             let reply = live.get("/");
-            match refused {
-                true => {
-                    assert_eq!(
-                        (reply.status, reply.header("x-rusterpret-error")),
-                        (501, "unsupported"),
-                        "{name} {file}: {}",
-                        reply.body
-                    );
-                    assert!(
-                        reply.body.contains("for GREETING, which cargo sets"),
-                        "{name} {file}: {}",
-                        reply.body
-                    );
-                }
-                false => assert_eq!(
-                    (reply.status, reply.body.as_str()),
-                    (200, absent),
-                    "{name} {file}: with the interface no answer tells which names the configuration sets\n{}",
-                    live.told()
-                ),
-            }
+            assert_eq!(
+                (reply.status, reply.body.as_str()),
+                (200, project.native().as_str()),
+                "{name} {file}: without the interface [env] applies as natively\n{}",
+                live.told()
+            );
         }
     }
 }
@@ -19964,52 +20710,70 @@ fn a_page_whose_package_names_its_library_a_cdylib_runs_with_the_settings_of_tha
 }
 
 #[test]
-fn while_the_interface_is_on_a_name_from_env_of_the_configuration_answers_like_any_name_that_is_not_set()
- {
-    let asked = |number: usize, name: &str, call: &str, library: bool| -> String {
-        let project = Local::project(&format!("local-oracle-{number}-{name}"));
-        Live::put(
-            &project.home.join("config.toml"),
-            format!(
-                "{}\n[env]\nGREETING = \"hallo\"\n",
-                fs::read_to_string(project.home.join("config.toml")).expect("the configuration")
-            )
-            .as_bytes(),
-        );
-        let question = format!("{call}(\"{name}\")");
-        let (file, content) = match library {
-            true => (
-                Local::LIBRARY,
-                format!(
-                    "pub fn value() -> i32 {{\n    format!(\"{{:?}}\", {question}).len() as i32\n}}\n"
-                ),
-            ),
-            false => (
-                "index.rs",
-                format!(
-                    "pub fn run() -> String {{\n    format!(\"{{:?}} {{}}\", {question}, mylib::value())\n}}\n"
-                ),
-            ),
+fn while_the_interface_is_on_any_env_of_a_configuration_refuses_the_project_with_one_answer() {
+    let said =
+        "a configuration of cargo sets `[env]`, which a project behind the interface does not get";
+    let pages = [
+        (
+            "set",
+            "pub fn run() -> String {\n    format!(\"{:?} {}\", option_env!(\"GREETING\"), mylib::value())\n}\n",
+        ),
+        (
+            "unset",
+            "pub fn run() -> String {\n    format!(\"{:?} {}\", option_env!(\"GREETINH\"), mylib::value())\n}\n",
+        ),
+        (
+            "none",
+            "pub fn run() -> String {\n    format!(\"None {}\", mylib::value())\n}\n",
+        ),
+    ];
+    for place in ["home", "site"] {
+        let project = Local::project(&format!("local-env-refused-{place}"));
+        let kept = fs::read_to_string(project.home.join("config.toml")).expect("the configuration");
+        let (file, plain) = match place {
+            "home" => (project.home.join("config.toml"), kept.clone()),
+            _ => (project.site.join(".cargo/config.toml"), String::new()),
         };
-        fs::write(project.site.join(file), content).expect("the question");
         let live = project.serve(&["--api"], &Project::TOKEN);
-        let reply = live.api("run", Local::PAGE);
-        format!("{} {}", reply.status, reply.body).replace(name, "THE_NAME")
-    };
-    let mut number = 0;
-    for call in ["env!", "option_env!"] {
-        for library in [false, true] {
-            number += 1;
-            let set = asked(number, "GREETING", call, library);
-            let unset = asked(number, "GREETINH", call, library);
-            assert_eq!(set, unset, "{call} in the library: {library}");
-            assert!(!set.contains("hallo"), "{set}");
+        let mut answers = Vec::new();
+        for (asked, page) in pages {
+            fs::write(project.site.join("index.rs"), page).expect("the page of the case");
+            Live::put(
+                &file,
+                format!("{plain}\n[env]\nGREETING = \"hallo\"\n").as_bytes(),
+            );
+            let reply = live.get("/");
             assert_eq!(
-                set.contains("not defined at compile time"),
-                call == "env!",
-                "{set}"
+                (reply.status, reply.header("x-rusterpret-error")),
+                (501, "unsupported"),
+                "{place} {asked}: {}",
+                reply.body
+            );
+            assert!(reply.body.contains(said), "{place} {asked}: {}", reply.body);
+            for told in ["GREETING", "hallo", "config.toml"] {
+                assert!(
+                    !reply.body.contains(told),
+                    "{place} {asked}: the answer names {told}\n{}",
+                    reply.body
+                );
+            }
+            let ran = live.api("run", Local::PAGE);
+            let (status, body) = Section::answer(&Parsed::parse(&ran.body));
+            assert_eq!(status, 501, "{place} {asked}: {body}");
+            answers.push(reply.body.clone());
+            Live::put(&file, plain.as_bytes());
+            let back = live.get("/");
+            assert_eq!(
+                (back.status, back.body.as_str()),
+                (200, "None 1"),
+                "{place} {asked}: without [env], without a restart\n{}",
+                live.told()
             );
         }
+        assert!(
+            answers.iter().all(|answer| *answer == answers[0]),
+            "{place}: one answer, whatever the page asks for\n{answers:?}"
+        );
     }
 }
 
@@ -20050,7 +20814,7 @@ fn a_diagnostic_of_an_outer_library_goes_when_only_the_inner_library_is_correcte
 }
 
 #[test]
-fn a_library_compiled_before_a_name_came_into_env_of_the_configuration_is_not_taken_over() {
+fn a_library_compiled_before_a_name_came_into_env_of_the_configuration_is_compiled_again_with_it() {
     let project = Local::project("local-env-later");
     let library = Local::origin(Local::LIBRARY).replace(
         "Counter { start: 0 }.next()",
@@ -20070,19 +20834,24 @@ fn a_library_compiled_before_a_name_came_into_env_of_the_configuration_is_not_ta
         &project.site.join(".cargo/config.toml"),
         b"[env]\nGREETING = \"hallo\"\n",
     );
-    assert_eq!(project.native(), "6", "natively the name is set now");
+    let native = project.native();
+    assert_eq!(native, "6", "natively the name is set now");
     let after = live.get("/");
     assert_eq!(
-        (after.status, after.header("x-rusterpret-error")),
-        (501, "unsupported"),
-        "the library was compiled before the configuration set the name\n{}\n{}",
-        after.body,
+        (after.status, after.body.as_str()),
+        (200, native.as_str()),
+        "the library was compiled before the configuration set the name\n{}",
         live.told()
     );
-    assert!(
-        after.body.contains("for GREETING, which cargo sets"),
-        "{}",
-        after.body
+    fs::remove_file(project.site.join(".cargo/config.toml")).expect("the configuration removed");
+    let native = project.native();
+    assert_eq!(native, "1", "natively the name is gone again");
+    let gone = live.get("/");
+    assert_eq!(
+        (gone.status, gone.body.as_str()),
+        (200, native.as_str()),
+        "the library was compiled while the configuration set the name\n{}",
+        live.told()
     );
 }
 
@@ -20223,6 +20992,17 @@ fn a_global_allocator_in_a_local_library_or_a_crate_from_crates_io_runs_as_nativ
 struct Listed;
 
 impl Listed {
+    const BUILD: [&'static str; 8] = [
+        "PATH",
+        "LD_LIBRARY_PATH",
+        "DYLD_LIBRARY_PATH",
+        "DYLD_FALLBACK_LIBRARY_PATH",
+        "CARGO_MAKEFLAGS",
+        "MAKEFLAGS",
+        "MFLAGS",
+        "CARGO_TARGET_DIR",
+    ];
+
     fn names(told: &str) -> Vec<String> {
         let mut names = Vec::new();
         for line in told.lines() {
@@ -20259,7 +21039,7 @@ impl Listed {
 }
 
 #[test]
-fn every_variable_cargo_sets_for_a_library_unit_is_refused_when_a_page_asks_for_it() {
+fn every_variable_cargo_sets_for_a_unit_reaches_the_page_as_natively_or_is_refused_by_name() {
     let project = Local::project("environment-listed");
     let target = project.directory.join("listed").display().to_string();
     let output = project.cargo(&[
@@ -20285,26 +21065,56 @@ fn every_variable_cargo_sets_for_a_library_unit_is_refused_when_a_page_asks_for_
     }
     let jobserver = "CARGO_MAKEFLAGS";
     names.push(String::from(jobserver));
+    let (built, handed): (Vec<String>, Vec<String>) = names
+        .into_iter()
+        .partition(|name| Listed::BUILD.contains(&name.as_str()));
+    assert!(
+        built.iter().any(|name| name == searched) && handed.len() > 10,
+        "{built:?} {handed:?}"
+    );
+    let asked: Vec<String> = handed
+        .iter()
+        .map(|name| format!("(\"{name}\", option_env!(\"{name}\"))"))
+        .collect();
+    let page = format!(
+        "pub fn run() -> String {{\n    format!(\"{{:?}}\", [{}])\n}}\n",
+        asked.join(", ")
+    );
+    fs::write(project.site.join("index.rs"), page).expect("the page that asks for all of them");
+    let native = project.native();
     let live = project.serve(&[], &[]);
-    for name in &names {
-        let page = format!(
-            "pub fn run() -> String {{\n    format!(\"{{:?}}\", option_env!(\"{name}\"))\n}}\n"
-        );
-        fs::write(project.site.join("index.rs"), page).expect("the page that asks");
-        let reply = live.get("/");
-        assert_eq!(
-            (reply.status, reply.header("x-rusterpret-error")),
-            (501, "unsupported"),
-            "{name}: the jobserver of cargo sets {jobserver}, cargo check -vv shows the others\n{}",
-            reply.body
-        );
-        assert!(
-            reply
-                .body
-                .contains(&format!("for {name}, which cargo sets")),
-            "{name}: {}",
-            reply.body
-        );
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.body.as_str()),
+        (200, native.as_str()),
+        "every variable cargo gives the unit and the build does not set for itself\n{}",
+        live.told()
+    );
+    let bare = project.served(&[], &[], &[searched]);
+    for (shell, live) in [
+        ("as inherited", &live),
+        ("without the path of the libraries", &bare),
+    ] {
+        for name in &built {
+            let page = format!(
+                "pub fn run() -> String {{\n    format!(\"{{:?}} {shell}\", option_env!(\"{name}\"))\n}}\n"
+            );
+            fs::write(project.site.join("index.rs"), page).expect("the page that asks");
+            let reply = live.get("/");
+            assert_eq!(
+                (reply.status, reply.header("x-rusterpret-error")),
+                (501, "unsupported"),
+                "{name}, the server started {shell}: the jobserver of cargo sets {jobserver}, cargo check -vv shows the others\n{}",
+                reply.body
+            );
+            assert!(
+                reply.body.contains(&format!(
+                    "for {name}, which cargo and the toolchain set for the build itself"
+                )),
+                "{name}: {}",
+                reply.body
+            );
+        }
     }
 }
 
@@ -21664,4 +22474,70 @@ fn what_is_refused_in_a_crate_is_found_again_after_a_change_and_the_check_of_a_c
             reply.body
         );
     }
+}
+
+#[test]
+fn a_library_that_asks_for_a_variable_its_package_sets_otherwise_gets_the_value_cargo_gives_it() {
+    let project = Local::project("calls-apart");
+    Live::put(
+        &project.site.join(Local::LIBRARY),
+        format!(
+            "{}\npub fn name() -> &'static str {{\n    env!(\"CARGO_PKG_NAME\")\n}}\n",
+            Local::origin(Local::LIBRARY)
+        )
+        .as_bytes(),
+    );
+    Live::put(
+        &project.site.join("index.rs"),
+        b"pub fn run() -> String {\n    format!(\"{} {} {}\", env!(\"CARGO_PKG_NAME\"), mylib::name(), mylib::value())\n}\n",
+    );
+    let native = project.native();
+    assert_eq!(native, "local-page mylib 1", "natively");
+    let live = project.serve(&[], &[]);
+    for round in 0..2 {
+        let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.body.as_str()),
+            (200, native.as_str()),
+            "round {round}: the library is compiled in a process of its own with its environment\n{}",
+            live.told()
+        );
+        Live::put(
+            &project.site.join("index.rs"),
+            format!(
+                "pub fn run() -> String {{\n    format!(\"{{}} {{}} {{}}\", env!(\"CARGO_PKG_NAME\"), mylib::name(), mylib::value())\n}}\n{}",
+                "\n".repeat(round + 1)
+            )
+            .as_bytes(),
+        );
+    }
+}
+
+#[test]
+fn the_folder_of_the_manifest_a_page_and_a_library_ask_for_is_the_served_folder_not_the_copy_for_cargo()
+ {
+    let project = Local::project("calls-manifest-folder");
+    Live::put(
+        &project.site.join(Local::LIBRARY),
+        format!(
+            "{}\npub fn folder() -> &'static str {{\n    env!(\"CARGO_MANIFEST_DIR\")\n}}\n",
+            Local::origin(Local::LIBRARY)
+        )
+        .as_bytes(),
+    );
+    Live::put(
+        &project.site.join("index.rs"),
+        b"pub fn run() -> String {\n    format!(\"{} {}\", env!(\"CARGO_MANIFEST_DIR\"), mylib::folder())\n}\n",
+    );
+    let native = project.native();
+    let site = project.site.display().to_string();
+    assert_eq!(native, format!("{site} {site}/mylib"), "natively");
+    let live = project.serve(&[], &[]);
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.body.as_str()),
+        (200, native.as_str()),
+        "{}",
+        live.told()
+    );
 }

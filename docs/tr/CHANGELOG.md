@@ -10,6 +10,272 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
+## 0.1.20 (2026-12-17)
+
+0.1.20, bir sayfanın ve her yerel kütüphanenin ayarlarını cargo'nun kendisinin yaptığı derleyici
+çağrılarından alır. Rusterpret bu çağrıların her birinde `RUSTC_WRAPPER` olarak durur, cargo'nun
+projenin birimlerine verdiklerini kaydeder ve analiz, sayfayı ve kütüphaneleri tam olarak bununla
+derler. Böylece 0.1.18'in üç reddi, bir testin `cargo run` sonucunu gösterdiği yerde sona erer:
+derleyici bayrakları, `[lints]` ve cargo'nun bir pakete verdiği ortam. Gösterilmemiş olan, adıyla
+reddedilmeye devam eder. Taslak 0.1.18 için yazılmıştı ve sahibin 2026-12-15 tarihli planıyla buraya
+taşındı. 0.1.20, 0.1.19'un üzerine Linux'ta (`x86_64-unknown-linux-gnu`, Ubuntu 26.04) geliştirilir
+ve test edilir.
+
+### cargo'nun derleyici çağrıları Rusterpret'ten geçer
+
+- **Wrapper ne yapar.** cargo her derleyici çağrısı için Rusterpret'i başlatır; Rusterpret,
+  derleyici çalışmadan önce argümanları okur. Projenin bir birimi için yapılan çağrı, yani sayfanın
+  paketi ya da bir yerel kütüphane için, argümanları ve ortamıyla kaydedilir ve ardından boş bir
+  kaynak alır; böylece cargo beklediği üst veriyi elde eder ve projenin hiçbir kodunu derlemez.
+  Analiz süreci sayfayı ve kütüphaneleri kayıttan derler. crates.io'dan bir crate için yapılan
+  çağrı, derleyiciyi eskisi gibi, yalnızca üst veri için çalıştırır.
+- **Wrapper'ın, derleyici başlamadan önce reddettikleri:** iki listenin dışındaki her ayar, bir
+  prosedürel makro, üst veriden fazlasını üreten bir çağrı (bir program, bir derleme betiği,
+  bağlanan herhangi bir şey) ve tek bir kaynak dosyadan başkasıyla yapılan bir çağrı. Birinci liste
+  analizin devraldıklarını içerir: sürüm (edition), crate'in adı ve türü, `--cfg`, `--check-cfg`,
+  lint düzeyleri, `--cap-lints`, `--extern`, `-L`, `-O` ve `overflow-checks`, `debug-assertions`,
+  `panic` ile `opt-level` için `-C`. İkincisi analiz üzerinde etkisi olmayanları içerir; bunların
+  arasında cargo'nun kendisinin verdiği ayarlar da vardır, örneğin `-C debuginfo`, `-C metadata`,
+  `-C incremental` ve `-C codegen-units`. İki liste de `CONTRIBUTING.md` içindedir.
+- **Rusterpret'in derleyici için kendi iki ayarı,** `-Zalways-encode-mir` ve hazırladığı standart
+  kütüphane, wrapper içinde hedef için yapılan çağrılara eklenir. 0.1.19'a kadar
+  `CARGO_ENCODED_RUSTFLAGS` üzerinden gidiyorlardı; bu da projenin her bayrağının yerini alıyordu.
+- **Mutlak yolla adlandırılan bir kütüphane,** 0.1.18'den beri arayüz kapalıyken çalışır; wrapper
+  onu gerçek klasöründen tanır.
+
+### Derleyici bayrakları
+
+- **On bayrak, `cargo run` nasıl alıyorsa öyle alınır:** `--cfg`, `--check-cfg`, `-A`, `-W`, `-D`,
+  `-F`, `--force-warn`, `--cap-lints`, `-C overflow-checks` ve `-C debug-assertions`. Sunucunun
+  ortamındaki `RUSTFLAGS`, `CARGO_ENCODED_RUSTFLAGS`, `CARGO_BUILD_RUSTFLAGS` ve
+  `CARGO_TARGET_<TRIPLE>_RUSTFLAGS` değişkenlerinden ve bir cargo yapılandırmasındaki
+  `build.rustflags`, `target.<triple>.rustflags` ve `target.<cfg>.rustflags` ayarlarından alınırlar.
+  Testler her kaynak için sayfayı ve bir yerel kütüphaneyi `cargo run` ile, her bayrağı da bayraklı
+  ve bayraksız karşılaştırır. Bir yapılandırmadaki bayrakların değişmesi, yeniden başlatma olmadan
+  sonraki istekte görülür.
+- **Başka her bayrak 501 ile reddedilmeye devam eder,** kaynağı ve adıyla, cargo onunla bir
+  derleyici başlatmadan önce: bunların arasında `-C target-cpu`, `-C link-arg`, `-C linker`, `-C
+  panic`, `-C opt-level`, `-C codegen-units`, her `-Z`, `--emit` ve `-g` vardır. Bunlar yerel kodla
+  ya da programlarla ilgilidir ve hiçbir test yorumlayıcıdaki etkilerini göstermez. Başka bir makine
+  için `build.target` ve `profile.rustflags` eskisi gibi reddedilir. Rusterpret bu makineden başka
+  bir hedef için hazırlık yaptığında bir hedefin her bayrağı da reddedilir, çünkü `cargo run` bu
+  bayrakları bu makineye göre seçer; `testctl.py full`, `cargo run` `110` yazdırırken 200 ve `1`
+  yanıtını veren bir sayfa buldu.
+- **Programlar için arayüz açıkken sunucunun ortamındaki bayraklar reddedilmeye devam eder.** cargo
+  orada sunucunun ortamı olmadan çalışır, dolayısıyla böyle bir bayrak uygulanmazdı. Bunu geliştirme
+  sırasında bir test buldu: `cargo run` `110` yazdırırken sayfa 200 ve `1` yanıtını verdi. Bir cargo
+  yapılandırmasındaki bayraklar orada da alınır.
+
+### `[lints]`
+
+Projenin ve bir yerel kütüphanenin `Cargo.toml` dosyasındaki `[lints]` düzeyleri, `cargo run` nasıl
+uyguluyorsa öyle geçerlidir: cargo onları paketin birimine verir, analiz de kaydedilen çağrıdan
+alır. Testler tablonun beş biçimini, aralarında öncelikli bir düzey ve clippy için bir tablo olmak
+üzere, iki manifestte de, arayüzle ve arayüzsüz karşılaştırır. Bir workspace'in `[lints]` tablosu,
+workspace'in kendisiyle birlikte reddedilmeye devam eder.
+
+### cargo'nun bir pakete verdiği ortam
+
+- **`env!` ve `option_env!` yerelde olduğu gibi yanıt verir:** cargo'nun bir paket için ayarladığı
+  `CARGO_PKG_NAME`, `CARGO_PKG_VERSION` ve `CARGO_PRIMARY_PACKAGE` gibi değişkenler için, bir
+  sayfada ve bir yerel kütüphanede, arayüzle ve arayüzsüz. 0.1.19'a kadar böyle bir soru 501 ile
+  yanıtlanıyordu.
+- **`CARGO_MANIFEST_DIR` sunulan klasördür,** cargo'nun üzerinde çalıştığı kopya değil.
+- **Bir cargo yapılandırmasının `[env]` tablosundaki bir ad,** arayüz olmadan, yerelde olduğu gibi
+  koda ulaşır. Arayüz açıkken `[env]` ayarlayan bir cargo yapılandırması, sayfa ne sorarsa sorsun
+  projeyi 501 ile reddeder; yanıt hiçbir adı, hiçbir değeri ve hiçbir dosyayı anmaz. 0.1.17'den
+  0.1.19'a kadar ad orada yoktu ve sayfa, `cargo run` değeri verirken 200 ve `None` yanıtını
+  veriyordu: tek söz etmeden yanlış bir değer; 0.1.19'un testi bunu amaçlanmış olarak sabitliyordu.
+- **Arayüzün arkasında bir proje boş bir ortamda derlenir ve çalıştırılır;** oradaki ölçü, sunucunun
+  ortamındaki değil, boş bir ortamdaki `cargo run` sonucudur. Sunucunun ortamındaki başka bir
+  değişkeni, örneğin `HOME` değişkenini, ya da cargo'nun bu birim için ayarlamadığı
+  `CARGO_FEATURE_<NAME>`, `CARGO_CFG_<NAME>` ya da `CARGO_BIN_NAME` gibi bir adı `env!` ya da
+  `option_env!` ile soran bir sayfa ya da kütüphane, sunucuda değişken olsa da olmasa da hiçbir şey
+  bulmaz. Böyle bir soruya verilen 501, sayfa yazan bir programa işletmecinin hangi adları
+  ayarladığını, kimlik bilgilerinin adlarını da, söylerdi. Bir test, biri adlarla biri adlar olmadan
+  iki sunucuya sorar ve aynı baytları alır.
+- **Paketinin, sayfanın paketinden farklı ayarladığı bir değişkeni soran bir kütüphane,** cargo'nun
+  ona verdiği değeri alır; kendi sürecinde derlenir.
+- **501 ve adıyla reddedilir:** cargo'nun ve toolchain'in derlemenin kendisi için ayarladığı bir
+  değişkene yönelik soru; bunlar `PATH`, `LD_LIBRARY_PATH`, `DYLD` ile başlayan ikisi,
+  `CARGO_MAKEFLAGS`, `MAKEFLAGS`, `MFLAGS` ve `CARGO_TARGET_DIR` değişkenleridir.
+
+### Güvenlik
+
+- **Ortamdaki bir bayrak, reddedilmeden önce hiçbir derleyiciye ulaşmaz.** Wrapper'dan beri
+  `RUSTFLAGS` cargo'nun ortamında kalır; 0.1.19 onu oradan çıkarıyordu. Bir test dört değişkenin her
+  birine derleyicinin tanımadığı bir bayrak koyar ve değişkenin adıyla reddi alır; ret
+  çıkarıldığında `cargo metadata` derleyiciyi o bayrakla başlatır ve test başarısız olur. İlk
+  denetimin geçirdiği bir bayrak yine de wrapper ile karşılaşırdı; wrapper onu derleyici başlamadan
+  önce reddeder.
+- **Standart kütüphane 0.1.19'daki gibi hazırlanır:** onun cargo'su boşaltılmış bir ortamla ve
+  boşaltılmış wrapper'larla çalışır; `cold-start` alanının `environment` durumu artık `RUSTFLAGS`
+  değişkenini de ayarlar.
+- **cargo'dan önceki her denetim olduğu yerde durur:** bir cargo dosyasının yerinde ne durduğu,
+  `include`, `paths`, `[patch]`, `[replace]`, boyut, bekçi ve sınır.
+
+### Düzeltmeler
+
+- **Önbelleğin üstünde, üyelerini cargo'nun yükleyemediği bir workspace,** önbellek durumunun
+  iletisiyle ve `RUSTERPRET_CACHE` ayarlama önerisiyle reddedilir. 0.1.19, sunulan klasörün dışında,
+  projede bulunmayan bir üyeyi anıyordu. 0.1.19'un bağımsız incelemesi buldu.
+- **`cargo test` bir Mac'te `RUSTERPRET_TARGET` gerektirmez.** Üç test, hedef adlandırılmadığında
+  Linux'un yerel tarafını alıyordu; artık hedefi sunucu gibi ana makineden alıyorlar ve boyut sınırı
+  testi belleği yalnızca Linux'ta `/proc` içinden okuyor.
+
+- **Arayüzün arkasında, cargo'nun derleyici için ayarladığı bir değişken, bir sayfa onu sorduğunda
+  reddedilir.** İlk adayda `option_env!("CARGO")` orada 200 ve `None` yanıtını veriyordu; `cargo
+  run` ise cargo'nun yolunu verir. Yanıt artık adıyla birlikte 501'dir. Bağımsız inceleme buldu.
+- **Arayüzün arkasında, sunucunun ortamındaki bir cargo ayarı projeyi reddeder. 0.1.15 ile 0.1.19
+  arası etkilenir.** cargo orada sunucunun ortamı olmadan çalışır; bu yüzden
+  `CARGO_PROFILE_DEV_DEBUG_ASSERTIONS=false` tek söz etmeden düşüyordu: yayımlanmış 0.1.19, `cargo
+  run` `false` yazdırırken 200 ve `true` yanıtını verir. Adı `CARGO_` ile başlayan, ayarlanmış her
+  değişken, boş olsa da, artık 501 alır; cargo'nun kendisinin ayarladığı adlar ve `CARGO_HOME`
+  dışında; bunların yanında `RUSTFLAGS` ve `RUSTC_BOOTSTRAP` da. Yanıt adı değil türü verir; adı
+  sunucu kendi çıktısına yazar. Arayüz olmadan bu değişkenler cargo'ya eskisi gibi ulaşır. Bağımsız
+  inceleme buldu.
+- **İki kez verilen bir derleyici ayarından sonuncusu geçerlidir,** `cargo run` için olduğu gibi;
+  incelemeden beri bir testle. Alt çizgili `-C overflow_checks` da derleyicinin aldığı gibi alınır.
+
+### 0.1.20'de henüz desteklenmeyenler
+
+- On bayrağın dışındaki bir derleyici bayrağı, hangi kaynaktan gelirse gelsin, ve arayüz açıkken
+  sunucunun ortamındaki her bayrak.
+- `profile.rustflags`, bir workspace'in `[lints]` tablosu, `panic = "abort"` ve başka bir makine
+  için `build.target`.
+- Derleme betiği ya da prosedürel makro içeren bağımlılıklar ve üyeleri olan bir workspace.
+- `--cfg`, yerelde olduğu gibi sayfaya, kütüphanelere ve crates.io'dan gelen crate'lere verilir;
+  standart kütüphanenin okuduğu bir ad yerelde yalnızca onun için derlenmiş bir standart
+  kütüphaneyle etki ederdi ve buna bakılmadı.
+- Kütüphanelerin yolu (`LD_LIBRARY_PATH`, macOS'te `DYLD_FALLBACK_LIBRARY_PATH`) ya da
+  `CARGO_MAKEFLAGS` için `env!` ya da `option_env!` ile sorulan bir soru, arayüz olmadan da 501
+  yanıtını verir; `cargo run` ise bir değer verir: o değer cargo'nun gerçek projedeki klasörünü
+  adlandırır, Rusterpret ise bir kopyada hazırlar; bir 200, tek söz etmeden başka bir yol taşırdı.
+- Arayüz açıkken sunucunun ortamındaki bir değişken hiçbir sayfaya ve hiçbir kütüphaneye ulaşmaz: o
+  ortamdaki `cargo run` değeri verirken `option_env!` `None` verir. Fark bilerek korunur: yanıt,
+  işletmecinin ne ayarladığına bağlı olmamalıdır.
+
+### Testler
+
+- Pakette 270 test var; 0.1.19'da 259 vardı: 264'ü `quick` içinde çalışır, altısı orada yok sayılır;
+  bunlar benchmark, dayanıklılık koşusu ve soğuk başlangıcın dört testidir. Bayrakların ve `[lints]`
+  tablosunun retleri `cargo run` ile karşılaştırmalara dönüştü, ortama yönelik sorular yerelde
+  olduğu gibi yanıt veriyor ve yeni testler arayüzün arkasındaki retleri, rustc wrapper'larını,
+  cargo'nun önbelleğini ve boş ortamı sabitliyor.
+- On yedi mutasyon, her biri derlenip kendi testine karşı çalıştırıldı
+  (`research/2026-12-17-0.1.20/mutations.txt`): bitmiş kod üzerindeki on dördü testlerini kırmızıya
+  çevirdi, üçü daha, commit'lerinin taşıdığı düzeltmeden önce kırmızı görüldü.
+
+### Ölçülenler
+
+0.1.20, crates.io'dan kurulduğu haliyle 0.1.19'a karşı, sırayla; tablolar
+[`BENCHMARKS.md`](BENCHMARKS.md) dosyasındadır.
+
+- **`Cargo.toml` içeren bir proje bağımlılıklarını sürenin yaklaşık üçte birinde hazırlar.** Sonraki
+  bir başlatma 0.1.19 ile 310 ile 315 ms'nin yanında 115 ile 118 ms, ilk başlatma 473 ile 513 ms'nin
+  yanında 358 ile 375 ms, `Cargo.toml` değişikliğinden sonraki ilk istek 298 ile 299 ms'nin yanında
+  113 ile 114 ms sürer; iki program sırayla çalıştırıldı. Oraya giden yol: 0.1.20'nin ilk adayı
+  0.1.19'dan yaklaşık 190 ms yavaştı, çünkü cargo'nun yaptığı her derleyici çağrısı önce
+  Rusterpret'i başlatır, `rustc -vV` için 9,3 ms yerine 16,3 ms, ve cargo bir hazırlık için yaklaşık
+  27 böyle çağrı yapıyordu. Bunları yapıyordu, çünkü Rusterpret 0.1.15'ten beri
+  `RUSTC_WORKSPACE_WRAPPER` değişkenini boş bir değere ayarlıyordu; bu da cargo'nun derleyicinin
+  söylediklerini tuttuğu önbelleği istemeden kapatır. 0.1.20 değişkeni yalnızca bir yapılandırmanın
+  ya da ortamın böyle bir wrapper adlandırdığı yerde boşaltır ve hiçbir durumda bir wrapper
+  çalışmaz.
+- **Sayfalar değişmedi,** bir programın çalıştırmalarının kendi aralarındaki farkın ötesinde:
+  değişmemiş bir istek 0.1.19 ile 0,168 ile 0,204 ms'nin yanında 0,155 ile 0,207 ms, 196 satırlık
+  bir sayfanın düzenlenmesinden sonraki ilk istek 36,4 ile 37,5 ms'nin yanında 36,6 ile 40,0 ms. Bir
+  projede değişmemiş bir istek 0,42 ile 0,44 ms'nin yanında 0,41 ile 0,50 ms, sayfa değişikliğinden
+  sonraki ilk istek 7,3 ile 7,3 ms'nin yanında 6,8 ile 7,2 ms sürer.
+- **Güncellemeden sonraki ilk başlatma standart kütüphaneyi yeniden hazırlar,** her güncellemeden
+  sonra olduğu gibi: 0.1.19 için 14,83 sn'nin yanında 15,11 sn, her biri için bir başlatma.
+- **Program yüzde 4,5 daha büyük:** 2.291.880 baytın yanında 2.395.616 bayt.
+- **Bir Mac'te de aynısı geçerli;** "Rusterpret Debugger" ajanı pille çalışan bir Apple M5 Max
+  üzerinde ölçtü, sırayla 20 çalıştırmanın medyanları: sonraki bir başlatma 0.1.19 ile 453 ms'nin
+  yanında 153 ms, `Cargo.toml` değişikliğinden sonraki ilk istek 295 ms'nin yanında 114 ms. İlk aday
+  orada 0.1.19'dan 360 ile 370 ms yavaştı.
+
+### 0.1.20'nin doğrulanması
+
+`testctl.py full`, `d66810a` üzerinde, yalıtılmış bir kopyada, referans istemciyle geçti.
+Çalıştırılan, on yedi alanın tümü: programın, fuzz paketinin ve konuğun biçim ve lint denetimi, 6'sı
+yok sayılan 264 test, playground sayfası, TypeScript SDK 1.32.2 ile denetim, `aarch64-apple-darwin`
+standart kütüphanesiyle testler (ikisi eskisi gibi dışarıda bırakılır), 1797499484 tohumuyla 20.000
+turluk derin rastgele koşu, dört hedefin her biri için 181 sn fuzzing (hiçbirinde bütçe içinde bir
+şey bulunmadı), 4 testle 552 sn süren soğuk başlangıç ve paket. Önceki bir koşudan devralınan: yok.
+Atlanan: denetleyecek bir şeyi olmayan Miri ve Loom. Tamamlanmayan: yok. Kurulu bir zamanlama yok.
+Önceki üç koşu yanında, `research/2026-12-17-0.1.20/full/` içinde saklanır: `41f3794` üzerindeki
+koşu, macOS standart kütüphanesiyle testlerde, yukarıda anlatılan bir hedefin bayrakları hatasıyla
+başarısız oldu; `4ba1b91` üzerindeki geçti; `cf2e7b1` üzerindeki on altı alanı geçti ve soğuk
+başlangıçta, aşağıdaki hataların anlattığı sınır testinde başarısız oldu; program `cf2e7b1` ile
+`d66810a` durumlarında aynıdır, yalnızca testler ve belgeler farklıdır. Yolda `quick` iki kez birer
+testle başarısız oldu, bir kez aşağıda anlatılan günlük okuması yüzünden ve bir kez başka bir ajanın
+derlemesi altında; sakin makinede geçti. README komutları `d66810a` durumunun release derlemesinde
+çalıştı.
+
+Kodu yazmamış olan bir ekip ajanı, `ac2c7d2` adayını aynı projelerin `cargo run` sonucuna karşı
+denetledi: 114 karşılaştırma, wrapper'ın elle yapılan on çağrısı ve üç mutasyon. “Düzeltmeler”
+bölümünün anlattığı, arayüzün arkasındaki tek söz etmeden yanlış iki değeri ve hiçbir testin
+kırmızıya çevirmediği bir mutasyonu buldu. Düzeltmelerden sonra, kodu yayımlanan kod olan `a379021`
+durumunu denetledi: 11 sondada 171 karşılaştırma, her biri sunucunun birinci ve ikinci
+başlatılışıyla, ikincisi cargo'nun önbelleği doluyken. İki bulgu da kapandı, reddedilen bir
+değişkenin adı hiçbir yanıtta, başlıkta, arayüz işleminde ya da MCP açıklamasında yer almıyor, sekiz
+durumda hiçbir rustc wrapper'ı çalışmadı ve dört mutasyon kırmızı oldu. Sunucunun ortamındaki
+değişkenlere ilişkin maddesi, boş ortam kuralına ve onun testine yol açtı. İnceleme şunları
+denetlemedi: `CARGO_HOME` içindeki bir yapılandırmadan gelen bir workspace wrapper'ı ile soğuk ve
+sıcak başlangıcın ayrı ayrı durumu (bunları bu sürümün testleri sabitler), yabancı bir hedef, macOS
+ve ölçüm. Yarışları, wrapper'ın eksik bir kaydını ve standart kütüphanede `--cfg` kullanımını okudu,
+çalıştırmadı. Tahrif edilmiş bir `.rustc_info.json`, onun dört durumunda hiçbir yanıtı değiştirmedi;
+etkiyi yalnızca geliştirmenin tek koşusu gösterir, 0'dan 100'e.
+
+Apple Silicon'lu bir Mac'te “Rusterpret Debugger” ajanı testleri `a379021` üzerinde hedef
+adlandırmadan çalıştırdı: 231 geçti, hiçbiri başarısız olmadı, 4'ü yok sayıldı ve 34'ü denetim
+makinesinin kuralları gereği dışarıda bırakıldı; hiçbiri macOS'in bir özelliği yüzünden değil
+(`research/2026-12-17-0.1.20/mac-a379021/`). Bu durumdan sonra eklenen test ve değiştirilen iki test
+bir Mac'te çalışmadı.
+
+### 0.1.20'deki hatalar ve öğrettikleri
+
+- **Ölçümün üç aşaması başkalarının yükü altında çalıştı.** Geçiş, `playground`, `crates` ve
+  `install` aşamalarında eşiğine ulaşmadı ve yine de ölçtü. Bunlardan hiçbir şey kullanılmıyor; üç
+  saat sonra sakin bir makinede yinelendiler ve projenin karşılaştırması iki programla sırayla
+  çalıştırıldı.
+- **0.1.19 changelog'unun bir cümlesi iki programı yanlış sırayla anıyor.** "Ölçülenler" altında
+  değişmemiş bir isteği 0,145 ile 0,172 ms'ye karşı 0,162 ile 0,174 ms, 196 satırlık bir sayfanın
+  düzenlenmesini 36,4 ile 39,0 ms'ye karşı 36,7 ile 39,3 ms olarak, 0.1.18'e karşı 0.1.19 diye
+  okunan bir cümlede veriyor; 0,162 ile 0,174 ve 36,7 ile 39,3 değerleri 0.1.18'e aittir. Benchmark
+  tabloları doğrudur ve sayfaların değişmediği saptaması geçerlidir. Aynı rapor 0.1.20 için
+  okunurken bulundu. Cümle yerinde, altı dilin hepsinde düzeltildi; o bölümde başka hiçbir şey
+  değişmedi.
+- **Beş sürüm boyunca cargo önbelleği olmadan çalıştı.** 0.1.15'ten beri `RUSTC_WORKSPACE_WRAPPER`,
+  bir yapılandırmanın wrapper'ını geçersiz kılmak için boş bir değere ayarlanıyordu ve bunun neye
+  mal olduğunu kimse ölçmedi. 0.1.20'nin wrapper'ı derleyicinin her başlatılmasını
+  pahalılaştırdığında ve bir Mac'teki denetim başlatmayı neredeyse iki kat yavaş bulduğunda ortaya
+  çıktı. O zamandan beri bir şeyi geçersiz kılan bir ayar yalnızca geçersiz kılınacak bir şey
+  olduğunda konur ve daha yavaş bir sayı, bedel olarak yazılmadan önce nedenine kadar izlenir.
+- **Sınırın bir testi, yavaş bir makineyi hata sandı.**
+  `cold_start_ends_a_cargo_that_hangs_at_its_limit_and_the_next_request_prepares_again` cargo'ya 40
+  sn verir ve boru kaldırıldıktan sonraki ilk istekten 200 bekliyordu. `cf2e7b1` üzerindeki `full`
+  koşusunda, sakin bir makinede 16 sn süren bu hazırlık başkalarının yükü altında 40 sn'den uzun
+  sürdü ve sınırın dediği gibi sonlandırıldı; `cold-start` alanı başarısız oldu. 64 hesap döngüsü
+  altında eski test üçte üç aynı iletiyle başarısız oldu, yenisi üçte üç geçti: en çok dört kez
+  sorar ve her istek hazırlığı yeniden başlatmak zorundadır. İlk başarısızlığı saklayan bir sunucu
+  onu kırmızıya çevirir (`research/2026-12-17-0.1.20/cold-start-limit-under-load.txt`). Bir testteki
+  zaman penceresi, sakin bir koşuya göre değil, sunucunun verebileceği yanıtlara göre ölçülür.
+- **Bir test, sunucu günlüğünün satırlarını onlar gelmeden saydı.**
+  `every_change_of_what_stands_in_the_place_of_a_configuration_of_cargo_is_a_new_state` `quick`
+  içinde bir kez başarısız oldu: yanıt gelmişti, testin günlüğü okuyan iş parçacığı ise sunucunun
+  yanıttan önce yazdığı satırları henüz saklamamıştı
+  (`research/2026-12-17-0.1.20/log-read-before-it-arrived.txt`). Yük altında hata 17 koşuda yeniden
+  görülmedi; neden, koddan ve o tek çıktıdan okundu. Bu test ve sınırın testi artık saymadan önce
+  kendi isteklerinin satırını bekliyor. Günlüğü bir yanıtın hemen ardından okuyan öteki testler
+  gözden geçirilmedi.
+- **README'nin bir satırı önceki bir sürümün sayılarını korudu.** Gerçekte çalıştırılanların
+  tablosu, boş önbellekle ilk başlangıcı ölçümde 14.4 ila 14.6 s, tablonun çalıştırılmasında 14.1 s
+  olarak veriyordu; çalıştırılması 17.2 s süren 0.1.19'un README'sinde de öyleydi. 0.1.20 için ölçüm
+  14.6 ila 15.0 s, tablonun çalıştırılması ise yanında bir `full` koşusu çalışırken 15.1 s verdi.
+  Tablonun sayıları, çalıştırmasının çıktısına karşı satır satır okunurken bulundu.
+
 ## 0.1.19 (2026-12-17)
 
 0.1.19, cargo'nun bir proje için okuduğu dosyalarla ilgilidir: lockfile, cargo yapılandırmaları ve
@@ -172,8 +438,8 @@ commit'i üzerinde; `install` aşaması `64273bf` üzerinde, `crates` aşaması 
 kod olan `e40c674` üzerinde ölçüldü; tablolar [`BENCHMARKS.md`](BENCHMARKS.md) dosyasındadır.
 
 - **Sayfalar değişmedi,** bir programın çalıştırmalarının kendi aralarındaki farkın ötesinde:
-  değişmemiş bir istek 0,145 ile 0,172 ms'ye karşı 0,162 ile 0,174 ms, 196 satırlık bir sayfanın
-  düzenlenmesinden sonraki ilk istek 36,4 ile 39,0 ms'ye karşı 36,7 ile 39,3 ms. Zaten kayıtlı bir
+  değişmemiş bir istek 0,162 ile 0,174 ms'ye karşı 0,145 ile 0,172 ms, 196 satırlık bir sayfanın
+  düzenlenmesinden sonraki ilk istek 36,7 ile 39,3 ms'ye karşı 36,4 ile 39,0 ms. Zaten kayıtlı bir
   vakanın formu üç çalıştırmanın hepsinde 0,02 ms daha düşük.
 - **`Cargo.toml` içeren bir proje 0.1.18'deki kadar sürer:** sonraki bir başlatma 296 ile 309 ms,
   `Cargo.toml` değişikliğinden sonraki ilk istek 297 ile 298 ms, değişmemiş bir istek 0,39 ile

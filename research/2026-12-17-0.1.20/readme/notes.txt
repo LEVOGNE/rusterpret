@@ -1,0 +1,10 @@
+The commands of the README on the final code of 0.1.20, 2026-12-17
+
+chain020b.sh ran them on the release build of d66810a (binary of 2,395,616 bytes), in a worktree of
+its own, on the ports 21117 and 21118, from 10:27, while a run of `testctl.py full` worked on the same
+machine in its areas random-deep and fuzz. The scripts are those of 0.1.19 with other paths. Every
+output agrees with the one of the run on 4ba1b91, which stood here before, but for paths, ports,
+times and the size of the binary. The project of the first crate prepared its dependencies in 376 ms
+at its first start and in 109 ms at the start with the interface; the README carries the 376 ms. The
+first start of the installed command with an empty cache folder took 15.1 s until the address was
+printed. mcp-publisher was not run here.

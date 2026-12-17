@@ -1,0 +1,6 @@
+The published 0.1.19 (installed from crates.io, rusterpret 0.1.19) behind the interface, 2026-12-17, Linux:
+a project whose page returns cfg!(debug_assertions), the server started with
+CARGO_PROFILE_DEV_DEBUG_ASSERTIONS=false and --api.
+cargo run prints: false
+0.1.19 serve without --api: 200 false
+0.1.19 serve --api: 200 true

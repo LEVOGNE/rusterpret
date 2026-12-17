@@ -1,0 +1,14 @@
+07:13:23 load 1.96 /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/v0119/bin/rusterpret is version 0.1.19, started in 0.01 s
+07:13:23 load 1.96 /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/measure-c094e85/target/release/rusterpret is version 0.1.20, started in 0.01 s
+07:13:23 load 1.96 crates-1: waiting up to 300 s for a load average below 2.00, now 1.96
+07:13:23 load 1.96 crates-1: waited 0 s, load 1.96, threshold 2.00 reached
+07:13:23 load 1.96 start crates-1
+07:13:28 load 1.96 end crates-1, other processes used 1.03 processors on average
+07:13:28 load 1.96 crates-2: waiting up to 300 s for a load average below 2.00, now 1.96
+07:13:28 load 1.96 crates-2: waited 0 s, load 1.96, threshold 2.00 reached
+07:13:28 load 1.96 start crates-2
+07:13:34 load 2.05 end crates-2, other processes used 1.03 processors on average
+07:13:34 load 2.05 crates-3: waiting up to 300 s for a load average below 2.00, now 2.05
+07:13:39 load 1.96 crates-3: waited 5 s, load 1.96, threshold 2.00 reached
+07:13:39 load 1.96 start crates-3
+07:13:45 load 2.12 end crates-3, other processes used 1.04 processors on average

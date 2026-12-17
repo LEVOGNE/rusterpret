@@ -1,0 +1,19 @@
+2026-12-17 01:23:54 CET
+Darwin 27.3.0 arm64
+ProductName:		macOS
+ProductVersion:		27.3
+BuildVersion:		26C62
+/Applications/Xcode.app/Contents/Developer
+27.3
+AZ5_PORT_FIRST=20040
+AZ5_PORT_LAST=20059
+PORT=20040
+stable-aarch64-apple-darwin (active, default)
+nightly-aarch64-apple-darwin
+nightly-2026-11-14-aarch64-apple-darwin
+1.89.0-aarch64-apple-darwin
+1.92.0-aarch64-apple-darwin
+[toolchain]
+channel = "nightly-2026-11-14"
+profile = "minimal"
+components = ["rustc-dev", "llvm-tools", "rust-src", "rustfmt", "clippy"]

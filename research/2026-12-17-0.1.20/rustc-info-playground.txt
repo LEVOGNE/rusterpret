@@ -1,0 +1,10 @@
+A session of the playground that tries to make a project and to reach cargo's file, 2026-12-17, release build of c094e85.
+rusterpret 0.1.20 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /srv/az5-runner/.az5-runner/tmp/b
+http://127.0.0.1:21117/
+write Cargo.toml: {"file":"Cargo.toml","bytes":81,"created":true}
+the preview with a Cargo.toml: 501 rusterpret: a Cargo.toml is not supported in a session of the playground. A session prepares no dependencies, because cargo would run on the machine of the playground. A project with dependencies runs with rusterpret serve on your own machine.
+write .rustc_info.json: 403 {"error":{"kind":"denied","message":".rustc_info.json is not a file this server may touch"}}
+write ../.rustc_info.json: 403 {"error":{"kind":"denied","message":"../.rustc_info.json is not a file this server may touch"}}
+files named .rustc_info.json below the cache of the playground: 1, the one of the run before, copied in
+with the prepared library when the folder was set up (crates/e5dad56e17fd6579); none was made or
+changed by the playground.

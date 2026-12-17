@@ -11,6 +11,284 @@ Les mesures ont leur place dans [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.20 (2026-12-17)
+
+La 0.1.20 prend les réglages d'une page et de chaque bibliothèque locale dans les appels du
+compilateur que cargo fait lui-même. Rusterpret se tient dans chacun de ces appels comme
+`RUSTC_WRAPPER`, enregistre ce que cargo donne aux unités du projet, et l'analyse compile la page et
+les bibliothèques avec exactement cela. Trois refus de la 0.1.18 prennent ainsi fin là où un test
+montre le résultat de `cargo run` : les flags pour le compilateur, `[lints]` et l'environnement que
+cargo donne à un paquet. Ce qui n'est pas montré reste refusé avec son nom. Le brouillon a été écrit
+pour la 0.1.18 et déplacé ici par le plan du propriétaire du 2026-12-15. La 0.1.20 est développée et
+testée sous Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04), au-dessus de la 0.1.19.
+
+### Les appels du compilateur par cargo passent par Rusterpret
+
+- **Ce que fait le wrapper.** Pour chaque appel du compilateur, cargo lance Rusterpret, qui lit les
+  arguments avant que le compilateur ne tourne. Un appel pour une unité du projet, le paquet de la
+  page ou une bibliothèque locale, est enregistré avec ses arguments et son environnement puis
+  reçoit une source vide, si bien que cargo obtient les métadonnées qu'il attend et ne compile aucun
+  code du projet ; le processus d'analyse compile la page et les bibliothèques à partir de
+  l'enregistrement. Un appel pour une crate de crates.io fait tourner le compilateur comme avant,
+  pour les métadonnées seulement.
+- **Ce que le wrapper refuse, avant que le compilateur ne démarre :** tout réglage hors de deux
+  listes, une macro procédurale, un appel qui produit plus que des métadonnées (un programme, un
+  script de build, tout ce qui est lié) et un appel avec autre chose qu'un seul fichier source. La
+  première liste contient ce que l'analyse reprend : l'édition, le nom et le type de la crate,
+  `--cfg`, `--check-cfg`, les niveaux de lint, `--cap-lints`, `--extern`, `-L`, `-O` et `-C` avec
+  `overflow-checks`, `debug-assertions`, `panic` et `opt-level`. La seconde contient ce qui n'a pas
+  d'effet sur l'analyse, dont les réglages que cargo passe de lui-même, comme `-C debuginfo`, `-C
+  metadata`, `-C incremental` et `-C codegen-units`. Les deux listes figurent dans
+  `CONTRIBUTING.md`.
+- **Les deux réglages propres à Rusterpret** pour le compilateur, `-Zalways-encode-mir` et sa
+  bibliothèque standard préparée, sont ajoutés dans le wrapper aux appels pour la cible. Jusqu'à la
+  0.1.19 ils passaient par `CARGO_ENCODED_RUSTFLAGS`, qui prenait la place de tout flag du projet.
+- **Une bibliothèque nommée par un chemin absolu,** qui tourne depuis la 0.1.18 tant que l'interface
+  est éteinte, est connue du wrapper par son dossier réel.
+
+### Flags pour le compilateur
+
+- **Dix flags sont repris comme `cargo run` les reprend :** `--cfg`, `--check-cfg`, `-A`, `-W`,
+  `-D`, `-F`, `--force-warn`, `--cap-lints`, `-C overflow-checks` et `-C debug-assertions`. Ils sont
+  pris dans `RUSTFLAGS`, `CARGO_ENCODED_RUSTFLAGS`, `CARGO_BUILD_RUSTFLAGS` et
+  `CARGO_TARGET_<TRIPLE>_RUSTFLAGS` de l'environnement du serveur, et dans `build.rustflags`,
+  `target.<triple>.rustflags` et `target.<cfg>.rustflags` d'une configuration de cargo. Les tests
+  comparent la page et une bibliothèque locale à `cargo run` pour chaque source, et chaque flag avec
+  et sans lui. Une modification des flags dans une configuration se voit à la requête suivante, sans
+  redémarrage.
+- **Tout autre flag reste refusé avec 501,** avec sa source et son nom, avant que cargo ne lance un
+  compilateur avec lui : parmi eux `-C target-cpu`, `-C link-arg`, `-C linker`, `-C panic`, `-C
+  opt-level`, `-C codegen-units`, tout `-Z`, `--emit` et `-g`. Ils concernent le code natif ou des
+  programmes, et aucun test ne montre leur effet dans l'interpréteur. `build.target` pour une autre
+  machine et `profile.rustflags` restent refusés comme avant. Quand Rusterpret prépare pour une
+  autre cible que cette machine, tout flag d'une cible est refusé lui aussi, parce que `cargo run`
+  choisit ces flags d'après cette machine ; `testctl.py full` a trouvé une page qui répondait 200
+  avec `1` là où `cargo run` affiche `110`.
+- **Tant que l'interface pour les programmes est allumée, les flags de l'environnement du serveur
+  restent refusés.** cargo y tourne sans l'environnement du serveur, un tel flag ne serait donc pas
+  appliqué. Un test l'a trouvé pendant le développement : la page répondait 200 avec `1` là où
+  `cargo run` affiche `110`. Les flags d'une configuration de cargo y sont repris aussi.
+
+### `[lints]`
+
+Les niveaux de `[lints]` dans le `Cargo.toml` du projet et d'une bibliothèque locale s'appliquent
+comme `cargo run` les applique : cargo les donne à l'unité du paquet, et l'analyse les prend dans
+l'appel enregistré. Les tests comparent cinq formes de la table, dont un niveau avec priorité et une
+table pour clippy, dans les deux manifestes, avec et sans l'interface. `[lints]` d'un workspace
+reste refusé avec le workspace lui-même.
+
+### L'environnement que cargo donne à un paquet
+
+- **`env!` et `option_env!` répondent comme nativement** pour les variables que cargo fixe pour un
+  paquet, comme `CARGO_PKG_NAME`, `CARGO_PKG_VERSION` et `CARGO_PRIMARY_PACKAGE`, dans une page et
+  dans une bibliothèque locale, avec et sans l'interface. Jusqu'à la 0.1.19 une telle question
+  recevait 501.
+- **`CARGO_MANIFEST_DIR` est le dossier servi,** non la copie sur laquelle cargo travaille.
+- **Un nom de `[env]` d'une configuration de cargo** atteint le code sans l'interface, comme
+  nativement. Tant que l'interface est allumée, une configuration de cargo qui fixe `[env]` fait
+  refuser le projet avec 501, quoi que demande la page, et la réponse ne nomme aucun nom, aucune
+  valeur ni aucun fichier. De la 0.1.17 à la 0.1.19 le nom y était absent et la page répondait 200
+  avec `None` là où `cargo run` donne la valeur : une valeur fausse sans un mot, que le test de la
+  0.1.19 tenait pour voulue.
+- **Derrière l'interface, un projet est compilé et exécuté dans un environnement vide,** et la
+  mesure y est `cargo run` dans un environnement vide, non dans celui du serveur. Une page ou une
+  bibliothèque qui demande avec `env!` ou `option_env!` une autre variable de l'environnement du
+  serveur, comme `HOME`, ou un nom comme `CARGO_FEATURE_<NAME>`, `CARGO_CFG_<NAME>` ou
+  `CARGO_BIN_NAME` que cargo ne fixe pas pour cette unité, ne trouve rien, que le serveur ait la
+  variable ou non. Un 501 à une telle question dirait à un programme qui écrit des pages quels noms
+  l'opérateur a fixés, y compris des noms d'identifiants. Un test interroge deux serveurs, l'un avec
+  les noms et l'autre sans eux, et reçoit les mêmes octets.
+- **Une bibliothèque qui demande une variable que son paquet fixe autrement que celui de la page**
+  reçoit la valeur que cargo lui donne ; elle est compilée dans un processus à elle.
+- **Refusée avec 501 et le nom :** une question pour une variable que cargo et la toolchain fixent
+  pour le build lui-même, à savoir `PATH`, `LD_LIBRARY_PATH`, les deux de `DYLD`, `CARGO_MAKEFLAGS`,
+  `MAKEFLAGS`, `MFLAGS` et `CARGO_TARGET_DIR`.
+
+### Sécurité
+
+- **Un flag de l'environnement n'atteint aucun compilateur avant d'être refusé.** Depuis le wrapper,
+  `RUSTFLAGS` reste dans l'environnement de cargo, d'où la 0.1.19 le retirait. Un test place dans
+  chacune des quatre variables un flag que le compilateur ne connaît pas et obtient le refus avec le
+  nom de la variable ; sans le refus, `cargo metadata` lance le compilateur avec le flag et le test
+  échoue. Un flag que la première vérification laisserait passer rencontrerait encore le wrapper,
+  qui le refuse avant que le compilateur ne démarre.
+- **La bibliothèque standard est préparée comme dans la 0.1.19 :** son cargo tourne avec un
+  environnement vidé et des wrappers vidés, et le cas `environment` de la zone `cold-start` fixe
+  maintenant aussi `RUSTFLAGS`.
+- **Chaque vérification avant cargo se tient où elle se tenait :** ce qui se trouve à la place d'un
+  fichier de cargo, `include`, `paths`, `[patch]`, `[replace]`, la taille, le gardien et la limite.
+
+### Corrections
+
+- **Un workspace au-dessus du cache dont cargo ne peut pas charger les membres** est refusé avec le
+  message du cas du cache et le conseil de fixer `RUSTERPRET_CACHE`. La 0.1.19 nommait un membre
+  hors du dossier servi, que le projet n'a pas. Trouvé par la revue indépendante de la 0.1.19.
+- **`cargo test` n'a pas besoin de `RUSTERPRET_TARGET` sur un Mac.** Trois tests prenaient le côté
+  natif de Linux quand aucune cible n'était nommée ; ils prennent maintenant la cible de l'hôte,
+  comme le serveur, et le test de la limite de taille ne lit la mémoire dans `/proc` que sous Linux.
+
+- **Derrière l'interface, une variable que cargo fixe pour le compilateur est refusée quand une page
+  la demande.** Dans le premier candidat, `option_env!("CARGO")` y répondait 200 avec `None`, là où
+  `cargo run` donne le chemin de cargo. La réponse est maintenant 501 avec le nom. Trouvé par la
+  revue indépendante.
+- **Derrière l'interface, un réglage de cargo dans l'environnement du serveur fait refuser le
+  projet. Les versions 0.1.15 à 0.1.19 sont concernées.** cargo y tourne sans l'environnement du
+  serveur, si bien que `CARGO_PROFILE_DEV_DEBUG_ASSERTIONS=false` disparaissait sans un mot : la
+  0.1.19 publiée répond 200 avec `true` là où `cargo run` affiche `false`. Toute variable fixée,
+  même vide, dont le nom commence par `CARGO_` reçoit maintenant 501, sauf les noms que cargo fixe
+  lui-même et `CARGO_HOME` ; et à côté d'elles `RUSTFLAGS` et `RUSTC_BOOTSTRAP`. La réponse donne la
+  nature et non le nom, que le serveur écrit dans sa propre sortie. Sans l'interface, ces variables
+  atteignent cargo comme avant. Trouvé par la revue indépendante.
+- **D'un réglage du compilateur donné deux fois, le dernier vaut,** comme pour `cargo run`, avec un
+  test depuis la revue ; et `-C overflow_checks` avec un tiret bas est pris comme le compilateur le
+  prend.
+
+### Pas encore pris en charge dans la 0.1.20
+
+- Un flag pour le compilateur hors des dix, de quelque source que ce soit, et tout flag dans
+  l'environnement du serveur tant que l'interface est allumée.
+- `profile.rustflags`, `[lints]` d'un workspace, `panic = "abort"` et un `build.target` pour une
+  autre machine.
+- Les dépendances avec un script de build ou une macro procédurale, et un workspace avec des
+  membres.
+- `--cfg` est donné à la page, aux bibliothèques et aux crates de crates.io, comme nativement ; un
+  nom que lit la bibliothèque standard n'agirait nativement qu'avec une bibliothèque standard
+  construite pour lui, et cela n'a pas été examiné.
+- Une question avec `env!` ou `option_env!` pour le chemin des bibliothèques (`LD_LIBRARY_PATH`,
+  sous macOS `DYLD_FALLBACK_LIBRARY_PATH`) ou pour `CARGO_MAKEFLAGS` répond 501 aussi sans
+  l'interface, là où `cargo run` donne une valeur : cette valeur nomme le dossier de cargo du projet
+  réel, et Rusterpret prépare dans une copie, si bien qu'un 200 porterait un autre chemin sans un
+  mot.
+- Tant que l'interface est active, une variable de l'environnement du serveur n'atteint ni page ni
+  bibliothèque : `option_env!` donne `None` là où `cargo run` dans cet environnement donne la
+  valeur. La différence est voulue : la réponse ne doit pas dépendre de ce que l'opérateur a fixé.
+
+### Tests
+
+- La suite compte 270 tests là où la 0.1.19 en comptait 259 : 264 tournent dans `quick`, et six y
+  sont ignorés, à savoir le benchmark, le test d'endurance et les quatre du démarrage à froid. Les
+  refus des flags et de `[lints]` sont devenus des comparaisons avec `cargo run`, les questions sur
+  l'environnement répondent comme nativement, et de nouveaux tests fixent les refus derrière
+  l'interface, les wrappers de rustc, le cache de cargo et l'environnement vide.
+- Dix-sept mutations, chacune compilée et lancée contre son test
+  (`research/2026-12-17-0.1.20/mutations.txt`) : quatorze sur le code terminé ont fait passer leurs
+  tests au rouge, et trois autres ont été vues rouges avant la correction que porte leur commit.
+
+### Mesuré
+
+La 0.1.20 contre la 0.1.19 telle qu'installée depuis crates.io, à tour de rôle ; les tableaux sont
+dans [`BENCHMARKS.md`](BENCHMARKS.md).
+
+- **Un projet avec un `Cargo.toml` prépare ses dépendances en environ un tiers du temps.** Un
+  démarrage ultérieur prend 115 à 118 ms à côté de 310 à 315 ms avec la 0.1.19, le premier démarrage
+  358 à 375 ms à côté de 473 à 513 ms, et la première requête après une modification de `Cargo.toml`
+  113 à 114 ms à côté de 298 à 299 ms, les deux programmes à tour de rôle. Le chemin pour y arriver
+  : le premier candidat de la 0.1.20 était plus lent d'environ 190 ms que la 0.1.19, parce que
+  chaque appel du compilateur que fait cargo lance d'abord Rusterpret, 16,3 ms au lieu de 9,3 ms
+  pour `rustc -vV`, et que cargo faisait environ 27 de ces appels pour une préparation. Il les
+  faisait parce que Rusterpret mettait `RUSTC_WORKSPACE_WRAPPER` à une valeur vide depuis la 0.1.15,
+  ce qui éteint le cache de cargo pour ce que le compilateur lui dit, sans intention. La 0.1.20 ne
+  vide la variable que là où une configuration ou l'environnement nomme un tel wrapper, et dans
+  aucun cas un wrapper ne tourne.
+- **Les pages n'ont pas changé** au-delà de ce dont diffèrent les passes d'un même programme : une
+  requête inchangée 0,155 à 0,207 ms à côté de 0,168 à 0,204 ms avec la 0.1.19, la première requête
+  après la modification d'une page de 196 lignes 36,6 à 40,0 ms à côté de 36,4 à 37,5 ms. Dans un
+  projet, une requête inchangée prend 0,41 à 0,50 ms à côté de 0,42 à 0,44 ms, et la première
+  requête après une modification de la page 6,8 à 7,2 ms à côté de 7,3 à 7,3 ms.
+- **Le premier démarrage après la mise à jour prépare de nouveau la bibliothèque standard,** comme
+  après chaque mise à jour : 15,11 s à côté de 14,83 s pour la 0.1.19, un démarrage chacune.
+- **Le programme est plus grand de 4,5 pour cent :** 2 395 616 octets à côté de 2 291 880.
+- **Sur un Mac, il en va de même,** mesuré par l'agent « Rusterpret Debugger » sur un Apple M5 Max
+  sur batterie, médianes de 20 passes à tour de rôle : un démarrage ultérieur 153 ms à côté de 453
+  ms avec la 0.1.19, la première requête après une modification de `Cargo.toml` 114 ms à côté de 295
+  ms. Le premier candidat y était plus lent de 360 à 370 ms que la 0.1.19.
+
+### Vérification de la 0.1.20
+
+`testctl.py full` est passé sur `d66810a`, sur une copie isolée, avec le client de référence.
+Exécuté, les dix-sept domaines : format et lint du programme, du paquet de fuzzing et de l'invité,
+les 264 tests dont 6 ignorés, la page du playground, la vérification avec le SDK TypeScript 1.32.2,
+les tests avec la bibliothèque standard de `aarch64-apple-darwin`, dont deux sont laissés de côté
+comme avant, la passe aléatoire profonde avec la graine 1797499484 sur 20 000 tours, 181 s de
+fuzzing pour chacune des quatre cibles, sans rien trouver dans le budget pour aucune, le démarrage à
+froid avec 4 tests en 552 s et le paquet. Repris d'une passe antérieure : rien. Sauté : Miri et
+Loom, qui n'ont rien à vérifier. Incomplet : rien. Aucune planification n'est en place. Trois passes
+antérieures sont gardées à côté dans `research/2026-12-17-0.1.20/full/` : celle sur `41f3794` a
+échoué dans les tests avec la bibliothèque standard de macOS, avec l'erreur des flags d'une cible
+décrite plus haut, celle sur `4ba1b91` est passée, et celle sur `cf2e7b1` a réussi seize domaines et
+échoué au démarrage à froid, dans le test de la limite que décrivent les erreurs ci-dessous ; le
+programme est le même dans `cf2e7b1` et dans `d66810a`, seuls les tests et les documents diffèrent.
+En chemin, `quick` a échoué deux fois avec un test chaque fois, une fois par la lecture du journal
+décrite ci-dessous et une fois sous la compilation d'un autre agent, et il est passé sur la machine
+calme. Les commandes du README ont tourné sur la compilation release de `d66810a`.
+
+Un agent de l'équipe qui n'a pas écrit le code a vérifié le candidat `ac2c7d2` contre `cargo run`
+des mêmes projets, avec 114 comparaisons, dix appels du wrapper à la main et trois mutations. Il a
+trouvé les deux valeurs fausses sans un mot derrière l'interface que décrit « Corrections », et une
+mutation qu'aucun test ne faisait passer au rouge. Après les corrections il a vérifié `a379021`,
+dont le code est celui qui est publié : 171 comparaisons en 11 sondes, chacune avec un premier et un
+second démarrage du serveur, le second avec le cache de cargo rempli. Les deux constats sont clos,
+le nom d'une variable refusée ne figure dans aucune réponse, aucun en-tête, aucune opération de
+l'interface ni aucune description pour MCP, aucun wrapper de rustc n'a tourné dans huit cas, et
+quatre mutations sont passées au rouge. Son point sur les variables de l'environnement du serveur a
+mené à la règle de l'environnement vide et à son test. La revue n'a pas vérifié : un wrapper de
+workspace venant d'une configuration dans `CARGO_HOME` et le démarrage à froid et à chaud
+séparément, que fixent les tests de cette version, une cible étrangère, macOS et la mesure. Les
+courses, un enregistrement manquant du wrapper et `--cfg` sur la bibliothèque standard, elle les a
+lus sans les exécuter. Un `.rustc_info.json` falsifié n'a changé aucune réponse dans ses quatre cas
+; l'effet n'est montré que par l'unique passe du développement, de 0 à 100.
+
+Sur un Mac à puce Apple Silicon, l'agent « Rusterpret Debugger » a lancé les tests sur `a379021`
+sans cible nommée : 231 réussis, aucun échec, 4 ignorés et 34 laissés de côté par les règles de la
+machine de la vérification, aucun pour une propriété de macOS
+(`research/2026-12-17-0.1.20/mac-a379021/`). Le test ajouté et les deux tests modifiés après cet
+état n'ont pas tourné sur un Mac.
+
+### Erreurs de la 0.1.20 et leurs enseignements
+
+- **Trois phases de la mesure ont tourné sous la charge d'autres.** Le passage n'a pas atteint son
+  seuil dans les phases `playground`, `crates` et `install` et a mesuré quand même. Rien n'en est
+  utilisé ; elles ont été répétées trois heures plus tard sur une machine calme, et la comparaison
+  du projet a tourné avec les deux programmes à tour de rôle.
+- **Une phrase du changelog de la 0.1.19 nomme les deux programmes dans le mauvais ordre.** Sous «
+  Mesuré », elle donne une requête inchangée à 0,162 à 0,174 ms contre 0,145 à 0,172 ms et la
+  modification d'une page de 196 lignes à 36,7 à 39,3 ms contre 36,4 à 39,0 ms, dans une phrase qui
+  se lit comme la 0.1.19 contre la 0.1.18 ; les premières valeurs sont celles de la 0.1.18. Les
+  tableaux des benchmarks sont justes, et l'affirmation que les pages n'ont pas changé tient. Trouvé
+  en lisant le même rapport pour la 0.1.20. La phrase est corrigée sur place, dans les six langues ;
+  rien d'autre n'a changé dans cette section.
+- **Pendant cinq versions, cargo a tourné sans son cache.** Depuis la 0.1.15,
+  `RUSTC_WORKSPACE_WRAPPER` était mis à une valeur vide, pour l'emporter sur un wrapper d'une
+  configuration, et personne n'a mesuré ce que cela coûtait. Cela s'est vu quand le wrapper de la
+  0.1.20 a rendu chaque démarrage du compilateur plus cher et qu'une vérification sur un Mac a
+  trouvé le démarrage presque deux fois plus lent. Depuis, un réglage qui l'emporte sur quelque
+  chose n'est posé que là où il y a quelque chose sur quoi l'emporter, et un nombre plus lent est
+  ramené à sa cause avant d'être noté comme le prix.
+- **Un test de la limite a pris une machine lente pour une erreur.**
+  `cold_start_ends_a_cargo_that_hangs_at_its_limit_and_the_next_request_prepares_again` donne 40 s à
+  cargo et voulait 200 dès la première requête après le retrait du tube. Dans la passe de `full` sur
+  `cf2e7b1`, cette préparation, 16 s sur une machine calme, a duré plus de 40 s sous la charge des
+  autres et a été arrêtée, comme le dit la limite, et le domaine `cold-start` a échoué. Sous 64
+  boucles de calcul, l'ancien test a échoué trois fois sur trois avec le même message, et le nouveau
+  est passé trois fois sur trois : il demande jusqu'à quatre fois, et chaque requête doit
+  recommencer la préparation. Un serveur qui garde le premier échec le fait passer au rouge
+  (`research/2026-12-17-0.1.20/cold-start-limit-under-load.txt`). Une fenêtre de temps dans un test
+  se mesure à ce que le serveur peut répondre, non à une passe calme.
+- **Un test a compté des lignes du journal du serveur avant leur arrivée.**
+  `every_change_of_what_stands_in_the_place_of_a_configuration_of_cargo_is_a_new_state` a échoué une
+  fois dans `quick` : la réponse était là, et le fil du test qui lit le journal n'avait pas encore
+  gardé les lignes que le serveur avait écrites avant la réponse
+  (`research/2026-12-17-0.1.20/log-read-before-it-arrived.txt`). Sous charge, l'échec n'est pas
+  revenu en 17 passes ; la cause est donc lue dans le code et dans cette seule sortie. Ce test et le
+  test de la limite attendent maintenant la ligne de leur propre requête avant de compter. Les
+  autres tests qui lisent le journal juste après une réponse n'ont pas été passés en revue.
+- **Une ligne du README a gardé les chiffres d'une version antérieure.** Le tableau de ce qui a
+  réellement été exécuté donnait le premier démarrage avec un cache vide à 14.4 à 14.6 s dans la
+  mesure et à 14.1 s lors de l'exécution du tableau, y compris dans le README de la 0.1.19, dont
+  l'exécution a pris 17.2 s. Pour la 0.1.20, la mesure a donné 14.6 à 15.0 s et l'exécution du
+  tableau 15.1 s, pendant qu'une passe de `full` travaillait à côté. Trouvé en lisant les chiffres
+  du tableau contre la sortie de son exécution, ligne par ligne.
+
 ## 0.1.19 (2026-12-17)
 
 La 0.1.19 porte sur les fichiers que cargo lit pour un projet : le lockfile, les configurations de
@@ -181,8 +459,8 @@ de plus sur `e40c674`, dont le code est le code final ; les tableaux sont dans
 [`BENCHMARKS.md`](BENCHMARKS.md).
 
 - **Les pages n'ont pas changé** au-delà de ce dont diffèrent les passes d'un même programme : une
-  requête inchangée 0,162 à 0,174 ms contre 0,145 à 0,172 ms, la première requête après la
-  modification d'une page de 196 lignes 36,7 à 39,3 ms contre 36,4 à 39,0 ms. Le formulaire d'un
+  requête inchangée 0,145 à 0,172 ms contre 0,162 à 0,174 ms, la première requête après la
+  modification d'une page de 196 lignes 36,4 à 39,0 ms contre 36,7 à 39,3 ms. Le formulaire d'un
   cas déjà enregistré est plus bas de 0,02 ms dans les trois passes.
 - **Un projet avec un `Cargo.toml` prend autant de temps que dans la 0.1.18 :** un démarrage
   ultérieur 296 à 309 ms, la première requête après une modification de `Cargo.toml` 297 à 298 ms,
