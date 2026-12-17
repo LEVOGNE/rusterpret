@@ -1777,6 +1777,25 @@ and a fixed case as well.
     `cargo config get` runs, which starts no compiler; `cargo metadata` would start one with the
     flags, to learn about the target. The test
     `flags_in_the_environment_of_the_server_reach_no_compiler_before_they_are_refused` holds that.
+  - **A deliberate difference from native:** `RUSTC`, `RUSTC_WRAPPER`, `RUSTC_WORKSPACE_WRAPPER` and
+    `RUSTUP_TOOLCHAIN` in the environment of the server are overruled, with and without the
+    interface alike: Rusterpret runs its own toolchain and stands as the wrapper itself, where
+    `cargo run` would take the compiler or the toolchain they name. The answer is the one of
+    `cargo run` without these variables (coordinator, 2026-12-17; the test
+    `a_compiler_or_a_toolchain_named_in_the_environment_of_the_server_is_overruled_alike_with_and_without_the_interface`).
+  - **Behind the interface every setting of cargo in the environment of the server is refused**
+    (coordinator, 2026-12-17, after the independent review): every variable that is set, also to
+    nothing, whose name starts with `CARGO_`, but `Crates::HANDED`, and `RUSTFLAGS` and
+    `RUSTC_BOOTSTRAP`. The answer, `log` and `describe` give the kind only; the names go to the
+    standard error of the server, because a name such as `CARGO_REGISTRIES_<NAME>_TOKEN` tells
+    about the operator. A variable cargo sets for the compiler and that the page asks for itself
+    is named in its 501. What was read in cargo's source for the lists is in
+    `research/2026-12-17-0.1.20/cargo-source.txt`.
+  - **cargo's cache of what the compiler tells** (`.rustc_info.json` in the folder of the project
+    in the cache folder) is on since 0.1.20: `RUSTC_WORKSPACE_WRAPPER` is emptied only when the
+    merged configuration or the environment names such a wrapper. 0.1.15 to 0.1.19 emptied it
+    always, which switched the cache off without intent. Not tested: a cache file falsified by
+    hand; it lies beside the prepared standard library, out of reach of the interface.
   - **`[lints]` of a package** is taken from the recorded call; `[lints]` of a workspace stays
     refused with the workspace.
   - **The environment:** the variables cargo gives the unit reach `env!` and `option_env!`; while

@@ -12929,6 +12929,33 @@ fn a_workspace_wrapper_of_rustc_runs_from_no_place_and_without_one_cargo_keeps_w
 }
 
 #[test]
+fn a_compiler_or_a_toolchain_named_in_the_environment_of_the_server_is_overruled_alike_with_and_without_the_interface()
+ {
+    let plain = Project::copied("crate-overruled-control");
+    let native = plain.native();
+    for (way, options) in [("plain", &[][..]), ("interface", &["--api"][..])] {
+        for (name, value) in [
+            ("RUSTC", "/nonexistent/rustc"),
+            ("RUSTC_WRAPPER", "/nonexistent/wrapper"),
+            ("RUSTC_WORKSPACE_WRAPPER", "/nonexistent/workspace-wrapper"),
+            ("RUSTUP_TOOLCHAIN", "no-such-toolchain"),
+        ] {
+            let project = Project::copied(&format!("crate-overruled-{way}-{}", name.len()));
+            let mut settings = Project::TOKEN.to_vec();
+            settings.push((name, value));
+            let live = project.serve(options, &settings);
+            let reply = live.get("/");
+            assert_eq!(
+                (reply.status, reply.body.as_str()),
+                (200, native.as_str()),
+                "{way} {name}: the answer of cargo run without the variable\n{}",
+                live.told()
+            );
+        }
+    }
+}
+
+#[test]
 fn a_patch_of_a_dependency_by_a_folder_of_the_project_is_refused() {
     for (name, options, said, named) in [
         (
