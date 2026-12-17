@@ -167,11 +167,14 @@ eines Workspace bleibt mit dem Workspace selbst abgelehnt.
 
 ### Tests
 
-- Fünf neue Tests und acht umgeschriebene: Die Ablehnungen von Flags und von `[lints]` wurden zu
-  Vergleichen mit `cargo run`, und die Fragen nach der Umgebung antworten wie nativ.
-- Mutationen, jede gebaut und gegen ihren Test ausgeführt
-  (`research/2026-12-17-0.1.20/mutations.txt`): Drei von drei wurden rot, und drei weitere waren rot
-  zu sehen, bevor die Korrektur kam, die ihr Commit trägt.
+- Die Suite hat 270 Tests, wo 0.1.19 259 hatte: 264 laufen in `quick`, und sechs werden dort
+  ignoriert, nämlich der Benchmark, der Dauerlauf und die vier des Kaltstarts. Die Ablehnungen von
+  Flags und von `[lints]` wurden zu Vergleichen mit `cargo run`, die Fragen nach der Umgebung
+  antworten wie nativ, und neue Tests halten die Ablehnungen hinter der Schnittstelle, die Wrapper
+  von rustc, cargos Cache und die leere Umgebung fest.
+- Siebzehn Mutationen, jede gebaut und gegen ihren Test gelaufen
+  (`research/2026-12-17-0.1.20/mutations.txt`): Vierzehn auf dem fertigen Code färbten ihre Tests
+  rot, drei weitere wurden rot gesehen, bevor die Korrektur kam, die ihr Commit trägt.
 
 ### Gemessen
 
@@ -203,23 +206,44 @@ eines Workspace bleibt mit dem Workspace selbst abgelehnt.
 
 ### Überprüfung von 0.1.20
 
-`testctl.py full` bestand auf `4ba1b91`, auf einer isolierten Kopie, mit dem Referenzclient.
-Ausgeführt, alle siebzehn Bereiche: Formatierung und Lint des Programms, des Fuzz-Pakets und des
-Gasts, die 258 Tests mit 6 ignorierten (der Benchmark, der Dauerlauf und die vier des Kaltstarts),
-die Seite des Playgrounds, die Prüfung mit dem TypeScript-SDK 1.32.2, die Tests mit der
-Standardbibliothek von `aarch64-apple-darwin`, von denen zwei wie bisher ausgelassen sind, der
-vertiefte Zufallslauf mit dem Seed 1797481496 über 20.000 Runden, 181 s Fuzzing für jedes der vier
-Ziele, in jedem im Budget nichts gefunden, der Kaltstart mit 4 Tests in 591 s und das Paket.
-Übernommen aus einem früheren Lauf: nichts. Übersprungen: Miri und Loom, die nichts zu prüfen haben.
-Unvollständig: nichts. Ein Zeitplan ist nicht eingerichtet. Ein Lauf auf `41f3794` davor scheiterte
-in den Tests mit der Standardbibliothek von macOS, mit dem oben beschriebenen Fehler der Flags eines
-Ziels; seine Ausgabe liegt in `research/2026-12-17-0.1.20/full/`. Die Befehle des README liefen auf
-dem Release-Build von `4ba1b91`.
+`testctl.py full` lief auf `d66810a` durch, auf einer isolierten Kopie, mit dem Referenz-Client.
+Ausgeführt, alle siebzehn Bereiche: Format und Lint des Programms, des Fuzz-Pakets und des Gasts,
+die 264 Tests mit 6 ignorierten, die Seite des Playgrounds, die Prüfung mit dem TypeScript-SDK
+1.32.2, die Tests mit der Standardbibliothek von `aarch64-apple-darwin`, von denen wie bisher zwei
+ausgelassen werden, der tiefe Zufallslauf mit dem Seed 1797499484 über 20.000 Runden, 181 s Fuzzing
+für jedes der vier Ziele, in jedem im Budget nichts gefunden, der Kaltstart mit 4 Tests in 552 s und
+das Paket. Aus einem früheren Lauf übernommen: nichts. Übersprungen: Miri und Loom, die nichts zu
+prüfen haben. Unvollständig: nichts. Kein Zeitplan ist eingerichtet. Drei frühere Läufe liegen
+daneben in `research/2026-12-17-0.1.20/full/`: Der auf `41f3794` scheiterte in den Tests mit der
+Standardbibliothek von macOS, mit dem oben beschriebenen Fehler der Flags eines Ziels, der auf
+`4ba1b91` lief durch, und der auf `cf2e7b1` bestand sechzehn Bereiche und scheiterte im Kaltstart,
+im Test des Limits, den die Fehler unten beschreiben; das Programm ist in `cf2e7b1` und `d66810a`
+dasselbe, nur Tests und Dokumente unterscheiden sich. Auf dem Weg scheiterte `quick` zweimal mit je
+einem Test, einmal am unten beschriebenen Lesen des Protokolls und einmal unter dem Bau eines
+anderen Agenten, und lief auf der ruhigen Maschine durch. Die Befehle der README liefen auf dem
+Release-Build von `d66810a`.
 
-Eine vierte Mutation, ohne die Ablehnung von `[env]`, machte ihren Test ebenfalls rot. Auf einem Mac
-bestand der Stand `66ee3a1`, bevor der Wrapper dazukam, 227 von 259 Tests ohne genanntes Ziel, mit 4
-ignorierten und 28, die die Regeln der Prüfmaschine auslassen, keiner davon wegen einer Eigenheit
-von macOS; der Wrapper selbst lief noch nicht auf einem Mac.
+Ein Agent des Teams, der den Code nicht geschrieben hat, prüfte den Kandidaten `ac2c7d2` gegen
+`cargo run` derselben Projekte, mit 114 Vergleichen, zehn Aufrufen des Wrappers von Hand und drei
+Mutationen. Er fand die zwei falschen Werte ohne ein Wort hinter der Schnittstelle, die
+„Korrekturen“ beschreibt, und eine Mutation, die kein Test rot färbte. Nach den Korrekturen prüfte
+er `a379021`, dessen Code der veröffentlichte ist: 171 Vergleiche in 11 Proben, jede mit einem
+ersten und einem zweiten Start des Servers, der zweite mit gefülltem Cache von cargo. Beide Funde
+sind geschlossen, der Name einer abgelehnten Variable steht in keiner Antwort, Kopfzeile, Operation
+der Schnittstelle oder Beschreibung für MCP, kein Wrapper von rustc lief in acht Fällen, und vier
+Mutationen wurden rot. Sein Punkt zu den Variablen der Umgebung des Servers führte zur Regel der
+leeren Umgebung und ihrem Test. Die Prüfung hat nicht geprüft: einen Workspace-Wrapper aus einer
+Konfiguration in `CARGO_HOME` und den kalten und den warmen Start getrennt, die die Tests dieser
+Version festhalten, ein fremdes Ziel, macOS und die Messung. Wettläufe, einen fehlenden Mitschnitt
+des Wrappers und `--cfg` auf der Standardbibliothek hat sie gelesen und nicht laufen lassen. Eine
+verfälschte `.rustc_info.json` änderte in ihren vier Fällen keine Antwort; die Wirkung zeigt nur der
+eine Lauf der Entwicklung, von 0 auf 100.
+
+Auf einem Mac mit Apple Silicon ließ der Agent „Rusterpret Debugger“ die Tests auf `a379021` ohne
+benanntes Ziel laufen: 231 bestanden, keiner gescheitert, 4 ignoriert und 34 nach den Regeln der
+Prüfmaschine ausgelassen, keiner davon wegen einer Eigenschaft von macOS
+(`research/2026-12-17-0.1.20/mac-a379021/`). Der nach diesem Stand ergänzte Test und die zwei
+geänderten sind auf keinem Mac gelaufen.
 
 ### Fehler in 0.1.20 und was sie gelehrt haben
 
@@ -260,6 +284,12 @@ von macOS; der Wrapper selbst lief noch nicht auf einem Mac.
   Dieser Test und der Test des Limits warten jetzt auf die Zeile ihrer eigenen Anfrage, bevor sie
   zählen. Andere Tests, die das Protokoll direkt nach einer Antwort lesen, wurden nicht
   durchgegangen.
+- **Eine Zeile der README behielt die Zahlen einer früheren Version.** Die Tabelle „Was tatsächlich
+  ausgeführt wurde“ nannte für den ersten Start mit leerem Cache 14.4 bis 14.6 s in der Messung und
+  14.1 s im Lauf der Tabelle, auch in der README von 0.1.19, deren Lauf 17.2 s brauchte. Für 0.1.20
+  ergab die Messung 14.6 bis 15.0 s und der Lauf der Tabelle 15.1 s, während daneben ein Lauf von
+  `full` arbeitete. Gefunden, als die Zahlen der Tabelle Zeile für Zeile gegen die Ausgabe ihres
+  Laufs gelesen wurden.
 
 ## 0.1.19 (2026-12-17)
 

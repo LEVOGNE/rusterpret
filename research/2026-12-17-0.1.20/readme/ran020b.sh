@@ -1,6 +1,6 @@
 #!/bin/sh
 # usage: ran.sh <program>   runs the playground lines of the README table "What was actually run" on ports 21117/21118
-base=/srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/run-readme020/play
+base=/srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/run-readme020b/play
 program="$1"
 app=http://127.0.0.1:21117
 start() {

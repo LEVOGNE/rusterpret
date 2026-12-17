@@ -64,3 +64,8 @@ After the independent review of ac2c7d2, each built and run against its test:
    the server (`env_clear` left out):
    behind_the_interface_a_question_for_a_variable_answers_alike_whether_the_server_has_it_or_not
    FAILED, the page answered with the value of HOME of the server.
+17. Larder::ready keeps the first failure at the limit and never prepares again, against the test of
+   the limit as changed on 2026-12-17:
+   cold_start_ends_a_cargo_that_hangs_at_its_limit_and_the_next_request_prepares_again FAILED, the
+   first request after the pipe was taken away announced no preparation (the rounds under load are
+   in cold-start-limit-under-load.txt).

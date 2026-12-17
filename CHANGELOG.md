@@ -156,10 +156,14 @@ refused with the workspace itself.
 
 ### Tests
 
-- Five new tests and eight rewritten ones: the refusals of flags and of `[lints]` became comparisons
-  with `cargo run`, and the questions for the environment answer as natively.
-- Mutations, each built and run against its test (`research/2026-12-17-0.1.20/mutations.txt`): three
-  of three turned red, and three more were seen red before the correction their commit carries.
+- The suite has 270 tests where 0.1.19 had 259: 264 run in `quick`, and six are ignored there, which
+  are the benchmark, the endurance run and the four of the cold start. The refusals of flags and of
+  `[lints]` became comparisons with `cargo run`, the questions for the environment answer as
+  natively, and new tests hold the refusals behind the interface, the wrappers of rustc, cargo's
+  cache and the empty environment.
+- Seventeen mutations, each built and run against its test
+  (`research/2026-12-17-0.1.20/mutations.txt`): fourteen on the finished code turned their tests
+  red, and three more were seen red before the correction their commit carries.
 
 ### Measured
 
@@ -191,23 +195,41 @@ refused with the workspace itself.
 
 ### Verification of 0.1.20
 
-`testctl.py full` passed on `4ba1b91`, on an isolated copy, with the reference client. Executed, all
-seventeen areas: format and lint of the program, of the fuzz package and of the guest, the 258 tests
-with 6 ignored (the benchmark, the endurance run and the four of the cold start), the page of the
-playground, the check with the TypeScript SDK 1.32.2, the tests with the standard library of
-`aarch64-apple-darwin`, of which two are left out as before, the deep random run with the seed
-1797481496 over 20,000 rounds, 181 s of fuzzing for each of the four targets, in each nothing found
-in the budget, the cold start with 4 tests in 591 s, and the package. Taken over from an earlier
-run: nothing. Skipped: Miri and Loom, which have nothing to check. Incomplete: nothing. No schedule
-is set up. A run on `41f3794` before it failed in the tests with the standard library of macOS, with
-the error of the flags of a target described above; its output is in
-`research/2026-12-17-0.1.20/full/`. The commands of the README ran on the release build of
-`4ba1b91`.
+`testctl.py full` passed on `d66810a`, on an isolated copy, with the reference client. Executed, all
+seventeen areas: format and lint of the program, of the fuzz package and of the guest, the 264 tests
+with 6 ignored, the page of the playground, the check with the TypeScript SDK 1.32.2, the tests with
+the standard library of `aarch64-apple-darwin`, of which two are left out as before, the deep random
+run with the seed 1797499484 over 20,000 rounds, 181 s of fuzzing for each of the four targets, in
+each nothing found in the budget, the cold start with 4 tests in 552 s, and the package. Taken over
+from an earlier run: nothing. Skipped: Miri and Loom, which have nothing to check. Incomplete:
+nothing. No schedule is set up. Three earlier runs are kept beside it in
+`research/2026-12-17-0.1.20/full/`: the one on `41f3794` failed in the tests with the standard
+library of macOS, with the error of the flags of a target described above, the one on `4ba1b91`
+passed, and the one on `cf2e7b1` passed sixteen areas and failed in the cold start, in the test of
+the limit that the mistakes below describe; the program is the same in `cf2e7b1` and `d66810a`, only
+tests and documents differ. On the way `quick` failed twice with one test each, once by the reading
+of the log described below and once under the build of another agent, and passed on the quiet
+machine. The commands of the README ran on the release build of `d66810a`.
 
-A fourth mutation, the refusal of `[env]` taken out, turned its test red as well. On a Mac the state
-`66ee3a1`, before the wrapper was joined, passed 227 of 259 tests without a target named, with 4
-ignored and 28 left out by the rules of the machine of the check, none of them for a property of
-macOS; the wrapper itself has not run on a Mac.
+An agent of the team that did not write the code checked the candidate `ac2c7d2` against `cargo run`
+of the same projects, with 114 comparisons, ten calls of the wrapper by hand and three mutations. It
+found the two wrong values without a word behind the interface that "Corrections" describes, and a
+mutation that no test turned red. After the corrections it checked `a379021`, whose code is the
+published one: 171 comparisons in 11 probes, each with a first and a second start of the server, the
+second with cargo's cache filled. Both findings are closed, the name of a refused variable stands in
+no answer, header, operation of the interface or description for MCP, no wrapper of rustc ran in
+eight cases, and four mutations turned red. Its point about the variables of the environment of the
+server led to the rule of the empty environment and its test. The review did not check: a workspace
+wrapper from a configuration in `CARGO_HOME` and the cold and the warm start apart, which the tests
+of this version hold, a foreign target, macOS and the measurement. Races, a missing record of the
+wrapper and `--cfg` on the standard library it read and did not run. A falsified `.rustc_info.json`
+changed no answer in its four cases; the effect is shown only by the one run of the development,
+from 0 to 100.
+
+On a Mac with Apple Silicon the agent "Rusterpret Debugger" ran the tests on `a379021` without a
+target named: 231 passed, none failed, 4 ignored, and 34 left out by the rules of the machine of the
+check, none of them for a property of macOS (`research/2026-12-17-0.1.20/mac-a379021/`). The test
+added and the two changed after that state have not run on a Mac.
 
 ### Mistakes and what they taught in 0.1.20
 
@@ -246,6 +268,11 @@ macOS; the wrapper itself has not run on a Mac.
   again in 17 runs, so the cause is read from the code and from that one output. This test and the
   test of the limit now wait for the line of their own request before they count. Other tests that
   read the log right after an answer were not gone through.
+- **A line of the README kept the numbers of an earlier version.** The table "What was actually run"
+  gave the first start with an empty cache as 14.4 to 14.6 s in the measurement and 14.1 s in the
+  run of the table, also in the README of 0.1.19, whose run took 17.2 s. For 0.1.20 the measurement
+  gave 14.6 to 15.0 s and the run of the table 15.1 s, while a run of `full` worked beside it. Found
+  when the numbers of the table were read against the output of its run, line by line.
 
 ## 0.1.19 (2026-12-17)
 

@@ -1,4 +1,4 @@
-Validating plugin manifest: /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/measure-4ba1b91/claude-plugin/.claude-plugin/plugin.json
+Validating plugin manifest: /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/measure-cf2e7b1/claude-plugin/.claude-plugin/plugin.json
 
 Provides:
 
@@ -7,14 +7,14 @@ Provides:
 
 Hosts not read for: mcpServers (1), skills (1)
 
-Plugin directory checks for /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/measure-4ba1b91/claude-plugin. The plugin directory is the catalog that plugins are submitted to; this is a subset of what it runs.
+Plugin directory checks for /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/measure-cf2e7b1/claude-plugin. The plugin directory is the catalog that plugins are submitted to; this is a subset of what it runs.
 
 ✔ These checks found nothing to report
 
 The directory also runs a safety scan and a policy review that this command does not.
 
 ✔ Validation passed
-Validating marketplace manifest: /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/measure-4ba1b91/.claude-plugin/marketplace.json
+Validating marketplace manifest: /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/measure-cf2e7b1/.claude-plugin/marketplace.json
 
 ✔ Validation passed
 2.1.332 (Claude Code)

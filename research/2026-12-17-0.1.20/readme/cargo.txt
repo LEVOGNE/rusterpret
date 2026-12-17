@@ -1,6 +1,6 @@
 === rustup toolchain install
 info: the active toolchain `nightly-2026-11-14-x86_64-unknown-linux-gnu` has been installed
-info: it's active because: overridden by '/srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/measure-4ba1b91/rust-toolchain.toml'
+info: it's active because: overridden by '/srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/measure-cf2e7b1/rust-toolchain.toml'
 info: checking for self-update (current version: 1.29.3)
 === cargo run --release -- serve
 16
@@ -9,21 +9,21 @@ http://127.0.0.1:21117/
 === target/release/rusterpret serve
 16
 === cargo install --path . --root
-   Installed package `rusterpret v0.1.20 (/srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/measure-4ba1b91)` (executable `rusterpret`)
-warning: be sure to add `/srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/run-readme020/out/cargo/from-path/bin` to your PATH to be able to run the installed binaries
+   Installed package `rusterpret v0.1.20 (/srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/measure-cf2e7b1)` (executable `rusterpret`)
+warning: be sure to add `/srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/run-readme020b/out/cargo/from-path/bin` to your PATH to be able to run the installed binaries
 16
 === cargo package, then install the packaged crate outside the checkout
-   Compiling rusterpret v0.1.20 (/srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/measure-4ba1b91/target/verify/package/rusterpret-0.1.20)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 10.24s
-   Installed package `rusterpret v0.1.20 (/srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/measure-4ba1b91/target/verify/package/rusterpret-0.1.20)` (executable `rusterpret`)
-warning: be sure to add `/srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/run-readme020/out/cargo/from-crate/bin` to your PATH to be able to run the installed binaries
+   Compiling rusterpret v0.1.20 (/srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/measure-cf2e7b1/target/verify/package/rusterpret-0.1.20)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 11.96s
+   Installed package `rusterpret v0.1.20 (/srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/measure-cf2e7b1/target/verify/package/rusterpret-0.1.20)` (executable `rusterpret`)
+warning: be sure to add `/srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/run-readme020b/out/cargo/from-crate/bin` to your PATH to be able to run the installed binaries
 === the first start of the installed command with an empty cache folder
-until the address is printed: 16.278929018 s
+until the address is printed: 15.083156781 s
 16
 101M
-cargo library lock project ready seed-687c2a44df92865d 
+cargo library lock project ready seed-5ec7c3fd9c37482f 
 === the same install with the stable toolchain
 error[E0463]: can't find crate for `rustc_abi`
 error[E0463]: can't find crate for `rustc_ast`
-2386136 /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/measure-4ba1b91/target/release/rusterpret
-2386136 /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/run-readme020/out/cargo/from-crate/bin/rusterpret
+2395616 /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/measure-cf2e7b1/target/release/rusterpret
+2395616 /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/run-readme020b/out/cargo/from-crate/bin/rusterpret

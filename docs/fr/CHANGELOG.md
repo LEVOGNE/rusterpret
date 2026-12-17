@@ -165,11 +165,14 @@ reste refusé avec le workspace lui-même.
 
 ### Tests
 
-- Cinq tests nouveaux et huit réécrits : les refus des flags et de `[lints]` sont devenus des
-  comparaisons avec `cargo run`, et les questions sur l'environnement répondent comme nativement.
-- Mutations, chacune construite et exécutée contre son test
-  (`research/2026-12-17-0.1.20/mutations.txt`) : trois sur trois sont passées au rouge, et trois
-  autres ont été vues rouges avant la correction que porte leur commit.
+- La suite compte 270 tests là où la 0.1.19 en comptait 259 : 264 tournent dans `quick`, et six y
+  sont ignorés, à savoir le benchmark, le test d'endurance et les quatre du démarrage à froid. Les
+  refus des flags et de `[lints]` sont devenus des comparaisons avec `cargo run`, les questions sur
+  l'environnement répondent comme nativement, et de nouveaux tests fixent les refus derrière
+  l'interface, les wrappers de rustc, le cache de cargo et l'environnement vide.
+- Dix-sept mutations, chacune compilée et lancée contre son test
+  (`research/2026-12-17-0.1.20/mutations.txt`) : quatorze sur le code terminé ont fait passer leurs
+  tests au rouge, et trois autres ont été vues rouges avant la correction que porte leur commit.
 
 ### Mesuré
 
@@ -202,23 +205,44 @@ dans [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ### Vérification de la 0.1.20
 
-`testctl.py full` a réussi sur `4ba1b91`, sur une copie isolée, avec le client de référence.
-Exécutées, les dix-sept zones : formatage et lint du programme, du paquet de fuzzing et de l'invité,
-les 258 tests avec 6 ignorés (le benchmark, l'exécution d'endurance et les quatre du démarrage à
-froid), la page du playground, la vérification avec le SDK TypeScript 1.32.2, les tests avec la
-bibliothèque standard de `aarch64-apple-darwin`, dont deux sont laissés de côté comme avant,
-l'exécution aléatoire approfondie avec la graine 1797481496 sur 20 000 tours, 181 s de fuzzing pour
-chacune des quatre cibles, sans rien trouvé dans le budget pour aucune, le démarrage à froid avec 4
-tests en 591 s et le paquet. Repris d'une passe antérieure : rien. Sauté : Miri et Loom, qui n'ont
-rien à vérifier. Incomplet : rien. Aucune planification n'est en place. Une passe antérieure sur
-`41f3794` a échoué dans les tests avec la bibliothèque standard de macOS, avec l'erreur des flags
-d'une cible décrite plus haut ; sa sortie est dans `research/2026-12-17-0.1.20/full/`. Les commandes
-du README ont tourné sur le build release de `4ba1b91`.
+`testctl.py full` est passé sur `d66810a`, sur une copie isolée, avec le client de référence.
+Exécuté, les dix-sept domaines : format et lint du programme, du paquet de fuzzing et de l'invité,
+les 264 tests dont 6 ignorés, la page du playground, la vérification avec le SDK TypeScript 1.32.2,
+les tests avec la bibliothèque standard de `aarch64-apple-darwin`, dont deux sont laissés de côté
+comme avant, la passe aléatoire profonde avec la graine 1797499484 sur 20 000 tours, 181 s de
+fuzzing pour chacune des quatre cibles, sans rien trouver dans le budget pour aucune, le démarrage à
+froid avec 4 tests en 552 s et le paquet. Repris d'une passe antérieure : rien. Sauté : Miri et
+Loom, qui n'ont rien à vérifier. Incomplet : rien. Aucune planification n'est en place. Trois passes
+antérieures sont gardées à côté dans `research/2026-12-17-0.1.20/full/` : celle sur `41f3794` a
+échoué dans les tests avec la bibliothèque standard de macOS, avec l'erreur des flags d'une cible
+décrite plus haut, celle sur `4ba1b91` est passée, et celle sur `cf2e7b1` a réussi seize domaines et
+échoué au démarrage à froid, dans le test de la limite que décrivent les erreurs ci-dessous ; le
+programme est le même dans `cf2e7b1` et dans `d66810a`, seuls les tests et les documents diffèrent.
+En chemin, `quick` a échoué deux fois avec un test chaque fois, une fois par la lecture du journal
+décrite ci-dessous et une fois sous la compilation d'un autre agent, et il est passé sur la machine
+calme. Les commandes du README ont tourné sur la compilation release de `d66810a`.
 
-Une quatrième mutation, sans le refus de `[env]`, a fait passer son test au rouge elle aussi. Sur un
-Mac, l'état `66ee3a1`, avant l'arrivée du wrapper, a réussi 227 de 259 tests sans cible nommée, avec
-4 ignorés et 28 que les règles de la machine de la vérification laissent de côté, aucun pour une
-propriété de macOS ; le wrapper lui-même n'a pas tourné sur un Mac.
+Un agent de l'équipe qui n'a pas écrit le code a vérifié le candidat `ac2c7d2` contre `cargo run`
+des mêmes projets, avec 114 comparaisons, dix appels du wrapper à la main et trois mutations. Il a
+trouvé les deux valeurs fausses sans un mot derrière l'interface que décrit « Corrections », et une
+mutation qu'aucun test ne faisait passer au rouge. Après les corrections il a vérifié `a379021`,
+dont le code est celui qui est publié : 171 comparaisons en 11 sondes, chacune avec un premier et un
+second démarrage du serveur, le second avec le cache de cargo rempli. Les deux constats sont clos,
+le nom d'une variable refusée ne figure dans aucune réponse, aucun en-tête, aucune opération de
+l'interface ni aucune description pour MCP, aucun wrapper de rustc n'a tourné dans huit cas, et
+quatre mutations sont passées au rouge. Son point sur les variables de l'environnement du serveur a
+mené à la règle de l'environnement vide et à son test. La revue n'a pas vérifié : un wrapper de
+workspace venant d'une configuration dans `CARGO_HOME` et le démarrage à froid et à chaud
+séparément, que fixent les tests de cette version, une cible étrangère, macOS et la mesure. Les
+courses, un enregistrement manquant du wrapper et `--cfg` sur la bibliothèque standard, elle les a
+lus sans les exécuter. Un `.rustc_info.json` falsifié n'a changé aucune réponse dans ses quatre cas
+; l'effet n'est montré que par l'unique passe du développement, de 0 à 100.
+
+Sur un Mac à puce Apple Silicon, l'agent « Rusterpret Debugger » a lancé les tests sur `a379021`
+sans cible nommée : 231 réussis, aucun échec, 4 ignorés et 34 laissés de côté par les règles de la
+machine de la vérification, aucun pour une propriété de macOS
+(`research/2026-12-17-0.1.20/mac-a379021/`). Le test ajouté et les deux tests modifiés après cet
+état n'ont pas tourné sur un Mac.
 
 ### Erreurs de la 0.1.20 et leurs enseignements
 
@@ -258,6 +282,12 @@ propriété de macOS ; le wrapper lui-même n'a pas tourné sur un Mac.
   revenu en 17 passes ; la cause est donc lue dans le code et dans cette seule sortie. Ce test et le
   test de la limite attendent maintenant la ligne de leur propre requête avant de compter. Les
   autres tests qui lisent le journal juste après une réponse n'ont pas été passés en revue.
+- **Une ligne du README a gardé les chiffres d'une version antérieure.** Le tableau de ce qui a
+  réellement été exécuté donnait le premier démarrage avec un cache vide à 14.4 à 14.6 s dans la
+  mesure et à 14.1 s lors de l'exécution du tableau, y compris dans le README de la 0.1.19, dont
+  l'exécution a pris 17.2 s. Pour la 0.1.20, la mesure a donné 14.6 à 15.0 s et l'exécution du
+  tableau 15.1 s, pendant qu'une passe de `full` travaillait à côté. Trouvé en lisant les chiffres
+  du tableau contre la sortie de son exécution, ligne par ligne.
 
 ## 0.1.19 (2026-12-17)
 

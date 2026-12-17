@@ -157,11 +157,14 @@ workspace'in kendisiyle birlikte reddedilmeye devam eder.
 
 ### Testler
 
-- Beş yeni test ve yeniden yazılan sekiz test: bayrakların ve `[lints]` tablosunun retleri `cargo
-  run` ile karşılaştırmalara dönüştü, ortama yönelik sorular da yerelde olduğu gibi yanıt veriyor.
-- Mutasyonlar, her biri derlenip kendi testine karşı çalıştırıldı
-  (`research/2026-12-17-0.1.20/mutations.txt`): üçte üçü kırmızı oldu, üçü daha, commit'lerinin
-  taşıdığı düzeltmeden önce kırmızı görüldü.
+- Pakette 270 test var; 0.1.19'da 259 vardı: 264'ü `quick` içinde çalışır, altısı orada yok sayılır;
+  bunlar benchmark, dayanıklılık koşusu ve soğuk başlangıcın dört testidir. Bayrakların ve `[lints]`
+  tablosunun retleri `cargo run` ile karşılaştırmalara dönüştü, ortama yönelik sorular yerelde
+  olduğu gibi yanıt veriyor ve yeni testler arayüzün arkasındaki retleri, rustc wrapper'larını,
+  cargo'nun önbelleğini ve boş ortamı sabitliyor.
+- On yedi mutasyon, her biri derlenip kendi testine karşı çalıştırıldı
+  (`research/2026-12-17-0.1.20/mutations.txt`): bitmiş kod üzerindeki on dördü testlerini kırmızıya
+  çevirdi, üçü daha, commit'lerinin taşıdığı düzeltmeden önce kırmızı görüldü.
 
 ### Ölçülenler
 
@@ -194,23 +197,42 @@ workspace'in kendisiyle birlikte reddedilmeye devam eder.
 
 ### 0.1.20'nin doğrulanması
 
-`testctl.py full`, `4ba1b91` üzerinde, yalıtılmış bir kopyada, referans istemciyle geçti.
-Çalıştırılanlar, on yedi alanın hepsi: programın, fuzz paketinin ve konuğun biçimlendirmesi ve
-lint'i, 6'sı yok sayılan 258 test (benchmark, dayanıklılık çalıştırması ve soğuk başlatmanın dördü),
-playground sayfası, TypeScript SDK 1.32.2 ile yapılan denetim, `aarch64-apple-darwin` standart
-kütüphanesiyle yapılan testler, bunlardan ikisi önceki gibi dışarıda bırakıldı, 1797481496 tohumuyla
-20.000 tur boyunca derin rastgele çalıştırma, dört hedefin her biri için 181 sn fuzzing, hiçbirinde
-bütçe içinde bir şey bulunmadı, 591 sn'de 4 testle soğuk başlatma ve paket. Önceki bir çalıştırmadan
-devralınan: yok. Atlananlar: denetleyecek bir şeyi olmayan Miri ve Loom. Eksik kalan: yok. Kurulu
-bir zamanlama yok. Ondan önce `41f3794` üzerindeki bir çalıştırma, macOS standart kütüphanesiyle
-yapılan testlerde, yukarıda anlatılan hedef bayrakları hatasıyla başarısız oldu; çıktısı
-`research/2026-12-17-0.1.20/full/` klasöründedir. README komutları `4ba1b91` release derlemesi
-üzerinde çalıştırıldı.
+`testctl.py full`, `d66810a` üzerinde, yalıtılmış bir kopyada, referans istemciyle geçti.
+Çalıştırılan, on yedi alanın tümü: programın, fuzz paketinin ve konuğun biçim ve lint denetimi, 6'sı
+yok sayılan 264 test, playground sayfası, TypeScript SDK 1.32.2 ile denetim, `aarch64-apple-darwin`
+standart kütüphanesiyle testler (ikisi eskisi gibi dışarıda bırakılır), 1797499484 tohumuyla 20.000
+turluk derin rastgele koşu, dört hedefin her biri için 181 sn fuzzing (hiçbirinde bütçe içinde bir
+şey bulunmadı), 4 testle 552 sn süren soğuk başlangıç ve paket. Önceki bir koşudan devralınan: yok.
+Atlanan: denetleyecek bir şeyi olmayan Miri ve Loom. Tamamlanmayan: yok. Kurulu bir zamanlama yok.
+Önceki üç koşu yanında, `research/2026-12-17-0.1.20/full/` içinde saklanır: `41f3794` üzerindeki
+koşu, macOS standart kütüphanesiyle testlerde, yukarıda anlatılan bir hedefin bayrakları hatasıyla
+başarısız oldu; `4ba1b91` üzerindeki geçti; `cf2e7b1` üzerindeki on altı alanı geçti ve soğuk
+başlangıçta, aşağıdaki hataların anlattığı sınır testinde başarısız oldu; program `cf2e7b1` ile
+`d66810a` durumlarında aynıdır, yalnızca testler ve belgeler farklıdır. Yolda `quick` iki kez birer
+testle başarısız oldu, bir kez aşağıda anlatılan günlük okuması yüzünden ve bir kez başka bir ajanın
+derlemesi altında; sakin makinede geçti. README komutları `d66810a` durumunun release derlemesinde
+çalıştı.
 
-Dördüncü bir mutasyon, `[env]` reddi çıkarılmış haliyle, kendi testini de kırmızı yaptı. Bir Mac'te,
-wrapper eklenmeden önceki `66ee3a1` durumu, hedef adlandırılmadan 259 testten 227'sini geçti; 4'ü
-yok sayıldı, 28'ini denetim makinesinin kuralları dışarıda bırakıyor, hiçbiri macOS'in bir özelliği
-yüzünden değil. Wrapper'ın kendisi bir Mac'te çalışmadı.
+Kodu yazmamış olan bir ekip ajanı, `ac2c7d2` adayını aynı projelerin `cargo run` sonucuna karşı
+denetledi: 114 karşılaştırma, wrapper'ın elle yapılan on çağrısı ve üç mutasyon. “Düzeltmeler”
+bölümünün anlattığı, arayüzün arkasındaki tek söz etmeden yanlış iki değeri ve hiçbir testin
+kırmızıya çevirmediği bir mutasyonu buldu. Düzeltmelerden sonra, kodu yayımlanan kod olan `a379021`
+durumunu denetledi: 11 sondada 171 karşılaştırma, her biri sunucunun birinci ve ikinci
+başlatılışıyla, ikincisi cargo'nun önbelleği doluyken. İki bulgu da kapandı, reddedilen bir
+değişkenin adı hiçbir yanıtta, başlıkta, arayüz işleminde ya da MCP açıklamasında yer almıyor, sekiz
+durumda hiçbir rustc wrapper'ı çalışmadı ve dört mutasyon kırmızı oldu. Sunucunun ortamındaki
+değişkenlere ilişkin maddesi, boş ortam kuralına ve onun testine yol açtı. İnceleme şunları
+denetlemedi: `CARGO_HOME` içindeki bir yapılandırmadan gelen bir workspace wrapper'ı ile soğuk ve
+sıcak başlangıcın ayrı ayrı durumu (bunları bu sürümün testleri sabitler), yabancı bir hedef, macOS
+ve ölçüm. Yarışları, wrapper'ın eksik bir kaydını ve standart kütüphanede `--cfg` kullanımını okudu,
+çalıştırmadı. Tahrif edilmiş bir `.rustc_info.json`, onun dört durumunda hiçbir yanıtı değiştirmedi;
+etkiyi yalnızca geliştirmenin tek koşusu gösterir, 0'dan 100'e.
+
+Apple Silicon'lu bir Mac'te “Rusterpret Debugger” ajanı testleri `a379021` üzerinde hedef
+adlandırmadan çalıştırdı: 231 geçti, hiçbiri başarısız olmadı, 4'ü yok sayıldı ve 34'ü denetim
+makinesinin kuralları gereği dışarıda bırakıldı; hiçbiri macOS'in bir özelliği yüzünden değil
+(`research/2026-12-17-0.1.20/mac-a379021/`). Bu durumdan sonra eklenen test ve değiştirilen iki test
+bir Mac'te çalışmadı.
 
 ### 0.1.20'deki hatalar ve öğrettikleri
 
@@ -248,6 +270,11 @@ yüzünden değil. Wrapper'ın kendisi bir Mac'te çalışmadı.
   görülmedi; neden, koddan ve o tek çıktıdan okundu. Bu test ve sınırın testi artık saymadan önce
   kendi isteklerinin satırını bekliyor. Günlüğü bir yanıtın hemen ardından okuyan öteki testler
   gözden geçirilmedi.
+- **README'nin bir satırı önceki bir sürümün sayılarını korudu.** Gerçekte çalıştırılanların
+  tablosu, boş önbellekle ilk başlangıcı ölçümde 14.4 ila 14.6 s, tablonun çalıştırılmasında 14.1 s
+  olarak veriyordu; çalıştırılması 17.2 s süren 0.1.19'un README'sinde de öyleydi. 0.1.20 için ölçüm
+  14.6 ila 15.0 s, tablonun çalıştırılması ise yanında bir `full` koşusu çalışırken 15.1 s verdi.
+  Tablonun sayıları, çalıştırmasının çıktısına karşı satır satır okunurken bulundu.
 
 ## 0.1.19 (2026-12-17)
 

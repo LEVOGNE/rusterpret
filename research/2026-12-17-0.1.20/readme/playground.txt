@@ -1,4 +1,4 @@
-== program: /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/measure-4ba1b91/target/release/rusterpret, rusterpret 0.1.20
+== program: /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/measure-cf2e7b1/target/release/rusterpret, rusterpret 0.1.20
 == 1 default playground
 rusterpret 0.1.20 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/rusterpret-playground-21117
 http://127.0.0.1:21117/
