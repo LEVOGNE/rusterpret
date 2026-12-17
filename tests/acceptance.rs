@@ -18082,6 +18082,7 @@ fn cold_start_prepares_the_same_standard_library_with_any_configuration_of_cargo
             ("RUSTC_WRAPPER", script.as_str()),
             ("RUSTC_WORKSPACE_WRAPPER", script.as_str()),
             ("CARGO_BUILD_RUSTC_WRAPPER", script.as_str()),
+            ("RUSTFLAGS", "--cfg probe"),
             ("CARGO_ENCODED_RUSTFLAGS", "--cfg\u{1f}probe"),
             ("CARGO_BUILD_RUSTFLAGS", "--cfg probe"),
             ("CARGO_PROFILE_RELEASE_DEBUG", "2"),
@@ -19481,8 +19482,30 @@ fn a_local_library_named_patch_replace_or_lints_answers_like_native_rust_and_eve
 struct Flagged;
 
 impl Flagged {
-    const PAGE: &'static str = "pub fn run() -> i32 {\n    if cfg!(fast) { 100 } else { 0 }\n}\n";
     const FLAGS: &'static str = "rustflags = [\"--cfg\", \"fast\"]\n";
+    const BOTH: &'static str =
+        "pub fn run() -> i32 {\n    (if cfg!(fast) { 100 } else { 0 }) + mylib::value()\n}\n";
+    const SHARED: &'static str =
+        "pub fn value() -> i32 {\n    if cfg!(fast) { 10 } else { 1 }\n}\n";
+    const UNACCEPTED: [(&'static str, &'static str); 9] = [
+        ("-C target-cpu=native", "-C target-cpu"),
+        ("-C link-arg=-s", "-C link-arg"),
+        ("-C linker=cc", "-C linker"),
+        ("-C panic=abort", "-C panic"),
+        ("-C opt-level=3", "-C opt-level"),
+        ("-C codegen-units=1", "-C codegen-units"),
+        ("-Zthreads=2", "-Z threads"),
+        ("--emit=asm", "--emit"),
+        ("-g", "-g"),
+    ];
+
+    fn laid(name: &str) -> Project {
+        let project = Local::project(name);
+        fs::write(project.site.join("index.rs"), Self::BOTH).expect("a page that asks for cfg");
+        fs::write(project.site.join(Local::LIBRARY), Self::SHARED)
+            .expect("a library that asks for cfg");
+        project
+    }
 
     fn host(project: &Project) -> String {
         let told = Command::new("rustc")
@@ -19525,14 +19548,13 @@ impl Flagged {
 }
 
 #[test]
-fn flags_for_the_compiler_in_a_configuration_of_cargo_are_refused_with_their_name_and_taken_back_without_a_restart()
+fn flags_for_the_compiler_in_a_configuration_of_cargo_apply_as_cargo_run_and_others_are_refused_with_their_name()
  {
     for (way, options) in [("plain", &[][..]), ("interface", &["--api"][..])] {
-        let project = Local::project(&format!("flags-configured-{way}"));
-        fs::write(project.site.join("index.rs"), Flagged::PAGE).expect("a page that asks for cfg");
+        let project = Flagged::laid(&format!("flags-configured-{way}"));
         let host = Flagged::host(&project);
         let unflagged = Project::succeeded(Flagged::native(&project, "unflagged", &[]));
-        assert_eq!(unflagged, "0", "natively no flag is set");
+        assert_eq!(unflagged, "1", "natively no flag is set");
         let live = project.serve(options, &Project::TOKEN);
         let first = live.get("/");
         assert_eq!(
@@ -19566,12 +19588,31 @@ fn flags_for_the_compiler_in_a_configuration_of_cargo_are_refused_with_their_nam
         let configuration = project.site.join(".cargo/config.toml");
         for (case, content, named) in &cases {
             Live::put(&configuration, content.as_bytes());
+            let native = Project::succeeded(Flagged::native(&project, case, &[]));
             assert_eq!(
-                Project::succeeded(Flagged::native(&project, case, &[])),
-                "100",
-                "{way} {case}: natively the flags apply"
+                native, "110",
+                "{way} {case}: natively the flags apply to the page and to the library"
             );
-            Flagged::refused(&live, &format!("{way} {case}"), named);
+            let flagged = live.get("/");
+            assert_eq!(
+                (flagged.status, flagged.body.as_str()),
+                (200, native.as_str()),
+                "{way} {case}: the flags apply as cargo run applies them\n{}",
+                live.told()
+            );
+            for (flag, shown) in Flagged::UNACCEPTED {
+                let unaccepted = content.replace("--cfg fast", flag).replace(
+                    "[\"--cfg\", \"fast\"]",
+                    &format!("{:?}", flag.split(' ').collect::<Vec<_>>()),
+                );
+                assert_ne!(&unaccepted, content);
+                Live::put(&configuration, unaccepted.as_bytes());
+                Flagged::refused(
+                    &live,
+                    &format!("{way} {case} {flag}"),
+                    &format!("{named} with {shown}"),
+                );
+            }
             fs::remove_file(&configuration).expect("the configuration taken back");
             let back = live.get("/");
             assert_eq!(
@@ -19600,12 +19641,9 @@ fn flags_for_the_compiler_in_a_configuration_of_cargo_are_refused_with_their_nam
 }
 
 #[test]
-fn flags_for_the_compiler_in_the_environment_of_the_server_are_refused_with_their_name() {
-    let open = |name: &str| {
-        let project = Local::project(name);
-        fs::write(project.site.join("index.rs"), Flagged::PAGE).expect("a page that asks for cfg");
-        project
-    };
+fn flags_for_the_compiler_in_the_environment_of_the_server_apply_as_cargo_run_and_others_are_refused_with_their_name()
+ {
+    let open = Flagged::laid;
     let host = Flagged::host(&open("flags-environment-host"));
     let targeted = format!(
         "CARGO_TARGET_{}_RUSTFLAGS",
@@ -19619,19 +19657,51 @@ fn flags_for_the_compiler_in_the_environment_of_the_server_are_refused_with_thei
     ] {
         for (way, options) in [("plain", &[][..]), ("interface", &["--api"][..])] {
             let project = open(&format!("flags-environment-{way}-{}", name.len()));
+            let native = Project::succeeded(Flagged::native(&project, name, &[(name, value)]));
             assert_eq!(
-                Project::succeeded(Flagged::native(&project, name, &[(name, value)])),
-                "100",
-                "{name}: natively the flags apply"
+                native, "110",
+                "{name}: natively the flags apply to the page and to the library"
             );
             let mut settings = Project::TOKEN.to_vec();
             settings.push((name, value));
             let live = project.serve(options, &settings);
-            Flagged::refused(
-                &live,
-                &format!("{name} {way}"),
-                &format!("the environment of the server sets {name}"),
+            if way == "interface" {
+                Flagged::refused(
+                    &live,
+                    &format!("{name} {way}"),
+                    &format!(
+                        "the environment of the server sets {name}, and while the interface for programs is on cargo runs without the environment of the server"
+                    ),
+                );
+                continue;
+            }
+            let flagged = live.get("/");
+            assert_eq!(
+                (flagged.status, flagged.body.as_str()),
+                (200, native.as_str()),
+                "{name} {way}: the flags apply as cargo run applies them\n{}",
+                live.told()
             );
+            drop(live);
+            for (index, (flag, shown)) in Flagged::UNACCEPTED.into_iter().enumerate() {
+                let project = open(&format!(
+                    "flags-environment-{way}-{}-unaccepted-{index}",
+                    name.len()
+                ));
+                let separator = match name == "CARGO_ENCODED_RUSTFLAGS" {
+                    true => "\u{1f}",
+                    false => " ",
+                };
+                let unaccepted = flag.replace(' ', separator);
+                let mut settings = Project::TOKEN.to_vec();
+                settings.push((name, unaccepted.as_str()));
+                let live = project.serve(options, &settings);
+                Flagged::refused(
+                    &live,
+                    &format!("{name} {way} {flag}"),
+                    &format!("the environment of the server sets {name} with {shown}"),
+                );
+            }
         }
     }
     let other = [("CARGO_BUILD_TARGET", "wasm32-unknown-unknown")];
@@ -19648,6 +19718,117 @@ fn flags_for_the_compiler_in_the_environment_of_the_server_are_refused_with_thei
         "CARGO_BUILD_TARGET",
         "the environment of the server sets CARGO_BUILD_TARGET to another target",
     );
+}
+
+#[test]
+fn every_accepted_flag_for_the_compiler_answers_as_cargo_run_with_it_and_without_it() {
+    let overflow =
+        "pub fn run() -> i32 {\n    std::hint::black_box(i32::MAX) + mylib::value()\n}\n";
+    let asserting =
+        "pub fn run() -> i32 {\n    i32::from(cfg!(debug_assertions)) + mylib::value()\n}\n";
+    let unused = "fn unused() -> i32 {\n    2\n}\n\npub fn run() -> i32 {\n    mylib::value()\n}\n";
+    let denying = "#![deny(dead_code)]\n\nfn unused() -> i32 {\n    2\n}\n\npub fn run() -> i32 {\n    mylib::value()\n}\n";
+    let checked =
+        "pub fn run() -> i32 {\n    (if cfg!(fast) { 100 } else { 0 }) + mylib::value()\n}\n";
+    let cases: [(&str, &str, &str); 8] = [
+        ("overflow", overflow, "[\"-C\", \"overflow-checks=off\"]"),
+        ("overflow-on", overflow, "[\"-C\", \"overflow-checks=on\"]"),
+        (
+            "assertions",
+            asserting,
+            "[\"-C\", \"debug-assertions=off\"]",
+        ),
+        ("deny", unused, "[\"-D\", \"dead_code\"]"),
+        ("forbid", unused, "[\"--forbid\", \"dead_code\"]"),
+        ("allow", denying, "[\"-A\", \"dead_code\"]"),
+        ("cap", denying, "[\"--cap-lints\", \"allow\"]"),
+        (
+            "check-cfg",
+            checked,
+            "[\"--check-cfg\", \"cfg(fast)\", \"--cfg\", \"fast\", \"-D\", \"unexpected_cfgs\"]",
+        ),
+    ];
+    for (way, options) in [("plain", &[][..]), ("interface", &["--api"][..])] {
+        for (case, page, flags) in cases {
+            let project = Local::project(&format!("flags-accepted-{way}-{case}"));
+            fs::write(project.site.join("index.rs"), page).expect("the page of the case");
+            let configuration = project.site.join(".cargo/config.toml");
+            let live = project.serve(options, &Project::TOKEN);
+            for (state, content) in [
+                ("with", format!("[build]\nrustflags = {flags}\n")),
+                ("without", String::new()),
+            ] {
+                Live::put(&configuration, content.as_bytes());
+                let native = Flagged::native(&project, &format!("{case}-{state}"), &[]);
+                let said = String::from_utf8_lossy(&native.stderr).into_owned();
+                let reply = live.get("/");
+                let label = format!("{way} {case} {state} the flags\n{said}\n{}", live.told());
+                match (native.status.success(), said.contains("panicked at")) {
+                    (true, _) => assert_eq!(
+                        (reply.status, reply.body.as_str()),
+                        (200, String::from_utf8_lossy(&native.stdout).trim()),
+                        "{label}"
+                    ),
+                    (false, true) => assert_eq!(
+                        (reply.status, reply.header("x-rusterpret-error")),
+                        (500, "runtime"),
+                        "{label}"
+                    ),
+                    (false, false) => {
+                        assert_eq!(
+                            (reply.status, reply.header("x-rusterpret-error")),
+                            (500, "diagnostic"),
+                            "{label}"
+                        );
+                        assert!(
+                            said.contains("function `unused` is never used")
+                                && reply.body.contains("function `unused` is never used"),
+                            "{label}\n{}",
+                            reply.body
+                        );
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn flags_in_the_environment_of_the_server_reach_no_compiler_before_they_are_refused() {
+    let host = Flagged::host(&Local::project("flags-unread-host"));
+    let targeted = format!(
+        "CARGO_TARGET_{}_RUSTFLAGS",
+        host.to_uppercase().replace(['-', '.'], "_")
+    );
+    let unknown = "--no-flag-of-the-compiler";
+    for name in [
+        "RUSTFLAGS",
+        "CARGO_ENCODED_RUSTFLAGS",
+        "CARGO_BUILD_RUSTFLAGS",
+        targeted.as_str(),
+    ] {
+        for (way, options) in [("plain", &[][..]), ("interface", &["--api"][..])] {
+            let project = Local::project(&format!("flags-unread-{way}-{}", name.len()));
+            let native = Flagged::native(&project, name, &[(name, unknown)]);
+            assert!(
+                !native.status.success(),
+                "{name}: the control, cargo run with the flag fails"
+            );
+            let mut settings = Project::TOKEN.to_vec();
+            settings.push((name, unknown));
+            let live = project.serve(options, &settings);
+            Flagged::refused(
+                &live,
+                &format!("{name} {way}"),
+                &format!("the environment of the server sets {name}"),
+            );
+            let told = live.told();
+            assert!(
+                !told.contains(&unknown[2..]) && !told.contains("ended with exit status"),
+                "{name} {way}: a call of cargo started the compiler with the flag before the refusal\n{told}"
+            );
+        }
+    }
 }
 
 struct Profiled;

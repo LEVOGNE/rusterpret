@@ -12869,6 +12869,18 @@ impl Crates {
         "CARGO_ENCODED_RUSTFLAGS",
         "CARGO_BUILD_RUSTFLAGS",
     ];
+    const ENCODED: &'static str = "CARGO_ENCODED_RUSTFLAGS";
+    const ACCEPTED: [&'static str; 8] = [
+        "--cfg",
+        "--check-cfg",
+        "--allow",
+        "--warn",
+        "--deny",
+        "--forbid",
+        "--force-warn",
+        "--cap-lints",
+    ];
+    const ACCEPTED_CODEGEN: [&'static str; 2] = ["overflow-checks", "debug-assertions"];
     const AIMED: &'static str = "CARGO_BUILD_TARGET";
     const STALE: &'static str = "Cargo.lock does not fit Cargo.toml";
     const SETTING: &'static str = "--cargo-limit";
@@ -13673,15 +13685,6 @@ impl Crates {
             })
     }
 
-    fn set(value: Option<&Json>) -> bool {
-        match value {
-            Some(Json::Text(text)) => !text.trim().is_empty(),
-            Some(Json::List(items)) => !items.is_empty(),
-            Some(Json::Null) | None => false,
-            Some(_) => true,
-        }
-    }
-
     fn elsewhere(value: Option<&Json>) -> bool {
         let target = Library::target();
         match value {
@@ -13694,10 +13697,36 @@ impl Crates {
         }
     }
 
-    fn flagged(settings: &Json) -> Vec<String> {
-        let flags = |place: &str, name: &str| {
+    fn words(value: Option<&Json>) -> Vec<String> {
+        match value {
+            Some(Json::Text(text)) => text.split_whitespace().map(str::to_owned).collect(),
+            Some(Json::List(items)) => items.iter().map(|item| Graph::text(Some(item))).collect(),
+            Some(Json::Null) | None => Vec::new(),
+            Some(other) => vec![Graph::text(Some(other))],
+        }
+    }
+
+    fn unaccepted(words: &[String]) -> Option<String> {
+        let (settings, inputs) = match Setting::read(words) {
+            Ok(read) => read,
+            Err(name) => return Some(name),
+        };
+        if let Some(input) = inputs.first() {
+            return Some(words[*input].clone());
+        }
+        settings
+            .iter()
+            .find(|setting| match setting.name.as_str() {
+                "--codegen" => !Self::ACCEPTED_CODEGEN.contains(&setting.key()),
+                name => !Self::ACCEPTED.contains(&name),
+            })
+            .map(Setting::shown)
+    }
+
+    fn flagged(&self, settings: &Json) -> Vec<String> {
+        let flags = |place: &str, name: &str, flag: &str| {
             format!(
-                "{place} sets {name}, and flags for the compiler are not applied yet: cargo run compiles the page and its libraries with them"
+                "{place} sets {name} with {flag}, and this flag for the compiler is not applied yet: cargo run compiles the page and its libraries with it"
             )
         };
         let aimed = |place: &str, name: &str| {
@@ -13716,15 +13745,33 @@ impl Crates {
         for (name, value) in &names {
             let targeted = name.starts_with("CARGO_TARGET_") && name.ends_with("_RUSTFLAGS");
             if Self::FLAGS.contains(&name.as_str()) || targeted {
-                findings.push(flags(Self::SERVER, name));
+                let separator = match name == Self::ENCODED {
+                    true => '\u{1f}',
+                    false => ' ',
+                };
+                let words: Vec<String> = value
+                    .split(separator)
+                    .filter(|word| !word.is_empty())
+                    .map(str::to_owned)
+                    .collect();
+                if self.bare {
+                    findings.push(format!(
+                        "{} sets {name}, and while the interface for programs is on cargo runs without the environment of the server, so these flags for the compiler are not applied: cargo run compiles the page and its libraries with them",
+                        Self::SERVER
+                    ));
+                } else if let Some(flag) = Self::unaccepted(&words) {
+                    findings.push(flags(Self::SERVER, name, &flag));
+                }
             }
             if name == Self::AIMED && *value != Library::target() {
                 findings.push(aimed(Self::SERVER, name));
             }
         }
         let build = settings.get("build");
-        if Self::set(build.and_then(|build| build.get("rustflags"))) {
-            findings.push(flags(Self::CONFIGURATION, "build.rustflags"));
+        if let Some(flag) =
+            Self::unaccepted(&Self::words(build.and_then(|build| build.get("rustflags"))))
+        {
+            findings.push(flags(Self::CONFIGURATION, "build.rustflags", &flag));
         }
         if Self::elsewhere(build.and_then(|build| build.get("target"))) {
             findings.push(aimed(Self::CONFIGURATION, "build.target"));
@@ -13739,9 +13786,9 @@ impl Crates {
         }
         let targets = settings.get("target").and_then(Json::members);
         for (target, table) in targets.unwrap_or_default() {
-            if Self::set(table.get("rustflags")) {
+            if let Some(flag) = Self::unaccepted(&Self::words(table.get("rustflags"))) {
                 let name = format!("target.{target}.rustflags");
-                findings.push(flags(Self::CONFIGURATION, &name));
+                findings.push(flags(Self::CONFIGURATION, &name, &flag));
             }
         }
         findings
@@ -14464,7 +14511,7 @@ impl Crates {
         };
         let mut flagged = self.included(root, true);
         if flagged.is_empty() {
-            flagged = Self::flagged(&settings);
+            flagged = self.flagged(&settings);
         }
         if flagged.is_empty() {
             flagged = self.sourced(&settings, root);
