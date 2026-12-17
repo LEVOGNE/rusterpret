@@ -192,7 +192,8 @@ von macOS; der Wrapper selbst lief noch nicht auf einem Mac.
   und die Änderung einer Seite von 196 Zeilen mit 36,7 bis 39,3 ms gegen 36,4 bis 39,0 ms, in einem
   Satz, der sich als 0.1.19 gegen 0.1.18 liest; die ersten Werte sind die von 0.1.18. Die Tabellen
   der Benchmarks stimmen, und die Aussage, dass sich Seiten nicht geändert haben, gilt. Gefunden,
-  als derselbe Bericht für 0.1.20 gelesen wurde.
+  als derselbe Bericht für 0.1.20 gelesen wurde. Der Satz ist an Ort und Stelle berichtigt, in allen
+  sechs Sprachen; sonst hat sich in jenem Abschnitt nichts geändert.
 
 ## 0.1.19 (2026-12-17)
 
@@ -360,8 +361,8 @@ einem eigenen Worktree, die Phase `install` auf `64273bf` und die Phase `crates`
 `e40c674`, dessen Code der endgültige ist; die Tabellen stehen in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 - **Seiten haben sich nicht verändert,** über das hinaus, worin sich die Läufe eines Programms
-  unterscheiden: eine unveränderte Anfrage 0,162 bis 0,174 ms gegen 0,145 bis 0,172 ms, die erste
-  Anfrage nach einer Änderung einer Seite von 196 Zeilen 36,7 bis 39,3 ms gegen 36,4 bis 39,0 ms.
+  unterscheiden: eine unveränderte Anfrage 0,145 bis 0,172 ms gegen 0,162 bis 0,174 ms, die erste
+  Anfrage nach einer Änderung einer Seite von 196 Zeilen 36,4 bis 39,0 ms gegen 36,7 bis 39,3 ms.
   Das Formular für einen schon abgelegten Vorgang liegt in allen drei Läufen 0,02 ms niedriger.
 - **Ein Projekt mit einer `Cargo.toml` braucht so lange wie in 0.1.18:** ein späterer Start 296 bis
   309 ms, die erste Anfrage nach einer Änderung von `Cargo.toml` 297 bis 298 ms, eine unveränderte

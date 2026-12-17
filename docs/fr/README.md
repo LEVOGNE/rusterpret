@@ -626,11 +626,14 @@ dépendance. Rien n'est lié et aucun code d'une dépendance ne s'exécute : l'i
 MIR comme il exécute celui de la page. Cargo tourne hors ligne (`--frozen`) avec votre dossier de
 cargo : il utilise ce que votre propre `cargo build` ou `cargo fetch` a téléchargé, et **Rusterpret
 ne télécharge rien**. Quand une source manque, la page répond 500 avec le message de cargo et le
-conseil d'exécuter une fois `cargo fetch` dans le projet. Depuis la 0.1.19, Rusterpret écrit `Cargo.lock`
-là où `cargo run` l'écrirait : quand le fichier manque ou ne correspond pas à `Cargo.toml`, et
-seulement quand cela ne demande pas le réseau. Le journal le dit et `describe` nomme le fichier
-sous `dependencies.written`. Rien d'autre n'est écrit dans le projet, et ce que cargo vérifie
-reste dans le dossier de cache, pas dans le dossier `target` du projet.
+conseil d'exécuter une fois `cargo fetch` dans le projet. Depuis la 0.1.20, cette préparation prend
+environ 190 ms de plus que dans la 0.1.19, 490 à 524 ms au lieu de 303 à 310 ms à un démarrage
+ultérieur sur un projet avec une crate, parce que chaque appel du compilateur que fait cargo passe
+par Rusterpret ; les tableaux sont dans [`BENCHMARKS.md`](BENCHMARKS.md). Depuis la 0.1.19,
+Rusterpret écrit `Cargo.lock` là où `cargo run` l'écrirait : quand le fichier manque ou ne
+correspond pas à `Cargo.toml`, et seulement quand cela ne demande pas le réseau. Le journal le dit
+et `describe` nomme le fichier sous `dependencies.written`. Rien d'autre n'est écrit dans le projet,
+et ce que cargo vérifie reste dans le dossier de cache, pas dans le dossier `target` du projet.
 
 **Une modification d'une page ne prépare que la page.** Une modification de `Cargo.toml`, de
 `Cargo.lock` ou d'un fichier de configuration de cargo prépare de nouveau les dépendances, et la

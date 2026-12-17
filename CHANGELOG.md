@@ -183,7 +183,8 @@ macOS; the wrapper itself has not run on a Mac.
   edit of a page of 196 lines as 36.7 to 39.3 ms against 36.4 to 39.0 ms, in a sentence that reads
   as 0.1.19 against 0.1.18; the first values are those of 0.1.18. The tables of the benchmarks are
   right, and the statement that pages did not change holds. Found when the same report was read for
-  0.1.20.
+  0.1.20. The sentence is corrected in place, in all six languages; nothing else of that section
+  changed.
 
 ## 0.1.19 (2026-12-17)
 
@@ -340,9 +341,9 @@ Since 0.1.19:
 of its own, the phase `install` on `64273bf`, and the phase `crates` once more on `e40c674`, whose
 code is the final one; the tables are in [`BENCHMARKS.md`](BENCHMARKS.md).
 
-- **Pages did not change** beyond what the runs of one program differ: an unchanged request 0.162
-  to 0.174 ms against 0.145 to 0.172 ms, the first request after an edit of a page of 196 lines
-  36.7 to 39.3 ms against 36.4 to 39.0 ms. The form for a case that is stored already is 0.02 ms
+- **Pages did not change** beyond what the runs of one program differ: an unchanged request 0.145
+  to 0.172 ms against 0.162 to 0.174 ms, the first request after an edit of a page of 196 lines
+  36.4 to 39.0 ms against 36.7 to 39.3 ms. The form for a case that is stored already is 0.02 ms
   lower in all three runs.
 - **A project with a `Cargo.toml` takes as long as in 0.1.18:** a later start 296 to 309 ms, the
   first request after a change of `Cargo.toml` 297 to 298 ms, an unchanged request 0.39 to

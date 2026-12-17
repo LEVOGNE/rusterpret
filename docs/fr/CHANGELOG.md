@@ -192,7 +192,8 @@ propriété de macOS ; le wrapper lui-même n'a pas tourné sur un Mac.
   modification d'une page de 196 lignes à 36,7 à 39,3 ms contre 36,4 à 39,0 ms, dans une phrase qui
   se lit comme la 0.1.19 contre la 0.1.18 ; les premières valeurs sont celles de la 0.1.18. Les
   tableaux des benchmarks sont justes, et l'affirmation que les pages n'ont pas changé tient. Trouvé
-  en lisant le même rapport pour la 0.1.20.
+  en lisant le même rapport pour la 0.1.20. La phrase est corrigée sur place, dans les six langues ;
+  rien d'autre n'a changé dans cette section.
 
 ## 0.1.19 (2026-12-17)
 
@@ -364,8 +365,8 @@ de plus sur `e40c674`, dont le code est le code final ; les tableaux sont dans
 [`BENCHMARKS.md`](BENCHMARKS.md).
 
 - **Les pages n'ont pas changé** au-delà de ce dont diffèrent les passes d'un même programme : une
-  requête inchangée 0,162 à 0,174 ms contre 0,145 à 0,172 ms, la première requête après la
-  modification d'une page de 196 lignes 36,7 à 39,3 ms contre 36,4 à 39,0 ms. Le formulaire d'un
+  requête inchangée 0,145 à 0,172 ms contre 0,162 à 0,174 ms, la première requête après la
+  modification d'une page de 196 lignes 36,4 à 39,0 ms contre 36,7 à 39,3 ms. Le formulaire d'un
   cas déjà enregistré est plus bas de 0,02 ms dans les trois passes.
 - **Un projet avec un `Cargo.toml` prend autant de temps que dans la 0.1.18 :** un démarrage
   ultérieur 296 à 309 ms, la première requête après une modification de `Cargo.toml` 297 à 298 ms,

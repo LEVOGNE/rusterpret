@@ -29,3 +29,9 @@ Seen red on the way, before the correction that the commit carries:
    the page that asks for the set name answered 200. A variant that refuses only a page which
    asks for a set name was not built apart; the cases `unset` and `none` of the test are the ones
    it would answer with 200.
+
+8. Crates::flagged, `[env]` while the interface is on refused only when the page names one of
+   its names (the mutation reads index.rs and looks for the name in quotes), built and run on
+   request of the coordinator:
+   while_the_interface_is_on_any_env_of_a_configuration_refuses_the_project_with_one_answer FAILED
+   in the case `unset`, where the page asks for another name and answered 200 with "None 1".

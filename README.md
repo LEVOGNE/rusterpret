@@ -599,13 +599,16 @@ Change `"cafe"` to `"Kanu"`, save and reload: `3`. `cargo run` of the same proje
 It runs `cargo metadata` and `cargo check` of the toolchain of Rusterpret, against the standard
 library it prepared, so that the compiler keeps the MIR of every function of a dependency. Nothing
 is linked and no code of a dependency runs: the interpreter runs their MIR as it runs the page's.
-Cargo runs offline (`--frozen`) with your cargo home: it uses what your own `cargo build` or
-`cargo fetch` downloaded, and **Rusterpret downloads nothing**. When a source is missing, the page
-answers 500 with the message of cargo and the advice to run `cargo fetch` in the project once.
-Since 0.1.19 Rusterpret writes `Cargo.lock` where `cargo run` would write it: when the file is
-missing or does not fit `Cargo.toml`, and only when that needs no network. The log says so and
-`describe` names the file under `dependencies.written`. Nothing else in the project is written,
-and what cargo checks stays in the cache folder, not in the `target` folder of the project.
+Cargo runs offline (`--frozen`) with your cargo home: it uses what your own `cargo build` or `cargo
+fetch` downloaded, and **Rusterpret downloads nothing**. When a source is missing, the page answers
+500 with the message of cargo and the advice to run `cargo fetch` in the project once. Since 0.1.20
+this preparation takes about 190 ms longer than in 0.1.19, 490 to 524 ms instead of 303 to 310 ms at
+a later start on a project with one crate, because every call of the compiler that cargo makes goes
+through Rusterpret; the tables are in [`BENCHMARKS.md`](BENCHMARKS.md). Since 0.1.19 Rusterpret
+writes `Cargo.lock` where `cargo run` would write it: when the file is missing or does not fit
+`Cargo.toml`, and only when that needs no network. The log says so and `describe` names the file
+under `dependencies.written`. Nothing else in the project is written, and what cargo checks stays in
+the cache folder, not in the `target` folder of the project.
 
 **A change of a page prepares only the page.** A change of `Cargo.toml`, `Cargo.lock` or a
 configuration file of cargo prepares the dependencies again, and the next request waits for that, up

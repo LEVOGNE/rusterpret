@@ -186,7 +186,8 @@ yüzünden değil. Wrapper'ın kendisi bir Mac'te çalışmadı.
   düzenlenmesini 36,4 ile 39,0 ms'ye karşı 36,7 ile 39,3 ms olarak, 0.1.18'e karşı 0.1.19 diye
   okunan bir cümlede veriyor; 0,162 ile 0,174 ve 36,7 ile 39,3 değerleri 0.1.18'e aittir. Benchmark
   tabloları doğrudur ve sayfaların değişmediği saptaması geçerlidir. Aynı rapor 0.1.20 için
-  okunurken bulundu.
+  okunurken bulundu. Cümle yerinde, altı dilin hepsinde düzeltildi; o bölümde başka hiçbir şey
+  değişmedi.
 
 ## 0.1.19 (2026-12-17)
 
@@ -350,8 +351,8 @@ commit'i üzerinde; `install` aşaması `64273bf` üzerinde, `crates` aşaması 
 kod olan `e40c674` üzerinde ölçüldü; tablolar [`BENCHMARKS.md`](BENCHMARKS.md) dosyasındadır.
 
 - **Sayfalar değişmedi,** bir programın çalıştırmalarının kendi aralarındaki farkın ötesinde:
-  değişmemiş bir istek 0,145 ile 0,172 ms'ye karşı 0,162 ile 0,174 ms, 196 satırlık bir sayfanın
-  düzenlenmesinden sonraki ilk istek 36,4 ile 39,0 ms'ye karşı 36,7 ile 39,3 ms. Zaten kayıtlı bir
+  değişmemiş bir istek 0,162 ile 0,174 ms'ye karşı 0,145 ile 0,172 ms, 196 satırlık bir sayfanın
+  düzenlenmesinden sonraki ilk istek 36,7 ile 39,3 ms'ye karşı 36,4 ile 39,0 ms. Zaten kayıtlı bir
   vakanın formu üç çalıştırmanın hepsinde 0,02 ms daha düşük.
 - **`Cargo.toml` içeren bir proje 0.1.18'deki kadar sürer:** sonraki bir başlatma 296 ile 309 ms,
   `Cargo.toml` değişikliğinden sonraki ilk istek 297 ile 298 ms, değişmemiş bir istek 0,39 ile

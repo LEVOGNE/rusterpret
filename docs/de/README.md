@@ -631,11 +631,14 @@ einer Abhängigkeit behält. Nichts wird gelinkt, und kein Code einer Abhängigk
 Interpreter führt ihre MIR aus, wie er die der Seite ausführt. Cargo läuft offline (`--frozen`) mit
 deinem Cargo-Home: Es verwendet, was dein eigenes `cargo build` oder `cargo fetch` heruntergeladen
 hat, und **Rusterpret lädt nichts herunter**. Fehlt eine Quelle, antwortet die Seite mit 500, der
-Meldung von cargo und dem Rat, `cargo fetch` einmal im Projekt auszuführen. Seit 0.1.19 schreibt
+Meldung von cargo und dem Rat, `cargo fetch` einmal im Projekt auszuführen. Seit 0.1.20 dauert diese
+Vorbereitung rund 190 ms länger als in 0.1.19, 490 bis 524 ms statt 303 bis 310 ms bei einem
+späteren Start auf einem Projekt mit einer Crate, weil jeder Aufruf des Compilers, den cargo macht,
+durch Rusterpret geht; die Tabellen stehen in [`BENCHMARKS.md`](BENCHMARKS.md). Seit 0.1.19 schreibt
 Rusterpret `Cargo.lock` dort, wo `cargo run` es schriebe: wenn die Datei fehlt oder nicht zu
-`Cargo.toml` passt, und nur, wenn das kein Netz braucht. Das Protokoll sagt es, und `describe`
-nennt die Datei unter `dependencies.written`. Sonst wird im Projekt nichts geschrieben, und was
-cargo prüft, bleibt im Cache-Ordner, nicht im Ordner `target` des Projekts.
+`Cargo.toml` passt, und nur, wenn das kein Netz braucht. Das Protokoll sagt es, und `describe` nennt
+die Datei unter `dependencies.written`. Sonst wird im Projekt nichts geschrieben, und was cargo
+prüft, bleibt im Cache-Ordner, nicht im Ordner `target` des Projekts.
 
 **Eine Änderung einer Seite bereitet nur die Seite vor.** Eine Änderung von `Cargo.toml`,
 `Cargo.lock` oder einer Konfigurationsdatei von cargo bereitet die Abhängigkeiten erneut vor, und

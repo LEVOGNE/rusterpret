@@ -191,7 +191,8 @@ propiedad de macOS; el wrapper mismo no se ha ejecutado en un Mac.
   de una página de 196 líneas como 36,7 a 39,3 ms frente a 36,4 a 39,0 ms, en una frase que se lee
   como la 0.1.19 frente a la 0.1.18; los primeros valores son los de la 0.1.18. Las tablas de los
   benchmarks son correctas, y la afirmación de que las páginas no cambiaron se mantiene. Se encontró
-  al leer el mismo informe para la 0.1.20.
+  al leer el mismo informe para la 0.1.20. La frase está corregida en su sitio, en los seis idiomas;
+  nada más cambió en esa sección.
 
 ## 0.1.19 (2026-12-17)
 
@@ -359,8 +360,8 @@ La 0.1.19 contra la 0.1.18 tal como se instala desde crates.io, por turnos, sobr
 más sobre `e40c674`, cuyo código es el final; las tablas están en [`BENCHMARKS.md`](BENCHMARKS.md).
 
 - **Las páginas no cambiaron** más allá de lo que difieren las ejecuciones de un mismo programa:
-  una petición sin cambios 0,162 a 0,174 ms frente a 0,145 a 0,172 ms, la primera petición tras
-  editar una página de 196 líneas 36,7 a 39,3 ms frente a 36,4 a 39,0 ms. El formulario de un caso
+  una petición sin cambios 0,145 a 0,172 ms frente a 0,162 a 0,174 ms, la primera petición tras
+  editar una página de 196 líneas 36,4 a 39,0 ms frente a 36,7 a 39,3 ms. El formulario de un caso
   ya guardado está 0,02 ms más bajo en las tres ejecuciones.
 - **Un proyecto con un `Cargo.toml` tarda lo mismo que en la 0.1.18:** un arranque posterior 296 a
   309 ms, la primera petición tras un cambio de `Cargo.toml` 297 a 298 ms, una petición sin cambios
