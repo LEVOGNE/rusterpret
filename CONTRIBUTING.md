@@ -2678,11 +2678,16 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
     5 ms the old form failed in three of three runs of the suite and the new one passed three of
     three (`research/2026-12-17-0.1.21/log-readers.txt`). Left: a request a test sends over a socket
     of its own, and lines the server writes without a request.
-  - `a_newer_state_of_the_project_ends_the_cargo_of_the_older_one` waits up to 10 s for exactly one
-    waiting cargo. It failed once in `quick` while another agent built on the machine, and passed on
-    the quiet machine four minutes later (`research/2026-12-17-0.1.20/newer-state-under-foreign-load.txt`).
-    Its window was not examined: to do as for the test of the limit, force the failure under load and
-    measure the window against what the server may answer.
+  - `a_newer_state_of_the_project_ends_the_cargo_of_the_older_one` failed once in `quick` while
+    another agent built on the machine
+    (`research/2026-12-17-0.1.20/newer-state-under-foreign-load.txt`). Closed on 2026-12-17, for
+    0.1.21: the test took a short call of cargo for the one that waits and counted a second time
+    between two calls. It waits now for the `cargo check` that hangs, by its process, and holds
+    that the one of the older state is gone. Under 400 busy loops the old test failed 5 of 10 times
+    beside the new one, which failed 0 of 10 times; two wrong servers turn the new test red
+    (`research/2026-12-17-0.1.21/newer-state-window.txt`). Left: the 5 s that
+    `a_cargo_that_hangs_ends_at_its_own_limit_and_the_next_request_prepares_again` gives cargo to be
+    gone after its limit were not forced.
   - `--cfg` with a name the standard library reads was not looked at: natively it acts only with a
     standard library built for it.
   - The tests of the wrapper run on Linux. On a Mac the run on `66ee3a1`, before the wrapper was

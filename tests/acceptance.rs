@@ -18908,6 +18908,8 @@ struct Orphan {
 }
 
 impl Orphan {
+    const PATIENCE: Duration = Duration::from_secs(60);
+
     fn new(project: &Project) -> Orphan {
         let marker = project.directory.join("descendants-tmp");
         fs::create_dir_all(&marker).expect("the folder that marks the descendants");
@@ -18977,6 +18979,36 @@ impl Orphan {
                 format!("{name}: {}", shown.join(" "))
             })
             .collect()
+    }
+
+    fn hung(&self, earlier: &[String]) -> Result<String, Vec<String>> {
+        let calls = || -> Vec<(String, bool)> {
+            self.left()
+                .into_iter()
+                .filter(|line| line.contains("/bin/cargo") && !line.contains("rusterpret-cargo"))
+                .map(|line| {
+                    let process = line.split(':').next().unwrap_or_default().to_owned();
+                    (process, line.contains(" check "))
+                })
+                .collect()
+        };
+        let one = || match calls().as_slice() {
+            [(process, true)] if !earlier.contains(process) => Some(process.clone()),
+            _ => None,
+        };
+        let deadline = Instant::now() + Self::PATIENCE;
+        loop {
+            if let Some(first) = one() {
+                thread::sleep(Duration::from_millis(300));
+                if one().as_ref() == Some(&first) {
+                    return Ok(first);
+                }
+            }
+            if Instant::now() > deadline {
+                return Err(self.left());
+            }
+            thread::sleep(Duration::from_millis(50));
+        }
     }
 
     fn gone(&self) -> Vec<String> {
@@ -19087,10 +19119,10 @@ fn a_cargo_that_hangs_ends_with_the_server_that_started_it_also_with_programs_of
             "{case}: cargo waits at a pipe in the directory source of its configuration: {}",
             reply.body
         );
+        let waits = orphan.hung(&[]);
         assert!(
-            orphan.left().iter().any(|line| line.contains("/bin/cargo")),
-            "{case}: the control: cargo still waits while the server runs {:?}",
-            orphan.left()
+            waits.is_ok(),
+            "{case}: the control: cargo still waits while the server runs {waits:?}"
         );
         drop(live);
         assert_eq!(
@@ -19116,27 +19148,18 @@ fn a_newer_state_of_the_project_ends_the_cargo_of_the_older_one() {
     let project = Orphan::held("cargo-replaced");
     let orphan = Orphan::new(&project);
     let live = orphan.serve(&project, &["--analysis-limit", "2"], &[]);
-    let waiting = || -> Vec<String> {
-        orphan
-            .left()
-            .into_iter()
-            .filter(|line| line.contains("/bin/cargo") && !line.contains("rusterpret-cargo"))
-            .collect()
-    };
+    let mut earlier = vec![orphan.hung(&[]).expect("the cargo of the start waits")];
     for round in 0..3 {
         project.manifest(&format!("{}\n# {round}\n", Project::origin("Cargo.toml")));
         let reply = live.get("/");
         assert_eq!(reply.status, 503, "round {round}: {}", reply.body);
-        let deadline = Instant::now() + Duration::from_secs(10);
-        while waiting().len() != 1 && Instant::now() < deadline {
-            thread::sleep(Duration::from_millis(50));
+        match orphan.hung(&earlier) {
+            Ok(newest) => earlier.push(newest),
+            Err(found) => panic!(
+                "round {round}: one cargo waits, the one of the newest state, and those of {earlier:?} are gone: {found:?}\n{}",
+                live.told()
+            ),
         }
-        assert_eq!(
-            waiting().len(),
-            1,
-            "round {round}: one cargo waits, the one of the newest state: {:?}",
-            orphan.left()
-        );
     }
     drop(live);
     assert_eq!(orphan.gone(), Vec::<String>::new());

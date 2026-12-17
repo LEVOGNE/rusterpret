@@ -1,0 +1,49 @@
+The window of time of a_newer_state_of_the_project_ends_the_cargo_of_the_older_one, 2026-12-17
+(Linux, Ryzen 9 3950X, 32 threads). The program is that of 0.1.20; only the test changed.
+
+What the server may do, read from Crates::current and Crates::run: a request for a new state takes the
+running preparation out of its place, closes the standard input of its cargo, at which the guard shell
+kills the group of that cargo, and starts a thread for the new state. That thread calls cargo several
+times: `cargo config get`, `cargo metadata`, then `cargo check`, which in this test waits at a named pipe
+in the directory source. With --analysis-limit 2 the request gives up after 2 s with 503. At that moment
+the new preparation can be before its first call, inside a short call, between two calls, or in the
+waiting `cargo check`; the cargo of the older state can still be dying.
+
+The old test waited up to 10 s until exactly one process of cargo was there, and then counted once more.
+A short call such as `cargo metadata` ended the wait, and the second count fell between two calls: 0.
+That is the message of 10:13 on 2026-12-17 (../2026-12-17-0.1.20/newer-state-under-foreign-load.txt).
+
+The calls of one run on a quiet machine, sampled about every 100 ms (milliseconds from the start of the
+test, the process, the subcommand):
+       43 to   208 ms  process 1904935  cargo metadata
+      297 to  1983 ms  process 1905006  cargo check
+     2103 to  3958 ms  process 1905361  cargo check
+     4116 to  5971 ms  process 1905747  cargo check
+     6090 to  7984 ms  process 1906124  cargo check
+
+The new test: `Orphan::hung` waits up to 60 s for exactly one process of cargo that is a `cargo check`,
+is none of the processes of the earlier rounds, and is the same process 300 ms later. The test first takes
+the cargo of the start, then after every change the new one, so the cargo of the older state is shown to
+be gone by its process number. The control of
+a_cargo_that_hangs_ends_with_the_server_that_started_it_also_with_programs_of_its_path_that_lie, which
+looked once for any cargo right after the 503, waits in the same way.
+
+Forced with 400 busy loops of an own script:
+    the old test alone, 10 runs: 7 of 10 failed, each with `left: 0` in round 0
+    old and new at the same time, 10 runs each: old 5 of 10 failed, new 0 of 10 failed
+    (a first pass of that comparison is not used: the worktree of the old test prepared its standard
+    library during it, and its runs fell behind the end of the load)
+    under 64 busy loops the old test alone did not fail in 12 runs.
+
+Against two wrong servers, each built in a worktree of its own, one run each on the quiet machine:
+    A, Crates::current does not end the cargo of the older state (its standard input is leaked):
+       old test: test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 269 filtered out; finished in 14.09s
+       new test: test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 269 filtered out; finished in 64.36s
+    B, Crates::current starts no preparation for a new state:
+       old test: test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 269 filtered out; finished in 14.08s
+       new test: test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 269 filtered out; finished in 62.08s
+The old test caught both as well; what it lacked was not strictness but the difference between a call
+that waits and one that passes by. src/ of the worktree was restored afterwards.
+
+Not changed: a_cargo_that_hangs_ends_at_its_own_limit_and_the_next_request_prepares_again waits up to 5 s
+until cargo and its shell are gone after the limit. It did not fail in these runs and was not forced.
