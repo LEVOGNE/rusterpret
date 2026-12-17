@@ -1,0 +1,46 @@
+1. Crates::followed, the members the manifest names are not laid into the copy:
+   workspace_members_by_a_glob: FAILED assertion `left == right` failed: w03 plain, the first start
+   a_member_that_arrives_below_a_pattern_or_through_the_interface_joins_the_workspace_and_leaves_it_again: FAILED assertion `left == right` failed: fold-arrives-plain at the start
+2. Crates::followed, exclude is not looked at:
+   a_folder_that_exclude_names_is_neither_checked_nor_read: FAILED assertion `left == right` failed: fold-excluded-plain
+   workspace_a_glob_with_an_excluded_folder_whose_manifest_is_broken: FAILED assertion `left == right` failed: w04 plain, the first start
+3. Crates::followed, a member below a name with a dot is not refused:
+   a_member_of_a_workspace_passes_the_checks_of_a_path_dependency_before_its_manifest_is_read: FAILED 
+4. Graph::matched, a folder below a name with a dot is listed for a pattern:
+   a_member_of_a_workspace_passes_the_checks_of_a_path_dependency_before_its_manifest_is_read: passed 
+5. Graph::matched, no limit for the folders a pattern meets:
+   a_member_of_a_workspace_passes_the_checks_of_a_path_dependency_before_its_manifest_is_read: FAILED assertion `left == right` failed: fold-checks-glob-many-plain
+6. Graph::matched, no limit for the entries that are read:
+   a_member_of_a_workspace_passes_the_checks_of_a_path_dependency_before_its_manifest_is_read: FAILED assertion `left == right` failed: fold-checks-glob-crowd-plain
+7. Graph::matched, a pattern with ** is followed as one with *:
+   a_pattern_for_members_meets_the_folders_cargo_meets: FAILED assertion `left == right` failed: fold-pattern-deep-plain
+   a_workspace_that_cargo_run_does_not_take_at_its_root_is_refused_and_no_lockfile_is_written: FAILED assertion `left == right` failed: fold-refused-deep-plain
+8. Graph::matched, a part without a sign is kept where nothing lies:
+   a_pattern_for_members_meets_the_folders_cargo_meets: FAILED assertion `left == right` failed: fold-pattern-twice-interface
+9. Graph::fits, ^ takes a set for its opposite as ! does:
+   a_pattern_for_members_meets_the_folders_cargo_meets: FAILED assertion `left == right` failed: fold-pattern-caret-plain
+10. Graph::chosen, default-members without the root are taken:
+   a_workspace_that_cargo_run_does_not_take_at_its_root_is_refused_and_no_lockfile_is_written: FAILED assertion `left == right` failed: fold-refused-aside-plain
+11. Graph::chosen, a default member with a binary beside the root is taken:
+   a_workspace_that_cargo_run_does_not_take_at_its_root_is_refused_and_no_lockfile_is_written: FAILED assertion `left == right` failed: fold-refused-rival-plain
+12. Crates::followed, default-members are looked at only when the plan is read:
+   a_workspace_that_cargo_run_does_not_take_at_its_root_is_refused_and_no_lockfile_is_written: FAILED 
+13. Crates::followed, a workspace without a package at its root is refused only when the plan is read:
+   a_workspace_that_cargo_run_does_not_take_at_its_root_is_refused_and_no_lockfile_is_written: FAILED 
+14. Crates::build, what a pattern met is not watched:
+   a_member_that_arrives_below_a_pattern_or_through_the_interface_joins_the_workspace_and_leaves_it_again: FAILED fold-arrives-plain after the member arrived: the lockfile of the served folder is not the one cargo run wrote
+   workspace_a_folder_below_a_glob_gets_its_manifest_later: FAILED assertion `left == right` failed: w43 plain, after change 2
+15. Crates::followed, the folder of the sources of a member is not watched:
+   a_member_whose_source_arrives_after_its_manifest_runs_at_the_next_request: FAILED assertion `left == right` failed: fold-source-later-plain
+16. Crates::followed, what a pattern meets that is no folder is not laid into the copy:
+   a_pattern_for_members_meets_the_folders_cargo_meets: FAILED assertion `left == right` failed: fold-pattern-file-plain
+17. Crates::followed, the workspace above is not named as the reason:
+   a_served_folder_that_is_a_member_of_a_workspace_above_is_refused_and_nothing_is_written: FAILED 
+18. Crates::followed, cargo is asked once for every member (correct, and slower; no test can tell):
+   workspace_members_by_a_glob: passed 
+   a_member_that_arrives_below_a_pattern_or_through_the_interface_joins_the_workspace_and_leaves_it_again: passed 
+19. Crates::owning, members nobody builds are read at every request (correct, and slower; no test can tell):
+   workspace_members_by_a_glob: passed 
+   a_member_that_arrives_below_a_pattern_or_through_the_interface_joins_the_workspace_and_leaves_it_again: passed 
+20. Graph::read, a workspace without a package at its root is taken:
+   a_workspace_that_cargo_run_does_not_take_at_its_root_is_refused_and_no_lockfile_is_written: passed 

@@ -13406,7 +13406,14 @@ impl Crates {
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .clone();
-        for path in noticed.iter().chain(&self.above) {
+        for path in noticed.iter().filter(|path| path.ends_with(Self::MANIFEST)) {
+            path.hash(&mut hasher);
+            Self::sorted(path, &mut hasher);
+        }
+        let stated = noticed
+            .iter()
+            .filter(|path| !path.ends_with(Self::MANIFEST));
+        for path in stated.chain(&self.above) {
             path.hash(&mut hasher);
             match fs::metadata(path) {
                 Ok(found) => {

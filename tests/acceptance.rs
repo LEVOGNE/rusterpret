@@ -25614,3 +25614,41 @@ fn a_member_whose_source_arrives_after_its_manifest_runs_at_the_next_request() {
         Fold::same(&twin, &project, &name);
     }
 }
+
+#[test]
+fn a_manifest_of_a_member_nobody_builds_that_changes_with_the_same_length_and_time_is_seen() {
+    let top = Fold::top("\"a\", \"m/*\"", "");
+    for (way, options) in Fold::BOTH {
+        let name = format!("fold-same-length-{way}");
+        let twin = Tangle::project(&format!("{name}-native"), &top, None);
+        let project = Tangle::project(&name, &top, None);
+        for laid in [&twin, &project] {
+            Live::put(
+                &laid.site.join("m/u/Cargo.toml"),
+                Tangle::library("u").as_bytes(),
+            );
+            Live::put(&laid.site.join("m/u/src/lib.rs"), Tangle::VALUE.as_bytes());
+        }
+        assert!(Fold::run(&twin).status.success(), "natively");
+        let live = project.serve(options, &Project::TOKEN);
+        assert_eq!(live.get("/").body, "1", "{name}\n{}", live.told());
+        Fold::same(&twin, &project, &name);
+        let changed = Tangle::library("u").replace("0.1.0", "0.1.5");
+        assert_eq!(changed.len(), Tangle::library("u").len());
+        fs::write(twin.site.join("m/u/Cargo.toml"), &changed).expect("the twin");
+        let manifest = project.site.join("m/u/Cargo.toml");
+        let before = fs::metadata(&manifest)
+            .and_then(|found| found.modified())
+            .expect("the time of the manifest");
+        fs::write(&manifest, &changed).expect("the manifest of the same length");
+        fs::File::options()
+            .write(true)
+            .open(&manifest)
+            .and_then(|file| file.set_modified(before))
+            .expect("the time set back");
+        assert!(Fold::run(&twin).status.success(), "natively");
+        assert_eq!(live.get("/").body, "1", "{name}\n{}", live.told());
+        let lock = Fold::same(&twin, &project, &format!("{name} after the change"));
+        assert!(lock.contains("version = \"0.1.5\""), "{name}\n{lock}");
+    }
+}

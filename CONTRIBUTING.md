@@ -1887,15 +1887,26 @@ and a fixed case as well.
   - **A refusal for the shape of the workspace writes no lockfile** (the checking agent, on the Mac:
     0.1.21 wrote one and then answered 501). No package at the root, the two forms of
     `default-members` and `**` are found in `Crates::followed`, before `Crates::relocked`.
-  - **What a pattern met is watched by the state of the files, not by their bytes.**
-    `Crates::noticing` keeps the folders that were listed and, for every member, its folder, its
-    `src` and its manifest; `Crates::inputs` hashes kind, length and time of each. Members that are
-    not built are left out of the list that is read byte for byte. The reason is the price: with 200
-    members an unchanged request took 7.6 ms where it takes 0.6 ms without a workspace, with the
-    state of the files 2.6 ms. `src` is in the list because a manifest that arrives before its
-    source fails in cargo, and the source that follows changes no file that was read.
-    `Crates::followed` asks cargo once for all members: a call per member made the start with 200
-    members 6.9 s where it is 0.6 s.
+  - **The manifest of every member is watched by its bytes, the folders by their state**
+    (coordinator, 2026-12-17). `Crates::noticing` keeps the folders that were listed for a pattern
+    and, for every member, its folder, its `src` and its manifest; `Crates::inputs` hashes the bytes
+    of each manifest and kind, length and time of each folder. A first form hashed length and time
+    of the manifests of members that are not built as well, which the coordinator questioned: time
+    stamps were refused for `Cargo.lock` in 0.1.19. There is a way to a wrong value without a word:
+    the lockfile is one for the whole workspace, so a member nobody builds that asks for another
+    version of a crate the page uses changes what the page is built with, and a change of the same
+    length with the old time would have left the old answer. A test changes such a manifest with the
+    same length and the time set back and holds the lockfile of `cargo run`; it was red with the
+    first form. The price, with 200 members below a pattern, is in `BENCHMARKS.md`. `src` is in the
+    list because a manifest that arrives before its source fails in cargo, and the source that
+    follows changes no file that was read. `Crates::followed` asks cargo once for all members: a
+    call per member made the start with 200 members 6.9 s where it is 0.6 s. The members a pattern
+    meets are bounded by 256 and each manifest by 16 MiB.
+  - **`Graph::read` keeps its answer for a manifest without a package at the root, as a second
+    wall.** `Crates::followed` refuses it first, before the lockfile; a mutation that takes the
+    answer out of `Graph::read` turns no test red. It stays because `Graph::read` has to find the
+    package of the page in the plan and must say something when it is not there, and because the
+    first refusal depends on what `cargo metadata --no-deps` tells about the copy.
   - **The served folder as a member of a workspace above stays 501** (coordinator), in the matrix
     and in a test. Without the interface the reason is the workspace now; with it the reason stays
     the path that leads outside, so that no answer names a folder above.
@@ -2877,9 +2888,6 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
     test of its own: without it the member below is refused by the next check, and only the listing
     of the folder differs. The limit of 4096 entries and the limit of 256 folders are each held by
     one case.
-  - A member that is not built is watched by length and time of its manifest. A change that keeps
-    both is not seen until another input changes; nothing of such a member is built, so only the
-    lockfile could lag.
   - The calls of the compiler per member were checked through the answers (a profile for one member,
     lints for another, flags and `[env]` for all), not by reading the record of the calls in a test.
   - The 50 tests the checking agent leaves out on a Mac, by his list of 2026-12-17 (4 to run there,
