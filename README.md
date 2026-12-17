@@ -1433,7 +1433,7 @@ every `mcp` with a port ran there with another port, and every `curl` asked that
 | Command | Result |
 | --- | --- |
 | `rustup toolchain install` in the checkout | installs `nightly-2026-11-14` with the components from `rust-toolchain.toml` |
-| `cargo build --release` | 11.59 s from a clean target directory at a load of 0.9, measured for 0.1.17 and not again since; binary of 2,291,920 bytes on the final code of 0.1.20 |
+| `cargo build --release` | 11.59 s from a clean target directory at a load of 0.9, measured for 0.1.17 and not again since; binary of 2,386,136 bytes on the final code of 0.1.20 |
 | `cargo run --release -- serve ./examples/calculator.rs` | serves on `127.0.0.1` and answers `16` |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | same, without cargo |
 | `cargo install --path . --root <directory>`, then `rusterpret serve ./examples/calculator.rs` | installed command serves on `127.0.0.1` and answers `16` |
@@ -1460,7 +1460,7 @@ every `mcp` with a port ran there with another port, and every `curl` asked that
 | a page that changes its working folder, reads a file there and sets its time of modification | `true`, the content of the file and the time it set |
 | a page that reads `../outside.txt` | status 501 and `which lies outside the served folder` |
 | a folder with `about.rs` and a file `about`, then `curl -i http://127.0.0.1:8787/about` | the program answers, with `X-Rusterpret-Hidden: about` |
-| `rusterpret serve` in `research/2026-12-04-first-crate/project`, with `strsim` in the cargo home, then `curl http://127.0.0.1:8787/` | prepares the dependencies with cargo in 459 ms before it prints its address, then `1`, and `3` after `index-two.rs` was copied over `index.rs`, without a restart; `cargo run` in the same project prints `1` and `3` |
+| `rusterpret serve` in `research/2026-12-04-first-crate/project`, with `strsim` in the cargo home, then `curl http://127.0.0.1:8787/` | prepares the dependencies with cargo in 639 ms before it prints its address, then `1`, and `3` after `index-two.rs` was copied over `index.rs`, without a restart; `cargo run` in the same project prints `1` and `3` |
 | the same project with `--api`, with `RUSTERPRET_CACHE` set to its folder `cache/rusterpret`, then to `.cache/rusterpret` | the first ends with exit code 2 and names the cache folder inside the served folder; the second serves `1`, and `read` of a file below `.cache` answers 403 |
 | `rusterpret serve` in a copy of `research/2026-12-05-local-library/project`, then `curl http://127.0.0.1:8787/`, then `self.start + 1` changed to `self.start + 2` in `mylib/src/lib.rs` | `1`, and `2` at the next request, with the page untouched and without a restart; `cargo run` in the same project prints `1` and `2` |
 | `RUSTERPRET_TOKEN=my-secret rusterpret serve <copy of examples/site> --api`, then the four `curl` lines of the section "The HTTP API" | the answers shown there: the description of `/double`, `42` for `x=21`, the new file `triple.rs`, and `42` from `/triple?x=14` |
@@ -1491,9 +1491,9 @@ every `mcp` with a port ran there with another port, and every `curl` asked that
 | `node tests/playground/page.mjs`, which runs the script of the page against two real playgrounds and a stand-in for the document | 40 checks passed |
 | the page of the playground in a browser | not on the Linux test machine, which has no browser for it. The checking agent opened it in Chromium 158 on macOS 27.0.1 on the code of 0.1.13, commit `aa1e014`: 19 checks of a visitor and 2 of the browser's history passed. The files of the page did not change after 0.1.13 |
 | a session in a virtual machine (`--machine`, `--kernel`, `--image`) | not run. The Linux test machine has no access to `/dev/kvm`. A test starts the playground with a stand-in for Firecracker and checks the plan of the machine and the way to its socket |
-| `cargo test` | 253 tests passed, 6 ignored: the benchmark, the endurance run and the four tests of the cold start |
+| `cargo test` | 258 tests passed, 6 ignored: the benchmark, the endurance run and the four tests of the cold start |
 | `RUSTERPRET_TARGET=aarch64-apple-darwin cargo test`, which runs every test with the standard library of macOS on Apple Silicon, interpreted on Linux | every test passed except two that are left out on purpose: one compares vector code of x86_64, and one compares the arguments of a local library with `cargo check -v` for that target, for which the toolchain of the host has no standard library |
-| `uv run --no-project measure.py <results> <program of 0.1.18> <port> benchmarks pause pages interface playground crates install`, which runs `cargo test --release --test acceptance benchmark -- --ignored --nocapture` six times and a fresh installation three times | the measurements in `BENCHMARKS.md` |
+| `uv run --no-project measure.py <results> <program of 0.1.19> <port> benchmarks pause pages interface playground crates install`, which runs `cargo test --release --test acceptance benchmark -- --ignored --nocapture` six times and a fresh installation three times | the measurements in `BENCHMARKS.md` |
 | `RUSTERPRET_REFERENCE=<folder with the TypeScript SDK for MCP> uv run --no-project testctl.py full` | format, lint, the fuzz package, tests, the check with the reference client, deep random run, three minutes of fuzzing for each of the four targets, the cold start and package passed |
 
 The one-line installer and the installation from crates.io can only be run once a version is public.

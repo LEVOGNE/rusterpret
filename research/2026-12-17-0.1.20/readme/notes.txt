@@ -1,0 +1,10 @@
+The commands of the README on the final code of 0.1.20, 2026-12-17
+
+chain020.sh ran them on the release build of 4ba1b91 (binary of 2,386,136 bytes), in a worktree of
+its own, on the ports 21117 and 21118, from 06:18. The scripts are those of 0.1.19 with other paths.
+Every output agrees with the one of 0.1.19 but for paths, ports, times, the version, the size of the
+binary and the time of the preparation of the dependencies. The commands of the playground ran a
+second time, because the first run wrote to a folder of the run of 0.1.19 that was gone: an error of
+the setup, not of the program. The project of the first crate ran three times at a load of 1.4 to
+1.6: its first start prepared the dependencies in 639, 692 and 655 ms; crates.txt is the first, and
+the README carries its 639 ms. mcp-publisher was not run here.

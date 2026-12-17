@@ -134,6 +134,60 @@ workspace'in kendisiyle birlikte reddedilmeye devam eder.
   (`research/2026-12-17-0.1.20/mutations.txt`): üçte üçü kırmızı oldu, üçü daha, commit'lerinin
   taşıdığı düzeltmeden önce kırmızı görüldü.
 
+### Ölçülenler
+
+0.1.20, crates.io'dan kurulduğu haliyle 0.1.19'a karşı, sırayla; tablolar
+[`BENCHMARKS.md`](BENCHMARKS.md) dosyasındadır.
+
+- **`Cargo.toml` içeren bir proje bağımlılıklarını yaklaşık 190 ms daha yavaş hazırlar.** Sonraki
+  bir başlatma 0.1.19 ile 303 ile 310 ms'nin yanında 490 ile 524 ms, `Cargo.toml` değişikliğinden
+  sonraki ilk istek 297 ile 300 ms'nin yanında 483 ile 493 ms sürer; iki program sırayla
+  çalıştırıldı. Nedeni wrapper'dır: bir hazırlık için cargo derleyiciyi yaklaşık 27 kez başlatır,
+  neredeyse her zaman `-vV` ve hedefle ilgili sorular için, ve her çağrı artık önce Rusterpret'i
+  başlatır; `rustc -vV` için 9,3 ms yerine 16,3 ms. Wrapper her çağrıda kalır, çünkü derleyiciden
+  önceki ikinci denetimdir; bunun için kendi küçük programı açık iştir.
+- **Sayfalar değişmedi,** bir programın çalıştırmalarının kendi aralarındaki farkın ötesinde:
+  değişmemiş bir istek 0.1.19 ile 0,169 ile 0,190 ms'nin yanında 0,178 ile 0,209 ms, 196 satırlık
+  bir sayfanın düzenlenmesinden sonraki ilk istek 36,5 ile 37,6 ms'nin yanında 36,9 ile 38,2 ms. Bir
+  projede değişmemiş bir istek 0,42 ile 0,56 ms'nin yanında 0,41 ile 0,50 ms, sayfa değişikliğinden
+  sonraki ilk istek 6,8 ile 7,1 ms'nin yanında 6,8 ile 6,9 ms sürer.
+- **Güncellemeden sonraki ilk başlatma standart kütüphaneyi yeniden hazırlar,** her güncellemeden
+  sonra olduğu gibi: 0.1.19 için 14,83 sn'nin yanında 15,11 sn, her biri için bir başlatma.
+- **Program yüzde 4,1 daha büyük:** 2.291.880 baytın yanında 2.386.136 bayt.
+
+### 0.1.20'nin doğrulanması
+
+`testctl.py full`, `4ba1b91` üzerinde, yalıtılmış bir kopyada, referans istemciyle geçti.
+Çalıştırılanlar, on yedi alanın hepsi: programın, fuzz paketinin ve konuğun biçimlendirmesi ve
+lint'i, 6'sı yok sayılan 258 test (benchmark, dayanıklılık çalıştırması ve soğuk başlatmanın dördü),
+playground sayfası, TypeScript SDK 1.32.2 ile yapılan denetim, `aarch64-apple-darwin` standart
+kütüphanesiyle yapılan testler, bunlardan ikisi önceki gibi dışarıda bırakıldı, 1797481496 tohumuyla
+20.000 tur boyunca derin rastgele çalıştırma, dört hedefin her biri için 181 sn fuzzing, hiçbirinde
+bütçe içinde bir şey bulunmadı, 591 sn'de 4 testle soğuk başlatma ve paket. Önceki bir çalıştırmadan
+devralınan: yok. Atlananlar: denetleyecek bir şeyi olmayan Miri ve Loom. Eksik kalan: yok. Kurulu
+bir zamanlama yok. Ondan önce `41f3794` üzerindeki bir çalıştırma, macOS standart kütüphanesiyle
+yapılan testlerde, yukarıda anlatılan hedef bayrakları hatasıyla başarısız oldu; çıktısı
+`research/2026-12-17-0.1.20/full/` klasöründedir. README komutları `4ba1b91` release derlemesi
+üzerinde çalıştırıldı.
+
+Dördüncü bir mutasyon, `[env]` reddi çıkarılmış haliyle, kendi testini de kırmızı yaptı. Bir Mac'te,
+wrapper eklenmeden önceki `66ee3a1` durumu, hedef adlandırılmadan 259 testten 227'sini geçti; 4'ü
+yok sayıldı, 28'ini denetim makinesinin kuralları dışarıda bırakıyor, hiçbiri macOS'in bir özelliği
+yüzünden değil. Wrapper'ın kendisi bir Mac'te çalışmadı.
+
+### 0.1.20'deki hatalar ve öğrettikleri
+
+- **Ölçümün üç aşaması başkalarının yükü altında çalıştı.** Geçiş, `playground`, `crates` ve
+  `install` aşamalarında eşiğine ulaşmadı ve yine de ölçtü. Bunlardan hiçbir şey kullanılmıyor; üç
+  saat sonra sakin bir makinede yinelendiler ve projenin karşılaştırması iki programla sırayla
+  çalıştırıldı.
+- **0.1.19 changelog'unun bir cümlesi iki programı yanlış sırayla anıyor.** "Ölçülenler" altında
+  değişmemiş bir isteği 0,145 ile 0,172 ms'ye karşı 0,162 ile 0,174 ms, 196 satırlık bir sayfanın
+  düzenlenmesini 36,4 ile 39,0 ms'ye karşı 36,7 ile 39,3 ms olarak, 0.1.18'e karşı 0.1.19 diye
+  okunan bir cümlede veriyor; 0,162 ile 0,174 ve 36,7 ile 39,3 değerleri 0.1.18'e aittir. Benchmark
+  tabloları doğrudur ve sayfaların değişmediği saptaması geçerlidir. Aynı rapor 0.1.20 için
+  okunurken bulundu.
+
 ## 0.1.19 (2026-12-17)
 
 0.1.19, cargo'nun bir proje için okuduğu dosyalarla ilgilidir: lockfile, cargo yapılandırmaları ve

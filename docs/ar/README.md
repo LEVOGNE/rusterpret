@@ -879,7 +879,7 @@ $ cargo run --release -- serve ./examples/calculator.rs
 | الأمر | النتيجة |
 | --- | --- |
 | ‎`rustup toolchain install`‎ داخل النسخة المحلية | يثبّت ‎`nightly-2026-11-14`‎ مع المكوّنات المذكورة في ‎`rust-toolchain.toml`‎ |
-| ‎`cargo build --release`‎ | 11.59 s من مجلد target نظيف عند حِمل 0.9، قيس لـ 0.1.17 ولم يُقَس من جديد منذئذ؛ وملف تنفيذي بحجم 2,291,920 بايت بالشيفرة النهائية لـ 0.1.20 |
+| ‎`cargo build --release`‎ | 11.59 s من مجلد target نظيف عند حِمل 0.9، قيس لـ 0.1.17 ولم يُقَس من جديد منذئذ؛ وملف تنفيذي بحجم 2,386,136 بايت بالشيفرة النهائية لـ 0.1.20 |
 | ‎`cargo run --release -- serve ./examples/calculator.rs`‎ | الخادم يعمل على ‎`127.0.0.1`‎ ويردّ بـ ‎`16`‎ |
 | ‎`./target/release/rusterpret serve ./examples/calculator.rs`‎ | النتيجة نفسها، دون cargo |
 | ‎`cargo install --path . --root <directory>`‎ ثم ‎`rusterpret serve ./examples/calculator.rs`‎ | الأمر المثبَّت يعمل خادما على ‎`127.0.0.1`‎ ويردّ بـ ‎`16`‎ |
@@ -906,7 +906,7 @@ $ cargo run --release -- serve ./examples/calculator.rs
 | صفحة تغيّر مجلد عملها، وتقرأ ملفا هناك، وتضبط وقت تعديله | ‎`true`‎، ومحتوى الملف، والوقت الذي ضبطته |
 | صفحة تقرأ ‎`../outside.txt`‎ | الحالة 501 و‎`which lies outside the served folder`‎ |
 | مجلد فيه ‎`about.rs`‎ وملف ‎`about`‎، ثم ‎`curl -i http://127.0.0.1:8787/about`‎ | يردّ البرنامج، مع ‎`X-Rusterpret-Hidden: about`‎ |
-| ‎`rusterpret serve`‎ في ‎`research/2026-12-04-first-crate/project`‎، مع ‎`strsim`‎ في مجلد cargo، ثم ‎`curl http://127.0.0.1:8787/`‎ | يحضّر الاعتماديات بـ cargo في 459 ms قبل أن يطبع عنوانه، ثم ‎`1`‎، و‎`3`‎ بعد نسخ ‎`index-two.rs`‎ فوق ‎`index.rs`‎، دون إعادة تشغيل؛ ويطبع ‎`cargo run`‎ في المشروع نفسه ‎`1`‎ و‎`3`‎ |
+| ‎`rusterpret serve`‎ في ‎`research/2026-12-04-first-crate/project`‎، مع ‎`strsim`‎ في مجلد cargo، ثم ‎`curl http://127.0.0.1:8787/`‎ | يحضّر الاعتماديات بـ cargo في 639 ms قبل أن يطبع عنوانه، ثم ‎`1`‎، و‎`3`‎ بعد نسخ ‎`index-two.rs`‎ فوق ‎`index.rs`‎، دون إعادة تشغيل؛ ويطبع ‎`cargo run`‎ في المشروع نفسه ‎`1`‎ و‎`3`‎ |
 | المشروع نفسه مع ‎`--api`‎، مع ضبط ‎`RUSTERPRET_CACHE`‎ على مجلده ‎`cache/rusterpret`‎، ثم على ‎`.cache/rusterpret`‎ | ينتهي الأول برمز الخروج 2 ويسمّي مجلد الذاكرة المخبئية داخل المجلد المقدَّم؛ ويقدّم الثاني ‎`1`‎، ويردّ ‎`read`‎ لملف تحت ‎`.cache`‎ بـ 403 |
 | ‎`rusterpret serve`‎ في نسخة من ‎`research/2026-12-05-local-library/project`‎، ثم ‎`curl http://127.0.0.1:8787/`‎، ثم تغيير ‎`self.start + 1`‎ إلى ‎`self.start + 2`‎ في ‎`mylib/src/lib.rs`‎ | ‎`1`‎، و‎`2`‎ في الطلب التالي، والصفحة لم تُمسّ ودون إعادة تشغيل؛ ويطبع ‎`cargo run`‎ في المشروع نفسه ‎`1`‎ و‎`2`‎ |
 | ‎`RUSTERPRET_TOKEN=my-secret rusterpret serve <copy of examples/site> --api`‎ ثم أسطر ‎`curl`‎ الأربعة في القسم «HTTP API» | الردود المعروضة هناك: وصف ‎`/double`‎، و‎`42`‎ للقيمة ‎`x=21`‎، والملف الجديد ‎`triple.rs`‎، و‎`42`‎ من ‎`/triple?x=14`‎ |
@@ -937,9 +937,9 @@ $ cargo run --release -- serve ./examples/calculator.rs
 | ‎`node tests/playground/page.mjs`‎، الذي يشغّل سكربت الصفحة مقابل playground حقيقيين اثنين وبديل عن المستند | نجح 40 فحصا |
 | صفحة الـ playground في متصفح | ليس على جهاز الاختبار العامل بنظام Linux، إذ لا متصفح فيه لذلك. فتحها الوكيل الفاحص في Chromium 158 على macOS 27.0.1 مع شيفرة 0.1.13، الإيداع ‎`aa1e014`‎: نجح 19 فحصا لزائر و2 لسجل المتصفح. ولم تتغيّر ملفات الصفحة بعد 0.1.13 |
 | جلسة في آلة افتراضية (‎`--machine`‎، ‎`--kernel`‎، ‎`--image`‎) | لم تُشغَّل. ليس لجهاز الاختبار العامل بنظام Linux وصول إلى ‎`/dev/kvm`‎. يبدأ اختبارٌ الـ playground مع بديل عن Firecracker ويفحص خطة الآلة والطريق إلى مقبسها |
-| ‎`cargo test`‎ | نجح 253 اختبارا، وتُجوهلت 6: المقياس وتشغيل التحمّل واختبارات البدء البارد الأربعة |
+| ‎`cargo test`‎ | نجح 258 اختبارا، وتُجوهلت 6: المقياس وتشغيل التحمّل واختبارات البدء البارد الأربعة |
 | ‎`RUSTERPRET_TARGET=aarch64-apple-darwin cargo test`‎، وهو يشغّل كل اختبار مع المكتبة القياسية لنظام macOS على أجهزة Apple Silicon، مفسَّرةً على Linux | نجح كل اختبار ما عدا اثنين يُستثنيان عن قصد: أحدهما يقارن شيفرة متّجهات لمعمارية x86_64، والآخر يقارن معاملات مكتبة محلية بـ ‎`cargo check -v`‎ لذلك الهدف، وليس في toolchain الجهاز المضيف مكتبة قياسية له |
-| ‎`uv run --no-project measure.py <results> <program of 0.1.18> <port> benchmarks pause pages interface playground crates install`‎، وهو يشغّل ‎`cargo test --release --test acceptance benchmark -- --ignored --nocapture`‎ ست مرات وتثبيتا جديدا ثلاث مرات | القياسات الواردة في ‎`BENCHMARKS.md`‎ |
+| ‎`uv run --no-project measure.py <results> <program of 0.1.19> <port> benchmarks pause pages interface playground crates install`‎، وهو يشغّل ‎`cargo test --release --test acceptance benchmark -- --ignored --nocapture`‎ ست مرات وتثبيتا جديدا ثلاث مرات | القياسات الواردة في ‎`BENCHMARKS.md`‎ |
 | ‎`RUSTERPRET_REFERENCE=<folder with the TypeScript SDK for MCP> uv run --no-project testctl.py full`‎ | نجح التنسيق وفحص lint وحزمة الـ fuzzing والاختبارات والفحص بالعميل المرجعي والتشغيل العشوائي العميق وثلاث دقائق من الـ fuzzing لكل من الأهداف الأربعة والبدء البارد والتحزيم |
 
 لا يمكن تشغيل سكربت التثبيت ذي السطر الواحد ولا التثبيت من crates.io إلا بعد أن يصير أحد الإصدارات عاما. هذا الفحص هو الخطوة الأخيرة في كل إصدار، وتُسجَّل نتيجته في سجل التغييرات. أما الطريق لجهاز من دون Rust فيُشغَّل بمجلّد منزل فارغ، حتى لا يتغير شيء على جهاز الاختبار.

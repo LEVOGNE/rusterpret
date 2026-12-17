@@ -140,6 +140,60 @@ eines Workspace bleibt mit dem Workspace selbst abgelehnt.
   (`research/2026-12-17-0.1.20/mutations.txt`): Drei von drei wurden rot, und drei weitere waren rot
   zu sehen, bevor die Korrektur kam, die ihr Commit trägt.
 
+### Gemessen
+
+0.1.20 gegen 0.1.19, wie es von crates.io installiert wird, im Wechsel; die Tabellen stehen in
+[`BENCHMARKS.md`](BENCHMARKS.md).
+
+- **Ein Projekt mit einer `Cargo.toml` bereitet seine Abhängigkeiten rund 190 ms langsamer vor.**
+  Ein späterer Start braucht 490 bis 524 ms neben 303 bis 310 ms mit 0.1.19, und die erste Anfrage
+  nach einer Änderung von `Cargo.toml` 483 bis 493 ms neben 297 bis 300 ms, beide Programme im
+  Wechsel. Die Ursache ist der Wrapper: Für eine Vorbereitung startet cargo den Compiler rund
+  27-mal, fast immer für `-vV` und Fragen zum Ziel, und jeder Aufruf startet jetzt zuerst
+  Rusterpret, 16,3 ms statt 9,3 ms für `rustc -vV`. Der Wrapper bleibt in jedem Aufruf, weil er die
+  zweite Prüfung vor dem Compiler ist; ein eigenes kleines Programm dafür ist offene Arbeit.
+- **Seiten haben sich nicht geändert,** über das hinaus, was die Läufe eines Programms voneinander
+  abweichen: eine unveränderte Anfrage 0,178 bis 0,209 ms neben 0,169 bis 0,190 ms mit 0.1.19, die
+  erste Anfrage nach der Änderung einer Seite von 196 Zeilen 36,9 bis 38,2 ms neben 36,5 bis 37,6
+  ms. In einem Projekt braucht eine unveränderte Anfrage 0,41 bis 0,50 ms neben 0,42 bis 0,56 ms und
+  die erste Anfrage nach einer Änderung der Seite 6,8 bis 6,9 ms neben 6,8 bis 7,1 ms.
+- **Der erste Start nach dem Update bereitet die Standardbibliothek neu vor,** wie nach jedem
+  Update: 15,11 s neben 14,83 s für 0.1.19, je ein Start.
+- **Das Programm ist 4,1 Prozent größer:** 2.386.136 Bytes neben 2.291.880.
+
+### Überprüfung von 0.1.20
+
+`testctl.py full` bestand auf `4ba1b91`, auf einer isolierten Kopie, mit dem Referenzclient.
+Ausgeführt, alle siebzehn Bereiche: Formatierung und Lint des Programms, des Fuzz-Pakets und des
+Gasts, die 258 Tests mit 6 ignorierten (der Benchmark, der Dauerlauf und die vier des Kaltstarts),
+die Seite des Playgrounds, die Prüfung mit dem TypeScript-SDK 1.32.2, die Tests mit der
+Standardbibliothek von `aarch64-apple-darwin`, von denen zwei wie bisher ausgelassen sind, der
+vertiefte Zufallslauf mit dem Seed 1797481496 über 20.000 Runden, 181 s Fuzzing für jedes der vier
+Ziele, in jedem im Budget nichts gefunden, der Kaltstart mit 4 Tests in 591 s und das Paket.
+Übernommen aus einem früheren Lauf: nichts. Übersprungen: Miri und Loom, die nichts zu prüfen haben.
+Unvollständig: nichts. Ein Zeitplan ist nicht eingerichtet. Ein Lauf auf `41f3794` davor scheiterte
+in den Tests mit der Standardbibliothek von macOS, mit dem oben beschriebenen Fehler der Flags eines
+Ziels; seine Ausgabe liegt in `research/2026-12-17-0.1.20/full/`. Die Befehle des README liefen auf
+dem Release-Build von `4ba1b91`.
+
+Eine vierte Mutation, ohne die Ablehnung von `[env]`, machte ihren Test ebenfalls rot. Auf einem Mac
+bestand der Stand `66ee3a1`, bevor der Wrapper dazukam, 227 von 259 Tests ohne genanntes Ziel, mit 4
+ignorierten und 28, die die Regeln der Prüfmaschine auslassen, keiner davon wegen einer Eigenheit
+von macOS; der Wrapper selbst lief noch nicht auf einem Mac.
+
+### Fehler in 0.1.20 und was sie gelehrt haben
+
+- **Drei Phasen der Messung liefen unter der Last anderer.** Der Durchgang erreichte in den Phasen
+  `playground`, `crates` und `install` seine Schwelle nicht und maß trotzdem. Nichts davon wird
+  verwendet; sie wurden drei Stunden später auf einer ruhigen Maschine wiederholt, und der Vergleich
+  des Projekts lief mit beiden Programmen im Wechsel.
+- **Ein Satz im Changelog von 0.1.19 nennt die beiden Programme in der falschen Reihenfolge.** Unter
+  „Gemessen“ gibt er eine unveränderte Anfrage mit 0,162 bis 0,174 ms gegen 0,145 bis 0,172 ms an
+  und die Änderung einer Seite von 196 Zeilen mit 36,7 bis 39,3 ms gegen 36,4 bis 39,0 ms, in einem
+  Satz, der sich als 0.1.19 gegen 0.1.18 liest; die ersten Werte sind die von 0.1.18. Die Tabellen
+  der Benchmarks stimmen, und die Aussage, dass sich Seiten nicht geändert haben, gilt. Gefunden,
+  als derselbe Bericht für 0.1.20 gelesen wurde.
+
 ## 0.1.19 (2026-12-17)
 
 In 0.1.19 geht es um die Dateien, die cargo für ein Projekt liest: das Lockfile, die Konfigurationen

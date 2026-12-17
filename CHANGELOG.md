@@ -131,6 +131,60 @@ refused with the workspace itself.
 - Mutations, each built and run against its test (`research/2026-12-17-0.1.20/mutations.txt`): three
   of three turned red, and three more were seen red before the correction their commit carries.
 
+### Measured
+
+0.1.20 against 0.1.19 as installed from crates.io, in turn; the tables are in
+[`BENCHMARKS.md`](BENCHMARKS.md).
+
+- **A project with a `Cargo.toml` prepares its dependencies about 190 ms slower.** A later start
+  takes 490 to 524 ms beside 303 to 310 ms with 0.1.19, and the first request after a change of
+  `Cargo.toml` 483 to 493 ms beside 297 to 300 ms, both programs in turn. The cause is the wrapper:
+  for one preparation cargo starts the compiler about 27 times, nearly always for `-vV` and
+  questions about the target, and each call now starts Rusterpret first, 16.3 ms instead of 9.3 ms
+  for `rustc -vV`. The wrapper stays in every call, because it is the second check before the
+  compiler; a small program of its own for it is open work.
+- **Pages did not change** beyond what the runs of one program differ: an unchanged request 0.178 to
+  0.209 ms beside 0.169 to 0.190 ms with 0.1.19, the first request after an edit of a page of 196
+  lines 36.9 to 38.2 ms beside 36.5 to 37.6 ms. In a project an unchanged request takes 0.41 to 0.50
+  ms beside 0.42 to 0.56 ms, and the first request after a change of the page 6.8 to 6.9 ms beside
+  6.8 to 7.1 ms.
+- **The first start after the update prepares the standard library anew,** as after every update:
+  15.11 s beside 14.83 s for 0.1.19, one start each.
+- **The program is 4.1 percent larger:** 2,386,136 bytes beside 2,291,880.
+
+### Verification of 0.1.20
+
+`testctl.py full` passed on `4ba1b91`, on an isolated copy, with the reference client. Executed, all
+seventeen areas: format and lint of the program, of the fuzz package and of the guest, the 258 tests
+with 6 ignored (the benchmark, the endurance run and the four of the cold start), the page of the
+playground, the check with the TypeScript SDK 1.32.2, the tests with the standard library of
+`aarch64-apple-darwin`, of which two are left out as before, the deep random run with the seed
+1797481496 over 20,000 rounds, 181 s of fuzzing for each of the four targets, in each nothing found
+in the budget, the cold start with 4 tests in 591 s, and the package. Taken over from an earlier
+run: nothing. Skipped: Miri and Loom, which have nothing to check. Incomplete: nothing. No schedule
+is set up. A run on `41f3794` before it failed in the tests with the standard library of macOS, with
+the error of the flags of a target described above; its output is in
+`research/2026-12-17-0.1.20/full/`. The commands of the README ran on the release build of
+`4ba1b91`.
+
+A fourth mutation, the refusal of `[env]` taken out, turned its test red as well. On a Mac the state
+`66ee3a1`, before the wrapper was joined, passed 227 of 259 tests without a target named, with 4
+ignored and 28 left out by the rules of the machine of the check, none of them for a property of
+macOS; the wrapper itself has not run on a Mac.
+
+### Mistakes and what they taught in 0.1.20
+
+- **Three phases of the measurement ran under the load of others.** The pass did not reach its
+  threshold in the phases `playground`, `crates` and `install` and measured anyway. Nothing of them
+  is used; they were repeated three hours later on a quiet machine, and the comparison of the
+  project ran with both programs in turn.
+- **A sentence of the changelog of 0.1.19 names the two programs in the wrong order.** Under
+  "Measured" it gives an unchanged request as 0.162 to 0.174 ms against 0.145 to 0.172 ms and an
+  edit of a page of 196 lines as 36.7 to 39.3 ms against 36.4 to 39.0 ms, in a sentence that reads
+  as 0.1.19 against 0.1.18; the first values are those of 0.1.18. The tables of the benchmarks are
+  right, and the statement that pages did not change holds. Found when the same report was read for
+  0.1.20.
+
 ## 0.1.19 (2026-12-17)
 
 0.1.19 is about the files cargo reads for a project: the lockfile, the configurations of cargo and

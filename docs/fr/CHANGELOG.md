@@ -139,6 +139,61 @@ reste refusé avec le workspace lui-même.
   (`research/2026-12-17-0.1.20/mutations.txt`) : trois sur trois sont passées au rouge, et trois
   autres ont été vues rouges avant la correction que porte leur commit.
 
+### Mesuré
+
+La 0.1.20 contre la 0.1.19 telle qu'installée depuis crates.io, à tour de rôle ; les tableaux sont
+dans [`BENCHMARKS.md`](BENCHMARKS.md).
+
+- **Un projet avec un `Cargo.toml` prépare ses dépendances environ 190 ms plus lentement.** Un
+  démarrage ultérieur prend 490 à 524 ms à côté de 303 à 310 ms avec la 0.1.19, et la première
+  requête après une modification de `Cargo.toml` 483 à 493 ms à côté de 297 à 300 ms, les deux
+  programmes à tour de rôle. La cause est le wrapper : pour une préparation, cargo lance le
+  compilateur environ 27 fois, presque toujours pour `-vV` et des questions sur la cible, et chaque
+  appel lance maintenant d'abord Rusterpret, 16,3 ms au lieu de 9,3 ms pour `rustc -vV`. Le wrapper
+  reste dans chaque appel, parce qu'il est la seconde vérification avant le compilateur ; un petit
+  programme à lui pour cela est un travail ouvert.
+- **Les pages n'ont pas changé** au-delà de ce dont diffèrent les passes d'un même programme : une
+  requête inchangée 0,178 à 0,209 ms à côté de 0,169 à 0,190 ms avec la 0.1.19, la première requête
+  après la modification d'une page de 196 lignes 36,9 à 38,2 ms à côté de 36,5 à 37,6 ms. Dans un
+  projet, une requête inchangée prend 0,41 à 0,50 ms à côté de 0,42 à 0,56 ms, et la première
+  requête après une modification de la page 6,8 à 6,9 ms à côté de 6,8 à 7,1 ms.
+- **Le premier démarrage après la mise à jour prépare de nouveau la bibliothèque standard,** comme
+  après chaque mise à jour : 15,11 s à côté de 14,83 s pour la 0.1.19, un démarrage chacune.
+- **Le programme est plus grand de 4,1 pour cent :** 2 386 136 octets à côté de 2 291 880.
+
+### Vérification de la 0.1.20
+
+`testctl.py full` a réussi sur `4ba1b91`, sur une copie isolée, avec le client de référence.
+Exécutées, les dix-sept zones : formatage et lint du programme, du paquet de fuzzing et de l'invité,
+les 258 tests avec 6 ignorés (le benchmark, l'exécution d'endurance et les quatre du démarrage à
+froid), la page du playground, la vérification avec le SDK TypeScript 1.32.2, les tests avec la
+bibliothèque standard de `aarch64-apple-darwin`, dont deux sont laissés de côté comme avant,
+l'exécution aléatoire approfondie avec la graine 1797481496 sur 20 000 tours, 181 s de fuzzing pour
+chacune des quatre cibles, sans rien trouvé dans le budget pour aucune, le démarrage à froid avec 4
+tests en 591 s et le paquet. Repris d'une passe antérieure : rien. Sauté : Miri et Loom, qui n'ont
+rien à vérifier. Incomplet : rien. Aucune planification n'est en place. Une passe antérieure sur
+`41f3794` a échoué dans les tests avec la bibliothèque standard de macOS, avec l'erreur des flags
+d'une cible décrite plus haut ; sa sortie est dans `research/2026-12-17-0.1.20/full/`. Les commandes
+du README ont tourné sur le build release de `4ba1b91`.
+
+Une quatrième mutation, sans le refus de `[env]`, a fait passer son test au rouge elle aussi. Sur un
+Mac, l'état `66ee3a1`, avant l'arrivée du wrapper, a réussi 227 de 259 tests sans cible nommée, avec
+4 ignorés et 28 que les règles de la machine de la vérification laissent de côté, aucun pour une
+propriété de macOS ; le wrapper lui-même n'a pas tourné sur un Mac.
+
+### Erreurs de la 0.1.20 et leurs enseignements
+
+- **Trois phases de la mesure ont tourné sous la charge d'autres.** Le passage n'a pas atteint son
+  seuil dans les phases `playground`, `crates` et `install` et a mesuré quand même. Rien n'en est
+  utilisé ; elles ont été répétées trois heures plus tard sur une machine calme, et la comparaison
+  du projet a tourné avec les deux programmes à tour de rôle.
+- **Une phrase du changelog de la 0.1.19 nomme les deux programmes dans le mauvais ordre.** Sous «
+  Mesuré », elle donne une requête inchangée à 0,162 à 0,174 ms contre 0,145 à 0,172 ms et la
+  modification d'une page de 196 lignes à 36,7 à 39,3 ms contre 36,4 à 39,0 ms, dans une phrase qui
+  se lit comme la 0.1.19 contre la 0.1.18 ; les premières valeurs sont celles de la 0.1.18. Les
+  tableaux des benchmarks sont justes, et l'affirmation que les pages n'ont pas changé tient. Trouvé
+  en lisant le même rapport pour la 0.1.20.
+
 ## 0.1.19 (2026-12-17)
 
 La 0.1.19 porte sur les fichiers que cargo lit pour un projet : le lockfile, les configurations de
