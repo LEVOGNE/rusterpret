@@ -1,0 +1,20 @@
+Mutations on a379021 (wrapper-0.1.20), run by the reviewer on 2026-12-17, each with the one test named, the source put back after the last one (git diff -- src empty).
+
+MUTATION 14 Crates::cargo, RUSTC_WORKSPACE_WRAPPER never set empty: test a_workspace_wrapper_of_rustc_runs_from_no_place_and_without_one_cargo_keeps_what_the_compiler_told: exit 101
+   test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 279 filtered out; finished in 2.26s
+   thread 'a_workspace_wrapper_of_rustc_runs_from_no_place_and_without_one_cargo_keeps_what_the_compiler_told' (3394429) panicked at tests/acceptance.rs:12898:17:
+   error: test failed, to rerun pass `--test acceptance`
+MUTATION 14b Crates::cargo, RUSTC_WORKSPACE_WRAPPER always set empty: test a_workspace_wrapper_of_rustc_runs_from_no_place_and_without_one_cargo_keeps_what_the_compiler_told: exit 101
+   test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 279 filtered out; finished in 1.93s
+   thread 'a_workspace_wrapper_of_rustc_runs_from_no_place_and_without_one_cargo_keeps_what_the_compiler_told' (3395069) panicked at tests/acceptance.rs:12922:13:
+   error: test failed, to rerun pass `--test acceptance`
+MUTATION 14c Crates, a wrapper named only in the environment not looked at: test a_workspace_wrapper_of_rustc_runs_from_no_place_and_without_one_cargo_keeps_what_the_compiler_told: exit 101
+   test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 279 filtered out; finished in 6.27s
+   thread 'a_workspace_wrapper_of_rustc_runs_from_no_place_and_without_one_cargo_keeps_what_the_compiler_told' (3395649) panicked at tests/acceptance.rs:12922:13:
+   error: test failed, to rerun pass `--test acceptance`
+MUTATION 15 Crates::unaccepted, every -C flag taken as accepted: test flags_for_the_compiler_in_a_configuration_of_cargo_apply_as_cargo_run_and_others_are_refused_with_their_name: exit 101
+   test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 279 filtered out; finished in 1.75s
+   thread 'flags_for_the_compiler_in_a_configuration_of_cargo_apply_as_cargo_run_and_others_are_refused_with_their_name' (3396701) panicked at tests/acceptance.rs:19660:9:
+   error: failed to run `rustc` to learn about target-specific information
+   error: test failed, to rerun pass `--test acceptance`
+source put back

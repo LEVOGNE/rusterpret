@@ -1,0 +1,11 @@
+first-of-a-repeated-codegen-setting-wins: exit 0
+  test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 256 filtered out; finished in 38.36s
+flags-of-the-environment-not-refused-behind-the-interface: exit 101
+  test flags_for_the_compiler_in_the_environment_of_the_server_apply_as_cargo_run_and_others_are_refused_with_their_name ... FAILED
+  test result: FAILED. 13 passed; 1 failed; 0 ignored; 0 measured; 256 filtered out; finished in 33.03s
+table-env-not-refused-behind-the-interface: exit 101
+  test while_the_interface_is_on_any_env_of_a_configuration_refuses_the_project_with_one_answer ... FAILED
+  test probe_g_the_table_env_of_a_configuration ... FAILED
+  test result: FAILED. 12 passed; 2 failed; 0 ignored; 0 measured; 256 filtered out; finished in 46.27s
+
+The first mutation passes: no test and no probe holds a page whose own arithmetic or cfg depends on the last of a repeated -C setting; the probes overflow in the library, which is compiled with the words as cargo gave them.
