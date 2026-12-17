@@ -254,6 +254,21 @@ run: nothing. Skipped: Miri and Loom, which have nothing to check. Incomplete: n
 is set up. After that commit only documents changed. The commands of the README ran on the release
 build of `e40c674`.
 
+### Publication of 0.1.19
+
+Published on 2026-12-17: the commit `d3e9f2f` with the tag `v0.1.19` in the repository https://github.com/LEVOGNE/rusterpret, the release for that tag, and the crate `rusterpret` 0.1.19 on crates.io. Everything was pushed and published from the Linux machine.
+
+Afterwards the installation was run the way a user runs it, outside the checkout, on Linux (`research/2026-12-16-0.1.19/publication/`):
+
+- The one-line installer from the README, fetched from GitHub, installed `rusterpret` 0.1.19 from crates.io into an empty directory (`--root`). The toolchain was already on the machine. The whole run took 14.1 seconds, the build 13.2 seconds, at a load of 2.0 when it began. The first start of the installed command took 15.1 seconds until the address was printed, with the preparation of the standard library. It then served a new `hello.rs`: `42`, and `48` after changing `6 * 7` to `6 * 8`. The installed command has 2,291,880 bytes, 40 fewer than the build in the checkout. That was not looked into.
+- What is new in this version, with the installed command, on a copy of the project of the first crate from the fresh clone below, with `strsim` from a directory source: the page answered 200 with `1`. With `Cargo.lock` removed it answered 200 with `1`, and the lockfile was there again, byte for byte the original. With the version of the package set to 0.2.0 in `Cargo.toml` it answered 200 with `1`, and the lockfile was equal to the one `cargo run --offline` wrote in a twin of the project; the log named both writings with their reason. With `include` in `.cargo/config.toml` it answered 501 with the name, with a folder in the place of that file 500, as cargo fails at it, and after each was taken back 200 with `1` again, without a restart. After the end of the server no process of cargo was left. `--cargo-limit` was not run with the installed command.
+- An update: the same line, run for a copy of a directory into which `rusterpret` 0.1.18 had been installed from crates.io, replaced it with 0.1.19 in 13.6 seconds, the build 13.1 seconds. The first start after it prepared the standard library again and printed its address after 14.9 seconds, and it served `hello.rs` with `42`. The folder of 0.1.18 stayed in the cache folder next to the new one, with 101 MB and 101 MB. The command it installed has 2,291,880 bytes, as many as the one installed into an empty directory.
+- On a machine without Rust, simulated by an empty home directory and a minimal environment: the same line installed rustup, then the toolchain with the sources of the standard library (1.5 GB), which rustup made the default, then `rusterpret` 0.1.19. 35.7 seconds in total, 13.3 seconds for the build. A new bash in that home directory found `rusterpret`, whose first start took 14.3 seconds, and `hello.rs` answered `42`, then `48`. The command installed there has 2,295,968 bytes, 4,088 more than the one installed into an empty directory; that was not looked into either.
+- A fresh clone of the repository, at `d3e9f2f` with the tag `v0.1.19`: the installed command served its `examples/vorgaenge/` with A-101 and A-103 for `/vorgaenge?status=offen`, and `cargo test` passed in its first run, with 253 passed and 6 ignored, in 114.3 seconds. It ran once.
+- The README that crates.io rendered for 0.1.19 holds `mcp-name: io.github.LEVOGNE/rusterpret` once. The MCP Registry lists 0.1.16: 0.1.17, 0.1.18 and 0.1.19 are not entered there.
+
+Apart from cargo's own store of downloaded crates, nothing outside the directories of this check was changed on the machine.
+
 ### Mistakes and what they taught in 0.1.19
 
 - **A commit that refused every first start was pushed.** The check of cargo's plan read the id

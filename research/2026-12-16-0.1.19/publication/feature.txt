@@ -1,0 +1,15 @@
+== rusterpret 0.1.19
+plain: 200 1
+the lockfile removed: 200 1
+written again: yes, equal to the original: yes
+Cargo.toml with version 0.2.0, the lockfile still names 0.1.0: 200 1
+cargo run --offline in a twin: exit 0, prints 1
+the lockfile of the served project equals the one cargo run wrote in the twin: yes; it names version = "0.2.0"
+include in .cargo/config.toml: 501 rusterpret: the project asks for what this version does not prepare:    <work>/feature/site/.cargo/config.toml names `include`, and a configuration that takes in oth
+a folder as .cargo/config.toml: 500 rusterpret: cargo config get ended with exit status: 101 for <work>/feature/site, so the dependencies are not prepared. Kind: a manifest that the project names canno
+again: 200 1
+lines of the log that say a lockfile was written: 2
+rusterpret: wrote <work>/feature/site/Cargo.lock anew, as cargo run does, because it was missing
+rusterpret: wrote <work>/feature/site/Cargo.lock anew, as cargo run does, because it did not fit Cargo.toml
+cargo left below the folder of this check: 0
+== done

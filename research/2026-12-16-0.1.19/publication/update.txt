@@ -1,0 +1,13 @@
+copied the installed 0.1.18: rusterpret 0.1.18
+until the address is printed: 15.078081277 s
+before: rusterpret 0.1.18 serving <work>/user-update/hello.rs -> 42
+installer exit 0: 13.649119435 s
+    Finished `release` profile [optimized] target(s) in 13.05s
+   Replacing <work>/inst-update/bin/rusterpret
+    Replaced package `rusterpret v0.1.18` with `rusterpret v0.1.19` (executable `rusterpret`)
+Rusterpret 0.1.19 is installed. Try it:
+2291880 bytes
+until the address is printed: 14.891866754 s
+after: rusterpret 0.1.19 serving <work>/user-update/hello.rs -> 42
+101M	cache-update/0.1.18-2-nightly-2026-11-14-x86_64-unknown-linux-gnu
+101M	cache-update/0.1.19-2-nightly-2026-11-14-x86_64-unknown-linux-gnu

@@ -271,6 +271,21 @@ Ziele, in jedem im Budget nichts gefunden, der Kaltstart mit 4 Tests in 541 s un
 Unvollständig: nichts. Ein Zeitplan ist nicht eingerichtet. Nach diesem Commit haben sich nur
 Dokumente geändert. Die Befehle des README liefen auf dem Release-Build von `e40c674`.
 
+### Veröffentlichung von 0.1.19
+
+Veröffentlicht am 2026-12-17: der Commit `d3e9f2f` mit dem Tag `v0.1.19` im Repository https://github.com/LEVOGNE/rusterpret, das Release zu diesem Tag und die Crate `rusterpret` 0.1.19 auf crates.io. Alles wurde vom Linux-Rechner aus gepusht und veröffentlicht.
+
+Danach wurde die Installation so ausgeführt, wie ein Nutzer sie ausführt, außerhalb des Checkouts, unter Linux (`research/2026-12-16-0.1.19/publication/`):
+
+- Der einzeilige Installer aus der README, von GitHub geholt, installierte `rusterpret` 0.1.19 von crates.io in ein leeres Verzeichnis (`--root`). Die Toolchain war schon auf dem Rechner. Der ganze Lauf dauerte 14.1 Sekunden, der Build 13.2 Sekunden, bei einer Last von 2.0 zu seinem Beginn. Der erste Start des installierten Befehls dauerte 15.1 Sekunden, bis die Adresse ausgegeben wurde, mit der Vorbereitung der Standardbibliothek. Danach lieferte er eine neue `hello.rs` aus: `42`, und `48` nach der Änderung von `6 * 7` zu `6 * 8`. Der installierte Befehl hat 2,291,880 Bytes, 40 weniger als der Build im Checkout. Dem wurde nicht nachgegangen.
+- Was in dieser Version neu ist, mit dem installierten Befehl, an einer Kopie des Projekts der ersten Crate aus dem frischen Klon unten, mit `strsim` aus einer Verzeichnisquelle: Die Seite antwortete 200 mit `1`. Nach dem Entfernen von `Cargo.lock` antwortete sie 200 mit `1`, und das Lockfile war wieder da, Byte für Byte das ursprüngliche. Mit der Version des Pakets auf 0.2.0 in `Cargo.toml` antwortete sie 200 mit `1`, und das Lockfile war gleich dem, das `cargo run --offline` in einem Zwilling des Projekts schrieb; das Log nannte beide Schreibvorgänge mit ihrem Grund. Mit `include` in `.cargo/config.toml` antwortete sie 501 mit dem Namen, mit einem Ordner an der Stelle dieser Datei 500, so wie cargo daran scheitert, und nach jeder Rücknahme wieder 200 mit `1`, ohne Neustart. Nach dem Ende des Servers war kein Prozess von cargo übrig. `--cargo-limit` lief nicht mit dem installierten Befehl.
+- Ein Update: Dieselbe Zeile, für die Kopie eines Verzeichnisses ausgeführt, in das `rusterpret` 0.1.18 von crates.io installiert worden war, ersetzte es in 13.6 Sekunden durch 0.1.19, der Build 13.1 Sekunden. Der erste Start danach bereitete die Standardbibliothek erneut vor und gab seine Adresse nach 14.9 Sekunden aus, und er lieferte `hello.rs` mit `42` aus. Der Ordner von 0.1.18 blieb im Cache-Ordner neben dem neuen, mit 101 MB und 101 MB. Der dabei installierte Befehl hat 2,291,880 Bytes, so viele wie der in ein leeres Verzeichnis installierte.
+- Auf einem Rechner ohne Rust, nachgestellt durch ein leeres Home-Verzeichnis und eine minimale Umgebung: Dieselbe Zeile installierte rustup, dann die Toolchain mit den Quellen der Standardbibliothek (1.5 GB), die rustup zum Standard machte, dann `rusterpret` 0.1.19. 35.7 Sekunden insgesamt, 13.3 Sekunden für den Build. Eine neue bash in diesem Home-Verzeichnis fand `rusterpret`, dessen erster Start 14.3 Sekunden dauerte, und `hello.rs` antwortete `42`, dann `48`. Der dort installierte Befehl hat 2,295,968 Bytes, 4,088 mehr als der in ein leeres Verzeichnis installierte; auch dem wurde nicht nachgegangen.
+- Ein frischer Klon des Repositorys, auf `d3e9f2f` mit dem Tag `v0.1.19`: Der installierte Befehl lieferte dessen `examples/vorgaenge/` mit A-101 und A-103 für `/vorgaenge?status=offen` aus, und `cargo test` bestand im ersten Lauf, mit 253 bestandenen und 6 ignorierten, in 114.3 Sekunden. Es lief einmal.
+- Die README, die crates.io für 0.1.19 darstellt, enthält `mcp-name: io.github.LEVOGNE/rusterpret` einmal. Die MCP Registry führt 0.1.16: 0.1.17, 0.1.18 und 0.1.19 sind dort nicht eingetragen.
+
+Abgesehen von cargos eigenem Speicher heruntergeladener Crates wurde auf dem Rechner nichts außerhalb der Verzeichnisse dieser Prüfung verändert.
+
 ### Fehler in 0.1.19 und was sie gelehrt haben
 
 - **Ein Commit, der jeden ersten Start ablehnte, wurde gepusht.** Die Prüfung von cargos Plan las

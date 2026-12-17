@@ -263,6 +263,21 @@ devralınan: yok. Atlananlar: denetleyecek bir şeyi olmayan Miri ve Loom. Eksik
 bir zamanlama yok. Bu commit'ten sonra yalnızca belgeler değişti. README komutları `e40c674` release
 derlemesi üzerinde çalıştırıldı.
 
+### 0.1.19'un yayını
+
+2026-12-17 tarihinde yayımlandı: https://github.com/LEVOGNE/rusterpret deposunda `v0.1.19` etiketli `d3e9f2f` commit'i, o etiketin release'i ve crates.io üzerinde `rusterpret` 0.1.19 crate'i. Her şey Linux makinesinden gönderildi ve yayımlandı.
+
+Ardından kurulum, bir kullanıcının çalıştırdığı biçimde, checkout dışında, Linux'ta çalıştırıldı (`research/2026-12-16-0.1.19/publication/`):
+
+- README'deki tek satırlık kurucu, GitHub'dan alınarak, `rusterpret` 0.1.19 sürümünü crates.io'dan boş bir dizine kurdu (`--root`). Toolchain makinede zaten vardı. Tüm çalıştırma 14.1 saniye, derleme 13.2 saniye sürdü; başladığında yük 2.0 idi. Kurulan komutun ilk başlatılması, standart kütüphanenin hazırlanmasıyla birlikte, adres yazdırılana kadar 15.1 saniye sürdü. Sonra yeni bir `hello.rs` sundu: `42`, ve `6 * 7` yerine `6 * 8` yazıldıktan sonra `48`. Kurulan komut 2,291,880 bayttır, checkout içindeki derlemeden 40 az. Bunun nedenine bakılmadı.
+- Bu sürümde yeni olanlar, kurulan komutla, aşağıdaki yeni klondan alınan ilk crate projesinin bir kopyasında, `strsim` bir dizin kaynağından gelirken: sayfa 200 ve `1` yanıtını verdi. `Cargo.lock` kaldırıldığında 200 ve `1` yanıtını verdi ve lockfile yeniden oradaydı, baytı baytına özgün hali. `Cargo.toml` içinde paketin sürümü 0.2.0 yapıldığında 200 ve `1` yanıtını verdi ve lockfile, projenin bir ikizinde `cargo run --offline` komutunun yazdığıyla aynıydı; günlük iki yazmayı da nedeniyle andı. `.cargo/config.toml` içinde `include` varken adıyla birlikte 501, o dosyanın yerinde bir klasör varken cargo'nun orada başarısız olduğu gibi 500 yanıtını verdi; her biri geri alındıktan sonra da yeniden başlatma olmadan yine 200 ve `1`. Sunucu sona erdikten sonra hiçbir cargo süreci kalmadı. `--cargo-limit` kurulan komutla çalıştırılmadı.
+- Bir güncelleme: aynı satır, `rusterpret` 0.1.18 sürümünün crates.io'dan kurulmuş olduğu bir dizinin kopyası için çalıştırıldığında onu 13.6 saniyede 0.1.19 ile değiştirdi, derleme 13.1 saniye. Ardından ilk başlatma standart kütüphaneyi yeniden hazırladı ve adresini 14.9 saniye sonra yazdırdı; `hello.rs` dosyasını `42` ile sundu. 0.1.18'in klasörü, önbellek klasöründe yenisinin yanında kaldı, 101 MB ve 101 MB. Kurduğu komut 2,291,880 bayttır, boş bir dizine kurulanla aynı.
+- Rust bulunmayan bir makinede, boş bir ev diziniyle ve en küçük ortamla benzetilerek: aynı satır önce rustup'ı, sonra rustup'ın varsayılan yaptığı, standart kütüphanenin kaynaklarını içeren toolchain'i (1.5 GB), sonra `rusterpret` 0.1.19 sürümünü kurdu. Toplam 35.7 saniye, derleme için 13.3 saniye. O ev dizinindeki yeni bir bash, `rusterpret` komutunu buldu; ilk başlatılması 14.3 saniye sürdü ve `hello.rs` önce `42`, sonra `48` yanıtını verdi. Orada kurulan komut 2,295,968 bayttır, boş bir dizine kurulandan 4,088 fazla; buna da bakılmadı.
+- Deponun `v0.1.19` etiketli `d3e9f2f` üzerindeki yeni bir klonu: kurulan komut onun `examples/vorgaenge/` klasörünü `/vorgaenge?status=offen` için A-101 ve A-103 ile sundu ve `cargo test` ilk çalıştırmasında, 253 geçen ve 6 yok sayılan testle, 114.3 saniyede geçti. Bir kez çalıştı.
+- crates.io'nun 0.1.19 için gösterdiği README, `mcp-name: io.github.LEVOGNE/rusterpret` satırını bir kez içerir. MCP Registry 0.1.16 sürümünü listeliyor: 0.1.17, 0.1.18 ve 0.1.19 oraya girilmedi.
+
+cargo'nun indirilen crate'ler için kendi deposu dışında, makinede bu denetimin dizinleri dışında hiçbir şey değiştirilmedi.
+
 ### 0.1.19'daki hatalar ve öğrettikleri
 
 - **Her ilk başlatmayı reddeden bir commit gönderildi.** cargo'nun planının denetimi bir paketin

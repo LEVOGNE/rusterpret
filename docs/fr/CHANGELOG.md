@@ -276,6 +276,21 @@ tests en 541 s et le paquet. Repris d'une passe antérieure : rien. Sauté : Mir
 rien à vérifier. Incomplet : rien. Aucune planification n'est en place. Après ce commit, seuls des
 documents ont changé. Les commandes du README ont tourné sur le build release de `e40c674`.
 
+### Publication de la 0.1.19
+
+Publié le 2026-12-17 : le commit `d3e9f2f` avec le tag `v0.1.19` dans le dépôt https://github.com/LEVOGNE/rusterpret, la release de ce tag et la crate `rusterpret` 0.1.19 sur crates.io. Tout a été poussé et publié depuis la machine Linux.
+
+Ensuite l'installation a été exécutée comme un utilisateur l'exécute, hors du checkout, sous Linux (`research/2026-12-16-0.1.19/publication/`) :
+
+- L'installeur en une ligne du README, récupéré depuis GitHub, a installé `rusterpret` 0.1.19 depuis crates.io dans un répertoire vide (`--root`). La toolchain était déjà sur la machine. L'ensemble a pris 14.1 secondes, la compilation 13.2 secondes, à une charge de 2.0 à son début. Le premier démarrage de la commande installée a pris 15.1 secondes jusqu'à l'affichage de l'adresse, avec la préparation de la bibliothèque standard. Elle a ensuite servi un nouveau `hello.rs` : `42`, puis `48` après le remplacement de `6 * 7` par `6 * 8`. La commande installée fait 2,291,880 octets, 40 de moins que la compilation du checkout. Cela n'a pas été examiné.
+- Ce qui est nouveau dans cette version, avec la commande installée, sur une copie du projet de la première crate du clone neuf ci-dessous, avec `strsim` depuis une source de répertoire : la page a répondu 200 avec `1`. Une fois `Cargo.lock` retiré elle a répondu 200 avec `1`, et le lockfile était de nouveau là, octet pour octet l'original. Avec la version du paquet mise à 0.2.0 dans `Cargo.toml` elle a répondu 200 avec `1`, et le lockfile était égal à celui que `cargo run --offline` a écrit dans un jumeau du projet ; le journal a nommé les deux écritures avec leur raison. Avec `include` dans `.cargo/config.toml` elle a répondu 501 avec le nom, avec un dossier à la place de ce fichier 500, comme cargo y échoue, et après chaque retrait de nouveau 200 avec `1`, sans redémarrage. Après la fin du serveur aucun processus de cargo ne restait. `--cargo-limit` n'a pas tourné avec la commande installée.
+- Une mise à jour : la même ligne, exécutée pour une copie d'un répertoire dans lequel `rusterpret` 0.1.18 avait été installé depuis crates.io, l'a remplacé par la 0.1.19 en 13.6 secondes, la compilation 13.1 secondes. Le premier démarrage ensuite a préparé de nouveau la bibliothèque standard et affiché son adresse après 14.9 secondes, et il a servi `hello.rs` avec `42`. Le dossier de la 0.1.18 est resté dans le dossier de cache à côté du nouveau, avec 101 MB et 101 MB. La commande ainsi installée fait 2,291,880 octets, autant que celle installée dans un répertoire vide.
+- Sur une machine sans Rust, simulée par un répertoire personnel vide et un environnement minimal : la même ligne a installé rustup, puis la toolchain avec les sources de la bibliothèque standard (1.5 GB), que rustup a mise par défaut, puis `rusterpret` 0.1.19. 35.7 secondes au total, 13.3 secondes pour la compilation. Un nouveau bash dans ce répertoire personnel a trouvé `rusterpret`, dont le premier démarrage a pris 14.3 secondes, et `hello.rs` a répondu `42`, puis `48`. La commande installée là fait 2,295,968 octets, 4,088 de plus que celle installée dans un répertoire vide ; cela non plus n'a pas été examiné.
+- Un clone neuf du dépôt, sur `d3e9f2f` avec le tag `v0.1.19` : la commande installée a servi son `examples/vorgaenge/` avec A-101 et A-103 pour `/vorgaenge?status=offen`, et `cargo test` a réussi à sa première passe, avec 253 réussis et 6 ignorés, en 114.3 secondes. Il a tourné une fois.
+- Le README que crates.io affiche pour la 0.1.19 contient `mcp-name: io.github.LEVOGNE/rusterpret` une fois. Le MCP Registry liste la 0.1.16 : la 0.1.17, la 0.1.18 et la 0.1.19 n'y sont pas inscrites.
+
+Hormis le stock propre à cargo des crates téléchargées, rien n'a été modifié sur la machine en dehors des répertoires de cette vérification.
+
 ### Erreurs de la 0.1.19 et leurs enseignements
 
 - **Un commit qui refusait tout premier démarrage a été poussé.** La vérification du plan de cargo
