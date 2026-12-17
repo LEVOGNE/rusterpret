@@ -157,8 +157,14 @@ du dossier de cache a laissé la même bibliothèque standard sous trois formes.
 exécutés là sans cible nommée, 223 ont réussi, 3 ont échoué parce qu'ils prenaient le côté natif de
 Linux et réussissent quand le Mac est nommé comme cible, 4 ont été ignorés et 29 laissés de côté :
 ceux qui ont besoin d'un tube nommé ou d'une source de cargo redirigée, ceux qui échangent un
-dossier pendant qu'un appel tourne, et celui qui lit la mémoire du serveur dans `/proc`. La 0.0.1 a
-été testée sous macOS sur Apple Silicon. Windows n'est pas encore pris en charge.
+dossier pendant qu'un appel tourne, et celui qui lit la mémoire du serveur dans `/proc`. Après sa
+publication, la 0.1.20 a été installée depuis crates.io avec `--locked` sur un Mac sous macOS 27.3
+sur arm64 : son premier changement a été servi par le même processus, et sans l'interface un flag,
+un niveau de lint et `env!("CARGO_PKG_NAME")` dans une page et dans une bibliothèque ont répondu
+comme `cargo run` sur cette machine. Sur ses 270 tests, lancés là sans cible nommée, 231 ont réussi,
+aucun n'a échoué, 3 ont été ignorés et 36 laissés de côté par les règles de la machine de la
+vérification, aucun pour une propriété de macOS. La 0.0.1 a été testée sous macOS sur Apple Silicon.
+Windows n'est pas encore pris en charge.
 
 ## Votre première page
 

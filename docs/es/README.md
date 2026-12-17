@@ -154,8 +154,13 @@ encima de la carpeta de caché dejó la misma biblioteca estándar en tres forma
 ejecutadas allí sin nombrar un destino, pasaron 223, 3 fallaron porque tomaron el lado nativo de
 Linux y pasan cuando el Mac se nombra como destino, 4 se ignoraron y 29 se dejaron fuera: las que
 necesitan una tubería con nombre o una fuente de cargo redirigida, las que cambian una carpeta
-mientras se ejecuta una llamada y la que lee la memoria del servidor de `/proc`. La 0.0.1 se probó
-en macOS con Apple Silicon. Windows todavía no se admite.
+mientras se ejecuta una llamada y la que lee la memoria del servidor de `/proc`. Tras su
+publicación, la 0.1.20 se instaló desde crates.io con `--locked` en un Mac con macOS 27.3 sobre
+arm64: su primer cambio lo sirvió el mismo proceso, y sin la interfaz un flag, un nivel de lint y
+`env!("CARGO_PKG_NAME")` en una página y en una biblioteca respondieron como `cargo run` allí. De
+sus 270 pruebas, ejecutadas allí sin nombrar un objetivo, 231 pasaron, ninguna falló, 3 se ignoraron
+y 36 se omitieron por las reglas de la máquina de la comprobación, ninguna por una propiedad de
+macOS. La 0.0.1 se probó en macOS con Apple Silicon. Windows todavía no se admite.
 
 ## Tu primera página
 

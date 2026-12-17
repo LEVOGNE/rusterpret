@@ -148,7 +148,12 @@ left the same standard library in three forms. Of its 259 tests, run there witho
 223 passed, 3 failed because they took the native side of Linux and pass when the Mac is named as
 the target, 4 were ignored and 29 left out: those that need a named pipe or a redirected source of
 cargo, that swap a folder while a call runs, or that read the memory of the server from `/proc`.
-0.0.1 was tested on macOS on Apple Silicon. Windows is not supported yet.
+After its publication, 0.1.20 installed from crates.io with `--locked` on a Mac with macOS 27.3 on
+arm64: its first change was served by the same process, and without the interface a flag, a lint
+level and `env!("CARGO_PKG_NAME")` in a page and in a library answered as `cargo run` did there. Of
+its 270 tests, run there without a target named, 231 passed, none failed, 3 were ignored and 36 left
+out by the rules of the machine of the check, none of them for a property of macOS. 0.0.1 was tested
+on macOS on Apple Silicon. Windows is not supported yet.
 
 ## Your first page
 

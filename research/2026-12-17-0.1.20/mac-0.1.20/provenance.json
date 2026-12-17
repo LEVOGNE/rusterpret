@@ -1,0 +1,9 @@
+{
+  "package": "0.1.20",
+  "published": "2026-12-17T10:08:04.237154Z",
+  "crate_sha256": "4330acc4eca4769843a4d62b785d5cfcbe14e458c45d73ceb72c9985bdad1e1a",
+  "registry_sha256": "4330acc4eca4769843a4d62b785d5cfcbe14e458c45d73ceb72c9985bdad1e1a",
+  "package_vcs": "b12870010358fec6bbf9c4dcf3162f14dfad2a73",
+  "checkout_tag": "b12870010358fec6bbf9c4dcf3162f14dfad2a73",
+  "remote_tag_commit": "b12870010358fec6bbf9c4dcf3162f14dfad2a73"
+}

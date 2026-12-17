@@ -150,8 +150,13 @@ workspace üç biçimde aynı standart kütüphaneyi bıraktı. Orada hedef adla
 testinden 223'ü geçti, 3'ü Linux'un yerel tarafını aldığı için başarısız oldu ve Mac hedef olarak
 adlandırıldığında geçiyor, 4'ü yok sayıldı ve 29'u dışarıda bırakıldı: adlandırılmış bir boruya ya
 da yönlendirilmiş bir cargo kaynağına gerek duyanlar, bir çağrı sürerken bir klasörü değiştirenler
-ve sunucunun belleğini `/proc` içinden okuyan test. 0.0.1, Apple Silicon üzerinde macOS'te test
-edilmişti. Windows henüz desteklenmiyor.
+ve sunucunun belleğini `/proc` içinden okuyan test. Yayımlanmasından sonra 0.1.20, arm64 üzerinde
+macOS 27.3 çalışan bir Mac'e crates.io'dan `--locked` ile kuruldu: ilk değişikliğini aynı süreç
+sundu ve arayüz olmadan bir bayrak, bir lint düzeyi ve bir sayfadaki ve bir kütüphanedeki
+`env!("CARGO_PKG_NAME")`, `cargo run` orada nasıl yanıt verdiyse öyle yanıt verdi. Orada hedef
+adlandırılmadan çalıştırılan 270 testinden 231'i geçti, hiçbiri başarısız olmadı, 3'ü yok sayıldı ve
+36'sı denetim makinesinin kuralları gereği dışarıda bırakıldı; hiçbiri macOS'in bir özelliği
+yüzünden değil. 0.0.1, Apple Silicon üzerinde macOS'te test edilmişti. Windows henüz desteklenmiyor.
 
 ## İlk sayfan
 

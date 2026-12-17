@@ -158,8 +158,14 @@ Cache-Ordner ließ in drei Formen dieselbe Standardbibliothek. Von ihren 259 Tes
 genanntes Ziel ausgeführt, bestanden 223, 3 scheiterten, weil sie die native Seite von Linux nahmen,
 und bestehen, wenn der Mac als Ziel genannt ist, 4 wurden übersprungen und 29 ausgelassen: die, die
 eine Named Pipe oder eine umgeleitete Quelle von cargo brauchen, die einen Ordner tauschen, während
-ein Aufruf läuft, oder die den Speicher des Servers aus `/proc` lesen. 0.0.1 wurde unter macOS auf
-Apple Silicon getestet. Windows wird noch nicht unterstützt.
+ein Aufruf läuft, oder die den Speicher des Servers aus `/proc` lesen. Nach seiner Veröffentlichung
+wurde 0.1.20 auf einem Mac mit macOS 27.3 auf arm64 mit `--locked` von crates.io installiert: Seine
+erste Änderung lieferte derselbe Prozess aus, und ohne die Schnittstelle antworteten ein Flag, eine
+Lint-Stufe und `env!("CARGO_PKG_NAME")` in einer Seite und in einer Bibliothek so, wie `cargo run`
+es dort tat. Von seinen 270 Tests, dort ohne benanntes Ziel gelaufen, bestanden 231, keiner
+scheiterte, 3 wurden ignoriert und 36 nach den Regeln der Prüfmaschine ausgelassen, keiner davon
+wegen einer Eigenschaft von macOS. 0.0.1 wurde unter macOS auf Apple Silicon getestet. Windows wird
+noch nicht unterstützt.
 
 ## Deine erste Seite
 
