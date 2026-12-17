@@ -1794,8 +1794,12 @@ and a fixed case as well.
   - **cargo's cache of what the compiler tells** (`.rustc_info.json` in the folder of the project
     in the cache folder) is on since 0.1.20: `RUSTC_WORKSPACE_WRAPPER` is emptied only when the
     merged configuration or the environment names such a wrapper. 0.1.15 to 0.1.19 emptied it
-    always, which switched the cache off without intent. Not tested: a cache file falsified by
-    hand; it lies beside the prepared standard library, out of reach of the interface.
+    always, which switched the cache off without intent. A cache file falsified by hand, with the fingerprint left as
+    it was, is used by cargo: the page answered 200 with 100 where `cargo run` prints 0
+    (`research/2026-12-17-0.1.20/rustc-info-falsified.txt`). The file lies in the cache folder beside
+    the prepared standard library, and the border is the same: who can write there can change
+    answers. The interface and the playground do not reach it; without the interface a page of a
+    served folder that holds the cache writes there with the rights of the developer.
   - **`[lints]` of a package** is taken from the recorded call; `[lints]` of a workspace stays
     refused with the workspace.
   - **The environment:** the variables cargo gives the unit reach `env!` and `option_env!`; while

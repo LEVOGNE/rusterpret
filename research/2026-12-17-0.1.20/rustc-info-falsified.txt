@@ -1,0 +1,16 @@
+A file .rustc_info.json falsified by hand, 2026-12-17, Linux, the release build of c094e85.
+The project sets flags for a target that does not exist: [target.'cfg(target_os = "fakeos")'] rustflags = ["--cfg", "fast", ...]; the page returns 100 with cfg(fast) and 0 without.
+cargo run prints: 0
+first start: 200 0
+the file: cache/0.1.20-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/e5dad56e17fd6579/.rustc_info.json, in the folder of the project in the cache folder
+falsified: every target_os="linux" in the stored answers replaced by target_os="fakeos", the fingerprint left as it was
+start with the falsified file: 200 100
+after it the file holds 2 times fakeos
+
+
+Result: cargo takes the stored answer, applies the flags of the target that does not exist, and
+the page answers 200 with 100 where cargo run prints 0. The file lies in the cache folder beside
+the prepared standard library. Who can write there can change answers; that is the same border as
+for the prepared library. Not run: the same with the interface on and in the playground; there the
+server does not start with the cache inside the reach of the interface, and a session of the
+playground prepares no project, so no such file is made (tests of 0.1.9 to 0.1.15 hold both).
