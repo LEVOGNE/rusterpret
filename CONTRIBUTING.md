@@ -2758,6 +2758,22 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
     which `Crates::traced` has read already.
   - `links`, a foreign target for the native side and more than one change at the same moment
     were not in the matrix. The tests of the matrix have not run on a Mac.
+  - **Tests that hold nothing on a Mac** (found by the checking agent on 2026-12-17, read against
+    `c7183b3`). `Orphan` finds the processes a server leaves through `/proc`; on a Mac it found
+    none, and the process part of three tests passed without holding anything
+    (`a_cargo_that_hangs_ends_at_its_own_limit_and_the_next_request_prepares_again`,
+    `a_configuration_of_cargo_that_takes_in_other_files_is_refused_before_cargo_reads_them`,
+    `a_directory_source_with_what_is_no_file_is_refused_before_cargo_reads_it`). Since 0.1.21
+    `Orphan::left` fails with the reason where `/proc` cannot be read, and these three run their
+    process part on Linux only and print `process part not run on this platform` elsewhere; the
+    test of the size of a file of cargo prints the same for its memory part. The rule: a test
+    that checks nothing on a platform never passes there without a word. Left: a way for macOS
+    through `ps`, which counts only after it ran on a Mac; the cases of the file system, to be
+    tied to a capability that is shown, as `Swap::bound` does, and not to Linux as a whole; and
+    the two cases with `wasm32-unknown-unknown` of the tests of the flags, which expect that
+    `cargo run` fails for that target: that holds here, where the target is not installed, and
+    was not shown with it installed. `Bench::anonymous` reads `/proc` as well and gives nothing
+    on a Mac; it is a measurement and no check.
 - **0.1.22: workspaces.** A workspace with members answers 501 until then.
 - **Questions about the whole program, found on 2026-12-05.** The delta review asked to go through
   every place that asks the page for a property of the whole program. Besides the allocator,

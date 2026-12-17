@@ -17366,22 +17366,24 @@ fn a_cargo_that_hangs_ends_at_its_own_limit_and_the_next_request_prepares_again(
         started.elapsed() < Duration::from_secs(20),
         "the request waited for the limit of the analysis, not for the one of cargo"
     );
-    let helpers = || -> Vec<String> {
-        orphan
-            .left()
-            .into_iter()
-            .filter(|line| line.contains("/bin/cargo") || line.contains("/bin/sh"))
-            .collect()
-    };
-    let deadline = Instant::now() + Duration::from_secs(5);
-    while !helpers().is_empty() && Instant::now() < deadline {
-        thread::sleep(Duration::from_millis(50));
+    if Orphan::watched() {
+        let helpers = || -> Vec<String> {
+            orphan
+                .left()
+                .into_iter()
+                .filter(|line| line.contains("/bin/cargo") || line.contains("/bin/sh"))
+                .collect()
+        };
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while !helpers().is_empty() && Instant::now() < deadline {
+            thread::sleep(Duration::from_millis(50));
+        }
+        assert_eq!(
+            helpers(),
+            Vec::<String>::new(),
+            "cargo outlived its limit while the server runs"
+        );
     }
-    assert_eq!(
-        helpers(),
-        Vec::<String>::new(),
-        "cargo outlived its limit while the server runs"
-    );
     let ended = live
         .told()
         .matches("ran longer than the limit of 2 s")
@@ -17464,11 +17466,13 @@ fn a_configuration_of_cargo_that_takes_in_other_files_is_refused_before_cargo_re
                 "{case} {kind}: cargo waited at the included file"
             );
             drop(live);
-            assert_eq!(
-                orphan.gone(),
-                Vec::<String>::new(),
-                "{case} {kind}: a process outlived the server"
-            );
+            if Orphan::watched() {
+                assert_eq!(
+                    orphan.gone(),
+                    Vec::<String>::new(),
+                    "{case} {kind}: a process outlived the server"
+                );
+            }
         }
     }
 }
@@ -17548,6 +17552,10 @@ fn a_file_of_cargo_larger_than_the_most_that_is_read_is_refused_and_not_taken_in
             started.elapsed() < Duration::from_secs(5),
             "{case}: the answer took as long as reading the file"
         );
+        #[cfg(not(target_os = "linux"))]
+        eprintln!(
+            "memory part not run on this platform: the peak of the server is read from /proc"
+        );
         #[cfg(target_os = "linux")]
         {
             let status = fs::read_to_string(format!("/proc/{}/status", live.child.id()))
@@ -17620,11 +17628,13 @@ fn a_directory_source_with_what_is_no_file_is_refused_before_cargo_reads_it() {
                 "{case} {relative}: cargo waited at the pipe in the directory source"
             );
             drop(live);
-            assert_eq!(
-                orphan.gone(),
-                Vec::<String>::new(),
-                "{case} {relative}: a process outlived the server"
-            );
+            if Orphan::watched() {
+                assert_eq!(
+                    orphan.gone(),
+                    Vec::<String>::new(),
+                    "{case} {relative}: a process outlived the server"
+                );
+            }
         }
     }
 }
@@ -18954,7 +18964,21 @@ impl Orphan {
         project
     }
 
+    fn watched() -> bool {
+        let watched = cfg!(target_os = "linux");
+        if !watched {
+            eprintln!(
+                "process part not run on this platform: the processes a server leaves are found through /proc"
+            );
+        }
+        watched
+    }
+
     fn left(&self) -> Vec<String> {
+        assert!(
+            fs::read("/proc/self/environ").is_ok(),
+            "the processes of this machine cannot be read through /proc, so this check would hold nothing"
+        );
         let sought = format!("TMPDIR={}", self.marker.display()).into_bytes();
         let own = std::process::id().to_string();
         fs::read_dir("/proc")
