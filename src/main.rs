@@ -12473,6 +12473,7 @@ impl Graph {
         "the library target of the page's package must lie inside its folder";
     const LIBRARYLESS: &'static str = "the page's package has no library target, from which this version takes the settings of the page";
     const ABSOLUTE: &'static str = "a local library is named by an absolute path, and while the interface for programs is on only local libraries named by a path relative to the manifest that names them are prepared";
+    const TWOFOLD: &'static str = "a local library is named by an absolute path in one manifest and by a relative path in another, which is not supported yet: cargo would take the two for different packages in the copy of the project it works on. Name it by a relative path in both";
     const INDIRECT: &'static str = "a local library that neither the package of the page nor another local library uses as a normal dependency is not supported yet";
     const SPREAD: &'static str =
         "a target of a local library lies outside the folder of its package";
@@ -14210,7 +14211,7 @@ impl Crates {
         place: &Path,
         inputs: &Inputs,
         serial: u64,
-    ) -> Result<Scratch, (Trouble, String)> {
+    ) -> Result<(Scratch, Vec<PathBuf>), (Trouble, String)> {
         let shown = root.join(Self::MANIFEST).display().to_string();
         let unwritten = |error: io::Error| {
             let report =
@@ -14234,6 +14235,7 @@ impl Crates {
         let target = Library::target();
         let mut folders = vec![PathBuf::new()];
         let mut findings: Vec<String> = Vec::new();
+        let mut ways: [Vec<PathBuf>; 2] = [Vec::new(), Vec::new()];
         let mut next = 0;
         while let Some(folder) = folders.get(next).cloned() {
             let manifest = inner.join(&folder).join(Self::MANIFEST);
@@ -14315,6 +14317,10 @@ impl Crates {
                         continue;
                     }
                 };
+                let way = usize::from(path.strip_prefix(&inner).is_err());
+                if !failed && Graph::plain(named) && !ways[way].iter().any(|known| known == named) {
+                    ways[way].push(named.to_path_buf());
+                }
                 if !Graph::plain(named) || folders.iter().any(|known| known == named) {
                     continue;
                 }
@@ -14332,6 +14338,9 @@ impl Crates {
                 break;
             }
         }
+        if ways[1].iter().any(|named| ways[0].contains(named)) {
+            findings.push(String::from(Graph::TWOFOLD));
+        }
         for table in Manifest::names(&inputs.manifest, &[&["patch"], &["replace"]]) {
             findings.push(match table == Manifest::UNREAD {
                 true => String::from(
@@ -14345,9 +14354,40 @@ impl Crates {
         findings.sort();
         findings.dedup();
         match findings.is_empty() {
-            true => Ok(scratch),
+            true => Ok((scratch, folders)),
             false => Err((Trouble::Unsupported, Self::refusal(&findings))),
         }
+    }
+
+    fn spare(lock: &[u8], seen: &Json) -> bool {
+        let named: Vec<(String, String)> = Graph::items(Some(seen), "packages")
+            .iter()
+            .map(|package| {
+                (
+                    Graph::text(package.get("name")),
+                    Graph::text(package.get("version")),
+                )
+            })
+            .collect();
+        let quoted = |line: &str, key: &str| {
+            line.strip_prefix(key)
+                .map(|rest| rest.trim().trim_matches('"').to_owned())
+        };
+        let text = String::from_utf8_lossy(lock);
+        let mut lines = text.lines();
+        while let Some(line) = lines.next() {
+            if line.trim() != "[[package]]" {
+                continue;
+            }
+            let name = lines.next().and_then(|line| quoted(line, "name ="));
+            let version = lines.next().and_then(|line| quoted(line, "version ="));
+            if let (Some(name), Some(version)) = (name, version)
+                && !named.contains(&(name, version))
+            {
+                return true;
+            }
+        }
+        false
     }
 
     fn rebuilt(&self, fresh: &Inputs, serial: u64) -> Built {
@@ -14406,6 +14446,7 @@ impl Crates {
         place: &Path,
         copy: &Scratch,
         stale: Option<&[u8]>,
+        sure: bool,
         serial: u64,
     ) -> Result<Option<Inputs>, (Trouble, String)> {
         let lock = root.join(Self::LOCK);
@@ -14418,27 +14459,28 @@ impl Crates {
             );
             (Trouble::Diagnostic, report)
         };
-        match fs::symlink_metadata(&lock) {
-            Ok(found) if found.is_symlink() => {
-                return Err((
+        let writable = || -> Result<(), (Trouble, String)> {
+            match fs::symlink_metadata(&lock) {
+                Ok(found) if found.is_symlink() => Err((
                     Trouble::Unsupported,
                     Self::refusal(&[format!(
                         "{} is a link and does not fit Cargo.toml or leads nowhere: cargo run would write through the link, and Rusterpret neither writes through a link nor replaces one",
                         Self::LOCK
                     )]),
-                ));
-            }
-            Ok(_) if fs::OpenOptions::new().write(true).open(&lock).is_err() => {
-                return Err((
+                )),
+                Ok(_) if fs::OpenOptions::new().write(true).open(&lock).is_err() => Err((
                     Trouble::Diagnostic,
                     format!(
                         "rusterpret: {} does not fit Cargo.toml and may not be written, so cargo run fails at it as well: Permission denied. {}\n",
                         lock.display(),
                         Self::AGAIN
                     ),
-                ));
+                )),
+                _ => Ok(()),
             }
-            _ => {}
+        };
+        if sure {
+            writable()?;
         }
         self.rooted(root, place, serial)?;
         if let Some(stale) = stale {
@@ -14476,6 +14518,9 @@ impl Crates {
         let fresh = Self::regular(&inner.join(Self::LOCK)).map_err(unwritten)?;
         if Some(fresh.as_slice()) == stale {
             return Ok(None);
+        }
+        if !sure {
+            writable()?;
         }
         if Self::regular(&lock).ok().as_deref() != stale {
             return Ok(self.inputs());
@@ -14603,12 +14648,12 @@ impl Crates {
         {
             return failed(trouble, report);
         }
-        let copy = match self.traced(root, &place, inputs, serial) {
-            Ok(copy) => copy,
+        let (copy, named) = match self.traced(root, &place, inputs, serial) {
+            Ok(traced) => traced,
             Err((trouble, report)) => return failed(trouble, report),
         };
         let Some(lock) = &inputs.lock else {
-            let fresh = match self.relocked(root, &place, &copy, None, serial) {
+            let fresh = match self.relocked(root, &place, &copy, None, true, serial) {
                 Ok(Some(fresh)) if fresh.mark != mark => fresh,
                 Ok(_) => {
                     return failed(
@@ -14640,25 +14685,47 @@ impl Crates {
         let seen = match self.metadata(root, &place, &manifest, serial) {
             Ok(seen) => seen,
             Err((trouble, report)) if report.contains(Self::STALE) => {
-                let fresh = match self.relocked(root, &place, &copy, Some(lock.as_slice()), serial)
-                {
-                    Ok(Some(fresh)) if fresh.mark != mark => fresh,
-                    Ok(_) => return failed(trouble, report),
-                    Err((trouble, report)) => return failed(trouble, report),
-                };
+                let fresh =
+                    match self.relocked(root, &place, &copy, Some(lock.as_slice()), true, serial) {
+                        Ok(Some(fresh)) if fresh.mark != mark => fresh,
+                        Ok(_) => return failed(trouble, report),
+                        Err((trouble, report)) => return failed(trouble, report),
+                    };
                 drop(copy);
                 return self.rebuilt(&fresh, serial);
             }
             Err((trouble, report)) => return failed(trouble, report),
         };
+        if Self::spare(lock, &seen) {
+            match self.relocked(root, &place, &copy, Some(lock.as_slice()), false, serial) {
+                Ok(Some(fresh)) if fresh.mark != mark => {
+                    drop(copy);
+                    return self.rebuilt(&fresh, serial);
+                }
+                Ok(_) => {}
+                Err((trouble, report)) => return failed(trouble, report),
+            }
+        }
         drop(copy);
         let real = match Graph::read(&seen, root, root, self.bare) {
             Ok(real) => real,
             Err(findings) => return failed(Trouble::Unsupported, Self::refusal(&findings)),
         };
-        let mark = self.owning(&real, serial).unwrap_or(mark);
-        let failed = |trouble: Trouble, report: String| Built::failed(mark, trouble, report);
         let ground = fs::canonicalize(root).unwrap_or_else(|_| root.clone());
+        let unbuilt: Vec<PathBuf> = named
+            .into_iter()
+            .filter(|folder| !folder.as_os_str().is_empty())
+            .filter(|folder| {
+                real.owned
+                    .iter()
+                    .chain(&real.spare)
+                    .all(|own| own.relative != *folder)
+            })
+            .collect();
+        let mark = self
+            .owning(&real, &ground, &unbuilt, serial)
+            .unwrap_or(mark);
+        let failed = |trouble: Trouble, report: String| Built::failed(mark, trouble, report);
         let mut files: Vec<(PathBuf, Vec<u8>)> = vec![
             (PathBuf::from(Self::MANIFEST), inputs.manifest.clone()),
             (PathBuf::from(Self::LOCK), lock.clone()),
@@ -14682,6 +14749,23 @@ impl Crates {
             for target in &own.targets {
                 files.push((own.relative.join(target), Vec::new()));
             }
+        }
+        for folder in &unbuilt {
+            let mut bytes = Vec::new();
+            let read = Files::bound(&ground, &ground.join(folder).join(Self::MANIFEST))
+                .and_then(|mut file| file.read_to_end(&mut bytes));
+            if let Err(error) = read {
+                return failed(
+                    Trouble::Diagnostic,
+                    format!(
+                        "rusterpret: the manifest of the local library {} cannot be read: {error}. {}\n",
+                        folder.display(),
+                        Self::AGAIN
+                    ),
+                );
+            }
+            files.push((folder.join(Self::MANIFEST), bytes));
+            files.push((folder.join(Self::STAND_IN), Vec::new()));
         }
         let scratch = Scratch(self.copy(&place, serial));
         let laying: Vec<(&Path, &[u8])> = files
@@ -14875,13 +14959,18 @@ impl Crates {
         }
     }
 
-    fn owning(&self, real: &Graph, serial: u64) -> Option<u64> {
+    fn owning(&self, real: &Graph, ground: &Path, unbuilt: &[PathBuf], serial: u64) -> Option<u64> {
         let mut yard = self.yard.lock().unwrap_or_else(PoisonError::into_inner);
         *self.owned.lock().unwrap_or_else(PoisonError::into_inner) = real
             .owned
             .iter()
             .chain(&real.spare)
             .map(|own| own.manifest.clone())
+            .chain(
+                unbuilt
+                    .iter()
+                    .map(|folder| ground.join(folder).join(Self::MANIFEST)),
+            )
             .collect();
         let mark = self.mark()?;
         if let Some(running) = yard
