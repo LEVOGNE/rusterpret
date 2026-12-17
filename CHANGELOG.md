@@ -88,11 +88,12 @@ and tested on Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04), on top of 0.1.20
 
 ### Tests
 
-- The suite has 313 tests where 0.1.20 had 270: 307 run in `quick`, and six are ignored there, which
+- The suite has 314 tests where 0.1.20 had 270: 308 run in `quick`, and six are ignored there, which
   are the benchmark, the endurance run and the four of the cold start. 40 of the new ones are the
   matrix, each beside `cargo run` of a twin of its project; three more hold the lockfile that is
   left alone, the one that may not be written, and the checks of a library that is not built. On the
-  quiet machine `quick` takes about 23 seconds longer for them.
+  quiet machine `quick` takes about 23 seconds longer for them. A further test holds that the build
+  script of a library that is not built runs nowhere.
 - Nine mutations, each built and run against its tests (`research/2026-12-17-0.1.21/mutations.txt`):
   eight turned their tests red. The ninth, to ask cargo also about a crate from a registry the plan
   does not hold, changes no answer and no file, only the time of a start, and is shown by the
@@ -117,7 +118,9 @@ Measured against 0.1.20 as installed from crates.io, with both programs in turn,
 - **Pages answer as in 0.1.20:** an unchanged request 0.172 to 0.193 ms beside 0.162 to 0.189 ms,
   the first request after a change of a page of 196 lines 36.72 to 37.00 ms beside 36.14 to 40.52
   ms. A request stopped by the step limit took about one percent longer, 525.09 to 529.08 ms beside
-  519.88 to 522.57 ms; the source of the interpreter is the same, and the cause was not looked into.
+  519.88 to 522.57 ms; measured again with four programs in turn, a build of 0.1.20 in the checkout
+  is as slow as 0.1.21, and only the program `cargo install` builds is faster: the same source,
+  another program. Which property of that build it is was not determined.
 - **The program is 0.5 percent larger:** 2,406,480 bytes beside 2,395,616 of the build of 0.1.20.
 
 ### Verification of 0.1.21
@@ -157,6 +160,13 @@ both are added here when they are.
   for nothing more; the cold start ran again in `full`. A comparison of an old and a new test under
   load was thrown away once as well: the worktree of the old test prepared its standard library
   during the rounds and ran after the load had ended.
+- **Since 0.1.19 three tests would have passed on a Mac without checking their process part.** They
+  look for the processes a server leaves through `/proc`, found none where there is no `/proc`, and
+  took that for none left. No published run on a Mac counted them as passed, because the checking
+  agent had left them out for another reason; a developer who ran them on a Mac would have seen
+  green without a proof. Found by that agent when it read its exclusions against the tests. Now such
+  a check fails aloud where it cannot look, and a part of a test that does not run on a platform
+  says so.
 
 ## 0.1.20 (2026-12-17)
 

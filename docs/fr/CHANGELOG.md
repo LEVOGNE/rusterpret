@@ -99,12 +99,13 @@ travail sur la 0.1.20 ne dépendent plus du temps. La 0.1.21 est développée et
 
 ### Tests
 
-- La suite compte 313 tests là où la 0.1.20 en comptait 270 : 307 tournent dans `quick`, et six y
+- La suite compte 314 tests là où la 0.1.20 en comptait 270 : 308 tournent dans `quick`, et six y
   sont ignorés, à savoir le benchmark, le test d'endurance et les quatre du démarrage à froid. 40
   des nouveaux sont la matrice, chacun à côté de `cargo run` d'un jumeau de son projet ; trois
   autres fixent le lockfile laissé tel quel, celui qui ne peut pas être écrit et les vérifications
   d'une bibliothèque qui n'est pas compilée. Sur la machine calme, `quick` prend environ 23 secondes
-  de plus pour eux.
+  de plus pour eux. Un autre test fixe que le script de compilation d'une bibliothèque qui n'est pas
+  compilée ne tourne nulle part.
 - Neuf mutations, chacune compilée et lancée contre ses tests
   (`research/2026-12-17-0.1.21/mutations.txt`) : huit ont fait passer leurs tests au rouge. La
   neuvième, interroger cargo aussi pour un crate d'un registre que le plan ne contient pas, ne
@@ -131,8 +132,10 @@ rôle, sur un AMD Ryzen 9 3950X pendant qu'un processus d'un autre utilisateur o
 - **Les pages répondent comme dans la 0.1.20 :** une requête inchangée 0.172 à 0.193 ms contre 0.162
   à 0.189 ms, la première requête après un changement d'une page de 196 lignes 36.72 à 37.00 ms
   contre 36.14 à 40.52 ms. Une requête arrêtée par la limite de pas a pris environ un pour cent de
-  plus, 525.09 à 529.08 ms contre 519.88 à 522.57 ms ; le code source de l'interpréteur est le même,
-  et la cause n'a pas été examinée.
+  plus, 525.09 à 529.08 ms contre 519.88 à 522.57 ms ; mesuré de nouveau avec quatre programmes à
+  tour de rôle, une compilation de la 0.1.20 dans le checkout est aussi lente que la 0.1.21, et seul
+  le programme que construit `cargo install` est plus rapide : le même code source, un autre
+  programme. Quelle propriété de cette compilation est en cause n'a pas été déterminé.
 - **Le programme est plus gros de 0.5 pour cent :** 2,406,480 octets contre 2,395,616 pour la
   compilation de la 0.1.20.
 
@@ -177,6 +180,14 @@ indépendante n'est pas terminée ; les deux seront ajoutées ici.
   démarrage à froid a tourné de nouveau dans `full`. Une comparaison d'un ancien et d'un nouveau
   test sous charge a aussi été jetée une fois : l'arbre de travail de l'ancien test préparait sa
   bibliothèque standard pendant les tours et a tourné quand la charge était déjà terminée.
+- **Depuis la 0.1.19, trois tests auraient réussi sur un Mac sans vérifier leur partie sur les
+  processus.** Ils cherchent les processus que laisse un serveur à travers `/proc`, n'en ont trouvé
+  aucun là où il n'y a pas de `/proc`, et ont pris cela pour « aucun ne reste ». Aucune passe
+  publiée sur un Mac ne les a comptés comme réussis, parce que l'agent qui vérifie les avait laissés
+  de côté pour une autre raison ; un développeur qui les aurait lancés sur un Mac aurait vu du vert
+  sans preuve. Trouvé par cet agent en lisant ses exclusions contre les tests. Désormais une telle
+  vérification échoue à voix haute là où elle ne peut pas regarder, et une partie d'un test qui ne
+  tourne pas sur une plateforme le dit.
 
 ## 0.1.20 (2026-12-17)
 

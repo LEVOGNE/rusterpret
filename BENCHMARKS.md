@@ -83,8 +83,9 @@ Another user's process kept one processor busy during the whole pass, both progr
 lie outside what the other program showed: the request stopped by the step limit, 525.09 to 529.08
 ms with 0.1.21 beside 519.88 to 522.57 ms, about one percent, and one of the three runs of the first
 request of a fresh process, 47.60 ms beside 36.53 to 37.70 ms, while the other two gave 36.21 and
-36.72 ms. The source of the interpreter is the same in both versions; what the one percent comes
-from was not looked into. Every other line overlaps.
+36.72 ms. Measured again with four programs in turn, a build of 0.1.20 in the checkout is as slow as
+0.1.21, and only the program `cargo install` builds is faster: the same source, another program.
+Which property of that build it is was not determined. Every other line overlaps.
 
 | Measurement | Samples per run | 0.1.20 median | 0.1.20 p95 | 0.1.21 median | 0.1.21 p95 |
 | --- | ---: | ---: | ---: | ---: | ---: |

@@ -89,9 +89,10 @@ Der Prozess eines anderen Nutzers belegte während des ganzen Durchgangs einen P
 Programme gleich. Zwei Zeilen liegen außerhalb dessen, was das andere Programm zeigte: die Anfrage,
 die das Schrittlimit beendet, 525.09 bis 529.08 ms mit 0.1.21 neben 519.88 bis 522.57 ms, etwa ein
 Prozent, und einer der drei Läufe der ersten Anfrage eines frischen Prozesses, 47.60 ms neben 36.53
-bis 37.70 ms, während die anderen beiden 36.21 und 36.72 ms ergaben. Der Quelltext des Interpreters
-ist in beiden Versionen derselbe; woher das eine Prozent kommt, wurde nicht untersucht. Jede andere
-Zeile überlappt.
+bis 37.70 ms, während die anderen beiden 36.21 und 36.72 ms ergaben. Noch einmal mit vier Programmen
+im Wechsel gemessen, ist ein Build von 0.1.20 im Checkout so langsam wie 0.1.21, und nur das
+Programm, das `cargo install` baut, ist schneller: dieselbe Quelle, ein anderes Programm. Welche
+Eigenschaft dieses Builds es ist, wurde nicht bestimmt. Jede andere Zeile überlappt.
 
 | Messung | Messwerte pro Lauf | 0.1.20 Median | 0.1.20 p95 | 0.1.21 Median | 0.1.21 p95 |
 | --- | ---: | ---: | ---: | ---: | ---: |

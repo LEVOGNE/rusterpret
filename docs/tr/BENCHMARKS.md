@@ -87,8 +87,10 @@ Başka bir kullanıcının süreci bütün geçiş boyunca bir işlemciyi meşgu
 aynı biçimde. İki satır öteki programın gösterdiğinin dışında kalıyor: adım sınırının durdurduğu
 istek, 0.1.21 ile 525.09 ila 529.08 ms, öteki ile 519.88 ila 522.57 ms, yaklaşık yüzde bir; ve yeni
 bir sürecin ilk isteğinin üç koşusundan biri, 36.53 ila 37.70 ms'ye karşı 47.60 ms, öteki iki koşu
-ise 36.21 ve 36.72 ms verdi. Yorumlayıcının kaynak kodu iki sürümde de aynıdır; bu yüzde birin
-nereden geldiği araştırılmadı. Diğer bütün satırlar örtüşüyor.
+ise 36.21 ve 36.72 ms verdi. Dört programla sırayla yeniden ölçüldüğünde, 0.1.20'nin checkout'taki
+bir derlemesi 0.1.21 kadar yavaştır ve yalnızca `cargo install` uygulamasının derlediği program daha
+hızlıdır: aynı kaynak, başka bir program. Bunun o derlemenin hangi özelliği olduğu belirlenmedi.
+Diğer bütün satırlar örtüşüyor.
 
 | Ölçüm | Çalıştırma başına örnek sayısı | 0.1.20 medyan | 0.1.20 p95 | 0.1.21 medyan | 0.1.21 p95 |
 | --- | ---: | ---: | ---: | ---: | ---: |

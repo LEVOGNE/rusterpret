@@ -98,12 +98,13 @@ und getestet, auf 0.1.20 aufbauend.
 
 ### Tests
 
-- Die Suite hat 313 Tests, wo 0.1.20 270 hatte: 307 laufen in `quick`, und sechs werden dort
+- Die Suite hat 314 Tests, wo 0.1.20 270 hatte: 308 laufen in `quick`, und sechs werden dort
   ignoriert, nämlich der Benchmark, der Dauerlauf und die vier des Kaltstarts. 40 der neuen sind die
   Matrix, jeder neben `cargo run` eines Zwillings seines Projekts; drei weitere halten das Lockfile
   fest, das unberührt bleibt, das, das nicht geschrieben werden darf, und die Prüfungen einer
   Bibliothek, die nicht gebaut wird. Auf der ruhigen Maschine braucht `quick` für sie etwa 23
-  Sekunden länger.
+  Sekunden länger. Ein weiterer Test hält fest, dass das Build-Skript einer Bibliothek, die nicht
+  gebaut wird, nirgends läuft.
 - Neun Mutationen, jede gebaut und gegen ihre Tests gelaufen
   (`research/2026-12-17-0.1.21/mutations.txt`): Acht färbten ihre Tests rot. Die neunte, cargo auch
   bei einem Crate aus einer Registry zu fragen, das der Plan nicht enthält, ändert keine Antwort und
@@ -128,8 +129,10 @@ Tabellen stehen in [`BENCHMARKS.md`](BENCHMARKS.md).
 - **Seiten antworten wie in 0.1.20:** eine unveränderte Anfrage 0.172 bis 0.193 ms neben 0.162 bis
   0.189 ms, die erste Anfrage nach einer Änderung einer Seite von 196 Zeilen 36.72 bis 37.00 ms
   neben 36.14 bis 40.52 ms. Eine Anfrage, die das Schrittlimit beendet, brauchte etwa ein Prozent
-  länger, 525.09 bis 529.08 ms neben 519.88 bis 522.57 ms; der Quelltext des Interpreters ist
-  derselbe, und die Ursache wurde nicht untersucht.
+  länger, 525.09 bis 529.08 ms neben 519.88 bis 522.57 ms; noch einmal mit vier Programmen im
+  Wechsel gemessen, ist ein Build von 0.1.20 im Checkout so langsam wie 0.1.21, und nur das
+  Programm, das `cargo install` baut, ist schneller: dieselbe Quelle, ein anderes Programm. Welche
+  Eigenschaft dieses Builds es ist, wurde nicht bestimmt.
 - **Das Programm ist 0.5 Prozent größer:** 2,406,480 Bytes neben 2,395,616 des Builds von 0.1.20.
 
 ### Überprüfung von 0.1.21
@@ -174,6 +177,13 @@ Prüfung ist nicht abgeschlossen; beides wird hier nachgetragen.
   Auch ein Vergleich eines alten und eines neuen Tests unter Last wurde einmal verworfen: Der
   Arbeitsbaum des alten Tests bereitete während der Runden seine Standardbibliothek vor und lief,
   als die Last schon vorbei war.
+- **Seit 0.1.19 hätten drei Tests auf einem Mac bestanden, ohne ihren Prozessteil zu prüfen.** Sie
+  suchen die Prozesse, die ein Server hinterlässt, über `/proc`, fanden keine, wo es kein `/proc`
+  gibt, und hielten das für „keiner übrig“. Kein veröffentlichter Lauf auf einem Mac zählte sie als
+  bestanden, weil der prüfende Agent sie aus einem anderen Grund ausgelassen hatte; ein Entwickler,
+  der sie auf einem Mac fährt, hätte Grün ohne Nachweis gesehen. Gefunden von diesem Agenten, als er
+  seine Ausschlüsse gegen die Tests las. Jetzt scheitert eine solche Prüfung laut, wo sie nicht
+  nachsehen kann, und ein Teil eines Tests, der auf einer Plattform nicht läuft, sagt das.
 
 ## 0.1.20 (2026-12-17)
 

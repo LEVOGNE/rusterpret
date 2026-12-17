@@ -90,9 +90,11 @@ tour de rôle. Le processus d'un autre utilisateur a occupé un processeur penda
 la même façon pour les deux programmes. Deux lignes sortent de ce que l'autre programme a montré :
 la requête arrêtée par la limite de pas, 525.09 à 529.08 ms avec la 0.1.21 contre 519.88 à 522.57
 ms, environ un pour cent, et l'une des trois passes de la première requête d'un processus neuf,
-47.60 ms contre 36.53 à 37.70 ms, alors que les deux autres ont donné 36.21 et 36.72 ms. Le code
-source de l'interpréteur est le même dans les deux versions ; d'où vient ce un pour cent n'a pas été
-examiné. Toutes les autres lignes se recouvrent.
+47.60 ms contre 36.53 à 37.70 ms, alors que les deux autres ont donné 36.21 et 36.72 ms. Mesuré de
+nouveau avec quatre programmes à tour de rôle, une compilation de la 0.1.20 dans le checkout est
+aussi lente que la 0.1.21, et seul le programme que construit `cargo install` est plus rapide : le
+même code source, un autre programme. Quelle propriété de cette compilation est en cause n'a pas été
+déterminé. Toutes les autres lignes se recouvrent.
 
 | Mesure | Échantillons par exécution | Médiane 0.1.20 | 0.1.20 p95 | Médiane 0.1.21 | 0.1.21 p95 |
 | --- | ---: | ---: | ---: | ---: | ---: |

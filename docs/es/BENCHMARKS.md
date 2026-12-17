@@ -85,9 +85,10 @@ por turnos. El proceso de otro usuario mantuvo ocupado un procesador durante tod
 para ambos programas. Dos líneas quedan fuera de lo que mostró el otro programa: la petición
 detenida por el límite de pasos, 525.09 a 529.08 ms con la 0.1.21 frente a 519.88 a 522.57 ms, en
 torno a un uno por ciento, y una de las tres ejecuciones de la primera petición de un proceso nuevo,
-47.60 ms frente a 36.53 a 37.70 ms, mientras las otras dos dieron 36.21 y 36.72 ms. El código fuente
-del intérprete es el mismo en ambas versiones; de dónde viene ese uno por ciento no se investigó.
-Todas las demás líneas se solapan.
+47.60 ms frente a 36.53 a 37.70 ms, mientras las otras dos dieron 36.21 y 36.72 ms. Medido de nuevo
+con cuatro programas por turnos, una compilación de la 0.1.20 en el checkout es tan lenta como la
+0.1.21, y solo el programa que compila `cargo install` es más rápido: el mismo código fuente, otro
+programa. Qué propiedad de esa compilación es no se determinó. Todas las demás líneas se solapan.
 
 | Medición | Muestras por ejecución | Mediana 0.1.20 | 0.1.20 p95 | Mediana 0.1.21 | 0.1.21 p95 |
 | --- | ---: | ---: | ---: | ---: | ---: |

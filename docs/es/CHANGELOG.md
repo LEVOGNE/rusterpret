@@ -94,11 +94,13 @@ se desarrolla y se prueba en Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04), s
 
 ### Pruebas
 
-- La suite tiene 313 pruebas donde la 0.1.20 tenía 270: 307 corren en `quick`, y seis se ignoran
+- La suite tiene 314 pruebas donde la 0.1.20 tenía 270: 308 corren en `quick`, y seis se ignoran
   allí, que son el benchmark, la prueba de resistencia y las cuatro del arranque en frío. 40 de las
   nuevas son la matriz, cada una junto a `cargo run` de un gemelo de su proyecto; tres más fijan el
   lockfile que se deja como está, el que no puede escribirse y las comprobaciones de una biblioteca
-  que no se compila. En la máquina tranquila `quick` tarda unos 23 segundos más por ellas.
+  que no se compila. En la máquina tranquila `quick` tarda unos 23 segundos más por ellas. Otra
+  prueba fija que el script de compilación de una biblioteca que no se compila no corre en ningún
+  sitio.
 - Nueve mutaciones, cada una compilada y ejecutada contra sus pruebas
   (`research/2026-12-17-0.1.21/mutations.txt`): ocho pusieron en rojo sus pruebas. La novena,
   preguntar a cargo también por un crate de un registro que el plan no contiene, no cambia ninguna
@@ -124,8 +126,10 @@ AMD Ryzen 9 3950X mientras un proceso de otro usuario ocupaba un procesador; las
 - **Las páginas responden como en la 0.1.20:** una petición sin cambios 0.172 a 0.193 ms frente a
   0.162 a 0.189 ms, la primera petición tras un cambio de una página de 196 líneas 36.72 a 37.00 ms
   frente a 36.14 a 40.52 ms. Una petición detenida por el límite de pasos tardó en torno a un uno
-  por ciento más, 525.09 a 529.08 ms frente a 519.88 a 522.57 ms; el código fuente del intérprete es
-  el mismo, y la causa no se investigó.
+  por ciento más, 525.09 a 529.08 ms frente a 519.88 a 522.57 ms; medido de nuevo con cuatro
+  programas por turnos, una compilación de la 0.1.20 en el checkout es tan lenta como la 0.1.21, y
+  solo el programa que compila `cargo install` es más rápido: el mismo código fuente, otro programa.
+  Qué propiedad de esa compilación es no se determinó.
 - **El programa es un 0.5 por ciento mayor:** 2,406,480 bytes frente a 2,395,616 de la compilación
   de la 0.1.20.
 
@@ -170,6 +174,13 @@ ha terminado; ambas se añaden aquí cuando lo estén.
   desechó una vez una comparación de una prueba antigua y una nueva bajo carga: el árbol de trabajo
   de la prueba antigua preparó su biblioteca estándar durante las rondas y corrió cuando la carga ya
   había terminado.
+- **Desde la 0.1.19 tres pruebas habrían pasado en un Mac sin comprobar su parte de procesos.**
+  Buscan los procesos que deja un servidor a través de `/proc`, no encontraron ninguno donde no hay
+  `/proc`, y lo tomaron por «no queda ninguno». Ninguna ejecución publicada en un Mac las contó como
+  superadas, porque el agente que comprueba las había omitido por otro motivo; un desarrollador que
+  las ejecutara en un Mac habría visto verde sin prueba. Lo encontró ese agente al leer sus
+  exclusiones contra las pruebas. Ahora una comprobación así falla en voz alta donde no puede mirar,
+  y una parte de una prueba que no corre en una plataforma lo dice.
 
 ## 0.1.20 (2026-12-17)
 

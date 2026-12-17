@@ -92,11 +92,12 @@ Ubuntu 26.04) geliştirilir ve test edilir.
 
 ### Testler
 
-- Pakette 313 test var; 0.1.20'de 270 vardı: 307'si `quick` içinde çalışır, altısı orada yok
+- Pakette 314 test var; 0.1.20'de 270 vardı: 308'si `quick` içinde çalışır, altısı orada yok
   sayılır; bunlar benchmark, dayanıklılık koşusu ve soğuk başlangıcın dört testidir. Yenilerin 40'ı
   matristir, her biri projesinin bir ikizinin `cargo run` sonucunun yanında; üçü daha, olduğu gibi
   bırakılan lockfile'ı, yazılamayan lockfile'ı ve derlenmeyen bir kütüphanenin denetimlerini
-  sabitler. Sakin makinede `quick` onlar için yaklaşık 23 saniye daha uzun sürer.
+  sabitler. Sakin makinede `quick` onlar için yaklaşık 23 saniye daha uzun sürer. Bir test daha,
+  derlenmeyen bir kütüphanenin derleme betiğinin hiçbir yerde çalışmadığını sabitler.
 - Dokuz mutasyon, her biri derlenip kendi testlerine karşı çalıştırıldı
   (`research/2026-12-17-0.1.21/mutations.txt`): sekizi testlerini kırmızıya çevirdi. Dokuzuncusu,
   planın içermediği bir kayıt deposu crate'i için de cargo'ya sormak, hiçbir yanıtı ve hiçbir
@@ -122,8 +123,10 @@ kullanıcının bir süreci bir işlemciyi tutarken bir AMD Ryzen 9 3950X üzeri
 - **Sayfalar 0.1.20'deki gibi yanıt verir:** değişmemiş bir istek 0.162 ila 0.189 ms'ye karşı 0.172
   ila 0.193 ms, 196 satırlık bir sayfanın değişmesinden sonraki ilk istek 36.14 ila 40.52 ms'ye
   karşı 36.72 ila 37.00 ms. Adım sınırının durdurduğu bir istek yaklaşık yüzde bir daha uzun sürdü,
-  519.88 ila 522.57 ms'ye karşı 525.09 ila 529.08 ms; yorumlayıcının kaynak kodu aynıdır ve nedeni
-  araştırılmadı.
+  519.88 ila 522.57 ms'ye karşı 525.09 ila 529.08 ms; dört programla sırayla yeniden ölçüldüğünde,
+  0.1.20'nin checkout'taki bir derlemesi 0.1.21 kadar yavaştır ve yalnızca `cargo install`
+  uygulamasının derlediği program daha hızlıdır: aynı kaynak, başka bir program. Bunun o derlemenin
+  hangi özelliği olduğu belirlenmedi.
 - **Program yüzde 0.5 daha büyük:** 0.1.20 derlemesinin 2,395,616 baytına karşı 2,406,480 bayt.
 
 ### 0.1.21'in doğrulanması
@@ -164,6 +167,13 @@ tamamlandığında buraya eklenir.
   hiçbir şey için sayılmaz; soğuk başlangıç `full` içinde yeniden çalıştı. Eski ve yeni bir testin
   yük altındaki bir karşılaştırması da bir kez atıldı: eski testin çalışma ağacı turlar sırasında
   standart kütüphanesini hazırladı ve yük bittikten sonra çalıştı.
+- **0.1.19'dan beri üç test, bir Mac'te süreç bölümünü denetlemeden geçerdi.** Bir sunucunun
+  bıraktığı süreçleri `/proc` üzerinden ararlar; `/proc` olmayan yerde hiçbirini bulamadılar ve bunu
+  “hiçbiri kalmadı” saydılar. Yayımlanmış hiçbir Mac koşusu onları geçti diye saymadı, çünkü
+  denetleyen ajan onları başka bir nedenle dışarıda bırakmıştı; onları bir Mac'te çalıştıran bir
+  geliştirici kanıt olmadan yeşil görürdü. Bunu o ajan, dışarıda bıraktıklarını testlere karşı
+  okurken buldu. Artık böyle bir denetim bakamadığı yerde yüksek sesle başarısız olur ve bir testin
+  bir platformda çalışmayan bölümü bunu söyler.
 
 ## 0.1.20 (2026-12-17)
 
