@@ -23729,17 +23729,45 @@ impl Tangle {
 fn a_lockfile_that_names_a_package_for_another_target_is_not_written_anew() {
     use std::os::unix::fs::{MetadataExt, PermissionsExt};
     let dependencies = "\n[dependencies]\na = { path = \"a\" }\n\n[target.'cfg(windows)'.dependencies]\nw = { path = \"w\" }\n";
-    for (way, options, mode) in [
-        ("plain", &[][..], 0o644),
-        ("interface", &["--api"][..], 0o644),
-        ("shut", &[][..], 0o444),
+    let registry = "\n[dependencies]\na = { path = \"a\" }\n\n[target.'cfg(windows)'.dependencies]\nrusterpret-test-outer = \"0.1\"\n";
+    for (way, options, mode, dependencies, named) in [
+        ("plain", &[][..], 0o644, dependencies, "name = \"w\""),
+        (
+            "interface",
+            &["--api"][..],
+            0o644,
+            dependencies,
+            "name = \"w\"",
+        ),
+        ("shut", &[][..], 0o444, dependencies, "name = \"w\""),
+        (
+            "crate",
+            &[][..],
+            0o644,
+            registry,
+            "name = \"rusterpret-test-inner\"",
+        ),
+        (
+            "crate-interface",
+            &["--api"][..],
+            0o644,
+            registry,
+            "name = \"rusterpret-test-inner\"",
+        ),
+        (
+            "crate-shut",
+            &[][..],
+            0o444,
+            registry,
+            "name = \"rusterpret-test-inner\"",
+        ),
     ] {
         let project = Tangle::project(&format!("tangle-lock-kept-{way}"), dependencies, None);
         project.locked();
         let lock = project.site.join("Cargo.lock");
         fs::set_permissions(&lock, fs::Permissions::from_mode(mode)).expect("the mode");
         let before = fs::read_to_string(&lock).expect("the lockfile cargo wrote");
-        assert!(before.contains("name = \"w\""), "{before}");
+        assert!(before.contains(named), "{before}");
         let entry = fs::metadata(&lock).expect("the lockfile");
         let live = project.serve(options, &Project::TOKEN);
         let reply = live.get("/");
@@ -23879,4 +23907,28 @@ fn a_library_named_for_another_target_passes_the_checks_of_one_that_is_built() {
             assert!(reply.body.contains(reason), "{case} {way}: {}", reply.body);
         }
     }
+}
+
+#[test]
+fn tangle_a_crate_named_for_another_target_with_a_crate_of_its_own_leaves_the_lockfile_when_it_goes()
+ {
+    Tangle {
+        name: "38",
+        files: &[
+            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\na = { path = \"a\" }\n\n[target.'cfg(windows)'.dependencies]\nrusterpret-test-outer = \"0.1\"\n"),
+            ("index.rs", Tangle::ASKING),
+            ("src/main.rs", Tangle::MAIN),
+            ("rust-toolchain.toml", "[toolchain]\nchannel = \"nightly-2026-11-14\"\n"),
+            ("a/Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n"),
+            ("a/src/lib.rs", Tangle::VALUE),
+        ],
+        changes: &[
+            ("a/src/lib.rs", "pub fn value() -> i32 {\n    2\n}\n"),
+            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\na = { path = \"a\" }\n"),
+        ],
+        settings: &[],
+        ways: &[("plain", None), ("interface", None)],
+        apple: &[],
+    }
+    .held();
 }
