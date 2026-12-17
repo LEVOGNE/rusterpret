@@ -13020,6 +13020,7 @@ struct Crates {
     above: Vec<PathBuf>,
     limit: Duration,
     owned: Mutex<Vec<PathBuf>>,
+    noticed: Mutex<Vec<PathBuf>>,
     unwrapped: Mutex<bool>,
     plain: Arc<Built>,
     yard: Mutex<Yard>,
@@ -13084,6 +13085,7 @@ impl Crates {
     const STALE: &'static str = "Cargo.lock does not fit Cargo.toml";
     const SETTING: &'static str = "--cargo-limit";
     const LARGEST: u64 = 16 * 1024 * 1024;
+    const SOURCES: &'static str = "src";
     const CHECKSUMS: &'static str = ".cargo-checksum.json";
     const MISSING: u8 = 0;
     const FILE: u8 = 1;
@@ -13167,6 +13169,7 @@ impl Crates {
             above,
             limit,
             owned: Mutex::default(),
+            noticed: Mutex::default(),
             unwrapped: Mutex::default(),
             plain: Arc::new(Built::plain()),
             yard: Mutex::default(),
@@ -13400,7 +13403,12 @@ impl Crates {
             path.hash(&mut hasher);
             Self::sorted(path, &mut hasher);
         }
-        for path in &self.above {
+        let noticed = self
+            .noticed
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone();
+        for path in noticed.iter().chain(&self.above) {
             path.hash(&mut hasher);
             match fs::metadata(path) {
                 Ok(found) => {
@@ -14447,7 +14455,11 @@ impl Crates {
                     findings.push(String::from(Graph::DOTTED));
                     continue;
                 }
-                noticed.push(real.join(Self::MANIFEST));
+                noticed.extend([
+                    real.clone(),
+                    real.join(Self::SOURCES),
+                    real.join(Self::MANIFEST),
+                ]);
                 let absent = Files::stat(&ground, &real.join(Self::MANIFEST)).is_err();
                 if wild && absent {
                     match Self::strayed(&ground, &folder) {
@@ -14468,8 +14480,13 @@ impl Crates {
             true => 0,
             false => folders.len(),
         };
+        let mut told: Vec<PathBuf> = Vec::new();
         while let Some(folder) = folders.get(next).cloned() {
             let manifest = inner.join(&folder).join(Self::MANIFEST);
+            if told.contains(&manifest) {
+                next += 1;
+                continue;
+            }
             let named = manifest.display().to_string();
             let asked = [
                 "metadata",
@@ -14534,15 +14551,17 @@ impl Crates {
                         return Err((Trouble::Unsupported, Self::refusal(&[finding])));
                     }
                 }
-                let package = Graph::items(described.as_ref(), "packages")
-                    .iter()
-                    .find(|package| {
-                        Path::new(&Graph::text(package.get("manifest_path"))) == manifest
-                    });
-                for dependency in Graph::items(package, "dependencies") {
-                    if let Some(path) = dependency.get("path").and_then(Json::as_text) {
-                        paths.push(PathBuf::from(path));
+                for package in Graph::items(described.as_ref(), "packages") {
+                    let own = PathBuf::from(Graph::text(package.get("manifest_path")));
+                    if own != manifest && !own.starts_with(&inner) {
+                        continue;
                     }
+                    for dependency in Graph::items(Some(package), "dependencies") {
+                        if let Some(path) = dependency.get("path").and_then(Json::as_text) {
+                            paths.push(PathBuf::from(path));
+                        }
+                    }
+                    told.push(own);
                 }
                 next += 1;
             }
@@ -15025,7 +15044,7 @@ impl Crates {
             })
             .collect();
         let mark = self
-            .owning(&real, &ground, &unbuilt, &noticed, serial)
+            .owning(&real, &ground, &unbuilt, serial)
             .unwrap_or(mark);
         let failed = |trouble: Trouble, report: String| Built::failed(mark, trouble, report);
         let mut files: Vec<(PathBuf, Vec<u8>)> = vec![
@@ -15267,17 +15286,13 @@ impl Crates {
     }
 
     fn noticing(&self, noticed: &[PathBuf], serial: u64) -> Option<u64> {
-        if noticed.is_empty() {
-            return None;
-        }
         let mut yard = self.yard.lock().unwrap_or_else(PoisonError::into_inner);
         {
-            let mut owned = self.owned.lock().unwrap_or_else(PoisonError::into_inner);
-            for path in noticed {
-                if !owned.contains(path) {
-                    owned.push(path.clone());
-                }
+            let mut held = self.noticed.lock().unwrap_or_else(PoisonError::into_inner);
+            if held.is_empty() && noticed.is_empty() {
+                return None;
             }
+            *held = noticed.to_vec();
         }
         let mark = self.mark()?;
         if let Some(running) = yard
@@ -15290,26 +15305,28 @@ impl Crates {
         Some(mark)
     }
 
-    fn owning(
-        &self,
-        real: &Graph,
-        ground: &Path,
-        unbuilt: &[PathBuf],
-        noticed: &[PathBuf],
-        serial: u64,
-    ) -> Option<u64> {
+    fn owning(&self, real: &Graph, ground: &Path, unbuilt: &[PathBuf], serial: u64) -> Option<u64> {
         let mut yard = self.yard.lock().unwrap_or_else(PoisonError::into_inner);
+        let noticed = self
+            .noticed
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone();
         *self.owned.lock().unwrap_or_else(PoisonError::into_inner) = real
             .owned
             .iter()
-            .chain(&real.spare)
             .map(|own| own.manifest.clone())
             .chain(
-                unbuilt
+                real.spare
                     .iter()
-                    .map(|folder| ground.join(folder).join(Self::MANIFEST)),
+                    .map(|own| own.manifest.clone())
+                    .chain(
+                        unbuilt
+                            .iter()
+                            .map(|folder| ground.join(folder).join(Self::MANIFEST)),
+                    )
+                    .filter(|manifest| !noticed.contains(manifest)),
             )
-            .chain(noticed.iter().cloned())
             .collect();
         let mark = self.mark()?;
         if let Some(running) = yard
