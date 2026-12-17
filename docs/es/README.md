@@ -112,13 +112,13 @@ Rust está instalado:
 
 ```console
 $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools --component rust-src
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.19
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.20
 ```
 
-`rusterpret --version` o `-V` muestra la versión instalada, por ejemplo `rusterpret 0.1.19`; hasta
+`rusterpret --version` o `-V` muestra la versión instalada, por ejemplo `rusterpret 0.1.20`; hasta
 la 0.1.17 mostraba en su lugar la ayuda de uso.
 
-Rusterpret 0.1.19 está probado en Linux sobre x86_64. Sus pruebas se ejecutan también con la
+Rusterpret 0.1.20 está probado en Linux sobre x86_64. Sus pruebas se ejecutan también con la
 biblioteca estándar de macOS con Apple Silicon, interpretada en Linux. En un MacBook con Apple M5
 Max y macOS 27.0.1, el agente «Rusterpret Debugger» instaló la 0.1.7 con el instalador de este
 README, tomado de la etiqueta `v0.1.7`, sirvió la primera página y su cambio, y ejecutó las pruebas:
@@ -171,7 +171,7 @@ Inicia Rusterpret con él:
 
 ```console
 $ rusterpret serve hello.rs
-rusterpret 0.1.19 serving hello.rs
+rusterpret 0.1.20 serving hello.rs
 http://127.0.0.1:8787/
 ```
 
@@ -603,7 +603,7 @@ $ cd research/2026-12-04-first-crate/project
 $ rusterpret serve
 rusterpret: preparing the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project with cargo ...
 prepared the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project in 336 ms (ready: strsim 0.11.1)
-rusterpret 0.1.19 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
+rusterpret 0.1.20 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
 http://127.0.0.1:8787/
 $ curl http://127.0.0.1:8787/
 1
@@ -660,26 +660,25 @@ configuración.
 
 **En quién confía esto.** Sin la interfaz para programas, Rusterpret prepara las dependencias con la
 misma confianza que tu propio `cargo build`: con tu entorno y tu configuración de cargo, que todavía
-puede fijar `[patch]`, `[source]`, `paths`, `include` y `build-dir` para la preparación. Los valores
-de `[env]` no llegan al análisis de una página ni de una biblioteca: un nombre de `[env]` por el que
-una página o biblioteca pregunta con `env!` u `option_env!` se responde con 501, y mientras la
-interfaz está activa falta, como con `rustc` solo, para que ninguna respuesta diga a un programa qué
-nombres fija tu configuración. Mientras la interfaz
-está activa, protege contra lo que puede escribir un programa que la maneja o una página, es decir,
-los archivos sin punto de la carpeta servida: pueden escribir `Cargo.toml`, pero ninguna carpeta
-`.cargo`, cargo no recibe más entorno que `PATH`, `HOME` y `TMPDIR`, y se rechaza un ajuste de
-`[unstable]` que no sea verdadero o falso. El mensaje de cargo no llega entonces ni a la respuesta
-ni al registro de la interfaz, porque cargo cita los archivos que lee, también un `Cargo.toml` fuera
-de la carpeta servida que nombra una dependencia de ruta; la respuesta nombra el tipo de fallo y el
-archivo de la carpeta de caché donde encuentras el mensaje. Con `--api` o `rusterpret mcp` el
-servidor no arranca cuando la carpeta servida está dentro de su carpeta de caché, o su carpeta de
-caché dentro de la carpeta servida bajo un primer nombre sin punto; bajo un primer nombre con punto,
-como `.cache` cuando sirves tu carpeta personal, la caché queda fuera del alcance de la interfaz y
-de una página. Tampoco arranca cuando la ruta de su carpeta de caché pasa por una carpeta o un
-enlace de la parte visible de la carpeta servida, porque un programa podría decidir entonces dónde
-pone la caché el siguiente arranque. Fija entonces `RUSTERPRET_CACHE`. Una sesión del playground no
-prepara dependencias y responde a un `Cargo.toml` que allí no se admite. Un servidor que sirve un
-solo archivo no lee ningún `Cargo.toml`.
+puede fijar `[patch]`, `[source]`, `paths`, `include` y `build-dir` para la preparación. Sin la
+interfaz, un nombre de `[env]` llega a una página o a una biblioteca que pregunta por él con `env!`
+u `option_env!`, como de forma nativa. Mientras la interfaz está activa falta, como con `rustc`
+solo, para que ninguna respuesta diga a un programa qué nombres fija tu configuración. Mientras la
+interfaz está activa, protege contra lo que puede escribir un programa que la maneja o una página,
+es decir, los archivos sin punto de la carpeta servida: pueden escribir `Cargo.toml`, pero ninguna
+carpeta `.cargo`, cargo no recibe más entorno que `PATH`, `HOME` y `TMPDIR`, y se rechaza un ajuste
+de `[unstable]` que no sea verdadero o falso. El mensaje de cargo no llega entonces ni a la
+respuesta ni al registro de la interfaz, porque cargo cita los archivos que lee, también un
+`Cargo.toml` fuera de la carpeta servida que nombra una dependencia de ruta; la respuesta nombra el
+tipo de fallo y el archivo de la carpeta de caché donde encuentras el mensaje. Con `--api` o
+`rusterpret mcp` el servidor no arranca cuando la carpeta servida está dentro de su carpeta de
+caché, o su carpeta de caché dentro de la carpeta servida bajo un primer nombre sin punto; bajo un
+primer nombre con punto, como `.cache` cuando sirves tu carpeta personal, la caché queda fuera del
+alcance de la interfaz y de una página. Tampoco arranca cuando la ruta de su carpeta de caché pasa
+por una carpeta o un enlace de la parte visible de la carpeta servida, porque un programa podría
+decidir entonces dónde pone la caché el siguiente arranque. Fija entonces `RUSTERPRET_CACHE`. Una
+sesión del playground no prepara dependencias y responde a un `Cargo.toml` que allí no se admite. Un
+servidor que sirve un solo archivo no lee ningún `Cargo.toml`.
 
 ## Tus propias bibliotecas
 
@@ -763,19 +762,23 @@ tiene un script de compilación, no actúa sobre la página y se deja en paz, co
 Lo que responde 501, todavía no admitido: un workspace con miembros, una biblioteca a la que se
 llega por un enlace dentro de la carpeta servida, una biblioteca nombrada con una ruta absoluta
 mientras la interfaz para programas está activada y, como antes, una biblioteca con un script de
-compilación o una que es una macro procedimental, porque cargo o el compilador ejecutarían su
-código de forma nativa. Una ruta que sale de la carpeta servida, directamente o por un enlace, se
-rechaza antes de que cargo abra nada allí. Mientras la interfaz para programas está activada,
-también se rechaza una biblioteca debajo de un nombre con punto, y un rechazo no nombra ningún
-paquete de una biblioteca local. Una página o una biblioteca que pregunta con `env!` u
-`option_env!` por una variable que cargo fija para un paquete, como `CARGO_PKG_NAME`, o sin la
-interfaz por un nombre de `[env]` de la configuración de cargo, recibe un 501 que nombra la
-variable. Los flags para el compilador también reciben un 501, con el nombre del ajuste:
-`build.rustflags` o `target.<…>.rustflags` en una configuración de cargo, `RUSTFLAGS` y sus
-parientes en el entorno del servidor, y un `build.target` para otra máquina. Lo mismo vale para
-`[lints]` en el `Cargo.toml` del proyecto o de una biblioteca que compila, cuyos niveles todavía no
-se aplican, y para `[patch]` y `[replace]` en un `Cargo.toml` o una configuración de cargo, que se
-rechazan antes de que cargo abra el lugar que nombran.
+compilación o una que es una macro procedimental, porque cargo o el compilador ejecutarían su código
+de forma nativa. Una ruta que sale de la carpeta servida, directamente o por un enlace, se rechaza
+antes de que cargo abra nada allí. Mientras la interfaz para programas está activada, también se
+rechaza una biblioteca debajo de un nombre con punto, y un rechazo no nombra ningún paquete de una
+biblioteca local. Una página o una biblioteca que pregunta con `env!` u `option_env!` por una
+variable que cargo fija para un paquete, como `CARGO_PKG_NAME`, recibe el valor que le da `cargo
+run`, y sin la interfaz también un nombre de `[env]` de la configuración de cargo; una variable que
+cargo y la toolchain fijan para la propia compilación, como `LD_LIBRARY_PATH`, recibe un 501 que la
+nombra. Desde la 0.1.20 diez flags para el compilador se toman como los toma `cargo run`, de
+`build.rustflags` o `target.<…>.rustflags` en una configuración de cargo y de `RUSTFLAGS` y sus
+parientes en el entorno del servidor: `--cfg`, `--check-cfg`, los niveles de lint `-A`, `-W`, `-D`,
+`-F` y `--force-warn`, `--cap-lints`, `-C overflow-checks` y `-C debug-assertions`. Todo otro flag
+recibe un 501 que nombra el ajuste y el flag, igual que un `build.target` para otra máquina y,
+mientras la interfaz está activada, todo flag en el entorno del servidor. Los niveles de `[lints]`
+en el `Cargo.toml` del proyecto o de una biblioteca que compila se aplican como los aplica `cargo
+run`. `[patch]` y `[replace]` en un `Cargo.toml` o una configuración de cargo se rechazan antes de
+que cargo abra el lugar que nombran.
 
 Una biblioteca compilada antes y reutilizada trae sus advertencias en cada preparación, en
 `diagnostics` y en el registro del servidor, como `cargo run` las muestra cada vez, y los límites de
@@ -795,7 +798,7 @@ escribiendo Rust normal. Cada petición ejecuta código que ha pasado por el par
 de tipos real y el borrow checker real. Y la distancia entre una idea y un resultado visible se reduce
 a guardar y recargar. Un visitante no necesita nada más que un navegador.
 
-Esta es la versión 0.1.19. La 0.0.1 fue el primer camino completo desde un archivo `.rs` real hasta
+Esta es la versión 0.1.20. La 0.0.1 fue el primer camino completo desde un archivo `.rs` real hasta
 una respuesta en el navegador, para una parte deliberadamente diminuta del lenguaje. La 0.0.2 hizo
 que ese camino fuera correcto y fiable. La 0.0.3 ejecutó por primera vez Rust normal: tus propios
 tipos de datos, módulos y la biblioteca estándar. La 0.1.0 fue la primera versión con un hito
@@ -846,12 +849,12 @@ en `.init_array`, el ensamblador, un nombre de símbolo fijo o una biblioteca na
 no nombra. Sigue siendo una herramienta de desarrollo para una sola máquina, y la lista de lo que
 todavía no puede ejecutar está más abajo.
 
-## Qué puede ejecutar la 0.1.19
+## Qué puede ejecutar la 0.1.20
 
-Rusterpret 0.1.19 interpreta Rust normal. Una página es un archivo `.rs` con los módulos que
+Rusterpret 0.1.20 interpreta Rust normal. Una página es un archivo `.rs` con los módulos que
 declara.
 
-| Área | Admitido en la 0.1.19 |
+| Área | Admitido en la 0.1.20 |
 | --- | --- |
 | Tipos | todos los tipos enteros, `f32`, `f64`, `bool`, `char`, tuplas, arrays, slices, `&str`, referencias, punteros crudos, punteros a función hechos a partir de funciones y de closures |
 | Tus propios tipos | structs, enums con datos, unions, bloques `impl`, traits con métodos por defecto, tipos y constantes asociados, genéricos, objetos trait (`dyn`), sobrecarga de operadores, `Drop` |
@@ -1193,7 +1196,7 @@ La API está desactivada hasta que la activas:
 
 ```console
 $ RUSTERPRET_TOKEN=my-secret rusterpret serve ./site --api
-rusterpret 0.1.19 serving /home/you/site
+rusterpret 0.1.20 serving /home/you/site
 http://127.0.0.1:8787/
 api http://127.0.0.1:8787/.rusterpret/api and mcp http://127.0.0.1:8787/.rusterpret/mcp, token from RUSTERPRET_TOKEN
 ```
@@ -1268,11 +1271,10 @@ activa, con `--api` o con `rusterpret mcp`:
   otro archivo, el compilador notifica que no pudo leerlo, también cuando un enlace dentro de la
   carpeta lleva hasta él, y el diagnóstico termina con los archivos que no se leyeron. Los fuentes de
   la biblioteca estándar siguen siendo legibles, porque los diagnósticos los citan,
-- el análisis se ejecuta con un entorno vacío, así que `option_env!` no encuentra nada y `env!` no
-  compila. Un nombre que fija `[env]` de una configuración de cargo no es una excepción: allí no
-  está fijado, y la respuesta es la de cualquier otro nombre. En un proyecto, una variable de la
-  lista propia de cargo, como `CARGO_PKG_NAME`, se responde en ambos modos con un 501 que la nombra,
-  y sin la interfaz también un nombre de `[env]`,
+- el análisis de un archivo suelto se ejecuta con un entorno vacío, así que `option_env!` no
+  encuentra nada y `env!` no compila. En un proyecto se ejecuta con las variables que cargo da al
+  paquete, como `CARGO_PKG_NAME`, y nada más del entorno: un nombre que fija `[env]` de una
+  configuración de cargo no está fijado allí, y la respuesta es la de cualquier otro nombre,
 - una página en ejecución solo alcanza con `std::fs` esos mismos archivos: únicamente el archivo
   servido cuando se sirve un solo archivo y, en otro caso, ninguna ruta con una parte que empiece por
   un punto. Otra ruta termina la petición con 501, igual que una ruta fuera de la carpeta, y lo
@@ -1302,7 +1304,7 @@ ejecuta el comando, como con `serve`.
 
 ```console
 $ rusterpret playground
-rusterpret 0.1.19 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
+rusterpret 0.1.20 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
 http://127.0.0.1:8787/
 previews at http://127.0.0.1:41873/.rusterpret/preview/
 isolation: none. Every session is a process of this user, so this is for development only
@@ -1353,7 +1355,7 @@ acortadas.
 
 Lee esto antes de mostrar un playground a otra persona.
 
-En la 0.1.19 **el sistema operativo no separa nada**. Cada sesión es un proceso del usuario que
+En la 0.1.20 **el sistema operativo no separa nada**. Cada sesión es un proceso del usuario que
 inició el playground, con los derechos de ese usuario. Lo que mantiene una página dentro de su
 sesión es el propio Rusterpret, con las comprobaciones de
 [la interfaz](#qué-puede-leer-una-página-mientras-la-interfaz-está-activa): una página se compila
@@ -1452,7 +1454,7 @@ componentes adicionales. El instalador se encarga de ello. Los detalles:
 | Espacio en disco | 1.0 GB para la toolchain en macOS, 1.5 GB en Linux, y 100 MB para la biblioteca estándar preparada |
 | Carpeta de caché | `~/.cache/rusterpret` en Linux, `~/Library/Caches/rusterpret` en macOS, o la carpeta indicada en `RUSTERPRET_CACHE` |
 | Enlazador | el enlazador del sistema: en macOS el de las Command Line Tools de Xcode (`xcode-select --install`), en Linux un compilador de C `cc` (en Debian y Ubuntu, el de `build-essential`) |
-| Plataforma probada | 0.0.2 a 0.1.19: Ubuntu 26.04 sobre x86_64 (`x86_64-unknown-linux-gnu`). Desde la 0.1.7 las pruebas se ejecutan allí también con la biblioteca estándar de `aarch64-apple-darwin`, interpretada en Linux. 0.1.7 a 0.1.11, el código de la 0.1.12 y de la 0.1.13 antes de su publicación, y la sección para asistentes de la 0.1.14 antes de unirse al playground: comprobados a mano en macOS 27.0.1 con Apple M5 Max (`aarch64-apple-darwin`). 0.0.1: macOS 27 con Apple Silicon |
+| Plataforma probada | 0.0.2 a 0.1.20: Ubuntu 26.04 sobre x86_64 (`x86_64-unknown-linux-gnu`). Desde la 0.1.7 las pruebas se ejecutan allí también con la biblioteca estándar de `aarch64-apple-darwin`, interpretada en Linux. 0.1.7 a 0.1.11, el código de la 0.1.12 y de la 0.1.13 antes de su publicación, y la sección para asistentes de la 0.1.14 antes de unirse al playground: comprobados a mano en macOS 27.0.1 con Apple M5 Max (`aarch64-apple-darwin`). 0.0.1: macOS 27 con Apple Silicon |
 
 El programa compilado encuentra las bibliotecas del compilador de esa toolchain mediante un rpath que
 establece `build.rs`, así que la toolchain debe seguir instalada. Tu toolchain normal de Rust no se
@@ -1475,14 +1477,14 @@ trabajo.
 ## Qué se ejecutó realmente
 
 Todos los comandos de esta tabla se ejecutaron en la máquina de pruebas con Linux sobre el código
-final de la 0.1.19, antes de publicarla. Esa máquina mantiene libre el puerto 8787 para otros
+final de la 0.1.20, antes de publicarla. Esa máquina mantiene libre el puerto 8787 para otros
 trabajos, así que cada `serve` y cada `mcp` con puerto se ejecutaron allí con otro puerto, y cada
 `curl` consultó ese puerto:
 
 | Comando | Resultado |
 | --- | --- |
 | `rustup toolchain install` en la copia de trabajo | instala `nightly-2026-11-14` con los componentes de `rust-toolchain.toml` |
-| `cargo build --release` | 11.59 s desde un directorio target limpio con una carga de 0.9, medido para la 0.1.17 y no de nuevo desde entonces; binario de 2,291,920 bytes con el código final de la 0.1.19 |
+| `cargo build --release` | 11.59 s desde un directorio target limpio con una carga de 0.9, medido para la 0.1.17 y no de nuevo desde entonces; binario de 2,291,920 bytes con el código final de la 0.1.20 |
 | `cargo run --release -- serve ./examples/calculator.rs` | sirve en `127.0.0.1` y responde `16` |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | lo mismo, sin cargo |
 | `cargo install --path . --root <directory>` y después `rusterpret serve ./examples/calculator.rs` | el comando instalado sirve en `127.0.0.1` y responde `16` |
@@ -1580,7 +1582,7 @@ Este README, el registro de cambios y los benchmarks se mantienen en seis idioma
 español, francés, turco y árabe. Los mensajes del propio programa y los diagnósticos del compilador
 están en inglés.
 
-## Límites conocidos de la 0.1.19
+## Límites conocidos de la 0.1.20
 
 - Dos puntos de entrada por página, `run` para `GET` y `post` para un formulario. Una página elige su
   estado y una cabecera `Location`, ninguna otra cabecera y ninguna cookie. Un formulario se lee como
@@ -1598,13 +1600,11 @@ están en inglés.
   línea que dice cuánto se omitió.
 - Un parámetro de `run` o `post` de un tipo entero de 128 bits, o de tipo `&mut str`, termina la
   petición con 501.
-- La página de un proyecto y sus bibliotecas locales las compila Rusterpret, no cargo, y dos cosas
-  que cargo da a un crate todavía no las alcanzan. Los flags para el compilador no se aplican: un
-  proyecto cuya configuración de cargo fija `rustflags`, o cuyo servidor se ejecuta con
-  `RUSTFLAGS`, recibe un 501 que nombra el ajuste, donde la 0.1.17 respondía 200 con `cfg!(fast)`
-  falso. Y los niveles de `[lints]` no se aplican: un `Cargo.toml` con `[lints]` recibe un 501,
-  donde la 0.1.17 respondía 200 para una página que cargo detiene con el lint. Una versión
-  posterior toma ambos de las llamadas al compilador que hace el propio cargo.
+- La página de un proyecto y sus bibliotecas locales las compila Rusterpret, no cargo, con los
+  ajustes que cargo les da en sus propias llamadas al compilador. De los flags para el compilador se
+  toman diez, véase [Tus propias bibliotecas](#tus-propias-bibliotecas); un proyecto que fija otro
+  recibe un 501 que lo nombra, y lo mismo todo flag en el entorno del servidor mientras la interfaz
+  está activa.
 - Una página solo alcanza los archivos dentro de la carpeta servida y, mientras la interfaz para
   programas está activa, solo los que alcanza la interfaz. Cada ruta se usa a través de carpetas
   abiertas, en las llamadas de una página, en las operaciones de la interfaz, en la entrega de un
@@ -1680,13 +1680,12 @@ están en inglés.
   un primer nombre sin punto, como `~/Library/Caches/rusterpret` en macOS cuando se sirve la propia
   carpeta personal; `RUSTERPRET_CACHE` nombra entonces otra carpeta. Lo que cargo comprobó se queda
   en la carpeta de caché, en una carpeta por proyecto. Nada de esto se ha ejecutado en un Mac.
-- Tres cosas que cargo da a un paquete de forma nativa todavía no llegan a una página ni a una
-  biblioteca local: los niveles de `[lints]` en `Cargo.toml` y los rustflags de una configuración
-  de cargo y del entorno, cada uno de los cuales rechaza el proyecto con 501 y su nombre; y el
-  entorno que cargo fija para un paquete, como `CARGO_PKG_NAME`, y los nombres de `[env]` de su
-  configuración, a los que `env!` y `option_env!` responden con 501 en un proyecto;
-  mientras la interfaz está activa, un nombre de `[env]` falta en su lugar. Una versión posterior
-  toma los tres de las propias llamadas de cargo al compilador.
+- Desde la 0.1.20 una página y una biblioteca local reciben de las propias llamadas de cargo al
+  compilador lo que cargo da a un paquete de forma nativa: los niveles de `[lints]` en `Cargo.toml`,
+  diez flags para el compilador de una configuración de cargo y del entorno, y el entorno que cargo
+  fija para un paquete, como `CARGO_PKG_NAME`. Un nombre de `[env]` de su configuración llega al
+  código sin la interfaz y falta mientras está activa. Un flag fuera de los diez rechaza el proyecto
+  con 501 y su nombre.
 - Cuando `Cargo.lock` falta o no encaja con `Cargo.toml`, por ejemplo después de cambiar la
   versión de una biblioteca local, Rusterpret lo escribe como `cargo run`, sin la red. Cuando el
   lockfile necesita un paquete que no está en el cargo home, responde 500, nombra
@@ -1718,7 +1717,7 @@ están en inglés.
   Tampoco decide nada un `Cargo.toml` por encima de la caché: el proyecto auxiliar de la
   preparación es un workspace propio, y un proyecto cuya copia en la caché tomaría como miembro un
   workspace superior se responde con 501.
-- `[lints]`, `[patch]` y `[replace]` se encuentran por las cabeceras de las tablas y las claves del
+- `[patch]` y `[replace]` se encuentran por las cabeceras de las tablas y las claves del
   `Cargo.toml`, en cualquier escritura, no buscando la palabra: una dependencia que se llama ella
   misma `patch`, `replace` o `lints` funciona. Un `Cargo.toml` cuya forma Rusterpret no puede seguir
   se rechaza.

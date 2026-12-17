@@ -113,13 +113,13 @@ da ist:
 
 ```console
 $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools --component rust-src
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.19
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.20
 ```
 
-`rusterpret --version` oder `-V` gibt die installierte Version aus, etwa `rusterpret 0.1.19`; bis
+`rusterpret --version` oder `-V` gibt die installierte Version aus, etwa `rusterpret 0.1.20`; bis
 0.1.17 gab es stattdessen die Aufrufhilfe aus.
 
-Rusterpret 0.1.19 ist unter Linux auf x86_64 getestet. Seine Tests laufen auch mit der
+Rusterpret 0.1.20 ist unter Linux auf x86_64 getestet. Seine Tests laufen auch mit der
 Standardbibliothek von macOS auf Apple Silicon, unter Linux interpretiert. Auf einem MacBook mit
 Apple M5 Max und macOS 27.0.1 hat der Agent „Rusterpret Debugger“ 0.1.7 mit dem Installer dieses
 README installiert, genommen vom Tag `v0.1.7`, die erste Seite und ihre Änderung ausgeliefert und
@@ -175,7 +175,7 @@ Starte Rusterpret damit:
 
 ```console
 $ rusterpret serve hello.rs
-rusterpret 0.1.19 serving hello.rs
+rusterpret 0.1.20 serving hello.rs
 http://127.0.0.1:8787/
 ```
 
@@ -615,7 +615,7 @@ $ cd research/2026-12-04-first-crate/project
 $ rusterpret serve
 rusterpret: preparing the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project with cargo ...
 prepared the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project in 336 ms (ready: strsim 0.11.1)
-rusterpret 0.1.19 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
+rusterpret 0.1.20 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
 http://127.0.0.1:8787/
 $ curl http://127.0.0.1:8787/
 1
@@ -674,28 +674,27 @@ Konfiguration wird nicht verwendet.
 
 **Wem das vertraut.** Ohne die Schnittstelle für Programme bereitet Rusterpret die Abhängigkeiten
 mit demselben Vertrauen vor wie dein eigenes `cargo build`: mit deiner Umgebung und deiner
-Konfiguration von cargo, die weiterhin `[patch]`, `[source]`, `paths`, `include` und `build-dir`
-für die Vorbereitung setzen kann. Die Werte von `[env]` erreichen die Analyse einer Seite oder einer
-Bibliothek nicht: Ein Name aus `[env]`, nach dem eine Seite oder Bibliothek mit `env!` oder
-`option_env!` fragt, wird mit 501 beantwortet, und solange die Schnittstelle eingeschaltet ist,
-fehlt er, wie mit `rustc` allein, damit keine Antwort einem Programm sagt, welche Namen deine
-Konfiguration setzt. Solange die Schnittstelle eingeschaltet ist, schützt es gegen das, was ein
-Programm, das sie steuert, oder eine Seite schreiben kann, also die Dateien ohne Punkt im
-ausgelieferten Ordner: Sie können `Cargo.toml` schreiben, aber keinen Ordner `.cargo`, cargo bekommt
-keine Umgebung außer `PATH`, `HOME` und `TMPDIR`, und eine Einstellung von `[unstable]`, die nicht
-wahr oder falsch ist, wird abgelehnt. Die Meldung von cargo erreicht dann weder die Antwort noch das
-Protokoll der Schnittstelle, weil cargo die Dateien zitiert, die es liest, auch eine `Cargo.toml`
-außerhalb des ausgelieferten Ordners, die eine Pfad-Abhängigkeit nennt; die Antwort nennt die Art
-des Fehlers und die Datei im Cache-Ordner, in der du die Meldung findest. Mit `--api` oder
-`rusterpret mcp` startet der Server nicht, wenn der ausgelieferte Ordner in seinem Cache-Ordner
-liegt oder sein Cache-Ordner im ausgelieferten Ordner unter einem ersten Namen ohne Punkt; unter
-einem ersten Namen mit Punkt, wie `.cache`, wenn du deinen Home-Ordner auslieferst, bleibt der Cache
-außer Reichweite der Schnittstelle und einer Seite. Er startet auch nicht, wenn der Pfad seines
-Cache-Ordners durch einen Ordner oder einen Link im sichtbaren Teil des ausgelieferten Ordners
-führt, weil ein Programm dann bestimmen könnte, wohin der nächste Start den Cache legt. Setze dann
-`RUSTERPRET_CACHE`. Eine Sitzung des Playgrounds bereitet keine Abhängigkeiten vor und beantwortet
-eine `Cargo.toml` als dort nicht unterstützt. Ein Server, der eine einzelne Datei ausliefert, liest
-keine `Cargo.toml`.
+Konfiguration von cargo, die weiterhin `[patch]`, `[source]`, `paths`, `include` und `build-dir` für
+die Vorbereitung setzen kann. Ohne die Schnittstelle erreicht ein Name aus `[env]` eine Seite oder
+eine Bibliothek, die mit `env!` oder `option_env!` danach fragt, wie nativ. Solange die
+Schnittstelle eingeschaltet ist, fehlt er, wie mit `rustc` allein, damit keine Antwort einem
+Programm sagt, welche Namen deine Konfiguration setzt. Solange die Schnittstelle eingeschaltet ist,
+schützt es gegen das, was ein Programm, das sie steuert, oder eine Seite schreiben kann, also die
+Dateien ohne Punkt im ausgelieferten Ordner: Sie können `Cargo.toml` schreiben, aber keinen Ordner
+`.cargo`, cargo bekommt keine Umgebung außer `PATH`, `HOME` und `TMPDIR`, und eine Einstellung von
+`[unstable]`, die nicht wahr oder falsch ist, wird abgelehnt. Die Meldung von cargo erreicht dann
+weder die Antwort noch das Protokoll der Schnittstelle, weil cargo die Dateien zitiert, die es
+liest, auch eine `Cargo.toml` außerhalb des ausgelieferten Ordners, die eine Pfad-Abhängigkeit
+nennt; die Antwort nennt die Art des Fehlers und die Datei im Cache-Ordner, in der du die Meldung
+findest. Mit `--api` oder `rusterpret mcp` startet der Server nicht, wenn der ausgelieferte Ordner
+in seinem Cache-Ordner liegt oder sein Cache-Ordner im ausgelieferten Ordner unter einem ersten
+Namen ohne Punkt; unter einem ersten Namen mit Punkt, wie `.cache`, wenn du deinen Home-Ordner
+auslieferst, bleibt der Cache außer Reichweite der Schnittstelle und einer Seite. Er startet auch
+nicht, wenn der Pfad seines Cache-Ordners durch einen Ordner oder einen Link im sichtbaren Teil des
+ausgelieferten Ordners führt, weil ein Programm dann bestimmen könnte, wohin der nächste Start den
+Cache legt. Setze dann `RUSTERPRET_CACHE`. Eine Sitzung des Playgrounds bereitet keine
+Abhängigkeiten vor und beantwortet eine `Cargo.toml` als dort nicht unterstützt. Ein Server, der
+eine einzelne Datei ausliefert, liest keine `Cargo.toml`.
 
 ## Eigene Bibliotheken
 
@@ -779,21 +778,25 @@ unberührt lässt.
 
 Was mit 501 antwortet, noch nicht unterstützt: ein Workspace mit Mitgliedern, eine Bibliothek, die
 über einen Link innerhalb des ausgelieferten Ordners erreicht wird, eine Bibliothek, die ein
-absoluter Pfad nennt, solange die Schnittstelle für Programme eingeschaltet ist, und wie bisher
-eine Bibliothek mit einem Build-Skript oder eine, die ein prozedurales Makro ist, weil cargo oder
-der Compiler ihren Code nativ ausführen würden. Ein Pfad, der aus dem ausgelieferten Ordner
-hinausführt, direkt oder über einen Link, wird abgelehnt, bevor cargo dort etwas öffnet. Solange
-die Schnittstelle für Programme eingeschaltet ist, wird auch eine Bibliothek unter einem Namen mit
-Punkt abgelehnt, und eine Ablehnung nennt kein Paket einer lokalen Bibliothek. Eine Seite oder eine
+absoluter Pfad nennt, solange die Schnittstelle für Programme eingeschaltet ist, und wie bisher eine
+Bibliothek mit einem Build-Skript oder eine, die ein prozedurales Makro ist, weil cargo oder der
+Compiler ihren Code nativ ausführen würden. Ein Pfad, der aus dem ausgelieferten Ordner hinausführt,
+direkt oder über einen Link, wird abgelehnt, bevor cargo dort etwas öffnet. Solange die
+Schnittstelle für Programme eingeschaltet ist, wird auch eine Bibliothek unter einem Namen mit Punkt
+abgelehnt, und eine Ablehnung nennt kein Paket einer lokalen Bibliothek. Eine Seite oder eine
 Bibliothek, die mit `env!` oder `option_env!` nach einer Variablen fragt, die cargo für ein Paket
-setzt, wie `CARGO_PKG_NAME`, oder ohne Schnittstelle nach einem Namen aus `[env]` der
-Konfiguration von cargo, bekommt eine 501, die die Variable nennt. Flags für den Compiler bekommen
-ebenfalls eine 501, mit dem Namen der Einstellung: `build.rustflags` oder `target.<…>.rustflags` in
-einer Konfiguration von cargo, `RUSTFLAGS` und seine Verwandten in der Umgebung des Servers und ein
-`build.target` für eine andere Maschine. Dasselbe gilt für `[lints]` in der `Cargo.toml` des
-Projekts oder einer Bibliothek, die es kompiliert, deren Stufen noch nicht angewandt werden, und für
-`[patch]` und `[replace]` in einer `Cargo.toml` oder einer Konfiguration von cargo, die abgelehnt
-werden, bevor cargo den Ort öffnet, den sie nennen.
+setzt, wie `CARGO_PKG_NAME`, bekommt den Wert, den `cargo run` ihr gibt, und ohne Schnittstelle auch
+einen Namen aus `[env]` der Konfiguration von cargo; eine Variable, die cargo und die Toolchain für
+den Bau selbst setzen, wie `LD_LIBRARY_PATH`, bekommt eine 501, die sie nennt. Seit 0.1.20 werden
+zehn Flags für den Compiler so übernommen, wie `cargo run` sie übernimmt, aus `build.rustflags` oder
+`target.<…>.rustflags` in einer Konfiguration von cargo und aus `RUSTFLAGS` und seinen Verwandten in
+der Umgebung des Servers: `--cfg`, `--check-cfg`, die Lint-Stufen `-A`, `-W`, `-D`, `-F` und
+`--force-warn`, `--cap-lints`, `-C overflow-checks` und `-C debug-assertions`. Jedes andere Flag
+bekommt eine 501, die die Einstellung und das Flag nennt, ebenso ein `build.target` für eine andere
+Maschine und, solange die Schnittstelle eingeschaltet ist, jedes Flag in der Umgebung des Servers.
+Die Stufen von `[lints]` in der `Cargo.toml` des Projekts oder einer Bibliothek, die es kompiliert,
+gelten so, wie `cargo run` sie anwendet. `[patch]` und `[replace]` in einer `Cargo.toml` oder einer
+Konfiguration von cargo werden abgelehnt, bevor cargo den Ort öffnet, den sie nennen.
 
 Eine früher übersetzte und übernommene Bibliothek bringt ihre Warnungen bei jeder Vorbereitung mit,
 in `diagnostics` und im Protokoll des Servers, wie `cargo run` sie jedes Mal zeigt, und die Grenzen
@@ -814,7 +817,7 @@ Typprüfung und den echten Borrow-Checker durchlaufen hat. Und der Weg von einer
 Ergebnis schrumpft auf einmal Speichern und einmal Neuladen. Ein Besucher braucht nichts als einen
 Browser.
 
-Das ist Version 0.1.19. 0.0.1 war der erste vollständige Weg von einer echten `.rs`-Datei zu einer
+Das ist Version 0.1.20. 0.0.1 war der erste vollständige Weg von einer echten `.rs`-Datei zu einer
 Antwort im Browser, für einen bewusst winzigen Teil der Sprache. 0.0.2 machte diesen Weg korrekt und
 verlässlich. 0.0.3 führte zum ersten Mal gewöhnliches Rust aus: deine eigenen Datentypen, Module und
 die Standardbibliothek. 0.1.0 war die erste Version mit einem belegten Meilenstein: Ihre Arithmetik
@@ -867,12 +870,12 @@ Symbolnamen oder eine native Bibliothek, die die Toolchain nicht nennt. Es ist w
 Entwicklungswerkzeug für eine einzelne Maschine, und die Liste dessen, was es noch nicht ausführen
 kann, steht weiter unten.
 
-## Was 0.1.19 ausführen kann
+## Was 0.1.20 ausführen kann
 
-Rusterpret 0.1.19 interpretiert gewöhnliches Rust. Eine Seite ist eine `.rs`-Datei mit den Modulen,
+Rusterpret 0.1.20 interpretiert gewöhnliches Rust. Eine Seite ist eine `.rs`-Datei mit den Modulen,
 die sie deklariert.
 
-| Bereich | In 0.1.19 unterstützt |
+| Bereich | In 0.1.20 unterstützt |
 | --- | --- |
 | Typen | alle Ganzzahltypen, `f32`, `f64`, `bool`, `char`, Tupel, Arrays, Slices, `&str`, Referenzen, rohe Zeiger, Funktionszeiger aus Funktionen und aus Closures |
 | Eigene Typen | Structs, Enums mit Daten, Unions, `impl`-Blöcke, Traits mit Standardmethoden, assoziierte Typen und Konstanten, Generics, Trait-Objekte (`dyn`), Operatorüberladung, `Drop` |
@@ -1221,7 +1224,7 @@ Die API ist aus, bis du sie einschaltest:
 
 ```console
 $ RUSTERPRET_TOKEN=my-secret rusterpret serve ./site --api
-rusterpret 0.1.19 serving /home/you/site
+rusterpret 0.1.20 serving /home/you/site
 http://127.0.0.1:8787/
 api http://127.0.0.1:8787/.rusterpret/api and mcp http://127.0.0.1:8787/.rusterpret/mcp, token from RUSTERPRET_TOKEN
 ```
@@ -1297,11 +1300,11 @@ Schnittstelle eingeschaltet ist, mit `--api` oder mit `rusterpret mcp`, gilt des
   jede andere Datei meldet der Compiler, dass er sie nicht lesen konnte, auch wenn ein Link im Ordner
   dorthin führt, und die Diagnose endet mit den Dateien, die nicht gelesen wurden. Die Quellen der
   Standardbibliothek bleiben lesbar, weil Diagnosen sie zitieren.
-- Die Analyse läuft mit einer leeren Umgebung, `option_env!` findet also nichts, und `env!`
-  kompiliert nicht. Ein Name, den `[env]` einer Konfiguration von cargo setzt, ist keine Ausnahme:
-  Er ist dort nicht gesetzt, und die Antwort ist die für jeden anderen Namen. In einem Projekt wird
-  eine Variable aus cargos eigener Liste, wie `CARGO_PKG_NAME`, in beiden Lagen mit einer 501
-  beantwortet, die sie nennt, und ohne Schnittstelle auch ein Name aus `[env]`.
+- Die Analyse einer einzelnen Datei läuft mit einer leeren Umgebung, `option_env!` findet also
+  nichts, und `env!` kompiliert nicht. In einem Projekt läuft sie mit den Variablen, die cargo dem
+  Paket gibt, wie `CARGO_PKG_NAME`, und sonst nichts aus der Umgebung: Ein Name, den `[env]` einer
+  Konfiguration von cargo setzt, ist dort nicht gesetzt, und die Antwort ist die für jeden anderen
+  Namen.
 - Eine laufende Seite erreicht mit `std::fs` nur dieselben Dateien: nur die ausgelieferte Datei, wenn
   eine einzelne Datei ausgeliefert wird, und sonst keinen Pfad mit einem Teil, der mit einem Punkt
   beginnt. Ein anderer Pfad beendet die Anfrage mit 501, wie ein Pfad außerhalb des Ordners, und
@@ -1331,7 +1334,7 @@ wie bei `serve`.
 
 ```console
 $ rusterpret playground
-rusterpret 0.1.19 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
+rusterpret 0.1.20 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
 http://127.0.0.1:8787/
 previews at http://127.0.0.1:41873/.rusterpret/preview/
 isolation: none. Every session is a process of this user, so this is for development only
@@ -1383,7 +1386,7 @@ Die Sitzung und der Schlüssel einer Vorschau sind je 32 Hexadezimalziffern und 
 
 Lies das, bevor du einen Playground jemand anderem zeigst.
 
-In 0.1.19 **grenzt das Betriebssystem nichts ab**. Jede Sitzung ist ein Prozess des Benutzers, der
+In 0.1.20 **grenzt das Betriebssystem nichts ab**. Jede Sitzung ist ein Prozess des Benutzers, der
 den Playground gestartet hat, mit dessen Rechten. Was eine Seite in ihrer Sitzung hält, ist
 Rusterpret selbst, mit den Prüfungen
 [der Schnittstelle](#was-eine-seite-lesen-kann-solange-die-schnittstelle-eingeschaltet-ist): Eine
@@ -1486,7 +1489,7 @@ zusätzlichen Komponenten. Der Installer kümmert sich darum. Die Einzelheiten:
 | Speicherplatz | 1.0 GB für die Toolchain unter macOS, 1.5 GB unter Linux, und 100 MB für die vorbereitete Standardbibliothek |
 | Cache-Ordner | `~/.cache/rusterpret` unter Linux, `~/Library/Caches/rusterpret` unter macOS oder der in `RUSTERPRET_CACHE` genannte Ordner |
 | Linker | der Linker des Systems: unter macOS aus den Command Line Tools von Xcode (`xcode-select --install`), unter Linux ein C-Compiler `cc` (unter Debian und Ubuntu aus `build-essential`) |
-| Getestete Plattform | 0.0.2 bis 0.1.19: Ubuntu 26.04 auf x86_64 (`x86_64-unknown-linux-gnu`). Seit 0.1.7 laufen die Tests dort auch mit der Standardbibliothek von `aarch64-apple-darwin`, unter Linux interpretiert. 0.1.7 bis 0.1.11, der Code von 0.1.12 und von 0.1.13 vor ihrer Veröffentlichung und der Abschnitt für Assistenten von 0.1.14 vor seiner Zusammenführung mit dem Playground: von Hand geprüft unter macOS 27.0.1 auf Apple M5 Max (`aarch64-apple-darwin`). 0.0.1: macOS 27 auf Apple Silicon |
+| Getestete Plattform | 0.0.2 bis 0.1.20: Ubuntu 26.04 auf x86_64 (`x86_64-unknown-linux-gnu`). Seit 0.1.7 laufen die Tests dort auch mit der Standardbibliothek von `aarch64-apple-darwin`, unter Linux interpretiert. 0.1.7 bis 0.1.11, der Code von 0.1.12 und von 0.1.13 vor ihrer Veröffentlichung und der Abschnitt für Assistenten von 0.1.14 vor seiner Zusammenführung mit dem Playground: von Hand geprüft unter macOS 27.0.1 auf Apple M5 Max (`aarch64-apple-darwin`). 0.0.1: macOS 27 auf Apple Silicon |
 
 Das gebaute Programm findet die Compiler-Bibliotheken dieser Toolchain über einen rpath, den `build.rs`
 setzt. Die Toolchain muss deshalb installiert bleiben. Deine normale Rust-Toolchain wird nicht
@@ -1507,7 +1510,7 @@ was gebraucht wird. `cargo install --path .` installiert den Befehl `rusterpret`
 
 ## Was tatsächlich ausgeführt wurde
 
-Jeder Befehl in dieser Tabelle wurde auf der Linux-Testmaschine mit dem endgültigen Code von 0.1.19
+Jeder Befehl in dieser Tabelle wurde auf der Linux-Testmaschine mit dem endgültigen Code von 0.1.20
 ausgeführt, bevor die Version veröffentlicht wurde. Diese Maschine hält den Port 8787 für andere
 Arbeit frei, deshalb liefen jedes `serve` und jedes `mcp` mit einem Port dort mit einem anderen
 Port, und jedes `curl` fragte diesen Port ab:
@@ -1515,7 +1518,7 @@ Port, und jedes `curl` fragte diesen Port ab:
 | Befehl | Ergebnis |
 | --- | --- |
 | `rustup toolchain install` im Checkout | installiert `nightly-2026-11-14` mit den Komponenten aus `rust-toolchain.toml` |
-| `cargo build --release` | 11.59 s bei leerem Target-Verzeichnis bei einer Last von 0.9, gemessen für 0.1.17 und seitdem nicht erneut; Binärdatei von 2,291,920 Bytes mit dem endgültigen Code von 0.1.19 |
+| `cargo build --release` | 11.59 s bei leerem Target-Verzeichnis bei einer Last von 0.9, gemessen für 0.1.17 und seitdem nicht erneut; Binärdatei von 2,291,920 Bytes mit dem endgültigen Code von 0.1.20 |
 | `cargo run --release -- serve ./examples/calculator.rs` | Server läuft auf `127.0.0.1` und antwortet `16` |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | dasselbe, ohne cargo |
 | `cargo install --path . --root <directory>`, danach `rusterpret serve ./examples/calculator.rs` | der installierte Befehl läuft als Server auf `127.0.0.1` und antwortet `16` |
@@ -1612,7 +1615,7 @@ Dieses README, das Changelog und die Benchmarks werden in sechs Sprachen gepfleg
 Spanisch, Französisch, Türkisch und Arabisch. Die Meldungen des Programms selbst und die Diagnosen des
 Compilers sind englisch.
 
-## Bekannte Grenzen von 0.1.19
+## Bekannte Grenzen von 0.1.20
 
 - Zwei Einstiegspunkte pro Seite, `run` für `GET` und `post` für ein Formular. Eine Seite wählt ihren
   Status und eine `Location`, aber keine anderen Header und keine Cookies. Ein Formular wird als
@@ -1630,14 +1633,11 @@ Compilers sind englisch.
   viel weggelassen wurde.
 - Ein Parameter von `run` oder `post` eines 128-Bit-Ganzzahltyps oder vom Typ `&mut str` beendet die
   Anfrage mit 501.
-- Die Seite eines Projekts und ihre lokalen Bibliotheken übersetzt Rusterpret, nicht cargo, und
-  zwei Dinge, die cargo einem Crate gibt, erreichen sie noch nicht. Flags für den Compiler werden
-  nicht angewandt: Ein Projekt, dessen Konfiguration von cargo `rustflags` setzt oder dessen Server
-  mit `RUSTFLAGS` läuft, bekommt eine 501, die die Einstellung nennt, wo 0.1.17 mit 200 und
-  `cfg!(fast)` falsch antwortete. Und die Stufen von `[lints]` werden nicht angewandt: Eine
-  `Cargo.toml` mit `[lints]` bekommt eine 501, wo 0.1.17 mit 200 antwortete, für eine Seite, die
-  cargo mit dem Lint anhält. Eine spätere Version nimmt beides aus den Aufrufen des Compilers, die
-  cargo selbst macht.
+- Die Seite eines Projekts und ihre lokalen Bibliotheken übersetzt Rusterpret, nicht cargo, mit den
+  Einstellungen, die cargo ihnen in seinen eigenen Aufrufen des Compilers gibt. Von den Flags für
+  den Compiler werden zehn übernommen, siehe [Eigene Bibliotheken](#eigene-bibliotheken); ein
+  Projekt, das ein anderes setzt, bekommt eine 501, die es nennt, und ebenso jedes Flag in der
+  Umgebung des Servers, solange die Schnittstelle eingeschaltet ist.
 - Eine Seite erreicht nur die Dateien unterhalb des ausgelieferten Ordners, und solange die
   Schnittstelle für Programme eingeschaltet ist, nur die, die die Schnittstelle erreicht. Jeder Pfad
   wird über offene Ordner verwendet, von den Aufrufen einer Seite, von den Operationen der
@@ -1720,13 +1720,12 @@ Compilers sind englisch.
   unter macOS, wenn der Home-Ordner selbst ausgeliefert wird; `RUSTERPRET_CACHE` nennt dann einen
   anderen Ordner. Was cargo geprüft hat, bleibt im Cache-Ordner, in einem Ordner je Projekt. Nichts
   davon ist auf einem Mac gelaufen.
-- Drei Dinge, die cargo einem Paket nativ gibt, erreichen eine Seite oder eine lokale Bibliothek
-  noch nicht: die Stufen von `[lints]` in `Cargo.toml` und die rustflags einer Konfiguration von
-  cargo und der Umgebung, die das Projekt jeweils mit 501 und ihrem Namen ablehnen; und die
-  Umgebung, die cargo für ein Paket setzt, wie `CARGO_PKG_NAME`, und die Namen von `[env]` seiner
-  Konfiguration, die `env!` und `option_env!` in einem Projekt mit 501 beantworten; solange die
-  Schnittstelle eingeschaltet ist, fehlt ein Name von `[env]` stattdessen. Eine spätere Version
-  holt alle drei aus cargos eigenen Aufrufen des Compilers.
+- Seit 0.1.20 bekommen eine Seite und eine lokale Bibliothek aus cargos eigenen Aufrufen des
+  Compilers, was cargo einem Paket nativ gibt: die Stufen von `[lints]` in `Cargo.toml`, zehn Flags
+  für den Compiler aus einer Konfiguration von cargo und aus der Umgebung und die Umgebung, die
+  cargo für ein Paket setzt, wie `CARGO_PKG_NAME`. Ein Name von `[env]` seiner Konfiguration
+  erreicht den Code ohne Schnittstelle und fehlt, solange sie eingeschaltet ist. Ein Flag außerhalb
+  der zehn lehnt das Projekt mit 501 und seinem Namen ab.
 - Wenn `Cargo.lock` fehlt oder nicht zu `Cargo.toml` passt, etwa nachdem sich die Version einer
   lokalen Bibliothek geändert hat, schreibt Rusterpret die Datei wie `cargo run`, ohne das Netz.
   Braucht das Lockfile ein Paket, das nicht im cargo-Home liegt, antwortet es mit 500, nennt
@@ -1758,10 +1757,10 @@ Compilers sind englisch.
   über dem keine Konfiguration von cargo liegt. Auch eine `Cargo.toml` über dem Cache bestimmt
   nichts: Das Hilfsprojekt der Vorbereitung ist ein eigener Workspace, und ein Projekt, dessen
   Kopie im Cache ein Workspace darüber als Mitglied nähme, wird mit 501 beantwortet.
-- `[lints]`, `[patch]` und `[replace]` werden an den Köpfen der Tabellen und den Schlüsseln der
-  `Cargo.toml` gefunden, in jeder Schreibweise, nicht durch eine Suche nach dem Wort: Eine
-  Abhängigkeit, die selbst `patch`, `replace` oder `lints` heißt, läuft. Eine `Cargo.toml`, deren
-  Form Rusterpret nicht folgen kann, wird abgelehnt.
+- `[patch]` und `[replace]` werden an den Köpfen der Tabellen und den Schlüsseln der `Cargo.toml`
+  gefunden, in jeder Schreibweise, nicht durch eine Suche nach dem Wort: Eine Abhängigkeit, die
+  selbst `patch`, `replace` oder `lints` heißt, läuft. Eine `Cargo.toml`, deren Form Rusterpret
+  nicht folgen kann, wird abgelehnt.
 - `panic = "abort"` in einem Profil wird mit 501 beantwortet. Die Seite nimmt `overflow-checks` und
   `debug-assertions` aus dem Profil ihres Pakets, wie eine lokale Bibliothek.
 - Die Installation braucht den Toolchain-Manager von Rust, 1.0 bis 1.5 GB für die festgelegte Toolchain
