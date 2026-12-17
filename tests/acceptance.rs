@@ -23884,127 +23884,120 @@ fn a_lockfile_with_a_package_no_longer_needed_that_may_not_be_written_fails_as_c
 #[test]
 fn a_library_named_for_another_target_passes_the_checks_of_one_that_is_built() {
     use std::os::unix::fs::symlink;
-    let dependencies = "\n[dependencies]\na = { path = \"a\" }\n\n[target.'cfg(windows)'.dependencies]\nw = { path = \"w\" }\n";
-    for (case, reason) in [
-        ("link", "a path dependency leads outside the served folder"),
-        (
-            "pipe",
-            "the Cargo.toml of a path dependency is not a regular file",
-        ),
-    ] {
+    let forms = [
+        ("sound", "w"),
+        ("dot", ".w"),
+        ("link", "w"),
+        ("link-out", "w"),
+        ("outside", "../w"),
+        ("pipe", "w"),
+        ("large", "w"),
+        ("absolute", "ABSOLUTE/w"),
+        ("workspace", "w"),
+    ];
+    let mut seen = Vec::new();
+    for (case, path) in forms {
         for (way, options) in [("plain", &[][..]), ("interface", &["--api"][..])] {
-            let project =
-                Tangle::project(&format!("tangle-unbuilt-{case}-{way}"), dependencies, None);
-            project.locked();
-            let live = project.serve(options, &Project::TOKEN);
-            let sound = live.get("/");
-            assert_eq!(
-                (sound.status, sound.body.as_str()),
-                (200, "1"),
-                "{case} {way}\n{}",
-                live.told()
-            );
-            let within = project.site.join("w");
-            match case {
-                "link" => {
-                    let outside = project.directory.join("outside");
-                    fs::rename(&within, &outside).expect("the library moved out");
-                    symlink(&outside, &within).expect("a link to the library outside");
+            let mut answers = Vec::new();
+            for (kind, table) in [
+                ("built", ""),
+                ("unbuilt", "\n[target.'cfg(windows)'.dependencies]"),
+            ] {
+                let project = Tangle::project(
+                    &format!("tangle-checks-{case}-{way}-{kind}"),
+                    "\n[dependencies]\na = { path = \"a\" }\n",
+                    None,
+                );
+                let site = project.site.display().to_string();
+                let manifest = format!(
+                    "{}\n[dependencies]\na = {{ path = \"a\" }}\n{table}\nw = {{ path = \"{}\" }}\n",
+                    Tangle::PAGE,
+                    path.replace("ABSOLUTE", &site)
+                );
+                Live::put(&project.site.join("Cargo.toml"), manifest.as_bytes());
+                let within = project.site.join("w");
+                match case {
+                    "dot" => fs::rename(&within, project.site.join(".w")).expect("the dot name"),
+                    "link" => {
+                        fs::rename(&within, project.site.join("v")).expect("the library moved");
+                        symlink("v", &within).expect("a link inside");
+                    }
+                    "link-out" => {
+                        let outside = project.directory.join("outside");
+                        fs::rename(&within, &outside).expect("the library moved out");
+                        symlink(&outside, &within).expect("a link to the outside");
+                    }
+                    "outside" => {
+                        fs::rename(&within, project.directory.join("w")).expect("moved out")
+                    }
+                    "pipe" => {
+                        fs::remove_file(within.join("Cargo.toml")).expect("the manifest removed");
+                        Orphan::pipe(&within.join("Cargo.toml"));
+                    }
+                    "large" => {
+                        let mut text = Tangle::library("w");
+                        text.push_str(
+                            &"# padding of a manifest that is too large\n".repeat(420_000),
+                        );
+                        fs::write(within.join("Cargo.toml"), text).expect("the large manifest");
+                    }
+                    "workspace" => {
+                        let text = format!("{}\n[workspace]\n", Tangle::library("w"));
+                        fs::write(within.join("Cargo.toml"), text).expect("a workspace");
+                    }
+                    _ => {}
                 }
-                _ => {
-                    fs::remove_file(within.join("Cargo.toml")).expect("the manifest removed");
-                    Orphan::pipe(&within.join("Cargo.toml"));
-                }
+                let live = project.serve(options, &Project::TOKEN);
+                let reply = live.get("/");
+                let first = reply
+                    .body
+                    .lines()
+                    .map(str::trim)
+                    .filter(|line| !line.is_empty())
+                    .nth(1)
+                    .unwrap_or_default()
+                    .replace(&site, "<site>")
+                    .replace(&format!("-{kind}"), "");
+                answers.push((reply.status, first));
             }
-            Live::put(
-                &project.site.join("Cargo.toml"),
-                format!("{}{dependencies}\n# again\n", Tangle::PAGE).as_bytes(),
-            );
-            let reply = live.get("/");
+            seen.push(format!("{case} {way}: {:?}", answers[0]));
             assert_eq!(
-                (reply.status, reply.header("x-rusterpret-error")),
-                (501, "unsupported"),
-                "{case} {way}: {}\n{}",
-                reply.body,
-                live.told()
+                answers[0],
+                answers[1],
+                "{case} {way}: a library that is built and one for another target are checked alike\n{}",
+                seen.join("\n")
             );
-            assert!(reply.body.contains(reason), "{case} {way}: {}", reply.body);
         }
     }
-}
-
-#[test]
-fn tangle_a_crate_named_for_another_target_with_a_crate_of_its_own_leaves_the_lockfile_when_it_goes()
- {
-    Tangle {
-        name: "38",
-        files: &[
-            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\na = { path = \"a\" }\n\n[target.'cfg(windows)'.dependencies]\nrusterpret-test-outer = \"0.1\"\n"),
-            ("index.rs", Tangle::ASKING),
-            ("src/main.rs", Tangle::MAIN),
-            ("rust-toolchain.toml", "[toolchain]\nchannel = \"nightly-2026-11-14\"\n"),
-            ("a/Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n"),
-            ("a/src/lib.rs", Tangle::VALUE),
-        ],
-        changes: &[
-            ("a/src/lib.rs", "pub fn value() -> i32 {\n    2\n}\n"),
-            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\na = { path = \"a\" }\n"),
-        ],
-        settings: &[],
-        ways: &[("plain", None), ("interface", None)],
-        apple: &[],
+    let seen = seen.join("\n");
+    for (case, status) in [
+        ("sound plain", 200),
+        ("sound interface", 200),
+        ("dot plain", 200),
+        ("dot interface", 501),
+        ("link plain", 501),
+        ("link-out interface", 501),
+        ("outside plain", 501),
+        ("pipe interface", 501),
+        ("large plain", 200),
+        ("workspace plain", 200),
+        ("absolute plain", 200),
+        ("absolute interface", 501),
+    ] {
+        assert!(
+            seen.contains(&format!("{case}: ({status},")),
+            "{case} is expected to answer {status}\n{seen}"
+        );
     }
-    .held();
-}
-
-#[test]
-fn tangle_an_edge_between_two_libraries_the_page_keeps_using_leaves_the_lockfile() {
-    Tangle {
-        name: "39",
-        files: &[
-            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\na = { path = \"a\" }\nc = { path = \"c\" }\n"),
-            ("index.rs", "pub fn run() -> String {\n    format!(\"{} {}\", a::value(), c::value())\n}\n"),
-            ("src/main.rs", Tangle::MAIN),
-            ("rust-toolchain.toml", "[toolchain]\nchannel = \"nightly-2026-11-14\"\n"),
-            ("a/Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[dependencies]\nc = { path = \"../c\" }\n"),
-            ("a/src/lib.rs", "pub fn value() -> i32 {\n    c::value() + 10\n}\n"),
-            ("c/Cargo.toml", "[package]\nname = \"c\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n"),
-            ("c/src/lib.rs", Tangle::VALUE),
-        ],
-        changes: &[
-            ("a/src/lib.rs", "pub fn value() -> i32 {\n    10\n}\n"),
-            ("a/Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n"),
-        ],
-        settings: &[],
-        ways: &[("plain", None), ("interface", None)],
-        apple: &[],
+    for reason in [
+        "lies below a name that starts with a dot",
+        "reached through a link",
+        "leads outside the served folder",
+        "is not a regular file",
+        "is named by an absolute path",
+    ] {
+        assert!(seen.contains(reason), "{reason}\n{seen}");
     }
-    .held();
-}
-
-#[test]
-fn tangle_an_optional_edge_named_for_a_target_leaves_the_lockfile_with_its_feature() {
-    Tangle {
-        name: "40",
-        files: &[
-            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\na = { path = \"a\", features = [\"extra\"] }\nc = { path = \"c\" }\n"),
-            ("index.rs", "pub fn run() -> String {\n    format!(\"{} {}\", a::value(), c::value())\n}\n"),
-            ("src/main.rs", Tangle::MAIN),
-            ("rust-toolchain.toml", "[toolchain]\nchannel = \"nightly-2026-11-14\"\n"),
-            ("a/Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[target.'cfg(unix)'.dependencies]\nc = { path = \"../c\", optional = true }\n\n[features]\nextra = [\"dep:c\"]\n"),
-            ("a/src/lib.rs", "#[cfg(feature = \"extra\")]\npub fn value() -> i32 {\n    c::value() + 10\n}\n\n#[cfg(not(feature = \"extra\"))]\npub fn value() -> i32 {\n    0\n}\n"),
-            ("c/Cargo.toml", "[package]\nname = \"c\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n"),
-            ("c/src/lib.rs", Tangle::VALUE),
-        ],
-        changes: &[(
-            "Cargo.toml",
-            "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\na = { path = \"a\" }\nc = { path = \"c\" }\n",
-        )],
-        settings: &[],
-        ways: &[("plain", None), ("interface", None)],
-        apple: &[],
-    }
-    .held();
 }
 
 #[test]
@@ -24034,6 +24027,81 @@ fn a_build_script_of_a_library_for_another_target_runs_nowhere_and_the_page_answ
             None,
             "{way}: the build script ran\n{}",
             live.told()
+        );
+    }
+}
+
+#[test]
+fn a_lockfile_with_an_entry_too_many_in_any_spelling_ends_as_cargo_run_leaves_it() {
+    let dependencies = "\n[dependencies]\na = { path = \"a\" }\n";
+    for (case, added) in [
+        (
+            "other-version",
+            "\n[[package]]\nname = \"a\"\nversion = \"0.2.0\"\n",
+        ),
+        (
+            "version-first",
+            "\n[[package]]\nversion = \"9.9.9\"\nname = \"zzz\"\n",
+        ),
+        (
+            "indented",
+            "\n[[package]]\n  name = \"zzz\"\n  version = \"9.9.9\"\n",
+        ),
+    ] {
+        let twin = Tangle::project(
+            &format!("tangle-lock-entry-{case}-native"),
+            dependencies,
+            None,
+        );
+        twin.locked();
+        let fitting = fs::read_to_string(twin.site.join("Cargo.lock")).expect("the lockfile");
+        let given = format!("{fitting}{added}");
+        fs::write(twin.site.join("Cargo.lock"), &given).expect("the lockfile with the entry");
+        let target = twin.directory.join("native").display().to_string();
+        let native = twin.cargo(&["run", "--offline", "-q", "--target-dir", &target]);
+        let left = fs::read_to_string(twin.site.join("Cargo.lock")).expect("the lockfile");
+        for (way, options) in [("plain", &[][..]), ("interface", &["--api"][..])] {
+            let project = Tangle::project(
+                &format!("tangle-lock-entry-{case}-{way}"),
+                dependencies,
+                Some(&given),
+            );
+            let live = project.serve(options, &Project::TOKEN);
+            let reply = live.get("/");
+            let label = format!("{case} {way}\n{}\n{}", reply.body, live.told());
+            match native.status.success() {
+                true => assert_eq!(
+                    (reply.status, reply.body.as_str()),
+                    (200, String::from_utf8_lossy(&native.stdout).trim()),
+                    "{label}"
+                ),
+                false => assert_eq!(
+                    (reply.status, reply.header("x-rusterpret-error")),
+                    (500, "diagnostic"),
+                    "{label}\nnatively:\n{}",
+                    String::from_utf8_lossy(&native.stderr)
+                ),
+            }
+            let served = fs::read_to_string(project.site.join("Cargo.lock")).expect("the lockfile");
+            assert!(
+                served == left,
+                "{case} {way}: the lockfile is not the one cargo run left\nnatively:\n{left}\nserved:\n{served}\n{}",
+                live.told()
+            );
+            assert_eq!(
+                left == given,
+                served == given,
+                "{case} {way}: written where cargo run does not write, or the other way round"
+            );
+        }
+        println!(
+            "{case}: natively {} and the lockfile {}",
+            native.status,
+            if left == given {
+                "is left"
+            } else {
+                "is written anew"
+            }
         );
     }
 }

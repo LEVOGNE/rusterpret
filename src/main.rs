@@ -12513,6 +12513,10 @@ impl Graph {
             .any(|part| part.as_encoded_bytes().starts_with(b"."))
     }
 
+    fn hidden(real: &Path, grounds: &(PathBuf, PathBuf), bare: bool) -> bool {
+        bare && Self::dotted(real, grounds)
+    }
+
     fn linked(path: &Path, root: &Path) -> bool {
         let (Ok(lexical), Ok(base)) = (Snapshot::plain(path), Snapshot::plain(root)) else {
             return false;
@@ -12726,10 +12730,9 @@ impl Graph {
                 continue;
             }
             if local
-                && bare
                 && canonical
                     .as_ref()
-                    .is_ok_and(|real| Self::dotted(real, &grounds))
+                    .is_ok_and(|real| Self::hidden(real, &grounds, bare))
             {
                 say(String::from(Self::DOTTED));
                 continue;
@@ -14741,6 +14744,21 @@ impl Crates {
             .owning(&real, &ground, &unbuilt, serial)
             .unwrap_or(mark);
         let failed = |trouble: Trouble, report: String| Built::failed(mark, trouble, report);
+        let grounds = (ground.clone(), ground.clone());
+        let hidden = unbuilt.iter().any(|folder| {
+            let place = ground.join(folder);
+            Graph::hidden(
+                &fs::canonicalize(&place).unwrap_or(place),
+                &grounds,
+                self.bare,
+            )
+        });
+        if hidden {
+            return failed(
+                Trouble::Unsupported,
+                Self::refusal(&[String::from(Graph::DOTTED)]),
+            );
+        }
         let mut files: Vec<(PathBuf, Vec<u8>)> = vec![
             (PathBuf::from(Self::MANIFEST), inputs.manifest.clone()),
             (PathBuf::from(Self::LOCK), lock.clone()),
