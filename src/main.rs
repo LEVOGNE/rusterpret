@@ -12900,6 +12900,7 @@ impl Crates {
         "CARGO_BUILD_RUSTFLAGS",
     ];
     const ENCODED: &'static str = "CARGO_ENCODED_RUSTFLAGS";
+    const DROPPED_SETTING: &'static str = "a setting of cargo in the environment of the server, which a project behind the interface does not get";
     const READ: [&'static str; 2] = ["RUSTFLAGS", "RUSTC_BOOTSTRAP"];
     const HANDED: [&'static str; 14] = [
         "CARGO_HOME",
@@ -13801,20 +13802,27 @@ impl Crates {
             .filter(|(_, value)| !value.trim().is_empty())
             .collect();
         names.sort();
-        for (name, _) in names.iter().filter(|_| self.bare) {
-            let own = Self::HANDED
-                .iter()
-                .any(|known| match known.strip_suffix('*') {
-                    Some(start) => name.starts_with(start),
-                    None => name == known,
-                });
-            let read = name.starts_with("CARGO_") || Self::READ.contains(&name.as_str());
-            if read && !own {
-                findings.push(format!(
-                    "{} sets {name}, and while the interface for programs is on cargo runs without the environment of the server, so what cargo run reads from this variable is not applied",
-                    Self::SERVER
-                ));
-            }
+        let mut dropped: Vec<String> = std::env::vars_os()
+            .filter(|_| self.bare)
+            .filter_map(|(name, _)| name.into_string().ok())
+            .filter(|name| {
+                let own = Self::HANDED
+                    .iter()
+                    .any(|known| match known.strip_suffix('*') {
+                        Some(start) => name.starts_with(start),
+                        None => name == known,
+                    });
+                (name.starts_with("CARGO_") || Self::READ.contains(&name.as_str())) && !own
+            })
+            .collect();
+        dropped.sort();
+        if !dropped.is_empty() {
+            eprintln!(
+                "rusterpret: {} sets {}, and while the interface for programs is on cargo runs without the environment of the server, so the project is refused",
+                Self::SERVER,
+                dropped.join(", ")
+            );
+            findings.push(String::from(Self::DROPPED_SETTING));
         }
         for (name, value) in names.iter().filter(|_| !self.bare) {
             let targeted = name.starts_with("CARGO_TARGET_") && name.ends_with("_RUSTFLAGS");

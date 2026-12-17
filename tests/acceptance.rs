@@ -12667,7 +12667,7 @@ fn a_codegen_backend_or_rustflags_that_a_configuration_of_cargo_unlocks_are_refu
 }
 
 #[test]
-fn while_the_interface_is_on_a_setting_of_cargo_from_the_environment_is_refused_with_its_name() {
+fn while_the_interface_is_on_a_setting_of_cargo_from_the_environment_is_refused_without_its_name() {
     let jobs = [("CARGO_BUILD_JOBS", "0")];
     let plain = Project::copied("crate-environment-plain");
     let reached = plain.serve(&[], &jobs).get("/");
@@ -12694,9 +12694,7 @@ fn while_the_interface_is_on_a_setting_of_cargo_from_the_environment_is_refused_
         Flagged::refused(
             &live,
             name,
-            &format!(
-                "the environment of the server sets {name}, and while the interface for programs is on cargo runs without the environment of the server"
-            ),
+            "a setting of cargo in the environment of the server, which a project behind the interface does not get",
         );
     }
 }
@@ -19705,9 +19703,7 @@ fn flags_for_the_compiler_in_the_environment_of_the_server_apply_as_cargo_run_an
                 Flagged::refused(
                     &live,
                     &format!("{name} {way}"),
-                    &format!(
-                        "the environment of the server sets {name}, and while the interface for programs is on cargo runs without the environment of the server"
-                    ),
+                    "a setting of cargo in the environment of the server, which a project behind the interface does not get",
                 );
                 continue;
             }
@@ -19980,7 +19976,7 @@ fn a_variable_cargo_sets_for_the_compiler_answers_as_cargo_run_or_is_refused_wit
 }
 
 #[test]
-fn a_setting_of_cargo_in_the_environment_of_the_server_acts_as_cargo_run_or_is_refused_with_its_name()
+fn a_setting_of_cargo_in_the_environment_of_the_server_acts_as_cargo_run_or_is_refused_without_its_name()
  {
     let asserting = "pub fn run() -> String {\n    format!(\"{} {}\", cfg!(debug_assertions), mylib::value())\n}\n";
     let overflow =
@@ -19996,6 +19992,16 @@ fn a_setting_of_cargo_in_the_environment_of_the_server_acts_as_cargo_run_or_is_r
         ("CARGO_INCREMENTAL", "0", asserting),
         ("CARGO_ENCODED_RUSTDOCFLAGS", secret, asserting),
         ("RUSTC_BOOTSTRAP", "1", asserting),
+        (
+            "RUSTFLAGS",
+            "",
+            "pub fn run() -> i32 {\n    (if cfg!(fast) { 100 } else { 0 }) + mylib::value()\n}\n",
+        ),
+        (
+            "CARGO_ENCODED_RUSTFLAGS",
+            "",
+            "pub fn run() -> i32 {\n    (if cfg!(fast) { 100 } else { 0 }) + mylib::value()\n}\n",
+        ),
     ]
     .into_iter()
     .enumerate()
@@ -20003,6 +20009,12 @@ fn a_setting_of_cargo_in_the_environment_of_the_server_acts_as_cargo_run_or_is_r
         for (way, options) in [("plain", &[][..]), ("interface", &["--api"][..])] {
             let project = Local::project(&format!("environment-setting-{way}-{index}"));
             fs::write(project.site.join("index.rs"), page).expect("the page of the case");
+            if value.is_empty() {
+                Live::put(
+                    &project.site.join(".cargo/config.toml"),
+                    b"[build]\nrustflags = [\"--cfg\", \"fast\"]\n",
+                );
+            }
             let mut settings = Project::TOKEN.to_vec();
             settings.push((name, value));
             let live = project.serve(options, &settings);
@@ -20014,12 +20026,19 @@ fn a_setting_of_cargo_in_the_environment_of_the_server_acts_as_cargo_run_or_is_r
                     (501, "unsupported"),
                     "{label}"
                 );
-                assert!(
-                    reply.body.contains(&format!(
-                        "the environment of the server sets {name}, and while the interface for programs is on cargo runs without the environment of the server"
-                    )) && !reply.body.contains(secret),
-                    "{label}"
-                );
+                assert!(reply.body.contains("a setting of cargo in the environment of the server, which a project behind the interface does not get"), "{label}");
+                let logged = live.api("log", "{}").body;
+                let described = live.api("describe", r#"{"page":"/"}"#).body;
+                for (place, text) in [
+                    ("the answer", &reply.body),
+                    ("log", &logged),
+                    ("describe", &described),
+                ] {
+                    assert!(
+                        !text.contains(name) && !text.contains(secret),
+                        "{name}: {place} of the interface names the variable or its value\n{text}"
+                    );
+                }
                 continue;
             }
             if name.ends_with("_PANIC") {
@@ -20136,7 +20155,12 @@ fn flags_in_the_environment_of_the_server_reach_no_compiler_before_they_are_refu
             Flagged::refused(
                 &live,
                 &format!("{name} {way}"),
-                &format!("the environment of the server sets {name}"),
+                &match way {
+                    "interface" => String::from(
+                        "a setting of cargo in the environment of the server, which a project behind the interface does not get",
+                    ),
+                    _ => format!("the environment of the server sets {name}"),
+                },
             );
             let told = live.told();
             assert!(
