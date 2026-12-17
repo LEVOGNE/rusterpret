@@ -19263,84 +19263,94 @@ fn a_page_without_a_cargo_toml_sees_no_variable_of_cargo_as_with_rustc_alone() {
 }
 
 #[test]
-fn lints_of_cargo_toml_are_refused_with_their_name_in_a_page_and_in_a_local_library_until_they_are_applied()
- {
-    let denied = "\n[lints.rust]\ndead_code = \"deny\"\n";
+fn lints_of_cargo_toml_apply_to_a_page_and_to_a_local_library_as_cargo_run_applies_them() {
     let unused = "fn unused() -> i32 {\n    2\n}\n\n";
-    for (case, manifest, source, named) in [
-        ("page", "Cargo.toml", "index.rs", "Cargo.toml names `lints`"),
+    let tables = [
+        ("table", "\n[lints.rust]\ndead_code = \"deny\"\n"),
+        ("inline", "\n[lints]\nrust = { dead_code = \"deny\" }\n"),
         (
-            "library",
-            "mylib/Cargo.toml",
-            Local::LIBRARY,
-            "mylib/Cargo.toml names `lints`",
+            "priority",
+            "\n[lints.rust]\ndead_code = { level = \"forbid\", priority = 1 }\nunused = { level = \"allow\", priority = 0 }\n",
         ),
+        ("allowed", "\n[lints.rust]\ndead_code = \"allow\"\n"),
+        ("clippy", "\n[lints.clippy]\nneedless_return = \"deny\"\n"),
+    ];
+    for (case, manifest, source) in [
+        ("page", "Cargo.toml", "index.rs"),
+        ("library", "mylib/Cargo.toml", Local::LIBRARY),
     ] {
-        let project = Local::project(&format!("lints-{case}"));
-        let live = project.serve(&["--api"], &Project::TOKEN);
-        let before = live.get("/");
-        assert_eq!((before.status, before.body.as_str()), (200, "1"), "{case}");
-        fs::write(
-            project.site.join(source),
-            format!("{unused}{}", Local::origin(source)),
-        )
-        .expect("a function nobody calls");
-        fs::write(
-            project.site.join(manifest),
-            format!("{}{denied}", Local::origin(manifest)),
-        )
-        .expect("the manifest with lints");
-        let target = project.directory.join("native").display().to_string();
-        let native = project.cargo(&[
-            "run",
-            "--locked",
-            "--offline",
-            "-q",
-            "--target-dir",
-            &target,
-        ]);
-        assert!(
-            !native.status.success()
-                && String::from_utf8_lossy(&native.stderr)
-                    .contains("function `unused` is never used"),
-            "{case}: natively [lints] denies dead code\n{}",
-            String::from_utf8_lossy(&native.stderr)
-        );
-        let reply = live.get("/");
-        assert_eq!(
-            (reply.status, reply.header("x-rusterpret-error")),
-            (501, "unsupported"),
-            "{case}: {}",
-            reply.body
-        );
-        let said = match case {
-            "page" => named,
-            _ => "the Cargo.toml of a local library names `lints`",
-        };
-        assert!(reply.body.contains(said), "{case}: {}", reply.body);
-        let ran = live.api("run", Local::PAGE);
-        assert_eq!(ran.status, 200, "{}", ran.body);
-        let (status, body) = Section::answer(&Parsed::parse(&ran.body));
-        assert_eq!(status, 501, "{case}: {body}");
-        assert!(body.contains(said), "{case}: {body}");
-        fs::write(project.site.join(manifest), Local::origin(manifest))
-            .expect("the manifest without lints");
-        let after = live.get("/");
-        assert_eq!(
-            (after.status, after.body.as_str()),
-            (200, "1"),
-            "{case}: without [lints], without a restart\n{}",
-            live.told()
-        );
-        drop(live);
-        let plain = Local::project(&format!("lints-{case}-plain"));
-        fs::write(
-            plain.site.join(manifest),
-            format!("{}{denied}", Local::origin(manifest)),
-        )
-        .expect("the manifest with lints");
-        let live = plain.serve(&[], &[]);
-        Flagged::refused(&live, case, named);
+        for (way, options) in [("plain", &[][..]), ("interface", &["--api"][..])] {
+            let project = Local::project(&format!("lints-{case}-{way}"));
+            let live = project.serve(options, &Project::TOKEN);
+            let before = live.get("/");
+            assert_eq!((before.status, before.body.as_str()), (200, "1"), "{case}");
+            fs::write(
+                project.site.join(source),
+                format!("{unused}{}", Local::origin(source)),
+            )
+            .expect("a function nobody calls");
+            let (mut denied, mut passed) = (false, false);
+            for (form, table) in tables {
+                fs::write(
+                    project.site.join(manifest),
+                    format!("{}{table}", Local::origin(manifest)),
+                )
+                .expect("the manifest with lints");
+                let target = project
+                    .directory
+                    .join(format!("native-{form}"))
+                    .display()
+                    .to_string();
+                let native = project.cargo(&[
+                    "run",
+                    "--locked",
+                    "--offline",
+                    "-q",
+                    "--target-dir",
+                    &target,
+                ]);
+                let said = String::from_utf8_lossy(&native.stderr).into_owned();
+                let reply = live.get("/");
+                let label = format!("{case} {way} {form}\n{said}\n{}", live.told());
+                match native.status.success() {
+                    true => {
+                        passed = true;
+                        assert_eq!(
+                            (reply.status, reply.body.as_str()),
+                            (200, String::from_utf8_lossy(&native.stdout).trim()),
+                            "{label}"
+                        );
+                    }
+                    false => {
+                        denied = true;
+                        assert!(said.contains("function `unused` is never used"), "{label}");
+                        assert_eq!(
+                            (reply.status, reply.header("x-rusterpret-error")),
+                            (500, "diagnostic"),
+                            "{label}"
+                        );
+                        assert!(
+                            reply.body.contains("function `unused` is never used"),
+                            "{label}\n{}",
+                            reply.body
+                        );
+                    }
+                }
+            }
+            assert!(
+                denied && passed,
+                "{case} {way}: natively the forms that deny fail and the others pass"
+            );
+            fs::write(project.site.join(manifest), Local::origin(manifest))
+                .expect("the manifest without lints");
+            let after = live.get("/");
+            assert_eq!(
+                (after.status, after.body.as_str()),
+                (200, "1"),
+                "{case} {way}: without [lints], without a restart\n{}",
+                live.told()
+            );
+        }
     }
     let unbuilt = Local::project("lints-unbuilt");
     unbuilt.manifest(&Local::origin("Cargo.toml").replace("[dependencies]", "[dev-dependencies]"));
@@ -19351,7 +19361,10 @@ fn lints_of_cargo_toml_are_refused_with_their_name_in_a_page_and_in_a_local_libr
     .expect("a page");
     fs::write(
         unbuilt.site.join("mylib/Cargo.toml"),
-        format!("{}{denied}", Local::origin("mylib/Cargo.toml")),
+        format!(
+            "{}\n[lints.rust]\ndead_code = \"deny\"\n",
+            Local::origin("mylib/Cargo.toml")
+        ),
     )
     .expect("the manifest with lints");
     unbuilt.locked();
@@ -19367,7 +19380,7 @@ fn lints_of_cargo_toml_are_refused_with_their_name_in_a_page_and_in_a_local_libr
 }
 
 #[test]
-fn a_local_library_named_patch_replace_or_lints_answers_like_native_rust_and_every_spelling_of_the_tables_is_refused()
+fn a_local_library_named_patch_replace_or_lints_answers_like_native_rust_and_every_spelling_of_patch_and_replace_is_refused()
  {
     let project = Project::lay(
         "names-of-tables",
@@ -19417,7 +19430,7 @@ fn a_local_library_named_patch_replace_or_lints_answers_like_native_rust_and_eve
         "{}",
         live.told()
     );
-    let lints = "names `lints`";
+    let lints = "";
     let inherited = "a workspace with members is not supported yet";
     let patch = "names `patch`";
     let replace = "names `replace`";
@@ -19448,7 +19461,18 @@ fn a_local_library_named_patch_replace_or_lints_answers_like_native_rust_and_eve
         ),
     ] {
         project.manifest(&format!("{manifest}\n{table}"));
-        Flagged::refused(&live, table, named);
+        match named.is_empty() {
+            true => {
+                let taken = live.get("/");
+                assert_eq!(
+                    (taken.status, taken.body.as_str()),
+                    (200, project.native().as_str()),
+                    "{table}: the levels of [lints] are taken as cargo run takes them\n{}",
+                    live.told()
+                );
+            }
+            false => Flagged::refused(&live, table, named),
+        }
         project.manifest(&manifest);
         let back = live.get("/");
         assert_eq!(
@@ -19475,7 +19499,18 @@ fn a_local_library_named_patch_replace_or_lints_answers_like_native_rust_and_eve
         ),
     ] {
         project.manifest(&format!("{line}{manifest}"));
-        Flagged::refused(&live, line, named);
+        match named.is_empty() {
+            true => {
+                let taken = live.get("/");
+                assert_eq!(
+                    (taken.status, taken.body.as_str()),
+                    (200, project.native().as_str()),
+                    "{line}: the levels of [lints] are taken as cargo run takes them\n{}",
+                    live.told()
+                );
+            }
+            false => Flagged::refused(&live, line, named),
+        }
     }
 }
 
@@ -19790,6 +19825,77 @@ fn every_accepted_flag_for_the_compiler_answers_as_cargo_run_with_it_and_without
                 }
             }
         }
+    }
+}
+
+#[test]
+fn flags_and_lints_beside_a_crate_from_crates_io_answer_as_cargo_run() {
+    let page = "pub fn run() -> i32 {\n    let base = if cfg!(fast) { 100 } else { 0 };\n    match strsim::hamming(\"caf\u{e9}\", \"cafe\") {\n        Ok(distance) => base + distance as i32,\n        Err(_) => -1,\n    }\n}\n";
+    let unused = "fn unused() -> i32 {\n    2\n}\n\n";
+    for (way, options) in [("plain", &[][..]), ("interface", &["--api"][..])] {
+        let project = Project::copied(&format!("flags-crate-{way}"));
+        fs::write(project.site.join("index.rs"), page).expect("the page with the crate");
+        let manifest = Project::origin("Cargo.toml");
+        let configuration = project.site.join(".cargo/config.toml");
+        let live = project.serve(options, &Project::TOKEN);
+        let checked = "[build]\nrustflags = [\"--cfg\", \"fast\", \"--check-cfg\", \"cfg(fast)\", \"-D\", \"warnings\"]\n";
+        let mut failed = Vec::new();
+        for (case, flags, lints, source) in [
+            ("plain", "", "", page.to_owned()),
+            (
+                "flags-unchecked",
+                "[build]\nrustflags = [\"--cfg\", \"fast\", \"-D\", \"warnings\"]\n",
+                "",
+                page.to_owned(),
+            ),
+            ("flags", checked, "", page.to_owned()),
+            ("flags-unused", checked, "", format!("{unused}{page}")),
+            (
+                "lints",
+                "",
+                "\n[lints.rust]\nwarnings = \"deny\"\n",
+                page.to_owned(),
+            ),
+            (
+                "lints-unused",
+                "",
+                "\n[lints.rust]\nwarnings = \"deny\"\n",
+                format!("{unused}{page}"),
+            ),
+        ] {
+            Live::put(&configuration, flags.as_bytes());
+            project.manifest(&format!("{manifest}{lints}"));
+            fs::write(project.site.join("index.rs"), &source).expect("the page of the case");
+            let native = Flagged::native(&project, case, &[]);
+            let said = String::from_utf8_lossy(&native.stderr).into_owned();
+            let reply = live.get("/");
+            let label = format!("{way} {case}\n{said}\n{}", live.told());
+            match native.status.success() {
+                true => assert_eq!(
+                    (reply.status, reply.body.as_str()),
+                    (200, String::from_utf8_lossy(&native.stdout).trim()),
+                    "{label}"
+                ),
+                false => {
+                    let first = said
+                        .lines()
+                        .find(|line| line.starts_with("error"))
+                        .expect("the first error of cargo run");
+                    assert_eq!(
+                        (reply.status, reply.header("x-rusterpret-error")),
+                        (500, "diagnostic"),
+                        "{label}"
+                    );
+                    assert!(reply.body.contains(first), "{label}\n{}", reply.body);
+                    failed.push(case);
+                }
+            }
+        }
+        assert_eq!(
+            failed,
+            ["flags-unchecked", "flags-unused", "lints", "lints-unused"],
+            "{way}: the cases cargo run refuses to compile"
+        );
     }
 }
 

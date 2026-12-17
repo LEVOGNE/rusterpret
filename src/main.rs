@@ -12898,7 +12898,6 @@ impl Crates {
     const TAKEN: [&'static str; 3] = ["patch", "replace", "paths"];
     const SHELL: &'static str = "/bin/sh";
     const GUARD: &'static str = "exec 3<&0; \"$@\" </dev/null 3<&- & cargo=$!; (while read -r line; do :; done <&3; kill -KILL 0) >/dev/null 2>&1 & guard=$!; exec 3<&-; wait \"$cargo\"; ended=$?; kill -KILL \"$guard\" 2>/dev/null; exit \"$ended\"";
-    const LINTS: [&'static [&'static str]; 2] = [&["lints"], &["workspace", "lints"]];
     const MEMBER: &'static str = "believes it's in a workspace";
     const WORKSPACE: &'static str = "by workspace at `";
     const UNREAD: [&'static str; 2] = ["failed to read `", "for workspace member `"];
@@ -14406,37 +14405,6 @@ impl Crates {
         Ok(self.inputs())
     }
 
-    fn linted(&self, files: &[(PathBuf, Vec<u8>)], real: &Graph) -> Vec<String> {
-        let mut findings = Vec::new();
-        for (path, bytes) in files {
-            if path.file_name() != Some(std::ffi::OsStr::new(Self::MANIFEST)) {
-                continue;
-            }
-            let folder = path.parent().unwrap_or(Path::new(""));
-            let page = folder.as_os_str().is_empty();
-            if !page && !real.owned.iter().any(|own| own.relative == folder) {
-                continue;
-            }
-            let Some(named) = Manifest::names(bytes, &Self::LINTS).into_iter().next() else {
-                continue;
-            };
-            let place = match (page, self.bare) {
-                (true, _) => String::from("Cargo.toml"),
-                (false, true) => String::from("the Cargo.toml of a local library"),
-                (false, false) => format!("{}", path.display()),
-            };
-            findings.push(match named == Manifest::UNREAD {
-                true => format!(
-                    "{place} is written in a form in which this version cannot tell whether it has [lints], whose levels are not applied yet"
-                ),
-                false => format!(
-                    "{place} names `{named}`, and the levels of [lints] are not applied yet: cargo run compiles the package with them"
-                ),
-            });
-        }
-        findings
-    }
-
     fn claimed(message: &str, inner: &Path) -> Option<String> {
         let rest = &message[message.find(Self::WORKSPACE)? + Self::WORKSPACE.len()..];
         let manifest = Path::new(&rest[..rest.find('`')?]);
@@ -14604,10 +14572,6 @@ impl Crates {
             for target in &own.targets {
                 files.push((own.relative.join(target), Vec::new()));
             }
-        }
-        let linted = self.linted(&files, &real);
-        if !linted.is_empty() {
-            return failed(Trouble::Unsupported, Self::refusal(&linted));
         }
         let scratch = Scratch(self.copy(&place, serial));
         let laying: Vec<(&Path, &[u8])> = files
