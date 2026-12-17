@@ -2540,8 +2540,9 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
     the server does, so `cargo test` needs no `RUSTERPRET_TARGET` on a Mac, and the peak of the
     memory from `/proc` is asserted only on Linux; `--cargo-limit 2` ran with the installed 0.1.19
     and a real cargo held by a named pipe: 503 with the reason after 2.2 s, twice, no cargo left
-    (`research/2026-12-17-0.1.20/cargo-limit-installed-0.1.19.txt`). Whether the three tests pass
-    on a Mac without `RUSTERPRET_TARGET` was not run there yet.
+    (`research/2026-12-17-0.1.20/cargo-limit-installed-0.1.19.txt`). The three tests that
+    failed on a Mac with the published 0.1.19 (`research/2026-12-17-0.1.20/mac-0.1.19/`) all branch
+    on `Foreign::apple`; whether they pass there without `RUSTERPRET_TARGET` was not run yet.
   - Only read by the independent review, not run: a lockfile of another owner, and the two
     moments between a check and the call of cargo that follows it (the plan of the standard
     library and its build, the look at a lockfile and its writing).

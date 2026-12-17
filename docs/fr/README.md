@@ -145,16 +145,20 @@ choisi par le système, ce que cette machine n'autorisait pas. Le code fusionné
 code de la 0.1.15 et de la 0.1.16 n'ont tourné que sous Linux avant leur publication, parce que la
 machine de vérification n'était pas disponible. Après sa publication, la 0.1.17 s'est installée
 depuis crates.io avec `--locked` sur le même MacBook, sa première modification a donné 1 puis 3
-comme `cargo run`, et 217 de ses 226 tests y ont réussi : quatre ont échoué parce qu'ils
-attendaient le côté natif de Linux, que la 0.1.18 pose par plateforme, et 5 ont été ignorés. Après
-sa publication, la 0.1.18 a été installée depuis crates.io avec `--locked` sur un Mac sous
-macOS 27.3 sur arm64 : 225 de ses tests y ont réussi, 3 ont échoué parce qu'ils attendent le côté
-natif de Linux et réussissent quand le Mac est nommé comme cible, 5 ont été ignorés et 7 laissés
-de côté. De la 0.1.19, des cas isolés ont tourné à la main sur un Mac, sur des commits antérieurs
-à son code final : un dossier à la place d'une configuration de cargo, et le premier démarrage
-avec un wrapper, un éditeur de liens, un profil, `[env]` et `paths` dans une configuration
-au-dessus du dossier de cache. Les tests de la 0.1.19 n'ont tourné que sous Linux. La 0.0.1 a été testée sous macOS sur Apple Silicon.
-Windows n'est pas encore pris en charge.
+comme `cargo run`, et 217 de ses 226 tests y ont réussi : quatre ont échoué parce qu'ils attendaient
+le côté natif de Linux, que la 0.1.18 pose par plateforme, et 5 ont été ignorés. Après sa
+publication, la 0.1.18 a été installée depuis crates.io avec `--locked` sur un Mac sous macOS 27.3
+sur arm64 : 225 de ses tests y ont réussi, 3 ont échoué parce qu'ils attendent le côté natif de
+Linux et réussissent quand le Mac est nommé comme cible, 5 ont été ignorés et 7 laissés de côté.
+Après sa publication, la 0.1.19 a été installée depuis crates.io avec `--locked` sur un Mac sous
+macOS 27.3 sur arm64 : sa première modification a été servie par le même processus, un lockfile
+absent a été écrit octet pour octet comme `cargo run --offline` l'écrit, et un workspace au-dessus
+du dossier de cache a laissé la même bibliothèque standard sous trois formes. De ses 259 tests,
+exécutés là sans cible nommée, 223 ont réussi, 3 ont échoué parce qu'ils prenaient le côté natif de
+Linux et réussissent quand le Mac est nommé comme cible, 4 ont été ignorés et 29 laissés de côté :
+ceux qui ont besoin d'un tube nommé ou d'une source de cargo redirigée, ceux qui échangent un
+dossier pendant qu'un appel tourne, et celui qui lit la mémoire du serveur dans `/proc`. La 0.0.1 a
+été testée sous macOS sur Apple Silicon. Windows n'est pas encore pris en charge.
 
 ## Votre première page
 

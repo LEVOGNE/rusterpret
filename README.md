@@ -134,18 +134,21 @@ Before 0.1.14 was published, its section for assistants passed its runs and 87 o
 as the candidate `45d925e`, before it was joined with the playground of 0.1.13: the agent left out
 the same seven tests, two in which a page tries to get round the border of the served folder, and
 two that start the server on a port the system picks, which that machine did not allow. The joined
-code of 0.1.14 and the code of 0.1.15 and 0.1.16 ran on Linux only before their publication,
-because the machine of the check was not available. After its publication, 0.1.17 installed from
-crates.io with `--locked` on the same MacBook, its first change gave 1 and then 3 as `cargo run`
-does, and 217 of its 226 tests passed there: four failed because they expected the native side of
-Linux, which 0.1.18 states per platform, and 5 were ignored. After its publication, 0.1.18
-installed from crates.io with `--locked` on a Mac with macOS 27.3 on arm64: 225 of its tests
-passed there, 3 failed because they expect the native side of Linux and pass when the Mac is named
-as the target, 5 were ignored and 7 left out. Of 0.1.19, single cases ran by hand on a Mac, on
-commits before its final code: a folder in the place of a configuration of cargo, and the first
-start with a wrapper, a linker, a profile, `[env]` and `paths` in a configuration above the cache
-folder. The tests of 0.1.19 have run on Linux only. 0.0.1 was tested on macOS on Apple Silicon.
-Windows is not supported yet.
+code of 0.1.14 and the code of 0.1.15 and 0.1.16 ran on Linux only before their publication, because
+the machine of the check was not available. After its publication, 0.1.17 installed from crates.io
+with `--locked` on the same MacBook, its first change gave 1 and then 3 as `cargo run` does, and 217
+of its 226 tests passed there: four failed because they expected the native side of Linux, which
+0.1.18 states per platform, and 5 were ignored. After its publication, 0.1.18 installed from
+crates.io with `--locked` on a Mac with macOS 27.3 on arm64: 225 of its tests passed there, 3 failed
+because they expect the native side of Linux and pass when the Mac is named as the target, 5 were
+ignored and 7 left out. After its publication, 0.1.19 installed from crates.io with `--locked` on a
+Mac with macOS 27.3 on arm64: its first change was served by the same process, a missing lockfile
+was written byte for byte as `cargo run --offline` writes it, and a workspace above the cache folder
+left the same standard library in three forms. Of its 259 tests, run there without a target named,
+223 passed, 3 failed because they took the native side of Linux and pass when the Mac is named as
+the target, 4 were ignored and 29 left out: those that need a named pipe or a redirected source of
+cargo, that swap a folder while a call runs, or that read the memory of the server from `/proc`.
+0.0.1 was tested on macOS on Apple Silicon. Windows is not supported yet.
 
 ## Your first page
 

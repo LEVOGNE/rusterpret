@@ -147,11 +147,15 @@ pruebas pasaron allí: cuatro fallaron porque esperaban el lado nativo de Linux,
 plantea por plataforma, y 5 se ignoraron. Después de su publicación, la 0.1.18 se instaló desde
 crates.io con `--locked` en un Mac con macOS 27.3 sobre arm64: 225 de sus pruebas pasaron allí, 3
 fallaron porque esperan el lado nativo de Linux y pasan cuando el Mac se nombra como destino, 5 se
-ignoraron y 7 se dejaron fuera. De la 0.1.19 se ejecutaron a mano casos sueltos en un Mac, sobre
-commits anteriores a su código final: una carpeta en el lugar de una configuración de cargo, y el
-primer arranque con un wrapper, un enlazador, un perfil, `[env]` y `paths` en una configuración por
-encima de la carpeta de caché. Las pruebas de la 0.1.19 solo se han ejecutado en Linux. La
-0.0.1 se probó en macOS con Apple Silicon. Windows todavía no se admite.
+ignoraron y 7 se dejaron fuera. Después de su publicación, la 0.1.19 se instaló desde crates.io con
+`--locked` en un Mac con macOS 27.3 sobre arm64: su primer cambio lo sirvió el mismo proceso, un
+lockfile ausente se escribió byte por byte como lo escribe `cargo run --offline`, y un workspace por
+encima de la carpeta de caché dejó la misma biblioteca estándar en tres formas. De sus 259 pruebas,
+ejecutadas allí sin nombrar un destino, pasaron 223, 3 fallaron porque tomaron el lado nativo de
+Linux y pasan cuando el Mac se nombra como destino, 4 se ignoraron y 29 se dejaron fuera: las que
+necesitan una tubería con nombre o una fuente de cargo redirigida, las que cambian una carpeta
+mientras se ejecuta una llamada y la que lee la memoria del servidor de `/proc`. La 0.0.1 se probó
+en macOS con Apple Silicon. Windows todavía no se admite.
 
 ## Tu primera página
 

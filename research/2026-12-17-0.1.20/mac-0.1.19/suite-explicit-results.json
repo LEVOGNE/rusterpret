@@ -1,0 +1,6 @@
+{
+  "a_function_the_loader_runs_before_or_after_main_is_refused_in_a_page_a_local_library_and_a_crate_from_crates_io": "ok",
+  "a_native_library_that_the_toolchain_does_not_name_is_refused_and_one_it_names_answers_as_natively": "ok",
+  "a_workspace_above_the_cache_that_claims_the_copy_of_a_project_is_refused_and_writes_nothing": "ok",
+  "the_names_the_system_library_of_macos_carries_are_taken_there_and_util_is_not": "ok"
+}

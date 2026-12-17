@@ -135,18 +135,22 @@ Linux'ta çalışır. Playground'un sayfası orada Chromium 158'de denetlendi. 0
 asistanlar için bölüm, 0.1.13'ün playground'uyla birleştirilmeden önce, `45d925e` aday sürümü olarak
 orada çalıştırmalarını ve 98 testinden 87 tanesini geçti; ajan aynı yedi testi, bir sayfanın sunulan
 klasörün sınırını aşmaya çalıştığı iki testi ve o makinenin izin vermediği, sunucuyu sistemin
-seçtiği bir portta başlatan iki testi dışarıda bıraktı. 0.1.14'ün birleştirilmiş kodu ile 0.1.15
-ve 0.1.16'nın kodu yayımlanmalarından önce yalnızca Linux'ta çalıştı, çünkü denetim makinesi
+seçtiği bir portta başlatan iki testi dışarıda bıraktı. 0.1.14'ün birleştirilmiş kodu ile 0.1.15 ve
+0.1.16'nın kodu yayımlanmalarından önce yalnızca Linux'ta çalıştı, çünkü denetim makinesi
 kullanılamıyordu. Yayımlandıktan sonra 0.1.17 aynı MacBook'ta crates.io'dan `--locked` ile kuruldu,
 ilk değişikliği `cargo run` gibi önce 1, sonra 3 verdi ve 226 testinden 217'si orada geçti: dördü
 Linux'un yerel tarafını beklediği için başarısız oldu, 0.1.18 bunu platforma göre ele alıyor, 5'i
-yok sayıldı. Yayımlanmasından sonra 0.1.18, arm64 üzerinde macOS 27.3 çalışan bir Mac'e crates.io'dan
-`--locked` ile kuruldu: testlerinden 225'i orada geçti, 3'ü Linux'un yerel tarafını beklediği için
-başarısız oldu ve Mac hedef olarak adlandırıldığında geçiyor, 5'i yok sayıldı ve 7'si dışarıda
-bırakıldı. 0.1.19'un tek tek durumları, son kodundan önceki commit'ler üzerinde bir Mac'te elle
-çalıştırıldı: bir cargo yapılandırmasının yerinde bir klasör ve önbellek klasörünün üstündeki bir
-yapılandırmada bir wrapper, bir bağlayıcı, bir profil, `[env]` ve `paths` ile ilk başlatma.
-0.1.19'un testleri yalnızca Linux'ta çalıştı. 0.0.1, Apple Silicon üzerinde macOS'te test
+yok sayıldı. Yayımlanmasından sonra 0.1.18, arm64 üzerinde macOS 27.3 çalışan bir Mac'e
+crates.io'dan `--locked` ile kuruldu: testlerinden 225'i orada geçti, 3'ü Linux'un yerel tarafını
+beklediği için başarısız oldu ve Mac hedef olarak adlandırıldığında geçiyor, 5'i yok sayıldı ve 7'si
+dışarıda bırakıldı. Yayımlanmasından sonra 0.1.19, arm64 üzerinde macOS 27.3 çalışan bir Mac'e
+crates.io'dan `--locked` ile kuruldu: ilk değişikliğini aynı süreç sundu, eksik bir lockfile `cargo
+run --offline` komutunun yazdığıyla baytı baytına aynı yazıldı ve önbellek klasörünün üstündeki bir
+workspace üç biçimde aynı standart kütüphaneyi bıraktı. Orada hedef adlandırılmadan çalıştırılan 259
+testinden 223'ü geçti, 3'ü Linux'un yerel tarafını aldığı için başarısız oldu ve Mac hedef olarak
+adlandırıldığında geçiyor, 4'ü yok sayıldı ve 29'u dışarıda bırakıldı: adlandırılmış bir boruya ya
+da yönlendirilmiş bir cargo kaynağına gerek duyanlar, bir çağrı sürerken bir klasörü değiştirenler
+ve sunucunun belleğini `/proc` içinden okuyan test. 0.0.1, Apple Silicon üzerinde macOS'te test
 edilmişti. Windows henüz desteklenmiyor.
 
 ## İlk sayfan
