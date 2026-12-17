@@ -618,9 +618,9 @@ Hiçbir şey bağlanmaz ve bir bağımlılığın hiçbir kodu çalışmaz: yoru
 sayfanınkini çalıştırdığı gibi çalıştırır. Cargo senin cargo klasörünle çevrimdışı (`--frozen`)
 çalışır: kendi `cargo build` ya da `cargo fetch` komutunun indirdiklerini kullanır ve **Rusterpret
 hiçbir şey indirmez**. Bir kaynak eksik olduğunda sayfa, cargo'nun mesajı ve projede bir kez `cargo
-fetch` çalıştırma tavsiyesiyle 500 yanıtını verir. 0.1.20'den beri bu hazırlık 0.1.19'a göre
-yaklaşık 190 ms daha uzun sürer; tek crate'li bir projede sonraki bir başlatmada 303 ile 310 ms
-yerine 490 ile 524 ms, çünkü cargo'nun yaptığı her derleyici çağrısı Rusterpret'ten geçer; tablolar
+fetch` çalıştırma tavsiyesiyle 500 yanıtını verir. 0.1.20'den beri bu hazırlık 0.1.19'un süresinin
+yaklaşık üçte birini alır; tek crate'li bir projede sonraki bir başlatmada 310 ile 315 ms yerine 115
+ile 118 ms, çünkü cargo derleyicinin ona söylediklerini saklar; tablolar
 [`BENCHMARKS.md`](BENCHMARKS.md) dosyasındadır. 0.1.19'dan beri Rusterpret, `Cargo.lock` dosyasını
 `cargo run`'ın yazacağı yerde yazar: dosya eksikse ya da `Cargo.toml` ile uyuşmuyorsa ve yalnızca
 bunun için ağ gerekmiyorsa. Günlük bunu belirtir ve `describe` dosyayı `dependencies.written`

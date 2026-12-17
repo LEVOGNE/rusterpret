@@ -619,14 +619,14 @@ dependencia. No se enlaza nada y no se ejecuta código de ninguna dependencia: e
 su MIR como ejecuta el de la página. Cargo se ejecuta sin conexión (`--frozen`) con tu carpeta de
 cargo: usa lo que tu propio `cargo build` o `cargo fetch` descargó, y **Rusterpret no descarga
 nada**. Cuando falta una fuente, la página responde 500 con el mensaje de cargo y el consejo de
-ejecutar `cargo fetch` una vez en el proyecto. Desde la 0.1.20 esta preparación tarda unos 190 ms
-más que en la 0.1.19, 490 a 524 ms en lugar de 303 a 310 ms en un arranque posterior sobre un
-proyecto con una crate, porque cada llamada al compilador que hace cargo pasa por Rusterpret; las
-tablas están en [`BENCHMARKS.md`](BENCHMARKS.md). Desde la 0.1.19 Rusterpret escribe `Cargo.lock`
-donde `cargo run` lo escribiría: cuando el archivo falta o no encaja con `Cargo.toml`, y solo cuando
-eso no necesita red. El registro lo dice y `describe` nombra el archivo en `dependencies.written`.
-No se escribe nada más en el proyecto, y lo que cargo comprueba se queda en la carpeta de caché, no
-en la carpeta `target` del proyecto.
+ejecutar `cargo fetch` una vez en el proyecto. Desde la 0.1.20 esta preparación tarda alrededor de
+un tercio del tiempo de la 0.1.19, 115 a 118 ms en lugar de 310 a 315 ms en un arranque posterior
+sobre un proyecto con una crate, porque cargo conserva lo que el compilador le dijo; las tablas
+están en [`BENCHMARKS.md`](BENCHMARKS.md). Desde la 0.1.19 Rusterpret escribe `Cargo.lock` donde
+`cargo run` lo escribiría: cuando el archivo falta o no encaja con `Cargo.toml`, y solo cuando eso
+no necesita red. El registro lo dice y `describe` nombra el archivo en `dependencies.written`. No se
+escribe nada más en el proyecto, y lo que cargo comprueba se queda en la carpeta de caché, no en la
+carpeta `target` del proyecto.
 
 **Un cambio de una página prepara solo la página.** Un cambio de `Cargo.toml`, `Cargo.lock` o un
 archivo de configuración de cargo prepara de nuevo las dependencias, y la siguiente petición espera

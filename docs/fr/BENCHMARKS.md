@@ -66,24 +66,24 @@ tour de rôle dans la phase `crates`, avec `side.py`.
 | Disque des dossiers mesurés | WDC WD30EFRX, un disque dur rotatif de 3 TB, avec ext4 (`noatime`) |
 | Système | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, en marche depuis le redémarrage du 2026-12-10 à 05:31 |
 | Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
-| Compilation | profil `release` avec les valeurs par défaut de cargo, binaire de 2,384,808 octets pour le commit `30814c8` et de 2,386,136 octets pour `4ba1b91` |
+| Compilation | profil `release` avec les valeurs par défaut de cargo, binaire de 2,384,808 octets pour le commit `30814c8`, de 2,386,136 octets pour `4ba1b91` et de 2,395,616 octets pour `c094e85` |
 | Comparé avec | `rusterpret` 0.1.19 tel qu'installé depuis crates.io, 2,291,880 octets |
 | Limites | 100,000,000 pas, 1,000 appels imbriqués, une pile de 4 MiB et un tas de 64 MiB par requête |
-| Charge | deux passages de `measure.py` le 2026-12-17, avec un seuil de 2.0 au lieu de 0.9, parce qu'un processus d'un autre utilisateur a tenu un processeur tout le temps : de 02:26 à 03:13 sur `30814c8`, à une charge de 1.6 à 4.1 dans les lignes de son journal, et de 06:10 à 06:16 sur `4ba1b91` pour les phases `playground`, `crates` et `install`, à 1.9 à 3.5. Les 30 attentes ont atteint le seuil, la plus longue après 65 secondes ; chaque passe du benchmark a été répétée deux fois à cause de ce processus. Les passes des deux programmes à tour de rôle dans la phase `crates` ont précédé le second passage, à partir de 06:08 |
+| Charge | deux passages de `measure.py` le 2026-12-17, avec un seuil de 2.0 au lieu de 0.9, parce qu'un processus d'un autre utilisateur a tenu un processeur tout le temps : de 02:26 à 03:13 sur `30814c8`, à une charge de 1.6 à 4.1 dans les lignes de son journal, et de 06:10 à 06:16 sur `4ba1b91` pour les phases `playground`, `crates` et `install`, à 1.9 à 3.5. Les 30 attentes ont atteint le seuil, la plus longue après 65 secondes ; chaque passe du benchmark a été répétée deux fois à cause de ce processus. La phase `crates` a été mesurée de nouveau sur `c094e85` de 07:11 à 07:13, les deux programmes à tour de rôle puis la 0.1.20 seule ; ses neuf attentes ne sont pas dans le compte |
 | Fréquence du processeur | gouverneur `schedutil` avec `acpi-cpufreq` : le processeur abaisse sa fréquence quand il n'a rien à faire |
 
 Le benchmark et les phases `pause`, `pages` et `interface` ont été mesurés avec `measure.py` du
 dépôt sur le commit `30814c8`, depuis un worktree à lui dans lequel rien n'a été modifié. Les
 commits suivants ne changent que ce qu'un projet avec des flags ou `[env]` reçoit en réponse, si
-bien que les phases `playground`, `crates` et `install` ont été mesurées sur `4ba1b91`, le code
-final ; un premier passage de ces trois sur `30814c8` a rencontré la charge d'autres, n'a pas
-atteint le seuil et n'est pas utilisé. Chaque tableau donne la valeur la plus basse et la plus haute
-de trois passes, en millisecondes sauf si une colonne dit autre chose, sauf le tableau de la mise en
-place unique, avec une valeur par passe, le tableau de la phase `pause`, avec 15 démarrages par
-ligne, et celui de 24 pages, avec une passe par version. Les bibliothèques préparées ont été
-retirées du cache de pages avant chaque passe du benchmark. Les phases `written`, `older_written`,
-`reread`, `starts`, `long` et `endurance` n'ont pas tourné. La sortie brute est dans
-`research/2026-12-17-0.1.20/measurement/`.
+bien que les phases `playground`, `crates` et `install` ont été mesurées sur `4ba1b91`, et la phase
+`crates` une fois de plus sur `c094e85`, après que le cache de cargo a été rallumé ; un premier
+passage de ces trois sur `30814c8` a rencontré la charge d'autres, n'a pas atteint le seuil et n'est
+pas utilisé. Chaque tableau donne la valeur la plus basse et la plus haute de trois passes, en
+millisecondes sauf si une colonne dit autre chose, sauf le tableau de la mise en place unique, avec
+une valeur par passe, le tableau de la phase `pause`, avec 15 démarrages par ligne, et celui de 24
+pages, avec une passe par version. Les bibliothèques préparées ont été retirées du cache de pages
+avant chaque passe du benchmark. Les phases `written`, `older_written`, `reread`, `starts`, `long`
+et `endurance` n'ont pas tourné. La sortie brute est dans `research/2026-12-17-0.1.20/measurement/`.
 
 ### Requêtes dans la 0.1.20
 
@@ -195,28 +195,33 @@ Trois passes de la phase `playground`, avec 15 sessions.
 ### Un projet avec une bibliothèque de crates.io dans la 0.1.20
 
 Le projet de la première crate, `strsim` 0.11.1 depuis une source de répertoire. Les deux programmes
-à tour de rôle sur le même projet avec `side.py`, trois passes chacun sur `4ba1b91`, à partir de
-06:08, à côté de 1.02 à 1.03 processeurs d'autres processus. Avec la 0.1.20 la préparation des
-dépendances prend environ 190 ms de plus : un démarrage ultérieur 490.43 à 523.66 ms à côté de
-302.95 à 310.00 ms avec la 0.1.19, le premier démarrage 649.18 à 681.96 ms à côté de 482.16 à 525.53
-ms, la première requête après une modification de `Cargo.toml` 482.96 à 493.05 ms à côté de 297.43 à
-300.00 ms. Une requête inchangée, 0.41 à 0.50 ms à côté de 0.42 à 0.56 ms, et la première requête
-après une modification de la page, 6.79 à 6.94 ms à côté de 6.84 à 7.05 ms, n'ont pas changé. La
-cause : pour une préparation, cargo lance le compilateur environ 27 fois, presque toujours pour
-`-vV` et des questions sur la cible, et chaque appel lance maintenant d'abord Rusterpret, qui charge
-la bibliothèque du compilateur : `rustc -vV` a pris 9.3 ms directement et 16.3 ms à travers le
-wrapper, médianes de 30 passes à une charge de 3.4. Le tableau contient les trois passes de la phase
-`crates` de `measure.py` avec la 0.1.20 seule, mesurées juste après.
+à tour de rôle sur le même projet avec `side.py`, trois passes chacun sur `c094e85`, à partir de
+07:11, à côté de 1.03 à 1.09 processeurs d'autres processus. Avec la 0.1.20 la préparation des
+dépendances prend environ un tiers du temps : un démarrage ultérieur 114.61 à 118.42 ms à côté de
+310.23 à 314.66 ms avec la 0.1.19, le premier démarrage 357.90 à 375.04 ms à côté de 473.41 à 513.20
+ms, la première requête après une modification de `Cargo.toml` 112.55 à 114.14 ms à côté de 298.09 à
+299.41 ms. Une requête inchangée, 0.41 à 0.50 ms à côté de 0.42 à 0.44 ms, et la première requête
+après une modification de la page, 6.83 à 7.22 ms à côté de 7.26 à 7.34 ms, n'ont pas changé. La
+cause : depuis la 0.1.15, Rusterpret mettait `RUSTC_WORKSPACE_WRAPPER` à une valeur vide pour chaque
+appel de cargo, ce qui éteint le cache de cargo pour ce que le compilateur lui dit, si bien que
+cargo lançait le compilateur environ 27 fois pour une préparation. La 0.1.20 ne vide la variable que
+là où une configuration ou l'environnement nomme un tel wrapper. Avant cette correction, le wrapper
+de la 0.1.20 rendait la même préparation plus lente d'environ 190 ms que la 0.1.19, 490.43 à 523.66
+ms à un démarrage ultérieur sur `4ba1b91`, parce que chacun de ces appels lançait d'abord
+Rusterpret, qui charge la bibliothèque du compilateur : `rustc -vV` a pris 9.3 ms directement et
+16.3 ms à travers le wrapper, médianes de 30 passes, et un programme vide lié à cette bibliothèque
+7.3 ms à côté de 0.7 ms. Le tableau contient les trois passes de la phase `crates` de `measure.py`
+avec la 0.1.20 seule, mesurées juste après.
 
 | Mesure | Échantillons par exécution | Médiane | p95 | Plus haute |
 | --- | ---: | ---: | ---: | ---: |
-| Le premier démarrage sur le projet, jusqu'à l'affichage de l'adresse | 1 | 659.88 à 712.55 | 659.88 à 712.55 | 659.88 à 712.55 |
-| Dont la préparation des dépendances, selon le journal | 1 | 650.00 à 703.00 | 650.00 à 703.00 | 650.00 à 703.00 |
-| Les démarrages suivants sur le même projet | 4 | 490.54 à 499.59 | 495.01 à 499.95 | 495.01 à 499.95 |
-| Dont la préparation des dépendances, selon le journal | 4 | 476.00 à 485.00 | 482.00 à 491.00 | 482.00 à 491.00 |
-| Une requête inchangée | 2000 | 0.41 à 0.52 | 0.50 à 0.61 | 37.68 à 45.46 |
-| Enregistrement et `GET`, la première requête après une modification de la page | 200 | 6.94 à 7.10 | 7.91 à 8.18 | 10.51 à 24.26 |
-| Enregistrement et `GET`, la première requête après une modification de `Cargo.toml` | 20 | 486.69 à 494.67 | 499.80 à 520.64 | 513.76 à 567.28 |
+| Le premier démarrage sur le projet, jusqu'à l'affichage de l'adresse | 1 | 369.94 à 438.22 | 369.94 à 438.22 | 369.94 à 438.22 |
+| Dont la préparation des dépendances, selon le journal | 1 | 361.00 à 429.00 | 361.00 à 429.00 | 361.00 à 429.00 |
+| Les démarrages suivants sur le même projet | 4 | 115.48 à 128.99 | 118.71 à 144.19 | 118.71 à 144.19 |
+| Dont la préparation des dépendances, selon le journal | 4 | 104.00 à 120.00 | 107.00 à 125.00 | 107.00 à 125.00 |
+| Une requête inchangée | 2000 | 0.40 à 0.49 | 0.50 à 0.59 | 37.35 à 46.53 |
+| Enregistrement et `GET`, la première requête après une modification de la page | 200 | 6.89 à 7.15 | 7.61 à 8.11 | 10.18 à 26.56 |
+| Enregistrement et `GET`, la première requête après une modification de `Cargo.toml` | 20 | 114.29 à 115.06 | 117.45 à 138.30 | 121.91 à 138.87 |
 
 ### Une installation neuve sous Linux dans la 0.1.20
 

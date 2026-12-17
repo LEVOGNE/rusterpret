@@ -59,22 +59,23 @@ again in the phase `crates`, with `side.py`.
 | Disk of the measured folders | WDC WD30EFRX, a hard disk of 3 TB that turns, with ext4 (`noatime`) |
 | System | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, running since the restart of 2026-12-10 at 05:31 |
 | Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
-| Build | `release` profile with cargo defaults, binary of 2,384,808 bytes for the commit `30814c8` and of 2,386,136 bytes for `4ba1b91` |
+| Build | `release` profile with cargo defaults, binary of 2,384,808 bytes for the commit `30814c8`, of 2,386,136 bytes for `4ba1b91` and of 2,395,616 bytes for `c094e85` |
 | Compared with | `rusterpret` 0.1.19 as installed from crates.io, 2,291,880 bytes |
 | Limits | 100,000,000 steps, 1,000 nested calls, a stack of 4 MiB and a heap of 64 MiB per request |
-| Load | two passes of `measure.py` on 2026-12-17, with a threshold of 2.0 instead of 0.9, because a process of another user held one processor the whole time: from 02:26 to 03:13 on `30814c8`, at a load of 1.6 to 4.1 in the lines of its log, and from 06:10 to 06:16 on `4ba1b91` for the phases `playground`, `crates` and `install`, at 1.9 to 3.5. All 30 waits reached the threshold, the longest after 65 seconds; every run of the benchmark was repeated twice for that process. The runs of both programs in turn in the phase `crates` came before the second pass, from 06:08 |
+| Load | two passes of `measure.py` on 2026-12-17, with a threshold of 2.0 instead of 0.9, because a process of another user held one processor the whole time: from 02:26 to 03:13 on `30814c8`, at a load of 1.6 to 4.1 in the lines of its log, and from 06:10 to 06:16 on `4ba1b91` for the phases `playground`, `crates` and `install`, at 1.9 to 3.5. All 30 waits reached the threshold, the longest after 65 seconds; every run of the benchmark was repeated twice for that process. The phase `crates` was measured again on `c094e85` from 07:11 to 07:13, both programs in turn and then 0.1.20 alone; its nine waits are not in the count |
 | Processor clock | governor `schedutil` with `acpi-cpufreq`: the processor lowers its clock when it has nothing to do |
 
 The benchmark and the phases `pause`, `pages` and `interface` were measured with `measure.py` of the
 repository on the commit `30814c8`, from a worktree of its own in which nothing was edited. The
 commits after it change only what a project with flags or `[env]` is answered, so the phases
-`playground`, `crates` and `install` were measured on `4ba1b91`, the final code; a first pass of
-these three on `30814c8` met the load of others, did not reach the threshold and is not used. Every
-table gives the lowest and the highest value of three runs, in milliseconds unless a column says
-otherwise, except the table of the one-time setup, with one value per run, the table of the phase
-`pause`, with 15 starts per line, and the one with 24 pages, with one run per version. The prepared
-libraries were dropped from the page cache before every run of the benchmark. The phases `written`,
-`older_written`, `reread`, `starts`, `long` and `endurance` were not run. The raw output is in
+`playground`, `crates` and `install` were measured on `4ba1b91`, and the phase `crates` once more on
+`c094e85`, after cargo's cache was switched on again; a first pass of these three on `30814c8` met
+the load of others, did not reach the threshold and is not used. Every table gives the lowest and
+the highest value of three runs, in milliseconds unless a column says otherwise, except the table of
+the one-time setup, with one value per run, the table of the phase `pause`, with 15 starts per line,
+and the one with 24 pages, with one run per version. The prepared libraries were dropped from the
+page cache before every run of the benchmark. The phases `written`, `older_written`, `reread`,
+`starts`, `long` and `endurance` were not run. The raw output is in
 `research/2026-12-17-0.1.20/measurement/`.
 
 ### Requests in 0.1.20
@@ -186,27 +187,31 @@ Three runs of the phase `playground`, with 15 sessions.
 ### A project with a library from crates.io in 0.1.20
 
 The project of the first crate, `strsim` 0.11.1 from a directory source. Both programs in turn on
-the same project with `side.py`, three runs each on `4ba1b91`, from 06:08, beside 1.02 to 1.03
-processors of other processes. With 0.1.20 the preparation of the dependencies takes about 190 ms
-longer: a later start 490.43 to 523.66 ms beside 302.95 to 310.00 ms with 0.1.19, the first start
-649.18 to 681.96 ms beside 482.16 to 525.53 ms, the first request after a change of `Cargo.toml`
-482.96 to 493.05 ms beside 297.43 to 300.00 ms. An unchanged request, 0.41 to 0.50 ms beside 0.42 to
-0.56 ms, and the first request after a change of the page, 6.79 to 6.94 ms beside 6.84 to 7.05 ms,
-did not change. The cause: for one preparation cargo starts the compiler about 27 times, nearly
-always for `-vV` and questions about the target, and each call now starts Rusterpret first, which
-loads the library of the compiler: `rustc -vV` took 9.3 ms directly and 16.3 ms through the wrapper,
-medians of 30 runs at a load of 3.4. The table has the three runs of the phase `crates` of
-`measure.py` with 0.1.20 alone, measured right after.
+the same project with `side.py`, three runs each on `c094e85`, from 07:11, beside 1.03 to 1.09
+processors of other processes. With 0.1.20 the preparation of the dependencies takes about a third
+of the time: a later start 114.61 to 118.42 ms beside 310.23 to 314.66 ms with 0.1.19, the first
+start 357.90 to 375.04 ms beside 473.41 to 513.20 ms, the first request after a change of
+`Cargo.toml` 112.55 to 114.14 ms beside 298.09 to 299.41 ms. An unchanged request, 0.41 to 0.50 ms
+beside 0.42 to 0.44 ms, and the first request after a change of the page, 6.83 to 7.22 ms beside
+7.26 to 7.34 ms, did not change. The cause: since 0.1.15 Rusterpret set `RUSTC_WORKSPACE_WRAPPER` to
+an empty value for every call of cargo, which switches off cargo's cache of what the compiler tells
+it, so cargo started the compiler about 27 times for one preparation. 0.1.20 empties the variable
+only where a configuration or the environment names such a wrapper. Before that correction the
+wrapper of 0.1.20 made the same preparation about 190 ms slower than 0.1.19, 490.43 to 523.66 ms at
+a later start on `4ba1b91`, because each of those calls started Rusterpret first, which loads the
+library of the compiler: `rustc -vV` took 9.3 ms directly and 16.3 ms through the wrapper, medians
+of 30 runs, and an empty program linked against that library took 7.3 ms beside 0.7 ms. The table
+has the three runs of the phase `crates` of `measure.py` with 0.1.20 alone, measured right after.
 
 | Measurement | Samples per run | Median | p95 | Highest |
 | --- | ---: | ---: | ---: | ---: |
-| The first start on the project, until the address is printed | 1 | 659.88 to 712.55 | 659.88 to 712.55 | 659.88 to 712.55 |
-| Of it the preparation of the dependencies, as logged | 1 | 650.00 to 703.00 | 650.00 to 703.00 | 650.00 to 703.00 |
-| The later starts on the same project | 4 | 490.54 to 499.59 | 495.01 to 499.95 | 495.01 to 499.95 |
-| Of them the preparation of the dependencies, as logged | 4 | 476.00 to 485.00 | 482.00 to 491.00 | 482.00 to 491.00 |
-| An unchanged request | 2000 | 0.41 to 0.52 | 0.50 to 0.61 | 37.68 to 45.46 |
-| Save and `GET`, the first request after a change of the page | 200 | 6.94 to 7.10 | 7.91 to 8.18 | 10.51 to 24.26 |
-| Save and `GET`, the first request after a change of `Cargo.toml` | 20 | 486.69 to 494.67 | 499.80 to 520.64 | 513.76 to 567.28 |
+| The first start on the project, until the address is printed | 1 | 369.94 to 438.22 | 369.94 to 438.22 | 369.94 to 438.22 |
+| Of it the preparation of the dependencies, as logged | 1 | 361.00 to 429.00 | 361.00 to 429.00 | 361.00 to 429.00 |
+| The later starts on the same project | 4 | 115.48 to 128.99 | 118.71 to 144.19 | 118.71 to 144.19 |
+| Of them the preparation of the dependencies, as logged | 4 | 104.00 to 120.00 | 107.00 to 125.00 | 107.00 to 125.00 |
+| An unchanged request | 2000 | 0.40 to 0.49 | 0.50 to 0.59 | 37.35 to 46.53 |
+| Save and `GET`, the first request after a change of the page | 200 | 6.89 to 7.15 | 7.61 to 8.11 | 10.18 to 26.56 |
+| Save and `GET`, the first request after a change of `Cargo.toml` | 20 | 114.29 to 115.06 | 117.45 to 138.30 | 121.91 to 138.87 |
 
 ### A fresh installation on Linux in 0.1.20
 

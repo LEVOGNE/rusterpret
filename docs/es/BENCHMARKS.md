@@ -62,23 +62,24 @@ con `side.py`.
 | Disco de las carpetas medidas | WDC WD30EFRX, un disco duro de 3 TB que gira, con ext4 (`noatime`) |
 | Sistema | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, en marcha desde el reinicio del 2026-12-10 a las 05:31 |
 | Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
-| Compilación | perfil `release` con los valores por defecto de cargo, binario de 2,384,808 bytes para el commit `30814c8` y de 2,386,136 bytes para `4ba1b91` |
+| Compilación | perfil `release` con los valores por defecto de cargo, binario de 2,384,808 bytes para el commit `30814c8`, de 2,386,136 bytes para `4ba1b91` y de 2,395,616 bytes para `c094e85` |
 | Comparado con | `rusterpret` 0.1.19 tal como se instala desde crates.io, 2,291,880 bytes |
 | Límites | 100,000,000 de pasos, 1,000 llamadas anidadas, una pila de 4 MiB y un heap de 64 MiB por petición |
-| Carga | dos pasadas de `measure.py` el 2026-12-17, con un umbral de 2.0 en lugar de 0.9, porque un proceso de otro usuario mantuvo un procesador todo el tiempo: de 02:26 a 03:13 sobre `30814c8`, con una carga de 1.6 a 4.1 en las líneas de su registro, y de 06:10 a 06:16 sobre `4ba1b91` para las fases `playground`, `crates` e `install`, con 1.9 a 3.5. Las 30 esperas alcanzaron el umbral, la más larga tras 65 segundos; cada ejecución del benchmark se repitió dos veces por ese proceso. Las ejecuciones de ambos programas por turnos en la fase `crates` fueron antes de la segunda pasada, desde las 06:08 |
+| Carga | dos pasadas de `measure.py` el 2026-12-17, con un umbral de 2.0 en lugar de 0.9, porque un proceso de otro usuario mantuvo un procesador todo el tiempo: de 02:26 a 03:13 sobre `30814c8`, con una carga de 1.6 a 4.1 en las líneas de su registro, y de 06:10 a 06:16 sobre `4ba1b91` para las fases `playground`, `crates` e `install`, con 1.9 a 3.5. Las 30 esperas alcanzaron el umbral, la más larga tras 65 segundos; cada ejecución del benchmark se repitió dos veces por ese proceso. La fase `crates` se midió de nuevo sobre `c094e85` de 07:11 a 07:13, ambos programas por turnos y después la 0.1.20 sola; sus nueve esperas no están en la cuenta |
 | Reloj del procesador | regulador `schedutil` con `acpi-cpufreq`: el procesador baja su frecuencia de reloj cuando no tiene nada que hacer |
 
 El benchmark y las fases `pause`, `pages` e `interface` se midieron con `measure.py` del repositorio
 sobre el commit `30814c8`, desde un worktree propio en el que no se editó nada. Los commits
 posteriores solo cambian lo que se responde a un proyecto con flags o `[env]`, así que las fases
-`playground`, `crates` e `install` se midieron sobre `4ba1b91`, el código final; una primera pasada
-de estas tres sobre `30814c8` se encontró con la carga de otros, no alcanzó el umbral y no se usa.
-Cada tabla da el valor más bajo y el más alto de tres ejecuciones, en milisegundos salvo que una
-columna diga otra cosa, excepto la tabla de la preparación única, con un valor por ejecución, la
-tabla de la fase `pause`, con 15 arranques por línea, y la de 24 páginas, con una ejecución por
-versión. Las bibliotecas preparadas se quitaron de la caché de páginas antes de cada ejecución del
-benchmark. Las fases `written`, `older_written`, `reread`, `starts`, `long` y `endurance` no se
-ejecutaron. La salida en bruto está en `research/2026-12-17-0.1.20/measurement/`.
+`playground`, `crates` e `install` se midieron sobre `4ba1b91`, y la fase `crates` una vez más sobre
+`c094e85`, después de volver a encender la caché de cargo; una primera pasada de estas tres sobre
+`30814c8` se encontró con la carga de otros, no alcanzó el umbral y no se usa. Cada tabla da el
+valor más bajo y el más alto de tres ejecuciones, en milisegundos salvo que una columna diga otra
+cosa, excepto la tabla de la preparación única, con un valor por ejecución, la tabla de la fase
+`pause`, con 15 arranques por línea, y la de 24 páginas, con una ejecución por versión. Las
+bibliotecas preparadas se quitaron de la caché de páginas antes de cada ejecución del benchmark. Las
+fases `written`, `older_written`, `reread`, `starts`, `long` y `endurance` no se ejecutaron. La
+salida en bruto está en `research/2026-12-17-0.1.20/measurement/`.
 
 ### Peticiones en la 0.1.20
 
@@ -190,28 +191,33 @@ Tres ejecuciones de la fase `playground`, con 15 sesiones.
 ### Un proyecto con una biblioteca de crates.io en la 0.1.20
 
 El proyecto de la primera crate, `strsim` 0.11.1 desde una fuente de directorio. Ambos programas por
-turnos sobre el mismo proyecto con `side.py`, tres ejecuciones cada uno sobre `4ba1b91`, desde las
-06:08, junto a 1.02 a 1.03 procesadores de otros procesos. Con la 0.1.20 la preparación de las
-dependencias tarda unos 190 ms más: un arranque posterior 490.43 a 523.66 ms junto a 302.95 a 310.00
-ms con la 0.1.19, el primer arranque 649.18 a 681.96 ms junto a 482.16 a 525.53 ms, la primera
-petición tras un cambio de `Cargo.toml` 482.96 a 493.05 ms junto a 297.43 a 300.00 ms. Una petición
-sin cambios, 0.41 a 0.50 ms junto a 0.42 a 0.56 ms, y la primera petición tras un cambio de la
-página, 6.79 a 6.94 ms junto a 6.84 a 7.05 ms, no cambiaron. La causa: para una preparación cargo
-arranca el compilador unas 27 veces, casi siempre para `-vV` y preguntas sobre el destino, y cada
-llamada arranca ahora primero Rusterpret, que carga la biblioteca del compilador: `rustc -vV` tardó
-9.3 ms directamente y 16.3 ms a través del wrapper, medianas de 30 ejecuciones con una carga de 3.4.
-La tabla tiene las tres ejecuciones de la fase `crates` de `measure.py` solo con la 0.1.20, medidas
-justo después.
+turnos sobre el mismo proyecto con `side.py`, tres ejecuciones cada uno sobre `c094e85`, desde las
+07:11, junto a 1.03 a 1.09 procesadores de otros procesos. Con la 0.1.20 la preparación de las
+dependencias tarda alrededor de un tercio del tiempo: un arranque posterior 114.61 a 118.42 ms junto
+a 310.23 a 314.66 ms con la 0.1.19, el primer arranque 357.90 a 375.04 ms junto a 473.41 a 513.20
+ms, la primera petición tras un cambio de `Cargo.toml` 112.55 a 114.14 ms junto a 298.09 a 299.41
+ms. Una petición sin cambios, 0.41 a 0.50 ms junto a 0.42 a 0.44 ms, y la primera petición tras un
+cambio de la página, 6.83 a 7.22 ms junto a 7.26 a 7.34 ms, no cambiaron. La causa: desde la 0.1.15
+Rusterpret ponía `RUSTC_WORKSPACE_WRAPPER` a un valor vacío en cada llamada de cargo, lo que apaga
+la caché de cargo con lo que le dice el compilador, de modo que cargo arrancaba el compilador unas
+27 veces para una preparación. La 0.1.20 vacía la variable solo donde una configuración o el entorno
+nombran un wrapper así. Antes de esa corrección, el wrapper de la 0.1.20 hacía la misma preparación
+unos 190 ms más lenta que la 0.1.19, 490.43 a 523.66 ms en un arranque posterior sobre `4ba1b91`,
+porque cada una de esas llamadas arrancaba primero Rusterpret, que carga la biblioteca del
+compilador: `rustc -vV` tardó 9.3 ms directamente y 16.3 ms a través del wrapper, medianas de 30
+ejecuciones, y un programa vacío enlazado contra esa biblioteca 7.3 ms junto a 0.7 ms. La tabla
+tiene las tres ejecuciones de la fase `crates` de `measure.py` solo con la 0.1.20, medidas justo
+después.
 
 | Medición | Muestras por ejecución | Mediana | p95 | Más alto |
 | --- | ---: | ---: | ---: | ---: |
-| El primer arranque sobre el proyecto, hasta que se imprime la dirección | 1 | 659.88 a 712.55 | 659.88 a 712.55 | 659.88 a 712.55 |
-| De él, la preparación de las dependencias, según el registro | 1 | 650.00 a 703.00 | 650.00 a 703.00 | 650.00 a 703.00 |
-| Los arranques posteriores sobre el mismo proyecto | 4 | 490.54 a 499.59 | 495.01 a 499.95 | 495.01 a 499.95 |
-| De ellos, la preparación de las dependencias, según el registro | 4 | 476.00 a 485.00 | 482.00 a 491.00 | 482.00 a 491.00 |
-| Una petición sin cambios | 2000 | 0.41 a 0.52 | 0.50 a 0.61 | 37.68 a 45.46 |
-| Guardar y `GET`, la primera petición después de un cambio de la página | 200 | 6.94 a 7.10 | 7.91 a 8.18 | 10.51 a 24.26 |
-| Guardar y `GET`, la primera petición después de un cambio de `Cargo.toml` | 20 | 486.69 a 494.67 | 499.80 a 520.64 | 513.76 a 567.28 |
+| El primer arranque sobre el proyecto, hasta que se imprime la dirección | 1 | 369.94 a 438.22 | 369.94 a 438.22 | 369.94 a 438.22 |
+| De él, la preparación de las dependencias, según el registro | 1 | 361.00 a 429.00 | 361.00 a 429.00 | 361.00 a 429.00 |
+| Los arranques posteriores sobre el mismo proyecto | 4 | 115.48 a 128.99 | 118.71 a 144.19 | 118.71 a 144.19 |
+| De ellos, la preparación de las dependencias, según el registro | 4 | 104.00 a 120.00 | 107.00 a 125.00 | 107.00 a 125.00 |
+| Una petición sin cambios | 2000 | 0.40 a 0.49 | 0.50 a 0.59 | 37.35 a 46.53 |
+| Guardar y `GET`, la primera petición después de un cambio de la página | 200 | 6.89 a 7.15 | 7.61 a 8.11 | 10.18 a 26.56 |
+| Guardar y `GET`, la primera petición después de un cambio de `Cargo.toml` | 20 | 114.29 a 115.06 | 117.45 a 138.30 | 121.91 a 138.87 |
 
 ### Una instalación nueva en Linux en la 0.1.20
 

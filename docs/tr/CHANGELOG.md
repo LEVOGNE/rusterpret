@@ -115,6 +115,20 @@ workspace'in kendisiyle birlikte reddedilmeye devam eder.
   Linux'un yerel tarafını alıyordu; artık hedefi sunucu gibi ana makineden alıyorlar ve boyut sınırı
   testi belleği yalnızca Linux'ta `/proc` içinden okuyor.
 
+- **Arayüzün arkasında, cargo'nun derleyici için ayarladığı bir değişken, bir sayfa onu sorduğunda
+  reddedilir.** İlk adayda `option_env!("CARGO")` orada 200 ve `None` yanıtını veriyordu; `cargo
+  run` ise cargo'nun yolunu verir. Yanıt artık adıyla birlikte 501'dir. Bağımsız inceleme buldu.
+- **Arayüzün arkasında, sunucunun ortamındaki bir cargo ayarı projeyi reddeder. 0.1.15 ile 0.1.19
+  arası etkilenir.** cargo orada sunucunun ortamı olmadan çalışır; bu yüzden
+  `CARGO_PROFILE_DEV_DEBUG_ASSERTIONS=false` tek söz etmeden düşüyordu: yayımlanmış 0.1.19, `cargo
+  run` `false` yazdırırken 200 ve `true` yanıtını verir. Adı `CARGO_` ile başlayan, ayarlanmış her
+  değişken, boş olsa da, artık 501 alır; cargo'nun kendisinin ayarladığı adlar ve `CARGO_HOME`
+  dışında; bunların yanında `RUSTFLAGS` ve `RUSTC_BOOTSTRAP` da. Yanıt adı değil türü verir; adı
+  sunucu kendi çıktısına yazar. Arayüz olmadan bu değişkenler cargo'ya eskisi gibi ulaşır. Bağımsız
+  inceleme buldu.
+- **İki kez verilen bir derleyici ayarından sonuncusu geçerlidir,** `cargo run` için olduğu gibi;
+  incelemeden beri bir testle. Alt çizgili `-C overflow_checks` da derleyicinin aldığı gibi alınır.
+
 ### 0.1.20'de henüz desteklenmeyenler
 
 - On bayrağın dışındaki bir derleyici bayrağı, hangi kaynaktan gelirse gelsin, ve arayüz açıkken
@@ -139,13 +153,17 @@ workspace'in kendisiyle birlikte reddedilmeye devam eder.
 0.1.20, crates.io'dan kurulduğu haliyle 0.1.19'a karşı, sırayla; tablolar
 [`BENCHMARKS.md`](BENCHMARKS.md) dosyasındadır.
 
-- **`Cargo.toml` içeren bir proje bağımlılıklarını yaklaşık 190 ms daha yavaş hazırlar.** Sonraki
-  bir başlatma 0.1.19 ile 303 ile 310 ms'nin yanında 490 ile 524 ms, `Cargo.toml` değişikliğinden
-  sonraki ilk istek 297 ile 300 ms'nin yanında 483 ile 493 ms sürer; iki program sırayla
-  çalıştırıldı. Nedeni wrapper'dır: bir hazırlık için cargo derleyiciyi yaklaşık 27 kez başlatır,
-  neredeyse her zaman `-vV` ve hedefle ilgili sorular için, ve her çağrı artık önce Rusterpret'i
-  başlatır; `rustc -vV` için 9,3 ms yerine 16,3 ms. Wrapper her çağrıda kalır, çünkü derleyiciden
-  önceki ikinci denetimdir; bunun için kendi küçük programı açık iştir.
+- **`Cargo.toml` içeren bir proje bağımlılıklarını sürenin yaklaşık üçte birinde hazırlar.** Sonraki
+  bir başlatma 0.1.19 ile 310 ile 315 ms'nin yanında 115 ile 118 ms, ilk başlatma 473 ile 513 ms'nin
+  yanında 358 ile 375 ms, `Cargo.toml` değişikliğinden sonraki ilk istek 298 ile 299 ms'nin yanında
+  113 ile 114 ms sürer; iki program sırayla çalıştırıldı. Oraya giden yol: 0.1.20'nin ilk adayı
+  0.1.19'dan yaklaşık 190 ms yavaştı, çünkü cargo'nun yaptığı her derleyici çağrısı önce
+  Rusterpret'i başlatır, `rustc -vV` için 9,3 ms yerine 16,3 ms, ve cargo bir hazırlık için yaklaşık
+  27 böyle çağrı yapıyordu. Bunları yapıyordu, çünkü Rusterpret 0.1.15'ten beri
+  `RUSTC_WORKSPACE_WRAPPER` değişkenini boş bir değere ayarlıyordu; bu da cargo'nun derleyicinin
+  söylediklerini tuttuğu önbelleği istemeden kapatır. 0.1.20 değişkeni yalnızca bir yapılandırmanın
+  ya da ortamın böyle bir wrapper adlandırdığı yerde boşaltır ve hiçbir durumda bir wrapper
+  çalışmaz.
 - **Sayfalar değişmedi,** bir programın çalıştırmalarının kendi aralarındaki farkın ötesinde:
   değişmemiş bir istek 0.1.19 ile 0,169 ile 0,190 ms'nin yanında 0,178 ile 0,209 ms, 196 satırlık
   bir sayfanın düzenlenmesinden sonraki ilk istek 36,5 ile 37,6 ms'nin yanında 36,9 ile 38,2 ms. Bir
@@ -188,6 +206,12 @@ yüzünden değil. Wrapper'ın kendisi bir Mac'te çalışmadı.
   tabloları doğrudur ve sayfaların değişmediği saptaması geçerlidir. Aynı rapor 0.1.20 için
   okunurken bulundu. Cümle yerinde, altı dilin hepsinde düzeltildi; o bölümde başka hiçbir şey
   değişmedi.
+- **Beş sürüm boyunca cargo önbelleği olmadan çalıştı.** 0.1.15'ten beri `RUSTC_WORKSPACE_WRAPPER`,
+  bir yapılandırmanın wrapper'ını geçersiz kılmak için boş bir değere ayarlanıyordu ve bunun neye
+  mal olduğunu kimse ölçmedi. 0.1.20'nin wrapper'ı derleyicinin her başlatılmasını
+  pahalılaştırdığında ve bir Mac'teki denetim başlatmayı neredeyse iki kat yavaş bulduğunda ortaya
+  çıktı. O zamandan beri bir şeyi geçersiz kılan bir ayar yalnızca geçersiz kılınacak bir şey
+  olduğunda konur ve daha yavaş bir sayı, bedel olarak yazılmadan önce nedenine kadar izlenir.
 
 ## 0.1.19 (2026-12-17)
 

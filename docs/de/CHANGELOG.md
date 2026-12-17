@@ -120,6 +120,22 @@ eines Workspace bleibt mit dem Workspace selbst abgelehnt.
   Seite von Linux, wenn kein Ziel genannt war; sie nehmen das Ziel jetzt vom Host, wie der Server,
   und der Test der Größengrenze liest den Speicher nur unter Linux aus `/proc`.
 
+- **Hinter der Schnittstelle wird eine Variable, die cargo für den Compiler setzt, abgelehnt, wenn
+  eine Seite danach fragt.** Im ersten Kandidaten antwortete `option_env!("CARGO")` dort 200 mit
+  `None`, wo `cargo run` den Pfad von cargo gibt. Die Antwort ist jetzt 501 mit dem Namen. Gefunden
+  von der unabhängigen Prüfung.
+- **Hinter der Schnittstelle lehnt eine Einstellung von cargo in der Umgebung des Servers das
+  Projekt ab. 0.1.15 bis 0.1.19 sind betroffen.** cargo läuft dort ohne die Umgebung des Servers,
+  `CARGO_PROFILE_DEV_DEBUG_ASSERTIONS=false` fiel also ohne ein Wort weg: Das veröffentlichte 0.1.19
+  antwortet 200 mit `true`, wo `cargo run` `false` ausgibt. Jede gesetzte Variable, auch eine leere,
+  deren Name mit `CARGO_` beginnt, bekommt jetzt 501, außer den Namen, die cargo selbst setzt, und
+  `CARGO_HOME`; dazu `RUSTFLAGS` und `RUSTC_BOOTSTRAP`. Die Antwort nennt die Art und nicht den
+  Namen, den der Server in seine eigene Ausgabe schreibt. Ohne die Schnittstelle erreichen diese
+  Variablen cargo wie bisher. Gefunden von der unabhängigen Prüfung.
+- **Von einer zweimal gegebenen Einstellung des Compilers gilt die letzte,** wie bei `cargo run`,
+  seit der Prüfung mit einem Test; und `-C overflow_checks` mit Unterstrich wird so genommen, wie
+  der Compiler es nimmt.
+
 ### In 0.1.20 noch nicht unterstützt
 
 - Ein Flag für den Compiler außerhalb der zehn, aus jeder Quelle, und jedes Flag in der Umgebung des
@@ -145,13 +161,16 @@ eines Workspace bleibt mit dem Workspace selbst abgelehnt.
 0.1.20 gegen 0.1.19, wie es von crates.io installiert wird, im Wechsel; die Tabellen stehen in
 [`BENCHMARKS.md`](BENCHMARKS.md).
 
-- **Ein Projekt mit einer `Cargo.toml` bereitet seine Abhängigkeiten rund 190 ms langsamer vor.**
-  Ein späterer Start braucht 490 bis 524 ms neben 303 bis 310 ms mit 0.1.19, und die erste Anfrage
-  nach einer Änderung von `Cargo.toml` 483 bis 493 ms neben 297 bis 300 ms, beide Programme im
-  Wechsel. Die Ursache ist der Wrapper: Für eine Vorbereitung startet cargo den Compiler rund
-  27-mal, fast immer für `-vV` und Fragen zum Ziel, und jeder Aufruf startet jetzt zuerst
-  Rusterpret, 16,3 ms statt 9,3 ms für `rustc -vV`. Der Wrapper bleibt in jedem Aufruf, weil er die
-  zweite Prüfung vor dem Compiler ist; ein eigenes kleines Programm dafür ist offene Arbeit.
+- **Ein Projekt mit einer `Cargo.toml` bereitet seine Abhängigkeiten in etwa einem Drittel der Zeit
+  vor.** Ein späterer Start braucht 115 bis 118 ms neben 310 bis 315 ms mit 0.1.19, der erste Start
+  358 bis 375 ms neben 473 bis 513 ms und die erste Anfrage nach einer Änderung von `Cargo.toml` 113
+  bis 114 ms neben 298 bis 299 ms, beide Programme im Wechsel. Der Weg dahin: Der erste Kandidat von
+  0.1.20 war rund 190 ms langsamer als 0.1.19, weil jeder Aufruf des Compilers, den cargo macht,
+  zuerst Rusterpret startet, 16,3 ms statt 9,3 ms für `rustc -vV`, und cargo für eine Vorbereitung
+  rund 27 solche Aufrufe machte. Es machte sie, weil Rusterpret seit 0.1.15
+  `RUSTC_WORKSPACE_WRAPPER` auf einen leeren Wert setzte, was cargos Zwischenspeicher der Auskünfte
+  des Compilers abschaltet, unbeabsichtigt. 0.1.20 leert die Variable nur dort, wo eine
+  Konfiguration oder die Umgebung einen solchen Wrapper nennt, und in keinem Fall läuft ein Wrapper.
 - **Seiten haben sich nicht geändert,** über das hinaus, was die Läufe eines Programms voneinander
   abweichen: eine unveränderte Anfrage 0,178 bis 0,209 ms neben 0,169 bis 0,190 ms mit 0.1.19, die
   erste Anfrage nach der Änderung einer Seite von 196 Zeilen 36,9 bis 38,2 ms neben 36,5 bis 37,6
@@ -194,6 +213,13 @@ von macOS; der Wrapper selbst lief noch nicht auf einem Mac.
   der Benchmarks stimmen, und die Aussage, dass sich Seiten nicht geändert haben, gilt. Gefunden,
   als derselbe Bericht für 0.1.20 gelesen wurde. Der Satz ist an Ort und Stelle berichtigt, in allen
   sechs Sprachen; sonst hat sich in jenem Abschnitt nichts geändert.
+- **Fünf Versionen lang lief cargo ohne seinen Zwischenspeicher.** Seit 0.1.15 wurde
+  `RUSTC_WORKSPACE_WRAPPER` auf einen leeren Wert gesetzt, um einen Wrapper einer Konfiguration zu
+  überstimmen, und niemand maß, was das kostete. Es zeigte sich, als der Wrapper von 0.1.20 jeden
+  Start des Compilers teurer machte und eine Prüfung auf einem Mac den Start fast doppelt so langsam
+  fand. Seitdem wird eine Einstellung, die etwas überstimmt, nur dort gesetzt, wo es etwas zu
+  überstimmen gibt, und eine langsamere Zahl wird auf ihre Ursache zurückgeführt, bevor sie als
+  Preis aufgeschrieben wird.
 
 ## 0.1.19 (2026-12-17)
 

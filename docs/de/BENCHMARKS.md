@@ -65,23 +65,24 @@ noch einmal im Wechsel in der Phase `crates`, mit `side.py`.
 | Platte der gemessenen Ordner | WDC WD30EFRX, eine Festplatte von 3 TB, die sich dreht, mit ext4 (`noatime`) |
 | System | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, läuft seit dem Neustart vom 2026-12-10 um 05:31 |
 | Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
-| Build | Profil `release` mit den Vorgaben von cargo, Binärdatei von 2,384,808 Bytes für den Commit `30814c8` und von 2,386,136 Bytes für `4ba1b91` |
+| Build | Profil `release` mit den Vorgaben von cargo, Binärdatei von 2,384,808 Bytes für den Commit `30814c8`, von 2,386,136 Bytes für `4ba1b91` und von 2,395,616 Bytes für `c094e85` |
 | Verglichen mit | `rusterpret` 0.1.19, wie es von crates.io installiert wird, 2,291,880 Bytes |
 | Limits | 100,000,000 Schritte, 1,000 verschachtelte Aufrufe, ein Stack von 4 MiB und ein Heap von 64 MiB pro Anfrage |
-| Last | zwei Durchgänge von `measure.py` am 2026-12-17, mit einer Schwelle von 2.0 statt 0.9, weil ein Prozess eines anderen Benutzers die ganze Zeit einen Prozessor hielt: von 02:26 bis 03:13 auf `30814c8`, bei einer Last von 1.6 bis 4.1 in den Zeilen des Protokolls, und von 06:10 bis 06:16 auf `4ba1b91` für die Phasen `playground`, `crates` und `install`, bei 1.9 bis 3.5. Alle 30 Wartezeiten erreichten die Schwelle, die längste nach 65 Sekunden; jeder Lauf des Benchmarks wurde wegen dieses Prozesses zweimal wiederholt. Die Läufe beider Programme im Wechsel in der Phase `crates` lagen vor dem zweiten Durchgang, ab 06:08 |
+| Last | zwei Durchgänge von `measure.py` am 2026-12-17, mit einer Schwelle von 2.0 statt 0.9, weil ein Prozess eines anderen Benutzers die ganze Zeit einen Prozessor hielt: von 02:26 bis 03:13 auf `30814c8`, bei einer Last von 1.6 bis 4.1 in den Zeilen des Protokolls, und von 06:10 bis 06:16 auf `4ba1b91` für die Phasen `playground`, `crates` und `install`, bei 1.9 bis 3.5. Alle 30 Wartezeiten erreichten die Schwelle, die längste nach 65 Sekunden; jeder Lauf des Benchmarks wurde wegen dieses Prozesses zweimal wiederholt. Die Phase `crates` wurde auf `c094e85` von 07:11 bis 07:13 noch einmal gemessen, beide Programme im Wechsel und dann 0.1.20 allein; ihre neun Wartezeiten sind nicht mitgezählt |
 | Prozessortakt | Governor `schedutil` mit `acpi-cpufreq`: Der Prozessor senkt seinen Takt, wenn er nichts zu tun hat |
 
 Der Benchmark und die Phasen `pause`, `pages` und `interface` wurden mit `measure.py` des
 Repositorys auf dem Commit `30814c8` gemessen, aus einem eigenen Worktree, in dem nichts geändert
 wurde. Die Commits danach ändern nur, was ein Projekt mit Flags oder `[env]` zur Antwort bekommt,
-deshalb wurden die Phasen `playground`, `crates` und `install` auf `4ba1b91` gemessen, dem
-endgültigen Code; ein erster Durchgang dieser drei auf `30814c8` traf auf die Last anderer,
-erreichte die Schwelle nicht und wird nicht verwendet. Jede Tabelle nennt den niedrigsten und den
-höchsten Wert aus drei Läufen, in Millisekunden, sofern eine Spalte nichts anderes sagt, außer der
-Tabelle der einmaligen Einrichtung, mit einem Wert je Lauf, der Tabelle der Phase `pause`, mit 15
-Starts je Zeile, und der mit 24 Seiten, mit einem Lauf je Version. Die vorbereiteten Bibliotheken
-wurden vor jedem Lauf des Benchmarks aus dem Seitencache entfernt. Die Phasen `written`,
-`older_written`, `reread`, `starts`, `long` und `endurance` liefen nicht. Die Rohausgabe liegt in
+deshalb wurden die Phasen `playground`, `crates` und `install` auf `4ba1b91` gemessen und die Phase
+`crates` noch einmal auf `c094e85`, nachdem cargos Zwischenspeicher wieder eingeschaltet war; ein
+erster Durchgang dieser drei auf `30814c8` traf auf die Last anderer, erreichte die Schwelle nicht
+und wird nicht verwendet. Jede Tabelle nennt den niedrigsten und den höchsten Wert aus drei Läufen,
+in Millisekunden, sofern eine Spalte nichts anderes sagt, außer der Tabelle der einmaligen
+Einrichtung, mit einem Wert je Lauf, der Tabelle der Phase `pause`, mit 15 Starts je Zeile, und der
+mit 24 Seiten, mit einem Lauf je Version. Die vorbereiteten Bibliotheken wurden vor jedem Lauf des
+Benchmarks aus dem Seitencache entfernt. Die Phasen `written`, `older_written`, `reread`, `starts`,
+`long` und `endurance` liefen nicht. Die Rohausgabe liegt in
 `research/2026-12-17-0.1.20/measurement/`.
 
 ### Anfragen in 0.1.20
@@ -194,27 +195,33 @@ Drei Läufe der Phase `playground`, mit 15 Sitzungen.
 ### Ein Projekt mit einer Bibliothek von crates.io in 0.1.20
 
 Das Projekt der ersten Crate, `strsim` 0.11.1 aus einer Verzeichnisquelle. Beide Programme im
-Wechsel auf demselben Projekt mit `side.py`, je drei Läufe auf `4ba1b91`, ab 06:08, neben 1.02 bis
-1.03 Prozessoren anderer Prozesse. Mit 0.1.20 dauert die Vorbereitung der Abhängigkeiten rund 190 ms
-länger: ein späterer Start 490.43 bis 523.66 ms neben 302.95 bis 310.00 ms mit 0.1.19, der erste
-Start 649.18 bis 681.96 ms neben 482.16 bis 525.53 ms, die erste Anfrage nach einer Änderung von
-`Cargo.toml` 482.96 bis 493.05 ms neben 297.43 bis 300.00 ms. Eine unveränderte Anfrage, 0.41 bis
-0.50 ms neben 0.42 bis 0.56 ms, und die erste Anfrage nach einer Änderung der Seite, 6.79 bis 6.94
-ms neben 6.84 bis 7.05 ms, haben sich nicht geändert. Die Ursache: Für eine Vorbereitung startet
-cargo den Compiler rund 27-mal, fast immer für `-vV` und Fragen zum Ziel, und jeder Aufruf startet
-jetzt zuerst Rusterpret, das die Bibliothek des Compilers lädt: `rustc -vV` brauchte direkt 9.3 ms
-und durch den Wrapper 16.3 ms, Mediane aus 30 Läufen bei einer Last von 3.4. Die Tabelle enthält die
-drei Läufe der Phase `crates` von `measure.py` mit 0.1.20 allein, gleich danach gemessen.
+Wechsel auf demselben Projekt mit `side.py`, je drei Läufe auf `c094e85`, ab 07:11, neben 1.03 bis
+1.09 Prozessoren anderer Prozesse. Mit 0.1.20 braucht die Vorbereitung der Abhängigkeiten etwa ein
+Drittel der Zeit: ein späterer Start 114.61 bis 118.42 ms neben 310.23 bis 314.66 ms mit 0.1.19, der
+erste Start 357.90 bis 375.04 ms neben 473.41 bis 513.20 ms, die erste Anfrage nach einer Änderung
+von `Cargo.toml` 112.55 bis 114.14 ms neben 298.09 bis 299.41 ms. Eine unveränderte Anfrage, 0.41
+bis 0.50 ms neben 0.42 bis 0.44 ms, und die erste Anfrage nach einer Änderung der Seite, 6.83 bis
+7.22 ms neben 7.26 bis 7.34 ms, haben sich nicht geändert. Die Ursache: Seit 0.1.15 setzte
+Rusterpret `RUSTC_WORKSPACE_WRAPPER` für jeden Aufruf von cargo auf einen leeren Wert, was cargos
+Zwischenspeicher der Auskünfte des Compilers abschaltet, sodass cargo den Compiler für eine
+Vorbereitung rund 27-mal startete. 0.1.20 leert die Variable nur dort, wo eine Konfiguration oder
+die Umgebung einen solchen Wrapper nennt. Vor dieser Korrektur machte der Wrapper von 0.1.20
+dieselbe Vorbereitung rund 190 ms langsamer als 0.1.19, 490.43 bis 523.66 ms bei einem späteren
+Start auf `4ba1b91`, weil jeder dieser Aufrufe zuerst Rusterpret startete, das die Bibliothek des
+Compilers lädt: `rustc -vV` brauchte direkt 9.3 ms und durch den Wrapper 16.3 ms, Mediane aus 30
+Läufen, und ein leeres Programm, das gegen diese Bibliothek gelinkt ist, 7.3 ms neben 0.7 ms. Die
+Tabelle enthält die drei Läufe der Phase `crates` von `measure.py` mit 0.1.20 allein, gleich danach
+gemessen.
 
 | Messung | Messwerte pro Lauf | Median | p95 | Höchster Wert |
 | --- | ---: | ---: | ---: | ---: |
-| Der erste Start auf dem Projekt, bis die Adresse ausgegeben wird | 1 | 659.88 bis 712.55 | 659.88 bis 712.55 | 659.88 bis 712.55 |
-| Davon die Vorbereitung der Abhängigkeiten, laut Log | 1 | 650.00 bis 703.00 | 650.00 bis 703.00 | 650.00 bis 703.00 |
-| Die späteren Starts auf demselben Projekt | 4 | 490.54 bis 499.59 | 495.01 bis 499.95 | 495.01 bis 499.95 |
-| Davon die Vorbereitung der Abhängigkeiten, laut Log | 4 | 476.00 bis 485.00 | 482.00 bis 491.00 | 482.00 bis 491.00 |
-| Eine unveränderte Anfrage | 2000 | 0.41 bis 0.52 | 0.50 bis 0.61 | 37.68 bis 45.46 |
-| Speichern und `GET`, die erste Anfrage nach einer Änderung der Seite | 200 | 6.94 bis 7.10 | 7.91 bis 8.18 | 10.51 bis 24.26 |
-| Speichern und `GET`, die erste Anfrage nach einer Änderung von `Cargo.toml` | 20 | 486.69 bis 494.67 | 499.80 bis 520.64 | 513.76 bis 567.28 |
+| Der erste Start auf dem Projekt, bis die Adresse ausgegeben wird | 1 | 369.94 bis 438.22 | 369.94 bis 438.22 | 369.94 bis 438.22 |
+| Davon die Vorbereitung der Abhängigkeiten, laut Log | 1 | 361.00 bis 429.00 | 361.00 bis 429.00 | 361.00 bis 429.00 |
+| Die späteren Starts auf demselben Projekt | 4 | 115.48 bis 128.99 | 118.71 bis 144.19 | 118.71 bis 144.19 |
+| Davon die Vorbereitung der Abhängigkeiten, laut Log | 4 | 104.00 bis 120.00 | 107.00 bis 125.00 | 107.00 bis 125.00 |
+| Eine unveränderte Anfrage | 2000 | 0.40 bis 0.49 | 0.50 bis 0.59 | 37.35 bis 46.53 |
+| Speichern und `GET`, die erste Anfrage nach einer Änderung der Seite | 200 | 6.89 bis 7.15 | 7.61 bis 8.11 | 10.18 bis 26.56 |
+| Speichern und `GET`, die erste Anfrage nach einer Änderung von `Cargo.toml` | 20 | 114.29 bis 115.06 | 117.45 bis 138.30 | 121.91 bis 138.87 |
 
 ### Eine frische Installation unter Linux in 0.1.20
 

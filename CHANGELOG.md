@@ -113,6 +113,21 @@ refused with the workspace itself.
   when no target was named; they take the target from the host now, as the server does, and the test
   of the size limit reads the memory from `/proc` only on Linux.
 
+- **Behind the interface a variable cargo sets for the compiler is refused when a page asks for
+  it.** In the first candidate `option_env!("CARGO")` answered 200 with `None` there, where `cargo
+  run` gives the path of cargo. The answer is 501 with the name now. Found by the independent
+  review.
+- **Behind the interface a setting of cargo in the environment of the server refuses the project.
+  0.1.15 to 0.1.19 are affected.** cargo runs there without the environment of the server, so
+  `CARGO_PROFILE_DEV_DEBUG_ASSERTIONS=false` was dropped without a word: the published 0.1.19
+  answers 200 with `true` where `cargo run` prints `false`. Every variable that is set, also to
+  nothing, whose name starts with `CARGO_` is answered with 501 now, but the names cargo sets itself
+  and `CARGO_HOME`, and `RUSTFLAGS` and `RUSTC_BOOTSTRAP` beside them. The answer gives the kind and
+  not the name, which the server writes to its own output. Without the interface these variables
+  reach cargo as before. Found by the independent review.
+- **Of a setting of the compiler given twice the last one holds,** as for `cargo run`, with a test
+  since the review; and `-C overflow_checks` with an underscore is taken as the compiler takes it.
+
 ### Not supported yet in 0.1.20
 
 - A flag for the compiler outside the ten, from any source, and every flag in the environment of the
@@ -136,13 +151,16 @@ refused with the workspace itself.
 0.1.20 against 0.1.19 as installed from crates.io, in turn; the tables are in
 [`BENCHMARKS.md`](BENCHMARKS.md).
 
-- **A project with a `Cargo.toml` prepares its dependencies about 190 ms slower.** A later start
-  takes 490 to 524 ms beside 303 to 310 ms with 0.1.19, and the first request after a change of
-  `Cargo.toml` 483 to 493 ms beside 297 to 300 ms, both programs in turn. The cause is the wrapper:
-  for one preparation cargo starts the compiler about 27 times, nearly always for `-vV` and
-  questions about the target, and each call now starts Rusterpret first, 16.3 ms instead of 9.3 ms
-  for `rustc -vV`. The wrapper stays in every call, because it is the second check before the
-  compiler; a small program of its own for it is open work.
+- **A project with a `Cargo.toml` prepares its dependencies in about a third of the time.** A later
+  start takes 115 to 118 ms beside 310 to 315 ms with 0.1.19, the first start 358 to 375 ms beside
+  473 to 513 ms, and the first request after a change of `Cargo.toml` 113 to 114 ms beside 298 to
+  299 ms, both programs in turn. The way there: the first candidate of 0.1.20 was about 190 ms
+  slower than 0.1.19, because every call of the compiler that cargo makes starts Rusterpret first,
+  16.3 ms instead of 9.3 ms for `rustc -vV`, and cargo made about 27 such calls for one preparation.
+  It made them because Rusterpret set `RUSTC_WORKSPACE_WRAPPER` to an empty value since 0.1.15,
+  which switches off cargo's cache of what the compiler tells it, without intent. 0.1.20 empties the
+  variable only where a configuration or the environment names such a wrapper, and no wrapper runs
+  in either case.
 - **Pages did not change** beyond what the runs of one program differ: an unchanged request 0.178 to
   0.209 ms beside 0.169 to 0.190 ms with 0.1.19, the first request after an edit of a page of 196
   lines 36.9 to 38.2 ms beside 36.5 to 37.6 ms. In a project an unchanged request takes 0.41 to 0.50
@@ -185,6 +203,12 @@ macOS; the wrapper itself has not run on a Mac.
   right, and the statement that pages did not change holds. Found when the same report was read for
   0.1.20. The sentence is corrected in place, in all six languages; nothing else of that section
   changed.
+- **For five versions cargo ran without its cache.** Since 0.1.15 `RUSTC_WORKSPACE_WRAPPER` was set
+  to an empty value, to overrule a wrapper of a configuration, and nobody measured what that cost.
+  It showed when the wrapper of 0.1.20 made every start of the compiler dearer and a check on a Mac
+  found the start nearly twice as slow. Since then a setting that overrules something is set only
+  where there is something to overrule, and a slower number is traced to its cause before it is
+  written down as the price.
 
 ## 0.1.19 (2026-12-17)
 

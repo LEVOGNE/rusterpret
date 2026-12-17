@@ -2616,16 +2616,17 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   - A flag for the compiler outside the ten, `profile.rustflags`, and every flag in the environment
     of the server while the interface is on are refused. To take one more: a test beside `cargo run`
     for the page, a local library and a crate, from every source.
-  - The wrapper costs time at every call of the compiler that cargo makes: Rusterpret loads the
-    library of the compiler when it starts, 7 to 8 ms, and cargo starts the compiler about 27 times
-    for one preparation, nearly always for `-vV` and questions about the target (`rustc -vV`
-    directly 9.3 ms, through the wrapper 16.3 ms, medians of 30 runs). The coordinator decided on
-    2026-12-17 to keep the wrapper in every call, because it is the second layer before the
-    compiler, and to document the cost. Open, with the aim to bring a later start on a project back
-    to the time of 0.1.19: a small program of its own without the library of the compiler, a second
-    binary of the same package, that checks the settings and passes the call on. A second binary
-    needs a second source file, which the rule of one file `src/main.rs` does not allow as it
-    stands; the owner is asked before it is built.
+  - The wrapper costs 7 to 8 ms at every call of the compiler that cargo makes, because Rusterpret
+    loads the library of the compiler before `main` (an empty program linked against it takes 7.3 ms
+    beside 0.7 ms; `rustc -vV` directly 9.3 ms, through the wrapper 16.3 ms). Since cargo keeps what
+    the compiler told it again, one preparation makes few such calls, and the project of the first
+    crate starts in 115 to 118 ms beside 310 to 315 ms with 0.1.19. Open for a later version, with
+    the aim to measure what is left: a small program of its own without the library of the compiler,
+    a second binary of the same package, that checks the settings and passes the call on. A second
+    binary needs a second source file, which the rule of one file `src/main.rs` does not allow as it
+    stands; the owner is asked before it is built. The cargo that prepares the standard library
+    still gets both wrappers emptied, so it runs without that cache; whether the cache may be
+    switched on there was not looked at.
   - `--cfg` with a name the standard library reads was not looked at: natively it acts only with a
     standard library built for it.
   - The tests of the wrapper run on Linux. On a Mac the run on `66ee3a1`, before the wrapper was

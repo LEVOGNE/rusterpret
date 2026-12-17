@@ -63,19 +63,20 @@ sırayla, `crates` aşamasında da `side.py` ile yine sırayla.
 | Ölçülen klasörlerin diski | WDC WD30EFRX, dönen 3 TB'lık bir sabit disk, ext4 (`noatime`) ile |
 | Sistem | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, 2026-12-10 05:31'deki yeniden başlatmadan beri çalışıyor |
 | Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
-| Derleme | cargo varsayılanlarıyla `release` profili, `30814c8` commit'i için 2,384,808 baytlık ve `4ba1b91` için 2,386,136 baytlık ikili dosya |
+| Derleme | cargo varsayılanlarıyla `release` profili, `30814c8` commit'i için 2,384,808 baytlık , `4ba1b91` için 2,386,136 baytlık ve `c094e85` için 2,395,616 baytlık ikili dosya |
 | Karşılaştırılan | crates.io'dan kurulduğu haliyle `rusterpret` 0.1.19, 2,291,880 bayt |
 | Sınırlar | istek başına 100,000,000 adım, 1,000 iç içe çağrı, 4 MiB'lık bir yığın ve 64 MiB'lık bir heap |
-| Yük | `measure.py` betiğinin 2026-12-17 tarihinde iki geçişi, 0.9 yerine 2.0 eşiğiyle, çünkü başka bir kullanıcının süreci bütün süre boyunca bir işlemciyi tuttu: `30814c8` üzerinde 02:26 ile 03:13 arasında, günlüğünün satırlarında 1.6 ile 4.1 arasında yükte, ve `playground`, `crates` ile `install` aşamaları için `4ba1b91` üzerinde 06:10 ile 06:16 arasında, 1.9 ile 3.5 arasında. 30 beklemenin hepsi eşiğe ulaştı, en uzunu 65 saniye sonra; benchmark'ın her çalıştırması o süreç yüzünden iki kez yinelendi. `crates` aşamasında iki programın sırayla çalıştırmaları ikinci geçişten önce, 06:08'den itibaren yapıldı |
+| Yük | `measure.py` betiğinin 2026-12-17 tarihinde iki geçişi, 0.9 yerine 2.0 eşiğiyle, çünkü başka bir kullanıcının süreci bütün süre boyunca bir işlemciyi tuttu: `30814c8` üzerinde 02:26 ile 03:13 arasında, günlüğünün satırlarında 1.6 ile 4.1 arasında yükte, ve `playground`, `crates` ile `install` aşamaları için `4ba1b91` üzerinde 06:10 ile 06:16 arasında, 1.9 ile 3.5 arasında. 30 beklemenin hepsi eşiğe ulaştı, en uzunu 65 saniye sonra; benchmark'ın her çalıştırması o süreç yüzünden iki kez yinelendi. `crates` aşaması `c094e85` üzerinde 07:11 ile 07:13 arasında yeniden ölçüldü, iki program sırayla ve ardından yalnızca 0.1.20; onun dokuz beklemesi sayıya dahil değildir |
 | İşlemci saat hızı | `acpi-cpufreq` ile `schedutil` governor'ı: işlemci, yapacak işi olmadığında saat hızını düşürür |
 
 Benchmark ile `pause`, `pages` ve `interface` aşamaları, deponun `measure.py` betiğiyle `30814c8`
 commit'i üzerinde, içinde hiçbir şeyin düzenlenmediği kendi worktree'sinden ölçüldü. Ondan sonraki
 commit'ler yalnızca bayrakları ya da `[env]` tablosu olan bir projeye verilen yanıtı değiştirir; bu
-yüzden `playground`, `crates` ve `install` aşamaları son kod olan `4ba1b91` üzerinde ölçüldü. Bu
-üçünün `30814c8` üzerindeki ilk geçişi başkalarının yüküyle karşılaştı, eşiğe ulaşmadı ve
-kullanılmıyor. Her tablo üç çalıştırmanın en düşük ve en yüksek değerini verir, bir sütun başka bir
-şey söylemedikçe milisaniye olarak; çalıştırma başına bir değer içeren tek seferlik kurulum tablosu,
+yüzden `playground`, `crates` ve `install` aşamaları `4ba1b91` üzerinde, `crates` aşaması ise
+cargo'nun önbelleği yeniden açıldıktan sonra bir kez daha `c094e85` üzerinde ölçüldü. Bu üçünün
+`30814c8` üzerindeki ilk geçişi başkalarının yüküyle karşılaştı, eşiğe ulaşmadı ve kullanılmıyor.
+Her tablo üç çalıştırmanın en düşük ve en yüksek değerini verir, bir sütun başka bir şey
+söylemedikçe milisaniye olarak; çalıştırma başına bir değer içeren tek seferlik kurulum tablosu,
 satır başına 15 başlatma içeren `pause` aşaması tablosu ve sürüm başına bir çalıştırma içeren 24
 sayfalı tablo bunun dışındadır. Hazırlanan kütüphaneler benchmark'ın her çalıştırmasından önce sayfa
 önbelleğinden çıkarıldı. `written`, `older_written`, `reread`, `starts`, `long` ve `endurance`
@@ -191,27 +192,32 @@ Bir değişiklikten sonraki ilk istek; kaydetme ve istek ayrı ayrı.
 ### 0.1.20'da crates.io'dan bir kütüphaneyle bir proje
 
 İlk crate'in projesi, bir dizin kaynağından `strsim` 0.11.1. İki program aynı projede `side.py` ile
-sırayla, her biri `4ba1b91` üzerinde üç çalıştırma, 06:08'den itibaren, başka süreçlerin 1.02 ile
-1.03 arasındaki işlemcisinin yanında. 0.1.20 ile bağımlılıkların hazırlanması yaklaşık 190 ms daha
-uzun sürer: sonraki bir başlatma 0.1.19 ile 302.95 ile 310.00 ms'nin yanında 490.43 ile 523.66 ms,
-ilk başlatma 482.16 ile 525.53 ms'nin yanında 649.18 ile 681.96 ms, `Cargo.toml` değişikliğinden
-sonraki ilk istek 297.43 ile 300.00 ms'nin yanında 482.96 ile 493.05 ms. Değişmemiş bir istek, 0.42
-ile 0.56 ms'nin yanında 0.41 ile 0.50 ms, ve sayfa değişikliğinden sonraki ilk istek, 6.84 ile 7.05
-ms'nin yanında 6.79 ile 6.94 ms, değişmedi. Nedeni: bir hazırlık için cargo derleyiciyi yaklaşık 27
-kez başlatır, neredeyse her zaman `-vV` ve hedefle ilgili sorular için; her çağrı artık önce,
-derleyicinin kütüphanesini yükleyen Rusterpret'i başlatır: `rustc -vV` doğrudan 9.3 ms, wrapper
-üzerinden 16.3 ms sürdü, 3.4 yük altında 30 çalıştırmanın medyanları. Tablo, hemen ardından ölçülen,
+sırayla, her biri `c094e85` üzerinde üç çalıştırma, 07:11'den itibaren, başka süreçlerin 1.03 ile
+1.09 arasındaki işlemcisinin yanında. 0.1.20 ile bağımlılıkların hazırlanması sürenin yaklaşık üçte
+birini alır: sonraki bir başlatma 0.1.19 ile 310.23 ile 314.66 ms'nin yanında 114.61 ile 118.42 ms,
+ilk başlatma 473.41 ile 513.20 ms'nin yanında 357.90 ile 375.04 ms, `Cargo.toml` değişikliğinden
+sonraki ilk istek 298.09 ile 299.41 ms'nin yanında 112.55 ile 114.14 ms. Değişmemiş bir istek, 0.42
+ile 0.44 ms'nin yanında 0.41 ile 0.50 ms, ve sayfa değişikliğinden sonraki ilk istek, 7.26 ile 7.34
+ms'nin yanında 6.83 ile 7.22 ms, değişmedi. Nedeni: 0.1.15'ten beri Rusterpret her cargo çağrısında
+`RUSTC_WORKSPACE_WRAPPER` değişkenini boş bir değere ayarlıyordu; bu, cargo'nun derleyicinin
+söylediklerini tuttuğu önbelleği kapatır ve cargo bir hazırlık için derleyiciyi yaklaşık 27 kez
+başlatıyordu. 0.1.20 değişkeni yalnızca bir yapılandırmanın ya da ortamın böyle bir wrapper
+adlandırdığı yerde boşaltır. Bu düzeltmeden önce 0.1.20'nin wrapper'ı aynı hazırlığı 0.1.19'dan
+yaklaşık 190 ms yavaşlatıyordu, `4ba1b91` üzerinde sonraki bir başlatmada 490.43 ile 523.66 ms,
+çünkü bu çağrıların her biri önce derleyicinin kütüphanesini yükleyen Rusterpret'i başlatıyordu:
+`rustc -vV` doğrudan 9.3 ms, wrapper üzerinden 16.3 ms sürdü, 30 çalıştırmanın medyanları, ve o
+kütüphaneye bağlanan boş bir program 0.7 ms'nin yanında 7.3 ms. Tablo, hemen ardından ölçülen,
 `measure.py` betiğinin `crates` aşamasının yalnızca 0.1.20 ile üç çalıştırmasını içerir.
 
 | Ölçüm | Çalıştırma başına örnek sayısı | Medyan | p95 | En yüksek |
 | --- | ---: | ---: | ---: | ---: |
-| Proje üzerinde ilk başlatma, adres yazdırılana kadar | 1 | 659.88 ila 712.55 | 659.88 ila 712.55 | 659.88 ila 712.55 |
-| Bundan bağımlılıkların hazırlanması, günlüğe göre | 1 | 650.00 ila 703.00 | 650.00 ila 703.00 | 650.00 ila 703.00 |
-| Aynı proje üzerinde sonraki başlatmalar | 4 | 490.54 ila 499.59 | 495.01 ila 499.95 | 495.01 ila 499.95 |
-| Bunlardan bağımlılıkların hazırlanması, günlüğe göre | 4 | 476.00 ila 485.00 | 482.00 ila 491.00 | 482.00 ila 491.00 |
-| Değişmemiş bir istek | 2000 | 0.41 ila 0.52 | 0.50 ila 0.61 | 37.68 ila 45.46 |
-| Kaydetme ve `GET`, sayfanın bir değişikliğinden sonraki ilk istek | 200 | 6.94 ila 7.10 | 7.91 ila 8.18 | 10.51 ila 24.26 |
-| Kaydetme ve `GET`, `Cargo.toml` dosyasının bir değişikliğinden sonraki ilk istek | 20 | 486.69 ila 494.67 | 499.80 ila 520.64 | 513.76 ila 567.28 |
+| Proje üzerinde ilk başlatma, adres yazdırılana kadar | 1 | 369.94 ila 438.22 | 369.94 ila 438.22 | 369.94 ila 438.22 |
+| Bundan bağımlılıkların hazırlanması, günlüğe göre | 1 | 361.00 ila 429.00 | 361.00 ila 429.00 | 361.00 ila 429.00 |
+| Aynı proje üzerinde sonraki başlatmalar | 4 | 115.48 ila 128.99 | 118.71 ila 144.19 | 118.71 ila 144.19 |
+| Bunlardan bağımlılıkların hazırlanması, günlüğe göre | 4 | 104.00 ila 120.00 | 107.00 ila 125.00 | 107.00 ila 125.00 |
+| Değişmemiş bir istek | 2000 | 0.40 ila 0.49 | 0.50 ila 0.59 | 37.35 ila 46.53 |
+| Kaydetme ve `GET`, sayfanın bir değişikliğinden sonraki ilk istek | 200 | 6.89 ila 7.15 | 7.61 ila 8.11 | 10.18 ila 26.56 |
+| Kaydetme ve `GET`, `Cargo.toml` dosyasının bir değişikliğinden sonraki ilk istek | 20 | 114.29 ila 115.06 | 117.45 ila 138.30 | 121.91 ila 138.87 |
 
 ### 0.1.20'da Linux'ta sıfırdan bir kurulum
 
