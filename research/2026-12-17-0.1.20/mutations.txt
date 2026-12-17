@@ -60,3 +60,7 @@ After the independent review of ac2c7d2, each built and run against its test:
    flags_for_the_compiler_in_a_configuration_of_cargo_apply_as_cargo_run_and_others_are_refused_with_their_name
    FAILED; the wrapper refused the call of cargo metadata with `-C target-cpu`, so the second check
    holds with a filled cache.
+16. Worker::start, the analysis process of a server with the interface on keeps the environment of
+   the server (`env_clear` left out):
+   behind_the_interface_a_question_for_a_variable_answers_alike_whether_the_server_has_it_or_not
+   FAILED, the page answered with the value of HOME of the server.

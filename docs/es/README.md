@@ -1283,6 +1283,13 @@ activa, con `--api` o con `rusterpret mcp`:
   encuentra nada y `env!` no compila. En un proyecto se ejecuta con las variables que cargo da al
   paquete, como `CARGO_PKG_NAME`, y nada más del entorno: una configuración de cargo que fija
   `[env]` rechaza el proyecto con 501,
+- mientras la interfaz está activa, un proyecto se compila y se ejecuta en un entorno vacío, y la
+  medida es `cargo run` en un entorno vacío, no en el del servidor. Una variable que cargo mismo
+  fija para la unidad se entrega como de forma nativa o, donde no, se rechaza con 501 y su nombre.
+  Un ajuste de cargo en el entorno del servidor rechaza el proyecto con 501 sin nombre, pregunte la
+  página por lo que pregunte. Cualquier otra variable del servidor, como `HOME`, falta, y la
+  respuesta es la misma tenga el servidor la variable o no, de modo que ninguna página puede saber
+  qué nombres has fijado,
 - una página en ejecución solo alcanza con `std::fs` esos mismos archivos: únicamente el archivo
   servido cuando se sirve un solo archivo y, en otro caso, ninguna ruta con una parte que empiece por
   un punto. Otra ruta termina la petición con 501, igual que una ruta fuera de la carpeta, y lo

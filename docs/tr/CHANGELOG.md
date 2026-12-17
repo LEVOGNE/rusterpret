@@ -86,6 +86,14 @@ workspace'in kendisiyle birlikte reddedilmeye devam eder.
   projeyi 501 ile reddeder; yanıt hiçbir adı, hiçbir değeri ve hiçbir dosyayı anmaz. 0.1.17'den
   0.1.19'a kadar ad orada yoktu ve sayfa, `cargo run` değeri verirken 200 ve `None` yanıtını
   veriyordu: tek söz etmeden yanlış bir değer; 0.1.19'un testi bunu amaçlanmış olarak sabitliyordu.
+- **Arayüzün arkasında bir proje boş bir ortamda derlenir ve çalıştırılır;** oradaki ölçü, sunucunun
+  ortamındaki değil, boş bir ortamdaki `cargo run` sonucudur. Sunucunun ortamındaki başka bir
+  değişkeni, örneğin `HOME` değişkenini, ya da cargo'nun bu birim için ayarlamadığı
+  `CARGO_FEATURE_<NAME>`, `CARGO_CFG_<NAME>` ya da `CARGO_BIN_NAME` gibi bir adı `env!` ya da
+  `option_env!` ile soran bir sayfa ya da kütüphane, sunucuda değişken olsa da olmasa da hiçbir şey
+  bulmaz. Böyle bir soruya verilen 501, sayfa yazan bir programa işletmecinin hangi adları
+  ayarladığını, kimlik bilgilerinin adlarını da, söylerdi. Bir test, biri adlarla biri adlar olmadan
+  iki sunucuya sorar ve aynı baytları alır.
 - **Paketinin, sayfanın paketinden farklı ayarladığı bir değişkeni soran bir kütüphane,** cargo'nun
   ona verdiği değeri alır; kendi sürecinde derlenir.
 - **501 ve adıyla reddedilir:** cargo'nun ve toolchain'in derlemenin kendisi için ayarladığı bir
@@ -143,6 +151,9 @@ workspace'in kendisiyle birlikte reddedilmeye devam eder.
   `CARGO_MAKEFLAGS` için `env!` ya da `option_env!` ile sorulan bir soru, arayüz olmadan da 501
   yanıtını verir; `cargo run` ise bir değer verir: o değer cargo'nun gerçek projedeki klasörünü
   adlandırır, Rusterpret ise bir kopyada hazırlar; bir 200, tek söz etmeden başka bir yol taşırdı.
+- Arayüz açıkken sunucunun ortamındaki bir değişken hiçbir sayfaya ve hiçbir kütüphaneye ulaşmaz: o
+  ortamdaki `cargo run` değeri verirken `option_env!` `None` verir. Fark bilerek korunur: yanıt,
+  işletmecinin ne ayarladığına bağlı olmamalıdır.
 
 ### Testler
 

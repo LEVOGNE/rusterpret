@@ -1239,6 +1239,13 @@ it to read what you never showed it. So while the interface is on, with `--api` 
   `env!` does not compile. In a project it runs with the variables cargo gives the package, such as
   `CARGO_PKG_NAME`, and nothing else of the environment: a configuration of cargo that sets `[env]`
   refuses the project with 501,
+- while the interface is on, a project is compiled and run in an empty environment, and the measure
+  is `cargo run` in an empty environment, not in the one of the server. A variable cargo itself sets
+  for the unit is handed on as natively or, where it is not, refused with 501 and its name. A
+  setting of cargo in the environment of the server refuses the project with 501 without a name,
+  whatever the page asks for. Every other variable of the server, such as `HOME`, is absent, and the
+  answer is the same whether the server has it or not, so no page can learn which names you have
+  set,
 - a running page reaches with `std::fs` only the same files: the served file alone when one file
   is served, and otherwise no path with a part that starts with a dot. Another path ends the request
   with 501, as a path outside the folder does, and so does a listing that reaches such a name, and a

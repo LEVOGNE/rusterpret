@@ -90,6 +90,14 @@ reste refusé avec le workspace lui-même.
   valeur ni aucun fichier. De la 0.1.17 à la 0.1.19 le nom y était absent et la page répondait 200
   avec `None` là où `cargo run` donne la valeur : une valeur fausse sans un mot, que le test de la
   0.1.19 tenait pour voulue.
+- **Derrière l'interface, un projet est compilé et exécuté dans un environnement vide,** et la
+  mesure y est `cargo run` dans un environnement vide, non dans celui du serveur. Une page ou une
+  bibliothèque qui demande avec `env!` ou `option_env!` une autre variable de l'environnement du
+  serveur, comme `HOME`, ou un nom comme `CARGO_FEATURE_<NAME>`, `CARGO_CFG_<NAME>` ou
+  `CARGO_BIN_NAME` que cargo ne fixe pas pour cette unité, ne trouve rien, que le serveur ait la
+  variable ou non. Un 501 à une telle question dirait à un programme qui écrit des pages quels noms
+  l'opérateur a fixés, y compris des noms d'identifiants. Un test interroge deux serveurs, l'un avec
+  les noms et l'autre sans eux, et reçoit les mêmes octets.
 - **Une bibliothèque qui demande une variable que son paquet fixe autrement que celui de la page**
   reçoit la valeur que cargo lui donne ; elle est compilée dans un processus à elle.
 - **Refusée avec 501 et le nom :** une question pour une variable que cargo et la toolchain fixent
@@ -151,6 +159,9 @@ reste refusé avec le workspace lui-même.
   l'interface, là où `cargo run` donne une valeur : cette valeur nomme le dossier de cargo du projet
   réel, et Rusterpret prépare dans une copie, si bien qu'un 200 porterait un autre chemin sans un
   mot.
+- Tant que l'interface est active, une variable de l'environnement du serveur n'atteint ni page ni
+  bibliothèque : `option_env!` donne `None` là où `cargo run` dans cet environnement donne la
+  valeur. La différence est voulue : la réponse ne doit pas dépendre de ce que l'opérateur a fixé.
 
 ### Tests
 

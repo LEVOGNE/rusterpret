@@ -1312,6 +1312,13 @@ Schnittstelle eingeschaltet ist, mit `--api` oder mit `rusterpret mcp`, gilt des
   nichts, und `env!` kompiliert nicht. In einem Projekt läuft sie mit den Variablen, die cargo dem
   Paket gibt, wie `CARGO_PKG_NAME`, und sonst nichts aus der Umgebung: Eine Konfiguration von cargo,
   die `[env]` setzt, lehnt das Projekt mit 501 ab.
+- Solange die Schnittstelle eingeschaltet ist, wird ein Projekt in einer leeren Umgebung übersetzt
+  und ausgeführt, und der Maßstab ist `cargo run` in einer leeren Umgebung, nicht in der des
+  Servers. Eine Variable, die cargo selbst der Einheit setzt, wird wie nativ übergeben oder, wo
+  nicht, mit 501 und ihrem Namen abgelehnt. Eine Einstellung von cargo in der Umgebung des Servers
+  lehnt das Projekt mit 501 ohne Namen ab, gleich wonach die Seite fragt. Jede andere Variable des
+  Servers, etwa `HOME`, fehlt, und die Antwort ist dieselbe, ob der Server sie hat oder nicht,
+  sodass keine Seite erfährt, welche Namen du gesetzt hast.
 - Eine laufende Seite erreicht mit `std::fs` nur dieselben Dateien: nur die ausgelieferte Datei, wenn
   eine einzelne Datei ausgeliefert wird, und sonst keinen Pfad mit einem Teil, der mit einem Punkt
   beginnt. Ein anderer Pfad beendet die Anfrage mit 501, wie ein Pfad außerhalb des Ordners, und

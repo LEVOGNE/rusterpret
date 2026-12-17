@@ -88,6 +88,14 @@ rechazado con el propio workspace.
   ningún nombre, ningún valor ni ningún archivo. De la 0.1.17 a la 0.1.19 el nombre faltaba allí y
   la página respondía 200 con `None` donde `cargo run` da el valor: un valor equivocado sin una
   palabra, que la prueba de la 0.1.19 fijaba como intencionado.
+- **Detrás de la interfaz un proyecto se compila y se ejecuta en un entorno vacío,** y la medida
+  allí es `cargo run` en un entorno vacío, no en el del servidor. Una página o una biblioteca que
+  pregunta con `env!` u `option_env!` por otra variable del entorno del servidor, como `HOME`, o por
+  un nombre como `CARGO_FEATURE_<NAME>`, `CARGO_CFG_<NAME>` o `CARGO_BIN_NAME` que cargo no fija
+  para esta unidad, no encuentra nada, tenga el servidor la variable o no. Un 501 ante una pregunta
+  así diría a un programa que escribe páginas qué nombres ha fijado el operador, también nombres de
+  credenciales. Una prueba pregunta a dos servidores, uno con los nombres y otro sin ellos, y recibe
+  los mismos bytes.
 - **Una biblioteca que pregunta por una variable que su paquete fija de otro modo que el de la
   página** recibe el valor que cargo le da; se compila en un proceso propio.
 - **Rechazada con 501 y el nombre:** una pregunta por una variable que cargo y la toolchain fijan
@@ -148,6 +156,9 @@ rechazado con el propio workspace.
   macOS `DYLD_FALLBACK_LIBRARY_PATH`) o por `CARGO_MAKEFLAGS` responde 501 también sin la interfaz,
   donde `cargo run` da un valor: ese valor nombra la carpeta de cargo del proyecto real, y
   Rusterpret prepara en una copia, así que un 200 llevaría otra ruta sin una palabra.
+- Mientras la interfaz está activa, una variable del entorno del servidor no llega a ninguna página
+  ni biblioteca: `option_env!` da `None` donde `cargo run` en ese entorno da el valor. La diferencia
+  se mantiene a propósito: la respuesta no debe depender de lo que el operador ha fijado.
 
 ### Pruebas
 

@@ -90,6 +90,14 @@ eines Workspace bleibt mit dem Workspace selbst abgelehnt.
   Wert und keine Datei. Von 0.1.17 bis 0.1.19 fehlte der Name dort, und die Seite antwortete 200 mit
   `None`, wo `cargo run` den Wert gibt: ein falscher Wert ohne ein Wort, den der Test von 0.1.19 als
   beabsichtigt festhielt.
+- **Hinter der Schnittstelle wird ein Projekt in einer leeren Umgebung übersetzt und ausgeführt,**
+  und der Maßstab ist dort `cargo run` in einer leeren Umgebung, nicht in der des Servers. Eine
+  Seite oder eine Bibliothek, die mit `env!` oder `option_env!` nach einer anderen Variable der
+  Umgebung des Servers fragt, etwa `HOME`, oder nach einem Namen wie `CARGO_FEATURE_<NAME>`,
+  `CARGO_CFG_<NAME>` oder `CARGO_BIN_NAME`, den cargo dieser Einheit nicht setzt, findet nichts, ob
+  der Server die Variable hat oder nicht. Eine 501 an einer solchen Frage würde einem Programm, das
+  Seiten schreibt, verraten, welche Namen der Betreiber gesetzt hat, auch Namen von Zugangsdaten.
+  Ein Test fragt zwei Server, einen mit den Namen und einen ohne sie, und bekommt dieselben Bytes.
 - **Eine Bibliothek, die nach einer Variable fragt, die ihr Paket anders setzt als das der Seite,**
   bekommt den Wert, den cargo ihr gibt; sie wird in einem eigenen Prozess übersetzt.
 - **Mit 501 und dem Namen abgelehnt:** eine Frage nach einer Variable, die cargo und die Toolchain
@@ -152,6 +160,10 @@ eines Workspace bleibt mit dem Workspace selbst abgelehnt.
   Schnittstelle mit 501, wo `cargo run` einen Wert gibt: Dieser Wert nennt cargos Ordner des echten
   Projekts, und Rusterpret bereitet in einer Kopie vor, ein 200 trüge also ohne ein Wort einen
   anderen Pfad.
+- Solange die Schnittstelle eingeschaltet ist, erreicht eine Variable der Umgebung des Servers keine
+  Seite und keine Bibliothek: `option_env!` gibt `None`, wo `cargo run` in dieser Umgebung den Wert
+  gibt. Der Unterschied ist beabsichtigt: Die Antwort darf nicht davon abhängen, was der Betreiber
+  gesetzt hat.
 
 ### Tests
 

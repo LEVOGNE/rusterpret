@@ -20079,6 +20079,113 @@ fn a_variable_cargo_sets_for_the_compiler_answers_as_cargo_run_or_is_refused_wit
 }
 
 #[test]
+fn behind_the_interface_a_question_for_a_variable_answers_alike_whether_the_server_has_it_or_not() {
+    let asked = |name: &str| {
+        format!(
+            "pub fn run() -> String {{\n    format!(\"{{:?}} {{}}\", option_env!(\"{name}\"), mylib::value())\n}}\n"
+        )
+    };
+    let shared = |name: &str| {
+        format!("pub fn value() -> i32 {{\n    i32::from(option_env!(\"{name}\").is_some())\n}}\n")
+    };
+    let invented = "ZULIO_OPERATOR_KEY";
+    let value = "kept-by-the-operator-41";
+    let names = [
+        "HOME",
+        invented,
+        "CARGO_FEATURE_LOUD",
+        "CARGO_CFG_FAST",
+        "CARGO_BIN_NAME",
+        "CARGO_TARGET_DIR",
+    ];
+    let question = |project: &Project, file: &str, name: &str| {
+        fs::write(project.site.join("index.rs"), Local::origin("index.rs"))
+            .expect("the page restored");
+        fs::write(
+            project.site.join(Local::LIBRARY),
+            Local::origin(Local::LIBRARY),
+        )
+        .expect("the library restored");
+        let content = match file {
+            "index.rs" => asked(name),
+            _ => shared(name),
+        };
+        fs::write(project.site.join(file), content).expect("the question");
+    };
+    let with = Local::project("environment-server-with");
+    let without = Local::project("environment-server-without");
+    let mut set = Project::TOKEN.to_vec();
+    set.extend(names.iter().skip(1).map(|name| (*name, value)));
+    let holding = with.serve(&["--api"], &set);
+    let lacking = without.served(&["--api"], &Project::TOKEN, &["HOME"]);
+    for file in ["index.rs", Local::LIBRARY] {
+        question(&with, file, invented);
+        let emptied = Project::succeeded(Flagged::native(
+            &with,
+            &format!("emptied-{}", file.len()),
+            &[],
+        ));
+        assert!(
+            emptied.starts_with("None") || emptied == "0",
+            "natively, without the variable: {emptied}"
+        );
+        for name in names {
+            question(&with, file, name);
+            question(&without, file, name);
+            let (held, lacked) = (holding.get("/"), lacking.get("/"));
+            let label = format!(
+                "{name} in {file}\n{}\n{}\n{}\n{}",
+                held.body,
+                holding.told(),
+                lacked.body,
+                lacking.told()
+            );
+            assert_eq!(
+                (held.status, held.body.as_str()),
+                (200, emptied.as_str()),
+                "the server has the variable\n{label}"
+            );
+            assert_eq!(
+                (lacked.status, &lacked.body),
+                (held.status, &held.body),
+                "the server does not have the variable\n{label}"
+            );
+            assert!(!held.body.contains(value), "{label}");
+        }
+    }
+    for (index, name) in names.iter().enumerate().skip(1) {
+        let plain = Local::project(&format!("environment-server-plain-{index}"));
+        question(&plain, "index.rs", name);
+        let native = Project::succeeded(Flagged::native(
+            &plain,
+            &format!("held-{index}"),
+            &[(name, value)],
+        ));
+        assert!(native.contains(value), "natively {name}: {native}");
+        let live = plain.serve(&[], &[(name, value)]);
+        let reply = live.get("/");
+        if *name == "CARGO_TARGET_DIR" {
+            assert!(
+                reply.status == 501
+                    && reply.body.contains(
+                        "for CARGO_TARGET_DIR, which cargo and the toolchain set for the build itself"
+                    ),
+                "{}\n{}",
+                reply.body,
+                live.told()
+            );
+            continue;
+        }
+        assert_eq!(
+            (reply.status, reply.body.as_str()),
+            (200, native.as_str()),
+            "without the interface {name} reaches the page as natively\n{}",
+            live.told()
+        );
+    }
+}
+
+#[test]
 fn a_setting_of_cargo_in_the_environment_of_the_server_acts_as_cargo_run_or_is_refused_without_its_name()
  {
     let asserting = "pub fn run() -> String {\n    format!(\"{} {}\", cfg!(debug_assertions), mylib::value())\n}\n";

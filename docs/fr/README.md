@@ -1303,6 +1303,13 @@ que vous ne lui avez jamais montré. Donc, tant que l'interface est active, avec
   rien et `env!` ne compile pas. Dans un projet elle s'exécute avec les variables que cargo donne au
   paquet, comme `CARGO_PKG_NAME`, et rien d'autre de l'environnement : une configuration de cargo
   qui définit `[env]` fait refuser le projet par un 501,
+- tant que l'interface est active, un projet est compilé et exécuté dans un environnement vide, et
+  la mesure est `cargo run` dans un environnement vide, non dans celui du serveur. Une variable que
+  cargo fixe lui-même pour l'unité est transmise comme nativement ou, sinon, refusée avec 501 et son
+  nom. Un réglage de cargo dans l'environnement du serveur refuse le projet avec 501 sans nom, quoi
+  que demande la page. Toute autre variable du serveur, comme `HOME`, est absente, et la réponse est
+  la même que le serveur l'ait ou non, si bien qu'aucune page ne peut apprendre quels noms vous avez
+  fixés,
 - une page en cours d'exécution n'atteint avec `std::fs` que ces mêmes fichiers : le fichier servi
   seul quand un seul fichier est servi, et sinon aucun chemin dont une partie commence par un point.
   Un autre chemin met fin à la requête avec un 501, comme le fait un chemin hors du dossier, et il

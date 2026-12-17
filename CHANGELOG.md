@@ -85,6 +85,14 @@ refused with the workspace itself.
   project with 501, whatever the page asks for, and the answer names no name, no value and no file.
   From 0.1.17 to 0.1.19 the name was absent there and the page answered 200 with `None` where `cargo
   run` gives the value: a wrong value without a word, which the test of 0.1.19 held as intended.
+- **Behind the interface a project is compiled and run in an empty environment,** and the measure
+  there is `cargo run` in an empty environment, not in the one of the server. A page or a library
+  that asks with `env!` or `option_env!` for another variable of the environment of the server, such
+  as `HOME`, or for a name such as `CARGO_FEATURE_<NAME>`, `CARGO_CFG_<NAME>` or `CARGO_BIN_NAME`
+  that cargo does not set for this unit, finds nothing, whether the server has the variable or not.
+  A 501 at such a question would tell a program that writes pages which names the operator has set,
+  also names of credentials. A test asks two servers, one with the names and one without them, and
+  gets the same bytes.
 - **A library that asks for a variable its package sets otherwise than the page's** gets the value
   cargo gives it; it is compiled in a process of its own.
 - **Refused with 501 and the name:** a question for a variable that cargo and the toolchain set for
@@ -142,6 +150,9 @@ refused with the workspace itself.
   `DYLD_FALLBACK_LIBRARY_PATH`) or for `CARGO_MAKEFLAGS` answers 501 also without the interface,
   where `cargo run` gives a value: that value names cargo's folder of the real project, and
   Rusterpret prepares in a copy, so a 200 would carry another path without a word.
+- While the interface is on, a variable of the environment of the server does not reach a page or a
+  library: `option_env!` gives `None` where `cargo run` in that environment gives the value. The
+  difference is kept on purpose: the answer must not depend on what the operator has set.
 
 ### Tests
 

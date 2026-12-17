@@ -1270,6 +1270,12 @@ göstermediğin şeyleri okumak için kullanabilir. Bu yüzden arayüz açıkken
   `env!` derlenmez. Bir projede analiz, cargo'nun pakete verdiği `CARGO_PKG_NAME` gibi değişkenlerle
   çalışır, ortamdan başka hiçbir şeyle değil: `[env]` ayarlayan bir cargo yapılandırması projeyi 501
   ile reddeder,
+- arayüz açıkken bir proje boş bir ortamda derlenir ve çalıştırılır; ölçü, sunucunun ortamındaki
+  değil, boş bir ortamdaki `cargo run` sonucudur. Cargo'nun birim için kendisinin ayarladığı bir
+  değişken yerelde olduğu gibi verilir ya da verilmiyorsa 501 ve adıyla reddedilir. Sunucunun
+  ortamındaki bir cargo ayarı, sayfa ne sorarsa sorsun projeyi adsız bir 501 ile reddeder. Sunucunun
+  başka her değişkeni, örneğin `HOME`, yoktur ve yanıt, sunucuda değişken olsa da olmasa da aynıdır;
+  böylece hiçbir sayfa hangi adları ayarladığını öğrenemez,
 - çalışan bir sayfa `std::fs` ile yalnızca aynı dosyalara ulaşır: tek bir dosya sunuluyorsa yalnızca
   sunulan dosyaya; aksi halde bir parçası nokta ile başlayan hiçbir yol buna dahil değildir. Başka
   bir yol, klasörün dışındaki bir yol gibi, isteği 501 ile sonlandırır; böyle bir ada ulaşan bir

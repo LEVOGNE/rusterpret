@@ -1791,6 +1791,28 @@ and a fixed case as well.
     about the operator. A variable cargo sets for the compiler and that the page asks for itself
     is named in its 501. What was read in cargo's source for the lists is in
     `research/2026-12-17-0.1.20/cargo-source.txt`.
+  - **Behind the interface the measure is `cargo run` in an empty environment,** not in the one of
+    the server (coordinator, 2026-12-17, after point 5 of the delta review). Three cases. (a) A
+    variable cargo itself sets for the unit is handed on as natively or, where it is not handed on
+    (`CARGO`, the path of the libraries, `CARGO_MAKEFLAGS`), a question for it is 501 with its name:
+    cargo sets it always, so the answer tells nothing about the operator. (b) A variable of the
+    environment of the server that would steer cargo (`CARGO_*` but `Crates::HANDED`, the flags,
+    `RUSTC_BOOTSTRAP`) refuses the project with 501 without a name, whatever the page asks for. (c)
+    Every other variable of the environment of the server is absent: `HOME`, an invented name, and
+    the names of `Crates::HANDED` that cargo does not set for this unit (`CARGO_FEATURE_*`,
+    `CARGO_CFG_*`, `CARGO_BIN_*`, `CARGO_TARGET_DIR`). `option_env!` gives `None` where `cargo run`
+    in the environment of the server gives the value. A 501 at the question was decided and taken
+    back the same day: it would be an oracle, because a page a program writes could ask
+    `option_env!("NAME")` and learn from 501 against `None` which names the operator has set, also
+    names of credentials. The names of `Crates::HANDED` are not refused under (b), because cargo
+    sets them for a unit and does not read them from its environment as a setting of the build; the
+    exceptions are `CARGO_HOME` and `CARGO_TARGET_DIR`, which cargo does read and which Rusterpret
+    sets itself for the cargo it starts, `CARGO_HOME` from the one the server found. The test
+    `behind_the_interface_a_question_for_a_variable_answers_alike_whether_the_server_has_it_or_not`
+    asks two servers, one with the names and one without them and without `HOME`, from a page and
+    from a local library, and holds the same bytes, which are those of `cargo run` without the
+    variable; without the interface the same names reach the page as natively, but
+    `CARGO_TARGET_DIR`, which is 501 there with its name.
   - **cargo's cache of what the compiler tells** (`.rustc_info.json` in the folder of the project
     in the cache folder) is on since 0.1.20: `RUSTC_WORKSPACE_WRAPPER` is emptied only when the
     merged configuration or the environment names such a wrapper. 0.1.15 to 0.1.19 emptied it
@@ -2642,6 +2664,11 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
     interface, where `cargo run` gives a value. The reason of the refusal: the native value names
     cargo's folder of the real project, and Rusterpret prepares in its copy; a 200 with another path
     would be a wrong value without a word (coordinator, 2026-12-17, after the run on a Mac).
+  - While the interface is on, a page or a library gets no variable of the environment of the
+    server, where `cargo run` in that environment gives the value: `HOME`, any name the operator
+    sets, and `CARGO_FEATURE_*`, `CARGO_CFG_*`, `CARGO_BIN_*` and `CARGO_TARGET_DIR` when the server
+    has them. The difference stays, because an answer that depended on the environment of the server
+    would tell a program which names are set there.
   - `--cfg` with a name the standard library reads was not looked at: natively it acts only with a
     standard library built for it.
   - The tests of the wrapper run on Linux. On a Mac the run on `66ee3a1`, before the wrapper was
