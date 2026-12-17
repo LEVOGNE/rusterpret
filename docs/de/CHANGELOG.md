@@ -10,6 +10,130 @@ Messwerte gehören in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.20 (2026-12-17)
+
+0.1.20 nimmt die Einstellungen einer Seite und jeder lokalen Bibliothek aus den Aufrufen des
+Compilers, die cargo selbst macht. Rusterpret steht in jedem solchen Aufruf als `RUSTC_WRAPPER`,
+zeichnet auf, was cargo den Einheiten des Projekts gibt, und die Analyse übersetzt die Seite und die
+Bibliotheken mit genau dem. Damit enden drei Ablehnungen von 0.1.18 dort, wo ein Test das Ergebnis
+von `cargo run` zeigt: Flags für den Compiler, `[lints]` und die Umgebung, die cargo einem Paket
+gibt. Was nicht gezeigt ist, bleibt mit seinem Namen abgelehnt. Der Entwurf wurde für 0.1.18
+geschrieben und mit dem Plan des Besitzers vom 2026-12-15 hierher verschoben. 0.1.20 wird unter
+Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04) entwickelt und getestet, auf der Grundlage von
+0.1.19.
+
+### cargos Aufrufe des Compilers gehen durch Rusterpret
+
+- **Was der Wrapper tut.** Für jeden Aufruf des Compilers startet cargo Rusterpret, das die
+  Argumente liest, bevor der Compiler läuft. Ein Aufruf für eine Einheit des Projekts, das Paket der
+  Seite oder eine lokale Bibliothek, wird mit seinen Argumenten und seiner Umgebung aufgezeichnet
+  und bekommt dann eine leere Quelle, sodass cargo die Metadaten erhält, auf die es wartet, und
+  keinen Code des Projekts übersetzt; der Analyseprozess übersetzt die Seite und die Bibliotheken
+  aus der Aufzeichnung. Ein Aufruf für eine Crate von crates.io lässt den Compiler laufen wie
+  bisher, nur für Metadaten.
+- **Was der Wrapper ablehnt, bevor der Compiler startet:** jede Einstellung außerhalb zweier Listen,
+  ein prozedurales Makro, einen Aufruf, der mehr als Metadaten erzeugt (ein Programm, ein
+  Build-Skript, alles, was gelinkt wird), und einen Aufruf mit anderem als genau einer Quelldatei.
+  Die erste Liste enthält, was die Analyse übernimmt: die Edition, den Namen und den Typ der Crate,
+  `--cfg`, `--check-cfg`, die Lint-Stufen, `--cap-lints`, `--extern`, `-L`, `-O` und `-C` mit
+  `overflow-checks`, `debug-assertions`, `panic` und `opt-level`. Die zweite enthält, was auf die
+  Analyse keine Wirkung hat, darunter die Einstellungen, die cargo selbst mitgibt, etwa `-C
+  debuginfo`, `-C metadata`, `-C incremental` und `-C codegen-units`. Beide Listen stehen in
+  `CONTRIBUTING.md`.
+- **Rusterprets eigene zwei Einstellungen** für den Compiler, `-Zalways-encode-mir` und seine
+  vorbereitete Standardbibliothek, werden im Wrapper an die Aufrufe für das Ziel angehängt. Bis
+  0.1.19 gingen sie über `CARGO_ENCODED_RUSTFLAGS`, das an die Stelle jedes Flags des Projekts trat.
+- **Eine Bibliothek mit absolutem Pfad,** die seit 0.1.18 läuft, solange die Schnittstelle aus ist,
+  erkennt der Wrapper an ihrem echten Ordner.
+
+### Flags für den Compiler
+
+- **Zehn Flags werden so übernommen, wie `cargo run` sie übernimmt:** `--cfg`, `--check-cfg`, `-A`,
+  `-W`, `-D`, `-F`, `--force-warn`, `--cap-lints`, `-C overflow-checks` und `-C debug-assertions`.
+  Sie werden aus `RUSTFLAGS`, `CARGO_ENCODED_RUSTFLAGS`, `CARGO_BUILD_RUSTFLAGS` und
+  `CARGO_TARGET_<TRIPLE>_RUSTFLAGS` in der Umgebung des Servers genommen und aus `build.rustflags`,
+  `target.<triple>.rustflags` und `target.<cfg>.rustflags` in einer Konfiguration von cargo. Die
+  Tests vergleichen die Seite und eine lokale Bibliothek für jede Quelle mit `cargo run`, und jedes
+  Flag mit und ohne es. Eine Änderung der Flags in einer Konfiguration wird bei der nächsten Anfrage
+  gesehen, ohne Neustart.
+- **Jedes andere Flag bleibt mit 501 abgelehnt,** mit seiner Quelle und seinem Namen, bevor cargo
+  einen Compiler damit startet: darunter `-C target-cpu`, `-C link-arg`, `-C linker`, `-C panic`,
+  `-C opt-level`, `-C codegen-units`, jedes `-Z`, `--emit` und `-g`. Sie betreffen nativen Code oder
+  Programme, und kein Test zeigt ihre Wirkung im Interpreter. `build.target` für eine andere
+  Maschine und `profile.rustflags` bleiben abgelehnt wie bisher.
+- **Solange die Schnittstelle für Programme an ist, bleiben Flags in der Umgebung des Servers
+  abgelehnt.** cargo läuft dort ohne die Umgebung des Servers, ein solches Flag würde also nicht
+  angewendet. Ein Test fand das während der Entwicklung: Die Seite antwortete 200 mit `1`, wo `cargo
+  run` `110` ausgibt. Flags in einer Konfiguration von cargo werden auch dort übernommen.
+
+### `[lints]`
+
+Die Stufen von `[lints]` in der `Cargo.toml` des Projekts und einer lokalen Bibliothek gelten so,
+wie `cargo run` sie anwendet: cargo gibt sie der Einheit des Pakets, und die Analyse nimmt sie aus
+dem aufgezeichneten Aufruf. Die Tests vergleichen fünf Formen der Tabelle, darunter eine Stufe mit
+Priorität und eine Tabelle für clippy, in beiden Manifesten, mit und ohne Schnittstelle. `[lints]`
+eines Workspace bleibt mit dem Workspace selbst abgelehnt.
+
+### Die Umgebung, die cargo einem Paket gibt
+
+- **`env!` und `option_env!` antworten wie nativ** für die Variablen, die cargo für ein Paket setzt,
+  etwa `CARGO_PKG_NAME`, `CARGO_PKG_VERSION` und `CARGO_PRIMARY_PACKAGE`, in einer Seite und in
+  einer lokalen Bibliothek, mit und ohne Schnittstelle. Bis 0.1.19 wurde eine solche Frage mit 501
+  beantwortet.
+- **`CARGO_MANIFEST_DIR` ist der bediente Ordner,** nicht die Kopie, an der cargo arbeitet.
+- **Ein Name aus `[env]` einer Konfiguration von cargo** erreicht den Code ohne Schnittstelle, wie
+  nativ. Solange die Schnittstelle an ist, bleibt er abwesend, wie mit `rustc` allein, damit keine
+  Antwort einem Programm verrät, welche Namen deine Konfiguration setzt.
+- **Eine Bibliothek, die nach einer Variable fragt, die ihr Paket anders setzt als das der Seite,**
+  bekommt den Wert, den cargo ihr gibt; sie wird in einem eigenen Prozess übersetzt.
+- **Mit 501 und dem Namen abgelehnt:** eine Frage nach einer Variable, die cargo und die Toolchain
+  für den Bau selbst setzen, nämlich `PATH`, `LD_LIBRARY_PATH`, die beiden von `DYLD`,
+  `CARGO_MAKEFLAGS`, `MAKEFLAGS`, `MFLAGS` und `CARGO_TARGET_DIR`.
+
+### Sicherheit
+
+- **Ein Flag der Umgebung erreicht keinen Compiler, bevor es abgelehnt ist.** Seit dem Wrapper
+  bleibt `RUSTFLAGS` in der Umgebung von cargo, wo 0.1.19 es herausnahm. Ein Test setzt in jeder der
+  vier Variablen ein Flag, das der Compiler nicht kennt, und bekommt die Ablehnung mit dem Namen der
+  Variable; ohne die Ablehnung startet `cargo metadata` den Compiler mit dem Flag, und der Test
+  scheitert. Ein Flag, das die erste Prüfung durchließe, träfe noch auf den Wrapper, der es ablehnt,
+  bevor der Compiler startet.
+- **Die Standardbibliothek wird vorbereitet wie in 0.1.19:** Ihr cargo läuft mit geleerter Umgebung
+  und geleerten Wrappern, und der Fall `environment` des Bereichs `cold-start` setzt jetzt auch
+  `RUSTFLAGS`.
+- **Jede Prüfung vor cargo steht, wo sie stand:** was an der Stelle einer Datei von cargo steht,
+  `include`, `paths`, `[patch]`, `[replace]`, die Größe, der Wächter und die Frist.
+
+### Korrekturen
+
+- **Ein Workspace über dem Cache, dessen Mitglieder cargo nicht laden kann,** wird mit der Meldung
+  des Cache-Falls und dem Rat abgelehnt, `RUSTERPRET_CACHE` zu setzen. 0.1.19 nannte ein Mitglied
+  außerhalb des bedienten Ordners, das das Projekt nicht hat. Gefunden von der unabhängigen Prüfung
+  von 0.1.19.
+- **`cargo test` braucht auf einem Mac kein `RUSTERPRET_TARGET`.** Drei Tests nahmen die native
+  Seite von Linux, wenn kein Ziel genannt war; sie nehmen das Ziel jetzt vom Host, wie der Server,
+  und der Test der Größengrenze liest den Speicher nur unter Linux aus `/proc`.
+
+### In 0.1.20 noch nicht unterstützt
+
+- Ein Flag für den Compiler außerhalb der zehn, aus jeder Quelle, und jedes Flag in der Umgebung des
+  Servers, solange die Schnittstelle an ist.
+- `profile.rustflags`, `[lints]` eines Workspace, `panic = "abort"` und ein `build.target` für eine
+  andere Maschine.
+- Abhängigkeiten mit einem Build-Skript oder einem prozeduralen Makro und ein Workspace mit
+  Mitgliedern.
+- `--cfg` wird der Seite, den Bibliotheken und den Crates von crates.io gegeben, wie nativ; ein
+  Name, den die Standardbibliothek liest, würde nativ nur mit einer dafür gebauten
+  Standardbibliothek wirken, und dem wurde nicht nachgegangen.
+
+### Tests
+
+- Fünf neue Tests und acht umgeschriebene: Die Ablehnungen von Flags und von `[lints]` wurden zu
+  Vergleichen mit `cargo run`, und die Fragen nach der Umgebung antworten wie nativ.
+- Mutationen, jede gebaut und gegen ihren Test ausgeführt
+  (`research/2026-12-17-0.1.20/mutations.txt`): Drei von drei wurden rot, und drei weitere waren rot
+  zu sehen, bevor die Korrektur kam, die ihr Commit trägt.
+
 ## 0.1.19 (2026-12-17)
 
 In 0.1.19 geht es um die Dateien, die cargo für ein Projekt liest: das Lockfile, die Konfigurationen

@@ -10,6 +10,125 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
+## 0.1.20 (2026-12-17)
+
+0.1.20, bir sayfanın ve her yerel kütüphanenin ayarlarını cargo'nun kendisinin yaptığı derleyici
+çağrılarından alır. Rusterpret bu çağrıların her birinde `RUSTC_WRAPPER` olarak durur, cargo'nun
+projenin birimlerine verdiklerini kaydeder ve analiz, sayfayı ve kütüphaneleri tam olarak bununla
+derler. Böylece 0.1.18'in üç reddi, bir testin `cargo run` sonucunu gösterdiği yerde sona erer:
+derleyici bayrakları, `[lints]` ve cargo'nun bir pakete verdiği ortam. Gösterilmemiş olan, adıyla
+reddedilmeye devam eder. Taslak 0.1.18 için yazılmıştı ve sahibin 2026-12-15 tarihli planıyla buraya
+taşındı. 0.1.20, 0.1.19'un üzerine Linux'ta (`x86_64-unknown-linux-gnu`, Ubuntu 26.04) geliştirilir
+ve test edilir.
+
+### cargo'nun derleyici çağrıları Rusterpret'ten geçer
+
+- **Wrapper ne yapar.** cargo her derleyici çağrısı için Rusterpret'i başlatır; Rusterpret,
+  derleyici çalışmadan önce argümanları okur. Projenin bir birimi için yapılan çağrı, yani sayfanın
+  paketi ya da bir yerel kütüphane için, argümanları ve ortamıyla kaydedilir ve ardından boş bir
+  kaynak alır; böylece cargo beklediği üst veriyi elde eder ve projenin hiçbir kodunu derlemez.
+  Analiz süreci sayfayı ve kütüphaneleri kayıttan derler. crates.io'dan bir crate için yapılan
+  çağrı, derleyiciyi eskisi gibi, yalnızca üst veri için çalıştırır.
+- **Wrapper'ın, derleyici başlamadan önce reddettikleri:** iki listenin dışındaki her ayar, bir
+  prosedürel makro, üst veriden fazlasını üreten bir çağrı (bir program, bir derleme betiği,
+  bağlanan herhangi bir şey) ve tek bir kaynak dosyadan başkasıyla yapılan bir çağrı. Birinci liste
+  analizin devraldıklarını içerir: sürüm (edition), crate'in adı ve türü, `--cfg`, `--check-cfg`,
+  lint düzeyleri, `--cap-lints`, `--extern`, `-L`, `-O` ve `overflow-checks`, `debug-assertions`,
+  `panic` ile `opt-level` için `-C`. İkincisi analiz üzerinde etkisi olmayanları içerir; bunların
+  arasında cargo'nun kendisinin verdiği ayarlar da vardır, örneğin `-C debuginfo`, `-C metadata`,
+  `-C incremental` ve `-C codegen-units`. İki liste de `CONTRIBUTING.md` içindedir.
+- **Rusterpret'in derleyici için kendi iki ayarı,** `-Zalways-encode-mir` ve hazırladığı standart
+  kütüphane, wrapper içinde hedef için yapılan çağrılara eklenir. 0.1.19'a kadar
+  `CARGO_ENCODED_RUSTFLAGS` üzerinden gidiyorlardı; bu da projenin her bayrağının yerini alıyordu.
+- **Mutlak yolla adlandırılan bir kütüphane,** 0.1.18'den beri arayüz kapalıyken çalışır; wrapper
+  onu gerçek klasöründen tanır.
+
+### Derleyici bayrakları
+
+- **On bayrak, `cargo run` nasıl alıyorsa öyle alınır:** `--cfg`, `--check-cfg`, `-A`, `-W`, `-D`,
+  `-F`, `--force-warn`, `--cap-lints`, `-C overflow-checks` ve `-C debug-assertions`. Sunucunun
+  ortamındaki `RUSTFLAGS`, `CARGO_ENCODED_RUSTFLAGS`, `CARGO_BUILD_RUSTFLAGS` ve
+  `CARGO_TARGET_<TRIPLE>_RUSTFLAGS` değişkenlerinden ve bir cargo yapılandırmasındaki
+  `build.rustflags`, `target.<triple>.rustflags` ve `target.<cfg>.rustflags` ayarlarından alınırlar.
+  Testler her kaynak için sayfayı ve bir yerel kütüphaneyi `cargo run` ile, her bayrağı da bayraklı
+  ve bayraksız karşılaştırır. Bir yapılandırmadaki bayrakların değişmesi, yeniden başlatma olmadan
+  sonraki istekte görülür.
+- **Başka her bayrak 501 ile reddedilmeye devam eder,** kaynağı ve adıyla, cargo onunla bir
+  derleyici başlatmadan önce: bunların arasında `-C target-cpu`, `-C link-arg`, `-C linker`, `-C
+  panic`, `-C opt-level`, `-C codegen-units`, her `-Z`, `--emit` ve `-g` vardır. Bunlar yerel kodla
+  ya da programlarla ilgilidir ve hiçbir test yorumlayıcıdaki etkilerini göstermez. Başka bir makine
+  için `build.target` ve `profile.rustflags` eskisi gibi reddedilir.
+- **Programlar için arayüz açıkken sunucunun ortamındaki bayraklar reddedilmeye devam eder.** cargo
+  orada sunucunun ortamı olmadan çalışır, dolayısıyla böyle bir bayrak uygulanmazdı. Bunu geliştirme
+  sırasında bir test buldu: `cargo run` `110` yazdırırken sayfa 200 ve `1` yanıtını verdi. Bir cargo
+  yapılandırmasındaki bayraklar orada da alınır.
+
+### `[lints]`
+
+Projenin ve bir yerel kütüphanenin `Cargo.toml` dosyasındaki `[lints]` düzeyleri, `cargo run` nasıl
+uyguluyorsa öyle geçerlidir: cargo onları paketin birimine verir, analiz de kaydedilen çağrıdan
+alır. Testler tablonun beş biçimini, aralarında öncelikli bir düzey ve clippy için bir tablo olmak
+üzere, iki manifestte de, arayüzle ve arayüzsüz karşılaştırır. Bir workspace'in `[lints]` tablosu,
+workspace'in kendisiyle birlikte reddedilmeye devam eder.
+
+### cargo'nun bir pakete verdiği ortam
+
+- **`env!` ve `option_env!` yerelde olduğu gibi yanıt verir:** cargo'nun bir paket için ayarladığı
+  `CARGO_PKG_NAME`, `CARGO_PKG_VERSION` ve `CARGO_PRIMARY_PACKAGE` gibi değişkenler için, bir
+  sayfada ve bir yerel kütüphanede, arayüzle ve arayüzsüz. 0.1.19'a kadar böyle bir soru 501 ile
+  yanıtlanıyordu.
+- **`CARGO_MANIFEST_DIR` sunulan klasördür,** cargo'nun üzerinde çalıştığı kopya değil.
+- **Bir cargo yapılandırmasının `[env]` tablosundaki bir ad,** arayüz olmadan, yerelde olduğu gibi
+  koda ulaşır. Arayüz açıkken, yalnız `rustc` ile olduğu gibi yok kalır; böylece hiçbir yanıt bir
+  programa yapılandırmanın hangi adları ayarladığını söylemez.
+- **Paketinin, sayfanın paketinden farklı ayarladığı bir değişkeni soran bir kütüphane,** cargo'nun
+  ona verdiği değeri alır; kendi sürecinde derlenir.
+- **501 ve adıyla reddedilir:** cargo'nun ve toolchain'in derlemenin kendisi için ayarladığı bir
+  değişkene yönelik soru; bunlar `PATH`, `LD_LIBRARY_PATH`, `DYLD` ile başlayan ikisi,
+  `CARGO_MAKEFLAGS`, `MAKEFLAGS`, `MFLAGS` ve `CARGO_TARGET_DIR` değişkenleridir.
+
+### Güvenlik
+
+- **Ortamdaki bir bayrak, reddedilmeden önce hiçbir derleyiciye ulaşmaz.** Wrapper'dan beri
+  `RUSTFLAGS` cargo'nun ortamında kalır; 0.1.19 onu oradan çıkarıyordu. Bir test dört değişkenin her
+  birine derleyicinin tanımadığı bir bayrak koyar ve değişkenin adıyla reddi alır; ret
+  çıkarıldığında `cargo metadata` derleyiciyi o bayrakla başlatır ve test başarısız olur. İlk
+  denetimin geçirdiği bir bayrak yine de wrapper ile karşılaşırdı; wrapper onu derleyici başlamadan
+  önce reddeder.
+- **Standart kütüphane 0.1.19'daki gibi hazırlanır:** onun cargo'su boşaltılmış bir ortamla ve
+  boşaltılmış wrapper'larla çalışır; `cold-start` alanının `environment` durumu artık `RUSTFLAGS`
+  değişkenini de ayarlar.
+- **cargo'dan önceki her denetim olduğu yerde durur:** bir cargo dosyasının yerinde ne durduğu,
+  `include`, `paths`, `[patch]`, `[replace]`, boyut, bekçi ve sınır.
+
+### Düzeltmeler
+
+- **Önbelleğin üstünde, üyelerini cargo'nun yükleyemediği bir workspace,** önbellek durumunun
+  iletisiyle ve `RUSTERPRET_CACHE` ayarlama önerisiyle reddedilir. 0.1.19, sunulan klasörün dışında,
+  projede bulunmayan bir üyeyi anıyordu. 0.1.19'un bağımsız incelemesi buldu.
+- **`cargo test` bir Mac'te `RUSTERPRET_TARGET` gerektirmez.** Üç test, hedef adlandırılmadığında
+  Linux'un yerel tarafını alıyordu; artık hedefi sunucu gibi ana makineden alıyorlar ve boyut sınırı
+  testi belleği yalnızca Linux'ta `/proc` içinden okuyor.
+
+### 0.1.20'de henüz desteklenmeyenler
+
+- On bayrağın dışındaki bir derleyici bayrağı, hangi kaynaktan gelirse gelsin, ve arayüz açıkken
+  sunucunun ortamındaki her bayrak.
+- `profile.rustflags`, bir workspace'in `[lints]` tablosu, `panic = "abort"` ve başka bir makine
+  için `build.target`.
+- Derleme betiği ya da prosedürel makro içeren bağımlılıklar ve üyeleri olan bir workspace.
+- `--cfg`, yerelde olduğu gibi sayfaya, kütüphanelere ve crates.io'dan gelen crate'lere verilir;
+  standart kütüphanenin okuduğu bir ad yerelde yalnızca onun için derlenmiş bir standart
+  kütüphaneyle etki ederdi ve buna bakılmadı.
+
+### Testler
+
+- Beş yeni test ve yeniden yazılan sekiz test: bayrakların ve `[lints]` tablosunun retleri `cargo
+  run` ile karşılaştırmalara dönüştü, ortama yönelik sorular da yerelde olduğu gibi yanıt veriyor.
+- Mutasyonlar, her biri derlenip kendi testine karşı çalıştırıldı
+  (`research/2026-12-17-0.1.20/mutations.txt`): üçte üçü kırmızı oldu, üçü daha, commit'lerinin
+  taşıdığı düzeltmeden önce kırmızı görüldü.
+
 ## 0.1.19 (2026-12-17)
 
 0.1.19, cargo'nun bir proje için okuduğu dosyalarla ilgilidir: lockfile, cargo yapılandırmaları ve
