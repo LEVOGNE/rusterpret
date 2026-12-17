@@ -14359,20 +14359,13 @@ impl Crates {
         }
     }
 
-    fn named(seen: &Json, name: &str, version: &str) -> bool {
-        Graph::items(Some(seen), "packages").iter().any(|package| {
-            Graph::text(package.get("name")) == name
-                && Graph::text(package.get("version")) == version
-        })
-    }
-
     fn spare(lock: &[u8], seen: &Json) -> bool {
+        let packages = Graph::items(Some(seen), "packages");
         let quoted = |line: &str, key: &str| {
             line.strip_prefix(key)
                 .map(|rest| rest.trim().trim_matches('"').to_owned())
         };
         let text = String::from_utf8_lossy(lock);
-        let mut entries: Vec<(String, String, Vec<String>)> = Vec::new();
         let mut lines = text.lines();
         while let Some(line) = lines.next() {
             if line.trim() != "[[package]]" {
@@ -14383,97 +14376,19 @@ impl Crates {
             let (Some(name), Some(version)) = (name, version) else {
                 return true;
             };
-            let mut needs = Vec::new();
-            let mut sourced = false;
-            for line in lines.by_ref().take_while(|line| !line.trim().is_empty()) {
-                sourced |= line.starts_with("source =");
-                if line.trim() != "dependencies = [" {
-                    continue;
-                }
-                needs.extend(
-                    lines
-                        .by_ref()
-                        .take_while(|line| line.trim() != "]")
-                        .map(|line| {
-                            line.trim()
-                                .trim_end_matches(',')
-                                .trim_matches('"')
-                                .to_owned()
-                        }),
-                );
-                break;
-            }
-            if !sourced && !Self::named(seen, &name, &version) {
+            let sourced = lines
+                .by_ref()
+                .take_while(|line| !line.trim().is_empty())
+                .any(|line| line.starts_with("source ="));
+            let planned = packages.iter().any(|package| {
+                Graph::text(package.get("name")) == name
+                    && Graph::text(package.get("version")) == version
+            });
+            if !sourced && !planned {
                 return true;
             }
-            entries.push((name, version, needs));
         }
-        let packages = Graph::items(Some(seen), "packages");
-        let nodes = Graph::items(seen.get("resolve"), "nodes");
-        let known = |entry: &(String, String, Vec<String>)| {
-            packages.iter().find(|package| {
-                Graph::text(package.get("name")) == entry.0
-                    && Graph::text(package.get("version")) == entry.1
-            })
-        };
-        let meant = |need: &str| -> Vec<usize> {
-            let mut parts = need.split(' ');
-            let (name, version) = (parts.next().unwrap_or_default(), parts.next());
-            entries
-                .iter()
-                .enumerate()
-                .filter(|(_, entry)| {
-                    entry.0 == name && version.is_none_or(|version| entry.1 == version)
-                })
-                .map(|(index, _)| index)
-                .collect()
-        };
-        let mut held: Vec<bool> = entries.iter().map(|entry| known(entry).is_some()).collect();
-        let mut waiting: Vec<usize> = (0..entries.len()).filter(|index| held[*index]).collect();
-        while let Some(index) = waiting.pop() {
-            let package = known(&entries[index]);
-            let id = Graph::text(package.and_then(|package| package.get("id")));
-            let active: Vec<String> = nodes
-                .iter()
-                .filter(|node| Graph::text(node.get("id")) == id)
-                .flat_map(|node| Graph::items(Some(node), "dependencies"))
-                .filter_map(|needed| {
-                    packages
-                        .iter()
-                        .find(|package| package.get("id") == Some(needed))
-                        .map(|package| Graph::text(package.get("name")))
-                })
-                .collect();
-            for need in &entries[index].2 {
-                let name = need.split(' ').next().unwrap_or_default();
-                let found = meant(need);
-                if found.is_empty() {
-                    return true;
-                }
-                if let Some(package) = package {
-                    let elsewhere =
-                        Graph::items(Some(package), "dependencies")
-                            .iter()
-                            .any(|stated| {
-                                Graph::text(stated.get("name")) == name
-                                    && stated.get("optional") == Some(&Json::Flag(false))
-                                    && stated
-                                        .get("target")
-                                        .is_some_and(|target| *target != Json::Null)
-                            });
-                    if !active.iter().any(|running| running == name) && !elsewhere {
-                        return true;
-                    }
-                }
-                for other in found {
-                    if !held[other] {
-                        held[other] = true;
-                        waiting.push(other);
-                    }
-                }
-            }
-        }
-        held.contains(&false)
+        false
     }
 
     fn rebuilt(&self, fresh: &Inputs, serial: u64) -> Built {
