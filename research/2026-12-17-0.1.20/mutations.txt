@@ -52,3 +52,11 @@ After the independent review of ac2c7d2, each built and run against its test:
 13. Crates::flagged, the refusal behind the interface names the variables:
    a_setting_of_cargo_in_the_environment_of_the_server_acts_as_cargo_run_or_is_refused_without_its_name
    FAILED, the answer of the interface named the variable.
+14. Crates::cargo, RUSTC_WORKSPACE_WRAPPER never set empty:
+   a_workspace_wrapper_of_rustc_runs_from_no_place_and_without_one_cargo_keeps_what_the_compiler_told
+   FAILED, the wrapper of the configuration ran.
+15. Crates::unaccepted, every `-C` flag taken as accepted (mutation 3 again), with the cache of
+   cargo filled by the request before:
+   flags_for_the_compiler_in_a_configuration_of_cargo_apply_as_cargo_run_and_others_are_refused_with_their_name
+   FAILED; the wrapper refused the call of cargo metadata with `-C target-cpu`, so the second check
+   holds with a filled cache.

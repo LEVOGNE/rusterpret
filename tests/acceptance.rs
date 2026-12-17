@@ -12853,6 +12853,82 @@ fn a_wrapper_of_rustc_in_a_configuration_of_cargo_does_not_run() {
 }
 
 #[test]
+fn a_workspace_wrapper_of_rustc_runs_from_no_place_and_without_one_cargo_keeps_what_the_compiler_told()
+ {
+    for (way, options) in [("plain", &[][..]), ("interface", &["--api"][..])] {
+        for place in ["none", "site", "home", "environment"] {
+            let project = Project::copied(&format!("crate-workspace-wrapper-{way}-{place}"));
+            let wrapper = project.directory.join("wrapper.sh");
+            Live::put(
+                &wrapper,
+                format!(
+                    "#!/bin/sh\necho wrapped > '{}'\nexec \"$@\"\n",
+                    project.mark.display()
+                )
+                .as_bytes(),
+            );
+            fs::set_permissions(&wrapper, fs::Permissions::from_mode(0o755))
+                .expect("an executable wrapper");
+            let named = wrapper.display().to_string();
+            let table = format!("[build]\nrustc-workspace-wrapper = {named:?}\n");
+            let mut settings = Project::TOKEN.to_vec();
+            match place {
+                "site" => Live::put(&project.site.join(".cargo/config.toml"), table.as_bytes()),
+                "home" => Live::put(
+                    &project.home.join("config.toml"),
+                    format!(
+                        "{}\n{table}",
+                        fs::read_to_string(project.home.join("config.toml"))
+                            .expect("the configuration")
+                    )
+                    .as_bytes(),
+                ),
+                "environment" => settings.push(("RUSTC_WORKSPACE_WRAPPER", named.as_str())),
+                _ => {}
+            }
+            let cache = Project::mirror(&project.directory.join("own"));
+            let folder = cache.display().to_string();
+            settings.push(("RUSTERPRET_CACHE", folder.as_str()));
+            let live = project.serve(options, &settings);
+            for round in ["cold", "warm"] {
+                if round == "warm" {
+                    project.manifest(&format!("{}\n", Project::origin("Cargo.toml")));
+                }
+                let reply = live.get("/");
+                assert_eq!(
+                    (reply.status, reply.body.as_str()),
+                    (200, "1"),
+                    "{way} {place} {round}\n{}",
+                    live.told()
+                );
+                assert!(
+                    !project.mark.exists(),
+                    "{way} {place} {round}: the wrapper ran\n{}",
+                    live.told()
+                );
+            }
+            let told: Vec<PathBuf> = fs::read_dir(&cache)
+                .expect("the cache of this test")
+                .flatten()
+                .flat_map(|version| {
+                    fs::read_dir(version.path().join("crates"))
+                        .into_iter()
+                        .flatten()
+                })
+                .flatten()
+                .map(|folder| folder.path().join(".rustc_info.json"))
+                .filter(|file| file.is_file())
+                .collect();
+            assert_eq!(
+                told.len(),
+                usize::from(place == "none"),
+                "{way} {place}: cargo keeps what the compiler told it only where no wrapper is named, and in the folder of the project in the cache\n{told:?}"
+            );
+        }
+    }
+}
+
+#[test]
 fn a_patch_of_a_dependency_by_a_folder_of_the_project_is_refused() {
     for (name, options, said, named) in [
         (

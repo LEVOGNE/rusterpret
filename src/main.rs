@@ -12872,6 +12872,7 @@ struct Crates {
     above: Vec<PathBuf>,
     limit: Duration,
     owned: Mutex<Vec<PathBuf>>,
+    unwrapped: Mutex<bool>,
     plain: Arc<Built>,
     yard: Mutex<Yard>,
     ready: Condvar,
@@ -13018,6 +13019,7 @@ impl Crates {
             above,
             limit,
             owned: Mutex::default(),
+            unwrapped: Mutex::default(),
             plain: Arc::new(Built::plain()),
             yard: Mutex::default(),
             ready: Condvar::new(),
@@ -13603,6 +13605,13 @@ impl Crates {
         self.ready.notify_all();
     }
 
+    fn unwrap(&self, free: bool) {
+        *self
+            .unwrapped
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner) = free;
+    }
+
     fn refusal(findings: &[String]) -> String {
         let listed: Vec<String> = findings
             .iter()
@@ -13646,10 +13655,17 @@ impl Crates {
         fs::write(calls.join(Shim::EMPTY), "")?;
         command
             .env(Self::WRAPPED, &exe)
-            .env(Self::UNWRAPPED, "")
+            .env_remove(Self::UNWRAPPED)
             .env(Shim::SETTING, &calls)
             .env(Shim::COPY, self.copy(&fs::canonicalize(place)?, serial))
             .env(Shim::LIBRARY, &self.library);
+        if !*self
+            .unwrapped
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+        {
+            command.env(Self::UNWRAPPED, "");
+        }
         if self.bare {
             command.env(Shim::BARE, "1");
         } else {
@@ -14561,10 +14577,16 @@ impl Crates {
             );
         }
         let place = self.place(root);
+        self.unwrap(false);
         let settings = match self.table(root, &place, serial) {
             Ok(settings) => settings,
             Err((trouble, report)) => return failed(trouble, report),
         };
+        let named = settings
+            .get("build")
+            .and_then(|build| build.get("rustc-workspace-wrapper"))
+            .is_some_and(|wrapper| !matches!(wrapper, Json::Null));
+        self.unwrap(!named && std::env::var_os(Self::UNWRAPPED).is_none());
         let mut flagged = self.included(root, true);
         if flagged.is_empty() {
             flagged = self.flagged(&settings);

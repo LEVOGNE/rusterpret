@@ -1,0 +1,32 @@
+What was read in the source of cargo at the pinned commit, 2026-12-17
+
+cargo 1.102.0-nightly, commit ede6cefea9731cb595942338824c2f9a610b8189, files fetched from
+raw.githubusercontent.com/rust-lang/cargo/<hash>/: src/util/rustc.rs, src/context/mod.rs,
+src/compiler/compilation.rs, src/compiler/build_context/target_info.rs and
+doc/book/src/reference/environment-variables.md. The files are not in the repository.
+
+The cache of what the compiler tells (src/util/rustc.rs, src/context/mod.rs):
+- GlobalContext::load_global_rustc puts it at <build dir of the workspace>/.rustc_info.json, and
+  only for a command that has a workspace. Rusterpret gives every call CARGO_TARGET_DIR, the
+  folder of the project in its cache folder, so the file lies there and never in the served folder.
+- It is off when CARGO_CACHE_RUSTC_INFO is "0", and when rustc_fingerprint fails.
+- rustc_fingerprint hashes, for rustc, for the wrapper and for the workspace wrapper, the resolved
+  path, the length and both times of the file, and the rustup variables when they are set.
+  maybe_get_tool takes RUSTC_WORKSPACE_WRAPPER from the environment before the configuration, and
+  an empty value becomes a path that hash_exe cannot resolve: the fingerprint fails, and cargo
+  runs without the cache. That is what 0.1.15 to 0.1.19 did with the empty variable, unintended.
+- A stored answer is found by process_fingerprint: the arguments of the call and the variables set
+  on the call. A call with another flag is another key and runs.
+- Another program as RUSTC_WRAPPER (an update of Rusterpret) or another rustc is another
+  fingerprint: "different compiler, creating new rustc info cache". The cache folder of Rusterpret
+  is bound to its version and its toolchain besides.
+- A file that cannot be read gives an empty cache. A file with the right fingerprint and other
+  answers would be used: it lies in the cache folder, beside the prepared standard library, which
+  a program behind the interface cannot reach. Not tested: a file falsified by hand.
+
+Names (src/compiler/compilation.rs, src/context/mod.rs): cargo sets CARGO_BIN_NAME,
+CARGO_CRATE_NAME, CARGO_MANIFEST_DIR, CARGO_MANIFEST_PATH and CARGO_PKG_* for what it runs and
+reads CARGO_HOME, CARGO_TARGET_DIR, CARGO_CACHE_RUSTC_INFO, RUSTFLAGS, RUSTDOCFLAGS, RUSTUP_HOME
+and RUSTUP_TOOLCHAIN in these files. The other names of Crates::HANDED (CARGO_BIN_EXE_*,
+CARGO_PRIMARY_PACKAGE, CARGO_TARGET_TMPDIR, CARGO_MAKEFLAGS, CARGO_CFG_*, CARGO_FEATURE_*,
+CARGO_DEP_*) and RUSTC_BOOTSTRAP in Crates::READ come from files that were not read: an assumption.
