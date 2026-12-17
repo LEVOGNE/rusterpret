@@ -11,6 +11,87 @@ Las mediciones van en [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.21 (2026-12-17)
+
+La 0.1.21 trata de proyectos de varios crates que dependen unos de otros. Antes de cambiar nada se
+puso una matriz de 37 proyectos así junto a `cargo run`: ninguno respondió con otro valor, dos
+respondieron 500 donde `cargo run` funciona, y el lockfile difería del de `cargo run` en dos formas.
+Eso está corregido, y la matriz forma ahora parte de las pruebas. Dos pruebas que fallaron una vez
+cada una bajo la carga de otros durante el trabajo en la 0.1.20 ya no dependen del tiempo. La 0.1.21
+se desarrolla y se prueba en Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04), sobre la 0.1.20.
+
+### Crates que dependen unos de otros
+
+- **Una biblioteca local nombrada solo para otro objetivo ya no detiene el proyecto.** Una
+  biblioteca bajo `[target.'cfg(windows)'.dependencies]`, o bajo `cfg(target_os = "macos")` en
+  Linux, no se compila, y `cargo run` funciona. La 0.1.19 y la 0.1.20 respondían 500, «no matching
+  package named ... found» (mostrado con ambas tal como se instalan; las versiones anteriores no se
+  ejecutaron de nuevo): la copia del proyecto sobre la que trabaja cargo no contenía el manifiesto
+  de esa biblioteca. La copia contiene ahora el manifiesto de cada dependencia de ruta que nombran
+  los manifiestos, también de una que no se compila, y de las bibliotecas que esa biblioteca nombra
+  a su vez. Pasa antes de cargo las mismas comprobaciones que una biblioteca que se compila: una
+  ruta que sale de la carpeta servida y un manifiesto que no es un archivo regular se rechazan con
+  501. Un cambio de su manifiesto se sigue como el de cualquier otro.
+- **Una biblioteca nombrada con una ruta absoluta en un manifiesto y con una relativa en otro se
+  rechaza con 501 y el motivo.** Sin la interfaz, la 0.1.19 y la 0.1.20 respondían 500 con el
+  «package collision in the lockfile» de cargo: la ruta absoluta lleva a cargo a la carpeta servida
+  y la relativa a su copia, y cargo toma las dos por paquetes distintos. `cargo run` ejecuta un
+  proyecto así; aquí tiene que nombrar la biblioteca con una ruta relativa en ambos manifiestos. Con
+  la interfaz activa, una ruta absoluta sigue rechazada como antes.
+- **Lo que según la matriz responde como `cargo run`,** cada caso con y sin la interfaz, en un
+  primer y en un segundo arranque, en dos peticiones seguidas y tras cambios de los archivos sin
+  reiniciar: una biblioteca que comparten otras dos, con un solo `static`, una cadena de tres, una
+  biblioteca renombrada con `package`, dos versiones de una biblioteca y de un crate, un nombre para
+  dos bibliotecas distintas en dos crates, features unidas entre varios usuarios, una biblioteca
+  opcional con su feature activa e inactiva, features por defecto desactivadas, un crate con un
+  crate propio, un tipo de un crate que cruza una biblioteca y la página, una dependencia dev y una
+  build de una biblioteca, un ciclo a través de una dependencia dev, `[lints]` que valen solo para
+  su propio paquete, `--cfg` del entorno y de una configuración en la página, una biblioteca y un
+  crate, un lint denegado que se limita para un crate, un perfil para un paquete y para `"*"`,
+  destructores de dos bibliotecas que escriben en un `static` de una tercera, un trait de una
+  tercera biblioteca usado de forma genérica, mediante `dyn` y por su `TypeId`, un tipo cuyo layout
+  cambia en la hoja y vuelve, módulos del mismo nombre en dos bibliotecas, un nombre de crate y una
+  ruta de fuente que difieren del paquete, una biblioteca dentro de la carpeta de otra, y un cambio
+  de la versión y de la edición de la hoja.
+
+### El lockfile
+
+- **Un lockfile pierde lo que `cargo run` saca de él.** Cuando una biblioteca deja de usar otra,
+  `cargo run` escribe el lockfile sin esa arista y sin el paquete que ya nadie necesita. La 0.1.19 y
+  la 0.1.20 dejaban ese lockfile como estaba, porque cargo lo acepta con `--locked`; cada respuesta
+  era correcta, el archivo no era el de `cargo run`. Ahora un lockfile que nombra un paquete local
+  que el plan de cargo no contiene se entrega a cargo en la copia, y se escribe de nuevo cuando
+  cargo lo cambia allí, y solo entonces: un lockfile con un paquete para otro objetivo no se toca,
+  ni sus bytes ni su hora.
+- **Un lockfile que cargo escribe antes de fallar se escribe también aquí.** Para un proyecto que
+  cargo rechaza después de resolver las dependencias, como un paquete bajo dos nombres, `cargo run`
+  deja un lockfile nuevo y falla. La 0.1.19 y la 0.1.20 fallaban como cargo y no escribían ninguno.
+- **Un lockfile que tendría que cambiar y no puede escribirse** responde 500 con el motivo, como
+  falla `cargo run` en él, también cuando solo nombra un paquete de más.
+
+### Pruebas que esperaban lo equivocado
+
+- **Las pruebas leen el registro del servidor solo cuando contiene la línea de cada respuesta que
+  han leído.** Un hilo de las pruebas guarda el registro; una prueba podía mirarlo antes de que ese
+  hilo tuviera las líneas que el servidor escribió antes de la respuesta. Con ese hilo frenado 5 ms
+  por línea, la forma antigua falló en tres de tres pasadas de la suite y la nueva pasó tres de
+  tres.
+- **La prueba del cargo que un estado más nuevo termina espera la llamada que se queda colgada.**
+  Tomaba una llamada corta de cargo por la que espera y contaba otra vez entre dos llamadas. Bajo
+  400 bucles de cálculo la prueba antigua falló en 5 de 10 pasadas junto a la nueva, que no falló en
+  ninguna; dos servidores construidos mal a propósito ponen en rojo la prueba nueva.
+
+### Todavía no admitido en la 0.1.21
+
+- Un workspace con miembros, dependencias con un script de compilación o una macro procedimental,
+  `links`.
+- Una biblioteca local nombrada a la vez con una ruta absoluta y con una relativa, y una ruta
+  absoluta mientras la interfaz está activa.
+- Un flag para el compilador fuera de los diez de la 0.1.20, `profile.rustflags`, `panic = "abort"`.
+- Mientras la interfaz está activa, un rechazo por un script de compilación no nombra ningún paquete
+  de una biblioteca local, como desde la 0.1.18; sin ella la respuesta nombra el paquete, también en
+  la hoja de una cadena.
+
 ## 0.1.20 (2026-12-17)
 
 La 0.1.20 toma los ajustes de una página y de cada biblioteca local de las llamadas al compilador

@@ -10,6 +10,92 @@ Messwerte gehören in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.21 (2026-12-17)
+
+0.1.21 handelt von Projekten aus mehreren Crates, die voneinander abhängen. Bevor etwas geändert
+wurde, lag eine Matrix aus 37 solchen Projekten neben `cargo run`: Keines antwortete mit einem
+anderen Wert, zwei antworteten mit 500, wo `cargo run` läuft, und das Lockfile wich in zwei Formen
+von dem von `cargo run` ab. Das ist korrigiert, und die Matrix gehört jetzt zu den Tests. Zwei
+Tests, die während der Arbeit an 0.1.20 je einmal unter der Last anderer scheiterten, hängen nicht
+mehr vom Zeitverlauf ab. 0.1.21 wird auf Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04) entwickelt
+und getestet, auf 0.1.20 aufbauend.
+
+### Crates, die voneinander abhängen
+
+- **Eine lokale Bibliothek, die nur für ein anderes Ziel genannt ist, hält das Projekt nicht mehr
+  auf.** Eine Bibliothek unter `[target.'cfg(windows)'.dependencies]`, oder unter
+  `cfg(target_os = "macos")` auf Linux, wird nicht gebaut, und `cargo run` läuft. 0.1.19 und 0.1.20
+  antworteten mit 500, „no matching package named ... found“ (mit beiden wie installiert gezeigt;
+  frühere Versionen liefen nicht noch einmal): Die Kopie des Projekts, auf der cargo arbeitet,
+  enthielt das Manifest dieser Bibliothek nicht. Die Kopie enthält jetzt das Manifest jeder
+  Pfadabhängigkeit, die die Manifeste nennen, auch einer, die nicht gebaut wird, und der
+  Bibliotheken, die eine solche Bibliothek selbst nennt. Sie durchläuft vor cargo dieselben
+  Prüfungen wie eine Bibliothek, die gebaut wird: Ein Pfad, der aus dem ausgelieferten Ordner
+  hinausführt, und ein Manifest, das keine reguläre Datei ist, werden mit 501 abgelehnt. Einer
+  Änderung ihres Manifests wird gefolgt wie der jedes anderen.
+- **Eine Bibliothek, die in einem Manifest mit absolutem und in einem anderen mit relativem Pfad
+  genannt ist, wird mit 501 und dem Grund abgelehnt.** Ohne die Schnittstelle antworteten 0.1.19 und
+  0.1.20 mit 500 und cargos „package collision in the lockfile“: Der absolute Pfad führt cargo in
+  den ausgelieferten Ordner und der relative in seine Kopie, und cargo hält die beiden für
+  verschiedene Pakete. `cargo run` führt ein solches Projekt aus; hier muss es die Bibliothek in
+  beiden Manifesten mit relativem Pfad nennen. Mit eingeschalteter Schnittstelle bleibt ein
+  absoluter Pfad wie bisher abgelehnt.
+- **Was nach der Matrix wie `cargo run` antwortet,** jeweils mit und ohne die Schnittstelle, bei
+  einem ersten und einem zweiten Start, bei zwei Anfragen hintereinander und nach Änderungen der
+  Dateien ohne Neustart: eine Bibliothek, die zwei andere teilen, mit einem `static`, eine Kette aus
+  drei, eine mit `package` umbenannte Bibliothek, zwei Versionen einer Bibliothek und eines Crates,
+  ein Name für zwei verschiedene Bibliotheken in zwei Crates, über mehrere Nutzer vereinigte
+  Features, eine optionale Bibliothek mit ein- und ausgeschaltetem Feature, abgeschaltete
+  Default-Features, ein Crate mit einem eigenen Crate, ein Typ eines Crates, der eine Bibliothek und
+  die Seite kreuzt, eine dev- und eine build-Abhängigkeit einer Bibliothek, ein Zyklus über eine
+  dev-Abhängigkeit, `[lints]`, die nur für ihr eigenes Paket gelten, `--cfg` aus der Umgebung und
+  aus einer Konfiguration in der Seite, einer Bibliothek und einem Crate, ein verweigertes Lint, das
+  für ein Crate gekappt wird, ein Profil für ein Paket und für `"*"`, Destruktoren zweier
+  Bibliotheken, die in ein `static` einer dritten schreiben, ein Trait einer dritten Bibliothek,
+  generisch, über `dyn` und über seine `TypeId` benutzt, ein Typ, dessen Layout sich im Blatt ändert
+  und zurück, gleichnamige Module in zwei Bibliotheken, ein Crate-Name und ein Quellpfad, die vom
+  Paket abweichen, eine Bibliothek im Ordner einer anderen und ein Wechsel der Version und der
+  Edition des Blatts.
+
+### Das Lockfile
+
+- **Ein Lockfile verliert, was `cargo run` aus ihm herausnimmt.** Wenn eine Bibliothek aufhört, eine
+  andere zu nutzen, schreibt `cargo run` das Lockfile ohne diese Kante und ohne das Paket, das
+  niemand mehr braucht. 0.1.19 und 0.1.20 ließen ein solches Lockfile, wie es war, weil cargo es mit
+  `--locked` annimmt; jede Antwort stimmte, die Datei war nicht die von `cargo run`. Jetzt wird ein
+  Lockfile, das ein lokales Paket nennt, das cargos Plan nicht enthält, cargo in der Kopie
+  vorgelegt, und es wird neu geschrieben, wenn cargo es dort ändert, und nur dann: Ein Lockfile mit
+  einem Paket für ein anderes Ziel wird nicht angefasst, weder seine Bytes noch seine Zeit.
+- **Ein Lockfile, das cargo schreibt, bevor es scheitert, wird auch hier geschrieben.** Für ein
+  Projekt, das cargo ablehnt, nachdem es die Abhängigkeiten aufgelöst hat, etwa ein Paket unter zwei
+  Namen, hinterlässt `cargo run` ein neues Lockfile und scheitert. 0.1.19 und 0.1.20 scheiterten wie
+  cargo und schrieben keines.
+- **Ein Lockfile, das sich ändern müsste und nicht geschrieben werden darf,** antwortet mit 500 und
+  dem Grund, wie `cargo run` daran scheitert, auch wenn es nur ein Paket zu viel nennt.
+
+### Tests, die auf das Falsche warteten
+
+- **Die Tests lesen das Protokoll des Servers erst, wenn es die Zeile jeder Antwort enthält, die sie
+  gelesen haben.** Ein Thread der Tests behält das Protokoll; ein Test konnte hineinsehen, bevor
+  dieser Thread die Zeilen hatte, die der Server vor der Antwort schrieb. Mit diesem Thread um 5 ms
+  je Zeile gebremst scheiterte die alte Form in drei von drei Läufen der Suite, und die neue bestand
+  drei von drei.
+- **Der Test des cargo, das ein neuerer Stand beendet, wartet auf den Aufruf, der hängt.** Er hielt
+  einen kurzen Aufruf von cargo für den wartenden und zählte zwischen zwei Aufrufen noch einmal.
+  Unter 400 Rechenschleifen scheiterte der alte Test in 5 von 10 Läufen neben dem neuen, der in
+  keinem scheiterte; zwei absichtlich falsch gebaute Server färben den neuen Test rot.
+
+### In 0.1.21 noch nicht unterstützt
+
+- Ein Workspace mit Mitgliedern, Abhängigkeiten mit einem Build-Skript oder einem prozeduralen
+  Makro, `links`.
+- Eine lokale Bibliothek, die zugleich mit absolutem und mit relativem Pfad genannt ist, und ein
+  absoluter Pfad, solange die Schnittstelle eingeschaltet ist.
+- Ein Flag für den Compiler außerhalb der zehn von 0.1.20, `profile.rustflags`, `panic = "abort"`.
+- Solange die Schnittstelle eingeschaltet ist, nennt eine Ablehnung wegen eines Build-Skripts kein
+  Paket einer lokalen Bibliothek, wie seit 0.1.18; ohne sie nennt die Antwort das Paket, auch im
+  Blatt einer Kette.
+
 ## 0.1.20 (2026-12-17)
 
 0.1.20 nimmt die Einstellungen einer Seite und jeder lokalen Bibliothek aus den Aufrufen des

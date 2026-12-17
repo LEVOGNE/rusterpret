@@ -108,13 +108,13 @@ If you prefer to type it yourself, these are the two commands the script runs on
 
 ```console
 $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools --component rust-src
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.20
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.21
 ```
 
-`rusterpret --version` or `-V` prints the installed version, such as `rusterpret 0.1.20`; up to
+`rusterpret --version` or `-V` prints the installed version, such as `rusterpret 0.1.21`; up to
 0.1.17 it printed the usage instead.
 
-Rusterpret 0.1.20 is tested on Linux on x86_64. Its tests also run with the standard library of
+Rusterpret 0.1.21 is tested on Linux on x86_64. Its tests also run with the standard library of
 macOS on Apple Silicon, interpreted on Linux. On a MacBook with Apple M5 Max and macOS 27.0.1 the
 agent "Rusterpret Debugger" installed 0.1.7 with the installer of this README, taken from the tag
 `v0.1.7`, served the first page and its change, and ran the tests: two of them failed. 0.1.8 changes
@@ -169,7 +169,7 @@ Start Rusterpret with it:
 
 ```console
 $ rusterpret serve hello.rs
-rusterpret 0.1.20 serving hello.rs
+rusterpret 0.1.21 serving hello.rs
 http://127.0.0.1:8787/
 ```
 
@@ -591,7 +591,7 @@ $ cd research/2026-12-04-first-crate/project
 $ rusterpret serve
 rusterpret: preparing the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project with cargo ...
 prepared the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project in 336 ms (ready: strsim 0.11.1)
-rusterpret 0.1.20 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
+rusterpret 0.1.21 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
 http://127.0.0.1:8787/
 $ curl http://127.0.0.1:8787/
 1
@@ -604,16 +604,18 @@ Change `"cafe"` to `"Kanu"`, save and reload: `3`. `cargo run` of the same proje
 It runs `cargo metadata` and `cargo check` of the toolchain of Rusterpret, against the standard
 library it prepared, so that the compiler keeps the MIR of every function of a dependency. Nothing
 is linked and no code of a dependency runs: the interpreter runs their MIR as it runs the page's.
-Cargo runs offline (`--frozen`) with your cargo home: it uses what your own `cargo build` or `cargo
-fetch` downloaded, and **Rusterpret downloads nothing**. When a source is missing, the page answers
-500 with the message of cargo and the advice to run `cargo fetch` in the project once. Since 0.1.20
-this preparation takes about a third of the time of 0.1.19, 115 to 118 ms instead of 310 to 315 ms
-at a later start on a project with one crate, because cargo keeps what the compiler told it; the
-tables are in [`BENCHMARKS.md`](BENCHMARKS.md). Since 0.1.19 Rusterpret writes `Cargo.lock` where
-`cargo run` would write it: when the file is missing or does not fit `Cargo.toml`, and only when
-that needs no network. The log says so and `describe` names the file under `dependencies.written`.
-Nothing else in the project is written, and what cargo checks stays in the cache folder, not in the
-`target` folder of the project.
+Cargo runs offline (`--frozen`) with your cargo home: it uses what your own `cargo build` or
+`cargo fetch` downloaded, and **Rusterpret downloads nothing**. When a source is missing, the page
+answers 500 with the message of cargo and the advice to run `cargo fetch` in the project once. Since
+0.1.20 this preparation takes about a third of the time of 0.1.19, 115 to 118 ms instead of 310 to
+315 ms at a later start on a project with one crate, because cargo keeps what the compiler told it;
+the tables are in [`BENCHMARKS.md`](BENCHMARKS.md). Since 0.1.19 Rusterpret writes `Cargo.lock`
+where `cargo run` would write it: when the file is missing or does not fit `Cargo.toml`, and only
+when that needs no network. The log says so and `describe` names the file under
+`dependencies.written`. Since 0.1.21 this holds also for a lockfile that names a package nobody
+needs any more: it loses that package as `cargo run` takes it out, and a lockfile that cargo would
+leave as it is is not touched. Nothing else in the project is written, and what cargo checks stays
+in the cache folder, not in the `target` folder of the project.
 
 **A change of a page prepares only the page.** A change of `Cargo.toml`, `Cargo.lock` or a
 configuration file of cargo prepares the dependencies again, and the next request waits for that, up
@@ -743,9 +745,12 @@ off, an overflow and a panic, and compares every answer. In each library the tem
 `if let` is dropped as its edition decides.
 
 Since 0.1.18 a library may also be named by an absolute path below the served folder, while the
-interface for programs is off. A library that the project names only under `[dev-dependencies]`,
-or only under `[build-dependencies]` while the project has no build script, does not act on the
-page and is left alone, as `cargo run` leaves it.
+interface for programs is off. A library that the project names only under `[dev-dependencies]`, or
+only under `[build-dependencies]` while the project has no build script, does not act on the page
+and is left alone, as `cargo run` leaves it. Since 0.1.21 a library named only for another target,
+such as one under `[target.'cfg(windows)'.dependencies]`, is left alone in the same way, where
+0.1.19 and 0.1.20 answered 500 for the project. A library named by an absolute path in one manifest
+and by a relative path in another answers 501 with the reason.
 
 What answers 501, not supported yet: a workspace with members, a library reached through a link
 inside the served folder, a library named by an absolute path while the interface for programs is
@@ -785,7 +790,7 @@ ordinary Rust. Every request runs code that has passed the real parser, the real
 real borrow checker. And the distance between an idea and a visible result shrinks to a save and a
 reload. A visitor needs nothing but a browser.
 
-This is version 0.1.20. 0.0.1 was the first complete path from a real `.rs` file to an answer in the
+This is version 0.1.21. 0.0.1 was the first complete path from a real `.rs` file to an answer in the
 browser, for a deliberately tiny part of the language. 0.0.2 made that path correct and reliable.
 0.0.3 ran ordinary Rust for the first time: your own data types, modules and the standard library.
 0.1.0 was the first version with a proven milestone: its arithmetic was compared with native Rust on
@@ -831,11 +836,11 @@ such as a function in `.init_array`, assembly, a fixed symbol name or a native l
 toolchain does not name. It is still a development tool for one
 machine, and the list of what it cannot run yet is further down.
 
-## What 0.1.20 can run
+## What 0.1.21 can run
 
-Rusterpret 0.1.20 interprets ordinary Rust. A page is one `.rs` file with the modules it declares.
+Rusterpret 0.1.21 interprets ordinary Rust. A page is one `.rs` file with the modules it declares.
 
-| Area | Supported in 0.1.20 |
+| Area | Supported in 0.1.21 |
 | --- | --- |
 | Types | all integer types, `f32`, `f64`, `bool`, `char`, tuples, arrays, slices, `&str`, references, raw pointers, function pointers made from functions and from closures |
 | Your own types | structs, enums with data, unions, `impl` blocks, traits with default methods, associated types and constants, generics, trait objects (`dyn`), operator overloading, `Drop` |
@@ -1166,7 +1171,7 @@ The API is off until you switch it on:
 
 ```console
 $ RUSTERPRET_TOKEN=my-secret rusterpret serve ./site --api
-rusterpret 0.1.20 serving /home/you/site
+rusterpret 0.1.21 serving /home/you/site
 http://127.0.0.1:8787/
 api http://127.0.0.1:8787/.rusterpret/api and mcp http://127.0.0.1:8787/.rusterpret/mcp, token from RUSTERPRET_TOKEN
 ```
@@ -1278,7 +1283,7 @@ for `serve`.
 
 ```console
 $ rusterpret playground
-rusterpret 0.1.20 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
+rusterpret 0.1.21 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
 http://127.0.0.1:8787/
 previews at http://127.0.0.1:41873/.rusterpret/preview/
 isolation: none. Every session is a process of this user, so this is for development only
@@ -1327,7 +1332,7 @@ The session and the key of a preview are 32 hexadecimal digits each and are shor
 
 Read this before you show a playground to anybody else.
 
-In 0.1.20 **the operating system keeps nothing apart**. Every session is a process of the user who
+In 0.1.21 **the operating system keeps nothing apart**. Every session is a process of the user who
 started the playground, with the rights of that user. What holds a page inside its session is
 Rusterpret itself, with the checks of [the
 interface](#what-a-page-can-read-while-the-interface-is-on): a page is compiled only from the files
@@ -1424,7 +1429,7 @@ The installer takes care of this. The details:
 | Disk space | 1.0 GB for the toolchain on macOS, 1.5 GB on Linux, and 100 MB for the prepared standard library |
 | Cache folder | `~/.cache/rusterpret` on Linux, `~/Library/Caches/rusterpret` on macOS, or the folder named in `RUSTERPRET_CACHE` |
 | Linker | the system linker: on macOS from the Command Line Tools of Xcode (`xcode-select --install`), on Linux a C compiler `cc` (on Debian and Ubuntu from `build-essential`) |
-| Tested platform | 0.0.2 to 0.1.20: Ubuntu 26.04 on x86_64 (`x86_64-unknown-linux-gnu`). Since 0.1.7 the tests also run there with the standard library of `aarch64-apple-darwin`, interpreted on Linux. 0.1.7 to 0.1.11, the code of 0.1.12 and of 0.1.13 before their publication, and the section for assistants of 0.1.14 before it was joined with the playground: checked by hand on macOS 27.0.1 on Apple M5 Max (`aarch64-apple-darwin`). 0.0.1: macOS 27 on Apple Silicon |
+| Tested platform | 0.0.2 to 0.1.21: Ubuntu 26.04 on x86_64 (`x86_64-unknown-linux-gnu`). Since 0.1.7 the tests also run there with the standard library of `aarch64-apple-darwin`, interpreted on Linux. 0.1.7 to 0.1.11, the code of 0.1.12 and of 0.1.13 before their publication, and the section for assistants of 0.1.14 before it was joined with the playground: checked by hand on macOS 27.0.1 on Apple M5 Max (`aarch64-apple-darwin`). 0.0.1: macOS 27 on Apple Silicon |
 
 The built program finds the compiler libraries of that toolchain through an rpath set by `build.rs`,
 so the toolchain must stay installed. Your normal Rust toolchain is not changed. A stable toolchain
@@ -1444,14 +1449,14 @@ is needed. `cargo install --path .` installs the `rusterpret` command from the c
 
 ## What was actually run
 
-Every command in this table was executed on the Linux test machine on the final code of 0.1.20,
+Every command in this table was executed on the Linux test machine on the final code of 0.1.21,
 before it was published. That machine keeps the port 8787 free for other work, so every `serve` and
 every `mcp` with a port ran there with another port, and every `curl` asked that port:
 
 | Command | Result |
 | --- | --- |
 | `rustup toolchain install` in the checkout | installs `nightly-2026-11-14` with the components from `rust-toolchain.toml` |
-| `cargo build --release` | 11.59 s from a clean target directory at a load of 0.9, measured for 0.1.17 and not again since; binary of 2,395,616 bytes on the final code of 0.1.20 |
+| `cargo build --release` | 11.59 s from a clean target directory at a load of 0.9, measured for 0.1.17 and not again since; binary of 2,395,616 bytes on the final code of 0.1.21 |
 | `cargo run --release -- serve ./examples/calculator.rs` | serves on `127.0.0.1` and answers `16` |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | same, without cargo |
 | `cargo install --path . --root <directory>`, then `rusterpret serve ./examples/calculator.rs` | installed command serves on `127.0.0.1` and answers `16` |
@@ -1548,7 +1553,7 @@ This README, the changelog and the benchmarks are maintained in six languages: E
 Spanish, French, Turkish and Arabic. The program's own messages and the compiler's diagnostics are
 English.
 
-## Known limits of 0.1.20
+## Known limits of 0.1.21
 
 - Two entry points per page, `run` for `GET` and `post` for a form. A page chooses its status and a
   `Location`, no other headers and no cookies. A form is read as `application/x-www-form-urlencoded`

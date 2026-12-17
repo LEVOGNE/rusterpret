@@ -109,13 +109,13 @@ Kendin yazmayı tercih edersen, Rust kurulduktan sonra betiğin çalıştırdı�
 
 ```console
 $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools --component rust-src
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.20
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.21
 ```
 
-`rusterpret --version` veya `-V` kurulu sürümü yazdırır, örneğin `rusterpret 0.1.20`; 0.1.17'ye
+`rusterpret --version` veya `-V` kurulu sürümü yazdırır, örneğin `rusterpret 0.1.21`; 0.1.17'ye
 kadar bunun yerine kullanım yardımını yazdırıyordu.
 
-Rusterpret 0.1.20, x86_64 üzerinde Linux'ta test edilmiştir. Testleri ayrıca Apple Silicon
+Rusterpret 0.1.21, x86_64 üzerinde Linux'ta test edilmiştir. Testleri ayrıca Apple Silicon
 üzerindeki macOS'in standart kütüphanesiyle, Linux'ta yorumlanarak çalışır. "Rusterpret Debugger"
 ajanı, Apple M5 Max'li ve macOS 27.0.1 yüklü bir MacBook'ta 0.1.7'yi bu README'nin `v0.1.7`
 etiketinden alınan kurulum betiğiyle kurdu, ilk sayfayı ve değişikliğini sundu ve testleri
@@ -172,7 +172,7 @@ Rusterpret'ı bu dosyayla başlat:
 
 ```console
 $ rusterpret serve hello.rs
-rusterpret 0.1.20 serving hello.rs
+rusterpret 0.1.21 serving hello.rs
 http://127.0.0.1:8787/
 ```
 
@@ -607,7 +607,7 @@ $ cd research/2026-12-04-first-crate/project
 $ rusterpret serve
 rusterpret: preparing the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project with cargo ...
 prepared the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project in 336 ms (ready: strsim 0.11.1)
-rusterpret 0.1.20 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
+rusterpret 0.1.21 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
 http://127.0.0.1:8787/
 $ curl http://127.0.0.1:8787/
 1
@@ -622,15 +622,17 @@ kütüphaneye karşı çalıştırır; böylece derleyici bir bağımlılığın
 Hiçbir şey bağlanmaz ve bir bağımlılığın hiçbir kodu çalışmaz: yorumlayıcı onların MIR'ını
 sayfanınkini çalıştırdığı gibi çalıştırır. Cargo senin cargo klasörünle çevrimdışı (`--frozen`)
 çalışır: kendi `cargo build` ya da `cargo fetch` komutunun indirdiklerini kullanır ve **Rusterpret
-hiçbir şey indirmez**. Bir kaynak eksik olduğunda sayfa, cargo'nun mesajı ve projede bir kez `cargo
-fetch` çalıştırma tavsiyesiyle 500 yanıtını verir. 0.1.20'den beri bu hazırlık 0.1.19'un süresinin
-yaklaşık üçte birini alır; tek crate'li bir projede sonraki bir başlatmada 310 ile 315 ms yerine 115
-ile 118 ms, çünkü cargo derleyicinin ona söylediklerini saklar; tablolar
+hiçbir şey indirmez**. Bir kaynak eksik olduğunda sayfa, cargo'nun mesajı ve projede bir kez
+`cargo fetch` çalıştırma tavsiyesiyle 500 yanıtını verir. 0.1.20'den beri bu hazırlık 0.1.19'un
+süresinin yaklaşık üçte birini alır; tek crate'li bir projede sonraki bir başlatmada 310 ile 315 ms
+yerine 115 ile 118 ms, çünkü cargo derleyicinin ona söylediklerini saklar; tablolar
 [`BENCHMARKS.md`](BENCHMARKS.md) dosyasındadır. 0.1.19'dan beri Rusterpret, `Cargo.lock` dosyasını
 `cargo run`'ın yazacağı yerde yazar: dosya eksikse ya da `Cargo.toml` ile uyuşmuyorsa ve yalnızca
 bunun için ağ gerekmiyorsa. Günlük bunu belirtir ve `describe` dosyayı `dependencies.written`
-altında adlandırır. Projede başka hiçbir şey yazılmaz ve cargo'nun denetledikleri projenin `target`
-klasöründe değil, önbellek klasöründe kalır.
+altında adlandırır. 0.1.21'den beri bu, artık kimsenin gerek duymadığı bir paketi adlandıran bir
+lockfile için de geçerlidir: `cargo run` onu nasıl çıkarıyorsa lockfile o paketi öyle yitirir ve
+cargo'nun olduğu gibi bırakacağı bir lockfile'a dokunulmaz. Projede başka hiçbir şey yazılmaz ve
+cargo'nun denetledikleri projenin `target` klasöründe değil, önbellek klasöründe kalır.
 
 **Bir sayfanın değişikliği yalnızca sayfayı hazırlar.** `Cargo.toml`, `Cargo.lock` ya da bir cargo
 yapılandırma dosyasının değişikliği bağımlılıkları yeniden hazırlar ve sonraki istek, bir analizin
@@ -764,7 +766,11 @@ değeri, kendi edition'ının belirlediği şekilde bırakılır.
 0.1.18'den beri bir kütüphane, programlar için arayüz kapalıyken, sunulan klasörün altında mutlak
 bir yolla da adlandırılabilir. Projenin yalnızca `[dev-dependencies]` altında ya da, projenin build
 script'i yokken, yalnızca `[build-dependencies]` altında adlandırdığı bir kütüphane sayfa üzerinde
-etkili değildir ve `cargo run`'ın bıraktığı gibi ona dokunulmaz.
+etkili değildir ve `cargo run`'ın bıraktığı gibi ona dokunulmaz. 0.1.21'den beri yalnızca başka bir
+hedef için adlandırılan bir kütüphaneye, örneğin `[target.'cfg(windows)'.dependencies]` altındakine,
+aynı biçimde dokunulmaz; 0.1.19 ve 0.1.20 böyle bir proje için 500 yanıtını veriyordu. Bir
+manifestte mutlak, bir başkasında göreli yolla adlandırılan bir kütüphane 501 ve nedeniyle
+yanıtlanır.
 
 501 ile yanıt verenler, henüz desteklenmiyor: üyeleri olan bir workspace, sunulan klasörün içindeki
 bir bağlantı üzerinden ulaşılan bir kütüphane, programlar için arayüz açıkken mutlak bir yolla
@@ -805,7 +811,7 @@ Rust yazmaya devam edersin. Her istek gerçek ayrıştırıcıdan, gerçek tip d
 borrow checker'dan geçmiş kodu çalıştırır. Bir fikir ile görünür bir sonuç arasındaki mesafe de bir
 kaydetmeye ve bir yenilemeye iner. Ziyaretçinin tarayıcıdan başka hiçbir şeye ihtiyacı yoktur.
 
-Bu, 0.1.20 sürümüdür. 0.0.1, dilin bilerek çok küçük tutulmuş bir bölümü için, gerçek bir `.rs`
+Bu, 0.1.21 sürümüdür. 0.0.1, dilin bilerek çok küçük tutulmuş bir bölümü için, gerçek bir `.rs`
 dosyasından tarayıcıdaki bir yanıta giden ilk eksiksiz yoldu. 0.0.2 bu yolu doğru ve güvenilir
 kıldı. 0.0.3 ilk kez sıradan Rust'ı çalıştırdı: kendi veri tiplerini, modülleri ve standart
 kütüphaneyi. 0.1.0, kanıtlanmış bir kilometre taşına sahip ilk sürümdü: aritmetiği native Rust ile
@@ -855,12 +861,12 @@ fonksiyonların dışında çalıştırdıklarını reddeder; örneğin `.init_a
 assembly'yi, sabit bir sembol adını ya da araç zincirinin adlandırmadığı native bir kütüphaneyi.
 Hâlâ tek bir makine için bir geliştirme aracıdır ve henüz çalıştıramadıklarının listesi aşağıdadır.
 
-## 0.1.20 neleri çalıştırabilir
+## 0.1.21 neleri çalıştırabilir
 
-Rusterpret 0.1.20 sıradan Rust'ı yorumlar. Bir sayfa, bildirdiği modüllerle birlikte tek bir `.rs`
+Rusterpret 0.1.21 sıradan Rust'ı yorumlar. Bir sayfa, bildirdiği modüllerle birlikte tek bir `.rs`
 dosyasıdır.
 
-| Alan | 0.1.20'de desteklenenler |
+| Alan | 0.1.21'de desteklenenler |
 | --- | --- |
 | Tipler | tüm tamsayı tipleri, `f32`, `f64`, `bool`, `char`, tuple'lar, diziler, slice'lar, `&str`, referanslar, ham işaretçiler, fonksiyonlardan ve closure'lardan yapılan fonksiyon işaretçileri |
 | Kendi tiplerin | struct'lar, veri taşıyan enum'lar, union'lar, `impl` blokları, varsayılan metotları olan trait'ler, ilişkili tipler ve sabitler, generic'ler, trait nesneleri (`dyn`), operatör aşırı yükleme, `Drop` |
@@ -1197,7 +1203,7 @@ API, sen açana kadar kapalıdır:
 
 ```console
 $ RUSTERPRET_TOKEN=my-secret rusterpret serve ./site --api
-rusterpret 0.1.20 serving /home/you/site
+rusterpret 0.1.21 serving /home/you/site
 http://127.0.0.1:8787/
 api http://127.0.0.1:8787/.rusterpret/api and mcp http://127.0.0.1:8787/.rusterpret/mcp, token from RUSTERPRET_TOKEN
 ```
@@ -1308,7 +1314,7 @@ verdiği yanıt. **Save** dosyayı yazar ve önizlemeyi yeniden yükler; derlenm
 
 ```console
 $ rusterpret playground
-rusterpret 0.1.20 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
+rusterpret 0.1.21 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
 http://127.0.0.1:8787/
 previews at http://127.0.0.1:41873/.rusterpret/preview/
 isolation: none. Every session is a process of this user, so this is for development only
@@ -1358,7 +1364,7 @@ kısaltılmıştır.
 
 Bir playground'u başka birine göstermeden önce bunu oku.
 
-0.1.20 sürümünde **işletim sistemi hiçbir şeyi ayırmaz**. Her oturum, playground'u başlatan
+0.1.21 sürümünde **işletim sistemi hiçbir şeyi ayırmaz**. Her oturum, playground'u başlatan
 kullanıcının bir sürecidir ve o kullanıcının haklarına sahiptir. Bir sayfayı oturumunun içinde
 tutan, Rusterpret'ın kendisidir; bunu
 [arayüzün](#arayüz-açıkken-bir-sayfa-neleri-okuyabilir) denetimleriyle yapar: bir sayfa yalnızca
@@ -1457,7 +1463,7 @@ bir nightly toolchain'e ihtiyaç duyar. Kurulum betiği bunu halleder. Ayrıntı
 | Disk alanı | toolchain için macOS'te 1.0 GB, Linux'ta 1.5 GB, hazırlanmış standart kütüphane için de 100 MB |
 | Önbellek klasörü | Linux'ta `~/.cache/rusterpret`, macOS'te `~/Library/Caches/rusterpret` ya da `RUSTERPRET_CACHE` içinde belirtilen klasör |
 | Bağlayıcı | sistemin bağlayıcısı: macOS'te Xcode Command Line Tools içinden (`xcode-select --install`), Linux'ta bir C derleyicisi olan `cc` (Debian ve Ubuntu'da `build-essential` paketinden) |
-| Test edilen platform | 0.0.2 ila 0.1.20: x86_64 üzerinde Ubuntu 26.04 (`x86_64-unknown-linux-gnu`). 0.1.7'den beri testler orada ayrıca `aarch64-apple-darwin` standart kütüphanesiyle, Linux'ta yorumlanarak çalışır. 0.1.7 ila 0.1.11, yayımlanmadan önce 0.1.12'nin ve 0.1.13'ün kodu ve playground'la birleştirilmeden önce 0.1.14'ün asistanlar için bölümü: Apple M5 Max üzerinde macOS 27.0.1'de elle denetlendi (`aarch64-apple-darwin`). 0.0.1: Apple Silicon üzerinde macOS 27 |
+| Test edilen platform | 0.0.2 ila 0.1.21: x86_64 üzerinde Ubuntu 26.04 (`x86_64-unknown-linux-gnu`). 0.1.7'den beri testler orada ayrıca `aarch64-apple-darwin` standart kütüphanesiyle, Linux'ta yorumlanarak çalışır. 0.1.7 ila 0.1.11, yayımlanmadan önce 0.1.12'nin ve 0.1.13'ün kodu ve playground'la birleştirilmeden önce 0.1.14'ün asistanlar için bölümü: Apple M5 Max üzerinde macOS 27.0.1'de elle denetlendi (`aarch64-apple-darwin`). 0.0.1: Apple Silicon üzerinde macOS 27 |
 
 Derlenen program, bu toolchain'in derleyici kütüphanelerini `build.rs` tarafından ayarlanan bir rpath
 üzerinden bulur. Bu yüzden toolchain kurulu kalmalıdır. Normal Rust toolchain'in değişmez. Stable bir
@@ -1477,14 +1483,14 @@ olarak gerekeni kurar. `cargo install --path .` ise `rusterpret` komutunu çalı
 
 ## Gerçekte neler çalıştırıldı
 
-Bu tablodaki her komut, yayımlanmasından önce 0.1.20'in son kodu üzerinde Linux test makinesinde
+Bu tablodaki her komut, yayımlanmasından önce 0.1.21'in son kodu üzerinde Linux test makinesinde
 çalıştırıldı. O makine 8787 portunu başka işler için boş tutar, bu yüzden her `serve` ve port
 verilen her `mcp` orada başka bir portla çalıştı ve her `curl` o porta istek gönderdi:
 
 | Komut | Sonuç |
 | --- | --- |
 | çalışma kopyasında `rustup toolchain install` | `nightly-2026-11-14` toolchain'ini `rust-toolchain.toml` dosyasındaki bileşenlerle kurar |
-| `cargo build --release` | temiz bir target dizininden 0.9 yükte 11.59 s, 0.1.17 için ölçüldü ve o zamandan beri yeniden ölçülmedi; 0.1.20'un son koduyla 2,395,616 baytlık çalıştırılabilir dosya |
+| `cargo build --release` | temiz bir target dizininden 0.9 yükte 11.59 s, 0.1.17 için ölçüldü ve o zamandan beri yeniden ölçülmedi; 0.1.21'un son koduyla 2,395,616 baytlık çalıştırılabilir dosya |
 | `cargo run --release -- serve ./examples/calculator.rs` | `127.0.0.1` üzerinde hizmet verir ve `16` yanıtını verir |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | aynısı, cargo olmadan |
 | `cargo install --path . --root <directory>`, ardından `rusterpret serve ./examples/calculator.rs` | kurulan komut `127.0.0.1` üzerinde hizmet verir ve `16` yanıtını verir |
@@ -1582,7 +1588,7 @@ Bu README, değişiklik günlüğü ve benchmark'lar altı dilde tutulur: İngil
 Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tanılama mesajları
 İngilizcedir.
 
-## 0.1.20 sürümünün bilinen sınırları
+## 0.1.21 sürümünün bilinen sınırları
 
 - Sayfa başına iki giriş noktası: `GET` için `run`, bir form için `post`. Bir sayfa durum kodunu ve
   bir `Location` başlığını seçer; başka başlıkları ve çerezleri seçemez. Bir form, dosyalar olmadan,

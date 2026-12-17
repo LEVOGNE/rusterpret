@@ -282,6 +282,21 @@ class Catalogue:
         files |= Crate.local("c", "c", 'pub fn value() -> i32 {\n    1\n}\n')
         cases.append(Case("the version of the leaf changes, then its edition", files, [("c/Cargo.toml", Crate.manifest("c", version="0.3.0")), ("c/Cargo.toml", Crate.manifest("c", version="0.3.0", edition="2018")), ("c/src/lib.rs", 'pub fn value() -> i32 {\n    let async = 2;\n    async\n}\n')], note="the last change compiles only in the edition 2015"))
 
+        files = Crate.page('pub fn run() -> String {\n    format!("{}", a::value())\n}\n', '\n[dependencies]\na = { path = "a" }\n')
+        files |= Crate.local("a", "a", '#[cfg(feature = "extra")]\npub fn value() -> i32 {\n    c::value() + 100\n}\n\n#[cfg(not(feature = "extra"))]\npub fn value() -> i32 {\n    0\n}\n', '\n[dependencies]\nc = { path = "../c", optional = true }\n\n[features]\nextra = ["dep:c"]\n')
+        files |= Crate.local("c", "c", 'pub fn value() -> i32 {\n    1\n}\n')
+        cases.append(Case("an optional library whose feature is off, then on", files, [("c/src/lib.rs", 'pub fn value() -> i32 {\n    2\n}\n'), ("Cargo.toml", Crate.manifest("page", lib='\n[lib]\npath = "index.rs"\n', rest='\n[dependencies]\na = { path = "a", features = ["extra"] }\n'))]))
+
+        files = Crate.page('#[cfg(target_os = "macos")]\npub fn run() -> String {\n    format!("mac {}", m::value())\n}\n\n#[cfg(target_os = "linux")]\npub fn run() -> String {\n    format!("linux {}", l::value())\n}\n', "\n[target.'cfg(target_os = \"macos\")'.dependencies]\nm = { path = \"m\" }\n\n[target.'cfg(target_os = \"linux\")'.dependencies]\nl = { path = \"l\" }\n")
+        files |= Crate.local("m", "m", 'pub fn value() -> i32 {\n    1\n}\n', '\n[dependencies]\ndeep = { path = "../deep" }\n')
+        files |= Crate.local("l", "l", 'pub fn value() -> i32 {\n    2\n}\n')
+        files |= Crate.local("deep", "deep", 'pub fn value() -> i32 {\n    3\n}\n')
+        cases.append(Case("a library for macOS with a library of its own, and one for Linux", files, [("l/src/lib.rs", 'pub fn value() -> i32 {\n    20\n}\n'), ("m/src/lib.rs", 'pub fn value() -> i32 {\n    10\n}\n'), ("m/Cargo.toml", Crate.manifest("m"))], note="the last change takes the edge to deep away in the manifest of the library that is not built"))
+
+        files = Crate.page('pub fn run() -> String {\n    format!("{}", a::value())\n}\n', '\n[dependencies]\na = { path = "a" }\n')
+        files |= Crate.local("a", "a", 'pub fn value() -> i32 {\n    1\n}\n')
+        cases.append(Case("a crate from the registry comes into a library and goes again", files, [("a/Cargo.toml", Crate.manifest("a", rest='\n[dependencies]\nprobe-outer = "0.1"\n')), ("a/src/lib.rs", 'pub fn value() -> i32 {\n    probe_outer::outer()\n}\n'), ("a/src/lib.rs", 'pub fn value() -> i32 {\n    1\n}\n'), ("a/Cargo.toml", Crate.manifest("a"))]))
+
         return cases
 
 

@@ -10,6 +10,86 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
+## 0.1.21 (2026-12-17)
+
+0.1.21, birbirine bağımlı birkaç crate'ten oluşan projelerle ilgilidir. Herhangi bir şey
+değiştirilmeden önce böyle 37 projeden oluşan bir matris `cargo run` ile yan yana kondu: hiçbiri
+başka bir değerle yanıt vermedi, ikisi `cargo run` çalışırken 500 yanıtını verdi ve lockfile iki
+biçimde `cargo run` tarafından yazılandan farklıydı. Bunlar düzeltildi ve matris artık testlerin bir
+parçası. 0.1.20 üzerindeki çalışma sırasında başkalarının yükü altında birer kez başarısız olan iki
+test artık zamanlamaya bağlı değil. 0.1.21, 0.1.20'nin üzerine Linux'ta (`x86_64-unknown-linux-gnu`,
+Ubuntu 26.04) geliştirilir ve test edilir.
+
+### Birbirine bağımlı crate'ler
+
+- **Yalnızca başka bir hedef için adlandırılan bir yerel kütüphane artık projeyi durdurmuyor.**
+  `[target.'cfg(windows)'.dependencies]` altındaki ya da Linux'ta `cfg(target_os = "macos")`
+  altındaki bir kütüphane derlenmez ve `cargo run` çalışır. 0.1.19 ve 0.1.20, “no matching package
+  named ... found” iletisiyle 500 yanıtını veriyordu (ikisi de kurulduğu haliyle gösterildi; daha
+  eski sürümler yeniden çalıştırılmadı): cargo'nun üzerinde çalıştığı proje kopyası bu kütüphanenin
+  manifestini içermiyordu. Kopya artık manifestlerin adlandırdığı her yol bağımlılığının
+  manifestini, derlenmeyeninkini de, ve böyle bir kütüphanenin kendisinin adlandırdığı
+  kütüphanelerinkini de içerir. Derlenen bir kütüphaneyle aynı denetimlerden cargo'dan önce geçer:
+  sunulan klasörün dışına çıkan bir yol ve düzenli dosya olmayan bir manifest 501 ile reddedilir.
+  Manifestindeki bir değişiklik, başka her manifestteki gibi izlenir.
+- **Bir manifestte mutlak, bir başkasında göreli yolla adlandırılan bir kütüphane 501 ve nedeniyle
+  reddedilir.** Arayüz olmadan 0.1.19 ve 0.1.20, cargo'nun “package collision in the lockfile”
+  iletisiyle 500 yanıtını veriyordu: mutlak yol cargo'yu sunulan klasöre, göreli yol ise kopyasına
+  götürür ve cargo ikisini farklı paketler sayar. `cargo run` böyle bir projeyi çalıştırır; burada
+  projenin kütüphaneyi iki manifestte de göreli yolla adlandırması gerekir. Arayüz açıkken mutlak
+  yol eskisi gibi reddedilmeye devam eder.
+- **Matrise göre `cargo run` gibi yanıt verenler,** her biri arayüzle ve arayüzsüz, birinci ve
+  ikinci başlatmada, art arda iki istekte ve dosyalar yeniden başlatma olmadan değiştirildikten
+  sonra: iki başka kütüphanenin paylaştığı, tek bir `static` içeren bir kütüphane, üçlü bir zincir,
+  `package` ile yeniden adlandırılan bir kütüphane, bir kütüphanenin ve bir crate'in iki sürümü, iki
+  crate'te iki farklı kütüphane için tek bir ad, birkaç kullanıcı arasında birleştirilen
+  feature'lar, feature'ı açık ve kapalı olan isteğe bağlı bir kütüphane, kapatılmış varsayılan
+  feature'lar, kendi crate'i olan bir crate, bir kütüphaneyi ve sayfayı aşan bir crate türü, bir
+  kütüphanenin dev ve build bağımlılığı, bir dev bağımlılığı üzerinden bir döngü, yalnızca kendi
+  paketi için geçerli `[lints]`, ortamdan ve bir yapılandırmadan gelen `--cfg` değerinin sayfada,
+  bir kütüphanede ve bir crate'te etkisi, bir crate için sınırlanan reddedilmiş bir lint, tek bir
+  paket ve `"*"` için bir profil, üçüncü bir kütüphanenin `static` değerine yazan iki kütüphanenin
+  yıkıcıları, üçüncü bir kütüphanenin genel olarak, `dyn` üzerinden ve `TypeId` ile kullanılan bir
+  trait'i, düzeni yaprakta değişen ve geri dönen bir tür, iki kütüphanede aynı adlı modüller,
+  paketten farklı bir crate adı ve kaynak yolu, başka bir kütüphanenin klasörü içindeki bir
+  kütüphane ve yaprağın sürümünün ve edition'ının değişmesi.
+
+### Lockfile
+
+- **Bir lockfile, `cargo run` ondan neyi çıkarıyorsa onu yitirir.** Bir kütüphane bir başkasını
+  kullanmayı bıraktığında `cargo run` lockfile'ı bu kenar ve artık kimsenin gerek duymadığı paket
+  olmadan yazar. 0.1.19 ve 0.1.20 böyle bir lockfile'ı olduğu gibi bırakıyordu, çünkü cargo onu
+  `--locked` ile kabul eder; her yanıt doğruydu, dosya ise `cargo run` tarafından yazılan değildi.
+  Artık cargo'nun planında bulunmayan yerel bir paketi adlandıran bir lockfile kopyada cargo'ya
+  verilir ve cargo onu orada değiştirdiğinde, yalnızca o zaman yeniden yazılır: başka bir hedef için
+  paket içeren bir lockfile'a dokunulmaz, ne baytlarına ne zamanına.
+- **cargo'nun başarısız olmadan önce yazdığı bir lockfile burada da yazılır.** cargo'nun
+  bağımlılıkları çözdükten sonra reddettiği bir proje için, örneğin iki ad altındaki tek bir paket
+  için, `cargo run` yeni bir lockfile bırakır ve başarısız olur. 0.1.19 ve 0.1.20 cargo gibi
+  başarısız oluyor ve hiçbirini yazmıyordu.
+- **Değişmesi gereken ve yazılamayan bir lockfile,** `cargo run` onda nasıl başarısız oluyorsa öyle,
+  nedeniyle birlikte 500 yanıtını verir; yalnızca bir paket fazla adlandırdığında da.
+
+### Yanlış şeyi bekleyen testler
+
+- **Testler sunucunun günlüğünü ancak okudukları her yanıtın satırını içerdiğinde okur.** Testlerin
+  bir iş parçacığı günlüğü saklar; bir test, o iş parçacığı sunucunun yanıttan önce yazdığı
+  satırları almadan günlüğe bakabiliyordu. Bu iş parçacığı satır başına 5 ms yavaşlatıldığında eski
+  biçim paketin üç koşusunun üçünde başarısız oldu, yenisi üçte üç geçti.
+- **Daha yeni bir durumun sonlandırdığı cargo'nun testi, takılı kalan çağrıyı bekler.** Kısa bir
+  cargo çağrısını bekleyen çağrı sanıyor ve iki çağrı arasında yeniden sayıyordu. 400 hesap döngüsü
+  altında eski test, hiçbirinde başarısız olmayan yenisinin yanında 10 koşunun 5'inde başarısız
+  oldu; bilerek yanlış kurulmuş iki sunucu yeni testi kırmızıya çevirir.
+
+### 0.1.21'de henüz desteklenmeyenler
+
+- Üyeleri olan bir workspace, derleme betiği ya da prosedürel makro içeren bağımlılıklar, `links`.
+- Aynı anda hem mutlak hem göreli yolla adlandırılan bir yerel kütüphane ve arayüz açıkken mutlak
+  bir yol.
+- 0.1.20'nin on bayrağı dışındaki bir derleyici bayrağı, `profile.rustflags`, `panic = "abort"`.
+- Arayüz açıkken bir derleme betiği nedeniyle verilen ret, 0.1.18'den beri olduğu gibi, yerel bir
+  kütüphanenin hiçbir paketini anmaz; arayüz olmadan yanıt paketi anar, bir zincirin yaprağında da.
+
 ## 0.1.20 (2026-12-17)
 
 0.1.20, bir sayfanın ve her yerel kütüphanenin ayarlarını cargo'nun kendisinin yaptığı derleyici

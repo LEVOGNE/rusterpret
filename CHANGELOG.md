@@ -10,6 +10,82 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.21 (2026-12-17)
+
+0.1.21 is about projects of several crates that depend on each other. A matrix of 37 such projects
+was laid beside `cargo run` before anything was changed: none answered with another value, two
+answered 500 where `cargo run` runs, and the lockfile differed from the one of `cargo run` in two
+forms. These are corrected, and the matrix is part of the tests now. Two tests that failed once
+under the load of others during the work on 0.1.20 no longer depend on timing. 0.1.21 is developed
+and tested on Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04), on top of 0.1.20.
+
+### Crates that depend on each other
+
+- **A local library named only for another target no longer stops the project.** A library under
+  `[target.'cfg(windows)'.dependencies]`, or under `cfg(target_os = "macos")` on Linux, is not
+  built, and `cargo run` runs. 0.1.19 and 0.1.20 answered 500, "no matching package named ... found"
+  (shown with both as installed; earlier versions were not run again): the copy of the project that
+  cargo works on did not hold the manifest of that library. The copy holds the manifest of every
+  path dependency the manifests name now, also of one that is not built, and of the libraries such a
+  library names itself. It passes the same checks before cargo as a library that is built: a path
+  that leads outside the served folder and a manifest that is no regular file are refused with 501.
+  A change of its manifest is followed like the change of any other.
+- **A library named by an absolute path in one manifest and by a relative path in another is refused
+  with 501 and the reason.** Without the interface 0.1.19 and 0.1.20 answered 500 with cargo's
+  "package collision in the lockfile": the absolute path leads cargo to the served folder and the
+  relative one to its copy, and cargo takes the two for different packages. `cargo run` runs such a
+  project; here it has to name the library by a relative path in both manifests. With the interface
+  on, an absolute path stays refused as before.
+- **What the matrix shows to answer as `cargo run`,** each with and without the interface, at a
+  first and at a second start, at two requests in a row and after changes of the files without a
+  restart: a library two others share with one `static`, a chain of three, a library renamed with
+  `package`, two versions of one library and of one crate, one name for two different libraries in
+  two crates, features united over several users, an optional library with its feature on and off,
+  default features switched off, a crate with a crate of its own, a type of a crate that crosses a
+  library and the page, a dev and a build dependency of a library, a cycle through a dev dependency,
+  `[lints]` that hold for their own package only, `--cfg` from the environment and from a
+  configuration in the page, a library and a crate, a denied lint that is capped for a crate, a
+  profile for one package and for `"*"`, destructors of two libraries that write to a `static` of a
+  third, a trait of a third library used generically, through `dyn` and by its `TypeId`, a type
+  whose layout changes in the leaf and back, modules of the same name in two libraries, a crate name
+  and a source path that differ from the package, a library inside the folder of another, and a
+  change of the version and of the edition of the leaf.
+
+### The lockfile
+
+- **A lockfile loses what `cargo run` takes out of it.** When a library stops using another,
+  `cargo run` writes the lockfile without that edge and without the package nobody needs any more.
+  0.1.19 and 0.1.20 left such a lockfile as it was, because cargo accepts it with `--locked`; every
+  answer was right, the file was not the one of `cargo run`. Now a lockfile that names a local
+  package the plan of cargo does not hold is given to cargo in the copy, and it is written anew when
+  cargo changes it there, and only then: a lockfile with a package for another target is not
+  touched, neither its bytes nor its time.
+- **A lockfile cargo writes before it fails is written here as well.** For a project cargo refuses
+  after it has resolved the dependencies, such as one package under two names, `cargo run` leaves a
+  new lockfile behind and fails. 0.1.19 and 0.1.20 failed as cargo does and wrote none.
+- **A lockfile that would have to change and may not be written** answers 500 with the reason, as
+  `cargo run` fails at it, also when it only names a package too many.
+
+### Tests that waited for the wrong thing
+
+- **The tests read the log of the server only when it holds the line of every answer they have
+  read.** A thread of the tests keeps the log; a test could look into it before that thread had the
+  lines the server wrote before the answer. With that thread slowed down by 5 ms a line, the old
+  form failed in three of three runs of the suite and the new one passed three of three.
+- **The test of the cargo that a newer state ends waits for the call that hangs.** It took a short
+  call of cargo for the one that waits and counted again between two calls. Under 400 busy loops the
+  old test failed in 5 of 10 runs beside the new one, which failed in none; two servers built wrong
+  on purpose turn the new test red.
+
+### Not supported yet in 0.1.21
+
+- A workspace with members, dependencies with a build script or a procedural macro, `links`.
+- A local library named by an absolute path and by a relative path at once, and an absolute path
+  while the interface is on.
+- A flag for the compiler outside the ten of 0.1.20, `profile.rustflags`, `panic = "abort"`.
+- While the interface is on, a refusal for a build script names no package of a local library, as
+  since 0.1.18; without it the answer names the package, also in the leaf of a chain.
+
 ## 0.1.20 (2026-12-17)
 
 0.1.20 takes the settings of a page and of each local library from the calls of the compiler that

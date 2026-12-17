@@ -11,6 +11,92 @@ Les mesures ont leur place dans [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.21 (2026-12-17)
+
+La 0.1.21 porte sur les projets de plusieurs crates qui dépendent les uns des autres. Avant tout
+changement, une matrice de 37 projets de ce genre a été posée à côté de `cargo run` : aucun n'a
+répondu avec une autre valeur, deux ont répondu 500 là où `cargo run` fonctionne, et le lockfile
+différait de celui de `cargo run` sous deux formes. C'est corrigé, et la matrice fait désormais
+partie des tests. Deux tests qui avaient échoué une fois chacun sous la charge des autres pendant le
+travail sur la 0.1.20 ne dépendent plus du temps. La 0.1.21 est développée et testée sous Linux
+(`x86_64-unknown-linux-gnu`, Ubuntu 26.04), au-dessus de la 0.1.20.
+
+### Des crates qui dépendent les uns des autres
+
+- **Une bibliothèque locale nommée seulement pour une autre cible n'arrête plus le projet.** Une
+  bibliothèque sous `[target.'cfg(windows)'.dependencies]`, ou sous `cfg(target_os = "macos")` sous
+  Linux, n'est pas compilée, et `cargo run` fonctionne. La 0.1.19 et la 0.1.20 répondaient 500, « no
+  matching package named ... found » (montré avec les deux telles qu'installées ; les versions
+  antérieures n'ont pas été relancées) : la copie du projet sur laquelle cargo travaille ne
+  contenait pas le manifeste de cette bibliothèque. La copie contient maintenant le manifeste de
+  chaque dépendance de chemin que nomment les manifestes, y compris d'une qui n'est pas compilée, et
+  des bibliothèques qu'une telle bibliothèque nomme elle-même. Elle passe avant cargo les mêmes
+  vérifications qu'une bibliothèque compilée : un chemin qui sort du dossier servi et un manifeste
+  qui n'est pas un fichier régulier sont refusés avec 501. Un changement de son manifeste est suivi
+  comme celui de tout autre.
+- **Une bibliothèque nommée par un chemin absolu dans un manifeste et par un chemin relatif dans un
+  autre est refusée avec 501 et la raison.** Sans l'interface, la 0.1.19 et la 0.1.20 répondaient
+  500 avec le « package collision in the lockfile » de cargo : le chemin absolu mène cargo au
+  dossier servi et le relatif à sa copie, et cargo prend les deux pour des paquets différents.
+  `cargo run` exécute un tel projet ; ici il doit nommer la bibliothèque par un chemin relatif dans
+  les deux manifestes. Avec l'interface active, un chemin absolu reste refusé comme avant.
+- **Ce qui, d'après la matrice, répond comme `cargo run`,** chaque cas avec et sans l'interface, à
+  un premier et à un second démarrage, à deux requêtes de suite et après des changements des
+  fichiers sans redémarrage : une bibliothèque que deux autres partagent, avec un seul `static`, une
+  chaîne de trois, une bibliothèque renommée avec `package`, deux versions d'une bibliothèque et
+  d'un crate, un nom pour deux bibliothèques différentes dans deux crates, des features réunies
+  entre plusieurs utilisateurs, une bibliothèque optionnelle avec sa feature active et inactive, des
+  features par défaut désactivées, un crate avec un crate à lui, un type d'un crate qui traverse une
+  bibliothèque et la page, une dépendance dev et une dépendance build d'une bibliothèque, un cycle
+  par une dépendance dev, des `[lints]` qui ne valent que pour leur propre paquet, `--cfg` venant de
+  l'environnement et d'une configuration dans la page, une bibliothèque et un crate, un lint refusé
+  qui est plafonné pour un crate, un profil pour un paquet et pour `"*"`, des destructeurs de deux
+  bibliothèques qui écrivent dans un `static` d'une troisième, un trait d'une troisième bibliothèque
+  utilisé de façon générique, par `dyn` et par son `TypeId`, un type dont la disposition change dans
+  la feuille puis revient, des modules de même nom dans deux bibliothèques, un nom de crate et un
+  chemin de source qui diffèrent du paquet, une bibliothèque dans le dossier d'une autre, et un
+  changement de la version et de l'édition de la feuille.
+
+### Le lockfile
+
+- **Un lockfile perd ce que `cargo run` en retire.** Quand une bibliothèque cesse d'en utiliser une
+  autre, `cargo run` écrit le lockfile sans cette arête et sans le paquet dont plus personne n'a
+  besoin. La 0.1.19 et la 0.1.20 laissaient un tel lockfile tel quel, parce que cargo l'accepte avec
+  `--locked` ; chaque réponse était juste, le fichier n'était pas celui de `cargo run`. Désormais un
+  lockfile qui nomme un paquet local que le plan de cargo ne contient pas est donné à cargo dans la
+  copie, et il est réécrit quand cargo l'y change, et seulement alors : un lockfile avec un paquet
+  pour une autre cible n'est pas touché, ni ses octets ni son heure.
+- **Un lockfile que cargo écrit avant d'échouer est écrit ici aussi.** Pour un projet que cargo
+  refuse après avoir résolu les dépendances, comme un paquet sous deux noms, `cargo run` laisse un
+  nouveau lockfile et échoue. La 0.1.19 et la 0.1.20 échouaient comme cargo et n'en écrivaient
+  aucun.
+- **Un lockfile qui devrait changer et ne peut pas être écrit** répond 500 avec la raison, comme
+  `cargo run` y échoue, même quand il ne nomme qu'un paquet de trop.
+
+### Des tests qui attendaient la mauvaise chose
+
+- **Les tests ne lisent le journal du serveur que lorsqu'il contient la ligne de chaque réponse
+  qu'ils ont lue.** Un fil des tests garde le journal ; un test pouvait y regarder avant que ce fil
+  ait les lignes que le serveur avait écrites avant la réponse. Avec ce fil ralenti de 5 ms par
+  ligne, l'ancienne forme a échoué dans trois passes de la suite sur trois, et la nouvelle en a
+  réussi trois sur trois.
+- **Le test du cargo qu'un état plus récent arrête attend l'appel qui reste bloqué.** Il prenait un
+  appel court de cargo pour celui qui attend et comptait de nouveau entre deux appels. Sous 400
+  boucles de calcul, l'ancien test a échoué dans 5 passes sur 10 à côté du nouveau, qui n'a échoué
+  dans aucune ; deux serveurs construits faux exprès font passer le nouveau test au rouge.
+
+### Pas encore pris en charge dans la 0.1.21
+
+- Un workspace avec des membres, des dépendances avec un script de compilation ou une macro
+  procédurale, `links`.
+- Une bibliothèque locale nommée à la fois par un chemin absolu et par un chemin relatif, et un
+  chemin absolu tant que l'interface est active.
+- Un flag pour le compilateur en dehors des dix de la 0.1.20, `profile.rustflags`,
+  `panic = "abort"`.
+- Tant que l'interface est active, un refus pour un script de compilation ne nomme aucun paquet
+  d'une bibliothèque locale, comme depuis la 0.1.18 ; sans elle la réponse nomme le paquet, y
+  compris dans la feuille d'une chaîne.
+
 ## 0.1.20 (2026-12-17)
 
 La 0.1.20 prend les réglages d'une page et de chaque bibliothèque locale dans les appels du

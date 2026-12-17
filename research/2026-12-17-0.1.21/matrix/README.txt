@@ -34,3 +34,12 @@ Not looked at: workspaces (0.1.22), build scripts and procedural macros beyond t
 foreign target, macOS, more than one change at the same moment, and the order of the initialisation of
 statics across crates, which Rust does not have: a static is a constant value, and case 1 and case 24
 hold that there is one of it per crate and that destructors of two crates run in the order of the scope.
+
+Afterwards: matrix.py as it stands here has 37 cases; the three added after this run (35 to 37) are an
+optional library whose feature is off and then on, a library for macOS with a library of its own beside
+one for Linux, and a crate from the registry that comes into a library and goes again. run.txt and
+rows.json are the run of the 34 cases with the installed 0.1.20. generate.py wrote the tests `tangle_*`
+of tests/acceptance.rs from the catalogue of matrix.py; the tests are the source since then, and three
+more cases (38 to 40) were written there by hand. With the code of 0.1.21 cases 12, 31 and 36 answer as
+`cargo run` with its lockfile, case 15 is refused with 501 and the reason, and case 4 leaves the lockfile
+cargo writes before it fails.

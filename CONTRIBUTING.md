@@ -104,6 +104,7 @@ $ cargo test
 | `research/2026-12-04-first-crate/` | the first external crate: the debugger's project in `project/`, which the acceptance uses unchanged, its evidence from a Mac in `mac/`, the probe before any code in `probe.txt`, in `linux/` the recorded run of `cargo metadata` and `cargo check` with and without the network, with the script that made it, and in `review/` the new tests of the review of `ca998c4` run against its program, the races against programs with parts of the protection left out, and what cargo answers to `cargo-features` in each spelling |
 | `research/2026-12-05-0.1.16/` | the raw output of the measurement of 0.1.16 against 0.1.15 as installed in `measurement/`, with the four further runs of the phase `interface` and the run of the phase `crates` alone in folders named by their start, the last run of `interface` with the save and the request apart and the logs of the server, and the comparison side by side with its script; in `probes/` the probes of what cargo gives a crate and a page does not get, as a diff of `tests/acceptance.rs` against `a97e2db`, and their output with the program of 0.1.16 and with 0.1.15 as installed, and in `probes/global-allocator/` the crate with a global allocator in a directory source, the two projects and the script that runs them; in `readme/` the output of the commands of the table "What was actually run" and the scripts that were changed for 0.1.16 |
 | `research/2026-12-05-0.1.17/` | the raw output of the measurement of 0.1.17 against 0.1.16 as installed in `measurement/`: the pass of `measure.py`, the phases `interface` and `crates` with both programs in turn in `side-by-side-22-50/`, with the script `side.py` that runs a phase of `measure.py` for several programs in turn, the phase `crates` beside a build without the call `cargo config get env` in `crates-without-env/` and with three programs in `crates-three-04-21/`, and the two further passes of the phase `install` in folders named by their start; in `registry/` the check of `server.json` against the schema and with the publisher of the MCP Registry, and the mutations of the entry and of the split of `--name=value`; in `readme/` the scripts that ran the commands of the table "What was actually run" and their output; in `full/` the reports of the two runs of `testctl.py full`: the first on the candidate `9e20259`, which failed in the area `foreign-target`, with what was corrected, the one on `30823ad`, which passed, and the one on `b5f6c3d` of 2026-12-15, after `main` was merged, which passed; in `publication/` the installation as a user after the publication, with its scripts and raw output |
+| `research/2026-12-17-0.1.21/` | the checks behind 0.1.21: `log-readers.txt` and `newer-state-window.txt` with the runs of the two tests that no longer depend on timing; in `matrix/` the script that lays 37 projects of several crates beside `cargo run`, its run with the installed 0.1.20 and the script that wrote the tests `tangle_*` from it; `mutations.txt` with the 9 mutations and the script that makes them; in `measurement/` the raw output of the measurement against 0.1.20 as installed, with `five.py`, which measures a project of five local libraries with two programs in turn; in `readme/` the scripts that ran the commands of the table "What was actually run" and their output; in `full/` the report of `testctl.py full` |
 | `research/2026-12-17-0.1.20/` | the checks behind 0.1.20: `mutations.txt` with the 17 mutations and their tests; `cargo-source.txt` with what was read in the source of cargo for the lists of variables; `environment-0.1.19.txt` and `cargo-limit-installed-0.1.19.txt` with runs of the installed 0.1.19; the three runs on cargo's `.rustc_info.json` (`rustc-info-*.txt`); in `full/` the reports of `testctl.py full`: on `41f3794` and on `cf2e7b1`, which failed, and on `4ba1b91` and on `d66810a`, which passed; `cold-start-limit-under-load.txt` with the rounds of the test of the limit under load, `log-read-before-it-arrived.txt` and `newer-state-under-foreign-load.txt` with the output of the two tests that failed once in `quick`; in `measurement/` the raw output of the measurement against 0.1.19 as installed, on `c094e85`, with its report and the two passes of both programs in turn; in `readme/` the scripts that ran the commands of the table "What was actually run" on `d66810a` and their output; in `mac-0.1.19/`, `mac-66ee3a1/`, `mac-a379021/` and `mac-0.1.20/` extracts of the runs of the agent "Rusterpret Debugger" on a Mac, without the files that name a home folder; in `publication/` the installation as a user after the publication, with its scripts and raw output |
 | `research/2026-12-16-0.1.18/` | the raw output of the measurement of 0.1.18 against 0.1.17 as installed in `measurement/`: the pass of `measure.py` on the commit `4f539ea` with its report, the phase `crates` with both programs in turn at 19:00 in `crates-quiet-19-00/` and with three programs under the build of another agent in `crates-three-19-05/`, and the copy of `side.py` with the threshold of the load at 2.0; in `readme/` the scripts that ran the commands of the table "What was actually run" on `058c277` and their output |
 | `research/2026-12-16-0.1.18-delta/` | the delta of that review on the corrections `bd42a22`, `fbe5b2c` and `ce9734a`: the probes of the guard and of files that are no regular files, with their output, and the mutations |
@@ -1855,6 +1856,41 @@ and a fixed case as well.
   second copy, so every finished state is pushed. Since 2026-12-01 the agent "Rusterpret Debugger"
   checks candidates on a MacBook of the owner in a clone of its own, from a branch
   `candidate-<version>` on GitHub. Nothing is developed there.
+- **0.1.21: crates that depend on each other** (coordinator, 2026-12-17). Before anything was
+  changed, 34 projects of several crates were laid beside `cargo run` with the installed 0.1.20
+  (`research/2026-12-17-0.1.21/matrix/`): no silent difference, two projects that answered 500
+  where `cargo run` runs, and a lockfile that kept what `cargo run` takes out. What was decided:
+  - **The copy of the project that cargo works on holds the manifest of every path dependency the
+    manifests name,** also of one that is not built for this target, with an empty source in the
+    place of its library. `Crates::traced` finds them, as before, with `cargo metadata --no-deps`
+    for each manifest and reads each through `Files::bound`, so a library that is not built passes
+    the checks of one that is: a way out of the served folder and a manifest that is no regular
+    file are 501. Their manifests are watched like those of the libraries that are built.
+  - **A lockfile is given to cargo in the copy when it names a local package the plan does not
+    hold,** and it is written anew only when cargo changes it there (`Crates::spare`,
+    `Crates::relocked` with `sure` off). The plan is the one of `cargo metadata --frozen
+    --filter-platform`, so a local library for another target is such a package as well, and a
+    project with one pays one call of cargo more at every preparation; a crate from a registry for
+    another target is not, because cargo refuses a lockfile with a crate from a registry too many,
+    or with an edge that is gone, with `--locked` by itself, which is the way of a lockfile that
+    does not fit since 0.1.19. A check of every edge of the lockfile was written and taken out
+    again: two mutations of it stayed green, also against two tests written for them. The guards
+    of the lockfile (a link, a file that may not be written) run before cargo is asked when the
+    lockfile is known not to fit, and only after cargo changed it otherwise, so a lockfile that
+    fits and may not be written is left alone, as `cargo run` leaves it.
+  - **A lockfile cargo wrote in the copy before it failed is taken over,** because `cargo run`
+    leaves it behind as well (one package under two names is such a project).
+  - **A local library named by an absolute path in one manifest and by a relative path in another
+    is refused with 501** (`Graph::TWOFOLD`). The absolute path leads cargo to the served folder
+    and the relative one to the copy, and cargo ends with a collision in the lockfile. To run it,
+    the manifests in the copy would have to be rewritten, and the copy holds them byte for byte so
+    far; that was not done for a form this rare. With the interface on an absolute path stays 501.
+  - **The matrix is part of `quick`.** 40 tests `tangle_*` lay each project beside a twin for
+    `cargo run`: a first and a second start, two requests, every change without a restart, the
+    lockfile byte for byte after the first start and at the end, without and with `--api`. They
+    added 23 s to the 90 s of the suite on the quiet machine, measured with the first 37, which is
+    under the 60 s the coordinator set for a place in `quick`. Three small crates for them are in
+    `tests/crates` (`rusterpret-test-inner` 0.1.0 and 0.2.0, `rusterpret-test-outer`).
 
 ## Release procedure
 
@@ -2712,8 +2748,17 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
     routes the run of cargo through a configuration, which is why 3 and not 4 count as ignored.
     The test of the empty environment behind the interface, new after the run on `a379021`,
     passed there.
-- **0.1.21 and 0.1.22: crates that depend on each other, and workspaces.** A workspace with
-  members answers 501 until then.
+- **Left open by 0.1.21:**
+  - A local library named by an absolute path in one manifest and by a relative path in another
+    answers 501 where `cargo run` runs. To lift it: one place for the package in the copy, by
+    rewriting the path in the copied manifest, with a test beside `cargo run`.
+  - A project with a local library for another target pays one call of cargo more at every
+    preparation, because its lockfile names a local package the plan does not hold. To avoid it,
+    the lockfile would have to be compared with what the manifests of the local packages name,
+    which `Crates::traced` has read already.
+  - `links`, a foreign target for the native side and more than one change at the same moment
+    were not in the matrix. The tests of the matrix have not run on a Mac.
+- **0.1.22: workspaces.** A workspace with members answers 501 until then.
 - **Questions about the whole program, found on 2026-12-05.** The delta review asked to go through
   every place that asks the page for a property of the whole program. Besides the allocator,
   corrected in 0.1.17: the entry points `run` and `post` are looked for in the page, which is the
