@@ -11,7 +11,7 @@ Las mediciones van en [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
-## 0.1.19 (2026-12-16)
+## 0.1.19 (2026-12-17)
 
 La 0.1.19 trata de los archivos que cargo lee para un proyecto: el lockfile, las configuraciones de
 cargo y las fuentes que una configuración nombra. Su regla es la de la 0.1.18: un caso admitido da
@@ -223,27 +223,54 @@ sobre arm64; las pruebas de la 0.1.19 no se ejecutaron allí en su conjunto.
   otro lugar con un marcador en su script de compilación, una tubería que bloquea, y SIGKILL con un
   cargo real que se cuelga; en Linux los muestran el área `cold-start` y las pruebas del guardián.
 
+La revisión independiente del candidato `f4f4e5c` por otro hilo del desarrollador, que no escribió
+el código (`research/2026-12-16-0.1.19-review-2/`): sus sondeos aguantaron para una fuente de la
+biblioteca estándar nombrada con cuatro grafías, para el entorno del servidor y `[alias]`, que no
+cambian nada, y para cada caso del lockfile, cada uno junto a `cargo run`. Encontró un error: un
+`Cargo.toml` por encima de la carpeta de la caché que toma el proyecto auxiliar por miembro de su
+workspace daba otra biblioteca estándar y escribía un `Cargo.lock` a su lado, también en la 0.1.18.
+Y mostró que la comprobación del plan de cargo por sí sola se podía pasar con una ruta a través de
+las fuentes de la toolchain, que el permiso de escritura de un lockfile se leía de su modo en lugar
+de abrirlo, y que los dos límites no estaban descritos. `e40c674` corrige los cuatro, como se
+describe arriba. La contraprueba con la 0.1.18 publicada muestra allí el mismo error: otra
+biblioteca y un `Cargo.lock` escrito en la carpeta por encima de la caché
+(`research/2026-12-16-0.1.19/workspace-0.1.18.txt`). En su segunda ronda, sobre `21dcc50` con el
+código de `e40c674`, se ejecutaron once sondeos: los diez de la primera ronda pasaron sin cambios,
+un workspace por encima de la caché en cuatro formas deja la misma biblioteca y ningún `Cargo.lock`
+encima, y un proyecto cuya página desborda responde 501 bajo un workspace por encima de la caché con
+un perfil propio, donde un 200 con un valor equivocado habría sido el error. Sin el rechazo de la
+fuente, la comprobación del plan por sí sola rechazó con 501 la ruta simple y la ruta con `..`, y no
+se ejecutó ningún script de compilación. Su veredicto fue publicar. Solo leído, no ejecutado: un
+lockfile de otro propietario, los dos momentos entre una comprobación y la llamada de cargo que la
+sigue, y un lockfile que cargo deja como está. Un mensaje queda como trabajo pendiente: un workspace
+por encima de la caché cuyos miembros cargo no puede cargar se rechaza con 501 por un miembro fuera
+de la carpeta servida, donde corresponde el consejo de mover la caché; de forma nativa el proyecto
+se ejecuta allí.
+
 Las comprobaciones propias del desarrollador en Linux, con su salida en
 `research/2026-12-16-0.1.19/`: mutaciones del código, cada una construida y ejecutada contra sus
-pruebas, de las que 9 de 10, 1 de 1, 7 de 7 y 7 de 9 pusieron una prueba en rojo. Las tres que
-siguieron en verde son protecciones sin prueba propia: un lockfile que cargo deja como está, un
-lockfile que no se puede leer tomado por uno ausente, lo que atrapa la comprobación de los
-permisos, y la lectura del plan de cargo, a la que no llega ninguna prueba porque el rechazo de la
-fuente va primero. Una más terminó la ejecución que la medía y no cuenta. Un flag para el
-compilador en el entorno del servidor deja la biblioteca estándar como está y rechaza un proyecto
-con 501, como desde la 0.1.18, mientras un archivo suelto responde 200; el caso `environment` de
-`cold-start` y la prueba de los flags lo fijan.
+pruebas, de las que 9 de 10, 1 de 1, 7 de 7, 7 de 9 y, para las correcciones tras la revisión, 4 de
+4 pusieron una prueba en rojo. Dos que siguieron en verde son protecciones sin prueba propia: un
+lockfile que cargo deja como está, y un lockfile que no se puede leer tomado por uno ausente, lo que
+atrapa la comprobación de los permisos. La lectura del plan de cargo, la tercera que siguió en
+verde, tiene una prueba desde la revisión: sin el rechazo de la fuente, el plan por sí solo sigue
+rechazando la carpeta ajena, y si además sus rutas quedan sin resolver, el arranque en frío se pone
+en rojo. Una más terminó la ejecución que la medía y no cuenta. Un flag para el compilador en el
+entorno del servidor deja la biblioteca estándar como está y rechaza un proyecto con 501, como desde
+la 0.1.18, mientras un archivo suelto responde 200; el caso `environment` de `cold-start` y la
+prueba de los flags lo fijan.
 
-`testctl.py full` pasó sobre `6443d45`, en una copia aislada, con el cliente de referencia.
+`testctl.py full` pasó sobre `21dcc50`, en una copia aislada, con el cliente de referencia.
 Ejecutadas, las diecisiete áreas: formato y lint del programa, del paquete de fuzzing y del
-invitado, las 252 pruebas con 5 ignoradas (el benchmark, la ejecución de resistencia y las tres del
-arranque en frío), la página del playground, la comprobación con el SDK de TypeScript 1.32.2, las
-pruebas con la biblioteca estándar de `aarch64-apple-darwin`, de las que dos se dejan fuera como
-antes, la ejecución aleatoria en profundidad con la semilla 1797458251 durante 20.000 rondas, 181 s
+invitado, las 253 pruebas con 6 ignoradas (el benchmark, la ejecución de resistencia y las cuatro
+del arranque en frío), la página del playground, la comprobación con el SDK de TypeScript 1.32.2,
+las pruebas con la biblioteca estándar de `aarch64-apple-darwin`, de las que dos se dejan fuera como
+antes, la ejecución aleatoria en profundidad con la semilla 1797464046 durante 20.000 rondas, 181 s
 de fuzzing para cada uno de los cuatro objetivos, sin nada encontrado en el presupuesto en ninguno,
-el arranque en frío con 3 pruebas en 474 s y el paquete. Tomado de una ejecución anterior: nada.
+el arranque en frío con 4 pruebas en 541 s y el paquete. Tomado de una ejecución anterior: nada.
 Omitido: Miri y Loom, que no tienen nada que comprobar. Incompleto: nada. No hay ninguna
-planificación configurada. Después de ese commit solo cambiaron documentos.
+planificación configurada. Después de ese commit solo cambiaron documentos. Los comandos del README
+se ejecutaron sobre la compilación release de `e40c674`.
 
 ### Errores cometidos en la 0.1.19 y lo que enseñaron
 

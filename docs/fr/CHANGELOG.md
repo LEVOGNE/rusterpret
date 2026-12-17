@@ -11,7 +11,7 @@ Les mesures ont leur place dans [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
-## 0.1.19 (2026-12-16)
+## 0.1.19 (2026-12-17)
 
 La 0.1.19 porte sur les fichiers que cargo lit pour un projet : le lockfile, les configurations de
 cargo et les sources qu'une configuration nomme. Sa règle est celle de la 0.1.18 : un cas pris en
@@ -228,27 +228,53 @@ arm64 ; les tests de la 0.1.19 n'y ont pas tourné dans leur ensemble.
   SIGKILL avec un vrai cargo bloqué ; sous Linux, la zone `cold-start` et les tests du gardien les
   montrent.
 
+La revue indépendante du candidat `f4f4e5c` par un autre fil du développeur, qui n'a pas écrit le
+code (`research/2026-12-16-0.1.19-review-2/`) : ses sondes ont tenu pour une source de la
+bibliothèque standard nommée sous quatre graphies, pour l'environnement du serveur et `[alias]`, qui
+ne changent rien, et pour chaque cas du lockfile, chacun à côté de `cargo run`. Elle a trouvé une
+erreur : un `Cargo.toml` au-dessus du dossier du cache qui prend le projet auxiliaire pour un membre
+de son workspace donnait une autre bibliothèque standard et écrivait un `Cargo.lock` à côté de lui,
+dans la 0.1.18 aussi. Et elle a montré que la vérification du plan de cargo seule pouvait être
+contournée par un chemin passant par les sources de la toolchain, que le droit d'écrire un lockfile
+était lu dans son mode au lieu de l'ouvrir, et que les deux limites n'étaient pas décrites.
+`e40c674` corrige les quatre, comme décrit plus haut. La contre-épreuve avec la 0.1.18 publiée y
+montre la même erreur : une autre bibliothèque et un `Cargo.lock` écrit dans le dossier au-dessus du
+cache (`research/2026-12-16-0.1.19/workspace-0.1.18.txt`). Dans son second tour, sur `21dcc50` avec
+le code de `e40c674`, onze sondes ont tourné : les dix du premier tour ont réussi sans changement,
+un workspace au-dessus du cache sous quatre formes laisse la même bibliothèque et aucun `Cargo.lock`
+au-dessus, et un projet dont la page déborde répond 501 sous un workspace au-dessus du cache avec un
+profil à lui, là où un 200 avec une valeur fausse aurait été l'erreur. Sans le refus de la source,
+la vérification du plan seule a refusé avec 501 le chemin simple et le chemin avec `..`, et aucun
+script de build n'a tourné. Son verdict était de publier. Seulement lu, non exécuté : un lockfile
+d'un autre propriétaire, les deux moments entre une vérification et l'appel de cargo qui la suit, et
+un lockfile que cargo laisse tel quel. Un message reste comme travail ouvert : un workspace
+au-dessus du cache dont cargo ne peut pas charger les membres est refusé avec 501 pour un membre
+hors du dossier servi, là où le conseil de déplacer le cache a sa place ; nativement le projet y
+tourne.
+
 Les vérifications propres du développeur sous Linux, avec leur sortie dans
 `research/2026-12-16-0.1.19/` : des mutations du code, chacune construite et exécutée contre ses
-tests, dont 9 sur 10, 1 sur 1, 7 sur 7 et 7 sur 9 ont fait passer un test au rouge. Les trois
-restées vertes sont des protections sans test à elles : un lockfile que cargo laisse tel quel, un
-lockfile illisible pris pour un fichier absent, ce que rattrape la vérification des droits, et la
-lecture du plan de cargo, qu'aucun test n'atteint parce que le refus de la source vient d'abord.
-Une autre a mis fin à la passe qui la mesurait et ne compte pas. Un flag pour le compilateur dans
-l'environnement du serveur laisse la bibliothèque standard telle quelle et refuse un projet avec
-501, comme depuis la 0.1.18, tandis qu'un fichier seul répond 200 ; le cas `environment` de
-`cold-start` et le test des flags le fixent.
+tests, dont 9 sur 10, 1 sur 1, 7 sur 7, 7 sur 9 et, pour les corrections après la revue, 4 sur 4 ont
+fait passer un test au rouge. Deux restées vertes sont des protections sans test à elles : un
+lockfile que cargo laisse tel quel, et un lockfile illisible pris pour un fichier absent, ce que
+rattrape la vérification des droits. La lecture du plan de cargo, la troisième restée verte, a un
+test depuis la revue : sans le refus de la source, le plan seul refuse toujours le dossier étranger,
+et si en plus ses chemins ne sont pas résolus, le démarrage à froid passe au rouge. Une autre a mis
+fin à la passe qui la mesurait et ne compte pas. Un flag pour le compilateur dans l'environnement du
+serveur laisse la bibliothèque standard telle quelle et refuse un projet avec 501, comme depuis la
+0.1.18, tandis qu'un fichier seul répond 200 ; le cas `environment` de `cold-start` et le test des
+flags le fixent.
 
-`testctl.py full` a réussi sur `6443d45`, sur une copie isolée, avec le client de référence.
+`testctl.py full` a réussi sur `21dcc50`, sur une copie isolée, avec le client de référence.
 Exécutées, les dix-sept zones : formatage et lint du programme, du paquet de fuzzing et de l'invité,
-les 252 tests avec 5 ignorés (le benchmark, l'exécution d'endurance et les trois du démarrage à
+les 253 tests avec 6 ignorés (le benchmark, l'exécution d'endurance et les quatre du démarrage à
 froid), la page du playground, la vérification avec le SDK TypeScript 1.32.2, les tests avec la
 bibliothèque standard de `aarch64-apple-darwin`, dont deux sont laissés de côté comme avant,
-l'exécution aléatoire approfondie avec la graine 1797458251 sur 20 000 tours, 181 s de fuzzing pour
-chacune des quatre cibles, sans rien trouvé dans le budget pour aucune, le démarrage à froid avec
-3 tests en 474 s et le paquet. Repris d'une passe antérieure : rien. Sauté : Miri et Loom, qui
-n'ont rien à vérifier. Incomplet : rien. Aucune planification n'est en place. Après ce commit,
-seuls des documents ont changé.
+l'exécution aléatoire approfondie avec la graine 1797464046 sur 20 000 tours, 181 s de fuzzing pour
+chacune des quatre cibles, sans rien trouvé dans le budget pour aucune, le démarrage à froid avec 4
+tests en 541 s et le paquet. Repris d'une passe antérieure : rien. Sauté : Miri et Loom, qui n'ont
+rien à vérifier. Incomplet : rien. Aucune planification n'est en place. Après ce commit, seuls des
+documents ont changé. Les commandes du README ont tourné sur le build release de `e40c674`.
 
 ### Erreurs de la 0.1.19 et leurs enseignements
 

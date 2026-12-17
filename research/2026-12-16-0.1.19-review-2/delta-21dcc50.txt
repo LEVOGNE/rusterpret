@@ -1,0 +1,59 @@
+PROBE a table: status 501 ["rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it:", "", "  it sets `source.rusterpret-std`, which Rusterpret cannot keep from the build of the standard library", "", "Take the setting out of that file, or set RUSTERPRET_CACHE to a folder that has no configuration of cargo in a folder above it. The next request prepares the standard library again."], library (0, 15130871412783076140) against (50, 13849331149260877273), the build script of the moved source ran: false
+PROBE a dotted: status 501 ["rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it:", "", "  it sets `source.rusterpret-std`, which Rusterpret cannot keep from the build of the standard library", "", "Take the setting out of that file, or set RUSTERPRET_CACHE to a folder that has no configuration of cargo in a folder above it. The next request prepares the standard library again."], library (0, 15130871412783076140) against (50, 13849331149260877273), the build script of the moved source ran: false
+PROBE a inline: status 501 ["rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it:", "", "  it sets `source.rusterpret-std`, which Rusterpret cannot keep from the build of the standard library", "", "Take the setting out of that file, or set RUSTERPRET_CACHE to a folder that has no configuration of cargo in a folder above it. The next request prepares the standard library again."], library (0, 15130871412783076140) against (50, 13849331149260877273), the build script of the moved source ran: false
+PROBE a home-of-cargo-in-the-cache: status 501 ["rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it:", "", "  it sets `source.rusterpret-std`, which Rusterpret cannot keep from the build of the standard library", "", "Take the setting out of that file, or set RUSTERPRET_CACHE to a folder that has no configuration of cargo in a folder above it. The next request prepares the standard library again."], library (0, 15130871412783076140) against (50, 13849331149260877273), the build script of the moved source ran: false
+test probe_a_the_source_of_the_cold_start_led_on_by_a_configuration ... ok
+PROBE b cold: status 200 ["42"], same library true, a program ran false
+PROBE c codegen backend: status 200 ["42"], files of the library 50
+PROBE b project: status 200 "1", natively 1
+test probe_b_aliases_above_the_cache_and_in_a_project_change_nothing ... ok
+PROBE d natively: success true, "1", a lockfile in the member false, in the workspace true
+PROBE d served: status 501 ["rusterpret: the project asks for what this version does not prepare:", "", "  Cargo.toml belongs to the workspace of <checkout>/target/tmp/rusterpret-779756-probe-member, whose manifest decides the profiles, and a project inside the workspace of a folder above is not supported yet", ""], a lockfile in the member false, in the workspace false
+test probe_d_a_missing_lockfile_of_a_member_of_a_workspace_above ... ok
+PROBE e read-only and stale natively: success false, lockfile changed false, "  Permission denied (os error 13)"
+PROBE e read-only and stale served: status 500 ["rusterpret: <checkout>/target/tmp/rusterpret-779756-probe-lock-read-only-and-stale/site/Cargo.lock does not fit Cargo.toml and may not be written, so cargo run fails at it as well: Permission denied. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts."], lockfile changed false, its mode afterwards Ok(292)
+PROBE e unreadable and fitting natively: success false, lockfile changed false, "  Permission denied (os error 13)"
+PROBE e unreadable and fitting served: status 500 ["rusterpret: <checkout>/target/tmp/rusterpret-779756-probe-lock-unreadable-and-fitting/site/Cargo.lock cannot be read, so cargo cannot read it either: Permission denied. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts."], lockfile changed false, its mode afterwards Ok(0)
+PROBE e unreadable and stale natively: success false, lockfile changed false, "  Permission denied (os error 13)"
+PROBE e unreadable and stale served: status 500 ["rusterpret: <checkout>/target/tmp/rusterpret-779756-probe-lock-unreadable-and-stale/site/Cargo.lock cannot be read, so cargo cannot read it either: Permission denied. The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts."], lockfile changed false, its mode afterwards Ok(0)
+test probe_e_a_lockfile_that_may_not_be_written_or_read ... ok
+PROBE f natively: success true, still a link true, the file outside changed true
+PROBE f plain: status 501 ["rusterpret: the project asks for what this version does not prepare:", "", "  Cargo.lock is a link and does not fit Cargo.toml or leads nowhere: cargo run would write through the link, and Rusterpret neither writes through a link nor replaces one"], still a link true, the file outside changed false
+PROBE f interface: status 501 ["rusterpret: the project asks for what this version does not prepare:", "", "  Cargo.lock is a link and does not fit Cargo.toml or leads nowhere: cargo run would write through the link, and Rusterpret neither writes through a link nor replaces one"], still a link true, the file outside changed false
+test probe_f_a_link_in_the_place_of_the_lockfile ... ok
+PROBE g natively: success true, "1", a lockfile true
+PROBE g served through a link: status 200 ["1"], a lockfile true
+test probe_g_a_project_served_through_a_link_with_a_missing_lockfile ... ok
+PROBE h natively: success false, "  Permission denied (os error 13)"; served: status 500 ["rusterpret: <checkout>/target/tmp/rusterpret-779756-probe-read-only/site/Cargo.toml has no Cargo.lock beside it, and it cannot be written as cargo run writes it without the network. Run cargo generate-lockfile or cargo build once in <checkout>/target/tmp/rusterpret-779756-probe-read-only/site.", "", "rusterpret: Cargo.lock cannot be written anew: Permission denied (os error 13). The dependencies are prepared again when Cargo.toml, Cargo.lock or a configuration file of cargo changes, and when the server starts."], files with the name of the lockfile []
+test probe_h_a_missing_lockfile_in_a_folder_that_may_not_be_written ... ok
+PROBE c an override of a package: status 200 ["42"], files of the library 50
+PROBE c jobs: status 200 ["42"], files of the library 50
+test probe_c_a_setting_of_the_environment_of_the_server_in_the_cold_start ... ok
+PROBE i members-alone: status 200 ["42"], library (50, 3048510509841984517) against (50, 3048510509841984517), the build script of the patched package ran: false, in the folder above: ["Cargo.toml", ".cache"]
+PROBE i profile-of-a-package: status 200 ["42"], library (50, 3048510509841984517) against (50, 3048510509841984517), the build script of the patched package ran: false, in the folder above: ["Cargo.toml", ".cache"]
+PROBE j incremental: status 200 ["42"], same library true
+PROBE j own-switch: status 501 ["rusterpret: the standard library is not prepared, because cargo cannot read its configuration above the folder of the cache:", "", "error: invalid configuration for key `unstable.build-std`", "expected a list, but found a boolean for `unstable.build-std` in <checkout>/target/tmp/rusterpret-779756-probe-cold-listed/home/.cargo/config.toml", ""], same library false
+PROBE j quiet: status 501 ["rusterpret: the standard library is not prepared, because cargo cannot read its configuration above the folder of the cache:", "", "error: cannot set both `term.verbose` and `term.quiet`", "", "Take the setting out of that file, or set RUSTERPRET_CACHE to a folder that has no configuration of cargo in a folder above it. The next request prepares the standard library again."], same library false
+PROBE i profile-of-all-packages: status 200 ["42"], library (50, 3048510509841984517) against (50, 3048510509841984517), the build script of the patched package ran: false, in the folder above: ["Cargo.toml", ".cache"]
+PROBE i patch: status 200 ["42"], library (50, 3048510509841984517) against (50, 3048510509841984517), the build script of the patched package ran: false, in the folder above: ["Cargo.toml", ".cache"]
+test probe_i_a_workspace_above_the_cache_that_takes_the_project_of_the_cold_start_as_a_member ... ok
+PROBE k natively: success false, ["", "thread 'main' (798035) panicked at index.rs:2:19:"]
+PROBE k claimed: status 501 ["rusterpret: the project asks for what this version does not prepare:", "", "  a Cargo.toml in <checkout>/target/tmp/rusterpret-779756-probe-claimed/caches takes the copy of the project in the cache folder for a member of its workspace, and cargo would prepare the project by the settings of that workspace. Set RUSTERPRET_CACHE to a folder outside every Cargo project", ""], a lockfile above the cache false
+thread 'probe_k_a_workspace_above_the_cache_with_a_profile_and_a_project_that_overflows' (798005) panicked at tests/acceptance.rs:671:14:
+test probe_k_a_workspace_above_the_cache_with_a_profile_and_a_project_that_overflows ... FAILED
+PROBE j jobs: status 200 ["42"], same library true
+test probe_j_settings_listed_as_without_effect_or_overruled ... ok
+test result: FAILED. 10 passed; 1 failed; 0 ignored; 0 measured; 259 filtered out; finished in 147.84s
+
+probe_k failed in the run above after its first case by its own setup: the end of a server removes the folder of the project. Its two other cases, each in a run of its own, and the check of the origin alone (the refusal of the key source.rusterpret-std taken out):
+PROBE k natively: success false, ["", "thread 'main' (798799) panicked at index.rs:2:19:"]
+PROBE k claimed-by-two-stars: status 501 ["rusterpret: the project asks for what this version does not prepare:", "", "  a manifest names a workspace or a member outside the served folder", ""], a lockfile above the cache false
+PROBE k natively: success false, ["", "thread 'main' (798917) panicked at index.rs:2:19:"]
+PROBE k not-claimed: status 501 ["rusterpret: the project asks for what this version does not prepare:", "", "  a manifest names a workspace or a member outside the served folder", ""], a lockfile above the cache false
+0
+mutation in place: 1
+== key check out, moved: plain
+PROBE a table: status 501 ["rusterpret: the standard library is not prepared, because cargo would take a package of it from another place than the sources of the toolchain: <checkout>/target/tmp/rusterpret-799315-probe-cold-source/moved/addr2line-0.27.1/src/lib.rs", "", "Take the setting out of that file, or set RUSTERPRET_CACHE to a folder that has no configuration of cargo in a folder above it. The next request prepares the standard library again."], library (0, 15130871412783076140) against (50, 11611868056265675192), the build script of the moved source ran: false
+== key check out, moved: through
+PROBE a table: status 501 ["rusterpret: the standard library is not prepared, because cargo would take a package of it from another place than the sources of the toolchain: /srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/vendor/../../../../../../../../../../../..<checkout>/target/tmp/rusterpret-800365-probe-cold-source/moved/addr2line-0.27.1/src/lib.rs", "", "Take the setting out of that file, or set RUSTERPRET_CACHE to a folder that has no configuration of cargo in a folder above it. The next request prepares the standard library again."], library (0, 15130871412783076140) against (50, 284869622843407873), the build script of the moved source ran: false
+src restored: 0

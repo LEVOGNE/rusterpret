@@ -1,8 +1,8 @@
 #!/bin/bash
-D="<temp>/tools-readme019"
-tree="<checkout>"; out="<temp>/run-readme019/out"; port=21117
+D="/srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/tools-readme019"
+tree="/srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/measure-e40c674"; out="/srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/run-readme019e/out"; port=21117
 export PYTHONDONTWRITEBYTECODE=1
-export RUSTERPRET_CACHE="<temp>/run-readme019/cache"
+export RUSTERPRET_CACHE="/srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/run-readme019e/cache"
 bash "$D/readme-cargo.sh" "$tree" "$out/cargo" "$port" > "$out/cargo.txt" 2>&1
 bash "$D/readme-all.sh" "$tree" "$port" > "$out/all.txt" 2>&1
 bash "$D/readme-form.sh" "$tree" "$port" > "$out/form.txt" 2>&1

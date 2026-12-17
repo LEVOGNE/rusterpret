@@ -10,7 +10,7 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
-## 0.1.19 (2026-12-16)
+## 0.1.19 (2026-12-17)
 
 0.1.19, cargo'nun bir proje için okuduğu dosyalarla ilgilidir: lockfile, cargo yapılandırmaları ve
 bir yapılandırmanın adını verdiği kaynaklar. Kuralı 0.1.18'in kuralıdır: desteklenen bir durum
@@ -218,25 +218,50 @@ macOS 27.3 ile; 0.1.19'un testleri orada bütün olarak çalışmadı.
   işaret bulunan ve başka yere yönlendirilen bir kaynak, engelleyen bir boru ve takılan gerçek bir
   cargo ile SIGKILL; Linux'ta bunları `cold-start` alanı ve bekçinin testleri gösterir.
 
+`f4f4e5c` adayının, kodu yazmamış olan başka bir geliştirici thread'i tarafından bağımsız incelemesi
+(`research/2026-12-16-0.1.19-review-2/`): sondaları, standart kütüphanenin dört yazımla adlandırılan
+kaynağı için, hiçbir şeyi değiştirmeyen sunucu ortamı ve `[alias]` için ve lockfile'ın her durumu
+için, her biri `cargo run` yanında, tuttu. Bir hata buldu: önbellek klasörünün üstünde, yardımcı
+projeyi kendi workspace'inin üyesi sayan bir `Cargo.toml` başka bir standart kütüphane veriyor ve
+kendi yanına bir `Cargo.lock` yazıyordu; 0.1.18'de de öyle. Ayrıca şunları gösterdi: cargo'nun
+planının denetimi tek başına, toolchain kaynaklarının içinden geçen bir yolla aşılabiliyordu; bir
+lockfile'ın yazma hakkı dosya açılarak değil kipinden okunuyordu; iki sınır da anlatılmamıştı.
+`e40c674` dördünü de yukarıda anlatıldığı gibi düzeltir. Yayımlanmış 0.1.18 ile yapılan karşı deneme
+orada aynı hatayı gösterir: başka bir kütüphane ve önbelleğin üstündeki klasöre yazılan bir
+`Cargo.lock` (`research/2026-12-16-0.1.19/workspace-0.1.18.txt`). İkinci turunda, `e40c674` koduyla
+`21dcc50` üzerinde on bir sonda çalıştı: ilk turun onu değişmeden geçti, önbelleğin üstünde dört
+biçimde bir workspace aynı kütüphaneyi bırakır ve üstünde `Cargo.lock` oluşmaz, sayfası taşan bir
+proje ise önbelleğin üstünde kendi profili olan bir workspace altında 501 yanıtı verir; yanlış
+değerle bir 200 hata olurdu. Kaynağın reddi olmadan planın denetimi tek başına düz yolu ve `..`
+içeren yolu 501 ile reddetti ve hiçbir derleme betiği çalışmadı. Kararı yayımlamaktı. Yalnızca
+okunan, çalıştırılmayan: başka bir sahibin lockfile'ı, bir denetim ile onu izleyen cargo çağrısı
+arasındaki iki an ve cargo'nun olduğu gibi bıraktığı bir lockfile. Bir ileti açık iş olarak kalır:
+önbelleğin üstünde, üyelerini cargo'nun yükleyemediği bir workspace, sunulan klasörün dışındaki bir
+üye gerekçesiyle 501 ile reddedilir; oysa oraya önbelleği taşıma önerisi yakışır; yerelde proje
+orada çalışır.
+
 Geliştiricinin Linux'taki kendi denetimleri, çıktılarıyla birlikte `research/2026-12-16-0.1.19/`
 klasöründe: kodun mutasyonları, her biri derlenip kendi testlerine karşı çalıştırıldı; bunlardan
-10'da 9, 1'de 1, 7'de 7 ve 9'da 7'si bir testi kırmızı yaptı. Yeşil kalan üçü, kendi testi olmayan
-korumalardır: cargo'nun olduğu gibi bıraktığı bir lockfile, okunamayan bir lockfile'ın eksik
-sayılması, ki bunu hakların denetimi yakalar, ve cargo'nun planının okunması, kaynağın reddi önce
-geldiği için hiçbir testin ulaşmadığı yer. Bir tanesi daha kendisini ölçen çalıştırmayı bitirdi ve
-sayılmaz. Sunucunun ortamındaki bir derleyici bayrağı standart kütüphaneyi olduğu gibi bırakır ve
-0.1.18'den beri olduğu gibi bir projeyi 501 ile reddeder, tek bir dosya ise 200 yanıtı verir;
-`cold-start` alanının `environment` durumu ve bayrakların testi bunu sabitler.
+10'da 9, 1'de 1, 7'de 7, 9'da 7 ve incelemeden sonraki düzeltmeler için 4'te 4'ü bir testi kırmızı
+yaptı. Yeşil kalan ikisi, kendi testi olmayan korumalardır: cargo'nun olduğu gibi bıraktığı bir
+lockfile ve okunamayan bir lockfile'ın eksik sayılması, ki bunu hakların denetimi yakalar. Yeşil
+kalan üçüncüsünün, cargo'nun planının okunmasının, incelemeden beri bir testi var: kaynağın reddi
+olmadan plan tek başına yabancı klasörü yine reddeder, yolları da çözümlenmeden bırakılırsa soğuk
+başlatma kırmızı olur. Bir tanesi daha kendisini ölçen çalıştırmayı bitirdi ve sayılmaz. Sunucunun
+ortamındaki bir derleyici bayrağı standart kütüphaneyi olduğu gibi bırakır ve 0.1.18'den beri olduğu
+gibi bir projeyi 501 ile reddeder, tek bir dosya ise 200 yanıtı verir; `cold-start` alanının
+`environment` durumu ve bayrakların testi bunu sabitler.
 
-`testctl.py full`, `6443d45` üzerinde, yalıtılmış bir kopyada, referans istemciyle geçti.
+`testctl.py full`, `21dcc50` üzerinde, yalıtılmış bir kopyada, referans istemciyle geçti.
 Çalıştırılanlar, on yedi alanın hepsi: programın, fuzz paketinin ve konuğun biçimlendirmesi ve
-lint'i, 5'i yok sayılan 252 test (benchmark, dayanıklılık çalıştırması ve soğuk başlatmanın üçü),
+lint'i, 6'i yok sayılan 253 test (benchmark, dayanıklılık çalıştırması ve soğuk başlatmanın dördü),
 playground sayfası, TypeScript SDK 1.32.2 ile yapılan denetim, `aarch64-apple-darwin` standart
-kütüphanesiyle yapılan testler, bunlardan ikisi önceki gibi dışarıda bırakıldı, 1797458251
-tohumuyla 20.000 tur boyunca derin rastgele çalıştırma, dört hedefin her biri için 181 sn fuzzing,
-hiçbirinde bütçe içinde bir şey bulunmadı, 474 sn'de 3 testle soğuk başlatma ve paket. Önceki bir
-çalıştırmadan devralınan: yok. Atlananlar: denetleyecek bir şeyi olmayan Miri ve Loom. Eksik
-kalan: yok. Kurulu bir zamanlama yok. Bu commit'ten sonra yalnızca belgeler değişti.
+kütüphanesiyle yapılan testler, bunlardan ikisi önceki gibi dışarıda bırakıldı, 1797464046 tohumuyla
+20.000 tur boyunca derin rastgele çalıştırma, dört hedefin her biri için 181 sn fuzzing, hiçbirinde
+bütçe içinde bir şey bulunmadı, 541 sn'de 4 testle soğuk başlatma ve paket. Önceki bir çalıştırmadan
+devralınan: yok. Atlananlar: denetleyecek bir şeyi olmayan Miri ve Loom. Eksik kalan: yok. Kurulu
+bir zamanlama yok. Bu commit'ten sonra yalnızca belgeler değişti. README komutları `e40c674` release
+derlemesi üzerinde çalıştırıldı.
 
 ### 0.1.19'daki hatalar ve öğrettikleri
 

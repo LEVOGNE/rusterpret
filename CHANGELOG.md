@@ -10,7 +10,7 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
-## 0.1.19 (2026-12-16)
+## 0.1.19 (2026-12-17)
 
 0.1.19 is about the files cargo reads for a project: the lockfile, the configurations of cargo and
 the sources a configuration names. Its rule is the one of 0.1.18: a case that is supported gives
@@ -209,25 +209,50 @@ On a Mac single cases ran by hand, on the commits named, with macOS 27.3 on arm6
   that blocks, and SIGKILL with a real cargo that hangs; on Linux the area `cold-start` and the
   tests of the guard show them.
 
-The developer's own checks on Linux, with their output in `research/2026-12-16-0.1.19/`:
-mutations of the code, each built and run against its tests, of which 9 of 10, 1 of 1, 7 of 7 and
-7 of 9 turned a test red. The three that stayed green are protections without a test of their
-own: a lockfile cargo leaves as it is, a lockfile that cannot be read taken for a missing one,
-which the check of the rights catches, and the reading of cargo's plan, which no test reaches
-because the refusal of the source comes first. One more ended the run that measured it and does
-not count. A flag for the compiler in the environment of the server leaves the standard library
-as it is and refuses a project with 501, as since 0.1.18, while a single file answers 200; the
-case `environment` of `cold-start` and the test of the flags hold that.
+The independent review of the candidate `f4f4e5c` by another thread of the developer, which did not
+write the code (`research/2026-12-16-0.1.19-review-2/`): its probes held for a source of the
+standard library named in four spellings, for the environment of the server and `[alias]`, which
+change nothing, and for every case of the lockfile, each beside `cargo run`. It found one error: a
+`Cargo.toml` above the cache folder that takes the helper project for a member of its workspace gave
+another standard library and wrote a `Cargo.lock` beside itself, in 0.1.18 as well. And it showed
+that the check of cargo's plan alone could be passed by a path through the sources of the toolchain,
+that the right to write a lockfile was read from its mode instead of by opening it, and that the two
+limits were not described. `e40c674` corrects the four, as described above. The counter-check with
+the published 0.1.18 shows the same error there: another library, and a `Cargo.lock` written into
+the folder above the cache (`research/2026-12-16-0.1.19/workspace-0.1.18.txt`). In its second round,
+on `21dcc50` with the code of `e40c674`, eleven probes ran: the ten of the first round passed
+unchanged, a workspace above the cache in four forms leaves the same library and no `Cargo.lock`
+above it, and a project whose page overflows under a workspace above the cache with a profile of its
+own answers 501, where a 200 with a wrong value would have been the error. With the refusal of the
+source taken out, the check of the plan alone refused the plain path and the path with `..` with
+501, and no build script ran. Its verdict was to publish. Only read, not run: a lockfile of another
+owner, the two moments between a check and the call of cargo that follows it, and a lockfile cargo
+leaves as it is. One message is left as open work: a workspace above the cache whose members cargo
+cannot load is refused with 501 for a member outside the served folder, where the advice to move the
+cache belongs; natively the project runs there.
 
-`testctl.py full` passed on `6443d45`, on an isolated copy, with the reference client. Executed,
-all seventeen areas: format and lint of the program, of the fuzz package and of the guest, the 252
-tests with 5 ignored (the benchmark, the endurance run and the three of the cold start), the page
-of the playground, the check with the TypeScript SDK 1.32.2, the tests with the standard library
-of `aarch64-apple-darwin`, of which two are left out as before, the deep random run with the seed
-1797458251 over 20,000 rounds, 181 s of fuzzing for each of the four targets, in each nothing
-found in the budget, the cold start with 3 tests in 474 s, and the package. Taken over from an
-earlier run: nothing. Skipped: Miri and Loom, which have nothing to check. Incomplete: nothing. No
-schedule is set up. After that commit only documents changed.
+The developer's own checks on Linux, with their output in `research/2026-12-16-0.1.19/`: mutations
+of the code, each built and run against its tests, of which 9 of 10, 1 of 1, 7 of 7, 7 of 9 and, for
+the corrections after the review, 4 of 4 turned a test red. Two that stayed green are protections
+without a test of their own: a lockfile cargo leaves as it is, and a lockfile that cannot be read
+taken for a missing one, which the check of the rights catches. The reading of cargo's plan, the
+third that stayed green, has a test since the review: with the refusal of the source taken out the
+plan alone still refuses the foreign folder, and with its paths left unresolved as well the cold
+start turns red. One more ended the run that measured it and does not count. A flag for the compiler
+in the environment of the server leaves the standard library as it is and refuses a project with
+501, as since 0.1.18, while a single file answers 200; the case `environment` of `cold-start` and
+the test of the flags hold that.
+
+`testctl.py full` passed on `21dcc50`, on an isolated copy, with the reference client. Executed, all
+seventeen areas: format and lint of the program, of the fuzz package and of the guest, the 253 tests
+with 6 ignored (the benchmark, the endurance run and the four of the cold start), the page of the
+playground, the check with the TypeScript SDK 1.32.2, the tests with the standard library of
+`aarch64-apple-darwin`, of which two are left out as before, the deep random run with the seed
+1797464046 over 20,000 rounds, 181 s of fuzzing for each of the four targets, in each nothing found
+in the budget, the cold start with 4 tests in 541 s, and the package. Taken over from an earlier
+run: nothing. Skipped: Miri and Loom, which have nothing to check. Incomplete: nothing. No schedule
+is set up. After that commit only documents changed. The commands of the README ran on the release
+build of `e40c674`.
 
 ### Mistakes and what they taught in 0.1.19
 

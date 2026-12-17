@@ -1,6 +1,14 @@
-The commands of the README on the final code of 0.1.19, 2026-12-16
+The commands of the README on the final code of 0.1.19, 2026-12-17
 
-chain019.sh ran them on the release build of 64273bf (binary of 2,287,280 bytes), in a worktree of
-its own, on the ports 21117 and 21118. The scripts are those of 0.1.18 with other paths and ports.
-Every output agrees with the one of 0.1.18 but for paths, ports and times. mcp-publisher was not
-run here: the coordinating thread validates server.json.
+chain019.sh ran them on the release build of e40c674 (binary of 2,291,920 bytes), in a worktree of
+its own, on the ports 21117 and 21118, from 01:13, right after `testctl.py full` had ended. The
+scripts are those of 0.1.18 with other paths and ports. Every output agrees with the one of the
+first candidate 64273bf but for paths, ports, times, the size of the binary and the name of the
+prepared standard library.
+
+The project of the first crate ran in that chain while another thread built: its first start
+prepared the dependencies in 706 ms (crates-under-load.txt). It was repeated three times at 01:18
+on a quiet machine, at a load of 1.9: 459, 476 and 453 ms. crates.txt is the first of the three,
+and the README carries its 459 ms.
+
+mcp-publisher was not run here: the coordinating thread validates server.json.

@@ -10,7 +10,7 @@ Messwerte gehören in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
-## 0.1.19 (2026-12-16)
+## 0.1.19 (2026-12-17)
 
 In 0.1.19 geht es um die Dateien, die cargo für ein Projekt liest: das Lockfile, die Konfigurationen
 von cargo und die Quellen, die eine Konfiguration nennt. Die Regel ist die von 0.1.18: Ein
@@ -223,27 +223,53 @@ die Tests von 0.1.19 liefen dort nicht als Ganzes.
   einem echten cargo, das hängt; unter Linux zeigen der Bereich `cold-start` und die Tests des
   Wächters sie.
 
+Die unabhängige Prüfung des Kandidaten `f4f4e5c` durch einen anderen Thread des Entwicklers, der den
+Code nicht geschrieben hat (`research/2026-12-16-0.1.19-review-2/`): Ihre Proben hielten für eine
+Quelle der Standardbibliothek in vier Schreibweisen, für die Umgebung des Servers und `[alias]`, die
+nichts ändern, und für jeden Fall des Lockfiles, jeweils neben `cargo run`. Sie fand einen Fehler:
+Eine `Cargo.toml` über dem Cache-Ordner, die das Hilfsprojekt als Mitglied ihres Workspace nimmt,
+ergab eine andere Standardbibliothek und schrieb ein `Cargo.lock` neben sich, auch in 0.1.18. Und
+sie zeigte, dass sich die Prüfung von cargos Plan allein mit einem Pfad durch die Quellen der
+Toolchain umgehen ließ, dass das Schreibrecht eines Lockfiles aus seinem Modus gelesen wurde statt
+durch Öffnen, und dass die zwei Fristen nicht beschrieben waren. `e40c674` berichtigt die vier, wie
+oben beschrieben. Die Gegenprobe mit dem veröffentlichten 0.1.18 zeigt dort denselben Fehler: eine
+andere Bibliothek und ein `Cargo.lock`, das in den Ordner über dem Cache geschrieben wird
+(`research/2026-12-16-0.1.19/workspace-0.1.18.txt`). In ihrer zweiten Runde, auf `21dcc50` mit dem
+Code von `e40c674`, liefen elf Proben: Die zehn der ersten Runde bestanden unverändert, ein
+Workspace über dem Cache in vier Formen lässt dieselbe Bibliothek und kein `Cargo.lock` darüber, und
+ein Projekt, dessen Seite überläuft, antwortet unter einem Workspace über dem Cache mit eigenem
+Profil mit 501, wo ein 200 mit falschem Wert der Fehler gewesen wäre. Ohne die Ablehnung der Quelle
+lehnte die Prüfung des Plans allein den schlichten Pfad und den Pfad mit `..` mit 501 ab, und kein
+Build-Skript lief. Ihr Urteil war, zu veröffentlichen. Nur gelesen, nicht gefahren: ein Lockfile
+eines anderen Eigentümers, die zwei Momente zwischen einer Prüfung und dem Aufruf von cargo, der ihr
+folgt, und ein Lockfile, das cargo unverändert lässt. Eine Meldung bleibt als offene Arbeit: Ein
+Workspace über dem Cache, dessen Mitglieder cargo nicht laden kann, wird mit 501 wegen eines
+Mitglieds außerhalb des bedienten Ordners abgelehnt, wo der Rat hingehört, den Cache zu verlegen;
+nativ läuft das Projekt dort.
+
 Die eigenen Prüfungen des Entwicklers unter Linux, mit ihrer Ausgabe in
 `research/2026-12-16-0.1.19/`: Mutationen des Codes, jede gebaut und gegen ihre Tests ausgeführt,
-von denen 9 von 10, 1 von 1, 7 von 7 und 7 von 9 einen Test rot machten. Die drei, die grün
-blieben, sind Schutzmaßnahmen ohne eigenen Test: ein Lockfile, das cargo unverändert lässt, ein
-Lockfile, das sich nicht lesen lässt und für ein fehlendes gehalten wird, was die Prüfung der
-Rechte abfängt, und das Lesen von cargos Plan, das kein Test erreicht, weil die Ablehnung der
-Quelle zuerst kommt. Eine weitere beendete den Lauf, der sie maß, und zählt nicht. Ein Flag für den
+von denen 9 von 10, 1 von 1, 7 von 7, 7 von 9 und, für die Korrekturen nach der Prüfung, 4 von 4
+einen Test rot machten. Zwei, die grün blieben, sind Schutzmaßnahmen ohne eigenen Test: ein
+Lockfile, das cargo unverändert lässt, und ein Lockfile, das sich nicht lesen lässt und für ein
+fehlendes gehalten wird, was die Prüfung der Rechte abfängt. Das Lesen von cargos Plan, die dritte,
+die grün blieb, hat seit der Prüfung einen Test: Ohne die Ablehnung der Quelle lehnt der Plan allein
+den fremden Ordner weiterhin ab, und wenn zusätzlich seine Pfade nicht aufgelöst werden, wird der
+Kaltstart rot. Eine weitere beendete den Lauf, der sie maß, und zählt nicht. Ein Flag für den
 Compiler in der Umgebung des Servers lässt die Standardbibliothek, wie sie ist, und lehnt ein
 Projekt mit 501 ab, wie seit 0.1.18, während eine einzelne Datei mit 200 antwortet; der Fall
 `environment` von `cold-start` und der Test der Flags halten das fest.
 
-`testctl.py full` bestand auf `6443d45`, auf einer isolierten Kopie, mit dem Referenzclient.
+`testctl.py full` bestand auf `21dcc50`, auf einer isolierten Kopie, mit dem Referenzclient.
 Ausgeführt, alle siebzehn Bereiche: Formatierung und Lint des Programms, des Fuzz-Pakets und des
-Gasts, die 252 Tests mit 5 ignorierten (der Benchmark, der Dauerlauf und die drei des Kaltstarts),
+Gasts, die 253 Tests mit 6 ignorierten (der Benchmark, der Dauerlauf und die vier des Kaltstarts),
 die Seite des Playgrounds, die Prüfung mit dem TypeScript-SDK 1.32.2, die Tests mit der
 Standardbibliothek von `aarch64-apple-darwin`, von denen zwei wie bisher ausgelassen sind, der
-vertiefte Zufallslauf mit dem Seed 1797458251 über 20.000 Runden, 181 s Fuzzing für jedes der vier
-Ziele, in jedem im Budget nichts gefunden, der Kaltstart mit 3 Tests in 474 s und das Paket.
-Übernommen aus einem früheren Lauf: nichts. Übersprungen: Miri und Loom, die nichts zu prüfen
-haben. Unvollständig: nichts. Ein Zeitplan ist nicht eingerichtet. Nach diesem Commit haben sich
-nur Dokumente geändert.
+vertiefte Zufallslauf mit dem Seed 1797464046 über 20.000 Runden, 181 s Fuzzing für jedes der vier
+Ziele, in jedem im Budget nichts gefunden, der Kaltstart mit 4 Tests in 541 s und das Paket.
+Übernommen aus einem früheren Lauf: nichts. Übersprungen: Miri und Loom, die nichts zu prüfen haben.
+Unvollständig: nichts. Ein Zeitplan ist nicht eingerichtet. Nach diesem Commit haben sich nur
+Dokumente geändert. Die Befehle des README liefen auf dem Release-Build von `e40c674`.
 
 ### Fehler in 0.1.19 und was sie gelehrt haben
 

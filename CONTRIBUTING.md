@@ -2531,10 +2531,18 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
     long to bind one.
   - The protection against a lockfile cargo leaves as it is has no test (see the decisions).
   - On a Mac only the cases of the debugger ran, by hand; the tests of 0.1.19 ran on Linux.
-  - Two protections of 0.1.19 have no test that turns red without them: that a lockfile which
-    cannot be read is not taken for a missing one (the check of the rights catches the same case),
-    and that cargo's plan for the standard library is read before the build (the refusal of the
-    source comes first, so no test reaches a foreign package).
+  - One protection of 0.1.19 has no test that turns red without it: that a lockfile which cannot
+    be read is not taken for a missing one (the check of the rights catches the same case).
+  - A workspace above the cache whose `members` cargo cannot load (for example
+    `["elsewhere/*"]`) is refused with 501 and the reason "a manifest names a workspace or a
+    member outside the served folder", though the manifest of the project names nothing of the
+    kind: `Crates::traced` takes the paths after "failed to read" for paths beyond the served
+    folder also when they lie above the cache. The message of the case of the cache, with the
+    advice to set `RUSTERPRET_CACHE`, belongs there; `cargo run` runs the project. Found by the
+    delta round of the independent review (`research/2026-12-16-0.1.19-review-2/`).
+  - Only read by the independent review, not run: a lockfile of another owner, and the two
+    moments between a check and the call of cargo that follows it (the plan of the standard
+    library and its build, the look at a lockfile and its writing).
   - While the preparation of the standard library fails at `--cargo-limit`, every request tries
     it again and waits up to that limit, one after the other. It should wait `--analysis-limit`
     at most while the preparation goes on in the background, as for the dependencies of a project.
