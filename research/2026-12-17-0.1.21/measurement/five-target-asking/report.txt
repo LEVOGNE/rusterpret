@@ -1,0 +1,14 @@
+a page and five local libraries in a chain (a uses b, b uses c, c uses d, d uses e), and a crate from a directory source named for cfg(windows) only, which the lockfile names and this target does not need, 20 rounds, the programs in turn, the order reversed every round; load at the end 2.65
+program	measure	median ms	p95 ms	min ms	max ms
+0.1.20	a start with the prepared standard library, until the address is printed	317.11	325.84	312.16	330.50
+0.1.20	the first request after it	73.73	90.79	67.96	95.42
+0.1.20	an unchanged request (median of 50 per round)	0.62	0.64	0.61	0.65
+0.1.20	the first request after a change in the leaf e	42.03	46.30	39.93	46.59
+0.1.21	a start with the prepared standard library, until the address is printed	319.04	348.42	313.74	1184.85
+0.1.21	the first request after it	74.23	87.80	68.94	94.29
+0.1.21	an unchanged request (median of 50 per round)	0.62	0.66	0.61	0.72
+0.1.21	the first request after a change in the leaf e	42.38	48.79	40.15	52.25
+asking	a start with the prepared standard library, until the address is printed	344.11	366.25	338.94	878.63
+asking	the first request after it	73.92	91.49	67.88	93.34
+asking	an unchanged request (median of 50 per round)	0.62	0.63	0.61	0.68
+asking	the first request after a change in the leaf e	42.02	48.26	39.58	51.56

@@ -90,6 +90,63 @@ Ubuntu 26.04) geliştirilir ve test edilir.
 - Arayüz açıkken bir derleme betiği nedeniyle verilen ret, 0.1.18'den beri olduğu gibi, yerel bir
   kütüphanenin hiçbir paketini anmaz; arayüz olmadan yanıt paketi anar, bir zincirin yaprağında da.
 
+### Testler
+
+- Pakette 313 test var; 0.1.20'de 270 vardı: 307'si `quick` içinde çalışır, altısı orada yok
+  sayılır; bunlar benchmark, dayanıklılık koşusu ve soğuk başlangıcın dört testidir. Yenilerin 40'ı
+  matristir, her biri projesinin bir ikizinin `cargo run` sonucunun yanında; üçü daha, olduğu gibi
+  bırakılan lockfile'ı, yazılamayan lockfile'ı ve derlenmeyen bir kütüphanenin denetimlerini
+  sabitler. Sakin makinede `quick` onlar için yaklaşık 23 saniye daha uzun sürer.
+- Dokuz mutasyon, her biri derlenip kendi testlerine karşı çalıştırıldı
+  (`research/2026-12-17-0.1.21/mutations.txt`): sekizi testlerini kırmızıya çevirdi. Dokuzuncusu,
+  planın içermediği bir kayıt deposu crate'i için de cargo'ya sormak, hiçbir yanıtı ve hiçbir
+  dosyayı değiştirmez, yalnızca bir başlatmanın süresini; onu ölçüm gösterir.
+
+### Ölçülenler
+
+crates.io'dan kurulduğu haliyle 0.1.20'ye karşı, iki program sırayla çalıştırılarak, başka bir
+kullanıcının bir süreci bir işlemciyi tutarken bir AMD Ryzen 9 3950X üzerinde ölçüldü; tablolar
+[`BENCHMARKS.md`](BENCHMARKS.md) içindedir.
+
+- **Birkaç crate'ten oluşan bir proje 0.1.20'deki gibi başlar ve yanıt verir.** Zincir halinde beş
+  yerel kütüphanesi olan bir sayfa, 20 turun medyanları: bir başlatma 310.08 ms'ye karşı 310.19 ms,
+  değişmemiş bir istek 0.61 ms'ye karşı 0.61 ms. Yapraktaki bir değişiklikten sonraki ilk isteğin
+  medyanı üç geçişte 42.03 ila 45.05 ms'ye karşı 41.88 ila 45.29 ms oldu.
+- **Başka bir hedef için bir crate adlandıran bir lockfile artık fazladan bir şeye mal olmuyor:**
+  bir başlatma 317.98 ms'ye karşı 316.98 ms. Düzeltmenin daha önceki bir biçimi orada 317.11 ms'ye
+  karşı 344.11 ms sürüyordu.
+- **İlk crate'in projesi, üçer koşu:** sonraki bir başlatma 115.45 ila 124.78 ms'ye karşı 117.75 ila
+  127.34 ms, `Cargo.toml` değişikliğinden sonraki ilk istek 114.77 ila 115.42 ms'ye karşı 115.17 ila
+  115.94 ms. Projeden hiçbir şey içermeyen bir önbellek klasörü ve cargo home ile ilk başlatma:
+  384.66 ms'ye karşı 372.03 ms, 10 başlatmanın medyanları.
+- **Sayfalar 0.1.20'deki gibi yanıt verir:** değişmemiş bir istek 0.162 ila 0.189 ms'ye karşı 0.172
+  ila 0.193 ms, 196 satırlık bir sayfanın değişmesinden sonraki ilk istek 36.14 ila 40.52 ms'ye
+  karşı 36.72 ila 37.00 ms. Adım sınırının durdurduğu bir istek yaklaşık yüzde bir daha uzun sürdü,
+  519.88 ila 522.57 ms'ye karşı 525.09 ila 529.08 ms; yorumlayıcının kaynak kodu aynıdır ve nedeni
+  araştırılmadı.
+- **Program yüzde 0.5 daha büyük:** 0.1.20 derlemesinin 2,395,616 baytına karşı 2,406,480 bayt.
+
+### 0.1.21'deki hatalar ve öğrettikleri
+
+- **Bir düzeltmenin bedeli neredeyse onun bedeli olarak yazılacaktı.** Lockfile düzeltmesinin ilk
+  biçimi, planın içermediği bir paketi adlandıran her lockfile için cargo'ya bir kez daha soruyordu;
+  birçok projede bulunan, başka bir hedef için bir crate için de. Böyle bir projede bir başlatma,
+  0.1.20'nin 317.11 ms'sine karşı 344.11 ms sürüyordu. Bu, yalnızca ölçümde alışılmış projenin
+  yanında ikinci bir proje olduğu için görüldü. O zamandan beri cargo'ya yalnızca yerel bir paket
+  için sorulur.
+- **Hiçbir testin gösteremediği bir denetim yazıldı.** İkinci biçim lockfile'ın her kenarına
+  bakıyordu. Bunun iki mutasyonu, onlar için yazılan iki teste karşı da yeşil kaldı: cargo böyle bir
+  lockfile'ı `--locked` ile kendisi reddeder ve uymayan bir lockfile'ın yolu devreye girer. Denetim
+  yeniden çıkarıldı. Yeni bir dal, kalmadan önce mutasyona uğratılır.
+- **Bir ölçüm, kendini eski numarayla adlandıran bir programda başladı.** Sürüm dosyaları ölçümden
+  sonra, belgelerle birlikte değişecekti. Bir geçiş atıldı, biri de dakikalar sonra durduruldu.
+  Sürüm dosyaları herhangi bir şey ölçülmeden önce değişir.
+- **Soğuk başlangıcın bir koşusu orada çalışırken bir çalışma ağacına bir test eklendi.** Koşu
+  yüklediği programı kullandı ve `src/` değişmedi; bu yüzden önünde durduğu push için sayılır, başka
+  hiçbir şey için sayılmaz; soğuk başlangıç `full` içinde yeniden çalıştı. Eski ve yeni bir testin
+  yük altındaki bir karşılaştırması da bir kez atıldı: eski testin çalışma ağacı turlar sırasında
+  standart kütüphanesini hazırladı ve yük bittikten sonra çalıştı.
+
 ## 0.1.20 (2026-12-17)
 
 0.1.20, bir sayfanın ve her yerel kütüphanenin ayarlarını cargo'nun kendisinin yaptığı derleyici

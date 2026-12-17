@@ -92,6 +92,66 @@ se desarrolla y se prueba en Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04), s
   de una biblioteca local, como desde la 0.1.18; sin ella la respuesta nombra el paquete, también en
   la hoja de una cadena.
 
+### Pruebas
+
+- La suite tiene 313 pruebas donde la 0.1.20 tenía 270: 307 corren en `quick`, y seis se ignoran
+  allí, que son el benchmark, la prueba de resistencia y las cuatro del arranque en frío. 40 de las
+  nuevas son la matriz, cada una junto a `cargo run` de un gemelo de su proyecto; tres más fijan el
+  lockfile que se deja como está, el que no puede escribirse y las comprobaciones de una biblioteca
+  que no se compila. En la máquina tranquila `quick` tarda unos 23 segundos más por ellas.
+- Nueve mutaciones, cada una compilada y ejecutada contra sus pruebas
+  (`research/2026-12-17-0.1.21/mutations.txt`): ocho pusieron en rojo sus pruebas. La novena,
+  preguntar a cargo también por un crate de un registro que el plan no contiene, no cambia ninguna
+  respuesta ni ningún archivo, solo el tiempo de un arranque, y la muestra la medición.
+
+### Medido
+
+Medido contra la 0.1.20 tal como se instala desde crates.io, con ambos programas por turnos, en un
+AMD Ryzen 9 3950X mientras un proceso de otro usuario ocupaba un procesador; las tablas están en
+[`BENCHMARKS.md`](BENCHMARKS.md).
+
+- **Un proyecto de varios crates arranca y responde como con la 0.1.20.** Una página con cinco
+  bibliotecas locales en cadena, medianas de 20 rondas: un arranque 310.19 ms frente a 310.08 ms,
+  una petición sin cambios 0.61 ms frente a 0.61 ms. La primera petición tras un cambio en la hoja
+  tuvo en tres pasadas una mediana de 41.88 a 45.29 ms frente a 42.03 a 45.05 ms.
+- **Un lockfile que nombra un crate para otro objetivo ya no cuesta nada más:** un arranque 316.98
+  ms frente a 317.98 ms. Una forma anterior de la corrección tardaba allí 344.11 ms frente a 317.11
+  ms.
+- **El proyecto del primer crate, tres ejecuciones cada uno:** un arranque posterior 117.75 a 127.34
+  ms frente a 115.45 a 124.78 ms, la primera petición tras un cambio de `Cargo.toml` 115.17 a 115.94
+  ms frente a 114.77 a 115.42 ms. El primer arranque con una carpeta de caché y un cargo home que no
+  contienen nada del proyecto: 372.03 ms frente a 384.66 ms, medianas de 10 arranques.
+- **Las páginas responden como en la 0.1.20:** una petición sin cambios 0.172 a 0.193 ms frente a
+  0.162 a 0.189 ms, la primera petición tras un cambio de una página de 196 líneas 36.72 a 37.00 ms
+  frente a 36.14 a 40.52 ms. Una petición detenida por el límite de pasos tardó en torno a un uno
+  por ciento más, 525.09 a 529.08 ms frente a 519.88 a 522.57 ms; el código fuente del intérprete es
+  el mismo, y la causa no se investigó.
+- **El programa es un 0.5 por ciento mayor:** 2,406,480 bytes frente a 2,395,616 de la compilación
+  de la 0.1.20.
+
+### Errores cometidos en la 0.1.21 y lo que enseñaron
+
+- **El precio de una corrección estuvo a punto de anotarse como su precio.** La primera forma de la
+  corrección del lockfile preguntaba a cargo una vez más por cada lockfile que nombra un paquete que
+  el plan no contiene, también un crate para otro objetivo, como tienen muchos proyectos. Un
+  arranque sobre un proyecto así tardaba 344.11 ms frente a 317.11 ms con la 0.1.20. Se vio solo
+  porque la medición tenía un segundo proyecto junto al habitual. Desde entonces solo se pregunta a
+  cargo por un paquete local.
+- **Se escribió una comprobación que ninguna prueba podía mostrar.** La segunda forma miraba cada
+  arista del lockfile. Dos mutaciones de ella quedaron en verde, también contra dos pruebas escritas
+  para ellas: cargo rechaza por sí mismo un lockfile así con `--locked`, y el camino de un lockfile
+  que no encaja se hace cargo. La comprobación volvió a salir. Una rama nueva se muta antes de
+  quedarse.
+- **Una medición empezó sobre un programa que se llamaba a sí mismo con el número antiguo.** Los
+  archivos de versión iban a cambiar con los documentos, después de la medición. Una pasada se
+  desechó y otra se detuvo a los pocos minutos. Los archivos de versión cambian antes de medir nada.
+- **Se añadió una prueba en un árbol de trabajo mientras allí trabajaba una pasada del arranque en
+  frío.** La pasada usó el programa que había cargado, y `src/` no cambió, así que cuenta para el
+  push ante el que estaba y para nada más; el arranque en frío corrió de nuevo en `full`. También se
+  desechó una vez una comparación de una prueba antigua y una nueva bajo carga: el árbol de trabajo
+  de la prueba antigua preparó su biblioteca estándar durante las rondas y corrió cuando la carga ya
+  había terminado.
+
 ## 0.1.20 (2026-12-17)
 
 La 0.1.20 toma los ajustes de una página y de cada biblioteca local de las llamadas al compilador

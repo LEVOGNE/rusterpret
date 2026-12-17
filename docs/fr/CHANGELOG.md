@@ -97,6 +97,68 @@ travail sur la 0.1.20 ne dépendent plus du temps. La 0.1.21 est développée et
   d'une bibliothèque locale, comme depuis la 0.1.18 ; sans elle la réponse nomme le paquet, y
   compris dans la feuille d'une chaîne.
 
+### Tests
+
+- La suite compte 313 tests là où la 0.1.20 en comptait 270 : 307 tournent dans `quick`, et six y
+  sont ignorés, à savoir le benchmark, le test d'endurance et les quatre du démarrage à froid. 40
+  des nouveaux sont la matrice, chacun à côté de `cargo run` d'un jumeau de son projet ; trois
+  autres fixent le lockfile laissé tel quel, celui qui ne peut pas être écrit et les vérifications
+  d'une bibliothèque qui n'est pas compilée. Sur la machine calme, `quick` prend environ 23 secondes
+  de plus pour eux.
+- Neuf mutations, chacune compilée et lancée contre ses tests
+  (`research/2026-12-17-0.1.21/mutations.txt`) : huit ont fait passer leurs tests au rouge. La
+  neuvième, interroger cargo aussi pour un crate d'un registre que le plan ne contient pas, ne
+  change aucune réponse ni aucun fichier, seulement le temps d'un démarrage, et c'est la mesure qui
+  la montre.
+
+### Mesuré
+
+Mesuré contre la 0.1.20 telle qu'installée depuis crates.io, avec les deux programmes à tour de
+rôle, sur un AMD Ryzen 9 3950X pendant qu'un processus d'un autre utilisateur occupait un processeur
+; les tableaux sont dans [`BENCHMARKS.md`](BENCHMARKS.md).
+
+- **Un projet de plusieurs crates démarre et répond comme avec la 0.1.20.** Une page avec cinq
+  bibliothèques locales en chaîne, médianes de 20 tours : un démarrage 310.19 ms contre 310.08 ms,
+  une requête inchangée 0.61 ms contre 0.61 ms. La première requête après un changement dans la
+  feuille a eu, sur trois passes, une médiane de 41.88 à 45.29 ms contre 42.03 à 45.05 ms.
+- **Un lockfile qui nomme un crate pour une autre cible ne coûte rien de plus :** un démarrage
+  316.98 ms contre 317.98 ms. Une forme antérieure de la correction y prenait 344.11 ms contre
+  317.11 ms.
+- **Le projet du premier crate, trois passes chacun :** un démarrage ultérieur 117.75 à 127.34 ms
+  contre 115.45 à 124.78 ms, la première requête après un changement de `Cargo.toml` 115.17 à 115.94
+  ms contre 114.77 à 115.42 ms. Le premier démarrage avec un dossier de cache et un cargo home qui
+  ne contiennent rien du projet : 372.03 ms contre 384.66 ms, médianes de 10 démarrages.
+- **Les pages répondent comme dans la 0.1.20 :** une requête inchangée 0.172 à 0.193 ms contre 0.162
+  à 0.189 ms, la première requête après un changement d'une page de 196 lignes 36.72 à 37.00 ms
+  contre 36.14 à 40.52 ms. Une requête arrêtée par la limite de pas a pris environ un pour cent de
+  plus, 525.09 à 529.08 ms contre 519.88 à 522.57 ms ; le code source de l'interpréteur est le même,
+  et la cause n'a pas été examinée.
+- **Le programme est plus gros de 0.5 pour cent :** 2,406,480 octets contre 2,395,616 pour la
+  compilation de la 0.1.20.
+
+### Erreurs de la 0.1.21 et leurs enseignements
+
+- **Le prix d'une correction a failli être noté comme son prix.** La première forme de la correction
+  du lockfile interrogeait cargo une fois de plus pour chaque lockfile qui nomme un paquet que le
+  plan ne contient pas, y compris un crate pour une autre cible, comme en ont beaucoup de projets.
+  Un démarrage sur un tel projet prenait 344.11 ms contre 317.11 ms avec la 0.1.20. Cela ne s'est vu
+  que parce que la mesure avait un second projet à côté de l'habituel. Depuis, cargo n'est interrogé
+  que pour un paquet local.
+- **Une vérification a été écrite qu'aucun test ne pouvait montrer.** La deuxième forme regardait
+  chaque arête du lockfile. Deux mutations de celle-ci sont restées vertes, même contre deux tests
+  écrits pour elles : cargo refuse de lui-même un tel lockfile avec `--locked`, et le chemin d'un
+  lockfile qui ne convient pas prend le relais. La vérification est ressortie. Une nouvelle branche
+  est mutée avant d'être gardée.
+- **Une mesure a commencé sur un programme qui se nommait par l'ancien numéro.** Les fichiers de
+  version devaient changer avec les documents, après la mesure. Une passe a été jetée et une autre
+  arrêtée après quelques minutes. Les fichiers de version changent avant toute mesure.
+- **Un test a été ajouté dans un arbre de travail pendant qu'une passe du démarrage à froid y
+  travaillait.** La passe utilisait le programme qu'elle avait chargé, et `src/` n'a pas changé, si
+  bien qu'elle compte pour le push devant lequel elle se trouvait et pour rien de plus ; le
+  démarrage à froid a tourné de nouveau dans `full`. Une comparaison d'un ancien et d'un nouveau
+  test sous charge a aussi été jetée une fois : l'arbre de travail de l'ancien test préparait sa
+  bibliothèque standard pendant les tours et a tourné quand la charge était déjà terminée.
+
 ## 0.1.20 (2026-12-17)
 
 La 0.1.20 prend les réglages d'une page et de chaque bibliothèque locale dans les appels du

@@ -86,6 +86,60 @@ and tested on Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04), on top of 0.1.20
 - While the interface is on, a refusal for a build script names no package of a local library, as
   since 0.1.18; without it the answer names the package, also in the leaf of a chain.
 
+### Tests
+
+- The suite has 313 tests where 0.1.20 had 270: 307 run in `quick`, and six are ignored there, which
+  are the benchmark, the endurance run and the four of the cold start. 40 of the new ones are the
+  matrix, each beside `cargo run` of a twin of its project; three more hold the lockfile that is
+  left alone, the one that may not be written, and the checks of a library that is not built. On the
+  quiet machine `quick` takes about 23 seconds longer for them.
+- Nine mutations, each built and run against its tests (`research/2026-12-17-0.1.21/mutations.txt`):
+  eight turned their tests red. The ninth, to ask cargo also about a crate from a registry the plan
+  does not hold, changes no answer and no file, only the time of a start, and is shown by the
+  measurement.
+
+### Measured
+
+Measured against 0.1.20 as installed from crates.io, with both programs in turn, on an AMD Ryzen 9
+3950X while a process of another user held one processor; the tables are in
+[`BENCHMARKS.md`](BENCHMARKS.md).
+
+- **A project of several crates starts and answers as with 0.1.20.** A page with five local
+  libraries in a chain, medians of 20 rounds: a start 310.19 ms beside 310.08 ms, an unchanged
+  request 0.61 ms beside 0.61 ms. The first request after a change in the leaf had a median of 41.88
+  to 45.29 ms in three passes beside 42.03 to 45.05 ms.
+- **A lockfile that names a crate for another target costs nothing more:** a start 316.98 ms beside
+  317.98 ms. An earlier form of the correction took 344.11 ms beside 317.11 ms there.
+- **The project of the first crate, three runs each:** a later start 117.75 to 127.34 ms beside
+  115.45 to 124.78 ms, the first request after a change of `Cargo.toml` 115.17 to 115.94 ms beside
+  114.77 to 115.42 ms. The first start with a cache folder and a cargo home that hold nothing of the
+  project: 372.03 ms beside 384.66 ms, medians of 10 starts.
+- **Pages answer as in 0.1.20:** an unchanged request 0.172 to 0.193 ms beside 0.162 to 0.189 ms,
+  the first request after a change of a page of 196 lines 36.72 to 37.00 ms beside 36.14 to 40.52
+  ms. A request stopped by the step limit took about one percent longer, 525.09 to 529.08 ms beside
+  519.88 to 522.57 ms; the source of the interpreter is the same, and the cause was not looked into.
+- **The program is 0.5 percent larger:** 2,406,480 bytes beside 2,395,616 of the build of 0.1.20.
+
+### Mistakes and what they taught in 0.1.21
+
+- **The price of a correction was nearly written down as its price.** The first form of the
+  correction of the lockfile asked cargo once more for every lockfile that names a package the plan
+  does not hold, also a crate for another target, which many projects have. A start on such a
+  project took 344.11 ms beside 317.11 ms with 0.1.20. It showed only because the measurement had a
+  second project beside the usual one. Since then cargo is asked only about a local package.
+- **A check was written that no test could show.** The second form looked at every edge of the
+  lockfile. Two mutations of it stayed green, also against two tests written for them: cargo refuses
+  such a lockfile with `--locked` by itself, and the way of a lockfile that does not fit takes over.
+  The check went out again. A new branch is mutated before it is kept.
+- **A measurement began on a program that called itself by the old number.** The version files were
+  to move with the documents, after the measurement. One pass was thrown away and one stopped after
+  minutes. The version files move before anything is measured.
+- **A test was added in a worktree while a run of the cold start worked there.** The run used the
+  program it had loaded, and `src/` did not change, so it counts for the push it stood before and
+  for nothing more; the cold start ran again in `full`. A comparison of an old and a new test under
+  load was thrown away once as well: the worktree of the old test prepared its standard library
+  during the rounds and ran after the load had ended.
+
 ## 0.1.20 (2026-12-17)
 
 0.1.20 takes the settings of a page and of each local library from the calls of the compiler that

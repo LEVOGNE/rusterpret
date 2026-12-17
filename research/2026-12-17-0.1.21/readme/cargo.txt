@@ -1,0 +1,29 @@
+=== rustup toolchain install
+info: it's active because: overridden by '<tmp>/mutants/rust-toolchain.toml'
+info: checking for self-update (current version: 1.29.3)
+info: downloading self-update (new version: 1.29.4)
+=== cargo run --release -- serve
+16
+rusterpret 0.1.21 serving ./examples/calculator.rs
+http://127.0.0.1:21117/
+=== target/release/rusterpret serve
+16
+=== cargo install --path . --root
+   Installed package `rusterpret v0.1.21 (<tmp>/mutants)` (executable `rusterpret`)
+warning: be sure to add `<tmp>/run-readme021/out/cargo/from-path/bin` to your PATH to be able to run the installed binaries
+16
+=== cargo package, then install the packaged crate outside the checkout
+   Compiling rusterpret v0.1.21 (<tmp>/mutants/target/verify/package/rusterpret-0.1.21)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 10.96s
+   Installed package `rusterpret v0.1.21 (<tmp>/mutants/target/verify/package/rusterpret-0.1.21)` (executable `rusterpret`)
+warning: be sure to add `<tmp>/run-readme021/out/cargo/from-crate/bin` to your PATH to be able to run the installed binaries
+=== the first start of the installed command with an empty cache folder
+until the address is printed: 14.484316320 s
+16
+101M
+cargo library lock project ready seed-463636d5b734f68c 
+=== the same install with the stable toolchain
+error[E0463]: can't find crate for `rustc_abi`
+error[E0463]: can't find crate for `rustc_ast`
+2406480 <tmp>/mutants/target/release/rusterpret
+2406480 <tmp>/run-readme021/out/cargo/from-crate/bin/rusterpret

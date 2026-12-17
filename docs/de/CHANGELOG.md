@@ -96,6 +96,66 @@ und getestet, auf 0.1.20 aufbauend.
   Paket einer lokalen Bibliothek, wie seit 0.1.18; ohne sie nennt die Antwort das Paket, auch im
   Blatt einer Kette.
 
+### Tests
+
+- Die Suite hat 313 Tests, wo 0.1.20 270 hatte: 307 laufen in `quick`, und sechs werden dort
+  ignoriert, nämlich der Benchmark, der Dauerlauf und die vier des Kaltstarts. 40 der neuen sind die
+  Matrix, jeder neben `cargo run` eines Zwillings seines Projekts; drei weitere halten das Lockfile
+  fest, das unberührt bleibt, das, das nicht geschrieben werden darf, und die Prüfungen einer
+  Bibliothek, die nicht gebaut wird. Auf der ruhigen Maschine braucht `quick` für sie etwa 23
+  Sekunden länger.
+- Neun Mutationen, jede gebaut und gegen ihre Tests gelaufen
+  (`research/2026-12-17-0.1.21/mutations.txt`): Acht färbten ihre Tests rot. Die neunte, cargo auch
+  bei einem Crate aus einer Registry zu fragen, das der Plan nicht enthält, ändert keine Antwort und
+  keine Datei, nur die Zeit eines Starts, und wird durch die Messung gezeigt.
+
+### Gemessen
+
+Gemessen gegen 0.1.20, wie es von crates.io installiert wird, mit beiden Programmen im Wechsel, auf
+einem AMD Ryzen 9 3950X, während ein Prozess eines anderen Nutzers einen Prozessor belegte; die
+Tabellen stehen in [`BENCHMARKS.md`](BENCHMARKS.md).
+
+- **Ein Projekt aus mehreren Crates startet und antwortet wie mit 0.1.20.** Eine Seite mit fünf
+  lokalen Bibliotheken in einer Kette, Mediane aus 20 Runden: ein Start 310.19 ms neben 310.08 ms,
+  eine unveränderte Anfrage 0.61 ms neben 0.61 ms. Die erste Anfrage nach einer Änderung im Blatt
+  hatte in drei Durchgängen einen Median von 41.88 bis 45.29 ms neben 42.03 bis 45.05 ms.
+- **Ein Lockfile, das ein Crate für ein anderes Ziel nennt, kostet nichts mehr:** ein Start 316.98
+  ms neben 317.98 ms. Eine frühere Form der Korrektur brauchte dort 344.11 ms neben 317.11 ms.
+- **Das Projekt des ersten Crates, je drei Läufe:** ein späterer Start 117.75 bis 127.34 ms neben
+  115.45 bis 124.78 ms, die erste Anfrage nach einer Änderung von `Cargo.toml` 115.17 bis 115.94 ms
+  neben 114.77 bis 115.42 ms. Der erste Start mit einem Cache-Ordner und einem Cargo-Home, die
+  nichts vom Projekt enthalten: 372.03 ms neben 384.66 ms, Mediane aus 10 Starts.
+- **Seiten antworten wie in 0.1.20:** eine unveränderte Anfrage 0.172 bis 0.193 ms neben 0.162 bis
+  0.189 ms, die erste Anfrage nach einer Änderung einer Seite von 196 Zeilen 36.72 bis 37.00 ms
+  neben 36.14 bis 40.52 ms. Eine Anfrage, die das Schrittlimit beendet, brauchte etwa ein Prozent
+  länger, 525.09 bis 529.08 ms neben 519.88 bis 522.57 ms; der Quelltext des Interpreters ist
+  derselbe, und die Ursache wurde nicht untersucht.
+- **Das Programm ist 0.5 Prozent größer:** 2,406,480 Bytes neben 2,395,616 des Builds von 0.1.20.
+
+### Fehler in 0.1.21 und was sie gelehrt haben
+
+- **Der Preis einer Korrektur wäre fast als ihr Preis aufgeschrieben worden.** Die erste Form der
+  Korrektur des Lockfiles fragte cargo ein weiteres Mal für jedes Lockfile, das ein Paket nennt, das
+  der Plan nicht enthält, auch ein Crate für ein anderes Ziel, wie es viele Projekte haben. Ein
+  Start auf einem solchen Projekt brauchte 344.11 ms neben 317.11 ms mit 0.1.20. Es zeigte sich nur,
+  weil die Messung neben dem üblichen ein zweites Projekt hatte. Seitdem wird cargo nur bei einem
+  lokalen Paket gefragt.
+- **Es wurde eine Prüfung geschrieben, die kein Test zeigen konnte.** Die zweite Form sah jede Kante
+  des Lockfiles an. Zwei Mutationen davon blieben grün, auch gegen zwei Tests, die für sie
+  geschrieben wurden: cargo lehnt ein solches Lockfile mit `--locked` selbst ab, und der Weg eines
+  Lockfiles, das nicht passt, übernimmt. Die Prüfung kam wieder heraus. Ein neuer Zweig wird
+  mutiert, bevor er bleibt.
+- **Eine Messung begann auf einem Programm, das sich mit der alten Nummer nannte.** Die
+  Versionsdateien sollten mit den Dokumenten wechseln, nach der Messung. Ein Durchgang wurde
+  verworfen und einer nach Minuten abgebrochen. Die Versionsdateien wechseln, bevor etwas gemessen
+  wird.
+- **In einem Arbeitsbaum wurde ein Test ergänzt, während dort ein Lauf des Kaltstarts arbeitete.**
+  Der Lauf nutzte das Programm, das er geladen hatte, und `src/` änderte sich nicht, er zählt also
+  für den Push, vor dem er stand, und für nichts weiter; der Kaltstart lief in `full` noch einmal.
+  Auch ein Vergleich eines alten und eines neuen Tests unter Last wurde einmal verworfen: Der
+  Arbeitsbaum des alten Tests bereitete während der Runden seine Standardbibliothek vor und lief,
+  als die Last schon vorbei war.
+
 ## 0.1.20 (2026-12-17)
 
 0.1.20 nimmt die Einstellungen einer Seite und jeder lokalen Bibliothek aus den Aufrufen des
