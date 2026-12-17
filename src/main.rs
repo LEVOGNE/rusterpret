@@ -14506,24 +14506,35 @@ impl Crates {
                 let report = format!("rusterpret: cargo cannot be started: {error}");
                 (Trouble::Compiler, report)
             })?;
-        if !output.status.success() {
-            let ground = fs::canonicalize(root).unwrap_or_else(|_| root.to_path_buf());
-            let message = String::from_utf8_lossy(&output.stderr).into_owned();
-            output.stderr = message
-                .replace(&inner.display().to_string(), &ground.display().to_string())
-                .into();
-            let report = self.failure("metadata", &shown, place, "", &output);
-            return Err((Trouble::Diagnostic, report));
-        }
-        let fresh = Self::regular(&inner.join(Self::LOCK)).map_err(unwritten)?;
+        let failure = match output.status.success() {
+            true => None,
+            false => {
+                let ground = fs::canonicalize(root).unwrap_or_else(|_| root.to_path_buf());
+                let message = String::from_utf8_lossy(&output.stderr).into_owned();
+                output.stderr = message
+                    .replace(&inner.display().to_string(), &ground.display().to_string())
+                    .into();
+                let report = self.failure("metadata", &shown, place, "", &output);
+                Some((Trouble::Diagnostic, report))
+            }
+        };
+        let fresh = match (Self::regular(&inner.join(Self::LOCK)), failure.clone()) {
+            (Ok(fresh), _) => fresh,
+            (Err(_), Some(failure)) => return Err(failure),
+            (Err(error), None) => return Err(unwritten(error)),
+        };
         if Some(fresh.as_slice()) == stale {
-            return Ok(None);
+            return failure.map_or(Ok(None), Err);
         }
-        if !sure {
-            writable()?;
+        if !sure || failure.is_some() {
+            match (writable(), failure.clone()) {
+                (Ok(()), _) => {}
+                (Err(_), Some(failure)) => return Err(failure),
+                (Err(refusal), None) => return Err(refusal),
+            }
         }
         if Self::regular(&lock).ok().as_deref() != stale {
-            return Ok(self.inputs());
+            return failure.map_or_else(|| Ok(self.inputs()), Err);
         }
         let beside = root.join(format!(
             ".{}.rusterpret-{}-{serial}",
@@ -14551,7 +14562,7 @@ impl Crates {
                 None => "was missing",
             }
         ));
-        Ok(self.inputs())
+        failure.map_or_else(|| Ok(self.inputs()), Err)
     }
 
     fn claimed(message: &str, inner: &Path) -> Option<String> {
@@ -14667,6 +14678,9 @@ impl Crates {
                 }
                 Err((Trouble::Unsupported, report)) => {
                     return failed(Trouble::Unsupported, report);
+                }
+                Err((trouble, report)) if root.join(Self::LOCK).is_file() => {
+                    return failed(trouble, report);
                 }
                 Err((trouble, report)) => {
                     return failed(
