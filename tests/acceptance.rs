@@ -25404,3 +25404,131 @@ fn a_served_folder_that_is_a_member_of_a_workspace_above_is_refused_and_nothing_
         }
     }
 }
+
+#[test]
+fn a_pattern_for_members_meets_the_folders_cargo_meets() {
+    let folders = [
+        ("a", "ma"),
+        ("b", "mb"),
+        ("c", "mc"),
+        ("A", "mup"),
+        (".h", "mhid"),
+        ("ä", "muml"),
+        ("^", "mcaret"),
+        ("]", "mbrack"),
+        ("-", "mdash"),
+        ("ab", "mab"),
+        ("a/in/k", "mk"),
+    ];
+    for (case, pattern, native, plain, interface) in [
+        ("star", "m/*", true, 200, 501),
+        ("one", "m/?", true, 200, 200),
+        ("set", "m/[ab]", true, 200, 200),
+        ("not", "m/[!ab]", true, 200, 200),
+        ("caret", "m/[^ab]", true, 200, 200),
+        ("range", "m/[a-c]", true, 200, 200),
+        ("bracket", "m/[]]", true, 200, 200),
+        ("dash", "m/[a-]", true, 200, 200),
+        ("open", "m/[a", false, 500, 500),
+        ("upper", "m/A", true, 200, 200),
+        ("middle", "m/*/in/k", true, 200, 200),
+        ("twice", "m/*/in/*", true, 200, 200),
+        ("begins", "m/a*", true, 200, 200),
+        ("ends", "m/*b", true, 200, 200),
+        ("file", "m/fil*", true, 200, 200),
+        ("none", "m/zz*", false, 500, 500),
+        ("two", "m/a?", true, 200, 200),
+        ("deep", "m/**", false, 501, 501),
+    ] {
+        let top = Fold::top(&format!("\"a\", \"{pattern}\""), "");
+        let twin = Tangle::project(&format!("fold-pattern-{case}-native"), &top, None);
+        let lay = |project: &Project| {
+            for (folder, name) in folders {
+                Live::put(
+                    &project.site.join("m").join(folder).join("Cargo.toml"),
+                    Tangle::library(name).as_bytes(),
+                );
+                Live::put(
+                    &project.site.join("m").join(folder).join("src/lib.rs"),
+                    Tangle::VALUE.as_bytes(),
+                );
+            }
+            Live::put(&project.site.join("m/file"), b"no folder\n");
+        };
+        lay(&twin);
+        let ran = Fold::run(&twin);
+        assert_eq!(
+            ran.status.success(),
+            native,
+            "{case}: natively\n{}",
+            String::from_utf8_lossy(&ran.stderr)
+        );
+        for ((way, options), status) in Fold::BOTH.iter().zip([plain, interface]) {
+            let name = format!("fold-pattern-{case}-{way}");
+            let project = Tangle::project(&name, &top, None);
+            lay(&project);
+            let live = project.serve(options, &Project::TOKEN);
+            let reply = live.get("/");
+            assert_eq!(
+                reply.status,
+                status,
+                "{name}\n{}\n{}",
+                reply.body,
+                live.told()
+            );
+            if status == 200 {
+                assert_eq!(reply.body, "1", "{name}");
+                Fold::same(&twin, &project, &name);
+            }
+        }
+    }
+}
+
+#[test]
+fn a_folder_that_exclude_names_is_neither_checked_nor_read() {
+    let top = Fold::top("\"a\", \"m/*\"", "exclude = [\"m/out\"]\n");
+    let twin = Tangle::project("fold-excluded-native", &top, None);
+    Live::put(
+        &twin.site.join("m/out/Cargo.toml"),
+        b"this is no manifest\n",
+    );
+    Live::put(
+        &twin.site.join("m/in/Cargo.toml"),
+        Tangle::library("inside").as_bytes(),
+    );
+    Live::put(&twin.site.join("m/in/src/lib.rs"), Tangle::VALUE.as_bytes());
+    let native = Fold::run(&twin);
+    assert!(
+        native.status.success(),
+        "natively the excluded folder is not read"
+    );
+    for (way, options) in Fold::BOTH {
+        let name = format!("fold-excluded-{way}");
+        let project = Tangle::project(&name, &top, None);
+        fs::create_dir_all(project.site.join("m/out")).expect("the excluded folder");
+        Orphan::pipe(&project.site.join("m/out/Cargo.toml"));
+        Live::put(
+            &project.site.join("m/in/Cargo.toml"),
+            Tangle::library("inside").as_bytes(),
+        );
+        Live::put(
+            &project.site.join("m/in/src/lib.rs"),
+            Tangle::VALUE.as_bytes(),
+        );
+        let live = project.serve(options, &Project::TOKEN);
+        let began = Instant::now();
+        let reply = live.get("/");
+        assert!(
+            began.elapsed() < Duration::from_secs(20),
+            "{name}: {:?}",
+            began.elapsed()
+        );
+        assert_eq!(
+            (reply.status, reply.body.as_str()),
+            (200, "1"),
+            "{name}\n{}",
+            live.told()
+        );
+        Fold::same(&twin, &project, &name);
+    }
+}

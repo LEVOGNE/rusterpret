@@ -12555,27 +12555,25 @@ impl Graph {
         pattern.contains(['*', '?', '['])
     }
 
-    fn fits(pattern: &[u8], name: &[u8]) -> bool {
+    fn fits(pattern: &[char], name: &[char]) -> bool {
         match pattern.split_first() {
             None => name.is_empty(),
-            Some((b'*', rest)) => {
-                (0..=name.len()).any(|skipped| Self::fits(rest, &name[skipped..]))
-            }
-            Some((b'?', rest)) => !name.is_empty() && Self::fits(rest, &name[1..]),
-            Some((b'[', rest)) => {
+            Some(('*', rest)) => (0..=name.len()).any(|skipped| Self::fits(rest, &name[skipped..])),
+            Some(('?', rest)) => !name.is_empty() && Self::fits(rest, &name[1..]),
+            Some(('[', rest)) => {
                 let Some((sign, left)) = name.split_first() else {
                     return false;
                 };
-                let negated = matches!(rest.first(), Some(b'!' | b'^'));
+                let negated = rest.first() == Some(&'!');
                 let set = &rest[usize::from(negated)..];
-                let Some(end) = set.iter().skip(1).position(|byte| *byte == b']') else {
+                let Some(end) = set.iter().skip(1).position(|found| *found == ']') else {
                     return false;
                 };
                 let (set, after) = (&set[..end + 1], &set[end + 2..]);
                 let mut held = false;
                 let mut at = 0;
                 while at < set.len() {
-                    if at + 2 < set.len() && set[at + 1] == b'-' {
+                    if at + 2 < set.len() && set[at + 1] == '-' {
                         held |= (set[at]..=set[at + 2]).contains(sign);
                         at += 3;
                     } else {
@@ -12603,8 +12601,12 @@ impl Graph {
             }
             if !Self::wild(part) {
                 reached.iter_mut().for_each(|folder| folder.push(part));
+                reached.retain(|folder| {
+                    folder.as_os_str() == part || fs::symlink_metadata(ground.join(folder)).is_ok()
+                });
                 continue;
             }
+            let shape: Vec<char> = part.chars().collect();
             let mut next = Vec::new();
             for folder in reached {
                 if let Some(finding) = Crates::strayed(ground, &folder) {
@@ -12624,7 +12626,10 @@ impl Graph {
                         return Err(String::from(Self::MANY));
                     }
                     let name = entry.file_name();
-                    if Self::fits(part.as_bytes(), name.as_encoded_bytes()) {
+                    let fitting = name.to_str().is_some_and(|name| {
+                        Self::fits(&shape, &name.chars().collect::<Vec<char>>())
+                    });
+                    if fitting {
                         next.push(folder.join(name));
                     }
                 }
