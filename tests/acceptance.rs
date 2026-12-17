@@ -348,11 +348,14 @@ struct Live {
     file: PathBuf,
     log: Mutex<Receiver<String>>,
     record: Arc<Mutex<Vec<String>>>,
+    answered: Mutex<usize>,
     errors: Said,
 }
 
 impl Live {
     const BINARY: &'static str = env!("CARGO_BIN_EXE_rusterpret");
+    const LATE: &'static str = "RUSTERPRET_TEST_LATE_LOG";
+    const BEHIND: Duration = Duration::from_secs(20);
     const PROGRAM: &'static str = concat!(env!("CARGO_MANIFEST_DIR"), "/src/main.rs");
     const EXAMPLE: &'static str = include_str!("../examples/calculator.rs");
     const DOUBLED: &'static str = include_str!("programs/doubled.rs");
@@ -691,8 +694,15 @@ impl Live {
         let (sender, receiver) = mpsc::channel();
         let record = Arc::new(Mutex::new(started));
         let kept = Arc::clone(&record);
+        let late = std::env::var(Self::LATE)
+            .ok()
+            .and_then(|pause| pause.parse().ok())
+            .map(Duration::from_millis);
         thread::spawn(move || {
             for line in output.lines().map_while(Result::ok) {
+                if let Some(pause) = late {
+                    thread::sleep(pause);
+                }
                 kept.lock()
                     .unwrap_or_else(PoisonError::into_inner)
                     .push(line.clone());
@@ -706,15 +716,36 @@ impl Live {
             file,
             log: Mutex::new(receiver),
             record,
+            answered: Mutex::new(0),
             errors,
         }
     }
 
+    fn noted(line: &str) -> bool {
+        line.split(" -> ").skip(1).any(|rest| {
+            let status = rest.as_bytes();
+            status.len() > 3 && status[..3].iter().all(u8::is_ascii_digit) && status[3] == b' '
+        })
+    }
+
     fn told(&self) -> String {
-        self.record
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .join("\n")
+        let answered = *self.answered.lock().unwrap_or_else(PoisonError::into_inner);
+        let deadline = Instant::now() + Self::BEHIND;
+        loop {
+            let record = self.record.lock().unwrap_or_else(PoisonError::into_inner);
+            let noted = record.iter().filter(|line| Self::noted(line)).count();
+            if noted >= answered {
+                return record.join("\n");
+            }
+            if Instant::now() > deadline {
+                return format!(
+                    "{}\n(the test read {answered} answers and the log of the server holds {noted} of their lines)",
+                    record.join("\n")
+                );
+            }
+            drop(record);
+            thread::sleep(Duration::from_millis(5));
+        }
     }
 
     fn logged(&self, expected: &str) -> String {
@@ -788,7 +819,11 @@ impl Live {
     }
 
     fn send(&self, raw: &[u8]) -> Reply {
-        Self::exchange(&self.address, raw)
+        let reply = Self::exchange(&self.address, raw);
+        if reply.status != 0 {
+            *self.answered.lock().unwrap_or_else(PoisonError::into_inner) += 1;
+        }
+        reply
     }
 
     fn exchange(address: &str, raw: &[u8]) -> Reply {

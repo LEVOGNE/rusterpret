@@ -2670,12 +2670,14 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
     sets, and `CARGO_FEATURE_*`, `CARGO_CFG_*`, `CARGO_BIN_*` and `CARGO_TARGET_DIR` when the server
     has them. The difference stays, because an answer that depended on the environment of the server
     would tell a program which names are set there.
-  - Tests that read the log of the server right after an answer can read it before the thread of the
-    test that keeps the log has the last lines. Two tests wait for the line of their own request
-    since 0.1.20, after one of them failed once
-    (`research/2026-12-17-0.1.20/log-read-before-it-arrived.txt`); the others were not gone through.
-    A test that expects a line can fail by this once in many runs, and one that expects no line can
-    pass too early.
+  - Tests that read the log of the server right after an answer could read it before the thread of
+    the test that keeps the log had the last lines; one failed by this once
+    (`research/2026-12-17-0.1.20/log-read-before-it-arrived.txt`). Closed on 2026-12-17, for 0.1.21:
+    `Live::told` waits until the log holds the line of every answer the test has read. With
+    `RUSTERPRET_TEST_LATE_LOG=<milliseconds>` the reading thread of the test is slowed down; with
+    5 ms the old form failed in three of three runs of the suite and the new one passed three of
+    three (`research/2026-12-17-0.1.21/log-readers.txt`). Left: a request a test sends over a socket
+    of its own, and lines the server writes without a request.
   - `a_newer_state_of_the_project_ends_the_cargo_of_the_older_one` waits up to 10 s for exactly one
     waiting cargo. It failed once in `quick` while another agent built on the machine, and passed on
     the quiet machine four minutes later (`research/2026-12-17-0.1.20/newer-state-under-foreign-load.txt`).
