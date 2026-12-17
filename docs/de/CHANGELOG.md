@@ -184,6 +184,21 @@ Diesem Stand fehlten durch einen unten beschriebenen Fehler drei Tests der Matri
 danach, der Name mit Punkt, der abgelehnt wird, bevor sein Manifest gelesen wird, ist auf keinem Mac
 gelaufen; der Tag auch nicht.
 
+### Veröffentlichung von 0.1.21
+
+Veröffentlicht am 2026-12-17: der Commit `c7f0f75` mit dem Tag `v0.1.21` im Repository https://github.com/LEVOGNE/rusterpret, das Release zu diesem Tag und das Crate `rusterpret` 0.1.21 auf crates.io. Alles wurde von der Linux-Maschine aus gepusht und veröffentlicht.
+
+Danach wurde die Installation so ausgeführt, wie ein Nutzer sie ausführt, außerhalb des Checkouts, auf Linux (`research/2026-12-17-0.1.21/publication/`):
+
+- Der einzeilige Installer aus der README, von GitHub geholt, installierte `rusterpret` 0.1.21 von crates.io in ein leeres Verzeichnis (`--root`). Die Toolchain war bereits auf der Maschine. Der ganze Lauf dauerte 14.9 Sekunden, der Build 14.1 Sekunden, bei einer Last von 4.2 zu Beginn. Der erste Start des installierten Befehls brauchte 15.0 Sekunden, bis die Adresse ausgegeben war, mit der Vorbereitung der Standardbibliothek. Danach lieferte er eine neue `hello.rs` aus: `42`, und `48` nach der Änderung von `6 * 7` zu `6 * 8`. Der installierte Befehl hat 2,407,208 Bytes, 184 weniger als der Build im Checkout. Dem wurde nicht nachgegangen.
+- Das Neue dieser Version, mit dem installierten Befehl, auf dafür angelegten Projekten, jeweils neben `cargo run` in einem Zwilling. Ein Projekt mit einer Bibliothek, die nur unter `[target.'cfg(windows)'.dependencies]` genannt ist, und ohne Lockfile antwortete 200 mit `1`, wie `cargo run` es ausgab, und sein Lockfile war Byte für Byte das, das `cargo run` schrieb, mit dem Paket für Windows darin; ein zweiter Start ließ diese Datei, wie sie war, dieselbe Datei mit derselben Zeit. Mit der Bibliothek unter `.w` antwortete das Projekt ohne die Schnittstelle mit 200 und mit `--api` mit 501. Ein Projekt, in dem eine Bibliothek eine andere nutzt, antwortete `11`; als die Bibliothek aufhörte, sie zu nutzen, antwortete derselbe Server `1`, und das Lockfile nannte das Paket nicht mehr und war Byte für Byte das von cargo. Eine Bibliothek, die in der Seite mit absolutem und in einer Bibliothek mit relativem Pfad genannt ist, antwortete 501, wo `cargo run` `1` ausgab. Nach dem Ende der Server war kein Prozess von cargo übrig.
+- Ein Update: dieselbe Zeile, ausgeführt für die Kopie eines Verzeichnisses, in das `rusterpret` 0.1.20 von crates.io installiert worden war, ersetzte es in 14.2 Sekunden durch 0.1.21, der Build 13.6 Sekunden. Der erste Start danach bereitete die Standardbibliothek neu vor und gab seine Adresse nach 15.2 Sekunden aus, und er lieferte `hello.rs` mit `42` aus. Der Ordner von 0.1.20 blieb im Cache-Ordner neben dem neuen stehen, mit 101 MB und 101 MB. Der dabei installierte Befehl hat 2,407,208 Bytes, so viele wie der in ein leeres Verzeichnis installierte.
+- Auf einer Maschine ohne Rust, nachgestellt mit einem leeren Home-Verzeichnis und einer minimalen Umgebung: dieselbe Zeile installierte rustup, dann die Toolchain mit den Quellen der Standardbibliothek (1.5 GB), die rustup zum Standard machte, dann `rusterpret` 0.1.21. 36.8 Sekunden insgesamt, 14.0 Sekunden für den Build. Eine neue bash in diesem Home-Verzeichnis fand `rusterpret`, dessen erster Start 18.4 Sekunden brauchte, und `hello.rs` antwortete `42`, dann `48`. Der dort installierte Befehl hat 2,411,528 Bytes, 4,320 mehr als der in ein leeres Verzeichnis installierte; auch dem wurde nicht nachgegangen.
+- Ein frischer Klon des Repositorys, auf `c7f0f75` mit dem Tag `v0.1.21`: Der installierte Befehl lieferte dessen `examples/vorgaenge/` mit A-101 und A-103 für `/vorgaenge?status=offen` aus, und `cargo test` lief im ersten Durchgang durch, mit 309 bestandenen und 6 ignorierten Tests, in 131.1 Sekunden. Er lief einmal.
+- Die README, die crates.io für 0.1.21 darstellt, enthält `mcp-name: io.github.LEVOGNE/rusterpret` einmal. Die MCP Registry führt 0.1.16: 0.1.17 bis 0.1.21 sind dort nicht eingetragen.
+
+Außer cargos eigenem Speicher heruntergeladener Crates wurde auf der Maschine nichts außerhalb der Verzeichnisse dieser Prüfung verändert.
+
 ### Fehler in 0.1.21 und was sie gelehrt haben
 
 - **Der Preis einer Korrektur wäre fast als ihr Preis aufgeschrieben worden.** Die erste Form der

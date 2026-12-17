@@ -174,6 +174,21 @@ kütüphaneli durumu da arayüzle ve arayüzsüz o kütüphaneyle yanıt verdi. 
 anlatılan bir hata yüzünden matrisin üç testi eksikti; ondan sonraki değişiklik, yani manifesti
 okunmadan reddedilen noktalı ad, bir Mac'te çalışmadı; etiket de çalışmadı.
 
+### 0.1.21'in yayını
+
+2026-12-17'de yayımlandı: https://github.com/LEVOGNE/rusterpret deposunda `v0.1.21` etiketli `c7f0f75` commit'i, bu etiketin sürümü ve crates.io'da `rusterpret` 0.1.21 crate'i. Her şey Linux makinesinden gönderildi ve yayımlandı.
+
+Ardından kurulum, bir kullanıcının yaptığı gibi, checkout'un dışında, Linux'ta çalıştırıldı (`research/2026-12-17-0.1.21/publication/`):
+
+- README'deki tek satırlık kurucu, GitHub'dan alınarak, `rusterpret` 0.1.21 sürümünü crates.io'dan boş bir dizine (`--root`) kurdu. Toolchain makinede zaten vardı. Bütün çalıştırma 14.9 saniye, derleme 14.1 saniye sürdü; başlangıçta yük 4.2 idi. Kurulan komutun ilk başlatılışı, standart kütüphanenin hazırlanmasıyla birlikte, adres yazdırılana kadar 15.0 saniye sürdü. Sonra yeni bir `hello.rs` sundu: `42`, ve `6 * 7` yerine `6 * 8` yazıldıktan sonra `48`. Kurulan komut 2,407,208 bayttır, checkout'taki derlemeden 184 az. Bunun nedeni araştırılmadı.
+- Bu sürümde yeni olanlar, kurulan komutla, bunun için kurulan projelerde, her biri bir ikizdeki `cargo run` sonucunun yanında. Yalnızca `[target.'cfg(windows)'.dependencies]` altında adlandırılmış bir kütüphanesi olan ve lockfile'ı olmayan bir proje, `cargo run` nasıl yazdırdıysa öyle 200 ve `1` yanıtını verdi; lockfile'ı, içinde Windows paketiyle birlikte, `cargo run` tarafından yazılanla bayt bayt aynıydı; ikinci bir başlatma bu dosyayı olduğu gibi bıraktı, aynı dosya ve aynı zaman. Kütüphane `.w` altındayken proje arayüz olmadan 200, `--api` ile 501 yanıtını verdi. Bir kütüphanenin bir başkasını kullandığı bir proje `11` yanıtını verdi; kütüphane onu kullanmayı bıraktığında aynı sunucu `1` yanıtını verdi, lockfile artık paketi adlandırmıyordu ve bayt bayt cargo'nunkiydi. Sayfada mutlak, bir kütüphanede göreli yolla adlandırılan bir kütüphane, `cargo run` `1` yazdırırken 501 yanıtını verdi. Sunucular bittikten sonra hiçbir cargo süreci kalmadı.
+- Bir güncelleme: aynı satır, `rusterpret` 0.1.20 sürümünün crates.io'dan kurulmuş olduğu bir dizinin kopyası için çalıştırıldığında, onu 14.2 saniyede 0.1.21 ile değiştirdi; derleme 13.6 saniye sürdü. Sonraki ilk başlatma standart kütüphaneyi yeniden hazırladı ve adresini 15.2 saniye sonra yazdırdı; `hello.rs` dosyasını `42` ile sundu. 0.1.20'nin klasörü önbellek klasöründe yenisinin yanında kaldı, 101 MB ve 101 MB ile. Kurduğu komut 2,407,208 bayttır, boş bir dizine kurulanla aynı.
+- Rust olmayan bir makinede, boş bir ev diziniyle ve en küçük bir ortamla taklit edilerek: aynı satır önce rustup'ı, sonra standart kütüphanenin kaynaklarıyla birlikte toolchain'i (1.5 GB; rustup onu varsayılan yaptı), sonra `rusterpret` 0.1.21 sürümünü kurdu. Toplam 36.8 saniye, derleme için 14.0 saniye. O ev dizinindeki yeni bir bash `rusterpret` komutunu buldu; ilk başlatılışı 18.4 saniye sürdü ve `hello.rs` önce `42`, sonra `48` yanıtını verdi. Orada kurulan komut 2,411,528 bayttır, boş bir dizine kurulandan 4,320 fazla; bunun nedeni de araştırılmadı.
+- Deponun taze bir klonu, `v0.1.21` etiketli `c7f0f75` üzerinde: kurulan komut onun `examples/vorgaenge/` klasörünü `/vorgaenge?status=offen` için A-101 ve A-103 ile sundu ve `cargo test` ilk çalıştırmada geçti: 309 geçti, 6 yok sayıldı, 131.1 saniyede. Bir kez çalıştı.
+- crates.io'nun 0.1.21 için gösterdiği README, `mcp-name: io.github.LEVOGNE/rusterpret` satırını bir kez içerir. MCP Registry 0.1.16'yı listeler: 0.1.17 ile 0.1.21 arasındaki sürümler orada kayıtlı değildir.
+
+cargo'nun indirilen crate'ler için kendi deposu dışında, makinede bu denetimin dizinleri dışındaki hiçbir şey değiştirilmedi.
+
 ### 0.1.21'deki hatalar ve öğrettikleri
 
 - **Bir düzeltmenin bedeli neredeyse onun bedeli olarak yazılacaktı.** Lockfile düzeltmesinin ilk

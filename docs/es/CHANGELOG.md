@@ -180,6 +180,21 @@ biblioteca para macOS respondió con esa biblioteca, con y sin la interfaz. A es
 tres pruebas de la matriz por un error descrito abajo, y el cambio posterior, el nombre con punto
 rechazado antes de leer su manifiesto, no ha corrido en un Mac; la etiqueta tampoco.
 
+### Publicación de la 0.1.21
+
+Publicado el 2026-12-17: el commit `c7f0f75` con la etiqueta `v0.1.21` en el repositorio https://github.com/LEVOGNE/rusterpret, el release de esa etiqueta y el crate `rusterpret` 0.1.21 en crates.io. Todo se subió y se publicó desde la máquina Linux.
+
+Después se ejecutó la instalación como la ejecuta un usuario, fuera del checkout, en Linux (`research/2026-12-17-0.1.21/publication/`):
+
+- El instalador de una línea del README, descargado de GitHub, instaló `rusterpret` 0.1.21 desde crates.io en un directorio vacío (`--root`). La toolchain ya estaba en la máquina. Toda la ejecución tardó 14.9 segundos, la compilación 14.1 segundos, con una carga de 4.2 al empezar. El primer arranque del comando instalado tardó 15.0 segundos hasta imprimir la dirección, con la preparación de la biblioteca estándar. Después sirvió un `hello.rs` nuevo: `42`, y `48` tras cambiar `6 * 7` por `6 * 8`. El comando instalado tiene 2,407,208 bytes, 184 menos que la compilación en el checkout. No se investigó.
+- Lo nuevo de esta versión, con el comando instalado, sobre proyectos preparados para ello, cada uno junto a `cargo run` en un gemelo. Un proyecto con una biblioteca nombrada solo bajo `[target.'cfg(windows)'.dependencies]` y sin lockfile respondió 200 con `1`, como imprimió `cargo run`, y su lockfile era byte por byte el que escribió `cargo run`, con el paquete para Windows dentro; un segundo arranque dejó ese archivo como estaba, el mismo archivo con la misma hora. Con la biblioteca bajo `.w` el proyecto respondió 200 sin la interfaz y 501 con `--api`. Un proyecto en el que una biblioteca usa otra respondió `11`; cuando la biblioteca dejó de usarla, el mismo servidor respondió `1`, y el lockfile ya no nombraba el paquete y era byte por byte el de cargo. Una biblioteca nombrada con una ruta absoluta en la página y con una relativa en una biblioteca respondió 501, donde `cargo run` imprimió `1`. Tras el fin de los servidores no quedó ningún proceso de cargo.
+- Una actualización: la misma línea, ejecutada para una copia de un directorio en el que se había instalado `rusterpret` 0.1.20 desde crates.io, lo sustituyó por la 0.1.21 en 14.2 segundos, la compilación 13.6 segundos. El primer arranque posterior preparó de nuevo la biblioteca estándar e imprimió su dirección tras 15.2 segundos, y sirvió `hello.rs` con `42`. La carpeta de la 0.1.20 quedó en la carpeta de caché junto a la nueva, con 101 MB y 101 MB. El comando que instaló tiene 2,407,208 bytes, tantos como el instalado en un directorio vacío.
+- En una máquina sin Rust, simulada con un directorio personal vacío y un entorno mínimo: la misma línea instaló rustup, luego la toolchain con las fuentes de la biblioteca estándar (1.5 GB), que rustup dejó como predeterminada, y luego `rusterpret` 0.1.21. 36.8 segundos en total, 14.0 segundos de compilación. Un bash nuevo en ese directorio personal encontró `rusterpret`, cuyo primer arranque tardó 18.4 segundos, y `hello.rs` respondió `42`, luego `48`. El comando instalado allí tiene 2,411,528 bytes, 4,320 más que el instalado en un directorio vacío; tampoco se investigó.
+- Un clon nuevo del repositorio, en `c7f0f75` con la etiqueta `v0.1.21`: el comando instalado sirvió su `examples/vorgaenge/` con A-101 y A-103 para `/vorgaenge?status=offen`, y `cargo test` pasó en su primera ejecución, con 309 superadas y 6 ignoradas, en 131.1 segundos. Se ejecutó una vez.
+- El README que crates.io muestra para la 0.1.21 contiene `mcp-name: io.github.LEVOGNE/rusterpret` una vez. El MCP Registry lista la 0.1.16: de la 0.1.17 a la 0.1.21 no están registradas allí.
+
+Aparte del almacén propio de cargo con los crates descargados, no se cambió nada en la máquina fuera de los directorios de esta comprobación.
+
 ### Errores cometidos en la 0.1.21 y lo que enseñaron
 
 - **El precio de una corrección estuvo a punto de anotarse como su precio.** La primera forma de la

@@ -168,6 +168,21 @@ answered with that library, with and without the interface. That state lacked th
 matrix by a mistake described below, and the change after it, the name with a dot refused before its
 manifest is read, has not run on a Mac; neither has the tag.
 
+### Publication of 0.1.21
+
+Published on 2026-12-17: the commit `c7f0f75` with the tag `v0.1.21` in the repository https://github.com/LEVOGNE/rusterpret, the release for that tag, and the crate `rusterpret` 0.1.21 on crates.io. Everything was pushed and published from the Linux machine.
+
+Afterwards the installation was run the way a user runs it, outside the checkout, on Linux (`research/2026-12-17-0.1.21/publication/`):
+
+- The one-line installer from the README, fetched from GitHub, installed `rusterpret` 0.1.21 from crates.io into an empty directory (`--root`). The toolchain was already on the machine. The whole run took 14.9 seconds, the build 14.1 seconds, at a load of 4.2 when it began. The first start of the installed command took 15.0 seconds until the address was printed, with the preparation of the standard library. It then served a new `hello.rs`: `42`, and `48` after changing `6 * 7` to `6 * 8`. The installed command has 2,407,208 bytes, 184 fewer than the build in the checkout. That was not looked into.
+- What is new in this version, with the installed command, on projects laid for it, each beside `cargo run` in a twin. A project with a library named only under `[target.'cfg(windows)'.dependencies]` and no lockfile answered 200 with `1`, as `cargo run` printed, and its lockfile was byte for byte the one `cargo run` wrote, with the package for Windows in it; a second start left that file as it was, the same file with the same time. With the library below `.w` the project answered 200 without the interface and 501 with `--api`. A project in which a library uses another answered `11`; when the library stopped using it, the same server answered `1`, and the lockfile no longer named the package and was byte for byte the one of cargo. A library named by an absolute path in the page and by a relative path in a library answered 501, where `cargo run` printed `1`. After the end of the servers no process of cargo was left.
+- An update: the same line, run for a copy of a directory into which `rusterpret` 0.1.20 had been installed from crates.io, replaced it with 0.1.21 in 14.2 seconds, the build 13.6 seconds. The first start after it prepared the standard library again and printed its address after 15.2 seconds, and it served `hello.rs` with `42`. The folder of 0.1.20 stayed in the cache folder next to the new one, with 101 MB and 101 MB. The command it installed has 2,407,208 bytes, as many as the one installed into an empty directory.
+- On a machine without Rust, simulated by an empty home directory and a minimal environment: the same line installed rustup, then the toolchain with the sources of the standard library (1.5 GB), which rustup made the default, then `rusterpret` 0.1.21. 36.8 seconds in total, 14.0 seconds for the build. A new bash in that home directory found `rusterpret`, whose first start took 18.4 seconds, and `hello.rs` answered `42`, then `48`. The command installed there has 2,411,528 bytes, 4,320 more than the one installed into an empty directory; that was not looked into either.
+- A fresh clone of the repository, at `c7f0f75` with the tag `v0.1.21`: the installed command served its `examples/vorgaenge/` with A-101 and A-103 for `/vorgaenge?status=offen`, and `cargo test` passed in its first run, with 309 passed and 6 ignored, in 131.1 seconds. It ran once.
+- The README that crates.io rendered for 0.1.21 holds `mcp-name: io.github.LEVOGNE/rusterpret` once. The MCP Registry lists 0.1.16: 0.1.17 to 0.1.21 are not entered there.
+
+Apart from cargo's own store of downloaded crates, nothing outside the directories of this check was changed on the machine.
+
 ### Mistakes and what they taught in 0.1.21
 
 - **The price of a correction was nearly written down as its price.** The first form of the

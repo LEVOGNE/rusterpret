@@ -188,6 +188,21 @@ sans l'interface. Il manquait à cet état trois tests de la matrice, par une er
 et le changement fait ensuite, le nom à point refusé avant la lecture de son manifeste, n'a pas
 tourné sur un Mac ; le tag non plus.
 
+### Publication de la 0.1.21
+
+Publié le 2026-12-17 : le commit `c7f0f75` avec le tag `v0.1.21` dans le dépôt https://github.com/LEVOGNE/rusterpret, la release de ce tag et le crate `rusterpret` 0.1.21 sur crates.io. Tout a été poussé et publié depuis la machine Linux.
+
+Ensuite l'installation a été exécutée comme un utilisateur l'exécute, hors du checkout, sous Linux (`research/2026-12-17-0.1.21/publication/`) :
+
+- L'installeur en une ligne du README, récupéré sur GitHub, a installé `rusterpret` 0.1.21 depuis crates.io dans un répertoire vide (`--root`). La toolchain était déjà sur la machine. L'exécution entière a pris 14.9 secondes, la compilation 14.1 secondes, avec une charge de 4.2 au début. Le premier démarrage de la commande installée a pris 15.0 secondes jusqu'à l'affichage de l'adresse, avec la préparation de la bibliothèque standard. Elle a ensuite servi un nouveau `hello.rs` : `42`, et `48` après le changement de `6 * 7` en `6 * 8`. La commande installée fait 2,407,208 octets, 184 de moins que la compilation dans le checkout. Cela n'a pas été examiné.
+- Ce qui est nouveau dans cette version, avec la commande installée, sur des projets posés pour cela, chacun à côté de `cargo run` dans un jumeau. Un projet avec une bibliothèque nommée seulement sous `[target.'cfg(windows)'.dependencies]` et sans lockfile a répondu 200 avec `1`, comme l'a affiché `cargo run`, et son lockfile était octet pour octet celui qu'a écrit `cargo run`, avec le paquet pour Windows dedans ; un second démarrage a laissé ce fichier tel quel, le même fichier avec la même heure. Avec la bibliothèque sous `.w`, le projet a répondu 200 sans l'interface et 501 avec `--api`. Un projet dans lequel une bibliothèque en utilise une autre a répondu `11` ; quand la bibliothèque a cessé de l'utiliser, le même serveur a répondu `1`, et le lockfile ne nommait plus le paquet et était octet pour octet celui de cargo. Une bibliothèque nommée par un chemin absolu dans la page et par un chemin relatif dans une bibliothèque a répondu 501, là où `cargo run` a affiché `1`. Après la fin des serveurs, aucun processus de cargo ne restait.
+- Une mise à jour : la même ligne, exécutée pour une copie d'un répertoire dans lequel `rusterpret` 0.1.20 avait été installé depuis crates.io, l'a remplacé par la 0.1.21 en 14.2 secondes, la compilation 13.6 secondes. Le premier démarrage ensuite a préparé de nouveau la bibliothèque standard et affiché son adresse après 15.2 secondes, et il a servi `hello.rs` avec `42`. Le dossier de la 0.1.20 est resté dans le dossier de cache à côté du nouveau, avec 101 Mo et 101 Mo. La commande qu'elle a installée fait 2,407,208 octets, autant que celle installée dans un répertoire vide.
+- Sur une machine sans Rust, simulée par un répertoire personnel vide et un environnement minimal : la même ligne a installé rustup, puis la toolchain avec les sources de la bibliothèque standard (1.5 Go), que rustup a définie par défaut, puis `rusterpret` 0.1.21. 36.8 secondes au total, 14.0 secondes pour la compilation. Un nouveau bash dans ce répertoire personnel a trouvé `rusterpret`, dont le premier démarrage a pris 18.4 secondes, et `hello.rs` a répondu `42`, puis `48`. La commande installée là fait 2,411,528 octets, 4,320 de plus que celle installée dans un répertoire vide ; cela n'a pas été examiné non plus.
+- Un clone neuf du dépôt, sur `c7f0f75` avec le tag `v0.1.21` : la commande installée a servi son `examples/vorgaenge/` avec A-101 et A-103 pour `/vorgaenge?status=offen`, et `cargo test` est passé à sa première exécution, avec 309 réussis et 6 ignorés, en 131.1 secondes. Il a tourné une fois.
+- Le README que crates.io affiche pour la 0.1.21 contient `mcp-name: io.github.LEVOGNE/rusterpret` une fois. Le MCP Registry liste la 0.1.16 : les versions 0.1.17 à 0.1.21 n'y sont pas inscrites.
+
+Hormis le stock propre à cargo des crates téléchargés, rien n'a été modifié sur la machine en dehors des répertoires de cette vérification.
+
 ### Erreurs de la 0.1.21 et leurs enseignements
 
 - **Le prix d'une correction a failli être noté comme son prix.** La première forme de la correction
