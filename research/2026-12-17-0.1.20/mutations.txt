@@ -1,0 +1,24 @@
+Mutations of the code of 0.1.20, each built and run against its test, on 2026-12-17 (Linux).
+Each line: the change, the test, the result.
+
+1. Crates::flagged, the names of the environment not looked at (`if false && ...`):
+   flags_in_the_environment_of_the_server_reach_no_compiler_before_they_are_refused: FAILED,
+   cargo metadata started the compiler with the flag ("failed to run `rustc` to learn about
+   target-specific information").
+2. Crates::unaccepted, `--emit` and `-g` taken as accepted:
+   flags_for_the_compiler_in_a_configuration_of_cargo_apply_as_cargo_run_and_others_are_refused_with_their_name:
+   FAILED; the wrapper refuses the call all the same ("a call that makes more than metadata"),
+   the name of the flag is missing.
+3. Crates::unaccepted, every `-C` flag taken as accepted: the same test FAILED; cargo metadata
+   ends with an error for `-C target-cpu=native`, which the wrapper refuses.
+
+Seen red on the way, before the correction that the commit carries:
+4. Without RUSTERPRET_CALLS_OWNED (a library named by an absolute path is no member for the
+   wrapper): a_local_library_named_by_an_absolute_path_answers_like_native_rust_and_is_refused_while_the_interface_is_on
+   FAILED with 503.
+5. With `-Zallow-features=` in the arguments of a local library:
+   a_local_library_that_turns_on_an_unstable_feature_of_the_compiler_answers_like_native_rust_as_a_page_does
+   and a_nightly_feature_in_a_local_library_works_like_native_rust FAILED with E0725.
+6. Flags of the environment accepted while the interface is on:
+   flags_for_the_compiler_in_the_environment_of_the_server_apply_as_cargo_run_and_others_are_refused_with_their_name
+   FAILED, the page answered 200 with 1 where cargo run prints 110.
