@@ -126,6 +126,24 @@ kullanıcının bir süreci bir işlemciyi tutarken bir AMD Ryzen 9 3950X üzeri
   araştırılmadı.
 - **Program yüzde 0.5 daha büyük:** 0.1.20 derlemesinin 2,395,616 baytına karşı 2,406,480 bayt.
 
+### 0.1.21'in doğrulanması
+
+`testctl.py full`, `3d16721` üzerinde, yalıtılmış bir kopyada, referans istemciyle geçti.
+Çalıştırılan, on yedi alanın tümü: programın, fuzz paketinin ve konuğun biçim ve lint denetimi, 6'sı
+yok sayılan 307 test, playground sayfası, TypeScript SDK 1.32.2 ile denetim, `aarch64-apple-darwin`
+standart kütüphanesiyle testler (ikisi eskisi gibi dışarıda bırakılır), 1797519287 tohumuyla 20.000
+turluk derin rastgele koşu, dört hedefin her biri için 181 sn fuzzing (hiçbirinde bütçe içinde bir
+şey bulunmadı), 4 testle 538 sn süren soğuk başlangıç ve paket. Önceki bir koşudan devralınan: yok.
+Atlanan: denetleyecek bir şeyi olmayan Miri ve Loom. Tamamlanmayan: yok. Kurulu bir zamanlama yok.
+Soğuk başlangıç ayrıca tek başına `a7db76f`, `7545975`, `1af4d44` ve `52dc7f1` üzerinde, cargo'ya
+giden yola dokunan her push'tan önce geçti. README komutları, programı `3d16721` ile aynı olan
+`1b94b9c` durumunun release derlemesinde çalıştı.
+
+Matris, hedef olarak Mac ile de, Linux'ta yorumlanarak, `aarch64-apple-darwin` standart
+kütüphanesiyle yapılan testlerde çalıştı; macOS için bir kütüphanesi olan durum orada o kütüphaneyle
+yanıt verir. 0.1.21 henüz bir Mac'in kendisinde çalışmadı ve bağımsız inceleme bitmedi; ikisi de
+tamamlandığında buraya eklenir.
+
 ### 0.1.21'deki hatalar ve öğrettikleri
 
 - **Bir düzeltmenin bedeli neredeyse onun bedeli olarak yazılacaktı.** Lockfile düzeltmesinin ilk

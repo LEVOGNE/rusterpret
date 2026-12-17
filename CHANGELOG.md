@@ -120,6 +120,24 @@ Measured against 0.1.20 as installed from crates.io, with both programs in turn,
   519.88 to 522.57 ms; the source of the interpreter is the same, and the cause was not looked into.
 - **The program is 0.5 percent larger:** 2,406,480 bytes beside 2,395,616 of the build of 0.1.20.
 
+### Verification of 0.1.21
+
+`testctl.py full` passed on `3d16721`, on an isolated copy, with the reference client. Executed, all
+seventeen areas: format and lint of the program, of the fuzz package and of the guest, the 307 tests
+with 6 ignored, the page of the playground, the check with the TypeScript SDK 1.32.2, the tests with
+the standard library of `aarch64-apple-darwin`, of which two are left out as before, the deep random
+run with the seed 1797519287 over 20,000 rounds, 181 s of fuzzing for each of the four targets, in
+each nothing found in the budget, the cold start with 4 tests in 538 s, and the package. Taken over
+from an earlier run: nothing. Skipped: Miri and Loom, which have nothing to check. Incomplete:
+nothing. No schedule is set up. The cold start also passed alone on `a7db76f`, `7545975`, `1af4d44`
+and `52dc7f1`, before each push that touched the way to cargo. The commands of the README ran on the
+release build of `1b94b9c`, whose program is that of `3d16721`.
+
+The matrix ran with the Mac as the target as well, interpreted on Linux, in the tests with the
+standard library of `aarch64-apple-darwin`; the case with a library for macOS answers there with
+that library. On a Mac itself 0.1.21 has not run yet, and the independent review is not finished;
+both are added here when they are.
+
 ### Mistakes and what they taught in 0.1.21
 
 - **The price of a correction was nearly written down as its price.** The first form of the

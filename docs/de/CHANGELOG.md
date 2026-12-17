@@ -132,6 +132,25 @@ Tabellen stehen in [`BENCHMARKS.md`](BENCHMARKS.md).
   derselbe, und die Ursache wurde nicht untersucht.
 - **Das Programm ist 0.5 Prozent größer:** 2,406,480 Bytes neben 2,395,616 des Builds von 0.1.20.
 
+### Überprüfung von 0.1.21
+
+`testctl.py full` lief auf `3d16721` durch, auf einer isolierten Kopie, mit dem Referenz-Client.
+Ausgeführt, alle siebzehn Bereiche: Format und Lint des Programms, des Fuzz-Pakets und des Gasts,
+die 307 Tests mit 6 ignorierten, die Seite des Playgrounds, die Prüfung mit dem TypeScript-SDK
+1.32.2, die Tests mit der Standardbibliothek von `aarch64-apple-darwin`, von denen wie bisher zwei
+ausgelassen werden, der tiefe Zufallslauf mit dem Seed 1797519287 über 20.000 Runden, 181 s Fuzzing
+für jedes der vier Ziele, in jedem im Budget nichts gefunden, der Kaltstart mit 4 Tests in 538 s und
+das Paket. Aus einem früheren Lauf übernommen: nichts. Übersprungen: Miri und Loom, die nichts zu
+prüfen haben. Unvollständig: nichts. Kein Zeitplan ist eingerichtet. Der Kaltstart lief außerdem
+allein auf `a7db76f`, `7545975`, `1af4d44` und `52dc7f1` durch, vor jedem Push, der den Weg zu cargo
+berührte. Die Befehle der README liefen auf dem Release-Build von `1b94b9c`, dessen Programm das von
+`3d16721` ist.
+
+Die Matrix lief auch mit dem Mac als Ziel, interpretiert auf Linux, in den Tests mit der
+Standardbibliothek von `aarch64-apple-darwin`; der Fall mit einer Bibliothek für macOS antwortet
+dort mit dieser Bibliothek. Auf einem Mac selbst ist 0.1.21 noch nicht gelaufen, und die unabhängige
+Prüfung ist nicht abgeschlossen; beides wird hier nachgetragen.
+
 ### Fehler in 0.1.21 und was sie gelehrt haben
 
 - **Der Preis einer Korrektur wäre fast als ihr Preis aufgeschrieben worden.** Die erste Form der

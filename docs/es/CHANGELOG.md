@@ -129,6 +129,25 @@ AMD Ryzen 9 3950X mientras un proceso de otro usuario ocupaba un procesador; las
 - **El programa es un 0.5 por ciento mayor:** 2,406,480 bytes frente a 2,395,616 de la compilación
   de la 0.1.20.
 
+### Verificación de la 0.1.21
+
+`testctl.py full` pasó sobre `3d16721`, en una copia aislada, con el cliente de referencia.
+Ejecutado, las diecisiete áreas: formato y lint del programa, del paquete de fuzzing y del invitado,
+las 307 pruebas con 6 ignoradas, la página del playground, la comprobación con el SDK de TypeScript
+1.32.2, las pruebas con la biblioteca estándar de `aarch64-apple-darwin`, de las que se omiten dos
+como antes, la pasada aleatoria profunda con la semilla 1797519287 durante 20.000 rondas, 181 s de
+fuzzing para cada uno de los cuatro objetivos, sin hallar nada en el presupuesto en ninguno, el
+arranque en frío con 4 pruebas en 538 s y el paquete. Tomado de una pasada anterior: nada. Omitido:
+Miri y Loom, que no tienen nada que comprobar. Incompleto: nada. No hay ninguna planificación
+configurada. El arranque en frío pasó además solo sobre `a7db76f`, `7545975`, `1af4d44` y `52dc7f1`,
+antes de cada push que tocaba el camino hacia cargo. Los comandos del README corrieron sobre la
+compilación de release de `1b94b9c`, cuyo programa es el de `3d16721`.
+
+La matriz corrió también con el Mac como objetivo, interpretada en Linux, en las pruebas con la
+biblioteca estándar de `aarch64-apple-darwin`; el caso con una biblioteca para macOS responde allí
+con esa biblioteca. En un Mac en sí la 0.1.21 todavía no ha corrido, y la revisión independiente no
+ha terminado; ambas se añaden aquí cuando lo estén.
+
 ### Errores cometidos en la 0.1.21 y lo que enseñaron
 
 - **El precio de una corrección estuvo a punto de anotarse como su precio.** La primera forma de la
