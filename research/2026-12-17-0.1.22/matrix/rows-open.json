@@ -1,0 +1,1958 @@
+[
+ {
+  "number": 1,
+  "case": "a member the page uses",
+  "note": "",
+  "way": "plain",
+  "native before": "0 1",
+  "first start": "200 1",
+  "second start": "200 1",
+  "native after": [
+   "0 2"
+  ],
+  "after the change": [
+   "200 2"
+  ],
+  "lockfile": "equal",
+  "lockfile at the end": "equal",
+  "writes": [],
+  "verdicts": [
+   "as native",
+   "as native",
+   "as native"
+  ]
+ },
+ {
+  "number": 1,
+  "case": "a member the page uses",
+  "note": "",
+  "way": "interface",
+  "native before": "0 1",
+  "first start": "200 1",
+  "second start": "200 1",
+  "native after": [
+   "0 2"
+  ],
+  "after the change": [
+   "200 2"
+  ],
+  "lockfile": "equal",
+  "lockfile at the end": "equal",
+  "writes": [],
+  "verdicts": [
+   "as native",
+   "as native",
+   "as native"
+  ]
+ },
+ {
+  "number": 2,
+  "case": "an empty [workspace] and a path dependency, which is a member by itself",
+  "note": "",
+  "way": "plain",
+  "native before": "0 1",
+  "first start": "200 1",
+  "second start": "200 1",
+  "native after": [
+   "0 2"
+  ],
+  "after the change": [
+   "200 2"
+  ],
+  "lockfile": "equal",
+  "lockfile at the end": "equal",
+  "writes": [],
+  "verdicts": [
+   "as native",
+   "as native",
+   "as native"
+  ]
+ },
+ {
+  "number": 2,
+  "case": "an empty [workspace] and a path dependency, which is a member by itself",
+  "note": "",
+  "way": "interface",
+  "native before": "0 1",
+  "first start": "200 1",
+  "second start": "200 1",
+  "native after": [
+   "0 2"
+  ],
+  "after the change": [
+   "200 2"
+  ],
+  "lockfile": "equal",
+  "lockfile at the end": "equal",
+  "writes": [],
+  "verdicts": [
+   "as native",
+   "as native",
+   "as native"
+  ]
+ },
+ {
+  "number": 3,
+  "case": "members by a glob",
+  "note": "",
+  "way": "plain",
+  "native before": "0 1 1",
+  "first start": "500 diagnostic: error: failed to load manifest for workspace member `/srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83",
+  "second start": "500 diagnostic: error: failed to load manifest for workspace member `/srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83",
+  "native after": [
+   "0 1 11",
+   "0 2 12"
+  ],
+  "after the change": [
+   "500 diagnostic: error: failed to load manifest for workspace member `/srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83",
+   "500 diagnostic: error: failed to load manifest for workspace member `/srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83"
+  ],
+  "lockfile": "missing",
+  "lockfile at the end": "missing",
+  "writes": [],
+  "verdicts": [
+   "DIFFERENT",
+   "DIFFERENT",
+   "DIFFERENT",
+   "DIFFERENT"
+  ]
+ },
+ {
+  "number": 3,
+  "case": "members by a glob",
+  "note": "",
+  "way": "interface",
+  "native before": "0 1 1",
+  "first start": "500 diagnostic: rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a",
+  "second start": "500 diagnostic: rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a",
+  "native after": [
+   "0 1 11",
+   "0 2 12"
+  ],
+  "after the change": [
+   "500 diagnostic: rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a",
+   "500 diagnostic: rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a"
+  ],
+  "lockfile": "missing",
+  "lockfile at the end": "missing",
+  "writes": [],
+  "verdicts": [
+   "DIFFERENT",
+   "DIFFERENT",
+   "DIFFERENT",
+   "DIFFERENT"
+  ]
+ },
+ {
+  "number": 4,
+  "case": "a glob with an excluded folder whose manifest is broken",
+  "note": "",
+  "way": "plain",
+  "native before": "0 1",
+  "first start": "500 diagnostic: error: failed to load manifest for workspace member `/srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83",
+  "second start": "500 diagnostic: error: failed to load manifest for workspace member `/srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83",
+  "native after": [
+   "0 2"
+  ],
+  "after the change": [
+   "500 diagnostic: error: failed to load manifest for workspace member `/srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83"
+  ],
+  "lockfile": "missing",
+  "lockfile at the end": "missing",
+  "writes": [],
+  "verdicts": [
+   "DIFFERENT",
+   "DIFFERENT",
+   "DIFFERENT"
+  ]
+ },
+ {
+  "number": 4,
+  "case": "a glob with an excluded folder whose manifest is broken",
+  "note": "",
+  "way": "interface",
+  "native before": "0 1",
+  "first start": "500 diagnostic: rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a",
+  "second start": "500 diagnostic: rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a",
+  "native after": [
+   "0 2"
+  ],
+  "after the change": [
+   "500 diagnostic: rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a"
+  ],
+  "lockfile": "missing",
+  "lockfile at the end": "missing",
+  "writes": [],
+  "verdicts": [
+   "DIFFERENT",
+   "DIFFERENT",
+   "DIFFERENT"
+  ]
+ },
+ {
+  "number": 5,
+  "case": "default-members without the package at the root",
+  "note": "cargo run at the root takes the default members",
+  "way": "plain",
+  "native before": "101 error: error: a bin target must be available for `cargo run`",
+  "first start": "200 1",
+  "second start": "200 1",
+  "native after": [
+   "101 error: error: a bin target must be available for `cargo run`"
+  ],
+  "after the change": [
+   "200 2"
+  ],
+  "lockfile": "none natively",
+  "lockfile at the end": "none natively",
+  "writes": [],
+  "verdicts": [
+   "DIFFERENT",
+   "DIFFERENT",
+   "DIFFERENT"
+  ]
+ },
+ {
+  "number": 5,
+  "case": "default-members without the package at the root",
+  "note": "cargo run at the root takes the default members",
+  "way": "interface",
+  "native before": "101 error: error: a bin target must be available for `cargo run`",
+  "first start": "200 1",
+  "second start": "200 1",
+  "native after": [
+   "101 error: error: a bin target must be available for `cargo run`"
+  ],
+  "after the change": [
+   "200 2"
+  ],
+  "lockfile": "none natively",
+  "lockfile at the end": "none natively",
+  "writes": [],
+  "verdicts": [
+   "DIFFERENT",
+   "DIFFERENT",
+   "DIFFERENT"
+  ]
+ },
+ {
+  "number": 6,
+  "case": "default-members with the package at the root",
+  "note": "",
+  "way": "plain",
+  "native before": "0 1",
+  "first start": "200 1",
+  "second start": "200 1",
+  "native after": [
+   "0 2"
+  ],
+  "after the change": [
+   "200 2"
+  ],
+  "lockfile": "equal",
+  "lockfile at the end": "equal",
+  "writes": [],
+  "verdicts": [
+   "as native",
+   "as native",
+   "as native"
+  ]
+ },
+ {
+  "number": 6,
+  "case": "default-members with the package at the root",
+  "note": "",
+  "way": "interface",
+  "native before": "0 1",
+  "first start": "200 1",
+  "second start": "200 1",
+  "native after": [
+   "0 2"
+  ],
+  "after the change": [
+   "200 2"
+  ],
+  "lockfile": "equal",
+  "lockfile at the end": "equal",
+  "writes": [],
+  "verdicts": [
+   "as native",
+   "as native",
+   "as native"
+  ]
+ },
+ {
+  "number": 7,
+  "case": "[workspace.package] gives a member its version and edition",
+  "note": "the last change compiles only in the edition 2015",
+  "way": "plain",
+  "native before": "0 1.2.3",
+  "first start": "200 1.2.3",
+  "second start": "200 1.2.3",
+  "native after": [
+   "0 4.5.6",
+   "0 4.5.6",
+   "0 4.5.6"
+  ],
+  "after the change": [
+   "200 4.5.6",
+   "200 4.5.6",
+   "200 4.5.6"
+  ],
+  "lockfile": "equal",
+  "lockfile at the end": "equal",
+  "writes": [],
+  "verdicts": [
+   "as native",
+   "as native",
+   "as native",
+   "as native",
+   "as native"
+  ]
+ },
+ {
+  "number": 7,
+  "case": "[workspace.package] gives a member its version and edition",
+  "note": "the last change compiles only in the edition 2015",
+  "way": "interface",
+  "native before": "0 1.2.3",
+  "first start": "200 1.2.3",
+  "second start": "200 1.2.3",
+  "native after": [
+   "0 4.5.6",
+   "0 4.5.6",
+   "0 4.5.6"
+  ],
+  "after the change": [
+   "200 4.5.6",
+   "200 4.5.6",
+   "200 4.5.6"
+  ],
+  "lockfile": "equal",
+  "lockfile at the end": "equal",
+  "writes": [],
+  "verdicts": [
+   "as native",
+   "as native",
+   "as native",
+   "as native",
+   "as native"
+  ]
+ },
+ {
+  "number": 8,
+  "case": "[workspace.dependencies] with a path, taken by the page and by a member",
+  "note": "",
+  "way": "plain",
+  "native before": "0 1 11",
+  "first start": "200 1 11",
+  "second start": "200 1 11",
+  "native after": [
+   "0 2 12"
+  ],
+  "after the change": [
+   "200 2 12"
+  ],
+  "lockfile": "equal",
+  "lockfile at the end": "equal",
+  "writes": [],
+  "verdicts": [
+   "as native",
+   "as native",
+   "as native"
+  ]
+ },
+ {
+  "number": 8,
+  "case": "[workspace.dependencies] with a path, taken by the page and by a member",
+  "note": "",
+  "way": "interface",
+  "native before": "0 1 11",
+  "first start": "200 1 11",
+  "second start": "200 1 11",
+  "native after": [
+   "0 2 12"
+  ],
+  "after the change": [
+   "200 2 12"
+  ],
+  "lockfile": "equal",
+  "lockfile at the end": "equal",
+  "writes": [],
+  "verdicts": [
+   "as native",
+   "as native",
+   "as native"
+  ]
+ },
+ {
+  "number": 9,
+  "case": "[workspace.dependencies] with features, taken as optional",
+  "note": "the changes take the feature of the workspace away, then the one of the page",
+  "way": "plain",
+  "native before": "0 110",
+  "first start": "200 110",
+  "second start": "200 110",
+  "native after": [
+   "0 101",
+   "0 0"
+  ],
+  "after the change": [
+   "200 101",
+   "200 0"
+  ],
+  "lockfile": "equal",
+  "lockfile at the end": "equal",
+  "writes": [],
+  "verdicts": [
+   "as native",
+   "as native",
+   "as native",
+   "as native"
+  ]
+ },
+ {
+  "number": 9,
+  "case": "[workspace.dependencies] with features, taken as optional",
+  "note": "the changes take the feature of the workspace away, then the one of the page",
+  "way": "interface",
+  "native before": "0 110",
+  "first start": "200 110",
+  "second start": "200 110",
+  "native after": [
+   "0 101",
+   "0 0"
+  ],
+  "after the change": [
+   "200 101",
+   "200 0"
+  ],
+  "lockfile": "equal",
+  "lockfile at the end": "equal",
+  "writes": [],
+  "verdicts": [
+   "as native",
+   "as native",
+   "as native",
+   "as native"
+  ]
+ },
+ {
+  "number": 10,
+  "case": "workspace = true in dev-dependencies and build-dependencies",
+  "note": "the member c is built by nothing cargo run asks for",
+  "way": "plain",
+  "native before": "0 1",
+  "first start": "200 1",
+  "second start": "200 1",
+  "native after": [
+   "0 1",
+   "0 2"
+  ],
+  "after the change": [
+   "200 1",
+   "200 2"
+  ],
+  "lockfile": "equal",
+  "lockfile at the end": "equal",
+  "writes": [],
+  "verdicts": [
+   "as native",
+   "as native",
+   "as native",
+   "as native"
+  ]
+ },
+ {
+  "number": 10,
+  "case": "workspace = true in dev-dependencies and build-dependencies",
+  "note": "the member c is built by nothing cargo run asks for",
+  "way": "interface",
+  "native before": "0 1",
+  "first start": "200 1",
+  "second start": "200 1",
+  "native after": [
+   "0 1",
+   "0 2"
+  ],
+  "after the change": [
+   "200 1",
+   "200 2"
+  ],
+  "lockfile": "equal",
+  "lockfile at the end": "equal",
+  "writes": [],
+  "verdicts": [
+   "as native",
+   "as native",
+   "as native",
+   "as native"
+  ]
+ },
+ {
+  "number": 11,
+  "case": "[workspace.lints] taken by a member",
+  "note": "the page does not take the lints of the workspace",
+  "way": "plain",
+  "native before": "0 1",
+  "first start": "200 1",
+  "second start": "200 1",
+  "native after": [
+   "101 error: error: unused variable: `unused`",
+   "0 2",
+   "0 2"
+  ],
+  "after the change": [
+   "500 diagnostic: error: unused variable: `unused`",
+   "200 2",
+   "200 2"
+  ],
+  "lockfile": "equal",
+  "lockfile at the end": "equal",
+  "writes": [],
+  "verdicts": [
+   "as native",
+   "as native",
+   "fails as native",
+   "as native",
+   "as native"
+  ]
+ },
+ {
+  "number": 11,
+  "case": "[workspace.lints] taken by a member",
+  "note": "the page does not take the lints of the workspace",
+  "way": "interface",
+  "native before": "0 1",
+  "first start": "200 1",
+  "second start": "200 1",
+  "native after": [
+   "101 error: error: unused variable: `unused`",
+   "0 2",
+   "0 2"
+  ],
+  "after the change": [
+   "500 diagnostic: error: unused variable: `unused`",
+   "200 2",
+   "200 2"
+  ],
+  "lockfile": "equal",
+  "lockfile at the end": "equal",
+  "writes": [],
+  "verdicts": [
+   "as native",
+   "as native",
+   "fails as native",
+   "as native",
+   "as native"
+  ]
+ },
+ {
+  "number": 12,
+  "case": "[workspace.metadata]",
+  "note": "",
+  "way": "plain",
+  "native before": "0 1",
+  "first start": "200 1",
+  "second start": "200 1",
+  "native after": [
+   "0 2"
+  ],
+  "after the change": [
+   "200 2"
+  ],
+  "lockfile": "equal",
+  "lockfile at the end": "equal",
+  "writes": [],
+  "verdicts": [
+   "as native",
+   "as native",
+   "as native"
+  ]
+ },
+ {
+  "number": 12,
+  "case": "[workspace.metadata]",
+  "note": "",
+  "way": "interface",
+  "native before": "0 1",
+  "first start": "200 1",
+  "second start": "200 1",
+  "native after": [
+   "0 2"
+  ],
+  "after the change": [
+   "200 2"
+  ],
+  "lockfile": "equal",
+  "lockfile at the end": "equal",
+  "writes": [],
+  "verdicts": [
+   "as native",
+   "as native",
+   "as native"
+  ]
+ },
+ {
+  "number": 13,
+  "case": "a profile at the root holds for a member",
+  "note": "the change takes the profile away, and the member panics",
+  "way": "plain",
+  "native before": "0 1",
+  "first start": "200 1",
+  "second start": "200 1",
+  "native after": [
+   "101 panic: thread 'main' (488548) panicked at a/src/lib.rs:3:6:"
+  ],
+  "after the change": [
+   "500 runtime: attempt to add with overflow"
+  ],
+  "lockfile": "equal",
+  "lockfile at the end": "equal",
+  "writes": [],
+  "verdicts": [
+   "as native",
+   "as native",
+   "fails as native"
+  ]
+ },
+ {
+  "number": 13,
+  "case": "a profile at the root holds for a member",
+  "note": "the change takes the profile away, and the member panics",
+  "way": "interface",
+  "native before": "0 1",
+  "first start": "200 1",
+  "second start": "200 1",
+  "native after": [
+   "101 panic: thread 'main' (488548) panicked at a/src/lib.rs:3:6:"
+  ],
+  "after the change": [
+   "500 runtime: attempt to add with overflow"
+  ],
+  "lockfile": "equal",
+  "lockfile at the end": "equal",
+  "writes": [],
+  "verdicts": [
+   "as native",
+   "as native",
+   "fails as native"
+  ]
+ },
+ {
+  "number": 14,
+  "case": "a profile in a member is not looked at",
+  "note": "",
+  "way": "plain",
+  "native before": "101 panic: thread 'main' (488745) panicked at a/src/lib.rs:3:6:",
+  "first start": "500 runtime: attempt to add with overflow",
+  "second start": "500 runtime: attempt to add with overflow",
+  "native after": [
+   "101 panic: thread 'main' (489170) panicked at a/src/lib.rs:3:6:"
+  ],
+  "after the change": [
+   "500 runtime: attempt to add with overflow"
+  ],
+  "lockfile": "equal",
+  "lockfile at the end": "equal",
+  "writes": [],
+  "verdicts": [
+   "fails as native",
+   "fails as native",
+   "fails as native"
+  ]
+ },
+ {
+  "number": 14,
+  "case": "a profile in a member is not looked at",
+  "note": "",
+  "way": "interface",
+  "native before": "101 panic: thread 'main' (488745) panicked at a/src/lib.rs:3:6:",
+  "first start": "500 runtime: attempt to add with overflow",
+  "second start": "500 runtime: attempt to add with overflow",
+  "native after": [
+   "101 panic: thread 'main' (489170) panicked at a/src/lib.rs:3:6:"
+  ],
+  "after the change": [
+   "500 runtime: attempt to add with overflow"
+  ],
+  "lockfile": "equal",
+  "lockfile at the end": "equal",
+  "writes": [],
+  "verdicts": [
+   "fails as native",
+   "fails as native",
+   "fails as native"
+  ]
+ },
+ {
+  "number": 15,
+  "case": "a member the page does not use asks for a feature of a shared member, resolver 1",
+  "note": "",
+  "way": "plain",
+  "native before": "0 1",
+  "first start": "200 1",
+  "second start": "200 1",
+  "native after": [
+   "0 101"
+  ],
+  "after the change": [
+   "200 101"
+  ],
+  "lockfile": "equal",
+  "lockfile at the end": "equal",
+  "writes": [],
+  "verdicts": [
+   "as native",
+   "as native",
+   "as native"
+  ]
+ },
+ {
+  "number": 15,
+  "case": "a member the page does not use asks for a feature of a shared member, resolver 1",
+  "note": "",
+  "way": "interface",
+  "native before": "0 1",
+  "first start": "200 1",
+  "second start": "200 1",
+  "native after": [
+   "0 101"
+  ],
+  "after the change": [
+   "200 101"
+  ],
+  "lockfile": "equal",
+  "lockfile at the end": "equal",
+  "writes": [],
+  "verdicts": [
+   "as native",
+   "as native",
+   "as native"
+  ]
+ },
+ {
+  "number": 16,
+  "case": "a member the page does not use asks for a feature of a shared member, resolver 2",
+  "note": "",
+  "way": "plain",
+  "native before": "0 1",
+  "first start": "200 1",
+  "second start": "200 1",
+  "native after": [
+   "0 101"
+  ],
+  "after the change": [
+   "200 101"
+  ],
+  "lockfile": "equal",
+  "lockfile at the end": "equal",
+  "writes": [],
+  "verdicts": [
+   "as native",
+   "as native",
+   "as native"
+  ]
+ },
+ {
+  "number": 16,
+  "case": "a member the page does not use asks for a feature of a shared member, resolver 2",
+  "note": "",
+  "way": "interface",
+  "native before": "0 1",
+  "first start": "200 1",
+  "second start": "200 1",
+  "native after": [
+   "0 101"
+  ],
+  "after the change": [
+   "200 101"
+  ],
+  "lockfile": "equal",
+  "lockfile at the end": "equal",
+  "writes": [],
+  "verdicts": [
+   "as native",
+   "as native",
+   "as native"
+  ]
+ },
+ {
+  "number": 17,
+  "case": "a member the page does not use asks for a feature of a shared member, resolver 3",
+  "note": "",
+  "way": "plain",
+  "native before": "0 1",
+  "first start": "200 1",
+  "second start": "200 1",
+  "native after": [
+   "0 101"
+  ],
+  "after the change": [
+   "200 101"
+  ],
+  "lockfile": "equal",
+  "lockfile at the end": "equal",
+  "writes": [],
+  "verdicts": [
+   "as native",
+   "as native",
+   "as native"
+  ]
+ },
+ {
+  "number": 17,
+  "case": "a member the page does not use asks for a feature of a shared member, resolver 3",
+  "note": "",
+  "way": "interface",
+  "native before": "0 1",
+  "first start": "200 1",
+  "second start": "200 1",
+  "native after": [
+   "0 101"
+  ],
+  "after the change": [
+   "200 101"
+  ],
+  "lockfile": "equal",
+  "lockfile at the end": "equal",
+  "writes": [],
+  "verdicts": [
+   "as native",
+   "as native",
+   "as native"
+  ]
+ },
+ {
+  "number": 18,
+  "case": "a member nobody uses has a build script",
+  "note": "",
+  "way": "plain",
+  "native before": "0 1",
+  "first start": "200 1",
+  "second start": "200 1",
+  "native after": [
+   "0 2"
+  ],
+  "after the change": [
+   "200 2"
+  ],
+  "lockfile": "equal",
+  "lockfile at the end": "equal",
+  "writes": [],
+  "verdicts": [
+   "as native",
+   "as native",
+   "as native"
+  ]
+ },
+ {
+  "number": 18,
+  "case": "a member nobody uses has a build script",
+  "note": "",
+  "way": "interface",
+  "native before": "0 1",
+  "first start": "200 1",
+  "second start": "200 1",
+  "native after": [
+   "0 2"
+  ],
+  "after the change": [
+   "200 2"
+  ],
+  "lockfile": "equal",
+  "lockfile at the end": "equal",
+  "writes": [],
+  "verdicts": [
+   "as native",
+   "as native",
+   "as native"
+  ]
+ },
+ {
+  "number": 19,
+  "case": "a member nobody uses is a procedural macro",
+  "note": "",
+  "way": "plain",
+  "native before": "0 1",
+  "first start": "200 1",
+  "second start": "200 1",
+  "native after": [
+   "0 2"
+  ],
+  "after the change": [
+   "200 2"
+  ],
+  "lockfile": "equal",
+  "lockfile at the end": "equal",
+  "writes": [],
+  "verdicts": [
+   "as native",
+   "as native",
+   "as native"
+  ]
+ },
+ {
+  "number": 19,
+  "case": "a member nobody uses is a procedural macro",
+  "note": "",
+  "way": "interface",
+  "native before": "0 1",
+  "first start": "200 1",
+  "second start": "200 1",
+  "native after": [
+   "0 2"
+  ],
+  "after the change": [
+   "200 2"
+  ],
+  "lockfile": "equal",
+  "lockfile at the end": "equal",
+  "writes": [],
+  "verdicts": [
+   "as native",
+   "as native",
+   "as native"
+  ]
+ },
+ {
+  "number": 20,
+  "case": "a member nobody uses, from the start",
+  "note": "",
+  "way": "plain",
+  "native before": "0 1",
+  "first start": "200 1",
+  "second start": "200 1",
+  "native after": [
+   "0 2",
+   "0 2"
+  ],
+  "after the change": [
+   "200 2",
+   "200 2"
+  ],
+  "lockfile": "equal",
+  "lockfile at the end": "equal",
+  "writes": [],
+  "verdicts": [
+   "as native",
+   "as native",
+   "as native",
+   "as native"
+  ]
+ },
+ {
+  "number": 20,
+  "case": "a member nobody uses, from the start",
+  "note": "",
+  "way": "interface",
+  "native before": "0 1",
+  "first start": "200 1",
+  "second start": "200 1",
+  "native after": [
+   "0 2",
+   "0 2"
+  ],
+  "after the change": [
+   "200 2",
+   "200 2"
+  ],
+  "lockfile": "equal",
+  "lockfile at the end": "equal",
+  "writes": [],
+  "verdicts": [
+   "as native",
+   "as native",
+   "as native",
+   "as native"
+  ]
+ },
+ {
+  "number": 21,
+  "case": "a member nobody uses arrives in members and goes again",
+  "note": "",
+  "way": "plain",
+  "native before": "0 1",
+  "first start": "200 1",
+  "second start": "200 1",
+  "native after": [
+   "0 1",
+   "0 1",
+   "0 1",
+   "0 2",
+   "0 2",
+   "0 1"
+  ],
+  "after the change": [
+   "200 1",
+   "200 1",
+   "200 1",
+   "200 2",
+   "200 2",
+   "200 1"
+  ],
+  "lockfile": "equal",
+  "lockfile at the end": "equal",
+  "writes": [],
+  "verdicts": [
+   "as native",
+   "as native",
+   "as native",
+   "as native",
+   "as native",
+   "as native",
+   "as native",
+   "as native"
+  ]
+ },
+ {
+  "number": 21,
+  "case": "a member nobody uses arrives in members and goes again",
+  "note": "",
+  "way": "interface",
+  "native before": "0 1",
+  "first start": "200 1",
+  "second start": "200 1",
+  "native after": [
+   "0 1",
+   "0 1",
+   "0 1",
+   "0 2",
+   "0 2",
+   "0 1"
+  ],
+  "after the change": [
+   "200 1",
+   "200 1",
+   "200 1",
+   "200 2",
+   "200 2",
+   "200 1"
+  ],
+  "lockfile": "equal",
+  "lockfile at the end": "equal",
+  "writes": [],
+  "verdicts": [
+   "as native",
+   "as native",
+   "as native",
+   "as native",
+   "as native",
+   "as native",
+   "as native",
+   "as native"
+  ]
+ },
+ {
+  "number": 22,
+  "case": "a member nobody uses arrives in members and goes again, written through the interface",
+  "note": "",
+  "way": "interface",
+  "native before": "0 1",
+  "first start": "200 1",
+  "second start": "200 1",
+  "native after": [
+   "0 1",
+   "0 1",
+   "0 1",
+   "0 2",
+   "0 2",
+   "0 1"
+  ],
+  "after the change": [
+   "200 1",
+   "200 1",
+   "200 1",
+   "200 2",
+   "200 2",
+   "200 1"
+  ],
+  "lockfile": "equal",
+  "lockfile at the end": "equal",
+  "writes": [
+   "200",
+   "200",
+   "200",
+   "200",
+   "200",
+   "200"
+  ],
+  "verdicts": [
+   "as native",
+   "as native",
+   "as native",
+   "as native",
+   "as native",
+   "as native",
+   "as native",
+   "as native"
+  ]
+ },
+ {
+  "number": 23,
+  "case": "a folder arrives below a glob and goes again",
+  "note": "no manifest that was there changes",
+  "way": "plain",
+  "native before": "0 1",
+  "first start": "500 diagnostic: error: failed to load manifest for workspace member `/srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83",
+  "second start": "500 diagnostic: error: failed to load manifest for workspace member `/srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83",
+  "native after": [
+   "101 error: error: failed to load manifest for workspace member `/srv/az5-runner/.az5-runner/tmp/b2aa3",
+   "0 1",
+   "0 2",
+   "0 2",
+   "0 1"
+  ],
+  "after the change": [
+   "500 diagnostic: error: failed to load manifest for workspace member `/srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83",
+   "500 diagnostic: error: failed to load manifest for workspace member `/srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83",
+   "500 diagnostic: error: failed to load manifest for workspace member `/srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83",
+   "500 diagnostic: error: failed to load manifest for workspace member `/srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83",
+   "500 diagnostic: error: failed to load manifest for workspace member `/srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83"
+  ],
+  "lockfile": "missing",
+  "lockfile at the end": "missing",
+  "writes": [],
+  "verdicts": [
+   "DIFFERENT",
+   "DIFFERENT",
+   "fails as native",
+   "DIFFERENT",
+   "DIFFERENT",
+   "DIFFERENT",
+   "DIFFERENT"
+  ]
+ },
+ {
+  "number": 23,
+  "case": "a folder arrives below a glob and goes again",
+  "note": "no manifest that was there changes",
+  "way": "interface",
+  "native before": "0 1",
+  "first start": "500 diagnostic: rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a",
+  "second start": "500 diagnostic: rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a",
+  "native after": [
+   "101 error: error: failed to load manifest for workspace member `/srv/az5-runner/.az5-runner/tmp/b2aa3",
+   "0 1",
+   "0 2",
+   "0 2",
+   "0 1"
+  ],
+  "after the change": [
+   "500 diagnostic: rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a",
+   "500 diagnostic: rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a",
+   "500 diagnostic: rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a",
+   "500 diagnostic: rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a",
+   "500 diagnostic: rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a"
+  ],
+  "lockfile": "missing",
+  "lockfile at the end": "missing",
+  "writes": [],
+  "verdicts": [
+   "DIFFERENT",
+   "DIFFERENT",
+   "fails as native",
+   "DIFFERENT",
+   "DIFFERENT",
+   "DIFFERENT",
+   "DIFFERENT"
+  ]
+ },
+ {
+  "number": 24,
+  "case": "a member changes its version, another its, then features",
+  "note": "",
+  "way": "plain",
+  "native before": "0 1",
+  "first start": "200 1",
+  "second start": "200 1",
+  "native after": [
+   "0 1",
+   "0 1",
+   "0 1",
+   "0 10"
+  ],
+  "after the change": [
+   "200 1",
+   "200 1",
+   "200 1",
+   "200 10"
+  ],
+  "lockfile": "equal",
+  "lockfile at the end": "equal",
+  "writes": [],
+  "verdicts": [
+   "as native",
+   "as native",
+   "as native",
+   "as native",
+   "as native",
+   "as native"
+  ]
+ },
+ {
+  "number": 24,
+  "case": "a member changes its version, another its, then features",
+  "note": "",
+  "way": "interface",
+  "native before": "0 1",
+  "first start": "200 1",
+  "second start": "200 1",
+  "native after": [
+   "0 1",
+   "0 1",
+   "0 1",
+   "0 10"
+  ],
+  "after the change": [
+   "200 1",
+   "200 1",
+   "200 1",
+   "200 10"
+  ],
+  "lockfile": "equal",
+  "lockfile at the end": "equal",
+  "writes": [],
+  "verdicts": [
+   "as native",
+   "as native",
+   "as native",
+   "as native",
+   "as native",
+   "as native"
+  ]
+ },
+ {
+  "number": 25,
+  "case": "members with crates from the registry, one of them used by nobody",
+  "note": "the first change takes the crate of the member nobody uses out of the lockfile",
+  "way": "plain",
+  "native before": "0 1001",
+  "first start": "200 1001",
+  "second start": "200 1001",
+  "native after": [
+   "0 1001",
+   "0 1002"
+  ],
+  "after the change": [
+   "200 1001",
+   "200 1002"
+  ],
+  "lockfile": "equal",
+  "lockfile at the end": "equal",
+  "writes": [],
+  "verdicts": [
+   "as native",
+   "as native",
+   "as native",
+   "as native"
+  ]
+ },
+ {
+  "number": 25,
+  "case": "members with crates from the registry, one of them used by nobody",
+  "note": "the first change takes the crate of the member nobody uses out of the lockfile",
+  "way": "interface",
+  "native before": "0 1001",
+  "first start": "200 1001",
+  "second start": "200 1001",
+  "native after": [
+   "0 1001",
+   "0 1002"
+  ],
+  "after the change": [
+   "200 1001",
+   "200 1002"
+  ],
+  "lockfile": "equal",
+  "lockfile at the end": "equal",
+  "writes": [],
+  "verdicts": [
+   "as native",
+   "as native",
+   "as native",
+   "as native"
+  ]
+ },
+ {
+  "number": 26,
+  "case": "RUSTFLAGS reach a member",
+  "note": "",
+  "way": "plain",
+  "native before": "0 100 true",
+  "first start": "200 100 true",
+  "second start": "200 100 true",
+  "native after": [
+   "0 200 true"
+  ],
+  "after the change": [
+   "200 200 true"
+  ],
+  "lockfile": "equal",
+  "lockfile at the end": "equal",
+  "writes": [],
+  "verdicts": [
+   "as native",
+   "as native",
+   "as native"
+  ]
+ },
+ {
+  "number": 27,
+  "case": "[env] of the configuration reaches a member",
+  "note": "",
+  "way": "plain",
+  "native before": "0 first",
+  "first start": "200 first",
+  "second start": "200 first",
+  "native after": [
+   "0 second"
+  ],
+  "after the change": [
+   "200 second"
+  ],
+  "lockfile": "equal",
+  "lockfile at the end": "equal",
+  "writes": [],
+  "verdicts": [
+   "as native",
+   "as native",
+   "as native"
+  ]
+ },
+ {
+  "number": 28,
+  "case": "[lints] of the page do not reach a member",
+  "note": "",
+  "way": "plain",
+  "native before": "0 1",
+  "first start": "200 1",
+  "second start": "200 1",
+  "native after": [
+   "0 2"
+  ],
+  "after the change": [
+   "200 2"
+  ],
+  "lockfile": "equal",
+  "lockfile at the end": "equal",
+  "writes": [],
+  "verdicts": [
+   "as native",
+   "as native",
+   "as native"
+  ]
+ },
+ {
+  "number": 28,
+  "case": "[lints] of the page do not reach a member",
+  "note": "",
+  "way": "interface",
+  "native before": "0 1",
+  "first start": "200 1",
+  "second start": "200 1",
+  "native after": [
+   "0 2"
+  ],
+  "after the change": [
+   "200 2"
+  ],
+  "lockfile": "equal",
+  "lockfile at the end": "equal",
+  "writes": [],
+  "verdicts": [
+   "as native",
+   "as native",
+   "as native"
+  ]
+ },
+ {
+  "number": 29,
+  "case": "[patch] at the root of a workspace",
+  "note": "",
+  "way": "plain",
+  "native before": "0 1",
+  "first start": "501 unsupported: Cargo.toml names `patch`, and a package that [patch] or [replace] takes from another place is not supported ye",
+  "second start": "501 unsupported: Cargo.toml names `patch`, and a package that [patch] or [replace] takes from another place is not supported ye",
+  "native after": [
+   "0 2"
+  ],
+  "after the change": [
+   "501 unsupported: Cargo.toml names `patch`, and a package that [patch] or [replace] takes from another place is not supported ye"
+  ],
+  "lockfile": "missing",
+  "lockfile at the end": "missing",
+  "writes": [],
+  "verdicts": [
+   "refused",
+   "refused",
+   "refused"
+  ]
+ },
+ {
+  "number": 29,
+  "case": "[patch] at the root of a workspace",
+  "note": "",
+  "way": "interface",
+  "native before": "0 1",
+  "first start": "501 unsupported: Cargo.toml names `patch`, and a package that [patch] or [replace] takes from another place is not supported ye",
+  "second start": "501 unsupported: Cargo.toml names `patch`, and a package that [patch] or [replace] takes from another place is not supported ye",
+  "native after": [
+   "0 2"
+  ],
+  "after the change": [
+   "501 unsupported: Cargo.toml names `patch`, and a package that [patch] or [replace] takes from another place is not supported ye"
+  ],
+  "lockfile": "missing",
+  "lockfile at the end": "missing",
+  "writes": [],
+  "verdicts": [
+   "refused",
+   "refused",
+   "refused"
+  ]
+ },
+ {
+  "number": 30,
+  "case": "a member below a name with a dot",
+  "note": "",
+  "way": "plain",
+  "native before": "0 1",
+  "first start": "200 1",
+  "second start": "200 1",
+  "native after": [
+   "0 2"
+  ],
+  "after the change": [
+   "200 2"
+  ],
+  "lockfile": "equal",
+  "lockfile at the end": "equal",
+  "writes": [],
+  "verdicts": [
+   "as native",
+   "as native",
+   "as native"
+  ]
+ },
+ {
+  "number": 30,
+  "case": "a member below a name with a dot",
+  "note": "",
+  "way": "interface",
+  "native before": "0 1",
+  "first start": "501 unsupported: a local library lies below a name that starts with a dot, which the interface for programs does not reach",
+  "second start": "501 unsupported: a local library lies below a name that starts with a dot, which the interface for programs does not reach",
+  "native after": [
+   "0 2"
+  ],
+  "after the change": [
+   "501 unsupported: a local library lies below a name that starts with a dot, which the interface for programs does not reach"
+  ],
+  "lockfile": "missing",
+  "lockfile at the end": "missing",
+  "writes": [],
+  "verdicts": [
+   "refused",
+   "refused",
+   "refused"
+  ]
+ },
+ {
+  "number": 31,
+  "case": "a member through a link inside",
+  "note": "",
+  "way": "plain",
+  "native before": "0 1",
+  "first start": "501 unsupported: a local library reached through a link is not supported yet",
+  "second start": "501 unsupported: a local library reached through a link is not supported yet",
+  "native after": [
+   "0 2"
+  ],
+  "after the change": [
+   "501 unsupported: a local library reached through a link is not supported yet"
+  ],
+  "lockfile": "missing",
+  "lockfile at the end": "missing",
+  "writes": [],
+  "verdicts": [
+   "refused",
+   "refused",
+   "refused"
+  ]
+ },
+ {
+  "number": 31,
+  "case": "a member through a link inside",
+  "note": "",
+  "way": "interface",
+  "native before": "0 1",
+  "first start": "501 unsupported: a local library reached through a link is not supported yet",
+  "second start": "501 unsupported: a local library reached through a link is not supported yet",
+  "native after": [
+   "0 2"
+  ],
+  "after the change": [
+   "501 unsupported: a local library reached through a link is not supported yet"
+  ],
+  "lockfile": "missing",
+  "lockfile at the end": "missing",
+  "writes": [],
+  "verdicts": [
+   "refused",
+   "refused",
+   "refused"
+  ]
+ },
+ {
+  "number": 32,
+  "case": "a member through a link to the outside",
+  "note": "",
+  "way": "plain",
+  "native before": "0 1",
+  "first start": "501 unsupported: a path dependency leads outside the served folder",
+  "second start": "501 unsupported: a path dependency leads outside the served folder",
+  "native after": [
+   "0 2"
+  ],
+  "after the change": [
+   "501 unsupported: a path dependency leads outside the served folder"
+  ],
+  "lockfile": "missing",
+  "lockfile at the end": "missing",
+  "writes": [],
+  "verdicts": [
+   "refused",
+   "refused",
+   "refused"
+  ]
+ },
+ {
+  "number": 32,
+  "case": "a member through a link to the outside",
+  "note": "",
+  "way": "interface",
+  "native before": "0 1",
+  "first start": "501 unsupported: a path dependency leads outside the served folder",
+  "second start": "501 unsupported: a path dependency leads outside the served folder",
+  "native after": [
+   "0 2"
+  ],
+  "after the change": [
+   "501 unsupported: a path dependency leads outside the served folder"
+  ],
+  "lockfile": "missing",
+  "lockfile at the end": "missing",
+  "writes": [],
+  "verdicts": [
+   "refused",
+   "refused",
+   "refused"
+  ]
+ },
+ {
+  "number": 33,
+  "case": "a member outside the served folder",
+  "note": "",
+  "way": "plain",
+  "native before": "101 error: error: workspace member `<tmp>/",
+  "first start": "501 unsupported: a manifest names a workspace or a member outside the served folder",
+  "second start": "501 unsupported: a manifest names a workspace or a member outside the served folder",
+  "native after": [
+   "101 error: error: workspace member `<tmp>/"
+  ],
+  "after the change": [
+   "501 unsupported: a manifest names a workspace or a member outside the served folder"
+  ],
+  "lockfile": "equal",
+  "lockfile at the end": "equal",
+  "writes": [],
+  "verdicts": [
+   "refused",
+   "refused",
+   "refused"
+  ]
+ },
+ {
+  "number": 33,
+  "case": "a member outside the served folder",
+  "note": "",
+  "way": "interface",
+  "native before": "101 error: error: workspace member `<tmp>/",
+  "first start": "501 unsupported: a manifest names a workspace or a member outside the served folder",
+  "second start": "501 unsupported: a manifest names a workspace or a member outside the served folder",
+  "native after": [
+   "101 error: error: workspace member `<tmp>/"
+  ],
+  "after the change": [
+   "501 unsupported: a manifest names a workspace or a member outside the served folder"
+  ],
+  "lockfile": "equal",
+  "lockfile at the end": "equal",
+  "writes": [],
+  "verdicts": [
+   "refused",
+   "refused",
+   "refused"
+  ]
+ },
+ {
+  "number": 34,
+  "case": "the manifest of a member is a named pipe",
+  "note": "",
+  "way": "plain",
+  "native before": "not run",
+  "first start": "501 unsupported: the Cargo.toml of a path dependency is not a regular file",
+  "second start": "501 unsupported: the Cargo.toml of a path dependency is not a regular file",
+  "native after": [
+   "not run"
+  ],
+  "after the change": [
+   "501 unsupported: the Cargo.toml of a path dependency is not a regular file"
+  ],
+  "lockfile": "equal",
+  "lockfile at the end": "equal",
+  "writes": [],
+  "verdicts": [
+   "refused",
+   "refused",
+   "refused"
+  ]
+ },
+ {
+  "number": 34,
+  "case": "the manifest of a member is a named pipe",
+  "note": "",
+  "way": "interface",
+  "native before": "not run",
+  "first start": "501 unsupported: the Cargo.toml of a path dependency is not a regular file",
+  "second start": "501 unsupported: the Cargo.toml of a path dependency is not a regular file",
+  "native after": [
+   "not run"
+  ],
+  "after the change": [
+   "501 unsupported: the Cargo.toml of a path dependency is not a regular file"
+  ],
+  "lockfile": "equal",
+  "lockfile at the end": "equal",
+  "writes": [],
+  "verdicts": [
+   "refused",
+   "refused",
+   "refused"
+  ]
+ },
+ {
+  "number": 35,
+  "case": "the manifest of a member is too large",
+  "note": "",
+  "way": "plain",
+  "native before": "0 1",
+  "first start": "200 1",
+  "second start": "200 1",
+  "native after": [
+   "0 2"
+  ],
+  "after the change": [
+   "200 2"
+  ],
+  "lockfile": "equal",
+  "lockfile at the end": "equal",
+  "writes": [],
+  "verdicts": [
+   "as native",
+   "as native",
+   "as native"
+  ]
+ },
+ {
+  "number": 35,
+  "case": "the manifest of a member is too large",
+  "note": "",
+  "way": "interface",
+  "native before": "0 1",
+  "first start": "200 1",
+  "second start": "200 1",
+  "native after": [
+   "0 2"
+  ],
+  "after the change": [
+   "200 2"
+  ],
+  "lockfile": "equal",
+  "lockfile at the end": "equal",
+  "writes": [],
+  "verdicts": [
+   "as native",
+   "as native",
+   "as native"
+  ]
+ },
+ {
+  "number": 36,
+  "case": "a glob meets a file and a folder without a manifest",
+  "note": "",
+  "way": "plain",
+  "native before": "101 error: error: failed to load manifest for workspace member `/srv/az5-runner/.az5-runner/tmp/b2aa3",
+  "first start": "500 diagnostic: error: failed to load manifest for workspace member `/srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83",
+  "second start": "500 diagnostic: error: failed to load manifest for workspace member `/srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83",
+  "native after": [
+   "101 error: error: failed to load manifest for workspace member `/srv/az5-runner/.az5-runner/tmp/b2aa3"
+  ],
+  "after the change": [
+   "500 diagnostic: error: failed to load manifest for workspace member `/srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83"
+  ],
+  "lockfile": "equal",
+  "lockfile at the end": "equal",
+  "writes": [],
+  "verdicts": [
+   "fails as native",
+   "fails as native",
+   "fails as native"
+  ]
+ },
+ {
+  "number": 36,
+  "case": "a glob meets a file and a folder without a manifest",
+  "note": "",
+  "way": "interface",
+  "native before": "101 error: error: failed to load manifest for workspace member `/srv/az5-runner/.az5-runner/tmp/b2aa3",
+  "first start": "500 diagnostic: rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a",
+  "second start": "500 diagnostic: rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a",
+  "native after": [
+   "101 error: error: failed to load manifest for workspace member `/srv/az5-runner/.az5-runner/tmp/b2aa3"
+  ],
+  "after the change": [
+   "500 diagnostic: rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a"
+  ],
+  "lockfile": "equal",
+  "lockfile at the end": "equal",
+  "writes": [],
+  "verdicts": [
+   "fails as native",
+   "fails as native",
+   "fails as native"
+  ]
+ },
+ {
+  "number": 37,
+  "case": "two members with one package name",
+  "note": "",
+  "way": "plain",
+  "native before": "101 error: error: two packages named `a` in this workspace:",
+  "first start": "500 diagnostic: error: two packages named `a` in this workspace:",
+  "second start": "500 diagnostic: error: two packages named `a` in this workspace:",
+  "native after": [
+   "101 error: error: two packages named `a` in this workspace:"
+  ],
+  "after the change": [
+   "500 diagnostic: error: two packages named `a` in this workspace:"
+  ],
+  "lockfile": "equal",
+  "lockfile at the end": "equal",
+  "writes": [],
+  "verdicts": [
+   "fails as native",
+   "fails as native",
+   "fails as native"
+  ]
+ },
+ {
+  "number": 37,
+  "case": "two members with one package name",
+  "note": "",
+  "way": "interface",
+  "native before": "101 error: error: two packages named `a` in this workspace:",
+  "first start": "500 diagnostic: rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a",
+  "second start": "500 diagnostic: rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a",
+  "native after": [
+   "101 error: error: two packages named `a` in this workspace:"
+  ],
+  "after the change": [
+   "500 diagnostic: rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a"
+  ],
+  "lockfile": "equal",
+  "lockfile at the end": "equal",
+  "writes": [],
+  "verdicts": [
+   "fails as native",
+   "fails as native",
+   "fails as native"
+  ]
+ },
+ {
+  "number": 38,
+  "case": "a workspace without a package at its root",
+  "note": "",
+  "way": "plain",
+  "native before": "101 error: error: a bin target must be available for `cargo run`",
+  "first start": "501 unsupported: Cargo.toml has no [package], and a workspace without a package at its root is not supported yet",
+  "second start": "501 unsupported: Cargo.toml has no [package], and a workspace without a package at its root is not supported yet",
+  "native after": [
+   "101 error: error: a bin target must be available for `cargo run`"
+  ],
+  "after the change": [
+   "501 unsupported: Cargo.toml has no [package], and a workspace without a package at its root is not supported yet"
+  ],
+  "lockfile": "none natively",
+  "lockfile at the end": "none natively",
+  "writes": [],
+  "verdicts": [
+   "refused",
+   "refused",
+   "refused"
+  ]
+ },
+ {
+  "number": 38,
+  "case": "a workspace without a package at its root",
+  "note": "",
+  "way": "interface",
+  "native before": "101 error: error: a bin target must be available for `cargo run`",
+  "first start": "501 unsupported: Cargo.toml has no [package], and a workspace without a package at its root is not supported yet",
+  "second start": "501 unsupported: Cargo.toml has no [package], and a workspace without a package at its root is not supported yet",
+  "native after": [
+   "101 error: error: a bin target must be available for `cargo run`"
+  ],
+  "after the change": [
+   "501 unsupported: Cargo.toml has no [package], and a workspace without a package at its root is not supported yet"
+  ],
+  "lockfile": "none natively",
+  "lockfile at the end": "none natively",
+  "writes": [],
+  "verdicts": [
+   "refused",
+   "refused",
+   "refused"
+  ]
+ },
+ {
+  "number": 39,
+  "case": "the served folder is a member of a workspace above",
+  "note": "lockfile and profile lie above the served folder",
+  "way": "plain",
+  "native before": "0 1",
+  "first start": "501 unsupported: a path dependency leads outside the served folder",
+  "second start": "501 unsupported: a path dependency leads outside the served folder",
+  "native after": [
+   "0 2"
+  ],
+  "after the change": [
+   "501 unsupported: a path dependency leads outside the served folder"
+  ],
+  "lockfile": "missing",
+  "lockfile at the end": "missing",
+  "writes": [],
+  "verdicts": [
+   "refused",
+   "refused",
+   "refused"
+  ]
+ },
+ {
+  "number": 39,
+  "case": "the served folder is a member of a workspace above",
+  "note": "lockfile and profile lie above the served folder",
+  "way": "interface",
+  "native before": "0 1",
+  "first start": "501 unsupported: a path dependency leads outside the served folder",
+  "second start": "501 unsupported: a path dependency leads outside the served folder",
+  "native after": [
+   "0 2"
+  ],
+  "after the change": [
+   "501 unsupported: a path dependency leads outside the served folder"
+  ],
+  "lockfile": "missing",
+  "lockfile at the end": "missing",
+  "writes": [],
+  "verdicts": [
+   "refused",
+   "refused",
+   "refused"
+  ]
+ },
+ {
+  "number": 40,
+  "case": "a member below a name with a dot is written through the interface",
+  "note": "",
+  "way": "interface",
+  "native before": "0 1",
+  "first start": "200 1",
+  "second start": "200 1",
+  "native after": [
+   "0 1",
+   "0 1",
+   "0 1",
+   "0 2"
+  ],
+  "after the change": [
+   "200 1",
+   "200 1",
+   "501 unsupported: a local library lies below a name that starts with a dot, which the interface for programs does not reach",
+   "501 unsupported: a local library lies below a name that starts with a dot, which the interface for programs does not reach"
+  ],
+  "lockfile": "equal",
+  "lockfile at the end": "other bytes",
+  "writes": [
+   "403 {\"error\":{\"kind\":\"denied\",\"message\":\".u/Cargo.toml is not a file this server may touch\"}}",
+   "403 {\"error\":{\"kind\":\"denied\",\"message\":\".u/src/lib.rs is not a file this server may touch\"}}",
+   "200",
+   "200"
+  ],
+  "verdicts": [
+   "as native",
+   "as native",
+   "as native",
+   "as native",
+   "refused",
+   "refused"
+  ]
+ },
+ {
+  "number": 41,
+  "case": "a member that names its workspace and depends on the page in a circle",
+  "note": "cargo refuses the circle",
+  "way": "plain",
+  "native before": "101 error: error: cyclic package dependency: package `a v0.1.0 (/srv/az5-runner/.az5-runner/tmp/b2aa3",
+  "first start": "500 diagnostic: rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a",
+  "second start": "500 diagnostic: rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a",
+  "native after": [
+   "101 error: error: cyclic package dependency: package `a v0.1.0 (/srv/az5-runner/.az5-runner/tmp/b2aa3"
+  ],
+  "after the change": [
+   "500 diagnostic: rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a"
+  ],
+  "lockfile": "equal",
+  "lockfile at the end": "equal",
+  "writes": [],
+  "verdicts": [
+   "fails as native",
+   "fails as native",
+   "fails as native"
+  ]
+ },
+ {
+  "number": 41,
+  "case": "a member that names its workspace and depends on the page in a circle",
+  "note": "cargo refuses the circle",
+  "way": "interface",
+  "native before": "101 error: error: cyclic package dependency: package `a v0.1.0 (/srv/az5-runner/.az5-runner/tmp/b2aa3",
+  "first start": "500 diagnostic: rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a",
+  "second start": "500 diagnostic: rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a",
+  "native after": [
+   "101 error: error: cyclic package dependency: package `a v0.1.0 (/srv/az5-runner/.az5-runner/tmp/b2aa3"
+  ],
+  "after the change": [
+   "500 diagnostic: rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a"
+  ],
+  "lockfile": "equal",
+  "lockfile at the end": "equal",
+  "writes": [],
+  "verdicts": [
+   "fails as native",
+   "fails as native",
+   "fails as native"
+  ]
+ }
+]
