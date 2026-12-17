@@ -23932,3 +23932,53 @@ fn tangle_a_crate_named_for_another_target_with_a_crate_of_its_own_leaves_the_lo
     }
     .held();
 }
+
+#[test]
+fn tangle_an_edge_between_two_libraries_the_page_keeps_using_leaves_the_lockfile() {
+    Tangle {
+        name: "39",
+        files: &[
+            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\na = { path = \"a\" }\nc = { path = \"c\" }\n"),
+            ("index.rs", "pub fn run() -> String {\n    format!(\"{} {}\", a::value(), c::value())\n}\n"),
+            ("src/main.rs", Tangle::MAIN),
+            ("rust-toolchain.toml", "[toolchain]\nchannel = \"nightly-2026-11-14\"\n"),
+            ("a/Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[dependencies]\nc = { path = \"../c\" }\n"),
+            ("a/src/lib.rs", "pub fn value() -> i32 {\n    c::value() + 10\n}\n"),
+            ("c/Cargo.toml", "[package]\nname = \"c\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n"),
+            ("c/src/lib.rs", Tangle::VALUE),
+        ],
+        changes: &[
+            ("a/src/lib.rs", "pub fn value() -> i32 {\n    10\n}\n"),
+            ("a/Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n"),
+        ],
+        settings: &[],
+        ways: &[("plain", None), ("interface", None)],
+        apple: &[],
+    }
+    .held();
+}
+
+#[test]
+fn tangle_an_optional_edge_named_for_a_target_leaves_the_lockfile_with_its_feature() {
+    Tangle {
+        name: "40",
+        files: &[
+            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\na = { path = \"a\", features = [\"extra\"] }\nc = { path = \"c\" }\n"),
+            ("index.rs", "pub fn run() -> String {\n    format!(\"{} {}\", a::value(), c::value())\n}\n"),
+            ("src/main.rs", Tangle::MAIN),
+            ("rust-toolchain.toml", "[toolchain]\nchannel = \"nightly-2026-11-14\"\n"),
+            ("a/Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[target.'cfg(unix)'.dependencies]\nc = { path = \"../c\", optional = true }\n\n[features]\nextra = [\"dep:c\"]\n"),
+            ("a/src/lib.rs", "#[cfg(feature = \"extra\")]\npub fn value() -> i32 {\n    c::value() + 10\n}\n\n#[cfg(not(feature = \"extra\"))]\npub fn value() -> i32 {\n    0\n}\n"),
+            ("c/Cargo.toml", "[package]\nname = \"c\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n"),
+            ("c/src/lib.rs", Tangle::VALUE),
+        ],
+        changes: &[(
+            "Cargo.toml",
+            "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\na = { path = \"a\" }\nc = { path = \"c\" }\n",
+        )],
+        settings: &[],
+        ways: &[("plain", None), ("interface", None)],
+        apple: &[],
+    }
+    .held();
+}
