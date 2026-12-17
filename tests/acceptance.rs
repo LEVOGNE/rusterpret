@@ -19765,7 +19765,9 @@ fn every_accepted_flag_for_the_compiler_answers_as_cargo_run_with_it_and_without
     let denying = "#![deny(dead_code)]\n\nfn unused() -> i32 {\n    2\n}\n\npub fn run() -> i32 {\n    mylib::value()\n}\n";
     let checked =
         "pub fn run() -> i32 {\n    (if cfg!(fast) { 100 } else { 0 }) + mylib::value()\n}\n";
-    let cases: [(&str, &str, &str); 8] = [
+    let cases: [(&str, &str, &str); 10] = [
+        ("warn", unused, "[\"-W\", \"dead_code\"]"),
+        ("force-warn", denying, "[\"--force-warn\", \"dead_code\"]"),
         ("overflow", overflow, "[\"-C\", \"overflow-checks=off\"]"),
         ("overflow-on", overflow, "[\"-C\", \"overflow-checks=on\"]"),
         (
