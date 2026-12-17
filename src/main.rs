@@ -14327,6 +14327,14 @@ impl Crates {
                 if !Graph::plain(named) || folders.iter().any(|known| known == named) {
                     continue;
                 }
+                if Graph::hidden(
+                    &ground.join(named),
+                    &(ground.clone(), ground.clone()),
+                    self.bare,
+                ) {
+                    findings.push(String::from(Graph::DOTTED));
+                    continue;
+                }
                 if Self::taken(&scratch, &ground, named, &mut findings).map_err(unwritten)? {
                     folders.push(named.to_path_buf());
                 }
@@ -14744,21 +14752,6 @@ impl Crates {
             .owning(&real, &ground, &unbuilt, serial)
             .unwrap_or(mark);
         let failed = |trouble: Trouble, report: String| Built::failed(mark, trouble, report);
-        let grounds = (ground.clone(), ground.clone());
-        let hidden = unbuilt.iter().any(|folder| {
-            let place = ground.join(folder);
-            Graph::hidden(
-                &fs::canonicalize(&place).unwrap_or(place),
-                &grounds,
-                self.bare,
-            )
-        });
-        if hidden {
-            return failed(
-                Trouble::Unsupported,
-                Self::refusal(&[String::from(Graph::DOTTED)]),
-            );
-        }
         let mut files: Vec<(PathBuf, Vec<u8>)> = vec![
             (PathBuf::from(Self::MANIFEST), inputs.manifest.clone()),
             (PathBuf::from(Self::LOCK), lock.clone()),

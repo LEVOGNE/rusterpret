@@ -23894,6 +23894,9 @@ fn a_library_named_for_another_target_passes_the_checks_of_one_that_is_built() {
         ("large", "w"),
         ("absolute", "ABSOLUTE/w"),
         ("workspace", "w"),
+        ("dot-pipe", ".w"),
+        ("link-to-dot", "w"),
+        ("dot-link-nowhere", ".w"),
     ];
     let mut seen = Vec::new();
     for (case, path) in forms {
@@ -23941,6 +23944,19 @@ fn a_library_named_for_another_target_passes_the_checks_of_one_that_is_built() {
                         );
                         fs::write(within.join("Cargo.toml"), text).expect("the large manifest");
                     }
+                    "dot-pipe" => {
+                        fs::rename(&within, project.site.join(".w")).expect("the dot name");
+                        fs::remove_file(project.site.join(".w/Cargo.toml")).expect("removed");
+                        Orphan::pipe(&project.site.join(".w/Cargo.toml"));
+                    }
+                    "link-to-dot" => {
+                        fs::rename(&within, project.site.join(".v")).expect("the dot name");
+                        symlink(".v", &within).expect("a link to the dot name");
+                    }
+                    "dot-link-nowhere" => {
+                        fs::remove_dir_all(&within).expect("the library removed");
+                        symlink("nowhere", project.site.join(".w")).expect("a link to nothing");
+                    }
                     "workspace" => {
                         let text = format!("{}\n[workspace]\n", Tangle::library("w"));
                         fs::write(within.join("Cargo.toml"), text).expect("a workspace");
@@ -23948,7 +23964,13 @@ fn a_library_named_for_another_target_passes_the_checks_of_one_that_is_built() {
                     _ => {}
                 }
                 let live = project.serve(options, &Project::TOKEN);
+                let began = Instant::now();
                 let reply = live.get("/");
+                assert!(
+                    began.elapsed() < Duration::from_secs(20),
+                    "{case} {way} {kind}: the answer took {:?}",
+                    began.elapsed()
+                );
                 let first = reply
                     .body
                     .lines()
@@ -23983,12 +24005,21 @@ fn a_library_named_for_another_target_passes_the_checks_of_one_that_is_built() {
         ("workspace plain", 200),
         ("absolute plain", 200),
         ("absolute interface", 501),
+        ("dot-pipe interface", 501),
+        ("link-to-dot interface", 501),
+        ("dot-link-nowhere interface", 501),
     ] {
         assert!(
             seen.contains(&format!("{case}: ({status},")),
             "{case} is expected to answer {status}\n{seen}"
         );
     }
+    assert!(
+        seen.contains(
+            "dot-pipe interface: (501, \"a local library lies below a name that starts with a dot"
+        ),
+        "{seen}"
+    );
     for reason in [
         "lies below a name that starts with a dot",
         "reached through a link",
@@ -23998,6 +24029,80 @@ fn a_library_named_for_another_target_passes_the_checks_of_one_that_is_built() {
     ] {
         assert!(seen.contains(reason), "{reason}\n{seen}");
     }
+}
+
+#[test]
+fn tangle_a_crate_named_for_another_target_with_a_crate_of_its_own_leaves_the_lockfile_when_it_goes()
+ {
+    Tangle {
+        name: "38",
+        files: &[
+            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\na = { path = \"a\" }\n\n[target.'cfg(windows)'.dependencies]\nrusterpret-test-outer = \"0.1\"\n"),
+            ("index.rs", Tangle::ASKING),
+            ("src/main.rs", Tangle::MAIN),
+            ("rust-toolchain.toml", "[toolchain]\nchannel = \"nightly-2026-11-14\"\n"),
+            ("a/Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n"),
+            ("a/src/lib.rs", Tangle::VALUE),
+        ],
+        changes: &[
+            ("a/src/lib.rs", "pub fn value() -> i32 {\n    2\n}\n"),
+            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\na = { path = \"a\" }\n"),
+        ],
+        settings: &[],
+        ways: &[("plain", None), ("interface", None)],
+        apple: &[],
+    }
+    .held();
+}
+
+#[test]
+fn tangle_an_edge_between_two_libraries_the_page_keeps_using_leaves_the_lockfile() {
+    Tangle {
+        name: "39",
+        files: &[
+            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\na = { path = \"a\" }\nc = { path = \"c\" }\n"),
+            ("index.rs", "pub fn run() -> String {\n    format!(\"{} {}\", a::value(), c::value())\n}\n"),
+            ("src/main.rs", Tangle::MAIN),
+            ("rust-toolchain.toml", "[toolchain]\nchannel = \"nightly-2026-11-14\"\n"),
+            ("a/Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[dependencies]\nc = { path = \"../c\" }\n"),
+            ("a/src/lib.rs", "pub fn value() -> i32 {\n    c::value() + 10\n}\n"),
+            ("c/Cargo.toml", "[package]\nname = \"c\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n"),
+            ("c/src/lib.rs", Tangle::VALUE),
+        ],
+        changes: &[
+            ("a/src/lib.rs", "pub fn value() -> i32 {\n    10\n}\n"),
+            ("a/Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n"),
+        ],
+        settings: &[],
+        ways: &[("plain", None), ("interface", None)],
+        apple: &[],
+    }
+    .held();
+}
+
+#[test]
+fn tangle_an_optional_edge_named_for_a_target_leaves_the_lockfile_with_its_feature() {
+    Tangle {
+        name: "40",
+        files: &[
+            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\na = { path = \"a\", features = [\"extra\"] }\nc = { path = \"c\" }\n"),
+            ("index.rs", "pub fn run() -> String {\n    format!(\"{} {}\", a::value(), c::value())\n}\n"),
+            ("src/main.rs", Tangle::MAIN),
+            ("rust-toolchain.toml", "[toolchain]\nchannel = \"nightly-2026-11-14\"\n"),
+            ("a/Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[target.'cfg(unix)'.dependencies]\nc = { path = \"../c\", optional = true }\n\n[features]\nextra = [\"dep:c\"]\n"),
+            ("a/src/lib.rs", "#[cfg(feature = \"extra\")]\npub fn value() -> i32 {\n    c::value() + 10\n}\n\n#[cfg(not(feature = \"extra\"))]\npub fn value() -> i32 {\n    0\n}\n"),
+            ("c/Cargo.toml", "[package]\nname = \"c\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n"),
+            ("c/src/lib.rs", Tangle::VALUE),
+        ],
+        changes: &[(
+            "Cargo.toml",
+            "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\na = { path = \"a\" }\nc = { path = \"c\" }\n",
+        )],
+        settings: &[],
+        ways: &[("plain", None), ("interface", None)],
+        apple: &[],
+    }
+    .held();
 }
 
 #[test]
