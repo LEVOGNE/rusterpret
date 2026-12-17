@@ -1,0 +1,60 @@
+{
+  "reload": [
+    {
+      "name": "before",
+      "status": 200,
+      "body": "42",
+      "pid_before": 21507,
+      "pid_after": 21507
+    },
+    {
+      "name": "after",
+      "status": 200,
+      "body": "48",
+      "pid_before": 21507,
+      "pid_after": 21507
+    }
+  ],
+  "cfg": {
+    "native_exit": 0,
+    "native_stdout": "true",
+    "native_stderr": "warning: unexpected `cfg` condition name: `fast`\n --> index.rs:1:45\n  |\n1 | pub fn run() -> String { format!(\"{}\", cfg!(fast)) }\n  |                                             ^^^^\n  |\n  = help: expected names are: `docsrs`, `feature`, and `test` and 34 more\n  = help: consider using a Cargo feature instead\n  = help: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:\n           [lints.rust]\n           unexpected_cfgs = { level = \"warn\", check-cfg = ['cfg(fast)'] }\n  = help: or consider adding `println!(\"cargo::rustc-check-cfg=cfg(fast)\");` to the top of the `build.rs`\n  = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration\n  = note: `#[warn(unexpected_cfgs)]` on by default\n\n",
+    "http": [
+      {
+        "name": "get",
+        "status": 200,
+        "body": "true",
+        "pid_before": 21964,
+        "pid_after": 21964
+      }
+    ]
+  },
+  "lint": {
+    "native_exit": 101,
+    "native_stdout": "",
+    "native_stderr": "error: function `unused_release_probe` is never used\n --> index.rs:1:4\n  |\n1 | fn unused_release_probe() {}\n  |    ^^^^^^^^^^^^^^^^^^^^\n  |\n  = note: requested on the command line with `-D dead-code`\n\nerror: could not compile `release-page-lint` (bin \"check-page\") due to 1 previous error\n",
+    "http": [
+      {
+        "name": "get",
+        "status": 500,
+        "body": "rusterpret: index.rs does not compile.\n\nerror: function `unused_release_probe` is never used\n --> index.rs:1:4\n  |\n1 | fn unused_release_probe() {}\n  |    ^^^^^^^^^^^^^^^^^^^^\n  |\n  = note: requested on the command line with `-D dead-code`\n\nerror: aborting due to 1 previous error\n\n",
+        "pid_before": 22011,
+        "pid_after": 22011
+      }
+    ]
+  },
+  "env": {
+    "native_exit": 0,
+    "native_stdout": "release-page-env release-local",
+    "native_stderr": "",
+    "http": [
+      {
+        "name": "get",
+        "status": 200,
+        "body": "release-page-env release-local",
+        "pid_before": 22073,
+        "pid_after": 22073
+      }
+    ]
+  }
+}

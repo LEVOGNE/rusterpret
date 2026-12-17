@@ -1,0 +1,10 @@
+a page and five local libraries in a chain (a uses b, b uses c, c uses d, d uses e), 20 rounds, the programs in turn, the order reversed every round; load at the end 3.76
+program	measure	median ms	p95 ms	min ms	max ms
+0.1.20	a start with the prepared standard library, until the address is printed	310.08	318.08	304.50	527.41
+0.1.20	the first request after it	73.09	83.85	68.12	86.17
+0.1.20	an unchanged request (median of 50 per round)	0.61	0.62	0.60	0.62
+0.1.20	the first request after a change in the leaf e	42.14	45.60	39.87	48.39
+0.1.21	a start with the prepared standard library, until the address is printed	310.19	316.73	303.64	352.23
+0.1.21	the first request after it	73.75	90.87	67.87	93.36
+0.1.21	an unchanged request (median of 50 per round)	0.61	0.62	0.60	0.63
+0.1.21	the first request after a change in the leaf e	45.29	49.35	40.77	50.75

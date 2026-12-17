@@ -1,0 +1,201 @@
+01 plain     as native / as native / as native             lock equal       then equal       diamond, one static of the shared library
+     native '0 2 3 3' -> ['0 20 30 30']
+     served '200 2 3 3' | '200 2 3 3' -> ['200 20 30 30']
+01 interface as native / as native / as native             lock equal       then equal       diamond, one static of the shared library
+     native '0 2 3 3' -> ['0 20 30 30']
+     served '200 2 3 3' | '200 2 3 3' -> ['200 20 30 30']
+02 plain     as native / as native / as native             lock equal       then equal       chain of three libraries
+     native '0 111' -> ['0 112']
+     served '200 111' | '200 111' -> ['200 112']
+02 interface as native / as native / as native             lock equal       then equal       chain of three libraries
+     native '0 111' -> ['0 112']
+     served '200 111' | '200 111' -> ['200 112']
+03 plain     as native / as native / as native             lock equal       then equal       a dependency renamed with package
+     native '0 1' -> ['0 2']
+     served '200 1' | '200 1' -> ['200 2']
+03 interface as native / as native / as native             lock equal       then equal       a dependency renamed with package
+     native '0 1' -> ['0 2']
+     served '200 1' | '200 1' -> ['200 2']
+04 plain     fails as native / fails as native / fails as native lock missing     then missing     one library under two names
+     native '101 error: error: the crate `page v0.1.0 (/srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe8314' -> ['101 error: error: the crate `page v0.1.0 (/srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe8314']
+     served '500 diagnostic: rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a' | '500 diagnostic: rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a' -> ['500 diagnostic: rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a']
+04 interface fails as native / fails as native / fails as native lock missing     then missing     one library under two names
+     native '101 error: error: the crate `page v0.1.0 (/srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe8314' -> ['101 error: error: the crate `page v0.1.0 (/srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe8314']
+     served '500 diagnostic: rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a' | '500 diagnostic: rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a' -> ['500 diagnostic: rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a']
+05 plain     as native / as native / as native             lock equal       then equal       two versions of one local library
+     native '0 1 2 101 false' -> ['0 5 2 105 false']
+     served '200 1 2 101 false' | '200 1 2 101 false' -> ['200 5 2 105 false']
+05 interface as native / as native / as native             lock equal       then equal       two versions of one local library
+     native '0 1 2 101 false' -> ['0 5 2 105 false']
+     served '200 1 2 101 false' | '200 1 2 101 false' -> ['200 5 2 105 false']
+06 plain     as native / as native / as native             lock equal       then equal       features of a shared library are united
+     native '0 100 100' -> ['0 1 1']
+     served '200 100 100' | '200 100 100' -> ['200 1 1']
+06 interface as native / as native / as native             lock equal       then equal       features of a shared library are united
+     native '0 100 100' -> ['0 1 1']
+     served '200 100 100' | '200 100 100' -> ['200 1 1']
+07 plain     as native / as native / as native             lock equal       then equal       an optional library behind a feature
+     native '0 101' -> ['0 0']
+     served '200 101' | '200 101' -> ['200 0']
+07 interface as native / as native / as native             lock equal       then equal       an optional library behind a feature
+     native '0 101' -> ['0 0']
+     served '200 101' | '200 101' -> ['200 0']
+08 plain     as native / as native / as native             lock equal       then equal       default features of a library switched off
+     native '0 1' -> ['0 100']
+     served '200 1' | '200 1' -> ['200 100']
+08 interface as native / as native / as native             lock equal       then equal       default features of a library switched off
+     native '0 1' -> ['0 100']
+     served '200 1' | '200 1' -> ['200 100']
+09 plain     as native / as native / as native             lock equal       then equal       a crate from the registry with a crate of its own
+     native '0 1001' -> ['0 1002']
+     served '200 1001' | '200 1001' -> ['200 1002']
+09 interface as native / as native / as native             lock equal       then equal       a crate from the registry with a crate of its own
+     native '0 1001' -> ['0 1002']
+     served '200 1001' | '200 1001' -> ['200 1002']
+10 plain     as native / as native / as native             lock equal       then equal       a type of a crate crosses a library, a crate and the page
+     native '0 3 7' -> ['0 4 7']
+     served '200 3 7' | '200 3 7' -> ['200 4 7']
+10 interface as native / as native / as native             lock equal       then equal       a type of a crate crosses a library, a crate and the page
+     native '0 3 7' -> ['0 4 7']
+     served '200 3 7' | '200 3 7' -> ['200 4 7']
+11 plain     as native / as native / as native             lock equal       then equal       two versions of one crate from the registry, one with a feature
+     native '0 2 1010 10' -> ['0 2 1010 15']
+     served '200 2 1010 10' | '200 2 1010 10' -> ['200 2 1010 15']
+11 interface as native / as native / as native             lock equal       then equal       two versions of one crate from the registry, one with a feature
+     native '0 2 1010 10' -> ['0 2 1010 15']
+     served '200 2 1010 10' | '200 2 1010 10' -> ['200 2 1010 15']
+12 plain     DIFFERENT / DIFFERENT / DIFFERENT             lock equal       then equal       libraries named for a target
+     native '0 1' -> ['0 2']
+     served '500 diagnostic: error: no matching package named `w` found' | '500 diagnostic: error: no matching package named `w` found' -> ['500 diagnostic: error: no matching package named `w` found']
+12 interface DIFFERENT / DIFFERENT / DIFFERENT             lock equal       then equal       libraries named for a target
+     native '0 1' -> ['0 2']
+     served '500 diagnostic: rusterpret: cargo metadata ended with exit status: 101 for <copy>/Cargo.toml, so the dependencies are not prep' | '500 diagnostic: rusterpret: cargo metadata ended with exit status: 101 for <copy>/Cargo.toml, so the dependencies are not prep' -> ['500 diagnostic: rusterpret: cargo metadata ended with exit status: 101 for <copy>/Cargo.toml, so the dependencies are not prep']
+13 plain     as native / as native / as native             lock equal       then equal       a library with a dev and a build dependency of its own
+     native '0 1' -> ['0 2']
+     served '200 1' | '200 1' -> ['200 2']
+13 interface as native / as native / as native             lock equal       then equal       a library with a dev and a build dependency of its own
+     native '0 1' -> ['0 2']
+     served '200 1' | '200 1' -> ['200 2']
+14 plain     as native / as native / as native             lock equal       then equal       a cycle through a dev dependency
+     native '0 11' -> ['0 12']
+     served '200 11' | '200 11' -> ['200 12']
+14 interface as native / as native / as native             lock equal       then equal       a cycle through a dev dependency
+     native '0 11' -> ['0 12']
+     served '200 11' | '200 11' -> ['200 12']
+15 plain     DIFFERENT / DIFFERENT / DIFFERENT             lock missing     then missing     one library by a relative and by an absolute path
+     native '0 11 1' -> ['0 12 2']
+     served '500 diagnostic: rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a' | '500 diagnostic: rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a' -> ['500 diagnostic: rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a']
+15 interface refused / refused / refused                   lock missing     then missing     one library by a relative and by an absolute path
+     native '0 11 1' -> ['0 12 2']
+     served '501 unsupported: a local library is named by an absolute path, and while the interface for programs is on only local libraries ' | '501 unsupported: a local library is named by an absolute path, and while the interface for programs is on only local libraries ' -> ['501 unsupported: a local library is named by an absolute path, and while the interface for programs is on only local libraries ']
+16 plain     as native / as native / as native             lock equal       then equal       lints of the page do not reach a library
+     native '0 1' -> ['0 2']
+     served '200 1' | '200 1' -> ['200 2']
+16 interface as native / as native / as native             lock equal       then equal       lints of the page do not reach a library
+     native '0 1' -> ['0 2']
+     served '200 1' | '200 1' -> ['200 2']
+17 plain     fails as native / fails as native / as native lock equal       then equal       lints of an inner library fail it
+     native '101 error: error: unused variable: `unused`' -> ['0 2']
+     served '500 diagnostic: error: unused variable: `unused`' | '500 diagnostic: error: unused variable: `unused`' -> ['200 2']
+17 interface fails as native / fails as native / as native lock equal       then equal       lints of an inner library fail it
+     native '101 error: error: unused variable: `unused`' -> ['0 2']
+     served '500 diagnostic: error: unused variable: `unused`' | '500 diagnostic: error: unused variable: `unused`' -> ['200 2']
+18 plain     as native / as native / as native             lock equal       then equal       --cfg from RUSTFLAGS reaches the page, a library and a crate
+     native '0 100 100' -> ['0 200 100']
+     served '200 100 100' | '200 100 100' -> ['200 200 100']
+19 plain     as native / as native / as native             lock equal       then equal       --cfg from build.rustflags reaches the page, a library and a crate
+     native '0 100 100' -> ['0 200 100']
+     served '200 100 100' | '200 100 100' -> ['200 200 100']
+19 interface as native / as native / as native             lock equal       then equal       --cfg from build.rustflags reaches the page, a library and a crate
+     native '0 100 100' -> ['0 200 100']
+     served '200 100 100' | '200 100 100' -> ['200 200 100']
+20 plain     as native / as native / fails as native       lock equal       then equal       -D from build.rustflags is capped for a crate and holds for a library
+     native '0 1 1' -> ['101 error: error: unused variable: `unused`']
+     served '200 1 1' | '200 1 1' -> ['500 diagnostic: error: unused variable: `unused`']
+20 interface as native / as native / fails as native       lock equal       then equal       -D from build.rustflags is capped for a crate and holds for a library
+     native '0 1 1' -> ['101 error: error: unused variable: `unused`']
+     served '200 1 1' | '200 1 1' -> ['500 diagnostic: error: unused variable: `unused`']
+21 plain     as native / as native / as native             lock equal       then equal       a profile for one package of the chain
+     native '0 true true false -2147483648' -> ['0 true true false -2147483647']
+     served '200 true true false -2147483648' | '200 true true false -2147483648' -> ['200 true true false -2147483647']
+21 interface as native / as native / as native             lock equal       then equal       a profile for one package of the chain
+     native '0 true true false -2147483648' -> ['0 true true false -2147483647']
+     served '200 true true false -2147483648' | '200 true true false -2147483648' -> ['200 true true false -2147483647']
+22 plain     as native / as native / as native             lock equal       then equal       a profile for every package but the page
+     native '0 false 1' -> ['0 true 1']
+     served '200 false 1' | '200 false 1' -> ['200 true 1']
+22 interface as native / as native / as native             lock equal       then equal       a profile for every package but the page
+     native '0 false 1' -> ['0 true 1']
+     served '200 false 1' | '200 false 1' -> ['200 true 1']
+23 plain     refused / refused / refused                   lock equal       then equal       a build script in the leaf of a chain
+     native '0 1' -> ['0 2']
+     served '501 unsupported: c 0.1.0 has a build script, which cargo would run natively' | '501 unsupported: c 0.1.0 has a build script, which cargo would run natively' -> ['501 unsupported: c 0.1.0 has a build script, which cargo would run natively']
+23 interface refused / refused / refused                   lock equal       then equal       a build script in the leaf of a chain
+     native '0 1' -> ['0 2']
+     served '501 unsupported: a local library has a build script, which cargo would run natively' | '501 unsupported: a local library has a build script, which cargo would run natively' -> ['501 unsupported: a local library has a build script, which cargo would run natively']
+24 plain     as native / as native / as native             lock equal       then equal       destructors of two libraries write to a static of a third
+     native '0 body,b,a' -> ['0 body;b;a']
+     served '200 body,b,a' | '200 body,b,a' -> ['200 body;b;a']
+24 interface as native / as native / as native             lock equal       then equal       destructors of two libraries write to a static of a third
+     native '0 body,b,a' -> ['0 body;b;a']
+     served '200 body,b,a' | '200 body,b,a' -> ['200 body;b;a']
+25 plain     as native / as native / as native             lock equal       then equal       a trait of a third library: generic, dyn, associated const, TypeId
+     native '0 own shared 8 true' -> ['0 own common 107 true']
+     served '200 own shared 8 true' | '200 own shared 8 true' -> ['200 own common 107 true']
+25 interface as native / as native / as native             lock equal       then equal       a trait of a third library: generic, dyn, associated const, TypeId
+     native '0 own shared 8 true' -> ['0 own common 107 true']
+     served '200 own shared 8 true' | '200 own shared 8 true' -> ['200 own common 107 true']
+26 plain     as native / as native / as native             lock equal       then equal       libraries whose crate name and source path differ from the package
+     native '0 1 2' -> ['0 1 3']
+     served '200 1 2' | '200 1 2' -> ['200 1 3']
+26 interface as native / as native / as native             lock equal       then equal       libraries whose crate name and source path differ from the package
+     native '0 1 2' -> ['0 1 3']
+     served '200 1 2' | '200 1 2' -> ['200 1 3']
+27 plain     as native / as native / as native             lock equal       then equal       a library inside the folder of another, a change in its module
+     native '0 1' -> ['0 2']
+     served '200 1' | '200 1' -> ['200 2']
+27 interface as native / as native / as native             lock equal       then equal       a library inside the folder of another, a change in its module
+     native '0 1' -> ['0 2']
+     served '200 1' | '200 1' -> ['200 2']
+28 plain     as native / as native / as native / as native / as native lock equal       then equal       the layout of a type of the leaf changes, and back
+     native '0 3 4 2' -> ['0 1006 16 2', '0 3 4 2', '0 1006 16 2']
+     served '200 3 4 2' | '200 3 4 2' -> ['200 1006 16 2', '200 3 4 2', '200 1006 16 2']
+28 interface as native / as native / as native / as native / as native lock equal       then equal       the layout of a type of the leaf changes, and back
+     native '0 3 4 2' -> ['0 1006 16 2', '0 3 4 2', '0 1006 16 2']
+     served '200 3 4 2' | '200 3 4 2' -> ['200 1006 16 2', '200 3 4 2', '200 1006 16 2']
+29 plain     as native / as native / as native / as native lock equal       then equal       one name for two different libraries in two crates
+     native '0 1 102' -> ['0 1 103', '0 4 103']
+     served '200 1 102' | '200 1 102' -> ['200 1 103', '200 4 103']
+29 interface as native / as native / as native / as native lock equal       then equal       one name for two different libraries in two crates
+     native '0 1 102' -> ['0 1 103', '0 4 103']
+     served '200 1 102' | '200 1 102' -> ['200 1 103', '200 4 103']
+30 plain     as native / as native / as native / as native lock equal       then equal       modules of the same name in two libraries
+     native '0 1 2' -> ['0 1 20', '0 10 20']
+     served '200 1 2' | '200 1 2' -> ['200 1 20', '200 10 20']
+30 interface as native / as native / as native / as native lock equal       then equal       modules of the same name in two libraries
+     native '0 1 2' -> ['0 1 20', '0 10 20']
+     served '200 1 2' | '200 1 2' -> ['200 1 20', '200 10 20']
+31 plain     as native / as native / as native / as native / as native / as native / as native lock equal       then other bytes a library begins to use another, and stops again
+     native '0 1' -> ['0 1', '0 8', '0 9', '0 1', '0 1']
+     served '200 1' | '200 1' -> ['200 1', '200 8', '200 9', '200 1', '200 1']
+31 interface as native / as native / as native / as native / as native / as native / as native lock equal       then other bytes a library begins to use another, and stops again
+     native '0 1' -> ['0 1', '0 8', '0 9', '0 1', '0 1']
+     served '200 1' | '200 1' -> ['200 1', '200 8', '200 9', '200 1', '200 1']
+32 plain     as native / as native / as native / as native / as native lock equal       then equal       a const behind a generic inline function of the leaf, changed, the middle changed, the leaf back
+     native '0 111' -> ['0 112', '0 122', '0 121']
+     served '200 111' | '200 111' -> ['200 112', '200 122', '200 121']
+32 interface as native / as native / as native / as native / as native lock equal       then equal       a const behind a generic inline function of the leaf, changed, the middle changed, the leaf back
+     native '0 111' -> ['0 112', '0 122', '0 121']
+     served '200 111' | '200 111' -> ['200 112', '200 122', '200 121']
+33 plain     as native / as native / as native / as native lock equal       then equal       a feature of a crate is switched on by a library, then the page moves to its other version
+     native '0 101 1' -> ['0 110 10', '0 110 2']
+     served '200 101 1' | '200 101 1' -> ['200 110 10', '200 110 2']
+33 interface as native / as native / as native / as native lock equal       then equal       a feature of a crate is switched on by a library, then the page moves to its other version
+     native '0 101 1' -> ['0 110 10', '0 110 2']
+     served '200 101 1' | '200 101 1' -> ['200 110 10', '200 110 2']
+34 plain     as native / as native / as native / as native / fails as native lock equal       then equal       the version of the leaf changes, then its edition
+     native '0 1' -> ['0 1', '0 1', '101 error: error: expected identifier, found keyword `async`']
+     served '200 1' | '200 1' -> ['200 1', '200 1', '500 diagnostic: error: expected identifier, found keyword `async`']
+34 interface as native / as native / as native / as native / fails as native lock equal       then equal       the version of the leaf changes, then its edition
+     native '0 1' -> ['0 1', '0 1', '101 error: error: expected identifier, found keyword `async`']
+     served '200 1' | '200 1' -> ['200 1', '200 1', '500 diagnostic: error: expected identifier, found keyword `async`']

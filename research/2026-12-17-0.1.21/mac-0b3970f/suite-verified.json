@@ -1,0 +1,47 @@
+{
+  "result": {
+    "ok": 259,
+    "ignored": 3,
+    "excluded": 50
+  },
+  "list_count": 312,
+  "groups": {
+    "0": 47
+  },
+  "binds": {
+    "binds": {
+      "erfolgreich": 580,
+      "nach_port": {
+        "28000": 407,
+        "28001": 138,
+        "28002": 26,
+        "28003": 5,
+        "28004": 4
+      },
+      "abgewiesen": {
+        "Port 28000, errno 48": 2
+      }
+    },
+    "benchmark-binds": {
+      "erfolgreich": 42,
+      "nach_port": {
+        "28018": 42
+      },
+      "abgewiesen": {}
+    },
+    "cold-benchmark-binds": {
+      "erfolgreich": 42,
+      "nach_port": {
+        "28018": 42
+      },
+      "abgewiesen": {}
+    },
+    "cargo-pairs-binds": {
+      "erfolgreich": 8,
+      "nach_port": {
+        "28017": 8
+      },
+      "abgewiesen": {}
+    }
+  }
+}

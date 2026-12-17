@@ -1,0 +1,13 @@
+15:34:48 load 2.50 0.1.21: <tmp>/mutants/target/release/rusterpret is version 0.1.21, started in 0.01 s
+15:35:19 load 2.06 crates-1: waiting up to 300 s for a load average below 2.00, now 2.06
+15:35:24 load 1.98 crates-1: waited 5 s, load 1.98, threshold 2.00 reached
+15:35:24 load 1.98 start crates-1
+15:35:30 load 1.98 end crates-1, other processes used 1.05 processors on average
+15:35:36 load 1.98 crates-2: waiting up to 300 s for a load average below 2.00, now 1.98
+15:35:36 load 1.98 crates-2: waited 0 s, load 1.98, threshold 2.00 reached
+15:35:36 load 1.98 start crates-2
+15:35:42 load 1.98 end crates-2, other processes used 1.03 processors on average
+15:35:47 load 2.06 crates-3: waiting up to 300 s for a load average below 2.00, now 2.06
+15:35:52 load 1.98 crates-3: waited 5 s, load 1.98, threshold 2.00 reached
+15:35:52 load 1.98 start crates-3
+15:35:58 load 1.98 end crates-3, other processes used 1.02 processors on average

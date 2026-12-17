@@ -10,6 +10,218 @@ Messwerte gehören in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.21 (2026-12-17)
+
+0.1.21 handelt von Projekten aus mehreren Crates, die voneinander abhängen. Bevor etwas geändert
+wurde, lag eine Matrix aus 37 solchen Projekten neben `cargo run`: Keines antwortete mit einem
+anderen Wert, zwei antworteten mit 500, wo `cargo run` läuft, und das Lockfile wich in zwei Formen
+von dem von `cargo run` ab. Das ist korrigiert, und die Matrix gehört jetzt zu den Tests. Zwei
+Tests, die während der Arbeit an 0.1.20 je einmal unter der Last anderer scheiterten, hängen nicht
+mehr vom Zeitverlauf ab. 0.1.21 wird auf Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04) entwickelt
+und getestet, auf 0.1.20 aufbauend.
+
+### Crates, die voneinander abhängen
+
+- **Eine lokale Bibliothek, die nur für ein anderes Ziel genannt ist, hält das Projekt nicht mehr
+  auf.** Eine Bibliothek unter `[target.'cfg(windows)'.dependencies]`, oder unter
+  `cfg(target_os = "macos")` auf Linux, wird nicht gebaut, und `cargo run` läuft. 0.1.19 und 0.1.20
+  antworteten mit 500, „no matching package named ... found“ (mit beiden wie installiert gezeigt;
+  frühere Versionen liefen nicht noch einmal): Die Kopie des Projekts, auf der cargo arbeitet,
+  enthielt das Manifest dieser Bibliothek nicht. Die Kopie enthält jetzt das Manifest jeder
+  Pfadabhängigkeit, die die Manifeste nennen, auch einer, die nicht gebaut wird, und der
+  Bibliotheken, die eine solche Bibliothek selbst nennt. Sie durchläuft vor cargo dieselben
+  Prüfungen wie eine Bibliothek, die gebaut wird: Ein Pfad, der aus dem ausgelieferten Ordner
+  hinausführt, und ein Manifest, das keine reguläre Datei ist, werden mit 501 abgelehnt. Einer
+  Änderung ihres Manifests wird gefolgt wie der jedes anderen. Solange die Schnittstelle
+  eingeschaltet ist, wird eine solche Bibliothek unter einem Namen, der mit einem Punkt beginnt,
+  abgelehnt wie eine gebaute; der erste Kandidat antwortete dort mit 200, was die unabhängige
+  Prüfung fand.
+- **Eine Bibliothek, die in einem Manifest mit absolutem und in einem anderen mit relativem Pfad
+  genannt ist, wird mit 501 und dem Grund abgelehnt.** Ohne die Schnittstelle antworteten 0.1.19 und
+  0.1.20 mit 500 und cargos „package collision in the lockfile“: Der absolute Pfad führt cargo in
+  den ausgelieferten Ordner und der relative in seine Kopie, und cargo hält die beiden für
+  verschiedene Pakete. `cargo run` führt ein solches Projekt aus; hier muss es die Bibliothek in
+  beiden Manifesten mit relativem Pfad nennen. Mit eingeschalteter Schnittstelle bleibt ein
+  absoluter Pfad wie bisher abgelehnt.
+- **Was nach der Matrix wie `cargo run` antwortet,** jeweils mit und ohne die Schnittstelle, bei
+  einem ersten und einem zweiten Start, bei zwei Anfragen hintereinander und nach Änderungen der
+  Dateien ohne Neustart: eine Bibliothek, die zwei andere teilen, mit einem `static`, eine Kette aus
+  drei, eine mit `package` umbenannte Bibliothek, zwei Versionen einer Bibliothek und eines Crates,
+  ein Name für zwei verschiedene Bibliotheken in zwei Crates, über mehrere Nutzer vereinigte
+  Features, eine optionale Bibliothek mit ein- und ausgeschaltetem Feature, abgeschaltete
+  Default-Features, ein Crate mit einem eigenen Crate, ein Typ eines Crates, der eine Bibliothek und
+  die Seite kreuzt, eine dev- und eine build-Abhängigkeit einer Bibliothek, ein Zyklus über eine
+  dev-Abhängigkeit, `[lints]`, die nur für ihr eigenes Paket gelten, `--cfg` aus der Umgebung und
+  aus einer Konfiguration in der Seite, einer Bibliothek und einem Crate, ein verweigertes Lint, das
+  für ein Crate gekappt wird, ein Profil für ein Paket und für `"*"`, Destruktoren zweier
+  Bibliotheken, die in ein `static` einer dritten schreiben, ein Trait einer dritten Bibliothek,
+  generisch, über `dyn` und über seine `TypeId` benutzt, ein Typ, dessen Layout sich im Blatt ändert
+  und zurück, gleichnamige Module in zwei Bibliotheken, ein Crate-Name und ein Quellpfad, die vom
+  Paket abweichen, eine Bibliothek im Ordner einer anderen und ein Wechsel der Version und der
+  Edition des Blatts.
+
+### Das Lockfile
+
+- **Ein Lockfile verliert, was `cargo run` aus ihm herausnimmt.** Wenn eine Bibliothek aufhört, eine
+  andere zu nutzen, schreibt `cargo run` das Lockfile ohne diese Kante und ohne das Paket, das
+  niemand mehr braucht. 0.1.19 und 0.1.20 ließen ein solches Lockfile, wie es war, weil cargo es mit
+  `--locked` annimmt; jede Antwort stimmte, die Datei war nicht die von `cargo run`. Jetzt wird ein
+  Lockfile, das ein lokales Paket nennt, das cargos Plan nicht enthält, cargo in der Kopie
+  vorgelegt, und es wird neu geschrieben, wenn cargo es dort ändert, und nur dann: Ein Lockfile mit
+  einem Paket für ein anderes Ziel wird nicht angefasst, weder seine Bytes noch seine Zeit.
+- **Ein Lockfile, das cargo schreibt, bevor es scheitert, wird auch hier geschrieben.** Für ein
+  Projekt, das cargo ablehnt, nachdem es die Abhängigkeiten aufgelöst hat, etwa ein Paket unter zwei
+  Namen, hinterlässt `cargo run` ein neues Lockfile und scheitert. 0.1.19 und 0.1.20 scheiterten wie
+  cargo und schrieben keines.
+- **Ein Lockfile, das sich ändern müsste und nicht geschrieben werden darf,** antwortet mit 500 und
+  dem Grund, wie `cargo run` daran scheitert, auch wenn es nur ein Paket zu viel nennt.
+
+### Tests, die auf das Falsche warteten
+
+- **Die Tests lesen das Protokoll des Servers erst, wenn es die Zeile jeder Antwort enthält, die sie
+  gelesen haben.** Ein Thread der Tests behält das Protokoll; ein Test konnte hineinsehen, bevor
+  dieser Thread die Zeilen hatte, die der Server vor der Antwort schrieb. Mit diesem Thread um 5 ms
+  je Zeile gebremst scheiterte die alte Form in drei von drei Läufen der Suite, und die neue bestand
+  drei von drei.
+- **Der Test des cargo, das ein neuerer Stand beendet, wartet auf den Aufruf, der hängt.** Er hielt
+  einen kurzen Aufruf von cargo für den wartenden und zählte zwischen zwei Aufrufen noch einmal.
+  Unter 400 Rechenschleifen scheiterte der alte Test in 5 von 10 Läufen neben dem neuen, der in
+  keinem scheiterte; zwei absichtlich falsch gebaute Server färben den neuen Test rot.
+
+### In 0.1.21 noch nicht unterstützt
+
+- Ein Workspace mit Mitgliedern, Abhängigkeiten mit einem Build-Skript oder einem prozeduralen
+  Makro, `links`.
+- Eine lokale Bibliothek, die zugleich mit absolutem und mit relativem Pfad genannt ist, und ein
+  absoluter Pfad, solange die Schnittstelle eingeschaltet ist.
+- Ein Flag für den Compiler außerhalb der zehn von 0.1.20, `profile.rustflags`, `panic = "abort"`.
+- Solange die Schnittstelle eingeschaltet ist, nennt eine Ablehnung wegen eines Build-Skripts kein
+  Paket einer lokalen Bibliothek, wie seit 0.1.18; ohne sie nennt die Antwort das Paket, auch im
+  Blatt einer Kette.
+
+### Tests
+
+- Die Suite hat 315 Tests, wo 0.1.20 270 hatte: 309 laufen in `quick`, und sechs werden dort
+  ignoriert, nämlich der Benchmark, der Dauerlauf und die vier des Kaltstarts. 40 der neuen sind die
+  Matrix, jeder neben `cargo run` eines Zwillings seines Projekts; drei weitere halten das Lockfile
+  fest, das unberührt bleibt, das, das nicht geschrieben werden darf, und die Prüfungen einer
+  Bibliothek, die nicht gebaut wird. Auf der ruhigen Maschine braucht `quick` für sie etwa 23
+  Sekunden länger. Ein weiterer Test hält fest, dass das Build-Skript einer Bibliothek, die nicht
+  gebaut wird, nirgends läuft.
+- Neun Mutationen, jede gebaut und gegen ihre Tests gelaufen
+  (`research/2026-12-17-0.1.21/mutations.txt`): Acht färbten ihre Tests rot. Die neunte, cargo auch
+  bei einem Crate aus einer Registry zu fragen, das der Plan nicht enthält, ändert keine Antwort und
+  keine Datei, nur die Zeit eines Starts, und wird durch die Messung gezeigt.
+
+### Gemessen
+
+Gemessen gegen 0.1.20, wie es von crates.io installiert wird, mit beiden Programmen im Wechsel, auf
+einem AMD Ryzen 9 3950X, während ein Prozess eines anderen Nutzers einen Prozessor belegte; die
+Tabellen stehen in [`BENCHMARKS.md`](BENCHMARKS.md).
+
+- **Ein Projekt aus mehreren Crates startet und antwortet wie mit 0.1.20.** Eine Seite mit fünf
+  lokalen Bibliotheken in einer Kette, Mediane aus 20 Runden: ein Start 310.19 ms neben 310.08 ms,
+  eine unveränderte Anfrage 0.61 ms neben 0.61 ms. Die erste Anfrage nach einer Änderung im Blatt
+  hatte in drei Durchgängen einen Median von 41.88 bis 45.29 ms neben 42.03 bis 45.05 ms.
+- **Ein Lockfile, das ein Crate für ein anderes Ziel nennt, kostet nichts mehr:** ein Start 316.98
+  ms neben 317.98 ms. Eine frühere Form der Korrektur brauchte dort 344.11 ms neben 317.11 ms.
+- **Das Projekt des ersten Crates, je drei Läufe:** ein späterer Start 117.75 bis 127.34 ms neben
+  115.45 bis 124.78 ms, die erste Anfrage nach einer Änderung von `Cargo.toml` 115.17 bis 115.94 ms
+  neben 114.77 bis 115.42 ms. Der erste Start mit einem Cache-Ordner und einem Cargo-Home, die
+  nichts vom Projekt enthalten: 372.03 ms neben 384.66 ms, Mediane aus 10 Starts.
+- **Seiten antworten wie in 0.1.20:** eine unveränderte Anfrage 0.172 bis 0.193 ms neben 0.162 bis
+  0.189 ms, die erste Anfrage nach einer Änderung einer Seite von 196 Zeilen 36.72 bis 37.00 ms
+  neben 36.14 bis 40.52 ms. Eine Anfrage, die das Schrittlimit beendet, brauchte etwa ein Prozent
+  länger, 525.09 bis 529.08 ms neben 519.88 bis 522.57 ms; noch einmal mit vier Programmen im
+  Wechsel gemessen, ist ein Build von 0.1.20 im Checkout so langsam wie 0.1.21, und nur das
+  Programm, das `cargo install` baut, ist schneller: dieselbe Quelle, ein anderes Programm. Welche
+  Eigenschaft dieses Builds es ist, wurde nicht bestimmt.
+- **Das Programm ist 0.5 Prozent größer:** 2,407,392 Bytes neben 2,395,616 des Builds von 0.1.20.
+- **Auf einem Mac gilt dasselbe,** gemessen vom Agenten „Rusterpret Debugger“ auf einem Apple M5 Max
+  im Akkubetrieb, 20 Paare im Wechsel auf `0b3970f`: ein Start der Seite mit fünf lokalen
+  Bibliotheken bis zur ersten Antwort 1068.28 ms neben 1068.33 ms mit 0.1.20, die erste Anfrage nach
+  einer Änderung im Blatt 20.21 ms neben 20.71 ms.
+
+### Überprüfung von 0.1.21
+
+`testctl.py full` lief auf `8f303d8` durch, auf einer isolierten Kopie, mit dem Referenz-Client.
+Ausgeführt, alle siebzehn Bereiche: Format und Lint des Programms, des Fuzz-Pakets und des Gasts,
+die 309 Tests mit 6 ignorierten, die Seite des Playgrounds, die Prüfung mit dem TypeScript-SDK
+1.32.2, die Tests mit der Standardbibliothek von `aarch64-apple-darwin`, von denen wie bisher zwei
+ausgelassen werden, der tiefe Zufallslauf mit dem Seed 1797527510 über 20.000 Runden, 181 s Fuzzing
+für jedes der vier Ziele, in jedem im Budget nichts gefunden, der Kaltstart mit 4 Tests in 538 s und
+das Paket. Aus einem früheren Lauf übernommen: nichts. Übersprungen: Miri und Loom, die nichts zu
+prüfen haben. Unvollständig: nichts. Kein Zeitplan ist eingerichtet. Der Kaltstart lief außerdem
+allein auf `a7db76f`, `7545975`, `1af4d44`, `52dc7f1`, `bbd8b4e` und `8f303d8` durch, vor jedem
+Push, der den Weg zu cargo berührte. Die Befehle der README liefen auf dem Release-Build von
+`8f303d8`.
+
+Nach diesem Lauf änderten sich nur Dokumente; `quick` lief auf dem Endstand mit 309 Tests durch.
+
+Ein Agent des Teams, der den Code nicht geschrieben hat, prüfte den Kandidaten `32dc70b` neben
+`cargo run`: 20 Formen einer Bibliothek, die nicht gebaut wird, darunter eine mit Build-Skript,
+`links`, einem prozeduralen Makro, `[patch]`, `[replace]`, einer Workspace-Tabelle, `[lints]` und
+einem Manifest von 17 MiB, 24 Varianten eines Lockfiles, ein Lockfile als Link, harter Link oder
+Ordner, und ein Manifest, das sich ändert, während es gelesen wird, mit 25 Anfragen je Weg. Er fand
+keinen falschen Wert ohne ein Wort, kein natives Programm und nichts, das außerhalb geschrieben
+wurde. Er fand, dass eine Bibliothek für ein anderes Ziel unter einem Namen mit Punkt hinter der
+Schnittstelle nicht abgelehnt wurde, was korrigiert ist, und fünf Mutationen, die kein Test rot
+färbte. Eine davon ist seitdem rot (ein Eintrag eines Lockfiles, der sich nicht lesen lässt). Vier
+hält kein Test fest: Der Plan wird nach Name und Version gefragt, wo cargo den Fall selbst ablehnt;
+der Wortlaut eines Fehlschlags, nachdem cargo ein Lockfile geschrieben hat; das Lesen des Manifests
+einer nicht gebauten Bibliothek über die gebundene Datei, eine zweite Mauer, die nur in einem
+Wettlauf zählt; und ein Fehlschlag von cargo, der das Lockfile lässt, wie es war. Ein Lockfile der
+Version 1 hat die Prüfung nicht geprüft. Die zwei Korrekturen danach, beide zum Namen mit Punkt, hat
+dieser Agent nicht noch einmal geprüft; die erste hat der Koordinator gelesen.
+
+Auf einem Mac mit Apple Silicon ließ der Agent „Rusterpret Debugger“ den Stand `0b3970f` ohne
+benanntes Ziel laufen: Von seinen 312 Tests bestanden 259, keiner scheiterte, 3 wurden ignoriert und
+50 nach den Regeln der Prüfmaschine ausgelassen (`research/2026-12-17-0.1.21/mac-0b3970f/`). Ein
+Projekt mit einer Bibliothek für Windows und eines mit einer für Linux antworteten in je drei
+Zuständen des Lockfiles wie `cargo run`, mit cargos Lockfile Byte für Byte, und der Fall der Matrix
+mit einer Bibliothek für macOS antwortete mit dieser Bibliothek, mit und ohne die Schnittstelle.
+Diesem Stand fehlten durch einen unten beschriebenen Fehler drei Tests der Matrix, und die Änderung
+danach, der Name mit Punkt, der abgelehnt wird, bevor sein Manifest gelesen wird, ist auf keinem Mac
+gelaufen; der Tag auch nicht.
+
+### Fehler in 0.1.21 und was sie gelehrt haben
+
+- **Der Preis einer Korrektur wäre fast als ihr Preis aufgeschrieben worden.** Die erste Form der
+  Korrektur des Lockfiles fragte cargo ein weiteres Mal für jedes Lockfile, das ein Paket nennt, das
+  der Plan nicht enthält, auch ein Crate für ein anderes Ziel, wie es viele Projekte haben. Ein
+  Start auf einem solchen Projekt brauchte 344.11 ms neben 317.11 ms mit 0.1.20. Es zeigte sich nur,
+  weil die Messung neben dem üblichen ein zweites Projekt hatte. Seitdem wird cargo nur bei einem
+  lokalen Paket gefragt.
+- **Es wurde eine Prüfung geschrieben, die kein Test zeigen konnte.** Die zweite Form sah jede Kante
+  des Lockfiles an. Zwei Mutationen davon blieben grün, auch gegen zwei Tests, die für sie
+  geschrieben wurden: cargo lehnt ein solches Lockfile mit `--locked` selbst ab, und der Weg eines
+  Lockfiles, das nicht passt, übernimmt. Die Prüfung kam wieder heraus. Ein neuer Zweig wird
+  mutiert, bevor er bleibt.
+- **Eine Messung begann auf einem Programm, das sich mit der alten Nummer nannte.** Die
+  Versionsdateien sollten mit den Dokumenten wechseln, nach der Messung. Ein Durchgang wurde
+  verworfen und einer nach Minuten abgebrochen. Die Versionsdateien wechseln, bevor etwas gemessen
+  wird.
+- **In einem Arbeitsbaum wurde ein Test ergänzt, während dort ein Lauf des Kaltstarts arbeitete.**
+  Der Lauf nutzte das Programm, das er geladen hatte, und `src/` änderte sich nicht, er zählt also
+  für den Push, vor dem er stand, und für nichts weiter; der Kaltstart lief in `full` noch einmal.
+  Auch ein Vergleich eines alten und eines neuen Tests unter Last wurde einmal verworfen: Der
+  Arbeitsbaum des alten Tests bereitete während der Runden seine Standardbibliothek vor und lief,
+  als die Last schon vorbei war.
+- **Seit 0.1.19 hätten drei Tests auf einem Mac bestanden, ohne ihren Prozessteil zu prüfen.** Sie
+  suchen die Prozesse, die ein Server hinterlässt, über `/proc`, fanden keine, wo es kein `/proc`
+  gibt, und hielten das für „keiner übrig“. Kein veröffentlichter Lauf auf einem Mac zählte sie als
+  bestanden, weil der prüfende Agent sie aus einem anderen Grund ausgelassen hatte; ein Entwickler,
+  der sie auf einem Mac fährt, hätte Grün ohne Nachweis gesehen. Gefunden von diesem Agenten, als er
+  seine Ausschlüsse gegen die Tests las. Jetzt scheitert eine solche Prüfung laut, wo sie nicht
+  nachsehen kann, und ein Teil eines Tests, der auf einer Plattform nicht läuft, sagt das.
+- **Eine Bearbeitung der Tests schnitt drei Tests heraus, und ein voller Lauf bestand ohne sie.**
+  Der Test der Prüfungen wurde zwischen zwei Namen in der Datei ersetzt, und drei Tests der Matrix
+  standen dazwischen. `full` bestand mit 306 Tests, wo 309 erwartet waren, und der Lauf auf einem
+  Mac fuhr diesen Stand. Es zeigte sich, als die Zahl des Berichts gegen die erwartete gelesen
+  wurde. Die drei sind wieder da, und die Namen der Tests jedes früheren Stands wurden neben die des
+  endgültigen gelegt: Keiner fehlt. Eine erwartete Zahl wird vor dem Lauf aufgeschrieben, nicht von
+  ihm abgelesen.
+
 ## 0.1.20 (2026-12-17)
 
 0.1.20 nimmt die Einstellungen einer Seite und jeder lokalen Bibliothek aus den Aufrufen des

@@ -1,0 +1,47 @@
+Mutations of the code of 0.1.21, each built in a worktree of its own on 52dc7f1 and run against its tests
+by mutate.py, on 2026-12-17 (Linux). Each entry: the change, then every test with its result. Mutation 5
+changes no answer and no file: it costs one call of cargo more at a start, which the measurement shows.
+On the way: an earlier form of Crates::spare also looked at every edge of the lockfile; two mutations of that
+check stayed green also against two tests written for them, because cargo refuses such a lockfile with
+--locked by itself, so the check went out again.
+
+1. Crates::build, the manifests of the path dependencies that are not built are not laid into the copy:
+   tangle_a_library_named_for_another_target_is_not_built_and_not_missed: FAILED assertion `left == right` failed: 12 plain, the first start
+   tangle_a_library_for_macos_with_a_library_of_its_own_and_one_for_linux: FAILED assertion `left == right` failed: 36 plain, the first start
+2. Crates::owning, the manifests of the libraries that are not built are not watched:
+   tangle_a_library_for_macos_with_a_library_of_its_own_and_one_for_linux: FAILED 36 plain, at the end: the lockfile of the served folder is not the one cargo run wrote
+3. Crates::spare never asks cargo:
+   tangle_a_library_begins_to_use_another_and_stops_and_the_lockfile_follows: FAILED 31 plain, at the end: the lockfile of the served folder is not the one cargo run wrote
+   a_lockfile_with_a_package_no_longer_needed_that_may_not_be_written_fails_as_cargo_run_and_is_written_once_it_may: FAILED assertion `left == right` failed: plain: 1
+4. Crates::spare takes a local package the plan does not hold for one from a registry:
+   tangle_a_library_for_macos_with_a_library_of_its_own_and_one_for_linux: FAILED 36 plain, at the end: the lockfile of the served folder is not the one cargo run wrote
+   tangle_a_library_begins_to_use_another_and_stops_and_the_lockfile_follows: FAILED 31 plain, at the end: the lockfile of the served folder is not the one cargo run wrote
+5. Crates::spare asks cargo also for a crate from a registry the plan does not hold (correct, and one call of cargo more; no test can tell):
+   a_lockfile_that_names_a_package_for_another_target_is_not_written_anew: passed 
+   tangle_a_crate_named_for_another_target_with_a_crate_of_its_own_leaves_the_lockfile_when_it_goes: passed 
+6. Crates::build, a lockfile with a package the plan does not hold is taken for one that does not fit (the guards run before cargo is asked):
+   a_lockfile_that_names_a_package_for_another_target_is_not_written_anew: FAILED assertion `left == right` failed: shut
+7. Crates::relocked writes also when cargo did not change the lockfile:
+   a_lockfile_that_names_a_package_for_another_target_is_not_written_anew: FAILED assertion `left == right` failed: plain: the lockfile was written though cargo run leaves it as it is
+8. Crates::relocked, a lockfile cargo wrote before it failed is not taken over:
+   tangle_one_library_under_two_names_fails_as_cargo_fails: FAILED 04 plain, after the first start: the lockfile of the served folder is not the one cargo run wrote
+9. Crates::traced, a library named by an absolute and by a relative path is not refused:
+   tangle_one_library_by_a_relative_and_by_an_absolute_path_is_refused_with_the_reason: FAILED assertion `left == right` failed: 15 plain, the first start
+
+After the independent review, on bbd8b4e, each built and run against its test:
+10. Crates::build, a library that is not built below a name with a dot is not refused behind the interface:
+   a_library_named_for_another_target_passes_the_checks_of_one_that_is_built: FAILED, "dot interface: a
+   library that is built and one for another target are checked alike".
+11. R4 of the review, Crates::spare takes an entry of the lockfile it cannot read for one that fits:
+   a_lockfile_with_an_entry_too_many_in_any_spelling_ends_as_cargo_run_leaves_it: FAILED.
+12. R2 of the review, Crates::spare looks a local package up by its name only: the same test passed. cargo
+   refuses a lockfile with a second version of a local package with --locked by itself, so the answer and
+   the lockfile are those of cargo run either way.
+13. R6 of the review, a lockfile cargo left as it was is reported as fitting also when cargo failed: the
+   six tests named a_lockfile_* passed. No case was found that reaches the branch.
+
+On 8f303d8, where the name with a dot is refused before the manifest below it is read:
+14. Crates::traced, the name with a dot is not asked before the manifest is read:
+   a_library_named_for_another_target_passes_the_checks_of_one_that_is_built: FAILED.
+15. The check of the same name after the plan, which mutation 10 took out, taken out again while the one of
+   mutation 14 stands: the same test passed, so that second check was removed from the program.

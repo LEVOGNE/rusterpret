@@ -10,6 +10,197 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.21 (2026-12-17)
+
+0.1.21 is about projects of several crates that depend on each other. A matrix of 37 such projects
+was laid beside `cargo run` before anything was changed: none answered with another value, two
+answered 500 where `cargo run` runs, and the lockfile differed from the one of `cargo run` in two
+forms. These are corrected, and the matrix is part of the tests now. Two tests that failed once
+under the load of others during the work on 0.1.20 no longer depend on timing. 0.1.21 is developed
+and tested on Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04), on top of 0.1.20.
+
+### Crates that depend on each other
+
+- **A local library named only for another target no longer stops the project.** A library under
+  `[target.'cfg(windows)'.dependencies]`, or under `cfg(target_os = "macos")` on Linux, is not
+  built, and `cargo run` runs. 0.1.19 and 0.1.20 answered 500, "no matching package named ... found"
+  (shown with both as installed; earlier versions were not run again): the copy of the project that
+  cargo works on did not hold the manifest of that library. The copy holds the manifest of every
+  path dependency the manifests name now, also of one that is not built, and of the libraries such a
+  library names itself. It passes the same checks before cargo as a library that is built: a path
+  that leads outside the served folder and a manifest that is no regular file are refused with 501.
+  A change of its manifest is followed like the change of any other. While the interface is on, such
+  a library below a name that starts with a dot is refused as one that is built; the first candidate
+  answered 200 there, which the independent review found.
+- **A library named by an absolute path in one manifest and by a relative path in another is refused
+  with 501 and the reason.** Without the interface 0.1.19 and 0.1.20 answered 500 with cargo's
+  "package collision in the lockfile": the absolute path leads cargo to the served folder and the
+  relative one to its copy, and cargo takes the two for different packages. `cargo run` runs such a
+  project; here it has to name the library by a relative path in both manifests. With the interface
+  on, an absolute path stays refused as before.
+- **What the matrix shows to answer as `cargo run`,** each with and without the interface, at a
+  first and at a second start, at two requests in a row and after changes of the files without a
+  restart: a library two others share with one `static`, a chain of three, a library renamed with
+  `package`, two versions of one library and of one crate, one name for two different libraries in
+  two crates, features united over several users, an optional library with its feature on and off,
+  default features switched off, a crate with a crate of its own, a type of a crate that crosses a
+  library and the page, a dev and a build dependency of a library, a cycle through a dev dependency,
+  `[lints]` that hold for their own package only, `--cfg` from the environment and from a
+  configuration in the page, a library and a crate, a denied lint that is capped for a crate, a
+  profile for one package and for `"*"`, destructors of two libraries that write to a `static` of a
+  third, a trait of a third library used generically, through `dyn` and by its `TypeId`, a type
+  whose layout changes in the leaf and back, modules of the same name in two libraries, a crate name
+  and a source path that differ from the package, a library inside the folder of another, and a
+  change of the version and of the edition of the leaf.
+
+### The lockfile
+
+- **A lockfile loses what `cargo run` takes out of it.** When a library stops using another,
+  `cargo run` writes the lockfile without that edge and without the package nobody needs any more.
+  0.1.19 and 0.1.20 left such a lockfile as it was, because cargo accepts it with `--locked`; every
+  answer was right, the file was not the one of `cargo run`. Now a lockfile that names a local
+  package the plan of cargo does not hold is given to cargo in the copy, and it is written anew when
+  cargo changes it there, and only then: a lockfile with a package for another target is not
+  touched, neither its bytes nor its time.
+- **A lockfile cargo writes before it fails is written here as well.** For a project cargo refuses
+  after it has resolved the dependencies, such as one package under two names, `cargo run` leaves a
+  new lockfile behind and fails. 0.1.19 and 0.1.20 failed as cargo does and wrote none.
+- **A lockfile that would have to change and may not be written** answers 500 with the reason, as
+  `cargo run` fails at it, also when it only names a package too many.
+
+### Tests that waited for the wrong thing
+
+- **The tests read the log of the server only when it holds the line of every answer they have
+  read.** A thread of the tests keeps the log; a test could look into it before that thread had the
+  lines the server wrote before the answer. With that thread slowed down by 5 ms a line, the old
+  form failed in three of three runs of the suite and the new one passed three of three.
+- **The test of the cargo that a newer state ends waits for the call that hangs.** It took a short
+  call of cargo for the one that waits and counted again between two calls. Under 400 busy loops the
+  old test failed in 5 of 10 runs beside the new one, which failed in none; two servers built wrong
+  on purpose turn the new test red.
+
+### Not supported yet in 0.1.21
+
+- A workspace with members, dependencies with a build script or a procedural macro, `links`.
+- A local library named by an absolute path and by a relative path at once, and an absolute path
+  while the interface is on.
+- A flag for the compiler outside the ten of 0.1.20, `profile.rustflags`, `panic = "abort"`.
+- While the interface is on, a refusal for a build script names no package of a local library, as
+  since 0.1.18; without it the answer names the package, also in the leaf of a chain.
+
+### Tests
+
+- The suite has 315 tests where 0.1.20 had 270: 309 run in `quick`, and six are ignored there, which
+  are the benchmark, the endurance run and the four of the cold start. 40 of the new ones are the
+  matrix, each beside `cargo run` of a twin of its project; three more hold the lockfile that is
+  left alone, the one that may not be written, and the checks of a library that is not built. On the
+  quiet machine `quick` takes about 23 seconds longer for them. A further test holds that the build
+  script of a library that is not built runs nowhere.
+- Nine mutations, each built and run against its tests (`research/2026-12-17-0.1.21/mutations.txt`):
+  eight turned their tests red. The ninth, to ask cargo also about a crate from a registry the plan
+  does not hold, changes no answer and no file, only the time of a start, and is shown by the
+  measurement.
+
+### Measured
+
+Measured against 0.1.20 as installed from crates.io, with both programs in turn, on an AMD Ryzen 9
+3950X while a process of another user held one processor; the tables are in
+[`BENCHMARKS.md`](BENCHMARKS.md).
+
+- **A project of several crates starts and answers as with 0.1.20.** A page with five local
+  libraries in a chain, medians of 20 rounds: a start 310.19 ms beside 310.08 ms, an unchanged
+  request 0.61 ms beside 0.61 ms. The first request after a change in the leaf had a median of 41.88
+  to 45.29 ms in three passes beside 42.03 to 45.05 ms.
+- **A lockfile that names a crate for another target costs nothing more:** a start 316.98 ms beside
+  317.98 ms. An earlier form of the correction took 344.11 ms beside 317.11 ms there.
+- **The project of the first crate, three runs each:** a later start 117.75 to 127.34 ms beside
+  115.45 to 124.78 ms, the first request after a change of `Cargo.toml` 115.17 to 115.94 ms beside
+  114.77 to 115.42 ms. The first start with a cache folder and a cargo home that hold nothing of the
+  project: 372.03 ms beside 384.66 ms, medians of 10 starts.
+- **Pages answer as in 0.1.20:** an unchanged request 0.172 to 0.193 ms beside 0.162 to 0.189 ms,
+  the first request after a change of a page of 196 lines 36.72 to 37.00 ms beside 36.14 to 40.52
+  ms. A request stopped by the step limit took about one percent longer, 525.09 to 529.08 ms beside
+  519.88 to 522.57 ms; measured again with four programs in turn, a build of 0.1.20 in the checkout
+  is as slow as 0.1.21, and only the program `cargo install` builds is faster: the same source,
+  another program. Which property of that build it is was not determined.
+- **The program is 0.5 percent larger:** 2,407,392 bytes beside 2,395,616 of the build of 0.1.20.
+- **On a Mac the same holds,** measured by the agent "Rusterpret Debugger" on an Apple M5 Max on
+  battery, 20 pairs in turn on `0b3970f`: a start of the page with five local libraries until the
+  first answer 1068.28 ms beside 1068.33 ms with 0.1.20, the first request after a change in the
+  leaf 20.21 ms beside 20.71 ms.
+
+### Verification of 0.1.21
+
+`testctl.py full` passed on `8f303d8`, on an isolated copy, with the reference client. Executed, all
+seventeen areas: format and lint of the program, of the fuzz package and of the guest, the 309 tests
+with 6 ignored, the page of the playground, the check with the TypeScript SDK 1.32.2, the tests with
+the standard library of `aarch64-apple-darwin`, of which two are left out as before, the deep random
+run with the seed 1797527510 over 20,000 rounds, 181 s of fuzzing for each of the four targets, in
+each nothing found in the budget, the cold start with 4 tests in 538 s, and the package. Taken over
+from an earlier run: nothing. Skipped: Miri and Loom, which have nothing to check. Incomplete:
+nothing. No schedule is set up. The cold start also passed alone on `a7db76f`, `7545975`, `1af4d44`,
+`52dc7f1`, `bbd8b4e` and `8f303d8`, before each push that touched the way to cargo. The commands of
+the README ran on the release build of `8f303d8`.
+
+After that run only documents changed; `quick` passed on the final state with 309 tests.
+
+An agent of the team that did not write the code checked the candidate `32dc70b` beside `cargo run`:
+20 forms of a library that is not built, among them one with a build script, `links`, a procedural
+macro, `[patch]`, `[replace]`, a workspace table, `[lints]` and a manifest of 17 MiB, 24 variants of
+a lockfile, a lockfile that is a link, a hard link or a folder, and a manifest that changes while it
+is read, with 25 requests per way. It found no wrong value without a word, no native program and
+nothing written outside. It found that a library for another target below a name with a dot was not
+refused behind the interface, which is corrected, and five mutations that no test turned red. One of
+them is red since then (an entry of a lockfile that cannot be read). Four are not held by a test:
+the plan is asked by name and version, where cargo refuses the case by itself; the words of a
+failure after cargo wrote a lockfile; the reading of the manifest of a library that is not built
+through the bound file, a second wall that counts only in a race; and a failure of cargo that leaves
+the lockfile as it was. The review did not check a lockfile of version 1. The two corrections made
+after it, both for the name with a dot, were not checked by that agent again; the coordinator read
+the first.
+
+On a Mac with Apple Silicon the agent "Rusterpret Debugger" ran the state `0b3970f` without a target
+named: of its 312 tests 259 passed, none failed, 3 were ignored and 50 left out by the rules of the
+machine of the check (`research/2026-12-17-0.1.21/mac-0b3970f/`). A project with a library for
+Windows and one with a library for Linux answered as `cargo run` in three states of the lockfile
+each, with the lockfile of cargo byte for byte, and the case of the matrix with a library for macOS
+answered with that library, with and without the interface. That state lacked three tests of the
+matrix by a mistake described below, and the change after it, the name with a dot refused before its
+manifest is read, has not run on a Mac; neither has the tag.
+
+### Mistakes and what they taught in 0.1.21
+
+- **The price of a correction was nearly written down as its price.** The first form of the
+  correction of the lockfile asked cargo once more for every lockfile that names a package the plan
+  does not hold, also a crate for another target, which many projects have. A start on such a
+  project took 344.11 ms beside 317.11 ms with 0.1.20. It showed only because the measurement had a
+  second project beside the usual one. Since then cargo is asked only about a local package.
+- **A check was written that no test could show.** The second form looked at every edge of the
+  lockfile. Two mutations of it stayed green, also against two tests written for them: cargo refuses
+  such a lockfile with `--locked` by itself, and the way of a lockfile that does not fit takes over.
+  The check went out again. A new branch is mutated before it is kept.
+- **A measurement began on a program that called itself by the old number.** The version files were
+  to move with the documents, after the measurement. One pass was thrown away and one stopped after
+  minutes. The version files move before anything is measured.
+- **A test was added in a worktree while a run of the cold start worked there.** The run used the
+  program it had loaded, and `src/` did not change, so it counts for the push it stood before and
+  for nothing more; the cold start ran again in `full`. A comparison of an old and a new test under
+  load was thrown away once as well: the worktree of the old test prepared its standard library
+  during the rounds and ran after the load had ended.
+- **Since 0.1.19 three tests would have passed on a Mac without checking their process part.** They
+  look for the processes a server leaves through `/proc`, found none where there is no `/proc`, and
+  took that for none left. No published run on a Mac counted them as passed, because the checking
+  agent had left them out for another reason; a developer who ran them on a Mac would have seen
+  green without a proof. Found by that agent when it read its exclusions against the tests. Now such
+  a check fails aloud where it cannot look, and a part of a test that does not run on a platform
+  says so.
+- **An edit of the tests cut three tests out, and a full run passed without them.** The test of the
+  checks was replaced between two names in the file, and three tests of the matrix stood between
+  them. `full` passed with 306 tests where 309 were expected, and the run on a Mac ran that state.
+  It showed when the count of the report was read against the count that was expected. The three are
+  back, and the names of the tests of every earlier state were laid beside those of the final one:
+  none is missing. A count that is expected is written down before the run, not read off it.
+
 ## 0.1.20 (2026-12-17)
 
 0.1.20 takes the settings of a page and of each local library from the calls of the compiler that

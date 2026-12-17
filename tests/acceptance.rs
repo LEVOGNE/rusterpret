@@ -348,11 +348,14 @@ struct Live {
     file: PathBuf,
     log: Mutex<Receiver<String>>,
     record: Arc<Mutex<Vec<String>>>,
+    answered: Mutex<usize>,
     errors: Said,
 }
 
 impl Live {
     const BINARY: &'static str = env!("CARGO_BIN_EXE_rusterpret");
+    const LATE: &'static str = "RUSTERPRET_TEST_LATE_LOG";
+    const BEHIND: Duration = Duration::from_secs(20);
     const PROGRAM: &'static str = concat!(env!("CARGO_MANIFEST_DIR"), "/src/main.rs");
     const EXAMPLE: &'static str = include_str!("../examples/calculator.rs");
     const DOUBLED: &'static str = include_str!("programs/doubled.rs");
@@ -691,8 +694,15 @@ impl Live {
         let (sender, receiver) = mpsc::channel();
         let record = Arc::new(Mutex::new(started));
         let kept = Arc::clone(&record);
+        let late = std::env::var(Self::LATE)
+            .ok()
+            .and_then(|pause| pause.parse().ok())
+            .map(Duration::from_millis);
         thread::spawn(move || {
             for line in output.lines().map_while(Result::ok) {
+                if let Some(pause) = late {
+                    thread::sleep(pause);
+                }
                 kept.lock()
                     .unwrap_or_else(PoisonError::into_inner)
                     .push(line.clone());
@@ -706,15 +716,36 @@ impl Live {
             file,
             log: Mutex::new(receiver),
             record,
+            answered: Mutex::new(0),
             errors,
         }
     }
 
+    fn noted(line: &str) -> bool {
+        line.split(" -> ").skip(1).any(|rest| {
+            let status = rest.as_bytes();
+            status.len() > 3 && status[..3].iter().all(u8::is_ascii_digit) && status[3] == b' '
+        })
+    }
+
     fn told(&self) -> String {
-        self.record
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .join("\n")
+        let answered = *self.answered.lock().unwrap_or_else(PoisonError::into_inner);
+        let deadline = Instant::now() + Self::BEHIND;
+        loop {
+            let record = self.record.lock().unwrap_or_else(PoisonError::into_inner);
+            let noted = record.iter().filter(|line| Self::noted(line)).count();
+            if noted >= answered {
+                return record.join("\n");
+            }
+            if Instant::now() > deadline {
+                return format!(
+                    "{}\n(the test read {answered} answers and the log of the server holds {noted} of their lines)",
+                    record.join("\n")
+                );
+            }
+            drop(record);
+            thread::sleep(Duration::from_millis(5));
+        }
     }
 
     fn logged(&self, expected: &str) -> String {
@@ -788,7 +819,11 @@ impl Live {
     }
 
     fn send(&self, raw: &[u8]) -> Reply {
-        Self::exchange(&self.address, raw)
+        let reply = Self::exchange(&self.address, raw);
+        if reply.status != 0 {
+            *self.answered.lock().unwrap_or_else(PoisonError::into_inner) += 1;
+        }
+        reply
     }
 
     fn exchange(address: &str, raw: &[u8]) -> Reply {
@@ -17331,22 +17366,24 @@ fn a_cargo_that_hangs_ends_at_its_own_limit_and_the_next_request_prepares_again(
         started.elapsed() < Duration::from_secs(20),
         "the request waited for the limit of the analysis, not for the one of cargo"
     );
-    let helpers = || -> Vec<String> {
-        orphan
-            .left()
-            .into_iter()
-            .filter(|line| line.contains("/bin/cargo") || line.contains("/bin/sh"))
-            .collect()
-    };
-    let deadline = Instant::now() + Duration::from_secs(5);
-    while !helpers().is_empty() && Instant::now() < deadline {
-        thread::sleep(Duration::from_millis(50));
+    if Orphan::watched() {
+        let helpers = || -> Vec<String> {
+            orphan
+                .left()
+                .into_iter()
+                .filter(|line| line.contains("/bin/cargo") || line.contains("/bin/sh"))
+                .collect()
+        };
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while !helpers().is_empty() && Instant::now() < deadline {
+            thread::sleep(Duration::from_millis(50));
+        }
+        assert_eq!(
+            helpers(),
+            Vec::<String>::new(),
+            "cargo outlived its limit while the server runs"
+        );
     }
-    assert_eq!(
-        helpers(),
-        Vec::<String>::new(),
-        "cargo outlived its limit while the server runs"
-    );
     let ended = live
         .told()
         .matches("ran longer than the limit of 2 s")
@@ -17429,11 +17466,13 @@ fn a_configuration_of_cargo_that_takes_in_other_files_is_refused_before_cargo_re
                 "{case} {kind}: cargo waited at the included file"
             );
             drop(live);
-            assert_eq!(
-                orphan.gone(),
-                Vec::<String>::new(),
-                "{case} {kind}: a process outlived the server"
-            );
+            if Orphan::watched() {
+                assert_eq!(
+                    orphan.gone(),
+                    Vec::<String>::new(),
+                    "{case} {kind}: a process outlived the server"
+                );
+            }
         }
     }
 }
@@ -17513,6 +17552,10 @@ fn a_file_of_cargo_larger_than_the_most_that_is_read_is_refused_and_not_taken_in
             started.elapsed() < Duration::from_secs(5),
             "{case}: the answer took as long as reading the file"
         );
+        #[cfg(not(target_os = "linux"))]
+        eprintln!(
+            "memory part not run on this platform: the peak of the server is read from /proc"
+        );
         #[cfg(target_os = "linux")]
         {
             let status = fs::read_to_string(format!("/proc/{}/status", live.child.id()))
@@ -17585,11 +17628,13 @@ fn a_directory_source_with_what_is_no_file_is_refused_before_cargo_reads_it() {
                 "{case} {relative}: cargo waited at the pipe in the directory source"
             );
             drop(live);
-            assert_eq!(
-                orphan.gone(),
-                Vec::<String>::new(),
-                "{case} {relative}: a process outlived the server"
-            );
+            if Orphan::watched() {
+                assert_eq!(
+                    orphan.gone(),
+                    Vec::<String>::new(),
+                    "{case} {relative}: a process outlived the server"
+                );
+            }
         }
     }
 }
@@ -18873,6 +18918,8 @@ struct Orphan {
 }
 
 impl Orphan {
+    const PATIENCE: Duration = Duration::from_secs(60);
+
     fn new(project: &Project) -> Orphan {
         let marker = project.directory.join("descendants-tmp");
         fs::create_dir_all(&marker).expect("the folder that marks the descendants");
@@ -18917,7 +18964,21 @@ impl Orphan {
         project
     }
 
+    fn watched() -> bool {
+        let watched = cfg!(target_os = "linux");
+        if !watched {
+            eprintln!(
+                "process part not run on this platform: the processes a server leaves are found through /proc"
+            );
+        }
+        watched
+    }
+
     fn left(&self) -> Vec<String> {
+        assert!(
+            fs::read("/proc/self/environ").is_ok(),
+            "the processes of this machine cannot be read through /proc, so this check would hold nothing"
+        );
         let sought = format!("TMPDIR={}", self.marker.display()).into_bytes();
         let own = std::process::id().to_string();
         fs::read_dir("/proc")
@@ -18942,6 +19003,36 @@ impl Orphan {
                 format!("{name}: {}", shown.join(" "))
             })
             .collect()
+    }
+
+    fn hung(&self, earlier: &[String]) -> Result<String, Vec<String>> {
+        let calls = || -> Vec<(String, bool)> {
+            self.left()
+                .into_iter()
+                .filter(|line| line.contains("/bin/cargo") && !line.contains("rusterpret-cargo"))
+                .map(|line| {
+                    let process = line.split(':').next().unwrap_or_default().to_owned();
+                    (process, line.contains(" check "))
+                })
+                .collect()
+        };
+        let one = || match calls().as_slice() {
+            [(process, true)] if !earlier.contains(process) => Some(process.clone()),
+            _ => None,
+        };
+        let deadline = Instant::now() + Self::PATIENCE;
+        loop {
+            if let Some(first) = one() {
+                thread::sleep(Duration::from_millis(300));
+                if one().as_ref() == Some(&first) {
+                    return Ok(first);
+                }
+            }
+            if Instant::now() > deadline {
+                return Err(self.left());
+            }
+            thread::sleep(Duration::from_millis(50));
+        }
     }
 
     fn gone(&self) -> Vec<String> {
@@ -19052,10 +19143,10 @@ fn a_cargo_that_hangs_ends_with_the_server_that_started_it_also_with_programs_of
             "{case}: cargo waits at a pipe in the directory source of its configuration: {}",
             reply.body
         );
+        let waits = orphan.hung(&[]);
         assert!(
-            orphan.left().iter().any(|line| line.contains("/bin/cargo")),
-            "{case}: the control: cargo still waits while the server runs {:?}",
-            orphan.left()
+            waits.is_ok(),
+            "{case}: the control: cargo still waits while the server runs {waits:?}"
         );
         drop(live);
         assert_eq!(
@@ -19081,27 +19172,18 @@ fn a_newer_state_of_the_project_ends_the_cargo_of_the_older_one() {
     let project = Orphan::held("cargo-replaced");
     let orphan = Orphan::new(&project);
     let live = orphan.serve(&project, &["--analysis-limit", "2"], &[]);
-    let waiting = || -> Vec<String> {
-        orphan
-            .left()
-            .into_iter()
-            .filter(|line| line.contains("/bin/cargo") && !line.contains("rusterpret-cargo"))
-            .collect()
-    };
+    let mut earlier = vec![orphan.hung(&[]).expect("the cargo of the start waits")];
     for round in 0..3 {
         project.manifest(&format!("{}\n# {round}\n", Project::origin("Cargo.toml")));
         let reply = live.get("/");
         assert_eq!(reply.status, 503, "round {round}: {}", reply.body);
-        let deadline = Instant::now() + Duration::from_secs(10);
-        while waiting().len() != 1 && Instant::now() < deadline {
-            thread::sleep(Duration::from_millis(50));
+        match orphan.hung(&earlier) {
+            Ok(newest) => earlier.push(newest),
+            Err(found) => panic!(
+                "round {round}: one cargo waits, the one of the newest state, and those of {earlier:?} are gone: {found:?}\n{}",
+                live.told()
+            ),
         }
-        assert_eq!(
-            waiting().len(),
-            1,
-            "round {round}: one cargo waits, the one of the newest state: {:?}",
-            orphan.left()
-        );
     }
     drop(live);
     assert_eq!(orphan.gone(), Vec::<String>::new());
@@ -22540,4 +22622,1591 @@ fn the_folder_of_the_manifest_a_page_and_a_library_ask_for_is_the_served_folder_
         "{}",
         live.told()
     );
+}
+
+struct Tangle {
+    name: &'static str,
+    files: &'static [(&'static str, &'static str)],
+    changes: &'static [(&'static str, &'static str)],
+    settings: &'static [(&'static str, &'static str)],
+    ways: &'static [(&'static str, Option<&'static str>)],
+    apple: &'static [&'static str],
+}
+
+impl Tangle {
+    const PLACE: &'static str = "ABSOLUTE";
+
+    fn laid(&self, way: &str) -> Project {
+        let project = Project::lay(&format!("tangle-{}-{way}", self.name), &[]);
+        for (path, content) in self.files {
+            self.put(&project, path, content);
+        }
+        project
+    }
+
+    fn put(&self, project: &Project, path: &str, content: &str) {
+        let site = project.site.display().to_string();
+        Live::put(
+            &project.site.join(path),
+            content.replace(Self::PLACE, &site).as_bytes(),
+        );
+    }
+
+    fn native(&self, twin: &Project) -> Result<String, String> {
+        let target = twin.directory.join("native").display().to_string();
+        let output = twin.cargo_with(
+            &["run", "--offline", "-q", "--target-dir", &target],
+            self.settings,
+        );
+        match output.status.success() {
+            true => Ok(String::from_utf8_lossy(&output.stdout).trim().to_owned()),
+            false => Err(String::from_utf8_lossy(&output.stderr).into_owned()),
+        }
+    }
+
+    fn agrees(&self, native: &Result<String, String>, step: usize, reply: &Reply, label: &str) {
+        let expected = match (Foreign::apple(), self.apple.get(step)) {
+            (true, Some(value)) => Ok(String::from(*value)),
+            _ => native.clone(),
+        };
+        match expected {
+            Ok(value) => assert_eq!(
+                (reply.status, reply.body.as_str()),
+                (200, value.as_str()),
+                "{label}"
+            ),
+            Err(said) => {
+                let kind = match said.contains("panicked at") {
+                    true => "runtime",
+                    false => "diagnostic",
+                };
+                assert_eq!(
+                    (reply.status, reply.header("x-rusterpret-error")),
+                    (500, kind),
+                    "{label}\n{}\nnatively:\n{said}",
+                    reply.body
+                );
+                let first = said
+                    .lines()
+                    .find(|line| line.starts_with("error") && !line.contains('/'));
+                if let Some(first) = first {
+                    assert!(
+                        reply.body.contains(first),
+                        "{label}: {first} is not in the answer\n{}",
+                        reply.body
+                    );
+                }
+            }
+        }
+    }
+
+    fn answers(
+        &self,
+        native: &Result<String, String>,
+        step: usize,
+        refusal: Option<&str>,
+        live: &Live,
+        label: &str,
+    ) {
+        let reply = live.get("/");
+        let label = format!("{} {label}\n{}", self.name, live.told());
+        match refusal {
+            Some(reason) => {
+                assert!(native.is_ok(), "{label}: natively {native:?}");
+                assert_eq!(
+                    (reply.status, reply.header("x-rusterpret-error")),
+                    (501, "unsupported"),
+                    "{label}\n{}",
+                    reply.body
+                );
+                assert!(reply.body.contains(reason), "{label}\n{}", reply.body);
+            }
+            None => self.agrees(native, step, &reply, &label),
+        }
+    }
+
+    fn locked(&self, twin: &Project, project: &Project, refusal: Option<&str>, label: &str) {
+        let native = fs::read(twin.site.join("Cargo.lock")).ok();
+        let served = fs::read(project.site.join("Cargo.lock")).ok();
+        if refusal.is_none() {
+            assert!(
+                native == served,
+                "{} {label}: the lockfile of the served folder is not the one cargo run wrote\nnatively:\n{}\nserved:\n{}",
+                self.name,
+                String::from_utf8_lossy(&native.unwrap_or_default()),
+                String::from_utf8_lossy(&served.unwrap_or_default())
+            );
+        }
+    }
+
+    fn held(&self) {
+        let twin = self.laid("native");
+        let before = self.native(&twin);
+        let mut served = Vec::new();
+        for (way, refusal) in self.ways {
+            let project = self.laid(way);
+            let options: &[&str] = match *way {
+                "interface" => &["--api"],
+                _ => &[],
+            };
+            let mut settings = self.settings.to_vec();
+            settings.extend(Project::TOKEN);
+            let mut first = project.serve(options, &settings);
+            self.answers(
+                &before,
+                0,
+                *refusal,
+                &first,
+                &format!("{way}, the first start"),
+            );
+            self.answers(
+                &before,
+                0,
+                *refusal,
+                &first,
+                &format!("{way}, the second request"),
+            );
+            self.locked(
+                &twin,
+                &project,
+                *refusal,
+                &format!("{way}, after the first start"),
+            );
+            first.stop();
+            let second = project.serve(options, &settings);
+            self.answers(
+                &before,
+                0,
+                *refusal,
+                &second,
+                &format!("{way}, the second start"),
+            );
+            served.push((way, refusal, project, second, first));
+        }
+        for (step, (path, content)) in self.changes.iter().enumerate() {
+            self.put(&twin, path, content);
+            let after = self.native(&twin);
+            for (way, refusal, project, live, _) in &served {
+                self.put(project, path, content);
+                self.answers(
+                    &after,
+                    step + 1,
+                    **refusal,
+                    live,
+                    &format!("{way}, after change {}", step + 1),
+                );
+            }
+        }
+        for (way, refusal, project, live, _) in &served {
+            let _ = live;
+            self.locked(&twin, project, **refusal, &format!("{way}, at the end"));
+        }
+    }
+}
+
+#[test]
+fn tangle_a_static_of_a_library_two_others_share_is_one() {
+    Tangle {
+        name: "01",
+        files: &[
+            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n\n[dependencies]\na = { path = \"a\" }\nb = { path = \"b\" }\nc = { path = \"c\" }\n"),
+            ("index.rs", "pub fn run() -> String {\n    format!(\"{} {} {}\", a::twice(), b::once(), c::COUNT.load(std::sync::atomic::Ordering::Relaxed))\n}\n"),
+            ("src/main.rs", "fn main() {\n    println!(\"{}\", page::run());\n}\n"),
+            ("rust-toolchain.toml", "[toolchain]\nchannel = \"nightly-2026-11-14\"\n"),
+            ("a/Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n\n[dependencies]\nc = { path = \"../c\" }\n"),
+            ("a/src/lib.rs", "pub fn twice() -> i32 {\n    c::bump();\n    c::bump()\n}\n"),
+            ("b/Cargo.toml", "[package]\nname = \"b\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n\n[dependencies]\nc = { path = \"../c\" }\n"),
+            ("b/src/lib.rs", "pub fn once() -> i32 {\n    c::bump()\n}\n"),
+            ("c/Cargo.toml", "[package]\nname = \"c\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n"),
+            ("c/src/lib.rs", "use std::sync::atomic::{AtomicI32, Ordering};\n\npub static COUNT: AtomicI32 = AtomicI32::new(0);\n\npub const STEP: i32 = 1;\n\npub fn bump() -> i32 {\n    COUNT.fetch_add(STEP, Ordering::Relaxed) + STEP\n}\n"),
+        ],
+        changes: &[
+            ("c/src/lib.rs", "use std::sync::atomic::{AtomicI32, Ordering};\n\npub static COUNT: AtomicI32 = AtomicI32::new(0);\n\npub const STEP: i32 = 10;\n\npub fn bump() -> i32 {\n    COUNT.fetch_add(STEP, Ordering::Relaxed) + STEP\n}\n"),
+        ],
+        settings: &[],
+        ways: &[("plain", None), ("interface", None)],
+        apple: &[],
+    }
+    .held();
+}
+
+#[test]
+fn tangle_a_chain_of_three_libraries_follows_its_leaf() {
+    Tangle {
+        name: "02",
+        files: &[
+            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n\n[dependencies]\na = { path = \"a\" }\n"),
+            ("index.rs", "pub fn run() -> String {\n    format!(\"{}\", a::value())\n}\n"),
+            ("src/main.rs", "fn main() {\n    println!(\"{}\", page::run());\n}\n"),
+            ("rust-toolchain.toml", "[toolchain]\nchannel = \"nightly-2026-11-14\"\n"),
+            ("a/Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n\n[dependencies]\nb = { path = \"../b\" }\n"),
+            ("a/src/lib.rs", "pub fn value() -> i32 {\n    b::value() + 100\n}\n"),
+            ("b/Cargo.toml", "[package]\nname = \"b\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n\n[dependencies]\nc = { path = \"../c\" }\n"),
+            ("b/src/lib.rs", "pub fn value() -> i32 {\n    c::value() + 10\n}\n"),
+            ("c/Cargo.toml", "[package]\nname = \"c\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n"),
+            ("c/src/lib.rs", "pub fn value() -> i32 {\n    1\n}\n"),
+        ],
+        changes: &[
+            ("c/src/lib.rs", "pub fn value() -> i32 {\n    2\n}\n"),
+        ],
+        settings: &[],
+        ways: &[("plain", None), ("interface", None)],
+        apple: &[],
+    }
+    .held();
+}
+
+#[test]
+fn tangle_a_library_renamed_with_package() {
+    Tangle {
+        name: "03",
+        files: &[
+            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n\n[dependencies]\nalias = { package = \"mylib\", path = \"mylib\" }\n"),
+            ("index.rs", "pub fn run() -> String {\n    format!(\"{}\", alias::value())\n}\n"),
+            ("src/main.rs", "fn main() {\n    println!(\"{}\", page::run());\n}\n"),
+            ("rust-toolchain.toml", "[toolchain]\nchannel = \"nightly-2026-11-14\"\n"),
+            ("mylib/Cargo.toml", "[package]\nname = \"mylib\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n"),
+            ("mylib/src/lib.rs", "pub fn value() -> i32 {\n    1\n}\n"),
+        ],
+        changes: &[
+            ("mylib/src/lib.rs", "pub fn value() -> i32 {\n    2\n}\n"),
+        ],
+        settings: &[],
+        ways: &[("plain", None), ("interface", None)],
+        apple: &[],
+    }
+    .held();
+}
+
+#[test]
+fn tangle_one_library_under_two_names_fails_as_cargo_fails() {
+    Tangle {
+        name: "04",
+        files: &[
+            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n\n[dependencies]\none = { package = \"mylib\", path = \"mylib\" }\ntwo = { package = \"mylib\", path = \"mylib\" }\n"),
+            ("index.rs", "use std::any::TypeId;\n\npub fn run() -> String {\n    let same = TypeId::of::<one::Kind>() == TypeId::of::<two::Kind>();\n    format!(\"{} {} {same}\", one::value(), two::value())\n}\n"),
+            ("src/main.rs", "fn main() {\n    println!(\"{}\", page::run());\n}\n"),
+            ("rust-toolchain.toml", "[toolchain]\nchannel = \"nightly-2026-11-14\"\n"),
+            ("mylib/Cargo.toml", "[package]\nname = \"mylib\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n"),
+            ("mylib/src/lib.rs", "pub struct Kind;\n\npub fn value() -> i32 {\n    1\n}\n"),
+        ],
+        changes: &[
+            ("mylib/src/lib.rs", "pub struct Kind;\n\npub fn value() -> i32 {\n    2\n}\n"),
+        ],
+        settings: &[],
+        ways: &[("plain", None), ("interface", None)],
+        apple: &[],
+    }
+    .held();
+}
+
+#[test]
+fn tangle_two_versions_of_one_local_library() {
+    Tangle {
+        name: "05",
+        files: &[
+            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n\n[dependencies]\nold = { package = \"ver\", path = \"v1\" }\nnew = { package = \"ver\", path = \"v2\" }\na = { path = \"a\" }\n"),
+            ("index.rs", "use std::any::TypeId;\n\npub fn run() -> String {\n    let same = TypeId::of::<old::Kind>() == TypeId::of::<new::Kind>();\n    format!(\"{} {} {} {same}\", old::value(), new::value(), a::value())\n}\n"),
+            ("src/main.rs", "fn main() {\n    println!(\"{}\", page::run());\n}\n"),
+            ("rust-toolchain.toml", "[toolchain]\nchannel = \"nightly-2026-11-14\"\n"),
+            ("v1/Cargo.toml", "[package]\nname = \"ver\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n"),
+            ("v1/src/lib.rs", "pub struct Kind;\n\npub fn value() -> i32 {\n    1\n}\n"),
+            ("v2/Cargo.toml", "[package]\nname = \"ver\"\nversion = \"0.2.0\"\nedition = \"2024\"\npublish = false\n\n"),
+            ("v2/src/lib.rs", "pub struct Kind;\n\npub fn value() -> i32 {\n    2\n}\n"),
+            ("a/Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n\n[dependencies]\nver = { path = \"../v1\" }\n"),
+            ("a/src/lib.rs", "pub fn value() -> i32 {\n    ver::value() + 100\n}\n"),
+        ],
+        changes: &[
+            ("v1/src/lib.rs", "pub struct Kind;\n\npub fn value() -> i32 {\n    5\n}\n"),
+        ],
+        settings: &[],
+        ways: &[("plain", None), ("interface", None)],
+        apple: &[],
+    }
+    .held();
+}
+
+#[test]
+fn tangle_the_features_of_a_shared_library_are_united() {
+    Tangle {
+        name: "06",
+        files: &[
+            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n\n[dependencies]\na = { path = \"a\" }\nb = { path = \"b\" }\n"),
+            ("index.rs", "pub fn run() -> String {\n    format!(\"{} {}\", a::value(), b::value())\n}\n"),
+            ("src/main.rs", "fn main() {\n    println!(\"{}\", page::run());\n}\n"),
+            ("rust-toolchain.toml", "[toolchain]\nchannel = \"nightly-2026-11-14\"\n"),
+            ("a/Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n\n[dependencies]\nc = { path = \"../c\" }\n"),
+            ("a/src/lib.rs", "pub fn value() -> i32 {\n    c::value()\n}\n"),
+            ("b/Cargo.toml", "[package]\nname = \"b\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n\n[dependencies]\nc = { path = \"../c\", features = [\"loud\"] }\n"),
+            ("b/src/lib.rs", "pub fn value() -> i32 {\n    c::value()\n}\n"),
+            ("c/Cargo.toml", "[package]\nname = \"c\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n\n[features]\nloud = []\n"),
+            ("c/src/lib.rs", "pub fn value() -> i32 {\n    if cfg!(feature = \"loud\") { 100 } else { 1 }\n}\n"),
+        ],
+        changes: &[
+            ("b/Cargo.toml", "[package]\nname = \"b\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n\n[dependencies]\nc = { path = \"../c\" }\n"),
+        ],
+        settings: &[],
+        ways: &[("plain", None), ("interface", None)],
+        apple: &[],
+    }
+    .held();
+}
+
+#[test]
+fn tangle_an_optional_library_behind_a_feature() {
+    Tangle {
+        name: "07",
+        files: &[
+            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n\n[dependencies]\na = { path = \"a\", features = [\"extra\"] }\n"),
+            ("index.rs", "pub fn run() -> String {\n    format!(\"{}\", a::value())\n}\n"),
+            ("src/main.rs", "fn main() {\n    println!(\"{}\", page::run());\n}\n"),
+            ("rust-toolchain.toml", "[toolchain]\nchannel = \"nightly-2026-11-14\"\n"),
+            ("a/Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n\n[dependencies]\nc = { path = \"../c\", optional = true }\n\n[features]\nextra = [\"dep:c\"]\n"),
+            ("a/src/lib.rs", "#[cfg(feature = \"extra\")]\npub fn value() -> i32 {\n    c::value() + 100\n}\n\n#[cfg(not(feature = \"extra\"))]\npub fn value() -> i32 {\n    0\n}\n"),
+            ("c/Cargo.toml", "[package]\nname = \"c\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n"),
+            ("c/src/lib.rs", "pub fn value() -> i32 {\n    1\n}\n"),
+        ],
+        changes: &[
+            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n\n[dependencies]\na = { path = \"a\" }\n"),
+        ],
+        settings: &[],
+        ways: &[("plain", None), ("interface", None)],
+        apple: &[],
+    }
+    .held();
+}
+
+#[test]
+fn tangle_the_default_features_of_a_library_switched_off_and_on() {
+    Tangle {
+        name: "08",
+        files: &[
+            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n\n[dependencies]\na = { path = \"a\" }\n"),
+            ("index.rs", "pub fn run() -> String {\n    format!(\"{}\", a::value())\n}\n"),
+            ("src/main.rs", "fn main() {\n    println!(\"{}\", page::run());\n}\n"),
+            ("rust-toolchain.toml", "[toolchain]\nchannel = \"nightly-2026-11-14\"\n"),
+            ("a/Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n\n[dependencies]\nc = { path = \"../c\", default-features = false }\n"),
+            ("a/src/lib.rs", "pub fn value() -> i32 {\n    c::value()\n}\n"),
+            ("c/Cargo.toml", "[package]\nname = \"c\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n\n[features]\ndefault = [\"std\"]\nstd = []\n"),
+            ("c/src/lib.rs", "pub fn value() -> i32 {\n    if cfg!(feature = \"std\") { 100 } else { 1 }\n}\n"),
+        ],
+        changes: &[
+            ("a/Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n\n[dependencies]\nc = { path = \"../c\" }\n"),
+        ],
+        settings: &[],
+        ways: &[("plain", None), ("interface", None)],
+        apple: &[],
+    }
+    .held();
+}
+
+#[test]
+fn tangle_a_crate_from_the_registry_with_a_crate_of_its_own() {
+    Tangle {
+        name: "09",
+        files: &[
+            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n\n[dependencies]\nrusterpret-test-outer = \"0.1\"\n"),
+            ("index.rs", "pub fn run() -> String {\n    format!(\"{}\", rusterpret_test_outer::outer())\n}\n"),
+            ("src/main.rs", "fn main() {\n    println!(\"{}\", page::run());\n}\n"),
+            ("rust-toolchain.toml", "[toolchain]\nchannel = \"nightly-2026-11-14\"\n"),
+        ],
+        changes: &[
+            ("index.rs", "pub fn run() -> String {\n    format!(\"{}\", rusterpret_test_outer::outer() + 1)\n}\n"),
+        ],
+        settings: &[],
+        ways: &[("plain", None), ("interface", None)],
+        apple: &[],
+    }
+    .held();
+}
+
+#[test]
+fn tangle_a_type_of_a_crate_crosses_a_library_a_crate_and_the_page() {
+    Tangle {
+        name: "10",
+        files: &[
+            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n\n[dependencies]\na = { path = \"a\" }\nrusterpret-test-inner = \"0.1\"\nrusterpret-test-outer = \"0.1\"\n"),
+            ("index.rs", "pub fn run() -> String {\n    format!(\"{} {}\", rusterpret_test_inner::read(a::made()), rusterpret_test_inner::read(rusterpret_test_outer::make(7)))\n}\n"),
+            ("src/main.rs", "fn main() {\n    println!(\"{}\", page::run());\n}\n"),
+            ("rust-toolchain.toml", "[toolchain]\nchannel = \"nightly-2026-11-14\"\n"),
+            ("a/Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n\n[dependencies]\nrusterpret-test-inner = \"0.1\"\n"),
+            ("a/src/lib.rs", "pub fn made() -> rusterpret_test_inner::Token {\n    rusterpret_test_inner::Token(3)\n}\n"),
+        ],
+        changes: &[
+            ("a/src/lib.rs", "pub fn made() -> rusterpret_test_inner::Token {\n    rusterpret_test_inner::Token(4)\n}\n"),
+        ],
+        settings: &[],
+        ways: &[("plain", None), ("interface", None)],
+        apple: &[],
+    }
+    .held();
+}
+
+#[test]
+fn tangle_two_versions_of_one_crate_from_the_registry() {
+    Tangle {
+        name: "11",
+        files: &[
+            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n\n[dependencies]\nrusterpret-test-inner = \"0.2\"\nrusterpret-test-outer = \"0.1\"\na = { path = \"a\" }\n"),
+            ("index.rs", "pub fn run() -> String {\n    format!(\"{} {} {}\", rusterpret_test_inner::level(), rusterpret_test_outer::outer(), a::value())\n}\n"),
+            ("src/main.rs", "fn main() {\n    println!(\"{}\", page::run());\n}\n"),
+            ("rust-toolchain.toml", "[toolchain]\nchannel = \"nightly-2026-11-14\"\n"),
+            ("a/Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n\n[dependencies]\nrusterpret-test-inner = { version = \"0.1\", features = [\"loud\"] }\n"),
+            ("a/src/lib.rs", "pub fn value() -> i32 {\n    rusterpret_test_inner::level()\n}\n"),
+        ],
+        changes: &[
+            ("a/src/lib.rs", "pub fn value() -> i32 {\n    rusterpret_test_inner::level() + 5\n}\n"),
+        ],
+        settings: &[],
+        ways: &[("plain", None), ("interface", None)],
+        apple: &[],
+    }
+    .held();
+}
+
+#[test]
+fn tangle_a_library_named_for_another_target_is_not_built_and_not_missed() {
+    Tangle {
+        name: "12",
+        files: &[
+            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n\n[target.'cfg(unix)'.dependencies]\na = { path = \"a\" }\n\n[target.'cfg(windows)'.dependencies]\nw = { path = \"w\" }\n"),
+            ("index.rs", "pub fn run() -> String {\n    format!(\"{}\", a::value())\n}\n"),
+            ("src/main.rs", "fn main() {\n    println!(\"{}\", page::run());\n}\n"),
+            ("rust-toolchain.toml", "[toolchain]\nchannel = \"nightly-2026-11-14\"\n"),
+            ("a/Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n"),
+            ("a/src/lib.rs", "pub fn value() -> i32 {\n    1\n}\n"),
+            ("w/Cargo.toml", "[package]\nname = \"w\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n"),
+            ("w/src/lib.rs", "compile_error!(\"this library is for another target\");\n"),
+        ],
+        changes: &[
+            ("a/src/lib.rs", "pub fn value() -> i32 {\n    2\n}\n"),
+        ],
+        settings: &[],
+        ways: &[("plain", None), ("interface", None)],
+        apple: &[],
+    }
+    .held();
+}
+
+#[test]
+fn tangle_a_library_with_a_dev_and_a_build_dependency_of_its_own() {
+    Tangle {
+        name: "13",
+        files: &[
+            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n\n[dependencies]\na = { path = \"a\" }\n"),
+            ("index.rs", "pub fn run() -> String {\n    format!(\"{}\", a::value())\n}\n"),
+            ("src/main.rs", "fn main() {\n    println!(\"{}\", page::run());\n}\n"),
+            ("rust-toolchain.toml", "[toolchain]\nchannel = \"nightly-2026-11-14\"\n"),
+            ("a/Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n\n[dev-dependencies]\nt = { path = \"../t\" }\n\n[build-dependencies]\nu = { path = \"../u\" }\n"),
+            ("a/src/lib.rs", "pub fn value() -> i32 {\n    1\n}\n"),
+            ("t/Cargo.toml", "[package]\nname = \"t\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n"),
+            ("t/src/lib.rs", "pub fn value() -> i32 {\n    1\n}\n"),
+            ("u/Cargo.toml", "[package]\nname = \"u\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n"),
+            ("u/src/lib.rs", "pub fn value() -> i32 {\n    1\n}\n"),
+        ],
+        changes: &[
+            ("a/src/lib.rs", "pub fn value() -> i32 {\n    2\n}\n"),
+        ],
+        settings: &[],
+        ways: &[("plain", None), ("interface", None)],
+        apple: &[],
+    }
+    .held();
+}
+
+#[test]
+fn tangle_a_cycle_through_a_dev_dependency() {
+    Tangle {
+        name: "14",
+        files: &[
+            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n\n[dependencies]\nb = { path = \"b\" }\n"),
+            ("index.rs", "pub fn run() -> String {\n    format!(\"{}\", b::value())\n}\n"),
+            ("src/main.rs", "fn main() {\n    println!(\"{}\", page::run());\n}\n"),
+            ("rust-toolchain.toml", "[toolchain]\nchannel = \"nightly-2026-11-14\"\n"),
+            ("a/Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n\n[dev-dependencies]\nb = { path = \"../b\" }\n"),
+            ("a/src/lib.rs", "pub fn value() -> i32 {\n    1\n}\n"),
+            ("b/Cargo.toml", "[package]\nname = \"b\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n\n[dependencies]\na = { path = \"../a\" }\n"),
+            ("b/src/lib.rs", "pub fn value() -> i32 {\n    a::value() + 10\n}\n"),
+        ],
+        changes: &[
+            ("a/src/lib.rs", "pub fn value() -> i32 {\n    2\n}\n"),
+        ],
+        settings: &[],
+        ways: &[("plain", None), ("interface", None)],
+        apple: &[],
+    }
+    .held();
+}
+
+#[test]
+fn tangle_one_library_by_a_relative_and_by_an_absolute_path_is_refused_with_the_reason() {
+    Tangle {
+        name: "15",
+        files: &[
+            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n\n[dependencies]\na = { path = \"a\" }\nc = { path = \"ABSOLUTE/c\" }\n"),
+            ("index.rs", "pub fn run() -> String {\n    format!(\"{} {}\", a::value(), c::value())\n}\n"),
+            ("src/main.rs", "fn main() {\n    println!(\"{}\", page::run());\n}\n"),
+            ("rust-toolchain.toml", "[toolchain]\nchannel = \"nightly-2026-11-14\"\n"),
+            ("a/Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n\n[dependencies]\nc = { path = \"../c\" }\n"),
+            ("a/src/lib.rs", "pub fn value() -> i32 {\n    c::value() + 10\n}\n"),
+            ("c/Cargo.toml", "[package]\nname = \"c\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n"),
+            ("c/src/lib.rs", "pub fn value() -> i32 {\n    1\n}\n"),
+        ],
+        changes: &[
+            ("c/src/lib.rs", "pub fn value() -> i32 {\n    2\n}\n"),
+        ],
+        settings: &[],
+        ways: &[("plain", Some("is named by an absolute path in one manifest and by a relative path in another")), ("interface", Some("is named by an absolute path, and while the interface for programs is on"))],
+        apple: &[],
+    }
+    .held();
+}
+
+#[test]
+fn tangle_the_lints_of_the_page_do_not_reach_a_library() {
+    Tangle {
+        name: "16",
+        files: &[
+            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n\n[dependencies]\na = { path = \"a\" }\n\n[lints.rust]\nunused_variables = \"deny\"\n"),
+            ("index.rs", "pub fn run() -> String {\n    format!(\"{}\", a::value())\n}\n"),
+            ("src/main.rs", "fn main() {\n    println!(\"{}\", page::run());\n}\n"),
+            ("rust-toolchain.toml", "[toolchain]\nchannel = \"nightly-2026-11-14\"\n"),
+            ("a/Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n"),
+            ("a/src/lib.rs", "pub fn value() -> i32 {\n    let unused = 1;\n    1\n}\n"),
+        ],
+        changes: &[
+            ("a/src/lib.rs", "pub fn value() -> i32 {\n    let unused = 1;\n    2\n}\n"),
+        ],
+        settings: &[],
+        ways: &[("plain", None), ("interface", None)],
+        apple: &[],
+    }
+    .held();
+}
+
+#[test]
+fn tangle_the_lints_of_an_inner_library_fail_it_until_it_is_repaired() {
+    Tangle {
+        name: "17",
+        files: &[
+            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n\n[dependencies]\na = { path = \"a\" }\n"),
+            ("index.rs", "pub fn run() -> String {\n    format!(\"{}\", a::value())\n}\n"),
+            ("src/main.rs", "fn main() {\n    println!(\"{}\", page::run());\n}\n"),
+            ("rust-toolchain.toml", "[toolchain]\nchannel = \"nightly-2026-11-14\"\n"),
+            ("a/Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n\n[dependencies]\nb = { path = \"../b\" }\n"),
+            ("a/src/lib.rs", "pub fn value() -> i32 {\n    b::value()\n}\n"),
+            ("b/Cargo.toml", "[package]\nname = \"b\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n\n[lints.rust]\nunused_variables = \"deny\"\n"),
+            ("b/src/lib.rs", "pub fn value() -> i32 {\n    let unused = 1;\n    1\n}\n"),
+        ],
+        changes: &[
+            ("b/src/lib.rs", "pub fn value() -> i32 {\n    2\n}\n"),
+        ],
+        settings: &[],
+        ways: &[("plain", None), ("interface", None)],
+        apple: &[],
+    }
+    .held();
+}
+
+#[test]
+fn tangle_a_cfg_from_rustflags_reaches_the_page_a_library_and_a_crate() {
+    Tangle {
+        name: "18",
+        files: &[
+            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n\n[dependencies]\na = { path = \"a\" }\nrusterpret-test-inner = \"0.1\"\n"),
+            ("index.rs", "pub fn run() -> String {\n    format!(\"{} {}\", a::value(), rusterpret_test_inner::level())\n}\n"),
+            ("src/main.rs", "fn main() {\n    println!(\"{}\", page::run());\n}\n"),
+            ("rust-toolchain.toml", "[toolchain]\nchannel = \"nightly-2026-11-14\"\n"),
+            ("a/Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n"),
+            ("a/src/lib.rs", "pub fn value() -> i32 {\n    if cfg!(fast) { 100 } else { 1 }\n}\n"),
+        ],
+        changes: &[
+            ("a/src/lib.rs", "pub fn value() -> i32 {\n    if cfg!(fast) { 200 } else { 2 }\n}\n"),
+        ],
+        settings: &[("RUSTFLAGS", "--cfg fast")],
+        ways: &[("plain", None)],
+        apple: &[],
+    }
+    .held();
+}
+
+#[test]
+fn tangle_a_cfg_from_a_configuration_reaches_the_page_a_library_and_a_crate() {
+    Tangle {
+        name: "19",
+        files: &[
+            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n\n[dependencies]\na = { path = \"a\" }\nrusterpret-test-inner = \"0.1\"\n"),
+            ("index.rs", "pub fn run() -> String {\n    format!(\"{} {}\", a::value(), rusterpret_test_inner::level())\n}\n"),
+            ("src/main.rs", "fn main() {\n    println!(\"{}\", page::run());\n}\n"),
+            ("rust-toolchain.toml", "[toolchain]\nchannel = \"nightly-2026-11-14\"\n"),
+            ("a/Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n"),
+            ("a/src/lib.rs", "pub fn value() -> i32 {\n    if cfg!(fast) { 100 } else { 1 }\n}\n"),
+            (".cargo/config.toml", "[build]\nrustflags = [\"--cfg\", \"fast\"]\n"),
+        ],
+        changes: &[
+            ("a/src/lib.rs", "pub fn value() -> i32 {\n    if cfg!(fast) { 200 } else { 2 }\n}\n"),
+        ],
+        settings: &[],
+        ways: &[("plain", None), ("interface", None)],
+        apple: &[],
+    }
+    .held();
+}
+
+#[test]
+fn tangle_a_denied_lint_from_a_configuration_is_capped_for_a_crate_and_holds_for_a_library() {
+    Tangle {
+        name: "20",
+        files: &[
+            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n\n[dependencies]\na = { path = \"a\" }\nrusterpret-test-inner = \"0.1\"\n"),
+            ("index.rs", "pub fn run() -> String {\n    format!(\"{} {}\", a::value(), rusterpret_test_inner::level())\n}\n"),
+            ("src/main.rs", "fn main() {\n    println!(\"{}\", page::run());\n}\n"),
+            ("rust-toolchain.toml", "[toolchain]\nchannel = \"nightly-2026-11-14\"\n"),
+            ("a/Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n"),
+            ("a/src/lib.rs", "pub fn value() -> i32 {\n    1\n}\n"),
+            (".cargo/config.toml", "[build]\nrustflags = [\"-D\", \"unused_variables\"]\n"),
+        ],
+        changes: &[
+            ("a/src/lib.rs", "pub fn value() -> i32 {\n    let unused = 1;\n    2\n}\n"),
+        ],
+        settings: &[],
+        ways: &[("plain", None), ("interface", None)],
+        apple: &[],
+    }
+    .held();
+}
+
+#[test]
+fn tangle_a_profile_for_one_package_of_the_chain() {
+    Tangle {
+        name: "21",
+        files: &[
+            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n\n[dependencies]\na = { path = \"a\" }\nc = { path = \"c\" }\n\n[profile.dev.package.c]\noverflow-checks = false\ndebug-assertions = false\n"),
+            ("index.rs", "pub fn run() -> String {\n    format!(\"{} {} {} {}\", cfg!(debug_assertions), a::checked(), c::checked(), c::added(i32::MAX))\n}\n"),
+            ("src/main.rs", "fn main() {\n    println!(\"{}\", page::run());\n}\n"),
+            ("rust-toolchain.toml", "[toolchain]\nchannel = \"nightly-2026-11-14\"\n"),
+            ("a/Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n"),
+            ("a/src/lib.rs", "pub fn checked() -> bool {\n    cfg!(debug_assertions)\n}\n"),
+            ("c/Cargo.toml", "[package]\nname = \"c\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n"),
+            ("c/src/lib.rs", "pub fn checked() -> bool {\n    cfg!(debug_assertions)\n}\n\npub fn added(value: i32) -> i32 {\n    std::hint::black_box(value) + std::hint::black_box(1)\n}\n"),
+        ],
+        changes: &[
+            ("c/src/lib.rs", "pub fn checked() -> bool {\n    cfg!(debug_assertions)\n}\n\npub fn added(value: i32) -> i32 {\n    std::hint::black_box(value) + std::hint::black_box(2)\n}\n"),
+        ],
+        settings: &[],
+        ways: &[("plain", None), ("interface", None)],
+        apple: &[],
+    }
+    .held();
+}
+
+#[test]
+fn tangle_a_profile_for_every_package_but_the_page() {
+    Tangle {
+        name: "22",
+        files: &[
+            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n\n[dependencies]\na = { path = \"a\" }\nrusterpret-test-inner = \"0.1\"\n\n[profile.dev.package.\"*\"]\ndebug-assertions = false\n"),
+            ("index.rs", "pub fn run() -> String {\n    format!(\"{} {}\", a::checked(), rusterpret_test_inner::level())\n}\n"),
+            ("src/main.rs", "fn main() {\n    println!(\"{}\", page::run());\n}\n"),
+            ("rust-toolchain.toml", "[toolchain]\nchannel = \"nightly-2026-11-14\"\n"),
+            ("a/Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n"),
+            ("a/src/lib.rs", "pub fn checked() -> bool {\n    cfg!(debug_assertions)\n}\n"),
+        ],
+        changes: &[
+            ("a/src/lib.rs", "pub fn checked() -> bool {\n    !cfg!(debug_assertions)\n}\n"),
+        ],
+        settings: &[],
+        ways: &[("plain", None), ("interface", None)],
+        apple: &[],
+    }
+    .held();
+}
+
+#[test]
+fn tangle_a_build_script_in_the_leaf_of_a_chain_is_refused_and_named() {
+    Tangle {
+        name: "23",
+        files: &[
+            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n\n[dependencies]\na = { path = \"a\" }\n"),
+            ("index.rs", "pub fn run() -> String {\n    format!(\"{}\", a::value())\n}\n"),
+            ("src/main.rs", "fn main() {\n    println!(\"{}\", page::run());\n}\n"),
+            ("rust-toolchain.toml", "[toolchain]\nchannel = \"nightly-2026-11-14\"\n"),
+            ("a/Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n\n[dependencies]\nc = { path = \"../c\" }\n"),
+            ("a/src/lib.rs", "pub fn value() -> i32 {\n    c::value()\n}\n"),
+            ("c/Cargo.toml", "[package]\nname = \"c\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n"),
+            ("c/src/lib.rs", "pub fn value() -> i32 {\n    1\n}\n"),
+            ("c/build.rs", "fn main() {}\n"),
+        ],
+        changes: &[
+            ("c/src/lib.rs", "pub fn value() -> i32 {\n    2\n}\n"),
+        ],
+        settings: &[],
+        ways: &[("plain", Some("c 0.1.0 has a build script")), ("interface", Some("a local library has a build script"))],
+        apple: &[],
+    }
+    .held();
+}
+
+#[test]
+fn tangle_destructors_of_two_libraries_write_to_a_static_of_a_third() {
+    Tangle {
+        name: "24",
+        files: &[
+            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n\n[dependencies]\na = { path = \"a\" }\nb = { path = \"b\" }\nc = { path = \"c\" }\n"),
+            ("index.rs", "pub fn run() -> String {\n    {\n        let _first = a::Guard(\"a\");\n        let _second = b::Guard(\"b\");\n        c::note(\"body\");\n    }\n    c::taken()\n}\n"),
+            ("src/main.rs", "fn main() {\n    println!(\"{}\", page::run());\n}\n"),
+            ("rust-toolchain.toml", "[toolchain]\nchannel = \"nightly-2026-11-14\"\n"),
+            ("a/Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n\n[dependencies]\nc = { path = \"../c\" }\n"),
+            ("a/src/lib.rs", "pub struct Guard(pub &'static str);\n\nimpl Drop for Guard {\n    fn drop(&mut self) {\n        c::note(self.0);\n    }\n}\n"),
+            ("b/Cargo.toml", "[package]\nname = \"b\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n\n[dependencies]\nc = { path = \"../c\" }\n"),
+            ("b/src/lib.rs", "pub struct Guard(pub &'static str);\n\nimpl Drop for Guard {\n    fn drop(&mut self) {\n        c::note(self.0);\n    }\n}\n"),
+            ("c/Cargo.toml", "[package]\nname = \"c\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n"),
+            ("c/src/lib.rs", "use std::sync::Mutex;\n\nstatic LOG: Mutex<Vec<String>> = Mutex::new(Vec::new());\n\npub fn note(text: &str) {\n    LOG.lock().unwrap().push(String::from(text));\n}\n\npub fn taken() -> String {\n    std::mem::take(&mut *LOG.lock().unwrap()).join(SEPARATOR)\n}\n\nconst SEPARATOR: &str = \",\";\n"),
+        ],
+        changes: &[
+            ("c/src/lib.rs", "use std::sync::Mutex;\n\nstatic LOG: Mutex<Vec<String>> = Mutex::new(Vec::new());\n\npub fn note(text: &str) {\n    LOG.lock().unwrap().push(String::from(text));\n}\n\npub fn taken() -> String {\n    std::mem::take(&mut *LOG.lock().unwrap()).join(SEPARATOR)\n}\n\nconst SEPARATOR: &str = \";\";\n"),
+        ],
+        settings: &[],
+        ways: &[("plain", None), ("interface", None)],
+        apple: &[],
+    }
+    .held();
+}
+
+#[test]
+fn tangle_a_trait_of_a_third_library_generic_dyn_and_by_its_type() {
+    Tangle {
+        name: "25",
+        files: &[
+            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n\n[dependencies]\na = { path = \"a\" }\nb = { path = \"b\" }\nc = { path = \"c\" }\n"),
+            ("index.rs", "use std::any::TypeId;\n\npub fn run() -> String {\n    let boxed: Box<dyn c::Named> = a::boxed();\n    let same = a::kind() == b::kind() && a::kind() == TypeId::of::<c::Shared>();\n    format!(\"{} {} {} {same}\", b::described(&a::Own), b::through(boxed.as_ref()), b::sum::<a::Own>())\n}\n"),
+            ("src/main.rs", "fn main() {\n    println!(\"{}\", page::run());\n}\n"),
+            ("rust-toolchain.toml", "[toolchain]\nchannel = \"nightly-2026-11-14\"\n"),
+            ("a/Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n\n[dependencies]\nc = { path = \"../c\" }\n"),
+            ("a/src/lib.rs", "use std::any::TypeId;\n\npub struct Own;\n\nimpl c::Named for Own {\n    fn name(&self) -> String {\n        String::from(\"own\")\n    }\n}\n\nimpl c::Weighed for Own {\n    const WEIGHT: i32 = 7;\n}\n\npub fn boxed() -> Box<dyn c::Named> {\n    Box::new(c::Shared)\n}\n\npub fn kind() -> TypeId {\n    TypeId::of::<c::Shared>()\n}\n"),
+            ("b/Cargo.toml", "[package]\nname = \"b\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n\n[dependencies]\nc = { path = \"../c\" }\n"),
+            ("b/src/lib.rs", "use std::any::TypeId;\n\npub fn described<T: c::Named>(value: &T) -> String {\n    value.name()\n}\n\npub fn through(value: &dyn c::Named) -> String {\n    value.name()\n}\n\npub fn sum<T: c::Weighed>() -> i32 {\n    T::WEIGHT + <c::Shared as c::Weighed>::WEIGHT\n}\n\npub fn kind() -> TypeId {\n    TypeId::of::<c::Shared>()\n}\n"),
+            ("c/Cargo.toml", "[package]\nname = \"c\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n"),
+            ("c/src/lib.rs", "pub trait Named {\n    fn name(&self) -> String;\n}\n\npub trait Weighed {\n    const WEIGHT: i32;\n}\n\npub struct Shared;\n\nimpl Named for Shared {\n    fn name(&self) -> String {\n        String::from(\"shared\")\n    }\n}\n\nimpl Weighed for Shared {\n    const WEIGHT: i32 = 1;\n}\n"),
+        ],
+        changes: &[
+            ("c/src/lib.rs", "pub trait Named {\n    fn name(&self) -> String;\n}\n\npub trait Weighed {\n    const WEIGHT: i32;\n}\n\npub struct Shared;\n\nimpl Named for Shared {\n    fn name(&self) -> String {\n        String::from(\"common\")\n    }\n}\n\nimpl Weighed for Shared {\n    const WEIGHT: i32 = 100;\n}\n"),
+        ],
+        settings: &[],
+        ways: &[("plain", None), ("interface", None)],
+        apple: &[],
+    }
+    .held();
+}
+
+#[test]
+fn tangle_a_library_whose_crate_name_and_source_differ_from_its_package() {
+    Tangle {
+        name: "26",
+        files: &[
+            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n\n[dependencies]\na-pkg = { path = \"a\" }\nb = { path = \"b\" }\n"),
+            ("index.rs", "pub fn run() -> String {\n    format!(\"{} {}\", other::value(), inner_lib::value())\n}\n"),
+            ("src/main.rs", "fn main() {\n    println!(\"{}\", page::run());\n}\n"),
+            ("rust-toolchain.toml", "[toolchain]\nchannel = \"nightly-2026-11-14\"\n"),
+            ("a/Cargo.toml", "[package]\nname = \"a-pkg\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\nname = \"other\"\n\n"),
+            ("a/src/lib.rs", "pub fn value() -> i32 {\n    1\n}\n"),
+            ("b/Cargo.toml", "[package]\nname = \"b\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\nname = \"inner_lib\"\npath = \"source/entry.rs\"\n\n"),
+            ("b/source/entry.rs", "pub fn value() -> i32 {\n    2\n}\n"),
+        ],
+        changes: &[
+            ("b/source/entry.rs", "pub fn value() -> i32 {\n    3\n}\n"),
+        ],
+        settings: &[],
+        ways: &[("plain", None), ("interface", None)],
+        apple: &[],
+    }
+    .held();
+}
+
+#[test]
+fn tangle_a_library_inside_the_folder_of_another() {
+    Tangle {
+        name: "27",
+        files: &[
+            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n\n[dependencies]\na = { path = \"a\" }\n"),
+            ("index.rs", "pub fn run() -> String {\n    format!(\"{}\", a::value())\n}\n"),
+            ("src/main.rs", "fn main() {\n    println!(\"{}\", page::run());\n}\n"),
+            ("rust-toolchain.toml", "[toolchain]\nchannel = \"nightly-2026-11-14\"\n"),
+            ("a/Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n\n[dependencies]\nb = { path = \"nested/b\" }\n"),
+            ("a/src/lib.rs", "pub use b::value;\n"),
+            ("a/nested/b/Cargo.toml", "[package]\nname = \"b\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n"),
+            ("a/nested/b/src/lib.rs", "mod part;\n\npub fn value() -> i32 {\n    part::VALUE\n}\n"),
+            ("a/nested/b/src/part.rs", "pub const VALUE: i32 = 1;\n"),
+        ],
+        changes: &[
+            ("a/nested/b/src/part.rs", "pub const VALUE: i32 = 2;\n"),
+        ],
+        settings: &[],
+        ways: &[("plain", None), ("interface", None)],
+        apple: &[],
+    }
+    .held();
+}
+
+#[test]
+fn tangle_the_layout_of_a_type_of_the_leaf_changes_and_changes_back() {
+    Tangle {
+        name: "28",
+        files: &[
+            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n\n[dependencies]\na = { path = \"a\" }\nc = { path = \"c\" }\n"),
+            ("index.rs", "pub fn run() -> String {\n    let point = a::made();\n    format!(\"{} {} {}\", c::sum(&point), std::mem::size_of::<c::Point>(), a::listed().len())\n}\n"),
+            ("src/main.rs", "fn main() {\n    println!(\"{}\", page::run());\n}\n"),
+            ("rust-toolchain.toml", "[toolchain]\nchannel = \"nightly-2026-11-14\"\n"),
+            ("a/Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n\n[dependencies]\nc = { path = \"../c\" }\n"),
+            ("a/src/lib.rs", "pub fn made() -> c::Point {\n    c::Point::new(3)\n}\n\npub fn listed() -> Vec<c::Point> {\n    vec![c::Point::new(1), c::Point::new(2)]\n}\n"),
+            ("c/Cargo.toml", "[package]\nname = \"c\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n"),
+            ("c/src/lib.rs", "pub struct Point {\n    x: i32,\n}\n\nimpl Point {\n    pub fn new(x: i32) -> Point {\n        Point { x }\n    }\n}\n\npub fn sum(point: &Point) -> i64 {\n    i64::from(point.x)\n}\n"),
+        ],
+        changes: &[
+            ("c/src/lib.rs", "pub struct Point {\n    x: i32,\n    y: i64,\n    z: [u8; 3],\n}\n\nimpl Point {\n    pub fn new(x: i32) -> Point {\n        Point { x, y: 1000, z: [1, 2, 3] }\n    }\n}\n\npub fn sum(point: &Point) -> i64 {\n    i64::from(point.x) + point.y + i64::from(point.z[2])\n}\n"),
+            ("c/src/lib.rs", "pub struct Point {\n    x: i32,\n}\n\nimpl Point {\n    pub fn new(x: i32) -> Point {\n        Point { x }\n    }\n}\n\npub fn sum(point: &Point) -> i64 {\n    i64::from(point.x)\n}\n"),
+            ("c/src/lib.rs", "pub struct Point {\n    x: i32,\n    y: i64,\n    z: [u8; 3],\n}\n\nimpl Point {\n    pub fn new(x: i32) -> Point {\n        Point { x, y: 1000, z: [1, 2, 3] }\n    }\n}\n\npub fn sum(point: &Point) -> i64 {\n    i64::from(point.x) + point.y + i64::from(point.z[2])\n}\n"),
+        ],
+        settings: &[],
+        ways: &[("plain", None), ("interface", None)],
+        apple: &[],
+    }
+    .held();
+}
+
+#[test]
+fn tangle_one_name_for_two_libraries_in_two_crates() {
+    Tangle {
+        name: "29",
+        files: &[
+            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n\n[dependencies]\nx = { package = \"first\", path = \"first\" }\na = { path = \"a\" }\n"),
+            ("index.rs", "pub fn run() -> String {\n    format!(\"{} {}\", x::value(), a::value())\n}\n"),
+            ("src/main.rs", "fn main() {\n    println!(\"{}\", page::run());\n}\n"),
+            ("rust-toolchain.toml", "[toolchain]\nchannel = \"nightly-2026-11-14\"\n"),
+            ("a/Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n\n[dependencies]\nx = { package = \"second\", path = \"../second\" }\n"),
+            ("a/src/lib.rs", "pub fn value() -> i32 {\n    x::value() + 100\n}\n"),
+            ("first/Cargo.toml", "[package]\nname = \"first\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n"),
+            ("first/src/lib.rs", "pub fn value() -> i32 {\n    1\n}\n"),
+            ("second/Cargo.toml", "[package]\nname = \"second\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n"),
+            ("second/src/lib.rs", "pub fn value() -> i32 {\n    2\n}\n"),
+        ],
+        changes: &[
+            ("second/src/lib.rs", "pub fn value() -> i32 {\n    3\n}\n"),
+            ("first/src/lib.rs", "pub fn value() -> i32 {\n    4\n}\n"),
+        ],
+        settings: &[],
+        ways: &[("plain", None), ("interface", None)],
+        apple: &[],
+    }
+    .held();
+}
+
+#[test]
+fn tangle_modules_of_the_same_name_in_two_libraries() {
+    Tangle {
+        name: "30",
+        files: &[
+            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n\n[dependencies]\na = { path = \"a\" }\nb = { path = \"b\" }\n"),
+            ("index.rs", "pub fn run() -> String {\n    format!(\"{} {}\", a::value(), b::value())\n}\n"),
+            ("src/main.rs", "fn main() {\n    println!(\"{}\", page::run());\n}\n"),
+            ("rust-toolchain.toml", "[toolchain]\nchannel = \"nightly-2026-11-14\"\n"),
+            ("a/Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n"),
+            ("a/src/lib.rs", "mod util;\n\npub fn value() -> i32 {\n    util::VALUE\n}\n"),
+            ("b/Cargo.toml", "[package]\nname = \"b\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n"),
+            ("b/src/lib.rs", "mod util;\n\npub fn value() -> i32 {\n    util::VALUE\n}\n"),
+            ("a/src/util.rs", "pub const VALUE: i32 = 1;\n"),
+            ("b/src/util.rs", "pub const VALUE: i32 = 2;\n"),
+        ],
+        changes: &[
+            ("b/src/util.rs", "pub const VALUE: i32 = 20;\n"),
+            ("a/src/util.rs", "pub const VALUE: i32 = 10;\n"),
+        ],
+        settings: &[],
+        ways: &[("plain", None), ("interface", None)],
+        apple: &[],
+    }
+    .held();
+}
+
+#[test]
+fn tangle_a_library_begins_to_use_another_and_stops_and_the_lockfile_follows() {
+    Tangle {
+        name: "31",
+        files: &[
+            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n\n[dependencies]\na = { path = \"a\" }\n"),
+            ("index.rs", "pub fn run() -> String {\n    format!(\"{}\", a::value())\n}\n"),
+            ("src/main.rs", "fn main() {\n    println!(\"{}\", page::run());\n}\n"),
+            ("rust-toolchain.toml", "[toolchain]\nchannel = \"nightly-2026-11-14\"\n"),
+            ("a/Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n"),
+            ("a/src/lib.rs", "pub fn value() -> i32 {\n    1\n}\n"),
+            ("c/Cargo.toml", "[package]\nname = \"c\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n"),
+            ("c/src/lib.rs", "pub fn value() -> i32 {\n    7\n}\n"),
+        ],
+        changes: &[
+            ("a/Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n\n[dependencies]\nc = { path = \"../c\" }\n"),
+            ("a/src/lib.rs", "pub fn value() -> i32 {\n    c::value() + 1\n}\n"),
+            ("c/src/lib.rs", "pub fn value() -> i32 {\n    8\n}\n"),
+            ("a/src/lib.rs", "pub fn value() -> i32 {\n    1\n}\n"),
+            ("a/Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n"),
+        ],
+        settings: &[],
+        ways: &[("plain", None), ("interface", None)],
+        apple: &[],
+    }
+    .held();
+}
+
+#[test]
+fn tangle_a_const_behind_a_generic_function_of_the_leaf() {
+    Tangle {
+        name: "32",
+        files: &[
+            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n\n[dependencies]\na = { path = \"a\" }\n"),
+            ("index.rs", "pub fn run() -> String {\n    format!(\"{}\", a::value())\n}\n"),
+            ("src/main.rs", "fn main() {\n    println!(\"{}\", page::run());\n}\n"),
+            ("rust-toolchain.toml", "[toolchain]\nchannel = \"nightly-2026-11-14\"\n"),
+            ("a/Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n\n[dependencies]\nb = { path = \"../b\" }\n"),
+            ("a/src/lib.rs", "pub fn value() -> i32 {\n    b::value() + 100\n}\n"),
+            ("b/Cargo.toml", "[package]\nname = \"b\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n\n[dependencies]\nc = { path = \"../c\" }\n"),
+            ("b/src/lib.rs", "pub fn value() -> i32 {\n    c::value::<i32>() + 10\n}\n"),
+            ("c/Cargo.toml", "[package]\nname = \"c\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n"),
+            ("c/src/lib.rs", "pub const BASE: i32 = 1;\n\n#[inline]\npub fn value<T: From<i32>>() -> T {\n    T::from(BASE)\n}\n"),
+        ],
+        changes: &[
+            ("c/src/lib.rs", "pub const BASE: i32 = 2;\n\n#[inline]\npub fn value<T: From<i32>>() -> T {\n    T::from(BASE)\n}\n"),
+            ("b/src/lib.rs", "pub fn value() -> i32 {\n    c::value::<i32>() + 20\n}\n"),
+            ("c/src/lib.rs", "pub const BASE: i32 = 1;\n\n#[inline]\npub fn value<T: From<i32>>() -> T {\n    T::from(BASE)\n}\n"),
+        ],
+        settings: &[],
+        ways: &[("plain", None), ("interface", None)],
+        apple: &[],
+    }
+    .held();
+}
+
+#[test]
+fn tangle_a_feature_of_a_crate_switched_on_by_a_library_and_another_version_for_the_page() {
+    Tangle {
+        name: "33",
+        files: &[
+            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n\n[dependencies]\na = { path = \"a\" }\nrusterpret-test-inner = \"0.1\"\n"),
+            ("index.rs", "pub fn run() -> String {\n    format!(\"{} {}\", a::value(), rusterpret_test_inner::level())\n}\n"),
+            ("src/main.rs", "fn main() {\n    println!(\"{}\", page::run());\n}\n"),
+            ("rust-toolchain.toml", "[toolchain]\nchannel = \"nightly-2026-11-14\"\n"),
+            ("a/Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n\n[dependencies]\nrusterpret-test-inner = \"0.1\"\n"),
+            ("a/src/lib.rs", "pub fn value() -> i32 {\n    rusterpret_test_inner::level() + 100\n}\n"),
+        ],
+        changes: &[
+            ("a/Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n\n[dependencies]\nrusterpret-test-inner = { version = \"0.1\", features = [\"loud\"] }\n"),
+            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n\n[dependencies]\na = { path = \"a\" }\nrusterpret-test-inner = \"0.2\"\n"),
+        ],
+        settings: &[],
+        ways: &[("plain", None), ("interface", None)],
+        apple: &[],
+    }
+    .held();
+}
+
+#[test]
+fn tangle_the_version_and_the_edition_of_the_leaf_change() {
+    Tangle {
+        name: "34",
+        files: &[
+            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n\n[dependencies]\na = { path = \"a\" }\n"),
+            ("index.rs", "pub fn run() -> String {\n    format!(\"{}\", a::value())\n}\n"),
+            ("src/main.rs", "fn main() {\n    println!(\"{}\", page::run());\n}\n"),
+            ("rust-toolchain.toml", "[toolchain]\nchannel = \"nightly-2026-11-14\"\n"),
+            ("a/Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n\n[dependencies]\nc = { path = \"../c\" }\n"),
+            ("a/src/lib.rs", "pub fn value() -> i32 {\n    c::value()\n}\n"),
+            ("c/Cargo.toml", "[package]\nname = \"c\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n"),
+            ("c/src/lib.rs", "pub fn value() -> i32 {\n    1\n}\n"),
+        ],
+        changes: &[
+            ("c/Cargo.toml", "[package]\nname = \"c\"\nversion = \"0.3.0\"\nedition = \"2024\"\npublish = false\n\n"),
+            ("c/Cargo.toml", "[package]\nname = \"c\"\nversion = \"0.3.0\"\nedition = \"2018\"\npublish = false\n\n"),
+            ("c/src/lib.rs", "pub fn value() -> i32 {\n    let async = 2;\n    async\n}\n"),
+        ],
+        settings: &[],
+        ways: &[("plain", None), ("interface", None)],
+        apple: &[],
+    }
+    .held();
+}
+
+#[test]
+fn tangle_an_optional_library_whose_feature_is_off_and_then_on() {
+    Tangle {
+        name: "35",
+        files: &[
+            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n\n[dependencies]\na = { path = \"a\" }\n"),
+            ("index.rs", "pub fn run() -> String {\n    format!(\"{}\", a::value())\n}\n"),
+            ("src/main.rs", "fn main() {\n    println!(\"{}\", page::run());\n}\n"),
+            ("rust-toolchain.toml", "[toolchain]\nchannel = \"nightly-2026-11-14\"\n"),
+            ("a/Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n\n[dependencies]\nc = { path = \"../c\", optional = true }\n\n[features]\nextra = [\"dep:c\"]\n"),
+            ("a/src/lib.rs", "#[cfg(feature = \"extra\")]\npub fn value() -> i32 {\n    c::value() + 100\n}\n\n#[cfg(not(feature = \"extra\"))]\npub fn value() -> i32 {\n    0\n}\n"),
+            ("c/Cargo.toml", "[package]\nname = \"c\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n"),
+            ("c/src/lib.rs", "pub fn value() -> i32 {\n    1\n}\n"),
+        ],
+        changes: &[
+            ("c/src/lib.rs", "pub fn value() -> i32 {\n    2\n}\n"),
+            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n\n[dependencies]\na = { path = \"a\", features = [\"extra\"] }\n"),
+        ],
+        settings: &[],
+        ways: &[("plain", None), ("interface", None)],
+        apple: &[],
+    }
+    .held();
+}
+
+#[test]
+fn tangle_a_library_for_macos_with_a_library_of_its_own_and_one_for_linux() {
+    Tangle {
+        name: "36",
+        files: &[
+            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n\n[target.'cfg(target_os = \"macos\")'.dependencies]\nm = { path = \"m\" }\n\n[target.'cfg(target_os = \"linux\")'.dependencies]\nl = { path = \"l\" }\n"),
+            ("index.rs", "#[cfg(target_os = \"macos\")]\npub fn run() -> String {\n    format!(\"mac {}\", m::value())\n}\n\n#[cfg(target_os = \"linux\")]\npub fn run() -> String {\n    format!(\"linux {}\", l::value())\n}\n"),
+            ("src/main.rs", "fn main() {\n    println!(\"{}\", page::run());\n}\n"),
+            ("rust-toolchain.toml", "[toolchain]\nchannel = \"nightly-2026-11-14\"\n"),
+            ("m/Cargo.toml", "[package]\nname = \"m\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n\n[dependencies]\ndeep = { path = \"../deep\" }\n"),
+            ("m/src/lib.rs", "pub fn value() -> i32 {\n    1\n}\n"),
+            ("l/Cargo.toml", "[package]\nname = \"l\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n"),
+            ("l/src/lib.rs", "pub fn value() -> i32 {\n    2\n}\n"),
+            ("deep/Cargo.toml", "[package]\nname = \"deep\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n"),
+            ("deep/src/lib.rs", "pub fn value() -> i32 {\n    3\n}\n"),
+        ],
+        changes: &[
+            ("l/src/lib.rs", "pub fn value() -> i32 {\n    20\n}\n"),
+            ("m/src/lib.rs", "pub fn value() -> i32 {\n    10\n}\n"),
+            ("m/Cargo.toml", "[package]\nname = \"m\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n"),
+        ],
+        settings: &[],
+        ways: &[("plain", None), ("interface", None)],
+        apple: &["mac 1", "mac 1", "mac 10", "mac 10"],
+    }
+    .held();
+}
+
+#[test]
+fn tangle_a_crate_from_the_registry_comes_into_a_library_and_goes_and_the_lockfile_follows() {
+    Tangle {
+        name: "37",
+        files: &[
+            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n\n[dependencies]\na = { path = \"a\" }\n"),
+            ("index.rs", "pub fn run() -> String {\n    format!(\"{}\", a::value())\n}\n"),
+            ("src/main.rs", "fn main() {\n    println!(\"{}\", page::run());\n}\n"),
+            ("rust-toolchain.toml", "[toolchain]\nchannel = \"nightly-2026-11-14\"\n"),
+            ("a/Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n"),
+            ("a/src/lib.rs", "pub fn value() -> i32 {\n    1\n}\n"),
+        ],
+        changes: &[
+            ("a/Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n\n[dependencies]\nrusterpret-test-outer = \"0.1\"\n"),
+            ("a/src/lib.rs", "pub fn value() -> i32 {\n    rusterpret_test_outer::outer()\n}\n"),
+            ("a/src/lib.rs", "pub fn value() -> i32 {\n    1\n}\n"),
+            ("a/Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n"),
+        ],
+        settings: &[],
+        ways: &[("plain", None), ("interface", None)],
+        apple: &[],
+    }
+    .held();
+}
+
+impl Tangle {
+    const PAGE: &'static str = "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n";
+    const MAIN: &'static str = "fn main() {\n    println!(\"{}\", page::run());\n}\n";
+    const VALUE: &'static str = "pub fn value() -> i32 {\n    1\n}\n";
+    const ASKING: &'static str = "pub fn run() -> String {\n    format!(\"{}\", a::value())\n}\n";
+    const SPARE: &'static str = "# This file is automatically @generated by Cargo.\n# It is not intended for manual editing.\nversion = 4\n\n[[package]]\nname = \"a\"\nversion = \"0.1.0\"\ndependencies = [\n \"c\",\n]\n\n[[package]]\nname = \"c\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"page\"\nversion = \"0.1.0\"\ndependencies = [\n \"a\",\n]\n";
+
+    fn library(name: &str) -> String {
+        format!(
+            "[package]\nname = \"{name}\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n"
+        )
+    }
+
+    fn project(name: &str, dependencies: &str, lock: Option<&str>) -> Project {
+        let (a, c, w) = (Self::library("a"), Self::library("c"), Self::library("w"));
+        let manifest = format!("{}{dependencies}", Self::PAGE);
+        let mut files = vec![
+            ("Cargo.toml", manifest.as_str()),
+            ("index.rs", Self::ASKING),
+            ("src/main.rs", Self::MAIN),
+            (
+                "rust-toolchain.toml",
+                "[toolchain]\nchannel = \"nightly-2026-11-14\"\n",
+            ),
+            ("a/Cargo.toml", a.as_str()),
+            ("a/src/lib.rs", Self::VALUE),
+            ("c/Cargo.toml", c.as_str()),
+            ("c/src/lib.rs", Self::VALUE),
+            ("w/Cargo.toml", w.as_str()),
+            ("w/src/lib.rs", Self::VALUE),
+        ];
+        if let Some(lock) = lock {
+            files.push(("Cargo.lock", lock));
+        }
+        Project::lay(name, &files)
+    }
+}
+
+#[test]
+fn a_lockfile_that_names_a_package_for_another_target_is_not_written_anew() {
+    use std::os::unix::fs::{MetadataExt, PermissionsExt};
+    let dependencies = "\n[dependencies]\na = { path = \"a\" }\n\n[target.'cfg(windows)'.dependencies]\nw = { path = \"w\" }\n";
+    let registry = "\n[dependencies]\na = { path = \"a\" }\n\n[target.'cfg(windows)'.dependencies]\nrusterpret-test-outer = \"0.1\"\n";
+    for (way, options, mode, dependencies, named) in [
+        ("plain", &[][..], 0o644, dependencies, "name = \"w\""),
+        (
+            "interface",
+            &["--api"][..],
+            0o644,
+            dependencies,
+            "name = \"w\"",
+        ),
+        ("shut", &[][..], 0o444, dependencies, "name = \"w\""),
+        (
+            "crate",
+            &[][..],
+            0o644,
+            registry,
+            "name = \"rusterpret-test-inner\"",
+        ),
+        (
+            "crate-interface",
+            &["--api"][..],
+            0o644,
+            registry,
+            "name = \"rusterpret-test-inner\"",
+        ),
+        (
+            "crate-shut",
+            &[][..],
+            0o444,
+            registry,
+            "name = \"rusterpret-test-inner\"",
+        ),
+    ] {
+        let project = Tangle::project(&format!("tangle-lock-kept-{way}"), dependencies, None);
+        project.locked();
+        let lock = project.site.join("Cargo.lock");
+        fs::set_permissions(&lock, fs::Permissions::from_mode(mode)).expect("the mode");
+        let before = fs::read_to_string(&lock).expect("the lockfile cargo wrote");
+        assert!(before.contains(named), "{before}");
+        let entry = fs::metadata(&lock).expect("the lockfile");
+        let live = project.serve(options, &Project::TOKEN);
+        let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.body.as_str()),
+            (200, project.native().as_str()),
+            "{way}\n{}",
+            live.told()
+        );
+        let after = fs::metadata(&lock).expect("the lockfile");
+        assert_eq!(
+            (after.ino(), after.mtime(), after.mtime_nsec()),
+            (entry.ino(), entry.mtime(), entry.mtime_nsec()),
+            "{way}: the lockfile was written though cargo run leaves it as it is"
+        );
+        assert_eq!(fs::read_to_string(&lock).expect("the lockfile"), before);
+        assert!(!live.told().contains("anew"), "{way}\n{}", live.told());
+    }
+}
+
+#[test]
+fn a_lockfile_with_a_package_no_longer_needed_that_may_not_be_written_fails_as_cargo_run_and_is_written_once_it_may()
+ {
+    use std::os::unix::fs::PermissionsExt;
+    let dependencies = "\n[dependencies]\na = { path = \"a\" }\n";
+    let twin = Tangle::project("tangle-lock-shut-native", dependencies, Some(Tangle::SPARE));
+    let shut = |project: &Project, mode: u32| {
+        fs::set_permissions(
+            project.site.join("Cargo.lock"),
+            fs::Permissions::from_mode(mode),
+        )
+        .expect("the mode of the lockfile");
+    };
+    shut(&twin, 0o444);
+    let target = twin.directory.join("native").display().to_string();
+    let run = ["run", "--offline", "-q", "--target-dir", target.as_str()];
+    let native = twin.cargo(&run);
+    let said = String::from_utf8_lossy(&native.stderr).into_owned();
+    assert!(
+        !native.status.success()
+            && said.contains("failed to write")
+            && said.contains("Permission denied"),
+        "natively cargo run fails at the lockfile it may not write: {said}"
+    );
+    shut(&twin, 0o644);
+    let mended = Project::succeeded(twin.cargo(&run));
+    let written = fs::read(twin.site.join("Cargo.lock")).expect("the lockfile cargo run wrote");
+    assert!(written != Tangle::SPARE.as_bytes());
+    for (way, options) in [("plain", &[][..]), ("interface", &["--api"][..])] {
+        let project = Tangle::project(
+            &format!("tangle-lock-shut-{way}"),
+            dependencies,
+            Some(Tangle::SPARE),
+        );
+        shut(&project, 0o444);
+        let live = project.serve(options, &Project::TOKEN);
+        let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error")),
+            (500, "diagnostic"),
+            "{way}: {}\n{}",
+            reply.body,
+            live.told()
+        );
+        assert!(
+            reply.body.contains("may not be written") && reply.body.contains("Permission denied"),
+            "{way}: {}",
+            reply.body
+        );
+        assert_eq!(
+            fs::read(project.site.join("Cargo.lock")).expect("the lockfile"),
+            Tangle::SPARE.as_bytes(),
+            "{way}: a lockfile that may not be written was changed"
+        );
+        shut(&project, 0o644);
+        let again = live.get("/");
+        assert_eq!(
+            (again.status, again.body.as_str()),
+            (200, mended.as_str()),
+            "{way}\n{}",
+            live.told()
+        );
+        assert!(
+            fs::read(project.site.join("Cargo.lock")).expect("the lockfile") == written,
+            "{way}: the lockfile is not the one cargo run wrote"
+        );
+    }
+}
+
+#[test]
+fn a_library_named_for_another_target_passes_the_checks_of_one_that_is_built() {
+    use std::os::unix::fs::symlink;
+    let forms = [
+        ("sound", "w"),
+        ("dot", ".w"),
+        ("link", "w"),
+        ("link-out", "w"),
+        ("outside", "../w"),
+        ("pipe", "w"),
+        ("large", "w"),
+        ("absolute", "ABSOLUTE/w"),
+        ("workspace", "w"),
+        ("dot-pipe", ".w"),
+        ("link-to-dot", "w"),
+        ("dot-link-nowhere", ".w"),
+    ];
+    let mut seen = Vec::new();
+    for (case, path) in forms {
+        for (way, options) in [("plain", &[][..]), ("interface", &["--api"][..])] {
+            let mut answers = Vec::new();
+            for (kind, table) in [
+                ("built", ""),
+                ("unbuilt", "\n[target.'cfg(windows)'.dependencies]"),
+            ] {
+                let project = Tangle::project(
+                    &format!("tangle-checks-{case}-{way}-{kind}"),
+                    "\n[dependencies]\na = { path = \"a\" }\n",
+                    None,
+                );
+                let site = project.site.display().to_string();
+                let manifest = format!(
+                    "{}\n[dependencies]\na = {{ path = \"a\" }}\n{table}\nw = {{ path = \"{}\" }}\n",
+                    Tangle::PAGE,
+                    path.replace("ABSOLUTE", &site)
+                );
+                Live::put(&project.site.join("Cargo.toml"), manifest.as_bytes());
+                let within = project.site.join("w");
+                match case {
+                    "dot" => fs::rename(&within, project.site.join(".w")).expect("the dot name"),
+                    "link" => {
+                        fs::rename(&within, project.site.join("v")).expect("the library moved");
+                        symlink("v", &within).expect("a link inside");
+                    }
+                    "link-out" => {
+                        let outside = project.directory.join("outside");
+                        fs::rename(&within, &outside).expect("the library moved out");
+                        symlink(&outside, &within).expect("a link to the outside");
+                    }
+                    "outside" => {
+                        fs::rename(&within, project.directory.join("w")).expect("moved out")
+                    }
+                    "pipe" => {
+                        fs::remove_file(within.join("Cargo.toml")).expect("the manifest removed");
+                        Orphan::pipe(&within.join("Cargo.toml"));
+                    }
+                    "large" => {
+                        let mut text = Tangle::library("w");
+                        text.push_str(
+                            &"# padding of a manifest that is too large\n".repeat(420_000),
+                        );
+                        fs::write(within.join("Cargo.toml"), text).expect("the large manifest");
+                    }
+                    "dot-pipe" => {
+                        fs::rename(&within, project.site.join(".w")).expect("the dot name");
+                        fs::remove_file(project.site.join(".w/Cargo.toml")).expect("removed");
+                        Orphan::pipe(&project.site.join(".w/Cargo.toml"));
+                    }
+                    "link-to-dot" => {
+                        fs::rename(&within, project.site.join(".v")).expect("the dot name");
+                        symlink(".v", &within).expect("a link to the dot name");
+                    }
+                    "dot-link-nowhere" => {
+                        fs::remove_dir_all(&within).expect("the library removed");
+                        symlink("nowhere", project.site.join(".w")).expect("a link to nothing");
+                    }
+                    "workspace" => {
+                        let text = format!("{}\n[workspace]\n", Tangle::library("w"));
+                        fs::write(within.join("Cargo.toml"), text).expect("a workspace");
+                    }
+                    _ => {}
+                }
+                let live = project.serve(options, &Project::TOKEN);
+                let began = Instant::now();
+                let reply = live.get("/");
+                assert!(
+                    began.elapsed() < Duration::from_secs(20),
+                    "{case} {way} {kind}: the answer took {:?}",
+                    began.elapsed()
+                );
+                let first = reply
+                    .body
+                    .lines()
+                    .map(str::trim)
+                    .filter(|line| !line.is_empty())
+                    .nth(1)
+                    .unwrap_or_default()
+                    .replace(&site, "<site>")
+                    .replace(&format!("-{kind}"), "");
+                answers.push((reply.status, first));
+            }
+            seen.push(format!("{case} {way}: {:?}", answers[0]));
+            assert_eq!(
+                answers[0],
+                answers[1],
+                "{case} {way}: a library that is built and one for another target are checked alike\n{}",
+                seen.join("\n")
+            );
+        }
+    }
+    let seen = seen.join("\n");
+    for (case, status) in [
+        ("sound plain", 200),
+        ("sound interface", 200),
+        ("dot plain", 200),
+        ("dot interface", 501),
+        ("link plain", 501),
+        ("link-out interface", 501),
+        ("outside plain", 501),
+        ("pipe interface", 501),
+        ("large plain", 200),
+        ("workspace plain", 200),
+        ("absolute plain", 200),
+        ("absolute interface", 501),
+        ("dot-pipe interface", 501),
+        ("link-to-dot interface", 501),
+        ("dot-link-nowhere interface", 501),
+    ] {
+        assert!(
+            seen.contains(&format!("{case}: ({status},")),
+            "{case} is expected to answer {status}\n{seen}"
+        );
+    }
+    assert!(
+        seen.contains(
+            "dot-pipe interface: (501, \"a local library lies below a name that starts with a dot"
+        ),
+        "{seen}"
+    );
+    for reason in [
+        "lies below a name that starts with a dot",
+        "reached through a link",
+        "leads outside the served folder",
+        "is not a regular file",
+        "is named by an absolute path",
+    ] {
+        assert!(seen.contains(reason), "{reason}\n{seen}");
+    }
+}
+
+#[test]
+fn tangle_a_crate_named_for_another_target_with_a_crate_of_its_own_leaves_the_lockfile_when_it_goes()
+ {
+    Tangle {
+        name: "38",
+        files: &[
+            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\na = { path = \"a\" }\n\n[target.'cfg(windows)'.dependencies]\nrusterpret-test-outer = \"0.1\"\n"),
+            ("index.rs", Tangle::ASKING),
+            ("src/main.rs", Tangle::MAIN),
+            ("rust-toolchain.toml", "[toolchain]\nchannel = \"nightly-2026-11-14\"\n"),
+            ("a/Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n"),
+            ("a/src/lib.rs", Tangle::VALUE),
+        ],
+        changes: &[
+            ("a/src/lib.rs", "pub fn value() -> i32 {\n    2\n}\n"),
+            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\na = { path = \"a\" }\n"),
+        ],
+        settings: &[],
+        ways: &[("plain", None), ("interface", None)],
+        apple: &[],
+    }
+    .held();
+}
+
+#[test]
+fn tangle_an_edge_between_two_libraries_the_page_keeps_using_leaves_the_lockfile() {
+    Tangle {
+        name: "39",
+        files: &[
+            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\na = { path = \"a\" }\nc = { path = \"c\" }\n"),
+            ("index.rs", "pub fn run() -> String {\n    format!(\"{} {}\", a::value(), c::value())\n}\n"),
+            ("src/main.rs", Tangle::MAIN),
+            ("rust-toolchain.toml", "[toolchain]\nchannel = \"nightly-2026-11-14\"\n"),
+            ("a/Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[dependencies]\nc = { path = \"../c\" }\n"),
+            ("a/src/lib.rs", "pub fn value() -> i32 {\n    c::value() + 10\n}\n"),
+            ("c/Cargo.toml", "[package]\nname = \"c\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n"),
+            ("c/src/lib.rs", Tangle::VALUE),
+        ],
+        changes: &[
+            ("a/src/lib.rs", "pub fn value() -> i32 {\n    10\n}\n"),
+            ("a/Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n"),
+        ],
+        settings: &[],
+        ways: &[("plain", None), ("interface", None)],
+        apple: &[],
+    }
+    .held();
+}
+
+#[test]
+fn tangle_an_optional_edge_named_for_a_target_leaves_the_lockfile_with_its_feature() {
+    Tangle {
+        name: "40",
+        files: &[
+            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\na = { path = \"a\", features = [\"extra\"] }\nc = { path = \"c\" }\n"),
+            ("index.rs", "pub fn run() -> String {\n    format!(\"{} {}\", a::value(), c::value())\n}\n"),
+            ("src/main.rs", Tangle::MAIN),
+            ("rust-toolchain.toml", "[toolchain]\nchannel = \"nightly-2026-11-14\"\n"),
+            ("a/Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[target.'cfg(unix)'.dependencies]\nc = { path = \"../c\", optional = true }\n\n[features]\nextra = [\"dep:c\"]\n"),
+            ("a/src/lib.rs", "#[cfg(feature = \"extra\")]\npub fn value() -> i32 {\n    c::value() + 10\n}\n\n#[cfg(not(feature = \"extra\"))]\npub fn value() -> i32 {\n    0\n}\n"),
+            ("c/Cargo.toml", "[package]\nname = \"c\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n"),
+            ("c/src/lib.rs", Tangle::VALUE),
+        ],
+        changes: &[(
+            "Cargo.toml",
+            "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\na = { path = \"a\" }\nc = { path = \"c\" }\n",
+        )],
+        settings: &[],
+        ways: &[("plain", None), ("interface", None)],
+        apple: &[],
+    }
+    .held();
+}
+
+#[test]
+fn a_build_script_of_a_library_for_another_target_runs_nowhere_and_the_page_answers_as_cargo_run() {
+    let dependencies = "\n[dependencies]\na = { path = \"a\" }\n\n[target.'cfg(windows)'.dependencies]\nw = { path = \"w\" }\n";
+    let script = "fn main() {\n    if let Some(mark) = std::env::var_os(\"RUSTERPRET_TEST_MARK\") {\n        std::fs::write(mark, \"the build script of w ran\").unwrap();\n    }\n}\n";
+    for (way, options) in [("plain", &[][..]), ("interface", &["--api"][..])] {
+        let project = Tangle::project(&format!("tangle-unbuilt-script-{way}"), dependencies, None);
+        Live::put(&project.site.join("w/build.rs"), script.as_bytes());
+        project.locked();
+        let native = project.native();
+        assert_eq!(
+            fs::read_to_string(&project.mark).ok(),
+            None,
+            "natively the build script of a library for another target does not run"
+        );
+        let live = project.serve(options, &Project::TOKEN);
+        let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.body.as_str()),
+            (200, native.as_str()),
+            "{way}\n{}",
+            live.told()
+        );
+        assert_eq!(
+            fs::read_to_string(&project.mark).ok(),
+            None,
+            "{way}: the build script ran\n{}",
+            live.told()
+        );
+    }
+}
+
+#[test]
+fn a_lockfile_with_an_entry_too_many_in_any_spelling_ends_as_cargo_run_leaves_it() {
+    let dependencies = "\n[dependencies]\na = { path = \"a\" }\n";
+    for (case, added) in [
+        (
+            "other-version",
+            "\n[[package]]\nname = \"a\"\nversion = \"0.2.0\"\n",
+        ),
+        (
+            "version-first",
+            "\n[[package]]\nversion = \"9.9.9\"\nname = \"zzz\"\n",
+        ),
+        (
+            "indented",
+            "\n[[package]]\n  name = \"zzz\"\n  version = \"9.9.9\"\n",
+        ),
+    ] {
+        let twin = Tangle::project(
+            &format!("tangle-lock-entry-{case}-native"),
+            dependencies,
+            None,
+        );
+        twin.locked();
+        let fitting = fs::read_to_string(twin.site.join("Cargo.lock")).expect("the lockfile");
+        let given = format!("{fitting}{added}");
+        fs::write(twin.site.join("Cargo.lock"), &given).expect("the lockfile with the entry");
+        let target = twin.directory.join("native").display().to_string();
+        let native = twin.cargo(&["run", "--offline", "-q", "--target-dir", &target]);
+        let left = fs::read_to_string(twin.site.join("Cargo.lock")).expect("the lockfile");
+        for (way, options) in [("plain", &[][..]), ("interface", &["--api"][..])] {
+            let project = Tangle::project(
+                &format!("tangle-lock-entry-{case}-{way}"),
+                dependencies,
+                Some(&given),
+            );
+            let live = project.serve(options, &Project::TOKEN);
+            let reply = live.get("/");
+            let label = format!("{case} {way}\n{}\n{}", reply.body, live.told());
+            match native.status.success() {
+                true => assert_eq!(
+                    (reply.status, reply.body.as_str()),
+                    (200, String::from_utf8_lossy(&native.stdout).trim()),
+                    "{label}"
+                ),
+                false => assert_eq!(
+                    (reply.status, reply.header("x-rusterpret-error")),
+                    (500, "diagnostic"),
+                    "{label}\nnatively:\n{}",
+                    String::from_utf8_lossy(&native.stderr)
+                ),
+            }
+            let served = fs::read_to_string(project.site.join("Cargo.lock")).expect("the lockfile");
+            assert!(
+                served == left,
+                "{case} {way}: the lockfile is not the one cargo run left\nnatively:\n{left}\nserved:\n{served}\n{}",
+                live.told()
+            );
+            assert_eq!(
+                left == given,
+                served == given,
+                "{case} {way}: written where cargo run does not write, or the other way round"
+            );
+        }
+        println!(
+            "{case}: natively {} and the lockfile {}",
+            native.status,
+            if left == given {
+                "is left"
+            } else {
+                "is written anew"
+            }
+        );
+    }
 }

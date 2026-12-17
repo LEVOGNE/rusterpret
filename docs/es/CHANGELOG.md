@@ -11,6 +11,211 @@ Las mediciones van en [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.21 (2026-12-17)
+
+La 0.1.21 trata de proyectos de varios crates que dependen unos de otros. Antes de cambiar nada se
+puso una matriz de 37 proyectos así junto a `cargo run`: ninguno respondió con otro valor, dos
+respondieron 500 donde `cargo run` funciona, y el lockfile difería del de `cargo run` en dos formas.
+Eso está corregido, y la matriz forma ahora parte de las pruebas. Dos pruebas que fallaron una vez
+cada una bajo la carga de otros durante el trabajo en la 0.1.20 ya no dependen del tiempo. La 0.1.21
+se desarrolla y se prueba en Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04), sobre la 0.1.20.
+
+### Crates que dependen unos de otros
+
+- **Una biblioteca local nombrada solo para otro objetivo ya no detiene el proyecto.** Una
+  biblioteca bajo `[target.'cfg(windows)'.dependencies]`, o bajo `cfg(target_os = "macos")` en
+  Linux, no se compila, y `cargo run` funciona. La 0.1.19 y la 0.1.20 respondían 500, «no matching
+  package named ... found» (mostrado con ambas tal como se instalan; las versiones anteriores no se
+  ejecutaron de nuevo): la copia del proyecto sobre la que trabaja cargo no contenía el manifiesto
+  de esa biblioteca. La copia contiene ahora el manifiesto de cada dependencia de ruta que nombran
+  los manifiestos, también de una que no se compila, y de las bibliotecas que esa biblioteca nombra
+  a su vez. Pasa antes de cargo las mismas comprobaciones que una biblioteca que se compila: una
+  ruta que sale de la carpeta servida y un manifiesto que no es un archivo regular se rechazan con
+  501. Un cambio de su manifiesto se sigue como el de cualquier otro. Mientras la interfaz está
+  activa, una biblioteca así bajo un nombre que empieza por punto se rechaza como una que se
+  compila; el primer candidato respondía 200 allí, y lo encontró la revisión independiente.
+- **Una biblioteca nombrada con una ruta absoluta en un manifiesto y con una relativa en otro se
+  rechaza con 501 y el motivo.** Sin la interfaz, la 0.1.19 y la 0.1.20 respondían 500 con el
+  «package collision in the lockfile» de cargo: la ruta absoluta lleva a cargo a la carpeta servida
+  y la relativa a su copia, y cargo toma las dos por paquetes distintos. `cargo run` ejecuta un
+  proyecto así; aquí tiene que nombrar la biblioteca con una ruta relativa en ambos manifiestos. Con
+  la interfaz activa, una ruta absoluta sigue rechazada como antes.
+- **Lo que según la matriz responde como `cargo run`,** cada caso con y sin la interfaz, en un
+  primer y en un segundo arranque, en dos peticiones seguidas y tras cambios de los archivos sin
+  reiniciar: una biblioteca que comparten otras dos, con un solo `static`, una cadena de tres, una
+  biblioteca renombrada con `package`, dos versiones de una biblioteca y de un crate, un nombre para
+  dos bibliotecas distintas en dos crates, features unidas entre varios usuarios, una biblioteca
+  opcional con su feature activa e inactiva, features por defecto desactivadas, un crate con un
+  crate propio, un tipo de un crate que cruza una biblioteca y la página, una dependencia dev y una
+  build de una biblioteca, un ciclo a través de una dependencia dev, `[lints]` que valen solo para
+  su propio paquete, `--cfg` del entorno y de una configuración en la página, una biblioteca y un
+  crate, un lint denegado que se limita para un crate, un perfil para un paquete y para `"*"`,
+  destructores de dos bibliotecas que escriben en un `static` de una tercera, un trait de una
+  tercera biblioteca usado de forma genérica, mediante `dyn` y por su `TypeId`, un tipo cuyo layout
+  cambia en la hoja y vuelve, módulos del mismo nombre en dos bibliotecas, un nombre de crate y una
+  ruta de fuente que difieren del paquete, una biblioteca dentro de la carpeta de otra, y un cambio
+  de la versión y de la edición de la hoja.
+
+### El lockfile
+
+- **Un lockfile pierde lo que `cargo run` saca de él.** Cuando una biblioteca deja de usar otra,
+  `cargo run` escribe el lockfile sin esa arista y sin el paquete que ya nadie necesita. La 0.1.19 y
+  la 0.1.20 dejaban ese lockfile como estaba, porque cargo lo acepta con `--locked`; cada respuesta
+  era correcta, el archivo no era el de `cargo run`. Ahora un lockfile que nombra un paquete local
+  que el plan de cargo no contiene se entrega a cargo en la copia, y se escribe de nuevo cuando
+  cargo lo cambia allí, y solo entonces: un lockfile con un paquete para otro objetivo no se toca,
+  ni sus bytes ni su hora.
+- **Un lockfile que cargo escribe antes de fallar se escribe también aquí.** Para un proyecto que
+  cargo rechaza después de resolver las dependencias, como un paquete bajo dos nombres, `cargo run`
+  deja un lockfile nuevo y falla. La 0.1.19 y la 0.1.20 fallaban como cargo y no escribían ninguno.
+- **Un lockfile que tendría que cambiar y no puede escribirse** responde 500 con el motivo, como
+  falla `cargo run` en él, también cuando solo nombra un paquete de más.
+
+### Pruebas que esperaban lo equivocado
+
+- **Las pruebas leen el registro del servidor solo cuando contiene la línea de cada respuesta que
+  han leído.** Un hilo de las pruebas guarda el registro; una prueba podía mirarlo antes de que ese
+  hilo tuviera las líneas que el servidor escribió antes de la respuesta. Con ese hilo frenado 5 ms
+  por línea, la forma antigua falló en tres de tres pasadas de la suite y la nueva pasó tres de
+  tres.
+- **La prueba del cargo que un estado más nuevo termina espera la llamada que se queda colgada.**
+  Tomaba una llamada corta de cargo por la que espera y contaba otra vez entre dos llamadas. Bajo
+  400 bucles de cálculo la prueba antigua falló en 5 de 10 pasadas junto a la nueva, que no falló en
+  ninguna; dos servidores construidos mal a propósito ponen en rojo la prueba nueva.
+
+### Todavía no admitido en la 0.1.21
+
+- Un workspace con miembros, dependencias con un script de compilación o una macro procedimental,
+  `links`.
+- Una biblioteca local nombrada a la vez con una ruta absoluta y con una relativa, y una ruta
+  absoluta mientras la interfaz está activa.
+- Un flag para el compilador fuera de los diez de la 0.1.20, `profile.rustflags`, `panic = "abort"`.
+- Mientras la interfaz está activa, un rechazo por un script de compilación no nombra ningún paquete
+  de una biblioteca local, como desde la 0.1.18; sin ella la respuesta nombra el paquete, también en
+  la hoja de una cadena.
+
+### Pruebas
+
+- La suite tiene 315 pruebas donde la 0.1.20 tenía 270: 309 corren en `quick`, y seis se ignoran
+  allí, que son el benchmark, la prueba de resistencia y las cuatro del arranque en frío. 40 de las
+  nuevas son la matriz, cada una junto a `cargo run` de un gemelo de su proyecto; tres más fijan el
+  lockfile que se deja como está, el que no puede escribirse y las comprobaciones de una biblioteca
+  que no se compila. En la máquina tranquila `quick` tarda unos 23 segundos más por ellas. Otra
+  prueba fija que el script de compilación de una biblioteca que no se compila no corre en ningún
+  sitio.
+- Nueve mutaciones, cada una compilada y ejecutada contra sus pruebas
+  (`research/2026-12-17-0.1.21/mutations.txt`): ocho pusieron en rojo sus pruebas. La novena,
+  preguntar a cargo también por un crate de un registro que el plan no contiene, no cambia ninguna
+  respuesta ni ningún archivo, solo el tiempo de un arranque, y la muestra la medición.
+
+### Medido
+
+Medido contra la 0.1.20 tal como se instala desde crates.io, con ambos programas por turnos, en un
+AMD Ryzen 9 3950X mientras un proceso de otro usuario ocupaba un procesador; las tablas están en
+[`BENCHMARKS.md`](BENCHMARKS.md).
+
+- **Un proyecto de varios crates arranca y responde como con la 0.1.20.** Una página con cinco
+  bibliotecas locales en cadena, medianas de 20 rondas: un arranque 310.19 ms frente a 310.08 ms,
+  una petición sin cambios 0.61 ms frente a 0.61 ms. La primera petición tras un cambio en la hoja
+  tuvo en tres pasadas una mediana de 41.88 a 45.29 ms frente a 42.03 a 45.05 ms.
+- **Un lockfile que nombra un crate para otro objetivo ya no cuesta nada más:** un arranque 316.98
+  ms frente a 317.98 ms. Una forma anterior de la corrección tardaba allí 344.11 ms frente a 317.11
+  ms.
+- **El proyecto del primer crate, tres ejecuciones cada uno:** un arranque posterior 117.75 a 127.34
+  ms frente a 115.45 a 124.78 ms, la primera petición tras un cambio de `Cargo.toml` 115.17 a 115.94
+  ms frente a 114.77 a 115.42 ms. El primer arranque con una carpeta de caché y un cargo home que no
+  contienen nada del proyecto: 372.03 ms frente a 384.66 ms, medianas de 10 arranques.
+- **Las páginas responden como en la 0.1.20:** una petición sin cambios 0.172 a 0.193 ms frente a
+  0.162 a 0.189 ms, la primera petición tras un cambio de una página de 196 líneas 36.72 a 37.00 ms
+  frente a 36.14 a 40.52 ms. Una petición detenida por el límite de pasos tardó en torno a un uno
+  por ciento más, 525.09 a 529.08 ms frente a 519.88 a 522.57 ms; medido de nuevo con cuatro
+  programas por turnos, una compilación de la 0.1.20 en el checkout es tan lenta como la 0.1.21, y
+  solo el programa que compila `cargo install` es más rápido: el mismo código fuente, otro programa.
+  Qué propiedad de esa compilación es no se determinó.
+- **El programa es un 0.5 por ciento mayor:** 2,407,392 bytes frente a 2,395,616 de la compilación
+- **En un Mac vale lo mismo,** medido por el agente «Rusterpret Debugger» en un Apple M5 Max con
+  batería, 20 pares por turnos sobre `0b3970f`: un arranque de la página con cinco bibliotecas
+  locales hasta la primera respuesta 1068.28 ms frente a 1068.33 ms con la 0.1.20, la primera
+  petición tras un cambio en la hoja 20.21 ms frente a 20.71 ms.
+  de la 0.1.20.
+
+### Verificación de la 0.1.21
+
+`testctl.py full` pasó sobre `8f303d8`, en una copia aislada, con el cliente de referencia.
+Ejecutado, las diecisiete áreas: formato y lint del programa, del paquete de fuzzing y del invitado,
+las 309 pruebas con 6 ignoradas, la página del playground, la comprobación con el SDK de TypeScript
+1.32.2, las pruebas con la biblioteca estándar de `aarch64-apple-darwin`, de las que se omiten dos
+como antes, la pasada aleatoria profunda con la semilla 1797527510 durante 20.000 rondas, 181 s de
+fuzzing para cada uno de los cuatro objetivos, sin hallar nada en el presupuesto en ninguno, el
+arranque en frío con 4 pruebas en 538 s y el paquete. Tomado de una pasada anterior: nada. Omitido:
+Miri y Loom, que no tienen nada que comprobar. Incompleto: nada. No hay ninguna planificación
+configurada. El arranque en frío pasó además solo sobre `a7db76f`, `7545975`, `1af4d44`, `52dc7f1`,
+`bbd8b4e` y `8f303d8`, antes de cada push que tocaba el camino hacia cargo. Los comandos del README
+corrieron sobre la compilación de release de `8f303d8`.
+
+Después de esa pasada solo cambiaron documentos; `quick` pasó sobre el estado final con 309 pruebas.
+
+Un agente del equipo que no escribió el código comprobó el candidato `32dc70b` junto a `cargo run`:
+20 formas de una biblioteca que no se compila, entre ellas una con script de compilación, `links`,
+una macro procedimental, `[patch]`, `[replace]`, una tabla de workspace, `[lints]` y un manifiesto
+de 17 MiB, 24 variantes de un lockfile, un lockfile que es un enlace, un enlace duro o una carpeta,
+y un manifiesto que cambia mientras se lee, con 25 peticiones por vía. No encontró ningún valor
+equivocado sin una palabra, ningún programa nativo ni nada escrito fuera. Encontró que una
+biblioteca para otro objetivo bajo un nombre con punto no se rechazaba detrás de la interfaz, lo
+cual está corregido, y cinco mutaciones que ninguna prueba ponía en rojo. Una de ellas está en rojo
+desde entonces (una entrada de un lockfile que no puede leerse). Cuatro no las fija ninguna prueba:
+el plan se consulta por nombre y versión, donde cargo rechaza el caso por sí mismo; las palabras de
+un fallo después de que cargo escribiera un lockfile; la lectura del manifiesto de una biblioteca
+que no se compila a través del archivo ligado, un segundo muro que solo cuenta en una carrera; y un
+fallo de cargo que deja el lockfile como estaba. La revisión no comprobó un lockfile de versión 1.
+Las dos correcciones hechas después, ambas para el nombre con punto, no las volvió a comprobar ese
+agente; la primera la leyó el coordinador.
+
+En un Mac con Apple Silicon, el agente «Rusterpret Debugger» corrió el estado `0b3970f` sin nombrar
+un objetivo: de sus 312 pruebas 259 pasaron, ninguna falló, 3 se ignoraron y 50 se omitieron por las
+reglas de la máquina de la comprobación (`research/2026-12-17-0.1.21/mac-0b3970f/`). Un proyecto con
+una biblioteca para Windows y otro con una para Linux respondieron como `cargo run` en tres estados
+del lockfile cada uno, con el lockfile de cargo byte por byte, y el caso de la matriz con una
+biblioteca para macOS respondió con esa biblioteca, con y sin la interfaz. A ese estado le faltaban
+tres pruebas de la matriz por un error descrito abajo, y el cambio posterior, el nombre con punto
+rechazado antes de leer su manifiesto, no ha corrido en un Mac; la etiqueta tampoco.
+
+### Errores cometidos en la 0.1.21 y lo que enseñaron
+
+- **El precio de una corrección estuvo a punto de anotarse como su precio.** La primera forma de la
+  corrección del lockfile preguntaba a cargo una vez más por cada lockfile que nombra un paquete que
+  el plan no contiene, también un crate para otro objetivo, como tienen muchos proyectos. Un
+  arranque sobre un proyecto así tardaba 344.11 ms frente a 317.11 ms con la 0.1.20. Se vio solo
+  porque la medición tenía un segundo proyecto junto al habitual. Desde entonces solo se pregunta a
+  cargo por un paquete local.
+- **Se escribió una comprobación que ninguna prueba podía mostrar.** La segunda forma miraba cada
+  arista del lockfile. Dos mutaciones de ella quedaron en verde, también contra dos pruebas escritas
+  para ellas: cargo rechaza por sí mismo un lockfile así con `--locked`, y el camino de un lockfile
+  que no encaja se hace cargo. La comprobación volvió a salir. Una rama nueva se muta antes de
+  quedarse.
+- **Una medición empezó sobre un programa que se llamaba a sí mismo con el número antiguo.** Los
+  archivos de versión iban a cambiar con los documentos, después de la medición. Una pasada se
+  desechó y otra se detuvo a los pocos minutos. Los archivos de versión cambian antes de medir nada.
+- **Se añadió una prueba en un árbol de trabajo mientras allí trabajaba una pasada del arranque en
+  frío.** La pasada usó el programa que había cargado, y `src/` no cambió, así que cuenta para el
+  push ante el que estaba y para nada más; el arranque en frío corrió de nuevo en `full`. También se
+  desechó una vez una comparación de una prueba antigua y una nueva bajo carga: el árbol de trabajo
+  de la prueba antigua preparó su biblioteca estándar durante las rondas y corrió cuando la carga ya
+  había terminado.
+- **Desde la 0.1.19 tres pruebas habrían pasado en un Mac sin comprobar su parte de procesos.**
+  Buscan los procesos que deja un servidor a través de `/proc`, no encontraron ninguno donde no hay
+  `/proc`, y lo tomaron por «no queda ninguno». Ninguna ejecución publicada en un Mac las contó como
+  superadas, porque el agente que comprueba las había omitido por otro motivo; un desarrollador que
+  las ejecutara en un Mac habría visto verde sin prueba. Lo encontró ese agente al leer sus
+  exclusiones contra las pruebas. Ahora una comprobación así falla en voz alta donde no puede mirar,
+  y una parte de una prueba que no corre en una plataforma lo dice.
+- **Una edición de las pruebas recortó tres pruebas, y una pasada completa pasó sin ellas.** La
+  prueba de las comprobaciones se sustituyó entre dos nombres del archivo, y tres pruebas de la
+  matriz estaban entre ellos. `full` pasó con 306 pruebas donde se esperaban 309, y la ejecución en
+  un Mac corrió ese estado. Se vio al leer el número del informe contra el esperado. Las tres han
+  vuelto, y los nombres de las pruebas de cada estado anterior se pusieron junto a los del final: no
+  falta ninguno. Un número esperado se anota antes de la pasada, no se lee de ella.
+
 ## 0.1.20 (2026-12-17)
 
 La 0.1.20 toma los ajustes de una página y de cada biblioteca local de las llamadas al compilador

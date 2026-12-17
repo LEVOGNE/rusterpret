@@ -10,6 +10,204 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
+## 0.1.21 (2026-12-17)
+
+0.1.21, birbirine bağımlı birkaç crate'ten oluşan projelerle ilgilidir. Herhangi bir şey
+değiştirilmeden önce böyle 37 projeden oluşan bir matris `cargo run` ile yan yana kondu: hiçbiri
+başka bir değerle yanıt vermedi, ikisi `cargo run` çalışırken 500 yanıtını verdi ve lockfile iki
+biçimde `cargo run` tarafından yazılandan farklıydı. Bunlar düzeltildi ve matris artık testlerin bir
+parçası. 0.1.20 üzerindeki çalışma sırasında başkalarının yükü altında birer kez başarısız olan iki
+test artık zamanlamaya bağlı değil. 0.1.21, 0.1.20'nin üzerine Linux'ta (`x86_64-unknown-linux-gnu`,
+Ubuntu 26.04) geliştirilir ve test edilir.
+
+### Birbirine bağımlı crate'ler
+
+- **Yalnızca başka bir hedef için adlandırılan bir yerel kütüphane artık projeyi durdurmuyor.**
+  `[target.'cfg(windows)'.dependencies]` altındaki ya da Linux'ta `cfg(target_os = "macos")`
+  altındaki bir kütüphane derlenmez ve `cargo run` çalışır. 0.1.19 ve 0.1.20, “no matching package
+  named ... found” iletisiyle 500 yanıtını veriyordu (ikisi de kurulduğu haliyle gösterildi; daha
+  eski sürümler yeniden çalıştırılmadı): cargo'nun üzerinde çalıştığı proje kopyası bu kütüphanenin
+  manifestini içermiyordu. Kopya artık manifestlerin adlandırdığı her yol bağımlılığının
+  manifestini, derlenmeyeninkini de, ve böyle bir kütüphanenin kendisinin adlandırdığı
+  kütüphanelerinkini de içerir. Derlenen bir kütüphaneyle aynı denetimlerden cargo'dan önce geçer:
+  sunulan klasörün dışına çıkan bir yol ve düzenli dosya olmayan bir manifest 501 ile reddedilir.
+  Manifestindeki bir değişiklik, başka her manifestteki gibi izlenir. Arayüz açıkken, noktayla
+  başlayan bir adın altındaki böyle bir kütüphane, derlenen bir kütüphane gibi reddedilir; ilk aday
+  orada 200 yanıtını veriyordu ve bunu bağımsız inceleme buldu.
+- **Bir manifestte mutlak, bir başkasında göreli yolla adlandırılan bir kütüphane 501 ve nedeniyle
+  reddedilir.** Arayüz olmadan 0.1.19 ve 0.1.20, cargo'nun “package collision in the lockfile”
+  iletisiyle 500 yanıtını veriyordu: mutlak yol cargo'yu sunulan klasöre, göreli yol ise kopyasına
+  götürür ve cargo ikisini farklı paketler sayar. `cargo run` böyle bir projeyi çalıştırır; burada
+  projenin kütüphaneyi iki manifestte de göreli yolla adlandırması gerekir. Arayüz açıkken mutlak
+  yol eskisi gibi reddedilmeye devam eder.
+- **Matrise göre `cargo run` gibi yanıt verenler,** her biri arayüzle ve arayüzsüz, birinci ve
+  ikinci başlatmada, art arda iki istekte ve dosyalar yeniden başlatma olmadan değiştirildikten
+  sonra: iki başka kütüphanenin paylaştığı, tek bir `static` içeren bir kütüphane, üçlü bir zincir,
+  `package` ile yeniden adlandırılan bir kütüphane, bir kütüphanenin ve bir crate'in iki sürümü, iki
+  crate'te iki farklı kütüphane için tek bir ad, birkaç kullanıcı arasında birleştirilen
+  feature'lar, feature'ı açık ve kapalı olan isteğe bağlı bir kütüphane, kapatılmış varsayılan
+  feature'lar, kendi crate'i olan bir crate, bir kütüphaneyi ve sayfayı aşan bir crate türü, bir
+  kütüphanenin dev ve build bağımlılığı, bir dev bağımlılığı üzerinden bir döngü, yalnızca kendi
+  paketi için geçerli `[lints]`, ortamdan ve bir yapılandırmadan gelen `--cfg` değerinin sayfada,
+  bir kütüphanede ve bir crate'te etkisi, bir crate için sınırlanan reddedilmiş bir lint, tek bir
+  paket ve `"*"` için bir profil, üçüncü bir kütüphanenin `static` değerine yazan iki kütüphanenin
+  yıkıcıları, üçüncü bir kütüphanenin genel olarak, `dyn` üzerinden ve `TypeId` ile kullanılan bir
+  trait'i, düzeni yaprakta değişen ve geri dönen bir tür, iki kütüphanede aynı adlı modüller,
+  paketten farklı bir crate adı ve kaynak yolu, başka bir kütüphanenin klasörü içindeki bir
+  kütüphane ve yaprağın sürümünün ve edition'ının değişmesi.
+
+### Lockfile
+
+- **Bir lockfile, `cargo run` ondan neyi çıkarıyorsa onu yitirir.** Bir kütüphane bir başkasını
+  kullanmayı bıraktığında `cargo run` lockfile'ı bu kenar ve artık kimsenin gerek duymadığı paket
+  olmadan yazar. 0.1.19 ve 0.1.20 böyle bir lockfile'ı olduğu gibi bırakıyordu, çünkü cargo onu
+  `--locked` ile kabul eder; her yanıt doğruydu, dosya ise `cargo run` tarafından yazılan değildi.
+  Artık cargo'nun planında bulunmayan yerel bir paketi adlandıran bir lockfile kopyada cargo'ya
+  verilir ve cargo onu orada değiştirdiğinde, yalnızca o zaman yeniden yazılır: başka bir hedef için
+  paket içeren bir lockfile'a dokunulmaz, ne baytlarına ne zamanına.
+- **cargo'nun başarısız olmadan önce yazdığı bir lockfile burada da yazılır.** cargo'nun
+  bağımlılıkları çözdükten sonra reddettiği bir proje için, örneğin iki ad altındaki tek bir paket
+  için, `cargo run` yeni bir lockfile bırakır ve başarısız olur. 0.1.19 ve 0.1.20 cargo gibi
+  başarısız oluyor ve hiçbirini yazmıyordu.
+- **Değişmesi gereken ve yazılamayan bir lockfile,** `cargo run` onda nasıl başarısız oluyorsa öyle,
+  nedeniyle birlikte 500 yanıtını verir; yalnızca bir paket fazla adlandırdığında da.
+
+### Yanlış şeyi bekleyen testler
+
+- **Testler sunucunun günlüğünü ancak okudukları her yanıtın satırını içerdiğinde okur.** Testlerin
+  bir iş parçacığı günlüğü saklar; bir test, o iş parçacığı sunucunun yanıttan önce yazdığı
+  satırları almadan günlüğe bakabiliyordu. Bu iş parçacığı satır başına 5 ms yavaşlatıldığında eski
+  biçim paketin üç koşusunun üçünde başarısız oldu, yenisi üçte üç geçti.
+- **Daha yeni bir durumun sonlandırdığı cargo'nun testi, takılı kalan çağrıyı bekler.** Kısa bir
+  cargo çağrısını bekleyen çağrı sanıyor ve iki çağrı arasında yeniden sayıyordu. 400 hesap döngüsü
+  altında eski test, hiçbirinde başarısız olmayan yenisinin yanında 10 koşunun 5'inde başarısız
+  oldu; bilerek yanlış kurulmuş iki sunucu yeni testi kırmızıya çevirir.
+
+### 0.1.21'de henüz desteklenmeyenler
+
+- Üyeleri olan bir workspace, derleme betiği ya da prosedürel makro içeren bağımlılıklar, `links`.
+- Aynı anda hem mutlak hem göreli yolla adlandırılan bir yerel kütüphane ve arayüz açıkken mutlak
+  bir yol.
+- 0.1.20'nin on bayrağı dışındaki bir derleyici bayrağı, `profile.rustflags`, `panic = "abort"`.
+- Arayüz açıkken bir derleme betiği nedeniyle verilen ret, 0.1.18'den beri olduğu gibi, yerel bir
+  kütüphanenin hiçbir paketini anmaz; arayüz olmadan yanıt paketi anar, bir zincirin yaprağında da.
+
+### Testler
+
+- Pakette 315 test var; 0.1.20'de 270 vardı: 309'si `quick` içinde çalışır, altısı orada yok
+  sayılır; bunlar benchmark, dayanıklılık koşusu ve soğuk başlangıcın dört testidir. Yenilerin 40'ı
+  matristir, her biri projesinin bir ikizinin `cargo run` sonucunun yanında; üçü daha, olduğu gibi
+  bırakılan lockfile'ı, yazılamayan lockfile'ı ve derlenmeyen bir kütüphanenin denetimlerini
+  sabitler. Sakin makinede `quick` onlar için yaklaşık 23 saniye daha uzun sürer. Bir test daha,
+  derlenmeyen bir kütüphanenin derleme betiğinin hiçbir yerde çalışmadığını sabitler.
+- Dokuz mutasyon, her biri derlenip kendi testlerine karşı çalıştırıldı
+  (`research/2026-12-17-0.1.21/mutations.txt`): sekizi testlerini kırmızıya çevirdi. Dokuzuncusu,
+  planın içermediği bir kayıt deposu crate'i için de cargo'ya sormak, hiçbir yanıtı ve hiçbir
+  dosyayı değiştirmez, yalnızca bir başlatmanın süresini; onu ölçüm gösterir.
+
+### Ölçülenler
+
+crates.io'dan kurulduğu haliyle 0.1.20'ye karşı, iki program sırayla çalıştırılarak, başka bir
+kullanıcının bir süreci bir işlemciyi tutarken bir AMD Ryzen 9 3950X üzerinde ölçüldü; tablolar
+[`BENCHMARKS.md`](BENCHMARKS.md) içindedir.
+
+- **Birkaç crate'ten oluşan bir proje 0.1.20'deki gibi başlar ve yanıt verir.** Zincir halinde beş
+  yerel kütüphanesi olan bir sayfa, 20 turun medyanları: bir başlatma 310.08 ms'ye karşı 310.19 ms,
+  değişmemiş bir istek 0.61 ms'ye karşı 0.61 ms. Yapraktaki bir değişiklikten sonraki ilk isteğin
+  medyanı üç geçişte 42.03 ila 45.05 ms'ye karşı 41.88 ila 45.29 ms oldu.
+- **Başka bir hedef için bir crate adlandıran bir lockfile artık fazladan bir şeye mal olmuyor:**
+  bir başlatma 317.98 ms'ye karşı 316.98 ms. Düzeltmenin daha önceki bir biçimi orada 317.11 ms'ye
+  karşı 344.11 ms sürüyordu.
+- **İlk crate'in projesi, üçer koşu:** sonraki bir başlatma 115.45 ila 124.78 ms'ye karşı 117.75 ila
+  127.34 ms, `Cargo.toml` değişikliğinden sonraki ilk istek 114.77 ila 115.42 ms'ye karşı 115.17 ila
+  115.94 ms. Projeden hiçbir şey içermeyen bir önbellek klasörü ve cargo home ile ilk başlatma:
+  384.66 ms'ye karşı 372.03 ms, 10 başlatmanın medyanları.
+- **Sayfalar 0.1.20'deki gibi yanıt verir:** değişmemiş bir istek 0.162 ila 0.189 ms'ye karşı 0.172
+  ila 0.193 ms, 196 satırlık bir sayfanın değişmesinden sonraki ilk istek 36.14 ila 40.52 ms'ye
+  karşı 36.72 ila 37.00 ms. Adım sınırının durdurduğu bir istek yaklaşık yüzde bir daha uzun sürdü,
+  519.88 ila 522.57 ms'ye karşı 525.09 ila 529.08 ms; dört programla sırayla yeniden ölçüldüğünde,
+  0.1.20'nin checkout'taki bir derlemesi 0.1.21 kadar yavaştır ve yalnızca `cargo install`
+  uygulamasının derlediği program daha hızlıdır: aynı kaynak, başka bir program. Bunun o derlemenin
+  hangi özelliği olduğu belirlenmedi.
+- **Program yüzde 0.5 daha büyük:** 0.1.20 derlemesinin 2,395,616 baytına karşı 2,407,392 bayt.
+- **Bir Mac'te de aynısı geçerli,** “Rusterpret Debugger” ajanı tarafından pille çalışan bir Apple
+  M5 Max üzerinde, `0b3970f` üzerinde sırayla 20 çiftle ölçüldü: beş yerel kütüphaneli sayfanın ilk
+  yanıta kadar başlatılması 0.1.20'nin 1068.33 ms'sine karşı 1068.28 ms, yapraktaki bir
+  değişiklikten sonraki ilk istek 20.71 ms'ye karşı 20.21 ms.
+
+### 0.1.21'in doğrulanması
+
+`testctl.py full`, `8f303d8` üzerinde, yalıtılmış bir kopyada, referans istemciyle geçti.
+Çalıştırılan, on yedi alanın tümü: programın, fuzz paketinin ve konuğun biçim ve lint denetimi, 6'sı
+yok sayılan 309 test, playground sayfası, TypeScript SDK 1.32.2 ile denetim, `aarch64-apple-darwin`
+standart kütüphanesiyle testler (ikisi eskisi gibi dışarıda bırakılır), 1797527510 tohumuyla 20.000
+turluk derin rastgele koşu, dört hedefin her biri için 181 sn fuzzing (hiçbirinde bütçe içinde bir
+şey bulunmadı), 4 testle 538 sn süren soğuk başlangıç ve paket. Önceki bir koşudan devralınan: yok.
+Atlanan: denetleyecek bir şeyi olmayan Miri ve Loom. Tamamlanmayan: yok. Kurulu bir zamanlama yok.
+Soğuk başlangıç ayrıca tek başına `a7db76f`, `7545975`, `1af4d44`, `52dc7f1`, `bbd8b4e` ve `8f303d8`
+üzerinde, cargo'ya giden yola dokunan her push'tan önce geçti. README komutları `8f303d8`
+durumunun release derlemesinde çalıştı.
+
+Bu koşudan sonra yalnızca belgeler değişti; `quick` son durumda 309 testle geçti.
+
+Kodu yazmamış olan bir ekip ajanı, `32dc70b` adayını `cargo run` ile yan yana denetledi: derlenmeyen
+bir kütüphanenin 20 biçimi (aralarında derleme betiği, `links`, prosedürel makro, `[patch]`,
+`[replace]`, workspace tablosu, `[lints]` ve 17 MiB'lik bir manifest olanlar), bir lockfile'ın 24
+çeşidi, bağlantı, sabit bağlantı ya da klasör olan bir lockfile ve okunurken değişen bir manifest,
+yol başına 25 istekle. Tek söz etmeden yanlış bir değer, yerel bir program ya da dışarıya yazılmış
+bir şey bulmadı. Başka bir hedef için olan ve noktalı bir adın altındaki bir kütüphanenin arayüzün
+arkasında reddedilmediğini buldu, bu düzeltildi; ayrıca hiçbir testin kırmızıya çevirmediği beş
+mutasyon buldu. Bunlardan biri o zamandan beri kırmızı (lockfile'ın okunamayan bir girdisi). Dördünü
+hiçbir test sabitlemiyor: planın ad ve sürümle sorulması (cargo bu durumu kendisi reddeder); cargo
+bir lockfile yazdıktan sonraki bir başarısızlığın sözleri; derlenmeyen bir kütüphanenin manifestinin
+bağlı dosya üzerinden okunması (yalnızca bir yarışta sayılan ikinci bir duvar); ve cargo'nun
+lockfile'ı olduğu gibi bırakan bir başarısızlığı. İnceleme sürüm 1 bir lockfile'ı denetlemedi. Ondan
+sonra yapılan iki düzeltme, ikisi de noktalı ad için, o ajan tarafından yeniden denetlenmedi; ilkini
+koordinatör okudu.
+
+Apple Silicon'lu bir Mac'te “Rusterpret Debugger” ajanı `0b3970f` durumunu hedef adlandırmadan
+çalıştırdı: 312 testinden 259'u geçti, hiçbiri başarısız olmadı, 3'ü yok sayıldı ve 50'si denetim
+makinesinin kuralları gereği dışarıda bırakıldı (`research/2026-12-17-0.1.21/mac-0b3970f/`). Windows
+için kütüphanesi olan bir proje ile Linux için kütüphanesi olan bir proje, lockfile'ın üçer
+durumunda `cargo run` gibi yanıt verdi, lockfile bayt bayt cargo'nunkiydi; matrisin macOS için
+kütüphaneli durumu da arayüzle ve arayüzsüz o kütüphaneyle yanıt verdi. Bu durumda, aşağıda
+anlatılan bir hata yüzünden matrisin üç testi eksikti; ondan sonraki değişiklik, yani manifesti
+okunmadan reddedilen noktalı ad, bir Mac'te çalışmadı; etiket de çalışmadı.
+
+### 0.1.21'deki hatalar ve öğrettikleri
+
+- **Bir düzeltmenin bedeli neredeyse onun bedeli olarak yazılacaktı.** Lockfile düzeltmesinin ilk
+  biçimi, planın içermediği bir paketi adlandıran her lockfile için cargo'ya bir kez daha soruyordu;
+  birçok projede bulunan, başka bir hedef için bir crate için de. Böyle bir projede bir başlatma,
+  0.1.20'nin 317.11 ms'sine karşı 344.11 ms sürüyordu. Bu, yalnızca ölçümde alışılmış projenin
+  yanında ikinci bir proje olduğu için görüldü. O zamandan beri cargo'ya yalnızca yerel bir paket
+  için sorulur.
+- **Hiçbir testin gösteremediği bir denetim yazıldı.** İkinci biçim lockfile'ın her kenarına
+  bakıyordu. Bunun iki mutasyonu, onlar için yazılan iki teste karşı da yeşil kaldı: cargo böyle bir
+  lockfile'ı `--locked` ile kendisi reddeder ve uymayan bir lockfile'ın yolu devreye girer. Denetim
+  yeniden çıkarıldı. Yeni bir dal, kalmadan önce mutasyona uğratılır.
+- **Bir ölçüm, kendini eski numarayla adlandıran bir programda başladı.** Sürüm dosyaları ölçümden
+  sonra, belgelerle birlikte değişecekti. Bir geçiş atıldı, biri de dakikalar sonra durduruldu.
+  Sürüm dosyaları herhangi bir şey ölçülmeden önce değişir.
+- **Soğuk başlangıcın bir koşusu orada çalışırken bir çalışma ağacına bir test eklendi.** Koşu
+  yüklediği programı kullandı ve `src/` değişmedi; bu yüzden önünde durduğu push için sayılır, başka
+  hiçbir şey için sayılmaz; soğuk başlangıç `full` içinde yeniden çalıştı. Eski ve yeni bir testin
+  yük altındaki bir karşılaştırması da bir kez atıldı: eski testin çalışma ağacı turlar sırasında
+  standart kütüphanesini hazırladı ve yük bittikten sonra çalıştı.
+- **0.1.19'dan beri üç test, bir Mac'te süreç bölümünü denetlemeden geçerdi.** Bir sunucunun
+  bıraktığı süreçleri `/proc` üzerinden ararlar; `/proc` olmayan yerde hiçbirini bulamadılar ve bunu
+  “hiçbiri kalmadı” saydılar. Yayımlanmış hiçbir Mac koşusu onları geçti diye saymadı, çünkü
+  denetleyen ajan onları başka bir nedenle dışarıda bırakmıştı; onları bir Mac'te çalıştıran bir
+  geliştirici kanıt olmadan yeşil görürdü. Bunu o ajan, dışarıda bıraktıklarını testlere karşı
+  okurken buldu. Artık böyle bir denetim bakamadığı yerde yüksek sesle başarısız olur ve bir testin
+  bir platformda çalışmayan bölümü bunu söyler.
+- **Testlerde yapılan bir düzenleme üç testi kesip çıkardı ve tam bir koşu onlarsız geçti.**
+  Denetimlerin testi dosyadaki iki ad arasında değiştirildi ve matrisin üç testi o ikisinin
+  arasındaydı. `full`, 309 beklenirken 306 testle geçti ve Mac'teki koşu bu durumu çalıştırdı. Bu,
+  rapordaki sayı beklenen sayıya karşı okunduğunda görüldü. Üçü geri geldi ve daha önceki her
+  durumun test adları son durumunkilerin yanına kondu: hiçbiri eksik değil. Beklenen bir sayı
+  koşudan önce yazılır, koşudan okunmaz.
+
 ## 0.1.20 (2026-12-17)
 
 0.1.20, bir sayfanın ve her yerel kütüphanenin ayarlarını cargo'nun kendisinin yaptığı derleyici

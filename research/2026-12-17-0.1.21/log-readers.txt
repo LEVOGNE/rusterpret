@@ -1,0 +1,53 @@
+The readers of the log of the server in tests/acceptance.rs, 2026-12-17 (Linux, Ryzen 9 3950X).
+
+The server writes the line of a request (`GET / -> 200 OK ...`) before it sends the answer. A thread of
+the test reads the standard output of the server and keeps the lines; `Live::told` gave what that thread
+had kept. A test that asked the server and then looked into `told` could look before the thread had the
+lines of its own request. 0.1.20 corrected two tests by hand.
+
+The correction for all of them: `Live::send` counts the answers it read, and `Live::told` waits until the
+kept log holds as many lines of requests (` -> ` followed by a status) as answers were read, for at most
+20 s; after that it gives what it has and says so in its last line. A run of the whole suite that printed
+a mark at that timeout showed none: every answer the tests read through `Live::send` has its line.
+
+The switch: with RUSTERPRET_TEST_LATE_LOG=<milliseconds> the reading thread of the test waits that long
+before it keeps each line. It is in the test only; the program knows nothing of it.
+
+With 5 ms, the whole suite (`cargo test --test acceptance`), three runs each:
+old form, run 1: test result: FAILED. 262 passed; 2 failed; 6 ignored; 0 measured; 0 filtered out; finished in 89.29s
+    FAILED a_cargo_that_hangs_ends_at_its_own_limit_and_the_next_request_prepares_again
+    FAILED a_hard_link_leaves_no_name_with_parent_and_names_every_rest_in_the_log
+old form, run 2: test result: FAILED. 262 passed; 2 failed; 6 ignored; 0 measured; 0 filtered out; finished in 88.76s
+    FAILED a_cargo_that_hangs_ends_at_its_own_limit_and_the_next_request_prepares_again
+    FAILED a_hard_link_leaves_no_name_with_parent_and_names_every_rest_in_the_log
+old form, run 3: test result: FAILED. 262 passed; 2 failed; 6 ignored; 0 measured; 0 filtered out; finished in 89.33s
+    FAILED a_cargo_that_hangs_ends_at_its_own_limit_and_the_next_request_prepares_again
+    FAILED a_hard_link_leaves_no_name_with_parent_and_names_every_rest_in_the_log
+new form, run 1: test result: ok. 264 passed; 0 failed; 6 ignored; 0 measured; 0 filtered out; finished in 88.10s
+new form, run 2: test result: ok. 264 passed; 0 failed; 6 ignored; 0 measured; 0 filtered out; finished in 89.32s
+new form, run 3: test result: ok. 264 passed; 0 failed; 6 ignored; 0 measured; 0 filtered out; finished in 88.20s
+
+The old form for these runs is the new file with the wait in `Live::told` switched off; the two tests
+corrected by hand in 0.1.20 therefore pass in it.
+What the two failing tests said in the old form:
+    a_hard_link_leaves_no_name_with_parent_and_names_every_rest_in_the_log: ".rusterpret-link-... is not in the log"
+    a_cargo_that_hangs_ends_at_its_own_limit_and_the_next_request_prepares_again: "the next request prepared
+    the dependencies again" (it counts the lines `preparing the dependencies`)
+
+With 40 ms the switch itself gets in the way and proves nothing more: a test with 601 requests is 24 s
+behind, past the 20 s of the wait, and a test with much output fills the pipe of the server. Old form:
+    test result: FAILED. 261 passed; 3 failed; 6 ignored; 0 measured; 0 filtered out; finished in 163.99s
+    FAILED a_cargo_that_hangs_ends_with_the_server_that_started_it_also_with_programs_of_its_path_that_lie
+    FAILED a_hard_link_leaves_no_name_with_parent_and_names_every_rest_in_the_log
+    FAILED api_runs_reads_and_writes_what_a_browser_and_an_editor_do
+new form: test result: FAILED. 262 passed; 2 failed; 6 ignored; 0 measured; 0 filtered out; finished in 140.47s
+    FAILED a_hard_link_leaves_no_name_with_parent_and_names_every_rest_in_the_log
+    FAILED api_runs_reads_and_writes_what_a_browser_and_an_editor_do
+
+Gone through by hand: the 14 places that expect a line NOT to be in the log or count lines. Each follows a
+request through the same server, so each waits now. Not covered: a request a test sends over a socket of
+its own (4 places) and lines the server writes without a request.
+
+One of the three failures of the old form at 40 ms is no reader of the log:
+a_cargo_that_hangs_ends_with_the_server_that_started_it_also_with_programs_of_its_path_that_lie found no
+waiting cargo in /proc. It belongs to the windows of time looked at in newer-state-window.txt.
