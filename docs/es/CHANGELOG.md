@@ -180,6 +180,17 @@ biblioteca para macOS respondió con esa biblioteca, con y sin la interfaz. A es
 tres pruebas de la matriz por un error descrito abajo, y el cambio posterior, el nombre con punto
 rechazado antes de leer su manifiesto, no ha corrido en un Mac; la etiqueta tampoco.
 
+Añadido después de la publicación, el 2026-12-17: la comprobación de un nombre con punto pasó a
+hacerse antes de la lectura del manifiesto después del veredicto de la revisión independiente y
+después de la pasada en el Mac, así que en la etiqueta nadie más que el desarrollador había leído
+esas líneas. El revisor comprobó entonces la propia etiqueta `c7f0f75` y no halló nada
+(`research/2026-12-17-0.1.21-review/delta-v0.1.21.txt` en la rama `review-0.1.21`, `80940a0`): 15
+formas de una biblioteca bajo un nombre que empieza por un punto, cada una sin y con `--api`, junto
+a `cargo run`; la mutación que quita la comprobación de `Crates::traced` pone una prueba en rojo;
+una tubería con nombre como `.w/Cargo.toml` se responde con 501 en 42 ms; y una carpeta `.w` que
+falta y una que está dan el mismo 501. El código escrito después del veredicto recibe desde ahora
+una ronda delta antes de la etiqueta (`CONTRIBUTING.md`, procedimiento de release).
+
 ### Publicación de la 0.1.21
 
 Publicado el 2026-12-17: el commit `c7f0f75` con la etiqueta `v0.1.21` en el repositorio https://github.com/LEVOGNE/rusterpret, el release de esa etiqueta y el crate `rusterpret` 0.1.21 en crates.io. Todo se subió y se publicó desde la máquina Linux.

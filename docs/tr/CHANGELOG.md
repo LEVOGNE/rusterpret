@@ -174,6 +174,17 @@ kütüphaneli durumu da arayüzle ve arayüzsüz o kütüphaneyle yanıt verdi. 
 anlatılan bir hata yüzünden matrisin üç testi eksikti; ondan sonraki değişiklik, yani manifesti
 okunmadan reddedilen noktalı ad, bir Mac'te çalışmadı; etiket de çalışmadı.
 
+Yayından sonra, 2026-12-17'de eklendi: nokta içeren bir adın denetimi, bağımsız incelemenin
+kararından ve Mac'teki koşudan sonra manifestin okunmasının önüne alındı; bu yüzden etikette bu
+satırları geliştiriciden başka kimse okumamıştı. İnceleyen bunun ardından `c7f0f75` etiketinin
+kendisini denetledi ve bir şey bulmadı (`review-0.1.21` dalında, `80940a0`,
+`research/2026-12-17-0.1.21-review/delta-v0.1.21.txt`): noktayla başlayan bir adın altındaki bir
+kütüphanenin 15 biçimi, her biri `--api` olmadan ve onunla, `cargo run` yanında; denetimi
+`Crates::traced` içinden çıkaran mutasyon bir testi kırmızıya çevirir; `.w/Cargo.toml` yerindeki
+adlandırılmış bir boru 42 ms içinde 501 ile yanıtlanır; eksik bir `.w` klasörü ile var olan bir
+klasör aynı 501 yanıtını verir. Karardan sonra yazılan kod bundan böyle etiketten önce bir delta
+turu alır (`CONTRIBUTING.md`, yayın yöntemi).
+
 ### 0.1.21'in yayını
 
 2026-12-17'de yayımlandı: https://github.com/LEVOGNE/rusterpret deposunda `v0.1.21` etiketli `c7f0f75` commit'i, bu etiketin sürümü ve crates.io'da `rusterpret` 0.1.21 crate'i. Her şey Linux makinesinden gönderildi ve yayımlandı.

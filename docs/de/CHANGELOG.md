@@ -184,6 +184,17 @@ Diesem Stand fehlten durch einen unten beschriebenen Fehler drei Tests der Matri
 danach, der Name mit Punkt, der abgelehnt wird, bevor sein Manifest gelesen wird, ist auf keinem Mac
 gelaufen; der Tag auch nicht.
 
+Nachtrag nach der Veröffentlichung, am 2026-12-17: Die Prüfung eines Namens mit Punkt wanderte nach
+dem Urteil der unabhängigen Prüfung und nach dem Lauf auf dem Mac vor das Lesen des Manifests, am
+Tag hatte diese Zeilen also niemand außer dem Entwickler gelesen. Der Prüfer hat danach den Tag
+`c7f0f75` selbst geprüft und nichts gefunden (`research/2026-12-17-0.1.21-review/delta-v0.1.21.txt`
+auf dem Zweig `review-0.1.21`, `80940a0`): 15 Formen einer Bibliothek unter einem Namen, der mit
+einem Punkt beginnt, jeweils ohne und mit `--api`, neben `cargo run`; die Mutation, die die Prüfung
+aus `Crates::traced` nimmt, macht einen Test rot; eine benannte Pipe als `.w/Cargo.toml` wird in 42
+ms mit 501 beantwortet; und ein Ordner `.w`, der fehlt, und einer, der da ist, geben dieselbe 501.
+Code, der nach dem Urteil entsteht, bekommt von nun an vor dem Tag eine Delta-Runde
+(`CONTRIBUTING.md`, Release-Verfahren).
+
 ### Veröffentlichung von 0.1.21
 
 Veröffentlicht am 2026-12-17: der Commit `c7f0f75` mit dem Tag `v0.1.21` im Repository https://github.com/LEVOGNE/rusterpret, das Release zu diesem Tag und das Crate `rusterpret` 0.1.21 auf crates.io. Alles wurde von der Linux-Maschine aus gepusht und veröffentlicht.

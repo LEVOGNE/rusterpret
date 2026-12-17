@@ -23898,6 +23898,10 @@ fn a_library_named_for_another_target_passes_the_checks_of_one_that_is_built() {
         ("link-to-dot", "w"),
         ("dot-link-nowhere", ".w"),
         ("dot-over-parent", "a/../.w"),
+        ("dot-above", "x/.y/w"),
+        ("dot-below", "w/.v"),
+        ("dot-through-a", ""),
+        ("dot-through-w", "w"),
     ];
     let mut seen = Vec::new();
     for (case, path) in forms {
@@ -23913,11 +23917,14 @@ fn a_library_named_for_another_target_passes_the_checks_of_one_that_is_built() {
                     None,
                 );
                 let site = project.site.display().to_string();
-                let manifest = format!(
-                    "{}\n[dependencies]\na = {{ path = \"a\" }}\n{table}\nw = {{ path = \"{}\" }}\n",
-                    Tangle::PAGE,
-                    path.replace("ABSOLUTE", &site)
-                );
+                let manifest = match path.is_empty() {
+                    true => format!("{}\n[dependencies]\na = {{ path = \"a\" }}\n", Tangle::PAGE),
+                    false => format!(
+                        "{}\n[dependencies]\na = {{ path = \"a\" }}\n{table}\nw = {{ path = \"{}\" }}\n",
+                        Tangle::PAGE,
+                        path.replace("ABSOLUTE", &site)
+                    ),
+                };
                 Live::put(&project.site.join("Cargo.toml"), manifest.as_bytes());
                 let within = project.site.join("w");
                 match case {
@@ -23959,6 +23966,39 @@ fn a_library_named_for_another_target_passes_the_checks_of_one_that_is_built() {
                     "dot-link-nowhere" => {
                         fs::remove_dir_all(&within).expect("the library removed");
                         symlink("nowhere", project.site.join(".w")).expect("a link to nothing");
+                    }
+                    "dot-above" => {
+                        fs::create_dir_all(project.site.join("x/.y")).expect("the folders above");
+                        fs::rename(&within, project.site.join("x/.y/w")).expect("moved below");
+                    }
+                    "dot-below" => {
+                        let aside = project.site.join("v");
+                        fs::rename(&within, &aside).expect("the library aside");
+                        fs::create_dir_all(&within).expect("the folder above");
+                        fs::rename(&aside, within.join(".v")).expect("moved below");
+                    }
+                    "dot-through-a" => {
+                        fs::rename(&within, project.site.join(".w")).expect("the dot name");
+                        let text = format!(
+                            "{}\n[dependencies]\n{table}\nw = {{ path = \"../.w\" }}\n",
+                            Tangle::library("a")
+                        );
+                        fs::write(project.site.join("a/Cargo.toml"), text).expect("the manifest");
+                    }
+                    "dot-through-w" => {
+                        let text = format!(
+                            "{}\n[dependencies]\nx = {{ path = \"../.x\" }}\n",
+                            Tangle::library("w")
+                        );
+                        fs::write(within.join("Cargo.toml"), text).expect("the manifest");
+                        Live::put(
+                            &project.site.join(".x/Cargo.toml"),
+                            Tangle::library("x").as_bytes(),
+                        );
+                        Live::put(
+                            &project.site.join(".x/src/lib.rs"),
+                            Tangle::VALUE.as_bytes(),
+                        );
                     }
                     "workspace" => {
                         let text = format!("{}\n[workspace]\n", Tangle::library("w"));
@@ -24013,6 +24053,14 @@ fn a_library_named_for_another_target_passes_the_checks_of_one_that_is_built() {
         ("dot-link-nowhere interface", 501),
         ("dot-over-parent plain", 200),
         ("dot-over-parent interface", 501),
+        ("dot-above plain", 200),
+        ("dot-above interface", 501),
+        ("dot-below plain", 200),
+        ("dot-below interface", 501),
+        ("dot-through-a plain", 200),
+        ("dot-through-a interface", 501),
+        ("dot-through-w plain", 200),
+        ("dot-through-w interface", 501),
     ] {
         assert!(
             seen.contains(&format!("{case}: ({status},")),
@@ -24025,7 +24073,14 @@ fn a_library_named_for_another_target_passes_the_checks_of_one_that_is_built() {
         ),
         "{seen}"
     );
-    for case in ["dot-over-parent", "dot-link-nowhere"] {
+    for case in [
+        "dot-over-parent",
+        "dot-link-nowhere",
+        "dot-above",
+        "dot-below",
+        "dot-through-a",
+        "dot-through-w",
+    ] {
         assert!(
             seen.contains(&format!(
                 "{case} interface: (501, \"a local library lies below a name that starts with a dot"

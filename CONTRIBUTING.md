@@ -2824,7 +2824,9 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   Its first points, from the coordinator's reading of the tag of 0.1.21: the check of a name with a
   dot before the reading takes the path as written and does not resolve it, so a path over a parent
   (`a/../.w`) is a case of the test of the checks beside the link to a name with a dot and the
-  named pipe as `.w/Cargo.toml`; and the lines that came after the review are named under
+  named pipe as `.w/Cargo.toml`, and so are four cases of the reviewer's delta round on the tag
+  (`x/.y/w`, `w/.v`, a library that names `../.w` for another target, and a library that is not
+  built and names `../.x` itself); and the lines that came after the review are named under
   "Mistakes" of 0.1.22.
 - **Questions about the whole program, found on 2026-12-05.** The delta review asked to go through
   every place that asks the page for a property of the whole program. Besides the allocator,

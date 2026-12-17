@@ -188,6 +188,17 @@ sans l'interface. Il manquait à cet état trois tests de la matrice, par une er
 et le changement fait ensuite, le nom à point refusé avant la lecture de son manifeste, n'a pas
 tourné sur un Mac ; le tag non plus.
 
+Ajouté après la publication, le 2026-12-17 : la vérification d'un nom avec un point est passée avant
+la lecture du manifeste après le verdict de la revue indépendante et après la passe sur le Mac, si
+bien qu'au tag personne d'autre que le développeur n'avait lu ces lignes. Le relecteur a ensuite
+vérifié le tag `c7f0f75` lui-même et n'a rien trouvé
+(`research/2026-12-17-0.1.21-review/delta-v0.1.21.txt` sur la branche `review-0.1.21`, `80940a0`) :
+15 formes d'une bibliothèque sous un nom qui commence par un point, chacune sans et avec `--api`, à
+côté de `cargo run` ; la mutation qui retire la vérification de `Crates::traced` fait passer un test
+au rouge ; un tube nommé à la place de `.w/Cargo.toml` reçoit 501 en 42 ms ; et un dossier `.w`
+absent et un dossier présent donnent le même 501. Le code écrit après le verdict reçoit désormais un
+tour delta avant le tag (`CONTRIBUTING.md`, procédure de release).
+
 ### Publication de la 0.1.21
 
 Publié le 2026-12-17 : le commit `c7f0f75` avec le tag `v0.1.21` dans le dépôt https://github.com/LEVOGNE/rusterpret, la release de ce tag et le crate `rusterpret` 0.1.21 sur crates.io. Tout a été poussé et publié depuis la machine Linux.

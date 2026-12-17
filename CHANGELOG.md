@@ -168,6 +168,16 @@ answered with that library, with and without the interface. That state lacked th
 matrix by a mistake described below, and the change after it, the name with a dot refused before its
 manifest is read, has not run on a Mac; neither has the tag.
 
+Added after the publication, on 2026-12-17: the check of a name with a dot moved before the reading
+of the manifest after the verdict of the independent review and after the run on the Mac, so at the
+tag nobody but the developer had read those lines. The reviewer then checked the tag `c7f0f75`
+itself and found nothing (`research/2026-12-17-0.1.21-review/delta-v0.1.21.txt` on the branch
+`review-0.1.21`, `80940a0`): 15 forms of a library below a name that starts with a dot, each without
+and with `--api`, beside `cargo run`; the mutation that takes the check out of `Crates::traced`
+turns a test red; a named pipe as `.w/Cargo.toml` is answered with 501 in 42 ms; and a folder `.w`
+that is missing and one that is there give the same 501. Code written after the verdict gets a delta
+round before the tag from now on (`CONTRIBUTING.md`, release procedure).
+
 ### Publication of 0.1.21
 
 Published on 2026-12-17: the commit `c7f0f75` with the tag `v0.1.21` in the repository https://github.com/LEVOGNE/rusterpret, the release for that tag, and the crate `rusterpret` 0.1.21 on crates.io. Everything was pushed and published from the Linux machine.
