@@ -17677,9 +17677,11 @@ fn every_change_of_what_stands_in_the_place_of_a_configuration_of_cargo_is_a_new
             }
             set(from);
             let _ = live.get("/");
+            live.logged("GET / ->");
             let before = count();
             set(to);
             let _ = live.get("/");
+            live.logged("GET / ->");
             assert!(
                 count() > before,
                 "from {from} to {to}: the server took it for the same state\n{}",
@@ -18464,6 +18466,7 @@ fn cold_start_ends_a_cargo_that_hangs_at_its_limit_and_the_next_request_prepares
     let began = Instant::now();
     let live = Live::attach(command, scrap, cold.site.join("index.rs"));
     let reply = live.get("/");
+    live.logged("GET / ->");
     assert_eq!(
         (reply.status, reply.header("x-rusterpret-error")),
         (503, "compiler"),
@@ -18482,11 +18485,32 @@ fn cold_start_ends_a_cargo_that_hangs_at_its_limit_and_the_next_request_prepares
         began.elapsed()
     );
     fs::remove_file(&pipe).expect("the pipe removed");
-    let mended = live.get("/");
+    let announced = "preparing the standard library for interpretation";
+    assert!(!live.told().contains(announced), "{}", live.told());
+    let mut asked = 0;
+    let mended = loop {
+        let reply = live.get("/");
+        live.logged("GET / ->");
+        asked += 1;
+        assert!(
+            live.told().matches(announced).count() == asked,
+            "request {asked} after the pipe was taken away prepared again\n{}",
+            live.told()
+        );
+        if reply.status == 200 || asked == 4 {
+            break reply;
+        }
+        assert!(
+            reply.status == 503 && reply.body.contains("ran longer than the limit of 40 s"),
+            "request {asked} after the pipe was taken away\n{}\n{}",
+            reply.body,
+            live.told()
+        );
+    };
     assert_eq!(
         (mended.status, mended.body.as_str()),
         (200, "42"),
-        "the same server after the pipe was taken away\n{}",
+        "the same server after the pipe was taken away, asked {asked} times\n{}",
         live.told()
     );
 }

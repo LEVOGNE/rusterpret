@@ -1,0 +1,28 @@
+The test a_newer_state_of_the_project_ends_the_cargo_of_the_older_one failed once in `testctl.py quick` on
+2026-12-17 at 10:13, on the working copy after cf2e7b1 (263 passed, 1 failed, 6 ignored), while another
+agent built a project with several compilers on the same machine (load 14.6 at the end of the run; four
+rustc of that build at 100 percent and a Miri run of another user). The test waits up to 10 s for exactly
+one waiting cargo and found none. On the quiet machine, four minutes later, the same state passed with
+264 tests. The window of this test was not examined and not changed.
+
+The output of the failed test:
+thread 'a_newer_state_of_the_project_ends_the_cargo_of_the_older_one' (202532) panicked at tests/acceptance.rs:19099:9:
+assertion `left == right` failed: round 1: one cargo waits, the one of the newest state: ["202545: /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/w020/target/debug/rusterpret --port 0 --analysis-limit 2 ", "205343: /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/w020/target/debug/rusterpret --worker /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f
+  left: 0
+ right: 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+the log of the server at 127.0.0.1:36565:
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/w020/target/tmp/rusterpret-190320-cargo-replaced/site with cargo ...
+rusterpret: the dependencies are still being prepared after 2 s, and the requests wait for them
+rusterpret 0.1.20 serving /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/w020/target/tmp/rusterpret-190320-cargo-replaced/site
+http://127.0.0.1:36565/
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/w020/target/tmp/rusterpret-190320-cargo-replaced/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/w020/target/tmp/rusterpret-190320-cargo-replaced/site in 2065 ms (discarded, because a newer state was asked for)
+GET / -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/w020/target/tmp/rusterpret-190320-cargo-replaced/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/b2aa38d08329476493a21fe83149f83f/w020/target/tmp/rusterpret-190320-cargo-replaced/site in 2156 ms (discarded, because a newer state was asked for)
+GET / -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+its standard error:
+
+
+

@@ -241,6 +241,25 @@ von macOS; der Wrapper selbst lief noch nicht auf einem Mac.
   fand. Seitdem wird eine Einstellung, die etwas überstimmt, nur dort gesetzt, wo es etwas zu
   überstimmen gibt, und eine langsamere Zahl wird auf ihre Ursache zurückgeführt, bevor sie als
   Preis aufgeschrieben wird.
+- **Ein Test des Limits hielt eine langsame Maschine für einen Fehler.**
+  `cold_start_ends_a_cargo_that_hangs_at_its_limit_and_the_next_request_prepares_again` gibt cargo
+  40 s und verlangte 200 von der ersten Anfrage, nachdem die Pipe entfernt war. Im Lauf von `full`
+  auf `cf2e7b1` lief diese Vorbereitung, 16 s auf einer ruhigen Maschine, unter der Last anderer
+  länger als 40 s und wurde beendet, wie das Limit es sagt, und der Bereich `cold-start` scheiterte.
+  Unter 64 Rechenschleifen scheiterte der alte Test dreimal von dreimal mit derselben Meldung, und
+  der neue bestand dreimal von dreimal: Er fragt bis zu viermal, und jede Anfrage muss die
+  Vorbereitung neu beginnen. Ein Server, der den ersten Fehlschlag behält, färbt ihn rot
+  (`research/2026-12-17-0.1.20/cold-start-limit-under-load.txt`). Ein Zeitfenster in einem Test wird
+  an dem gemessen, was der Server antworten darf, nicht an einem ruhigen Lauf.
+- **Ein Test zählte Zeilen des Serverprotokolls, bevor sie angekommen waren.**
+  `every_change_of_what_stands_in_the_place_of_a_configuration_of_cargo_is_a_new_state` scheiterte
+  einmal in `quick`: Die Antwort war da, und der Thread des Tests, der das Protokoll liest, hatte
+  die Zeilen noch nicht behalten, die der Server vor der Antwort schrieb
+  (`research/2026-12-17-0.1.20/log-read-before-it-arrived.txt`). Unter Last kam der Fehler in 17
+  Läufen nicht wieder, die Ursache ist also aus dem Code und aus dieser einen Ausgabe gelesen.
+  Dieser Test und der Test des Limits warten jetzt auf die Zeile ihrer eigenen Anfrage, bevor sie
+  zählen. Andere Tests, die das Protokoll direkt nach einer Antwort lesen, wurden nicht
+  durchgegangen.
 
 ## 0.1.19 (2026-12-17)
 

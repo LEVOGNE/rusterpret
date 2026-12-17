@@ -236,6 +236,24 @@ propiedad de macOS; el wrapper mismo no se ha ejecutado en un Mac.
   y una comprobación en un Mac encontró el arranque casi el doble de lento. Desde entonces un ajuste
   que anula algo se fija solo donde hay algo que anular, y un número más lento se rastrea hasta su
   causa antes de anotarlo como el precio.
+- **Una prueba del límite tomó una máquina lenta por un error.**
+  `cold_start_ends_a_cargo_that_hangs_at_its_limit_and_the_next_request_prepares_again` da a cargo
+  40 s y quería 200 de la primera petición después de quitar la tubería. En la pasada de `full`
+  sobre `cf2e7b1` esa preparación, 16 s en una máquina tranquila, duró más de 40 s bajo la carga de
+  otros y fue terminada, como dice el límite, y el área `cold-start` falló. Bajo 64 bucles de
+  cálculo la prueba antigua falló tres veces de tres con el mismo mensaje, y la nueva pasó tres
+  veces de tres: pregunta hasta cuatro veces, y cada petición debe empezar la preparación de nuevo.
+  Un servidor que conserva el primer fallo la pone en rojo
+  (`research/2026-12-17-0.1.20/cold-start-limit-under-load.txt`). Una ventana de tiempo en una
+  prueba se mide contra lo que el servidor puede responder, no contra una pasada tranquila.
+- **Una prueba contó líneas del registro del servidor antes de que llegaran.**
+  `every_change_of_what_stands_in_the_place_of_a_configuration_of_cargo_is_a_new_state` falló una
+  vez en `quick`: la respuesta estaba ahí, y el hilo de la prueba que lee el registro aún no había
+  guardado las líneas que el servidor escribió antes de la respuesta
+  (`research/2026-12-17-0.1.20/log-read-before-it-arrived.txt`). Bajo carga el fallo no volvió en 17
+  pasadas, así que la causa está leída del código y de esa única salida. Esta prueba y la prueba del
+  límite esperan ahora la línea de su propia petición antes de contar. Otras pruebas que leen el
+  registro justo después de una respuesta no se revisaron.
 
 ## 0.1.19 (2026-12-17)
 

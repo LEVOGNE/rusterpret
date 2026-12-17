@@ -231,6 +231,23 @@ yüzünden değil. Wrapper'ın kendisi bir Mac'te çalışmadı.
   pahalılaştırdığında ve bir Mac'teki denetim başlatmayı neredeyse iki kat yavaş bulduğunda ortaya
   çıktı. O zamandan beri bir şeyi geçersiz kılan bir ayar yalnızca geçersiz kılınacak bir şey
   olduğunda konur ve daha yavaş bir sayı, bedel olarak yazılmadan önce nedenine kadar izlenir.
+- **Sınırın bir testi, yavaş bir makineyi hata sandı.**
+  `cold_start_ends_a_cargo_that_hangs_at_its_limit_and_the_next_request_prepares_again` cargo'ya 40
+  sn verir ve boru kaldırıldıktan sonraki ilk istekten 200 bekliyordu. `cf2e7b1` üzerindeki `full`
+  koşusunda, sakin bir makinede 16 sn süren bu hazırlık başkalarının yükü altında 40 sn'den uzun
+  sürdü ve sınırın dediği gibi sonlandırıldı; `cold-start` alanı başarısız oldu. 64 hesap döngüsü
+  altında eski test üçte üç aynı iletiyle başarısız oldu, yenisi üçte üç geçti: en çok dört kez
+  sorar ve her istek hazırlığı yeniden başlatmak zorundadır. İlk başarısızlığı saklayan bir sunucu
+  onu kırmızıya çevirir (`research/2026-12-17-0.1.20/cold-start-limit-under-load.txt`). Bir testteki
+  zaman penceresi, sakin bir koşuya göre değil, sunucunun verebileceği yanıtlara göre ölçülür.
+- **Bir test, sunucu günlüğünün satırlarını onlar gelmeden saydı.**
+  `every_change_of_what_stands_in_the_place_of_a_configuration_of_cargo_is_a_new_state` `quick`
+  içinde bir kez başarısız oldu: yanıt gelmişti, testin günlüğü okuyan iş parçacığı ise sunucunun
+  yanıttan önce yazdığı satırları henüz saklamamıştı
+  (`research/2026-12-17-0.1.20/log-read-before-it-arrived.txt`). Yük altında hata 17 koşuda yeniden
+  görülmedi; neden, koddan ve o tek çıktıdan okundu. Bu test ve sınırın testi artık saymadan önce
+  kendi isteklerinin satırını bekliyor. Günlüğü bir yanıtın hemen ardından okuyan öteki testler
+  gözden geçirilmedi.
 
 ## 0.1.19 (2026-12-17)
 

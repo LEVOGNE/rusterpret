@@ -240,6 +240,24 @@ propriété de macOS ; le wrapper lui-même n'a pas tourné sur un Mac.
   trouvé le démarrage presque deux fois plus lent. Depuis, un réglage qui l'emporte sur quelque
   chose n'est posé que là où il y a quelque chose sur quoi l'emporter, et un nombre plus lent est
   ramené à sa cause avant d'être noté comme le prix.
+- **Un test de la limite a pris une machine lente pour une erreur.**
+  `cold_start_ends_a_cargo_that_hangs_at_its_limit_and_the_next_request_prepares_again` donne 40 s à
+  cargo et voulait 200 dès la première requête après le retrait du tube. Dans la passe de `full` sur
+  `cf2e7b1`, cette préparation, 16 s sur une machine calme, a duré plus de 40 s sous la charge des
+  autres et a été arrêtée, comme le dit la limite, et le domaine `cold-start` a échoué. Sous 64
+  boucles de calcul, l'ancien test a échoué trois fois sur trois avec le même message, et le nouveau
+  est passé trois fois sur trois : il demande jusqu'à quatre fois, et chaque requête doit
+  recommencer la préparation. Un serveur qui garde le premier échec le fait passer au rouge
+  (`research/2026-12-17-0.1.20/cold-start-limit-under-load.txt`). Une fenêtre de temps dans un test
+  se mesure à ce que le serveur peut répondre, non à une passe calme.
+- **Un test a compté des lignes du journal du serveur avant leur arrivée.**
+  `every_change_of_what_stands_in_the_place_of_a_configuration_of_cargo_is_a_new_state` a échoué une
+  fois dans `quick` : la réponse était là, et le fil du test qui lit le journal n'avait pas encore
+  gardé les lignes que le serveur avait écrites avant la réponse
+  (`research/2026-12-17-0.1.20/log-read-before-it-arrived.txt`). Sous charge, l'échec n'est pas
+  revenu en 17 passes ; la cause est donc lue dans le code et dans cette seule sortie. Ce test et le
+  test de la limite attendent maintenant la ligne de leur propre requête avant de compter. Les
+  autres tests qui lisent le journal juste après une réponse n'ont pas été passés en revue.
 
 ## 0.1.19 (2026-12-17)
 

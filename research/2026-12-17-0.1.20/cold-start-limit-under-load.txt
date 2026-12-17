@@ -1,0 +1,41 @@
+The test cold_start_ends_a_cargo_that_hangs_at_its_limit_and_the_next_request_prepares_again under load,
+on 2026-12-17 (Linux, Ryzen 9 3950X, 32 threads).
+
+What happened: `testctl.py full` on cf2e7b1 passed sixteen areas and failed in the area cold-start, in this
+test (the report is full/cf2e7b1-failed.txt). The test gives cargo 40 s. After the pipe in the place of
+cargo's configuration was taken away, the old test asked once and wanted 200. The preparation, 16 s on a
+quiet machine, ran longer than 40 s and was ended; the server answered 503 with the reason, as it should.
+Each attempt starts anew (the target folder is removed) and the whole call stands under the limit.
+
+The same test alone on the quiet machine, twice: passed in 96 s each (two times the limit at the pipe,
+then the preparation).
+
+Forced: 64 busy loops of an own script for 128 s from the start of the tests, the old test (cf2e7b1) and
+the new one (asks up to four times, each request must announce a new preparation, a failing answer must
+be the 503 of the limit; in these rounds it did not yet wait for the line of its request in the log) at the same time, each with a cache of its own. Three rounds:
+round 1, old test: test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 269 filtered out; finished in 120.84s
+round 1, new test: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 269 filtered out; finished in 141.43s
+round 2, old test: test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 269 filtered out; finished in 120.81s
+round 2, new test: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 269 filtered out; finished in 141.44s
+round 3, old test: test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 269 filtered out; finished in 120.73s
+round 3, new test: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 269 filtered out; finished in 140.56s
+
+The old test in round 1:
+assertion `left == right` failed: the same server after the pipe was taken away
+  left: (503, "rusterpret: cannot prepare the standard library: a call of cargo ran longer than the limit of 40 s and was ended. The limit is set with --cargo-limit <seconds>\n")
+ right: (200, "42")
+
+Result: old test 3 of 3 failed, new test 3 of 3 passed.
+
+Against a wrong server, built in a worktree of its own: Larder::ready keeps the first failure at the limit
+and never prepares again. The new test:
+thread 'cold_start_ends_a_cargo_that_hangs_at_its_limit_and_the_next_request_prepares_again' (4191950) panicked at tests/acceptance.rs:18491:9:
+request 1 after the pipe was taken away prepared again
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 269 filtered out; finished in 40.42s
+
+src/ of the worktree was restored afterwards (git diff --stat -- src empty). The change of the commit is
+in tests/acceptance.rs only.
+
+After the rounds the new test got one more change: it waits for the line `GET / ->` of each request before
+it counts the announcements (see log-read-before-it-arrived.txt). That state ran alone and in the area
+cold-start of the run of `full` that follows.

@@ -2669,6 +2669,17 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
     sets, and `CARGO_FEATURE_*`, `CARGO_CFG_*`, `CARGO_BIN_*` and `CARGO_TARGET_DIR` when the server
     has them. The difference stays, because an answer that depended on the environment of the server
     would tell a program which names are set there.
+  - Tests that read the log of the server right after an answer can read it before the thread of the
+    test that keeps the log has the last lines. Two tests wait for the line of their own request
+    since 0.1.20, after one of them failed once
+    (`research/2026-12-17-0.1.20/log-read-before-it-arrived.txt`); the others were not gone through.
+    A test that expects a line can fail by this once in many runs, and one that expects no line can
+    pass too early.
+  - `a_newer_state_of_the_project_ends_the_cargo_of_the_older_one` waits up to 10 s for exactly one
+    waiting cargo. It failed once in `quick` while another agent built on the machine, and passed on
+    the quiet machine four minutes later (`research/2026-12-17-0.1.20/newer-state-under-foreign-load.txt`).
+    Its window was not examined: to do as for the test of the limit, force the failure under load and
+    measure the window against what the server may answer.
   - `--cfg` with a name the standard library reads was not looked at: natively it acts only with a
     standard library built for it.
   - The tests of the wrapper run on Linux. On a Mac the run on `66ee3a1`, before the wrapper was

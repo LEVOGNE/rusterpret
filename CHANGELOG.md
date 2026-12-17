@@ -228,6 +228,24 @@ macOS; the wrapper itself has not run on a Mac.
   found the start nearly twice as slow. Since then a setting that overrules something is set only
   where there is something to overrule, and a slower number is traced to its cause before it is
   written down as the price.
+- **A test of the limit took a slow machine for an error.**
+  `cold_start_ends_a_cargo_that_hangs_at_its_limit_and_the_next_request_prepares_again` gives cargo
+  40 s and wanted 200 from the first request after the pipe was taken away. In the run of `full` on
+  `cf2e7b1` that preparation, 16 s on a quiet machine, ran longer than 40 s under the load of others
+  and was ended, as the limit says, and the area `cold-start` failed. Under 64 busy loops the old
+  test failed three times of three with the same message, and the new one passed three times of
+  three: it asks up to four times, and every request must start the preparation anew. A server that
+  keeps the first failure turns it red
+  (`research/2026-12-17-0.1.20/cold-start-limit-under-load.txt`). A window of time in a test is
+  measured against what the server may answer, not against one quiet run.
+- **A test counted lines of the server log before they had arrived.**
+  `every_change_of_what_stands_in_the_place_of_a_configuration_of_cargo_is_a_new_state` failed once
+  in `quick`: the answer was there, and the thread of the test that reads the log had not yet kept
+  the lines the server wrote before the answer
+  (`research/2026-12-17-0.1.20/log-read-before-it-arrived.txt`). Under load the failure did not come
+  again in 17 runs, so the cause is read from the code and from that one output. This test and the
+  test of the limit now wait for the line of their own request before they count. Other tests that
+  read the log right after an answer were not gone through.
 
 ## 0.1.19 (2026-12-17)
 
