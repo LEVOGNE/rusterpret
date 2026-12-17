@@ -60,7 +60,10 @@ Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04) entwickelt und getestet, auf de
   einen Compiler damit startet: darunter `-C target-cpu`, `-C link-arg`, `-C linker`, `-C panic`,
   `-C opt-level`, `-C codegen-units`, jedes `-Z`, `--emit` und `-g`. Sie betreffen nativen Code oder
   Programme, und kein Test zeigt ihre Wirkung im Interpreter. `build.target` für eine andere
-  Maschine und `profile.rustflags` bleiben abgelehnt wie bisher.
+  Maschine und `profile.rustflags` bleiben abgelehnt wie bisher. Bereitet Rusterpret für ein anderes
+  Ziel als diese Maschine vor, wird auch jedes Flag eines Ziels abgelehnt, weil `cargo run` diese
+  Flags nach dieser Maschine wählt; `testctl.py full` fand eine Seite, die 200 mit `1` antwortete,
+  wo `cargo run` `110` ausgibt.
 - **Solange die Schnittstelle für Programme an ist, bleiben Flags in der Umgebung des Servers
   abgelehnt.** cargo läuft dort ohne die Umgebung des Servers, ein solches Flag würde also nicht
   angewendet. Ein Test fand das während der Entwicklung: Die Seite antwortete 200 mit `1`, wo `cargo
@@ -82,8 +85,11 @@ eines Workspace bleibt mit dem Workspace selbst abgelehnt.
   beantwortet.
 - **`CARGO_MANIFEST_DIR` ist der bediente Ordner,** nicht die Kopie, an der cargo arbeitet.
 - **Ein Name aus `[env]` einer Konfiguration von cargo** erreicht den Code ohne Schnittstelle, wie
-  nativ. Solange die Schnittstelle an ist, bleibt er abwesend, wie mit `rustc` allein, damit keine
-  Antwort einem Programm verrät, welche Namen deine Konfiguration setzt.
+  nativ. Solange die Schnittstelle an ist, lehnt eine Konfiguration von cargo, die `[env]` setzt,
+  das Projekt mit 501 ab, gleich wonach die Seite fragt, und die Antwort nennt keinen Namen, keinen
+  Wert und keine Datei. Von 0.1.17 bis 0.1.19 fehlte der Name dort, und die Seite antwortete 200 mit
+  `None`, wo `cargo run` den Wert gibt: ein falscher Wert ohne ein Wort, den der Test von 0.1.19 als
+  beabsichtigt festhielt.
 - **Eine Bibliothek, die nach einer Variable fragt, die ihr Paket anders setzt als das der Seite,**
   bekommt den Wert, den cargo ihr gibt; sie wird in einem eigenen Prozess übersetzt.
 - **Mit 501 und dem Namen abgelehnt:** eine Frage nach einer Variable, die cargo und die Toolchain

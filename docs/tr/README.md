@@ -659,22 +659,23 @@ kullanılmaz.
 komutunla aynı güvenle hazırlar: senin ortamınla ve hazırlık için hâlâ `[patch]`, `[source]`,
 `paths`, `include` ve `build-dir` ayarlayabilen cargo yapılandırmanla. Arayüz kapalıyken `[env]`
 içindeki bir ad, onu `env!` ya da `option_env!` ile soran bir sayfaya ya da kütüphaneye, yerelde
-olduğu gibi ulaşır. Arayüz açıkken ise, hiçbir yanıt bir programa yapılandırmanın hangi adları
-ayarladığını söylemesin diye, yalnızca `rustc` ile olduğu gibi yoktur. Arayüz açıkken, onu yöneten
-bir programın ya da bir sayfanın yazabildiklerine, yani sunulan klasörün noktasız dosyalarına karşı
-korur: bunlar `Cargo.toml` yazabilir ama hiçbir `.cargo` klasörü yazamaz, cargo `PATH`, `HOME` ve
-`TMPDIR` dışında hiçbir ortam almaz ve `[unstable]` içinde true ya da false olmayan bir ayar
-reddedilir. Cargo'nun mesajı o zaman ne yanıta ne de arayüzün günlüğüne ulaşır, çünkü cargo okuduğu
-dosyalardan alıntı yapar; buna bir yol bağımlılığının adını verdiği, sunulan klasörün dışındaki bir
-`Cargo.toml` da dahildir. Yanıt, hatanın türünü ve mesajı bulacağın, önbellek klasöründeki dosyayı
-adlandırır. `--api` ya da `rusterpret mcp` ile sunucu, sunulan klasör kendi önbellek klasörünün
-içindeyse ya da önbellek klasörü sunulan klasörün içinde noktasız bir ilk adın altındaysa başlamaz;
-ev klasörünü sunduğunda `.cache` gibi noktalı bir ilk adın altında önbellek, arayüzün ve bir
-sayfanın erişiminin dışında kalır. Önbellek klasörünün yolu sunulan klasörün görünür kısmındaki bir
-klasörden ya da bağlantıdan geçiyorsa da başlamaz, çünkü o zaman bir program sonraki başlatmanın
-önbelleği nereye koyacağını belirleyebilirdi. O zaman `RUSTERPRET_CACHE` ayarla. Bir playground
-oturumu bağımlılık hazırlamaz ve bir `Cargo.toml` dosyasına bunun orada desteklenmediğini yanıtlar.
-Tek bir dosya sunan bir sunucu hiçbir `Cargo.toml` okumaz.
+olduğu gibi ulaşır. Arayüz açıkken ise, proje için geçerli bir cargo yapılandırması `[env]`
+ayarladığı anda, sayfa ne sorarsa sorsun proje 501 alır; yanıt hiçbir adı, hiçbir değeri ve hiçbir
+dosyayı anmaz. Arayüz açıkken, onu yöneten bir programın ya da bir sayfanın yazabildiklerine, yani
+sunulan klasörün noktasız dosyalarına karşı korur: bunlar `Cargo.toml` yazabilir ama hiçbir `.cargo`
+klasörü yazamaz, cargo `PATH`, `HOME` ve `TMPDIR` dışında hiçbir ortam almaz ve `[unstable]` içinde
+true ya da false olmayan bir ayar reddedilir. Cargo'nun mesajı o zaman ne yanıta ne de arayüzün
+günlüğüne ulaşır, çünkü cargo okuduğu dosyalardan alıntı yapar; buna bir yol bağımlılığının adını
+verdiği, sunulan klasörün dışındaki bir `Cargo.toml` da dahildir. Yanıt, hatanın türünü ve mesajı
+bulacağın, önbellek klasöründeki dosyayı adlandırır. `--api` ya da `rusterpret mcp` ile sunucu,
+sunulan klasör kendi önbellek klasörünün içindeyse ya da önbellek klasörü sunulan klasörün içinde
+noktasız bir ilk adın altındaysa başlamaz; ev klasörünü sunduğunda `.cache` gibi noktalı bir ilk
+adın altında önbellek, arayüzün ve bir sayfanın erişiminin dışında kalır. Önbellek klasörünün yolu
+sunulan klasörün görünür kısmındaki bir klasörden ya da bağlantıdan geçiyorsa da başlamaz, çünkü o
+zaman bir program sonraki başlatmanın önbelleği nereye koyacağını belirleyebilirdi. O zaman
+`RUSTERPRET_CACHE` ayarla. Bir playground oturumu bağımlılık hazırlamaz ve bir `Cargo.toml`
+dosyasına bunun orada desteklenmediğini yanıtlar. Tek bir dosya sunan bir sunucu hiçbir `Cargo.toml`
+okumaz.
 
 ## Kendi kütüphanelerin
 
@@ -1260,8 +1261,8 @@ göstermediğin şeyleri okumak için kullanabilir. Bu yüzden arayüz açıkken
   onlardan alıntı yapar,
 - tek bir dosyanın analizi boş bir ortamla çalışır; bu yüzden `option_env!` hiçbir şey bulmaz ve
   `env!` derlenmez. Bir projede analiz, cargo'nun pakete verdiği `CARGO_PKG_NAME` gibi değişkenlerle
-  çalışır, ortamdan başka hiçbir şeyle değil: cargo'nun bir yapılandırmasının `[env]` ile ayarladığı
-  bir ad orada ayarlı değildir ve yanıt, başka herhangi bir ad için verilenle aynıdır,
+  çalışır, ortamdan başka hiçbir şeyle değil: `[env]` ayarlayan bir cargo yapılandırması projeyi 501
+  ile reddeder,
 - çalışan bir sayfa `std::fs` ile yalnızca aynı dosyalara ulaşır: tek bir dosya sunuluyorsa yalnızca
   sunulan dosyaya; aksi halde bir parçası nokta ile başlayan hiçbir yol buna dahil değildir. Başka
   bir yol, klasörün dışındaki bir yol gibi, isteği 501 ile sonlandırır; böyle bir ada ulaşan bir
@@ -1663,7 +1664,8 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
   cargo'nun kendi derleyici çağrılarından alır: `Cargo.toml` içindeki `[lints]` düzeyleri, bir cargo
   yapılandırmasından ve ortamdan gelen on derleyici bayrağı ve cargo'nun bir paket için ayarladığı
   ortam, örneğin `CARGO_PKG_NAME`. Yapılandırmasının `[env]` içindeki bir ad, arayüz kapalıyken koda
-  ulaşır, açıkken yoktur. Onun dışındaki bir bayrak projeyi 501 ve adıyla reddeder.
+  ulaşır; arayüz açıkken `[env]` ayarlayan bir yapılandırma projeyi 501 ile reddeder. Onun dışındaki
+  bir bayrak projeyi 501 ve adıyla reddeder.
 - `Cargo.lock` eksikse ya da `Cargo.toml` ile uyuşmuyorsa, örneğin yerel bir kütüphanenin sürümü
   değiştikten sonra, Rusterpret onu `cargo run` gibi, ağ olmadan yazar. Lockfile, cargo home'da
   bulunmayan bir pakete ihtiyaç duyduğunda 500 ile yanıt verir, `cargo generate-lockfile` komutunu

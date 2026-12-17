@@ -58,7 +58,10 @@ prueba en Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04), sobre la 0.1.19.
   un compilador con él: entre ellos `-C target-cpu`, `-C link-arg`, `-C linker`, `-C panic`, `-C
   opt-level`, `-C codegen-units`, todo `-Z`, `--emit` y `-g`. Afectan al código nativo o a
   programas, y ninguna prueba muestra su efecto en el intérprete. `build.target` para otra máquina y
-  `profile.rustflags` siguen rechazados como antes.
+  `profile.rustflags` siguen rechazados como antes. Cuando Rusterpret prepara para otro destino que
+  esta máquina, también se rechaza todo flag de un destino, porque `cargo run` elige esos flags por
+  esta máquina; `testctl.py full` encontró una página que respondía 200 con `1` donde `cargo run`
+  imprime `110`.
 - **Mientras la interfaz para programas está encendida, los flags del entorno del servidor siguen
   rechazados.** cargo se ejecuta allí sin el entorno del servidor, así que un flag así no se
   aplicaría. Una prueba lo encontró durante el desarrollo: la página respondió 200 con `1` donde
@@ -80,8 +83,11 @@ rechazado con el propio workspace.
   501.
 - **`CARGO_MANIFEST_DIR` es la carpeta servida,** no la copia sobre la que trabaja cargo.
 - **Un nombre de `[env]` de una configuración de cargo** llega al código sin la interfaz, como de
-  forma nativa. Mientras la interfaz está encendida sigue ausente, como con `rustc` a solas, para
-  que ninguna respuesta diga a un programa qué nombres fija tu configuración.
+  forma nativa. Mientras la interfaz está encendida, una configuración de cargo que fija `[env]`
+  rechaza el proyecto con 501, pregunte la página por lo que pregunte, y la respuesta no nombra
+  ningún nombre, ningún valor ni ningún archivo. De la 0.1.17 a la 0.1.19 el nombre faltaba allí y
+  la página respondía 200 con `None` donde `cargo run` da el valor: un valor equivocado sin una
+  palabra, que la prueba de la 0.1.19 fijaba como intencionado.
 - **Una biblioteca que pregunta por una variable que su paquete fija de otro modo que el de la
   página** recibe el valor que cargo le da; se compila en un proceso propio.
 - **Rechazada con 501 y el nombre:** una pregunta por una variable que cargo y la toolchain fijan

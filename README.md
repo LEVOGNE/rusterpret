@@ -642,22 +642,23 @@ configuration is not used.
 the same trust as your own `cargo build`: with your environment and your configuration of cargo,
 which can still set `[patch]`, `[source]`, `paths`, `include` and `build-dir` for the preparation.
 Without the interface, a name from `[env]` reaches a page or a library that asks for it with `env!`
-or `option_env!`, as natively. While the interface is on it is absent, as with `rustc` alone, so
-that no answer tells a program which names your configuration sets. While the interface is on, it
-guards against what a program that drives it or a page can write, which is the files without a dot
-in the served folder: they can write `Cargo.toml`, but no `.cargo` folder, cargo gets no environment
-but `PATH`, `HOME` and `TMPDIR`, and a setting of `[unstable]` that is not true or false is refused.
-The message of cargo then reaches neither the answer nor the log of the interface, because cargo
-quotes the files it reads, also a `Cargo.toml` outside the served folder that a path dependency
-names; the answer names the kind of the failure and the file in the cache folder where you find the
-message. With `--api` or `rusterpret mcp` the server does not start when the served folder lies
-inside its cache folder, or its cache folder inside the served folder below a first name without a
-dot; below a first name with a dot, as `.cache` when you serve your home folder, the cache stays out
-of reach of the interface and of a page. Nor does it start when the path of its cache folder leads
-through a folder or a link in the visible part of the served folder, because a program could then
-decide where the next start puts the cache. Set `RUSTERPRET_CACHE` then. A session of the playground
-prepares no dependencies and answers a `Cargo.toml` as not supported there. A server that serves one
-file reads no `Cargo.toml`.
+or `option_env!`, as natively. While the interface is on, a project is answered with 501 as soon as
+a configuration of cargo that holds for it sets `[env]`, whatever the page asks for, and the answer
+names no name, no value and no file. While the interface is on, it guards against what a program
+that drives it or a page can write, which is the files without a dot in the served folder: they can
+write `Cargo.toml`, but no `.cargo` folder, cargo gets no environment but `PATH`, `HOME` and
+`TMPDIR`, and a setting of `[unstable]` that is not true or false is refused. The message of cargo
+then reaches neither the answer nor the log of the interface, because cargo quotes the files it
+reads, also a `Cargo.toml` outside the served folder that a path dependency names; the answer names
+the kind of the failure and the file in the cache folder where you find the message. With `--api` or
+`rusterpret mcp` the server does not start when the served folder lies inside its cache folder, or
+its cache folder inside the served folder below a first name without a dot; below a first name with
+a dot, as `.cache` when you serve your home folder, the cache stays out of reach of the interface
+and of a page. Nor does it start when the path of its cache folder leads through a folder or a link
+in the visible part of the served folder, because a program could then decide where the next start
+puts the cache. Set `RUSTERPRET_CACHE` then. A session of the playground prepares no dependencies
+and answers a `Cargo.toml` as not supported there. A server that serves one file reads no
+`Cargo.toml`.
 
 ## Your own libraries
 
@@ -1230,8 +1231,8 @@ it to read what you never showed it. So while the interface is on, with `--api` 
   diagnostics quote them,
 - the analysis of a single file runs with an empty environment, so `option_env!` finds nothing and
   `env!` does not compile. In a project it runs with the variables cargo gives the package, such as
-  `CARGO_PKG_NAME`, and nothing else of the environment: a name that `[env]` of a configuration of
-  cargo sets is not set there, and the answer is the one for any other name,
+  `CARGO_PKG_NAME`, and nothing else of the environment: a configuration of cargo that sets `[env]`
+  refuses the project with 501,
 - a running page reaches with `std::fs` only the same files: the served file alone when one file
   is served, and otherwise no path with a part that starts with a dot. Another path ends the request
   with 501, as a path outside the folder does, and so does a listing that reaches such a name, and a
@@ -1625,8 +1626,8 @@ English.
   gives a package natively: the levels of `[lints]` in `Cargo.toml`, ten flags for the compiler from
   a configuration of cargo and from the environment, and the environment cargo sets for a package,
   such as `CARGO_PKG_NAME`. A name of `[env]` of its configuration reaches the code without the
-  interface and is absent while it is on. A flag outside the ten refuses the project with 501 and
-  its name.
+  interface; while it is on, a configuration that sets `[env]` refuses the project with 501. A flag
+  outside the ten refuses the project with 501 and its name.
 - When `Cargo.lock` is missing or does not fit `Cargo.toml`, for example after the version of a
   local library changed, Rusterpret writes it as `cargo run` does, without the network. When the
   lockfile needs a package that is not in the cargo home, it answers 500, names

@@ -22,3 +22,10 @@ Seen red on the way, before the correction that the commit carries:
 6. Flags of the environment accepted while the interface is on:
    flags_for_the_compiler_in_the_environment_of_the_server_apply_as_cargo_run_and_others_are_refused_with_their_name
    FAILED, the page answered 200 with 1 where cargo run prints 110.
+
+7. Crates::flagged, the refusal of `[env]` while the interface is on taken out, so that the page
+   answers by what it asks for:
+   while_the_interface_is_on_any_env_of_a_configuration_refuses_the_project_with_one_answer FAILED,
+   the page that asks for the set name answered 200. A variant that refuses only a page which
+   asks for a set name was not built apart; the cases `unset` and `none` of the test are the ones
+   it would answer with 200.

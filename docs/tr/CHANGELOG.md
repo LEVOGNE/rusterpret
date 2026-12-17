@@ -57,7 +57,10 @@ ve test edilir.
   derleyici başlatmadan önce: bunların arasında `-C target-cpu`, `-C link-arg`, `-C linker`, `-C
   panic`, `-C opt-level`, `-C codegen-units`, her `-Z`, `--emit` ve `-g` vardır. Bunlar yerel kodla
   ya da programlarla ilgilidir ve hiçbir test yorumlayıcıdaki etkilerini göstermez. Başka bir makine
-  için `build.target` ve `profile.rustflags` eskisi gibi reddedilir.
+  için `build.target` ve `profile.rustflags` eskisi gibi reddedilir. Rusterpret bu makineden başka
+  bir hedef için hazırlık yaptığında bir hedefin her bayrağı da reddedilir, çünkü `cargo run` bu
+  bayrakları bu makineye göre seçer; `testctl.py full`, `cargo run` `110` yazdırırken 200 ve `1`
+  yanıtını veren bir sayfa buldu.
 - **Programlar için arayüz açıkken sunucunun ortamındaki bayraklar reddedilmeye devam eder.** cargo
   orada sunucunun ortamı olmadan çalışır, dolayısıyla böyle bir bayrak uygulanmazdı. Bunu geliştirme
   sırasında bir test buldu: `cargo run` `110` yazdırırken sayfa 200 ve `1` yanıtını verdi. Bir cargo
@@ -79,8 +82,10 @@ workspace'in kendisiyle birlikte reddedilmeye devam eder.
   yanıtlanıyordu.
 - **`CARGO_MANIFEST_DIR` sunulan klasördür,** cargo'nun üzerinde çalıştığı kopya değil.
 - **Bir cargo yapılandırmasının `[env]` tablosundaki bir ad,** arayüz olmadan, yerelde olduğu gibi
-  koda ulaşır. Arayüz açıkken, yalnız `rustc` ile olduğu gibi yok kalır; böylece hiçbir yanıt bir
-  programa yapılandırmanın hangi adları ayarladığını söylemez.
+  koda ulaşır. Arayüz açıkken `[env]` ayarlayan bir cargo yapılandırması, sayfa ne sorarsa sorsun
+  projeyi 501 ile reddeder; yanıt hiçbir adı, hiçbir değeri ve hiçbir dosyayı anmaz. 0.1.17'den
+  0.1.19'a kadar ad orada yoktu ve sayfa, `cargo run` değeri verirken 200 ve `None` yanıtını
+  veriyordu: tek söz etmeden yanlış bir değer; 0.1.19'un testi bunu amaçlanmış olarak sabitliyordu.
 - **Paketinin, sayfanın paketinden farklı ayarladığı bir değişkeni soran bir kütüphane,** cargo'nun
   ona verdiği değeri alır; kendi sürecinde derlenir.
 - **501 ve adıyla reddedilir:** cargo'nun ve toolchain'in derlemenin kendisi için ayarladığı bir

@@ -57,7 +57,10 @@ with its name. The draft was written for 0.1.18 and moved here by the owner's pl
   compiler with it: among them `-C target-cpu`, `-C link-arg`, `-C linker`, `-C panic`, `-C
   opt-level`, `-C codegen-units`, every `-Z`, `--emit` and `-g`. They concern native code or
   programs, and no test shows their effect in the interpreter. `build.target` for another machine
-  and `profile.rustflags` stay refused as before.
+  and `profile.rustflags` stay refused as before. When Rusterpret prepares for another target than
+  this machine, every flag of a target is refused as well, because `cargo run` chooses those flags
+  by this machine; `testctl.py full` found a page that answered 200 with `1` where `cargo run`
+  prints `110`.
 - **While the interface for programs is on, flags in the environment of the server stay refused.**
   cargo runs there without the environment of the server, so such a flag would not be applied. A
   test found this during the development: the page answered 200 with `1` where `cargo run` prints
@@ -78,8 +81,10 @@ refused with the workspace itself.
   library, with and without the interface. Until 0.1.19 such a question was answered with 501.
 - **`CARGO_MANIFEST_DIR` is the served folder,** not the copy cargo works on.
 - **A name from `[env]` of a configuration of cargo** reaches the code without the interface, as
-  natively. While the interface is on it stays absent, as with `rustc` alone, so that no answer
-  tells a program which names your configuration sets.
+  natively. While the interface is on, a configuration of cargo that sets `[env]` refuses the
+  project with 501, whatever the page asks for, and the answer names no name, no value and no file.
+  From 0.1.17 to 0.1.19 the name was absent there and the page answered 200 with `None` where `cargo
+  run` gives the value: a wrong value without a word, which the test of 0.1.19 held as intended.
 - **A library that asks for a variable its package sets otherwise than the page's** gets the value
   cargo gives it; it is compiled in a process of its own.
 - **Refused with 501 and the name:** a question for a variable that cargo and the toolchain set for

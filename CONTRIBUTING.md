@@ -1783,6 +1783,14 @@ and a fixed case as well.
     the interface is on only `CARGO_PKG_*`, `CARGO_CRATE_NAME`, `CARGO_MANIFEST_DIR`,
     `CARGO_MANIFEST_PATH` and `CARGO_PRIMARY_PACKAGE` are recorded (`Shim::SPOKEN`). A question for
     a variable of the build itself (`Environment::PLUMBING`) is 501.
+  - **`[env]` while the interface is on: no third state** (coordinator, 2026-12-17). From 0.1.17 to
+    0.1.19 a name of `[env]` was absent there and the page answered 200 with `None` where `cargo
+    run` gives the value, by a decision of 0.1.17, so that no answer told a program which names the
+    configuration sets. That was a wrong value without a word. Since 0.1.20 a project is answered
+    with 501 as soon as a configuration of cargo that holds for it sets a table `[env]` that is not
+    empty, whatever the page asks for, and the message names no name, no value and no path
+    (`Crates::ENVIRONMENT`). A program learns one bit, that such a table exists. Without the
+    interface `[env]` acts as natively.
 - Several threads work on the project. The working folder on the Linux machine is the meeting point:
   it holds `main` and is clean after every release. Each thread develops on a branch of its own in a worktree
   of its own, and only one thread at a time releases. Heavy runs (the benchmark, the endurance
@@ -2599,11 +2607,6 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
     binary of the same package, that checks the settings and passes the call on. A second binary
     needs a second source file, which the rule of one file `src/main.rs` does not allow as it
     stands; the owner is asked before it is built.
-  - While the interface is on, a name of `[env]` of a configuration is absent, where `cargo run`
-    gives its value: a 200 with another value, kept since 0.1.17 by decision, because a 501 that
-    names the variable would tell a program which names the configuration sets. It is the one
-    setting that neither acts as natively nor is refused; the coordinator asked on 2026-12-17 for no
-    third state, and the question whether this exception stays is with the coordinator.
   - `--cfg` with a name the standard library reads was not looked at: natively it acts only with a
     standard library built for it.
   - The tests of the wrapper run on Linux. On a Mac the run on `66ee3a1`, before the wrapper was

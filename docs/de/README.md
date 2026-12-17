@@ -677,24 +677,25 @@ mit demselben Vertrauen vor wie dein eigenes `cargo build`: mit deiner Umgebung 
 Konfiguration von cargo, die weiterhin `[patch]`, `[source]`, `paths`, `include` und `build-dir` für
 die Vorbereitung setzen kann. Ohne die Schnittstelle erreicht ein Name aus `[env]` eine Seite oder
 eine Bibliothek, die mit `env!` oder `option_env!` danach fragt, wie nativ. Solange die
-Schnittstelle eingeschaltet ist, fehlt er, wie mit `rustc` allein, damit keine Antwort einem
-Programm sagt, welche Namen deine Konfiguration setzt. Solange die Schnittstelle eingeschaltet ist,
-schützt es gegen das, was ein Programm, das sie steuert, oder eine Seite schreiben kann, also die
-Dateien ohne Punkt im ausgelieferten Ordner: Sie können `Cargo.toml` schreiben, aber keinen Ordner
-`.cargo`, cargo bekommt keine Umgebung außer `PATH`, `HOME` und `TMPDIR`, und eine Einstellung von
-`[unstable]`, die nicht wahr oder falsch ist, wird abgelehnt. Die Meldung von cargo erreicht dann
-weder die Antwort noch das Protokoll der Schnittstelle, weil cargo die Dateien zitiert, die es
-liest, auch eine `Cargo.toml` außerhalb des ausgelieferten Ordners, die eine Pfad-Abhängigkeit
-nennt; die Antwort nennt die Art des Fehlers und die Datei im Cache-Ordner, in der du die Meldung
-findest. Mit `--api` oder `rusterpret mcp` startet der Server nicht, wenn der ausgelieferte Ordner
-in seinem Cache-Ordner liegt oder sein Cache-Ordner im ausgelieferten Ordner unter einem ersten
-Namen ohne Punkt; unter einem ersten Namen mit Punkt, wie `.cache`, wenn du deinen Home-Ordner
-auslieferst, bleibt der Cache außer Reichweite der Schnittstelle und einer Seite. Er startet auch
-nicht, wenn der Pfad seines Cache-Ordners durch einen Ordner oder einen Link im sichtbaren Teil des
-ausgelieferten Ordners führt, weil ein Programm dann bestimmen könnte, wohin der nächste Start den
-Cache legt. Setze dann `RUSTERPRET_CACHE`. Eine Sitzung des Playgrounds bereitet keine
-Abhängigkeiten vor und beantwortet eine `Cargo.toml` als dort nicht unterstützt. Ein Server, der
-eine einzelne Datei ausliefert, liest keine `Cargo.toml`.
+Schnittstelle eingeschaltet ist, bekommt ein Projekt eine 501, sobald eine Konfiguration von cargo,
+die für es gilt, `[env]` setzt, gleich wonach die Seite fragt, und die Antwort nennt keinen Namen,
+keinen Wert und keine Datei. Solange die Schnittstelle eingeschaltet ist, schützt es gegen das, was
+ein Programm, das sie steuert, oder eine Seite schreiben kann, also die Dateien ohne Punkt im
+ausgelieferten Ordner: Sie können `Cargo.toml` schreiben, aber keinen Ordner `.cargo`, cargo bekommt
+keine Umgebung außer `PATH`, `HOME` und `TMPDIR`, und eine Einstellung von `[unstable]`, die nicht
+wahr oder falsch ist, wird abgelehnt. Die Meldung von cargo erreicht dann weder die Antwort noch das
+Protokoll der Schnittstelle, weil cargo die Dateien zitiert, die es liest, auch eine `Cargo.toml`
+außerhalb des ausgelieferten Ordners, die eine Pfad-Abhängigkeit nennt; die Antwort nennt die Art
+des Fehlers und die Datei im Cache-Ordner, in der du die Meldung findest. Mit `--api` oder
+`rusterpret mcp` startet der Server nicht, wenn der ausgelieferte Ordner in seinem Cache-Ordner
+liegt oder sein Cache-Ordner im ausgelieferten Ordner unter einem ersten Namen ohne Punkt; unter
+einem ersten Namen mit Punkt, wie `.cache`, wenn du deinen Home-Ordner auslieferst, bleibt der Cache
+außer Reichweite der Schnittstelle und einer Seite. Er startet auch nicht, wenn der Pfad seines
+Cache-Ordners durch einen Ordner oder einen Link im sichtbaren Teil des ausgelieferten Ordners
+führt, weil ein Programm dann bestimmen könnte, wohin der nächste Start den Cache legt. Setze dann
+`RUSTERPRET_CACHE`. Eine Sitzung des Playgrounds bereitet keine Abhängigkeiten vor und beantwortet
+eine `Cargo.toml` als dort nicht unterstützt. Ein Server, der eine einzelne Datei ausliefert, liest
+keine `Cargo.toml`.
 
 ## Eigene Bibliotheken
 
@@ -1302,9 +1303,8 @@ Schnittstelle eingeschaltet ist, mit `--api` oder mit `rusterpret mcp`, gilt des
   Standardbibliothek bleiben lesbar, weil Diagnosen sie zitieren.
 - Die Analyse einer einzelnen Datei läuft mit einer leeren Umgebung, `option_env!` findet also
   nichts, und `env!` kompiliert nicht. In einem Projekt läuft sie mit den Variablen, die cargo dem
-  Paket gibt, wie `CARGO_PKG_NAME`, und sonst nichts aus der Umgebung: Ein Name, den `[env]` einer
-  Konfiguration von cargo setzt, ist dort nicht gesetzt, und die Antwort ist die für jeden anderen
-  Namen.
+  Paket gibt, wie `CARGO_PKG_NAME`, und sonst nichts aus der Umgebung: Eine Konfiguration von cargo,
+  die `[env]` setzt, lehnt das Projekt mit 501 ab.
 - Eine laufende Seite erreicht mit `std::fs` nur dieselben Dateien: nur die ausgelieferte Datei, wenn
   eine einzelne Datei ausgeliefert wird, und sonst keinen Pfad mit einem Teil, der mit einem Punkt
   beginnt. Ein anderer Pfad beendet die Anfrage mit 501, wie ein Pfad außerhalb des Ordners, und
@@ -1724,8 +1724,9 @@ Compilers sind englisch.
   Compilers, was cargo einem Paket nativ gibt: die Stufen von `[lints]` in `Cargo.toml`, zehn Flags
   für den Compiler aus einer Konfiguration von cargo und aus der Umgebung und die Umgebung, die
   cargo für ein Paket setzt, wie `CARGO_PKG_NAME`. Ein Name von `[env]` seiner Konfiguration
-  erreicht den Code ohne Schnittstelle und fehlt, solange sie eingeschaltet ist. Ein Flag außerhalb
-  der zehn lehnt das Projekt mit 501 und seinem Namen ab.
+  erreicht den Code ohne Schnittstelle; solange sie eingeschaltet ist, lehnt eine Konfiguration, die
+  `[env]` setzt, das Projekt mit 501 ab. Ein Flag außerhalb der zehn lehnt das Projekt mit 501 und
+  seinem Namen ab.
 - Wenn `Cargo.lock` fehlt oder nicht zu `Cargo.toml` passt, etwa nachdem sich die Version einer
   lokalen Bibliothek geändert hat, schreibt Rusterpret die Datei wie `cargo run`, ohne das Netz.
   Braucht das Lockfile ein Paket, das nicht im cargo-Home liegt, antwortet es mit 500, nennt

@@ -60,7 +60,10 @@ testée sous Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04), au-dessus de la 0
   compilateur avec lui : parmi eux `-C target-cpu`, `-C link-arg`, `-C linker`, `-C panic`, `-C
   opt-level`, `-C codegen-units`, tout `-Z`, `--emit` et `-g`. Ils concernent le code natif ou des
   programmes, et aucun test ne montre leur effet dans l'interpréteur. `build.target` pour une autre
-  machine et `profile.rustflags` restent refusés comme avant.
+  machine et `profile.rustflags` restent refusés comme avant. Quand Rusterpret prépare pour une
+  autre cible que cette machine, tout flag d'une cible est refusé lui aussi, parce que `cargo run`
+  choisit ces flags d'après cette machine ; `testctl.py full` a trouvé une page qui répondait 200
+  avec `1` là où `cargo run` affiche `110`.
 - **Tant que l'interface pour les programmes est allumée, les flags de l'environnement du serveur
   restent refusés.** cargo y tourne sans l'environnement du serveur, un tel flag ne serait donc pas
   appliqué. Un test l'a trouvé pendant le développement : la page répondait 200 avec `1` là où
@@ -82,8 +85,11 @@ reste refusé avec le workspace lui-même.
   recevait 501.
 - **`CARGO_MANIFEST_DIR` est le dossier servi,** non la copie sur laquelle cargo travaille.
 - **Un nom de `[env]` d'une configuration de cargo** atteint le code sans l'interface, comme
-  nativement. Tant que l'interface est allumée il reste absent, comme avec `rustc` seul, pour
-  qu'aucune réponse ne dise à un programme quels noms votre configuration fixe.
+  nativement. Tant que l'interface est allumée, une configuration de cargo qui fixe `[env]` fait
+  refuser le projet avec 501, quoi que demande la page, et la réponse ne nomme aucun nom, aucune
+  valeur ni aucun fichier. De la 0.1.17 à la 0.1.19 le nom y était absent et la page répondait 200
+  avec `None` là où `cargo run` donne la valeur : une valeur fausse sans un mot, que le test de la
+  0.1.19 tenait pour voulue.
 - **Une bibliothèque qui demande une variable que son paquet fixe autrement que celui de la page**
   reçoit la valeur que cargo lui donne ; elle est compilée dans un processus à elle.
 - **Refusée avec 501 et le nom :** une question pour une variable que cargo et la toolchain fixent

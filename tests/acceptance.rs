@@ -20059,7 +20059,7 @@ fn panic_abort_in_the_profile_is_refused_for_a_page_and_for_a_local_library() {
 }
 
 #[test]
-fn a_variable_from_env_of_the_configuration_of_cargo_reaches_the_code_without_the_interface_and_is_absent_with_it()
+fn a_variable_from_env_of_the_configuration_of_cargo_reaches_the_code_without_the_interface_as_natively()
  {
     let page = "pub fn run() -> String {\n    format!(\"{:?} {}\", option_env!(\"GREETING\"), mylib::value())\n}\n";
     let library = Local::origin(Local::LIBRARY).replace(
@@ -20067,10 +20067,8 @@ fn a_variable_from_env_of_the_configuration_of_cargo_reaches_the_code_without_th
         "Counter { start: 0 }.next() + option_env!(\"GREETING\").map_or(0, |text| text.len() as i32)",
     );
     assert_ne!(library, Local::origin(Local::LIBRARY));
-    for (name, options, given) in [
-        ("local-config-env", &[][..], true),
-        ("local-config-env-interface", &["--api"][..], false),
-    ] {
+    {
+        let (name, options): (&str, &[&str]) = ("local-config-env", &[]);
         let project = Local::project(name);
         Live::put(
             &project.home.join("config.toml"),
@@ -20087,30 +20085,19 @@ fn a_variable_from_env_of_the_configuration_of_cargo_reaches_the_code_without_th
             "{name}: natively [env] applies"
         );
         let live = project.serve(options, &Project::TOKEN);
-        for (file, content, absent) in [
-            ("index.rs", page, "None 1"),
-            (Local::LIBRARY, library.as_str(), "1"),
-        ] {
+        for (file, content) in [("index.rs", page), (Local::LIBRARY, library.as_str())] {
             fs::write(project.site.join(file), content).expect("the question for [env]");
             if file == Local::LIBRARY {
                 fs::write(project.site.join("index.rs"), Local::origin("index.rs"))
                     .expect("the page restored");
             }
             let reply = live.get("/");
-            match given {
-                true => assert_eq!(
-                    (reply.status, reply.body.as_str()),
-                    (200, project.native().as_str()),
-                    "{name} {file}: without the interface [env] applies as natively\n{}",
-                    live.told()
-                ),
-                false => assert_eq!(
-                    (reply.status, reply.body.as_str()),
-                    (200, absent),
-                    "{name} {file}: with the interface no answer tells which names the configuration sets\n{}",
-                    live.told()
-                ),
-            }
+            assert_eq!(
+                (reply.status, reply.body.as_str()),
+                (200, project.native().as_str()),
+                "{name} {file}: without the interface [env] applies as natively\n{}",
+                live.told()
+            );
         }
     }
 }
@@ -20279,52 +20266,70 @@ fn a_page_whose_package_names_its_library_a_cdylib_runs_with_the_settings_of_tha
 }
 
 #[test]
-fn while_the_interface_is_on_a_name_from_env_of_the_configuration_answers_like_any_name_that_is_not_set()
- {
-    let asked = |number: usize, name: &str, call: &str, library: bool| -> String {
-        let project = Local::project(&format!("local-oracle-{number}-{name}"));
-        Live::put(
-            &project.home.join("config.toml"),
-            format!(
-                "{}\n[env]\nGREETING = \"hallo\"\n",
-                fs::read_to_string(project.home.join("config.toml")).expect("the configuration")
-            )
-            .as_bytes(),
-        );
-        let question = format!("{call}(\"{name}\")");
-        let (file, content) = match library {
-            true => (
-                Local::LIBRARY,
-                format!(
-                    "pub fn value() -> i32 {{\n    format!(\"{{:?}}\", {question}).len() as i32\n}}\n"
-                ),
-            ),
-            false => (
-                "index.rs",
-                format!(
-                    "pub fn run() -> String {{\n    format!(\"{{:?}} {{}}\", {question}, mylib::value())\n}}\n"
-                ),
-            ),
+fn while_the_interface_is_on_any_env_of_a_configuration_refuses_the_project_with_one_answer() {
+    let said =
+        "a configuration of cargo sets `[env]`, which a project behind the interface does not get";
+    let pages = [
+        (
+            "set",
+            "pub fn run() -> String {\n    format!(\"{:?} {}\", option_env!(\"GREETING\"), mylib::value())\n}\n",
+        ),
+        (
+            "unset",
+            "pub fn run() -> String {\n    format!(\"{:?} {}\", option_env!(\"GREETINH\"), mylib::value())\n}\n",
+        ),
+        (
+            "none",
+            "pub fn run() -> String {\n    format!(\"None {}\", mylib::value())\n}\n",
+        ),
+    ];
+    for place in ["home", "site"] {
+        let project = Local::project(&format!("local-env-refused-{place}"));
+        let kept = fs::read_to_string(project.home.join("config.toml")).expect("the configuration");
+        let (file, plain) = match place {
+            "home" => (project.home.join("config.toml"), kept.clone()),
+            _ => (project.site.join(".cargo/config.toml"), String::new()),
         };
-        fs::write(project.site.join(file), content).expect("the question");
         let live = project.serve(&["--api"], &Project::TOKEN);
-        let reply = live.api("run", Local::PAGE);
-        format!("{} {}", reply.status, reply.body).replace(name, "THE_NAME")
-    };
-    let mut number = 0;
-    for call in ["env!", "option_env!"] {
-        for library in [false, true] {
-            number += 1;
-            let set = asked(number, "GREETING", call, library);
-            let unset = asked(number, "GREETINH", call, library);
-            assert_eq!(set, unset, "{call} in the library: {library}");
-            assert!(!set.contains("hallo"), "{set}");
+        let mut answers = Vec::new();
+        for (asked, page) in pages {
+            fs::write(project.site.join("index.rs"), page).expect("the page of the case");
+            Live::put(
+                &file,
+                format!("{plain}\n[env]\nGREETING = \"hallo\"\n").as_bytes(),
+            );
+            let reply = live.get("/");
             assert_eq!(
-                set.contains("not defined at compile time"),
-                call == "env!",
-                "{set}"
+                (reply.status, reply.header("x-rusterpret-error")),
+                (501, "unsupported"),
+                "{place} {asked}: {}",
+                reply.body
+            );
+            assert!(reply.body.contains(said), "{place} {asked}: {}", reply.body);
+            for told in ["GREETING", "hallo", "config.toml"] {
+                assert!(
+                    !reply.body.contains(told),
+                    "{place} {asked}: the answer names {told}\n{}",
+                    reply.body
+                );
+            }
+            let ran = live.api("run", Local::PAGE);
+            let (status, body) = Section::answer(&Parsed::parse(&ran.body));
+            assert_eq!(status, 501, "{place} {asked}: {body}");
+            answers.push(reply.body.clone());
+            Live::put(&file, plain.as_bytes());
+            let back = live.get("/");
+            assert_eq!(
+                (back.status, back.body.as_str()),
+                (200, "None 1"),
+                "{place} {asked}: without [env], without a restart\n{}",
+                live.told()
             );
         }
+        assert!(
+            answers.iter().all(|answer| *answer == answers[0]),
+            "{place}: one answer, whatever the page asks for\n{answers:?}"
+        );
     }
 }
 

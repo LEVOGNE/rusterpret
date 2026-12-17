@@ -12870,6 +12870,8 @@ impl Crates {
         "CARGO_BUILD_RUSTFLAGS",
     ];
     const ENCODED: &'static str = "CARGO_ENCODED_RUSTFLAGS";
+    const ENVIRONMENT: &'static str =
+        "a configuration of cargo sets `[env]`, which a project behind the interface does not get";
     const ACCEPTED: [&'static str; 8] = [
         "--cfg",
         "--check-cfg",
@@ -13742,6 +13744,10 @@ impl Crates {
             )
         };
         let mut findings = Vec::new();
+        let set = settings.get("env").and_then(Json::members);
+        if self.bare && set.is_some_and(|names| !names.is_empty()) {
+            findings.push(String::from(Self::ENVIRONMENT));
+        }
         let mut names: Vec<(String, String)> = std::env::vars_os()
             .filter_map(|(name, value)| Some((name.into_string().ok()?, value)))
             .map(|(name, value)| (name, value.to_string_lossy().into_owned()))

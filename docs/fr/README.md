@@ -670,23 +670,23 @@ dépendances avec la même confiance que votre propre `cargo build` : avec votre
 votre configuration de cargo, qui peut encore fixer `[patch]`, `[source]`, `paths`, `include` et
 `build-dir` pour la préparation. Sans l'interface, un nom de `[env]` atteint une page ou une
 bibliothèque qui le demande avec `env!` ou `option_env!`, comme nativement. Tant que l'interface est
-active il est absent, comme avec `rustc` seul, pour qu'aucune réponse ne dise à un programme quels
-noms votre configuration définit. Tant que l'interface est active, il protège contre ce que peut
-écrire un programme qui la pilote ou une page, c'est-à-dire les fichiers sans point du dossier servi
-: ils peuvent écrire `Cargo.toml`, mais aucun dossier `.cargo`, cargo ne reçoit pas d'autre
-environnement que `PATH`, `HOME` et `TMPDIR`, et un réglage de `[unstable]` qui n'est ni vrai ni
-faux est refusé. Le message de cargo n'atteint alors ni la réponse ni le journal de l'interface,
-parce que cargo cite les fichiers qu'il lit, y compris un `Cargo.toml` hors du dossier servi que
-nomme une dépendance de chemin ; la réponse nomme le type d'échec et le fichier du dossier de cache
-où vous trouvez le message. Avec `--api` ou `rusterpret mcp`, le serveur ne démarre pas quand le
-dossier servi se trouve dans son dossier de cache, ou son dossier de cache dans le dossier servi
-sous un premier nom sans point ; sous un premier nom avec point, comme `.cache` quand vous servez
-votre dossier personnel, le cache reste hors de portée de l'interface et d'une page. Il ne démarre
-pas non plus quand le chemin de son dossier de cache passe par un dossier ou un lien de la partie
-visible du dossier servi, parce qu'un programme pourrait alors décider où le prochain démarrage
-place le cache. Fixez alors `RUSTERPRET_CACHE`. Une session du playground ne prépare pas de
-dépendances et répond à un `Cargo.toml` qu'il n'y est pas pris en charge. Un serveur qui sert un
-seul fichier ne lit aucun `Cargo.toml`.
+active, un projet reçoit un 501 dès qu'une configuration de cargo qui vaut pour lui définit `[env]`,
+quoi que demande la page, et la réponse ne nomme aucun nom, aucune valeur ni aucun fichier. Tant que
+l'interface est active, il protège contre ce que peut écrire un programme qui la pilote ou une page,
+c'est-à-dire les fichiers sans point du dossier servi : ils peuvent écrire `Cargo.toml`, mais aucun
+dossier `.cargo`, cargo ne reçoit pas d'autre environnement que `PATH`, `HOME` et `TMPDIR`, et un
+réglage de `[unstable]` qui n'est ni vrai ni faux est refusé. Le message de cargo n'atteint alors ni
+la réponse ni le journal de l'interface, parce que cargo cite les fichiers qu'il lit, y compris un
+`Cargo.toml` hors du dossier servi que nomme une dépendance de chemin ; la réponse nomme le type
+d'échec et le fichier du dossier de cache où vous trouvez le message. Avec `--api` ou `rusterpret
+mcp`, le serveur ne démarre pas quand le dossier servi se trouve dans son dossier de cache, ou son
+dossier de cache dans le dossier servi sous un premier nom sans point ; sous un premier nom avec
+point, comme `.cache` quand vous servez votre dossier personnel, le cache reste hors de portée de
+l'interface et d'une page. Il ne démarre pas non plus quand le chemin de son dossier de cache passe
+par un dossier ou un lien de la partie visible du dossier servi, parce qu'un programme pourrait
+alors décider où le prochain démarrage place le cache. Fixez alors `RUSTERPRET_CACHE`. Une session
+du playground ne prépare pas de dépendances et répond à un `Cargo.toml` qu'il n'y est pas pris en
+charge. Un serveur qui sert un seul fichier ne lit aucun `Cargo.toml`.
 
 ## Vos propres bibliothèques
 
@@ -1294,8 +1294,8 @@ que vous ne lui avez jamais montré. Donc, tant que l'interface est active, avec
   la bibliothèque standard restent lisibles, parce que les diagnostics les citent,
 - l'analyse d'un fichier seul s'exécute avec un environnement vide, `option_env!` ne trouve donc
   rien et `env!` ne compile pas. Dans un projet elle s'exécute avec les variables que cargo donne au
-  paquet, comme `CARGO_PKG_NAME`, et rien d'autre de l'environnement : un nom que définit `[env]`
-  d'une configuration de cargo n'y est pas défini, et la réponse est celle de tout autre nom,
+  paquet, comme `CARGO_PKG_NAME`, et rien d'autre de l'environnement : une configuration de cargo
+  qui définit `[env]` fait refuser le projet par un 501,
 - une page en cours d'exécution n'atteint avec `std::fs` que ces mêmes fichiers : le fichier servi
   seul quand un seul fichier est servi, et sinon aucun chemin dont une partie commence par un point.
   Un autre chemin met fin à la requête avec un 501, comme le fait un chemin hors du dossier, et il
@@ -1711,8 +1711,9 @@ compilateur sont en anglais.
   par cargo ce que cargo donne nativement à un paquet : les niveaux de `[lints]` dans `Cargo.toml`,
   dix flags pour le compilateur d'une configuration de cargo et de l'environnement, et
   l'environnement que cargo définit pour un paquet, comme `CARGO_PKG_NAME`. Un nom de `[env]` de sa
-  configuration atteint le code sans l'interface et est absent tant qu'elle est active. Un flag hors
-  des dix fait refuser le projet par un 501 avec son nom.
+  configuration atteint le code sans l'interface ; tant qu'elle est active, une configuration qui
+  définit `[env]` fait refuser le projet par un 501. Un flag hors des dix fait refuser le projet par
+  un 501 avec son nom.
 - Quand `Cargo.lock` manque ou ne correspond pas à `Cargo.toml`, par exemple après le changement
   de version d'une bibliothèque locale, Rusterpret l'écrit comme `cargo run`, sans le réseau. Quand
   le lockfile demande un paquet absent du cargo home, il répond 500, nomme

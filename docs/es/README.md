@@ -662,8 +662,9 @@ configuración.
 misma confianza que tu propio `cargo build`: con tu entorno y tu configuración de cargo, que todavía
 puede fijar `[patch]`, `[source]`, `paths`, `include` y `build-dir` para la preparación. Sin la
 interfaz, un nombre de `[env]` llega a una página o a una biblioteca que pregunta por él con `env!`
-u `option_env!`, como de forma nativa. Mientras la interfaz está activa falta, como con `rustc`
-solo, para que ninguna respuesta diga a un programa qué nombres fija tu configuración. Mientras la
+u `option_env!`, como de forma nativa. Mientras la interfaz está activa, un proyecto recibe un 501
+en cuanto una configuración de cargo que vale para él fija `[env]`, pregunte la página por lo que
+pregunte, y la respuesta no nombra ningún nombre, ningún valor ni ningún archivo. Mientras la
 interfaz está activa, protege contra lo que puede escribir un programa que la maneja o una página,
 es decir, los archivos sin punto de la carpeta servida: pueden escribir `Cargo.toml`, pero ninguna
 carpeta `.cargo`, cargo no recibe más entorno que `PATH`, `HOME` y `TMPDIR`, y se rechaza un ajuste
@@ -1273,8 +1274,8 @@ activa, con `--api` o con `rusterpret mcp`:
   la biblioteca estándar siguen siendo legibles, porque los diagnósticos los citan,
 - el análisis de un archivo suelto se ejecuta con un entorno vacío, así que `option_env!` no
   encuentra nada y `env!` no compila. En un proyecto se ejecuta con las variables que cargo da al
-  paquete, como `CARGO_PKG_NAME`, y nada más del entorno: un nombre que fija `[env]` de una
-  configuración de cargo no está fijado allí, y la respuesta es la de cualquier otro nombre,
+  paquete, como `CARGO_PKG_NAME`, y nada más del entorno: una configuración de cargo que fija
+  `[env]` rechaza el proyecto con 501,
 - una página en ejecución solo alcanza con `std::fs` esos mismos archivos: únicamente el archivo
   servido cuando se sirve un solo archivo y, en otro caso, ninguna ruta con una parte que empiece por
   un punto. Otra ruta termina la petición con 501, igual que una ruta fuera de la carpeta, y lo
@@ -1684,8 +1685,8 @@ están en inglés.
   compilador lo que cargo da a un paquete de forma nativa: los niveles de `[lints]` en `Cargo.toml`,
   diez flags para el compilador de una configuración de cargo y del entorno, y el entorno que cargo
   fija para un paquete, como `CARGO_PKG_NAME`. Un nombre de `[env]` de su configuración llega al
-  código sin la interfaz y falta mientras está activa. Un flag fuera de los diez rechaza el proyecto
-  con 501 y su nombre.
+  código sin la interfaz; mientras está activa, una configuración que fija `[env]` rechaza el
+  proyecto con 501. Un flag fuera de los diez rechaza el proyecto con 501 y su nombre.
 - Cuando `Cargo.lock` falta o no encaja con `Cargo.toml`, por ejemplo después de cambiar la
   versión de una biblioteca local, Rusterpret lo escribe como `cargo run`, sin la red. Cuando el
   lockfile necesita un paquete que no está en el cargo home, responde 500, nombra
