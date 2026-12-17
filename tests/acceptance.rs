@@ -23982,3 +23982,34 @@ fn tangle_an_optional_edge_named_for_a_target_leaves_the_lockfile_with_its_featu
     }
     .held();
 }
+
+#[test]
+fn a_build_script_of_a_library_for_another_target_runs_nowhere_and_the_page_answers_as_cargo_run() {
+    let dependencies = "\n[dependencies]\na = { path = \"a\" }\n\n[target.'cfg(windows)'.dependencies]\nw = { path = \"w\" }\n";
+    let script = "fn main() {\n    if let Some(mark) = std::env::var_os(\"RUSTERPRET_TEST_MARK\") {\n        std::fs::write(mark, \"the build script of w ran\").unwrap();\n    }\n}\n";
+    for (way, options) in [("plain", &[][..]), ("interface", &["--api"][..])] {
+        let project = Tangle::project(&format!("tangle-unbuilt-script-{way}"), dependencies, None);
+        Live::put(&project.site.join("w/build.rs"), script.as_bytes());
+        project.locked();
+        let native = project.native();
+        assert_eq!(
+            fs::read_to_string(&project.mark).ok(),
+            None,
+            "natively the build script of a library for another target does not run"
+        );
+        let live = project.serve(options, &Project::TOKEN);
+        let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.body.as_str()),
+            (200, native.as_str()),
+            "{way}\n{}",
+            live.told()
+        );
+        assert_eq!(
+            fs::read_to_string(&project.mark).ok(),
+            None,
+            "{way}: the build script ran\n{}",
+            live.told()
+        );
+    }
+}
