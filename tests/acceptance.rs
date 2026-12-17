@@ -23727,12 +23727,17 @@ impl Tangle {
 
 #[test]
 fn a_lockfile_that_names_a_package_for_another_target_is_not_written_anew() {
-    use std::os::unix::fs::MetadataExt;
+    use std::os::unix::fs::{MetadataExt, PermissionsExt};
     let dependencies = "\n[dependencies]\na = { path = \"a\" }\n\n[target.'cfg(windows)'.dependencies]\nw = { path = \"w\" }\n";
-    for (way, options) in [("plain", &[][..]), ("interface", &["--api"][..])] {
+    for (way, options, mode) in [
+        ("plain", &[][..], 0o644),
+        ("interface", &["--api"][..], 0o644),
+        ("shut", &[][..], 0o444),
+    ] {
         let project = Tangle::project(&format!("tangle-lock-kept-{way}"), dependencies, None);
         project.locked();
         let lock = project.site.join("Cargo.lock");
+        fs::set_permissions(&lock, fs::Permissions::from_mode(mode)).expect("the mode");
         let before = fs::read_to_string(&lock).expect("the lockfile cargo wrote");
         assert!(before.contains("name = \"w\""), "{before}");
         let entry = fs::metadata(&lock).expect("the lockfile");
