@@ -1,0 +1,17 @@
+Mutations on 32dc70b (crates-0.1.21), run by the reviewer on 2026-12-17 against the tests named tangle_, lockfile and another_target (50 tests), the source put back after the last one.
+
+MUTATION R1 Crates::relocked, the guards (link, may not be written) are not looked at after cargo changed the lockfile: exit 101
+   test result: FAILED. 49 passed; 1 failed; 0 ignored; 0 measured; 268 filtered out; finished in 61.14s
+   test a_lockfile_with_a_package_no_longer_needed_that_may_not_be_written_fails_as_cargo_run_and_is_written_once_it_may ... FAILED
+   test result: FAILED. 49 passed; 1 failed; 0 ignored; 0 measured; 268 filtered out; finished in 61.14s
+MUTATION R2 Crates::spare, a local package of the lockfile is looked up in the plan by its name only: exit 0
+   test result: ok. 50 passed; 0 failed; 0 ignored; 0 measured; 268 filtered out; finished in 110.74s
+MUTATION R3 Crates::build, a failure of cargo without a lockfile is reported in the old words also when cargo wrote one: exit 0
+   test result: ok. 50 passed; 0 failed; 0 ignored; 0 measured; 268 filtered out; finished in 82.16s
+MUTATION R4 Crates::spare, an entry of the lockfile it cannot read is taken for one that fits: exit 0
+   test result: ok. 50 passed; 0 failed; 0 ignored; 0 measured; 268 filtered out; finished in 67.80s
+MUTATION R5 Crates::build, the manifest of a library that is not built is read with fs::read, not bound to the served folder: exit 0
+   test result: ok. 50 passed; 0 failed; 0 ignored; 0 measured; 268 filtered out; finished in 62.66s
+MUTATION R6 Crates::relocked, a lockfile cargo left as it was is reported as fitting also when cargo failed: exit 0
+   test result: ok. 50 passed; 0 failed; 0 ignored; 0 measured; 268 filtered out; finished in 64.72s
+source put back
