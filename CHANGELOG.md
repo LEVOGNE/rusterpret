@@ -29,7 +29,9 @@ and tested on Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04), on top of 0.1.20
   path dependency the manifests name now, also of one that is not built, and of the libraries such a
   library names itself. It passes the same checks before cargo as a library that is built: a path
   that leads outside the served folder and a manifest that is no regular file are refused with 501.
-  A change of its manifest is followed like the change of any other.
+  A change of its manifest is followed like the change of any other. While the interface is on, such
+  a library below a name that starts with a dot is refused as one that is built; the first candidate
+  answered 200 there, which the independent review found.
 - **A library named by an absolute path in one manifest and by a relative path in another is refused
   with 501 and the reason.** Without the interface 0.1.19 and 0.1.20 answered 500 with cargo's
   "package collision in the lockfile": the absolute path leads cargo to the served folder and the
@@ -88,7 +90,7 @@ and tested on Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04), on top of 0.1.20
 
 ### Tests
 
-- The suite has 314 tests where 0.1.20 had 270: 308 run in `quick`, and six are ignored there, which
+- The suite has 315 tests where 0.1.20 had 270: 309 run in `quick`, and six are ignored there, which
   are the benchmark, the endurance run and the four of the cold start. 40 of the new ones are the
   matrix, each beside `cargo run` of a twin of its project; three more hold the lockfile that is
   left alone, the one that may not be written, and the checks of a library that is not built. On the
@@ -121,25 +123,50 @@ Measured against 0.1.20 as installed from crates.io, with both programs in turn,
   519.88 to 522.57 ms; measured again with four programs in turn, a build of 0.1.20 in the checkout
   is as slow as 0.1.21, and only the program `cargo install` builds is faster: the same source,
   another program. Which property of that build it is was not determined.
-- **The program is 0.5 percent larger:** 2,406,480 bytes beside 2,395,616 of the build of 0.1.20.
+- **The program is 0.5 percent larger:** 2,407,392 bytes beside 2,395,616 of the build of 0.1.20.
+- **On a Mac the same holds,** measured by the agent "Rusterpret Debugger" on an Apple M5 Max on
+  battery, 20 pairs in turn on `0b3970f`: a start of the page with five local libraries until the
+  first answer 1068.28 ms beside 1068.33 ms with 0.1.20, the first request after a change in the
+  leaf 20.21 ms beside 20.71 ms.
 
 ### Verification of 0.1.21
 
-`testctl.py full` passed on `3d16721`, on an isolated copy, with the reference client. Executed, all
-seventeen areas: format and lint of the program, of the fuzz package and of the guest, the 307 tests
+`testctl.py full` passed on `8f303d8`, on an isolated copy, with the reference client. Executed, all
+seventeen areas: format and lint of the program, of the fuzz package and of the guest, the 309 tests
 with 6 ignored, the page of the playground, the check with the TypeScript SDK 1.32.2, the tests with
 the standard library of `aarch64-apple-darwin`, of which two are left out as before, the deep random
-run with the seed 1797519287 over 20,000 rounds, 181 s of fuzzing for each of the four targets, in
+run with the seed 1797527510 over 20,000 rounds, 181 s of fuzzing for each of the four targets, in
 each nothing found in the budget, the cold start with 4 tests in 538 s, and the package. Taken over
 from an earlier run: nothing. Skipped: Miri and Loom, which have nothing to check. Incomplete:
-nothing. No schedule is set up. The cold start also passed alone on `a7db76f`, `7545975`, `1af4d44`
-and `52dc7f1`, before each push that touched the way to cargo. The commands of the README ran on the
-release build of `1b94b9c`, whose program is that of `3d16721`.
+nothing. No schedule is set up. The cold start also passed alone on `a7db76f`, `7545975`, `1af4d44`,
+`52dc7f1`, `bbd8b4e` and `8f303d8`, before each push that touched the way to cargo. The commands of
+the README ran on the release build of `8f303d8`.
 
-The matrix ran with the Mac as the target as well, interpreted on Linux, in the tests with the
-standard library of `aarch64-apple-darwin`; the case with a library for macOS answers there with
-that library. On a Mac itself 0.1.21 has not run yet, and the independent review is not finished;
-both are added here when they are.
+After that run only documents changed; `quick` passed on the final state with 309 tests.
+
+An agent of the team that did not write the code checked the candidate `32dc70b` beside `cargo run`:
+20 forms of a library that is not built, among them one with a build script, `links`, a procedural
+macro, `[patch]`, `[replace]`, a workspace table, `[lints]` and a manifest of 17 MiB, 24 variants of
+a lockfile, a lockfile that is a link, a hard link or a folder, and a manifest that changes while it
+is read, with 25 requests per way. It found no wrong value without a word, no native program and
+nothing written outside. It found that a library for another target below a name with a dot was not
+refused behind the interface, which is corrected, and five mutations that no test turned red. One of
+them is red since then (an entry of a lockfile that cannot be read). Four are not held by a test:
+the plan is asked by name and version, where cargo refuses the case by itself; the words of a
+failure after cargo wrote a lockfile; the reading of the manifest of a library that is not built
+through the bound file, a second wall that counts only in a race; and a failure of cargo that leaves
+the lockfile as it was. The review did not check a lockfile of version 1. The two corrections made
+after it, both for the name with a dot, were not checked by that agent again; the coordinator read
+the first.
+
+On a Mac with Apple Silicon the agent "Rusterpret Debugger" ran the state `0b3970f` without a target
+named: of its 312 tests 259 passed, none failed, 3 were ignored and 50 left out by the rules of the
+machine of the check (`research/2026-12-17-0.1.21/mac-0b3970f/`). A project with a library for
+Windows and one with a library for Linux answered as `cargo run` in three states of the lockfile
+each, with the lockfile of cargo byte for byte, and the case of the matrix with a library for macOS
+answered with that library, with and without the interface. That state lacked three tests of the
+matrix by a mistake described below, and the change after it, the name with a dot refused before its
+manifest is read, has not run on a Mac; neither has the tag.
 
 ### Mistakes and what they taught in 0.1.21
 
@@ -167,6 +194,12 @@ both are added here when they are.
   green without a proof. Found by that agent when it read its exclusions against the tests. Now such
   a check fails aloud where it cannot look, and a part of a test that does not run on a platform
   says so.
+- **An edit of the tests cut three tests out, and a full run passed without them.** The test of the
+  checks was replaced between two names in the file, and three tests of the matrix stood between
+  them. `full` passed with 306 tests where 309 were expected, and the run on a Mac ran that state.
+  It showed when the count of the report was read against the count that was expected. The three are
+  back, and the names of the tests of every earlier state were laid beside those of the final one:
+  none is missing. A count that is expected is written down before the run, not read off it.
 
 ## 0.1.20 (2026-12-17)
 

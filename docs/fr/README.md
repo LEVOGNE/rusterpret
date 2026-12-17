@@ -163,8 +163,13 @@ sur arm64 : son premier changement a été servi par le même processus, et sans
 un niveau de lint et `env!("CARGO_PKG_NAME")` dans une page et dans une bibliothèque ont répondu
 comme `cargo run` sur cette machine. Sur ses 270 tests, lancés là sans cible nommée, 231 ont réussi,
 aucun n'a échoué, 3 ont été ignorés et 36 laissés de côté par les règles de la machine de la
-vérification, aucun pour une propriété de macOS. La 0.0.1 a été testée sous macOS sur Apple Silicon.
-Windows n'est pas encore pris en charge.
+vérification, aucun pour une propriété de macOS. Avant sa publication, le code de la 0.1.21 au
+commit `0b3970f` a tourné sur le même Mac : un projet avec une bibliothèque nommée pour Windows et
+un autre avec une bibliothèque nommée pour Linux ont répondu comme `cargo run`, chacun avec un
+lockfile absent, périmé et à jour, et le lockfile était octet pour octet celui de cargo. Sur les 312
+tests de ce commit, lancés là sans cible nommée, 259 ont réussi, aucun n'a échoué, 3 ont été ignorés
+et 50 laissés de côté par les règles de la machine de la vérification. La 0.0.1 a été testée sous
+macOS sur Apple Silicon. Windows n'est pas encore pris en charge.
 
 ## Votre première page
 
@@ -1532,13 +1537,13 @@ interrogé ce port :
 | Commande | Résultat |
 | --- | --- |
 | `rustup toolchain install` dans la copie de travail | installe `nightly-2026-11-14` avec les composants de `rust-toolchain.toml` |
-| `cargo build --release` | 11.59 s depuis un répertoire cible vide sous une charge de 0.9, mesuré pour la 0.1.17 et pas de nouveau depuis ; binaire de 2,406,480 octets avec le code final de la 0.1.21 |
+| `cargo build --release` | 11.59 s depuis un répertoire cible vide sous une charge de 0.9, mesuré pour la 0.1.17 et pas de nouveau depuis ; binaire de 2,407,392 octets avec le code final de la 0.1.21 |
 | `cargo run --release -- serve ./examples/calculator.rs` | sert sur `127.0.0.1` et répond `16` |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | idem, sans cargo |
 | `cargo install --path . --root <directory>`, puis `rusterpret serve ./examples/calculator.rs` | la commande installée sert sur `127.0.0.1` et répond `16` |
 | `cargo package`, puis hors de la copie de travail `cargo +nightly-2026-11-14 install --path <packaged crate> --root <directory>` | la crate telle qu'elle est publiée s'installe et sert |
 | la même installation avec la toolchain stable | échoue comme décrit plus haut |
-| le premier démarrage de la commande installée avec un dossier de cache vide | prépare la bibliothèque standard dans 100 MB, puis sert : en 14.6 à 16.0 s dans la mesure, et en 14.5 s lors de l'exécution de ce tableau |
+| le premier démarrage de la commande installée avec un dossier de cache vide | prépare la bibliothèque standard dans 100 MB, puis sert : en 14.6 à 16.0 s dans la mesure, et en 14.8 s lors de l'exécution de ce tableau |
 | `rusterpret serve hello.rs`, puis `curl http://127.0.0.1:8787/` | `42`, puis `48` après avoir remplacé `6 * 7` par `6 * 8` |
 | `curl http://127.0.0.1:8787/` avec `examples/calculator.rs` | `16`, puis `18` après avoir remplacé `let x = 8;` par `let x = 9;` |
 | `curl 'http://127.0.0.1:8787/?x=7'`, `?x=-1`, sans `x` et avec `?x=2000000000`, avec `run(x: i32)` | `14`, `0`, la phrase sur le paramètre manquant avec le statut 400, et le message de dépassement de capacité avec le statut 500 |
@@ -1559,7 +1564,7 @@ interrogé ce port :
 | une page qui change son dossier de travail, y lit un fichier et fixe sa date de modification | `true`, le contenu du fichier et la date qu'elle a fixée |
 | une page qui lit `../outside.txt` | statut 501 et `which lies outside the served folder` |
 | un dossier avec `about.rs` et un fichier `about`, puis `curl -i http://127.0.0.1:8787/about` | le programme répond, avec `X-Rusterpret-Hidden: about` |
-| `rusterpret serve` dans `research/2026-12-04-first-crate/project`, avec `strsim` dans le dossier de cargo, puis `curl http://127.0.0.1:8787/` | prépare les dépendances avec cargo en 382 ms avant d'afficher son adresse, puis `1`, et `3` après la copie de `index-two.rs` sur `index.rs`, sans redémarrage ; `cargo run` dans le même projet affiche `1` et `3` |
+| `rusterpret serve` dans `research/2026-12-04-first-crate/project`, avec `strsim` dans le dossier de cargo, puis `curl http://127.0.0.1:8787/` | prépare les dépendances avec cargo en 351 ms avant d'afficher son adresse, puis `1`, et `3` après la copie de `index-two.rs` sur `index.rs`, sans redémarrage ; `cargo run` dans le même projet affiche `1` et `3` |
 | le même projet avec `--api`, avec `RUSTERPRET_CACHE` sur son dossier `cache/rusterpret`, puis sur `.cache/rusterpret` | le premier se termine avec le code de sortie 2 et nomme le dossier de cache dans le dossier servi ; le second sert `1`, et `read` d'un fichier sous `.cache` répond 403 |
 | `rusterpret serve` dans une copie de `research/2026-12-05-local-library/project`, puis `curl http://127.0.0.1:8787/`, puis `self.start + 1` remplacé par `self.start + 2` dans `mylib/src/lib.rs` | `1`, et `2` à la requête suivante, la page restant intacte et sans redémarrage ; `cargo run` dans le même projet affiche `1` et `2` |
 | `RUSTERPRET_TOKEN=my-secret rusterpret serve <copy of examples/site> --api`, puis les quatre lignes `curl` de la section « L'API HTTP » | les réponses qui y sont montrées : la description de `/double`, `42` pour `x=21`, le nouveau fichier `triple.rs`, et `42` depuis `/triple?x=14` |
@@ -1590,7 +1595,7 @@ interrogé ce port :
 | `node tests/playground/page.mjs`, qui exécute le script de la page contre deux vrais playgrounds et un substitut du document | 40 vérifications réussies |
 | la page du playground dans un navigateur | pas sur la machine de test Linux, qui n'a pas de navigateur pour cela. L'agent de vérification l'a ouverte dans Chromium 158 sur macOS 27.0.1 avec le code de la 0.1.13, commit `aa1e014` : 19 vérifications d'un visiteur et 2 de l'historique du navigateur réussies. Les fichiers de la page n'ont pas changé après la 0.1.13 |
 | une session dans une machine virtuelle (`--machine`, `--kernel`, `--image`) | non exécutée. La machine de test Linux n'a pas accès à `/dev/kvm`. Un test démarre le playground avec un substitut de Firecracker et vérifie le plan de la machine et le chemin vers son socket |
-| `cargo test` | 308 tests réussis, 6 ignorés : le benchmark, l'exécution d'endurance et les quatre tests du démarrage à froid |
+| `cargo test` | 309 tests réussis, 6 ignorés : le benchmark, l'exécution d'endurance et les quatre tests du démarrage à froid |
 | `RUSTERPRET_TARGET=aarch64-apple-darwin cargo test`, qui exécute chaque test avec la bibliothèque standard de macOS sur Apple Silicon, interprétée sous Linux | chaque test a réussi, sauf deux qui sont laissés de côté à dessein : l'un compare du code vectoriel de x86_64, et l'autre compare les arguments d'une bibliothèque locale avec `cargo check -v` pour cette cible, pour laquelle la toolchain de l'hôte n'a pas de bibliothèque standard |
 | `uv run --no-project measure.py <results> <program of 0.1.20> <port> benchmarks pause pages interface playground crates install`, qui exécute six fois `cargo test --release --test acceptance benchmark -- --ignored --nocapture` et trois fois une installation neuve | les mesures de `BENCHMARKS.md` |
 | `RUSTERPRET_REFERENCE=<folder with the TypeScript SDK for MCP> uv run --no-project testctl.py full` | formatage, lint, le paquet de fuzzing, tests, la vérification avec le client de référence, exécution aléatoire approfondie, trois minutes de fuzzing pour chacune des quatre cibles, démarrage à froid et paquet réussis |

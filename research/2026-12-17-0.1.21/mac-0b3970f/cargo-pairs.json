@@ -1,0 +1,203 @@
+{
+  "windows-fehlend": {
+    "initial": null,
+    "native": [
+      0,
+      "mac-ok"
+    ],
+    "http": [
+      200,
+      "mac-ok"
+    ],
+    "native_final": {
+      "bytes": 223,
+      "sha256": "5cb268b2d6e104f585c886af36c64573a6f38afadbbc29c23746479d59179cb1"
+    },
+    "http_final": {
+      "bytes": 223,
+      "sha256": "5cb268b2d6e104f585c886af36c64573a6f38afadbbc29c23746479d59179cb1"
+    },
+    "identical": true,
+    "passed": true
+  },
+  "windows-veraltet": {
+    "initial": {
+      "bytes": 148,
+      "sha256": "2ae9633cf7cfc0fc1a73905c954b18bb2f9070581ee55af698f25cdd5ce21696"
+    },
+    "native": [
+      0,
+      "mac-ok"
+    ],
+    "http": [
+      200,
+      "mac-ok"
+    ],
+    "native_final": {
+      "bytes": 223,
+      "sha256": "5cb268b2d6e104f585c886af36c64573a6f38afadbbc29c23746479d59179cb1"
+    },
+    "http_final": {
+      "bytes": 223,
+      "sha256": "5cb268b2d6e104f585c886af36c64573a6f38afadbbc29c23746479d59179cb1"
+    },
+    "identical": true,
+    "passed": true
+  },
+  "windows-aktuell": {
+    "initial": {
+      "bytes": 223,
+      "sha256": "5cb268b2d6e104f585c886af36c64573a6f38afadbbc29c23746479d59179cb1"
+    },
+    "native": [
+      0,
+      "mac-ok"
+    ],
+    "http": [
+      200,
+      "mac-ok"
+    ],
+    "native_final": {
+      "bytes": 223,
+      "sha256": "5cb268b2d6e104f585c886af36c64573a6f38afadbbc29c23746479d59179cb1"
+    },
+    "http_final": {
+      "bytes": 223,
+      "sha256": "5cb268b2d6e104f585c886af36c64573a6f38afadbbc29c23746479d59179cb1"
+    },
+    "identical": true,
+    "passed": true
+  },
+  "linux-fehlend": {
+    "initial": null,
+    "native": [
+      0,
+      "mac-ok"
+    ],
+    "http": [
+      200,
+      "mac-ok"
+    ],
+    "native_final": {
+      "bytes": 223,
+      "sha256": "5cb268b2d6e104f585c886af36c64573a6f38afadbbc29c23746479d59179cb1"
+    },
+    "http_final": {
+      "bytes": 223,
+      "sha256": "5cb268b2d6e104f585c886af36c64573a6f38afadbbc29c23746479d59179cb1"
+    },
+    "identical": true,
+    "passed": true
+  },
+  "linux-veraltet": {
+    "initial": {
+      "bytes": 148,
+      "sha256": "2ae9633cf7cfc0fc1a73905c954b18bb2f9070581ee55af698f25cdd5ce21696"
+    },
+    "native": [
+      0,
+      "mac-ok"
+    ],
+    "http": [
+      200,
+      "mac-ok"
+    ],
+    "native_final": {
+      "bytes": 223,
+      "sha256": "5cb268b2d6e104f585c886af36c64573a6f38afadbbc29c23746479d59179cb1"
+    },
+    "http_final": {
+      "bytes": 223,
+      "sha256": "5cb268b2d6e104f585c886af36c64573a6f38afadbbc29c23746479d59179cb1"
+    },
+    "identical": true,
+    "passed": true
+  },
+  "linux-aktuell": {
+    "initial": {
+      "bytes": 223,
+      "sha256": "5cb268b2d6e104f585c886af36c64573a6f38afadbbc29c23746479d59179cb1"
+    },
+    "native": [
+      0,
+      "mac-ok"
+    ],
+    "http": [
+      200,
+      "mac-ok"
+    ],
+    "native_final": {
+      "bytes": 223,
+      "sha256": "5cb268b2d6e104f585c886af36c64573a6f38afadbbc29c23746479d59179cb1"
+    },
+    "http_final": {
+      "bytes": 223,
+      "sha256": "5cb268b2d6e104f585c886af36c64573a6f38afadbbc29c23746479d59179cb1"
+    },
+    "identical": true,
+    "passed": true
+  },
+  "mac-tangle": {
+    "expected": [
+      "mac 1",
+      "mac 1",
+      "mac 10",
+      "mac 10"
+    ],
+    "native": [
+      [
+        0,
+        "mac 1"
+      ],
+      [
+        0,
+        "mac 1"
+      ],
+      [
+        0,
+        "mac 10"
+      ],
+      [
+        0,
+        "mac 10"
+      ]
+    ],
+    "plain": [
+      [
+        200,
+        "mac 1"
+      ],
+      [
+        200,
+        "mac 1"
+      ],
+      [
+        200,
+        "mac 10"
+      ],
+      [
+        200,
+        "mac 10"
+      ]
+    ],
+    "api": [
+      [
+        200,
+        "mac 1"
+      ],
+      [
+        200,
+        "mac 1"
+      ],
+      [
+        200,
+        "mac 10"
+      ],
+      [
+        200,
+        "mac 10"
+      ]
+    ],
+    "passed": true
+  }
+}

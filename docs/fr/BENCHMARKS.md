@@ -71,17 +71,18 @@ avec `side.py`, et à tour de rôle sur un projet de cinq bibliothèques locales
 | Fréquence du processeur | gouverneur `schedutil` avec `acpi-cpufreq` : le processeur abaisse sa fréquence quand il n'a rien à faire |
 
 Chaque phase a été mesurée avec `measure.py` du dépôt sur le commit `1b94b9c`, depuis un arbre de
-travail à part dans lequel rien n'a été modifié ; les commits suivants ne changent que des
-documents. Chaque tableau donne la valeur la plus basse et la plus haute de trois passes, en
-millisecondes sauf indication contraire d'une colonne, sauf le tableau de la mise en place unique,
-avec une valeur par passe, le tableau de la phase `pause`, avec 15 démarrages par ligne, celui des
-24 pages, avec une passe par version, et les tableaux des cinq bibliothèques, avec la médiane et le
-95e centile de 20 tours. Les bibliothèques préparées ont été retirées du cache de pages avant chaque
-passe du benchmark. Les phases `written`, `older_written`, `reread`, `starts`, `long` et `endurance`
-n'ont pas été lancées. Une passe antérieure sur `057cfb3` et une autre commencée sur `52dc7f1` ne
-sont pas utilisées : la première mesurait une forme de la vérification du lockfile qui a été changée
-ensuite, et le programme se nommait 0.1.20 dans les deux. La sortie brute est dans
-`research/2026-12-17-0.1.21/measurement/`.
+travail à part dans lequel rien n'a été modifié ; les commits suivants changent des tests, des
+documents et une vérification pour une bibliothèque non compilée, qui ne tourne que lorsque
+l'interface est active et que les projets mesurés n'atteignent pas. Chaque tableau donne la valeur
+la plus basse et la plus haute de trois passes, en millisecondes sauf indication contraire d'une
+colonne, sauf le tableau de la mise en place unique, avec une valeur par passe, le tableau de la
+phase `pause`, avec 15 démarrages par ligne, celui des 24 pages, avec une passe par version, et les
+tableaux des cinq bibliothèques, avec la médiane et le 95e centile de 20 tours. Les bibliothèques
+préparées ont été retirées du cache de pages avant chaque passe du benchmark. Les phases `written`,
+`older_written`, `reread`, `starts`, `long` et `endurance` n'ont pas été lancées. Une passe
+antérieure sur `057cfb3` et une autre commencée sur `52dc7f1` ne sont pas utilisées : la première
+mesurait une forme de la vérification du lockfile qui a été changée ensuite, et le programme se
+nommait 0.1.20 dans les deux. La sortie brute est dans `research/2026-12-17-0.1.21/measurement/`.
 
 ### Requêtes dans la 0.1.21
 
@@ -289,6 +290,22 @@ le tableau est la première passe.
 | Une requête inchangée (médiane de 50 par tour) | 0.62 | 0.63 | 0.62 | 0.69 |
 | La première requête après un changement dans la feuille | 42.55 | 46.49 | 42.32 | 45.89 |
 
+
+### Cinq bibliothèques locales sur un Mac dans la 0.1.21
+
+Mesuré par l'agent « Rusterpret Debugger » sur un MacBook avec Apple M5 Max et macOS 27.3, sur
+batterie, avec une copie de `five.py` adaptée à macOS : la compilation du commit `0b3970f` à côté
+d'une compilation de la 0.1.20, 20 paires à tour de rôle, la médiane et le 95e centile en
+millisecondes. Le démarrage est le temps depuis avant le lancement du programme jusqu'à la première
+réponse complète. Une seconde série avec un projet qui n'avait pas été préparé auparavant a donné
+pour le démarrage 1076.69 et 1086.47 ms contre 1078.42 et 1103.29 ms. L'extrait de l'archive est
+dans `research/2026-12-17-0.1.21/mac-0b3970f/`.
+
+| Mesure | 0.1.20 médiane | 0.1.20 p95 | 0.1.21 médiane | 0.1.21 p95 |
+| --- | ---: | ---: | ---: | ---: |
+| Un démarrage, jusqu'à la première réponse complète | 1068.33 | 1123.30 | 1068.28 | 1072.62 |
+| Une requête inchangée | 0.38 | 0.40 | 0.38 | 0.38 |
+| La première requête après un changement dans la feuille | 20.71 | 21.80 | 20.21 | 21.40 |
 
 ## 0.1.20
 

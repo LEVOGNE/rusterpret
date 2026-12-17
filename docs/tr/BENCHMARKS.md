@@ -69,16 +69,17 @@ sırayla.
 | İşlemci saat hızı | `acpi-cpufreq` ile `schedutil` governor'ı: işlemci, yapacak işi olmadığında saat hızını düşürür |
 
 Her aşama deponun `measure.py` betiğiyle `1b94b9c` commit'i üzerinde, içinde hiçbir şeyin
-düzenlenmediği ayrı bir çalışma ağacından ölçüldü; sonraki commit'ler yalnızca belgeleri değiştirir.
-Her tablo, bir sütun başka bir şey söylemedikçe milisaniye olarak, üç koşunun en düşük ve en yüksek
-değerini verir; koşu başına tek değer içeren tek seferlik kurulum tablosu, satır başına 15 başlatma
-içeren `pause` aşaması tablosu, sürüm başına tek koşu içeren 24 sayfalık tablo ve 20 turun medyanını
-ve 95. yüzdeliğini veren beş kütüphane tabloları dışında. Hazırlanmış kütüphaneler benchmark'ın her
-koşusundan önce sayfa önbelleğinden atıldı. `written`, `older_written`, `reread`, `starts`, `long`
-ve `endurance` aşamaları çalıştırılmadı. `057cfb3` üzerindeki daha önceki bir geçiş ve `52dc7f1`
-üzerinde başlanan bir geçiş kullanılmıyor: ilki lockfile denetiminin sonradan değiştirilen bir
-biçimini ölçtü ve program ikisinde de kendini 0.1.20 olarak adlandırıyordu. Ham çıktı
-`research/2026-12-17-0.1.21/measurement/` içindedir.
+düzenlenmediği ayrı bir çalışma ağacından ölçüldü; sonraki commit'ler testleri, belgeleri ve
+derlenmeyen bir kütüphane için yalnızca arayüz açıkken çalışan, ölçülen projelerin ulaşmadığı bir
+denetimi değiştirir. Her tablo, bir sütun başka bir şey söylemedikçe milisaniye olarak, üç koşunun
+en düşük ve en yüksek değerini verir; koşu başına tek değer içeren tek seferlik kurulum tablosu,
+satır başına 15 başlatma içeren `pause` aşaması tablosu, sürüm başına tek koşu içeren 24 sayfalık
+tablo ve 20 turun medyanını ve 95. yüzdeliğini veren beş kütüphane tabloları dışında. Hazırlanmış
+kütüphaneler benchmark'ın her koşusundan önce sayfa önbelleğinden atıldı. `written`,
+`older_written`, `reread`, `starts`, `long` ve `endurance` aşamaları çalıştırılmadı. `057cfb3`
+üzerindeki daha önceki bir geçiş ve `52dc7f1` üzerinde başlanan bir geçiş kullanılmıyor: ilki
+lockfile denetiminin sonradan değiştirilen bir biçimini ölçtü ve program ikisinde de kendini 0.1.20
+olarak adlandırıyordu. Ham çıktı `research/2026-12-17-0.1.21/measurement/` içindedir.
 
 ### 0.1.21'da istekler
 
@@ -283,6 +284,22 @@ bir paket için sorar. İlk tablonun üç geçişi, yapraktaki bir değişiklikt
 | Değişmemiş bir istek (tur başına 50'nin medyanı) | 0.62 | 0.63 | 0.62 | 0.69 |
 | Yapraktaki bir değişiklikten sonraki ilk istek | 42.55 | 46.49 | 42.32 | 45.89 |
 
+
+### 0.1.21'de bir Mac'te beş yerel kütüphane
+
+“Rusterpret Debugger” ajanı tarafından Apple M5 Max ve macOS 27.3 bulunan bir MacBook'ta, pille
+çalışırken, `five.py` betiğinin macOS için uyarlanmış bir kopyasıyla ölçüldü: `0b3970f` commit'inin
+derlemesi bir 0.1.20 derlemesinin yanında, sırayla 20 çift, milisaniye olarak medyan ve 95.
+yüzdelik. Başlatma, programın başlatılmasından önceki andan tam ilk yanıta kadar geçen süredir. Daha
+önce hazırlanmamış bir projeyle yapılan ikinci bir dizi, başlatma için 1078.42 ve 1103.29 ms'ye
+karşı 1076.69 ve 1086.47 ms verdi. Arşivin özeti `research/2026-12-17-0.1.21/mac-0b3970f/`
+içindedir.
+
+| Ölçüm | 0.1.20 medyan | 0.1.20 p95 | 0.1.21 medyan | 0.1.21 p95 |
+| --- | ---: | ---: | ---: | ---: |
+| Bir başlatma, tam ilk yanıta kadar | 1068.33 | 1123.30 | 1068.28 | 1072.62 |
+| Değişmemiş bir istek | 0.38 | 0.40 | 0.38 | 0.38 |
+| Yapraktaki bir değişiklikten sonraki ilk istek | 20.71 | 21.80 | 20.21 | 21.40 |
 
 ## 0.1.20
 

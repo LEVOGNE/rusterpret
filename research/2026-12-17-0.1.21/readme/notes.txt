@@ -1,11 +1,10 @@
 The commands of the README on the final code of 0.1.21, 2026-12-17
 
-chain021.sh ran them on the release build of 1b94b9c (binary of 2,406,480 bytes), in a worktree of its
+chain021.sh ran them on the release build of 8f303d8 (binary of 2,407,392 bytes), in a worktree of its
 own, on the ports 21117 and 21118, on a machine on which nothing else of the project ran. The scripts are
 those of 0.1.19 with other paths; the scripts they call (readme-*.sh, readme-*.py) are in
 ../../2026-12-16-0.1.19/readme/. Every output agrees with the one of the run for 0.1.20 but for paths,
 ports, times, the version and the size of the binary; one line of rustup about its own update is new.
-The project of the first crate prepared its dependencies in 382 ms at its first start and in 107 ms at the
-start with the interface; the README carries the 382 ms. The first start of the installed command with an
-empty cache folder took 14.5 s until the address was printed. `<tmp>` stands for the temporary folder of
+The project of the first crate prepared its dependencies in 351 ms at its first start; the README carries that number. The first start of the installed command with an
+empty cache folder took 14.8 s until the address was printed. `<tmp>` stands for the temporary folder of
 the run. mcp-publisher was not run here.

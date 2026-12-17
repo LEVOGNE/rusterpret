@@ -1868,11 +1868,15 @@ and a fixed case as well.
     file are 501. Their manifests are watched like those of the libraries that are built. Behind
     the interface a name that starts with a dot is refused for both by one check
     (`Graph::hidden`); the first candidate answered 200 for a library that is not built there,
-    which the independent review found. The test
+    which the independent review found. `Crates::traced` asks it for the written path before it
+    reads the manifest below such a name, so a named pipe there is answered with the refusal of
+    the name and not opened (coordinator, 2026-12-17); `Graph::read` asks it for the resolved
+    path of a library that is built. A link with a plain name to a folder with a dot name, and a
+    link with a dot name that leads nowhere, answer 501 for both kinds alike. The test
     `a_library_named_for_another_target_passes_the_checks_of_one_that_is_built` lays every form
     twice, built and for another target, and holds that both answer alike: a dot name, a link
-    inside and outside, a path outside, a named pipe, a manifest of 17 MiB, an absolute path and
-    a workspace table. A manifest of a library of 17 MiB is accepted in both; the limit of 16 MiB
+    inside and outside, a path outside, a named pipe, a manifest of 17 MiB, an absolute path, a
+    workspace table, a named pipe below a dot name and the two links named above. A manifest of a library of 17 MiB is accepted in both; the limit of 16 MiB
     holds for the files of cargo of the project, not for the manifest of a library.
   - **A lockfile is given to cargo in the copy when it names a local package the plan does not
     hold,** and it is written anew only when cargo changes it there (`Crates::spare`,
@@ -2798,6 +2802,18 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
     `cargo run` fails for that target: that holds here, where the target is not installed, and
     was not shown with it installed. `Bench::anonymous` reads `/proc` as well and gives nothing
     on a Mac; it is a measurement and no check.
+  - On the Mac of the checking agent the state `0b3970f` ran with 50 of its 312 tests left out
+    (`research/2026-12-17-0.1.21/mac-0b3970f/exclusions.tsv`), where the published 0.1.20 had 36:
+    19 came and 5 went. Those that came, by the reasons the agent gives: five route the run of the
+    compiler or of cargo on purpose (a wrapper of rustc, a workspace wrapper, a codegen backend,
+    flags of the environment, a source of git by an escaped key); nine try the border of the
+    served folder or of a session (a path dependency, a target or a library outside, a link out,
+    a hard link, a message of cargo that quotes a file outside, a page of another visitor); two
+    swap the manifest while cargo waits; and three join an ordinary comparison with such a case,
+    among them the test of the checks of a library that is not built. None is left out for a
+    property of macOS. To go through them, case by case, is work of 0.1.22: a test that mixes an
+    ordinary comparison with a case the machine of the check does not allow keeps the ordinary
+    part from running there.
 - **0.1.22: workspaces.** A workspace with members answers 501 until then.
 - **Questions about the whole program, found on 2026-12-05.** The delta review asked to go through
   every place that asks the page for a property of the whole program. Besides the allocator,

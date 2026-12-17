@@ -32,7 +32,10 @@ und getestet, auf 0.1.20 aufbauend.
   Bibliotheken, die eine solche Bibliothek selbst nennt. Sie durchläuft vor cargo dieselben
   Prüfungen wie eine Bibliothek, die gebaut wird: Ein Pfad, der aus dem ausgelieferten Ordner
   hinausführt, und ein Manifest, das keine reguläre Datei ist, werden mit 501 abgelehnt. Einer
-  Änderung ihres Manifests wird gefolgt wie der jedes anderen.
+  Änderung ihres Manifests wird gefolgt wie der jedes anderen. Solange die Schnittstelle
+  eingeschaltet ist, wird eine solche Bibliothek unter einem Namen, der mit einem Punkt beginnt,
+  abgelehnt wie eine gebaute; der erste Kandidat antwortete dort mit 200, was die unabhängige
+  Prüfung fand.
 - **Eine Bibliothek, die in einem Manifest mit absolutem und in einem anderen mit relativem Pfad
   genannt ist, wird mit 501 und dem Grund abgelehnt.** Ohne die Schnittstelle antworteten 0.1.19 und
   0.1.20 mit 500 und cargos „package collision in the lockfile“: Der absolute Pfad führt cargo in
@@ -98,7 +101,7 @@ und getestet, auf 0.1.20 aufbauend.
 
 ### Tests
 
-- Die Suite hat 314 Tests, wo 0.1.20 270 hatte: 308 laufen in `quick`, und sechs werden dort
+- Die Suite hat 315 Tests, wo 0.1.20 270 hatte: 309 laufen in `quick`, und sechs werden dort
   ignoriert, nämlich der Benchmark, der Dauerlauf und die vier des Kaltstarts. 40 der neuen sind die
   Matrix, jeder neben `cargo run` eines Zwillings seines Projekts; drei weitere halten das Lockfile
   fest, das unberührt bleibt, das, das nicht geschrieben werden darf, und die Prüfungen einer
@@ -133,26 +136,53 @@ Tabellen stehen in [`BENCHMARKS.md`](BENCHMARKS.md).
   Wechsel gemessen, ist ein Build von 0.1.20 im Checkout so langsam wie 0.1.21, und nur das
   Programm, das `cargo install` baut, ist schneller: dieselbe Quelle, ein anderes Programm. Welche
   Eigenschaft dieses Builds es ist, wurde nicht bestimmt.
-- **Das Programm ist 0.5 Prozent größer:** 2,406,480 Bytes neben 2,395,616 des Builds von 0.1.20.
+- **Das Programm ist 0.5 Prozent größer:** 2,407,392 Bytes neben 2,395,616 des Builds von 0.1.20.
+- **Auf einem Mac gilt dasselbe,** gemessen vom Agenten „Rusterpret Debugger“ auf einem Apple M5 Max
+  im Akkubetrieb, 20 Paare im Wechsel auf `0b3970f`: ein Start der Seite mit fünf lokalen
+  Bibliotheken bis zur ersten Antwort 1068.28 ms neben 1068.33 ms mit 0.1.20, die erste Anfrage nach
+  einer Änderung im Blatt 20.21 ms neben 20.71 ms.
 
 ### Überprüfung von 0.1.21
 
-`testctl.py full` lief auf `3d16721` durch, auf einer isolierten Kopie, mit dem Referenz-Client.
+`testctl.py full` lief auf `8f303d8` durch, auf einer isolierten Kopie, mit dem Referenz-Client.
 Ausgeführt, alle siebzehn Bereiche: Format und Lint des Programms, des Fuzz-Pakets und des Gasts,
-die 307 Tests mit 6 ignorierten, die Seite des Playgrounds, die Prüfung mit dem TypeScript-SDK
+die 309 Tests mit 6 ignorierten, die Seite des Playgrounds, die Prüfung mit dem TypeScript-SDK
 1.32.2, die Tests mit der Standardbibliothek von `aarch64-apple-darwin`, von denen wie bisher zwei
-ausgelassen werden, der tiefe Zufallslauf mit dem Seed 1797519287 über 20.000 Runden, 181 s Fuzzing
+ausgelassen werden, der tiefe Zufallslauf mit dem Seed 1797527510 über 20.000 Runden, 181 s Fuzzing
 für jedes der vier Ziele, in jedem im Budget nichts gefunden, der Kaltstart mit 4 Tests in 538 s und
 das Paket. Aus einem früheren Lauf übernommen: nichts. Übersprungen: Miri und Loom, die nichts zu
 prüfen haben. Unvollständig: nichts. Kein Zeitplan ist eingerichtet. Der Kaltstart lief außerdem
-allein auf `a7db76f`, `7545975`, `1af4d44` und `52dc7f1` durch, vor jedem Push, der den Weg zu cargo
-berührte. Die Befehle der README liefen auf dem Release-Build von `1b94b9c`, dessen Programm das von
-`3d16721` ist.
+allein auf `a7db76f`, `7545975`, `1af4d44`, `52dc7f1`, `bbd8b4e` und `8f303d8` durch, vor jedem
+Push, der den Weg zu cargo berührte. Die Befehle der README liefen auf dem Release-Build von
+`8f303d8`.
 
-Die Matrix lief auch mit dem Mac als Ziel, interpretiert auf Linux, in den Tests mit der
-Standardbibliothek von `aarch64-apple-darwin`; der Fall mit einer Bibliothek für macOS antwortet
-dort mit dieser Bibliothek. Auf einem Mac selbst ist 0.1.21 noch nicht gelaufen, und die unabhängige
-Prüfung ist nicht abgeschlossen; beides wird hier nachgetragen.
+Nach diesem Lauf änderten sich nur Dokumente; `quick` lief auf dem Endstand mit 309 Tests durch.
+
+Ein Agent des Teams, der den Code nicht geschrieben hat, prüfte den Kandidaten `32dc70b` neben
+`cargo run`: 20 Formen einer Bibliothek, die nicht gebaut wird, darunter eine mit Build-Skript,
+`links`, einem prozeduralen Makro, `[patch]`, `[replace]`, einer Workspace-Tabelle, `[lints]` und
+einem Manifest von 17 MiB, 24 Varianten eines Lockfiles, ein Lockfile als Link, harter Link oder
+Ordner, und ein Manifest, das sich ändert, während es gelesen wird, mit 25 Anfragen je Weg. Er fand
+keinen falschen Wert ohne ein Wort, kein natives Programm und nichts, das außerhalb geschrieben
+wurde. Er fand, dass eine Bibliothek für ein anderes Ziel unter einem Namen mit Punkt hinter der
+Schnittstelle nicht abgelehnt wurde, was korrigiert ist, und fünf Mutationen, die kein Test rot
+färbte. Eine davon ist seitdem rot (ein Eintrag eines Lockfiles, der sich nicht lesen lässt). Vier
+hält kein Test fest: Der Plan wird nach Name und Version gefragt, wo cargo den Fall selbst ablehnt;
+der Wortlaut eines Fehlschlags, nachdem cargo ein Lockfile geschrieben hat; das Lesen des Manifests
+einer nicht gebauten Bibliothek über die gebundene Datei, eine zweite Mauer, die nur in einem
+Wettlauf zählt; und ein Fehlschlag von cargo, der das Lockfile lässt, wie es war. Ein Lockfile der
+Version 1 hat die Prüfung nicht geprüft. Die zwei Korrekturen danach, beide zum Namen mit Punkt, hat
+dieser Agent nicht noch einmal geprüft; die erste hat der Koordinator gelesen.
+
+Auf einem Mac mit Apple Silicon ließ der Agent „Rusterpret Debugger“ den Stand `0b3970f` ohne
+benanntes Ziel laufen: Von seinen 312 Tests bestanden 259, keiner scheiterte, 3 wurden ignoriert und
+50 nach den Regeln der Prüfmaschine ausgelassen (`research/2026-12-17-0.1.21/mac-0b3970f/`). Ein
+Projekt mit einer Bibliothek für Windows und eines mit einer für Linux antworteten in je drei
+Zuständen des Lockfiles wie `cargo run`, mit cargos Lockfile Byte für Byte, und der Fall der Matrix
+mit einer Bibliothek für macOS antwortete mit dieser Bibliothek, mit und ohne die Schnittstelle.
+Diesem Stand fehlten durch einen unten beschriebenen Fehler drei Tests der Matrix, und die Änderung
+danach, der Name mit Punkt, der abgelehnt wird, bevor sein Manifest gelesen wird, ist auf keinem Mac
+gelaufen; der Tag auch nicht.
 
 ### Fehler in 0.1.21 und was sie gelehrt haben
 
@@ -184,6 +214,13 @@ Prüfung ist nicht abgeschlossen; beides wird hier nachgetragen.
   der sie auf einem Mac fährt, hätte Grün ohne Nachweis gesehen. Gefunden von diesem Agenten, als er
   seine Ausschlüsse gegen die Tests las. Jetzt scheitert eine solche Prüfung laut, wo sie nicht
   nachsehen kann, und ein Teil eines Tests, der auf einer Plattform nicht läuft, sagt das.
+- **Eine Bearbeitung der Tests schnitt drei Tests heraus, und ein voller Lauf bestand ohne sie.**
+  Der Test der Prüfungen wurde zwischen zwei Namen in der Datei ersetzt, und drei Tests der Matrix
+  standen dazwischen. `full` bestand mit 306 Tests, wo 309 erwartet waren, und der Lauf auf einem
+  Mac fuhr diesen Stand. Es zeigte sich, als die Zahl des Berichts gegen die erwartete gelesen
+  wurde. Die drei sind wieder da, und die Namen der Tests jedes früheren Stands wurden neben die des
+  endgültigen gelegt: Keiner fehlt. Eine erwartete Zahl wird vor dem Lauf aufgeschrieben, nicht von
+  ihm abgelesen.
 
 ## 0.1.20 (2026-12-17)
 

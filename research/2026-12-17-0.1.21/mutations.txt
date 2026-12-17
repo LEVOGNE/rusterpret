@@ -39,3 +39,9 @@ After the independent review, on bbd8b4e, each built and run against its test:
    the lockfile are those of cargo run either way.
 13. R6 of the review, a lockfile cargo left as it was is reported as fitting also when cargo failed: the
    six tests named a_lockfile_* passed. No case was found that reaches the branch.
+
+On 8f303d8, where the name with a dot is refused before the manifest below it is read:
+14. Crates::traced, the name with a dot is not asked before the manifest is read:
+   a_library_named_for_another_target_passes_the_checks_of_one_that_is_built: FAILED.
+15. The check of the same name after the plan, which mutation 10 took out, taken out again while the one of
+   mutation 14 stands: the same test passed, so that second check was removed from the program.
