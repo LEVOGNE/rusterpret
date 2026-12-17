@@ -67,16 +67,18 @@ de cinco bibliotecas locales, con `five.py`.
 | Reloj del procesador | regulador `schedutil` con `acpi-cpufreq`: el procesador baja su frecuencia de reloj cuando no tiene nada que hacer |
 
 Cada fase se midió con `measure.py` del repositorio sobre el commit `1b94b9c`, desde un árbol de
-trabajo propio en el que no se editó nada; los commits posteriores solo cambian documentos. Cada
-tabla da el valor más bajo y el más alto de tres ejecuciones, en milisegundos salvo que una columna
-diga otra cosa, excepto la tabla de la preparación única, con un valor por ejecución, la tabla de la
-fase `pause`, con 15 arranques por línea, la de 24 páginas, con una ejecución por versión, y las
-tablas de las cinco bibliotecas, con la mediana y el percentil 95 de 20 rondas. Las bibliotecas
-preparadas se sacaron de la caché de páginas antes de cada ejecución del benchmark. Las fases
-`written`, `older_written`, `reread`, `starts`, `long` y `endurance` no se ejecutaron. Una pasada
-anterior sobre `057cfb3` y otra empezada sobre `52dc7f1` no se usan: la primera midió una forma de
-la comprobación del lockfile que se cambió después, y el programa se llamaba a sí mismo 0.1.20 en
-ambas. La salida en bruto está en `research/2026-12-17-0.1.21/measurement/`.
+trabajo propio en el que no se editó nada; los commits posteriores cambian pruebas, documentos y una
+comprobación para una biblioteca que no se compila, que solo corre con la interfaz activa y a la que
+no llegan los proyectos medidos. Cada tabla da el valor más bajo y el más alto de tres ejecuciones,
+en milisegundos salvo que una columna diga otra cosa, excepto la tabla de la preparación única, con
+un valor por ejecución, la tabla de la fase `pause`, con 15 arranques por línea, la de 24 páginas,
+con una ejecución por versión, y las tablas de las cinco bibliotecas, con la mediana y el percentil
+95 de 20 rondas. Las bibliotecas preparadas se sacaron de la caché de páginas antes de cada
+ejecución del benchmark. Las fases `written`, `older_written`, `reread`, `starts`, `long` y
+`endurance` no se ejecutaron. Una pasada anterior sobre `057cfb3` y otra empezada sobre `52dc7f1` no
+se usan: la primera midió una forma de la comprobación del lockfile que se cambió después, y el
+programa se llamaba a sí mismo 0.1.20 en ambas. La salida en bruto está en
+`research/2026-12-17-0.1.21/measurement/`.
 
 ### Peticiones en la 0.1.21
 
@@ -85,9 +87,10 @@ por turnos. El proceso de otro usuario mantuvo ocupado un procesador durante tod
 para ambos programas. Dos líneas quedan fuera de lo que mostró el otro programa: la petición
 detenida por el límite de pasos, 525.09 a 529.08 ms con la 0.1.21 frente a 519.88 a 522.57 ms, en
 torno a un uno por ciento, y una de las tres ejecuciones de la primera petición de un proceso nuevo,
-47.60 ms frente a 36.53 a 37.70 ms, mientras las otras dos dieron 36.21 y 36.72 ms. El código fuente
-del intérprete es el mismo en ambas versiones; de dónde viene ese uno por ciento no se investigó.
-Todas las demás líneas se solapan.
+47.60 ms frente a 36.53 a 37.70 ms, mientras las otras dos dieron 36.21 y 36.72 ms. Medido de nuevo
+con cuatro programas por turnos, una compilación de la 0.1.20 en el checkout es tan lenta como la
+0.1.21, y solo el programa que compila `cargo install` es más rápido: el mismo código fuente, otro
+programa. Qué propiedad de esa compilación es no se determinó. Todas las demás líneas se solapan.
 
 | Medición | Muestras por ejecución | Mediana 0.1.20 | 0.1.20 p95 | Mediana 0.1.21 | 0.1.21 p95 |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -281,6 +284,22 @@ pasadas de la primera tabla dieron para la primera petición tras un cambio en l
 | Una petición sin cambios (mediana de 50 por ronda) | 0.62 | 0.63 | 0.62 | 0.69 |
 | La primera petición tras un cambio en la hoja | 42.55 | 46.49 | 42.32 | 45.89 |
 
+
+### Cinco bibliotecas locales en un Mac en la 0.1.21
+
+Medido por el agente «Rusterpret Debugger» en un MacBook con Apple M5 Max y macOS 27.3, con batería,
+con una copia de `five.py` adaptada a macOS: la compilación del commit `0b3970f` junto a una
+compilación de la 0.1.20, 20 pares por turnos, la mediana y el percentil 95 en milisegundos. El
+arranque es el tiempo desde antes de arrancar el programa hasta la primera respuesta completa. Una
+segunda serie con un proyecto que no se había preparado antes dio para el arranque 1076.69 y 1086.47
+ms frente a 1078.42 y 1103.29 ms. El extracto del archivo está en
+`research/2026-12-17-0.1.21/mac-0b3970f/`.
+
+| Medida | 0.1.20 mediana | 0.1.20 p95 | 0.1.21 mediana | 0.1.21 p95 |
+| --- | ---: | ---: | ---: | ---: |
+| Un arranque, hasta la primera respuesta completa | 1068.33 | 1123.30 | 1068.28 | 1072.62 |
+| Una petición sin cambios | 0.38 | 0.40 | 0.38 | 0.38 |
+| La primera petición tras un cambio en la hoja | 20.71 | 21.80 | 20.21 | 21.40 |
 
 ## 0.1.20
 

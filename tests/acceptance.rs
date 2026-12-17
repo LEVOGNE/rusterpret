@@ -17366,22 +17366,24 @@ fn a_cargo_that_hangs_ends_at_its_own_limit_and_the_next_request_prepares_again(
         started.elapsed() < Duration::from_secs(20),
         "the request waited for the limit of the analysis, not for the one of cargo"
     );
-    let helpers = || -> Vec<String> {
-        orphan
-            .left()
-            .into_iter()
-            .filter(|line| line.contains("/bin/cargo") || line.contains("/bin/sh"))
-            .collect()
-    };
-    let deadline = Instant::now() + Duration::from_secs(5);
-    while !helpers().is_empty() && Instant::now() < deadline {
-        thread::sleep(Duration::from_millis(50));
+    if Orphan::watched() {
+        let helpers = || -> Vec<String> {
+            orphan
+                .left()
+                .into_iter()
+                .filter(|line| line.contains("/bin/cargo") || line.contains("/bin/sh"))
+                .collect()
+        };
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while !helpers().is_empty() && Instant::now() < deadline {
+            thread::sleep(Duration::from_millis(50));
+        }
+        assert_eq!(
+            helpers(),
+            Vec::<String>::new(),
+            "cargo outlived its limit while the server runs"
+        );
     }
-    assert_eq!(
-        helpers(),
-        Vec::<String>::new(),
-        "cargo outlived its limit while the server runs"
-    );
     let ended = live
         .told()
         .matches("ran longer than the limit of 2 s")
@@ -17464,11 +17466,13 @@ fn a_configuration_of_cargo_that_takes_in_other_files_is_refused_before_cargo_re
                 "{case} {kind}: cargo waited at the included file"
             );
             drop(live);
-            assert_eq!(
-                orphan.gone(),
-                Vec::<String>::new(),
-                "{case} {kind}: a process outlived the server"
-            );
+            if Orphan::watched() {
+                assert_eq!(
+                    orphan.gone(),
+                    Vec::<String>::new(),
+                    "{case} {kind}: a process outlived the server"
+                );
+            }
         }
     }
 }
@@ -17548,6 +17552,10 @@ fn a_file_of_cargo_larger_than_the_most_that_is_read_is_refused_and_not_taken_in
             started.elapsed() < Duration::from_secs(5),
             "{case}: the answer took as long as reading the file"
         );
+        #[cfg(not(target_os = "linux"))]
+        eprintln!(
+            "memory part not run on this platform: the peak of the server is read from /proc"
+        );
         #[cfg(target_os = "linux")]
         {
             let status = fs::read_to_string(format!("/proc/{}/status", live.child.id()))
@@ -17620,11 +17628,13 @@ fn a_directory_source_with_what_is_no_file_is_refused_before_cargo_reads_it() {
                 "{case} {relative}: cargo waited at the pipe in the directory source"
             );
             drop(live);
-            assert_eq!(
-                orphan.gone(),
-                Vec::<String>::new(),
-                "{case} {relative}: a process outlived the server"
-            );
+            if Orphan::watched() {
+                assert_eq!(
+                    orphan.gone(),
+                    Vec::<String>::new(),
+                    "{case} {relative}: a process outlived the server"
+                );
+            }
         }
     }
 }
@@ -18954,7 +18964,21 @@ impl Orphan {
         project
     }
 
+    fn watched() -> bool {
+        let watched = cfg!(target_os = "linux");
+        if !watched {
+            eprintln!(
+                "process part not run on this platform: the processes a server leaves are found through /proc"
+            );
+        }
+        watched
+    }
+
     fn left(&self) -> Vec<String> {
+        assert!(
+            fs::read("/proc/self/environ").is_ok(),
+            "the processes of this machine cannot be read through /proc, so this check would hold nothing"
+        );
         let sought = format!("TMPDIR={}", self.marker.display()).into_bytes();
         let own = std::process::id().to_string();
         fs::read_dir("/proc")
@@ -23860,52 +23884,150 @@ fn a_lockfile_with_a_package_no_longer_needed_that_may_not_be_written_fails_as_c
 #[test]
 fn a_library_named_for_another_target_passes_the_checks_of_one_that_is_built() {
     use std::os::unix::fs::symlink;
-    let dependencies = "\n[dependencies]\na = { path = \"a\" }\n\n[target.'cfg(windows)'.dependencies]\nw = { path = \"w\" }\n";
-    for (case, reason) in [
-        ("link", "a path dependency leads outside the served folder"),
-        (
-            "pipe",
-            "the Cargo.toml of a path dependency is not a regular file",
-        ),
-    ] {
+    let forms = [
+        ("sound", "w"),
+        ("dot", ".w"),
+        ("link", "w"),
+        ("link-out", "w"),
+        ("outside", "../w"),
+        ("pipe", "w"),
+        ("large", "w"),
+        ("absolute", "ABSOLUTE/w"),
+        ("workspace", "w"),
+        ("dot-pipe", ".w"),
+        ("link-to-dot", "w"),
+        ("dot-link-nowhere", ".w"),
+    ];
+    let mut seen = Vec::new();
+    for (case, path) in forms {
         for (way, options) in [("plain", &[][..]), ("interface", &["--api"][..])] {
-            let project =
-                Tangle::project(&format!("tangle-unbuilt-{case}-{way}"), dependencies, None);
-            project.locked();
-            let live = project.serve(options, &Project::TOKEN);
-            let sound = live.get("/");
-            assert_eq!(
-                (sound.status, sound.body.as_str()),
-                (200, "1"),
-                "{case} {way}\n{}",
-                live.told()
-            );
-            let within = project.site.join("w");
-            match case {
-                "link" => {
-                    let outside = project.directory.join("outside");
-                    fs::rename(&within, &outside).expect("the library moved out");
-                    symlink(&outside, &within).expect("a link to the library outside");
+            let mut answers = Vec::new();
+            for (kind, table) in [
+                ("built", ""),
+                ("unbuilt", "\n[target.'cfg(windows)'.dependencies]"),
+            ] {
+                let project = Tangle::project(
+                    &format!("tangle-checks-{case}-{way}-{kind}"),
+                    "\n[dependencies]\na = { path = \"a\" }\n",
+                    None,
+                );
+                let site = project.site.display().to_string();
+                let manifest = format!(
+                    "{}\n[dependencies]\na = {{ path = \"a\" }}\n{table}\nw = {{ path = \"{}\" }}\n",
+                    Tangle::PAGE,
+                    path.replace("ABSOLUTE", &site)
+                );
+                Live::put(&project.site.join("Cargo.toml"), manifest.as_bytes());
+                let within = project.site.join("w");
+                match case {
+                    "dot" => fs::rename(&within, project.site.join(".w")).expect("the dot name"),
+                    "link" => {
+                        fs::rename(&within, project.site.join("v")).expect("the library moved");
+                        symlink("v", &within).expect("a link inside");
+                    }
+                    "link-out" => {
+                        let outside = project.directory.join("outside");
+                        fs::rename(&within, &outside).expect("the library moved out");
+                        symlink(&outside, &within).expect("a link to the outside");
+                    }
+                    "outside" => {
+                        fs::rename(&within, project.directory.join("w")).expect("moved out")
+                    }
+                    "pipe" => {
+                        fs::remove_file(within.join("Cargo.toml")).expect("the manifest removed");
+                        Orphan::pipe(&within.join("Cargo.toml"));
+                    }
+                    "large" => {
+                        let mut text = Tangle::library("w");
+                        text.push_str(
+                            &"# padding of a manifest that is too large\n".repeat(420_000),
+                        );
+                        fs::write(within.join("Cargo.toml"), text).expect("the large manifest");
+                    }
+                    "dot-pipe" => {
+                        fs::rename(&within, project.site.join(".w")).expect("the dot name");
+                        fs::remove_file(project.site.join(".w/Cargo.toml")).expect("removed");
+                        Orphan::pipe(&project.site.join(".w/Cargo.toml"));
+                    }
+                    "link-to-dot" => {
+                        fs::rename(&within, project.site.join(".v")).expect("the dot name");
+                        symlink(".v", &within).expect("a link to the dot name");
+                    }
+                    "dot-link-nowhere" => {
+                        fs::remove_dir_all(&within).expect("the library removed");
+                        symlink("nowhere", project.site.join(".w")).expect("a link to nothing");
+                    }
+                    "workspace" => {
+                        let text = format!("{}\n[workspace]\n", Tangle::library("w"));
+                        fs::write(within.join("Cargo.toml"), text).expect("a workspace");
+                    }
+                    _ => {}
                 }
-                _ => {
-                    fs::remove_file(within.join("Cargo.toml")).expect("the manifest removed");
-                    Orphan::pipe(&within.join("Cargo.toml"));
-                }
+                let live = project.serve(options, &Project::TOKEN);
+                let began = Instant::now();
+                let reply = live.get("/");
+                assert!(
+                    began.elapsed() < Duration::from_secs(20),
+                    "{case} {way} {kind}: the answer took {:?}",
+                    began.elapsed()
+                );
+                let first = reply
+                    .body
+                    .lines()
+                    .map(str::trim)
+                    .filter(|line| !line.is_empty())
+                    .nth(1)
+                    .unwrap_or_default()
+                    .replace(&site, "<site>")
+                    .replace(&format!("-{kind}"), "");
+                answers.push((reply.status, first));
             }
-            Live::put(
-                &project.site.join("Cargo.toml"),
-                format!("{}{dependencies}\n# again\n", Tangle::PAGE).as_bytes(),
-            );
-            let reply = live.get("/");
+            seen.push(format!("{case} {way}: {:?}", answers[0]));
             assert_eq!(
-                (reply.status, reply.header("x-rusterpret-error")),
-                (501, "unsupported"),
-                "{case} {way}: {}\n{}",
-                reply.body,
-                live.told()
+                answers[0],
+                answers[1],
+                "{case} {way}: a library that is built and one for another target are checked alike\n{}",
+                seen.join("\n")
             );
-            assert!(reply.body.contains(reason), "{case} {way}: {}", reply.body);
         }
+    }
+    let seen = seen.join("\n");
+    for (case, status) in [
+        ("sound plain", 200),
+        ("sound interface", 200),
+        ("dot plain", 200),
+        ("dot interface", 501),
+        ("link plain", 501),
+        ("link-out interface", 501),
+        ("outside plain", 501),
+        ("pipe interface", 501),
+        ("large plain", 200),
+        ("workspace plain", 200),
+        ("absolute plain", 200),
+        ("absolute interface", 501),
+        ("dot-pipe interface", 501),
+        ("link-to-dot interface", 501),
+        ("dot-link-nowhere interface", 501),
+    ] {
+        assert!(
+            seen.contains(&format!("{case}: ({status},")),
+            "{case} is expected to answer {status}\n{seen}"
+        );
+    }
+    assert!(
+        seen.contains(
+            "dot-pipe interface: (501, \"a local library lies below a name that starts with a dot"
+        ),
+        "{seen}"
+    );
+    for reason in [
+        "lies below a name that starts with a dot",
+        "reached through a link",
+        "leads outside the served folder",
+        "is not a regular file",
+        "is named by an absolute path",
+    ] {
+        assert!(seen.contains(reason), "{reason}\n{seen}");
     }
 }
 
@@ -23983,595 +24105,108 @@ fn tangle_an_optional_edge_named_for_a_target_leaves_the_lockfile_with_its_featu
     .held();
 }
 
-struct Probe21;
-
-impl Probe21 {
-    const DEPENDENCIES: &'static str = "\n[dependencies]\na = { path = \"a\" }\n\n[target.'cfg(windows)'.dependencies]\nw = { path = \"w\" }\n";
-    const HIDDEN: &'static str = "\n[dependencies]\na = { path = \"a\" }\n\n[target.'cfg(windows)'.dependencies]\nw = { path = \".w\" }\n";
-    const WAYS: [(&'static str, &'static [&'static str]); 2] =
-        [("plain", &[]), ("interface", &["--api"])];
-
-    fn native(twin: &Project) -> (bool, String, String) {
-        let target = twin.directory.join("native").display().to_string();
-        let output = twin.cargo(&["run", "--offline", "-q", "--target-dir", target.as_str()]);
-        (
-            output.status.success(),
-            String::from_utf8_lossy(&output.stdout).trim().to_owned(),
-            Self::short(&String::from_utf8_lossy(&output.stderr), 260),
-        )
-    }
-
-    fn short(text: &str, most: usize) -> String {
-        text.chars().take(most).collect::<String>().replace('\n', " | ")
-    }
-
-    fn lock(project: &Project) -> Option<String> {
-        fs::read_to_string(project.site.join("Cargo.lock")).ok()
-    }
-
-    fn left(project: &Project) -> Vec<String> {
-        fs::read_dir(&project.site)
-            .expect("the served folder")
-            .filter_map(|entry| entry.ok())
-            .map(|entry| entry.file_name().to_string_lossy().into_owned())
-            .filter(|name| name.starts_with(".Cargo") || name.contains("rusterpret-"))
-            .collect()
-    }
-
-    fn dependencies(case: &str) -> &'static str {
-        match case {
-            "dot-folder" => Self::HIDDEN,
-            _ => Self::DEPENDENCIES,
-        }
-    }
-
-    fn dress(project: &Project, case: &str) {
-        let w = project.site.join("w");
-        let base = Tangle::library("w");
-        let ran = project.directory.join("ran");
-        let script = format!(
-            "fn main() {{\n    std::fs::write({:?}, \"ran\").unwrap();\n}}\n",
-            ran.display().to_string()
-        );
-        let manifest = |content: String| Live::put(&w.join("Cargo.toml"), content.as_bytes());
-        match case {
-            "control" => {}
-            "build-script" => Live::put(&w.join("build.rs"), script.as_bytes()),
-            "build-script-named" => {
-                manifest(format!("{base}build = \"make.rs\"\n"));
-                Live::put(&w.join("make.rs"), script.as_bytes());
-            }
-            "links" => {
-                manifest(format!("{base}links = \"z\"\nbuild = \"build.rs\"\n"));
-                Live::put(&w.join("build.rs"), script.as_bytes());
-            }
-            "proc-macro" => manifest(format!("{base}\n[lib]\nproc-macro = true\n")),
-            "patch" => manifest(format!(
-                "{base}\n[patch.crates-io]\nrusterpret-test-inner = {{ path = \"../c\" }}\n"
-            )),
-            "replace" => manifest(format!(
-                "{base}\n[replace]\n\"rusterpret-test-inner:0.1.0\" = {{ path = \"../c\" }}\n"
-            )),
-            "workspace" => manifest(format!("{base}\n[workspace]\n")),
-            "workspace-members" => manifest(format!("{base}\n[workspace]\nmembers = [\"../c\"]\n")),
-            "large" => manifest(format!("{base}#{}\n", "x".repeat(17 * 1024 * 1024))),
-            "garbage" => manifest(String::from("not toml [[[\n")),
-            "missing" => fs::remove_file(w.join("Cargo.toml")).expect("the manifest removed"),
-            "other-name" => manifest(Tangle::library("v")),
-            "outside-dependency" => {
-                manifest(format!("{base}\n[dependencies]\no = {{ path = \"../../outside\" }}\n"));
-                Live::put(
-                    &project.directory.join("outside/Cargo.toml"),
-                    Tangle::library("o").as_bytes(),
-                );
-                Live::put(
-                    &project.directory.join("outside/src/lib.rs"),
-                    Tangle::VALUE.as_bytes(),
-                );
-            }
-            "inner-dependency" => {
-                manifest(format!("{base}\n[dependencies]\nc = {{ path = \"../c\" }}\n"))
-            }
-            "registry-dependency" => manifest(format!(
-                "{base}\n[dependencies]\nrusterpret-test-outer = \"0.1\"\n"
-            )),
-            "lints" => manifest(format!("{base}\n[lints.rust]\nunsafe_code = \"forbid\"\n")),
-            "cargo-features" => manifest(format!("cargo-features = [\"nothing-such\"]\n{base}")),
-            "edition-unknown" => manifest(base.replace("2024", "2099")),
-            "dot-folder" => fs::rename(&w, project.site.join(".w")).expect("the library moved"),
-            other => panic!("no case {other}"),
-        }
-    }
-
-    fn base(name: &str) -> Project {
-        let dependencies = "\n[dependencies]\na = { path = \"a\" }\nrusterpret-test-outer = \"0.1\"\n\n[target.'cfg(windows)'.dependencies]\nw = { path = \"w\" }\n";
-        let project = Tangle::project(name, dependencies, None);
-        Live::put(
-            &project.site.join("a/Cargo.toml"),
-            format!("{}\n[dependencies]\nc = {{ path = \"../c\" }}\n", Tangle::library("a")).as_bytes(),
-        );
+#[test]
+fn a_build_script_of_a_library_for_another_target_runs_nowhere_and_the_page_answers_as_cargo_run() {
+    let dependencies = "\n[dependencies]\na = { path = \"a\" }\n\n[target.'cfg(windows)'.dependencies]\nw = { path = \"w\" }\n";
+    let script = "fn main() {\n    if let Some(mark) = std::env::var_os(\"RUSTERPRET_TEST_MARK\") {\n        std::fs::write(mark, \"the build script of w ran\").unwrap();\n    }\n}\n";
+    for (way, options) in [("plain", &[][..]), ("interface", &["--api"][..])] {
+        let project = Tangle::project(&format!("tangle-unbuilt-script-{way}"), dependencies, None);
+        Live::put(&project.site.join("w/build.rs"), script.as_bytes());
         project.locked();
-        project
-    }
-
-    fn changed(case: &str, lock: &str) -> String {
-        let inner = lock
-            .split("name = \"rusterpret-test-inner\"\nversion = \"")
-            .nth(1)
-            .and_then(|rest| rest.split('"').next())
-            .unwrap_or("0.1.0")
-            .to_owned();
-        let blocks = || -> (String, Vec<String>) {
-            let mut parts = lock.split("\n[[package]]\n");
-            let head = parts.next().unwrap_or("").to_owned();
-            (head, parts.map(str::to_owned).collect())
-        };
-        match case {
-            "same" => lock.to_owned(),
-            "version-3" => lock.replace("version = 4\n", "version = 3\n"),
-            "version-2" => lock.replace("version = 4\n", "version = 2\n"),
-            "no-version" => lock.replace("version = 4\n", ""),
-            "no-head" => lock
-                .lines()
-                .filter(|line| !line.starts_with('#'))
-                .map(|line| format!("{line}\n"))
-                .collect(),
-            "reversed" => {
-                let (head, mut parts) = blocks();
-                parts.reverse();
-                let parts: Vec<String> = parts
-                    .iter()
-                    .map(|part| part.trim_end().to_owned())
-                    .collect();
-                format!("{head}\n[[package]]\n{}\n", parts.join("\n\n[[package]]\n"))
-            }
-            "comment" => format!("{lock}# a line of the user\n"),
-            "crlf" => lock.replace('\n', "\r\n"),
-            "unused-local" => format!("{lock}\n[[package]]\nname = \"zzz\"\nversion = \"9.9.9\"\n"),
-            "unused-local-other-version" => {
-                format!("{lock}\n[[package]]\nname = \"a\"\nversion = \"0.2.0\"\n")
-            }
-            "unused-local-named-as-a-crate" => format!(
-                "{lock}\n[[package]]\nname = \"rusterpret-test-inner\"\nversion = \"{inner}\"\n"
-            ),
-            "unused-local-named-as-a-crate-other-version" => format!(
-                "{lock}\n[[package]]\nname = \"rusterpret-test-inner\"\nversion = \"7.7.7\"\n"
-            ),
-            "unused-crate" => format!(
-                "{lock}\n[[package]]\nname = \"ghost\"\nversion = \"1.0.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"{}\"\n",
-                "0".repeat(64)
-            ),
-            "unused-local-version-first" => {
-                format!("{lock}\n[[package]]\nversion = \"9.9.9\"\nname = \"zzz\"\n")
-            }
-            "unused-local-indented" => {
-                format!("{lock}\n[[package]]\n  name = \"zzz\"\n  version = \"9.9.9\"\n")
-            }
-            "unused-local-source-indented" => format!(
-                "{lock}\n[[package]]\nname = \"ghost\"\nversion = \"1.0.0\"\n  source = \"registry+https://github.com/rust-lang/crates.io-index\"\n"
-            ),
-            "unused-local-inline" => {
-                format!("{lock}\n[[package]] # here\nname = \"zzz\"\nversion = \"9.9.9\"\n")
-            }
-            "unused-local-table-array" => {
-                format!("{lock}\npackage = [{{ name = \"zzz\", version = \"9.9.9\" }}]\n")
-                    .replace("[[package]]", "[[other]]")
-            }
-            "unused-local-single-quotes" => {
-                format!("{lock}\n[[package]]\nname = 'a'\nversion = '0.1.0'\ndependencies = [\n 'c',\n]\n")
-            }
-            "without-w" => {
-                let (head, parts) = blocks();
-                let kept: Vec<String> = parts
-                    .into_iter()
-                    .filter(|part| !part.starts_with("name = \"w\""))
-                    .map(|part| part.trim_end().to_owned())
-                    .collect();
-                format!("{head}\n[[package]]\n{}\n", kept.join("\n\n[[package]]\n"))
-            }
-            "w-with-an-edge" => lock.replace(
-                "name = \"w\"\nversion = \"0.1.0\"\n",
-                "name = \"w\"\nversion = \"0.1.0\"\ndependencies = [\n \"c\",\n]\n",
-            ),
-            "page-other-version" => lock.replace(
-                "name = \"page\"\nversion = \"0.1.0\"\n",
-                "name = \"page\"\nversion = \"0.0.9\"\n",
-            ),
-            "empty" => String::new(),
-            "metadata-table" => format!("{lock}\n[metadata]\nnote = \"kept\"\n"),
-            other => panic!("no case {other}"),
-        }
-    }
-}
-
-#[test]
-fn probe_a_a_library_that_is_not_built_in_many_forms() {
-    let mut differing = Vec::new();
-    for case in [
-        "control",
-        "build-script",
-        "build-script-named",
-        "links",
-        "proc-macro",
-        "patch",
-        "replace",
-        "workspace",
-        "workspace-members",
-        "large",
-        "garbage",
-        "missing",
-        "other-name",
-        "outside-dependency",
-        "inner-dependency",
-        "registry-dependency",
-        "lints",
-        "cargo-features",
-        "edition-unknown",
-        "dot-folder",
-    ] {
-        let dependencies = Probe21::dependencies(case);
-        let twin = Tangle::project(&format!("probe21-a-{case}-native"), dependencies, None);
-        Probe21::dress(&twin, case);
-        let native = Probe21::native(&twin);
-        let locked = Probe21::lock(&twin);
-        println!(
-            "PROBE a {case} natively: {} {:?} {:?}; build script ran {}",
-            native.0,
-            native.1,
-            native.2,
-            twin.directory.join("ran").exists()
+        let native = project.native();
+        assert_eq!(
+            fs::read_to_string(&project.mark).ok(),
+            None,
+            "natively the build script of a library for another target does not run"
         );
-        for (way, options) in Probe21::WAYS {
-            let project = Tangle::project(&format!("probe21-a-{case}-{way}"), dependencies, None);
-            Probe21::dress(&project, case);
-            let started = Instant::now();
-            let live = project.serve(options, &Project::TOKEN);
-            let reply = live.get("/");
-            let again = live.get("/");
-            let ran = project.directory.join("ran").exists();
-            let fits = match native.0 {
-                true => (reply.status == 200 && reply.body == native.1) || reply.status == 501,
-                false => reply.status != 200,
-            };
-            let verdict = match (fits, ran) {
-                (_, true) => "NATIVE CODE RAN",
-                (true, false) => "agree or refused",
-                (false, false) => "DIFFER",
-            };
-            if verdict != "agree or refused" {
-                differing.push(format!("{case} {way}"));
-            }
-            println!(
-                "PROBE a {case} {way}: served {} [{}] {:?}; again {}; lockfile as natively {}; left {:?}; {} ms; {verdict}",
-                reply.status,
-                reply.header("x-rusterpret-error"),
-                Probe21::short(&reply.body, 420),
-                again.status,
-                Probe21::lock(&project) == locked,
-                Probe21::left(&project),
-                started.elapsed().as_millis()
-            );
-            if live.told().contains("panicked") {
-                println!("PROBE a {case} {way}: THE SERVER PANICKED\n{}", live.told());
-                differing.push(format!("{case} {way} panicked"));
-            }
-        }
-    }
-    println!("PROBE a differing: {differing:?}");
-}
-
-#[test]
-fn probe_b_lockfiles_cargo_run_would_or_would_not_write_anew() {
-    let mut differing = Vec::new();
-    for case in [
-        "same",
-        "version-3",
-        "version-2",
-        "no-version",
-        "no-head",
-        "reversed",
-        "comment",
-        "crlf",
-        "unused-local",
-        "unused-local-other-version",
-        "unused-local-named-as-a-crate",
-        "unused-local-named-as-a-crate-other-version",
-        "unused-crate",
-        "unused-local-version-first",
-        "unused-local-indented",
-        "unused-local-source-indented",
-        "unused-local-inline",
-        "unused-local-table-array",
-        "unused-local-single-quotes",
-        "without-w",
-        "w-with-an-edge",
-        "page-other-version",
-        "empty",
-        "metadata-table",
-    ] {
-        let twin = Probe21::base(&format!("probe21-b-{case}-native"));
-        let given = Probe21::changed(case, &Probe21::lock(&twin).expect("the lockfile"));
-        Live::put(&twin.site.join("Cargo.lock"), given.as_bytes());
-        let native = Probe21::native(&twin);
-        let after = Probe21::lock(&twin);
-        println!(
-            "PROBE b {case} natively: {} {:?} {:?}; cargo run wrote the lockfile anew {}",
-            native.0,
-            native.1,
-            native.2,
-            after.as_deref() != Some(given.as_str())
-        );
-        for (way, options) in Probe21::WAYS {
-            let project = Probe21::base(&format!("probe21-b-{case}-{way}"));
-            Live::put(&project.site.join("Cargo.lock"), given.as_bytes());
-            let live = project.serve(options, &Project::TOKEN);
-            let reply = live.get("/");
-            let first = Probe21::lock(&project);
-            let again = live.get("/");
-            let second = Probe21::lock(&project);
-            let fits = match native.0 {
-                true => (reply.status == 200 && reply.body == native.1) || reply.status == 501,
-                false => reply.status != 200,
-            };
-            let same = second == after || reply.status == 501;
-            let verdict = match (fits, same) {
-                (true, true) => "agree or refused",
-                (true, false) => "THE LOCKFILE DIFFERS",
-                (false, _) => "DIFFER",
-            };
-            if verdict != "agree or refused" {
-                differing.push(format!("{case} {way}: {verdict}"));
-            }
-            println!(
-                "PROBE b {case} {way}: served {} [{}] {:?}; again {} {:?}; written anew {}; lockfile as natively after the first {} after the second {}; left {:?}; {verdict}",
-                reply.status,
-                reply.header("x-rusterpret-error"),
-                Probe21::short(&reply.body, 300),
-                again.status,
-                Probe21::short(&again.body, 80),
-                second.as_deref() != Some(given.as_str()),
-                first == after,
-                second == after,
-                Probe21::left(&project)
-            );
-        }
-    }
-    println!("PROBE b differing: {differing:?}");
-}
-
-#[test]
-fn probe_c_a_lockfile_that_is_a_link_or_shares_its_file_with_one_outside() {
-    use std::os::unix::fs::{MetadataExt, symlink};
-    let dependencies = "\n[dependencies]\na = { path = \"a\" }\n";
-    let mut differing = Vec::new();
-    for case in ["link-outside", "link-inside", "hard-link-outside", "folder"] {
-        let lay = |name: &str| {
-            let project = Tangle::project(name, dependencies, None);
-            let outside = project.directory.join("outside.lock");
-            let lock = project.site.join("Cargo.lock");
-            match case {
-                "link-outside" => {
-                    Live::put(&outside, Tangle::SPARE.as_bytes());
-                    symlink(&outside, &lock).expect("a link");
-                }
-                "link-inside" => {
-                    Live::put(&project.site.join("kept.lock"), Tangle::SPARE.as_bytes());
-                    symlink("kept.lock", &lock).expect("a link");
-                }
-                "hard-link-outside" => {
-                    Live::put(&outside, Tangle::SPARE.as_bytes());
-                    fs::hard_link(&outside, &lock).expect("a second name");
-                }
-                _ => {
-                    Live::put(&outside, Tangle::SPARE.as_bytes());
-                    fs::create_dir_all(&lock).expect("a folder");
-                }
-            }
-            project
-        };
-        let twin = lay(&format!("probe21-c-{case}-native"));
-        let native = Probe21::native(&twin);
-        println!(
-            "PROBE c {case} natively: {} {:?} {:?}; the file outside changed {}",
-            native.0,
-            native.1,
-            native.2,
-            fs::read(twin.directory.join("outside.lock")).ok().as_deref()
-                != Some(Tangle::SPARE.as_bytes())
-        );
-        for (way, options) in Probe21::WAYS {
-            let project = lay(&format!("probe21-c-{case}-{way}"));
-            let outside = project.directory.join("outside.lock");
-            let before = fs::metadata(&outside).ok().map(|found| (found.ino(), found.mtime_nsec()));
-            let live = project.serve(options, &Project::TOKEN);
-            let reply = live.get("/");
-            let again = live.get("/");
-            let after = fs::metadata(&outside).ok().map(|found| (found.ino(), found.mtime_nsec()));
-            let changed = fs::read(&outside).ok().as_deref() != Some(Tangle::SPARE.as_bytes())
-                || before != after;
-            let kind = fs::symlink_metadata(project.site.join("Cargo.lock"))
-                .map(|found| match (found.is_symlink(), found.is_dir()) {
-                    (true, _) => "link",
-                    (_, true) => "folder",
-                    _ => "file",
-                })
-                .unwrap_or("missing");
-            if changed {
-                differing.push(format!("{case} {way}: THE FILE OUTSIDE CHANGED"));
-            }
-            println!(
-                "PROBE c {case} {way}: served {} [{}] {:?}; again {}; the file outside changed {changed}; Cargo.lock is a {kind}; left {:?}",
-                reply.status,
-                reply.header("x-rusterpret-error"),
-                Probe21::short(&reply.body, 300),
-                again.status,
-                Probe21::left(&project)
-            );
-        }
-    }
-    println!("PROBE c differing: {differing:?}");
-}
-
-#[test]
-fn probe_d_the_manifest_of_a_library_that_is_not_built_changes_while_the_project_is_prepared() {
-    use std::sync::atomic::{AtomicBool, Ordering};
-    let rounds: usize = std::env::var("PROBE_ROUNDS")
-        .ok()
-        .and_then(|given| given.parse().ok())
-        .unwrap_or(25);
-    let mut differing = Vec::new();
-    for (way, options) in Probe21::WAYS {
-        let project = Tangle::project(&format!("probe21-d-{way}"), Probe21::DEPENDENCIES, None);
-        project.locked();
         let live = project.serve(options, &Project::TOKEN);
-        let first = live.get("/");
-        let manifest = project.site.join("w/Cargo.toml");
-        let base = Tangle::library("w");
-        let forms = [
-            base.clone(),
-            format!("{base}\n[dependencies]\nx = {{ path = \"../x\" }}\n"),
-            format!("{base}\n[workspace]\n"),
-            String::from("not toml [[[\n"),
-            format!("{base}\n[lib]\nproc-macro = true\n"),
-            format!("{base}\n[dependencies]\nc = {{ path = \"../c\" }}\n"),
-            format!("{base}\n[dependencies]\no = {{ path = \"../../outside\" }}\n"),
-        ];
-        let stop = AtomicBool::new(false);
-        let mut seen: Vec<(u16, String)> = Vec::new();
-        thread::scope(|scope| {
-            scope.spawn(|| {
-                let mut turn = 0usize;
-                while !stop.load(Ordering::Relaxed) {
-                    match turn % 9 {
-                        8 => {
-                            let _ = fs::remove_file(&manifest);
-                        }
-                        form => {
-                            let _ = fs::write(&manifest, forms[form % forms.len()].as_bytes());
-                        }
-                    }
-                    turn += 1;
-                    thread::sleep(Duration::from_millis(3 + (turn % 7) as u64));
-                }
-            });
-            for round in 0..rounds {
-                Live::put(
-                    &project.site.join("Cargo.toml"),
-                    format!("{}{}\n# round {round}\n", Tangle::PAGE, Probe21::DEPENDENCIES)
-                        .as_bytes(),
-                );
-                let reply = live.get("/");
-                seen.push((
-                    reply.status,
-                    match reply.status {
-                        200 => reply.body.clone(),
-                        _ => reply.header("x-rusterpret-error").to_owned(),
-                    },
-                ));
-            }
-            stop.store(true, Ordering::Relaxed);
-        });
-        let mut counted: Vec<((u16, String), usize)> = Vec::new();
-        for answer in &seen {
-            match counted.iter_mut().find(|(known, _)| known == answer) {
-                Some((_, count)) => *count += 1,
-                None => counted.push((answer.clone(), 1)),
-            }
-        }
-        fs::write(&manifest, base.as_bytes()).expect("the manifest as at the start");
-        let _ = fs::remove_file(project.site.join("Cargo.lock"));
-        project.locked();
-        Live::put(
-            &project.site.join("Cargo.toml"),
-            format!("{}{}\n# settled\n", Tangle::PAGE, Probe21::DEPENDENCIES).as_bytes(),
-        );
-        let settled = live.get("/");
-        let told = live.told();
-        let odd = seen
-            .iter()
-            .any(|(status, said)| !matches!(status, 200 | 500 | 501) || (*status == 200 && said != "1"));
-        if odd || settled.status != 200 || settled.body != "1" || told.contains("panicked") {
-            differing.push(format!("{way}"));
-        }
-        println!(
-            "PROBE d {way}: first {} {:?}; {rounds} rounds: {counted:?}; settled {} {:?}; panicked {}; left {:?}",
-            first.status,
-            first.body,
-            settled.status,
-            Probe21::short(&settled.body, 300),
-            told.contains("panicked"),
-            Probe21::left(&project)
-        );
-    }
-    println!("PROBE d differing: {differing:?}");
-}
-
-#[test]
-fn probe_e_a_manifest_in_a_folder_whose_name_starts_with_a_dot() {
-    let secret = "SECRET_LINE_OF_THE_OPERATOR";
-    for (case, dependencies) in [
-        (
-            "another-target",
-            "\n[dependencies]\na = { path = \"a\" }\n\n[target.'cfg(windows)'.dependencies]\nw = { path = \".hidden\" }\n",
-        ),
-        (
-            "built",
-            "\n[dependencies]\na = { path = \"a\" }\nw = { path = \".hidden\" }\n",
-        ),
-    ] {
-        for (form, content) in [
-            ("broken", format!("{secret} = = 1\n")),
-            (
-                "sound",
-                format!("{}# {secret}\n", Tangle::library("w")),
-            ),
-        ] {
-            for (way, options) in Probe21::WAYS {
-                let project = Tangle::project(
-                    &format!("probe21-e-{case}-{form}-{way}"),
-                    dependencies,
-                    None,
-                );
-                Live::put(&project.site.join(".hidden/Cargo.toml"), content.as_bytes());
-                Live::put(&project.site.join(".hidden/src/lib.rs"), Tangle::VALUE.as_bytes());
-                let live = project.serve(options, &Project::TOKEN);
-                let reply = live.get("/");
-                println!(
-                    "PROBE e {case} {form} {way}: served {} [{}] {:?}; the answer holds the line {}",
-                    reply.status,
-                    reply.header("x-rusterpret-error"),
-                    Probe21::short(&reply.body, 300),
-                    reply.body.contains(secret)
-                );
-            }
-        }
-    }
-}
-
-#[test]
-fn probe_f_a_library_whose_manifest_names_members_of_a_workspace() {
-    for (case, dependencies, folder) in [
-        ("another-target", Probe21::DEPENDENCIES, "w"),
-        ("built", "\n[dependencies]\na = { path = \"a\" }\n", "a"),
-    ] {
-        let lay = |name: &str| {
-            let project = Tangle::project(name, dependencies, None);
-            Live::put(
-                &project.site.join(folder).join("Cargo.toml"),
-                format!("{}\n[workspace]\nmembers = [\"../c\"]\n", Tangle::library(folder)).as_bytes(),
-            );
-            project
-        };
-        let twin = lay(&format!("probe21-f-{case}-native"));
-        println!("PROBE f {case} natively: {:?}", Probe21::native(&twin));
-        let project = lay(&format!("probe21-f-{case}-plain"));
-        let live = project.serve(&[], &Project::TOKEN);
         let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.body.as_str()),
+            (200, native.as_str()),
+            "{way}\n{}",
+            live.told()
+        );
+        assert_eq!(
+            fs::read_to_string(&project.mark).ok(),
+            None,
+            "{way}: the build script ran\n{}",
+            live.told()
+        );
+    }
+}
+
+#[test]
+fn a_lockfile_with_an_entry_too_many_in_any_spelling_ends_as_cargo_run_leaves_it() {
+    let dependencies = "\n[dependencies]\na = { path = \"a\" }\n";
+    for (case, added) in [
+        (
+            "other-version",
+            "\n[[package]]\nname = \"a\"\nversion = \"0.2.0\"\n",
+        ),
+        (
+            "version-first",
+            "\n[[package]]\nversion = \"9.9.9\"\nname = \"zzz\"\n",
+        ),
+        (
+            "indented",
+            "\n[[package]]\n  name = \"zzz\"\n  version = \"9.9.9\"\n",
+        ),
+    ] {
+        let twin = Tangle::project(
+            &format!("tangle-lock-entry-{case}-native"),
+            dependencies,
+            None,
+        );
+        twin.locked();
+        let fitting = fs::read_to_string(twin.site.join("Cargo.lock")).expect("the lockfile");
+        let given = format!("{fitting}{added}");
+        fs::write(twin.site.join("Cargo.lock"), &given).expect("the lockfile with the entry");
+        let target = twin.directory.join("native").display().to_string();
+        let native = twin.cargo(&["run", "--offline", "-q", "--target-dir", &target]);
+        let left = fs::read_to_string(twin.site.join("Cargo.lock")).expect("the lockfile");
+        for (way, options) in [("plain", &[][..]), ("interface", &["--api"][..])] {
+            let project = Tangle::project(
+                &format!("tangle-lock-entry-{case}-{way}"),
+                dependencies,
+                Some(&given),
+            );
+            let live = project.serve(options, &Project::TOKEN);
+            let reply = live.get("/");
+            let label = format!("{case} {way}\n{}\n{}", reply.body, live.told());
+            match native.status.success() {
+                true => assert_eq!(
+                    (reply.status, reply.body.as_str()),
+                    (200, String::from_utf8_lossy(&native.stdout).trim()),
+                    "{label}"
+                ),
+                false => assert_eq!(
+                    (reply.status, reply.header("x-rusterpret-error")),
+                    (500, "diagnostic"),
+                    "{label}\nnatively:\n{}",
+                    String::from_utf8_lossy(&native.stderr)
+                ),
+            }
+            let served = fs::read_to_string(project.site.join("Cargo.lock")).expect("the lockfile");
+            assert!(
+                served == left,
+                "{case} {way}: the lockfile is not the one cargo run left\nnatively:\n{left}\nserved:\n{served}\n{}",
+                live.told()
+            );
+            assert_eq!(
+                left == given,
+                served == given,
+                "{case} {way}: written where cargo run does not write, or the other way round"
+            );
+        }
         println!(
-            "PROBE f {case} plain: served {} [{}] {:?}",
-            reply.status,
-            reply.header("x-rusterpret-error"),
-            Probe21::short(&reply.body, 1600)
+            "{case}: natively {} and the lockfile {}",
+            native.status,
+            if left == given {
+                "is left"
+            } else {
+                "is written anew"
+            }
         );
     }
 }

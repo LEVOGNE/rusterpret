@@ -65,16 +65,17 @@ in the phase `crates`, with `side.py`, and in turn on a project of five local li
 | Processor clock | governor `schedutil` with `acpi-cpufreq`: the processor lowers its clock when it has nothing to do |
 
 Every phase was measured with `measure.py` of the repository on the commit `1b94b9c`, from a
-worktree of its own in which nothing was edited; the commits after it change documents only. Every
-table gives the lowest and the highest value of three runs, in milliseconds unless a column says
-otherwise, except the table of the one-time setup, with one value per run, the table of the phase
-`pause`, with 15 starts per line, the one with 24 pages, with one run per version, and the tables of
-the five libraries, with the median and the 95th percentile of 20 rounds. The prepared libraries
-were dropped from the page cache before every run of the benchmark. The phases `written`,
-`older_written`, `reread`, `starts`, `long` and `endurance` were not run. An earlier pass on
-`057cfb3` and one begun on `52dc7f1` are not used: the first measured a form of the check of the
-lockfile that was changed afterwards, and the program called itself 0.1.20 in both. The raw output
-is in `research/2026-12-17-0.1.21/measurement/`.
+worktree of its own in which nothing was edited; the commits after it change tests, documents and
+one check for a library that is not built, which runs only while the interface is on and which the
+measured projects do not reach. Every table gives the lowest and the highest value of three runs, in
+milliseconds unless a column says otherwise, except the table of the one-time setup, with one value
+per run, the table of the phase `pause`, with 15 starts per line, the one with 24 pages, with one
+run per version, and the tables of the five libraries, with the median and the 95th percentile of 20
+rounds. The prepared libraries were dropped from the page cache before every run of the benchmark.
+The phases `written`, `older_written`, `reread`, `starts`, `long` and `endurance` were not run. An
+earlier pass on `057cfb3` and one begun on `52dc7f1` are not used: the first measured a form of the
+check of the lockfile that was changed afterwards, and the program called itself 0.1.20 in both. The
+raw output is in `research/2026-12-17-0.1.21/measurement/`.
 
 ### Requests in 0.1.21
 
@@ -83,8 +84,9 @@ Another user's process kept one processor busy during the whole pass, both progr
 lie outside what the other program showed: the request stopped by the step limit, 525.09 to 529.08
 ms with 0.1.21 beside 519.88 to 522.57 ms, about one percent, and one of the three runs of the first
 request of a fresh process, 47.60 ms beside 36.53 to 37.70 ms, while the other two gave 36.21 and
-36.72 ms. The source of the interpreter is the same in both versions; what the one percent comes
-from was not looked into. Every other line overlaps.
+36.72 ms. Measured again with four programs in turn, a build of 0.1.20 in the checkout is as slow as
+0.1.21, and only the program `cargo install` builds is faster: the same source, another program.
+Which property of that build it is was not determined. Every other line overlaps.
 
 | Measurement | Samples per run | 0.1.20 median | 0.1.20 p95 | 0.1.21 median | 0.1.21 p95 |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -276,6 +278,21 @@ ms with 0.1.20 for the first request after a change in the leaf; the table is th
 | An unchanged request (median of 50 per round) | 0.62 | 0.63 | 0.62 | 0.69 |
 | The first request after a change in the leaf | 42.55 | 46.49 | 42.32 | 45.89 |
 
+
+### Five local libraries on a Mac in 0.1.21
+
+Measured by the agent "Rusterpret Debugger" on a MacBook with Apple M5 Max and macOS 27.3, on
+battery, with a copy of `five.py` adapted for macOS: the build of the commit `0b3970f` beside a
+build of 0.1.20, 20 pairs in turn, the median and the 95th percentile in milliseconds. The start is
+the time from before the start of the program to the complete first answer. A second series with a
+project that had not been prepared before gave 1076.69 and 1086.47 ms beside 1078.42 and 1103.29 ms
+for the start. The extract of the archive is in `research/2026-12-17-0.1.21/mac-0b3970f/`.
+
+| Measure | 0.1.20 median | 0.1.20 p95 | 0.1.21 median | 0.1.21 p95 |
+| --- | ---: | ---: | ---: | ---: |
+| A start, until the complete first answer | 1068.33 | 1123.30 | 1068.28 | 1072.62 |
+| An unchanged request | 0.38 | 0.40 | 0.38 | 0.38 |
+| The first request after a change in the leaf | 20.71 | 21.80 | 20.21 | 21.40 |
 
 ## 0.1.20
 

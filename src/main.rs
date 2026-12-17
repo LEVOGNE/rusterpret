@@ -12513,6 +12513,10 @@ impl Graph {
             .any(|part| part.as_encoded_bytes().starts_with(b"."))
     }
 
+    fn hidden(real: &Path, grounds: &(PathBuf, PathBuf), bare: bool) -> bool {
+        bare && Self::dotted(real, grounds)
+    }
+
     fn linked(path: &Path, root: &Path) -> bool {
         let (Ok(lexical), Ok(base)) = (Snapshot::plain(path), Snapshot::plain(root)) else {
             return false;
@@ -12726,10 +12730,9 @@ impl Graph {
                 continue;
             }
             if local
-                && bare
                 && canonical
                     .as_ref()
-                    .is_ok_and(|real| Self::dotted(real, &grounds))
+                    .is_ok_and(|real| Self::hidden(real, &grounds, bare))
             {
                 say(String::from(Self::DOTTED));
                 continue;
@@ -14322,6 +14325,14 @@ impl Crates {
                     ways[way].push(named.to_path_buf());
                 }
                 if !Graph::plain(named) || folders.iter().any(|known| known == named) {
+                    continue;
+                }
+                if Graph::hidden(
+                    &ground.join(named),
+                    &(ground.clone(), ground.clone()),
+                    self.bare,
+                ) {
+                    findings.push(String::from(Graph::DOTTED));
                     continue;
                 }
                 if Self::taken(&scratch, &ground, named, &mut findings).map_err(unwritten)? {

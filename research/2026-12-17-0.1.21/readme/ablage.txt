@@ -1,4 +1,4 @@
-rusterpret 0.1.21 serving <tmp>/readme-ablage-wgZZpW/ablage
+rusterpret 0.1.21 serving <tmp>/readme-ablage-x7hugD/ablage
 === curl -i -d id=A-101
 HTTP/1.1 303 See Other
 Location: /vorgaenge?erledigt=A-101
@@ -9,7 +9,7 @@ A-101
 <strong>A-102</strong> Rechnung senden: offen
 <strong>A-103</strong> Termin bestätigen: offen
 stopped with SIGINT, exit 130
-rusterpret 0.1.21 serving <tmp>/readme-ablage-wgZZpW/ablage
+rusterpret 0.1.21 serving <tmp>/readme-ablage-x7hugD/ablage
 === list after the restart
 <strong>A-101</strong> Angebot prüfen: erledigt
 <strong>A-102</strong> Rechnung senden: offen
@@ -25,7 +25,7 @@ HTTP/1.1 500 Internal Server Error
 === .daten/erledigt.txt
 A-101
 stopped with SIGINT, exit 130
-rusterpret 0.1.21 serving <tmp>/readme-ablage-wgZZpW/ablage
+rusterpret 0.1.21 serving <tmp>/readme-ablage-x7hugD/ablage
 === with --api: curl -i -d id=A-102
 HTTP/1.1 501 Not Implemented
 X-Rusterpret-Error: unsupported

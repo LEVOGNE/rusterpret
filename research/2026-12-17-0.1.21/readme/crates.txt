@@ -1,6 +1,6 @@
 === rusterpret serve in the project, with strsim in the cargo home
 rusterpret: preparing the dependencies of <tmp>/run-readme021/out/crates/project with cargo ...
-prepared the dependencies of <tmp>/run-readme021/out/crates/project in 382 ms (ready: strsim 0.11.1)
+prepared the dependencies of <tmp>/run-readme021/out/crates/project in 351 ms (ready: strsim 0.11.1)
 rusterpret 0.1.21 serving <tmp>/run-readme021/out/crates/project
 http://127.0.0.1:21117/
 GET /: 1

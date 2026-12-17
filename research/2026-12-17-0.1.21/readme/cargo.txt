@@ -1,7 +1,7 @@
 === rustup toolchain install
+info: the active toolchain `nightly-2026-11-14-x86_64-unknown-linux-gnu` has been installed
 info: it's active because: overridden by '<tmp>/mutants/rust-toolchain.toml'
-info: checking for self-update (current version: 1.29.3)
-info: downloading self-update (new version: 1.29.4)
+info: checking for self-update (current version: 1.29.4)
 === cargo run --release -- serve
 16
 rusterpret 0.1.21 serving ./examples/calculator.rs
@@ -14,16 +14,16 @@ warning: be sure to add `<tmp>/run-readme021/out/cargo/from-path/bin` to your PA
 16
 === cargo package, then install the packaged crate outside the checkout
    Compiling rusterpret v0.1.21 (<tmp>/mutants/target/verify/package/rusterpret-0.1.21)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 10.96s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.40s
    Installed package `rusterpret v0.1.21 (<tmp>/mutants/target/verify/package/rusterpret-0.1.21)` (executable `rusterpret`)
 warning: be sure to add `<tmp>/run-readme021/out/cargo/from-crate/bin` to your PATH to be able to run the installed binaries
 === the first start of the installed command with an empty cache folder
-until the address is printed: 14.484316320 s
+until the address is printed: 14.792445300 s
 16
 101M
-cargo library lock project ready seed-463636d5b734f68c 
+cargo library lock project ready seed-f5a68d2c8469f78c 
 === the same install with the stable toolchain
 error[E0463]: can't find crate for `rustc_abi`
 error[E0463]: can't find crate for `rustc_ast`
-2406480 <tmp>/mutants/target/release/rusterpret
-2406480 <tmp>/run-readme021/out/cargo/from-crate/bin/rusterpret
+2407392 <tmp>/mutants/target/release/rusterpret
+2407392 <tmp>/run-readme021/out/cargo/from-crate/bin/rusterpret

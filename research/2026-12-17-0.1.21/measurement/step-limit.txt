@@ -1,0 +1,52 @@
+The request stopped by the step limit, measured again on 2026-12-17 with limit.py: is 0.1.21 slower than 0.1.20?
+The pass of measure.py gave 525.09 to 529.08 ms for 0.1.21 beside 519.88 to 522.57 ms for 0.1.20 as installed.
+
+First the two programs of the pass, in turn:
+a request stopped by the step limit of 100,000,000 steps, 10 requests per start after 2 that are not counted, 6 passes, the programs in turn, the order reversed every pass
+pass 1	0.1.20	median 519.15 ms	lowest 503.14	highest 532.06	load 3.07
+pass 1	0.1.21	median 521.99 ms	lowest 512.13	highest 531.01	load 2.99
+pass 2	0.1.21	median 526.89 ms	lowest 511.61	highest 533.91	load 2.83
+pass 2	0.1.20	median 523.22 ms	lowest 503.50	highest 537.22	load 2.77
+pass 3	0.1.20	median 517.86 ms	lowest 492.25	highest 530.02	load 2.71
+pass 3	0.1.21	median 530.26 ms	lowest 514.12	highest 533.03	load 2.65
+pass 4	0.1.21	median 526.51 ms	lowest 510.81	highest 531.07	load 2.55
+pass 4	0.1.20	median 522.31 ms	lowest 499.70	highest 528.02	load 2.66
+pass 5	0.1.20	median 521.24 ms	lowest 503.86	highest 529.65	load 2.61
+pass 5	0.1.21	median 527.46 ms	lowest 505.27	highest 533.91	load 2.52
+pass 6	0.1.21	median 526.37 ms	lowest 510.55	highest 555.84	load 2.47
+pass 6	0.1.20	median 526.64 ms	lowest 509.87	highest 531.34	load 2.44
+
+Then four programs in turn: 0.1.20 as installed from crates.io (2,395,712 bytes), 0.1.20 built in the checkout
+from the tag v0.1.20 (2,395,616 bytes), 0.1.21 built on 1b94b9c (2,406,480 bytes), and 0.1.21 with one line of
+Crates::spare written otherwise (2,406,512 bytes):
+a request stopped by the step limit of 100,000,000 steps, 10 requests per start after 2 that are not counted, 6 passes, the programs in turn, the order reversed every pass
+pass 1	0.1.20-installed	median 523.50 ms	lowest 500.99	highest 530.23	load 2.15
+pass 1	0.1.20-built	median 527.09 ms	lowest 514.05	highest 532.84	load 2.29
+pass 1	0.1.21	median 530.12 ms	lowest 515.43	highest 559.35	load 2.51
+pass 1	0.1.21-one-line-other	median 538.34 ms	lowest 530.58	highest 546.14	load 2.87
+pass 2	0.1.21-one-line-other	median 534.71 ms	lowest 530.59	highest 577.74	load 2.89
+pass 2	0.1.21	median 534.75 ms	lowest 531.17	highest 554.82	load 3.22
+pass 2	0.1.20-built	median 535.24 ms	lowest 530.21	highest 544.75	load 3.52
+pass 2	0.1.20-installed	median 529.58 ms	lowest 524.52	highest 557.28	load 4.21
+pass 3	0.1.20-installed	median 527.74 ms	lowest 520.12	highest 531.23	load 4.35
+pass 3	0.1.20-built	median 536.19 ms	lowest 533.34	highest 543.59	load 4.41
+pass 3	0.1.21	median 533.84 ms	lowest 529.16	highest 543.36	load 4.53
+pass 3	0.1.21-one-line-other	median 534.24 ms	lowest 529.97	highest 549.49	load 4.83
+pass 4	0.1.21-one-line-other	median 534.87 ms	lowest 529.60	highest 549.15	load 5.09
+pass 4	0.1.21	median 535.18 ms	lowest 532.45	highest 536.86	load 5.08
+pass 4	0.1.20-built	median 533.36 ms	lowest 530.01	highest 552.96	load 5.05
+pass 4	0.1.20-installed	median 527.25 ms	lowest 523.28	highest 539.18	load 4.89
+pass 5	0.1.20-installed	median 527.78 ms	lowest 524.69	highest 530.00	load 4.74
+pass 5	0.1.20-built	median 529.34 ms	lowest 527.18	highest 535.56	load 4.60
+pass 5	0.1.21	median 523.66 ms	lowest 517.98	highest 527.48	load 4.20
+pass 5	0.1.21-one-line-other	median 525.62 ms	lowest 521.12	highest 530.29	load 4.02
+pass 6	0.1.21-one-line-other	median 529.66 ms	lowest 522.53	highest 534.54	load 3.86
+pass 6	0.1.21	median 535.99 ms	lowest 531.19	highest 571.51	load 4.56
+pass 6	0.1.20-built	median 535.70 ms	lowest 532.39	highest 538.56	load 4.76
+pass 6	0.1.20-installed	median 530.76 ms	lowest 525.81	highest 536.05	load 5.02
+
+Result: the build of 0.1.20 in the checkout is as slow as the builds of 0.1.21 (medians 527.09 to 536.19 ms
+beside 523.66 to 535.99 ms and 525.62 to 538.34 ms), and the installed 0.1.20 is about one percent faster
+than all three (523.50 to 530.76 ms). The source of 0.1.20 is the same in both of its programs, so the
+difference lies in the program cargo install builds, not in the code of 0.1.21. Which property of that
+build it is was not determined.

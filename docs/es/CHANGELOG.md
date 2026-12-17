@@ -31,7 +31,9 @@ se desarrolla y se prueba en Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04), s
   los manifiestos, también de una que no se compila, y de las bibliotecas que esa biblioteca nombra
   a su vez. Pasa antes de cargo las mismas comprobaciones que una biblioteca que se compila: una
   ruta que sale de la carpeta servida y un manifiesto que no es un archivo regular se rechazan con
-  501. Un cambio de su manifiesto se sigue como el de cualquier otro.
+  501. Un cambio de su manifiesto se sigue como el de cualquier otro. Mientras la interfaz está
+  activa, una biblioteca así bajo un nombre que empieza por punto se rechaza como una que se
+  compila; el primer candidato respondía 200 allí, y lo encontró la revisión independiente.
 - **Una biblioteca nombrada con una ruta absoluta en un manifiesto y con una relativa en otro se
   rechaza con 501 y el motivo.** Sin la interfaz, la 0.1.19 y la 0.1.20 respondían 500 con el
   «package collision in the lockfile» de cargo: la ruta absoluta lleva a cargo a la carpeta servida
@@ -94,11 +96,13 @@ se desarrolla y se prueba en Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04), s
 
 ### Pruebas
 
-- La suite tiene 313 pruebas donde la 0.1.20 tenía 270: 307 corren en `quick`, y seis se ignoran
+- La suite tiene 315 pruebas donde la 0.1.20 tenía 270: 309 corren en `quick`, y seis se ignoran
   allí, que son el benchmark, la prueba de resistencia y las cuatro del arranque en frío. 40 de las
   nuevas son la matriz, cada una junto a `cargo run` de un gemelo de su proyecto; tres más fijan el
   lockfile que se deja como está, el que no puede escribirse y las comprobaciones de una biblioteca
-  que no se compila. En la máquina tranquila `quick` tarda unos 23 segundos más por ellas.
+  que no se compila. En la máquina tranquila `quick` tarda unos 23 segundos más por ellas. Otra
+  prueba fija que el script de compilación de una biblioteca que no se compila no corre en ningún
+  sitio.
 - Nueve mutaciones, cada una compilada y ejecutada contra sus pruebas
   (`research/2026-12-17-0.1.21/mutations.txt`): ocho pusieron en rojo sus pruebas. La novena,
   preguntar a cargo también por un crate de un registro que el plan no contiene, no cambia ninguna
@@ -124,29 +128,57 @@ AMD Ryzen 9 3950X mientras un proceso de otro usuario ocupaba un procesador; las
 - **Las páginas responden como en la 0.1.20:** una petición sin cambios 0.172 a 0.193 ms frente a
   0.162 a 0.189 ms, la primera petición tras un cambio de una página de 196 líneas 36.72 a 37.00 ms
   frente a 36.14 a 40.52 ms. Una petición detenida por el límite de pasos tardó en torno a un uno
-  por ciento más, 525.09 a 529.08 ms frente a 519.88 a 522.57 ms; el código fuente del intérprete es
-  el mismo, y la causa no se investigó.
-- **El programa es un 0.5 por ciento mayor:** 2,406,480 bytes frente a 2,395,616 de la compilación
+  por ciento más, 525.09 a 529.08 ms frente a 519.88 a 522.57 ms; medido de nuevo con cuatro
+  programas por turnos, una compilación de la 0.1.20 en el checkout es tan lenta como la 0.1.21, y
+  solo el programa que compila `cargo install` es más rápido: el mismo código fuente, otro programa.
+  Qué propiedad de esa compilación es no se determinó.
+- **El programa es un 0.5 por ciento mayor:** 2,407,392 bytes frente a 2,395,616 de la compilación
+- **En un Mac vale lo mismo,** medido por el agente «Rusterpret Debugger» en un Apple M5 Max con
+  batería, 20 pares por turnos sobre `0b3970f`: un arranque de la página con cinco bibliotecas
+  locales hasta la primera respuesta 1068.28 ms frente a 1068.33 ms con la 0.1.20, la primera
+  petición tras un cambio en la hoja 20.21 ms frente a 20.71 ms.
   de la 0.1.20.
 
 ### Verificación de la 0.1.21
 
-`testctl.py full` pasó sobre `3d16721`, en una copia aislada, con el cliente de referencia.
+`testctl.py full` pasó sobre `8f303d8`, en una copia aislada, con el cliente de referencia.
 Ejecutado, las diecisiete áreas: formato y lint del programa, del paquete de fuzzing y del invitado,
-las 307 pruebas con 6 ignoradas, la página del playground, la comprobación con el SDK de TypeScript
+las 309 pruebas con 6 ignoradas, la página del playground, la comprobación con el SDK de TypeScript
 1.32.2, las pruebas con la biblioteca estándar de `aarch64-apple-darwin`, de las que se omiten dos
-como antes, la pasada aleatoria profunda con la semilla 1797519287 durante 20.000 rondas, 181 s de
+como antes, la pasada aleatoria profunda con la semilla 1797527510 durante 20.000 rondas, 181 s de
 fuzzing para cada uno de los cuatro objetivos, sin hallar nada en el presupuesto en ninguno, el
 arranque en frío con 4 pruebas en 538 s y el paquete. Tomado de una pasada anterior: nada. Omitido:
 Miri y Loom, que no tienen nada que comprobar. Incompleto: nada. No hay ninguna planificación
-configurada. El arranque en frío pasó además solo sobre `a7db76f`, `7545975`, `1af4d44` y `52dc7f1`,
-antes de cada push que tocaba el camino hacia cargo. Los comandos del README corrieron sobre la
-compilación de release de `1b94b9c`, cuyo programa es el de `3d16721`.
+configurada. El arranque en frío pasó además solo sobre `a7db76f`, `7545975`, `1af4d44`, `52dc7f1`,
+`bbd8b4e` y `8f303d8`, antes de cada push que tocaba el camino hacia cargo. Los comandos del README
+corrieron sobre la compilación de release de `8f303d8`.
 
-La matriz corrió también con el Mac como objetivo, interpretada en Linux, en las pruebas con la
-biblioteca estándar de `aarch64-apple-darwin`; el caso con una biblioteca para macOS responde allí
-con esa biblioteca. En un Mac en sí la 0.1.21 todavía no ha corrido, y la revisión independiente no
-ha terminado; ambas se añaden aquí cuando lo estén.
+Después de esa pasada solo cambiaron documentos; `quick` pasó sobre el estado final con 309 pruebas.
+
+Un agente del equipo que no escribió el código comprobó el candidato `32dc70b` junto a `cargo run`:
+20 formas de una biblioteca que no se compila, entre ellas una con script de compilación, `links`,
+una macro procedimental, `[patch]`, `[replace]`, una tabla de workspace, `[lints]` y un manifiesto
+de 17 MiB, 24 variantes de un lockfile, un lockfile que es un enlace, un enlace duro o una carpeta,
+y un manifiesto que cambia mientras se lee, con 25 peticiones por vía. No encontró ningún valor
+equivocado sin una palabra, ningún programa nativo ni nada escrito fuera. Encontró que una
+biblioteca para otro objetivo bajo un nombre con punto no se rechazaba detrás de la interfaz, lo
+cual está corregido, y cinco mutaciones que ninguna prueba ponía en rojo. Una de ellas está en rojo
+desde entonces (una entrada de un lockfile que no puede leerse). Cuatro no las fija ninguna prueba:
+el plan se consulta por nombre y versión, donde cargo rechaza el caso por sí mismo; las palabras de
+un fallo después de que cargo escribiera un lockfile; la lectura del manifiesto de una biblioteca
+que no se compila a través del archivo ligado, un segundo muro que solo cuenta en una carrera; y un
+fallo de cargo que deja el lockfile como estaba. La revisión no comprobó un lockfile de versión 1.
+Las dos correcciones hechas después, ambas para el nombre con punto, no las volvió a comprobar ese
+agente; la primera la leyó el coordinador.
+
+En un Mac con Apple Silicon, el agente «Rusterpret Debugger» corrió el estado `0b3970f` sin nombrar
+un objetivo: de sus 312 pruebas 259 pasaron, ninguna falló, 3 se ignoraron y 50 se omitieron por las
+reglas de la máquina de la comprobación (`research/2026-12-17-0.1.21/mac-0b3970f/`). Un proyecto con
+una biblioteca para Windows y otro con una para Linux respondieron como `cargo run` en tres estados
+del lockfile cada uno, con el lockfile de cargo byte por byte, y el caso de la matriz con una
+biblioteca para macOS respondió con esa biblioteca, con y sin la interfaz. A ese estado le faltaban
+tres pruebas de la matriz por un error descrito abajo, y el cambio posterior, el nombre con punto
+rechazado antes de leer su manifiesto, no ha corrido en un Mac; la etiqueta tampoco.
 
 ### Errores cometidos en la 0.1.21 y lo que enseñaron
 
@@ -170,6 +202,19 @@ ha terminado; ambas se añaden aquí cuando lo estén.
   desechó una vez una comparación de una prueba antigua y una nueva bajo carga: el árbol de trabajo
   de la prueba antigua preparó su biblioteca estándar durante las rondas y corrió cuando la carga ya
   había terminado.
+- **Desde la 0.1.19 tres pruebas habrían pasado en un Mac sin comprobar su parte de procesos.**
+  Buscan los procesos que deja un servidor a través de `/proc`, no encontraron ninguno donde no hay
+  `/proc`, y lo tomaron por «no queda ninguno». Ninguna ejecución publicada en un Mac las contó como
+  superadas, porque el agente que comprueba las había omitido por otro motivo; un desarrollador que
+  las ejecutara en un Mac habría visto verde sin prueba. Lo encontró ese agente al leer sus
+  exclusiones contra las pruebas. Ahora una comprobación así falla en voz alta donde no puede mirar,
+  y una parte de una prueba que no corre en una plataforma lo dice.
+- **Una edición de las pruebas recortó tres pruebas, y una pasada completa pasó sin ellas.** La
+  prueba de las comprobaciones se sustituyó entre dos nombres del archivo, y tres pruebas de la
+  matriz estaban entre ellos. `full` pasó con 306 pruebas donde se esperaban 309, y la ejecución en
+  un Mac corrió ese estado. Se vio al leer el número del informe contra el esperado. Las tres han
+  vuelto, y los nombres de las pruebas de cada estado anterior se pusieron junto a los del final: no
+  falta ninguno. Un número esperado se anota antes de la pasada, no se lee de ella.
 
 ## 0.1.20 (2026-12-17)
 
