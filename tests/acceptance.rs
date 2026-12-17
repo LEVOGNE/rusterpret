@@ -23897,6 +23897,7 @@ fn a_library_named_for_another_target_passes_the_checks_of_one_that_is_built() {
         ("dot-pipe", ".w"),
         ("link-to-dot", "w"),
         ("dot-link-nowhere", ".w"),
+        ("dot-over-parent", "a/../.w"),
     ];
     let mut seen = Vec::new();
     for (case, path) in forms {
@@ -23920,7 +23921,9 @@ fn a_library_named_for_another_target_passes_the_checks_of_one_that_is_built() {
                 Live::put(&project.site.join("Cargo.toml"), manifest.as_bytes());
                 let within = project.site.join("w");
                 match case {
-                    "dot" => fs::rename(&within, project.site.join(".w")).expect("the dot name"),
+                    "dot" | "dot-over-parent" => {
+                        fs::rename(&within, project.site.join(".w")).expect("the dot name")
+                    }
                     "link" => {
                         fs::rename(&within, project.site.join("v")).expect("the library moved");
                         symlink("v", &within).expect("a link inside");
@@ -24008,6 +24011,8 @@ fn a_library_named_for_another_target_passes_the_checks_of_one_that_is_built() {
         ("dot-pipe interface", 501),
         ("link-to-dot interface", 501),
         ("dot-link-nowhere interface", 501),
+        ("dot-over-parent plain", 200),
+        ("dot-over-parent interface", 501),
     ] {
         assert!(
             seen.contains(&format!("{case}: ({status},")),
@@ -24018,6 +24023,21 @@ fn a_library_named_for_another_target_passes_the_checks_of_one_that_is_built() {
         seen.contains(
             "dot-pipe interface: (501, \"a local library lies below a name that starts with a dot"
         ),
+        "{seen}"
+    );
+    for case in ["dot-over-parent", "dot-link-nowhere"] {
+        assert!(
+            seen.contains(&format!(
+                "{case} interface: (501, \"a local library lies below a name that starts with a dot"
+            )),
+            "{seen}"
+        );
+    }
+    assert!(
+        seen.contains("link-to-dot interface: (501, \"a local library reached through a link")
+            || seen.contains(
+                "link-to-dot interface: (501, \"a local library lies below a name that starts with a dot"
+            ),
         "{seen}"
     );
     for reason in [

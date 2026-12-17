@@ -1941,6 +1941,12 @@ and a fixed case as well.
 
 A published version can never be replaced. Steps 1 to 6 exist because of that.
 
+Product code that is written after the verdict of the independent review gets a delta round of the
+reviewer before the tag, or at least the coordinator's yes to the diff, which the coordinator has
+read. A permission given for one way does not hold for a rebuild after it (coordinator, 2026-12-17:
+in 0.1.21 the check of a name with a dot moved before the reading of the manifest after the review
+and after the run on the Mac, and nobody but the developer had read those lines at the tag).
+
 ## Roadmap to 1.0.0
 
 The owner's roadmap. Its first version of 2026-11-28 was written against commit `3fe8fda`, shortly
@@ -2815,6 +2821,11 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
     ordinary comparison with a case the machine of the check does not allow keeps the ordinary
     part from running there.
 - **0.1.22: workspaces.** A workspace with members answers 501 until then.
+  Its first points, from the coordinator's reading of the tag of 0.1.21: the check of a name with a
+  dot before the reading takes the path as written and does not resolve it, so a path over a parent
+  (`a/../.w`) is a case of the test of the checks beside the link to a name with a dot and the
+  named pipe as `.w/Cargo.toml`; and the lines that came after the review are named under
+  "Mistakes" of 0.1.22.
 - **Questions about the whole program, found on 2026-12-05.** The delta review asked to go through
   every place that asks the page for a property of the whole program. Besides the allocator,
   corrected in 0.1.17: the entry points `run` and `post` are looked for in the page, which is the
