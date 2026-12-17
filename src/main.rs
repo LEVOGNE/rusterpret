@@ -10785,6 +10785,7 @@ struct Crafter {
 struct Environment;
 
 impl Environment {
+    const WITHHELD: char = '\u{1f}';
     const PLUMBING: [&'static str; 8] = [
         "PATH",
         "LD_LIBRARY_PATH",
@@ -10820,18 +10821,40 @@ impl Environment {
                     Some(given) => seen != Some(given),
                     None => {
                         Self::given(other, name.as_str()).is_some()
+                            || Self::withheld(own, name.as_str())
                             || (seen.is_some() && Self::plumbing(name.as_str()))
                     }
                 }
             })
-            .map(|(name, _)| name.to_string())
+            .map(|(name, _)| match Self::withheld(own, name.as_str()) {
+                true => format!("{}{name}", Self::WITHHELD),
+                false => name.to_string(),
+            })
+    }
+
+    fn withheld(given: &[String], name: &str) -> bool {
+        given.iter().any(|entry| entry == name)
     }
 
     fn plumbing(name: &str) -> bool {
-        Self::PLUMBING.contains(&name)
+        Self::PLUMBING.contains(&name) || name.starts_with(Self::WITHHELD)
     }
 
     fn outcome(place: &str, name: &str) -> (Trouble, String) {
+        if let Some(name) = name.strip_prefix(Self::WITHHELD) {
+            return (
+                Trouble::Unsupported,
+                Frontend::unsupported(
+                    place,
+                    &[Finding {
+                        position: None,
+                        text: format!(
+                            "a question with `env!` or `option_env!` for {name}, which cargo sets for the compiler and a project behind the interface does not get"
+                        ),
+                    }],
+                ),
+            );
+        }
         match Self::plumbing(name) {
             true => (
                 Trouble::Unsupported,
@@ -11044,9 +11067,13 @@ impl Setting {
         Ok((settings, inputs))
     }
 
-    fn key(&self) -> &str {
+    fn key(&self) -> String {
         let value = self.value.as_deref().unwrap_or_default();
-        value.split('=').next().unwrap_or_default()
+        let name = value.split('=').next().unwrap_or_default();
+        match self.name == "--codegen" {
+            true => name.replace('_', "-"),
+            false => name.to_owned(),
+        }
     }
 
     fn standing(&self, asking: bool) -> Standing {
@@ -11054,8 +11081,8 @@ impl Setting {
         let known = |list: &[&str], word: &str| list.contains(&word);
         match name {
             "-Z" if asking && self.value.as_deref() == Some(Self::ASKING) => Standing::Quiet,
-            "--codegen" if known(&Self::TAKEN_CODEGEN, self.key()) => Standing::Taken,
-            "--codegen" if known(&Self::QUIET_CODEGEN, self.key()) => Standing::Quiet,
+            "--codegen" if known(&Self::TAKEN_CODEGEN, &self.key()) => Standing::Taken,
+            "--codegen" if known(&Self::QUIET_CODEGEN, &self.key()) => Standing::Quiet,
             "-Z" if known(
                 &Self::QUIET_UNSTABLE,
                 self.value.as_deref().unwrap_or_default(),
@@ -11209,10 +11236,13 @@ impl Shim {
             let (Some(name), Some(text)) = (name.to_str(), value.to_str()) else {
                 return Err(io::Error::other("a variable of cargo that is not UTF-8"));
             };
-            if name.starts_with(Self::OWN) || (self.bare && !Self::spoken(name)) {
+            if name.starts_with(Self::OWN) {
                 continue;
             }
-            environment.push(format!("{name}={text}"));
+            match self.bare && !Self::spoken(name) {
+                true => environment.push(name.to_owned()),
+                false => environment.push(format!("{name}={text}")),
+            }
         }
         environment.sort();
         let record = Record {
@@ -12870,6 +12900,23 @@ impl Crates {
         "CARGO_BUILD_RUSTFLAGS",
     ];
     const ENCODED: &'static str = "CARGO_ENCODED_RUSTFLAGS";
+    const READ: [&'static str; 2] = ["RUSTFLAGS", "RUSTC_BOOTSTRAP"];
+    const HANDED: [&'static str; 14] = [
+        "CARGO_HOME",
+        "CARGO_TARGET_DIR",
+        "CARGO_MANIFEST_DIR",
+        "CARGO_MANIFEST_PATH",
+        "CARGO_PKG_*",
+        "CARGO_CRATE_NAME",
+        "CARGO_BIN_NAME",
+        "CARGO_BIN_EXE_*",
+        "CARGO_PRIMARY_PACKAGE",
+        "CARGO_TARGET_TMPDIR",
+        "CARGO_MAKEFLAGS",
+        "CARGO_CFG_*",
+        "CARGO_FEATURE_*",
+        "CARGO_DEP_*",
+    ];
     const ENVIRONMENT: &'static str =
         "a configuration of cargo sets `[env]`, which a project behind the interface does not get";
     const ACCEPTED: [&'static str; 8] = [
@@ -13718,7 +13765,7 @@ impl Crates {
         settings
             .iter()
             .find(|setting| match setting.name.as_str() {
-                "--codegen" => !Self::ACCEPTED_CODEGEN.contains(&setting.key()),
+                "--codegen" => !Self::ACCEPTED_CODEGEN.contains(&setting.key().as_str()),
                 name => !Self::ACCEPTED.contains(&name),
             })
             .map(Setting::shown)
@@ -13754,7 +13801,22 @@ impl Crates {
             .filter(|(_, value)| !value.trim().is_empty())
             .collect();
         names.sort();
-        for (name, value) in &names {
+        for (name, _) in names.iter().filter(|_| self.bare) {
+            let own = Self::HANDED
+                .iter()
+                .any(|known| match known.strip_suffix('*') {
+                    Some(start) => name.starts_with(start),
+                    None => name == known,
+                });
+            let read = name.starts_with("CARGO_") || Self::READ.contains(&name.as_str());
+            if read && !own {
+                findings.push(format!(
+                    "{} sets {name}, and while the interface for programs is on cargo runs without the environment of the server, so what cargo run reads from this variable is not applied",
+                    Self::SERVER
+                ));
+            }
+        }
+        for (name, value) in names.iter().filter(|_| !self.bare) {
             let targeted = name.starts_with("CARGO_TARGET_") && name.ends_with("_RUSTFLAGS");
             if Self::FLAGS.contains(&name.as_str()) || targeted {
                 let separator = match name == Self::ENCODED {
@@ -14922,7 +14984,7 @@ impl Taken {
 
     fn profiled(setting: &Setting) -> bool {
         setting.name == "-O"
-            || (setting.name == "--codegen" && Self::PROFILED.contains(&setting.key()))
+            || (setting.name == "--codegen" && Self::PROFILED.contains(&setting.key().as_str()))
     }
 
     fn stated(&self, key: &str) -> Option<&str> {

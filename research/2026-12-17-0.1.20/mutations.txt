@@ -35,3 +35,17 @@ Seen red on the way, before the correction that the commit carries:
    request of the coordinator:
    while_the_interface_is_on_any_env_of_a_configuration_refuses_the_project_with_one_answer FAILED
    in the case `unset`, where the page asks for another name and answered 200 with "None 1".
+
+After the independent review of ac2c7d2, each built and run against its test:
+9. Shim::record, the names of the variables a project behind the interface does not get are not
+   recorded: a_variable_cargo_sets_for_the_compiler_answers_as_cargo_run_or_is_refused_with_its_name
+   FAILED.
+10. Crates::flagged, the variables of the environment that cargo reads are not refused behind the
+   interface: a_setting_of_cargo_in_the_environment_of_the_server_acts_as_cargo_run_or_is_refused_with_its_name
+   and while_the_interface_is_on_a_setting_of_cargo_from_the_environment_is_refused_with_its_name
+   FAILED.
+11. Taken::stated without `.rev()`, the first of two settings holds:
+   of_a_setting_of_the_compiler_given_twice_the_last_one_holds_as_for_cargo_run FAILED. The review
+   found this mutation green before the test was there.
+12. Setting::key, a name of `-C` with an underscore is not taken for the one with a hyphen: the same
+   test FAILED.
