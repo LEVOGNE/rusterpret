@@ -11602,6 +11602,10 @@ impl Project {
     }
 
     fn serve(&self, options: &[&str], settings: &[(&str, &str)]) -> Live {
+        self.served(options, settings, &[])
+    }
+
+    fn served(&self, options: &[&str], settings: &[(&str, &str)], unset: &[&str]) -> Live {
         let mut command = Live::server();
         command
             .current_dir(&self.site)
@@ -11611,6 +11615,9 @@ impl Project {
             .env("HOME", &self.directory)
             .env(Self::MARKED, &self.mark)
             .envs(settings.iter().copied());
+        for name in unset {
+            command.env_remove(name);
+        }
         Live::launch(command, self.directory.clone(), self.site.join("index.rs"))
     }
 
@@ -15959,12 +15966,13 @@ impl Shared {
             "--sysroot",
             "--cap-lints",
         ];
-        const LEFT_OUT: [&str; 6] = [
+        const LEFT_OUT: [&str; 7] = [
             "metadata=",
             "extra-filename=",
             "incremental=",
             "linker=",
             "strip=",
+            "debuginfo=",
             "split-debuginfo=",
         ];
         const REPORTING: [&str; 3] = [
@@ -19182,8 +19190,7 @@ fn a_feature_of_cargo_that_cargo_has_stabilized_is_accepted_as_natively() {
 }
 
 #[test]
-fn a_question_for_the_environment_cargo_gives_a_package_is_refused_in_a_page_and_in_a_local_library()
- {
+fn the_environment_cargo_gives_a_package_reaches_a_page_and_a_local_library_as_natively() {
     for (name, options) in [
         ("local-asked", &[][..]),
         ("local-asked-interface", &["--api"][..]),
@@ -19217,37 +19224,17 @@ fn a_question_for_the_environment_cargo_gives_a_package_is_refused_in_a_page_and
             ),
         ] {
             fs::write(project.site.join(file), content).expect("the question for the environment");
-            let target = project
-                .directory
-                .join(format!("native-{asked}-{}", content.len()));
             assert_eq!(
-                Project::succeeded(project.cargo(&[
-                    "run",
-                    "--locked",
-                    "--offline",
-                    "-q",
-                    "--target-dir",
-                    target.to_str().expect("native target"),
-                ])),
+                project.native(),
                 native,
                 "{name} {asked}: as Cargo compiles it"
             );
             let reply = live.get("/");
             assert_eq!(
-                (reply.status, reply.header("x-rusterpret-error")),
-                (501, "unsupported"),
-                "{name} {asked}: {}",
-                reply.body
-            );
-            assert!(
-                reply
-                    .body
-                    .contains(&format!("for {asked}, which cargo sets"))
-                    && reply
-                        .body
-                        .contains("The environment cargo gives a package is not supported yet"),
-                "{name} {asked}: {}",
-                reply.body
+                (reply.status, reply.body.as_str()),
+                (200, native),
+                "{name} {asked}\n{}",
+                live.told()
             );
             fs::write(project.site.join(file), Local::origin(file)).expect("the file restored");
         }
@@ -19751,9 +19738,9 @@ fn panic_abort_in_the_profile_is_refused_for_a_page_and_for_a_local_library() {
             reply.body
         );
         assert!(
-            reply
-                .body
-                .contains("the profile sets panic = \"abort\", which is not supported yet"),
+            reply.body.contains(
+                "the settings of the compiler ask for panic = \"abort\", which is not supported yet"
+            ),
             "{name}: {}",
             reply.body
         );
@@ -19761,7 +19748,7 @@ fn panic_abort_in_the_profile_is_refused_for_a_page_and_for_a_local_library() {
 }
 
 #[test]
-fn a_variable_from_env_of_the_configuration_of_cargo_is_refused_without_the_interface_and_absent_with_it()
+fn a_variable_from_env_of_the_configuration_of_cargo_reaches_the_code_without_the_interface_and_is_absent_with_it()
  {
     let page = "pub fn run() -> String {\n    format!(\"{:?} {}\", option_env!(\"GREETING\"), mylib::value())\n}\n";
     let library = Local::origin(Local::LIBRARY).replace(
@@ -19769,7 +19756,7 @@ fn a_variable_from_env_of_the_configuration_of_cargo_is_refused_without_the_inte
         "Counter { start: 0 }.next() + option_env!(\"GREETING\").map_or(0, |text| text.len() as i32)",
     );
     assert_ne!(library, Local::origin(Local::LIBRARY));
-    for (name, options, refused) in [
+    for (name, options, given) in [
         ("local-config-env", &[][..], true),
         ("local-config-env-interface", &["--api"][..], false),
     ] {
@@ -19799,20 +19786,13 @@ fn a_variable_from_env_of_the_configuration_of_cargo_is_refused_without_the_inte
                     .expect("the page restored");
             }
             let reply = live.get("/");
-            match refused {
-                true => {
-                    assert_eq!(
-                        (reply.status, reply.header("x-rusterpret-error")),
-                        (501, "unsupported"),
-                        "{name} {file}: {}",
-                        reply.body
-                    );
-                    assert!(
-                        reply.body.contains("for GREETING, which cargo sets"),
-                        "{name} {file}: {}",
-                        reply.body
-                    );
-                }
+            match given {
+                true => assert_eq!(
+                    (reply.status, reply.body.as_str()),
+                    (200, project.native().as_str()),
+                    "{name} {file}: without the interface [env] applies as natively\n{}",
+                    live.told()
+                ),
                 false => assert_eq!(
                     (reply.status, reply.body.as_str()),
                     (200, absent),
@@ -20074,7 +20054,7 @@ fn a_diagnostic_of_an_outer_library_goes_when_only_the_inner_library_is_correcte
 }
 
 #[test]
-fn a_library_compiled_before_a_name_came_into_env_of_the_configuration_is_not_taken_over() {
+fn a_library_compiled_before_a_name_came_into_env_of_the_configuration_is_compiled_again_with_it() {
     let project = Local::project("local-env-later");
     let library = Local::origin(Local::LIBRARY).replace(
         "Counter { start: 0 }.next()",
@@ -20094,19 +20074,24 @@ fn a_library_compiled_before_a_name_came_into_env_of_the_configuration_is_not_ta
         &project.site.join(".cargo/config.toml"),
         b"[env]\nGREETING = \"hallo\"\n",
     );
-    assert_eq!(project.native(), "6", "natively the name is set now");
+    let native = project.native();
+    assert_eq!(native, "6", "natively the name is set now");
     let after = live.get("/");
     assert_eq!(
-        (after.status, after.header("x-rusterpret-error")),
-        (501, "unsupported"),
-        "the library was compiled before the configuration set the name\n{}\n{}",
-        after.body,
+        (after.status, after.body.as_str()),
+        (200, native.as_str()),
+        "the library was compiled before the configuration set the name\n{}",
         live.told()
     );
-    assert!(
-        after.body.contains("for GREETING, which cargo sets"),
-        "{}",
-        after.body
+    fs::remove_file(project.site.join(".cargo/config.toml")).expect("the configuration removed");
+    let native = project.native();
+    assert_eq!(native, "1", "natively the name is gone again");
+    let gone = live.get("/");
+    assert_eq!(
+        (gone.status, gone.body.as_str()),
+        (200, native.as_str()),
+        "the library was compiled while the configuration set the name\n{}",
+        live.told()
     );
 }
 
@@ -20247,6 +20232,17 @@ fn a_global_allocator_in_a_local_library_or_a_crate_from_crates_io_runs_as_nativ
 struct Listed;
 
 impl Listed {
+    const BUILD: [&'static str; 8] = [
+        "PATH",
+        "LD_LIBRARY_PATH",
+        "DYLD_LIBRARY_PATH",
+        "DYLD_FALLBACK_LIBRARY_PATH",
+        "CARGO_MAKEFLAGS",
+        "MAKEFLAGS",
+        "MFLAGS",
+        "CARGO_TARGET_DIR",
+    ];
+
     fn names(told: &str) -> Vec<String> {
         let mut names = Vec::new();
         for line in told.lines() {
@@ -20283,7 +20279,7 @@ impl Listed {
 }
 
 #[test]
-fn every_variable_cargo_sets_for_a_library_unit_is_refused_when_a_page_asks_for_it() {
+fn every_variable_cargo_sets_for_a_unit_reaches_the_page_as_natively_or_is_refused_by_name() {
     let project = Local::project("environment-listed");
     let target = project.directory.join("listed").display().to_string();
     let output = project.cargo(&[
@@ -20309,26 +20305,53 @@ fn every_variable_cargo_sets_for_a_library_unit_is_refused_when_a_page_asks_for_
     }
     let jobserver = "CARGO_MAKEFLAGS";
     names.push(String::from(jobserver));
+    let (built, handed): (Vec<String>, Vec<String>) = names
+        .into_iter()
+        .partition(|name| Listed::BUILD.contains(&name.as_str()));
+    assert!(
+        built.iter().any(|name| name == "LD_LIBRARY_PATH") && handed.len() > 10,
+        "{built:?} {handed:?}"
+    );
+    let asked: Vec<String> = handed
+        .iter()
+        .map(|name| format!("(\"{name}\", option_env!(\"{name}\"))"))
+        .collect();
+    let page = format!(
+        "pub fn run() -> String {{\n    format!(\"{{:?}}\", [{}])\n}}\n",
+        asked.join(", ")
+    );
+    fs::write(project.site.join("index.rs"), page).expect("the page that asks for all of them");
+    let native = project.native();
     let live = project.serve(&[], &[]);
-    for name in &names {
-        let page = format!(
-            "pub fn run() -> String {{\n    format!(\"{{:?}}\", option_env!(\"{name}\"))\n}}\n"
-        );
-        fs::write(project.site.join("index.rs"), page).expect("the page that asks");
-        let reply = live.get("/");
-        assert_eq!(
-            (reply.status, reply.header("x-rusterpret-error")),
-            (501, "unsupported"),
-            "{name}: the jobserver of cargo sets {jobserver}, cargo check -vv shows the others\n{}",
-            reply.body
-        );
-        assert!(
-            reply
-                .body
-                .contains(&format!("for {name}, which cargo sets")),
-            "{name}: {}",
-            reply.body
-        );
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.body.as_str()),
+        (200, native.as_str()),
+        "every variable cargo gives the unit and the build does not set for itself\n{}",
+        live.told()
+    );
+    let bare = project.served(&[], &[], &["LD_LIBRARY_PATH"]);
+    for (shell, live) in [("as inherited", &live), ("without LD_LIBRARY_PATH", &bare)] {
+        for name in &built {
+            let page = format!(
+                "pub fn run() -> String {{\n    format!(\"{{:?}} {shell}\", option_env!(\"{name}\"))\n}}\n"
+            );
+            fs::write(project.site.join("index.rs"), page).expect("the page that asks");
+            let reply = live.get("/");
+            assert_eq!(
+                (reply.status, reply.header("x-rusterpret-error")),
+                (501, "unsupported"),
+                "{name}, the server started {shell}: the jobserver of cargo sets {jobserver}, cargo check -vv shows the others\n{}",
+                reply.body
+            );
+            assert!(
+                reply.body.contains(&format!(
+                    "for {name}, which cargo and the toolchain set for the build itself"
+                )),
+                "{name}: {}",
+                reply.body
+            );
+        }
     }
 }
 
@@ -21688,4 +21711,70 @@ fn what_is_refused_in_a_crate_is_found_again_after_a_change_and_the_check_of_a_c
             reply.body
         );
     }
+}
+
+#[test]
+fn a_library_that_asks_for_a_variable_its_package_sets_otherwise_gets_the_value_cargo_gives_it() {
+    let project = Local::project("calls-apart");
+    Live::put(
+        &project.site.join(Local::LIBRARY),
+        format!(
+            "{}\npub fn name() -> &'static str {{\n    env!(\"CARGO_PKG_NAME\")\n}}\n",
+            Local::origin(Local::LIBRARY)
+        )
+        .as_bytes(),
+    );
+    Live::put(
+        &project.site.join("index.rs"),
+        b"pub fn run() -> String {\n    format!(\"{} {} {}\", env!(\"CARGO_PKG_NAME\"), mylib::name(), mylib::value())\n}\n",
+    );
+    let native = project.native();
+    assert_eq!(native, "local-page mylib 1", "natively");
+    let live = project.serve(&[], &[]);
+    for round in 0..2 {
+        let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.body.as_str()),
+            (200, native.as_str()),
+            "round {round}: the library is compiled in a process of its own with its environment\n{}",
+            live.told()
+        );
+        Live::put(
+            &project.site.join("index.rs"),
+            format!(
+                "pub fn run() -> String {{\n    format!(\"{{}} {{}} {{}}\", env!(\"CARGO_PKG_NAME\"), mylib::name(), mylib::value())\n}}\n{}",
+                "\n".repeat(round + 1)
+            )
+            .as_bytes(),
+        );
+    }
+}
+
+#[test]
+fn the_folder_of_the_manifest_a_page_and_a_library_ask_for_is_the_served_folder_not_the_copy_for_cargo()
+ {
+    let project = Local::project("calls-manifest-folder");
+    Live::put(
+        &project.site.join(Local::LIBRARY),
+        format!(
+            "{}\npub fn folder() -> &'static str {{\n    env!(\"CARGO_MANIFEST_DIR\")\n}}\n",
+            Local::origin(Local::LIBRARY)
+        )
+        .as_bytes(),
+    );
+    Live::put(
+        &project.site.join("index.rs"),
+        b"pub fn run() -> String {\n    format!(\"{} {}\", env!(\"CARGO_MANIFEST_DIR\"), mylib::folder())\n}\n",
+    );
+    let native = project.native();
+    let site = project.site.display().to_string();
+    assert_eq!(native, format!("{site} {site}/mylib"), "natively");
+    let live = project.serve(&[], &[]);
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.body.as_str()),
+        (200, native.as_str()),
+        "{}",
+        live.told()
+    );
 }

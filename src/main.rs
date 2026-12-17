@@ -11083,6 +11083,7 @@ impl Setting {
 struct Shim {
     folder: PathBuf,
     copy: PathBuf,
+    owned: Vec<PathBuf>,
     library: OsString,
     bare: bool,
 }
@@ -11092,6 +11093,7 @@ impl Shim {
     const LIBRARY: &'static str = "RUSTERPRET_CALLS_LIBRARY";
     const BARE: &'static str = "RUSTERPRET_CALLS_BARE";
     const COPY: &'static str = "RUSTERPRET_CALLS_COPY";
+    const OWNED: &'static str = "RUSTERPRET_CALLS_OWNED";
     const OWN: &'static str = "RUSTERPRET_CALLS";
     const BASE: &'static str = "base";
     const RECORDS: &'static str = "records";
@@ -11114,6 +11116,9 @@ impl Shim {
         Some(Shim {
             folder,
             copy: PathBuf::from(std::env::var_os(Self::COPY)?),
+            owned: std::env::var_os(Self::OWNED)
+                .map(|owned| std::env::split_paths(&owned).collect())
+                .unwrap_or_default(),
             library,
             bare: std::env::var_os(Self::BARE).is_some(),
         })
@@ -11230,8 +11235,10 @@ impl Shim {
                 Err(_) => return self.refuse("an argument of the compiler that is not UTF-8"),
             }
         }
-        let member = std::env::var_os(Taken::PLACED)
-            .is_some_and(|placed| Path::new(&placed).starts_with(&self.copy));
+        let member = std::env::var_os(Taken::PLACED).is_some_and(|placed| {
+            let placed = Path::new(&placed);
+            placed.starts_with(&self.copy) || self.owned.iter().any(|own| own == placed)
+        });
         if words.is_empty() {
             return self.refuse("a call without a compiler");
         }
@@ -13584,6 +13591,13 @@ impl Crates {
             .env(Shim::LIBRARY, &self.library);
         if self.bare {
             command.env(Shim::BARE, "1");
+        } else {
+            let owned = self.owned.lock().unwrap_or_else(PoisonError::into_inner);
+            let folders = owned.iter().filter_map(|manifest| manifest.parent());
+            command.env(
+                Shim::OWNED,
+                std::env::join_paths(folders).map_err(io::Error::other)?,
+            );
         }
         let untargeted = place.join(Self::UNTARGETED);
         fs::create_dir_all(&untargeted)?;
@@ -13657,16 +13671,6 @@ impl Crates {
                 );
                 (Trouble::Compiler, report)
             })
-    }
-
-    fn environment(settings: &Json) -> Vec<String> {
-        settings
-            .get("env")
-            .and_then(Json::members)
-            .unwrap_or_default()
-            .iter()
-            .map(|(name, _)| name.clone())
-            .collect()
     }
 
     fn set(value: Option<&Json>) -> bool {
@@ -14603,8 +14607,13 @@ impl Crates {
             Err((trouble, report)) => return failed(trouble, report),
         };
         drop(plan);
-        let folders: Vec<PathBuf> = std::iter::once(inner.clone())
-            .chain(graph.owned.iter().map(|own| inner.join(&own.relative)))
+        let folders: Vec<[PathBuf; 2]> = std::iter::once([inner.clone(), inner.clone()])
+            .chain(
+                graph
+                    .owned
+                    .iter()
+                    .map(|own| [inner.join(&own.relative), ground.join(&own.relative)]),
+            )
             .collect();
         let own: Vec<&str> = std::iter::once(page.id.as_str())
             .chain(graph.owned.iter().map(|own| own.id.as_str()))
@@ -14613,7 +14622,10 @@ impl Crates {
             Ok(checked) => checked,
             Err((trouble, report)) => return failed(trouble, report),
         };
-        if !folders.iter().all(|folder| checked.recorded(folder)) {
+        if !folders
+            .iter()
+            .all(|places| places.iter().any(|folder| checked.recorded(folder)))
+        {
             checked.cleared(&own, &place);
             checked = match self.checked(root, &place, &copied, &shown, &page.id, serial) {
                 Ok(checked) => checked,
@@ -14645,8 +14657,10 @@ impl Crates {
                 origin.relative.join(&origin.library).display().to_string(),
             ));
         }
-        let recorded = |folder: &Path| {
-            let mut found = checked.of(folder);
+        let recorded = |places: &[PathBuf; 2]| {
+            let mut found = checked
+                .of(&places[0])
+                .chain(checked.of(&places[1]).filter(|_| places[0] != places[1]));
             match (found.next(), found.next()) {
                 (Some(record), None) => Ok(record),
                 (None, _) => Err((
@@ -14664,15 +14678,15 @@ impl Crates {
             }
         };
         let (from, to) = (inner.display().to_string(), root.display().to_string());
-        let paged = recorded(&inner)
+        let paged = recorded(&folders[0])
             .and_then(|record| Taken::of(record, &sources, &self.library, (&from, &to)));
         let (edition, options, environment) = match paged {
             Ok(taken) => (taken.edition.clone(), taken.paged(), taken.environment),
             Err((trouble, report)) => return failed(trouble, report),
         };
         let mut unordered = Vec::new();
-        for (own, (_, source)) in graph.owned.iter().zip(&sources) {
-            let taken = recorded(&inner.join(&own.relative))
+        for ((own, (_, source)), places) in graph.owned.iter().zip(&sources).zip(&folders[1..]) {
+            let taken = recorded(places)
                 .and_then(|record| Taken::of(record, &sources, &self.library, (&from, &to)));
             match taken {
                 Ok(taken) => unordered.push(Local {
@@ -14921,7 +14935,6 @@ impl Taken {
             String::from("--crate-name"),
             self.crate_name.clone(),
             format!("--edition={}", self.edition),
-            String::from(Crates::ALLOWED[0]),
         ];
         arguments.extend(
             self.settings
