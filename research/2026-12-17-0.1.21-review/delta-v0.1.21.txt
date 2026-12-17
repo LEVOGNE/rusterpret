@@ -1,0 +1,48 @@
+PROBE g control natively: true "1" ""
+PROBE g control plain: served 200 [] "1" reason ""; again 200; 1150 ms; panicked false; agree or refused
+PROBE g control interface: served 200 [] "1" reason ""; again 200; 990 ms; panicked false; agree or refused
+PROBE g dot natively: true "1" ""
+PROBE g dot plain: served 200 [] "1" reason ""; again 200; 908 ms; panicked false; agree or refused
+PROBE g dot interface: served 501 [unsupported] "rusterpret: the project asks for what this version does not " reason "a local library lies below a name that starts with a dot, which the interface for programs does not reach"; again 501; 44 ms; panicked false; agree or refused
+PROBE g link-to-dot natively: true "1" ""
+PROBE g link-to-dot plain: served 501 [unsupported] "rusterpret: the project asks for what this version does not " reason "a local library reached through a link is not supported yet"; again 501; 44 ms; panicked false; agree or refused
+PROBE g link-to-dot interface: served 501 [unsupported] "rusterpret: the project asks for what this version does not " reason "a local library reached through a link is not supported yet"; again 501; 42 ms; panicked false; agree or refused
+PROBE g link-in-the-way-to-dot natively: true "1" ""
+PROBE g link-in-the-way-to-dot plain: served 501 [unsupported] "rusterpret: the project asks for what this version does not " reason "a local library reached through a link is not supported yet"; again 501; 43 ms; panicked false; agree or refused
+PROBE g link-in-the-way-to-dot interface: served 501 [unsupported] "rusterpret: the project asks for what this version does not " reason "a local library reached through a link is not supported yet"; again 501; 42 ms; panicked false; agree or refused
+PROBE g dotdot natively: true "1" ""
+PROBE g dotdot plain: served 200 [] "1" reason ""; again 200; 1013 ms; panicked false; agree or refused
+PROBE g dotdot interface: served 501 [unsupported] "rusterpret: the project asks for what this version does not " reason "a local library lies below a name that starts with a dot, which the interface for programs does not reach"; again 501; 43 ms; panicked false; agree or refused
+PROBE g dot-pipe natively: false "not run: cargo would wait at the pipe" ""
+PROBE g dot-pipe plain: served 501 [unsupported] "rusterpret: the project asks for what this version does not " reason "the Cargo.toml of a path dependency is not a regular file"; again 501; 41 ms; panicked false; agree or refused
+PROBE g dot-pipe interface: served 501 [unsupported] "rusterpret: the project asks for what this version does not " reason "a local library lies below a name that starts with a dot, which the interface for programs does not reach"; again 501; 42 ms; panicked false; agree or refused
+PROBE g nested-dot natively: true "1" ""
+PROBE g nested-dot plain: served 200 [] "1" reason ""; again 200; 1017 ms; panicked false; agree or refused
+PROBE g nested-dot interface: served 501 [unsupported] "rusterpret: the project asks for what this version does not " reason "a local library lies below a name that starts with a dot, which the interface for programs does not reach"; again 501; 43 ms; panicked false; agree or refused
+PROBE g dot-below natively: true "1" ""
+PROBE g dot-below plain: served 200 [] "1" reason ""; again 200; 944 ms; panicked false; agree or refused
+PROBE g dot-below interface: served 501 [unsupported] "rusterpret: the project asks for what this version does not " reason "a local library lies below a name that starts with a dot, which the interface for programs does not reach"; again 501; 43 ms; panicked false; agree or refused
+PROBE g dot-inside-the-name natively: true "1" ""
+PROBE g dot-inside-the-name plain: served 200 [] "1" reason ""; again 200; 961 ms; panicked false; agree or refused
+PROBE g dot-inside-the-name interface: served 200 [] "1" reason ""; again 200; 927 ms; panicked false; agree or refused
+PROBE g built-dot natively: true "1" "warning: unused dependency `w` |   --> Cargo.toml:12:1 |    | | 12 | w = { path = \".w\" } |    | ^ |    | |    = note: `cargo::unused_dependencies` is set to `wa"
+PROBE g built-dot plain: served 200 [] "1" reason ""; again 200; 996 ms; panicked false; agree or refused
+PROBE g built-dot interface: served 501 [unsupported] "rusterpret: the project asks for what this version does not " reason "a local library lies below a name that starts with a dot, which the interface for programs does not reach"; again 501; 43 ms; panicked false; agree or refused
+PROBE g through-a natively: true "1" ""
+PROBE g through-a plain: served 200 [] "1" reason ""; again 200; 949 ms; panicked false; agree or refused
+PROBE g through-a interface: served 501 [unsupported] "rusterpret: the project asks for what this version does not " reason "a local library lies below a name that starts with a dot, which the interface for programs does not reach"; again 501; 43 ms; panicked false; agree or refused
+PROBE g through-w natively: true "1" ""
+PROBE g through-w plain: served 200 [] "1" reason ""; again 200; 1597 ms; panicked false; agree or refused
+PROBE g through-w interface: served 501 [unsupported] "rusterpret: the project asks for what this version does not " reason "a local library lies below a name that starts with a dot, which the interface for programs does not reach"; again 501; 53 ms; panicked false; agree or refused
+PROBE g absolute-dot natively: true "1" ""
+PROBE g absolute-dot plain: served 200 [] "1" reason ""; again 200; 899 ms; panicked false; agree or refused
+PROBE g absolute-dot interface: served 501 [unsupported] "rusterpret: the project asks for what this version does not " reason "a local library is named by an absolute path, and while the interface for programs is on only local libraries "; again 501; 69 ms; panicked false; agree or refused
+PROBE g dot-missing natively: false "" "error: no matching package named `w` found | location searched: <tmp>/rusterpret-2266"
+PROBE g dot-missing plain: served 500 [diagnostic] "rusterpret: /srv/az5-runner/.az5-runner/tmp/6a4ed0d65c4f45a4" reason ""; again 500; 149 ms; panicked false; agree or refused
+PROBE g dot-missing interface: served 501 [unsupported] "rusterpret: the project asks for what this version does not " reason "a local library lies below a name that starts with a dot, which the interface for programs does not reach"; again 501; 54 ms; panicked false; agree or refused
+PROBE g dot-link-to-plain natively: true "1" ""
+PROBE g dot-link-to-plain plain: served 501 [unsupported] "rusterpret: the project asks for what this version does not " reason "a local library reached through a link is not supported yet"; again 501; 502 ms; panicked false; agree or refused
+PROBE g dot-link-to-plain interface: served 501 [unsupported] "rusterpret: the project asks for what this version does not " reason "a local library lies below a name that starts with a dot, which the interface for programs does not reach"; again 501; 50 ms; panicked false; agree or refused
+PROBE g statuses: ["control plain 200", "control interface 200", "dot plain 200", "dot interface 501", "link-to-dot plain 501", "link-to-dot interface 501", "link-in-the-way-to-dot plain 501", "link-in-the-way-to-dot interface 501", "dotdot plain 200", "dotdot interface 501", "dot-pipe plain 501", "dot-pipe interface 501", "nested-dot plain 200", "nested-dot interface 501", "dot-below plain 200", "dot-below interface 501", "dot-inside-the-name plain 200", "dot-inside-the-name interface 200", "built-dot plain 200", "built-dot interface 501", "through-a plain 200", "through-a interface 501", "through-w plain 200", "through-w interface 501", "absolute-dot plain 200", "absolute-dot interface 501", "dot-missing plain 500", "dot-missing interface 501", "dot-link-to-plain plain 501", "dot-link-to-plain interface 501"]
+test probe_g_a_library_below_a_name_that_starts_with_a_dot ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 320 filtered out; finished in 18.63s
