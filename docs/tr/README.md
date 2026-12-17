@@ -161,7 +161,11 @@ yok sayıldı ve 36'sı denetim makinesinin kuralları gereği dışarıda bıra
 kütüphanesi olan bir proje, her biri eksik, eski ve güncel bir lockfile ile, `cargo run` gibi yanıt
 verdi ve lockfile bayt bayt cargo'nunkiyle aynıydı. O commit'in orada hedef adlandırılmadan
 çalıştırılan 312 testinden 259'u geçti, hiçbiri başarısız olmadı, 3'ü yok sayıldı ve 50'si denetim
-makinesinin kuralları gereği dışarıda bırakıldı. 0.0.1, Apple Silicon üzerinde macOS'te test
+makinesinin kuralları gereği dışarıda bırakıldı. Yayımlandıktan sonra crates.io'dan kurulan 0.1.21
+de orada çalıştı: bir sayfa tek bir sunucu süreci altında değişti ve önce de sonra da 200 yanıtını
+verdi, etiketin 315 testinden 262'si geçti, hiçbiri başarısız olmadı, 3'ü yok sayıldı ve 50'si
+dışarıda bırakıldı, yalnızca Windows için adlandırılmış bir kütüphane de `cargo run` gibi, onun
+lockfile'ıyla bayt bayt aynı olarak yanıt verdi. 0.0.1, Apple Silicon üzerinde macOS'te test
 edilmişti. Windows henüz desteklenmiyor.
 
 ## İlk sayfan

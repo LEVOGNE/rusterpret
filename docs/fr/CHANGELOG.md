@@ -199,6 +199,17 @@ au rouge ; un tube nommé à la place de `.w/Cargo.toml` reçoit 501 en 42 ms ; 
 absent et un dossier présent donnent le même 501. Le code écrit après le verdict reçoit désormais un
 tour delta avant le tag (`CONTRIBUTING.md`, procédure de release).
 
+Ajouté après la publication, le 2026-12-17 : l'agent « Rusterpret Debugger » a vérifié la version
+publiée sur le Mac (macOS 27.3, Apple M5 Max ; `research/2026-12-17-0.1.21/mac-v0.1.21/`). Le paquet
+de crates.io, installé avec `--locked`, nomme le commit du tag, `c7f0f75`. Une page a changé sous un
+même processus du serveur et a répondu 200 avant et après. La suite du tag, lancée sans cible nommée
+: sur 315 tests 262 ont réussi, aucun n'a échoué, 3 ont été ignorés et 50 laissés de côté, les mêmes
+50 que sur `0b3970f` ; les trois tests qui manquaient à cet état ont réussi. Une bibliothèque nommée
+seulement pour Windows a répondu comme `cargo run`, avec le même lockfile octet pour octet. Une
+bibliothèque sous `.w`, nommée seulement pour Windows et compilée, a répondu comme `cargo run` sans
+l'interface et 501 avec la raison du nom avec un point avec `--api`. Ainsi le changement postérieur
+à `0b3970f` et le tag ont tourné sur un Mac.
+
 ### Publication de la 0.1.21
 
 Publié le 2026-12-17 : le commit `c7f0f75` avec le tag `v0.1.21` dans le dépôt https://github.com/LEVOGNE/rusterpret, la release de ce tag et le crate `rusterpret` 0.1.21 sur crates.io. Tout a été poussé et publié depuis la machine Linux.

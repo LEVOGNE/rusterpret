@@ -157,8 +157,11 @@ publication, the code of 0.1.21 at the commit `0b3970f` ran on the same Mac: a p
 library named for Windows and one with a library named for Linux answered as `cargo run`, each with
 a lockfile that was missing, out of date and up to date, and the lockfile was byte for byte the one
 of cargo. Of the 312 tests of that commit, run there without a target named, 259 passed, none
-failed, 3 were ignored and 50 left out by the rules of the machine of the check. 0.0.1 was tested on
-macOS on Apple Silicon. Windows is not supported yet.
+failed, 3 were ignored and 50 left out by the rules of the machine of the check. After its
+publication, 0.1.21 as installed from crates.io ran there too: a page changed under one server
+process and answered 200 before and after, of the 315 tests of the tag 262 passed, none failed, 3
+were ignored and 50 left out, and a library named for Windows only answered as `cargo run` with its
+lockfile byte for byte. 0.0.1 was tested on macOS on Apple Silicon. Windows is not supported yet.
 
 ## Your first page
 

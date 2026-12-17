@@ -1,0 +1,96 @@
+{
+  "reload": {
+    "rows": [
+      {
+        "pid": 75253,
+        "status": 200,
+        "body": "release-before"
+      },
+      {
+        "pid": 75253,
+        "status": 200,
+        "body": "release-after"
+      }
+    ],
+    "passed": true
+  },
+  "windows": {
+    "native": {
+      "exit": 0,
+      "stdout": "mac-ok"
+    },
+    "http": {
+      "pid": 75291,
+      "status": 200,
+      "body": "mac-ok"
+    },
+    "locks": [
+      {
+        "bytes": 223,
+        "sha256": "5cb268b2d6e104f585c886af36c64573a6f38afadbbc29c23746479d59179cb1"
+      },
+      {
+        "bytes": 223,
+        "sha256": "5cb268b2d6e104f585c886af36c64573a6f38afadbbc29c23746479d59179cb1"
+      }
+    ],
+    "byte_equal": true,
+    "passed": true
+  },
+  "dot-inactive": {
+    "native": {
+      "exit": 0,
+      "stdout": "mac-ok"
+    },
+    "http": {
+      "pid": 75386,
+      "status": 200,
+      "body": "mac-ok"
+    },
+    "locks": [
+      {
+        "bytes": 223,
+        "sha256": "5cb268b2d6e104f585c886af36c64573a6f38afadbbc29c23746479d59179cb1"
+      },
+      {
+        "bytes": 223,
+        "sha256": "5cb268b2d6e104f585c886af36c64573a6f38afadbbc29c23746479d59179cb1"
+      }
+    ],
+    "byte_equal": true,
+    "passed": true,
+    "api": {
+      "pid": 75453,
+      "status": 501,
+      "body": "rusterpret: the project asks for what this version does not prepare:\n\n  a local library lies below a name that starts with a dot, which the interface for programs does not reach\n\nRusterpret prepares dependencies from crates.io with cargo check, which runs no code of theirs, and refuses before that what would run natively.\n"
+    }
+  },
+  "dot-built": {
+    "native": {
+      "exit": 0,
+      "stdout": "local-ok"
+    },
+    "http": {
+      "pid": 75500,
+      "status": 200,
+      "body": "local-ok"
+    },
+    "locks": [
+      {
+        "bytes": 223,
+        "sha256": "5cb268b2d6e104f585c886af36c64573a6f38afadbbc29c23746479d59179cb1"
+      },
+      {
+        "bytes": 223,
+        "sha256": "5cb268b2d6e104f585c886af36c64573a6f38afadbbc29c23746479d59179cb1"
+      }
+    ],
+    "byte_equal": true,
+    "passed": true,
+    "api": {
+      "pid": 75559,
+      "status": 501,
+      "body": "rusterpret: the project asks for what this version does not prepare:\n\n  a local library lies below a name that starts with a dot, which the interface for programs does not reach\n\nRusterpret prepares dependencies from crates.io with cargo check, which runs no code of theirs, and refuses before that what would run natively.\n"
+    }
+  }
+}

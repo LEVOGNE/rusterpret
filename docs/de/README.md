@@ -169,7 +169,11 @@ Commit `0b3970f` auf demselben Mac: Ein Projekt mit einer für Windows genannten
 mit einer für Linux genannten antworteten wie `cargo run`, jeweils mit fehlendem, veraltetem und
 aktuellem Lockfile, und das Lockfile war Byte für Byte das von cargo. Von den 312 Tests dieses
 Commits, dort ohne benanntes Ziel gelaufen, bestanden 259, keiner scheiterte, 3 wurden ignoriert und
-50 nach den Regeln der Prüfmaschine ausgelassen. 0.0.1 wurde unter macOS auf Apple Silicon getestet.
+50 nach den Regeln der Prüfmaschine ausgelassen. Nach der Veröffentlichung lief dort auch 0.1.21,
+wie von crates.io installiert: Eine Seite wurde unter einem Serverprozess geändert und antwortete
+davor und danach mit 200, von den 315 Tests des Tags bestanden 262, keiner scheiterte, 3 wurden
+ignoriert und 50 ausgelassen, und eine nur für Windows genannte Bibliothek antwortete wie
+`cargo run`, mit dessen Lockfile Byte für Byte. 0.0.1 wurde unter macOS auf Apple Silicon getestet.
 Windows wird noch nicht unterstützt.
 
 ## Deine erste Seite

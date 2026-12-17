@@ -1,0 +1,26 @@
+{
+  "result": {
+    "ok": 262,
+    "ignored": 3,
+    "excluded": 50
+  },
+  "list_count": 315,
+  "groups": {
+    "0": 45
+  },
+  "binds": {
+    "binds": {
+      "erfolgreich": 592,
+      "nach_port": {
+        "22400": 408,
+        "22401": 150,
+        "22402": 25,
+        "22403": 5,
+        "22404": 4
+      },
+      "abgewiesen": {
+        "Port 22400, errno 48": 2
+      }
+    }
+  }
+}

@@ -168,8 +168,12 @@ commit `0b3970f` a tourné sur le même Mac : un projet avec une bibliothèque n
 un autre avec une bibliothèque nommée pour Linux ont répondu comme `cargo run`, chacun avec un
 lockfile absent, périmé et à jour, et le lockfile était octet pour octet celui de cargo. Sur les 312
 tests de ce commit, lancés là sans cible nommée, 259 ont réussi, aucun n'a échoué, 3 ont été ignorés
-et 50 laissés de côté par les règles de la machine de la vérification. La 0.0.1 a été testée sous
-macOS sur Apple Silicon. Windows n'est pas encore pris en charge.
+et 50 laissés de côté par les règles de la machine de la vérification. Après sa publication, la
+0.1.21 installée depuis crates.io y a tourné aussi : une page a changé sous un même processus du
+serveur et a répondu 200 avant et après, sur les 315 tests du tag 262 ont réussi, aucun n'a échoué,
+3 ont été ignorés et 50 laissés de côté, et une bibliothèque nommée seulement pour Windows a répondu
+comme `cargo run`, avec son lockfile octet pour octet. La 0.0.1 a été testée sous macOS sur Apple
+Silicon. Windows n'est pas encore pris en charge.
 
 ## Votre première page
 

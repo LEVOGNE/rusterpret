@@ -165,7 +165,11 @@ Mac: un proyecto con una biblioteca nombrada para Windows y otro con una nombrad
 respondieron como `cargo run`, cada uno con un lockfile ausente, desfasado y al día, y el lockfile
 era byte por byte el de cargo. De las 312 pruebas de ese commit, ejecutadas allí sin nombrar un
 objetivo, 259 pasaron, ninguna falló, 3 se ignoraron y 50 se omitieron por las reglas de la máquina
-de la comprobación. La 0.0.1 se probó en macOS con Apple Silicon. Windows todavía no se admite.
+de la comprobación. Después de su publicación, la 0.1.21 instalada desde crates.io corrió allí
+también: una página cambió bajo un mismo proceso del servidor y respondió 200 antes y después, de
+las 315 pruebas de la etiqueta 262 pasaron, ninguna falló, 3 se ignoraron y 50 se omitieron, y una
+biblioteca nombrada solo para Windows respondió como `cargo run`, con su lockfile byte por byte. La
+0.0.1 se probó en macOS con Apple Silicon. Windows todavía no se admite.
 
 ## Tu primera página
 

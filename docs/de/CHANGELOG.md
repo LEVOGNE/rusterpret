@@ -195,6 +195,18 @@ ms mit 501 beantwortet; und ein Ordner `.w`, der fehlt, und einer, der da ist, g
 Code, der nach dem Urteil entsteht, bekommt von nun an vor dem Tag eine Delta-Runde
 (`CONTRIBUTING.md`, Release-Verfahren).
 
+Nachtrag nach der Veröffentlichung, am 2026-12-17: Der Agent „Rusterpret Debugger“ hat die
+veröffentlichte Version auf dem Mac geprüft (macOS 27.3, Apple M5 Max;
+`research/2026-12-17-0.1.21/mac-v0.1.21/`). Das Paket von crates.io, mit `--locked` installiert,
+nennt den Commit des Tags, `c7f0f75`. Eine Seite wurde unter einem Serverprozess geändert und
+antwortete davor und danach mit 200. Die Suite des Tags, ohne benanntes Ziel gelaufen: Von 315 Tests
+bestanden 262, keiner scheiterte, 3 wurden ignoriert und 50 ausgelassen, dieselben 50 wie auf
+`0b3970f`; die drei Tests, die jenem Stand fehlten, bestanden. Eine nur für Windows genannte
+Bibliothek antwortete wie `cargo run`, mit demselben Lockfile Byte für Byte. Eine Bibliothek unter
+`.w`, nur für Windows genannt und gebaut, antwortete ohne die Schnittstelle wie `cargo run` und mit
+`--api` mit 501 und dem Grund des Namens mit Punkt. Damit sind die Änderung nach `0b3970f` und der
+Tag auf einem Mac gelaufen.
+
 ### Veröffentlichung von 0.1.21
 
 Veröffentlicht am 2026-12-17: der Commit `c7f0f75` mit dem Tag `v0.1.21` im Repository https://github.com/LEVOGNE/rusterpret, das Release zu diesem Tag und das Crate `rusterpret` 0.1.21 auf crates.io. Alles wurde von der Linux-Maschine aus gepusht und veröffentlicht.

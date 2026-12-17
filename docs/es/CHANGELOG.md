@@ -191,6 +191,17 @@ una tubería con nombre como `.w/Cargo.toml` se responde con 501 en 42 ms; y una
 falta y una que está dan el mismo 501. El código escrito después del veredicto recibe desde ahora
 una ronda delta antes de la etiqueta (`CONTRIBUTING.md`, procedimiento de release).
 
+Añadido después de la publicación, el 2026-12-17: el agente «Rusterpret Debugger» comprobó la
+versión publicada en el Mac (macOS 27.3, Apple M5 Max; `research/2026-12-17-0.1.21/mac-v0.1.21/`).
+El paquete de crates.io, instalado con `--locked`, nombra el commit de la etiqueta, `c7f0f75`. Una
+página cambió bajo un mismo proceso del servidor y respondió 200 antes y después. La suite de la
+etiqueta, ejecutada sin nombrar un objetivo: de 315 pruebas 262 pasaron, ninguna falló, 3 se
+ignoraron y 50 se omitieron, las mismas 50 que sobre `0b3970f`; las tres pruebas que le faltaban a
+aquel estado pasaron. Una biblioteca nombrada solo para Windows respondió como `cargo run`, con el
+mismo lockfile byte por byte. Una biblioteca bajo `.w`, nombrada solo para Windows y compilada,
+respondió como `cargo run` sin la interfaz y 501 con el motivo del nombre con punto con `--api`. Con
+ello el cambio posterior a `0b3970f` y la etiqueta han corrido en un Mac.
+
 ### Publicación de la 0.1.21
 
 Publicado el 2026-12-17: el commit `c7f0f75` con la etiqueta `v0.1.21` en el repositorio https://github.com/LEVOGNE/rusterpret, el release de esa etiqueta y el crate `rusterpret` 0.1.21 en crates.io. Todo se subió y se publicó desde la máquina Linux.

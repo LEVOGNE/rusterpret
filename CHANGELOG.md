@@ -178,6 +178,16 @@ turns a test red; a named pipe as `.w/Cargo.toml` is answered with 501 in 42 ms;
 that is missing and one that is there give the same 501. Code written after the verdict gets a delta
 round before the tag from now on (`CONTRIBUTING.md`, release procedure).
 
+Added after the publication, on 2026-12-17: the agent "Rusterpret Debugger" checked the published
+version on the Mac (macOS 27.3, Apple M5 Max; `research/2026-12-17-0.1.21/mac-v0.1.21/`). The
+package of crates.io, installed with `--locked`, names the commit of the tag, `c7f0f75`. A page
+changed under one server process and answered 200 before and after. The suite of the tag, run
+without a target named: of 315 tests 262 passed, none failed, 3 were ignored and 50 left out, the
+same 50 as on `0b3970f`; the three tests that state lacked passed. A library named for Windows only
+answered as `cargo run`, with the same lockfile byte for byte. A library below `.w`, named for
+Windows only and built, answered as `cargo run` without the interface and 501 with the reason of the
+name with a dot with `--api`. With that the change after `0b3970f` and the tag have run on a Mac.
+
 ### Publication of 0.1.21
 
 Published on 2026-12-17: the commit `c7f0f75` with the tag `v0.1.21` in the repository https://github.com/LEVOGNE/rusterpret, the release for that tag, and the crate `rusterpret` 0.1.21 on crates.io. Everything was pushed and published from the Linux machine.

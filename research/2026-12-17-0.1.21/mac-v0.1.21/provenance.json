@@ -1,0 +1,13 @@
+{
+  "package": "0.1.21",
+  "tag_commit": "c7f0f75ffbeb4ef77aaeadad3a769cbb6f0fb677",
+  "package_vcs": {
+    "git": {
+      "sha1": "c7f0f75ffbeb4ef77aaeadad3a769cbb6f0fb677"
+    },
+    "path_in_vcs": ""
+  },
+  "sha256": "0591eac3f4948afc8289097d01c948f3d6c96e0a37e8609da4c926469ed8dad5",
+  "bytes": 3070029,
+  "installed_cargo_cache_matches": true
+}

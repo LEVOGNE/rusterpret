@@ -185,6 +185,17 @@ adlandırılmış bir boru 42 ms içinde 501 ile yanıtlanır; eksik bir `.w` kl
 klasör aynı 501 yanıtını verir. Karardan sonra yazılan kod bundan böyle etiketten önce bir delta
 turu alır (`CONTRIBUTING.md`, yayın yöntemi).
 
+Yayından sonra, 2026-12-17'de eklendi: “Rusterpret Debugger” ajanı yayımlanan sürümü Mac'te
+denetledi (macOS 27.3, Apple M5 Max; `research/2026-12-17-0.1.21/mac-v0.1.21/`). crates.io paketinin
+`--locked` ile kurulan hâli etiketin commit'ini, `c7f0f75`, adlandırır. Bir sayfa tek bir sunucu
+süreci altında değişti ve önce de sonra da 200 yanıtını verdi. Etiketin hedef adlandırılmadan
+çalıştırılan paketi: 315 testten 262'si geçti, hiçbiri başarısız olmadı, 3'ü yok sayıldı ve 50'si
+dışarıda bırakıldı; bunlar `0b3970f` üzerindeki 50 testin aynısıdır; o durumda eksik olan üç test
+geçti. Yalnızca Windows için adlandırılmış bir kütüphane `cargo run` gibi, aynı lockfile ile bayt
+bayt yanıt verdi. `.w` altındaki bir kütüphane, hem yalnızca Windows için adlandırılmışken hem
+derlenirken, arayüz olmadan `cargo run` gibi, `--api` ile nokta içeren adın gerekçesiyle 501
+yanıtını verdi. Böylece `0b3970f` sonrasındaki değişiklik ve etiket bir Mac'te çalışmış oldu.
+
 ### 0.1.21'in yayını
 
 2026-12-17'de yayımlandı: https://github.com/LEVOGNE/rusterpret deposunda `v0.1.21` etiketli `c7f0f75` commit'i, bu etiketin sürümü ve crates.io'da `rusterpret` 0.1.21 crate'i. Her şey Linux makinesinden gönderildi ve yayımlandı.
