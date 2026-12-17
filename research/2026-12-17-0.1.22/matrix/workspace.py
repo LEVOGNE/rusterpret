@@ -255,6 +255,51 @@ class Catalogue:
         files["a/src/lib.rs"] = one
         cases.append(Member("a member that names its workspace and depends on the page in a circle", files, ("a/src/lib.rs", two), note="cargo refuses the circle"))
 
+        files = Shape.root(Shape.top(["a", "tool"], more='default-members = [".", "tool"]\n'))
+        files |= Crate.local("a", "a", one)
+        files |= Crate.local("tool", "tool", one)
+        files["tool/src/main.rs"] = 'fn main() {\n    println!("tool");\n}\n'
+        cases.append(Member("default-members with the package at the root and a member with a binary", files, ("a/src/lib.rs", two), note="cargo run cannot tell which binary to run"))
+
+        files = Shape.root(Shape.top(["crates/*"], deps='a = { path = "crates/a" }\n'))
+        files |= Crate.local("crates/a", "a", one)
+        files["crates/u/notes.txt"] = "no manifest yet\n"
+        cases.append(Member("a folder below a glob has no manifest, then gets one", files, [("crates/u/Cargo.toml", Crate.manifest("u")), ("crates/u/src/lib.rs", one), ("crates/a/src/lib.rs", two)], note="no file that was read before changes at the first two steps"))
+
+        files = Shape.root(Shape.top(["crates/**"], deps='a = { path = "crates/a" }\n'))
+        files |= Crate.local("crates/a", "a", one)
+        cases.append(Member("members by a pattern with **", files, ("crates/a/src/lib.rs", two)))
+
+        files = Shape.root(Shape.top(["crates/*"], deps='a = { path = "crates/a" }\n'))
+        files |= Crate.local("crates/a", "a", one)
+        files |= Crate.local("crates/.h", "h", one)
+        cases.append(Member("a glob meets a folder whose name starts with a dot", files, ("crates/a/src/lib.rs", two)))
+
+        files = Shape.root(Shape.top(["crates/[ab]", "crates/?x"], deps='a = { path = "crates/a" }\n'))
+        files |= Crate.local("crates/a", "a", one)
+        files |= Crate.local("crates/b", "b", one, '\n[dependencies]\nprobe-inner = "0.2"\n')
+        files |= Crate.local("crates/cx", "cx", one, '\n[dependencies]\nprobe-inner = "0.1"\n')
+        files["crates/d/Cargo.toml"] = "this is no manifest\n"
+        cases.append(Member("patterns with a set and with a question mark", files, ("crates/a/src/lib.rs", two), note="the lockfile shows which folders the patterns met"))
+
+        top = '\n[workspace]\nmembers = ["a"]\n\n[workspace.lints.rust]\ndead_code = "deny"\n\n[lints]\nworkspace = true\n\n[dependencies]\na = { path = "a" }\n\n[profile.dev]\noverflow-checks = false\n'
+        files = Shape.root(top, 'pub fn run() -> String {\n    let big = std::hint::black_box(i32::MAX);\n    format!("{} {}", a::value(), big + 1 == i32::MIN)\n}\n')
+        files |= Crate.local("a", "a", one)
+        cases.append(Member("the page takes the lints of the workspace and the profile of the root", files, [("index.rs", 'fn unused() {}\n\npub fn run() -> String {\n    format!("{}", a::value())\n}\n'), ("index.rs", 'pub fn run() -> String {\n    let big = std::hint::black_box(i32::MAX);\n    format!("{} {}", a::value(), big + 1 == i32::MIN)\n}\n'), ("Cargo.toml", Crate.manifest("page", lib=Shape.LIB, rest=top.replace('\n[profile.dev]\noverflow-checks = false\n', "")))], note="dead code in the page is denied, and without the profile the page overflows"))
+
+        files = Shape.root(Shape.top(["a", "u"]))
+        files |= Crate.local("a", "a", one)
+        files |= Crate.local("u", "u", one)
+        files["a/build.rs"] = 'fn main() {\n    panic!("the build script of a member the page uses ran");\n}\n'
+        cases.append(Member("a member the page uses has a build script", files, ("a/src/lib.rs", two), note="natively the build script stops the build"))
+
+        top = '\n[workspace]\nmembers = ["a", "b"]\n\n[workspace.lints.rust]\nunused_variables = "deny"\n\n[dependencies]\na = { path = "a" }\nb = { path = "b" }\n\n[profile.dev.package.a]\noverflow-checks = false\n'
+        over = 'pub fn value() -> i32 {\n    let big = std::hint::black_box(i32::MAX);\n    (big + 1 == i32::MIN) as i32\n}\n'
+        files = Shape.root(top, 'pub fn run() -> String {\n    format!("{} {}", a::value(), b::value())\n}\n')
+        files |= Crate.local("a", "a", over)
+        files |= Crate.local("b", "b", one, '\n[lints]\nworkspace = true\n')
+        cases.append(Member("the profile of one member and the lints of another", files, [("a/src/lib.rs", 'pub fn value() -> i32 {\n    let unused = 1;\n    7\n}\n'), ("b/src/lib.rs", 'pub fn value() -> i32 {\n    let unused = 1;\n    2\n}\n'), ("b/src/lib.rs", over)], note="a may overflow and may hold an unused variable, b may do neither"))
+
         return cases
 
 

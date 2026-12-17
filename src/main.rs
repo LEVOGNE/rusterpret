@@ -12200,6 +12200,20 @@ struct Manifest;
 impl Manifest {
     const ESCAPED: [(u8, usize); 4] = [(b'u', 4), (b'U', 8), (b'x', 2), (b'e', 0)];
     const UNREAD: &'static str = "a form";
+    const ITEM: &'static str = "[]";
+
+    fn listed(bytes: &[u8], key: &[&str]) -> Vec<String> {
+        Self::paths(bytes)
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|path| {
+                path.len() == key.len() + 2
+                    && path[key.len()] == Self::ITEM
+                    && path.iter().zip(key).all(|(a, b)| a == b)
+            })
+            .filter_map(|mut path| path.pop())
+            .collect()
+    }
 
     fn escaped(bytes: &[u8], at: usize, name: &mut Vec<u8>) -> usize {
         let Some(sign) = bytes.get(at) else {
@@ -12342,6 +12356,11 @@ impl Manifest {
                         *at += 1;
                         return Some(());
                     }
+                    if let Some(Piece::Name(name)) = pieces.get(*at) {
+                        let mut item = path.to_vec();
+                        item.extend([String::from(Self::ITEM), name.clone()]);
+                        paths.push(item);
+                    }
                     Self::value(pieces, at, path, paths)?;
                 }
             }
@@ -12417,9 +12436,21 @@ enum Piece {
     Sign(u8),
 }
 
+type Trail = Result<(Scratch, Vec<PathBuf>, Vec<(PathBuf, bool)>), (Trouble, String)>;
+
 struct Scratch(PathBuf);
 
 impl Scratch {
+    fn hollow(&self, inner: &Path) -> io::Result<()> {
+        match Graph::plain(inner) {
+            true => fs::create_dir_all(self.0.join(inner)),
+            false => Err(io::Error::other(format!(
+                "{} is not a plain path inside the copy",
+                inner.display()
+            ))),
+        }
+    }
+
     fn lay(&self, files: &[(&Path, &[u8])]) -> io::Result<()> {
         for (inner, bytes) in files {
             let plain = inner
@@ -12478,6 +12509,13 @@ impl Graph {
     const SPREAD: &'static str =
         "a target of a local library lies outside the folder of its package";
     const ANONYMOUS: &'static str = "a local library";
+    const VIRTUAL: &'static str = "Cargo.toml has no [package], and a workspace without a package at its root is not supported yet";
+    const ASIDE: &'static str = "Cargo.toml names default-members without the package at its root, so cargo run and cargo build in this folder do not take the page. Add \".\" to default-members, or leave default-members out; natively the page is reached with cargo run -p";
+    const RIVAL: &'static str = "Cargo.toml names a default member with a binary beside the package at its root, so cargo run in this folder cannot tell which binary to run. Take that member out of default-members; natively the page is reached with cargo run -p";
+    const DEEP: &'static str = "Cargo.toml names members of the workspace by a pattern with `**`, which is not supported yet. Name the folders by a pattern for one level, as in crates/*";
+    const MANY: &'static str = "a pattern for the members of the workspace meets more than 256 folders, or folders with more than 4096 entries are read for it, which is more than this version takes";
+    const MOST: usize = 256;
+    const READ: usize = 4096;
     const BEYOND: &'static str =
         "a manifest names a workspace or a member outside the served folder";
     const PATCHED: &'static str =
@@ -12511,6 +12549,93 @@ impl Graph {
         inner
             .iter()
             .any(|part| part.as_encoded_bytes().starts_with(b"."))
+    }
+
+    fn wild(pattern: &str) -> bool {
+        pattern.contains(['*', '?', '['])
+    }
+
+    fn fits(pattern: &[u8], name: &[u8]) -> bool {
+        match pattern.split_first() {
+            None => name.is_empty(),
+            Some((b'*', rest)) => {
+                (0..=name.len()).any(|skipped| Self::fits(rest, &name[skipped..]))
+            }
+            Some((b'?', rest)) => !name.is_empty() && Self::fits(rest, &name[1..]),
+            Some((b'[', rest)) => {
+                let Some((sign, left)) = name.split_first() else {
+                    return false;
+                };
+                let negated = matches!(rest.first(), Some(b'!' | b'^'));
+                let set = &rest[usize::from(negated)..];
+                let Some(end) = set.iter().skip(1).position(|byte| *byte == b']') else {
+                    return false;
+                };
+                let (set, after) = (&set[..end + 1], &set[end + 2..]);
+                let mut held = false;
+                let mut at = 0;
+                while at < set.len() {
+                    if at + 2 < set.len() && set[at + 1] == b'-' {
+                        held |= (set[at]..=set[at + 2]).contains(sign);
+                        at += 3;
+                    } else {
+                        held |= set[at] == *sign;
+                        at += 1;
+                    }
+                }
+                held != negated && Self::fits(after, left)
+            }
+            Some((sign, rest)) => name.first() == Some(sign) && Self::fits(rest, &name[1..]),
+        }
+    }
+
+    fn matched(
+        ground: &Path,
+        bare: bool,
+        pattern: &str,
+        listed: &mut Vec<PathBuf>,
+    ) -> Result<Vec<PathBuf>, String> {
+        let mut reached = vec![PathBuf::new()];
+        let mut read = 0;
+        for part in pattern.split('/').filter(|part| !part.is_empty()) {
+            if part.contains("**") {
+                return Err(String::from(Self::DEEP));
+            }
+            if !Self::wild(part) {
+                reached.iter_mut().for_each(|folder| folder.push(part));
+                continue;
+            }
+            let mut next = Vec::new();
+            for folder in reached {
+                if let Some(finding) = Crates::strayed(ground, &folder) {
+                    return Err(finding);
+                }
+                let grounds = (ground.to_path_buf(), ground.to_path_buf());
+                if Self::hidden(&ground.join(&folder), &grounds, bare) {
+                    return Err(String::from(Self::DOTTED));
+                }
+                let Ok(entries) = fs::read_dir(ground.join(&folder)) else {
+                    continue;
+                };
+                listed.push(folder.clone());
+                for entry in entries.flatten() {
+                    read += 1;
+                    if read > Self::READ {
+                        return Err(String::from(Self::MANY));
+                    }
+                    let name = entry.file_name();
+                    if Self::fits(part.as_bytes(), name.as_encoded_bytes()) {
+                        next.push(folder.join(name));
+                    }
+                }
+            }
+            if next.len() > Self::MOST {
+                return Err(String::from(Self::MANY));
+            }
+            reached = next;
+        }
+        reached.sort();
+        Ok(reached)
     }
 
     fn hidden(real: &Path, grounds: &(PathBuf, PathBuf), bare: bool) -> bool {
@@ -12626,6 +12751,29 @@ impl Graph {
         )
     }
 
+    fn chosen(metadata: &Json, top: &str) -> Option<String> {
+        let defaults: Vec<String> = Self::items(Some(metadata), "workspace_default_members")
+            .iter()
+            .map(|member| Self::text(Some(member)))
+            .collect();
+        if defaults.is_empty() {
+            return None;
+        }
+        if !defaults.iter().any(|member| member == top) {
+            return Some(String::from(Self::ASIDE));
+        }
+        let rival = Self::items(Some(metadata), "packages")
+            .iter()
+            .filter(|package| {
+                let id = Self::text(package.get("id"));
+                id != top && defaults.contains(&id)
+            })
+            .flat_map(|package| Self::items(Some(package), "targets"))
+            .flat_map(|target| Self::items(Some(target), "kind"))
+            .any(|kind| kind.as_text() == Some("bin"));
+        rival.then(|| String::from(Self::RIVAL))
+    }
+
     fn read(metadata: &Json, root: &Path, served: &Path, bare: bool) -> Result<Graph, Vec<String>> {
         let workspace = Self::text(metadata.get("workspace_root"));
         if Path::new(&workspace) != root {
@@ -12642,20 +12790,11 @@ impl Graph {
             .iter()
             .find(|package| Path::new(&Self::text(package.get("manifest_path"))) == manifest)
         else {
-            return Err(vec![String::from(
-                "Cargo.toml has no [package], and a workspace without a package at its root is not supported yet",
-            )]);
+            return Err(vec![String::from(Self::VIRTUAL)]);
         };
         let top_id = Self::text(top.get("id"));
-        let members: Vec<String> = Self::items(Some(metadata), "workspace_members")
-            .iter()
-            .map(|member| Self::text(Some(member)))
-            .filter(|member| *member != top_id)
-            .collect();
-        if !members.is_empty() {
-            return Err(vec![String::from(
-                "Cargo.toml names other members of a workspace beside its package, and a workspace with members is not supported yet",
-            )]);
+        if let Some(finding) = Self::chosen(metadata, &top_id) {
+            return Err(vec![finding]);
         }
         let nodes = Self::items(metadata.get("resolve"), "nodes");
         let node = |id: &str| nodes.iter().find(|node| Self::text(node.get("id")) == id);
@@ -13091,6 +13230,12 @@ impl Crates {
         };
         hasher.write_u8(sort);
         hasher.write_i32(failure);
+        if sort == Self::FOLDER {
+            fs::metadata(path)
+                .and_then(|found| found.modified())
+                .ok()
+                .hash(hasher);
+        }
         if let Some(bytes) = &bytes {
             hasher.write_u64(bytes.len() as u64);
             hasher.write(bytes);
@@ -14214,7 +14359,20 @@ impl Crates {
         place: &Path,
         inputs: &Inputs,
         serial: u64,
-    ) -> Result<(Scratch, Vec<PathBuf>), (Trouble, String)> {
+    ) -> (Trail, Vec<PathBuf>) {
+        let mut noticed = Vec::new();
+        let traced = self.followed(root, place, inputs, serial, &mut noticed);
+        (traced, noticed)
+    }
+
+    fn followed(
+        &self,
+        root: &Path,
+        place: &Path,
+        inputs: &Inputs,
+        serial: u64,
+        noticed: &mut Vec<PathBuf>,
+    ) -> Trail {
         let shown = root.join(Self::MANIFEST).display().to_string();
         let unwritten = |error: io::Error| {
             let report =
@@ -14239,7 +14397,72 @@ impl Crates {
         let mut folders = vec![PathBuf::new()];
         let mut findings: Vec<String> = Vec::new();
         let mut ways: [Vec<PathBuf>; 2] = [Vec::new(), Vec::new()];
-        let mut next = 0;
+        let mut hollow: Vec<(PathBuf, bool)> = Vec::new();
+        let grounds = (ground.clone(), ground.clone());
+        let members = Manifest::listed(&inputs.manifest, &["workspace", "members"]);
+        let excluded = Manifest::listed(&inputs.manifest, &["workspace", "exclude"]);
+        let left = |folder: &Path| {
+            excluded.iter().any(|named| folder.starts_with(named))
+                && !members.iter().any(|named| folder.starts_with(named))
+        };
+        for pattern in &members {
+            if !Graph::plain(Path::new(pattern)) {
+                continue;
+            }
+            let wild = Graph::wild(pattern);
+            let mut listed = Vec::new();
+            let found = match wild {
+                false => Ok(vec![PathBuf::from(pattern)]),
+                true => Graph::matched(&ground, self.bare, pattern, &mut listed),
+            };
+            noticed.extend(listed.iter().map(|folder| ground.join(folder)));
+            let found = match found {
+                Ok(found) => found,
+                Err(finding) => {
+                    findings.push(finding);
+                    continue;
+                }
+            };
+            for folder in found {
+                if folders.contains(&folder) || hollow.iter().any(|(known, _)| *known == folder) {
+                    continue;
+                }
+                let real = ground.join(&folder);
+                let filed = !fs::metadata(&real).is_ok_and(|found| found.is_dir());
+                if wild && (filed || left(&folder)) {
+                    match filed {
+                        true => scratch.lay(&[(folder.as_path(), &[])]),
+                        false => scratch.hollow(&folder),
+                    }
+                    .map_err(unwritten)?;
+                    hollow.push((folder, !filed));
+                    continue;
+                }
+                if Graph::hidden(&real, &grounds, self.bare) {
+                    findings.push(String::from(Graph::DOTTED));
+                    continue;
+                }
+                noticed.push(real.join(Self::MANIFEST));
+                let absent = Files::stat(&ground, &real.join(Self::MANIFEST)).is_err();
+                if wild && absent {
+                    match Self::strayed(&ground, &folder) {
+                        Some(finding) => findings.push(finding),
+                        None => {
+                            scratch.hollow(&folder).map_err(unwritten)?;
+                            hollow.push((folder, true));
+                        }
+                    }
+                    continue;
+                }
+                if Self::taken(&scratch, &ground, &folder, &mut findings).map_err(unwritten)? {
+                    folders.push(folder);
+                }
+            }
+        }
+        let mut next = match findings.is_empty() {
+            true => 0,
+            false => folders.len(),
+        };
         while let Some(folder) = folders.get(next).cloned() {
             let manifest = inner.join(&folder).join(Self::MANIFEST);
             let named = manifest.display().to_string();
@@ -14289,6 +14512,22 @@ impl Crates {
                 );
                 if folder.as_os_str().is_empty() && Path::new(&workspace) != inner {
                     return Err((Trouble::Unsupported, self.claim(workspace)));
+                }
+                if folder.as_os_str().is_empty() {
+                    let top = Graph::items(described.as_ref(), "packages")
+                        .iter()
+                        .find(|package| {
+                            Path::new(&Graph::text(package.get("manifest_path"))) == manifest
+                        })
+                        .map(|package| Graph::text(package.get("id")));
+                    let finding = match (&top, &described) {
+                        (None, _) => Some(String::from(Graph::VIRTUAL)),
+                        (Some(top), Some(told)) => Graph::chosen(told, top),
+                        (Some(_), None) => None,
+                    };
+                    if let Some(finding) = finding {
+                        return Err((Trouble::Unsupported, Self::refusal(&[finding])));
+                    }
                 }
                 let package = Graph::items(described.as_ref(), "packages")
                     .iter()
@@ -14364,8 +14603,28 @@ impl Crates {
         }
         findings.sort();
         findings.dedup();
+        if !self.bare
+            && findings.iter().any(|finding| finding == Graph::OUTSIDE)
+            && let Err((Trouble::Unsupported, report)) = self.rooted(root, place, serial)
+        {
+            return Err((Trouble::Unsupported, report));
+        }
+        let chosen = Manifest::listed(&inputs.manifest, &["workspace", "default-members"]);
+        if findings.is_empty()
+            && !chosen.is_empty()
+            && let Ok(Some(told)) = self.surveyed(root, place, serial)
+        {
+            let manifest = root.join(Self::MANIFEST);
+            let finding = Graph::items(Some(&told), "packages")
+                .iter()
+                .find(|package| Path::new(&Graph::text(package.get("manifest_path"))) == manifest)
+                .and_then(|package| Graph::chosen(&told, &Graph::text(package.get("id"))));
+            if let Some(finding) = finding {
+                return Err((Trouble::Unsupported, Self::refusal(&[finding])));
+            }
+        }
         match findings.is_empty() {
-            true => Ok((scratch, folders)),
+            true => Ok((scratch, folders, hollow)),
             false => Err((Trouble::Unsupported, Self::refusal(&findings))),
         }
     }
@@ -14410,6 +14669,27 @@ impl Crates {
     }
 
     fn rooted(&self, root: &Path, place: &Path, serial: u64) -> Result<(), (Trouble, String)> {
+        let described = self.surveyed(root, place, serial)?;
+        let workspace = Graph::text(
+            described
+                .as_ref()
+                .and_then(|told| told.get("workspace_root")),
+        );
+        match Path::new(&workspace) == root {
+            true => Ok(()),
+            false => Err((
+                Trouble::Unsupported,
+                Self::refusal(&[Graph::beside(&workspace)]),
+            )),
+        }
+    }
+
+    fn surveyed(
+        &self,
+        root: &Path,
+        place: &Path,
+        serial: u64,
+    ) -> Result<Option<Json>, (Trouble, String)> {
         let shown = root.join(Self::MANIFEST).display().to_string();
         let target = Library::target();
         let asked = [
@@ -14435,21 +14715,9 @@ impl Crates {
                 self.failure("metadata", &shown, place, "", &output),
             ));
         }
-        let described = std::str::from_utf8(&output.stdout)
+        Ok(std::str::from_utf8(&output.stdout)
             .ok()
-            .and_then(Json::parse);
-        let workspace = Graph::text(
-            described
-                .as_ref()
-                .and_then(|told| told.get("workspace_root")),
-        );
-        match Path::new(&workspace) == root {
-            true => Ok(()),
-            false => Err((
-                Trouble::Unsupported,
-                Self::refusal(&[Graph::beside(&workspace)]),
-            )),
-        }
+            .and_then(Json::parse))
     }
 
     fn relocked(
@@ -14671,7 +14939,10 @@ impl Crates {
         {
             return failed(trouble, report);
         }
-        let (copy, named) = match self.traced(root, &place, inputs, serial) {
+        let (traced, noticed) = self.traced(root, &place, inputs, serial);
+        let mark = self.noticing(&noticed, serial).unwrap_or(mark);
+        let failed = |trouble: Trouble, report: String| Built::failed(mark, trouble, report);
+        let (copy, named, hollow) = match traced {
             Ok(traced) => traced,
             Err((trouble, report)) => return failed(trouble, report),
         };
@@ -14749,7 +15020,7 @@ impl Crates {
             })
             .collect();
         let mark = self
-            .owning(&real, &ground, &unbuilt, serial)
+            .owning(&real, &ground, &unbuilt, &noticed, serial)
             .unwrap_or(mark);
         let failed = |trouble: Trouble, report: String| Built::failed(mark, trouble, report);
         let mut files: Vec<(PathBuf, Vec<u8>)> = vec![
@@ -14798,7 +15069,12 @@ impl Crates {
             .iter()
             .map(|(path, bytes)| (path.as_path(), bytes.as_slice()))
             .collect();
-        let laid = scratch.lay(&laying);
+        let laid = scratch.lay(&laying).and_then(|()| {
+            hollow.iter().try_for_each(|(inner, folder)| match folder {
+                true => scratch.hollow(inner),
+                false => scratch.lay(&[(inner.as_path(), &[])]),
+            })
+        });
         let inner = match laid.and_then(|()| fs::canonicalize(&scratch.0)) {
             Ok(inner) => inner,
             Err(error) => {
@@ -14985,7 +15261,38 @@ impl Crates {
         }
     }
 
-    fn owning(&self, real: &Graph, ground: &Path, unbuilt: &[PathBuf], serial: u64) -> Option<u64> {
+    fn noticing(&self, noticed: &[PathBuf], serial: u64) -> Option<u64> {
+        if noticed.is_empty() {
+            return None;
+        }
+        let mut yard = self.yard.lock().unwrap_or_else(PoisonError::into_inner);
+        {
+            let mut owned = self.owned.lock().unwrap_or_else(PoisonError::into_inner);
+            for path in noticed {
+                if !owned.contains(path) {
+                    owned.push(path.clone());
+                }
+            }
+        }
+        let mark = self.mark()?;
+        if let Some(running) = yard
+            .running
+            .as_mut()
+            .filter(|running| running.serial == serial)
+        {
+            running.mark = mark;
+        }
+        Some(mark)
+    }
+
+    fn owning(
+        &self,
+        real: &Graph,
+        ground: &Path,
+        unbuilt: &[PathBuf],
+        noticed: &[PathBuf],
+        serial: u64,
+    ) -> Option<u64> {
         let mut yard = self.yard.lock().unwrap_or_else(PoisonError::into_inner);
         *self.owned.lock().unwrap_or_else(PoisonError::into_inner) = real
             .owned
@@ -14997,6 +15304,7 @@ impl Crates {
                     .iter()
                     .map(|folder| ground.join(folder).join(Self::MANIFEST)),
             )
+            .chain(noticed.iter().cloned())
             .collect();
         let mark = self.mark()?;
         if let Some(running) = yard
