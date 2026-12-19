@@ -1159,11 +1159,13 @@ que tomó la biblioteca estándar, no la intención del código fuente: `map[key
 falta es `expect_none`, porque la biblioteca llama allí a `expect`. Mientras la interfaz está
 encendida, el cuerpo de un error en ejecución, `printed` y el registro nombran un archivo fuera de
 la carpeta servida con los mismos marcadores, desde la 0.1.23; antes nombraban la ruta entera de un
-crate en el cargo home. Eso vale para todo texto que una página imprime, también para una ruta que
-imprime ella misma. El valor que una página devuelve es el valor del programa y no se cambia. Una
-operación que es rechazada ella misma, como `read` de una ruta fuera de la carpeta, responde como
-antes con un estado HTTP propio y un objeto `error` con `kind` y `message`: esa es la respuesta de
-la operación y no un miembro de un resultado.
+crate en el cargo home. La sustitución alcanza la ruta donde está en estos textos tal como la
+escriben cargo y el compilador. No aparta la ruta de un programa: una página detrás de la interfaz
+todavía puede leerla, como el lugar de un pánico que atrapó o como `file!()` de un crate, y darla en
+el valor que devuelve o en otra forma. Eso queda abierto. Una operación que es rechazada ella misma,
+como `read` de una ruta fuera de la carpeta, responde como antes con un estado HTTP propio y un
+objeto `error` con `kind` y `message`: esa es la respuesta de la operación y no un miembro de un
+resultado.
 
 Las instrucciones del servidor MCP, el prompt `new-page` y las descripciones de `describe` y `run`
 dicen qué tipos pueden tener los parámetros de `pub fn run` y `pub fn post`, con las palabras de la

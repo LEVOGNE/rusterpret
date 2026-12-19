@@ -1180,8 +1180,10 @@ la bibliothèque standard a pris, non l'intention du code source : `map[key]` av
 est `expect_none`, parce que la bibliothèque y appelle `expect`. Tant que l'interface est activée,
 le corps d'une erreur à l'exécution, `printed` et le journal nomment un fichier hors du dossier
 servi par les mêmes substituts, depuis la 0.1.23 ; avant, ils nommaient le chemin entier d'un crate
-dans le cargo home. Cela vaut pour tout texte qu'une page imprime, aussi pour un chemin qu'elle
-imprime elle-même. La valeur qu'une page renvoie est la valeur du programme et n'est pas changée.
+dans le cargo home. Le remplacement atteint le chemin là où il se trouve dans ces textes tel que
+cargo et le compilateur l'écrivent. Il n'écarte pas le chemin d'un programme : une page derrière
+l'interface peut toujours le lire, comme lieu d'une panique qu'elle a attrapée ou comme `file!()`
+d'un crate, et le donner dans la valeur qu'elle renvoie ou sous une autre forme. Cela reste ouvert.
 Une opération qui est refusée elle-même, comme `read` d'un chemin hors du dossier, répond comme
 avant avec un statut HTTP propre et un objet `error` fait de `kind` et `message` : c'est la réponse
 de l'opération et non un membre d'un résultat.

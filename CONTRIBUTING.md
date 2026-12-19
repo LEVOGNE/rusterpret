@@ -3067,6 +3067,18 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   - The calls of the compiler per member were checked through the answers (a profile for one member,
     lints for another, flags and `[env]` for all), not by reading the record of the calls in a test.
 - **Left open by 0.1.23:**
+  - **First for 0.1.24: a page behind the interface can read the path of the cargo home and of
+    the toolchain** (reviewer and coordinator, 2026-12-19). 0.1.23 replaces the path in what
+    Rusterpret writes itself, the text of an error, the output and the log. The place of a panic
+    a page caught (`Location::file()`) and `file!()` of a crate still hold the whole path, and a
+    page can return it or print it in any form; the test `left_open_by_0_1_23_…` holds that
+    state and is turned round when it is closed. To close it at the source, the data of a place
+    in a crate and in the toolchain would have to carry the placeholders already in the machine
+    while the interface is on. To look at: `--remap-path-prefix` and its scopes for the analysis
+    and for the calls of the compiler that cargo makes, or replacing the constants of `Location`
+    and the literals of `file!()` when they are lowered; what either does to the diagnostics, to
+    the kept library functions and to `include_str!`; and that without the interface everything
+    stays as natively.
   - Nothing of 0.1.23 has run on a Mac when this was written: the member `error` with the standard
     library of macOS, `Orphan` through `ps` with the flags of Darwin (`-axEww`), the probes of
     `Ground`, and the 24 tests that ask them. Until the checking agent has run `cargo test

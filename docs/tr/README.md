@@ -1148,11 +1148,13 @@ başlığı ve gövdesi söyler. Tür, kaynaktaki niyeti değil, standart kütü
 eksik bir anahtarla `map[key]`, kütüphane orada `expect` çağırdığı için `expect_none` olur. Arayüz
 açıkken, bir çalışma zamanı hatasının gövdesi, `printed` ve günlük, sunulan klasörün dışındaki bir
 dosyayı 0.1.23'ten beri aynı yer tutucularla adlandırır; daha önce cargo home içindeki bir crate'in
-tüm yolunu adlandırıyorlardı. Bu, bir sayfanın yazdırdığı her metin için, kendi yazdırdığı bir yol
-için de geçerlidir. Bir sayfanın döndürdüğü değer programın değeridir ve değiştirilmez. Kendisi
-reddedilen bir işlem, örneğin klasörün dışındaki bir yol için `read`, eskisi gibi kendi HTTP durum
-koduyla ve `kind` ile `message` içeren bir `error` nesnesiyle yanıt verir: bu, işlemin yanıtıdır,
-bir sonucun üyesi değildir.
+tüm yolunu adlandırıyorlardı. Değiştirme, yolu bu metinlerde cargo'nun ve derleyicinin yazdığı
+biçimde durduğu yerde yakalar. Yolu bir programdan uzak tutmaz: arayüzün arkasındaki bir sayfa onu
+hâlâ okuyabilir, yakaladığı bir paniğin yeri olarak ya da bir crate'in `file!()` değeri olarak, ve
+döndürdüğü değerde ya da başka bir biçimde dışarı verebilir. Bu açıktır. Kendisi reddedilen bir
+işlem, örneğin klasörün dışındaki bir yol için `read`, eskisi gibi kendi HTTP durum koduyla ve
+`kind` ile `message` içeren bir `error` nesnesiyle yanıt verir: bu, işlemin yanıtıdır, bir sonucun
+üyesi değildir.
 
 MCP sunucusunun talimatları, `new-page` prompt'u ve `describe` ile `run` açıklamaları, `pub fn run`
 ve `pub fn post` parametrelerinin hangi tiplere sahip olabileceğini, başka bir tipi reddeden 501

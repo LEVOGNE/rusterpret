@@ -1186,12 +1186,14 @@ sagen es. Die Art folgt dem Weg, den die Standardbibliothek genommen hat, nicht 
 Quelltext: `map[key]` mit einem fehlenden Schlüssel ist `expect_none`, weil die Bibliothek dort
 `expect` aufruft. Solange die Schnittstelle eingeschaltet ist, nennen der Body eines
 Laufzeitfehlers, `printed` und das Log eine Datei außerhalb des bedienten Ordners mit denselben
-Platzhaltern, seit 0.1.23; davor nannten sie den ganzen Pfad eines Crates im Cargo-Home. Das gilt
-für jeden Text, den eine Seite ausgibt, auch für einen Pfad, den sie selbst druckt. Der Wert, den
-eine Seite zurückgibt, ist der Wert des Programms und wird nicht verändert. Eine Operation, die
-selbst abgelehnt wird, etwa `read` für einen Pfad außerhalb des Ordners, antwortet wie bisher mit
-einem eigenen HTTP-Status und einem Objekt `error` aus `kind` und `message`: Das ist die Antwort der
-Operation und kein Glied eines Ergebnisses.
+Platzhaltern, seit 0.1.23; davor nannten sie den ganzen Pfad eines Crates im Cargo-Home. Die
+Ersetzung trifft den Pfad, wo er in diesen Texten so steht, wie cargo und der Compiler ihn
+schreiben. Sie hält den Pfad nicht von einem Programm fern: Eine Seite hinter der Schnittstelle kann
+ihn weiterhin lesen, als Ort eines Panics, den sie gefangen hat, oder als `file!()` eines Crates,
+und ihn in dem Wert, den sie zurückgibt, oder in anderer Form ausgeben. Das ist offen. Eine
+Operation, die selbst abgelehnt wird, etwa `read` für einen Pfad außerhalb des Ordners, antwortet
+wie bisher mit einem eigenen HTTP-Status und einem Objekt `error` aus `kind` und `message`: Das ist
+die Antwort der Operation und kein Glied eines Ergebnisses.
 
 Die Anweisungen des MCP-Servers, der Prompt `new-page` und die Beschreibungen von `describe` und
 `run` sagen, welche Typen die Parameter von `pub fn run` und `pub fn post` haben dürfen, mit den
