@@ -2077,6 +2077,12 @@ and a fixed case as well.
     `Control::hidden` while the interface is on, as the diagnostics do. That also replaces a path
     the page prints itself: behind the interface hiding comes before fidelity. The value a page
     returns is not touched, a program can put a path together anyway.
+  - **The functions around a request are an array of the length a kept list has to have.**
+    `Program::AROUND` said 6 after `payload_as_str` had become the seventh, no preparation took
+    the kept list, and each one looked the functions up in the standard library again: 2.6 ms
+    more for every change of a page, found by the measurement of the release
+    (`research/2026-12-19-0.1.23/regression/`). `payload_as_str` is required like the other six;
+    a standard library without it refuses a page with its name.
   - **Limits as for `diagnostics`:** a message of 4,096 bytes of JSON, a name of 256 bytes, 32
     calls. Of a longer chain the innermost 24 and the outermost 8 stay (coordinator), so that an
     agent sees where it began.
