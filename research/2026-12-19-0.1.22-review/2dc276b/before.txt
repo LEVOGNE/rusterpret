@@ -1,0 +1,14 @@
+rusterpret 0.1.21
+01 plain     as native / as native / DIFFERENT | lock equal then equal | a path dependency without a workspace, with a manifest over 16 MiB that changes in the same length
+     native '0 100' -> ['0 1']
+     served '200 100' | '200 100' -> ['200 100']
+01 interface as native / as native / DIFFERENT | lock equal then equal | a path dependency without a workspace, with a manifest over 16 MiB that changes in the same length
+     native '0 100' -> ['0 1']
+     served '200 100' | '200 100' -> ['200 100']
+rusterpret 0.1.22
+01 plain     as native / as native / DIFFERENT | lock equal then equal | a path dependency without a workspace, with a manifest over 16 MiB that changes in the same length
+     native '0 100' -> ['0 1']
+     served '200 100' | '200 100' -> ['200 100']
+01 interface as native / as native / DIFFERENT | lock equal then equal | a path dependency without a workspace, with a manifest over 16 MiB that changes in the same length
+     native '0 100' -> ['0 1']
+     served '200 100' | '200 100' -> ['200 100']

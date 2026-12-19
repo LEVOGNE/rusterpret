@@ -1,0 +1,11 @@
+2649164 statx(AT_FDCWD, "TMP/work-p/case-23/plain/site/crates/x/Cargo.toml", AT_STATX_SYNC_AS_STAT, STATX_ALL, {stx_mask=STATX_ALL|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFREG|0644, stx_size=73, ...}) = 0
+2649164 readlink("TMP/work-p/case-23/plain/outside-x", 0x7d0105bf3ab0, 1023) = -1 EINVAL (Invalid argument)
+2649171 openat(AT_FDCWD, "TMP/work-p/case-23/plain/site/crates/x/Cargo.toml", O_RDONLY|O_CLOEXEC) = 3
+2649164 statx(AT_FDCWD, "TMP/work-p/case-23/plain/site/crates/x/Cargo.toml", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW, STATX_ALL, {stx_mask=STATX_ALL|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFREG|0644, stx_size=73, ...}) = 0
+2649164 openat(AT_FDCWD, "TMP/work-p/case-23/plain/site/crates/x/Cargo.toml", O_RDONLY|O_CLOEXEC) = 4
+2648095 statx(AT_FDCWD, "TMP/work-p/case-23/plain/site/crates/x/Cargo.toml", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW, STATX_ALL, {stx_mask=STATX_ALL|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFREG|0644, stx_size=73, ...}) = 0
+2648095 openat(AT_FDCWD, "TMP/work-p/case-23/plain/site/crates/x/Cargo.toml", O_RDONLY|O_CLOEXEC) = 4
+2649176 statx(AT_FDCWD, "TMP/work-p/case-23/plain/site/crates/x/Cargo.toml", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW, STATX_ALL, {stx_mask=STATX_ALL|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFREG|0644, stx_size=73, ...}) = 0
+2649176 openat(AT_FDCWD, "TMP/work-p/case-23/plain/site/crates/x/Cargo.toml", O_RDONLY|O_CLOEXEC) = 8
+2649178 statx(AT_FDCWD, "TMP/work-p/case-23/plain/site/crates/x/Cargo.toml", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW, STATX_ALL, {stx_mask=STATX_ALL|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFREG|0644, stx_size=73, ...}) = 0
+2649178 openat(AT_FDCWD, "TMP/work-p/case-23/plain/site/crates/x/Cargo.toml", O_RDONLY|O_CLOEXEC) = 8

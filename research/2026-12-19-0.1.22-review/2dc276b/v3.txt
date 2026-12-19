@@ -1,0 +1,13 @@
+31 plain     as native / as native / DIFFERENT | lock equal then equal | a member the page uses with a manifest over 16 MiB changes to another content of the same length
+     native '0 100' -> ['0 1']
+     served '200 100' | '200 100' -> ['200 100']
+31 interface as native / as native / DIFFERENT | lock equal then equal | a member the page uses with a manifest over 16 MiB changes to another content of the same length
+     native '0 100' -> ['0 1']
+     served '200 100' | '200 100' -> ['200 100']
+32 plain     as native / as native / DIFFERENT | lock equal then other bytes | a member nobody uses with a manifest over 16 MiB begins to pin a crate of the page, in the same length
+     native '0 1 11' -> ['0 1 1']
+     served '200 1 11' | '200 1 11' -> ['200 1 11']
+32 interface as native / as native / DIFFERENT | lock equal then other bytes | a member nobody uses with a manifest over 16 MiB begins to pin a crate of the page, in the same length
+     native '0 1 11' -> ['0 1 1']
+     served '200 1 11' | '200 1 11' -> ['200 1 11']
+marks: 0

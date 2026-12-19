@@ -1,0 +1,40 @@
+01 501 unsupported body 4b32dc461b25 lock False 0.0s | [.]hid, and .hid is a folder
+       a local library lies below a name that starts with a dot, which the interface for programs does not reach
+02 500 diagnostic body 151a074bf4e2 lock False 0.0s | [.]hid, and .hid is not there
+     rusterpret: cargo metadata ended with exit status: 101 for TMP/work-o/oracle-02/site/Cargo.toml, so
+03 200  body 6b86b273ff34 lock True 0.4s | [.]hid, and .hid is a file
+     1
+04 501 unsupported body 4b32dc461b25 lock False 0.0s | ?hid, and .hid is a folder
+       a local library lies below a name that starts with a dot, which the interface for programs does not reach
+05 500 diagnostic body 34ee805ef0db lock False 0.0s | ?hid, and .hid is not there
+     rusterpret: cargo metadata ended with exit status: 101 for TMP/work-o/oracle-05/site/Cargo.toml, so
+06 501 unsupported body 4b32dc461b25 lock False 0.0s | [.]hid/*, and .hid/secret is a package
+       a local library lies below a name that starts with a dot, which the interface for programs does not reach
+07 501 unsupported body 4b32dc461b25 lock False 0.0s | [.]hid/*, and .hid is empty but for a file
+       a local library lies below a name that starts with a dot, which the interface for programs does not reach
+08 500 diagnostic body 0ed0c1e9bc0f lock False 0.0s | [.]hid/*, and .hid is not there
+     rusterpret: cargo metadata ended with exit status: 101 for TMP/work-o/oracle-08/site/Cargo.toml, so
+09 501 unsupported body 4b32dc461b25 lock False 0.0s | .hid/s*, and .hid/secret is a package
+       a local library lies below a name that starts with a dot, which the interface for programs does not reach
+10 501 unsupported body 4b32dc461b25 lock False 0.0s | .hid/s*, and .hid/other is a package
+       a local library lies below a name that starts with a dot, which the interface for programs does not reach
+11 501 unsupported body 4b32dc461b25 lock False 0.0s | .hid/s*, and .hid is not there
+       a local library lies below a name that starts with a dot, which the interface for programs does not reach
+12 501 unsupported body 4b32dc461b25 lock False 0.0s | .hid/secret, and it is a package
+       a local library lies below a name that starts with a dot, which the interface for programs does not reach
+13 501 unsupported body 4b32dc461b25 lock False 0.0s | .hid/secret, and its manifest is broken
+       a local library lies below a name that starts with a dot, which the interface for programs does not reach
+14 501 unsupported body 4b32dc461b25 lock False 0.0s | .hid/secret, and .hid is not there
+       a local library lies below a name that starts with a dot, which the interface for programs does not reach
+15 500 diagnostic body eab54f320c07 lock False 0.0s | default-members [.]hid/*, and .hid/secret is a package
+     rusterpret: cargo metadata ended with exit status: 101 for TMP/work-o/oracle-15/site/Cargo.toml, so
+16 500 diagnostic body 7584b83daaed lock False 0.0s | default-members [.]hid/*, and .hid is not there
+     rusterpret: cargo metadata ended with exit status: 101 for TMP/work-o/oracle-16/site/Cargo.toml, so
+17 501 unsupported body 4b32dc461b25 lock False 0.0s | a path dependency of a member into .hid, and it is a package
+       a local library lies below a name that starts with a dot, which the interface for programs does not reach
+18 501 unsupported body 4b32dc461b25 lock False 0.0s | a path dependency of a member into .hid, and it is not there
+       a local library lies below a name that starts with a dot, which the interface for programs does not reach
+19 500 diagnostic body e7e04e67eecc lock False 0.0s | exclude .hid and a pattern *, and .hid is a package
+     rusterpret: cargo metadata ended with exit status: 101 for TMP/work-o/oracle-19/site/Cargo.toml, so
+20 500 diagnostic body 4a49f36fbd28 lock False 0.0s | exclude .hid and a pattern *, and .hid is not there
+     rusterpret: cargo metadata ended with exit status: 101 for TMP/work-o/oracle-20/site/Cargo.toml, so
