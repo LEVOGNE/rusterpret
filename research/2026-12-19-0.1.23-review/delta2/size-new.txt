@@ -1,0 +1,8 @@
+caught 1000: 200 "1000" steps=2214477 in 259.483344ms
+caught 20000: 200 "20000" steps=44090477 in 5.104336185s
+caught 100000: 500 "rusterpret: runtime error in `down::{closure#0}`: step limit of 100000000 exceeded" steps= in 11.686597005s
+one answer of loud: 24825 bytes
+log after 300 errors: 857975 bytes, 1000 lines, 37 with an error
+the same through mcp: 1737883 bytes
+VmHWM:	   50656 kB
+VmRSS:	   44324 kB

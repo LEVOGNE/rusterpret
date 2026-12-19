@@ -1,0 +1,4 @@
+while the parent lives: ["377667: sh -c (setsid sleep 63 &) ; sleep 64 & read line", "377673: sleep 64"]
+after the parent: ["377673: sleep 64"]
+what ps shows: ["377672 parent=1 group=377672 sleep 63", "377673 parent=1 group=377082 sleep 64"]
+with a foreign process under a known number and command: []

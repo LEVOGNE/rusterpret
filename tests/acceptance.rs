@@ -28540,7 +28540,52 @@ fn probe_alias_of_the_crates_core_and_std() {
 #[test]
 fn probe_a_name_of_a_function_in_a_crate_names_no_path() {
     let manifest = "[package]\nname = \"leaky-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nprobe-leaky = \"=0.1.0\"\n";
-    let page = "pub fn run(x: i32) -> i32 {\n    match x {\n        1 => probe_leaky::through(5),\n        2 => probe_leaky::called(|value| value / (x - 2), x),\n        3 => {\n            use std::io::Write;\n            std::io::stdout().write_all(&[0xff, b'\\n']).unwrap();\n            probe_leaky::through(5)\n        }\n        4 => probe_leaky::thrown(),\n        5 => {\n            use std::io::Write;\n            std::io::stderr().write_all(&[0xff, b'\\n']).unwrap();\n            probe_leaky::through(5)\n        }\n        _ => x,\n    }\n}\n";
+    let page = r#"use std::sync::Mutex;
+
+static SEEN: Mutex<String> = Mutex::new(String::new());
+
+fn place() -> String {
+    std::panic::set_hook(Box::new(|info| {
+        if let Some(location) = info.location() {
+            *SEEN.lock().unwrap() = location.file().to_owned();
+        }
+    }));
+    let caught = std::panic::catch_unwind(|| probe_leaky::through(5));
+    std::hint::black_box(caught.is_err());
+    let _ = std::panic::take_hook();
+    SEEN.lock().unwrap().clone()
+}
+
+pub fn run(x: i32) -> String {
+    match x {
+        1 => probe_leaky::through(5).to_string(),
+        2 => probe_leaky::called(|value| value / (x - 2), x).to_string(),
+        3 => {
+            use std::io::Write;
+            std::io::stdout().write_all(&[0xff, b'\n']).unwrap();
+            probe_leaky::through(5).to_string()
+        }
+        4 => probe_leaky::thrown().to_string(),
+        5 => {
+            use std::io::Write;
+            std::io::stderr().write_all(&[0xff, b'\n']).unwrap();
+            probe_leaky::through(5).to_string()
+        }
+        6 => place(),
+        7 => {
+            let spelled: String = place().bytes().map(|byte| format!("{byte:02x}")).collect();
+            eprintln!("{spelled}");
+            panic!("{}", place().replace('/', "|"))
+        }
+        8 => {
+            let reversed: String = place().chars().rev().collect();
+            println!("{reversed}");
+            reversed
+        }
+        _ => x.to_string(),
+    }
+}
+"#;
     let main = Mistaken::MAIN.replace("faulty_page", "leaky_page");
     let project = Project::lay(
         "probe-leaky",
@@ -28567,7 +28612,10 @@ fn probe_a_name_of_a_function_in_a_crate_names_no_path() {
     let mut rows = Vec::new();
     let mut wrong = Vec::new();
     let target = project.directory.join("native").display().to_string();
-    for x in [1, 2, 3, 4, 5] {
+    let spelled: String = home.bytes().map(|byte| format!("{byte:02x}")).collect();
+    let reversed: String = home.chars().rev().collect();
+    let barred = home.replace('/', "|");
+    for x in [1, 2, 3, 4, 5, 6, 7, 8] {
         let native = project.cargo(&["run", "--locked", "--offline", "-q", "--target-dir", &target, "--", &x.to_string()]);
         rows.push(format!("x={x} natively: {:?}", String::from_utf8_lossy(&native.stderr)));
         let reply = live.api("run", &format!("{{\"page\":\"/\",\"arguments\":{{\"x\":{x}}}}}"));
@@ -28575,6 +28623,11 @@ fn probe_a_name_of_a_function_in_a_crate_names_no_path() {
         rows.push(format!("x={x} whole answer: {}", reply.body));
         if reply.body.contains(&home) {
             wrong.push(format!("x={x}: the answer names the cargo home"));
+        }
+        for (form, text) in [("in hexadecimal", &spelled), ("backwards", &reversed), ("with another separator", &barred)] {
+            if reply.body.contains(text.as_str()) {
+                wrong.push(format!("x={x}: the answer names the cargo home {form}"));
+            }
         }
         let browser = live.get(&format!("/?x={x}"));
         if String::from_utf8_lossy(&browser.bytes).contains(&home) {
@@ -28609,6 +28662,17 @@ fn probe_a_name_of_a_function_in_a_crate_names_no_path() {
         rows.push(String::from("the output of the server itself names the cargo home"));
     }
     rows.push(format!("log: {log}"));
+    for written in ["../cargo-home", "./../cargo-home/", "../site/../cargo-home"] {
+        let mut settings = Project::TOKEN.to_vec();
+        settings.push(("CARGO_HOME", written));
+        let relative = project.served(&["--api"], &settings, &[]);
+        let relative = std::mem::ManuallyDrop::new(relative);
+        let reply = relative.api("run", "{\"page\":\"/\",\"arguments\":{\"x\":1}}");
+        rows.push(format!("cargo home written as {written}: {}", reply.body));
+        if reply.body.contains(&directory) {
+            wrong.push(format!("cargo home written as {written}: the answer of a page that fails names the folder above the served one"));
+        }
+    }
     let tag = if Probe::old() { "old" } else { "new" };
     Probe::out(&format!("leaky-{tag}.txt"), &format!("{}\n\nWRONG:\n{}", rows.join("\n"), wrong.join("\n")));
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));

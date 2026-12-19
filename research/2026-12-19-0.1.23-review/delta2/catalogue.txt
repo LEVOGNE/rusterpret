@@ -1,0 +1,369 @@
+x=1 native=Some(101) at=Some("probe.rs:94:19")
+    kind=index class=runtime function=Some("run") location=Some(("probe.rs", "94", "19"))
+    message="range end index 18446744073709551615 out of range for slice of length 3"
+    trace=["<std::ops::RangeInclusive<usize> as std::slice::SliceIndex<[T]>>::index", "<std::vec::Vec<T, A> as std::ops::Index<I>>::index", "run probe.rs:94"]
+    header=index browser=500 index
+x=2 native=Some(101) at=Some("probe.rs:95:19")
+    kind=index class=runtime function=Some("run") location=Some(("probe.rs", "95", "19"))
+    message="slice index starts at 3 but ends at 2"
+    trace=["<std::ops::Range<usize> as std::slice::SliceIndex<[T]>>::index", "<std::vec::Vec<T, A> as std::ops::Index<I>>::index", "run probe.rs:95"]
+    header=index browser=500 index
+x=3 native=Some(101) at=Some("probe.rs:96:20")
+    kind=panic class=runtime function=Some("run") location=Some(("probe.rs", "96", "20"))
+    message="mid > len"
+    trace=["core::slice::<impl [T]>::split_at", "run probe.rs:96"]
+    header=panic browser=500 panic
+x=4 native=Some(101) at=Some("probe.rs:97:14")
+    kind=division class=runtime function=Some("run") location=Some(("probe.rs", "97", "14"))
+    message="attempt to divide by zero"
+    trace=["run probe.rs:97"]
+    header=division browser=500 division
+x=5 native=Some(101) at=Some("probe.rs:98:14")
+    kind=overflow class=runtime function=Some("run") location=Some(("probe.rs", "98", "14"))
+    message="attempt to divide with overflow"
+    trace=["run probe.rs:98"]
+    header=overflow browser=500 overflow
+x=6 native=Some(101) at=Some("probe.rs:99:14")
+    kind=overflow class=runtime function=Some("run") location=Some(("probe.rs", "99", "14"))
+    message="attempt to add with overflow"
+    trace=["run probe.rs:99"]
+    header=overflow browser=500 overflow
+x=7 native=Some(101) at=Some("probe.rs:100:14")
+    kind=overflow class=runtime function=Some("run") location=Some(("probe.rs", "100", "14"))
+    message="attempt to multiply with overflow"
+    trace=["run probe.rs:100"]
+    header=overflow browser=500 overflow
+x=8 native=Some(101) at=Some("probe.rs:101:14")
+    kind=overflow class=runtime function=Some("run") location=Some(("probe.rs", "101", "14"))
+    message="attempt to subtract with overflow"
+    trace=["run probe.rs:101"]
+    header=overflow browser=500 overflow
+x=9 native=Some(101) at=Some("probe.rs:102:14")
+    kind=overflow class=runtime function=Some("run") location=Some(("probe.rs", "102", "14"))
+    message="attempt to negate with overflow"
+    trace=["run probe.rs:102"]
+    header=overflow browser=500 overflow
+x=10 native=Some(101) at=Some("probe.rs:103:15")
+    kind=overflow class=runtime function=Some("run") location=Some(("probe.rs", "103", "15"))
+    message="attempt to shift left with overflow"
+    trace=["run probe.rs:103"]
+    header=overflow browser=500 overflow
+x=11 native=Some(101) at=Some("probe.rs:104:15")
+    kind=overflow class=runtime function=Some("run") location=Some(("probe.rs", "104", "15"))
+    message="attempt to calculate the remainder with overflow"
+    trace=["run probe.rs:104"]
+    header=overflow browser=500 overflow
+x=12 native=Some(101) at=Some("/srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/core/src/iter/traits/accum.rs:206:1")
+    kind=overflow class=runtime function=Some("run") location=Some(("<toolchain>/lib/rustlib/src/rust/library/core/src/iter/traits/accum.rs", "206", "1"))
+    message="attempt to add with overflow"
+    trace=["<i32 as std::iter::Sum<&'a i32>>::sum::{closure#0}", "<std::slice::Iter<'a, T> as std::iter::Iterator>::fold", "<i32 as std::iter::Sum<&'a i32>>::sum", "std::iter::Iterator::sum", "run probe.rs:105"]
+    header=overflow browser=500 overflow
+x=13 native=Some(101) at=Some("/srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/core/src/num/mod.rs:437:5")
+    kind=overflow class=runtime function=Some("run") location=Some(("<toolchain>/lib/rustlib/src/rust/library/core/src/num/mod.rs", "437", "5"))
+    message="attempt to exponentiate with overflow"
+    trace=["core::num::<impl i32>::pow", "run probe.rs:106"]
+    header=overflow browser=500 overflow
+x=14 native=Some(101) at=Some("/srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/core/src/num/mod.rs:437:5")
+    kind=overflow class=runtime function=Some("run") location=Some(("<toolchain>/lib/rustlib/src/rust/library/core/src/num/mod.rs", "437", "5"))
+    message="attempt to negate with overflow"
+    trace=["core::num::<impl i32>::abs", "run probe.rs:107"]
+    header=overflow browser=500 overflow
+x=15 native=Some(101) at=Some("probe.rs:111:19")
+    kind=panic class=runtime function=Some("run") location=Some(("probe.rs", "111", "19"))
+    message="RefCell already borrowed"
+    trace=["std::cell::panic_already_borrowed", "std::cell::RefCell::<T>::borrow_mut", "run probe.rs:111"]
+    header=panic browser=500 panic
+x=16 native=Some(101) at=Some("probe.rs:113:15")
+    kind=panic class=runtime function=Some("tracked_inner") location=Some(("probe.rs", "113", "15"))
+    message="tracked 16"
+    trace=["tracked_inner probe.rs:66", "tracked_outer probe.rs:61", "run probe.rs:113"]
+    header=panic browser=500 panic
+x=17 native=Some(101) at=Some("probe.rs:114:15")
+    kind=unwrap_none class=runtime function=Some("tracked_unwrap") location=Some(("probe.rs", "114", "15"))
+    message="called `Option::unwrap()` on a `None` value"
+    trace=["std::option::Option::<T>::unwrap", "tracked_unwrap probe.rs:71", "run probe.rs:114"]
+    header=unwrap_none browser=500 unwrap_none
+x=18 native=Some(101) at=Some("probe.rs:26:9")
+    kind=panic class=runtime function=Some("<Dog as Speaks>::speak") location=Some(("probe.rs", "26", "9"))
+    message="dog 18"
+    trace=["<Dog as Speaks>::speak probe.rs:26", "run probe.rs:117"]
+    header=panic browser=500 panic
+x=19 native=Some(101) at=Some("probe.rs:45:13")
+    kind=panic class=runtime function=Some("<Counting as std::iter::Iterator>::next") location=Some(("probe.rs", "45", "13"))
+    message="iterator at 3"
+    trace=["<Counting as std::iter::Iterator>::next probe.rs:45", "run probe.rs:121"]
+    header=panic browser=500 panic
+x=20 native=Some(101) at=Some("probe.rs:126:15")
+    kind=panic class=runtime function=Some("run") location=Some(("probe.rs", "126", "15"))
+    message="Box<dyn Any>"
+    trace=["run probe.rs:126"]
+    header=panic browser=500 panic
+x=21 native=Some(101) at=Some("probe.rs:127:15")
+    kind=panic class=runtime function=Some("run") location=Some(("probe.rs", "127", "15"))
+    message="owned payload"
+    trace=["run probe.rs:127"]
+    header=panic browser=500 panic
+x=22 native=Some(101) at=Some("probe.rs:128:15")
+    kind=panic class=runtime function=Some("run") location=Some(("probe.rs", "128", "15"))
+    message="not yet implemented"
+    trace=["run probe.rs:128"]
+    header=panic browser=500 panic
+x=23 native=Some(101) at=Some("probe.rs:129:15")
+    kind=panic class=runtime function=Some("run") location=Some(("probe.rs", "129", "15"))
+    message="not implemented: later 23"
+    trace=["run probe.rs:129"]
+    header=panic browser=500 panic
+x=24 native=Some(101) at=Some("probe.rs:131:13")
+    kind=panic class=runtime function=Some("run") location=Some(("probe.rs", "131", "13"))
+    message="assertion `left != right` failed: equal 24\n  left: 24\n right: 24"
+    trace=["run probe.rs:131"]
+    header=panic browser=500 panic
+x=25 native=Some(101) at=Some("probe.rs:135:13")
+    kind=panic class=runtime function=Some("run") location=Some(("probe.rs", "135", "13"))
+    message="assertion `left == right` failed: with a message 25\n  left: 25\n right: 0"
+    trace=["run probe.rs:135"]
+    header=panic browser=500 panic
+x=26 native=Some(101) at=Some("probe.rs:139:13")
+    kind=panic class=runtime function=Some("run") location=Some(("probe.rs", "139", "13"))
+    message="assertion failed: x == zero"
+    trace=["run probe.rs:139"]
+    header=panic browser=500 panic
+x=27 native=Some(101) at=Some("probe.rs:147:17")
+    kind=unwrap_err class=runtime function=Some("run") location=Some(("probe.rs", "147", "17"))
+    message="wide: Wide { first: 1, second: \"two\\nlines\" }"
+    trace=["std::result::Result::<T, E>::expect", "run probe.rs:147"]
+    header=unwrap_err browser=500 unwrap_err
+x=28 native=Some(101) at=Some("probe.rs:149:36")
+    kind=unwrap_none class=runtime function=Some("run::{closure#0}") location=Some(("probe.rs", "149", "36"))
+    message="called `Option::unwrap()` on a `None` value"
+    trace=["std::option::Option::<T>::unwrap", "run::{closure#0} probe.rs:149", "std::option::Option::<T>::map", "run probe.rs:149"]
+    header=unwrap_none browser=500 unwrap_none
+x=29 native=Some(101) at=Some("probe.rs:152:16")
+    kind=expect_none class=runtime function=Some("run") location=Some(("probe.rs", "152", "16"))
+    message="no entry found for key"
+    trace=["<std::collections::HashMap<K, V, S, A> as std::ops::Index<&Q>>::index", "run probe.rs:152"]
+    header=expect_none browser=500 expect_none
+x=30 native=Some(101) at=Some("probe.rs:156:18")
+    kind=expect_none class=runtime function=Some("run") location=Some(("probe.rs", "156", "18"))
+    message="out of bounds access"
+    trace=["<std::collections::VecDeque<T, A> as std::ops::Index<usize>>::index", "run probe.rs:156"]
+    header=expect_none browser=500 expect_none
+x=31 native=Some(101) at=Some("probe.rs:158:19")
+    kind=index class=runtime function=Some("run") location=Some(("probe.rs", "158", "19"))
+    message="end byte index 1 is not a char boundary; it is inside 'é' (bytes 0..2 of string)"
+    trace=["core::str::traits::<impl std::slice::SliceIndex<str> for std::ops::RangeTo<usize>>::index", "core::str::traits::<impl std::ops::Index<I> for str>::index", "run probe.rs:158"]
+    header=index browser=500 index
+x=32 native=Some(101) at=Some("probe.rs:161:19")
+    kind=panic class=runtime function=Some("run") location=Some(("probe.rs", "161", "19"))
+    message="removal index (is 9) should be < len (is 3)"
+    trace=["std::vec::Vec::<T, A>::remove::assert_failed", "std::vec::Vec::<T, A>::remove", "run probe.rs:161"]
+    header=panic browser=500 panic
+x=33 native=Some(101) at=Some("probe.rs:165:20")
+    kind=panic class=runtime function=Some("run") location=Some(("probe.rs", "165", "20"))
+    message="copy_from_slice: source slice length (3) does not match destination slice length (2)"
+    trace=["core::slice::copy_from_slice_impl::len_mismatch_fail", "core::slice::copy_from_slice_impl", "core::slice::<impl [T]>::copy_from_slice", "run probe.rs:165"]
+    header=panic browser=500 panic
+x=34 native=Some(101) at=Some("probe.rs:168:21")
+    kind=panic class=runtime function=Some("run") location=Some(("probe.rs", "168", "21"))
+    message="chunk size must be non-zero"
+    trace=["core::slice::<impl [T]>::chunks", "run probe.rs:168"]
+    header=panic browser=500 panic
+x=35 native=Some(101) at=Some("/srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/core/src/num/mod.rs:1889:1")
+    kind=panic class=runtime function=Some("run") location=Some(("<toolchain>/lib/rustlib/src/rust/library/core/src/num/mod.rs", "1889", "1"))
+    message="from_ascii_bytes_radix: radix must lie in the range `[2, 36]` - found 99"
+    trace=["core::num::from_ascii_bytes_radix_panic", "core::num::<impl u32>::from_ascii_bytes_radix_impl", "core::num::<impl u32>::from_str_radix", "run probe.rs:169"]
+    header=panic browser=500 panic
+x=36 native=Some(101) at=Some("probe.rs:170:47")
+    kind=unwrap_err class=runtime function=Some("run") location=Some(("probe.rs", "170", "47"))
+    message="called `Result::unwrap()` on an `Err` value: ParseIntError { kind: InvalidDigit }"
+    trace=["std::result::Result::<T, E>::unwrap", "run probe.rs:170"]
+    header=unwrap_err browser=500 unwrap_err
+x=37 native=Some(101) at=Some("probe.rs:55:9")
+    kind=panic class=runtime function=Some("<Falls as std::ops::Drop>::drop") location=Some(("probe.rs", "55", "9"))
+    message="in drop"
+    trace=["<Falls as std::ops::Drop>::drop probe.rs:55", "std::ptr::drop_glue", "run probe.rs:174"]
+    header=panic browser=500 panic
+x=38 native=Some(101) at=Some("probe.rs:177:20")
+    kind=unsupported class=unsupported function=Some("run") location=Some(("probe.rs", "176", "26"))
+    message="the program reached the start of a thread, which is not supported yet"
+    trace=["std::thread::lifecycle::spawn_unchecked", "std::thread::Builder::spawn_unchecked", "std::thread::spawn", "run probe.rs:176"]
+    header=unsupported browser=501 unsupported
+x=39 native=None at=Some("probe.rs:180:49")
+    kind=abort class=runtime function=Some("run") location=Some(("probe.rs", "182", "13"))
+    message="the program aborted"
+    trace=["libc::unix::abort", "std::sys::pal::unix::abort_internal", "std::process::abort", "run probe.rs:182"]
+    header=abort browser=500 abort
+    natively ended None: "\nthread 'main' (378328) panicked at probe.rs:180:49:\nattempt to add with overflow\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+x=40 native=Some(5) at=Some("probe.rs:185:49")
+    kind=exit class=runtime function=Some("run") location=Some(("probe.rs", "187", "13"))
+    message="the program ended the process with exit code 5"
+    trace=["libc::unix::exit", "std::sys::exit::exit", "std::process::exit", "run probe.rs:187"]
+    header=exit browser=500 exit
+    natively ended Some(5): "\nthread 'main' (378331) panicked at probe.rs:185:49:\nattempt to add with overflow\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+x=41 native=Some(101) at=None
+    kind=panic class=runtime function=Some("run") location=Some(("probe.rs", "193", "13"))
+    message="hooked 41"
+    trace=["run probe.rs:193"]
+    header=panic browser=500 panic
+    natively no place: "own hook: panicked at probe.rs:193:13:\nhooked 41\n"
+x=42 native=Some(101) at=Some("probe.rs:195:15")
+    kind=panic class=runtime function=Some("run") location=Some(("probe.rs", "195", "15"))
+    message="first:\nsecond:\nthird"
+    trace=["run probe.rs:195"]
+    header=panic browser=500 panic
+x=43 native=Some(101) at=Some("probe.rs:196:15")
+    kind=panic class=runtime function=Some("run") location=Some(("probe.rs", "196", "15"))
+    message="internal error: entered unreachable code"
+    trace=["run probe.rs:196"]
+    header=panic browser=500 panic
+x=44 native=Some(101) at=Some("probe.rs:198:13")
+    kind=panic class=runtime function=Some("run") location=Some(("probe.rs", "198", "13"))
+    message="assertion failed: black_box(false)"
+    trace=["run probe.rs:198"]
+    header=panic browser=500 panic
+x=45 native=Some(101) at=Some("probe.rs:75:5")
+    kind=overflow class=runtime function=Some("folded") location=Some(("probe.rs", "75", "5"))
+    message="attempt to add with overflow"
+    trace=["folded probe.rs:75", "run probe.rs:201"]
+    header=overflow browser=500 overflow
+x=46 native=Some(101) at=Some("probe.rs:202:31")
+    kind=division class=runtime function=Some("run::{closure#5}") location=Some(("probe.rs", "202", "31"))
+    message="attempt to divide by zero"
+    trace=["run::{closure#5} probe.rs:202", "applied probe.rs:79", "run probe.rs:202"]
+    header=division browser=500 division
+x=47 native=Some(101) at=Some("probe.rs:203:28")
+    kind=division class=runtime function=Some("run") location=Some(("probe.rs", "203", "28"))
+    message="attempt to divide by zero"
+    trace=["core::num::<impl i32>::overflowing_div", "core::num::<impl i32>::wrapping_div", "run probe.rs:203"]
+    header=division browser=500 division
+x=48 native=Some(101) at=Some("probe.rs:204:57")
+    kind=unwrap_none class=runtime function=Some("run") location=Some(("probe.rs", "204", "57"))
+    message="called `Option::unwrap()` on a `None` value"
+    trace=["std::option::Option::<T>::unwrap", "run probe.rs:204"]
+    header=unwrap_none browser=500 unwrap_none
+x=49 native=Some(101) at=Some("probe.rs:205:15")
+    kind=overflow class=runtime function=Some("run") location=Some(("probe.rs", "205", "15"))
+    message="attempt to shift left with overflow"
+    trace=["run probe.rs:205"]
+    header=overflow browser=500 overflow
+x=50 native=Some(101) at=Some("/rustc/5f4effd579500175af844241eb179e756190f1e7/library/alloc/src/raw_vec/mod.rs:29:5")
+    kind=panic class=runtime function=Some("run") location=Some(("<toolchain>/lib/rustlib/src/rust/library/alloc/src/raw_vec/mod.rs", "29", "5"))
+    message="capacity overflow"
+    trace=["alloc::raw_vec::capacity_overflow", "alloc::raw_vec::handle_error", "alloc::raw_vec::RawVecInner::<A>::with_capacity_in", "std::vec::Vec::<T>::with_capacity", "run probe.rs:206"]
+    header=panic browser=500 panic
+x=51 native=Some(101) at=Some("probe.rs:11:9")
+    kind=panic class=runtime function=Some("<Shown as std::fmt::Display>::fmt") location=Some(("probe.rs", "11", "9"))
+    message="in display"
+    trace=["<Shown as std::fmt::Display>::fmt probe.rs:11", "std::fmt::write", "<&mut W as std::fmt::Write::write_fmt::SpecWriteFmt>::spec_write_fmt", "std::fmt::format::format_inner", "std::fmt::format::{closure#0}", "std::option::Option::<T>::map_or_else", "std::fmt::format", "run probe.rs:207"]
+    header=panic browser=500 panic
+x=52 native=Some(101) at=Some("/srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/core/src/option.rs:1013:5")
+    kind=unwrap_none class=runtime function=Some("run") location=Some(("<toolchain>/lib/rustlib/src/rust/library/core/src/option.rs", "1013", "5"))
+    message="called `Option::unwrap()` on a `None` value"
+    trace=["std::option::Option::<T>::unwrap", "std::option::Option::<T>::unwrap", "run probe.rs:210"]
+    header=unwrap_none browser=500 unwrap_none
+x=53 native=Some(101) at=Some("probe.rs:18:9")
+    kind=overflow class=runtime function=Some("Speaks::twice") location=Some(("probe.rs", "18", "9"))
+    message="attempt to add with overflow"
+    trace=["Speaks::twice probe.rs:18", "run probe.rs:212"]
+    header=overflow browser=500 overflow
+x=54 native=Some(101) at=Some("probe.rs:213:15")
+    kind=panic class=runtime function=Some("run") location=Some(("probe.rs", "213", "15"))
+    message="\u{1b}[31mred\u{1b}[0m\r\nX-Injected: 1\0\u{7f}\u{2028}end"
+    trace=["run probe.rs:213"]
+    header=panic browser=500 panic
+x=55 native=Some(101) at=Some("probe.rs:215:58")
+    kind=panic class=runtime function=Some("run") location=None
+    message="a panic without a message left the page"
+    trace=["run probe.rs:217"]
+    header=panic browser=500 panic
+x=56 native=Some(101) at=Some("probe.rs:222:13")
+    kind=overflow class=runtime function=Some("run") location=Some(("probe.rs", "222", "13"))
+    message="attempt to add with overflow"
+    trace=["run probe.rs:222"]
+    header=overflow browser=500 overflow
+x=57 native=Some(101) at=Some("probe.rs:224:56")
+    kind=index class=runtime function=Some("run") location=Some(("probe.rs", "224", "56"))
+    message="index out of bounds: the len is 3 but the index is 18446744073709551615"
+    trace=["<usize as std::slice::SliceIndex<[T]>>::index", "<std::vec::Vec<T, A> as std::ops::Index<I>>::index", "run probe.rs:224"]
+    header=index browser=500 index
+x=58 native=Some(101) at=Some("probe.rs:225:15")
+    kind=overflow class=runtime function=Some("run") location=Some(("probe.rs", "225", "15"))
+    message="attempt to shift left with overflow"
+    trace=["run probe.rs:225"]
+    header=overflow browser=500 overflow
+x=59 native=Some(101) at=Some("probe.rs:226:15")
+    kind=overflow class=runtime function=Some("run") location=Some(("probe.rs", "226", "15"))
+    message="attempt to add with overflow"
+    trace=["run probe.rs:226"]
+    header=overflow browser=500 overflow
+x=60 native=Some(101) at=Some("probe.rs:227:15")
+    kind=overflow class=runtime function=Some("run") location=Some(("probe.rs", "227", "15"))
+    message="attempt to add with overflow"
+    trace=["run probe.rs:227"]
+    header=overflow browser=500 overflow
+x=61 native=Some(101) at=Some("probe.rs:228:15")
+    kind=overflow class=runtime function=Some("run") location=Some(("probe.rs", "228", "15"))
+    message="attempt to multiply with overflow"
+    trace=["run probe.rs:228"]
+    header=overflow browser=500 overflow
+x=62 native=Some(101) at=Some("probe.rs:229:15")
+    kind=overflow class=runtime function=Some("run") location=Some(("probe.rs", "229", "15"))
+    message="attempt to subtract with overflow"
+    trace=["run probe.rs:229"]
+    header=overflow browser=500 overflow
+x=63 native=Some(101) at=Some("probe.rs:230:15")
+    kind=division class=runtime function=Some("run") location=Some(("probe.rs", "230", "15"))
+    message="attempt to divide by zero"
+    trace=["run probe.rs:230"]
+    header=division browser=500 division
+x=64 native=Some(101) at=Some("probe.rs:231:15")
+    kind=division class=runtime function=Some("run") location=Some(("probe.rs", "231", "15"))
+    message="attempt to calculate the remainder with a divisor of zero"
+    trace=["run probe.rs:231"]
+    header=division browser=500 division
+x=65 native=Some(101) at=Some("probe.rs:232:15")
+    kind=overflow class=runtime function=Some("run") location=Some(("probe.rs", "232", "15"))
+    message="attempt to divide with overflow"
+    trace=["run probe.rs:232"]
+    header=overflow browser=500 overflow
+x=66 native=Some(101) at=Some("probe.rs:233:15")
+    kind=overflow class=runtime function=Some("run") location=Some(("probe.rs", "233", "15"))
+    message="attempt to negate with overflow"
+    trace=["run probe.rs:233"]
+    header=overflow browser=500 overflow
+x=67 native=Some(101) at=Some("probe.rs:234:15")
+    kind=overflow class=runtime function=Some("run") location=Some(("probe.rs", "234", "15"))
+    message="attempt to shift right with overflow"
+    trace=["run probe.rs:234"]
+    header=overflow browser=500 overflow
+x=68 native=Some(101) at=Some("/srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/core/src/char/convert.rs:332:9")
+    kind=panic class=runtime function=Some("run") location=Some(("<toolchain>/lib/rustlib/src/rust/library/core/src/char/convert.rs", "332", "9"))
+    message="from_digit: radix is too high (maximum 36)"
+    trace=["std::char::convert::from_digit", "std::char::methods::<impl char>::from_digit", "run probe.rs:235"]
+    header=panic browser=500 panic
+x=69 native=Some(101) at=Some("/srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/core/src/iter/adapters/step_by.rs:36:9")
+    kind=panic class=runtime function=Some("run") location=Some(("<toolchain>/lib/rustlib/src/rust/library/core/src/iter/adapters/step_by.rs", "36", "9"))
+    message="assertion failed: step != 0"
+    trace=["std::iter::StepBy::<I>::new", "std::iter::Iterator::step_by", "run probe.rs:236"]
+    header=panic browser=500 panic
+x=70 native=Some(101) at=Some("probe.rs:237:27")
+    kind=unwrap_err class=runtime function=Some("run") location=Some(("probe.rs", "237", "27"))
+    message="called `Result::unwrap_err()` on an `Ok` value: 3"
+    trace=["std::result::Result::<T, E>::unwrap_err", "run probe.rs:237"]
+    header=unwrap_err browser=500 unwrap_err
+x=71 native=Some(101) at=Some("/srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/alloc/src/slice.rs:526:50")
+    kind=expect_none class=runtime function=Some("run") location=Some(("<toolchain>/lib/rustlib/src/rust/library/alloc/src/slice.rs", "526", "50"))
+    message="capacity overflow"
+    trace=["std::slice::<impl [T]>::repeat", "std::str::<impl str>::repeat", "run probe.rs:238"]
+    header=expect_none browser=500 expect_none
+log lines of x=54: ["X-Injected: 1\0\u{7f}\u{2028}end", "GET /probe?x=54 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=panic X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused", "X-Injected: 1\0\u{7f}\u{2028}end", "GET /probe?x=54 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=panic X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused"]
+headers of x=54: [("content-type", "text/plain; charset=utf-8"), ("content-security-policy", "default-src 'none'; frame-ancestors 'none'"), ("cache-control", "no-store"), ("x-content-type-options", "nosniff"), ("referrer-policy", "no-referrer"), ("connection", "close"), ("content-length", "100"), ("x-rusterpret-error", "runtime"), ("x-rusterpret-error-kind", "panic"), ("x-rusterpret-version", "1"), ("x-rusterpret-prepared", "reused")]
+
+WRONG:
+x=38: kind unsupported, expected Some("unwrap_err")
+x=38: message "the program reached the start of a thread, which is not supported yet", natively "called `Result::unwrap()` on an `Err` value: Any { .. }"
+x=38: place probe.rs:176:26, natively probe.rs:177:20
+x=54: the browser's way differs
+x=55: message "a panic without a message left the page", natively "caught first"
+x=55: no location, natively probe.rs:215:58
+x=71: kind expect_none, expected Some("panic")

@@ -58,3 +58,34 @@ in base64 through the interface because it holds control characters.
 
 macOS; the whole suite (`quick`, `full`); more than 1,000 nested calls, which the fixed limit of
 the depth does not allow; the page of the playground in a browser.
+
+## Delta rounds of the same day
+
+Product code `a916e90`, then `0fd5a12`; tables in `delta/` and `delta2/`.
+
+Verdict on `0fd5a12`: F1, F2, F3, D1 and D2 are corrected. To be released once the documents say what
+D3 shows, or D3 is closed at its source; the coordinator decides which.
+
+| | Case | Expected | Found |
+|---|---|---|---|
+| D1 (a916e90) | behind the interface a page writes the byte 0xff, then a crate in the cargo home panics | `printed` and the log with `<cargo-home>` | the absolute path, because bytes that are no text were not replaced. Corrected in 0fd5a12 |
+| D2 (a916e90) | `panic_any` inside a crate | the place native Rust names, or none | the place of the call in the page, in the body and in `error`. In 0fd5a12 no place, as documented |
+| D3 (0fd5a12, as in every version since 0.1.15) | behind the interface a page keeps `Location::file()` of a panic of a crate through its own hook and returns it, or prints it in hexadecimal, backwards or with another separator (x=6, 7, 8 of `probe_a_name_of_a_function_in_a_crate_names_no_path`) | no path outside the served folder leaves the server | the body of status 200, the body of an error, `printed` and the log carry the path of the cargo home, as text or in the form the page chose. The replacement meets what Rusterpret writes, not what a page computes |
+
+What held on `0fd5a12`:
+
+- The four cases of the first round agree with the native program; the catalogue has no difference
+  left that is a finding (`delta2/catalogue.txt`).
+- Without the interface, 106 answers and the output of the server are those of 0.1.22 except the
+  bodies of F1 and F2 and the new field of the log line (`delta/plain/`). Behind the interface the
+  only other difference is the placeholder `<toolchain>`.
+- A cargo home written as `../cargo-home`, `./../cargo-home/` and `../site/../cargo-home` is
+  replaced. There the second, canonical spelling is the one that matches.
+- 20,000 caught panics below 900 calls: median of five runs 423 ms beside 401 ms of 0.1.22.
+- Mutations: of the product 11 of 11 turned a test red, among them the two that stayed green in
+  the first round. Of the control of the processes three of four; the one that stays green is the
+  call of `Kin::met` left out in `Orphan::met`.
+- The two tests that compare `printed` with the native program behind the interface still compare
+  every byte, with the sysroot replaced by `<toolchain>`; that is no weakening.
+
+Not checked: macOS, `quick` and `full` as a whole, the page of the playground in a browser.
