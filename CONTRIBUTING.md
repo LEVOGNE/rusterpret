@@ -465,7 +465,7 @@ prints a folder), `git`, `python3` and a free port 8787. Nothing below writes to
 
    Since 0.1.23 a test that does not run a part of itself on a platform writes a line with its
    name and the reason into the file `RUSTERPRET_TEST_SKIPS` names, or into
-   `target/tmp/skipped.txt`, to which every run adds: remove that file before the run, run
+   `target/tmp/skipped-<process>.txt`, a file of its own for every run: run
    `cargo test --locked -- --show-output`, and report the file with the output. A test that
    passes prints nothing otherwise, so without the file such a part is passed over in silence.
    `testctl.py` gives every area a file of its own and reports the number of its lines.
@@ -2084,8 +2084,13 @@ and a fixed case as well.
   environment of a program of the system such as `/bin/sleep`, and an empty list would have
   passed every check that nothing is left (checking agent and reviewer, 2026-12-19). So a line of
   `ps` that cannot be read ends the test, a server below which no process is found while it runs
-  ends the test, the control process is the program of the tests itself, and a test holds that
-  children without a mark are found below their parent and after it. With `RUSTERPRET_TEST_PS`
+  ends the test, every test names the kind of process it has to have met below the server before
+  it checks that none is left (`cargo` where one waits, the analysis process where the test is
+  about a cargo that must not start), the control process is the program of the tests itself,
+  and a test holds that children without a mark are found below their parent and after it. A
+  process is known by its number and the time of its start, so one that replaces itself with
+  another program stays known. A process that leaves its group within the 25 ms between two
+  looks, before it was seen once, is not found. With `RUSTERPRET_TEST_PS`
   set the Linux machine takes that way too. Every part that is not run is written to a file, see
   [Checking a Mac by hand](#checking-a-mac-by-hand), because a test that passes prints nothing. Fifteen tests are ignored outside Linux with their reason (see
   [Not run](#not-run)).
@@ -3065,7 +3070,8 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
     a probe of a capability cannot close it. What would: a switch by kinds of tests that a
     machine does not allow (the border, a swap, a pipe, a load, a routed compiler), read by
     `Ground` like a capability that is missing, so that the run names its kinds and not its
-    tests. That is not built.
+    tests. That is not built; it is set for 0.1.25, the comparison of the platforms (decided on
+    2026-12-19).
   - Eighteen tests of the list of the checking agent stay out on a Mac, fifteen by an attribute
     and three as tests of the cold start (see [Not run](#not-run)): the border of the served
     folder, the routing of the compiler and the swap of a manifest have never been tried on macOS.
