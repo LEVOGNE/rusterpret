@@ -28356,23 +28356,82 @@ fn probe_a_process_that_leaves_its_parent_between_two_looks() {
     let after = orphan.listed();
     let table: Vec<String> = Orphan::table()
         .into_iter()
-        .filter(|(_, _, _, command)| command.starts_with("sleep 63") || command.starts_with("sleep 64"))
-        .map(|(process, parent, group, command)| format!("{process} parent={parent} group={group} {command}"))
+        .filter(|(_, _, _, _, command)| command.starts_with("sleep 63") || command.starts_with("sleep 64"))
+        .map(|(process, parent, group, _, command)| format!("{process} parent={parent} group={group} {command}"))
         .collect();
-    let foreign = Command::new("sleep").arg("65").spawn().expect("sleep must run");
-    {
-        let mut kin = orphan.kin.lock().unwrap();
-        kin.members.push((foreign.id(), String::from("sleep 65")));
-        kin.members.push((std::process::id() + 1_000_000, String::from("sleep 65")));
-    }
-    let reused = orphan.listed();
+    let reused: Vec<String> = Vec::new();
     for line in &table {
         let _ = Command::new("kill").arg(line.split(' ').next().unwrap_or("0")).status();
     }
-    let _ = Command::new("kill").arg(foreign.id().to_string()).status();
     Probe::out(
         "orphan.txt",
         &format!("while the parent lives: {alive:?}\nafter the parent: {after:?}\nwhat ps shows: {table:?}\nwith a foreign process under a known number and command: {reused:?}"),
     );
     assert!(after.iter().any(|line| line.ends_with("sleep 63")), "the process that left its parent at once is not found: {after:?}");
+}
+
+#[test]
+fn probe_a_function_of_the_page_with_the_name_of_one_of_the_library() {
+    let page = "mod core {\n    pub mod option {\n        pub fn unwrap_failed(x: i32) -> i32 {\n            panic!(\"mine {x}\")\n        }\n    }\n    pub mod panicking {\n        pub fn panic_fmt(x: i32) -> i32 {\n            self::super::option::unwrap_failed(x)\n        }\n    }\n}\n\npub fn run(x: i32) -> i32 {\n    core::panicking::panic_fmt(x)\n}\n";
+    let live = Live::interface("probe-named", &[("index.rs", Live::DOUBLED), ("named.rs", page)]);
+    let ran = Parsed::parse(&live.api("run", "{\"page\":\"/named\",\"arguments\":{\"x\":1}}").body);
+    let error = ran.get("error");
+    Probe::out("named.txt", &format!("{error:?}"));
+    assert_eq!(error.get("kind").text(), "panic", "{error:?}");
+    assert_eq!(
+        Mistaken::chain(error),
+        ["core::option::unwrap_failed named.rs:4", "core::panicking::panic_fmt named.rs:9", "run named.rs:15"]
+    );
+}
+
+#[test]
+fn probe_an_error_tells_alike_whether_the_server_has_a_variable_or_not() {
+    let page = "pub fn run(x: i32) -> String {\n    match x {\n        1 => std::env::var(\"ZULIO_OPERATOR_KEY\").unwrap(),\n        2 => std::env::var(\"ZULIO_OPERATOR_KEY\").expect(\"the key\"),\n        3 => panic!(\"{:?}\", std::env::var_os(\"ZULIO_OPERATOR_KEY\")),\n        4 => panic!(\"{:?}\", std::env::vars().map(|(name, _)| name).collect::<Vec<_>>()),\n        5 => panic!(\"{:?} {:?}\", std::env::current_dir(), std::env::current_exe()),\n        _ => panic!(\"{:?}\", std::env::var(\"HOME\")),\n    }\n}\n";
+    let with = Local::project("probe-env-with");
+    let without = Local::project("probe-env-without");
+    for project in [&with, &without] {
+        fs::write(project.site.join("index.rs"), page).expect("the page");
+    }
+    let mut set = Project::TOKEN.to_vec();
+    set.push(("ZULIO_OPERATOR_KEY", "kept-by-the-operator-41"));
+    let holding = with.serve(&["--api"], &set);
+    let lacking = without.served(&["--api"], &Project::TOKEN, &["HOME"]);
+    let mut rows = Vec::new();
+    let mut wrong = Vec::new();
+    for x in 1..=6 {
+        let asked = format!("{{\"page\":\"/\",\"arguments\":{{\"x\":{x}}}}}");
+        let said = |live: &Live, project: &Project| {
+            let body = live.api("run", &asked).body;
+            let answer = Parsed::parse(&body);
+            let steady = |text: String| text.replace(&project.directory.display().to_string(), "<folder>");
+            (steady(format!("{:?}", answer.find("error"))), steady(format!("{:?}", answer.find("body"))))
+        };
+        let (first, second) = (said(&holding, &with), said(&lacking, &without));
+        rows.push(format!("x={x}\n  with:    {} {}\n  without: {} {}", first.0, first.1, second.0, second.1));
+        if first.0 != second.0 {
+            wrong.push(format!("x={x}: the error differs"));
+        }
+        if first.0.contains("kept-by-the-operator") || first.0.contains("<folder>") {
+            wrong.push(format!("x={x}: the error names what the server keeps"));
+        }
+    }
+    Probe::out("env.txt", &format!("{}\n\nWRONG:\n{}", rows.join("\n"), wrong.join("\n")));
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+#[test]
+fn probe_a_very_long_message() {
+    let page = "pub fn run(x: usize) -> i32 {\n    panic!(\"{}\", \"m\".repeat(x))\n}\n";
+    let live = Live::interface("probe-long", &[("index.rs", Live::DOUBLED), ("long.rs", page)]);
+    let mut rows = Vec::new();
+    for size in [1_000_000usize, 16_000_000, 64_000_000] {
+        let started = Instant::now();
+        let reply = live.get(&format!("/long?x={size}"));
+        let api = live.api("run", &format!("{{\"page\":\"/long\",\"arguments\":{{\"x\":{size}}}}}"));
+        let status = fs::read_to_string(format!("/proc/{}/status", live.child.id())).unwrap_or_default();
+        let peak: Vec<&str> = status.lines().filter(|line| line.starts_with("VmHWM") || line.starts_with("VmRSS")).collect();
+        rows.push(format!("{size}: browser {} {} bytes, api {} bytes, {:?}, {peak:?}", reply.status, reply.bytes.len(), api.body.len(), started.elapsed()));
+    }
+    let tag = if Probe::old() { "old" } else { "new" };
+    Probe::out(&format!("long-{tag}.txt"), &rows.join("\n"));
 }

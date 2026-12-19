@@ -1,0 +1,3 @@
+1000000: browser 500 1000061 bytes, api 2004839 bytes, 168.223101ms, ["VmHWM:\t   44680 kB", "VmRSS:\t   44680 kB"]
+16000000: browser 500 16000061 bytes, api 2101881 bytes, 274.904646ms, ["VmHWM:\t  148808 kB", "VmRSS:\t  102248 kB"]
+64000000: browser 500 67 bytes, api 1716 bytes, 86.33441ms, ["VmHWM:\t  166080 kB", "VmRSS:\t  102248 kB"]
