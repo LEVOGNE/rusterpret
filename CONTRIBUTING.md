@@ -81,10 +81,10 @@ $ cargo test
 | `src/main.rs` | the whole program: interpreter, translation from MIR, compiler front end, analysis processes, cache, folders and files, HTTP, the interface for programs (JSON, the operations, the HTTP API, MCP), the playground with its sessions, command line |
 | `src/playground/` | the page of the playground: `index.html`, `styles.css`, `app.js`, the icon and the manifest. They are compiled into the program, so they are part of the published crate |
 | `tests/acceptance.rs` | all tests and the benchmark (ignored test `benchmark`) |
-| `tests/programs/*.rs` | test programs, compiled natively and interpreted, most of them into the test program, six as programs of their own. `arithmetic.rs` and `calls.rs` are the catalogues of arithmetic and of calls, `forms.rs` holds further forms of calls |
+| `tests/programs/*.rs` | test programs, compiled natively and interpreted, most of them into the test program, seven as programs of their own. `arithmetic.rs` and `calls.rs` are the catalogues of arithmetic and of calls, `forms.rs` holds further forms of calls, `errors.rs` the 35 ways a page fails or ends |
 | `tests/review/` | the 170 Rust files a reviewer wrote for 0.1.3 (`pages/`), with the smallest program for each difference that was found (`found/`, `found2/`), and pages added later, 172 files in all, run natively and interpreted |
 | `tests/suite/numbers-arithmetic/` | the 70 Rust files of `tests/ui/numbers-arithmetic` of the compiler at the pinned commit, unchanged, run natively and interpreted |
-| `tests/crates/` | the sources the tests of dependencies use, as a directory source of cargo, so that they need no network: `strsim` 0.11.1 as published on crates.io, unchanged (MIT, its `LICENSE` beside it), and thirteen packages of the tests: `rusterpret-test-scribe` with a build script, the procedural macro `rusterpret-test-maker` and `rusterpret-test-user`, which calls it, each of which leaves a file when its code runs natively, `rusterpret-test-broken`, whose code does not compile, `rusterpret-test-optional`, whose feature `scribe` brings in `rusterpret-test-scribe`, `rusterpret-test-counter` with a counting `#[global_allocator]`, `rusterpret-test-shipped`, whose file a local library includes by its path, `rusterpret-test-starter`, which puts a function into `.init_array`, `rusterpret-test-assembled` and `rusterpret-test-naked`, which do the same with `global_asm!` and a naked function, `rusterpret-test-getpid`, which defines `getpid` under `#[no_mangle]`, `rusterpret-test-linked`, which names the six native libraries of `libc` on Linux, and `probe-gen`, the generic functions and the trait of the delta review of 2026-12-05. Every folder holds a package of its own, so none of it is in the published crate (`cargo package --list`) |
+| `tests/crates/` | the sources the tests of dependencies use, as a directory source of cargo, so that they need no network: `strsim` 0.11.1 as published on crates.io, unchanged (MIT, its `LICENSE` beside it), and fourteen packages of the tests: `rusterpret-test-scribe` with a build script, the procedural macro `rusterpret-test-maker` and `rusterpret-test-user`, which calls it, each of which leaves a file when its code runs natively, `rusterpret-test-broken`, whose code does not compile, `rusterpret-test-optional`, whose feature `scribe` brings in `rusterpret-test-scribe`, `rusterpret-test-counter` with a counting `#[global_allocator]`, `rusterpret-test-shipped`, whose file a local library includes by its path, `rusterpret-test-starter`, which puts a function into `.init_array`, `rusterpret-test-assembled` and `rusterpret-test-naked`, which do the same with `global_asm!` and a naked function, `rusterpret-test-getpid`, which defines `getpid` under `#[no_mangle]`, `rusterpret-test-linked`, which names the six native libraries of `libc` on Linux, `rusterpret-test-faulty`, whose functions panic inside the crate, and `probe-gen`, the generic functions and the trait of the delta review of 2026-12-05. Every folder holds a package of its own, so none of it is in the published crate (`cargo package --list`) |
 | `tests/lab/` | the thirteen pages of the delta review of 2026-12-05, the template of their local library and the native program that calls all of them (`driver.rs`, not `main.rs`, so that cargo does not take the folder for a test of its own); the acceptance tests read them with `include_str!` |
 | `tests/reference/check.mjs` | drives the MCP server with the official TypeScript client over both transports. Run by the area `mcp-client` where that client is installed |
 | `tests/playground/page.mjs` | runs the script of the playground's page in Node against a stand-in for the document, which counts the entries of the history of the tab, and against a real playground it starts itself. Run by the area `playground-page` where Node is installed |
@@ -389,7 +389,7 @@ within the budget. It does not mean the code is correct.
 | Miri | not applicable, checked in every run | `testctl.py` searches `src/` for `unsafe`. There is none, so Miri has nothing to check. The whole program needs `librustc_driver`, sockets and child processes, which Miri does not run, so the first `unsafe` needs core cases that run on their own. The Miri component is not installed on the Linux machine |
 | cargo-fuzz | not needed | the fuzz target is built with cargo and the coverage flags of the compiler, see [Fuzzing](#fuzzing) |
 | Loom | not applicable, checked in every run | `testctl.py` searches `src/` for atomics and `UnsafeCell`. The coordination uses only `Mutex`, `Condvar` and a channel. It is tested with real requests and an analysis stopped at the gate, not with a model |
-| Other platforms | checked by hand only | one Linux machine runs the tests. macOS is checked by hand on a Mac of the owner, see [Checking a Mac by hand](#checking-a-mac-by-hand). Three tests run on Linux only and are ignored on a Mac with their reason: the one of assembly, naked functions and fixed symbol names, whose cases write the sections of ELF, and the two of a session behind a machine, which names its socket through `/proc/self/fd`. Windows is open |
+| Other platforms | checked by hand only | one Linux machine runs the tests. macOS is checked by hand on a Mac of the owner, see [Checking a Mac by hand](#checking-a-mac-by-hand). Three tests run on Linux only and are ignored on a Mac with their reason: the one of assembly, naked functions and fixed symbol names, whose cases write the sections of ELF, and the two of a session behind a machine, which names its socket through `/proc/self/fd`. Since 0.1.23 fifteen more are ignored outside Linux, each with its reason in the attribute: they try the border of the served folder or of a session on purpose with a path, a link or a pipe outside it (`a_link_to_a_library_outside_is_refused_before_cargo_reads_its_manifest`, `paths_in_a_configuration_of_cargo_is_refused_before_cargo_reads_the_place_it_names`, `a_page_reads_nothing_outside_the_served_folder_while_the_interface_is_on`, `a_library_named_for_another_target_passes_the_checks_of_one_that_is_built`, `a_page_of_a_visitor_reaches_nothing_outside_its_session`, `a_path_dependency_outside_the_served_folder_is_refused_before_cargo_checks_anything`, `while_the_interface_is_on_a_refusal_names_no_package_of_a_path_outside_the_served_folder`, `while_the_interface_is_on_a_message_of_cargo_quoting_a_file_outside_reaches_neither_the_answer_nor_the_log`, `a_library_target_of_the_page_s_package_outside_its_folder_is_refused_and_nothing_is_written`, `a_path_of_a_target_in_the_manifest_writes_nothing_outside_the_copy`), route the run of the compiler or of cargo on purpose (`cargo_check_with_the_linker_rusterpret_gives_cargo_runs_no_build_script`, `a_codegen_backend_or_rustflags_that_a_configuration_of_cargo_unlocks_are_refused`, `a_dependency_from_git_named_by_an_escaped_key_reaches_no_network`), or swap a manifest while cargo waits (`a_manifest_written_by_the_interface_while_cargo_waits_to_check_is_not_what_cargo_checks`, `a_manifest_written_by_a_running_page_while_cargo_waits_to_check_is_not_what_cargo_checks`). The machine of the check on a Mac does not allow these, so they have never run there; nothing in them is known to depend on Linux, and `cargo test -- --ignored` runs them on a machine that allows it. Three more of the list of the checking agent are tests of the cold start, which every run ignores unless it asks for them (`cold_start_ends_a_cargo_that_hangs_at_its_limit_and_the_next_request_prepares_again`, `cold_start_takes_no_package_of_the_standard_library_from_a_folder_a_configuration_names`, `cold_start_with_the_cache_below_the_served_folder_runs_no_program_of_a_configuration_a_page_left_there`). Windows is open |
 
 No schedule is active, neither CI nor a local timer. `nightly` and `full` only run when someone starts
 them. Every run reports the state of the schedule: `not set up`, `active` or `stale`. Only a run that
@@ -2025,6 +2025,62 @@ and a fixed case as well.
     added 23 s to the 90 s of the suite on the quiet machine, measured with the first 37, which is
     under the 60 s the coordinator set for a place in `quick`. Three small crates for them are in
     `tests/crates` (`rusterpret-test-inner` 0.1.0 and 0.2.0, `rusterpret-test-outer`).
+- **0.1.23: an error of a page as data** (owner's list of 2026-12-15, coordinator 2026-12-19).
+  Before anything was built, thirteen pages that fail were asked through the browser's way and
+  the interface: every error was one text in the body, the only data was the header
+  `X-Rusterpret-Error` with four values, and `log` gave lines of text. What was decided:
+  - **A new member `error`, and nothing that was there changes.** The body, `X-Rusterpret-Error`
+    and `diagnostics` keep form and wording; `error` is in the answers of `run`, `get` and
+    `evaluate`, in `describe` for a page that was refused, and at the line of the request in
+    `log`. All three ways go through `Control::call`, so they cannot differ. The browser's way
+    gets one header more, `X-Rusterpret-Error-Kind`.
+  - **The kind of a panic is read from the function that raised it, not from its text.** When the
+    handler of a panic is reached, the chain of calls still holds the function of the library the
+    panic went through (`panic_const_add_overflow`, `panic_bounds_check`, `unwrap_failed` and the
+    others in `Trace::WAYS`, read in `library/core/src/panicking.rs`, `option.rs`, `result.rs`,
+    `slice/index.rs` and `str/mod.rs` of the pinned toolchain). The names are compared without
+    `core::` or `std::`, because the compiler prints a path as the crate of the page sees it. A
+    function of the page or of a local library is never taken for one of them, and a way the list
+    does not hold is `panic`. One test per kind beside the native program holds the list.
+  - **The kinds are an enumeration of what a test produces** (coordinator). An error of the
+    interpreter itself (`Fault::Internal`) has no kind, because no test can make one: such an
+    answer carries no `error`, and its body says what happened. A client that meets a kind it does
+    not know may treat it as `panic`.
+  - **The place of a panic is the one of the panic message,** split from the text the handler
+    gets (`panicked at <file>:<line>:<column>:` and the message), as `PanicInfo` writes it in the
+    pinned toolchain; the test beside the native program compares message, file, line and column
+    for 30 panics. For another error the place is where the innermost function of the page or of a
+    local library stood.
+  - **The chain of calls needs the place of every instruction of the page,** so every function
+    of the page and of a local library carries a table from instruction to line and column, made
+    from the spans of the MIR as `span_as_caller_location` reads them, and every frame notes the
+    call it is in. Functions of the standard library and of other crates carry none: their place
+    would cost memory in every page. Measured before the tests were written, against 0.1.22 as
+    installed: the server with 24 pages 84.3 MiB beside 82.3, the analysis process the same, the
+    requests within the spread of 0.1.22; then the table moved behind one pointer per function.
+  - **Limits as for `diagnostics`:** a message of 4,096 bytes of JSON, a name of 256 bytes, 32
+    calls. Of a longer chain the innermost 24 and the outermost 8 stay (coordinator), so that an
+    agent sees where it began.
+  - **Nothing new leaves the served folder.** A file outside is named by the placeholders of the
+    diagnostics; for a page that was refused, `message` is the text of the body and nothing more,
+    which the tests of the refusals without a name hold for the new member too.
+- **0.1.23: the tests on a Mac without a list by hand** (coordinator, 2026-12-19, after the list
+  of the checking agent of 2026-12-17). `Ground` in `tests/acceptance.rs` shows a capability
+  before a test uses it: symbolic links, hard links and what a hard link of a link is, named
+  pipes, a folder swapped for a link while it is open, the processes a server leaves, a target
+  whose standard library is not installed. 24 tests ask it first and print
+  `not run on this platform` with what is missing. `Orphan` finds the processes of a server
+  through `ps` where there is no `/proc`, and proves with a control process of its own that `ps`
+  shows an environment there before a test relies on it; with `RUSTERPRET_TEST_PS` set the Linux
+  machine takes that way too. Fifteen tests are ignored outside Linux with their reason (see
+  [Not run](#not-run)).
+- **0.1.23: a name in another form of a letter stays refused.** Taking the same inode for the same
+  folder would be right only if every check of a member worked with the name the folder has: the
+  name with a dot, the link, the place outside, the listing of a pattern and the watching all read
+  the path as the manifest writes it, while the copy for cargo has to keep the written name. That
+  is two names for one member through the code of the border, and no file system of the Linux
+  machine takes two forms for one name, so no test here could turn red. It is left for a round
+  with the checking agent on a Mac.
 
 ## Release procedure
 
@@ -2978,9 +3034,25 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
     had.
   - The calls of the compiler per member were checked through the answers (a profile for one member,
     lints for another, flags and `[env]` for all), not by reading the record of the calls in a test.
-  - The 50 tests the checking agent leaves out on a Mac, by his list of 2026-12-17 (4 to run there,
-    22 with a condition of the platform or of a capability, 6 with a way for Darwin, 18 to stay out
-    with their reason), and `Orphan` on Darwin through `ps`.
+- **Left open by 0.1.23:**
+  - Nothing of 0.1.23 has run on a Mac when this was written: the member `error` with the standard
+    library of macOS, `Orphan` through `ps` with the flags of Darwin (`-axEww`), the probes of
+    `Ground`, and the 24 tests that ask them. Until the checking agent has run `cargo test
+    --locked` there without a list, the way through `ps` and the probes count for Linux only.
+  - Eighteen tests of the list of the checking agent stay out on a Mac, fifteen by an attribute
+    and three as tests of the cold start (see [Not run](#not-run)): the border of the served
+    folder, the routing of the compiler and the swap of a manifest have never been tried on macOS.
+  - An error of the interpreter itself comes without `error`; a read or write outside the memory
+    of a request (`access`) and a limit of memory or of steps reached inside a function of the page
+    come with the function and without a line, because the machine keeps the place of the running
+    instruction only where it stops by itself or calls.
+  - `function` is the innermost function of the page, as the body has named it since 0.0.3, also
+    when the panic is in a local library; the chain of calls names the function of the library.
+  - `unwrap_err` stands for `unwrap`, `expect`, `unwrap_err` and `expect_err` on a `Result`: all
+    four go through one function of the library, and the message tells them apart.
+  - The playground's page shows the body of a preview and does nothing with `error` yet.
+  - A name of a member or of a path dependency in another Unicode form than its folder's (APFS)
+    stays 501, see the decisions of 0.1.23.
 - **Questions about the whole program, found on 2026-12-05.** The delta review asked to go through
   every place that asks the page for a property of the whole program. Besides the allocator,
   corrected in 0.1.17: the entry points `run` and `post` are looked for in the page, which is the
