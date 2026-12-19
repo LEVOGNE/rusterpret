@@ -1,0 +1,10 @@
+The checks after the publication of 0.1.23, 2026-12-19, on the Linux machine.
+
+line.txt, update.txt, bare.txt and clone.txt are the output of publish-check.sh of
+../../2026-12-17-0.1.21/publication/ with the ports 25432 to 25434, called with 0.1.23 and 0.1.22; the
+installed 0.1.22 of the step update is the one the installer had put there after its own publication.
+The last six lines of bare.txt come from a second call: the script fresh-run.sh was missing beside the
+copy of publish-check.sh at the first, so the start in the new home ran a few minutes after its
+installation. feature.txt is the output of feature.sh with the installed command. The load was 6.1 to
+26.8 when the steps began, because another agent built and tested; the times are single runs and no
+measurement.

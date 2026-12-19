@@ -268,6 +268,23 @@ they ran once and are no measurement of a quiet machine.
 | `deep` | Browser: GET | 500 | 70 | 70 | 0.319 to 0.379 | 0.325 to 0.371 | 0.344 to 0.528 | 2588 to 3041 | 2471 to 2982 |
 | `deep` | HTTP API: run | 500 | 388 | 2468 | 0.334 to 0.397 | 0.358 to 0.461 | 0.370 to 0.501 | 2003 to 2471 | 2154 to 2730 |
 
+The three passes were repeated on the same day after the publication, with 0.1.22 as installed and
+the release build of 0.1.23 from the checkout, while nothing else of this project ran and one
+process of another user held one core, at a load average of 1.9 to 2.3
+(`research/2026-12-19-0.1.23/measurement/errors-quiet.tsv`). This is the measurement of this
+section; the table above stays as it ran.
+
+| Page | Way | Status | Bytes, 0.1.22 | Bytes, 0.1.23 | 0.1.22 median | 0.1.23 median | 0.1.23 p95 | Requests per second, 0.1.22 | Requests per second, 0.1.23 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `fine` | Browser: GET | 200 | 1 | 1 | 0.290 to 0.344 | 0.344 to 0.345 | 0.361 to 0.363 | 2836 to 3317 | 2823 to 2831 |
+| `fine` | HTTP API: run | 200 | 314 | 314 | 0.304 to 0.366 | 0.366 to 0.367 | 0.377 to 0.393 | 2671 to 3095 | 2638 to 2667 |
+| `short` | Browser: GET | 500 | 93 | 93 | 0.410 to 0.442 | 0.417 to 0.422 | 0.437 to 0.444 | 2196 to 2392 | 2326 to 2335 |
+| `short` | HTTP API: run | 500 | 496 | 873 | 0.432 to 0.439 | 0.446 to 0.447 | 0.458 to 0.468 | 2228 to 2273 | 2185 to 2195 |
+| `chained` | Browser: GET | 500 | 94 | 94 | 0.409 to 0.425 | 0.444 to 0.452 | 0.468 to 0.485 | 2315 to 2491 | 2173 to 2268 |
+| `chained` | HTTP API: run | 500 | 501 | 2697 | 0.382 to 0.448 | 0.422 to 0.491 | 0.500 to 0.509 | 2184 to 2445 | 2046 to 2223 |
+| `deep` | Browser: GET | 500 | 70 | 70 | 0.318 to 0.389 | 0.330 to 0.413 | 0.362 to 0.430 | 2546 to 3079 | 2375 to 2928 |
+| `deep` | HTTP API: run | 500 | 388 | 2468 | 0.334 to 0.408 | 0.364 to 0.454 | 0.397 to 0.580 | 2390 to 2920 | 2164 to 2653 |
+
 ## 0.1.22
 
 Measured on 2026-12-19 on the Linux machine described under 0.0.3, with the same toolchain as

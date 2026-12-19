@@ -2158,6 +2158,13 @@ and a fixed case as well.
 
 A published version can never be replaced. Steps 1 to 6 exist because of that.
 
+Every step of the procedure is a command of its own, and its exit code is read before the next one
+is given. Nothing stands in a chain with `cargo publish`, and no step has its output led through a
+pipe that hides its failure (0.1.23: the push of the tag failed behind `tail`, and the crate was
+published a minute before the tag). A working branch never has the name of a tag: the branch
+`v0.1.23` made that push ambiguous, and `git checkout v0.1.23` ambiguous for a user. Working
+branches are named `dev-<version>`.
+
 Product code that is written after the verdict of the independent review gets a delta round of the
 reviewer before the tag, or at least the coordinator's yes to the diff, which the coordinator has
 read. A permission given for one way does not hold for a rebuild after it (coordinator, 2026-12-17:

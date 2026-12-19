@@ -273,6 +273,23 @@ Estas tres pasadas corrieron mientras otro agente compilaba en la máquina, con 
 | `deep` | Navegador: GET | 500 | 70 | 70 | 0.319 a 0.379 | 0.325 a 0.371 | 0.344 a 0.528 | 2588 a 3041 | 2471 a 2982 |
 | `deep` | API HTTP: run | 500 | 388 | 2468 | 0.334 a 0.397 | 0.358 a 0.461 | 0.370 a 0.501 | 2003 a 2471 | 2154 a 2730 |
 
+Las tres pasadas se repitieron el mismo día después de la publicación, con la 0.1.22 tal como se
+instala y la compilación de release de la 0.1.23 del checkout, mientras no corría nada más de este
+proyecto y un proceso de otro usuario ocupaba un núcleo, con una carga media de 1.9 a 2.3
+(`research/2026-12-19-0.1.23/measurement/errors-quiet.tsv`). Esta es la medición de esta sección; la
+tabla de arriba se queda como corrió.
+
+| Página | Vía | Estado | Bytes, 0.1.22 | Bytes, 0.1.23 | 0.1.22 mediana | 0.1.23 mediana | 0.1.23 p95 | Peticiones por segundo, 0.1.22 | Peticiones por segundo, 0.1.23 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `fine` | Navegador: GET | 200 | 1 | 1 | 0.290 a 0.344 | 0.344 a 0.345 | 0.361 a 0.363 | 2836 a 3317 | 2823 a 2831 |
+| `fine` | API HTTP: run | 200 | 314 | 314 | 0.304 a 0.366 | 0.366 a 0.367 | 0.377 a 0.393 | 2671 a 3095 | 2638 a 2667 |
+| `short` | Navegador: GET | 500 | 93 | 93 | 0.410 a 0.442 | 0.417 a 0.422 | 0.437 a 0.444 | 2196 a 2392 | 2326 a 2335 |
+| `short` | API HTTP: run | 500 | 496 | 873 | 0.432 a 0.439 | 0.446 a 0.447 | 0.458 a 0.468 | 2228 a 2273 | 2185 a 2195 |
+| `chained` | Navegador: GET | 500 | 94 | 94 | 0.409 a 0.425 | 0.444 a 0.452 | 0.468 a 0.485 | 2315 a 2491 | 2173 a 2268 |
+| `chained` | API HTTP: run | 500 | 501 | 2697 | 0.382 a 0.448 | 0.422 a 0.491 | 0.500 a 0.509 | 2184 a 2445 | 2046 a 2223 |
+| `deep` | Navegador: GET | 500 | 70 | 70 | 0.318 a 0.389 | 0.330 a 0.413 | 0.362 a 0.430 | 2546 a 3079 | 2375 a 2928 |
+| `deep` | API HTTP: run | 500 | 388 | 2468 | 0.334 a 0.408 | 0.364 a 0.454 | 0.397 a 0.580 | 2390 a 2920 | 2164 a 2653 |
+
 ## 0.1.22
 
 Medido el 2026-12-19 en la máquina Linux descrita en 0.0.3, con la misma toolchain que la 0.1.21. Lo

@@ -1,0 +1,12 @@
+rusterpret 0.1.23
+browser, /hello?x=2000000000:
+HTTP/1.1 500 Internal Server Error
+X-Rusterpret-Error: runtime
+X-Rusterpret-Error-Kind: overflow
+rusterpret: runtime error in `double`: panicked at hello.rs:2:5:
+attempt to multiply with overflow
+run /hello x=2000000000: 500 {"version": 1, "class": "runtime", "kind": "overflow", "status": 500, "message": "attempt to multiply with overflow", "function": "double", "location": {"file": "hello.rs", "line": 2, "column": 5}, "trace": [{"function": "double", "file": "hello.rs", "line": 2, "column": 5}, {"function": "run", "file": "hello.rs", "line": 6, "column": 27}], "truncated": false, "omitted": 0}
+run /hello x=7: 200 null
+run /deep x=1: stack call depth limit of 1000 exceeded 32 True 968 {'function': 'down', 'file': 'deep.rs', 'line': 5, 'column': 9} {'function': 'run', 'file': 'deep.rs', 'line': 9, 'column': 5}
+describe /broken: diagnostic {"version": 1, "class": "diagnostic", "kind": "diagnostic", "status": 500, "message": "mismatched types", "location": {"file": "broken.rs", "line": 2, "column": 22}, "trace": [], "truncated": false, "omitted": 0}
+log, the lines with an error: [('GET /hello?x=2000000000 -> 500 Internal ', 'overflow'), ('GET /hello?x=2000000000 -> 500 Internal ', 'overflow'), ('GET /deep?x=1 -> 500 Internal Server Err', 'stack')]

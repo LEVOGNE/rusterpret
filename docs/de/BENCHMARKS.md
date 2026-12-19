@@ -276,6 +276,23 @@ von 10.5 bis 12.9; sie liefen einmal und sind keine Messung einer ruhigen Maschi
 | `deep` | Browser: GET | 500 | 70 | 70 | 0.319 bis 0.379 | 0.325 bis 0.371 | 0.344 bis 0.528 | 2588 bis 3041 | 2471 bis 2982 |
 | `deep` | HTTP-API: run | 500 | 388 | 2468 | 0.334 bis 0.397 | 0.358 bis 0.461 | 0.370 bis 0.501 | 2003 bis 2471 | 2154 bis 2730 |
 
+Die drei Durchgänge wurden am selben Tag nach der Veröffentlichung wiederholt, mit 0.1.22 wie
+installiert und dem Release-Build von 0.1.23 aus dem Checkout, während nichts anderes aus diesem
+Projekt lief und ein Prozess eines anderen Nutzers einen Kern belegte, bei einer Lastzahl von 1.9
+bis 2.3 (`research/2026-12-19-0.1.23/measurement/errors-quiet.tsv`). Das ist die Messung dieses
+Abschnitts; die Tabelle darüber bleibt stehen, wie sie gelaufen ist.
+
+| Seite | Weg | Status | Bytes, 0.1.22 | Bytes, 0.1.23 | 0.1.22 Median | 0.1.23 Median | 0.1.23 p95 | Anfragen pro Sekunde, 0.1.22 | Anfragen pro Sekunde, 0.1.23 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `fine` | Browser: GET | 200 | 1 | 1 | 0.290 bis 0.344 | 0.344 bis 0.345 | 0.361 bis 0.363 | 2836 bis 3317 | 2823 bis 2831 |
+| `fine` | HTTP-API: run | 200 | 314 | 314 | 0.304 bis 0.366 | 0.366 bis 0.367 | 0.377 bis 0.393 | 2671 bis 3095 | 2638 bis 2667 |
+| `short` | Browser: GET | 500 | 93 | 93 | 0.410 bis 0.442 | 0.417 bis 0.422 | 0.437 bis 0.444 | 2196 bis 2392 | 2326 bis 2335 |
+| `short` | HTTP-API: run | 500 | 496 | 873 | 0.432 bis 0.439 | 0.446 bis 0.447 | 0.458 bis 0.468 | 2228 bis 2273 | 2185 bis 2195 |
+| `chained` | Browser: GET | 500 | 94 | 94 | 0.409 bis 0.425 | 0.444 bis 0.452 | 0.468 bis 0.485 | 2315 bis 2491 | 2173 bis 2268 |
+| `chained` | HTTP-API: run | 500 | 501 | 2697 | 0.382 bis 0.448 | 0.422 bis 0.491 | 0.500 bis 0.509 | 2184 bis 2445 | 2046 bis 2223 |
+| `deep` | Browser: GET | 500 | 70 | 70 | 0.318 bis 0.389 | 0.330 bis 0.413 | 0.362 bis 0.430 | 2546 bis 3079 | 2375 bis 2928 |
+| `deep` | HTTP-API: run | 500 | 388 | 2468 | 0.334 bis 0.408 | 0.364 bis 0.454 | 0.397 bis 0.580 | 2390 bis 2920 | 2164 bis 2653 |
+
 ## 0.1.22
 
 Gemessen am 2026-12-19 auf der unter 0.0.3 beschriebenen Linux-Maschine, mit derselben Toolchain wie

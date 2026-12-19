@@ -278,6 +278,23 @@ de 10.5 à 12.9 ; elles ont tourné une fois et ne sont pas une mesure d'une mac
 | `deep` | Navigateur : GET | 500 | 70 | 70 | 0.319 à 0.379 | 0.325 à 0.371 | 0.344 à 0.528 | 2588 à 3041 | 2471 à 2982 |
 | `deep` | API HTTP : run | 500 | 388 | 2468 | 0.334 à 0.397 | 0.358 à 0.461 | 0.370 à 0.501 | 2003 à 2471 | 2154 à 2730 |
 
+Les trois passes ont été répétées le même jour après la publication, avec la 0.1.22 telle
+qu'installée et la compilation de release de la 0.1.23 du checkout, alors que rien d'autre de ce
+projet ne tournait et qu'un processus d'un autre utilisateur occupait un cœur, à une charge moyenne
+de 1.9 à 2.3 (`research/2026-12-19-0.1.23/measurement/errors-quiet.tsv`). C'est la mesure de cette
+section ; le tableau ci-dessus reste tel qu'il a tourné.
+
+| Page | Voie | Statut | Octets, 0.1.22 | Octets, 0.1.23 | Médiane 0.1.22 | Médiane 0.1.23 | 0.1.23 p95 | Requêtes par seconde, 0.1.22 | Requêtes par seconde, 0.1.23 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `fine` | Navigateur : GET | 200 | 1 | 1 | 0.290 à 0.344 | 0.344 à 0.345 | 0.361 à 0.363 | 2836 à 3317 | 2823 à 2831 |
+| `fine` | API HTTP : run | 200 | 314 | 314 | 0.304 à 0.366 | 0.366 à 0.367 | 0.377 à 0.393 | 2671 à 3095 | 2638 à 2667 |
+| `short` | Navigateur : GET | 500 | 93 | 93 | 0.410 à 0.442 | 0.417 à 0.422 | 0.437 à 0.444 | 2196 à 2392 | 2326 à 2335 |
+| `short` | API HTTP : run | 500 | 496 | 873 | 0.432 à 0.439 | 0.446 à 0.447 | 0.458 à 0.468 | 2228 à 2273 | 2185 à 2195 |
+| `chained` | Navigateur : GET | 500 | 94 | 94 | 0.409 à 0.425 | 0.444 à 0.452 | 0.468 à 0.485 | 2315 à 2491 | 2173 à 2268 |
+| `chained` | API HTTP : run | 500 | 501 | 2697 | 0.382 à 0.448 | 0.422 à 0.491 | 0.500 à 0.509 | 2184 à 2445 | 2046 à 2223 |
+| `deep` | Navigateur : GET | 500 | 70 | 70 | 0.318 à 0.389 | 0.330 à 0.413 | 0.362 à 0.430 | 2546 à 3079 | 2375 à 2928 |
+| `deep` | API HTTP : run | 500 | 388 | 2468 | 0.334 à 0.408 | 0.364 à 0.454 | 0.397 à 0.580 | 2390 à 2920 | 2164 à 2653 |
+
 ## 0.1.22
 
 Mesuré le 2026-12-19 sur la machine Linux décrite sous 0.0.3, avec la même toolchain que la 0.1.21.

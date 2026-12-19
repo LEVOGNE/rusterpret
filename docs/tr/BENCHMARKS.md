@@ -274,6 +274,23 @@ kez çalıştılar ve sakin bir makinenin ölçümü değildirler.
 | `deep` | Tarayıcı: GET | 500 | 70 | 70 | 0.319 ila 0.379 | 0.325 ila 0.371 | 0.344 ila 0.528 | 2588 ila 3041 | 2471 ila 2982 |
 | `deep` | HTTP API: run | 500 | 388 | 2468 | 0.334 ila 0.397 | 0.358 ila 0.461 | 0.370 ila 0.501 | 2003 ila 2471 | 2154 ila 2730 |
 
+Üç geçiş aynı gün yayından sonra yinelendi; kurulduğu haliyle 0.1.22 ve checkout'taki 0.1.23 release
+derlemesiyle, bu projeden başka hiçbir şey çalışmazken ve başka bir kullanıcının bir süreci bir
+çekirdeği tutarken, 1.9 ila 2.3 yük ortalamasında
+(`research/2026-12-19-0.1.23/measurement/errors-quiet.tsv`). Bu bölümün ölçümü budur; yukarıdaki
+tablo çalıştığı gibi kalır.
+
+| Sayfa | Yol | Durum | Bayt, 0.1.22 | Bayt, 0.1.23 | 0.1.22 medyan | 0.1.23 medyan | 0.1.23 p95 | Saniyedeki istek, 0.1.22 | Saniyedeki istek, 0.1.23 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `fine` | Tarayıcı: GET | 200 | 1 | 1 | 0.290 ila 0.344 | 0.344 ila 0.345 | 0.361 ila 0.363 | 2836 ila 3317 | 2823 ila 2831 |
+| `fine` | HTTP API: run | 200 | 314 | 314 | 0.304 ila 0.366 | 0.366 ila 0.367 | 0.377 ila 0.393 | 2671 ila 3095 | 2638 ila 2667 |
+| `short` | Tarayıcı: GET | 500 | 93 | 93 | 0.410 ila 0.442 | 0.417 ila 0.422 | 0.437 ila 0.444 | 2196 ila 2392 | 2326 ila 2335 |
+| `short` | HTTP API: run | 500 | 496 | 873 | 0.432 ila 0.439 | 0.446 ila 0.447 | 0.458 ila 0.468 | 2228 ila 2273 | 2185 ila 2195 |
+| `chained` | Tarayıcı: GET | 500 | 94 | 94 | 0.409 ila 0.425 | 0.444 ila 0.452 | 0.468 ila 0.485 | 2315 ila 2491 | 2173 ila 2268 |
+| `chained` | HTTP API: run | 500 | 501 | 2697 | 0.382 ila 0.448 | 0.422 ila 0.491 | 0.500 ila 0.509 | 2184 ila 2445 | 2046 ila 2223 |
+| `deep` | Tarayıcı: GET | 500 | 70 | 70 | 0.318 ila 0.389 | 0.330 ila 0.413 | 0.362 ila 0.430 | 2546 ila 3079 | 2375 ila 2928 |
+| `deep` | HTTP API: run | 500 | 388 | 2468 | 0.334 ila 0.408 | 0.364 ila 0.454 | 0.397 ila 0.580 | 2390 ila 2920 | 2164 ila 2653 |
+
 ## 0.1.22
 
 2026-12-19'da, 0.0.3 altında anlatılan Linux makinesinde, 0.1.21 ile aynı toolchain ile ölçüldü.
