@@ -19403,10 +19403,10 @@ impl Orphan {
     }
 
     fn met(&self, kinds: &[&str]) {
-        if Self::read() {
+        let kin = self.kin.lock().unwrap_or_else(PoisonError::into_inner);
+        if Self::read() && kin.commands.is_empty() {
             return;
         }
-        let kin = self.kin.lock().unwrap_or_else(PoisonError::into_inner);
         kin.met(kinds);
     }
 
@@ -27716,7 +27716,7 @@ fn the_log_carries_the_error_of_a_request_and_evaluate_gives_it_without_a_versio
 impl Mistaken {
     const MANIFEST: &'static str = "[package]\nname = \"faulty-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nmylib = { path = \"mylib\" }\nrusterpret-test-faulty = \"=0.1.0\"\n";
     const MAIN: &'static str = "fn main() {\n    let x = std::env::args().nth(1).and_then(|text| text.parse().ok()).unwrap_or(0);\n    println!(\"{}\", faulty_page::run(x));\n}\n";
-    const PAGE: &'static str = "pub fn run(x: i32) -> i32 {\n    match x {\n        1 => mylib::next(i32::MAX),\n        2 => rusterpret_test_faulty::third(&[1, 2]),\n        3 => rusterpret_test_faulty::each(&[1, 2], |item| item / (x - 3)),\n        4 => {\n            println!(\"at {}\", rusterpret_test_faulty::place());\n            eprintln!(\"and {}\", rusterpret_test_faulty::place());\n            rusterpret_test_faulty::place().len() as i32\n        }\n        5 => {\n            std::io::Write::write_all(&mut std::io::stdout(), &[0xff]).unwrap();\n            std::io::Write::write_all(&mut std::io::stderr(), &[0xfe]).unwrap();\n            rusterpret_test_faulty::third(&[1])\n        }\n        6 => {\n            let place = rusterpret_test_faulty::place();\n            let (first, second) = place.split_at(place.len() / 2);\n            print!(\"{first}\");\n            print!(\"{second}\");\n            println!(\" {:?}\", std::path::Path::new(place));\n            0\n        }\n        7 => rusterpret_test_faulty::thrown(),\n        _ => x,\n    }\n}\n";
+    const PAGE: &'static str = "pub fn run(x: i32) -> i32 {\n    match x {\n        1 => mylib::next(i32::MAX),\n        2 => rusterpret_test_faulty::third(&[1, 2]),\n        3 => rusterpret_test_faulty::each(&[1, 2], |item| item / (x - 3)),\n        4 => {\n            println!(\"at {}\", rusterpret_test_faulty::place());\n            eprintln!(\"and {}\", rusterpret_test_faulty::place());\n            rusterpret_test_faulty::place().len() as i32\n        }\n        5 => {\n            std::io::Write::write_all(&mut std::io::stdout(), &[0xff]).unwrap();\n            std::io::Write::write_all(&mut std::io::stderr(), &[0xfe]).unwrap();\n            rusterpret_test_faulty::third(&[1])\n        }\n        6 => {\n            let place = rusterpret_test_faulty::place();\n            let (first, second) = place.split_at(place.len() / 2);\n            print!(\"{first}\");\n            print!(\"{second}\");\n            println!(\" {:?}\", std::path::Path::new(place));\n            0\n        }\n        7 => rusterpret_test_faulty::thrown(),\n        8 => {\n            static PLACE: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());\n            std::panic::set_hook(Box::new(|info| {\n                if let Some(place) = info.location() {\n                    *PLACE.lock().unwrap() = place.file().to_owned();\n                }\n            }));\n            let caught = std::panic::catch_unwind(|| rusterpret_test_faulty::third(&[1])).is_err();\n            drop(std::panic::take_hook());\n            let place = PLACE.lock().unwrap().clone();\n            println!(\"{}\", place.replace('/', \"|\"));\n            place.len() as i32 + i32::from(caught)\n        }\n        _ => x,\n    }\n}\n";
     const STEPPED: &'static str = "pub fn next(start: i32) -> i32 {\n    step(start)\n}\n\nfn step(start: i32) -> i32 {\n    start + 1\n}\n";
     const FAULTY: &'static str = "rusterpret-test-faulty-0.1.0";
     const VENDOR: &'static str = "vendor";
@@ -27956,6 +27956,18 @@ fn an_error_in_a_local_library_and_in_a_crate_of_a_registry_names_the_place_carg
         )),
         "{thrown:?}"
     );
+    let relative = Mistaken::project("mistaken-crates-relative");
+    let mut set = Project::TOKEN.to_vec();
+    set.push(("CARGO_HOME", "../site/../cargo-home"));
+    let beside = relative.serve(&["--api"], &set);
+    let raw = beside
+        .api("run", r#"{"page":"/","arguments":{"x":2}}"#)
+        .body;
+    assert!(
+        raw.contains("<cargo-home>/vendor/") && !raw.contains(&relative.home.display().to_string()),
+        "a cargo home that is set by a relative path is named by the compiler with its whole path, and that is replaced too: {raw}"
+    );
+    drop(beside);
     let mut spaced = Mistaken::project("mistaken-crates-spaced");
     let named = spaced.directory.join("cargo home \u{e4}");
     fs::rename(&spaced.home, &named)
@@ -28107,6 +28119,14 @@ fn the_processes_a_server_leaves_are_found_through_ps_as_through_proc() {
             .iter()
             .any(|line| line.starts_with(&format!("{}: ", parent.id()))),
         "{alive:?}"
+    );
+    unmarked.met(&["sleep 61", "sleep 62"]);
+    let absent = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        unmarked.met(&["a-program-that-never-ran"]);
+    }));
+    assert!(
+        absent.is_err(),
+        "a kind of process that was not met below the process that is followed ends the test"
     );
     parent.kill().expect("the parent ends");
     parent.wait().expect("the parent is collected");
@@ -28438,4 +28458,29 @@ fn the_control_of_the_processes_fails_where_it_would_hold_nothing() {
             "a line of ps that cannot be read ends the test and is not taken for no process: {unreadable:?}"
         );
     }
+}
+
+#[test]
+fn left_open_by_0_1_23_a_page_behind_the_interface_reads_the_place_of_a_crate_and_gives_it_out() {
+    let project = Mistaken::project("mistaken-crates-open");
+    let live = project.serve(&["--api"], &Project::TOKEN);
+    let home = project.home.display().to_string();
+    let place = format!("{home}/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs");
+    let ran = Parsed::parse(&live.api("run", r#"{"page":"/","arguments":{"x":8}}"#).body);
+    assert_eq!(Warned::said(ran.find("status")), "200", "{ran:?}");
+    assert_eq!(
+        ran.get("body").text(),
+        (place.len() + 1).to_string(),
+        "open: a page behind the interface reads the whole path of a crate in the cargo home as the place of a panic it caught"
+    );
+    assert_eq!(
+        ran.get("printed").text(),
+        format!("{}\n", place.replace('/', "|")),
+        "open: and gives it out in a form the replacement does not know, here with another sign between its parts"
+    );
+    let log = live.api("log", "{}").body;
+    assert!(
+        log.contains(&home.replace('/', "|")),
+        "open: the log holds it in that form as well: {log}"
+    );
 }

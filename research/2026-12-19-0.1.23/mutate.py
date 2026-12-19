@@ -7,6 +7,7 @@ class Mutations:
     SOURCE = Path("src/main.rs")
     TESTS = Path("tests/acceptance.rs")
     CONTROL = (
+        ("the kind that was met is not asked of the processes that were noted", "        if Self::read() && kin.commands.is_empty() {\n            return;\n        }\n        kin.met(kinds);", "        if Self::read() && kin.commands.is_empty() {\n            return;\n        }", "the_processes_a_server_leaves"),
         ("the kind of process that was met is not asked for", "        for kind in kinds {\n            assert!(\n                self.commands", "        for kind in kinds.iter().take(0) {\n            assert!(\n                self.commands", "the_control_of_the_processes"),
         ("a line of ps that cannot be read is no process", "            .map(|line| {\n                Self::row(line).unwrap_or_else(|| {\n                    panic!(\"a line of ps that cannot be read counts as a process that was not seen: {line:?}\")\n                })\n            })", "            .filter_map(Self::row)", "the_control_of_the_processes"),
         ("the groups a process below the server led are not looked at", "                        || self.groups.contains(group)\n", "", "the_control_of_the_processes"),
@@ -23,6 +24,7 @@ class Mutations:
         ("behind the interface the body keeps the path", "            true => Control { server: self }.hidden(&text),", "            true => text,", "an_error_in_a_local_library"),
         ("behind the interface what a page printed keeps the path", "            true => Control { server: self }.veiled(&printed),", "            true => printed,", "an_error_in_a_local_library"),
         ("only the given spelling of a place is replaced", "        if let Ok(real) = fs::canonicalize(path) {\n            found.push(real.as_os_str().as_encoded_bytes().to_vec());\n        }\n", "", "an_error_in_a_local_library"),
+        ("the place of a limit is the innermost call, also one of the library", "            let step = self.stood.trace.steps.iter().find(|step| step.line > 0)?;", "            let step = self.stood.trace.steps.first()?;", "the_limits_and_the_borders"),
         ("the chain keeps the innermost 32 only", "    const INNER: usize = 24;\n    const OUTER: usize = 8;", "    const INNER: usize = 32;\n    const OUTER: usize = 0;", "the_limits_and_the_borders"),
         ("a message is not cut", "Json::text(Notices::cut(shown(&self.message)))", "Json::text(shown(&self.message))", "the_limits_and_the_borders"),
         ("a name is not cut", "            true => format!(\"{} ...\", &name[..name.floor_char_boundary(Self::NAME)]),", "            true => name.to_owned(),", "the_limits_and_the_borders"),
