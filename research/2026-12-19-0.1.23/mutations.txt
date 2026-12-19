@@ -1,0 +1,20 @@
+red	src/main.rs	a panic that was caught stays the one blamed	an_error_of_a_page
+red	src/main.rs	pow is no overflow	an_error_of_a_page
+red	src/main.rs	a resumed panic gets a place	an_error_of_a_page
+red	src/main.rs	the place is given also where it is not known natively	an_error_of_a_page
+red	src/main.rs	the payload is read for every panic	an_error_of_a_page
+red	src/main.rs	a file outside keeps its path in the member	an_error_of_a_page
+red	src/main.rs	no call is noted in a frame	an_error_of_a_page
+red	src/main.rs	behind the interface the body keeps the path	an_error_in_a_local_library
+red	src/main.rs	the chain keeps the innermost 32 only	the_limits_and_the_borders
+red	src/main.rs	a message is not cut	the_limits_and_the_borders
+red	src/main.rs	a name is not cut	the_limits_and_the_borders
+red	src/main.rs	the depth limit names no place	the_limits_and_the_borders
+red	src/main.rs	the log carries no error	the_log_carries
+red	src/main.rs	the errors of the log take any room	the_log_carries
+red	src/main.rs	a function of the page is taken for one of the library	the_limits_and_the_borders
+red	src/main.rs	a refusal gets no member	the_limits_and_the_borders
+red	tests/acceptance.rs	the kind of process that was met is not asked for	the_control_of_the_processes
+red	tests/acceptance.rs	a line of ps that cannot be read is no process	the_control_of_the_processes
+red	tests/acceptance.rs	the groups a process below the server led are not looked at	the_control_of_the_processes
+red	tests/acceptance.rs	a process that was noted is not looked for afterwards	the_control_of_the_processes

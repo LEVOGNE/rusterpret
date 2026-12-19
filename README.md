@@ -1114,9 +1114,15 @@ chain the innermost 24 and the outermost 8, with `truncated` and with `omitted` 
 out between them. A file outside the served folder is named with a placeholder, as in `diagnostics`.
 For a page that was refused, `message` is the text of the body and nothing more. The body and the
 other headers are what they were in 0.1.22. An error of the interpreter itself carries no `error`;
-its status, its header and its body say it. An operation that is refused itself, such as `read` of a
-path outside the folder, answers as before with an HTTP status of its own and an object `error` of
-`kind` and `message`: that is the answer of the operation and no member of a result.
+its status, its header and its body say it. The kind follows the way the standard library took, not
+the intent in the source: `map[key]` with a key that is missing is `expect_none`, because the
+library calls `expect` there. While the interface is on, the body of a runtime error, `printed` and
+the log name a file outside the served folder by the same placeholders, since 0.1.23; before, they
+named the whole path of a crate in the cargo home. That holds for every text a page prints, also a
+path it prints itself. The value a page returns is the value of the program and is not changed. An
+operation that is refused itself, such as `read` of a path outside the folder, answers as before
+with an HTTP status of its own and an object `error` of `kind` and `message`: that is the answer of
+the operation and no member of a result.
 
 The instructions of the MCP server, the prompt `new-page` and the descriptions of `describe` and
 `run` say which types the parameters of `pub fn run` and `pub fn post` may have, in the words of

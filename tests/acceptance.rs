@@ -2281,6 +2281,7 @@ impl Process {
         let work = live.directory.join("native");
         let binary = Self::built(&file, source, Self::MAIN, &work);
         let mut silent = Vec::new();
+        let toolchain = Mistaken::outside().swap_remove(0);
         for x in cases {
             let (code, native) = Self::ran(&binary, &work, x);
             let reply = live.api(
@@ -2311,8 +2312,8 @@ impl Process {
             }
             assert_eq!(
                 Self::told(answer.get("printed").text()),
-                Self::heard(&native),
-                "x={x}"
+                Self::heard(&native).replace(&toolchain, "<toolchain>"),
+                "x={x}: behind the interface the output names the toolchain by its placeholder"
             );
             if native.is_empty() {
                 silent.push(x);
@@ -19089,6 +19090,39 @@ struct Kin {
     commands: Vec<String>,
 }
 
+impl Kin {
+    fn chosen(
+        &self,
+        table: Vec<(u32, u32, u32, String, String)>,
+        marked: &[u32],
+        own: u32,
+    ) -> Vec<String> {
+        table
+            .into_iter()
+            .filter(|(process, _, group, started, _)| {
+                *process != own
+                    && (marked.contains(process)
+                        || self.groups.contains(group)
+                        || self
+                            .members
+                            .iter()
+                            .any(|(known, since)| known == process && since == started))
+            })
+            .map(|(process, _, _, _, command)| format!("{process}: {command}"))
+            .collect()
+    }
+
+    fn met(&self, kinds: &[&str]) {
+        for kind in kinds {
+            assert!(
+                self.commands.iter().any(|command| command.contains(kind)),
+                "while the server ran, no process with {kind} in its command line was found below it, so a check that none is left would hold nothing; found were {:?}",
+                self.commands
+            );
+        }
+    }
+}
+
 struct Orphan {
     marker: PathBuf,
     seen: std::cell::OnceCell<bool>,
@@ -19248,38 +19282,42 @@ impl Orphan {
             "ps lists no processes: {}",
             String::from_utf8_lossy(&output.stderr)
         );
-        String::from_utf8_lossy(&output.stdout)
+        Self::rows(&String::from_utf8_lossy(&output.stdout))
+    }
+
+    fn rows(listing: &str) -> Vec<(u32, u32, u32, String, String)> {
+        listing
             .lines()
             .filter(|line| !line.trim().is_empty())
             .map(|line| {
-                let unread = || -> ! {
+                Self::row(line).unwrap_or_else(|| {
                     panic!("a line of ps that cannot be read counts as a process that was not seen: {line:?}")
-                };
-                let mut words = line.split_whitespace();
-                let mut numbers = [0u32; 3];
-                for number in &mut numbers {
-                    *number = words
-                        .next()
-                        .and_then(|word| word.parse().ok())
-                        .unwrap_or_else(|| unread());
-                }
-                let started: Vec<&str> = words.by_ref().take(Self::STARTED).collect();
-                let year = started.last().is_some_and(|year| {
-                    year.len() == 4 && year.bytes().all(|sign| sign.is_ascii_digit())
-                });
-                if started.len() != Self::STARTED || !year {
-                    unread();
-                }
-                let command: Vec<&str> = words.collect();
-                (
-                    numbers[0],
-                    numbers[1],
-                    numbers[2],
-                    started.join(" "),
-                    command.join(" "),
-                )
+                })
             })
             .collect()
+    }
+
+    fn row(line: &str) -> Option<(u32, u32, u32, String, String)> {
+        let mut words = line.split_whitespace();
+        let mut numbers = [0u32; 3];
+        for number in &mut numbers {
+            *number = words.next()?.parse().ok()?;
+        }
+        let started: Vec<&str> = words.by_ref().take(Self::STARTED).collect();
+        let year = started
+            .last()
+            .is_some_and(|year| year.len() == 4 && year.bytes().all(|sign| sign.is_ascii_digit()));
+        if started.len() != Self::STARTED || !year {
+            return None;
+        }
+        let command: Vec<&str> = words.collect();
+        Some((
+            numbers[0],
+            numbers[1],
+            numbers[2],
+            started.join(" "),
+            command.join(" "),
+        ))
     }
 
     fn below(root: u32, table: &[(u32, u32, u32, String, String)]) -> Vec<usize> {
@@ -19361,19 +19399,7 @@ impl Orphan {
             .filter_map(|(process, _)| process.parse().ok())
             .collect();
         let kin = self.kin.lock().unwrap_or_else(PoisonError::into_inner);
-        table
-            .into_iter()
-            .filter(|(process, _, group, started, _)| {
-                *process != own
-                    && (marked.contains(process)
-                        || kin.groups.contains(group)
-                        || kin
-                            .members
-                            .iter()
-                            .any(|(known, since)| known == process && since == started))
-            })
-            .map(|(process, _, _, _, command)| format!("{process}: {command}"))
-            .collect()
+        kin.chosen(table, &marked, own)
     }
 
     fn met(&self, kinds: &[&str]) {
@@ -19381,13 +19407,7 @@ impl Orphan {
             return;
         }
         let kin = self.kin.lock().unwrap_or_else(PoisonError::into_inner);
-        for kind in kinds {
-            assert!(
-                kin.commands.iter().any(|command| command.contains(kind)),
-                "while the server ran, no process with {kind} in its command line was found below it, so a check that none is left would hold nothing; found were {:?}",
-                kin.commands
-            );
-        }
+        kin.met(kinds);
     }
 
     fn left(&self) -> Vec<String> {
@@ -26726,9 +26746,9 @@ struct Mistaken;
 
 impl Mistaken {
     const ERRORS: &'static str = include_str!("programs/errors.rs");
-    const CASES: i32 = 35;
+    const CASES: i32 = 54;
     const QUIET: i32 = 30;
-    const KINDS: [(i32, &'static str); 34] = [
+    const KINDS: [(i32, &'static str); 53] = [
         (1, "panic"),
         (2, "overflow"),
         (3, "overflow"),
@@ -26763,13 +26783,33 @@ impl Mistaken {
         (33, "exit"),
         (34, "abort"),
         (35, "panic"),
+        (36, "abort"),
+        (37, "panic"),
+        (38, "exit"),
+        (39, "panic"),
+        (40, "panic"),
+        (41, "panic"),
+        (42, "panic"),
+        (43, "overflow"),
+        (44, "overflow"),
+        (45, "overflow"),
+        (46, "overflow"),
+        (47, "overflow"),
+        (48, "overflow"),
+        (49, "overflow"),
+        (50, "overflow"),
+        (51, "overflow"),
+        (52, "division"),
+        (53, "overflow"),
+        (54, "expect_none"),
     ];
     const LIBRARY: &'static str = "/library/";
     const TOOLCHAIN: &'static str = "<toolchain>/";
     const HEADER: &'static str = "X-Rusterpret-Error-Kind";
+    const SILENT: &'static str = "a panic without a message left the page";
 
     fn native(told: &str) -> Option<(String, String, String, String)> {
-        let (_, rest) = told.split_once(") panicked at ")?;
+        let (_, rest) = told.rsplit_once(") panicked at ")?;
         let (head, rest) = rest.split_once(":\n")?;
         let message = match rest.find(Process::NOTE) {
             Some(at) => &rest[..at],
@@ -27000,6 +27040,40 @@ impl Mistaken {
             if x == 24 {
                 assert_eq!(function, "run::{closure#0}", "{case}");
             }
+            for (after, needle) in [
+                (36, "std::process::abort() } else"),
+                (38, "std::process::exit(if caught"),
+            ] {
+                if x == after {
+                    assert_eq!(
+                        function, "run",
+                        "{case}: a panic that was caught is not blamed"
+                    );
+                    assert_eq!(
+                        Self::placed(error).map(|(file, line, _)| (file, line)),
+                        Some((String::from("errors.rs"), Self::line(Self::ERRORS, needle))),
+                        "{case}: {error:?}"
+                    );
+                    assert_eq!(
+                        Self::chain(error).last(),
+                        Some(&format!(
+                            "run errors.rs:{}",
+                            Self::line(Self::ERRORS, needle)
+                        )),
+                        "{case}"
+                    );
+                }
+            }
+            if x == 42 {
+                assert_eq!(
+                    body,
+                    format!("rusterpret: runtime error in `run`: {}", Self::SILENT),
+                    "{case}"
+                );
+            }
+            if x == 42 {
+                assert_eq!(error.get("message").text(), Self::SILENT, "{case}");
+            }
             if x == 25 {
                 assert_eq!(function, "generic", "{case}");
             }
@@ -27087,6 +27161,23 @@ impl Mistaken {
     const ASSEMBLED: &'static str = "pub fn run(x: i32) -> i32 {\n    let mut y = x;\n    unsafe {\n        std::arch::asm!(\"/* {0} */\", inout(reg) y);\n    }\n    y\n}\n";
     const DEPTH: usize = 1_000;
     const SHOWN: usize = 32;
+    const NAMED: &'static str = "mod core {\n    pub mod option {\n        pub fn unwrap_failed(x: i32) -> i32 {\n            panic!(\"mine {x}\")\n        }\n    }\n    pub mod panicking {\n        pub fn panic_fmt(x: i32) -> i32 {\n            self::super::option::unwrap_failed(x)\n        }\n    }\n}\n\npub fn run(x: i32) -> i32 {\n    core::panicking::panic_fmt(x)\n}\n";
+    const COUNTING: &'static str = "pub fn run(x: u8) -> usize {\n    let items = [x];\n    let endless = items.iter().cycle();\n    endless.count()\n}\n";
+    const ROOM: usize = 512 * 1024;
+
+    fn chained() -> String {
+        let mut chained = String::from("pub fn run(x: i32) -> i32 {\n    f0(x)\n}\n");
+        for index in 0..100 {
+            let body = match index {
+                99 => String::from("x + i32::MAX"),
+                index => format!("f{}(x)", index + 1),
+            };
+            chained.push_str(&format!(
+                "\nfn f{index}(x: i32) -> i32 {{\n    {body}\n}}\n"
+            ));
+        }
+        chained
+    }
 }
 
 #[test]
@@ -27272,17 +27363,7 @@ fn the_limits_and_the_borders_of_a_request_are_kinds_of_their_own_and_a_long_cha
             );
         }
     }
-    let mut chained = String::from("pub fn run(x: i32) -> i32 {\n    f0(x)\n}\n");
-    for index in 0..100 {
-        let body = match index {
-            99 => String::from("x + i32::MAX"),
-            index => format!("f{}(x)", index + 1),
-        };
-        chained.push_str(&format!(
-            "\nfn f{index}(x: i32) -> i32 {{\n    {body}\n}}\n"
-        ));
-    }
-    Live::put(&live.site("chained.rs"), chained.as_bytes());
+    Live::put(&live.site("chained.rs"), Mistaken::chained().as_bytes());
     let ran = Mistaken::asked(
         &live,
         &schema,
@@ -27315,6 +27396,101 @@ fn the_limits_and_the_borders_of_a_request_are_kinds_of_their_own_and_a_long_cha
         whole.get("error").get("truncated"),
         &Parsed::Flag(false),
         "a chain of four calls is whole"
+    );
+    let later = "pub fn run(x: u64) -> u64 {\n    let caught = std::panic::catch_unwind(|| x + u64::MAX).is_err();\n    let mut y = u64::from(caught);\n    loop {\n        y = std::hint::black_box(y) | 1;\n    }\n}\n";
+    Live::put(&live.site("later.rs"), later.as_bytes());
+    let ran = Mistaken::asked(
+        &live,
+        &schema,
+        "run",
+        r#"{"page":"/later","arguments":{"x":1}}"#,
+    );
+    let error = ran.get("error");
+    assert_eq!(
+        (error.get("kind").text(), error.get("function").text()),
+        ("steps", "run"),
+        "a panic that was caught is not the error of a limit reached after it: {error:?}"
+    );
+    let caught = Mistaken::line(later, "catch_unwind");
+    assert!(
+        Mistaken::placed(error).is_none_or(|(_, line, _)| line != caught),
+        "{error:?}"
+    );
+    assert!(
+        Mistaken::chain(error)
+            .iter()
+            .all(|step| !step.contains("closure")),
+        "{error:?}"
+    );
+    let cast = "#![feature(integer_cast_extras)]\n\npub fn run(x: i32) -> i32 {\n    std::hint::black_box(x).strict_cast_unsigned() as i32\n}\n";
+    Live::put(&live.site("cast.rs"), cast.as_bytes());
+    let work = Live::directory("mistaken-cast-native");
+    let binary = Process::built("cast.rs", cast, Process::MAIN, &work);
+    let (code, told) = Process::ran(&binary, &work, -1);
+    assert_eq!(code, Some(Process::PANICKED), "{told}");
+    let (file, line, column, message) = Mistaken::native(&told).expect("the native panic");
+    let ran = Mistaken::asked(
+        &live,
+        &schema,
+        "run",
+        r#"{"page":"/cast","arguments":{"x":-1}}"#,
+    );
+    let error = ran.get("error");
+    assert_eq!(
+        (error.get("kind").text(), error.get("message").text()),
+        ("overflow", message.as_str()),
+        "{error:?}"
+    );
+    assert_eq!(Mistaken::placed(error), Some((file, line, column)));
+    fs::remove_dir_all(&work).expect("the folder of the native program");
+    Live::put(&live.site("named.rs"), Mistaken::NAMED.as_bytes());
+    let ran = Mistaken::asked(
+        &live,
+        &schema,
+        "run",
+        r#"{"page":"/named","arguments":{"x":1}}"#,
+    );
+    let error = ran.get("error");
+    assert_eq!(
+        error.get("kind").text(),
+        "panic",
+        "a function of the page with the name of one of the library is no way of a panic: {error:?}"
+    );
+    assert_eq!(
+        Mistaken::chain(error),
+        [
+            "core::option::unwrap_failed named.rs:4",
+            "core::panicking::panic_fmt named.rs:9",
+            "run named.rs:15"
+        ]
+    );
+    Live::put(&live.site("counting.rs"), Mistaken::COUNTING.as_bytes());
+    let ran = Mistaken::asked(
+        &live,
+        &schema,
+        "run",
+        r#"{"page":"/counting","arguments":{"x":1}}"#,
+    );
+    let error = ran.get("error");
+    assert_eq!(
+        Mistaken::told(error),
+        (
+            String::from("runtime"),
+            String::from("steps"),
+            String::from("500"),
+            format!(
+                "counting.rs:{}",
+                Mistaken::line(Mistaken::COUNTING, "endless.count()")
+            )
+        ),
+        "a limit reached inside the library is placed at the call of the page: {error:?}"
+    );
+    assert_eq!(error.get("function").text(), "run");
+    let mut strings = Vec::new();
+    Warned::strings(error, &mut strings);
+    assert!(
+        strings.iter().all(|text| !text.contains('/')),
+        "no place of the library is named: {error:?}"
     );
     let name = "a".repeat(300);
     let long = format!(
@@ -27473,12 +27649,74 @@ fn the_log_carries_the_error_of_a_request_and_evaluate_gives_it_without_a_versio
         .collect();
     assert_eq!(evaluations.len(), 2);
     assert_eq!(evaluations[1].get("error"), error);
+    Live::put(&live.site("chained.rs"), Mistaken::chained().as_bytes());
+    let mut one = 0;
+    for _ in 0..400 {
+        let reply = live.get("/chained?x=1");
+        assert_eq!(reply.status, 500, "{}", reply.body);
+        one = reply.body.len();
+    }
+    assert!(one > 0);
+    let reply = live.api("log", r#"{"limit":1000}"#);
+    assert_eq!(
+        reply.status,
+        200,
+        "{}",
+        &reply.body[..reply.body.len().min(400)]
+    );
+    let log = Parsed::parse(&reply.body);
+    let lines = log.get("lines").items();
+    let requests: Vec<&Parsed> = lines
+        .iter()
+        .filter(|line| {
+            line.get("text")
+                .text()
+                .starts_with("GET /chained?x=1 -> 500")
+        })
+        .collect();
+    assert!(
+        requests.len() >= 200,
+        "{} lines of requests are kept",
+        requests.len()
+    );
+    let carried: Vec<usize> = requests
+        .iter()
+        .map(|line| {
+            line.find("error")
+                .map_or(0, |error| format!("{error:?}").len())
+        })
+        .collect();
+    let with = carried.iter().filter(|size| **size > 0).count();
+    assert!(
+        carried.last().is_some_and(|size| *size > 0) && carried[0] == 0,
+        "the newest request carries its error and the oldest no longer: {with} of {}",
+        requests.len()
+    );
+    assert!(
+        carried.windows(2).all(|pair| pair[0] == 0 || pair[1] > 0),
+        "the errors that are kept are those of the newest requests"
+    );
+    let single = Parsed::parse(
+        &live
+            .api("run", r#"{"page":"/chained","arguments":{"x":1}}"#)
+            .body,
+    );
+    let rendered = Wire::quoted(&format!("{:?}", single.get("error"))).len();
+    assert!(
+        with >= 50 && with * rendered / 2 < Mistaken::ROOM * 2,
+        "the errors of the log take a bounded room: {with} errors of about {rendered} bytes"
+    );
+    assert!(
+        reply.body.len() < 4 * Mistaken::ROOM,
+        "{} bytes",
+        reply.body.len()
+    );
 }
 
 impl Mistaken {
     const MANIFEST: &'static str = "[package]\nname = \"faulty-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nmylib = { path = \"mylib\" }\nrusterpret-test-faulty = \"=0.1.0\"\n";
     const MAIN: &'static str = "fn main() {\n    let x = std::env::args().nth(1).and_then(|text| text.parse().ok()).unwrap_or(0);\n    println!(\"{}\", faulty_page::run(x));\n}\n";
-    const PAGE: &'static str = "pub fn run(x: i32) -> i32 {\n    match x {\n        1 => mylib::next(i32::MAX),\n        2 => rusterpret_test_faulty::third(&[1, 2]),\n        3 => rusterpret_test_faulty::each(&[1, 2], |item| item / (x - 3)),\n        _ => x,\n    }\n}\n";
+    const PAGE: &'static str = "pub fn run(x: i32) -> i32 {\n    match x {\n        1 => mylib::next(i32::MAX),\n        2 => rusterpret_test_faulty::third(&[1, 2]),\n        3 => rusterpret_test_faulty::each(&[1, 2], |item| item / (x - 3)),\n        4 => {\n            println!(\"at {}\", rusterpret_test_faulty::place());\n            eprintln!(\"and {}\", rusterpret_test_faulty::place());\n            rusterpret_test_faulty::place().len() as i32\n        }\n        _ => x,\n    }\n}\n";
     const STEPPED: &'static str = "pub fn next(start: i32) -> i32 {\n    step(start)\n}\n\nfn step(start: i32) -> i32 {\n    start + 1\n}\n";
     const FAULTY: &'static str = "rusterpret-test-faulty-0.1.0";
     const VENDOR: &'static str = "vendor";
@@ -27520,6 +27758,8 @@ fn an_error_in_a_local_library_and_in_a_crate_of_a_registry_names_the_place_carg
     let target = project.directory.join("native").display().to_string();
     let live = project.serve(&["--api"], &Project::TOKEN);
     let home = project.home.display().to_string();
+    let opened = Mistaken::project("mistaken-crates-plain");
+    let plain = opened.serve(&[], &[]);
     let expected = [
         (1, "overflow", "run", "mylib/src/lib.rs"),
         (
@@ -27561,10 +27801,35 @@ fn an_error_in_a_local_library_and_in_a_crate_of_a_registry_names_the_place_carg
         assert_eq!(error.get("function").text(), function, "x={x}: {error:?}");
         assert_eq!(
             Mistaken::placed(error),
-            Some((file.to_owned(), line, column)),
+            Some((file.to_owned(), line.clone(), column.clone())),
             "x={x}: natively {named}\n{error:?}"
         );
         assert_eq!(named.replace(&home, "<cargo-home>"), file, "x={x}");
+        let log = live.api("log", "{}").body;
+        let body = ran.get("body").text();
+        for (part, text) in [
+            ("body", body),
+            ("printed", ran.get("printed").text()),
+            ("log", log.as_str()),
+        ] {
+            assert!(
+                !text.contains(&home),
+                "x={x}: behind the interface the {part} names the cargo home: {text}"
+            );
+        }
+        assert!(
+            body.ends_with(&format!("panicked at {file}:{line}:{column}:\n{message}")),
+            "x={x}: {body}"
+        );
+        let open = plain.get(&format!("/?x={x}"));
+        let outside = file.replace("<cargo-home>", &opened.home.display().to_string());
+        assert!(
+            open.body.ends_with(&format!(
+                "panicked at {outside}:{line}:{column}:\n{message}"
+            )),
+            "x={x}: without the interface the body names the place as `cargo run` does: {}",
+            open.body
+        );
         let mut strings = Vec::new();
         Warned::strings(error, &mut strings);
         for text in &strings {
@@ -27589,6 +27854,58 @@ fn an_error_in_a_local_library_and_in_a_crate_of_a_registry_names_the_place_carg
             );
         }
     }
+    let printing = r#"{"page":"/","arguments":{"x":4}}"#;
+    let ran = Mistaken::asked(&live, &schema, "run", printing);
+    let within = "<cargo-home>/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs";
+    assert_eq!(Warned::said(ran.find("status")), "200", "{ran:?}");
+    assert_eq!(
+        ran.get("printed").text(),
+        format!("at {within}\nand {within}\n"),
+        "behind the interface what a page prints names no place outside, also when the page answers"
+    );
+    assert_eq!(
+        ran.get("body").text(),
+        format!("{home}/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs")
+            .len()
+            .to_string(),
+        "the value a page returns is the value of the program"
+    );
+    let log = live.api("log", "{}").body;
+    assert!(!log.contains(&home), "{log}");
+    let open = plain.get("/?x=4");
+    assert_eq!(open.status, 200, "{}", open.body);
+    let told = plain.told();
+    assert!(
+        told.contains(&format!(
+            "at {}/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs",
+            opened.home.display()
+        )),
+        "without the interface the output of a page is what the program printed\n{told}"
+    );
+    if Ground::stands("the cargo home behind a link", &[Ground::LINK]) {
+        let linked = Mistaken::project("mistaken-crates-linked");
+        let real = linked.directory.join("cargo-home-real");
+        fs::rename(&linked.home, &real).expect("the cargo home moved");
+        std::os::unix::fs::symlink(&real, &linked.home).expect("a link in its place");
+        let live = linked.serve(&["--api"], &Project::TOKEN);
+        let mut seen = Vec::new();
+        for x in [2, 4] {
+            let asked = format!("{{\"page\":\"/\",\"arguments\":{{\"x\":{x}}}}}");
+            seen.push(live.api("run", &asked).body);
+        }
+        seen.push(live.api("describe", r#"{"page":"/"}"#).body);
+        seen.push(live.api("log", "{}").body);
+        assert!(seen[0].contains("<cargo-home>/vendor/"), "{}", seen[0]);
+        for (place, named) in [("the link", &linked.home), ("the folder behind it", &real)] {
+            let named = named.display().to_string();
+            for text in &seen {
+                assert!(
+                    !text.contains(&named),
+                    "behind the interface an answer names {place} of the cargo home: {text}"
+                );
+            }
+        }
+    }
 }
 
 #[test]
@@ -27607,11 +27924,15 @@ fn the_processes_a_server_leaves_are_found_through_ps_as_through_proc() {
     fs::create_dir_all(&orphan.marker).expect("the folder that marks the descendants");
     assert_eq!(orphan.listed(), Vec::<String>::new());
     assert!(orphan.proven(), "the control process is found");
-    let mut marked = Command::new("sleep")
-        .arg("60")
+    let mut marked = Command::new(std::env::current_exe().expect("the program of the tests"))
+        .args(["--ignored", "--exact", Orphan::WAITING, "--nocapture"])
+        .env(Orphan::HELPER, "1")
         .env("TMPDIR", &orphan.marker)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
         .spawn()
-        .expect("sleep must run");
+        .expect("the program of the tests starts as a helper");
     let mut other = Command::new("sh")
         .args(["-c", "read line", "waiting"])
         .arg(orphan.sought().replace("TMPDIR=", "TMP="))
@@ -27619,19 +27940,25 @@ fn the_processes_a_server_leaves_are_found_through_ps_as_through_proc() {
         .stdin(Stdio::piped())
         .spawn()
         .expect("sh must run");
-    let expected = vec![format!("{}: sleep 60", marked.id())];
+    let expected = vec![marked.id().to_string()];
+    let numbers = |listed: Vec<String>| -> Vec<String> {
+        listed
+            .iter()
+            .filter_map(|line| line.split(':').next())
+            .map(str::to_owned)
+            .collect()
+    };
     let deadline = Instant::now() + Duration::from_secs(10);
-    while orphan.listed() != expected && Instant::now() < deadline {
+    while numbers(orphan.listed()) != expected && Instant::now() < deadline {
         thread::sleep(Duration::from_millis(50));
     }
-    assert_eq!(orphan.listed(), expected, "by its environment");
+    assert_eq!(
+        numbers(orphan.listed()),
+        expected,
+        "a process of a program of its own is found by the mark in its environment"
+    );
     if Orphan::read() {
-        let read: Vec<String> = orphan
-            .left()
-            .iter()
-            .map(|line| line.trim_end().to_owned())
-            .collect();
-        assert_eq!(read, expected, "through /proc");
+        assert_eq!(numbers(orphan.left()), expected, "through /proc");
     } else {
         Ground::skipped("the comparison with /proc is not run on this platform: it has none");
     }
@@ -28107,7 +28434,7 @@ fn probe_alias_of_the_crates_core_and_std() {
 #[test]
 fn probe_a_name_of_a_function_in_a_crate_names_no_path() {
     let manifest = "[package]\nname = \"leaky-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nprobe-leaky = \"=0.1.0\"\n";
-    let page = "pub fn run(x: i32) -> i32 {\n    match x {\n        1 => probe_leaky::through(5),\n        2 => probe_leaky::called(|value| value / (x - 2), x),\n        _ => x,\n    }\n}\n";
+    let page = "pub fn run(x: i32) -> i32 {\n    match x {\n        1 => probe_leaky::through(5),\n        2 => probe_leaky::called(|value| value / (x - 2), x),\n        3 => {\n            use std::io::Write;\n            std::io::stdout().write_all(&[0xff, b'\\n']).unwrap();\n            probe_leaky::through(5)\n        }\n        4 => probe_leaky::thrown(),\n        5 => {\n            use std::io::Write;\n            std::io::stderr().write_all(&[0xff, b'\\n']).unwrap();\n            probe_leaky::through(5)\n        }\n        _ => x,\n    }\n}\n";
     let main = Mistaken::MAIN.replace("faulty_page", "leaky_page");
     let project = Project::lay(
         "probe-leaky",
@@ -28133,10 +28460,20 @@ fn probe_a_name_of_a_function_in_a_crate_names_no_path() {
     let directory = project.directory.display().to_string();
     let mut rows = Vec::new();
     let mut wrong = Vec::new();
-    for x in [1, 2] {
+    let target = project.directory.join("native").display().to_string();
+    for x in [1, 2, 3, 4, 5] {
+        let native = project.cargo(&["run", "--locked", "--offline", "-q", "--target-dir", &target, "--", &x.to_string()]);
+        rows.push(format!("x={x} natively: {:?}", String::from_utf8_lossy(&native.stderr)));
         let reply = live.api("run", &format!("{{\"page\":\"/\",\"arguments\":{{\"x\":{x}}}}}"));
         let ran = Parsed::parse(&reply.body);
         rows.push(format!("x={x} whole answer: {}", reply.body));
+        if reply.body.contains(&home) {
+            wrong.push(format!("x={x}: the answer names the cargo home"));
+        }
+        let browser = live.get(&format!("/?x={x}"));
+        if String::from_utf8_lossy(&browser.bytes).contains(&home) {
+            wrong.push(format!("x={x}: the answer to a browser names the cargo home"));
+        }
         let Some(error) = ran.find("error") else {
             wrong.push(format!("x={x}: no error"));
             continue;
@@ -28155,8 +28492,15 @@ fn probe_a_name_of_a_function_in_a_crate_names_no_path() {
         }
     }
     let log = live.api("log", "{}").body;
-    if log.contains(&directory) {
-        rows.push(String::from("the log names the folder outside"));
+    let over = live.mcp(
+        &[Wire::VERSION, ("Mcp-Method", "tools/call"), ("Mcp-Name", "log")],
+        &Wire::call(1, "log", "{}", true),
+    );
+    if log.contains(&home) || over.body.contains(&home) {
+        wrong.push(String::from("the log names the cargo home"));
+    }
+    if live.told().contains(&home) {
+        rows.push(String::from("the output of the server itself names the cargo home"));
     }
     rows.push(format!("log: {log}"));
     let tag = if Probe::old() { "old" } else { "new" };
@@ -28434,4 +28778,69 @@ fn probe_a_very_long_message() {
     }
     let tag = if Probe::old() { "old" } else { "new" };
     Probe::out(&format!("long-{tag}.txt"), &rows.join("\n"));
+}
+
+#[test]
+fn the_control_of_the_processes_fails_where_it_would_hold_nothing() {
+    let listing = "  100     1   100 Sat Dec 19 11:21:48 2026 /bin/server --port 0\n  101   100   101 Sat Dec 19 11:21:49 2026 /x/bin/cargo check --frozen\n  102   101   101 Sat Dec 19 11:21:50 2026 /bin/sh -c sleep 60\n  103     1   101 Sat Dec 19 11:21:51 2026 sleep 60\n  104     1   104 Sat Dec 19 11:21:52 2026 sleep 61\n";
+    let table = Orphan::rows(listing);
+    assert_eq!(table.len(), 5);
+    assert_eq!(
+        table[1],
+        (
+            101,
+            100,
+            101,
+            String::from("Sat Dec 19 11:21:49 2026"),
+            String::from("/x/bin/cargo check --frozen")
+        )
+    );
+    let kin = Mutex::new(Kin::default());
+    assert!(Orphan::noticed(100, &kin, &table));
+    let kin = kin.into_inner().expect("the processes that were noted");
+    assert_eq!(
+        kin.members
+            .iter()
+            .map(|(process, _)| *process)
+            .collect::<Vec<u32>>(),
+        [100, 101, 102],
+        "the server and what is below it by its parents"
+    );
+    assert_eq!(
+        kin.groups,
+        [100, 101],
+        "the groups a process below the server leads"
+    );
+    let after = Orphan::rows(
+        "  102     1   101 Sat Dec 19 11:21:50 2026 /bin/sh -c sleep 60\n  103     1   101 Sat Dec 19 11:21:51 2026 sleep 60\n  104     1   104 Sat Dec 19 11:21:52 2026 sleep 61\n  101     1   300 Sat Dec 19 12:00:00 2026 another program with a number used again\n",
+    );
+    assert_eq!(
+        kin.chosen(after, &[], 1),
+        ["102: /bin/sh -c sleep 60", "103: sleep 60"],
+        "a process that was noted is still known, one in a group a noted process led is found without having been seen, and neither one outside nor a number used again is taken"
+    );
+    kin.met(&["/bin/cargo", "/bin/sh"]);
+    let absent = std::panic::catch_unwind(|| {
+        let listing = "  100     1   100 Sat Dec 19 11:21:48 2026 /bin/server --port 0\n";
+        let kin = Mutex::new(Kin::default());
+        Orphan::noticed(100, &kin, &Orphan::rows(listing));
+        kin.into_inner()
+            .expect("the processes that were noted")
+            .met(&["/bin/cargo"]);
+    });
+    assert!(
+        absent.is_err(),
+        "a kind of process that was never met below the server ends the test"
+    );
+    for unreadable in [
+        "  100     1   100 /bin/server without the time of its start\n",
+        "  100     ?   100 Sat Dec 19 11:21:48 2026 /bin/server\n",
+        "(sleep) 1 1 Sat Dec 19 11:21:48 2026 sleep\n",
+    ] {
+        let read = std::panic::catch_unwind(|| Orphan::rows(unreadable));
+        assert!(
+            read.is_err(),
+            "a line of ps that cannot be read ends the test and is not taken for no process: {unreadable:?}"
+        );
+    }
 }

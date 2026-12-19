@@ -23,3 +23,7 @@ pub fn through(x: i32) -> i32 {
 pub fn called<F: Fn(i32) -> i32>(change: F, x: i32) -> i32 {
     change(x)
 }
+
+pub fn thrown() -> i32 {
+    std::panic::panic_any(7u8)
+}

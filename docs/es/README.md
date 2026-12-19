@@ -1154,10 +1154,16 @@ corta como en `diagnostics`, el nombre de una función como máximo 256 bytes, y
 `omitted` para las llamadas omitidas entre ellas. Un archivo fuera de la carpeta servida se nombra
 con un marcador, como en `diagnostics`. Para una página rechazada, `message` es el texto del cuerpo
 y nada más. El cuerpo y las demás cabeceras son lo que eran en la 0.1.22. Un error del propio
-intérprete no lleva `error`; lo dicen su estado, su cabecera y su cuerpo. Una operación que es
-rechazada ella misma, como `read` de una ruta fuera de la carpeta, responde como antes con un estado
-HTTP propio y un objeto `error` con `kind` y `message`: esa es la respuesta de la operación y no un
-miembro de un resultado.
+intérprete no lleva `error`; lo dicen su estado, su cabecera y su cuerpo. El tipo sigue el camino
+que tomó la biblioteca estándar, no la intención del código fuente: `map[key]` con una clave que
+falta es `expect_none`, porque la biblioteca llama allí a `expect`. Mientras la interfaz está
+encendida, el cuerpo de un error en ejecución, `printed` y el registro nombran un archivo fuera de
+la carpeta servida con los mismos marcadores, desde la 0.1.23; antes nombraban la ruta entera de un
+crate en el cargo home. Eso vale para todo texto que una página imprime, también para una ruta que
+imprime ella misma. El valor que una página devuelve es el valor del programa y no se cambia. Una
+operación que es rechazada ella misma, como `read` de una ruta fuera de la carpeta, responde como
+antes con un estado HTTP propio y un objeto `error` con `kind` y `message`: esa es la respuesta de
+la operación y no un miembro de un resultado.
 
 Las instrucciones del servidor MCP, el prompt `new-page` y las descripciones de `describe` y `run`
 dicen qué tipos pueden tener los parámetros de `pub fn run` y `pub fn post`, con las palabras de la

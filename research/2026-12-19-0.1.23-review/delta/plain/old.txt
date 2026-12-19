@@ -1,0 +1,1696 @@
+== probe 1
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 135
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: fresh
+
+rusterpret: runtime error in `run`: panicked at probe.rs:94:19:
+range end index 18446744073709551615 out of range for slice of length 3
+
+== probe 2
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 101
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at probe.rs:95:19:
+slice index starts at 3 but ends at 2
+
+== probe 3
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 73
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at probe.rs:96:20:
+mid > len
+
+== probe 4
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 89
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at probe.rs:97:14:
+attempt to divide by zero
+
+== probe 5
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 95
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at probe.rs:98:14:
+attempt to divide with overflow
+
+== probe 6
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 92
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at probe.rs:99:14:
+attempt to add with overflow
+
+== probe 7
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 98
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at probe.rs:100:14:
+attempt to multiply with overflow
+
+== probe 8
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 98
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at probe.rs:101:14:
+attempt to subtract with overflow
+
+== probe 9
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 96
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at probe.rs:102:14:
+attempt to negate with overflow
+
+== probe 10
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 100
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at probe.rs:103:15:
+attempt to shift left with overflow
+
+== probe 11
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 113
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at probe.rs:104:15:
+attempt to calculate the remainder with overflow
+
+== probe 12
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 221
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at /srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/core/src/iter/traits/accum.rs:206:1:
+attempt to add with overflow
+
+== probe 13
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 220
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at /srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/core/src/num/mod.rs:437:5:
+attempt to exponentiate with overflow
+
+== probe 14
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 214
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at /srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/core/src/num/mod.rs:437:5:
+attempt to negate with overflow
+
+== probe 15
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 89
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at probe.rs:111:19:
+RefCell already borrowed
+
+== probe 16
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 85
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `tracked_inner`: panicked at probe.rs:113:15:
+tracked 16
+
+== probe 17
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 119
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `tracked_unwrap`: panicked at probe.rs:114:15:
+called `Option::unwrap()` on a `None` value
+
+== probe 18
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 88
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `<Dog as Speaks>::speak`: panicked at probe.rs:26:9:
+dog 18
+
+== probe 19
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 113
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `<Counting as std::iter::Iterator>::next`: panicked at probe.rs:45:13:
+iterator at 3
+
+== probe 20
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 75
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: a panic without a message left the page
+
+== probe 21
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 75
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: a panic without a message left the page
+
+== probe 22
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 84
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at probe.rs:128:15:
+not yet implemented
+
+== probe 23
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 90
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at probe.rs:129:15:
+not implemented: later 23
+
+== probe 24
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 129
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at probe.rs:131:13:
+assertion `left != right` failed: equal 24
+  left: 24
+ right: 24
+
+== probe 25
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 137
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at probe.rs:135:13:
+assertion `left == right` failed: with a message 25
+  left: 25
+ right: 0
+
+== probe 26
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 92
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at probe.rs:139:13:
+assertion failed: x == zero
+
+== probe 27
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 110
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at probe.rs:147:17:
+wide: Wide { first: 1, second: "two\nlines" }
+
+== probe 28
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 121
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run::{closure#0}`: panicked at probe.rs:149:36:
+called `Option::unwrap()` on a `None` value
+
+== probe 29
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 87
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at probe.rs:152:16:
+no entry found for key
+
+== probe 30
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 85
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at probe.rs:156:18:
+out of bounds access
+
+== probe 31
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 146
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at probe.rs:158:19:
+end byte index 1 is not a char boundary; it is inside 'é' (bytes 0..2 of string)
+
+== probe 32
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 108
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at probe.rs:161:19:
+removal index (is 9) should be < len (is 3)
+
+== probe 33
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 149
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at probe.rs:165:20:
+copy_from_slice: source slice length (3) does not match destination slice length (2)
+
+== probe 34
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 92
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at probe.rs:168:21:
+chunk size must be non-zero
+
+== probe 35
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 256
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at /srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/core/src/num/mod.rs:1889:1:
+from_ascii_bytes_radix: radix must lie in the range `[2, 36]` - found 99
+
+== probe 36
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 146
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at probe.rs:170:47:
+called `Result::unwrap()` on an `Err` value: ParseIntError { kind: InvalidDigit }
+
+== probe 37
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 98
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `<Falls as std::ops::Drop>::drop`: panicked at probe.rs:55:9:
+in drop
+
+== probe 38
+HTTP/1.1 501 Not Implemented
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 105
+X-Rusterpret-Error: unsupported
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: the program reached the start of a thread, which is not supported yet
+
+== probe 39
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 68
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run::{closure#2}`: the program aborted
+
+== probe 40
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 82
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: the program ended the process with exit code 5
+
+== probe 41
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 74
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at probe.rs:193:13:
+hooked 41
+
+== probe 42
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 85
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at probe.rs:195:15:
+first:
+second:
+third
+
+== probe 43
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 105
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at probe.rs:196:15:
+internal error: entered unreachable code
+
+== probe 44
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 99
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at probe.rs:198:13:
+assertion failed: black_box(false)
+
+== probe 45
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 94
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `folded`: panicked at probe.rs:75:5:
+attempt to add with overflow
+
+== probe 46
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 103
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run::{closure#5}`: panicked at probe.rs:202:31:
+attempt to divide by zero
+
+== probe 47
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 90
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at probe.rs:203:28:
+attempt to divide by zero
+
+== probe 48
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 108
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at probe.rs:204:57:
+called `Option::unwrap()` on a `None` value
+
+== probe 49
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 100
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at probe.rs:205:15:
+attempt to shift left with overflow
+
+== probe 50
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 204
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at /srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/alloc/src/raw_vec/mod.rs:29:5:
+capacity overflow
+
+== probe 51
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 103
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `<Shown as std::fmt::Display>::fmt`: panicked at probe.rs:11:9:
+in display
+
+== probe 52
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 226
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at /srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/core/src/option.rs:1013:5:
+called `Option::unwrap()` on a `None` value
+
+== probe 53
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 101
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `Speaks::twice`: panicked at probe.rs:18:9:
+attempt to add with overflow
+
+== probe 54
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 100
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at probe.rs:213:15:
+[31mred[0m
+X-Injected: 1  end
+
+== probe 55
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 90
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run::{closure#6}`: panicked at probe.rs:215:58:
+caught first
+
+== probe 56
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 93
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at probe.rs:222:13:
+attempt to add with overflow
+
+== probe 57
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 136
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at probe.rs:224:56:
+index out of bounds: the len is 3 but the index is 18446744073709551615
+
+== probe 58
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 100
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at probe.rs:225:15:
+attempt to shift left with overflow
+
+== probe 59
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 93
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at probe.rs:226:15:
+attempt to add with overflow
+
+== probe 60
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 93
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at probe.rs:227:15:
+attempt to add with overflow
+
+== probe 61
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 98
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at probe.rs:228:15:
+attempt to multiply with overflow
+
+== probe 62
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 98
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at probe.rs:229:15:
+attempt to subtract with overflow
+
+== probe 63
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 90
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at probe.rs:230:15:
+attempt to divide by zero
+
+== probe 64
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 122
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at probe.rs:231:15:
+attempt to calculate the remainder with a divisor of zero
+
+== probe 65
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 96
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at probe.rs:232:15:
+attempt to divide with overflow
+
+== probe 66
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 96
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at probe.rs:233:15:
+attempt to negate with overflow
+
+== probe 67
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 101
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at probe.rs:234:15:
+attempt to shift right with overflow
+
+== probe 68
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 230
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at /srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/core/src/char/convert.rs:332:9:
+from_digit: radix is too high (maximum 36)
+
+== probe 69
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 223
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at /srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/core/src/iter/adapters/step_by.rs:36:9:
+assertion failed: step != 0
+
+== probe 70
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 114
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at probe.rs:237:27:
+called `Result::unwrap_err()` on an `Ok` value: 3
+
+== probe 71
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 200
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at /srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/alloc/src/slice.rs:526:50:
+capacity overflow
+
+== errors 1
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 71
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: fresh
+
+rusterpret: runtime error in `run`: panicked at errors.rs:34:14:
+boom 1
+
+== errors 2
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 93
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at errors.rs:35:14:
+attempt to add with overflow
+
+== errors 3
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 98
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at errors.rs:36:14:
+attempt to subtract with overflow
+
+== errors 4
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 98
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at errors.rs:37:14:
+attempt to multiply with overflow
+
+== errors 5
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 96
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at errors.rs:38:14:
+attempt to negate with overflow
+
+== errors 6
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 100
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at errors.rs:39:14:
+attempt to shift left with overflow
+
+== errors 7
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 101
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at errors.rs:40:14:
+attempt to shift right with overflow
+
+== errors 8
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 96
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at errors.rs:41:14:
+attempt to divide with overflow
+
+== errors 9
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 113
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at errors.rs:42:14:
+attempt to calculate the remainder with overflow
+
+== errors 10
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 90
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at errors.rs:43:15:
+attempt to divide by zero
+
+== errors 11
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 122
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at errors.rs:44:15:
+attempt to calculate the remainder with a divisor of zero
+
+== errors 12
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 118
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at errors.rs:45:20:
+index out of bounds: the len is 3 but the index is 12
+
+== errors 13
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 117
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at errors.rs:46:20:
+range end index 9 out of range for slice of length 3
+
+== errors 14
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 148
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at errors.rs:47:19:
+start byte index 1 is not a char boundary; it is inside 'é' (bytes 0..2 of string)
+
+== errors 15
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 108
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at errors.rs:48:20:
+called `Option::unwrap()` on a `None` value
+
+== errors 16
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 78
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at errors.rs:49:20:
+nothing there
+
+== errors 17
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 114
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at errors.rs:50:19:
+called `Result::unwrap()` on an `Err` value: "no"
+
+== errors 18
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 80
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at errors.rs:51:19:
+no number: "no"
+
+== errors 19
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 114
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at errors.rs:52:20:
+called `Result::unwrap_err()` on an `Ok` value: 1
+
+== errors 20
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 73
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at errors.rs:54:13:
+not zero
+
+== errors 21
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 118
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at errors.rs:58:13:
+assertion `left == right` failed
+  left: 21
+ right: 0
+
+== errors 22
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 115
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at errors.rs:61:15:
+internal error: entered unreachable code: never 22
+
+== errors 23
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 97
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at errors.rs:65:19:
+RefCell already mutably borrowed
+
+== errors 24
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 106
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run::{closure#0}`: panicked at errors.rs:67:40:
+attempt to add with overflow
+
+== errors 25
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 96
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `generic`: panicked at errors.rs:14:5:
+attempt to add with overflow
+
+== errors 26
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 95
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `nested`: panicked at errors.rs:18:5:
+attempt to add with overflow
+
+== errors 27
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 88
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run::{closure#1}`: panicked at errors.rs:74:32:
+no item 27
+
+== errors 28
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 197
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at errors.rs:77:14:
+called `Result::unwrap()` on an `Err` value: FromUtf8Error { bytes: [255], error: Utf8Error { valid_up_to: 0, error_len: Some(1) } }
+
+== errors 29
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 240
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at /srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/core/src/str/mod.rs:863:21:
+end byte index 9 is out of bounds for string of length 3
+
+== errors 30
+HTTP/1.1 200 OK
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 1
+X-Rusterpret-Steps: 6979
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+7
+
+== errors 31
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 82
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `<Loud as std::ops::Drop>::drop`: the program aborted
+
+== errors 32
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 75
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: a panic without a message left the page
+
+== errors 33
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 82
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: the program ended the process with exit code 3
+
+== errors 34
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 55
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: the program aborted
+
+== errors 35
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 109
+X-Rusterpret-Error: runtime
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at errors.rs:87:15:
+a <b>bold</b> message
+of two lines: "quoted"
+

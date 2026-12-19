@@ -1,0 +1,18 @@
+plain x=1 kind=unwrap_none trace=["std::option::Option::<T>::unwrap", "run plain.rs:14"] body="rusterpret: runtime error in `run`: panicked at plain.rs:14:19:\ncalled `Option::unwrap()` on a `None` value"
+plain x=2 kind=overflow trace=["run plain.rs:15"] body="rusterpret: runtime error in `run`: panicked at plain.rs:15:14:\nattempt to add with overflow"
+plain x=3 kind=index trace=["<usize as std::slice::SliceIndex<[T]>>::index", "<std::vec::Vec<T, A> as std::ops::Index<I>>::index", "run plain.rs:16"] body="rusterpret: runtime error in `run`: panicked at plain.rs:16:44:\nindex out of bounds: the len is 1 but the index is 3"
+plain x=4 kind=division trace=["run plain.rs:17"] body="rusterpret: runtime error in `run`: panicked at plain.rs:17:14:\nattempt to divide by zero"
+plain x=5 kind=expect_none trace=["std::option::Option::<T>::expect", "run plain.rs:18"] body="rusterpret: runtime error in `run`: panicked at plain.rs:18:19:\ne"
+plain x=6 kind=unwrap_err trace=["std::result::Result::<T, E>::unwrap", "run plain.rs:19"] body="rusterpret: runtime error in `run`: panicked at plain.rs:19:18:\ncalled `Result::unwrap()` on an `Err` value: 1"
+plain x=7 kind=panic trace=["panicking::panic_bounds_check plain.rs:6", "run plain.rs:20"] body="rusterpret: runtime error in `panicking::panic_bounds_check`: panicked at plain.rs:6:9:\nmine 7"
+plain x=8 kind=index trace=["core::str::traits::<impl std::slice::SliceIndex<str> for std::ops::RangeFrom<usize>>::index", "core::str::traits::<impl std::ops::Index<I> for str>::index", "run plain.rs:21"] body="rusterpret: runtime error in `run`: panicked at plain.rs:21:40:\nstart byte index 1 is not a char boundary; it is inside 'é' (bytes 0..2 of string)"
+alias x=1 kind=unwrap_none trace=["std::option::Option::<T>::unwrap", "run alias.rs:14"] body="rusterpret: runtime error in `run`: panicked at alias.rs:14:19:\ncalled `Option::unwrap()` on a `None` value"
+alias x=2 kind=overflow trace=["run alias.rs:15"] body="rusterpret: runtime error in `run`: panicked at alias.rs:15:14:\nattempt to add with overflow"
+alias x=3 kind=index trace=["<usize as std::slice::SliceIndex<[T]>>::index", "<std::vec::Vec<T, A> as std::ops::Index<I>>::index", "run alias.rs:16"] body="rusterpret: runtime error in `run`: panicked at alias.rs:16:44:\nindex out of bounds: the len is 1 but the index is 3"
+alias x=4 kind=division trace=["run alias.rs:17"] body="rusterpret: runtime error in `run`: panicked at alias.rs:17:14:\nattempt to divide by zero"
+alias x=5 kind=expect_none trace=["std::option::Option::<T>::expect", "run alias.rs:18"] body="rusterpret: runtime error in `run`: panicked at alias.rs:18:19:\ne"
+alias x=6 kind=unwrap_err trace=["std::result::Result::<T, E>::unwrap", "run alias.rs:19"] body="rusterpret: runtime error in `run`: panicked at alias.rs:19:18:\ncalled `Result::unwrap()` on an `Err` value: 1"
+alias x=7 kind=panic trace=["panicking::panic_bounds_check alias.rs:6", "run alias.rs:20"] body="rusterpret: runtime error in `panicking::panic_bounds_check`: panicked at alias.rs:6:9:\nmine 7"
+alias x=8 kind=index trace=["kern::str::traits::<impl std::slice::SliceIndex<str> for std::ops::RangeFrom<usize>>::index", "kern::str::traits::<impl std::ops::Index<I> for str>::index", "run alias.rs:21"] body="rusterpret: runtime error in `run`: panicked at alias.rs:21:40:\nstart byte index 1 is not a char boundary; it is inside 'é' (bytes 0..2 of string)"
+
+WRONG:

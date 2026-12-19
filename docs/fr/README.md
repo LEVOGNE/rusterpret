@@ -1175,10 +1175,16 @@ plus longue les 24 plus internes et les 8 plus externes, avec `truncated` et ave
 appels laissés de côté entre eux. Un fichier hors du dossier servi est nommé par un substitut, comme
 dans `diagnostics`. Pour une page refusée, `message` est le texte du corps et rien de plus. Le corps
 et les autres en-têtes sont ce qu'ils étaient dans la 0.1.22. Une erreur de l'interpréteur lui-même
-ne porte pas `error` ; son statut, son en-tête et son corps le disent. Une opération qui est refusée
-elle-même, comme `read` d'un chemin hors du dossier, répond comme avant avec un statut HTTP propre
-et un objet `error` fait de `kind` et `message` : c'est la réponse de l'opération et non un membre
-d'un résultat.
+ne porte pas `error` ; son statut, son en-tête et son corps le disent. La sorte suit le chemin que
+la bibliothèque standard a pris, non l'intention du code source : `map[key]` avec une clé absente
+est `expect_none`, parce que la bibliothèque y appelle `expect`. Tant que l'interface est activée,
+le corps d'une erreur à l'exécution, `printed` et le journal nomment un fichier hors du dossier
+servi par les mêmes substituts, depuis la 0.1.23 ; avant, ils nommaient le chemin entier d'un crate
+dans le cargo home. Cela vaut pour tout texte qu'une page imprime, aussi pour un chemin qu'elle
+imprime elle-même. La valeur qu'une page renvoie est la valeur du programme et n'est pas changée.
+Une opération qui est refusée elle-même, comme `read` d'un chemin hors du dossier, répond comme
+avant avec un statut HTTP propre et un objet `error` fait de `kind` et `message` : c'est la réponse
+de l'opération et non un membre d'un résultat.
 
 Les instructions du serveur MCP, le prompt `new-page` et les descriptions de `describe` et `run`
 disent quels types peuvent avoir les paramètres de `pub fn run` et `pub fn post`, dans les termes de

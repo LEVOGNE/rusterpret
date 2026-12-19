@@ -1144,9 +1144,15 @@ işlevin adı en fazla 256 bayt, `trace` ise en fazla 32 çağrı tutar: daha uz
 ile. Sunulan klasörün dışındaki bir dosya, `diagnostics` içindeki gibi bir yer tutucuyla
 adlandırılır. Reddedilen bir sayfada `message` gövdenin metnidir, fazlası değil. Gövde ve öteki
 başlıklar 0.1.22'de ne idiyse odur. Yorumlayıcının kendi hatası `error` taşımaz; bunu durum kodu,
-başlığı ve gövdesi söyler. Kendisi reddedilen bir işlem, örneğin klasörün dışındaki bir yol için
-`read`, eskisi gibi kendi HTTP durum koduyla ve `kind` ile `message` içeren bir `error` nesnesiyle
-yanıt verir: bu, işlemin yanıtıdır, bir sonucun üyesi değildir.
+başlığı ve gövdesi söyler. Tür, kaynaktaki niyeti değil, standart kütüphanenin izlediği yolu izler:
+eksik bir anahtarla `map[key]`, kütüphane orada `expect` çağırdığı için `expect_none` olur. Arayüz
+açıkken, bir çalışma zamanı hatasının gövdesi, `printed` ve günlük, sunulan klasörün dışındaki bir
+dosyayı 0.1.23'ten beri aynı yer tutucularla adlandırır; daha önce cargo home içindeki bir crate'in
+tüm yolunu adlandırıyorlardı. Bu, bir sayfanın yazdırdığı her metin için, kendi yazdırdığı bir yol
+için de geçerlidir. Bir sayfanın döndürdüğü değer programın değeridir ve değiştirilmez. Kendisi
+reddedilen bir işlem, örneğin klasörün dışındaki bir yol için `read`, eskisi gibi kendi HTTP durum
+koduyla ve `kind` ile `message` içeren bir `error` nesnesiyle yanıt verir: bu, işlemin yanıtıdır,
+bir sonucun üyesi değildir.
 
 MCP sunucusunun talimatları, `new-page` prompt'u ve `describe` ile `run` açıklamaları, `pub fn run`
 ve `pub fn post` parametrelerinin hangi tiplere sahip olabileceğini, başka bir tipi reddeden 501
