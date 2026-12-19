@@ -3065,7 +3065,8 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
     a probe of a capability cannot close it. What would: a switch by kinds of tests that a
     machine does not allow (the border, a swap, a pipe, a load, a routed compiler), read by
     `Ground` like a capability that is missing, so that the run names its kinds and not its
-    tests. That is not built.
+    tests. That is not built; it is set for 0.1.25, the comparison of the platforms (decided on
+    2026-12-19).
   - Eighteen tests of the list of the checking agent stay out on a Mac, fifteen by an attribute
     and three as tests of the cold start (see [Not run](#not-run)): the border of the served
     folder, the routing of the compiler and the swap of a manifest have never been tried on macOS.
