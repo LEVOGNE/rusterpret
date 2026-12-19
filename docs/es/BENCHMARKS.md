@@ -259,6 +259,9 @@ llamadas anidadas. `deep` se llama a sí misma hasta el límite de 1,000 llamada
 valor más bajo y el más alto de las tres pasadas; los bytes son los de la respuesta entera, que por
 la API HTTP contiene el miembro `error` en la 0.1.23.
 
+Estas tres pasadas corrieron mientras otro agente compilaba en la máquina, con una carga media de
+10.5 a 12.9; corrieron una vez y no son una medición de una máquina tranquila.
+
 | Página | Vía | Estado | Bytes, 0.1.22 | Bytes, 0.1.23 | 0.1.22 mediana | 0.1.23 mediana | 0.1.23 p95 | Peticiones por segundo, 0.1.22 | Peticiones por segundo, 0.1.23 |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | `fine` | Navegador: GET | 200 | 1 | 1 | 0.293 a 0.343 | 0.340 a 0.342 | 0.358 a 0.360 | 2282 a 3251 | 2666 a 2862 |

@@ -254,6 +254,9 @@ answers. `short` overflows in a function `run` calls. `chained` overflows below 
 of the three passes; the bytes are those of the whole answer, which through the HTTP API holds the
 member `error` in 0.1.23.
 
+These three passes ran while another agent built on the machine, at a load average of 10.5 to 12.9;
+they ran once and are no measurement of a quiet machine.
+
 | Page | Way | Status | Bytes, 0.1.22 | Bytes, 0.1.23 | 0.1.22 median | 0.1.23 median | 0.1.23 p95 | Requests per second, 0.1.22 | Requests per second, 0.1.23 |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | `fine` | Browser: GET | 200 | 1 | 1 | 0.293 to 0.343 | 0.340 to 0.342 | 0.358 to 0.360 | 2282 to 3251 | 2666 to 2862 |

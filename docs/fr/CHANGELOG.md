@@ -65,6 +65,18 @@ Sur l'état `acdd58b`, rien de cela n'a été publié. Le relecteur a posé 71 c
 - Un nouveau crate pour les tests, `rusterpret-test-faulty`, panique dans son propre code.
 - 24 mutations du nouveau code et du contrôle des processus dans les tests ont été construites (`research/2026-12-19-0.1.23/mutations.txt`) : les 24 font passer leurs tests au rouge. La revue en a construit 14 à elle sur le candidat, dont deux sont restées vertes, et trois sur le contrôle des processus, toutes restées vertes ; des tests ont été écrits pour chacune des cinq.
 
+### Mesuré
+
+Mesuré contre la 0.1.22 telle qu'installée depuis crates.io, avec les deux programmes à tour de rôle, sur un AMD Ryzen 9 3950X pendant qu'un processus d'un autre utilisateur occupait un processeur ; les tables sont dans [`BENCHMARKS.md`](BENCHMARKS.md).
+
+- **Une requête qui répond coûte ce qu'elle coûtait.** La première requête après un changement d'une page de 7 lignes prend 6.52 à 6.65 ms à côté de 6.44 à 6.69 ms avec la 0.1.22, de 196 lignes 36.38 à 36.72 ms à côté de 37.49 à 39.03 ms, et toutes les autres lignes du benchmark se recouvrent sauf une : une requête inchangée de la plus petite page se trouve à deux niveaux, 0.145 à 0.158 ms et 0.168 à 0.196 ms, dans les exécutions des deux programmes de la même façon sur deux passes. La cause n'a pas été déterminée.
+- **Une requête qui échoue porte davantage par l'interface.** La réponse de `run` pour un dépassement un appel sous `run` a 873 octets à côté de 496 et prend 0.444 à 0.501 ms à côté de 0.372 à 0.431 ms ; sous 100 appels 2,697 octets à côté de 501 et 0.435 à 0.552 ms à côté de 0.434 à 0.503 ms ; une récursion jusqu'à la limite de 1,000 appels 2,468 octets à côté de 388 et 0.358 à 0.461 ms à côté de 0.334 à 0.397 ms. Par la voie du navigateur les octets sont les mêmes et les temps se recouvrent. Ces trois passes ont tourné une fois, pendant qu'un autre agent compilait sur la machine.
+- **Mémoire avec 24 pages :** le serveur garde 82.8 MiB à côté de 82.3 MiB après la deuxième édition de chaque page, le processus d'analyse 135.0 MiB à côté de 134.1 MiB. Les lieux des instructions ne sont gardés que pour les fonctions d'une page et d'une bibliothèque locale.
+- **Trouvé par cette mesure et corrigé avant qu'elle soit répétée :** chaque préparation d'une page prenait 2.6 ms de plus qu'avec la 0.1.22, voir les erreurs plus bas.
+- **Trois lignes sont plus rapides et n'ont pas été examinées :** `math.rs` 3.115 à 3.198 ms à côté de 3.374 à 3.404 ms, `integers.rs` 8.305 à 8.394 ms à côté de 8.911 à 9.426 ms, et une requête arrêtée par la limite de pas 488.8 à 491.4 ms à côté de 517.1 à 524.4 ms.
+- **Le programme est plus grand de 2.3 pour cent :** 2,528,600 octets à côté de 2,471,544.
+- Rien de la 0.1.23 n'a été mesuré sur un Mac.
+
 ### Erreurs de la 0.1.23 et leurs enseignements
 
 - **La première mesure a été perturbée par celui qui mesurait.** Pendant que `measure.py` tournait, le développeur a compilé et lancé des tests dans le même fil, pour la correction que le Mac avait demandée, et a compté sur le script pour répéter un lancement perturbé. Le script ne remarque que ce qui franchit son seuil. La mesure a été arrêtée et jetée, et elle a tourné une nouvelle fois depuis son début pendant que le code et les tests reposaient. La règle : tant qu'une mesure tourne, le fil qui mesure écrit des documents et rien d'autre.

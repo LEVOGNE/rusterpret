@@ -262,6 +262,9 @@ verschachtelten Aufrufen über. `deep` ruft sich selbst auf, bis zur Grenze von 
 Tabelle nennt den niedrigsten und den höchsten Wert der drei Durchgänge; die Bytes sind die der
 ganzen Antwort, die über die HTTP-API in 0.1.23 das Glied `error` enthält.
 
+Diese drei Durchgänge liefen, während ein anderer Agent auf der Maschine baute, bei einer Lastzahl
+von 10.5 bis 12.9; sie liefen einmal und sind keine Messung einer ruhigen Maschine.
+
 | Seite | Weg | Status | Bytes, 0.1.22 | Bytes, 0.1.23 | 0.1.22 Median | 0.1.23 Median | 0.1.23 p95 | Anfragen pro Sekunde, 0.1.22 | Anfragen pro Sekunde, 0.1.23 |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | `fine` | Browser: GET | 200 | 1 | 1 | 0.293 bis 0.343 | 0.340 bis 0.342 | 0.358 bis 0.360 | 2282 bis 3251 | 2666 bis 2862 |

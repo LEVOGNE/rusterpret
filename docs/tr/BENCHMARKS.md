@@ -260,6 +260,9 @@ sonuncusunun 200 çağrısı. `fine` yanıt verir. `short`, `run` işlevinin ça
 Tablo üç geçişin en düşük ve en yüksek değerini verir; baytlar, HTTP API üzerinden 0.1.23'te `error`
 üyesini içeren tüm yanıtın baytlarıdır.
 
+Bu üç geçiş, başka bir ajan makinede derleme yaparken, 10.5 ila 12.9 yük ortalamasında çalıştı; bir
+kez çalıştılar ve sakin bir makinenin ölçümü değildirler.
+
 | Sayfa | Yol | Durum | Bayt, 0.1.22 | Bayt, 0.1.23 | 0.1.22 medyan | 0.1.23 medyan | 0.1.23 p95 | Saniyedeki istek, 0.1.22 | Saniyedeki istek, 0.1.23 |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | `fine` | Tarayıcı: GET | 200 | 1 | 1 | 0.293 ila 0.343 | 0.340 ila 0.342 | 0.358 ila 0.360 | 2282 ila 3251 | 2666 ila 2862 |

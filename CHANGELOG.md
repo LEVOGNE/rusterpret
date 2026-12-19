@@ -64,6 +64,18 @@ On the state `acdd58b`, none of it published. The reviewer laid 71 cases of its 
 - A new crate for the tests, `rusterpret-test-faulty`, panics inside its own code.
 - 24 mutations of the new code and of the control of the processes in the tests were built (`research/2026-12-19-0.1.23/mutations.txt`): all 24 turn their tests red. The review built 14 of its own on the candidate, of which two stayed green, and three on the control of the processes, which all stayed green; tests were written for each of the five.
 
+### Measured
+
+Measured against 0.1.22 as installed from crates.io, with both programs in turn, on an AMD Ryzen 9 3950X while a process of another user held one processor; the tables are in [`BENCHMARKS.md`](BENCHMARKS.md).
+
+- **A request that answers costs what it cost.** The first request after a change of a page of 7 lines takes 6.52 to 6.65 ms beside 6.44 to 6.69 ms with 0.1.22, of 196 lines 36.38 to 36.72 ms beside 37.49 to 39.03 ms, and every other line of the benchmark overlaps but one: an unchanged request of the smallest page lies at two levels, 0.145 to 0.158 ms and 0.168 to 0.196 ms, in the runs of both programs alike over two passes. The cause was not determined.
+- **A request that fails carries more through the interface.** The answer of `run` for an overflow one call below `run` has 873 bytes beside 496 and takes 0.444 to 0.501 ms beside 0.372 to 0.431 ms; below 100 calls 2,697 bytes beside 501 and 0.435 to 0.552 ms beside 0.434 to 0.503 ms; a recursion to the limit of 1,000 calls 2,468 bytes beside 388 and 0.358 to 0.461 ms beside 0.334 to 0.397 ms. Through the browser's way the bytes are the same and the times overlap. These three passes ran once, while another agent built on the machine.
+- **Memory with 24 pages:** the server holds 82.8 MiB beside 82.3 MiB after the second edit of every page, the analysis process 135.0 MiB beside 134.1 MiB. The places of the instructions are kept for the functions of a page and of a local library only.
+- **Found by this measurement and corrected before it was repeated:** every preparation of a page took 2.6 ms longer than with 0.1.22, see the mistakes below.
+- **Three lines are faster and were not looked into:** `math.rs` 3.115 to 3.198 ms beside 3.374 to 3.404 ms, `integers.rs` 8.305 to 8.394 ms beside 8.911 to 9.426 ms, and a request stopped by the step limit 488.8 to 491.4 ms beside 517.1 to 524.4 ms.
+- **The program is 2.3 percent larger:** 2,528,600 bytes beside 2,471,544.
+- Nothing of 0.1.23 was measured on a Mac.
+
 ### Mistakes and what they taught in 0.1.23
 
 - **The first measurement was disturbed by the one who measured.** While `measure.py` ran, the developer built and ran tests in the same thread, for the correction the Mac had asked for, and counted on the script to repeat a disturbed run. The script notices only what crosses its threshold. The measurement was stopped and thrown away, and it ran once more from its beginning while code and tests rested. The rule: while a measurement runs, the thread that measures writes documents and nothing else.

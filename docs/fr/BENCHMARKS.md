@@ -264,6 +264,9 @@ appels imbriqués. `deep` s'appelle elle-même jusqu'à la limite de 1,000 appel
 valeur la plus basse et la plus haute des trois passes ; les octets sont ceux de la réponse entière,
 qui par l'API HTTP contient le membre `error` dans la 0.1.23.
 
+Ces trois passes ont tourné pendant qu'un autre agent compilait sur la machine, à une charge moyenne
+de 10.5 à 12.9 ; elles ont tourné une fois et ne sont pas une mesure d'une machine calme.
+
 | Page | Voie | Statut | Octets, 0.1.22 | Octets, 0.1.23 | Médiane 0.1.22 | Médiane 0.1.23 | 0.1.23 p95 | Requêtes par seconde, 0.1.22 | Requêtes par seconde, 0.1.23 |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | `fine` | Navigateur : GET | 200 | 1 | 1 | 0.293 à 0.343 | 0.340 à 0.342 | 0.358 à 0.360 | 2282 à 3251 | 2666 à 2862 |

@@ -64,6 +64,18 @@ Mac'teki denetleyen ajan, 0.1.22'nin 50 testini bir ad listesiyle dışarıda b�
 - Testler için yeni bir crate, `rusterpret-test-faulty`, kendi kodunun içinde paniğe girer.
 - Yeni kodun ve testlerdeki süreç denetiminin 24 mutasyonu oluşturuldu (`research/2026-12-19-0.1.23/mutations.txt`): 24'ü de testlerini kırmızıya çevirir. İnceleme, aday üzerinde kendi 14 mutasyonunu oluşturdu, bunlardan ikisi yeşil kaldı; süreç denetimi üzerinde de üç tane, hepsi yeşil kaldı; beşinin her biri için test yazıldı.
 
+### Ölçülenler
+
+crates.io'dan kurulduğu haliyle 0.1.22'ye karşı, iki program sırayla, başka bir kullanıcının bir süreci bir işlemciyi tutarken bir AMD Ryzen 9 3950X üzerinde ölçüldü; tablolar [`BENCHMARKS.md`](BENCHMARKS.md) içindedir.
+
+- **Yanıt veren bir istek, eskiden neye mal oluyorsa ona mal olur.** 7 satırlık bir sayfanın değişikliğinden sonraki ilk istek 0.1.22 ile 6.44 ila 6.69 ms'nin yanında 6.52 ila 6.65 ms, 196 satırlık sayfada 37.49 ila 39.03 ms'nin yanında 36.38 ila 36.72 ms sürer ve benchmark'ın öteki her satırı biri dışında örtüşür: en küçük sayfanın değişmemiş bir isteği iki düzeyde durur, 0.145 ila 0.158 ms ve 0.168 ila 0.196 ms, iki geçiş boyunca iki programın çalıştırmalarında aynı biçimde. Neden belirlenmedi.
+- **Başarısız olan bir istek arayüz üzerinden daha fazlasını taşır.** `run` işlevinin bir çağrı altındaki bir taşma için `run` yanıtı 496 baytın yanında 873 bayt tutar ve 0.372 ila 0.431 ms'nin yanında 0.444 ila 0.501 ms sürer; 100 çağrının altında 501 baytın yanında 2,697 bayt ve 0.434 ila 0.503 ms'nin yanında 0.435 ila 0.552 ms; 1,000 çağrı sınırına kadar bir özyineleme 388 baytın yanında 2,468 bayt ve 0.334 ila 0.397 ms'nin yanında 0.358 ila 0.461 ms. Tarayıcının yolundan baytlar aynıdır ve süreler örtüşür. Bu üç geçiş, başka bir ajan makinede derleme yaparken bir kez çalıştı.
+- **24 sayfayla bellek:** her sayfanın ikinci düzenlemesinden sonra sunucu 82.3 MiB'nin yanında 82.8 MiB, analiz süreci 134.1 MiB'nin yanında 135.0 MiB tutar. Komutların yerleri yalnızca bir sayfanın ve yerel bir kütüphanenin işlevleri için tutulur.
+- **Bu ölçümün bulduğu ve yinelenmeden önce düzeltilen:** bir sayfanın her hazırlanışı 0.1.22'ye göre 2.6 ms daha uzun sürüyordu, aşağıdaki hatalara bakın.
+- **Üç satır daha hızlıdır ve incelenmedi:** `math.rs` 3.374 ila 3.404 ms'nin yanında 3.115 ila 3.198 ms, `integers.rs` 8.911 ila 9.426 ms'nin yanında 8.305 ila 8.394 ms ve adım sınırının durdurduğu bir istek 517.1 ila 524.4 ms'nin yanında 488.8 ila 491.4 ms.
+- **Program yüzde 2.3 daha büyüktür:** 2,471,544 baytın yanında 2,528,600 bayt.
+- 0.1.23'ün hiçbir şeyi bir Mac'te ölçülmedi.
+
 ### 0.1.23'teki hatalar ve öğrettikleri
 
 - **İlk ölçümü, ölçen kişi bozdu.** `measure.py` çalışırken geliştirici, Mac'in istediği düzeltme için aynı iş parçacığında derleme yaptı ve test çalıştırdı; bozulan bir koşuyu betiğin yineleyeceğine güvendi. Betik yalnızca eşiğini aşanı fark eder. Ölçüm durduruldu ve atıldı; kod ve testler dinlenirken baştan bir kez daha çalıştı. Kural: bir ölçüm çalışırken, ölçen iş parçacığı belge yazar, başka hiçbir şey yapmaz.
