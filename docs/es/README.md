@@ -178,8 +178,15 @@ desbordamiento y un pánico dentro de la biblioteca estándar dieron el mensaje 
 nativo por la API HTTP y MCP, y los procesos que deja un servidor se encontraron sin `/proc`. `cargo
 test` sin una lista llevada a mano no corrió allí para la 0.1.23: el agente que comprueba omite
 pruebas por las reglas de su máquina, 52 de 368 en la primera ejecución, y 8 más no corrieron porque
-había desactivado `mkfifo`. La 0.0.1 se probó en macOS con Apple Silicon. Windows todavía no se
-admite.
+había desactivado `mkfifo`. Después de su publicación también corrió allí la 0.1.23 tal como se
+instala desde crates.io con `--locked`: una página cambió bajo un solo proceso de servidor y
+respondió 200 antes y después, y un valor lanzado con `panic_any`, un desbordamiento de `pow` y un
+aborto tras un pánico capturado dieron por MCP el tipo, el mensaje y el lugar de Rust nativo, el
+aborto con el lugar de su llamada, que Rust nativo no imprime. De las 372 pruebas de la etiqueta,
+ejecutadas allí sin nombrar un destino, 290 pasaron completas, 2 pasaron sin la parte que lee
+`/proc` o el pico de memoria, 8 informaron ok sin haber corrido porque `mkfifo` estaba reemplazado,
+ninguna falló, 25 se ignoraron y 47 se omitieron por las reglas de la máquina de la comprobación. La
+0.0.1 se probó en macOS con Apple Silicon. Windows todavía no se admite.
 
 ## Tu primera página
 

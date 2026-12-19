@@ -182,8 +182,15 @@ bibliothèque standard ont donné le message et le lieu de Rust natif par l'API 
 processus qu'un serveur laisse ont été trouvés sans `/proc`. `cargo test` sans liste tenue à la main
 n'y a pas tourné pour la 0.1.23 : l'agent qui vérifie laisse des tests de côté par les règles de sa
 machine, 52 sur 368 à la première exécution, et 8 de plus n'ont pas tourné parce qu'il avait
-désactivé `mkfifo`. La 0.0.1 a été testée sous macOS sur Apple Silicon. Windows n'est pas encore
-pris en charge.
+désactivé `mkfifo`. Après sa publication, la 0.1.23 telle qu'installée depuis crates.io avec
+`--locked` y a tourné aussi : une page a changé sous un seul processus serveur et a répondu 200
+avant et après, et une valeur lancée avec `panic_any`, un dépassement de `pow` et un abandon après
+une panique rattrapée ont donné par MCP le genre, le message et le lieu de Rust natif, l'abandon
+avec le lieu de son appel, que Rust natif n'affiche pas. Sur les 372 tests du tag, lancés là sans
+cible nommée, 290 ont réussi en entier, 2 ont réussi sans la partie qui lit `/proc` ou le pic de
+mémoire, 8 ont annoncé ok sans avoir tourné parce que `mkfifo` était remplacé, aucun n'a échoué, 25
+ont été ignorés et 47 laissés de côté par les règles de la machine de la vérification. La 0.0.1 a
+été testée sous macOS sur Apple Silicon. Windows n'est pas encore pris en charge.
 
 ## Votre première page
 

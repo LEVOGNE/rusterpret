@@ -1,0 +1,3 @@
+39 OK panic {'file': 'errors.rs', 'line': 101, 'column': 15} Box<dyn Any>
+43 OK overflow {'file': '<toolchain>/lib/rustlib/src/rust/library/core/src/num/mod.rs', 'line': 437, 'column': 5} attempt to exponentiate with overflow
+36 OK abort {'file': 'errors.rs', 'line': 90, 'column': 25} the program aborted

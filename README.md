@@ -170,7 +170,14 @@ inside the standard library gave the message and the place of native Rust throug
 MCP, and the processes a server leaves were found without `/proc`. `cargo test` without a list kept
 by hand did not run there for 0.1.23: the checking agent leaves tests out by the rules of his
 machine, 52 of 368 in the first run, and 8 more did not run because he had switched `mkfifo` off.
-0.0.1 was tested on macOS on Apple Silicon. Windows is not supported yet.
+After its publication, 0.1.23 as installed from crates.io with `--locked` ran there too: a page
+changed under one server process and answered 200 before and after, and a value thrown with
+`panic_any`, an overflow of `pow` and an abort after a caught panic gave through MCP the kind, the
+message and the place of native Rust, the abort with the place of its call, which native Rust does
+not print. Of the 372 tests of the tag, run there without a target named, 290 passed in full, 2
+passed without the part that reads `/proc` or the peak of memory, 8 reported ok without having run
+because `mkfifo` was replaced, none failed, 25 were ignored and 47 left out by the rules of the
+machine of the check. 0.0.1 was tested on macOS on Apple Silicon. Windows is not supported yet.
 
 ## Your first page
 

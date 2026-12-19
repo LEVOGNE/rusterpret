@@ -182,8 +182,16 @@ Code von 0.1.23 dort zweimal: Ein Überlauf und ein Panic in der Standardbibliot
 HTTP-API und MCP die Meldung und den Ort von nativem Rust, und die Prozesse, die ein Server
 hinterlässt, wurden ohne `/proc` gefunden. `cargo test` ohne von Hand geführte Liste lief dort für
 0.1.23 nicht: Der prüfende Agent lässt nach den Regeln seiner Maschine Tests aus, 52 von 368 im
-ersten Lauf, und 8 weitere liefen nicht, weil er `mkfifo` abgeschaltet hatte. 0.0.1 wurde unter
-macOS auf Apple Silicon getestet. Windows wird noch nicht unterstützt.
+ersten Lauf, und 8 weitere liefen nicht, weil er `mkfifo` abgeschaltet hatte. Nach der
+Veröffentlichung lief dort auch 0.1.23, wie von crates.io mit `--locked` installiert: Eine Seite
+wurde unter einem Serverprozess geändert und antwortete davor und danach mit 200, und ein mit
+`panic_any` geworfener Wert, ein Überlauf von `pow` und ein Abbruch nach einem abgefangenen Panic
+gaben über MCP die Art, die Meldung und den Ort von nativem Rust, der Abbruch mit dem Ort seines
+Aufrufs, den natives Rust nicht ausgibt. Von den 372 Tests des Tags, dort ohne genanntes Ziel
+ausgeführt, bestanden 290 vollständig, 2 bestanden ohne den Teil, der `/proc` oder die
+Speicherspitze liest, 8 meldeten ok, ohne gelaufen zu sein, weil `mkfifo` ersetzt war, keiner
+scheiterte, 25 wurden ignoriert und 47 nach den Regeln der Prüfmaschine ausgelassen. 0.0.1 wurde
+unter macOS auf Apple Silicon getestet. Windows wird noch nicht unterstützt.
 
 ## Deine erste Seite
 

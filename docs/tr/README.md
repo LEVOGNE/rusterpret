@@ -174,8 +174,15 @@ orada iki kez çalıştı: bir taşma ve standart kütüphanenin içindeki bir p
 üzerinden yerel Rust'ın mesajını ve yerini verdi ve bir sunucunun bıraktığı süreçler `/proc` olmadan
 bulundu. Elle tutulan bir liste olmadan `cargo test` orada 0.1.23 için çalışmadı: denetleyen ajan
 makinesinin kuralları gereği testleri dışarıda bırakır, ilk çalıştırmada 368'in 52'sini, ve 8 tanesi
-daha `mkfifo` komutunu kapattığı için çalışmadı. 0.0.1, Apple Silicon üzerinde macOS'te test
-edilmişti. Windows henüz desteklenmiyor.
+daha `mkfifo` komutunu kapattığı için çalışmadı. Yayımlandıktan sonra, crates.io'dan `--locked` ile
+kurulduğu haliyle 0.1.23 de orada çalıştı: bir sayfa tek bir sunucu süreci altında değişti ve önce
+de sonra da 200 yanıtını verdi; `panic_any` ile fırlatılan bir değer, `pow` taşması ve yakalanmış
+bir panikten sonraki bir abort MCP üzerinden yerel Rust'ın türünü, mesajını ve yerini verdi, abort
+ise yerel Rust'ın yazdırmadığı çağrı yeriyle. Etiketin 372 testinden, orada hedef adlandırılmadan
+çalıştırıldığında, 290'ı tam olarak geçti, 2'si `/proc` dosyasını ya da bellek tepe değerini okuyan
+bölüm olmadan geçti, 8'i `mkfifo` değiştirildiği için çalışmadan ok bildirdi, hiçbiri başarısız
+olmadı, 25'i yok sayıldı ve 47'si denetim makinesinin kuralları gereği dışarıda bırakıldı. 0.0.1,
+Apple Silicon üzerinde macOS'te test edilmişti. Windows henüz desteklenmiyor.
 
 ## İlk sayfan
 
