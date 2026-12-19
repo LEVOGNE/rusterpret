@@ -144,20 +144,20 @@ yok sayıldı. Yayımlanmasından sonra 0.1.18, arm64 üzerinde macOS 27.3 çal�
 crates.io'dan `--locked` ile kuruldu: testlerinden 225'i orada geçti, 3'ü Linux'un yerel tarafını
 beklediği için başarısız oldu ve Mac hedef olarak adlandırıldığında geçiyor, 5'i yok sayıldı ve 7'si
 dışarıda bırakıldı. Yayımlanmasından sonra 0.1.19, arm64 üzerinde macOS 27.3 çalışan bir Mac'e
-crates.io'dan `--locked` ile kuruldu: ilk değişikliğini aynı süreç sundu, eksik bir lockfile
-`cargo run --offline` komutunun yazdığıyla baytı baytına aynı yazıldı ve önbellek klasörünün
-üstündeki bir workspace üç biçimde aynı standart kütüphaneyi bıraktı. Orada hedef adlandırılmadan
-çalıştırılan 259 testinden 223'ü geçti, 3'ü Linux'un yerel tarafını aldığı için başarısız oldu ve
-Mac hedef olarak adlandırıldığında geçiyor, 4'ü yok sayıldı ve 29'u dışarıda bırakıldı:
-adlandırılmış bir boruya ya da yönlendirilmiş bir cargo kaynağına gerek duyanlar, bir çağrı sürerken
-bir klasörü değiştirenler ve sunucunun belleğini `/proc` içinden okuyan test. Yayımlanmasından sonra
-0.1.20, arm64 üzerinde macOS 27.3 çalışan bir Mac'e crates.io'dan `--locked` ile kuruldu: ilk
-değişikliğini aynı süreç sundu ve arayüz olmadan bir bayrak, bir lint düzeyi ve bir sayfadaki ve bir
-kütüphanedeki `env!("CARGO_PKG_NAME")`, `cargo run` orada nasıl yanıt verdiyse öyle yanıt verdi.
-Orada hedef adlandırılmadan çalıştırılan 270 testinden 231'i geçti, hiçbiri başarısız olmadı, 3'ü
-yok sayıldı ve 36'sı denetim makinesinin kuralları gereği dışarıda bırakıldı; hiçbiri macOS'in bir
-özelliği yüzünden değil. Yayımlanmasından önce 0.1.21'in `0b3970f` commit'indeki kodu aynı Mac'te
-çalıştı: Windows için adlandırılmış bir kütüphanesi olan bir proje ile Linux için adlandırılmış bir
+crates.io'dan `--locked` ile kuruldu: ilk değişikliğini aynı süreç sundu, eksik bir lockfile `cargo
+run --offline` komutunun yazdığıyla baytı baytına aynı yazıldı ve önbellek klasörünün üstündeki bir
+workspace üç biçimde aynı standart kütüphaneyi bıraktı. Orada hedef adlandırılmadan çalıştırılan 259
+testinden 223'ü geçti, 3'ü Linux'un yerel tarafını aldığı için başarısız oldu ve Mac hedef olarak
+adlandırıldığında geçiyor, 4'ü yok sayıldı ve 29'u dışarıda bırakıldı: adlandırılmış bir boruya ya
+da yönlendirilmiş bir cargo kaynağına gerek duyanlar, bir çağrı sürerken bir klasörü değiştirenler
+ve sunucunun belleğini `/proc` içinden okuyan test. Yayımlanmasından sonra 0.1.20, arm64 üzerinde
+macOS 27.3 çalışan bir Mac'e crates.io'dan `--locked` ile kuruldu: ilk değişikliğini aynı süreç
+sundu ve arayüz olmadan bir bayrak, bir lint düzeyi ve bir sayfadaki ve bir kütüphanedeki
+`env!("CARGO_PKG_NAME")`, `cargo run` orada nasıl yanıt verdiyse öyle yanıt verdi. Orada hedef
+adlandırılmadan çalıştırılan 270 testinden 231'i geçti, hiçbiri başarısız olmadı, 3'ü yok sayıldı ve
+36'sı denetim makinesinin kuralları gereği dışarıda bırakıldı; hiçbiri macOS'in bir özelliği
+yüzünden değil. Yayımlanmasından önce 0.1.21'in `0b3970f` commit'indeki kodu aynı Mac'te çalıştı:
+Windows için adlandırılmış bir kütüphanesi olan bir proje ile Linux için adlandırılmış bir
 kütüphanesi olan bir proje, her biri eksik, eski ve güncel bir lockfile ile, `cargo run` gibi yanıt
 verdi ve lockfile bayt bayt cargo'nunkiyle aynıydı. O commit'in orada hedef adlandırılmadan
 çalıştırılan 312 testinden 259'u geçti, hiçbiri başarısız olmadı, 3'ü yok sayıldı ve 50'si denetim
@@ -165,12 +165,17 @@ makinesinin kuralları gereği dışarıda bırakıldı. Yayımlandıktan sonra 
 de orada çalıştı: bir sayfa tek bir sunucu süreci altında değişti ve önce de sonra da 200 yanıtını
 verdi, etiketin 315 testinden 262'si geçti, hiçbiri başarısız olmadı, 3'ü yok sayıldı ve 50'si
 dışarıda bırakıldı, yalnızca Windows için adlandırılmış bir kütüphane de `cargo run` gibi, onun
-lockfile'ıyla bayt bayt aynı olarak yanıt verdi.
-Yayımlandıktan sonra crates.io'dan `--locked` ile kurulan 0.1.22 de orada çalıştı: bir sayfa tek bir
-sunucu süreci altında değişti ve önce de sonra da 200 yanıtını verdi, etiketin 362 testinden 299'u
-geçti, hiçbiri başarısız olmadı, 13'ü yok sayıldı ve 50'si denetim makinesinin kuralları gereği
-dışarıda bırakıldı, `members = ["crates/*"]` içeren bir workspace de arayüz olmadan `cargo run` gibi
-yanıt verdi. 0.0.1, Apple Silicon üzerinde macOS'te test edilmişti. Windows henüz desteklenmiyor.
+lockfile'ıyla bayt bayt aynı olarak yanıt verdi. Yayımlandıktan sonra crates.io'dan `--locked` ile
+kurulan 0.1.22 de orada çalıştı: bir sayfa tek bir sunucu süreci altında değişti ve önce de sonra da
+200 yanıtını verdi, etiketin 362 testinden 299'u geçti, hiçbiri başarısız olmadı, 13'ü yok sayıldı
+ve 50'si denetim makinesinin kuralları gereği dışarıda bırakıldı, `members = ["crates/*"]` içeren
+bir workspace de arayüz olmadan `cargo run` gibi yanıt verdi. Yayımlanmadan önce 0.1.23'ün kodu
+orada iki kez çalıştı: bir taşma ve standart kütüphanenin içindeki bir panik, HTTP API ve MCP
+üzerinden yerel Rust'ın mesajını ve yerini verdi ve bir sunucunun bıraktığı süreçler `/proc` olmadan
+bulundu. Elle tutulan bir liste olmadan `cargo test` orada 0.1.23 için çalışmadı: denetleyen ajan
+makinesinin kuralları gereği testleri dışarıda bırakır, ilk çalıştırmada 368'in 52'sini, ve 8 tanesi
+daha `mkfifo` komutunu kapattığı için çalışmadı. 0.0.1, Apple Silicon üzerinde macOS'te test
+edilmişti. Windows henüz desteklenmiyor.
 
 ## İlk sayfan
 

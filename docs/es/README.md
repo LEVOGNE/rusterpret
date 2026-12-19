@@ -173,7 +173,13 @@ Después de su publicación, la 0.1.22 instalada desde crates.io con `--locked` 
 una página cambió bajo un mismo proceso del servidor y respondió 200 antes y después, de las 362
 pruebas de la etiqueta 299 pasaron, ninguna falló, 13 se ignoraron y 50 se omitieron por las reglas
 de la máquina de la comprobación, y un workspace con `members = ["crates/*"]` respondió como `cargo
-run` sin la interfaz. La 0.0.1 se probó en macOS con Apple Silicon. Windows todavía no se admite.
+run` sin la interfaz. Antes de su publicación, el código de la 0.1.23 corrió allí dos veces: un
+desbordamiento y un pánico dentro de la biblioteca estándar dieron el mensaje y el lugar de Rust
+nativo por la API HTTP y MCP, y los procesos que deja un servidor se encontraron sin `/proc`. `cargo
+test` sin una lista llevada a mano no corrió allí para la 0.1.23: el agente que comprueba omite
+pruebas por las reglas de su máquina, 52 de 368 en la primera ejecución, y 8 más no corrieron porque
+había desactivado `mkfifo`. La 0.0.1 se probó en macOS con Apple Silicon. Windows todavía no se
+admite.
 
 ## Tu primera página
 

@@ -161,12 +161,16 @@ failed, 3 were ignored and 50 left out by the rules of the machine of the check.
 publication, 0.1.21 as installed from crates.io ran there too: a page changed under one server
 process and answered 200 before and after, of the 315 tests of the tag 262 passed, none failed, 3
 were ignored and 50 left out, and a library named for Windows only answered as `cargo run` with its
-lockfile byte for byte.
-After its publication, 0.1.22 as installed from crates.io with `--locked` ran there too: a page
-changed under one server process and answered 200 before and after, of the 362 tests of the tag 299
-passed, none failed, 13 were ignored and 50 left out by the rules of the machine of the check, and a
-workspace with `members = ["crates/*"]` answered as `cargo run` without the interface. 0.0.1 was
-tested on macOS on Apple Silicon. Windows is not supported yet.
+lockfile byte for byte. After its publication, 0.1.22 as installed from crates.io with `--locked`
+ran there too: a page changed under one server process and answered 200 before and after, of the 362
+tests of the tag 299 passed, none failed, 13 were ignored and 50 left out by the rules of the
+machine of the check, and a workspace with `members = ["crates/*"]` answered as `cargo run` without
+the interface. Before its publication, the code of 0.1.23 ran there twice: an overflow and a panic
+inside the standard library gave the message and the place of native Rust through the HTTP API and
+MCP, and the processes a server leaves were found without `/proc`. `cargo test` without a list kept
+by hand did not run there for 0.1.23: the checking agent leaves tests out by the rules of his
+machine, 52 of 368 in the first run, and 8 more did not run because he had switched `mkfifo` off.
+0.0.1 was tested on macOS on Apple Silicon. Windows is not supported yet.
 
 ## Your first page
 

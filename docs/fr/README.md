@@ -172,12 +172,17 @@ et 50 laissés de côté par les règles de la machine de la vérification. Apr�
 0.1.21 installée depuis crates.io y a tourné aussi : une page a changé sous un même processus du
 serveur et a répondu 200 avant et après, sur les 315 tests du tag 262 ont réussi, aucun n'a échoué,
 3 ont été ignorés et 50 laissés de côté, et une bibliothèque nommée seulement pour Windows a répondu
-comme `cargo run`, avec son lockfile octet pour octet.
-Après sa publication, la 0.1.22 installée depuis crates.io avec `--locked` y a tourné aussi : une
-page a changé sous un même processus du serveur et a répondu 200 avant et après, sur les 362 tests
-du tag 299 ont réussi, aucun n'a échoué, 13 ont été ignorés et 50 laissés de côté par les règles de
-la machine de la vérification, et un workspace avec `members = ["crates/*"]` a répondu comme `cargo
-run` sans l'interface. La 0.0.1 a été testée sous macOS sur Apple Silicon. Windows n'est pas encore
+comme `cargo run`, avec son lockfile octet pour octet. Après sa publication, la 0.1.22 installée
+depuis crates.io avec `--locked` y a tourné aussi : une page a changé sous un même processus du
+serveur et a répondu 200 avant et après, sur les 362 tests du tag 299 ont réussi, aucun n'a échoué,
+13 ont été ignorés et 50 laissés de côté par les règles de la machine de la vérification, et un
+workspace avec `members = ["crates/*"]` a répondu comme `cargo run` sans l'interface. Avant sa
+publication, le code de la 0.1.23 y a tourné deux fois : un dépassement et une panique dans la
+bibliothèque standard ont donné le message et le lieu de Rust natif par l'API HTTP et MCP, et les
+processus qu'un serveur laisse ont été trouvés sans `/proc`. `cargo test` sans liste tenue à la main
+n'y a pas tourné pour la 0.1.23 : l'agent qui vérifie laisse des tests de côté par les règles de sa
+machine, 52 sur 368 à la première exécution, et 8 de plus n'ont pas tourné parce qu'il avait
+désactivé `mkfifo`. La 0.0.1 a été testée sous macOS sur Apple Silicon. Windows n'est pas encore
 pris en charge.
 
 ## Votre première page

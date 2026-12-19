@@ -172,14 +172,18 @@ Commits, dort ohne benanntes Ziel gelaufen, bestanden 259, keiner scheiterte, 3 
 50 nach den Regeln der Prüfmaschine ausgelassen. Nach der Veröffentlichung lief dort auch 0.1.21,
 wie von crates.io installiert: Eine Seite wurde unter einem Serverprozess geändert und antwortete
 davor und danach mit 200, von den 315 Tests des Tags bestanden 262, keiner scheiterte, 3 wurden
-ignoriert und 50 ausgelassen, und eine nur für Windows genannte Bibliothek antwortete wie
-`cargo run`, mit dessen Lockfile Byte für Byte.
-Nach der Veröffentlichung lief dort auch 0.1.22, wie von crates.io mit `--locked` installiert: Eine
-Seite wurde unter einem Serverprozess geändert und antwortete davor und danach mit 200, von den 362
-Tests des Tags bestanden 299, keiner scheiterte, 13 wurden ignoriert und 50 nach den Regeln der
-Prüfmaschine ausgelassen, und ein Workspace mit `members = ["crates/*"]` antwortete ohne die
-Schnittstelle wie `cargo run`. 0.0.1 wurde unter macOS auf Apple Silicon getestet. Windows wird noch
-nicht unterstützt.
+ignoriert und 50 ausgelassen, und eine nur für Windows genannte Bibliothek antwortete wie `cargo
+run`, mit dessen Lockfile Byte für Byte. Nach der Veröffentlichung lief dort auch 0.1.22, wie von
+crates.io mit `--locked` installiert: Eine Seite wurde unter einem Serverprozess geändert und
+antwortete davor und danach mit 200, von den 362 Tests des Tags bestanden 299, keiner scheiterte, 13
+wurden ignoriert und 50 nach den Regeln der Prüfmaschine ausgelassen, und ein Workspace mit `members
+= ["crates/*"]` antwortete ohne die Schnittstelle wie `cargo run`. Vor der Veröffentlichung lief der
+Code von 0.1.23 dort zweimal: Ein Überlauf und ein Panic in der Standardbibliothek gaben über die
+HTTP-API und MCP die Meldung und den Ort von nativem Rust, und die Prozesse, die ein Server
+hinterlässt, wurden ohne `/proc` gefunden. `cargo test` ohne von Hand geführte Liste lief dort für
+0.1.23 nicht: Der prüfende Agent lässt nach den Regeln seiner Maschine Tests aus, 52 von 368 im
+ersten Lauf, und 8 weitere liefen nicht, weil er `mkfifo` abgeschaltet hatte. 0.0.1 wurde unter
+macOS auf Apple Silicon getestet. Windows wird noch nicht unterstützt.
 
 ## Deine erste Seite
 
