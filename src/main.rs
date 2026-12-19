@@ -1191,7 +1191,7 @@ impl Program {
     const CAUGHT: usize = 4;
     const DROPPED: usize = 5;
     const SAID: usize = 6;
-    const AROUND: usize = 6;
+    const AROUND: usize = 7;
 
     #[inline(always)]
     fn function(&self, index: u32) -> &Function {
@@ -6996,6 +6996,7 @@ impl<'tcx> Lowering<'tcx> {
         let tcx = self.tcx;
         let paths = [Self::IDENTITY, Self::MAIN, Self::CLOSER, Self::CALMED];
         let found = paths.map(|path| self.runtime(path));
+        let said = self.runtime(Self::SAID);
         let caught = self.defined(Symbol::intern(Self::CAUGHT));
         if caught.is_none() {
             self.findings.push(Finding {
@@ -7003,8 +7004,8 @@ impl<'tcx> Lowering<'tcx> {
                 text: format!("the standard library has no `{}`", Self::CAUGHT),
             });
         }
-        let ([Some(identity), Some(main), Some(closer), Some(calmed)], Some(caught)) =
-            (found, caught)
+        let ([Some(identity), Some(main), Some(closer), Some(calmed)], Some(caught), Some(said)) =
+            (found, caught, said)
         else {
             return None;
         };
@@ -7013,10 +7014,10 @@ impl<'tcx> Lowering<'tcx> {
             .normalize_erasing_late_bound_regions(self.env, signature)
             .output();
         let dropped = Instance::resolve_drop_glue(tcx, payload);
-        let said = self.found(Self::SAID);
-        let indices: Vec<u32> = [identity, main, closer, calmed, caught, dropped]
+        let listed: [Instance<'tcx>; Program::AROUND] =
+            [identity, main, closer, calmed, caught, dropped, said];
+        let indices: Vec<u32> = listed
             .into_iter()
-            .chain(said)
             .map(|instance| self.function(instance))
             .collect();
         if self.mode == Mode::Fill && indices.iter().all(|index| *index < self.base) {
