@@ -20853,9 +20853,31 @@ fn while_the_interface_is_on_any_env_of_a_configuration_refuses_the_project_with
                     reply.body
                 );
             }
-            let ran = live.api("run", Local::PAGE);
-            let (status, body) = Section::answer(&Parsed::parse(&ran.body));
+            let ran = Parsed::parse(&live.api("run", Local::PAGE).body);
+            let (status, body) = Section::answer(&ran);
             assert_eq!(status, 501, "{place} {asked}: {body}");
+            let error = ran.get("error");
+            assert_eq!(
+                (error.get("class").text(), error.get("kind").text()),
+                ("unsupported", "unsupported"),
+                "{place} {asked}"
+            );
+            assert_eq!(error.get("message").text(), body, "{place} {asked}");
+            assert_eq!(
+                (
+                    error.find("location"),
+                    error.find("function"),
+                    error.get("trace").items().len()
+                ),
+                (None, None, 0),
+                "{place} {asked}: {error:?}"
+            );
+            for told in ["GREETING", "hallo", "config.toml"] {
+                assert!(
+                    !format!("{error:?}").contains(told),
+                    "{place} {asked}: the error names {told}\n{error:?}"
+                );
+            }
             answers.push(reply.body.clone());
             Live::put(&file, plain.as_bytes());
             let back = live.get("/");
@@ -26346,8 +26368,10 @@ impl Mistaken {
     }
 
     fn schema(tool: &str) -> Parsed {
+        static ASKED: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+        let asked = ASKED.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         let mut pipe = Pipe::open(
-            &format!("mistaken-schema-{tool}"),
+            &format!("mistaken-schema-{tool}-{asked}"),
             &[("index.rs", Live::DOUBLED)],
         );
         let listed = Parsed::parse(&pipe.ask(r#"{"jsonrpc":"2.0","id":1,"method":"tools/list"}"#));
@@ -26360,6 +26384,52 @@ impl Mistaken {
             .unwrap_or_else(|| panic!("no tool {tool}"))
             .get("outputSchema")
             .clone()
+    }
+
+    fn outside() -> Vec<String> {
+        let sysroot = Command::new("rustc")
+            .args(["--print", "sysroot"])
+            .output()
+            .expect("rustc must run");
+        let sysroot = String::from_utf8_lossy(&sysroot.stdout).trim().to_owned();
+        let home = std::env::var("HOME").unwrap_or_else(|_| sysroot.clone());
+        vec![
+            sysroot,
+            home,
+            String::from(Live::CACHE),
+            String::from(env!("CARGO_TARGET_TMPDIR")),
+            String::from(env!("CARGO_MANIFEST_DIR")),
+        ]
+    }
+
+    fn asked(live: &Live, schema: &Parsed, operation: &str, arguments: &str) -> Parsed {
+        let reply = live.api(operation, arguments);
+        assert_eq!(reply.status, 200, "{operation} {arguments}: {}", reply.body);
+        assert!(
+            reply.body.len() < 64 * 1024,
+            "{operation} {arguments}: {} bytes",
+            reply.body.len()
+        );
+        let answer = Parsed::parse(&reply.body);
+        assert_eq!(
+            answer.faults(schema, "result"),
+            Vec::<String>::new(),
+            "{operation} {arguments}"
+        );
+        answer
+    }
+
+    fn told(error: &Parsed) -> (String, String, String, String) {
+        let place = match Self::placed(error) {
+            Some((file, line, _)) => format!("{file}:{line}"),
+            None => String::from("-"),
+        };
+        (
+            error.get("class").text().to_owned(),
+            error.get("kind").text().to_owned(),
+            Warned::said(error.find("status")),
+            place,
+        )
     }
 
     fn placed(error: &Parsed) -> Option<(String, String, String)> {
@@ -26391,6 +26461,8 @@ impl Mistaken {
         schema: &Parsed,
         operated: &mut dyn FnMut(&str, &str) -> Parsed,
     ) -> Vec<String> {
+        let outside = Self::outside();
+        let outside = &outside;
         let mut transcript = Vec::new();
         for x in 1..=Self::CASES {
             let case = format!("{way} x={x}");
@@ -26413,6 +26485,16 @@ impl Mistaken {
                 assert_eq!(ran.get("headers").find(Self::HEADER), None, "{case}");
                 continue;
             };
+            let mut strings = Vec::new();
+            Warned::strings(error, &mut strings);
+            for text in &strings {
+                for place in outside {
+                    assert!(
+                        !text.contains(place.as_str()),
+                        "{case}: {text} names {place}"
+                    );
+                }
+            }
             let kind = kind.unwrap_or_else(|| panic!("{case}: an error nobody expects: {error:?}"));
             assert_eq!(error.get("kind").text(), kind, "{case}");
             assert_eq!(error.get("class").text(), "runtime", "{case}");
@@ -26563,4 +26645,320 @@ fn an_error_of_a_page_reaches_every_way_as_data_with_the_message_and_the_place_n
     );
     assert_eq!(through_api, over_http);
     assert_eq!(through_api, over_stdio);
+    fs::remove_dir_all(&work).expect("the folder of the native program");
+}
+
+impl Mistaken {
+    const DEEP: &'static str = "fn down(x: u64) -> u64 {\n    if x == 0 {\n        return 0;\n    }\n    1 + down(x + 1)\n}\n\npub fn run(x: u64) -> u64 {\n    down(x)\n}\n";
+    const TALL: &'static str = "fn down(x: u64) -> u64 {\n    let room = std::hint::black_box([x; 20_000]);\n    if x == 0 {\n        return 0;\n    }\n    room[0] + down(x + 1)\n}\n\npub fn run(x: u64) -> u64 {\n    down(x)\n}\n";
+    const SPIN: &'static str = "pub fn run(x: u64) -> u64 {\n    let mut y = x;\n    loop {\n        y = std::hint::black_box(y) | 1;\n    }\n}\n";
+    const HOG: &'static str = "pub fn run(x: usize) -> usize {\n    let mut kept = Vec::new();\n    loop {\n        kept.push(vec![1u8; x]);\n    }\n}\n";
+    const WILD: &'static str = "pub fn run(x: usize) -> i32 {\n    let pointer = x as *const i32;\n    unsafe { *pointer }\n}\n";
+    const SPAWN: &'static str = "pub fn run(x: i32) -> i32 {\n    let ended = std::process::Command::new(\"true\").status();\n    ended.map(|status| status.code().unwrap_or(1)).unwrap_or(x)\n}\n";
+    const FAR: &'static str = "pub fn run(x: i32) -> i32 {\n    let read = std::fs::read(\"/etc/hostname\");\n    read.map(|bytes| bytes.len() as i32).unwrap_or(x)\n}\n";
+    const VEILED: &'static str = "pub fn run(x: i32) -> i32 {\n    let read = std::fs::read(\".secret\");\n    read.map(|bytes| bytes.len() as i32).unwrap_or(x)\n}\n";
+    const ODD: &'static str = "pub struct Response {\n    pub status: u16,\n    pub location: Option<String>,\n    pub body: String,\n}\n\npub fn run(x: u16) -> Response {\n    Response {\n        status: x,\n        location: None,\n        body: String::new(),\n    }\n}\n";
+    const ASSEMBLED: &'static str = "pub fn run(x: i32) -> i32 {\n    let mut y = x;\n    unsafe {\n        std::arch::asm!(\"/* {0} */\", inout(reg) y);\n    }\n    y\n}\n";
+    const DEPTH: usize = 1_000;
+    const SHOWN: usize = 32;
+}
+
+#[test]
+fn the_limits_and_the_borders_of_a_request_are_kinds_of_their_own_and_a_long_chain_of_calls_stays_small()
+ {
+    let schema = Mistaken::schema("run");
+    let live = Live::interface(
+        "mistaken-limits",
+        &[
+            ("index.rs", Live::DOUBLED),
+            ("deep.rs", Mistaken::DEEP),
+            ("tall.rs", Mistaken::TALL),
+            ("spin.rs", Mistaken::SPIN),
+            ("hog.rs", Mistaken::HOG),
+            ("wild.rs", Mistaken::WILD),
+            ("spawn.rs", Mistaken::SPAWN),
+            ("far.rs", Mistaken::FAR),
+            ("veiled.rs", Mistaken::VEILED),
+            ("odd.rs", Mistaken::ODD),
+            ("broken.rs", Warned::BROKEN),
+            ("assembled.rs", Mistaken::ASSEMBLED),
+            (".secret", "hidden\n"),
+        ],
+    );
+    let line = |source: &str, needle: &str| Mistaken::line(source, needle);
+    let cases = [
+        (
+            "deep",
+            "1",
+            "runtime",
+            "stack",
+            "500",
+            Some(line(Mistaken::DEEP, "1 + down")),
+            "down",
+        ),
+        (
+            "tall",
+            "1",
+            "runtime",
+            "stack",
+            "500",
+            Some(line(Mistaken::TALL, "black_box")),
+            "down",
+        ),
+        ("spin", "1", "runtime", "steps", "500", None, "run"),
+        (
+            "hog",
+            "1000000",
+            "runtime",
+            "memory",
+            "500",
+            Some(line(Mistaken::HOG, "kept.push")),
+            "run",
+        ),
+        ("wild", "8", "runtime", "access", "500", None, "run"),
+        (
+            "spawn",
+            "1",
+            "unsupported",
+            "unsupported",
+            "501",
+            Some(line(Mistaken::SPAWN, "Command")),
+            "run",
+        ),
+        (
+            "far",
+            "1",
+            "unsupported",
+            "outside",
+            "501",
+            Some(line(Mistaken::FAR, "fs::read")),
+            "run",
+        ),
+        (
+            "veiled",
+            "1",
+            "unsupported",
+            "hidden",
+            "501",
+            Some(line(Mistaken::VEILED, "fs::read")),
+            "run",
+        ),
+        ("odd", "99", "runtime", "response", "500", None, "run"),
+        (
+            "broken",
+            "1",
+            "diagnostic",
+            "diagnostic",
+            "500",
+            Some(line(Warned::BROKEN, "\"2\"")),
+            "",
+        ),
+        (
+            "assembled",
+            "1",
+            "unsupported",
+            "unsupported",
+            "501",
+            None,
+            "",
+        ),
+    ];
+    for (page, x, class, kind, status, at, function) in cases {
+        let started = Instant::now();
+        let asked = format!("{{\"page\":\"/{page}\",\"arguments\":{{\"x\":{x}}}}}");
+        let ran = Mistaken::asked(&live, &schema, "run", &asked);
+        let taken = started.elapsed();
+        let error = ran.get("error");
+        let place = at.map_or(String::from("-"), |line| format!("{page}.rs:{line}"));
+        let told = Mistaken::told(error);
+        let told = match (page, told.3.as_str()) {
+            ("spin", place) if place.starts_with("spin.rs:") => {
+                (told.0, told.1, told.2, String::from("-"))
+            }
+            _ => told,
+        };
+        assert_eq!(
+            told,
+            (class.to_owned(), kind.to_owned(), status.to_owned(), place),
+            "{page}: {error:?}"
+        );
+        assert_eq!(Warned::said(ran.find("status")), status, "{page}");
+        assert_eq!(
+            error.find("function").map_or("", Parsed::text),
+            function,
+            "{page}"
+        );
+        let headers = ran.get("headers");
+        assert_eq!(headers.get(Mistaken::HEADER).text(), kind, "{page}");
+        assert_eq!(headers.get("X-Rusterpret-Error").text(), class, "{page}");
+        let browser = live.get(&format!("/{page}?x={x}"));
+        assert_eq!(browser.body, ran.get("body").text(), "{page}");
+        assert_eq!(browser.header("x-rusterpret-error-kind"), kind, "{page}");
+        assert_eq!(browser.header("x-rusterpret-error"), class, "{page}");
+        if page == "deep" {
+            let trace = error.get("trace").items();
+            assert_eq!(trace.len(), Mistaken::SHOWN, "{page}");
+            assert_eq!(error.get("truncated"), &Parsed::Flag(true), "{page}");
+            assert_eq!(
+                Warned::said(error.find("omitted")),
+                (Mistaken::DEPTH - Mistaken::SHOWN).to_string(),
+                "{page}"
+            );
+            assert!(taken < Duration::from_secs(20), "{page}: {taken:?}");
+        }
+        if page == "broken" {
+            let first = &ran.get("diagnostics").get("items").items()[0];
+            assert_eq!(error.get("message"), first.get("message"), "{page}");
+            assert_eq!(
+                error.get("location").get("column"),
+                first.get("column"),
+                "{page}"
+            );
+            assert_eq!(error.get("version"), ran.get("diagnostics").get("version"));
+            let described = Mistaken::asked(
+                &live,
+                &Mistaken::schema("describe"),
+                "describe",
+                r#"{"page":"/broken"}"#,
+            );
+            assert_eq!(described.get("error"), error, "{page}");
+        }
+        if matches!(page, "broken" | "assembled") {
+            assert_eq!(error.get("trace").items().len(), 0, "{page}");
+        }
+        if page == "assembled" {
+            assert_eq!(
+                error.get("message").text(),
+                ran.get("body").text(),
+                "{page}"
+            );
+        }
+    }
+    let ready = Mistaken::asked(
+        &live,
+        &Mistaken::schema("describe"),
+        "describe",
+        r#"{"page":"/"}"#,
+    );
+    assert_eq!(ready.find("error"), None);
+    let fine = Mistaken::asked(&live, &schema, "run", r#"{"page":"/","arguments":{"x":4}}"#);
+    assert_eq!((fine.get("body").text(), fine.find("error")), ("8", None));
+    let absent = Mistaken::asked(&live, &schema, "get", r#"{"address":"/missing"}"#);
+    assert_eq!(
+        (Warned::said(absent.find("status")), absent.find("error")),
+        (String::from("404"), None)
+    );
+}
+
+#[test]
+fn the_log_carries_the_error_of_a_request_and_evaluate_gives_it_without_a_version() {
+    let schema = Mistaken::schema("log");
+    let live = Live::interface(
+        "mistaken-log",
+        &[("index.rs", Live::DOUBLED), ("errors.rs", Mistaken::ERRORS)],
+    );
+    let browser = live.get("/errors?x=2");
+    let at = Mistaken::line(Mistaken::ERRORS, "2 => black_box");
+    assert_eq!(
+        (browser.status, browser.body.as_str()),
+        (
+            500,
+            format!("rusterpret: runtime error in `run`: panicked at errors.rs:{at}:14:\nattempt to add with overflow").as_str()
+        )
+    );
+    assert_eq!(browser.header("x-rusterpret-error"), "runtime");
+    assert_eq!(browser.header("x-rusterpret-error-kind"), "overflow");
+    assert_eq!(live.get("/?x=4").body, "8");
+    let log = Mistaken::asked(&live, &schema, "log", "{}");
+    let lines = log.get("lines").items();
+    let failed: Vec<&Parsed> = lines
+        .iter()
+        .filter(|line| line.find("error").is_some())
+        .collect();
+    assert_eq!(failed.len(), 1, "{lines:?}");
+    assert!(
+        failed[0].get("text").text().starts_with(
+            "GET /errors?x=2 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=overflow "
+        ),
+        "{failed:?}"
+    );
+    let error = failed[0].get("error");
+    assert_eq!(
+        Mistaken::told(error),
+        (
+            String::from("runtime"),
+            String::from("overflow"),
+            String::from("500"),
+            format!("errors.rs:{at}")
+        )
+    );
+    assert_eq!(error.get("message").text(), "attempt to add with overflow");
+    let ran = Mistaken::asked(
+        &live,
+        &Mistaken::schema("run"),
+        "run",
+        r#"{"page":"/errors","arguments":{"x":2}}"#,
+    );
+    assert_eq!(ran.get("error"), error);
+    let number = failed[0].get("number").clone();
+    let after = Mistaken::asked(
+        &live,
+        &schema,
+        "log",
+        &format!("{{\"after\":{}}}", Warned::said(Some(&number))),
+    );
+    let later: Vec<&Parsed> = after
+        .get("lines")
+        .items()
+        .iter()
+        .filter(|line| line.find("error").is_some())
+        .collect();
+    assert_eq!(later.len(), 1, "{after:?}");
+    assert_eq!(later[0].get("error"), error);
+
+    let source = "pub fn run(x: i32) -> i32 {\n    let none: Option<i32> = None;\n    x + none.unwrap()\n}\n";
+    let evaluated = Mistaken::asked(
+        &live,
+        &Mistaken::schema("evaluate"),
+        "evaluate",
+        &format!(
+            "{{\"source\":{},\"arguments\":{{\"x\":1}},\"name\":\"tried.rs\"}}",
+            Wire::quoted(source)
+        ),
+    );
+    let error = evaluated.get("error");
+    assert_eq!(
+        Mistaken::told(error),
+        (
+            String::from("runtime"),
+            String::from("unwrap_none"),
+            String::from("500"),
+            String::from("tried.rs:3")
+        )
+    );
+    assert_eq!(error.find("version"), None);
+    let wrong = Mistaken::asked(
+        &live,
+        &Mistaken::schema("evaluate"),
+        "evaluate",
+        &format!("{{\"source\":{}}}", Wire::quoted(Warned::BROKEN)),
+    );
+    let error = wrong.get("error");
+    assert_eq!(
+        (
+            error.get("kind").text(),
+            error.get("message").text(),
+            error.find("version")
+        ),
+        ("diagnostic", "mismatched types", None)
+    );
+    let log = Mistaken::asked(&live, &schema, "log", "{}");
+    let evaluations: Vec<&Parsed> = log
+        .get("lines")
+        .items()
+        .iter()
+        .filter(|line| line.get("text").text().starts_with("evaluated "))
+        .collect();
+    assert_eq!(evaluations.len(), 2);
+    assert_eq!(evaluations[1].get("error"), error);
 }
