@@ -26807,6 +26807,7 @@ fn the_limits_and_the_borders_of_a_request_are_kinds_of_their_own_and_a_long_cha
             ("odd.rs", Mistaken::ODD),
             ("broken.rs", Warned::BROKEN),
             ("assembled.rs", Mistaken::ASSEMBLED),
+            ("errors.rs", Mistaken::ERRORS),
             (".secret", "hidden\n"),
         ],
     );
@@ -26930,6 +26931,17 @@ fn the_limits_and_the_borders_of_a_request_are_kinds_of_their_own_and_a_long_cha
                 "{page}"
             );
             assert!(taken < Duration::from_secs(20), "{page}: {taken:?}");
+            let chain = Mistaken::chain(error);
+            let down = format!(
+                "down deep.rs:{}",
+                Mistaken::line(Mistaken::DEEP, "1 + down")
+            );
+            let run = format!(
+                "run deep.rs:{}",
+                Mistaken::line(Mistaken::DEEP, "    down(x)")
+            );
+            assert_eq!(chain[..31], vec![down; 31], "{page}");
+            assert_eq!(chain[31], run, "{page}");
         }
         if page == "broken" {
             let first = &ran.get("diagnostics").get("items").items()[0];
@@ -26959,6 +26971,50 @@ fn the_limits_and_the_borders_of_a_request_are_kinds_of_their_own_and_a_long_cha
             );
         }
     }
+    let mut chained = String::from("pub fn run(x: i32) -> i32 {\n    f0(x)\n}\n");
+    for index in 0..100 {
+        let body = match index {
+            99 => String::from("x + i32::MAX"),
+            index => format!("f{}(x)", index + 1),
+        };
+        chained.push_str(&format!(
+            "\nfn f{index}(x: i32) -> i32 {{\n    {body}\n}}\n"
+        ));
+    }
+    Live::put(&live.site("chained.rs"), chained.as_bytes());
+    let ran = Mistaken::asked(
+        &live,
+        &schema,
+        "run",
+        r#"{"page":"/chained","arguments":{"x":1}}"#,
+    );
+    let error = ran.get("error");
+    assert_eq!(error.get("kind").text(), "overflow", "{error:?}");
+    let named: Vec<&str> = error
+        .get("trace")
+        .items()
+        .iter()
+        .map(|step| step.get("function").text())
+        .collect();
+    let mut expected: Vec<String> = (76..100).rev().map(|index| format!("f{index}")).collect();
+    expected.extend((0..7).rev().map(|index| format!("f{index}")));
+    expected.push(String::from("run"));
+    assert_eq!(named, expected);
+    assert_eq!(
+        (error.get("truncated"), Warned::said(error.find("omitted"))),
+        (&Parsed::Flag(true), String::from("69"))
+    );
+    let whole = Mistaken::asked(
+        &live,
+        &schema,
+        "run",
+        r#"{"page":"/errors","arguments":{"x":26}}"#,
+    );
+    assert_eq!(
+        whole.get("error").get("truncated"),
+        &Parsed::Flag(false),
+        "a chain of four calls is whole"
+    );
     let name = "a".repeat(300);
     let long = format!(
         "fn {name}(x: usize) -> i32 {{\n    panic!(\"{{}}\", \"\\\"\".repeat(x))\n}}\n\npub fn run(x: usize) -> i32 {{\n    {name}(x)\n}}\n"
