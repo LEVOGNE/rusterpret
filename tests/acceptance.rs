@@ -27650,3 +27650,396 @@ fn the_ground_the_tests_stand_on_is_shown_and_not_assumed() {
     );
     fs::remove_dir_all(&work).expect("the folder of the test");
 }
+
+struct Probe;
+
+impl Probe {
+    const ERRORS: &'static str = include_str!("programs/probe_errors.rs");
+    const CASES: i32 = 71;
+    const KINDS: [(i32, &'static str); 71] = [
+        (1, "index"), (2, "index"), (3, "panic"), (4, "division"), (5, "overflow"),
+        (6, "overflow"), (7, "overflow"), (8, "overflow"), (9, "overflow"), (10, "overflow"),
+        (11, "overflow"), (12, "overflow"), (13, "overflow"), (14, "overflow"), (15, "panic"),
+        (16, "panic"), (17, "unwrap_none"), (18, "panic"), (19, "panic"), (20, "panic"),
+        (21, "panic"), (22, "panic"), (23, "panic"), (24, "panic"), (25, "panic"),
+        (26, "panic"), (27, "unwrap_err"), (28, "unwrap_none"), (29, "expect_none"), (30, "expect_none"),
+        (31, "index"), (32, "panic"), (33, "panic"), (34, "panic"), (35, "panic"),
+        (36, "unwrap_err"), (37, "panic"), (38, "unwrap_err"), (39, "abort"), (40, "exit"),
+        (41, "panic"), (42, "panic"), (43, "panic"), (44, "panic"), (45, "overflow"),
+        (46, "division"), (47, "division"), (48, "unwrap_none"), (49, "overflow"), (50, "panic"),
+        (51, "panic"), (52, "unwrap_none"), (53, "overflow"), (54, "panic"), (55, "panic"),
+        (56, "overflow"), (57, "index"), (58, "overflow"), (59, "overflow"), (60, "overflow"),
+        (61, "overflow"), (62, "overflow"), (63, "division"), (64, "division"), (65, "overflow"),
+        (66, "overflow"), (67, "overflow"), (68, "panic"), (69, "panic"), (70, "unwrap_err"),
+        (71, "panic"),
+    ];
+
+    fn out(name: &str, text: &str) {
+        if let Some(folder) = std::env::var_os("PROBE_OUT") {
+            let folder = PathBuf::from(folder);
+            fs::create_dir_all(&folder).expect("the folder of the evidence");
+            fs::write(folder.join(name), text).expect("a file of the evidence");
+        }
+        println!("{text}");
+    }
+
+    fn native(told: &str) -> Option<(String, String, String, String)> {
+        let (_, rest) = told.rsplit_once(") panicked at ")?;
+        let (head, rest) = rest.split_once(":\n")?;
+        let message = match rest.find(Process::NOTE) {
+            Some(at) => &rest[..at],
+            None => rest,
+        };
+        let (head, column) = head.rsplit_once(':')?;
+        let (file, line) = head.rsplit_once(':')?;
+        Some((
+            file.to_owned(),
+            line.to_owned(),
+            column.to_owned(),
+            message.trim_end_matches('\n').to_owned(),
+        ))
+    }
+
+    fn old() -> bool {
+        std::env::var_os("PROBE_OLD").is_some()
+    }
+}
+
+#[test]
+fn probe_catalogue_beside_the_native_program() {
+    let files = [("index.rs", Live::DOUBLED), ("probe.rs", Probe::ERRORS)];
+    let live = Live::interface("probe-catalogue", &files);
+    let work = Live::directory("probe-catalogue-native");
+    let binary = Process::built("probe.rs", Probe::ERRORS, Process::MAIN, &work);
+    let mut rows = Vec::new();
+    let mut wrong = Vec::new();
+    let mut kept = Vec::new();
+    let only: Option<i32> = std::env::var("PROBE_ONLY").ok().and_then(|text| text.parse().ok());
+    for x in 1..=Probe::CASES {
+        if only.is_some_and(|only| only != x) {
+            continue;
+        }
+        let (code, told) = Process::ran(&binary, &work, x);
+        let asked = format!("{{\"page\":\"/probe\",\"arguments\":{{\"x\":{x}}}}}");
+        let reply = live.api("run", &asked);
+        let ran = Parsed::parse(&reply.body);
+        let browser = live.get(&format!("/probe?x={x}"));
+        kept.push(format!(
+            "== x={x}\nbrowser {} error={} body={:?}\napi status={} body={:?}\nprinted={:?}\ndiagnostics={:?}",
+            browser.status,
+            browser.header("x-rusterpret-error"),
+            browser.body,
+            Warned::said(ran.find("status")),
+            ran.get("body").text(),
+            Process::told(ran.get("printed").text()),
+            ran.find("diagnostics"),
+        ));
+        if Probe::old() {
+            continue;
+        }
+        let expected = Probe::KINDS.iter().find(|(known, _)| *known == x).map(|(_, kind)| *kind);
+        let native = Probe::native(&told);
+        let Some(error) = ran.find("error") else {
+            rows.push(format!("x={x} native={code:?} NO ERROR status={} body={:?}", Warned::said(ran.find("status")), ran.get("body").text()));
+            if code != Some(Warned::said(ran.find("status")).parse::<i32>().map_or(-1, |_| ran.get("body").text().parse::<i32>().unwrap_or(-1) & 0xff)) {
+                wrong.push(format!("x={x}: no error, natively {code:?} {told:?}"));
+            }
+            continue;
+        };
+        let kind = error.get("kind").text();
+        let placed = Mistaken::placed(error);
+        rows.push(format!(
+            "x={x} native={code:?} at={:?}\n    kind={kind} class={} function={:?} location={placed:?}\n    message={:?}\n    trace={:?}\n    header={} browser={} {}",
+            native.as_ref().map(|(file, line, column, _)| format!("{file}:{line}:{column}")),
+            error.get("class").text(),
+            error.find("function").map(Parsed::text),
+            error.get("message").text(),
+            Mistaken::chain(error),
+            ran.get("headers").find(Mistaken::HEADER).map_or("-", Parsed::text),
+            browser.status,
+            browser.header("x-rusterpret-error-kind"),
+        ));
+        if Some(kind) != expected {
+            wrong.push(format!("x={x}: kind {kind}, expected {expected:?}"));
+        }
+        if browser.header("x-rusterpret-error-kind") != kind || browser.body != ran.get("body").text() {
+            wrong.push(format!("x={x}: the browser's way differs"));
+        }
+        match (code, native) {
+            (Some(Process::PANICKED), Some((file, line, column, message))) => {
+                if error.get("message").text() != message {
+                    wrong.push(format!("x={x}: message {:?}, natively {message:?}", error.get("message").text()));
+                }
+                match placed {
+                    Some((named, at, within)) => {
+                        let same = match file.split_once(Mistaken::LIBRARY) {
+                            Some((before, inner)) if before.starts_with('/') => {
+                                named.starts_with(Mistaken::TOOLCHAIN) && named.ends_with(&format!("{}{inner}", Mistaken::LIBRARY))
+                            }
+                            _ => named == file,
+                        };
+                        if !same || at != line || within != column {
+                            wrong.push(format!("x={x}: place {named}:{at}:{within}, natively {file}:{line}:{column}"));
+                        }
+                    }
+                    None => wrong.push(format!("x={x}: no location, natively {file}:{line}:{column}")),
+                }
+            }
+            (Some(Process::PANICKED), None) => rows.push(format!("    natively no place: {told:?}")),
+            (other, _) => rows.push(format!("    natively ended {other:?}: {told:?}")),
+        }
+    }
+    let log = Parsed::parse(&live.api("log", "{\"limit\":1000}").body);
+    let injected: Vec<String> = log
+        .get("lines")
+        .items()
+        .iter()
+        .map(|line| line.get("text").text().to_owned())
+        .filter(|text| text.contains("X-Injected") || text.contains("x=54"))
+        .collect();
+    rows.push(format!("log lines of x=54: {injected:?}"));
+    let raw = live.get("/probe?x=54");
+    rows.push(format!("headers of x=54: {:?}", raw.headers));
+    if raw.headers.iter().any(|(name, _)| name.contains("injected")) {
+        wrong.push(String::from("x=54: a header was injected"));
+    }
+    let tag = if Probe::old() { "old" } else { "new" };
+    Probe::out(&format!("catalogue-bodies-{tag}.txt"), &kept.join("\n"));
+    Probe::out("catalogue.txt", &format!("{}\n\nWRONG:\n{}", rows.join("\n"), wrong.join("\n")));
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+#[test]
+fn probe_alias_of_the_crates_core_and_std() {
+    let page = "extern crate core as kern;\nextern crate std as base;\n\nmod panicking {\n    pub fn panic_bounds_check(x: i32) -> i32 {\n        panic!(\"mine {x}\")\n    }\n}\n\npub fn run(x: i32) -> i32 {\n    let none: Option<i32> = base::hint::black_box(None);\n    let bad: Result<i32, i32> = kern::hint::black_box(Err(1));\n    match x {\n        1 => none.unwrap(),\n        2 => base::hint::black_box(i32::MAX) + x,\n        3 => base::hint::black_box(vec![1])[x as usize],\n        4 => x / base::hint::black_box(0),\n        5 => none.expect(\"e\"),\n        6 => bad.unwrap(),\n        7 => panicking::panic_bounds_check(x),\n        8 => base::hint::black_box(\"é\")[1..].len() as i32,\n        _ => x,\n    }\n}\n";
+    let plain = page.replace("extern crate core as kern;\nextern crate std as base;\n", "use core as kern;\nuse std as base;\n");
+    let live = Live::interface(
+        "probe-alias",
+        &[("index.rs", Live::DOUBLED), ("alias.rs", page), ("plain.rs", &plain)],
+    );
+    let expected = ["unwrap_none", "overflow", "index", "division", "expect_none", "unwrap_err", "panic", "index"];
+    let mut rows = Vec::new();
+    let mut wrong = Vec::new();
+    for name in ["plain", "alias"] {
+        for (at, kind) in expected.iter().enumerate() {
+            let x = at + 1;
+            let ran = Parsed::parse(&live.api("run", &format!("{{\"page\":\"/{name}\",\"arguments\":{{\"x\":{x}}}}}")).body);
+            let error = ran.get("error");
+            rows.push(format!("{name} x={x} kind={} trace={:?} body={:?}", error.get("kind").text(), Mistaken::chain(error), ran.get("body").text()));
+            if error.get("kind").text() != *kind {
+                wrong.push(format!("{name} x={x}: {} for {kind}", error.get("kind").text()));
+            }
+        }
+    }
+    Probe::out("alias.txt", &format!("{}\n\nWRONG:\n{}", rows.join("\n"), wrong.join("\n")));
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+#[test]
+fn probe_a_name_of_a_function_in_a_crate_names_no_path() {
+    let manifest = "[package]\nname = \"leaky-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nprobe-leaky = \"=0.1.0\"\n";
+    let page = "pub fn run(x: i32) -> i32 {\n    match x {\n        1 => probe_leaky::through(5),\n        2 => probe_leaky::called(|value| value / (x - 2), x),\n        _ => x,\n    }\n}\n";
+    let main = Mistaken::MAIN.replace("faulty_page", "leaky_page");
+    let project = Project::lay(
+        "probe-leaky",
+        &[
+            ("Cargo.toml", manifest),
+            ("index.rs", page),
+            ("src/main.rs", &main),
+            ("rust-toolchain.toml", &Local::origin("rust-toolchain.toml")),
+        ],
+    );
+    let vendor = project.home.join("vendor");
+    for file in ["Cargo.toml", "src/lib.rs", ".cargo-checksum.json"] {
+        let content = fs::read(Path::new(Project::CRATES).join("probe-leaky-0.1.0").join(file)).expect("a file of the crate");
+        Live::put(&vendor.join("probe-leaky-0.1.0").join(file), &content);
+    }
+    Live::put(
+        &project.home.join("config.toml"),
+        format!("[source.crates-io]\nreplace-with = \"vendored\"\n\n[source.vendored]\ndirectory = {vendor:?}\n").as_bytes(),
+    );
+    project.locked();
+    let live = project.serve(&["--api"], &Project::TOKEN);
+    let home = project.home.display().to_string();
+    let directory = project.directory.display().to_string();
+    let mut rows = Vec::new();
+    let mut wrong = Vec::new();
+    for x in [1, 2] {
+        let reply = live.api("run", &format!("{{\"page\":\"/\",\"arguments\":{{\"x\":{x}}}}}"));
+        let ran = Parsed::parse(&reply.body);
+        rows.push(format!("x={x} whole answer: {}", reply.body));
+        let Some(error) = ran.find("error") else {
+            wrong.push(format!("x={x}: no error"));
+            continue;
+        };
+        let mut strings = Vec::new();
+        Warned::strings(error, &mut strings);
+        for text in &strings {
+            for place in [&home, &directory] {
+                if text.contains(place.as_str()) {
+                    wrong.push(format!("x={x}: error names {place}: {text}"));
+                }
+            }
+        }
+        if ran.get("body").text().contains(&directory) {
+            rows.push(format!("x={x}: the BODY names the folder outside (as before?)"));
+        }
+    }
+    let log = live.api("log", "{}").body;
+    if log.contains(&directory) {
+        rows.push(String::from("the log names the folder outside"));
+    }
+    rows.push(format!("log: {log}"));
+    let tag = if Probe::old() { "old" } else { "new" };
+    Probe::out(&format!("leaky-{tag}.txt"), &format!("{}\n\nWRONG:\n{}", rows.join("\n"), wrong.join("\n")));
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+#[test]
+fn probe_the_three_ways_and_the_text_of_a_tool_carry_the_same_error() {
+    let files = [("index.rs", Live::DOUBLED), ("probe.rs", Probe::ERRORS)];
+    let live = Live::interface("probe-ways", &files);
+    let mut pipe = Pipe::open("probe-ways-stdio", &files);
+    let mut wrong = Vec::new();
+    let mut rows = Vec::new();
+    for x in [1, 16, 20, 27, 39, 40, 54, 55] {
+        let asked = format!("{{\"page\":\"/probe\",\"arguments\":{{\"x\":{x}}}}}");
+        let api = Parsed::parse(&live.api("run", &asked).body);
+        let reply = live.mcp(
+            &[Wire::VERSION, ("Mcp-Method", "tools/call"), ("Mcp-Name", "run")],
+            &Wire::call(x as u32, "run", &asked, true),
+        );
+        let whole = Parsed::parse(&reply.body);
+        let result = whole.get("result");
+        let structured = result.get("structuredContent");
+        let text = Parsed::parse(result.get("content").items()[0].get("text").text());
+        let stdio = Effects::answered(&mut pipe, "run", &asked);
+        let said = |answer: &Parsed| format!("{:?}", answer.find("error"));
+        rows.push(format!("x={x} isError={:?} {}", result.find("isError"), said(&api)));
+        if said(&api) != said(structured) || said(&api) != said(&text) || said(&api) != said(&stdio) {
+            wrong.push(format!("x={x}:\napi {}\nstructured {}\ntext {}\nstdio {}", said(&api), said(structured), said(&text), said(&stdio)));
+        }
+    }
+    Probe::out("ways.txt", &format!("{}\n\nWRONG:\n{}", rows.join("\n"), wrong.join("\n")));
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+#[test]
+fn probe_many_caught_panics_deep_in_a_chain_and_a_log_full_of_errors() {
+    let caught = "fn down(depth: u32, count: u32) -> u32 {\n    if depth == 0 {\n        let mut seen = 0;\n        for _ in 0..count {\n            if std::panic::catch_unwind(|| -> u32 { panic!(\"x\") }).is_err() {\n                seen += 1;\n            }\n        }\n        return seen;\n    }\n    down(depth - 1, count) + 0\n}\n\npub fn run(x: u32) -> u32 {\n    std::panic::set_hook(Box::new(|_| {}));\n    down(900, x)\n}\n";
+    let name = "n".repeat(250);
+    let mut loud = format!("pub fn run(x: usize) -> i32 {{\n    {name}0(x)\n}}\n");
+    for index in 0..40 {
+        let body = match index {
+            39 => String::from("panic!(\"{}\", \"m\".repeat(x))"),
+            index => format!("{name}{}(x)", index + 1),
+        };
+        loud.push_str(&format!("\nfn {name}{index}(x: usize) -> i32 {{\n    {body}\n}}\n"));
+    }
+    let live = Live::interface(
+        "probe-size",
+        &[("index.rs", Live::DOUBLED), ("caught.rs", caught), ("loud.rs", &loud)],
+    );
+    let mut rows = Vec::new();
+    let _ = live.get("/caught?x=1");
+    for count in [1_000, 20_000, 100_000] {
+        let started = Instant::now();
+        let reply = live.get(&format!("/caught?x={count}"));
+        rows.push(format!("caught {count}: {} {:?} steps={} in {:?}", reply.status, &reply.body[..reply.body.len().min(120)], reply.header("x-rusterpret-steps"), started.elapsed()));
+    }
+    if !Probe::old() {
+        let first = live.api("run", "{\"page\":\"/loud\",\"arguments\":{\"x\":5000}}");
+        rows.push(format!("one answer of loud: {} bytes", first.body.len()));
+        for _ in 0..300 {
+            let _ = live.get("/loud?x=5000");
+        }
+        let log = live.api("log", "{\"limit\":1000}");
+        let parsed = Parsed::parse(&log.body);
+        let lines = parsed.get("lines").items();
+        let tagged = lines.iter().filter(|line| line.find("error").is_some()).count();
+        rows.push(format!("log after 300 errors: {} bytes, {} lines, {tagged} with an error", log.body.len(), lines.len()));
+        let reply = live.mcp(
+            &[Wire::VERSION, ("Mcp-Method", "tools/call"), ("Mcp-Name", "log")],
+            &Wire::call(1, "log", "{\"limit\":1000}", true),
+        );
+        rows.push(format!("the same through mcp: {} bytes", reply.body.len()));
+    }
+    let child = live.child.id();
+    let status = fs::read_to_string(format!("/proc/{child}/status")).unwrap_or_default();
+    rows.extend(status.lines().filter(|line| line.starts_with("VmRSS") || line.starts_with("VmHWM")).map(str::to_owned));
+    let tag = if Probe::old() { "old" } else { "new" };
+    Probe::out(&format!("size-{tag}.txt"), &rows.join("\n"));
+}
+
+#[test]
+fn probe_what_was_there_stays_as_it_was() {
+    let live = Live::interface(
+        "probe-unchanged",
+        &[
+            ("index.rs", Live::DOUBLED),
+            ("deep.rs", Mistaken::DEEP),
+            ("tall.rs", Mistaken::TALL),
+            ("spin.rs", Mistaken::SPIN),
+            ("hog.rs", Mistaken::HOG),
+            ("wild.rs", Mistaken::WILD),
+            ("spawn.rs", Mistaken::SPAWN),
+            ("far.rs", Mistaken::FAR),
+            ("veiled.rs", Mistaken::VEILED),
+            ("odd.rs", Mistaken::ODD),
+            ("broken.rs", Warned::BROKEN),
+            ("assembled.rs", Mistaken::ASSEMBLED),
+            ("errors.rs", Mistaken::ERRORS),
+            (".secret", "hidden\n"),
+        ],
+    );
+    let mut asked: Vec<(String, String)> = (1..=Mistaken::CASES).map(|x| (String::from("errors"), x.to_string())).collect();
+    for (page, x) in [("deep", "1"), ("tall", "1"), ("spin", "1"), ("hog", "1000000"), ("wild", "8"), ("spawn", "1"), ("far", "1"), ("veiled", "1"), ("odd", "99"), ("broken", "1"), ("assembled", "1"), ("missing", "1")] {
+        asked.push((page.to_owned(), x.to_owned()));
+    }
+    let mut kept = Vec::new();
+    for (page, x) in asked {
+        let browser = live.get(&format!("/{page}?x={x}"));
+        let mut headers: Vec<String> = browser
+            .headers
+            .iter()
+            .filter(|(name, _)| name != "x-rusterpret-error-kind" && name != "date")
+            .map(|(name, value)| format!("{name}: {value}"))
+            .collect();
+        headers.sort();
+        let ran = Parsed::parse(&live.api("run", &format!("{{\"page\":\"/{page}\",\"arguments\":{{\"x\":{x}}}}}")).body);
+        let members: Vec<String> = match &ran {
+            Parsed::Object(members) => members
+                .iter()
+                .filter(|(name, _)| name != "error")
+                .map(|(name, value)| match (name.as_str(), value) {
+                    ("printed", Parsed::Text(text)) => format!("printed: {:?}", Process::told(text)),
+                    ("headers", Parsed::Object(headers)) => format!(
+                        "headers: {:?}",
+                        headers.iter().filter(|(name, _)| name != Mistaken::HEADER).collect::<Vec<_>>()
+                    ),
+                    _ => format!("{name}: {value:?}"),
+                })
+                .collect(),
+            other => vec![format!("{other:?}")],
+        };
+        let described = Parsed::parse(&live.api("describe", &format!("{{\"page\":\"/{page}\"}}")).body);
+        let described: Vec<String> = match &described {
+            Parsed::Object(members) => members
+                .iter()
+                .filter(|(name, _)| name != "error")
+                .map(|(name, value)| format!("{name}: {value:?}"))
+                .collect(),
+            other => vec![format!("{other:?}")],
+        };
+        kept.push(format!(
+            "== {page} x={x}\nbrowser {}\n{}\nbody={:?}\nrun:\n{}\ndescribe:\n{}",
+            browser.status,
+            headers.join("\n"),
+            browser.body,
+            members.join("\n"),
+            described.join("\n"),
+        ));
+    }
+    let tag = if Probe::old() { "old" } else { "new" };
+    Probe::out(&format!("unchanged-{tag}.txt"), &kept.join("\n"));
+}
