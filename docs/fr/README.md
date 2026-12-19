@@ -113,13 +113,13 @@ présent :
 
 ```console
 $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools --component rust-src
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.22
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.23
 ```
 
-`rusterpret --version` ou `-V` affiche la version installée, par exemple `rusterpret 0.1.22` ;
+`rusterpret --version` ou `-V` affiche la version installée, par exemple `rusterpret 0.1.23` ;
 jusqu'à la 0.1.17, il affichait l'aide d'utilisation à la place.
 
-Rusterpret 0.1.22 est testé sous Linux sur x86_64. Ses tests tournent aussi avec la bibliothèque
+Rusterpret 0.1.23 est testé sous Linux sur x86_64. Ses tests tournent aussi avec la bibliothèque
 standard de macOS sur Apple Silicon, interprétée sous Linux. Sur un MacBook avec Apple M5 Max et
 macOS 27.0.1, l'agent « Rusterpret Debugger » a installé la 0.1.7 avec l'installeur de ce README,
 pris à l'étiquette `v0.1.7`, a servi la première page et sa modification, et a exécuté les tests :
@@ -172,12 +172,17 @@ et 50 laissés de côté par les règles de la machine de la vérification. Apr�
 0.1.21 installée depuis crates.io y a tourné aussi : une page a changé sous un même processus du
 serveur et a répondu 200 avant et après, sur les 315 tests du tag 262 ont réussi, aucun n'a échoué,
 3 ont été ignorés et 50 laissés de côté, et une bibliothèque nommée seulement pour Windows a répondu
-comme `cargo run`, avec son lockfile octet pour octet.
-Après sa publication, la 0.1.22 installée depuis crates.io avec `--locked` y a tourné aussi : une
-page a changé sous un même processus du serveur et a répondu 200 avant et après, sur les 362 tests
-du tag 299 ont réussi, aucun n'a échoué, 13 ont été ignorés et 50 laissés de côté par les règles de
-la machine de la vérification, et un workspace avec `members = ["crates/*"]` a répondu comme `cargo
-run` sans l'interface. La 0.0.1 a été testée sous macOS sur Apple Silicon. Windows n'est pas encore
+comme `cargo run`, avec son lockfile octet pour octet. Après sa publication, la 0.1.22 installée
+depuis crates.io avec `--locked` y a tourné aussi : une page a changé sous un même processus du
+serveur et a répondu 200 avant et après, sur les 362 tests du tag 299 ont réussi, aucun n'a échoué,
+13 ont été ignorés et 50 laissés de côté par les règles de la machine de la vérification, et un
+workspace avec `members = ["crates/*"]` a répondu comme `cargo run` sans l'interface. Avant sa
+publication, le code de la 0.1.23 y a tourné deux fois : un dépassement et une panique dans la
+bibliothèque standard ont donné le message et le lieu de Rust natif par l'API HTTP et MCP, et les
+processus qu'un serveur laisse ont été trouvés sans `/proc`. `cargo test` sans liste tenue à la main
+n'y a pas tourné pour la 0.1.23 : l'agent qui vérifie laisse des tests de côté par les règles de sa
+machine, 52 sur 368 à la première exécution, et 8 de plus n'ont pas tourné parce qu'il avait
+désactivé `mkfifo`. La 0.0.1 a été testée sous macOS sur Apple Silicon. Windows n'est pas encore
 pris en charge.
 
 ## Votre première page
@@ -194,7 +199,7 @@ Lancez Rusterpret avec ce fichier :
 
 ```console
 $ rusterpret serve hello.rs
-rusterpret 0.1.22 serving hello.rs
+rusterpret 0.1.23 serving hello.rs
 http://127.0.0.1:8787/
 ```
 
@@ -630,7 +635,7 @@ $ cd research/2026-12-04-first-crate/project
 $ rusterpret serve
 rusterpret: preparing the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project with cargo ...
 prepared the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project in 336 ms (ready: strsim 0.11.1)
-rusterpret 0.1.22 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
+rusterpret 0.1.23 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
 http://127.0.0.1:8787/
 $ curl http://127.0.0.1:8787/
 1
@@ -854,7 +859,7 @@ le vrai vérificateur de types et le vrai vérificateur d'emprunts. Et la distan
 résultat visible se réduit à un enregistrement et un rechargement. Le visiteur n'a besoin que d'un
 navigateur.
 
-Ceci est la version 0.1.22. La 0.0.1 était le premier chemin complet d'un vrai fichier `.rs` à une
+Ceci est la version 0.1.23. La 0.0.1 était le premier chemin complet d'un vrai fichier `.rs` à une
 réponse dans le navigateur, pour une partie volontairement minuscule du langage. La 0.0.2 a rendu ce
 chemin correct et fiable. La 0.0.3 a exécuté pour la première fois du Rust ordinaire : vos propres
 types de données, des modules et la bibliothèque standard. La 0.1.0 était la première version avec
@@ -908,12 +913,12 @@ appelle, comme une fonction dans `.init_array`, l'assembleur, un nom de symbole 
 bibliothèque native que la toolchain ne nomme pas. Elle reste un outil de développement pour une
 seule machine, et la liste de ce qu'elle ne sait pas encore exécuter se trouve plus bas.
 
-## Ce que la 0.1.22 sait exécuter
+## Ce que la 0.1.23 sait exécuter
 
-Rusterpret 0.1.22 interprète du Rust ordinaire. Une page est un fichier `.rs` avec les modules qu'il
+Rusterpret 0.1.23 interprète du Rust ordinaire. Une page est un fichier `.rs` avec les modules qu'il
 déclare.
 
-| Domaine | Pris en charge dans la 0.1.22 |
+| Domaine | Pris en charge dans la 0.1.23 |
 | --- | --- |
 | Types | tous les types entiers, `f32`, `f64`, `bool`, `char`, tuples, tableaux, slices, `&str`, références, pointeurs bruts, pointeurs de fonction créés à partir de fonctions et de fermetures |
 | Vos propres types | structures, énumérations avec données, unions, blocs `impl`, traits avec méthodes par défaut, types et constantes associés, génériques, objets trait (`dyn`), surcharge d'opérateurs, `Drop` |
@@ -1010,13 +1015,14 @@ d'eux change ou apparaît, la page est préparée de nouveau, ainsi que toute au
 Si l'un d'eux change pendant que la page est en préparation, la requête qui a lancé la préparation
 en reçoit le résultat, et les requêtes qui l'attendaient partagent une nouvelle préparation.
 
-Cinq en-têtes de réponse rendent cela visible :
+Six en-têtes de réponse rendent cela visible :
 
 | En-tête | Signification |
 | --- | --- |
 | `X-Rusterpret-Version` | compteur des contenus de fichier préparés depuis le démarrage du serveur |
 | `X-Rusterpret-Prepared` | `fresh` si cette requête a préparé le contenu, `shared` si elle a attendu la préparation d'une autre requête, `reused` sinon |
 | `X-Rusterpret-Error` | le type d'échec : `diagnostic`, `unsupported`, `runtime` ou `compiler`. Absent en cas de succès |
+| `X-Rusterpret-Error-Kind` | ce qui s'est passé, en cas d'échec : `panic`, `overflow`, `index` et les autres sortes du membre `error`, voir [Les opérations](#les-opérations). Depuis la 0.1.23 |
 | `X-Rusterpret-Steps` | pas d'interprétation exécutés par cette requête |
 | `X-Rusterpret-Hidden` | le fichier `.html` qu'un fichier `.rs` du même nom masque |
 
@@ -1078,6 +1084,9 @@ rusterpret: runtime error in `double`: panicked at hello.rs:2:5:
 attempt to multiply with overflow
 ```
 
+Par l'interface la même erreur arrive sous forme de données, avec sa sorte, son lieu et la chaîne
+des appels : le membre `error`, voir [Les opérations](#les-opérations).
+
 Chaque requête peut exécuter au plus 100,000,000 pas, imbriquer au plus 1,000 appels, utiliser une
 pile de 4 MiB et un tas de 64 MiB. Un programme qui s'emballe est arrêté avec un message clair et le
 serveur reste disponible. Sur la machine de test Linux, la limite de pas est atteinte après environ
@@ -1112,7 +1121,7 @@ deux offrent les mêmes onze opérations :
 | `write` | crée ou remplace un fichier, à partir de texte ou de base64, ainsi que les dossiers qui y mènent | oui |
 | `move` | déplace ou renomme un fichier ou un dossier. Rien n'est remplacé : le nouveau chemin doit être libre | oui |
 | `remove` | supprime un seul fichier ou un seul dossier vide | oui |
-| `log` | des lignes du journal du serveur : préparations, requêtes et ce que les pages ont affiché | non |
+| `log` | des lignes du journal du serveur : préparations, requêtes et ce que les pages ont affiché, et avec une requête qui a échoué son `error` | non |
 
 `run`, `get` et `evaluate` renvoient ce qu'un navigateur reçoit : `status`, `content_type`, `headers`
 et `body`, et dans `printed` ce que la page a écrit sur la sortie standard et sur la sortie d'erreur
@@ -1141,6 +1150,48 @@ inchangé, jusqu'à 128 KiB tels que JSON les compte : un texte plus long est co
 ligne dit combien d'octets ont été laissés de côté. Ainsi une réponse avec les deux reste sous
 1 MiB, aussi par MCP, qui écrit le résultat deux fois. La limite de 1,048,576 octets d'un corps
 compte les octets tels qu'ils sont, comme depuis la 0.1.2.
+
+Depuis la 0.1.23 une réponse qui n'est pas la réponse de la page elle-même porte aussi `error` : la
+raison, sous forme de données. `class` est la valeur de `X-Rusterpret-Error`. `kind` dit ce qui
+s'est passé : `panic`, `overflow`, `division`, `index`, `unwrap_none`, `expect_none` et `unwrap_err`
+pour une panique ; `stack`, `steps`, `memory` et `lock` pour une limite d'une requête ; `abort`,
+`exit` et `access` pour une fin ; `unsupported`, `outside` et `hidden` pour ce qu'une page ne peut
+pas faire ici ; `response` pour un statut ou une destination qu'une réponse ne peut pas porter ; et
+`diagnostic`, `unsupported` et `compiler` pour une page qui n'a pas été exécutée. La sorte d'une
+panique est lue dans la fonction de la bibliothèque standard qui l'a levée, pas dans le texte de son
+message ; un chemin que cette version ne connaît pas est `panic`, et un client qui rencontre une
+sorte qu'il ne connaît pas peut la traiter comme `panic`. `message` est le message sans son lieu,
+`location` a `file`, `line` et `column`, pour une panique le lieu que nomme Rust natif, et
+`function` est la fonction que le corps accuse. `trace` est la chaîne des appels, le plus interne
+d'abord : une fonction de la page ou d'une bibliothèque locale avec le lieu où elle se trouvait, une
+fonction de la bibliothèque standard ou d'une dépendance avec son nom seulement. `version` est
+l'état préparé, comme dans `diagnostics`. Pour la page de [Une valeur tirée de
+l'adresse](#une-valeur-tirée-de-ladresse) et `x=2000000000` :
+
+```json
+{"version":1,"class":"runtime","kind":"overflow","status":500,"message":"attempt to multiply with overflow","function":"double","location":{"file":"hello.rs","line":2,"column":5},"trace":[{"function":"double","file":"hello.rs","line":2,"column":5},{"function":"run","file":"hello.rs","line":6,"column":27}],"truncated":false,"omitted":0}
+```
+
+`describe` porte le même membre pour une page refusée, `evaluate` le porte sans version, et `log` le
+porte à la ligne de la requête, de sorte qu'un programme qui lit le journal obtient l'erreur d'une
+requête faite par un navigateur. Un message a au plus 4,096 octets de JSON et est coupé comme dans
+`diagnostics`, le nom d'une fonction au plus 256 octets, et `trace` au plus 32 appels : d'une chaîne
+plus longue les 24 plus internes et les 8 plus externes, avec `truncated` et avec `omitted` pour les
+appels laissés de côté entre eux. Un fichier hors du dossier servi est nommé par un substitut, comme
+dans `diagnostics`. Pour une page refusée, `message` est le texte du corps et rien de plus. Le corps
+et les autres en-têtes sont ce qu'ils étaient dans la 0.1.22. Une erreur de l'interpréteur lui-même
+ne porte pas `error` ; son statut, son en-tête et son corps le disent. La sorte suit le chemin que
+la bibliothèque standard a pris, non l'intention du code source : `map[key]` avec une clé absente
+est `expect_none`, parce que la bibliothèque y appelle `expect`. Tant que l'interface est activée,
+le corps d'une erreur à l'exécution, `printed` et le journal nomment un fichier hors du dossier
+servi par les mêmes substituts, depuis la 0.1.23 ; avant, ils nommaient le chemin entier d'un crate
+dans le cargo home. Le remplacement atteint le chemin là où il se trouve dans ces textes tel que
+cargo et le compilateur l'écrivent. Il n'écarte pas le chemin d'un programme : une page derrière
+l'interface peut toujours le lire, comme lieu d'une panique qu'elle a attrapée ou comme `file!()`
+d'un crate, et le donner dans la valeur qu'elle renvoie ou sous une autre forme. Cela reste ouvert.
+Une opération qui est refusée elle-même, comme `read` d'un chemin hors du dossier, répond comme
+avant avec un statut HTTP propre et un objet `error` fait de `kind` et `message` : c'est la réponse
+de l'opération et non un membre d'un résultat.
 
 Les instructions du serveur MCP, le prompt `new-page` et les descriptions de `describe` et `run`
 disent quels types peuvent avoir les paramètres de `pub fn run` et `pub fn post`, dans les termes de
@@ -1261,7 +1312,7 @@ L'API est désactivée tant que vous ne l'activez pas :
 
 ```console
 $ RUSTERPRET_TOKEN=my-secret rusterpret serve ./site --api
-rusterpret 0.1.22 serving /home/you/site
+rusterpret 0.1.23 serving /home/you/site
 http://127.0.0.1:8787/
 api http://127.0.0.1:8787/.rusterpret/api and mcp http://127.0.0.1:8787/.rusterpret/mcp, token from RUSTERPRET_TOKEN
 ```
@@ -1384,7 +1435,7 @@ comme pour `serve`.
 
 ```console
 $ rusterpret playground
-rusterpret 0.1.22 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
+rusterpret 0.1.23 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
 http://127.0.0.1:8787/
 previews at http://127.0.0.1:41873/.rusterpret/preview/
 isolation: none. Every session is a process of this user, so this is for development only
@@ -1435,7 +1486,7 @@ La session et la clé d'un aperçu font chacune 32 chiffres hexadécimaux et son
 
 Lisez ceci avant de montrer un playground à quelqu'un d'autre.
 
-Dans la 0.1.22, **le système d'exploitation ne sépare rien**. Chaque session est un processus de
+Dans la 0.1.23, **le système d'exploitation ne sépare rien**. Chaque session est un processus de
 l'utilisateur qui a démarré le playground, avec les droits de cet utilisateur. Ce qui garde une
 page dans sa session, c'est Rusterpret lui-même, avec les vérifications de
 [l'interface](#ce-quune-page-peut-lire-tant-que-linterface-est-active) : une page n'est compilée
@@ -1535,7 +1586,7 @@ précise avec trois composants supplémentaires. L'installeur s'en charge. Les d
 | Espace disque | 1.0 GB pour la toolchain sous macOS, 1.5 GB sous Linux, et 100 MB pour la bibliothèque standard préparée |
 | Dossier de cache | `~/.cache/rusterpret` sous Linux, `~/Library/Caches/rusterpret` sous macOS, ou le dossier indiqué dans `RUSTERPRET_CACHE` |
 | Éditeur de liens | celui du système : sous macOS celui des Command Line Tools de Xcode (`xcode-select --install`), sous Linux un compilateur C `cc` (sous Debian et Ubuntu, celui de `build-essential`) |
-| Plateforme testée | 0.0.2 à 0.1.22 : Ubuntu 26.04 sur x86_64 (`x86_64-unknown-linux-gnu`). Depuis la 0.1.7, les tests y tournent aussi avec la bibliothèque standard de `aarch64-apple-darwin`, interprétée sous Linux. 0.1.7 à 0.1.11, le code de la 0.1.12 et de la 0.1.13 avant leur publication, et la section pour les assistants de la 0.1.14 avant sa fusion avec le playground : vérifiés à la main sous macOS 27.0.1 sur Apple M5 Max (`aarch64-apple-darwin`). 0.0.1 : macOS 27 sur Apple Silicon |
+| Plateforme testée | 0.0.2 à 0.1.23 : Ubuntu 26.04 sur x86_64 (`x86_64-unknown-linux-gnu`). Depuis la 0.1.7, les tests y tournent aussi avec la bibliothèque standard de `aarch64-apple-darwin`, interprétée sous Linux. 0.1.7 à 0.1.11, le code de la 0.1.12 et de la 0.1.13 avant leur publication, et la section pour les assistants de la 0.1.14 avant sa fusion avec le playground : vérifiés à la main sous macOS 27.0.1 sur Apple M5 Max (`aarch64-apple-darwin`). 0.0.1 : macOS 27 sur Apple Silicon |
 
 Le programme compilé trouve les bibliothèques du compilateur de cette toolchain grâce à un rpath
 défini par `build.rs`, la toolchain doit donc rester installée. Votre toolchain Rust habituelle n'est
@@ -1558,20 +1609,20 @@ travail.
 ## Ce qui a réellement été exécuté
 
 Chaque commande de ce tableau a été exécutée sur la machine de test Linux sur le code final de la
-0.1.22, avant sa publication. Cette machine garde le port 8787 libre pour d'autres travaux, chaque
+0.1.23, avant sa publication. Cette machine garde le port 8787 libre pour d'autres travaux, chaque
 `serve` et chaque `mcp` avec un port y ont donc été lancés avec un autre port, et chaque `curl` a
 interrogé ce port :
 
 | Commande | Résultat |
 | --- | --- |
 | `rustup toolchain install` dans la copie de travail | installe `nightly-2026-11-14` avec les composants de `rust-toolchain.toml` |
-| `cargo build --release` | 11.59 s depuis un répertoire cible vide sous une charge de 0.9, mesuré pour la 0.1.17 et pas de nouveau depuis ; binaire de 2,471,544 octets avec le code final de la 0.1.22 |
+| `cargo build --release` | 11.59 s depuis un répertoire cible vide sous une charge de 0.9, mesuré pour la 0.1.17 et pas de nouveau depuis ; binaire de 2,528,600 octets avec le code final de la 0.1.23 |
 | `cargo run --release -- serve ./examples/calculator.rs` | sert sur `127.0.0.1` et répond `16` |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | idem, sans cargo |
 | `cargo install --path . --root <directory>`, puis `rusterpret serve ./examples/calculator.rs` | la commande installée sert sur `127.0.0.1` et répond `16` |
 | `cargo package`, puis hors de la copie de travail `cargo +nightly-2026-11-14 install --path <packaged crate> --root <directory>` | la crate telle qu'elle est publiée s'installe et sert |
 | la même installation avec la toolchain stable | échoue comme décrit plus haut |
-| le premier démarrage de la commande installée avec un dossier de cache vide | prépare la bibliothèque standard dans 100 MB, puis sert : en 15.2 à 15.7 s dans la mesure, et en 16.6 s lors de l'exécution de ce tableau |
+| le premier démarrage de la commande installée avec un dossier de cache vide | prépare la bibliothèque standard dans 100 MB, puis sert : en 14.8 à 19.2 s dans la mesure, et en 17.6 s lors de l'exécution de ce tableau |
 | `rusterpret serve hello.rs`, puis `curl http://127.0.0.1:8787/` | `42`, puis `48` après avoir remplacé `6 * 7` par `6 * 8` |
 | `curl http://127.0.0.1:8787/` avec `examples/calculator.rs` | `16`, puis `18` après avoir remplacé `let x = 8;` par `let x = 9;` |
 | `curl 'http://127.0.0.1:8787/?x=7'`, `?x=-1`, sans `x` et avec `?x=2000000000`, avec `run(x: i32)` | `14`, `0`, la phrase sur le paramètre manquant avec le statut 400, et le message de dépassement de capacité avec le statut 500 |
@@ -1592,7 +1643,7 @@ interrogé ce port :
 | une page qui change son dossier de travail, y lit un fichier et fixe sa date de modification | `true`, le contenu du fichier et la date qu'elle a fixée |
 | une page qui lit `../outside.txt` | statut 501 et `which lies outside the served folder` |
 | un dossier avec `about.rs` et un fichier `about`, puis `curl -i http://127.0.0.1:8787/about` | le programme répond, avec `X-Rusterpret-Hidden: about` |
-| `rusterpret serve` dans `research/2026-12-04-first-crate/project`, avec `strsim` dans le dossier de cargo, puis `curl http://127.0.0.1:8787/` | prépare les dépendances avec cargo en 355 ms avant d'afficher son adresse, puis `1`, et `3` après la copie de `index-two.rs` sur `index.rs`, sans redémarrage ; `cargo run` dans le même projet affiche `1` et `3` |
+| `rusterpret serve` dans `research/2026-12-04-first-crate/project`, avec `strsim` dans le dossier de cargo, puis `curl http://127.0.0.1:8787/` | prépare les dépendances avec cargo en 503 ms avant d'afficher son adresse, puis `1`, et `3` après la copie de `index-two.rs` sur `index.rs`, sans redémarrage ; `cargo run` dans le même projet affiche `1` et `3` |
 | le même projet avec `--api`, avec `RUSTERPRET_CACHE` sur son dossier `cache/rusterpret`, puis sur `.cache/rusterpret` | le premier se termine avec le code de sortie 2 et nomme le dossier de cache dans le dossier servi ; le second sert `1`, et `read` d'un fichier sous `.cache` répond 403 |
 | `rusterpret serve` dans une copie de `research/2026-12-05-local-library/project`, puis `curl http://127.0.0.1:8787/`, puis `self.start + 1` remplacé par `self.start + 2` dans `mylib/src/lib.rs` | `1`, et `2` à la requête suivante, la page restant intacte et sans redémarrage ; `cargo run` dans le même projet affiche `1` et `2` |
 | `RUSTERPRET_TOKEN=my-secret rusterpret serve <copy of examples/site> --api`, puis les quatre lignes `curl` de la section « L'API HTTP » | les réponses qui y sont montrées : la description de `/double`, `42` pour `x=21`, le nouveau fichier `triple.rs`, et `42` depuis `/triple?x=14` |
@@ -1623,9 +1674,9 @@ interrogé ce port :
 | `node tests/playground/page.mjs`, qui exécute le script de la page contre deux vrais playgrounds et un substitut du document | 40 vérifications réussies |
 | la page du playground dans un navigateur | pas sur la machine de test Linux, qui n'a pas de navigateur pour cela. L'agent de vérification l'a ouverte dans Chromium 158 sur macOS 27.0.1 avec le code de la 0.1.13, commit `aa1e014` : 19 vérifications d'un visiteur et 2 de l'historique du navigateur réussies. Les fichiers de la page n'ont pas changé après la 0.1.13 |
 | une session dans une machine virtuelle (`--machine`, `--kernel`, `--image`) | non exécutée. La machine de test Linux n'a pas accès à `/dev/kvm`. Un test démarre le playground avec un substitut de Firecracker et vérifie le plan de la machine et le chemin vers son socket |
-| `cargo test` | 356 tests réussis, 6 ignorés : le benchmark, l'exécution d'endurance et les quatre tests du démarrage à froid |
+| `cargo test` | 365 tests réussis, 7 ignorés : le benchmark, l'exécution d'endurance, les quatre tests du démarrage à froid et un assistant que les tests démarrent comme processus à eux |
 | `RUSTERPRET_TARGET=aarch64-apple-darwin cargo test`, qui exécute chaque test avec la bibliothèque standard de macOS sur Apple Silicon, interprétée sous Linux | chaque test a réussi, sauf deux qui sont laissés de côté à dessein : l'un compare du code vectoriel de x86_64, et l'autre compare les arguments d'une bibliothèque locale avec `cargo check -v` pour cette cible, pour laquelle la toolchain de l'hôte n'a pas de bibliothèque standard |
-| `uv run --no-project measure.py <results> <program of 0.1.21> <port> benchmarks pause pages interface playground crates install`, qui exécute six fois `cargo test --release --test acceptance benchmark -- --ignored --nocapture` et trois fois une installation neuve | les mesures de `BENCHMARKS.md` |
+| `uv run --no-project measure.py <results> <program of 0.1.22> <port> benchmarks pause pages interface playground crates install`, qui exécute six fois `cargo test --release --test acceptance benchmark -- --ignored --nocapture` et trois fois une installation neuve | les mesures de `BENCHMARKS.md` |
 | `RUSTERPRET_REFERENCE=<folder with the TypeScript SDK for MCP> uv run --no-project testctl.py full` | formatage, lint, le paquet de fuzzing, tests, la vérification avec le client de référence, exécution aléatoire approfondie, trois minutes de fuzzing pour chacune des quatre cibles, démarrage à froid et paquet réussis |
 
 L'installeur en une ligne et l'installation depuis crates.io ne peuvent être exécutés qu'une fois une
@@ -1663,7 +1714,7 @@ Ce README, le journal des modifications et les benchmarks sont tenus à jour en 
 allemand, espagnol, français, turc et arabe. Les messages du programme et les diagnostics du
 compilateur sont en anglais.
 
-## Limites connues de la 0.1.22
+## Limites connues de la 0.1.23
 
 - Deux points d'entrée par page, `run` pour `GET` et `post` pour un formulaire. Une page choisit son
   statut et un `Location`, pas d'autres en-têtes ni de cookies. Un formulaire est lu comme

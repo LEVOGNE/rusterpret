@@ -1,0 +1,7 @@
+Gesamt {'fehlgeschlagen': 1, 'ok mit Auslassung': 9, 'bestanden': 290, 'ignoriert': 25, 'ausgeschlossen': 45}
+Direkt {'fehlgeschlagen': 1, 'ok mit Auslassung': 9, 'bestanden': 10}
+Übernommen 280
+Auslassungen 11 Zeilen für 9 Tests. Standardpfad skipped-50412.txt
+Bindungen 101 Erfolge 101 Ports [21600, 21601, 21602] Fehler {}
+Alle 20 Loopback-TCP-Ports am Ende bindbar.
+Git-Status sauber.

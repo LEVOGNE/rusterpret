@@ -103,6 +103,10 @@ class Check {
     this.expect("run /triple with x=14", tripled.structuredContent.body, "42");
     const overflow = await this.call("run", { page: "/triple", arguments: { x: 2000000000 } });
     this.expect("an overflow is status 500", overflow.structuredContent.status, 500);
+    this.expect("an overflow is no tool error", overflow.isError, false);
+    const error = overflow.structuredContent.error;
+    this.expect("an overflow comes as data", [error.class, error.kind, error.status, error.message, error.location], ["runtime", "overflow", 500, "attempt to multiply with overflow", { file: "triple.rs", line: 2, column: 5 }]);
+    this.expect("a page that answers has no error", "error" in tripled.structuredContent, false);
     const moved = await this.call("move", { from: "triple.rs", to: "made/thrice.rs" });
     this.expect("move triple.rs", moved.structuredContent.moved, true);
     const thrice = await this.call("run", { page: "/made/thrice", arguments: { x: 14 } });

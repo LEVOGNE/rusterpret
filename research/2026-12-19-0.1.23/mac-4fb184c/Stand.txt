@@ -1,0 +1,16 @@
+4fb184c7a06bc41810b42994269f15650b00f7be
+4fb184c7a06bc41810b42994269f15650b00f7be	refs/heads/v0.1.23
+ CONTRIBUTING.md     | 14 ++++++---
+ tests/acceptance.rs | 87 +++++++++++++++++++++++++++++++++++++++++------------
+ 2 files changed, 77 insertions(+), 24 deletions(-)
+rustc 1.102.0-nightly (5f4effd57 2026-11-13)
+binary: rustc
+commit-hash: 5f4effd579500175af844241eb179e756190f1e7
+commit-date: 2026-11-13
+host: aarch64-apple-darwin
+release: 1.102.0-nightly
+LLVM version: 23.1.5
+cargo 1.102.0-nightly (ede6cefea 2026-11-11)
+ProductName:		macOS
+ProductVersion:		27.3
+BuildVersion:		26C62

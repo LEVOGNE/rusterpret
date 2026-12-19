@@ -1,0 +1,23 @@
+profile full, state f9b6e140c9d9, isolated copy of commit bfd29dd035e3e1fa12e20ba5c9b8bde3ad76fff8
+executed   format          passed, 0.6 s, .teststatus/logs/format-20261219T142738Z.log
+executed   lint            passed, 3.6 s, .teststatus/logs/lint-20261219T142739Z.log
+executed   fuzz-format     passed, 1.1 s, .teststatus/logs/fuzz-format-20261219T142743Z.log
+executed   fuzz-lint       passed, 5.9 s, .teststatus/logs/fuzz-lint-20261219T142744Z.log
+executed   guest-format    passed, 0.1 s, .teststatus/logs/guest-format-20261219T142750Z.log
+executed   guest-lint      passed, 1.6 s, .teststatus/logs/guest-lint-20261219T142750Z.log
+executed   acceptance      passed, 218.5 s, .teststatus/logs/acceptance-20261219T142751Z.log, 2 parts of tests not run on this platform, listed in .teststatus/logs/acceptance-20261219T142751Z.skips
+executed   playground-page passed, 7.9 s, .teststatus/logs/playground-page-20261219T143130Z.log, Node v24.20.0
+executed   mcp-client      passed, 1.5 s, .teststatus/logs/mcp-client-20261219T143138Z.log, TypeScript SDK 1.32.2
+executed   foreign-target  passed, 143.1 s, .teststatus/logs/foreign-target-20261219T143139Z.log, the standard library of aarch64-apple-darwin interpreted on this host; searches_in_text_and_vectors_of_the_processor_answer_like_native_rust left out: compares vector code of x86_64 with native x86_64; the_arguments_of_a_local_library_are_those_cargo_check_gives_the_same_unit left out: compares with `cargo check -v` for the target, and the toolchain of the host has no standard library of that target, 2 parts of tests not run on this platform, listed in .teststatus/logs/foreign-target-20261219T143139Z.skips
+executed   fuzz-request    passed, 187.6 s, .teststatus/logs/fuzz-request-20261219T145225Z.log, 13413653 inputs in 181 s, 13413653 inputs in total, nothing found in budget
+executed   fuzz-json       passed, 183.0 s, .teststatus/logs/fuzz-json-20261219T145532Z.log, 15879655 inputs in 181 s, 15879655 inputs in total, nothing found in budget
+executed   fuzz-message    passed, 191.5 s, .teststatus/logs/fuzz-message-20261219T145835Z.log, 1659089 inputs in 181 s, 1659089 inputs in total, nothing found in budget
+executed   fuzz-inputs     passed, 182.9 s, .teststatus/logs/fuzz-inputs-20261219T150147Z.log, 25111608 inputs in 181 s, 25111608 inputs in total, nothing found in budget
+executed   cold-start      passed, 554.7 s, .teststatus/logs/cold-start-20261219T150450Z.log
+executed   package         passed, 11.9 s, .teststatus/logs/package-20261219T151404Z.log
+skipped    miri            not applicable: no unsafe in src/, checked in this run; Miri is not installed
+skipped    loom            not applicable: no atomics and no UnsafeCell in src/, checked in this run
+schedule   nightly         not set up: no automatic run is recorded
+schedule   full            not set up: no automatic run is recorded
+incomplete random-deep     failed (exit 101), 1101.1 s, .teststatus/logs/random-deep-20261219T143402Z.log, seed 1797690842, 0 rounds in total, failure to reproduce with this seed
+full exit 1

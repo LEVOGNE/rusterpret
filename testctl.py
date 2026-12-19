@@ -439,6 +439,8 @@ class TestControl:
         moment = self.now()
         self.LOGS.mkdir(exist_ok=True)
         log = self.LOGS / f"{area.name}-{moment.strftime('%Y%m%dT%H%M%SZ')}.log"
+        skips = log.with_suffix(".skips")
+        environment["RUSTERPRET_TEST_SKIPS"] = str(skips)
         began = time.monotonic()
         limit = max(1, min(area.timeout, self.remaining()))
         with log.open("w") as sink:
@@ -475,7 +477,9 @@ class TestControl:
         account = area.account(updated, configuration, log.read_text(errors="replace"), passed)
         self.status["areas"][area.name] = updated
         self.save()
-        detail = f"{result}, {duration} s, {updated['log']}{account}"
+        parts = len(skips.read_text(errors="replace").splitlines()) if skips.is_file() else 0
+        left = f", {parts} parts of tests not run on this platform, listed in {skips.relative_to(self.ROOT)}" if parts else ""
+        detail = f"{result}, {duration} s, {updated['log']}{account}{left}"
         self.outcomes.append(Outcome("executed" if passed else "incomplete", area.name, detail))
 
     def defer(self, deferred):

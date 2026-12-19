@@ -1,0 +1,27 @@
+usage: rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--lock-limit <seconds>] [--api [--host <name>]]
+       rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api] [--host <name>]] [--analysis-limit <seconds>] [--lock-limit <seconds>]
+       rusterpret playground [--port <port>] [--preview-port <port> | --one-address] [--sessions <number>] [--idle <seconds>] [--lifetime <seconds>] [--call-limit <seconds>] [--host <name>] [--machine <program> --kernel <file> --image <file> [--memory <MiB>] [--processors <number>]]
+0.1.15 (): HTTP/1.1 500 Internal Server Error; the body names the cargo home; the log names the cargo home
+  body: rusterpret: runtime error in `run`: panicked at <work>/0.1.15/home/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs:2:5:|index out of bounds: the len is 2 but the index is 2|
+usage: rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--lock-limit <seconds>] [--api [--host <name>]]
+       rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api] [--host <name>]] [--analysis-limit <seconds>] [--lock-limit <seconds>]
+       rusterpret playground [--port <port>] [--preview-port <port> | --one-address] [--sessions <number>] [--idle <seconds>] [--lifetime <seconds>] [--call-limit <seconds>] [--host <name>] [--machine <program> --kernel <file> --image <file> [--memory <MiB>] [--processors <number>]]
+0.1.16 (): HTTP/1.1 500 Internal Server Error; the body names the cargo home; the log names the cargo home
+  body: rusterpret: runtime error in `run`: panicked at <work>/0.1.16/home/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs:2:5:|index out of bounds: the len is 2 but the index is 2|
+usage: rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--lock-limit <seconds>] [--api [--host <name>]]
+       rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api] [--host <name>]] [--analysis-limit <seconds>] [--lock-limit <seconds>]
+       rusterpret playground [--port <port>] [--preview-port <port> | --one-address] [--sessions <number>] [--idle <seconds>] [--lifetime <seconds>] [--call-limit <seconds>] [--host <name>] [--machine <program> --kernel <file> --image <file> [--memory <MiB>] [--processors <number>]]
+0.1.17 (): HTTP/1.1 500 Internal Server Error; the body names the cargo home; the log names the cargo home
+  body: rusterpret: runtime error in `run`: panicked at <work>/0.1.17/home/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs:2:5:|index out of bounds: the len is 2 but the index is 2|
+0.1.18 (rusterpret 0.1.18): HTTP/1.1 500 Internal Server Error; the body names the cargo home; the log names the cargo home
+  body: rusterpret: runtime error in `run`: panicked at <work>/0.1.18/home/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs:2:5:|index out of bounds: the len is 2 but the index is 2|
+0.1.19 (rusterpret 0.1.19): HTTP/1.1 500 Internal Server Error; the body names the cargo home; the log names the cargo home
+  body: rusterpret: runtime error in `run`: panicked at <work>/0.1.19/home/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs:2:5:|index out of bounds: the len is 2 but the index is 2|
+0.1.20 (rusterpret 0.1.20): HTTP/1.1 500 Internal Server Error; the body names the cargo home; the log names the cargo home
+  body: rusterpret: runtime error in `run`: panicked at <work>/0.1.20/home/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs:2:5:|index out of bounds: the len is 2 but the index is 2|
+0.1.21 (rusterpret 0.1.21): HTTP/1.1 500 Internal Server Error; the body names the cargo home; the log names the cargo home
+  body: rusterpret: runtime error in `run`: panicked at <work>/0.1.21/home/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs:2:5:|index out of bounds: the len is 2 but the index is 2|
+0.1.22 (rusterpret 0.1.22): HTTP/1.1 500 Internal Server Error; the body names the cargo home; the log names the cargo home
+  body: rusterpret: runtime error in `run`: panicked at <work>/0.1.22/home/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs:2:5:|index out of bounds: the len is 2 but the index is 2|
+candidate (rusterpret 0.1.22): HTTP/1.1 500 Internal Server Error; the body does not name it; the log does not name it
+  body: rusterpret: runtime error in `run`: panicked at <cargo-home>/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs:2:5:|index out of bounds: the len is 2 but the index is 2|

@@ -1,0 +1,11 @@
+The commands of the README on the final code of 0.1.23, 2026-12-19
+
+chain023.sh ran them on the release build of 873a999 (binary of 2,528,600 bytes), in a worktree of its
+own, on the ports 25426 and 25427, after the pass of measure.py had ended. The scripts are those of
+0.1.19 with other paths and ports; the scripts they call (readme-*.sh, readme-*.py) are in
+../../2026-12-16-0.1.19/readme/. Every output agrees with the one of the run for 0.1.22 but for paths,
+ports, times, the version, the size of the binary, and the new header X-Rusterpret-Error-Kind in three
+answers and lines of the log. The project of the first crate prepared its dependencies in 503 ms at its
+first start; the README carries that number. The first start of the installed command with an empty
+cache folder took 17.6 s until the address was printed. `<tmp>` stands for the temporary folder of the
+run. mcp-publisher was not run here.
