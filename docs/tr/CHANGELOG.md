@@ -10,6 +10,31 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
+## 0.1.22 (2026-12-17)
+
+0.1.22'nin konusu workspace'ler. `Cargo.toml` dosyası kendi paketinin yanında üyeler adlandıran bir proje şimdiye kadar 501 yanıtını veriyordu. Önce böyle 41 projeden oluşan bir matris `cargo run` yanına kondu; kurulu 0.1.21 ile ve yalnızca bu reddin kapatıldığı bir derlemeyle: hiçbir proje `cargo run` çıktısından başka bir değerle yanıt vermedi, bir kalıpla adlandırılan üyeler `cargo run` çalışırken 500 yanıtını verdi ve bir biçim `cargo run` başarısız olurken yanıt verdi. Ret kalktı, kalıplar izleniyor ve artık 49 proje olan matris testlerin bir parçası. 0.1.22, 0.1.21 üzerine, Linux'ta (`x86_64-unknown-linux-gnu`, Ubuntu 26.04) geliştirilir ve test edilir.
+
+### Workspace'ler
+
+- **Üyeleri olan bir workspace çalışır.** Sayfa, eskisi gibi, workspace'in kökündeki pakettir ve üyeleri her yol bağımlılığı gibi yerel kütüphanelerdir: sayfa onları kullanır, birindeki değişiklik sonraki istekte yeni sonucu verir ve lockfile, kimsenin kullanmadığı üye de dahil her üyeyle birlikte, `cargo run` tarafından yazılanın aynısıdır. Bir yol bağımlılığının yanındaki boş bir `[workspace]`, yani o kütüphaneyi kendiliğinden üye yapan biçim de reddediliyordu; artık çalışır.
+- **Bir workspace'in üyelerine verdikleri, cargo nasıl alıyorsa öyle alınır:** sürüm ve sürüm yılıyla (edition) `[workspace.package]`; bir yolla, feature'larla ve isteğe bağlı olarak alınan, dev ve build bağımlılıklarında da geçerli `[workspace.dependencies]`; isteyen üyeler ve sayfa için `[workspace.lints]`; `[workspace.metadata]`; kökün profilleri ve `resolver` ayarı, tek bir paket için profil de dahil. Bir üyenin manifestindeki profile, cargo'da olduğu gibi, bakılmaz.
+- **Kimsenin kullanmadığı bir üye yoldan çekilir.** İstediği hiçbir feature, sayfayla paylaştığı bir üyeye ulaşmaz; resolver 1, 2 ve 3 ile. Build script'i ve prosedürel makrosu hiçbir yerde çalışmaz; bunu, böyle bir script'in bırakacağı bir işaretle bir test güvence altına alır. Kaynağı okunmaz; bu yüzden derlenmeyen bir kaynak hiçbir şeyi durdurmaz. Sayfanın kullandığı ve build script'i olan bir üye, her yerel kütüphane gibi, 501 ve adıyla reddedilir.
+- **Bir kalıpla üyeler.** `members = ["crates/*"]`; `*`, `?` ve köşeli ayraç içindeki bir kümeyle, yolun herhangi bir bölümünde izlenir ve `exclude`, cargo'daki gibi klasörleri dışarıda bırakır. Bir testte 18 kalıp `cargo run` yanında durur: noktayla başlayan bir ad bulunur, `[!ab]` dışlar ama `[^ab]` dışlamaz, bir dosyaya rastlayan kalıp ondan üye almaz ve hiçbir şeye rastlamayan kalıp cargo nasıl başarısız oluyorsa öyle başarısız olur. `**` içeren bir kalıp 501 ile reddedilir; 256'dan fazla klasöre rastlayan ya da uğruna 4096'dan fazla klasör girdisi okunacak olan kalıp da öyle.
+- **Bir kalıbın altındaki klasör izlenir.** Oraya gelen bir klasör, manifestini sonradan alan bir klasör ve giden bir klasör, yeniden başlatma olmadan ve daha önce okunmuş hiçbir dosya değişmeden, sonraki istekte workspace'i değiştirir; lockfile bunu izler. Aynısı, bir ajanın arayüzün `write` işlemiyle yazdığı bir üye için de geçerlidir.
+- **Bir üye, manifesti okunmadan önce bir yol bağımlılığının denetimlerinden geçer:** bir bağlantı üzerinden ya da sunulan klasörün dışında ulaşılan bir üye ile manifesti olağan bir dosya olmayan bir üye 501 ile reddedilir; arayüz açıkken noktayla başlayan bir adın altındaki üye de reddedilir. `.m/*` altındaki bir üyenin manifesti yerindeki adlandırılmış bir boru, arayüz açıkken hemen 501 ile yanıtlanır. `exclude` ile adlandırılan bir klasör, cargo'da olduğu gibi, ne denetlenir ne okunur: manifesti yerindeki adlandırılmış bir boru hiçbir şeyi durdurmaz.
+
+### `cargo run` komutunun sayfayı çalıştırmadığı yerler
+
+- **Kökteki paketi içermeyen `default-members` 501 ile reddedilir.** Böyle bir klasörde `cargo run` varsayılan üyeler arasında bir ikili arar ve sayfayı almaz; deneme derlemesi orada sayfayla birlikte 200 yanıtını veriyordu. Aynısı, kökün yanında kendi ikilisi olan bir varsayılan üye için de geçerlidir; orada `cargo run` hangi ikiliyi çalıştıracağını bilemez. Gerekçe `default-members` ile `cargo run -p` komutunu adlandırır.
+- **Workspace'in biçimi yüzünden verilen bir ret lockfile yazmaz.** Denetleyen ajan Mac'te, 0.1.21'in sonradan reddettiği bir projenin başlangıcında `Cargo.lock` yazdığını buldu; oysa `cargo run` orada bir tane yazmadan önce başarısız olur. Kökünde paket olmayan bir workspace, yukarıdaki iki `default-members` biçimi ve `**` içeren bir kalıp için ret artık lockfile'dan önce gelir; bunu bir test güvence altına alır.
+- **Sunulan klasörün üstteki bir workspace'in üyesi olması reddedilmeye devam eder;** arayüz kapalıyken artık bu gerekçeyle: böyle bir projenin lockfile'ı, profilleri ve `[patch]` tablosu sunulan klasörün dışındadır. Ne sunulan klasöre ne de üstüne bir şey yazılır.
+
+### 0.1.22'de henüz desteklenmeyenler
+
+- Kökünde paket olmayan bir workspace, sunulan klasörün üstteki bir workspace'in üyesi olması, sayfayı dışarıda bırakan `default-members`, `**` içeren ya da 256'dan fazla klasöre rastlayan bir üye kalıbı.
+- Bir bağlantı üzerinden, sunulan klasörün dışında ya da arayüz açıkken noktayla başlayan bir adın altında bulunan bir üye.
+- `[patch]` ve `[replace]`, build script'i ya da prosedürel makrosu olan bağımlılıklar, `links` ve 0.1.21'in bunların ötesinde saydıkları.
+
 ## 0.1.21 (2026-12-17)
 
 0.1.21, birbirine bağımlı birkaç crate'ten oluşan projelerle ilgilidir. Herhangi bir şey

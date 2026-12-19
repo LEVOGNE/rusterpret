@@ -10,6 +10,31 @@ Messwerte gehören in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.22 (2026-12-17)
+
+In 0.1.22 geht es um Workspaces. Ein Projekt, dessen `Cargo.toml` neben seinem Paket Mitglieder nennt, antwortete bisher mit 501. Zuerst wurde eine Matrix aus 41 solchen Projekten neben `cargo run` gelegt, mit dem installierten 0.1.21 und mit einem Build, in dem diese eine Ablehnung abgeschaltet war: Kein Projekt antwortete mit einem anderen Wert, als `cargo run` ausgab, Mitglieder, die ein Muster nennt, antworteten mit 500, wo `cargo run` läuft, und eine Form antwortete, wo `cargo run` scheitert. Die Ablehnung ist weg, den Mustern wird gefolgt, und die Matrix, inzwischen 49 Projekte, ist Teil der Tests. 0.1.22 wird auf Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04) entwickelt und getestet, auf der Grundlage von 0.1.21.
+
+### Workspaces
+
+- **Ein Workspace mit Mitgliedern läuft.** Die Seite ist wie bisher das Paket an der Wurzel des Workspace, und seine Mitglieder sind lokale Bibliotheken wie jede Pfadabhängigkeit: Die Seite nutzt sie, die Änderung eines Mitglieds gibt bei der nächsten Anfrage das neue Ergebnis, und das Lockfile ist das, das `cargo run` schreibt, mit jedem Mitglied darin, auch einem, das niemand nutzt. Ein leeres `[workspace]` neben einer Pfadabhängigkeit, das diese Bibliothek von selbst zum Mitglied macht, wurde ebenfalls abgelehnt und läuft jetzt.
+- **Was ein Workspace seinen Mitgliedern gibt, wird übernommen, wie cargo es übernimmt:** `[workspace.package]` mit Version und Edition, `[workspace.dependencies]` mit einem Pfad, mit Features und als optional übernommen, in dev- und build-dependencies, `[workspace.lints]` für die Mitglieder, die danach fragen, und für die Seite, `[workspace.metadata]`, die Profile und der `resolver` der Wurzel, auch ein Profil für ein einzelnes Paket. Ein Profil im Manifest eines Mitglieds wird nicht angesehen, wie bei cargo.
+- **Ein Mitglied, das niemand nutzt, bleibt aus dem Weg.** Kein Feature, das es verlangt, erreicht ein Mitglied, das es mit der Seite teilt, mit dem Resolver 1, 2 und 3. Sein Build-Skript und sein prozedurales Makro laufen nirgends, was ein Test mit einer Marke festhält, die ein solches Skript hinterließe, und seine Quelle wird nicht gelesen, sodass eine, die nicht kompiliert, nichts aufhält. Ein Mitglied, das die Seite nutzt und das ein Build-Skript hat, wird mit 501 und seinem Namen abgelehnt, wie jede lokale Bibliothek.
+- **Mitglieder über ein Muster.** `members = ["crates/*"]` wird mit `*`, `?` und einer Menge in eckigen Klammern gefolgt, in jedem Teil des Pfads, und `exclude` nimmt Ordner heraus wie bei cargo. 18 Muster liegen in einem Test neben `cargo run`: Ein Name, der mit einem Punkt beginnt, wird getroffen, `[!ab]` schließt aus und `[^ab]` nicht, ein Muster, das eine Datei trifft, nimmt daraus kein Mitglied, und eines, das nichts trifft, scheitert, wie cargo scheitert. Ein Muster mit `**` wird mit 501 abgelehnt, ebenso eines, das mehr als 256 Ordner trifft oder für das mehr als 4096 Einträge von Ordnern gelesen würden.
+- **Der Ordner unter einem Muster wird beobachtet.** Ein Ordner, der dort ankommt, einer, der sein Manifest später erhält, und einer, der geht, ändern den Workspace bei der nächsten Anfrage, ohne Neustart und ohne Änderung einer Datei, die vorher gelesen wurde; das Lockfile folgt. Dasselbe gilt für ein Mitglied, das ein Agent über `write` der Schnittstelle schreibt.
+- **Ein Mitglied besteht die Prüfungen einer Pfadabhängigkeit, bevor sein Manifest gelesen wird:** Eines, das über einen Link oder außerhalb des ausgelieferten Ordners erreicht wird, und eines, dessen Manifest keine reguläre Datei ist, werden mit 501 abgelehnt, und bei eingeschalteter Schnittstelle auch eines unter einem Namen, der mit einem Punkt beginnt. Eine benannte Pipe als Manifest eines Mitglieds unter `.m/*` wird bei eingeschalteter Schnittstelle sofort mit 501 beantwortet. Ein Ordner, den `exclude` nennt, wird weder geprüft noch gelesen, wie bei cargo: Eine benannte Pipe als sein Manifest hält nichts auf.
+
+### Wo `cargo run` die Seite nicht ausführt
+
+- **`default-members` ohne das Paket an der Wurzel wird mit 501 abgelehnt.** `cargo run` sucht in einem solchen Ordner unter den Standardmitgliedern nach einem Binary und nimmt die Seite nicht; der Probe-Build antwortete dort mit 200 und der Seite. Dasselbe gilt für ein Standardmitglied mit eigenem Binary neben der Wurzel, wo `cargo run` nicht sagen kann, welches Binary laufen soll. Der Grund nennt `default-members` und `cargo run -p`.
+- **Eine Ablehnung wegen der Form des Workspace schreibt kein Lockfile.** Der prüfende Agent fand auf dem Mac, dass 0.1.21 beim Start eines Projekts, das es dann ablehnte, `Cargo.lock` schrieb, wo `cargo run` scheitert, bevor es eines schreibt. Für einen Workspace ohne Paket an der Wurzel, für die beiden Formen von `default-members` oben und für ein Muster mit `**` kommt die Ablehnung jetzt vor dem Lockfile, was ein Test festhält.
+- **Der ausgelieferte Ordner als Mitglied eines Workspace darüber bleibt abgelehnt,** bei ausgeschalteter Schnittstelle jetzt mit diesem Grund: Lockfile, Profile und `[patch]` eines solchen Projekts liegen außerhalb des ausgelieferten Ordners. Geschrieben wird nichts, weder im ausgelieferten Ordner noch darüber.
+
+### In 0.1.22 noch nicht unterstützt
+
+- Ein Workspace ohne Paket an der Wurzel, der ausgelieferte Ordner als Mitglied eines Workspace darüber, `default-members`, die die Seite auslassen, ein Muster für Mitglieder mit `**` oder mit mehr als 256 Ordnern.
+- Ein Mitglied über einen Link, außerhalb des ausgelieferten Ordners oder, bei eingeschalteter Schnittstelle, unter einem Namen, der mit einem Punkt beginnt.
+- `[patch]` und `[replace]`, Abhängigkeiten mit einem Build-Skript oder einem prozeduralen Makro, `links`, und was 0.1.21 darüber hinaus aufführt.
+
 ## 0.1.21 (2026-12-17)
 
 0.1.21 handelt von Projekten aus mehreren Crates, die voneinander abhängen. Bevor etwas geändert

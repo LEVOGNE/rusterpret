@@ -11,6 +11,31 @@ Les mesures ont leur place dans [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.22 (2026-12-17)
+
+La 0.1.22 porte sur les workspaces. Un projet dont le `Cargo.toml` nomme des membres à côté de son paquet répondait 501 jusqu'ici. Une matrice de 41 projets de ce genre a d'abord été posée à côté de `cargo run`, avec la 0.1.21 installée et avec une compilation où ce seul refus était désactivé : aucun projet n'a répondu par une autre valeur que celle affichée par `cargo run`, les membres nommés par un motif ont répondu 500 là où `cargo run` tourne, et une forme a répondu là où `cargo run` échoue. Le refus a disparu, les motifs sont suivis, et la matrice, 49 projets désormais, fait partie des tests. La 0.1.22 est développée et testée sous Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04), sur la base de la 0.1.21.
+
+### Workspaces
+
+- **Un workspace avec des membres tourne.** La page est, comme avant, le paquet à la racine du workspace, et ses membres sont des bibliothèques locales comme toute dépendance de chemin : la page les utilise, un changement dans l'un donne le nouveau résultat à la requête suivante, et le lockfile est celui qu'écrit `cargo run`, avec chaque membre dedans, même un membre que personne n'utilise. Un `[workspace]` vide à côté d'une dépendance de chemin, qui fait de lui-même de cette bibliothèque un membre, était refusé lui aussi et tourne maintenant.
+- **Ce qu'un workspace donne à ses membres est pris comme cargo le prend :** `[workspace.package]` avec version et édition, `[workspace.dependencies]` avec un chemin, avec des features et prise comme optionnelle, dans les dev et build dependencies, `[workspace.lints]` pour les membres qui les demandent et pour la page, `[workspace.metadata]`, les profils et le `resolver` de la racine, y compris un profil pour un seul paquet. Un profil dans le manifeste d'un membre n'est pas regardé, comme avec cargo.
+- **Un membre que personne n'utilise ne gêne pas.** Aucune feature qu'il demande n'atteint un membre qu'il partage avec la page, avec le resolver 1, 2 et 3. Son script de build et sa macro procédurale ne tournent nulle part, ce qu'un test tient avec une marque qu'un tel script laisserait, et sa source n'est pas lue, si bien qu'une source qui ne compile pas n'arrête rien. Un membre que la page utilise et qui a un script de build est refusé avec 501 et son nom, comme toute bibliothèque locale.
+- **Des membres par un motif.** `members = ["crates/*"]` est suivi avec `*`, `?` et un ensemble entre crochets, dans n'importe quelle partie du chemin, et `exclude` retire des dossiers comme avec cargo. 18 motifs sont posés à côté de `cargo run` dans un test : un nom qui commence par un point est rencontré, `[!ab]` exclut et `[^ab]` non, un motif qui rencontre un fichier n'en tire aucun membre, et un motif qui ne rencontre rien échoue comme cargo échoue. Un motif avec `**` est refusé avec 501, de même qu'un motif qui rencontre plus de 256 dossiers ou pour lequel plus de 4096 entrées de dossiers seraient lues.
+- **Le dossier sous un motif est surveillé.** Un dossier qui y arrive, un dossier qui reçoit son manifeste plus tard et un dossier qui s'en va changent le workspace à la requête suivante, sans redémarrage et sans changement d'un fichier lu auparavant ; le lockfile suit. Il en va de même pour un membre qu'un agent écrit par `write` de l'interface.
+- **Un membre passe les vérifications d'une dépendance de chemin avant que son manifeste soit lu :** un membre atteint par un lien ou hors du dossier servi et un membre dont le manifeste n'est pas un fichier ordinaire sont refusés avec 501, et, quand l'interface est active, aussi un membre sous un nom qui commence par un point. Un tube nommé à la place du manifeste d'un membre sous `.m/*` reçoit 501 aussitôt avec l'interface active. Un dossier que `exclude` nomme n'est ni vérifié ni lu, comme avec cargo : un tube nommé à la place de son manifeste n'arrête rien.
+
+### Là où `cargo run` n'exécute pas la page
+
+- **`default-members` sans le paquet de la racine est refusé avec 501.** `cargo run` dans un tel dossier cherche un binaire parmi les membres par défaut et ne prend pas la page ; la compilation de sonde y répondait 200 avec la page. Il en va de même pour un membre par défaut avec son propre binaire à côté de la racine, où `cargo run` ne peut pas dire quel binaire lancer. La raison nomme `default-members` et `cargo run -p`.
+- **Un refus dû à la forme du workspace n'écrit aucun lockfile.** L'agent de vérification a trouvé sur le Mac que la 0.1.21 écrivait `Cargo.lock` au démarrage d'un projet qu'elle refusait ensuite, là où `cargo run` échoue avant d'en écrire un. Pour un workspace sans paquet à sa racine, pour les deux formes de `default-members` ci-dessus et pour un motif avec `**`, le refus vient maintenant avant le lockfile, ce qu'un test tient.
+- **Le dossier servi comme membre d'un workspace au-dessus reste refusé,** désormais avec cette raison quand l'interface est éteinte : le lockfile, les profils et `[patch]` d'un tel projet se trouvent hors du dossier servi. Rien n'est écrit, ni dans le dossier servi ni au-dessus.
+
+### Pas encore pris en charge dans la 0.1.22
+
+- Un workspace sans paquet à sa racine, le dossier servi comme membre d'un workspace au-dessus, des `default-members` qui laissent la page de côté, un motif de membres avec `**` ou avec plus de 256 dossiers.
+- Un membre atteint par un lien, hors du dossier servi ou, quand l'interface est active, sous un nom qui commence par un point.
+- `[patch]` et `[replace]`, les dépendances avec un script de build ou une macro procédurale, `links`, et ce que la 0.1.21 énumère au-delà.
+
 ## 0.1.21 (2026-12-17)
 
 La 0.1.21 porte sur les projets de plusieurs crates qui dépendent les uns des autres. Avant tout

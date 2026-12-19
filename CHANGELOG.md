@@ -10,6 +10,31 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.22 (2026-12-17)
+
+0.1.22 is about workspaces. A project whose `Cargo.toml` names members beside its package answered 501 until now. A matrix of 41 such projects was laid beside `cargo run` first, with the installed 0.1.21 and with a build in which that one refusal was switched off: no project answered with another value than `cargo run` printed, members named by a pattern answered 500 where `cargo run` runs, and one form answered where `cargo run` fails. The refusal is gone, the patterns are followed, and the matrix, 49 projects by now, is part of the tests. 0.1.22 is developed and tested on Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04), on top of 0.1.21.
+
+### Workspaces
+
+- **A workspace with members runs.** The page is the package at the root of the workspace, as before, and its members are local libraries like any path dependency: the page uses them, a change of one gives the new result at the next request, and the lockfile is the one `cargo run` writes, with every member in it, also one nobody uses. An empty `[workspace]` beside a path dependency, which makes that library a member by itself, was refused as well and runs now.
+- **What a workspace gives its members is taken as cargo takes it:** `[workspace.package]` with version and edition, `[workspace.dependencies]` with a path, with features and taken as optional, in dev and build dependencies, `[workspace.lints]` for the members that ask for them and for the page, `[workspace.metadata]`, the profiles and the `resolver` of the root, also a profile for one package. A profile in the manifest of a member is not looked at, as with cargo.
+- **A member nobody uses stays out of the way.** No feature it asks for reaches a member it shares with the page, with the resolver 1, 2 and 3. Its build script and its procedural macro run nowhere, which a test holds with a mark such a script would leave, and its source is not read, so one that does not compile stops nothing. A member the page uses and that has a build script is refused with 501 and its name, as any local library.
+- **Members by a pattern.** `members = ["crates/*"]` is followed with `*`, `?` and a set in brackets, in any part of the path, and `exclude` takes folders out as with cargo. 18 patterns are laid beside `cargo run` in a test: a name that starts with a dot is met, `[!ab]` leaves out and `[^ab]` does not, a pattern that meets a file takes no member from it, and one that meets nothing fails as cargo fails. A pattern with `**` is refused with 501, and so is one that meets more than 256 folders or for which more than 4096 entries of folders would be read.
+- **The folder below a pattern is watched.** A folder that arrives there, one that gets its manifest later and one that goes change the workspace at the next request, without a restart and without a change of any file that was read before; the lockfile follows. The same holds for a member an agent writes through `write` of the interface.
+- **A member passes the checks of a path dependency before its manifest is read:** one reached through a link or outside the served folder and one whose manifest is no regular file are refused with 501, and while the interface is on also one below a name that starts with a dot. A named pipe as the manifest of a member below `.m/*` is answered with 501 at once with the interface on. A folder that `exclude` names is neither checked nor read, as with cargo: a named pipe as its manifest stops nothing.
+
+### Where `cargo run` does not run the page
+
+- **`default-members` without the package at the root is refused with 501.** `cargo run` in such a folder looks for a binary among the default members and does not take the page; the probe build answered 200 with the page there. The same holds for a default member with a binary of its own beside the root, where `cargo run` cannot tell which binary to run. The reason names `default-members` and `cargo run -p`.
+- **A refusal for the shape of the workspace writes no lockfile.** The checking agent found on the Mac that 0.1.21 wrote `Cargo.lock` at the start of a project it then refused, where `cargo run` fails before it writes one. For a workspace without a package at its root, for the two forms of `default-members` above and for a pattern with `**` the refusal comes before the lockfile now, which a test holds.
+- **The served folder as a member of a workspace above it stays refused,** now with that reason where the interface is off: the lockfile, the profiles and `[patch]` of such a project lie outside the served folder. Nothing is written, neither in the served folder nor above it.
+
+### Not supported yet in 0.1.22
+
+- A workspace without a package at its root, the served folder as a member of a workspace above it, `default-members` that leave the page out, a pattern for members with `**` or with more than 256 folders.
+- A member through a link, outside the served folder or, while the interface is on, below a name that starts with a dot.
+- `[patch]` and `[replace]`, dependencies with a build script or a procedural macro, `links`, and what 0.1.21 lists beyond that.
+
 ## 0.1.21 (2026-12-17)
 
 0.1.21 is about projects of several crates that depend on each other. A matrix of 37 such projects

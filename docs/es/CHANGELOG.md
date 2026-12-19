@@ -11,6 +11,31 @@ Las mediciones van en [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.22 (2026-12-17)
+
+La 0.1.22 trata de los workspaces. Un proyecto cuyo `Cargo.toml` nombra miembros junto a su paquete respondía 501 hasta ahora. Primero se puso una matriz de 41 proyectos así junto a `cargo run`, con la 0.1.21 instalada y con una compilación en la que ese único rechazo estaba desactivado: ningún proyecto respondió con otro valor que el que imprimió `cargo run`, los miembros nombrados por un patrón respondieron 500 donde `cargo run` funciona, y una forma respondió donde `cargo run` falla. El rechazo ha desaparecido, los patrones se siguen, y la matriz, ya de 49 proyectos, forma parte de las pruebas. La 0.1.22 se desarrolla y se prueba en Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04), sobre la 0.1.21.
+
+### Workspaces
+
+- **Un workspace con miembros funciona.** La página es, como antes, el paquete de la raíz del workspace, y sus miembros son bibliotecas locales como cualquier dependencia de ruta: la página los usa, un cambio en uno da el resultado nuevo en la siguiente petición, y el lockfile es el que escribe `cargo run`, con todos los miembros dentro, también uno que nadie usa. Un `[workspace]` vacío junto a una dependencia de ruta, que convierte por sí solo esa biblioteca en miembro, también se rechazaba y ahora funciona.
+- **Lo que un workspace da a sus miembros se toma como lo toma cargo:** `[workspace.package]` con versión y edición, `[workspace.dependencies]` con una ruta, con features y tomada como opcional, en dev y build dependencies, `[workspace.lints]` para los miembros que los piden y para la página, `[workspace.metadata]`, los perfiles y el `resolver` de la raíz, también un perfil para un solo paquete. Un perfil en el manifiesto de un miembro no se mira, como en cargo.
+- **Un miembro que nadie usa no estorba.** Ninguna feature que pida llega a un miembro que comparte con la página, con el resolver 1, 2 y 3. Su script de compilación y su macro procedimental no se ejecutan en ninguna parte, lo que una prueba sostiene con una marca que tal script dejaría, y su fuente no se lee, de modo que una que no compila no detiene nada. Un miembro que la página usa y que tiene un script de compilación se rechaza con 501 y su nombre, como cualquier biblioteca local.
+- **Miembros por un patrón.** `members = ["crates/*"]` se sigue con `*`, `?` y un conjunto entre corchetes, en cualquier parte de la ruta, y `exclude` saca carpetas como en cargo. 18 patrones están junto a `cargo run` en una prueba: un nombre que empieza por un punto se encuentra, `[!ab]` excluye y `[^ab]` no, un patrón que encuentra un archivo no toma de él ningún miembro, y uno que no encuentra nada falla como falla cargo. Un patrón con `**` se rechaza con 501, y también uno que encuentra más de 256 carpetas o para el que se leerían más de 4096 entradas de carpetas.
+- **La carpeta bajo un patrón se vigila.** Una carpeta que llega allí, una que recibe su manifiesto más tarde y una que se va cambian el workspace en la siguiente petición, sin reiniciar y sin cambiar ningún archivo leído antes; el lockfile lo sigue. Lo mismo vale para un miembro que un agente escribe con `write` de la interfaz.
+- **Un miembro pasa las comprobaciones de una dependencia de ruta antes de que se lea su manifiesto:** uno alcanzado por un enlace o fuera de la carpeta servida y uno cuyo manifiesto no es un archivo regular se rechazan con 501, y con la interfaz activa también uno bajo un nombre que empieza por un punto. Una tubería con nombre como manifiesto de un miembro bajo `.m/*` se responde con 501 enseguida con la interfaz activa. Una carpeta que `exclude` nombra ni se comprueba ni se lee, como en cargo: una tubería con nombre como su manifiesto no detiene nada.
+
+### Donde `cargo run` no ejecuta la página
+
+- **`default-members` sin el paquete de la raíz se rechaza con 501.** `cargo run` en una carpeta así busca un binario entre los miembros por defecto y no toma la página; la compilación de sondeo respondía allí 200 con la página. Lo mismo vale para un miembro por defecto con binario propio junto a la raíz, donde `cargo run` no puede saber qué binario ejecutar. El motivo nombra `default-members` y `cargo run -p`.
+- **Un rechazo por la forma del workspace no escribe ningún lockfile.** El agente de comprobación halló en el Mac que la 0.1.21 escribía `Cargo.lock` al arrancar un proyecto que luego rechazaba, donde `cargo run` falla antes de escribir uno. Para un workspace sin paquete en su raíz, para las dos formas de `default-members` de arriba y para un patrón con `**`, el rechazo llega ahora antes del lockfile, lo que sostiene una prueba.
+- **La carpeta servida como miembro de un workspace superior sigue rechazada,** ahora con ese motivo cuando la interfaz está apagada: el lockfile, los perfiles y `[patch]` de un proyecto así están fuera de la carpeta servida. No se escribe nada, ni en la carpeta servida ni por encima.
+
+### Aún no admitido en la 0.1.22
+
+- Un workspace sin paquete en su raíz, la carpeta servida como miembro de un workspace superior, `default-members` que dejan fuera la página, un patrón para miembros con `**` o con más de 256 carpetas.
+- Un miembro a través de un enlace, fuera de la carpeta servida o, con la interfaz activa, bajo un nombre que empieza por un punto.
+- `[patch]` y `[replace]`, dependencias con un script de compilación o una macro procedimental, `links`, y lo que la 0.1.21 enumera más allá de eso.
+
 ## 0.1.21 (2026-12-17)
 
 La 0.1.21 trata de proyectos de varios crates que dependen unos de otros. Antes de cambiar nada se
