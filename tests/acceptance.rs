@@ -2281,6 +2281,7 @@ impl Process {
         let work = live.directory.join("native");
         let binary = Self::built(&file, source, Self::MAIN, &work);
         let mut silent = Vec::new();
+        let toolchain = Mistaken::outside().swap_remove(0);
         for x in cases {
             let (code, native) = Self::ran(&binary, &work, x);
             let reply = live.api(
@@ -2311,8 +2312,8 @@ impl Process {
             }
             assert_eq!(
                 Self::told(answer.get("printed").text()),
-                Self::heard(&native),
-                "x={x}"
+                Self::heard(&native).replace(&toolchain, "<toolchain>"),
+                "x={x}: behind the interface the output names the toolchain by its placeholder"
             );
             if native.is_empty() {
                 silent.push(x);

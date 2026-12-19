@@ -17,7 +17,7 @@ class Mutations:
         ("pow is no overflow", '("num::imp::overflow_panic::pow", "overflow")', '("num::imp::overflow_panic::pow", "panic")', "an_error_of_a_page"),
         ("a resumed panic gets a place", "                        located: !resumed,", "                        located: true,", "an_error_of_a_page"),
         ("the place is given also where it is not known natively", "        placed.filter(|_| self.stood.located)", "        placed", "an_error_of_a_page"),
-        ("the payload is read for every panic", ".filter(|_| silent && located);", ".filter(|_| silent);", "an_error_of_a_page"),
+        ("the payload is read for every panic", "(said, stood, silent && located)", "(said, stood, true)", "an_error_of_a_page"),
         ("a file outside keeps its path in the member", "            false => self.placed(file),", "            false => file.to_owned(),", "an_error_of_a_page"),
         ("no call is noted in a frame", "                    self.frames[current].at = pc as u32;\n", "", "an_error_of_a_page"),
         ("behind the interface the body keeps the path", "            true => Control { server: self }.hidden(&text),", "            true => text,", "an_error_in_a_local_library"),

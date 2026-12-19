@@ -1182,9 +1182,16 @@ Aufrufe: von einer längeren Kette die 24 innersten und die 8 äußersten, mit `
 mit einem Platzhalter genannt, wie in `diagnostics`. Bei einer abgelehnten Seite ist `message` der
 Text des Bodys und nichts darüber hinaus. Der Body und die anderen Header sind, was sie in 0.1.22
 waren. Ein Fehler des Interpreters selbst trägt kein `error`; sein Status, sein Header und sein Body
-sagen es. Eine Operation, die selbst abgelehnt wird, etwa `read` für einen Pfad außerhalb des
-Ordners, antwortet wie bisher mit einem eigenen HTTP-Status und einem Objekt `error` aus `kind` und
-`message`: Das ist die Antwort der Operation und kein Glied eines Ergebnisses.
+sagen es. Die Art folgt dem Weg, den die Standardbibliothek genommen hat, nicht der Absicht im
+Quelltext: `map[key]` mit einem fehlenden Schlüssel ist `expect_none`, weil die Bibliothek dort
+`expect` aufruft. Solange die Schnittstelle eingeschaltet ist, nennen der Body eines
+Laufzeitfehlers, `printed` und das Log eine Datei außerhalb des bedienten Ordners mit denselben
+Platzhaltern, seit 0.1.23; davor nannten sie den ganzen Pfad eines Crates im Cargo-Home. Das gilt
+für jeden Text, den eine Seite ausgibt, auch für einen Pfad, den sie selbst druckt. Der Wert, den
+eine Seite zurückgibt, ist der Wert des Programms und wird nicht verändert. Eine Operation, die
+selbst abgelehnt wird, etwa `read` für einen Pfad außerhalb des Ordners, antwortet wie bisher mit
+einem eigenen HTTP-Status und einem Objekt `error` aus `kind` und `message`: Das ist die Antwort der
+Operation und kein Glied eines Ergebnisses.
 
 Die Anweisungen des MCP-Servers, der Prompt `new-page` und die Beschreibungen von `describe` und
 `run` sagen, welche Typen die Parameter von `pub fn run` und `pub fn post` haben dürfen, mit den
