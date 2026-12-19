@@ -21,7 +21,7 @@ Verdict: not to be released while F1 is open. F2 and F3 are to be corrected with
 | F2 | x=20, x=21: `std::panic::panic_any` | message `Box<dyn Any>` and `owned payload`, the place native Rust names | message `a panic without a message left the page`, no location, an empty chain. `printed` holds the right line |
 | F3 | x=13: `10i32.pow(40)` | kind `overflow` | kind `panic`; message and place agree. All of `core::num::imp::overflow_panic` (pow, strict_*) is missing in `Trace::WAYS` |
 
-61 of 71 cases agree with the native program in kind, message, file, line and column. The other
+64 of 71 cases agree with the native program in kind, message, file, line and column. The other
 differences are no findings: threads are refused with 501 (x=38), a `capacity overflow` of
 `str::repeat` is `expect_none` because the library calls `expect` (x=71), and the body of x=54 comes
 in base64 through the interface because it holds control characters.
