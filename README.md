@@ -1286,6 +1286,11 @@ it to read what you never showed it. So while the interface is on, with `--api` 
   line of the log shows a line of such a file or the name of its package. The kind of the failure
   still tells a program whether a path it chose holds a `Cargo.toml` that cargo can read, one it
   cannot read, or none; this stays, see [A library from crates.io](#a-library-from-cratesio).
+- in a workspace, `members = ["crates/*"]` answers 501 while the interface is on, and so does every
+  pattern with a part that begins with `*`, `?` or a set that holds the dot. Such a pattern meets
+  names that start with a dot, as it does in cargo, and its answer would tell a program whether a
+  file like `.env` is there. Write `members = ["crates/[a-z]*"]`, which runs with and without the
+  interface, or name the members one by one; see [Your own libraries](#your-own-libraries).
 
 Without the interface nothing changes: `rusterpret serve` compiles what you wrote, with the files
 and the environment you gave it, and a running page reaches every file below the folder, also one
@@ -1656,7 +1661,7 @@ English.
 - A project may depend only on crates from crates.io and on its own libraries below its folder,
   without a build script and without a procedural macro. A crate from crates.io may not turn on
   `#![feature]`, because Rusterpret starts cargo with `-Zallow-features=`. A local library reached
-  through a link, a crate from git or from another registry and a workspace without a package at its root are refused. Cargo runs offline: what is not in the cargo home is fetched with
+  through a link, a crate from git or from another registry and a workspace without a package at its root are refused, and while the interface is on also `members = ["crates/*"]`, where `crates/[a-z]*` runs. Cargo runs offline: what is not in the cargo home is fetched with
   `cargo fetch`, by you. A preparation that failed is kept until `Cargo.toml`, `Cargo.lock` or a
   configuration file of cargo changes or the server starts. A server that serves one file reads no
   `Cargo.toml`. With the interface on, the server does not start when the cache folder lies inside

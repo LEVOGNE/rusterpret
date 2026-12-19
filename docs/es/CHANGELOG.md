@@ -80,10 +80,6 @@ Además de los dos puntos de arriba (`default-members` junto a la raíz y el man
   responde igual en ambos casos; y dos afectan al nombre con otras mayúsculas y minúsculas, que solo
   puede mostrar un sistema de archivos que no las distingue.
 
-@MEASURED@
-
-@VERIFICATION@
-
 ### Errores cometidos en la 0.1.22 y lo que enseñaron
 
 - **Un límite se aplicó donde se vigila un archivo y no donde se lee.** Desde la 0.1.19 no se lee

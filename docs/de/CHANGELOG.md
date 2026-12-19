@@ -79,10 +79,6 @@ Neben den beiden Punkten oben (`default-members` neben der Wurzel und das Manife
   cargo antwortet bei beiden gleich; und zwei betreffen den Namen in anderer Groß- und
   Kleinschreibung, den nur ein Dateisystem zeigen kann, das Groß- und Kleinschreibung gleichsetzt.
 
-@MEASURED@
-
-@VERIFICATION@
-
 ### Fehler in 0.1.22 und was sie gelehrt haben
 
 - **Eine Grenze wurde dort angewandt, wo eine Datei beobachtet wird, und nicht dort, wo sie gelesen

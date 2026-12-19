@@ -81,10 +81,6 @@ Outre les deux points ci-dessus (des `default-members` à côté de la racine et
   pour les deux ; et deux concernent le nom dans une autre casse, que seul un système de fichiers
   qui confond la casse peut montrer.
 
-@MEASURED@
-
-@VERIFICATION@
-
 ### Erreurs de la 0.1.22 et leurs enseignements
 
 - **Une limite a été appliquée là où un fichier est surveillé et non là où il est lu.** Depuis la

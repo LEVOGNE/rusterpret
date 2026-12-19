@@ -78,10 +78,6 @@ Yukarıdaki iki noktanın (kökün yanındaki `default-members` ve fazla büyük
   verir; cargo ikisi için de aynı yanıtı verir. Kalan ikisi, başka bir büyük/küçük harfle yazılmış
   adla ilgilidir; bunu yalnızca büyük ve küçük harfi birleştiren bir dosya sistemi gösterebilir.
 
-@MEASURED@
-
-@VERIFICATION@
-
 ### 0.1.22'deki hatalar ve öğrettikleri
 
 - **Bir sınır, bir dosyanın okunduğu yerde değil, izlendiği yerde uygulandı.** 0.1.19'dan beri
