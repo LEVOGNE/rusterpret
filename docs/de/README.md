@@ -1121,7 +1121,7 @@ Operationen:
 | `write` | legt eine Datei an oder ersetzt sie, aus Text oder aus base64, samt den Ordnern auf dem Weg dorthin | ja |
 | `move` | verschiebt eine Datei oder einen Ordner oder benennt sie um. Nichts wird ersetzt: Der neue Pfad muss frei sein | ja |
 | `remove` | löscht eine einzelne Datei oder einen einzelnen leeren Ordner | ja |
-| `log` | Zeilen des Serverlogs: Vorbereitungen, Anfragen und was Seiten ausgegeben haben | nein |
+| `log` | Zeilen des Serverlogs: Vorbereitungen, Anfragen und was Seiten ausgegeben haben, und bei einer gescheiterten Anfrage ihr `error` | nein |
 
 `run`, `get` und `evaluate` geben zurück, was ein Browser bekommt: `status`, `content_type`, `headers`
 und `body`, dazu in `printed`, was die Seite auf Standardausgabe und Standardfehlerausgabe geschrieben
@@ -1170,7 +1170,7 @@ Stand, wie in `diagnostics`. Für die Seite aus [Ein Wert aus der Adresse](#ein-
 und `x=2000000000`:
 
 ```json
-@@ERROR_JSON@@
+{"version":1,"class":"runtime","kind":"overflow","status":500,"message":"attempt to multiply with overflow","function":"double","location":{"file":"hello.rs","line":2,"column":5},"trace":[{"function":"double","file":"hello.rs","line":2,"column":5},{"function":"run","file":"hello.rs","line":6,"column":27}],"truncated":false,"omitted":0}
 ```
 
 `describe` trägt dasselbe Glied für eine abgelehnte Seite, `evaluate` trägt es ohne Version, und

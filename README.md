@@ -1059,7 +1059,7 @@ There are two ways in, and both offer the same eleven operations:
 | `write` | creates or replaces a file, from text or from base64, and the folders on the way to it | yes |
 | `move` | moves or renames a file or a folder. Nothing is replaced: the new path must be free | yes |
 | `remove` | deletes one file or one empty folder | yes |
-| `log` | lines of the server log: preparations, requests and what pages printed | no |
+| `log` | lines of the server log: preparations, requests and what pages printed, and with a request that failed its `error` | no |
 
 `run`, `get` and `evaluate` return what a browser gets: `status`, `content_type`, `headers` and
 `body`, and in `printed` what the page wrote to standard output and standard error. A page that
@@ -1103,7 +1103,7 @@ of a dependency with its name only. `version` is the prepared state, as in `diag
 page of [A value from the address](#a-value-from-the-address) and `x=2000000000`:
 
 ```json
-@@ERROR_JSON@@
+{"version":1,"class":"runtime","kind":"overflow","status":500,"message":"attempt to multiply with overflow","function":"double","location":{"file":"hello.rs","line":2,"column":5},"trace":[{"function":"double","file":"hello.rs","line":2,"column":5},{"function":"run","file":"hello.rs","line":6,"column":27}],"truncated":false,"omitted":0}
 ```
 
 `describe` carries the same member for a page that was refused, `evaluate` carries it without a

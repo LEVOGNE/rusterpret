@@ -27650,3 +27650,27 @@ fn the_ground_the_tests_stand_on_is_shown_and_not_assumed() {
     );
     fs::remove_dir_all(&work).expect("the folder of the test");
 }
+
+#[test]
+fn the_error_the_readme_shows_is_the_one_the_server_gives() {
+    let page = "fn double(x: i32) -> i32 {\n    x * 2\n}\n\npub fn run(x: i32) -> i32 {\n    if x < 0 { 0 } else { double(x) }\n}\n";
+    let readme = include_str!("../README.md");
+    assert!(readme.contains("fn double(x: i32) -> i32 {\n    x * 2\n}\n"));
+    assert!(readme.contains("    if x < 0 { 0 } else { double(x) }\n"));
+    let shown = readme
+        .lines()
+        .find(|line| line.starts_with("{\"version\":1,\"class\":\"runtime\""))
+        .expect("the example of the member `error` in the README");
+    let live = Live::interface("mistaken-readme", &[("hello.rs", page)]);
+    let ran = Mistaken::asked(
+        &live,
+        &Mistaken::schema("run"),
+        "run",
+        r#"{"page":"/hello","arguments":{"x":2000000000}}"#,
+    );
+    assert_eq!(ran.get("error"), &Parsed::parse(shown));
+    assert_eq!(
+        ran.get("body").text(),
+        "rusterpret: runtime error in `double`: panicked at hello.rs:2:5:\nattempt to multiply with overflow"
+    );
+}

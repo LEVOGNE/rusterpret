@@ -18113,7 +18113,7 @@ impl Control<'_> {
             name: "describe",
             title: "Describe a page",
             summary: concat!(
-                "Prepares the page behind an address as a request would and says what it is: the parameters `run` takes with their Rust types, what it returns, the parameters of `post` when the page takes a form, the files it was built from, the warnings of the compiler, or its diagnostic when it does not compile. The entry points `pub fn run` and `pub fn post` of a page are functions ",
+                "Prepares the page behind an address as a request would and says what it is: the parameters `run` takes with their Rust types, what it returns, the parameters of `post` when the page takes a form, the files it was built from, the warnings of the compiler, or its diagnostic when it does not compile, then also as `error`. The entry points `pub fn run` and `pub fn post` of a page are functions ",
                 entry_rule!(),
                 "."
             ),
@@ -18132,7 +18132,7 @@ impl Control<'_> {
             name: "run",
             title: "Run a page",
             summary: concat!(
-                "Runs the page behind an address with named arguments, exactly as a GET request with these parameters does. With `form` it sends these fields as a form with POST instead, and `pub fn post` of the page answers. Returns the status, the body, the headers, among them `Location`, the text the page printed, and the warnings or the diagnostic of the compiler as data. The entry points `pub fn run` and `pub fn post` of a page are functions ",
+                "Runs the page behind an address with named arguments, exactly as a GET request with these parameters does. With `form` it sends these fields as a form with POST instead, and `pub fn post` of the page answers. Returns the status, the body, the headers, among them `Location`, the text the page printed, the warnings or the diagnostic of the compiler as data, and for a page that failed `error`: the kind of the error, its message, its place and the chain of calls as data. The entry points `pub fn run` and `pub fn post` of a page are functions ",
                 entry_rule!(),
                 "."
             ),
@@ -18198,7 +18198,7 @@ impl Control<'_> {
         Operation {
             name: "log",
             title: "Read the server log",
-            summary: "Lines of the server log: preparations, requests, and what pages printed. Without `after` the newest lines, with `after` the lines that follow that line number. `last` is the number of the newest line.",
+            summary: "Lines of the server log: preparations, requests, and what pages printed, and with the line of a request that failed its `error` as data. Without `after` the newest lines, with `after` the lines that follow that line number. `last` is the number of the newest line.",
             input: r#"{"type":"object","properties":{"after":{"type":"integer","description":"Return only lines with a larger number."},"limit":{"type":"integer","description":"At most this many lines, 200 by default, 1000 at most."}},"additionalProperties":false}"#,
             output: concat!(
                 r#"{"type":"object","properties":{"last":{"type":"integer","description":"Number of the newest line the server has written."},"lines":{"type":"array","items":{"type":"object","properties":{"number":{"type":"integer"},"text":{"type":"string"},"#,

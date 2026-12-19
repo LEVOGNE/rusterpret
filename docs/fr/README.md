@@ -1116,7 +1116,7 @@ deux offrent les mêmes onze opérations :
 | `write` | crée ou remplace un fichier, à partir de texte ou de base64, ainsi que les dossiers qui y mènent | oui |
 | `move` | déplace ou renomme un fichier ou un dossier. Rien n'est remplacé : le nouveau chemin doit être libre | oui |
 | `remove` | supprime un seul fichier ou un seul dossier vide | oui |
-| `log` | des lignes du journal du serveur : préparations, requêtes et ce que les pages ont affiché | non |
+| `log` | des lignes du journal du serveur : préparations, requêtes et ce que les pages ont affiché, et avec une requête qui a échoué son `error` | non |
 
 `run`, `get` et `evaluate` renvoient ce qu'un navigateur reçoit : `status`, `content_type`, `headers`
 et `body`, et dans `printed` ce que la page a écrit sur la sortie standard et sur la sortie d'erreur
@@ -1164,7 +1164,7 @@ l'état préparé, comme dans `diagnostics`. Pour la page de [Une valeur tirée 
 l'adresse](#une-valeur-tirée-de-ladresse) et `x=2000000000` :
 
 ```json
-@@ERROR_JSON@@
+{"version":1,"class":"runtime","kind":"overflow","status":500,"message":"attempt to multiply with overflow","function":"double","location":{"file":"hello.rs","line":2,"column":5},"trace":[{"function":"double","file":"hello.rs","line":2,"column":5},{"function":"run","file":"hello.rs","line":6,"column":27}],"truncated":false,"omitted":0}
 ```
 
 `describe` porte le même membre pour une page refusée, `evaluate` le porte sans version, et `log` le

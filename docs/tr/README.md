@@ -1087,7 +1087,7 @@ mesajlarını veri olarak okumak ve sunucunun log'a yazdıklarını okumak. İki
 | `write` | bir dosyayı metinden ya da base64'ten oluşturur veya yenisiyle değiştirir, ona giden yoldaki klasörleri de oluşturur | evet |
 | `move` | bir dosyayı ya da klasörü taşır veya yeniden adlandırır. Hiçbir şeyin üzerine yazmaz: yeni yol boş olmak zorundadır | evet |
 | `remove` | tek bir dosyayı ya da tek bir boş klasörü siler | evet |
-| `log` | sunucu log'unun satırları: hazırlamalar, istekler ve sayfaların yazdırdıkları | hayır |
+| `log` | sunucu log'unun satırları: hazırlamalar, istekler ve sayfaların yazdırdıkları, başarısız olan bir istekte de onun `error` üyesi | hayır |
 
 `run`, `get` ve `evaluate` bir tarayıcının aldığını döndürür: `status`, `content_type`, `headers` ve
 `body`, ayrıca `printed` içinde sayfanın standart çıktıya ve standart hataya yazdıkları. Derlenmeyen
@@ -1133,7 +1133,7 @@ adıyla gelir. `version`, `diagnostics` içindeki gibi hazırlanmış durumdur. 
 değer](#adresten-gelen-bir-değer) bölümündeki sayfa ve `x=2000000000` için:
 
 ```json
-@@ERROR_JSON@@
+{"version":1,"class":"runtime","kind":"overflow","status":500,"message":"attempt to multiply with overflow","function":"double","location":{"file":"hello.rs","line":2,"column":5},"trace":[{"function":"double","file":"hello.rs","line":2,"column":5},{"function":"run","file":"hello.rs","line":6,"column":27}],"truncated":false,"omitted":0}
 ```
 
 `describe` aynı üyeyi reddedilen bir sayfa için taşır, `evaluate` onu sürüm olmadan taşır, `log` ise

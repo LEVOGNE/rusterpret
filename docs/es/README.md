@@ -1096,7 +1096,7 @@ compilador como datos y leer lo que el servidor anotó en su log. Hay dos vías 
 | `write` | crea o reemplaza un archivo, a partir de texto o de base64, y las carpetas que llevan hasta él | sí |
 | `move` | mueve o renombra un archivo o una carpeta. No se reemplaza nada: la ruta nueva debe estar libre | sí |
 | `remove` | borra un archivo o una carpeta vacía | sí |
-| `log` | líneas del log del servidor: preparaciones, peticiones y lo que imprimieron las páginas | no |
+| `log` | líneas del log del servidor: preparaciones, peticiones y lo que imprimieron las páginas, y con una petición que falló su `error` | no |
 
 `run`, `get` y `evaluate` devuelven lo que recibe un navegador: `status`, `content_type`, `headers` y
 `body`, y en `printed` lo que la página escribió en la salida estándar y en la salida de error
@@ -1143,7 +1143,7 @@ donde estaba, una función de la biblioteca estándar o de una dependencia solo 
 dirección](#un-valor-desde-la-dirección) y `x=2000000000`:
 
 ```json
-@@ERROR_JSON@@
+{"version":1,"class":"runtime","kind":"overflow","status":500,"message":"attempt to multiply with overflow","function":"double","location":{"file":"hello.rs","line":2,"column":5},"trace":[{"function":"double","file":"hello.rs","line":2,"column":5},{"function":"run","file":"hello.rs","line":6,"column":27}],"truncated":false,"omitted":0}
 ```
 
 `describe` lleva el mismo miembro para una página rechazada, `evaluate` lo lleva sin versión, y
