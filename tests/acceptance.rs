@@ -27716,7 +27716,7 @@ fn the_log_carries_the_error_of_a_request_and_evaluate_gives_it_without_a_versio
 impl Mistaken {
     const MANIFEST: &'static str = "[package]\nname = \"faulty-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nmylib = { path = \"mylib\" }\nrusterpret-test-faulty = \"=0.1.0\"\n";
     const MAIN: &'static str = "fn main() {\n    let x = std::env::args().nth(1).and_then(|text| text.parse().ok()).unwrap_or(0);\n    println!(\"{}\", faulty_page::run(x));\n}\n";
-    const PAGE: &'static str = "pub fn run(x: i32) -> i32 {\n    match x {\n        1 => mylib::next(i32::MAX),\n        2 => rusterpret_test_faulty::third(&[1, 2]),\n        3 => rusterpret_test_faulty::each(&[1, 2], |item| item / (x - 3)),\n        4 => {\n            println!(\"at {}\", rusterpret_test_faulty::place());\n            eprintln!(\"and {}\", rusterpret_test_faulty::place());\n            rusterpret_test_faulty::place().len() as i32\n        }\n        5 => {\n            std::io::Write::write_all(&mut std::io::stdout(), &[0xff]).unwrap();\n            std::io::Write::write_all(&mut std::io::stderr(), &[0xfe]).unwrap();\n            rusterpret_test_faulty::third(&[1])\n        }\n        6 => {\n            let place = rusterpret_test_faulty::place();\n            let (first, second) = place.split_at(place.len() / 2);\n            print!(\"{first}\");\n            print!(\"{second}\");\n            println!(\" {:?}\", std::path::Path::new(place));\n            0\n        }\n        _ => x,\n    }\n}\n";
+    const PAGE: &'static str = "pub fn run(x: i32) -> i32 {\n    match x {\n        1 => mylib::next(i32::MAX),\n        2 => rusterpret_test_faulty::third(&[1, 2]),\n        3 => rusterpret_test_faulty::each(&[1, 2], |item| item / (x - 3)),\n        4 => {\n            println!(\"at {}\", rusterpret_test_faulty::place());\n            eprintln!(\"and {}\", rusterpret_test_faulty::place());\n            rusterpret_test_faulty::place().len() as i32\n        }\n        5 => {\n            std::io::Write::write_all(&mut std::io::stdout(), &[0xff]).unwrap();\n            std::io::Write::write_all(&mut std::io::stderr(), &[0xfe]).unwrap();\n            rusterpret_test_faulty::third(&[1])\n        }\n        6 => {\n            let place = rusterpret_test_faulty::place();\n            let (first, second) = place.split_at(place.len() / 2);\n            print!(\"{first}\");\n            print!(\"{second}\");\n            println!(\" {:?}\", std::path::Path::new(place));\n            0\n        }\n        7 => rusterpret_test_faulty::thrown(),\n        _ => x,\n    }\n}\n";
     const STEPPED: &'static str = "pub fn next(start: i32) -> i32 {\n    step(start)\n}\n\nfn step(start: i32) -> i32 {\n    start + 1\n}\n";
     const FAULTY: &'static str = "rusterpret-test-faulty-0.1.0";
     const VENDOR: &'static str = "vendor";
@@ -27911,6 +27911,51 @@ fn an_error_in_a_local_library_and_in_a_crate_of_a_registry_names_the_place_carg
             "behind the interface {part} names the cargo home: {text}"
         );
     }
+    let native = project.cargo(&[
+        "run",
+        "--locked",
+        "--offline",
+        "-q",
+        "--target-dir",
+        &target,
+        "--",
+        "7",
+    ]);
+    let told = String::from_utf8_lossy(&native.stderr).into_owned();
+    let (named, line, column, message) = Mistaken::native(&told).expect("the native panic");
+    assert_eq!(message, "Box<dyn Any>", "{told}");
+    let thrown = Mistaken::asked(&live, &schema, "run", r#"{"page":"/","arguments":{"x":7}}"#);
+    let error = thrown.get("error");
+    assert_eq!(
+        (error.get("kind").text(), error.get("message").text()),
+        ("panic", "Box<dyn Any>"),
+        "{error:?}"
+    );
+    assert_eq!(
+        error.find("location"),
+        None,
+        "a payload thrown inside a crate has the place of the crate natively ({named}:{line}:{column}), and no place of the page is given for it: {error:?}"
+    );
+    assert_eq!(
+        Mistaken::chain(error),
+        [
+            String::from("rusterpret_test_faulty::thrown"),
+            format!(
+                "run index.rs:{}",
+                Mistaken::line(Mistaken::PAGE, "rusterpret_test_faulty::thrown()")
+            )
+        ]
+    );
+    assert_eq!(
+        thrown.get("body").text(),
+        format!("rusterpret: runtime error in `run`: {}", Mistaken::SILENT)
+    );
+    assert!(
+        thrown.get("printed").text().contains(&format!(
+            "panicked at {within}:{line}:{column}:\nBox<dyn Any>"
+        )),
+        "{thrown:?}"
+    );
     if Ground::stands("the cargo home behind a link", &[Ground::LINK]) {
         let linked = Mistaken::project("mistaken-crates-linked");
         let real = linked.directory.join("cargo-home-real");

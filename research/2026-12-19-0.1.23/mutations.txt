@@ -20,3 +20,4 @@ red	tests/acceptance.rs	the groups a process below the server led are not looked
 red	tests/acceptance.rs	a process that was noted is not looked for afterwards	the_control_of_the_processes
 red	src/main.rs	behind the interface what a page printed keeps the path	an_error_in_a_local_library
 GREEN	src/main.rs	only the given spelling of a place is replaced	an_error_in_a_local_library
+The one that stays green: with the cargo home behind a link, cargo and the compiler name the home as it was set, so the second spelling, the one the link leads to, is met by no case here; it stays as a second wall.

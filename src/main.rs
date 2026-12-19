@@ -1345,6 +1345,7 @@ struct Stood {
     kind: &'static str,
     trace: Trace,
     located: bool,
+    said: Option<String>,
 }
 
 impl Trace {
@@ -1479,6 +1480,7 @@ struct Alarm {
     kind: &'static str,
     trace: Trace,
     located: bool,
+    voiced: bool,
 }
 
 struct Failure {
@@ -1520,9 +1522,10 @@ impl Failure {
     }
 
     fn message(&self) -> String {
-        match self.parted() {
-            Some((_, message)) => message.to_owned(),
-            None => self.fault.to_string(),
+        match (self.parted(), &self.stood.said) {
+            (Some((_, message)), _) => message.to_owned(),
+            (None, Some(said)) => said.clone(),
+            (None, None) => self.fault.to_string(),
         }
     }
 
@@ -3639,7 +3642,7 @@ impl<'p> Machine<'p> {
                 alarm.kind,
                 alarm.trace,
                 alarm.located,
-                alarm.text.is_none(),
+                alarm.text.is_none() && alarm.voiced,
             )),
             (Err(Fault::Abort), Some(alarm)) => Some((
                 alarm.function,
@@ -3662,12 +3665,12 @@ impl<'p> Machine<'p> {
             }
             None => (None, Trace::PANIC, Trace::default(), true, false),
         };
+        let mut said = None;
         if matches!(outcome, Err(Fault::Panic(_))) {
-            let said = machine.released().ok().flatten();
-            let stood = trace.steps.iter().find(|step| step.line > 0);
-            if let (Some(said), Some(step), true) = (said, stood, silent && located) {
+            said = machine.released().ok().flatten().filter(|_| silent);
+            if let (Some(told), Some(step), true) = (&said, trace.steps.first(), located) {
                 outcome = Err(Fault::Panic(format!(
-                    "{}{}:{}:{}:\n{said}",
+                    "{}{}:{}:{}:\n{told}",
                     Failure::OPENING,
                     step.file,
                     step.line,
@@ -3698,6 +3701,7 @@ impl<'p> Machine<'p> {
                     kind,
                     trace,
                     located,
+                    said,
                 }),
             }),
         }
@@ -5261,6 +5265,7 @@ impl<'p> Machine<'p> {
                     kind,
                     trace: self.trace(machinery),
                     located: true,
+                    voiced: true,
                 });
                 self.raised = true;
                 Ok(())
@@ -5281,12 +5286,15 @@ impl<'p> Machine<'p> {
                         .rev()
                         .take(machinery)
                         .any(|frame| named(frame).name.contains(Trace::RESUMED));
+                    let trace = self.trace(machinery);
+                    let own = trace.steps.first().is_some_and(|step| step.line > 0);
                     self.panics.push(Alarm {
                         function: self.culprit(),
                         text: None,
                         kind: Trace::PANIC,
-                        trace: self.trace(machinery),
-                        located: !resumed,
+                        trace,
+                        located: !resumed && own,
+                        voiced: !resumed,
                     });
                 }
                 Err(Fault::Unwind)
