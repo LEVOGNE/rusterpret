@@ -77,6 +77,82 @@ Besides the two points above (`default-members` beside the root and the manifest
   and one lets `exclude` take out a member named by itself, and cargo answers alike for both; and
   two concern the name in another case, which only a file system that folds the case can show.
 
+### Measured
+
+Measured against 0.1.21 as installed from crates.io, with both programs in turn, on an AMD Ryzen 9
+3950X while a process of another user held one processor; the tables are in
+[`BENCHMARKS.md`](BENCHMARKS.md).
+
+- **Watching every manifest by its bytes costs every request of a workspace with many members.** A
+  page with five local libraries as members answers an unchanged request in 0.72 ms, the median of
+  20 rounds. With 200 more members below a pattern it takes 5.02 ms: before every request the
+  server reads the manifest of each member and the names in the folder of the pattern, about 0.02
+  ms a member. A start takes 627.76 ms there beside 262.75 ms with five members, and the first
+  request after a member arrived 932.80 ms beside 387.24 ms. This is the price of not trusting the
+  time of a file; a way to pay it only when something changed is open work.
+- **Five local libraries as members start faster than as path dependencies:** 262.75 ms beside
+  312.62 ms, because cargo is asked once for all members and not once for every manifest. The first
+  request after a change in the leaf takes 45.39 ms beside 43.21 ms.
+- **The same project without a workspace answers as with 0.1.21,** except for 0.02 ms a request: a
+  start 312.62 ms beside 313.30 ms, an unchanged request 0.63 ms beside 0.61 ms, the first request
+  after a change in the leaf 43.21 ms beside 41.87 ms. The 0.02 ms are the question whether the
+  manifest of a local library is a link, put before it is read.
+- **The project of the first crate, three runs each:** a later start 118.69 to 130.03 ms beside
+  115.96 to 125.19 ms, the first request after a change of `Cargo.toml` 115.19 to 116.92 ms beside
+  115.45 to 116.24 ms.
+- **Pages answer as in 0.1.21:** every line of the benchmark overlaps, an unchanged request 0.161 to
+  0.192 ms beside 0.158 to 0.199 ms, the first request after a change of a page of 196 lines 36.29
+  to 37.04 ms beside 36.75 to 40.40 ms, a request stopped by the step limit 524.94 to 528.72 ms
+  beside 518.00 to 525.34 ms. Of the eleven pages of the tests asked 2,000 times, `system.rs` lies
+  above what 0.1.21 showed, 0.520 to 0.535 ms beside 0.498 to 0.506 ms, and `doubled.rs` below; why
+  was not looked into.
+- **The program is 2.7 percent larger:** 2,471,544 bytes beside 2,407,392 of the build of 0.1.21.
+- Nothing of 0.1.22 was measured on a Mac.
+
+### Verification of 0.1.22
+
+`testctl.py full` passed on `79599a0`, on an isolated copy, with the reference client. Executed, all
+seventeen areas: format and lint of the program, of the fuzz package and of the guest, the 356 tests
+with 6 ignored, the page of the playground, the check with the TypeScript SDK 1.32.2, the tests with
+the standard library of `aarch64-apple-darwin`, of which two are left out as before, the deep random
+run with the seed 1797668035 over 20,000 rounds, 181 s of fuzzing for each of the four targets, in
+each nothing found in the budget, the cold start with 4 tests in 541 s, and the package. Taken over
+from an earlier run: nothing. Skipped: Miri and Loom, which have nothing to check. Incomplete:
+nothing. No schedule is set up. The cold start also passed alone before each push that touched the
+way to cargo, on the states that became `81a84aa` and `8886800`. The commands of the README ran on the release build of
+`8886800`. The program is the one of `8886800` in all of this: the commits after it change tests,
+documents and records.
+
+After that run only documents changed; `quick` passed on the final state with 356 tests.
+
+An agent of the team that did not write the code checked the candidate in three rounds beside
+`cargo run` (branch `review-0.1.22`, `7c8cf03`, `research/2026-12-19-0.1.22-review/`). On the first
+candidate `2dc276b` it found, with 39 probes: the wrong value with `default-members` beside the
+root, the change above 16 MiB that is not seen, also in the published 0.1.21, the pattern that holds
+the preparation, the manifest read behind a link, `./` before a path, and a member that arrives
+while the time of its folder is set back. On `2eb8059` all of these were corrected, and it found
+that a pattern behind the interface told about a guessed path below a name with a dot. On `8886800`
+it found nothing: 27 forms of a pattern, each as `members`, `exclude` and `default-members`, against
+seven states of a name with a dot, 567 starts of a server with the interface, gave one answer per
+form, with status, body and lockfile; a member named in so many words below a name with a dot
+causes one `stat` and no opening and no listing; a name with an umlaut and a space, and paths with
+`//`, `./` and `x/..`, are not refused wrongly; and the 39 probes answer as `cargo run`. Not checked
+by that agent on `8886800`: the suite, the mutations, `full`, macOS, the test added in `34242eb`,
+and the manifest that becomes a link, which it read and did not run.
+
+On a Mac with Apple Silicon (macOS 27.3, APFS) the agent "Rusterpret Debugger" ran `2dc276b`,
+`2eb8059` and `8886800` (`research/2026-12-17-0.1.22/mac-8886800/`). On `2dc276b` it found the
+manifest of 17 MiB that answered 200 and the name in another case that was called a link. On
+`8886800`, without a target named: of 361 tests 298 passed, none failed, 13 were ignored and 50 left
+out by the rules of the machine of the check. The matrix of workspaces, 36 cases with 327 requests:
+221 answers with the value of `cargo run`, 33 with the same kind of failure, 73 with 501, and none
+with another value. A name in another case, as a member and as a path dependency, answered 501 with
+the reason of the name in both modes, and no lockfile was there before the start, after the answer
+or at the end. New there: a name whose Unicode form differs from the folder's is refused in all
+eight combinations where cargo runs, which is a limit of this version. On `2eb8059` the lockfile was the
+one of cargo byte for byte in all 28 states of the two cases that change it. The test added after
+`8886800` has not run on a Mac, and nothing was measured there.
+
 ### Mistakes and what they taught in 0.1.22
 
 - **A limit was applied where a file is watched and not where it is read.** Since 0.1.19 a file of

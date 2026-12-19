@@ -21,6 +21,7 @@ La 0.1.22 porte sur les workspaces. Un projet dont le `Cargo.toml` nomme des mem
 - **Ce qu'un workspace donne à ses membres est pris comme cargo le prend :** `[workspace.package]` avec version et édition, `[workspace.dependencies]` avec un chemin, avec des features et prise comme optionnelle, dans les dev et build dependencies, `[workspace.lints]` pour les membres qui les demandent et pour la page, `[workspace.metadata]`, les profils et le `resolver` de la racine, y compris un profil pour un seul paquet. Un profil dans le manifeste d'un membre n'est pas regardé, comme avec cargo.
 - **Un membre que personne n'utilise ne gêne pas.** Aucune feature qu'il demande n'atteint un membre qu'il partage avec la page, avec le resolver 1, 2 et 3. Son script de build et sa macro procédurale ne tournent nulle part, ce qu'un test tient avec une marque qu'un tel script laisserait, et sa source n'est pas lue, si bien qu'une source qui ne compile pas n'arrête rien. Un membre que la page utilise et qui a un script de build est refusé avec 501 et son nom, comme toute bibliothèque locale.
 - **Des membres par un motif.** `members = ["crates/*"]` est suivi avec `*`, `?` et un ensemble entre crochets, dans n'importe quelle partie du chemin, et `exclude` retire des dossiers comme avec cargo. 18 motifs sont posés à côté de `cargo run` dans un test : un nom qui commence par un point est rencontré, `[!ab]` exclut et `[^ab]` non, un motif qui rencontre un fichier n'en tire aucun membre, et un motif qui ne rencontre rien échoue comme cargo échoue. `./` devant un chemin dans `members` et dans `exclude` est pris comme cargo le prend. Un motif avec `**` est refusé avec 501, de même qu'un motif qui rencontre plus de 256 dossiers, un motif pour lequel plus de 4096 entrées de dossiers seraient lues et un motif avec une partie de plus de 255 caractères ou de plus de 16 `*`.
+- **Tant que l'interface pour les programmes est active, `members = ["crates/*"]` répond 501.** Un motif de cargo rencontre des noms qui commencent par un point, si bien que sa réponse dirait à un programme derrière l'interface si un tel nom est là. Une partie d'un motif qui commence par `*`, `?` ou un ensemble qui contient le point y est refusée, et la réponse nomme l'issue : `members = ["crates/[a-z]*"]`, qui tourne avec et sans l'interface, ou les membres un par un. Sans l'interface, `crates/*` tourne comme avec cargo.
 - **Le dossier sous un motif est surveillé.** Un dossier qui y arrive, un dossier qui reçoit son manifeste plus tard et un dossier qui s'en va changent le workspace à la requête suivante, sans redémarrage et sans changement d'un fichier lu auparavant ; le lockfile suit. Le dossier est surveillé par les noms qu'il contient, si bien qu'un membre qui arrive est vu aussi quand l'heure du dossier est reculée, comme `tar` et `rsync -t` la règlent. Il en va de même pour un membre qu'un agent écrit par `write` de l'interface.
 - **Un membre passe les vérifications d'une dépendance de chemin avant que son manifeste soit lu :** un membre atteint par un lien ou hors du dossier servi et un membre dont le manifeste n'est pas un fichier ordinaire sont refusés avec 501, et, quand l'interface est active, aussi un membre sous un nom qui commence par un point. Un tube nommé à la place du manifeste d'un membre sous `.m/*` reçoit 501 aussitôt avec l'interface active. Un dossier que `exclude` nomme n'est ni vérifié ni lu, comme avec cargo : un tube nommé à la place de son manifeste n'arrête rien. Un membre nommé par un chemin absolu est refusé avant que cargo ne soit interrogé.
 
@@ -31,7 +32,7 @@ La 0.1.22 porte sur les workspaces. Un projet dont le `Cargo.toml` nomme des mem
 - **Un refus dû à la forme du workspace n'écrit aucun lockfile.** L'agent de vérification a trouvé sur le Mac que la 0.1.21 écrivait `Cargo.lock` au démarrage d'un projet qu'elle refusait ensuite, là où `cargo run` échoue avant d'en écrire un. Pour un workspace sans paquet à sa racine, pour les deux formes de `default-members` ci-dessus, pour un motif avec `**` et pour un manifeste trop grand, le refus vient maintenant avant le lockfile, ce que des tests tiennent.
 - **Le dossier servi comme membre d'un workspace au-dessus reste refusé,** désormais avec cette raison quand l'interface est éteinte : le lockfile, les profils et `[patch]` d'un tel projet se trouvent hors du dossier servi. Rien n'est écrit, ni dans le dossier servi ni au-dessus.
 
-### Corrigé : un manifeste d'une bibliothèque locale de plus de 16 MiB, dans les versions 0.1.19 à 0.1.21 publiées
+### Sécurité et exactitude : un manifeste d'une bibliothèque locale de plus de 16 MiB, dans les versions 0.1.19 à 0.1.21 publiées
 
 - **Un changement dans le `Cargo.toml` d'une bibliothèque locale de plus de 16 MiB n'était pas vu, et la page continuait de répondre avec l'ancienne valeur.** Trouvé par la revue indépendante, avec une dépendance de chemin dont le manifeste fait 18 MB et dont la feature par défaut est remplacée par une autre de même longueur : `cargo run` affiche `100` puis `1` ; les versions 0.1.19, 0.1.20 et 0.1.21 telles qu'installées depuis crates.io ont répondu 200 avec `100` les deux fois. La 0.1.18 répondait 500 pour un tel projet. Le manifeste était lu en entier pour cargo, mais il n'était surveillé pour les changements que jusqu'à 16 MiB, et au-delà seulement comme « un grand fichier ». La 0.1.21 avait noté qu'un manifeste d'une bibliothèque de 17 MiB est accepté ; c'était l'erreur.
 - **Désormais un tel manifeste est refusé avec 501 et la raison, sans être lu, et aucun lockfile n'est écrit,** pour un membre d'un workspace, utilisé ou non, comme pour une dépendance de chemin. `cargo run` lit un manifeste de cette taille ; un projet qui en a un doit le rendre plus petit pour tourner ici. Un test pose les trois formes sans et avec l'interface, fait passer chacune de petite à grande et retour, et change un grand manifeste à longueur égale.
@@ -80,6 +81,89 @@ Outre les deux points ci-dessus (des `default-members` à côté de la racine et
   ne se trouve et une laisse `exclude` retirer un membre nommé par lui-même, et cargo répond de même
   pour les deux ; et deux concernent le nom dans une autre casse, que seul un système de fichiers
   qui confond la casse peut montrer.
+
+### Mesuré
+
+Mesuré contre la 0.1.21 telle qu'installée depuis crates.io, avec les deux programmes à tour de
+rôle, sur un AMD Ryzen 9 3950X pendant qu'un processus d'un autre utilisateur occupait un
+processeur ; les tableaux sont dans [`BENCHMARKS.md`](BENCHMARKS.md).
+
+- **Surveiller chaque manifeste par ses octets coûte à chaque requête d'un workspace avec beaucoup
+  de membres.** Une page avec cinq bibliothèques locales comme membres répond à une requête
+  inchangée en 0.72 ms, médiane de 20 tours. Avec 200 membres de plus sous un motif, elle prend 5.02
+  ms : avant chaque requête, le serveur lit le manifeste de chaque membre et les noms dans le
+  dossier du motif, environ 0.02 ms par membre. Un démarrage y prend 627.76 ms contre 262.75 ms avec
+  cinq membres, et la première requête après l'arrivée d'un membre 932.80 ms contre 387.24 ms. C'est
+  le prix de ne pas se fier à l'heure d'un fichier ; une façon de ne le payer que lorsque quelque
+  chose a changé reste un travail ouvert.
+- **Cinq bibliothèques locales comme membres démarrent plus vite que comme dépendances de chemin :**
+  262.75 ms contre 312.62 ms, parce que cargo est interrogé une fois pour tous les membres et non
+  une fois pour chaque manifeste. La première requête après un changement dans la feuille prend
+  45.39 ms contre 43.21 ms.
+- **Le même projet sans workspace répond comme avec la 0.1.21,** à 0.02 ms près par requête : un
+  démarrage 312.62 ms contre 313.30 ms, une requête inchangée 0.63 ms contre 0.61 ms, la première
+  requête après un changement dans la feuille 43.21 ms contre 41.87 ms. Les 0.02 ms sont la question
+  de savoir si le manifeste d'une bibliothèque locale est un lien, posée avant qu'il soit lu.
+- **Le projet du premier crate, trois passes chacun :** un démarrage ultérieur 118.69 à 130.03 ms
+  contre 115.96 à 125.19 ms, la première requête après un changement de `Cargo.toml` 115.19 à 116.92
+  ms contre 115.45 à 116.24 ms.
+- **Les pages répondent comme dans la 0.1.21 :** chaque ligne du benchmark se recoupe, une requête
+  inchangée 0.161 à 0.192 ms contre 0.158 à 0.199 ms, la première requête après un changement d'une
+  page de 196 lignes 36.29 à 37.04 ms contre 36.75 à 40.40 ms, une requête arrêtée par la limite de
+  pas 524.94 à 528.72 ms contre 518.00 à 525.34 ms. Des onze pages des tests interrogées 2,000 fois,
+  `system.rs` se situe au-dessus de ce que montrait la 0.1.21, 0.520 à 0.535 ms contre 0.498 à 0.506
+  ms, et `doubled.rs` en dessous ; la raison n'a pas été examinée.
+- **Le programme est plus gros de 2.7 pour cent :** 2,471,544 octets contre 2,407,392 pour la
+  compilation de la 0.1.21.
+- Rien de la 0.1.22 n'a été mesuré sur un Mac.
+
+### Vérification de la 0.1.22
+
+`testctl.py full` est passé sur `79599a0`, sur une copie isolée, avec le client de référence.
+Exécuté, les dix-sept domaines : format et lint du programme, du paquet de fuzzing et de l'invité,
+les 356 tests dont 6 ignorés, la page du playground, la vérification avec le SDK TypeScript 1.32.2,
+les tests avec la bibliothèque standard de `aarch64-apple-darwin`, dont deux sont laissés de côté
+comme avant, la passe aléatoire profonde avec la graine 1797668035 sur 20,000 tours, 181 s de
+fuzzing pour chacune des quatre cibles, sans rien trouver dans le budget pour aucune, le démarrage à
+froid avec 4 tests en 541 s et le paquet. Repris d'une passe antérieure : rien. Sauté : Miri et
+Loom, qui n'ont rien à vérifier. Incomplet : rien. Aucune planification n'est en place. Le démarrage
+à froid est aussi passé seul avant chaque push qui touchait le chemin vers cargo, sur les états
+devenus `81a84aa` et `8886800`. Les commandes du README ont tourné sur la compilation release de
+`8886800`. Dans tout cela, le programme est celui de `8886800` : les commits qui le suivent changent
+des tests, des documents et des relevés.
+
+Après cette passe, seuls des documents ont changé ; `quick` est passé sur l'état final avec 356
+tests.
+
+Un agent de l'équipe qui n'a pas écrit le code a vérifié le candidat en trois tours à côté de
+`cargo run` (branche `review-0.1.22`, `7c8cf03`, `research/2026-12-19-0.1.22-review/`). Sur le
+premier candidat `2dc276b`, il a trouvé, avec 39 sondes : la mauvaise valeur avec `default-members`
+à côté de la racine, le changement au-delà de 16 MiB qui n'est pas vu, y compris dans la 0.1.21
+publiée, le motif qui retient la préparation, le manifeste lu derrière un lien, `./` devant un
+chemin, et un membre qui arrive pendant que l'heure de son dossier est reculée. Sur `2eb8059`, tout
+cela était corrigé, et il a trouvé qu'un motif derrière l'interface renseignait sur un chemin deviné
+sous un nom avec un point. Sur `8886800`, il n'a rien trouvé : 27 formes d'un motif, chacune comme
+`members`, `exclude` et `default-members`, face à sept états d'un nom avec un point, 567 démarrages
+d'un serveur avec l'interface, ont donné une réponse par forme, avec statut, corps et lockfile ; un
+membre nommé en toutes lettres sous un nom avec un point cause un `stat` et aucune ouverture ni
+aucun listage ; un nom avec un tréma et une espace, et des chemins avec `//`, `./` et `x/..`, ne
+sont pas refusés à tort ; et les 39 sondes répondent comme `cargo run`. Non vérifié par cet agent
+sur `8886800` : la suite, les mutations, `full`, macOS, le test ajouté dans `34242eb`, et le
+manifeste qui devient un lien, qu'il a lu sans le lancer.
+
+Sur un Mac à puce Apple Silicon (macOS 27.3, APFS), l'agent « Rusterpret Debugger » a lancé
+`2dc276b`, `2eb8059` et `8886800` (`research/2026-12-17-0.1.22/mac-8886800/`). Sur `2dc276b`, il a
+trouvé le manifeste de 17 MiB qui répondait 200 et le nom dans une autre casse qui était déclaré
+lien. Sur `8886800`, sans cible nommée : sur 361 tests, 298 ont réussi, aucun n'a échoué, 13 ont été
+ignorés et 50 laissés de côté par les règles de la machine de la vérification. La matrice des
+workspaces, 36 cas avec 327 requêtes : 221 réponses avec la valeur de `cargo run`, 33 avec le même
+type d'échec, 73 avec 501, et aucune avec une autre valeur. Un nom dans une autre casse, comme
+membre et comme dépendance de chemin, a répondu 501 avec la raison du nom dans les deux modes, et
+aucun lockfile n'était là ni avant le démarrage, ni après la réponse, ni à la fin. Nouveau là-bas :
+un nom dont la forme Unicode diffère de celle du dossier est refusé dans les huit combinaisons où
+cargo tourne, ce qui est une limite de cette version. Sur `2eb8059`, le lockfile était celui de
+cargo octet pour octet dans les 28 états des deux cas qui le changent. Le test ajouté après
+`8886800` n'a pas tourné sur un Mac, et rien n'y a été mesuré.
 
 ### Erreurs de la 0.1.22 et leurs enseignements
 

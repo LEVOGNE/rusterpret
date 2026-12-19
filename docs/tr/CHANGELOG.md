@@ -20,6 +20,7 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 - **Bir workspace'in üyelerine verdikleri, cargo nasıl alıyorsa öyle alınır:** sürüm ve sürüm yılıyla (edition) `[workspace.package]`; bir yolla, feature'larla ve isteğe bağlı olarak alınan, dev ve build bağımlılıklarında da geçerli `[workspace.dependencies]`; isteyen üyeler ve sayfa için `[workspace.lints]`; `[workspace.metadata]`; kökün profilleri ve `resolver` ayarı, tek bir paket için profil de dahil. Bir üyenin manifestindeki profile, cargo'da olduğu gibi, bakılmaz.
 - **Kimsenin kullanmadığı bir üye yoldan çekilir.** İstediği hiçbir feature, sayfayla paylaştığı bir üyeye ulaşmaz; resolver 1, 2 ve 3 ile. Build script'i ve prosedürel makrosu hiçbir yerde çalışmaz; bunu, böyle bir script'in bırakacağı bir işaretle bir test güvence altına alır. Kaynağı okunmaz; bu yüzden derlenmeyen bir kaynak hiçbir şeyi durdurmaz. Sayfanın kullandığı ve build script'i olan bir üye, her yerel kütüphane gibi, 501 ve adıyla reddedilir.
 - **Bir kalıpla üyeler.** `members = ["crates/*"]`; `*`, `?` ve köşeli ayraç içindeki bir kümeyle, yolun herhangi bir bölümünde izlenir ve `exclude`, cargo'daki gibi klasörleri dışarıda bırakır. Bir testte 18 kalıp `cargo run` yanında durur: noktayla başlayan bir ad bulunur, `[!ab]` dışlar ama `[^ab]` dışlamaz, bir dosyaya rastlayan kalıp ondan üye almaz ve hiçbir şeye rastlamayan kalıp cargo nasıl başarısız oluyorsa öyle başarısız olur. `members` ve `exclude` içinde bir yolun önündeki `./`, cargo nasıl alıyorsa öyle alınır. `**` içeren bir kalıp 501 ile reddedilir; 256'dan fazla klasöre rastlayan, uğruna 4096'dan fazla klasör girdisi okunacak olan ve 255 karakterden uzun ya da 16'dan fazla `*` içeren bir bölümü olan kalıp da öyle.
+- **Programlar için arayüz açıkken `members = ["crates/*"]` 501 yanıtını verir.** cargo'nun bir kalıbı noktayla başlayan adlara rastlar; bu yüzden yanıtı, arayüzün arkasındaki bir programa böyle bir adın orada olup olmadığını söylerdi. Orada bir bölümü `*`, `?` ya da noktayı içeren bir kümeyle başlayan bir kalıp reddedilir ve yanıt çıkış yolunu adlandırır: arayüzle de arayüz olmadan da çalışan `members = ["crates/[a-z]*"]` ya da üyeleri tek tek adlandırmak. Arayüz olmadan `crates/*`, cargo'daki gibi çalışır.
 - **Bir kalıbın altındaki klasör izlenir.** Oraya gelen bir klasör, manifestini sonradan alan bir klasör ve giden bir klasör, yeniden başlatma olmadan ve daha önce okunmuş hiçbir dosya değişmeden, sonraki istekte workspace'i değiştirir; lockfile bunu izler. Klasör içindeki adlarla izlenir; bu yüzden gelen bir üye, klasörün zamanı `tar` ve `rsync -t` gibi geriye alındığında da görülür. Aynısı, bir ajanın arayüzün `write` işlemiyle yazdığı bir üye için de geçerlidir.
 - **Bir üye, manifesti okunmadan önce bir yol bağımlılığının denetimlerinden geçer:** bir bağlantı üzerinden ya da sunulan klasörün dışında ulaşılan bir üye ile manifesti olağan bir dosya olmayan bir üye 501 ile reddedilir; arayüz açıkken noktayla başlayan bir adın altındaki üye de reddedilir. `.m/*` altındaki bir üyenin manifesti yerindeki adlandırılmış bir boru, arayüz açıkken hemen 501 ile yanıtlanır. `exclude` ile adlandırılan bir klasör, cargo'da olduğu gibi, ne denetlenir ne okunur: manifesti yerindeki adlandırılmış bir boru hiçbir şeyi durdurmaz. Mutlak bir yolla adlandırılan bir üye, cargo'ya sorulmadan önce reddedilir.
 
@@ -30,7 +31,7 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 - **Workspace'in biçimi yüzünden verilen bir ret lockfile yazmaz.** Denetleyen ajan Mac'te, 0.1.21'in sonradan reddettiği bir projenin başlangıcında `Cargo.lock` yazdığını buldu; oysa `cargo run` orada bir tane yazmadan önce başarısız olur. Kökünde paket olmayan bir workspace, yukarıdaki iki `default-members` biçimi, `**` içeren bir kalıp ve fazla büyük bir manifest için ret artık lockfile'dan önce gelir; bunu testler güvence altına alır.
 - **Sunulan klasörün üstteki bir workspace'in üyesi olması reddedilmeye devam eder;** arayüz kapalıyken artık bu gerekçeyle: böyle bir projenin lockfile'ı, profilleri ve `[patch]` tablosu sunulan klasörün dışındadır. Ne sunulan klasöre ne de üstüne bir şey yazılır.
 
-### Düzeltildi: 16 MiB'den büyük bir yerel kütüphane manifesti, yayımlandığı haliyle 0.1.19 ile 0.1.21'de
+### Güvenlik ve doğruluk: 16 MiB'den büyük bir yerel kütüphane manifesti, yayımlandığı haliyle 0.1.19 ile 0.1.21'de
 
 - **16 MiB'den büyük bir yerel kütüphanenin `Cargo.toml` dosyasındaki bir değişiklik görülmüyordu ve sayfa eski değerle yanıt vermeyi sürdürüyordu.** Bağımsız inceleme tarafından, manifesti 18 MB olan ve varsayılan feature'ı aynı uzunlukta başka biriyle değiştirilen bir yol bağımlılığıyla bulundu: `cargo run` önce `100`, sonra `1` yazdırır; crates.io'dan kurulduğu haliyle 0.1.19, 0.1.20 ve 0.1.21 iki seferde de `100` ile 200 yanıtını verdi. 0.1.18 böyle bir proje için 500 yanıtını veriyordu. Manifest cargo için bütünüyle okunuyordu, ama değişiklikler için yalnızca 16 MiB'ye kadar izleniyordu, ötesinde yalnızca “büyük bir dosya” olarak. 0.1.21, 17 MiB'lik bir kütüphane manifestinin kabul edildiğini yazmıştı; hata buydu.
 - **Artık böyle bir manifest okunmadan, 501 ve gerekçeyle reddedilir ve hiçbir lockfile yazılmaz;** kullanılsın ya da kullanılmasın bir workspace üyesi için de, bir yol bağımlılığı için de. `cargo run` bu boyutta bir manifesti okur; böyle bir manifesti olan bir projenin burada çalışması için onu küçültmesi gerekir. Bir test üç biçimi arayüz olmadan ve arayüzle kurar, her birini küçükten büyüğe ve geri götürür ve büyük bir manifesti aynı uzunlukta değiştirir.
@@ -77,6 +78,83 @@ Yukarıdaki iki noktanın (kökün yanındaki `default-members` ve fazla büyük
   bölümünü tutar, biri de `exclude` ayarının kendisiyle adlandırılmış bir üyeyi çıkarmasına izin
   verir; cargo ikisi için de aynı yanıtı verir. Kalan ikisi, başka bir büyük/küçük harfle yazılmış
   adla ilgilidir; bunu yalnızca büyük ve küçük harfi birleştiren bir dosya sistemi gösterebilir.
+
+### Ölçülenler
+
+crates.io'dan kurulduğu haliyle 0.1.21'e karşı, iki program sırayla çalıştırılarak, başka bir
+kullanıcının bir süreci bir işlemciyi tutarken bir AMD Ryzen 9 3950X üzerinde ölçüldü; tablolar
+[`BENCHMARKS.md`](BENCHMARKS.md) içindedir.
+
+- **Her manifesti baytlarıyla izlemek, çok üyeli bir workspace'in her isteğine mal olur.** Üye
+  olarak beş yerel kütüphanesi olan bir sayfa, değişmemiş bir isteğe 0.72 ms'de yanıt verir, 20
+  turun medyanı. Bir kalıbın altında 200 üye daha olunca 5.02 ms sürer: sunucu her istekten önce her
+  üyenin manifestini ve kalıbın klasöründeki adları okur, üye başına yaklaşık 0.02 ms. Orada bir
+  başlatma beş üyeli 262.75 ms'ye karşı 627.76 ms, bir üye geldikten sonraki ilk istek 387.24 ms'ye
+  karşı 932.80 ms sürer. Bu, bir dosyanın zamanına güvenmemenin bedelidir; onu yalnızca bir şey
+  değiştiğinde ödemenin bir yolu açık iştir.
+- **Üye olarak beş yerel kütüphane, yol bağımlılığı olarak olduğundan daha hızlı başlar:** 312.62
+  ms'ye karşı 262.75 ms, çünkü cargo'ya her manifest için bir kez değil, tüm üyeler için bir kez
+  sorulur. Yapraktaki bir değişiklikten sonraki ilk istek 43.21 ms'ye karşı 45.39 ms sürer.
+- **Workspace'siz aynı proje, istek başına 0.02 ms dışında, 0.1.21'deki gibi yanıt verir:** bir
+  başlatma 313.30 ms'ye karşı 312.62 ms, değişmemiş bir istek 0.61 ms'ye karşı 0.63 ms, yapraktaki
+  bir değişiklikten sonraki ilk istek 41.87 ms'ye karşı 43.21 ms. Bu 0.02 ms, yerel bir kütüphanenin
+  manifestinin bir bağlantı olup olmadığı sorusudur; manifest okunmadan önce sorulur.
+- **İlk crate'in projesi, üçer koşu:** sonraki bir başlatma 115.96 ila 125.19 ms'ye karşı 118.69 ila
+  130.03 ms, `Cargo.toml` değişikliğinden sonraki ilk istek 115.45 ila 116.24 ms'ye karşı 115.19 ila
+  116.92 ms.
+- **Sayfalar 0.1.21'deki gibi yanıt verir:** benchmark'ın her satırı örtüşür; değişmemiş bir istek
+  0.158 ila 0.199 ms'ye karşı 0.161 ila 0.192 ms, 196 satırlık bir sayfanın değişmesinden sonraki
+  ilk istek 36.75 ila 40.40 ms'ye karşı 36.29 ila 37.04 ms, adım sınırının durdurduğu bir istek
+  518.00 ila 525.34 ms'ye karşı 524.94 ila 528.72 ms. Testlerin 2,000 kez sorulan on bir sayfasından
+  `system.rs` 0.1.21'in gösterdiğinin üstünde kalır, 0.498 ila 0.506 ms'ye karşı 0.520 ila 0.535 ms,
+  `doubled.rs` ise altında; nedenine bakılmadı.
+- **Program yüzde 2.7 daha büyük:** 0.1.21 derlemesinin 2,407,392 baytına karşı 2,471,544 bayt.
+- 0.1.22'den hiçbir şey bir Mac'te ölçülmedi.
+
+### 0.1.22'nin doğrulanması
+
+`testctl.py full`, `79599a0` üzerinde, yalıtılmış bir kopyada, referans istemciyle geçti.
+Çalıştırılan, on yedi alanın tümü: programın, fuzz paketinin ve konuğun biçim ve lint denetimi, 6'sı
+yok sayılan 356 test, playground sayfası, TypeScript SDK 1.32.2 ile denetim, `aarch64-apple-darwin`
+standart kütüphanesiyle testler (ikisi eskisi gibi dışarıda bırakılır), 1797668035 tohumuyla 20,000
+turluk derin rastgele koşu, dört hedefin her biri için 181 sn fuzzing (hiçbirinde bütçe içinde bir
+şey bulunmadı), 4 testle 541 sn süren soğuk başlangıç ve paket. Önceki bir koşudan devralınan: yok.
+Atlanan: denetleyecek bir şeyi olmayan Miri ve Loom. Tamamlanmayan: yok. Kurulu bir zamanlama yok.
+Soğuk başlangıç ayrıca tek başına, cargo'ya giden yola dokunan her push'tan önce, `81a84aa` ve
+`8886800` olan durumlarda geçti. README komutları `8886800` durumunun release derlemesinde çalıştı.
+Bütün bunlarda program `8886800` programıdır: ondan sonraki commit'ler testleri, belgeleri ve
+kayıtları değiştirir.
+
+Bu koşudan sonra yalnızca belgeler değişti; `quick` son durumda 356 testle geçti.
+
+Kodu yazmamış olan bir ekip ajanı, adayı `cargo run` yanında üç turda denetledi (`review-0.1.22`
+dalı, `7c8cf03`, `research/2026-12-19-0.1.22-review/`). İlk aday `2dc276b` üzerinde 39 yoklamayla
+şunları buldu: kökün yanındaki `default-members` ile yanlış değeri, yayımlanan 0.1.21'de de
+görülmeyen 16 MiB üstündeki değişikliği, hazırlığı tutan kalıbı, bir bağlantının arkasından okunan
+manifesti, bir yolun önündeki `./` işaretini ve klasörünün zamanı geriye alınırken gelen bir üyeyi.
+`2eb8059` üzerinde bunların hepsi düzeltilmişti; arayüzün arkasındaki bir kalıbın, noktalı bir adın
+altında tahmin edilen bir yol hakkında bilgi verdiğini buldu. `8886800` üzerinde hiçbir şey bulmadı:
+her biri `members`, `exclude` ve `default-members` olarak kurulan bir kalıbın 27 biçimi, noktalı bir
+adın yedi durumuna karşı, arayüzlü bir sunucunun 567 başlatmasında durum, gövde ve lockfile ile
+biçim başına tek bir yanıt verdi; noktalı bir adın altında açıkça adlandırılan bir üye bir `stat`
+çağrısına yol açar, hiçbir açmaya ve listelemeye yol açmaz; umlaut ve boşluk içeren bir ad ile `//`,
+`./` ve `x/..` içeren yollar yanlışlıkla reddedilmez; ve 39 yoklama `cargo run` gibi yanıt verir. O
+ajanın `8886800` üzerinde denetlemedikleri: test paketi, mutasyonlar, `full`, macOS, `34242eb`
+içinde eklenen test ve okuyup çalıştırmadığı, bağlantıya dönüşen manifest.
+
+Apple Silicon'lu bir Mac'te (macOS 27.3, APFS) “Rusterpret Debugger” ajanı `2dc276b`, `2eb8059` ve
+`8886800` durumlarını çalıştırdı (`research/2026-12-17-0.1.22/mac-8886800/`). `2dc276b` üzerinde,
+200 yanıtını veren 17 MiB'lik manifesti ve bağlantı diye adlandırılan, başka bir büyük/küçük harfle
+yazılmış adı buldu. `8886800` üzerinde, hedef adlandırmadan: 361 testten 298'i geçti, hiçbiri
+başarısız olmadı, 13'ü yok sayıldı ve 50'si denetim makinesinin kuralları gereği dışarıda bırakıldı.
+327 istekli 36 durumluk workspace matrisi: `cargo run` değeriyle 221 yanıt, aynı türde
+başarısızlıkla 33, 501 ile 73 ve başka bir değerle hiçbiri. Başka bir büyük/küçük harfle yazılmış
+bir ad, üye olarak da yol bağımlılığı olarak da, iki kipte de adın gerekçesiyle 501 yanıtını verdi
+ve ne başlatmadan önce, ne yanıttan sonra, ne de sonunda bir lockfile vardı. Orada yeni: Unicode
+biçimi klasörünkinden farklı olan bir ad, cargo'nun çalıştığı sekiz birleşimin hepsinde reddedilir;
+bu, bu sürümün bir sınırıdır. `2eb8059` üzerinde lockfile, onu değiştiren iki durumun 28 hâlinin
+hepsinde bayt bayt cargo'nunkiydi. `8886800` sonrasında eklenen test bir Mac'te çalışmadı ve orada
+hiçbir şey ölçülmedi.
 
 ### 0.1.22'deki hatalar ve öğrettikleri
 
