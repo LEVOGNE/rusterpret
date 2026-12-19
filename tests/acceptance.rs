@@ -27956,6 +27956,38 @@ fn an_error_in_a_local_library_and_in_a_crate_of_a_registry_names_the_place_carg
         )),
         "{thrown:?}"
     );
+    let mut spaced = Mistaken::project("mistaken-crates-spaced");
+    let named = spaced.directory.join("cargo home \u{e4}");
+    fs::rename(&spaced.home, &named)
+        .expect("the cargo home under a name with a space and an umlaut");
+    Live::put(
+        &named.join("config.toml"),
+        format!(
+            "[source.crates-io]\nreplace-with = \"vendored\"\n\n[source.vendored]\ndirectory = {:?}\n",
+            named.join(Mistaken::VENDOR).display().to_string()
+        )
+        .as_bytes(),
+    );
+    spaced.home = named;
+    let wide = spaced.serve(&["--api"], &Project::TOKEN);
+    for x in [2, 5, 6, 7] {
+        let asked = format!("{{\"page\":\"/\",\"arguments\":{{\"x\":{x}}}}}");
+        let raw = wide.api("run", &asked).body;
+        assert!(
+            raw.contains("<cargo-home>/vendor/"),
+            "x={x}: a cargo home with a space and a letter beyond ASCII is replaced before the answer is written: {raw}"
+        );
+        assert!(
+            !raw.contains("cargo home") && !raw.contains("mistaken-crates-spaced"),
+            "x={x}: the answer as it is sent names the cargo home in some spelling: {raw}"
+        );
+    }
+    let raw = wide.api("log", r#"{"limit":1000}"#).body;
+    assert!(
+        !raw.contains("cargo home") && raw.contains("<cargo-home>/vendor/"),
+        "the log as it is sent names the cargo home in some spelling: {raw}"
+    );
+    drop(wide);
     if Ground::stands("the cargo home behind a link", &[Ground::LINK]) {
         let linked = Mistaken::project("mistaken-crates-linked");
         let real = linked.directory.join("cargo-home-real");
