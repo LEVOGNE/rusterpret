@@ -1,0 +1,9 @@
+The checks after the publication of 0.1.22, 2026-12-19, on the Linux machine.
+
+line.txt, update.txt, bare.txt and clone.txt are the output of publish-check.sh of
+../../2026-12-05-0.1.17/publication/ with the ports 23034 to 23036, called with 0.1.22 and 0.1.21.
+The first run of the step update failed before it began: the script installs the older version with the
+default toolchain of the folder it is called from, which was stable there. 0.1.21 was then installed with
+`rustup run nightly-2026-11-14 cargo install rusterpret@0.1.21 --root <work>/inst-update`, and the step ran
+again; update.txt is that second run. feature.txt is the output of feature.py with the installed command.
+The load was 5.4 to 7.2 when the steps began; the times are single runs and no measurement.

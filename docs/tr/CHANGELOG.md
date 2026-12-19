@@ -156,6 +156,21 @@ bu, bu sürümün bir sınırıdır. `2eb8059` üzerinde lockfile, onu değişti
 hepsinde bayt bayt cargo'nunkiydi. `8886800` sonrasında eklenen test bir Mac'te çalışmadı ve orada
 hiçbir şey ölçülmedi.
 
+### 0.1.22'nin yayını
+
+2026-12-19'da yayımlandı: https://github.com/LEVOGNE/rusterpret deposunda `v0.1.22` etiketli `20153e5` commit'i, bu etiketin sürümü ve crates.io'da `rusterpret` 0.1.22 crate'i. Her şey Linux makinesinden gönderildi ve yayımlandı.
+
+Ardından kurulum, bir kullanıcının yaptığı gibi, checkout'un dışında, Linux'ta çalıştırıldı (`research/2026-12-17-0.1.22/publication/`):
+
+- README'deki tek satırlık kurucu, GitHub'dan alınarak, `rusterpret` 0.1.22 sürümünü crates.io'dan boş bir dizine (`--root`) kurdu. Toolchain makinede zaten vardı. Bütün çalıştırma 16.0 saniye, derleme 14.4 saniye sürdü; başlangıçta yük 5.4 idi. Kurulan komutun ilk başlatılışı, standart kütüphanenin hazırlanmasıyla birlikte, adres yazdırılana kadar 15.1 saniye sürdü. Sonra yeni bir `hello.rs` sundu: `42`, ve `6 * 7` yerine `6 * 8` yazıldıktan sonra `48`. Kurulan komut 2,471,544 bayttır, checkout'taki derlemeyle aynı.
+- Bu sürümde yeni olanlar, kurulan komutla, bunun için kurulan projelerde, her biri bir ikizdeki `cargo run` sonucunun yanında. `members = ["crates/*"]` içeren, sayfanın kullandığı bir üyesi ve kimsenin kullanmadığı bir üyesi olan bir proje, `cargo run` nasıl yazdırdıysa öyle 200 ve `1` yanıtını verdi, üyedeki bir değişiklikten sonra `2` yanıtını verdi; kalıbın altına üçüncü bir üye geldikten sonra projenin lockfile'ı onu adlandırıyordu ve bayt bayt `cargo run` tarafından yazılanın aynısıydı. Aynı proje `--api` ile, `crates/[a-z]*` kalıbını adlandıran gerekçeyle 501 yanıtını verdi ve lockfile yazmadı; `members = ["crates/[a-z]*"]` ve `--api` ile `1` ve cargo'nun lockfile'ıyla 200 yanıtını verdi. `default-members` ayarı kökün yanında bir feature açan bir üyeyi adlandıran bir proje, `cargo run` `100` yazdırırken lockfile olmadan 501 yanıtını verdi. Manifesti 18,480,072 bayt olan bir üye, `cargo run` `1` yazdırırken 501 yanıtını verdi; manifest küçültülünce `1` ile 200 yanıtını verdi.
+- Bir güncelleme: aynı satır, `rusterpret` 0.1.21 sürümünün crates.io'dan kurulmuş olduğu bir dizin için çalıştırıldığında, onu 15.4 saniyede 0.1.22 ile değiştirdi; derleme 14.1 saniye sürdü. Sonraki ilk başlatma standart kütüphaneyi yeniden hazırladı ve adresini 15.0 saniye sonra yazdırdı; `hello.rs` dosyasını `42` ile sundu. 0.1.21'in klasörü önbellek klasöründe yenisinin yanında kaldı, 101 MB ve 101 MB ile. Kurduğu komut 2,471,544 bayttır. Bu denetimin ilk denemesi kurucuya ulaşmadan başarısız oldu: denetimin script'i 0.1.21 sürümünü, çağrıldığı klasörün stable toolchain'iyle kurdu; ardından 0.1.21 sabitlenmiş toolchain ile kuruldu ve denetim yeniden çalıştırıldı.
+- Rust olmayan bir makinede, boş bir ev diziniyle ve en küçük bir ortamla taklit edilerek: aynı satır önce rustup'ı, sonra standart kütüphanenin kaynaklarıyla birlikte toolchain'i (1.5 GB; rustup onu varsayılan yaptı), sonra `rusterpret` 0.1.22 sürümünü kurdu. Toplam 38.1 saniye, derleme için 14.5 saniye. O ev dizinindeki yeni bir bash `rusterpret` komutunu buldu; ilk başlatılışı 17.9 saniye sürdü ve `hello.rs` önce `42`, sonra `48` yanıtını verdi. Orada kurulan komut 2,475,512 bayttır, boş bir dizine kurulandan 3,968 fazla; bunun nedeni araştırılmadı.
+- Deponun taze bir klonu, `v0.1.22` etiketli `20153e5` üzerinde: kurulan komut onun `examples/vorgaenge/` klasörünü `/vorgaenge?status=offen` için A-101 ve A-103 ile sundu ve `cargo test` ilk çalıştırmada geçti: 356 geçti, 6 yok sayıldı, 151.1 saniyede. Bir kez çalıştı.
+- crates.io'nun 0.1.22 için gösterdiği README, `mcp-name: io.github.LEVOGNE/rusterpret` satırını bir kez içerir. Bu yazıldığında MCP Registry en yeni sürüm olarak 0.1.21'i listeliyordu; 0.1.22'nin kaydı koordinatörün adımıdır ve orada olduğunda kaydedilir.
+
+cargo'nun indirilen crate'ler için kendi deposu dışında, makinede bu denetimin dizinleri dışındaki hiçbir şey değiştirilmedi.
+
 ### 0.1.22'deki hatalar ve öğrettikleri
 
 - **Bir sınır, bir dosyanın okunduğu yerde değil, izlendiği yerde uygulandı.** 0.1.19'dan beri

@@ -153,6 +153,21 @@ eight combinations where cargo runs, which is a limit of this version. On `2eb80
 one of cargo byte for byte in all 28 states of the two cases that change it. The test added after
 `8886800` has not run on a Mac, and nothing was measured there.
 
+### Publication of 0.1.22
+
+Published on 2026-12-19: the commit `20153e5` with the tag `v0.1.22` in the repository https://github.com/LEVOGNE/rusterpret, the release for that tag, and the crate `rusterpret` 0.1.22 on crates.io. Everything was pushed and published from the Linux machine.
+
+Afterwards the installation was run the way a user runs it, outside the checkout, on Linux (`research/2026-12-17-0.1.22/publication/`):
+
+- The one-line installer from the README, fetched from GitHub, installed `rusterpret` 0.1.22 from crates.io into an empty directory (`--root`). The toolchain was already on the machine. The whole run took 16.0 seconds, the build 14.4 seconds, at a load of 5.4 when it began. The first start of the installed command took 15.1 seconds until the address was printed, with the preparation of the standard library. It then served a new `hello.rs`: `42`, and `48` after changing `6 * 7` to `6 * 8`. The installed command has 2,471,544 bytes, as many as the build in the checkout.
+- What is new in this version, with the installed command, on projects laid for it, each beside `cargo run` in a twin. A project with `members = ["crates/*"]`, a member the page uses and one nobody uses answered 200 with `1`, as `cargo run` printed, then `2` after a change of the member, and after a third member arrived below the pattern its lockfile named it and was byte for byte the one of `cargo run`. The same project with `--api` answered 501 with the reason that names `crates/[a-z]*`, and wrote no lockfile; with `members = ["crates/[a-z]*"]` and `--api` it answered 200 with `1` and the lockfile of cargo. A project whose `default-members` name a member beside the root that turns on a feature answered 501 without a lockfile, where `cargo run` printed `100`. A member with a manifest of 18,480,072 bytes answered 501, where `cargo run` printed `1`, and 200 with `1` once the manifest was small.
+- An update: the same line, run for a directory into which `rusterpret` 0.1.21 had been installed from crates.io, replaced it with 0.1.22 in 15.4 seconds, the build 14.1 seconds. The first start after it prepared the standard library again and printed its address after 15.0 seconds, and it served `hello.rs` with `42`. The folder of 0.1.21 stayed in the cache folder next to the new one, with 101 MB and 101 MB. The command it installed has 2,471,544 bytes. The first try of this check failed before it reached the installer: the script of the check installed 0.1.21 with the stable toolchain of the folder it was called from; 0.1.21 was then installed with the pinned toolchain, and the check ran again.
+- On a machine without Rust, simulated by an empty home directory and a minimal environment: the same line installed rustup, then the toolchain with the sources of the standard library (1.5 GB), which rustup made the default, then `rusterpret` 0.1.22. 38.1 seconds in total, 14.5 seconds for the build. A new bash in that home directory found `rusterpret`, whose first start took 17.9 seconds, and `hello.rs` answered `42`, then `48`. The command installed there has 2,475,512 bytes, 3,968 more than the one installed into an empty directory; that was not looked into.
+- A fresh clone of the repository, at `20153e5` with the tag `v0.1.22`: the installed command served its `examples/vorgaenge/` with A-101 and A-103 for `/vorgaenge?status=offen`, and `cargo test` passed in its first run, with 356 passed and 6 ignored, in 151.1 seconds. It ran once.
+- The README that crates.io rendered for 0.1.22 holds `mcp-name: io.github.LEVOGNE/rusterpret` once. When this was written the MCP Registry listed 0.1.21 as the newest version; the entry of 0.1.22 is the coordinator's step and is recorded when it is there.
+
+Apart from cargo's own store of downloaded crates, nothing outside the directories of this check was changed on the machine.
+
 ### Mistakes and what they taught in 0.1.22
 
 - **A limit was applied where a file is watched and not where it is read.** Since 0.1.19 a file of
