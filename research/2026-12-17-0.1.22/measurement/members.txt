@@ -1,0 +1,24 @@
+a page and five local libraries in a chain (a uses b, b uses c, c uses d, d uses e), 20 rounds, the programs in turn, the order reversed every round; load at the end 2.87
+0.1.21-paths: five local libraries in a chain as path dependencies, no [workspace]
+0.1.22-paths: five local libraries in a chain as path dependencies, no [workspace]
+0.1.22-members: the same five libraries named as members of the workspace of the page
+0.1.22-pattern: the same five libraries, and 200 folders with a package each below m/, members by the pattern m/*
+program	measure	median ms	p95 ms	min ms	max ms
+0.1.21-paths	a start with the prepared standard library, until the address is printed	313.30	678.10	307.75	727.52
+0.1.21-paths	the first request after it	73.88	86.70	69.11	92.05
+0.1.21-paths	an unchanged request (median of 50 per round)	0.61	0.65	0.60	0.70
+0.1.21-paths	the first request after a change in the leaf e	41.87	46.12	39.92	46.49
+0.1.22-paths	a start with the prepared standard library, until the address is printed	312.62	320.45	305.45	333.64
+0.1.22-paths	the first request after it	76.87	96.45	69.13	99.19
+0.1.22-paths	an unchanged request (median of 50 per round)	0.63	0.67	0.62	0.84
+0.1.22-paths	the first request after a change in the leaf e	43.21	46.17	40.56	46.25
+0.1.22-members	a start with the prepared standard library, until the address is printed	262.75	270.60	258.42	273.89
+0.1.22-members	the first request after it	75.02	89.94	67.85	92.81
+0.1.22-members	an unchanged request (median of 50 per round)	0.72	0.78	0.72	0.92
+0.1.22-members	the first request after a change in the leaf e	45.39	51.06	40.64	59.73
+0.1.22-members	the first request after a member arrived (in members, or as a folder below the pattern)	387.24	422.26	369.87	423.40
+0.1.22-pattern	a start with the prepared standard library, until the address is printed	627.76	644.21	605.45	650.49
+0.1.22-pattern	the first request after it	80.41	92.30	73.02	102.94
+0.1.22-pattern	an unchanged request (median of 50 per round)	5.02	5.10	4.99	5.37
+0.1.22-pattern	the first request after a change in the leaf e	51.99	66.47	43.56	67.61
+0.1.22-pattern	the first request after a member arrived (in members, or as a folder below the pattern)	932.80	979.90	896.33	981.53

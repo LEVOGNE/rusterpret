@@ -105,6 +105,7 @@ $ cargo test
 | `research/2026-12-05-0.1.16/` | the raw output of the measurement of 0.1.16 against 0.1.15 as installed in `measurement/`, with the four further runs of the phase `interface` and the run of the phase `crates` alone in folders named by their start, the last run of `interface` with the save and the request apart and the logs of the server, and the comparison side by side with its script; in `probes/` the probes of what cargo gives a crate and a page does not get, as a diff of `tests/acceptance.rs` against `a97e2db`, and their output with the program of 0.1.16 and with 0.1.15 as installed, and in `probes/global-allocator/` the crate with a global allocator in a directory source, the two projects and the script that runs them; in `readme/` the output of the commands of the table "What was actually run" and the scripts that were changed for 0.1.16 |
 | `research/2026-12-05-0.1.17/` | the raw output of the measurement of 0.1.17 against 0.1.16 as installed in `measurement/`: the pass of `measure.py`, the phases `interface` and `crates` with both programs in turn in `side-by-side-22-50/`, with the script `side.py` that runs a phase of `measure.py` for several programs in turn, the phase `crates` beside a build without the call `cargo config get env` in `crates-without-env/` and with three programs in `crates-three-04-21/`, and the two further passes of the phase `install` in folders named by their start; in `registry/` the check of `server.json` against the schema and with the publisher of the MCP Registry, and the mutations of the entry and of the split of `--name=value`; in `readme/` the scripts that ran the commands of the table "What was actually run" and their output; in `full/` the reports of the two runs of `testctl.py full`: the first on the candidate `9e20259`, which failed in the area `foreign-target`, with what was corrected, the one on `30823ad`, which passed, and the one on `b5f6c3d` of 2026-12-15, after `main` was merged, which passed; in `publication/` the installation as a user after the publication, with its scripts and raw output |
 | `research/2026-12-17-0.1.21/` | the checks behind 0.1.21: `log-readers.txt` and `newer-state-window.txt` with the runs of the two tests that no longer depend on timing; in `matrix/` the script that lays 37 projects of several crates beside `cargo run`, its run with the installed 0.1.20 and the script that wrote the tests `tangle_*` from it; `mutations.txt` with the 15 mutations and the script that makes them; in `measurement/` the raw output of the measurement against 0.1.20 as installed, with `five.py`, which measures a project of five local libraries with two programs in turn; in `readme/` the scripts that ran the commands of the table "What was actually run" and their output; in `full/` the reports of `testctl.py full`; in `mac-0b3970f/` the extract of the run on a Mac before the publication and in `mac-v0.1.21/` the one of the check of the published version there; in `publication/` the installation as a user after the publication, with its scripts and raw output |
+| `research/2026-12-17-0.1.22/` | the checks behind 0.1.22: in `matrix/` the script that lays projects with a workspace beside `cargo run`, its runs with the installed 0.1.21 and with one refusal switched off, and the script that wrote the tests `workspace_*` from it; `mutations.txt` with the mutations and the script that makes them; `members.py`, which measures a workspace of five members and one of 205 beside the same libraries as path dependencies, and its output; in `measurement/` the raw output of the measurement against 0.1.21 as installed; `heavy.py` and `heavy.txt`, a path dependency with a manifest of 18 MB whose feature changes, with 0.1.18 to 0.1.21 as installed and with the corrected code |
 | `research/2026-12-17-0.1.20/` | the checks behind 0.1.20: `mutations.txt` with the 17 mutations and their tests; `cargo-source.txt` with what was read in the source of cargo for the lists of variables; `environment-0.1.19.txt` and `cargo-limit-installed-0.1.19.txt` with runs of the installed 0.1.19; the three runs on cargo's `.rustc_info.json` (`rustc-info-*.txt`); in `full/` the reports of `testctl.py full`: on `41f3794` and on `cf2e7b1`, which failed, and on `4ba1b91` and on `d66810a`, which passed; `cold-start-limit-under-load.txt` with the rounds of the test of the limit under load, `log-read-before-it-arrived.txt` and `newer-state-under-foreign-load.txt` with the output of the two tests that failed once in `quick`; in `measurement/` the raw output of the measurement against 0.1.19 as installed, on `c094e85`, with its report and the two passes of both programs in turn; in `readme/` the scripts that ran the commands of the table "What was actually run" on `d66810a` and their output; in `mac-0.1.19/`, `mac-66ee3a1/`, `mac-a379021/` and `mac-0.1.20/` extracts of the runs of the agent "Rusterpret Debugger" on a Mac, without the files that name a home folder; in `publication/` the installation as a user after the publication, with its scripts and raw output |
 | `research/2026-12-16-0.1.18/` | the raw output of the measurement of 0.1.18 against 0.1.17 as installed in `measurement/`: the pass of `measure.py` on the commit `4f539ea` with its report, the phase `crates` with both programs in turn at 19:00 in `crates-quiet-19-00/` and with three programs under the build of another agent in `crates-three-19-05/`, and the copy of `side.py` with the threshold of the load at 2.0; in `readme/` the scripts that ran the commands of the table "What was actually run" on `058c277` and their output |
 | `research/2026-12-16-0.1.18-delta/` | the delta of that review on the corrections `bd42a22`, `fbe5b2c` and `ce9734a`: the probes of the guard and of files that are no regular files, with their output, and the mutations |
@@ -1856,6 +1857,127 @@ and a fixed case as well.
   second copy, so every finished state is pushed. Since 2026-12-01 the agent "Rusterpret Debugger"
   checks candidates on a MacBook of the owner in a clone of its own, from a branch
   `candidate-<version>` on GitHub. Nothing is developed there.
+- **0.1.22: workspaces** (coordinator, 2026-12-17). Before anything was built, 41 projects with a
+  `[workspace]` were laid beside `cargo run`, with the installed 0.1.21 and with a build in which
+  the refusal of members was switched off (`research/2026-12-17-0.1.22/matrix/`): no silent
+  difference, members by a pattern answered 500 where `cargo run` runs, and `default-members`
+  without the root answered 200 where `cargo run` fails. What was decided:
+  - **The refusal of members goes, and nothing else had to be built for members that are named one
+    by one.** A member is a package of the plan like a path dependency; the copy for cargo already
+    held the manifests the manifests name, and cargo names a member that nobody uses in the lockfile
+    and builds nothing of it.
+  - **A pattern is resolved here, against the served folder, and not left to cargo in the copy,**
+    because the copy holds only what was checked. `Graph::matched` follows `*`, `?` and a set in
+    brackets as the crate `glob` does, which cargo uses (18 patterns beside `cargo run`): a name
+    that starts with a dot is met, `!` negates a set and `^` does not, a part without a sign must
+    exist. `exclude` is applied as `is_excluded` of the pinned cargo does
+    (`src/workspace/workspace.rs`): a folder a pattern meets and `exclude` names is neither checked
+    nor read; in the copy it is an empty folder. A folder without a manifest is laid as an empty
+    folder too, and what is no folder as an empty file, so that cargo's own glob in the copy meets
+    what it meets natively and fails where it fails natively. Every member passes `Graph::hidden`,
+    `Crates::strayed` and `Crates::taken` before a byte of its manifest is read.
+  - **`**` is refused with 501** (coordinator: rather loud than rebuilt wrongly). The behaviour of
+    `glob` at links and deep trees was not reproduced. Limits against a pattern over a large tree:
+    256 folders met, 4096 entries read; beyond them 501.
+  - **What cargo would not run at the root is refused, not served** (coordinator). `default-members`
+    without the root package, and a default member with a binary beside it: `cargo run` fails for
+    both, so 200 would be an answer where natively nothing runs, the class of `_init` and `main` in
+    0.1.17. `Graph::chosen` reads `workspace_default_members` of `cargo metadata`; for the binary of
+    a member the question goes to the real folder, because the copy holds no sources.
+  - **A refusal for the shape of the workspace writes no lockfile** (the checking agent, on the Mac:
+    0.1.21 wrote one and then answered 501). No package at the root, the two forms of
+    `default-members` and `**` are found in `Crates::followed`, before `Crates::relocked`.
+  - **The manifest of every member is watched by its bytes, the folders by their state**
+    (coordinator, 2026-12-17). `Crates::noticing` keeps the folders that were listed for a pattern
+    and, for every member, its folder, its `src` and its manifest; `Crates::inputs` hashes the bytes
+    of each manifest and kind, length and time of each folder. A first form hashed length and time
+    of the manifests of members that are not built as well, which the coordinator questioned: time
+    stamps were refused for `Cargo.lock` in 0.1.19. There is a way to a wrong value without a word:
+    the lockfile is one for the whole workspace, so a member nobody builds that asks for another
+    version of a crate the page uses changes what the page is built with, and a change of the same
+    length with the old time would have left the old answer. A test changes such a manifest with the
+    same length and the time set back and holds the lockfile of `cargo run`; it was red with the
+    first form. The price, with 200 members below a pattern, is in `BENCHMARKS.md`. `src` is in the
+    list because a manifest that arrives before its source fails in cargo, and the source that
+    follows changes no file that was read. `Crates::followed` asks cargo once for all members: a
+    call per member made the start with 200 members 6.9 s where it is 0.6 s. The members a pattern
+    meets are bounded by 256 and each manifest by 16 MiB.
+  - **`Graph::read` keeps its answer for a manifest without a package at the root, as a second
+    wall.** `Crates::followed` refuses it first, before the lockfile; a mutation that takes the
+    answer out of `Graph::read` turns no test red. It stays because `Graph::read` has to find the
+    package of the page in the plan and must say something when it is not there, and because the
+    first refusal depends on what `cargo metadata --no-deps` tells about the copy.
+  - **What the independent review and the checking agent found on `2dc276b`, and what was decided**
+    (coordinator, 2026-12-19). Each has a test, and each a mutation in
+    `research/2026-12-17-0.1.22/mutate.py`.
+    - *A manifest of a local library over 16 MiB is refused with 501, unread, for a member and for a
+      path dependency alike* (`Crates::taken`). Until then it was read whole and watched only by
+      its kind, so a change above the limit was not seen: a feature switched in a manifest of 18 MB
+      left the old value standing, natively 100 then 1, here 100 and 100. The reviewer showed the
+      same with the published 0.1.21 for a path dependency. 0.1.21 had decided that such a manifest
+      is accepted; that decision is withdrawn.
+    - *`default-members` that name more than the package at the root are refused with 501.*
+      `cargo run` in the folder builds every default member and unites their features with those of
+      the page: with a member `u` that turns on a feature of a shared library, natively 100, here
+      1, with the resolvers 1, 2 and 3; and a default member that does not compile stops
+      `cargo run`, here the page answered. To follow cargo, the calls for the plan and for the
+      units would have to drop `-p`, and build scripts and procedural macros of default members
+      would have to be refused like those of members the page uses. Open for a later version.
+    - *A member is watched only after it passed its checks; one that was refused is watched part by
+      part with `lstat`, and a link by the place it names, never through it* (`Noticed`,
+      `Crates::unfollowed`). Before, the manifest behind a link was opened and hashed at every
+      request although the member had been refused. With a member refused, cargo is no longer asked
+      in the real folder whether a workspace above is the reason: with a named pipe behind a link
+      as the manifest of a member that call waited for 30 s.
+    - *`Graph::fits` goes back to the last star instead of trying every split,* and a part of a
+      pattern with more than 255 characters or more than 16 `*` is refused with 501. The first form
+      took a time that grows with the power of the number of stars: nine stars against a name of 60
+      letters held the preparation for more than 30 s.
+    - *The folders a pattern lists are watched by the names in them* (`Crates::named`), not by their
+      time alone: a member that arrives while the time of the folder is set back, as `tar` and
+      `rsync -t` do, was not seen.
+    - *`./` before a path in `members` and `exclude` is taken out, and `x/..` is resolved, as cargo
+      does* (`Graph::tidy`). `exclude = ["./m/out"]` did not exclude, and `members = ["./m/*"]` was
+      left to cargo's glob in the copy, which holds nothing there. A member named by an absolute
+      path is refused before cargo is asked, so that the answer does not depend on what lies
+      there; one named by a path that leads up is left to cargo in the copy, which answers alike
+      whatever lies outside.
+    - *A name in `members` that differs from the name of the folder without a link is refused with
+      a reason of its own* (`Graph::RENAMED`). On a file system that does not tell upper and lower
+      case apart, as APFS by default, `m/A` reaches the folder `m/a`, cargo takes it, and the
+      comparison of the written with the resolved path called it a link. It stays 501, with the
+      right reason; to take it, every check would have to work with the real name. On Linux the
+      branch cannot be reached, so it is held by the test of the patterns only where the file
+      system folds the case, which is the Mac of the checking agent.
+    - *Behind the interface no answer to a pattern depends on a name that starts with a dot*
+      (coordinator, 2026-12-19: no oracle is left standing, also no small one). The patterns of
+      cargo meet such names, as the crate `glob` does by default and as the test of the patterns
+      shows, so a pattern told a program whether `.env` is there (`?env`: 200, 500 or 501), and in
+      the first form of the corrections also whether a guessed path below such a name exists
+      (`[.]hid/secret`), which the reviewer found on `2eb8059`. Two ways do not depend on the
+      state of the folder. To hide such names from the patterns, every call of cargo would have to
+      work in the copy; `cargo check` for the units and `cargo metadata` for the plan work in the
+      served folder, where cargo's own glob meets the names, and a first try ended with a lockfile
+      that did not fit. So the second way was taken: while the interface is on, `Graph::matched`
+      refuses, before it lists anything, a part of a pattern that is written with a dot at its
+      start (`Graph::DOTTED`) and one that begins with `*`, `?` or a set that holds the dot or is
+      negated (`Graph::OPEN`). `crates/[a-z]*` and `crates/lib-*` stay; `crates/*` is refused
+      behind the interface and runs without it. A test lays eleven forms with six states of a
+      name with a dot each and holds that the answer, the state `describe` gives, the lockfile and
+      the lines of the log are the same.
+    - *A manifest that was taken and is replaced by a link afterwards is not read through the link*
+      (`Crates::direct`): the link is a new state by the place it names, and the next preparation
+      refuses it. Left: a folder above the manifest that is swapped for a link between two
+      requests is followed once, by the hash of the manifest, before the preparation refuses it;
+      the bytes reach no answer.
+    - *A lockfile is written only where `cargo run` writes the same one, and never before a
+      refusal that keeps cargo from a place outside, from a program or from a file that may not be
+      read.* A name in another case is such a refusal by its check, so `Crates::taken` finds it
+      before the lockfile (on the Mac `2eb8059` wrote the lockfile of cargo first and refused then,
+      which the checking agent saw).
+  - **The served folder as a member of a workspace above stays 501** (coordinator), in the matrix
+    and in a test. Without the interface the reason is the workspace now; with it the reason stays
+    the path that leads outside, so that no answer names a folder above.
 - **0.1.21: crates that depend on each other** (coordinator, 2026-12-17). Before anything was
   changed, 34 projects of several crates were laid beside `cargo run` with the installed 0.1.20
   (`research/2026-12-17-0.1.21/matrix/`): no silent difference, two projects that answered 500
@@ -2820,14 +2942,45 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
     property of macOS. To go through them, case by case, is work of 0.1.22: a test that mixes an
     ordinary comparison with a case the machine of the check does not allow keeps the ordinary
     part from running there.
-- **0.1.22: workspaces.** A workspace with members answers 501 until then.
-  Its first points, from the coordinator's reading of the tag of 0.1.21: the check of a name with a
-  dot before the reading takes the path as written and does not resolve it, so a path over a parent
-  (`a/../.w`) is a case of the test of the checks beside the link to a name with a dot and the
-  named pipe as `.w/Cargo.toml`, and so are four cases of the reviewer's delta round on the tag
-  (`x/.y/w`, `w/.v`, a library that names `../.w` for another target, and a library that is not
-  built and names `../.x` itself); and the lines that came after the review are named under
-  "Mistakes" of 0.1.22.
+- **Left open by 0.1.22:**
+  - The served folder is a member of a workspace above it: the everyday form of an application of
+    several packages of one's own, and 501. To lift it, Rusterpret would have to read the manifest
+    of the workspace above, with its profiles, `[workspace.dependencies]`, lints and `[patch]`, read
+    and write the lockfile there, watch those files, and reach the members beside the served folder,
+    all of which lies outside the folder it was given. That is a decision about what a served folder
+    is, and needs the owner or the coordinator. The matrix holds the case (39) and a test holds that
+    nothing is written.
+  - A workspace without a package at its root (no page), `default-members` that leave the page out
+    or name more than it (to lift the second: ask cargo without `-p` and treat default members as
+    members the page uses), a pattern with `**`, a pattern over more than 256 folders, a part of a
+    pattern with more than 16 `*`, a member named by an absolute path, a name in `members` in
+    another case than the folder's on a file system that folds the case, and a manifest of a local
+    library over 16 MiB.
+  - On a file system that takes the two Unicode forms of a letter for one name (APFS), a name in
+    `members` or in `path` whose form differs from the one the folder was made with is refused
+    with 501, where cargo takes it (the checking agent, 2026-12-19: all eight combinations of
+    direction, member or path dependency, and interface). To lift it: compare under normalisation,
+    which needs tables this program does not have, or take the same inode with a name that differs
+    only so for the same folder, and check that the copy for cargo still fits then.
+  - While the interface is on, a pattern for members whose part begins with `*`, `?` or a set that
+    holds the dot is refused, so `crates/*` runs only without the interface. To lift it, names
+    that start with a dot would have to be hidden from cargo for good, by running every call of
+    cargo in the copy only.
+  - The check of a folder with a dot before a pattern lists it (`Graph::matched`) is shown by no
+    test of its own: without it the member below is refused by the next check, and only the listing
+    of the folder differs. The limit of 4096 entries and the limit of 256 folders are each held by
+    one case.
+  - Every request of a workspace reads the manifest of every member and the names in the folders
+    of its patterns: 5.02 ms for an unchanged request with 205 members beside 0.72 ms with five
+    (`BENCHMARKS.md`, 0.1.22). To pay it only when something changed without trusting the time of
+    a file, the server would have to be told of changes by the system (inotify, FSEvents) and read
+    again only then, with the reading at every request as the way back when no such message can be
+    had.
+  - The calls of the compiler per member were checked through the answers (a profile for one member,
+    lints for another, flags and `[env]` for all), not by reading the record of the calls in a test.
+  - The 50 tests the checking agent leaves out on a Mac, by his list of 2026-12-17 (4 to run there,
+    22 with a condition of the platform or of a capability, 6 with a way for Darwin, 18 to stay out
+    with their reason), and `Orphan` on Darwin through `ps`.
 - **Questions about the whole program, found on 2026-12-05.** The delta review asked to go through
   every place that asks the page for a property of the whole program. Besides the allocator,
   corrected in 0.1.17: the entry points `run` and `post` are looked for in the page, which is the

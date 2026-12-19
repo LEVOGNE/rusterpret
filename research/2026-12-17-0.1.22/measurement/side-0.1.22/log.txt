@@ -1,0 +1,13 @@
+09:00:46 load 2.94 0.1.22: <work>/m022/target/release/rusterpret is version 0.1.22, started in 0.01 s
+09:03:12 load 1.96 crates-1: waiting up to 300 s for a load average below 2.00, now 1.96
+09:03:12 load 1.96 crates-1: waited 0 s, load 1.96, threshold 2.00 reached
+09:03:12 load 1.96 start crates-1
+09:03:18 load 1.97 end crates-1, other processes used 1.03 processors on average
+09:03:24 load 1.97 crates-2: waiting up to 300 s for a load average below 2.00, now 1.97
+09:03:24 load 1.97 crates-2: waited 0 s, load 1.97, threshold 2.00 reached
+09:03:24 load 1.97 start crates-2
+09:03:29 load 1.97 end crates-2, other processes used 1.04 processors on average
+09:03:35 load 1.98 crates-3: waiting up to 300 s for a load average below 2.00, now 1.98
+09:03:35 load 1.98 crates-3: waited 0 s, load 1.98, threshold 2.00 reached
+09:03:35 load 1.98 start crates-3
+09:03:41 load 1.98 end crates-3, other processes used 1.06 processors on average

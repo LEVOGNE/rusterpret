@@ -1,0 +1,10 @@
+The commands of the README on the final code of 0.1.22, 2026-12-19
+
+chain022.sh ran them on the release build of 8886800 (binary of 2,471,544 bytes), in a worktree of its
+own, on the ports 23026 and 23027, after the run of `testctl.py full` had ended. The scripts are those of
+0.1.19 with other paths and ports; the scripts they call (readme-*.sh, readme-*.py) are in
+../../2026-12-16-0.1.19/readme/. Every output agrees with the one of the run for 0.1.21 but for paths,
+ports, times, the version and the size of the binary. The project of the first crate prepared its
+dependencies in 355 ms at its first start; the README carries that number. The first start of the
+installed command with an empty cache folder took 16.6 s until the address was printed. `<tmp>` stands
+for the temporary folder of the run. mcp-publisher was not run here.
