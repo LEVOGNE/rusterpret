@@ -300,7 +300,7 @@ macro_rules! diagnostics_schema {
 
 macro_rules! error_schema {
     () => {
-        r#""error":{"type":"object","description":"Why the page gave no answer of its own, as data: an error while it ran, an operation that is not supported yet, the diagnostic of the compiler, or a failure of the analysis. Missing when the page answered. The body and the header X-Rusterpret-Error say the same as text.","properties":{"version":{"type":"integer","description":"The prepared state of the page the error belongs to, as in `diagnostics`. Missing for `evaluate`."},"class":{"type":"string","enum":["diagnostic","unsupported","runtime","compiler"],"description":"The value of the header X-Rusterpret-Error: diagnostic (the page does not compile, status 500), unsupported (valid Rust outside the supported part, 501), runtime (the page failed while it ran, 500), compiler (the analysis failed or reached its limit, 503)."},"kind":{"type":"string","description":"What happened, also in the header X-Rusterpret-Error-Kind. For a panic the kind names the function of the standard library that raised it, not the text of the message: panic (panic!, assert!, unreachable! and every other way), overflow (arithmetic with overflow checks), division (division or remainder by zero), index (an index or a range outside a slice or a str), unwrap_none (Option::unwrap on None), expect_none (Option::expect on None), unwrap_err (unwrap or expect on a Result of the other variant). Limits of a request: stack (the limit of nested calls or of the stack), steps, memory, lock (a wait for a file lock that reached its limit). Ends: abort (the program aborted, among them a panic while another one unwinds), exit (the page called std::process::exit), access (a read or write outside the memory of the request). Borders: unsupported, outside (a file outside the served folder), hidden (a file the interface may not read). response (the page returned a status or a location a response cannot carry), internal (an error of the interpreter itself), and for a page that was not run: diagnostic, unsupported, compiler."},"status":{"type":"integer","description":"The HTTP status of the answer."},"message":{"type":"string","description":"The message without its place: for a panic the text native Rust prints after the line `panicked at`. For a diagnostic the message of the first error; all of them are in `diagnostics`. At most 4096 bytes of JSON, then cut, ending with the number of bytes left out."},"function":{"type":"string","description":"The function of the page or of a local library the error is blamed on."},"location":{"type":"object","description":"The place of the error: for a panic the place native Rust names, otherwise where the innermost function of the page or of a local library stood, when that is known. `file` is relative to the served folder; a file outside it is named with a placeholder as in `diagnostics`.","properties":{"file":{"type":"string"},"line":{"type":"integer","description":"From 1."},"column":{"type":"integer","description":"From 1."}},"required":["file","line","column"],"additionalProperties":false},"trace":{"type":"array","description":"The chain of calls when the error happened, the innermost first, without the functions of the standard library that raise a panic. A function of the page or of a local library comes with the place where it stood: the call it was in. A function of the standard library or of a dependency comes with its name only. At most 32 entries, a name of at most 256 bytes.","items":{"type":"object","properties":{"function":{"type":"string"},"file":{"type":"string"},"line":{"type":"integer"},"column":{"type":"integer"}},"required":["function"],"additionalProperties":false}},"truncated":{"type":"boolean","description":"True when `trace` leaves out calls: those beyond the innermost 32."},"omitted":{"type":"integer","description":"How many calls `trace` leaves out."}},"required":["class","kind","status","message","trace","truncated","omitted"],"additionalProperties":false}"#
+        r#""error":{"type":"object","description":"Why the page gave no answer of its own, as data: an error while it ran, an operation that is not supported yet, the diagnostic of the compiler, or a failure of the analysis. Missing when the page answered. The body and the header X-Rusterpret-Error say the same as text.","properties":{"version":{"type":"integer","description":"The prepared state of the page the error belongs to, as in `diagnostics`. Missing for `evaluate`."},"class":{"type":"string","enum":["diagnostic","unsupported","runtime","compiler"],"description":"The value of the header X-Rusterpret-Error: diagnostic (the page does not compile, status 500), unsupported (valid Rust outside the supported part, 501), runtime (the page failed while it ran, 500), compiler (the analysis failed or reached its limit, 503)."},"kind":{"type":"string","description":"What happened, also in the header X-Rusterpret-Error-Kind. For a panic the kind names the function of the standard library that raised it, not the text of the message: panic (panic!, assert!, unreachable! and every other way), overflow (arithmetic with overflow checks), division (division or remainder by zero), index (an index or a range outside a slice or a str), unwrap_none (Option::unwrap on None), expect_none (Option::expect on None), unwrap_err (unwrap or expect on a Result of the other variant). Limits of a request: stack (the limit of nested calls or of the stack), steps, memory, lock (a wait for a file lock that reached its limit). Ends: abort (the program aborted, among them a panic while another one unwinds), exit (the page called std::process::exit), access (a read or write outside the memory of the request). Borders: unsupported, outside (a file outside the served folder), hidden (a file the interface may not read). response (the page returned a status or a location a response cannot carry), and for a page that was not run: diagnostic, unsupported, compiler."},"status":{"type":"integer","description":"The HTTP status of the answer."},"message":{"type":"string","description":"The message without its place: for a panic the text native Rust prints after the line `panicked at`. For a diagnostic the message of the first error; all of them are in `diagnostics`. At most 4096 bytes of JSON, then cut, ending with the number of bytes left out."},"function":{"type":"string","description":"The function of the page or of a local library the error is blamed on."},"location":{"type":"object","description":"The place of the error: for a panic the place native Rust names, otherwise where the innermost function of the page or of a local library stood, when that is known. `file` is relative to the served folder; a file outside it is named with a placeholder as in `diagnostics`.","properties":{"file":{"type":"string"},"line":{"type":"integer","description":"From 1."},"column":{"type":"integer","description":"From 1."}},"required":["file","line","column"],"additionalProperties":false},"trace":{"type":"array","description":"The chain of calls when the error happened, the innermost first, without the functions of the standard library that raise a panic. A function of the page or of a local library comes with the place where it stood: the call it was in. A function of the standard library or of a dependency comes with its name only. At most 32 entries, a name of at most 256 bytes.","items":{"type":"object","properties":{"function":{"type":"string"},"file":{"type":"string"},"line":{"type":"integer"},"column":{"type":"integer"}},"required":["function"],"additionalProperties":false}},"truncated":{"type":"boolean","description":"True when `trace` leaves out calls: those beyond the innermost 32."},"omitted":{"type":"integer","description":"How many calls `trace` leaves out."}},"required":["class","kind","status","message","trace","truncated","omitted"],"additionalProperties":false}"#
     };
 }
 
@@ -956,6 +956,14 @@ struct Marker {
 wire!(struct Marker { pc, line, column });
 
 #[derive(Clone)]
+struct Origin {
+    file: String,
+    sites: Vec<Marker>,
+}
+
+wire!(struct Origin { file, sites });
+
+#[derive(Clone)]
 struct Function {
     name: String,
     local: bool,
@@ -968,11 +976,10 @@ struct Function {
     landings: Vec<(u32, u32)>,
     variadic: bool,
     align: u32,
-    file: String,
-    sites: Vec<Marker>,
+    origin: Option<Box<Origin>>,
 }
 
-wire!(struct Function { name, local, frame, parameters, result, code, lists, tables, landings, variadic, align, file, sites });
+wire!(struct Function { name, local, frame, parameters, result, code, lists, tables, landings, variadic, align, origin });
 
 impl Function {
     const ALIGN: u32 = 16;
@@ -984,9 +991,14 @@ impl Function {
         (end + align - 1) & !(align - 1)
     }
 
+    fn file(&self) -> &str {
+        self.origin.as_deref().map_or("", |origin| &origin.file)
+    }
+
     fn site(&self, pc: u32) -> Option<(u32, u32)> {
-        let before = self.sites.partition_point(|marker| marker.pc <= pc);
-        let marker = self.sites.get(before.checked_sub(1)?)?;
+        let sites = &self.origin.as_deref()?.sites;
+        let before = sites.partition_point(|marker| marker.pc <= pc);
+        let marker = sites.get(before.checked_sub(1)?)?;
         (marker.line > 0).then_some((marker.line, marker.column))
     }
 
@@ -1343,16 +1355,46 @@ impl Trace {
         "panicking::panic_str_2015",
     ];
     const WAYS: [(&'static str, &'static str); 18] = [
-        ("panicking::panic_const::panic_const_add_overflow", "overflow"),
-        ("panicking::panic_const::panic_const_sub_overflow", "overflow"),
-        ("panicking::panic_const::panic_const_mul_overflow", "overflow"),
-        ("panicking::panic_const::panic_const_div_overflow", "overflow"),
-        ("panicking::panic_const::panic_const_rem_overflow", "overflow"),
-        ("panicking::panic_const::panic_const_neg_overflow", "overflow"),
-        ("panicking::panic_const::panic_const_shr_overflow", "overflow"),
-        ("panicking::panic_const::panic_const_shl_overflow", "overflow"),
-        ("panicking::panic_const::panic_const_div_by_zero", "division"),
-        ("panicking::panic_const::panic_const_rem_by_zero", "division"),
+        (
+            "panicking::panic_const::panic_const_add_overflow",
+            "overflow",
+        ),
+        (
+            "panicking::panic_const::panic_const_sub_overflow",
+            "overflow",
+        ),
+        (
+            "panicking::panic_const::panic_const_mul_overflow",
+            "overflow",
+        ),
+        (
+            "panicking::panic_const::panic_const_div_overflow",
+            "overflow",
+        ),
+        (
+            "panicking::panic_const::panic_const_rem_overflow",
+            "overflow",
+        ),
+        (
+            "panicking::panic_const::panic_const_neg_overflow",
+            "overflow",
+        ),
+        (
+            "panicking::panic_const::panic_const_shr_overflow",
+            "overflow",
+        ),
+        (
+            "panicking::panic_const::panic_const_shl_overflow",
+            "overflow",
+        ),
+        (
+            "panicking::panic_const::panic_const_div_by_zero",
+            "division",
+        ),
+        (
+            "panicking::panic_const::panic_const_rem_by_zero",
+            "division",
+        ),
         ("panicking::panic_bounds_check", "index"),
         ("slice::index::slice_index_fail", "index"),
         ("str::slice_error_fail", "index"),
@@ -1371,9 +1413,11 @@ impl Trace {
     }
 
     fn inner(function: &Function) -> Option<&str> {
-        let library = !function.local && function.file.is_empty();
+        let library = !function.local && function.origin.is_none();
         let name = function.name.as_str();
-        let stripped = Self::CRATES.iter().find_map(|prefix| name.strip_prefix(prefix));
+        let stripped = Self::CRATES
+            .iter()
+            .find_map(|prefix| name.strip_prefix(prefix));
         stripped.filter(|_| library)
     }
 
@@ -1524,7 +1568,13 @@ impl Mistake {
             function: String::new(),
             place: first
                 .filter(|notice| !notice.file.is_empty())
-                .map(|notice| (notice.file.clone(), notice.line as u32, notice.column as u32)),
+                .map(|notice| {
+                    (
+                        notice.file.clone(),
+                        notice.line as u32,
+                        notice.column as u32,
+                    )
+                }),
             trace: Trace::default(),
         }
     }
@@ -1577,7 +1627,10 @@ impl Mistake {
         });
         members.extend([
             (String::from("trace"), Json::List(steps.collect())),
-            (String::from("truncated"), Json::Flag(self.trace.omitted > 0)),
+            (
+                String::from("truncated"),
+                Json::Flag(self.trace.omitted > 0),
+            ),
             (String::from("omitted"), Json::whole(self.trace.omitted)),
         ]);
         Json::Object(members)
@@ -3653,7 +3706,7 @@ impl<'p> Machine<'p> {
             let (line, column) = pc.and_then(|pc| function.site(pc)).unwrap_or((0, 0));
             Step {
                 function: Trace::named(&function.name),
-                file: function.file.clone(),
+                file: function.file().to_owned(),
                 line,
                 column,
             }
@@ -6514,8 +6567,7 @@ impl<'tcx> Lowering<'tcx> {
                     landings: Vec::new(),
                     variadic: false,
                     align: Function::ALIGN,
-                    file: String::new(),
-                    sites: Vec::new(),
+                    origin: None,
                 });
                 self.stock.indices.insert(key, index);
                 self.queue.push_back((instance, index));
@@ -7098,8 +7150,7 @@ impl<'tcx> Lowering<'tcx> {
             landings: Vec::new(),
             variadic: false,
             align: Function::ALIGN,
-            file: String::new(),
-            sites: Vec::new(),
+            origin: None,
         }
     }
 
@@ -7176,8 +7227,7 @@ impl<'tcx> Lowering<'tcx> {
             landings: Vec::new(),
             variadic: false,
             align: Function::ALIGN,
-            file: String::new(),
-            sites: Vec::new(),
+            origin: None,
         }
     }
 
@@ -7248,8 +7298,7 @@ impl<'tcx> Lowering<'tcx> {
             landings: Vec::new(),
             variadic: false,
             align: Function::ALIGN,
-            file: String::new(),
-            sites: Vec::new(),
+            origin: None,
         }
     }
 
@@ -7497,8 +7546,12 @@ impl<'a, 'tcx> Scope<'a, 'tcx> {
             landings,
             variadic: false,
             align: self.widest.max(Function::ALIGN),
-            file: self.file.unwrap_or_default(),
-            sites: self.sites,
+            origin: self.file.map(|file| {
+                Box::new(Origin {
+                    file,
+                    sites: self.sites,
+                })
+            }),
         }
     }
 
@@ -18588,7 +18641,10 @@ impl Control<'_> {
 
     fn mistake(&self, response: &Response) -> Option<Json> {
         let mistake = response.mistake.as_deref()?;
-        let version = response.notices.as_deref().and_then(|(version, _)| *version);
+        let version = response
+            .notices
+            .as_deref()
+            .and_then(|(version, _)| *version);
         Some(self.told_of(mistake, response.status, version))
     }
 

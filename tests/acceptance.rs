@@ -4660,6 +4660,7 @@ fn a_file_lock_ends_a_request_at_its_limit_and_a_lock_the_page_holds_itself_is_r
         "{}",
         stopped.body
     );
+    assert_eq!(stopped.header("x-rusterpret-error-kind"), "lock");
     assert!(
         stopped.body.contains("the program waited 1 second for a lock of the file \"sperre\", the longest a request waits for one (`--lock-limit`)"),
         "{}",
@@ -5533,6 +5534,11 @@ fn compiler_failures_are_answered_and_the_next_request_is_served() {
         });
         assert_eq!(failed.status, 503, "{failure}: {}", failed.body);
         assert_eq!(failed.header("x-rusterpret-error"), "compiler", "{failure}");
+        assert_eq!(
+            failed.header("x-rusterpret-error-kind"),
+            "compiler",
+            "{failure}"
+        );
         assert!(failed.body.contains(expected), "{failure}: {}", failed.body);
         match failure {
             "abort" => assert!(failed.body.contains("signal: 6"), "{}", failed.body),
@@ -26266,4 +26272,295 @@ fn a_manifest_of_a_member_nobody_builds_that_changes_with_the_same_length_and_ti
         let lock = Fold::same(&twin, &project, &format!("{name} after the change"));
         assert!(lock.contains("version = \"0.1.5\""), "{name}\n{lock}");
     }
+}
+
+struct Mistaken;
+
+impl Mistaken {
+    const ERRORS: &'static str = include_str!("programs/errors.rs");
+    const CASES: i32 = 35;
+    const QUIET: i32 = 30;
+    const KINDS: [(i32, &'static str); 34] = [
+        (1, "panic"),
+        (2, "overflow"),
+        (3, "overflow"),
+        (4, "overflow"),
+        (5, "overflow"),
+        (6, "overflow"),
+        (7, "overflow"),
+        (8, "overflow"),
+        (9, "overflow"),
+        (10, "division"),
+        (11, "division"),
+        (12, "index"),
+        (13, "index"),
+        (14, "index"),
+        (15, "unwrap_none"),
+        (16, "expect_none"),
+        (17, "unwrap_err"),
+        (18, "unwrap_err"),
+        (19, "unwrap_err"),
+        (20, "panic"),
+        (21, "panic"),
+        (22, "panic"),
+        (23, "panic"),
+        (24, "overflow"),
+        (25, "overflow"),
+        (26, "overflow"),
+        (27, "panic"),
+        (28, "unwrap_err"),
+        (29, "index"),
+        (31, "abort"),
+        (32, "panic"),
+        (33, "exit"),
+        (34, "abort"),
+        (35, "panic"),
+    ];
+    const LIBRARY: &'static str = "/library/";
+    const TOOLCHAIN: &'static str = "<toolchain>/";
+    const HEADER: &'static str = "X-Rusterpret-Error-Kind";
+
+    fn native(told: &str) -> Option<(String, String, String, String)> {
+        let (_, rest) = told.split_once(") panicked at ")?;
+        let (head, rest) = rest.split_once(":\n")?;
+        let message = match rest.find(Process::NOTE) {
+            Some(at) => &rest[..at],
+            None => rest,
+        };
+        let (head, column) = head.rsplit_once(':')?;
+        let (file, line) = head.rsplit_once(':')?;
+        Some((
+            file.to_owned(),
+            line.to_owned(),
+            column.to_owned(),
+            message.trim_end_matches('\n').to_owned(),
+        ))
+    }
+
+    fn line(source: &str, needle: &str) -> String {
+        let at = source
+            .lines()
+            .position(|line| line.contains(needle))
+            .unwrap_or_else(|| panic!("no line with {needle}"));
+        (at + 1).to_string()
+    }
+
+    fn schema(tool: &str) -> Parsed {
+        let mut pipe = Pipe::open(
+            &format!("mistaken-schema-{tool}"),
+            &[("index.rs", Live::DOUBLED)],
+        );
+        let listed = Parsed::parse(&pipe.ask(r#"{"jsonrpc":"2.0","id":1,"method":"tools/list"}"#));
+        listed
+            .get("result")
+            .get("tools")
+            .items()
+            .iter()
+            .find(|listed| listed.get("name").text() == tool)
+            .unwrap_or_else(|| panic!("no tool {tool}"))
+            .get("outputSchema")
+            .clone()
+    }
+
+    fn placed(error: &Parsed) -> Option<(String, String, String)> {
+        let location = error.find("location")?;
+        Some((
+            location.get("file").text().to_owned(),
+            Warned::said(location.find("line")),
+            Warned::said(location.find("column")),
+        ))
+    }
+
+    fn chain(error: &Parsed) -> Vec<String> {
+        let step = |step: &Parsed| match step.find("file") {
+            Some(file) => format!(
+                "{} {}:{}",
+                step.get("function").text(),
+                file.text(),
+                Warned::said(step.find("line"))
+            ),
+            None => step.get("function").text().to_owned(),
+        };
+        error.get("trace").items().iter().map(step).collect()
+    }
+
+    fn walked(
+        way: &str,
+        binary: &std::path::Path,
+        work: &std::path::Path,
+        schema: &Parsed,
+        operated: &mut dyn FnMut(&str, &str) -> Parsed,
+    ) -> Vec<String> {
+        let mut transcript = Vec::new();
+        for x in 1..=Self::CASES {
+            let case = format!("{way} x={x}");
+            let (code, told) = Process::ran(binary, work, x);
+            let asked = format!("{{\"page\":\"/errors\",\"arguments\":{{\"x\":{x}}}}}");
+            let ran = operated("run", &asked);
+            assert_eq!(ran.faults(schema, "result"), Vec::<String>::new(), "{case}");
+            let kind = Self::KINDS
+                .iter()
+                .find(|(known, _)| *known == x)
+                .map(|(_, kind)| *kind);
+            let Some(error) = ran.find("error") else {
+                assert_eq!(x, Self::QUIET, "{case}: {ran:?}");
+                assert_eq!(Warned::said(ran.find("status")), "200", "{case}");
+                assert_eq!(
+                    Some(ran.get("body").text().to_owned()),
+                    code.map(|code| code.to_string()),
+                    "{case}"
+                );
+                assert_eq!(ran.get("headers").find(Self::HEADER), None, "{case}");
+                continue;
+            };
+            let kind = kind.unwrap_or_else(|| panic!("{case}: an error nobody expects: {error:?}"));
+            assert_eq!(error.get("kind").text(), kind, "{case}");
+            assert_eq!(error.get("class").text(), "runtime", "{case}");
+            assert_eq!(Warned::said(error.find("status")), "500", "{case}");
+            assert_eq!(Warned::said(ran.find("status")), "500", "{case}");
+            let headers = ran.get("headers");
+            assert_eq!(headers.get(Self::HEADER).text(), kind, "{case}");
+            assert_eq!(
+                headers.get("X-Rusterpret-Error").text(),
+                "runtime",
+                "{case}"
+            );
+            assert_eq!(
+                error
+                    .find("version")
+                    .map(|version| Warned::said(Some(version))),
+                Some(headers.get("X-Rusterpret-Version").text().to_owned()),
+                "{case}"
+            );
+            let body = ran.get("body").text();
+            let function = error.get("function").text();
+            assert!(
+                body.starts_with(&format!("rusterpret: runtime error in `{function}`: ")),
+                "{case}: {body}"
+            );
+            match (code, Self::native(&told)) {
+                (Some(Process::PANICKED), Some((file, line, column, message))) => {
+                    assert_eq!(error.get("message").text(), message, "{case}");
+                    assert!(body.ends_with(&message), "{case}: {body}");
+                    let (named, at, within) = Self::placed(error)
+                        .unwrap_or_else(|| panic!("{case}: no location in {error:?}"));
+                    assert_eq!((at, within), (line, column), "{case}: {told}");
+                    match file.split_once(Self::LIBRARY) {
+                        Some((before, inner)) if before.starts_with('/') => assert!(
+                            named.starts_with(Self::TOOLCHAIN)
+                                && named.ends_with(&format!("{}{inner}", Self::LIBRARY)),
+                            "{case}: {named} for {file}"
+                        ),
+                        _ => assert_eq!(named, file, "{case}"),
+                    }
+                }
+                (Some(Process::PANICKED), None) => {
+                    assert_eq!(kind, "panic", "{case}: {told}");
+                    assert_eq!(error.find("location"), None, "{case}");
+                }
+                (Some(code), _) => {
+                    assert_eq!(kind, "exit", "{case}");
+                    assert!(
+                        error
+                            .get("message")
+                            .text()
+                            .ends_with(&format!("exit code {code}")),
+                        "{case}: {error:?}"
+                    );
+                }
+                (None, _) => assert_eq!(kind, "abort", "{case}: {told}"),
+            }
+            transcript.push(format!("{x} {error:?}"));
+            if x == 26 {
+                let nested = Self::line(Self::ERRORS, "black_box(x) + i32::MAX");
+                let closure = Self::line(Self::ERRORS, "let through");
+                let outer = Self::line(Self::ERRORS, "through(x)");
+                let run = Self::line(Self::ERRORS, "26 => outer(x)");
+                assert_eq!(
+                    Self::chain(error),
+                    [
+                        format!("nested errors.rs:{nested}"),
+                        format!("outer::{{closure#0}} errors.rs:{closure}"),
+                        format!("outer errors.rs:{outer}"),
+                        format!("run errors.rs:{run}"),
+                    ],
+                    "{case}"
+                );
+                assert_eq!(error.get("truncated"), &Parsed::Flag(false), "{case}");
+                assert_eq!(Warned::said(error.find("omitted")), "0", "{case}");
+            }
+            if x == 24 {
+                assert_eq!(function, "run::{closure#0}", "{case}");
+            }
+            if x == 25 {
+                assert_eq!(function, "generic", "{case}");
+            }
+            if x == 29 {
+                let run = Self::line(Self::ERRORS, "29 => ");
+                assert_eq!(
+                    Self::chain(error).last(),
+                    Some(&format!("run errors.rs:{run}")),
+                    "{case}"
+                );
+            }
+        }
+        transcript
+    }
+}
+
+#[test]
+fn an_error_of_a_page_reaches_every_way_as_data_with_the_message_and_the_place_native_rust_names() {
+    let files = [("index.rs", Live::DOUBLED), ("errors.rs", Mistaken::ERRORS)];
+    let schema = Mistaken::schema("run");
+    let live = Live::interface("mistaken-api", &files);
+    let work = Live::directory("mistaken-native");
+    let binary = Process::built("errors.rs", Mistaken::ERRORS, Process::MAIN, &work);
+    let through_api = Mistaken::walked(
+        "api",
+        &binary,
+        &work,
+        &schema,
+        &mut |operation, arguments| {
+            let reply = live.api(operation, arguments);
+            assert_eq!(reply.status, 200, "{operation}: {}", reply.body);
+            Parsed::parse(&reply.body)
+        },
+    );
+    assert_eq!(through_api.len(), Mistaken::KINDS.len());
+    drop(live);
+
+    let live = Live::interface("mistaken-mcp-http", &files);
+    let mut id = 0;
+    let over_http = Mistaken::walked(
+        "mcp over http",
+        &binary,
+        &work,
+        &schema,
+        &mut |tool, arguments| {
+            id += 1;
+            let reply = live.mcp(
+                &[
+                    Wire::VERSION,
+                    ("Mcp-Method", "tools/call"),
+                    ("Mcp-Name", tool),
+                ],
+                &Wire::call(id, tool, arguments, true),
+            );
+            assert_eq!(reply.status, 200, "{tool}: {}", reply.body);
+            assert!(reply.body.contains("\"isError\":false"), "{}", reply.body);
+            Parsed::parse(&Wire::returned(&reply.body))
+        },
+    );
+    drop(live);
+
+    let mut pipe = Pipe::open("mistaken-mcp-stdio", &files);
+    let over_stdio = Mistaken::walked(
+        "mcp over stdio",
+        &binary,
+        &work,
+        &schema,
+        &mut |tool, arguments| Effects::answered(&mut pipe, tool, arguments),
+    );
+    assert_eq!(through_api, over_http);
+    assert_eq!(through_api, over_stdio);
 }
