@@ -10347,9 +10347,49 @@ fn the_playground_shows_the_diagnostic_of_a_page_and_runs_it_again_after_the_cor
         shown.body
     );
     assert_eq!(shown.body, report);
+    assert_eq!(shown.header("x-rusterpret-error-kind"), "diagnostic");
+    let error = described.get("error");
+    assert_eq!(
+        (error.get("kind").text(), error.get("message").text()),
+        ("diagnostic", "mismatched types"),
+        "{described:?}"
+    );
+    let markup = "<img src=x onerror=alert(1)> <b>bold</b>";
+    booth.write(
+        &visitor,
+        &format!("pub fn run() -> String {{\n    panic!(\"{markup}\")\n}}\n"),
+    );
+    let shown = booth.show(&visitor, "/");
+    assert_eq!(
+        (shown.status, shown.header("x-rusterpret-error-kind")),
+        (500, "panic"),
+        "{}",
+        shown.body
+    );
+    assert!(
+        shown.header("content-type").starts_with("text/plain"),
+        "a message of a page is sent as text: {}",
+        shown.header("content-type")
+    );
+    assert!(shown.body.ends_with(markup), "{}", shown.body);
+    let ran = booth.api(&visitor, "run", Booth::ROOT);
+    assert_eq!(ran.get("error").get("message").text(), markup, "{ran:?}");
+    let script = include_str!("../src/playground/app.js");
+    for way in [
+        "innerHTML",
+        "outerHTML",
+        "insertAdjacentHTML",
+        "document.write",
+    ] {
+        assert!(
+            !script.contains(way),
+            "the page of the playground sets what a server answers as text only, and uses {way}"
+        );
+    }
     booth.write(&visitor, Booth::SEED);
     let described = booth.api(&visitor, "describe", Booth::ROOT);
     assert_eq!(described.get("state").text(), "ready", "{described:?}");
+    assert_eq!(described.find("error"), None);
     let shown = booth.show(&visitor, "/");
     assert_eq!(shown.status, 200, "{}", shown.body);
     assert_eq!(shown.body, booth.untouched());
@@ -20588,6 +20628,11 @@ fn panic_abort_in_the_profile_is_refused_for_a_page_and_for_a_local_library() {
             "{name}: {}",
             reply.body
         );
+        assert_eq!(
+            reply.header("x-rusterpret-error-kind"),
+            "unsupported",
+            "{name}"
+        );
         assert!(
             reply.body.contains(
                 "the settings of the compiler ask for panic = \"abort\", which is not supported yet"
@@ -26834,6 +26879,36 @@ fn the_limits_and_the_borders_of_a_request_are_kinds_of_their_own_and_a_long_cha
             );
         }
     }
+    let name = "a".repeat(300);
+    let long = format!(
+        "fn {name}(x: usize) -> i32 {{\n    panic!(\"{{}}\", \"\\\"\".repeat(x))\n}}\n\npub fn run(x: usize) -> i32 {{\n    {name}(x)\n}}\n"
+    );
+    Live::put(&live.site("long.rs"), long.as_bytes());
+    let ran = Mistaken::asked(
+        &live,
+        &schema,
+        "run",
+        r#"{"page":"/long","arguments":{"x":10000}}"#,
+    );
+    let error = ran.get("error");
+    let message = error.get("message").text();
+    assert!(
+        message.len() == 2048 + " [7952 more bytes]".len()
+            && message.ends_with(" [7952 more bytes]"),
+        "{} bytes: {}",
+        message.len(),
+        &message[message.len().saturating_sub(40)..]
+    );
+    let function = error.get("function").text();
+    assert_eq!(function, format!("{} ...", "a".repeat(256)));
+    assert_eq!(
+        error.get("trace").items()[0].get("function").text(),
+        function
+    );
+    assert_eq!(
+        ran.get("body").text().len(),
+        "rusterpret: runtime error in ``: panicked at long.rs:2:5:\n".len() + 300 + 10_000
+    );
     let ready = Mistaken::asked(
         &live,
         &Mistaken::schema("describe"),
@@ -26961,4 +27036,120 @@ fn the_log_carries_the_error_of_a_request_and_evaluate_gives_it_without_a_versio
         .collect();
     assert_eq!(evaluations.len(), 2);
     assert_eq!(evaluations[1].get("error"), error);
+}
+
+impl Mistaken {
+    const MANIFEST: &'static str = "[package]\nname = \"faulty-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nmylib = { path = \"mylib\" }\nrusterpret-test-faulty = \"=0.1.0\"\n";
+    const MAIN: &'static str = "fn main() {\n    let x = std::env::args().nth(1).and_then(|text| text.parse().ok()).unwrap_or(0);\n    println!(\"{}\", faulty_page::run(x));\n}\n";
+    const PAGE: &'static str = "pub fn run(x: i32) -> i32 {\n    match x {\n        1 => mylib::next(i32::MAX),\n        2 => rusterpret_test_faulty::third(&[1, 2]),\n        3 => rusterpret_test_faulty::each(&[1, 2], |item| item / (x - 3)),\n        _ => x,\n    }\n}\n";
+    const STEPPED: &'static str = "pub fn next(start: i32) -> i32 {\n    step(start)\n}\n\nfn step(start: i32) -> i32 {\n    start + 1\n}\n";
+    const FAULTY: &'static str = "rusterpret-test-faulty-0.1.0";
+    const VENDOR: &'static str = "vendor";
+
+    fn project(name: &str) -> Project {
+        let project = Project::lay(
+            name,
+            &[
+                ("Cargo.toml", Self::MANIFEST),
+                ("index.rs", Self::PAGE),
+                ("src/main.rs", Self::MAIN),
+                ("rust-toolchain.toml", &Local::origin("rust-toolchain.toml")),
+                ("mylib/Cargo.toml", &Local::origin("mylib/Cargo.toml")),
+                ("mylib/src/lib.rs", Self::STEPPED),
+            ],
+        );
+        let vendor = project.home.join(Self::VENDOR);
+        for file in ["Cargo.toml", "src/lib.rs", ".cargo-checksum.json"] {
+            let content = fs::read(Path::new(Project::CRATES).join(Self::FAULTY).join(file))
+                .expect("a file of the crate");
+            Live::put(&vendor.join(Self::FAULTY).join(file), &content);
+        }
+        Live::put(
+            &project.home.join("config.toml"),
+            format!(
+                "[source.crates-io]\nreplace-with = \"vendored\"\n\n[source.vendored]\ndirectory = {vendor:?}\n"
+            )
+            .as_bytes(),
+        );
+        project.locked();
+        project
+    }
+}
+
+#[test]
+fn an_error_in_a_local_library_and_in_a_crate_of_a_registry_names_the_place_cargo_run_names() {
+    let schema = Mistaken::schema("run");
+    let project = Mistaken::project("mistaken-crates");
+    let target = project.directory.join("native").display().to_string();
+    let live = project.serve(&["--api"], &Project::TOKEN);
+    let home = project.home.display().to_string();
+    let expected = [
+        (1, "overflow", "run", "mylib/src/lib.rs"),
+        (
+            2,
+            "index",
+            "run",
+            "<cargo-home>/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs",
+        ),
+        (3, "division", "run::{closure#0}", "index.rs"),
+    ];
+    for (x, kind, function, file) in expected {
+        let native = project.cargo(&[
+            "run",
+            "--locked",
+            "--offline",
+            "-q",
+            "--target-dir",
+            &target,
+            "--",
+            &x.to_string(),
+        ]);
+        let told = String::from_utf8_lossy(&native.stderr).into_owned();
+        assert_eq!(
+            native.status.code(),
+            Some(Process::PANICKED),
+            "x={x}: {told}"
+        );
+        let (named, line, column, message) =
+            Mistaken::native(&told).unwrap_or_else(|| panic!("x={x}: {told}"));
+        let ran = Mistaken::asked(
+            &live,
+            &schema,
+            "run",
+            &format!("{{\"page\":\"/\",\"arguments\":{{\"x\":{x}}}}}"),
+        );
+        let error = ran.get("error");
+        assert_eq!(error.get("kind").text(), kind, "x={x}: {error:?}");
+        assert_eq!(error.get("message").text(), message, "x={x}");
+        assert_eq!(error.get("function").text(), function, "x={x}: {error:?}");
+        assert_eq!(
+            Mistaken::placed(error),
+            Some((file.to_owned(), line, column)),
+            "x={x}: natively {named}\n{error:?}"
+        );
+        assert_eq!(named.replace(&home, "<cargo-home>"), file, "x={x}");
+        let mut strings = Vec::new();
+        Warned::strings(error, &mut strings);
+        for text in &strings {
+            for place in Mistaken::outside() {
+                assert!(!text.contains(&place), "x={x}: {text} names {place}");
+            }
+        }
+        if x == 1 {
+            assert_eq!(
+                Mistaken::chain(error),
+                [
+                    "mylib::step mylib/src/lib.rs:6",
+                    "mylib::next mylib/src/lib.rs:2",
+                    "run index.rs:3"
+                ]
+            );
+        }
+        if x == 2 {
+            assert_eq!(
+                Mistaken::chain(error),
+                ["rusterpret_test_faulty::third", "run index.rs:4"]
+            );
+        }
+    }
 }

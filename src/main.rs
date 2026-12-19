@@ -300,7 +300,7 @@ macro_rules! diagnostics_schema {
 
 macro_rules! error_schema {
     () => {
-        r#""error":{"type":"object","description":"Why the page gave no answer of its own, as data: an error while it ran, an operation that is not supported yet, the diagnostic of the compiler, or a failure of the analysis. Missing when the page answered. The body and the header X-Rusterpret-Error say the same as text.","properties":{"version":{"type":"integer","description":"The prepared state of the page the error belongs to, as in `diagnostics`. Missing for `evaluate`."},"class":{"type":"string","enum":["diagnostic","unsupported","runtime","compiler"],"description":"The value of the header X-Rusterpret-Error: diagnostic (the page does not compile, status 500), unsupported (valid Rust outside the supported part, 501), runtime (the page failed while it ran, 500), compiler (the analysis failed or reached its limit, 503)."},"kind":{"type":"string","description":"What happened, also in the header X-Rusterpret-Error-Kind. For a panic the kind names the function of the standard library that raised it, not the text of the message: panic (panic!, assert!, unreachable! and every other way), overflow (arithmetic with overflow checks), division (division or remainder by zero), index (an index or a range outside a slice or a str), unwrap_none (Option::unwrap on None), expect_none (Option::expect on None), unwrap_err (unwrap or expect on a Result of the other variant). Limits of a request: stack (the limit of nested calls or of the stack), steps, memory, lock (a wait for a file lock that reached its limit). Ends: abort (the program aborted, among them a panic while another one unwinds), exit (the page called std::process::exit), access (a read or write outside the memory of the request). Borders: unsupported, outside (a file outside the served folder), hidden (a file the interface may not read). response (the page returned a status or a location a response cannot carry), and for a page that was not run: diagnostic, unsupported, compiler."},"status":{"type":"integer","description":"The HTTP status of the answer."},"message":{"type":"string","description":"The message without its place: for a panic the text native Rust prints after the line `panicked at`. For a diagnostic the message of the first error; all of them are in `diagnostics`. At most 4096 bytes of JSON, then cut, ending with the number of bytes left out."},"function":{"type":"string","description":"The function of the page or of a local library the error is blamed on."},"location":{"type":"object","description":"The place of the error: for a panic the place native Rust names, otherwise where the innermost function of the page or of a local library stood, when that is known. `file` is relative to the served folder; a file outside it is named with a placeholder as in `diagnostics`.","properties":{"file":{"type":"string"},"line":{"type":"integer","description":"From 1."},"column":{"type":"integer","description":"From 1."}},"required":["file","line","column"],"additionalProperties":false},"trace":{"type":"array","description":"The chain of calls when the error happened, the innermost first, without the functions of the standard library that raise a panic. A function of the page or of a local library comes with the place where it stood: the call it was in. A function of the standard library or of a dependency comes with its name only. At most 32 entries, a name of at most 256 bytes.","items":{"type":"object","properties":{"function":{"type":"string"},"file":{"type":"string"},"line":{"type":"integer"},"column":{"type":"integer"}},"required":["function"],"additionalProperties":false}},"truncated":{"type":"boolean","description":"True when `trace` leaves out calls: those beyond the innermost 32."},"omitted":{"type":"integer","description":"How many calls `trace` leaves out."}},"required":["class","kind","status","message","trace","truncated","omitted"],"additionalProperties":false}"#
+        r#""error":{"type":"object","description":"Why the page gave no answer of its own, as data: an error while it ran, an operation that is not supported yet, the diagnostic of the compiler, or a failure of the analysis. Missing when the page answered. The body and the header X-Rusterpret-Error say the same as text.","properties":{"version":{"type":"integer","description":"The prepared state of the page the error belongs to, as in `diagnostics`. Missing for `evaluate`."},"class":{"type":"string","enum":["diagnostic","unsupported","runtime","compiler"],"description":"The value of the header X-Rusterpret-Error: diagnostic (the page does not compile, status 500), unsupported (valid Rust outside the supported part, 501), runtime (the page failed while it ran, 500), compiler (the analysis failed or reached its limit, 503)."},"kind":{"type":"string","description":"What happened, also in the header X-Rusterpret-Error-Kind. For a panic the kind names the function of the standard library that raised it, not the text of the message: panic (panic!, assert!, unreachable! and every other way), overflow (arithmetic with overflow checks), division (division or remainder by zero), index (an index or a range outside a slice or a str), unwrap_none (Option::unwrap on None), expect_none (Option::expect on None), unwrap_err (unwrap or expect on a Result of the other variant). Limits of a request: stack (the limit of nested calls or of the stack), steps, memory, lock (a wait for a file lock that reached its limit). Ends: abort (the program aborted, among them a panic while another one unwinds), exit (the page called std::process::exit), access (a read or write outside the memory of the request). Borders: unsupported, outside (a file outside the served folder), hidden (a file the interface may not read). response (the page returned a status or a location a response cannot carry), and for a page that was not run: diagnostic, unsupported, compiler."},"status":{"type":"integer","description":"The HTTP status of the answer."},"message":{"type":"string","description":"The message without its place: for a panic the text native Rust prints after the line `panicked at`. For a diagnostic the message of the first error; all of them are in `diagnostics`. At most 4096 bytes of JSON, then cut, ending with the number of bytes left out."},"function":{"type":"string","description":"The function the error is blamed on, as the body names it: the innermost function of the page in the chain of calls."},"location":{"type":"object","description":"The place of the error: for a panic the place native Rust names, otherwise where the innermost function of the page or of a local library stood, when that is known. `file` is relative to the served folder; a file outside it is named with a placeholder as in `diagnostics`.","properties":{"file":{"type":"string"},"line":{"type":"integer","description":"From 1."},"column":{"type":"integer","description":"From 1."}},"required":["file","line","column"],"additionalProperties":false},"trace":{"type":"array","description":"The chain of calls when the error happened, the innermost first, without the functions of the standard library that raise a panic. A function of the page or of a local library comes with the place where it stood: the call it was in. A function of the standard library or of a dependency comes with its name only. At most 32 entries, a name of at most 256 bytes.","items":{"type":"object","properties":{"function":{"type":"string"},"file":{"type":"string"},"line":{"type":"integer"},"column":{"type":"integer"}},"required":["function"],"additionalProperties":false}},"truncated":{"type":"boolean","description":"True when `trace` leaves out calls: those beyond the innermost 32."},"omitted":{"type":"integer","description":"How many calls `trace` leaves out."}},"required":["class","kind","status","message","trace","truncated","omitted"],"additionalProperties":false}"#
     };
 }
 
@@ -1345,15 +1345,7 @@ impl Trace {
     const NAME: usize = 256;
     const PANIC: &'static str = "panic";
     const CRATES: [&'static str; 2] = ["core::", "std::"];
-    const PASSED: [&'static str; 7] = [
-        "rt::panic_fmt::panic_impl",
-        "rt::panic_fmt",
-        "panicking::panic_fmt",
-        "panicking::panic",
-        "panicking::panic_display",
-        "panicking::panic_explicit",
-        "panicking::panic_str_2015",
-    ];
+    const PASSED: [&'static str; 3] = ["panicking::", "rt::panic_", "rt::begin_panic"];
     const WAYS: [(&'static str, &'static str); 18] = [
         (
             "panicking::panic_const::panic_const_add_overflow",
@@ -1422,7 +1414,8 @@ impl Trace {
     }
 
     fn passed(function: &Function) -> bool {
-        Self::inner(function).is_some_and(|name| Self::PASSED.contains(&name))
+        let raising = |name: &str| Self::PASSED.iter().any(|module| name.starts_with(module));
+        Self::inner(function).is_some_and(raising)
     }
 
     fn known(function: &Function) -> Option<&'static str> {
@@ -1433,8 +1426,12 @@ impl Trace {
 
     fn way<'f>(mut functions: impl Iterator<Item = &'f Function>) -> &'static str {
         functions
-            .find(|function| !Self::passed(function))
-            .and_then(Self::known)
+            .find_map(|function| match Self::known(function) {
+                Some(kind) => Some(Some(kind)),
+                None if Self::passed(function) => None,
+                None => Some(None),
+            })
+            .flatten()
             .unwrap_or(Self::PANIC)
     }
 }
