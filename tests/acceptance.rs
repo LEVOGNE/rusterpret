@@ -2516,7 +2516,9 @@ impl Review {
             return (false, false);
         }
         let status = answer.get("status");
-        let shown = Process::told(answer.get("printed").text()) == Process::heard(&printed);
+        let toolchain = Mistaken::outside().swap_remove(0);
+        let shown = Process::told(answer.get("printed").text())
+            == Process::heard(&printed).replace(&toolchain, "<toolchain>");
         let answered = status == &Parsed::Number(String::from("200"));
         match code {
             Some(0) => {

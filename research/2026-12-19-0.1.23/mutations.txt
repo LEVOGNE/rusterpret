@@ -22,3 +22,4 @@ red	src/main.rs	behind the interface what a page printed keeps the path	an_error
 red	src/main.rs	only the given spelling of a place is replaced	an_error_in_a_local_library
 red	src/main.rs	the place of a limit is the innermost call, also one of the library	the_limits_and_the_borders
 red	tests/acceptance.rs	the kind that was met is not asked of the processes that were noted	the_processes_a_server_leaves
+red	src/main.rs	what a page printed differs from the native program by one line	pages_of_the_review

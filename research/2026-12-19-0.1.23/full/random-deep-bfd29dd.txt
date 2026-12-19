@@ -1,0 +1,15 @@
+test pages_of_the_review_answer_like_native_rust_where_they_did ... FAILED
+
+failures:
+
+---- pages_of_the_review_answer_like_native_rust_where_they_did stdout ----
+
+thread 'pages_of_the_review_answer_like_native_rust_where_they_did' (4000087) panicked at tests/acceptance.rs:2631:5:
+pages/c23-parameters.rs: 1 inputs differ ([-7]), expected 0 on every system and [] on this one; agreeing where they should differ: []; not answered with 200 and the same output: []
+pages/m20-numbers-through-calls.rs: 18 inputs differ ([-7, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 39]), expected 0 on every system and [] on this one; agreeing where they should differ: []; not answered with 200 and the same output: []
+pages/o08-std-overflow.rs: 11 inputs differ ([0, 1, 2, 3, 6, 7, 8, 11, 12, 13, 14]), expected 0 on every system and [] on this one; agreeing where they should differ: []; not answered with 200 and the same output: []
+pages/t01-thread-local-basics.rs: 1 inputs differ ([-7]), expected 0 on every system and [] on this one; agreeing where they should differ: []; not answered with 200 and the same output: []
+pages/t03-thread-local-edges.rs: 2 inputs differ ([5, 13]), expected 0 on every system and [] on this one; agreeing where they should differ: []; not answered with 200 and the same output: []
+found2/01-std-source-path-two-forms.rs: 18 inputs differ ([-7, 0, 1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 39]), expected 16 on every system and [] on this one; agreeing where they should differ: []; not answered with 200 and the same output: []
+the log of the server at 127.0.0.1:41995:
+rusterpret 0.1.23 serving /srv/az5-runner/.az5-runner/tmp/517b28e9c1da4abbbf30d971f2be10c3/wt/.teststatus/deep/target/tmp/rusterpret-4000038-review/site

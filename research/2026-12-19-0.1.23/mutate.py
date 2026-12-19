@@ -25,6 +25,7 @@ class Mutations:
         ("behind the interface what a page printed keeps the path", "            true => Control { server: self }.veiled(&printed),", "            true => printed,", "an_error_in_a_local_library"),
         ("only the given spelling of a place is replaced", "        if let Ok(real) = fs::canonicalize(path) {\n            found.push(real.as_os_str().as_encoded_bytes().to_vec());\n        }\n", "", "an_error_in_a_local_library"),
         ("the place of a limit is the innermost call, also one of the library", "            let step = self.stood.trace.steps.iter().find(|step| step.line > 0)?;", "            let step = self.stood.trace.steps.first()?;", "the_limits_and_the_borders"),
+        ("what a page printed differs from the native program by one line", "        stream == 2\n            && Self::NOTES.contains(&bytes)", "        stream == 3\n            && Self::NOTES.contains(&bytes)", "pages_of_the_review"),
         ("the chain keeps the innermost 32 only", "    const INNER: usize = 24;\n    const OUTER: usize = 8;", "    const INNER: usize = 32;\n    const OUTER: usize = 0;", "the_limits_and_the_borders"),
         ("a message is not cut", "Json::text(Notices::cut(shown(&self.message)))", "Json::text(shown(&self.message))", "the_limits_and_the_borders"),
         ("a name is not cut", "            true => format!(\"{} ...\", &name[..name.floor_char_boundary(Self::NAME)]),", "            true => name.to_owned(),", "the_limits_and_the_borders"),
