@@ -1340,6 +1340,11 @@ struct Trace {
     omitted: usize,
 }
 
+struct Stood {
+    kind: &'static str,
+    trace: Trace,
+}
+
 impl Trace {
     const INNER: usize = 24;
     const OUTER: usize = 8;
@@ -1448,8 +1453,7 @@ struct Failure {
     function: String,
     fault: Fault,
     printed: Vec<u8>,
-    kind: &'static str,
-    trace: Trace,
+    stood: Box<Stood>,
 }
 
 impl Failure {
@@ -1492,7 +1496,7 @@ impl Failure {
 
     fn place(&self) -> Option<(&str, u32, u32)> {
         let stood = || {
-            let step = self.trace.steps.iter().find(|step| step.line > 0)?;
+            let step = self.stood.trace.steps.iter().find(|step| step.line > 0)?;
             Some((step.file.as_str(), step.line, step.column))
         };
         self.parted().map(|(place, _)| place).or_else(stood)
@@ -1535,13 +1539,13 @@ impl Mistake {
         }
         Some(Mistake {
             trouble: failure.trouble(),
-            kind: failure.kind,
+            kind: failure.stood.kind,
             message: failure.message(),
             place: failure
                 .place()
                 .map(|(file, line, column)| (file.to_owned(), line, column)),
             function: failure.function,
-            trace: failure.trace,
+            trace: failure.stood.trace,
         })
     }
 
@@ -3627,8 +3631,7 @@ impl<'p> Machine<'p> {
                 function: culprit.unwrap_or_default(),
                 fault,
                 printed: machine.printed,
-                kind,
-                trace,
+                stood: Box::new(Stood { kind, trace }),
             }),
         }
     }
@@ -16576,6 +16579,18 @@ impl Status {
     }
 }
 
+#[derive(Default)]
+struct Aside {
+    notices: Option<(Option<u64>, Arc<Notices>)>,
+    mistake: Option<Mistake>,
+}
+
+impl Aside {
+    fn noticed(&self) -> Option<&(Option<u64>, Arc<Notices>)> {
+        self.notices.as_ref()
+    }
+}
+
 struct Response {
     status: Status,
     media: &'static str,
@@ -16583,8 +16598,7 @@ struct Response {
     stream: Option<(fs::File, u64)>,
     headers: Vec<(&'static str, String)>,
     printed: Vec<u8>,
-    notices: Option<Box<(Option<u64>, Arc<Notices>)>>,
-    mistake: Option<Box<Mistake>>,
+    aside: Option<Box<Aside>>,
 }
 
 impl Response {
@@ -16604,8 +16618,7 @@ impl Response {
             stream: None,
             headers: Vec::new(),
             printed: Vec::new(),
-            notices: None,
-            mistake: None,
+            aside: None,
         }
     }
 
@@ -16617,8 +16630,7 @@ impl Response {
             stream: None,
             headers: Vec::new(),
             printed: Vec::new(),
-            notices: None,
-            mistake: None,
+            aside: None,
         }
     }
 
@@ -16647,8 +16659,7 @@ impl Response {
             stream: Some((file, length)),
             headers: Vec::new(),
             printed: Vec::new(),
-            notices: None,
-            mistake: None,
+            aside: None,
         }
     }
 
@@ -16673,12 +16684,12 @@ impl Response {
 
     fn mistaken(mut self, mistake: Mistake) -> Response {
         self = self.header(Mistake::HEADER, mistake.kind);
-        self.mistake = Some(Box::new(mistake));
+        self.aside.get_or_insert_default().mistake = Some(mistake);
         self
     }
 
     fn noticed(mut self, version: Option<u64>, notices: Arc<Notices>) -> Response {
-        self.notices = Some(Box::new((version, notices)));
+        self.aside.get_or_insert_default().notices = Some((version, notices));
         self
     }
 
@@ -18637,8 +18648,7 @@ impl Control<'_> {
                 Json::whole(response.printed.len()),
             ),
         ];
-        if let Some(noticed) = &response.notices {
-            let (version, notices) = noticed.as_ref();
+        if let Some((version, notices)) = response.aside.as_deref().and_then(Aside::noticed) {
             answer.push((
                 String::from("diagnostics"),
                 self.diagnostics(*version, notices),
@@ -18649,11 +18659,9 @@ impl Control<'_> {
     }
 
     fn mistake(&self, response: &Response) -> Option<Json> {
-        let mistake = response.mistake.as_deref()?;
-        let version = response
-            .notices
-            .as_deref()
-            .and_then(|(version, _)| *version);
+        let aside = response.aside.as_deref()?;
+        let mistake = aside.mistake.as_ref()?;
+        let version = aside.noticed().and_then(|(version, _)| *version);
         Some(self.told_of(mistake, response.status, version))
     }
 
