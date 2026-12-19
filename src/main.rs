@@ -14355,44 +14355,72 @@ impl Crates {
     }
 
     fn masked(&self, place: &Path, report: &str) -> String {
-        let spellings = |path: &Path| {
-            let mut found = vec![path.display().to_string()];
-            if let Ok(real) = fs::canonicalize(path) {
-                found.push(real.display().to_string());
+        String::from_utf8_lossy(&self.veiled(place, report.as_bytes())).into_owned()
+    }
+
+    fn spelled(path: &Path) -> Vec<Vec<u8>> {
+        let mut found = vec![path.as_os_str().as_encoded_bytes().to_vec()];
+        if let Ok(real) = fs::canonicalize(path) {
+            found.push(real.as_os_str().as_encoded_bytes().to_vec());
+        }
+        found.retain(|spelling| spelling.len() > 1);
+        found
+    }
+
+    fn swapped(text: &[u8], places: &[(Vec<u8>, &str)]) -> Vec<u8> {
+        let mut swapped = Vec::with_capacity(text.len());
+        let mut at = 0;
+        while at < text.len() {
+            let found = places
+                .iter()
+                .find(|(spelling, _)| text[at..].starts_with(spelling));
+            match found {
+                Some((spelling, placeholder)) => {
+                    swapped.extend_from_slice(placeholder.as_bytes());
+                    at += spelling.len();
+                }
+                None => {
+                    swapped.push(text[at]);
+                    at += 1;
+                }
             }
-            found.retain(|spelling| spelling.len() > 1);
-            found
-        };
-        let mut text = report.to_owned();
-        for copies in spellings(&place.join(Self::COPIES)) {
-            let prefix = format!("{copies}/");
-            while let Some(at) = text.find(&prefix) {
+        }
+        swapped
+    }
+
+    fn veiled(&self, place: &Path, report: &[u8]) -> Vec<u8> {
+        let mut text = report.to_vec();
+        for mut prefix in Self::spelled(&place.join(Self::COPIES)) {
+            prefix.push(b'/');
+            let mut from = 0;
+            while let Some(found) = text[from..]
+                .windows(prefix.len())
+                .position(|window| window == prefix.as_slice())
+            {
+                let at = from + found;
                 let rest = &text[at + prefix.len()..];
                 let name = rest
-                    .find(|character: char| {
-                        character == '/' || character.is_whitespace() || "`'\")".contains(character)
-                    })
+                    .iter()
+                    .position(|sign| sign.is_ascii_whitespace() || b"/`'\")".contains(sign))
                     .unwrap_or(rest.len());
-                text.replace_range(at..at + prefix.len() + name, "<copy>");
+                text.splice(at..at + prefix.len() + name, *b"<copy>");
+                from = at;
             }
         }
         let written = Library::home().unwrap_or_default();
         let kept = self.library.ancestors().nth(2).unwrap_or(&self.library);
-        let mut places: Vec<(String, &str)> = spellings(&written)
+        let mut places: Vec<(Vec<u8>, &str)> = Self::spelled(&written)
             .into_iter()
-            .chain(spellings(kept))
+            .chain(Self::spelled(kept))
             .map(|spelling| (spelling, "<cache>"))
             .chain(
-                spellings(&self.home)
+                Self::spelled(&self.home)
                     .into_iter()
                     .map(|spelling| (spelling, "<cargo-home>")),
             )
             .collect();
         places.sort_by_key(|(spelling, _)| std::cmp::Reverse(spelling.len()));
-        for (spelling, placeholder) in places {
-            text = text.replace(&spelling, placeholder);
-        }
-        text
+        Self::swapped(&text, &places)
     }
 
     fn run(&self, serial: u64) {
@@ -18833,19 +18861,22 @@ impl Control<'_> {
         if !text.contains('/') {
             return text.to_owned();
         }
+        String::from_utf8_lossy(&self.veiled(text.as_bytes())).into_owned()
+    }
+
+    fn veiled(&self, text: &[u8]) -> Vec<u8> {
+        if !text.contains(&b'/') {
+            return text.to_vec();
+        }
         let crates = &self.server.workshop.crates;
         let place = crates.place(crates.root.as_deref().unwrap_or(Path::new("")));
-        let mut text = crates.masked(&place, text);
-        let toolchain = Path::new(Library::TOOLCHAIN);
-        let mut spellings = vec![toolchain.display().to_string()];
-        if let Ok(real) = fs::canonicalize(toolchain) {
-            spellings.push(real.display().to_string());
-        }
-        spellings.sort_by_key(|spelling| std::cmp::Reverse(spelling.len()));
-        for spelling in spellings.iter().filter(|spelling| spelling.len() > 1) {
-            text = text.replace(spelling.as_str(), "<toolchain>");
-        }
-        text
+        let text = crates.veiled(&place, text);
+        let mut places: Vec<(Vec<u8>, &str)> = Crates::spelled(Path::new(Library::TOOLCHAIN))
+            .into_iter()
+            .map(|spelling| (spelling, "<toolchain>"))
+            .collect();
+        places.sort_by_key(|(spelling, _)| std::cmp::Reverse(spelling.len()));
+        Crates::swapped(&text, &places)
     }
 
     fn get(&self, address: &str) -> Result<Json, Refusal> {
@@ -20479,10 +20510,9 @@ impl Server {
             true => Control { server: self }.hidden(&text),
             false => text,
         };
-        let shown = |printed: Vec<u8>| match (walled, String::from_utf8(printed)) {
-            (true, Ok(text)) => veiled(text).into_bytes(),
-            (_, Ok(text)) => text.into_bytes(),
-            (_, Err(kept)) => kept.into_bytes(),
+        let shown = |printed: Vec<u8>| match walled {
+            true => Control { server: self }.veiled(&printed),
+            false => printed,
         };
         match Machine::run(program, entry, self.limits, &inputs, &self.arenas, files) {
             Ok(run) => {

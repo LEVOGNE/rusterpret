@@ -27716,7 +27716,7 @@ fn the_log_carries_the_error_of_a_request_and_evaluate_gives_it_without_a_versio
 impl Mistaken {
     const MANIFEST: &'static str = "[package]\nname = \"faulty-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nmylib = { path = \"mylib\" }\nrusterpret-test-faulty = \"=0.1.0\"\n";
     const MAIN: &'static str = "fn main() {\n    let x = std::env::args().nth(1).and_then(|text| text.parse().ok()).unwrap_or(0);\n    println!(\"{}\", faulty_page::run(x));\n}\n";
-    const PAGE: &'static str = "pub fn run(x: i32) -> i32 {\n    match x {\n        1 => mylib::next(i32::MAX),\n        2 => rusterpret_test_faulty::third(&[1, 2]),\n        3 => rusterpret_test_faulty::each(&[1, 2], |item| item / (x - 3)),\n        4 => {\n            println!(\"at {}\", rusterpret_test_faulty::place());\n            eprintln!(\"and {}\", rusterpret_test_faulty::place());\n            rusterpret_test_faulty::place().len() as i32\n        }\n        _ => x,\n    }\n}\n";
+    const PAGE: &'static str = "pub fn run(x: i32) -> i32 {\n    match x {\n        1 => mylib::next(i32::MAX),\n        2 => rusterpret_test_faulty::third(&[1, 2]),\n        3 => rusterpret_test_faulty::each(&[1, 2], |item| item / (x - 3)),\n        4 => {\n            println!(\"at {}\", rusterpret_test_faulty::place());\n            eprintln!(\"and {}\", rusterpret_test_faulty::place());\n            rusterpret_test_faulty::place().len() as i32\n        }\n        5 => {\n            std::io::Write::write_all(&mut std::io::stdout(), &[0xff]).unwrap();\n            std::io::Write::write_all(&mut std::io::stderr(), &[0xfe]).unwrap();\n            rusterpret_test_faulty::third(&[1])\n        }\n        6 => {\n            let place = rusterpret_test_faulty::place();\n            let (first, second) = place.split_at(place.len() / 2);\n            print!(\"{first}\");\n            print!(\"{second}\");\n            println!(\" {:?}\", std::path::Path::new(place));\n            0\n        }\n        _ => x,\n    }\n}\n";
     const STEPPED: &'static str = "pub fn next(start: i32) -> i32 {\n    step(start)\n}\n\nfn step(start: i32) -> i32 {\n    start + 1\n}\n";
     const FAULTY: &'static str = "rusterpret-test-faulty-0.1.0";
     const VENDOR: &'static str = "vendor";
@@ -27882,6 +27882,35 @@ fn an_error_in_a_local_library_and_in_a_crate_of_a_registry_names_the_place_carg
         )),
         "without the interface the output of a page is what the program printed\n{told}"
     );
+    let broken = live.api("run", r#"{"page":"/","arguments":{"x":5}}"#).body;
+    let parted = live.api("run", r#"{"page":"/","arguments":{"x":6}}"#).body;
+    assert_eq!(
+        Parsed::parse(&parted).get("printed").text(),
+        format!("{within} \"{within}\"\n"),
+        "a path a page prints in two parts and as the debug form of a path is one path in what it printed"
+    );
+    let failed = Parsed::parse(&broken);
+    assert_eq!(failed.get("error").get("kind").text(), "index", "{broken}");
+    assert!(
+        failed
+            .get("printed")
+            .text()
+            .contains(&format!("panicked at {within}:2:5:")),
+        "output that is no UTF-8 keeps no path outside from being replaced: {broken}"
+    );
+    let described = live.api("describe", r#"{"page":"/"}"#).body;
+    let log = live.api("log", r#"{"limit":1000}"#).body;
+    for (part, text) in [
+        ("an answer after bytes that are no text", &broken),
+        ("an answer in parts", &parted),
+        ("describe", &described),
+        ("the log", &log),
+    ] {
+        assert!(
+            !text.contains(&home),
+            "behind the interface {part} names the cargo home: {text}"
+        );
+    }
     if Ground::stands("the cargo home behind a link", &[Ground::LINK]) {
         let linked = Mistaken::project("mistaken-crates-linked");
         let real = linked.directory.join("cargo-home-real");
@@ -27889,7 +27918,7 @@ fn an_error_in_a_local_library_and_in_a_crate_of_a_registry_names_the_place_carg
         std::os::unix::fs::symlink(&real, &linked.home).expect("a link in its place");
         let live = linked.serve(&["--api"], &Project::TOKEN);
         let mut seen = Vec::new();
-        for x in [2, 4] {
+        for x in [2, 4, 5, 6] {
             let asked = format!("{{\"page\":\"/\",\"arguments\":{{\"x\":{x}}}}}");
             seen.push(live.api("run", &asked).body);
         }
