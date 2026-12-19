@@ -173,8 +173,13 @@ Commits, dort ohne benanntes Ziel gelaufen, bestanden 259, keiner scheiterte, 3 
 wie von crates.io installiert: Eine Seite wurde unter einem Serverprozess geändert und antwortete
 davor und danach mit 200, von den 315 Tests des Tags bestanden 262, keiner scheiterte, 3 wurden
 ignoriert und 50 ausgelassen, und eine nur für Windows genannte Bibliothek antwortete wie
-`cargo run`, mit dessen Lockfile Byte für Byte. 0.0.1 wurde unter macOS auf Apple Silicon getestet.
-Windows wird noch nicht unterstützt.
+`cargo run`, mit dessen Lockfile Byte für Byte.
+Nach der Veröffentlichung lief dort auch 0.1.22, wie von crates.io mit `--locked` installiert: Eine
+Seite wurde unter einem Serverprozess geändert und antwortete davor und danach mit 200, von den 362
+Tests des Tags bestanden 299, keiner scheiterte, 13 wurden ignoriert und 50 nach den Regeln der
+Prüfmaschine ausgelassen, und ein Workspace mit `members = ["crates/*"]` antwortete ohne die
+Schnittstelle wie `cargo run`. 0.0.1 wurde unter macOS auf Apple Silicon getestet. Windows wird noch
+nicht unterstützt.
 
 ## Deine erste Seite
 

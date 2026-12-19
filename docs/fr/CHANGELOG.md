@@ -165,6 +165,19 @@ cargo tourne, ce qui est une limite de cette version. Sur `2eb8059`, le lockfile
 cargo octet pour octet dans les 28 états des deux cas qui le changent. Le test ajouté après
 `8886800` n'a pas tourné sur un Mac, et rien n'y a été mesuré.
 
+Ajouté après la publication, le 2026-12-19 : l'agent « Rusterpret Debugger » a vérifié la version
+publiée sur le Mac (macOS 27.3 sur arm64, APFS ; `research/2026-12-17-0.1.22/mac-v0.1.22/`). Le
+paquet de crates.io, installé avec `--locked`, nomme le commit du tag, `20153e5`. Une page a changé
+sous un même processus du serveur et a répondu 200 avant et après. La suite du tag, lancée sans
+nommer de cible : sur 362 tests 299 ont réussi, aucun n'a échoué, 13 ont été ignorés et 50 laissés
+de côté, les mêmes 50 que sur `8886800` ; le test ajouté après `8886800`, celui d'un membre nommé
+dans une autre forme d'une lettre, y a réussi. Un workspace avec `members = ["crates/*"]` a répondu
+200 avec la valeur de `cargo run` sans l'interface et 501 avec l'indication avec `--api`, et
+`crates/[a-z]*` a répondu 200 avec cette valeur avec `--api`. Un membre nommé dans l'autre forme
+Unicode de son dossier a répondu 501 avec la raison du nom dans les deux modes, là où cargo a
+tourné, et il n'y avait pas de lockfile avant le démarrage, quand le serveur était prêt, après la
+réponse ni à la fin.
+
 ### Publication de la 0.1.22
 
 Publié le 2026-12-19 : le commit `20153e5` avec le tag `v0.1.22` dans le dépôt https://github.com/LEVOGNE/rusterpret, la release de ce tag et le crate `rusterpret` 0.1.22 sur crates.io. Tout a été poussé et publié depuis la machine Linux.
@@ -177,6 +190,7 @@ Ensuite l'installation a été exécutée comme un utilisateur l'exécute, hors 
 - Sur une machine sans Rust, simulée par un répertoire personnel vide et un environnement minimal : la même ligne a installé rustup, puis la toolchain avec les sources de la bibliothèque standard (1.5 Go), que rustup a définie par défaut, puis `rusterpret` 0.1.22. 38.1 secondes au total, 14.5 secondes pour la compilation. Un nouveau bash dans ce répertoire personnel a trouvé `rusterpret`, dont le premier démarrage a pris 17.9 secondes, et `hello.rs` a répondu `42`, puis `48`. La commande installée là fait 2,475,512 octets, 3,968 de plus que celle installée dans un répertoire vide ; cela n'a pas été examiné.
 - Un clone neuf du dépôt, sur `20153e5` avec le tag `v0.1.22` : la commande installée a servi son `examples/vorgaenge/` avec A-101 et A-103 pour `/vorgaenge?status=offen`, et `cargo test` est passé à sa première exécution, avec 356 réussis et 6 ignorés, en 151.1 secondes. Il a tourné une fois.
 - Le README que crates.io affiche pour la 0.1.22 contient `mcp-name: io.github.LEVOGNE/rusterpret` une fois. Au moment où ceci a été écrit, le MCP Registry listait la 0.1.21 comme version la plus récente ; l'inscription de la 0.1.22 est l'étape du coordinateur et sera notée quand elle y sera.
+- Ajouté le 2026-12-19 : la 0.1.22 n'est pas inscrite dans le MCP Registry. Deux codes d'appareil de la connexion, de 09:11 et 09:28 UTC le 2026-12-19, ont expiré sans confirmation. Le registre liste la 0.1.21 comme version la plus récente, depuis le 2026-12-19, 05:04 UTC, et la 0.1.16.
 
 Hormis le stock propre à cargo des crates téléchargés, rien n'a été modifié sur la machine en dehors des répertoires de cette vérification.
 

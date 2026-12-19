@@ -161,7 +161,12 @@ failed, 3 were ignored and 50 left out by the rules of the machine of the check.
 publication, 0.1.21 as installed from crates.io ran there too: a page changed under one server
 process and answered 200 before and after, of the 315 tests of the tag 262 passed, none failed, 3
 were ignored and 50 left out, and a library named for Windows only answered as `cargo run` with its
-lockfile byte for byte. 0.0.1 was tested on macOS on Apple Silicon. Windows is not supported yet.
+lockfile byte for byte.
+After its publication, 0.1.22 as installed from crates.io with `--locked` ran there too: a page
+changed under one server process and answered 200 before and after, of the 362 tests of the tag 299
+passed, none failed, 13 were ignored and 50 left out by the rules of the machine of the check, and a
+workspace with `members = ["crates/*"]` answered as `cargo run` without the interface. 0.0.1 was
+tested on macOS on Apple Silicon. Windows is not supported yet.
 
 ## Your first page
 

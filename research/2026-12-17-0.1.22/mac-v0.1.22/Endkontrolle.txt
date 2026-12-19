@@ -1,0 +1,1 @@
+git status --porcelain leer. lsof TCP LISTEN 27680–27699 leer. 752 erfolgreiche protokollierte Bindungen in 27680–27684. Einzelproben auf 127.0.0.1:27699.

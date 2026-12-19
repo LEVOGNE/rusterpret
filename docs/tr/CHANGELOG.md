@@ -156,6 +156,19 @@ bu, bu sürümün bir sınırıdır. `2eb8059` üzerinde lockfile, onu değişti
 hepsinde bayt bayt cargo'nunkiydi. `8886800` sonrasında eklenen test bir Mac'te çalışmadı ve orada
 hiçbir şey ölçülmedi.
 
+Yayından sonra, 2026-12-19'da eklendi: “Rusterpret Debugger” ajanı yayımlanan sürümü Mac'te
+denetledi (arm64 üzerinde macOS 27.3, APFS; `research/2026-12-17-0.1.22/mac-v0.1.22/`).
+crates.io'nun `--locked` ile kurulan paketi, etiketin commit'ini, `20153e5`'i adlandırır. Bir sayfa
+tek bir sunucu süreci altında değişti ve önce de sonra da 200 yanıtını verdi. Etiketin test takımı,
+hedef adlandırılmadan çalıştırıldı: 362 testten 299'u geçti, hiçbiri başarısız olmadı, 13'ü yok
+sayıldı ve 50'si dışarıda bırakıldı, `8886800` üzerindeki aynı 50 test; `8886800`'den sonra eklenen,
+bir harfin başka bir biçimiyle adlandırılmış üyenin testi orada geçti. `members = ["crates/*"]`
+içeren bir workspace arayüz olmadan `cargo run` değeriyle 200, `--api` ile ipucuyla birlikte 501
+yanıtını verdi, `crates/[a-z]*` ise `--api` ile o değerle 200 yanıtını verdi. Klasörünün öteki
+Unicode biçimiyle adlandırılmış bir üye, cargo'nun çalıştığı yerde, iki kipte de adın gerekçesiyle
+501 yanıtını verdi ve başlamadan önce, sunucu hazır olduğunda, yanıttan sonra ve sonda lockfile
+yoktu.
+
 ### 0.1.22'nin yayını
 
 2026-12-19'da yayımlandı: https://github.com/LEVOGNE/rusterpret deposunda `v0.1.22` etiketli `20153e5` commit'i, bu etiketin sürümü ve crates.io'da `rusterpret` 0.1.22 crate'i. Her şey Linux makinesinden gönderildi ve yayımlandı.
@@ -168,6 +181,7 @@ Ardından kurulum, bir kullanıcının yaptığı gibi, checkout'un dışında, 
 - Rust olmayan bir makinede, boş bir ev diziniyle ve en küçük bir ortamla taklit edilerek: aynı satır önce rustup'ı, sonra standart kütüphanenin kaynaklarıyla birlikte toolchain'i (1.5 GB; rustup onu varsayılan yaptı), sonra `rusterpret` 0.1.22 sürümünü kurdu. Toplam 38.1 saniye, derleme için 14.5 saniye. O ev dizinindeki yeni bir bash `rusterpret` komutunu buldu; ilk başlatılışı 17.9 saniye sürdü ve `hello.rs` önce `42`, sonra `48` yanıtını verdi. Orada kurulan komut 2,475,512 bayttır, boş bir dizine kurulandan 3,968 fazla; bunun nedeni araştırılmadı.
 - Deponun taze bir klonu, `v0.1.22` etiketli `20153e5` üzerinde: kurulan komut onun `examples/vorgaenge/` klasörünü `/vorgaenge?status=offen` için A-101 ve A-103 ile sundu ve `cargo test` ilk çalıştırmada geçti: 356 geçti, 6 yok sayıldı, 151.1 saniyede. Bir kez çalıştı.
 - crates.io'nun 0.1.22 için gösterdiği README, `mcp-name: io.github.LEVOGNE/rusterpret` satırını bir kez içerir. Bu yazıldığında MCP Registry en yeni sürüm olarak 0.1.21'i listeliyordu; 0.1.22'nin kaydı koordinatörün adımıdır ve orada olduğunda kaydedilir.
+- 2026-12-19'da eklendi: 0.1.22 MCP Registry'ye kaydedilmedi. Oturum açmanın iki cihaz kodu, 2026-12-19'da 09:11 ve 09:28 UTC kodları, onaylanmadan süresi doldu. Kayıt defteri en yeni sürüm olarak 2026-12-19, 05:04 UTC'den beri 0.1.21'i ve 0.1.16'yı listeliyor.
 
 cargo'nun indirilen crate'ler için kendi deposu dışında, makinede bu denetimin dizinleri dışındaki hiçbir şey değiştirilmedi.
 
