@@ -26726,9 +26726,9 @@ struct Mistaken;
 
 impl Mistaken {
     const ERRORS: &'static str = include_str!("programs/errors.rs");
-    const CASES: i32 = 35;
+    const CASES: i32 = 54;
     const QUIET: i32 = 30;
-    const KINDS: [(i32, &'static str); 34] = [
+    const KINDS: [(i32, &'static str); 53] = [
         (1, "panic"),
         (2, "overflow"),
         (3, "overflow"),
@@ -26763,13 +26763,33 @@ impl Mistaken {
         (33, "exit"),
         (34, "abort"),
         (35, "panic"),
+        (36, "abort"),
+        (37, "panic"),
+        (38, "exit"),
+        (39, "panic"),
+        (40, "panic"),
+        (41, "panic"),
+        (42, "panic"),
+        (43, "overflow"),
+        (44, "overflow"),
+        (45, "overflow"),
+        (46, "overflow"),
+        (47, "overflow"),
+        (48, "overflow"),
+        (49, "overflow"),
+        (50, "overflow"),
+        (51, "overflow"),
+        (52, "division"),
+        (53, "overflow"),
+        (54, "expect_none"),
     ];
     const LIBRARY: &'static str = "/library/";
     const TOOLCHAIN: &'static str = "<toolchain>/";
     const HEADER: &'static str = "X-Rusterpret-Error-Kind";
+    const SILENT: &'static str = "a panic without a message left the page";
 
     fn native(told: &str) -> Option<(String, String, String, String)> {
-        let (_, rest) = told.split_once(") panicked at ")?;
+        let (_, rest) = told.rsplit_once(") panicked at ")?;
         let (head, rest) = rest.split_once(":\n")?;
         let message = match rest.find(Process::NOTE) {
             Some(at) => &rest[..at],
@@ -26949,7 +26969,10 @@ impl Mistaken {
             match (code, Self::native(&told)) {
                 (Some(Process::PANICKED), Some((file, line, column, message))) => {
                     assert_eq!(error.get("message").text(), message, "{case}");
-                    assert!(body.ends_with(&message), "{case}: {body}");
+                    assert!(
+                        body.ends_with(&message) || body.ends_with(Self::SILENT),
+                        "{case}: {body}"
+                    );
                     let (named, at, within) = Self::placed(error)
                         .unwrap_or_else(|| panic!("{case}: no location in {error:?}"));
                     assert_eq!((at, within), (line, column), "{case}: {told}");
@@ -26999,6 +27022,39 @@ impl Mistaken {
             }
             if x == 24 {
                 assert_eq!(function, "run::{closure#0}", "{case}");
+            }
+            for (after, needle) in [
+                (36, "std::process::abort() } else"),
+                (38, "std::process::exit(if caught"),
+            ] {
+                if x == after {
+                    assert_eq!(
+                        function, "run",
+                        "{case}: a panic that was caught is not blamed"
+                    );
+                    assert_eq!(
+                        Self::placed(error).map(|(file, line, _)| (file, line)),
+                        Some((String::from("errors.rs"), Self::line(Self::ERRORS, needle))),
+                        "{case}: {error:?}"
+                    );
+                    assert_eq!(
+                        Self::chain(error).last(),
+                        Some(&format!(
+                            "run errors.rs:{}",
+                            Self::line(Self::ERRORS, needle)
+                        )),
+                        "{case}"
+                    );
+                }
+            }
+            if matches!(x, 39..=41) {
+                assert_eq!(
+                    body,
+                    format!("rusterpret: runtime error in `run`: {}", Self::SILENT)
+                );
+            }
+            if x == 42 {
+                assert_eq!(error.get("message").text(), Self::SILENT, "{case}");
             }
             if x == 25 {
                 assert_eq!(function, "generic", "{case}");
@@ -27316,6 +27372,52 @@ fn the_limits_and_the_borders_of_a_request_are_kinds_of_their_own_and_a_long_cha
         &Parsed::Flag(false),
         "a chain of four calls is whole"
     );
+    let later = "pub fn run(x: u64) -> u64 {\n    let caught = std::panic::catch_unwind(|| x + u64::MAX).is_err();\n    let mut y = u64::from(caught);\n    loop {\n        y = std::hint::black_box(y) | 1;\n    }\n}\n";
+    Live::put(&live.site("later.rs"), later.as_bytes());
+    let ran = Mistaken::asked(
+        &live,
+        &schema,
+        "run",
+        r#"{"page":"/later","arguments":{"x":1}}"#,
+    );
+    let error = ran.get("error");
+    assert_eq!(
+        (error.get("kind").text(), error.get("function").text()),
+        ("steps", "run"),
+        "a panic that was caught is not the error of a limit reached after it: {error:?}"
+    );
+    let caught = Mistaken::line(later, "catch_unwind");
+    assert!(
+        Mistaken::placed(error).is_none_or(|(_, line, _)| line != caught),
+        "{error:?}"
+    );
+    assert!(
+        Mistaken::chain(error)
+            .iter()
+            .all(|step| !step.contains("closure")),
+        "{error:?}"
+    );
+    let cast = "#![feature(integer_cast_extras)]\n\npub fn run(x: i32) -> i32 {\n    std::hint::black_box(x).strict_cast_unsigned() as i32\n}\n";
+    Live::put(&live.site("cast.rs"), cast.as_bytes());
+    let work = Live::directory("mistaken-cast-native");
+    let binary = Process::built("cast.rs", cast, Process::MAIN, &work);
+    let (code, told) = Process::ran(&binary, &work, -1);
+    assert_eq!(code, Some(Process::PANICKED), "{told}");
+    let (file, line, column, message) = Mistaken::native(&told).expect("the native panic");
+    let ran = Mistaken::asked(
+        &live,
+        &schema,
+        "run",
+        r#"{"page":"/cast","arguments":{"x":-1}}"#,
+    );
+    let error = ran.get("error");
+    assert_eq!(
+        (error.get("kind").text(), error.get("message").text()),
+        ("overflow", message.as_str()),
+        "{error:?}"
+    );
+    assert_eq!(Mistaken::placed(error), Some((file, line, column)));
+    fs::remove_dir_all(&work).expect("the folder of the native program");
     let name = "a".repeat(300);
     let long = format!(
         "fn {name}(x: usize) -> i32 {{\n    panic!(\"{{}}\", \"\\\"\".repeat(x))\n}}\n\npub fn run(x: usize) -> i32 {{\n    {name}(x)\n}}\n"
@@ -27520,6 +27622,8 @@ fn an_error_in_a_local_library_and_in_a_crate_of_a_registry_names_the_place_carg
     let target = project.directory.join("native").display().to_string();
     let live = project.serve(&["--api"], &Project::TOKEN);
     let home = project.home.display().to_string();
+    let opened = Mistaken::project("mistaken-crates-plain");
+    let plain = opened.serve(&[], &[]);
     let expected = [
         (1, "overflow", "run", "mylib/src/lib.rs"),
         (
@@ -27561,10 +27665,35 @@ fn an_error_in_a_local_library_and_in_a_crate_of_a_registry_names_the_place_carg
         assert_eq!(error.get("function").text(), function, "x={x}: {error:?}");
         assert_eq!(
             Mistaken::placed(error),
-            Some((file.to_owned(), line, column)),
+            Some((file.to_owned(), line.clone(), column.clone())),
             "x={x}: natively {named}\n{error:?}"
         );
         assert_eq!(named.replace(&home, "<cargo-home>"), file, "x={x}");
+        let log = live.api("log", "{}").body;
+        let body = ran.get("body").text();
+        for (part, text) in [
+            ("body", body),
+            ("printed", ran.get("printed").text()),
+            ("log", log.as_str()),
+        ] {
+            assert!(
+                !text.contains(&home),
+                "x={x}: behind the interface the {part} names the cargo home: {text}"
+            );
+        }
+        assert!(
+            body.ends_with(&format!("panicked at {file}:{line}:{column}:\n{message}")),
+            "x={x}: {body}"
+        );
+        let open = plain.get(&format!("/?x={x}"));
+        let outside = file.replace("<cargo-home>", &opened.home.display().to_string());
+        assert!(
+            open.body.ends_with(&format!(
+                "panicked at {outside}:{line}:{column}:\n{message}"
+            )),
+            "x={x}: without the interface the body names the place as `cargo run` does: {}",
+            open.body
+        );
         let mut strings = Vec::new();
         Warned::strings(error, &mut strings);
         for text in &strings {
@@ -27607,11 +27736,15 @@ fn the_processes_a_server_leaves_are_found_through_ps_as_through_proc() {
     fs::create_dir_all(&orphan.marker).expect("the folder that marks the descendants");
     assert_eq!(orphan.listed(), Vec::<String>::new());
     assert!(orphan.proven(), "the control process is found");
-    let mut marked = Command::new("sleep")
-        .arg("60")
+    let mut marked = Command::new(std::env::current_exe().expect("the program of the tests"))
+        .args(["--ignored", "--exact", Orphan::WAITING, "--nocapture"])
+        .env(Orphan::HELPER, "1")
         .env("TMPDIR", &orphan.marker)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
         .spawn()
-        .expect("sleep must run");
+        .expect("the program of the tests starts as a helper");
     let mut other = Command::new("sh")
         .args(["-c", "read line", "waiting"])
         .arg(orphan.sought().replace("TMPDIR=", "TMP="))
@@ -27619,19 +27752,25 @@ fn the_processes_a_server_leaves_are_found_through_ps_as_through_proc() {
         .stdin(Stdio::piped())
         .spawn()
         .expect("sh must run");
-    let expected = vec![format!("{}: sleep 60", marked.id())];
+    let expected = vec![marked.id().to_string()];
+    let numbers = |listed: Vec<String>| -> Vec<String> {
+        listed
+            .iter()
+            .filter_map(|line| line.split(':').next())
+            .map(str::to_owned)
+            .collect()
+    };
     let deadline = Instant::now() + Duration::from_secs(10);
-    while orphan.listed() != expected && Instant::now() < deadline {
+    while numbers(orphan.listed()) != expected && Instant::now() < deadline {
         thread::sleep(Duration::from_millis(50));
     }
-    assert_eq!(orphan.listed(), expected, "by its environment");
+    assert_eq!(
+        numbers(orphan.listed()),
+        expected,
+        "a process of a program of its own is found by the mark in its environment"
+    );
     if Orphan::read() {
-        let read: Vec<String> = orphan
-            .left()
-            .iter()
-            .map(|line| line.trim_end().to_owned())
-            .collect();
-        assert_eq!(read, expected, "through /proc");
+        assert_eq!(numbers(orphan.left()), expected, "through /proc");
     } else {
         Ground::skipped("the comparison with /proc is not run on this platform: it has none");
     }

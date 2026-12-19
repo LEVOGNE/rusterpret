@@ -300,7 +300,7 @@ macro_rules! diagnostics_schema {
 
 macro_rules! error_schema {
     () => {
-        r#""error":{"type":"object","description":"Why the page gave no answer of its own, as data: an error while it ran, an operation that is not supported yet, the diagnostic of the compiler, or a failure of the analysis. Missing when the page answered, and for an error of the interpreter itself, which only the body names. The body and the header X-Rusterpret-Error say the same as text.","properties":{"version":{"type":"integer","description":"The prepared state of the page the error belongs to, as in `diagnostics`. Missing for `evaluate`."},"class":{"type":"string","enum":["diagnostic","unsupported","runtime","compiler"],"description":"The value of the header X-Rusterpret-Error: diagnostic (the page does not compile, status 500), unsupported (valid Rust outside the supported part, 501), runtime (the page failed while it ran, 500), compiler (the analysis failed or reached its limit, 503)."},"kind":{"type":"string","enum":["panic","overflow","division","index","unwrap_none","expect_none","unwrap_err","stack","steps","memory","lock","abort","exit","access","unsupported","outside","hidden","response","diagnostic","compiler"],"description":"What happened, also in the header X-Rusterpret-Error-Kind. A later version may name more kinds; a client that meets one it does not know may treat it as panic. For a panic the kind names the function of the standard library that raised it, not the text of the message: panic (panic!, assert!, unreachable! and every other way), overflow (arithmetic with overflow checks), division (division or remainder by zero), index (an index or a range outside a slice or a str), unwrap_none (Option::unwrap on None), expect_none (Option::expect on None), unwrap_err (unwrap or expect on a Result of the other variant). Limits of a request: stack (the limit of nested calls or of the stack), steps, memory, lock (a wait for a file lock that reached its limit). Ends: abort (the program aborted, among them a panic while another one unwinds), exit (the page called std::process::exit), access (a read or write outside the memory of the request). Borders: unsupported, outside (a file outside the served folder), hidden (a file the interface may not read). response (the page returned a status or a location a response cannot carry), and for a page that was not run: diagnostic, unsupported, compiler."},"status":{"type":"integer","description":"The HTTP status of the answer."},"message":{"type":"string","description":"The message without its place: for a panic the text native Rust prints after the line `panicked at`. For a diagnostic the message of the first error; all of them are in `diagnostics`. At most 4096 bytes of JSON, then cut, ending with the number of bytes left out."},"function":{"type":"string","description":"The function the error is blamed on, as the body names it: the innermost function of the page in the chain of calls."},"location":{"type":"object","description":"The place of the error: for a panic the place native Rust names, otherwise where the innermost function of the page or of a local library stood, when that is known. `file` is relative to the served folder; a file outside it is named with a placeholder as in `diagnostics`.","properties":{"file":{"type":"string"},"line":{"type":"integer","description":"From 1."},"column":{"type":"integer","description":"From 1."}},"required":["file","line","column"],"additionalProperties":false},"trace":{"type":"array","description":"The chain of calls when the error happened, the innermost first, without the functions of the standard library that raise a panic. A function of the page or of a local library comes with the place where it stood: the call it was in. A function of the standard library or of a dependency comes with its name only. At most 32 entries, a name of at most 256 bytes: of a longer chain the innermost 24 and the outermost 8, which end with the entry point.","items":{"type":"object","properties":{"function":{"type":"string"},"file":{"type":"string"},"line":{"type":"integer"},"column":{"type":"integer"}},"required":["function"],"additionalProperties":false}},"truncated":{"type":"boolean","description":"True when `trace` leaves out calls: those between its 24th and its 25th entry."},"omitted":{"type":"integer","description":"How many calls `trace` leaves out there."}},"required":["class","kind","status","message","trace","truncated","omitted"],"additionalProperties":false}"#
+        r#""error":{"type":"object","description":"Why the page gave no answer of its own, as data: an error while it ran, an operation that is not supported yet, the diagnostic of the compiler, or a failure of the analysis. Missing when the page answered, and for an error of the interpreter itself, which only the body names. The body and the header X-Rusterpret-Error say the same as text.","properties":{"version":{"type":"integer","description":"The prepared state of the page the error belongs to, as in `diagnostics`. Missing for `evaluate`."},"class":{"type":"string","enum":["diagnostic","unsupported","runtime","compiler"],"description":"The value of the header X-Rusterpret-Error: diagnostic (the page does not compile, status 500), unsupported (valid Rust outside the supported part, 501), runtime (the page failed while it ran, 500), compiler (the analysis failed or reached its limit, 503)."},"kind":{"type":"string","enum":["panic","overflow","division","index","unwrap_none","expect_none","unwrap_err","stack","steps","memory","lock","abort","exit","access","unsupported","outside","hidden","response","diagnostic","compiler"],"description":"What happened, also in the header X-Rusterpret-Error-Kind. A later version may name more kinds; a client that meets one it does not know may treat it as panic. The kind follows the way the standard library took, not the intent in the source: map[key] for a missing key of a HashMap, an index into a VecDeque and a capacity that overflows are expect_none, because the library calls expect there. For a panic the kind names the function of the standard library that raised it, not the text of the message: panic (panic!, assert!, unreachable! and every other way), overflow (arithmetic with overflow checks, pow and the strict_ methods), division (division or remainder by zero), index (an index or a range outside a slice or a str), unwrap_none (Option::unwrap on None), expect_none (Option::expect on None), unwrap_err (unwrap or expect on a Result of the other variant). Limits of a request: stack (the limit of nested calls or of the stack), steps, memory, lock (a wait for a file lock that reached its limit). Ends: abort (the program aborted, among them a panic while another one unwinds), exit (the page called std::process::exit), access (a read or write outside the memory of the request). Borders: unsupported, outside (a file outside the served folder), hidden (a file the interface may not read). response (the page returned a status or a location a response cannot carry), and for a page that was not run: diagnostic, unsupported, compiler."},"status":{"type":"integer","description":"The HTTP status of the answer."},"message":{"type":"string","description":"The message without its place: for a panic the text native Rust prints after the line `panicked at`. For a diagnostic the message of the first error; all of them are in `diagnostics`. At most 4096 bytes of JSON, then cut, ending with the number of bytes left out."},"function":{"type":"string","description":"The function the error is blamed on, as the body names it: the innermost function of the page in the chain of calls."},"location":{"type":"object","description":"The place of the error: for a panic the place native Rust names, otherwise where the innermost function of the page or of a local library stood, when that is known. `file` is relative to the served folder; a file outside it is named with a placeholder as in `diagnostics`.","properties":{"file":{"type":"string"},"line":{"type":"integer","description":"From 1."},"column":{"type":"integer","description":"From 1."}},"required":["file","line","column"],"additionalProperties":false},"trace":{"type":"array","description":"The chain of calls when the error happened, the innermost first, without the functions of the standard library that raise a panic. A function of the page or of a local library comes with the place where it stood: the call it was in. A function of the standard library or of a dependency comes with its name only. At most 32 entries, a name of at most 256 bytes: of a longer chain the innermost 24 and the outermost 8, which end with the entry point.","items":{"type":"object","properties":{"function":{"type":"string"},"file":{"type":"string"},"line":{"type":"integer"},"column":{"type":"integer"}},"required":["function"],"additionalProperties":false}},"truncated":{"type":"boolean","description":"True when `trace` leaves out calls: those between its 24th and its 25th entry."},"omitted":{"type":"integer","description":"How many calls `trace` leaves out there."}},"required":["class","kind","status","message","trace","truncated","omitted"],"additionalProperties":false}"#
     };
 }
 
@@ -1190,6 +1190,7 @@ impl Program {
     const CALMED: usize = 3;
     const CAUGHT: usize = 4;
     const DROPPED: usize = 5;
+    const SAID: usize = 6;
     const AROUND: usize = 6;
 
     #[inline(always)]
@@ -1343,6 +1344,8 @@ struct Trace {
 struct Stood {
     kind: &'static str,
     trace: Trace,
+    located: bool,
+    said: Option<String>,
 }
 
 impl Trace {
@@ -1351,8 +1354,29 @@ impl Trace {
     const NAME: usize = 256;
     const PANIC: &'static str = "panic";
     const CRATES: [&'static str; 2] = ["core::", "std::"];
-    const PASSED: [&'static str; 3] = ["panicking::", "rt::panic_", "rt::begin_panic"];
-    const WAYS: [(&'static str, &'static str); 18] = [
+    const PASSED: [&'static str; 5] = [
+        "panicking::",
+        "rt::panic_",
+        "rt::begin_panic",
+        "panic::panic_any",
+        "panic::resume_unwind",
+    ];
+    const RESUMED: &'static str = "resume_unwind";
+    const UNWINDING: [&'static str; 3] = [
+        "unwind::",
+        "panic_unwind::",
+        "std::sys::backtrace::__rust_end_short_backtrace",
+    ];
+    const WAYS: [(&'static str, &'static str); 27] = [
+        ("num::imp::overflow_panic::add", "overflow"),
+        ("num::imp::overflow_panic::sub", "overflow"),
+        ("num::imp::overflow_panic::mul", "overflow"),
+        ("num::imp::overflow_panic::rem", "overflow"),
+        ("num::imp::overflow_panic::neg", "overflow"),
+        ("num::imp::overflow_panic::shr", "overflow"),
+        ("num::imp::overflow_panic::shl", "overflow"),
+        ("num::imp::overflow_panic::pow", "overflow"),
+        ("num::imp::overflow_panic::cast_integer", "overflow"),
         (
             "panicking::panic_const::panic_const_add_overflow",
             "overflow",
@@ -1424,6 +1448,14 @@ impl Trace {
         Self::inner(function).is_some_and(raising)
     }
 
+    fn thrown(function: &Function) -> bool {
+        let library = !function.local && function.origin.is_none();
+        let unwinding = Self::UNWINDING
+            .iter()
+            .any(|module| function.name.starts_with(module));
+        Self::passed(function) || (library && unwinding)
+    }
+
     fn known(function: &Function) -> Option<&'static str> {
         let name = Self::inner(function)?;
         let found = Self::WAYS.iter().find(|(way, _)| *way == name);
@@ -1444,9 +1476,10 @@ impl Trace {
 
 struct Alarm {
     function: String,
-    text: String,
+    text: Option<String>,
     kind: &'static str,
     trace: Trace,
+    located: bool,
 }
 
 struct Failure {
@@ -1488,9 +1521,10 @@ impl Failure {
     }
 
     fn message(&self) -> String {
-        match self.parted() {
-            Some((_, message)) => message.to_owned(),
-            None => self.fault.to_string(),
+        match (self.parted(), &self.stood.said) {
+            (Some((_, message)), _) => message.to_owned(),
+            (None, Some(said)) => said.clone(),
+            (None, None) => self.fault.to_string(),
         }
     }
 
@@ -1499,7 +1533,8 @@ impl Failure {
             let step = self.stood.trace.steps.iter().find(|step| step.line > 0)?;
             Some((step.file.as_str(), step.line, step.column))
         };
-        self.parted().map(|(place, _)| place).or_else(stood)
+        let placed = self.parted().map(|(place, _)| place).or_else(stood);
+        placed.filter(|_| self.stood.located)
     }
 
     fn trouble(&self) -> Trouble {
@@ -3499,7 +3534,8 @@ struct Machine<'p> {
     printed: Vec<u8>,
     payload: u64,
     flights: Vec<u64>,
-    panic: Option<Alarm>,
+    panics: Vec<Alarm>,
+    raised: bool,
     stopped: Option<u32>,
     deferred: Vec<(u64, u64)>,
     keys: Vec<u64>,
@@ -3586,7 +3622,8 @@ impl<'p> Machine<'p> {
             printed: Vec::new(),
             payload: 0,
             flights: Vec::new(),
-            panic: None,
+            panics: Vec::new(),
+            raised: false,
             stopped: None,
             deferred: Vec::new(),
             keys: Vec::new(),
@@ -3596,21 +3633,44 @@ impl<'p> Machine<'p> {
             files,
         };
         let mut outcome = machine.open().and_then(|()| machine.answer(inputs));
-        let alarm = machine.panic.take();
+        let alarm = machine.panics.pop();
         let stood = match (&outcome, alarm) {
             (Ok(_), _) => None,
-            (Err(Fault::Panic(_)), Some(alarm)) => Some((alarm.function, alarm.kind, alarm.trace)),
-            (Err(Fault::Abort), Some(alarm)) => {
-                Some((alarm.function, Failure::kind(&Fault::Abort), alarm.trace))
+            (Err(Fault::Panic(_)), Some(alarm)) => Some((
+                alarm.function,
+                alarm.kind,
+                alarm.trace,
+                alarm.located,
+                alarm.text.is_none(),
+            )),
+            (Err(Fault::Abort), Some(alarm)) => Some((
+                alarm.function,
+                Failure::kind(&Fault::Abort),
+                alarm.trace,
+                true,
+                false,
+            )),
+            (Err(fault), _) => Some((
+                machine.culprit(),
+                Failure::kind(fault),
+                machine.trace(0),
+                true,
+                false,
+            )),
+        };
+        let (mut culprit, mut kind, mut trace, located, silent) = match stood {
+            Some((culprit, kind, trace, located, silent)) => {
+                (Some(culprit), kind, trace, located, silent)
             }
-            (Err(fault), _) => Some((machine.culprit(), Failure::kind(fault), machine.trace(0))),
+            None => (None, Trace::PANIC, Trace::default(), true, false),
         };
-        let (mut culprit, mut kind, mut trace) = match stood {
-            Some((culprit, kind, trace)) => (Some(culprit), kind, trace),
-            None => (None, Trace::PANIC, Trace::default()),
-        };
+        let mut said = None;
         if matches!(outcome, Err(Fault::Panic(_))) {
-            let _ = machine.released();
+            said = machine
+                .released()
+                .ok()
+                .flatten()
+                .filter(|_| silent && located);
         }
         if matches!(outcome, Ok(_) | Err(Fault::Panic(_) | Fault::Exit(_)))
             && let (Err(fault), true) = (machine.part(), outcome.is_ok())
@@ -3631,7 +3691,12 @@ impl<'p> Machine<'p> {
                 function: culprit.unwrap_or_default(),
                 fault,
                 printed: machine.printed,
-                stood: Box::new(Stood { kind, trace }),
+                stood: Box::new(Stood {
+                    kind,
+                    trace,
+                    located,
+                    said,
+                }),
             }),
         }
     }
@@ -3642,16 +3707,23 @@ impl<'p> Machine<'p> {
         self.call(around[Program::MAIN], &[identity]).map(|_| ())
     }
 
-    fn released(&mut self) -> Result<(), Fault> {
+    fn released(&mut self) -> Result<Option<String>, Fault> {
         let around = &self.program.around;
         let payload = self.payload.to_le_bytes().to_vec();
         let boxed = self.call(around[Program::CAUGHT], &[payload])?;
+        let said = match around.get(Program::SAID) {
+            Some(said) => {
+                let view = self.call(*said, std::slice::from_ref(&boxed))?;
+                Some(self.viewed(&view)?)
+            }
+            None => None,
+        };
         self.call(around[Program::CALMED], &[])?;
         let kept = self.allocate(boxed.len(), Heap::QUANTUM)?;
         self.bytes_mut(Self::place(kept), boxed.len())?
             .copy_from_slice(&boxed);
         self.call(around[Program::DROPPED], &[kept.to_le_bytes().to_vec()])
-            .map(|_| ())
+            .map(|_| said)
     }
 
     fn part(&mut self) -> Result<(), Fault> {
@@ -3859,7 +3931,7 @@ impl<'p> Machine<'p> {
         loop {
             self.frames.pop();
             let Some(frame) = self.frames.last_mut() else {
-                let text = self.panic.as_ref().map(|alarm| alarm.text.clone());
+                let text = self.panics.last().and_then(|alarm| alarm.text.clone());
                 return Err(Fault::Panic(text.unwrap_or_else(|| {
                     String::from("a panic without a message left the page")
                 })));
@@ -5181,16 +5253,40 @@ impl<'p> Machine<'p> {
                     Trace::passed(function) || Trace::known(function).is_some()
                 };
                 let machinery = self.frames.iter().rev().take_while(raising).count();
-                self.panic = Some(Alarm {
+                self.panics.push(Alarm {
                     function: self.culprit(),
-                    text,
+                    text: Some(text),
                     kind,
                     trace: self.trace(machinery),
+                    located: true,
                 });
+                self.raised = true;
                 Ok(())
             }
             Host::Unwind => {
                 self.payload = word(self, 0)?;
+                if !std::mem::take(&mut self.raised) {
+                    let named = |frame: &Frame| self.program.function(frame.function);
+                    let machinery = self
+                        .frames
+                        .iter()
+                        .rev()
+                        .take_while(|frame| Trace::thrown(named(frame)))
+                        .count();
+                    let resumed = self
+                        .frames
+                        .iter()
+                        .rev()
+                        .take(machinery)
+                        .any(|frame| named(frame).name.contains(Trace::RESUMED));
+                    self.panics.push(Alarm {
+                        function: self.culprit(),
+                        text: None,
+                        kind: Trace::PANIC,
+                        trace: self.trace(machinery),
+                        located: !resumed,
+                    });
+                }
                 Err(Fault::Unwind)
             }
             Host::Resume => {
@@ -5201,6 +5297,7 @@ impl<'p> Machine<'p> {
                 Err(Fault::Unwind)
             }
             Host::Caught => {
+                self.panics.pop();
                 let payload = self
                     .flights
                     .pop()
@@ -5951,6 +6048,7 @@ impl<'tcx> Lowering<'tcx> {
     const CLOSER: &'static [&'static str] = &["rt", "cleanup"];
     const CALMED: &'static [&'static str] = &["panicking", "panic_count", "decrease"];
     const CAUGHT: &'static str = "__rust_panic_cleanup";
+    const SAID: &'static [&'static str] = &["panicking", "payload_as_str"];
     const MIRI_TRACKED: &'static str = "cfg_attr(miri, track_caller)";
     const REFUSED: [(&'static str, &'static str); 3] = [
         ("std::env::args_os", "the arguments of the process"),
@@ -6905,8 +7003,10 @@ impl<'tcx> Lowering<'tcx> {
             .normalize_erasing_late_bound_regions(self.env, signature)
             .output();
         let dropped = Instance::resolve_drop_glue(tcx, payload);
+        let said = self.found(Self::SAID);
         let indices: Vec<u32> = [identity, main, closer, calmed, caught, dropped]
             .into_iter()
+            .chain(said)
             .map(|instance| self.function(instance))
             .collect();
         if self.mode == Mode::Fill && indices.iter().all(|index| *index < self.base) {
@@ -6931,6 +7031,17 @@ impl<'tcx> Lowering<'tcx> {
     }
 
     fn runtime(&mut self, path: &[&str]) -> Option<Instance<'tcx>> {
+        let found = self.found(path);
+        if found.is_none() {
+            self.findings.push(Finding {
+                position: None,
+                text: format!("the standard library has no `{}`", path.join("::")),
+            });
+        }
+        found
+    }
+
+    fn found(&self, path: &[&str]) -> Option<Instance<'tcx>> {
         let tcx = self.tcx;
         let library = tcx
             .crates(())
@@ -6958,12 +7069,6 @@ impl<'tcx> Lowering<'tcx> {
                         })
                 })
         });
-        if found.is_none() {
-            self.findings.push(Finding {
-                position: None,
-                text: format!("the standard library has no `{}`", path.join("::")),
-            });
-        }
         found.map(|definition| Instance::mono(tcx, definition))
     }
 
@@ -20368,6 +20473,15 @@ impl Server {
         }
         let walled = !self.workshop.workers.within.is_empty();
         let files = self.files(walled, request.route().0);
+        let veiled = |text: String| match walled {
+            true => Control { server: self }.hidden(&text),
+            false => text,
+        };
+        let shown = |printed: Vec<u8>| match (walled, String::from_utf8(printed)) {
+            (true, Ok(text)) => veiled(text).into_bytes(),
+            (_, Ok(text)) => text.into_bytes(),
+            (_, Err(kept)) => kept.into_bytes(),
+        };
         match Machine::run(program, entry, self.limits, &inputs, &self.arenas, files) {
             Ok(run) => {
                 let response = match run.answer {
@@ -20384,13 +20498,13 @@ impl Server {
                 };
                 response
                     .header("X-Rusterpret-Steps", run.steps.to_string())
-                    .printing(&run.printed)
+                    .printing(&shown(run.printed))
             }
-            Err(failure) => {
+            Err(mut failure) => {
                 let response = failure
                     .trouble()
-                    .response(failure.to_string())
-                    .printing(&failure.printed);
+                    .response(veiled(failure.to_string()))
+                    .printing(&shown(std::mem::take(&mut failure.printed)));
                 match Mistake::failed(failure) {
                     Some(mistake) => response.mistaken(mistake),
                     None => response,
