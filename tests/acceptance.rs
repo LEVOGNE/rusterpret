@@ -24358,7 +24358,7 @@ fn workspace_members_by_a_glob() {
             ("crates/a/src/lib.rs", "pub fn value() -> i32 {\n    2\n}\n"),
         ],
         settings: &[],
-        ways: &[("plain", None), ("interface", None)],
+        ways: &[("plain", None)],
         apple: &[],
     }
     .held();
@@ -24381,7 +24381,7 @@ fn workspace_a_glob_with_an_excluded_folder_whose_manifest_is_broken() {
             ("crates/a/src/lib.rs", "pub fn value() -> i32 {\n    2\n}\n"),
         ],
         settings: &[],
-        ways: &[("plain", None), ("interface", None)],
+        ways: &[("plain", None)],
         apple: &[],
     }
     .held();
@@ -24816,7 +24816,7 @@ fn workspace_a_glob_that_meets_a_folder_without_a_manifest_fails_as_cargo_fails(
             ("crates/a/src/lib.rs", "pub fn value() -> i32 {\n    2\n}\n"),
         ],
         settings: &[],
-        ways: &[("plain", None), ("interface", None)],
+        ways: &[("plain", None)],
         apple: &[],
     }
     .held();
@@ -24887,7 +24887,7 @@ fn workspace_a_folder_below_a_glob_gets_its_manifest_later() {
             ("crates/a/src/lib.rs", "pub fn value() -> i32 {\n    2\n}\n"),
         ],
         settings: &[],
-        ways: &[("plain", None), ("interface", None)],
+        ways: &[("plain", None)],
         apple: &[],
     }
     .held();
@@ -24914,7 +24914,7 @@ fn workspace_patterns_with_a_set_and_a_question_mark() {
             ("crates/a/src/lib.rs", "pub fn value() -> i32 {\n    2\n}\n"),
         ],
         settings: &[],
-        ways: &[("plain", None), ("interface", None)],
+        ways: &[("plain", None)],
         apple: &[],
     }
     .held();
@@ -25113,11 +25113,15 @@ fn a_member_of_a_workspace_passes_the_checks_of_a_path_dependency_before_its_man
         ("link-out", "\"a\", \"w\"", [Some(OUTSIDE), Some(OUTSIDE)]),
         ("outside", "\"a\", \"../w\"", [Some(OUTSIDE), Some(OUTSIDE)]),
         ("pipe", "\"a\", \"w\"", [Some(SPECIAL), Some(SPECIAL)]),
-        ("glob", "\"a\", \"m/*\"", [None, None]),
-        ("glob-link", "\"a\", \"m/*\"", [Some(LINKED), Some(LINKED)]),
+        ("glob", "\"a\", \"m/[a-z]*\"", [None, None]),
+        (
+            "glob-link",
+            "\"a\", \"m/[a-z]*\"",
+            [Some(LINKED), Some(LINKED)],
+        ),
         (
             "glob-pipe",
-            "\"a\", \"m/*\"",
+            "\"a\", \"m/[a-z]*\"",
             [Some(SPECIAL), Some(SPECIAL)],
         ),
         (
@@ -25127,7 +25131,7 @@ fn a_member_of_a_workspace_passes_the_checks_of_a_path_dependency_before_its_man
         ),
         (
             "glob-many",
-            "\"a\", \"m/*\"",
+            "\"a\", \"m/[a-z]*\"",
             [
                 Some("meets more than 256 folders"),
                 Some("meets more than 256 folders"),
@@ -25284,7 +25288,7 @@ fn a_build_script_of_a_member_nobody_uses_runs_nowhere_and_one_of_a_member_the_p
 #[test]
 fn a_member_that_arrives_below_a_pattern_or_through_the_interface_joins_the_workspace_and_leaves_it_again()
  {
-    let top = Fold::top("\"a\", \"m/*\"", "");
+    let top = Fold::top("\"a\", \"m/[a-z]*\"", "");
     let manifest = Tangle::library("u");
     for (way, options) in Fold::BOTH {
         let name = format!("fold-arrives-{way}");
@@ -25410,23 +25414,23 @@ fn a_pattern_for_members_meets_the_folders_cargo_meets() {
     ];
     for (case, pattern, native, plain, interface) in [
         ("star", "m/*", true, 200, 501),
-        ("one", "m/?", true, 200, 200),
+        ("one", "m/?", true, 200, 501),
         ("set", "m/[ab]", true, 200, 200),
-        ("not", "m/[!ab]", true, 200, 200),
+        ("not", "m/[!ab]", true, 200, 501),
         ("caret", "m/[^ab]", true, 200, 200),
         ("range", "m/[a-c]", true, 200, 200),
         ("bracket", "m/[]]", true, 200, 200),
         ("dash", "m/[a-]", true, 200, 200),
-        ("open", "m/[a", false, 500, 500),
+        ("open", "m/[a", false, 500, 501),
         ("upper", "m/A", true, 200, 200),
-        ("middle", "m/*/in/k", true, 200, 200),
-        ("twice", "m/*/in/*", true, 200, 200),
+        ("middle", "m/*/in/k", true, 200, 501),
+        ("twice", "m/*/in/*", true, 200, 501),
         ("begins", "m/a*", true, 200, 200),
-        ("ends", "m/*b", true, 200, 200),
+        ("ends", "m/*b", true, 200, 501),
         ("file", "m/fil*", true, 200, 200),
         ("none", "m/zz*", false, 500, 500),
         ("two", "m/a?", true, 200, 200),
-        ("nowhere", "m/*/zz", false, 500, 500),
+        ("nowhere", "m/*/zz", false, 500, 501),
         ("deep", "m/**", false, 501, 501),
     ] {
         let top = Fold::top(&format!("\"a\", \"{pattern}\""), "");
@@ -25500,7 +25504,7 @@ fn a_pattern_for_members_meets_the_folders_cargo_meets() {
 
 #[test]
 fn a_folder_that_exclude_names_is_neither_checked_nor_read() {
-    let top = Fold::top("\"a\", \"m/*\"", "exclude = [\"m/out\"]\n");
+    let top = Fold::top("\"a\", \"m/[a-z]*\"", "exclude = [\"m/out\"]\n");
     let twin = Tangle::project("fold-excluded-native", &top, None);
     Live::put(
         &twin.site.join("m/out/Cargo.toml"),
@@ -25793,12 +25797,12 @@ fn a_member_that_is_refused_is_watched_without_following_a_link_and_runs_when_th
 fn a_pattern_of_many_stars_is_met_in_time_and_one_beyond_the_limits_is_refused() {
     let nearly = "a".repeat(200);
     let fitting = format!("{}b", "a".repeat(199));
-    let stars = "*a".repeat(8);
+    let stars = "a*".repeat(8);
     for (case, pattern, refusal) in [
-        ("nine", format!("m/{stars}*b"), None),
+        ("nine", format!("m/{stars}b"), None),
         (
             "many",
-            format!("m/{}*b", "*a".repeat(16)),
+            format!("m/{}b", "a*".repeat(17)),
             Some("more than 16 `*`"),
         ),
         (
@@ -25862,7 +25866,7 @@ fn a_pattern_of_many_stars_is_met_in_time_and_one_beyond_the_limits_is_refused()
 
 #[test]
 fn members_and_exclude_written_with_a_dot_before_the_path_are_taken_as_cargo_takes_them() {
-    let top = Fold::top("\"a\", \"./m/*\"", "exclude = [\"./m/out\"]\n");
+    let top = Fold::top("\"a\", \"./m/[a-z]*\"", "exclude = [\"./m/out\"]\n");
     let inside = |project: &Project| {
         Live::put(
             &project.site.join("m/in/Cargo.toml"),
@@ -25901,7 +25905,7 @@ fn members_and_exclude_written_with_a_dot_before_the_path_are_taken_as_cargo_tak
 
 #[test]
 fn a_member_that_arrives_below_a_pattern_is_seen_also_when_the_time_of_the_folder_is_set_back() {
-    let top = Fold::top("\"a\", \"m/*\"", "");
+    let top = Fold::top("\"a\", \"m/[a-z]*\"", "");
     for (way, options) in Fold::BOTH {
         let name = format!("fold-time-back-{way}");
         let twin = Tangle::project(&format!("{name}-native"), &top, None);
@@ -25948,17 +25952,18 @@ fn a_member_that_arrives_below_a_pattern_is_seen_also_when_the_time_of_the_folde
 }
 
 #[test]
-fn behind_the_interface_a_pattern_tells_whether_a_name_with_a_dot_is_there_and_nothing_else() {
+fn behind_the_interface_no_answer_to_a_pattern_depends_on_a_name_with_a_dot_or_on_a_place_outside()
+{
     use std::os::unix::fs::symlink;
     let api: &[&str] = &["--api"];
     for form in ["up", "up-named", "absolute", "link", "link-named"] {
         let mut answers = Vec::new();
-        for state in ["there", "gone"] {
+        for state in ["there", "gone", "file"] {
             let name = format!("fold-reach-{form}-{state}");
             let pattern = match form {
                 "up" => "\"a\", \"../out/*\"",
                 "up-named" => "\"a\", \"../out/x\"",
-                "link" => "\"a\", \"ln/*\"",
+                "link" => "\"a\", \"ln/[a-z]*\"",
                 "link-named" => "\"a\", \"ln/x\"",
                 _ => "\"a\"",
             };
@@ -25980,6 +25985,9 @@ fn behind_the_interface_a_pattern_tells_whether_a_name_with_a_dot_is_there_and_n
                 );
                 Live::put(&outside.join("x/src/lib.rs"), Tangle::VALUE.as_bytes());
             }
+            if state == "file" {
+                Live::put(&outside.join("x"), b"a file outside\n");
+            }
             if form.starts_with("link") {
                 symlink(&outside, project.site.join("ln")).expect("a link out");
             }
@@ -25992,33 +26000,61 @@ fn behind_the_interface_a_pattern_tells_whether_a_name_with_a_dot_is_there_and_n
             );
             answers.push(reply.body.replace(&name, "<name>"));
         }
-        assert_eq!(
-            answers[0], answers[1],
-            "{form}: the answer tells what lies outside the served folder"
+        assert!(
+            answers.iter().all(|answer| *answer == answers[0]),
+            "{form}: the answer tells what lies outside the served folder\n{answers:?}"
         );
     }
-    for (pattern, plain) in [("[.]hid", false), ("?hid", false), (".hid", true)] {
+    for (case, pattern, status) in [
+        ("set", "[.]hid", 501),
+        ("one", "?hid", 501),
+        ("star", "*hid", 501),
+        ("not", "[!a]hid", 501),
+        ("printable", "[!-~]hid", 501),
+        ("narrow", "[--/]hid", 501),
+        ("digits", "[+-9]hid", 501),
+        ("caret", "[^.]hid", 501),
+        ("written", ".hid", 501),
+        ("below", "[.]hid/secret", 501),
+        ("deep", ".hid/deep/er/name", 501),
+        ("inner", "[a-z]/.hid/secret", 501),
+        ("under", ".hid/s*", 501),
+        ("lettered", "m/[a-z]*", 200),
+        ("named", "m/in", 200),
+    ] {
         let top = Fold::top(&format!("\"a\", \"{pattern}\""), "");
         let mut answers = Vec::new();
-        for state in ["missing", "folder", "member", "file", "pipe"] {
-            let name = format!(
-                "fold-oracle-{}-{state}",
-                pattern.replace(['[', ']', '?', '.'], "x")
-            );
+        for state in ["missing", "folder", "member", "file", "pipe", "secret"] {
+            let name = format!("fold-oracle-{case}-{state}");
             let project = Tangle::project(&name, &top, None);
-            let hidden = project.site.join(".hid");
-            match state {
-                "folder" => Live::put(&hidden.join("hidden-name/note.txt"), b"hidden-content\n"),
-                "member" => {
-                    Live::put(
-                        &hidden.join("Cargo.toml"),
-                        Tangle::library("hidden-name").as_bytes(),
-                    );
-                    Live::put(&hidden.join("src/lib.rs"), Tangle::VALUE.as_bytes());
+            Live::put(
+                &project.site.join("m/in/Cargo.toml"),
+                Tangle::library("inside").as_bytes(),
+            );
+            Live::put(
+                &project.site.join("m/in/src/lib.rs"),
+                Tangle::VALUE.as_bytes(),
+            );
+            for hidden in [".hid", "a/.hid", "m/.hid"].map(|hidden| project.site.join(hidden)) {
+                match state {
+                    "folder" => {
+                        Live::put(&hidden.join("hidden-name/note.txt"), b"hidden-content\n")
+                    }
+                    "member" => {
+                        Live::put(
+                            &hidden.join("Cargo.toml"),
+                            Tangle::library("hidden-name").as_bytes(),
+                        );
+                        Live::put(&hidden.join("src/lib.rs"), Tangle::VALUE.as_bytes());
+                    }
+                    "file" => Live::put(&hidden, b"hidden-content\n"),
+                    "pipe" => Orphan::pipe(&hidden),
+                    "secret" => {
+                        Live::put(&hidden.join("secret"), b"hidden-content\n");
+                        Live::put(&hidden.join("deep/er/name"), b"hidden-content\n");
+                    }
+                    _ => {}
                 }
-                "file" => Live::put(&hidden, b"hidden-content\n"),
-                "pipe" => Orphan::pipe(&hidden),
-                _ => {}
             }
             let live = project.serve(api, &Project::TOKEN);
             let began = Instant::now();
@@ -26028,47 +26064,129 @@ fn behind_the_interface_a_pattern_tells_whether_a_name_with_a_dot_is_there_and_n
                 "{name}: the answer took {:?}",
                 began.elapsed()
             );
-            for kept in ["hidden-name", "hidden-content", ".hid"] {
-                assert!(
-                    !reply.body.contains(kept),
-                    "{name}: the answer names {kept}\n{}",
-                    reply.body
+            let described = live.api("describe", "{\"page\":\"/\"}");
+            let lock = fs::read(project.site.join("Cargo.lock")).ok();
+            let told: Vec<String> = live
+                .told()
+                .lines()
+                .filter(|line| !line.contains("http://") && !line.starts_with("prepared "))
+                .map(|line| line.replace(&name, "<name>"))
+                .collect();
+            assert_eq!(reply.status, status, "{name}\n{}", reply.body);
+            answers.push((
+                reply.body.replace(&name, "<name>"),
+                described.status,
+                Parsed::parse(&described.body)
+                    .get("state")
+                    .text()
+                    .to_owned(),
+                lock,
+                told,
+            ));
+        }
+        for answer in &answers[1..] {
+            assert_eq!(
+                answer, &answers[0],
+                "{case}: behind the interface the answer depends on a name that starts with a dot"
+            );
+        }
+    }
+}
+
+#[test]
+fn an_excluded_folder_is_met_by_cargo_in_its_copy_and_a_member_named_by_itself_is_not_excluded() {
+    for (case, members, more, named) in [
+        (
+            "only",
+            "\"a\", \"m/[a-z]*\"",
+            "exclude = [\"m/out\"]\n",
+            false,
+        ),
+        (
+            "named",
+            "\"a\", \"m/[a-z]*\", \"m/out\"",
+            "exclude = [\"m/out\"]\n",
+            true,
+        ),
+    ] {
+        let top = Fold::top(members, more);
+        for (way, options) in Fold::BOTH {
+            let name = format!("fold-excluded-{case}-{way}");
+            let twin = Tangle::project(&format!("{name}-native"), &top, None);
+            let project = Tangle::project(&name, &top, None);
+            for laid in [&twin, &project] {
+                Live::put(
+                    &laid.site.join("m/out/Cargo.toml"),
+                    Tangle::library("outer").as_bytes(),
+                );
+                Live::put(
+                    &laid.site.join("m/out/src/lib.rs"),
+                    Tangle::VALUE.as_bytes(),
                 );
             }
-            answers.push((state, reply.status, reply.body.replace(&name, "<name>")));
+            assert!(Fold::run(&twin).status.success(), "{name}: natively");
+            let live = project.serve(options, &Project::TOKEN);
+            let reply = live.get("/");
+            assert_eq!(
+                (reply.status, reply.body.as_str()),
+                (200, "1"),
+                "{name}\n{}",
+                live.told()
+            );
+            let lock = Fold::same(&twin, &project, &name);
+            assert_eq!(lock.contains("name = \"outer\""), named, "{name}\n{lock}");
         }
-        let statuses: Vec<(&str, u16)> = answers
-            .iter()
-            .map(|(state, status, _)| (*state, *status))
-            .collect();
-        match plain {
-            true => {
-                for answer in &answers {
-                    assert_eq!(
-                        (answer.1, &answer.2),
-                        (501, &answers[0].2),
-                        "{pattern}: a name with a dot that is written out is refused alike in every state"
-                    );
-                }
-            }
-            false => assert_eq!(
-                statuses,
-                [
-                    ("missing", 500),
-                    ("folder", 501),
-                    ("member", 501),
-                    ("file", 200),
-                    ("pipe", 200)
-                ],
-                "{pattern}: what a pattern tells about a name with a dot"
-            ),
+    }
+}
+
+#[test]
+fn a_manifest_that_was_taken_and_becomes_a_link_is_not_read_through_the_link() {
+    use std::os::unix::fs::symlink;
+    let top = Fold::top("\"a\", \"w\"", "");
+    for (case, file) in [("member", "w/Cargo.toml"), ("used", "a/Cargo.toml")] {
+        for (way, options) in Fold::BOTH {
+            let name = format!("fold-link-later-{case}-{way}");
+            let project = Tangle::project(&name, &top, None);
+            let outside = project.directory.join("outside.toml");
+            let library = &file[..1];
+            Live::put(&outside, Tangle::library(library).as_bytes());
+            let live = project.serve(options, &Project::TOKEN);
+            assert_eq!(live.get("/").body, "1", "{name}\n{}", live.told());
+            let manifest = project.site.join(file);
+            fs::remove_file(&manifest).expect("the manifest goes");
+            symlink(&outside, &manifest).expect("a link in its place");
+            Fold::refused(&live, &name, "outside the served folder");
+            let prepared = live.told().matches("preparing the dependencies").count();
+            Live::put(
+                &outside,
+                Tangle::library(library)
+                    .replace("0.1.0", "0.1.5")
+                    .as_bytes(),
+            );
+            Fold::refused(&live, &name, "outside the served folder");
+            assert_eq!(
+                live.told().matches("preparing the dependencies").count(),
+                prepared,
+                "{name}: a change behind the link was read\n{}",
+                live.told()
+            );
+            let other = project.directory.join("other.toml");
+            Live::put(&other, Tangle::library(library).as_bytes());
+            fs::remove_file(&manifest).expect("the link goes");
+            symlink(&other, &manifest).expect("a link to another place");
+            Fold::refused(&live, &name, "outside the served folder");
+            assert!(
+                live.told().matches("preparing the dependencies").count() > prepared,
+                "{name}: a link that names another place is a new state\n{}",
+                live.told()
+            );
         }
     }
 }
 
 #[test]
 fn a_manifest_of_a_member_nobody_builds_that_changes_with_the_same_length_and_time_is_seen() {
-    let top = Fold::top("\"a\", \"m/*\"", "");
+    let top = Fold::top("\"a\", \"m/[a-z]*\"", "");
     for (way, options) in Fold::BOTH {
         let name = format!("fold-same-length-{way}");
         let twin = Tangle::project(&format!("{name}-native"), &top, None);

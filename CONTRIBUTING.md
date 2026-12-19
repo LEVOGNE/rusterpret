@@ -1939,8 +1939,9 @@ and a fixed case as well.
     - *`./` before a path in `members` and `exclude` is taken out, and `x/..` is resolved, as cargo
       does* (`Graph::tidy`). `exclude = ["./m/out"]` did not exclude, and `members = ["./m/*"]` was
       left to cargo's glob in the copy, which holds nothing there. A member named by an absolute
-      path, or by a path that leads up out of the served folder, is refused before cargo is asked,
-      so that the answer does not depend on what lies there.
+      path is refused before cargo is asked, so that the answer does not depend on what lies
+      there; one named by a path that leads up is left to cargo in the copy, which answers alike
+      whatever lies outside.
     - *A name in `members` that differs from the name of the folder without a link is refused with
       a reason of its own* (`Graph::RENAMED`). On a file system that does not tell upper and lower
       case apart, as APFS by default, `m/A` reaches the folder `m/a`, cargo takes it, and the
@@ -1948,13 +1949,32 @@ and a fixed case as well.
       right reason; to take it, every check would have to work with the real name. On Linux the
       branch cannot be reached, so it is held by the test of the patterns only where the file
       system folds the case, which is the Mac of the checking agent.
-    - *Known and left as it is in 0.1.22: behind the interface a pattern in `members` tells whether
-      a name that starts with a dot lies in a folder the pattern names, and whether it is a folder
-      or a file* (500 when nothing is met, 501 for a folder, 200 for a file or a pipe). It tells
-      nothing of what lies in it and nothing about a place outside the served folder; a test holds
-      the three. A try to hide such names from patterns failed, because cargo meets them in its own
-      runs in the real folder and the lockfile then does not fit. The two ways for 0.1.23 are in
-      the open work.
+    - *Behind the interface no answer to a pattern depends on a name that starts with a dot*
+      (coordinator, 2026-12-19: no oracle is left standing, also no small one). The patterns of
+      cargo meet such names, as the crate `glob` does by default and as the test of the patterns
+      shows, so a pattern told a program whether `.env` is there (`?env`: 200, 500 or 501), and in
+      the first form of the corrections also whether a guessed path below such a name exists
+      (`[.]hid/secret`), which the reviewer found on `2eb8059`. Two ways do not depend on the
+      state of the folder. To hide such names from the patterns, every call of cargo would have to
+      work in the copy; `cargo check` for the units and `cargo metadata` for the plan work in the
+      served folder, where cargo's own glob meets the names, and a first try ended with a lockfile
+      that did not fit. So the second way was taken: while the interface is on, `Graph::matched`
+      refuses, before it lists anything, a part of a pattern that is written with a dot at its
+      start (`Graph::DOTTED`) and one that begins with `*`, `?` or a set that holds the dot or is
+      negated (`Graph::OPEN`). `crates/[a-z]*` and `crates/lib-*` stay; `crates/*` is refused
+      behind the interface and runs without it. A test lays eleven forms with six states of a
+      name with a dot each and holds that the answer, the state `describe` gives, the lockfile and
+      the lines of the log are the same.
+    - *A manifest that was taken and is replaced by a link afterwards is not read through the link*
+      (`Crates::direct`): the link is a new state by the place it names, and the next preparation
+      refuses it. Left: a folder above the manifest that is swapped for a link between two
+      requests is followed once, by the hash of the manifest, before the preparation refuses it;
+      the bytes reach no answer.
+    - *A lockfile is written only where `cargo run` writes the same one, and never before a
+      refusal that keeps cargo from a place outside, from a program or from a file that may not be
+      read.* A name in another case is such a refusal by its check, so `Crates::taken` finds it
+      before the lockfile (on the Mac `2eb8059` wrote the lockfile of cargo first and refused then,
+      which the checking agent saw).
   - **The served folder as a member of a workspace above stays 501** (coordinator), in the matrix
     and in a test. Without the interface the reason is the workspace now; with it the reason stays
     the path that leads outside, so that no answer names a folder above.
@@ -2936,10 +2956,10 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
     pattern with more than 16 `*`, a member named by an absolute path, a name in `members` in
     another case than the folder's on a file system that folds the case, and a manifest of a local
     library over 16 MiB.
-  - Behind the interface a pattern in `members` tells whether a name that starts with a dot is
-    there and whether it is a folder (see the decisions). For 0.1.23, one of two: refuse patterns
-    behind the interface, or hide such names from cargo for good, by running every call of cargo
-    in the copy only.
+  - While the interface is on, a pattern for members whose part begins with `*`, `?` or a set that
+    holds the dot is refused, so `crates/*` runs only without the interface. To lift it, names
+    that start with a dot would have to be hidden from cargo for good, by running every call of
+    cargo in the copy only.
   - The check of a folder with a dot before a pattern lists it (`Graph::matched`) is shown by no
     test of its own: without it the member below is refused by the next check, and only the listing
     of the folder differs. The limit of 4096 entries and the limit of 256 folders are each held by

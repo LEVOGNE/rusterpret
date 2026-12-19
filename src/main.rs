@@ -12528,6 +12528,7 @@ impl Graph {
     const RIVAL: &'static str = "Cargo.toml names default-members beside the package at its root, so cargo run in this folder builds them as well, unites their features with those of the page, and cannot tell which binary to run when one of them has a binary. Leave only \".\" in default-members, or leave default-members out; natively the page alone is reached with cargo run -p";
     const DEEP: &'static str = "Cargo.toml names members of the workspace by a pattern with `**`, which is not supported yet. Name the folders by a pattern for one level, as in crates/*";
     const MANY: &'static str = "a pattern for the members of the workspace meets more than 256 folders, or folders with more than 4096 entries are read for it, which is more than this version takes";
+    const OPEN: &'static str = "a pattern for the members of the workspace has a part that begins with `*`, `?` or a set that holds the dot, so it would meet names that start with a dot, which the interface for programs does not reach. While the interface is on, begin the part with a letter or with a set without the dot, as in crates/[a-z]*, or name the members one by one";
     const LONG: &'static str = "a pattern for the members of the workspace has a part of more than 255 characters or with more than 16 `*`, which is more than this version takes";
     const LONGEST: usize = 255;
     const STARS: usize = 16;
@@ -12619,6 +12620,14 @@ impl Graph {
         }
     }
 
+    fn open(part: &[char]) -> bool {
+        match part.first() {
+            Some('*' | '?') => true,
+            Some('[') => Self::met(part, '.').is_some() || !part[1..].contains(&']'),
+            _ => false,
+        }
+    }
+
     fn met(pattern: &[char], sign: char) -> Option<usize> {
         match pattern.split_first()? {
             ('?', _) => Some(1),
@@ -12656,6 +12665,12 @@ impl Graph {
             if part.contains("**") {
                 return Err(String::from(Self::DEEP));
             }
+            if bare && part.starts_with('.') {
+                return Err(String::from(Self::DOTTED));
+            }
+            if bare && Self::open(&part.chars().collect::<Vec<char>>()) {
+                return Err(String::from(Self::OPEN));
+            }
             let stars = part.chars().filter(|sign| *sign == '*').count();
             if part.chars().count() > Self::LONGEST || stars > Self::STARS {
                 return Err(String::from(Self::LONG));
@@ -12670,10 +12685,6 @@ impl Graph {
             for folder in reached {
                 if let Some(finding) = Crates::strayed(ground, &folder) {
                     return Err(finding);
-                }
-                let grounds = (ground.to_path_buf(), ground.to_path_buf());
-                if Self::hidden(&ground.join(&folder), &grounds, bare) {
-                    return Err(String::from(Self::DOTTED));
                 }
                 let Ok(entries) = fs::read_dir(ground.join(&folder)) else {
                     continue;
@@ -13300,6 +13311,18 @@ impl Crates {
         (sort, bytes)
     }
 
+    fn direct(path: &Path, hasher: &mut DefaultHasher) {
+        match fs::read_link(path) {
+            Ok(aim) => {
+                hasher.write_u8(Self::LINK);
+                aim.hash(hasher);
+            }
+            Err(_) => {
+                Self::sorted(path, hasher);
+            }
+        }
+    }
+
     fn named(folder: &Path, hasher: &mut DefaultHasher) {
         let Ok(entries) = fs::read_dir(folder) else {
             hasher.write_u8(Self::MISSING);
@@ -13493,9 +13516,13 @@ impl Crates {
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .clone();
-        for path in self.watched.iter().chain(&owned) {
+        for path in &self.watched {
             path.hash(&mut hasher);
             Self::sorted(path, &mut hasher);
+        }
+        for path in &owned {
+            path.hash(&mut hasher);
+            Self::direct(path, &mut hasher);
         }
         let noticed = self
             .noticed
@@ -13509,7 +13536,7 @@ impl Crates {
         } = noticed;
         for path in noticed.iter().filter(|path| path.ends_with(Self::MANIFEST)) {
             path.hash(&mut hasher);
-            Self::sorted(path, &mut hasher);
+            Self::direct(path, &mut hasher);
         }
         if !shunned.is_empty() {
             let ground = fs::canonicalize(root).unwrap_or_else(|_| root.clone());
@@ -14486,6 +14513,12 @@ impl Crates {
             findings.extend(Self::strayed(ground, &file));
             return Ok(false);
         }
+        let kept = fs::canonicalize(ground.join(named))
+            .is_ok_and(|real| real.strip_prefix(ground).is_ok_and(|real| real == named));
+        if !kept {
+            findings.push(String::from(Graph::RENAMED));
+            return Ok(false);
+        }
         let stand_in = named.join(Self::STAND_IN);
         scratch.lay(&[
             (file.as_path(), bytes.as_slice()),
@@ -14553,10 +14586,6 @@ impl Crates {
         for pattern in &members {
             if pattern.starts_with('/') {
                 findings.push(String::from(Graph::FIXED));
-                continue;
-            }
-            if Path::new(pattern).starts_with("..") {
-                findings.push(String::from(Graph::BEYOND));
                 continue;
             }
             if !Graph::plain(Path::new(pattern)) {
