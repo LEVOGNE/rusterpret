@@ -1345,7 +1345,6 @@ struct Stood {
     kind: &'static str,
     trace: Trace,
     located: bool,
-    said: Option<String>,
 }
 
 impl Trace {
@@ -1521,10 +1520,9 @@ impl Failure {
     }
 
     fn message(&self) -> String {
-        match (self.parted(), &self.stood.said) {
-            (Some((_, message)), _) => message.to_owned(),
-            (None, Some(said)) => said.clone(),
-            (None, None) => self.fault.to_string(),
+        match self.parted() {
+            Some((_, message)) => message.to_owned(),
+            None => self.fault.to_string(),
         }
     }
 
@@ -3664,13 +3662,18 @@ impl<'p> Machine<'p> {
             }
             None => (None, Trace::PANIC, Trace::default(), true, false),
         };
-        let mut said = None;
         if matches!(outcome, Err(Fault::Panic(_))) {
-            said = machine
-                .released()
-                .ok()
-                .flatten()
-                .filter(|_| silent && located);
+            let said = machine.released().ok().flatten();
+            let stood = trace.steps.iter().find(|step| step.line > 0);
+            if let (Some(said), Some(step), true) = (said, stood, silent && located) {
+                outcome = Err(Fault::Panic(format!(
+                    "{}{}:{}:{}:\n{said}",
+                    Failure::OPENING,
+                    step.file,
+                    step.line,
+                    step.column
+                )));
+            }
         }
         if matches!(outcome, Ok(_) | Err(Fault::Panic(_) | Fault::Exit(_)))
             && let (Err(fault), true) = (machine.part(), outcome.is_ok())
@@ -3695,7 +3698,6 @@ impl<'p> Machine<'p> {
                     kind,
                     trace,
                     located,
-                    said,
                 }),
             }),
         }

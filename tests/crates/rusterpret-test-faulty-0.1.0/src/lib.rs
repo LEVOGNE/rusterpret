@@ -5,3 +5,7 @@ pub fn third(items: &[i32]) -> i32 {
 pub fn each<F: Fn(i32) -> i32>(items: &[i32], change: F) -> i32 {
     items.iter().map(|item| change(*item)).sum()
 }
+
+pub fn place() -> &'static str {
+    file!()
+}

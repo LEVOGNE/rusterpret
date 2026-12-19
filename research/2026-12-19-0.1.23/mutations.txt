@@ -1,0 +1,14 @@
+red	a panic that was caught stays the one blamed	an_error_of_a_page
+red	pow is no overflow	an_error_of_a_page
+red	a resumed panic gets a place	an_error_of_a_page
+red	the place is given also where it is not known natively	an_error_of_a_page
+red	the payload is read for every panic	an_error_of_a_page
+red	a file outside keeps its path in the member	an_error_of_a_page
+red	no call is noted in a frame	an_error_of_a_page
+red	behind the interface the body keeps the path	an_error_in_a_local_library
+red	the chain keeps the innermost 32 only	the_limits_and_the_borders
+red	a message is not cut	the_limits_and_the_borders
+red	a name is not cut	the_limits_and_the_borders
+red	the depth limit names no place	the_limits_and_the_borders
+red	the log carries no error	the_log_carries
+red	a refusal gets no member	the_limits_and_the_borders

@@ -19089,6 +19089,39 @@ struct Kin {
     commands: Vec<String>,
 }
 
+impl Kin {
+    fn chosen(
+        &self,
+        table: Vec<(u32, u32, u32, String, String)>,
+        marked: &[u32],
+        own: u32,
+    ) -> Vec<String> {
+        table
+            .into_iter()
+            .filter(|(process, _, group, started, _)| {
+                *process != own
+                    && (marked.contains(process)
+                        || self.groups.contains(group)
+                        || self
+                            .members
+                            .iter()
+                            .any(|(known, since)| known == process && since == started))
+            })
+            .map(|(process, _, _, _, command)| format!("{process}: {command}"))
+            .collect()
+    }
+
+    fn met(&self, kinds: &[&str]) {
+        for kind in kinds {
+            assert!(
+                self.commands.iter().any(|command| command.contains(kind)),
+                "while the server ran, no process with {kind} in its command line was found below it, so a check that none is left would hold nothing; found were {:?}",
+                self.commands
+            );
+        }
+    }
+}
+
 struct Orphan {
     marker: PathBuf,
     seen: std::cell::OnceCell<bool>,
@@ -19248,38 +19281,42 @@ impl Orphan {
             "ps lists no processes: {}",
             String::from_utf8_lossy(&output.stderr)
         );
-        String::from_utf8_lossy(&output.stdout)
+        Self::rows(&String::from_utf8_lossy(&output.stdout))
+    }
+
+    fn rows(listing: &str) -> Vec<(u32, u32, u32, String, String)> {
+        listing
             .lines()
             .filter(|line| !line.trim().is_empty())
             .map(|line| {
-                let unread = || -> ! {
+                Self::row(line).unwrap_or_else(|| {
                     panic!("a line of ps that cannot be read counts as a process that was not seen: {line:?}")
-                };
-                let mut words = line.split_whitespace();
-                let mut numbers = [0u32; 3];
-                for number in &mut numbers {
-                    *number = words
-                        .next()
-                        .and_then(|word| word.parse().ok())
-                        .unwrap_or_else(|| unread());
-                }
-                let started: Vec<&str> = words.by_ref().take(Self::STARTED).collect();
-                let year = started.last().is_some_and(|year| {
-                    year.len() == 4 && year.bytes().all(|sign| sign.is_ascii_digit())
-                });
-                if started.len() != Self::STARTED || !year {
-                    unread();
-                }
-                let command: Vec<&str> = words.collect();
-                (
-                    numbers[0],
-                    numbers[1],
-                    numbers[2],
-                    started.join(" "),
-                    command.join(" "),
-                )
+                })
             })
             .collect()
+    }
+
+    fn row(line: &str) -> Option<(u32, u32, u32, String, String)> {
+        let mut words = line.split_whitespace();
+        let mut numbers = [0u32; 3];
+        for number in &mut numbers {
+            *number = words.next()?.parse().ok()?;
+        }
+        let started: Vec<&str> = words.by_ref().take(Self::STARTED).collect();
+        let year = started
+            .last()
+            .is_some_and(|year| year.len() == 4 && year.bytes().all(|sign| sign.is_ascii_digit()));
+        if started.len() != Self::STARTED || !year {
+            return None;
+        }
+        let command: Vec<&str> = words.collect();
+        Some((
+            numbers[0],
+            numbers[1],
+            numbers[2],
+            started.join(" "),
+            command.join(" "),
+        ))
     }
 
     fn below(root: u32, table: &[(u32, u32, u32, String, String)]) -> Vec<usize> {
@@ -19361,19 +19398,7 @@ impl Orphan {
             .filter_map(|(process, _)| process.parse().ok())
             .collect();
         let kin = self.kin.lock().unwrap_or_else(PoisonError::into_inner);
-        table
-            .into_iter()
-            .filter(|(process, _, group, started, _)| {
-                *process != own
-                    && (marked.contains(process)
-                        || kin.groups.contains(group)
-                        || kin
-                            .members
-                            .iter()
-                            .any(|(known, since)| known == process && since == started))
-            })
-            .map(|(process, _, _, _, command)| format!("{process}: {command}"))
-            .collect()
+        kin.chosen(table, &marked, own)
     }
 
     fn met(&self, kinds: &[&str]) {
@@ -19381,13 +19406,7 @@ impl Orphan {
             return;
         }
         let kin = self.kin.lock().unwrap_or_else(PoisonError::into_inner);
-        for kind in kinds {
-            assert!(
-                kin.commands.iter().any(|command| command.contains(kind)),
-                "while the server ran, no process with {kind} in its command line was found below it, so a check that none is left would hold nothing; found were {:?}",
-                kin.commands
-            );
-        }
+        kin.met(kinds);
     }
 
     fn left(&self) -> Vec<String> {
@@ -26969,10 +26988,7 @@ impl Mistaken {
             match (code, Self::native(&told)) {
                 (Some(Process::PANICKED), Some((file, line, column, message))) => {
                     assert_eq!(error.get("message").text(), message, "{case}");
-                    assert!(
-                        body.ends_with(&message) || body.ends_with(Self::SILENT),
-                        "{case}: {body}"
-                    );
+                    assert!(body.ends_with(&message), "{case}: {body}");
                     let (named, at, within) = Self::placed(error)
                         .unwrap_or_else(|| panic!("{case}: no location in {error:?}"));
                     assert_eq!((at, within), (line, column), "{case}: {told}");
@@ -27047,10 +27063,11 @@ impl Mistaken {
                     );
                 }
             }
-            if matches!(x, 39..=41) {
+            if x == 42 {
                 assert_eq!(
                     body,
-                    format!("rusterpret: runtime error in `run`: {}", Self::SILENT)
+                    format!("rusterpret: runtime error in `run`: {}", Self::SILENT),
+                    "{case}"
                 );
             }
             if x == 42 {
@@ -27143,6 +27160,23 @@ impl Mistaken {
     const ASSEMBLED: &'static str = "pub fn run(x: i32) -> i32 {\n    let mut y = x;\n    unsafe {\n        std::arch::asm!(\"/* {0} */\", inout(reg) y);\n    }\n    y\n}\n";
     const DEPTH: usize = 1_000;
     const SHOWN: usize = 32;
+    const NAMED: &'static str = "mod core {\n    pub mod option {\n        pub fn unwrap_failed(x: i32) -> i32 {\n            panic!(\"mine {x}\")\n        }\n    }\n    pub mod panicking {\n        pub fn panic_fmt(x: i32) -> i32 {\n            self::super::option::unwrap_failed(x)\n        }\n    }\n}\n\npub fn run(x: i32) -> i32 {\n    core::panicking::panic_fmt(x)\n}\n";
+    const COUNTING: &'static str = "pub fn run(x: u8) -> usize {\n    let items = [x];\n    let endless = items.iter().cycle();\n    endless.count()\n}\n";
+    const ROOM: usize = 512 * 1024;
+
+    fn chained() -> String {
+        let mut chained = String::from("pub fn run(x: i32) -> i32 {\n    f0(x)\n}\n");
+        for index in 0..100 {
+            let body = match index {
+                99 => String::from("x + i32::MAX"),
+                index => format!("f{}(x)", index + 1),
+            };
+            chained.push_str(&format!(
+                "\nfn f{index}(x: i32) -> i32 {{\n    {body}\n}}\n"
+            ));
+        }
+        chained
+    }
 }
 
 #[test]
@@ -27328,17 +27362,7 @@ fn the_limits_and_the_borders_of_a_request_are_kinds_of_their_own_and_a_long_cha
             );
         }
     }
-    let mut chained = String::from("pub fn run(x: i32) -> i32 {\n    f0(x)\n}\n");
-    for index in 0..100 {
-        let body = match index {
-            99 => String::from("x + i32::MAX"),
-            index => format!("f{}(x)", index + 1),
-        };
-        chained.push_str(&format!(
-            "\nfn f{index}(x: i32) -> i32 {{\n    {body}\n}}\n"
-        ));
-    }
-    Live::put(&live.site("chained.rs"), chained.as_bytes());
+    Live::put(&live.site("chained.rs"), Mistaken::chained().as_bytes());
     let ran = Mistaken::asked(
         &live,
         &schema,
@@ -27418,6 +27442,55 @@ fn the_limits_and_the_borders_of_a_request_are_kinds_of_their_own_and_a_long_cha
     );
     assert_eq!(Mistaken::placed(error), Some((file, line, column)));
     fs::remove_dir_all(&work).expect("the folder of the native program");
+    Live::put(&live.site("named.rs"), Mistaken::NAMED.as_bytes());
+    let ran = Mistaken::asked(
+        &live,
+        &schema,
+        "run",
+        r#"{"page":"/named","arguments":{"x":1}}"#,
+    );
+    let error = ran.get("error");
+    assert_eq!(
+        error.get("kind").text(),
+        "panic",
+        "a function of the page with the name of one of the library is no way of a panic: {error:?}"
+    );
+    assert_eq!(
+        Mistaken::chain(error),
+        [
+            "core::option::unwrap_failed named.rs:4",
+            "core::panicking::panic_fmt named.rs:9",
+            "run named.rs:15"
+        ]
+    );
+    Live::put(&live.site("counting.rs"), Mistaken::COUNTING.as_bytes());
+    let ran = Mistaken::asked(
+        &live,
+        &schema,
+        "run",
+        r#"{"page":"/counting","arguments":{"x":1}}"#,
+    );
+    let error = ran.get("error");
+    assert_eq!(
+        Mistaken::told(error),
+        (
+            String::from("runtime"),
+            String::from("steps"),
+            String::from("500"),
+            format!(
+                "counting.rs:{}",
+                Mistaken::line(Mistaken::COUNTING, "endless.count()")
+            )
+        ),
+        "a limit reached inside the library is placed at the call of the page: {error:?}"
+    );
+    assert_eq!(error.get("function").text(), "run");
+    let mut strings = Vec::new();
+    Warned::strings(error, &mut strings);
+    assert!(
+        strings.iter().all(|text| !text.contains('/')),
+        "no place of the library is named: {error:?}"
+    );
     let name = "a".repeat(300);
     let long = format!(
         "fn {name}(x: usize) -> i32 {{\n    panic!(\"{{}}\", \"\\\"\".repeat(x))\n}}\n\npub fn run(x: usize) -> i32 {{\n    {name}(x)\n}}\n"
@@ -27575,12 +27648,74 @@ fn the_log_carries_the_error_of_a_request_and_evaluate_gives_it_without_a_versio
         .collect();
     assert_eq!(evaluations.len(), 2);
     assert_eq!(evaluations[1].get("error"), error);
+    Live::put(&live.site("chained.rs"), Mistaken::chained().as_bytes());
+    let mut one = 0;
+    for _ in 0..400 {
+        let reply = live.get("/chained?x=1");
+        assert_eq!(reply.status, 500, "{}", reply.body);
+        one = reply.body.len();
+    }
+    assert!(one > 0);
+    let reply = live.api("log", r#"{"limit":1000}"#);
+    assert_eq!(
+        reply.status,
+        200,
+        "{}",
+        &reply.body[..reply.body.len().min(400)]
+    );
+    let log = Parsed::parse(&reply.body);
+    let lines = log.get("lines").items();
+    let requests: Vec<&Parsed> = lines
+        .iter()
+        .filter(|line| {
+            line.get("text")
+                .text()
+                .starts_with("GET /chained?x=1 -> 500")
+        })
+        .collect();
+    assert!(
+        requests.len() >= 200,
+        "{} lines of requests are kept",
+        requests.len()
+    );
+    let carried: Vec<usize> = requests
+        .iter()
+        .map(|line| {
+            line.find("error")
+                .map_or(0, |error| format!("{error:?}").len())
+        })
+        .collect();
+    let with = carried.iter().filter(|size| **size > 0).count();
+    assert!(
+        carried.last().is_some_and(|size| *size > 0) && carried[0] == 0,
+        "the newest request carries its error and the oldest no longer: {with} of {}",
+        requests.len()
+    );
+    assert!(
+        carried.windows(2).all(|pair| pair[0] == 0 || pair[1] > 0),
+        "the errors that are kept are those of the newest requests"
+    );
+    let single = Parsed::parse(
+        &live
+            .api("run", r#"{"page":"/chained","arguments":{"x":1}}"#)
+            .body,
+    );
+    let rendered = Wire::quoted(&format!("{:?}", single.get("error"))).len();
+    assert!(
+        with >= 50 && with * rendered / 2 < Mistaken::ROOM * 2,
+        "the errors of the log take a bounded room: {with} errors of about {rendered} bytes"
+    );
+    assert!(
+        reply.body.len() < 4 * Mistaken::ROOM,
+        "{} bytes",
+        reply.body.len()
+    );
 }
 
 impl Mistaken {
     const MANIFEST: &'static str = "[package]\nname = \"faulty-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nmylib = { path = \"mylib\" }\nrusterpret-test-faulty = \"=0.1.0\"\n";
     const MAIN: &'static str = "fn main() {\n    let x = std::env::args().nth(1).and_then(|text| text.parse().ok()).unwrap_or(0);\n    println!(\"{}\", faulty_page::run(x));\n}\n";
-    const PAGE: &'static str = "pub fn run(x: i32) -> i32 {\n    match x {\n        1 => mylib::next(i32::MAX),\n        2 => rusterpret_test_faulty::third(&[1, 2]),\n        3 => rusterpret_test_faulty::each(&[1, 2], |item| item / (x - 3)),\n        _ => x,\n    }\n}\n";
+    const PAGE: &'static str = "pub fn run(x: i32) -> i32 {\n    match x {\n        1 => mylib::next(i32::MAX),\n        2 => rusterpret_test_faulty::third(&[1, 2]),\n        3 => rusterpret_test_faulty::each(&[1, 2], |item| item / (x - 3)),\n        4 => {\n            println!(\"at {}\", rusterpret_test_faulty::place());\n            eprintln!(\"and {}\", rusterpret_test_faulty::place());\n            rusterpret_test_faulty::place().len() as i32\n        }\n        _ => x,\n    }\n}\n";
     const STEPPED: &'static str = "pub fn next(start: i32) -> i32 {\n    step(start)\n}\n\nfn step(start: i32) -> i32 {\n    start + 1\n}\n";
     const FAULTY: &'static str = "rusterpret-test-faulty-0.1.0";
     const VENDOR: &'static str = "vendor";
@@ -27716,6 +27851,58 @@ fn an_error_in_a_local_library_and_in_a_crate_of_a_registry_names_the_place_carg
                 Mistaken::chain(error),
                 ["rusterpret_test_faulty::third", "run index.rs:4"]
             );
+        }
+    }
+    let printing = r#"{"page":"/","arguments":{"x":4}}"#;
+    let ran = Mistaken::asked(&live, &schema, "run", printing);
+    let within = "<cargo-home>/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs";
+    assert_eq!(Warned::said(ran.find("status")), "200", "{ran:?}");
+    assert_eq!(
+        ran.get("printed").text(),
+        format!("at {within}\nand {within}\n"),
+        "behind the interface what a page prints names no place outside, also when the page answers"
+    );
+    assert_eq!(
+        ran.get("body").text(),
+        format!("{home}/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs")
+            .len()
+            .to_string(),
+        "the value a page returns is the value of the program"
+    );
+    let log = live.api("log", "{}").body;
+    assert!(!log.contains(&home), "{log}");
+    let open = plain.get("/?x=4");
+    assert_eq!(open.status, 200, "{}", open.body);
+    let told = plain.told();
+    assert!(
+        told.contains(&format!(
+            "at {}/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs",
+            opened.home.display()
+        )),
+        "without the interface the output of a page is what the program printed\n{told}"
+    );
+    if Ground::stands("the cargo home behind a link", &[Ground::LINK]) {
+        let linked = Mistaken::project("mistaken-crates-linked");
+        let real = linked.directory.join("cargo-home-real");
+        fs::rename(&linked.home, &real).expect("the cargo home moved");
+        std::os::unix::fs::symlink(&real, &linked.home).expect("a link in its place");
+        let live = linked.serve(&["--api"], &Project::TOKEN);
+        let mut seen = Vec::new();
+        for x in [2, 4] {
+            let asked = format!("{{\"page\":\"/\",\"arguments\":{{\"x\":{x}}}}}");
+            seen.push(live.api("run", &asked).body);
+        }
+        seen.push(live.api("describe", r#"{"page":"/"}"#).body);
+        seen.push(live.api("log", "{}").body);
+        assert!(seen[0].contains("<cargo-home>/vendor/"), "{}", seen[0]);
+        for (place, named) in [("the link", &linked.home), ("the folder behind it", &real)] {
+            let named = named.display().to_string();
+            for text in &seen {
+                assert!(
+                    !text.contains(&named),
+                    "behind the interface an answer names {place} of the cargo home: {text}"
+                );
+            }
         }
     }
 }
@@ -28079,4 +28266,69 @@ fn the_error_the_readme_shows_is_the_one_the_server_gives() {
         ran.get("body").text(),
         "rusterpret: runtime error in `double`: panicked at hello.rs:2:5:\nattempt to multiply with overflow"
     );
+}
+
+#[test]
+fn the_control_of_the_processes_fails_where_it_would_hold_nothing() {
+    let listing = "  100     1   100 Sat Dec 19 11:21:48 2026 /bin/server --port 0\n  101   100   101 Sat Dec 19 11:21:49 2026 /x/bin/cargo check --frozen\n  102   101   101 Sat Dec 19 11:21:50 2026 /bin/sh -c sleep 60\n  103     1   101 Sat Dec 19 11:21:51 2026 sleep 60\n  104     1   104 Sat Dec 19 11:21:52 2026 sleep 61\n";
+    let table = Orphan::rows(listing);
+    assert_eq!(table.len(), 5);
+    assert_eq!(
+        table[1],
+        (
+            101,
+            100,
+            101,
+            String::from("Sat Dec 19 11:21:49 2026"),
+            String::from("/x/bin/cargo check --frozen")
+        )
+    );
+    let kin = Mutex::new(Kin::default());
+    assert!(Orphan::noticed(100, &kin, &table));
+    let kin = kin.into_inner().expect("the processes that were noted");
+    assert_eq!(
+        kin.members
+            .iter()
+            .map(|(process, _)| *process)
+            .collect::<Vec<u32>>(),
+        [100, 101, 102],
+        "the server and what is below it by its parents"
+    );
+    assert_eq!(
+        kin.groups,
+        [100, 101],
+        "the groups a process below the server leads"
+    );
+    let after = Orphan::rows(
+        "  102     1   101 Sat Dec 19 11:21:50 2026 /bin/sh -c sleep 60\n  103     1   101 Sat Dec 19 11:21:51 2026 sleep 60\n  104     1   104 Sat Dec 19 11:21:52 2026 sleep 61\n  101     1   300 Sat Dec 19 12:00:00 2026 another program with a number used again\n",
+    );
+    assert_eq!(
+        kin.chosen(after, &[], 1),
+        ["102: /bin/sh -c sleep 60", "103: sleep 60"],
+        "a process that was noted is still known, one in a group a noted process led is found without having been seen, and neither one outside nor a number used again is taken"
+    );
+    kin.met(&["/bin/cargo", "/bin/sh"]);
+    let absent = std::panic::catch_unwind(|| {
+        let listing = "  100     1   100 Sat Dec 19 11:21:48 2026 /bin/server --port 0\n";
+        let kin = Mutex::new(Kin::default());
+        Orphan::noticed(100, &kin, &Orphan::rows(listing));
+        kin.into_inner()
+            .expect("the processes that were noted")
+            .met(&["/bin/cargo"]);
+    });
+    assert!(
+        absent.is_err(),
+        "a kind of process that was never met below the server ends the test"
+    );
+    for unreadable in [
+        "  100     1   100 /bin/server without the time of its start\n",
+        "  100     ?   100 Sat Dec 19 11:21:48 2026 /bin/server\n",
+        "(sleep) 1 1 Sat Dec 19 11:21:48 2026 sleep\n",
+    ] {
+        let read = std::panic::catch_unwind(|| Orphan::rows(unreadable));
+        assert!(
+            read.is_err(),
+            "a line of ps that cannot be read ends the test and is not taken for no process: {unreadable:?}"
+        );
+    }
 }
