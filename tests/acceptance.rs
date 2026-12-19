@@ -26185,6 +26185,52 @@ fn a_manifest_that_was_taken_and_becomes_a_link_is_not_read_through_the_link() {
 }
 
 #[test]
+fn a_member_named_in_another_form_of_a_letter_is_refused_where_the_file_system_takes_the_two_for_one()
+ {
+    let (composed, parted) = ("m\u{e4}", "ma\u{308}");
+    let top = Fold::top(&format!("\"a\", \"{parted}\""), "");
+    for (way, options) in Fold::BOTH {
+        let name = format!("fold-form-{way}");
+        let project = Tangle::project(&name, &top, None);
+        Live::put(
+            &project.site.join(composed).join("Cargo.toml"),
+            Tangle::library("formed").as_bytes(),
+        );
+        Live::put(
+            &project.site.join(composed).join("src/lib.rs"),
+            Tangle::VALUE.as_bytes(),
+        );
+        let folded = project.site.join(parted).join("Cargo.toml").exists();
+        let live = project.serve(options, &Project::TOKEN);
+        let reply = live.get("/");
+        match folded {
+            true => {
+                assert_eq!(reply.status, 501, "{name}\n{}", reply.body);
+                assert!(
+                    reply
+                        .body
+                        .contains("not the name its folder has in the file system"),
+                    "{name}\n{}",
+                    reply.body
+                );
+                assert!(
+                    !project.site.join("Cargo.lock").exists(),
+                    "{name}: a refusal wrote a lockfile"
+                );
+            }
+            false => {
+                assert_eq!(reply.status, 500, "{name}\n{}", reply.body);
+                if way == "plain" {
+                    println!(
+                        "{name}: this file system tells the two forms of a letter apart, the refusal of a name in another form did not run"
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[test]
 fn a_manifest_of_a_member_nobody_builds_that_changes_with_the_same_length_and_time_is_seen() {
     let top = Fold::top("\"a\", \"m/[a-z]*\"", "");
     for (way, options) in Fold::BOTH {

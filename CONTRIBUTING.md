@@ -2956,6 +2956,12 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
     pattern with more than 16 `*`, a member named by an absolute path, a name in `members` in
     another case than the folder's on a file system that folds the case, and a manifest of a local
     library over 16 MiB.
+  - On a file system that takes the two Unicode forms of a letter for one name (APFS), a name in
+    `members` or in `path` whose form differs from the one the folder was made with is refused
+    with 501, where cargo takes it (the checking agent, 2026-12-19: all eight combinations of
+    direction, member or path dependency, and interface). To lift it: compare under normalisation,
+    which needs tables this program does not have, or take the same inode with a name that differs
+    only so for the same folder, and check that the copy for cargo still fits then.
   - While the interface is on, a pattern for members whose part begins with `*`, `?` or a set that
     holds the dot is refused, so `crates/*` runs only without the interface. To lift it, names
     that start with a dot would have to be hidden from cargo for good, by running every call of
