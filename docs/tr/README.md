@@ -1564,13 +1564,13 @@ verilen her `mcp` orada başka bir portla çalıştı ve her `curl` o porta iste
 | Komut | Sonuç |
 | --- | --- |
 | çalışma kopyasında `rustup toolchain install` | `nightly-2026-11-14` toolchain'ini `rust-toolchain.toml` dosyasındaki bileşenlerle kurar |
-| `cargo build --release` | temiz bir target dizininden 0.9 yükte 11.59 s, 0.1.17 için ölçüldü ve o zamandan beri yeniden ölçülmedi; 0.1.23'un son koduyla 2,471,544 baytlık çalıştırılabilir dosya |
+| `cargo build --release` | temiz bir target dizininden 0.9 yükte 11.59 s, 0.1.17 için ölçüldü ve o zamandan beri yeniden ölçülmedi; 0.1.23'un son koduyla 2,528,600 baytlık çalıştırılabilir dosya |
 | `cargo run --release -- serve ./examples/calculator.rs` | `127.0.0.1` üzerinde hizmet verir ve `16` yanıtını verir |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | aynısı, cargo olmadan |
 | `cargo install --path . --root <directory>`, ardından `rusterpret serve ./examples/calculator.rs` | kurulan komut `127.0.0.1` üzerinde hizmet verir ve `16` yanıtını verir |
 | `cargo package`, ardından çalışma kopyasının dışında `cargo +nightly-2026-11-14 install --path <packaged crate> --root <directory>` | crate, yayımlandığı hâliyle kurulur ve hizmet verir |
 | aynı kurulum, stable toolchain ile | yukarıda anlatıldığı gibi başarısız olur |
-| kurulan komutun boş bir önbellek klasörüyle ilk başlatılışı | standart kütüphaneyi 100 MB yer tutacak şekilde hazırlar, sonra hizmet verir: ölçümde 15.2 ila 15.7 s içinde, bu tablonun çalıştırılmasında ise 16.6 s içinde |
+| kurulan komutun boş bir önbellek klasörüyle ilk başlatılışı | standart kütüphaneyi 100 MB yer tutacak şekilde hazırlar, sonra hizmet verir: ölçümde 14.8 ila 19.2 s içinde, bu tablonun çalıştırılmasında ise 17.6 s içinde |
 | `rusterpret serve hello.rs`, ardından `curl http://127.0.0.1:8787/` | `42`, `6 * 7` ifadesi `6 * 8` yapıldıktan sonra `48` |
 | `examples/calculator.rs` ile `curl http://127.0.0.1:8787/` | `16`, `let x = 8;` satırı `let x = 9;` yapıldıktan sonra `18` |
 | `run(x: i32)` ile `curl 'http://127.0.0.1:8787/?x=7'`, `?x=-1`, `x` olmadan ve `?x=2000000000` ile | `14`, `0`, 400 durum koduyla eksik parametreyle ilgili cümle ve 500 durum koduyla taşma mesajı |
@@ -1591,7 +1591,7 @@ verilen her `mcp` orada başka bir portla çalıştı ve her `curl` o porta iste
 | çalışma klasörünü değiştiren, orada bir dosyayı okuyan ve onun değiştirilme zamanını ayarlayan bir sayfa | `true`, dosyanın içeriği ve ayarladığı zaman |
 | `../outside.txt` dosyasını okuyan bir sayfa | 501 durum kodu ve `which lies outside the served folder` |
 | `about.rs` ve `about` adlı bir dosya içeren bir klasör, ardından `curl -i http://127.0.0.1:8787/about` | program `X-Rusterpret-Hidden: about` ile yanıt verir |
-| `research/2026-12-04-first-crate/project` içinde, cargo klasöründe `strsim` varken `rusterpret serve`, ardından `curl http://127.0.0.1:8787/` | adresini yazdırmadan önce bağımlılıkları cargo ile 355 ms'de hazırlar, ardından `1`, `index-two.rs` dosyası `index.rs` üzerine kopyalandıktan sonra da yeniden başlatmadan `3`; aynı projedeki `cargo run` `1` ve `3` yazdırır |
+| `research/2026-12-04-first-crate/project` içinde, cargo klasöründe `strsim` varken `rusterpret serve`, ardından `curl http://127.0.0.1:8787/` | adresini yazdırmadan önce bağımlılıkları cargo ile 503 ms'de hazırlar, ardından `1`, `index-two.rs` dosyası `index.rs` üzerine kopyalandıktan sonra da yeniden başlatmadan `3`; aynı projedeki `cargo run` `1` ve `3` yazdırır |
 | aynı proje `--api` ile, `RUSTERPRET_CACHE` önce kendi `cache/rusterpret` klasörüne, sonra `.cache/rusterpret` klasörüne ayarlı | ilki 2 çıkış koduyla biter ve sunulan klasörün içindeki önbellek klasörünü adlandırır; ikincisi `1` sunar ve `.cache` altındaki bir dosyanın `read` işlemi 403 yanıtını verir |
 | `research/2026-12-05-local-library/project` kopyasında `rusterpret serve`, ardından `curl http://127.0.0.1:8787/`, ardından `mylib/src/lib.rs` içinde `self.start + 1` ifadesi `self.start + 2` yapıldı | `1`, bir sonraki istekte `2`, sayfaya dokunulmadan ve yeniden başlatmadan; aynı projede `cargo run` `1` ve `2` yazdırır |
 | `RUSTERPRET_TOKEN=my-secret rusterpret serve <copy of examples/site> --api`, ardından "HTTP API'si" bölümündeki dört `curl` satırı | orada gösterilen yanıtlar: `/double` sayfasının açıklaması, `x=21` için `42`, yeni `triple.rs` dosyası ve `/triple?x=14` adresinden `42` |
@@ -1622,9 +1622,9 @@ verilen her `mcp` orada başka bir portla çalıştı ve her `curl` o porta iste
 | sayfanın betiğini iki gerçek playground'a ve belgenin yerine geçen bir nesneye karşı çalıştıran `node tests/playground/page.mjs` | 40 denetim geçti |
 | playground'un sayfası bir tarayıcıda | Linux test makinesinde değil, çünkü orada bunun için bir tarayıcı yok. Denetleyen ajan sayfayı 0.1.13'ün koduyla, `aa1e014` commit'iyle, macOS 27.0.1 üzerinde Chromium 158'de açtı: bir ziyaretçinin 19 denetimi ve tarayıcı geçmişinin 2 denetimi geçti. Sayfanın dosyaları 0.1.13'ten sonra değişmedi |
 | bir sanal makinede bir oturum (`--machine`, `--kernel`, `--image`) | çalıştırılmadı. Linux test makinesinin `/dev/kvm` erişimi yok. Bir test, playground'u Firecracker'ın yerine geçen bir nesneyle başlatır ve makinenin planını ve soketine giden yolu denetler |
-| `cargo test` | 356 test geçti, 6'sı yok sayıldı: benchmark, dayanıklılık çalıştırması ve soğuk başlatmanın dört testi |
+| `cargo test` | 365 test geçti, 7'si yok sayıldı: benchmark, dayanıklılık çalıştırması, soğuk başlatmanın dört testi ve testlerin kendi süreci olarak başlattığı bir yardımcı |
 | `RUSTERPRET_TARGET=aarch64-apple-darwin cargo test`; bu, her testi Apple Silicon üzerindeki macOS'in standart kütüphanesiyle, Linux'ta yorumlanarak çalıştırır | bilerek dışarıda bırakılan iki test dışında her test geçti: biri x86_64 vektör kodunu karşılaştırır, diğeri yerel bir kütüphanenin argümanlarını o hedef için `cargo check -v` ile karşılaştırır ve ana makinenin toolchain'inde o hedefin standart kütüphanesi yoktur |
-| `uv run --no-project measure.py <results> <program of 0.1.21> <port> benchmarks pause pages interface playground crates install`; bu, `cargo test --release --test acceptance benchmark -- --ignored --nocapture` komutunu altı kez ve sıfırdan bir kurulumu üç kez çalıştırır | `BENCHMARKS.md` dosyasındaki ölçümler |
+| `uv run --no-project measure.py <results> <program of 0.1.22> <port> benchmarks pause pages interface playground crates install`; bu, `cargo test --release --test acceptance benchmark -- --ignored --nocapture` komutunu altı kez ve sıfırdan bir kurulumu üç kez çalıştırır | `BENCHMARKS.md` dosyasındaki ölçümler |
 | `RUSTERPRET_REFERENCE=<folder with the TypeScript SDK for MCP> uv run --no-project testctl.py full` | biçimlendirme, lint, fuzz paketi, testler, referans istemciyle yapılan denetim, derin rastgele çalıştırma, dört hedefin her biri için üç dakikalık fuzzing, soğuk başlatma ve paketleme geçti |
 
 Tek satırlık kurulum betiği ve crates.io'dan kurulum, ancak bir sürüm herkese açık olduğunda
