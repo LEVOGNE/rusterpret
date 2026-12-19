@@ -1,4 +1,5 @@
 import sys
+import textwrap
 from pathlib import Path
 
 
@@ -115,9 +116,10 @@ class Wording:
             end = text.index("\n## 0.1.21", start) + 1
             blocks = text[start:end].split("\n\n")[: cls.LAST]
             shifted = [block.replace("0.1.22", "\0").replace("0.1.21", "0.1.22").replace("\0", "0.1.23") for block in blocks]
+            wrapped = lambda prose: prose if language == "ar" else "\n".join(textwrap.wrap(prose, 100, break_long_words=False, break_on_hyphens=False))
             for index, name in cls.BLOCKS.items():
-                shifted[index] = texts[name].format(commit=commit)
-            shifted += [texts["failing_head"], texts["failing"], cls.failing(measured, texts, words[language])]
+                shifted[index] = wrapped(texts[name].format(commit=commit))
+            shifted += [texts["failing_head"], wrapped(texts["failing"]), cls.failing(measured, texts, words[language])]
             path.write_text(text[:start] + "\n\n".join(shifted) + "\n\n" + text[start:])
 
 
