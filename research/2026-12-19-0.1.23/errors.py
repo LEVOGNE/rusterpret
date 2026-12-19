@@ -38,20 +38,22 @@ class Failing:
     def serve(self, binary, name):
         environment = {key: value for key, value in os.environ.items() if not key.startswith("RUSTERPRET_")}
         environment["RUSTERPRET_CACHE"] = str(self.work / f"cache-{name}")
-        server = subprocess.Popen(
-            [binary, "serve", str(self.site), "--port", str(self.port), "--api"],
-            stdout=subprocess.PIPE,
-            stderr=subprocess.DEVNULL,
-            text=True,
-            env=environment,
-        )
+        log = self.work / f"server-{name}.log"
+        with log.open("w") as sink:
+            server = subprocess.Popen(
+                [binary, "serve", str(self.site), "--port", str(self.port), "--api"],
+                stdout=sink,
+                stderr=subprocess.DEVNULL,
+                env=environment,
+            )
         token = ""
         while not token:
-            line = server.stdout.readline()
-            if not line:
+            if server.poll() is not None:
                 raise RuntimeError(f"{binary} ended before it printed its token")
-            if " token " in line:
-                token = line.rsplit(" token ", 1)[1].strip()
+            for line in log.read_text(errors="replace").splitlines():
+                if " token " in line:
+                    token = line.rsplit(" token ", 1)[1].strip()
+            time.sleep(0.05)
         return server, token
 
     def asked(self, method, path, body, token):
