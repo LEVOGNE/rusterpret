@@ -1,0 +1,6 @@
+01 plain     refused / refused / refused | lock missing then missing | a path dependency without a workspace, with a manifest over 16 MiB that changes in the same length
+     native '0 100' -> ['0 1']
+     served '501 unsupported: the Cargo.toml of a path dependency is larger than 16 MiB, the most Rusterpret reads of a file of cargo' | '501 unsupported: the Cargo.toml of a path dependency is larger than 16 MiB, the most Rusterpret reads of a file of cargo' -> ['501 unsupported: the Cargo.toml of a path dependency is larger than 16 MiB, the most Rusterpret reads of a file of cargo']
+01 interface refused / refused / refused | lock missing then missing | a path dependency without a workspace, with a manifest over 16 MiB that changes in the same length
+     native '0 100' -> ['0 1']
+     served '501 unsupported: the Cargo.toml of a path dependency is larger than 16 MiB, the most Rusterpret reads of a file of cargo' | '501 unsupported: the Cargo.toml of a path dependency is larger than 16 MiB, the most Rusterpret reads of a file of cargo' -> ['501 unsupported: the Cargo.toml of a path dependency is larger than 16 MiB, the most Rusterpret reads of a file of cargo']

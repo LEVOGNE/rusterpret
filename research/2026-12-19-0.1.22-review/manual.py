@@ -113,8 +113,52 @@ class Stall(Bench):
         print(f"served {status} {kind} in {took:.1f}s: {body.strip()[:200]!r}", flush=True)
 
 
+class Deeper(Oracle):
+    BASE_PORT = 29596
+
+    def variants(self):
+        site = Oracle.site
+        hidden = Crate.local(".hid/secret", "secret", Shape.ONE)
+        return [
+            ("[.]hid/secret, and it is a package", site(["a", "[.]hid/secret"]) | hidden),
+            ("[.]hid/secret, and .hid holds another name", site(["a", "[.]hid/secret"]) | {".hid/other/keep.txt": "x"}),
+            ("[.]hid/secret, and .hid/secret is a file", site(["a", "[.]hid/secret"]) | {".hid/secret": "x"}),
+            ("[.]hid/secret, and .hid is not there", site(["a", "[.]hid/secret"])),
+            ("[.]hid/deep/er/name, and it is a file", site(["a", "[.]hid/deep/er/name"]) | {".hid/deep/er/name": "x"}),
+            ("[.]hid/deep/er/name, and only .hid/deep/er is there", site(["a", "[.]hid/deep/er/name"]) | {".hid/deep/er/keep": "x"}),
+            ("?/.hid/secret, and a/.hid/secret is a file", site(["a", "?/.hid/secret"]) | {"a/.hid/secret": "x"}),
+            ("?/.hid/secret, and a/.hid holds another name", site(["a", "?/.hid/secret"]) | {"a/.hid/other": "x"}),
+            ("exclude [.]hid/secret has no pattern, members * and exclude of the rest, .hid a package", site(["a", "?hid"], more='exclude = [".hid"]\n') | Crate.local(".hid", "secret", Shape.ONE)),
+            ("members ?hid and exclude .hid, and .hid is not there", site(["a", "?hid"], more='exclude = [".hid"]\n')),
+        ]
+
+
+class Cached(Bench):
+    BASE_PORT = 29598
+
+    def run(self):
+        self.begin()
+        folder = self.work / "cached"
+        files = Shape.root(Shape.top(["a", "cache/*/crates/*/manifests/*"]))
+        files |= Crate.local("a", "a", Shape.ONE)
+        for way in ("native", "plain", "interface"):
+            self.lay(folder / way / "site", files)
+        print(f"native {self.native(folder / 'native/site', self.case, 'before')!r}", flush=True)
+        for way in ("plain", "interface"):
+            self.cache = folder / way / "site" / "cache"
+            for attempt in (1, 2, 3):
+                (status, kind, body), took = self.asked(folder / way / "site", way, folder / f"{way}-{attempt}.log")
+                first = next((line for line in body.splitlines()[1:] if line.strip()), body[:200])
+                lock = (folder / way / "site/Cargo.lock").exists()
+                print(f"{way} start {attempt}: {status} {kind} lock {lock} {took:.1f}s {first.strip()[:220]!r}", flush=True)
+
+
 if __name__ == "__main__":
     if sys.argv[1] == "oracle":
         Oracle(sys.argv[2], sys.argv[3]).run()
     if sys.argv[1] == "stall":
         Stall(sys.argv[2], sys.argv[3]).run(int(sys.argv[4]), int(sys.argv[5]))
+    if sys.argv[1] == "deeper":
+        Deeper(sys.argv[2], sys.argv[3]).run()
+    if sys.argv[1] == "cached":
+        Cached(sys.argv[2], sys.argv[3]).run()

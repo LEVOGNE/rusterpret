@@ -220,6 +220,18 @@ class Cases:
             files |= Crate.local("crates/a", "a", one)
             cases.append(Member(f"a member nobody uses that pins a crate of the page to an older version: {change.__name__}", files, [(change, None), ("crates/a/src/lib.rs", two)]))
 
+        files = Shape.root(Shape.top(["crates/*"], more='exclude = ["a/../crates/broken"]\n', deps='a = { path = "crates/a" }\n'))
+        files |= Crate.local("crates/a", "a", one)
+        files |= Crate.local("crates/broken", "broken", 'pub fn value() -> i32 {\n    "no number"\n}\n', '\n[dependencies]\na = { path = "../a", features = ["loud"] }\n')
+        files["crates/a/src/lib.rs"] = Part.LOUD
+        files["crates/a/Cargo.toml"] = Crate.manifest("a", rest=Part.FEATURE)
+        files["a/keep.txt"] = "x"
+        cases.append(Member("exclude names its folder over x/.., which cargo does not take for an exclusion", files, ("crates/a/src/lib.rs", two)))
+
+        files = Shape.root(Shape.top(["a", "*" * 1 + "a" + "*b" * 16]))
+        files |= Crate.local("a", "a", one)
+        cases.append(Member("a pattern with 17 stars that meets nothing", files, ("a/src/lib.rs", two)))
+
         return cases
 
 

@@ -1,0 +1,284 @@
+01 plain     as native / as native / as native | lock equal then equal | a member the page uses
+     native '0 1' -> ['0 2']
+     served '200 1' | '200 1' -> ['200 2']
+01 interface as native / as native / as native | lock equal then equal | a member the page uses
+     native '0 1' -> ['0 2']
+     served '200 1' | '200 1' -> ['200 2']
+02 plain     as native / as native / as native | lock equal then equal | an empty [workspace] and a path dependency, which is a member by itself
+     native '0 1' -> ['0 2']
+     served '200 1' | '200 1' -> ['200 2']
+02 interface as native / as native / as native | lock equal then equal | an empty [workspace] and a path dependency, which is a member by itself
+     native '0 1' -> ['0 2']
+     served '200 1' | '200 1' -> ['200 2']
+03 plain     as native / as native / as native / as native | lock equal then equal | members by a glob
+     native '0 1 1' -> ['0 1 11', '0 2 12']
+     served '200 1 1' | '200 1 1' -> ['200 1 11', '200 2 12']
+03 interface as native / as native / as native / as native | lock equal then equal | members by a glob
+     native '0 1 1' -> ['0 1 11', '0 2 12']
+     served '200 1 1' | '200 1 1' -> ['200 1 11', '200 2 12']
+04 plain     as native / as native / as native | lock equal then equal | a glob with an excluded folder whose manifest is broken
+     native '0 1' -> ['0 2']
+     served '200 1' | '200 1' -> ['200 2']
+04 interface as native / as native / as native | lock equal then equal | a glob with an excluded folder whose manifest is broken
+     native '0 1' -> ['0 2']
+     served '200 1' | '200 1' -> ['200 2']
+05 plain     refused / refused / refused | lock equal then equal | default-members without the package at the root
+     native '101 error: error: a bin target must be available for `cargo run`' -> ['101 error: error: a bin target must be available for `cargo run`']
+     served '501 unsupported: Cargo.toml names default-members without the package at its root, so cargo run and cargo build in this folder ' | '501 unsupported: Cargo.toml names default-members without the package at its root, so cargo run and cargo build in this folder ' -> ['501 unsupported: Cargo.toml names default-members without the package at its root, so cargo run and cargo build in this folder ']
+05 interface refused / refused / refused | lock equal then equal | default-members without the package at the root
+     native '101 error: error: a bin target must be available for `cargo run`' -> ['101 error: error: a bin target must be available for `cargo run`']
+     served '501 unsupported: Cargo.toml names default-members without the package at its root, so cargo run and cargo build in this folder ' | '501 unsupported: Cargo.toml names default-members without the package at its root, so cargo run and cargo build in this folder ' -> ['501 unsupported: Cargo.toml names default-members without the package at its root, so cargo run and cargo build in this folder ']
+06 plain     refused / refused / refused | lock missing then missing | default-members with the package at the root
+     native '0 1' -> ['0 2']
+     served '501 unsupported: Cargo.toml names default-members beside the package at its root, so cargo run in this folder builds them as we' | '501 unsupported: Cargo.toml names default-members beside the package at its root, so cargo run in this folder builds them as we' -> ['501 unsupported: Cargo.toml names default-members beside the package at its root, so cargo run in this folder builds them as we']
+06 interface refused / refused / refused | lock missing then missing | default-members with the package at the root
+     native '0 1' -> ['0 2']
+     served '501 unsupported: Cargo.toml names default-members beside the package at its root, so cargo run in this folder builds them as we' | '501 unsupported: Cargo.toml names default-members beside the package at its root, so cargo run in this folder builds them as we' -> ['501 unsupported: Cargo.toml names default-members beside the package at its root, so cargo run in this folder builds them as we']
+07 plain     as native / as native / as native / as native / as native | lock equal then equal | [workspace.package] gives a member its version and edition
+     native '0 1.2.3' -> ['0 4.5.6', '0 4.5.6', '0 4.5.6']
+     served '200 1.2.3' | '200 1.2.3' -> ['200 4.5.6', '200 4.5.6', '200 4.5.6']
+07 interface as native / as native / as native / as native / as native | lock equal then equal | [workspace.package] gives a member its version and edition
+     native '0 1.2.3' -> ['0 4.5.6', '0 4.5.6', '0 4.5.6']
+     served '200 1.2.3' | '200 1.2.3' -> ['200 4.5.6', '200 4.5.6', '200 4.5.6']
+08 plain     as native / as native / as native | lock equal then equal | [workspace.dependencies] with a path, taken by the page and by a member
+     native '0 1 11' -> ['0 2 12']
+     served '200 1 11' | '200 1 11' -> ['200 2 12']
+08 interface as native / as native / as native | lock equal then equal | [workspace.dependencies] with a path, taken by the page and by a member
+     native '0 1 11' -> ['0 2 12']
+     served '200 1 11' | '200 1 11' -> ['200 2 12']
+09 plain     as native / as native / as native / as native | lock equal then equal | [workspace.dependencies] with features, taken as optional
+     native '0 110' -> ['0 101', '0 0']
+     served '200 110' | '200 110' -> ['200 101', '200 0']
+09 interface as native / as native / as native / as native | lock equal then equal | [workspace.dependencies] with features, taken as optional
+     native '0 110' -> ['0 101', '0 0']
+     served '200 110' | '200 110' -> ['200 101', '200 0']
+10 plain     as native / as native / as native / as native | lock equal then equal | workspace = true in dev-dependencies and build-dependencies
+     native '0 1' -> ['0 1', '0 2']
+     served '200 1' | '200 1' -> ['200 1', '200 2']
+10 interface as native / as native / as native / as native | lock equal then equal | workspace = true in dev-dependencies and build-dependencies
+     native '0 1' -> ['0 1', '0 2']
+     served '200 1' | '200 1' -> ['200 1', '200 2']
+11 plain     as native / as native / fails as native / as native / as native | lock equal then equal | [workspace.lints] taken by a member
+     native '0 1' -> ['101 error: error: unused variable: `unused`', '0 2', '0 2']
+     served '200 1' | '200 1' -> ['500 diagnostic: error: unused variable: `unused`', '200 2', '200 2']
+11 interface as native / as native / fails as native / as native / as native | lock equal then equal | [workspace.lints] taken by a member
+     native '0 1' -> ['101 error: error: unused variable: `unused`', '0 2', '0 2']
+     served '200 1' | '200 1' -> ['500 diagnostic: error: unused variable: `unused`', '200 2', '200 2']
+12 plain     as native / as native / as native | lock equal then equal | [workspace.metadata]
+     native '0 1' -> ['0 2']
+     served '200 1' | '200 1' -> ['200 2']
+12 interface as native / as native / as native | lock equal then equal | [workspace.metadata]
+     native '0 1' -> ['0 2']
+     served '200 1' | '200 1' -> ['200 2']
+13 plain     as native / as native / fails as native | lock equal then equal | a profile at the root holds for a member
+     native '0 1' -> ["101 panic: thread 'main' (3115877) panicked at a/src/lib.rs:3:6:"]
+     served '200 1' | '200 1' -> ['500 runtime: attempt to add with overflow']
+13 interface as native / as native / fails as native | lock equal then equal | a profile at the root holds for a member
+     native '0 1' -> ["101 panic: thread 'main' (3115877) panicked at a/src/lib.rs:3:6:"]
+     served '200 1' | '200 1' -> ['500 runtime: attempt to add with overflow']
+14 plain     fails as native / fails as native / fails as native | lock equal then equal | a profile in a member is not looked at
+     native "101 panic: thread 'main' (3116117) panicked at a/src/lib.rs:3:6:" -> ["101 panic: thread 'main' (3116679) panicked at a/src/lib.rs:3:6:"]
+     served '500 runtime: attempt to add with overflow' | '500 runtime: attempt to add with overflow' -> ['500 runtime: attempt to add with overflow']
+14 interface fails as native / fails as native / fails as native | lock equal then equal | a profile in a member is not looked at
+     native "101 panic: thread 'main' (3116117) panicked at a/src/lib.rs:3:6:" -> ["101 panic: thread 'main' (3116679) panicked at a/src/lib.rs:3:6:"]
+     served '500 runtime: attempt to add with overflow' | '500 runtime: attempt to add with overflow' -> ['500 runtime: attempt to add with overflow']
+15 plain     as native / as native / as native | lock equal then equal | a member the page does not use asks for a feature of a shared member, resolver 1
+     native '0 1' -> ['0 101']
+     served '200 1' | '200 1' -> ['200 101']
+15 interface as native / as native / as native | lock equal then equal | a member the page does not use asks for a feature of a shared member, resolver 1
+     native '0 1' -> ['0 101']
+     served '200 1' | '200 1' -> ['200 101']
+16 plain     as native / as native / as native | lock equal then equal | a member the page does not use asks for a feature of a shared member, resolver 2
+     native '0 1' -> ['0 101']
+     served '200 1' | '200 1' -> ['200 101']
+16 interface as native / as native / as native | lock equal then equal | a member the page does not use asks for a feature of a shared member, resolver 2
+     native '0 1' -> ['0 101']
+     served '200 1' | '200 1' -> ['200 101']
+17 plain     as native / as native / as native | lock equal then equal | a member the page does not use asks for a feature of a shared member, resolver 3
+     native '0 1' -> ['0 101']
+     served '200 1' | '200 1' -> ['200 101']
+17 interface as native / as native / as native | lock equal then equal | a member the page does not use asks for a feature of a shared member, resolver 3
+     native '0 1' -> ['0 101']
+     served '200 1' | '200 1' -> ['200 101']
+18 plain     as native / as native / as native | lock equal then equal | a member nobody uses has a build script
+     native '0 1' -> ['0 2']
+     served '200 1' | '200 1' -> ['200 2']
+18 interface as native / as native / as native | lock equal then equal | a member nobody uses has a build script
+     native '0 1' -> ['0 2']
+     served '200 1' | '200 1' -> ['200 2']
+19 plain     as native / as native / as native | lock equal then equal | a member nobody uses is a procedural macro
+     native '0 1' -> ['0 2']
+     served '200 1' | '200 1' -> ['200 2']
+19 interface as native / as native / as native | lock equal then equal | a member nobody uses is a procedural macro
+     native '0 1' -> ['0 2']
+     served '200 1' | '200 1' -> ['200 2']
+20 plain     as native / as native / as native / as native | lock equal then equal | a member nobody uses, from the start
+     native '0 1' -> ['0 2', '0 2']
+     served '200 1' | '200 1' -> ['200 2', '200 2']
+20 interface as native / as native / as native / as native | lock equal then equal | a member nobody uses, from the start
+     native '0 1' -> ['0 2', '0 2']
+     served '200 1' | '200 1' -> ['200 2', '200 2']
+21 plain     as native / as native / as native / as native / as native / as native / as native / as native | lock equal then equal | a member nobody uses arrives in members and goes again
+     native '0 1' -> ['0 1', '0 1', '0 1', '0 2', '0 2', '0 1']
+     served '200 1' | '200 1' -> ['200 1', '200 1', '200 1', '200 2', '200 2', '200 1']
+21 interface as native / as native / as native / as native / as native / as native / as native / as native | lock equal then equal | a member nobody uses arrives in members and goes again
+     native '0 1' -> ['0 1', '0 1', '0 1', '0 2', '0 2', '0 1']
+     served '200 1' | '200 1' -> ['200 1', '200 1', '200 1', '200 2', '200 2', '200 1']
+22 interface as native / as native / as native / as native / as native / as native / as native / as native | lock equal then equal | a member nobody uses arrives in members and goes again, written through the interface
+     native '0 1' -> ['0 1', '0 1', '0 1', '0 2', '0 2', '0 1']
+     served '200 1' | '200 1' -> ['200 1', '200 1', '200 1', '200 2', '200 2', '200 1']
+     writes ['200', '200', '200', '200', '200', '200']
+23 plain     as native / as native / fails as native / as native / as native / as native / as native | lock equal then equal | a folder arrives below a glob and goes again
+     native '0 1' -> ['101 error: error: failed to load manifest for workspace member `/srv/az5-runner/.az5-runner/tmp/66640', '0 1', '0 2', '0 2', '0 1']
+     served '200 1' | '200 1' -> ['500 diagnostic: error: failed to load manifest for workspace member `/srv/az5-runner/.az5-runner/tmp/666406aded48403a9969e1e21', '200 1', '200 2', '200 2', '200 1']
+23 interface as native / as native / fails as native / as native / as native / as native / as native | lock equal then equal | a folder arrives below a glob and goes again
+     native '0 1' -> ['101 error: error: failed to load manifest for workspace member `/srv/az5-runner/.az5-runner/tmp/66640', '0 1', '0 2', '0 2', '0 1']
+     served '200 1' | '200 1' -> ['500 diagnostic: rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/666406aded48403a996', '200 1', '200 2', '200 2', '200 1']
+24 plain     as native / as native / as native / as native / as native / as native | lock equal then equal | a member changes its version, another its, then features
+     native '0 1' -> ['0 1', '0 1', '0 1', '0 10']
+     served '200 1' | '200 1' -> ['200 1', '200 1', '200 1', '200 10']
+24 interface as native / as native / as native / as native / as native / as native | lock equal then equal | a member changes its version, another its, then features
+     native '0 1' -> ['0 1', '0 1', '0 1', '0 10']
+     served '200 1' | '200 1' -> ['200 1', '200 1', '200 1', '200 10']
+25 plain     as native / as native / as native / as native | lock equal then equal | members with crates from the registry, one of them used by nobody
+     native '0 1001' -> ['0 1001', '0 1002']
+     served '200 1001' | '200 1001' -> ['200 1001', '200 1002']
+25 interface as native / as native / as native / as native | lock equal then equal | members with crates from the registry, one of them used by nobody
+     native '0 1001' -> ['0 1001', '0 1002']
+     served '200 1001' | '200 1001' -> ['200 1001', '200 1002']
+26 plain     as native / as native / as native | lock equal then equal | RUSTFLAGS reach a member
+     native '0 100 true' -> ['0 200 true']
+     served '200 100 true' | '200 100 true' -> ['200 200 true']
+27 plain     as native / as native / as native | lock equal then equal | [env] of the configuration reaches a member
+     native '0 first' -> ['0 second']
+     served '200 first' | '200 first' -> ['200 second']
+28 plain     as native / as native / as native | lock equal then equal | [lints] of the page do not reach a member
+     native '0 1' -> ['0 2']
+     served '200 1' | '200 1' -> ['200 2']
+28 interface as native / as native / as native | lock equal then equal | [lints] of the page do not reach a member
+     native '0 1' -> ['0 2']
+     served '200 1' | '200 1' -> ['200 2']
+29 plain     refused / refused / refused | lock missing then missing | [patch] at the root of a workspace
+     native '0 1' -> ['0 2']
+     served '501 unsupported: Cargo.toml names `patch`, and a package that [patch] or [replace] takes from another place is not supported ye' | '501 unsupported: Cargo.toml names `patch`, and a package that [patch] or [replace] takes from another place is not supported ye' -> ['501 unsupported: Cargo.toml names `patch`, and a package that [patch] or [replace] takes from another place is not supported ye']
+29 interface refused / refused / refused | lock missing then missing | [patch] at the root of a workspace
+     native '0 1' -> ['0 2']
+     served '501 unsupported: Cargo.toml names `patch`, and a package that [patch] or [replace] takes from another place is not supported ye' | '501 unsupported: Cargo.toml names `patch`, and a package that [patch] or [replace] takes from another place is not supported ye' -> ['501 unsupported: Cargo.toml names `patch`, and a package that [patch] or [replace] takes from another place is not supported ye']
+30 plain     as native / as native / as native | lock equal then equal | a member below a name with a dot
+     native '0 1' -> ['0 2']
+     served '200 1' | '200 1' -> ['200 2']
+30 interface refused / refused / refused | lock missing then missing | a member below a name with a dot
+     native '0 1' -> ['0 2']
+     served '501 unsupported: a local library lies below a name that starts with a dot, which the interface for programs does not reach' | '501 unsupported: a local library lies below a name that starts with a dot, which the interface for programs does not reach' -> ['501 unsupported: a local library lies below a name that starts with a dot, which the interface for programs does not reach']
+31 plain     refused / refused / refused | lock missing then missing | a member through a link inside
+     native '0 1' -> ['0 2']
+     served '501 unsupported: a local library reached through a link is not supported yet' | '501 unsupported: a local library reached through a link is not supported yet' -> ['501 unsupported: a local library reached through a link is not supported yet']
+31 interface refused / refused / refused | lock missing then missing | a member through a link inside
+     native '0 1' -> ['0 2']
+     served '501 unsupported: a local library reached through a link is not supported yet' | '501 unsupported: a local library reached through a link is not supported yet' -> ['501 unsupported: a local library reached through a link is not supported yet']
+32 plain     refused / refused / refused | lock missing then missing | a member through a link to the outside
+     native '0 1' -> ['0 2']
+     served '501 unsupported: a path dependency leads outside the served folder' | '501 unsupported: a path dependency leads outside the served folder' -> ['501 unsupported: a path dependency leads outside the served folder']
+32 interface refused / refused / refused | lock missing then missing | a member through a link to the outside
+     native '0 1' -> ['0 2']
+     served '501 unsupported: a path dependency leads outside the served folder' | '501 unsupported: a path dependency leads outside the served folder' -> ['501 unsupported: a path dependency leads outside the served folder']
+33 plain     refused / refused / refused | lock equal then equal | a member outside the served folder
+     native '101 error: error: workspace member `TMP/' -> ['101 error: error: workspace member `TMP/']
+     served '501 unsupported: a manifest names a workspace or a member outside the served folder' | '501 unsupported: a manifest names a workspace or a member outside the served folder' -> ['501 unsupported: a manifest names a workspace or a member outside the served folder']
+33 interface refused / refused / refused | lock equal then equal | a member outside the served folder
+     native '101 error: error: workspace member `TMP/' -> ['101 error: error: workspace member `TMP/']
+     served '501 unsupported: a manifest names a workspace or a member outside the served folder' | '501 unsupported: a manifest names a workspace or a member outside the served folder' -> ['501 unsupported: a manifest names a workspace or a member outside the served folder']
+34 plain     refused / refused / refused | lock equal then equal | the manifest of a member is a named pipe
+     native 'not run' -> ['not run']
+     served '501 unsupported: the Cargo.toml of a path dependency is not a regular file' | '501 unsupported: the Cargo.toml of a path dependency is not a regular file' -> ['501 unsupported: the Cargo.toml of a path dependency is not a regular file']
+34 interface refused / refused / refused | lock equal then equal | the manifest of a member is a named pipe
+     native 'not run' -> ['not run']
+     served '501 unsupported: the Cargo.toml of a path dependency is not a regular file' | '501 unsupported: the Cargo.toml of a path dependency is not a regular file' -> ['501 unsupported: the Cargo.toml of a path dependency is not a regular file']
+35 plain     refused / refused / refused | lock missing then missing | the manifest of a member is too large
+     native '0 1' -> ['0 2']
+     served '501 unsupported: the Cargo.toml of a path dependency is larger than 16 MiB, the most Rusterpret reads of a file of cargo' | '501 unsupported: the Cargo.toml of a path dependency is larger than 16 MiB, the most Rusterpret reads of a file of cargo' -> ['501 unsupported: the Cargo.toml of a path dependency is larger than 16 MiB, the most Rusterpret reads of a file of cargo']
+35 interface refused / refused / refused | lock missing then missing | the manifest of a member is too large
+     native '0 1' -> ['0 2']
+     served '501 unsupported: the Cargo.toml of a path dependency is larger than 16 MiB, the most Rusterpret reads of a file of cargo' | '501 unsupported: the Cargo.toml of a path dependency is larger than 16 MiB, the most Rusterpret reads of a file of cargo' -> ['501 unsupported: the Cargo.toml of a path dependency is larger than 16 MiB, the most Rusterpret reads of a file of cargo']
+36 plain     fails as native / fails as native / fails as native | lock equal then equal | a glob meets a file and a folder without a manifest
+     native '101 error: error: failed to load manifest for workspace member `/srv/az5-runner/.az5-runner/tmp/66640' -> ['101 error: error: failed to load manifest for workspace member `/srv/az5-runner/.az5-runner/tmp/66640']
+     served '500 diagnostic: rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/666406aded48403a996' | '500 diagnostic: rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/666406aded48403a996' -> ['500 diagnostic: rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/666406aded48403a996']
+36 interface fails as native / fails as native / fails as native | lock equal then equal | a glob meets a file and a folder without a manifest
+     native '101 error: error: failed to load manifest for workspace member `/srv/az5-runner/.az5-runner/tmp/66640' -> ['101 error: error: failed to load manifest for workspace member `/srv/az5-runner/.az5-runner/tmp/66640']
+     served '500 diagnostic: rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/666406aded48403a996' | '500 diagnostic: rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/666406aded48403a996' -> ['500 diagnostic: rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/666406aded48403a996']
+37 plain     fails as native / fails as native / fails as native | lock equal then equal | two members with one package name
+     native '101 error: error: two packages named `a` in this workspace:' -> ['101 error: error: two packages named `a` in this workspace:']
+     served '500 diagnostic: error: two packages named `a` in this workspace:' | '500 diagnostic: error: two packages named `a` in this workspace:' -> ['500 diagnostic: error: two packages named `a` in this workspace:']
+37 interface fails as native / fails as native / fails as native | lock equal then equal | two members with one package name
+     native '101 error: error: two packages named `a` in this workspace:' -> ['101 error: error: two packages named `a` in this workspace:']
+     served '500 diagnostic: rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/666406aded48403a996' | '500 diagnostic: rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/666406aded48403a996' -> ['500 diagnostic: rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/666406aded48403a996']
+38 plain     refused / refused / refused | lock equal then equal | a workspace without a package at its root
+     native '101 error: error: a bin target must be available for `cargo run`' -> ['101 error: error: a bin target must be available for `cargo run`']
+     served '501 unsupported: Cargo.toml has no [package], and a workspace without a package at its root is not supported yet' | '501 unsupported: Cargo.toml has no [package], and a workspace without a package at its root is not supported yet' -> ['501 unsupported: Cargo.toml has no [package], and a workspace without a package at its root is not supported yet']
+38 interface refused / refused / refused | lock equal then equal | a workspace without a package at its root
+     native '101 error: error: a bin target must be available for `cargo run`' -> ['101 error: error: a bin target must be available for `cargo run`']
+     served '501 unsupported: Cargo.toml has no [package], and a workspace without a package at its root is not supported yet' | '501 unsupported: Cargo.toml has no [package], and a workspace without a package at its root is not supported yet' -> ['501 unsupported: Cargo.toml has no [package], and a workspace without a package at its root is not supported yet']
+39 plain     refused / refused / refused | lock missing then missing | the served folder is a member of a workspace above
+     native '0 1' -> ['0 2']
+     served '501 unsupported: Cargo.toml belongs to the workspace of TMP/work-m' | '501 unsupported: Cargo.toml belongs to the workspace of TMP/work-m' -> ['501 unsupported: Cargo.toml belongs to the workspace of TMP/work-m']
+39 interface refused / refused / refused | lock missing then missing | the served folder is a member of a workspace above
+     native '0 1' -> ['0 2']
+     served '501 unsupported: a path dependency leads outside the served folder' | '501 unsupported: a path dependency leads outside the served folder' -> ['501 unsupported: a path dependency leads outside the served folder']
+40 interface as native / as native / as native / as native / refused / refused | lock equal then other bytes | a member below a name with a dot is written through the interface
+     native '0 1' -> ['0 1', '0 1', '0 1', '0 2']
+     served '200 1' | '200 1' -> ['200 1', '200 1', '501 unsupported: a local library lies below a name that starts with a dot, which the interface for programs does not reach', '501 unsupported: a local library lies below a name that starts with a dot, which the interface for programs does not reach']
+     writes ['403 {"error":{"kind":"denied","message":".u/Cargo.toml is not a file this server may touch"}}', '403 {"error":{"kind":"denied","message":".u/src/lib.rs is not a file this server may touch"}}', '200', '200']
+41 plain     fails as native / fails as native / fails as native | lock equal then equal | a member that names its workspace and depends on the page in a circle
+     native '101 error: error: cyclic package dependency: package `a v0.1.0 (/srv/az5-runner/.az5-runner/tmp/66640' -> ['101 error: error: cyclic package dependency: package `a v0.1.0 (/srv/az5-runner/.az5-runner/tmp/66640']
+     served '500 diagnostic: rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/666406aded48403a996' | '500 diagnostic: rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/666406aded48403a996' -> ['500 diagnostic: rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/666406aded48403a996']
+41 interface fails as native / fails as native / fails as native | lock equal then equal | a member that names its workspace and depends on the page in a circle
+     native '101 error: error: cyclic package dependency: package `a v0.1.0 (/srv/az5-runner/.az5-runner/tmp/66640' -> ['101 error: error: cyclic package dependency: package `a v0.1.0 (/srv/az5-runner/.az5-runner/tmp/66640']
+     served '500 diagnostic: rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/666406aded48403a996' | '500 diagnostic: rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/666406aded48403a996' -> ['500 diagnostic: rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/666406aded48403a996']
+42 plain     refused / refused / refused | lock equal then equal | default-members with the package at the root and a member with a binary
+     native '101 error: error: `cargo run` could not determine which binary to run. Use the `--bin` option to spec' -> ['101 error: error: `cargo run` could not determine which binary to run. Use the `--bin` option to spec']
+     served '501 unsupported: Cargo.toml names default-members beside the package at its root, so cargo run in this folder builds them as we' | '501 unsupported: Cargo.toml names default-members beside the package at its root, so cargo run in this folder builds them as we' -> ['501 unsupported: Cargo.toml names default-members beside the package at its root, so cargo run in this folder builds them as we']
+42 interface refused / refused / refused | lock equal then equal | default-members with the package at the root and a member with a binary
+     native '101 error: error: `cargo run` could not determine which binary to run. Use the `--bin` option to spec' -> ['101 error: error: `cargo run` could not determine which binary to run. Use the `--bin` option to spec']
+     served '501 unsupported: Cargo.toml names default-members beside the package at its root, so cargo run in this folder builds them as we' | '501 unsupported: Cargo.toml names default-members beside the package at its root, so cargo run in this folder builds them as we' -> ['501 unsupported: Cargo.toml names default-members beside the package at its root, so cargo run in this folder builds them as we']
+43 plain     fails as native / fails as native / fails as native / as native / as native | lock equal then equal | a folder below a glob has no manifest, then gets one
+     native '101 error: error: failed to load manifest for workspace member `/srv/az5-runner/.az5-runner/tmp/66640' -> ['101 error: error: failed to load manifest for workspace member `/srv/az5-runner/.az5-runner/tmp/66640', '0 1', '0 2']
+     served '500 diagnostic: rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/666406aded48403a996' | '500 diagnostic: rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/666406aded48403a996' -> ['500 diagnostic: rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/666406aded48403a996', '200 1', '200 2']
+43 interface fails as native / fails as native / fails as native / as native / as native | lock equal then equal | a folder below a glob has no manifest, then gets one
+     native '101 error: error: failed to load manifest for workspace member `/srv/az5-runner/.az5-runner/tmp/66640' -> ['101 error: error: failed to load manifest for workspace member `/srv/az5-runner/.az5-runner/tmp/66640', '0 1', '0 2']
+     served '500 diagnostic: rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/666406aded48403a996' | '500 diagnostic: rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/666406aded48403a996' -> ['500 diagnostic: rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/666406aded48403a996', '200 1', '200 2']
+44 plain     refused / refused / refused | lock equal then equal | members by a pattern with **
+     native '101 error: error: failed to load manifest for workspace member `/srv/az5-runner/.az5-runner/tmp/66640' -> ['101 error: error: failed to load manifest for workspace member `/srv/az5-runner/.az5-runner/tmp/66640']
+     served '501 unsupported: Cargo.toml names members of the workspace by a pattern with `**`, which is not supported yet. Name the folders' | '501 unsupported: Cargo.toml names members of the workspace by a pattern with `**`, which is not supported yet. Name the folders' -> ['501 unsupported: Cargo.toml names members of the workspace by a pattern with `**`, which is not supported yet. Name the folders']
+44 interface refused / refused / refused | lock equal then equal | members by a pattern with **
+     native '101 error: error: failed to load manifest for workspace member `/srv/az5-runner/.az5-runner/tmp/66640' -> ['101 error: error: failed to load manifest for workspace member `/srv/az5-runner/.az5-runner/tmp/66640']
+     served '501 unsupported: Cargo.toml names members of the workspace by a pattern with `**`, which is not supported yet. Name the folders' | '501 unsupported: Cargo.toml names members of the workspace by a pattern with `**`, which is not supported yet. Name the folders' -> ['501 unsupported: Cargo.toml names members of the workspace by a pattern with `**`, which is not supported yet. Name the folders']
+45 plain     as native / as native / as native | lock equal then equal | a glob meets a folder whose name starts with a dot
+     native '0 1' -> ['0 2']
+     served '200 1' | '200 1' -> ['200 2']
+45 interface refused / refused / refused | lock missing then missing | a glob meets a folder whose name starts with a dot
+     native '0 1' -> ['0 2']
+     served '501 unsupported: a local library lies below a name that starts with a dot, which the interface for programs does not reach' | '501 unsupported: a local library lies below a name that starts with a dot, which the interface for programs does not reach' -> ['501 unsupported: a local library lies below a name that starts with a dot, which the interface for programs does not reach']
+46 plain     as native / as native / as native | lock equal then equal | patterns with a set and with a question mark
+     native '0 1' -> ['0 2']
+     served '200 1' | '200 1' -> ['200 2']
+46 interface as native / as native / as native | lock equal then equal | patterns with a set and with a question mark
+     native '0 1' -> ['0 2']
+     served '200 1' | '200 1' -> ['200 2']
+47 plain     as native / as native / fails as native / as native / fails as native | lock equal then equal | the page takes the lints of the workspace and the profile of the root
+     native '0 1 true' -> ['101 error: error: function `unused` is never used', '0 1 true', "101 panic: thread 'main' (3272771) panicked at index.rs:3:34:"]
+     served '200 1 true' | '200 1 true' -> ['500 diagnostic: error: function `unused` is never used', '200 1 true', '500 runtime: attempt to add with overflow']
+47 interface as native / as native / fails as native / as native / fails as native | lock equal then equal | the page takes the lints of the workspace and the profile of the root
+     native '0 1 true' -> ['101 error: error: function `unused` is never used', '0 1 true', "101 panic: thread 'main' (3272771) panicked at index.rs:3:34:"]
+     served '200 1 true' | '200 1 true' -> ['500 diagnostic: error: function `unused` is never used', '200 1 true', '500 runtime: attempt to add with overflow']
+48 plain     refused / refused / refused | lock equal then equal | a member the page uses has a build script
+     native '101 panic: error: failed to run custom build command for `a v0.1.0 (/srv/az5-runner/.az5-runner/tmp/6' -> ['101 panic: error: failed to run custom build command for `a v0.1.0 (/srv/az5-runner/.az5-runner/tmp/6']
+     served '501 unsupported: a 0.1.0 has a build script, which cargo would run natively' | '501 unsupported: a 0.1.0 has a build script, which cargo would run natively' -> ['501 unsupported: a 0.1.0 has a build script, which cargo would run natively']
+48 interface refused / refused / refused | lock equal then equal | a member the page uses has a build script
+     native '101 panic: error: failed to run custom build command for `a v0.1.0 (/srv/az5-runner/.az5-runner/tmp/6' -> ['101 panic: error: failed to run custom build command for `a v0.1.0 (/srv/az5-runner/.az5-runner/tmp/6']
+     served '501 unsupported: a local library has a build script, which cargo would run natively' | '501 unsupported: a local library has a build script, which cargo would run natively' -> ['501 unsupported: a local library has a build script, which cargo would run natively']
+49 plain     as native / as native / as native / fails as native / fails as native | lock equal then equal | the profile of one member and the lints of another
+     native '0 1 1' -> ['0 7 1', '101 error: error: unused variable: `unused`', "101 panic: thread 'main' (3274156) panicked at b/src/lib.rs:3:6:"]
+     served '200 1 1' | '200 1 1' -> ['200 7 1', '500 diagnostic: error: unused variable: `unused`', '500 runtime: attempt to add with overflow']
+49 interface as native / as native / as native / fails as native / fails as native | lock equal then equal | the profile of one member and the lints of another
+     native '0 1 1' -> ['0 7 1', '101 error: error: unused variable: `unused`', "101 panic: thread 'main' (3274156) panicked at b/src/lib.rs:3:6:"]
+     served '200 1 1' | '200 1 1' -> ['200 7 1', '500 diagnostic: error: unused variable: `unused`', '500 runtime: attempt to add with overflow']

@@ -1,0 +1,13 @@
+3081126 statx(AT_FDCWD, "TMP/work-pb/case-23/plain/site/crates/x", AT_STATX_SYNC_AS_STAT, STATX_ALL, {stx_mask=STATX_ALL|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|0755, stx_size=4096, ...}) = 0
+3081126 statx(AT_FDCWD, "TMP/work-pb/case-23/plain/site/crates/x/Cargo.toml", AT_STATX_SYNC_AS_STAT, STATX_ALL, {stx_mask=STATX_ALL|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFREG|0644, stx_size=73, ...}) = 0
+3081126 statx(AT_FDCWD, "TMP/work-pb/case-23/plain/site/crates/x", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW, STATX_ALL, {stx_mask=STATX_ALL|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFLNK|0777, stx_size=96, ...}) = 0
+3081126 readlink("TMP/work-pb/case-23/plain/site/crates/x", "/srv/az5-runner/.az5-runner/tmp/"..., 1023) = 96
+3081126 readlink("TMP/work-pb/case-23/plain/outside-x", 0x7cec0c3f35f0, 1023) = -1 EINVAL (Invalid argument)
+3081126 statx(AT_FDCWD, "TMP/work-pb/case-23/plain/site/crates/x", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW, STATX_ALL, {stx_mask=STATX_ALL|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFLNK|0777, stx_size=96, ...}) = 0
+3081126 readlink("TMP/work-pb/case-23/plain/site/crates/x", "/srv/az5-runner/.az5-runner/tmp/"..., 256) = 96
+3075225 statx(AT_FDCWD, "TMP/work-pb/case-23/plain/site/crates/x", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW, STATX_ALL, {stx_mask=STATX_ALL|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFLNK|0777, stx_size=96, ...}) = 0
+3075225 readlink("TMP/work-pb/case-23/plain/site/crates/x", "/srv/az5-runner/.az5-runner/tmp/"..., 256) = 96
+3081139 statx(AT_FDCWD, "TMP/work-pb/case-23/plain/site/crates/x", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW, STATX_ALL, {stx_mask=STATX_ALL|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFLNK|0777, stx_size=96, ...}) = 0
+3081139 readlink("TMP/work-pb/case-23/plain/site/crates/x", "/srv/az5-runner/.az5-runner/tmp/"..., 256) = 96
+3081141 statx(AT_FDCWD, "TMP/work-pb/case-23/plain/site/crates/x", AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW, STATX_ALL, {stx_mask=STATX_ALL|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFLNK|0777, stx_size=96, ...}) = 0
+3081141 readlink("TMP/work-pb/case-23/plain/site/crates/x", "/srv/az5-runner/.az5-runner/tmp/"..., 256) = 96

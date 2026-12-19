@@ -1,0 +1,7 @@
+native '101 error: error: failed to load manifest for workspace member `/srv/az5-runner/.az5-runner/tmp/66640'
+plain start 1: 500 diagnostic lock False 0.0s 'error: two packages named `a` in this workspace:'
+plain start 2: 500 diagnostic lock False 0.0s 'error: two packages named `a` in this workspace:'
+plain start 3: 500 diagnostic lock False 0.0s 'error: two packages named `a` in this workspace:'
+interface start 1: 0 no answer lock False 0.0s '<urlopen error [Errno 111] Connection refused>'
+interface start 2: 0 no answer lock False 0.0s '<urlopen error [Errno 111] Connection refused>'
+interface start 3: 0 no answer lock False 0.0s '<urlopen error [Errno 111] Connection refused>'

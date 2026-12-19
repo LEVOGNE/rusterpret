@@ -1,0 +1,4 @@
+native '101 error: error: failed to load manifest for workspace member `/srv/az5-runner/.az5-runner/tmp/66640' in 0.0s, pattern *a*a*a*a*a*a*a*a*b, a file of 60 letters
+served 500 diagnostic in 0.0s: 'rusterpret: cargo metadata ended with exit status: 101 for TMP/work-stallb/stall-plain/site/Cargo.toml, so the dependencies are not prepare'
+native '101 error: error: failed to load manifest for workspace member `/srv/az5-runner/.az5-runner/tmp/66640' in 0.0s, pattern *a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*b, a file of 200 letters
+served 501 unsupported in 0.0s: 'rusterpret: the project asks for what this version does not prepare:\n\n  a pattern for the members of the workspace has a part of more than 255 characters or with more than 16 `*`, which is more than t'

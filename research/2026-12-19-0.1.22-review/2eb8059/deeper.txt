@@ -1,0 +1,20 @@
+01 501 unsupported body 4b32dc461b25 lock False 0.0s | [.]hid/secret, and it is a package
+       a local library lies below a name that starts with a dot, which the interface for programs does not reach
+02 500 diagnostic body bceda4fe0602 lock False 0.0s | [.]hid/secret, and .hid holds another name
+     rusterpret: cargo metadata ended with exit status: 101 for TMP/work-db/oracle-02/site/Cargo.toml, s
+03 200  body 6b86b273ff34 lock True 0.5s | [.]hid/secret, and .hid/secret is a file
+     1
+04 500 diagnostic body 6c6f7f946133 lock False 0.0s | [.]hid/secret, and .hid is not there
+     rusterpret: cargo metadata ended with exit status: 101 for TMP/work-db/oracle-04/site/Cargo.toml, s
+05 200  body 6b86b273ff34 lock True 0.5s | [.]hid/deep/er/name, and it is a file
+     1
+06 500 diagnostic body 48cc4ca8d284 lock False 0.0s | [.]hid/deep/er/name, and only .hid/deep/er is there
+     rusterpret: cargo metadata ended with exit status: 101 for TMP/work-db/oracle-06/site/Cargo.toml, s
+07 200  body 6b86b273ff34 lock True 0.5s | ?/.hid/secret, and a/.hid/secret is a file
+     1
+08 501 unsupported body 4b32dc461b25 lock False 0.0s | ?/.hid/secret, and a/.hid holds another name
+       a local library lies below a name that starts with a dot, which the interface for programs does not reach
+09 200  body 6b86b273ff34 lock True 0.5s | exclude [.]hid/secret has no pattern, members * and exclude of the rest, .hid a package
+     1
+10 500 diagnostic body 7a712f65e479 lock False 0.0s | members ?hid and exclude .hid, and .hid is not there
+     rusterpret: cargo metadata ended with exit status: 101 for TMP/work-db/oracle-10/site/Cargo.toml, s
