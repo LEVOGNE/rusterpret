@@ -46,11 +46,13 @@ Mac'teki denetleyen ajan, 0.1.22'nin 50 testini bir ad listesiyle dışarıda b�
 - **Yakalanan bir panikten sonraki iptal ya da çıkış, yakalananın yerini ve zincirini alıyordu;** yukarıdaki gövdeyle aynı nedenden.
 - **`std::panic::panic_any` ne mesaj, ne yer, ne zincir veriyordu,** çünkü üyenin okunduğu işleyiciden geçmez. Artık mesaj, standart kütüphanenin yükten kendisinin çıkardığı şeydir, `Box<dyn Any>` ya da bir `&str` veya `String` metni; yer ve zincir de yerel Rust'ın yazdırdığı gibi çağrınınkilerdir; gövde artık aynı satırı taşır, eskiden `a panic without a message left the page` diyordu. `resume_unwind` yerel olarak hiçbir şey yazdırmaz ve burada yer taşımaz.
 - **`pow` ile `strict_` yöntemlerinin taşması `panic` idi,** çünkü kendi işlevleri üzerinden paniğe girerler. Artık `overflow` olurlar, her biri yerel programın yanında bir durumla; `strict_div` olağan bölmeden geçer, sıfıra bölmede `division`, ötekinde `overflow`.
+- **İlk düzeltme iki boşluk bıraktı; bunları onda koordinatör ve inceleyen buldu.** Arayüzün arkasında bir yerin değiştirilmesi, bir sayfanın yazdırdığını yalnızca tümü metin olduğunda alıyordu: panikten önce UTF-8 olmayan tek bir bayt, ve yol geri geliyordu. Artık baytlar üzerinde çalışır. Bir crate'in içinde fırlatılan bir yük de sayfadaki çağrının yerini alıyordu, oysa yerel Rust crate'teki yeri adlandırır; artık yer almaz.
 - **Mac'te `ps` üzerinden ilk yol hiçbir şey bulmadı ve çalıştırılmayan parçaların satırları yutuluyordu,** bir Mac'teki testlerle ilgili bölüme bakın.
 
 ### 0.1.23'te henüz desteklenmeyenler
 
 - Yorumlayıcının kendi hatası `error` taşımaz; bunu durum kodu, başlığı ve gövdesi söyler.
+- Bir crate'in ya da standart kütüphanenin içinde `panic_any` ile fırlatılan bir yük, mesajı ve çağrı zinciriyle, yersiz gelir: yerel olarak yer crate'in içindekidir ve onu `printed` taşır. Gövde bunun için 0.1.22'deki gibi `a panic without a message left the page` der.
 - Bir isteğin belleğinin dışındaki okuma ya da yazma (`access`) ve sayfanın bir işlevi içinde ulaşılan adım ya da bellek sınırı, işlevle ve satırsız gelir.
 - Bir üyenin ya da bir yol bağımlılığının, ikisini bir sayan bir dosya sisteminde, klasörününkinden başka bir Unicode biçimindeki adı 501 olarak kalır. Aynı ad için aynı klasörü almak üzere, bir üyenin her denetiminin klasörün taşıdığı adla çalışması, cargo için kopyanın ise yazılan adı tutması gerekirdi ve Linux makinesinin hiçbir dosya sistemi bu durumu gösteremez; bir Mac'teki bir tura bırakıldı.
 - 0.1.22'nin listeledikleri: kökünde paket olmayan workspace'ler, sayfanın yanında `default-members`, arayüzün arkasındaki desenler, build betikleri ve prosedürel makrolar.

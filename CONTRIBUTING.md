@@ -3091,6 +3091,13 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
     of a request (`access`) and a limit of memory or of steps reached inside a function of the page
     come with the function and without a line, because the machine keeps the place of the running
     instruction only where it stops by itself or calls.
+  - A payload thrown with `panic_any` inside a crate or the standard library has no place in
+    `error`, where native Rust names the place inside the crate. To give it, the `Location` that
+    `rust_panic_with_hook` is called with would have to be read by a piece of code before it, as
+    the handler of a panic has one.
+  - Behind the interface, a place outside is replaced as cargo and the compiler spell it, and as
+    the link it lies behind leads; a spelling in another case on a file system that folds the
+    case was not tried, and a path a page puts together itself is the value of the program.
   - `function` is the innermost function of the page, as the body has named it since 0.0.3, also
     when the panic is in a local library; the chain of calls names the function of the library.
   - `unwrap_err` stands for `unwrap`, `expect`, `unwrap_err` and `expect_err` on a `Result`: all
