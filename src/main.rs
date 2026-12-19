@@ -51,7 +51,7 @@ use rustc_middle::mir::interpret::{AllocId, Allocation, GlobalAlloc, Scalar};
 use rustc_middle::ty::layout::{LayoutCx, TyAndLayout};
 use rustc_middle::ty::{self, Instance, Ty, TyCtxt};
 use rustc_span::source_map::{FileLoader, SourceMap};
-use rustc_span::{DUMMY_SP, FileName, Span, Spanned, Symbol};
+use rustc_span::{DUMMY_SP, FileName, RemapPathScopeComponents, Span, Spanned, Symbol};
 
 #[derive(Default)]
 struct Packet(Vec<u8>);
@@ -295,6 +295,12 @@ macro_rules! entry_rule {
 macro_rules! diagnostics_schema {
     () => {
         r#""diagnostics":{"type":"object","description":"What the Rust compiler reported about the page, in its order: the warnings of a page it accepted, the errors and warnings of one it did not. They come from the prepared state this answer comes from.","properties":{"version":{"type":"integer","description":"The prepared state of the page they belong to, the counter `X-Rusterpret-Version` and the `version` of `describe` name. A diagnostic of another version is about source that was replaced. Missing for `evaluate`, whose source is its argument."},"items":{"type":"array","items":{"type":"object","properties":{"level":{"type":"string","enum":["error","warning"]},"code":{"type":["string","null"],"description":"The name of the lint, such as unused_variables, or the code of the error, such as E0308."},"message":{"type":"string"},"file":{"type":"string","description":"The file of the place, relative to the served folder. A file outside it is named with a placeholder: <toolchain> for the standard library, <cargo-home> for a dependency, <outside> for any other."},"line":{"type":"integer","description":"The first line of the place, from 1."},"column":{"type":"integer","description":"The first character of the place in its line, from 1."},"end_line":{"type":"integer"},"end_column":{"type":"integer","description":"The character after the place in its last line, from 1."},"notes":{"type":"array","description":"The notes and the help of the compiler, as text without lines of source.","items":{"type":"object","properties":{"level":{"type":"string"},"message":{"type":"string"}},"required":["level","message"],"additionalProperties":false}}},"required":["level","code","message","notes"],"additionalProperties":false}},"truncated":{"type":"boolean","description":"True when entries were left out: after the first 1000, or once the entries of the page and its local libraries together hold 128 KiB as JSON counts it. A message or a note longer than 4096 bytes of JSON is cut and ends with the number of bytes left out."},"omitted":{"type":"integer","description":"How many entries were left out."}},"required":["items","truncated","omitted"],"additionalProperties":false}"#
+    };
+}
+
+macro_rules! error_schema {
+    () => {
+        r#""error":{"type":"object","description":"Why the page gave no answer of its own, as data: an error while it ran, an operation that is not supported yet, the diagnostic of the compiler, or a failure of the analysis. Missing when the page answered. The body and the header X-Rusterpret-Error say the same as text.","properties":{"version":{"type":"integer","description":"The prepared state of the page the error belongs to, as in `diagnostics`. Missing for `evaluate`."},"class":{"type":"string","enum":["diagnostic","unsupported","runtime","compiler"],"description":"The value of the header X-Rusterpret-Error: diagnostic (the page does not compile, status 500), unsupported (valid Rust outside the supported part, 501), runtime (the page failed while it ran, 500), compiler (the analysis failed or reached its limit, 503)."},"kind":{"type":"string","description":"What happened, also in the header X-Rusterpret-Error-Kind. For a panic the kind names the function of the standard library that raised it, not the text of the message: panic (panic!, assert!, unreachable! and every other way), overflow (arithmetic with overflow checks), division (division or remainder by zero), index (an index or a range outside a slice or a str), unwrap_none (Option::unwrap on None), expect_none (Option::expect on None), unwrap_err (unwrap or expect on a Result of the other variant). Limits of a request: stack (the limit of nested calls or of the stack), steps, memory, lock (a wait for a file lock that reached its limit). Ends: abort (the program aborted, among them a panic while another one unwinds), exit (the page called std::process::exit), access (a read or write outside the memory of the request). Borders: unsupported, outside (a file outside the served folder), hidden (a file the interface may not read). response (the page returned a status or a location a response cannot carry), internal (an error of the interpreter itself), and for a page that was not run: diagnostic, unsupported, compiler."},"status":{"type":"integer","description":"The HTTP status of the answer."},"message":{"type":"string","description":"The message without its place: for a panic the text native Rust prints after the line `panicked at`. For a diagnostic the message of the first error; all of them are in `diagnostics`. At most 4096 bytes of JSON, then cut, ending with the number of bytes left out."},"function":{"type":"string","description":"The function of the page or of a local library the error is blamed on."},"location":{"type":"object","description":"The place of the error: for a panic the place native Rust names, otherwise where the innermost function of the page or of a local library stood, when that is known. `file` is relative to the served folder; a file outside it is named with a placeholder as in `diagnostics`.","properties":{"file":{"type":"string"},"line":{"type":"integer","description":"From 1."},"column":{"type":"integer","description":"From 1."}},"required":["file","line","column"],"additionalProperties":false},"trace":{"type":"array","description":"The chain of calls when the error happened, the innermost first, without the functions of the standard library that raise a panic. A function of the page or of a local library comes with the place where it stood: the call it was in. A function of the standard library or of a dependency comes with its name only. At most 32 entries, a name of at most 256 bytes.","items":{"type":"object","properties":{"function":{"type":"string"},"file":{"type":"string"},"line":{"type":"integer"},"column":{"type":"integer"}},"required":["function"],"additionalProperties":false}},"truncated":{"type":"boolean","description":"True when `trace` leaves out calls: those beyond the innermost 32."},"omitted":{"type":"integer","description":"How many calls `trace` leaves out."}},"required":["class","kind","status","message","trace","truncated","omitted"],"additionalProperties":false}"#
     };
 }
 
@@ -940,6 +946,15 @@ struct Table {
 
 wire!(struct Table { cases, otherwise });
 
+#[derive(Clone, Copy, PartialEq)]
+struct Marker {
+    pc: u32,
+    line: u32,
+    column: u32,
+}
+
+wire!(struct Marker { pc, line, column });
+
 #[derive(Clone)]
 struct Function {
     name: String,
@@ -953,9 +968,11 @@ struct Function {
     landings: Vec<(u32, u32)>,
     variadic: bool,
     align: u32,
+    file: String,
+    sites: Vec<Marker>,
 }
 
-wire!(struct Function { name, local, frame, parameters, result, code, lists, tables, landings, variadic, align });
+wire!(struct Function { name, local, frame, parameters, result, code, lists, tables, landings, variadic, align, file, sites });
 
 impl Function {
     const ALIGN: u32 = 16;
@@ -965,6 +982,12 @@ impl Function {
     fn above(&self, end: usize) -> usize {
         let align = self.align as usize;
         (end + align - 1) & !(align - 1)
+    }
+
+    fn site(&self, pc: u32) -> Option<(u32, u32)> {
+        let before = self.sites.partition_point(|marker| marker.pc <= pc);
+        let marker = self.sites.get(before.checked_sub(1)?)?;
+        (marker.line > 0).then_some((marker.line, marker.column))
     }
 
     fn takes(&self, passed: usize) -> bool {
@@ -1292,13 +1315,147 @@ impl fmt::Display for Fault {
     }
 }
 
+struct Step {
+    function: String,
+    file: String,
+    line: u32,
+    column: u32,
+}
+
+#[derive(Default)]
+struct Trace {
+    steps: Vec<Step>,
+    omitted: usize,
+}
+
+impl Trace {
+    const DEPTH: usize = 32;
+    const NAME: usize = 256;
+    const PANIC: &'static str = "panic";
+    const CRATES: [&'static str; 2] = ["core::", "std::"];
+    const PASSED: [&'static str; 7] = [
+        "rt::panic_fmt::panic_impl",
+        "rt::panic_fmt",
+        "panicking::panic_fmt",
+        "panicking::panic",
+        "panicking::panic_display",
+        "panicking::panic_explicit",
+        "panicking::panic_str_2015",
+    ];
+    const WAYS: [(&'static str, &'static str); 18] = [
+        ("panicking::panic_const::panic_const_add_overflow", "overflow"),
+        ("panicking::panic_const::panic_const_sub_overflow", "overflow"),
+        ("panicking::panic_const::panic_const_mul_overflow", "overflow"),
+        ("panicking::panic_const::panic_const_div_overflow", "overflow"),
+        ("panicking::panic_const::panic_const_rem_overflow", "overflow"),
+        ("panicking::panic_const::panic_const_neg_overflow", "overflow"),
+        ("panicking::panic_const::panic_const_shr_overflow", "overflow"),
+        ("panicking::panic_const::panic_const_shl_overflow", "overflow"),
+        ("panicking::panic_const::panic_const_div_by_zero", "division"),
+        ("panicking::panic_const::panic_const_rem_by_zero", "division"),
+        ("panicking::panic_bounds_check", "index"),
+        ("slice::index::slice_index_fail", "index"),
+        ("str::slice_error_fail", "index"),
+        ("str::slice_error_fail_rt", "index"),
+        ("option::unwrap_failed", "unwrap_none"),
+        ("option::expect_failed", "expect_none"),
+        ("result::unwrap_failed", "unwrap_err"),
+        ("result::unwrap_failed::unwrap_failed_inner", "unwrap_err"),
+    ];
+
+    fn named(name: &str) -> String {
+        match name.len() > Self::NAME {
+            true => format!("{} ...", &name[..name.floor_char_boundary(Self::NAME)]),
+            false => name.to_owned(),
+        }
+    }
+
+    fn inner(function: &Function) -> Option<&str> {
+        let library = !function.local && function.file.is_empty();
+        let name = function.name.as_str();
+        let stripped = Self::CRATES.iter().find_map(|prefix| name.strip_prefix(prefix));
+        stripped.filter(|_| library)
+    }
+
+    fn passed(function: &Function) -> bool {
+        Self::inner(function).is_some_and(|name| Self::PASSED.contains(&name))
+    }
+
+    fn known(function: &Function) -> Option<&'static str> {
+        let name = Self::inner(function)?;
+        let found = Self::WAYS.iter().find(|(way, _)| *way == name);
+        found.map(|(_, kind)| *kind)
+    }
+
+    fn way<'f>(mut functions: impl Iterator<Item = &'f Function>) -> &'static str {
+        functions
+            .find(|function| !Self::passed(function))
+            .and_then(Self::known)
+            .unwrap_or(Self::PANIC)
+    }
+}
+
+struct Alarm {
+    function: String,
+    text: String,
+    kind: &'static str,
+    trace: Trace,
+}
+
 struct Failure {
     function: String,
     fault: Fault,
     printed: Vec<u8>,
+    kind: &'static str,
+    trace: Trace,
 }
 
 impl Failure {
+    const OPENING: &'static str = "panicked at ";
+
+    fn kind(fault: &Fault) -> &'static str {
+        match fault {
+            Fault::Steps(_) => "steps",
+            Fault::Depth(_) | Fault::Stack(_) => "stack",
+            Fault::Memory(_) => "memory",
+            Fault::Access(_) => "access",
+            Fault::Division => "division",
+            Fault::Panic(_) => Trace::PANIC,
+            Fault::Abort => "abort",
+            Fault::Unsupported(_) => "unsupported",
+            Fault::Internal(_) | Fault::Unwind => "internal",
+            Fault::Exit(_) => "exit",
+            Fault::Outside(_) => "outside",
+            Fault::Hidden(_) => "hidden",
+            Fault::Waited(_) => "lock",
+        }
+    }
+
+    fn parted(&self) -> Option<((&str, u32, u32), &str)> {
+        let Fault::Panic(text) = &self.fault else {
+            return None;
+        };
+        let (head, message) = text.strip_prefix(Self::OPENING)?.split_once(":\n")?;
+        let (rest, column) = head.rsplit_once(':')?;
+        let (file, line) = rest.rsplit_once(':')?;
+        Some(((file, line.parse().ok()?, column.parse().ok()?), message))
+    }
+
+    fn message(&self) -> String {
+        match self.parted() {
+            Some((_, message)) => message.to_owned(),
+            None => self.fault.to_string(),
+        }
+    }
+
+    fn place(&self) -> Option<(&str, u32, u32)> {
+        let stood = || {
+            let step = self.trace.steps.iter().find(|step| step.line > 0)?;
+            Some((step.file.as_str(), step.line, step.column))
+        };
+        self.parted().map(|(place, _)| place).or_else(stood)
+    }
+
     fn trouble(&self) -> Trouble {
         match self.fault {
             Fault::Unsupported(_) | Fault::Outside(_) | Fault::Hidden(_) => Trouble::Unsupported,
@@ -1314,6 +1471,116 @@ impl fmt::Display for Failure {
             "rusterpret: runtime error in `{}`: {}",
             self.function, self.fault
         )
+    }
+}
+
+struct Mistake {
+    trouble: Trouble,
+    kind: &'static str,
+    message: String,
+    function: String,
+    place: Option<(String, u32, u32)>,
+    trace: Trace,
+}
+
+impl Mistake {
+    const HEADER: &'static str = "X-Rusterpret-Error-Kind";
+    const RESPONSE: &'static str = "response";
+
+    fn failed(failure: Failure) -> Mistake {
+        Mistake {
+            trouble: failure.trouble(),
+            kind: failure.kind,
+            message: failure.message(),
+            place: failure
+                .place()
+                .map(|(file, line, column)| (file.to_owned(), line, column)),
+            function: failure.function,
+            trace: failure.trace,
+        }
+    }
+
+    fn answered(entry: &Entry, report: &str) -> Mistake {
+        Mistake {
+            trouble: Trouble::Runtime,
+            kind: Self::RESPONSE,
+            message: report.to_owned(),
+            function: entry.name.clone(),
+            place: None,
+            trace: Trace::default(),
+        }
+    }
+
+    fn rejected(trouble: Trouble, report: &str, notices: &Notices) -> Mistake {
+        let first = notices
+            .items
+            .iter()
+            .find(|notice| notice.level == "error")
+            .filter(|_| trouble == Trouble::Diagnostic);
+        Mistake {
+            trouble,
+            kind: trouble.name(),
+            message: first.map_or_else(|| report.to_owned(), |notice| notice.message.clone()),
+            function: String::new(),
+            place: first
+                .filter(|notice| !notice.file.is_empty())
+                .map(|notice| (notice.file.clone(), notice.line as u32, notice.column as u32)),
+            trace: Trace::default(),
+        }
+    }
+
+    fn json(
+        &self,
+        status: u16,
+        version: Option<u64>,
+        shown: &dyn Fn(&str) -> String,
+        placed: &dyn Fn(&str) -> String,
+    ) -> Json {
+        let spot = |file: &str, line: u32, column: u32| {
+            [
+                (String::from("file"), Json::text(placed(file))),
+                (String::from("line"), Json::whole(line)),
+                (String::from("column"), Json::whole(column)),
+            ]
+        };
+        let mut members = Vec::new();
+        if let Some(version) = version {
+            members.push((String::from("version"), Json::whole(version)));
+        }
+        members.extend([
+            (String::from("class"), Json::text(self.trouble.name())),
+            (String::from("kind"), Json::text(self.kind)),
+            (String::from("status"), Json::whole(status)),
+            (
+                String::from("message"),
+                Json::text(Notices::cut(shown(&self.message))),
+            ),
+        ]);
+        if !self.function.is_empty() {
+            members.push((
+                String::from("function"),
+                Json::text(Trace::named(&self.function)),
+            ));
+        }
+        if let Some((file, line, column)) = &self.place {
+            members.push((
+                String::from("location"),
+                Json::Object(spot(file, *line, *column).into()),
+            ));
+        }
+        let steps = self.trace.steps.iter().map(|step| {
+            let mut members = vec![(String::from("function"), Json::text(step.function.clone()))];
+            if step.line > 0 {
+                members.extend(spot(&step.file, step.line, step.column));
+            }
+            Json::Object(members)
+        });
+        members.extend([
+            (String::from("trace"), Json::List(steps.collect())),
+            (String::from("truncated"), Json::Flag(self.trace.omitted > 0)),
+            (String::from("omitted"), Json::whole(self.trace.omitted)),
+        ]);
+        Json::Object(members)
     }
 }
 
@@ -1344,6 +1611,7 @@ struct Frame {
     pc: u32,
     base: usize,
     dst: u32,
+    at: u32,
 }
 
 struct Heap {
@@ -3173,7 +3441,8 @@ struct Machine<'p> {
     printed: Vec<u8>,
     payload: u64,
     flights: Vec<u64>,
-    panic: Option<(String, String)>,
+    panic: Option<Alarm>,
+    stopped: Option<u32>,
     deferred: Vec<(u64, u64)>,
     keys: Vec<u64>,
     locks: Vec<u64>,
@@ -3260,6 +3529,7 @@ impl<'p> Machine<'p> {
             payload: 0,
             flights: Vec::new(),
             panic: None,
+            stopped: None,
             deferred: Vec::new(),
             keys: Vec::new(),
             locks: Vec::new(),
@@ -3268,13 +3538,18 @@ impl<'p> Machine<'p> {
             files,
         };
         let mut outcome = machine.open().and_then(|()| machine.answer(inputs));
-        let blamed = machine.panic.take().map(|(function, _)| function);
-        let mut culprit = match &outcome {
-            Ok(_) => None,
-            Err(Fault::Panic(_) | Fault::Abort) => {
-                Some(blamed.unwrap_or_else(|| machine.culprit()))
+        let alarm = machine.panic.take();
+        let stood = match (&outcome, alarm) {
+            (Ok(_), _) => None,
+            (Err(Fault::Panic(_)), Some(alarm)) => Some((alarm.function, alarm.kind, alarm.trace)),
+            (Err(Fault::Abort), Some(alarm)) => {
+                Some((alarm.function, Failure::kind(&Fault::Abort), alarm.trace))
             }
-            Err(_) => Some(machine.culprit()),
+            (Err(fault), _) => Some((machine.culprit(), Failure::kind(fault), machine.trace(0))),
+        };
+        let (mut culprit, mut kind, mut trace) = match stood {
+            Some((culprit, kind, trace)) => (Some(culprit), kind, trace),
+            None => (None, Trace::PANIC, Trace::default()),
         };
         if matches!(outcome, Err(Fault::Panic(_))) {
             let _ = machine.released();
@@ -3283,6 +3558,8 @@ impl<'p> Machine<'p> {
             && let (Err(fault), true) = (machine.part(), outcome.is_ok())
         {
             culprit = Some(machine.culprit());
+            kind = Failure::kind(&fault);
+            trace = machine.trace(0);
             outcome = Err(fault);
         }
         arenas.give(std::mem::take(&mut machine.memory), machine.deepest, start);
@@ -3296,6 +3573,8 @@ impl<'p> Machine<'p> {
                 function: culprit.unwrap_or_default(),
                 fault,
                 printed: machine.printed,
+                kind,
+                trace,
             }),
         }
     }
@@ -3360,6 +3639,31 @@ impl<'p> Machine<'p> {
                     .name
                     .starts_with(Self::HOOK)
             })
+    }
+
+    fn trace(&self, skipped: usize) -> Trace {
+        let program = self.program;
+        let innermost = self.frames.len().saturating_sub(1);
+        let step = |(index, frame): (usize, &Frame)| {
+            let function = program.function(frame.function);
+            let pc = match index == innermost {
+                true => self.stopped,
+                false => Some(frame.at),
+            };
+            let (line, column) = pc.and_then(|pc| function.site(pc)).unwrap_or((0, 0));
+            Step {
+                function: Trace::named(&function.name),
+                file: function.file.clone(),
+                line,
+                column,
+            }
+        };
+        let frames = self.frames.iter().enumerate().rev().skip(skipped);
+        Trace {
+            steps: frames.take(Trace::DEPTH).map(step).collect(),
+            omitted: (self.frames.len() - skipped.min(self.frames.len()))
+                .saturating_sub(Trace::DEPTH),
+        }
     }
 
     fn culprit(&self) -> String {
@@ -3490,7 +3794,7 @@ impl<'p> Machine<'p> {
         loop {
             self.frames.pop();
             let Some(frame) = self.frames.last_mut() else {
-                let text = self.panic.as_ref().map(|(_, text)| text.clone());
+                let text = self.panic.as_ref().map(|alarm| alarm.text.clone());
                 return Err(Fault::Panic(text.unwrap_or_else(|| {
                     String::from("a panic without a message left the page")
                 })));
@@ -3709,10 +4013,12 @@ impl<'p> Machine<'p> {
     #[inline(always)]
     fn enter(&mut self, function: u32, frame: u32, top: usize, dst: u32) -> Result<(), Fault> {
         if self.frames.len() >= self.limits.depth {
+            self.stopped = self.frames.last().map(|caller| caller.at);
             return Err(Fault::Depth(self.limits.depth));
         }
         let frame = frame as usize;
         if top + frame > self.heap.start {
+            self.stopped = self.frames.last().map(|caller| caller.at);
             return Err(Fault::Stack(self.limits.stack));
         }
         self.deepest = self.deepest.max(top + frame);
@@ -3721,6 +4027,7 @@ impl<'p> Machine<'p> {
             pc: 0,
             base: top,
             dst,
+            at: 0,
         });
         Ok(())
     }
@@ -4802,7 +5109,19 @@ impl<'p> Machine<'p> {
             }
             Host::Panic => {
                 let text = self.text(word(self, 0)?, word(self, 1)?)?;
-                self.panic = Some((self.culprit(), text));
+                let functions = self.frames.iter().rev();
+                let kind = Trace::way(functions.map(|frame| self.program.function(frame.function)));
+                let raising = |frame: &&Frame| {
+                    let function = self.program.function(frame.function);
+                    Trace::passed(function) || Trace::known(function).is_some()
+                };
+                let machinery = self.frames.iter().rev().take_while(raising).count();
+                self.panic = Some(Alarm {
+                    function: self.culprit(),
+                    text,
+                    kind,
+                    trace: self.trace(machinery),
+                });
                 Ok(())
             }
             Host::Unwind => {
@@ -4943,6 +5262,7 @@ impl<'p> Machine<'p> {
         loop {
             self.steps += 1;
             if self.steps > self.limits.steps {
+                self.stopped = Some(pc as u32);
                 return Err(Fault::Steps(self.limits.steps));
             }
             match function.code[pc] {
@@ -5255,6 +5575,7 @@ impl<'p> Machine<'p> {
                     let top = target.above(base + function.frame as usize);
                     let current = self.frames.len() - 1;
                     self.frames[current].pc = next;
+                    self.frames[current].at = pc as u32;
                     self.enter(callee, target.frame, top, dst)?;
                     for (source, (offset, size)) in function.lists[arguments as usize]
                         .iter()
@@ -5282,6 +5603,7 @@ impl<'p> Machine<'p> {
                     let top = target.above(base + function.frame as usize);
                     let current = self.frames.len() - 1;
                     self.frames[current].pc = next;
+                    self.frames[current].at = pc as u32;
                     self.enter(callee, target.frame, top, dst)?;
                     let passed = &function.lists[arguments as usize];
                     if !target.takes(passed.len()) {
@@ -5326,6 +5648,7 @@ impl<'p> Machine<'p> {
                     pc += 1;
                 }
                 Op::Trap { reason } => {
+                    self.stopped = Some(pc as u32);
                     return Err(Fault::Unsupported(program.reasons[reason as usize].clone()));
                 }
             }
@@ -6191,6 +6514,8 @@ impl<'tcx> Lowering<'tcx> {
                     landings: Vec::new(),
                     variadic: false,
                     align: Function::ALIGN,
+                    file: String::new(),
+                    sites: Vec::new(),
                 });
                 self.stock.indices.insert(key, index);
                 self.queue.push_back((instance, index));
@@ -6467,6 +6792,21 @@ impl<'tcx> Lowering<'tcx> {
             });
         }
         found.map(|definition| Instance::mono(tcx, definition))
+    }
+
+    fn spot(&self, span: Span) -> (String, u32, u32) {
+        let topmost = span.ctxt().outer_expn().expansion_cause().unwrap_or(span);
+        let caller = self.tcx.sess.source_map().lookup_char_pos(topmost.lo());
+        (
+            caller
+                .file
+                .name
+                .display(RemapPathScopeComponents::MACRO)
+                .to_string_lossy()
+                .into_owned(),
+            caller.line as u32,
+            caller.col_display as u32 + 1,
+        )
     }
 
     fn located(&mut self, span: Span) -> u64 {
@@ -6758,6 +7098,8 @@ impl<'tcx> Lowering<'tcx> {
             landings: Vec::new(),
             variadic: false,
             align: Function::ALIGN,
+            file: String::new(),
+            sites: Vec::new(),
         }
     }
 
@@ -6834,6 +7176,8 @@ impl<'tcx> Lowering<'tcx> {
             landings: Vec::new(),
             variadic: false,
             align: Function::ALIGN,
+            file: String::new(),
+            sites: Vec::new(),
         }
     }
 
@@ -6904,6 +7248,8 @@ impl<'tcx> Lowering<'tcx> {
             landings: Vec::new(),
             variadic: false,
             align: Function::ALIGN,
+            file: String::new(),
+            sites: Vec::new(),
         }
     }
 
@@ -7002,6 +7348,9 @@ struct Scope<'a, 'tcx> {
     landing: Option<u32>,
     landings: Vec<(u32, u32)>,
     fatal: Option<u32>,
+    traced: bool,
+    file: Option<String>,
+    sites: Vec<Marker>,
 }
 
 impl<'a, 'tcx> Scope<'a, 'tcx> {
@@ -7010,6 +7359,7 @@ impl<'a, 'tcx> Scope<'a, 'tcx> {
     fn lower(owner: &'a mut Lowering<'tcx>, instance: Instance<'tcx>, name: String) -> Function {
         let tcx = owner.tcx;
         let body = tcx.instance_mir(instance.def);
+        let owner_traces = owner.own(instance.def_id());
         let mut scope = Scope {
             owner,
             instance,
@@ -7028,6 +7378,9 @@ impl<'a, 'tcx> Scope<'a, 'tcx> {
             landing: None,
             landings: Vec::new(),
             fatal: None,
+            traced: owner_traces,
+            file: None,
+            sites: Vec::new(),
         };
         let mut sizes = Vec::new();
         let mut widest = None;
@@ -7059,9 +7412,11 @@ impl<'a, 'tcx> Scope<'a, 'tcx> {
             scope.bind(block.as_u32());
             for statement in &data.statements {
                 scope.top = scope.floor;
+                scope.mark(statement.source_info);
                 scope.statement(statement);
             }
             scope.top = scope.floor;
+            scope.mark(data.terminator().source_info);
             scope.terminator(data.terminator());
         }
         let mut parameters = Vec::new();
@@ -7142,6 +7497,37 @@ impl<'a, 'tcx> Scope<'a, 'tcx> {
             landings,
             variadic: false,
             align: self.widest.max(Function::ALIGN),
+            file: self.file.unwrap_or_default(),
+            sites: self.sites,
+        }
+    }
+
+    fn mark(&mut self, info: mir::SourceInfo) {
+        if !self.traced {
+            return;
+        }
+        let mut info = info;
+        loop {
+            let scope = &self.body.source_scopes[info.scope];
+            if let Some((_, site)) = scope.inlined {
+                info.span = site;
+            }
+            match scope.inlined_parent_scope {
+                Some(parent) => info.scope = parent,
+                None => break,
+            }
+        }
+        let (file, line, column) = self.owner.spot(info.span);
+        let home = self.file.get_or_insert_with(|| file.clone());
+        let (line, column) = match *home == file {
+            true => (line, column),
+            false => (0, 0),
+        };
+        let pc = self.code.len() as u32;
+        match self.sites.last_mut() {
+            Some(last) if (last.line, last.column) == (line, column) => {}
+            Some(last) if last.pc == pc => (last.line, last.column) = (line, column),
+            _ => self.sites.push(Marker { pc, line, column }),
         }
     }
 
@@ -16136,6 +16522,7 @@ struct Response {
     headers: Vec<(&'static str, String)>,
     printed: Vec<u8>,
     notices: Option<Box<(Option<u64>, Arc<Notices>)>>,
+    mistake: Option<Box<Mistake>>,
 }
 
 impl Response {
@@ -16156,6 +16543,7 @@ impl Response {
             headers: Vec::new(),
             printed: Vec::new(),
             notices: None,
+            mistake: None,
         }
     }
 
@@ -16168,6 +16556,7 @@ impl Response {
             headers: Vec::new(),
             printed: Vec::new(),
             notices: None,
+            mistake: None,
         }
     }
 
@@ -16197,6 +16586,7 @@ impl Response {
             headers: Vec::new(),
             printed: Vec::new(),
             notices: None,
+            mistake: None,
         }
     }
 
@@ -16217,6 +16607,12 @@ impl Response {
         self.headers
             .iter()
             .filter(|(name, _)| *name != Self::POLICY)
+    }
+
+    fn mistaken(mut self, mistake: Mistake) -> Response {
+        self = self.header(Mistake::HEADER, mistake.kind);
+        self.mistake = Some(Box::new(mistake));
+        self
     }
 
     fn noticed(mut self, version: Option<u64>, notices: Arc<Notices>) -> Response {
@@ -16652,7 +17048,7 @@ impl Fuzz {
     pub fn message(data: &[u8]) {
         let server = Self::server();
         let base = server.site.root.parent().expect("folder of the fuzz site");
-        let before = server.journal.lines(None, 0).0;
+        let before = server.journal.told(None, 0).0;
         if let Some((reply, error)) = std::str::from_utf8(data)
             .ok()
             .and_then(|text| Mcp { desk: server }.line(text))
@@ -16718,10 +17114,10 @@ impl Fuzz {
                 "{data:?} changed the entries of the folder {folder:?} outside the site"
             );
         }
-        let (_, lines) = server.journal.lines(Some(before), Journal::KEPT);
+        let (_, lines) = server.journal.told(Some(before), Journal::KEPT);
         let changed = lines
             .iter()
-            .any(|(_, line)| Self::CHANGES.iter().any(|change| line.starts_with(change)));
+            .any(|(_, line, _)| Self::CHANGES.iter().any(|change| line.starts_with(change)));
         if changed {
             fs::remove_dir_all(&server.site.root).expect("the fuzz site is removed");
             Self::lay(base, "site/");
@@ -17189,6 +17585,8 @@ struct Kept {
     last: u64,
     marks: VecDeque<(u64, usize)>,
     text: VecDeque<u8>,
+    tags: VecDeque<(u64, String)>,
+    tagged: usize,
 }
 
 impl Default for Kept {
@@ -17197,6 +17595,8 @@ impl Default for Kept {
             last: 0,
             marks: VecDeque::with_capacity(Journal::KEPT),
             text: VecDeque::with_capacity(Journal::ROOM),
+            tags: VecDeque::new(),
+            tagged: 0,
         }
     }
 }
@@ -17212,6 +17612,23 @@ impl Kept {
         }
         self.text.extend(line.bytes());
         self.marks.push_back((self.last, line.len()));
+    }
+
+    fn tag(&mut self, tag: String) {
+        self.tagged += tag.len();
+        self.tags.push_back((self.last, tag));
+        let oldest = self.marks.front().map_or(self.last, |(number, _)| *number);
+        while let Some((number, tag)) = self.tags.front()
+            && (*number < oldest || self.tagged > Journal::ROOM)
+        {
+            self.tagged -= tag.len();
+            self.tags.pop_front();
+        }
+    }
+
+    fn tagged(&self, number: u64) -> Option<&str> {
+        let found = self.tags.binary_search_by_key(&number, |(known, _)| *known);
+        found.ok().map(|at| self.tags[at].1.as_str())
     }
 
     fn lines(&self, after: Option<u64>, most: usize) -> Vec<(u64, String)> {
@@ -17265,6 +17682,15 @@ impl Journal {
         self.keep(bytes);
     }
 
+    fn tagged(&self, text: String, tag: Option<Json>) {
+        self.aloud(text.as_bytes());
+        let mut kept = self.kept.lock().unwrap_or_else(PoisonError::into_inner);
+        Self::stored(&mut kept, text.as_bytes());
+        if let Some(tag) = tag {
+            kept.tag(tag.render());
+        }
+    }
+
     fn parted(&self, shown: &str, kept: &str) {
         self.aloud(shown.as_bytes());
         self.keep(kept.as_bytes());
@@ -17292,6 +17718,10 @@ impl Journal {
 
     fn keep(&self, bytes: &[u8]) {
         let mut kept = self.kept.lock().unwrap_or_else(PoisonError::into_inner);
+        Self::stored(&mut kept, bytes);
+    }
+
+    fn stored(kept: &mut Kept, bytes: &[u8]) {
         for line in String::from_utf8_lossy(bytes).lines() {
             if line.len() > Self::WIDTH {
                 kept.push(&format!(
@@ -17305,9 +17735,13 @@ impl Journal {
         }
     }
 
-    fn lines(&self, after: Option<u64>, most: usize) -> (u64, Vec<(u64, String)>) {
+    fn told(&self, after: Option<u64>, most: usize) -> (u64, Vec<(u64, String, Option<Json>)>) {
         let kept = self.kept.lock().unwrap_or_else(PoisonError::into_inner);
-        (kept.last, kept.lines(after, most))
+        let lines = kept.lines(after, most).into_iter().map(|(number, text)| {
+            let tag = kept.tagged(number).and_then(Json::parse);
+            (number, text, tag)
+        });
+        (kept.last, lines.collect())
     }
 }
 
@@ -17579,6 +18013,8 @@ impl Control<'_> {
     const ANSWER: &'static str = concat!(
         r#"{"type":"object","properties":{"status":{"type":"integer","description":"The HTTP status a browser gets."},"content_type":{"type":"string"},"headers":{"type":"object","additionalProperties":{"type":"string"}},"body":{"type":"string"},"encoding":{"type":"string","enum":["utf-8","base64"],"description":"How `body` is written: as text, or in base64 when it is not plain text."},"bytes":{"type":"integer","description":"Length of the whole body."},"truncated":{"type":"boolean","description":"True when `body` holds only the beginning."},"printed":{"type":"string","description":"What the page wrote to standard output and standard error, at most the first 1048576 bytes of it."},"printed_bytes":{"type":"integer","description":"Length of everything the page wrote."},"#,
         diagnostics_schema!(),
+        ",",
+        error_schema!(),
         r#"},"required":["status","content_type","headers","body","encoding","bytes","truncated","printed","printed_bytes"],"additionalProperties":false}"#
     );
     const OPERATIONS: [Operation; 11] = [
@@ -17612,6 +18048,8 @@ impl Control<'_> {
             output: concat!(
                 r#"{"type":"object","properties":{"page":{"type":"string"},"kind":{"type":"string","enum":["program","file","moved"]},"file":{"type":"string"},"content_type":{"type":"string"},"bytes":{"type":"integer"},"location":{"type":"string","description":"Where a moved address leads."},"version":{"type":"integer","description":"Counts the preparations of this page."},"prepared":{"type":"string","description":"Whether this call prepared the page or found it prepared."},"hides":{"type":"string","description":"A file next to the program that the program answers for."},"sources":{"type":"array","items":{"type":"object","properties":{"file":{"type":"string"},"found":{"type":"boolean"}},"required":["file","found"],"additionalProperties":false}},"state":{"type":"string","description":"ready, or the kind of trouble that keeps the page from running."},"parameters":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"type":{"type":"string"},"example":{"type":"string"}},"required":["name","type","example"],"additionalProperties":false}},"returns":{"type":"string","enum":["integer","text","response"]},"form":{"type":"object","description":"The entry point `post`, which answers a form sent with POST.","properties":{"parameters":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"type":{"type":"string"},"example":{"type":"string"}},"required":["name","type","example"],"additionalProperties":false}},"returns":{"type":"string","enum":["integer","text","response"]}},"required":["parameters","returns"],"additionalProperties":false},"library_functions":{"type":"object","properties":{"kept":{"type":"integer"},"translated":{"type":"integer"}},"required":["kept","translated"],"additionalProperties":false},"dependencies":{"type":"object","description":"The dependencies of the project from Cargo.toml.","properties":{"state":{"type":"string","description":"none without a Cargo.toml, preparing, ready, or the kind of trouble that keeps them from being prepared."},"packages":{"type":"array","items":{"type":"string"}},"libraries":{"type":"array","description":"The local libraries of the project, each with its crate name, its folder, the arguments of the compiler that cargo planned for it and the local libraries it uses.","items":{"type":"object","properties":{"name":{"type":"string"},"path":{"type":"string"},"arguments":{"type":"array","items":{"type":"string"}},"uses":{"type":"array","items":{"type":"string"}}},"required":["name","path","arguments","uses"],"additionalProperties":false}},"page":{"type":"array","description":"The settings of the compiler that the page takes from the unit of its package in cargo's plan.","items":{"type":"string"}},"written":{"type":"array","description":"Files of the project that Rusterpret wrote while it prepared the dependencies, as cargo run does: Cargo.lock when it did not fit Cargo.toml.","items":{"type":"string"}},"report":{"type":"string"}},"required":["state","packages","libraries","page"],"additionalProperties":false},"report":{"type":"string","description":"The diagnostic of the compiler or the reason the page cannot run."},"#,
                 diagnostics_schema!(),
+                ",",
+                error_schema!(),
                 r#"},"required":["page","kind"],"additionalProperties":false}"#
             ),
             changes: false,
@@ -17689,7 +18127,11 @@ impl Control<'_> {
             title: "Read the server log",
             summary: "Lines of the server log: preparations, requests, and what pages printed. Without `after` the newest lines, with `after` the lines that follow that line number. `last` is the number of the newest line.",
             input: r#"{"type":"object","properties":{"after":{"type":"integer","description":"Return only lines with a larger number."},"limit":{"type":"integer","description":"At most this many lines, 200 by default, 1000 at most."}},"additionalProperties":false}"#,
-            output: r#"{"type":"object","properties":{"last":{"type":"integer","description":"Number of the newest line the server has written."},"lines":{"type":"array","items":{"type":"object","properties":{"number":{"type":"integer"},"text":{"type":"string"}},"required":["number","text"],"additionalProperties":false}}},"required":["last","lines"],"additionalProperties":false}"#,
+            output: concat!(
+                r#"{"type":"object","properties":{"last":{"type":"integer","description":"Number of the newest line the server has written."},"lines":{"type":"array","items":{"type":"object","properties":{"number":{"type":"integer"},"text":{"type":"string"},"#,
+                error_schema!(),
+                r#"},"required":["number","text"],"additionalProperties":false}}},"required":["last","lines"],"additionalProperties":false}"#
+            ),
             changes: false,
             runs: false,
         },
@@ -18030,10 +18472,17 @@ impl Control<'_> {
                     ),
                 ]);
             }
-            Outcome::Rejected(trouble, report) => members.extend([
-                (String::from("state"), Json::text(trouble.name())),
-                (String::from("report"), Json::text(report.clone())),
-            ]),
+            Outcome::Rejected(trouble, report) => {
+                let mistake = Mistake::rejected(*trouble, report, &prepared.notices);
+                members.extend([
+                    (String::from("state"), Json::text(trouble.name())),
+                    (String::from("report"), Json::text(report.clone())),
+                    (
+                        String::from("error"),
+                        self.told_of(&mistake, trouble.status(), Some(prepared.version)),
+                    ),
+                ]);
+            }
         }
         members.push((
             String::from("diagnostics"),
@@ -18080,6 +18529,7 @@ impl Control<'_> {
     }
 
     fn shown(&self, mut response: Response) -> Result<Json, Refusal> {
+        let error = self.mistake(&response);
         let (body, bytes) = match response.stream.take() {
             Some((file, length)) => {
                 let mut body = Vec::new();
@@ -18132,7 +18582,34 @@ impl Control<'_> {
                 self.diagnostics(*version, notices),
             ));
         }
+        answer.extend(error.map(|error| (String::from("error"), error)));
         Ok(Json::Object(answer))
+    }
+
+    fn mistake(&self, response: &Response) -> Option<Json> {
+        let mistake = response.mistake.as_deref()?;
+        let version = response.notices.as_deref().and_then(|(version, _)| *version);
+        Some(self.told_of(mistake, response.status, version))
+    }
+
+    fn told_of(&self, mistake: &Mistake, status: Status, version: Option<u64>) -> Json {
+        let (shown, placed) = (
+            |text: &str| self.hidden(text),
+            |file: &str| self.sited(file),
+        );
+        mistake.json(status.number(), version, &shown, &placed)
+    }
+
+    fn sited(&self, file: &str) -> String {
+        let path = Path::new(file);
+        let inside = path.is_relative()
+            && path
+                .components()
+                .all(|part| matches!(part, std::path::Component::Normal(_)));
+        match inside || file.starts_with('<') {
+            true => file.to_owned(),
+            false => self.placed(file),
+        }
     }
 
     fn diagnostics(&self, version: Option<u64>, notices: &Notices) -> Json {
@@ -18222,15 +18699,20 @@ impl Control<'_> {
         let response = match &outcome {
             _ if request.body.len() > Request::FORM_LIMIT => Request::large(Request::FORM_LIMIT),
             Outcome::Ready(program) => server.execute(program, request),
-            Outcome::Rejected(trouble, report) => trouble.response(report.clone()),
+            Outcome::Rejected(trouble, report) => trouble
+                .response(report.clone())
+                .mistaken(Mistake::rejected(*trouble, report, &notices)),
         }
         .noticed(None, Arc::new(notices));
         server.journal.print(&response.printed);
-        server.journal.note(format!(
-            "evaluated {name} in {} ms -> {}",
-            started.elapsed().as_millis(),
-            response.summary()
-        ));
+        server.journal.tagged(
+            format!(
+                "evaluated {name} in {} ms -> {}",
+                started.elapsed().as_millis(),
+                response.summary()
+            ),
+            self.mistake(&response),
+        );
         self.shown(response)
     }
 
@@ -18472,11 +18954,16 @@ impl Control<'_> {
 
     fn log(&self, after: Option<u64>, limit: u64) -> Json {
         let most = usize::try_from(limit.min(1_000)).unwrap_or(1_000);
-        let (last, lines) = self.server.journal.lines(after, most);
+        let (last, lines) = self.server.journal.told(after, most);
         let lines = lines
             .into_iter()
-            .map(|(number, text)| {
-                Json::object([("number", Json::whole(number)), ("text", Json::text(text))])
+            .map(|(number, text, tag)| {
+                let mut members = vec![
+                    (String::from("number"), Json::whole(number)),
+                    (String::from("text"), Json::text(text)),
+                ];
+                members.extend(tag.map(|tag| (String::from("error"), tag)));
+                Json::Object(members)
             })
             .collect();
         Json::object([("last", Json::whole(last)), ("lines", Json::List(lines))])
@@ -19607,8 +20094,10 @@ impl Server {
 
     fn noted(&self, request: &Request, response: Response) -> Response {
         self.journal.print(&response.printed);
-        self.journal
-            .note(format!("{} -> {}", request.summary(), response.summary()));
+        self.journal.tagged(
+            format!("{} -> {}", request.summary(), response.summary()),
+            Control { server: self }.mistake(&response),
+        );
         response
     }
 
@@ -19732,7 +20221,9 @@ impl Server {
         };
         let response = match &prepared.outcome {
             Outcome::Ready(program) => self.execute(program, request),
-            Outcome::Rejected(trouble, report) => trouble.response(report.clone()),
+            Outcome::Rejected(trouble, report) => trouble
+                .response(report.clone())
+                .mistaken(Mistake::rejected(*trouble, report, &prepared.notices)),
         };
         let response = response
             .noticed(Some(prepared.version), Arc::clone(&prepared.notices))
@@ -19813,8 +20304,10 @@ impl Server {
                         status,
                         location,
                         body,
-                    } => Self::page(entry, status, location, body)
-                        .unwrap_or_else(|report| Trouble::Runtime.response(report)),
+                    } => Self::page(entry, status, location, body).unwrap_or_else(|report| {
+                        let mistake = Mistake::answered(entry, &report);
+                        Trouble::Runtime.response(report).mistaken(mistake)
+                    }),
                 };
                 response
                     .header("X-Rusterpret-Steps", run.steps.to_string())
@@ -19823,7 +20316,8 @@ impl Server {
             Err(failure) => failure
                 .trouble()
                 .response(failure.to_string())
-                .printing(&failure.printed),
+                .printing(&failure.printed)
+                .mistaken(Mistake::failed(failure)),
         }
     }
 }
@@ -20231,12 +20725,13 @@ impl Playground {
     const LONGEST: u64 = 86_400;
     const SHOWN: usize = 4;
     const NAME: usize = 200;
-    const PASSED: [&'static str; 7] = [
+    const PASSED: [&'static str; 8] = [
         "Location",
         "Allow",
         "X-Rusterpret-Version",
         "X-Rusterpret-Prepared",
         "X-Rusterpret-Error",
+        "X-Rusterpret-Error-Kind",
         "X-Rusterpret-Steps",
         "X-Rusterpret-Hidden",
     ];
