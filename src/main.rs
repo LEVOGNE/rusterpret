@@ -12188,6 +12188,19 @@ struct Running {
     process: Option<ChildStdin>,
 }
 
+#[derive(Default, Clone)]
+struct Noticed {
+    held: Vec<PathBuf>,
+    shunned: Vec<PathBuf>,
+    listed: Vec<PathBuf>,
+}
+
+impl Noticed {
+    fn none(&self) -> bool {
+        self.held.is_empty() && self.shunned.is_empty() && self.listed.is_empty()
+    }
+}
+
 struct Inputs {
     manifest: Vec<u8>,
     lock: Option<Vec<u8>>,
@@ -12499,6 +12512,7 @@ impl Graph {
     const OUTSIDE: &'static str = "a path dependency leads outside the served folder";
     const DOTTED: &'static str = "a local library lies below a name that starts with a dot, which the interface for programs does not reach";
     const LINKED: &'static str = "a local library reached through a link is not supported yet";
+    const RENAMED: &'static str = "a manifest names a local library by a name that is not the name its folder has in the file system, in upper and lower case or in the form of a letter, which is not supported yet. Write the name as the folder has it";
     const LIBRARIES: [&'static str; 5] = ["lib", "rlib", "dylib", "cdylib", "staticlib"];
     const UNPLACED: &'static str =
         "the library target of the page's package must lie inside its folder";
@@ -12511,11 +12525,15 @@ impl Graph {
     const ANONYMOUS: &'static str = "a local library";
     const VIRTUAL: &'static str = "Cargo.toml has no [package], and a workspace without a package at its root is not supported yet";
     const ASIDE: &'static str = "Cargo.toml names default-members without the package at its root, so cargo run and cargo build in this folder do not take the page. Add \".\" to default-members, or leave default-members out; natively the page is reached with cargo run -p";
-    const RIVAL: &'static str = "Cargo.toml names a default member with a binary beside the package at its root, so cargo run in this folder cannot tell which binary to run. Take that member out of default-members; natively the page is reached with cargo run -p";
+    const RIVAL: &'static str = "Cargo.toml names default-members beside the package at its root, so cargo run in this folder builds them as well, unites their features with those of the page, and cannot tell which binary to run when one of them has a binary. Leave only \".\" in default-members, or leave default-members out; natively the page alone is reached with cargo run -p";
     const DEEP: &'static str = "Cargo.toml names members of the workspace by a pattern with `**`, which is not supported yet. Name the folders by a pattern for one level, as in crates/*";
     const MANY: &'static str = "a pattern for the members of the workspace meets more than 256 folders, or folders with more than 4096 entries are read for it, which is more than this version takes";
+    const LONG: &'static str = "a pattern for the members of the workspace has a part of more than 255 characters or with more than 16 `*`, which is more than this version takes";
+    const LONGEST: usize = 255;
+    const STARS: usize = 16;
     const MOST: usize = 256;
     const READ: usize = 4096;
+    const FIXED: &'static str = "Cargo.toml names a member of the workspace by an absolute path, which is not supported yet. Name it by a path relative to Cargo.toml";
     const BEYOND: &'static str =
         "a manifest names a workspace or a member outside the served folder";
     const PATCHED: &'static str =
@@ -12551,39 +12569,78 @@ impl Graph {
             .any(|part| part.as_encoded_bytes().starts_with(b"."))
     }
 
+    fn tidy(named: &str) -> String {
+        let mut parts: Vec<&str> = Vec::new();
+        for part in named.split('/') {
+            match part {
+                "" | "." => {}
+                ".." if parts.last().is_some_and(|last| *last != "..") => {
+                    parts.pop();
+                }
+                part => parts.push(part),
+            }
+        }
+        match named.starts_with('/') {
+            true => format!("/{}", parts.join("/")),
+            false => parts.join("/"),
+        }
+    }
+
     fn wild(pattern: &str) -> bool {
         pattern.contains(['*', '?', '['])
     }
 
     fn fits(pattern: &[char], name: &[char]) -> bool {
-        match pattern.split_first() {
-            None => name.is_empty(),
-            Some(('*', rest)) => (0..=name.len()).any(|skipped| Self::fits(rest, &name[skipped..])),
-            Some(('?', rest)) => !name.is_empty() && Self::fits(rest, &name[1..]),
-            Some(('[', rest)) => {
-                let Some((sign, left)) = name.split_first() else {
-                    return false;
-                };
+        let (mut at, mut on) = (0, 0);
+        let mut star: Option<(usize, usize)> = None;
+        loop {
+            let step = match pattern.get(at) {
+                Some('*') => {
+                    star = Some((at + 1, on));
+                    at += 1;
+                    continue;
+                }
+                None if on == name.len() => return true,
+                Some(_) if on < name.len() => Self::met(&pattern[at..], name[on]),
+                _ => None,
+            };
+            match (step, star) {
+                (Some(used), _) => {
+                    at += used;
+                    on += 1;
+                }
+                (None, Some((after, held))) if held < name.len() => {
+                    star = Some((after, held + 1));
+                    at = after;
+                    on = held + 1;
+                }
+                _ => return false,
+            }
+        }
+    }
+
+    fn met(pattern: &[char], sign: char) -> Option<usize> {
+        match pattern.split_first()? {
+            ('?', _) => Some(1),
+            ('[', rest) => {
                 let negated = rest.first() == Some(&'!');
                 let set = &rest[usize::from(negated)..];
-                let Some(end) = set.iter().skip(1).position(|found| *found == ']') else {
-                    return false;
-                };
-                let (set, after) = (&set[..end + 1], &set[end + 2..]);
+                let end = set.iter().skip(1).position(|found| *found == ']')?;
+                let set = &set[..end + 1];
                 let mut held = false;
                 let mut at = 0;
                 while at < set.len() {
                     if at + 2 < set.len() && set[at + 1] == '-' {
-                        held |= (set[at]..=set[at + 2]).contains(sign);
+                        held |= (set[at]..=set[at + 2]).contains(&sign);
                         at += 3;
                     } else {
-                        held |= set[at] == *sign;
+                        held |= set[at] == sign;
                         at += 1;
                     }
                 }
-                held != negated && Self::fits(after, left)
+                (held != negated).then_some(usize::from(negated) + end + 3)
             }
-            Some((sign, rest)) => name.first() == Some(sign) && Self::fits(rest, &name[1..]),
+            (found, _) => (*found == sign).then_some(1),
         }
     }
 
@@ -12598,6 +12655,10 @@ impl Graph {
         for part in pattern.split('/').filter(|part| !part.is_empty()) {
             if part.contains("**") {
                 return Err(String::from(Self::DEEP));
+            }
+            let stars = part.chars().filter(|sign| *sign == '*').count();
+            if part.chars().count() > Self::LONGEST || stars > Self::STARS {
+                return Err(String::from(Self::LONG));
             }
             if !Self::wild(part) {
                 reached.iter_mut().for_each(|folder| folder.push(part));
@@ -12645,17 +12706,15 @@ impl Graph {
         bare && Self::dotted(real, grounds)
     }
 
-    fn linked(path: &Path, root: &Path) -> bool {
-        let (Ok(lexical), Ok(base)) = (Snapshot::plain(path), Snapshot::plain(root)) else {
-            return false;
-        };
-        let (Ok(real), Ok(ground)) = (fs::canonicalize(path), fs::canonicalize(root)) else {
-            return false;
-        };
-        match (lexical.strip_prefix(&base), real.strip_prefix(&ground)) {
-            (Ok(written), Ok(resolved)) => written != resolved,
-            _ => false,
-        }
+    fn linked(path: &Path, root: &Path) -> Option<&'static str> {
+        let (lexical, base) = (Snapshot::plain(path).ok()?, Snapshot::plain(root).ok()?);
+        let (real, ground) = (fs::canonicalize(path).ok()?, fs::canonicalize(root).ok()?);
+        let written = lexical.strip_prefix(&base).ok()?;
+        let resolved = real.strip_prefix(&ground).ok()?;
+        (written != resolved).then(|| match Crates::strayed(&ground, written) {
+            Some(_) => Self::LINKED,
+            None => Self::RENAMED,
+        })
     }
 
     fn plain(path: &Path) -> bool {
@@ -12765,16 +12824,8 @@ impl Graph {
         if !defaults.iter().any(|member| member == top) {
             return Some(String::from(Self::ASIDE));
         }
-        let rival = Self::items(Some(metadata), "packages")
-            .iter()
-            .filter(|package| {
-                let id = Self::text(package.get("id"));
-                id != top && defaults.contains(&id)
-            })
-            .flat_map(|package| Self::items(Some(package), "targets"))
-            .flat_map(|target| Self::items(Some(target), "kind"))
-            .any(|kind| kind.as_text() == Some("bin"));
-        rival.then(|| String::from(Self::RIVAL))
+        let beside = defaults.iter().any(|member| member != top);
+        beside.then(|| String::from(Self::RIVAL))
     }
 
     fn read(metadata: &Json, root: &Path, served: &Path, bare: bool) -> Result<Graph, Vec<String>> {
@@ -12887,10 +12938,10 @@ impl Graph {
                     .flat_map(|other| Self::items(Some(other), "dependencies"))
                     .filter_map(|dependency| dependency.get("path").and_then(Json::as_text))
                     .filter(|path| real(Path::new(path)) == real(&place))
-                    .any(|path| Self::linked(Path::new(path), root))
+                    .find_map(|path| Self::linked(Path::new(path), root))
             };
-            if local && (Self::linked(&place, root) || declared()) {
-                say(String::from(Self::LINKED));
+            if local && let Some(finding) = Self::linked(&place, root).or_else(declared) {
+                say(String::from(finding));
                 continue;
             }
             let title = match local && bare {
@@ -13018,7 +13069,7 @@ struct Crates {
     above: Vec<PathBuf>,
     limit: Duration,
     owned: Mutex<Vec<PathBuf>>,
-    noticed: Mutex<Vec<PathBuf>>,
+    noticed: Mutex<Noticed>,
     unwrapped: Mutex<bool>,
     plain: Arc<Built>,
     yard: Mutex<Yard>,
@@ -13249,6 +13300,51 @@ impl Crates {
         (sort, bytes)
     }
 
+    fn named(folder: &Path, hasher: &mut DefaultHasher) {
+        let Ok(entries) = fs::read_dir(folder) else {
+            hasher.write_u8(Self::MISSING);
+            return;
+        };
+        let mut names: Vec<std::ffi::OsString> = entries
+            .flatten()
+            .take(Graph::READ + 1)
+            .map(|entry| entry.file_name())
+            .collect();
+        names.sort();
+        names.hash(hasher);
+    }
+
+    fn unfollowed(ground: &Path, path: &Path, hasher: &mut DefaultHasher) {
+        use std::os::unix::fs::PermissionsExt;
+        let mut reached = ground.to_path_buf();
+        for part in path.strip_prefix(ground).unwrap_or(path) {
+            reached.push(part);
+            match fs::symlink_metadata(&reached) {
+                Ok(found) if found.is_symlink() => {
+                    hasher.write_u8(Self::LINK);
+                    fs::read_link(&reached).ok().hash(hasher);
+                    return;
+                }
+                Ok(found) if found.is_dir() => hasher.write_u8(Self::FOLDER),
+                Ok(found) => {
+                    hasher.write_u8(match found.is_file() {
+                        true => Self::FILE,
+                        false => Self::SPECIAL,
+                    });
+                    hasher.write_u64(found.len());
+                    hasher.write_u32(found.permissions().mode());
+                    found.modified().ok().hash(hasher);
+                    return;
+                }
+                Err(error) => {
+                    hasher.write_u8(Self::MISSING);
+                    hasher.write_i32(error.raw_os_error().unwrap_or(0));
+                    return;
+                }
+            }
+        }
+    }
+
     fn bounded(path: &Path) -> io::Result<Vec<u8>> {
         let mut bytes = Vec::new();
         fs::File::open(path)?
@@ -13406,9 +13502,25 @@ impl Crates {
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .clone();
+        let Noticed {
+            held: noticed,
+            shunned,
+            listed,
+        } = noticed;
         for path in noticed.iter().filter(|path| path.ends_with(Self::MANIFEST)) {
             path.hash(&mut hasher);
             Self::sorted(path, &mut hasher);
+        }
+        if !shunned.is_empty() {
+            let ground = fs::canonicalize(root).unwrap_or_else(|_| root.clone());
+            for path in &shunned {
+                path.hash(&mut hasher);
+                Self::unfollowed(&ground, path, &mut hasher);
+            }
+        }
+        for path in &listed {
+            path.hash(&mut hasher);
+            Self::named(path, &mut hasher);
         }
         let stated = noticed
             .iter()
@@ -14348,12 +14460,23 @@ impl Crates {
     ) -> io::Result<bool> {
         let file = named.join(Self::MANIFEST);
         let real = ground.join(&file);
-        let plain = Files::stat(ground, &real).is_ok_and(|found| found.is_file());
+        let found = Files::stat(ground, &real)
+            .ok()
+            .filter(fs::Metadata::is_file);
         let mut bytes = Vec::new();
-        let read = plain
+        let read = found.is_some()
             && Files::bound(ground, &real)
-                .and_then(|mut opened| opened.read_to_end(&mut bytes))
+                .and_then(|opened| opened.take(Self::LARGEST + 1).read_to_end(&mut bytes))
                 .is_ok();
+        let heavy = found.is_some_and(|found| found.len() > Self::LARGEST)
+            || bytes.len() as u64 > Self::LARGEST;
+        if heavy {
+            findings.push(format!(
+                "the Cargo.toml of a path dependency is larger than {} MiB, the most Rusterpret reads of a file of cargo",
+                Self::LARGEST / 1024 / 1024
+            ));
+            return Ok(false);
+        }
         if !read {
             if Self::special(&real) && Self::strayed(ground, &file).is_none() {
                 findings.push(String::from(
@@ -14371,14 +14494,8 @@ impl Crates {
         Ok(true)
     }
 
-    fn traced(
-        &self,
-        root: &Path,
-        place: &Path,
-        inputs: &Inputs,
-        serial: u64,
-    ) -> (Trail, Vec<PathBuf>) {
-        let mut noticed = Vec::new();
+    fn traced(&self, root: &Path, place: &Path, inputs: &Inputs, serial: u64) -> (Trail, Noticed) {
+        let mut noticed = Noticed::default();
         let traced = self.followed(root, place, inputs, serial, &mut noticed);
         (traced, noticed)
     }
@@ -14389,7 +14506,7 @@ impl Crates {
         place: &Path,
         inputs: &Inputs,
         serial: u64,
-        noticed: &mut Vec<PathBuf>,
+        noticed: &mut Noticed,
     ) -> Trail {
         let shown = root.join(Self::MANIFEST).display().to_string();
         let unwritten = |error: io::Error| {
@@ -14416,14 +14533,32 @@ impl Crates {
         let mut findings: Vec<String> = Vec::new();
         let mut ways: [Vec<PathBuf>; 2] = [Vec::new(), Vec::new()];
         let mut hollow: Vec<(PathBuf, bool)> = Vec::new();
+        let mut shut = false;
         let grounds = (ground.clone(), ground.clone());
-        let members = Manifest::listed(&inputs.manifest, &["workspace", "members"]);
-        let excluded = Manifest::listed(&inputs.manifest, &["workspace", "exclude"]);
+        let tidy = |named: Vec<String>| -> Vec<String> {
+            named.iter().map(|named| Graph::tidy(named)).collect()
+        };
+        let members = tidy(Manifest::listed(
+            &inputs.manifest,
+            &["workspace", "members"],
+        ));
+        let excluded = tidy(Manifest::listed(
+            &inputs.manifest,
+            &["workspace", "exclude"],
+        ));
         let left = |folder: &Path| {
             excluded.iter().any(|named| folder.starts_with(named))
                 && !members.iter().any(|named| folder.starts_with(named))
         };
         for pattern in &members {
+            if pattern.starts_with('/') {
+                findings.push(String::from(Graph::FIXED));
+                continue;
+            }
+            if Path::new(pattern).starts_with("..") {
+                findings.push(String::from(Graph::BEYOND));
+                continue;
+            }
             if !Graph::plain(Path::new(pattern)) {
                 continue;
             }
@@ -14433,7 +14568,9 @@ impl Crates {
                 false => Ok(vec![PathBuf::from(pattern)]),
                 true => Graph::matched(&ground, self.bare, pattern, &mut listed),
             };
-            noticed.extend(listed.iter().map(|folder| ground.join(folder)));
+            noticed
+                .listed
+                .extend(listed.iter().map(|folder| ground.join(folder)));
             let found = match found {
                 Ok(found) => found,
                 Err(finding) => {
@@ -14460,13 +14597,16 @@ impl Crates {
                     findings.push(String::from(Graph::DOTTED));
                     continue;
                 }
-                noticed.extend([
-                    real.clone(),
-                    real.join(Self::SOURCES),
-                    real.join(Self::MANIFEST),
-                ]);
                 if Self::taken(&scratch, &ground, &folder, &mut findings).map_err(unwritten)? {
+                    noticed.held.extend([
+                        real.clone(),
+                        real.join(Self::SOURCES),
+                        real.join(Self::MANIFEST),
+                    ]);
                     folders.push(folder);
+                } else {
+                    noticed.shunned.push(real.join(Self::MANIFEST));
+                    shut = true;
                 }
             }
         }
@@ -14590,6 +14730,11 @@ impl Crates {
                 }
                 if Self::taken(&scratch, &ground, named, &mut findings).map_err(unwritten)? {
                     folders.push(named.to_path_buf());
+                } else {
+                    noticed
+                        .shunned
+                        .push(ground.join(named).join(Self::MANIFEST));
+                    shut = true;
                 }
             }
             if failed && before == (folders.len(), findings.len()) {
@@ -14618,6 +14763,7 @@ impl Crates {
         findings.sort();
         findings.dedup();
         if !self.bare
+            && !shut
             && findings.iter().any(|finding| finding == Graph::OUTSIDE)
             && let Err((Trouble::Unsupported, report)) = self.rooted(root, place, serial)
         {
@@ -15275,14 +15421,14 @@ impl Crates {
         }
     }
 
-    fn noticing(&self, noticed: &[PathBuf], serial: u64) -> Option<u64> {
+    fn noticing(&self, noticed: &Noticed, serial: u64) -> Option<u64> {
         let mut yard = self.yard.lock().unwrap_or_else(PoisonError::into_inner);
         {
             let mut held = self.noticed.lock().unwrap_or_else(PoisonError::into_inner);
-            if held.is_empty() && noticed.is_empty() {
+            if held.none() && noticed.none() {
                 return None;
             }
-            *held = noticed.to_vec();
+            *held = noticed.clone();
         }
         let mark = self.mark()?;
         if let Some(running) = yard
@@ -15315,7 +15461,7 @@ impl Crates {
                             .iter()
                             .map(|folder| ground.join(folder).join(Self::MANIFEST)),
                     )
-                    .filter(|manifest| !noticed.contains(manifest)),
+                    .filter(|manifest| !noticed.held.contains(manifest)),
             )
             .collect();
         let mark = self.mark()?;

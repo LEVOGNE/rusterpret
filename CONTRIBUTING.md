@@ -1907,6 +1907,54 @@ and a fixed case as well.
     answer out of `Graph::read` turns no test red. It stays because `Graph::read` has to find the
     package of the page in the plan and must say something when it is not there, and because the
     first refusal depends on what `cargo metadata --no-deps` tells about the copy.
+  - **What the independent review and the checking agent found on `2dc276b`, and what was decided**
+    (coordinator, 2026-12-19). Each has a test, and each a mutation in
+    `research/2026-12-17-0.1.22/mutate.py`.
+    - *A manifest of a local library over 16 MiB is refused with 501, unread, for a member and for a
+      path dependency alike* (`Crates::taken`). Until then it was read whole and watched only by
+      its kind, so a change above the limit was not seen: a feature switched in a manifest of 18 MB
+      left the old value standing, natively 100 then 1, here 100 and 100. The reviewer showed the
+      same with the published 0.1.21 for a path dependency. 0.1.21 had decided that such a manifest
+      is accepted; that decision is withdrawn.
+    - *`default-members` that name more than the package at the root are refused with 501.*
+      `cargo run` in the folder builds every default member and unites their features with those of
+      the page: with a member `u` that turns on a feature of a shared library, natively 100, here
+      1, with the resolvers 1, 2 and 3; and a default member that does not compile stops
+      `cargo run`, here the page answered. To follow cargo, the calls for the plan and for the
+      units would have to drop `-p`, and build scripts and procedural macros of default members
+      would have to be refused like those of members the page uses. Open for a later version.
+    - *A member is watched only after it passed its checks; one that was refused is watched part by
+      part with `lstat`, and a link by the place it names, never through it* (`Noticed`,
+      `Crates::unfollowed`). Before, the manifest behind a link was opened and hashed at every
+      request although the member had been refused. With a member refused, cargo is no longer asked
+      in the real folder whether a workspace above is the reason: with a named pipe behind a link
+      as the manifest of a member that call waited for 30 s.
+    - *`Graph::fits` goes back to the last star instead of trying every split,* and a part of a
+      pattern with more than 255 characters or more than 16 `*` is refused with 501. The first form
+      took a time that grows with the power of the number of stars: nine stars against a name of 60
+      letters held the preparation for more than 30 s.
+    - *The folders a pattern lists are watched by the names in them* (`Crates::named`), not by their
+      time alone: a member that arrives while the time of the folder is set back, as `tar` and
+      `rsync -t` do, was not seen.
+    - *`./` before a path in `members` and `exclude` is taken out, and `x/..` is resolved, as cargo
+      does* (`Graph::tidy`). `exclude = ["./m/out"]` did not exclude, and `members = ["./m/*"]` was
+      left to cargo's glob in the copy, which holds nothing there. A member named by an absolute
+      path, or by a path that leads up out of the served folder, is refused before cargo is asked,
+      so that the answer does not depend on what lies there.
+    - *A name in `members` that differs from the name of the folder without a link is refused with
+      a reason of its own* (`Graph::RENAMED`). On a file system that does not tell upper and lower
+      case apart, as APFS by default, `m/A` reaches the folder `m/a`, cargo takes it, and the
+      comparison of the written with the resolved path called it a link. It stays 501, with the
+      right reason; to take it, every check would have to work with the real name. On Linux the
+      branch cannot be reached, so it is held by the test of the patterns only where the file
+      system folds the case, which is the Mac of the checking agent.
+    - *Known and left as it is in 0.1.22: behind the interface a pattern in `members` tells whether
+      a name that starts with a dot lies in a folder the pattern names, and whether it is a folder
+      or a file* (500 when nothing is met, 501 for a folder, 200 for a file or a pipe). It tells
+      nothing of what lies in it and nothing about a place outside the served folder; a test holds
+      the three. A try to hide such names from patterns failed, because cargo meets them in its own
+      runs in the real folder and the lockfile then does not fit. The two ways for 0.1.23 are in
+      the open work.
   - **The served folder as a member of a workspace above stays 501** (coordinator), in the matrix
     and in a test. Without the interface the reason is the workspace now; with it the reason stays
     the path that leads outside, so that no answer names a folder above.
@@ -2882,8 +2930,16 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
     all of which lies outside the folder it was given. That is a decision about what a served folder
     is, and needs the owner or the coordinator. The matrix holds the case (39) and a test holds that
     nothing is written.
-  - A workspace without a package at its root (no page), `default-members` that leave the page out,
-    a pattern with `**`, a pattern over more than 256 folders.
+  - A workspace without a package at its root (no page), `default-members` that leave the page out
+    or name more than it (to lift the second: ask cargo without `-p` and treat default members as
+    members the page uses), a pattern with `**`, a pattern over more than 256 folders, a part of a
+    pattern with more than 16 `*`, a member named by an absolute path, a name in `members` in
+    another case than the folder's on a file system that folds the case, and a manifest of a local
+    library over 16 MiB.
+  - Behind the interface a pattern in `members` tells whether a name that starts with a dot is
+    there and whether it is a folder (see the decisions). For 0.1.23, one of two: refuse patterns
+    behind the interface, or hide such names from cargo for good, by running every call of cargo
+    in the copy only.
   - The check of a folder with a dot before a pattern lists it (`Graph::matched`) is shown by no
     test of its own: without it the member below is refused by the next check, and only the listing
     of the folder differs. The limit of 4096 entries and the limit of 256 folders are each held by
