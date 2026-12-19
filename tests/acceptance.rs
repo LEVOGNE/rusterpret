@@ -3044,6 +3044,9 @@ fn files_answer_like_native_rust() {
 
 #[test]
 fn a_page_reaches_files_only_inside_its_folder() {
+    if !Ground::stands("the test", &[Ground::LINK, Ground::HARD, Ground::PIPE]) {
+        return;
+    }
     let source = "use std::fs;\n\npub fn run(path: &str, text: Option<&str>) -> String {\n    let result = match text {\n        Some(text) => fs::write(path, text).map(|()| String::new()),\n        None => fs::read_to_string(path),\n    };\n    format!(\"{:?}\", result.map_err(|error| error.kind()))\n}\n";
     let listing = "pub fn run() -> usize {\n    std::fs::read_dir(\".\").map(|entries| entries.count()).unwrap_or(0)\n}\n";
     let ways = "use std::fs;\nuse std::os::unix::fs::PermissionsExt;\n\npub fn run(way: &str, path: &str, other: Option<&str>) -> String {\n    let other = other.unwrap_or(\"\");\n    let told = match way {\n        \"list\" => fs::read_dir(path).map(|entries| entries.count().to_string()),\n        \"real\" => fs::canonicalize(path).map(|real| real.display().to_string()),\n        \"link\" => fs::read_link(path).map(|target| target.display().to_string()),\n        \"kind\" => fs::symlink_metadata(path).map(|data| data.file_type().is_symlink().to_string()),\n        \"make\" => std::os::unix::fs::symlink(other, path).map(|()| String::new()),\n        \"hard\" => fs::hard_link(path, other).map(|()| String::new()),\n        \"mode\" => fs::set_permissions(path, fs::Permissions::from_mode(0o600)).map(|()| String::new()),\n        \"copy\" => fs::copy(path, other).map(|count| count.to_string()),\n        _ => std::env::current_dir().map(|here| here.display().to_string()),\n    };\n    format!(\"{:?}\", told.map_err(|error| error.kind()))\n}\n";
@@ -3610,6 +3613,9 @@ impl Swap {
 
 #[test]
 fn remove_dir_all_removes_only_the_link_when_a_folder_is_swapped_for_one_before_it_is_opened() {
+    if !Ground::stands("the test", &[Ground::LINK, Ground::SWAP]) {
+        return;
+    }
     let gate = Gate::open();
     let live = Swap::live("swap-open", &gate);
     let (reply, seen) = Swap::removed(&live, &gate, None);
@@ -3647,6 +3653,9 @@ fn remove_dir_all_removes_only_the_link_when_a_folder_is_swapped_for_one_before_
 
 #[test]
 fn remove_dir_all_works_on_in_the_open_folder_when_it_is_swapped_for_a_link_after_it_was_opened() {
+    if !Ground::stands("the test", &[Ground::LINK, Ground::SWAP]) {
+        return;
+    }
     let gate = Gate::open();
     let live = Swap::live("swap-late", &gate);
     Swap::checked(
@@ -3809,6 +3818,9 @@ impl Border {
 
 #[test]
 fn a_folder_swapped_for_a_link_between_the_check_and_the_use_of_a_path_keeps_the_call_inside() {
+    if !Ground::stands("the test", &[Ground::LINK, Ground::SWAP]) {
+        return;
+    }
     let gate = Gate::open();
     let work = Live::directory("border-native");
     let binary = Process::built("border.rs", Live::BORDER, Border::MAIN, &work);
@@ -3900,6 +3912,9 @@ fn a_folder_swapped_for_a_link_between_the_check_and_the_use_of_a_path_keeps_the
 
 #[test]
 fn a_page_climbs_no_higher_than_the_served_folder_from_a_folder_moved_out_of_it() {
+    if !Ground::stands("the test", &[Ground::SWAP]) {
+        return;
+    }
     let gate = Gate::open();
     let files = [("index.rs", Live::DOUBLED), ("grenze.rs", Live::BORDER)];
     let live = Live::behind("climb", &files, &gate, &["--port", "0"]);
@@ -4240,6 +4255,9 @@ impl Operations {
 #[test]
 fn an_operation_of_the_interface_stays_inside_when_a_folder_is_swapped_for_a_link_between_its_check_and_its_use()
  {
+    if !Ground::stands("the test", &[Ground::LINK, Ground::SWAP]) {
+        return;
+    }
     let gate = Gate::open();
     let files = [("index.rs", Live::DOUBLED)];
     let live = Live::behind("operations", &files, &gate, &["--port", "0", "--api"]);
@@ -4464,6 +4482,9 @@ impl Reads {
 #[test]
 fn a_file_a_page_and_a_module_are_read_where_they_were_checked_when_a_folder_is_swapped_for_a_link()
 {
+    if !Ground::stands("the test", &[Ground::LINK, Ground::SWAP]) {
+        return;
+    }
     let gate = Gate::open();
     let live = Live::reading("reads", &[("index.rs", Live::DOUBLED)], &gate);
     let outside = live.directory.join("aussen");
@@ -4540,6 +4561,9 @@ fn a_file_a_page_and_a_module_are_read_where_they_were_checked_when_a_folder_is_
 
 #[test]
 fn a_link_a_page_makes_while_the_interface_is_on_leads_no_checked_read_out_of_the_served_folder() {
+    if !Ground::stands("the test", &[Ground::LINK, Ground::SWAP]) {
+        return;
+    }
     let gate = Gate::open();
     let page = "use std::fs;\n\npub fn run() -> String {\n    let moved = fs::rename(\"pub\", \"pub-weg\");\n    let linked = std::os::unix::fs::symlink(\"x/../..\", \"pub\");\n    let made = fs::create_dir(\"x\");\n    format!(\"{moved:?} {linked:?} {made:?}\")\n}\n";
     let files = [
@@ -8343,6 +8367,10 @@ fn mcp_with_a_port_shows_the_site_to_a_browser_too() {
 }
 
 #[test]
+#[cfg_attr(
+    not(target_os = "linux"),
+    ignore = "tries the border of the served folder or of a session on purpose, with a path, a link or a pipe outside it: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it"
+)]
 fn a_page_reads_nothing_outside_the_served_folder_while_the_interface_is_on() {
     let files = [
         ("index.rs", Live::DOUBLED),
@@ -10954,6 +10982,10 @@ fn a_call_that_hangs_ends_its_session_at_the_call_limit_also_when_the_idle_time_
 }
 
 #[test]
+#[cfg_attr(
+    not(target_os = "linux"),
+    ignore = "tries the border of the served folder or of a session on purpose, with a path, a link or a pipe outside it: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it"
+)]
 fn a_page_of_a_visitor_reaches_nothing_outside_its_session() {
     let booth = Booth::start("playground-attacks", &[]);
     let (visitor, other) = (booth.open(), booth.open());
@@ -11808,6 +11840,10 @@ fn a_procedural_macro_among_the_dependencies_is_refused_before_cargo_checks_anyt
 }
 
 #[test]
+#[cfg_attr(
+    not(target_os = "linux"),
+    ignore = "tries the border of the served folder or of a session on purpose, with a path, a link or a pipe outside it: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it"
+)]
 fn a_path_dependency_outside_the_served_folder_is_refused_before_cargo_checks_anything() {
     let project = Project::lay(
         "crate-outside",
@@ -12449,6 +12485,10 @@ impl Race {
 }
 
 #[test]
+#[cfg_attr(
+    not(target_os = "linux"),
+    ignore = "swaps a manifest while cargo waits: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it"
+)]
 fn a_manifest_written_by_the_interface_while_cargo_waits_to_check_is_not_what_cargo_checks() {
     let lock = Race::lock("crate-race-interface-lock");
     let gate = Gate::open();
@@ -12484,6 +12524,10 @@ fn a_manifest_written_by_the_interface_while_cargo_waits_to_check_is_not_what_ca
 }
 
 #[test]
+#[cfg_attr(
+    not(target_os = "linux"),
+    ignore = "swaps a manifest while cargo waits: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it"
+)]
 fn a_manifest_written_by_a_running_page_while_cargo_waits_to_check_is_not_what_cargo_checks() {
     let lock = Race::lock("crate-race-page-lock");
     let gate = Gate::open();
@@ -12531,6 +12575,10 @@ fn a_manifest_written_by_a_running_page_while_cargo_waits_to_check_is_not_what_c
 }
 
 #[test]
+#[cfg_attr(
+    not(target_os = "linux"),
+    ignore = "routes the run of the compiler or of cargo on purpose to see that it is refused: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it"
+)]
 fn cargo_check_with_the_linker_rusterpret_gives_cargo_runs_no_build_script() {
     let project = Project::lay(
         "crate-linker",
@@ -12717,6 +12765,10 @@ fn cargo_features_in_every_spelling_are_refused_by_cargo_before_rustc_runs() {
 }
 
 #[test]
+#[cfg_attr(
+    not(target_os = "linux"),
+    ignore = "routes the run of the compiler or of cargo on purpose to see that it is refused: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it"
+)]
 fn a_codegen_backend_or_rustflags_that_a_configuration_of_cargo_unlocks_are_refused() {
     let project = Project::copied("crate-unlocked");
     let config = project.home.join("config.toml");
@@ -12781,6 +12833,10 @@ fn while_the_interface_is_on_a_setting_of_cargo_from_the_environment_is_refused_
 }
 
 #[test]
+#[cfg_attr(
+    not(target_os = "linux"),
+    ignore = "routes the run of the compiler or of cargo on purpose to see that it is refused: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it"
+)]
 fn a_dependency_from_git_named_by_an_escaped_key_reaches_no_network() {
     let watched = Watched::open();
     let port = watched.port;
@@ -13172,6 +13228,10 @@ fn a_preparation_is_kept_under_the_mark_of_the_bytes_cargo_read() {
 }
 
 #[test]
+#[cfg_attr(
+    not(target_os = "linux"),
+    ignore = "tries the border of the served folder or of a session on purpose, with a path, a link or a pipe outside it: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it"
+)]
 fn a_path_of_a_target_in_the_manifest_writes_nothing_outside_the_copy() {
     let project = Project::copied("crate-traversal");
     let victims = project.directory.join("victims");
@@ -13653,6 +13713,9 @@ fn while_the_interface_is_on_a_cache_path_through_a_folder_a_program_can_change_
 
 #[test]
 fn a_folder_swapped_on_the_written_path_of_the_cache_after_the_start_does_not_move_the_cache() {
+    if !Ground::stands("the test", &[Ground::LINK, Ground::SWAP]) {
+        return;
+    }
     let project = Project::copied("crate-cache-kept");
     project.warmed();
     let apart = project.directory.join("apart");
@@ -13743,6 +13806,9 @@ fn while_the_interface_is_on_a_cache_path_the_system_cannot_follow_is_answered_w
 #[test]
 fn while_the_interface_is_on_a_refusal_names_no_package_reached_through_a_link_that_leads_outside()
 {
+    if !Ground::stands("the test", &[Ground::LINK]) {
+        return;
+    }
     let project = Project::copied("crate-named-linked");
     let outside = project.directory.join("scripted");
     Live::put(
@@ -13810,6 +13876,9 @@ fn while_the_interface_is_on_a_refusal_names_no_package_of_a_local_library_insid
 
 #[test]
 fn a_link_that_leads_outside_after_it_or_its_folder_was_moved_is_refused_at_every_access() {
+    if !Ground::stands("the test", &[Ground::LINK]) {
+        return;
+    }
     let secret = "SECRET-BEHIND-A-MOVED-LINK";
     let live = Live::interface("moved-links", &[("index.rs", Live::DOUBLED)]);
     for folder in ["a/b", "a/c3", "a/c4"] {
@@ -13975,6 +14044,10 @@ fn while_the_interface_is_on_a_served_folder_inside_the_cache_folder_is_refused_
 }
 
 #[test]
+#[cfg_attr(
+    not(target_os = "linux"),
+    ignore = "tries the border of the served folder or of a session on purpose, with a path, a link or a pipe outside it: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it"
+)]
 fn while_the_interface_is_on_a_refusal_names_no_package_of_a_path_outside_the_served_folder() {
     let project = Project::copied("crate-named-outside");
     let outside = project.directory.join("scripted");
@@ -14048,6 +14121,10 @@ fn a_cache_folder_below_a_workspace_is_named_and_the_answer_hides_its_paths() {
 }
 
 #[test]
+#[cfg_attr(
+    not(target_os = "linux"),
+    ignore = "tries the border of the served folder or of a session on purpose, with a path, a link or a pipe outside it: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it"
+)]
 fn while_the_interface_is_on_a_message_of_cargo_quoting_a_file_outside_reaches_neither_the_answer_nor_the_log()
  {
     let secret = "SECRET-VALUE-123";
@@ -14753,6 +14830,9 @@ fn the_types_of_the_parameters_of_a_page_reach_an_agent_before_its_first_page_th
 
 #[test]
 fn a_link_a_page_makes_holds_no_parent_so_that_no_move_turns_it_outward() {
+    if !Ground::stands("the test", &[Ground::LINK]) {
+        return;
+    }
     let secret = "SECRET-BEYOND-A-LINK-OF-THE-DEVELOPER";
     let live = Live::interface("parent-links", &[("index.rs", Live::DOUBLED)]);
     for folder in ["a/b/x", "a/b/y", "c"] {
@@ -14924,6 +15004,9 @@ fn a_request_that_shares_a_preparation_gets_its_diagnostics_and_its_version() {
 
 #[test]
 fn a_hard_link_to_a_link_follows_the_rule_of_the_links_a_page_makes() {
+    if !Ground::stands("the test", &[Ground::LINK, Ground::HARD]) {
+        return;
+    }
     let live = Live::interface("hard-links", &[("index.rs", Live::DOUBLED)]);
     for folder in ["a/sub", "c"] {
         fs::create_dir_all(live.site(folder)).expect("a folder of the site");
@@ -15338,6 +15421,9 @@ impl Hard {
 
 #[test]
 fn a_hard_link_of_a_link_with_parent_is_never_made_while_a_page_moves_its_name() {
+    if !Ground::stands("the test", &[Ground::LINK, Ground::HARD]) {
+        return;
+    }
     let live = Live::interface(
         "hard-link-race",
         &[
@@ -15596,6 +15682,9 @@ impl Hard {
 
 #[test]
 fn a_hard_link_leaves_no_name_with_parent_and_names_every_rest_in_the_log() {
+    if !Ground::stands("the test", &[Ground::LINK, Ground::HARD]) {
+        return;
+    }
     let live = Live::interface(
         "hard-link-rest",
         &[
@@ -16299,6 +16388,9 @@ fn a_local_library_that_another_local_library_uses_runs_like_native_rust_and_a_c
 #[test]
 fn while_the_interface_is_on_a_local_library_below_a_name_with_a_dot_or_through_a_link_out_is_refused()
  {
+    if !Ground::stands("the test", &[Ground::LINK]) {
+        return;
+    }
     for (name, folder, said) in [
         (
             "local-dotted",
@@ -17275,6 +17367,10 @@ fn a_build_script_that_appears_later_in_a_local_library_or_the_package_of_the_pa
 }
 
 #[test]
+#[cfg_attr(
+    not(target_os = "linux"),
+    ignore = "tries the border of the served folder or of a session on purpose, with a path, a link or a pipe outside it: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it"
+)]
 fn a_link_to_a_library_outside_is_refused_before_cargo_reads_its_manifest() {
     for trap in ["invalid", "pipe"] {
         let project = Local::project(&format!("local-link-outside-{trap}"));
@@ -17395,6 +17491,9 @@ fn a_new_version_of_a_local_library_gets_the_lockfile_cargo_run_writes_and_the_s
 
 #[test]
 fn a_cargo_that_hangs_ends_at_its_own_limit_and_the_next_request_prepares_again() {
+    if !Ground::stands("the test", &[Ground::PIPE]) {
+        return;
+    }
     let project = Orphan::held("cargo-limit");
     let orphan = Orphan::new(&project);
     let live = orphan.serve(
@@ -17454,6 +17553,9 @@ fn a_cargo_that_hangs_ends_at_its_own_limit_and_the_next_request_prepares_again(
 
 #[test]
 fn a_configuration_of_cargo_that_takes_in_other_files_is_refused_before_cargo_reads_them() {
+    if !Ground::stands("the test", &[Ground::PIPE]) {
+        return;
+    }
     let control = Local::project("include-control");
     Live::put(
         &control.site.join(".cargo/config.toml"),
@@ -17642,6 +17744,9 @@ fn a_file_of_cargo_larger_than_the_most_that_is_read_is_refused_and_not_taken_in
 
 #[test]
 fn a_directory_source_with_what_is_no_file_is_refused_before_cargo_reads_it() {
+    if !Ground::stands("the test", &[Ground::PIPE]) {
+        return;
+    }
     for (case, file) in [
         ("manifest", "strsim-0.11.1/Cargo.toml"),
         ("checksums", "strsim-0.11.1/.cargo-checksum.json"),
@@ -17743,6 +17848,9 @@ fn a_folder_in_the_place_of_a_file_of_cargo_answers_like_native_rust_and_its_rem
 
 #[test]
 fn every_change_of_what_stands_in_the_place_of_a_configuration_of_cargo_is_a_new_state() {
+    if !Ground::stands("the test", &[Ground::LINK, Ground::PIPE]) {
+        return;
+    }
     use std::os::unix::fs::symlink;
     let sorts = [
         "missing", "file", "folder", "pipe", "dangling", "loop", "large",
@@ -18108,6 +18216,9 @@ impl Cold {
 #[test]
 #[ignore = "cold start: prepares the standard library about twenty times, run with `cargo test --test acceptance cold_start -- --ignored --test-threads 1`"]
 fn cold_start_prepares_the_same_standard_library_with_any_configuration_of_cargo_above_the_cache() {
+    if !Ground::stands("the test", &[Ground::LINK, Ground::PIPE]) {
+        return;
+    }
     use std::os::unix::fs::symlink;
     let cold = Cold::new("cold-start");
     let config = cold.home.join(".cargo/config.toml");
@@ -19195,7 +19306,7 @@ impl Orphan {
 #[test]
 #[cfg_attr(
     not(target_os = "linux"),
-    ignore = "the descendants of the server are found through /proc"
+    ignore = "tries the border of the served folder or of a session on purpose, with a path, a link or a pipe outside it: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it"
 )]
 fn paths_in_a_configuration_of_cargo_is_refused_before_cargo_reads_the_place_it_names() {
     for (case, home, options) in [
@@ -19237,12 +19348,11 @@ fn paths_in_a_configuration_of_cargo_is_refused_before_cargo_reads_the_place_it_
 }
 
 #[test]
-#[cfg_attr(
-    not(target_os = "linux"),
-    ignore = "the descendants of the server are found through /proc"
-)]
 fn a_cargo_that_hangs_ends_with_the_server_that_started_it_also_with_programs_of_its_path_that_lie()
 {
+    if !Ground::stands("the test", &[Ground::PIPE, Ground::WATCH]) {
+        return;
+    }
     let base = Live::directory("cargo-hangs-path");
     let lying = base.join("lying-bin");
     let ran = base.join("lying-ran");
@@ -19299,11 +19409,10 @@ fn a_cargo_that_hangs_ends_with_the_server_that_started_it_also_with_programs_of
 }
 
 #[test]
-#[cfg_attr(
-    not(target_os = "linux"),
-    ignore = "the descendants of the server are found through /proc"
-)]
 fn a_newer_state_of_the_project_ends_the_cargo_of_the_older_one() {
+    if !Ground::stands("the test", &[Ground::PIPE, Ground::WATCH]) {
+        return;
+    }
     let project = Orphan::held("cargo-replaced");
     let orphan = Orphan::new(&project);
     let live = orphan.serve(&project, &["--analysis-limit", "2"], &[]);
@@ -19325,11 +19434,10 @@ fn a_newer_state_of_the_project_ends_the_cargo_of_the_older_one() {
 }
 
 #[test]
-#[cfg_attr(
-    not(target_os = "linux"),
-    ignore = "the descendants of the server are found through /proc"
-)]
 fn a_named_pipe_in_the_place_of_a_file_cargo_reads_is_refused_and_the_server_keeps_answering() {
+    if !Ground::stands("the test", &[Ground::PIPE, Ground::WATCH]) {
+        return;
+    }
     for (case, place, inside) in [
         ("configuration", "site/.cargo/config.toml", true),
         ("configuration-old", "site/.cargo/config", true),
@@ -19991,6 +20099,9 @@ fn flags_for_the_compiler_in_a_configuration_of_cargo_apply_as_cargo_run_and_oth
                 live.told()
             );
         }
+        if !Ground::stands("the case of another target", &[Ground::ELSEWHERE]) {
+            continue;
+        }
         Live::put(
             &configuration,
             b"[build]\ntarget = \"wasm32-unknown-unknown\"\n",
@@ -20078,6 +20189,9 @@ fn flags_for_the_compiler_in_the_environment_of_the_server_apply_as_cargo_run_an
                 );
             }
         }
+    }
+    if !Ground::stands("the case of another target", &[Ground::ELSEWHERE]) {
+        return;
     }
     let other = [("CARGO_BUILD_TARGET", "wasm32-unknown-unknown")];
     let project = open("flags-environment-target");
@@ -20812,6 +20926,10 @@ fn two_pages_in_two_analysis_processes_both_answer_anew_after_a_change_of_their_
 }
 
 #[test]
+#[cfg_attr(
+    not(target_os = "linux"),
+    ignore = "tries the border of the served folder or of a session on purpose, with a path, a link or a pipe outside it: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it"
+)]
 fn a_library_target_of_the_page_s_package_outside_its_folder_is_refused_and_nothing_is_written() {
     let project = Project::copied("crate-page-target");
     let created = project.directory.join("victims").join("created");
@@ -24043,6 +24161,10 @@ fn a_lockfile_with_a_package_no_longer_needed_that_may_not_be_written_fails_as_c
 }
 
 #[test]
+#[cfg_attr(
+    not(target_os = "linux"),
+    ignore = "tries the border of the served folder or of a session on purpose, with a path, a link or a pipe outside it: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it"
+)]
 fn a_library_named_for_another_target_passes_the_checks_of_one_that_is_built() {
     use std::os::unix::fs::symlink;
     let forms = [
@@ -27334,4 +27456,197 @@ fn the_processes_a_server_leaves_are_found_through_ps_as_through_proc() {
     other.kill().expect("the other process ends");
     other.wait().expect("the other process is collected");
     fs::remove_dir_all(&directory).expect("the folder of the test");
+}
+
+struct Ground;
+
+impl Ground {
+    const LINK: &'static str = "symbolic links";
+    const HARD: &'static str = "hard links";
+    const PIPE: &'static str = "named pipes";
+    const SWAP: &'static str = "a folder swapped for a link while it is open";
+    const WATCH: &'static str = "the processes a server leaves";
+    const ELSEWHERE: &'static str = "a target whose standard library is not installed";
+    const FOREIGN: &'static str = "wasm32-unknown-unknown";
+
+    fn tried(need: &str, work: &Path) -> Result<(), String> {
+        use std::os::unix::fs::{FileTypeExt, MetadataExt};
+        let failed = |doing: &str, error: std::io::Error| format!("{doing} fails here: {error}");
+        let (file, link) = (work.join("file"), work.join("link"));
+        fs::write(&file, "x").map_err(|error| failed("writing a file", error))?;
+        match need {
+            Self::LINK => {
+                std::os::unix::fs::symlink("file", &link)
+                    .map_err(|error| failed("making a symbolic link", error))?;
+                let kind = fs::symlink_metadata(&link)
+                    .map_err(|error| failed("reading a symbolic link", error))?;
+                match kind.file_type().is_symlink()
+                    && fs::read(&link).is_ok_and(|read| read == b"x")
+                {
+                    true => Ok(()),
+                    false => Err(String::from(
+                        "a symbolic link does not lead to its file here",
+                    )),
+                }
+            }
+            Self::HARD => {
+                let (second, third) = (work.join("second"), work.join("third"));
+                std::os::unix::fs::symlink("file", &link)
+                    .map_err(|error| failed("making a symbolic link", error))?;
+                fs::hard_link(&file, &second)
+                    .map_err(|error| failed("making a hard link", error))?;
+                fs::hard_link(&link, &third)
+                    .map_err(|error| failed("making a hard link of a link", error))?;
+                let counted = fs::metadata(&file).is_ok_and(|data| data.nlink() == 2);
+                let kept =
+                    fs::symlink_metadata(&third).is_ok_and(|data| data.file_type().is_symlink());
+                match (counted, kept) {
+                    (true, true) => Ok(()),
+                    (false, _) => Err(String::from(
+                        "a hard link is no second name of its file here",
+                    )),
+                    (_, false) => Err(String::from(
+                        "a hard link of a symbolic link is no link here but a name of the file it leads to",
+                    )),
+                }
+            }
+            Self::PIPE => {
+                let pipe = work.join("pipe");
+                let made = Command::new("mkfifo")
+                    .arg(&pipe)
+                    .output()
+                    .map_err(|error| failed("starting mkfifo", error))?;
+                let kind = fs::symlink_metadata(&pipe).map_err(|error| failed("mkfifo", error))?;
+                match made.status.success() && kind.file_type().is_fifo() {
+                    true => Ok(()),
+                    false => Err(String::from("mkfifo makes no named pipe here")),
+                }
+            }
+            Self::SWAP => {
+                let (first, second, other) =
+                    (work.join("first"), work.join("second"), work.join("other"));
+                for folder in [&first, &other] {
+                    fs::create_dir(folder).map_err(|error| failed("making a folder", error))?;
+                }
+                fs::write(first.join("opened.txt"), "")
+                    .map_err(|error| failed("writing a file", error))?;
+                let open =
+                    fs::File::open(&first).map_err(|error| failed("opening a folder", error))?;
+                fs::rename(&first, &second)
+                    .map_err(|error| failed("moving a folder that is open", error))?;
+                std::os::unix::fs::symlink("other", &first)
+                    .map_err(|error| failed("putting a link in the place of a folder", error))?;
+                let held = open
+                    .metadata()
+                    .map_err(|error| failed("asking an open folder that was moved", error))?;
+                let moved = fs::metadata(&second)
+                    .map_err(|error| failed("asking a moved folder", error))?;
+                let swapped =
+                    fs::metadata(&first).map_err(|error| failed("following the link", error))?;
+                match (held.ino() == moved.ino(), swapped.ino() != held.ino()) {
+                    (true, true) => Ok(()),
+                    _ => Err(String::from(
+                        "a folder that was moved while it is open is not the folder its handle names here",
+                    )),
+                }
+            }
+            Self::WATCH => {
+                let orphan = Orphan {
+                    marker: work.join("marker"),
+                    seen: std::cell::OnceCell::new(),
+                };
+                fs::create_dir(&orphan.marker).map_err(|error| failed("making a folder", error))?;
+                match orphan.watched() {
+                    true => Ok(()),
+                    false => Err(String::from(
+                        "neither /proc nor `ps` shows the environment of a process here",
+                    )),
+                }
+            }
+            _ => {
+                let asked = Command::new("rustc")
+                    .args(["--print", "target-libdir", "--target", Self::FOREIGN])
+                    .output()
+                    .map_err(|error| failed("starting rustc", error))?;
+                let folder = String::from_utf8_lossy(&asked.stdout).trim().to_owned();
+                match asked.status.success() && !folder.is_empty() && !Path::new(&folder).exists() {
+                    true => Ok(()),
+                    false => Err(format!(
+                        "the standard library of {} is installed or rustc does not say where it would be, and the case expects that `cargo run` fails for that target",
+                        Self::FOREIGN
+                    )),
+                }
+            }
+        }
+    }
+
+    fn known(need: &'static str) -> Result<(), String> {
+        static KNOWN: Mutex<Vec<(&'static str, Result<(), String>)>> = Mutex::new(Vec::new());
+        static CALLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+        let mut known = KNOWN
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if let Some((_, found)) = known.iter().find(|(name, _)| *name == need) {
+            return found.clone();
+        }
+        let call = CALLS.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
+            .join(format!("rusterpret-{}-ground-{call}", std::process::id()));
+        let _ = fs::remove_dir_all(&work);
+        let found = fs::create_dir_all(&work)
+            .map_err(|error| format!("making a folder fails here: {error}"))
+            .and_then(|()| Self::tried(need, &work));
+        let _ = fs::remove_dir_all(&work);
+        known.push((need, found.clone()));
+        found
+    }
+
+    fn stands(part: &str, needs: &[&'static str]) -> bool {
+        for need in needs {
+            if let Err(reason) = Self::known(need) {
+                eprintln!("{part} not run on this platform: it needs {need}, and {reason}");
+                return false;
+            }
+        }
+        true
+    }
+}
+
+#[test]
+fn the_ground_the_tests_stand_on_is_shown_and_not_assumed() {
+    let needs = [
+        Ground::LINK,
+        Ground::HARD,
+        Ground::PIPE,
+        Ground::SWAP,
+        Ground::WATCH,
+        Ground::ELSEWHERE,
+    ];
+    let shown: Vec<String> = needs
+        .iter()
+        .map(|need| match Ground::known(need) {
+            Ok(()) => format!("{need}: shown"),
+            Err(reason) => format!("{need}: {reason}"),
+        })
+        .collect();
+    println!("{}", shown.join("\n"));
+    if cfg!(target_os = "linux") {
+        let lacking: Vec<&String> = shown
+            .iter()
+            .filter(|line| !line.ends_with(": shown") && !line.starts_with(Ground::ELSEWHERE))
+            .collect();
+        assert_eq!(
+            lacking,
+            Vec::<&String>::new(),
+            "the Linux machine of the tests has all of it"
+        );
+    }
+    let work = Live::directory("ground-control");
+    fs::write(work.join("file"), "x").expect("a file");
+    assert!(Ground::tried(Ground::LINK, &work).is_ok());
+    assert!(
+        Ground::tried(Ground::LINK, &work.join("missing")).is_err(),
+        "a probe in a folder that is not there shows nothing"
+    );
+    fs::remove_dir_all(&work).expect("the folder of the test");
 }
