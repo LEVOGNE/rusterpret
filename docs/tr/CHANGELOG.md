@@ -10,6 +10,40 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
+## 0.1.23 (2026-12-19)
+
+0.1.23, Rusterpret'i yöneten bir program için bir sayfanın hatalarıyla ilgilidir. Şimdiye kadar bir panik, ulaşılan bir sınır ve bir ret gövdede tek bir metin olarak geliyordu ve tek veri, dört değerli `X-Rusterpret-Error` başlığıydı. Artık aynı yanıt ne olduğunu, nerede olduğunu ve hangi çağrılar üzerinden olduğunu veri olarak da söylüyor; HTTP API üzerinden ve MCP'nin iki yolundan. Var olan hiçbir şey değişmedi: 0.1.22'nin metnini okuyan bir program aynı metni okur. Testler ayrıca, bir Mac'in onları elle tutulan bir liste olmadan çalıştırabileceği biçimde düzenlendi.
+
+### Bir sayfanın hatası veri olarak
+
+- **Yeni bir üye, `error`,** `run`, `get` ve `evaluate` yanıtlarında, reddedilen bir sayfa için `describe` içinde ve `log` içinde isteğin satırında: `X-Rusterpret-Error` değerini taşıyan `class`, `kind`, `status`, `message`, `function`, dosya, satır ve sütunla `location` ve çağrı zinciri olan `trace`. Tarayıcının yolu bir başlık daha alır: `X-Rusterpret-Error-Kind`. README her parçayı “İşlemler” başlığı altında anlatır.
+- **Yirmi tür, her biri bir testin ürettiği:** bir panik için `panic`, `overflow`, `division`, `index`, `unwrap_none`, `expect_none` ve `unwrap_err`; bir sınır için `stack`, `steps`, `memory` ve `lock`; `abort`, `exit` ve `access`; `unsupported`, `outside` ve `hidden`; `response`; `diagnostic` ve `compiler`. Bir paniğin türü, mesajın metninden değil, paniğin içinden geçtiği standart kütüphane işlevinden gelir; bu işlevler sabitlenmiş toolchain'in kaynağında okundu. Listede olmayan bir yol `panic` olur, asla başka bir tür olmaz.
+- **Mesaj ve yer, yerel Rust'ınkidir.** Başarısız olmanın ya da bitmenin 35 yolunu içeren tek bir dosya, `tests/programs/errors.rs`, yerel olarak derlenir ve sunulur. Yerel olarak paniğe giren 30 yol için `error` içindeki mesaj, dosya, satır ve sütun yerel çıktınınkilerdir; HTTP API, HTTP üzerinden MCP ve standart girdi üzerinden MCP ile, ve üç yol aynı veriyi verir. Bunların arasında bir closure içindeki, genel bir işlevdeki, kendi yerini adlandıran bir standart kütüphane işlevindeki (klasörü için `<toolchain>` ile verilir) panik, `catch_unwind` ile yakalanan ve hata olmayan panik, `resume_unwind`, bir başkası geri sarılırken bir yıkıcıda oluşan ve `abort` olan panik ve `std::process::exit` vardır.
+- **Yerel bir kütüphane ve bir kayıt defterinin crate'i.** Bir yol bağımlılığındaki panik, `mylib/src/lib.rs` dosyasını `cargo run` komutunun adlandırdığı satır ve sütunla adlandırır ve çağrı zinciri kütüphanenin işlevlerini yerleriyle adlandırır. Cargo home içindeki bir crate'in içindeki panik, `<cargo-home>` ile yolun kalanını `cargo run` komutunun satır ve sütunuyla adlandırır.
+- **Çağrı zincirinde en fazla 32 giriş vardır,** en içteki önce. Sayfanın ya da yerel bir kütüphanenin işlevi, içinde bulunduğu çağrının dosyası, satırı ve sütunuyla, standart kütüphanenin ya da bir bağımlılığın işlevi adıyla gelir. Daha uzun bir zincirden en içteki 24 ve en dıştaki 8 giriş kalır, böylece giriş noktası her zaman oradadır: 1,000 çağrı sınırına ulaşan bir özyineleme 32 girişle ve `omitted` 968 ile yanıt verir.
+- **Sınırlar ve klasörden çıkmayanlar:** en fazla 4,096 bayt JSON tutan bir mesaj ve en fazla 256 baytlık bir ad; sunulan klasörün dışındaki bir dosya yalnızca yer tutucu olarak; bilerek hiçbir şey adlandırmayan bir rette `error` de hiçbir şey adlandırmaz, bunu arayüzün arkasındaki `[env]` testi yeni üye için de tutar. Playground'un sayfası bir sunucunun yanıtladığını yalnızca metin olarak yerleştirir, bunu bir test tutar.
+
+### Bir Mac'te testler, elle tutulan bir liste olmadan
+
+Mac'teki denetleyen ajan, 0.1.22'nin 50 testini bir ad listesiyle dışarıda bıraktı. Onun 2026-12-17 tarihli listesine göre testler artık kendileri karar veriyor:
+
+- **Bir yetenek, bir test onu kullanmadan önce gösterilir.** Testlerdeki `Ground` bir sembolik bağ, bir sabit bağ ve bir bağın sabit bağını, adlandırılmış bir boru ve açıkken bir bağla değiştirilen bir klasör oluşturur ve başka bir hedefin standart kütüphanesinin kurulu olup olmadığına bakar. 24 test önce ona sorar ve eksik olanla birlikte `not run on this platform` yazar; bir test neyin gösterildiğini yazar.
+- **Bir sunucunun bıraktığı süreçler, `/proc` olmayan yerde `ps` ile bulunur.** Bir test buna güvenmeden önce, kendi kontrol süreci `ps` komutunun orada bir sürecin ortamını verdiğini gösterir. Linux dışında `/proc` yüzünden yok sayılan üç test, bunun geçerli olduğu yerde çalışır. `RUSTERPRET_TEST_PS` ayarlıyken Linux makinesi de `ps` yolunu kullanır ve süreç testleri onunla geçer.
+- **On beş test Linux dışında yok sayılır, her biri özniteliğindeki gerekçesiyle:** bilerek sunulan klasörün ya da bir oturumun sınırını zorlarlar, derleyicinin çalışmasını başka yere yöneltirler ya da cargo beklerken bir manifesti değiştirirler; denetim makinesi buna izin vermez. `CONTRIBUTING.md` onları listeler. `cargo test -- --ignored` onları çalıştırır.
+- **Bunların hiçbiri yazıldığı sırada bir Mac'te çalışmamıştı.** Denetleyen ajanın orada bulduğu, “0.1.23'ün doğrulanması” başlığı altındadır.
+
+### 0.1.23'te henüz desteklenmeyenler
+
+- Yorumlayıcının kendi hatası `error` taşımaz; bunu durum kodu, başlığı ve gövdesi söyler.
+- Bir isteğin belleğinin dışındaki okuma ya da yazma (`access`) ve sayfanın bir işlevi içinde ulaşılan adım ya da bellek sınırı, işlevle ve satırsız gelir.
+- Bir üyenin ya da bir yol bağımlılığının, ikisini bir sayan bir dosya sisteminde, klasörününkinden başka bir Unicode biçimindeki adı 501 olarak kalır. Aynı ad için aynı klasörü almak üzere, bir üyenin her denetiminin klasörün taşıdığı adla çalışması, cargo için kopyanın ise yazılan adı tutması gerekirdi ve Linux makinesinin hiçbir dosya sistemi bu durumu gösteremez; bir Mac'teki bir tura bırakıldı.
+- 0.1.22'nin listeledikleri: kökünde paket olmayan workspace'ler, sayfanın yanında `default-members`, arayüzün arkasındaki desenler, build betikleri ve prosedürel makrolar.
+
+### Testler
+
+- Test takımında 368 test var; 0.1.22'de 362 vardı: 362'si `quick` içinde çalışır, altısı orada yok sayılır; bunlar benchmark, dayanıklılık koşusu ve soğuk başlangıcın dört testidir. Yeni olanlar: üç yoldan yerel programın yanında hata kataloğu, 1,000 ve 100 çağrılık zincirle birlikte tür olarak bir isteğin sınırları ve kenarları, günlük ve `evaluate`, `cargo run` yanında yerel kütüphane ve crate, `/proc` yanında `ps` yolu ve gösterilen yetenekler. Önceki sürümlerin altı testi de yeni başlığa ya da yeni üyeye bakar: sınırına ulaşan kilit, başarısız olan analiz, `panic = "abort"`, arayüzün arkasındaki `[env]`, playground'daki tanılama ve üç denetim daha yapan referans istemcisi.
+- Testler için yeni bir crate, `rusterpret-test-faulty`, kendi kodunun içinde paniğe girer.
+
 ## 0.1.22 (2026-12-19)
 
 0.1.22'nin konusu workspace'ler. `Cargo.toml` dosyası kendi paketinin yanında üyeler adlandıran bir proje şimdiye kadar 501 yanıtını veriyordu. Önce böyle 41 projeden oluşan bir matris `cargo run` yanına kondu; kurulu 0.1.21 ile ve yalnızca bu reddin kapatıldığı bir derlemeyle: hiçbir proje `cargo run` çıktısından başka bir değerle yanıt vermedi, bir kalıpla adlandırılan üyeler `cargo run` çalışırken 500 yanıtını verdi ve bir biçim `cargo run` başarısız olurken yanıt verdi. Ret kalktı, kalıplar izleniyor ve artık 49 proje olan matris testlerin bir parçası. Sürümden önce, kodu yazmamış bir ajan ve bir Mac'teki denetleyen ajan yanlış bir yanıta, bekleyen bir sunucuya ve arayüzün arkasındaki bir programın gizli dosyalar hakkında sorabileceği bir soruya giden yollar buldu; biri yayımlanmış 0.1.19 ile 0.1.21 arasındaki sürümlerdeydi. Bunlar kapatıldı ve aşağıda anlatılıyor. 0.1.22, 0.1.21 üzerine, Linux'ta (`x86_64-unknown-linux-gnu`, Ubuntu 26.04) geliştirilir ve test edilir.

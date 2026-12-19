@@ -955,13 +955,14 @@ again, and so is every other page that uses it. If one of them changes while the
 prepared, the request that started the preparation gets its result, and the requests that waited
 for it share one new preparation.
 
-Five response headers make this visible:
+Six response headers make this visible:
 
 | Header | Meaning |
 | --- | --- |
 | `X-Rusterpret-Version` | counter of prepared file contents since the server started |
 | `X-Rusterpret-Prepared` | `fresh` if this request prepared the content, `shared` if it waited for the preparation of another request, `reused` otherwise |
 | `X-Rusterpret-Error` | the kind of failure: `diagnostic`, `unsupported`, `runtime` or `compiler`. Absent on success |
+| `X-Rusterpret-Error-Kind` | what happened, with a failure: `panic`, `overflow`, `index` and the other kinds of the member `error`, see [The operations](#the-operations). Since 0.1.23 |
 | `X-Rusterpret-Steps` | executed interpreter steps of this request |
 | `X-Rusterpret-Hidden` | the `.html` file that a `.rs` file of the same name hides |
 
@@ -1022,6 +1023,9 @@ rusterpret: runtime error in `double`: panicked at hello.rs:2:5:
 attempt to multiply with overflow
 ```
 
+Through the interface the same error comes as data, with its kind, its place and the chain of calls:
+the member `error`, see [The operations](#the-operations).
+
 Each request may execute at most 100,000,000 steps, nest at most 1,000 calls, use a stack of 4 MiB
 and a heap of 64 MiB. A runaway program is stopped with a clear message and the server stays
 available. On the Linux test machine the step limit is reached after about 0.5 seconds.
@@ -1055,7 +1059,7 @@ There are two ways in, and both offer the same eleven operations:
 | `write` | creates or replaces a file, from text or from base64, and the folders on the way to it | yes |
 | `move` | moves or renames a file or a folder. Nothing is replaced: the new path must be free | yes |
 | `remove` | deletes one file or one empty folder | yes |
-| `log` | lines of the server log: preparations, requests and what pages printed | no |
+| `log` | lines of the server log: preparations, requests and what pages printed, and with a request that failed its `error` | no |
 
 `run`, `get` and `evaluate` return what a browser gets: `status`, `content_type`, `headers` and
 `body`, and in `printed` what the page wrote to standard output and standard error. A page that
@@ -1082,6 +1086,37 @@ is called. The text in `body` and in the browser is the compiler's text, unchang
 as JSON counts it: a longer text is cut, and its last line says how many bytes were left out. So an
 answer with both stays below 1 MiB, also through MCP, which writes the result twice. The limit of
 1,048,576 bytes of a body counts the bytes as they are, as it has since 0.1.2.
+
+Since 0.1.23 an answer that is no answer of the page itself also carries `error`: why, as data.
+`class` is the value of `X-Rusterpret-Error`. `kind` says what happened: `panic`, `overflow`,
+`division`, `index`, `unwrap_none`, `expect_none` and `unwrap_err` for a panic; `stack`, `steps`,
+`memory` and `lock` for a limit of a request; `abort`, `exit` and `access` for an end;
+`unsupported`, `outside` and `hidden` for what a page cannot do here; `response` for a status or a
+location an answer cannot carry; and `diagnostic`, `unsupported` and `compiler` for a page that was
+not run. The kind of a panic is read from the function of the standard library that raised it, not
+from the text of its message; a way this version does not know is `panic`, and a client that meets a
+kind it does not know may treat it as `panic`. `message` is the message without its place,
+`location` has `file`, `line` and `column`, for a panic the place native Rust names, and `function`
+is the function the body blames. `trace` is the chain of calls, the innermost first: a function of
+the page or of a local library with the place where it stood, a function of the standard library or
+of a dependency with its name only. `version` is the prepared state, as in `diagnostics`. For the
+page of [A value from the address](#a-value-from-the-address) and `x=2000000000`:
+
+```json
+{"version":1,"class":"runtime","kind":"overflow","status":500,"message":"attempt to multiply with overflow","function":"double","location":{"file":"hello.rs","line":2,"column":5},"trace":[{"function":"double","file":"hello.rs","line":2,"column":5},{"function":"run","file":"hello.rs","line":6,"column":27}],"truncated":false,"omitted":0}
+```
+
+`describe` carries the same member for a page that was refused, `evaluate` carries it without a
+version, and `log` carries it at the line of the request, so a program that reads the log gets the
+error of a request a browser made. A message has at most 4,096 bytes of JSON and is cut as in
+`diagnostics`, the name of a function at most 256 bytes, and `trace` at most 32 calls: of a longer
+chain the innermost 24 and the outermost 8, with `truncated` and with `omitted` for the calls left
+out between them. A file outside the served folder is named with a placeholder, as in `diagnostics`.
+For a page that was refused, `message` is the text of the body and nothing more. The body and the
+other headers are what they were in 0.1.22. An error of the interpreter itself carries no `error`;
+its status, its header and its body say it. An operation that is refused itself, such as `read` of a
+path outside the folder, answers as before with an HTTP status of its own and an object `error` of
+`kind` and `message`: that is the answer of the operation and no member of a result.
 
 The instructions of the MCP server, the prompt `new-page` and the descriptions of `describe` and
 `run` say which types the parameters of `pub fn run` and `pub fn post` may have, in the words of

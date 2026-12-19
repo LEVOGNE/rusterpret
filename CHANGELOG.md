@@ -10,6 +10,40 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.23 (2026-12-19)
+
+0.1.23 is about the errors of a page, for a program that drives Rusterpret. Until now a panic, a limit that was reached and a refusal came as one text in the body, and the only data was the header `X-Rusterpret-Error` with four values. Now the same answer also says as data what happened, where, and through which calls, through the HTTP API and both ways of MCP. Nothing that was there changed: a program that read the text of 0.1.22 reads the same text. The tests are also set up so that a Mac can run them without a list kept by hand.
+
+### An error of a page as data
+
+- **A new member `error`** in the answers of `run`, `get` and `evaluate`, in `describe` for a page that was refused, and at the line of the request in `log`: `class`, which is the value of `X-Rusterpret-Error`, `kind`, `status`, `message`, `function`, `location` with file, line and column, and `trace`, the chain of calls. The browser's way gets one header more, `X-Rusterpret-Error-Kind`. The README describes every part under "The operations".
+- **Twenty kinds, each of them produced by a test:** `panic`, `overflow`, `division`, `index`, `unwrap_none`, `expect_none` and `unwrap_err` for a panic; `stack`, `steps`, `memory` and `lock` for a limit; `abort`, `exit` and `access`; `unsupported`, `outside` and `hidden`; `response`; `diagnostic` and `compiler`. The kind of a panic comes from the function of the standard library the panic went through, as read in the source of the pinned toolchain, and not from the text of the message. A way the list does not hold is `panic`, never another kind.
+- **The message and the place are those of native Rust.** One file with 35 ways to fail or to end, `tests/programs/errors.rs`, is compiled natively and served. For the 30 that panic natively, the message, the file, the line and the column of `error` are those of the native output, through the HTTP API, MCP over HTTP and MCP over standard input, and the three ways give the same data. Among them are a panic in a closure, in a generic function, in a function of the standard library that names its own place (given with `<toolchain>` for its folder), one caught by `catch_unwind`, which is no error, `resume_unwind`, a panic in a destructor while another one unwinds, which is `abort`, and `std::process::exit`.
+- **A local library and a crate of a registry.** A panic in a path dependency names `mylib/src/lib.rs` with the line and column `cargo run` names, and the chain of calls names the functions of the library with their places. A panic inside a crate in the cargo home names `<cargo-home>` and the rest of the path, with the line and column of `cargo run`.
+- **The chain of calls has at most 32 entries,** the innermost first. A function of the page or of a local library comes with the file, the line and the column of the call it was in, a function of the standard library or of a dependency with its name. Of a longer chain the innermost 24 and the outermost 8 stay, so the entry point is always there: a recursion that reaches the limit of 1,000 calls answers with 32 entries and `omitted` 968.
+- **Limits, and what does not leave the folder:** a message of at most 4,096 bytes of JSON and a name of at most 256 bytes; a file outside the served folder only as a placeholder; for a refusal that names nothing on purpose, `error` names nothing either, which the test of `[env]` behind the interface holds for the new member. The page of the playground sets what a server answers as text only, which a test holds.
+
+### The tests on a Mac without a list kept by hand
+
+The checking agent on the Mac left 50 tests of 0.1.22 out by a list of names. By his list of 2026-12-17 the tests now decide for themselves:
+
+- **A capability is shown before a test uses it.** `Ground` in the tests makes a symbolic link, a hard link and a hard link of a link, a named pipe, and a folder swapped for a link while it is open, and looks whether the standard library of another target is installed. 24 tests ask it first and print `not run on this platform` with what is missing; one test prints what was shown.
+- **The processes a server leaves are found through `ps` where there is no `/proc`.** Before a test relies on it, a control process of its own shows that `ps` gives the environment of a process there. The three tests that were ignored outside Linux for `/proc` run where that holds. With `RUSTERPRET_TEST_PS` set the Linux machine takes the way through `ps` too, and the tests of the processes pass with it.
+- **Fifteen tests are ignored outside Linux, each with its reason in the attribute:** they try the border of the served folder or of a session on purpose, route the run of the compiler, or swap a manifest while cargo waits, which the machine of the check does not allow. `CONTRIBUTING.md` lists them. `cargo test -- --ignored` runs them.
+- **None of this had run on a Mac when it was written.** What the checking agent found there is under "Verification of 0.1.23".
+
+### Not supported yet in 0.1.23
+
+- An error of the interpreter itself carries no `error`; its status, its header and its body say it.
+- A read or write outside the memory of a request (`access`), and a limit of steps or of memory reached inside a function of the page, come with the function and without a line.
+- A name of a member or of a path dependency in another Unicode form than its folder's, on a file system that takes the two for one, stays 501. To take the same folder for the same name, every check of a member would have to work with the name the folder has while the copy for cargo keeps the written one, and no file system of the Linux machine can show the case; it is left for a round on a Mac.
+- What 0.1.22 lists: workspaces without a package at their root, `default-members` beside the page, patterns behind the interface, build scripts and procedural macros.
+
+### Tests
+
+- The suite has 368 tests where 0.1.22 had 362: 362 run in `quick`, and six are ignored there, which are the benchmark, the endurance run and the four of the cold start. New are the catalogue of errors beside the native program through the three ways, the limits and the borders of a request as kinds with a chain of 1,000 and of 100 calls, the log and `evaluate`, the local library and the crate beside `cargo run`, the way through `ps` beside `/proc`, and the capabilities that are shown. Six tests of earlier versions also look at the new header or the new member: the lock that reaches its limit, the analysis that fails, `panic = "abort"`, `[env]` behind the interface, the diagnostic in the playground, and the reference client, which makes three more checks.
+- A new crate for the tests, `rusterpret-test-faulty`, panics inside its own code.
+
 ## 0.1.22 (2026-12-19)
 
 0.1.22 is about workspaces. A project whose `Cargo.toml` names members beside its package answered 501 until now. A matrix of 41 such projects was laid beside `cargo run` first, with the installed 0.1.21 and with a build in which that one refusal was switched off: no project answered with another value than `cargo run` printed, members named by a pattern answered 500 where `cargo run` runs, and one form answered where `cargo run` fails. The refusal is gone, the patterns are followed, and the matrix, 49 projects by now, is part of the tests. Before the release an agent that did not write the code and the checking agent on a Mac found ways to a wrong answer, to a server that waits and to a question a program behind the interface could put about hidden files, one of them in the published 0.1.19 to 0.1.21; they are closed and described below. 0.1.22 is developed and tested on Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04), on top of 0.1.21.

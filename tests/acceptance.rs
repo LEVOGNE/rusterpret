@@ -17710,8 +17710,8 @@ fn a_file_of_cargo_larger_than_the_most_that_is_read_is_refused_and_not_taken_in
             "{case}: the answer took as long as reading the file"
         );
         #[cfg(not(target_os = "linux"))]
-        eprintln!(
-            "memory part not run on this platform: the peak of the server is read from /proc"
+        Ground::skipped(
+            "memory part not run on this platform: the peak of the server is read from /proc",
         );
         #[cfg(target_os = "linux")]
         {
@@ -19079,9 +19079,17 @@ fn a_lockfile_that_needs_the_network_stays_as_it_is_and_the_answer_says_why() {
     );
 }
 
+#[derive(Default)]
+struct Kin {
+    members: Vec<(u32, String)>,
+    groups: Vec<u32>,
+}
+
 struct Orphan {
     marker: PathBuf,
     seen: std::cell::OnceCell<bool>,
+    root: std::cell::Cell<Option<u32>>,
+    kin: Arc<Mutex<Kin>>,
 }
 
 impl Orphan {
@@ -19090,9 +19098,15 @@ impl Orphan {
     fn new(project: &Project) -> Orphan {
         let marker = project.directory.join("descendants-tmp");
         fs::create_dir_all(&marker).expect("the folder that marks the descendants");
+        Self::marked(marker)
+    }
+
+    fn marked(marker: PathBuf) -> Orphan {
         Orphan {
             marker,
             seen: std::cell::OnceCell::new(),
+            root: std::cell::Cell::new(None),
+            kin: Arc::default(),
         }
     }
 
@@ -19144,22 +19158,31 @@ impl Orphan {
         format!("TMPDIR={}", self.marker.display())
     }
 
+    const HELPER: &'static str = "RUSTERPRET_TEST_HELPER";
+    const WAITING: &'static str = "a_helper_of_the_tests_waits_until_its_input_ends";
+
+    fn helper() -> Child {
+        Command::new(std::env::current_exe().expect("the program of the tests"))
+            .args(["--ignored", "--exact", Self::WAITING, "--nocapture"])
+            .env(Self::HELPER, "1")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .expect("the program of the tests starts as a helper")
+    }
+
     fn proven(&self) -> bool {
         if Self::read() {
             return true;
         }
-        let mut control = Command::new("sleep")
-            .arg("60")
-            .env("TMPDIR", &self.marker)
-            .spawn()
-            .expect("sleep must run");
-        let sought = control.id().to_string();
+        let mut control = Self::helper();
+        let (sought, own) = (control.id(), std::process::id());
         let deadline = Instant::now() + Duration::from_secs(5);
         let found = loop {
-            let found = self
-                .listed()
+            let found = Self::table()
                 .iter()
-                .any(|line| line.split(':').next() == Some(sought.as_str()));
+                .any(|(process, parent, _, _)| (*process, *parent) == (sought, own));
             if found || Instant::now() > deadline {
                 break found;
             }
@@ -19168,8 +19191,8 @@ impl Orphan {
         control.kill().expect("the control process ends");
         control.wait().expect("the control process is collected");
         if !found {
-            eprintln!(
-                "process part not run on this platform: neither /proc nor `ps` shows the environment of a process here"
+            Ground::skipped(
+                "process part not run on this platform: there is no /proc, and `ps` does not show a process this test started with its parent",
             );
         }
         found
@@ -19202,18 +19225,128 @@ impl Orphan {
             .collect()
     }
 
-    fn listed(&self) -> Vec<String> {
-        let sought = self.sought();
-        let own = std::process::id().to_string();
-        let marked: Vec<String> = Self::processes(true)
+    fn table() -> Vec<(u32, u32, u32, String)> {
+        let (dash, command) = match cfg!(target_os = "macos") {
+            true => ("-axww", "command="),
+            false => ("axww", "args="),
+        };
+        let output = Command::new("ps")
+            .args([
+                dash, "-o", "pid=", "-o", "ppid=", "-o", "pgid=", "-o", command,
+            ])
+            .output()
+            .expect("ps must run");
+        assert!(
+            output.status.success(),
+            "ps lists no processes: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        String::from_utf8_lossy(&output.stdout)
+            .lines()
+            .filter(|line| !line.trim().is_empty())
+            .map(|line| {
+                let mut rest = line.trim_start();
+                let mut numbers = [0u32; 3];
+                for number in &mut numbers {
+                    let (word, after) = rest.split_once(' ').unwrap_or((rest, ""));
+                    *number = word.parse().unwrap_or_else(|_| {
+                        panic!("a line of ps that cannot be read counts as a process that was not seen: {line:?}")
+                    });
+                    rest = after.trim_start();
+                }
+                (numbers[0], numbers[1], numbers[2], rest.to_owned())
+            })
+            .collect()
+    }
+
+    fn below(root: u32, table: &[(u32, u32, u32, String)]) -> Vec<usize> {
+        let mut found: Vec<usize> = table
+            .iter()
+            .position(|(process, ..)| *process == root)
             .into_iter()
-            .filter(|(process, line)| *process != own && line.split(' ').any(|word| word == sought))
-            .map(|(process, _)| process)
             .collect();
-        Self::processes(false)
+        let mut at = 0;
+        while at < found.len() {
+            let parent = table[found[at]].0;
+            for (index, (_, above, _, _)) in table.iter().enumerate() {
+                if *above == parent && !found.contains(&index) {
+                    found.push(index);
+                }
+            }
+            at += 1;
+        }
+        found
+    }
+
+    fn noticed(root: u32, kin: &Mutex<Kin>, table: &[(u32, u32, u32, String)]) -> bool {
+        let below = Self::below(root, table);
+        let mut kin = kin.lock().unwrap_or_else(PoisonError::into_inner);
+        for index in &below {
+            let (process, _, group, command) = &table[*index];
+            let member = (*process, command.clone());
+            if !kin.members.contains(&member) {
+                kin.members.push(member);
+            }
+            let led = below.iter().any(|other| table[*other].0 == *group);
+            if led && !kin.groups.contains(group) {
+                kin.groups.push(*group);
+            }
+        }
+        !below.is_empty()
+    }
+
+    fn follow(&self, root: u32) {
+        self.root.set(Some(root));
+        if Self::read() {
+            return;
+        }
+        let kin = Arc::clone(&self.kin);
+        let deadline = Instant::now() + Duration::from_secs(20);
+        loop {
+            let table = Self::table();
+            Self::noticed(root, &kin, &table);
+            let found = Self::below(root, &table).len();
+            if found > 1 {
+                break;
+            }
+            assert!(
+                found == 1 && Instant::now() < deadline,
+                "while the server runs, a process it started has to be found below it, or a check that finds none afterwards holds nothing"
+            );
+            thread::sleep(Duration::from_millis(50));
+        }
+        thread::spawn(move || {
+            while Self::noticed(root, &kin, &Self::table()) {
+                thread::sleep(Duration::from_millis(100));
+            }
+        });
+    }
+
+    fn listed(&self) -> Vec<String> {
+        let table = Self::table();
+        if let Some(root) = self.root.get() {
+            Self::noticed(root, &self.kin, &table);
+        }
+        let sought = self.sought();
+        let own = std::process::id();
+        let marked: Vec<u32> = Self::processes(true)
             .into_iter()
-            .filter(|(process, _)| marked.contains(process))
-            .map(|(process, line)| format!("{process}: {line}"))
+            .filter(|(_, line)| line.split(' ').any(|word| word == sought))
+            .filter_map(|(process, _)| process.parse().ok())
+            .collect();
+        let kin = self.kin.lock().unwrap_or_else(PoisonError::into_inner);
+        table
+            .into_iter()
+            .filter(|(process, _, group, command)| {
+                *process != own
+                    && (marked.contains(process)
+                        || kin.groups.contains(group)
+                        || kin
+                            .members
+                            .iter()
+                            .any(|(known, named)| known == process && named == command))
+            })
+            .map(|(process, _, _, command)| format!("{process}: {command}"))
             .collect()
     }
 
@@ -19299,7 +19432,9 @@ impl Orphan {
             .map(|(name, value)| (*name, value.as_str()))
             .collect();
         given.extend_from_slice(extra);
-        project.serve(options, &given)
+        let live = project.serve(options, &given);
+        self.follow(live.child.id());
+        live
     }
 }
 
@@ -25765,9 +25900,9 @@ fn a_pattern_for_members_meets_the_folders_cargo_meets() {
                 );
             }
             if case == "upper" && !folded && *way == "plain" {
-                println!(
+                Ground::skipped(&format!(
                     "{name}: this file system tells upper and lower case apart, the refusal of a name in another case did not run"
-                );
+                ));
             }
             if status == 200 {
                 assert_eq!(reply.body, "1", "{name}");
@@ -26496,9 +26631,9 @@ fn a_member_named_in_another_form_of_a_letter_is_refused_where_the_file_system_t
             false => {
                 assert_eq!(reply.status, 500, "{name}\n{}", reply.body);
                 if way == "plain" {
-                    println!(
+                    Ground::skipped(&format!(
                         "{name}: this file system tells the two forms of a letter apart, the refusal of a name in another form did not run"
-                    );
+                    ));
                 }
             }
         }
@@ -27413,14 +27548,21 @@ fn an_error_in_a_local_library_and_in_a_crate_of_a_registry_names_the_place_carg
 }
 
 #[test]
+#[ignore = "a helper: the tests start it as a process of their own that waits, and it does nothing when it is run as a test"]
+fn a_helper_of_the_tests_waits_until_its_input_ends() {
+    if std::env::var_os(Orphan::HELPER).is_some() {
+        let mut waited = Vec::new();
+        let _ = std::io::stdin().read_to_end(&mut waited);
+    }
+}
+
+#[test]
 fn the_processes_a_server_leaves_are_found_through_ps_as_through_proc() {
     let directory = Live::directory("orphan-ps");
-    let orphan = Orphan {
-        marker: directory.join("descendants-tmp"),
-        seen: std::cell::OnceCell::new(),
-    };
+    let orphan = Orphan::marked(directory.join("descendants-tmp"));
     fs::create_dir_all(&orphan.marker).expect("the folder that marks the descendants");
     assert_eq!(orphan.listed(), Vec::<String>::new());
+    assert!(orphan.proven(), "the control process is found");
     let mut marked = Command::new("sleep")
         .arg("60")
         .env("TMPDIR", &orphan.marker)
@@ -27438,8 +27580,7 @@ fn the_processes_a_server_leaves_are_found_through_ps_as_through_proc() {
     while orphan.listed() != expected && Instant::now() < deadline {
         thread::sleep(Duration::from_millis(50));
     }
-    assert_eq!(orphan.listed(), expected, "through ps");
-    assert!(orphan.proven(), "the control process is found");
+    assert_eq!(orphan.listed(), expected, "by its environment");
     if Orphan::read() {
         let read: Vec<String> = orphan
             .left()
@@ -27448,13 +27589,74 @@ fn the_processes_a_server_leaves_are_found_through_ps_as_through_proc() {
             .collect();
         assert_eq!(read, expected, "through /proc");
     } else {
-        eprintln!("the comparison with /proc is not run on this platform: it has none");
+        Ground::skipped("the comparison with /proc is not run on this platform: it has none");
     }
     marked.kill().expect("the marked process ends");
     marked.wait().expect("the marked process is collected");
     assert_eq!(orphan.listed(), Vec::<String>::new());
     other.kill().expect("the other process ends");
     other.wait().expect("the other process is collected");
+
+    let unmarked = Orphan::marked(directory.join("nobody-has-this"));
+    let mut parent = Command::new("sh")
+        .args(["-c", "sleep 61 & sleep 62 & read line"])
+        .env("TMPDIR", directory.join("another"))
+        .stdin(Stdio::piped())
+        .spawn()
+        .expect("sh must run");
+    unmarked.follow(parent.id());
+    let children = |listed: &[String]| -> Vec<String> {
+        let mut commands: Vec<String> = listed
+            .iter()
+            .filter_map(|line| line.split_once(": "))
+            .map(|(_, command)| command.to_owned())
+            .filter(|command| command.starts_with("sleep 6"))
+            .collect();
+        commands.sort();
+        commands
+    };
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while children(&unmarked.listed()).len() < 2 && Instant::now() < deadline {
+        thread::sleep(Duration::from_millis(50));
+    }
+    let alive = unmarked.listed();
+    assert_eq!(
+        children(&alive),
+        ["sleep 61", "sleep 62"],
+        "children whose environment holds no mark are found below their parent: {alive:?}"
+    );
+    assert!(
+        alive
+            .iter()
+            .any(|line| line.starts_with(&format!("{}: ", parent.id()))),
+        "{alive:?}"
+    );
+    parent.kill().expect("the parent ends");
+    parent.wait().expect("the parent is collected");
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while unmarked.listed().len() != 2 && Instant::now() < deadline {
+        thread::sleep(Duration::from_millis(50));
+    }
+    let orphaned = unmarked.listed();
+    assert_eq!(
+        children(&orphaned),
+        ["sleep 61", "sleep 62"],
+        "children that outlive their parent are still found, without a mark and without their parent: {orphaned:?}"
+    );
+    assert_eq!(orphaned.len(), 2, "{orphaned:?}");
+    for line in &orphaned {
+        let process = line.split(':').next().expect("a process number");
+        let ended = Command::new("kill")
+            .arg(process)
+            .status()
+            .expect("kill must run");
+        assert!(ended.success(), "{line}");
+    }
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while !unmarked.listed().is_empty() && Instant::now() < deadline {
+        thread::sleep(Duration::from_millis(50));
+    }
+    assert_eq!(unmarked.listed(), Vec::<String>::new());
     fs::remove_dir_all(&directory).expect("the folder of the test");
 }
 
@@ -27468,6 +27670,7 @@ impl Ground {
     const WATCH: &'static str = "the processes a server leaves";
     const ELSEWHERE: &'static str = "a target whose standard library is not installed";
     const FOREIGN: &'static str = "wasm32-unknown-unknown";
+    const SKIPS: &'static str = "RUSTERPRET_TEST_SKIPS";
 
     fn tried(need: &str, work: &Path) -> Result<(), String> {
         use std::os::unix::fs::{FileTypeExt, MetadataExt};
@@ -27551,15 +27754,12 @@ impl Ground {
                 }
             }
             Self::WATCH => {
-                let orphan = Orphan {
-                    marker: work.join("marker"),
-                    seen: std::cell::OnceCell::new(),
-                };
+                let orphan = Orphan::marked(work.join("marker"));
                 fs::create_dir(&orphan.marker).map_err(|error| failed("making a folder", error))?;
                 match orphan.watched() {
                     true => Ok(()),
                     false => Err(String::from(
-                        "neither /proc nor `ps` shows the environment of a process here",
+                        "there is no /proc, and `ps` does not show a process with its parent here",
                     )),
                 }
             }
@@ -27601,10 +27801,30 @@ impl Ground {
         found
     }
 
+    fn skipped(line: &str) {
+        let named = std::thread::current().name().unwrap_or("a test").to_owned();
+        eprintln!("{named}: {line}");
+        let file = std::env::var_os(Self::SKIPS)
+            .map(PathBuf::from)
+            .unwrap_or_else(|| PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("skipped.txt"));
+        let written = fs::File::options()
+            .create(true)
+            .append(true)
+            .open(&file)
+            .and_then(|mut list| list.write_all(format!("{named}\t{line}\n").as_bytes()));
+        assert!(
+            written.is_ok(),
+            "a part of a test that is not run must be written down in {}: {written:?}",
+            file.display()
+        );
+    }
+
     fn stands(part: &str, needs: &[&'static str]) -> bool {
         for need in needs {
             if let Err(reason) = Self::known(need) {
-                eprintln!("{part} not run on this platform: it needs {need}, and {reason}");
+                Self::skipped(&format!(
+                    "{part} not run on this platform: it needs {need}, and {reason}"
+                ));
                 return false;
             }
         }
@@ -28042,4 +28262,67 @@ fn probe_what_was_there_stays_as_it_was() {
     }
     let tag = if Probe::old() { "old" } else { "new" };
     Probe::out(&format!("unchanged-{tag}.txt"), &kept.join("\n"));
+
+#[test]
+fn the_error_the_readme_shows_is_the_one_the_server_gives() {
+    let page = "fn double(x: i32) -> i32 {\n    x * 2\n}\n\npub fn run(x: i32) -> i32 {\n    if x < 0 { 0 } else { double(x) }\n}\n";
+    let readme = include_str!("../README.md");
+    assert!(readme.contains("fn double(x: i32) -> i32 {\n    x * 2\n}\n"));
+    assert!(readme.contains("    if x < 0 { 0 } else { double(x) }\n"));
+    let shown = readme
+        .lines()
+        .find(|line| line.starts_with("{\"version\":1,\"class\":\"runtime\""))
+        .expect("the example of the member `error` in the README");
+    let live = Live::interface("mistaken-readme", &[("hello.rs", page)]);
+    let ran = Mistaken::asked(
+        &live,
+        &Mistaken::schema("run"),
+        "run",
+        r#"{"page":"/hello","arguments":{"x":2000000000}}"#,
+    );
+    assert_eq!(ran.get("error"), &Parsed::parse(shown));
+    assert_eq!(
+        ran.get("body").text(),
+        "rusterpret: runtime error in `double`: panicked at hello.rs:2:5:\nattempt to multiply with overflow"
+    );
+}
+
+#[test]
+fn probe_a_process_that_leaves_its_parent_between_two_looks() {
+    let directory = Live::directory("probe-orphan");
+    let orphan = Orphan::marked(directory.join("nobody-has-this"));
+    let mut parent = Command::new("sh")
+        .args(["-c", "(setsid sleep 63 &) ; sleep 64 & read line"])
+        .env("TMPDIR", directory.join("another"))
+        .stdin(Stdio::piped())
+        .spawn()
+        .expect("sh must run");
+    orphan.follow(parent.id());
+    thread::sleep(Duration::from_millis(500));
+    let alive = orphan.listed();
+    parent.kill().expect("the parent ends");
+    parent.wait().expect("the parent is collected");
+    thread::sleep(Duration::from_millis(500));
+    let after = orphan.listed();
+    let table: Vec<String> = Orphan::table()
+        .into_iter()
+        .filter(|(_, _, _, command)| command.starts_with("sleep 63") || command.starts_with("sleep 64"))
+        .map(|(process, parent, group, command)| format!("{process} parent={parent} group={group} {command}"))
+        .collect();
+    let foreign = Command::new("sleep").arg("65").spawn().expect("sleep must run");
+    {
+        let mut kin = orphan.kin.lock().unwrap();
+        kin.members.push((foreign.id(), String::from("sleep 65")));
+        kin.members.push((std::process::id() + 1_000_000, String::from("sleep 65")));
+    }
+    let reused = orphan.listed();
+    for line in &table {
+        let _ = Command::new("kill").arg(line.split(' ').next().unwrap_or("0")).status();
+    }
+    let _ = Command::new("kill").arg(foreign.id().to_string()).status();
+    Probe::out(
+        "orphan.txt",
+        &format!("while the parent lives: {alive:?}\nafter the parent: {after:?}\nwhat ps shows: {table:?}\nwith a foreign process under a known number and command: {reused:?}"),
+    );
+    assert!(after.iter().any(|line| line.ends_with("sleep 63")), "the process that left its parent at once is not found: {after:?}");
 }

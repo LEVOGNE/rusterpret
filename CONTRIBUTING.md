@@ -463,6 +463,13 @@ prints a folder), `git`, `python3` and a free port 8787. Nothing below writes to
    They work only in their own folders below `target/tmp` and print their events, the state of the
    folders and the answer in every run, with `cargo test -- --nocapture`.
 
+   Since 0.1.23 a test that does not run a part of itself on a platform writes a line with its
+   name and the reason into the file `RUSTERPRET_TEST_SKIPS` names, or into
+   `target/tmp/skipped.txt`, to which every run adds: remove that file before the run, run
+   `cargo test --locked -- --show-output`, and report the file with the output. A test that
+   passes prints nothing otherwise, so without the file such a part is passed over in silence.
+   `testctl.py` gives every area a file of its own and reports the number of its lines.
+
 4. **The storage example** of the README, with two terminals, in a copy of `examples/ablage`:
 
    ```console
@@ -2070,9 +2077,17 @@ and a fixed case as well.
   pipes, a folder swapped for a link while it is open, the processes a server leaves, a target
   whose standard library is not installed. 24 tests ask it first and print
   `not run on this platform` with what is missing. `Orphan` finds the processes of a server
-  through `ps` where there is no `/proc`, and proves with a control process of its own that `ps`
-  shows an environment there before a test relies on it; with `RUSTERPRET_TEST_PS` set the Linux
-  machine takes that way too. Fifteen tests are ignored outside Linux with their reason (see
+  through `ps` where there is no `/proc`: the processes below the server by their parents, noted
+  while it runs, and those of the process groups they lead, so that one that outlives the server
+  is still known; a mark in the environment only adds to them. The first form, which asked `ps`
+  for the environment alone, found nothing on the Mac of the check, where `ps` does not show the
+  environment of a program of the system such as `/bin/sleep`, and an empty list would have
+  passed every check that nothing is left (checking agent and reviewer, 2026-12-19). So a line of
+  `ps` that cannot be read ends the test, a server below which no process is found while it runs
+  ends the test, the control process is the program of the tests itself, and a test holds that
+  children without a mark are found below their parent and after it. With `RUSTERPRET_TEST_PS`
+  set the Linux machine takes that way too. Every part that is not run is written to a file, see
+  [Checking a Mac by hand](#checking-a-mac-by-hand), because a test that passes prints nothing. Fifteen tests are ignored outside Linux with their reason (see
   [Not run](#not-run)).
 - **0.1.23: a name in another form of a letter stays refused.** Taking the same inode for the same
   folder would be right only if every check of a member worked with the name the folder has: the
@@ -3039,6 +3054,18 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
     library of macOS, `Orphan` through `ps` with the flags of Darwin (`-axEww`), the probes of
     `Ground`, and the 24 tests that ask them. Until the checking agent has run `cargo test
     --locked` there without a list, the way through `ps` and the probes count for Linux only.
+  - **The list by hand on the Mac is not gone.** On `a07c2e6` the checking agent left out 52
+    tests after reading their source, 23 of them not on his list for 0.1.22: tests that send
+    irregular requests on purpose (`http_edges_are_answered`, `random_requests_never_take_the_server_down`,
+    the tests of the API), that wait or use up a limit on purpose (`limits_stop_runaway_programs`,
+    `slow_client_gets_a_timeout`), that lay a large fixture, and the new catalogue of errors,
+    because two of its cases end by a signal. He also took `mkfifo` out of the path, so the eight
+    tests that ask for a named pipe wrote down that they did not run. That list follows the
+    rules of his machine, which changed between two runs, and no property of a test predicts it:
+    a probe of a capability cannot close it. What would: a switch by kinds of tests that a
+    machine does not allow (the border, a swap, a pipe, a load, a routed compiler), read by
+    `Ground` like a capability that is missing, so that the run names its kinds and not its
+    tests. That is not built.
   - Eighteen tests of the list of the checking agent stay out on a Mac, fifteen by an attribute
     and three as tests of the cold start (see [Not run](#not-run)): the border of the served
     folder, the routing of the compiler and the swap of a manifest have never been tried on macOS.

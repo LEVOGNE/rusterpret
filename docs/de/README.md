@@ -1015,13 +1015,14 @@ verwendet. Ändert sich eine davon, während die Seite vorbereitet wird, bekommt
 Vorbereitung gestartet hat, deren Ergebnis, und die Anfragen, die darauf gewartet haben, teilen sich
 eine neue Vorbereitung.
 
-Fünf Antwort-Header machen das sichtbar:
+Sechs Antwort-Header machen das sichtbar:
 
 | Header | Bedeutung |
 | --- | --- |
 | `X-Rusterpret-Version` | Zähler der vorbereiteten Dateiinhalte seit dem Start des Servers |
 | `X-Rusterpret-Prepared` | `fresh`, wenn diese Anfrage den Inhalt vorbereitet hat, `shared`, wenn sie auf die Vorbereitung einer anderen Anfrage gewartet hat, sonst `reused` |
 | `X-Rusterpret-Error` | die Art des Fehlschlags: `diagnostic`, `unsupported`, `runtime` oder `compiler`. Fehlt bei Erfolg |
+| `X-Rusterpret-Error-Kind` | was geschehen ist, bei einem Fehlschlag: `panic`, `overflow`, `index` und die anderen Arten des Glieds `error`, siehe [Die Operationen](#die-operationen). Seit 0.1.23 |
 | `X-Rusterpret-Steps` | ausgeführte Interpreterschritte dieser Anfrage |
 | `X-Rusterpret-Hidden` | die `.html`-Datei, die eine gleichnamige `.rs`-Datei verdeckt |
 
@@ -1083,6 +1084,9 @@ rusterpret: runtime error in `double`: panicked at hello.rs:2:5:
 attempt to multiply with overflow
 ```
 
+Über die Schnittstelle kommt derselbe Fehler als Daten, mit seiner Art, seinem Ort und der
+Aufrufkette: das Glied `error`, siehe [Die Operationen](#die-operationen).
+
 Jede Anfrage darf höchstens 100,000,000 Schritte ausführen, höchstens 1,000 Aufrufe verschachteln sowie
 einen Stack von 4 MiB und einen Heap von 64 MiB nutzen. Ein außer Kontrolle geratenes Programm wird mit
 einer klaren Meldung gestoppt, und der Server bleibt erreichbar. Auf der Linux-Testmaschine ist das
@@ -1117,7 +1121,7 @@ Operationen:
 | `write` | legt eine Datei an oder ersetzt sie, aus Text oder aus base64, samt den Ordnern auf dem Weg dorthin | ja |
 | `move` | verschiebt eine Datei oder einen Ordner oder benennt sie um. Nichts wird ersetzt: Der neue Pfad muss frei sein | ja |
 | `remove` | löscht eine einzelne Datei oder einen einzelnen leeren Ordner | ja |
-| `log` | Zeilen des Serverlogs: Vorbereitungen, Anfragen und was Seiten ausgegeben haben | nein |
+| `log` | Zeilen des Serverlogs: Vorbereitungen, Anfragen und was Seiten ausgegeben haben, und bei einer gescheiterten Anfrage ihr `error` | nein |
 
 `run`, `get` und `evaluate` geben zurück, was ein Browser bekommt: `status`, `content_type`, `headers`
 und `body`, dazu in `printed`, was die Seite auf Standardausgabe und Standardfehlerausgabe geschrieben
@@ -1147,6 +1151,40 @@ Der Text in `body` und im Browser ist der Text des Compilers, unverändert, bis 
 zählt: Ein längerer Text wird gekürzt, und seine letzte Zeile sagt, wie viele Bytes weggelassen
 wurden. So bleibt eine Antwort mit beidem unter 1 MiB, auch über MCP, das das Ergebnis zweimal
 schreibt. Die Grenze von 1,048,576 Bytes eines Bodys zählt die Bytes, wie sie sind, wie seit 0.1.2.
+
+Seit 0.1.23 trägt eine Antwort, die keine Antwort der Seite selbst ist, außerdem `error`: den Grund,
+als Daten. `class` ist der Wert von `X-Rusterpret-Error`. `kind` sagt, was geschehen ist: `panic`,
+`overflow`, `division`, `index`, `unwrap_none`, `expect_none` und `unwrap_err` für einen Panic;
+`stack`, `steps`, `memory` und `lock` für eine Grenze einer Anfrage; `abort`, `exit` und `access`
+für ein Ende; `unsupported`, `outside` und `hidden` für das, was eine Seite hier nicht kann;
+`response` für einen Status oder ein Ziel, das eine Antwort nicht tragen kann; und `diagnostic`,
+`unsupported` und `compiler` für eine Seite, die nicht ausgeführt wurde. Die Art eines Panics wird
+aus der Funktion der Standardbibliothek gelesen, die ihn ausgelöst hat, nicht aus dem Text seiner
+Meldung; ein Weg, den diese Version nicht kennt, ist `panic`, und ein Client, der eine unbekannte
+Art sieht, darf sie wie `panic` behandeln. `message` ist die Meldung ohne ihren Ort, `location` hat
+`file`, `line` und `column`, bei einem Panic den Ort, den natives Rust nennt, und `function` ist die
+Funktion, die der Body beschuldigt. `trace` ist die Aufrufkette, die innerste Funktion zuerst: eine
+Funktion der Seite oder einer lokalen Bibliothek mit dem Ort, an dem sie stand, eine Funktion der
+Standardbibliothek oder einer Abhängigkeit nur mit ihrem Namen. `version` ist der vorbereitete
+Stand, wie in `diagnostics`. Für die Seite aus [Ein Wert aus der Adresse](#ein-wert-aus-der-adresse)
+und `x=2000000000`:
+
+```json
+{"version":1,"class":"runtime","kind":"overflow","status":500,"message":"attempt to multiply with overflow","function":"double","location":{"file":"hello.rs","line":2,"column":5},"trace":[{"function":"double","file":"hello.rs","line":2,"column":5},{"function":"run","file":"hello.rs","line":6,"column":27}],"truncated":false,"omitted":0}
+```
+
+`describe` trägt dasselbe Glied für eine abgelehnte Seite, `evaluate` trägt es ohne Version, und
+`log` trägt es an der Zeile der Anfrage, sodass ein Programm, das das Log liest, den Fehler einer
+Anfrage bekommt, die ein Browser gestellt hat. Eine Meldung hat höchstens 4,096 Bytes JSON und wird
+wie in `diagnostics` gekürzt, der Name einer Funktion höchstens 256 Bytes und `trace` höchstens 32
+Aufrufe: von einer längeren Kette die 24 innersten und die 8 äußersten, mit `truncated` und mit
+`omitted` für die dazwischen ausgelassenen Aufrufe. Eine Datei außerhalb des bedienten Ordners wird
+mit einem Platzhalter genannt, wie in `diagnostics`. Bei einer abgelehnten Seite ist `message` der
+Text des Bodys und nichts darüber hinaus. Der Body und die anderen Header sind, was sie in 0.1.22
+waren. Ein Fehler des Interpreters selbst trägt kein `error`; sein Status, sein Header und sein Body
+sagen es. Eine Operation, die selbst abgelehnt wird, etwa `read` für einen Pfad außerhalb des
+Ordners, antwortet wie bisher mit einem eigenen HTTP-Status und einem Objekt `error` aus `kind` und
+`message`: Das ist die Antwort der Operation und kein Glied eines Ergebnisses.
 
 Die Anweisungen des MCP-Servers, der Prompt `new-page` und die Beschreibungen von `describe` und
 `run` sagen, welche Typen die Parameter von `pub fn run` und `pub fn post` haben dürfen, mit den
