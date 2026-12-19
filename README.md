@@ -765,9 +765,13 @@ Since 0.1.22 the `Cargo.toml` of the page may name members of a workspace beside
 `[workspace.dependencies]` and `[workspace.lints]` give the members. A member is a local library
 like any other, the lockfile holds every member as `cargo run` writes it, and a member that arrives
 below a pattern or goes is followed at the next request. A member nobody uses is not built, and its
-build script does not run.
+build script does not run. While the interface for programs is on, a pattern with a part that begins
+with `*`, `?` or a set that holds the dot is refused with 501: the patterns of cargo meet names that
+start with a dot, which the interface does not reach, and no answer may tell a program whether such
+a name is there. So the usual `members = ["crates/*"]` answers 501 while the interface is on; write
+`members = ["crates/[a-z]*"]`, which runs with and without it, or name the members one by one.
 
-What answers 501, not supported yet: a workspace without a package at its root or with `default-members` that leave the page out, a library reached through a link
+What answers 501, not supported yet: a workspace without a package at its root or with `default-members` that leave the page out or name a member beside it, a `Cargo.toml` of a local library of more than 16 MiB, on a file system that does not tell upper and lower case or the two Unicode forms of a letter apart (APFS) a member or a library whose name is not written as its folder is, a library reached through a link
 inside the served folder, a library named by an absolute path while the interface for programs is
 on, and, as before, a library with a build script or one that is a procedural macro, because cargo
 or the compiler would run their code natively. A path that leads out of the served folder, directly
@@ -1678,7 +1682,9 @@ English.
 - `include` in a configuration of cargo is answered with 501, though cargo takes it natively: cargo
   would read the files it names before Rusterpret has looked at them. A configuration file or a
   `Cargo.lock` that is a named pipe or larger than 16 MiB is answered with 501 as well, and so is a
-  directory source whose packages hold what is no file.
+  directory source whose packages hold what is no file. Since 0.1.22 the `Cargo.toml` of a local
+  library of more than 16 MiB is answered with 501 too; 0.1.19 to 0.1.21 read it and did not see
+  a change in it.
 - The standard library is prepared with cargo in the cache folder, and cargo reads every
   `.cargo/config.toml` in a folder above it, also `~/.cargo/config.toml` when the cache is at its
   usual place. Since 0.1.19 what such a configuration sets does not reach the library: a wrapper

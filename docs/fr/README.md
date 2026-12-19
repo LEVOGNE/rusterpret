@@ -800,8 +800,14 @@ paquet : `members`, y compris par un motif comme `crates/*`, `exclude`, et ce qu
 membre est une bibliothèque locale comme une autre, le lockfile contient chaque membre comme
 `cargo run` l'écrit, et un membre qui arrive sous un motif ou qui s'en va est suivi à la requête
 suivante. Un membre que personne n'utilise n'est pas compilé, et son script de build ne tourne pas.
+Tant que l'interface pour les programmes est activée, un motif avec une partie qui commence par `*`,
+`?` ou un ensemble qui contient le point est refusé avec 501 : les motifs de cargo rencontrent des
+noms qui commencent par un point, que l'interface n'atteint pas, et aucune réponse ne doit dire à un
+programme si un tel nom est là. Ainsi l'habituel `members = ["crates/*"]` répond 501 tant que
+l'interface est activée ; écrivez `members = ["crates/[a-z]*"]`, qui tourne avec et sans elle, ou
+nommez les membres un par un.
 
-Ce qui répond 501, pas encore pris en charge : un workspace sans paquet à sa racine ou avec des `default-members` qui laissent la page de côté, une bibliothèque
+Ce qui répond 501, pas encore pris en charge : un workspace sans paquet à sa racine ou avec des `default-members` qui laissent la page de côté ou nomment un membre à côté d'elle, un `Cargo.toml` d'une bibliothèque locale de plus de 16 MiB, sur un système de fichiers qui ne distingue pas les majuscules des minuscules ni les deux formes Unicode d'une lettre (APFS) un membre ou une bibliothèque dont le nom n'est pas écrit comme son dossier, une bibliothèque
 atteinte par un lien à l'intérieur du dossier servi, une bibliothèque nommée par un chemin absolu
 tant que l'interface pour les programmes est activée et, comme auparavant, une bibliothèque avec un
 script de build ou une qui est une macro procédurale, parce que cargo ou le compilateur
@@ -1769,7 +1775,8 @@ compilateur sont en anglais.
   cargo lirait les fichiers qu'il nomme avant que Rusterpret les ait regardés. Un fichier de
   configuration ou un `Cargo.lock` qui est un tube nommé ou qui dépasse 16 MiB reçoit 501 lui
   aussi, de même qu'une source de répertoire dont les paquets contiennent ce qui n'est pas un
-  fichier.
+  fichier. Depuis la 0.1.22, le `Cargo.toml` d'une bibliothèque locale de plus de 16 MiB reçoit
+  501 lui aussi ; les versions 0.1.19 à 0.1.21 le lisaient et n'y voyaient pas un changement.
 - La bibliothèque standard est préparée avec cargo dans le dossier de cache, et cargo lit chaque
   `.cargo/config.toml` d'un dossier situé au-dessus, y compris `~/.cargo/config.toml` quand le
   cache est à son emplacement habituel. Depuis la 0.1.19, ce qu'une telle configuration fixe

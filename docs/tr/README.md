@@ -787,9 +787,14 @@ adlandırabilir: `members`, `crates/*` gibi bir kalıpla da; `exclude`; ve `[wor
 `[workspace.dependencies]` ile `[workspace.lints]` tablolarının üyelere verdikleri. Bir üye,
 diğerleri gibi yerel bir kütüphanedir; lockfile her üyeyi `cargo run` nasıl yazıyorsa öyle içerir;
 bir kalıbın altına gelen ya da giden bir üye sonraki istekte izlenir. Kimsenin kullanmadığı bir üye
-derlenmez ve build script'i çalışmaz.
+derlenmez ve build script'i çalışmaz. Programlar için arayüz açıkken, bir bölümü `*`, `?` ya da
+noktayı içeren bir kümeyle başlayan bir kalıp 501 ile reddedilir: cargo'nun kalıpları noktayla
+başlayan adlara rastlar, arayüz bu adlara ulaşmaz ve hiçbir yanıt bir programa böyle bir adın orada
+olup olmadığını söyleyemez. Bu yüzden alışılmış `members = ["crates/*"]` arayüz açıkken 501 yanıtını
+verir; arayüzle de arayüz olmadan da çalışan `members = ["crates/[a-z]*"]` yaz ya da üyeleri tek tek
+adlandır.
 
-501 ile yanıt verenler, henüz desteklenmiyor: kökünde paket olmayan ya da `default-members` tablosu sayfayı dışarıda bırakan bir workspace, sunulan klasörün içindeki
+501 ile yanıt verenler, henüz desteklenmiyor: kökünde paket olmayan ya da `default-members` tablosu sayfayı dışarıda bırakan veya onun yanında bir üyeyi adlandıran bir workspace, 16 MiB'den büyük bir yerel kütüphane `Cargo.toml` dosyası, büyük ve küçük harfi ya da bir harfin iki Unicode biçimini birbirinden ayırmayan bir dosya sisteminde (APFS) adı klasöründeki gibi yazılmamış bir üye ya da kütüphane, sunulan klasörün içindeki
 bir bağlantı üzerinden ulaşılan bir kütüphane, programlar için arayüz açıkken mutlak bir yolla
 adlandırılan bir kütüphane ve daha önce olduğu gibi build script'i olan ya da prosedürel makro olan
 bir kütüphane, çünkü cargo ya da derleyici onların kodunu native olarak çalıştırırdı. Doğrudan ya da
@@ -1719,7 +1724,9 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
 - Bir cargo yapılandırmasındaki `include`, cargo onu yerel olarak kabul etse de 501 ile
   yanıtlanır: cargo adı verilen dosyaları Rusterpret onlara bakmadan önce okurdu. Adlandırılmış bir
   boru olan ya da 16 MiB'den büyük bir yapılandırma dosyası veya `Cargo.lock` da 501 ile
-  yanıtlanır; paketleri dosya olmayan bir şey içeren bir dizin kaynağı da öyle.
+  yanıtlanır; paketleri dosya olmayan bir şey içeren bir dizin kaynağı da öyle. 0.1.22'den beri
+  16 MiB'den büyük bir yerel kütüphane `Cargo.toml` dosyası da 501 ile yanıtlanır; 0.1.19 ile 0.1.21
+  onu okuyor ve içindeki bir değişikliği görmüyordu.
 - Standart kütüphane cargo ile önbellek klasöründe hazırlanır ve cargo, onun üstündeki bir
   klasörde bulunan her `.cargo/config.toml` dosyasını okur; önbellek alışılmış yerindeyken
   `~/.cargo/config.toml` dosyasını da. 0.1.19'dan beri böyle bir yapılandırmanın belirlediği şey

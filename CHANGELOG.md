@@ -10,30 +10,103 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
-## 0.1.22 (2026-12-17)
+## 0.1.22 (2026-12-19)
 
-0.1.22 is about workspaces. A project whose `Cargo.toml` names members beside its package answered 501 until now. A matrix of 41 such projects was laid beside `cargo run` first, with the installed 0.1.21 and with a build in which that one refusal was switched off: no project answered with another value than `cargo run` printed, members named by a pattern answered 500 where `cargo run` runs, and one form answered where `cargo run` fails. The refusal is gone, the patterns are followed, and the matrix, 49 projects by now, is part of the tests. 0.1.22 is developed and tested on Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04), on top of 0.1.21.
+0.1.22 is about workspaces. A project whose `Cargo.toml` names members beside its package answered 501 until now. A matrix of 41 such projects was laid beside `cargo run` first, with the installed 0.1.21 and with a build in which that one refusal was switched off: no project answered with another value than `cargo run` printed, members named by a pattern answered 500 where `cargo run` runs, and one form answered where `cargo run` fails. The refusal is gone, the patterns are followed, and the matrix, 49 projects by now, is part of the tests. Before the release an agent that did not write the code and the checking agent on a Mac found ways to a wrong answer, to a server that waits and to a question a program behind the interface could put about hidden files, one of them in the published 0.1.19 to 0.1.21; they are closed and described below. 0.1.22 is developed and tested on Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04), on top of 0.1.21.
 
 ### Workspaces
 
 - **A workspace with members runs.** The page is the package at the root of the workspace, as before, and its members are local libraries like any path dependency: the page uses them, a change of one gives the new result at the next request, and the lockfile is the one `cargo run` writes, with every member in it, also one nobody uses. An empty `[workspace]` beside a path dependency, which makes that library a member by itself, was refused as well and runs now.
 - **What a workspace gives its members is taken as cargo takes it:** `[workspace.package]` with version and edition, `[workspace.dependencies]` with a path, with features and taken as optional, in dev and build dependencies, `[workspace.lints]` for the members that ask for them and for the page, `[workspace.metadata]`, the profiles and the `resolver` of the root, also a profile for one package. A profile in the manifest of a member is not looked at, as with cargo.
 - **A member nobody uses stays out of the way.** No feature it asks for reaches a member it shares with the page, with the resolver 1, 2 and 3. Its build script and its procedural macro run nowhere, which a test holds with a mark such a script would leave, and its source is not read, so one that does not compile stops nothing. A member the page uses and that has a build script is refused with 501 and its name, as any local library.
-- **Members by a pattern.** `members = ["crates/*"]` is followed with `*`, `?` and a set in brackets, in any part of the path, and `exclude` takes folders out as with cargo. 18 patterns are laid beside `cargo run` in a test: a name that starts with a dot is met, `[!ab]` leaves out and `[^ab]` does not, a pattern that meets a file takes no member from it, and one that meets nothing fails as cargo fails. A pattern with `**` is refused with 501, and so is one that meets more than 256 folders or for which more than 4096 entries of folders would be read.
-- **The folder below a pattern is watched.** A folder that arrives there, one that gets its manifest later and one that goes change the workspace at the next request, without a restart and without a change of any file that was read before; the lockfile follows. The same holds for a member an agent writes through `write` of the interface.
-- **A member passes the checks of a path dependency before its manifest is read:** one reached through a link or outside the served folder and one whose manifest is no regular file are refused with 501, and while the interface is on also one below a name that starts with a dot. A named pipe as the manifest of a member below `.m/*` is answered with 501 at once with the interface on. A folder that `exclude` names is neither checked nor read, as with cargo: a named pipe as its manifest stops nothing.
+- **Members by a pattern.** `members = ["crates/*"]` is followed with `*`, `?` and a set in brackets, in any part of the path, and `exclude` takes folders out as with cargo. 18 patterns are laid beside `cargo run` in a test: a name that starts with a dot is met, `[!ab]` leaves out and `[^ab]` does not, a pattern that meets a file takes no member from it, and one that meets nothing fails as cargo fails. `./` before a path in `members` and in `exclude` is taken as cargo takes it. A pattern with `**` is refused with 501, and so is one that meets more than 256 folders, one for which more than 4096 entries of folders would be read, and one with a part of more than 255 characters or more than 16 `*`.
+- **The folder below a pattern is watched.** A folder that arrives there, one that gets its manifest later and one that goes change the workspace at the next request, without a restart and without a change of any file that was read before; the lockfile follows. The folder is watched by the names in it, so a member that arrives is seen also when the time of the folder is set back, as `tar` and `rsync -t` set it. The same holds for a member an agent writes through `write` of the interface.
+- **A member passes the checks of a path dependency before its manifest is read:** one reached through a link or outside the served folder and one whose manifest is no regular file are refused with 501, and while the interface is on also one below a name that starts with a dot. A named pipe as the manifest of a member below `.m/*` is answered with 501 at once with the interface on. A folder that `exclude` names is neither checked nor read, as with cargo: a named pipe as its manifest stops nothing. A member named by an absolute path is refused before cargo is asked.
 
 ### Where `cargo run` does not run the page
 
-- **`default-members` without the package at the root is refused with 501.** `cargo run` in such a folder looks for a binary among the default members and does not take the page; the probe build answered 200 with the page there. The same holds for a default member with a binary of its own beside the root, where `cargo run` cannot tell which binary to run. The reason names `default-members` and `cargo run -p`.
-- **A refusal for the shape of the workspace writes no lockfile.** The checking agent found on the Mac that 0.1.21 wrote `Cargo.lock` at the start of a project it then refused, where `cargo run` fails before it writes one. For a workspace without a package at its root, for the two forms of `default-members` above and for a pattern with `**` the refusal comes before the lockfile now, which a test holds.
+- **`default-members` without the package at the root is refused with 501.** `cargo run` in such a folder looks for a binary among the default members and does not take the page; the probe build answered 200 with the page there. The reason names `default-members` and `cargo run -p`.
+- **`default-members` that name a member beside the package at the root are refused with 501 as well.** `cargo run` in such a folder builds every default member and unites their features with those of the page. With a default member that turns on a feature of a library the page uses, `cargo run` printed `100` where the page alone prints `1`, with the resolvers 1, 2 and 3; a default member that does not compile stops `cargo run`; and one with a binary of its own leaves cargo unable to tell which binary to run. The first candidate refused only the last form and answered 200 with `1` for the others, which the independent review found. With `default-members = ["."]`, or without the key, the page runs as before.
+- **A refusal for the shape of the workspace writes no lockfile.** The checking agent found on the Mac that 0.1.21 wrote `Cargo.lock` at the start of a project it then refused, where `cargo run` fails before it writes one. For a workspace without a package at its root, for the two forms of `default-members` above, for a pattern with `**` and for a manifest that is too large the refusal comes before the lockfile now, which tests hold.
 - **The served folder as a member of a workspace above it stays refused,** now with that reason where the interface is off: the lockfile, the profiles and `[patch]` of such a project lie outside the served folder. Nothing is written, neither in the served folder nor above it.
+
+### Corrected: a manifest of a local library over 16 MiB, in 0.1.19 to 0.1.21 as published
+
+- **A change in the `Cargo.toml` of a local library of more than 16 MiB was not seen, and the page went on answering with the old value.** Found by the independent review, with a path dependency whose manifest has 18 MB and whose default feature is switched to another of the same length: `cargo run` prints `100` and then `1`; 0.1.19, 0.1.20 and 0.1.21 as installed from crates.io answered 200 with `100` both times. 0.1.18 answered 500 for such a project. The manifest was read whole for cargo, but it was watched for changes only up to 16 MiB, and beyond that only as "a large file". 0.1.21 had written down that a manifest of a library of 17 MiB is accepted; that was the mistake.
+- **Now such a manifest is refused with 501 and the reason, unread, and no lockfile is written,** for a member of a workspace, used or not, and for a path dependency alike. `cargo run` reads a manifest of that size; a project with one has to make it smaller to run here. A test lays the three forms without and with the interface and takes each from small to large and back, and changes a large one with the same length.
+
+### What the review found in the first candidate of 0.1.22
+
+Besides the two points above (`default-members` beside the root and the manifest that is too large), on the state `2dc276b`, none of it published:
+
+- **A pattern with many `*` could hold the preparation for good.** The comparison of a pattern with a name tried every way to split the name; `*a*a*a*a*a*a*a*a*b` against a name of 60 letters `a` waited more than 30 seconds where `cargo run` answers at once, and an agent could write such a manifest through the interface. The comparison now goes back to the last `*` only, and a part with more than 16 `*` or more than 255 characters is refused.
+- **The manifest of a member behind a link was opened and read although the member was refused.** The answer was 501 and nothing of the file reached an answer or the log, but the file behind the link, also one outside the served folder, was opened at every request to see whether it had changed. A member is watched now only after it passed its checks; one that is refused is watched without following a link, so that the project runs at the next request once the link is gone. With a named pipe behind such a link the first answer took 30 seconds without the interface, because cargo was asked in the real folder for the reason; that question is no longer put once a member is refused.
+- **Behind the interface a pattern told a program whether a name that starts with a dot exists.** The patterns of cargo meet such names, and the answer to `members = ["?env"]` was 200, 500 or 501 by what lay there; `[.]hid/secret` told the same about a guessed path below such a name. While the interface is on, a part of a pattern that begins with `*`, `?` or a set that holds the dot, and one written with a dot at its start, is refused with 501 now before any folder is listed. `crates/[a-z]*` and `crates/lib-*` run behind the interface; `crates/*` runs only without it. A test lays eleven forms with six states of such a name each and holds that the answer, the state the interface describes, the lockfile and the log are the same.
+- **`exclude = ["./m/out"]` did not exclude, and `members = ["./m/*"]` answered 500** where `cargo run` runs. Both are taken as cargo takes them now.
+- **On a Mac, a name in `members` in another case than the folder's was refused as "reached through a link".** The usual file system there does not tell upper and lower case apart, so `m/A` reaches the folder `m/a`, and cargo takes it. It is still refused with 501, now with the reason that the name is not the one the folder has, and before a lockfile is written; found by the agent "Rusterpret Debugger". On Linux this cannot be reached, so it is checked on the Mac only.
 
 ### Not supported yet in 0.1.22
 
-- A workspace without a package at its root, the served folder as a member of a workspace above it, `default-members` that leave the page out, a pattern for members with `**` or with more than 256 folders.
+- A workspace without a package at its root, the served folder as a member of a workspace above it, `default-members` that leave the page out or name a member beside it, a pattern for members with `**`, with more than 256 folders or with more than 16 `*` in one part, a member named by an absolute path, and on a file system that does not tell upper and lower case, or the two Unicode forms of a letter, apart (APFS) a name in `members` or in `path` that is not written as the folder is.
+- A `Cargo.toml` of a member or of a path dependency of more than 16 MiB.
+- While the interface is on, a pattern for members with a part that begins with `*`, `?` or a set that holds the dot, such as `crates/*`. Without the interface it runs.
 - A member through a link, outside the served folder or, while the interface is on, below a name that starts with a dot.
 - `[patch]` and `[replace]`, dependencies with a build script or a procedural macro, `links`, and what 0.1.21 lists beyond that.
+
+### Tests
+
+- The suite has 362 tests where 0.1.21 had 315: 356 run in `quick`, and six are ignored there, which
+  are the benchmark, the endurance run and the four of the cold start. 28 of the new ones are cases
+  of the matrix, each beside `cargo run` of a twin of its project, five of them without the interface
+  only, because they name their members by `crates/*`. 20 are written by hand: the patterns beside
+  cargo, the checks of a member before its manifest is read, the refusals without a lockfile, the
+  member that arrives and goes, also with the time of its folder set back, the build script of a
+  member nobody uses, the source that arrives after its manifest, the manifest of the same length,
+  the manifest over 16 MiB, `default-members` beside the root, the member behind a link and the
+  manifest that becomes a link, the name in another form of a letter, the pattern of many `*`,
+  `./` before a path, `exclude`, the served folder below a workspace, and the test that no answer
+  behind the interface depends on a name that starts with a dot. One test of 0.1.21, which held the refusal of members, went.
+- Two cases of the matrix that were tests in the first candidate went with the decisions above:
+  `default-members = [".", "u"]` and the member nobody uses with a manifest of 17 MiB answered 200
+  there and answer 501 now, which the new tests hold.
+- 40 mutations of the new code were built (`research/2026-12-17-0.1.22/mutations.txt`): 33 turn
+  their tests red. Of the seven that stay green, two change only the time of a start and of a
+  request, which the measurement shows; one takes out a second refusal of a workspace without a
+  package at its root, which an earlier one covers; one keeps a part of a pattern where nothing lies
+  and one lets `exclude` take out a member named by itself, and cargo answers alike for both; and
+  two concern the name in another case, which only a file system that folds the case can show.
+
+@MEASURED@
+
+@VERIFICATION@
+
+### Mistakes and what they taught in 0.1.22
+
+- **A limit was applied where a file is watched and not where it is read.** Since 0.1.19 a file of
+  cargo over 16 MiB is not read. The manifest of a local library was read without that limit and
+  watched with it, and the two halves together gave a page that kept an old value. 0.1.21 even wrote
+  down, as a decision, that such a manifest is accepted, and a test held the 200. A limit belongs to
+  the reading, and the watching may never see less than the reading took.
+- **The question was "which binary would cargo run", and it should have been "what does cargo
+  build".** The first candidate refused a default member with a binary and served the page beside
+  any other default member. `cargo run` builds them all and unites their features, so the page
+  answered with another value than natively. The matrix had the case, with a member that changed
+  nothing, and it agreed.
+- **A comparison of patterns was written by recursion and nobody timed its worst case.** 18 patterns
+  were laid beside cargo for what they meet, none for how long.
+- **A member was put on the list of what is watched before it was checked.** The check refused it,
+  and the watching read it all the same, through a link.
+- **An oracle was first called a known limit.** A pattern behind the interface told whether a name
+  with a dot exists. The first answer was to write it down for a later version; the reviewer then
+  showed that it reached every guessed path below such a name. It is closed for all forms now, at
+  the price that `crates/*` does not run behind the interface.
+- **The development stopped for 33 hours with a commit that was only local.** The thread that built
+  the first candidate ended in the middle of a measurement, and its last commit lay in its worktree.
+  The coordinator pushed it from there. Every turn ends with a push now, to a branch `wip/` when the
+  state is not ready.
+- **A measurement was begun twice on code that changed afterwards.** Once in the first thread, and
+  once more on `2dc276b`, ten minutes before the findings of the review arrived. Nothing of either
+  is used. The release measurement runs after the verdict of the review.
 
 ## 0.1.21 (2026-12-17)
 
@@ -225,6 +298,7 @@ Afterwards the installation was run the way a user runs it, outside the checkout
 - On a machine without Rust, simulated by an empty home directory and a minimal environment: the same line installed rustup, then the toolchain with the sources of the standard library (1.5 GB), which rustup made the default, then `rusterpret` 0.1.21. 36.8 seconds in total, 14.0 seconds for the build. A new bash in that home directory found `rusterpret`, whose first start took 18.4 seconds, and `hello.rs` answered `42`, then `48`. The command installed there has 2,411,528 bytes, 4,320 more than the one installed into an empty directory; that was not looked into either.
 - A fresh clone of the repository, at `c7f0f75` with the tag `v0.1.21`: the installed command served its `examples/vorgaenge/` with A-101 and A-103 for `/vorgaenge?status=offen`, and `cargo test` passed in its first run, with 309 passed and 6 ignored, in 131.1 seconds. It ran once.
 - The README that crates.io rendered for 0.1.21 holds `mcp-name: io.github.LEVOGNE/rusterpret` once. The MCP Registry lists 0.1.16: 0.1.17 to 0.1.21 are not entered there.
+- Added on 2026-12-19: since 2026-12-19, 05:04 UTC, the MCP Registry lists `io.github.LEVOGNE/rusterpret` 0.1.21 as the newest version, active, with the three arguments `mcp`, the folder and `--port`. The coordinator entered it with `mcp-publisher` 1.8.33 from the `server.json` of the tag `v0.1.21`, signed in with a device code that the owner confirmed. 0.1.16 stays there as an older version; 0.1.17 to 0.1.20 were never entered.
 
 Apart from cargo's own store of downloaded crates, nothing outside the directories of this check was changed on the machine.
 

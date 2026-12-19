@@ -808,9 +808,15 @@ Seit 0.1.22 darf die `Cargo.toml` der Seite neben ihrem Paket Mitglieder eines W
 `[workspace.dependencies]` und `[workspace.lints]` den Mitgliedern geben. Ein Mitglied ist eine
 lokale Bibliothek wie jede andere, das Lockfile enthält jedes Mitglied, wie `cargo run` es schreibt,
 und einem Mitglied, das unter einem Muster ankommt oder geht, wird bei der nächsten Anfrage gefolgt.
-Ein Mitglied, das niemand nutzt, wird nicht gebaut, und sein Build-Skript läuft nicht.
+Ein Mitglied, das niemand nutzt, wird nicht gebaut, und sein Build-Skript läuft nicht. Solange die
+Schnittstelle für Programme eingeschaltet ist, wird ein Muster mit einem Teil, der mit `*`, `?` oder
+einer Menge beginnt, die den Punkt enthält, mit 501 abgelehnt: Die Muster von cargo treffen Namen,
+die mit einem Punkt beginnen, die die Schnittstelle nicht erreicht, und keine Antwort darf einem
+Programm verraten, ob ein solcher Name da ist. Das übliche `members = ["crates/*"]` antwortet also
+mit 501, solange die Schnittstelle eingeschaltet ist; schreiben Sie `members = ["crates/[a-z]*"]`,
+das mit und ohne sie läuft, oder nennen Sie die Mitglieder einzeln.
 
-Was mit 501 antwortet, noch nicht unterstützt: ein Workspace ohne Paket an seiner Wurzel oder mit `default-members`, die die Seite auslassen, eine Bibliothek, die
+Was mit 501 antwortet, noch nicht unterstützt: ein Workspace ohne Paket an seiner Wurzel oder mit `default-members`, die die Seite auslassen oder neben ihr ein Mitglied nennen, eine `Cargo.toml` einer lokalen Bibliothek von mehr als 16 MiB, auf einem Dateisystem, das Groß- und Kleinschreibung oder die zwei Unicode-Formen eines Buchstabens nicht unterscheidet (APFS), ein Mitglied oder eine Bibliothek, deren Name nicht so geschrieben ist wie ihr Ordner, eine Bibliothek, die
 über einen Link innerhalb des ausgelieferten Ordners erreicht wird, eine Bibliothek, die ein
 absoluter Pfad nennt, solange die Schnittstelle für Programme eingeschaltet ist, und wie bisher eine
 Bibliothek mit einem Build-Skript oder eine, die ein prozedurales Makro ist, weil cargo oder der
@@ -1782,7 +1788,8 @@ Compilers sind englisch.
   annimmt: cargo läse die genannten Dateien, bevor Rusterpret sie angesehen hat. Eine
   Konfigurationsdatei oder ein `Cargo.lock`, das eine benannte Pipe oder größer als 16 MiB ist,
   wird ebenfalls mit 501 beantwortet, ebenso eine Verzeichnisquelle, deren Pakete etwas enthalten,
-  das keine Datei ist.
+  das keine Datei ist. Seit 0.1.22 wird auch die `Cargo.toml` einer lokalen Bibliothek von mehr als
+  16 MiB mit 501 beantwortet; 0.1.19 bis 0.1.21 lasen sie und sahen keine Änderung darin.
 - Die Standardbibliothek wird mit cargo im Cache-Ordner vorbereitet, und cargo liest jede
   `.cargo/config.toml` in einem Ordner darüber, auch `~/.cargo/config.toml`, wenn der Cache an
   seinem üblichen Ort liegt. Seit 0.1.19 erreicht nichts, was eine solche Konfiguration setzt, die

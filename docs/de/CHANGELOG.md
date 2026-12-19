@@ -10,30 +10,109 @@ Messwerte gehören in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
-## 0.1.22 (2026-12-17)
+## 0.1.22 (2026-12-19)
 
-In 0.1.22 geht es um Workspaces. Ein Projekt, dessen `Cargo.toml` neben seinem Paket Mitglieder nennt, antwortete bisher mit 501. Zuerst wurde eine Matrix aus 41 solchen Projekten neben `cargo run` gelegt, mit dem installierten 0.1.21 und mit einem Build, in dem diese eine Ablehnung abgeschaltet war: Kein Projekt antwortete mit einem anderen Wert, als `cargo run` ausgab, Mitglieder, die ein Muster nennt, antworteten mit 500, wo `cargo run` läuft, und eine Form antwortete, wo `cargo run` scheitert. Die Ablehnung ist weg, den Mustern wird gefolgt, und die Matrix, inzwischen 49 Projekte, ist Teil der Tests. 0.1.22 wird auf Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04) entwickelt und getestet, auf der Grundlage von 0.1.21.
+In 0.1.22 geht es um Workspaces. Ein Projekt, dessen `Cargo.toml` neben seinem Paket Mitglieder nennt, antwortete bisher mit 501. Zuerst wurde eine Matrix aus 41 solchen Projekten neben `cargo run` gelegt, mit dem installierten 0.1.21 und mit einem Build, in dem diese eine Ablehnung abgeschaltet war: Kein Projekt antwortete mit einem anderen Wert, als `cargo run` ausgab, Mitglieder, die ein Muster nennt, antworteten mit 500, wo `cargo run` läuft, und eine Form antwortete, wo `cargo run` scheitert. Die Ablehnung ist weg, den Mustern wird gefolgt, und die Matrix, inzwischen 49 Projekte, ist Teil der Tests. Vor dem Release fanden ein Agent, der den Code nicht geschrieben hat, und der prüfende Agent auf einem Mac Wege zu einer falschen Antwort, zu einem Server, der wartet, und zu einer Frage, die ein Programm hinter der Schnittstelle zu versteckten Dateien stellen konnte, einen davon im veröffentlichten 0.1.19 bis 0.1.21; sie sind geschlossen und unten beschrieben. 0.1.22 wird auf Linux (`x86_64-unknown-linux-gnu`, Ubuntu 26.04) entwickelt und getestet, auf der Grundlage von 0.1.21.
 
 ### Workspaces
 
 - **Ein Workspace mit Mitgliedern läuft.** Die Seite ist wie bisher das Paket an der Wurzel des Workspace, und seine Mitglieder sind lokale Bibliotheken wie jede Pfadabhängigkeit: Die Seite nutzt sie, die Änderung eines Mitglieds gibt bei der nächsten Anfrage das neue Ergebnis, und das Lockfile ist das, das `cargo run` schreibt, mit jedem Mitglied darin, auch einem, das niemand nutzt. Ein leeres `[workspace]` neben einer Pfadabhängigkeit, das diese Bibliothek von selbst zum Mitglied macht, wurde ebenfalls abgelehnt und läuft jetzt.
 - **Was ein Workspace seinen Mitgliedern gibt, wird übernommen, wie cargo es übernimmt:** `[workspace.package]` mit Version und Edition, `[workspace.dependencies]` mit einem Pfad, mit Features und als optional übernommen, in dev- und build-dependencies, `[workspace.lints]` für die Mitglieder, die danach fragen, und für die Seite, `[workspace.metadata]`, die Profile und der `resolver` der Wurzel, auch ein Profil für ein einzelnes Paket. Ein Profil im Manifest eines Mitglieds wird nicht angesehen, wie bei cargo.
 - **Ein Mitglied, das niemand nutzt, bleibt aus dem Weg.** Kein Feature, das es verlangt, erreicht ein Mitglied, das es mit der Seite teilt, mit dem Resolver 1, 2 und 3. Sein Build-Skript und sein prozedurales Makro laufen nirgends, was ein Test mit einer Marke festhält, die ein solches Skript hinterließe, und seine Quelle wird nicht gelesen, sodass eine, die nicht kompiliert, nichts aufhält. Ein Mitglied, das die Seite nutzt und das ein Build-Skript hat, wird mit 501 und seinem Namen abgelehnt, wie jede lokale Bibliothek.
-- **Mitglieder über ein Muster.** `members = ["crates/*"]` wird mit `*`, `?` und einer Menge in eckigen Klammern gefolgt, in jedem Teil des Pfads, und `exclude` nimmt Ordner heraus wie bei cargo. 18 Muster liegen in einem Test neben `cargo run`: Ein Name, der mit einem Punkt beginnt, wird getroffen, `[!ab]` schließt aus und `[^ab]` nicht, ein Muster, das eine Datei trifft, nimmt daraus kein Mitglied, und eines, das nichts trifft, scheitert, wie cargo scheitert. Ein Muster mit `**` wird mit 501 abgelehnt, ebenso eines, das mehr als 256 Ordner trifft oder für das mehr als 4096 Einträge von Ordnern gelesen würden.
-- **Der Ordner unter einem Muster wird beobachtet.** Ein Ordner, der dort ankommt, einer, der sein Manifest später erhält, und einer, der geht, ändern den Workspace bei der nächsten Anfrage, ohne Neustart und ohne Änderung einer Datei, die vorher gelesen wurde; das Lockfile folgt. Dasselbe gilt für ein Mitglied, das ein Agent über `write` der Schnittstelle schreibt.
-- **Ein Mitglied besteht die Prüfungen einer Pfadabhängigkeit, bevor sein Manifest gelesen wird:** Eines, das über einen Link oder außerhalb des ausgelieferten Ordners erreicht wird, und eines, dessen Manifest keine reguläre Datei ist, werden mit 501 abgelehnt, und bei eingeschalteter Schnittstelle auch eines unter einem Namen, der mit einem Punkt beginnt. Eine benannte Pipe als Manifest eines Mitglieds unter `.m/*` wird bei eingeschalteter Schnittstelle sofort mit 501 beantwortet. Ein Ordner, den `exclude` nennt, wird weder geprüft noch gelesen, wie bei cargo: Eine benannte Pipe als sein Manifest hält nichts auf.
+- **Mitglieder über ein Muster.** `members = ["crates/*"]` wird mit `*`, `?` und einer Menge in eckigen Klammern gefolgt, in jedem Teil des Pfads, und `exclude` nimmt Ordner heraus wie bei cargo. 18 Muster liegen in einem Test neben `cargo run`: Ein Name, der mit einem Punkt beginnt, wird getroffen, `[!ab]` schließt aus und `[^ab]` nicht, ein Muster, das eine Datei trifft, nimmt daraus kein Mitglied, und eines, das nichts trifft, scheitert, wie cargo scheitert. `./` vor einem Pfad in `members` und in `exclude` wird übernommen, wie cargo es übernimmt. Ein Muster mit `**` wird mit 501 abgelehnt, ebenso eines, das mehr als 256 Ordner trifft, eines, für das mehr als 4096 Einträge von Ordnern gelesen würden, und eines mit einem Teil von mehr als 255 Zeichen oder mehr als 16 `*`.
+- **Der Ordner unter einem Muster wird beobachtet.** Ein Ordner, der dort ankommt, einer, der sein Manifest später erhält, und einer, der geht, ändern den Workspace bei der nächsten Anfrage, ohne Neustart und ohne Änderung einer Datei, die vorher gelesen wurde; das Lockfile folgt. Der Ordner wird über die Namen darin beobachtet, sodass ein Mitglied, das ankommt, auch dann gesehen wird, wenn die Zeit des Ordners zurückgesetzt wird, wie `tar` und `rsync -t` sie setzen. Dasselbe gilt für ein Mitglied, das ein Agent über `write` der Schnittstelle schreibt.
+- **Ein Mitglied besteht die Prüfungen einer Pfadabhängigkeit, bevor sein Manifest gelesen wird:** Eines, das über einen Link oder außerhalb des ausgelieferten Ordners erreicht wird, und eines, dessen Manifest keine reguläre Datei ist, werden mit 501 abgelehnt, und bei eingeschalteter Schnittstelle auch eines unter einem Namen, der mit einem Punkt beginnt. Eine benannte Pipe als Manifest eines Mitglieds unter `.m/*` wird bei eingeschalteter Schnittstelle sofort mit 501 beantwortet. Ein Ordner, den `exclude` nennt, wird weder geprüft noch gelesen, wie bei cargo: Eine benannte Pipe als sein Manifest hält nichts auf. Ein Mitglied, das über einen absoluten Pfad genannt ist, wird abgelehnt, bevor cargo gefragt wird.
 
 ### Wo `cargo run` die Seite nicht ausführt
 
-- **`default-members` ohne das Paket an der Wurzel wird mit 501 abgelehnt.** `cargo run` sucht in einem solchen Ordner unter den Standardmitgliedern nach einem Binary und nimmt die Seite nicht; der Probe-Build antwortete dort mit 200 und der Seite. Dasselbe gilt für ein Standardmitglied mit eigenem Binary neben der Wurzel, wo `cargo run` nicht sagen kann, welches Binary laufen soll. Der Grund nennt `default-members` und `cargo run -p`.
-- **Eine Ablehnung wegen der Form des Workspace schreibt kein Lockfile.** Der prüfende Agent fand auf dem Mac, dass 0.1.21 beim Start eines Projekts, das es dann ablehnte, `Cargo.lock` schrieb, wo `cargo run` scheitert, bevor es eines schreibt. Für einen Workspace ohne Paket an der Wurzel, für die beiden Formen von `default-members` oben und für ein Muster mit `**` kommt die Ablehnung jetzt vor dem Lockfile, was ein Test festhält.
+- **`default-members` ohne das Paket an der Wurzel wird mit 501 abgelehnt.** `cargo run` sucht in einem solchen Ordner unter den Standardmitgliedern nach einem Binary und nimmt die Seite nicht; der Probe-Build antwortete dort mit 200 und der Seite. Der Grund nennt `default-members` und `cargo run -p`.
+- **`default-members`, die neben dem Paket an der Wurzel ein Mitglied nennen, werden ebenfalls mit 501 abgelehnt.** `cargo run` baut in einem solchen Ordner jedes Standardmitglied und vereinigt dessen Features mit denen der Seite. Mit einem Standardmitglied, das ein Feature einer Bibliothek einschaltet, die die Seite nutzt, gab `cargo run` `100` aus, wo die Seite allein `1` ausgibt, mit den Resolvern 1, 2 und 3; ein Standardmitglied, das nicht kompiliert, hält `cargo run` auf; und eines mit eigenem Binary lässt cargo nicht sagen, welches Binary laufen soll. Der erste Kandidat lehnte nur die letzte Form ab und antwortete bei den anderen mit 200 und `1`, was die unabhängige Prüfung fand. Mit `default-members = ["."]` oder ohne den Schlüssel läuft die Seite wie bisher.
+- **Eine Ablehnung wegen der Form des Workspace schreibt kein Lockfile.** Der prüfende Agent fand auf dem Mac, dass 0.1.21 beim Start eines Projekts, das es dann ablehnte, `Cargo.lock` schrieb, wo `cargo run` scheitert, bevor es eines schreibt. Für einen Workspace ohne Paket an der Wurzel, für die beiden Formen von `default-members` oben, für ein Muster mit `**` und für ein Manifest, das zu groß ist, kommt die Ablehnung jetzt vor dem Lockfile, was Tests festhalten.
 - **Der ausgelieferte Ordner als Mitglied eines Workspace darüber bleibt abgelehnt,** bei ausgeschalteter Schnittstelle jetzt mit diesem Grund: Lockfile, Profile und `[patch]` eines solchen Projekts liegen außerhalb des ausgelieferten Ordners. Geschrieben wird nichts, weder im ausgelieferten Ordner noch darüber.
+
+### Korrigiert: ein Manifest einer lokalen Bibliothek über 16 MiB, in 0.1.19 bis 0.1.21 wie veröffentlicht
+
+- **Eine Änderung in der `Cargo.toml` einer lokalen Bibliothek von mehr als 16 MiB wurde nicht gesehen, und die Seite antwortete weiter mit dem alten Wert.** Gefunden von der unabhängigen Prüfung, mit einer Pfadabhängigkeit, deren Manifest 18 MB hat und deren Standard-Feature auf ein anderes derselben Länge umgestellt wird: `cargo run` gibt `100` und dann `1` aus; 0.1.19, 0.1.20 und 0.1.21, wie von crates.io installiert, antworteten beide Male mit 200 und `100`. 0.1.18 antwortete für ein solches Projekt mit 500. Das Manifest wurde für cargo ganz gelesen, aber nur bis 16 MiB auf Änderungen beobachtet, und darüber nur als „eine große Datei“. 0.1.21 hatte aufgeschrieben, dass ein Manifest einer Bibliothek von 17 MiB angenommen wird; das war der Fehler.
+- **Jetzt wird ein solches Manifest mit 501 und dem Grund abgelehnt, ungelesen, und es wird kein Lockfile geschrieben,** für ein Mitglied eines Workspace, genutzt oder nicht, und für eine Pfadabhängigkeit gleichermaßen. `cargo run` liest ein Manifest dieser Größe; ein Projekt mit einem solchen muss es verkleinern, um hier zu laufen. Ein Test legt die drei Formen ohne und mit der Schnittstelle an, bringt jede von klein zu groß und zurück und ändert ein großes bei gleicher Länge.
+
+### Was die Prüfung im ersten Kandidaten von 0.1.22 fand
+
+Neben den beiden Punkten oben (`default-members` neben der Wurzel und das Manifest, das zu groß ist), auf dem Stand `2dc276b`, nichts davon veröffentlicht:
+
+- **Ein Muster mit vielen `*` konnte die Vorbereitung dauerhaft festhalten.** Der Vergleich eines Musters mit einem Namen probierte jede Art, den Namen zu teilen; `*a*a*a*a*a*a*a*a*b` gegen einen Namen aus 60 Buchstaben `a` wartete mehr als 30 Sekunden, wo `cargo run` sofort antwortet, und ein Agent konnte ein solches Manifest über die Schnittstelle schreiben. Der Vergleich geht jetzt nur bis zum letzten `*` zurück, und ein Teil mit mehr als 16 `*` oder mehr als 255 Zeichen wird abgelehnt.
+- **Das Manifest eines Mitglieds hinter einem Link wurde geöffnet und gelesen, obwohl das Mitglied abgelehnt war.** Die Antwort war 501, und nichts von der Datei erreichte eine Antwort oder das Log, aber die Datei hinter dem Link, auch eine außerhalb des ausgelieferten Ordners, wurde bei jeder Anfrage geöffnet, um zu sehen, ob sie sich geändert hatte. Ein Mitglied wird jetzt erst beobachtet, nachdem es seine Prüfungen bestanden hat; eines, das abgelehnt wird, wird beobachtet, ohne einem Link zu folgen, sodass das Projekt bei der nächsten Anfrage läuft, sobald der Link weg ist. Mit einer benannten Pipe hinter einem solchen Link brauchte die erste Antwort ohne die Schnittstelle 30 Sekunden, weil cargo im echten Ordner nach dem Grund gefragt wurde; diese Frage wird nicht mehr gestellt, sobald ein Mitglied abgelehnt ist.
+- **Hinter der Schnittstelle verriet ein Muster einem Programm, ob ein Name existiert, der mit einem Punkt beginnt.** Die Muster von cargo treffen solche Namen, und die Antwort auf `members = ["?env"]` war 200, 500 oder 501, je nachdem, was dort lag; `[.]hid/secret` verriet dasselbe über einen geratenen Pfad unter einem solchen Namen. Solange die Schnittstelle eingeschaltet ist, wird ein Teil eines Musters, der mit `*`, `?` oder einer Menge beginnt, die den Punkt enthält, und einer, der mit einem Punkt am Anfang geschrieben ist, jetzt mit 501 abgelehnt, bevor ein Ordner aufgelistet wird. `crates/[a-z]*` und `crates/lib-*` laufen hinter der Schnittstelle; `crates/*` läuft nur ohne sie. Ein Test legt elf Formen mit je sechs Zuständen eines solchen Namens an und hält fest, dass die Antwort, der Zustand, den die Schnittstelle beschreibt, das Lockfile und das Log gleich sind.
+- **`exclude = ["./m/out"]` schloss nicht aus, und `members = ["./m/*"]` antwortete mit 500,** wo `cargo run` läuft. Beides wird jetzt übernommen, wie cargo es übernimmt.
+- **Auf einem Mac wurde ein Name in `members` in anderer Groß- und Kleinschreibung als der des Ordners als „über einen Link erreicht“ abgelehnt.** Das übliche Dateisystem dort unterscheidet Groß- und Kleinschreibung nicht, sodass `m/A` den Ordner `m/a` erreicht, und cargo nimmt ihn. Er wird weiter mit 501 abgelehnt, jetzt mit dem Grund, dass der Name nicht der ist, den der Ordner hat, und bevor ein Lockfile geschrieben wird; gefunden vom Agenten „Rusterpret Debugger“. Auf Linux ist das nicht erreichbar, daher wird es nur auf dem Mac geprüft.
 
 ### In 0.1.22 noch nicht unterstützt
 
-- Ein Workspace ohne Paket an der Wurzel, der ausgelieferte Ordner als Mitglied eines Workspace darüber, `default-members`, die die Seite auslassen, ein Muster für Mitglieder mit `**` oder mit mehr als 256 Ordnern.
+- Ein Workspace ohne Paket an der Wurzel, der ausgelieferte Ordner als Mitglied eines Workspace darüber, `default-members`, die die Seite auslassen oder neben ihr ein Mitglied nennen, ein Muster für Mitglieder mit `**`, mit mehr als 256 Ordnern oder mit mehr als 16 `*` in einem Teil, ein Mitglied, das über einen absoluten Pfad genannt ist, und auf einem Dateisystem, das Groß- und Kleinschreibung oder die zwei Unicode-Formen eines Buchstabens nicht unterscheidet (APFS), ein Name in `members` oder in `path`, der nicht so geschrieben ist wie der Ordner.
+- Eine `Cargo.toml` eines Mitglieds oder einer Pfadabhängigkeit von mehr als 16 MiB.
+- Solange die Schnittstelle eingeschaltet ist, ein Muster für Mitglieder mit einem Teil, der mit `*`, `?` oder einer Menge beginnt, die den Punkt enthält, etwa `crates/*`. Ohne die Schnittstelle läuft es.
 - Ein Mitglied über einen Link, außerhalb des ausgelieferten Ordners oder, bei eingeschalteter Schnittstelle, unter einem Namen, der mit einem Punkt beginnt.
 - `[patch]` und `[replace]`, Abhängigkeiten mit einem Build-Skript oder einem prozeduralen Makro, `links`, und was 0.1.21 darüber hinaus aufführt.
+
+### Tests
+
+- Die Suite hat 362 Tests, wo 0.1.21 315 hatte: 356 laufen in `quick`, und sechs werden dort
+  ignoriert, nämlich der Benchmark, der Dauerlauf und die vier des Kaltstarts. 28 der neuen sind
+  Fälle der Matrix, jeder neben `cargo run` eines Zwillings seines Projekts, fünf davon nur ohne die
+  Schnittstelle, weil sie ihre Mitglieder über `crates/*` nennen. 20 sind von Hand geschrieben: die
+  Muster neben cargo, die Prüfungen eines Mitglieds, bevor sein Manifest gelesen wird, die
+  Ablehnungen ohne Lockfile, das Mitglied, das ankommt und geht, auch mit zurückgesetzter Zeit
+  seines Ordners, das Build-Skript eines Mitglieds, das niemand nutzt, die Quelle, die nach ihrem
+  Manifest ankommt, das Manifest derselben Länge, das Manifest über 16 MiB, `default-members` neben
+  der Wurzel, das Mitglied hinter einem Link und das Manifest, das zu einem Link wird, der Name in
+  einer anderen Form eines Buchstabens, das Muster mit vielen `*`, `./` vor einem Pfad, `exclude`,
+  der ausgelieferte Ordner unter einem Workspace und der Test, dass keine Antwort hinter der
+  Schnittstelle von einem Namen abhängt, der mit einem Punkt beginnt. Ein Test von 0.1.21, der die
+  Ablehnung von Mitgliedern festhielt, ist weggefallen.
+- Zwei Fälle der Matrix, die im ersten Kandidaten Tests waren, fielen mit den Entscheidungen oben
+  weg: `default-members = [".", "u"]` und das Mitglied, das niemand nutzt, mit einem Manifest von
+  17 MiB antworteten dort mit 200 und antworten jetzt mit 501, was die neuen Tests festhalten.
+- 40 Mutationen des neuen Codes wurden gebaut (`research/2026-12-17-0.1.22/mutations.txt`): 33
+  färben ihre Tests rot. Von den sieben, die grün bleiben, ändern zwei nur die Zeit eines Starts und
+  einer Anfrage, was die Messung zeigt; eine nimmt eine zweite Ablehnung eines Workspace ohne Paket
+  an der Wurzel heraus, die eine frühere abdeckt; eine behält einen Teil eines Musters, wo nichts
+  liegt, und eine lässt `exclude` ein Mitglied herausnehmen, das über sich selbst genannt ist, und
+  cargo antwortet bei beiden gleich; und zwei betreffen den Namen in anderer Groß- und
+  Kleinschreibung, den nur ein Dateisystem zeigen kann, das Groß- und Kleinschreibung gleichsetzt.
+
+@MEASURED@
+
+@VERIFICATION@
+
+### Fehler in 0.1.22 und was sie gelehrt haben
+
+- **Eine Grenze wurde dort angewandt, wo eine Datei beobachtet wird, und nicht dort, wo sie gelesen
+  wird.** Seit 0.1.19 wird eine Datei von cargo über 16 MiB nicht gelesen. Das Manifest einer
+  lokalen Bibliothek wurde ohne diese Grenze gelesen und mit ihr beobachtet, und die beiden Hälften
+  zusammen ergaben eine Seite, die einen alten Wert behielt. 0.1.21 schrieb sogar als Entscheidung
+  auf, dass ein solches Manifest angenommen wird, und ein Test hielt die 200 fest. Eine Grenze
+  gehört zum Lesen, und das Beobachten darf nie weniger sehen, als das Lesen genommen hat.
+- **Die Frage war „welches Binary würde cargo ausführen“, und sie hätte „was baut cargo“ lauten
+  sollen.** Der erste Kandidat lehnte ein Standardmitglied mit einem Binary ab und lieferte die
+  Seite neben jedem anderen Standardmitglied aus. `cargo run` baut sie alle und vereinigt ihre
+  Features, sodass die Seite mit einem anderen Wert antwortete als nativ. Die Matrix hatte den Fall,
+  mit einem Mitglied, das nichts änderte, und sie stimmte überein.
+- **Ein Vergleich von Mustern wurde rekursiv geschrieben, und niemand hat seinen schlimmsten Fall
+  gemessen.** 18 Muster wurden neben cargo gelegt, um zu sehen, was sie treffen, keines, um zu
+  sehen, wie lange es dauert.
+- **Ein Mitglied kam auf die Liste dessen, was beobachtet wird, bevor es geprüft war.** Die Prüfung
+  lehnte es ab, und die Beobachtung las es trotzdem, über einen Link.
+- **Ein Orakel wurde zuerst eine bekannte Grenze genannt.** Ein Muster hinter der Schnittstelle
+  verriet, ob ein Name mit einem Punkt existiert. Die erste Antwort war, es für eine spätere Version
+  aufzuschreiben; der Prüfer zeigte dann, dass es jeden geratenen Pfad unter einem solchen Namen
+  erreichte. Es ist jetzt für alle Formen geschlossen, um den Preis, dass `crates/*` hinter der
+  Schnittstelle nicht läuft.
+- **Die Entwicklung stand 33 Stunden still, mit einem Commit, der nur lokal war.** Der Thread, der
+  den ersten Kandidaten baute, endete mitten in einer Messung, und sein letzter Commit lag in seinem
+  Arbeitsbaum. Der Koordinator pushte ihn von dort. Jeder Durchgang endet jetzt mit einem Push, auf
+  einen Zweig `wip/`, wenn der Stand nicht fertig ist.
+- **Eine Messung wurde zweimal auf Code begonnen, der sich danach änderte.** Einmal im ersten Thread
+  und noch einmal auf `2dc276b`, zehn Minuten bevor die Funde der Prüfung eintrafen. Nichts von
+  beiden wird verwendet. Die Release-Messung läuft nach dem Urteil der Prüfung.
 
 ## 0.1.21 (2026-12-17)
 
@@ -244,6 +323,7 @@ Danach wurde die Installation so ausgeführt, wie ein Nutzer sie ausführt, auß
 - Auf einer Maschine ohne Rust, nachgestellt mit einem leeren Home-Verzeichnis und einer minimalen Umgebung: dieselbe Zeile installierte rustup, dann die Toolchain mit den Quellen der Standardbibliothek (1.5 GB), die rustup zum Standard machte, dann `rusterpret` 0.1.21. 36.8 Sekunden insgesamt, 14.0 Sekunden für den Build. Eine neue bash in diesem Home-Verzeichnis fand `rusterpret`, dessen erster Start 18.4 Sekunden brauchte, und `hello.rs` antwortete `42`, dann `48`. Der dort installierte Befehl hat 2,411,528 Bytes, 4,320 mehr als der in ein leeres Verzeichnis installierte; auch dem wurde nicht nachgegangen.
 - Ein frischer Klon des Repositorys, auf `c7f0f75` mit dem Tag `v0.1.21`: Der installierte Befehl lieferte dessen `examples/vorgaenge/` mit A-101 und A-103 für `/vorgaenge?status=offen` aus, und `cargo test` lief im ersten Durchgang durch, mit 309 bestandenen und 6 ignorierten Tests, in 131.1 Sekunden. Er lief einmal.
 - Die README, die crates.io für 0.1.21 darstellt, enthält `mcp-name: io.github.LEVOGNE/rusterpret` einmal. Die MCP Registry führt 0.1.16: 0.1.17 bis 0.1.21 sind dort nicht eingetragen.
+- Ergänzt am 2026-12-19: Seit dem 2026-12-19, 05:04 UTC, führt die MCP Registry `io.github.LEVOGNE/rusterpret` 0.1.21 als neueste Version, aktiv, mit den drei Argumenten `mcp`, dem Ordner und `--port`. Der Koordinator trug sie mit `mcp-publisher` 1.8.33 aus der `server.json` des Tags `v0.1.21` ein, angemeldet mit einem Gerätecode, den der Besitzer bestätigte. 0.1.16 bleibt dort als ältere Version; 0.1.17 bis 0.1.20 wurden nie eingetragen.
 
 Außer cargos eigenem Speicher heruntergeladener Crates wurde auf der Maschine nichts außerhalb der Verzeichnisse dieser Prüfung verändert.
 

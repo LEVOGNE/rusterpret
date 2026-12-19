@@ -10,30 +10,104 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
-## 0.1.22 (2026-12-17)
+## 0.1.22 (2026-12-19)
 
-0.1.22'nin konusu workspace'ler. `Cargo.toml` dosyası kendi paketinin yanında üyeler adlandıran bir proje şimdiye kadar 501 yanıtını veriyordu. Önce böyle 41 projeden oluşan bir matris `cargo run` yanına kondu; kurulu 0.1.21 ile ve yalnızca bu reddin kapatıldığı bir derlemeyle: hiçbir proje `cargo run` çıktısından başka bir değerle yanıt vermedi, bir kalıpla adlandırılan üyeler `cargo run` çalışırken 500 yanıtını verdi ve bir biçim `cargo run` başarısız olurken yanıt verdi. Ret kalktı, kalıplar izleniyor ve artık 49 proje olan matris testlerin bir parçası. 0.1.22, 0.1.21 üzerine, Linux'ta (`x86_64-unknown-linux-gnu`, Ubuntu 26.04) geliştirilir ve test edilir.
+0.1.22'nin konusu workspace'ler. `Cargo.toml` dosyası kendi paketinin yanında üyeler adlandıran bir proje şimdiye kadar 501 yanıtını veriyordu. Önce böyle 41 projeden oluşan bir matris `cargo run` yanına kondu; kurulu 0.1.21 ile ve yalnızca bu reddin kapatıldığı bir derlemeyle: hiçbir proje `cargo run` çıktısından başka bir değerle yanıt vermedi, bir kalıpla adlandırılan üyeler `cargo run` çalışırken 500 yanıtını verdi ve bir biçim `cargo run` başarısız olurken yanıt verdi. Ret kalktı, kalıplar izleniyor ve artık 49 proje olan matris testlerin bir parçası. Sürümden önce, kodu yazmamış bir ajan ve bir Mac'teki denetleyen ajan yanlış bir yanıta, bekleyen bir sunucuya ve arayüzün arkasındaki bir programın gizli dosyalar hakkında sorabileceği bir soruya giden yollar buldu; biri yayımlanmış 0.1.19 ile 0.1.21 arasındaki sürümlerdeydi. Bunlar kapatıldı ve aşağıda anlatılıyor. 0.1.22, 0.1.21 üzerine, Linux'ta (`x86_64-unknown-linux-gnu`, Ubuntu 26.04) geliştirilir ve test edilir.
 
 ### Workspace'ler
 
 - **Üyeleri olan bir workspace çalışır.** Sayfa, eskisi gibi, workspace'in kökündeki pakettir ve üyeleri her yol bağımlılığı gibi yerel kütüphanelerdir: sayfa onları kullanır, birindeki değişiklik sonraki istekte yeni sonucu verir ve lockfile, kimsenin kullanmadığı üye de dahil her üyeyle birlikte, `cargo run` tarafından yazılanın aynısıdır. Bir yol bağımlılığının yanındaki boş bir `[workspace]`, yani o kütüphaneyi kendiliğinden üye yapan biçim de reddediliyordu; artık çalışır.
 - **Bir workspace'in üyelerine verdikleri, cargo nasıl alıyorsa öyle alınır:** sürüm ve sürüm yılıyla (edition) `[workspace.package]`; bir yolla, feature'larla ve isteğe bağlı olarak alınan, dev ve build bağımlılıklarında da geçerli `[workspace.dependencies]`; isteyen üyeler ve sayfa için `[workspace.lints]`; `[workspace.metadata]`; kökün profilleri ve `resolver` ayarı, tek bir paket için profil de dahil. Bir üyenin manifestindeki profile, cargo'da olduğu gibi, bakılmaz.
 - **Kimsenin kullanmadığı bir üye yoldan çekilir.** İstediği hiçbir feature, sayfayla paylaştığı bir üyeye ulaşmaz; resolver 1, 2 ve 3 ile. Build script'i ve prosedürel makrosu hiçbir yerde çalışmaz; bunu, böyle bir script'in bırakacağı bir işaretle bir test güvence altına alır. Kaynağı okunmaz; bu yüzden derlenmeyen bir kaynak hiçbir şeyi durdurmaz. Sayfanın kullandığı ve build script'i olan bir üye, her yerel kütüphane gibi, 501 ve adıyla reddedilir.
-- **Bir kalıpla üyeler.** `members = ["crates/*"]`; `*`, `?` ve köşeli ayraç içindeki bir kümeyle, yolun herhangi bir bölümünde izlenir ve `exclude`, cargo'daki gibi klasörleri dışarıda bırakır. Bir testte 18 kalıp `cargo run` yanında durur: noktayla başlayan bir ad bulunur, `[!ab]` dışlar ama `[^ab]` dışlamaz, bir dosyaya rastlayan kalıp ondan üye almaz ve hiçbir şeye rastlamayan kalıp cargo nasıl başarısız oluyorsa öyle başarısız olur. `**` içeren bir kalıp 501 ile reddedilir; 256'dan fazla klasöre rastlayan ya da uğruna 4096'dan fazla klasör girdisi okunacak olan kalıp da öyle.
-- **Bir kalıbın altındaki klasör izlenir.** Oraya gelen bir klasör, manifestini sonradan alan bir klasör ve giden bir klasör, yeniden başlatma olmadan ve daha önce okunmuş hiçbir dosya değişmeden, sonraki istekte workspace'i değiştirir; lockfile bunu izler. Aynısı, bir ajanın arayüzün `write` işlemiyle yazdığı bir üye için de geçerlidir.
-- **Bir üye, manifesti okunmadan önce bir yol bağımlılığının denetimlerinden geçer:** bir bağlantı üzerinden ya da sunulan klasörün dışında ulaşılan bir üye ile manifesti olağan bir dosya olmayan bir üye 501 ile reddedilir; arayüz açıkken noktayla başlayan bir adın altındaki üye de reddedilir. `.m/*` altındaki bir üyenin manifesti yerindeki adlandırılmış bir boru, arayüz açıkken hemen 501 ile yanıtlanır. `exclude` ile adlandırılan bir klasör, cargo'da olduğu gibi, ne denetlenir ne okunur: manifesti yerindeki adlandırılmış bir boru hiçbir şeyi durdurmaz.
+- **Bir kalıpla üyeler.** `members = ["crates/*"]`; `*`, `?` ve köşeli ayraç içindeki bir kümeyle, yolun herhangi bir bölümünde izlenir ve `exclude`, cargo'daki gibi klasörleri dışarıda bırakır. Bir testte 18 kalıp `cargo run` yanında durur: noktayla başlayan bir ad bulunur, `[!ab]` dışlar ama `[^ab]` dışlamaz, bir dosyaya rastlayan kalıp ondan üye almaz ve hiçbir şeye rastlamayan kalıp cargo nasıl başarısız oluyorsa öyle başarısız olur. `members` ve `exclude` içinde bir yolun önündeki `./`, cargo nasıl alıyorsa öyle alınır. `**` içeren bir kalıp 501 ile reddedilir; 256'dan fazla klasöre rastlayan, uğruna 4096'dan fazla klasör girdisi okunacak olan ve 255 karakterden uzun ya da 16'dan fazla `*` içeren bir bölümü olan kalıp da öyle.
+- **Bir kalıbın altındaki klasör izlenir.** Oraya gelen bir klasör, manifestini sonradan alan bir klasör ve giden bir klasör, yeniden başlatma olmadan ve daha önce okunmuş hiçbir dosya değişmeden, sonraki istekte workspace'i değiştirir; lockfile bunu izler. Klasör içindeki adlarla izlenir; bu yüzden gelen bir üye, klasörün zamanı `tar` ve `rsync -t` gibi geriye alındığında da görülür. Aynısı, bir ajanın arayüzün `write` işlemiyle yazdığı bir üye için de geçerlidir.
+- **Bir üye, manifesti okunmadan önce bir yol bağımlılığının denetimlerinden geçer:** bir bağlantı üzerinden ya da sunulan klasörün dışında ulaşılan bir üye ile manifesti olağan bir dosya olmayan bir üye 501 ile reddedilir; arayüz açıkken noktayla başlayan bir adın altındaki üye de reddedilir. `.m/*` altındaki bir üyenin manifesti yerindeki adlandırılmış bir boru, arayüz açıkken hemen 501 ile yanıtlanır. `exclude` ile adlandırılan bir klasör, cargo'da olduğu gibi, ne denetlenir ne okunur: manifesti yerindeki adlandırılmış bir boru hiçbir şeyi durdurmaz. Mutlak bir yolla adlandırılan bir üye, cargo'ya sorulmadan önce reddedilir.
 
 ### `cargo run` komutunun sayfayı çalıştırmadığı yerler
 
-- **Kökteki paketi içermeyen `default-members` 501 ile reddedilir.** Böyle bir klasörde `cargo run` varsayılan üyeler arasında bir ikili arar ve sayfayı almaz; deneme derlemesi orada sayfayla birlikte 200 yanıtını veriyordu. Aynısı, kökün yanında kendi ikilisi olan bir varsayılan üye için de geçerlidir; orada `cargo run` hangi ikiliyi çalıştıracağını bilemez. Gerekçe `default-members` ile `cargo run -p` komutunu adlandırır.
-- **Workspace'in biçimi yüzünden verilen bir ret lockfile yazmaz.** Denetleyen ajan Mac'te, 0.1.21'in sonradan reddettiği bir projenin başlangıcında `Cargo.lock` yazdığını buldu; oysa `cargo run` orada bir tane yazmadan önce başarısız olur. Kökünde paket olmayan bir workspace, yukarıdaki iki `default-members` biçimi ve `**` içeren bir kalıp için ret artık lockfile'dan önce gelir; bunu bir test güvence altına alır.
+- **Kökteki paketi içermeyen `default-members` 501 ile reddedilir.** Böyle bir klasörde `cargo run` varsayılan üyeler arasında bir ikili arar ve sayfayı almaz; deneme derlemesi orada sayfayla birlikte 200 yanıtını veriyordu. Gerekçe `default-members` ile `cargo run -p` komutunu adlandırır.
+- **Kökteki paketin yanında bir üyeyi adlandıran `default-members` da 501 ile reddedilir.** Böyle bir klasörde `cargo run` her varsayılan üyeyi derler ve onların feature'larını sayfanınkilerle birleştirir. Sayfanın kullandığı bir kütüphanenin bir feature'ını açan bir varsayılan üyeyle `cargo run`, sayfa tek başına `1` yazdırırken `100` yazdırdı; resolver 1, 2 ve 3 ile. Derlenmeyen bir varsayılan üye `cargo run` komutunu durdurur; kendi ikilisi olan bir varsayılan üye ise cargo'yu hangi ikiliyi çalıştıracağını bilemez durumda bırakır. İlk aday yalnızca son biçimi reddediyor, diğerleri için `1` ile 200 yanıtını veriyordu; bunu bağımsız inceleme buldu. `default-members = ["."]` ile ya da bu anahtar olmadan sayfa eskisi gibi çalışır.
+- **Workspace'in biçimi yüzünden verilen bir ret lockfile yazmaz.** Denetleyen ajan Mac'te, 0.1.21'in sonradan reddettiği bir projenin başlangıcında `Cargo.lock` yazdığını buldu; oysa `cargo run` orada bir tane yazmadan önce başarısız olur. Kökünde paket olmayan bir workspace, yukarıdaki iki `default-members` biçimi, `**` içeren bir kalıp ve fazla büyük bir manifest için ret artık lockfile'dan önce gelir; bunu testler güvence altına alır.
 - **Sunulan klasörün üstteki bir workspace'in üyesi olması reddedilmeye devam eder;** arayüz kapalıyken artık bu gerekçeyle: böyle bir projenin lockfile'ı, profilleri ve `[patch]` tablosu sunulan klasörün dışındadır. Ne sunulan klasöre ne de üstüne bir şey yazılır.
+
+### Düzeltildi: 16 MiB'den büyük bir yerel kütüphane manifesti, yayımlandığı haliyle 0.1.19 ile 0.1.21'de
+
+- **16 MiB'den büyük bir yerel kütüphanenin `Cargo.toml` dosyasındaki bir değişiklik görülmüyordu ve sayfa eski değerle yanıt vermeyi sürdürüyordu.** Bağımsız inceleme tarafından, manifesti 18 MB olan ve varsayılan feature'ı aynı uzunlukta başka biriyle değiştirilen bir yol bağımlılığıyla bulundu: `cargo run` önce `100`, sonra `1` yazdırır; crates.io'dan kurulduğu haliyle 0.1.19, 0.1.20 ve 0.1.21 iki seferde de `100` ile 200 yanıtını verdi. 0.1.18 böyle bir proje için 500 yanıtını veriyordu. Manifest cargo için bütünüyle okunuyordu, ama değişiklikler için yalnızca 16 MiB'ye kadar izleniyordu, ötesinde yalnızca “büyük bir dosya” olarak. 0.1.21, 17 MiB'lik bir kütüphane manifestinin kabul edildiğini yazmıştı; hata buydu.
+- **Artık böyle bir manifest okunmadan, 501 ve gerekçeyle reddedilir ve hiçbir lockfile yazılmaz;** kullanılsın ya da kullanılmasın bir workspace üyesi için de, bir yol bağımlılığı için de. `cargo run` bu boyutta bir manifesti okur; böyle bir manifesti olan bir projenin burada çalışması için onu küçültmesi gerekir. Bir test üç biçimi arayüz olmadan ve arayüzle kurar, her birini küçükten büyüğe ve geri götürür ve büyük bir manifesti aynı uzunlukta değiştirir.
+
+### 0.1.22'nin ilk adayında incelemenin buldukları
+
+Yukarıdaki iki noktanın (kökün yanındaki `default-members` ve fazla büyük manifest) yanı sıra, `2dc276b` durumunda; hiçbiri yayımlanmadı:
+
+- **Çok sayıda `*` içeren bir kalıp hazırlığı sonsuza dek tutabiliyordu.** Bir kalıbın bir adla karşılaştırılması, adı bölmenin her yolunu deniyordu; `*a*a*a*a*a*a*a*a*b`, 60 `a` harfinden oluşan bir ada karşı, `cargo run` hemen yanıt verirken 30 saniyeden fazla bekledi ve bir ajan böyle bir manifesti arayüz üzerinden yazabilirdi. Karşılaştırma artık yalnızca son `*` işaretine geri döner; 16'dan fazla `*` ya da 255'ten fazla karakter içeren bir bölüm reddedilir.
+- **Bir bağlantının arkasındaki bir üyenin manifesti, üye reddedildiği halde açılıp okunuyordu.** Yanıt 501'di ve dosyadan hiçbir şey bir yanıta ya da günlüğe ulaşmadı; ama bağlantının arkasındaki dosya, sunulan klasörün dışındaki biri de, değişip değişmediğini görmek için her istekte açılıyordu. Bir üye artık ancak denetimlerinden geçtikten sonra izlenir; reddedilen bir üye bir bağlantıdan geçmeden izlenir, böylece bağlantı kalktığında proje sonraki istekte çalışır. Böyle bir bağlantının arkasında adlandırılmış bir boru varken ilk yanıt arayüz olmadan 30 saniye sürdü, çünkü gerekçe için cargo'ya gerçek klasörde soruluyordu; bir üye reddedildikten sonra bu soru artık sorulmaz.
+- **Arayüzün arkasında bir kalıp, bir programa noktayla başlayan bir adın var olup olmadığını söylüyordu.** cargo'nun kalıpları böyle adlara rastlar ve `members = ["?env"]` için yanıt, orada ne bulunduğuna göre 200, 500 ya da 501'di; `[.]hid/secret` böyle bir adın altında tahmin edilen bir yol hakkında aynısını söylüyordu. Arayüz açıkken, bir kalıbın `*`, `?` ya da noktayı içeren bir kümeyle başlayan bir bölümü ve başında noktayla yazılmış bir bölümü artık herhangi bir klasör listelenmeden önce 501 ile reddedilir. `crates/[a-z]*` ve `crates/lib-*` arayüzün arkasında çalışır; `crates/*` yalnızca arayüz olmadan çalışır. Bir test on bir biçimi, her biri için böyle bir adın altı durumuyla kurar ve yanıtın, arayüzün tarif ettiği durumun, lockfile'ın ve günlüğün aynı olduğunu güvence altına alır.
+- **`exclude = ["./m/out"]` dışarıda bırakmıyordu ve `members = ["./m/*"]`, `cargo run` çalışırken 500 yanıtını veriyordu.** İkisi de artık cargo nasıl alıyorsa öyle alınır.
+- **Bir Mac'te, `members` içinde klasörünkinden farklı büyük/küçük harfle yazılmış bir ad “bir bağlantı üzerinden ulaşılan” olarak reddediliyordu.** Oradaki alışılmış dosya sistemi büyük ve küçük harfi birbirinden ayırmaz; bu yüzden `m/A`, `m/a` klasörüne ulaşır ve cargo onu alır. Hâlâ 501 ile reddedilir, artık adın klasörün taşıdığı ad olmadığı gerekçesiyle ve bir lockfile yazılmadan önce; “Rusterpret Debugger” ajanı tarafından bulundu. Linux'ta buna ulaşılamaz, bu yüzden yalnızca Mac'te denetlenir.
 
 ### 0.1.22'de henüz desteklenmeyenler
 
-- Kökünde paket olmayan bir workspace, sunulan klasörün üstteki bir workspace'in üyesi olması, sayfayı dışarıda bırakan `default-members`, `**` içeren ya da 256'dan fazla klasöre rastlayan bir üye kalıbı.
+- Kökünde paket olmayan bir workspace, sunulan klasörün üstteki bir workspace'in üyesi olması, sayfayı dışarıda bırakan ya da onun yanında bir üyeyi adlandıran `default-members`, `**` içeren, 256'dan fazla klasöre rastlayan ya da bir bölümünde 16'dan fazla `*` bulunan bir üye kalıbı, mutlak bir yolla adlandırılan bir üye ve büyük ve küçük harfi ya da bir harfin iki Unicode biçimini birbirinden ayırmayan bir dosya sisteminde (APFS) `members` ya da `path` içinde klasördeki gibi yazılmamış bir ad.
+- Bir üyenin ya da bir yol bağımlılığının 16 MiB'den büyük `Cargo.toml` dosyası.
+- Arayüz açıkken, bir bölümü `*`, `?` ya da noktayı içeren bir kümeyle başlayan, `crates/*` gibi bir üye kalıbı. Arayüz olmadan çalışır.
 - Bir bağlantı üzerinden, sunulan klasörün dışında ya da arayüz açıkken noktayla başlayan bir adın altında bulunan bir üye.
 - `[patch]` ve `[replace]`, build script'i ya da prosedürel makrosu olan bağımlılıklar, `links` ve 0.1.21'in bunların ötesinde saydıkları.
+
+### Testler
+
+- Pakette 362 test var; 0.1.21'de 315 vardı: 356'sı `quick` içinde çalışır, altısı orada yok
+  sayılır; bunlar benchmark, dayanıklılık koşusu ve soğuk başlangıcın dört testidir. Yenilerin 28'i
+  matrisin durumlarıdır, her biri projesinin bir ikizinin `cargo run` sonucunun yanında; beşi
+  yalnızca arayüz olmadan, çünkü üyelerini `crates/*` ile adlandırırlar. 20'si elle yazıldı: cargo
+  yanındaki kalıplar, manifesti okunmadan önce bir üyenin denetimleri, lockfile yazmayan retler,
+  klasörünün zamanı geriye alınmışken de gelen ve giden üye, kimsenin kullanmadığı bir üyenin build
+  script'i, manifestinden sonra gelen kaynak, aynı uzunluktaki manifest, 16 MiB'den büyük manifest,
+  kökün yanındaki `default-members`, bağlantının arkasındaki üye ve bağlantıya dönüşen manifest, bir
+  harfin başka bir biçimiyle yazılmış ad, çok sayıda `*` içeren kalıp, bir yolun önündeki `./`,
+  `exclude`, bir workspace'in altındaki sunulan klasör ve arayüzün arkasındaki hiçbir yanıtın
+  noktayla başlayan bir ada bağlı olmadığını gösteren test. 0.1.21'in üyelerin reddini güvence
+  altına alan bir testi kalktı.
+- İlk adayda test olan matrisin iki durumu yukarıdaki kararlarla kalktı:
+  `default-members = [".", "u"]` ve kimsenin kullanmadığı, 17 MiB'lik manifesti olan üye orada 200
+  yanıtını veriyordu, artık 501 yanıtını veriyor; bunu yeni testler güvence altına alır.
+- Yeni kodun 40 mutasyonu derlendi (`research/2026-12-17-0.1.22/mutations.txt`): 33'ü testlerini
+  kırmızıya çevirir. Yeşil kalan yedisinden ikisi yalnızca bir başlatmanın ve bir isteğin süresini
+  değiştirir; onu ölçüm gösterir. Biri, kökünde paket olmayan bir workspace'in ikinci bir reddini
+  çıkarır; onu daha önceki bir ret kapsar. Biri, hiçbir şeyin bulunmadığı yerde bir kalıbın bir
+  bölümünü tutar, biri de `exclude` ayarının kendisiyle adlandırılmış bir üyeyi çıkarmasına izin
+  verir; cargo ikisi için de aynı yanıtı verir. Kalan ikisi, başka bir büyük/küçük harfle yazılmış
+  adla ilgilidir; bunu yalnızca büyük ve küçük harfi birleştiren bir dosya sistemi gösterebilir.
+
+@MEASURED@
+
+@VERIFICATION@
+
+### 0.1.22'deki hatalar ve öğrettikleri
+
+- **Bir sınır, bir dosyanın okunduğu yerde değil, izlendiği yerde uygulandı.** 0.1.19'dan beri
+  cargo'nun 16 MiB'den büyük bir dosyası okunmaz. Yerel bir kütüphanenin manifesti bu sınır olmadan
+  okunuyor, sınırla izleniyordu ve iki yarı birlikte eski bir değeri tutan bir sayfa verdi. 0.1.21
+  böyle bir manifestin kabul edildiğini bir karar olarak bile yazdı ve bir test 200'ü güvence altına
+  aldı. Bir sınır okumaya aittir ve izleme, okumanın aldığından asla daha azını görmemelidir.
+- **Soru “cargo hangi ikiliyi çalıştırırdı” idi, oysa “cargo neyi derler” olmalıydı.** İlk aday
+  ikilisi olan bir varsayılan üyeyi reddetti ve sayfayı başka her varsayılan üyenin yanında sundu.
+  `cargo run` hepsini derler ve feature'larını birleştirir; bu yüzden sayfa native çalışmadakinden
+  başka bir değerle yanıt verdi. Matriste bu durum, hiçbir şeyi değiştirmeyen bir üyeyle vardı ve
+  sonuçlar uyuştu.
+- **Kalıpların karşılaştırması özyinelemeyle yazıldı ve kimse en kötü durumunun süresini ölçmedi.**
+  18 kalıp neye rastladıkları için cargo yanına kondu, ne kadar sürdükleri için hiçbiri.
+- **Bir üye, denetlenmeden önce izlenenlerin listesine kondu.** Denetim onu reddetti, izleme ise onu
+  yine de bir bağlantı üzerinden okudu.
+- **Bir oracle önce bilinen bir sınır olarak adlandırıldı.** Arayüzün arkasındaki bir kalıp, noktalı
+  bir adın var olup olmadığını söylüyordu. İlk yanıt bunu sonraki bir sürüm için yazmaktı; inceleyen
+  sonra bunun böyle bir adın altındaki her tahmin edilen yola ulaştığını gösterdi. Artık bütün
+  biçimler için kapalı; bedeli, `crates/*` kalıbının arayüzün arkasında çalışmaması.
+- **Geliştirme, yalnızca yerel olan bir commit yüzünden 33 saat durdu.** İlk adayı oluşturan thread
+  bir ölçümün ortasında bitti ve son commit'i kendi çalışma ağacında kaldı. Koordinatör onu oradan
+  push etti. Artık her tur bir push ile biter; durum hazır değilse `wip/` ile başlayan bir dala.
+- **Bir ölçüm, sonradan değişen kod üzerinde iki kez başlatıldı.** Bir kez ilk thread'de, bir kez
+  daha `2dc276b` üzerinde, incelemenin bulguları gelmeden on dakika önce. İkisinden de hiçbir şey
+  kullanılmıyor. Sürüm ölçümü incelemenin kararından sonra çalışır.
 
 ## 0.1.21 (2026-12-17)
 
@@ -233,6 +307,7 @@ Ardından kurulum, bir kullanıcının yaptığı gibi, checkout'un dışında, 
 - Rust olmayan bir makinede, boş bir ev diziniyle ve en küçük bir ortamla taklit edilerek: aynı satır önce rustup'ı, sonra standart kütüphanenin kaynaklarıyla birlikte toolchain'i (1.5 GB; rustup onu varsayılan yaptı), sonra `rusterpret` 0.1.21 sürümünü kurdu. Toplam 36.8 saniye, derleme için 14.0 saniye. O ev dizinindeki yeni bir bash `rusterpret` komutunu buldu; ilk başlatılışı 18.4 saniye sürdü ve `hello.rs` önce `42`, sonra `48` yanıtını verdi. Orada kurulan komut 2,411,528 bayttır, boş bir dizine kurulandan 4,320 fazla; bunun nedeni de araştırılmadı.
 - Deponun taze bir klonu, `v0.1.21` etiketli `c7f0f75` üzerinde: kurulan komut onun `examples/vorgaenge/` klasörünü `/vorgaenge?status=offen` için A-101 ve A-103 ile sundu ve `cargo test` ilk çalıştırmada geçti: 309 geçti, 6 yok sayıldı, 131.1 saniyede. Bir kez çalıştı.
 - crates.io'nun 0.1.21 için gösterdiği README, `mcp-name: io.github.LEVOGNE/rusterpret` satırını bir kez içerir. MCP Registry 0.1.16'yı listeler: 0.1.17 ile 0.1.21 arasındaki sürümler orada kayıtlı değildir.
+- 2026-12-19'da eklendi: 2026-12-19, 05:04 UTC'den beri MCP Registry `io.github.LEVOGNE/rusterpret` 0.1.21 sürümünü en yeni sürüm olarak, etkin ve `mcp`, klasör ve `--port` olmak üzere üç argümanla listeler. Koordinatör onu `mcp-publisher` 1.8.33 ile, `v0.1.21` etiketinin `server.json` dosyasından girdi; sahibin onayladığı bir cihaz koduyla oturum açtı. 0.1.16 orada daha eski bir sürüm olarak kalır; 0.1.17 ile 0.1.20 arasındaki sürümler hiç girilmedi.
 
 cargo'nun indirilen crate'ler için kendi deposu dışında, makinede bu denetimin dizinleri dışındaki hiçbir şey değiştirilmedi.
 

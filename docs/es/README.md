@@ -792,8 +792,14 @@ paquete: `members`, también por un patrón como `crates/*`, `exclude`, y lo que
 miembro es una biblioteca local como cualquier otra, el lockfile contiene todos los miembros como lo
 escribe `cargo run`, y a un miembro que llega bajo un patrón o se va se le sigue en la siguiente
 petición. Un miembro que nadie usa no se compila, y su script de compilación no se ejecuta.
+Mientras la interfaz para programas está activada, un patrón con una parte que empieza por `*`, `?`
+o un conjunto que contiene el punto se rechaza con 501: los patrones de cargo encuentran nombres que
+empiezan por un punto, a los que la interfaz no llega, y ninguna respuesta puede decir a un programa
+si un nombre así está ahí. Por eso el habitual `members = ["crates/*"]` responde 501 mientras la
+interfaz está activada; escribe `members = ["crates/[a-z]*"]`, que funciona con ella y sin ella, o
+nombra los miembros uno a uno.
 
-Lo que responde 501, todavía no admitido: un workspace sin paquete en su raíz o con `default-members` que dejan fuera la página, una biblioteca a la que se
+Lo que responde 501, todavía no admitido: un workspace sin paquete en su raíz o con `default-members` que dejan fuera la página o nombran un miembro junto a ella, un `Cargo.toml` de una biblioteca local de más de 16 MiB, en un sistema de archivos que no distingue mayúsculas de minúsculas ni las dos formas Unicode de una letra (APFS) un miembro o una biblioteca cuyo nombre no está escrito como su carpeta, una biblioteca a la que se
 llega por un enlace dentro de la carpeta servida, una biblioteca nombrada con una ruta absoluta
 mientras la interfaz para programas está activada y, como antes, una biblioteca con un script de
 compilación o una que es una macro procedimental, porque cargo o el compilador ejecutarían su código
@@ -1741,7 +1747,8 @@ están en inglés.
   nativa: cargo leería los archivos que nombra antes de que Rusterpret los haya mirado. Un archivo
   de configuración o un `Cargo.lock` que es una tubería con nombre o mayor de 16 MiB se responde
   también con 501, igual que una fuente de directorio cuyos paquetes contienen algo que no es un
-  archivo.
+  archivo. Desde la 0.1.22 el `Cargo.toml` de una biblioteca local de más de 16 MiB también se
+  responde con 501; de la 0.1.19 a la 0.1.21 se leía y no se veía un cambio en él.
 - La biblioteca estándar se prepara con cargo en la carpeta de caché, y cargo lee cada
   `.cargo/config.toml` de una carpeta por encima, también `~/.cargo/config.toml` cuando la caché
   está en su lugar habitual. Desde la 0.1.19, lo que una configuración así fija no llega a la
