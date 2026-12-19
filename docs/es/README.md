@@ -991,13 +991,14 @@ aparece, la página se prepara de nuevo, y también cualquier otra página que l
 cambia mientras la página se está preparando, la petición que inició la preparación recibe su
 resultado, y las peticiones que la esperaban comparten una nueva preparación.
 
-Cinco cabeceras de respuesta lo hacen visible:
+Seis cabeceras de respuesta lo hacen visible:
 
 | Cabecera | Significado |
 | --- | --- |
 | `X-Rusterpret-Version` | contador de contenidos de archivo preparados desde que se inició el servidor |
 | `X-Rusterpret-Prepared` | `fresh` si esta petición preparó el contenido, `shared` si esperó la preparación de otra petición, `reused` en caso contrario |
 | `X-Rusterpret-Error` | el tipo de fallo: `diagnostic`, `unsupported`, `runtime` o `compiler`. Ausente si no hubo fallo |
+| `X-Rusterpret-Error-Kind` | qué ocurrió, cuando hubo un fallo: `panic`, `overflow`, `index` y los demás tipos del miembro `error`, véase [Las operaciones](#las-operaciones). Desde la 0.1.23 |
 | `X-Rusterpret-Steps` | pasos del intérprete ejecutados en esta petición |
 | `X-Rusterpret-Hidden` | el archivo `.html` que oculta un archivo `.rs` del mismo nombre |
 
@@ -1058,6 +1059,9 @@ $ curl 'http://127.0.0.1:8787/?x=2000000000'
 rusterpret: runtime error in `double`: panicked at hello.rs:2:5:
 attempt to multiply with overflow
 ```
+
+Por la interfaz el mismo error llega como datos, con su tipo, su lugar y la cadena de llamadas: el
+miembro `error`, véase [Las operaciones](#las-operaciones).
 
 Cada petición puede ejecutar como máximo 100,000,000 de pasos, anidar como máximo 1,000 llamadas, usar
 una pila de 4 MiB y un heap de 64 MiB. Un programa descontrolado se detiene con un mensaje claro y el
@@ -1121,6 +1125,39 @@ una macro de otro crate, las entradas nombran el lugar dentro de la macro, como 
 JSON: un texto más largo se corta, y su última línea dice cuántos bytes se omitieron. Así una
 respuesta con ambos queda por debajo de 1 MiB, también por MCP, que escribe el resultado dos veces. El
 límite de 1,048,576 bytes de un cuerpo cuenta los bytes tal como son, como desde la 0.1.2.
+
+Desde la 0.1.23 una respuesta que no es la respuesta de la propia página lleva además `error`: el
+motivo, como datos. `class` es el valor de `X-Rusterpret-Error`. `kind` dice qué ocurrió: `panic`,
+`overflow`, `division`, `index`, `unwrap_none`, `expect_none` y `unwrap_err` para un pánico;
+`stack`, `steps`, `memory` y `lock` para un límite de una petición; `abort`, `exit` y `access` para
+un final; `unsupported`, `outside` y `hidden` para lo que una página no puede hacer aquí; `response`
+para un estado o un destino que una respuesta no puede llevar; y `diagnostic`, `unsupported` y
+`compiler` para una página que no se ejecutó. El tipo de un pánico se lee de la función de la
+biblioteca estándar que lo lanzó, no del texto de su mensaje; un camino que esta versión no conoce
+es `panic`, y un cliente que encuentra un tipo que no conoce puede tratarlo como `panic`. `message`
+es el mensaje sin su lugar, `location` tiene `file`, `line` y `column`, para un pánico el lugar que
+nombra Rust nativo, y `function` es la función a la que el cuerpo culpa. `trace` es la cadena de
+llamadas, la más interna primero: una función de la página o de una biblioteca local con el lugar
+donde estaba, una función de la biblioteca estándar o de una dependencia solo con su nombre.
+`version` es el estado preparado, como en `diagnostics`. Para la página de [Un valor desde la
+dirección](#un-valor-desde-la-dirección) y `x=2000000000`:
+
+```json
+@@ERROR_JSON@@
+```
+
+`describe` lleva el mismo miembro para una página rechazada, `evaluate` lo lleva sin versión, y
+`log` lo lleva en la línea de la petición, de modo que un programa que lee el registro obtiene el
+error de una petición que hizo un navegador. Un mensaje tiene como máximo 4,096 bytes de JSON y se
+corta como en `diagnostics`, el nombre de una función como máximo 256 bytes, y `trace` como máximo
+32 llamadas: de una cadena más larga las 24 más internas y las 8 más externas, con `truncated` y con
+`omitted` para las llamadas omitidas entre ellas. Un archivo fuera de la carpeta servida se nombra
+con un marcador, como en `diagnostics`. Para una página rechazada, `message` es el texto del cuerpo
+y nada más. El cuerpo y las demás cabeceras son lo que eran en la 0.1.22. Un error del propio
+intérprete no lleva `error`; lo dicen su estado, su cabecera y su cuerpo. Una operación que es
+rechazada ella misma, como `read` de una ruta fuera de la carpeta, responde como antes con un estado
+HTTP propio y un objeto `error` con `kind` y `message`: esa es la respuesta de la operación y no un
+miembro de un resultado.
 
 Las instrucciones del servidor MCP, el prompt `new-page` y las descripciones de `describe` y `run`
 dicen qué tipos pueden tener los parámetros de `pub fn run` y `pub fn post`, con las palabras de la

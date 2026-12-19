@@ -984,13 +984,14 @@ hazırlanır, onu kullanan diğer her sayfa da öyle. Sayfa hazırlanırken bunl
 hazırlığı başlatan istek onun sonucunu alır; onu bekleyen istekler ise tek bir yeni hazırlığı
 paylaşır.
 
-Beş yanıt başlığı bunu görünür kılar:
+Altı yanıt başlığı bunu görünür kılar:
 
 | Başlık | Anlamı |
 | --- | --- |
 | `X-Rusterpret-Version` | sunucu başladığından beri hazırlanan dosya içeriklerinin sayacı |
 | `X-Rusterpret-Prepared` | içeriği bu istek hazırladıysa `fresh`, başka bir isteğin hazırlamasını beklediyse `shared`, aksi hâlde `reused` |
 | `X-Rusterpret-Error` | başarısızlığın türü: `diagnostic`, `unsupported`, `runtime` veya `compiler`. Başarılı yanıtta bulunmaz |
+| `X-Rusterpret-Error-Kind` | bir başarısızlıkta ne olduğu: `panic`, `overflow`, `index` ve `error` üyesinin öteki türleri, bkz. [İşlemler](#i̇şlemler). 0.1.23'ten beri |
 | `X-Rusterpret-Steps` | bu istekte yürütülen yorumlayıcı adımları |
 | `X-Rusterpret-Hidden` | aynı adlı bir `.rs` dosyasının gizlediği `.html` dosyası |
 
@@ -1050,6 +1051,9 @@ $ curl 'http://127.0.0.1:8787/?x=2000000000'
 rusterpret: runtime error in `double`: panicked at hello.rs:2:5:
 attempt to multiply with overflow
 ```
+
+Arayüz üzerinden aynı hata veri olarak gelir; türü, yeri ve çağrı zinciriyle: `error` üyesi, bkz.
+[İşlemler](#i̇şlemler).
 
 Her istek en fazla 100,000,000 adım yürütebilir, en fazla 1,000 çağrıyı iç içe yapabilir, 4 MiB'lık
 bir yığın ve 64 MiB'lık bir heap kullanabilir. Kontrolden çıkan bir program açık bir mesajla durdurulur
@@ -1112,6 +1116,37 @@ derleyicinin değiştirilmemiş metnidir: daha uzun bir metin kesilir ve son sat
 atlandığını söyler. Böylece ikisini birden taşıyan bir yanıt, sonucu iki kez yazan MCP üzerinden de
 1 MiB'ın altında kalır. Bir gövdenin 1,048,576 baytlık sınırı, 0.1.2'den beri olduğu gibi baytları
 oldukları gibi sayar.
+
+0.1.23'ten beri, sayfanın kendi yanıtı olmayan bir yanıt ayrıca `error` taşır: nedeni, veri olarak.
+`class`, `X-Rusterpret-Error` başlığının değeridir. `kind` ne olduğunu söyler: bir panik için
+`panic`, `overflow`, `division`, `index`, `unwrap_none`, `expect_none` ve `unwrap_err`; bir isteğin
+sınırı için `stack`, `steps`, `memory` ve `lock`; bir son için `abort`, `exit` ve `access`; bir
+sayfanın burada yapamadığı şey için `unsupported`, `outside` ve `hidden`; bir yanıtın taşıyamayacağı
+durum kodu ya da hedef için `response`; çalıştırılmamış bir sayfa için de `diagnostic`,
+`unsupported` ve `compiler`. Bir paniğin türü, mesajının metninden değil, onu başlatan standart
+kütüphane işlevinden okunur; bu sürümün bilmediği bir yol `panic` olur ve bilmediği bir türle
+karşılaşan istemci onu `panic` gibi ele alabilir. `message` yeri olmadan mesajdır, `location` içinde
+`file`, `line` ve `column` vardır, bir panikte yerel Rust'ın adlandırdığı yer, `function` ise
+gövdenin suçladığı işlevdir. `trace` çağrı zinciridir, en içteki önce: sayfanın ya da yerel bir
+kütüphanenin işlevi durduğu yerle, standart kütüphanenin ya da bir bağımlılığın işlevi yalnızca
+adıyla gelir. `version`, `diagnostics` içindeki gibi hazırlanmış durumdur. [Adresten gelen bir
+değer](#adresten-gelen-bir-değer) bölümündeki sayfa ve `x=2000000000` için:
+
+```json
+@@ERROR_JSON@@
+```
+
+`describe` aynı üyeyi reddedilen bir sayfa için taşır, `evaluate` onu sürüm olmadan taşır, `log` ise
+isteğin satırında taşır; böylece günlüğü okuyan bir program, bir tarayıcının yaptığı isteğin
+hatasını alır. Bir mesaj en fazla 4,096 bayt JSON tutar ve `diagnostics` içindeki gibi kesilir, bir
+işlevin adı en fazla 256 bayt, `trace` ise en fazla 32 çağrı tutar: daha uzun bir zincirin en içteki
+24 ve en dıştaki 8 çağrısı, `truncated` ile ve aralarında dışarıda bırakılan çağrılar için `omitted`
+ile. Sunulan klasörün dışındaki bir dosya, `diagnostics` içindeki gibi bir yer tutucuyla
+adlandırılır. Reddedilen bir sayfada `message` gövdenin metnidir, fazlası değil. Gövde ve öteki
+başlıklar 0.1.22'de ne idiyse odur. Yorumlayıcının kendi hatası `error` taşımaz; bunu durum kodu,
+başlığı ve gövdesi söyler. Kendisi reddedilen bir işlem, örneğin klasörün dışındaki bir yol için
+`read`, eskisi gibi kendi HTTP durum koduyla ve `kind` ile `message` içeren bir `error` nesnesiyle
+yanıt verir: bu, işlemin yanıtıdır, bir sonucun üyesi değildir.
 
 MCP sunucusunun talimatları, `new-page` prompt'u ve `describe` ile `run` açıklamaları, `pub fn run`
 ve `pub fn post` parametrelerinin hangi tiplere sahip olabileceğini, başka bir tipi reddeden 501
