@@ -17528,6 +17528,7 @@ fn a_cargo_that_hangs_ends_at_its_own_limit_and_the_next_request_prepares_again(
                 .filter(|line| line.contains("/bin/cargo") || line.contains("/bin/sh"))
                 .collect()
         };
+        orphan.met(&["/bin/cargo"]);
         let deadline = Instant::now() + Duration::from_secs(5);
         while !helpers().is_empty() && Instant::now() < deadline {
             thread::sleep(Duration::from_millis(50));
@@ -17624,6 +17625,7 @@ fn a_configuration_of_cargo_that_takes_in_other_files_is_refused_before_cargo_re
             );
             drop(live);
             if orphan.watched() {
+                orphan.met(&["rusterpret --worker"]);
                 assert_eq!(
                     orphan.gone(),
                     Vec::<String>::new(),
@@ -17789,6 +17791,7 @@ fn a_directory_source_with_what_is_no_file_is_refused_before_cargo_reads_it() {
             );
             drop(live);
             if orphan.watched() {
+                orphan.met(&["rusterpret --worker"]);
                 assert_eq!(
                     orphan.gone(),
                     Vec::<String>::new(),
@@ -19083,6 +19086,7 @@ fn a_lockfile_that_needs_the_network_stays_as_it_is_and_the_answer_says_why() {
 struct Kin {
     members: Vec<(u32, String)>,
     groups: Vec<u32>,
+    commands: Vec<String>,
 }
 
 struct Orphan {
@@ -19182,7 +19186,7 @@ impl Orphan {
         let found = loop {
             let found = Self::table()
                 .iter()
-                .any(|(process, parent, _, _)| (*process, *parent) == (sought, own));
+                .any(|(process, parent, ..)| (*process, *parent) == (sought, own));
             if found || Instant::now() > deadline {
                 break found;
             }
@@ -19225,15 +19229,18 @@ impl Orphan {
             .collect()
     }
 
-    fn table() -> Vec<(u32, u32, u32, String)> {
+    const STARTED: usize = 5;
+
+    fn table() -> Vec<(u32, u32, u32, String, String)> {
         let (dash, command) = match cfg!(target_os = "macos") {
             true => ("-axww", "command="),
             false => ("axww", "args="),
         };
         let output = Command::new("ps")
             .args([
-                dash, "-o", "pid=", "-o", "ppid=", "-o", "pgid=", "-o", command,
+                dash, "-o", "pid=", "-o", "ppid=", "-o", "pgid=", "-o", "lstart=", "-o", command,
             ])
+            .env("LC_ALL", "C")
             .output()
             .expect("ps must run");
         assert!(
@@ -19245,21 +19252,37 @@ impl Orphan {
             .lines()
             .filter(|line| !line.trim().is_empty())
             .map(|line| {
-                let mut rest = line.trim_start();
+                let unread = || -> ! {
+                    panic!("a line of ps that cannot be read counts as a process that was not seen: {line:?}")
+                };
+                let mut words = line.split_whitespace();
                 let mut numbers = [0u32; 3];
                 for number in &mut numbers {
-                    let (word, after) = rest.split_once(' ').unwrap_or((rest, ""));
-                    *number = word.parse().unwrap_or_else(|_| {
-                        panic!("a line of ps that cannot be read counts as a process that was not seen: {line:?}")
-                    });
-                    rest = after.trim_start();
+                    *number = words
+                        .next()
+                        .and_then(|word| word.parse().ok())
+                        .unwrap_or_else(|| unread());
                 }
-                (numbers[0], numbers[1], numbers[2], rest.to_owned())
+                let started: Vec<&str> = words.by_ref().take(Self::STARTED).collect();
+                let year = started.last().is_some_and(|year| {
+                    year.len() == 4 && year.bytes().all(|sign| sign.is_ascii_digit())
+                });
+                if started.len() != Self::STARTED || !year {
+                    unread();
+                }
+                let command: Vec<&str> = words.collect();
+                (
+                    numbers[0],
+                    numbers[1],
+                    numbers[2],
+                    started.join(" "),
+                    command.join(" "),
+                )
             })
             .collect()
     }
 
-    fn below(root: u32, table: &[(u32, u32, u32, String)]) -> Vec<usize> {
+    fn below(root: u32, table: &[(u32, u32, u32, String, String)]) -> Vec<usize> {
         let mut found: Vec<usize> = table
             .iter()
             .position(|(process, ..)| *process == root)
@@ -19268,7 +19291,7 @@ impl Orphan {
         let mut at = 0;
         while at < found.len() {
             let parent = table[found[at]].0;
-            for (index, (_, above, _, _)) in table.iter().enumerate() {
+            for (index, (_, above, ..)) in table.iter().enumerate() {
                 if *above == parent && !found.contains(&index) {
                     found.push(index);
                 }
@@ -19278,14 +19301,17 @@ impl Orphan {
         found
     }
 
-    fn noticed(root: u32, kin: &Mutex<Kin>, table: &[(u32, u32, u32, String)]) -> bool {
+    fn noticed(root: u32, kin: &Mutex<Kin>, table: &[(u32, u32, u32, String, String)]) -> bool {
         let below = Self::below(root, table);
         let mut kin = kin.lock().unwrap_or_else(PoisonError::into_inner);
         for index in &below {
-            let (process, _, group, command) = &table[*index];
-            let member = (*process, command.clone());
+            let (process, _, group, started, command) = &table[*index];
+            let member = (*process, started.clone());
             if !kin.members.contains(&member) {
                 kin.members.push(member);
+            }
+            if !kin.commands.contains(command) {
+                kin.commands.push(command.clone());
             }
             let led = below.iter().any(|other| table[*other].0 == *group);
             if led && !kin.groups.contains(group) {
@@ -19317,7 +19343,7 @@ impl Orphan {
         }
         thread::spawn(move || {
             while Self::noticed(root, &kin, &Self::table()) {
-                thread::sleep(Duration::from_millis(100));
+                thread::sleep(Duration::from_millis(25));
             }
         });
     }
@@ -19337,17 +19363,31 @@ impl Orphan {
         let kin = self.kin.lock().unwrap_or_else(PoisonError::into_inner);
         table
             .into_iter()
-            .filter(|(process, _, group, command)| {
+            .filter(|(process, _, group, started, _)| {
                 *process != own
                     && (marked.contains(process)
                         || kin.groups.contains(group)
                         || kin
                             .members
                             .iter()
-                            .any(|(known, named)| known == process && named == command))
+                            .any(|(known, since)| known == process && since == started))
             })
-            .map(|(process, _, _, command)| format!("{process}: {command}"))
+            .map(|(process, _, _, _, command)| format!("{process}: {command}"))
             .collect()
+    }
+
+    fn met(&self, kinds: &[&str]) {
+        if Self::read() {
+            return;
+        }
+        let kin = self.kin.lock().unwrap_or_else(PoisonError::into_inner);
+        for kind in kinds {
+            assert!(
+                kin.commands.iter().any(|command| command.contains(kind)),
+                "while the server ran, no process with {kind} in its command line was found below it, so a check that none is left would hold nothing; found were {:?}",
+                kin.commands
+            );
+        }
     }
 
     fn left(&self) -> Vec<String> {
@@ -19474,6 +19514,7 @@ fn paths_in_a_configuration_of_cargo_is_refused_before_cargo_reads_the_place_it_
             "{case}: a reader of the pipe outside waited for a writer"
         );
         drop(live);
+        orphan.met(&["rusterpret --worker"]);
         assert_eq!(
             orphan.gone(),
             Vec::<String>::new(),
@@ -19529,6 +19570,7 @@ fn a_cargo_that_hangs_ends_with_the_server_that_started_it_also_with_programs_of
             "{case}: the control: cargo still waits while the server runs {waits:?}"
         );
         drop(live);
+        orphan.met(&["/bin/cargo"]);
         assert_eq!(
             orphan.gone(),
             Vec::<String>::new(),
@@ -19565,6 +19607,7 @@ fn a_newer_state_of_the_project_ends_the_cargo_of_the_older_one() {
         }
     }
     drop(live);
+    orphan.met(&["/bin/cargo"]);
     assert_eq!(orphan.gone(), Vec::<String>::new());
 }
 
@@ -19644,6 +19687,7 @@ fn a_named_pipe_in_the_place_of_a_file_cargo_reads_is_refused_and_the_server_kee
                 live.told()
             );
             drop(live);
+            orphan.met(&["rusterpret --worker"]);
             assert_eq!(orphan.gone(), Vec::<String>::new(), "{case} {way}");
         }
     }
@@ -27806,7 +27850,10 @@ impl Ground {
         eprintln!("{named}: {line}");
         let file = std::env::var_os(Self::SKIPS)
             .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("skipped.txt"));
+            .unwrap_or_else(|| {
+                PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
+                    .join(format!("skipped-{}.txt", std::process::id()))
+            });
         let written = fs::File::options()
             .create(true)
             .append(true)
