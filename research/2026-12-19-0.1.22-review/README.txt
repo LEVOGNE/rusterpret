@@ -15,3 +15,10 @@ Round 2, correction 2eb8059 (code 81a84aa; folder 2eb8059/): all of the above an
 without a lockfile; no open of the manifest behind the link. Open: deeper.txt, behind --api a pattern with a
 fixed part below a name with a dot ("[.]hid/secret") tells whether that path is a folder, a file or missing.
 Not run in round 2: the mutations, the tests of the suite, macOS.
+
+Round 3, 8886800 (folder 8886800/): behind --api 27 forms of a pattern as members, exclude and default-members,
+each against 7 states of a name with a dot (manual.py forms): one answer per form, 81 of 81. All probes again,
+with three new ones for names with a space, a letter that is not ASCII, //, ./ and x/.. (37 to 39): as cargo run.
+A member named by itself below a name with a dot: one stat, no open (literal-strace.txt).
+Behind --api a pattern that begins with `*` is refused now, crates/* among them (8, 18, 19, 33 to 35).
+Not run in round 3: the matrix, the mutations, the tests of the suite, macOS.

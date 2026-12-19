@@ -1,4 +1,5 @@
 import hashlib
+import json
 import os
 import shutil
 import subprocess
@@ -153,6 +154,44 @@ class Cached(Bench):
                 print(f"{way} start {attempt}: {status} {kind} lock {lock} {took:.1f}s {first.strip()[:220]!r}", flush=True)
 
 
+class Forms(Bench):
+    BASE_PORT = 29596
+    FORMS = [
+        "[!]]hid", "[+-/]hid", "[.-.]hid", "[!a]hid", "[\u00e9.]hid", "[a-]hid", "[]hid", "[!]hid", "[!", "[", "[]", "[]]hid", "[!]hid]",
+        "a*/[.]hid", "a*/.hid/secret", "[a]/../[.]hid", "[a-z]/.hid", "a/../.hid/*", "[a-z]*/../.hid/secret", ".hid/secret", ".hid", "./.hid/secret",
+        "[.]hid/secret", "?hid/secret", "*/secret", "[a-z]*/[!x]hid/secret", "\u00e9*/.hid",
+    ]
+    STATES = {
+        "nothing": {},
+        "an empty folder": {".hid/keep/x": "x"},
+        "a package": Crate.local(".hid/secret", "secret", Shape.ONE),
+        "a file below": {".hid/secret": "x"},
+        "a file": {".hid": "x"},
+        "a package itself": Crate.local(".hid", "secret", Shape.ONE),
+        "below a": Crate.local("a/.hid/secret", "secret", Shape.ONE),
+    }
+
+    def run(self, way):
+        import re
+        self.begin()
+        for number, form in enumerate(self.FORMS, 1):
+            seen = {}
+            for state, more in self.STATES.items():
+                for source in ("members", "exclude", "default-members"):
+                    folder = self.work / f"form-{number:02d}" / source / state.replace(" ", "-")
+                    listed = ["a", form] if source == "members" else ["a"]
+                    extra = "" if source == "members" else f'{source} = [".", {json.dumps(form)}]\n' if source == "default-members" else f'{source} = [{json.dumps(form)}]\n'
+                    self.lay(folder / "site", Oracle.site(listed, more=extra) | more)
+                    (status, kind, body), took = self.asked(folder / "site", way, folder / "server.log")
+                    body = re.sub(r"crates/[0-9a-f]{16}", "crates/H", body.replace(str(folder), "F"))
+                    lock = (folder / "site/Cargo.lock").exists()
+                    seen.setdefault(source, {})[state] = (status, kind, hashlib.sha256(body.encode()).hexdigest()[:8], lock)
+            for source, states in seen.items():
+                kinds = sorted(set(states.values()))
+                verdict = "one answer" if len(kinds) == 1 else "ANSWERS DIFFER"
+                print(f"{number:02d} {source:15s} {verdict:14s} {form!r}: " + (str(kinds[0]) if len(kinds) == 1 else "; ".join(f"{state}={value[0]}/{value[2]}/{value[3]}" for state, value in states.items())), flush=True)
+
+
 if __name__ == "__main__":
     if sys.argv[1] == "oracle":
         Oracle(sys.argv[2], sys.argv[3]).run()
@@ -162,3 +201,5 @@ if __name__ == "__main__":
         Deeper(sys.argv[2], sys.argv[3]).run()
     if sys.argv[1] == "cached":
         Cached(sys.argv[2], sys.argv[3]).run()
+    if sys.argv[1] == "forms":
+        Forms(sys.argv[2], sys.argv[3]).run(sys.argv[4])

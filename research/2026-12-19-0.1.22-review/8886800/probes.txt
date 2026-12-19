@@ -1,0 +1,238 @@
+01 plain     refused / refused / refused | lock missing then missing | a default member that is a library switches a feature of a shared member on, the resolver of the edition
+     native '0 100' -> ['0 1']
+     served '501 unsupported: Cargo.toml names default-members beside the package at its root, so cargo run in this folder builds them as we' | '501 unsupported: Cargo.toml names default-members beside the package at its root, so cargo run in this folder builds them as we' -> ['501 unsupported: Cargo.toml names default-members beside the package at its root, so cargo run in this folder builds them as we']
+01 interface refused / refused / refused | lock missing then missing | a default member that is a library switches a feature of a shared member on, the resolver of the edition
+     native '0 100' -> ['0 1']
+     served '501 unsupported: Cargo.toml names default-members beside the package at its root, so cargo run in this folder builds them as we' | '501 unsupported: Cargo.toml names default-members beside the package at its root, so cargo run in this folder builds them as we' -> ['501 unsupported: Cargo.toml names default-members beside the package at its root, so cargo run in this folder builds them as we']
+02 plain     refused / refused / refused | lock missing then missing | a default member that is a library switches a feature of a shared member on, resolver = "1"
+     native '0 100' -> ['0 1']
+     served '501 unsupported: Cargo.toml names default-members beside the package at its root, so cargo run in this folder builds them as we' | '501 unsupported: Cargo.toml names default-members beside the package at its root, so cargo run in this folder builds them as we' -> ['501 unsupported: Cargo.toml names default-members beside the package at its root, so cargo run in this folder builds them as we']
+02 interface refused / refused / refused | lock missing then missing | a default member that is a library switches a feature of a shared member on, resolver = "1"
+     native '0 100' -> ['0 1']
+     served '501 unsupported: Cargo.toml names default-members beside the package at its root, so cargo run in this folder builds them as we' | '501 unsupported: Cargo.toml names default-members beside the package at its root, so cargo run in this folder builds them as we' -> ['501 unsupported: Cargo.toml names default-members beside the package at its root, so cargo run in this folder builds them as we']
+03 plain     refused / refused / refused | lock missing then missing | a default member that is a library switches a feature of a shared member on, resolver = "2"
+     native '0 100' -> ['0 1']
+     served '501 unsupported: Cargo.toml names default-members beside the package at its root, so cargo run in this folder builds them as we' | '501 unsupported: Cargo.toml names default-members beside the package at its root, so cargo run in this folder builds them as we' -> ['501 unsupported: Cargo.toml names default-members beside the package at its root, so cargo run in this folder builds them as we']
+03 interface refused / refused / refused | lock missing then missing | a default member that is a library switches a feature of a shared member on, resolver = "2"
+     native '0 100' -> ['0 1']
+     served '501 unsupported: Cargo.toml names default-members beside the package at its root, so cargo run in this folder builds them as we' | '501 unsupported: Cargo.toml names default-members beside the package at its root, so cargo run in this folder builds them as we' -> ['501 unsupported: Cargo.toml names default-members beside the package at its root, so cargo run in this folder builds them as we']
+04 plain     refused / refused / refused | lock missing then missing | a default member that is a library switches a feature of a crate of the registry on
+     native '0 10' -> ['0 1']
+     served '501 unsupported: Cargo.toml names default-members beside the package at its root, so cargo run in this folder builds them as we' | '501 unsupported: Cargo.toml names default-members beside the package at its root, so cargo run in this folder builds them as we' -> ['501 unsupported: Cargo.toml names default-members beside the package at its root, so cargo run in this folder builds them as we']
+04 interface refused / refused / refused | lock missing then missing | a default member that is a library switches a feature of a crate of the registry on
+     native '0 10' -> ['0 1']
+     served '501 unsupported: Cargo.toml names default-members beside the package at its root, so cargo run in this folder builds them as we' | '501 unsupported: Cargo.toml names default-members beside the package at its root, so cargo run in this folder builds them as we' -> ['501 unsupported: Cargo.toml names default-members beside the package at its root, so cargo run in this folder builds them as we']
+05 plain     refused / refused / refused | lock missing then missing | a default member that is a library does not compile
+     native '101 error: error[E0308]: mismatched types' -> ['0 1']
+     served '501 unsupported: Cargo.toml names default-members beside the package at its root, so cargo run in this folder builds them as we' | '501 unsupported: Cargo.toml names default-members beside the package at its root, so cargo run in this folder builds them as we' -> ['501 unsupported: Cargo.toml names default-members beside the package at its root, so cargo run in this folder builds them as we']
+05 interface refused / refused / refused | lock missing then missing | a default member that is a library does not compile
+     native '101 error: error[E0308]: mismatched types' -> ['0 1']
+     served '501 unsupported: Cargo.toml names default-members beside the package at its root, so cargo run in this folder builds them as we' | '501 unsupported: Cargo.toml names default-members beside the package at its root, so cargo run in this folder builds them as we' -> ['501 unsupported: Cargo.toml names default-members beside the package at its root, so cargo run in this folder builds them as we']
+06 plain     refused / refused / refused | lock missing then missing | a default member that is a library fails by a lint of its own
+     native '101 error: error: unused variable: `unused`' -> ['0 1']
+     served '501 unsupported: Cargo.toml names default-members beside the package at its root, so cargo run in this folder builds them as we' | '501 unsupported: Cargo.toml names default-members beside the package at its root, so cargo run in this folder builds them as we' -> ['501 unsupported: Cargo.toml names default-members beside the package at its root, so cargo run in this folder builds them as we']
+06 interface refused / refused / refused | lock missing then missing | a default member that is a library fails by a lint of its own
+     native '101 error: error: unused variable: `unused`' -> ['0 1']
+     served '501 unsupported: Cargo.toml names default-members beside the package at its root, so cargo run in this folder builds them as we' | '501 unsupported: Cargo.toml names default-members beside the package at its root, so cargo run in this folder builds them as we' -> ['501 unsupported: Cargo.toml names default-members beside the package at its root, so cargo run in this folder builds them as we']
+07 plain     refused / refused / refused | lock missing then missing | a default member that is a library has a build script
+     native '0 1' -> ['0 2']
+     served '501 unsupported: Cargo.toml names default-members beside the package at its root, so cargo run in this folder builds them as we' | '501 unsupported: Cargo.toml names default-members beside the package at its root, so cargo run in this folder builds them as we' -> ['501 unsupported: Cargo.toml names default-members beside the package at its root, so cargo run in this folder builds them as we']
+07 interface refused / refused / refused | lock missing then missing | a default member that is a library has a build script
+     native '0 1' -> ['0 2']
+     served '501 unsupported: Cargo.toml names default-members beside the package at its root, so cargo run in this folder builds them as we' | '501 unsupported: Cargo.toml names default-members beside the package at its root, so cargo run in this folder builds them as we' -> ['501 unsupported: Cargo.toml names default-members beside the package at its root, so cargo run in this folder builds them as we']
+08 plain     as native / as native / as native | lock equal then equal | members nobody uses below a pattern: a build script, a procedural macro and their user
+     native '0 1' -> ['0 2']
+     served '200 1' | '200 1' -> ['200 2']
+08 interface refused / refused / refused | lock missing then missing | members nobody uses below a pattern: a build script, a procedural macro and their user
+     native '0 1' -> ['0 2']
+     served '501 unsupported: a pattern for the members of the workspace has a part that begins with `*`, `?` or a set that holds the dot, s' | '501 unsupported: a pattern for the members of the workspace has a part that begins with `*`, `?` or a set that holds the dot, s' -> ['501 unsupported: a pattern for the members of the workspace has a part that begins with `*`, `?` or a set that holds the dot, s']
+09 plain     as native / as native / as native | lock equal then equal | a member with a build script that the page names as a dev dependency only
+     native '0 1' -> ['0 2']
+     served '200 1' | '200 1' -> ['200 2']
+09 interface as native / as native / as native | lock equal then equal | a member with a build script that the page names as a dev dependency only
+     native '0 1' -> ['0 2']
+     served '200 1' | '200 1' -> ['200 2']
+10 plain     as native / as native / as native | lock equal then equal | a member with a build script that the page names as a build dependency, and the page has no build script
+     native '0 1' -> ['0 2']
+     served '200 1' | '200 1' -> ['200 2']
+10 interface as native / as native / as native | lock equal then equal | a member with a build script that the page names as a build dependency, and the page has no build script
+     native '0 1' -> ['0 2']
+     served '200 1' | '200 1' -> ['200 2']
+11 plain     as native / as native / as native | lock equal then equal | resolver 1 unites the feature a dev dependency asks for
+     native '0 100' -> ['0 1']
+     served '200 100' | '200 100' -> ['200 1']
+11 interface as native / as native / as native | lock equal then equal | resolver 1 unites the feature a dev dependency asks for
+     native '0 100' -> ['0 1']
+     served '200 100' | '200 100' -> ['200 1']
+12 plain     as native / as native / as native | lock equal then equal | resolver 1 unites the feature a dependency for another platform asks for
+     native '0 100' -> ['0 1']
+     served '200 100' | '200 100' -> ['200 1']
+12 interface as native / as native / as native | lock equal then equal | resolver 1 unites the feature a dependency for another platform asks for
+     native '0 100' -> ['0 1']
+     served '200 100' | '200 100' -> ['200 1']
+13 plain     as native / as native / as native | lock equal then equal | a path of [workspace.dependencies] counts from the root, and its feature reaches a member two folders down
+     native '0 1100' -> ['0 1001']
+     served '200 1100' | '200 1100' -> ['200 1001']
+13 interface as native / as native / as native | lock equal then equal | a path of [workspace.dependencies] counts from the root, and its feature reaches a member two folders down
+     native '0 1100' -> ['0 1001']
+     served '200 1100' | '200 1100' -> ['200 1001']
+14 plain     fails as native / fails as native / as native | lock equal then equal | a profile in the manifest of a member is not taken, at the root it is
+     native "101 panic: thread 'main' (4057647) panicked at a/src/lib.rs:2:5:" -> ['0 -2147483648']
+     served '500 runtime: attempt to add with overflow' | '500 runtime: attempt to add with overflow' -> ['200 -2147483648']
+14 interface fails as native / fails as native / as native | lock equal then equal | a profile in the manifest of a member is not taken, at the root it is
+     native "101 panic: thread 'main' (4057647) panicked at a/src/lib.rs:2:5:" -> ['0 -2147483648']
+     served '500 runtime: attempt to add with overflow' | '500 runtime: attempt to add with overflow' -> ['200 -2147483648']
+15 plain     as native / as native / fails as native | lock equal then equal | an overflow in the page itself with the profile of the root, then without it
+     native '0 -2147483648 1' -> ["101 panic: thread 'main' (4063530) panicked at index.rs:2:15:"]
+     served '200 -2147483648 1' | '200 -2147483648 1' -> ['500 runtime: attempt to add with overflow']
+15 interface as native / as native / fails as native | lock equal then equal | an overflow in the page itself with the profile of the root, then without it
+     native '0 -2147483648 1' -> ["101 panic: thread 'main' (4063530) panicked at index.rs:2:15:"]
+     served '200 -2147483648 1' | '200 -2147483648 1' -> ['500 runtime: attempt to add with overflow']
+16 plain     fails as native / fails as native / as native | lock equal then equal | dead code in the page itself, denied by [workspace.lints]
+     native '101 error: error: function `spare` is never used' -> ['0 1']
+     served '500 diagnostic: error: function `spare` is never used' | '500 diagnostic: error: function `spare` is never used' -> ['200 1']
+16 interface fails as native / fails as native / as native | lock equal then equal | dead code in the page itself, denied by [workspace.lints]
+     native '101 error: error: function `spare` is never used' -> ['0 1']
+     served '500 diagnostic: error: function `spare` is never used' | '500 diagnostic: error: function `spare` is never used' -> ['200 1']
+17 plain     as native / as native / as native | lock equal then equal | [patch] in the manifest of a member, which cargo does not take
+     native '0 1 1' -> ['0 2 1']
+     served '200 1 1' | '200 1 1' -> ['200 2 1']
+17 interface as native / as native / as native | lock equal then equal | [patch] in the manifest of a member, which cargo does not take
+     native '0 1 1' -> ['0 2 1']
+     served '200 1 1' | '200 1 1' -> ['200 2 1']
+18 plain     as native / as native / as native | lock equal then equal | exclude names its folder with ./ in front
+     native '0 1' -> ['0 2']
+     served '200 1' | '200 1' -> ['200 2']
+18 interface refused / refused / refused | lock missing then missing | exclude names its folder with ./ in front
+     native '0 1' -> ['0 2']
+     served '501 unsupported: a pattern for the members of the workspace has a part that begins with `*`, `?` or a set that holds the dot, s' | '501 unsupported: a pattern for the members of the workspace has a part that begins with `*`, `?` or a set that holds the dot, s' -> ['501 unsupported: a pattern for the members of the workspace has a part that begins with `*`, `?` or a set that holds the dot, s']
+19 plain     as native / as native / as native | lock equal then equal | a pattern with ./ in front
+     native '0 1' -> ['0 2']
+     served '200 1' | '200 1' -> ['200 2']
+19 interface refused / refused / refused | lock missing then missing | a pattern with ./ in front
+     native '0 1' -> ['0 2']
+     served '501 unsupported: a pattern for the members of the workspace has a part that begins with `*`, `?` or a set that holds the dot, s' | '501 unsupported: a pattern for the members of the workspace has a part that begins with `*`, `?` or a set that holds the dot, s' -> ['501 unsupported: a pattern for the members of the workspace has a part that begins with `*`, `?` or a set that holds the dot, s']
+20 plain     as native / as native / as native | lock equal then equal | a member nobody uses has the name and version of the crate of the registry the page uses
+     native '0 1' -> ['0 1']
+     served '200 1' | '200 1' -> ['200 1']
+20 interface as native / as native / as native | lock equal then equal | a member nobody uses has the name and version of the crate of the registry the page uses
+     native '0 1' -> ['0 1']
+     served '200 1' | '200 1' -> ['200 1']
+21 plain     as native / as native / as native / as native | lock equal then equal | a member nobody uses whose library has the crate name of the member the page uses
+     native '0 1' -> ['0 1', '0 2']
+     served '200 1' | '200 1' -> ['200 1', '200 2']
+21 interface as native / as native / as native / as native | lock equal then equal | a member nobody uses whose library has the crate name of the member the page uses
+     native '0 1' -> ['0 1', '0 2']
+     served '200 1' | '200 1' -> ['200 1', '200 2']
+22 plain     refused / refused / refused | lock missing then missing | a pattern through a folder that is a link to a folder inside
+     native '0 1' -> ['0 2']
+     served '501 unsupported: a local library reached through a link is not supported yet' | '501 unsupported: a local library reached through a link is not supported yet' -> ['501 unsupported: a local library reached through a link is not supported yet']
+22 interface refused / refused / refused | lock missing then missing | a pattern through a folder that is a link to a folder inside
+     native '0 1' -> ['0 2']
+     served '501 unsupported: a pattern for the members of the workspace has a part that begins with `*`, `?` or a set that holds the dot, s' | '501 unsupported: a pattern for the members of the workspace has a part that begins with `*`, `?` or a set that holds the dot, s' -> ['501 unsupported: a pattern for the members of the workspace has a part that begins with `*`, `?` or a set that holds the dot, s']
+23 plain     refused / refused / refused | lock missing then missing | a pattern meets a link to a folder outside, with a build script there
+     native '0 1' -> ['0 2']
+     served '501 unsupported: a path dependency leads outside the served folder' | '501 unsupported: a path dependency leads outside the served folder' -> ['501 unsupported: a path dependency leads outside the served folder']
+23 interface refused / refused / refused | lock missing then missing | a pattern meets a link to a folder outside, with a build script there
+     native '0 1' -> ['0 2']
+     served '501 unsupported: a pattern for the members of the workspace has a part that begins with `*`, `?` or a set that holds the dot, s' | '501 unsupported: a pattern for the members of the workspace has a part that begins with `*`, `?` or a set that holds the dot, s' -> ['501 unsupported: a pattern for the members of the workspace has a part that begins with `*`, `?` or a set that holds the dot, s']
+24 plain     refused / refused / refused | lock missing then missing | a member nobody uses names a path dependency outside the served folder
+     native '0 1' -> ['0 2']
+     served '501 unsupported: a manifest names a workspace or a member outside the served folder' | '501 unsupported: a manifest names a workspace or a member outside the served folder' -> ['501 unsupported: a manifest names a workspace or a member outside the served folder']
+24 interface refused / refused / refused | lock missing then missing | a member nobody uses names a path dependency outside the served folder
+     native '0 1' -> ['0 2']
+     served '501 unsupported: a manifest names a workspace or a member outside the served folder' | '501 unsupported: a manifest names a workspace or a member outside the served folder' -> ['501 unsupported: a manifest names a workspace or a member outside the served folder']
+25 plain     refused / refused / refused | lock equal then equal | a pattern meets a folder whose manifest is a named pipe
+     native 'not run' -> ['not run']
+     served '501 unsupported: the Cargo.toml of a path dependency is not a regular file' | '501 unsupported: the Cargo.toml of a path dependency is not a regular file' -> ['501 unsupported: the Cargo.toml of a path dependency is not a regular file']
+25 interface refused / refused / refused | lock equal then equal | a pattern meets a folder whose manifest is a named pipe
+     native 'not run' -> ['not run']
+     served '501 unsupported: a pattern for the members of the workspace has a part that begins with `*`, `?` or a set that holds the dot, s' | '501 unsupported: a pattern for the members of the workspace has a part that begins with `*`, `?` or a set that holds the dot, s' -> ['501 unsupported: a pattern for the members of the workspace has a part that begins with `*`, `?` or a set that holds the dot, s']
+26 plain     as native / as native / as native | lock equal then equal | members = [".", "a"]
+     native '0 1' -> ['0 2']
+     served '200 1' | '200 1' -> ['200 2']
+26 interface as native / as native / as native | lock equal then equal | members = [".", "a"]
+     native '0 1' -> ['0 2']
+     served '200 1' | '200 1' -> ['200 2']
+27 plain     as native / as native / as native | lock equal then equal | members = ["a/"]
+     native '0 1' -> ['0 2']
+     served '200 1' | '200 1' -> ['200 2']
+27 interface as native / as native / as native | lock equal then equal | members = ["a/"]
+     native '0 1' -> ['0 2']
+     served '200 1' | '200 1' -> ['200 2']
+28 plain     as native / as native / as native | lock equal then equal | members = ["a/../a"]
+     native '0 1' -> ['0 2']
+     served '200 1' | '200 1' -> ['200 2']
+28 interface as native / as native / as native | lock equal then equal | members = ["a/../a"]
+     native '0 1' -> ['0 2']
+     served '200 1' | '200 1' -> ['200 2']
+29 plain     as native / as native / as native | lock equal then equal | members = [""]
+     native '0 1' -> ['0 2']
+     served '200 1' | '200 1' -> ['200 2']
+29 interface as native / as native / as native | lock equal then equal | members = [""]
+     native '0 1' -> ['0 2']
+     served '200 1' | '200 1' -> ['200 2']
+30 plain     as native / as native / fails as native | lock equal then equal | the page takes its edition from [workspace.package]: 2015, then 2024
+     native '0 1' -> ['101 error: error: expected identifier, found keyword `async`']
+     served '200 1' | '200 1' -> ['500 diagnostic: error: expected identifier, found keyword `async`']
+30 interface as native / as native / fails as native | lock equal then equal | the page takes its edition from [workspace.package]: 2015, then 2024
+     native '0 1' -> ['101 error: error: expected identifier, found keyword `async`']
+     served '200 1' | '200 1' -> ['500 diagnostic: error: expected identifier, found keyword `async`']
+31 plain     refused / refused / refused | lock missing then missing | a member the page uses with a manifest over 16 MiB changes to another content of the same length
+     native '0 100' -> ['0 1']
+     served '501 unsupported: the Cargo.toml of a path dependency is larger than 16 MiB, the most Rusterpret reads of a file of cargo' | '501 unsupported: the Cargo.toml of a path dependency is larger than 16 MiB, the most Rusterpret reads of a file of cargo' -> ['501 unsupported: the Cargo.toml of a path dependency is larger than 16 MiB, the most Rusterpret reads of a file of cargo']
+31 interface refused / refused / refused | lock missing then missing | a member the page uses with a manifest over 16 MiB changes to another content of the same length
+     native '0 100' -> ['0 1']
+     served '501 unsupported: the Cargo.toml of a path dependency is larger than 16 MiB, the most Rusterpret reads of a file of cargo' | '501 unsupported: the Cargo.toml of a path dependency is larger than 16 MiB, the most Rusterpret reads of a file of cargo' -> ['501 unsupported: the Cargo.toml of a path dependency is larger than 16 MiB, the most Rusterpret reads of a file of cargo']
+32 plain     refused / refused / refused | lock missing then missing | a member nobody uses with a manifest over 16 MiB begins to pin a crate of the page, in the same length
+     native '0 1 11' -> ['0 1 1']
+     served '501 unsupported: the Cargo.toml of a path dependency is larger than 16 MiB, the most Rusterpret reads of a file of cargo' | '501 unsupported: the Cargo.toml of a path dependency is larger than 16 MiB, the most Rusterpret reads of a file of cargo' -> ['501 unsupported: the Cargo.toml of a path dependency is larger than 16 MiB, the most Rusterpret reads of a file of cargo']
+32 interface refused / refused / refused | lock missing then missing | a member nobody uses with a manifest over 16 MiB begins to pin a crate of the page, in the same length
+     native '0 1 11' -> ['0 1 1']
+     served '501 unsupported: the Cargo.toml of a path dependency is larger than 16 MiB, the most Rusterpret reads of a file of cargo' | '501 unsupported: the Cargo.toml of a path dependency is larger than 16 MiB, the most Rusterpret reads of a file of cargo' -> ['501 unsupported: the Cargo.toml of a path dependency is larger than 16 MiB, the most Rusterpret reads of a file of cargo']
+33 plain     as native / as native / as native / as native | lock equal then equal | a member nobody uses that pins a crate of the page to an older version: arrives_with_the_old_time
+     native '0 1 11' -> ['0 1 1', '0 2 1']
+     served '200 1 11' | '200 1 11' -> ['200 1 1', '200 2 1']
+33 interface refused / refused / refused / refused | lock missing then missing | a member nobody uses that pins a crate of the page to an older version: arrives_with_the_old_time
+     native '0 1 11' -> ['0 1 1', '0 2 1']
+     served '501 unsupported: a pattern for the members of the workspace has a part that begins with `*`, `?` or a set that holds the dot, s' | '501 unsupported: a pattern for the members of the workspace has a part that begins with `*`, `?` or a set that holds the dot, s' -> ['501 unsupported: a pattern for the members of the workspace has a part that begins with `*`, `?` or a set that holds the dot, s', '501 unsupported: a pattern for the members of the workspace has a part that begins with `*`, `?` or a set that holds the dot, s']
+34 plain     as native / as native / as native / as native | lock equal then equal | a member nobody uses that pins a crate of the page to an older version: arrives_plainly
+     native '0 1 11' -> ['0 1 1', '0 2 1']
+     served '200 1 11' | '200 1 11' -> ['200 1 1', '200 2 1']
+34 interface refused / refused / refused / refused | lock missing then missing | a member nobody uses that pins a crate of the page to an older version: arrives_plainly
+     native '0 1 11' -> ['0 1 1', '0 2 1']
+     served '501 unsupported: a pattern for the members of the workspace has a part that begins with `*`, `?` or a set that holds the dot, s' | '501 unsupported: a pattern for the members of the workspace has a part that begins with `*`, `?` or a set that holds the dot, s' -> ['501 unsupported: a pattern for the members of the workspace has a part that begins with `*`, `?` or a set that holds the dot, s', '501 unsupported: a pattern for the members of the workspace has a part that begins with `*`, `?` or a set that holds the dot, s']
+35 plain     as native / as native / as native | lock equal then equal | exclude names its folder over x/.., which cargo does not take for an exclusion
+     native '0 1' -> ['0 2']
+     served '200 1' | '200 1' -> ['200 2']
+35 interface refused / refused / refused | lock missing then missing | exclude names its folder over x/.., which cargo does not take for an exclusion
+     native '0 1' -> ['0 2']
+     served '501 unsupported: a pattern for the members of the workspace has a part that begins with `*`, `?` or a set that holds the dot, s' | '501 unsupported: a pattern for the members of the workspace has a part that begins with `*`, `?` or a set that holds the dot, s' -> ['501 unsupported: a pattern for the members of the workspace has a part that begins with `*`, `?` or a set that holds the dot, s']
+36 plain     refused / refused / refused | lock equal then equal | a pattern with 17 stars that meets nothing
+     native '101 error: error: failed to load manifest for workspace member `/srv/az5-runner/.az5-runner/tmp/66640' -> ['101 error: error: failed to load manifest for workspace member `/srv/az5-runner/.az5-runner/tmp/66640']
+     served '501 unsupported: a pattern for the members of the workspace has a part of more than 255 characters or with more than 16 `*`, wh' | '501 unsupported: a pattern for the members of the workspace has a part of more than 255 characters or with more than 16 `*`, wh' -> ['501 unsupported: a pattern for the members of the workspace has a part of more than 255 characters or with more than 16 `*`, wh']
+36 interface refused / refused / refused | lock equal then equal | a pattern with 17 stars that meets nothing
+     native '101 error: error: failed to load manifest for workspace member `/srv/az5-runner/.az5-runner/tmp/66640' -> ['101 error: error: failed to load manifest for workspace member `/srv/az5-runner/.az5-runner/tmp/66640']
+     served '501 unsupported: a pattern for the members of the workspace has a part that begins with `*`, `?` or a set that holds the dot, s' | '501 unsupported: a pattern for the members of the workspace has a part that begins with `*`, `?` or a set that holds the dot, s' -> ['501 unsupported: a pattern for the members of the workspace has a part that begins with `*`, `?` or a set that holds the dot, s']
+37 plain     as native / as native / as native | lock equal then equal | a member and a path dependency in a folder with a space and a letter that is not ASCII
+     native '0 1 1' -> ['0 1 2']
+     served '200 1 1' | '200 1 1' -> ['200 1 2']
+37 interface as native / as native / as native | lock equal then equal | a member and a path dependency in a folder with a space and a letter that is not ASCII
+     native '0 1 1' -> ['0 1 2']
+     served '200 1 1' | '200 1 1' -> ['200 1 2']
+38 plain     as native / as native / as native | lock equal then equal | path dependencies written with //, ./ and x/..
+     native '0 1 1' -> ['0 1 2']
+     served '200 1 1' | '200 1 1' -> ['200 1 2']
+38 interface as native / as native / as native | lock equal then equal | path dependencies written with //, ./ and x/..
+     native '0 1 1' -> ['0 1 2']
+     served '200 1 1' | '200 1 1' -> ['200 1 2']
+39 plain     as native / as native / as native | lock equal then equal | a pattern below a folder with a space and a letter that is not ASCII
+     native '0 1 1' -> ['0 1 2']
+     served '200 1 1' | '200 1 1' -> ['200 1 2']
+39 interface as native / as native / as native | lock equal then equal | a pattern below a folder with a space and a letter that is not ASCII
+     native '0 1 1' -> ['0 1 2']
+     served '200 1 1' | '200 1 1' -> ['200 1 2']
+marks: 1
+     default-member-4037519 from TMP/work-pd/case-07/native/site/u
+LOCK 25 plain refused, and the lockfile is equal then equal
+LOCK 25 interface refused, and the lockfile is equal then equal

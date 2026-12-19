@@ -1,0 +1,1 @@
+3945124 statx(AT_FDCWD, "TMP/work-lit/site/.hid/secret", AT_STATX_SYNC_AS_STAT, STATX_ALL, {stx_mask=STATX_ALL|STATX_MNT_ID, stx_attributes=0, stx_mode=S_IFDIR|0755, stx_size=4096, ...}) = 0

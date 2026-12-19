@@ -232,6 +232,18 @@ class Cases:
         files |= Crate.local("a", "a", one)
         cases.append(Member("a pattern with 17 stars that meets nothing", files, ("a/src/lib.rs", two)))
 
+        odd = "\u00e4 b"
+        asks = 'pub fn run() -> String {\n    format!("{} {}", a::value(), b::value())\n}\n'
+        for label, members, deps in (
+            ("a member and a path dependency in a folder with a space and a letter that is not ASCII", [f"{odd}/m"], f'a = {{ path = "{odd}/m" }}\nb = {{ path = "{odd}/b" }}\n'),
+            ("path dependencies written with //, ./ and x/..", [], f'a = {{ path = "{odd}//m/" }}\nb = {{ path = "./{odd}/m/../b" }}\n'),
+            ("a pattern below a folder with a space and a letter that is not ASCII", [f"{odd}/[a-z]"], f'a = {{ path = "{odd}/m" }}\nb = {{ path = "{odd}/b" }}\n'),
+        ):
+            files = Shape.root(Shape.top(members, deps=deps), asks)
+            files |= Crate.local(f"{odd}/m", "a", one)
+            files |= Crate.local(f"{odd}/b", "b", one)
+            cases.append(Member(label, files, (f"{odd}/b/src/lib.rs", two)))
+
         return cases
 
 
