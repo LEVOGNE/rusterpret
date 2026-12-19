@@ -17421,7 +17421,7 @@ fn a_cargo_that_hangs_ends_at_its_own_limit_and_the_next_request_prepares_again(
         started.elapsed() < Duration::from_secs(20),
         "the request waited for the limit of the analysis, not for the one of cargo"
     );
-    if Orphan::watched() {
+    if orphan.watched() {
         let helpers = || -> Vec<String> {
             orphan
                 .left()
@@ -17521,7 +17521,7 @@ fn a_configuration_of_cargo_that_takes_in_other_files_is_refused_before_cargo_re
                 "{case} {kind}: cargo waited at the included file"
             );
             drop(live);
-            if Orphan::watched() {
+            if orphan.watched() {
                 assert_eq!(
                     orphan.gone(),
                     Vec::<String>::new(),
@@ -17683,7 +17683,7 @@ fn a_directory_source_with_what_is_no_file_is_refused_before_cargo_reads_it() {
                 "{case} {relative}: cargo waited at the pipe in the directory source"
             );
             drop(live);
-            if Orphan::watched() {
+            if orphan.watched() {
                 assert_eq!(
                     orphan.gone(),
                     Vec::<String>::new(),
@@ -18970,6 +18970,7 @@ fn a_lockfile_that_needs_the_network_stays_as_it_is_and_the_answer_says_why() {
 
 struct Orphan {
     marker: PathBuf,
+    seen: std::cell::OnceCell<bool>,
 }
 
 impl Orphan {
@@ -18978,7 +18979,10 @@ impl Orphan {
     fn new(project: &Project) -> Orphan {
         let marker = project.directory.join("descendants-tmp");
         fs::create_dir_all(&marker).expect("the folder that marks the descendants");
-        Orphan { marker }
+        Orphan {
+            marker,
+            seen: std::cell::OnceCell::new(),
+        }
     }
 
     fn settings(&self) -> Vec<(&'static str, String)> {
@@ -19019,22 +19023,98 @@ impl Orphan {
         project
     }
 
-    fn watched() -> bool {
-        let watched = cfg!(target_os = "linux");
-        if !watched {
+    const LISTED: &'static str = "RUSTERPRET_TEST_PS";
+
+    fn read() -> bool {
+        std::env::var_os(Self::LISTED).is_none() && fs::read("/proc/self/environ").is_ok()
+    }
+
+    fn sought(&self) -> String {
+        format!("TMPDIR={}", self.marker.display())
+    }
+
+    fn proven(&self) -> bool {
+        if Self::read() {
+            return true;
+        }
+        let mut control = Command::new("sleep")
+            .arg("60")
+            .env("TMPDIR", &self.marker)
+            .spawn()
+            .expect("sleep must run");
+        let sought = control.id().to_string();
+        let deadline = Instant::now() + Duration::from_secs(5);
+        let found = loop {
+            let found = self
+                .listed()
+                .iter()
+                .any(|line| line.split(':').next() == Some(sought.as_str()));
+            if found || Instant::now() > deadline {
+                break found;
+            }
+            thread::sleep(Duration::from_millis(50));
+        };
+        control.kill().expect("the control process ends");
+        control.wait().expect("the control process is collected");
+        if !found {
             eprintln!(
-                "process part not run on this platform: the processes a server leaves are found through /proc"
+                "process part not run on this platform: neither /proc nor `ps` shows the environment of a process here"
             );
         }
-        watched
+        found
+    }
+
+    fn watched(&self) -> bool {
+        *self.seen.get_or_init(|| self.proven())
+    }
+
+    fn processes(environment: bool) -> Vec<(String, String)> {
+        let arguments: [&str; 5] = match (cfg!(target_os = "macos"), environment) {
+            (true, true) => ["-axEww", "-o", "pid=", "-o", "command="],
+            (true, false) => ["-axww", "-o", "pid=", "-o", "command="],
+            (false, true) => ["axeww", "-o", "pid=", "-o", "args="],
+            (false, false) => ["axww", "-o", "pid=", "-o", "args="],
+        };
+        let output = Command::new("ps")
+            .args(arguments)
+            .output()
+            .expect("ps must run");
+        String::from_utf8_lossy(&output.stdout)
+            .lines()
+            .filter_map(|line| {
+                let line = line.trim_start();
+                let (process, rest) = line.split_once(' ').unwrap_or((line, ""));
+                let numbered =
+                    !process.is_empty() && process.bytes().all(|sign| sign.is_ascii_digit());
+                numbered.then(|| (process.to_owned(), rest.trim_start().to_owned()))
+            })
+            .collect()
+    }
+
+    fn listed(&self) -> Vec<String> {
+        let sought = self.sought();
+        let own = std::process::id().to_string();
+        let marked: Vec<String> = Self::processes(true)
+            .into_iter()
+            .filter(|(process, line)| *process != own && line.split(' ').any(|word| word == sought))
+            .map(|(process, _)| process)
+            .collect();
+        Self::processes(false)
+            .into_iter()
+            .filter(|(process, _)| marked.contains(process))
+            .map(|(process, line)| format!("{process}: {line}"))
+            .collect()
     }
 
     fn left(&self) -> Vec<String> {
-        assert!(
-            fs::read("/proc/self/environ").is_ok(),
-            "the processes of this machine cannot be read through /proc, so this check would hold nothing"
-        );
-        let sought = format!("TMPDIR={}", self.marker.display()).into_bytes();
+        if !Self::read() {
+            assert!(
+                self.watched(),
+                "the processes of this machine can be found neither through /proc nor through `ps`, so this check would hold nothing"
+            );
+            return self.listed();
+        }
+        let sought = self.sought().into_bytes();
         let own = std::process::id().to_string();
         fs::read_dir("/proc")
             .into_iter()
@@ -27152,4 +27232,50 @@ fn an_error_in_a_local_library_and_in_a_crate_of_a_registry_names_the_place_carg
             );
         }
     }
+}
+
+#[test]
+fn the_processes_a_server_leaves_are_found_through_ps_as_through_proc() {
+    let directory = Live::directory("orphan-ps");
+    let orphan = Orphan {
+        marker: directory.join("descendants-tmp"),
+        seen: std::cell::OnceCell::new(),
+    };
+    fs::create_dir_all(&orphan.marker).expect("the folder that marks the descendants");
+    assert_eq!(orphan.listed(), Vec::<String>::new());
+    let mut marked = Command::new("sleep")
+        .arg("60")
+        .env("TMPDIR", &orphan.marker)
+        .spawn()
+        .expect("sleep must run");
+    let mut other = Command::new("sh")
+        .args(["-c", "read line", "waiting"])
+        .arg(orphan.sought().replace("TMPDIR=", "TMP="))
+        .env("TMPDIR", directory.join("another"))
+        .stdin(Stdio::piped())
+        .spawn()
+        .expect("sh must run");
+    let expected = vec![format!("{}: sleep 60", marked.id())];
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while orphan.listed() != expected && Instant::now() < deadline {
+        thread::sleep(Duration::from_millis(50));
+    }
+    assert_eq!(orphan.listed(), expected, "through ps");
+    assert!(orphan.proven(), "the control process is found");
+    if Orphan::read() {
+        let read: Vec<String> = orphan
+            .left()
+            .iter()
+            .map(|line| line.trim_end().to_owned())
+            .collect();
+        assert_eq!(read, expected, "through /proc");
+    } else {
+        eprintln!("the comparison with /proc is not run on this platform: it has none");
+    }
+    marked.kill().expect("the marked process ends");
+    marked.wait().expect("the marked process is collected");
+    assert_eq!(orphan.listed(), Vec::<String>::new());
+    other.kill().expect("the other process ends");
+    other.wait().expect("the other process is collected");
+    fs::remove_dir_all(&directory).expect("the folder of the test");
 }
