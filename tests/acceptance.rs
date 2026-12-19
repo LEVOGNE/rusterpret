@@ -28025,7 +28025,9 @@ fn probe_catalogue_beside_the_native_program() {
     }
     let tag = if Probe::old() { "old" } else { "new" };
     Probe::out(&format!("catalogue-bodies-{tag}.txt"), &kept.join("\n"));
-    Probe::out("catalogue.txt", &format!("{}\n\nWRONG:\n{}", rows.join("\n"), wrong.join("\n")));
+    if !Probe::old() {
+        Probe::out("catalogue.txt", &format!("{}\n\nWRONG:\n{}", rows.join("\n"), wrong.join("\n")));
+    }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
@@ -28262,6 +28264,7 @@ fn probe_what_was_there_stays_as_it_was() {
     }
     let tag = if Probe::old() { "old" } else { "new" };
     Probe::out(&format!("unchanged-{tag}.txt"), &kept.join("\n"));
+}
 
 #[test]
 fn the_error_the_readme_shows_is_the_one_the_server_gives() {

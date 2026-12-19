@@ -1,0 +1,4 @@
+log lines of x=54: ["X-Injected: 1\0\u{7f}\u{2028}end", "GET /probe?x=54 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused", "X-Injected: 1\0\u{7f}\u{2028}end", "GET /probe?x=54 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused"]
+headers of x=54: [("content-type", "text/plain; charset=utf-8"), ("content-security-policy", "default-src 'none'; frame-ancestors 'none'"), ("cache-control", "no-store"), ("x-content-type-options", "nosniff"), ("referrer-policy", "no-referrer"), ("connection", "close"), ("content-length", "100"), ("x-rusterpret-error", "runtime"), ("x-rusterpret-version", "1"), ("x-rusterpret-prepared", "reused")]
+
+WRONG:

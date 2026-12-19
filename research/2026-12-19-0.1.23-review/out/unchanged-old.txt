@@ -1,0 +1,1764 @@
+== errors x=1
+browser 500
+cache-control: no-store
+connection: close
+content-length: 71
+content-security-policy: default-src 'none'; frame-ancestors 'none'
+content-type: text/plain; charset=utf-8
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-rusterpret-error: runtime
+x-rusterpret-prepared: fresh
+x-rusterpret-version: 1
+body="rusterpret: runtime error in `run`: panicked at errors.rs:34:14:\nboom 1"
+run:
+status: Number("500")
+content_type: Text("text/plain; charset=utf-8")
+headers: [("X-Rusterpret-Error", Text("runtime")), ("X-Rusterpret-Version", Text("1")), ("X-Rusterpret-Prepared", Text("reused"))]
+body: Text("rusterpret: runtime error in `run`: panicked at errors.rs:34:14:\nboom 1")
+encoding: Text("utf-8")
+bytes: Number("71")
+truncated: Flag(false)
+printed: "\nthread 'main' panicked at errors.rs:34:14:\nboom 1\n"
+printed_bytes: Number("61")
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+describe:
+page: Text("/errors")
+kind: Text("program")
+file: Text("errors.rs")
+version: Number("1")
+prepared: Text("reused")
+sources: List([])
+dependencies: Object([("state", Text("none")), ("packages", List([])), ("libraries", List([])), ("page", List([]))])
+state: Text("ready")
+parameters: List([Object([("name", Text("x")), ("type", Text("i32")), ("example", Text("7"))])])
+returns: Text("integer")
+content_type: Text("text/plain; charset=utf-8")
+library_functions: Object([("kept", Number("973")), ("translated", Number("105"))])
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+== errors x=2
+browser 500
+cache-control: no-store
+connection: close
+content-length: 93
+content-security-policy: default-src 'none'; frame-ancestors 'none'
+content-type: text/plain; charset=utf-8
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-rusterpret-error: runtime
+x-rusterpret-prepared: reused
+x-rusterpret-version: 1
+body="rusterpret: runtime error in `run`: panicked at errors.rs:35:14:\nattempt to add with overflow"
+run:
+status: Number("500")
+content_type: Text("text/plain; charset=utf-8")
+headers: [("X-Rusterpret-Error", Text("runtime")), ("X-Rusterpret-Version", Text("1")), ("X-Rusterpret-Prepared", Text("reused"))]
+body: Text("rusterpret: runtime error in `run`: panicked at errors.rs:35:14:\nattempt to add with overflow")
+encoding: Text("utf-8")
+bytes: Number("93")
+truncated: Flag(false)
+printed: "\nthread 'main' panicked at errors.rs:35:14:\nattempt to add with overflow\n"
+printed_bytes: Number("83")
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+describe:
+page: Text("/errors")
+kind: Text("program")
+file: Text("errors.rs")
+version: Number("1")
+prepared: Text("reused")
+sources: List([])
+dependencies: Object([("state", Text("none")), ("packages", List([])), ("libraries", List([])), ("page", List([]))])
+state: Text("ready")
+parameters: List([Object([("name", Text("x")), ("type", Text("i32")), ("example", Text("7"))])])
+returns: Text("integer")
+content_type: Text("text/plain; charset=utf-8")
+library_functions: Object([("kept", Number("973")), ("translated", Number("105"))])
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+== errors x=3
+browser 500
+cache-control: no-store
+connection: close
+content-length: 98
+content-security-policy: default-src 'none'; frame-ancestors 'none'
+content-type: text/plain; charset=utf-8
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-rusterpret-error: runtime
+x-rusterpret-prepared: reused
+x-rusterpret-version: 1
+body="rusterpret: runtime error in `run`: panicked at errors.rs:36:14:\nattempt to subtract with overflow"
+run:
+status: Number("500")
+content_type: Text("text/plain; charset=utf-8")
+headers: [("X-Rusterpret-Error", Text("runtime")), ("X-Rusterpret-Version", Text("1")), ("X-Rusterpret-Prepared", Text("reused"))]
+body: Text("rusterpret: runtime error in `run`: panicked at errors.rs:36:14:\nattempt to subtract with overflow")
+encoding: Text("utf-8")
+bytes: Number("98")
+truncated: Flag(false)
+printed: "\nthread 'main' panicked at errors.rs:36:14:\nattempt to subtract with overflow\n"
+printed_bytes: Number("88")
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+describe:
+page: Text("/errors")
+kind: Text("program")
+file: Text("errors.rs")
+version: Number("1")
+prepared: Text("reused")
+sources: List([])
+dependencies: Object([("state", Text("none")), ("packages", List([])), ("libraries", List([])), ("page", List([]))])
+state: Text("ready")
+parameters: List([Object([("name", Text("x")), ("type", Text("i32")), ("example", Text("7"))])])
+returns: Text("integer")
+content_type: Text("text/plain; charset=utf-8")
+library_functions: Object([("kept", Number("973")), ("translated", Number("105"))])
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+== errors x=4
+browser 500
+cache-control: no-store
+connection: close
+content-length: 98
+content-security-policy: default-src 'none'; frame-ancestors 'none'
+content-type: text/plain; charset=utf-8
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-rusterpret-error: runtime
+x-rusterpret-prepared: reused
+x-rusterpret-version: 1
+body="rusterpret: runtime error in `run`: panicked at errors.rs:37:14:\nattempt to multiply with overflow"
+run:
+status: Number("500")
+content_type: Text("text/plain; charset=utf-8")
+headers: [("X-Rusterpret-Error", Text("runtime")), ("X-Rusterpret-Version", Text("1")), ("X-Rusterpret-Prepared", Text("reused"))]
+body: Text("rusterpret: runtime error in `run`: panicked at errors.rs:37:14:\nattempt to multiply with overflow")
+encoding: Text("utf-8")
+bytes: Number("98")
+truncated: Flag(false)
+printed: "\nthread 'main' panicked at errors.rs:37:14:\nattempt to multiply with overflow\n"
+printed_bytes: Number("88")
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+describe:
+page: Text("/errors")
+kind: Text("program")
+file: Text("errors.rs")
+version: Number("1")
+prepared: Text("reused")
+sources: List([])
+dependencies: Object([("state", Text("none")), ("packages", List([])), ("libraries", List([])), ("page", List([]))])
+state: Text("ready")
+parameters: List([Object([("name", Text("x")), ("type", Text("i32")), ("example", Text("7"))])])
+returns: Text("integer")
+content_type: Text("text/plain; charset=utf-8")
+library_functions: Object([("kept", Number("973")), ("translated", Number("105"))])
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+== errors x=5
+browser 500
+cache-control: no-store
+connection: close
+content-length: 96
+content-security-policy: default-src 'none'; frame-ancestors 'none'
+content-type: text/plain; charset=utf-8
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-rusterpret-error: runtime
+x-rusterpret-prepared: reused
+x-rusterpret-version: 1
+body="rusterpret: runtime error in `run`: panicked at errors.rs:38:14:\nattempt to negate with overflow"
+run:
+status: Number("500")
+content_type: Text("text/plain; charset=utf-8")
+headers: [("X-Rusterpret-Error", Text("runtime")), ("X-Rusterpret-Version", Text("1")), ("X-Rusterpret-Prepared", Text("reused"))]
+body: Text("rusterpret: runtime error in `run`: panicked at errors.rs:38:14:\nattempt to negate with overflow")
+encoding: Text("utf-8")
+bytes: Number("96")
+truncated: Flag(false)
+printed: "\nthread 'main' panicked at errors.rs:38:14:\nattempt to negate with overflow\n"
+printed_bytes: Number("86")
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+describe:
+page: Text("/errors")
+kind: Text("program")
+file: Text("errors.rs")
+version: Number("1")
+prepared: Text("reused")
+sources: List([])
+dependencies: Object([("state", Text("none")), ("packages", List([])), ("libraries", List([])), ("page", List([]))])
+state: Text("ready")
+parameters: List([Object([("name", Text("x")), ("type", Text("i32")), ("example", Text("7"))])])
+returns: Text("integer")
+content_type: Text("text/plain; charset=utf-8")
+library_functions: Object([("kept", Number("973")), ("translated", Number("105"))])
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+== errors x=6
+browser 500
+cache-control: no-store
+connection: close
+content-length: 100
+content-security-policy: default-src 'none'; frame-ancestors 'none'
+content-type: text/plain; charset=utf-8
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-rusterpret-error: runtime
+x-rusterpret-prepared: reused
+x-rusterpret-version: 1
+body="rusterpret: runtime error in `run`: panicked at errors.rs:39:14:\nattempt to shift left with overflow"
+run:
+status: Number("500")
+content_type: Text("text/plain; charset=utf-8")
+headers: [("X-Rusterpret-Error", Text("runtime")), ("X-Rusterpret-Version", Text("1")), ("X-Rusterpret-Prepared", Text("reused"))]
+body: Text("rusterpret: runtime error in `run`: panicked at errors.rs:39:14:\nattempt to shift left with overflow")
+encoding: Text("utf-8")
+bytes: Number("100")
+truncated: Flag(false)
+printed: "\nthread 'main' panicked at errors.rs:39:14:\nattempt to shift left with overflow\n"
+printed_bytes: Number("90")
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+describe:
+page: Text("/errors")
+kind: Text("program")
+file: Text("errors.rs")
+version: Number("1")
+prepared: Text("reused")
+sources: List([])
+dependencies: Object([("state", Text("none")), ("packages", List([])), ("libraries", List([])), ("page", List([]))])
+state: Text("ready")
+parameters: List([Object([("name", Text("x")), ("type", Text("i32")), ("example", Text("7"))])])
+returns: Text("integer")
+content_type: Text("text/plain; charset=utf-8")
+library_functions: Object([("kept", Number("973")), ("translated", Number("105"))])
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+== errors x=7
+browser 500
+cache-control: no-store
+connection: close
+content-length: 101
+content-security-policy: default-src 'none'; frame-ancestors 'none'
+content-type: text/plain; charset=utf-8
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-rusterpret-error: runtime
+x-rusterpret-prepared: reused
+x-rusterpret-version: 1
+body="rusterpret: runtime error in `run`: panicked at errors.rs:40:14:\nattempt to shift right with overflow"
+run:
+status: Number("500")
+content_type: Text("text/plain; charset=utf-8")
+headers: [("X-Rusterpret-Error", Text("runtime")), ("X-Rusterpret-Version", Text("1")), ("X-Rusterpret-Prepared", Text("reused"))]
+body: Text("rusterpret: runtime error in `run`: panicked at errors.rs:40:14:\nattempt to shift right with overflow")
+encoding: Text("utf-8")
+bytes: Number("101")
+truncated: Flag(false)
+printed: "\nthread 'main' panicked at errors.rs:40:14:\nattempt to shift right with overflow\n"
+printed_bytes: Number("91")
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+describe:
+page: Text("/errors")
+kind: Text("program")
+file: Text("errors.rs")
+version: Number("1")
+prepared: Text("reused")
+sources: List([])
+dependencies: Object([("state", Text("none")), ("packages", List([])), ("libraries", List([])), ("page", List([]))])
+state: Text("ready")
+parameters: List([Object([("name", Text("x")), ("type", Text("i32")), ("example", Text("7"))])])
+returns: Text("integer")
+content_type: Text("text/plain; charset=utf-8")
+library_functions: Object([("kept", Number("973")), ("translated", Number("105"))])
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+== errors x=8
+browser 500
+cache-control: no-store
+connection: close
+content-length: 96
+content-security-policy: default-src 'none'; frame-ancestors 'none'
+content-type: text/plain; charset=utf-8
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-rusterpret-error: runtime
+x-rusterpret-prepared: reused
+x-rusterpret-version: 1
+body="rusterpret: runtime error in `run`: panicked at errors.rs:41:14:\nattempt to divide with overflow"
+run:
+status: Number("500")
+content_type: Text("text/plain; charset=utf-8")
+headers: [("X-Rusterpret-Error", Text("runtime")), ("X-Rusterpret-Version", Text("1")), ("X-Rusterpret-Prepared", Text("reused"))]
+body: Text("rusterpret: runtime error in `run`: panicked at errors.rs:41:14:\nattempt to divide with overflow")
+encoding: Text("utf-8")
+bytes: Number("96")
+truncated: Flag(false)
+printed: "\nthread 'main' panicked at errors.rs:41:14:\nattempt to divide with overflow\n"
+printed_bytes: Number("86")
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+describe:
+page: Text("/errors")
+kind: Text("program")
+file: Text("errors.rs")
+version: Number("1")
+prepared: Text("reused")
+sources: List([])
+dependencies: Object([("state", Text("none")), ("packages", List([])), ("libraries", List([])), ("page", List([]))])
+state: Text("ready")
+parameters: List([Object([("name", Text("x")), ("type", Text("i32")), ("example", Text("7"))])])
+returns: Text("integer")
+content_type: Text("text/plain; charset=utf-8")
+library_functions: Object([("kept", Number("973")), ("translated", Number("105"))])
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+== errors x=9
+browser 500
+cache-control: no-store
+connection: close
+content-length: 113
+content-security-policy: default-src 'none'; frame-ancestors 'none'
+content-type: text/plain; charset=utf-8
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-rusterpret-error: runtime
+x-rusterpret-prepared: reused
+x-rusterpret-version: 1
+body="rusterpret: runtime error in `run`: panicked at errors.rs:42:14:\nattempt to calculate the remainder with overflow"
+run:
+status: Number("500")
+content_type: Text("text/plain; charset=utf-8")
+headers: [("X-Rusterpret-Error", Text("runtime")), ("X-Rusterpret-Version", Text("1")), ("X-Rusterpret-Prepared", Text("reused"))]
+body: Text("rusterpret: runtime error in `run`: panicked at errors.rs:42:14:\nattempt to calculate the remainder with overflow")
+encoding: Text("utf-8")
+bytes: Number("113")
+truncated: Flag(false)
+printed: "\nthread 'main' panicked at errors.rs:42:14:\nattempt to calculate the remainder with overflow\n"
+printed_bytes: Number("103")
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+describe:
+page: Text("/errors")
+kind: Text("program")
+file: Text("errors.rs")
+version: Number("1")
+prepared: Text("reused")
+sources: List([])
+dependencies: Object([("state", Text("none")), ("packages", List([])), ("libraries", List([])), ("page", List([]))])
+state: Text("ready")
+parameters: List([Object([("name", Text("x")), ("type", Text("i32")), ("example", Text("7"))])])
+returns: Text("integer")
+content_type: Text("text/plain; charset=utf-8")
+library_functions: Object([("kept", Number("973")), ("translated", Number("105"))])
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+== errors x=10
+browser 500
+cache-control: no-store
+connection: close
+content-length: 90
+content-security-policy: default-src 'none'; frame-ancestors 'none'
+content-type: text/plain; charset=utf-8
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-rusterpret-error: runtime
+x-rusterpret-prepared: reused
+x-rusterpret-version: 1
+body="rusterpret: runtime error in `run`: panicked at errors.rs:43:15:\nattempt to divide by zero"
+run:
+status: Number("500")
+content_type: Text("text/plain; charset=utf-8")
+headers: [("X-Rusterpret-Error", Text("runtime")), ("X-Rusterpret-Version", Text("1")), ("X-Rusterpret-Prepared", Text("reused"))]
+body: Text("rusterpret: runtime error in `run`: panicked at errors.rs:43:15:\nattempt to divide by zero")
+encoding: Text("utf-8")
+bytes: Number("90")
+truncated: Flag(false)
+printed: "\nthread 'main' panicked at errors.rs:43:15:\nattempt to divide by zero\n"
+printed_bytes: Number("80")
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+describe:
+page: Text("/errors")
+kind: Text("program")
+file: Text("errors.rs")
+version: Number("1")
+prepared: Text("reused")
+sources: List([])
+dependencies: Object([("state", Text("none")), ("packages", List([])), ("libraries", List([])), ("page", List([]))])
+state: Text("ready")
+parameters: List([Object([("name", Text("x")), ("type", Text("i32")), ("example", Text("7"))])])
+returns: Text("integer")
+content_type: Text("text/plain; charset=utf-8")
+library_functions: Object([("kept", Number("973")), ("translated", Number("105"))])
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+== errors x=11
+browser 500
+cache-control: no-store
+connection: close
+content-length: 122
+content-security-policy: default-src 'none'; frame-ancestors 'none'
+content-type: text/plain; charset=utf-8
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-rusterpret-error: runtime
+x-rusterpret-prepared: reused
+x-rusterpret-version: 1
+body="rusterpret: runtime error in `run`: panicked at errors.rs:44:15:\nattempt to calculate the remainder with a divisor of zero"
+run:
+status: Number("500")
+content_type: Text("text/plain; charset=utf-8")
+headers: [("X-Rusterpret-Error", Text("runtime")), ("X-Rusterpret-Version", Text("1")), ("X-Rusterpret-Prepared", Text("reused"))]
+body: Text("rusterpret: runtime error in `run`: panicked at errors.rs:44:15:\nattempt to calculate the remainder with a divisor of zero")
+encoding: Text("utf-8")
+bytes: Number("122")
+truncated: Flag(false)
+printed: "\nthread 'main' panicked at errors.rs:44:15:\nattempt to calculate the remainder with a divisor of zero\n"
+printed_bytes: Number("112")
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+describe:
+page: Text("/errors")
+kind: Text("program")
+file: Text("errors.rs")
+version: Number("1")
+prepared: Text("reused")
+sources: List([])
+dependencies: Object([("state", Text("none")), ("packages", List([])), ("libraries", List([])), ("page", List([]))])
+state: Text("ready")
+parameters: List([Object([("name", Text("x")), ("type", Text("i32")), ("example", Text("7"))])])
+returns: Text("integer")
+content_type: Text("text/plain; charset=utf-8")
+library_functions: Object([("kept", Number("973")), ("translated", Number("105"))])
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+== errors x=12
+browser 500
+cache-control: no-store
+connection: close
+content-length: 118
+content-security-policy: default-src 'none'; frame-ancestors 'none'
+content-type: text/plain; charset=utf-8
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-rusterpret-error: runtime
+x-rusterpret-prepared: reused
+x-rusterpret-version: 1
+body="rusterpret: runtime error in `run`: panicked at errors.rs:45:20:\nindex out of bounds: the len is 3 but the index is 12"
+run:
+status: Number("500")
+content_type: Text("text/plain; charset=utf-8")
+headers: [("X-Rusterpret-Error", Text("runtime")), ("X-Rusterpret-Version", Text("1")), ("X-Rusterpret-Prepared", Text("reused"))]
+body: Text("rusterpret: runtime error in `run`: panicked at errors.rs:45:20:\nindex out of bounds: the len is 3 but the index is 12")
+encoding: Text("utf-8")
+bytes: Number("118")
+truncated: Flag(false)
+printed: "\nthread 'main' panicked at errors.rs:45:20:\nindex out of bounds: the len is 3 but the index is 12\n"
+printed_bytes: Number("108")
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+describe:
+page: Text("/errors")
+kind: Text("program")
+file: Text("errors.rs")
+version: Number("1")
+prepared: Text("reused")
+sources: List([])
+dependencies: Object([("state", Text("none")), ("packages", List([])), ("libraries", List([])), ("page", List([]))])
+state: Text("ready")
+parameters: List([Object([("name", Text("x")), ("type", Text("i32")), ("example", Text("7"))])])
+returns: Text("integer")
+content_type: Text("text/plain; charset=utf-8")
+library_functions: Object([("kept", Number("973")), ("translated", Number("105"))])
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+== errors x=13
+browser 500
+cache-control: no-store
+connection: close
+content-length: 117
+content-security-policy: default-src 'none'; frame-ancestors 'none'
+content-type: text/plain; charset=utf-8
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-rusterpret-error: runtime
+x-rusterpret-prepared: reused
+x-rusterpret-version: 1
+body="rusterpret: runtime error in `run`: panicked at errors.rs:46:20:\nrange end index 9 out of range for slice of length 3"
+run:
+status: Number("500")
+content_type: Text("text/plain; charset=utf-8")
+headers: [("X-Rusterpret-Error", Text("runtime")), ("X-Rusterpret-Version", Text("1")), ("X-Rusterpret-Prepared", Text("reused"))]
+body: Text("rusterpret: runtime error in `run`: panicked at errors.rs:46:20:\nrange end index 9 out of range for slice of length 3")
+encoding: Text("utf-8")
+bytes: Number("117")
+truncated: Flag(false)
+printed: "\nthread 'main' panicked at errors.rs:46:20:\nrange end index 9 out of range for slice of length 3\n"
+printed_bytes: Number("107")
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+describe:
+page: Text("/errors")
+kind: Text("program")
+file: Text("errors.rs")
+version: Number("1")
+prepared: Text("reused")
+sources: List([])
+dependencies: Object([("state", Text("none")), ("packages", List([])), ("libraries", List([])), ("page", List([]))])
+state: Text("ready")
+parameters: List([Object([("name", Text("x")), ("type", Text("i32")), ("example", Text("7"))])])
+returns: Text("integer")
+content_type: Text("text/plain; charset=utf-8")
+library_functions: Object([("kept", Number("973")), ("translated", Number("105"))])
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+== errors x=14
+browser 500
+cache-control: no-store
+connection: close
+content-length: 148
+content-security-policy: default-src 'none'; frame-ancestors 'none'
+content-type: text/plain; charset=utf-8
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-rusterpret-error: runtime
+x-rusterpret-prepared: reused
+x-rusterpret-version: 1
+body="rusterpret: runtime error in `run`: panicked at errors.rs:47:19:\nstart byte index 1 is not a char boundary; it is inside 'é' (bytes 0..2 of string)"
+run:
+status: Number("500")
+content_type: Text("text/plain; charset=utf-8")
+headers: [("X-Rusterpret-Error", Text("runtime")), ("X-Rusterpret-Version", Text("1")), ("X-Rusterpret-Prepared", Text("reused"))]
+body: Text("rusterpret: runtime error in `run`: panicked at errors.rs:47:19:\nstart byte index 1 is not a char boundary; it is inside 'é' (bytes 0..2 of string)")
+encoding: Text("utf-8")
+bytes: Number("148")
+truncated: Flag(false)
+printed: "\nthread 'main' panicked at errors.rs:47:19:\nstart byte index 1 is not a char boundary; it is inside 'é' (bytes 0..2 of string)\n"
+printed_bytes: Number("138")
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+describe:
+page: Text("/errors")
+kind: Text("program")
+file: Text("errors.rs")
+version: Number("1")
+prepared: Text("reused")
+sources: List([])
+dependencies: Object([("state", Text("none")), ("packages", List([])), ("libraries", List([])), ("page", List([]))])
+state: Text("ready")
+parameters: List([Object([("name", Text("x")), ("type", Text("i32")), ("example", Text("7"))])])
+returns: Text("integer")
+content_type: Text("text/plain; charset=utf-8")
+library_functions: Object([("kept", Number("973")), ("translated", Number("105"))])
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+== errors x=15
+browser 500
+cache-control: no-store
+connection: close
+content-length: 108
+content-security-policy: default-src 'none'; frame-ancestors 'none'
+content-type: text/plain; charset=utf-8
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-rusterpret-error: runtime
+x-rusterpret-prepared: reused
+x-rusterpret-version: 1
+body="rusterpret: runtime error in `run`: panicked at errors.rs:48:20:\ncalled `Option::unwrap()` on a `None` value"
+run:
+status: Number("500")
+content_type: Text("text/plain; charset=utf-8")
+headers: [("X-Rusterpret-Error", Text("runtime")), ("X-Rusterpret-Version", Text("1")), ("X-Rusterpret-Prepared", Text("reused"))]
+body: Text("rusterpret: runtime error in `run`: panicked at errors.rs:48:20:\ncalled `Option::unwrap()` on a `None` value")
+encoding: Text("utf-8")
+bytes: Number("108")
+truncated: Flag(false)
+printed: "\nthread 'main' panicked at errors.rs:48:20:\ncalled `Option::unwrap()` on a `None` value\n"
+printed_bytes: Number("98")
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+describe:
+page: Text("/errors")
+kind: Text("program")
+file: Text("errors.rs")
+version: Number("1")
+prepared: Text("reused")
+sources: List([])
+dependencies: Object([("state", Text("none")), ("packages", List([])), ("libraries", List([])), ("page", List([]))])
+state: Text("ready")
+parameters: List([Object([("name", Text("x")), ("type", Text("i32")), ("example", Text("7"))])])
+returns: Text("integer")
+content_type: Text("text/plain; charset=utf-8")
+library_functions: Object([("kept", Number("973")), ("translated", Number("105"))])
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+== errors x=16
+browser 500
+cache-control: no-store
+connection: close
+content-length: 78
+content-security-policy: default-src 'none'; frame-ancestors 'none'
+content-type: text/plain; charset=utf-8
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-rusterpret-error: runtime
+x-rusterpret-prepared: reused
+x-rusterpret-version: 1
+body="rusterpret: runtime error in `run`: panicked at errors.rs:49:20:\nnothing there"
+run:
+status: Number("500")
+content_type: Text("text/plain; charset=utf-8")
+headers: [("X-Rusterpret-Error", Text("runtime")), ("X-Rusterpret-Version", Text("1")), ("X-Rusterpret-Prepared", Text("reused"))]
+body: Text("rusterpret: runtime error in `run`: panicked at errors.rs:49:20:\nnothing there")
+encoding: Text("utf-8")
+bytes: Number("78")
+truncated: Flag(false)
+printed: "\nthread 'main' panicked at errors.rs:49:20:\nnothing there\n"
+printed_bytes: Number("68")
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+describe:
+page: Text("/errors")
+kind: Text("program")
+file: Text("errors.rs")
+version: Number("1")
+prepared: Text("reused")
+sources: List([])
+dependencies: Object([("state", Text("none")), ("packages", List([])), ("libraries", List([])), ("page", List([]))])
+state: Text("ready")
+parameters: List([Object([("name", Text("x")), ("type", Text("i32")), ("example", Text("7"))])])
+returns: Text("integer")
+content_type: Text("text/plain; charset=utf-8")
+library_functions: Object([("kept", Number("973")), ("translated", Number("105"))])
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+== errors x=17
+browser 500
+cache-control: no-store
+connection: close
+content-length: 114
+content-security-policy: default-src 'none'; frame-ancestors 'none'
+content-type: text/plain; charset=utf-8
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-rusterpret-error: runtime
+x-rusterpret-prepared: reused
+x-rusterpret-version: 1
+body="rusterpret: runtime error in `run`: panicked at errors.rs:50:19:\ncalled `Result::unwrap()` on an `Err` value: \"no\""
+run:
+status: Number("500")
+content_type: Text("text/plain; charset=utf-8")
+headers: [("X-Rusterpret-Error", Text("runtime")), ("X-Rusterpret-Version", Text("1")), ("X-Rusterpret-Prepared", Text("reused"))]
+body: Text("rusterpret: runtime error in `run`: panicked at errors.rs:50:19:\ncalled `Result::unwrap()` on an `Err` value: \"no\"")
+encoding: Text("utf-8")
+bytes: Number("114")
+truncated: Flag(false)
+printed: "\nthread 'main' panicked at errors.rs:50:19:\ncalled `Result::unwrap()` on an `Err` value: \"no\"\n"
+printed_bytes: Number("104")
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+describe:
+page: Text("/errors")
+kind: Text("program")
+file: Text("errors.rs")
+version: Number("1")
+prepared: Text("reused")
+sources: List([])
+dependencies: Object([("state", Text("none")), ("packages", List([])), ("libraries", List([])), ("page", List([]))])
+state: Text("ready")
+parameters: List([Object([("name", Text("x")), ("type", Text("i32")), ("example", Text("7"))])])
+returns: Text("integer")
+content_type: Text("text/plain; charset=utf-8")
+library_functions: Object([("kept", Number("973")), ("translated", Number("105"))])
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+== errors x=18
+browser 500
+cache-control: no-store
+connection: close
+content-length: 80
+content-security-policy: default-src 'none'; frame-ancestors 'none'
+content-type: text/plain; charset=utf-8
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-rusterpret-error: runtime
+x-rusterpret-prepared: reused
+x-rusterpret-version: 1
+body="rusterpret: runtime error in `run`: panicked at errors.rs:51:19:\nno number: \"no\""
+run:
+status: Number("500")
+content_type: Text("text/plain; charset=utf-8")
+headers: [("X-Rusterpret-Error", Text("runtime")), ("X-Rusterpret-Version", Text("1")), ("X-Rusterpret-Prepared", Text("reused"))]
+body: Text("rusterpret: runtime error in `run`: panicked at errors.rs:51:19:\nno number: \"no\"")
+encoding: Text("utf-8")
+bytes: Number("80")
+truncated: Flag(false)
+printed: "\nthread 'main' panicked at errors.rs:51:19:\nno number: \"no\"\n"
+printed_bytes: Number("70")
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+describe:
+page: Text("/errors")
+kind: Text("program")
+file: Text("errors.rs")
+version: Number("1")
+prepared: Text("reused")
+sources: List([])
+dependencies: Object([("state", Text("none")), ("packages", List([])), ("libraries", List([])), ("page", List([]))])
+state: Text("ready")
+parameters: List([Object([("name", Text("x")), ("type", Text("i32")), ("example", Text("7"))])])
+returns: Text("integer")
+content_type: Text("text/plain; charset=utf-8")
+library_functions: Object([("kept", Number("973")), ("translated", Number("105"))])
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+== errors x=19
+browser 500
+cache-control: no-store
+connection: close
+content-length: 114
+content-security-policy: default-src 'none'; frame-ancestors 'none'
+content-type: text/plain; charset=utf-8
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-rusterpret-error: runtime
+x-rusterpret-prepared: reused
+x-rusterpret-version: 1
+body="rusterpret: runtime error in `run`: panicked at errors.rs:52:20:\ncalled `Result::unwrap_err()` on an `Ok` value: 1"
+run:
+status: Number("500")
+content_type: Text("text/plain; charset=utf-8")
+headers: [("X-Rusterpret-Error", Text("runtime")), ("X-Rusterpret-Version", Text("1")), ("X-Rusterpret-Prepared", Text("reused"))]
+body: Text("rusterpret: runtime error in `run`: panicked at errors.rs:52:20:\ncalled `Result::unwrap_err()` on an `Ok` value: 1")
+encoding: Text("utf-8")
+bytes: Number("114")
+truncated: Flag(false)
+printed: "\nthread 'main' panicked at errors.rs:52:20:\ncalled `Result::unwrap_err()` on an `Ok` value: 1\n"
+printed_bytes: Number("104")
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+describe:
+page: Text("/errors")
+kind: Text("program")
+file: Text("errors.rs")
+version: Number("1")
+prepared: Text("reused")
+sources: List([])
+dependencies: Object([("state", Text("none")), ("packages", List([])), ("libraries", List([])), ("page", List([]))])
+state: Text("ready")
+parameters: List([Object([("name", Text("x")), ("type", Text("i32")), ("example", Text("7"))])])
+returns: Text("integer")
+content_type: Text("text/plain; charset=utf-8")
+library_functions: Object([("kept", Number("973")), ("translated", Number("105"))])
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+== errors x=20
+browser 500
+cache-control: no-store
+connection: close
+content-length: 73
+content-security-policy: default-src 'none'; frame-ancestors 'none'
+content-type: text/plain; charset=utf-8
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-rusterpret-error: runtime
+x-rusterpret-prepared: reused
+x-rusterpret-version: 1
+body="rusterpret: runtime error in `run`: panicked at errors.rs:54:13:\nnot zero"
+run:
+status: Number("500")
+content_type: Text("text/plain; charset=utf-8")
+headers: [("X-Rusterpret-Error", Text("runtime")), ("X-Rusterpret-Version", Text("1")), ("X-Rusterpret-Prepared", Text("reused"))]
+body: Text("rusterpret: runtime error in `run`: panicked at errors.rs:54:13:\nnot zero")
+encoding: Text("utf-8")
+bytes: Number("73")
+truncated: Flag(false)
+printed: "\nthread 'main' panicked at errors.rs:54:13:\nnot zero\n"
+printed_bytes: Number("63")
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+describe:
+page: Text("/errors")
+kind: Text("program")
+file: Text("errors.rs")
+version: Number("1")
+prepared: Text("reused")
+sources: List([])
+dependencies: Object([("state", Text("none")), ("packages", List([])), ("libraries", List([])), ("page", List([]))])
+state: Text("ready")
+parameters: List([Object([("name", Text("x")), ("type", Text("i32")), ("example", Text("7"))])])
+returns: Text("integer")
+content_type: Text("text/plain; charset=utf-8")
+library_functions: Object([("kept", Number("973")), ("translated", Number("105"))])
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+== errors x=21
+browser 500
+cache-control: no-store
+connection: close
+content-length: 118
+content-security-policy: default-src 'none'; frame-ancestors 'none'
+content-type: text/plain; charset=utf-8
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-rusterpret-error: runtime
+x-rusterpret-prepared: reused
+x-rusterpret-version: 1
+body="rusterpret: runtime error in `run`: panicked at errors.rs:58:13:\nassertion `left == right` failed\n  left: 21\n right: 0"
+run:
+status: Number("500")
+content_type: Text("text/plain; charset=utf-8")
+headers: [("X-Rusterpret-Error", Text("runtime")), ("X-Rusterpret-Version", Text("1")), ("X-Rusterpret-Prepared", Text("reused"))]
+body: Text("rusterpret: runtime error in `run`: panicked at errors.rs:58:13:\nassertion `left == right` failed\n  left: 21\n right: 0")
+encoding: Text("utf-8")
+bytes: Number("118")
+truncated: Flag(false)
+printed: "\nthread 'main' panicked at errors.rs:58:13:\nassertion `left == right` failed\n  left: 21\n right: 0\n"
+printed_bytes: Number("108")
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+describe:
+page: Text("/errors")
+kind: Text("program")
+file: Text("errors.rs")
+version: Number("1")
+prepared: Text("reused")
+sources: List([])
+dependencies: Object([("state", Text("none")), ("packages", List([])), ("libraries", List([])), ("page", List([]))])
+state: Text("ready")
+parameters: List([Object([("name", Text("x")), ("type", Text("i32")), ("example", Text("7"))])])
+returns: Text("integer")
+content_type: Text("text/plain; charset=utf-8")
+library_functions: Object([("kept", Number("973")), ("translated", Number("105"))])
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+== errors x=22
+browser 500
+cache-control: no-store
+connection: close
+content-length: 115
+content-security-policy: default-src 'none'; frame-ancestors 'none'
+content-type: text/plain; charset=utf-8
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-rusterpret-error: runtime
+x-rusterpret-prepared: reused
+x-rusterpret-version: 1
+body="rusterpret: runtime error in `run`: panicked at errors.rs:61:15:\ninternal error: entered unreachable code: never 22"
+run:
+status: Number("500")
+content_type: Text("text/plain; charset=utf-8")
+headers: [("X-Rusterpret-Error", Text("runtime")), ("X-Rusterpret-Version", Text("1")), ("X-Rusterpret-Prepared", Text("reused"))]
+body: Text("rusterpret: runtime error in `run`: panicked at errors.rs:61:15:\ninternal error: entered unreachable code: never 22")
+encoding: Text("utf-8")
+bytes: Number("115")
+truncated: Flag(false)
+printed: "\nthread 'main' panicked at errors.rs:61:15:\ninternal error: entered unreachable code: never 22\n"
+printed_bytes: Number("105")
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+describe:
+page: Text("/errors")
+kind: Text("program")
+file: Text("errors.rs")
+version: Number("1")
+prepared: Text("reused")
+sources: List([])
+dependencies: Object([("state", Text("none")), ("packages", List([])), ("libraries", List([])), ("page", List([]))])
+state: Text("ready")
+parameters: List([Object([("name", Text("x")), ("type", Text("i32")), ("example", Text("7"))])])
+returns: Text("integer")
+content_type: Text("text/plain; charset=utf-8")
+library_functions: Object([("kept", Number("973")), ("translated", Number("105"))])
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+== errors x=23
+browser 500
+cache-control: no-store
+connection: close
+content-length: 97
+content-security-policy: default-src 'none'; frame-ancestors 'none'
+content-type: text/plain; charset=utf-8
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-rusterpret-error: runtime
+x-rusterpret-prepared: reused
+x-rusterpret-version: 1
+body="rusterpret: runtime error in `run`: panicked at errors.rs:65:19:\nRefCell already mutably borrowed"
+run:
+status: Number("500")
+content_type: Text("text/plain; charset=utf-8")
+headers: [("X-Rusterpret-Error", Text("runtime")), ("X-Rusterpret-Version", Text("1")), ("X-Rusterpret-Prepared", Text("reused"))]
+body: Text("rusterpret: runtime error in `run`: panicked at errors.rs:65:19:\nRefCell already mutably borrowed")
+encoding: Text("utf-8")
+bytes: Number("97")
+truncated: Flag(false)
+printed: "\nthread 'main' panicked at errors.rs:65:19:\nRefCell already mutably borrowed\n"
+printed_bytes: Number("87")
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+describe:
+page: Text("/errors")
+kind: Text("program")
+file: Text("errors.rs")
+version: Number("1")
+prepared: Text("reused")
+sources: List([])
+dependencies: Object([("state", Text("none")), ("packages", List([])), ("libraries", List([])), ("page", List([]))])
+state: Text("ready")
+parameters: List([Object([("name", Text("x")), ("type", Text("i32")), ("example", Text("7"))])])
+returns: Text("integer")
+content_type: Text("text/plain; charset=utf-8")
+library_functions: Object([("kept", Number("973")), ("translated", Number("105"))])
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+== errors x=24
+browser 500
+cache-control: no-store
+connection: close
+content-length: 106
+content-security-policy: default-src 'none'; frame-ancestors 'none'
+content-type: text/plain; charset=utf-8
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-rusterpret-error: runtime
+x-rusterpret-prepared: reused
+x-rusterpret-version: 1
+body="rusterpret: runtime error in `run::{closure#0}`: panicked at errors.rs:67:40:\nattempt to add with overflow"
+run:
+status: Number("500")
+content_type: Text("text/plain; charset=utf-8")
+headers: [("X-Rusterpret-Error", Text("runtime")), ("X-Rusterpret-Version", Text("1")), ("X-Rusterpret-Prepared", Text("reused"))]
+body: Text("rusterpret: runtime error in `run::{closure#0}`: panicked at errors.rs:67:40:\nattempt to add with overflow")
+encoding: Text("utf-8")
+bytes: Number("106")
+truncated: Flag(false)
+printed: "\nthread 'main' panicked at errors.rs:67:40:\nattempt to add with overflow\n"
+printed_bytes: Number("83")
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+describe:
+page: Text("/errors")
+kind: Text("program")
+file: Text("errors.rs")
+version: Number("1")
+prepared: Text("reused")
+sources: List([])
+dependencies: Object([("state", Text("none")), ("packages", List([])), ("libraries", List([])), ("page", List([]))])
+state: Text("ready")
+parameters: List([Object([("name", Text("x")), ("type", Text("i32")), ("example", Text("7"))])])
+returns: Text("integer")
+content_type: Text("text/plain; charset=utf-8")
+library_functions: Object([("kept", Number("973")), ("translated", Number("105"))])
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+== errors x=25
+browser 500
+cache-control: no-store
+connection: close
+content-length: 96
+content-security-policy: default-src 'none'; frame-ancestors 'none'
+content-type: text/plain; charset=utf-8
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-rusterpret-error: runtime
+x-rusterpret-prepared: reused
+x-rusterpret-version: 1
+body="rusterpret: runtime error in `generic`: panicked at errors.rs:14:5:\nattempt to add with overflow"
+run:
+status: Number("500")
+content_type: Text("text/plain; charset=utf-8")
+headers: [("X-Rusterpret-Error", Text("runtime")), ("X-Rusterpret-Version", Text("1")), ("X-Rusterpret-Prepared", Text("reused"))]
+body: Text("rusterpret: runtime error in `generic`: panicked at errors.rs:14:5:\nattempt to add with overflow")
+encoding: Text("utf-8")
+bytes: Number("96")
+truncated: Flag(false)
+printed: "\nthread 'main' panicked at errors.rs:14:5:\nattempt to add with overflow\n"
+printed_bytes: Number("82")
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+describe:
+page: Text("/errors")
+kind: Text("program")
+file: Text("errors.rs")
+version: Number("1")
+prepared: Text("reused")
+sources: List([])
+dependencies: Object([("state", Text("none")), ("packages", List([])), ("libraries", List([])), ("page", List([]))])
+state: Text("ready")
+parameters: List([Object([("name", Text("x")), ("type", Text("i32")), ("example", Text("7"))])])
+returns: Text("integer")
+content_type: Text("text/plain; charset=utf-8")
+library_functions: Object([("kept", Number("973")), ("translated", Number("105"))])
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+== errors x=26
+browser 500
+cache-control: no-store
+connection: close
+content-length: 95
+content-security-policy: default-src 'none'; frame-ancestors 'none'
+content-type: text/plain; charset=utf-8
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-rusterpret-error: runtime
+x-rusterpret-prepared: reused
+x-rusterpret-version: 1
+body="rusterpret: runtime error in `nested`: panicked at errors.rs:18:5:\nattempt to add with overflow"
+run:
+status: Number("500")
+content_type: Text("text/plain; charset=utf-8")
+headers: [("X-Rusterpret-Error", Text("runtime")), ("X-Rusterpret-Version", Text("1")), ("X-Rusterpret-Prepared", Text("reused"))]
+body: Text("rusterpret: runtime error in `nested`: panicked at errors.rs:18:5:\nattempt to add with overflow")
+encoding: Text("utf-8")
+bytes: Number("95")
+truncated: Flag(false)
+printed: "\nthread 'main' panicked at errors.rs:18:5:\nattempt to add with overflow\n"
+printed_bytes: Number("82")
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+describe:
+page: Text("/errors")
+kind: Text("program")
+file: Text("errors.rs")
+version: Number("1")
+prepared: Text("reused")
+sources: List([])
+dependencies: Object([("state", Text("none")), ("packages", List([])), ("libraries", List([])), ("page", List([]))])
+state: Text("ready")
+parameters: List([Object([("name", Text("x")), ("type", Text("i32")), ("example", Text("7"))])])
+returns: Text("integer")
+content_type: Text("text/plain; charset=utf-8")
+library_functions: Object([("kept", Number("973")), ("translated", Number("105"))])
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+== errors x=27
+browser 500
+cache-control: no-store
+connection: close
+content-length: 88
+content-security-policy: default-src 'none'; frame-ancestors 'none'
+content-type: text/plain; charset=utf-8
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-rusterpret-error: runtime
+x-rusterpret-prepared: reused
+x-rusterpret-version: 1
+body="rusterpret: runtime error in `run::{closure#1}`: panicked at errors.rs:74:32:\nno item 27"
+run:
+status: Number("500")
+content_type: Text("text/plain; charset=utf-8")
+headers: [("X-Rusterpret-Error", Text("runtime")), ("X-Rusterpret-Version", Text("1")), ("X-Rusterpret-Prepared", Text("reused"))]
+body: Text("rusterpret: runtime error in `run::{closure#1}`: panicked at errors.rs:74:32:\nno item 27")
+encoding: Text("utf-8")
+bytes: Number("88")
+truncated: Flag(false)
+printed: "\nthread 'main' panicked at errors.rs:74:32:\nno item 27\n"
+printed_bytes: Number("65")
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+describe:
+page: Text("/errors")
+kind: Text("program")
+file: Text("errors.rs")
+version: Number("1")
+prepared: Text("reused")
+sources: List([])
+dependencies: Object([("state", Text("none")), ("packages", List([])), ("libraries", List([])), ("page", List([]))])
+state: Text("ready")
+parameters: List([Object([("name", Text("x")), ("type", Text("i32")), ("example", Text("7"))])])
+returns: Text("integer")
+content_type: Text("text/plain; charset=utf-8")
+library_functions: Object([("kept", Number("973")), ("translated", Number("105"))])
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+== errors x=28
+browser 500
+cache-control: no-store
+connection: close
+content-length: 197
+content-security-policy: default-src 'none'; frame-ancestors 'none'
+content-type: text/plain; charset=utf-8
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-rusterpret-error: runtime
+x-rusterpret-prepared: reused
+x-rusterpret-version: 1
+body="rusterpret: runtime error in `run`: panicked at errors.rs:77:14:\ncalled `Result::unwrap()` on an `Err` value: FromUtf8Error { bytes: [255], error: Utf8Error { valid_up_to: 0, error_len: Some(1) } }"
+run:
+status: Number("500")
+content_type: Text("text/plain; charset=utf-8")
+headers: [("X-Rusterpret-Error", Text("runtime")), ("X-Rusterpret-Version", Text("1")), ("X-Rusterpret-Prepared", Text("reused"))]
+body: Text("rusterpret: runtime error in `run`: panicked at errors.rs:77:14:\ncalled `Result::unwrap()` on an `Err` value: FromUtf8Error { bytes: [255], error: Utf8Error { valid_up_to: 0, error_len: Some(1) } }")
+encoding: Text("utf-8")
+bytes: Number("197")
+truncated: Flag(false)
+printed: "\nthread 'main' panicked at errors.rs:77:14:\ncalled `Result::unwrap()` on an `Err` value: FromUtf8Error { bytes: [255], error: Utf8Error { valid_up_to: 0, error_len: Some(1) } }\n"
+printed_bytes: Number("187")
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+describe:
+page: Text("/errors")
+kind: Text("program")
+file: Text("errors.rs")
+version: Number("1")
+prepared: Text("reused")
+sources: List([])
+dependencies: Object([("state", Text("none")), ("packages", List([])), ("libraries", List([])), ("page", List([]))])
+state: Text("ready")
+parameters: List([Object([("name", Text("x")), ("type", Text("i32")), ("example", Text("7"))])])
+returns: Text("integer")
+content_type: Text("text/plain; charset=utf-8")
+library_functions: Object([("kept", Number("973")), ("translated", Number("105"))])
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+== errors x=29
+browser 500
+cache-control: no-store
+connection: close
+content-length: 240
+content-security-policy: default-src 'none'; frame-ancestors 'none'
+content-type: text/plain; charset=utf-8
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-rusterpret-error: runtime
+x-rusterpret-prepared: reused
+x-rusterpret-version: 1
+body="rusterpret: runtime error in `run`: panicked at /srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/core/src/str/mod.rs:863:21:\nend byte index 9 is out of bounds for string of length 3"
+run:
+status: Number("500")
+content_type: Text("text/plain; charset=utf-8")
+headers: [("X-Rusterpret-Error", Text("runtime")), ("X-Rusterpret-Version", Text("1")), ("X-Rusterpret-Prepared", Text("reused"))]
+body: Text("rusterpret: runtime error in `run`: panicked at /srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/core/src/str/mod.rs:863:21:\nend byte index 9 is out of bounds for string of length 3")
+encoding: Text("utf-8")
+bytes: Number("240")
+truncated: Flag(false)
+printed: "\nthread 'main' panicked at /srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/core/src/str/mod.rs:863:21:\nend byte index 9 is out of bounds for string of length 3\n"
+printed_bytes: Number("230")
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+describe:
+page: Text("/errors")
+kind: Text("program")
+file: Text("errors.rs")
+version: Number("1")
+prepared: Text("reused")
+sources: List([])
+dependencies: Object([("state", Text("none")), ("packages", List([])), ("libraries", List([])), ("page", List([]))])
+state: Text("ready")
+parameters: List([Object([("name", Text("x")), ("type", Text("i32")), ("example", Text("7"))])])
+returns: Text("integer")
+content_type: Text("text/plain; charset=utf-8")
+library_functions: Object([("kept", Number("973")), ("translated", Number("105"))])
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+== errors x=30
+browser 200
+cache-control: no-store
+connection: close
+content-length: 1
+content-security-policy: default-src 'none'; frame-ancestors 'none'
+content-type: text/plain; charset=utf-8
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-rusterpret-prepared: reused
+x-rusterpret-steps: 6979
+x-rusterpret-version: 1
+body="7"
+run:
+status: Number("200")
+content_type: Text("text/plain; charset=utf-8")
+headers: [("X-Rusterpret-Steps", Text("6979")), ("X-Rusterpret-Version", Text("1")), ("X-Rusterpret-Prepared", Text("reused"))]
+body: Text("7")
+encoding: Text("utf-8")
+bytes: Number("1")
+truncated: Flag(false)
+printed: "\nthread 'main' panicked at errors.rs:18:5:\nattempt to add with overflow\n"
+printed_bytes: Number("82")
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+describe:
+page: Text("/errors")
+kind: Text("program")
+file: Text("errors.rs")
+version: Number("1")
+prepared: Text("reused")
+sources: List([])
+dependencies: Object([("state", Text("none")), ("packages", List([])), ("libraries", List([])), ("page", List([]))])
+state: Text("ready")
+parameters: List([Object([("name", Text("x")), ("type", Text("i32")), ("example", Text("7"))])])
+returns: Text("integer")
+content_type: Text("text/plain; charset=utf-8")
+library_functions: Object([("kept", Number("973")), ("translated", Number("105"))])
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+== errors x=31
+browser 500
+cache-control: no-store
+connection: close
+content-length: 82
+content-security-policy: default-src 'none'; frame-ancestors 'none'
+content-type: text/plain; charset=utf-8
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-rusterpret-error: runtime
+x-rusterpret-prepared: reused
+x-rusterpret-version: 1
+body="rusterpret: runtime error in `<Loud as std::ops::Drop>::drop`: the program aborted"
+run:
+status: Number("500")
+content_type: Text("text/plain; charset=utf-8")
+headers: [("X-Rusterpret-Error", Text("runtime")), ("X-Rusterpret-Version", Text("1")), ("X-Rusterpret-Prepared", Text("reused"))]
+body: Text("rusterpret: runtime error in `<Loud as std::ops::Drop>::drop`: the program aborted")
+encoding: Text("utf-8")
+bytes: Number("82")
+truncated: Flag(false)
+printed: "\nthread 'main' panicked at errors.rs:82:13:\nfirst\n\nthread 'main' panicked at errors.rs:9:9:\nsecond\nstack backtrace:\n"
+printed_bytes: Number("136")
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+describe:
+page: Text("/errors")
+kind: Text("program")
+file: Text("errors.rs")
+version: Number("1")
+prepared: Text("reused")
+sources: List([])
+dependencies: Object([("state", Text("none")), ("packages", List([])), ("libraries", List([])), ("page", List([]))])
+state: Text("ready")
+parameters: List([Object([("name", Text("x")), ("type", Text("i32")), ("example", Text("7"))])])
+returns: Text("integer")
+content_type: Text("text/plain; charset=utf-8")
+library_functions: Object([("kept", Number("973")), ("translated", Number("105"))])
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+== errors x=32
+browser 500
+cache-control: no-store
+connection: close
+content-length: 75
+content-security-policy: default-src 'none'; frame-ancestors 'none'
+content-type: text/plain; charset=utf-8
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-rusterpret-error: runtime
+x-rusterpret-prepared: reused
+x-rusterpret-version: 1
+body="rusterpret: runtime error in `run`: a panic without a message left the page"
+run:
+status: Number("500")
+content_type: Text("text/plain; charset=utf-8")
+headers: [("X-Rusterpret-Error", Text("runtime")), ("X-Rusterpret-Version", Text("1")), ("X-Rusterpret-Prepared", Text("reused"))]
+body: Text("rusterpret: runtime error in `run`: a panic without a message left the page")
+encoding: Text("utf-8")
+bytes: Number("75")
+truncated: Flag(false)
+printed: ""
+printed_bytes: Number("0")
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+describe:
+page: Text("/errors")
+kind: Text("program")
+file: Text("errors.rs")
+version: Number("1")
+prepared: Text("reused")
+sources: List([])
+dependencies: Object([("state", Text("none")), ("packages", List([])), ("libraries", List([])), ("page", List([]))])
+state: Text("ready")
+parameters: List([Object([("name", Text("x")), ("type", Text("i32")), ("example", Text("7"))])])
+returns: Text("integer")
+content_type: Text("text/plain; charset=utf-8")
+library_functions: Object([("kept", Number("973")), ("translated", Number("105"))])
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+== errors x=33
+browser 500
+cache-control: no-store
+connection: close
+content-length: 82
+content-security-policy: default-src 'none'; frame-ancestors 'none'
+content-type: text/plain; charset=utf-8
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-rusterpret-error: runtime
+x-rusterpret-prepared: reused
+x-rusterpret-version: 1
+body="rusterpret: runtime error in `run`: the program ended the process with exit code 3"
+run:
+status: Number("500")
+content_type: Text("text/plain; charset=utf-8")
+headers: [("X-Rusterpret-Error", Text("runtime")), ("X-Rusterpret-Version", Text("1")), ("X-Rusterpret-Prepared", Text("reused"))]
+body: Text("rusterpret: runtime error in `run`: the program ended the process with exit code 3")
+encoding: Text("utf-8")
+bytes: Number("82")
+truncated: Flag(false)
+printed: ""
+printed_bytes: Number("0")
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+describe:
+page: Text("/errors")
+kind: Text("program")
+file: Text("errors.rs")
+version: Number("1")
+prepared: Text("reused")
+sources: List([])
+dependencies: Object([("state", Text("none")), ("packages", List([])), ("libraries", List([])), ("page", List([]))])
+state: Text("ready")
+parameters: List([Object([("name", Text("x")), ("type", Text("i32")), ("example", Text("7"))])])
+returns: Text("integer")
+content_type: Text("text/plain; charset=utf-8")
+library_functions: Object([("kept", Number("973")), ("translated", Number("105"))])
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+== errors x=34
+browser 500
+cache-control: no-store
+connection: close
+content-length: 55
+content-security-policy: default-src 'none'; frame-ancestors 'none'
+content-type: text/plain; charset=utf-8
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-rusterpret-error: runtime
+x-rusterpret-prepared: reused
+x-rusterpret-version: 1
+body="rusterpret: runtime error in `run`: the program aborted"
+run:
+status: Number("500")
+content_type: Text("text/plain; charset=utf-8")
+headers: [("X-Rusterpret-Error", Text("runtime")), ("X-Rusterpret-Version", Text("1")), ("X-Rusterpret-Prepared", Text("reused"))]
+body: Text("rusterpret: runtime error in `run`: the program aborted")
+encoding: Text("utf-8")
+bytes: Number("55")
+truncated: Flag(false)
+printed: ""
+printed_bytes: Number("0")
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+describe:
+page: Text("/errors")
+kind: Text("program")
+file: Text("errors.rs")
+version: Number("1")
+prepared: Text("reused")
+sources: List([])
+dependencies: Object([("state", Text("none")), ("packages", List([])), ("libraries", List([])), ("page", List([]))])
+state: Text("ready")
+parameters: List([Object([("name", Text("x")), ("type", Text("i32")), ("example", Text("7"))])])
+returns: Text("integer")
+content_type: Text("text/plain; charset=utf-8")
+library_functions: Object([("kept", Number("973")), ("translated", Number("105"))])
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+== errors x=35
+browser 500
+cache-control: no-store
+connection: close
+content-length: 109
+content-security-policy: default-src 'none'; frame-ancestors 'none'
+content-type: text/plain; charset=utf-8
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-rusterpret-error: runtime
+x-rusterpret-prepared: reused
+x-rusterpret-version: 1
+body="rusterpret: runtime error in `run`: panicked at errors.rs:87:15:\na <b>bold</b> message\nof two lines: \"quoted\""
+run:
+status: Number("500")
+content_type: Text("text/plain; charset=utf-8")
+headers: [("X-Rusterpret-Error", Text("runtime")), ("X-Rusterpret-Version", Text("1")), ("X-Rusterpret-Prepared", Text("reused"))]
+body: Text("rusterpret: runtime error in `run`: panicked at errors.rs:87:15:\na <b>bold</b> message\nof two lines: \"quoted\"")
+encoding: Text("utf-8")
+bytes: Number("109")
+truncated: Flag(false)
+printed: "\nthread 'main' panicked at errors.rs:87:15:\na <b>bold</b> message\nof two lines: \"quoted\"\n"
+printed_bytes: Number("99")
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+describe:
+page: Text("/errors")
+kind: Text("program")
+file: Text("errors.rs")
+version: Number("1")
+prepared: Text("reused")
+sources: List([])
+dependencies: Object([("state", Text("none")), ("packages", List([])), ("libraries", List([])), ("page", List([]))])
+state: Text("ready")
+parameters: List([Object([("name", Text("x")), ("type", Text("i32")), ("example", Text("7"))])])
+returns: Text("integer")
+content_type: Text("text/plain; charset=utf-8")
+library_functions: Object([("kept", Number("973")), ("translated", Number("105"))])
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+== deep x=1
+browser 500
+cache-control: no-store
+connection: close
+content-length: 70
+content-security-policy: default-src 'none'; frame-ancestors 'none'
+content-type: text/plain; charset=utf-8
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-rusterpret-error: runtime
+x-rusterpret-prepared: fresh
+x-rusterpret-version: 1
+body="rusterpret: runtime error in `down`: call depth limit of 1000 exceeded"
+run:
+status: Number("500")
+content_type: Text("text/plain; charset=utf-8")
+headers: [("X-Rusterpret-Error", Text("runtime")), ("X-Rusterpret-Version", Text("1")), ("X-Rusterpret-Prepared", Text("reused"))]
+body: Text("rusterpret: runtime error in `down`: call depth limit of 1000 exceeded")
+encoding: Text("utf-8")
+bytes: Number("70")
+truncated: Flag(false)
+printed: ""
+printed_bytes: Number("0")
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+describe:
+page: Text("/deep")
+kind: Text("program")
+file: Text("deep.rs")
+version: Number("1")
+prepared: Text("reused")
+sources: List([])
+dependencies: Object([("state", Text("none")), ("packages", List([])), ("libraries", List([])), ("page", List([]))])
+state: Text("ready")
+parameters: List([Object([("name", Text("x")), ("type", Text("u64")), ("example", Text("7"))])])
+returns: Text("integer")
+content_type: Text("text/plain; charset=utf-8")
+library_functions: Object([("kept", Number("973")), ("translated", Number("0"))])
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+== tall x=1
+browser 500
+cache-control: no-store
+connection: close
+content-length: 66
+content-security-policy: default-src 'none'; frame-ancestors 'none'
+content-type: text/plain; charset=utf-8
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-rusterpret-error: runtime
+x-rusterpret-prepared: fresh
+x-rusterpret-version: 1
+body="rusterpret: runtime error in `down`: stack limit of 4 MiB exceeded"
+run:
+status: Number("500")
+content_type: Text("text/plain; charset=utf-8")
+headers: [("X-Rusterpret-Error", Text("runtime")), ("X-Rusterpret-Version", Text("1")), ("X-Rusterpret-Prepared", Text("reused"))]
+body: Text("rusterpret: runtime error in `down`: stack limit of 4 MiB exceeded")
+encoding: Text("utf-8")
+bytes: Number("66")
+truncated: Flag(false)
+printed: ""
+printed_bytes: Number("0")
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+describe:
+page: Text("/tall")
+kind: Text("program")
+file: Text("tall.rs")
+version: Number("1")
+prepared: Text("reused")
+sources: List([])
+dependencies: Object([("state", Text("none")), ("packages", List([])), ("libraries", List([])), ("page", List([]))])
+state: Text("ready")
+parameters: List([Object([("name", Text("x")), ("type", Text("u64")), ("example", Text("7"))])])
+returns: Text("integer")
+content_type: Text("text/plain; charset=utf-8")
+library_functions: Object([("kept", Number("973")), ("translated", Number("1"))])
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+== spin x=1
+browser 500
+cache-control: no-store
+connection: close
+content-length: 68
+content-security-policy: default-src 'none'; frame-ancestors 'none'
+content-type: text/plain; charset=utf-8
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-rusterpret-error: runtime
+x-rusterpret-prepared: fresh
+x-rusterpret-version: 1
+body="rusterpret: runtime error in `run`: step limit of 100000000 exceeded"
+run:
+status: Number("500")
+content_type: Text("text/plain; charset=utf-8")
+headers: [("X-Rusterpret-Error", Text("runtime")), ("X-Rusterpret-Version", Text("1")), ("X-Rusterpret-Prepared", Text("reused"))]
+body: Text("rusterpret: runtime error in `run`: step limit of 100000000 exceeded")
+encoding: Text("utf-8")
+bytes: Number("68")
+truncated: Flag(false)
+printed: ""
+printed_bytes: Number("0")
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+describe:
+page: Text("/spin")
+kind: Text("program")
+file: Text("spin.rs")
+version: Number("1")
+prepared: Text("reused")
+sources: List([])
+dependencies: Object([("state", Text("none")), ("packages", List([])), ("libraries", List([])), ("page", List([]))])
+state: Text("ready")
+parameters: List([Object([("name", Text("x")), ("type", Text("u64")), ("example", Text("7"))])])
+returns: Text("integer")
+content_type: Text("text/plain; charset=utf-8")
+library_functions: Object([("kept", Number("973")), ("translated", Number("1"))])
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+== hog x=1000000
+browser 500
+cache-control: no-store
+connection: close
+content-length: 67
+content-security-policy: default-src 'none'; frame-ancestors 'none'
+content-type: text/plain; charset=utf-8
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-rusterpret-error: runtime
+x-rusterpret-prepared: fresh
+x-rusterpret-version: 1
+body="rusterpret: runtime error in `run`: memory limit of 64 MiB exceeded"
+run:
+status: Number("500")
+content_type: Text("text/plain; charset=utf-8")
+headers: [("X-Rusterpret-Error", Text("runtime")), ("X-Rusterpret-Version", Text("1")), ("X-Rusterpret-Prepared", Text("reused"))]
+body: Text("rusterpret: runtime error in `run`: memory limit of 64 MiB exceeded")
+encoding: Text("utf-8")
+bytes: Number("67")
+truncated: Flag(false)
+printed: ""
+printed_bytes: Number("0")
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+describe:
+page: Text("/hog")
+kind: Text("program")
+file: Text("hog.rs")
+version: Number("1")
+prepared: Text("reused")
+sources: List([])
+dependencies: Object([("state", Text("none")), ("packages", List([])), ("libraries", List([])), ("page", List([]))])
+state: Text("ready")
+parameters: List([Object([("name", Text("x")), ("type", Text("usize")), ("example", Text("7"))])])
+returns: Text("integer")
+content_type: Text("text/plain; charset=utf-8")
+library_functions: Object([("kept", Number("973")), ("translated", Number("11"))])
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+== wild x=8
+browser 500
+cache-control: no-store
+connection: close
+content-length: 72
+content-security-policy: default-src 'none'; frame-ancestors 'none'
+content-type: text/plain; charset=utf-8
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-rusterpret-error: runtime
+x-rusterpret-prepared: fresh
+x-rusterpret-version: 1
+body="rusterpret: runtime error in `run`: invalid memory access at address 0x8"
+run:
+status: Number("500")
+content_type: Text("text/plain; charset=utf-8")
+headers: [("X-Rusterpret-Error", Text("runtime")), ("X-Rusterpret-Version", Text("1")), ("X-Rusterpret-Prepared", Text("reused"))]
+body: Text("rusterpret: runtime error in `run`: invalid memory access at address 0x8")
+encoding: Text("utf-8")
+bytes: Number("72")
+truncated: Flag(false)
+printed: ""
+printed_bytes: Number("0")
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+describe:
+page: Text("/wild")
+kind: Text("program")
+file: Text("wild.rs")
+version: Number("1")
+prepared: Text("reused")
+sources: List([])
+dependencies: Object([("state", Text("none")), ("packages", List([])), ("libraries", List([])), ("page", List([]))])
+state: Text("ready")
+parameters: List([Object([("name", Text("x")), ("type", Text("usize")), ("example", Text("7"))])])
+returns: Text("integer")
+content_type: Text("text/plain; charset=utf-8")
+library_functions: Object([("kept", Number("973")), ("translated", Number("2"))])
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+== spawn x=1
+browser 501
+cache-control: no-store
+connection: close
+content-length: 179
+content-security-policy: default-src 'none'; frame-ancestors 'none'
+content-type: text/plain; charset=utf-8
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-rusterpret-error: unsupported
+x-rusterpret-prepared: fresh
+x-rusterpret-version: 1
+body="rusterpret: runtime error in `run`: the program reached a call to the foreign function `std::sys::pal::unix::conf::glibc_version::gnu_get_libc_version`, which is not supported yet"
+run:
+status: Number("501")
+content_type: Text("text/plain; charset=utf-8")
+headers: [("X-Rusterpret-Error", Text("unsupported")), ("X-Rusterpret-Version", Text("1")), ("X-Rusterpret-Prepared", Text("reused"))]
+body: Text("rusterpret: runtime error in `run`: the program reached a call to the foreign function `std::sys::pal::unix::conf::glibc_version::gnu_get_libc_version`, which is not supported yet")
+encoding: Text("utf-8")
+bytes: Number("179")
+truncated: Flag(false)
+printed: ""
+printed_bytes: Number("0")
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+describe:
+page: Text("/spawn")
+kind: Text("program")
+file: Text("spawn.rs")
+version: Number("1")
+prepared: Text("reused")
+sources: List([])
+dependencies: Object([("state", Text("none")), ("packages", List([])), ("libraries", List([])), ("page", List([]))])
+state: Text("ready")
+parameters: List([Object([("name", Text("x")), ("type", Text("i32")), ("example", Text("7"))])])
+returns: Text("integer")
+content_type: Text("text/plain; charset=utf-8")
+library_functions: Object([("kept", Number("973")), ("translated", Number("374"))])
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+== far x=1
+browser 501
+cache-control: no-store
+connection: close
+content-length: 162
+content-security-policy: default-src 'none'; frame-ancestors 'none'
+content-type: text/plain; charset=utf-8
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-rusterpret-error: unsupported
+x-rusterpret-prepared: fresh
+x-rusterpret-version: 1
+body="rusterpret: runtime error in `run`: the program reached the file \"/etc/hostname\", which lies outside the served folder: a page reaches only files below its folder"
+run:
+status: Number("501")
+content_type: Text("text/plain; charset=utf-8")
+headers: [("X-Rusterpret-Error", Text("unsupported")), ("X-Rusterpret-Version", Text("1")), ("X-Rusterpret-Prepared", Text("reused"))]
+body: Text("rusterpret: runtime error in `run`: the program reached the file \"/etc/hostname\", which lies outside the served folder: a page reaches only files below its folder")
+encoding: Text("utf-8")
+bytes: Number("162")
+truncated: Flag(false)
+printed: ""
+printed_bytes: Number("0")
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+describe:
+page: Text("/far")
+kind: Text("program")
+file: Text("far.rs")
+version: Number("1")
+prepared: Text("reused")
+sources: List([])
+dependencies: Object([("state", Text("none")), ("packages", List([])), ("libraries", List([])), ("page", List([]))])
+state: Text("ready")
+parameters: List([Object([("name", Text("x")), ("type", Text("i32")), ("example", Text("7"))])])
+returns: Text("integer")
+content_type: Text("text/plain; charset=utf-8")
+library_functions: Object([("kept", Number("973")), ("translated", Number("74"))])
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+== veiled x=1
+browser 501
+cache-control: no-store
+connection: close
+content-length: 310
+content-security-policy: default-src 'none'; frame-ancestors 'none'
+content-type: text/plain; charset=utf-8
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-rusterpret-error: unsupported
+x-rusterpret-prepared: fresh
+x-rusterpret-version: 1
+body="rusterpret: runtime error in `run`: the program reached the file \".secret\", which the interface for programs may not read: while that interface is on, a page reaches only the files the interface reaches, the served file alone or the files below the served folder whose names and folders do not start with a dot"
+run:
+status: Number("501")
+content_type: Text("text/plain; charset=utf-8")
+headers: [("X-Rusterpret-Error", Text("unsupported")), ("X-Rusterpret-Version", Text("1")), ("X-Rusterpret-Prepared", Text("reused"))]
+body: Text("rusterpret: runtime error in `run`: the program reached the file \".secret\", which the interface for programs may not read: while that interface is on, a page reaches only the files the interface reaches, the served file alone or the files below the served folder whose names and folders do not start with a dot")
+encoding: Text("utf-8")
+bytes: Number("310")
+truncated: Flag(false)
+printed: ""
+printed_bytes: Number("0")
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+describe:
+page: Text("/veiled")
+kind: Text("program")
+file: Text("veiled.rs")
+version: Number("1")
+prepared: Text("reused")
+sources: List([])
+dependencies: Object([("state", Text("none")), ("packages", List([])), ("libraries", List([])), ("page", List([]))])
+state: Text("ready")
+parameters: List([Object([("name", Text("x")), ("type", Text("i32")), ("example", Text("7"))])])
+returns: Text("integer")
+content_type: Text("text/plain; charset=utf-8")
+library_functions: Object([("kept", Number("973")), ("translated", Number("74"))])
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+== odd x=99
+browser 500
+cache-control: no-store
+connection: close
+content-length: 174
+content-security-policy: default-src 'none'; frame-ancestors 'none'
+content-type: text/plain; charset=utf-8
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-rusterpret-error: runtime
+x-rusterpret-prepared: fresh
+x-rusterpret-steps: 459
+x-rusterpret-version: 1
+body="rusterpret: `run` answered with the status 99, which this version does not send. It sends 200, 201, 202, 301, 302, 303, 307, 308, 400, 403, 404, 409, 410, 422, 429, 500, 503."
+run:
+status: Number("500")
+content_type: Text("text/plain; charset=utf-8")
+headers: [("X-Rusterpret-Error", Text("runtime")), ("X-Rusterpret-Steps", Text("459")), ("X-Rusterpret-Version", Text("1")), ("X-Rusterpret-Prepared", Text("reused"))]
+body: Text("rusterpret: `run` answered with the status 99, which this version does not send. It sends 200, 201, 202, 301, 302, 303, 307, 308, 400, 403, 404, 409, 410, 422, 429, 500, 503.")
+encoding: Text("utf-8")
+bytes: Number("174")
+truncated: Flag(false)
+printed: ""
+printed_bytes: Number("0")
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+describe:
+page: Text("/odd")
+kind: Text("program")
+file: Text("odd.rs")
+version: Number("1")
+prepared: Text("reused")
+sources: List([])
+dependencies: Object([("state", Text("none")), ("packages", List([])), ("libraries", List([])), ("page", List([]))])
+state: Text("ready")
+parameters: List([Object([("name", Text("x")), ("type", Text("u16")), ("example", Text("7"))])])
+returns: Text("response")
+content_type: Text("text/html; charset=utf-8")
+library_functions: Object([("kept", Number("973")), ("translated", Number("1"))])
+diagnostics: Object([("version", Number("1")), ("items", List([])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+== broken x=1
+browser 500
+cache-control: no-store
+connection: close
+content-length: 339
+content-security-policy: default-src 'none'; frame-ancestors 'none'
+content-type: text/plain; charset=utf-8
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-rusterpret-error: diagnostic
+x-rusterpret-prepared: fresh
+x-rusterpret-version: 1
+body="rusterpret: broken.rs does not compile.\n\nerror[E0308]: mismatched types\n --> broken.rs:3:18\n  |\n3 |     let y: i32 = \"2\";\n  |            ---   ^^^ expected `i32`, found `&str`\n  |            |\n  |            expected due to this\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0308`.\n"
+run:
+status: Number("500")
+content_type: Text("text/plain; charset=utf-8")
+headers: [("X-Rusterpret-Error", Text("diagnostic")), ("X-Rusterpret-Version", Text("1")), ("X-Rusterpret-Prepared", Text("reused"))]
+body: Text("rusterpret: broken.rs does not compile.\n\nerror[E0308]: mismatched types\n --> broken.rs:3:18\n  |\n3 |     let y: i32 = \"2\";\n  |            ---   ^^^ expected `i32`, found `&str`\n  |            |\n  |            expected due to this\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0308`.\n")
+encoding: Text("utf-8")
+bytes: Number("339")
+truncated: Flag(false)
+printed: ""
+printed_bytes: Number("0")
+diagnostics: Object([("version", Number("1")), ("items", List([Object([("level", Text("error")), ("code", Text("E0308")), ("message", Text("mismatched types")), ("file", Text("broken.rs")), ("line", Number("3")), ("column", Number("18")), ("end_line", Number("3")), ("end_column", Number("21")), ("notes", List([]))])])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+describe:
+page: Text("/broken")
+kind: Text("program")
+file: Text("broken.rs")
+version: Number("1")
+prepared: Text("reused")
+sources: List([])
+dependencies: Object([("state", Text("none")), ("packages", List([])), ("libraries", List([])), ("page", List([]))])
+state: Text("diagnostic")
+report: Text("rusterpret: broken.rs does not compile.\n\nerror[E0308]: mismatched types\n --> broken.rs:3:18\n  |\n3 |     let y: i32 = \"2\";\n  |            ---   ^^^ expected `i32`, found `&str`\n  |            |\n  |            expected due to this\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0308`.\n")
+diagnostics: Object([("version", Number("1")), ("items", List([Object([("level", Text("error")), ("code", Text("E0308")), ("message", Text("mismatched types")), ("file", Text("broken.rs")), ("line", Number("3")), ("column", Number("18")), ("end_line", Number("3")), ("end_column", Number("21")), ("notes", List([]))])])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+== assembled x=1
+browser 501
+cache-control: no-store
+connection: close
+content-length: 680
+content-security-policy: default-src 'none'; frame-ancestors 'none'
+content-type: text/plain; charset=utf-8
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-rusterpret-error: unsupported
+x-rusterpret-prepared: fresh
+x-rusterpret-version: 1
+body="rusterpret: assembled.rs is valid Rust, but it goes beyond what this version can run.\n\nNot supported yet:\n  line 4, column 9: inline assembly (`asm!`) in `run` of the page, which the compiler assembles also where it is never called\n\nVersion 0.1.22 interprets one source file per page. The entry point is `pub fn run` with parameters of integer types up to 64 bits, `bool`, `&str` or `Option<&str>`, returning an integer, `String`, `&'static str` or a struct with the fields `status: u16`, `location: Option<String>` and `body: String`. Its parameters are taken from the address by name. An integer is sent as plain text, text as HTML. `pub fn post` answers a form sent with POST.\n"
+run:
+status: Number("501")
+content_type: Text("text/plain; charset=utf-8")
+headers: [("X-Rusterpret-Error", Text("unsupported")), ("X-Rusterpret-Version", Text("1")), ("X-Rusterpret-Prepared", Text("reused"))]
+body: Text("rusterpret: assembled.rs is valid Rust, but it goes beyond what this version can run.\n\nNot supported yet:\n  line 4, column 9: inline assembly (`asm!`) in `run` of the page, which the compiler assembles also where it is never called\n\nVersion 0.1.22 interprets one source file per page. The entry point is `pub fn run` with parameters of integer types up to 64 bits, `bool`, `&str` or `Option<&str>`, returning an integer, `String`, `&'static str` or a struct with the fields `status: u16`, `location: Option<String>` and `body: String`. Its parameters are taken from the address by name. An integer is sent as plain text, text as HTML. `pub fn post` answers a form sent with POST.\n")
+encoding: Text("utf-8")
+bytes: Number("680")
+truncated: Flag(false)
+printed: ""
+printed_bytes: Number("0")
+diagnostics: Object([("version", Number("1")), ("items", List([Object([("level", Text("warning")), ("code", Text("asm_sub_register")), ("message", Text("formatting may not be suitable for sub-register argument")), ("file", Text("assembled.rs")), ("line", Number("4")), ("column", Number("29")), ("end_line", Number("4")), ("end_column", Number("32")), ("notes", List([Object([("level", Text("help")), ("message", Text("use `{0:e}` to have the register formatted as `eax` (for 4-byte values)"))]), Object([("level", Text("help")), ("message", Text("or use `{0:r}` to keep the default formatting of `rax` (for 8-byte values)"))]), Object([("level", Text("note")), ("message", Text("`#[warn(asm_sub_register)]` on by default"))])]))])])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+describe:
+page: Text("/assembled")
+kind: Text("program")
+file: Text("assembled.rs")
+version: Number("1")
+prepared: Text("reused")
+sources: List([])
+dependencies: Object([("state", Text("none")), ("packages", List([])), ("libraries", List([])), ("page", List([]))])
+state: Text("unsupported")
+report: Text("rusterpret: assembled.rs is valid Rust, but it goes beyond what this version can run.\n\nNot supported yet:\n  line 4, column 9: inline assembly (`asm!`) in `run` of the page, which the compiler assembles also where it is never called\n\nVersion 0.1.22 interprets one source file per page. The entry point is `pub fn run` with parameters of integer types up to 64 bits, `bool`, `&str` or `Option<&str>`, returning an integer, `String`, `&'static str` or a struct with the fields `status: u16`, `location: Option<String>` and `body: String`. Its parameters are taken from the address by name. An integer is sent as plain text, text as HTML. `pub fn post` answers a form sent with POST.\n")
+diagnostics: Object([("version", Number("1")), ("items", List([Object([("level", Text("warning")), ("code", Text("asm_sub_register")), ("message", Text("formatting may not be suitable for sub-register argument")), ("file", Text("assembled.rs")), ("line", Number("4")), ("column", Number("29")), ("end_line", Number("4")), ("end_column", Number("32")), ("notes", List([Object([("level", Text("help")), ("message", Text("use `{0:e}` to have the register formatted as `eax` (for 4-byte values)"))]), Object([("level", Text("help")), ("message", Text("or use `{0:r}` to keep the default formatting of `rax` (for 8-byte values)"))]), Object([("level", Text("note")), ("message", Text("`#[warn(asm_sub_register)]` on by default"))])]))])])), ("truncated", Flag(false)), ("omitted", Number("0"))])
+== missing x=1
+browser 404
+cache-control: no-store
+connection: close
+content-length: 70
+content-security-policy: default-src 'none'; frame-ancestors 'none'
+content-type: text/plain; charset=utf-8
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+body="Not found: /missing. Rusterpret looks for missing.rs and missing.html."
+run:
+status: Number("404")
+content_type: Text("text/plain; charset=utf-8")
+headers: []
+body: Text("Not found: /missing. Rusterpret looks for missing.rs and missing.html.")
+encoding: Text("utf-8")
+bytes: Number("70")
+truncated: Flag(false)
+printed: ""
+printed_bytes: Number("0")
+describe:
