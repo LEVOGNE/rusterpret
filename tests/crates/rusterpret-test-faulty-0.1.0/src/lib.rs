@@ -9,3 +9,7 @@ pub fn each<F: Fn(i32) -> i32>(items: &[i32], change: F) -> i32 {
 pub fn place() -> &'static str {
     file!()
 }
+
+pub fn thrown() -> i32 {
+    std::panic::panic_any(7u8)
+}

@@ -300,7 +300,7 @@ macro_rules! diagnostics_schema {
 
 macro_rules! error_schema {
     () => {
-        r#""error":{"type":"object","description":"Why the page gave no answer of its own, as data: an error while it ran, an operation that is not supported yet, the diagnostic of the compiler, or a failure of the analysis. Missing when the page answered, and for an error of the interpreter itself, which only the body names. The body and the header X-Rusterpret-Error say the same as text.","properties":{"version":{"type":"integer","description":"The prepared state of the page the error belongs to, as in `diagnostics`. Missing for `evaluate`."},"class":{"type":"string","enum":["diagnostic","unsupported","runtime","compiler"],"description":"The value of the header X-Rusterpret-Error: diagnostic (the page does not compile, status 500), unsupported (valid Rust outside the supported part, 501), runtime (the page failed while it ran, 500), compiler (the analysis failed or reached its limit, 503)."},"kind":{"type":"string","enum":["panic","overflow","division","index","unwrap_none","expect_none","unwrap_err","stack","steps","memory","lock","abort","exit","access","unsupported","outside","hidden","response","diagnostic","compiler"],"description":"What happened, also in the header X-Rusterpret-Error-Kind. A later version may name more kinds; a client that meets one it does not know may treat it as panic. The kind follows the way the standard library took, not the intent in the source: map[key] for a missing key of a HashMap, an index into a VecDeque and a capacity that overflows are expect_none, because the library calls expect there. For a panic the kind names the function of the standard library that raised it, not the text of the message: panic (panic!, assert!, unreachable! and every other way), overflow (arithmetic with overflow checks, pow and the strict_ methods), division (division or remainder by zero), index (an index or a range outside a slice or a str), unwrap_none (Option::unwrap on None), expect_none (Option::expect on None), unwrap_err (unwrap or expect on a Result of the other variant). Limits of a request: stack (the limit of nested calls or of the stack), steps, memory, lock (a wait for a file lock that reached its limit). Ends: abort (the program aborted, among them a panic while another one unwinds), exit (the page called std::process::exit), access (a read or write outside the memory of the request). Borders: unsupported, outside (a file outside the served folder), hidden (a file the interface may not read). response (the page returned a status or a location a response cannot carry), and for a page that was not run: diagnostic, unsupported, compiler."},"status":{"type":"integer","description":"The HTTP status of the answer."},"message":{"type":"string","description":"The message without its place: for a panic the text native Rust prints after the line `panicked at`. For a diagnostic the message of the first error; all of them are in `diagnostics`. At most 4096 bytes of JSON, then cut, ending with the number of bytes left out."},"function":{"type":"string","description":"The function the error is blamed on, as the body names it: the innermost function of the page in the chain of calls."},"location":{"type":"object","description":"The place of the error: for a panic the place native Rust names, otherwise where the innermost function of the page or of a local library stood, when that is known. `file` is relative to the served folder; a file outside it is named with a placeholder as in `diagnostics`.","properties":{"file":{"type":"string"},"line":{"type":"integer","description":"From 1."},"column":{"type":"integer","description":"From 1."}},"required":["file","line","column"],"additionalProperties":false},"trace":{"type":"array","description":"The chain of calls when the error happened, the innermost first, without the functions of the standard library that raise a panic. A function of the page or of a local library comes with the place where it stood: the call it was in. A function of the standard library or of a dependency comes with its name only. At most 32 entries, a name of at most 256 bytes: of a longer chain the innermost 24 and the outermost 8, which end with the entry point.","items":{"type":"object","properties":{"function":{"type":"string"},"file":{"type":"string"},"line":{"type":"integer"},"column":{"type":"integer"}},"required":["function"],"additionalProperties":false}},"truncated":{"type":"boolean","description":"True when `trace` leaves out calls: those between its 24th and its 25th entry."},"omitted":{"type":"integer","description":"How many calls `trace` leaves out there."}},"required":["class","kind","status","message","trace","truncated","omitted"],"additionalProperties":false}"#
+        r#""error":{"type":"object","description":"Why the page gave no answer of its own, as data: an error while it ran, an operation that is not supported yet, the diagnostic of the compiler, or a failure of the analysis. Missing when the page answered, and for an error of the interpreter itself, which only the body names. The body and the header X-Rusterpret-Error say the same as text.","properties":{"version":{"type":"integer","description":"The prepared state of the page the error belongs to, as in `diagnostics`. Missing for `evaluate`."},"class":{"type":"string","enum":["diagnostic","unsupported","runtime","compiler"],"description":"The value of the header X-Rusterpret-Error: diagnostic (the page does not compile, status 500), unsupported (valid Rust outside the supported part, 501), runtime (the page failed while it ran, 500), compiler (the analysis failed or reached its limit, 503)."},"kind":{"type":"string","enum":["panic","overflow","division","index","unwrap_none","expect_none","unwrap_err","stack","steps","memory","lock","abort","exit","access","unsupported","outside","hidden","response","diagnostic","compiler"],"description":"What happened, also in the header X-Rusterpret-Error-Kind. A later version may name more kinds; a client that meets one it does not know may treat it as panic. The kind follows the way the standard library took, not the intent in the source: map[key] for a missing key of a HashMap, an index into a VecDeque and a capacity that overflows are expect_none, because the library calls expect there. For a panic the kind names the function of the standard library that raised it, not the text of the message: panic (panic!, assert!, unreachable! and every other way), overflow (arithmetic with overflow checks, pow and the strict_ methods), division (division or remainder by zero), index (an index or a range outside a slice or a str), unwrap_none (Option::unwrap on None), expect_none (Option::expect on None), unwrap_err (unwrap or expect on a Result of the other variant). Limits of a request: stack (the limit of nested calls or of the stack), steps, memory, lock (a wait for a file lock that reached its limit). Ends: abort (the program aborted, among them a panic while another one unwinds), exit (the page called std::process::exit), access (a read or write outside the memory of the request). Borders: unsupported, outside (a file outside the served folder), hidden (a file the interface may not read). response (the page returned a status or a location a response cannot carry), and for a page that was not run: diagnostic, unsupported, compiler."},"status":{"type":"integer","description":"The HTTP status of the answer."},"message":{"type":"string","description":"The message without its place: for a panic the text native Rust prints after the line `panicked at`. For a diagnostic the message of the first error; all of them are in `diagnostics`. At most 4096 bytes of JSON, then cut, ending with the number of bytes left out."},"function":{"type":"string","description":"The function the error is blamed on, as the body names it: the innermost function of the page in the chain of calls."},"location":{"type":"object","description":"The place of the error: for a panic the place native Rust names, otherwise where the innermost function of the page or of a local library stood. Missing when the place is not known for sure: for a payload thrown inside a crate or the standard library, for a panic that is passed on with resume_unwind, and where the machine stopped inside a function without a call. `file` is relative to the served folder; a file outside it is named with a placeholder as in `diagnostics`.","properties":{"file":{"type":"string"},"line":{"type":"integer","description":"From 1."},"column":{"type":"integer","description":"From 1."}},"required":["file","line","column"],"additionalProperties":false},"trace":{"type":"array","description":"The chain of calls when the error happened, the innermost first, without the functions of the standard library that raise a panic. A function of the page or of a local library comes with the place where it stood: the call it was in. A function of the standard library or of a dependency comes with its name only. At most 32 entries, a name of at most 256 bytes: of a longer chain the innermost 24 and the outermost 8, which end with the entry point.","items":{"type":"object","properties":{"function":{"type":"string"},"file":{"type":"string"},"line":{"type":"integer"},"column":{"type":"integer"}},"required":["function"],"additionalProperties":false}},"truncated":{"type":"boolean","description":"True when `trace` leaves out calls: those between its 24th and its 25th entry."},"omitted":{"type":"integer","description":"How many calls `trace` leaves out there."}},"required":["class","kind","status","message","trace","truncated","omitted"],"additionalProperties":false}"#
     };
 }
 
@@ -1345,6 +1345,7 @@ struct Stood {
     kind: &'static str,
     trace: Trace,
     located: bool,
+    said: Option<String>,
 }
 
 impl Trace {
@@ -1479,6 +1480,7 @@ struct Alarm {
     kind: &'static str,
     trace: Trace,
     located: bool,
+    voiced: bool,
 }
 
 struct Failure {
@@ -1520,9 +1522,10 @@ impl Failure {
     }
 
     fn message(&self) -> String {
-        match self.parted() {
-            Some((_, message)) => message.to_owned(),
-            None => self.fault.to_string(),
+        match (self.parted(), &self.stood.said) {
+            (Some((_, message)), _) => message.to_owned(),
+            (None, Some(said)) => said.clone(),
+            (None, None) => self.fault.to_string(),
         }
     }
 
@@ -3639,7 +3642,7 @@ impl<'p> Machine<'p> {
                 alarm.kind,
                 alarm.trace,
                 alarm.located,
-                alarm.text.is_none(),
+                alarm.text.is_none() && alarm.voiced,
             )),
             (Err(Fault::Abort), Some(alarm)) => Some((
                 alarm.function,
@@ -3662,12 +3665,12 @@ impl<'p> Machine<'p> {
             }
             None => (None, Trace::PANIC, Trace::default(), true, false),
         };
+        let mut said = None;
         if matches!(outcome, Err(Fault::Panic(_))) {
-            let said = machine.released().ok().flatten();
-            let stood = trace.steps.iter().find(|step| step.line > 0);
-            if let (Some(said), Some(step), true) = (said, stood, silent && located) {
+            said = machine.released().ok().flatten().filter(|_| silent);
+            if let (Some(told), Some(step), true) = (&said, trace.steps.first(), located) {
                 outcome = Err(Fault::Panic(format!(
-                    "{}{}:{}:{}:\n{said}",
+                    "{}{}:{}:{}:\n{told}",
                     Failure::OPENING,
                     step.file,
                     step.line,
@@ -3698,6 +3701,7 @@ impl<'p> Machine<'p> {
                     kind,
                     trace,
                     located,
+                    said,
                 }),
             }),
         }
@@ -5261,6 +5265,7 @@ impl<'p> Machine<'p> {
                     kind,
                     trace: self.trace(machinery),
                     located: true,
+                    voiced: true,
                 });
                 self.raised = true;
                 Ok(())
@@ -5281,12 +5286,15 @@ impl<'p> Machine<'p> {
                         .rev()
                         .take(machinery)
                         .any(|frame| named(frame).name.contains(Trace::RESUMED));
+                    let trace = self.trace(machinery);
+                    let own = trace.steps.first().is_some_and(|step| step.line > 0);
                     self.panics.push(Alarm {
                         function: self.culprit(),
                         text: None,
                         kind: Trace::PANIC,
-                        trace: self.trace(machinery),
-                        located: !resumed,
+                        trace,
+                        located: !resumed && own,
+                        voiced: !resumed,
                     });
                 }
                 Err(Fault::Unwind)
@@ -14355,44 +14363,72 @@ impl Crates {
     }
 
     fn masked(&self, place: &Path, report: &str) -> String {
-        let spellings = |path: &Path| {
-            let mut found = vec![path.display().to_string()];
-            if let Ok(real) = fs::canonicalize(path) {
-                found.push(real.display().to_string());
+        String::from_utf8_lossy(&self.veiled(place, report.as_bytes())).into_owned()
+    }
+
+    fn spelled(path: &Path) -> Vec<Vec<u8>> {
+        let mut found = vec![path.as_os_str().as_encoded_bytes().to_vec()];
+        if let Ok(real) = fs::canonicalize(path) {
+            found.push(real.as_os_str().as_encoded_bytes().to_vec());
+        }
+        found.retain(|spelling| spelling.len() > 1);
+        found
+    }
+
+    fn swapped(text: &[u8], places: &[(Vec<u8>, &str)]) -> Vec<u8> {
+        let mut swapped = Vec::with_capacity(text.len());
+        let mut at = 0;
+        while at < text.len() {
+            let found = places
+                .iter()
+                .find(|(spelling, _)| text[at..].starts_with(spelling));
+            match found {
+                Some((spelling, placeholder)) => {
+                    swapped.extend_from_slice(placeholder.as_bytes());
+                    at += spelling.len();
+                }
+                None => {
+                    swapped.push(text[at]);
+                    at += 1;
+                }
             }
-            found.retain(|spelling| spelling.len() > 1);
-            found
-        };
-        let mut text = report.to_owned();
-        for copies in spellings(&place.join(Self::COPIES)) {
-            let prefix = format!("{copies}/");
-            while let Some(at) = text.find(&prefix) {
+        }
+        swapped
+    }
+
+    fn veiled(&self, place: &Path, report: &[u8]) -> Vec<u8> {
+        let mut text = report.to_vec();
+        for mut prefix in Self::spelled(&place.join(Self::COPIES)) {
+            prefix.push(b'/');
+            let mut from = 0;
+            while let Some(found) = text[from..]
+                .windows(prefix.len())
+                .position(|window| window == prefix.as_slice())
+            {
+                let at = from + found;
                 let rest = &text[at + prefix.len()..];
                 let name = rest
-                    .find(|character: char| {
-                        character == '/' || character.is_whitespace() || "`'\")".contains(character)
-                    })
+                    .iter()
+                    .position(|sign| sign.is_ascii_whitespace() || b"/`'\")".contains(sign))
                     .unwrap_or(rest.len());
-                text.replace_range(at..at + prefix.len() + name, "<copy>");
+                text.splice(at..at + prefix.len() + name, *b"<copy>");
+                from = at;
             }
         }
         let written = Library::home().unwrap_or_default();
         let kept = self.library.ancestors().nth(2).unwrap_or(&self.library);
-        let mut places: Vec<(String, &str)> = spellings(&written)
+        let mut places: Vec<(Vec<u8>, &str)> = Self::spelled(&written)
             .into_iter()
-            .chain(spellings(kept))
+            .chain(Self::spelled(kept))
             .map(|spelling| (spelling, "<cache>"))
             .chain(
-                spellings(&self.home)
+                Self::spelled(&self.home)
                     .into_iter()
                     .map(|spelling| (spelling, "<cargo-home>")),
             )
             .collect();
         places.sort_by_key(|(spelling, _)| std::cmp::Reverse(spelling.len()));
-        for (spelling, placeholder) in places {
-            text = text.replace(&spelling, placeholder);
-        }
-        text
+        Self::swapped(&text, &places)
     }
 
     fn run(&self, serial: u64) {
@@ -18833,19 +18869,22 @@ impl Control<'_> {
         if !text.contains('/') {
             return text.to_owned();
         }
+        String::from_utf8_lossy(&self.veiled(text.as_bytes())).into_owned()
+    }
+
+    fn veiled(&self, text: &[u8]) -> Vec<u8> {
+        if !text.contains(&b'/') {
+            return text.to_vec();
+        }
         let crates = &self.server.workshop.crates;
         let place = crates.place(crates.root.as_deref().unwrap_or(Path::new("")));
-        let mut text = crates.masked(&place, text);
-        let toolchain = Path::new(Library::TOOLCHAIN);
-        let mut spellings = vec![toolchain.display().to_string()];
-        if let Ok(real) = fs::canonicalize(toolchain) {
-            spellings.push(real.display().to_string());
-        }
-        spellings.sort_by_key(|spelling| std::cmp::Reverse(spelling.len()));
-        for spelling in spellings.iter().filter(|spelling| spelling.len() > 1) {
-            text = text.replace(spelling.as_str(), "<toolchain>");
-        }
-        text
+        let text = crates.veiled(&place, text);
+        let mut places: Vec<(Vec<u8>, &str)> = Crates::spelled(Path::new(Library::TOOLCHAIN))
+            .into_iter()
+            .map(|spelling| (spelling, "<toolchain>"))
+            .collect();
+        places.sort_by_key(|(spelling, _)| std::cmp::Reverse(spelling.len()));
+        Crates::swapped(&text, &places)
     }
 
     fn get(&self, address: &str) -> Result<Json, Refusal> {
@@ -20479,10 +20518,9 @@ impl Server {
             true => Control { server: self }.hidden(&text),
             false => text,
         };
-        let shown = |printed: Vec<u8>| match (walled, String::from_utf8(printed)) {
-            (true, Ok(text)) => veiled(text).into_bytes(),
-            (_, Ok(text)) => text.into_bytes(),
-            (_, Err(kept)) => kept.into_bytes(),
+        let shown = |printed: Vec<u8>| match walled {
+            true => Control { server: self }.veiled(&printed),
+            false => printed,
         };
         match Machine::run(program, entry, self.limits, &inputs, &self.arenas, files) {
             Ok(run) => {

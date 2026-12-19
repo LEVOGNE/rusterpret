@@ -2065,6 +2065,18 @@ and a fixed case as well.
     would cost memory in every page. Measured before the tests were written, against 0.1.22 as
     installed: the server with 24 pages 84.3 MiB beside 82.3, the analysis process the same, the
     requests within the spread of 0.1.22; then the table moved behind one pointer per function.
+  - **A panic is kept while it flies, and no longer.** The machine holds the panics that were
+    raised and not caught as a stack; a catch takes the top one away. The first form kept the last
+    panic for good, so an abort after a caught panic was blamed on the caught one, in the member
+    and, since 0.1.0 has unwinding, in the body (reviewer, 2026-12-19). A panic that does not pass
+    the handler (`panic_any`, `resume_unwind`) is noted when unwinding starts; its message is what
+    `std::panicking::payload_as_str` of the library makes of the payload.
+  - **Behind the interface no answer names a place outside** (coordinator, 2026-12-19). The body
+    of a runtime error and what a page printed named the whole path of a crate in the cargo home
+    since 0.1.15; the new member masked it, which showed the difference. Now both go through
+    `Control::hidden` while the interface is on, as the diagnostics do. That also replaces a path
+    the page prints itself: behind the interface hiding comes before fidelity. The value a page
+    returns is not touched, a program can put a path together anyway.
   - **Limits as for `diagnostics`:** a message of 4,096 bytes of JSON, a name of 256 bytes, 32
     calls. Of a longer chain the innermost 24 and the outermost 8 stay (coordinator), so that an
     agent sees where it began.
@@ -3079,6 +3091,13 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
     of a request (`access`) and a limit of memory or of steps reached inside a function of the page
     come with the function and without a line, because the machine keeps the place of the running
     instruction only where it stops by itself or calls.
+  - A payload thrown with `panic_any` inside a crate or the standard library has no place in
+    `error`, where native Rust names the place inside the crate. To give it, the `Location` that
+    `rust_panic_with_hook` is called with would have to be read by a piece of code before it, as
+    the handler of a panic has one.
+  - Behind the interface, a place outside is replaced as cargo and the compiler spell it, and as
+    the link it lies behind leads; a spelling in another case on a file system that folds the
+    case was not tried, and a path a page puts together itself is the value of the program.
   - `function` is the innermost function of the page, as the body has named it since 0.0.3, also
     when the panic is in a local library; the chain of calls names the function of the library.
   - `unwrap_err` stands for `unwrap`, `expect`, `unwrap_err` and `expect_err` on a `Result`: all
