@@ -10140,7 +10140,7 @@ impl Notices {
         self.omitted += other.omitted;
     }
 
-    fn placed(&mut self, root: &str) {
+    fn placed(&mut self, root: &str, bound: bool) {
         let mut known: HashMap<String, String> = HashMap::new();
         for notice in &mut self.items {
             if notice.file.is_empty() || notice.file.starts_with('<') {
@@ -10148,8 +10148,11 @@ impl Notices {
             }
             let file = known.entry(notice.file.clone()).or_insert_with(|| {
                 let joined = Path::new(root).join(&notice.file);
-                fs::canonicalize(&joined)
-                    .or_else(|_| Snapshot::plain(&joined))
+                let real = match bound {
+                    true => Err(io::Error::other("no place is asked of the file system")),
+                    false => fs::canonicalize(&joined),
+                };
+                real.or_else(|_| Snapshot::plain(&joined))
                     .unwrap_or(joined)
                     .display()
                     .to_string()
@@ -10854,7 +10857,7 @@ impl Frontend {
                 Err(unbuilt) => {
                     let mut notices =
                         std::mem::take(&mut *noted.lock().unwrap_or_else(PoisonError::into_inner));
-                    notices.placed(&job.root);
+                    notices.placed(&job.root, !job.within.is_empty());
                     crafted.extend(unbuilt.seen);
                     return Verdict {
                         outcome: Outcome::Rejected(unbuilt.trouble, unbuilt.report),
@@ -10926,7 +10929,7 @@ impl Frontend {
                 .lock()
                 .unwrap_or_else(PoisonError::into_inner),
         );
-        notices.placed(&job.root);
+        notices.placed(&job.root, !job.within.is_empty());
         let refused = frontend.sources.refused();
         if !refused.is_empty() {
             let _ = write!(
