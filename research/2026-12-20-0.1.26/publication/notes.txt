@@ -1,0 +1,10 @@
+The checks after the publication of 0.1.26, 2026-12-20, on the Linux machine.
+
+line.txt, clone.txt, update.txt and bare.txt are the output of publish-check.sh of
+../../2026-12-17-0.1.21/publication/ with the ports 29732 to 29734, called with 0.1.26 and 0.1.25; the
+installed 0.1.25 of the step update is the one the installer laid for the check of 0.1.25. The first
+line of each file is the load when the step began: other agents built and tested, so the times are
+single runs and no measurement. feature.txt is the output of feature.sh with the installed command;
+it prints counts and no content of a file, and its last line is the number of listeners left on
+its port. quick-first.txt and quick-second.txt are the two runs of `quick` on the final state
+before the tag. release-notes.md is the text of the release on GitHub.

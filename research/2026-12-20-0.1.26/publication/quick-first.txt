@@ -1,0 +1,23 @@
+profile quick, state cbd7ef9759dc, commit c05e93ad12f9425dbfc6f0f5fdd3f15972f4bec8
+executed   format          passed, 0.6 s, .teststatus/logs/format-20261220T221541Z.log
+executed   lint            passed, 3.2 s, .teststatus/logs/lint-20261220T221542Z.log
+executed   fuzz-format     passed, 1.1 s, .teststatus/logs/fuzz-format-20261220T221545Z.log
+executed   fuzz-lint       passed, 3.2 s, .teststatus/logs/fuzz-lint-20261220T221546Z.log
+executed   guest-format    passed, 0.1 s, .teststatus/logs/guest-format-20261220T221549Z.log
+executed   guest-lint      passed, 0.6 s, .teststatus/logs/guest-lint-20261220T221549Z.log
+executed   acceptance      passed, 285.5 s, .teststatus/logs/acceptance-20261220T221550Z.log, 2 parts of tests not run on this platform, listed in .teststatus/logs/acceptance-20261220T221550Z.skips
+skipped    mcp-client      the reference client is not installed: RUSTERPRET_REFERENCE must name a folder in which `pnpm add @modelcontextprotocol/sdk` has run
+skipped    foreign-target  not part of profile quick
+skipped    random-deep     not part of profile quick
+skipped    fuzz-request    not part of profile quick
+skipped    fuzz-json       not part of profile quick
+skipped    fuzz-message    not part of profile quick
+skipped    fuzz-inputs     not part of profile quick
+skipped    cold-start      not part of profile quick
+skipped    package         not part of profile quick
+skipped    miri            not applicable: no unsafe in src/, checked in this run; Miri is not installed
+skipped    loom            not applicable: no atomics and no UnsafeCell in src/, checked in this run
+schedule   nightly         not set up: no automatic run is recorded
+schedule   full            not set up: no automatic run is recorded
+incomplete playground-page aborted after 6 s, 5.6 s, .teststatus/logs/playground-page-20261220T222035Z.log, Node v24.20.0
+exit=1

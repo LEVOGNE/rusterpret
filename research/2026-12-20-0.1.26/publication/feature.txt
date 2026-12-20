@@ -1,0 +1,24 @@
+== rusterpret 0.1.26
+== a crate with  include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/data.txt")), --api
+status [200], 32 bytes; holds the secret of the server: 0, the line of the cargo home: 0, the file of the crate: 1
+the secret of the server or the line of the cargo home in the output of the server: 0
+== a crate with  include_str!("../../../credentials.toml"), --api
+status [500], 687 bytes; holds the secret of the server: 0, the line of the cargo home: 0, the file of the crate: 0
+the secret of the server or the line of the cargo home in the output of the server: 0
+== a crate with  include_str!("/proc/self/environ"), --api
+status [500], 690 bytes; holds the secret of the server: 0, the line of the cargo home: 0, the file of the crate: 0
+the secret of the server or the line of the cargo home in the output of the server: 0
+== a crate with  include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/data.txt")), without --api
+status [200], 32 bytes; holds the secret of the server: 0, the line of the cargo home: 0, the file of the crate: 1
+the secret of the server or the line of the cargo home in the output of the server: 0
+== a crate with  include_str!("../../../credentials.toml"), without --api
+status [200], 36 bytes; holds the secret of the server: 0, the line of the cargo home: 1, the file of the crate: 0
+the secret of the server or the line of the cargo home in the output of the server: 0
+== a crate with  include_str!("/proc/self/environ"), without --api
+status [200], 4594 bytes; holds the secret of the server: 1, the line of the cargo home: 0, the file of the crate: 0
+the secret of the server or the line of the cargo home in the output of the server: 0
+== a guessed path in what a page prints and answers, --api
+the right cargo home: carried by the crate B[<work>/own/home/] [200]
+a wrong one: carried by the crate B[/a/wrong/guess/] [200]
+the page printed, in the output of the server: P[<work>/own/home/] P[/a/wrong/guess/] 
+0
