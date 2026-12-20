@@ -201,7 +201,7 @@ neuen Tests der Orte. Nach seiner Veröffentlichung lief dort auch 0.1.24, so wi
 von crates.io installiert wurde: Hinter der Schnittstelle antwortete ein lokales Crate aus einem
 leeren Cache mit `42` und nach einer Änderung mit `43`, wie nativ, und ein Panic darin nannte
 `<cargo-home>` in jeder Antwort und im Log. Vor seiner Veröffentlichung lief dort der Code von
-0.1.26: Seiten, Module und eine lokale Bibliothek antworteten mit und ohne Schnittstelle wie cargo,
+0.1.25: Seiten, Module und eine lokale Bibliothek antworteten mit und ohne Schnittstelle wie cargo,
 und ein Modul, das benutzt und nicht deklariert wird, bekam hinter der Schnittstelle keinen Hinweis.
 Eine Datei außerhalb des ausgelieferten Ordners in ihren Zuständen wurde dort nicht ausprobiert.
 0.0.1 wurde unter macOS auf Apple Silicon getestet. Windows wird noch nicht unterstützt.
@@ -1700,7 +1700,7 @@ was gebraucht wird. `cargo install --path .` installiert den Befehl `rusterpret`
 
 ## Was tatsächlich ausgeführt wurde
 
-Jeder Befehl in dieser Tabelle wurde auf der Linux-Testmaschine mit dem endgültigen Code von 0.1.25
+Jeder Befehl in dieser Tabelle wurde auf der Linux-Testmaschine mit dem endgültigen Code von 0.1.26
 ausgeführt, bevor die Version veröffentlicht wurde. Diese Maschine hält den Port 8787 für andere
 Arbeit frei, deshalb liefen jedes `serve` und jedes `mcp` mit einem Port dort mit einem anderen
 Port, und jedes `curl` fragte diesen Port ab:
@@ -1708,7 +1708,7 @@ Port, und jedes `curl` fragte diesen Port ab:
 | Befehl | Ergebnis |
 | --- | --- |
 | `rustup toolchain install` im Checkout | installiert `nightly-2026-11-14` mit den Komponenten aus `rust-toolchain.toml` |
-| `cargo build --release` | 11.59 s bei leerem Target-Verzeichnis bei einer Last von 0.9, gemessen für 0.1.17 und seitdem nicht erneut; Binärdatei von 2,595,336 Bytes mit dem endgültigen Code von 0.1.25 |
+| `cargo build --release` | 11.59 s bei leerem Target-Verzeichnis bei einer Last von 0.9, gemessen für 0.1.17 und seitdem nicht erneut; Binärdatei von 2,595,336 Bytes mit dem endgültigen Code von 0.1.26 |
 | `cargo run --release -- serve ./examples/calculator.rs` | Server läuft auf `127.0.0.1` und antwortet `16` |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | dasselbe, ohne cargo |
 | `cargo install --path . --root <directory>`, danach `rusterpret serve ./examples/calculator.rs` | der installierte Befehl läuft als Server auf `127.0.0.1` und antwortet `16` |
