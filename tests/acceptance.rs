@@ -29396,7 +29396,31 @@ fn behind_the_interface_the_compiler_reads_no_file_itself_that_the_loader_did_no
             "hidden.rs",
             None,
         ),
+        (
+            "a module that is not declared and lies in the served folder",
+            String::from("pub fn run() -> u8 {\n    inner::x()\n}\n"),
+            "site/inner.rs",
+            None,
+        ),
+        (
+            "a module that is not declared, behind a link that leads out of the served folder",
+            String::from("pub fn run() -> u8 {\n    linked::x()\n}\n"),
+            "outside/linked.rs",
+            None,
+        ),
+        (
+            "a module that is not declared, in a folder behind a link that leads out",
+            String::from("pub fn run() -> u8 {\n    away::x()\n}\n"),
+            "outside/folder/mod.rs",
+            None,
+        ),
     ];
+    for (target, link) in [
+        ("../outside/linked.rs", "linked.rs"),
+        ("../outside/folder", "away"),
+    ] {
+        std::os::unix::fs::symlink(target, live.site(link)).expect("link");
+    }
     for (case, source, target, said) in &cases {
         let target = live.directory.join(target);
         let body = Unread::alike(case, &target, |state| {
@@ -29404,6 +29428,10 @@ fn behind_the_interface_the_compiler_reads_no_file_itself_that_the_loader_did_no
         });
         assert!(!body.contains("statement"), "{case}: {body}");
         assert!(!body.contains("is not valid utf-8"), "{case}: {body}");
+        assert!(
+            !body.contains("to make use of source file"),
+            "{case}: {body}"
+        );
         if let Some(said) = said {
             assert!(body.contains(said), "{case}: {body}");
         }
@@ -29421,12 +29449,6 @@ fn behind_the_interface_the_compiler_reads_no_file_itself_that_the_loader_did_no
             && body.contains("invalid utf-8 sequence of 1 bytes from index 27"),
         "a file of the served folder that is no text is named with what is wrong with it: {body}"
     );
-    let (status, body) = Unread::evaluated(&live, "pub fn run() -> u8 {\n    neighbour::x()\n}\n");
-    assert_eq!(status, "500", "{body}");
-    assert!(
-        body.contains("to make use of source file neighbour.rs, use `mod neighbour`"),
-        "the compiler looks for the undeclared module inside the served folder: {body}"
-    );
     let post = live.get("/blog/post");
     assert_eq!(
         (post.status, post.body.as_str()),
@@ -29434,6 +29456,31 @@ fn behind_the_interface_the_compiler_reads_no_file_itself_that_the_loader_did_no
         "a page in a folder still answers"
     );
     assert!(!live.told().contains(Unread::WORD), "{}", live.told());
+
+    let own = Live::interface("unread-own-folder", &files);
+    let target = own.directory.join("outside/bad.rs");
+    for (case, source) in [
+        (
+            "include! by an absolute path, the server started in the served folder",
+            inner(&format!("include!({:?})", target.display().to_string())),
+        ),
+        (
+            "include! above the served folder, the server started in it",
+            inner("include!(\"../outside/bad.rs\")"),
+        ),
+        (
+            "a module that is not declared, the server started in the served folder",
+            String::from("pub fn run() -> u8 {\n    neighbour::x()\n}\n"),
+        ),
+    ] {
+        let body = Unread::alike(case, &target, |state| {
+            Unread::evaluated(&own, &format!("{source}// {state}\n"))
+        });
+        assert!(
+            !body.contains("to make use of source file"),
+            "{case}: {body}"
+        );
+    }
 
     let plain = Unread::served("unread-plain", &files, &[]);
     let target = plain.directory.join("outside/bad.rs");
@@ -29447,6 +29494,87 @@ fn behind_the_interface_the_compiler_reads_no_file_itself_that_the_loader_did_no
     assert!(
         reply.body.contains("is not valid utf-8") && reply.body.contains(Unread::WORD),
         "without the interface the compiler reads as it does for cargo: {}",
+        reply.body
+    );
+    Unread::set(&plain.directory.join("hidden.rs"), 1);
+    plain.write("pub fn run() -> u8 {\n    hidden::x()\n}\n");
+    let reply = plain.get("/");
+    assert!(
+        reply
+            .body
+            .contains("to make use of source file hidden.rs, use `mod hidden`"),
+        "without the interface the compiler looks from the folder the server was started in: {}",
+        reply.body
+    );
+}
+
+#[test]
+fn behind_the_interface_the_analysis_refuses_to_work_where_a_file_lies() {
+    let (cache, folder) = Live::lent("unread-apart-cache");
+    let waiting = "pub fn run() -> u8 {\n    1\n}\n";
+    let serve = |name: &str, options: &[&str]| {
+        let directory = Live::directory(name);
+        let file = directory.join("live.rs");
+        fs::write(&file, waiting).expect("source file");
+        let mut command = Live::server();
+        command
+            .arg("serve")
+            .arg(&file)
+            .args(["--port", "0"])
+            .args(options)
+            .env("RUSTERPRET_TOKEN", Live::TOKEN)
+            .env("RUSTERPRET_CACHE", &cache);
+        Live::launch(command, directory, file)
+    };
+    let live = serve("unread-apart", &["--api"]);
+    let first = live.get("/");
+    assert_eq!(
+        (first.status, first.body.as_str()),
+        (200, "1"),
+        "{}",
+        first.body
+    );
+    let apart = folder.join("apart");
+    assert_eq!(
+        fs::read_dir(&apart)
+            .expect("the folder the analysis works in")
+            .count(),
+        0,
+        "the analysis works in an empty folder of the cache"
+    );
+    Live::put(&apart.join("planted.rs"), b"pub fn x() -> u8 {\n    1\n}\n");
+    live.write("pub fn run() -> u8 {\n    planted::x()\n}\n");
+    let refused = live.get("/");
+    assert_eq!(
+        (refused.status, refused.header("x-rusterpret-error")),
+        (503, "compiler"),
+        "{}",
+        refused.body
+    );
+    assert!(
+        refused
+            .body
+            .contains("the folder `apart` of the cache holds something")
+            && !refused.body.contains(&cache.display().to_string()),
+        "{}",
+        refused.body
+    );
+    fs::remove_file(apart.join("planted.rs")).expect("the planted file is removed");
+    live.write(waiting);
+    let again = live.get("/");
+    assert_eq!(
+        (again.status, again.body.as_str()),
+        (200, "1"),
+        "{}",
+        again.body
+    );
+    let plain = serve("unread-apart-plain", &[]);
+    Live::put(&apart.join("planted.rs"), b"x");
+    let reply = plain.get("/");
+    assert_eq!(
+        (reply.status, reply.body.as_str()),
+        (200, "1"),
+        "{}",
         reply.body
     );
 }

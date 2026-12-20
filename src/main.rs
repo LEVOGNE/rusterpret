@@ -10752,6 +10752,8 @@ impl Frontend {
         text as HTML. `pub fn post` answers a form sent with POST."
     );
 
+    const APART: &'static str = "apart";
+
     fn work(library: &str, veiled: Option<(&str, &str)>) -> ExitCode {
         let mut shelf: HashMap<String, (u64, Stock)> = HashMap::new();
         let mut turn = 0u64;
@@ -10794,6 +10796,24 @@ impl Frontend {
         }
     }
 
+    fn placed(library: &str) -> io::Result<()> {
+        let library = Path::new(library);
+        let apart = library.parent().unwrap_or(library).join(Self::APART);
+        if !apart.is_absolute() {
+            return Err(io::Error::other(
+                "the cache folder is not named by an absolute path",
+            ));
+        }
+        fs::create_dir_all(&apart)?;
+        std::env::set_current_dir(&apart)?;
+        match fs::read_dir(".")?.next() {
+            None => Ok(()),
+            Some(_) => Err(io::Error::other(
+                "the folder `apart` of the cache holds something, and nothing belongs there",
+            )),
+        }
+    }
+
     fn prepare(
         job: &Job,
         library: &str,
@@ -10805,8 +10825,20 @@ impl Frontend {
         let noted: Arc<Mutex<Notices>> = Arc::default();
         let mut options = job.options.clone();
         let mut crafted = Vec::new();
-        if !job.within.is_empty() && Path::new(&job.root).is_absolute() {
-            let _ = std::env::set_current_dir(&job.root);
+        if !job.within.is_empty()
+            && let Err(error) = Self::placed(library)
+        {
+            return Verdict {
+                outcome: Outcome::Rejected(
+                    Trouble::Compiler,
+                    format!(
+                        "rusterpret: while the interface for programs is on, the analysis works in an empty folder of the cache, so that the compiler finds no file by a relative path. That folder cannot be used: {error}\n"
+                    ),
+                ),
+                retire: false,
+                sources: Vec::new(),
+                notices: Notices::default(),
+            };
         }
         for local in &job.locals {
             match workbench.built(local, job, &noted) {
