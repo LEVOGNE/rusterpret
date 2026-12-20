@@ -1,0 +1,9 @@
+round	program	page	median ms	p95 ms	highest ms	load
+1	base	small	9.202	13.329	15.595	0.12
+1	base	large	13.673	19.456	20.106	0.14
+1	early	small	8.160	11.098	11.468	0.23
+1	early	large	12.310	17.317	17.726	0.20
+2	early	small	8.197	11.167	12.932	0.17
+2	early	large	12.141	17.146	17.769	0.09
+2	base	small	9.076	12.942	19.637	0.01
+2	base	large	13.564	19.646	20.132	0.12

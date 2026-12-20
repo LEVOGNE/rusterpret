@@ -1,0 +1,78 @@
+--- lab/early/src/main.rs	2026-12-21 00:11:18.426890650 +0100
++++ lab/earlymark/src/main.rs	2026-12-21 00:23:03.297267545 +0100
+@@ -10814,9 +10814,14 @@
+         let mut workbench = Workbench::new(library);
+         let mut checked = Checked::default();
+         loop {
++            let idle = Instant::now();
+             let Ok(job) = Packet::receive::<Job>(io::stdin().lock()) else {
+                 return ExitCode::SUCCESS;
+             };
++            if let Ok(mut mark) = LAB.lock() {
++                *mark = Some(Instant::now());
++            }
++            eprintln!("LAB idle {}", idle.elapsed().as_micros());
+             turn += 1;
+             let mut stock = match shelf.remove(&job.path) {
+                 Some((_, stock)) => stock,
+@@ -10838,6 +10843,7 @@
+             if let Some(path) = oldest.filter(|_| shelf.len() > Stock::PAGES) {
+                 shelf.remove(&path);
+             }
++            lab("done");
+             if !answered && Packet::of(&verdict).send(io::stdout().lock()).is_err()
+                 || verdict.retire
+             {
+@@ -11074,7 +11080,9 @@
+             sources,
+             notices,
+         };
++        lab("lowered");
+         let _ = Packet::of(&verdict).send(io::stdout().lock());
++        lab("answered");
+         self.answered = true;
+         self.lowered = Some(Err(Vec::new()));
+     }
+@@ -11100,6 +11108,11 @@
+         }));
+     }
+ 
++    fn after_crate_root_parsing(&mut self, _compiler: &Compiler, _krate: &mut rustc_ast::Crate) -> Compilation {
++        lab("parsed");
++        Compilation::Continue
++    }
++
+     fn after_expansion<'tcx>(&mut self, _compiler: &Compiler, tcx: TyCtxt<'tcx>) -> Compilation {
+         self.asked = Environment::strayed(tcx, &self.environment, &[]);
+         match self.asked {
+@@ -23018,3 +23031,30 @@
+ fn main() -> ExitCode {
+     Cli::run()
+ }
++
++static LAB: Mutex<Option<Instant>> = Mutex::new(None);
++
++fn lab(name: &str) {
++    if let Ok(mark) = LAB.lock()
++        && let Some(began) = *mark
++    {
++        let cpu = fs::read_to_string("/proc/thread-self/stat")
++            .ok()
++            .and_then(|stat| stat.rsplit(')').next().and_then(|rest| rest.split_whitespace().nth(36).map(String::from)))
++            .unwrap_or_default();
++        let sched = fs::read_to_string("/proc/thread-self/schedstat")
++            .unwrap_or_default()
++            .split_whitespace()
++            .take(2)
++            .collect::<Vec<_>>()
++            .join("/");
++        let faults = fs::read_to_string("/proc/self/stat")
++            .ok()
++            .and_then(|stat| stat.rsplit(')').next().and_then(|rest| rest.split_whitespace().nth(7).map(String::from)))
++            .unwrap_or_default();
++        let probe = vec![0u8; 256];
++        let freq = fs::read_to_string(format!("/sys/devices/system/cpu/cpu{cpu}/cpufreq/scaling_cur_freq")).unwrap_or_default();
++        eprintln!("LAB freq{name} {}", freq.trim().parse::<u64>().unwrap_or(0) / 1000);
++        eprintln!("LAB {name} {} cpu{cpu} s{sched} f{faults} a{:x}", began.elapsed().as_micros(), (probe.as_ptr() as usize) >> 26);
++    }
++}

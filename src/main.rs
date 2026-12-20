@@ -5989,6 +5989,7 @@ impl Stock {
             &mut seed,
             &mut Workbench::default(),
             &mut Checked::default(),
+            false,
         );
         let veil = std::mem::take(&mut seed.veil);
         if let (Some(file), Outcome::Ready(_)) = (&file, &verdict.outcome) {
@@ -10701,9 +10702,10 @@ struct Verdict {
     retire: bool,
     sources: Vec<Seen>,
     notices: Notices,
+    early: bool,
 }
 
-wire!(struct Verdict { outcome, retire, sources, notices });
+wire!(struct Verdict { outcome, retire, sources, notices, early });
 
 impl<T: Wire> Wire for Option<T> {
     fn put(&self, packet: &mut Packet) {
@@ -10728,6 +10730,7 @@ impl Gate {
     const SETTING: &'static str = "RUSTERPRET_GATE";
     const READS: &'static str = "RUSTERPRET_GATE_READS";
     const STARTS: &'static str = "RUSTERPRET_GATE_STARTS";
+    const ANSWERS: &'static str = "RUSTERPRET_GATE_ANSWERS";
     const FIXED: &'static str = "RUSTERPRET_GATE_FIXED";
     const NAMED: &'static str = "fixed";
 
@@ -10744,6 +10747,12 @@ impl Gate {
     fn start(path: &Path) {
         if std::env::var_os(Self::STARTS).is_some() {
             Self::pass("start", &path.display().to_string());
+        }
+    }
+
+    fn answered(path: &str) {
+        if std::env::var_os(Self::ANSWERS).is_some() {
+            Self::pass("answered", path);
         }
     }
 
@@ -10783,6 +10792,8 @@ struct Frontend {
     stock: Stock,
     environment: Vec<String>,
     asked: Option<String>,
+    early: Option<Vec<Seen>>,
+    answered: bool,
 }
 
 impl Frontend {
@@ -10824,7 +10835,14 @@ impl Frontend {
             if stock.sent != job.held {
                 stock.sent = 0;
             }
-            let verdict = Self::prepare(&job, library, &mut stock, &mut workbench, &mut checked);
+            let verdict = Self::prepare(
+                &job,
+                library,
+                &mut stock,
+                &mut workbench,
+                &mut checked,
+                true,
+            );
             shelf.insert(job.path.clone(), (turn, stock));
             let oldest = shelf
                 .iter()
@@ -10863,6 +10881,7 @@ impl Frontend {
         stock: &mut Stock,
         workbench: &mut Workbench,
         checked: &mut Checked,
+        early: bool,
     ) -> Verdict {
         let path = job.path.as_str();
         let noted: Arc<Mutex<Notices>> = Arc::default();
@@ -10881,6 +10900,7 @@ impl Frontend {
                 retire: false,
                 sources: Vec::new(),
                 notices: Notices::default(),
+                early: false,
             };
         }
         for local in &job.locals {
@@ -10904,6 +10924,7 @@ impl Frontend {
                         retire: unbuilt.retire,
                         sources: crafted,
                         notices,
+                        early: false,
                     };
                 }
             }
@@ -10935,6 +10956,8 @@ impl Frontend {
             checked: std::mem::take(checked),
             environment: job.environment.clone(),
             asked: None,
+            early: early.then(|| crafted.clone()),
+            answered: false,
         };
         let target = Library::target();
         let edition = format!("--edition={}", job.edition);
@@ -10970,17 +10993,19 @@ impl Frontend {
                 .unwrap_or_else(PoisonError::into_inner),
         );
         notices.placed(&job.root, !job.within.is_empty());
-        let refused = frontend.sources.refused();
-        if !refused.is_empty() {
-            let _ = write!(
-                report,
-                "\nrusterpret: while the interface for programs is on, the compiler sees only files that interface can read. It was not shown: {}\n",
-                refused.join(", ")
-            );
-        }
+        report.push_str(&Self::refusal(&frontend.sources));
         let retire = compiled.is_err();
         *stock = std::mem::take(&mut frontend.stock);
         *checked = std::mem::take(&mut frontend.checked);
+        if frontend.answered {
+            return Verdict {
+                outcome: Outcome::Rejected(Trouble::Compiler, report),
+                retire,
+                sources: Vec::new(),
+                notices: Notices::default(),
+                early: false,
+            };
+        }
         if frontend.asked.is_some() {
             notices = Notices::default();
         }
@@ -11021,7 +11046,59 @@ impl Frontend {
             retire,
             sources,
             notices,
+            early: false,
         }
+    }
+
+    fn refusal(sources: &Sources) -> String {
+        let refused = sources.refused();
+        if refused.is_empty() {
+            return String::new();
+        }
+        format!(
+            "\nrusterpret: while the interface for programs is on, the compiler sees only files that interface can read. It was not shown: {}\n",
+            refused.join(", ")
+        )
+    }
+
+    fn answer(&mut self, tcx: TyCtxt<'_>) {
+        if self.asked.is_some() || !matches!(self.lowered, Some(Ok(_))) {
+            return;
+        }
+        let Some(crafted) = self.early.take() else {
+            return;
+        };
+        let dcx = tcx.dcx();
+        if dcx.emit_stashed_diagnostics().is_some() || dcx.has_errors_or_delayed_bugs().is_some() {
+            return;
+        }
+        let Some(Ok(program)) = self.lowered.take() else {
+            return;
+        };
+        dcx.print_error_count();
+        let report = format!(
+            "{}{}",
+            self.diagnostics.take(),
+            Self::refusal(&self.sources)
+        );
+        if !report.is_empty() {
+            eprint!("{report}");
+        }
+        let mut notices =
+            std::mem::take(&mut *self.noted.lock().unwrap_or_else(PoisonError::into_inner));
+        notices.placed(&self.root, !self.within.is_empty());
+        let mut sources = self.sources.take();
+        sources.extend(crafted);
+        let verdict = Verdict {
+            outcome: Outcome::Ready(Box::new(program)),
+            retire: false,
+            sources,
+            notices,
+            early: true,
+        };
+        let _ = Packet::of(&verdict).send(io::stdout().lock());
+        self.answered = true;
+        Gate::answered(&self.path);
     }
 
     fn unsupported(path: &str, findings: &[Finding]) -> String {
@@ -11076,6 +11153,7 @@ impl Callbacks for Frontend {
             return Compilation::Stop;
         }
         self.lowered = Some(Lowering::program(tcx, &mut self.stock, &mut self.checked));
+        self.answer(tcx);
         Compilation::Stop
     }
 }
@@ -12291,6 +12369,7 @@ struct Worker {
     serial: u64,
     bench: PathBuf,
     given: Vec<String>,
+    closing: bool,
 }
 
 impl Worker {
@@ -12310,7 +12389,13 @@ impl Worker {
         let mut command = Command::new(std::env::current_exe()?);
         if bare {
             command.env_clear();
-            for kept in ["RUSTERPRET_TARGET", Gate::SETTING, Gate::READS, Gate::FIXED] {
+            for kept in [
+                "RUSTERPRET_TARGET",
+                Gate::SETTING,
+                Gate::READS,
+                Gate::FIXED,
+                Gate::ANSWERS,
+            ] {
                 if let Some(value) = std::env::var_os(kept) {
                     command.env(kept, value);
                 }
@@ -12334,6 +12419,7 @@ impl Worker {
                 serial,
                 bench,
                 given: given.to_vec(),
+                closing: false,
             }),
             _ => Err(io::Error::other("the analysis process has no pipes")),
         }
@@ -12344,12 +12430,21 @@ impl Worker {
     }
 
     fn analyse(&mut self, job: &Job, patience: Duration) -> io::Result<Verdict> {
+        self.exchange(Some(job), patience)
+    }
+
+    fn settle(&mut self, patience: Duration) -> io::Result<Verdict> {
+        self.closing = false;
+        self.exchange(None, patience)
+    }
+
+    fn exchange(&mut self, job: Option<&Job>, patience: Duration) -> io::Result<Verdict> {
         let (child, input, output) = (&mut self.child, &mut self.input, &mut self.output);
         thread::scope(|scope| {
             let (done, finished) = mpsc::channel();
             let exchange = thread::Builder::new().spawn_scoped(scope, move || {
-                let answer = Packet::of(job)
-                    .send(input)
+                let answer = job
+                    .map_or(Ok(()), |job| Packet::of(job).send(input))
                     .and_then(|()| Packet::read(output));
                 let _ = done.send(());
                 answer
@@ -12487,7 +12582,7 @@ impl Workers {
                 pool.idle.swap(position, last);
             }
             while let Some(mut worker) = pool.idle.pop() {
-                if worker.alive() && worker.given == given {
+                if (worker.closing || worker.alive()) && worker.given == given {
                     return Ok(Some(worker));
                 }
                 worker.end();
@@ -12554,13 +12649,29 @@ impl Workers {
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .keeper(&job.path);
-        let mut worker = match self.take(deadline, keeper, &job.environment) {
-            Ok(Some(worker)) => worker,
-            Ok(None) => return unserved(&job.path),
-            Err(error) => {
-                return failed(format!(
-                    "rusterpret: the analysis process cannot be started: {error}"
-                ));
+        let mut worker = loop {
+            let mut worker = match self.take(deadline, keeper, &job.environment) {
+                Ok(Some(worker)) => worker,
+                Ok(None) => return unserved(&job.path),
+                Err(error) => {
+                    return failed(format!(
+                        "rusterpret: the analysis process cannot be started: {error}"
+                    ));
+                }
+            };
+            if !worker.closing {
+                break worker;
+            }
+            let left = deadline.saturating_duration_since(Instant::now());
+            match worker.settle(left) {
+                Ok(closing) if !closing.retire => break worker,
+                _ => {
+                    let end = worker.end();
+                    self.lose();
+                    eprintln!(
+                        "rusterpret: the analysis process ended after its last answer ({end}). A new analysis process serves the next request."
+                    );
+                }
             }
         };
         let held = self
@@ -12587,6 +12698,7 @@ impl Workers {
                 (outcome, verdict.sources, verdict.notices)
             }
             Ok(verdict) => {
+                worker.closing = verdict.early;
                 self.give(worker);
                 let outcome = self.received(&job.path, serial, held, verdict.outcome);
                 (outcome, verdict.sources, verdict.notices)

@@ -433,6 +433,20 @@ impl Live {
         Self::launch(command, directory, site.join("index.rs"))
     }
 
+    fn together(name: &str, files: &[(&str, &str)]) -> Live {
+        let directory = Self::directory(name);
+        let site = directory.join("site");
+        for (path, content) in files {
+            Self::put(&site.join(path), content.as_bytes());
+        }
+        let mut command = Self::server();
+        command
+            .current_dir(&site)
+            .args(["--port", "0"])
+            .env("RUSTERPRET_TETHER", "1");
+        Self::joined(command, directory, site.join("index.rs"))
+    }
+
     fn interface(name: &str, files: &[(&str, &str)]) -> Live {
         let directory = Self::directory(name);
         let site = directory.join("site");
@@ -499,11 +513,27 @@ impl Live {
     }
 
     fn behind(name: &str, files: &[(&str, &str)], gate: &Gate, options: &[&str]) -> Live {
-        Self::watched(name, files, gate, options, false)
+        Self::watched(name, files, gate, options, &[])
     }
 
     fn reading(name: &str, files: &[(&str, &str)], gate: &Gate) -> Live {
-        Self::watched(name, files, gate, &["--port", "0", "--api"], true)
+        Self::watched(
+            name,
+            files,
+            gate,
+            &["--port", "0", "--api"],
+            &["RUSTERPRET_GATE_READS"],
+        )
+    }
+
+    fn answering(name: &str, files: &[(&str, &str)], gate: &Gate) -> Live {
+        Self::watched(
+            name,
+            files,
+            gate,
+            &["--port", "0"],
+            &["RUSTERPRET_GATE_ANSWERS"],
+        )
     }
 
     fn watched(
@@ -511,7 +541,7 @@ impl Live {
         files: &[(&str, &str)],
         gate: &Gate,
         options: &[&str],
-        reads: bool,
+        switches: &[&str],
     ) -> Live {
         let directory = Self::directory(name);
         let site = directory.join("site");
@@ -524,8 +554,8 @@ impl Live {
             .args(options)
             .env("RUSTERPRET_GATE", &gate.address)
             .env("RUSTERPRET_TOKEN", Self::TOKEN);
-        if reads {
-            command.env("RUSTERPRET_GATE_READS", "1");
+        for switch in switches {
+            command.env(switch, "1");
         }
         Self::launch(command, directory, site.join("index.rs"))
     }
@@ -704,6 +734,38 @@ impl Live {
     }
 
     fn attach(mut command: Command, directory: PathBuf, file: PathBuf) -> Live {
+        Self::marked(&mut command);
+        let mut child = command
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .expect("rusterpret must start");
+        let errors = Said::of(child.stderr.take().expect("piped stderr"));
+        let output = Box::new(child.stdout.take().expect("piped stdout"));
+        Self::opened(child, output, errors, directory, file)
+    }
+
+    fn joined(mut command: Command, directory: PathBuf, file: PathBuf) -> Live {
+        Self::marked(&mut command);
+        let (reader, writer) = std::io::pipe().expect("a pipe for the output");
+        let child = command
+            .stdin(Stdio::piped())
+            .stdout(writer.try_clone().expect("a second end of the pipe"))
+            .stderr(writer)
+            .spawn()
+            .expect("rusterpret must start");
+        drop(command);
+        Self::opened(
+            child,
+            Box::new(reader),
+            Said::of(std::io::empty()),
+            directory,
+            file,
+        )
+    }
+
+    fn marked(command: &mut Command) {
         if !command
             .get_envs()
             .any(|(name, _)| name == "RUSTERPRET_CACHE")
@@ -716,14 +778,16 @@ impl Live {
         if !decided {
             command.env(Self::MARK, "1");
         }
-        let mut child = command
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()
-            .expect("rusterpret must start");
-        let errors = Said::of(child.stderr.take().expect("piped stderr"));
-        let mut output = BufReader::new(child.stdout.take().expect("piped stdout"));
+    }
+
+    fn opened(
+        mut child: Child,
+        output: Box<dyn Read + Send>,
+        errors: Said,
+        directory: PathBuf,
+        file: PathBuf,
+    ) -> Live {
+        let mut output = BufReader::new(output);
         let mut address = String::new();
         let mut started = Vec::new();
         while address.is_empty() {
@@ -14702,6 +14766,98 @@ fn the_text_of_a_diagnostic_and_of_a_warning_stays_the_text_of_0_1_15() {
     assert_eq!(ran.get("body").text(), Warned::BROKEN_TEXT);
     let printed = format!("{}\n{}", live.told(), live.errors.shown());
     assert!(printed.contains(Warned::WARNED_TEXT), "{printed}");
+}
+
+#[test]
+fn the_output_of_the_server_keeps_the_text_and_order_of_0_1_26_when_the_analysis_answers_before_its_end()
+ {
+    let plain = "pub fn run(x: i32) -> i32 {\n    x + 1\n}\n";
+    let live = Live::together(
+        "answered-order",
+        &[("index.rs", Warned::FIRST), ("plain.rs", plain)],
+    );
+    let started = live.told().lines().count();
+    let asked = [
+        ("/?x=3", (200, "6", "1", "fresh")),
+        ("/plain?x=3", (200, "4", "1", "fresh")),
+    ];
+    for (target, expected) in asked {
+        assert_eq!(Live::state(&live.get(target)), expected, "{target}");
+    }
+    live.write(&Warned::FIRST.replace("x * 2", "x * 3"));
+    assert_eq!(Live::state(&live.get("/?x=3")), (200, "9", "2", "fresh"));
+    assert_eq!(
+        Live::state(&live.get("/plain?x=4")),
+        (200, "5", "1", "reused")
+    );
+    let told = live.told();
+    let shown: Vec<String> = told
+        .lines()
+        .skip(started)
+        .map(|line| match line.split_once(" X-Rusterpret-Steps=") {
+            Some((head, rest)) => {
+                format!("{head} {}", rest.split_once(' ').map_or("", |cut| cut.1))
+            }
+            None if line.starts_with("prepared ") => {
+                line.split_once(" in ").map_or(line, |cut| cut.0).to_owned()
+            }
+            None => line.to_owned(),
+        })
+        .collect();
+    let warned: Vec<String> = Warned::WARNED_TEXT
+        .lines()
+        .chain([""])
+        .map(str::to_owned)
+        .collect();
+    let mut expected = warned.clone();
+    expected.extend(
+        [
+            "prepared index.rs version 1",
+            "GET /?x=3 -> 200 OK X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh",
+            "prepared plain.rs version 1",
+            "GET /plain?x=3 -> 200 OK X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh",
+        ]
+        .map(String::from),
+    );
+    expected.extend(warned);
+    expected.extend(
+        [
+            "prepared index.rs version 2",
+            "GET /?x=3 -> 200 OK X-Rusterpret-Version=2 X-Rusterpret-Prepared=fresh",
+            "GET /plain?x=4 -> 200 OK X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused",
+        ]
+        .map(String::from),
+    );
+    assert_eq!(shown, expected, "the whole output:\n{told}");
+}
+
+#[test]
+fn an_analysis_process_that_ends_after_its_answer_leaves_the_next_request_to_a_new_one() {
+    for word in ["abort", "panic"] {
+        let gate = Gate::open();
+        let live = Live::answering(
+            &format!("answered-{word}"),
+            &[("index.rs", "pub fn run(x: i32) -> i32 {\n    x * 2\n}\n")],
+            &gate,
+        );
+        thread::scope(|scope| {
+            let first = scope.spawn(|| live.run(3));
+            gate.next("index.rs").release();
+            let held = gate.next("answered index.rs");
+            let reply = first.join().expect("the first request");
+            assert_eq!(Live::state(&reply), (200, "6", "1", "fresh"), "{word}");
+            held.answer(word);
+        });
+        live.write("pub fn run(x: i32) -> i32 {\n    x * 5\n}\n");
+        let second = gate.waved(|| live.run(3));
+        assert_eq!(Live::state(&second), (200, "15", "2", "fresh"), "{word}");
+        let errors = live.errors.shown();
+        assert!(
+            errors.contains("rusterpret: the analysis process ended after its last answer ("),
+            "{word}: {errors}"
+        );
+        assert!(!errors.contains("while analysing"), "{word}: {errors}");
+    }
 }
 
 #[test]
