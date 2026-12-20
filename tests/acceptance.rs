@@ -29152,6 +29152,14 @@ fn behind_the_interface_a_placeholder_in_a_path_of_the_page_reaches_only_the_fol
         "by its real path the page takes in no file of a crate: {body}"
     );
     assert_eq!(
+        asked(
+            "/no-such-folder/<outside>/strsim-0.11.1/Cargo.toml",
+            "../Cargo.toml"
+        ),
+        (200, format!("1 {own} {used}")),
+        "the placeholder counts wherever it stands in a path, because the compiler puts a folder before it"
+    );
+    assert_eq!(
         asked("Cargo.toml", "<outside>/strsim-0.11.1/Cargo.toml"),
         (200, format!("1 {used} {whole}")),
         "a file below the served folder reaches the crate behind the placeholder as the page does"
