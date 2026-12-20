@@ -28929,8 +28929,8 @@ fn behind_the_interface_a_crate_of_a_source_outside_the_cargo_home_is_named_by_i
 }
 
 #[test]
-fn behind_the_interface_a_crate_that_includes_a_file_by_the_path_of_its_manifest_does_not_compile()
-{
+fn behind_the_interface_a_crate_that_includes_a_file_by_the_path_of_its_manifest_answers_as_cargo_run()
+ {
     let project = Project::lay(
         "crate-carried",
         &[
@@ -28957,26 +28957,9 @@ fn behind_the_interface_a_crate_that_includes_a_file_by_the_path_of_its_manifest
     let live = project.serve(&["--api"], &Project::TOKEN);
     let reply = live.get("/");
     assert_eq!(
-        (reply.status, reply.header("x-rusterpret-error")),
-        (500, "diagnostic"),
-        "{}",
-        reply.body
-    );
-    assert!(
-        reply.body.contains("cargo check ended with"),
-        "{}",
-        reply.body
-    );
-    let file = reply
-        .body
-        .split_whitespace()
-        .find_map(|word| word.strip_prefix("<cache>/"))
-        .expect("the file with the message of cargo");
-    let message =
-        fs::read_to_string(Path::new(Live::CACHE).join(file)).expect("the message of cargo");
-    assert!(
-        message.contains("<outside>/rusterpret-test-carried-0.1.0/carried.txt"),
-        "the compiler looks for the file below the placeholder: {message}"
+        (reply.status, reply.body.as_str()),
+        (200, "carried by the crate\n"),
+        "behind the interface the compiler finds the file behind the placeholder of the manifest"
     );
 }
 
@@ -29782,4 +29765,243 @@ fn behind_the_interface_a_local_library_shows_no_line_of_a_file_the_loader_did_n
         assert!(body.contains(Unread::OUTSIDE), "{case}: {body}");
     }
     assert!(!live.told().contains(Unread::WORD), "{}", live.told());
+}
+
+struct Enclosed;
+
+impl Enclosed {
+    const WORD: &'static str = "enclosed-secret-0815";
+    const MANIFEST: &'static str = "[package]\nname = \"enclosed-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nreader = \"=0.1.0\"\n";
+    const PAGE: &'static str = "pub fn run() -> String {\n    reader::got().to_owned()\n}\n";
+    const MAIN: &'static str = "fn main() {\n    print!(\"{}\", enclosed_page::run());\n}\n";
+
+    fn laid(name: &str, library: &str) -> Project {
+        let project = Project::lay(
+            name,
+            &[
+                ("Cargo.toml", Self::MANIFEST),
+                ("index.rs", Self::PAGE),
+                ("src/main.rs", Self::MAIN),
+            ],
+        );
+        let vendor = project.home.join(Mistaken::VENDOR);
+        let crates = [
+            ("reader", library),
+            (
+                "neighbour",
+                "pub const WORD: &str = \"enclosed-secret-0815\";\n",
+            ),
+        ];
+        for (package, source) in crates {
+            let folder = vendor.join(format!("{package}-0.1.0"));
+            Live::put(
+                &folder.join("Cargo.toml"),
+                format!(
+                    "[package]\nname = \"{package}\"\nversion = \"0.1.0\"\nedition = \"2024\"\n"
+                )
+                .as_bytes(),
+            );
+            Live::put(&folder.join("src/lib.rs"), source.as_bytes());
+            Live::put(&folder.join("data.txt"), b"carried by the crate");
+            Live::put(
+                &folder.join(".cargo-checksum.json"),
+                b"{\"files\":{},\"package\":null}",
+            );
+        }
+        Live::put(
+            &project.home.join("config.toml"),
+            format!(
+                "[source.crates-io]\nreplace-with = \"vendored\"\n\n[source.vendored]\ndirectory = {vendor:?}\n"
+            )
+            .as_bytes(),
+        );
+        project.locked();
+        project
+    }
+
+    fn whole(live: &Live) -> String {
+        let page = live.get("/");
+        let described = live.api("describe", "{\"page\":\"/\"}");
+        let ran = live.api("run", "{\"page\":\"/\"}");
+        let log = Unread::undated(&live.api("log", "{}").body);
+        format!(
+            "{} {} {}\n{}\n{}\n{}",
+            page.status,
+            page.header("x-rusterpret-error"),
+            page.body,
+            Unread::undated(&described.body),
+            Unread::undated(&ran.body),
+            log
+        )
+    }
+}
+
+#[test]
+#[cfg_attr(
+    not(target_os = "linux"),
+    ignore = "tries the border of the served folder or of a session on purpose, with a path, a link or a pipe outside it: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it"
+)]
+fn behind_the_interface_a_crate_is_compiled_from_the_files_of_its_folder_alone() {
+    let refused = [
+        (
+            "the command line of the compiler",
+            "include_str!(\"/proc/self/cmdline\")",
+        ),
+        (
+            "the environment of the compiler",
+            "include_str!(\"/proc/self/environ\")",
+        ),
+        (
+            "the environment of the process above",
+            "include_str!(\"/proc/thread-self/../../self/environ\")",
+        ),
+        (
+            "a file of the cargo home",
+            "include_str!(\"../../../credentials.toml\")",
+        ),
+        ("a file of the machine", "include_str!(\"/etc/hostname\")"),
+        (
+            "a crate that is no dependency",
+            "include_str!(\"../../neighbour-0.1.0/src/lib.rs\")",
+        ),
+        (
+            "a file of the cargo home behind the placeholder",
+            "include_str!(concat!(env!(\"CARGO_MANIFEST_DIR\"), \"/../../credentials.toml\"))",
+        ),
+        (
+            "the neighbour behind the placeholder",
+            "include_str!(concat!(env!(\"CARGO_MANIFEST_DIR\"), \"/../neighbour-0.1.0/data.txt\"))",
+        ),
+        (
+            "a link in the crate that leads out",
+            "include_str!(\"../leads-out.txt\")",
+        ),
+        (
+            "a file that is no text, by the parser",
+            "{ include!(\"../../../credentials.bin\"); \"\" }",
+        ),
+    ];
+    for (index, (case, call)) in refused.iter().enumerate() {
+        let library = format!("pub fn got() -> &'static str {{\n    {call}\n}}\n");
+        let mut answers = Vec::new();
+        for present in [false, true] {
+            let project =
+                Enclosed::laid(&format!("enclosed-{index}-{}", u8::from(present)), &library);
+            let crate_folder = project.home.join(Mistaken::VENDOR).join("reader-0.1.0");
+            if present {
+                Live::put(
+                    &project.home.join("credentials.toml"),
+                    Enclosed::WORD.as_bytes(),
+                );
+                Live::put(
+                    &project.home.join("credentials.bin"),
+                    b"const A: u8 = 1; // enclosed-secret-0815 \xff rest\n",
+                );
+                std::os::unix::fs::symlink(
+                    project.home.join("credentials.toml"),
+                    crate_folder.join("leads-out.txt"),
+                )
+                .expect("link");
+            }
+            let live = project.serve(
+                &["--api"],
+                &[
+                    ("RUSTERPRET_TOKEN", Live::TOKEN),
+                    ("ENCLOSED_SECRET", Enclosed::WORD),
+                ],
+            );
+            let answer = Enclosed::whole(&live);
+            assert!(
+                answer.starts_with("500 diagnostic") && answer.contains("cargo check ended with"),
+                "{case}: {answer}"
+            );
+            for hidden in [
+                Enclosed::WORD,
+                "towerserver",
+                "--crate-name",
+                "RUSTERPRET_TOKEN=",
+            ] {
+                assert!(!answer.contains(hidden), "{case}: {hidden} in {answer}");
+            }
+            assert!(
+                !live.told().contains(Enclosed::WORD),
+                "{case}: {}",
+                live.told()
+            );
+            let folder = answer
+                .split("/crates/")
+                .nth(1)
+                .and_then(|rest| rest.split('/').next())
+                .unwrap_or_default()
+                .to_owned();
+            answers.push(
+                answer
+                    .replace(&project.directory.display().to_string(), "<project>")
+                    .replace(&live.address, "<address>")
+                    .replace(&folder, "<folder>"),
+            );
+        }
+        if !call.contains("/proc/") && !call.contains("/etc/") {
+            let apart = answers[0]
+                .bytes()
+                .zip(answers[1].bytes())
+                .position(|(one, other)| one != other)
+                .unwrap_or(answers[0].len().min(answers[1].len()));
+            let cut = |text: &str| {
+                let from = text.floor_char_boundary(apart.saturating_sub(60));
+                let to = text.floor_char_boundary((apart + 100).min(text.len()));
+                text[from..to].to_owned()
+            };
+            assert!(
+                answers[0] == answers[1],
+                "{case}: the answer tells whether the file is there: {} | {}",
+                cut(&answers[0]),
+                cut(&answers[1])
+            );
+        }
+    }
+}
+
+#[test]
+fn behind_the_interface_a_crate_reads_the_files_of_its_own_folder_as_with_cargo() {
+    let accepted = [
+        ("a file beside its source", "include_str!(\"../data.txt\")"),
+        (
+            "a file by the path of its manifest",
+            "include_str!(concat!(env!(\"CARGO_MANIFEST_DIR\"), \"/data.txt\"))",
+        ),
+        (
+            "a file by the path of its manifest and back through its source",
+            "include_str!(concat!(env!(\"CARGO_MANIFEST_DIR\"), \"/src/../data.txt\"))",
+        ),
+    ];
+    for (index, (case, call)) in accepted.iter().enumerate() {
+        let library = format!("pub fn got() -> &'static str {{\n    {call}\n}}\n");
+        for (mode, options) in [&["--api"][..], &[][..]].into_iter().enumerate() {
+            let project = Enclosed::laid(&format!("enclosed-own-{index}-{mode}"), &library);
+            assert_eq!(project.native(), "carried by the crate", "{case}");
+            let live = project.serve(options, &Project::TOKEN);
+            let reply = live.get("/");
+            assert_eq!(
+                (reply.status, reply.body.as_str()),
+                (200, "carried by the crate"),
+                "{case} with {options:?}"
+            );
+        }
+    }
+    let library =
+        "pub fn got() -> &'static str {\n    include_str!(\"../../../credentials.toml\")\n}\n";
+    let project = Enclosed::laid("enclosed-plain", library);
+    Live::put(
+        &project.home.join("credentials.toml"),
+        Enclosed::WORD.as_bytes(),
+    );
+    assert_eq!(project.native(), Enclosed::WORD);
+    let plain = project.serve(&[], &[]);
+    let reply = plain.get("/");
+    assert_eq!(
+        (reply.status, reply.body.as_str()),
+        (200, Enclosed::WORD),
+        "without the interface a crate is compiled as cargo compiles it"
+    );
 }

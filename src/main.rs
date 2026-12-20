@@ -10528,9 +10528,13 @@ impl Snapshot {
     }
 
     fn unveiled(&self, path: &Path) -> Option<PathBuf> {
-        self.veiled
-            .iter()
-            .find_map(|(shown, folder)| Some(folder.join(path.strip_prefix(shown).ok()?)))
+        let parts: Vec<std::path::Component<'_>> = path.components().collect();
+        (0..parts.len()).find_map(|from| {
+            let rest: PathBuf = parts[from..].iter().collect();
+            self.veiled
+                .iter()
+                .find_map(|(shown, folder)| Some(folder.join(rest.strip_prefix(shown).ok()?)))
+        })
     }
 }
 
@@ -12122,17 +12126,126 @@ impl Shim {
                 arguments.push(String::from("--cap-lints=allow"));
             }
         }
-        let mut command = Command::new(&rustc);
+        let enclosed = self.bare && !member && !asking;
+        let mut command = match (enclosed, std::env::current_exe()) {
+            (false, _) => Command::new(&rustc),
+            (true, Ok(own)) => {
+                let mut command = Command::new(own);
+                command
+                    .arg(Enclosed::FLAG)
+                    .arg(std::env::var_os(Taken::PLACED).unwrap_or_default())
+                    .arg(std::env::var_os(Self::HOMES).unwrap_or_default())
+                    .arg(&rustc);
+                command
+            }
+            (true, Err(_)) => return self.refuse("a compiler of its own that cannot be found"),
+        };
         command.args(&arguments);
         if !values("--target").is_empty() {
             command.args(Self::OURS).arg("--sysroot").arg(&self.library);
         }
-        if self.bare && !member && !asking && self.veil(&mut command).is_none() {
-            return self.refuse("a folder of a package that is not UTF-8");
+        if enclosed {
+            if self.veil(&mut command).is_none() {
+                return self.refuse("a folder of a package that is not UTF-8");
+            }
+            command.env(Enclosed::QUIET.0, Enclosed::QUIET.1);
         }
         let error = command.exec();
         eprintln!("rusterpret: the compiler could not be started: {error}");
         ExitCode::from(1)
+    }
+}
+
+struct Enclosed {
+    folder: String,
+    homes: Vec<String>,
+    root: String,
+}
+
+impl Enclosed {
+    const FLAG: &'static str = "--enclosed";
+    const QUIET: (&'static str, &'static str) = ("RUSTC_ICE", "0");
+    const PLACES: [&'static str; 5] = ["--out-dir", "-o", "-L", "--extern", "--emit"];
+
+    fn apart(arguments: &[String]) -> Option<String> {
+        let (settings, inputs) = Setting::read(arguments).ok()?;
+        let fixed = |text: &str| Path::new(text).is_absolute();
+        let named = |setting: &Setting| {
+            let value = setting.value.as_deref().unwrap_or_default();
+            match setting.name.as_str() {
+                "--codegen" if setting.key() == "incremental" => {
+                    value.split_once('=').is_none_or(|(_, path)| fixed(path))
+                }
+                name if Self::PLACES.contains(&name) => value
+                    .split(',')
+                    .all(|part| part.split_once('=').is_none_or(|(_, path)| fixed(path))),
+                _ => true,
+            }
+        };
+        let plain = |setting: &&Setting| matches!(setting.name.as_str(), "--out-dir" | "-o");
+        let whole = settings
+            .iter()
+            .filter(plain)
+            .all(|setting| fixed(setting.value.as_deref().unwrap_or_default()));
+        let steady = inputs.iter().all(|index| fixed(&arguments[*index]))
+            && settings.iter().all(named)
+            && whole;
+        let library = settings
+            .iter()
+            .rev()
+            .find(|setting| setting.name == "--sysroot")
+            .and_then(|setting| setting.value.clone())?;
+        steady.then_some(library)
+    }
+
+    fn work(given: &[String]) -> ExitCode {
+        let [folder, homes, arguments @ ..] = given else {
+            return ExitCode::from(2);
+        };
+        let mut homes: Vec<String> = std::env::split_paths(homes)
+            .filter_map(|home| home.to_str().map(str::to_owned))
+            .collect();
+        homes.sort_by_key(String::len);
+        homes.dedup();
+        let Ok(root) = std::env::current_dir() else {
+            return ExitCode::from(2);
+        };
+        if let Some(library) = Self::apart(arguments.get(1..).unwrap_or_default())
+            && let Err(error) = Frontend::placed(&library)
+        {
+            eprintln!(
+                "rusterpret: while the interface for programs is on, a crate is compiled in an empty folder of the cache, so that the compiler finds no file by a relative path. That folder cannot be used: {error}"
+            );
+            return ExitCode::from(1);
+        }
+        let mut enclosed = Enclosed {
+            folder: folder.clone(),
+            homes,
+            root: root.display().to_string(),
+        };
+        rustc_driver::catch_with_exit_code(|| {
+            rustc_driver::compiler_entrypoint(arguments, &mut enclosed)
+        })
+    }
+}
+
+impl Callbacks for Enclosed {
+    fn after_expansion<'tcx>(&mut self, _compiler: &Compiler, tcx: TyCtxt<'tcx>) -> Compilation {
+        let _ = tcx.resolver_for_lowering();
+        tcx.sess
+            .env_depinfo
+            .borrow_mut()
+            .retain(|(name, value)| value.is_some() || Shim::spoken(name.as_str()));
+        Compilation::Continue
+    }
+
+    fn config(&mut self, config: &mut Config) {
+        config.file_loader = Some(Box::new(Snapshot::new(
+            (PathBuf::new(), String::new()),
+            (&self.root, &self.folder),
+            (std::slice::from_ref(&self.folder), &self.homes),
+            Sources::default(),
+        )));
     }
 }
 
@@ -22724,6 +22837,9 @@ impl Cli {
         }
         if arguments == [Craft::FLAG] {
             return Craft::work();
+        }
+        if arguments.first().map(String::as_str) == Some(Enclosed::FLAG) {
+            return Enclosed::work(&arguments[1..]);
         }
         match arguments.as_slice() {
             [flag, library] if flag == Worker::FLAG => return Frontend::work(library, None),
