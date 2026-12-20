@@ -1,0 +1,17 @@
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/8840d1c93925448daa1f47b25033fe67/c1/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/8840d1c93925448daa1f47b25033fe67/c1/site in 211 ms (ready: atk-cmdline 0.1.0, atk-cwd 0.1.0, atk-environ 0.1.0, atk-host 0.1.0, atk-status 0.1.0)
+rusterpret 0.1.23 serving /srv/az5-runner/.az5-runner/tmp/8840d1c93925448daa1f47b25033fe67/c1/site
+http://127.0.0.1:24641/
+api http://127.0.0.1:24641/.rusterpret/api and mcp http://127.0.0.1:24641/.rusterpret/mcp, token from RUSTERPRET_TOKEN
+prepared index.rs version 1 in 621 ms (ready, 973 library functions kept, 33 translated, 1006 sent)
+POST /.rusterpret/api/describe -> 200 OK
+POST /.rusterpret/api/log -> 200 OK
+POST /.rusterpret/api/status -> 404 Not Found
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/8840d1c93925448daa1f47b25033fe67/c1/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/8840d1c93925448daa1f47b25033fe67/c1/site in 151 ms (ready: atk-cmdline 0.1.0, atk-cred 0.1.0, atk-cwd 0.1.0, atk-environ 0.1.0, atk-host 0.1.0, atk-pid 0.1.0, atk-status 0.1.0)
+prepared index.rs version 2 in 33 ms (ready, 1006 library functions kept, 35 translated, 35 sent)
+GET /?x=1 -> 200 OK X-Rusterpret-Steps=70090 X-Rusterpret-Version=2 X-Rusterpret-Prepared=fresh
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=2 -> 200 OK X-Rusterpret-Steps=557 X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK

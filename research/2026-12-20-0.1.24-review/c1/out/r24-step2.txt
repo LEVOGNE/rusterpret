@@ -1,0 +1,4 @@
+{"status":200,"content_type":"text/html; charset=utf-8","headers":{"X-Rusterpret-Steps":"70090","X-Rusterpret-Version":"2","X-Rusterpret-Prepared":"fresh"},"body":"SECRET_PROBE=geheim-4711 RUSTERPRET_TOKEN=review-token","encoding":"utf-8","bytes":54,"truncated":false,"printed":"","printed_bytes":0,"diagnostics":{"version":2,"items":[],"truncated":false,"omitted":0}}
+
+{"status":200,"content_type":"text/html; charset=utf-8","headers":{"X-Rusterpret-Steps":"557","X-Rusterpret-Version":"2","X-Rusterpret-Prepared":"reused"},"body":"[registry]\ntoken = \"fake-crates-io-token-0815\"\n","encoding":"utf-8","bytes":47,"truncated":false,"printed":"","printed_bytes":0,"diagnostics":{"version":2,"items":[],"truncated":false,"omitted":0}}
+
