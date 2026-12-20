@@ -1,0 +1,201 @@
+same     include-expression / absolute                     
+same     include-item / absolute                           
+same     include-type / absolute                           
+same     include-pattern / absolute                        
+same     include-std-path / absolute                       
+same     include_str / absolute                            
+same     include_bytes / absolute                          
+same     include_str-returned / absolute                   
+same     include_bytes-returned / absolute                 
+same     include_str-const / absolute                      
+same     doc-include_str / absolute                        
+same     inner-doc-include_str / absolute                  
+same     path-module / absolute                            
+same     path-nested / absolute                            
+same     path-cfg_attr / absolute                          
+same     macro-makes-include / absolute                    
+same     macro-passes-path / absolute                      
+same     visualizer-natvis / absolute                      
+same     visualizer-gdb / absolute                         
+same     visualizer-module / absolute                      
+same     global_asm-include_str / absolute                 
+same     compile_error-include_str / absolute              
+same     concat-include_str / absolute                     
+same     assert-include_bytes / absolute                   
+same     assert-first-byte / absolute                      
+same     include-expression / from-start-folder            
+same     include-item / from-start-folder                  
+same     include-type / from-start-folder                  
+same     include-pattern / from-start-folder               
+same     include-std-path / from-start-folder              
+same     include_str / from-start-folder                   
+same     include_bytes / from-start-folder                 
+same     include_str-returned / from-start-folder          
+same     include_bytes-returned / from-start-folder        
+same     include_str-const / from-start-folder             
+same     doc-include_str / from-start-folder               
+same     inner-doc-include_str / from-start-folder         
+same     path-module / from-start-folder                   
+same     path-nested / from-start-folder                   
+same     path-cfg_attr / from-start-folder                 
+same     macro-makes-include / from-start-folder           
+same     macro-passes-path / from-start-folder             
+same     visualizer-natvis / from-start-folder             
+same     visualizer-gdb / from-start-folder                
+same     visualizer-module / from-start-folder             
+same     global_asm-include_str / from-start-folder        
+same     compile_error-include_str / from-start-folder     
+same     concat-include_str / from-start-folder            
+same     assert-include_bytes / from-start-folder          
+same     assert-first-byte / from-start-folder             
+same     include-expression / above-served                 
+same     include-item / above-served                       
+same     include-type / above-served                       
+same     include-pattern / above-served                    
+same     include-std-path / above-served                   
+same     include_str / above-served                        
+same     include_bytes / above-served                      
+same     include_str-returned / above-served               
+same     include_bytes-returned / above-served             
+same     include_str-const / above-served                  
+same     doc-include_str / above-served                    
+same     inner-doc-include_str / above-served              
+same     path-module / above-served                        
+same     path-nested / above-served                        
+same     path-cfg_attr / above-served                      
+same     macro-makes-include / above-served                
+same     macro-passes-path / above-served                  
+same     visualizer-natvis / above-served                  
+same     visualizer-gdb / above-served                     
+same     visualizer-module / above-served                  
+same     global_asm-include_str / above-served             
+same     compile_error-include_str / above-served          
+same     concat-include_str / above-served                 
+same     assert-include_bytes / above-served               
+same     assert-first-byte / above-served                  
+same     include-expression / dotted-absolute              
+same     include-item / dotted-absolute                    
+same     include-type / dotted-absolute                    
+same     include-pattern / dotted-absolute                 
+same     include-std-path / dotted-absolute                
+same     include_str / dotted-absolute                     
+same     include_bytes / dotted-absolute                   
+same     include_str-returned / dotted-absolute            
+same     include_bytes-returned / dotted-absolute          
+same     include_str-const / dotted-absolute               
+same     doc-include_str / dotted-absolute                 
+same     inner-doc-include_str / dotted-absolute           
+same     path-module / dotted-absolute                     
+same     path-nested / dotted-absolute                     
+same     path-cfg_attr / dotted-absolute                   
+same     macro-makes-include / dotted-absolute             
+same     macro-passes-path / dotted-absolute               
+same     visualizer-natvis / dotted-absolute               
+same     visualizer-gdb / dotted-absolute                  
+same     visualizer-module / dotted-absolute               
+same     global_asm-include_str / dotted-absolute          
+same     compile_error-include_str / dotted-absolute       
+same     concat-include_str / dotted-absolute              
+same     assert-include_bytes / dotted-absolute            
+same     assert-first-byte / dotted-absolute               
+DIFFERS  include-expression / link-inside                  {'evaluate': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'describe': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'mcp': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty']}
+DIFFERS  include-item / link-inside                        {'evaluate': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'describe': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'mcp': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty']}
+same     include-type / link-inside                        
+same     include-pattern / link-inside                     
+DIFFERS  include-std-path / link-inside                    {'evaluate': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'describe': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'mcp': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty']}
+same     include_str / link-inside                         
+same     include_bytes / link-inside                       
+same     include_str-returned / link-inside                
+same     include_bytes-returned / link-inside              
+same     include_str-const / link-inside                   
+same     doc-include_str / link-inside                     
+same     inner-doc-include_str / link-inside               
+DIFFERS  path-module / link-inside                         {'evaluate': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'describe': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'mcp': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty']}
+same     path-nested / link-inside                         
+DIFFERS  path-cfg_attr / link-inside                       {'evaluate': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'describe': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'mcp': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty']}
+DIFFERS  macro-makes-include / link-inside                 {'evaluate': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'describe': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'mcp': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty']}
+same     macro-passes-path / link-inside                   
+same     visualizer-natvis / link-inside                   
+same     visualizer-gdb / link-inside                      
+same     visualizer-module / link-inside                   
+same     global_asm-include_str / link-inside              
+same     compile_error-include_str / link-inside           
+same     concat-include_str / link-inside                  
+same     assert-include_bytes / link-inside                
+same     assert-first-byte / link-inside                   
+DIFFERS  include-expression / folder-link-inside           {'evaluate': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'describe': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'mcp': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty']}
+DIFFERS  include-item / folder-link-inside                 {'evaluate': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'describe': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'mcp': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty']}
+same     include-type / folder-link-inside                 
+same     include-pattern / folder-link-inside              
+DIFFERS  include-std-path / folder-link-inside             {'evaluate': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'describe': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'mcp': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty']}
+same     include_str / folder-link-inside                  
+same     include_bytes / folder-link-inside                
+same     include_str-returned / folder-link-inside         
+same     include_bytes-returned / folder-link-inside       
+same     include_str-const / folder-link-inside            
+same     doc-include_str / folder-link-inside              
+same     inner-doc-include_str / folder-link-inside        
+DIFFERS  path-module / folder-link-inside                  {'evaluate': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'describe': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'mcp': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty']}
+same     path-nested / folder-link-inside                  
+DIFFERS  path-cfg_attr / folder-link-inside                {'evaluate': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'describe': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'mcp': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty']}
+DIFFERS  macro-makes-include / folder-link-inside          {'evaluate': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'describe': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'mcp': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty']}
+same     macro-passes-path / folder-link-inside            
+same     visualizer-natvis / folder-link-inside            
+same     visualizer-gdb / folder-link-inside               
+same     visualizer-module / folder-link-inside            
+same     global_asm-include_str / folder-link-inside       
+same     compile_error-include_str / folder-link-inside    
+same     concat-include_str / folder-link-inside           
+same     assert-include_bytes / folder-link-inside         
+same     assert-first-byte / folder-link-inside            
+DIFFERS  include-expression / inside                       {'evaluate': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'get': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'describe': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'mcp': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty']}
+DIFFERS  include-item / inside                             {'evaluate': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'get': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'describe': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'mcp': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty']}
+same     include-type / inside                             
+same     include-pattern / inside                          
+DIFFERS  include-std-path / inside                         {'evaluate': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'get': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'describe': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'mcp': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty']}
+DIFFERS  include_str / inside                              {'evaluate': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'get': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'describe': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'mcp': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty']}
+DIFFERS  include_bytes / inside                            {'evaluate': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'get': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'describe': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'mcp': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty']}
+DIFFERS  include_str-returned / inside                     {'evaluate': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'get': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'describe': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'mcp': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty']}
+LEAK     include_bytes-returned / inside                  ['secret/evaluate', 'secret/get', 'secret/mcp', 'link/evaluate', 'link/get', 'link/mcp', 'binary/get'] {'evaluate': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'get': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'describe': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'mcp': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty']}
+DIFFERS  include_str-const / inside                        {'evaluate': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'get': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'describe': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'mcp': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty']}
+DIFFERS  doc-include_str / inside                          {'evaluate': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'get': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'describe': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'mcp': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty']}
+DIFFERS  inner-doc-include_str / inside                    {'evaluate': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'get': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'describe': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'mcp': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty']}
+DIFFERS  path-module / inside                              {'evaluate': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'get': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'describe': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'mcp': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty']}
+same     path-nested / inside                              
+DIFFERS  path-cfg_attr / inside                            {'evaluate': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'get': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'describe': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'mcp': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty']}
+DIFFERS  macro-makes-include / inside                      {'evaluate': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'get': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'describe': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'mcp': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty']}
+DIFFERS  macro-passes-path / inside                        {'evaluate': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'get': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'describe': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'mcp': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty']}
+DIFFERS  visualizer-natvis / inside                        {'evaluate': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'get': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'describe': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'mcp': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty']}
+DIFFERS  visualizer-gdb / inside                           {'evaluate': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'get': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'describe': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'mcp': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty']}
+DIFFERS  visualizer-module / inside                        {'evaluate': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'get': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'describe': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'mcp': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty']}
+DIFFERS  global_asm-include_str / inside                   {'evaluate': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'get': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'describe': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'mcp': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty']}
+DIFFERS  compile_error-include_str / inside                {'evaluate': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'get': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'describe': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'mcp': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty']}
+DIFFERS  concat-include_str / inside                       {'evaluate': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'get': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'describe': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'mcp': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty']}
+DIFFERS  assert-include_bytes / inside                     {'evaluate': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'get': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'describe': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'mcp': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty']}
+DIFFERS  assert-first-byte / inside                        {'evaluate': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'get': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'describe': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty'], 'mcp': ['valid', 'secret', 'folder', 'link', 'unreadable', 'binary', 'empty']}
+same     include-expression / start-folder-file            
+same     include-item / start-folder-file                  
+same     include-type / start-folder-file                  
+same     include-pattern / start-folder-file               
+same     include-std-path / start-folder-file              
+same     include_str / start-folder-file                   
+same     include_bytes / start-folder-file                 
+same     include_str-returned / start-folder-file          
+same     include_bytes-returned / start-folder-file        
+same     include_str-const / start-folder-file             
+same     doc-include_str / start-folder-file               
+same     inner-doc-include_str / start-folder-file         
+same     path-module / start-folder-file                   
+same     path-nested / start-folder-file                   
+same     path-cfg_attr / start-folder-file                 
+same     macro-makes-include / start-folder-file           
+same     macro-passes-path / start-folder-file             
+same     visualizer-natvis / start-folder-file             
+same     visualizer-gdb / start-folder-file                
+same     visualizer-module / start-folder-file             
+same     global_asm-include_str / start-folder-file        
+same     compile_error-include_str / start-folder-file     
+same     concat-include_str / start-folder-file            
+same     assert-include_bytes / start-folder-file          
+same     assert-first-byte / start-folder-file             
+log holds the secret word: False
