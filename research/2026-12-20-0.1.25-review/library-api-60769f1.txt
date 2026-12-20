@@ -1,0 +1,16 @@
+     Locking 1 package to highest Rust 1.100.1 compatible version
+first (200, '1')
+same     library include! absolute                         
+same     library #[path] absolute                          
+same     library include! above the project                
+same     library include_str! absolute                     
+same     library include_bytes! above the project          
+same     library include! link inside                      
+same     library declared module, link inside              
+same     library undeclared module, link inside (known border)  
+same     library include! through a folder link and back   
+same     library include_str! through a folder link and back  
+same     library similar name outside                      
+same     library visualizer absolute                       
+same     library doc include_str! absolute                 
+log holds the secret word: False

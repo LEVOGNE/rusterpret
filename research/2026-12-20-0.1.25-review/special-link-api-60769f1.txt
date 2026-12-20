@@ -1,0 +1,20 @@
+same     undeclared module, file in the folder the server was started in  
+same     undeclared module, mod.rs in the folder the server was started in  
+same     undeclared module, link in the served folder to outside  
+same     undeclared module, folder link in the served folder to outside  
+same     declared module, file in the folder the server was started in  
+same     declared module, link in the served folder to outside  
+same     declared module, both places, one a link to outside  
+same     similar name beside, include!                     
+same     similar name in the start folder, include!        
+same     similar name in the start folder, #[path]         
+same     similar name outside by absolute path, include!   
+same     same name in a different directory, include_str!  
+same     same name above, include_str!                     
+same     same name two above, include_bytes!               
+same     relay inside by absolute path                     
+same     relay inside by include_str! above                
+same     relay module inside with #[path] outside          
+same     proc self cwd                                     
+same     proc self root                                    
+log holds the secret word: False

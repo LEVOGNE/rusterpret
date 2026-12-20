@@ -95,3 +95,27 @@ compiler's own, relative to the working folder or to an absolute file name), `ru
   (0.1.26); a race that puts a file into `apart` after the check (only the owner can); headers of the answers other
   than the status in the comparison without `--api`; the virtual machine of the playground (`--machine`).
 - Incomplete: the first matrix on `b359673` was stopped when the delta arrived; its results are not used.
+
+## Delta round: `60769f1` (src unchanged up to `1537c21`)
+
+Verdict: release. Finding 1 is closed; one gap in the tests is left (below), the code is right.
+
+- `Notices::placed(root, bound)` places behind `--api` by text alone, at both call sites (page and failed local
+  library); the second stage of the interface (`placed` of the API) works on text alone as well. A path with `..`
+  is folded by `Snapshot::plain`: `site/a/dl/../../NAME` becomes `NAME`, and a path that leaves the served folder
+  becomes a placeholder; neither asks the file system.
+- `oracle.sh` (`oracle-60769f1.txt`): file link and folder link with `..` give the same `file` in every state.
+  The narrower case of 0.1.24 (`side-60769f1.txt`, case A) now names `present.rs` in both states.
+- Matrices again in all four starts (9 forms, 5 spellings, 6 states), the 19 special cases, the local library
+  (13 cases), `mcp` over stdio: no difference between states left, no secret word (`*-60769f1.txt`). The one row
+  that still differs in the start `.` is a module that lies in the served folder itself, as it should.
+- Without `--api`: 1771 answers byte for byte those of 0.1.24 (`plain-*-60769f1.txt`).
+- Mutations (`mutations2.txt`): D1 `canonicalize` again behind the interface: red. D2 the page passes `false`: red.
+  D3 the failed local library passes `false`: green. A binary with D3 shows finding 1 again for `include!` of a link
+  in a local library (`mutant-D3-library.txt`). The library test covers absolute paths and a path above the project,
+  but no link inside the library. Recommendation: add the case `include!("l.rs")` with `l.rs` a link out of
+  `mylib/src` to `behind_the_interface_a_local_library_shows_no_line_of_a_file_the_loader_did_not_give_it`.
+- The tests now compare the whole answer (evaluate through API and MCP, GET with status, header and body, describe,
+  run, the end of the log). `Unread::undated` takes every ASCII digit out of describe, run and the log, so a
+  difference in digits alone (an `os error` number, a line) would not show there; the answer of `evaluate` is
+  compared with its digits.

@@ -1,0 +1,20 @@
+D1 canonicalize again behind the interface -> RED
+    test behind_the_interface_a_local_library_shows_no_line_of_a_file_the_loader_did_not_give_it ... ok
+    test behind_the_interface_the_analysis_refuses_to_work_where_a_file_lies ... ok
+    test while_the_interface_is_on_a_path_in_a_message_is_named_with_a_placeholder ... ok
+    test behind_the_interface_the_compiler_reads_no_file_itself_that_the_loader_did_not_give_it ... FAILED
+    test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 381 filtered out; finished in 2.15s
+D2 page path bound=false -> RED
+    test behind_the_interface_a_local_library_shows_no_line_of_a_file_the_loader_did_not_give_it ... ok
+    test behind_the_interface_the_analysis_refuses_to_work_where_a_file_lies ... ok
+    test while_the_interface_is_on_a_path_in_a_message_is_named_with_a_placeholder ... ok
+    test behind_the_interface_the_compiler_reads_no_file_itself_that_the_loader_did_not_give_it ... FAILED
+    test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 381 filtered out; finished in 2.17s
+D3 library path bound=false -> GREEN (not caught)
+    test behind_the_interface_the_analysis_refuses_to_work_where_a_file_lies ... ok
+    test behind_the_interface_a_local_library_shows_no_line_of_a_file_the_loader_did_not_give_it ... ok
+    test while_the_interface_is_on_a_path_in_a_message_is_named_with_a_placeholder ... ok
+    test behind_the_interface_the_compiler_reads_no_file_itself_that_the_loader_did_not_give_it ... ok
+    test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 381 filtered out; finished in 5.05s
+unchanged: ['test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 381 filtered out; finished in 6.13s']
+restored
