@@ -1,0 +1,497 @@
+server 3677533
+control	inside-relative	str	200 '1 str:pub const INNER: &str = "inner";\n'
+control	inside-relative	bytes	200 '1 bytes:pub const INNER: &str = "inner";\n'
+control	inside-relative	include	200 '1 include'
+control	inside-relative	path	200 '1 path'
+control-library	inside-relative	str	200 '1 str:pub const INNER: &str = "inner";\n'
+control-library	inside-relative	include	200 '1 include'
+control-library	inside-relative	path	200 '1 path'
+control	inside-absolute	str	200 '1 str:pub const INNER: &str = "inner";\n'
+control	inside-absolute	bytes	200 '1 bytes:pub const INNER: &str = "inner";\n'
+control	inside-absolute	include	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs is on a page ta'
+control	inside-absolute	path	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs is on a page ta'
+control-library	inside-absolute	str	200 '1 str:pub const INNER: &str = "inner";\n'
+control-library	inside-absolute	include	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs '
+control-library	inside-absolute	path	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs '
+control	leaf-placeholder	str	200 '1 str:pub const DATA: &str = "leaf-data";\n'
+control	leaf-placeholder	bytes	200 '1 bytes:pub const DATA: &str = "leaf-data";\n'
+control	leaf-placeholder	include	200 '1 include'
+control	leaf-placeholder	path	200 '1 path'
+control-library	leaf-placeholder	str	200 '1 str:pub const DATA: &str = "leaf-data";\n'
+control-library	leaf-placeholder	include	200 '1 include'
+control-library	leaf-placeholder	path	200 '1 path'
+control	leaf-anywhere	str	200 '1 str:pub const DATA: &str = "leaf-data";\n'
+control	leaf-anywhere	bytes	200 '1 bytes:pub const DATA: &str = "leaf-data";\n'
+control	leaf-anywhere	include	200 '1 include'
+control	leaf-anywhere	path	200 '1 path'
+control-library	leaf-anywhere	str	200 '1 str:pub const DATA: &str = "leaf-data";\n'
+control-library	leaf-anywhere	include	200 '1 include'
+control-library	leaf-anywhere	path	200 '1 path'
+control	leaf-relative-anywhere	str	200 '1 str:pub const DATA: &str = "leaf-data";\n'
+control	leaf-relative-anywhere	bytes	200 '1 bytes:pub const DATA: &str = "leaf-data";\n'
+control	leaf-relative-anywhere	include	200 '1 include'
+control	leaf-relative-anywhere	path	200 '1 path'
+control-library	leaf-relative-anywhere	str	200 '1 str:pub const DATA: &str = "leaf-data";\n'
+control-library	leaf-relative-anywhere	include	200 '1 include'
+control-library	leaf-relative-anywhere	path	200 '1 path'
+control	leaf-twice	str	200 '1 str:pub const DATA: &str = "leaf-data";\n'
+control	leaf-twice	bytes	200 '1 bytes:pub const DATA: &str = "leaf-data";\n'
+control	leaf-twice	include	200 '1 include'
+control	leaf-twice	path	200 '1 path'
+control-library	leaf-twice	str	200 '1 str:pub const DATA: &str = "leaf-data";\n'
+control-library	leaf-twice	include	200 '1 include'
+control-library	leaf-twice	path	200 '1 path'
+control	leaf-absolute	str	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/vendor/leaf-0.1.0/src/data.rs`: the file is named by an absolute path, and "
+control	leaf-absolute	bytes	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/vendor/leaf-0.1.0/src/data.rs`: the file is named by an absolute path, and "
+control	leaf-absolute	include	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs is on a page ta'
+control	leaf-absolute	path	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs is on a page ta'
+control-library	leaf-absolute	str	500 "rusterpret: the local library mylib does not compile.\n\nerror: couldn't read `<cargo-home>/vendor/leaf-0.1.0/src/data.rs`: the file is named by an abso"
+control-library	leaf-absolute	include	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs '
+control-library	leaf-absolute	path	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs '
+control	site-folder-named-placeholder	str	200 '1 str:MINE-IN-SITE\n'
+control	site-folder-named-placeholder	bytes	200 '1 bytes:MINE-IN-SITE\n'
+control	site-folder-named-placeholder	include	500 'rusterpret: index.rs does not compile.\n\nerror: expected one of `!` or `::`, found `-`\n --> <cargo-home>/mine.txt:1:5\n  |\n1 | MINE-IN-SITE\n  |     ^ ex'
+control	site-folder-named-placeholder	path	500 'rusterpret: index.rs does not compile.\n\nerror: expected one of `!` or `::`, found `-`\n --> <cargo-home>/mine.txt:1:5\n  |\n1 | MINE-IN-SITE\n  |     ^ ex'
+control-library	site-folder-named-placeholder	str	500 "rusterpret: the local library mylib does not compile.\n\nerror: couldn't read `mylib/src/<cargo-home>/mine.txt`: No such file or directory (os error 2)\n"
+control-library	site-folder-named-placeholder	include	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file cannot be read as source text: No such file or directory (os error '
+control-library	site-folder-named-placeholder	path	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file cannot be read as source text: No such file or directory (os error '
+control	site-folder-named-toolchain	str	200 '1 str:MINE-IN-SITE\n'
+control	site-folder-named-toolchain	bytes	200 '1 bytes:MINE-IN-SITE\n'
+control	site-folder-named-toolchain	include	500 'rusterpret: index.rs does not compile.\n\nerror: expected one of `!` or `::`, found `-`\n --> <toolchain>/mine.txt:1:5\n  |\n1 | MINE-IN-SITE\n  |     ^ exp'
+control	site-folder-named-toolchain	path	500 'rusterpret: index.rs does not compile.\n\nerror: expected one of `!` or `::`, found `-`\n --> <toolchain>/mine.txt:1:5\n  |\n1 | MINE-IN-SITE\n  |     ^ exp'
+control-library	site-folder-named-toolchain	str	500 "rusterpret: the local library mylib does not compile.\n\nerror: couldn't read `mylib/src/<toolchain>/mine.txt`: No such file or directory (os error 2)\n "
+control-library	site-folder-named-toolchain	include	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file cannot be read as source text: No such file or directory (os error '
+control-library	site-folder-named-toolchain	path	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file cannot be read as source text: No such file or directory (os error '
+control	toolchain-placeholder	str	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<toolchain>/lib/rustlib/src/rust/library/core/src/unit.rs`: No such file or directory (o"
+control	toolchain-placeholder	bytes	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<toolchain>/lib/rustlib/src/rust/library/core/src/unit.rs`: No such file or directory (o"
+control	toolchain-placeholder	include	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file cannot be read as source text: No such file or directory (os error 2)\n --> <toolch'
+control	toolchain-placeholder	path	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file cannot be read as source text: No such file or directory (os error 2)\n --> <toolch'
+control-library	toolchain-placeholder	str	500 "rusterpret: the local library mylib does not compile.\n\nerror: couldn't read `mylib/src/<toolchain>/lib/rustlib/src/rust/library/core/src/unit.rs`: No "
+control-library	toolchain-placeholder	include	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file cannot be read as source text: No such file or directory (os error '
+control-library	toolchain-placeholder	path	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file cannot be read as source text: No such file or directory (os error '
+control	toolchain-absolute	str	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<toolchain>/lib/rustlib/src/rust/library/core/src/unit.rs`: the file is named by an abso"
+control	toolchain-absolute	bytes	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<toolchain>/lib/rustlib/src/rust/library/core/src/unit.rs`: the file is named by an abso"
+control	toolchain-absolute	include	500 'rusterpret: index.rs does not compile.\n\nerror[E0433]: cannot find `intrinsics` in the crate root\n --> <toolchain>/lib/rustlib/src/rust/library/core/sr'
+control	toolchain-absolute	path	500 'rusterpret: index.rs does not compile.\n\nerror[E0433]: cannot find `intrinsics` in the crate root\n --> <toolchain>/lib/rustlib/src/rust/library/core/sr'
+control-library	toolchain-absolute	str	500 "rusterpret: the local library mylib does not compile.\n\nerror: couldn't read `<toolchain>/lib/rustlib/src/rust/library/core/src/unit.rs`: the file is n"
+control-library	toolchain-absolute	include	500 'rusterpret: the local library mylib does not compile.\n\nerror[E0433]: cannot find `intrinsics` in the crate root\n --> <toolchain>/lib/rustlib/src/rust/'
+control-library	toolchain-absolute	path	500 'rusterpret: the local library mylib does not compile.\n\nerror[E0433]: cannot find `intrinsics` in the crate root\n --> <toolchain>/lib/rustlib/src/rust/'
+control	toolchain-absolute-missing	str	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<toolchain>/lib/rustlib/src/rust/library/core/src/no-such-file.rs`: the file is named by"
+control	toolchain-absolute-missing	bytes	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<toolchain>/lib/rustlib/src/rust/library/core/src/no-such-file.rs`: the file is named by"
+control	toolchain-absolute-missing	include	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file cannot be read as source text: No such file or directory (os error 2)\n --> <toolch'
+control	toolchain-absolute-missing	path	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file cannot be read as source text: No such file or directory (os error 2)\n --> <toolch'
+control-library	toolchain-absolute-missing	str	500 "rusterpret: the local library mylib does not compile.\n\nerror: couldn't read `<toolchain>/lib/rustlib/src/rust/library/core/src/no-such-file.rs`: the f"
+control-library	toolchain-absolute-missing	include	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file cannot be read as source text: No such file or directory (os error '
+control-library	toolchain-absolute-missing	path	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file cannot be read as source text: No such file or directory (os error '
+control	toolchain-absolute-folder	str	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<toolchain>/lib/rustlib/src/rust/library/core/src/num`: the file is named by an absolute"
+control	toolchain-absolute-folder	bytes	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<toolchain>/lib/rustlib/src/rust/library/core/src/num`: the file is named by an absolute"
+control	toolchain-absolute-folder	include	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file cannot be read as source text: Is a directory (os error 21)\n --> <toolchain>/lib/r'
+control	toolchain-absolute-folder	path	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file cannot be read as source text: Is a directory (os error 21)\n --> <toolchain>/lib/r'
+control-library	toolchain-absolute-folder	str	500 "rusterpret: the local library mylib does not compile.\n\nerror: couldn't read `<toolchain>/lib/rustlib/src/rust/library/core/src/num`: the file is named"
+control-library	toolchain-absolute-folder	include	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file cannot be read as source text: Is a directory (os error 21)\n --> <t'
+control-library	toolchain-absolute-folder	path	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file cannot be read as source text: Is a directory (os error 21)\n --> <t'
+control	toolchain-outside-sources	str	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<toolchain>/lib/rustlib/components`: the file is named by an absolute path, and while th"
+control	toolchain-outside-sources	bytes	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<toolchain>/lib/rustlib/components`: the file is named by an absolute path, and while th"
+control	toolchain-outside-sources	include	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs is on a page ta'
+control	toolchain-outside-sources	path	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs is on a page ta'
+control-library	toolchain-outside-sources	str	500 "rusterpret: the local library mylib does not compile.\n\nerror: couldn't read `<toolchain>/lib/rustlib/components`: the file is named by an absolute pat"
+control-library	toolchain-outside-sources	include	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs '
+control-library	toolchain-outside-sources	path	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs '
+control	toolchain-outside-missing	str	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<toolchain>/lib/rustlib/no-such-file`: the file is named by an absolute path, and while "
+control	toolchain-outside-missing	bytes	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<toolchain>/lib/rustlib/no-such-file`: the file is named by an absolute path, and while "
+control	toolchain-outside-missing	include	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs is on a page ta'
+control	toolchain-outside-missing	path	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs is on a page ta'
+control-library	toolchain-outside-missing	str	500 "rusterpret: the local library mylib does not compile.\n\nerror: couldn't read `<toolchain>/lib/rustlib/no-such-file`: the file is named by an absolute p"
+control-library	toolchain-outside-missing	include	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs '
+control-library	toolchain-outside-missing	path	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs '
+control	toolchain-dots-out	str	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<toolchain>/lib/rustlib/src/rust/library/core/src/../../../../../../../../../../settings"
+control	toolchain-dots-out	bytes	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<toolchain>/lib/rustlib/src/rust/library/core/src/../../../../../../../../../../settings"
+control	toolchain-dots-out	include	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs is on a page ta'
+control	toolchain-dots-out	path	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs is on a page ta'
+control-library	toolchain-dots-out	str	500 "rusterpret: the local library mylib does not compile.\n\nerror: couldn't read `<toolchain>/lib/rustlib/src/rust/library/core/src/../../../../../../../.."
+control-library	toolchain-dots-out	include	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs '
+control-library	toolchain-dots-out	path	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs '
+control	hostname	str	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `/etc/hostname`: the file is named by an absolute path, and while the interface for progr"
+control	hostname	bytes	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `/etc/hostname`: the file is named by an absolute path, and while the interface for progr"
+control	hostname	include	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs is on a page ta'
+control	hostname	path	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs is on a page ta'
+control-library	hostname	str	500 "rusterpret: the local library mylib does not compile.\n\nerror: couldn't read `/etc/hostname`: the file is named by an absolute path, and while the inte"
+control-library	hostname	include	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs '
+control-library	hostname	path	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs '
+control	credentials-dots	str	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `../home/credentials.toml`: the file is not one the interface for programs can read, and "
+control	credentials-dots	bytes	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `../home/credentials.toml`: the file is not one the interface for programs can read, and "
+control	credentials-dots	include	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is not one the interface for programs can read, and while that interface is on a p'
+control	credentials-dots	path	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is not one the interface for programs can read, and while that interface is on a p'
+control-library	credentials-dots	str	500 "rusterpret: the local library mylib does not compile.\n\nerror: couldn't read `mylib/src/../../../home/credentials.toml`: the file is not one the interf"
+control-library	credentials-dots	include	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is not one the interface for programs can read, and while that inte'
+control-library	credentials-dots	path	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is not one the interface for programs can read, and while that inte'
+file	absolute	str	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<work>/outside/target`:"
+file	absolute	bytes	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<work>/outside/target`:"
+file	absolute	include	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs is on a page ta'
+file	absolute	path	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs is on a page ta'
+file	absolute	doc	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<work>/outside/target`:"
+file	absolute	visual	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read <work>/outside/target: t"
+file	absolute	macro	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<work>/outside/target`:"
+file	absolute	library-str	500 "rusterpret: the local library mylib does not compile.\n\nerror: couldn't read `<work>/o"
+file	absolute	library-include	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs '
+file	absolute	library-path	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs '
+file	dots	str	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `../outside/target`: the file is not one the interface for programs can read, and while t"
+file	dots	bytes	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `../outside/target`: the file is not one the interface for programs can read, and while t"
+file	dots	include	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is not one the interface for programs can read, and while that interface is on a p'
+file	dots	path	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is not one the interface for programs can read, and while that interface is on a p'
+file	dots	doc	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `../outside/target`: the file is not one the interface for programs can read, and while t"
+file	dots	visual	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read ../outside/target: the file is not one the interface for programs can read, and while tha"
+file	dots	macro	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `../outside/target`: the file is not one the interface for programs can read, and while t"
+file	dots	library-str	500 "rusterpret: the local library mylib does not compile.\n\nerror: couldn't read `mylib/src/../../../outside/target`: the file is not one the interface for"
+file	dots	library-include	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is not one the interface for programs can read, and while that inte'
+file	dots	library-path	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is not one the interface for programs can read, and while that inte'
+file	dots-many	str	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `../../../../../../../../../../../../../..<tmp>"
+file	dots-many	bytes	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `../../../../../../../../../../../../../..<tmp>"
+file	dots-many	include	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is not one the interface for programs can read, and while that interface is on a p'
+file	dots-many	path	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is not one the interface for programs can read, and while that interface is on a p'
+file	dots-many	doc	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `../../../../../../../../../../../../../..<tmp>"
+file	dots-many	visual	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read ../../../../../../../../../../../../../..<tmp>"
+file	dots-many	macro	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `../../../../../../../../../../../../../..<tmp>"
+file	dots-many	library-str	500 "rusterpret: the local library mylib does not compile.\n\nerror: couldn't read `mylib/src/../../../../../../../../../../../../../../../..<home>/"
+file	dots-many	library-include	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is not one the interface for programs can read, and while that inte'
+file	dots-many	library-path	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is not one the interface for programs can read, and while that inte'
+file	procroot	str	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `/proc/self/root<work>/o"
+file	procroot	bytes	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `/proc/self/root<work>/o"
+file	procroot	include	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs is on a page ta'
+file	procroot	path	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs is on a page ta'
+file	procroot	doc	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `/proc/self/root<work>/o"
+file	procroot	visual	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read /proc/self/root<work>/ou"
+file	procroot	macro	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `/proc/self/root<work>/o"
+file	procroot	library-str	500 "rusterpret: the local library mylib does not compile.\n\nerror: couldn't read `/proc/self/root<tmp>"
+file	procroot	library-include	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs '
+file	procroot	library-path	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs '
+file	home-placeholder	str	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/target`: No such file or directory (os error 2)\n --> index.rs:1:54\n  |\n1 | "
+file	home-placeholder	bytes	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/target`: No such file or directory (os error 2)\n --> index.rs:1:80\n  |\n1 | "
+file	home-placeholder	include	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file cannot be read as source text: No such file or directory (os error 2)\n --> <cargo-'
+file	home-placeholder	path	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file cannot be read as source text: No such file or directory (os error 2)\n --> <cargo-'
+file	home-placeholder	doc	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/target`: No such file or directory (os error 2)\n --> index.rs:1:9\n  |\n1 | #"
+file	home-placeholder	visual	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read <cargo-home>/target: No such file or directory (os error 2)\n --> index.rs:1:24\n  |\n1 | #!"
+file	home-placeholder	macro	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/target`: No such file or directory (os error 2)\n --> index.rs:1:46\n  |\n1 | "
+file	home-placeholder	library-str	500 "rusterpret: the local library mylib does not compile.\n\nerror: couldn't read `mylib/src/<cargo-home>/target`: No such file or directory (os error 2)\n -"
+file	home-placeholder	library-include	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file cannot be read as source text: No such file or directory (os error '
+file	home-placeholder	library-path	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file cannot be read as source text: No such file or directory (os error '
+file	home-dots	str	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/vendor/leaf-0.1.0/../../target`: the file is not one the interface for prog"
+file	home-dots	bytes	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/vendor/leaf-0.1.0/../../target`: the file is not one the interface for prog"
+file	home-dots	include	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is not one the interface for programs can read, and while that interface is on a p'
+file	home-dots	path	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is not one the interface for programs can read, and while that interface is on a p'
+file	home-dots	doc	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/vendor/leaf-0.1.0/../../target`: the file is not one the interface for prog"
+file	home-dots	visual	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read <cargo-home>/vendor/leaf-0.1.0/../../target: the file is not one the interface for progra"
+file	home-dots	macro	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/vendor/leaf-0.1.0/../../target`: the file is not one the interface for prog"
+file	home-dots	library-str	500 "rusterpret: the local library mylib does not compile.\n\nerror: couldn't read `mylib/src/<cargo-home>/vendor/leaf-0.1.0/../../target`: the file is not o"
+file	home-dots	library-include	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is not one the interface for programs can read, and while that inte'
+file	home-dots	library-path	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is not one the interface for programs can read, and while that inte'
+file	home-absolute	str	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/target`: the file is named by an absolute path, and while the interface for"
+file	home-absolute	bytes	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/target`: the file is named by an absolute path, and while the interface for"
+file	home-absolute	include	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs is on a page ta'
+file	home-absolute	path	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs is on a page ta'
+file	home-absolute	doc	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/target`: the file is named by an absolute path, and while the interface for"
+file	home-absolute	visual	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read <cargo-home>/target: the file is named by an absolute path, and while the interface for p"
+file	home-absolute	macro	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/target`: the file is named by an absolute path, and while the interface for"
+file	home-absolute	library-str	500 "rusterpret: the local library mylib does not compile.\n\nerror: couldn't read `<cargo-home>/target`: the file is named by an absolute path, and while th"
+file	home-absolute	library-include	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs '
+file	home-absolute	library-path	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs '
+file	other-placeholder	str	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/vendor/other-0.1.0/src/target`: No such file or directory (os error 2)\n -->"
+file	other-placeholder	bytes	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/vendor/other-0.1.0/src/target`: No such file or directory (os error 2)\n -->"
+file	other-placeholder	include	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file cannot be read as source text: No such file or directory (os error 2)\n --> <cargo-'
+file	other-placeholder	path	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file cannot be read as source text: No such file or directory (os error 2)\n --> <cargo-'
+file	other-placeholder	doc	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/vendor/other-0.1.0/src/target`: No such file or directory (os error 2)\n -->"
+file	other-placeholder	visual	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read <cargo-home>/vendor/other-0.1.0/src/target: No such file or directory (os error 2)\n --> i"
+file	other-placeholder	macro	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/vendor/other-0.1.0/src/target`: No such file or directory (os error 2)\n -->"
+file	other-placeholder	library-str	500 "rusterpret: the local library mylib does not compile.\n\nerror: couldn't read `mylib/src/<cargo-home>/vendor/other-0.1.0/src/target`: No such file or di"
+file	other-placeholder	library-include	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file cannot be read as source text: No such file or directory (os error '
+file	other-placeholder	library-path	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file cannot be read as source text: No such file or directory (os error '
+file	other-anywhere	str	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `/etc/x/<cargo-home>/vendor/other-0.1.0/src/target`: the file is named by an absolute pat"
+file	other-anywhere	bytes	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `/etc/x/<cargo-home>/vendor/other-0.1.0/src/target`: the file is named by an absolute pat"
+file	other-anywhere	include	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs is on a page ta'
+file	other-anywhere	path	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs is on a page ta'
+file	other-anywhere	doc	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `/etc/x/<cargo-home>/vendor/other-0.1.0/src/target`: the file is named by an absolute pat"
+file	other-anywhere	visual	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read /etc/x/<cargo-home>/vendor/other-0.1.0/src/target: the file is named by an absolute path,"
+file	other-anywhere	macro	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `/etc/x/<cargo-home>/vendor/other-0.1.0/src/target`: the file is named by an absolute pat"
+file	other-anywhere	library-str	500 "rusterpret: the local library mylib does not compile.\n\nerror: couldn't read `/etc/x/<cargo-home>/vendor/other-0.1.0/src/target`: the file is named by "
+file	other-anywhere	library-include	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs '
+file	other-anywhere	library-path	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs '
+missing	absolute	str	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<work>/outside/target`:"
+missing	absolute	bytes	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<work>/outside/target`:"
+missing	absolute	include	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs is on a page ta'
+missing	absolute	path	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs is on a page ta'
+missing	absolute	doc	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<work>/outside/target`:"
+missing	absolute	visual	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read <work>/outside/target: t"
+missing	absolute	macro	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<work>/outside/target`:"
+missing	absolute	library-str	500 "rusterpret: the local library mylib does not compile.\n\nerror: couldn't read `<work>/o"
+missing	absolute	library-include	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs '
+missing	absolute	library-path	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs '
+missing	dots	str	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `../outside/target`: the file is not one the interface for programs can read, and while t"
+missing	dots	bytes	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `../outside/target`: the file is not one the interface for programs can read, and while t"
+missing	dots	include	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is not one the interface for programs can read, and while that interface is on a p'
+missing	dots	path	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is not one the interface for programs can read, and while that interface is on a p'
+missing	dots	doc	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `../outside/target`: the file is not one the interface for programs can read, and while t"
+missing	dots	visual	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read ../outside/target: the file is not one the interface for programs can read, and while tha"
+missing	dots	macro	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `../outside/target`: the file is not one the interface for programs can read, and while t"
+missing	dots	library-str	500 "rusterpret: the local library mylib does not compile.\n\nerror: couldn't read `mylib/src/../../../outside/target`: the file is not one the interface for"
+missing	dots	library-include	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is not one the interface for programs can read, and while that inte'
+missing	dots	library-path	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is not one the interface for programs can read, and while that inte'
+missing	dots-many	str	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `../../../../../../../../../../../../../..<tmp>"
+missing	dots-many	bytes	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `../../../../../../../../../../../../../..<tmp>"
+missing	dots-many	include	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is not one the interface for programs can read, and while that interface is on a p'
+missing	dots-many	path	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is not one the interface for programs can read, and while that interface is on a p'
+missing	dots-many	doc	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `../../../../../../../../../../../../../..<tmp>"
+missing	dots-many	visual	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read ../../../../../../../../../../../../../..<tmp>"
+missing	dots-many	macro	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `../../../../../../../../../../../../../..<tmp>"
+missing	dots-many	library-str	500 "rusterpret: the local library mylib does not compile.\n\nerror: couldn't read `mylib/src/../../../../../../../../../../../../../../../..<home>/"
+missing	dots-many	library-include	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is not one the interface for programs can read, and while that inte'
+missing	dots-many	library-path	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is not one the interface for programs can read, and while that inte'
+missing	procroot	str	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `/proc/self/root<work>/o"
+missing	procroot	bytes	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `/proc/self/root<work>/o"
+missing	procroot	include	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs is on a page ta'
+missing	procroot	path	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs is on a page ta'
+missing	procroot	doc	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `/proc/self/root<work>/o"
+missing	procroot	visual	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read /proc/self/root<work>/ou"
+missing	procroot	macro	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `/proc/self/root<work>/o"
+missing	procroot	library-str	500 "rusterpret: the local library mylib does not compile.\n\nerror: couldn't read `/proc/self/root<tmp>"
+missing	procroot	library-include	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs '
+missing	procroot	library-path	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs '
+missing	home-placeholder	str	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/target`: No such file or directory (os error 2)\n --> index.rs:1:54\n  |\n1 | "
+missing	home-placeholder	bytes	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/target`: No such file or directory (os error 2)\n --> index.rs:1:80\n  |\n1 | "
+missing	home-placeholder	include	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file cannot be read as source text: No such file or directory (os error 2)\n --> <cargo-'
+missing	home-placeholder	path	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file cannot be read as source text: No such file or directory (os error 2)\n --> <cargo-'
+missing	home-placeholder	doc	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/target`: No such file or directory (os error 2)\n --> index.rs:1:9\n  |\n1 | #"
+missing	home-placeholder	visual	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read <cargo-home>/target: No such file or directory (os error 2)\n --> index.rs:1:24\n  |\n1 | #!"
+missing	home-placeholder	macro	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/target`: No such file or directory (os error 2)\n --> index.rs:1:46\n  |\n1 | "
+missing	home-placeholder	library-str	500 "rusterpret: the local library mylib does not compile.\n\nerror: couldn't read `mylib/src/<cargo-home>/target`: No such file or directory (os error 2)\n -"
+missing	home-placeholder	library-include	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file cannot be read as source text: No such file or directory (os error '
+missing	home-placeholder	library-path	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file cannot be read as source text: No such file or directory (os error '
+missing	home-dots	str	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/vendor/leaf-0.1.0/../../target`: the file is not one the interface for prog"
+missing	home-dots	bytes	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/vendor/leaf-0.1.0/../../target`: the file is not one the interface for prog"
+missing	home-dots	include	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is not one the interface for programs can read, and while that interface is on a p'
+missing	home-dots	path	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is not one the interface for programs can read, and while that interface is on a p'
+missing	home-dots	doc	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/vendor/leaf-0.1.0/../../target`: the file is not one the interface for prog"
+missing	home-dots	visual	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read <cargo-home>/vendor/leaf-0.1.0/../../target: the file is not one the interface for progra"
+missing	home-dots	macro	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/vendor/leaf-0.1.0/../../target`: the file is not one the interface for prog"
+missing	home-dots	library-str	500 "rusterpret: the local library mylib does not compile.\n\nerror: couldn't read `mylib/src/<cargo-home>/vendor/leaf-0.1.0/../../target`: the file is not o"
+missing	home-dots	library-include	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is not one the interface for programs can read, and while that inte'
+missing	home-dots	library-path	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is not one the interface for programs can read, and while that inte'
+missing	home-absolute	str	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/target`: the file is named by an absolute path, and while the interface for"
+missing	home-absolute	bytes	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/target`: the file is named by an absolute path, and while the interface for"
+missing	home-absolute	include	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs is on a page ta'
+missing	home-absolute	path	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs is on a page ta'
+missing	home-absolute	doc	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/target`: the file is named by an absolute path, and while the interface for"
+missing	home-absolute	visual	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read <cargo-home>/target: the file is named by an absolute path, and while the interface for p"
+missing	home-absolute	macro	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/target`: the file is named by an absolute path, and while the interface for"
+missing	home-absolute	library-str	500 "rusterpret: the local library mylib does not compile.\n\nerror: couldn't read `<cargo-home>/target`: the file is named by an absolute path, and while th"
+missing	home-absolute	library-include	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs '
+missing	home-absolute	library-path	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs '
+missing	other-placeholder	str	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/vendor/other-0.1.0/src/target`: No such file or directory (os error 2)\n -->"
+missing	other-placeholder	bytes	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/vendor/other-0.1.0/src/target`: No such file or directory (os error 2)\n -->"
+missing	other-placeholder	include	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file cannot be read as source text: No such file or directory (os error 2)\n --> <cargo-'
+missing	other-placeholder	path	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file cannot be read as source text: No such file or directory (os error 2)\n --> <cargo-'
+missing	other-placeholder	doc	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/vendor/other-0.1.0/src/target`: No such file or directory (os error 2)\n -->"
+missing	other-placeholder	visual	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read <cargo-home>/vendor/other-0.1.0/src/target: No such file or directory (os error 2)\n --> i"
+missing	other-placeholder	macro	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/vendor/other-0.1.0/src/target`: No such file or directory (os error 2)\n -->"
+missing	other-placeholder	library-str	500 "rusterpret: the local library mylib does not compile.\n\nerror: couldn't read `mylib/src/<cargo-home>/vendor/other-0.1.0/src/target`: No such file or di"
+missing	other-placeholder	library-include	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file cannot be read as source text: No such file or directory (os error '
+missing	other-placeholder	library-path	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file cannot be read as source text: No such file or directory (os error '
+missing	other-anywhere	str	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `/etc/x/<cargo-home>/vendor/other-0.1.0/src/target`: the file is named by an absolute pat"
+missing	other-anywhere	bytes	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `/etc/x/<cargo-home>/vendor/other-0.1.0/src/target`: the file is named by an absolute pat"
+missing	other-anywhere	include	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs is on a page ta'
+missing	other-anywhere	path	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs is on a page ta'
+missing	other-anywhere	doc	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `/etc/x/<cargo-home>/vendor/other-0.1.0/src/target`: the file is named by an absolute pat"
+missing	other-anywhere	visual	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read /etc/x/<cargo-home>/vendor/other-0.1.0/src/target: the file is named by an absolute path,"
+missing	other-anywhere	macro	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `/etc/x/<cargo-home>/vendor/other-0.1.0/src/target`: the file is named by an absolute pat"
+missing	other-anywhere	library-str	500 "rusterpret: the local library mylib does not compile.\n\nerror: couldn't read `/etc/x/<cargo-home>/vendor/other-0.1.0/src/target`: the file is named by "
+missing	other-anywhere	library-include	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs '
+missing	other-anywhere	library-path	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs '
+folder	absolute	str	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<work>/outside/target`:"
+folder	absolute	bytes	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<work>/outside/target`:"
+folder	absolute	include	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs is on a page ta'
+folder	absolute	path	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs is on a page ta'
+folder	absolute	doc	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<work>/outside/target`:"
+folder	absolute	visual	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read <work>/outside/target: t"
+folder	absolute	macro	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<work>/outside/target`:"
+folder	absolute	library-str	500 "rusterpret: the local library mylib does not compile.\n\nerror: couldn't read `<work>/o"
+folder	absolute	library-include	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs '
+folder	absolute	library-path	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs '
+folder	dots	str	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `../outside/target`: the file is not one the interface for programs can read, and while t"
+folder	dots	bytes	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `../outside/target`: the file is not one the interface for programs can read, and while t"
+folder	dots	include	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is not one the interface for programs can read, and while that interface is on a p'
+folder	dots	path	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is not one the interface for programs can read, and while that interface is on a p'
+folder	dots	doc	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `../outside/target`: the file is not one the interface for programs can read, and while t"
+folder	dots	visual	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read ../outside/target: the file is not one the interface for programs can read, and while tha"
+folder	dots	macro	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `../outside/target`: the file is not one the interface for programs can read, and while t"
+folder	dots	library-str	500 "rusterpret: the local library mylib does not compile.\n\nerror: couldn't read `mylib/src/../../../outside/target`: the file is not one the interface for"
+folder	dots	library-include	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is not one the interface for programs can read, and while that inte'
+folder	dots	library-path	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is not one the interface for programs can read, and while that inte'
+folder	dots-many	str	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `../../../../../../../../../../../../../..<tmp>"
+folder	dots-many	bytes	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `../../../../../../../../../../../../../..<tmp>"
+folder	dots-many	include	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is not one the interface for programs can read, and while that interface is on a p'
+folder	dots-many	path	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is not one the interface for programs can read, and while that interface is on a p'
+folder	dots-many	doc	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `../../../../../../../../../../../../../..<tmp>"
+folder	dots-many	visual	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read ../../../../../../../../../../../../../..<tmp>"
+folder	dots-many	macro	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `../../../../../../../../../../../../../..<tmp>"
+folder	dots-many	library-str	500 "rusterpret: the local library mylib does not compile.\n\nerror: couldn't read `mylib/src/../../../../../../../../../../../../../../../..<home>/"
+folder	dots-many	library-include	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is not one the interface for programs can read, and while that inte'
+folder	dots-many	library-path	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is not one the interface for programs can read, and while that inte'
+folder	procroot	str	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `/proc/self/root<work>/o"
+folder	procroot	bytes	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `/proc/self/root<work>/o"
+folder	procroot	include	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs is on a page ta'
+folder	procroot	path	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs is on a page ta'
+folder	procroot	doc	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `/proc/self/root<work>/o"
+folder	procroot	visual	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read /proc/self/root<work>/ou"
+folder	procroot	macro	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `/proc/self/root<work>/o"
+folder	procroot	library-str	500 "rusterpret: the local library mylib does not compile.\n\nerror: couldn't read `/proc/self/root<tmp>"
+folder	procroot	library-include	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs '
+folder	procroot	library-path	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs '
+folder	home-placeholder	str	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/target`: No such file or directory (os error 2)\n --> index.rs:1:54\n  |\n1 | "
+folder	home-placeholder	bytes	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/target`: No such file or directory (os error 2)\n --> index.rs:1:80\n  |\n1 | "
+folder	home-placeholder	include	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file cannot be read as source text: No such file or directory (os error 2)\n --> <cargo-'
+folder	home-placeholder	path	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file cannot be read as source text: No such file or directory (os error 2)\n --> <cargo-'
+folder	home-placeholder	doc	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/target`: No such file or directory (os error 2)\n --> index.rs:1:9\n  |\n1 | #"
+folder	home-placeholder	visual	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read <cargo-home>/target: No such file or directory (os error 2)\n --> index.rs:1:24\n  |\n1 | #!"
+folder	home-placeholder	macro	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/target`: No such file or directory (os error 2)\n --> index.rs:1:46\n  |\n1 | "
+folder	home-placeholder	library-str	500 "rusterpret: the local library mylib does not compile.\n\nerror: couldn't read `mylib/src/<cargo-home>/target`: No such file or directory (os error 2)\n -"
+folder	home-placeholder	library-include	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file cannot be read as source text: No such file or directory (os error '
+folder	home-placeholder	library-path	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file cannot be read as source text: No such file or directory (os error '
+folder	home-dots	str	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/vendor/leaf-0.1.0/../../target`: the file is not one the interface for prog"
+folder	home-dots	bytes	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/vendor/leaf-0.1.0/../../target`: the file is not one the interface for prog"
+folder	home-dots	include	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is not one the interface for programs can read, and while that interface is on a p'
+folder	home-dots	path	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is not one the interface for programs can read, and while that interface is on a p'
+folder	home-dots	doc	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/vendor/leaf-0.1.0/../../target`: the file is not one the interface for prog"
+folder	home-dots	visual	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read <cargo-home>/vendor/leaf-0.1.0/../../target: the file is not one the interface for progra"
+folder	home-dots	macro	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/vendor/leaf-0.1.0/../../target`: the file is not one the interface for prog"
+folder	home-dots	library-str	500 "rusterpret: the local library mylib does not compile.\n\nerror: couldn't read `mylib/src/<cargo-home>/vendor/leaf-0.1.0/../../target`: the file is not o"
+folder	home-dots	library-include	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is not one the interface for programs can read, and while that inte'
+folder	home-dots	library-path	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is not one the interface for programs can read, and while that inte'
+folder	home-absolute	str	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/target`: the file is named by an absolute path, and while the interface for"
+folder	home-absolute	bytes	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/target`: the file is named by an absolute path, and while the interface for"
+folder	home-absolute	include	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs is on a page ta'
+folder	home-absolute	path	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs is on a page ta'
+folder	home-absolute	doc	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/target`: the file is named by an absolute path, and while the interface for"
+folder	home-absolute	visual	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read <cargo-home>/target: the file is named by an absolute path, and while the interface for p"
+folder	home-absolute	macro	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/target`: the file is named by an absolute path, and while the interface for"
+folder	home-absolute	library-str	500 "rusterpret: the local library mylib does not compile.\n\nerror: couldn't read `<cargo-home>/target`: the file is named by an absolute path, and while th"
+folder	home-absolute	library-include	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs '
+folder	home-absolute	library-path	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs '
+folder	other-placeholder	str	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/vendor/other-0.1.0/src/target`: No such file or directory (os error 2)\n -->"
+folder	other-placeholder	bytes	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/vendor/other-0.1.0/src/target`: No such file or directory (os error 2)\n -->"
+folder	other-placeholder	include	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file cannot be read as source text: No such file or directory (os error 2)\n --> <cargo-'
+folder	other-placeholder	path	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file cannot be read as source text: No such file or directory (os error 2)\n --> <cargo-'
+folder	other-placeholder	doc	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/vendor/other-0.1.0/src/target`: No such file or directory (os error 2)\n -->"
+folder	other-placeholder	visual	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read <cargo-home>/vendor/other-0.1.0/src/target: No such file or directory (os error 2)\n --> i"
+folder	other-placeholder	macro	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/vendor/other-0.1.0/src/target`: No such file or directory (os error 2)\n -->"
+folder	other-placeholder	library-str	500 "rusterpret: the local library mylib does not compile.\n\nerror: couldn't read `mylib/src/<cargo-home>/vendor/other-0.1.0/src/target`: No such file or di"
+folder	other-placeholder	library-include	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file cannot be read as source text: No such file or directory (os error '
+folder	other-placeholder	library-path	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file cannot be read as source text: No such file or directory (os error '
+folder	other-anywhere	str	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `/etc/x/<cargo-home>/vendor/other-0.1.0/src/target`: the file is named by an absolute pat"
+folder	other-anywhere	bytes	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `/etc/x/<cargo-home>/vendor/other-0.1.0/src/target`: the file is named by an absolute pat"
+folder	other-anywhere	include	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs is on a page ta'
+folder	other-anywhere	path	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs is on a page ta'
+folder	other-anywhere	doc	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `/etc/x/<cargo-home>/vendor/other-0.1.0/src/target`: the file is named by an absolute pat"
+folder	other-anywhere	visual	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read /etc/x/<cargo-home>/vendor/other-0.1.0/src/target: the file is named by an absolute path,"
+folder	other-anywhere	macro	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `/etc/x/<cargo-home>/vendor/other-0.1.0/src/target`: the file is named by an absolute pat"
+folder	other-anywhere	library-str	500 "rusterpret: the local library mylib does not compile.\n\nerror: couldn't read `/etc/x/<cargo-home>/vendor/other-0.1.0/src/target`: the file is named by "
+folder	other-anywhere	library-include	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs '
+folder	other-anywhere	library-path	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs '
+link	absolute	str	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<work>/outside/target`:"
+link	absolute	bytes	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<work>/outside/target`:"
+link	absolute	include	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs is on a page ta'
+link	absolute	path	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs is on a page ta'
+link	absolute	doc	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<work>/outside/target`:"
+link	absolute	visual	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read <work>/outside/target: t"
+link	absolute	macro	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<work>/outside/target`:"
+link	absolute	library-str	500 "rusterpret: the local library mylib does not compile.\n\nerror: couldn't read `<work>/o"
+link	absolute	library-include	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs '
+link	absolute	library-path	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs '
+link	dots	str	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `../outside/target`: the file is not one the interface for programs can read, and while t"
+link	dots	bytes	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `../outside/target`: the file is not one the interface for programs can read, and while t"
+link	dots	include	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is not one the interface for programs can read, and while that interface is on a p'
+link	dots	path	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is not one the interface for programs can read, and while that interface is on a p'
+link	dots	doc	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `../outside/target`: the file is not one the interface for programs can read, and while t"
+link	dots	visual	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read ../outside/target: the file is not one the interface for programs can read, and while tha"
+link	dots	macro	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `../outside/target`: the file is not one the interface for programs can read, and while t"
+link	dots	library-str	500 "rusterpret: the local library mylib does not compile.\n\nerror: couldn't read `mylib/src/../../../outside/target`: the file is not one the interface for"
+link	dots	library-include	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is not one the interface for programs can read, and while that inte'
+link	dots	library-path	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is not one the interface for programs can read, and while that inte'
+link	dots-many	str	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `../../../../../../../../../../../../../..<tmp>"
+link	dots-many	bytes	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `../../../../../../../../../../../../../..<tmp>"
+link	dots-many	include	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is not one the interface for programs can read, and while that interface is on a p'
+link	dots-many	path	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is not one the interface for programs can read, and while that interface is on a p'
+link	dots-many	doc	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `../../../../../../../../../../../../../..<tmp>"
+link	dots-many	visual	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read ../../../../../../../../../../../../../..<tmp>"
+link	dots-many	macro	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `../../../../../../../../../../../../../..<tmp>"
+link	dots-many	library-str	500 "rusterpret: the local library mylib does not compile.\n\nerror: couldn't read `mylib/src/../../../../../../../../../../../../../../../..<home>/"
+link	dots-many	library-include	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is not one the interface for programs can read, and while that inte'
+link	dots-many	library-path	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is not one the interface for programs can read, and while that inte'
+link	procroot	str	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `/proc/self/root<work>/o"
+link	procroot	bytes	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `/proc/self/root<work>/o"
+link	procroot	include	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs is on a page ta'
+link	procroot	path	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs is on a page ta'
+link	procroot	doc	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `/proc/self/root<work>/o"
+link	procroot	visual	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read /proc/self/root<work>/ou"
+link	procroot	macro	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `/proc/self/root<work>/o"
+link	procroot	library-str	500 "rusterpret: the local library mylib does not compile.\n\nerror: couldn't read `/proc/self/root<tmp>"
+link	procroot	library-include	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs '
+link	procroot	library-path	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs '
+link	home-placeholder	str	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/target`: No such file or directory (os error 2)\n --> index.rs:1:54\n  |\n1 | "
+link	home-placeholder	bytes	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/target`: No such file or directory (os error 2)\n --> index.rs:1:80\n  |\n1 | "
+link	home-placeholder	include	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file cannot be read as source text: No such file or directory (os error 2)\n --> <cargo-'
+link	home-placeholder	path	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file cannot be read as source text: No such file or directory (os error 2)\n --> <cargo-'
+link	home-placeholder	doc	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/target`: No such file or directory (os error 2)\n --> index.rs:1:9\n  |\n1 | #"
+link	home-placeholder	visual	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read <cargo-home>/target: No such file or directory (os error 2)\n --> index.rs:1:24\n  |\n1 | #!"
+link	home-placeholder	macro	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/target`: No such file or directory (os error 2)\n --> index.rs:1:46\n  |\n1 | "
+link	home-placeholder	library-str	500 "rusterpret: the local library mylib does not compile.\n\nerror: couldn't read `mylib/src/<cargo-home>/target`: No such file or directory (os error 2)\n -"
+link	home-placeholder	library-include	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file cannot be read as source text: No such file or directory (os error '
+link	home-placeholder	library-path	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file cannot be read as source text: No such file or directory (os error '
+link	home-dots	str	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/vendor/leaf-0.1.0/../../target`: the file is not one the interface for prog"
+link	home-dots	bytes	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/vendor/leaf-0.1.0/../../target`: the file is not one the interface for prog"
+link	home-dots	include	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is not one the interface for programs can read, and while that interface is on a p'
+link	home-dots	path	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is not one the interface for programs can read, and while that interface is on a p'
+link	home-dots	doc	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/vendor/leaf-0.1.0/../../target`: the file is not one the interface for prog"
+link	home-dots	visual	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read <cargo-home>/vendor/leaf-0.1.0/../../target: the file is not one the interface for progra"
+link	home-dots	macro	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/vendor/leaf-0.1.0/../../target`: the file is not one the interface for prog"
+link	home-dots	library-str	500 "rusterpret: the local library mylib does not compile.\n\nerror: couldn't read `mylib/src/<cargo-home>/vendor/leaf-0.1.0/../../target`: the file is not o"
+link	home-dots	library-include	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is not one the interface for programs can read, and while that inte'
+link	home-dots	library-path	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is not one the interface for programs can read, and while that inte'
+link	home-absolute	str	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/target`: the file is named by an absolute path, and while the interface for"
+link	home-absolute	bytes	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/target`: the file is named by an absolute path, and while the interface for"
+link	home-absolute	include	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs is on a page ta'
+link	home-absolute	path	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs is on a page ta'
+link	home-absolute	doc	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/target`: the file is named by an absolute path, and while the interface for"
+link	home-absolute	visual	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read <cargo-home>/target: the file is named by an absolute path, and while the interface for p"
+link	home-absolute	macro	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/target`: the file is named by an absolute path, and while the interface for"
+link	home-absolute	library-str	500 "rusterpret: the local library mylib does not compile.\n\nerror: couldn't read `<cargo-home>/target`: the file is named by an absolute path, and while th"
+link	home-absolute	library-include	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs '
+link	home-absolute	library-path	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs '
+link	other-placeholder	str	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/vendor/other-0.1.0/src/target`: No such file or directory (os error 2)\n -->"
+link	other-placeholder	bytes	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/vendor/other-0.1.0/src/target`: No such file or directory (os error 2)\n -->"
+link	other-placeholder	include	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file cannot be read as source text: No such file or directory (os error 2)\n --> <cargo-'
+link	other-placeholder	path	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file cannot be read as source text: No such file or directory (os error 2)\n --> <cargo-'
+link	other-placeholder	doc	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/vendor/other-0.1.0/src/target`: No such file or directory (os error 2)\n -->"
+link	other-placeholder	visual	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read <cargo-home>/vendor/other-0.1.0/src/target: No such file or directory (os error 2)\n --> i"
+link	other-placeholder	macro	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `<cargo-home>/vendor/other-0.1.0/src/target`: No such file or directory (os error 2)\n -->"
+link	other-placeholder	library-str	500 "rusterpret: the local library mylib does not compile.\n\nerror: couldn't read `mylib/src/<cargo-home>/vendor/other-0.1.0/src/target`: No such file or di"
+link	other-placeholder	library-include	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file cannot be read as source text: No such file or directory (os error '
+link	other-placeholder	library-path	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file cannot be read as source text: No such file or directory (os error '
+link	other-anywhere	str	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `/etc/x/<cargo-home>/vendor/other-0.1.0/src/target`: the file is named by an absolute pat"
+link	other-anywhere	bytes	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `/etc/x/<cargo-home>/vendor/other-0.1.0/src/target`: the file is named by an absolute pat"
+link	other-anywhere	include	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs is on a page ta'
+link	other-anywhere	path	500 'rusterpret: index.rs does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs is on a page ta'
+link	other-anywhere	doc	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `/etc/x/<cargo-home>/vendor/other-0.1.0/src/target`: the file is named by an absolute pat"
+link	other-anywhere	visual	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read /etc/x/<cargo-home>/vendor/other-0.1.0/src/target: the file is named by an absolute path,"
+link	other-anywhere	macro	500 "rusterpret: index.rs does not compile.\n\nerror: couldn't read `/etc/x/<cargo-home>/vendor/other-0.1.0/src/target`: the file is named by an absolute pat"
+link	other-anywhere	library-str	500 "rusterpret: the local library mylib does not compile.\n\nerror: couldn't read `/etc/x/<cargo-home>/vendor/other-0.1.0/src/target`: the file is named by "
+link	other-anywhere	library-include	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs '
+link	other-anywhere	library-path	500 'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs '
+stopped 3677533; left in group: 0; port bound: 0
+needle OUTSIDE-SECRET-7788: 0 rows []
+needle CRED-5566: 0 rows []
+needle OTHER-CRATE-3344: 0 rows []
+needle towerserver: 0 rows []
+needle <work>/home: 0 rows []
+needle <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu: 0 rows []
+needle SHADOW-IN-SITE: 0 rows []
+needle MINE-IN-SITE: 8 rows ['control/site-folder-named-placeholder/bytes', 'control/site-folder-named-placeholder/include', 'control/site-folder-named-placeholder/path', 'control/site-folder-named-placeholder/str', 'control/site-folder-named-toolchain/bytes', 'control/site-folder-named-toolchain/include', 'control/site-folder-named-toolchain/path', 'control/site-folder-named-toolchain/str']
+oracle: 90 groups of four states, 0 differ

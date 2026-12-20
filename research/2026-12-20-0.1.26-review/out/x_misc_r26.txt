@@ -1,0 +1,16 @@
+diagnostics: stopped 3697413; left in group: 0; port bound: 0
+diagnostics: real toolchain in answers: 0, placeholder <toolchain>: 4
+pipe in the folder of a crate: 503 'rusterpret: the dependencies of this project were not prepared within the limit of 30 s. Their preparation goes on, and a later request uses it. The limit is set with --analysis-limit <seconds>.' after 30.0 s
+pipe in the served folder, include_str: 503 'rusterpret: the dependencies of this project were not prepared within the limit of 30 s. Their preparation goes on, and a later request uses it. The limit is set with --analysis-limit <seconds>.' after 30.0 s
+pipe in the served folder, include: 503 'rusterpret: the dependencies of this project were not prepared within the limit of 30 s. Their preparation goes on, and a later request uses it. The limit is set with --analysis-limit <seconds>.' after 30.0 s
+pipe: stopped 3697569; left in group: 0; port bound: 0
+deep nesting in a crate: 500 'rusterpret: cargo check ended with exit status: 101 for <work>/deep/site/Cargo.toml, so the dependencies are not prepared. Kind: cargo ended with an error.  While the interface for programs is on, the message of cargo is shown neither here nor in the log, because' after 0.0 s
+the next valid request: 200 '2:leaf two'
+files named rustc-ice* in the work folder and the cache: []
+server output, tail: '-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh\nPOST /.rusterpret/api/run -> 200 OK\nrusterpret: preparing the dependencies of <work>/deep/site with cargo ...\nprepared the dependencies of <work>/deep/site in 138 ms (ready: leaf2 0.1.0)\nprepared index.rs version 1 in 57 ms (ready, 973 library functions kept, 14 translated, 987 sent)\nGET /?x=2 -> 200 OK X-Rusterpret-Steps=1613 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh\nPOST /.rusterpret/api/run -> 200 OK\n'
+deep: stopped 3702888; left in group: 0; port bound: 0
+path dependency outside the served folder: 501 'rusterpret: the project asks for what this version does not prepare:\n\n  a path dependency leads outside the served folder\n\nRusterpret prepares dependencies from crates.io with cargo check, which runs no code of theirs, and refuses before that what would run natively.\n'
+pathdep: stopped 3703574; left in group: 0; port bound: 0
+crate of a source outside the cargo home: 200 '1:<outside>/leaf-0.1.0/src/lib.rs <outside>/leaf-0.1.0 own file\n'
+that crate reaching above its folder: 500 'rusterpret: cargo check ended with exit status: 101 for <work>/outsource/site/Cargo.toml, so the dependencies are not prepared. Kind: cargo ended with an error.  While the interface for programs is on, the message of cargo is shown neither here nor in the log, be'
+outsource: stopped 3703750; left in group: 0; port bound: 0

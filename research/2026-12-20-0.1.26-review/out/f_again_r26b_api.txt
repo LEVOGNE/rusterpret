@@ -1,0 +1,18 @@
+start 1	prepared 1x, last 362 ms	recompiled: nothing	200 1 homey=None pathy=None tmpy=None multi=None None None icy=None spoken=0.1.0 first plainy=plain-1 top=None
+start 1, again	prepared 1x, last 362 ms	recompiled: nothing	200 1 homey=None pathy=None tmpy=None multi=None None None icy=None spoken=0.1.0 first plainy=plain-1 top=None
+start 1, Cargo.toml 1	prepared 2x, last 102 ms	recompiled: nothing	200 1 homey=None pathy=None tmpy=None multi=None None None icy=None spoken=0.1.0 first plainy=plain-1 top=None
+start 1, Cargo.toml 2	prepared 3x, last 101 ms	recompiled: nothing	200 1 homey=None pathy=None tmpy=None multi=None None None icy=None spoken=0.1.0 first plainy=plain-1 top=None
+start 2	prepared 1x, last 407 ms	recompiled: nothing	200 1 homey=None pathy=None tmpy=None multi=None None None icy=None spoken=0.1.0 first plainy=plain-1 top=None
+start 2, again	prepared 1x, last 407 ms	recompiled: nothing	200 1 homey=None pathy=None tmpy=None multi=None None None icy=None spoken=0.1.0 first plainy=plain-1 top=None
+start 2, Cargo.toml 1	prepared 2x, last 387 ms	recompiled: nothing	200 1 homey=None pathy=None tmpy=None multi=None None None icy=None spoken=0.1.0 first plainy=plain-1 top=None
+start 2, Cargo.toml 2	prepared 3x, last 238 ms	recompiled: nothing	200 1 homey=None pathy=None tmpy=None multi=None None None icy=None spoken=0.1.0 first plainy=plain-1 top=None
+source of plainy changed	prepared 3x, last 238 ms	recompiled: nothing	200 1 homey=None pathy=None tmpy=None multi=None None None icy=None spoken=0.1.0 first plainy=plain-1 top=None
+then Cargo.toml	prepared 4x, last 248 ms	recompiled: nothing	200 1 homey=None pathy=None tmpy=None multi=None None None icy=None spoken=0.1.0 first plainy=plain-1 top=None
+description of spoken changed	prepared 4x, last 248 ms	recompiled: nothing	200 1 homey=None pathy=None tmpy=None multi=None None None icy=None spoken=0.1.0 first plainy=plain-1 top=None
+then Cargo.toml	prepared 5x, last 176 ms	recompiled: spoken	200 1 homey=None pathy=None tmpy=None multi=None None None icy=None spoken=0.1.0 first plainy=plain-1 top=None
+source of homey changed	prepared 5x, last 176 ms	recompiled: nothing	200 1 homey=None pathy=None tmpy=None multi=None None None icy=None spoken=0.1.0 first plainy=plain-1 top=None
+then Cargo.toml	prepared 6x, last 194 ms	recompiled: nothing	200 1 homey=None pathy=None tmpy=None multi=None None None icy=None spoken=0.1.0 first plainy=plain-1 top=None
+start 3	prepared 1x, last 203 ms	recompiled: nothing	200 1 homey=None pathy=None tmpy=None multi=None None None icy=None spoken=0.1.0 second plainy=plain-1 top=None
+start 3, again	prepared 1x, last 203 ms	recompiled: nothing	200 1 homey=None pathy=None tmpy=None multi=None None None icy=None spoken=0.1.0 second plainy=plain-1 top=None
+start 3, Cargo.toml 1	prepared 2x, last 160 ms	recompiled: nothing	200 1 homey=None pathy=None tmpy=None multi=None None None icy=None spoken=0.1.0 second plainy=plain-1 top=None
+start 3, Cargo.toml 2	prepared 3x, last 139 ms	recompiled: nothing	200 1 homey=None pathy=None tmpy=None multi=None None None icy=None spoken=0.1.0 second plainy=plain-1 top=None

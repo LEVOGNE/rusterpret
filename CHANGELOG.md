@@ -48,6 +48,15 @@ The refusal is decided from the path as written, before any look at the file sys
 - **A crate from a source that is no folder of files as written,** from git, and a build script or a procedural macro, stay refused as before.
 - The path of the served folder is not hidden, as 0.1.24 said.
 
+### What the review found in the candidates of 0.1.26
+
+An agent of the team that did not write the code checked `881fac0` and then the difference up to `5d5ea17` (branch `review-0.1.26`, `research/2026-12-20-0.1.26-review/`), and said to release the second and not the first:
+
+- **The message of an error still confirmed a guessed path,** in the first candidate: a page that read `<guess>/q.txt` at run time, with the real cargo home as the guess, got its own text in the body and `<cargo-home>/q.txt` in `error.message`, in one answer. The first form told a runtime error by its class, and a refused access to a file has another class. Closed in `5d5ea17`, where the origin decides; the reviewer then ran 96 pairs of a right and a wrong guess over 12 operations and found the same bytes apart from the guess.
+- **A crate read `RUSTC_ICE`,** which the first candidate gave its compiler, and was compiled again for it at every preparation. The variable is gone; the file it was to prevent is written by a hook this way into the compiler does not install.
+- **A mutation stayed green in the 53 tests of the interface:** an absolute path with a placeholder inside it, such as `/etc/<cargo-home>/vendor/…`, reaches the file of the crate, and no test said so. One does now.
+- Not from this version, and so in 0.1.25: a named pipe in the folder of a crate or in the served folder stops the preparation of the dependencies for good; after the `description` of a crate changed, the page answers with the old one until the server starts again; a crate with `#![feature]` is reported as a manifest that asks for an unstable feature of cargo. They are open work.
+
 ### Not supported yet in 0.1.26
 
 - Behind the interface a page and a local library take in a file by a relative path or by the placeholder of a crate, not by an absolute path.

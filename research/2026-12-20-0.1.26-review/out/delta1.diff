@@ -1,0 +1,71 @@
+diff --git a/src/main.rs b/src/main.rs
+index 5fbf6d4..bd1d106 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -1563,6 +1563,7 @@ struct Mistake {
+     function: String,
+     place: Option<(String, u32, u32)>,
+     trace: Trace,
++    ran: bool,
+ }
+ 
+ impl Mistake {
+@@ -1582,6 +1583,7 @@ impl Mistake {
+                 .map(|(file, line, column)| (file.to_owned(), line, column)),
+             function: failure.function,
+             trace: failure.stood.trace,
++            ran: true,
+         })
+     }
+ 
+@@ -1593,6 +1595,7 @@ impl Mistake {
+             function: entry.name.clone(),
+             place: None,
+             trace: Trace::default(),
++            ran: true,
+         }
+     }
+ 
+@@ -1617,6 +1620,7 @@ impl Mistake {
+                     )
+                 }),
+             trace: Trace::default(),
++            ran: false,
+         }
+     }
+ 
+@@ -12176,11 +12180,8 @@ impl Shim {
+         if !values("--target").is_empty() {
+             command.args(Self::OURS).arg("--sysroot").arg(&self.library);
+         }
+-        if enclosed {
+-            if self.veil(&mut command).is_none() {
+-                return self.refuse("a folder of a package that is not UTF-8");
+-            }
+-            command.env(Enclosed::QUIET.0, Enclosed::QUIET.1);
++        if enclosed && self.veil(&mut command).is_none() {
++            return self.refuse("a folder of a package that is not UTF-8");
+         }
+         let error = command.exec();
+         eprintln!("rusterpret: the compiler could not be started: {error}");
+@@ -12196,7 +12197,6 @@ struct Enclosed {
+ 
+ impl Enclosed {
+     const FLAG: &'static str = "--enclosed";
+-    const QUIET: (&'static str, &'static str) = ("RUSTC_ICE", "0");
+ 
+     fn work(given: &[String]) -> ExitCode {
+         let [folder, homes, arguments @ ..] = given else {
+@@ -19201,9 +19201,9 @@ impl Control<'_> {
+ 
+     fn told_of(&self, mistake: &Mistake, status: Status, version: Option<u64>) -> Json {
+         let (shown, placed) = (
+-            |text: &str| match mistake.trouble {
+-                Trouble::Runtime => text.to_owned(),
+-                _ => self.hidden(text),
++            |text: &str| match mistake.ran {
++                true => text.to_owned(),
++                false => self.hidden(text),
+             },
+             |file: &str| self.sited(file),
+         );
