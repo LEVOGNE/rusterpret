@@ -5932,6 +5932,22 @@ impl Stock {
         veil
     }
 
+    fn shown(homes: &[String], placed: &Path) -> Option<String> {
+        let mut homes: Vec<&String> = homes.iter().collect();
+        homes.sort_by_key(|home| std::cmp::Reverse(home.len()));
+        let inner = homes
+            .iter()
+            .find_map(|home| placed.strip_prefix(home.as_str()).ok());
+        match inner {
+            Some(inner) => Some(format!("{}{}", Self::HOME, inner.to_str()?)),
+            None => Some(format!(
+                "{}/{}",
+                Self::OUTSIDE,
+                placed.file_name()?.to_str()?
+            )),
+        }
+    }
+
     fn veiled(&self, file: &str) -> Option<String> {
         if self.veil.is_empty() || !file.starts_with('/') {
             return None;
@@ -5961,6 +5977,7 @@ impl Stock {
                 edition: String::from(Job::EDITION),
                 options: Vec::new(),
                 shipped: Vec::new(),
+                homes: Vec::new(),
                 locals: Vec::new(),
                 environment: Vec::new(),
             },
@@ -10374,10 +10391,41 @@ struct Snapshot {
     root: PathBuf,
     within: Option<PathBuf>,
     shipped: Vec<PathBuf>,
+    veiled: Vec<(String, PathBuf)>,
     sources: Sources,
 }
 
 impl Snapshot {
+    fn new(
+        (path, source): (PathBuf, String),
+        (root, within): (&str, &str),
+        (shipped, homes): (&[String], &[String]),
+        sources: Sources,
+    ) -> Snapshot {
+        let veiled = shipped
+            .iter()
+            .filter_map(|folder| Some((folder, fs::canonicalize(folder).ok()?)))
+            .flat_map(|(folder, real)| {
+                [Path::new(folder), real.as_path()]
+                    .into_iter()
+                    .filter_map(|spelling| Some((Stock::shown(homes, spelling)?, real.clone())))
+                    .collect::<Vec<(String, PathBuf)>>()
+            })
+            .collect();
+        Snapshot {
+            path,
+            source,
+            root: PathBuf::from(root),
+            within: (!within.is_empty()).then(|| PathBuf::from(within)),
+            shipped: std::iter::once(Path::new(Library::TOOLCHAIN).join(Library::SOURCES))
+                .chain(shipped.iter().map(PathBuf::from))
+                .filter_map(|folder| fs::canonicalize(folder).ok())
+                .collect(),
+            veiled,
+            sources,
+        }
+    }
+
     const OUTSIDE: &'static str = "the file is not one the interface for programs can read, and while that interface is on a page is compiled from no other file";
 
     fn plain(path: &Path) -> io::Result<PathBuf> {
@@ -10461,16 +10509,9 @@ impl Snapshot {
     }
 
     fn unveiled(&self, path: &Path) -> Option<PathBuf> {
-        let inner = [Stock::HOME, Stock::OUTSIDE]
+        self.veiled
             .iter()
-            .find_map(|name| path.strip_prefix(name.trim_end_matches('/')).ok())?;
-        self.shipped.iter().find_map(|folder| {
-            let parts: Vec<std::path::Component> = folder.components().collect();
-            (1..parts.len()).find_map(|from| {
-                let tail: PathBuf = parts[from..].iter().collect();
-                Some(folder.join(inner.strip_prefix(&tail).ok()?))
-            })
-        })
+            .find_map(|(shown, folder)| Some(folder.join(path.strip_prefix(shown).ok()?)))
     }
 }
 
@@ -10579,11 +10620,12 @@ struct Job {
     edition: String,
     options: Vec<String>,
     shipped: Vec<String>,
+    homes: Vec<String>,
     locals: Vec<Local>,
     environment: Vec<String>,
 }
 
-wire!(struct Job { path, source, root, within, held, edition, options, shipped, locals, environment });
+wire!(struct Job { path, source, root, within, held, edition, options, shipped, homes, locals, environment });
 
 impl Job {
     const EDITION: &'static str = "2024";
@@ -10667,6 +10709,7 @@ struct Frontend {
     root: String,
     within: String,
     shipped: Vec<String>,
+    homes: Vec<String>,
     sources: Sources,
     diagnostics: Diagnostics,
     noted: Arc<Mutex<Notices>>,
@@ -10783,6 +10826,7 @@ impl Frontend {
             root: job.root.clone(),
             within: job.within.clone(),
             shipped: job.shipped.clone(),
+            homes: job.homes.clone(),
             sources: Sources::default(),
             diagnostics: Diagnostics::default(),
             noted: Arc::clone(&noted),
@@ -10895,17 +10939,12 @@ impl Frontend {
 impl Callbacks for Frontend {
     fn config(&mut self, config: &mut Config) {
         LintCap::cargo(config);
-        config.file_loader = Some(Box::new(Snapshot {
-            path: PathBuf::from(&self.given),
-            source: self.source.clone(),
-            root: PathBuf::from(&self.root),
-            within: (!self.within.is_empty()).then(|| PathBuf::from(&self.within)),
-            shipped: std::iter::once(Path::new(Library::TOOLCHAIN).join(Library::SOURCES))
-                .chain(self.shipped.iter().map(PathBuf::from))
-                .filter_map(|folder| fs::canonicalize(folder).ok())
-                .collect(),
-            sources: self.sources.clone(),
-        }));
+        config.file_loader = Some(Box::new(Snapshot::new(
+            (PathBuf::from(&self.given), self.source.clone()),
+            (&self.root, &self.within),
+            (&self.shipped, &self.homes),
+            self.sources.clone(),
+        )));
         let (sink, noted) = (self.diagnostics.clone(), Arc::clone(&self.noted));
         config.psess_created = Some(Box::new(move |session| {
             let destination = AutoStream::never(Box::new(sink) as Box<dyn Write + Send>);
@@ -11174,6 +11213,7 @@ impl Workbench {
             root: job.root.clone(),
             within: job.within.clone(),
             shipped: job.shipped.clone(),
+            homes: job.homes.clone(),
             environment: local.environment.clone(),
             other: job.environment.clone(),
         };
@@ -11294,11 +11334,12 @@ struct Craft {
     root: String,
     within: String,
     shipped: Vec<String>,
+    homes: Vec<String>,
     environment: Vec<String>,
     other: Vec<String>,
 }
 
-wire!(struct Craft { arguments, root, within, shipped, environment, other });
+wire!(struct Craft { arguments, root, within, shipped, homes, environment, other });
 
 impl Craft {
     const FLAG: &'static str = "--craft";
@@ -11312,6 +11353,7 @@ impl Craft {
             root: self.root.clone(),
             within: self.within.clone(),
             shipped: self.shipped.clone(),
+            homes: self.homes.clone(),
             sources: Sources::default(),
             diagnostics: Diagnostics::default(),
             noted: Arc::clone(&noted),
@@ -11373,6 +11415,7 @@ impl Craft {
                 root: self.root.clone(),
                 within: self.within.clone(),
                 shipped: self.shipped.clone(),
+                homes: self.homes.clone(),
                 environment: self.environment.clone(),
                 other: Vec::new(),
             };
@@ -11415,6 +11458,7 @@ struct Crafter {
     root: String,
     within: String,
     shipped: Vec<String>,
+    homes: Vec<String>,
     sources: Sources,
     diagnostics: Diagnostics,
     noted: Arc<Mutex<Notices>>,
@@ -11912,22 +11956,13 @@ impl Shim {
         homes.dedup();
         let placed = PathBuf::from(std::env::var_os(Taken::PLACED)?);
         let manifest = std::env::var_os(Self::MANIFEST).map(PathBuf::from);
-        let inner = homes
-            .iter()
-            .rev()
-            .find_map(|home| placed.strip_prefix(home).ok().and_then(text));
-        let shown = match inner {
-            Some(inner) => format!("{}{inner}", Stock::HOME),
-            None => {
-                let name = placed.file_name().and_then(|name| name.to_str())?;
-                let shown = format!("{}/{name}", Stock::OUTSIDE);
-                for spelling in Crates::spelled(&placed) {
-                    let spelling = String::from_utf8(spelling).ok()?;
-                    command.arg(format!("{}={spelling}={shown}", Self::REMAP));
-                }
-                shown
+        let shown = Stock::shown(&homes, &placed)?;
+        if !shown.starts_with(Stock::HOME) {
+            for spelling in Crates::spelled(&placed) {
+                let spelling = String::from_utf8(spelling).ok()?;
+                command.arg(format!("{}={spelling}={shown}", Self::REMAP));
             }
-        };
+        }
         for spelling in &homes {
             let veiled = Stock::HOME.trim_end_matches('/');
             command.arg(format!("{}={spelling}={veiled}", Self::REMAP));
@@ -12063,17 +12098,12 @@ impl Callbacks for Crafter {
 
     fn config(&mut self, config: &mut Config) {
         LintCap::cargo(config);
-        config.file_loader = Some(Box::new(Snapshot {
-            path: PathBuf::new(),
-            source: String::new(),
-            root: PathBuf::from(&self.root),
-            within: (!self.within.is_empty()).then(|| PathBuf::from(&self.within)),
-            shipped: std::iter::once(Path::new(Library::TOOLCHAIN).join(Library::SOURCES))
-                .chain(self.shipped.iter().map(PathBuf::from))
-                .filter_map(|folder| fs::canonicalize(folder).ok())
-                .collect(),
-            sources: self.sources.clone(),
-        }));
+        config.file_loader = Some(Box::new(Snapshot::new(
+            (PathBuf::new(), String::new()),
+            (&self.root, &self.within),
+            (&self.shipped, &self.homes),
+            self.sources.clone(),
+        )));
         let (sink, noted) = (self.diagnostics.clone(), Arc::clone(&self.noted));
         config.psess_created = Some(Box::new(move |session| {
             let destination = AutoStream::never(Box::new(sink) as Box<dyn Write + Send>);
@@ -12690,6 +12720,13 @@ impl Workshop {
             edition: built.edition.clone(),
             options: built.options.clone(),
             shipped: built.shipped.clone(),
+            homes: match self.workers.within.is_empty() {
+                true => Vec::new(),
+                false => Crates::spelled(&self.crates.home)
+                    .into_iter()
+                    .filter_map(|spelling| String::from_utf8(spelling).ok())
+                    .collect(),
+            },
             locals: built.locals.clone(),
             environment: built.environment.clone(),
         }
