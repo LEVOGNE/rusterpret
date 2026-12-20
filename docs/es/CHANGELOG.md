@@ -11,6 +11,73 @@ Las mediciones van en [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.25 (2026-12-20)
+
+La 0.1.25 cierra una vía que una página detrás de la interfaz abre por sí misma, sin un crate: cuando el cargador denegaba un archivo que una página nombra con `include!` o `#[path]`, el parser del compilador volvía a leer ese archivo por su cuenta y citaba una línea de él en el diagnóstico. Se encontró en el código fuente del compilador cuando empezó el trabajo para los crates, que estaban fijados para este número; los crates, encerrados en un compilador dentro de Rusterpret, pasan a la 0.1.26, y la velocidad y la memoria a la 0.1.27. Sin la interfaz nada cambió: allí una página responde byte por byte como con la 0.1.24.
+
+### Seguridad y corrección: lo que el compilador leía por sí mismo detrás de la interfaz, en las versiones tal como se publicaron
+
+Se mostró con la 0.1.16, la 0.1.20 y la 0.1.24 tal como se instalan (`research/2026-12-20-0.1.25/probes/`); por el código es así desde la 0.1.2, cuando llegó el cargador que deniega un archivo, sin ejecutarlo con versiones anteriores.
+
+- **Una línea de un archivo fuera de la carpeta servida.** Una página que nombra un archivo de fuera por su ruta absoluta, `include!("/…/file")` o `#[path = "/…/file"] mod x;`, recibía el rechazo del cargador, y después el parser leía el archivo por su cuenta (`std::fs::read` tras cada error del cargador) y, cuando el archivo no era UTF-8, citaba su línea hasta el primer byte que no lo es, con el número de la línea y la columna, en el cuerpo, en `describe`, en `run` y en `evaluate`. Una línea por cada archivo así, y con ella si existe un archivo así. No en el registro.
+- **La carpeta en la que se arrancó el servidor.** El parser y una sugerencia del compilador resuelven una ruta relativa desde la carpeta en la que trabaja el proceso de análisis, y esa era la carpeta en la que se arrancó el servidor. Un servidor arrancado con `rusterpret serve site --api` desde la carpeta de arriba mostraba, para `include!("outside/bad.rs")`, la línea de ese archivo de la carpeta de arriba, y para `include!("outside/names/statemenx.rs")` la sugerencia «you might have meant to open `outside/names/statement.rs`», los nombres de los archivos de una carpeta que no se servía. Quien arrancaba el servidor en la propia carpeta servida se encontraba con esto solo para esa carpeta.
+- **Un enlace que el propietario puso en la carpeta servida.** Un módulo que se usa y no se declara recibe la sugerencia «use `mod x`» cuando el compilador encuentra `x.rs` junto al archivo. Desde la carpeta servida eso encontraba un enlace que lleva fuera, así que la sugerencia revelaba si su destino existe. Se mostró con la 0.1.24, arrancada en la carpeta servida.
+- **El lugar de un diagnóstico en los datos.** Desde la 0.1.16 `diagnostics` y `error.location` nombran el archivo de un diagnóstico, y se resolvía con `canonicalize`, que sigue un enlace. Un archivo dentro de la carpeta servida nombrado a través de un enlace a una carpeta de fuera, como en `#[path = "a/dl/../../present.rs"]`, se situaba como `present.rs` o como `<outside>`, según lo que hubiera fuera. Lo encontró la revisión independiente, se mostró con la 0.1.24.
+
+Ahora, detrás de la interfaz:
+
+- el cargador nunca responde al parser con un error. Para un archivo que no entrega da un texto fuente, `compile_error! { "rusterpret: …" }`, el mismo tanto si el archivo existe como si falta, es una carpeta o no es texto, así que el parser nunca lee por su cuenta. `include_str!` e `include_bytes!` no tienen esa segunda lectura y responden como antes;
+- el análisis trabaja en una carpeta vacía de la caché, `apart` junto a `locals`, así que el compilador no encuentra nada por una ruta relativa. Una carpeta que no se puede crear, en la que no se puede entrar o que no está vacía termina la preparación con 503 y su motivo, que no nombra ninguna ruta, y la siguiente petición lo intenta de nuevo;
+- el lugar de un diagnóstico se forma solo a partir de su nombre, nunca siguiendo un enlace;
+- la línea final de un rechazo, «It was not shown: …», nombra la ruta como la escribió la página, no el lugar al que se resuelve.
+
+Para un crate el parser lee como antes, porque el compilador real todavía compila un crate; véase «El precio, y lo que queda abierto».
+
+### El precio, y lo que queda abierto
+
+- **Un diagnóstico sobre un archivo denegado nombra ese archivo, línea 1, columna 1,** con la línea del `compile_error!`, donde antes nombraba la línea de la página. Un archivo de la carpeta servida que no es UTF-8 se nombra con el byte donde se rompe, sin la línea que citaría el compilador: de forma nativa, y sin la interfaz, el compilador la cita.
+- **La sugerencia «use `mod x`» ya no aparece detrás de la interfaz** para un módulo que se usa y no se declara. Sin la interfaz aparece como con cargo.
+- **Un módulo nombrado por una ruta absoluta revela si existe un archivo a su lado.** Cuando una página nombra un módulo por la ruta absoluta de un archivo de la carpeta servida, `#[path = "/…/site/blog/part.rs"]`, y ese archivo usa `linked::x()` sin declararlo, el propio compilador busca `linked.rs` y `linked/mod.rs` a su lado. A través de un enlace que puso el propietario y que lleva fuera, la sugerencia revela si su destino existe; a través de un enlace a una carpeta y `..`, `#[path = "/…/site/a/dl/../../x/part.rs"]`, revela si existe `<two folders above the target of the link>/x/<name>.rs`, para cualquier nombre que escriba la página. Ningún contenido y ningún nombre de archivo. Así también en la 0.1.24. Una prueba sostiene el estado abierto; está fijado para la 0.1.26, con la ruta adivinada de la 0.1.24, como un solo tema: texto fuente por una ruta absoluta detrás de la interfaz.
+- **Un crate sigue siendo de confianza.** Todo lo que la 0.1.24 dice bajo este nombre sigue valiendo: un crate del cargo home o de un origen configurado lo compila el compilador real con los derechos del usuario, y puede incorporar cualquier archivo que ese usuario pueda leer. Compilarlo dentro de Rusterpret es la 0.1.26.
+- `rusterpret serve --api <folder>` imprime el uso y termina con 2; la carpeta va primero, como dice la línea de uso. Así también en la 0.1.24, y ningún documento muestra el otro orden.
+
+### Lo que la revisión encontró en los candidatos de la 0.1.25
+
+Un agente del equipo que no escribió el código comprobó `7ae7a8c` (rama `review-0.1.25`, `research/2026-12-20-0.1.25-review/`) y dijo que no se publicara mientras un hallazgo estuviera abierto:
+
+- **El archivo de un diagnóstico revelaba si existe una ruta de fuera,** nuevo con el candidato: el texto del rechazo era el mismo en cada estado, pero `diagnostics.items[].file` y `error.location.file` eran `"l.rs"` mientras faltaba el destino de un enlace del propietario y `"<outside>"` en cuanto existía, y a través de un enlace a una carpeta y `..` esto preguntaba por cualquier ruta junto a los antecesores del destino. La causa era `canonicalize` del lugar, al que el texto de sustitución hacía llegar; la forma más estrecha de arriba era así en la 0.1.24. Las pruebas comparaban solo el cuerpo, por eso no lo vieron. Cerrado en `60769f1`; las pruebas comparan ahora la respuesta entera.
+- **El punto abierto es más amplio de lo que había escrito el desarrollador:** un bit por cada enlace con un nombre adecuado era la palabra del desarrollador; con un enlace a una carpeta es un archivo de cualquier nombre, como se escribe arriba.
+- Una prueba fallaba sola en un árbol de trabajo nuevo, porque pedía la carpeta de caché antes de que otra prueba la hubiera creado; así también en la 0.1.24. Ahora crea la carpeta.
+
+El coordinador, que leyó la diferencia, rechazó dos líneas del primer candidato antes de la revisión: el cambio de carpeta descartaba su error, y su condición estaba muerta. El segundo candidato cambiaba a la carpeta servida, y su propia sonda de un enlace allí llevó la decisión a la carpeta vacía.
+
+### Aún no admitido en la 0.1.25
+
+- Detrás de la interfaz un crate lo compila el compilador real, que lee cualquier archivo que el usuario pueda leer.
+- Detrás de la interfaz no aparece la sugerencia «use `mod x`» para un módulo que no está declarado.
+- Lo que lista la 0.1.24.
+
+### Pruebas
+
+- La suite tiene @TESTS@ pruebas donde la 0.1.24 tenía 382: @QUICK@ corren en `quick`, y siete se ignoran allí como antes. Es nuevo lo que el compilador lee por sí mismo detrás de la interfaz, con @CASES@ casos, cada uno con el archivo de fuera en cuatro estados (ausente, un archivo válido, un archivo que no es UTF-8 con una palabra secreta, una carpeta), comparados sobre la respuesta entera por `evaluate`, MCP, un `GET`, `describe`, `run` y el registro; arrancado desde la carpeta de arriba y en la carpeta servida; enlaces de un archivo y de una carpeta que llevan fuera; lo mismo para una biblioteca local; y la carpeta vacía del análisis, rechazada con un archivo dentro. La prueba de una ruta en un mensaje lee el lugar nuevo.
+- Las dos pruebas del límite se ignoran fuera de Linux, como las quince de la 0.1.23.
+- Mutaciones del código nuevo, cada una construida y ejecutada contra las pruebas nuevas: nueve, ocho en rojo (`research/2026-12-20-0.1.25/mutations.txt`): sin texto de sustitución; sin cambio de carpeta; la carpeta sin comprobar que está vacía; el cambio a la carpeta servida en lugar de a la vacía; el error del cambio descartado; la línea final con la ruta resuelta; el lugar resuelto con `canonicalize`. En verde: el rechazo nombrado junto con el error del sistema, lo que no cambia nada que alcance un caso, porque fuera el texto es el mismo en cada estado de todos modos. El revisor construyó ocho más sobre `7ae7a8c`, todas en rojo.
+- El inventario de la 0.1.24, 60 casos que piden un lugar o una variable y dos diagnósticos, se ejecutó otra vez sobre el candidato (`research/2026-12-20-0.1.25/inventory.txt`): detrás de la interfaz ninguna línea lleva el cargo home, la toolchain ni la carpeta de caché, como con la 0.1.24; sin la interfaz 61 de 62 líneas son los mismos bytes que con la 0.1.24, y la que difiere lleva el número de un proceso.
+
+### Medido
+
+@MEASURED@
+
+### Verificación de la 0.1.25
+
+@VERIFICATION@
+
+### Errores cometidos en la 0.1.25 y lo que enseñaron
+
+- **Una prueba comparaba una parte de la respuesta y pasó por alto la parte que cambiaba.** La prueba del archivo denegado comparaba el cuerpo de la respuesta en cuatro estados del archivo; los datos a su lado, `diagnostics` y `error.location`, llevaban el lugar, y el lugar revelaba el estado. El revisor comparó la respuesta entera. La regla: una prueba que sostiene «lo mismo en cada estado» compara todo lo que lee un cliente, por cada vía.
+- **Una primera sonda estaba donde no está el caso.** La primera sonda del parser arrancó el servidor con una ruta absoluta y no vio ninguna sugerencia que nombrara un archivo; la misma sonda arrancada desde la carpeta de arriba mostró los nombres. Una sonda de una ruta se ejecuta desde cada carpeta en la que se puede arrancar el servidor.
+- **Una corrección movió el alcance y no lo terminó.** El segundo candidato hacía trabajar el análisis en la carpeta servida, y una pregunta del coordinador mostró después que allí sigue un enlace del propietario. Un cambio de la carpeta desde la que resuelve el compilador se comprueba también contra enlaces, no solo contra la carpeta que deja.
+
 ## 0.1.24 (2026-12-20)
 
 La 0.1.24 cierra lo que la 0.1.23 dejó abierto como su primer punto: detrás de la interfaz, un programa podía leer la ruta del cargo home y de la toolchain, que contienen el nombre del usuario. Ahora el propio programa lleva un marcador donde estaba una ruta así, y `option_env!` en un crate no encuentra nada del entorno del servidor. Esto vale para una página, para las bibliotecas locales y para los crates tal como son; un crate escrito para leer más todavía puede hacerlo, véase «El precio, y lo que queda abierto». Sin la interfaz nada cambió: allí una página responde byte por byte como con la 0.1.23 y como `cargo run`. La velocidad y la memoria, que el plan del 2026-12-15 nombraba para este número, pasan a la 0.1.26, porque una vía que está abierta en versiones publicadas no espera, y la 0.1.25 está fijada para los crates, véase más abajo.
@@ -95,6 +162,7 @@ Después la instalación se ejecutó como la ejecuta un usuario, fuera del check
 - Un clon nuevo del repositorio, en `79e0bb7` con la etiqueta `v0.1.24`: el comando instalado sirvió su `examples/vorgaenge/` con A-101 y A-103 para `/vorgaenge?status=offen`, y `cargo test` pasó en su primera ejecución, con 375 superadas y 7 ignoradas, en 188.7 segundos. Corrió una vez.
 - El README que crates.io muestra para la 0.1.24 contiene `mcp-name: io.github.LEVOGNE/rusterpret` una vez. Cuando se escribió esto, el MCP Registry listaba la 0.1.21 como la versión más nueva; la 0.1.22, la 0.1.23 y la 0.1.24 no están registradas allí. El registro es el paso del coordinador y se anota cuando esté allí.
 - Cuando se escribió esto, nada de la 0.1.24 publicada se había ejecutado en un Mac.
+- Después, en un Mac con Apple Silicon (macOS 27.3), el agente «Rusterpret Debugger» instaló la 0.1.24 desde crates.io con `--locked`; el paquete es la etiqueta `79e0bb7` (`research/2026-12-20-0.1.24/mac-published/`). Detrás de la interfaz un crate local respondió `42` dos veces desde una caché vacía, y `43` tras un cambio de la página en el mismo proceso, como de forma nativa. Un pánico dentro de él nombró `<cargo-home>` en el cuerpo de la respuesta, en `body` y `printed` de `run`, en el registro de la interfaz y en la salida del servidor; `/tmp` y `/private/tmp`, las dos escrituras de su cargo home, no aparecían en ninguna parte. De las 382 pruebas de la etiqueta, ejecutadas sin nombrar un destino, 290 pasaron por completo, 1 pasó sin el pico de memoria, 8 informaron ok con su cuerpo omitido porque `mkfifo` estaba sustituido, ninguna falló, 25 se ignoraron y 58 se omitieron por las reglas de la máquina de la comprobación.
 
 Aparte del almacén propio de cargo con los crates descargados, no se cambió nada en la máquina fuera de los directorios de esta comprobación.
 

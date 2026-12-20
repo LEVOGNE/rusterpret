@@ -196,8 +196,14 @@ d'un crate a nommé `<cargo-home>/vendor/…` dans la réponse, dans les donnée
 avec le cargo home écrit de deux façons. Sur ses 381 tests, 290 ont réussi en entier, 1 a réussi
 sans le pic de mémoire, 8 ont annoncé ok sans avoir tourné parce que `mkfifo` était remplacé, aucun
 n'a échoué, 25 ont été ignorés et 57 laissés de côté par les règles de la machine de la
-vérification, parmi eux huit des dix nouveaux tests des lieux. La 0.0.1 a été testée sous macOS sur
-Apple Silicon. Windows n'est pas encore pris en charge.
+vérification, parmi eux huit des dix nouveaux tests des lieux. Après sa publication, la 0.1.24 telle
+qu'installée depuis crates.io avec `--locked` y a tourné aussi : derrière l'interface un crate local
+a répondu `42` depuis un cache vide et `43` après une modification, comme nativement, et une panique
+à l'intérieur a nommé `<cargo-home>` dans chaque réponse et dans le journal. Avant sa publication, le
+code de la 0.1.25 y a tourné : des pages, des modules et une bibliothèque locale ont répondu comme
+cargo avec et sans l'interface, et un module utilisé et non déclaré n'a reçu aucune indication
+derrière l'interface. Un fichier hors du dossier servi dans ses différents états n'y a pas été
+essayé. La 0.0.1 a été testée sous macOS sur Apple Silicon. Windows n'est pas encore pris en charge.
 
 ## Votre première page
 
@@ -1401,8 +1407,18 @@ que vous ne lui avez jamais montré. Donc, tant que l'interface est active, avec
   à l'intérieur du dossier servi dont le nom ne commence pas par un point, et, quand un seul fichier
   est servi, ce fichier seul. Servez donc le dossier quand une page a des modules. Pour tout autre
   fichier, le compilateur signale qu'il n'a pas pu le lire, même quand un lien à l'intérieur du
-  dossier y mène, et le diagnostic se termine par les fichiers qui n'ont pas été lus. Les sources de
-  la bibliothèque standard restent lisibles, parce que les diagnostics les citent,
+  dossier y mène, et le diagnostic se termine par les fichiers qui n'ont pas été lus, tels que la
+  page les a écrits. Les sources de la bibliothèque standard restent lisibles, parce que les
+  diagnostics les citent,
+- depuis la 0.1.25 le compilateur ne lit lui-même aucun fichier qui lui a été refusé. Pour
+  `include!` et `#[path]` il reçoit à la place un texte source avec `compile_error!`, le même que le
+  fichier existe, manque, soit un dossier ou ne soit pas du texte ; le diagnostic nomme ce fichier à
+  la ligne 1. Jusqu'à la 0.1.24 l'analyseur syntaxique du compilateur relisait de lui-même un fichier
+  refusé et en citait une ligne quand il n'était pas en UTF-8, et il résolvait un chemin relatif
+  depuis le dossier où le serveur avait été démarré, dont il nommait des fichiers dans une
+  indication. L'analyse travaille maintenant dans un dossier vide du cache, si bien que l'indication
+  « use `mod x` » pour un module utilisé et non déclaré n'apparaît plus tant que l'interface est
+  active, et le lieu d'un diagnostic est formé à partir de son nom, jamais en suivant un lien,
 - l'analyse d'un fichier seul s'exécute avec un environnement vide, `option_env!` ne trouve donc
   rien et `env!` ne compile pas. Dans un projet elle s'exécute avec les variables que cargo donne au
   paquet, comme `CARGO_PKG_NAME`, et rien d'autre de l'environnement : une configuration de cargo
@@ -1472,7 +1488,14 @@ que vous ne lui avez jamais montré. Donc, tant que l'interface est active, avec
   dossiers. Le remplacement lui-même confirme aussi une supposition : une page qui imprime un chemin
   deviné du cargo home, de la toolchain ou du dossier du cache reçoit en retour le substitut là où
   la supposition était juste et son propre texte là où elle était fausse, de nombreuses suppositions
-  en une seule requête. Cela reste ouvert.
+  en une seule requête. Cela reste ouvert,
+- **un module nommé par un chemin absolu indique si un fichier existe à côté de lui.** Quand une page
+  nomme un module par le chemin absolu d'un fichier du dossier servi et que ce fichier utilise un
+  module qu'il ne déclare pas, le compilateur cherche lui-même `<name>.rs` à côté de lui et donne
+  l'indication « use `mod x` » quand il en trouve un. Par un lien que vous avez posé dans le dossier
+  servi et qui mène dehors, une page apprend si sa cible existe, et par un lien vers un dossier et
+  `..` si un fichier de n'importe quel nom existe deux dossiers au-dessus de cette cible. Elle
+  n'apprend aucun contenu et aucun nom de fichier. Cela reste ouvert.
 
 Sans l'interface, rien ne change : `rusterpret serve` compile ce que vous avez écrit, avec les
 fichiers et l'environnement que vous lui avez donnés, et une page en cours d'exécution atteint tout
@@ -1671,13 +1694,13 @@ interrogé ce port :
 | Commande | Résultat |
 | --- | --- |
 | `rustup toolchain install` dans la copie de travail | installe `nightly-2026-11-14` avec les composants de `rust-toolchain.toml` |
-| `cargo build --release` | 11.59 s depuis un répertoire cible vide sous une charge de 0.9, mesuré pour la 0.1.17 et pas de nouveau depuis ; binaire de 2,592,016 octets avec le code final de la 0.1.25 |
+| `cargo build --release` | 11.59 s depuis un répertoire cible vide sous une charge de 0.9, mesuré pour la 0.1.17 et pas de nouveau depuis ; binaire de 2,595,336 octets avec le code final de la 0.1.25 |
 | `cargo run --release -- serve ./examples/calculator.rs` | sert sur `127.0.0.1` et répond `16` |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | idem, sans cargo |
 | `cargo install --path . --root <directory>`, puis `rusterpret serve ./examples/calculator.rs` | la commande installée sert sur `127.0.0.1` et répond `16` |
 | `cargo package`, puis hors de la copie de travail `cargo +nightly-2026-11-14 install --path <packaged crate> --root <directory>` | la crate telle qu'elle est publiée s'installe et sert |
 | la même installation avec la toolchain stable | échoue comme décrit plus haut |
-| le premier démarrage de la commande installée avec un dossier de cache vide | prépare la bibliothèque standard dans 100 MB, puis sert : en 14.8 à 19.2 s dans la mesure, et en 17.6 s lors de l'exécution de ce tableau |
+| le premier démarrage de la commande installée avec un dossier de cache vide | prépare la bibliothèque standard dans 100 MB, puis sert : en 14.8 à 19.2 s dans la mesure de la 0.1.24, et en 15.5 s lors de l'exécution de ce tableau |
 | `rusterpret serve hello.rs`, puis `curl http://127.0.0.1:8787/` | `42`, puis `48` après avoir remplacé `6 * 7` par `6 * 8` |
 | `curl http://127.0.0.1:8787/` avec `examples/calculator.rs` | `16`, puis `18` après avoir remplacé `let x = 8;` par `let x = 9;` |
 | `curl 'http://127.0.0.1:8787/?x=7'`, `?x=-1`, sans `x` et avec `?x=2000000000`, avec `run(x: i32)` | `14`, `0`, la phrase sur le paramètre manquant avec le statut 400, et le message de dépassement de capacité avec le statut 500 |
@@ -1698,7 +1721,7 @@ interrogé ce port :
 | une page qui change son dossier de travail, y lit un fichier et fixe sa date de modification | `true`, le contenu du fichier et la date qu'elle a fixée |
 | une page qui lit `../outside.txt` | statut 501 et `which lies outside the served folder` |
 | un dossier avec `about.rs` et un fichier `about`, puis `curl -i http://127.0.0.1:8787/about` | le programme répond, avec `X-Rusterpret-Hidden: about` |
-| `rusterpret serve` dans `research/2026-12-04-first-crate/project`, avec `strsim` dans le dossier de cargo, puis `curl http://127.0.0.1:8787/` | prépare les dépendances avec cargo en 241 ms avant d'afficher son adresse, puis `1`, et `3` après la copie de `index-two.rs` sur `index.rs`, sans redémarrage ; `cargo run` dans le même projet affiche `1` et `3` |
+| `rusterpret serve` dans `research/2026-12-04-first-crate/project`, avec `strsim` dans le dossier de cargo, puis `curl http://127.0.0.1:8787/` | prépare les dépendances avec cargo en 378 ms sous une charge de 7.6 avant d'afficher son adresse, puis `1`, et `3` après la copie de `index-two.rs` sur `index.rs`, sans redémarrage ; `cargo run` dans le même projet affiche `1` et `3` |
 | le même projet avec `--api`, avec `RUSTERPRET_CACHE` sur son dossier `cache/rusterpret`, puis sur `.cache/rusterpret` | le premier se termine avec le code de sortie 2 et nomme le dossier de cache dans le dossier servi ; le second sert `1`, et `read` d'un fichier sous `.cache` répond 403 |
 | `rusterpret serve` dans une copie de `research/2026-12-05-local-library/project`, puis `curl http://127.0.0.1:8787/`, puis `self.start + 1` remplacé par `self.start + 2` dans `mylib/src/lib.rs` | `1`, et `2` à la requête suivante, la page restant intacte et sans redémarrage ; `cargo run` dans le même projet affiche `1` et `2` |
 | `RUSTERPRET_TOKEN=my-secret rusterpret serve <copy of examples/site> --api`, puis les quatre lignes `curl` de la section « L'API HTTP » | les réponses qui y sont montrées : la description de `/double`, `42` pour `x=21`, le nouveau fichier `triple.rs`, et `42` depuis `/triple?x=14` |
@@ -1780,8 +1803,9 @@ compilateur sont en anglais.
   `CARGO_HOME` à `option_env!` y est compilé de nouveau à chaque préparation des dépendances, ainsi
   que chaque crate qui dépend de lui. Une toolchain ou un cargo home qui se trouve à l'intérieur du
   dossier servi n'a pas été essayé avec l'interface. Et un programme derrière l'interface connaît le
-  chemin du dossier servi et peut confirmer un chemin deviné d'un crate qu'il utilise ou de la
-  toolchain, voir
+  chemin du dossier servi, peut confirmer un chemin deviné d'un crate qu'il utilise ou de la
+  toolchain, et peut apprendre par un lien que vous avez posé dans le dossier servi si un fichier
+  existe à côté de sa cible ; et l'indication « use `mod x` » du compilateur n'y apparaît pas, voir
   [Ce qu'une page peut lire tant que l'interface est active](#ce-quune-page-peut-lire-tant-que-linterface-est-active).
 - Deux points d'entrée par page, `run` pour `GET` et `post` pour un formulaire. Une page choisit son
   statut et un `Location`, pas d'autres en-têtes ni de cookies. Un formulaire est lu comme

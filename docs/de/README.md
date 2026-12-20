@@ -197,8 +197,14 @@ Crates nannte `<cargo-home>/vendor/…` in der Antwort, in den Daten und im Log,
 in zwei Schreibweisen. Von seinen 381 Tests bestanden 290 vollständig, 1 bestand ohne die
 Speicherspitze, 8 meldeten ok, ohne gelaufen zu sein, weil `mkfifo` ersetzt war, keiner scheiterte,
 25 wurden ignoriert und 57 nach den Regeln der Prüfmaschine ausgelassen, darunter acht der zehn
-neuen Tests der Orte. 0.0.1 wurde unter macOS auf Apple Silicon getestet. Windows wird noch nicht
-unterstützt.
+neuen Tests der Orte. Nach seiner Veröffentlichung lief dort auch 0.1.24, so wie es mit `--locked`
+von crates.io installiert wurde: Hinter der Schnittstelle antwortete ein lokales Crate aus einem
+leeren Cache mit `42` und nach einer Änderung mit `43`, wie nativ, und ein Panic darin nannte
+`<cargo-home>` in jeder Antwort und im Log. Vor seiner Veröffentlichung lief dort der Code von
+0.1.25: Seiten, Module und eine lokale Bibliothek antworteten mit und ohne Schnittstelle wie cargo,
+und ein Modul, das benutzt und nicht deklariert wird, bekam hinter der Schnittstelle keinen Hinweis.
+Eine Datei außerhalb des ausgelieferten Ordners in ihren Zuständen wurde dort nicht ausprobiert.
+0.0.1 wurde unter macOS auf Apple Silicon getestet. Windows wird noch nicht unterstützt.
 
 ## Deine erste Seite
 
@@ -1410,8 +1416,19 @@ Schnittstelle eingeschaltet ist, mit `--api` oder mit `rusterpret mcp`, gilt des
   ausgelieferten Ordner, deren Name nicht mit einem Punkt beginnt, und wenn eine einzelne Datei
   ausgeliefert wird, nur diese Datei. Liefere also den Ordner aus, wenn eine Seite Module hat. Für
   jede andere Datei meldet der Compiler, dass er sie nicht lesen konnte, auch wenn ein Link im Ordner
-  dorthin führt, und die Diagnose endet mit den Dateien, die nicht gelesen wurden. Die Quellen der
-  Standardbibliothek bleiben lesbar, weil Diagnosen sie zitieren.
+  dorthin führt, und die Diagnose endet mit den Dateien, die nicht gelesen wurden, so wie die Seite
+  sie geschrieben hat. Die Quellen der Standardbibliothek bleiben lesbar, weil Diagnosen sie
+  zitieren.
+- Seit 0.1.25 liest der Compiler keine Datei selbst, die ihm verweigert wurde. Für `include!` und
+  `#[path]` bekommt er stattdessen einen Quelltext mit `compile_error!`, denselben, ob die Datei
+  existiert, fehlt, ein Ordner ist oder kein Text ist; die Diagnose nennt diese Datei in Zeile 1.
+  Bis 0.1.24 las der Parser des Compilers eine verweigerte Datei selbst noch einmal und zitierte
+  eine Zeile daraus, wenn sie kein UTF-8 war, und er löste einen relativen Pfad vom Ordner aus auf,
+  in dem der Server gestartet wurde, wobei er in einem Hinweis Dateien dieses Ordners nannte. Die
+  Analyse arbeitet jetzt in einem leeren Ordner des Caches, deshalb erscheint der Hinweis „use
+  `mod x`“ für ein Modul, das benutzt und nicht deklariert wird, nicht mehr, solange die
+  Schnittstelle eingeschaltet ist, und der Ort einer Diagnose wird aus ihrem Namen gebildet, nie
+  durch das Verfolgen eines Links.
 - Die Analyse einer einzelnen Datei läuft mit einer leeren Umgebung, `option_env!` findet also
   nichts, und `env!` kompiliert nicht. In einem Projekt läuft sie mit den Variablen, die cargo dem
   Paket gibt, wie `CARGO_PKG_NAME`, und sonst nichts aus der Umgebung: Eine Konfiguration von cargo,
@@ -1483,6 +1500,14 @@ Schnittstelle eingeschaltet ist, mit `--api` oder mit `rusterpret mcp`, gilt des
   geratenen Pfad des Cargo-Home, der Toolchain oder des Cache-Ordners ausgibt, bekommt den
   Platzhalter zurück, wo die Vermutung stimmte, und ihren eigenen Text, wo sie falsch war, viele
   Vermutungen in einer Anfrage. Das ist offen.
+- **Ein Modul, das über einen absoluten Pfad genannt wird, verrät, ob neben ihm eine Datei
+  existiert.** Wenn eine Seite ein Modul über den absoluten Pfad einer Datei des ausgelieferten
+  Ordners nennt und diese Datei ein Modul benutzt, das sie nicht deklariert, sucht der Compiler
+  selbst `<name>.rs` daneben und gibt den Hinweis „use `mod x`“, wenn er eine findet. Über einen
+  Link, den du im ausgelieferten Ordner angelegt hast und der hinausführt, erfährt eine Seite, ob
+  sein Ziel existiert, und über einen Link auf einen Ordner und `..`, ob eine Datei beliebigen
+  Namens zwei Ordner über diesem Ziel existiert. Sie erfährt keinen Inhalt und keinen Dateinamen.
+  Das ist offen.
 
 Ohne die Schnittstelle ändert sich nichts: `rusterpret serve` kompiliert, was du geschrieben hast, mit
 den Dateien und der Umgebung, die du ihm gegeben hast, und eine laufende Seite erreicht jede Datei
@@ -1675,7 +1700,7 @@ was gebraucht wird. `cargo install --path .` installiert den Befehl `rusterpret`
 
 ## Was tatsächlich ausgeführt wurde
 
-Jeder Befehl in dieser Tabelle wurde auf der Linux-Testmaschine mit dem endgültigen Code von 0.1.24
+Jeder Befehl in dieser Tabelle wurde auf der Linux-Testmaschine mit dem endgültigen Code von 0.1.25
 ausgeführt, bevor die Version veröffentlicht wurde. Diese Maschine hält den Port 8787 für andere
 Arbeit frei, deshalb liefen jedes `serve` und jedes `mcp` mit einem Port dort mit einem anderen
 Port, und jedes `curl` fragte diesen Port ab:
@@ -1683,13 +1708,13 @@ Port, und jedes `curl` fragte diesen Port ab:
 | Befehl | Ergebnis |
 | --- | --- |
 | `rustup toolchain install` im Checkout | installiert `nightly-2026-11-14` mit den Komponenten aus `rust-toolchain.toml` |
-| `cargo build --release` | 11.59 s bei leerem Target-Verzeichnis bei einer Last von 0.9, gemessen für 0.1.17 und seitdem nicht erneut; Binärdatei von 2,592,016 Bytes mit dem endgültigen Code von 0.1.24 |
+| `cargo build --release` | 11.59 s bei leerem Target-Verzeichnis bei einer Last von 0.9, gemessen für 0.1.17 und seitdem nicht erneut; Binärdatei von 2,595,336 Bytes mit dem endgültigen Code von 0.1.25 |
 | `cargo run --release -- serve ./examples/calculator.rs` | Server läuft auf `127.0.0.1` und antwortet `16` |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | dasselbe, ohne cargo |
 | `cargo install --path . --root <directory>`, danach `rusterpret serve ./examples/calculator.rs` | der installierte Befehl läuft als Server auf `127.0.0.1` und antwortet `16` |
 | `cargo package`, danach außerhalb des Checkouts `cargo +nightly-2026-11-14 install --path <packaged crate> --root <directory>` | das Crate lässt sich so, wie es veröffentlicht wird, installieren und läuft als Server |
 | dieselbe Installation mit der Stable-Toolchain | scheitert wie oben beschrieben |
-| der erste Start des installierten Befehls mit leerem Cache-Ordner | bereitet die Standardbibliothek in 100 MB vor und läuft dann als Server: in 14.8 bis 19.2 s in der Messung und in 17.6 s im Lauf dieser Tabelle |
+| der erste Start des installierten Befehls mit leerem Cache-Ordner | bereitet die Standardbibliothek in 100 MB vor und läuft dann als Server: in 14.8 bis 19.2 s in der Messung von 0.1.24 und in 15.5 s im Lauf dieser Tabelle |
 | `rusterpret serve hello.rs`, danach `curl http://127.0.0.1:8787/` | `42`, und `48` nach der Änderung von `6 * 7` in `6 * 8` |
 | `curl http://127.0.0.1:8787/` mit `examples/calculator.rs` | `16`, und `18` nach der Änderung von `let x = 8;` in `let x = 9;` |
 | `curl 'http://127.0.0.1:8787/?x=7'`, `?x=-1`, ohne `x` und mit `?x=2000000000`, mit `run(x: i32)` | `14`, `0`, der Satz über den fehlenden Parameter mit Status 400 und die Überlaufmeldung mit Status 500 |
@@ -1710,7 +1735,7 @@ Port, und jedes `curl` fragte diesen Port ab:
 | eine Seite, die ihren Arbeitsordner wechselt, dort eine Datei liest und deren Änderungszeit setzt | `true`, der Inhalt der Datei und die Zeit, die sie gesetzt hat |
 | eine Seite, die `../outside.txt` liest | Status 501 und `which lies outside the served folder` |
 | ein Ordner mit `about.rs` und einer Datei `about`, danach `curl -i http://127.0.0.1:8787/about` | das Programm antwortet, mit `X-Rusterpret-Hidden: about` |
-| `rusterpret serve` in `research/2026-12-04-first-crate/project`, mit `strsim` im Cargo-Home, danach `curl http://127.0.0.1:8787/` | bereitet die Abhängigkeiten mit cargo in 241 ms vor, bevor er seine Adresse ausgibt, dann `1`, und `3`, nachdem `index-two.rs` über `index.rs` kopiert wurde, ohne Neustart; `cargo run` im selben Projekt gibt `1` und `3` aus |
+| `rusterpret serve` in `research/2026-12-04-first-crate/project`, mit `strsim` im Cargo-Home, danach `curl http://127.0.0.1:8787/` | bereitet die Abhängigkeiten mit cargo in 378 ms bei einer Last von 7.6 vor, bevor er seine Adresse ausgibt, dann `1`, und `3`, nachdem `index-two.rs` über `index.rs` kopiert wurde, ohne Neustart; `cargo run` im selben Projekt gibt `1` und `3` aus |
 | dasselbe Projekt mit `--api`, mit `RUSTERPRET_CACHE` auf seinen Ordner `cache/rusterpret` gesetzt, dann auf `.cache/rusterpret` | der erste endet mit Exit-Code 2 und nennt den Cache-Ordner im ausgelieferten Ordner; der zweite liefert `1`, und `read` einer Datei unter `.cache` antwortet mit 403 |
 | `rusterpret serve` in einer Kopie von `research/2026-12-05-local-library/project`, danach `curl http://127.0.0.1:8787/`, danach `self.start + 1` in `mylib/src/lib.rs` zu `self.start + 2` geändert | `1`, und `2` bei der nächsten Anfrage, mit unberührter Seite und ohne Neustart; `cargo run` im selben Projekt gibt `1` und `2` aus |
 | `RUSTERPRET_TOKEN=my-secret rusterpret serve <copy of examples/site> --api`, danach die vier `curl`-Zeilen des Abschnitts „Die HTTP-API“ | die dort gezeigten Antworten: die Beschreibung von `/double`, `42` für `x=21`, die neue Datei `triple.rs` und `42` von `/triple?x=14` |
@@ -1793,8 +1818,9 @@ Compilers sind englisch.
   ebenso jedes Crate, das davon abhängt. Eine
   Toolchain oder ein Cargo-Home, das im ausgelieferten Ordner liegt, wurde mit der Schnittstelle
   nicht ausprobiert. Und ein Programm hinter der Schnittstelle kennt den Pfad des ausgelieferten
-  Ordners und kann einen geratenen Pfad eines Crates, das es nutzt, oder der Toolchain bestätigen,
-  siehe
+  Ordners, kann einen geratenen Pfad eines Crates, das es nutzt, oder der Toolchain bestätigen und
+  kann über einen Link, den du im ausgelieferten Ordner angelegt hast, erfahren, ob neben seinem
+  Ziel eine Datei existiert; und der Hinweis „use `mod x`“ des Compilers erscheint dort nicht, siehe
   [Was eine Seite lesen kann, solange die Schnittstelle eingeschaltet ist](#was-eine-seite-lesen-kann-solange-die-schnittstelle-eingeschaltet-ist).
 - Zwei Einstiegspunkte pro Seite, `run` für `GET` und `post` für ein Formular. Eine Seite wählt ihren
   Status und eine `Location`, aber keine anderen Header und keine Cookies. Ein Formular wird als

@@ -188,8 +188,14 @@ bir panik de yanıtta, veride ve günlükte `<cargo-home>/vendor/…` adını ve
 biçimde yazılmışken. 381 testinden 290'ı tam olarak geçti, 1'i bellek tepe değeri olmadan geçti,
 8'i `mkfifo` değiştirildiği için çalışmadan ok bildirdi, hiçbiri başarısız olmadı, 25'i yok sayıldı
 ve 57'si denetim makinesinin kuralları gereği dışarıda bırakıldı; bunların arasında yerlerin on yeni
-testinden sekizi var. 0.0.1, Apple Silicon üzerinde macOS'te test edilmişti. Windows henüz
-desteklenmiyor.
+testinden sekizi var. Yayımlandıktan sonra, crates.io'dan `--locked` ile kurulduğu haliyle 0.1.24
+de orada çalıştı: arayüzün arkasında yerel bir crate boş bir önbellekten `42`, bir değişiklikten
+sonra `43` yanıtını verdi, yerel olarak olduğu gibi; içindeki bir panik de her yanıtta ve günlükte
+`<cargo-home>` adını verdi. Yayımlanmadan önce 0.1.25'in kodu orada çalıştı: sayfalar, modüller ve
+yerel bir kütüphane arayüzle de arayüz olmadan da cargo gibi yanıt verdi, kullanılan ve
+bildirilmeyen bir modül de arayüzün arkasında hiçbir ipucu almadı. Sunulan klasörün dışındaki bir
+dosya, farklı durumlarıyla, orada denenmedi. 0.0.1, Apple Silicon üzerinde macOS'te test edilmişti.
+Windows henüz desteklenmiyor.
 
 ## İlk sayfan
 
@@ -1364,8 +1370,17 @@ göstermediğin şeyleri okumak için kullanabilir. Bu yüzden arayüz açıkken
   içindeki, adı nokta ile başlamayan dosyalar; tek bir dosya sunuluyorsa da yalnızca o dosya. Bu
   yüzden bir sayfanın modülleri varsa klasörü sun. Başka her dosya için derleyici, klasörün içindeki
   bir bağlantı oraya götürse bile, onu okuyamadığını bildirir ve tanılama mesajı okunmayan dosyaların
-  listesiyle biter. Standart kütüphanenin kaynakları okunabilir kalır, çünkü tanılama mesajları
-  onlardan alıntı yapar,
+  sayfanın yazdığı haliyle listesiyle biter. Standart kütüphanenin kaynakları okunabilir kalır, çünkü
+  tanılama mesajları onlardan alıntı yapar,
+- 0.1.25'ten beri derleyici, kendisine reddedilen hiçbir dosyayı kendisi okumaz. `include!` ve
+  `#[path]` için onun yerine `compile_error!` içeren bir kaynak metin alır; dosya var olsa da,
+  eksik olsa da, bir klasör olsa da, metin olmasa da aynısını; tanılama o dosyayı 1. satırda
+  adlandırır. 0.1.24'e kadar derleyicinin ayrıştırıcısı reddedilen bir dosyayı kendiliğinden bir kez
+  daha okuyor ve UTF-8 olmadığında ondan bir satır alıntılıyordu; göreli bir yolu da sunucunun
+  başlatıldığı klasörden çözüyor ve bir ipucunda o klasörün dosyalarını adlandırıyordu. Analiz artık
+  önbelleğin boş bir klasöründe çalışır; bu yüzden kullanılan ve bildirilmeyen bir modül için “use
+  `mod x`” ipucu arayüz açıkken artık görünmez ve bir tanılamanın yeri, hiçbir zaman bir bağlantı
+  izlenerek değil, adından oluşturulur,
 - tek bir dosyanın analizi boş bir ortamla çalışır; bu yüzden `option_env!` hiçbir şey bulmaz ve
   `env!` derlenmez. Bir projede analiz, cargo'nun pakete verdiği `CARGO_PKG_NAME` gibi değişkenlerle
   çalışır, ortamdan başka hiçbir şeyle değil: `[env]` ayarlayan bir cargo yapılandırması projeyi 501
@@ -1430,7 +1445,14 @@ göstermediğin şeyleri okumak için kullanabilir. Bu yüzden arayüz açıkken
   deneyebilir. Bu klasörlerin dışındaki hiçbir içeriğe ulaşmaz. Değiştirmenin kendisi de bir
   tahmini doğrular: cargo home'un, toolchain'in ya da önbellek klasörünün tahmin edilen bir yolunu
   yazdıran bir sayfa, tahminin doğru olduğu yerde yer tutucuyu, yanlış olduğu yerde kendi metnini
-  geri alır; tek bir istekte birçok tahmin. Bu açıktır.
+  geri alır; tek bir istekte birçok tahmin. Bu açıktır,
+- **mutlak bir yolla adlandırılan bir modül, yanında bir dosyanın var olup olmadığını söyler.** Bir
+  sayfa bir modülü sunulan klasörün bir dosyasının mutlak yoluyla adlandırdığında ve o dosya
+  bildirmediği bir modülü kullandığında, derleyici kendisi yanında `<name>.rs` arar ve bulduğunda
+  “use `mod x`” ipucunu verir. Sunulan klasöre senin koyduğun ve dışarı götüren bir bağlantı
+  üzerinden bir sayfa, hedefinin var olup olmadığını öğrenir; bir klasöre giden bir bağlantı ve `..`
+  üzerinden de o hedefin iki klasör üstünde herhangi bir adda bir dosyanın var olup olmadığını.
+  Hiçbir içerik ve hiçbir dosya adı öğrenmez. Bu açıktır.
 
 Arayüz olmadan hiçbir şey değişmez: `rusterpret serve`, yazdığını ona verdiğin dosyalar ve ortamla
 derler; çalışan bir sayfa da klasörün altındaki her dosyaya, adı nokta ile başlayanlara da ulaşır.
@@ -1621,13 +1643,13 @@ verilen her `mcp` orada başka bir portla çalıştı ve her `curl` o porta iste
 | Komut | Sonuç |
 | --- | --- |
 | çalışma kopyasında `rustup toolchain install` | `nightly-2026-11-14` toolchain'ini `rust-toolchain.toml` dosyasındaki bileşenlerle kurar |
-| `cargo build --release` | temiz bir target dizininden 0.9 yükte 11.59 s, 0.1.17 için ölçüldü ve o zamandan beri yeniden ölçülmedi; 0.1.25'un son koduyla 2,592,016 baytlık çalıştırılabilir dosya |
+| `cargo build --release` | temiz bir target dizininden 0.9 yükte 11.59 s, 0.1.17 için ölçüldü ve o zamandan beri yeniden ölçülmedi; 0.1.25'in son koduyla 2,595,336 baytlık çalıştırılabilir dosya |
 | `cargo run --release -- serve ./examples/calculator.rs` | `127.0.0.1` üzerinde hizmet verir ve `16` yanıtını verir |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | aynısı, cargo olmadan |
 | `cargo install --path . --root <directory>`, ardından `rusterpret serve ./examples/calculator.rs` | kurulan komut `127.0.0.1` üzerinde hizmet verir ve `16` yanıtını verir |
 | `cargo package`, ardından çalışma kopyasının dışında `cargo +nightly-2026-11-14 install --path <packaged crate> --root <directory>` | crate, yayımlandığı hâliyle kurulur ve hizmet verir |
 | aynı kurulum, stable toolchain ile | yukarıda anlatıldığı gibi başarısız olur |
-| kurulan komutun boş bir önbellek klasörüyle ilk başlatılışı | standart kütüphaneyi 100 MB yer tutacak şekilde hazırlar, sonra hizmet verir: ölçümde 14.8 ila 19.2 s içinde, bu tablonun çalıştırılmasında ise 17.6 s içinde |
+| kurulan komutun boş bir önbellek klasörüyle ilk başlatılışı | standart kütüphaneyi 100 MB yer tutacak şekilde hazırlar, sonra hizmet verir: 0.1.24'ün ölçümünde 14.8 ila 19.2 s içinde, bu tablonun çalıştırılmasında ise 15.5 s içinde |
 | `rusterpret serve hello.rs`, ardından `curl http://127.0.0.1:8787/` | `42`, `6 * 7` ifadesi `6 * 8` yapıldıktan sonra `48` |
 | `examples/calculator.rs` ile `curl http://127.0.0.1:8787/` | `16`, `let x = 8;` satırı `let x = 9;` yapıldıktan sonra `18` |
 | `run(x: i32)` ile `curl 'http://127.0.0.1:8787/?x=7'`, `?x=-1`, `x` olmadan ve `?x=2000000000` ile | `14`, `0`, 400 durum koduyla eksik parametreyle ilgili cümle ve 500 durum koduyla taşma mesajı |
@@ -1648,7 +1670,7 @@ verilen her `mcp` orada başka bir portla çalıştı ve her `curl` o porta iste
 | çalışma klasörünü değiştiren, orada bir dosyayı okuyan ve onun değiştirilme zamanını ayarlayan bir sayfa | `true`, dosyanın içeriği ve ayarladığı zaman |
 | `../outside.txt` dosyasını okuyan bir sayfa | 501 durum kodu ve `which lies outside the served folder` |
 | `about.rs` ve `about` adlı bir dosya içeren bir klasör, ardından `curl -i http://127.0.0.1:8787/about` | program `X-Rusterpret-Hidden: about` ile yanıt verir |
-| `research/2026-12-04-first-crate/project` içinde, cargo klasöründe `strsim` varken `rusterpret serve`, ardından `curl http://127.0.0.1:8787/` | adresini yazdırmadan önce bağımlılıkları cargo ile 241 ms'de hazırlar, ardından `1`, `index-two.rs` dosyası `index.rs` üzerine kopyalandıktan sonra da yeniden başlatmadan `3`; aynı projedeki `cargo run` `1` ve `3` yazdırır |
+| `research/2026-12-04-first-crate/project` içinde, cargo klasöründe `strsim` varken `rusterpret serve`, ardından `curl http://127.0.0.1:8787/` | adresini yazdırmadan önce bağımlılıkları cargo ile 7.6 yükte 378 ms'de hazırlar, ardından `1`, `index-two.rs` dosyası `index.rs` üzerine kopyalandıktan sonra da yeniden başlatmadan `3`; aynı projedeki `cargo run` `1` ve `3` yazdırır |
 | aynı proje `--api` ile, `RUSTERPRET_CACHE` önce kendi `cache/rusterpret` klasörüne, sonra `.cache/rusterpret` klasörüne ayarlı | ilki 2 çıkış koduyla biter ve sunulan klasörün içindeki önbellek klasörünü adlandırır; ikincisi `1` sunar ve `.cache` altındaki bir dosyanın `read` işlemi 403 yanıtını verir |
 | `research/2026-12-05-local-library/project` kopyasında `rusterpret serve`, ardından `curl http://127.0.0.1:8787/`, ardından `mylib/src/lib.rs` içinde `self.start + 1` ifadesi `self.start + 2` yapıldı | `1`, bir sonraki istekte `2`, sayfaya dokunulmadan ve yeniden başlatmadan; aynı projede `cargo run` `1` ve `2` yazdırır |
 | `RUSTERPRET_TOKEN=my-secret rusterpret serve <copy of examples/site> --api`, ardından "HTTP API'si" bölümündeki dört `curl` satırı | orada gösterilen yanıtlar: `/double` sayfasının açıklaması, `x=21` için `42`, yeni `triple.rs` dosyası ve `/triple?x=14` adresinden `42` |
@@ -1730,8 +1752,10 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
   bir crate orada bağımlılıkların her hazırlanışında yeniden derlenir, ona bağlı olan her crate
   de öyle. Sunulan klasörün içinde
   duran bir toolchain ya da cargo home arayüzle denenmedi. Ve arayüzün arkasındaki bir program
-  sunulan klasörün yolunu bilir ve kullandığı bir crate'in ya da toolchain'in tahmin ettiği bir
-  yolunu doğrulayabilir, bkz.
+  sunulan klasörün yolunu bilir, kullandığı bir crate'in ya da toolchain'in tahmin ettiği bir
+  yolunu doğrulayabilir ve sunulan klasöre senin koyduğun bir bağlantı üzerinden hedefinin yanında
+  bir dosyanın var olup olmadığını öğrenebilir; derleyicinin “use `mod x`” ipucu da orada
+  görünmez, bkz.
   [Arayüz açıkken bir sayfa neleri okuyabilir](#arayüz-açıkken-bir-sayfa-neleri-okuyabilir).
 - Sayfa başına iki giriş noktası: `GET` için `run`, bir form için `post`. Bir sayfa durum kodunu ve
   bir `Location` başlığını seçer; başka başlıkları ve çerezleri seçemez. Bir form, dosyalar olmadan,

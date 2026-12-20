@@ -10,6 +10,73 @@ Messwerte gehören in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.25 (2026-12-20)
+
+0.1.25 schließt einen Weg, den eine Seite hinter der Schnittstelle selbst öffnet, ohne ein Crate: Wenn der Lader eine Datei verweigerte, die eine Seite mit `include!` oder `#[path]` nennt, las der Parser des Compilers diese Datei selbst noch einmal und zitierte eine Zeile daraus in der Diagnose. Gefunden wurde das im Quelltext des Compilers, als die Arbeit an den Crates begann, die für diese Nummer vorgesehen waren; die Crates, eingeschlossen in einen Compiler innerhalb von Rusterpret, rücken auf 0.1.26, Geschwindigkeit und Speicher auf 0.1.27. Ohne die Schnittstelle hat sich nichts geändert: Dort antwortet eine Seite Byte für Byte wie mit 0.1.24.
+
+### Sicherheit und Korrektheit: was der Compiler hinter der Schnittstelle selbst las, in Versionen wie veröffentlicht
+
+Belegt mit 0.1.16, 0.1.20 und 0.1.24 wie installiert (`research/2026-12-20-0.1.25/probes/`); nach dem Code so seit 0.1.2, als der Lader kam, der eine Datei verweigert, mit älteren Versionen nicht ausgeführt.
+
+- **Eine Zeile einer Datei außerhalb des bedienten Ordners.** Eine Seite, die eine Datei außerhalb über ihren absoluten Pfad nennt, `include!("/…/file")` oder `#[path = "/…/file"] mod x;`, bekam die Ablehnung des Laders, und danach las der Parser die Datei selbst (`std::fs::read` nach jedem Fehler des Laders) und zitierte, wenn die Datei kein UTF-8 war, ihre Zeile bis zum ersten Byte, das keines ist, mit der Nummer der Zeile und der Spalte, im Body, in `describe`, in `run` und in `evaluate`. Eine Zeile für jede solche Datei, und damit, ob eine solche Datei existiert. Nicht im Log.
+- **Der Ordner, in dem der Server gestartet wurde.** Der Parser und ein Hinweis des Compilers lösen einen relativen Pfad von dem Ordner aus auf, in dem der Analyseprozess arbeitet, und das war der Ordner, in dem der Server gestartet wurde. Ein Server, der mit `rusterpret serve site --api` aus dem Ordner darüber gestartet wurde, zeigte für `include!("outside/bad.rs")` die Zeile dieser Datei des Ordners darüber, und für `include!("outside/names/statemenx.rs")` den Hinweis „you might have meant to open `outside/names/statement.rs`“, die Namen der Dateien eines Ordners, der nicht bedient wurde. Wer den Server im bedienten Ordner selbst startete, traf das nur für diesen Ordner.
+- **Ein Link, den der Besitzer in den bedienten Ordner gelegt hat.** Ein Modul, das benutzt und nicht deklariert wird, bekommt den Hinweis „use `mod x`“, wenn der Compiler `x.rs` neben der Datei findet. Vom bedienten Ordner aus fand das einen Link, der hinausführt, sodass der Hinweis verriet, ob sein Ziel existiert. Belegt mit 0.1.24, im bedienten Ordner gestartet.
+- **Der Ort einer Diagnose in den Daten.** Seit 0.1.16 nennen `diagnostics` und `error.location` die Datei einer Diagnose, und sie wurde mit `canonicalize` aufgelöst, das einem Link folgt. Eine Datei innerhalb des bedienten Ordners, genannt über einen Link auf einen Ordner außerhalb, wie in `#[path = "a/dl/../../present.rs"]`, wurde als `present.rs` oder als `<outside>` verortet, je nachdem, was außerhalb lag. Gefunden von der unabhängigen Prüfung, belegt mit 0.1.24.
+
+Jetzt, hinter der Schnittstelle:
+
+- antwortet der Lader dem Parser nie mit einem Fehler. Für eine Datei, die er nicht herausgibt, gibt er einen Quelltext, `compile_error! { "rusterpret: …" }`, denselben, ob die Datei existiert, fehlt, ein Ordner ist oder kein Text ist, sodass der Parser nie selbst liest. `include_str!` und `include_bytes!` haben kein solches zweites Lesen und antworten wie bisher;
+- arbeitet die Analyse in einem leeren Ordner des Caches, `apart` neben `locals`, sodass der Compiler über einen relativen Pfad nichts findet. Ein Ordner, der sich nicht anlegen oder betreten lässt oder nicht leer ist, beendet die Vorbereitung mit 503 und ihrem Grund, der keinen Pfad nennt, und die nächste Anfrage versucht es erneut;
+- wird der Ort einer Diagnose allein aus ihrem Namen gebildet, nie durch das Verfolgen eines Links;
+- nennt die Schlusszeile einer Ablehnung, „It was not shown: …“, den Pfad so, wie die Seite ihn geschrieben hat, nicht den Ort, zu dem er sich auflöst.
+
+Für ein Crate liest der Parser wie bisher, weil der echte Compiler ein Crate noch kompiliert; siehe „Der Preis, und was offen bleibt“.
+
+### Der Preis, und was offen bleibt
+
+- **Eine Diagnose über eine verweigerte Datei nennt diese Datei, Zeile 1, Spalte 1,** mit der Zeile des `compile_error!`, wo sie zuvor die Zeile der Seite nannte. Eine Datei des bedienten Ordners, die kein UTF-8 ist, wird mit dem Byte genannt, an dem sie bricht, ohne die Zeile, die der Compiler zitieren würde: Nativ und ohne die Schnittstelle zitiert der Compiler sie.
+- **Der Hinweis „use `mod x`“ erscheint hinter der Schnittstelle nicht mehr** für ein Modul, das benutzt und nicht deklariert wird. Ohne die Schnittstelle erscheint er wie mit cargo.
+- **Ein Modul, das über einen absoluten Pfad genannt wird, verrät, ob neben ihm eine Datei existiert.** Wenn eine Seite ein Modul über den absoluten Pfad einer Datei des bedienten Ordners nennt, `#[path = "/…/site/blog/part.rs"]`, und diese Datei `linked::x()` benutzt, ohne es zu deklarieren, sucht der Compiler selbst `linked.rs` und `linked/mod.rs` daneben. Über einen Link, den der Besitzer gelegt hat und der hinausführt, verrät der Hinweis, ob sein Ziel existiert; über einen Link auf einen Ordner und `..`, `#[path = "/…/site/a/dl/../../x/part.rs"]`, verrät er, ob `<two folders above the target of the link>/x/<name>.rs` existiert, für jeden Namen, den die Seite schreibt. Kein Inhalt und kein Name einer Datei. So auch in 0.1.24. Ein Test hält den offenen Zustand; er ist für 0.1.26 vorgesehen, mit dem geratenen Pfad von 0.1.24, als ein Thema: Quelltext über einen absoluten Pfad hinter der Schnittstelle.
+- **Einem Crate wird weiterhin vertraut.** Alles, was 0.1.24 unter diesem Namen sagt, gilt: Ein Crate des Cargo-Home oder einer konfigurierten Quelle wird vom echten Compiler mit den Rechten des Nutzers kompiliert, und es kann jede Datei einbinden, die dieser Nutzer lesen kann. Es innerhalb von Rusterpret zu kompilieren, ist 0.1.26.
+- `rusterpret serve --api <folder>` gibt die Verwendung aus und endet mit 2; der Ordner kommt zuerst, wie die Zeile der Verwendung sagt. So auch in 0.1.24, und kein Dokument zeigt die andere Reihenfolge.
+
+### Was die Prüfung in den Kandidaten von 0.1.25 fand
+
+Ein Agent des Teams, der den Code nicht geschrieben hat, prüfte `7ae7a8c` (Zweig `review-0.1.25`, `research/2026-12-20-0.1.25-review/`) und riet von der Freigabe ab, solange ein Fund offen war:
+
+- **Die Datei einer Diagnose verriet, ob ein Pfad außerhalb existiert,** neu mit dem Kandidaten: Der Text der Ablehnung war in jedem Zustand derselbe, aber `diagnostics.items[].file` und `error.location.file` waren `"l.rs"`, solange das Ziel eines Links des Besitzers fehlte, und `"<outside>"`, sobald es existierte, und über einen Link auf einen Ordner und `..` fragte das nach jedem Pfad neben den Vorfahren des Ziels. Die Ursache war `canonicalize` des Orts, das der Ersatztext erreichbar machte; die engere Form oben war so in 0.1.24. Die Tests verglichen nur den Body, deshalb sahen sie es nicht. Geschlossen in `60769f1`; die Tests vergleichen jetzt die ganze Antwort.
+- **Der offene Punkt ist weiter, als der Entwickler geschrieben hatte:** Ein Bit für jeden Link mit passendem Namen war das Wort des Entwicklers; mit einem Link auf einen Ordner ist es eine Datei beliebigen Namens, wie oben geschrieben.
+- Ein Test scheiterte allein in einem frischen Arbeitsbaum, weil er nach dem Ordner des Caches fragte, bevor ein anderer Test ihn angelegt hatte; so auch in 0.1.24. Er legt den Ordner jetzt an.
+
+Der Koordinator, der den Unterschied las, verwarf vor der Prüfung zwei Zeilen des ersten Kandidaten: Der Wechsel des Ordners verwarf seinen Fehler, und seine Bedingung war tot. Der zweite Kandidat wechselte in den bedienten Ordner, und seine eigene Probe eines Links dort wendete die Entscheidung zum leeren Ordner.
+
+### In 0.1.25 noch nicht unterstützt
+
+- Hinter der Schnittstelle wird ein Crate vom echten Compiler kompiliert, der jede Datei liest, die der Nutzer lesen kann.
+- Hinter der Schnittstelle erscheint der Hinweis „use `mod x`“ für ein Modul, das nicht deklariert ist, nicht.
+- Was 0.1.24 aufführt.
+
+### Tests
+
+- Die Suite hat @TESTS@ Tests, wo 0.1.24 382 hatte: @QUICK@ laufen in `quick`, und sieben werden dort wie bisher ignoriert. Neu ist, was der Compiler hinter der Schnittstelle selbst liest, mit @CASES@ Fällen, jeder mit der Datei außerhalb in vier Zuständen (fehlend, eine gültige Datei, eine Datei, die kein UTF-8 ist, mit einem geheimen Wort, ein Ordner), verglichen über die ganze Antwort durch `evaluate`, MCP, ein `GET`, `describe`, `run` und das Log; gestartet aus dem Ordner darüber und im bedienten Ordner; Links einer Datei und eines Ordners, die hinausführen; dasselbe für eine lokale Bibliothek; und der leere Ordner der Analyse, abgelehnt mit einer Datei darin. Der Test eines Pfads in einer Meldung liest den neuen Ort.
+- Die beiden Tests der Grenze werden außerhalb von Linux ignoriert, wie die fünfzehn von 0.1.23.
+- Mutationen des neuen Codes, jede gebaut und gegen die neuen Tests ausgeführt: neun, acht rot (`research/2026-12-20-0.1.25/mutations.txt`): kein Ersatztext; kein Wechsel des Ordners; der Ordner nicht auf Leere geprüft; der Wechsel in den bedienten Ordner statt in den leeren; der Fehler des Wechsels verworfen; die Schlusszeile mit dem aufgelösten Pfad; der Ort mit `canonicalize` aufgelöst. Grün: die Ablehnung zusammen mit dem Fehler des Systems genannt, was nichts ändert, was ein Fall erreicht, weil der Text außerhalb so oder so in jedem Zustand derselbe ist. Der Prüfer baute acht weitere auf `7ae7a8c`, alle rot.
+- Die Bestandsaufnahme von 0.1.24, 60 Fälle, die nach einem Ort oder einer Variable fragen, und zwei Diagnosen, lief erneut am Kandidaten (`research/2026-12-20-0.1.25/inventory.txt`): Hinter der Schnittstelle enthält keine Zeile das Cargo-Home, die Toolchain oder den Ordner des Caches, wie bei 0.1.24; ohne die Schnittstelle sind 61 von 62 Zeilen dieselben Bytes wie bei 0.1.24, und die eine, die abweicht, enthält die Nummer eines Prozesses.
+
+### Gemessen
+
+@MEASURED@
+
+### Überprüfung von 0.1.25
+
+@VERIFICATION@
+
+### Fehler in 0.1.25 und was sie gelehrt haben
+
+- **Ein Test verglich einen Teil der Antwort und übersah den Teil, der sich änderte.** Der Test der verweigerten Datei verglich den Body der Antwort in vier Zuständen der Datei; die Daten daneben, `diagnostics` und `error.location`, enthielten den Ort, und der Ort verriet den Zustand. Der Prüfer verglich die ganze Antwort. Die Regel: Ein Test, der „in jedem Zustand derselbe“ festhält, vergleicht alles, was ein Client liest, über jeden Weg.
+- **Eine erste Probe stand dort, wo der Fall nicht ist.** Die erste Probe des Parsers startete den Server mit einem absoluten Pfad und sah keinen Hinweis, der eine Datei nannte; dieselbe Probe, aus dem Ordner darüber gestartet, zeigte die Namen. Eine Probe eines Pfads wird aus jedem Ordner ausgeführt, in dem der Server gestartet werden kann.
+- **Eine Korrektur verschob die Reichweite und beendete sie nicht.** Der zweite Kandidat ließ die Analyse im bedienten Ordner arbeiten, und eine Frage des Koordinators zeigte dann, dass sie dort einem Link des Besitzers folgt. Ein Wechsel des Ordners, von dem aus der Compiler auflöst, wird auch gegen Links geprüft, nicht nur gegen den Ordner, den er verlässt.
+
 ## 0.1.24 (2026-12-20)
 
 0.1.24 schließt, was 0.1.23 als ersten Punkt offen ließ: Hinter der Schnittstelle konnte ein Programm den Pfad des Cargo-Home und der Toolchain lesen, die den Namen des Nutzers enthalten. Jetzt hält das Programm selbst einen Platzhalter, wo ein solcher Pfad stand, und `option_env!` in einem Crate findet nichts aus der Umgebung des Servers. Das gilt für eine Seite, für die lokalen Bibliotheken und für die Crates, wie sie sind; ein Crate, das geschrieben ist, um mehr zu lesen, kann das weiterhin, siehe „Der Preis, und was offen bleibt“. Ohne die Schnittstelle hat sich nichts geändert: Dort antwortet eine Seite Byte für Byte wie mit 0.1.23 und wie `cargo run`. Geschwindigkeit und Speicher, die der Plan vom 2026-12-15 für diese Nummer nannte, rücken auf 0.1.26, weil ein Weg, der in veröffentlichten Versionen offen ist, nicht wartet, und 0.1.25 für die Crates vorgesehen ist, siehe unten.
@@ -94,6 +161,7 @@ Danach wurde die Installation so ausgeführt, wie ein Nutzer sie ausführt, auß
 - Ein frischer Klon des Repositorys, auf `79e0bb7` mit dem Tag `v0.1.24`: Der installierte Befehl lieferte dessen `examples/vorgaenge/` mit A-101 und A-103 für `/vorgaenge?status=offen` aus, und `cargo test` bestand im ersten Lauf, mit 375 bestandenen und 7 ignorierten, in 188.7 Sekunden. Es lief einmal.
 - Die README, die crates.io für 0.1.24 darstellt, enthält `mcp-name: io.github.LEVOGNE/rusterpret` einmal. Als dies geschrieben wurde, führte die MCP Registry 0.1.21 als neueste Version; 0.1.22, 0.1.23 und 0.1.24 sind dort nicht eingetragen. Der Eintrag ist der Schritt des Koordinators und wird festgehalten, wenn er da ist.
 - Von der veröffentlichten 0.1.24 ist, als dies geschrieben wurde, nichts auf einem Mac gelaufen.
+- Danach installierte der Agent „Rusterpret Debugger“ auf einem Mac mit Apple Silicon (macOS 27.3) 0.1.24 von crates.io mit `--locked`; das Paket ist der Tag `79e0bb7` (`research/2026-12-20-0.1.24/mac-published/`). Hinter der Schnittstelle antwortete ein lokales Crate zweimal aus einem leeren Cache mit `42` und nach einer Änderung der Seite im selben Prozess mit `43`, wie nativ. Ein Panic darin nannte `<cargo-home>` im Body der Antwort, in `body` und `printed` von `run`, im Log der Schnittstelle und in der Ausgabe des Servers; `/tmp` und `/private/tmp`, die beiden Schreibweisen seines Cargo-Home, standen nirgends. Von den 382 Tests des Tags, ohne genanntes Ziel ausgeführt, bestanden 290 vollständig, 1 bestand ohne die Speicherspitze, 8 meldeten ok, wobei ihr Körper ausgelassen wurde, weil `mkfifo` ersetzt war, keiner scheiterte, 25 wurden ignoriert und 58 nach den Regeln der Prüfmaschine ausgelassen.
 
 Abgesehen von cargos eigenem Speicher heruntergeladener Crates wurde auf der Maschine außerhalb der Verzeichnisse dieser Prüfung nichts verändert.
 

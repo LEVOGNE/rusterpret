@@ -10,6 +10,73 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
+## 0.1.25 (2026-12-20)
+
+0.1.25, arayüzün arkasındaki bir sayfanın bir crate olmadan kendiliğinden açtığı bir yolu kapatır: yükleyici bir sayfanın `include!` ya da `#[path]` ile adlandırdığı bir dosyayı reddettiğinde, derleyicinin ayrıştırıcısı o dosyayı kendiliğinden bir kez daha okuyor ve tanılamada ondan bir satır alıntılıyordu. Bu numaraya ayrılmış olan crate'ler üzerindeki çalışma başlarken derleyicinin kaynağında bulundu; Rusterpret'ın içindeki bir derleyicide kapalı tutulan crate'ler 0.1.26'ya, hız ve bellek 0.1.27'ye kayar. Arayüz olmadan hiçbir şey değişmedi: orada bir sayfa 0.1.24'teki gibi bayt bayt yanıt verir.
+
+### Güvenlik ve doğruluk: derleyicinin arayüzün arkasında kendiliğinden okudukları, yayımlandığı haliyle sürümlerde
+
+Kurulduğu haliyle 0.1.16, 0.1.20 ve 0.1.24 ile gösterildi (`research/2026-12-20-0.1.25/probes/`); koda göre bir dosyayı reddeden yükleyicinin geldiği 0.1.2'den beri böyle, daha eski sürümlerle çalıştırılmadı.
+
+- **Sunulan klasörün dışındaki bir dosyanın bir satırı.** Dışarıdaki bir dosyayı mutlak yoluyla, `include!("/…/file")` ya da `#[path = "/…/file"] mod x;` ile adlandıran bir sayfa yükleyicinin reddini alıyordu, ardından ayrıştırıcı dosyayı kendisi okuyordu (yükleyicinin her hatasından sonra `std::fs::read`) ve dosya UTF-8 olmadığında satırını, öyle olmayan ilk bayta kadar, satırın numarası ve sütunla birlikte gövdede, `describe` içinde, `run` içinde ve `evaluate` içinde alıntılıyordu. Böyle her dosya için bir satır, ve onunla birlikte böyle bir dosyanın var olup olmadığı. Günlükte değil.
+- **Sunucunun başlatıldığı klasör.** Ayrıştırıcı ve derleyicinin bir ipucu göreli bir yolu analiz sürecinin çalıştığı klasörden çözer ve bu, sunucunun başlatıldığı klasördü. Üstteki klasörden `rusterpret serve site --api` ile başlatılan bir sunucu, `include!("outside/bad.rs")` için üstteki klasörün o dosyasının satırını, `include!("outside/names/statemenx.rs")` için de “you might have meant to open `outside/names/statement.rs`” ipucunu, yani sunulmayan bir klasörün dosyalarının adlarını gösterdi. Sunucuyu sunulan klasörün kendisinde başlatan bununla yalnızca o klasör için karşılaştı.
+- **Sahibin sunulan klasöre koyduğu bir bağlantı.** Kullanılan ve bildirilmeyen bir modül, derleyici dosyanın yanında `x.rs` bulduğunda “use `mod x`” ipucunu alır. Sunulan klasörden bu, dışarı götüren bir bağlantıyı buluyordu; böylece ipucu hedefinin var olup olmadığını söylüyordu. Sunulan klasörde başlatılan 0.1.24 ile gösterildi.
+- **Verideki bir tanılamanın yeri.** 0.1.16'dan beri `diagnostics` ve `error.location` bir tanılamanın dosyasını adlandırır ve bu dosya, bir bağlantıyı izleyen `canonicalize` ile çözülüyordu. Sunulan klasörün içindeki, dışarıdaki bir klasöre giden bir bağlantı üzerinden adlandırılan bir dosya, `#[path = "a/dl/../../present.rs"]` örneğinde olduğu gibi, dışarıda ne bulunduğuna göre `present.rs` ya da `<outside>` olarak yerleştiriliyordu. Bağımsız inceleme tarafından bulundu, 0.1.24 ile gösterildi.
+
+Artık, arayüzün arkasında:
+
+- yükleyici ayrıştırıcıya hiçbir zaman bir hatayla yanıt vermez. Dışarı vermediği bir dosya için bir kaynak metin verir, `compile_error! { "rusterpret: …" }`; dosya var olsa da, eksik olsa da, bir klasör olsa da, metin olmasa da aynısını; böylece ayrıştırıcı hiçbir zaman kendiliğinden okumaz. `include_str!` ve `include_bytes!` için böyle ikinci bir okuma yoktur ve eskisi gibi yanıt verirler;
+- analiz önbelleğin boş bir klasöründe, `locals` yanındaki `apart` içinde çalışır; böylece derleyici göreli bir yolla hiçbir şey bulmaz. Oluşturulamayan, içine girilemeyen ya da boş olmayan bir klasör hazırlığı 503 ve hiçbir yolu adlandırmayan nedeniyle bitirir, sonraki istek yeniden dener;
+- bir tanılamanın yeri yalnızca adından oluşturulur, hiçbir zaman bir bağlantı izlenerek değil;
+- bir reddin kapanış satırı, “It was not shown: …”, yolu çözüldüğü yerle değil, sayfanın yazdığı haliyle adlandırır.
+
+Bir crate için ayrıştırıcı eskisi gibi okur, çünkü bir crate'i hâlâ gerçek derleyici derler; bkz. “Bedeli ve açık kalanlar”.
+
+### Bedeli ve açık kalanlar
+
+- **Reddedilen bir dosya hakkındaki bir tanılama o dosyayı satır 1, sütun 1 olarak adlandırır,** `compile_error!` satırıyla; önceden sayfanın satırını adlandırıyordu. Sunulan klasörün UTF-8 olmayan bir dosyası, derleyicinin alıntılayacağı satır olmadan, bozulduğu baytla adlandırılır: yerel olarak ve arayüz olmadan derleyici onu alıntılar.
+- **“use `mod x`” ipucu, kullanılan ve bildirilmeyen bir modül için arayüzün arkasında artık görünmez.** Arayüz olmadan cargo'daki gibi görünür.
+- **Mutlak bir yolla adlandırılan bir modül, yanında bir dosyanın var olup olmadığını söyler.** Bir sayfa bir modülü sunulan klasörün bir dosyasının mutlak yoluyla, `#[path = "/…/site/blog/part.rs"]` ile adlandırdığında ve o dosya `linked::x()` çağrısını onu bildirmeden kullandığında, derleyici kendisi yanında `linked.rs` ve `linked/mod.rs` arar. Sahibin koyduğu ve dışarı götüren bir bağlantı üzerinden ipucu, hedefinin var olup olmadığını söyler; bir klasöre giden bir bağlantı ve `..` üzerinden, `#[path = "/…/site/a/dl/../../x/part.rs"]`, sayfanın yazdığı herhangi bir ad için `<two folders above the target of the link>/x/<name>.rs` dosyasının var olup olmadığını söyler. Hiçbir içerik ve hiçbir dosya adı yok. 0.1.24'te de böyle. Açık durumu bir test tutar; 0.1.24'ün tahmin edilen yoluyla birlikte tek bir konu olarak 0.1.26'ya ayrılmıştır: arayüzün arkasında mutlak bir yolla kaynak metin.
+- **Bir crate'e hâlâ güvenilir.** 0.1.24'ün bu ad altında söylediği her şey geçerlidir: cargo home'un ya da yapılandırılmış bir kaynağın bir crate'i gerçek derleyici tarafından kullanıcının haklarıyla derlenir ve o kullanıcının okuyabildiği her dosyayı içine alabilir. Onu Rusterpret'ın içinde derlemek 0.1.26'dır.
+- `rusterpret serve --api <folder>` kullanımı yazdırır ve 2 ile biter; kullanım satırının dediği gibi klasör önce gelir. 0.1.24'te de böyle ve hiçbir belge öbür sırayı göstermez.
+
+### 0.1.25'in adaylarında incelemenin buldukları
+
+Ekipten kodu yazmamış bir ajan `7ae7a8c` durumunu denetledi (`review-0.1.25` dalı, `research/2026-12-20-0.1.25-review/`) ve bir bulgu açık kaldıkça yayımlanmamasını söyledi:
+
+- **Bir tanılamanın dosyası dışarıdaki bir yolun var olup olmadığını söylüyordu,** adayla yeni: reddin metni her durumda aynıydı, ama `diagnostics.items[].file` ve `error.location.file`, sahibin bir bağlantısının hedefi eksikken `"l.rs"`, var olduğu anda `"<outside>"` idi; bir klasöre giden bir bağlantı ve `..` üzerinden bu, hedefin atalarının yanındaki herhangi bir yolu soruyordu. Nedeni, değiştirme metninin ulaşılabilir kıldığı yerin `canonicalize` ile çözülmesiydi; yukarıdaki daha dar biçim 0.1.24'te de böyleydi. Testler yalnızca gövdeyi karşılaştırıyordu, bu yüzden onu görmediler. `60769f1` içinde kapatıldı; testler artık yanıtın tamamını karşılaştırır.
+- **Açık nokta geliştiricinin yazdığından daha geniştir:** uygun adlı her bağlantı için bir bit, geliştiricinin sözüydü; bir klasöre giden bir bağlantıyla bu, yukarıda yazıldığı gibi herhangi bir adda bir dosyadır.
+- Bir test yeni bir çalışma ağacında tek başına başarısız oluyordu, çünkü önbellek klasörünü başka bir test oluşturmadan önce istiyordu; 0.1.24'te de böyle. Artık klasörü kendisi oluşturur.
+
+Farkı okuyan koordinatör, incelemeden önce ilk adayın iki satırını reddetti: klasör değişikliği hatasını düşürüyordu ve koşulu ölüydü. İkinci aday klasörü sunulan klasöre değiştiriyordu ve orada bir bağlantıyla yaptığı kendi yoklaması kararı boş klasöre çevirdi.
+
+### 0.1.25'te henüz desteklenmeyenler
+
+- Arayüzün arkasında bir crate, kullanıcının okuyabildiği her dosyayı okuyan gerçek derleyici tarafından derlenir.
+- Arayüzün arkasında bildirilmeyen bir modül için “use `mod x`” ipucu görünmez.
+- 0.1.24'ün listeledikleri.
+
+### Testler
+
+- Test takımında @TESTS@ test var; 0.1.24'te 382 vardı: @QUICK@ tanesi `quick` içinde çalışır ve yedisi orada eskisi gibi yok sayılır. Yeni olanlar: derleyicinin arayüzün arkasında kendiliğinden okudukları, @CASES@ durumla, her biri dışarıdaki dosyanın dört durumuyla (eksik, geçerli bir dosya, gizli bir sözcük içeren UTF-8 olmayan bir dosya, bir klasör), yanıtın tamamı üzerinden `evaluate`, MCP, bir `GET`, `describe`, `run` ve günlük yoluyla karşılaştırılır; üstteki klasörden ve sunulan klasörde başlatılarak; dışarı götüren bir dosyanın ve bir klasörün bağlantıları; yerel bir kütüphane için de aynısı; ve içinde bir dosya varken reddedilen, analizin boş klasörü. Bir mesajdaki bir yolun testi yeni yeri okur.
+- Sınırın iki testi, 0.1.23'ün on beş testi gibi, Linux dışında yok sayılır.
+- Yeni kodun mutasyonları, her biri oluşturulup yeni testlere karşı çalıştırıldı: dokuz, sekizi kırmızı (`research/2026-12-20-0.1.25/mutations.txt`): değiştirme metni yok; klasör değişikliği yok; klasörün boş olup olmadığı denetlenmiyor; boş klasör yerine sunulan klasöre değişiklik; değişikliğin hatası düşürülüyor; çözülmüş yolla kapanış satırı; `canonicalize` ile çözülen yer. Yeşil: reddin sistemin hatasıyla birlikte adlandırılması; bu, bir durumun ulaştığı hiçbir şeyi değiştirmez, çünkü dışarıda metin her iki biçimde de her durumda aynıdır. İnceleyen `7ae7a8c` üzerinde sekiz tane daha oluşturdu, hepsi kırmızı.
+- 0.1.24'ün envanteri, bir yeri ya da değişkeni soran 60 durum ve iki tanılama, aday üzerinde yeniden çalıştırıldı (`research/2026-12-20-0.1.25/inventory.txt`): arayüzün arkasında hiçbir satır cargo home'u, toolchain'i ya da önbellek klasörünü tutmaz, 0.1.24'teki gibi; arayüz olmadan 62 satırın 61'i 0.1.24 ile aynı baytlardır, farklı olan satır bir sürecin numarasını tutar.
+
+### Ölçülenler
+
+@MEASURED@
+
+### 0.1.25'in doğrulanması
+
+@VERIFICATION@
+
+### 0.1.25'teki hatalar ve öğrettikleri
+
+- **Bir test yanıtın bir bölümünü karşılaştırdı ve değişen bölümü kaçırdı.** Reddedilen dosyanın testi, dosyanın dört durumunda yanıtın gövdesini karşılaştırıyordu; yanındaki veri, `diagnostics` ve `error.location`, yeri tutuyordu ve yer durumu söylüyordu. İnceleyen yanıtın tamamını karşılaştırdı. Kural: “her durumda aynı” olduğunu tutan bir test, bir istemcinin okuduğu her şeyi, her yoldan karşılaştırır.
+- **İlk bir yoklama, durumun olmadığı yerde duruyordu.** Ayrıştırıcının ilk yoklaması sunucuyu mutlak bir yolla başlattı ve bir dosyayı adlandıran hiçbir ipucu görmedi; üstteki klasörden başlatılan aynı yoklama adları gösterdi. Bir yolun yoklaması, sunucunun başlatılabileceği her klasörden çalıştırılır.
+- **Bir düzeltme erişimi taşıdı ve bitirmedi.** İkinci aday analizi sunulan klasörde çalıştırıyordu; koordinatörün bir sorusu ardından bunun sahibin bir bağlantısını izlediğini gösterdi. Derleyicinin çözdüğü klasörün bir değişikliği, yalnızca bıraktığı klasöre karşı değil, bağlantılara karşı da denetlenir.
+
 ## 0.1.24 (2026-12-20)
 
 0.1.24, 0.1.23'ün ilk madde olarak açık bıraktığını kapatır: arayüzün arkasında bir program, cargo home'un ve toolchain'in yolunu okuyabiliyordu; bu yollar kullanıcının adını içerir. Artık böyle bir yolun durduğu yerde programın kendisi bir yer tutucu taşır ve bir crate'teki `option_env!` sunucunun ortamından hiçbir şey bulmaz. Bu bir sayfa, yerel kütüphaneler ve olduğu haliyle crate'ler için geçerlidir; daha fazlasını okumak üzere yazılmış bir crate bunu hâlâ yapabilir, bkz. “Bedeli ve açık kalanlar”. Arayüz olmadan hiçbir şey değişmedi: orada bir sayfa 0.1.23'teki gibi ve `cargo run` gibi bayt bayt yanıt verir. 2026-12-15 planının bu numara için adlandırdığı hız ve bellek 0.1.26'ya kayar, çünkü yayımlanmış sürümlerde açık olan bir yol beklemez ve 0.1.25 crate'lere ayrılmıştır, aşağıya bakın.
@@ -94,6 +161,7 @@ Ardından kurulum, bir kullanıcının çalıştırdığı biçimde, checkout'un
 - Deponun yeni bir klonu, `v0.1.24` etiketiyle `79e0bb7` üzerinde: kurulan komut onun `examples/vorgaenge/` klasörünü `/vorgaenge?status=offen` için A-101 ve A-103 ile sundu ve `cargo test` ilk çalıştırmasında 375 geçen ve 7 yok sayılan testle 188.7 saniyede geçti. Bir kez çalıştı.
 - crates.io'nun 0.1.24 için gösterdiği README, `mcp-name: io.github.LEVOGNE/rusterpret` satırını bir kez içerir. Bu yazıldığında MCP Registry en yeni sürüm olarak 0.1.21'i listeliyordu; 0.1.22, 0.1.23 ve 0.1.24 orada kayıtlı değil. Kayıt koordinatörün adımıdır ve orada olduğunda kaydedilir.
 - Bu yazıldığında yayımlanan 0.1.24'ün hiçbir parçası bir Mac'te çalışmamıştı.
+- Ardından, Apple Silicon'lu bir Mac'te (macOS 27.3), “Rusterpret Debugger” ajanı 0.1.24'ü crates.io'dan `--locked` ile kurdu; paket `79e0bb7` etiketidir (`research/2026-12-20-0.1.24/mac-published/`). Arayüzün arkasında yerel bir crate boş bir önbellekten iki kez `42`, aynı süreçte sayfanın bir değişikliğinden sonra `43` yanıtını verdi, yerel olarak olduğu gibi. İçindeki bir panik yanıtın gövdesinde, `run` yanıtının `body` ve `printed` üyelerinde, arayüzün günlüğünde ve sunucunun çıktısında `<cargo-home>` adını verdi; cargo home'unun iki yazılışı olan `/tmp` ve `/private/tmp` hiçbir yerde geçmiyordu. Etiketin 382 testinden, hedef adlandırılmadan çalıştırıldığında, 290'ı tam olarak geçti, 1'i bellek tepe değeri olmadan geçti, 8'i `mkfifo` değiştirildiği için gövdesi dışarıda bırakılarak ok bildirdi, hiçbiri başarısız olmadı, 25'i yok sayıldı ve 58'i denetim makinesinin kuralları gereği dışarıda bırakıldı.
 
 cargo'nun indirilen crate'ler için kendi deposu dışında, makinede bu denetimin dizinleri dışında hiçbir şey değiştirilmedi.
 

@@ -192,8 +192,14 @@ un crate nombró `<cargo-home>/vendor/…` en la respuesta, en los datos y en el
 home escrito de dos maneras. De sus 381 pruebas 290 pasaron completas, 1 pasó sin el pico de
 memoria, 8 informaron ok sin haber corrido porque `mkfifo` estaba reemplazado, ninguna falló, 25 se
 ignoraron y 57 se omitieron por las reglas de la máquina de la comprobación, entre ellas ocho de las
-diez pruebas nuevas de los lugares. La 0.0.1 se probó en macOS con Apple Silicon. Windows todavía no
-se admite.
+diez pruebas nuevas de los lugares. Después de su publicación, también corrió allí la 0.1.24, tal
+como se instaló desde crates.io con `--locked`: detrás de la interfaz un crate local respondió `42`
+desde una caché vacía y `43` tras un cambio, como de forma nativa, y un pánico dentro de él nombró
+`<cargo-home>` en cada respuesta y en el registro. Antes de su publicación, el código de la 0.1.25
+corrió allí: páginas, módulos y una biblioteca local respondieron como cargo con y sin la interfaz,
+y un módulo que se usa y no se declara no recibió ninguna sugerencia detrás de la interfaz. Un
+archivo fuera de la carpeta servida en sus estados no se probó allí. La 0.0.1 se probó en macOS con
+Apple Silicon. Windows todavía no se admite.
 
 ## Tu primera página
 
@@ -1380,8 +1386,18 @@ activa, con `--api` o con `rusterpret mcp`:
   de la carpeta servida cuyo nombre no empieza por un punto y, cuando se sirve un solo archivo,
   únicamente ese archivo, así que sirve la carpeta cuando una página tenga módulos. Para cualquier
   otro archivo, el compilador notifica que no pudo leerlo, también cuando un enlace dentro de la
-  carpeta lleva hasta él, y el diagnóstico termina con los archivos que no se leyeron. Los fuentes de
-  la biblioteca estándar siguen siendo legibles, porque los diagnósticos los citan,
+  carpeta lleva hasta él, y el diagnóstico termina con los archivos que no se leyeron, tal como los
+  escribió la página. Los fuentes de la biblioteca estándar siguen siendo legibles, porque los
+  diagnósticos los citan,
+- desde la 0.1.25 el compilador no lee por sí mismo ningún archivo que se le haya denegado. Para
+  `include!` y `#[path]` recibe en su lugar un texto fuente con `compile_error!`, el mismo tanto si
+  el archivo existe como si falta, es una carpeta o no es texto; el diagnóstico nombra ese archivo
+  en la línea 1. Hasta la 0.1.24 el parser del compilador volvía a leer por sí mismo un archivo
+  denegado y citaba una línea de él cuando no era UTF-8, y resolvía una ruta relativa desde la
+  carpeta en la que se arrancó el servidor, donde nombraba archivos de esa carpeta en una
+  sugerencia. El análisis trabaja ahora en una carpeta vacía de la caché, así que la sugerencia
+  «use `mod x`» para un módulo que se usa y no se declara ya no aparece mientras la interfaz está
+  activa, y el lugar de un diagnóstico se forma a partir de su nombre, nunca siguiendo un enlace,
 - el análisis de un archivo suelto se ejecuta con un entorno vacío, así que `option_env!` no
   encuentra nada y `env!` no compila. En un proyecto se ejecuta con las variables que cargo da al
   paquete, como `CARGO_PKG_NAME`, y nada más del entorno: una configuración de cargo que fija
@@ -1449,7 +1465,14 @@ activa, con `--api` o con `rusterpret mcp`:
   un usuario. No alcanza ningún contenido fuera de esas carpetas. La propia sustitución también
   confirma una conjetura: una página que imprime una ruta adivinada del cargo home, de la toolchain
   o de la carpeta de caché recibe el marcador donde la conjetura acertó y su propio texto donde
-  falló, muchas conjeturas en una sola petición. Esto queda abierto.
+  falló, muchas conjeturas en una sola petición. Esto queda abierto,
+- **un módulo nombrado por una ruta absoluta revela si existe un archivo a su lado.** Cuando una
+  página nombra un módulo por la ruta absoluta de un archivo de la carpeta servida y ese archivo usa
+  un módulo que no declara, el propio compilador busca `<name>.rs` a su lado y da la sugerencia
+  «use `mod x`» cuando encuentra uno. A través de un enlace que pusiste en la carpeta servida y que
+  lleva fuera, una página averigua si su destino existe, y a través de un enlace a una carpeta y
+  `..`, si existe un archivo de cualquier nombre dos carpetas por encima de ese destino. No averigua
+  ningún contenido ni ningún nombre de archivo. Esto queda abierto.
 
 Sin la interfaz no cambia nada: `rusterpret serve` compila lo que escribiste, con los archivos y el
 entorno que le diste, y una página en ejecución alcanza todos los archivos dentro de la carpeta,
@@ -1646,13 +1669,13 @@ trabajos, así que cada `serve` y cada `mcp` con puerto se ejecutaron allí con 
 | Comando | Resultado |
 | --- | --- |
 | `rustup toolchain install` en la copia de trabajo | instala `nightly-2026-11-14` con los componentes de `rust-toolchain.toml` |
-| `cargo build --release` | 11.59 s desde un directorio target limpio con una carga de 0.9, medido para la 0.1.17 y no de nuevo desde entonces; binario de 2,592,016 bytes con el código final de la 0.1.25 |
+| `cargo build --release` | 11.59 s desde un directorio target limpio con una carga de 0.9, medido para la 0.1.17 y no de nuevo desde entonces; binario de 2,595,336 bytes con el código final de la 0.1.25 |
 | `cargo run --release -- serve ./examples/calculator.rs` | sirve en `127.0.0.1` y responde `16` |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | lo mismo, sin cargo |
 | `cargo install --path . --root <directory>` y después `rusterpret serve ./examples/calculator.rs` | el comando instalado sirve en `127.0.0.1` y responde `16` |
 | `cargo package` y después, fuera de la copia de trabajo, `cargo +nightly-2026-11-14 install --path <packaged crate> --root <directory>` | el crate, tal como se publica, se instala y sirve |
 | la misma instalación con la toolchain estable | falla como se describe más arriba |
-| el primer arranque del comando instalado con una carpeta de caché vacía | prepara la biblioteca estándar, que ocupa 100 MB, y después sirve: en 14.8 a 19.2 s en la medición, y en 17.6 s en la ejecución de esta tabla |
+| el primer arranque del comando instalado con una carpeta de caché vacía | prepara la biblioteca estándar, que ocupa 100 MB, y después sirve: en 14.8 a 19.2 s en la medición de la 0.1.24, y en 15.5 s en la ejecución de esta tabla |
 | `rusterpret serve hello.rs` y después `curl http://127.0.0.1:8787/` | `42`, y `48` tras cambiar `6 * 7` por `6 * 8` |
 | `curl http://127.0.0.1:8787/` con `examples/calculator.rs` | `16`, y `18` tras cambiar `let x = 8;` por `let x = 9;` |
 | `curl 'http://127.0.0.1:8787/?x=7'`, `?x=-1`, sin `x` y con `?x=2000000000`, con `run(x: i32)` | `14`, `0`, la frase sobre el parámetro que falta con el estado 400, y el mensaje de desbordamiento con el estado 500 |
@@ -1673,7 +1696,7 @@ trabajos, así que cada `serve` y cada `mcp` con puerto se ejecutaron allí con 
 | una página que cambia su carpeta de trabajo, lee allí un archivo y fija su marca de tiempo de modificación | `true`, el contenido del archivo y la marca de tiempo que fijó |
 | una página que lee `../outside.txt` | el estado 501 y `which lies outside the served folder` |
 | una carpeta con `about.rs` y un archivo `about`, y después `curl -i http://127.0.0.1:8787/about` | responde el programa, con `X-Rusterpret-Hidden: about` |
-| `rusterpret serve` en `research/2026-12-04-first-crate/project`, con `strsim` en la carpeta de cargo, y después `curl http://127.0.0.1:8787/` | prepara las dependencias con cargo en 241 ms antes de imprimir su dirección, después `1`, y `3` después de copiar `index-two.rs` sobre `index.rs`, sin reiniciar; `cargo run` en el mismo proyecto imprime `1` y `3` |
+| `rusterpret serve` en `research/2026-12-04-first-crate/project`, con `strsim` en la carpeta de cargo, y después `curl http://127.0.0.1:8787/` | prepara las dependencias con cargo en 378 ms con una carga de 7.6 antes de imprimir su dirección, después `1`, y `3` después de copiar `index-two.rs` sobre `index.rs`, sin reiniciar; `cargo run` en el mismo proyecto imprime `1` y `3` |
 | el mismo proyecto con `--api`, con `RUSTERPRET_CACHE` en su carpeta `cache/rusterpret` y después en `.cache/rusterpret` | el primero termina con el código de salida 2 y nombra la carpeta de caché dentro de la carpeta servida; el segundo sirve `1`, y `read` de un archivo bajo `.cache` responde 403 |
 | `rusterpret serve` en una copia de `research/2026-12-05-local-library/project`, después `curl http://127.0.0.1:8787/`, y después `self.start + 1` cambiado por `self.start + 2` en `mylib/src/lib.rs` | `1`, y `2` en la siguiente petición, con la página intacta y sin reiniciar; `cargo run` en el mismo proyecto imprime `1` y `2` |
 | `RUSTERPRET_TOKEN=my-secret rusterpret serve <copy of examples/site> --api` y después las cuatro líneas de `curl` de la sección «La API HTTP» | las respuestas que se muestran allí: la descripción de `/double`, `42` para `x=21`, el archivo nuevo `triple.rs`, y `42` de `/triple?x=14` |
@@ -1754,8 +1777,10 @@ están en inglés.
   recibe un marcador para esa ruta. Un crate que pregunta a `option_env!` por `HOME`, `PATH`,
   `TMPDIR` o `CARGO_HOME` se compila allí de nuevo en cada preparación de las dependencias, y
   también cada crate que depende de él. Una toolchain o un cargo home que esté dentro de la carpeta servida no se probó con la interfaz. Y un
-  programa detrás de la interfaz conoce la ruta de la carpeta servida y puede confirmar una ruta
-  adivinada de un crate que usa o de la toolchain, véase [Qué puede leer una página mientras la
+  programa detrás de la interfaz conoce la ruta de la carpeta servida, puede confirmar una ruta
+  adivinada de un crate que usa o de la toolchain y puede averiguar, a través de un enlace que
+  pusiste en la carpeta servida, si existe un archivo junto a su destino; y la sugerencia
+  «use `mod x`» del compilador no aparece allí, véase [Qué puede leer una página mientras la
   interfaz está activa](#qué-puede-leer-una-página-mientras-la-interfaz-está-activa).
 - Dos puntos de entrada por página, `run` para `GET` y `post` para un formulario. Una página elige su
   estado y una cabecera `Location`, ninguna otra cabecera y ninguna cookie. Un formulario se lee como
