@@ -58,7 +58,7 @@ Der Koordinator, der den Unterschied las, verwarf vor der Prüfung zwei Zeilen d
 
 ### Tests
 
-- Die Suite hat @TESTS@ Tests, wo 0.1.24 382 hatte: @QUICK@ laufen in `quick`, und sieben werden dort wie bisher ignoriert. Neu ist, was der Compiler hinter der Schnittstelle selbst liest, mit @CASES@ Fällen, jeder mit der Datei außerhalb in vier Zuständen (fehlend, eine gültige Datei, eine Datei, die kein UTF-8 ist, mit einem geheimen Wort, ein Ordner), verglichen über die ganze Antwort durch `evaluate`, MCP, ein `GET`, `describe`, `run` und das Log; gestartet aus dem Ordner darüber und im bedienten Ordner; Links einer Datei und eines Ordners, die hinausführen; dasselbe für eine lokale Bibliothek; und der leere Ordner der Analyse, abgelehnt mit einer Datei darin. Der Test eines Pfads in einer Meldung liest den neuen Ort.
+- Die Suite hat 385 Tests, wo 0.1.24 382 hatte: 378 laufen in `quick`, und sieben werden dort wie bisher ignoriert. Neu ist, was der Compiler hinter der Schnittstelle selbst liest, mit 26 Fällen, jeder mit der Datei außerhalb in vier Zuständen (fehlend, eine gültige Datei, eine Datei, die kein UTF-8 ist, mit einem geheimen Wort, ein Ordner), verglichen über die ganze Antwort durch `evaluate`, MCP, ein `GET`, `describe`, `run` und das Log; gestartet aus dem Ordner darüber und im bedienten Ordner; Links einer Datei und eines Ordners, die hinausführen; dasselbe für eine lokale Bibliothek; und der leere Ordner der Analyse, abgelehnt mit einer Datei darin. Der Test eines Pfads in einer Meldung liest den neuen Ort.
 - Die beiden Tests der Grenze werden außerhalb von Linux ignoriert, wie die fünfzehn von 0.1.23.
 - Mutationen des neuen Codes, jede gebaut und gegen die neuen Tests ausgeführt: neun, acht rot (`research/2026-12-20-0.1.25/mutations.txt`): kein Ersatztext; kein Wechsel des Ordners; der Ordner nicht auf Leere geprüft; der Wechsel in den bedienten Ordner statt in den leeren; der Fehler des Wechsels verworfen; die Schlusszeile mit dem aufgelösten Pfad; der Ort mit `canonicalize` aufgelöst. Grün: die Ablehnung zusammen mit dem Fehler des Systems genannt, was nichts ändert, was ein Fall erreicht, weil der Text außerhalb so oder so in jedem Zustand derselbe ist. Der Prüfer baute acht weitere auf `7ae7a8c`, alle rot.
 - Die Bestandsaufnahme von 0.1.24, 60 Fälle, die nach einem Ort oder einer Variable fragen, und zwei Diagnosen, lief erneut am Kandidaten (`research/2026-12-20-0.1.25/inventory.txt`): Hinter der Schnittstelle enthält keine Zeile das Cargo-Home, die Toolchain oder den Ordner des Caches, wie bei 0.1.24; ohne die Schnittstelle sind 61 von 62 Zeilen dieselben Bytes wie bei 0.1.24, und die eine, die abweicht, enthält die Nummer eines Prozesses.
@@ -69,7 +69,7 @@ Der Koordinator, der den Unterschied las, verwarf vor der Prüfung zwei Zeilen d
 
 ### Überprüfung von 0.1.25
 
-@VERIFICATION@
+The checks of this version are written here when they have run.
 
 ### Fehler in 0.1.25 und was sie gelehrt haben
 

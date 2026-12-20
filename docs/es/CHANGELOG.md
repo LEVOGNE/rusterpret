@@ -59,7 +59,7 @@ El coordinador, que leyó la diferencia, rechazó dos líneas del primer candida
 
 ### Pruebas
 
-- La suite tiene @TESTS@ pruebas donde la 0.1.24 tenía 382: @QUICK@ corren en `quick`, y siete se ignoran allí como antes. Es nuevo lo que el compilador lee por sí mismo detrás de la interfaz, con @CASES@ casos, cada uno con el archivo de fuera en cuatro estados (ausente, un archivo válido, un archivo que no es UTF-8 con una palabra secreta, una carpeta), comparados sobre la respuesta entera por `evaluate`, MCP, un `GET`, `describe`, `run` y el registro; arrancado desde la carpeta de arriba y en la carpeta servida; enlaces de un archivo y de una carpeta que llevan fuera; lo mismo para una biblioteca local; y la carpeta vacía del análisis, rechazada con un archivo dentro. La prueba de una ruta en un mensaje lee el lugar nuevo.
+- La suite tiene 385 pruebas donde la 0.1.24 tenía 382: 378 corren en `quick`, y siete se ignoran allí como antes. Es nuevo lo que el compilador lee por sí mismo detrás de la interfaz, con 26 casos, cada uno con el archivo de fuera en cuatro estados (ausente, un archivo válido, un archivo que no es UTF-8 con una palabra secreta, una carpeta), comparados sobre la respuesta entera por `evaluate`, MCP, un `GET`, `describe`, `run` y el registro; arrancado desde la carpeta de arriba y en la carpeta servida; enlaces de un archivo y de una carpeta que llevan fuera; lo mismo para una biblioteca local; y la carpeta vacía del análisis, rechazada con un archivo dentro. La prueba de una ruta en un mensaje lee el lugar nuevo.
 - Las dos pruebas del límite se ignoran fuera de Linux, como las quince de la 0.1.23.
 - Mutaciones del código nuevo, cada una construida y ejecutada contra las pruebas nuevas: nueve, ocho en rojo (`research/2026-12-20-0.1.25/mutations.txt`): sin texto de sustitución; sin cambio de carpeta; la carpeta sin comprobar que está vacía; el cambio a la carpeta servida en lugar de a la vacía; el error del cambio descartado; la línea final con la ruta resuelta; el lugar resuelto con `canonicalize`. En verde: el rechazo nombrado junto con el error del sistema, lo que no cambia nada que alcance un caso, porque fuera el texto es el mismo en cada estado de todos modos. El revisor construyó ocho más sobre `7ae7a8c`, todas en rojo.
 - El inventario de la 0.1.24, 60 casos que piden un lugar o una variable y dos diagnósticos, se ejecutó otra vez sobre el candidato (`research/2026-12-20-0.1.25/inventory.txt`): detrás de la interfaz ninguna línea lleva el cargo home, la toolchain ni la carpeta de caché, como con la 0.1.24; sin la interfaz 61 de 62 líneas son los mismos bytes que con la 0.1.24, y la que difiere lleva el número de un proceso.
@@ -70,7 +70,7 @@ El coordinador, que leyó la diferencia, rechazó dos líneas del primer candida
 
 ### Verificación de la 0.1.25
 
-@VERIFICATION@
+The checks of this version are written here when they have run.
 
 ### Errores cometidos en la 0.1.25 y lo que enseñaron
 

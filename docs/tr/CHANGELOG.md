@@ -58,7 +58,7 @@ Farkı okuyan koordinatör, incelemeden önce ilk adayın iki satırını reddet
 
 ### Testler
 
-- Test takımında @TESTS@ test var; 0.1.24'te 382 vardı: @QUICK@ tanesi `quick` içinde çalışır ve yedisi orada eskisi gibi yok sayılır. Yeni olanlar: derleyicinin arayüzün arkasında kendiliğinden okudukları, @CASES@ durumla, her biri dışarıdaki dosyanın dört durumuyla (eksik, geçerli bir dosya, gizli bir sözcük içeren UTF-8 olmayan bir dosya, bir klasör), yanıtın tamamı üzerinden `evaluate`, MCP, bir `GET`, `describe`, `run` ve günlük yoluyla karşılaştırılır; üstteki klasörden ve sunulan klasörde başlatılarak; dışarı götüren bir dosyanın ve bir klasörün bağlantıları; yerel bir kütüphane için de aynısı; ve içinde bir dosya varken reddedilen, analizin boş klasörü. Bir mesajdaki bir yolun testi yeni yeri okur.
+- Test takımında 385 test var; 0.1.24'te 382 vardı: 378 tanesi `quick` içinde çalışır ve yedisi orada eskisi gibi yok sayılır. Yeni olanlar: derleyicinin arayüzün arkasında kendiliğinden okudukları, 26 durumla, her biri dışarıdaki dosyanın dört durumuyla (eksik, geçerli bir dosya, gizli bir sözcük içeren UTF-8 olmayan bir dosya, bir klasör), yanıtın tamamı üzerinden `evaluate`, MCP, bir `GET`, `describe`, `run` ve günlük yoluyla karşılaştırılır; üstteki klasörden ve sunulan klasörde başlatılarak; dışarı götüren bir dosyanın ve bir klasörün bağlantıları; yerel bir kütüphane için de aynısı; ve içinde bir dosya varken reddedilen, analizin boş klasörü. Bir mesajdaki bir yolun testi yeni yeri okur.
 - Sınırın iki testi, 0.1.23'ün on beş testi gibi, Linux dışında yok sayılır.
 - Yeni kodun mutasyonları, her biri oluşturulup yeni testlere karşı çalıştırıldı: dokuz, sekizi kırmızı (`research/2026-12-20-0.1.25/mutations.txt`): değiştirme metni yok; klasör değişikliği yok; klasörün boş olup olmadığı denetlenmiyor; boş klasör yerine sunulan klasöre değişiklik; değişikliğin hatası düşürülüyor; çözülmüş yolla kapanış satırı; `canonicalize` ile çözülen yer. Yeşil: reddin sistemin hatasıyla birlikte adlandırılması; bu, bir durumun ulaştığı hiçbir şeyi değiştirmez, çünkü dışarıda metin her iki biçimde de her durumda aynıdır. İnceleyen `7ae7a8c` üzerinde sekiz tane daha oluşturdu, hepsi kırmızı.
 - 0.1.24'ün envanteri, bir yeri ya da değişkeni soran 60 durum ve iki tanılama, aday üzerinde yeniden çalıştırıldı (`research/2026-12-20-0.1.25/inventory.txt`): arayüzün arkasında hiçbir satır cargo home'u, toolchain'i ya da önbellek klasörünü tutmaz, 0.1.24'teki gibi; arayüz olmadan 62 satırın 61'i 0.1.24 ile aynı baytlardır, farklı olan satır bir sürecin numarasını tutar.
@@ -69,7 +69,7 @@ Farkı okuyan koordinatör, incelemeden önce ilk adayın iki satırını reddet
 
 ### 0.1.25'in doğrulanması
 
-@VERIFICATION@
+The checks of this version are written here when they have run.
 
 ### 0.1.25'teki hatalar ve öğrettikleri
 

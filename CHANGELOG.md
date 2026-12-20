@@ -74,7 +74,7 @@ Measured with `measure.py` in the two phases that reach the analysis behind the 
 
 ### Verification of 0.1.25
 
-@VERIFICATION@
+The checks of this version are written here when they have run.
 
 ### Mistakes and what they taught in 0.1.25
 
