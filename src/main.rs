@@ -12197,38 +12197,6 @@ struct Enclosed {
 impl Enclosed {
     const FLAG: &'static str = "--enclosed";
     const QUIET: (&'static str, &'static str) = ("RUSTC_ICE", "0");
-    const PLACES: [&'static str; 5] = ["--out-dir", "-o", "-L", "--extern", "--emit"];
-
-    fn apart(arguments: &[String]) -> Option<String> {
-        let (settings, inputs) = Setting::read(arguments).ok()?;
-        let fixed = |text: &str| Path::new(text).is_absolute();
-        let named = |setting: &Setting| {
-            let value = setting.value.as_deref().unwrap_or_default();
-            match setting.name.as_str() {
-                "--codegen" if setting.key() == "incremental" => {
-                    value.split_once('=').is_none_or(|(_, path)| fixed(path))
-                }
-                name if Self::PLACES.contains(&name) => value
-                    .split(',')
-                    .all(|part| part.split_once('=').is_none_or(|(_, path)| fixed(path))),
-                _ => true,
-            }
-        };
-        let plain = |setting: &&Setting| matches!(setting.name.as_str(), "--out-dir" | "-o");
-        let whole = settings
-            .iter()
-            .filter(plain)
-            .all(|setting| fixed(setting.value.as_deref().unwrap_or_default()));
-        let steady = inputs.iter().all(|index| fixed(&arguments[*index]))
-            && settings.iter().all(named)
-            && whole;
-        let library = settings
-            .iter()
-            .rev()
-            .find(|setting| setting.name == "--sysroot")
-            .and_then(|setting| setting.value.clone())?;
-        steady.then_some(library)
-    }
 
     fn work(given: &[String]) -> ExitCode {
         let [folder, homes, arguments @ ..] = given else {
@@ -12242,14 +12210,6 @@ impl Enclosed {
         let Ok(root) = std::env::current_dir() else {
             return ExitCode::from(2);
         };
-        if let Some(library) = Self::apart(arguments.get(1..).unwrap_or_default())
-            && let Err(error) = Frontend::placed(&library)
-        {
-            eprintln!(
-                "rusterpret: while the interface for programs is on, a crate is compiled in an empty folder of the cache, so that the compiler finds no file by a relative path. That folder cannot be used: {error}"
-            );
-            return ExitCode::from(1);
-        }
         let mut enclosed = Enclosed {
             folder: folder.clone(),
             homes,
