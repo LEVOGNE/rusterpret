@@ -1,0 +1,5 @@
+round	program	page	median ms	p95 ms	highest ms	load
+1	phase	small	6.522	7.507	9.755	2.41
+1	phase	large	11.322	12.031	16.780	2.29
+1	control	small	6.633	9.633	15.562	2.29
+1	control	large	11.115	12.276	16.756	2.19

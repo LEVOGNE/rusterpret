@@ -1,0 +1,18 @@
+small.rs: 196 preparations, median inside the compiler 5690 µs
+  start -> config          median     110 µs  p95     208    1.9 %
+  config -> parsed         median     666 µs  p95     828   11.7 %
+  parsed -> expanded       median    2610 µs  p95    2885   45.9 %
+  expanded -> resolved     median      12 µs  p95      13    0.2 %
+  resolved -> analysed     median    1342 µs  p95    1522   23.6 %
+  analysed -> conflicts    median      20 µs  p95      26    0.4 %
+  conflicts -> lowered     median     319 µs  p95     346    5.6 %
+  lowered -> left          median     565 µs  p95     655    9.9 %
+large.rs: 196 preparations, median inside the compiler 10180 µs
+  start -> config          median     197 µs  p95     225    1.9 %
+  config -> parsed         median    1090 µs  p95    1545   10.7 %
+  parsed -> expanded       median    2888 µs  p95    3043   28.4 %
+  expanded -> resolved     median      12 µs  p95      13    0.1 %
+  resolved -> analysed     median    3756 µs  p95    3888   36.9 %
+  analysed -> conflicts    median      21 µs  p95      26    0.2 %
+  conflicts -> lowered     median    1331 µs  p95    1374   13.1 %
+  lowered -> left          median     888 µs  p95     969    8.7 %
