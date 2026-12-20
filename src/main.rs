@@ -10545,6 +10545,9 @@ impl Snapshot {
             Ok(bytes)
         };
         let (real, found) = self.reached(path, text, opened, |real| fs::read(real))?;
+        if self.own {
+            return found;
+        }
         let mark = match &found {
             Ok(bytes) => Some(Sources::mark(bytes)),
             Err(_) => self
@@ -10587,11 +10590,12 @@ impl FileLoader for Snapshot {
         let Some((real, exists)) = self.exists(path, true) else {
             return false;
         };
-        match exists {
-            true => {
+        match (exists, self.own) {
+            (_, true) => {}
+            (true, false) => {
                 let _ = self.read(path, true);
             }
-            false => self.sources.note(&real, None),
+            (false, false) => self.sources.note(&real, None),
         }
         exists
     }
