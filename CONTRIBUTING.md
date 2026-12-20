@@ -108,6 +108,7 @@ $ cargo test
 | `research/2026-12-19-0.1.23/` | the checks behind 0.1.23: `errors.py`, which asks pages that fail with two programs in turn; `mutations.txt` with the 25 mutations and `mutate.py`, which makes them; `place.sh` and `place.txt`, the path of a crate in the answers of 0.1.15 to 0.1.22 as installed; in `regression/` the pass of the measurement that found 2.6 ms more for every preparation, and its cause; in `measurement/` the raw output of the measurement against 0.1.22 as installed, on `873a999`, with `tables.py` and `section.py`, which wrote the tables and the section of the benchmarks from it, and `pinned.sh`, which was written and not run; in `readme/` the scripts that ran the commands of the table "What was actually run" and their output; in `full/` the reports of `testctl.py full`; in `mac-a07c2e6/`, `mac-4fb184c/`, `mac-a916e90/` and `mac-0fd5a12/` extracts of the four runs on a Mac before the publication, in `mac-published/` an extract of the check of the published version there; `measurement/errors-quiet.tsv` is `errors.py` again on a quiet machine after the publication; in `publication/` the notes of the release and the installation as a user after the publication |
 | `research/2026-12-20-0.1.24/` | the checks behind 0.1.24: in `inventory/` the project of 60 cases that ask for a place or a variable in every way found, with a crate in the cargo home and a local library, `inventory.py`, which runs it natively, without the interface and behind it, and in `out/` its run with 0.1.23 as installed and with the candidate `15ce4ac`, with `report.txt`; `mutations.txt` with the 25 mutations and `mutate.py`, which makes them; `recompiled.sh` and `recompiled.txt`, a crate that asks for `HOME` compiled again at every start behind the interface, and the first start after a change of the mode; `text.sh` and `text.txt`, the text of a diagnostic behind the interface with 0.1.16, 0.1.20 and 0.1.23 as installed; `cascade.sh` with `cascade.txt` and `cascade-0.1.23.txt`, a crate of 1,311 lines above one that asks for `HOME`, at eight starts per mode; `registry.txt`, a crate of the real registry folder of the cargo home; `deep-run.txt`, the deep comparison before `full`; in `measurement/` the raw output of the measurement against 0.1.23 as installed, on `d25421b`, with `tables.py` and `section.py`, which wrote the tables and the section of the benchmarks from it, and the texts of that section in six languages; in `readme/` the scripts that ran the commands of the table "What was actually run" and their output; in `full/` the report of `testctl.py full`; in `mac-50f6ad9/` an extract of the run on a Mac before the publication; in `publication/` the notes of the release and the installation as a user after the publication |
 | `research/2026-12-20-0.1.24-review/` | the independent review of the candidate `50f6ad9` of 0.1.24 by another thread: its report, its cases with their output, and its eleven mutations |
+| `research/2026-12-20-0.1.25/` | the checks behind 0.1.25: in `probes/` the scripts that ask what the compiler reads by itself behind the interface, with an absolute path, from the folder above, beside the places of a project and through links, and their output with 0.1.16, 0.1.20, 0.1.24 and the candidate; `inventory.txt`, the 60 cases of 0.1.24 run again; `mutations.txt`; in `red/` the log of the run of `quick` that failed under load; in `mac/` the reports of the agent of the check on two candidates |
 | `research/2026-12-17-0.1.22/` | the checks behind 0.1.22: in `matrix/` the script that lays projects with a workspace beside `cargo run`, its runs with the installed 0.1.21 and with one refusal switched off, and the script that wrote the tests `workspace_*` from it; `mutations.txt` with the mutations and the script that makes them; `members.py`, which measures a workspace of five members and one of 205 beside the same libraries as path dependencies, and its output; in `measurement/` the raw output of the measurement against 0.1.21 as installed; in `mac-8886800/` the extract of the run on a Mac before the publication and in `mac-v0.1.22/` the one of the check of the published version there; `heavy.py` and `heavy.txt`, a path dependency with a manifest of 18 MB whose feature changes, with 0.1.18 to 0.1.21 as installed and with the corrected code |
 | `research/2026-12-17-0.1.20/` | the checks behind 0.1.20: `mutations.txt` with the 17 mutations and their tests; `cargo-source.txt` with what was read in the source of cargo for the lists of variables; `environment-0.1.19.txt` and `cargo-limit-installed-0.1.19.txt` with runs of the installed 0.1.19; the three runs on cargo's `.rustc_info.json` (`rustc-info-*.txt`); in `full/` the reports of `testctl.py full`: on `41f3794` and on `cf2e7b1`, which failed, and on `4ba1b91` and on `d66810a`, which passed; `cold-start-limit-under-load.txt` with the rounds of the test of the limit under load, `log-read-before-it-arrived.txt` and `newer-state-under-foreign-load.txt` with the output of the two tests that failed once in `quick`; in `measurement/` the raw output of the measurement against 0.1.19 as installed, on `c094e85`, with its report and the two passes of both programs in turn; in `readme/` the scripts that ran the commands of the table "What was actually run" on `d66810a` and their output; in `mac-0.1.19/`, `mac-66ee3a1/`, `mac-a379021/` and `mac-0.1.20/` extracts of the runs of the agent "Rusterpret Debugger" on a Mac, without the files that name a home folder; in `publication/` the installation as a user after the publication, with its scripts and raw output |
 | `research/2026-12-16-0.1.18/` | the raw output of the measurement of 0.1.18 against 0.1.17 as installed in `measurement/`: the pass of `measure.py` on the commit `4f539ea` with its report, the phase `crates` with both programs in turn at 19:00 in `crates-quiet-19-00/` and with three programs under the build of another agent in `crates-three-19-05/`, and the copy of `side.py` with the threshold of the load at 2.0; in `readme/` the scripts that ran the commands of the table "What was actually run" on `058c277` and their output |
@@ -392,7 +393,7 @@ within the budget. It does not mean the code is correct.
 | Miri | not applicable, checked in every run | `testctl.py` searches `src/` for `unsafe`. There is none, so Miri has nothing to check. The whole program needs `librustc_driver`, sockets and child processes, which Miri does not run, so the first `unsafe` needs core cases that run on their own. The Miri component is not installed on the Linux machine |
 | cargo-fuzz | not needed | the fuzz target is built with cargo and the coverage flags of the compiler, see [Fuzzing](#fuzzing) |
 | Loom | not applicable, checked in every run | `testctl.py` searches `src/` for atomics and `UnsafeCell`. The coordination uses only `Mutex`, `Condvar` and a channel. It is tested with real requests and an analysis stopped at the gate, not with a model |
-| Other platforms | checked by hand only | one Linux machine runs the tests. macOS is checked by hand on a Mac of the owner, see [Checking a Mac by hand](#checking-a-mac-by-hand). Three tests run on Linux only and are ignored on a Mac with their reason: the one of assembly, naked functions and fixed symbol names, whose cases write the sections of ELF, and the two of a session behind a machine, which names its socket through `/proc/self/fd`. Since 0.1.23 fifteen more are ignored outside Linux, each with its reason in the attribute: they try the border of the served folder or of a session on purpose with a path, a link or a pipe outside it (`a_link_to_a_library_outside_is_refused_before_cargo_reads_its_manifest`, `paths_in_a_configuration_of_cargo_is_refused_before_cargo_reads_the_place_it_names`, `a_page_reads_nothing_outside_the_served_folder_while_the_interface_is_on`, `a_library_named_for_another_target_passes_the_checks_of_one_that_is_built`, `a_page_of_a_visitor_reaches_nothing_outside_its_session`, `a_path_dependency_outside_the_served_folder_is_refused_before_cargo_checks_anything`, `while_the_interface_is_on_a_refusal_names_no_package_of_a_path_outside_the_served_folder`, `while_the_interface_is_on_a_message_of_cargo_quoting_a_file_outside_reaches_neither_the_answer_nor_the_log`, `a_library_target_of_the_page_s_package_outside_its_folder_is_refused_and_nothing_is_written`, `a_path_of_a_target_in_the_manifest_writes_nothing_outside_the_copy`), route the run of the compiler or of cargo on purpose (`cargo_check_with_the_linker_rusterpret_gives_cargo_runs_no_build_script`, `a_codegen_backend_or_rustflags_that_a_configuration_of_cargo_unlocks_are_refused`, `a_dependency_from_git_named_by_an_escaped_key_reaches_no_network`), or swap a manifest while cargo waits (`a_manifest_written_by_the_interface_while_cargo_waits_to_check_is_not_what_cargo_checks`, `a_manifest_written_by_a_running_page_while_cargo_waits_to_check_is_not_what_cargo_checks`). The machine of the check on a Mac does not allow these, so they have never run there; nothing in them is known to depend on Linux, and `cargo test -- --ignored` runs them on a machine that allows it. Three more of the list of the checking agent are tests of the cold start, which every run ignores unless it asks for them (`cold_start_ends_a_cargo_that_hangs_at_its_limit_and_the_next_request_prepares_again`, `cold_start_takes_no_package_of_the_standard_library_from_a_folder_a_configuration_names`, `cold_start_with_the_cache_below_the_served_folder_runs_no_program_of_a_configuration_a_page_left_there`). Windows is open |
+| Other platforms | checked by hand only | one Linux machine runs the tests. macOS is checked by hand on a Mac of the owner, see [Checking a Mac by hand](#checking-a-mac-by-hand). Three tests run on Linux only and are ignored on a Mac with their reason: the one of assembly, naked functions and fixed symbol names, whose cases write the sections of ELF, and the two of a session behind a machine, which names its socket through `/proc/self/fd`. Since 0.1.23 fifteen more are ignored outside Linux, each with its reason in the attribute: they try the border of the served folder or of a session on purpose with a path, a link or a pipe outside it (`a_link_to_a_library_outside_is_refused_before_cargo_reads_its_manifest`, `paths_in_a_configuration_of_cargo_is_refused_before_cargo_reads_the_place_it_names`, `a_page_reads_nothing_outside_the_served_folder_while_the_interface_is_on`, `a_library_named_for_another_target_passes_the_checks_of_one_that_is_built`, `a_page_of_a_visitor_reaches_nothing_outside_its_session`, `a_path_dependency_outside_the_served_folder_is_refused_before_cargo_checks_anything`, `while_the_interface_is_on_a_refusal_names_no_package_of_a_path_outside_the_served_folder`, `while_the_interface_is_on_a_message_of_cargo_quoting_a_file_outside_reaches_neither_the_answer_nor_the_log`, `a_library_target_of_the_page_s_package_outside_its_folder_is_refused_and_nothing_is_written`, `a_path_of_a_target_in_the_manifest_writes_nothing_outside_the_copy`), route the run of the compiler or of cargo on purpose (`cargo_check_with_the_linker_rusterpret_gives_cargo_runs_no_build_script`, `a_codegen_backend_or_rustflags_that_a_configuration_of_cargo_unlocks_are_refused`, `a_dependency_from_git_named_by_an_escaped_key_reaches_no_network`), or swap a manifest while cargo waits (`a_manifest_written_by_the_interface_while_cargo_waits_to_check_is_not_what_cargo_checks`, `a_manifest_written_by_a_running_page_while_cargo_waits_to_check_is_not_what_cargo_checks`). Since 0.1.25 two more are ignored outside Linux for the first of these reasons (`behind_the_interface_the_compiler_reads_no_file_itself_that_the_loader_did_not_give_it`, `behind_the_interface_a_local_library_shows_no_line_of_a_file_the_loader_did_not_give_it`). The machine of the check on a Mac does not allow these, so they have never run there; nothing in them is known to depend on Linux, and `cargo test -- --ignored` runs them on a machine that allows it. Three more of the list of the checking agent are tests of the cold start, which every run ignores unless it asks for them (`cold_start_ends_a_cargo_that_hangs_at_its_limit_and_the_next_request_prepares_again`, `cold_start_takes_no_package_of_the_standard_library_from_a_folder_a_configuration_names`, `cold_start_with_the_cache_below_the_served_folder_runs_no_program_of_a_configuration_a_page_left_there`). Windows is open |
 
 No schedule is active, neither CI nor a local timer. `nightly` and `full` only run when someone starts
 them. Every run reports the state of the schedule: `not set up`, `active` or `stale`. Only a run that
@@ -2168,6 +2169,44 @@ and a fixed case as well.
   compiler, which reads any file (see [Open work](#open-work)); closing that is 0.1.25, a version
   for security alone, directly after. What the plan of 2026-12-15 named 0.1.24 becomes 0.1.26,
   and its 0.1.25 becomes 0.1.27.
+- **0.1.25 is the parser of the compiler alone, the crates move to 0.1.26** (coordinator,
+  2026-12-20). The inventory for the crates, read in the source of the compiler, found a way that
+  needs no crate: when the loader refuses a file a page names with `include!` or `#[path]`, the
+  parser reads the file itself (`rustc_parse`, `new_parser_from_file`: `read_dir` of the parent
+  after "not found", `std::fs::read` after every error, and a line of the file in the diagnostic
+  when it is no UTF-8), and it resolves a relative path from the folder its process works in.
+  Shown with 0.1.16, 0.1.20 and 0.1.24 as installed. A way a program behind the interface opens
+  by itself does not wait behind one that needs a crate written for it, so 0.1.25 closes this
+  and is published; the compiler for a crate inside Rusterpret becomes 0.1.26, speed and memory
+  0.1.27, stabilisation 0.1.28. How it is closed:
+  - **The loader never answers the parser with an error behind the interface**
+    (`Snapshot::read_file`). For a file it does not give out it returns a source text,
+    `compile_error! { "rusterpret: …" }`, so the parser never reaches its own reading. Outside
+    what the interface can read the text is one and the same, whether the file exists, is
+    missing, is a folder or is no text. Inside, it names what the system said. `read_binary_file`
+    keeps its error: `include_str!` and `include_bytes!` have no second reading in the compiler.
+    The price: the diagnostic names the refused file with line 1 and column 1 as its place, and
+    not the line of the page; and a file of the served folder that is no UTF-8 is named with the
+    byte where it breaks, without the line the compiler would quote.
+  - **Behind the interface the analysis process works in an empty folder of the cache**
+    (`Frontend::placed`, the folder `apart` beside `locals`). The compiler also asks the file
+    system itself whether a module that is used and not declared lies beside the file
+    (`rustc_resolve`, `undeclared_module_exists`), by a relative path. From the folder the server
+    was started in, that named files of a folder that was not served; from the served folder it
+    followed a link of the owner that leads out. From an empty folder it finds nothing. A folder
+    that cannot be made, entered or is not empty ends the preparation with 503 and the reason;
+    the result is not kept. The price: the hint "use `mod x`" no longer appears behind the
+    interface.
+  - **The closing line of a refusal names the path as the compiler formed it from the text of
+    the page,** not the resolved one (`Snapshot::reached`, `Sources::refuse`).
+  - **Behind the interface the place of a diagnostic is formed from its name alone**
+    (`Notices::placed`). It was resolved with `canonicalize`, which follows a link and tells
+    whether its target exists. Once a refused file became the place of a diagnostic, that showed
+    in `diagnostics` and `error.location` (`"l.rs"` or `"<outside>"`), found by the independent
+    review on the second candidate; a narrower form, a file inside named through a link to a
+    folder outside, was so since 0.1.16, when the data of a diagnostic got places.
+  - **Not closed, decided:** a module a page names by the absolute path of a file of the served
+    folder (see [Open work](#open-work)).
 
 ## Release procedure
 
@@ -2622,9 +2661,10 @@ not. The coordinator passed the list on; the wording of the table is the develop
 | 0.1.22 | workspaces | |
 | 0.1.23 | structured runtime errors for AI agents | high |
 | 0.1.24 | behind the interface a program holds no place outside the served folder (set on 2026-12-19 and 2026-12-20, see the decisions) | |
-| 0.1.25 | behind the interface a crate is compiled inside Rusterpret, with a loader that reaches the folder of the crate and the sources of the toolchain alone (set on 2026-12-20, see the decisions) | |
-| 0.1.26 | speed and memory | medium |
-| 0.1.27 | stabilisation, regressions and the comparison of the platforms | high |
+| 0.1.25 | behind the interface the compiler reads no file itself that the loader did not give it (set on 2026-12-20, see the decisions) | |
+| 0.1.26 | behind the interface a crate is compiled inside Rusterpret, with a loader that reaches the folder of the crate and the sources of the toolchain alone (set on 2026-12-20, see the decisions) | |
+| 0.1.27 | speed and memory | medium |
+| 0.1.28 | stabilisation, regressions and the comparison of the platforms, with the switch by kinds of tests a machine does not allow (see [Open work](#open-work)) | high |
 
 What follows from it, decided by the coordinator on 2026-12-15:
 
@@ -2946,7 +2986,7 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
 
 ## Open work
 
-- **The versions 0.1.18 to 0.1.27** follow the
+- **The versions 0.1.18 to 0.1.28** follow the
   [plan of 2026-12-15](#plan-of-2026-12-15-compatibility-with-the-rust-ecosystem-0117-to-0125),
   one after the other.
 - **The order of 2026-12-05 is done.** The local library is in 0.1.17. The first external crate
@@ -3143,7 +3183,8 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   - The calls of the compiler per member were checked through the answers (a profile for one member,
     lints for another, flags and `[env]` for all), not by reading the record of the calls in a test.
 - **Left open by 0.1.24:**
-  - **Before everything else, and 0.1.25 for itself: a crate is compiled by the real compiler,
+  - **Before everything else, and 0.1.26 for itself** (it was set for 0.1.25, which became the
+    parser of the compiler, see the decisions)**: a crate is compiled by the real compiler,
     which reads any file** (independent review of `50f6ad9`, coordinator, 2026-12-20; so since 0.1.15).
     `Shim::run` becomes the compiler for a unit that is no member (`exec`), with the rights of
     the user. Behind the interface a crate of the source includes `/proc/self/cmdline`,
@@ -3180,7 +3221,7 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
     that take a module by `#[path]` from the toolchain or from a crate, and the compiler also
     loads sources of the standard library during the analysis, for suggestions, which would then
     miss them.
-  - **The replacement confirms a guess, second for 0.1.25** (independent review, coordinator,
+  - **The replacement confirms a guess, second for 0.1.26** (independent review, coordinator,
     2026-12-20). A page prints `P[<guess>/]` or uses `compile_error!("GUESS[<guess>/]")`; the
     right cargo home, toolchain or cache folder comes back as its placeholder, a wrong guess as
     written, many in one request. In `printed`, the log and the data of a diagnostic since
@@ -3199,7 +3240,7 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   - A crate that asks `option_env!` for a variable cargo itself has (`HOME`, `PATH`, `TMPDIR`,
     `CARGO_HOME`) is compiled again at every preparation behind the interface, and with it every
     crate that depends on it (the independent review: 200 ms instead of 140 ms with tiny crates,
-    three of three; set for 0.1.25, with a test that an unchanged crate is not compiled again):
+    three of three; set for 0.1.26, with a test that an unchanged crate is not compiled again):
     dep-info notes
     "not set", and cargo, which has the variable, takes the crate for stale. With three small
     crates a preparation takes 139 to 150 ms either way (`research/2026-12-20-0.1.24/recompiled.txt`);
@@ -3223,6 +3264,35 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   - Nothing of 0.1.24 was measured on a Mac. The candidate ran there once before the publication
     (changelog, "Verification of 0.1.24"); eight of the ten new tests of the places were left out
     by the rules of the machine of the check, because their pages read a place on purpose.
+- **Left open by 0.1.25:**
+  - **A module named by the absolute path of a file of the served folder tells whether a file
+    exists beside a link of the owner** (developer, independent review and coordinator,
+    2026-12-20; so in 0.1.24). A page writes `#[path = "/…/site/blog/part.rs"] mod part;`, and
+    `part.rs` uses `linked::x()` without declaring it. The compiler asks the file system for
+    `/…/site/blog/linked.rs` and `linked/mod.rs` itself and adds "to make use of source file …"
+    when one exists. Through a link of the owner that leads out this tells whether its target
+    exists; through a link to a folder and `..`, as in
+    `#[path = "/…/site/a/dl/../../x/part.rs"]`, it tells whether
+    `<two folders above the target of the link>/x/<name>.rs` exists, for any name a page writes.
+    No content and no name of a file. The test of 0.1.25 holds the open state. A rule that
+    refuses `..` after a link would have to refuse it after a folder outside as well, and the
+    test of the border accepts `/usr/../<served folder>/…` on purpose. To close it,
+    source text by an absolute path into the served folder is refused behind the interface, or
+    named by its relative path; with the guessed path of 0.1.24 this is one subject, source text
+    by absolute paths behind the interface, set for 0.1.26.
+  - **For a crate the parser of the compiler reads as before,** because the real compiler
+    compiles a crate; that is the first point left open by 0.1.24.
+  - **A test with a window of time failed once under load.** During `quick` on the candidate,
+    at a load of 22, `the_folder_of_the_local_libraries_of_a_stopped_analysis_process_is_removed`
+    ended with "an analysis must reach the gate: Timeout": cargo took 4.1 s before the analysis
+    began (`research/2026-12-20-0.1.25/red/`). Alone it passed three times, and `quick` passed
+    after it. The test is to be hardened as the others of its kind were, with the cause forced
+    and wrong implementations kept red; set for 0.1.26.
+  - `rusterpret serve --api <folder>` prints the usage and ends with 2; the folder comes first,
+    `rusterpret serve <folder> --api`, as the usage line says. 0.1.24 does the same, and no
+    document shows the other order. Found on a Mac by the agent of the check.
+  - The two new tests of the border are ignored outside Linux, like the fifteen of 0.1.23; a
+    file outside the served folder in its states was not tried on a Mac.
 - **Left open by 0.1.23:**
   - Closed in 0.1.24: a page behind the interface read the path of the cargo home and of the
     toolchain as the place of a panic it caught or as `file!()` of a crate.
@@ -3241,8 +3311,9 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
     a probe of a capability cannot close it. What would: a switch by kinds of tests that a
     machine does not allow (the border, a swap, a pipe, a load, a routed compiler), read by
     `Ground` like a capability that is missing, so that the run names its kinds and not its
-    tests. That is not built; it is set for 0.1.27, the comparison of the platforms (decided on
-    2026-12-19).
+    tests. That is not built; it is set for 0.1.28, the comparison of the platforms (decided on
+    2026-12-19). On 2026-12-20 the agent of the check left 63 tests out by hand on the candidate
+    of 0.1.25, and the coordinator fixed the switch for 0.1.28; no decision about it is open.
   - Eighteen tests of the list of the checking agent stay out on a Mac, fifteen by an attribute
     and three as tests of the cold start (see [Not run](#not-run)): the border of the served
     folder, the routing of the compiler and the swap of a manifest have never been tried on macOS.
@@ -3287,7 +3358,7 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   natively. A native library named with `#[link(name = …)]` is refused unless the toolchain names
   it as well (decisions above).
 - **The crate `libc` and every crate that uses it.** `libc` has a build script, so it is refused
-  since 0.1.15, and with it the many crates that depend on it. The versions up to 0.1.27 keep build scripts closed;
+  since 0.1.15, and with it the many crates that depend on it. The versions up to 0.1.28 keep build scripts closed;
   running a build script as declared native execution is open for the series 0.4.x (coordinator,
   2026-12-05).
 - **`.ctors` and `.dtors` under another linker.** The pinned toolchain links with `rust-lld`, which

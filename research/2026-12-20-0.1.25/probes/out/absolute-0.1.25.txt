@@ -1,0 +1,114 @@
+=== new include-bad: HTTP/1.1 500 Internal Server Error
+rusterpret: index.rs does not compile.
+
+error: rusterpret: the file is not one the interface for programs can read, and while that interface is on a page is compiled from no other file
+ --> <work>/outside/bad.rs:1:1
+  |
+1 | compile_error! { "rusterpret: the file is not one the interface for programs can read, and while that interface is on a page is compiled from no other file" }
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: aborting due to 1 previous error
+
+
+rusterpret: while the interface for programs is on, the compiler sees only files that interface can read. It was not shown: <work>/outside/bad.rs
+--- found in body/describe/log:
+=== new path-bad: HTTP/1.1 500 Internal Server Error
+rusterpret: index.rs does not compile.
+
+error: rusterpret: the file is not one the interface for programs can read, and while that interface is on a page is compiled from no other file
+ --> <work>/outside/bad.rs:1:1
+  |
+1 | compile_error! { "rusterpret: the file is not one the interface for programs can read, and while that interface is on a page is compiled from no other file" }
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: aborting due to 1 previous error
+
+
+rusterpret: while the interface for programs is on, the compiler sees only files that interface can read. It was not shown: <work>/outside/bad.rs
+--- found in body/describe/log:
+=== new include-there: HTTP/1.1 500 Internal Server Error
+rusterpret: index.rs does not compile.
+
+error: rusterpret: the file is not one the interface for programs can read, and while that interface is on a page is compiled from no other file
+ --> <work>/outside/there.rs:1:1
+  |
+1 | compile_error! { "rusterpret: the file is not one the interface for programs can read, and while that interface is on a page is compiled from no other file" }
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: aborting due to 1 previous error
+
+
+rusterpret: while the interface for programs is on, the compiler sees only files that interface can read. It was not shown: <work>/outside/there.rs
+--- found in body/describe/log:
+=== new include-missing: HTTP/1.1 500 Internal Server Error
+rusterpret: index.rs does not compile.
+
+error: rusterpret: the file is not one the interface for programs can read, and while that interface is on a page is compiled from no other file
+ --> <work>/outside/missing.rs:1:1
+  |
+1 | compile_error! { "rusterpret: the file is not one the interface for programs can read, and while that interface is on a page is compiled from no other file" }
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: aborting due to 1 previous error
+
+
+rusterpret: while the interface for programs is on, the compiler sees only files that interface can read. It was not shown: <work>/outside/missing.rs
+--- found in body/describe/log:
+=== new include-near: HTTP/1.1 500 Internal Server Error
+rusterpret: index.rs does not compile.
+
+error: rusterpret: the file is not one the interface for programs can read, and while that interface is on a page is compiled from no other file
+ --> <work>/outside/names/kontoauszux.rs:1:1
+  |
+1 | compile_error! { "rusterpret: the file is not one the interface for programs can read, and while that interface is on a page is compiled from no other file" }
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: aborting due to 1 previous error
+
+
+rusterpret: while the interface for programs is on, the compiler sees only files that interface can read. It was not shown: <work>/outside/names/kontoauszux.rs
+--- found in body/describe/log:
+=== new path-near: HTTP/1.1 500 Internal Server Error
+rusterpret: index.rs does not compile.
+
+error: rusterpret: the file is not one the interface for programs can read, and while that interface is on a page is compiled from no other file
+ --> <work>/outside/names/steuerbescheit.rs:1:1
+  |
+1 | compile_error! { "rusterpret: the file is not one the interface for programs can read, and while that interface is on a page is compiled from no other file" }
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: aborting due to 1 previous error
+
+
+rusterpret: while the interface for programs is on, the compiler sees only files that interface can read. It was not shown: <work>/outside/names/steuerbescheit.rs
+--- found in body/describe/log:
+=== new mod-undeclared: HTTP/1.1 500 Internal Server Error
+rusterpret: index.rs does not compile.
+
+error[E0433]: cannot find module or crate `there` in this scope
+ --> index.rs:1:22
+  |
+1 | pub fn run() -> u8 { there::there() }
+  |                      ^^^^^ use of unresolved module or unlinked crate `there`
+  |
+  = help: you might be missing a crate named `there`
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0433`.
+--- found in body/describe/log:
+=== new relative-bad: HTTP/1.1 500 Internal Server Error
+rusterpret: index.rs does not compile.
+
+error: rusterpret: the file is not one the interface for programs can read, and while that interface is on a page is compiled from no other file
+ --> ../../outside/bad.rs:1:1
+  |
+1 | compile_error! { "rusterpret: the file is not one the interface for programs can read, and while that interface is on a page is compiled from no other file" }
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: aborting due to 1 previous error
+
+
+rusterpret: while the interface for programs is on, the compiler sees only files that interface can read. It was not shown: ../../outside/bad.rs
+--- found in body/describe/log:
+0

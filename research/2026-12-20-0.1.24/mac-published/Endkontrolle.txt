@@ -1,0 +1,1 @@
+774 erfolgreiche Bindungen in der Suite auf [23520, 23521, 23522]. Produktprobe 127.0.0.1:23539. Keine verbliebenen Listener oder eigenen Testserver. Checkout sauber. 9 PID-Dateien.

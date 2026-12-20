@@ -10140,7 +10140,7 @@ impl Notices {
         self.omitted += other.omitted;
     }
 
-    fn placed(&mut self, root: &str) {
+    fn placed(&mut self, root: &str, bound: bool) {
         let mut known: HashMap<String, String> = HashMap::new();
         for notice in &mut self.items {
             if notice.file.is_empty() || notice.file.starts_with('<') {
@@ -10148,8 +10148,11 @@ impl Notices {
             }
             let file = known.entry(notice.file.clone()).or_insert_with(|| {
                 let joined = Path::new(root).join(&notice.file);
-                fs::canonicalize(&joined)
-                    .or_else(|_| Snapshot::plain(&joined))
+                let real = match bound {
+                    true => Err(io::Error::other("no place is asked of the file system")),
+                    false => fs::canonicalize(&joined),
+                };
+                real.or_else(|_| Snapshot::plain(&joined))
                     .unwrap_or(joined)
                     .display()
                     .to_string()
@@ -10426,6 +10429,7 @@ impl Snapshot {
         }
     }
 
+    const UNREAD: &'static str = "the file cannot be read as source text";
     const OUTSIDE: &'static str = "the file is not one the interface for programs can read, and while that interface is on a page is compiled from no other file";
 
     fn plain(path: &Path) -> io::Result<PathBuf> {
@@ -10466,13 +10470,28 @@ impl Snapshot {
             Ok(found) => Ok((plain, Ok(found))),
             Err(Mishap::Code(code)) => Ok((plain, Err(io::Error::from_raw_os_error(code)))),
             Err(_) => {
-                self.sources.refuse(&plain);
+                self.sources.refuse(path);
                 Err(io::Error::new(
                     io::ErrorKind::PermissionDenied,
                     Self::OUTSIDE,
                 ))
             }
         }
+    }
+
+    fn stated(error: &io::Error) -> String {
+        let refused = error.kind() == io::ErrorKind::PermissionDenied
+            && error
+                .get_ref()
+                .is_some_and(|inner| inner.to_string() == Self::OUTSIDE);
+        let reason = match refused {
+            true => String::from(Self::OUTSIDE),
+            false => format!("{}: {error}", Self::UNREAD),
+        };
+        format!(
+            "compile_error! {{ {:?} }}\n",
+            format!("rusterpret: {reason}")
+        )
     }
 
     fn read(&self, path: &Path) -> io::Result<Vec<u8>> {
@@ -10536,7 +10555,13 @@ impl FileLoader for Snapshot {
         if path == self.path {
             return Ok(self.source.clone());
         }
-        String::from_utf8(self.read(path)?).map_err(io::Error::other)
+        let read = self
+            .read(path)
+            .and_then(|bytes| String::from_utf8(bytes).map_err(io::Error::other));
+        match (read, &self.within) {
+            (Err(error), Some(_)) => Ok(Self::stated(&error)),
+            (read, _) => read,
+        }
     }
 
     fn read_binary_file(&self, path: &Path) -> io::Result<Arc<[u8]>> {
@@ -10730,6 +10755,8 @@ impl Frontend {
         text as HTML. `pub fn post` answers a form sent with POST."
     );
 
+    const APART: &'static str = "apart";
+
     fn work(library: &str, veiled: Option<(&str, &str)>) -> ExitCode {
         let mut shelf: HashMap<String, (u64, Stock)> = HashMap::new();
         let mut turn = 0u64;
@@ -10772,6 +10799,24 @@ impl Frontend {
         }
     }
 
+    fn placed(library: &str) -> io::Result<()> {
+        let library = Path::new(library);
+        let apart = library.parent().unwrap_or(library).join(Self::APART);
+        if !apart.is_absolute() {
+            return Err(io::Error::other(
+                "the cache folder is not named by an absolute path",
+            ));
+        }
+        fs::create_dir_all(&apart)?;
+        std::env::set_current_dir(&apart)?;
+        match fs::read_dir(".")?.next() {
+            None => Ok(()),
+            Some(_) => Err(io::Error::other(
+                "the folder `apart` of the cache holds something, and nothing belongs there",
+            )),
+        }
+    }
+
     fn prepare(
         job: &Job,
         library: &str,
@@ -10783,6 +10828,21 @@ impl Frontend {
         let noted: Arc<Mutex<Notices>> = Arc::default();
         let mut options = job.options.clone();
         let mut crafted = Vec::new();
+        if !job.within.is_empty()
+            && let Err(error) = Self::placed(library)
+        {
+            return Verdict {
+                outcome: Outcome::Rejected(
+                    Trouble::Compiler,
+                    format!(
+                        "rusterpret: while the interface for programs is on, the analysis works in an empty folder of the cache, so that the compiler finds no file by a relative path. That folder cannot be used: {error}\n"
+                    ),
+                ),
+                retire: false,
+                sources: Vec::new(),
+                notices: Notices::default(),
+            };
+        }
         for local in &job.locals {
             match workbench.built(local, job, &noted) {
                 Ok((file, seen)) => {
@@ -10797,7 +10857,7 @@ impl Frontend {
                 Err(unbuilt) => {
                     let mut notices =
                         std::mem::take(&mut *noted.lock().unwrap_or_else(PoisonError::into_inner));
-                    notices.placed(&job.root);
+                    notices.placed(&job.root, !job.within.is_empty());
                     crafted.extend(unbuilt.seen);
                     return Verdict {
                         outcome: Outcome::Rejected(unbuilt.trouble, unbuilt.report),
@@ -10869,7 +10929,7 @@ impl Frontend {
                 .lock()
                 .unwrap_or_else(PoisonError::into_inner),
         );
-        notices.placed(&job.root);
+        notices.placed(&job.root, !job.within.is_empty());
         let refused = frontend.sources.refused();
         if !refused.is_empty() {
             let _ = write!(

@@ -1,0 +1,145 @@
+=== r16 cwd-bad: HTTP/1.1 500 Internal Server Error
+rusterpret: index.rs does not compile.
+
+error: couldn't find file `outside/bad.rs`
+ --> index.rs:1:22
+  |
+1 | pub fn run() -> u8 { include!("outside/bad.rs"); 1 }
+  |                      ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = help: you might have meant to open `outside/bad.rs`
+note: byte `255` is not valid utf-8
+ --> outside/bad.rs:1:39
+  |
+1 | const A: u8 = 1; // GEHEIM-ZEILE-4711 � rest
+  |                                       ^
+
+error: aborting due to 1 previous error
+
+--- found in body/describe/log:
+<work>/work-r16/cwd-bad.body
+<work>/work-r16/cwd-bad.describe
+=== r16 cwd-near: HTTP/1.1 500 Internal Server Error
+rusterpret: index.rs does not compile.
+
+error: couldn't find file `outside/names/kontoauszux.rs`
+ --> index.rs:1:22
+  |
+1 | pub fn run() -> u8 { include!("outside/names/kontoauszux.rs"); 1 }
+  |                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = help: you might have meant to open `outside/names/kontoauszug.rs`
+
+error: aborting due to 1 previous error
+
+--- found in body/describe/log:
+<work>/work-r16/cwd-near.body
+<work>/work-r16/cwd-near.describe
+=== r16 cwd-missing: HTTP/1.1 500 Internal Server Error
+rusterpret: index.rs does not compile.
+
+error: couldn't find file `outside/nothing.rs`
+ --> index.rs:1:22
+  |
+1 | pub fn run() -> u8 { include!("outside/nothing.rs"); 1 }
+  |                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: aborting due to 1 previous error
+
+--- found in body/describe/log:
+=== r16 in-bad: HTTP/1.1 500 Internal Server Error
+rusterpret: index.rs does not compile.
+
+error: couldn't read `inbad.rs`: invalid utf-8 sequence of 1 bytes from index 32
+ --> index.rs:1:22
+  |
+1 | pub fn run() -> u8 { include!("inbad.rs"); 1 }
+  |                      ^^^^^^^^^^^^^^^^^^^^
+
+error: aborting due to 1 previous error
+
+--- found in body/describe/log:
+=== r16 in-near: HTTP/1.1 500 Internal Server Error
+rusterpret: index.rs does not compile.
+
+error: couldn't find file `nachbax.rs`
+ --> index.rs:1:22
+  |
+1 | pub fn run() -> u8 { include!("nachbax.rs"); 1 }
+  |                      ^^^^^^^^^^^^^^^^^^^^^^
+
+error: aborting due to 1 previous error
+
+--- found in body/describe/log:
+=== r16 in-dot: HTTP/1.1 500 Internal Server Error
+rusterpret: index.rs does not compile.
+
+error: permission denied when opening file `.versteckx.rs`
+ --> index.rs:1:22
+  |
+1 | pub fn run() -> u8 { include!(".versteckx.rs"); 1 }
+  |                      ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: aborting due to 1 previous error
+
+
+rusterpret: while the interface for programs is on, the compiler sees only files that interface can read. It was not shown: <work>/work-r16/in-dot/.versteckx.rs
+--- found in body/describe/log:
+=== r16 str-bad: HTTP/1.1 500 Internal Server Error
+rusterpret: index.rs does not compile.
+
+error: couldn't read `<work>/outside/bad.rs`: the file is not one the interface for programs can read, and while that interface is on a page is compiled from no other file
+ --> index.rs:1:25
+  |
+1 | pub fn run() -> usize { include_str!("<work>/outside/bad.rs").len() }
+  |                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: aborting due to 1 previous error
+
+
+rusterpret: while the interface for programs is on, the compiler sees only files that interface can read. It was not shown: <work>/outside/bad.rs
+--- found in body/describe/log:
+=== r16 bytes-bad: HTTP/1.1 500 Internal Server Error
+rusterpret: index.rs does not compile.
+
+error: couldn't read `<work>/outside/bad.rs`: the file is not one the interface for programs can read, and while that interface is on a page is compiled from no other file
+ --> index.rs:1:25
+  |
+1 | pub fn run() -> usize { include_bytes!("<work>/outside/bad.rs").len() }
+  |                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: aborting due to 1 previous error
+
+
+rusterpret: while the interface for programs is on, the compiler sees only files that interface can read. It was not shown: <work>/outside/bad.rs
+--- found in body/describe/log:
+=== r16 str-cwd: HTTP/1.1 500 Internal Server Error
+rusterpret: index.rs does not compile.
+
+error: couldn't read `outside/names/kontoauszux.rs`: No such file or directory (os error 2)
+ --> index.rs:1:25
+  |
+1 | pub fn run() -> usize { include_str!("outside/names/kontoauszux.rs").len() }
+  |                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: aborting due to 1 previous error
+
+
+rusterpret: while the interface for programs is on, the compiler sees only files that interface can read. It was not shown: <work>/work-r16/outside/names/kontoauszux.rs, <work>/work-r16/names/kontoauszux.rs, <work>/work-r16/kontoauszux.rs
+--- found in body/describe/log:
+=== r16 undeclared-in: HTTP/1.1 500 Internal Server Error
+rusterpret: index.rs does not compile.
+
+error[E0433]: cannot find module or crate `nachbar` in this scope
+ --> index.rs:1:22
+  |
+1 | pub fn run() -> u8 { nachbar::x() }
+  |                      ^^^^^^^ use of unresolved module or unlinked crate `nachbar`
+  |
+  = help: you might be missing a crate named `nachbar`
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0433`.
+--- found in body/describe/log:
+0

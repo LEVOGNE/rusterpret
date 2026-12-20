@@ -15400,6 +15400,7 @@ fn diagnostics_of_any_size_stay_within_their_limits_through_every_way() {
 
 #[test]
 fn while_the_interface_is_on_a_path_in_a_message_is_named_with_a_placeholder() {
+    fs::create_dir_all(Live::CACHE).expect("the cache folder of the tests");
     let cache = Path::new(Live::CACHE)
         .canonicalize()
         .expect("the cache folder of the tests");
@@ -15412,7 +15413,8 @@ fn while_the_interface_is_on_a_path_in_a_message_is_named_with_a_placeholder() {
     assert_eq!(described.get("state").text(), "diagnostic", "{described:?}");
     let report = described.get("report").text();
     assert!(
-        report.contains("`<cache>/elsewhere.rs`") && !report.contains(&cache.display().to_string()),
+        report.contains("--> <cache>/elsewhere.rs:1:1")
+            && !report.contains(&cache.display().to_string()),
         "{described:?}"
     );
     let diagnostics = described.get("diagnostics");
@@ -29236,4 +29238,548 @@ fn behind_the_interface_a_module_named_by_the_path_of_the_served_folder_has_its_
     let plain = Live::folder("placed-own-folder-plain", &files);
     let file = page(&plain);
     assert_eq!(plain.get("/").body, format!("{file} {file}"));
+}
+
+struct Unread;
+
+impl Unread {
+    const SECRET: &'static [u8] = b"const A: u8 = 1; // outside-secret-4711 \xff rest\n";
+    const WORD: &'static str = "outside-secret";
+    const OUTSIDE: &'static str =
+        "rusterpret: the file is not one the interface for programs can read";
+    const UNREAD: &'static str = "rusterpret: the file cannot be read as source text";
+    const STATES: usize = 4;
+
+    fn served(name: &str, files: &[(&str, &str)], options: &[&str]) -> Live {
+        let directory = Live::directory(name);
+        for (path, content) in files {
+            Live::put(&directory.join("site").join(path), content.as_bytes());
+        }
+        let mut command = Live::server();
+        command
+            .current_dir(&directory)
+            .arg("serve")
+            .arg("site")
+            .args(["--port", "0"])
+            .args(options)
+            .env("RUSTERPRET_TOKEN", Live::TOKEN);
+        let file = directory.join("site/index.rs");
+        Live::launch(command, directory, file)
+    }
+
+    fn set(target: &Path, state: usize) {
+        let _ = fs::remove_file(target);
+        let _ = fs::remove_dir(target);
+        match state {
+            0 => {}
+            1 => Live::put(target, b"pub fn x() -> u8 {\n    1\n}\n"),
+            2 => Live::put(target, Self::SECRET),
+            _ => fs::create_dir_all(target).expect("a folder in the place of the file"),
+        }
+    }
+
+    fn evaluated(live: &Live, source: &str) -> (String, String) {
+        let reply = live.api(
+            "evaluate",
+            &format!("{{\"source\":{}}}", Wire::quoted(source)),
+        );
+        assert_eq!(reply.status, 200, "{}", reply.body);
+        assert!(!reply.body.contains(Self::WORD), "{}", reply.body);
+        let status = Warned::said(Parsed::parse(&reply.body).find("status"));
+        (status, reply.body)
+    }
+
+    const CHANGING: [&'static str; 7] = [
+        "\"version\":",
+        "Version\":\"",
+        "Version=",
+        "\"number\":",
+        "version ",
+        " in ",
+        "Steps\":\"",
+    ];
+
+    fn undated(text: &str) -> String {
+        let mut steady = String::with_capacity(text.len());
+        let mut rest = text;
+        while let Some(at) = rest.find(|sign: char| sign.is_ascii_digit()) {
+            let (before, digits) = rest.split_at(at);
+            steady.push_str(before);
+            let end = digits
+                .find(|sign: char| !sign.is_ascii_digit())
+                .unwrap_or(digits.len());
+            match Self::CHANGING.iter().any(|marker| steady.ends_with(marker)) {
+                true => steady.push('#'),
+                false => steady.push_str(&digits[..end]),
+            }
+            rest = &digits[end..];
+        }
+        steady.push_str(rest);
+        steady
+    }
+
+    fn every(live: &Live, source: &str) -> (String, String) {
+        let (status, evaluated) = Self::evaluated(live, source);
+        let called = live.mcp(
+            &[],
+            &Wire::call(
+                7,
+                "evaluate",
+                &format!("{{\"source\":{}}}", Wire::quoted(source)),
+                false,
+            ),
+        );
+        fs::write(live.site("asked.rs"), source).expect("the page");
+        let page = live.get("/asked");
+        let described = live.api("describe", "{\"page\":\"/asked\"}");
+        let ran = live.api("run", "{\"page\":\"/asked\"}");
+        let log = live.api("log", "{}");
+        let log = Self::undated(&log.body);
+        let recent: String = log
+            .chars()
+            .skip(log.chars().count().saturating_sub(500))
+            .collect();
+        let whole = format!(
+            "{evaluated}\n{} {}\n{} {} {}\n{}\n{}\n{recent}",
+            called.status,
+            called.body,
+            page.status,
+            page.header("x-rusterpret-error"),
+            page.body,
+            Self::undated(&described.body),
+            Self::undated(&ran.body),
+        );
+        assert!(!whole.contains(Self::WORD), "{whole}");
+        (status, whole)
+    }
+
+    fn alike(case: &str, target: &Path, asked: impl Fn(usize) -> (String, String)) -> String {
+        let mut bodies = Vec::new();
+        for state in 0..Self::STATES {
+            Self::set(target, state);
+            let (status, body) = asked(state);
+            assert_eq!(status, "500", "{case} in state {state}: {body}");
+            assert!(
+                !body.contains(Self::WORD),
+                "{case} in state {state}: {body}"
+            );
+            bodies.push(body);
+        }
+        Self::set(target, 0);
+        for (state, body) in bodies.iter().enumerate() {
+            assert_eq!(
+                body, &bodies[0],
+                "{case}: state {state} of a file the interface cannot read shows in the answer"
+            );
+        }
+        bodies.remove(0)
+    }
+}
+
+#[test]
+#[cfg_attr(
+    not(target_os = "linux"),
+    ignore = "tries the border of the served folder or of a session on purpose, with a path, a link or a pipe outside it: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it"
+)]
+fn behind_the_interface_the_compiler_reads_no_file_itself_that_the_loader_did_not_give_it() {
+    let waiting = "pub fn run() -> u8 {\n    1\n}\n";
+    let files = [
+        ("index.rs", waiting),
+        ("blog/post.rs", waiting),
+        ("neighbour.rs", "pub fn x() -> u8 {\n    1\n}\n"),
+    ];
+    let live = Unread::served("unread", &files, &["--api"]);
+    Live::put(
+        &live.site("broken.rs"),
+        b"const B: u8 = 2; // inside \xff rest\n",
+    );
+    let above = live.directory.display().to_string();
+    let inner = |call: &str| format!("pub fn run() -> u8 {{\n    {call};\n    1\n}}\n");
+    let counted = |call: &str| format!("pub fn run() -> usize {{\n    {call}.len()\n}}\n");
+    let module = |path: &str| format!("#[path = {path:?}]\nmod stolen;\n\n{waiting}");
+    let cases = [
+        (
+            "include! by an absolute path",
+            inner(&format!("include!(\"{above}/outside/bad.rs\")")),
+            "outside/bad.rs",
+            Some(Unread::OUTSIDE),
+        ),
+        (
+            "#[path] by an absolute path",
+            module(&format!("{above}/outside/bad.rs")),
+            "outside/bad.rs",
+            Some(Unread::OUTSIDE),
+        ),
+        (
+            "include! by a path that exists from the folder the server was started in",
+            inner("include!(\"outside/bad.rs\")"),
+            "outside/bad.rs",
+            Some(Unread::UNREAD),
+        ),
+        (
+            "#[path] by a path that exists from the folder the server was started in",
+            module("outside/bad.rs"),
+            "outside/bad.rs",
+            Some(Unread::UNREAD),
+        ),
+        (
+            "include! above the served folder",
+            inner("include!(\"../outside/bad.rs\")"),
+            "outside/bad.rs",
+            Some(Unread::OUTSIDE),
+        ),
+        (
+            "include! beside a file with a similar name",
+            inner("include!(\"outside/names/statemenx.rs\")"),
+            "outside/names/statement.rs",
+            Some(Unread::UNREAD),
+        ),
+        (
+            "include_str! by an absolute path",
+            counted(&format!("include_str!(\"{above}/outside/bad.rs\")")),
+            "outside/bad.rs",
+            None,
+        ),
+        (
+            "include_bytes! by a path that exists from the folder the server was started in",
+            counted("include_bytes!(\"outside/bad.rs\")"),
+            "outside/bad.rs",
+            None,
+        ),
+        (
+            "include_str! beside a file with a similar name",
+            counted("include_str!(\"outside/names/statemenx.rs\")"),
+            "outside/names/statement.rs",
+            None,
+        ),
+        (
+            "a module that is not declared and lies where the server was started",
+            String::from("pub fn run() -> u8 {\n    hidden::x()\n}\n"),
+            "hidden.rs",
+            None,
+        ),
+        (
+            "include! of a link that leads out of the served folder",
+            inner("include!(\"linked.rs\")"),
+            "outside/linked.rs",
+            Some(Unread::OUTSIDE),
+        ),
+        (
+            "include! of a link that leads out, as an item",
+            format!("include!(\"linked.rs\");\n\n{waiting}"),
+            "outside/linked.rs",
+            Some(Unread::OUTSIDE),
+        ),
+        (
+            "include! of a link that leads out, inside a macro",
+            String::from(
+                "macro_rules! taken {\n    () => {\n        include!(\"linked.rs\")\n    };\n}\n\npub fn run() -> u8 {\n    taken!();\n    1\n}\n",
+            ),
+            "outside/linked.rs",
+            Some(Unread::OUTSIDE),
+        ),
+        (
+            "#[path] to a link that leads out of the served folder",
+            module("linked.rs"),
+            "outside/linked.rs",
+            Some(Unread::OUTSIDE),
+        ),
+        (
+            "include! through a link to a folder outside and back up with `..`",
+            inner("include!(\"a/dl/../../reached.rs\")"),
+            "reached.rs",
+            Some(Unread::UNREAD),
+        ),
+        (
+            "#[path] through a link to a folder outside and back up with `..`",
+            module("a/dl/../../reached.rs"),
+            "reached.rs",
+            Some(Unread::UNREAD),
+        ),
+        (
+            "a module that is not declared and lies in the served folder",
+            String::from("pub fn run() -> u8 {\n    inner::x()\n}\n"),
+            "site/inner.rs",
+            None,
+        ),
+        (
+            "a module that is not declared, behind a link that leads out of the served folder",
+            String::from("pub fn run() -> u8 {\n    linked::x()\n}\n"),
+            "outside/linked.rs",
+            None,
+        ),
+        (
+            "a module that is not declared, in a folder behind a link that leads out",
+            String::from("pub fn run() -> u8 {\n    away::x()\n}\n"),
+            "outside/folder/mod.rs",
+            None,
+        ),
+    ];
+    fs::create_dir_all(live.directory.join("outside/folder")).expect("the folder a link leads to");
+    fs::create_dir_all(live.site("a")).expect("the folder a link lies in");
+    for (target, link) in [
+        ("../outside/linked.rs", "linked.rs"),
+        ("../outside/folder", "away"),
+        ("../../outside/folder", "a/dl"),
+    ] {
+        std::os::unix::fs::symlink(target, live.site(link)).expect("link");
+    }
+    for (case, source, target, said) in &cases {
+        let target = live.directory.join(target);
+        let body = Unread::alike(case, &target, |state| {
+            Unread::every(&live, &format!("{source}// {state}\n"))
+        });
+        assert!(!body.contains("statement"), "{case}: {body}");
+        assert!(!body.contains("is not valid utf-8"), "{case}: {body}");
+        assert!(
+            !body.contains("to make use of source file"),
+            "{case}: {body}"
+        );
+        if let Some(said) = said {
+            assert!(body.contains(said), "{case}: {body}");
+        }
+        if !source.contains(&above) {
+            assert!(
+                !body.contains(&above),
+                "{case}: the answer names the folder above the served one: {body}"
+            );
+        }
+    }
+    let (status, body) = Unread::evaluated(&live, &inner("include!(\"broken.rs\")"));
+    assert_eq!(status, "500", "{body}");
+    assert!(
+        body.contains(Unread::UNREAD)
+            && body.contains("invalid utf-8 sequence of 1 bytes from index 27"),
+        "a file of the served folder that is no text is named with what is wrong with it: {body}"
+    );
+    Live::put(
+        &live.site("blog/part.rs"),
+        b"pub fn y() -> u8 {\n    linked::x()\n}\n",
+    );
+    std::os::unix::fs::symlink("../../outside/linked.rs", live.site("blog/linked.rs"))
+        .expect("link");
+    let named = format!(
+        "#[path = {:?}]\nmod part;\n\npub fn run() -> u8 {{\n    part::y()\n}}\n",
+        live.site("blog/part.rs").display().to_string()
+    );
+    let hinted = |state: usize| {
+        Unread::set(&live.directory.join("outside/linked.rs"), state);
+        let (_, body) = Unread::evaluated(&live, &format!("{named}// {state}\n"));
+        body.contains("to make use of source file")
+    };
+    assert_eq!(
+        (hinted(0), hinted(1)),
+        (false, true),
+        "open: a module the page names by its absolute path tells whether the target of a link beside it exists"
+    );
+    Unread::set(&live.directory.join("outside/linked.rs"), 0);
+    let post = live.get("/blog/post");
+    assert_eq!(
+        (post.status, post.body.as_str()),
+        (200, "1"),
+        "a page in a folder still answers"
+    );
+    assert!(!live.told().contains(Unread::WORD), "{}", live.told());
+
+    let own = Live::interface("unread-own-folder", &files);
+    let target = own.directory.join("outside/bad.rs");
+    for (case, source) in [
+        (
+            "include! by an absolute path, the server started in the served folder",
+            inner(&format!("include!({:?})", target.display().to_string())),
+        ),
+        (
+            "include! above the served folder, the server started in it",
+            inner("include!(\"../outside/bad.rs\")"),
+        ),
+        (
+            "a module that is not declared, the server started in the served folder",
+            String::from("pub fn run() -> u8 {\n    neighbour::x()\n}\n"),
+        ),
+    ] {
+        let body = Unread::alike(case, &target, |state| {
+            Unread::every(&own, &format!("{source}// {state}\n"))
+        });
+        assert!(
+            !body.contains("to make use of source file"),
+            "{case}: {body}"
+        );
+    }
+
+    let plain = Unread::served("unread-plain", &files, &[]);
+    let target = plain.directory.join("outside/bad.rs");
+    Unread::set(&target, 2);
+    plain.write(&inner(&format!(
+        "include!({:?})",
+        target.display().to_string()
+    )));
+    let reply = plain.get("/");
+    assert_eq!(reply.status, 500, "{}", reply.body);
+    assert!(
+        reply.body.contains("is not valid utf-8") && reply.body.contains(Unread::WORD),
+        "without the interface the compiler reads as it does for cargo: {}",
+        reply.body
+    );
+    Unread::set(&plain.directory.join("hidden.rs"), 1);
+    plain.write("pub fn run() -> u8 {\n    hidden::x()\n}\n");
+    let reply = plain.get("/");
+    assert!(
+        reply
+            .body
+            .contains("to make use of source file hidden.rs, use `mod hidden`"),
+        "without the interface the compiler looks from the folder the server was started in: {}",
+        reply.body
+    );
+}
+
+#[test]
+fn behind_the_interface_the_analysis_refuses_to_work_where_a_file_lies() {
+    let (cache, folder) = Live::lent("unread-apart-cache");
+    let waiting = "pub fn run() -> u8 {\n    1\n}\n";
+    let serve = |name: &str, options: &[&str]| {
+        let directory = Live::directory(name);
+        let file = directory.join("live.rs");
+        fs::write(&file, waiting).expect("source file");
+        let mut command = Live::server();
+        command
+            .arg("serve")
+            .arg(&file)
+            .args(["--port", "0"])
+            .args(options)
+            .env("RUSTERPRET_TOKEN", Live::TOKEN)
+            .env("RUSTERPRET_CACHE", &cache);
+        Live::launch(command, directory, file)
+    };
+    let live = serve("unread-apart", &["--api"]);
+    let first = live.get("/");
+    assert_eq!(
+        (first.status, first.body.as_str()),
+        (200, "1"),
+        "{}",
+        first.body
+    );
+    let apart = folder.join("apart");
+    assert_eq!(
+        fs::read_dir(&apart)
+            .expect("the folder the analysis works in")
+            .count(),
+        0,
+        "the analysis works in an empty folder of the cache"
+    );
+    Live::put(&apart.join("planted.rs"), b"pub fn x() -> u8 {\n    1\n}\n");
+    live.write("pub fn run() -> u8 {\n    planted::x()\n}\n");
+    let refused = live.get("/");
+    assert_eq!(
+        (refused.status, refused.header("x-rusterpret-error")),
+        (503, "compiler"),
+        "{}",
+        refused.body
+    );
+    assert!(
+        refused
+            .body
+            .contains("the folder `apart` of the cache holds something")
+            && !refused.body.contains(&cache.display().to_string()),
+        "{}",
+        refused.body
+    );
+    fs::remove_file(apart.join("planted.rs")).expect("the planted file is removed");
+    live.write(waiting);
+    let again = live.get("/");
+    assert_eq!(
+        (again.status, again.body.as_str()),
+        (200, "1"),
+        "{}",
+        again.body
+    );
+    let plain = serve("unread-apart-plain", &[]);
+    Live::put(&apart.join("planted.rs"), b"x");
+    let reply = plain.get("/");
+    assert_eq!(
+        (reply.status, reply.body.as_str()),
+        (200, "1"),
+        "{}",
+        reply.body
+    );
+}
+
+#[test]
+#[cfg_attr(
+    not(target_os = "linux"),
+    ignore = "tries the border of the served folder or of a session on purpose, with a path, a link or a pipe outside it: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it"
+)]
+fn behind_the_interface_a_local_library_shows_no_line_of_a_file_the_loader_did_not_give_it() {
+    let project = Project::lay(
+        "unread-library",
+        &[
+            (
+                "Cargo.toml",
+                "[package]\nname = \"unread-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nmylib = { path = \"mylib\" }\n",
+            ),
+            (
+                "index.rs",
+                "pub fn run() -> usize {\n    mylib::word()\n}\n",
+            ),
+            (
+                "mylib/Cargo.toml",
+                "[package]\nname = \"mylib\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
+            ),
+            ("mylib/src/lib.rs", "pub fn word() -> usize {\n    1\n}\n"),
+        ],
+    );
+    project.locked();
+    let live = project.serve(&["--api"], &Project::TOKEN);
+    let first = live.get("/");
+    assert_eq!(
+        (first.status, first.body.as_str()),
+        (200, "1"),
+        "{}",
+        first.body
+    );
+    let target = project.directory.join("outside/bad.rs");
+    let named = target.display().to_string();
+    let sources = [
+        (
+            "include!",
+            format!("pub fn word() -> usize {{\n    include!({named:?});\n    1\n}}\n"),
+        ),
+        (
+            "#[path]",
+            format!("#[path = {named:?}]\nmod stolen;\n\npub fn word() -> usize {{\n    1\n}}\n"),
+        ),
+        (
+            "include! by a path from the folder of the project",
+            String::from(
+                "pub fn word() -> usize {\n    include!(\"../../../outside/bad.rs\");\n    1\n}\n",
+            ),
+        ),
+        (
+            "include! of a link in the library that leads out",
+            String::from("pub fn word() -> usize {\n    include!(\"l.rs\");\n    1\n}\n"),
+        ),
+    ];
+    std::os::unix::fs::symlink(&target, project.site.join("mylib/src/l.rs")).expect("link");
+    for (case, source) in &sources {
+        let body = Unread::alike(case, &target, |state| {
+            fs::write(
+                project.site.join("mylib/src/lib.rs"),
+                format!("{source}// {state}\n"),
+            )
+            .expect("the library");
+            let reply = live.get("/");
+            let described = live.api("describe", "{\"page\":\"/\"}");
+            let ran = live.api("run", "{\"page\":\"/\"}");
+            (
+                reply.status.to_string(),
+                format!(
+                    "{}\n{}\n{}",
+                    reply.body,
+                    Unread::undated(&described.body),
+                    Unread::undated(&ran.body)
+                ),
+            )
+        });
+        assert!(body.contains(Unread::OUTSIDE), "{case}: {body}");
+    }
+    assert!(!live.told().contains(Unread::WORD), "{}", live.told());
 }

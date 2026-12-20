@@ -113,13 +113,13 @@ da ist:
 
 ```console
 $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools --component rust-src
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.24
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.25
 ```
 
-`rusterpret --version` oder `-V` gibt die installierte Version aus, etwa `rusterpret 0.1.24`; bis
+`rusterpret --version` oder `-V` gibt die installierte Version aus, etwa `rusterpret 0.1.25`; bis
 0.1.17 gab es stattdessen die Aufrufhilfe aus.
 
-Rusterpret 0.1.24 ist unter Linux auf x86_64 getestet. Seine Tests laufen auch mit der
+Rusterpret 0.1.25 ist unter Linux auf x86_64 getestet. Seine Tests laufen auch mit der
 Standardbibliothek von macOS auf Apple Silicon, unter Linux interpretiert. Auf einem MacBook mit
 Apple M5 Max und macOS 27.0.1 hat der Agent „Rusterpret Debugger“ 0.1.7 mit dem Installer dieses
 README installiert, genommen vom Tag `v0.1.7`, die erste Seite und ihre Änderung ausgeliefert und
@@ -197,8 +197,14 @@ Crates nannte `<cargo-home>/vendor/…` in der Antwort, in den Daten und im Log,
 in zwei Schreibweisen. Von seinen 381 Tests bestanden 290 vollständig, 1 bestand ohne die
 Speicherspitze, 8 meldeten ok, ohne gelaufen zu sein, weil `mkfifo` ersetzt war, keiner scheiterte,
 25 wurden ignoriert und 57 nach den Regeln der Prüfmaschine ausgelassen, darunter acht der zehn
-neuen Tests der Orte. 0.0.1 wurde unter macOS auf Apple Silicon getestet. Windows wird noch nicht
-unterstützt.
+neuen Tests der Orte. Nach seiner Veröffentlichung lief dort auch 0.1.24, so wie es mit `--locked`
+von crates.io installiert wurde: Hinter der Schnittstelle antwortete ein lokales Crate aus einem
+leeren Cache mit `42` und nach einer Änderung mit `43`, wie nativ, und ein Panic darin nannte
+`<cargo-home>` in jeder Antwort und im Log. Vor seiner Veröffentlichung lief dort der Code von
+0.1.25: Seiten, Module und eine lokale Bibliothek antworteten mit und ohne Schnittstelle wie cargo,
+und ein Modul, das benutzt und nicht deklariert wird, bekam hinter der Schnittstelle keinen Hinweis.
+Eine Datei außerhalb des ausgelieferten Ordners in ihren Zuständen wurde dort nicht ausprobiert.
+0.0.1 wurde unter macOS auf Apple Silicon getestet. Windows wird noch nicht unterstützt.
 
 ## Deine erste Seite
 
@@ -214,7 +220,7 @@ Starte Rusterpret damit:
 
 ```console
 $ rusterpret serve hello.rs
-rusterpret 0.1.24 serving hello.rs
+rusterpret 0.1.25 serving hello.rs
 http://127.0.0.1:8787/
 ```
 
@@ -654,7 +660,7 @@ $ cd research/2026-12-04-first-crate/project
 $ rusterpret serve
 rusterpret: preparing the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project with cargo ...
 prepared the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project in 336 ms (ready: strsim 0.11.1)
-rusterpret 0.1.24 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
+rusterpret 0.1.25 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
 http://127.0.0.1:8787/
 $ curl http://127.0.0.1:8787/
 1
@@ -881,7 +887,7 @@ Typprüfung und den echten Borrow-Checker durchlaufen hat. Und der Weg von einer
 Ergebnis schrumpft auf einmal Speichern und einmal Neuladen. Ein Besucher braucht nichts als einen
 Browser.
 
-Das ist Version 0.1.24. 0.0.1 war der erste vollständige Weg von einer echten `.rs`-Datei zu einer
+Das ist Version 0.1.25. 0.0.1 war der erste vollständige Weg von einer echten `.rs`-Datei zu einer
 Antwort im Browser, für einen bewusst winzigen Teil der Sprache. 0.0.2 machte diesen Weg korrekt und
 verlässlich. 0.0.3 führte zum ersten Mal gewöhnliches Rust aus: deine eigenen Datentypen, Module und
 die Standardbibliothek. 0.1.0 war die erste Version mit einem belegten Meilenstein: Ihre Arithmetik
@@ -934,12 +940,12 @@ Symbolnamen oder eine native Bibliothek, die die Toolchain nicht nennt. Es ist w
 Entwicklungswerkzeug für eine einzelne Maschine, und die Liste dessen, was es noch nicht ausführen
 kann, steht weiter unten.
 
-## Was 0.1.24 ausführen kann
+## Was 0.1.25 ausführen kann
 
-Rusterpret 0.1.24 interpretiert gewöhnliches Rust. Eine Seite ist eine `.rs`-Datei mit den Modulen,
+Rusterpret 0.1.25 interpretiert gewöhnliches Rust. Eine Seite ist eine `.rs`-Datei mit den Modulen,
 die sie deklariert.
 
-| Bereich | In 0.1.24 unterstützt |
+| Bereich | In 0.1.25 unterstützt |
 | --- | --- |
 | Typen | alle Ganzzahltypen, `f32`, `f64`, `bool`, `char`, Tupel, Arrays, Slices, `&str`, Referenzen, rohe Zeiger, Funktionszeiger aus Funktionen und aus Closures |
 | Eigene Typen | Structs, Enums mit Daten, Unions, `impl`-Blöcke, Traits mit Standardmethoden, assoziierte Typen und Konstanten, Generics, Trait-Objekte (`dyn`), Operatorüberladung, `Drop` |
@@ -1336,7 +1342,7 @@ Die API ist aus, bis du sie einschaltest:
 
 ```console
 $ RUSTERPRET_TOKEN=my-secret rusterpret serve ./site --api
-rusterpret 0.1.24 serving /home/you/site
+rusterpret 0.1.25 serving /home/you/site
 http://127.0.0.1:8787/
 api http://127.0.0.1:8787/.rusterpret/api and mcp http://127.0.0.1:8787/.rusterpret/mcp, token from RUSTERPRET_TOKEN
 ```
@@ -1410,8 +1416,19 @@ Schnittstelle eingeschaltet ist, mit `--api` oder mit `rusterpret mcp`, gilt des
   ausgelieferten Ordner, deren Name nicht mit einem Punkt beginnt, und wenn eine einzelne Datei
   ausgeliefert wird, nur diese Datei. Liefere also den Ordner aus, wenn eine Seite Module hat. Für
   jede andere Datei meldet der Compiler, dass er sie nicht lesen konnte, auch wenn ein Link im Ordner
-  dorthin führt, und die Diagnose endet mit den Dateien, die nicht gelesen wurden. Die Quellen der
-  Standardbibliothek bleiben lesbar, weil Diagnosen sie zitieren.
+  dorthin führt, und die Diagnose endet mit den Dateien, die nicht gelesen wurden, so wie die Seite
+  sie geschrieben hat. Die Quellen der Standardbibliothek bleiben lesbar, weil Diagnosen sie
+  zitieren.
+- Seit 0.1.25 liest der Compiler keine Datei selbst, die ihm verweigert wurde. Für `include!` und
+  `#[path]` bekommt er stattdessen einen Quelltext mit `compile_error!`, denselben, ob die Datei
+  existiert, fehlt, ein Ordner ist oder kein Text ist; die Diagnose nennt diese Datei in Zeile 1.
+  Bis 0.1.24 las der Parser des Compilers eine verweigerte Datei selbst noch einmal und zitierte
+  eine Zeile daraus, wenn sie kein UTF-8 war, und er löste einen relativen Pfad vom Ordner aus auf,
+  in dem der Server gestartet wurde, wobei er in einem Hinweis Dateien dieses Ordners nannte. Die
+  Analyse arbeitet jetzt in einem leeren Ordner des Caches, deshalb erscheint der Hinweis „use
+  `mod x`“ für ein Modul, das benutzt und nicht deklariert wird, nicht mehr, solange die
+  Schnittstelle eingeschaltet ist, und der Ort einer Diagnose wird aus ihrem Namen gebildet, nie
+  durch das Verfolgen eines Links.
 - Die Analyse einer einzelnen Datei läuft mit einer leeren Umgebung, `option_env!` findet also
   nichts, und `env!` kompiliert nicht. In einem Projekt läuft sie mit den Variablen, die cargo dem
   Paket gibt, wie `CARGO_PKG_NAME`, und sonst nichts aus der Umgebung: Eine Konfiguration von cargo,
@@ -1483,6 +1500,14 @@ Schnittstelle eingeschaltet ist, mit `--api` oder mit `rusterpret mcp`, gilt des
   geratenen Pfad des Cargo-Home, der Toolchain oder des Cache-Ordners ausgibt, bekommt den
   Platzhalter zurück, wo die Vermutung stimmte, und ihren eigenen Text, wo sie falsch war, viele
   Vermutungen in einer Anfrage. Das ist offen.
+- **Ein Modul, das über einen absoluten Pfad genannt wird, verrät, ob neben ihm eine Datei
+  existiert.** Wenn eine Seite ein Modul über den absoluten Pfad einer Datei des ausgelieferten
+  Ordners nennt und diese Datei ein Modul benutzt, das sie nicht deklariert, sucht der Compiler
+  selbst `<name>.rs` daneben und gibt den Hinweis „use `mod x`“, wenn er eine findet. Über einen
+  Link, den du im ausgelieferten Ordner angelegt hast und der hinausführt, erfährt eine Seite, ob
+  sein Ziel existiert, und über einen Link auf einen Ordner und `..`, ob eine Datei beliebigen
+  Namens zwei Ordner über diesem Ziel existiert. Sie erfährt keinen Inhalt und keinen Dateinamen.
+  Das ist offen.
 
 Ohne die Schnittstelle ändert sich nichts: `rusterpret serve` kompiliert, was du geschrieben hast, mit
 den Dateien und der Umgebung, die du ihm gegeben hast, und eine laufende Seite erreicht jede Datei
@@ -1499,7 +1524,7 @@ wie bei `serve`.
 
 ```console
 $ rusterpret playground
-rusterpret 0.1.24 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
+rusterpret 0.1.25 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
 http://127.0.0.1:8787/
 previews at http://127.0.0.1:41873/.rusterpret/preview/
 isolation: none. Every session is a process of this user, so this is for development only
@@ -1551,7 +1576,7 @@ Die Sitzung und der Schlüssel einer Vorschau sind je 32 Hexadezimalziffern und 
 
 Lies das, bevor du einen Playground jemand anderem zeigst.
 
-In 0.1.24 **grenzt das Betriebssystem nichts ab**. Jede Sitzung ist ein Prozess des Benutzers, der
+In 0.1.25 **grenzt das Betriebssystem nichts ab**. Jede Sitzung ist ein Prozess des Benutzers, der
 den Playground gestartet hat, mit dessen Rechten. Was eine Seite in ihrer Sitzung hält, ist
 Rusterpret selbst, mit den Prüfungen
 [der Schnittstelle](#was-eine-seite-lesen-kann-solange-die-schnittstelle-eingeschaltet-ist): Eine
@@ -1576,7 +1601,7 @@ Eine zweite Grenze ist geschrieben und ist nie gelaufen. Mit `--machine`, `--ker
 Netzwerkgerät, mit einem schreibgeschützten Abbild der Laufzeit und mit ihrem Ordner im Speicher.
 Die Linux-Testmaschine kann keine virtuellen Maschinen starten, geprüft wurde deshalb nur der
 Start, gegen einen Stellvertreter für Firecracker. Ob die Maschine bootet, was sie kostet und ob
-sie hält, ist offen, siehe [Bekannte Grenzen](#bekannte-grenzen-von-0124).
+sie hält, ist offen, siehe [Bekannte Grenzen](#bekannte-grenzen-von-0125).
 
 ## Kommandozeile
 
@@ -1608,9 +1633,9 @@ siehe [Wer sie erreichen kann](#wer-sie-erreichen-kann).
 Analyseprozess eingeschlossen, in ganzen Sekunden von 1 bis 3600. Der Standardwert ist 30.
 
 `--cargo-limit` ist die Zeit, die ein Aufruf von cargo dauern darf, für die Abhängigkeiten eines
-Projekts und für die Standardbibliothek, in ganzen Sekunden von 1 bis 3600. Der Standardwert ist
-600. Danach wird der Aufruf beendet, die wartenden Anfragen erhalten 503, und die nächste Anfrage
-bereitet erneut vor.
+Projekts und für die Standardbibliothek, in ganzen Sekunden von 1 bis 3600. Der Standardwert
+ist 600. Danach wird der Aufruf beendet, die wartenden Anfragen erhalten 503, und die nächste
+Anfrage bereitet erneut vor.
 
 `--lock-limit` ist die Zeit, die eine Anfrage auf eine Dateisperre wartet, in ganzen Sekunden von 1
 bis 3600. Der Standardwert ist 30.
@@ -1654,7 +1679,7 @@ zusätzlichen Komponenten. Der Installer kümmert sich darum. Die Einzelheiten:
 | Speicherplatz | 1.0 GB für die Toolchain unter macOS, 1.5 GB unter Linux, und 100 MB für die vorbereitete Standardbibliothek |
 | Cache-Ordner | `~/.cache/rusterpret` unter Linux, `~/Library/Caches/rusterpret` unter macOS oder der in `RUSTERPRET_CACHE` genannte Ordner |
 | Linker | der Linker des Systems: unter macOS aus den Command Line Tools von Xcode (`xcode-select --install`), unter Linux ein C-Compiler `cc` (unter Debian und Ubuntu aus `build-essential`) |
-| Getestete Plattform | 0.0.2 bis 0.1.24: Ubuntu 26.04 auf x86_64 (`x86_64-unknown-linux-gnu`). Seit 0.1.7 laufen die Tests dort auch mit der Standardbibliothek von `aarch64-apple-darwin`, unter Linux interpretiert. 0.1.7 bis 0.1.11, der Code von 0.1.12 und von 0.1.13 vor ihrer Veröffentlichung und der Abschnitt für Assistenten von 0.1.14 vor seiner Zusammenführung mit dem Playground: von Hand geprüft unter macOS 27.0.1 auf Apple M5 Max (`aarch64-apple-darwin`). 0.0.1: macOS 27 auf Apple Silicon |
+| Getestete Plattform | 0.0.2 bis 0.1.25: Ubuntu 26.04 auf x86_64 (`x86_64-unknown-linux-gnu`). Seit 0.1.7 laufen die Tests dort auch mit der Standardbibliothek von `aarch64-apple-darwin`, unter Linux interpretiert. 0.1.7 bis 0.1.11, der Code von 0.1.12 und von 0.1.13 vor ihrer Veröffentlichung und der Abschnitt für Assistenten von 0.1.14 vor seiner Zusammenführung mit dem Playground: von Hand geprüft unter macOS 27.0.1 auf Apple M5 Max (`aarch64-apple-darwin`). 0.0.1: macOS 27 auf Apple Silicon |
 
 Das gebaute Programm findet die Compiler-Bibliotheken dieser Toolchain über einen rpath, den `build.rs`
 setzt. Die Toolchain muss deshalb installiert bleiben. Deine normale Rust-Toolchain wird nicht
@@ -1675,7 +1700,7 @@ was gebraucht wird. `cargo install --path .` installiert den Befehl `rusterpret`
 
 ## Was tatsächlich ausgeführt wurde
 
-Jeder Befehl in dieser Tabelle wurde auf der Linux-Testmaschine mit dem endgültigen Code von 0.1.24
+Jeder Befehl in dieser Tabelle wurde auf der Linux-Testmaschine mit dem endgültigen Code von 0.1.25
 ausgeführt, bevor die Version veröffentlicht wurde. Diese Maschine hält den Port 8787 für andere
 Arbeit frei, deshalb liefen jedes `serve` und jedes `mcp` mit einem Port dort mit einem anderen
 Port, und jedes `curl` fragte diesen Port ab:
@@ -1683,13 +1708,13 @@ Port, und jedes `curl` fragte diesen Port ab:
 | Befehl | Ergebnis |
 | --- | --- |
 | `rustup toolchain install` im Checkout | installiert `nightly-2026-11-14` mit den Komponenten aus `rust-toolchain.toml` |
-| `cargo build --release` | 11.59 s bei leerem Target-Verzeichnis bei einer Last von 0.9, gemessen für 0.1.17 und seitdem nicht erneut; Binärdatei von 2,592,016 Bytes mit dem endgültigen Code von 0.1.24 |
+| `cargo build --release` | 11.59 s bei leerem Target-Verzeichnis bei einer Last von 0.9, gemessen für 0.1.17 und seitdem nicht erneut; Binärdatei von 2,595,336 Bytes mit dem endgültigen Code von 0.1.25 |
 | `cargo run --release -- serve ./examples/calculator.rs` | Server läuft auf `127.0.0.1` und antwortet `16` |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | dasselbe, ohne cargo |
 | `cargo install --path . --root <directory>`, danach `rusterpret serve ./examples/calculator.rs` | der installierte Befehl läuft als Server auf `127.0.0.1` und antwortet `16` |
 | `cargo package`, danach außerhalb des Checkouts `cargo +nightly-2026-11-14 install --path <packaged crate> --root <directory>` | das Crate lässt sich so, wie es veröffentlicht wird, installieren und läuft als Server |
 | dieselbe Installation mit der Stable-Toolchain | scheitert wie oben beschrieben |
-| der erste Start des installierten Befehls mit leerem Cache-Ordner | bereitet die Standardbibliothek in 100 MB vor und läuft dann als Server: in 14.8 bis 19.2 s in der Messung und in 17.6 s im Lauf dieser Tabelle |
+| der erste Start des installierten Befehls mit leerem Cache-Ordner | bereitet die Standardbibliothek in 100 MB vor und läuft dann als Server: in 14.8 bis 19.2 s in der Messung von 0.1.24 und in 15.5 s im Lauf dieser Tabelle |
 | `rusterpret serve hello.rs`, danach `curl http://127.0.0.1:8787/` | `42`, und `48` nach der Änderung von `6 * 7` in `6 * 8` |
 | `curl http://127.0.0.1:8787/` mit `examples/calculator.rs` | `16`, und `18` nach der Änderung von `let x = 8;` in `let x = 9;` |
 | `curl 'http://127.0.0.1:8787/?x=7'`, `?x=-1`, ohne `x` und mit `?x=2000000000`, mit `run(x: i32)` | `14`, `0`, der Satz über den fehlenden Parameter mit Status 400 und die Überlaufmeldung mit Status 500 |
@@ -1710,7 +1735,7 @@ Port, und jedes `curl` fragte diesen Port ab:
 | eine Seite, die ihren Arbeitsordner wechselt, dort eine Datei liest und deren Änderungszeit setzt | `true`, der Inhalt der Datei und die Zeit, die sie gesetzt hat |
 | eine Seite, die `../outside.txt` liest | Status 501 und `which lies outside the served folder` |
 | ein Ordner mit `about.rs` und einer Datei `about`, danach `curl -i http://127.0.0.1:8787/about` | das Programm antwortet, mit `X-Rusterpret-Hidden: about` |
-| `rusterpret serve` in `research/2026-12-04-first-crate/project`, mit `strsim` im Cargo-Home, danach `curl http://127.0.0.1:8787/` | bereitet die Abhängigkeiten mit cargo in 241 ms vor, bevor er seine Adresse ausgibt, dann `1`, und `3`, nachdem `index-two.rs` über `index.rs` kopiert wurde, ohne Neustart; `cargo run` im selben Projekt gibt `1` und `3` aus |
+| `rusterpret serve` in `research/2026-12-04-first-crate/project`, mit `strsim` im Cargo-Home, danach `curl http://127.0.0.1:8787/` | bereitet die Abhängigkeiten mit cargo in 378 ms bei einer Last von 7.6 vor, bevor er seine Adresse ausgibt, dann `1`, und `3`, nachdem `index-two.rs` über `index.rs` kopiert wurde, ohne Neustart; `cargo run` im selben Projekt gibt `1` und `3` aus |
 | dasselbe Projekt mit `--api`, mit `RUSTERPRET_CACHE` auf seinen Ordner `cache/rusterpret` gesetzt, dann auf `.cache/rusterpret` | der erste endet mit Exit-Code 2 und nennt den Cache-Ordner im ausgelieferten Ordner; der zweite liefert `1`, und `read` einer Datei unter `.cache` antwortet mit 403 |
 | `rusterpret serve` in einer Kopie von `research/2026-12-05-local-library/project`, danach `curl http://127.0.0.1:8787/`, danach `self.start + 1` in `mylib/src/lib.rs` zu `self.start + 2` geändert | `1`, und `2` bei der nächsten Anfrage, mit unberührter Seite und ohne Neustart; `cargo run` im selben Projekt gibt `1` und `2` aus |
 | `RUSTERPRET_TOKEN=my-secret rusterpret serve <copy of examples/site> --api`, danach die vier `curl`-Zeilen des Abschnitts „Die HTTP-API“ | die dort gezeigten Antworten: die Beschreibung von `/double`, `42` für `x=21`, die neue Datei `triple.rs` und `42` von `/triple?x=14` |
@@ -1780,7 +1805,7 @@ Dieses README, das Changelog und die Benchmarks werden in sechs Sprachen gepfleg
 Spanisch, Französisch, Türkisch und Arabisch. Die Meldungen des Programms selbst und die Diagnosen des
 Compilers sind englisch.
 
-## Bekannte Grenzen von 0.1.24
+## Bekannte Grenzen von 0.1.25
 
 - Solange die Schnittstelle eingeschaltet ist, sind die Seite und die lokalen Bibliotheken
   abgeschlossen, ein Crate nicht: Der echte Compiler kompiliert es mit deinen Rechten, und es kann
@@ -1793,8 +1818,9 @@ Compilers sind englisch.
   ebenso jedes Crate, das davon abhängt. Eine
   Toolchain oder ein Cargo-Home, das im ausgelieferten Ordner liegt, wurde mit der Schnittstelle
   nicht ausprobiert. Und ein Programm hinter der Schnittstelle kennt den Pfad des ausgelieferten
-  Ordners und kann einen geratenen Pfad eines Crates, das es nutzt, oder der Toolchain bestätigen,
-  siehe
+  Ordners, kann einen geratenen Pfad eines Crates, das es nutzt, oder der Toolchain bestätigen und
+  kann über einen Link, den du im ausgelieferten Ordner angelegt hast, erfahren, ob neben seinem
+  Ziel eine Datei existiert; und der Hinweis „use `mod x`“ des Compilers erscheint dort nicht, siehe
   [Was eine Seite lesen kann, solange die Schnittstelle eingeschaltet ist](#was-eine-seite-lesen-kann-solange-die-schnittstelle-eingeschaltet-ist).
 - Zwei Einstiegspunkte pro Seite, `run` für `GET` und `post` für ein Formular. Eine Seite wählt ihren
   Status und eine `Location`, aber keine anderen Header und keine Cookies. Ein Formular wird als

@@ -1,0 +1,58 @@
+seed 1797785120
+   Compiling rusterpret v0.1.25 (<tmp>/m025)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 14.86s
+     Running tests/acceptance.rs (target/debug/build/rusterpret/2ab1e527cf0e15a1/out/acceptance-2ab1e527cf0e15a1)
+
+running 41 tests
+test example_is_served_at_the_root_like_native_rust ... ok
+test a_hard_link_that_follows_a_link_links_the_file_like_native_rust ... ok
+test a_saved_waker_resumes_a_pending_future_like_native_rust ... ok
+test instant_follows_a_clock_of_its_own_like_native_rust ... ok
+test a_form_is_posted_redirected_and_confirmed_like_native_rust ... ok
+test more_forms_of_calls_answer_like_native_rust_with_their_destructors_in_order ... ok
+test a_local_library_that_turns_on_an_unstable_feature_of_the_compiler_answers_like_native_rust_as_a_page_does ... ok
+test a_nightly_feature_in_a_local_library_works_like_native_rust ... ok
+test a_page_calls_a_library_from_crates_io_like_native_rust_and_a_change_of_the_page_runs_no_cargo ... ok
+test a_library_that_takes_a_module_back_and_then_changes_it_answers_like_native_rust ... ok
+test an_inner_library_that_takes_a_module_back_under_an_outer_one_answers_like_native_rust ... ok
+test a_local_library_that_another_local_library_uses_runs_like_native_rust_and_a_change_of_it_alone_gives_the_new_result ... ok
+test random_requests_never_take_the_server_down ... ok
+test a_local_library_named_by_an_absolute_path_answers_like_native_rust_and_is_refused_while_the_interface_is_on ... ok
+test a_generic_function_a_const_a_static_and_a_type_with_drop_of_a_local_library_change_alone_like_native_rust ... ok
+test a_configuration_of_cargo_that_cargo_cannot_read_answers_like_native_rust_and_its_repair_is_followed ... ok
+test local_libraries_run_like_native_rust_with_their_features_their_editions_a_crate_from_crates_io_an_overflow_and_a_panic ... ok
+test parameter_program_answers_like_native_rust ... ok
+test constructs_beyond_the_promised_scope_answer_like_native_rust ... ok
+test a_folder_in_the_place_of_a_file_of_cargo_answers_like_native_rust_and_its_removal_is_followed ... ok
+test files_answer_like_native_rust ... ok
+test supported_scope_answers_like_native_rust ... ok
+test a_library_that_takes_back_a_module_named_by_path_an_included_file_or_a_missing_file_answers_like_native_rust ... ok
+test reductions_over_vector_lanes_answer_like_native_rust ... ok
+test compiler_suite_for_arithmetic_answers_like_native_rust ... ok
+test a_local_library_named_patch_replace_or_lints_answers_like_native_rust_and_every_spelling_of_patch_and_replace_is_refused ... ok
+test plain_pairs_of_number_and_flag_answer_like_native_rust ... ok
+test panics_are_caught_and_destructors_run_like_native_rust ... ok
+test thirteen_pages_over_the_states_of_a_local_library_answer_like_native_rust_with_a_new_and_with_a_fixed_name ... ok
+test caller_locations_and_constructors_as_functions_answer_like_native_rust ... ok
+test catalogue_of_calls_answers_like_native_rust ... ok
+test arithmetic_catalogue_answers_like_native_rust ... ok
+test text_pages_answer_like_native_rust ... ok
+test closures_as_function_pointers_and_thread_locals_answer_like_native_rust ... ok
+test details_of_the_language_answer_like_native_rust has been running for over 60 seconds
+test integer_operations_answer_like_native_rust has been running for over 60 seconds
+test mathematical_functions_answer_like_native_rust has been running for over 60 seconds
+test ordinary_rust_answers_like_native_rust has been running for over 60 seconds
+test pages_of_the_review_answer_like_native_rust_where_they_did has been running for over 60 seconds
+test random_changes_of_the_files_of_a_local_library_answer_like_native_rust has been running for over 60 seconds
+test searches_in_text_and_vectors_of_the_processor_answer_like_native_rust has been running for over 60 seconds
+test details_of_the_language_answer_like_native_rust ... ok
+test random_changes_of_the_files_of_a_local_library_answer_like_native_rust ... ok
+test ordinary_rust_answers_like_native_rust ... ok
+test mathematical_functions_answer_like_native_rust ... ok
+test searches_in_text_and_vectors_of_the_processor_answer_like_native_rust ... ok
+test integer_operations_answer_like_native_rust ... ok
+test pages_of_the_review_answer_like_native_rust_where_they_did ... ok
+
+test result: ok. 41 passed; 0 failed; 0 ignored; 0 measured; 344 filtered out; finished in 1184.95s
+
+exit=0
