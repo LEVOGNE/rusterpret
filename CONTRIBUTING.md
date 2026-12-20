@@ -2215,8 +2215,10 @@ and a fixed case as well.
     member and asks nothing, behind the interface, it starts `current_exe` with the emptied
     environment of 0.1.24, the word `--enclosed`, the real folder of the package, the spellings of
     the cargo home, and cargo's arguments. The task comes by the arguments and not by a variable,
-    so `option_env!` in the crate finds nothing of it. `RUSTC_ICE=0` keeps the compiler from
-    writing a file about a crash. Without the interface the wrapper becomes the real compiler, as
+    so `option_env!` in the crate finds nothing of it. No variable is added: the file about a
+    crash is written by the hook `rustc_driver::main` installs, which this entry does not, so
+    `RUSTC_ICE` is not needed, and a first form that set it gave the crate
+    `option_env!("RUSTC_ICE")`, found by the independent review. Without the interface the wrapper becomes the real compiler, as
     before.
   - **The loader is `Snapshot`, bound to the folder of the crate** (`own`): the folder is both
     the place of the bound walk and the one shipped folder, so its placeholder resolves; the
@@ -2233,8 +2235,9 @@ and a fixed case as well.
     for nothing from its working folder, and a mutation without the move stayed green; the move
     was taken out.
   - **Text a program writes at run time is not replaced behind the interface** (`Server::run`,
-    `Control::told_of`): what it printed, the text of a failure and the message of a runtime
-    error. The text of a diagnostic still is, see [Open work](#open-work).
+    `Control::told_of`): what it printed, the text of a failure and the message of every error
+    that comes from a run (`Mistake::ran`), whatever its class; a first form went by the class
+    and still replaced the message of a refused file access, found by the independent review. The text of a diagnostic still is, see [Open work](#open-work).
   - **Behind the interface a path written out absolutely is refused from its form**
     (`Snapshot::fixed`), before the file system is asked: source text unless it lies in the
     sources of the toolchain, which the compiler itself reads so, and an included file unless it

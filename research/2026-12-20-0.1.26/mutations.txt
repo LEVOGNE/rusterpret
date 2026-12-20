@@ -14,6 +14,9 @@ E8 an included file by an absolute path let through                red (2 tests)
 E9 the crate compiled in the empty folder of the cache or not      green: cargo names every file of
    a crate absolutely, so nothing is looked for from the working folder; the move was taken out
 
-E1 to E9 ran on the state before 881fac0, whose program differs from it by the removed move.
+E10 only an error of the class runtime kept as written, a refused
+    file access replaced (the finding of the review)                red (1 test)
+
+E10 ran on 09923be. E1 to E9 ran on the state before 881fac0, whose program differs from it by the removed move.
 The test of the stopped analysis process: with a gate held for 3 s before the dependencies the old
 test failed with "an analysis must reach the gate: Timeout", the new one passed.
