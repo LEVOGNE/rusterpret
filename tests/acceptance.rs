@@ -30005,3 +30005,137 @@ fn behind_the_interface_a_crate_reads_the_files_of_its_own_folder_as_with_cargo(
         "without the interface a crate is compiled as cargo compiles it"
     );
 }
+
+struct Asked;
+
+impl Asked {
+    const MANIFEST: &'static str = "[package]\nname = \"asking-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nabove = \"=0.1.0\"\n";
+    const PAGE: &'static str = "pub fn run() -> String {\n    above::told()\n}\n";
+    const ASKER: &'static str = "pub fn asked() -> String {\n    format!(\n        \"{:?} {:?} {:?} {}\",\n        option_env!(\"HOME\"),\n        option_env!(\"PATH\"),\n        option_env!(\"TMPDIR\"),\n        env!(\"CARGO_PKG_DESCRIPTION\")\n    )\n}\n";
+    const ABOVE: &'static str = "pub fn told() -> String {\n    asker::asked()\n}\n";
+
+    fn manifest(package: &str, described: &str, needs: &str) -> String {
+        format!(
+            "[package]\nname = \"{package}\"\nversion = \"0.1.0\"\nedition = \"2024\"\ndescription = \"{described}\"\n\n[dependencies]\n{needs}"
+        )
+    }
+
+    fn laid(name: &str) -> Project {
+        let project = Project::lay(
+            name,
+            &[
+                ("Cargo.toml", Self::MANIFEST),
+                ("index.rs", Self::PAGE),
+                ("src/main.rs", "fn main() {}\n"),
+            ],
+        );
+        let vendor = project.home.join(Mistaken::VENDOR);
+        for (package, needs, source) in [
+            ("asker", "", Self::ASKER),
+            ("above", "asker = \"=0.1.0\"\n", Self::ABOVE),
+        ] {
+            let folder = vendor.join(format!("{package}-0.1.0"));
+            Live::put(
+                &folder.join("Cargo.toml"),
+                Self::manifest(package, "first", needs).as_bytes(),
+            );
+            Live::put(&folder.join("src/lib.rs"), source.as_bytes());
+            Live::put(
+                &folder.join(".cargo-checksum.json"),
+                b"{\"files\":{},\"package\":null}",
+            );
+        }
+        Live::put(
+            &project.home.join("config.toml"),
+            format!(
+                "[source.crates-io]\nreplace-with = \"vendored\"\n\n[source.vendored]\ndirectory = {vendor:?}\n"
+            )
+            .as_bytes(),
+        );
+        project.locked();
+        project
+    }
+
+    fn compiled(folder: &Path, found: &mut Vec<(String, SystemTime)>) {
+        for entry in fs::read_dir(folder).into_iter().flatten().flatten() {
+            let path = entry.path();
+            let name = entry.file_name().to_string_lossy().into_owned();
+            match path.is_dir() {
+                true => Self::compiled(&path, found),
+                false
+                    if name.ends_with(".rmeta")
+                        && (name.starts_with("libasker-") || name.starts_with("libabove-")) =>
+                {
+                    let written = entry
+                        .metadata()
+                        .and_then(|data| data.modified())
+                        .expect("the time of a compiled crate");
+                    found.push((path.display().to_string(), written));
+                }
+                false => {}
+            }
+        }
+    }
+
+    fn state(cache: &Path) -> Vec<(String, SystemTime)> {
+        let mut found = Vec::new();
+        Self::compiled(cache, &mut found);
+        found.sort();
+        found
+    }
+
+    fn again(project: &Project, live: &Live, round: usize) -> String {
+        let manifest = project.site.join("Cargo.toml");
+        let text = fs::read_to_string(&manifest).expect("the manifest of the page");
+        fs::write(&manifest, format!("{text}# {round}\n")).expect("the manifest of the page");
+        let reply = live.get("/");
+        assert_eq!(reply.status, 200, "{}", reply.body);
+        reply.body
+    }
+}
+
+#[test]
+fn behind_the_interface_a_crate_that_asks_for_a_variable_it_never_gets_is_not_compiled_again() {
+    for (mode, options) in [&["--api"][..], &[][..]].into_iter().enumerate() {
+        let (cache, _) = Live::lent(&format!("asked-cache-{mode}"));
+        let project = Asked::laid(&format!("asked-{mode}"));
+        let kept = cache.display().to_string();
+        let live = project.serve(
+            options,
+            &[
+                ("RUSTERPRET_TOKEN", Live::TOKEN),
+                ("RUSTERPRET_CACHE", kept.as_str()),
+            ],
+        );
+        let first = live.get("/");
+        assert_eq!(first.status, 200, "{}", first.body);
+        if !options.is_empty() {
+            assert_eq!(first.body, "None None None first");
+        }
+        let compiled = Asked::state(&cache);
+        assert_eq!(compiled.len(), 2, "{compiled:?}");
+        for round in 0..2 {
+            assert_eq!(Asked::again(&project, &live, round), first.body);
+            assert_eq!(
+                Asked::state(&cache),
+                compiled,
+                "with {options:?}: a crate was compiled again though nothing it gets changed"
+            );
+        }
+        let noted = compiled
+            .iter()
+            .find(|(file, _)| file.contains("libasker-"))
+            .map(|(file, _)| file.replace("libasker-", "asker-").replace(".rmeta", ".d"))
+            .expect("the compiled crate that asks");
+        let noted = fs::read_to_string(&noted).expect("what the compiler noted for cargo");
+        assert!(
+            noted.contains("# env-dep:CARGO_PKG_DESCRIPTION=first"),
+            "with {options:?}: a variable the crate gets stays noted with its value: {noted}"
+        );
+        assert_eq!(
+            noted.contains("# env-dep:HOME"),
+            options.is_empty(),
+            "with {options:?}: {noted}"
+        );
+    }
+}
