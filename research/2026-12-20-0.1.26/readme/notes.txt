@@ -1,0 +1,11 @@
+The commands of the README on the final code of 0.1.26, 2026-12-20
+
+chain026.sh ran them on the release build of 611725d (binary of 2,610,600 bytes; the program is
+the one of 5d5ea17), in a worktree of its own, on the ports 29730 and 29731, at a load of 2 to 3.
+The scripts are those of 0.1.19 with other paths and ports (../../2026-12-16-0.1.19/readme/). Every
+output agrees with the one of the run for 0.1.25 but for paths, ports, times, the version and the
+size of the binary. The project of the first crate prepared its dependencies in 480 ms at its
+first start, behind no interface. The first start of the installed command with an empty cache
+folder took 14.4 s until the address was printed. `<tmp>` stands for the temporary folder of the
+run. mcp-publisher was not run here.
+A first run was made on 38c378e, before the delta of the review; this is the run on the final program.

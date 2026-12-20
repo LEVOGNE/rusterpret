@@ -1,0 +1,14 @@
+server 3295225
+refused for a member: PWD
+stopped 3295225; left in group: 0; port bound: 0
+run-1	200	work,tmp
+run-2	200	work,tmp
+run-4	200	home,work,cache,tmp,toolchain
+run-5	200	work,tmp
+get-1	200	work,tmp
+mcp-1	200	work,tmp
+get-5	500	work,tmp
+mcp-5	200	work,tmp
+log	200	work,tmp
+about	200	work,tmp
+server output: ['work', 'tmp']

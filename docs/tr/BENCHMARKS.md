@@ -45,6 +45,123 @@ programa karşı çalıştırır, her çalıştırmadan önce sayfa önbelleğin
 süreçlerin kullandığını sayar ve bir bölümün diğer ölçümlerini yapar. `CONTRIBUTING.md` aşamalarını
 anlatır.
 
+## 0.1.26
+
+2026-12-20'de, 0.0.3 altında anlatılan Linux makinesinde, 0.1.25 ile aynı toolchain'le ölçüldü.
+Değişen, programlar için arayüzü açık bir sunucuyla ilgilidir: bir crate'i Rusterpret kendisi,
+kendine ait bir süreçte derler, analizin yükleyicisi mutlak bir yolu biçiminden reddeder ve bir
+çalıştırmanın metni artık değiştirilmez. Arayüz olmadan bir istek eskisi gibi aynı yolu izler.
+Ölçülenler: `measure.py` betiğinin arayüzün arkasındaki analize dokunan iki aşaması, crates.io'dan
+kurulduğu haliyle 0.1.25 ile sırayla `pages` ve yalnızca 0.1.26 ile `interface`, ayrıca iki
+programla sırayla arayüzün arkasında bağımlılıkların hazırlanması.
+
+| Ortam | Değer |
+| --- | --- |
+| Makine | AMD Ryzen 9 3950X, 16 çekirdek, 32 thread, 60 GiB bellek |
+| Ölçülen klasörlerin diski | WDC WD30EFRX, dönen 3 TB'lık bir sabit disk, ext4 (`noatime`) ile |
+| Sistem | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, 2026-12-10 05:31'deki yeniden başlatmadan beri çalışıyor |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Derleme | cargo varsayılanlarıyla `release` profili, 2,610,600 baytlık ikili dosya, programı `5d5ea17` commit'ininki olan `611725d` commit'inin derlemesi |
+| Karşılaştırılan | crates.io'dan kurulduğu haliyle `rusterpret` 0.1.25, 2,595,656 bayt |
+| Sınırlar | istek başına 100,000,000 adım, 1,000 iç içe çağrı, 4 MiB'lık bir yığın ve 64 MiB'lık bir heap |
+| Yük | 2026-12-20'de 21:32 ile 21:45 arasında tek geçiş. `pages` aşaması 2.9 ila 3.5'lik bir yükte çalıştı; `interface` aşamasının her çalıştırması 0.9'un altında bir yük bekledi, üçü de buna ulaştı, ilki 95 s sonra, ve bu sırada başka süreçler 0.06 ila 0.10 işlemci kullandı; crate'li başlatmalar 2.6 ila 2.8'lik bir yükte çalıştı |
+| İşlemci saat hızı | `acpi-cpufreq` ile `schedutil` governor'ı: işlemci, yapacak işi olmadığında saat hızını düşürür |
+
+Her aşama `611725d` commit'i üzerinde, içinde hiçbir şeyin düzenlenmediği kendi çalışma ağacından
+ölçüldü ve çalıştığı sürece geliştirici hiçbir şey derlemedi ve test etmedi. Benchmark ile
+`written`, `older_written`, `reread`, `starts`, `pause`, `long`, `endurance`, `playground` ve
+`install` aşamaları çalıştırılmadı. Ham çıktı `research/2026-12-20-0.1.26/measurement/` içindedir.
+
+### 0.1.26'da aynı çağrı dört yoldan
+
+`interface` aşamasının yalnızca 0.1.26 ile üç çalıştırması: aynı sayfa her yoldan 2,000 kez istendi
+ve 200 kez değiştirildi. Aşağıdaki 0.1.25 tablosu, üç buçuk saat önceki kendi geçişinden gelir, bu
+yüzden ikisi sırayla yapılmış bir karşılaştırma değildir.
+
+| Yol | Sayfa | Satır | Çalıştırma başına çağrı sayısı | Medyan | p95 | En yüksek |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Tarayıcı: GET | `/small` | 8 | 2000 | 0.316 ila 0.365 | 0.398 ila 0.418 | 0.891 ila 0.923 |
+| HTTP API'si: run | `/small` | 8 | 2000 | 0.409 ila 0.422 | 0.445 ila 0.482 | 0.681 ila 0.756 |
+| HTTP üzerinden MCP: run | `/small` | 8 | 2000 | 0.438 ila 0.444 | 0.470 ila 0.512 | 0.694 ila 0.818 |
+| Standart girdi üzerinden MCP: run | `/small` | 8 | 2000 | 0.102 ila 0.114 | 0.116 ila 0.212 | 0.144 ila 1.554 |
+| Tarayıcı: GET | `/large` | 196 | 2000 | 0.554 ila 0.556 | 0.607 ila 0.624 | 1.090 ila 1.243 |
+| HTTP API'si: run | `/large` | 196 | 2000 | 0.612 ila 0.616 | 0.682 ila 0.716 | 1.068 ila 1.409 |
+| HTTP üzerinden MCP: run | `/large` | 196 | 2000 | 0.638 ila 0.645 | 0.731 ila 0.737 | 1.131 ila 1.392 |
+| Standart girdi üzerinden MCP: run | `/large` | 196 | 2000 | 0.286 ila 0.296 | 0.296 ila 0.582 | 0.416 ila 0.662 |
+
+Bir değişiklikten sonraki ilk istek; kaydetme ve istek ayrı ayrı.
+
+| Yol | Sayfa | Değişiklikten yanıta, medyan | Bundan kaydetme, medyan | Kaydetme, en yüksek | Bundan istek, medyan |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Tarayıcı | `/small` | 7.295 ila 7.559 | 0.105 ila 0.143 | 0.231 ila 90.770 | 7.180 ila 7.397 |
+| HTTP API | `/small` | 7.758 ila 9.047 | 0.500 ila 0.670 | 0.675 ila 1043.947 | 7.237 ila 7.622 |
+| HTTP üzerinden MCP | `/small` | 7.879 ila 7.975 | 0.536 ila 0.563 | 0.830 ila 0.879 | 7.327 ila 7.411 |
+| Standart girdi üzerinden MCP | `/small` | 7.030 ila 7.106 | 0.114 ila 0.130 | 23.166 ila 37.976 | 6.905 ila 6.973 |
+| Tarayıcı | `/large` | 37.405 ila 37.878 | 0.221 ila 0.227 | 0.291 ila 0.955 | 37.172 ila 37.662 |
+| HTTP API | `/large` | 37.883 ila 38.357 | 0.807 ila 0.817 | 1.145 ila 8.611 | 37.044 ila 37.541 |
+| HTTP üzerinden MCP | `/large` | 38.032 ila 38.377 | 0.828 ila 0.861 | 1.122 ila 38.420 | 37.209 ila 37.500 |
+| Standart girdi üzerinden MCP | `/large` | 37.151 ila 37.576 | 0.238 ila 0.240 | 0.356 ila 83.018 | 36.861 ila 37.308 |
+
+0.1.25'in geçişinin yanında, HTTP API üzerinden bir kaydetmeden sonraki istek, 8 satırlık sayfada o
+geçişin 7.078 ila 7.168 ms bulduğu yerde 7.237 ila 7.622 ms, 196 satırlık sayfada 36.717 ila 37.361
+ms bulduğu yerde 37.044 ila 37.541 ms sürer; her yolun en düşük medyanı 0.16 ila 0.65 ms daha
+yüksektir. Ölçümün sayfası hiçbir dosyayı içine almaz, bu yüzden bir hazırlama yeni koddan 0.1.25'in
+çalıştırdığından başka bir şey çalıştırmaz; farkın programdan mı yoksa geçişler arasındaki
+saatlerden mi geldiği ölçülmedi, ve HTTP API üzerinden bir kaydetme bir çalıştırmada 1,044 ms sürdü.
+Sırayla yapılan bir karşılaştırma 0.1.27'ye aittir.
+
+### 0.1.26'da arayüzün arkasında bir crate'li bir proje
+
+Sunucunun günlüğe yazdığı haliyle, arayüzün arkasında bağımlılıkların hazırlanması: `strsim` 0.11.1
+(1,311 satır) kullanan bir proje ve varsayılan özellikleri olmadan `base64` 0.22.1 (21 dosyada 6,967
+satır, testleri de dahil) kullanan bir proje için, her biri bir dizin kaynağından,
+`measurement/crates26.sh` ile: program ve proje başına sırayla beş başlatma, her biri hazırlanmış
+standart kütüphaneyle ve projeden hiçbir şey derlenmemişken, başlatmadan sonra da `Cargo.toml`
+dosyasında üç değişiklik, her birinin ardından bir istek. 0.1.25'te crate'i gerçek derleyici derler,
+0.1.26'da Rusterpret kendine ait bir süreçte. Milisaniye cinsinden, beş başlatmanın ve on beş
+değişikliğin en düşüğü ve en yükseği.
+
+| Proje | Program | İlk başlatma | `Cargo.toml` değişikliğinden sonra |
+| --- | --- | ---: | ---: |
+| `strsim` | 0.1.25 | 237 ila 266 | 98 ila 103 |
+| `strsim` | 0.1.26 | 246 ila 257 | 98 ila 432 |
+| `base64` | 0.1.25 | 252 ila 273 | 100 ila 107 |
+| `base64` | 0.1.26 | 264 ila 288 | 100 ila 163 |
+
+0.1.26 ile on beş değişikliğin on ikisi her projede 98 ila 105 ms sürer; her projenin bir
+başlatmasında art arda üç değişiklik 135, 432 ve 172 ms ile 130, 163 ve 133 ms sürer. Bu iki
+başlatmayı neyin bozduğu bulunamadı; 0.1.25'in on başlatması arasında böyle bir başlatma yoktur. İlk
+başlatma `strsim` için beşinin dağılımı içindedir, `base64` için iki uçta da 12 ila 15 ms daha
+yüksektir.
+
+### 0.1.26'da arayüzün arkasında `HOME` soran bir crate
+
+0.1.24'ün ölçümü, `research/2026-12-20-0.1.24/cascade.sh`: `option_env!("HOME")` soran bir crate'in
+üstünde 1,311 satırlık bir crate, arayüzle sekiz ve arayüz olmadan sekiz başlatma, önce kurulduğu
+haliyle 0.1.25 ile, sonra 0.1.26 ile. Tek geçiş.
+
+| Program | Mod | İlk başlatma | Ondan sonraki yedi başlatma |
+| --- | --- | ---: | ---: |
+| 0.1.25 | arayüzle | 273 | 195 ila 416 |
+| 0.1.25 | arayüz olmadan, arayüzlü başlatmalardan sonra | 268 | 99 ila 103 |
+| 0.1.26 | arayüzle | 277 | 99 ila 114 |
+| 0.1.26 | arayüz olmadan, arayüzlü başlatmalardan sonra | 270 | 101 ila 102 |
+
+0.1.26 ile arayüzün arkasında ilk başlatmadan sonra hiçbir şey yeniden derlenmez.
+
+### 0.1.26'da 24 sayfayla bellek
+
+24 sayfalık bir klasör; her sayfa bir kez istendi ve iki kez düzenlendi, sürüm başına bir
+çalıştırma, arayüz açıkken. 0.1.25 standart kütüphanesini bu geçişte henüz hazırlamıştı, 0.1.26'nın
+kütüphanesi ise önceden hazırlanmıştı; bu yüzden 0.1.25'in analiz süreci daha yüksekten başlar.
+
+| Okuma anı | 0.1.25, sunucu | 0.1.26, sunucu | 0.1.25, analiz süreci | 0.1.26, analiz süreci |
+| --- | ---: | ---: | ---: | ---: |
+| ilk sayfadan sonra | 7.1 MiB | 7.1 MiB | 51.2 MiB | 27.2 MiB |
+| 24 sayfa, her birinin ilk hazırlamasından sonra | 76.4 MiB | 76.4 MiB | 115.4 MiB | 127.0 MiB |
+| her sayfanın ilk düzenlenmesinden sonra | 82.5 MiB | 82.5 MiB | 133.4 MiB | 133.0 MiB |
+| her sayfanın ikinci düzenlenmesinden sonra | 82.7 MiB | 82.7 MiB | 137.4 MiB | 133.8 MiB |
+
 ## 0.1.25
 
 2026-12-20'de, 0.0.3 altında anlatılan Linux makinesinde, 0.1.24 ile aynı toolchain'le ölçüldü.

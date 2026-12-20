@@ -1,0 +1,23 @@
+profile full, state 46a4c288192e, isolated copy of commit c1611cb6c0f6237fc857a9073040bc5beaa92b04
+executed   format          passed, 0.7 s, .teststatus/logs/format-20261220T204222Z.log
+executed   lint            passed, 3.8 s, .teststatus/logs/lint-20261220T204223Z.log
+executed   fuzz-format     passed, 1.1 s, .teststatus/logs/fuzz-format-20261220T204227Z.log
+executed   fuzz-lint       passed, 4.1 s, .teststatus/logs/fuzz-lint-20261220T204228Z.log
+executed   guest-format    passed, 0.1 s, .teststatus/logs/guest-format-20261220T204232Z.log
+executed   guest-lint      passed, 0.4 s, .teststatus/logs/guest-lint-20261220T204232Z.log
+executed   playground-page passed, 8.2 s, .teststatus/logs/playground-page-20261220T204607Z.log, Node v24.20.0
+executed   mcp-client      passed, 1.6 s, .teststatus/logs/mcp-client-20261220T204616Z.log, TypeScript SDK 1.32.2
+executed   random-deep     passed, 1144.7 s, .teststatus/logs/random-deep-20261220T204832Z.log, seed 1797799712, 40000 rounds in total, nothing found in budget
+executed   fuzz-request    passed, 183.6 s, .teststatus/logs/fuzz-request-20261220T210737Z.log, 13914777 inputs in 181 s, 27043063 inputs in total, nothing found in budget
+executed   fuzz-json       passed, 182.8 s, .teststatus/logs/fuzz-json-20261220T211040Z.log, 13737858 inputs in 181 s, 28726669 inputs in total, nothing found in budget
+executed   fuzz-message    passed, 191.2 s, .teststatus/logs/fuzz-message-20261220T211343Z.log, 1461764 inputs in 181 s, 3187748 inputs in total, nothing found in budget
+executed   fuzz-inputs     passed, 182.9 s, .teststatus/logs/fuzz-inputs-20261220T211655Z.log, 22688287 inputs in 181 s, 51944070 inputs in total, nothing found in budget
+executed   cold-start      passed, 530.5 s, .teststatus/logs/cold-start-20261220T211957Z.log
+executed   package         passed, 10.9 s, .teststatus/logs/package-20261220T212848Z.log
+skipped    miri            not applicable: no unsafe in src/, checked in this run; Miri is not installed
+skipped    loom            not applicable: no atomics and no UnsafeCell in src/, checked in this run
+schedule   nightly         not set up: no automatic run is recorded
+schedule   full            not set up: no automatic run is recorded
+incomplete acceptance      failed (exit 101), 213.6 s, .teststatus/logs/acceptance-20261220T204232Z.log, 2 parts of tests not run on this platform, listed in .teststatus/logs/acceptance-20261220T204232Z.skips
+incomplete foreign-target  failed (exit 101), 135.0 s, .teststatus/logs/foreign-target-20261220T204617Z.log, the standard library of aarch64-apple-darwin interpreted on this host; searches_in_text_and_vectors_of_the_processor_answer_like_native_rust left out: compares vector code of x86_64 with native x86_64; the_arguments_of_a_local_library_are_those_cargo_check_gives_the_same_unit left out: compares with `cargo check -v` for the target, and the toolchain of the host has no standard library of that target, 2 parts of tests not run on this platform, listed in .teststatus/logs/foreign-target-20261220T204617Z.skips
+exit=1

@@ -1,0 +1,164 @@
+== plain-crate (api): answer 200 '1:leaf None'
+   marker: none; stopped 4191517; left in group: 2; port bound: 1
+   exec   6x               /bin/sh -c exec 3<&0; \"$@\" </dev/null 3<&- & cargo=$!; (while read
+   exec   1x               <tmp>/bin/r26b --enclosed <tmp>
+   exec   2x               <tmp>/bin/r26b --worker <tmp>
+   exec   6x               <tmp>/bin/r26b <home>/.rustup/toolchains/nightly-2026-11-14-x86_64
+   exec   1x SECRET-IN-ENV <tmp>/bin/r26b serve .
+   exec   4x               <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/cargo -Zallow-features= --config
+   exec   2x               <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/cargo -Zallow-features=unstable-options -Zunstable-options
+   exec   2x               <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/rustc - --crate-name
+   exec   1x               <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/rustc --crate-name page
+   exec   2x               <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/rustc -vV"
+== plain-crate-no-api (plain): answer 200 '1:leaf Some("geheim-4711")'
+   marker: none; stopped 4193593; left in group: 2; port bound: 1
+   exec   6x SECRET-IN-ENV /bin/sh -c exec 3<&0; \"$@\" </dev/null 3<&- & cargo=$!; (while read
+   exec   2x SECRET-IN-ENV <tmp>/bin/r26b --worker <tmp>
+   exec   6x SECRET-IN-ENV <tmp>/bin/r26b <home>/.rustup/toolchains/nightly-2026-11-14-x86_64
+   exec   1x SECRET-IN-ENV <tmp>/bin/r26b serve .
+   exec   4x SECRET-IN-ENV <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/cargo -Zallow-features= --config
+   exec   2x SECRET-IN-ENV <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/cargo -Zallow-features=unstable-options -Zunstable-options
+   exec   2x SECRET-IN-ENV <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/rustc - --crate-name
+   exec   1x SECRET-IN-ENV <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/rustc --crate-name leaf
+   exec   1x SECRET-IN-ENV <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/rustc --crate-name page
+   exec   2x SECRET-IN-ENV <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/rustc -vV"
+== build-script (api): answer 501 'rusterpret: the project asks for what this version does not prepare:\n\n  leaf 0.1.0 has a build script, which cargo would run natively\n\nRusterpret prepares dependencies from crates.io with cargo check, which runs no code of theirs, and refuses before that what '
+   marker: none; stopped 4193783; left in group: 2; port bound: 1
+   exec   3x               /bin/sh -c exec 3<&0; \"$@\" </dev/null 3<&- & cargo=$!; (while read
+   exec   1x               <tmp>/bin/r26b --worker <tmp>
+   exec   4x               <tmp>/bin/r26b <home>/.rustup/toolchains/nightly-2026-11-14-x86_64
+   exec   1x SECRET-IN-ENV <tmp>/bin/r26b serve .
+   exec   2x               <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/cargo -Zallow-features= --config
+   exec   1x               <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/cargo -Zallow-features=unstable-options -Zunstable-options
+   exec   2x               <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/rustc - --crate-name
+   exec   2x               <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/rustc -vV"
+== proc-macro (api): answer 501 'rusterpret: the project asks for what this version does not prepare:\n\n  mac 0.1.0 is a procedural macro, which the compiler would run natively\n\nRusterpret prepares dependencies from crates.io with cargo check, which runs no code of theirs, and refuses before t'
+   marker: none; stopped 2420; left in group: 2; port bound: 1
+   exec   3x               /bin/sh -c exec 3<&0; \"$@\" </dev/null 3<&- & cargo=$!; (while read
+   exec   1x               <tmp>/bin/r26b --worker <tmp>
+   exec   4x               <tmp>/bin/r26b <home>/.rustup/toolchains/nightly-2026-11-14-x86_64
+   exec   1x SECRET-IN-ENV <tmp>/bin/r26b serve .
+   exec   2x               <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/cargo -Zallow-features= --config
+   exec   1x               <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/cargo -Zallow-features=unstable-options -Zunstable-options
+   exec   2x               <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/rustc - --crate-name
+   exec   2x               <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/rustc -vV"
+== config-wrapper-home (api): answer 200 '1:leaf None'
+   marker: none; stopped 3435; left in group: 2; port bound: 0
+   exec   6x               /bin/sh -c exec 3<&0; \"$@\" </dev/null 3<&- & cargo=$!; (while read
+   exec   1x               <tmp>/bin/r26b --enclosed <tmp>
+   exec   2x               <tmp>/bin/r26b --worker <tmp>
+   exec   6x               <tmp>/bin/r26b <home>/.rustup/toolchains/nightly-2026-11-14-x86_64
+   exec   1x SECRET-IN-ENV <tmp>/bin/r26b serve .
+   exec   4x               <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/cargo -Zallow-features= --config
+   exec   2x               <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/cargo -Zallow-features=unstable-options -Zunstable-options
+   exec   2x               <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/rustc - --crate-name
+   exec   1x               <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/rustc --crate-name page
+   exec   2x               <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/rustc -vV"
+== config-rustc-home (api): answer 200 '1:leaf None'
+   marker: none; stopped 6579; left in group: 2; port bound: 0
+   exec   6x               /bin/sh -c exec 3<&0; \"$@\" </dev/null 3<&- & cargo=$!; (while read
+   exec   1x               <tmp>/bin/r26b --enclosed <tmp>
+   exec   2x               <tmp>/bin/r26b --worker <tmp>
+   exec   6x               <tmp>/bin/r26b <home>/.rustup/toolchains/nightly-2026-11-14-x86_64
+   exec   1x SECRET-IN-ENV <tmp>/bin/r26b serve .
+   exec   4x               <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/cargo -Zallow-features= --config
+   exec   2x               <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/cargo -Zallow-features=unstable-options -Zunstable-options
+   exec   2x               <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/rustc - --crate-name
+   exec   1x               <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/rustc --crate-name page
+   exec   2x               <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/rustc -vV"
+== config-linker-home (api): answer 200 '1:leaf None'
+   marker: none; stopped 9698; left in group: 2; port bound: 1
+   exec   6x               /bin/sh -c exec 3<&0; \"$@\" </dev/null 3<&- & cargo=$!; (while read
+   exec   1x               <tmp>/bin/r26b --enclosed <tmp>
+   exec   2x               <tmp>/bin/r26b --worker <tmp>
+   exec   6x               <tmp>/bin/r26b <home>/.rustup/toolchains/nightly-2026-11-14-x86_64
+   exec   1x SECRET-IN-ENV <tmp>/bin/r26b serve .
+   exec   4x               <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/cargo -Zallow-features= --config
+   exec   2x               <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/cargo -Zallow-features=unstable-options -Zunstable-options
+   exec   2x               <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/rustc - --crate-name
+   exec   1x               <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/rustc --crate-name page
+   exec   2x               <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/rustc -vV"
+== config-wrapper-site (api): answer 200 '1:leaf None'
+   marker: none; stopped 10070; left in group: 2; port bound: 0
+   exec   6x               /bin/sh -c exec 3<&0; \"$@\" </dev/null 3<&- & cargo=$!; (while read
+   exec   1x               <tmp>/bin/r26b --enclosed <tmp>
+   exec   2x               <tmp>/bin/r26b --worker <tmp>
+   exec   6x               <tmp>/bin/r26b <home>/.rustup/toolchains/nightly-2026-11-14-x86_64
+   exec   1x SECRET-IN-ENV <tmp>/bin/r26b serve .
+   exec   4x               <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/cargo -Zallow-features= --config
+   exec   2x               <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/cargo -Zallow-features=unstable-options -Zunstable-options
+   exec   2x               <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/rustc - --crate-name
+   exec   1x               <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/rustc --crate-name page
+   exec   2x               <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/rustc -vV"
+== config-wrapper-above (api): answer 200 '1:leaf None'
+   marker: none; stopped 13001; left in group: 2; port bound: 1
+   exec   6x               /bin/sh -c exec 3<&0; \"$@\" </dev/null 3<&- & cargo=$!; (while read
+   exec   1x               <tmp>/bin/r26b --enclosed <tmp>
+   exec   2x               <tmp>/bin/r26b --worker <tmp>
+   exec   6x               <tmp>/bin/r26b <home>/.rustup/toolchains/nightly-2026-11-14-x86_64
+   exec   1x SECRET-IN-ENV <tmp>/bin/r26b serve .
+   exec   4x               <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/cargo -Zallow-features= --config
+   exec   2x               <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/cargo -Zallow-features=unstable-options -Zunstable-options
+   exec   2x               <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/rustc - --crate-name
+   exec   1x               <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/rustc --crate-name page
+   exec   2x               <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/rustc -vV"
+== env-RUSTC_WRAPPER (api): answer 200 '1:leaf None'
+   marker: none; stopped 13902; left in group: 2; port bound: 1
+   exec   6x               /bin/sh -c exec 3<&0; \"$@\" </dev/null 3<&- & cargo=$!; (while read
+   exec   1x               <tmp>/bin/r26b --enclosed <tmp>
+   exec   2x               <tmp>/bin/r26b --worker <tmp>
+   exec   6x               <tmp>/bin/r26b <home>/.rustup/toolchains/nightly-2026-11-14-x86_64
+   exec   1x SECRET-IN-ENV <tmp>/bin/r26b serve .
+   exec   4x               <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/cargo -Zallow-features= --config
+   exec   2x               <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/cargo -Zallow-features=unstable-options -Zunstable-options
+   exec   2x               <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/rustc - --crate-name
+   exec   1x               <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/rustc --crate-name page
+   exec   2x               <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/rustc -vV"
+== env-RUSTC (api): answer 200 '1:leaf None'
+   marker: none; stopped 15358; left in group: 2; port bound: 1
+   exec   6x               /bin/sh -c exec 3<&0; \"$@\" </dev/null 3<&- & cargo=$!; (while read
+   exec   1x               <tmp>/bin/r26b --enclosed <tmp>
+   exec   2x               <tmp>/bin/r26b --worker <tmp>
+   exec   6x               <tmp>/bin/r26b <home>/.rustup/toolchains/nightly-2026-11-14-x86_64
+   exec   1x SECRET-IN-ENV <tmp>/bin/r26b serve .
+   exec   4x               <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/cargo -Zallow-features= --config
+   exec   2x               <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/cargo -Zallow-features=unstable-options -Zunstable-options
+   exec   2x               <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/rustc - --crate-name
+   exec   1x               <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/rustc --crate-name page
+   exec   2x               <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/rustc -vV"
+== env-RUSTC_WORKSPACE_WRAPPER (api): answer 200 '1:leaf None'
+   marker: none; stopped 19223; left in group: 2; port bound: 1
+   exec   6x               /bin/sh -c exec 3<&0; \"$@\" </dev/null 3<&- & cargo=$!; (while read
+   exec   1x               <tmp>/bin/r26b --enclosed <tmp>
+   exec   2x               <tmp>/bin/r26b --worker <tmp>
+   exec  24x               <tmp>/bin/r26b <home>/.rustup/toolchains/nightly-2026-11-14-x86_64
+   exec   1x SECRET-IN-ENV <tmp>/bin/r26b serve .
+   exec   4x               <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/cargo -Zallow-features= --config
+   exec   2x               <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/cargo -Zallow-features=unstable-options -Zunstable-options
+   exec   8x               <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/rustc - --crate-name
+   exec   1x               <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/rustc --crate-name page
+   exec  14x               <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/rustc -vV"
+== env-CARGO_BUILD_RUSTC_WRAPPER (api): answer 501 'rusterpret: the project asks for what this version does not prepare:\n\n  a setting of cargo in the environment of the server, which a project behind the interface does not get\n\nRusterpret prepares dependencies from crates.io with cargo check, which runs no code'
+   marker: none; stopped 19458; left in group: 2; port bound: 0
+   exec   1x               /bin/sh -c exec 3<&0; \"$@\" </dev/null 3<&- & cargo=$!; (while read
+   exec   1x               <tmp>/bin/r26b --worker <tmp>
+   exec   1x SECRET-IN-ENV <tmp>/bin/r26b serve .
+   exec   1x               <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/cargo -Zallow-features=unstable-options -Zunstable-options
+== env-RUSTDOC (api): answer 200 '1:leaf None'
+   marker: none; stopped 19781; left in group: 2; port bound: 1
+   exec   6x               /bin/sh -c exec 3<&0; \"$@\" </dev/null 3<&- & cargo=$!; (while read
+   exec   1x               <tmp>/bin/r26b --enclosed <tmp>
+   exec   2x               <tmp>/bin/r26b --worker <tmp>
+   exec   6x               <tmp>/bin/r26b <home>/.rustup/toolchains/nightly-2026-11-14-x86_64
+   exec   1x SECRET-IN-ENV <tmp>/bin/r26b serve .
+   exec   4x               <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/cargo -Zallow-features= --config
+   exec   2x               <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/cargo -Zallow-features=unstable-options -Zunstable-options
+   exec   2x               <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/rustc - --crate-name
+   exec   1x               <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/rustc --crate-name page
+   exec   2x               <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/rustc -vV"
+== env-CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER (api): answer 501 'rusterpret: the project asks for what this version does not prepare:\n\n  a setting of cargo in the environment of the server, which a project behind the interface does not get\n\nRusterpret prepares dependencies from crates.io with cargo check, which runs no code'
+   marker: none; stopped 19999; left in group: 2; port bound: 1
+   exec   1x               /bin/sh -c exec 3<&0; \"$@\" </dev/null 3<&- & cargo=$!; (while read
+   exec   1x               <tmp>/bin/r26b --worker <tmp>
+   exec   1x SECRET-IN-ENV <tmp>/bin/r26b serve .
+   exec   1x               <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/cargo -Zallow-features=unstable-options -Zunstable-options

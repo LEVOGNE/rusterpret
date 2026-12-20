@@ -1563,6 +1563,7 @@ struct Mistake {
     function: String,
     place: Option<(String, u32, u32)>,
     trace: Trace,
+    ran: bool,
 }
 
 impl Mistake {
@@ -1582,6 +1583,7 @@ impl Mistake {
                 .map(|(file, line, column)| (file.to_owned(), line, column)),
             function: failure.function,
             trace: failure.stood.trace,
+            ran: true,
         })
     }
 
@@ -1593,6 +1595,7 @@ impl Mistake {
             function: entry.name.clone(),
             place: None,
             trace: Trace::default(),
+            ran: true,
         }
     }
 
@@ -1617,6 +1620,7 @@ impl Mistake {
                     )
                 }),
             trace: Trace::default(),
+            ran: false,
         }
     }
 
@@ -10396,6 +10400,8 @@ struct Snapshot {
     shipped: Vec<PathBuf>,
     veiled: Vec<(String, PathBuf)>,
     sources: Sources,
+    toolchain: Option<PathBuf>,
+    own: bool,
 }
 
 impl Snapshot {
@@ -10426,10 +10432,27 @@ impl Snapshot {
                 .collect(),
             veiled,
             sources,
+            toolchain: fs::canonicalize(Path::new(Library::TOOLCHAIN).join(Library::SOURCES)).ok(),
+            own: false,
         }
     }
 
+    fn fixed(&self, path: &Path, plain: &Path, text: bool) -> bool {
+        let library = self
+            .toolchain
+            .iter()
+            .any(|folder| plain.starts_with(folder));
+        let inside = self.within.iter().any(|folder| plain.starts_with(folder));
+        !self.own
+            && path.is_absolute()
+            && match text {
+                true => !library,
+                false => !inside,
+            }
+    }
+
     const UNREAD: &'static str = "the file cannot be read as source text";
+    const ABSOLUTE: &'static str = "the file is named by an absolute path, and while the interface for programs is on a page takes in a file of the served folder by a relative path and a file of a crate by its placeholder, such as <cargo-home>/…";
     const OUTSIDE: &'static str = "the file is not one the interface for programs can read, and while that interface is on a page is compiled from no other file";
 
     fn plain(path: &Path) -> io::Result<PathBuf> {
@@ -10449,6 +10472,7 @@ impl Snapshot {
     fn reached<T>(
         &self,
         path: &Path,
+        text: bool,
         bound: impl Fn(&Reach) -> Result<T, Mishap>,
         unbound: impl Fn(&Path) -> io::Result<T>,
     ) -> io::Result<(PathBuf, io::Result<T>)> {
@@ -10457,8 +10481,17 @@ impl Snapshot {
             let found = unbound(&real);
             return Ok((real, found));
         };
-        let real = self.unveiled(path).unwrap_or_else(|| self.root.join(path));
+        let named = self.unveiled(path);
+        let written = named.is_none();
+        let real = named.unwrap_or_else(|| self.root.join(path));
         let plain = Self::plain(&real)?;
+        if written && self.fixed(path, &plain, text) {
+            self.sources.refuse(path);
+            return Err(io::Error::new(
+                io::ErrorKind::PermissionDenied,
+                Self::ABSOLUTE,
+            ));
+        }
         if self.shipped(&plain) {
             let found = unbound(&plain);
             return Ok((plain, found));
@@ -10480,13 +10513,14 @@ impl Snapshot {
     }
 
     fn stated(error: &io::Error) -> String {
-        let refused = error.kind() == io::ErrorKind::PermissionDenied
-            && error
-                .get_ref()
-                .is_some_and(|inner| inner.to_string() == Self::OUTSIDE);
-        let reason = match refused {
-            true => String::from(Self::OUTSIDE),
-            false => format!("{}: {error}", Self::UNREAD),
+        let said = error
+            .get_ref()
+            .map(|inner| inner.to_string())
+            .filter(|_| error.kind() == io::ErrorKind::PermissionDenied)
+            .filter(|said| [Self::OUTSIDE, Self::ABSOLUTE].contains(&said.as_str()));
+        let reason = match said {
+            Some(said) => said,
+            None => format!("{}: {error}", Self::UNREAD),
         };
         format!(
             "compile_error! {{ {:?} }}\n",
@@ -10494,7 +10528,7 @@ impl Snapshot {
         )
     }
 
-    fn read(&self, path: &Path) -> io::Result<Vec<u8>> {
+    fn read(&self, path: &Path, text: bool) -> io::Result<Vec<u8>> {
         let options = Files::unfollowed(false);
         let opened = |reach: &Reach| {
             let mut opened = reach
@@ -10505,11 +10539,11 @@ impl Snapshot {
             opened.read_to_end(&mut bytes).map_err(Files::failed)?;
             Ok(bytes)
         };
-        let (real, found) = self.reached(path, opened, |real| fs::read(real))?;
+        let (real, found) = self.reached(path, text, opened, |real| fs::read(real))?;
         let mark = match &found {
             Ok(bytes) => Some(Sources::mark(bytes)),
             Err(_) => self
-                .exists(path)
+                .exists(path, text)
                 .filter(|(_, exists)| *exists)
                 .map(|_| Sources::PRESENT),
         };
@@ -10517,9 +10551,11 @@ impl Snapshot {
         found
     }
 
-    fn exists(&self, path: &Path) -> Option<(PathBuf, bool)> {
+    fn exists(&self, path: &Path, text: bool) -> Option<(PathBuf, bool)> {
         let present = |reach: &Reach| Ok(reach.folder.symlink_metadata(&reach.name).is_ok());
-        let (real, found) = self.reached(path, present, |real| Ok(real.exists())).ok()?;
+        let (real, found) = self
+            .reached(path, text, present, |real| Ok(real.exists()))
+            .ok()?;
         Some((real, found.unwrap_or(false)))
     }
 
@@ -10528,9 +10564,13 @@ impl Snapshot {
     }
 
     fn unveiled(&self, path: &Path) -> Option<PathBuf> {
-        self.veiled
-            .iter()
-            .find_map(|(shown, folder)| Some(folder.join(path.strip_prefix(shown).ok()?)))
+        let parts: Vec<std::path::Component<'_>> = path.components().collect();
+        (0..parts.len()).find_map(|from| {
+            let rest: PathBuf = parts[from..].iter().collect();
+            self.veiled
+                .iter()
+                .find_map(|(shown, folder)| Some(folder.join(rest.strip_prefix(shown).ok()?)))
+        })
     }
 }
 
@@ -10539,12 +10579,12 @@ impl FileLoader for Snapshot {
         if path == self.path {
             return true;
         }
-        let Some((real, exists)) = self.exists(path) else {
+        let Some((real, exists)) = self.exists(path, true) else {
             return false;
         };
         match exists {
             true => {
-                let _ = self.read(path);
+                let _ = self.read(path, true);
             }
             false => self.sources.note(&real, None),
         }
@@ -10556,7 +10596,7 @@ impl FileLoader for Snapshot {
             return Ok(self.source.clone());
         }
         let read = self
-            .read(path)
+            .read(path, true)
             .and_then(|bytes| String::from_utf8(bytes).map_err(io::Error::other));
         match (read, &self.within) {
             (Err(error), Some(_)) => Ok(Self::stated(&error)),
@@ -10565,7 +10605,7 @@ impl FileLoader for Snapshot {
     }
 
     fn read_binary_file(&self, path: &Path) -> io::Result<Arc<[u8]>> {
-        Ok(Arc::from(self.read(path)?))
+        Ok(Arc::from(self.read(path, false)?))
     }
 
     fn current_directory(&self) -> io::Result<PathBuf> {
@@ -12122,17 +12162,85 @@ impl Shim {
                 arguments.push(String::from("--cap-lints=allow"));
             }
         }
-        let mut command = Command::new(&rustc);
+        let enclosed = self.bare && !member && !asking;
+        let mut command = match (enclosed, std::env::current_exe()) {
+            (false, _) => Command::new(&rustc),
+            (true, Ok(own)) => {
+                let mut command = Command::new(own);
+                command
+                    .arg(Enclosed::FLAG)
+                    .arg(std::env::var_os(Taken::PLACED).unwrap_or_default())
+                    .arg(std::env::var_os(Self::HOMES).unwrap_or_default())
+                    .arg(&rustc);
+                command
+            }
+            (true, Err(_)) => return self.refuse("a compiler of its own that cannot be found"),
+        };
         command.args(&arguments);
         if !values("--target").is_empty() {
             command.args(Self::OURS).arg("--sysroot").arg(&self.library);
         }
-        if self.bare && !member && !asking && self.veil(&mut command).is_none() {
+        if enclosed && self.veil(&mut command).is_none() {
             return self.refuse("a folder of a package that is not UTF-8");
         }
         let error = command.exec();
         eprintln!("rusterpret: the compiler could not be started: {error}");
         ExitCode::from(1)
+    }
+}
+
+struct Enclosed {
+    folder: String,
+    homes: Vec<String>,
+    root: String,
+}
+
+impl Enclosed {
+    const FLAG: &'static str = "--enclosed";
+
+    fn work(given: &[String]) -> ExitCode {
+        let [folder, homes, arguments @ ..] = given else {
+            return ExitCode::from(2);
+        };
+        let mut homes: Vec<String> = std::env::split_paths(homes)
+            .filter_map(|home| home.to_str().map(str::to_owned))
+            .collect();
+        homes.sort_by_key(String::len);
+        homes.dedup();
+        let Ok(root) = std::env::current_dir() else {
+            return ExitCode::from(2);
+        };
+        let mut enclosed = Enclosed {
+            folder: folder.clone(),
+            homes,
+            root: root.display().to_string(),
+        };
+        rustc_driver::catch_with_exit_code(|| {
+            rustc_driver::compiler_entrypoint(arguments, &mut enclosed)
+        })
+    }
+}
+
+impl Callbacks for Enclosed {
+    fn after_expansion<'tcx>(&mut self, _compiler: &Compiler, tcx: TyCtxt<'tcx>) -> Compilation {
+        let _ = tcx.resolver_for_lowering();
+        tcx.sess
+            .env_depinfo
+            .borrow_mut()
+            .retain(|(name, value)| value.is_some() || Shim::spoken(name.as_str()));
+        Compilation::Continue
+    }
+
+    fn config(&mut self, config: &mut Config) {
+        config.file_loader = Some(Box::new(Snapshot {
+            own: true,
+            ..Snapshot::new(
+                (PathBuf::new(), String::new()),
+                (&self.root, &self.folder),
+                (std::slice::from_ref(&self.folder), &self.homes),
+                Sources::default(),
+            )
+        }));
     }
 }
 
@@ -19093,7 +19201,10 @@ impl Control<'_> {
 
     fn told_of(&self, mistake: &Mistake, status: Status, version: Option<u64>) -> Json {
         let (shown, placed) = (
-            |text: &str| self.hidden(text),
+            |text: &str| match mistake.ran {
+                true => text.to_owned(),
+                false => self.hidden(text),
+            },
             |file: &str| self.sited(file),
         );
         mistake.json(status.number(), version, &shown, &placed)
@@ -19150,10 +19261,6 @@ impl Control<'_> {
 
     fn hidden(&self, text: &str) -> String {
         self.server.workshop.hidden(text)
-    }
-
-    fn veiled(&self, text: &[u8]) -> Vec<u8> {
-        self.server.workshop.veiled(text)
     }
 
     fn get(&self, address: &str) -> Result<Json, Refusal> {
@@ -20783,14 +20890,6 @@ impl Server {
         }
         let walled = !self.workshop.workers.within.is_empty();
         let files = self.files(walled, request.route().0);
-        let veiled = |text: String| match walled {
-            true => Control { server: self }.hidden(&text),
-            false => text,
-        };
-        let shown = |printed: Vec<u8>| match walled {
-            true => Control { server: self }.veiled(&printed),
-            false => printed,
-        };
         match Machine::run(program, entry, self.limits, &inputs, &self.arenas, files) {
             Ok(run) => {
                 let response = match run.answer {
@@ -20807,13 +20906,13 @@ impl Server {
                 };
                 response
                     .header("X-Rusterpret-Steps", run.steps.to_string())
-                    .printing(&shown(run.printed))
+                    .printing(&run.printed)
             }
             Err(mut failure) => {
                 let response = failure
                     .trouble()
-                    .response(veiled(failure.to_string()))
-                    .printing(&shown(std::mem::take(&mut failure.printed)));
+                    .response(failure.to_string())
+                    .printing(&std::mem::take(&mut failure.printed));
                 match Mistake::failed(failure) {
                     Some(mistake) => response.mistaken(mistake),
                     None => response,
@@ -22724,6 +22823,9 @@ impl Cli {
         }
         if arguments == [Craft::FLAG] {
             return Craft::work();
+        }
+        if arguments.first().map(String::as_str) == Some(Enclosed::FLAG) {
+            return Enclosed::work(&arguments[1..]);
         }
         match arguments.as_slice() {
             [flag, library] if flag == Worker::FLAG => return Frontend::work(library, None),
