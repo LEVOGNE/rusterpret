@@ -13,4 +13,7 @@ M7 change into the served folder instead of the empty one             red (2 tes
 M8 the error of the change dropped                                    red (1 test)
 M9 the place of a diagnostic resolved with canonicalize behind the interface  red (1 test, state 1 of a file link)
 
-M1, M3 and M4 ran on b359673, M1 to M8 on 7ae7a8c, M9 on 60769f1; each against the tests of that state.
+M10 the place resolved with canonicalize for a local library that does not compile
+    (the reviewer's D3)                                                red (1 test, state 1 of a link in mylib/src)
+
+M1, M3 and M4 ran on b359673, M1 to M8 on 7ae7a8c, M9 on 60769f1, M10 on 60769f1 with the tests of the release; each against the tests of that state.

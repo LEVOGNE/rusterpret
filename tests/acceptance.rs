@@ -29289,8 +29289,33 @@ impl Unread {
         (status, reply.body)
     }
 
+    const CHANGING: [&'static str; 7] = [
+        "\"version\":",
+        "Version\":\"",
+        "Version=",
+        "\"number\":",
+        "version ",
+        " in ",
+        "Steps\":\"",
+    ];
+
     fn undated(text: &str) -> String {
-        text.chars().filter(|sign| !sign.is_ascii_digit()).collect()
+        let mut steady = String::with_capacity(text.len());
+        let mut rest = text;
+        while let Some(at) = rest.find(|sign: char| sign.is_ascii_digit()) {
+            let (before, digits) = rest.split_at(at);
+            steady.push_str(before);
+            let end = digits
+                .find(|sign: char| !sign.is_ascii_digit())
+                .unwrap_or(digits.len());
+            match Self::CHANGING.iter().any(|marker| steady.ends_with(marker)) {
+                true => steady.push('#'),
+                false => steady.push_str(&digits[..end]),
+            }
+            rest = &digits[end..];
+        }
+        steady.push_str(rest);
+        steady
     }
 
     fn every(live: &Live, source: &str) -> (String, String) {
@@ -29728,7 +29753,12 @@ fn behind_the_interface_a_local_library_shows_no_line_of_a_file_the_loader_did_n
                 "pub fn word() -> usize {\n    include!(\"../../../outside/bad.rs\");\n    1\n}\n",
             ),
         ),
+        (
+            "include! of a link in the library that leads out",
+            String::from("pub fn word() -> usize {\n    include!(\"l.rs\");\n    1\n}\n"),
+        ),
     ];
+    std::os::unix::fs::symlink(&target, project.site.join("mylib/src/l.rs")).expect("link");
     for (case, source) in &sources {
         let body = Unread::alike(case, &target, |state| {
             fs::write(

@@ -2664,7 +2664,7 @@ not. The coordinator passed the list on; the wording of the table is the develop
 | 0.1.25 | behind the interface the compiler reads no file itself that the loader did not give it (set on 2026-12-20, see the decisions) | |
 | 0.1.26 | behind the interface a crate is compiled inside Rusterpret, with a loader that reaches the folder of the crate and the sources of the toolchain alone (set on 2026-12-20, see the decisions) | |
 | 0.1.27 | speed and memory | medium |
-| 0.1.28 | stabilisation, regressions and the comparison of the platforms | high |
+| 0.1.28 | stabilisation, regressions and the comparison of the platforms, with the switch by kinds of tests a machine does not allow (see [Open work](#open-work)) | high |
 
 What follows from it, decided by the coordinator on 2026-12-15:
 
@@ -3312,7 +3312,8 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
     machine does not allow (the border, a swap, a pipe, a load, a routed compiler), read by
     `Ground` like a capability that is missing, so that the run names its kinds and not its
     tests. That is not built; it is set for 0.1.28, the comparison of the platforms (decided on
-    2026-12-19).
+    2026-12-19). On 2026-12-20 the agent of the check left 63 tests out by hand on the candidate
+    of 0.1.25, and the coordinator fixed the switch for 0.1.28; no decision about it is open.
   - Eighteen tests of the list of the checking agent stay out on a Mac, fifteen by an attribute
     and three as tests of the cold start (see [Not run](#not-run)): the border of the served
     folder, the routing of the compiler and the swap of a manifest have never been tried on macOS.
