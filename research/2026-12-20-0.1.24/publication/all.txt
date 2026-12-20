@@ -1,0 +1,7 @@
+== 16:10:01 load 9.83 line
+== 16:10:38 load 10.68 update
+== 16:11:23 load 7.35 bare
+== 16:12:24 load 9.98 clone
+== 16:15:37 load 23.40 feature
+== exit 1
+== done 16:15:38

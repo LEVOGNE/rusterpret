@@ -1,0 +1,9 @@
+The checks after the publication of 0.1.24, 2026-12-20, on the Linux machine.
+
+line.txt, update.txt, bare.txt and clone.txt are the output of publish-check.sh of
+../../2026-12-17-0.1.21/publication/ with the ports 23612 to 23614, called with 0.1.24 and 0.1.23; the
+installed 0.1.23 of the step update was installed with `cargo install rusterpret@0.1.23 --locked --root`
+for the measurement, not by the installer. feature.txt is the output of feature.sh with the installed
+command; its last line is the number of listeners left on its port, 0, which is why the script ends
+with 1. The load was 7.4 to 23.4 when the steps began, because other agents built and tested; the
+times are single runs and no measurement. release-notes.md is the text of the release on GitHub.

@@ -1,0 +1,13 @@
+copied the installed 0.1.23: rusterpret 0.1.23
+until the address is printed: 15.324276331 s
+before: rusterpret 0.1.23 serving <work>/user-update/hello.rs -> 42
+installer exit 0: 15.292572649 s
+    Finished `release` profile [optimized] target(s) in 14.70s
+   Replacing <work>/inst-update/bin/rusterpret
+    Replaced package `rusterpret v0.1.23` with `rusterpret v0.1.24` (executable `rusterpret`)
+Rusterpret 0.1.24 is installed. Try it:
+2592232 bytes
+until the address is printed: 15.024259581 s
+after: rusterpret 0.1.24 serving <work>/user-update/hello.rs -> 42
+101M	cache-update/0.1.23-2-nightly-2026-11-14-x86_64-unknown-linux-gnu
+101M	cache-update/0.1.24-2-nightly-2026-11-14-x86_64-unknown-linux-gnu

@@ -1,0 +1,13 @@
+== rusterpret 0.1.24
+== a type error whose note points into the standard library, with --api
+describe.report names: --> index.rs:3:15 | --> <toolchain>/lib/rustlib/src/rust/library/alloc/src/vec/mod.rs:965:12
+run.body names: --> index.rs:3:15 | --> <toolchain>/lib/rustlib/src/rust/library/alloc/src/vec/mod.rs:965:12
+GET names:  --> index.rs:3:15| --> <toolchain>/lib/rustlib/src/rust/library/alloc/src/vec/mod.rs:965:12|
+== the same page without --api
+GET names:  --> index.rs:3:15| --> <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/alloc/src/vec/mod.rs:965:12|
+== a project with adler2 2.0.1 from the registry folder of the cargo home, with --api
+     Locking 1 package to highest Rust 1.100.1 compatible version
+describe.report names: --> index.rs:2:27 | --> <cargo-home>/registry/src/index.crates.io-1949cf8c6b5b557f/adler2-2.0.1/src/lib.rs:170:8
+after the correction, run: 200 38600999
+lines of the log with the real cargo home: 0
+0
