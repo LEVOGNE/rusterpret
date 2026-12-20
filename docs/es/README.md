@@ -1172,10 +1172,12 @@ que tomó la biblioteca estándar, no la intención del código fuente: `map[key
 falta es `expect_none`, porque la biblioteca llama allí a `expect`. Mientras la interfaz está
 encendida, el cuerpo de un error en ejecución, `printed` y el registro nombran un archivo fuera de
 la carpeta servida con los mismos marcadores, desde la 0.1.23; antes nombraban la ruta entera de un
-crate en el cargo home. La sustitución alcanza la ruta donde está en estos textos tal como la
-escriben cargo y el compilador. No aparta la ruta de un programa: una página detrás de la interfaz
-todavía puede leerla, como el lugar de un pánico que atrapó o como `file!()` de un crate, y darla en
-el valor que devuelve o en otra forma. Eso queda abierto. Una operación que es rechazada ella misma,
+crate en el cargo home. Desde la 0.1.24 el propio programa lleva el marcador: el lugar de un pánico
+que una página atrapó, `file!()` de un crate y la carpeta de su manifiesto son `<cargo-home>/…`,
+`<toolchain>/…` o `<outside>/…` ya como valores, en cualquier forma en que una página los dé, y el
+texto de un diagnóstico del compilador también los nombra así; véase [Qué puede leer una página
+mientras la interfaz está activa](#qué-puede-leer-una-página-mientras-la-interfaz-está-activa). Una
+operación que es rechazada ella misma,
 como `read` de una ruta fuera de la carpeta, responde como antes con un estado HTTP propio y un
 objeto `error` con `kind` y `message`: esa es la respuesta de la operación y no un miembro de un
 resultado.
@@ -1403,6 +1405,40 @@ activa, con `--api` o con `rusterpret mcp`:
   programa si un archivo como `.env` está ahí. Escribe `members = ["crates/[a-z]*"]`, que funciona
   con la interfaz y sin ella, o nombra los miembros uno a uno; ver [Tus propias
   bibliotecas](#tus-propias-bibliotecas).
+- desde la 0.1.24 un programa no conoce por sus propios valores ningún lugar fuera de la carpeta
+  servida. El lugar de un pánico dentro de la biblioteca estándar es
+  `<toolchain>/lib/rustlib/src/rust/library/…`, y un crate se compila de modo que `file!()`, cada
+  lugar de un pánico en él y `env!("CARGO_MANIFEST_DIR")` empiecen por `<cargo-home>/` para un
+  crate debajo del cargo home y sean `<outside>/` y el nombre de su carpeta para un crate de un
+  origen en otro sitio. La respuesta son los mismos bytes dondequiera que esté el cargo home. El
+  texto de un diagnóstico nombra esos lugares con los mismos marcadores, con las líneas de código
+  fuente que citaba antes; de la 0.1.16 a la 0.1.23 ese texto llevaba la ruta de la toolchain y del
+  cargo home, mientras que los datos a su lado llevaban los marcadores,
+- desde la 0.1.24 `option_env!` y `env!` en el código de un crate no encuentran ninguna de las
+  variables del servidor: del entorno, el compilador de un crate recibe `CARGO_PKG_…`,
+  `CARGO_CRATE_NAME`, `CARGO_PRIMARY_PACKAGE` y las dos rutas de su manifiesto como marcadores.
+  Hasta la 0.1.23 un crate leía `PATH`, `HOME`, `TMPDIR` y las rutas que fijan cargo y Rusterpret,
+  con `option_env!`. El precio: un crate que incorpora un archivo por
+  `concat!(env!("CARGO_MANIFEST_DIR"), "/…")` no compila mientras la interfaz está activa, y la
+  página responde 500; sin la interfaz se ejecuta como con `cargo run`,
+- **un crate es de confianza.** Lo que queda encerrado mientras la interfaz está activa es la página
+  y las bibliotecas locales del proyecto. Un crate de tu cargo home o de un origen de crates que
+  configuraste lo compila el compilador real con tus derechos, y mientras se compila puede
+  incorporar cualquier archivo que tú puedas leer, por una ruta absoluta o con `..`: un archivo de
+  credenciales en el cargo home y, a través de `/proc`, también la línea de comandos del compilador
+  y el entorno del servidor, con sus secretos y el token de la interfaz. Lo que incorpora es un
+  valor del programa y llega a quien pida la página. Un programa detrás de la interfaz no puede
+  llevar un crate a tu origen por ninguna vía conocida; pero quien da la interfaz a un programa en
+  el que no confía confía en cada crate de ese origen,
+- **la ruta de la carpeta servida no se oculta.** Un programa detrás de la interfaz sabe dónde está
+  la carpeta: `env!("CARGO_MANIFEST_DIR")` de la página, `std::env::current_dir()`,
+  `std::fs::canonicalize` y `std::path::absolute` dan su ruta absoluta, y también un mensaje sobre
+  el proyecto,
+- **una ruta adivinada se puede confirmar.** El compilador puede leer las carpetas de los crates que
+  usa un proyecto y los fuentes de la biblioteca estándar, también por su ruta real. Así que una
+  página que incorpora un archivo de allí por una ruta absoluta que adivinó compila cuando acierta
+  y no cuando falla, y un programa puede probar de esa manera partes de una ruta, como el nombre de
+  un usuario. No alcanza ningún contenido fuera de esas carpetas. Esto queda abierto.
 
 Sin la interfaz no cambia nada: `rusterpret serve` compila lo que escribiste, con los archivos y el
 entorno que le diste, y una página en ejecución alcanza todos los archivos dentro de la carpeta,
@@ -1699,6 +1735,17 @@ están en inglés.
 
 ## Límites conocidos de la 0.1.23
 
+- Mientras la interfaz está activa, la página y las bibliotecas locales quedan encerradas, un crate
+  no: el compilador real lo compila con tus derechos, y puede incorporar cualquier archivo que tú
+  puedas leer, también el entorno del servidor a través de `/proc`.
+- Mientras la interfaz está activa, un crate que incorpora un archivo por la ruta de su manifiesto,
+  `include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/data.txt"))`, no compila, porque el crate
+  recibe un marcador para esa ruta. Un crate que pregunta a `option_env!` por `HOME`, `PATH`,
+  `TMPDIR` o `CARGO_HOME` se compila allí de nuevo en cada preparación de las dependencias. Una
+  toolchain o un cargo home que esté dentro de la carpeta servida no se probó con la interfaz. Y un
+  programa detrás de la interfaz conoce la ruta de la carpeta servida y puede confirmar una ruta
+  adivinada de un crate que usa o de la toolchain, véase [Qué puede leer una página mientras la
+  interfaz está activa](#qué-puede-leer-una-página-mientras-la-interfaz-está-activa).
 - Dos puntos de entrada por página, `run` para `GET` y `post` para un formulario. Una página elige su
   estado y una cabecera `Location`, ninguna otra cabecera y ninguna cookie. Un formulario se lee como
   `application/x-www-form-urlencoded` de 64 KiB como máximo, sin archivos.

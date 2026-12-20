@@ -1360,8 +1360,8 @@ it to read what you never showed it. So while the interface is on, with `--api` 
   of source it quoted before; in 0.1.16 to 0.1.23 that text held the path of the toolchain and of
   the cargo home, while the data beside it held the placeholders,
 - since 0.1.24 `option_env!` and `env!` in the code of a crate find none of the variables of the
-  server: of the environment the compiler of a crate gets `CARGO_PKG_…`, `CARGO_CRATE_NAME`, `CARGO_PRIMARY_PACKAGE` and the two paths
-  of its manifest as placeholders. Until 0.1.23 a crate read `PATH`, `HOME`, `TMPDIR` and the
+  server: of the environment the compiler of a crate gets `CARGO_PKG_…`, `CARGO_CRATE_NAME`,
+  `CARGO_PRIMARY_PACKAGE` and the two paths of its manifest as placeholders. Until 0.1.23 a crate read `PATH`, `HOME`, `TMPDIR` and the
   paths cargo and Rusterpret set, with `option_env!`. The price: a crate that includes a file by
   `concat!(env!("CARGO_MANIFEST_DIR"), "/…")` does not compile while the interface is on, and the
   page answers 500; without the interface it runs as with `cargo run`,
@@ -1372,8 +1372,8 @@ it to read what you never showed it. So while the interface is on, with `--api` 
   and through `/proc` also the command line of the compiler and the environment of the server,
   with its secrets and the token of the interface. What it includes is a value of the program and
   reaches whoever asks the page. A program behind the interface cannot bring a crate into your
-  source by a way that is known; but whoever gives the interface to a program he does not trust,
-  trusts every crate in that source,
+  source by a way that is known; but giving the interface to a program you do not trust means
+  trusting every crate in that source,
 - **the path of the served folder is not hidden.** A program behind the interface knows where the
   folder lies: `env!("CARGO_MANIFEST_DIR")` of the page, `std::env::current_dir()`,
   `std::fs::canonicalize` and `std::path::absolute` give its absolute path, and so does a message
@@ -1677,7 +1677,8 @@ English.
 - While the interface is on, a crate that includes a file by the path of its manifest,
   `include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/data.txt"))`, does not compile, because the
   crate gets a placeholder for that path. A crate that asks `option_env!` for `HOME`, `PATH`,
-  `TMPDIR` or `CARGO_HOME` is compiled again at every preparation of the dependencies there. A
+  `TMPDIR` or `CARGO_HOME` is compiled again at every preparation of the dependencies there, and
+  so is every crate that depends on it. A
   toolchain or a cargo home that lies inside the served folder was not tried with the interface.
   And a program behind the interface knows the path of the served folder and can confirm a guessed
   path of a crate it uses or of the toolchain, see

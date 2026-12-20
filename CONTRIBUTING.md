@@ -3185,7 +3185,10 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
     in the README. To close it, the folder would need a root of its own inside the machine, a
     name that stands for it in every call of the system and at compile time.
   - A crate that asks `option_env!` for a variable cargo itself has (`HOME`, `PATH`, `TMPDIR`,
-    `CARGO_HOME`) is compiled again at every preparation behind the interface: dep-info notes
+    `CARGO_HOME`) is compiled again at every preparation behind the interface, and with it every
+    crate that depends on it (the independent review: 200 ms instead of 140 ms with tiny crates,
+    three of three; set for 0.1.25, with a test that an unchanged crate is not compiled again):
+    dep-info notes
     "not set", and cargo, which has the variable, takes the crate for stale. With three small
     crates a preparation takes 139 to 150 ms either way (`research/2026-12-20-0.1.24/recompiled.txt`);
     a large crate costs its check each time. To lift it, the wrapper would have to take the

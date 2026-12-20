@@ -1160,10 +1160,11 @@ başlığı ve gövdesi söyler. Tür, kaynaktaki niyeti değil, standart kütü
 eksik bir anahtarla `map[key]`, kütüphane orada `expect` çağırdığı için `expect_none` olur. Arayüz
 açıkken, bir çalışma zamanı hatasının gövdesi, `printed` ve günlük, sunulan klasörün dışındaki bir
 dosyayı 0.1.23'ten beri aynı yer tutucularla adlandırır; daha önce cargo home içindeki bir crate'in
-tüm yolunu adlandırıyorlardı. Değiştirme, yolu bu metinlerde cargo'nun ve derleyicinin yazdığı
-biçimde durduğu yerde yakalar. Yolu bir programdan uzak tutmaz: arayüzün arkasındaki bir sayfa onu
-hâlâ okuyabilir, yakaladığı bir paniğin yeri olarak ya da bir crate'in `file!()` değeri olarak, ve
-döndürdüğü değerde ya da başka bir biçimde dışarı verebilir. Bu açıktır. Kendisi reddedilen bir
+tüm yolunu adlandırıyorlardı. 0.1.24'ten beri yer tutucuyu programın kendisi taşır: bir sayfanın
+yakaladığı bir paniğin yeri, bir crate'in `file!()` değeri ve manifestinin klasörü, bir sayfa onları
+hangi biçimde dışarı verirse versin, daha değer olarak `<cargo-home>/…`, `<toolchain>/…` ya da
+`<outside>/…` olur ve derleyicinin bir tanılamasının metni de onları böyle adlandırır; bkz.
+[Arayüz açıkken bir sayfa neleri okuyabilir](#arayüz-açıkken-bir-sayfa-neleri-okuyabilir). Kendisi reddedilen bir
 işlem, örneğin klasörün dışındaki bir yol için `read`, eskisi gibi kendi HTTP durum koduyla ve
 `kind` ile `message` içeren bir `error` nesnesiyle yanıt verir: bu, işlemin yanıtıdır, bir sonucun
 üyesi değildir.
@@ -1386,6 +1387,38 @@ göstermediğin şeyleri okumak için kullanabilir. Bu yüzden arayüz açıkken
   gibi noktayla başlayan adlara rastlar ve yanıtı bir programa `.env` gibi bir dosyanın orada olup
   olmadığını söylerdi. Arayüzle de arayüz olmadan da çalışan `members = ["crates/[a-z]*"]` yaz ya da
   üyeleri tek tek adlandır; bkz. [Kendi kütüphanelerin](#kendi-kütüphanelerin).
+- 0.1.24'ten beri bir program kendi değerlerinden sunulan klasörün dışında hiçbir yer öğrenmez.
+  Standart kütüphanenin içindeki bir paniğin yeri `<toolchain>/lib/rustlib/src/rust/library/…` olur
+  ve bir crate, `file!()`, içindeki bir paniğin her yeri ve `env!("CARGO_MANIFEST_DIR")` cargo
+  home'un altındaki bir crate için `<cargo-home>/` ile başlayacak, başka bir yerdeki bir kaynağın
+  crate'i için `<outside>/` ve klasörünün adı olacak biçimde derlenir. Yanıt, cargo home nerede
+  olursa olsun aynı baytlardır. Bir tanılamanın metni bu yerleri, daha önce alıntıladığı kaynak
+  satırlarıyla birlikte, aynı yer tutucularla adlandırır; 0.1.16 ile 0.1.23 arasında bu metin
+  toolchain'in ve cargo home'un yolunu taşıyordu, yanındaki veri ise yer tutucuları,
+- 0.1.24'ten beri bir crate'in kodundaki `option_env!` ve `env!` sunucunun değişkenlerinden
+  hiçbirini bulmaz: bir crate'in derleyicisi ortamdan `CARGO_PKG_…`, `CARGO_CRATE_NAME`,
+  `CARGO_PRIMARY_PACKAGE` ve manifestinin iki yolunu yer tutucu olarak alır. 0.1.23'e kadar bir
+  crate `option_env!` ile `PATH`, `HOME`, `TMPDIR` ve cargo'nun ile Rusterpret'in ayarladığı
+  yolları okuyordu. Bedeli: bir dosyayı `concat!(env!("CARGO_MANIFEST_DIR"), "/…")` ile içine alan
+  bir crate arayüz açıkken derlenmez ve sayfa 500 yanıtını verir; arayüz olmadan `cargo run` ile
+  olduğu gibi çalışır,
+- **bir crate'e güvenilir.** Arayüz açıkken kapalı tutulan, sayfa ve projenin yerel
+  kütüphaneleridir. Cargo home'undan ya da yapılandırdığın bir kaynaktan gelen bir crate gerçek
+  derleyici tarafından senin haklarınla derlenir ve derlenirken okuyabildiğin her dosyayı mutlak bir
+  yolla ya da `..` ile içine alabilir: cargo home içindeki bir kimlik bilgileri dosyasını, `/proc`
+  üzerinden de derleyicinin komut satırını ve sunucunun ortamını, sırlarıyla ve arayüzün token'ıyla
+  birlikte. İçine aldığı şey programın bir değeridir ve sayfayı soran herkese ulaşır. Arayüzün
+  arkasındaki bir program bilinen bir yolla kaynağına bir crate getiremez; ama arayüzü güvenmediği
+  bir programa veren, o kaynaktaki her crate'e güvenir,
+- **sunulan klasörün yolu gizlenmez.** Arayüzün arkasındaki bir program klasörün nerede olduğunu
+  bilir: sayfanın `env!("CARGO_MANIFEST_DIR")` değeri, `std::env::current_dir()`,
+  `std::fs::canonicalize` ve `std::path::absolute` onun mutlak yolunu verir, proje hakkındaki bir
+  mesaj da öyle,
+- **tahmin edilen bir yol doğrulanabilir.** Derleyici bir projenin kullandığı crate'lerin
+  klasörlerini ve standart kütüphanenin kaynaklarını gerçek yollarıyla da okuyabilir. Bu yüzden
+  orada bir dosyayı tahmin ettiği mutlak bir yolla içine alan bir sayfa, tahmin doğruysa derlenir,
+  yanlışsa derlenmez; bir program bir yolun parçalarını, örneğin bir kullanıcının adını, bu yolla
+  deneyebilir. Bu klasörlerin dışındaki hiçbir içeriğe ulaşmaz. Bu açıktır.
 
 Arayüz olmadan hiçbir şey değişmez: `rusterpret serve`, yazdığını ona verdiğin dosyalar ve ortamla
 derler; çalışan bir sayfa da klasörün altındaki her dosyaya, adı nokta ile başlayanlara da ulaşır.
@@ -1676,6 +1709,17 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
 
 ## 0.1.23 sürümünün bilinen sınırları
 
+- Arayüz açıkken sayfa ve yerel kütüphaneler kapalı tutulur, bir crate tutulmaz: gerçek derleyici
+  onu senin haklarınla derler ve okuyabildiğin her dosyayı, `/proc` üzerinden sunucunun ortamını da,
+  içine alabilir.
+- Arayüz açıkken, bir dosyayı manifestinin yoluyla içine alan bir crate,
+  `include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/data.txt"))`, derlenmez, çünkü crate o yol
+  için bir yer tutucu alır. `option_env!` ile `HOME`, `PATH`, `TMPDIR` ya da `CARGO_HOME` soran
+  bir crate orada bağımlılıkların her hazırlanışında yeniden derlenir. Sunulan klasörün içinde
+  duran bir toolchain ya da cargo home arayüzle denenmedi. Ve arayüzün arkasındaki bir program
+  sunulan klasörün yolunu bilir ve kullandığı bir crate'in ya da toolchain'in tahmin ettiği bir
+  yolunu doğrulayabilir, bkz.
+  [Arayüz açıkken bir sayfa neleri okuyabilir](#arayüz-açıkken-bir-sayfa-neleri-okuyabilir).
 - Sayfa başına iki giriş noktası: `GET` için `run`, bir form için `post`. Bir sayfa durum kodunu ve
   bir `Location` başlığını seçer; başka başlıkları ve çerezleri seçemez. Bir form, dosyalar olmadan,
   en fazla 64 KiB'lık `application/x-www-form-urlencoded` olarak okunur.

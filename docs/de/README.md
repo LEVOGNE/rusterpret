@@ -1198,14 +1198,15 @@ sagen es. Die Art folgt dem Weg, den die Standardbibliothek genommen hat, nicht 
 Quelltext: `map[key]` mit einem fehlenden Schlüssel ist `expect_none`, weil die Bibliothek dort
 `expect` aufruft. Solange die Schnittstelle eingeschaltet ist, nennen der Body eines
 Laufzeitfehlers, `printed` und das Log eine Datei außerhalb des bedienten Ordners mit denselben
-Platzhaltern, seit 0.1.23; davor nannten sie den ganzen Pfad eines Crates im Cargo-Home. Die
-Ersetzung trifft den Pfad, wo er in diesen Texten so steht, wie cargo und der Compiler ihn
-schreiben. Sie hält den Pfad nicht von einem Programm fern: Eine Seite hinter der Schnittstelle kann
-ihn weiterhin lesen, als Ort eines Panics, den sie gefangen hat, oder als `file!()` eines Crates,
-und ihn in dem Wert, den sie zurückgibt, oder in anderer Form ausgeben. Das ist offen. Eine
-Operation, die selbst abgelehnt wird, etwa `read` für einen Pfad außerhalb des Ordners, antwortet
-wie bisher mit einem eigenen HTTP-Status und einem Objekt `error` aus `kind` und `message`: Das ist
-die Antwort der Operation und kein Glied eines Ergebnisses.
+Platzhaltern, seit 0.1.23; davor nannten sie den ganzen Pfad eines Crates im Cargo-Home. Seit
+0.1.24 hält das Programm selbst den Platzhalter: Der Ort eines Panics, den eine Seite gefangen hat,
+`file!()` eines Crates und der Ordner seines Manifests sind schon als Werte `<cargo-home>/…`,
+`<toolchain>/…` oder `<outside>/…`, in welcher Form eine Seite sie auch ausgibt, und der Text einer
+Diagnose des Compilers nennt sie ebenso; siehe
+[Was eine Seite lesen kann, solange die Schnittstelle eingeschaltet ist](#was-eine-seite-lesen-kann-solange-die-schnittstelle-eingeschaltet-ist).
+Eine Operation, die selbst abgelehnt wird, etwa `read` für einen Pfad außerhalb des Ordners,
+antwortet wie bisher mit einem eigenen HTTP-Status und einem Objekt `error` aus `kind` und
+`message`: Das ist die Antwort der Operation und kein Glied eines Ergebnisses.
 
 Die Anweisungen des MCP-Servers, der Prompt `new-page` und die Beschreibungen von `describe` und
 `run` sagen, welche Typen die Parameter von `pub fn run` und `pub fn post` haben dürfen, mit den
@@ -1434,6 +1435,43 @@ Schnittstelle eingeschaltet ist, mit `--api` oder mit `rusterpret mcp`, gilt des
   in cargo, und seine Antwort verriete einem Programm, ob eine Datei wie `.env` da ist. Schreib
   `members = ["crates/[a-z]*"]`, das mit und ohne die Schnittstelle läuft, oder nenne die Mitglieder
   einzeln; siehe [Eigene Bibliotheken](#eigene-bibliotheken).
+- Seit 0.1.24 erfährt ein Programm aus seinen eigenen Werten keinen Ort außerhalb des
+  ausgelieferten Ordners. Der Ort eines Panics innerhalb der Standardbibliothek ist
+  `<toolchain>/lib/rustlib/src/rust/library/…`, und ein Crate wird so kompiliert, dass `file!()`,
+  jeder Ort eines Panics darin und `env!("CARGO_MANIFEST_DIR")` mit `<cargo-home>/` beginnen, für
+  ein Crate unterhalb des Cargo-Home, und für ein Crate einer Quelle anderswo `<outside>/` und der
+  Name seines Ordners sind. Die Antwort sind dieselben Bytes, wo auch immer das Cargo-Home liegt.
+  Der Text einer Diagnose nennt diese Orte mit denselben Platzhaltern, mit den Zeilen Quelltext, die
+  er schon zitierte; in 0.1.16 bis 0.1.23 enthielt dieser Text den Pfad der Toolchain und des
+  Cargo-Home, während die Daten daneben die Platzhalter enthielten.
+- Seit 0.1.24 finden `option_env!` und `env!` im Code eines Crates keine der Variablen des Servers:
+  Von der Umgebung bekommt der Compiler eines Crates `CARGO_PKG_…`, `CARGO_CRATE_NAME`,
+  `CARGO_PRIMARY_PACKAGE` und die beiden Pfade seines Manifests als Platzhalter. Bis 0.1.23 las ein
+  Crate `PATH`, `HOME`, `TMPDIR` und die Pfade, die cargo und Rusterpret setzen, mit
+  `option_env!`. Der Preis: Ein Crate, das eine Datei über
+  `concat!(env!("CARGO_MANIFEST_DIR"), "/…")` einbindet, kompiliert nicht, solange die
+  Schnittstelle eingeschaltet ist, und die Seite antwortet mit 500; ohne die Schnittstelle läuft es
+  wie mit `cargo run`.
+- **Einem Crate wird vertraut.** Abgeschlossen ist, solange die Schnittstelle eingeschaltet ist, die
+  Seite mit den lokalen Bibliotheken des Projekts. Ein Crate aus deinem Cargo-Home oder aus einer
+  Quelle, die du konfiguriert hast, wird vom echten Compiler mit deinen Rechten kompiliert, und
+  während es kompiliert wird, kann es jede Datei einbinden, die du lesen kannst, über einen
+  absoluten Pfad oder mit `..`: eine Datei mit Zugangsdaten im Cargo-Home, und über `/proc` auch die
+  Befehlszeile des Compilers und die Umgebung des Servers, mit ihren Geheimnissen und dem Token der
+  Schnittstelle. Was es einbindet, ist ein Wert des Programms und erreicht jeden, der die Seite
+  abfragt. Ein Programm hinter der Schnittstelle kann auf keinem bekannten Weg ein Crate in deine
+  Quelle bringen; aber wer die Schnittstelle einem Programm gibt, dem er nicht vertraut, vertraut
+  jedem Crate in dieser Quelle.
+- **Der Pfad des ausgelieferten Ordners ist nicht verborgen.** Ein Programm hinter der Schnittstelle
+  weiß, wo der Ordner liegt: `env!("CARGO_MANIFEST_DIR")` der Seite, `std::env::current_dir()`,
+  `std::fs::canonicalize` und `std::path::absolute` geben seinen absoluten Pfad, und ebenso eine
+  Meldung über das Projekt.
+- **Ein geratener Pfad lässt sich bestätigen.** Der Compiler darf die Ordner der Crates, die ein
+  Projekt nutzt, und die Quellen der Standardbibliothek lesen, auch über ihren echten Pfad. Eine
+  Seite, die dort eine Datei über einen absoluten Pfad einbindet, den sie geraten hat, kompiliert
+  also, wenn die Vermutung stimmt, und nicht, wenn sie falsch ist, und ein Programm kann auf diese
+  Weise Teile eines Pfads ausprobieren, etwa den Namen eines Nutzers. Es erreicht keinen Inhalt
+  außerhalb dieser Ordner. Das ist offen.
 
 Ohne die Schnittstelle ändert sich nichts: `rusterpret serve` kompiliert, was du geschrieben hast, mit
 den Dateien und der Umgebung, die du ihm gegeben hast, und eine laufende Seite erreicht jede Datei
@@ -1733,6 +1771,19 @@ Compilers sind englisch.
 
 ## Bekannte Grenzen von 0.1.23
 
+- Solange die Schnittstelle eingeschaltet ist, sind die Seite und die lokalen Bibliotheken
+  abgeschlossen, ein Crate nicht: Der echte Compiler kompiliert es mit deinen Rechten, und es kann
+  jede Datei einbinden, die du lesen kannst, über `/proc` auch die Umgebung des Servers.
+- Solange die Schnittstelle eingeschaltet ist, kompiliert ein Crate nicht, das eine Datei über den
+  Pfad seines Manifests einbindet,
+  `include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/data.txt"))`, weil das Crate für diesen Pfad
+  einen Platzhalter bekommt. Ein Crate, das `option_env!` nach `HOME`, `PATH`, `TMPDIR` oder
+  `CARGO_HOME` fragt, wird dort bei jeder Vorbereitung der Abhängigkeiten neu kompiliert. Eine
+  Toolchain oder ein Cargo-Home, das im ausgelieferten Ordner liegt, wurde mit der Schnittstelle
+  nicht ausprobiert. Und ein Programm hinter der Schnittstelle kennt den Pfad des ausgelieferten
+  Ordners und kann einen geratenen Pfad eines Crates, das es nutzt, oder der Toolchain bestätigen,
+  siehe
+  [Was eine Seite lesen kann, solange die Schnittstelle eingeschaltet ist](#was-eine-seite-lesen-kann-solange-die-schnittstelle-eingeschaltet-ist).
 - Zwei Einstiegspunkte pro Seite, `run` für `GET` und `post` für ein Formular. Eine Seite wählt ihren
   Status und eine `Location`, aber keine anderen Header und keine Cookies. Ein Formular wird als
   `application/x-www-form-urlencoded` von höchstens 64 KiB gelesen, ohne Dateien.

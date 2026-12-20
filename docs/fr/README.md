@@ -1192,10 +1192,11 @@ la bibliothèque standard a pris, non l'intention du code source : `map[key]` av
 est `expect_none`, parce que la bibliothèque y appelle `expect`. Tant que l'interface est activée,
 le corps d'une erreur à l'exécution, `printed` et le journal nomment un fichier hors du dossier
 servi par les mêmes substituts, depuis la 0.1.23 ; avant, ils nommaient le chemin entier d'un crate
-dans le cargo home. Le remplacement atteint le chemin là où il se trouve dans ces textes tel que
-cargo et le compilateur l'écrivent. Il n'écarte pas le chemin d'un programme : une page derrière
-l'interface peut toujours le lire, comme lieu d'une panique qu'elle a attrapée ou comme `file!()`
-d'un crate, et le donner dans la valeur qu'elle renvoie ou sous une autre forme. Cela reste ouvert.
+dans le cargo home. Depuis la 0.1.24 le programme lui-même porte le substitut : le lieu d'une
+panique qu'une page a attrapée, `file!()` d'un crate et le dossier de son manifeste sont
+`<cargo-home>/…`, `<toolchain>/…` ou `<outside>/…` déjà comme valeurs, sous quelque forme qu'une
+page les donne, et le texte d'un diagnostic du compilateur les nomme ainsi lui aussi ; voir
+[Ce qu'une page peut lire tant que l'interface est active](#ce-quune-page-peut-lire-tant-que-linterface-est-active).
 Une opération qui est refusée elle-même, comme `read` d'un chemin hors du dossier, répond comme
 avant avec un statut HTTP propre et un objet `error` fait de `kind` et `message` : c'est la réponse
 de l'opération et non un membre d'un résultat.
@@ -1425,6 +1426,41 @@ que vous ne lui avez jamais montré. Donc, tant que l'interface est active, avec
   un programme si un fichier comme `.env` est là. Écrivez `members = ["crates/[a-z]*"]`, qui tourne
   avec et sans l'interface, ou nommez les membres un par un ; voir [Vos propres
   bibliothèques](#vos-propres-bibliothèques).
+- depuis la 0.1.24 un programme n'apprend par ses propres valeurs aucun lieu hors du dossier servi.
+  Le lieu d'une panique à l'intérieur de la bibliothèque standard est
+  `<toolchain>/lib/rustlib/src/rust/library/…`, et un crate est compilé de sorte que `file!()`,
+  chaque lieu d'une panique en lui et `env!("CARGO_MANIFEST_DIR")` commencent par `<cargo-home>/`
+  pour un crate sous le cargo home et soient `<outside>/` et le nom de son dossier pour un crate
+  d'une source ailleurs. La réponse est les mêmes octets où que se trouve le cargo home. Le texte
+  d'un diagnostic nomme ces lieux par les mêmes substituts, avec les lignes de code source qu'il
+  citait avant ; de la 0.1.16 à la 0.1.23 ce texte contenait le chemin de la toolchain et du cargo
+  home, tandis que les données à côté portaient les substituts,
+- depuis la 0.1.24 `option_env!` et `env!` dans le code d'un crate ne trouvent aucune des variables
+  du serveur : de l'environnement, le compilateur d'un crate reçoit `CARGO_PKG_…`,
+  `CARGO_CRATE_NAME`, `CARGO_PRIMARY_PACKAGE` et les deux chemins de son manifeste comme
+  substituts. Jusqu'à la 0.1.23 un crate lisait `PATH`, `HOME`, `TMPDIR` et les chemins que cargo
+  et Rusterpret fixent, avec `option_env!`. Le prix : un crate qui inclut un fichier par
+  `concat!(env!("CARGO_MANIFEST_DIR"), "/…")` ne compile pas tant que l'interface est active, et
+  la page répond 500 ; sans l'interface il tourne comme avec `cargo run`,
+- **un crate est de confiance.** Ce qui est enclos tant que l'interface est active, c'est la page
+  et les bibliothèques locales du projet. Un crate de votre cargo home ou d'une source que vous
+  avez configurée est compilé par le vrai compilateur avec vos droits, et pendant sa compilation il
+  peut inclure tout fichier que vous pouvez lire, par un chemin absolu ou avec `..` : un fichier
+  d'identifiants dans le cargo home, et par `/proc` aussi la ligne de commande du compilateur et
+  l'environnement du serveur, avec ses secrets et le jeton de l'interface. Ce qu'il inclut est une
+  valeur du programme et atteint quiconque interroge la page. Un programme derrière l'interface ne
+  peut amener un crate dans votre source par aucune voie connue ; mais qui donne l'interface à un
+  programme auquel il ne fait pas confiance fait confiance à chaque crate de cette source,
+- **le chemin du dossier servi n'est pas caché.** Un programme derrière l'interface sait où se
+  trouve le dossier : `env!("CARGO_MANIFEST_DIR")` de la page, `std::env::current_dir()`,
+  `std::fs::canonicalize` et `std::path::absolute` donnent son chemin absolu, et de même un
+  message sur le projet,
+- **un chemin deviné peut être confirmé.** Le compilateur peut lire les dossiers des crates qu'un
+  projet utilise et les sources de la bibliothèque standard, aussi par leur vrai chemin. Ainsi une
+  page qui inclut un fichier de là par un chemin absolu qu'elle a deviné compile quand la
+  supposition est juste et non quand elle est fausse, et un programme peut essayer de cette façon
+  des parties d'un chemin, comme le nom d'un utilisateur. Elle n'atteint aucun contenu hors de ces
+  dossiers. Cela reste ouvert.
 
 Sans l'interface, rien ne change : `rusterpret serve` compile ce que vous avez écrit, avec les
 fichiers et l'environnement que vous lui avez donnés, et une page en cours d'exécution atteint tout
@@ -1723,6 +1759,17 @@ compilateur sont en anglais.
 
 ## Limites connues de la 0.1.23
 
+- Tant que l'interface est active, la page et les bibliothèques locales sont encloses, un crate ne
+  l'est pas : le vrai compilateur le compile avec vos droits, et il peut inclure tout fichier que
+  vous pouvez lire, aussi l'environnement du serveur par `/proc`.
+- Tant que l'interface est active, un crate qui inclut un fichier par le chemin de son manifeste,
+  `include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/data.txt"))`, ne compile pas, parce que le
+  crate reçoit un substitut pour ce chemin. Un crate qui demande `HOME`, `PATH`, `TMPDIR` ou
+  `CARGO_HOME` à `option_env!` y est compilé de nouveau à chaque préparation des dépendances. Une
+  toolchain ou un cargo home qui se trouve à l'intérieur du dossier servi n'a pas été essayé avec
+  l'interface. Et un programme derrière l'interface connaît le chemin du dossier servi et peut
+  confirmer un chemin deviné d'un crate qu'il utilise ou de la toolchain, voir
+  [Ce qu'une page peut lire tant que l'interface est active](#ce-quune-page-peut-lire-tant-que-linterface-est-active).
 - Deux points d'entrée par page, `run` pour `GET` et `post` pour un formulaire. Une page choisit son
   statut et un `Location`, pas d'autres en-têtes ni de cookies. Un formulaire est lu comme
   `application/x-www-form-urlencoded` de 64 KiB au plus, sans fichiers.
