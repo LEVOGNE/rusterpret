@@ -1635,7 +1635,7 @@ trabajos, así que cada `serve` y cada `mcp` con puerto se ejecutaron allí con 
 | Comando | Resultado |
 | --- | --- |
 | `rustup toolchain install` en la copia de trabajo | instala `nightly-2026-11-14` con los componentes de `rust-toolchain.toml` |
-| `cargo build --release` | 11.59 s desde un directorio target limpio con una carga de 0.9, medido para la 0.1.17 y no de nuevo desde entonces; binario de 2,528,600 bytes con el código final de la 0.1.23 |
+| `cargo build --release` | 11.59 s desde un directorio target limpio con una carga de 0.9, medido para la 0.1.17 y no de nuevo desde entonces; binario de 2,592,016 bytes con el código final de la 0.1.24 |
 | `cargo run --release -- serve ./examples/calculator.rs` | sirve en `127.0.0.1` y responde `16` |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | lo mismo, sin cargo |
 | `cargo install --path . --root <directory>` y después `rusterpret serve ./examples/calculator.rs` | el comando instalado sirve en `127.0.0.1` y responde `16` |
@@ -1695,7 +1695,7 @@ trabajos, así que cada `serve` y cada `mcp` con puerto se ejecutaron allí con 
 | una sesión en una máquina virtual (`--machine`, `--kernel`, `--image`) | no se ejecutó. La máquina de pruebas con Linux no tiene acceso a `/dev/kvm`. Una prueba inicia el playground con un sustituto de Firecracker y comprueba el plan de la máquina y el camino a su socket |
 | `cargo test` | 365 pruebas superadas, 7 ignoradas: el benchmark, la ejecución de resistencia, las cuatro pruebas del arranque en frío y un ayudante que las pruebas arrancan como proceso propio |
 | `RUSTERPRET_TARGET=aarch64-apple-darwin cargo test`, que ejecuta todas las pruebas con la biblioteca estándar de macOS con Apple Silicon, interpretada en Linux | todas las pruebas superadas salvo dos, que se omiten a propósito: una compara código vectorial de x86_64, y otra compara los argumentos de una biblioteca local con `cargo check -v` para ese destino, para el que la toolchain del anfitrión no tiene biblioteca estándar |
-| `uv run --no-project measure.py <results> <program of 0.1.22> <port> benchmarks pause pages interface playground crates install`, que ejecuta `cargo test --release --test acceptance benchmark -- --ignored --nocapture` seis veces y una instalación nueva tres veces | las mediciones de `BENCHMARKS.md` |
+| `uv run --no-project measure.py <results> <program of 0.1.23> <port> benchmarks pause pages interface playground crates install`, que ejecuta `cargo test --release --test acceptance benchmark -- --ignored --nocapture` seis veces y una instalación nueva tres veces | las mediciones de `BENCHMARKS.md` |
 | `RUSTERPRET_REFERENCE=<folder with the TypeScript SDK for MCP> uv run --no-project testctl.py full` | formato, lint, el paquete de fuzzing, pruebas, la comprobación con el cliente de referencia, ejecución aleatoria en profundidad, tres minutos de fuzzing para cada uno de los cuatro objetivos, el arranque en frío y empaquetado superados |
 
 El instalador de una línea y la instalación desde crates.io solo se pueden ejecutar cuando una versión

@@ -1609,7 +1609,7 @@ verilen her `mcp` orada başka bir portla çalıştı ve her `curl` o porta iste
 | Komut | Sonuç |
 | --- | --- |
 | çalışma kopyasında `rustup toolchain install` | `nightly-2026-11-14` toolchain'ini `rust-toolchain.toml` dosyasındaki bileşenlerle kurar |
-| `cargo build --release` | temiz bir target dizininden 0.9 yükte 11.59 s, 0.1.17 için ölçüldü ve o zamandan beri yeniden ölçülmedi; 0.1.23'un son koduyla 2,528,600 baytlık çalıştırılabilir dosya |
+| `cargo build --release` | temiz bir target dizininden 0.9 yükte 11.59 s, 0.1.17 için ölçüldü ve o zamandan beri yeniden ölçülmedi; 0.1.24'un son koduyla 2,592,016 baytlık çalıştırılabilir dosya |
 | `cargo run --release -- serve ./examples/calculator.rs` | `127.0.0.1` üzerinde hizmet verir ve `16` yanıtını verir |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | aynısı, cargo olmadan |
 | `cargo install --path . --root <directory>`, ardından `rusterpret serve ./examples/calculator.rs` | kurulan komut `127.0.0.1` üzerinde hizmet verir ve `16` yanıtını verir |
@@ -1669,7 +1669,7 @@ verilen her `mcp` orada başka bir portla çalıştı ve her `curl` o porta iste
 | bir sanal makinede bir oturum (`--machine`, `--kernel`, `--image`) | çalıştırılmadı. Linux test makinesinin `/dev/kvm` erişimi yok. Bir test, playground'u Firecracker'ın yerine geçen bir nesneyle başlatır ve makinenin planını ve soketine giden yolu denetler |
 | `cargo test` | 365 test geçti, 7'si yok sayıldı: benchmark, dayanıklılık çalıştırması, soğuk başlatmanın dört testi ve testlerin kendi süreci olarak başlattığı bir yardımcı |
 | `RUSTERPRET_TARGET=aarch64-apple-darwin cargo test`; bu, her testi Apple Silicon üzerindeki macOS'in standart kütüphanesiyle, Linux'ta yorumlanarak çalıştırır | bilerek dışarıda bırakılan iki test dışında her test geçti: biri x86_64 vektör kodunu karşılaştırır, diğeri yerel bir kütüphanenin argümanlarını o hedef için `cargo check -v` ile karşılaştırır ve ana makinenin toolchain'inde o hedefin standart kütüphanesi yoktur |
-| `uv run --no-project measure.py <results> <program of 0.1.22> <port> benchmarks pause pages interface playground crates install`; bu, `cargo test --release --test acceptance benchmark -- --ignored --nocapture` komutunu altı kez ve sıfırdan bir kurulumu üç kez çalıştırır | `BENCHMARKS.md` dosyasındaki ölçümler |
+| `uv run --no-project measure.py <results> <program of 0.1.23> <port> benchmarks pause pages interface playground crates install`; bu, `cargo test --release --test acceptance benchmark -- --ignored --nocapture` komutunu altı kez ve sıfırdan bir kurulumu üç kez çalıştırır | `BENCHMARKS.md` dosyasındaki ölçümler |
 | `RUSTERPRET_REFERENCE=<folder with the TypeScript SDK for MCP> uv run --no-project testctl.py full` | biçimlendirme, lint, fuzz paketi, testler, referans istemciyle yapılan denetim, derin rastgele çalıştırma, dört hedefin her biri için üç dakikalık fuzzing, soğuk başlatma ve paketleme geçti |
 
 Tek satırlık kurulum betiği ve crates.io'dan kurulum, ancak bir sürüm herkese açık olduğunda

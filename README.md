@@ -177,7 +177,13 @@ message and the place of native Rust, the abort with the place of its call, whic
 not print. Of the 372 tests of the tag, run there without a target named, 290 passed in full, 2
 passed without the part that reads `/proc` or the peak of memory, 8 reported ok without having run
 because `mkfifo` was replaced, none failed, 25 were ignored and 47 left out by the rules of the
-machine of the check. 0.0.1 was tested on macOS on Apple Silicon. Windows is not supported yet.
+machine of the check. Before its publication, the code of 0.1.24 ran there: behind the interface
+a crate was compiled by a compiler with an emptied environment and answered as natively, and a
+panic inside a crate named `<cargo-home>/vendor/…` in the answer, in the data and in the log, with
+the cargo home spelled in two ways. Of its 381 tests 290 passed in full, 1 passed without the peak
+of memory, 8 reported ok without having run because `mkfifo` was replaced, none failed, 25 were
+ignored and 57 left out by the rules of the machine of the check, among them eight of the ten new
+tests of the places. 0.0.1 was tested on macOS on Apple Silicon. Windows is not supported yet.
 
 ## Your first page
 
@@ -1576,7 +1582,7 @@ every `mcp` with a port ran there with another port, and every `curl` asked that
 | Command | Result |
 | --- | --- |
 | `rustup toolchain install` in the checkout | installs `nightly-2026-11-14` with the components from `rust-toolchain.toml` |
-| `cargo build --release` | 11.59 s from a clean target directory at a load of 0.9, measured for 0.1.17 and not again since; binary of 2,528,600 bytes on the final code of 0.1.23 |
+| `cargo build --release` | 11.59 s from a clean target directory at a load of 0.9, measured for 0.1.17 and not again since; binary of 2,592,016 bytes on the final code of 0.1.24 |
 | `cargo run --release -- serve ./examples/calculator.rs` | serves on `127.0.0.1` and answers `16` |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | same, without cargo |
 | `cargo install --path . --root <directory>`, then `rusterpret serve ./examples/calculator.rs` | installed command serves on `127.0.0.1` and answers `16` |
@@ -1636,7 +1642,7 @@ every `mcp` with a port ran there with another port, and every `curl` asked that
 | a session in a virtual machine (`--machine`, `--kernel`, `--image`) | not run. The Linux test machine has no access to `/dev/kvm`. A test starts the playground with a stand-in for Firecracker and checks the plan of the machine and the way to its socket |
 | `cargo test` | 365 tests passed, 7 ignored: the benchmark, the endurance run, the four tests of the cold start and a helper the tests start as a process of their own |
 | `RUSTERPRET_TARGET=aarch64-apple-darwin cargo test`, which runs every test with the standard library of macOS on Apple Silicon, interpreted on Linux | every test passed except two that are left out on purpose: one compares vector code of x86_64, and one compares the arguments of a local library with `cargo check -v` for that target, for which the toolchain of the host has no standard library |
-| `uv run --no-project measure.py <results> <program of 0.1.22> <port> benchmarks pause pages interface playground crates install`, which runs `cargo test --release --test acceptance benchmark -- --ignored --nocapture` six times and a fresh installation three times | the measurements in `BENCHMARKS.md` |
+| `uv run --no-project measure.py <results> <program of 0.1.23> <port> benchmarks pause pages interface playground crates install`, which runs `cargo test --release --test acceptance benchmark -- --ignored --nocapture` six times and a fresh installation three times | the measurements in `BENCHMARKS.md` |
 | `RUSTERPRET_REFERENCE=<folder with the TypeScript SDK for MCP> uv run --no-project testctl.py full` | format, lint, the fuzz package, tests, the check with the reference client, deep random run, three minutes of fuzzing for each of the four targets, the cold start and package passed |
 
 The one-line installer and the installation from crates.io can only be run once a version is public.
