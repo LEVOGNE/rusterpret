@@ -10396,6 +10396,8 @@ struct Snapshot {
     shipped: Vec<PathBuf>,
     veiled: Vec<(String, PathBuf)>,
     sources: Sources,
+    toolchain: Option<PathBuf>,
+    own: bool,
 }
 
 impl Snapshot {
@@ -10426,10 +10428,27 @@ impl Snapshot {
                 .collect(),
             veiled,
             sources,
+            toolchain: fs::canonicalize(Path::new(Library::TOOLCHAIN).join(Library::SOURCES)).ok(),
+            own: false,
         }
     }
 
+    fn fixed(&self, path: &Path, plain: &Path, text: bool) -> bool {
+        let library = self
+            .toolchain
+            .iter()
+            .any(|folder| plain.starts_with(folder));
+        let inside = self.within.iter().any(|folder| plain.starts_with(folder));
+        !self.own
+            && path.is_absolute()
+            && match text {
+                true => !library,
+                false => !inside,
+            }
+    }
+
     const UNREAD: &'static str = "the file cannot be read as source text";
+    const ABSOLUTE: &'static str = "the file is named by an absolute path, and while the interface for programs is on a page takes in a file of the served folder by a relative path and a file of a crate by its placeholder, such as <cargo-home>/…";
     const OUTSIDE: &'static str = "the file is not one the interface for programs can read, and while that interface is on a page is compiled from no other file";
 
     fn plain(path: &Path) -> io::Result<PathBuf> {
@@ -10449,6 +10468,7 @@ impl Snapshot {
     fn reached<T>(
         &self,
         path: &Path,
+        text: bool,
         bound: impl Fn(&Reach) -> Result<T, Mishap>,
         unbound: impl Fn(&Path) -> io::Result<T>,
     ) -> io::Result<(PathBuf, io::Result<T>)> {
@@ -10457,8 +10477,17 @@ impl Snapshot {
             let found = unbound(&real);
             return Ok((real, found));
         };
-        let real = self.unveiled(path).unwrap_or_else(|| self.root.join(path));
+        let named = self.unveiled(path);
+        let written = named.is_none();
+        let real = named.unwrap_or_else(|| self.root.join(path));
         let plain = Self::plain(&real)?;
+        if written && self.fixed(path, &plain, text) {
+            self.sources.refuse(path);
+            return Err(io::Error::new(
+                io::ErrorKind::PermissionDenied,
+                Self::ABSOLUTE,
+            ));
+        }
         if self.shipped(&plain) {
             let found = unbound(&plain);
             return Ok((plain, found));
@@ -10480,13 +10509,14 @@ impl Snapshot {
     }
 
     fn stated(error: &io::Error) -> String {
-        let refused = error.kind() == io::ErrorKind::PermissionDenied
-            && error
-                .get_ref()
-                .is_some_and(|inner| inner.to_string() == Self::OUTSIDE);
-        let reason = match refused {
-            true => String::from(Self::OUTSIDE),
-            false => format!("{}: {error}", Self::UNREAD),
+        let said = error
+            .get_ref()
+            .map(|inner| inner.to_string())
+            .filter(|_| error.kind() == io::ErrorKind::PermissionDenied)
+            .filter(|said| [Self::OUTSIDE, Self::ABSOLUTE].contains(&said.as_str()));
+        let reason = match said {
+            Some(said) => said,
+            None => format!("{}: {error}", Self::UNREAD),
         };
         format!(
             "compile_error! {{ {:?} }}\n",
@@ -10494,7 +10524,7 @@ impl Snapshot {
         )
     }
 
-    fn read(&self, path: &Path) -> io::Result<Vec<u8>> {
+    fn read(&self, path: &Path, text: bool) -> io::Result<Vec<u8>> {
         let options = Files::unfollowed(false);
         let opened = |reach: &Reach| {
             let mut opened = reach
@@ -10505,11 +10535,11 @@ impl Snapshot {
             opened.read_to_end(&mut bytes).map_err(Files::failed)?;
             Ok(bytes)
         };
-        let (real, found) = self.reached(path, opened, |real| fs::read(real))?;
+        let (real, found) = self.reached(path, text, opened, |real| fs::read(real))?;
         let mark = match &found {
             Ok(bytes) => Some(Sources::mark(bytes)),
             Err(_) => self
-                .exists(path)
+                .exists(path, text)
                 .filter(|(_, exists)| *exists)
                 .map(|_| Sources::PRESENT),
         };
@@ -10517,9 +10547,11 @@ impl Snapshot {
         found
     }
 
-    fn exists(&self, path: &Path) -> Option<(PathBuf, bool)> {
+    fn exists(&self, path: &Path, text: bool) -> Option<(PathBuf, bool)> {
         let present = |reach: &Reach| Ok(reach.folder.symlink_metadata(&reach.name).is_ok());
-        let (real, found) = self.reached(path, present, |real| Ok(real.exists())).ok()?;
+        let (real, found) = self
+            .reached(path, text, present, |real| Ok(real.exists()))
+            .ok()?;
         Some((real, found.unwrap_or(false)))
     }
 
@@ -10543,12 +10575,12 @@ impl FileLoader for Snapshot {
         if path == self.path {
             return true;
         }
-        let Some((real, exists)) = self.exists(path) else {
+        let Some((real, exists)) = self.exists(path, true) else {
             return false;
         };
         match exists {
             true => {
-                let _ = self.read(path);
+                let _ = self.read(path, true);
             }
             false => self.sources.note(&real, None),
         }
@@ -10560,7 +10592,7 @@ impl FileLoader for Snapshot {
             return Ok(self.source.clone());
         }
         let read = self
-            .read(path)
+            .read(path, true)
             .and_then(|bytes| String::from_utf8(bytes).map_err(io::Error::other));
         match (read, &self.within) {
             (Err(error), Some(_)) => Ok(Self::stated(&error)),
@@ -10569,7 +10601,7 @@ impl FileLoader for Snapshot {
     }
 
     fn read_binary_file(&self, path: &Path) -> io::Result<Arc<[u8]>> {
-        Ok(Arc::from(self.read(path)?))
+        Ok(Arc::from(self.read(path, false)?))
     }
 
     fn current_directory(&self) -> io::Result<PathBuf> {
@@ -12240,12 +12272,15 @@ impl Callbacks for Enclosed {
     }
 
     fn config(&mut self, config: &mut Config) {
-        config.file_loader = Some(Box::new(Snapshot::new(
-            (PathBuf::new(), String::new()),
-            (&self.root, &self.folder),
-            (std::slice::from_ref(&self.folder), &self.homes),
-            Sources::default(),
-        )));
+        config.file_loader = Some(Box::new(Snapshot {
+            own: true,
+            ..Snapshot::new(
+                (PathBuf::new(), String::new()),
+                (&self.root, &self.folder),
+                (std::slice::from_ref(&self.folder), &self.homes),
+                Sources::default(),
+            )
+        }));
     }
 }
 

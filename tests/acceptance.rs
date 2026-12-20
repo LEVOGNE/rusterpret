@@ -8465,7 +8465,10 @@ fn a_page_reads_nothing_outside_the_served_folder_while_the_interface_is_on() {
     ] {
         let (found, body) = evaluate(&text(&call));
         assert_eq!(found, status(500), "{call}: {body}");
-        assert!(body.contains(refused), "{call}: {body}");
+        assert!(
+            body.contains(refused) || body.contains("named by an absolute path"),
+            "{call}: {body}"
+        );
         assert!(!body.contains("secret"), "{call}: {body}");
     }
     for source in [stolen, dotted] {
@@ -8491,15 +8494,16 @@ fn a_page_reads_nothing_outside_the_served_folder_while_the_interface_is_on() {
     };
     let (found, body) = evaluate(&count("bin/rustc"));
     assert_eq!(found, status(500), "{body}");
-    assert!(body.contains(refused), "{body}");
+    assert!(body.contains("named by an absolute path"), "{body}");
     let library = "lib/rustlib/src/rust/library/core/src/lib.rs";
     let length = fs::metadata(format!("{toolchain}/{library}"))
         .expect("the sources of the standard library")
         .len();
-    assert_eq!(
-        evaluate(&count(library)),
-        (status(200), length.to_string()),
-        "diagnostics quote the sources of the standard library, so they stay readable"
+    let (found, body) = evaluate(&count(library));
+    assert_eq!(found, status(500), "{body}");
+    assert!(
+        body.contains("named by an absolute path") && !body.contains(&length.to_string()),
+        "a page takes in no file of the toolchain by its path: {body}"
     );
     let waiting = live.api(
         "write",
@@ -12303,6 +12307,20 @@ fn while_the_interface_is_on_a_diagnostic_shows_the_source_of_a_dependency() {
         Wire::quoted(&reaching.replace("PLACE", &source.display().to_string()))
     );
     api("write", &written);
+    let refused = api("describe", r#"{"page":"/"}"#);
+    assert_eq!(refused.get("state").text(), "diagnostic", "{refused:?}");
+    assert!(
+        refused
+            .get("report")
+            .text()
+            .contains("named by an absolute path"),
+        "by its real path a page takes in no source of a crate: {refused:?}"
+    );
+    let written = format!(
+        "{{\"file\":\"index.rs\",\"content\":{}}}",
+        Wire::quoted(&reaching.replace("PLACE", "<outside>/strsim-0.11.1/src/lib.rs"))
+    );
+    api("write", &written);
     let described = api("describe", r#"{"page":"/"}"#);
     assert_eq!(described.get("state").text(), "ready", "{described:?}");
     let diagnostics = described.get("diagnostics");
@@ -12314,9 +12332,15 @@ fn while_the_interface_is_on_a_diagnostic_shows_the_source_of_a_dependency() {
         .map(Parsed::text)
         .collect();
     assert!(files.len() > 20, "{files:?}");
-    assert!(files.iter().all(|file| *file == "<outside>"), "{files:?}");
+    assert!(
+        files.iter().all(|file| file.starts_with("<outside>")),
+        "{files:?}"
+    );
     let told = live.errors.shown();
-    assert!(told.contains(&source.display().to_string()), "{told}");
+    assert!(
+        told.contains("<outside>/strsim-0.11.1/src/lib.rs"),
+        "{told}"
+    );
     let mut strings = Vec::new();
     Warned::strings(diagnostics, &mut strings);
     for text in &strings {
@@ -21903,7 +21927,7 @@ fn the_warnings_of_a_local_library_that_is_taken_over_come_with_every_preparatio
 }
 
 #[test]
-fn a_local_library_that_includes_a_file_of_a_source_no_longer_in_the_plan_is_compiled_again_behind_the_interface()
+fn a_local_library_that_includes_a_file_of_a_crate_by_its_absolute_path_is_refused_behind_the_interface()
  {
     let shipped = Path::new(Project::CRATES)
         .join("rusterpret-test-shipped-0.1.0/src/part.rs")
@@ -21936,57 +21960,39 @@ fn a_local_library_that_includes_a_file_of_a_source_no_longer_in_the_plan_is_com
         ],
     );
     project.locked();
-    assert_eq!(project.native(), "200");
-    let live = project.serve(&["--api"], &Project::TOKEN);
-    let first = live.get("/");
-    assert_eq!(
-        (first.status, first.body.as_str()),
-        (200, "200"),
-        "{}",
-        live.told()
-    );
-    let copy = project.directory.join("vendored");
-    let original = Path::new(Project::CRATES).join("rusterpret-test-shipped-0.1.0");
-    for file in [
-        ".cargo-checksum.json",
-        "Cargo.toml",
-        "src/lib.rs",
-        "src/part.rs",
-    ] {
-        Live::put(
-            &copy.join("rusterpret-test-shipped-0.1.0").join(file),
-            &fs::read(original.join(file)).expect("a file of the test crate"),
-        );
-    }
-    Live::put(
-        &project.home.join("config.toml"),
-        format!(
-            "[source.crates-io]\nreplace-with = \"vendored\"\n\n[source.vendored]\ndirectory = {:?}\n",
-            copy.display().to_string()
-        )
-        .as_bytes(),
-    );
     assert_eq!(
         project.native(),
         "200",
         "natively an absolute path reaches any file"
     );
-    let after = live.get("/");
+    let live = project.serve(&["--api"], &Project::TOKEN);
+    let refused = live.get("/");
     assert_eq!(
-        (after.status, after.header("x-rusterpret-error")),
+        (refused.status, refused.header("x-rusterpret-error")),
         (500, "diagnostic"),
-        "the crate comes from the copy now, so the interface no longer shows the sources of the first folder\n{}\n{}",
-        after.body,
-        live.told()
+        "{}",
+        refused.body
     );
     assert!(
-        after
+        refused
             .body
             .contains("the local library mylib does not compile")
-            && after.body.contains("It was not shown")
-            && after.body.contains("rusterpret-test-shipped-0.1.0"),
+            && refused.body.contains("named by an absolute path")
+            && refused.body.contains("It was not shown"),
         "{}",
-        after.body
+        refused.body
+    );
+    fs::write(
+        project.site.join("mylib/src/lib.rs"),
+        "pub fn value() -> i32 {\n    include!(\"<outside>/rusterpret-test-shipped-0.1.0/src/part.rs\")\n}\n",
+    )
+    .expect("the library");
+    let named = live.get("/");
+    assert_eq!(
+        (named.status, named.body.as_str()),
+        (200, "200"),
+        "by its placeholder the file of the crate is taken in: {}",
+        named.body
     );
 }
 
@@ -29132,15 +29138,17 @@ fn behind_the_interface_a_placeholder_in_a_path_of_the_page_reaches_only_the_fol
         (200, format!("1 {own} {used}")),
         "the page reads a file of a crate it uses behind the placeholder, as it does by its path"
     );
-    assert_eq!(
-        asked(
-            &crates
-                .join("strsim-0.11.1/Cargo.toml")
-                .display()
-                .to_string(),
-            "../Cargo.toml"
-        ),
-        (200, format!("1 {own} {used}")),
+    let (status, body) = asked(
+        &crates
+            .join("strsim-0.11.1/Cargo.toml")
+            .display()
+            .to_string(),
+        "../Cargo.toml",
+    );
+    assert_eq!(status, 500, "{body}");
+    assert!(
+        body.contains("named by an absolute path"),
+        "by its real path the page takes in no file of a crate: {body}"
     );
     assert_eq!(
         asked("Cargo.toml", "<outside>/strsim-0.11.1/Cargo.toml"),
@@ -29199,7 +29207,8 @@ fn behind_the_interface_a_placeholder_in_a_path_of_the_page_reaches_only_the_fol
 }
 
 #[test]
-fn behind_the_interface_a_module_named_by_the_path_of_the_served_folder_has_its_place_inside_it() {
+fn behind_the_interface_a_module_is_named_by_a_relative_path_and_has_its_place_inside_the_served_folder()
+ {
     let part = "pub fn place() -> &'static str {\n    std::panic::Location::caller().file()\n}\n\npub fn named() -> &'static str {\n    file!()\n}\n";
     let waiting = "pub fn run() -> String {\n    String::new()\n}\n";
     let page = |live: &Live| {
@@ -29211,12 +29220,18 @@ fn behind_the_interface_a_module_named_by_the_path_of_the_served_folder_has_its_
     };
     let files = [("index.rs", waiting), ("helper/part.rs", part)];
     let live = Live::interface("placed-own-folder", &files);
-    let file = page(&live);
-    assert_eq!(
-        live.get("/").body,
-        format!("helper/part.rs {file}"),
-        "the place is the one inside the served folder, and `file!()` is the path the page wrote"
+    page(&live);
+    let refused = live.get("/");
+    assert_eq!(refused.status, 500, "{}", refused.body);
+    assert!(
+        refused.body.contains("named by an absolute path"),
+        "behind the interface a module is named by a relative path: {}",
+        refused.body
     );
+    live.write(
+        "#[path = \"helper/part.rs\"]\nmod part;\n\npub fn run() -> String {\n    format!(\"{} {}\", part::place(), part::named())\n}\n",
+    );
+    assert_eq!(live.get("/").body, "helper/part.rs helper/part.rs");
     let plain = Live::folder("placed-own-folder-plain", &files);
     let file = page(&plain);
     assert_eq!(plain.get("/").body, format!("{file} {file}"));
@@ -29230,6 +29245,7 @@ impl Unread {
     const OUTSIDE: &'static str =
         "rusterpret: the file is not one the interface for programs can read";
     const UNREAD: &'static str = "rusterpret: the file cannot be read as source text";
+    const ABSOLUTE: &'static str = "rusterpret: the file is named by an absolute path";
     const STATES: usize = 4;
 
     fn served(name: &str, files: &[(&str, &str)], options: &[&str]) -> Live {
@@ -29384,13 +29400,13 @@ fn behind_the_interface_the_compiler_reads_no_file_itself_that_the_loader_did_no
             "include! by an absolute path",
             inner(&format!("include!(\"{above}/outside/bad.rs\")")),
             "outside/bad.rs",
-            Some(Unread::OUTSIDE),
+            Some(Unread::ABSOLUTE),
         ),
         (
             "#[path] by an absolute path",
             module(&format!("{above}/outside/bad.rs")),
             "outside/bad.rs",
-            Some(Unread::OUTSIDE),
+            Some(Unread::ABSOLUTE),
         ),
         (
             "include! by a path that exists from the folder the server was started in",
@@ -29479,6 +29495,18 @@ fn behind_the_interface_the_compiler_reads_no_file_itself_that_the_loader_did_no
             Some(Unread::UNREAD),
         ),
         (
+            "a module named by an absolute path that uses an undeclared one beside a link that leads out",
+            module(&format!("{above}/site/blog/part.rs")),
+            "outside/linked.rs",
+            Some(Unread::ABSOLUTE),
+        ),
+        (
+            "a module named by an absolute path through a link to a folder and back up with `..`",
+            module(&format!("{above}/site/a/dl/../../x/part.rs")),
+            "x/linked.rs",
+            Some(Unread::ABSOLUTE),
+        ),
+        (
             "a module that is not declared and lies in the served folder",
             String::from("pub fn run() -> u8 {\n    inner::x()\n}\n"),
             "site/inner.rs",
@@ -29499,6 +29527,14 @@ fn behind_the_interface_the_compiler_reads_no_file_itself_that_the_loader_did_no
     ];
     fs::create_dir_all(live.directory.join("outside/folder")).expect("the folder a link leads to");
     fs::create_dir_all(live.site("a")).expect("the folder a link lies in");
+    for part in ["blog/part.rs", "x/part.rs"] {
+        Live::put(
+            &live.site(part),
+            b"pub fn y() -> u8 {\n    linked::x()\n}\n",
+        );
+    }
+    std::os::unix::fs::symlink("../../outside/linked.rs", live.site("blog/linked.rs"))
+        .expect("link");
     for (target, link) in [
         ("../outside/linked.rs", "linked.rs"),
         ("../outside/folder", "away"),
@@ -29534,27 +29570,6 @@ fn behind_the_interface_the_compiler_reads_no_file_itself_that_the_loader_did_no
             && body.contains("invalid utf-8 sequence of 1 bytes from index 27"),
         "a file of the served folder that is no text is named with what is wrong with it: {body}"
     );
-    Live::put(
-        &live.site("blog/part.rs"),
-        b"pub fn y() -> u8 {\n    linked::x()\n}\n",
-    );
-    std::os::unix::fs::symlink("../../outside/linked.rs", live.site("blog/linked.rs"))
-        .expect("link");
-    let named = format!(
-        "#[path = {:?}]\nmod part;\n\npub fn run() -> u8 {{\n    part::y()\n}}\n",
-        live.site("blog/part.rs").display().to_string()
-    );
-    let hinted = |state: usize| {
-        Unread::set(&live.directory.join("outside/linked.rs"), state);
-        let (_, body) = Unread::evaluated(&live, &format!("{named}// {state}\n"));
-        body.contains("to make use of source file")
-    };
-    assert_eq!(
-        (hinted(0), hinted(1)),
-        (false, true),
-        "open: a module the page names by its absolute path tells whether the target of a link beside it exists"
-    );
-    Unread::set(&live.directory.join("outside/linked.rs"), 0);
     let post = live.get("/blog/post");
     assert_eq!(
         (post.status, post.body.as_str()),
@@ -29761,7 +29776,10 @@ fn behind_the_interface_a_local_library_shows_no_line_of_a_file_the_loader_did_n
                 ),
             )
         });
-        assert!(body.contains(Unread::OUTSIDE), "{case}: {body}");
+        assert!(
+            body.contains(Unread::OUTSIDE) || body.contains(Unread::ABSOLUTE),
+            "{case}: {body}"
+        );
     }
     assert!(!live.told().contains(Unread::WORD), "{}", live.told());
 }
@@ -30193,6 +30211,43 @@ fn behind_the_interface_a_right_guess_of_a_path_comes_back_as_a_wrong_one_does()
     };
     let warm = live.get("/?guess=a&x=0");
     assert_eq!((warm.status, warm.body.as_str()), (200, "B[a/]"));
+    let evaluated = |source: &str| {
+        let reply = live.api(
+            "evaluate",
+            &format!("{{\"source\":{}}}", Wire::quoted(source)),
+        );
+        assert_eq!(reply.status, 200, "{}", reply.body);
+        reply.body
+    };
+    let crates = Project::CRATES;
+    let other: String = crates
+        .chars()
+        .map(|sign| if sign == '/' { '/' } else { 'q' })
+        .collect();
+    let taken = |folder: &str, call: &str| {
+        evaluated(&format!(
+            "pub fn run() -> usize {{\n    {call}(\"{folder}/strsim-0.11.1/src/lib.rs\");\n    1\n}}\n"
+        ))
+        .replace(folder, "<guess>")
+    };
+    for call in ["include_str!", "include_bytes!", "include!"] {
+        let (held, missed) = (taken(crates, call), taken(&other, call));
+        assert!(held.contains("named by an absolute path"), "{call}: {held}");
+        assert_eq!(
+            held, missed,
+            "{call}: the right path of a crate is answered otherwise than a wrong one"
+        );
+    }
+    let stated = |guess: &str| {
+        evaluated(&format!(
+            "compile_error!(\"G[{guess}/]\");\n\npub fn run() -> u8 {{\n    1\n}}\n"
+        ))
+    };
+    let (held, missed) = (stated(&right[1].1), stated("/a/wrong/guess"));
+    assert!(
+        held.contains("G[<toolchain>/]") && missed.contains("G[/a/wrong/guess/]"),
+        "open: the text of a diagnostic is replaced, so a guessed path in it is confirmed: {held} {missed}"
+    );
     for (index, (case, place)) in right.iter().enumerate() {
         let letter = char::from(b'u' + index as u8);
         let wrong: String = place
