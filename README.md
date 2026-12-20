@@ -1010,7 +1010,7 @@ Six response headers make this visible:
 | The analysis process failed (compiler panic, abort, killed) | 503 | what happened. The next request starts a new analysis process |
 | A file of cargo that cargo itself cannot read: a folder in the place of a configuration or of `Cargo.lock`, a syntax error, a file without the right to read it | 500 | the path and cargo's reason, as `cargo run` fails |
 | A file of cargo that Rusterpret does not take on purpose: a named pipe or another special file, a file larger than 16 MiB, `include` or `paths` in a configuration, a directory source with what is no file | 501 | the file or the setting and the reason |
-| A configuration of cargo above the cache folder keeps the standard library from being prepared | 501 | the file or the key and the way out, see [Known limits](#known-limits-of-0119). The next request prepares it again |
+| A configuration of cargo above the cache folder keeps the standard library from being prepared | 501 | the file or the key and the way out, see [Known limits](#known-limits-of-0124). The next request prepares it again |
 | A call of cargo ran longer than `--cargo-limit` | 503 | the limit. The next request prepares again |
 | The preparation took longer than its limit | 503 | the limit, how long the request waited for a free analysis process and how long the analysis ran, or that no analysis process became free, and how to change the limit. A stopped analysis process is replaced for the next request |
 
@@ -1481,7 +1481,7 @@ session is a virtual machine of its own, started by Firecracker without a networ
 read-only image of the runtime and with its folder in memory. The Linux test machine cannot start
 virtual machines, so only the start was checked, against a stand-in for Firecracker. Whether the
 machine boots, what it costs and whether it holds is open, see
-[Known limits](#known-limits-of-0113).
+[Known limits](#known-limits-of-0124).
 
 ## Command line
 

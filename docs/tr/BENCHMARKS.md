@@ -45,6 +45,227 @@ programa karşı çalıştırır, her çalıştırmadan önce sayfa önbelleğin
 süreçlerin kullandığını sayar ve bir bölümün diğer ölçümlerini yapar. `CONTRIBUTING.md` aşamalarını
 anlatır.
 
+## 0.1.24
+
+2026-12-20'de, 0.0.3 altında anlatılan Linux makinesinde, 0.1.23 ile aynı toolchain'le ölçüldü.
+Değişen, programlar için arayüzü açık bir sunucuyla ilgilidir: orada analiz, sunulan klasörün
+dışındaki bir yer için bir yer tutucu yazar, bir crate başka argümanlarla ve boşaltılmış bir ortamla
+kendine ait bir cargo klasörüne derlenir ve bir tanılamanın metni yolların değiştirilmesinden geçer.
+Arayüz olmadan bir istek eskisi gibi aynı yolu izler. 0.1.24, crates.io'dan kurulduğu haliyle 0.1.23
+ile karşılaştırılır; `measure.py` iki programı da çalıştırdığı benchmark'ta ve `pause` ile `pages`
+aşamalarında sırayla, crate'i yeniden derlenen bir projenin başlatılmasında da `cascade.sh` ile.
+
+| Ortam | Değer |
+| --- | --- |
+| Makine | AMD Ryzen 9 3950X, 16 çekirdek, 32 thread, 60 GiB bellek |
+| Ölçülen klasörlerin diski | WDC WD30EFRX, dönen 3 TB'lık bir sabit disk, ext4 (`noatime`) ile |
+| Sistem | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, 2026-12-10 05:31'deki yeniden başlatmadan beri çalışıyor |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Derleme | cargo varsayılanlarıyla `release` profili, 2,592,016 baytlık ikili dosya, `d25421b` commit'inin derlemesi |
+| Karşılaştırılan | crates.io'dan kurulduğu haliyle `rusterpret` 0.1.23, 2,528,664 bayt |
+| Sınırlar | istek başına 100,000,000 adım, 1,000 iç içe çağrı, 4 MiB'lık bir yığın ve 64 MiB'lık bir heap |
+| Yük | `measure.py` ile 2026-12-20'da 13:56 ile 14:49 arasında tek geçiş; eşik 0.9 yerine 2.0, çünkü başka bir kullanıcının bir süreci bütün süre boyunca bir işlemciyi tuttu. 30 beklemenin tümü eşiğe ulaştı, en uzunu 100 saniye sonra |
+| İşlemci saat hızı | `acpi-cpufreq` ile `schedutil` governor'ı: işlemci, yapacak işi olmadığında saat hızını düşürür |
+
+Her aşama, deponun `measure.py` betiğiyle `d25421b` commit'i üzerinde, içinde hiçbir şeyin
+düzenlenmediği kendi çalışma ağacından ölçüldü ve çalıştığı sürece geliştirici hiçbir şey derlemedi
+ve test etmedi; sonraki commit'ler yalnızca belgeleri ve kayıtları değiştirir. Her tablo, bir sütun
+başka türlü söylemedikçe milisaniye cinsinden, üç çalıştırmanın en düşük ve en yüksek değerini
+verir; çalıştırma başına bir değer içeren tek seferlik kurulum tablosu, satır başına 15 başlatma
+içeren `pause` aşamasının tablosu ve sürüm başına bir çalıştırma içeren 24 sayfalı tablo dışında.
+Hazırlanan kütüphaneler benchmark'ın her çalıştırmasından önce sayfa önbelleğinden atıldı.
+`written`, `older_written`, `reread`, `starts`, `long` ve `endurance` aşamaları çalıştırılmadı. İlk
+geçiş, ilk çalıştırmasından önce durduruldu: yeni program hâlâ 0.1.23 numarasını taşıyordu ve
+eskisinin önbellek klasörünü paylaşacaktı. Ham çıktı `research/2026-12-20-0.1.24/measurement/`
+içindedir.
+
+### 0.1.24'da istekler
+
+`tests/acceptance.rs` benchmark'ı, sırayla 0.1.23'e karşı üç ve 0.1.24'e karşı üç çalıştırma. Başka
+bir kullanıcının süreci tüm geçiş boyunca bir işlemciyi meşgul tuttu, iki program için de aynı
+biçimde. Benchmark arayüz olmadan sunar. İki programın, çalıştırmalarının yayılımının ötesinde
+ayrıldığı yerde 0.1.24'ün değişiklik günlüğü satırı adlandırır.
+
+| Ölçüm | Çalıştırma başına örnek sayısı | 0.1.23 medyan | 0.1.23 p95 | 0.1.24 medyan | 0.1.24 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Süreç başlangıcından portun açılmasına kadar | 20 | 7.067 ila 7.558 | 9.100 ila 10.398 | 6.924 ila 7.322 | 7.508 ila 10.134 |
+| Yeni bir sürecin ilk isteği (ilk hazırlamayı içerir) | 20 | 36.240 ila 37.085 | 47.019 ila 47.647 | 37.057 ila 37.984 | 49.461 ila 54.439 |
+| Yeniden kullanılan bir sürümde istek, 7 satırlık program, `x=7` | 5000 | 0.164 ila 0.203 | 0.219 ila 0.248 | 0.153 ila 0.203 | 0.199 ila 0.227 |
+| Düzenlemeden sonraki istek, 7 satırlık program | 300 | 6.550 ila 6.671 | 7.469 ila 9.024 | 6.484 ila 6.771 | 7.266 ila 9.486 |
+| Düzenlemeden sonraki istek, 59 satırlık program | 300 | 8.297 ila 8.370 | 9.342 ila 11.745 | 8.238 ila 8.431 | 9.280 ila 11.298 |
+| Düzenlemeden sonraki istek, tip hatası (yanıt tanılama mesajıdır) | 300 | 10.459 ila 10.558 | 11.444 ila 15.438 | 10.365 ila 10.398 | 10.948 ila 14.947 |
+| Düzenlemeden sonraki istek, 196 satırlık program (`abstractions.rs`) | 300 | 36.644 ila 38.472 | 47.430 ila 50.482 | 37.075 ila 39.309 | 47.396 ila 49.829 |
+| Bir modülün düzenlenmesinden sonraki istek, 101 satırlık sayfa ve modül (`examples/vorgaenge`) | 300 | 25.547 ila 25.725 | 27.482 ila 34.886 | 25.556 ila 25.616 | 30.211 ila 34.776 |
+| `fib(27)` isteği, yorumlanmış | 30 | 31.796 ila 32.547 | 33.456 ila 44.873 | 31.268 ila 31.491 | 32.176 ila 32.566 |
+| Native Rust'ta `fib(27)`, aynı dosya, test sürecinin içinde, 300 ms ısınmadan sonra | 300 | 0.559 ila 0.620 | 0.572 ila 0.653 | 0.586 ila 0.615 | 0.595 ila 0.624 |
+| Adım sınırının durdurduğu istek | 10 | 490.649 ila 497.616 | 501.025 ila 504.651 | 483.336 ila 484.534 | 489.046 ila 494.029 |
+
+| Ölçüm | Çalıştırma başına örnek sayısı | 0.1.23 medyan | 0.1.23 p95 | 0.1.24 medyan | 0.1.24 p95 | 0.1.24 en yüksek |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Bir kaydı saklayan form: kilit, yeni dosya, `sync_all`, `rename`, klasörün `sync_all` çağrısı | 300 | 66.987 ila 67.096 | 68.051 ila 89.322 | 66.954 ila 67.092 | 67.544 ila 77.927 | 89.441 ila 111.697 |
+| Zaten saklanmış bir kayıt için form: kilit ve okuma | 300 | 0.390 ila 0.422 | 0.484 ila 0.646 | 0.402 ila 0.417 | 0.492 ila 0.751 | 0.928 ila 1.023 |
+| Depodan okunan liste | 300 | 0.366 ila 0.391 | 0.390 ila 0.668 | 0.365 ila 0.389 | 0.419 ila 0.459 | 0.680 ila 1.781 |
+
+Bir duraklamadan sonraki ilk istek, satır başına 15 başlatma.
+
+| İlk istekten önceki bekleme | 0.1.23 medyan | 0.1.23 en düşük ve en yüksek | 0.1.24 medyan | 0.1.24 en düşük ve en yüksek |
+| --- | ---: | ---: | ---: | ---: |
+| yok | 36.3 | 35.0 ila 863.1 | 36.3 | 35.0 ila 53.2 |
+| 0.2 saniye | 27.4 | 25.6 ila 40.4 | 27.2 | 25.8 ila 43.3 |
+| 0.5 saniye | 27.2 | 25.5 ila 39.7 | 27.2 | 25.9 ila 30.1 |
+| 1.0 saniye | 27.4 | 26.1 ila 42.1 | 27.8 | 26.6 ila 42.1 |
+
+### 0.1.24'da sıradan sayfalar
+
+Testlerin sayfaları, her biri 2,000 kez istendi.
+
+| Program | Satır | İstek başına adım, 0.1.23 | İstek başına adım, 0.1.24 | 0.1.23 medyan | 0.1.24 medyan | 0.1.24 p95 | Native medyan, µs |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `doubled.rs`, en küçük sayfa | 7 | 447 | 447 | 0.144 ila 0.178 | 0.157 ila 0.178 | 0.187 ila 0.229 | 0.04 |
+| `waiting.rs` | 49 | 4980 | 4980 | 0.210 ila 0.224 | 0.215 ila 0.246 | 0.324 ila 0.341 | 0.34 ila 0.35 |
+| `examples/vorgaenge`, sayfa ve modül | 101 | 9957 | 9957 | 0.322 ila 0.370 | 0.311 ila 0.352 | 0.378 ila 0.539 | 0.59 ila 0.60 |
+| `abstractions.rs` | 196 | 25672 | 25672 | 0.384 ila 0.417 | 0.365 ila 0.378 | 0.630 ila 0.637 | 1.38 ila 1.41 |
+| `shapes.rs` | 169 | 26525 | 26525 | 0.368 ila 0.380 | 0.372 ila 0.405 | 0.476 ila 0.639 | 1.68 ila 1.73 |
+| `numbers.rs` | 72 | 35693 | 35693 | 0.446 ila 0.458 | 0.437 ila 0.452 | 0.763 ila 0.775 | 1.91 ila 1.98 |
+| `system.rs` | 101 | 39664 ila 39887 | 39771 ila 39911 | 0.479 ila 0.491 | 0.472 ila 0.518 | 0.515 ila 0.838 | 1.31 ila 1.34 |
+| `details.rs` | 212 | 83337 | 83337 | 0.827 ila 0.839 | 0.788 ila 0.817 | 0.861 ila 0.947 | 4.75 ila 4.78 |
+| `collections.rs` | 127 | 130905 | 130905 | 1.024 ila 1.040 | 0.987 ila 1.007 | 1.052 ila 1.141 | 5.52 ila 5.95 |
+| `math.rs` | 189 | 392548 | 392548 | 3.221 ila 3.346 | 3.117 ila 3.214 | 3.253 ila 4.340 | 26.78 ila 27.07 |
+| `integers.rs` | 214 | 1148961 | 1148961 | 8.646 ila 8.713 | 8.373 ila 8.431 | 9.610 ila 9.755 | 83.35 ila 91.26 |
+
+### 0.1.24'da aynı çağrı dört yoldan
+
+`interface` aşamasının yalnızca 0.1.24 ile üç çalıştırması: aynı sayfa her yoldan 2,000 kez istendi
+ve 200 kez değiştirildi.
+
+| Yol | Sayfa | Satır | Çalıştırma başına çağrı sayısı | Medyan | p95 | En yüksek |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Tarayıcı: GET | `/small` | 8 | 2000 | 0.309 ila 0.362 | 0.378 ila 0.403 | 0.660 ila 0.805 |
+| HTTP API'si: run | `/small` | 8 | 2000 | 0.383 ila 0.411 | 0.415 ila 0.437 | 0.583 ila 0.737 |
+| HTTP üzerinden MCP: run | `/small` | 8 | 2000 | 0.404 ila 0.432 | 0.434 ila 0.462 | 0.742 ila 1.054 |
+| Standart girdi üzerinden MCP: run | `/small` | 8 | 2000 | 0.101 ila 0.116 | 0.109 ila 0.123 | 0.156 ila 0.247 |
+| Tarayıcı: GET | `/large` | 196 | 2000 | 0.556 ila 0.629 | 0.584 ila 0.667 | 1.083 ila 1.141 |
+| HTTP API'si: run | `/large` | 196 | 2000 | 0.608 ila 0.630 | 0.649 ila 0.689 | 1.030 ila 1.682 |
+| HTTP üzerinden MCP: run | `/large` | 196 | 2000 | 0.560 ila 0.634 | 0.621 ila 0.708 | 1.110 ila 1.284 |
+| Standart girdi üzerinden MCP: run | `/large` | 196 | 2000 | 0.286 ila 0.295 | 0.306 ila 0.556 | 0.371 ila 0.705 |
+
+Bir değişiklikten sonraki ilk istek; kaydetme ve istek ayrı ayrı.
+
+| Yol | Sayfa | Değişiklikten yanıta, medyan | Bundan kaydetme, medyan | Kaydetme, en yüksek | Bundan istek, medyan |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Tarayıcı | `/small` | 7.035 ila 7.218 | 0.089 ila 0.134 | 0.213 ila 24.511 | 6.919 ila 7.082 |
+| HTTP API | `/small` | 7.455 ila 7.606 | 0.443 ila 0.508 | 0.662 ila 53.714 | 7.005 ila 7.103 |
+| HTTP üzerinden MCP | `/small` | 7.435 ila 7.744 | 0.480 ila 0.547 | 0.662 ila 0.902 | 6.968 ila 7.168 |
+| standart girdi üzerinden MCP | `/small` | 6.774 ila 6.889 | 0.118 ila 0.134 | 18.439 ila 23.521 | 6.641 ila 6.768 |
+| Tarayıcı | `/large` | 36.349 ila 37.457 | 0.165 ila 0.184 | 0.311 ila 0.549 | 36.154 ila 37.225 |
+| HTTP API | `/large` | 36.696 ila 37.407 | 0.658 ila 0.807 | 0.945 ila 1.023 | 36.090 ila 36.628 |
+| HTTP üzerinden MCP | `/large` | 36.735 ila 37.781 | 0.692 ila 0.842 | 1.014 ila 1.058 | 36.057 ila 36.963 |
+| standart girdi üzerinden MCP | `/large` | 37.645 ila 40.130 | 0.229 ila 0.236 | 0.351 ila 0.462 | 37.389 ila 39.914 |
+
+### 0.1.24'da playground
+
+`playground` aşamasının 15 oturumla üç çalıştırması.
+
+| Ölçüm | Çalıştırma başına örnek sayısı | Medyan | p95 | En yüksek |
+| --- | ---: | ---: | ---: | ---: |
+| Bir oturumun başlatılması: yanıtına kadar `POST /.rusterpret/playground/session` | 15 | 8.217 ila 8.752 | 8.934 ila 9.221 | 9.016 ila 9.825 |
+| Bir oturumun, sayfasını hazırlayan ilk önizlemesi | 15 | 73.202 ila 73.706 | 75.519 ila 81.256 | 76.858 ila 91.931 |
+| Değişmemiş bir önizleme | 2000 | 0.411 ila 0.510 | 0.484 ila 0.527 | 0.939 ila 1.077 |
+| Arayüz üzerinden, önizleme onu gösterene kadar bir kaydetme | 200 | 23.811 ila 25.771 | 26.663 ila 32.535 | 35.236 ila 36.987 |
+| Bir sıfırlama: oturum sona erer ve yenisi başlar | 15 | 10.590 ila 11.265 | 11.335 ila 11.821 | 11.577 ila 16.007 |
+| Bir sıfırlamadan sonraki ilk önizleme | 15 | 71.781 ila 74.179 | 79.472 ila 87.807 | 84.153 ila 89.834 |
+| `serve` ile aynı sayfa: değişmemiş bir `GET` | 2000 | 0.362 ila 0.382 | 0.448 ila 0.534 | 0.923 ila 1.088 |
+| `serve` ile aynı sayfa: diske bir kaydetme ve `GET` | 200 | 23.471 ila 23.605 | 26.340 ila 27.828 | 34.660 ila 36.387 |
+
+| Yerleşik bellek | Çalıştırma başına örnek sayısı | Medyan |
+| --- | ---: | ---: |
+| İlk önizlemesinden sonra bir oturumun sunucusu | 15 | 32.8 MiB |
+| İlk önizlemesinden sonra bir oturumun analiz süreci | 15 | 97.2 MiB |
+| İlk önizlemesinden sonra bir oturumun iki süreci | 15 | 129.9 ila 130.0 MiB |
+| 200 kaydetmeden sonra bir oturumun iki süreci | 1 | 144.2 ila 145.3 MiB |
+| 15 oturumla playground'un kendisi | 1 | 29.5 MiB |
+
+### 0.1.24'da crates.io'dan bir kütüphaneyle bir proje
+
+İlk crate'in projesi, bir dizin kaynağından `strsim` 0.11.1: geçişin `crates` aşaması, yalnızca
+0.1.24 ile ve arayüz olmadan. 0.1.23'ün aynı tablosu kendi geçişinde ölçüldü ve onun bölümündedir;
+ikisi sırayla çalıştırılmadı.
+
+| Ölçüm | Çalıştırma başına örnek sayısı | Medyan | p95 | En yüksek |
+| --- | ---: | ---: | ---: | ---: |
+| Proje üzerinde ilk başlatma, adres yazdırılana kadar | 1 | 373.10 ila 407.51 | 373.10 ila 407.51 | 373.10 ila 407.51 |
+| Bundan bağımlılıkların hazırlanması, günlüğe göre | 1 | 363.00 ila 398.00 | 363.00 ila 398.00 | 363.00 ila 398.00 |
+| Aynı proje üzerinde sonraki başlatmalar | 4 | 117.86 ila 128.58 | 125.05 ila 128.71 | 125.05 ila 128.71 |
+| Bunlardan bağımlılıkların hazırlanması, günlüğe göre | 4 | 108.00 ila 112.00 | 110.00 ila 113.00 | 110.00 ila 113.00 |
+| Değişmemiş bir istek | 2000 | 0.40 ila 0.46 | 0.57 ila 0.60 | 39.10 ila 40.19 |
+| Kaydetme ve `GET`, sayfanın bir değişikliğinden sonraki ilk istek | 200 | 7.46 ila 7.65 | 8.34 ila 10.16 | 11.77 ila 38.61 |
+| Kaydetme ve `GET`, `Cargo.toml` dosyasının bir değişikliğinden sonraki ilk istek | 20 | 115.34 ila 117.09 | 121.67 ila 131.93 | 124.60 ila 157.60 |
+
+### 0.1.24'da Linux'ta sıfırdan bir kurulum
+
+`d25421b` üzerindeki checkout'un sıfırdan kurulumu, üç çalıştırma: rustup, toolchain, `cargo
+install`, ilk başlatma ve ardından iki sayfanın istekleri.
+
+| Adım | Çalıştırma 1 | Çalıştırma 2 | Çalıştırma 3 |
+| --- | ---: | ---: | ---: |
+| rustup, indirildi ve kuruldu | 0.6 s | 0.6 s | 0.7 s |
+| Toolchain, indirildi ve kuruldu | 23.4 s | 18.4 s | 23.8 s |
+| Toolchain'in boyutu | 1,527,084,112 bayt | 1,527,084,112 bayt | 1,527,084,112 bayt |
+| `cargo install` | 14.3 s | 14.2 s | 14.2 s |
+| Kurulu komutun boyutu | 2,596,632 bayt | 2,596,536 bayt | 2,596,584 bayt |
+| Boş bir önbellek klasörüyle ilk başlatma, adres yazdırılana kadar | 18.55 s | 14.84 s | 18.34 s |
+| Bunun içinde standart kütüphanenin hazırlanması | 18.53 s | 14.83 s | 18.33 s |
+| Sonrasında önbellek klasörünün boyutu | 105,976,707 bayt | 105,976,770 bayt | 105,976,871 bayt |
+| İlk başlatmadan sonraki ilk istek, `/calculator` | 113.22 ms | 124.06 ms | 125.68 ms |
+
+| Ölçüm | Çalıştırma başına örnek sayısı | `/calculator` medyan | `/calculator` p95 | `/vorgaenge` medyan | `/vorgaenge` p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Sunucunun bir başlatılmasından sonraki ilk istek | 15 | 31.19 ila 31.87 | 32.75 ila 40.54 | 50.11 ila 52.09 | 52.00 ila 56.88 |
+| Hazırlanmış sayfanın değişmemiş isteği | 2000 | 0.289 ila 0.294 | 0.357 ila 0.360 | 0.449 ila 0.504 | 0.506 ila 0.641 |
+| Bir değişiklikten sonraki ilk istek, kaydetmenin bitişinden itibaren | 200 | 6.042 ila 6.154 | 7.038 ila 7.698 | 22.502 ila 22.710 | 23.299 ila 24.002 |
+| Kaydetmenin kendisi | 200 | 0.076 ila 0.078 | 5.201 ila 15.590 | 0.077 ila 0.081 | 0.157 ila 0.246 |
+| Kaydetmenin öncesinden yanıta kadar | 200 | 6.168 ila 6.256 | 11.935 ila 22.185 | 22.623 ila 22.827 | 23.405 ila 24.278 |
+
+| Ölçüm | Çalıştırma başına örnek sayısı | Medyan | p95 |
+| --- | ---: | ---: | ---: |
+| Sunucunun hazırlanmış kütüphaneyle başlatılması, adres yazdırılana kadar | 30 | 5 ila 6 ms | 8 ila 9 ms |
+| Çalıştırmadan sonra sunucunun yerleşik belleği | 1 | 93.2 ila 93.3 MiB |  |
+| Çalıştırmadan sonra sunucunun analiz süreçlerinin yerleşik belleği | 1 | 160.6 ila 162.4 MiB |  |
+
+### Memory with 24 pages in 0.1.24
+
+24 sayfalık bir klasör; her sayfa bir kez istendi ve iki kez düzenlendi, sürüm başına bir
+çalıştırma.
+
+| Okuma anı | 0.1.23, sunucu | 0.1.24, sunucu | 0.1.23, analiz süreci | 0.1.24, analiz süreci |
+| --- | ---: | ---: | ---: | ---: |
+| ilk sayfadan sonra | 7.1 MiB | 7.1 MiB | 27.1 MiB | 27.0 MiB |
+| 24 sayfa, her birinin ilk hazırlamasından sonra | 76.4 MiB | 76.4 MiB | 123.4 MiB | 126.2 MiB |
+| her sayfanın ilk düzenlenmesinden sonra | 82.5 MiB | 82.5 MiB | 133.8 MiB | 132.7 MiB |
+| her sayfanın ikinci düzenlenmesinden sonra | 82.8 MiB | 82.7 MiB | 138.2 MiB | 135.4 MiB |
+
+### 0.1.24'te arayüzün arkasında yeniden derlenen bir crate
+
+1,311 satırlık bir crate kullanan bir sayfa; bu crate, bir işlev fazlasıyla `strsim` 0.11.1'in
+kaynağıdır ve `option_env!("HOME")` soran üç satırlık bir crate'e bağlıdır; ikisi de cargo home'un
+altındaki bir dizin kaynağında, `research/2026-12-20-0.1.24/cascade.sh` ile: sunucunun arayüzle
+sekiz ve ardından arayüz olmadan sekiz başlatılması, her biri hazırlanmış standart kütüphaneyle,
+önce kurulduğu haliyle 0.1.23 ile, sonra 0.1.24 ile. Süre, sunucunun bağımlılıkların hazırlanışı
+için yazdırdığı süredir, milisaniye cinsinden. Bir programın ilk başlatılması iki crate'i derler.
+Ondan sonra 0.1.24 arayüzle her başlatmada ikisini de yeniden derler: bir crate'in derleyicisi artık
+`HOME` almaz, cargo ise ona sahiptir ve crate'i eskimiş sayar, onunla birlikte üstündeki crate'i de.
+Arayüz olmadan ve 0.1.23 ile iki modda da hiçbir şey yeniden derlenmez. 0.1.23'ün iki mod için tek
+bir cargo klasörü vardır, bu yüzden arayüz olmadan ilk başlatması hiçbir şey derlemez; 0.1.24'ün her
+mod için bir klasörü vardır ve crate'leri orada bir kez daha derler. Tek geçiş, `measure.py` geçişi
+bittikten sonra; `cascade.txt` ve `cascade-0.1.23.txt` her başlatmayı tutar.
+
+| Program | Mod | İlk başlatma | Ondan sonraki yedi başlatma |
+| --- | --- | ---: | ---: |
+| 0.1.23 | arayüzle | 268 | 99 ila 103 |
+| 0.1.23 | arayüz olmadan, arayüzlü başlatmalardan sonra | 101 | 100 ila 103 |
+| 0.1.24 | arayüzle | 267 | 197 ila 213 |
+| 0.1.24 | arayüz olmadan, arayüzlü başlatmalardan sonra | 279 | 100 ila 108 |
+
 ## 0.1.23
 
 2026-12-19'da, 0.0.3 altında anlatılan Linux makinesinde, 0.1.22 ile aynı toolchain'le ölçüldü.

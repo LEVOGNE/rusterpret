@@ -189,8 +189,15 @@ une panique rattrapée ont donné par MCP le genre, le message et le lieu de Rus
 avec le lieu de son appel, que Rust natif n'affiche pas. Sur les 372 tests du tag, lancés là sans
 cible nommée, 290 ont réussi en entier, 2 ont réussi sans la partie qui lit `/proc` ou le pic de
 mémoire, 8 ont annoncé ok sans avoir tourné parce que `mkfifo` était remplacé, aucun n'a échoué, 25
-ont été ignorés et 47 laissés de côté par les règles de la machine de la vérification. La 0.0.1 a
-été testée sous macOS sur Apple Silicon. Windows n'est pas encore pris en charge.
+ont été ignorés et 47 laissés de côté par les règles de la machine de la vérification. Avant sa
+publication, le code de la 0.1.24 y a tourné : derrière l'interface un crate a été compilé par un
+compilateur avec un environnement vidé et a répondu comme nativement, et une panique à l'intérieur
+d'un crate a nommé `<cargo-home>/vendor/…` dans la réponse, dans les données et dans le journal,
+avec le cargo home écrit de deux façons. Sur ses 381 tests, 290 ont réussi en entier, 1 a réussi
+sans le pic de mémoire, 8 ont annoncé ok sans avoir tourné parce que `mkfifo` était remplacé, aucun
+n'a échoué, 25 ont été ignorés et 57 laissés de côté par les règles de la machine de la
+vérification, parmi eux huit des dix nouveaux tests des lieux. La 0.0.1 a été testée sous macOS sur
+Apple Silicon. Windows n'est pas encore pris en charge.
 
 ## Votre première page
 
@@ -1442,15 +1449,17 @@ que vous ne lui avez jamais montré. Donc, tant que l'interface est active, avec
   et Rusterpret fixent, avec `option_env!`. Le prix : un crate qui inclut un fichier par
   `concat!(env!("CARGO_MANIFEST_DIR"), "/…")` ne compile pas tant que l'interface est active, et
   la page répond 500 ; sans l'interface il tourne comme avec `cargo run`,
-- **un crate est de confiance.** Ce qui est enclos tant que l'interface est active, c'est la page
-  et les bibliothèques locales du projet. Un crate de votre cargo home ou d'une source que vous
-  avez configurée est compilé par le vrai compilateur avec vos droits, et pendant sa compilation il
-  peut inclure tout fichier que vous pouvez lire, par un chemin absolu ou avec `..` : un fichier
+- **un crate est de confiance.** Ce qui est enclos tant que l'interface est active, c'est la page et
+  les bibliothèques locales du projet. Un crate de votre cargo home ou d'une source que vous avez
+  configurée est compilé par le vrai compilateur avec vos droits, et pendant sa compilation il peut
+  inclure tout fichier que vous pouvez lire, par un chemin absolu ou avec `..` : un fichier
   d'identifiants dans le cargo home, et par `/proc` aussi la ligne de commande du compilateur et
-  l'environnement du serveur, avec ses secrets et le jeton de l'interface. Ce qu'il inclut est une
-  valeur du programme et atteint quiconque interroge la page. Un programme derrière l'interface ne
-  peut amener un crate dans votre source par aucune voie connue ; mais qui donne l'interface à un
-  programme auquel il ne fait pas confiance fait confiance à chaque crate de cette source,
+  l'environnement du serveur, avec ses secrets et le jeton de l'interface ; le numéro du processus
+  du serveur est à portée de main, parce que le texte d'une panique que personne n'a attrapée le
+  nomme, comme nativement. Ce qu'il inclut est une valeur du programme et atteint quiconque
+  interroge la page. Un programme derrière l'interface ne peut amener un crate dans votre source par
+  aucune voie connue ; mais donner l'interface à un programme auquel on ne fait pas confiance, c'est
+  faire confiance à chaque crate de cette source,
 - **le chemin du dossier servi n'est pas caché.** Un programme derrière l'interface sait où se
   trouve le dossier : `env!("CARGO_MANIFEST_DIR")` de la page, `std::env::current_dir()`,
   `std::fs::canonicalize` et `std::path::absolute` donnent son chemin absolu, et de même un
@@ -1460,7 +1469,10 @@ que vous ne lui avez jamais montré. Donc, tant que l'interface est active, avec
   page qui inclut un fichier de là par un chemin absolu qu'elle a deviné compile quand la
   supposition est juste et non quand elle est fausse, et un programme peut essayer de cette façon
   des parties d'un chemin, comme le nom d'un utilisateur. Elle n'atteint aucun contenu hors de ces
-  dossiers. Cela reste ouvert.
+  dossiers. Le remplacement lui-même confirme aussi une supposition : une page qui imprime un chemin
+  deviné du cargo home, de la toolchain ou du dossier du cache reçoit en retour le substitut là où
+  la supposition était juste et son propre texte là où elle était fausse, de nombreuses suppositions
+  en une seule requête. Cela reste ouvert.
 
 Sans l'interface, rien ne change : `rusterpret serve` compile ce que vous avez écrit, avec les
 fichiers et l'environnement que vous lui avez donnés, et une page en cours d'exécution atteint tout
@@ -1553,7 +1565,7 @@ chaque session est sa propre machine virtuelle, démarrée par Firecracker sans 
 avec une image en lecture seule de l'environnement d'exécution et avec son dossier en mémoire. La
 machine de test Linux ne peut pas démarrer de machines virtuelles, donc seul le démarrage a été
 vérifié, contre un substitut de Firecracker. Savoir si la machine démarre, ce qu'elle coûte et si
-elle tient reste ouvert, voir [Limites connues](#limites-connues-de-la-0113).
+elle tient reste ouvert, voir [Limites connues](#limites-connues-de-la-0124).
 
 ## Ligne de commande
 
@@ -1765,10 +1777,11 @@ compilateur sont en anglais.
 - Tant que l'interface est active, un crate qui inclut un fichier par le chemin de son manifeste,
   `include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/data.txt"))`, ne compile pas, parce que le
   crate reçoit un substitut pour ce chemin. Un crate qui demande `HOME`, `PATH`, `TMPDIR` ou
-  `CARGO_HOME` à `option_env!` y est compilé de nouveau à chaque préparation des dépendances. Une
-  toolchain ou un cargo home qui se trouve à l'intérieur du dossier servi n'a pas été essayé avec
-  l'interface. Et un programme derrière l'interface connaît le chemin du dossier servi et peut
-  confirmer un chemin deviné d'un crate qu'il utilise ou de la toolchain, voir
+  `CARGO_HOME` à `option_env!` y est compilé de nouveau à chaque préparation des dépendances, ainsi
+  que chaque crate qui dépend de lui. Une toolchain ou un cargo home qui se trouve à l'intérieur du
+  dossier servi n'a pas été essayé avec l'interface. Et un programme derrière l'interface connaît le
+  chemin du dossier servi et peut confirmer un chemin deviné d'un crate qu'il utilise ou de la
+  toolchain, voir
   [Ce qu'une page peut lire tant que l'interface est active](#ce-quune-page-peut-lire-tant-que-linterface-est-active).
 - Deux points d'entrée par page, `run` pour `GET` et `post` pour un formulaire. Une page choisit son
   statut et un `Location`, pas d'autres en-têtes ni de cookies. Un formulaire est lu comme

@@ -190,8 +190,15 @@ gaben über MCP die Art, die Meldung und den Ort von nativem Rust, der Abbruch m
 Aufrufs, den natives Rust nicht ausgibt. Von den 372 Tests des Tags, dort ohne genanntes Ziel
 ausgeführt, bestanden 290 vollständig, 2 bestanden ohne den Teil, der `/proc` oder die
 Speicherspitze liest, 8 meldeten ok, ohne gelaufen zu sein, weil `mkfifo` ersetzt war, keiner
-scheiterte, 25 wurden ignoriert und 47 nach den Regeln der Prüfmaschine ausgelassen. 0.0.1 wurde
-unter macOS auf Apple Silicon getestet. Windows wird noch nicht unterstützt.
+scheiterte, 25 wurden ignoriert und 47 nach den Regeln der Prüfmaschine ausgelassen. Vor seiner
+Veröffentlichung lief dort der Code von 0.1.24: Hinter der Schnittstelle wurde ein Crate von einem
+Compiler mit geleerter Umgebung kompiliert und antwortete wie nativ, und ein Panic innerhalb eines
+Crates nannte `<cargo-home>/vendor/…` in der Antwort, in den Daten und im Log, mit dem Cargo-Home
+in zwei Schreibweisen. Von seinen 381 Tests bestanden 290 vollständig, 1 bestand ohne die
+Speicherspitze, 8 meldeten ok, ohne gelaufen zu sein, weil `mkfifo` ersetzt war, keiner scheiterte,
+25 wurden ignoriert und 57 nach den Regeln der Prüfmaschine ausgelassen, darunter acht der zehn
+neuen Tests der Orte. 0.0.1 wurde unter macOS auf Apple Silicon getestet. Windows wird noch nicht
+unterstützt.
 
 ## Deine erste Seite
 
@@ -1458,10 +1465,11 @@ Schnittstelle eingeschaltet ist, mit `--api` oder mit `rusterpret mcp`, gilt des
   während es kompiliert wird, kann es jede Datei einbinden, die du lesen kannst, über einen
   absoluten Pfad oder mit `..`: eine Datei mit Zugangsdaten im Cargo-Home, und über `/proc` auch die
   Befehlszeile des Compilers und die Umgebung des Servers, mit ihren Geheimnissen und dem Token der
-  Schnittstelle. Was es einbindet, ist ein Wert des Programms und erreicht jeden, der die Seite
-  abfragt. Ein Programm hinter der Schnittstelle kann auf keinem bekannten Weg ein Crate in deine
-  Quelle bringen; aber wer die Schnittstelle einem Programm gibt, dem er nicht vertraut, vertraut
-  jedem Crate in dieser Quelle.
+  Schnittstelle; die Nummer des Serverprozesses liegt bereit, weil der Text eines Panics, den
+  niemand fängt, sie nennt, wie nativ. Was es einbindet, ist ein Wert des Programms und erreicht
+  jeden, der die Seite abfragt. Ein Programm hinter der Schnittstelle kann auf keinem bekannten Weg
+  ein Crate in deine Quelle bringen; aber die Schnittstelle einem Programm zu geben, dem du nicht
+  vertraust, heißt, jedem Crate in dieser Quelle zu vertrauen.
 - **Der Pfad des ausgelieferten Ordners ist nicht verborgen.** Ein Programm hinter der Schnittstelle
   weiß, wo der Ordner liegt: `env!("CARGO_MANIFEST_DIR")` der Seite, `std::env::current_dir()`,
   `std::fs::canonicalize` und `std::path::absolute` geben seinen absoluten Pfad, und ebenso eine
@@ -1471,7 +1479,10 @@ Schnittstelle eingeschaltet ist, mit `--api` oder mit `rusterpret mcp`, gilt des
   Seite, die dort eine Datei über einen absoluten Pfad einbindet, den sie geraten hat, kompiliert
   also, wenn die Vermutung stimmt, und nicht, wenn sie falsch ist, und ein Programm kann auf diese
   Weise Teile eines Pfads ausprobieren, etwa den Namen eines Nutzers. Es erreicht keinen Inhalt
-  außerhalb dieser Ordner. Das ist offen.
+  außerhalb dieser Ordner. Auch die Ersetzung selbst bestätigt eine Vermutung: Eine Seite, die einen
+  geratenen Pfad des Cargo-Home, der Toolchain oder des Cache-Ordners ausgibt, bekommt den
+  Platzhalter zurück, wo die Vermutung stimmte, und ihren eigenen Text, wo sie falsch war, viele
+  Vermutungen in einer Anfrage. Das ist offen.
 
 Ohne die Schnittstelle ändert sich nichts: `rusterpret serve` kompiliert, was du geschrieben hast, mit
 den Dateien und der Umgebung, die du ihm gegeben hast, und eine laufende Seite erreicht jede Datei
@@ -1565,7 +1576,7 @@ Eine zweite Grenze ist geschrieben und ist nie gelaufen. Mit `--machine`, `--ker
 Netzwerkgerät, mit einem schreibgeschützten Abbild der Laufzeit und mit ihrem Ordner im Speicher.
 Die Linux-Testmaschine kann keine virtuellen Maschinen starten, geprüft wurde deshalb nur der
 Start, gegen einen Stellvertreter für Firecracker. Ob die Maschine bootet, was sie kostet und ob
-sie hält, ist offen, siehe [Bekannte Grenzen](#bekannte-grenzen-von-0113).
+sie hält, ist offen, siehe [Bekannte Grenzen](#bekannte-grenzen-von-0124).
 
 ## Kommandozeile
 
@@ -1778,7 +1789,8 @@ Compilers sind englisch.
   Pfad seines Manifests einbindet,
   `include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/data.txt"))`, weil das Crate für diesen Pfad
   einen Platzhalter bekommt. Ein Crate, das `option_env!` nach `HOME`, `PATH`, `TMPDIR` oder
-  `CARGO_HOME` fragt, wird dort bei jeder Vorbereitung der Abhängigkeiten neu kompiliert. Eine
+  `CARGO_HOME` fragt, wird dort bei jeder Vorbereitung der Abhängigkeiten neu kompiliert, und
+  ebenso jedes Crate, das davon abhängt. Eine
   Toolchain oder ein Cargo-Home, das im ausgelieferten Ordner liegt, wurde mit der Schnittstelle
   nicht ausprobiert. Und ein Programm hinter der Schnittstelle kennt den Pfad des ausgelieferten
   Ordners und kann einen geratenen Pfad eines Crates, das es nutzt, oder der Toolchain bestätigen,

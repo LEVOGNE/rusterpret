@@ -181,8 +181,15 @@ bir panikten sonraki bir abort MCP üzerinden yerel Rust'ın türünü, mesajın
 ise yerel Rust'ın yazdırmadığı çağrı yeriyle. Etiketin 372 testinden, orada hedef adlandırılmadan
 çalıştırıldığında, 290'ı tam olarak geçti, 2'si `/proc` dosyasını ya da bellek tepe değerini okuyan
 bölüm olmadan geçti, 8'i `mkfifo` değiştirildiği için çalışmadan ok bildirdi, hiçbiri başarısız
-olmadı, 25'i yok sayıldı ve 47'si denetim makinesinin kuralları gereği dışarıda bırakıldı. 0.0.1,
-Apple Silicon üzerinde macOS'te test edilmişti. Windows henüz desteklenmiyor.
+olmadı, 25'i yok sayıldı ve 47'si denetim makinesinin kuralları gereği dışarıda bırakıldı.
+Yayımlanmadan önce 0.1.24'ün kodu orada çalıştı: arayüzün arkasında bir crate, ortamı boşaltılmış
+bir derleyici tarafından derlendi ve yerel olarak olduğu gibi yanıt verdi; bir crate'in içindeki
+bir panik de yanıtta, veride ve günlükte `<cargo-home>/vendor/…` adını verdi, cargo home iki
+biçimde yazılmışken. 381 testinden 290'ı tam olarak geçti, 1'i bellek tepe değeri olmadan geçti,
+8'i `mkfifo` değiştirildiği için çalışmadan ok bildirdi, hiçbiri başarısız olmadı, 25'i yok sayıldı
+ve 57'si denetim makinesinin kuralları gereği dışarıda bırakıldı; bunların arasında yerlerin on yeni
+testinden sekizi var. 0.0.1, Apple Silicon üzerinde macOS'te test edilmişti. Windows henüz
+desteklenmiyor.
 
 ## İlk sayfan
 
@@ -1407,9 +1414,11 @@ göstermediğin şeyleri okumak için kullanabilir. Bu yüzden arayüz açıkken
   derleyici tarafından senin haklarınla derlenir ve derlenirken okuyabildiğin her dosyayı mutlak bir
   yolla ya da `..` ile içine alabilir: cargo home içindeki bir kimlik bilgileri dosyasını, `/proc`
   üzerinden de derleyicinin komut satırını ve sunucunun ortamını, sırlarıyla ve arayüzün token'ıyla
-  birlikte. İçine aldığı şey programın bir değeridir ve sayfayı soran herkese ulaşır. Arayüzün
-  arkasındaki bir program bilinen bir yolla kaynağına bir crate getiremez; ama arayüzü güvenmediği
-  bir programa veren, o kaynaktaki her crate'e güvenir,
+  birlikte; sunucunun sürecinin numarası da elin altındadır, çünkü kimsenin yakalamadığı bir
+  paniğin metni, yerel olarak olduğu gibi, onu adlandırır. İçine aldığı şey programın bir değeridir
+  ve sayfayı soran herkese ulaşır. Arayüzün arkasındaki bir program bilinen bir yolla kaynağına bir
+  crate getiremez; ama arayüzü güvenmediğin bir programa vermek, o kaynaktaki her crate'e güvenmek
+  demektir,
 - **sunulan klasörün yolu gizlenmez.** Arayüzün arkasındaki bir program klasörün nerede olduğunu
   bilir: sayfanın `env!("CARGO_MANIFEST_DIR")` değeri, `std::env::current_dir()`,
   `std::fs::canonicalize` ve `std::path::absolute` onun mutlak yolunu verir, proje hakkındaki bir
@@ -1418,7 +1427,10 @@ göstermediğin şeyleri okumak için kullanabilir. Bu yüzden arayüz açıkken
   klasörlerini ve standart kütüphanenin kaynaklarını gerçek yollarıyla da okuyabilir. Bu yüzden
   orada bir dosyayı tahmin ettiği mutlak bir yolla içine alan bir sayfa, tahmin doğruysa derlenir,
   yanlışsa derlenmez; bir program bir yolun parçalarını, örneğin bir kullanıcının adını, bu yolla
-  deneyebilir. Bu klasörlerin dışındaki hiçbir içeriğe ulaşmaz. Bu açıktır.
+  deneyebilir. Bu klasörlerin dışındaki hiçbir içeriğe ulaşmaz. Değiştirmenin kendisi de bir
+  tahmini doğrular: cargo home'un, toolchain'in ya da önbellek klasörünün tahmin edilen bir yolunu
+  yazdıran bir sayfa, tahminin doğru olduğu yerde yer tutucuyu, yanlış olduğu yerde kendi metnini
+  geri alır; tek bir istekte birçok tahmin. Bu açıktır.
 
 Arayüz olmadan hiçbir şey değişmez: `rusterpret serve`, yazdığını ona verdiğin dosyalar ve ortamla
 derler; çalışan bir sayfa da klasörün altındaki her dosyaya, adı nokta ile başlayanlara da ulaşır.
@@ -1715,7 +1727,8 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
 - Arayüz açıkken, bir dosyayı manifestinin yoluyla içine alan bir crate,
   `include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/data.txt"))`, derlenmez, çünkü crate o yol
   için bir yer tutucu alır. `option_env!` ile `HOME`, `PATH`, `TMPDIR` ya da `CARGO_HOME` soran
-  bir crate orada bağımlılıkların her hazırlanışında yeniden derlenir. Sunulan klasörün içinde
+  bir crate orada bağımlılıkların her hazırlanışında yeniden derlenir, ona bağlı olan her crate
+  de öyle. Sunulan klasörün içinde
   duran bir toolchain ya da cargo home arayüzle denenmedi. Ve arayüzün arkasındaki bir program
   sunulan klasörün yolunu bilir ve kullandığı bir crate'in ya da toolchain'in tahmin ettiği bir
   yolunu doğrulayabilir, bkz.

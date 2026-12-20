@@ -37,7 +37,7 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ### What the review found in the candidate of 0.1.24
 
-On the state `50f6ad9`, whose program is the one that is published. The reviewer wrote none of the code, laid 42 sources of a place in a crate, a page and a local library beside nine spellings of the cargo home, and said to release. Three findings, none of them an obstacle, all of them now in the documents:
+On the state `50f6ad9`, whose program is the one that is published. The reviewer wrote none of the code, laid 42 sources of a place in a crate, a page and a local library beside nine spellings of the cargo home, and said to release. Three findings, none of them an obstacle, all of them now in the documents, and a mutation that stayed green:
 
 - **A crate reads any file,** the first point under "The price, and what stays open". Through `run` the reviewer got the command line of the compiler, the environment of the server with a secret and the token, a file of the cargo home and `/etc/hostname`, each with status 200, and the same with 0.1.23. No way was found for a program behind the interface to bring a crate of its own into the source: a directory source inside the served folder, a path dependency to a folder outside and a file with a dot through the interface were refused.
 - **The crate compiled again takes every crate above it along,** which the developer had seen for the one crate only.
@@ -72,8 +72,6 @@ Measured against 0.1.23 as installed from crates.io, with both programs in turn,
 - Nothing of 0.1.24 was measured on a Mac.
 
 ### Verification of 0.1.24
-
-@FULL@
 
 An agent of the team that did not write the code checked the candidate `50f6ad9` beside 0.1.23 (branch `review-0.1.24`, `research/2026-12-20-0.1.24-review/`) and said to release. What held: 42 sources of a place in a crate, a page and a local library, with nine spellings of the cargo home, gave no real cargo home, toolchain, cache folder or secret in the answers, in what a page printed, in `describe`, in the log or in the output of the server, raw, in hexadecimal, backwards or escaped; 30 cases of a path behind a placeholder reached the files of a crate the project uses and nothing else, and a file outside got the same refusal whether it exists or not; without the interface 41 cases were byte for byte those of 0.1.23 but for the number of a process and the name of the program; and the ways it tried to bring a crate of its own into the source were refused. Of its eleven mutations nine turned a test red; of the two that stayed green one has a test now, and the other changes nothing a case reaches. Its three findings are above. It ran the whole suite on `50f6ad9`, with 374 passed and 7 ignored, and read the difference up to `e5fca67`. Not checked by that agent: macOS, a cargo home with the layout of the registry of crates.io, a toolchain or a cargo home inside the served folder, paths that are not UTF-8, `rusterpret mcp` over standard input, the playground, crates from git, and time as a way to tell a right guess from a wrong one. The layout of the registry was then run once by the developer, with `adler2` 2.0.1 from the real cargo home of the machine: the diagnostic names `<cargo-home>/registry/src/…/adler2-2.0.1/src/lib.rs` with its line of source, and no answer holds the real path (`research/2026-12-20-0.1.24/registry.txt`).
 

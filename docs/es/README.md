@@ -185,8 +185,15 @@ aborto tras un pánico capturado dieron por MCP el tipo, el mensaje y el lugar d
 aborto con el lugar de su llamada, que Rust nativo no imprime. De las 372 pruebas de la etiqueta,
 ejecutadas allí sin nombrar un destino, 290 pasaron completas, 2 pasaron sin la parte que lee
 `/proc` o el pico de memoria, 8 informaron ok sin haber corrido porque `mkfifo` estaba reemplazado,
-ninguna falló, 25 se ignoraron y 47 se omitieron por las reglas de la máquina de la comprobación. La
-0.0.1 se probó en macOS con Apple Silicon. Windows todavía no se admite.
+ninguna falló, 25 se ignoraron y 47 se omitieron por las reglas de la máquina de la comprobación.
+Antes de su publicación, el código de la 0.1.24 corrió allí: detrás de la interfaz un crate lo
+compiló un compilador con un entorno vaciado y respondió como de forma nativa, y un pánico dentro de
+un crate nombró `<cargo-home>/vendor/…` en la respuesta, en los datos y en el registro, con el cargo
+home escrito de dos maneras. De sus 381 pruebas 290 pasaron completas, 1 pasó sin el pico de
+memoria, 8 informaron ok sin haber corrido porque `mkfifo` estaba reemplazado, ninguna falló, 25 se
+ignoraron y 57 se omitieron por las reglas de la máquina de la comprobación, entre ellas ocho de las
+diez pruebas nuevas de los lugares. La 0.0.1 se probó en macOS con Apple Silicon. Windows todavía no
+se admite.
 
 ## Tu primera página
 
@@ -1426,10 +1433,11 @@ activa, con `--api` o con `rusterpret mcp`:
   configuraste lo compila el compilador real con tus derechos, y mientras se compila puede
   incorporar cualquier archivo que tú puedas leer, por una ruta absoluta o con `..`: un archivo de
   credenciales en el cargo home y, a través de `/proc`, también la línea de comandos del compilador
-  y el entorno del servidor, con sus secretos y el token de la interfaz. Lo que incorpora es un
-  valor del programa y llega a quien pida la página. Un programa detrás de la interfaz no puede
-  llevar un crate a tu origen por ninguna vía conocida; pero quien da la interfaz a un programa en
-  el que no confía confía en cada crate de ese origen,
+  y el entorno del servidor, con sus secretos y el token de la interfaz; el número del proceso del
+  servidor está a mano, porque el texto de un pánico que nadie atrapó lo nombra, como de forma
+  nativa. Lo que incorpora es un valor del programa y llega a quien pida la página. Un programa
+  detrás de la interfaz no puede llevar un crate a tu origen por ninguna vía conocida; pero dar la
+  interfaz a un programa en el que no confías significa confiar en cada crate de ese origen,
 - **la ruta de la carpeta servida no se oculta.** Un programa detrás de la interfaz sabe dónde está
   la carpeta: `env!("CARGO_MANIFEST_DIR")` de la página, `std::env::current_dir()`,
   `std::fs::canonicalize` y `std::path::absolute` dan su ruta absoluta, y también un mensaje sobre
@@ -1438,7 +1446,10 @@ activa, con `--api` o con `rusterpret mcp`:
   usa un proyecto y los fuentes de la biblioteca estándar, también por su ruta real. Así que una
   página que incorpora un archivo de allí por una ruta absoluta que adivinó compila cuando acierta
   y no cuando falla, y un programa puede probar de esa manera partes de una ruta, como el nombre de
-  un usuario. No alcanza ningún contenido fuera de esas carpetas. Esto queda abierto.
+  un usuario. No alcanza ningún contenido fuera de esas carpetas. La propia sustitución también
+  confirma una conjetura: una página que imprime una ruta adivinada del cargo home, de la toolchain
+  o de la carpeta de caché recibe el marcador donde la conjetura acertó y su propio texto donde
+  falló, muchas conjeturas en una sola petición. Esto queda abierto.
 
 Sin la interfaz no cambia nada: `rusterpret serve` compila lo que escribiste, con los archivos y el
 entorno que le diste, y una página en ejecución alcanza todos los archivos dentro de la carpeta,
@@ -1529,7 +1540,7 @@ Hay una segunda frontera escrita que nunca se ha ejecutado. Con `--machine`, `--
 red, con una imagen de solo lectura del entorno de ejecución y con su carpeta en memoria. La
 máquina de pruebas con Linux no puede iniciar máquinas virtuales, así que solo se comprobó el
 inicio, contra un sustituto de Firecracker. Si la máquina arranca, cuánto cuesta y si aguanta
-sigue abierto, consulta [Límites conocidos](#límites-conocidos-de-la-0113).
+sigue abierto, consulta [Límites conocidos](#límites-conocidos-de-la-0124).
 
 ## Línea de comandos
 
@@ -1741,8 +1752,8 @@ están en inglés.
 - Mientras la interfaz está activa, un crate que incorpora un archivo por la ruta de su manifiesto,
   `include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/data.txt"))`, no compila, porque el crate
   recibe un marcador para esa ruta. Un crate que pregunta a `option_env!` por `HOME`, `PATH`,
-  `TMPDIR` o `CARGO_HOME` se compila allí de nuevo en cada preparación de las dependencias. Una
-  toolchain o un cargo home que esté dentro de la carpeta servida no se probó con la interfaz. Y un
+  `TMPDIR` o `CARGO_HOME` se compila allí de nuevo en cada preparación de las dependencias, y
+  también cada crate que depende de él. Una toolchain o un cargo home que esté dentro de la carpeta servida no se probó con la interfaz. Y un
   programa detrás de la interfaz conoce la ruta de la carpeta servida y puede confirmar una ruta
   adivinada de un crate que usa o de la toolchain, véase [Qué puede leer una página mientras la
   interfaz está activa](#qué-puede-leer-una-página-mientras-la-interfaz-está-activa).

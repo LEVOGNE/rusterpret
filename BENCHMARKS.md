@@ -41,6 +41,226 @@ against an older program, sets the state of the page cache before every run, cou
 processes use, and makes the other measurements of a section. `CONTRIBUTING.md` describes its
 phases.
 
+## 0.1.24
+
+Measured on 2026-12-20 on the Linux machine described under 0.0.3, with the same toolchain as
+0.1.23. What changed concerns a server with the interface for programs: there the analysis writes a
+placeholder for a place outside the served folder, a crate is compiled with other arguments and an
+emptied environment into a folder of cargo of its own, and the text of a diagnostic goes through the
+replacement of paths. Without the interface a request takes the way it took. 0.1.24 is compared with
+0.1.23 as installed from crates.io, in turn in the benchmark and the phases `pause` and `pages`,
+where `measure.py` runs both programs, and at the start of a project whose crate is compiled again,
+with `cascade.sh`.
+
+| Environment | Value |
+| --- | --- |
+| Machine | AMD Ryzen 9 3950X, 16 cores, 32 threads, 60 GiB of memory |
+| Disk of the measured folders | WDC WD30EFRX, a hard disk of 3 TB that turns, with ext4 (`noatime`) |
+| System | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, running since the restart of 2026-12-10 at 05:31 |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Build | `release` profile with cargo defaults, binary of 2,592,016 bytes, the build of the commit `d25421b` |
+| Compared with | `rusterpret` 0.1.23 as installed from crates.io, 2,528,664 bytes |
+| Limits | 100,000,000 steps, 1,000 nested calls, a stack of 4 MiB and a heap of 64 MiB per request |
+| Load | one pass of `measure.py` on 2026-12-20 from 13:56 to 14:49, with a threshold of 2.0 instead of 0.9, because a process of another user held one processor the whole time. All 30 waits reached the threshold, the longest after 100 seconds |
+| Processor clock | governor `schedutil` with `acpi-cpufreq`: the processor lowers its clock when it has nothing to do |
+
+Every phase was measured with `measure.py` of the repository on the commit `d25421b`, from a
+worktree of its own in which nothing was edited, and while it ran the developer built and tested
+nothing; the commits after it change documents and records only. Every table gives the lowest and
+the highest value of three runs, in milliseconds unless a column says otherwise, except the table of
+the one-time setup, with one value per run, the table of the phase `pause`, with 15 starts per line,
+and the one with 24 pages, with one run per version. The prepared libraries were dropped from the
+page cache before every run of the benchmark. The phases `written`, `older_written`, `reread`,
+`starts`, `long` and `endurance` were not run. A first pass was stopped before its first run: the
+new program still carried the number 0.1.23 and would have shared the cache folder of the older one.
+The raw output is in `research/2026-12-20-0.1.24/measurement/`.
+
+### Requests in 0.1.24
+
+The benchmark of `tests/acceptance.rs`, three runs against 0.1.23 and three against 0.1.24, in turn.
+Another user's process kept one processor busy during the whole pass, both programs alike. The
+benchmark serves without the interface. Where the two programs lie apart beyond the spread of their
+runs, the changelog of 0.1.24 names the line.
+
+| Measurement | Samples per run | 0.1.23 median | 0.1.23 p95 | 0.1.24 median | 0.1.24 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Process start until the port is open | 20 | 7.067 to 7.558 | 9.100 to 10.398 | 6.924 to 7.322 | 7.508 to 10.134 |
+| First request of a fresh process (includes the first preparation) | 20 | 36.240 to 37.085 | 47.019 to 47.647 | 37.057 to 37.984 | 49.461 to 54.439 |
+| Request on a reused version, 7-line program, `x=7` | 5000 | 0.164 to 0.203 | 0.219 to 0.248 | 0.153 to 0.203 | 0.199 to 0.227 |
+| Request after an edit, 7-line program | 300 | 6.550 to 6.671 | 7.469 to 9.024 | 6.484 to 6.771 | 7.266 to 9.486 |
+| Request after an edit, 59-line program | 300 | 8.297 to 8.370 | 9.342 to 11.745 | 8.238 to 8.431 | 9.280 to 11.298 |
+| Request after an edit, type error (answer is the diagnostic) | 300 | 10.459 to 10.558 | 11.444 to 15.438 | 10.365 to 10.398 | 10.948 to 14.947 |
+| Request after an edit, 196-line program (`abstractions.rs`) | 300 | 36.644 to 38.472 | 47.430 to 50.482 | 37.075 to 39.309 | 47.396 to 49.829 |
+| Request after an edit of a module, page and module of 101 lines (`examples/vorgaenge`) | 300 | 25.547 to 25.725 | 27.482 to 34.886 | 25.556 to 25.616 | 30.211 to 34.776 |
+| Request `fib(27)`, interpreted | 30 | 31.796 to 32.547 | 33.456 to 44.873 | 31.268 to 31.491 | 32.176 to 32.566 |
+| `fib(27)` in native Rust, same file, inside the test process, after 300 ms of warming | 300 | 0.559 to 0.620 | 0.572 to 0.653 | 0.586 to 0.615 | 0.595 to 0.624 |
+| Request stopped by the step limit | 10 | 490.649 to 497.616 | 501.025 to 504.651 | 483.336 to 484.534 | 489.046 to 494.029 |
+
+| Measurement | Samples per run | 0.1.23 median | 0.1.23 p95 | 0.1.24 median | 0.1.24 p95 | 0.1.24 highest |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Form that stores a case: lock, new file, `sync_all`, `rename`, `sync_all` of the folder | 300 | 66.987 to 67.096 | 68.051 to 89.322 | 66.954 to 67.092 | 67.544 to 77.927 | 89.441 to 111.697 |
+| Form for a case that is stored already: lock and read | 300 | 0.390 to 0.422 | 0.484 to 0.646 | 0.402 to 0.417 | 0.492 to 0.751 | 0.928 to 1.023 |
+| List read from the store | 300 | 0.366 to 0.391 | 0.390 to 0.668 | 0.365 to 0.389 | 0.419 to 0.459 | 0.680 to 1.781 |
+
+The first request after a pause, 15 starts per line.
+
+| Pause before the first request | 0.1.23 median | 0.1.23 lowest and highest | 0.1.24 median | 0.1.24 lowest and highest |
+| --- | ---: | ---: | ---: | ---: |
+| none | 36.3 | 35.0 to 863.1 | 36.3 | 35.0 to 53.2 |
+| 0.2 seconds | 27.4 | 25.6 to 40.4 | 27.2 | 25.8 to 43.3 |
+| 0.5 seconds | 27.2 | 25.5 to 39.7 | 27.2 | 25.9 to 30.1 |
+| 1.0 seconds | 27.4 | 26.1 to 42.1 | 27.8 | 26.6 to 42.1 |
+
+### Ordinary pages in 0.1.24
+
+The pages of the tests, asked 2,000 times each.
+
+| Program | Lines | Steps per request, 0.1.23 | Steps per request, 0.1.24 | 0.1.23 median | 0.1.24 median | 0.1.24 p95 | Native median, µs |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `doubled.rs`, the smallest page | 7 | 447 | 447 | 0.144 to 0.178 | 0.157 to 0.178 | 0.187 to 0.229 | 0.04 |
+| `waiting.rs` | 49 | 4980 | 4980 | 0.210 to 0.224 | 0.215 to 0.246 | 0.324 to 0.341 | 0.34 to 0.35 |
+| `examples/vorgaenge`, page and module | 101 | 9957 | 9957 | 0.322 to 0.370 | 0.311 to 0.352 | 0.378 to 0.539 | 0.59 to 0.60 |
+| `abstractions.rs` | 196 | 25672 | 25672 | 0.384 to 0.417 | 0.365 to 0.378 | 0.630 to 0.637 | 1.38 to 1.41 |
+| `shapes.rs` | 169 | 26525 | 26525 | 0.368 to 0.380 | 0.372 to 0.405 | 0.476 to 0.639 | 1.68 to 1.73 |
+| `numbers.rs` | 72 | 35693 | 35693 | 0.446 to 0.458 | 0.437 to 0.452 | 0.763 to 0.775 | 1.91 to 1.98 |
+| `system.rs` | 101 | 39664 to 39887 | 39771 to 39911 | 0.479 to 0.491 | 0.472 to 0.518 | 0.515 to 0.838 | 1.31 to 1.34 |
+| `details.rs` | 212 | 83337 | 83337 | 0.827 to 0.839 | 0.788 to 0.817 | 0.861 to 0.947 | 4.75 to 4.78 |
+| `collections.rs` | 127 | 130905 | 130905 | 1.024 to 1.040 | 0.987 to 1.007 | 1.052 to 1.141 | 5.52 to 5.95 |
+| `math.rs` | 189 | 392548 | 392548 | 3.221 to 3.346 | 3.117 to 3.214 | 3.253 to 4.340 | 26.78 to 27.07 |
+| `integers.rs` | 214 | 1148961 | 1148961 | 8.646 to 8.713 | 8.373 to 8.431 | 9.610 to 9.755 | 83.35 to 91.26 |
+
+### The same call through four ways in 0.1.24
+
+Three runs of the phase `interface` with 0.1.24 alone: the same page asked 2,000 times and changed
+200 times through each way.
+
+| Way | Page | Lines | Calls per run | Median | p95 | Highest |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Browser: GET | `/small` | 8 | 2000 | 0.309 to 0.362 | 0.378 to 0.403 | 0.660 to 0.805 |
+| HTTP API: run | `/small` | 8 | 2000 | 0.383 to 0.411 | 0.415 to 0.437 | 0.583 to 0.737 |
+| MCP over HTTP: run | `/small` | 8 | 2000 | 0.404 to 0.432 | 0.434 to 0.462 | 0.742 to 1.054 |
+| MCP over standard input: run | `/small` | 8 | 2000 | 0.101 to 0.116 | 0.109 to 0.123 | 0.156 to 0.247 |
+| Browser: GET | `/large` | 196 | 2000 | 0.556 to 0.629 | 0.584 to 0.667 | 1.083 to 1.141 |
+| HTTP API: run | `/large` | 196 | 2000 | 0.608 to 0.630 | 0.649 to 0.689 | 1.030 to 1.682 |
+| MCP over HTTP: run | `/large` | 196 | 2000 | 0.560 to 0.634 | 0.621 to 0.708 | 1.110 to 1.284 |
+| MCP over standard input: run | `/large` | 196 | 2000 | 0.286 to 0.295 | 0.306 to 0.556 | 0.371 to 0.705 |
+
+The first request after a change, with the save and the request apart.
+
+| Way | Page | Change until the answer, median | Of it the save, median | The save, highest | Of it the request, median |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Browser | `/small` | 7.035 to 7.218 | 0.089 to 0.134 | 0.213 to 24.511 | 6.919 to 7.082 |
+| HTTP API | `/small` | 7.455 to 7.606 | 0.443 to 0.508 | 0.662 to 53.714 | 7.005 to 7.103 |
+| MCP over HTTP | `/small` | 7.435 to 7.744 | 0.480 to 0.547 | 0.662 to 0.902 | 6.968 to 7.168 |
+| MCP over standard input | `/small` | 6.774 to 6.889 | 0.118 to 0.134 | 18.439 to 23.521 | 6.641 to 6.768 |
+| Browser | `/large` | 36.349 to 37.457 | 0.165 to 0.184 | 0.311 to 0.549 | 36.154 to 37.225 |
+| HTTP API | `/large` | 36.696 to 37.407 | 0.658 to 0.807 | 0.945 to 1.023 | 36.090 to 36.628 |
+| MCP over HTTP | `/large` | 36.735 to 37.781 | 0.692 to 0.842 | 1.014 to 1.058 | 36.057 to 36.963 |
+| MCP over standard input | `/large` | 37.645 to 40.130 | 0.229 to 0.236 | 0.351 to 0.462 | 37.389 to 39.914 |
+
+### The playground in 0.1.24
+
+Three runs of the phase `playground`, with 15 sessions.
+
+| Measurement | Samples per run | Median | p95 | Highest |
+| --- | ---: | ---: | ---: | ---: |
+| The start of a session: `POST /.rusterpret/playground/session` until its answer | 15 | 8.217 to 8.752 | 8.934 to 9.221 | 9.016 to 9.825 |
+| The first preview of a session, which prepares its page | 15 | 73.202 to 73.706 | 75.519 to 81.256 | 76.858 to 91.931 |
+| An unchanged preview | 2000 | 0.411 to 0.510 | 0.484 to 0.527 | 0.939 to 1.077 |
+| A save through the interface until the preview shows it | 200 | 23.811 to 25.771 | 26.663 to 32.535 | 35.236 to 36.987 |
+| A reset: the session ends and a new one starts | 15 | 10.590 to 11.265 | 11.335 to 11.821 | 11.577 to 16.007 |
+| The first preview after a reset | 15 | 71.781 to 74.179 | 79.472 to 87.807 | 84.153 to 89.834 |
+| The same page from `serve`: an unchanged `GET` | 2000 | 0.362 to 0.382 | 0.448 to 0.534 | 0.923 to 1.088 |
+| The same page from `serve`: a save on the disk and the `GET` | 200 | 23.471 to 23.605 | 26.340 to 27.828 | 34.660 to 36.387 |
+
+| Resident memory | Samples per run | Median |
+| --- | ---: | ---: |
+| The server of a session after its first preview | 15 | 32.8 MiB |
+| The analysis process of a session after its first preview | 15 | 97.2 MiB |
+| Both processes of a session after its first preview | 15 | 129.9 to 130.0 MiB |
+| Both processes of a session after 200 saves | 1 | 144.2 to 145.3 MiB |
+| The playground itself with 15 sessions | 1 | 29.5 MiB |
+
+### A project with a library from crates.io in 0.1.24
+
+The project of the first crate, `strsim` 0.11.1 from a directory source: the phase `crates` of the
+pass, with 0.1.24 alone and without the interface. The same table of 0.1.23 was measured in its own
+pass and is in its section; the two were not run in turn.
+
+| Measurement | Samples per run | Median | p95 | Highest |
+| --- | ---: | ---: | ---: | ---: |
+| The first start on the project, until the address is printed | 1 | 373.10 to 407.51 | 373.10 to 407.51 | 373.10 to 407.51 |
+| Of it the preparation of the dependencies, as logged | 1 | 363.00 to 398.00 | 363.00 to 398.00 | 363.00 to 398.00 |
+| The later starts on the same project | 4 | 117.86 to 128.58 | 125.05 to 128.71 | 125.05 to 128.71 |
+| Of them the preparation of the dependencies, as logged | 4 | 108.00 to 112.00 | 110.00 to 113.00 | 110.00 to 113.00 |
+| An unchanged request | 2000 | 0.40 to 0.46 | 0.57 to 0.60 | 39.10 to 40.19 |
+| Save and `GET`, the first request after a change of the page | 200 | 7.46 to 7.65 | 8.34 to 10.16 | 11.77 to 38.61 |
+| Save and `GET`, the first request after a change of `Cargo.toml` | 20 | 115.34 to 117.09 | 121.67 to 131.93 | 124.60 to 157.60 |
+
+### A fresh installation on Linux in 0.1.24
+
+A fresh installation of the checkout at `d25421b`, three runs: rustup, the toolchain, `cargo
+install`, the first start and then the requests of two pages.
+
+| Step | Run 1 | Run 2 | Run 3 |
+| --- | ---: | ---: | ---: |
+| rustup, downloaded and set up | 0.6 s | 0.6 s | 0.7 s |
+| The toolchain, downloaded and installed | 23.4 s | 18.4 s | 23.8 s |
+| Size of the toolchain | 1,527,084,112 bytes | 1,527,084,112 bytes | 1,527,084,112 bytes |
+| `cargo install` | 14.3 s | 14.2 s | 14.2 s |
+| Size of the installed command | 2,596,632 bytes | 2,596,536 bytes | 2,596,584 bytes |
+| First start with an empty cache folder, until the address is printed | 18.55 s | 14.84 s | 18.34 s |
+| Of it the preparation of the standard library | 18.53 s | 14.83 s | 18.33 s |
+| Size of the cache folder afterwards | 105,976,707 bytes | 105,976,770 bytes | 105,976,871 bytes |
+| First request after the first start, `/calculator` | 113.22 ms | 124.06 ms | 125.68 ms |
+
+| Measurement | Samples per run | `/calculator` median | `/calculator` p95 | `/vorgaenge` median | `/vorgaenge` p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| First request after a start of the server | 15 | 31.19 to 31.87 | 32.75 to 40.54 | 50.11 to 52.09 | 52.00 to 56.88 |
+| Unchanged request of the prepared page | 2000 | 0.289 to 0.294 | 0.357 to 0.360 | 0.449 to 0.504 | 0.506 to 0.641 |
+| First request after a change, from the end of the save | 200 | 6.042 to 6.154 | 7.038 to 7.698 | 22.502 to 22.710 | 23.299 to 24.002 |
+| The save itself | 200 | 0.076 to 0.078 | 5.201 to 15.590 | 0.077 to 0.081 | 0.157 to 0.246 |
+| From before the save to the answer | 200 | 6.168 to 6.256 | 11.935 to 22.185 | 22.623 to 22.827 | 23.405 to 24.278 |
+
+| Measurement | Samples per run | Median | p95 |
+| --- | ---: | ---: | ---: |
+| Start of the server with the prepared library, until the address is printed | 30 | 5 to 6 ms | 8 to 9 ms |
+| Resident memory of the server after the run | 1 | 93.2 to 93.3 MiB |  |
+| Resident memory of its analysis processes after the run | 1 | 160.6 to 162.4 MiB |  |
+
+### Memory with 24 pages in 0.1.24
+
+A folder of 24 pages, each asked once and edited twice, one run per version.
+
+| After | 0.1.23, server | 0.1.24, server | 0.1.23, analysis process | 0.1.24, analysis process |
+| --- | ---: | ---: | ---: | ---: |
+| the first page | 7.1 MiB | 7.1 MiB | 27.1 MiB | 27.0 MiB |
+| 24 pages, first preparation of each | 76.4 MiB | 76.4 MiB | 123.4 MiB | 126.2 MiB |
+| the first edit of every page | 82.5 MiB | 82.5 MiB | 133.8 MiB | 132.7 MiB |
+| the second edit of every page | 82.8 MiB | 82.7 MiB | 138.2 MiB | 135.4 MiB |
+
+### A crate compiled again behind the interface in 0.1.24
+
+A page that uses a crate of 1,311 lines, the source of `strsim` 0.11.1 with one function more, which
+depends on a crate of three lines that asks `option_env!("HOME")`, both in a directory source below
+the cargo home, with `research/2026-12-20-0.1.24/cascade.sh`: eight starts of the server with the
+interface and then eight without it, each with the prepared standard library, first with 0.1.23 as
+installed and then with 0.1.24. The time is the one the server prints for the preparation of the
+dependencies, in milliseconds. The first start of a program compiles the two crates. After it,
+0.1.24 with the interface compiles both again at every start: the compiler of a crate no longer gets
+`HOME`, cargo has it and takes the crate for stale, and the crate above it with it. Without the
+interface, and with 0.1.23 in both modes, nothing is compiled again. 0.1.23 has one folder of cargo
+for both modes, so its first start without the interface compiles nothing; 0.1.24 has one per mode
+and compiles the crates once more there. One pass, after the pass of `measure.py` had ended;
+`cascade.txt` and `cascade-0.1.23.txt` hold every start.
+
+| Program | Mode | First start | The seven starts after it |
+| --- | --- | ---: | ---: |
+| 0.1.23 | with the interface | 268 | 99 to 103 |
+| 0.1.23 | without the interface, after the starts with it | 101 | 100 to 103 |
+| 0.1.24 | with the interface | 267 | 197 to 213 |
+| 0.1.24 | without the interface, after the starts with it | 279 | 100 to 108 |
+
 ## 0.1.23
 
 Measured on 2026-12-19 on the Linux machine described under 0.0.3, with the same toolchain as
