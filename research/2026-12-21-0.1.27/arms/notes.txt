@@ -1,0 +1,30 @@
+Two arms for 0.1.27, measured on 2026-12-20 from 23:36 in turn with the state they start from, each
+built the same way (`cargo install --path . --root`), the order changed with every round.
+
+base  970fc93, the program of 0.1.26
+T     80ab9dd on the branch arms-0.1.27: the loader resolves the folder of the toolchain once
+TE    fc7393b on the branch arms-0.1.27: and the loader of a crate keeps no marks of the files it reads
+
+interface.txt (turn27.py of ../first/, six rounds of 200 changes through the HTTP API), the median
+of the request after a save, lowest to highest of the six rounds and their mean, ms:
+  7 lines    base 6.471 to 6.757 (6.607)    T 6.423 to 6.769 (6.559)    TE 6.469 to 6.709 (6.565)
+  190 lines  base 10.863 to 11.187 (11.029) T 10.910 to 11.235 (11.041) TE 10.934 to 11.215 (11.042)
+crates.txt (crates.sh of ../first/, twelve starts behind the interface), the first start, median, ms:
+  strsim  base 253.0   T 246.5   TE 248.5
+  base64  base 271.5   T 272.0   TE 267.0
+Neither arm is told from the base by these numbers: the differences are inside the spread of the
+rounds. By the rule set before the measurement neither is taken in.
+
+micro.txt: the compiler alone, without cargo and without a server, the same call 25 times in turn
+(the first two left out), the real `rustc` of the toolchain beside `rusterpret --enclosed` of the
+base, metadata and the notes for cargo into a folder, median ms:
+  a crate of one line   rustc 19.4   enclosed 21.4
+  strsim 0.11.1         rustc 55.6   enclosed 63.1
+  base64 0.22.1         rustc 67.0   enclosed 81.8
+The difference grows with the work, 2 ms, 7.5 ms and 14.8 ms, so it is not the start of the program
+and not the loader (TE: 80.2 beside 80.8). The real `rustc` carries an allocator of its own, jemalloc,
+linked into its program; Rusterpret runs the same compiler library with the allocator of the system.
+Settings of that allocator through GLIBC_TUNABLES (top_pad, trim_threshold, mmap_threshold, tcache)
+gave 77.5 to 79.0 ms beside 79.5 ms, and one arena 94.6 ms. That the allocator is the cause is not
+proven: no run with another allocator inside Rusterpret was made, because it would take a dependency
+or `unsafe`, which the project has neither of.
