@@ -1,0 +1,49 @@
+== rusterpret 0.1.25
+== the server started in the folder above the served one, --api
+-- include! by the absolute path of a file outside that is no UTF-8
+error: rusterpret: the file is not one the interface for programs can read, and while that interface is on a page is compiled from no other file
+1 | compile_error! { "rusterpret: the file is not one the interface for programs can read, and while that interface is on a page is compiled from no other file" }
+error: aborting due to 1 previous error
+rusterpret: while the interface for programs is on, the compiler sees only files that interface can read. It was not shown: <work>/base/outside/bad.rs
+-- include! by a path that exists from the folder the server was started in
+error: rusterpret: the file cannot be read as source text: No such file or directory (os error 2)
+1 | compile_error! { "rusterpret: the file cannot be read as source text: No such file or directory (os error 2)" }
+error: aborting due to 1 previous error
+-- include! beside a file with a similar name there
+error: rusterpret: the file cannot be read as source text: No such file or directory (os error 2)
+1 | compile_error! { "rusterpret: the file cannot be read as source text: No such file or directory (os error 2)" }
+error: aborting due to 1 previous error
+-- a module that is not declared and lies in the folder the server was started in
+error[E0433]: cannot find module or crate `hidden` in this scope
+1 | pub fn run() -> u8 { hidden::x() }
+  = help: you might be missing a crate named `hidden`
+error: aborting due to 1 previous error
+-- the page again: 1
+lines of the output of the server with the line of the file outside: 0
+== the server started in the folder above the served one, without --api
+-- include! by the absolute path of a file outside that is no UTF-8
+error: couldn't read `<work>/base/outside/bad.rs`: invalid utf-8 sequence of 1 bytes from index 41
+1 | ... -> u8 { include!("<work>/base/outside/bad.rs"); 1 }
+note: byte `255` is not valid utf-8
+1 | const A: u8 = 1; // a-line-nobody-showed � rest
+error: aborting due to 1 previous error
+-- include! by a path that exists from the folder the server was started in
+error: couldn't find file `outside/bad.rs`
+1 | pub fn run() -> u8 { include!("outside/bad.rs"); 1 }
+  = help: you might have meant to open `outside/bad.rs`
+note: byte `255` is not valid utf-8
+1 | const A: u8 = 1; // a-line-nobody-showed � rest
+error: aborting due to 1 previous error
+-- include! beside a file with a similar name there
+error: couldn't find file `outside/names/statemenx.rs`
+1 | pub fn run() -> u8 { include!("outside/names/statemenx.rs"); 1 }
+  = help: you might have meant to open `outside/names/statement.rs`
+error: aborting due to 1 previous error
+-- a module that is not declared and lies in the folder the server was started in
+error[E0433]: cannot find module or crate `hidden` in this scope
+1 | pub fn run() -> u8 { hidden::x() }
+help: to make use of source file hidden.rs, use `mod hidden` in this file to declare the module
+error: aborting due to 1 previous error
+-- the page again: 1
+lines of the output of the server with the line of the file outside: 0
+0

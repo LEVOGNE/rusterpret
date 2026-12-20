@@ -1,0 +1,8 @@
+load: 3.20
+9861189 Rusterpret 0.1.25
+v0.1.25
+until the address is printed: .036475469 s
+A-101 A-103 
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 378 passed; 0 failed; 7 ignored; 0 measured; 0 filtered out; finished in 180.35s
+cargo test: 191.133276422 s
