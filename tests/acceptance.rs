@@ -15412,7 +15412,8 @@ fn while_the_interface_is_on_a_path_in_a_message_is_named_with_a_placeholder() {
     assert_eq!(described.get("state").text(), "diagnostic", "{described:?}");
     let report = described.get("report").text();
     assert!(
-        report.contains("`<cache>/elsewhere.rs`") && !report.contains(&cache.display().to_string()),
+        report.contains("--> <cache>/elsewhere.rs:1:1")
+            && !report.contains(&cache.display().to_string()),
         "{described:?}"
     );
     let diagnostics = described.get("diagnostics");
