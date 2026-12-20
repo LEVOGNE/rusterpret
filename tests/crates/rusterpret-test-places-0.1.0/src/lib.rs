@@ -109,3 +109,9 @@ pub fn asked() -> String {
         .collect::<Vec<String>>()
         .join(" ")
 }
+
+pub static LARGE: [u8; 2 * 1024 * 1024] = [7; 2 * 1024 * 1024];
+
+pub fn large(index: usize) -> u8 {
+    LARGE[index]
+}

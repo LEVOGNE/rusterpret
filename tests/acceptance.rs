@@ -28517,9 +28517,10 @@ impl Placed {
     const SOURCE: &'static str = "<cargo-home>/vendor/rusterpret-test-places-0.1.0/src/lib.rs";
     const FOLDER: &'static str = "<cargo-home>/vendor/rusterpret-test-places-0.1.0";
     const LIBRARY: &'static str = "<toolchain>/lib/rustlib/src/rust/library/core/src/";
-    const COMPARED: std::ops::RangeInclusive<i32> = 1..=14;
-    const ASKED: std::ops::RangeInclusive<i32> = 1..=17;
-    const MANIFEST: &'static str = "[package]\nname = \"placed-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nrusterpret-test-places = \"=0.1.0\"\n";
+    const COMPARED: [i32; 15] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 18];
+    const ASKED: std::ops::RangeInclusive<i32> = 1..=19;
+    const FAULTY: &'static str = "rusterpret-test-faulty-0.1.0";
+    const MANIFEST: &'static str = "[package]\nname = \"placed-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nrusterpret-test-places = \"=0.1.0\"\nrusterpret-test-faulty = \"=0.1.0\"\n";
     const MAIN: &'static str = "fn main() {\n    let x = std::env::args().nth(1).and_then(|text| text.parse().ok()).unwrap_or(0);\n    println!(\"{}\", placed_page::run(x));\n}\n";
     const PAGE: &'static str = r#"use std::sync::Mutex;
 
@@ -28561,6 +28562,11 @@ pub fn run(x: i32) -> String {
         }
         16 => rusterpret_test_places::asked(),
         17 => format!("{:?}", rusterpret_test_places::ask!("RUSTERPRET_TEST_SECRET")),
+        18 => rusterpret_test_faulty::place().to_owned(),
+        19 => {
+            let place = caught(|| (0..3).step_by(std::hint::black_box(0)).count() as i32);
+            format!("{} {place}", rusterpret_test_places::large(x as usize))
+        }
         _ => x.to_string(),
     }
 }
@@ -28581,10 +28587,12 @@ pub fn run(x: i32) -> String {
             ],
         );
         let vendor = source(&project);
-        for file in ["Cargo.toml", "src/lib.rs", ".cargo-checksum.json"] {
-            let content = fs::read(Path::new(Project::CRATES).join(Self::CRATE).join(file))
-                .expect("a file of the crate");
-            Live::put(&vendor.join(Self::CRATE).join(file), &content);
+        for name in [Self::CRATE, Self::FAULTY] {
+            for file in ["Cargo.toml", "src/lib.rs", ".cargo-checksum.json"] {
+                let content = fs::read(Path::new(Project::CRATES).join(name).join(file))
+                    .expect("a file of the crate");
+                Live::put(&vendor.join(name).join(file), &content);
+            }
         }
         Live::put(
             &project.home.join("config.toml"),
@@ -28675,6 +28683,7 @@ fn behind_the_interface_a_program_reads_no_place_outside_the_served_folder() {
             )),
             12 => Some(format!("[{:?}, {:?}]", Placed::SOURCE, Placed::FOLDER)),
             17 => Some(String::from("None")),
+            18 => Some(format!("<cargo-home>/vendor/{}/src/lib.rs", Placed::FAULTY)),
             _ => None,
         };
         if let Some(expected) = expected {
@@ -28686,6 +28695,10 @@ fn behind_the_interface_a_program_reads_no_place_outside_the_served_folder() {
                 "x={x}: {body}"
             ),
             13 | 14 => assert!(body.starts_with(Placed::LIBRARY), "x={x}: {body}"),
+            19 => assert!(
+                body.starts_with(&format!("7 {}", Placed::LIBRARY)),
+                "x={x}: {body}"
+            ),
             15 => {
                 let spelled = Placed::spellings(Placed::SOURCE);
                 assert!(printed.contains(&spelled[1]), "{printed}");
@@ -28735,12 +28748,12 @@ fn without_the_interface_the_places_of_a_crate_are_those_of_cargo_run_also_besid
             native.trim_end_matches('\n'),
             "x={x}: without the interface the page answers as `cargo run` does"
         );
-        if matches!(x, 1..=5 | 8 | 9 | 11 | 12) {
+        if matches!(x, 1..=5 | 8 | 9 | 11 | 12 | 18) {
             assert!(reply.body.contains(&home), "x={x}: {}", reply.body);
         }
     }
     let again = project.serve(&["--api"], &Placed::settings());
-    for x in [1, 8, 13] {
+    for x in [1, 8, 13, 18] {
         assert_eq!(Placed::asked(&again, x), Placed::asked(&veiled, x), "x={x}");
         assert!(!Placed::asked(&again, x).0.contains(&home), "x={x}");
     }
@@ -28843,15 +28856,6 @@ pub fn run(x: i32) -> String {
     caught(x)
 }
 "#;
-    const LARGE: &'static str = r#"use std::sync::Mutex;
-
-static SEEN: Mutex<String> = Mutex::new(String::new());
-static LARGE: [u8; 2 * 1024 * 1024] = [7; 2 * 1024 * 1024];
-
-pub fn run(x: i32) -> String {
-    format!("{} {}", LARGE[x as usize], caught(x))
-}
-"#;
     const STEP: &'static str =
         "<toolchain>/lib/rustlib/src/rust/library/core/src/iter/adapters/step_by.rs";
 }
@@ -28872,24 +28876,25 @@ fn behind_the_interface_a_place_in_the_library_is_a_placeholder_also_where_the_k
         Placed::STEP,
         "a page with an allocator of its own is translated without the kept functions"
     );
-    let large = format!("{}{}", Placed::LARGE, Placed::CAUGHT);
-    let live = Live::interface("placed-large", &[("index.rs", &large)]);
-    assert_eq!(asked(&live), format!("7 {}", Placed::STEP));
-    live.write(&large.replace("{} {}", "{}: {}"));
+    let project = Placed::project("placed-large");
+    let live = project.serve(&["--api"], &Placed::settings());
+    let before = Placed::asked(&live, 19).0;
+    assert!(
+        before.starts_with(&format!("7 {}", Placed::LIBRARY)),
+        "{before}"
+    );
+    fs::write(
+        project.site.join("index.rs"),
+        Placed::PAGE.replace("_ => x.to_string()", "_ => (x + 1).to_string()"),
+    )
+    .expect("the page, changed");
+    assert_eq!(Placed::asked(&live, 0).0, "1");
     assert_eq!(
-        asked(&live),
-        format!("7: {}", Placed::STEP),
+        Placed::asked(&live, 19).0,
+        before,
         "after the functions kept for a page went beyond their limit and were dropped"
     );
-    let plain = Live::folder("placed-large-plain", &[("index.rs", &large)]);
-    assert_eq!(
-        plain.get("/?x=0").body,
-        format!(
-            "7 {}",
-            Placed::STEP.replace("<toolchain>", toolchain.as_str())
-        ),
-        "without the interface the place is the real one"
-    );
+    assert!(!before.contains(&toolchain), "{before}");
 }
 
 #[test]
