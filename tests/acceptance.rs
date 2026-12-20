@@ -30029,7 +30029,7 @@ struct Asked;
 impl Asked {
     const MANIFEST: &'static str = "[package]\nname = \"asking-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nabove = \"=0.1.0\"\n";
     const PAGE: &'static str = "pub fn run() -> String {\n    above::told()\n}\n";
-    const ASKER: &'static str = "pub fn asked() -> String {\n    format!(\n        \"{:?} {:?} {:?} {}\",\n        option_env!(\"HOME\"),\n        option_env!(\"PATH\"),\n        option_env!(\"TMPDIR\"),\n        env!(\"CARGO_PKG_DESCRIPTION\")\n    )\n}\n";
+    const ASKER: &'static str = "pub fn asked() -> String {\n    format!(\n        \"{:?} {:?} {:?} {:?} {}\",\n        option_env!(\"HOME\"),\n        option_env!(\"PATH\"),\n        option_env!(\"TMPDIR\"),\n        option_env!(\"RUSTC_ICE\"),\n        env!(\"CARGO_PKG_DESCRIPTION\")\n    )\n}\n";
     const ABOVE: &'static str = "pub fn told() -> String {\n    asker::asked()\n}\n";
 
     fn manifest(package: &str, described: &str, needs: &str) -> String {
@@ -30128,7 +30128,7 @@ fn behind_the_interface_a_crate_that_asks_for_a_variable_it_never_gets_is_not_co
         let first = live.get("/");
         assert_eq!(first.status, 200, "{}", first.body);
         if !options.is_empty() {
-            assert_eq!(first.body, "None None None first");
+            assert_eq!(first.body, "None None None None first");
         }
         let compiled = Asked::state(&cache);
         assert_eq!(compiled.len(), 2, "{compiled:?}");
@@ -30160,7 +30160,7 @@ fn behind_the_interface_a_crate_that_asks_for_a_variable_it_never_gets_is_not_co
 
 #[test]
 fn behind_the_interface_a_right_guess_of_a_path_comes_back_as_a_wrong_one_does() {
-    let page = "pub fn run(guess: &str, x: i32) -> String {\n    println!(\"P[{guess}/]\");\n    eprintln!(\"E[{guess}/lib]\");\n    if x == 1 {\n        panic!(\"M[{guess}/]\");\n    }\n    format!(\"B[{guess}/]\")\n}\n";
+    let page = "pub fn run(guess: &str, x: i32) -> String {\n    println!(\"P[{guess}/]\");\n    eprintln!(\"E[{guess}/lib]\");\n    if x == 1 {\n        panic!(\"M[{guess}/]\");\n    }\n    let file = format!(\"{guess}/q.txt\");\n    match x {\n        2 => return format!(\"{:?}\", std::fs::read_to_string(&file)),\n        3 => return format!(\"{:?}\", std::fs::metadata(&file).is_ok()),\n        4 => return format!(\"{:?}\", std::fs::File::create(&file).is_ok()),\n        _ => {}\n    }\n    format!(\"B[{guess}/]\")\n}\n";
     let project = Project::lay(
         "guessed",
         &[
@@ -30255,12 +30255,21 @@ fn behind_the_interface_a_right_guess_of_a_path_comes_back_as_a_wrong_one_does()
             .chars()
             .map(|sign| if sign == '/' { '/' } else { letter })
             .collect();
-        for x in [0, 1] {
+        for x in [0, 1, 2, 3, 4] {
             let (held, missed) = (asked(place, x), asked(&wrong, x));
             assert!(
                 held.contains(&format!("[{place}/")),
                 "{case}: the text of the program comes back as it wrote it: {held}"
             );
+            if x > 1 {
+                assert!(
+                    held.matches(&format!("{place}/q.txt")).count() >= 3
+                        && !held.contains("<cargo-home>")
+                        && !held.contains("<toolchain>")
+                        && !held.contains("<cache>"),
+                    "{case}, x={x}: the body, the message of the error and the log name the path as the program wrote it: {held}"
+                );
+            }
             assert_eq!(
                 held.replace(place.as_str(), "<guess>"),
                 missed.replace(wrong.as_str(), "<guess>"),

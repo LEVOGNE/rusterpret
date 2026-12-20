@@ -1563,6 +1563,7 @@ struct Mistake {
     function: String,
     place: Option<(String, u32, u32)>,
     trace: Trace,
+    ran: bool,
 }
 
 impl Mistake {
@@ -1582,6 +1583,7 @@ impl Mistake {
                 .map(|(file, line, column)| (file.to_owned(), line, column)),
             function: failure.function,
             trace: failure.stood.trace,
+            ran: true,
         })
     }
 
@@ -1593,6 +1595,7 @@ impl Mistake {
             function: entry.name.clone(),
             place: None,
             trace: Trace::default(),
+            ran: true,
         }
     }
 
@@ -1617,6 +1620,7 @@ impl Mistake {
                     )
                 }),
             trace: Trace::default(),
+            ran: false,
         }
     }
 
@@ -12180,7 +12184,6 @@ impl Shim {
             if self.veil(&mut command).is_none() {
                 return self.refuse("a folder of a package that is not UTF-8");
             }
-            command.env(Enclosed::QUIET.0, Enclosed::QUIET.1);
         }
         let error = command.exec();
         eprintln!("rusterpret: the compiler could not be started: {error}");
@@ -12196,7 +12199,6 @@ struct Enclosed {
 
 impl Enclosed {
     const FLAG: &'static str = "--enclosed";
-    const QUIET: (&'static str, &'static str) = ("RUSTC_ICE", "0");
 
     fn work(given: &[String]) -> ExitCode {
         let [folder, homes, arguments @ ..] = given else {
@@ -19201,9 +19203,9 @@ impl Control<'_> {
 
     fn told_of(&self, mistake: &Mistake, status: Status, version: Option<u64>) -> Json {
         let (shown, placed) = (
-            |text: &str| match mistake.trouble {
-                Trouble::Runtime => text.to_owned(),
-                _ => self.hidden(text),
+            |text: &str| match mistake.ran {
+                true => text.to_owned(),
+                false => self.hidden(text),
             },
             |file: &str| self.sited(file),
         );
