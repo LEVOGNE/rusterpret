@@ -1,0 +1,22 @@
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/8840d1c93925448daa1f47b25033fe67/c3/site8 with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/8840d1c93925448daa1f47b25033fe67/c3/site8 in 278 ms (ready: outer 0.1.0)
+rusterpret 0.1.23 serving /srv/az5-runner/.az5-runner/tmp/8840d1c93925448daa1f47b25033fe67/c3/site8
+http://127.0.0.1:24642/
+api http://127.0.0.1:24642/.rusterpret/api and mcp http://127.0.0.1:24642/.rusterpret/mcp, token from RUSTERPRET_TOKEN
+prepared index.rs version 1 in 440 ms (ready, 973 library functions kept, 8 translated, 981 sent)
+GET /?x=1 -> 200 OK X-Rusterpret-Steps=557 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=2 -> 200 OK X-Rusterpret-Steps=557 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=3 -> 200 OK X-Rusterpret-Steps=557 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=4 -> 200 OK X-Rusterpret-Steps=555 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+
+thread 'main' (3601590) panicked at <outside>/outer-0.1.0/src/lib.rs:3:33:
+index out of bounds: the len is 1 but the index is 7
+GET /?x=5 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=index X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+POST /.rusterpret/api/describe -> 200 OK
+POST /.rusterpret/api/log -> 200 OK
+POST /.rusterpret/api/status -> 404 Not Found
