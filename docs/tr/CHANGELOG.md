@@ -10,6 +10,73 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
+## 0.1.26 (2026-12-20)
+
+0.1.26, 0.1.24 ve 0.1.25'in ilk açık nokta olarak adlandırdığını kapatır: arayüzün arkasında bir crate, kullanıcının okuyabildiği her dosyayı okuyan gerçek derleyici tarafından derleniyordu. Artık orada bir crate'i Rusterpret kendisi derler, kendine ait bir süreçte, yalnızca o crate'in klasörünün dosyalarından. Bununla birlikte arayüzün arkasında üç küçük şey gelir: bir crate artık her hazırlıkta yeniden derlenmez, bir programın çalışma zamanında yazdığı metin artık değiştirilmez ve bir sayfa hiçbir dosyayı mutlak bir yolla içine almaz. Arayüz olmadan hiçbir şey değişmedi: orada bir sayfa 0.1.25'teki gibi bayt bayt yanıt verir ve bir crate, cargo'nun yaptığı gibi gerçek derleyici tarafından derlenir.
+
+### Arayüzün arkasında bir crate Rusterpret'ın içinde derlenir
+
+- **Sarmalayıcı artık derleyiciye dönüşmez.** Bir crate için, yani projenin üyesi olmayan bir birim için, cargo'nun çağırdığı sarmalayıcı Rusterpret'ın kendisini 0.1.24'ün boşaltılmış ortamıyla bir kez daha başlatır ve bu süreç, içinde taşıdığı derleyiciyi cargo'nun argümanlarıyla ve crate'in klasörüne bağlı bir yükleyiciyle çalıştırır. Yükleyici, o klasörün altındaki dosyaları, dışarı götüren hiçbir bağlantıyı izlemeyen bir dolaşmayla, ve standart kütüphanenin kaynaklarını dışarı verir; diğer her dosya için derleyici 0.1.25'in reddini alır. Derleyicinin yazdıklarını, meta verileri ve cargo için notları, eskisi gibi cargo'nun ona söylediği yere yazar.
+- **Bir dosyayı manifestinin yoluyla içine alan bir crate yeniden derlenir:** `include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/data.txt"))`. Crate 0.1.24'ten beri bu yol için bir yer tutucu taşır ve yükleyici artık dosyayı onun arkasında bulur; derleyicinin içine alan dosyanın klasörünü yer tutucunun önüne koyduğu yerde de. Bir sayfa ve yerel bir kütüphane için bu, 0.1.24'ün adlandırdığı sınırı kaldırır: sunulan klasörün altındaki bir dosya, yer tutucusunun arkasındaki bir crate'e, içindeki bir dosyanın ulaştığı gibi ulaşır.
+- **Hiçbir zaman almadığı bir değişkeni soran bir crate yeniden derlenmez.** Bir crate'te `option_env!("HOME")`, `PATH`, `TMPDIR` ya da `CARGO_HOME` varken 0.1.24 ve 0.1.25 o crate'i ve üstündeki her crate'i arayüzün arkasında her hazırlıkta derliyordu, çünkü derleyici cargo için değişkenin ayarlı olmadığını not ediyordu ve cargo'da o değişken vardır. Rusterpret'ın içindeki derleyici, değişken kendisine verilenlerden (`CARGO_PKG_…`, `CARGO_CRATE_NAME`, `CARGO_PRIMARY_PACKAGE` ve manifestin iki yolu) hiçbiri olmadığında böyle bir notu çıkarır; değeri olan bir not ve bu adlardan biri için bir not kalır. cargo'nun kendisi bir dizin kaynağının ya da registry'nin bir crate'ini değişmez sayar ve manifesti değiştiğinde onu, arayüzle de arayüz olmadan da, yeniden derlemez.
+
+### Güvenlik ve doğruluk: bir crate'in arayüzün arkasında okudukları, yayımlandığı haliyle sürümlerde
+
+0.1.24'ün bağımsız incelemesi tarafından bulundu ve orada kurulduğu haliyle 0.1.23 ve 0.1.24 ile gösterildi; yani 0.1.15'ten beri, ve bu sürümün testleriyle kurulduğu haliyle 0.1.25 ile yeniden gösterildi. Arayüzün arkasında cargo home'un ya da yapılandırılmış bir kaynağın bir crate'i, `include_str!` ya da `include_bytes!` ve mutlak bir yol ya da `..` ile, derleyicinin komut satırını gerçek yollarla, `/proc` üzerinden sunucunun ortamını sırlarıyla ve arayüzün token'ıyla, cargo home içindeki bir kimlik bilgileri dosyasını ve `/etc/hostname` dosyasını içine alıyordu ve sayfa değeri soran herkese veriyordu. Bunun için yazılmış bir crate gerekiyordu; arayüzün arkasındaki bir programın kaynağa böyle bir crate getirebileceği bilinen bir yol yoktu. Artık bunların her biri derlenmez, sayfa 500 yanıtını verir ve dosyanın hiçbir baytı bir yanıtta ya da günlükte bulunmaz; yanıt, dosya orada olsa da olmasa da aynıdır.
+
+### Arayüzün arkasında bir programın çalışma zamanındaki metni artık değiştirilmez
+
+0.1.23'ten beri yolların değiştirilmesi bir sayfanın yazdırdıkları ve bir çalışma zamanı hatasının metni üzerinden geçiyordu; cargo home'un, toolchain'in ya da önbellek klasörünün tahmin edilen bir yolunu yazdıran bir sayfa, tahminin doğru olduğu yerde yer tutucuyu geri alıyordu. 0.1.24'ten beri bir programın hiçbir değeri böyle bir yol tutmaz; bu yüzden bu değiştirme hiçbir şeyi gizlemiyor, yalnızca bir tahmini doğruluyordu. Artık bir sayfanın yazdırdıkları, bir çalışma zamanı hatasının metni ve onun `error.message` değeri, programın yazdığı gibi geri gelir: doğru bir tahmin ve yanlış bir tahmin `run`, bir `GET` ve günlük üzerinden aynı baytları verir. 0.1.24 envanterinin 60 durumu arayüzün arkasında hâlâ hiçbir gerçek yol tutmaz ve 64 satırı bayt bayt 0.1.25'tekilerdir.
+
+### Arayüzün arkasında bir sayfa hiçbir dosyayı mutlak bir yolla içine almaz
+
+Arayüz açıkken bir sayfa ve yerel bir kütüphane için bilerek yapılmış bir davranış değişikliği. Bunların her biri 0.1.18 ile 0.1.25 arasında çalışıyordu ve artık, çıkış yolunu adlandıran bir metinle reddedilir; her birinin testi tersine çevrildi:
+
+- **Sunulan klasörün bir dosyasının mutlak yoluyla bir modül ya da bir `include!`,** `#[path = "/…/site/helper/part.rs"]`. Onu göreli bir yolla adlandır. Bu, 0.1.25'in açık bıraktığı noktayı kapatır: derleyici bildirilmemiş bir modülü bir dosyanın yanında, dosyanın taşıdığı adla arar ve mutlak olarak adlandırılmış bir dosyanın yanında sahibin bir bağlantısını sunulan klasörün dışına doğru izliyordu; bir klasöre giden bir bağlantı ve `..` üzerinden hedefinin iki klasör üstündeki herhangi bir ada kadar. Göreli olarak adlandırılmış bir dosyayı 0.1.25'in boş klasöründen arar ve hiçbir şey bulmaz.
+- **Bir crate'in bir dosyası gerçek yoluyla,** `include!`, `#[path]`, `include_str!` ya da `include_bytes!` ile, yerel bir kütüphanede de. Onu yer tutucusuyla, `<cargo-home>/…` ya da `<outside>/…` ile adlandır; bu, projenin kullandığı crate'lere ulaşır. Cargo home'un gerçek bir yolunu deneyen bir sayfa, tahminin doğru olup olmadığını yanıttan öğreniyordu; artık doğru ve yanlış bir yol aynı reddi alır.
+- **Sunulan klasörün dışındaki bir dosya mutlak bir yolla,** ve standart kütüphanenin bir kaynağının gerçek yoluyla `include_str!` ya da `include_bytes!` de bu reddi alır; var olan bir dosya için de olmayan bir dosya için de aynısını.
+- Sunulan klasörün bir dosyasının mutlak yoluyla `include_str!` ve `include_bytes!` eskisi gibi çalışır.
+
+Ret, dosya sistemine herhangi bir bakıştan önce, yolun yazıldığı haliyle verilir.
+
+### Bedeli ve açık kalanlar
+
+- **Bir tanılamanın metni hâlâ değiştirilir, bu yüzden içindeki tahmin edilen bir yol doğrulanır.** Toolchain'in, cargo home'un ya da önbellek klasörünün tahmin edilen bir yolunu bir `compile_error!` içine ya da derleyicinin bir hatanın yanında alıntıladığı bir satıra koyan bir sayfa, tahminin doğru olduğu yerde yer tutucuyu geri alır. Metnin değiştirilmesi gerekir, çünkü hazırlanmış standart kütüphane toolchain'in gerçek yolunu dosyalarının adları olarak taşır ve derleyici onları yazdırır. Açık durumu bir test tutar.
+- **Toolchain'in yolu `include!` ya da `#[path]` ile doğrulanabilir;** standart kütüphanenin kaynaklarına giden tahmin edilmiş mutlak bir yolla, derleyicinin kendisi bir tanılama onları alıntıladığında bu kaynakları o yolla okur. İki noktanın tek bir kökü ve onları kapatmanın tek bir yolu vardır: dosyaları yer tutucuyla adlandırılan, arayüzün kapalı olduğu yerde gerçek yolun geri konduğu, hazırlanmış bir standart kütüphane. Bu, kütüphanenin nasıl hazırlandığını yeniden kurar ve kendine ait bir ölçüm ister; yol haritasında hız ve bellekten sonra yer alır.
+- **Sunucunun sürecinin numarası bir program tarafından bilinir,** yerel olarak olduğu gibi: `std::process::id()` onu verir, kimsenin yakalamadığı bir paniğin metni de iş parçacığını adlandırır. Bu değiştirilmedi. Bir crate artık `/proc` okumadığından, arayüzün arkasında bu numarayla bir dosya okuyan bilinen hiçbir şey yoktur.
+- **cargo'nun derlenmeyen bir crate hakkındaki mesajı sunucunun makinesinde kalır,** eskisi gibi; crate'in istediği bir dosyanın gerçek yolunu adlandırır.
+- **Yazıldığı haliyle dosyalardan oluşan bir klasör olmayan bir kaynaktan, git'ten gelen bir crate,** ve bir build betiği ya da bir procedural macro eskisi gibi reddedilmeye devam eder.
+- Sunulan klasörün yolu, 0.1.24'ün söylediği gibi, gizlenmez.
+
+### 0.1.26'da henüz desteklenmeyenler
+
+- Arayüzün arkasında bir sayfa ve yerel bir kütüphane bir dosyayı mutlak bir yolla değil, göreli bir yolla ya da bir crate'in yer tutucusuyla içine alır.
+- Arayüzün arkasında toolchain'in, cargo home'un ya da önbellek klasörünün tahmin edilen bir yolu bir tanılamanın metniyle, toolchain'in yolu da `include!` ya da `#[path]` ile doğrulanır.
+- 0.1.25'in listeledikleri, ilk noktası olmadan.
+
+### Testler
+
+- Test takımında 389 test var; 0.1.25'te 385 vardı: 382 tanesi `quick` içinde çalışır ve yedisi orada eskisi gibi yok sayılır. Yeni olanlar: arayüzün arkasında klasörünün dışında kalanı içine alan bir crate, on durum (`/proc` üzerinden derleyicinin komut satırı ve ortamı, iki yazılışla, cargo home'un bir dosyası `..` ile ve yer tutucunun arkasında, `/etc/hostname`, bağımlılık olmayan bir crate yoluyla ve yer tutucunun arkasında, crate içinde dışarı götüren bir bağlantı ve ayrıştırıcı için metin olmayan bir dosya), her biri dosya varken ve yokken, bir `GET`, `describe` ve `run` yanıtının tamamı ve günlük karşılaştırılarak; kendi klasörünün bir dosyasını üç biçimde içine alan bir crate, arayüzle ve arayüz olmadan, `cargo run` yanında; kendisine bağlı bir crate'in altında `HOME`, `PATH` ve `TMPDIR` soran bir crate, sayfanın manifestinin iki değişikliği boyunca yeniden derlenmeyen, derleyicinin cargo için not ettikleri okunarak; ve bir sayfanın yazdırdıklarında, bir panikte ve yanıtında cargo home'un, toolchain'in ve önbellek klasörünün doğru ve yanlış bir tahmini, `include_str!`, `include_bytes!` ve `include!` içinde de bir crate'in yolunun.
+- Davranış bilerek değiştiği için tersine çevrilenler: artık derlenen, bir dosyayı manifestinin yoluyla içine alan crate; artık reddedilen, sunulan klasörün mutlak yoluyla adlandırılan modül, bir crate'in bir dosyasını mutlak yoluyla içine alan yerel kütüphane, böyle bir dosyayı içine alan sayfa ve standart kütüphanenin bir kaynağının `include_bytes!` ile alınması; ve 0.1.25'in testinde, açık durumu tutan ve artık kapalı durumu tutan, bir bağlantının yanında mutlak bir yolla adlandırılan modül; bir klasöre giden bir bağlantı ve `..` üzerinden durum eklendi.
+- Bir crate'in sınırının testi, 0.1.25'in iki testi gibi, Linux dışında yok sayılır.
+- 0.1.25'te yük altında bir kez başarısız olan test, sormadan önce bağımlılıkları bekler; 3 s tutulan bir kapıyla eski biçim daha önceki gibi başarısız oldu, yenisi geçer.
+- Yeni kodun mutasyonları, her biri oluşturulup on bir teste karşı çalıştırıldı (`research/2026-12-20-0.1.26/mutations.txt`): dokuz, sekizi kırmızı. Yeşil olan, bir crate'in derleyicisinin boş klasöre taşınıp taşınmaması, bir durumun ulaşabileceği hiçbir şeyi değiştirmez ve kodu çıkarıldı.
+- 0.1.24'ün envanteri yeniden çalıştı (`research/2026-12-20-0.1.26/inventory.txt`): arayüzün arkasında hiçbir satır cargo home'u, toolchain'i ya da önbellek klasörünü tutmaz ve bir çalıştırmanın metni artık değiştirilmese de 64 satırın tümü 0.1.25 ile aynı baytlardır; arayüz olmadan 62 satırın 61'i aynıdır, farklı olan satır bir sürecin numarasını tutar. Çalışma zamanında 13 değerin daha yoklaması da, aralarında manifestin klasörü ile bir sayfanın, yerel bir kütüphanenin ve bir crate'in `file!()` değeri, standart kütüphanenin içinde üç panik, `current_dir`, `current_exe` ve `temp_dir` var, hiçbirini tutmaz (`research/2026-12-20-0.1.26/probes/`).
+
+### Ölçülenler
+
+@MEASURED@
+
+### 0.1.26'nın doğrulanması
+
+@VERIFICATION@
+
+### 0.1.26'daki hatalar ve öğrettikleri
+
+- **Bir reddin iki ifadesi vardı ve ifade durumu söylüyordu.** Mutlak yollar için kuralın ilk biçimi, bir crate'in klasörüne giden bir yola bir metinle, dışarıdaki diğer her yola başka bir metinle yanıt veriyordu; böylece metin doğru bir tahmini yanlış olandan ayırıyordu. Doğru ve yanlış bir tahmini karşılaştıran test bunu ilk çalıştığında buldu. Kural: bir yolun nereye götürdüğüne bağlı olan bir ret, yolun yazıldığı haliyle verilir ve kendi türündeki her yol için tek bir metne sahiptir.
+- **Hiçbir şeyin gözlemleyemediği bir değişiklik kuruldu ve yeniden çıkarıldı.** Bir crate'in derleyicisi önce, bir sayfanın analizi gibi, 0.1.25'in boş klasörüne taşındı. cargo bir crate'in her dosyasını mutlak yoluyla adlandırır; bu yüzden derleyici orada çalışma klasöründen hiçbir şey aramaz ve taşıma olmadan yapılan mutasyon yeşil kaldı. Taşıma kaldırıldı.
+- **cargo'da olmayan bir karşı durum istendi.** Yeniden derlenmeyen crate'in testi, crate'in aldığı değişmiş bir değişkenin onu yeniden derlettiğini de tutacaktı. cargo bir dizin kaynağının bir crate'ini, manifesti değiştiğinde, arayüzle de arayüz olmadan da yeniden derlemez. Test bunun yerine derleyicinin cargo için not ettiklerini tutar.
+
 ## 0.1.25 (2026-12-20)
 
 0.1.25, arayüzün arkasındaki bir sayfanın bir crate olmadan kendiliğinden açtığı bir yolu kapatır: yükleyici bir sayfanın `include!` ya da `#[path]` ile adlandırdığı bir dosyayı reddettiğinde, derleyicinin ayrıştırıcısı o dosyayı kendiliğinden bir kez daha okuyor ve tanılamada ondan bir satır alıntılıyordu. Bu numaraya ayrılmış olan crate'ler üzerindeki çalışma başlarken derleyicinin kaynağında bulundu; Rusterpret'ın içindeki bir derleyicide kapalı tutulan crate'ler 0.1.26'ya, hız ve bellek 0.1.27'ye kayar. Arayüz olmadan hiçbir şey değişmedi: orada bir sayfa 0.1.24'teki gibi bayt bayt yanıt verir.
@@ -96,6 +163,7 @@ Ardından kurulum, bir kullanıcının çalıştırdığı biçimde, checkout'un
 - Koordinatör, crate'in crates.io'daki sayfasını okudu: 0.1.25 için gösterdiği README, `mcp-name: io.github.LEVOGNE/rusterpret` satırını bir kez içerir. Bu yazıldığında MCP Registry en yeni sürüm olarak 0.1.21'i listeliyordu; 0.1.22'den 0.1.25'e kadar olanlar orada kayıtlı değil. Kayıt koordinatörün adımıdır ve orada olduğunda kaydedilir.
 - Release commit'inin içermediği bağımsız incelemenin raporu, ondan sonraki commit'ten beri depodadır (`research/2026-12-20-0.1.25-review/`).
 - Bu yazıldığında yayımlanan 0.1.25'in hiçbir parçası bir Mac'te çalışmamıştı.
+- Ardından, Apple Silicon'lu bir Mac'te (macOS 27.3) “Rusterpret Debugger” ajanı 0.1.25'i crates.io'dan `--locked` ile kurdu; paket `9861189` etiketinin paketidir. Bir sayfa, bir modül, proje içinde `#[path]` ile adlandırılan bir modül ve yerel bir kütüphane, arayüzle ve arayüzsüz, `cargo run` nasıl yanıtladıysa öyle yanıtladı, 16 karşılaştırma, ve aynı sunucu sürecinde bir değişiklikten sonra `41` değeri `52` oldu, sekiz kez. Bir panik, cargo'nun yaptığı gibi `index.rs:2:5` adını verdi, bildirilmeyen bir modül de `index.rs:1:21` adını, `error.location` ve `diagnostics` içinde de. Etiketin 385 testinden 288'i tümüyle geçti, 1'i bellek tepe değeri olmadan geçti, 6'sı `mkfifo` değiştirildiği için gövdesi dışarıda bırakılarak ok bildirdi, hiçbiri başarısız olmadı, 27'si yok sayıldı ve 63'ü denetim makinesinin kuralları gereği dışarıda bırakıldı. Orada denetlenmeyen: sunulan klasörün dışındaki bir yol.
 
 cargo'nun indirilen crate'ler için kendi deposu dışında, makinede bu denetimin dizinleri dışında hiçbir şey değiştirilmedi.
 

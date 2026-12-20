@@ -11,6 +11,73 @@ Las mediciones van en [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.26 (2026-12-20)
+
+La 0.1.26 cierra lo que la 0.1.24 y la 0.1.25 nombraron como su primer punto abierto: detrás de la interfaz un crate lo compilaba el compilador real, que lee cualquier archivo que el usuario pueda leer. Ahora Rusterpret compila allí un crate por sí mismo, en un proceso propio, solo a partir de los archivos de la carpeta de ese crate. Con ello llegan tres cosas menores detrás de la interfaz: un crate ya no se compila de nuevo en cada preparación, el texto que un programa escribe en tiempo de ejecución ya no se sustituye, y una página no incorpora ningún archivo por una ruta absoluta. Sin la interfaz nada cambió: allí una página responde byte por byte como con la 0.1.25, y un crate lo compila el compilador real como lo hace cargo.
+
+### Detrás de la interfaz un crate se compila dentro de Rusterpret
+
+- **El wrapper ya no se convierte en el compilador.** Para un crate, una unidad que no es miembro del proyecto, el wrapper al que llama cargo inicia Rusterpret una vez más, con el entorno vaciado de la 0.1.24, y ese proceso ejecuta el compilador que contiene con los argumentos de cargo y un cargador ligado a la carpeta del crate. El cargador entrega los archivos debajo de esa carpeta, mediante un recorrido que no sigue ningún enlace hacia fuera de ella, y los fuentes de la biblioteca estándar; para cualquier otro archivo el compilador recibe el rechazo de la 0.1.25. Lo que escribe el compilador, los metadatos y las notas para cargo, lo escribe donde cargo le dijo, como antes.
+- **Un crate que incorpora un archivo por la ruta de su manifiesto vuelve a compilar:** `include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/data.txt"))`. El crate lleva un marcador para esa ruta desde la 0.1.24, y el cargador encuentra ahora el archivo detrás de él, también donde el compilador ha puesto la carpeta del archivo que incorpora delante del marcador. Para una página y una biblioteca local esto levanta el límite que nombró la 0.1.24: un archivo debajo de la carpeta servida llega a un crate detrás de su marcador como lo hace un archivo que está en él.
+- **Un crate que pregunta por una variable que nunca recibe no se compila de nuevo.** Con `option_env!("HOME")`, `PATH`, `TMPDIR` o `CARGO_HOME` en un crate, la 0.1.24 y la 0.1.25 compilaban ese crate y cada crate por encima de él en cada preparación detrás de la interfaz, porque el compilador anotaba para cargo que la variable no estaba fijada, y cargo la tiene. El compilador dentro de Rusterpret quita una nota así cuando la variable no es ninguna de las que recibe (`CARGO_PKG_…`, `CARGO_CRATE_NAME`, `CARGO_PRIMARY_PACKAGE` y las dos rutas del manifiesto); una nota con un valor, y una nota para uno de esos nombres, se quedan. cargo mismo considera inmutable un crate de una fuente de directorio o del registro y no lo compila de nuevo cuando cambia su manifiesto, con o sin la interfaz.
+
+### Seguridad y corrección: lo que un crate leía detrás de la interfaz, en las versiones tal como se publicaron
+
+Lo encontró la revisión independiente de la 0.1.24 y se mostró allí con la 0.1.23 y la 0.1.24 tal como se instalan; así que desde la 0.1.15, y se mostró otra vez con la 0.1.25 tal como se instala con las pruebas de esta versión. Detrás de la interfaz un crate del cargo home o de un origen configurado incorporaba, con `include_str!` o `include_bytes!` y una ruta absoluta o `..`, la línea de comandos del compilador con las rutas reales, el entorno del servidor a través de `/proc` con sus secretos y el token de la interfaz, un archivo de credenciales en el cargo home y `/etc/hostname`, y la página daba el valor a quien lo pidiera. Hacía falta un crate escrito para ello; no se conocía ninguna vía por la que un programa detrás de la interfaz lleve uno al origen. Ahora ninguno de ellos compila, la página responde 500, y ningún byte del archivo está en una respuesta ni en el registro; la respuesta es la misma tanto si el archivo está como si no.
+
+### Detrás de la interfaz el texto de un programa en tiempo de ejecución ya no se sustituye
+
+Desde la 0.1.23 la sustitución de rutas pasaba por lo que imprimía una página y por el texto de un error en tiempo de ejecución, y una página que imprimía una ruta adivinada del cargo home, de la toolchain o de la carpeta de caché recibía el marcador donde la conjetura acertaba. Desde la 0.1.24 ningún valor de un programa lleva una ruta así, de modo que esa sustitución no ocultaba nada y solo confirmaba una conjetura. Ahora lo que imprime una página, el texto de un error en tiempo de ejecución y su `error.message` vuelven tal como los escribió el programa: una conjetura acertada y una errónea dan los mismos bytes por `run`, un `GET` y el registro. Los 60 casos del inventario de la 0.1.24 siguen sin llevar ninguna ruta real detrás de la interfaz, y sus 64 líneas son byte por byte las de la 0.1.25.
+
+### Detrás de la interfaz una página no incorpora ningún archivo por una ruta absoluta
+
+Un cambio de comportamiento a propósito, para una página y una biblioteca local mientras la interfaz está activa. Cada uno de estos casos funcionaba de la 0.1.18 a la 0.1.25 y ahora se rechaza, con un texto que nombra la salida; la prueba de cada uno se ha dado la vuelta:
+
+- **Un módulo o un `include!` por la ruta absoluta de un archivo de la carpeta servida,** `#[path = "/…/site/helper/part.rs"]`. Nómbralo por una ruta relativa. Esto cierra el punto que la 0.1.25 dejó abierto: el compilador busca un módulo no declarado junto a un archivo por el nombre que tiene el archivo, y junto a un archivo nombrado de forma absoluta seguía un enlace del propietario fuera de la carpeta servida, a través de un enlace a una carpeta y `..` hasta cualquier nombre dos carpetas por encima de su destino. Para un archivo nombrado de forma relativa busca desde la carpeta vacía de la 0.1.25 y no encuentra nada.
+- **Un archivo de un crate por su ruta real,** con `include!`, `#[path]`, `include_str!` o `include_bytes!`, también en una biblioteca local. Nómbralo por su marcador, `<cargo-home>/…` o `<outside>/…`, que alcanza los crates que usa el proyecto. Una página que probaba una ruta real del cargo home averiguaba por la respuesta si la conjetura acertaba; ahora una ruta acertada y una errónea reciben el mismo rechazo.
+- **Un archivo fuera de la carpeta servida por una ruta absoluta,** e `include_str!` o `include_bytes!` de un fuente de la biblioteca estándar por su ruta real, reciben también este rechazo, el mismo para un archivo que existe y para uno que no.
+- `include_str!` e `include_bytes!` por la ruta absoluta de un archivo de la carpeta servida funcionan como antes.
+
+El rechazo se decide a partir de la ruta tal como está escrita, antes de mirar el sistema de archivos.
+
+### El precio, y lo que queda abierto
+
+- **El texto de un diagnóstico se sigue sustituyendo, así que una ruta adivinada en él se confirma.** Una página que pone una ruta adivinada de la toolchain, del cargo home o de la carpeta de caché en un `compile_error!`, o en una línea que el compilador cita junto a un error, recibe el marcador donde la conjetura acertó. El texto tiene que sustituirse, porque la biblioteca estándar preparada lleva la ruta real de la toolchain como nombres de sus archivos y el compilador los imprime. Una prueba sostiene el estado abierto.
+- **La ruta de la toolchain se puede confirmar con `include!` o `#[path]`** por una ruta absoluta adivinada dentro de los fuentes de la biblioteca estándar, que el propio compilador lee por esa ruta cuando un diagnóstico los cita. Los dos puntos tienen una raíz, y una manera de cerrarlos: una biblioteca estándar preparada cuyos archivos se nombran por el marcador, con la ruta real repuesta donde la interfaz está apagada. Eso rehace cómo se prepara la biblioteca y necesita una medición propia; está en la hoja de ruta después de la velocidad y la memoria.
+- **Un programa conoce el número del proceso del servidor,** como de forma nativa: `std::process::id()` lo da, y el texto de un pánico que nadie atrapó nombra el hilo. No se cambia. Como un crate ya no lee `/proc`, no se conoce nada detrás de la interfaz que lea un archivo a través de él.
+- **El mensaje de cargo sobre un crate que no compila se queda en la máquina del servidor,** como antes; nombra la ruta real de un archivo que el crate pidió.
+- **Un crate de un origen que no es una carpeta de archivos tal como están escritos,** de git, y un script de compilación o una macro procedimental siguen rechazados como antes.
+- La ruta de la carpeta servida no se oculta, como dijo la 0.1.24.
+
+### Aún no admitido en la 0.1.26
+
+- Detrás de la interfaz una página y una biblioteca local incorporan un archivo por una ruta relativa o por el marcador de un crate, no por una ruta absoluta.
+- Detrás de la interfaz una ruta adivinada de la toolchain, del cargo home o de la carpeta de caché se confirma por el texto de un diagnóstico, y la ruta de la toolchain por `include!` o `#[path]`.
+- Lo que lista la 0.1.25, sin su primer punto.
+
+### Pruebas
+
+- La suite tiene 389 pruebas donde la 0.1.25 tenía 385: 382 corren en `quick`, y siete se ignoran allí como antes. Nuevo: un crate detrás de la interfaz que incorpora lo que está fuera de su carpeta, diez casos (la línea de comandos y el entorno del compilador a través de `/proc`, de dos maneras de escribirlo, un archivo del cargo home con `..` y detrás del marcador, `/etc/hostname`, un crate que no es una dependencia por su ruta y detrás del marcador, un enlace en el crate que lleva fuera, y un archivo que no es texto para el parser), cada uno con el archivo presente y ausente, comparando la respuesta entera de un `GET`, de `describe` y de `run` y el registro; un crate que incorpora un archivo de su propia carpeta de tres maneras, con y sin la interfaz, junto a `cargo run`; un crate que pregunta por `HOME`, `PATH` y `TMPDIR` bajo un crate que depende de él, no compilado de nuevo a lo largo de dos cambios del manifiesto de la página, leyendo lo que el compilador anota para cargo; y una conjetura acertada y una errónea del cargo home, de la toolchain y de la carpeta de caché en lo que imprime una página, en un pánico y en su respuesta, y de la ruta de un crate en `include_str!`, `include_bytes!` e `include!`.
+- Dadas la vuelta, porque el comportamiento cambió a propósito: el crate que incorpora un archivo por la ruta de su manifiesto, que ahora compila; el módulo nombrado por la ruta absoluta de la carpeta servida, la biblioteca local que incorpora un archivo de un crate por su ruta absoluta, la página que incorpora uno así, e `include_bytes!` de un fuente de la biblioteca estándar, que ahora se rechazan; y en la prueba de la 0.1.25 el módulo nombrado por una ruta absoluta junto a un enlace, que sostenía el estado abierto y sostiene el cerrado, con el caso a través de un enlace a una carpeta y `..` añadido.
+- La prueba del límite de un crate se ignora fuera de Linux, como las dos de la 0.1.25.
+- La prueba que falló una vez bajo carga en la 0.1.25 espera a las dependencias antes de preguntar; con una barrera retenida 3 s la forma antigua falló como había fallado, la nueva pasa.
+- Mutaciones del código nuevo, cada una construida y ejecutada contra once pruebas (`research/2026-12-20-0.1.26/mutations.txt`): nueve, ocho en rojo. La verde, el compilador de un crate movido a la carpeta vacía o no, no cambia nada que un caso pueda alcanzar, y su código se quitó.
+- El inventario de la 0.1.24 se ejecutó otra vez (`research/2026-12-20-0.1.26/inventory.txt`): detrás de la interfaz ninguna línea lleva el cargo home, la toolchain ni la carpeta de caché, y las 64 líneas son los mismos bytes que con la 0.1.25, aunque el texto de una ejecución ya no se sustituye; sin la interfaz 61 de 62 líneas son las mismas, y la que difiere lleva el número de un proceso. Una sonda de 13 valores más en tiempo de ejecución, entre ellos la carpeta del manifiesto y `file!()` de una página, de una biblioteca local y de un crate, tres pánicos dentro de la biblioteca estándar, `current_dir`, `current_exe` y `temp_dir`, tampoco lleva ninguno (`research/2026-12-20-0.1.26/probes/`).
+
+### Medido
+
+@MEASURED@
+
+### Verificación de la 0.1.26
+
+@VERIFICATION@
+
+### Errores cometidos en la 0.1.26 y lo que enseñaron
+
+- **Un rechazo tenía dos redacciones, y la redacción revelaba el estado.** La primera forma de la regla para rutas absolutas respondía a una ruta dentro de la carpeta de un crate con un texto y a cualquier otra ruta de fuera con otro, así que el texto distinguía una conjetura acertada de una errónea. La prueba que compara una conjetura acertada y una errónea lo encontró la primera vez que corrió. La regla: un rechazo que depende de adónde lleva una ruta se decide a partir de la ruta tal como está escrita, y tiene un solo texto para cada ruta de su clase.
+- **Se construyó un cambio que nada puede observar y se quitó otra vez.** El compilador para un crate se movió primero a la carpeta vacía de la 0.1.25, como lo está el análisis de una página. cargo nombra cada archivo de un crate por su ruta absoluta, así que allí el compilador no busca nada desde su carpeta de trabajo, y la mutación sin el movimiento siguió en verde. El movimiento se eliminó.
+- **Se pidió un contracaso que cargo no tiene.** La prueba del crate que no se compila de nuevo debía sostener también que una variable cambiada que el crate recibe lo compila de nuevo. cargo no compila de nuevo un crate de una fuente de directorio cuando cambia su manifiesto, con o sin la interfaz. La prueba sostiene en su lugar lo que el compilador anota para cargo.
+
 ## 0.1.25 (2026-12-20)
 
 La 0.1.25 cierra una vía que una página detrás de la interfaz abre por sí misma, sin un crate: cuando el cargador denegaba un archivo que una página nombra con `include!` o `#[path]`, el parser del compilador volvía a leer ese archivo por su cuenta y citaba una línea de él en el diagnóstico. Se encontró en el código fuente del compilador cuando empezó el trabajo para los crates, que estaban fijados para este número; los crates, encerrados en un compilador dentro de Rusterpret, pasan a la 0.1.26, y la velocidad y la memoria a la 0.1.27. Sin la interfaz nada cambió: allí una página responde byte por byte como con la 0.1.24.
@@ -97,6 +164,7 @@ Después la instalación se ejecutó como la ejecuta un usuario, fuera del check
 - El coordinador leyó la página del crate en crates.io: el README que muestra para la 0.1.25 contiene `mcp-name: io.github.LEVOGNE/rusterpret` una vez. Cuando se escribió esto, el MCP Registry listaba la 0.1.21 como la versión más nueva; de la 0.1.22 a la 0.1.25 no están registradas allí. El registro es el paso del coordinador y se anota cuando esté allí.
 - El informe de la revisión independiente, que el commit del release no contenía, está en el repositorio desde el commit siguiente (`research/2026-12-20-0.1.25-review/`).
 - Cuando se escribió esto, nada de la 0.1.25 publicada se había ejecutado en un Mac.
+- Después, en un Mac con Apple Silicon (macOS 27.3), el agente «Rusterpret Debugger» instaló la 0.1.25 desde crates.io con `--locked`; el paquete es la etiqueta `9861189`. Una página, un módulo, un módulo nombrado con `#[path]` dentro del proyecto y una biblioteca local respondieron con y sin la interfaz como lo hizo `cargo run`, 16 comparaciones, y `41` pasó a ser `52` tras un cambio en el mismo proceso del servidor, ocho veces. Un pánico nombró `index.rs:2:5` como hace cargo, y un módulo no declarado `index.rs:1:21`, también en `error.location` y en `diagnostics`. De las 385 pruebas de la etiqueta 288 pasaron por completo, 1 pasó sin el pico de memoria, 6 informaron ok con su cuerpo omitido porque se había sustituido `mkfifo`, ninguna falló, 27 se ignoraron y 63 se omitieron por las reglas de la máquina de la comprobación. No comprobado allí: una ruta fuera de la carpeta servida.
 
 Aparte del almacén propio de cargo con los crates descargados, no se cambió nada en la máquina fuera de los directorios de esta comprobación.
 

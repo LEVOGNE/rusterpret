@@ -191,7 +191,8 @@ answered as cargo with and without the interface, and a module that is used and 
 got no hint behind the interface. A file outside the served folder in its states was not tried
 there. After its publication, 0.1.25 as installed from crates.io with `--locked` ran there too:
 16 comparisons of a page, a module and a local library with `cargo run`, with and without the
-interface, agreed. Nothing of 0.1.26 has run there. 0.0.1 was tested on macOS on Apple Silicon. Windows is not supported yet.
+interface, agreed. Nothing of 0.1.26 has run there. 0.0.1 was tested on macOS on Apple Silicon.
+Windows is not supported yet.
 
 ## Your first page
 
