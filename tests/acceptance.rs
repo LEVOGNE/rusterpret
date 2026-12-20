@@ -643,6 +643,56 @@ impl Live {
         command
     }
 
+    fn lent(name: &str) -> (PathBuf, PathBuf) {
+        let version = concat!(env!("CARGO_PKG_VERSION"), "-");
+        let named = |path: &PathBuf, start: &str| {
+            path.file_name()
+                .is_some_and(|name| name.to_string_lossy().starts_with(start))
+        };
+        let other = std::env::var("RUSTERPRET_TARGET")
+            .ok()
+            .map(|target| format!("-for-{target}"));
+        let suited = |path: &PathBuf| {
+            let name = path.to_string_lossy();
+            match &other {
+                Some(other) if name.ends_with(other.as_str()) => true,
+                _ => !name.contains("-for-"),
+            }
+        };
+        let found: Vec<PathBuf> = fs::read_dir(Self::CACHE)
+            .expect("cache folder")
+            .map(|entry| entry.expect("entry").path())
+            .filter(|path| named(path, version) && suited(path))
+            .collect();
+        let shared = found
+            .iter()
+            .find(|path| other.is_some() && path.to_string_lossy().contains("-for-"))
+            .or(found.first())
+            .cloned()
+            .expect("the prepared library of this version");
+        let cache = Self::directory(name);
+        let folder = cache.join(shared.file_name().expect("name"));
+        fs::create_dir_all(&folder).expect("folder");
+        std::os::unix::fs::symlink(shared.join("library"), folder.join("library")).expect("link");
+        fs::copy(shared.join("ready"), folder.join("ready")).expect("mark");
+        (cache, folder)
+    }
+
+    fn seeds(folder: &std::path::Path) -> Vec<(PathBuf, u64, SystemTime)> {
+        fs::read_dir(folder)
+            .expect("folder")
+            .map(|entry| entry.expect("entry").path())
+            .filter(|path| {
+                path.file_name()
+                    .is_some_and(|name| name.to_string_lossy().starts_with("seed-"))
+            })
+            .map(|path| {
+                let data = fs::metadata(&path).expect("seed");
+                (path, data.len(), data.modified().expect("time"))
+            })
+            .collect()
+    }
+
     fn kept(name: &str, source: &str, cache: &std::path::Path) -> Live {
         let directory = Self::directory(name);
         let file = directory.join("live.rs");
@@ -1603,48 +1653,8 @@ fn a_page_returns_to_the_analysis_process_that_keeps_its_functions() {
 #[test]
 fn seed_of_an_analysis_process_is_kept_in_the_cache_folder() {
     drop(Live::start("seed-shared", Live::DOUBLED));
-    let version = concat!(env!("CARGO_PKG_VERSION"), "-");
-    let named = |path: &PathBuf, start: &str| {
-        path.file_name()
-            .is_some_and(|name| name.to_string_lossy().starts_with(start))
-    };
-    let other = std::env::var("RUSTERPRET_TARGET")
-        .ok()
-        .map(|target| format!("-for-{target}"));
-    let suited = |path: &PathBuf| {
-        let name = path.to_string_lossy();
-        match &other {
-            Some(other) if name.ends_with(other.as_str()) => true,
-            _ => !name.contains("-for-"),
-        }
-    };
-    let found: Vec<PathBuf> = fs::read_dir(Live::CACHE)
-        .expect("cache folder")
-        .map(|entry| entry.expect("entry").path())
-        .filter(|path| named(path, version) && suited(path))
-        .collect();
-    let shared = found
-        .iter()
-        .find(|path| other.is_some() && path.to_string_lossy().contains("-for-"))
-        .or(found.first())
-        .cloned()
-        .expect("the prepared library of this version");
-    let cache = Live::directory("seed-cache");
-    let folder = cache.join(shared.file_name().expect("name"));
-    fs::create_dir_all(&folder).expect("folder");
-    std::os::unix::fs::symlink(shared.join("library"), folder.join("library")).expect("link");
-    fs::copy(shared.join("ready"), folder.join("ready")).expect("mark");
-    let seeds = || -> Vec<(PathBuf, u64, SystemTime)> {
-        fs::read_dir(&folder)
-            .expect("folder")
-            .map(|entry| entry.expect("entry").path())
-            .filter(|path| named(path, "seed-"))
-            .map(|path| {
-                let data = fs::metadata(&path).expect("seed");
-                (path, data.len(), data.modified().expect("time"))
-            })
-            .collect()
-    };
+    let (cache, folder) = Live::lent("seed-cache");
+    let seeds = || Live::seeds(&folder);
     let caught = |name: &str| {
         let live = Live::kept(name, Live::UNWINDING, &cache);
         live.agrees_on_text(unwinding::run, 0);
@@ -12253,6 +12263,18 @@ fn while_the_interface_is_on_a_diagnostic_shows_the_source_of_a_dependency() {
         reply.body
     );
     assert!(!reply.body.contains("It was not shown"), "{}", reply.body);
+    assert!(
+        reply
+            .body
+            .contains("--> <outside>/strsim-0.11.1/src/lib.rs:"),
+        "{}",
+        reply.body
+    );
+    assert!(
+        reply.body.contains("pub fn hamming"),
+        "the compiler finds the source of the dependency behind its placeholder: {}",
+        reply.body
+    );
     let described = Parsed::parse(&live.api("describe", r#"{"page":"/"}"#).body);
     let diagnostics = described.get("diagnostics");
     let items = diagnostics.get("items").items();
@@ -12316,12 +12338,13 @@ fn while_the_interface_is_on_a_place_in_the_standard_library_is_named_with_a_pla
     let live = Live::interface("warned-library", &[("index.rs", &page)]);
     let described = Parsed::parse(&live.api("describe", r#"{"page":"/"}"#).body);
     assert_eq!(described.get("state").text(), "diagnostic", "{described:?}");
+    let named = "<toolchain>/lib/rustlib/src/rust/library/core/src/unit.rs";
+    let report = described.get("report").text();
     assert!(
-        described.get("report").text().contains(&module),
+        report.contains(named) && !report.contains(&sysroot),
         "{described:?}"
     );
     let diagnostics = described.get("diagnostics");
-    let named = "<toolchain>/lib/rustlib/src/rust/library/core/src/unit.rs";
     assert!(
         diagnostics
             .get("items")
@@ -14558,7 +14581,10 @@ impl Warned {
             .output()
             .expect("rustc must run");
         let sysroot = String::from_utf8_lossy(&sysroot.stdout).trim().to_owned();
-        assert!(reported.contains(&sysroot), "{way}: {reported}");
+        assert!(
+            reported.contains("<toolchain>/") && !reported.contains(&sysroot),
+            "{way}: {reported}"
+        );
         let named = described.get("diagnostics");
         assert_eq!(Self::listed(named), library, "{way}");
         let mut strings = Vec::new();
@@ -15384,11 +15410,9 @@ fn while_the_interface_is_on_a_path_in_a_message_is_named_with_a_placeholder() {
     let live = Live::interface("message-paths", &[("index.rs", page.as_str())]);
     let described = Parsed::parse(&live.api("describe", r#"{"page":"/"}"#).body);
     assert_eq!(described.get("state").text(), "diagnostic", "{described:?}");
+    let report = described.get("report").text();
     assert!(
-        described
-            .get("report")
-            .text()
-            .contains(&cache.display().to_string()),
+        report.contains("`<cache>/elsewhere.rs`") && !report.contains(&cache.display().to_string()),
         "{described:?}"
     );
     let diagnostics = described.get("diagnostics");
@@ -28543,6 +28567,10 @@ pub fn run(x: i32) -> String {
 "#;
 
     fn project(name: &str) -> Project {
+        Self::laid(name, |project| project.home.join(Mistaken::VENDOR))
+    }
+
+    fn laid(name: &str, source: fn(&Project) -> PathBuf) -> Project {
         let project = Project::lay(
             name,
             &[
@@ -28552,7 +28580,7 @@ pub fn run(x: i32) -> String {
                 ("rust-toolchain.toml", &Local::origin("rust-toolchain.toml")),
             ],
         );
-        let vendor = project.home.join(Mistaken::VENDOR);
+        let vendor = source(&project);
         for file in ["Cargo.toml", "src/lib.rs", ".cargo-checksum.json"] {
             let content = fs::read(Path::new(Project::CRATES).join(Self::CRATE).join(file))
                 .expect("a file of the crate");
@@ -28716,4 +28744,289 @@ fn without_the_interface_the_places_of_a_crate_are_those_of_cargo_run_also_besid
         assert_eq!(Placed::asked(&again, x), Placed::asked(&veiled, x), "x={x}");
         assert!(!Placed::asked(&again, x).0.contains(&home), "x={x}");
     }
+}
+
+#[test]
+fn the_kept_library_functions_behind_the_interface_are_one_file_wherever_the_cargo_home_lies() {
+    let (cache, folder) = Live::lent("placed-seed-cache");
+    let shown = cache.display().to_string();
+    let mut settings = Placed::settings();
+    settings.push(("RUSTERPRET_CACHE", shown.as_str()));
+    let toolchain = Mistaken::outside().swap_remove(0);
+    let holds = |seed: &PathBuf, text: &str| {
+        let bytes = fs::read(seed).expect("seed");
+        bytes
+            .windows(text.len())
+            .any(|window| window == text.as_bytes())
+    };
+    let first = Placed::project("placed-seed");
+    let behind = first.serve(&["--api"], &settings);
+    assert_eq!(Placed::asked(&behind, 1).0, Placed::SOURCE);
+    let veiled = Live::seeds(&folder);
+    assert_eq!(veiled.len(), 1, "{veiled:?}");
+    assert!(holds(&veiled[0].0, "<toolchain>/"), "{veiled:?}");
+    assert!(
+        !holds(&veiled[0].0, &toolchain),
+        "behind the interface the kept functions of the library hold the path of the toolchain"
+    );
+    let second = Placed::project("placed-seed-below-another-home");
+    let other = second.serve(&["--api"], &settings);
+    assert_eq!(Placed::asked(&other, 1).0, Placed::SOURCE);
+    assert_eq!(
+        Live::seeds(&folder),
+        veiled,
+        "another cargo home must read the same file and write none"
+    );
+    let plain = first.serve(&[], &settings[2..]);
+    assert_eq!(plain.get("/?x=10").status, 200);
+    let both = Live::seeds(&folder);
+    assert_eq!(both.len(), 2, "{both:?}");
+    assert!(both.contains(&veiled[0]), "{both:?}");
+    let native = both
+        .iter()
+        .find(|seed| **seed != veiled[0])
+        .expect("the file without the interface");
+    assert!(
+        holds(&native.0, &toolchain),
+        "without the interface the places of the library are the real ones"
+    );
+}
+
+impl Placed {
+    const CAUGHT: &'static str = r#"
+fn caught(x: i32) -> String {
+    std::panic::set_hook(Box::new(|info| {
+        if let Some(place) = info.location() {
+            *SEEN.lock().unwrap() = place.file().to_owned();
+        }
+    }));
+    let _ = std::panic::catch_unwind(move || (0..3).step_by(std::hint::black_box(x as usize)).count());
+    drop(std::panic::take_hook());
+    SEEN.lock().unwrap().clone()
+}
+"#;
+    const ALLOCATING: &'static str = r#"use std::alloc::{GlobalAlloc, Layout, System};
+use std::sync::Mutex;
+
+static SEEN: Mutex<String> = Mutex::new(String::new());
+
+struct Passing;
+
+unsafe impl GlobalAlloc for Passing {
+    unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
+        unsafe { System.alloc(layout) }
+    }
+
+    unsafe fn dealloc(&self, pointer: *mut u8, layout: Layout) {
+        unsafe { System.dealloc(pointer, layout) }
+    }
+}
+
+#[global_allocator]
+static GLOBAL: Passing = Passing;
+
+pub fn run(x: i32) -> String {
+    caught(x)
+}
+"#;
+    const LARGE: &'static str = r#"use std::sync::Mutex;
+
+static SEEN: Mutex<String> = Mutex::new(String::new());
+static LARGE: [u8; 2 * 1024 * 1024] = [7; 2 * 1024 * 1024];
+
+pub fn run(x: i32) -> String {
+    format!("{} {}", LARGE[x as usize], caught(x))
+}
+"#;
+    const STEP: &'static str =
+        "<toolchain>/lib/rustlib/src/rust/library/core/src/iter/adapters/step_by.rs";
+}
+
+#[test]
+fn behind_the_interface_a_place_in_the_library_is_a_placeholder_also_where_the_kept_functions_are_not_used()
+ {
+    let toolchain = Mistaken::outside().swap_remove(0);
+    let asked = |live: &Live| {
+        let ran = Parsed::parse(&live.api("run", r#"{"page":"/","arguments":{"x":0}}"#).body);
+        assert_eq!(Warned::said(ran.find("status")), "200", "{ran:?}");
+        ran.get("body").text().to_owned()
+    };
+    let allocating = format!("{}{}", Placed::ALLOCATING, Placed::CAUGHT);
+    let live = Live::interface("placed-allocating", &[("index.rs", &allocating)]);
+    assert_eq!(
+        asked(&live),
+        Placed::STEP,
+        "a page with an allocator of its own is translated without the kept functions"
+    );
+    let large = format!("{}{}", Placed::LARGE, Placed::CAUGHT);
+    let live = Live::interface("placed-large", &[("index.rs", &large)]);
+    assert_eq!(asked(&live), format!("7 {}", Placed::STEP));
+    live.write(&large.replace("{} {}", "{}: {}"));
+    assert_eq!(
+        asked(&live),
+        format!("7: {}", Placed::STEP),
+        "after the functions kept for a page went beyond their limit and were dropped"
+    );
+    let plain = Live::folder("placed-large-plain", &[("index.rs", &large)]);
+    assert_eq!(
+        plain.get("/?x=0").body,
+        format!(
+            "7 {}",
+            Placed::STEP.replace("<toolchain>", toolchain.as_str())
+        ),
+        "without the interface the place is the real one"
+    );
+}
+
+#[test]
+fn behind_the_interface_a_crate_of_a_source_outside_the_cargo_home_is_named_by_its_folder_alone() {
+    let project = Placed::laid("placed-elsewhere", |project| {
+        project.directory.join("shelf-of-crates")
+    });
+    let live = project.serve(&["--api"], &Placed::settings());
+    let folder = format!("<outside>/{}", Placed::CRATE);
+    let source = format!("{folder}/src/lib.rs");
+    let whole: Vec<String> = Mistaken::outside()
+        .iter()
+        .flat_map(|place| Placed::spellings(place))
+        .collect();
+    for x in Placed::COMPARED {
+        let (body, printed) = Placed::asked(&live, x);
+        for place in &whole {
+            assert!(!body.contains(place.as_str()), "x={x}: {body}");
+            assert!(!printed.contains(place.as_str()), "x={x}: {printed}");
+        }
+        match x {
+            1 | 4 => assert_eq!(body, source, "x={x}"),
+            8 => assert_eq!(body, folder, "x={x}"),
+            9 => assert_eq!(body, format!("{folder}/Cargo.toml"), "x={x}"),
+            2 | 3 | 5 | 11 => assert!(body.contains(&format!("file: {source:?}")), "x={x}: {body}"),
+            12 => assert_eq!(body, format!("[{source:?}, {folder:?}]"), "x={x}"),
+            _ => {}
+        }
+    }
+}
+
+#[test]
+fn behind_the_interface_a_crate_that_includes_a_file_by_the_path_of_its_manifest_does_not_compile()
+{
+    let project = Project::lay(
+        "crate-carried",
+        &[
+            (
+                "Cargo.toml",
+                "[package]\nname = \"carried-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nrusterpret-test-carried = \"=0.1.0\"\n",
+            ),
+            (
+                "index.rs",
+                "pub fn run() -> String {\n    rusterpret_test_carried::carried().to_owned()\n}\n",
+            ),
+            (
+                "src/main.rs",
+                "fn main() {\n    print!(\"{}\", carried_page::run());\n}\n",
+            ),
+        ],
+    );
+    project.locked();
+    let plain = project.serve(&[], &[]);
+    let reply = plain.get("/");
+    assert_eq!(reply.status, 200, "{}", reply.body);
+    assert_eq!(reply.body.trim_end(), project.native());
+    assert_eq!(reply.body, "carried by the crate\n");
+    let live = project.serve(&["--api"], &Project::TOKEN);
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.header("x-rusterpret-error")),
+        (500, "diagnostic"),
+        "{}",
+        reply.body
+    );
+    assert!(
+        reply.body.contains("cargo check ended with"),
+        "{}",
+        reply.body
+    );
+    let file = reply
+        .body
+        .split_whitespace()
+        .find_map(|word| word.strip_prefix("<cache>/"))
+        .expect("the file with the message of cargo");
+    let message =
+        fs::read_to_string(Path::new(Live::CACHE).join(file)).expect("the message of cargo");
+    assert!(
+        message.contains("<outside>/rusterpret-test-carried-0.1.0/carried.txt"),
+        "the compiler looks for the file below the placeholder: {message}"
+    );
+}
+
+#[test]
+fn behind_the_interface_the_text_of_a_diagnostic_names_the_toolchain_by_its_placeholder() {
+    let source = "pub fn run(x: i32) -> i32 {\n    let mut kept: Vec<i32> = Vec::new();\n    kept.push(\"a\");\n    x\n}\n";
+    let toolchain = Mistaken::outside().swap_remove(0);
+    let place = "--> <toolchain>/lib/rustlib/src/rust/library/alloc/src/vec/mod.rs:";
+    let live = Live::interface("placed-diagnostic", &[("index.rs", source)]);
+    let reply = live.get("/?x=1");
+    assert_eq!(
+        (reply.status, reply.header("x-rusterpret-error")),
+        (500, "diagnostic"),
+        "{}",
+        reply.body
+    );
+    let described = Parsed::parse(&live.api("describe", r#"{"page":"/"}"#).body);
+    let evaluated = live.api(
+        "evaluate",
+        &format!(
+            "{{\"source\":{},\"arguments\":{{\"x\":\"1\"}}}}",
+            Wire::quoted(source)
+        ),
+    );
+    let texts = [
+        ("the answer", reply.body.clone()),
+        ("describe", described.get("report").text().to_owned()),
+        ("evaluate", Wire::text(&evaluated.body, "body")),
+        ("the log", live.api("log", "{}").body),
+    ];
+    for (part, text) in &texts {
+        assert!(
+            !text.contains(&toolchain),
+            "behind the interface {part} holds the path of the toolchain: {text}"
+        );
+    }
+    for (part, text) in &texts[..3] {
+        assert!(text.contains(place), "{part}: {text}");
+        assert!(text.contains("pub fn push"), "{part}: {text}");
+    }
+    let library = Live::interface(
+        "placed-diagnostic-library",
+        &[
+            (
+                "Cargo.toml",
+                "[package]\nname = \"placed-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nmylib = { path = \"mylib\" }\n",
+            ),
+            (
+                "index.rs",
+                "pub fn run(x: i32) -> i32 {\n    mylib::run(x)\n}\n",
+            ),
+            (
+                "mylib/Cargo.toml",
+                "[package]\nname = \"mylib\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
+            ),
+            ("mylib/src/lib.rs", source),
+        ],
+    );
+    let failed = library.get("/?x=1");
+    assert_eq!(failed.status, 500, "{}", failed.body);
+    for text in [&failed.body, &library.api("log", "{}").body] {
+        assert!(
+            !text.contains(&toolchain),
+            "behind the interface the diagnostic of a local library holds the path of the toolchain: {text}"
+        );
+    }
+    assert!(failed.body.contains(place), "{}", failed.body);
+    let plain = Live::folder("placed-diagnostic-plain", &[("index.rs", source)]);
+    assert_eq!(
+        plain.get("/?x=1").body,
+        reply.body.replace("<toolchain>", &toolchain),
+        "without the interface the text is the compiler's"
+    );
 }

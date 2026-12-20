@@ -5969,10 +5969,11 @@ impl Stock {
             &mut Workbench::default(),
             &mut Checked::default(),
         );
+        let veil = std::mem::take(&mut seed.veil);
         if let (Some(file), Outcome::Ready(_)) = (&file, &verdict.outcome) {
             seed.store(file);
         }
-        seed
+        Stock { veil, ..seed }
     }
 
     fn file(library: &str, veil: &[(String, String)]) -> Option<PathBuf> {
@@ -10399,11 +10400,12 @@ impl Snapshot {
         bound: impl Fn(&Reach) -> Result<T, Mishap>,
         unbound: impl Fn(&Path) -> io::Result<T>,
     ) -> io::Result<(PathBuf, io::Result<T>)> {
-        let real = self.root.join(path);
         let Some(within) = &self.within else {
+            let real = self.root.join(path);
             let found = unbound(&real);
             return Ok((real, found));
         };
+        let real = self.unveiled(path).unwrap_or_else(|| self.root.join(path));
         let plain = Self::plain(&real)?;
         if self.shipped(&plain) {
             let found = unbound(&plain);
@@ -10456,6 +10458,19 @@ impl Snapshot {
 
     fn shipped(&self, plain: &Path) -> bool {
         self.shipped.iter().any(|folder| Site::holds(folder, plain))
+    }
+
+    fn unveiled(&self, path: &Path) -> Option<PathBuf> {
+        let inner = [Stock::HOME, Stock::OUTSIDE]
+            .iter()
+            .find_map(|name| path.strip_prefix(name.trim_end_matches('/')).ok())?;
+        self.shipped.iter().find_map(|folder| {
+            let parts: Vec<std::path::Component> = folder.components().collect();
+            (1..parts.len()).find_map(|from| {
+                let tail: PathBuf = parts[from..].iter().collect();
+                Some(folder.join(inner.strip_prefix(&tail).ok()?))
+            })
+        })
     }
 }
 
@@ -10678,7 +10693,7 @@ impl Frontend {
         let seed = match veiled {
             Some((within, home)) => Stock {
                 veil: Stock::veil(within, home),
-                ..Stock::seeded(library, Stock::veil("", home))
+                ..Stock::seeded(library, Stock::veil("", ""))
             },
             None => Stock::seeded(library, Vec::new()),
         };
@@ -12614,6 +12629,40 @@ struct Workshop {
 }
 
 impl Workshop {
+    fn hidden(&self, text: &str) -> String {
+        if !text.contains('/') {
+            return text.to_owned();
+        }
+        String::from_utf8_lossy(&self.veiled(text.as_bytes())).into_owned()
+    }
+
+    fn veiled(&self, text: &[u8]) -> Vec<u8> {
+        if !text.contains(&b'/') {
+            return text.to_vec();
+        }
+        let place = self
+            .crates
+            .place(self.crates.root.as_deref().unwrap_or(Path::new("")));
+        let text = self.crates.veiled(&place, text);
+        let mut places: Vec<(Vec<u8>, &str)> = Crates::spelled(Path::new(Library::TOOLCHAIN))
+            .into_iter()
+            .map(|spelling| (spelling, "<toolchain>"))
+            .collect();
+        places.sort_by_key(|(spelling, _)| std::cmp::Reverse(spelling.len()));
+        Crates::swapped(&text, &places)
+    }
+
+    fn analysed(&self, job: Job) -> (Outcome, Vec<Seen>, Notices) {
+        let (outcome, sources, notices) = self.workers.analyse(job);
+        let outcome = match outcome {
+            Outcome::Rejected(trouble, report) if !self.workers.within.is_empty() => {
+                Outcome::Rejected(trouble, self.hidden(&report))
+            }
+            outcome => outcome,
+        };
+        (outcome, sources, notices)
+    }
+
     fn built(&self) -> Result<Arc<Built>, (Trouble, String)> {
         self.stock.ready()?;
         let deadline = Instant::now() + self.workers.patience;
@@ -12741,8 +12790,7 @@ impl Workshop {
         };
         let started = Instant::now();
         let (outcome, sources, notices) =
-            self.workers
-                .analyse(self.job(&page.name, &pending.source, &page.root, &built));
+            self.analysed(self.job(&page.name, &pending.source, &page.root, &built));
         let state = match &outcome {
             Outcome::Ready(program) => format!(
                 "ready, {} library functions kept, {} translated, {} sent",
@@ -19004,25 +19052,11 @@ impl Control<'_> {
     }
 
     fn hidden(&self, text: &str) -> String {
-        if !text.contains('/') {
-            return text.to_owned();
-        }
-        String::from_utf8_lossy(&self.veiled(text.as_bytes())).into_owned()
+        self.server.workshop.hidden(text)
     }
 
     fn veiled(&self, text: &[u8]) -> Vec<u8> {
-        if !text.contains(&b'/') {
-            return text.to_vec();
-        }
-        let crates = &self.server.workshop.crates;
-        let place = crates.place(crates.root.as_deref().unwrap_or(Path::new("")));
-        let text = crates.veiled(&place, text);
-        let mut places: Vec<(Vec<u8>, &str)> = Crates::spelled(Path::new(Library::TOOLCHAIN))
-            .into_iter()
-            .map(|spelling| (spelling, "<toolchain>"))
-            .collect();
-        places.sort_by_key(|(spelling, _)| std::cmp::Reverse(spelling.len()));
-        Crates::swapped(&text, &places)
+        self.server.workshop.veiled(text)
     }
 
     fn get(&self, address: &str) -> Result<Json, Refusal> {
@@ -19048,7 +19082,7 @@ impl Control<'_> {
                 let job = server
                     .workshop
                     .job(name, source, server.site.folder(), &built);
-                let (outcome, _, notices) = server.workshop.workers.analyse(job);
+                let (outcome, _, notices) = server.workshop.analysed(job);
                 (outcome, notices)
             }
             Err((trouble, report)) => (Outcome::Rejected(trouble, report), Notices::default()),
