@@ -1676,13 +1676,13 @@ trabajos, así que cada `serve` y cada `mcp` con puerto se ejecutaron allí con 
 | Comando | Resultado |
 | --- | --- |
 | `rustup toolchain install` en la copia de trabajo | instala `nightly-2026-11-14` con los componentes de `rust-toolchain.toml` |
-| `cargo build --release` | 11.59 s desde un directorio target limpio con una carga de 0.9, medido para la 0.1.17 y no de nuevo desde entonces; binario de 2,610,720 bytes con el código final de la 0.1.26 |
+| `cargo build --release` | 11.59 s desde un directorio target limpio con una carga de 0.9, medido para la 0.1.17 y no de nuevo desde entonces; binario de 2,610,600 bytes con el código final de la 0.1.26 |
 | `cargo run --release -- serve ./examples/calculator.rs` | sirve en `127.0.0.1` y responde `16` |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | lo mismo, sin cargo |
 | `cargo install --path . --root <directory>` y después `rusterpret serve ./examples/calculator.rs` | el comando instalado sirve en `127.0.0.1` y responde `16` |
 | `cargo package` y después, fuera de la copia de trabajo, `cargo +nightly-2026-11-14 install --path <packaged crate> --root <directory>` | el crate, tal como se publica, se instala y sirve |
 | la misma instalación con la toolchain estable | falla como se describe más arriba |
-| el primer arranque del comando instalado con una carpeta de caché vacía | prepara la biblioteca estándar, que ocupa 100 MB, y después sirve: en 14.8 a 19.2 s en la medición de la 0.1.24, y en 15.2 s en la ejecución de esta tabla |
+| el primer arranque del comando instalado con una carpeta de caché vacía | prepara la biblioteca estándar, que ocupa 100 MB, y después sirve: en 14.8 a 19.2 s en la medición de la 0.1.24, y en 14.4 s en la ejecución de esta tabla |
 | `rusterpret serve hello.rs` y después `curl http://127.0.0.1:8787/` | `42`, y `48` tras cambiar `6 * 7` por `6 * 8` |
 | `curl http://127.0.0.1:8787/` con `examples/calculator.rs` | `16`, y `18` tras cambiar `let x = 8;` por `let x = 9;` |
 | `curl 'http://127.0.0.1:8787/?x=7'`, `?x=-1`, sin `x` y con `?x=2000000000`, con `run(x: i32)` | `14`, `0`, la frase sobre el parámetro que falta con el estado 400, y el mensaje de desbordamiento con el estado 500 |
@@ -1703,7 +1703,7 @@ trabajos, así que cada `serve` y cada `mcp` con puerto se ejecutaron allí con 
 | una página que cambia su carpeta de trabajo, lee allí un archivo y fija su marca de tiempo de modificación | `true`, el contenido del archivo y la marca de tiempo que fijó |
 | una página que lee `../outside.txt` | el estado 501 y `which lies outside the served folder` |
 | una carpeta con `about.rs` y un archivo `about`, y después `curl -i http://127.0.0.1:8787/about` | responde el programa, con `X-Rusterpret-Hidden: about` |
-| `rusterpret serve` en `research/2026-12-04-first-crate/project`, con `strsim` en la carpeta de cargo, y después `curl http://127.0.0.1:8787/` | prepara las dependencias con cargo en 435 ms con una carga de 3.2 antes de imprimir su dirección, después `1`, y `3` después de copiar `index-two.rs` sobre `index.rs`, sin reiniciar; `cargo run` en el mismo proyecto imprime `1` y `3` |
+| `rusterpret serve` en `research/2026-12-04-first-crate/project`, con `strsim` en la carpeta de cargo, y después `curl http://127.0.0.1:8787/` | prepara las dependencias con cargo en 480 ms con una carga de 2.6 antes de imprimir su dirección, después `1`, y `3` después de copiar `index-two.rs` sobre `index.rs`, sin reiniciar; `cargo run` en el mismo proyecto imprime `1` y `3` |
 | el mismo proyecto con `--api`, con `RUSTERPRET_CACHE` en su carpeta `cache/rusterpret` y después en `.cache/rusterpret` | el primero termina con el código de salida 2 y nombra la carpeta de caché dentro de la carpeta servida; el segundo sirve `1`, y `read` de un archivo bajo `.cache` responde 403 |
 | `rusterpret serve` en una copia de `research/2026-12-05-local-library/project`, después `curl http://127.0.0.1:8787/`, y después `self.start + 1` cambiado por `self.start + 2` en `mylib/src/lib.rs` | `1`, y `2` en la siguiente petición, con la página intacta y sin reiniciar; `cargo run` en el mismo proyecto imprime `1` y `2` |
 | `RUSTERPRET_TOKEN=my-secret rusterpret serve <copy of examples/site> --api` y después las cuatro líneas de `curl` de la sección «La API HTTP» | las respuestas que se muestran allí: la descripción de `/double`, `42` para `x=21`, el archivo nuevo `triple.rs`, y `42` de `/triple?x=14` |

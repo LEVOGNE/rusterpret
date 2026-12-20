@@ -47,6 +47,125 @@ avec un programme plus ancien, fixe l'état du cache de pages avant chaque exéc
 qu'utilisent les autres processus, et fait les autres mesures d'une section. `CONTRIBUTING.md`
 décrit ses phases.
 
+## 0.1.26
+
+Mesuré le 2026-12-20 sur la machine Linux décrite sous 0.0.3, avec la même toolchain que la 0.1.25.
+Ce qui a changé concerne un serveur avec l'interface pour les programmes : un crate est compilé par
+Rusterpret lui-même dans un processus à lui, le chargeur de l'analyse refuse un chemin absolu
+d'après sa forme, et le texte d'une exécution n'est plus remplacé. Sans l'interface une requête
+prend le chemin d'avant. Ont été mesurées les deux phases de `measure.py` qui touchent l'analyse
+derrière l'interface, `pages` avec la 0.1.25 telle qu'installée depuis crates.io à tour de rôle et
+`interface` avec la 0.1.26 seule, ainsi que la préparation des dépendances derrière l'interface avec
+les deux programmes à tour de rôle.
+
+| Environnement | Valeur |
+| --- | --- |
+| Machine | AMD Ryzen 9 3950X, 16 cœurs, 32 threads, 60 GiB de mémoire |
+| Disque des dossiers mesurés | WDC WD30EFRX, un disque dur rotatif de 3 TB, avec ext4 (`noatime`) |
+| Système | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, en marche depuis le redémarrage du 2026-12-10 à 05:31 |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Compilation | profil `release` avec les valeurs par défaut de cargo, binaire de 2,610,600 octets, la compilation du commit `611725d`, dont le programme est celui de `5d5ea17` |
+| Comparé avec | `rusterpret` 0.1.25 tel qu'installé depuis crates.io, 2,595,656 octets |
+| Limites | 100,000,000 pas, 1,000 appels imbriqués, une pile de 4 MiB et un tas de 64 MiB par requête |
+| Charge | une passe le 2026-12-20 de 21:32 à 21:45. La phase `pages` a tourné sous une charge de 2.9 à 3.5 ; chaque exécution de `interface` a attendu une charge inférieure à 0.9, que les trois ont atteinte, la première après 95 s, et d'autres processus ont utilisé 0.06 à 0.10 processeur pendant celles-ci ; les démarrages avec des crates ont tourné sous une charge de 2.6 à 2.8 |
+| Fréquence du processeur | gouverneur `schedutil` avec `acpi-cpufreq` : le processeur abaisse sa fréquence quand il n'a rien à faire |
+
+Chaque phase a été mesurée sur le commit `611725d`, depuis un arbre de travail à elle où rien n'a
+été édité, et tant qu'elle tournait le développeur n'a rien compilé ni testé. Le benchmark et les
+phases `written`, `older_written`, `reread`, `starts`, `pause`, `long`, `endurance`, `playground` et
+`install` n'ont pas tourné. La sortie brute est dans `research/2026-12-20-0.1.26/measurement/`.
+
+### Le même appel par quatre voies dans la 0.1.26
+
+Trois passes de la phase `interface` avec la 0.1.26 seule : la même page demandée 2,000 fois et
+modifiée 200 fois par chaque voie. La table de la 0.1.25 ci-dessous vient de sa propre passe, trois
+heures et demie avant, de sorte que les deux ne sont pas une comparaison à tour de rôle.
+
+| Voie | Page | Lignes | Appels par exécution | Médiane | p95 | Plus haute |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Navigateur : GET | `/small` | 8 | 2000 | 0.316 à 0.365 | 0.398 à 0.418 | 0.891 à 0.923 |
+| API HTTP : run | `/small` | 8 | 2000 | 0.409 à 0.422 | 0.445 à 0.482 | 0.681 à 0.756 |
+| MCP sur HTTP : run | `/small` | 8 | 2000 | 0.438 à 0.444 | 0.470 à 0.512 | 0.694 à 0.818 |
+| MCP sur l'entrée standard : run | `/small` | 8 | 2000 | 0.102 à 0.114 | 0.116 à 0.212 | 0.144 à 1.554 |
+| Navigateur : GET | `/large` | 196 | 2000 | 0.554 à 0.556 | 0.607 à 0.624 | 1.090 à 1.243 |
+| API HTTP : run | `/large` | 196 | 2000 | 0.612 à 0.616 | 0.682 à 0.716 | 1.068 à 1.409 |
+| MCP sur HTTP : run | `/large` | 196 | 2000 | 0.638 à 0.645 | 0.731 à 0.737 | 1.131 à 1.392 |
+| MCP sur l'entrée standard : run | `/large` | 196 | 2000 | 0.286 à 0.296 | 0.296 à 0.582 | 0.416 à 0.662 |
+
+La première requête après une modification, l'enregistrement et la requête séparés.
+
+| Voie | Page | Modification jusqu'à la réponse, médiane | Dont l'enregistrement, médiane | L'enregistrement, maximum | Dont la requête, médiane |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Navigateur | `/small` | 7.295 à 7.559 | 0.105 à 0.143 | 0.231 à 90.770 | 7.180 à 7.397 |
+| API HTTP | `/small` | 7.758 à 9.047 | 0.500 à 0.670 | 0.675 à 1043.947 | 7.237 à 7.622 |
+| MCP sur HTTP | `/small` | 7.879 à 7.975 | 0.536 à 0.563 | 0.830 à 0.879 | 7.327 à 7.411 |
+| MCP sur l'entrée standard | `/small` | 7.030 à 7.106 | 0.114 à 0.130 | 23.166 à 37.976 | 6.905 à 6.973 |
+| Navigateur | `/large` | 37.405 à 37.878 | 0.221 à 0.227 | 0.291 à 0.955 | 37.172 à 37.662 |
+| API HTTP | `/large` | 37.883 à 38.357 | 0.807 à 0.817 | 1.145 à 8.611 | 37.044 à 37.541 |
+| MCP sur HTTP | `/large` | 38.032 à 38.377 | 0.828 à 0.861 | 1.122 à 38.420 | 37.209 à 37.500 |
+| MCP sur l'entrée standard | `/large` | 37.151 à 37.576 | 0.238 à 0.240 | 0.356 à 83.018 | 36.861 à 37.308 |
+
+À côté de la passe de la 0.1.25, la requête après un enregistrement par l'API HTTP prend 7.237 à
+7.622 ms pour la page de 8 lignes là où cette passe avait 7.078 à 7.168 ms, et 37.044 à 37.541 ms
+pour la page de 196 lignes là où elle avait 36.717 à 37.361 ms ; la médiane la plus basse de chaque
+voie est plus haute de 0.16 à 0.65 ms. La page de la mesure n'inclut aucun fichier, donc du nouveau
+code une préparation n'exécute rien d'autre que ce qu'exécutait la 0.1.25 ; si la différence vient
+du programme ou des heures entre les passes n'a pas été mesuré, et un enregistrement par l'API HTTP
+a pris 1,044 ms dans une exécution. Une comparaison à tour de rôle revient à la 0.1.27.
+
+### Un projet avec un crate derrière l'interface dans la 0.1.26
+
+La préparation des dépendances telle que le serveur la journalise, derrière l'interface, pour un
+projet qui utilise `strsim` 0.11.1 (1,311 lignes) et un qui utilise `base64` 0.22.1 sans ses
+fonctionnalités par défaut (6,967 lignes dans 21 fichiers, ses tests compris), chacun depuis une
+source de répertoire, avec `measurement/crates26.sh` : cinq démarrages par programme et par projet à
+tour de rôle, chacun avec la bibliothèque standard préparée et rien du projet compilé, et après le
+démarrage trois modifications de `Cargo.toml`, chacune suivie d'une requête. Dans la 0.1.25 le vrai
+compilateur compile le crate, dans la 0.1.26 Rusterpret dans un processus à lui. En millisecondes,
+la plus basse et la plus haute de cinq démarrages et de quinze modifications.
+
+| Projet | Programme | Premier démarrage | Après une modification de `Cargo.toml` |
+| --- | --- | ---: | ---: |
+| `strsim` | 0.1.25 | 237 à 266 | 98 à 103 |
+| `strsim` | 0.1.26 | 246 à 257 | 98 à 432 |
+| `base64` | 0.1.25 | 252 à 273 | 100 à 107 |
+| `base64` | 0.1.26 | 264 à 288 | 100 à 163 |
+
+Douze des quinze modifications avec la 0.1.26 prennent 98 à 105 ms dans chaque projet ; trois de
+suite dans un démarrage de chaque projet prennent 135, 432 et 172 ms et 130, 163 et 133 ms. Ce qui a
+perturbé ces deux démarrages n'a pas été trouvé ; la 0.1.25 n'a aucun démarrage de ce genre parmi
+ses dix. Le premier démarrage est dans la dispersion des cinq pour `strsim` et plus haut de 12 à 15
+ms aux deux bouts pour `base64`.
+
+### Un crate qui demande `HOME` derrière l'interface dans la 0.1.26
+
+La mesure de la 0.1.24, `research/2026-12-20-0.1.24/cascade.sh` : un crate de 1,311 lignes au-dessus
+d'un crate qui demande `option_env!("HOME")`, huit démarrages avec l'interface et huit sans elle,
+d'abord avec la 0.1.25 telle qu'installée puis avec la 0.1.26. Une seule passe.
+
+| Programme | Mode | Premier démarrage | Les sept démarrages suivants |
+| --- | --- | ---: | ---: |
+| 0.1.25 | avec l'interface | 273 | 195 à 416 |
+| 0.1.25 | sans l'interface, après les démarrages avec elle | 268 | 99 à 103 |
+| 0.1.26 | avec l'interface | 277 | 99 à 114 |
+| 0.1.26 | sans l'interface, après les démarrages avec elle | 270 | 101 à 102 |
+
+Avec la 0.1.26 rien n'est compilé de nouveau après le premier démarrage derrière l'interface.
+
+### Mémoire avec 24 pages dans la 0.1.26
+
+Un dossier de 24 pages, chacune demandée une fois et modifiée deux fois, une passe par version, avec
+l'interface. La 0.1.25 venait de préparer sa bibliothèque standard dans cette passe, la bibliothèque
+de la 0.1.26 avait été préparée avant, c'est pourquoi le processus d'analyse de la 0.1.25 démarre
+plus haut.
+
+| Après | 0.1.25, serveur | 0.1.26, serveur | 0.1.25, processus d'analyse | 0.1.26, processus d'analyse |
+| --- | ---: | ---: | ---: | ---: |
+| la première page | 7.1 MiB | 7.1 MiB | 51.2 MiB | 27.2 MiB |
+| 24 pages, première préparation de chacune | 76.4 MiB | 76.4 MiB | 115.4 MiB | 127.0 MiB |
+| la première modification de chaque page | 82.5 MiB | 82.5 MiB | 133.4 MiB | 133.0 MiB |
+| la seconde modification de chaque page | 82.7 MiB | 82.7 MiB | 137.4 MiB | 133.8 MiB |
+
 ## 0.1.25
 
 Mesuré le 2026-12-20 sur la machine Linux décrite sous 0.0.3, avec la même toolchain que la 0.1.24.
