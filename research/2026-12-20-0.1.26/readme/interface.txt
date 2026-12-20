@@ -29,4 +29,4 @@ tools 11, prompts 3, resources about.html double.rs favicon.svg index.rs manifes
 run /double x=21: 42
 about address: http://127.0.0.1:29730/
 curl while the client is connected: 42
-work folder: <tmp>/readme-interface-WKfwKX
+work folder: <tmp>/readme-interface-qal8i6

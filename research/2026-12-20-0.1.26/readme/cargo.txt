@@ -14,16 +14,16 @@ warning: be sure to add `<tmp>/run-readme026/out/cargo/from-path/bin` to your PA
 16
 === cargo package, then install the packaged crate outside the checkout
    Compiling rusterpret v0.1.26 (<tmp>/m026/target/verify/package/rusterpret-0.1.26)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 10.63s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 11.07s
    Installed package `rusterpret v0.1.26 (<tmp>/m026/target/verify/package/rusterpret-0.1.26)` (executable `rusterpret`)
 warning: be sure to add `<tmp>/run-readme026/out/cargo/from-crate/bin` to your PATH to be able to run the installed binaries
 === the first start of the installed command with an empty cache folder
-until the address is printed: 15.154797969 s
+until the address is printed: 14.401690581 s
 16
 101M
-cargo library lock project ready seed-ded6ae6e5b29f8de 
+cargo library lock project ready seed-49608041d532199d 
 === the same install with the stable toolchain
 error[E0463]: can't find crate for `rustc_abi`
 error[E0463]: can't find crate for `rustc_ast`
-2610720 <tmp>/m026/target/release/rusterpret
-2610720 <tmp>/run-readme026/out/cargo/from-crate/bin/rusterpret
+2610600 <tmp>/m026/target/release/rusterpret
+2610600 <tmp>/run-readme026/out/cargo/from-crate/bin/rusterpret

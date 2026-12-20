@@ -1,6 +1,6 @@
 === rusterpret serve in the project, with strsim in the cargo home
 rusterpret: preparing the dependencies of <tmp>/run-readme026/out/crates/project with cargo ...
-prepared the dependencies of <tmp>/run-readme026/out/crates/project in 435 ms (ready: strsim 0.11.1)
+prepared the dependencies of <tmp>/run-readme026/out/crates/project in 480 ms (ready: strsim 0.11.1)
 rusterpret 0.1.26 serving <tmp>/run-readme026/out/crates/project
 http://127.0.0.1:29730/
 GET /: 1
@@ -14,7 +14,7 @@ rusterpret: the cache folder <tmp>/run-readme026/out/crates/project/cache/ruster
 made: nothing
 === --api with the cache folder in .cache/rusterpret of the project
 rusterpret: preparing the dependencies of <tmp>/run-readme026/out/crates/project with cargo ...
-prepared the dependencies of <tmp>/run-readme026/out/crates/project in 252 ms (ready: strsim 0.11.1)
+prepared the dependencies of <tmp>/run-readme026/out/crates/project in 253 ms (ready: strsim 0.11.1)
 rusterpret 0.1.26 serving <tmp>/run-readme026/out/crates/project
 http://127.0.0.1:29730/
 GET /: 1

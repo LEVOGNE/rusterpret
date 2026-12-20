@@ -1,8 +1,8 @@
 === mcp --port 0: rusterpret mcp <copy of examples/site> --port 0
-about names the port 45659
+about names the port 35143
 readOnlyHint of run, get and evaluate: False, False, False
-GET /double?x=21 with Host: 127.0.0.1:45659 -> 200 42
-GET /double?x=21 with Host: localhost:45659 -> 200 42
+GET /double?x=21 with Host: 127.0.0.1:35143 -> 200 42
+GET /double?x=21 with Host: localhost:35143 -> 200 42
 GET /double?x=21 with Host: rebound.example -> 403 While its interface for programs is on, this server answers 
 === mcp --port with --host: rusterpret mcp <copy of examples/site> --port 29730 --host rebound.example
 about names the port 29730
