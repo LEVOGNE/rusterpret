@@ -201,8 +201,11 @@ y un módulo que se usa y no se declara no recibió ninguna sugerencia detrás d
 archivo fuera de la carpeta servida en sus estados no se probó allí. Después de su publicación,
 también corrió allí la 0.1.25, tal como se instaló desde crates.io con `--locked`: 16 comparaciones
 de una página, un módulo y una biblioteca local con `cargo run`, con y sin la interfaz,
-coincidieron. Nada de la 0.1.26 ha corrido allí todavía. La 0.0.1 se probó en macOS con Apple
-Silicon. Windows todavía no se admite.
+coincidieron. Después de su publicación, también corrió allí la 0.1.26, tal como se instaló desde
+crates.io: un crate de un origen de directorio que incorpora un archivo por la ruta de su manifiesto
+respondió como cargo detrás de la interfaz, y un módulo nombrado por una ruta absoluta se rechazó
+allí. Lo que un crate o una página lee fuera de su carpeta no se probó en un Mac. La 0.0.1 se probó
+en macOS con Apple Silicon. Windows todavía no se admite.
 
 ## Tu primera página
 

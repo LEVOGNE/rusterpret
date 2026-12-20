@@ -205,8 +205,12 @@ cargo avec et sans l'interface, et un module utilisé et non déclaré n'a reçu
 derrière l'interface. Un fichier hors du dossier servi dans ses différents états n'y a pas été
 essayé. Après sa publication, la 0.1.25 telle qu'installée depuis crates.io avec `--locked` y a
 tourné aussi : 16 comparaisons d'une page, d'un module et d'une bibliothèque locale avec
-`cargo run`, avec et sans l'interface, ont concordé. Rien de la 0.1.26 n'y a tourné. La 0.0.1 a été
-testée sous macOS sur Apple Silicon. Windows n'est pas encore pris en charge.
+`cargo run`, avec et sans l'interface, ont concordé. Après sa publication, la 0.1.26 telle
+qu'installée depuis crates.io y a tourné aussi : un crate d'une source de dossier qui inclut un
+fichier par le chemin de son manifeste a répondu comme cargo derrière l'interface, et un module
+désigné par un chemin absolu y a été refusé. Ce qu'un crate ou une page lit hors de son dossier n'a
+pas été essayé sur un Mac. La 0.0.1 a été testée sous macOS sur Apple Silicon. Windows n'est pas
+encore pris en charge.
 
 ## Votre première page
 
