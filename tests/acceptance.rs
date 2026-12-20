@@ -28635,7 +28635,7 @@ pub fn run(x: i32) -> String {
 }
 
 #[test]
-fn behind_the_interface_a_program_reads_no_place_outside_the_served_folder() {
+fn behind_the_interface_a_page_and_a_local_library_read_no_place_outside_the_served_folder() {
     let project = Placed::project("placed");
     let live = project.serve(&["--api"], &Placed::settings());
     let twin = Placed::project("placed-below-a-home-with-a-longer-name");

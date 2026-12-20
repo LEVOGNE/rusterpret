@@ -5,7 +5,7 @@ from pathlib import Path
 
 class Mutations:
     SOURCE = Path("src/main.rs")
-    PLACES = "behind_the_interface_a_program_reads_no_place"
+    PLACES = "behind_the_interface_a_page_and_a_local_library_read_no_place"
     PLAIN = "without_the_interface_the_places_of_a_crate"
     KEPT = "the_kept_library_functions_behind_the_interface"
     LIBRARY = "behind_the_interface_a_place_in_the_library"

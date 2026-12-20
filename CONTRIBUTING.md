@@ -2160,10 +2160,13 @@ and a fixed case as well.
     read the path with a type error. Now the rule of 0.1.16 holds without the interface only.
   - **Not closed, decided:** the path of the served folder itself, and the confirmation of a
     guessed path (see [Open work](#open-work)).
-- **0.1.24 is this alone; speed and memory move to 0.1.25** (coordinator, 2026-12-20, by the
-  owner's word of 2026-12-15 that no version waits). It closes ways that are open in published
-  versions, and that does not wait for a measurement of another subject. What the plan of
-  2026-12-15 named 0.1.25 becomes 0.1.26.
+- **0.1.24 is this alone, 0.1.25 is the crates, speed and memory move to 0.1.26** (coordinator,
+  2026-12-20, by the owner's word of 2026-12-15 that no version waits). 0.1.24 closes ways that
+  are open in published versions, and that does not wait for a measurement of another subject.
+  The independent review of its candidate then found that a crate is compiled by the real
+  compiler, which reads any file (see [Open work](#open-work)); closing that is 0.1.25, a version
+  for security alone, directly after. What the plan of 2026-12-15 named 0.1.24 becomes 0.1.26,
+  and its 0.1.25 becomes 0.1.27.
 
 ## Release procedure
 
@@ -2618,8 +2621,9 @@ not. The coordinator passed the list on; the wording of the table is the develop
 | 0.1.22 | workspaces | |
 | 0.1.23 | structured runtime errors for AI agents | high |
 | 0.1.24 | behind the interface a program holds no place outside the served folder (set on 2026-12-19 and 2026-12-20, see the decisions) | |
-| 0.1.25 | speed and memory | medium |
-| 0.1.26 | stabilisation, regressions and the comparison of the platforms | high |
+| 0.1.25 | behind the interface a crate is compiled inside Rusterpret, with a loader that reaches the folder of the crate and the sources of the toolchain alone (set on 2026-12-20, see the decisions) | |
+| 0.1.26 | speed and memory | medium |
+| 0.1.27 | stabilisation, regressions and the comparison of the platforms | high |
 
 What follows from it, decided by the coordinator on 2026-12-15:
 
@@ -2941,7 +2945,7 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
 
 ## Open work
 
-- **The versions 0.1.18 to 0.1.26** follow the
+- **The versions 0.1.18 to 0.1.27** follow the
   [plan of 2026-12-15](#plan-of-2026-12-15-compatibility-with-the-rust-ecosystem-0117-to-0125),
   one after the other.
 - **The order of 2026-12-05 is done.** The local library is in 0.1.17. The first external crate
@@ -3138,16 +3142,28 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   - The calls of the compiler per member were checked through the answers (a profile for one member,
     lints for another, flags and `[env]` for all), not by reading the record of the calls in a test.
 - **Left open by 0.1.24:**
-  - **Before everything else, first for 0.1.25: a crate is compiled by the real compiler, which
-    reads any file** (independent review of `50f6ad9`, coordinator, 2026-12-20; so since 0.1.15).
+  - **Before everything else, and 0.1.25 for itself: a crate is compiled by the real compiler,
+    which reads any file** (independent review of `50f6ad9`, coordinator, 2026-12-20; so since 0.1.15).
     `Shim::run` becomes the compiler for a unit that is no member (`exec`), with the rights of
     the user. Behind the interface a crate of the source includes `/proc/self/cmdline`,
     `/proc/<server>/environ`, a file of the cargo home by `..`, and the page returns it. It needs
     a crate in the source that someone wrote for it. The way to close it: the wrapper is
     Rusterpret and holds the compiler, so behind the interface it compiles the crate in its own
     process, as a local library is compiled, with a loader that reaches the folder of that crate,
-    the sources of the toolchain and the metadata of its dependencies. To settle before:
-    the flags cargo gives, the files cargo expects (metadata, dep-info), and the time.
+    the sources of the toolchain and the metadata of its dependencies. Decided for it
+    (coordinator, 2026-12-20): the wrapper starts its own program again with the emptied
+    environment and calls the compiler there with cargo's arguments and a loader bound to the
+    folder of the crate and the sources of the toolchain, without links that lead out and without
+    `/proc`; without the interface the real compiler stays. Before any code, an inventory of every
+    file the compiler reads beside the loader (`@file`, options of `-C` and `-Z` with a path,
+    `--remap-path-prefix`, `-L` and `--extern`, `--out-dir`, `-C incremental`, `--emit` with a
+    path, a target as JSON, the `RUSTC_…` variables, `include!` in a macro of a dependency)
+    against `Setting::standing`. The four cases of the reviewer (the command line, the environment
+    of the server, `credentials.toml`, `/etc/hostname`) become tests: behind the interface the
+    crate does not compile and no byte of them is in an answer. A crate of a directory source
+    that includes with `..` in good faith stops compiling there, loudly and documented. Measured
+    with a project that uses `strsim` before and after; without the interface no byte differs;
+    and the Mac.
   - **First: behind the interface a guessed path can be confirmed** (developer and coordinator,
     2026-12-20). The loader lets the compiler read the folders of the crates cargo shipped and
     the sources of the standard library, also by their real absolute path, because the compiler
@@ -3204,7 +3220,7 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
     a probe of a capability cannot close it. What would: a switch by kinds of tests that a
     machine does not allow (the border, a swap, a pipe, a load, a routed compiler), read by
     `Ground` like a capability that is missing, so that the run names its kinds and not its
-    tests. That is not built; it is set for 0.1.26, the comparison of the platforms (decided on
+    tests. That is not built; it is set for 0.1.27, the comparison of the platforms (decided on
     2026-12-19).
   - Eighteen tests of the list of the checking agent stay out on a Mac, fifteen by an attribute
     and three as tests of the cold start (see [Not run](#not-run)): the border of the served
@@ -3250,7 +3266,7 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   natively. A native library named with `#[link(name = …)]` is refused unless the toolchain names
   it as well (decisions above).
 - **The crate `libc` and every crate that uses it.** `libc` has a build script, so it is refused
-  since 0.1.15, and with it the many crates that depend on it. The versions up to 0.1.26 keep build scripts closed;
+  since 0.1.15, and with it the many crates that depend on it. The versions up to 0.1.27 keep build scripts closed;
   running a build script as declared native execution is open for the series 0.4.x (coordinator,
   2026-12-05).
 - **`.ctors` and `.dtors` under another linker.** The pinned toolchain links with `rust-lld`, which
