@@ -1,0 +1,14 @@
+CAND 60769f1
+file link, target missing
+   status 500 | items.file ['l.rs'] | error.location {'file': 'l.rs', 'line': 1, 'column': 1} | msg rusterpret: the file is not one the interface for programs can read, and while that interf
+file link, target exists
+   status 500 | items.file ['l.rs'] | error.location {'file': 'l.rs', 'line': 1, 'column': 1} | msg rusterpret: the file is not one the interface for programs can read, and while that interf
+folder link: a/dl/../../present (start/present missing)
+   status 500 | items.file ['present'] | error.location {'file': 'present', 'line': 1, 'column': 1} | msg rusterpret: the file cannot be read as source text: No such file or directory (os error 2)
+folder link: a/dl/../../present (<tmp>/o-cand2/present exists, two above the link target)
+   status 500 | items.file ['present'] | error.location {'file': 'present', 'line': 1, 'column': 1} | msg rusterpret: the file cannot be read as source text: No such file or directory (os error 2)
+folder link: a/dl/../../cache/absent
+   status 500 | items.file ['cache/absent'] | error.location {'file': 'cache/absent', 'line': 1, 'column': 1} | msg rusterpret: the file cannot be read as source text: No such file or directory (os error 2)
+folder link: a/dl/../../cache (a folder that exists)
+   status 500 | items.file ['cache'] | error.location {'file': 'cache', 'line': 1, 'column': 1} | msg rusterpret: the file cannot be read as source text: No such file or directory (os error 2)
+18

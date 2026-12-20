@@ -1,0 +1,16 @@
+== cand2 mcp site/index.rs
+same     include! from the start folder
+same     include! absolute
+same     #[path] from the start folder
+same     include_str! above
+same     undeclared module in the start folder
+same     include! of a link inside
+stderr holds the secret word: False
+== cand2 mcp site
+same     include! from the start folder
+same     include! absolute
+same     #[path] from the start folder
+same     include_str! above
+same     undeclared module in the start folder
+same     include! of a link inside
+stderr holds the secret word: False

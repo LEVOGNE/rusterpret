@@ -1,0 +1,28 @@
+CAND 7ae7a8c
+file link, target missing
+   status 500 | items.file ['l.rs'] | error.location {'file': 'l.rs', 'line': 1, 'column': 1} | msg rusterpret: the file is not one the interface for programs can read, and while that interf
+file link, target exists
+   status 500 | items.file ['<outside>'] | error.location {'file': '<outside>', 'line': 1, 'column': 1} | msg rusterpret: the file is not one the interface for programs can read, and while that interf
+folder link: a/dl/../../present (start/present missing)
+   status 500 | items.file ['<outside>'] | error.location {'file': '<outside>', 'line': 1, 'column': 1} | msg rusterpret: the file cannot be read as source text: No such file or directory (os error 2)
+folder link: a/dl/../../present (<tmp>/o-cand/present exists, two above the link target)
+   status 500 | items.file ['<outside>'] | error.location {'file': '<outside>', 'line': 1, 'column': 1} | msg rusterpret: the file cannot be read as source text: No such file or directory (os error 2)
+folder link: a/dl/../../cache/absent
+   status 500 | items.file ['cache/absent'] | error.location {'file': 'cache/absent', 'line': 1, 'column': 1} | msg rusterpret: the file cannot be read as source text: No such file or directory (os error 2)
+folder link: a/dl/../../cache (a folder that exists)
+   status 500 | items.file ['<cache>'] | error.location {'file': '<cache>', 'line': 1, 'column': 1} | msg rusterpret: the file cannot be read as source text: No such file or directory (os error 2)
+17
+BASE 991a98e
+file link, target missing
+   status 500 | items.file ['evaluate.rs'] | error.location {'file': 'evaluate.rs', 'line': 2, 'column': 5} | msg permission denied when opening file `l.rs`
+file link, target exists
+   status 500 | items.file ['evaluate.rs'] | error.location {'file': 'evaluate.rs', 'line': 2, 'column': 5} | msg permission denied when opening file `l.rs`
+folder link: a/dl/../../present (start/present missing)
+   status 500 | items.file ['evaluate.rs'] | error.location {'file': 'evaluate.rs', 'line': 2, 'column': 5} | msg couldn't find file `a/dl/../../present`
+folder link: a/dl/../../present (<tmp>/o-base/present exists, two above the link target)
+   status 500 | items.file ['evaluate.rs'] | error.location {'file': 'evaluate.rs', 'line': 2, 'column': 5} | msg couldn't find file `a/dl/../../present`
+folder link: a/dl/../../cache/absent
+   status 500 | items.file ['evaluate.rs'] | error.location {'file': 'evaluate.rs', 'line': 2, 'column': 5} | msg couldn't find file `a/dl/../../cache/absent`
+folder link: a/dl/../../cache (a folder that exists)
+   status 500 | items.file ['evaluate.rs'] | error.location {'file': 'evaluate.rs', 'line': 2, 'column': 5} | msg couldn't find file `a/dl/../../cache`
+17

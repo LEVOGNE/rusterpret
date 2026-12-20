@@ -1,0 +1,20 @@
+DIFFERS  undeclared module, file in the folder the server was started in  {'get': ['valid', 'secret', 'folder', 'link', 'pipe', 'unreadable', 'binary', 'empty']}
+DIFFERS  undeclared module, mod.rs in the folder the server was started in  {'get': ['valid', 'secret', 'folder', 'link', 'pipe', 'unreadable', 'binary', 'empty']}
+same     undeclared module, link in the served folder to outside  
+same     undeclared module, folder link in the served folder to outside  
+same     declared module, file in the folder the server was started in  
+DIFFERS  declared module, link in the served folder to outside  {'get': ['valid', 'secret', 'folder', 'link', 'pipe', 'unreadable', 'binary', 'empty']}
+DIFFERS  declared module, both places, one a link to outside  {'get': ['valid', 'secret', 'folder', 'link', 'pipe', 'unreadable', 'binary', 'empty']}
+DIFFERS  similar name beside, include!                     {'get': ['valid', 'secret', 'folder', 'link', 'pipe', 'unreadable', 'binary', 'empty']}
+DIFFERS  similar name in the start folder, include!        {'get': ['valid', 'secret', 'folder', 'link', 'pipe', 'unreadable', 'binary', 'empty']}
+DIFFERS  similar name in the start folder, #[path]         {'get': ['valid', 'secret', 'folder', 'link', 'pipe', 'unreadable', 'binary', 'empty']}
+DIFFERS  similar name outside by absolute path, include!   {'get': ['valid', 'secret', 'folder', 'link', 'pipe', 'unreadable', 'binary', 'empty']}
+DIFFERS  same name in a different directory, include_str!  {'get': ['valid', 'secret', 'folder', 'link', 'pipe', 'unreadable', 'binary', 'empty']}
+DIFFERS  same name above, include_str!                     {'get': ['valid', 'secret', 'folder', 'link', 'pipe', 'unreadable', 'binary', 'empty']}
+same     same name two above, include_bytes!               
+LEAK     relay inside by absolute path                    ['secret/get', 'link/get'] {'get': ['valid', 'secret', 'folder', 'link', 'pipe', 'unreadable', 'binary', 'empty']}
+LEAK     relay inside by include_str! above               ['secret/get', 'link/get'] {'get': ['valid', 'secret', 'folder', 'link', 'pipe', 'unreadable', 'binary', 'empty']}
+LEAK     relay module inside with #[path] outside         ['secret/get', 'link/get'] {'get': ['valid', 'secret', 'folder', 'link', 'pipe', 'unreadable', 'binary', 'empty']}
+same     proc self cwd                                     
+LEAK     proc self root                                   ['secret/get', 'link/get'] {'get': ['valid', 'secret', 'folder', 'link', 'pipe', 'unreadable', 'binary', 'empty']}
+log holds the secret word: False

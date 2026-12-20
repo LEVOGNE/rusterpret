@@ -1,0 +1,37 @@
+['missing']
+    rusterpret: evaluate.rs does not compile.
+
+error[E0433]: cannot find module or crate `linked` in this scope
+ --> <work>/start/site/blog/part.rs:2:5
+  |
+2 |     linked::x()
+  |     ^^^^^^ use of unresolved module or unlinked crate `linked`
+  |
+  = help: you might be missing a crate named `linked`
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0433`.
+
+    files: ['blog/part.rs'] | notes: [[{"level": "help", "message": "you might be missing a crate named `linked`"}]]
+['valid', 'secret', 'folder', 'link', 'pipe', 'unreadable', 'binary', 'empty']
+    rusterpret: evaluate.rs does not compile.
+
+error[E0433]: cannot find module or crate `linked` in this scope
+ --> <work>/start/site/blog/part.rs:2:5
+  |
+2 |     linked::x()
+  |     ^^^^^^ use of unresolved module or unlinked crate `linked`
+  |
+help: to make use of source file <work>/start/site/blog/linked.rs, use `mod linked` in this file to declare the module
+ --> evaluate.rs:1:1
+  |
+1 + mod linked;
+  |
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0433`.
+
+    files: ['blog/part.rs'] | notes: [[{"level": "help", "message": "to make use of source file <work>/start/site/blog/linked.rs, use `mod linked` in this file to declare the module"}]]
+secret word in an answer: False | in the log: False

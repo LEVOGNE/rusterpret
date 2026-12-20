@@ -1,0 +1,65 @@
+same     include-expression / absolute                     
+same     include_str / absolute                            
+same     include_bytes / absolute                          
+same     path-module / absolute                            
+same     path-nested / absolute                            
+same     visualizer-gdb / absolute                         
+same     macro-makes-include / absolute                    
+same     doc-include_str / absolute                        
+same     include-expression / from-start-folder            
+same     include_str / from-start-folder                   
+same     include_bytes / from-start-folder                 
+same     path-module / from-start-folder                   
+same     path-nested / from-start-folder                   
+same     visualizer-gdb / from-start-folder                
+same     macro-makes-include / from-start-folder           
+same     doc-include_str / from-start-folder               
+same     include-expression / above-served                 
+same     include_str / above-served                        
+same     include_bytes / above-served                      
+same     path-module / above-served                        
+same     path-nested / above-served                        
+same     visualizer-gdb / above-served                     
+same     macro-makes-include / above-served                
+same     doc-include_str / above-served                    
+same     include-expression / dotted-absolute              
+same     include_str / dotted-absolute                     
+same     include_bytes / dotted-absolute                   
+same     path-module / dotted-absolute                     
+same     path-nested / dotted-absolute                     
+same     visualizer-gdb / dotted-absolute                  
+same     macro-makes-include / dotted-absolute             
+same     doc-include_str / dotted-absolute                 
+DIFFERS  include-expression / link-inside                  {'evaluate': ['valid', 'secret', 'folder', 'link', 'unreadable'], 'describe': ['valid', 'secret', 'folder', 'link', 'unreadable'], 'mcp': ['valid', 'secret', 'folder', 'link', 'unreadable']}
+same     include_str / link-inside                         
+same     include_bytes / link-inside                       
+DIFFERS  path-module / link-inside                         {'evaluate': ['valid', 'secret', 'folder', 'link', 'unreadable'], 'describe': ['valid', 'secret', 'folder', 'link', 'unreadable'], 'mcp': ['valid', 'secret', 'folder', 'link', 'unreadable']}
+same     path-nested / link-inside                         
+same     visualizer-gdb / link-inside                      
+DIFFERS  macro-makes-include / link-inside                 {'evaluate': ['valid', 'secret', 'folder', 'link', 'unreadable'], 'describe': ['valid', 'secret', 'folder', 'link', 'unreadable'], 'mcp': ['valid', 'secret', 'folder', 'link', 'unreadable']}
+same     doc-include_str / link-inside                     
+DIFFERS  include-expression / folder-link-inside           {'evaluate': ['valid', 'secret', 'folder', 'link', 'unreadable'], 'describe': ['valid', 'secret', 'folder', 'link', 'unreadable'], 'mcp': ['valid', 'secret', 'folder', 'link', 'unreadable']}
+same     include_str / folder-link-inside                  
+same     include_bytes / folder-link-inside                
+DIFFERS  path-module / folder-link-inside                  {'evaluate': ['valid', 'secret', 'folder', 'link', 'unreadable'], 'describe': ['valid', 'secret', 'folder', 'link', 'unreadable'], 'mcp': ['valid', 'secret', 'folder', 'link', 'unreadable']}
+same     path-nested / folder-link-inside                  
+same     visualizer-gdb / folder-link-inside               
+DIFFERS  macro-makes-include / folder-link-inside          {'evaluate': ['valid', 'secret', 'folder', 'link', 'unreadable'], 'describe': ['valid', 'secret', 'folder', 'link', 'unreadable'], 'mcp': ['valid', 'secret', 'folder', 'link', 'unreadable']}
+same     doc-include_str / folder-link-inside              
+DIFFERS  include-expression / inside                       {'evaluate': ['valid', 'secret', 'folder', 'link', 'unreadable'], 'get': ['valid', 'secret', 'folder', 'link', 'unreadable'], 'describe': ['valid', 'secret', 'folder', 'link', 'unreadable'], 'mcp': ['valid', 'secret', 'folder', 'link', 'unreadable']}
+DIFFERS  include_str / inside                              {'evaluate': ['valid', 'secret', 'folder', 'link', 'unreadable'], 'get': ['valid', 'secret', 'folder', 'link', 'unreadable'], 'describe': ['valid', 'secret', 'folder', 'link', 'unreadable'], 'mcp': ['valid', 'secret', 'folder', 'link', 'unreadable']}
+DIFFERS  include_bytes / inside                            {'evaluate': ['valid', 'secret', 'folder', 'link', 'unreadable'], 'get': ['valid', 'secret', 'folder', 'link', 'unreadable'], 'describe': ['valid', 'secret', 'folder', 'link', 'unreadable'], 'mcp': ['valid', 'secret', 'folder', 'link', 'unreadable']}
+DIFFERS  path-module / inside                              {'evaluate': ['valid', 'secret', 'folder', 'link', 'unreadable'], 'get': ['valid', 'secret', 'folder', 'link', 'unreadable'], 'describe': ['valid', 'secret', 'folder', 'link', 'unreadable'], 'mcp': ['valid', 'secret', 'folder', 'link', 'unreadable']}
+same     path-nested / inside                              
+DIFFERS  visualizer-gdb / inside                           {'evaluate': ['valid', 'secret', 'folder', 'link', 'unreadable'], 'get': ['valid', 'secret', 'folder', 'link', 'unreadable'], 'describe': ['valid', 'secret', 'folder', 'link', 'unreadable'], 'mcp': ['valid', 'secret', 'folder', 'link', 'unreadable']}
+DIFFERS  macro-makes-include / inside                      {'evaluate': ['valid', 'secret', 'folder', 'link', 'unreadable'], 'get': ['valid', 'secret', 'folder', 'link', 'unreadable'], 'describe': ['valid', 'secret', 'folder', 'link', 'unreadable'], 'mcp': ['valid', 'secret', 'folder', 'link', 'unreadable']}
+DIFFERS  doc-include_str / inside                          {'evaluate': ['valid', 'secret', 'folder', 'link', 'unreadable'], 'get': ['valid', 'secret', 'folder', 'link', 'unreadable'], 'describe': ['valid', 'secret', 'folder', 'link', 'unreadable'], 'mcp': ['valid', 'secret', 'folder', 'link', 'unreadable']}
+DIFFERS  include-expression / start-folder-file            {'evaluate': ['valid', 'secret', 'folder', 'link', 'unreadable'], 'get': ['valid', 'secret', 'folder', 'link', 'unreadable'], 'describe': ['valid', 'secret', 'folder', 'link', 'unreadable'], 'mcp': ['valid', 'secret', 'folder', 'link', 'unreadable']}
+DIFFERS  include_str / start-folder-file                   {'evaluate': ['valid', 'secret', 'folder', 'link', 'unreadable'], 'get': ['valid', 'secret', 'folder', 'link', 'unreadable'], 'describe': ['valid', 'secret', 'folder', 'link', 'unreadable'], 'mcp': ['valid', 'secret', 'folder', 'link', 'unreadable']}
+DIFFERS  include_bytes / start-folder-file                 {'evaluate': ['valid', 'secret', 'folder', 'link', 'unreadable'], 'get': ['valid', 'secret', 'folder', 'link', 'unreadable'], 'describe': ['valid', 'secret', 'folder', 'link', 'unreadable'], 'mcp': ['valid', 'secret', 'folder', 'link', 'unreadable']}
+DIFFERS  path-module / start-folder-file                   {'evaluate': ['valid', 'secret', 'folder', 'link', 'unreadable'], 'get': ['valid', 'secret', 'folder', 'link', 'unreadable'], 'describe': ['valid', 'secret', 'folder', 'link', 'unreadable'], 'mcp': ['valid', 'secret', 'folder', 'link', 'unreadable']}
+same     path-nested / start-folder-file                   
+DIFFERS  visualizer-gdb / start-folder-file                {'evaluate': ['valid', 'secret', 'folder', 'link', 'unreadable'], 'get': ['valid', 'secret', 'folder', 'link', 'unreadable'], 'describe': ['valid', 'secret', 'folder', 'link', 'unreadable'], 'mcp': ['valid', 'secret', 'folder', 'link', 'unreadable']}
+DIFFERS  macro-makes-include / start-folder-file           {'evaluate': ['valid', 'secret', 'folder', 'link', 'unreadable'], 'get': ['valid', 'secret', 'folder', 'link', 'unreadable'], 'describe': ['valid', 'secret', 'folder', 'link', 'unreadable'], 'mcp': ['valid', 'secret', 'folder', 'link', 'unreadable']}
+DIFFERS  doc-include_str / start-folder-file               {'evaluate': ['valid', 'secret', 'folder', 'link', 'unreadable'], 'get': ['valid', 'secret', 'folder', 'link', 'unreadable'], 'describe': ['valid', 'secret', 'folder', 'link', 'unreadable'], 'mcp': ['valid', 'secret', 'folder', 'link', 'unreadable']}
+log holds the secret word: False

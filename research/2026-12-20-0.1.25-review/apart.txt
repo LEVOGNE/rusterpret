@@ -1,0 +1,44 @@
+apart: /cache/0.1.24-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/apart
+3
+1 usual
+   evaluate 200 {'X-Rusterpret-Steps': '441'} | 1
+   GET 200 1
+2 ICE attempt
+   evaluate 500 {'X-Rusterpret-Error': 'diagnostic', 'X-Rusterpret-Error-Kind': 'diagnostic'} | rusterpret: evaluate.rs does not compile. /  / error: attributes starting with `rustc` are reserved for use by the `rustc` compiler /  --> evaluate.rs:2:3 /   | / 2 | #[rustc_error(delayed_bug_from_inside_query)] /   |   ^^^^^^^^^^^ /  / error: cannot find attribute `rustc_error` in this scope /  --> evaluate.rs:2:3 /   | / 2 | #[rustc_error(delayed_bug_from_inside_query)] /   |   ^^^^^^^^^^^ /  / warning: the feature `rustc_attrs` is internal 
+   evaluate 200 {'X-Rusterpret-Steps': '441'} | 2
+   in apart: 0 entries; in start folder: site 
+3 apart without rights
+   evaluate 503 {'X-Rusterpret-Error': 'compiler', 'X-Rusterpret-Error-Kind': 'compiler'} | rusterpret: while the interface for programs is on, the analysis works in an empty folder of the cache, so that the compiler finds no file by a relative path. That folder cannot be used: Permission denied (os error 13) / 
+   GET 503 rusterpret: while the interface for programs is on, the analysis works in an empty folder of the cache, so that the compiler finds no file by a relative path. That folder cannot be used: Permission denied (os error 13)/
+4 recovered
+   evaluate 200 {'X-Rusterpret-Steps': '441'} | 4
+   GET 200 1
+5 a file in apart
+   evaluate 503 {'X-Rusterpret-Error': 'compiler', 'X-Rusterpret-Error-Kind': 'compiler'} | rusterpret: while the interface for programs is on, the analysis works in an empty folder of the cache, so that the compiler finds no file by a relative path. That folder cannot be used: the folder `apart` of the cache holds something, and nothing belongs there / 
+   GET 503 rusterpret: while the interface for programs is on, the analysis works in an empty folder of the cache, so that the compiler finds no file by a relative path. That folder cannot be used: the folder `apart` of the cache holds something, and nothing belongs there/
+   evaluate 200 {'X-Rusterpret-Steps': '441'} | 6
+6 apart is a file
+   evaluate 503 {'X-Rusterpret-Error': 'compiler', 'X-Rusterpret-Error-Kind': 'compiler'} | rusterpret: while the interface for programs is on, the analysis works in an empty folder of the cache, so that the compiler finds no file by a relative path. That folder cannot be used: File exists (os error 17) / 
+7 apart is a link to a folder with files
+   evaluate 503 {'X-Rusterpret-Error': 'compiler', 'X-Rusterpret-Error-Kind': 'compiler'} | rusterpret: while the interface for programs is on, the analysis works in an empty folder of the cache, so that the compiler finds no file by a relative path. That folder cannot be used: the folder `apart` of the cache holds something, and nothing belongs there / 
+   evaluate 503 {'X-Rusterpret-Error': 'compiler', 'X-Rusterpret-Error-Kind': 'compiler'} | rusterpret: while the interface for programs is on, the analysis works in an empty folder of the cache, so that the compiler finds no file by a relative path. That folder cannot be used: the folder `apart` of the cache holds something, and nothing belongs there / 
+8 apart is a dangling link
+   evaluate 503 {'X-Rusterpret-Error': 'compiler', 'X-Rusterpret-Error-Kind': 'compiler'} | rusterpret: while the interface for programs is on, the analysis works in an empty folder of the cache, so that the compiler finds no file by a relative path. That folder cannot be used: File exists (os error 17) / 
+ls: cannot access '<W>/nowhere': No such file or directory
+9 apart is a link to an empty folder outside
+   evaluate 200 {'X-Rusterpret-Steps': '441'} | 10
+10 gone again, recreated
+   evaluate 200 {'X-Rusterpret-Steps': '441'} | 11
+<W>/cache/0.1.24-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/apart
+11 version folder without rights for new entries
+   evaluate 503 {'X-Rusterpret-Error': 'compiler', 'X-Rusterpret-Error-Kind': 'compiler'} | rusterpret: while the interface for programs is on, the analysis works in an empty folder of the cache, so that the compiler finds no file by a relative path. That folder cannot be used: Permission denied (os error 13) / 
+   GET 503 rusterpret: while the interface for programs is on, the analysis works in an empty folder of the cache, so that the compiler finds no file by a relative path. That folder cannot be used: Permission denied (os error 13)/
+12 second server on the same cache, without --api, while a file lies in apart
+rusterpret: index.rs does not compile.//error[E0433]: cannot find module or crate `hidden` in this scope/ --> index.rs:2:5/  |/2 |     hidden::x()/  |     ^^^^^^ use of unresolved module or unlinked crate `hidden`/  |/help: to make use of source file hidden.rs, use `mod hidden` in this file to declare the module/  |/1 + mod hidden;/  |//error: aborting due to 1 previous error//For more information about this error, try `rustc --explain E0433`./   plain GET 500/
+
+13 second api server on the same cache
+   GET 200 1
+   second GET 200
+log holds the work folder in a 503 line: 0
+./apart.sh: line 31: kill: (3773230) - No such process
+1

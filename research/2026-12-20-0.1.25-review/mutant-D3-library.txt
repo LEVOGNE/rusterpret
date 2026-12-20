@@ -1,0 +1,2 @@
+missing ['"file":"index.rs"', '"file":"mylib/src/lib.rs"', '"file":"mylib/src/l.rs"', '"file":"mylib/src/l.rs"']
+valid ['"file":"index.rs"', '"file":"mylib/src/lib.rs"', '"file":"<outside>"', '"file":"<outside>"']
