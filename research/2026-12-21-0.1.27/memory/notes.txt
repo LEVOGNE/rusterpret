@@ -1,0 +1,56 @@
+Memory of the analysis process between analyses, for 0.1.27 (21 December 2026)
+
+Question (coordinator, 20 December 23:55): the allocator laboratory showed the analysis process with
+47 percent less memory under jemalloc, so it holds memory that is freed and not given back. What
+lives on between two analyses, and is there a way without a dependency and without unsafe: a
+restart of the worker after N analyses or from a size, or something else, measured on the memory
+and on the request after a save (median and p95).
+
+Program: 0.1.26 as built from dev-0.1.27 (the source is the same). Probes: memory27.py (saves and
+requests in a loop; after every block the RSS, the anonymous memory and the peak of every worker and
+of the server), fresh27.py (the same after the first 1, 2, 4, 8, 16, 24 pages). Port 29725, own cache
+folder, machine msi-tower (Linux x86_64), load 0.5 to 1.9.
+
+1. The worker does not grow (growth.txt). One page saved 3,000 times: 121.7 MiB resident, 55.7 MiB
+   anonymous from the 250th preparation to the 3,000th, unchanged to the tenth of a MiB. 24 pages in
+   turn, 3,000 preparations: 134.6 to 135.3 MiB resident, 73.7 to 74.3 MiB anonymous. The request
+   after a save stays the same over the run (6.5 to 6.7 ms and 17.8 to 20.6 ms).
+
+2. What it holds (fresh.txt). A fresh worker holds 8 to 34 MiB anonymous before its first page
+   (whether the seed was already prepared), 44 MiB after its first page, 55.7 MiB after many
+   preparations of that page: about 11 MiB more than after the first, which the allocator keeps.
+   Every further page adds about 1.7 MiB anonymous while the shelf has room for it (Stock::PAGES,
+   16 pages), then about 0.5 MiB. The peak (VmHWM) lies 18 to 27 MiB above the resident memory: one
+   analysis takes that much and gives it back.
+
+3. A restart of the worker after N analyses or from a size: not built. With no growth it can only
+   give back the about 11 MiB kept after the first analysis and the shelf of up to 16 pages (about
+   27 MiB), and the first request after it is a cold one (33 to 36 ms in steady.txt of the allocator
+   laboratory, against 6.5 ms), the slowest request of the loop. A restart in idle time would move
+   that cost out of the request path only if the new worker prepared the pages again, which costs
+   the same work and the memory comes back with it. Finding, no arm.
+
+4. The settings of the allocator of glibc, through the environment (GLIBC_TUNABLES), no dependency,
+   no unsafe, no change of the code to measure them (tunables.txt). In turn, three rounds, the server
+   without --api with the pages written by the probe, 1,000 preparations per run, the setting for
+   the server and the worker together. Worker anonymous MiB, median and p95 of the request after a
+   save in ms, rounds 2 and 3 (round 1 of "one" started from a different first state):
+
+                              one page                  24 pages
+   no setting                 36.7, 6.36 to 6.52        73.7 to 74.4, 20.2 to 20.8 (p95 21.7 to 23.4)
+   arena_max=1                21.5, 6.57 to 7.00        58.6 to 59.0, 23.6 to 25.1 (p95 26.7 to 28.6)
+   trim_threshold=131072      26.3 to 33.5, 6.08 to 6.88 64.6 to 65.1, 21.3 to 22.2 (p95 24.1 to 25.9)
+   both                       19.3, 6.63 to 7.23        52.9 to 53.7, 25.8 to 26.8 (p95 29.2 to 33.0)
+
+   Every setting that saves memory makes the request after a save slower with 24 pages: 1 to 1.5 ms
+   for the threshold, 3.5 to 4.5 ms for one arena, 6 ms for both. The worker uses more than one
+   thread, so the arenas matter. Not taken: the loop of save and reload is what Rusterpret is for.
+
+5. The server, not asked for, seen on the way: its anonymous memory grows with the number of pages
+   (4.4 MiB before a page, 57.2 MiB after 24 pages asked once), and with 24 pages saved 3,000 times
+   in turn it stood at 136 MiB resident in one run and 86 MiB in the others. What the server keeps
+   per page and why it varies between runs is open.
+
+Result: the analysis process holds its memory from the first analyses on and does not grow; the
+memory jemalloc saves is memory one analysis takes and the allocator of glibc keeps in its arenas.
+Taking it back costs time after a save, with every means measured here.
