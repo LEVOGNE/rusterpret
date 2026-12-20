@@ -1,0 +1,26 @@
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/8840d1c93925448daa1f47b25033fe67/c3/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/8840d1c93925448daa1f47b25033fe67/c3/site in 233 ms (ready: spots 0.1.0)
+rusterpret 0.1.23 serving /srv/az5-runner/.az5-runner/tmp/8840d1c93925448daa1f47b25033fe67/c3/site
+http://127.0.0.1:24643/
+api http://127.0.0.1:24643/.rusterpret/api and mcp http://127.0.0.1:24643/.rusterpret/mcp, token from RUSTERPRET_TOKEN
+prepared index.rs version 1 in 540 ms (ready, 973 library functions kept, 341 translated, 1314 sent)
+POST /.rusterpret/api/describe -> 200 OK
+POST /.rusterpret/api/log -> 200 OK
+POST /.rusterpret/api/status -> 404 Not Found
+POST /.rusterpret/mcp -> 200 OK
+POST /.rusterpret/mcp -> 200 OK
+evaluated evaluate.rs in 27 ms -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Error-Kind=diagnostic
+POST /.rusterpret/mcp -> 200 OK
+POST /.rusterpret/mcp -> 200 OK
+
+thread 'main' (3939184) panicked at <cargo-home>/vendor/spots-0.1.0/src/lib.rs:20:49:
+index out of bounds: the len is 1 but the index is 9
+GET /?x=41 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=index X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/mcp -> 200 OK
+POST /.rusterpret/mcp -> 200 OK
+POST /.rusterpret/mcp -> 200 OK
+POST /.rusterpret/api/about -> 200 OK
+
+thread 'main' (3939184) panicked at <cargo-home>/vendor/spots-0.1.0/src/lib.rs:20:49:
+index out of bounds: the len is 1 but the index is 9
+GET /?x=41 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=index X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused

@@ -1,0 +1,11 @@
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/8840d1c93925448daa1f47b25033fe67/c3/site8 with cargo ...
+rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/8840d1c93925448daa1f47b25033fe67/c3/site8/Cargo.toml, so the dependencies are not prepared. Kind: a source is missing from the cargo home, and cargo runs offline. The message of cargo is in /srv/az5-runner/.az5-runner/tmp/8840d1c93925448daa1f47b25033fe67/c3/cache-r24/0.1.23-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/b031e85242a9c66f/message-of-cargo.txt on the machine of the server.
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/8840d1c93925448daa1f47b25033fe67/c3/site8 in 63 ms (diagnostic)
+rusterpret 0.1.23 serving /srv/az5-runner/.az5-runner/tmp/8840d1c93925448daa1f47b25033fe67/c3/site8
+http://127.0.0.1:24642/
+api http://127.0.0.1:24642/.rusterpret/api and mcp http://127.0.0.1:24642/.rusterpret/mcp, token from RUSTERPRET_TOKEN
+GET /?x=1 -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Error-Kind=diagnostic X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+POST /.rusterpret/api/run -> 200 OK
+POST /.rusterpret/api/describe -> 200 OK
+POST /.rusterpret/api/log -> 200 OK
+POST /.rusterpret/api/status -> 404 Not Found

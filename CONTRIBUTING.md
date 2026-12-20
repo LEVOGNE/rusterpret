@@ -3179,6 +3179,17 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
     that take a module by `#[path]` from the toolchain or from a crate, and the compiler also
     loads sources of the standard library during the analysis, for suggestions, which would then
     miss them.
+  - **The replacement confirms a guess, second for 0.1.25** (independent review, coordinator,
+    2026-12-20). A page prints `P[<guess>/]` or uses `compile_error!("GUESS[<guess>/]")`; the
+    right cargo home, toolchain or cache folder comes back as its placeholder, a wrong guess as
+    written, many in one request. In `printed`, the log and the data of a diagnostic since
+    0.1.23, in the text of a diagnostic since 0.1.24. Decided: once a crate is compiled inside
+    Rusterpret, no source gives a program a real path, so text the program writes is no longer
+    replaced behind the interface; only what Rusterpret and the compiler write themselves is. A
+    test then holds that a right and a wrong guess give the same bytes. To look at with it: the
+    text of a panic nobody caught names the number of the process (`thread 'main' (…)`), as
+    natively, which gives a crate the way to `/proc/<server>/environ`; whether a fixed number
+    stands there behind the interface is to be decided then.
   - **The path of the served folder is known to a program behind the interface**
     (`CARGO_MANIFEST_DIR` of the page and of a local library, `current_dir`, `canonicalize`,
     `path::absolute`, and messages about the project). Decided not to close in 0.1.24 and said
@@ -3194,6 +3205,11 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
     a large crate costs its check each time. To lift it, the wrapper would have to take the
     lines of the variables it removed out of dep-info, which means waiting for the compiler
     instead of becoming it.
+  - Not checked by anyone: a toolchain or a cargo home inside the served folder, paths that are
+    not UTF-8, `rusterpret mcp` over standard input and the playground with a crate, crates from
+    git, and time as a way to tell a right guess from a wrong one. The layout of the registry of
+    crates.io in the cargo home was run once by hand (`research/2026-12-20-0.1.24/registry.txt`)
+    and has no test.
   - Three mutations stayed green, each for a reason (`research/2026-12-20-0.1.24/mutations.txt`):
     the placeholder `<outside>` for an absolute file the analysis does not know, which nothing
     reaches while B renames the crates; the order of the placeholders, which matters only when

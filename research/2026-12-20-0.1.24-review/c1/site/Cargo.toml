@@ -1,0 +1,15 @@
+[package]
+name = "page"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+path = "index.rs"
+
+[dependencies]
+atk-host = "=0.1.0"
+atk-cmdline = "=0.1.0"
+atk-environ = "=0.1.0"
+atk-status = "=0.1.0"
+atk-cwd = "=0.1.0"

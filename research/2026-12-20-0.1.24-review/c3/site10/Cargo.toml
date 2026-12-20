@@ -1,0 +1,11 @@
+[package]
+name = "page"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+path = "index.rs"
+
+[dependencies]
+atk-host = { path = "/srv/az5-runner/.az5-runner/tmp/8840d1c93925448daa1f47b25033fe67/c1/home/vendor/atk-host-0.1.0" }

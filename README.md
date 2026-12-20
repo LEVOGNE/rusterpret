@@ -1370,8 +1370,9 @@ it to read what you never showed it. So while the interface is on, with `--api` 
   compiled by the real compiler with your rights, and while it is compiled it can include every
   file you can read, by an absolute path or with `..`: a file of credentials in the cargo home,
   and through `/proc` also the command line of the compiler and the environment of the server,
-  with its secrets and the token of the interface. What it includes is a value of the program and
-  reaches whoever asks the page. A program behind the interface cannot bring a crate into your
+  with its secrets and the token of the interface; the number of the server's process is at
+  hand, because the text of a panic nobody caught names it, as natively. What it includes is a
+  value of the program and reaches whoever asks the page. A program behind the interface cannot bring a crate into your
   source by a way that is known; but giving the interface to a program you do not trust means
   trusting every crate in that source,
 - **the path of the served folder is not hidden.** A program behind the interface knows where the
@@ -1382,7 +1383,10 @@ it to read what you never showed it. So while the interface is on, with `--api` 
   uses and the sources of the standard library, also by their real path. So a page that includes a
   file there by an absolute path it guessed compiles when the guess is right and not when it is
   wrong, and a program can try parts of a path, such as the name of a user, that way. It reaches no
-  content outside those folders. This is open.
+  content outside those folders. The replacement itself confirms a guess as well: a page that
+  prints a guessed path of the cargo home, of the toolchain or of the cache folder gets the
+  placeholder back where the guess was right and its own text where it was wrong, many guesses in
+  one request. This is open.
 
 Without the interface nothing changes: `rusterpret serve` compiles what you wrote, with the files
 and the environment you gave it, and a running page reaches every file below the folder, also one

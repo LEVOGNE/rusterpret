@@ -1,0 +1,31 @@
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/8840d1c93925448daa1f47b25033fe67/c3/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/8840d1c93925448daa1f47b25033fe67/c3/site in 422 ms (ready: spots 0.1.0)
+rusterpret 0.1.23 serving /srv/az5-runner/.az5-runner/tmp/8840d1c93925448daa1f47b25033fe67/c3/site
+http://127.0.0.1:24642/
+api http://127.0.0.1:24642/.rusterpret/api and mcp http://127.0.0.1:24642/.rusterpret/mcp, token from RUSTERPRET_TOKEN
+prepared index.rs version 1 in 431 ms (diagnostic)
+POST /.rusterpret/api/describe -> 200 OK
+POST /.rusterpret/api/log -> 200 OK
+POST /.rusterpret/api/status -> 404 Not Found
+evaluated evaluate.rs in 9 ms -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Error-Kind=diagnostic
+POST /.rusterpret/api/evaluate -> 200 OK
+evaluated evaluate.rs in 7 ms -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Error-Kind=diagnostic
+POST /.rusterpret/api/evaluate -> 200 OK
+evaluated evaluate.rs in 7 ms -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Error-Kind=diagnostic
+POST /.rusterpret/api/evaluate -> 200 OK
+evaluated evaluate.rs in 7 ms -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Error-Kind=diagnostic
+POST /.rusterpret/api/evaluate -> 200 OK
+evaluated evaluate.rs in 7 ms -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Error-Kind=diagnostic
+POST /.rusterpret/api/evaluate -> 200 OK
+evaluated evaluate.rs in 7 ms -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Error-Kind=diagnostic
+POST /.rusterpret/api/evaluate -> 200 OK
+evaluated evaluate.rs in 10 ms -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Error-Kind=diagnostic
+POST /.rusterpret/api/evaluate -> 200 OK
+evaluated evaluate.rs in 8 ms -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Error-Kind=diagnostic
+POST /.rusterpret/api/evaluate -> 200 OK
+evaluated evaluate.rs in 7 ms -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Error-Kind=diagnostic
+POST /.rusterpret/api/evaluate -> 200 OK
+P[<cargo-home>/] T[<toolchain>/]
+evaluated evaluate.rs in 50 ms -> 200 OK X-Rusterpret-Steps=1858
+POST /.rusterpret/api/evaluate -> 200 OK
+POST /.rusterpret/api/log -> 200 OK

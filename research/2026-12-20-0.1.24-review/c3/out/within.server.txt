@@ -1,0 +1,21 @@
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/8840d1c93925448daa1f47b25033fe67/c3/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/8840d1c93925448daa1f47b25033fe67/c3/site in 208 ms (ready: spots 0.1.0)
+rusterpret 0.1.23 serving /srv/az5-runner/.az5-runner/tmp/8840d1c93925448daa1f47b25033fe67/c3/site
+http://127.0.0.1:24643/
+api http://127.0.0.1:24643/.rusterpret/api and mcp http://127.0.0.1:24643/.rusterpret/mcp, token from RUSTERPRET_TOKEN
+prepared index.rs version 1 in 556 ms (ready, 973 library functions kept, 341 translated, 1314 sent)
+POST /.rusterpret/api/describe -> 200 OK
+POST /.rusterpret/api/log -> 200 OK
+POST /.rusterpret/api/status -> 404 Not Found
+warning: function `boom` is never used
+ --> /srv/az5-runner/.az5-runner/tmp/8840d1c93925448daa1f47b25033fe67/c3/site/mylib/src/lib.rs:2:8
+  |
+2 | pub fn boom() -> i32 { spots::index(&[1u8], 3) as i32 }
+  |        ^^^^
+  |
+  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: 1 warning emitted
+
+evaluated evaluate.rs in 55 ms -> 200 OK X-Rusterpret-Steps=19310
+POST /.rusterpret/api/evaluate -> 200 OK
