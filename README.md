@@ -191,7 +191,11 @@ answered as cargo with and without the interface, and a module that is used and 
 got no hint behind the interface. A file outside the served folder in its states was not tried
 there. After its publication, 0.1.25 as installed from crates.io with `--locked` ran there too:
 16 comparisons of a page, a module and a local library with `cargo run`, with and without the
-interface, agreed. Nothing of 0.1.26 has run there. 0.0.1 was tested on macOS on Apple Silicon.
+interface, agreed. After its publication, 0.1.26 as installed from crates.io ran there as well: a
+crate of a directory source that includes a file by the path of its manifest answered as cargo
+did behind the interface, and a module named by an absolute path was refused there. What a crate
+or a page reads outside its folder was not tried on a Mac. 0.0.1 was tested on macOS on Apple
+Silicon.
 Windows is not supported yet.
 
 ## Your first page

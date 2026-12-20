@@ -206,8 +206,12 @@ und ein Modul, das benutzt und nicht deklariert wird, bekam hinter der Schnittst
 Eine Datei außerhalb des ausgelieferten Ordners in ihren Zuständen wurde dort nicht ausprobiert.
 Nach seiner Veröffentlichung lief dort auch 0.1.25, so wie es mit `--locked` von crates.io
 installiert wurde: 16 Vergleiche einer Seite, eines Moduls und einer lokalen Bibliothek mit
-`cargo run`, mit und ohne Schnittstelle, stimmten überein. Von 0.1.26 lief dort noch nichts. 0.0.1
-wurde unter macOS auf Apple Silicon getestet. Windows wird noch nicht unterstützt.
+`cargo run`, mit und ohne Schnittstelle, stimmten überein. Nach seiner Veröffentlichung lief dort
+auch 0.1.26, so wie es von crates.io installiert wurde: Ein Crate einer Verzeichnisquelle, das eine
+Datei über den Pfad seines Manifests einbindet, antwortete hinter der Schnittstelle wie cargo, und
+ein über einen absoluten Pfad benanntes Modul wurde dort abgelehnt. Was ein Crate oder eine Seite
+außerhalb ihres Ordners liest, wurde auf einem Mac nicht ausprobiert. 0.0.1 wurde unter macOS auf
+Apple Silicon getestet. Windows wird noch nicht unterstützt.
 
 ## Deine erste Seite
 

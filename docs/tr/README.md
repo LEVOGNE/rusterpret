@@ -196,8 +196,11 @@ yerel bir kütüphane arayüzle de arayüz olmadan da cargo gibi yanıt verdi, k
 bildirilmeyen bir modül de arayüzün arkasında hiçbir ipucu almadı. Sunulan klasörün dışındaki bir
 dosya, farklı durumlarıyla, orada denenmedi. Yayımlandıktan sonra, crates.io'dan `--locked` ile
 kurulduğu haliyle 0.1.25 de orada çalıştı: bir sayfanın, bir modülün ve yerel bir kütüphanenin
-`cargo run` ile 16 karşılaştırması, arayüzle de arayüz olmadan da örtüştü. 0.1.26'dan hiçbir şey
-orada çalışmadı. 0.0.1, Apple Silicon üzerinde macOS'te test edilmişti. Windows henüz
+`cargo run` ile 16 karşılaştırması, arayüzle de arayüz olmadan da örtüştü. Yayımlandıktan sonra,
+crates.io'dan kurulduğu haliyle 0.1.26 da orada çalıştı: manifestinin yoluyla bir dosyayı içine alan
+bir klasör kaynağı crate'i arayüzün arkasında cargo gibi yanıt verdi, mutlak bir yolla adlandırılan
+bir modül de orada reddedildi. Bir crate'in ya da bir sayfanın klasörünün dışında okudukları bir
+Mac'te denenmedi. 0.0.1, Apple Silicon üzerinde macOS'te test edilmişti. Windows henüz
 desteklenmiyor.
 
 ## İlk sayfan
