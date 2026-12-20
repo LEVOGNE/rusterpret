@@ -1,0 +1,13 @@
+The commands of the README on the final code of 0.1.24, 2026-12-20
+
+chain024.sh ran them on the release build of d25421b (binary of 2,592,016 bytes; the program is the
+one of 15ce4ac with the number 0.1.24), in a worktree of its own, on the ports 23610 and 23611, after
+the pass of measure.py had ended. The scripts are those of 0.1.19 with other paths and ports; the
+scripts they call (readme-*.sh, readme-*.py, serve-check.sh, edit.sh, readme.mjs) are in
+../../2026-12-16-0.1.19/readme/. Every output agrees with the one of the run for 0.1.23 but for paths,
+ports, times, the version and the size of the binary. The project of the first crate prepared its
+dependencies in 241 ms at its first start; the README carries that number. The first start of the
+installed command with an empty cache folder took 14.6 s until the address was printed. `<tmp>` stands
+for the temporary folder of the run. The run was made three times: the first without three scripts the
+chain calls, which printed that they were missing; the second with them, in the folders of the first;
+this is the third, from empty folders. mcp-publisher was not run here.
