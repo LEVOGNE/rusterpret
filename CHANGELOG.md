@@ -10,6 +10,73 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.25 (2026-12-20)
+
+0.1.25 closes a way that a page behind the interface opens by itself, without a crate: when the loader refused a file a page names with `include!` or `#[path]`, the parser of the compiler read that file once more on its own and quoted a line of it in the diagnostic. It was found in the source of the compiler while the work for the crates began, which were set for this number; the crates, enclosed in a compiler inside Rusterpret, move to 0.1.26, speed and memory to 0.1.27. Without the interface nothing changed: there a page answers byte for byte as with 0.1.24.
+
+### Security and correctness: what the compiler read behind the interface by itself, in versions as published
+
+Shown with 0.1.16, 0.1.20 and 0.1.24 as installed (`research/2026-12-20-0.1.25/probes/`); by the code so since 0.1.2, when the loader that refuses a file came, not run with older versions.
+
+- **A line of a file outside the served folder.** A page that names a file outside by its absolute path, `include!("/…/file")` or `#[path = "/…/file"] mod x;`, got the refusal of the loader, and then the parser read the file itself (`std::fs::read` after every error of the loader) and, when the file was no UTF-8, quoted its line up to the first byte that is not, with the number of the line and the column, in the body, in `describe`, in `run` and in `evaluate`. One line for each such file, and with it whether such a file exists. Not in the log.
+- **The folder the server was started in.** The parser and a hint of the compiler resolve a relative path from the folder the analysis process works in, and that was the folder the server was started in. A server started with `rusterpret serve site --api` from the folder above showed, for `include!("outside/bad.rs")`, the line of that file of the folder above, and for `include!("outside/names/statemenx.rs")` the hint "you might have meant to open `outside/names/statement.rs`", the names of the files of a folder that was not served. Whoever started the server in the served folder itself met this for that folder alone.
+- **A link the owner laid in the served folder.** A module that is used and not declared gets the hint "use `mod x`" when the compiler finds `x.rs` beside the file. From the served folder that found a link that leads out, so the hint told whether its target exists. Shown with 0.1.24, started in the served folder.
+- **The place of a diagnostic in the data.** Since 0.1.16 `diagnostics` and `error.location` name the file of a diagnostic, and it was resolved with `canonicalize`, which follows a link. A file inside the served folder named through a link to a folder outside, as in `#[path = "a/dl/../../present.rs"]`, was placed as `present.rs` or as `<outside>`, depending on what lay outside. Found by the independent review, shown with 0.1.24.
+
+Now, behind the interface:
+
+- the loader never answers the parser with an error. For a file it does not give out it gives a source text, `compile_error! { "rusterpret: …" }`, the same whether the file exists, is missing, is a folder or is no text, so the parser never reads by itself. `include_str!` and `include_bytes!` have no such second reading and answer as before;
+- the analysis works in an empty folder of the cache, `apart` beside `locals`, so the compiler finds nothing by a relative path. A folder that cannot be made, entered or is not empty ends the preparation with 503 and its reason, which names no path, and the next request tries again;
+- the place of a diagnostic is formed from its name alone, never by following a link;
+- the closing line of a refusal, "It was not shown: …", names the path as the page wrote it, not the place it resolves to.
+
+For a crate the parser reads as before, because the real compiler still compiles a crate; see "The price, and what stays open".
+
+### The price, and what stays open
+
+- **A diagnostic about a refused file names that file, line 1, column 1,** with the line of the `compile_error!`, where it named the line of the page before. A file of the served folder that is no UTF-8 is named with the byte where it breaks, without the line the compiler would quote: natively, and without the interface, the compiler quotes it.
+- **The hint "use `mod x`" no longer appears behind the interface** for a module that is used and not declared. Without the interface it appears as with cargo.
+- **A module named by an absolute path tells whether a file exists beside it.** When a page names a module by the absolute path of a file of the served folder, `#[path = "/…/site/blog/part.rs"]`, and that file uses `linked::x()` without declaring it, the compiler looks for `linked.rs` and `linked/mod.rs` beside it itself. Through a link the owner laid that leads out, the hint tells whether its target exists; through a link to a folder and `..`, `#[path = "/…/site/a/dl/../../x/part.rs"]`, it tells whether `<two folders above the target of the link>/x/<name>.rs` exists, for any name the page writes. No content and no name of a file. So in 0.1.24 as well. A test holds the open state; it is set for 0.1.26, with the guessed path of 0.1.24, as one subject: source text by an absolute path behind the interface.
+- **A crate is still trusted.** Everything that 0.1.24 says under this name holds: a crate of the cargo home or of a configured source is compiled by the real compiler with the rights of the user, and it can include any file that user can read. To compile it inside Rusterpret is 0.1.26.
+- `rusterpret serve --api <folder>` prints the usage and ends with 2; the folder comes first, as the usage line says. So in 0.1.24, and no document shows the other order.
+
+### What the review found in the candidates of 0.1.25
+
+An agent of the team that did not write the code checked `7ae7a8c` (branch `review-0.1.25`, `research/2026-12-20-0.1.25-review/`) and said not to release while one finding was open:
+
+- **The file of a diagnostic told whether a path outside exists,** new with the candidate: the text of the refusal was the same in every state, but `diagnostics.items[].file` and `error.location.file` were `"l.rs"` while the target of a link of the owner was missing and `"<outside>"` once it existed, and through a link to a folder and `..` this asked for any path beside the ancestors of the target. The cause was `canonicalize` of the place, which the replacement text made reachable; the narrower form above was so in 0.1.24. The tests compared the body only, which is why they did not see it. Closed in `60769f1`; the tests now compare the whole answer.
+- **The open point is wider than the developer had written:** one bit for each link with a fitting name was the developer's word; with a link to a folder it is a file of any name, as written above.
+- A test failed alone in a fresh working tree, because it asked for the folder of the cache before another test had made it; so in 0.1.24. It makes the folder now.
+
+The coordinator, who read the difference, rejected two lines of the first candidate before the review: the change of folder dropped its error, and its condition was dead. The second candidate changed folder to the served folder, and its own probe of a link there turned the decision to the empty folder.
+
+### Not supported yet in 0.1.25
+
+- Behind the interface a crate is compiled by the real compiler, which reads any file the user can read.
+- Behind the interface the hint "use `mod x`" for a module that is not declared does not appear.
+- What 0.1.24 lists.
+
+### Tests
+
+- The suite has @TESTS@ tests where 0.1.24 had 382: @QUICK@ run in `quick`, and seven are ignored there as before. New: what the compiler reads by itself behind the interface, with @CASES@ cases, each with the file outside in four states (missing, a valid file, a file that is no UTF-8 with a secret word, a folder), compared over the whole answer through `evaluate`, MCP, a `GET`, `describe`, `run` and the log; started from the folder above and in the served folder; links of a file and of a folder that lead out; the same for a local library; and the empty folder of the analysis, refused with a file in it. The test of a path in a message reads the new place.
+- The two tests of the border are ignored outside Linux, like the fifteen of 0.1.23.
+- Mutations of the new code, each built and run against the new tests: seven, all red (`research/2026-12-20-0.1.25/mutations.txt`): no replacement text; no change of folder; the folder not checked for emptiness; the change into the served folder instead of the empty one; the error of the change dropped; the closing line with the resolved path; the place resolved with `canonicalize`. The reviewer built eight more on `7ae7a8c`, all red.
+- The inventory of 0.1.24, 60 cases that ask for a place or a variable and two diagnostics, ran again on the candidate (`research/2026-12-20-0.1.25/inventory.txt`): behind the interface no line holds the cargo home, the toolchain or the cache folder, as with 0.1.24; without the interface 61 of 62 lines are the same bytes as with 0.1.24, and the one that differs holds the number of a process.
+
+### Measured
+
+@MEASURED@
+
+### Verification of 0.1.25
+
+@VERIFICATION@
+
+### Mistakes and what they taught in 0.1.25
+
+- **A test compared one part of the answer and missed the part that changed.** The test of the refused file compared the body of the answer in four states of the file; the data beside it, `diagnostics` and `error.location`, held the place, and the place told the state. The reviewer compared the whole answer. The rule: a test that holds "the same in every state" compares everything a client reads, through every way.
+- **A first probe stood where the case is not.** The first probe of the parser started the server with an absolute path and saw no hint that named a file; the same probe started from the folder above showed the names. A probe of a path is run from every folder the server can be started in.
+- **A fix moved the reach and did not end it.** The second candidate let the analysis work in the served folder, which a question of the coordinator then showed to follow a link of the owner. A change of the folder the compiler resolves from is checked against links as well, not only against the folder it leaves.
+
 ## 0.1.24 (2026-12-20)
 
 0.1.24 closes what 0.1.23 left open as its first point: behind the interface, a program could read the path of the cargo home and of the toolchain, which hold the name of the user. Now the program itself holds a placeholder where such a path stood, and `option_env!` in a crate finds nothing of the environment of the server. This holds for a page, for the local libraries and for the crates as they are; a crate written to read more can still do so, see "The price, and what stays open". Nothing changed without the interface: there a page answers byte for byte as with 0.1.23 and as `cargo run`. Speed and memory, which the plan of 2026-12-15 named for this number, move to 0.1.26, because a way that is open in published versions does not wait, and 0.1.25 is set for the crates, see below.
@@ -94,6 +161,7 @@ Afterwards the installation was run the way a user runs it, outside the checkout
 - A fresh clone of the repository, at `79e0bb7` with the tag `v0.1.24`: the installed command served its `examples/vorgaenge/` with A-101 and A-103 for `/vorgaenge?status=offen`, and `cargo test` passed in its first run, with 375 passed and 7 ignored, in 188.7 seconds. It ran once.
 - The README that crates.io rendered for 0.1.24 holds `mcp-name: io.github.LEVOGNE/rusterpret` once. When this was written the MCP Registry listed 0.1.21 as the newest version; 0.1.22, 0.1.23 and 0.1.24 are not entered there. The entry is the coordinator's step and is recorded when it is there.
 - Nothing of the published 0.1.24 has run on a Mac when this was written.
+- Afterwards, on a Mac with Apple Silicon (macOS 27.3), the agent "Rusterpret Debugger" installed 0.1.24 from crates.io with `--locked`; the package is the tag `79e0bb7` (`research/2026-12-20-0.1.24/mac-published/`). Behind the interface a local crate answered `42` twice from an empty cache, and `43` after a change of the page in the same process, as natively. A panic inside it named `<cargo-home>` in the body of the answer, in `body` and `printed` of `run`, in the log of the interface and in the output of the server; `/tmp` and `/private/tmp`, the two spellings of its cargo home, stood nowhere. Of the 382 tests of the tag, run without a target named, 290 passed in full, 1 passed without the peak of memory, 8 reported ok with their body left out because `mkfifo` was replaced, none failed, 25 were ignored and 58 were left out by the rules of the machine of the check.
 
 Apart from cargo's own store of downloaded crates, nothing outside the directories of this check was changed on the machine.
 

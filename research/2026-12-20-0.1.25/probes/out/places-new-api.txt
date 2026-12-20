@@ -1,0 +1,186 @@
+# ok
+HTTP/1.1 200 OK
+Content-Type: text/html; charset=utf-8
+Content-Security-Policy: default-src 'self'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 47
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+1 helper.rs mylib/src/lib.rs index.rs helper.rs
+
+# type error to the library
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 719
+X-Rusterpret-Error: diagnostic
+X-Rusterpret-Error-Kind: diagnostic
+X-Rusterpret-Version: 2
+X-Rusterpret-Prepared: fresh
+
+rusterpret: index.rs does not compile.
+
+error[E0308]: mismatched types
+ --> index.rs:2:38
+  |
+2 | pub fn run() -> String { let x: u8 = mylib::word(); format!("{x}") }
+  |                                 --   ^^^^^^^^^^^^^ expected `u8`, found `usize`
+  |                                 |
+  |                                 expected due to this
+  |
+help: you can convert a `usize` to a `u8` and panic if the converted value doesn't fit
+  |
+2 | pub fn run() -> String { let x: u8 = mylib::word().try_into().unwrap(); format!("{x}") }
+  |                                                   ++++++++++++++++++++
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0308`.
+
+# wrong call to the module
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 690
+X-Rusterpret-Error: diagnostic
+X-Rusterpret-Error-Kind: diagnostic
+X-Rusterpret-Version: 3
+X-Rusterpret-Prepared: fresh
+
+rusterpret: index.rs does not compile.
+
+error[E0061]: this function takes 0 arguments but 1 argument was supplied
+ --> index.rs:2:38
+  |
+2 | pub fn run() -> String { let x: u8 = helper::h(1); format!("{x}") }
+  |                                      ^^^^^^^^^ - unexpected argument of type `{integer}`
+  |
+note: function defined here
+ --> helper.rs:1:8
+  |
+1 | pub fn h() -> u8 { 7 }
+  |        ^
+help: remove the extra argument
+  |
+2 - pub fn run() -> String { let x: u8 = helper::h(1); format!("{x}") }
+2 + pub fn run() -> String { let x: u8 = helper::h(); format!("{x}") }
+  |
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0061`.
+
+# panic in the library
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 123
+X-Rusterpret-Error: runtime
+X-Rusterpret-Error-Kind: index
+X-Rusterpret-Version: 4
+X-Rusterpret-Prepared: fresh
+
+rusterpret: runtime error in `run`: panicked at mylib/src/lib.rs:2:31:
+index out of bounds: the len is 1 but the index is 9
+
+# library broken
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 410
+X-Rusterpret-Error: diagnostic
+X-Rusterpret-Error-Kind: diagnostic
+X-Rusterpret-Version: 5
+X-Rusterpret-Prepared: fresh
+
+rusterpret: the local library mylib does not compile.
+
+error[E0308]: mismatched types
+ --> mylib/src/lib.rs:1:26
+  |
+1 | pub fn word() -> usize { "a" }
+  |                  -----   ^^^ expected `usize`, found `&str`
+  |                  |
+  |                  expected `usize` because of return type
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0308`.
+
+# module missing
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 457
+X-Rusterpret-Error: diagnostic
+X-Rusterpret-Error-Kind: diagnostic
+X-Rusterpret-Version: 6
+X-Rusterpret-Prepared: fresh
+
+rusterpret: index.rs does not compile.
+
+error[E0583]: file not found for module `missing`
+ --> index.rs:1:1
+  |
+1 | mod missing;
+  | ^^^^^^^^^^^^
+  |
+  = help: to create the module `missing`, create file "missing.rs" or "missing/mod.rs"
+  = note: if there is a `mod missing` elsewhere in the crate already, import it with `use crate::...` instead
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0583`.
+
+# include_str missing
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 440
+X-Rusterpret-Error: diagnostic
+X-Rusterpret-Error-Kind: diagnostic
+X-Rusterpret-Version: 7
+X-Rusterpret-Prepared: fresh
+
+rusterpret: index.rs does not compile.
+
+error: couldn't read `nothing.txt`: No such file or directory (os error 2)
+ --> index.rs:1:25
+  |
+1 | pub fn run() -> usize { include_str!("nothing.txt").len() }
+  |                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: aborting due to 1 previous error
+
+
+rusterpret: while the interface for programs is on, the compiler sees only files that interface can read. It was not shown: ../nothing.txt
+
+0

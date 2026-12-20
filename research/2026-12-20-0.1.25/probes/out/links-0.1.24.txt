@@ -1,0 +1,7 @@
+r24 relative l missing: 0
+r24 relative d missing: 0
+r24 absolute module missing: 0
+r24 relative l there: 1
+r24 relative d there: 1
+r24 absolute module there: 1
+port in use: 0

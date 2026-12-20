@@ -1,0 +1,16 @@
+Mutations of the code of 0.1.25, each built and run against
+behind_the_interface_the_compiler_reads_no_file_itself_that_the_loader_did_not_give_it,
+behind_the_interface_a_local_library_shows_no_line_of_a_file_the_loader_did_not_give_it and
+behind_the_interface_the_analysis_refuses_to_work_where_a_file_lies (the third from M5 on).
+
+M1 read_file returns the error instead of the replacement text          red (2 tests)
+M2 no change of folder (first candidate: into the served folder)      red (1 test)
+M3 the closing line names the resolved path                           red (1 test)
+M4 the refusal named with the error of the system as well             green at b359673; the text outside is one in every state either way, no reach
+M5 no change into the empty folder                                    red (3 tests)
+M6 the empty folder not checked for emptiness                         red (1 test)
+M7 change into the served folder instead of the empty one             red (2 tests)
+M8 the error of the change dropped                                    red (1 test)
+M9 the place of a diagnostic resolved with canonicalize behind the interface  red (1 test, state 1 of a file link)
+
+M1, M3 and M4 ran on b359673, M1 to M8 on 7ae7a8c, M9 on 60769f1; each against the tests of that state.

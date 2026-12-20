@@ -1,0 +1,438 @@
+   Compiling rusterpret v0.1.24 (<tmp>/wt)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.52s
+     Running unittests src/main.rs (target/debug/build/rusterpret/1182cfd557db22ff/out/rusterpret-1182cfd557db22ff)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/acceptance.rs (target/debug/build/rusterpret/37b86c790f721807/out/acceptance-37b86c790f721807)
+
+running 385 tests
+test a_cache_folder_below_a_workspace_is_named_and_the_answer_hides_its_paths ... ok
+test a_dependency_missing_from_the_cargo_home_is_not_downloaded_and_the_answer_names_cargo_fetch ... ok
+test a_cargo_toml_in_a_session_of_the_playground_is_not_supported ... ok
+test a_dependency_from_git_named_by_an_escaped_key_reaches_no_network ... ok
+test a_dependency_with_a_build_script_is_refused_before_cargo_checks_anything ... ok
+test a_file_a_page_and_a_module_are_read_where_they_were_checked_when_a_folder_is_swapped_for_a_link ... ok
+test a_dependency_from_git_that_the_cargo_home_already_holds_is_refused_by_its_source ... ok
+test a_dependency_from_another_registry_reaches_no_network ... ok
+test a_file_lock_ends_a_request_at_its_limit_and_a_lock_the_page_holds_itself_is_reported ... ok
+test a_build_std_of_the_configuration_is_stopped_by_cargo_before_anything_is_built ... ok
+test a_form_is_posted_redirected_and_confirmed_like_native_rust ... ok
+test a_changed_file_of_a_local_library_with_an_older_time_gives_the_new_result ... ok
+test a_codegen_backend_or_rustflags_that_a_configuration_of_cargo_unlocks_are_refused ... ok
+test a_helper_of_the_tests_waits_until_its_input_ends ... ignored, a helper: the tests start it as a process of their own that waits, and it does nothing when it is run as a test
+test a_feature_of_cargo_that_cargo_has_stabilized_is_accepted_as_natively ... ok
+test a_hard_link_that_follows_a_link_links_the_file_like_native_rust ... ok
+test a_global_allocator_of_the_page_is_called_like_in_the_native_program ... ok
+test a_change_of_a_local_library_adds_nothing_to_the_library_functions_an_analysis_process_keeps ... ok
+test a_call_that_hangs_ends_its_session_at_the_call_limit_also_when_the_idle_time_is_longer ... ok
+test a_hard_link_to_a_link_follows_the_rule_of_the_links_a_page_makes ... ok
+test a_diagnostic_of_an_outer_library_goes_when_only_the_inner_library_is_corrected ... ok
+test a_hard_link_onto_a_name_that_exists_is_refused_as_natively ... ok
+test a_hard_link_of_a_link_with_parent_is_never_made_while_a_page_moves_its_name ... ok
+test a_link_a_page_makes_while_the_interface_is_on_leads_no_checked_read_out_of_the_served_folder ... ok
+test a_link_a_page_makes_holds_no_parent_so_that_no_move_turns_it_outward ... ok
+test a_folder_swapped_on_the_written_path_of_the_cache_after_the_start_does_not_move_the_cache ... ok
+test a_link_that_leads_outside_after_it_or_its_folder_was_moved_is_refused_at_every_access ... ok
+test a_hard_link_leaves_no_name_with_parent_and_names_every_rest_in_the_log ... ok
+test a_folder_swapped_for_a_link_between_the_check_and_the_use_of_a_path_keeps_the_call_inside ... ok
+test a_build_script_that_appears_later_in_a_local_library_or_the_package_of_the_page_is_refused_and_nothing_runs ... ok
+test a_configuration_of_cargo_that_takes_in_other_files_is_refused_before_cargo_reads_them ... ok
+test a_change_of_one_function_of_a_local_library_alone_gives_the_new_result_at_the_next_request ... ok
+test a_library_target_of_the_page_s_package_outside_its_folder_is_refused_and_nothing_is_written ... ok
+test a_cargo_toml_created_changed_and_removed_next_to_a_page_is_followed_without_a_restart ... ok
+test a_build_script_of_a_library_for_another_target_runs_nowhere_and_the_page_answers_as_cargo_run ... ok
+test a_library_that_asks_for_a_variable_its_package_sets_otherwise_gets_the_value_cargo_gives_it ... ok
+test a_local_build_dependency_without_a_build_script_does_not_change_the_page ... ok
+test a_local_dependency_used_only_for_tests_does_not_change_the_page ... ok
+test a_cargo_that_hangs_ends_at_its_own_limit_and_the_next_request_prepares_again ... ok
+test a_folder_with_the_name_of_a_module_file_beside_its_mod_rs_is_e0761_in_a_page_and_in_a_library ... ok
+test a_link_to_a_library_outside_is_refused_before_cargo_reads_its_manifest ... ok
+test a_folder_that_exclude_names_is_neither_checked_nor_read ... ok
+test a_local_library_compiled_five_times_leaves_one_library_and_one_file_of_dependencies ... ok
+test a_cargo_that_hangs_ends_with_the_server_that_started_it_also_with_programs_of_its_path_that_lie ... ok
+test a_library_that_takes_a_module_back_and_then_changes_it_answers_like_native_rust ... ok
+test a_file_of_cargo_larger_than_the_most_that_is_read_is_refused_and_not_taken_into_memory ... ok
+test a_local_library_reached_through_a_link_inside_the_served_folder_is_refused_before_cargo ... ok
+test a_member_named_in_another_form_of_a_letter_is_refused_where_the_file_system_takes_the_two_for_one ... ok
+test a_local_library_with_a_build_script_is_refused_before_cargo_checks_anything ... ok
+test a_local_library_that_turns_on_an_unstable_feature_of_the_compiler_answers_like_native_rust_as_a_page_does ... ok
+test a_local_library_that_is_a_procedural_macro_or_asks_for_cargo_features_is_refused ... ok
+test a_lockfile_that_fits_is_not_touched ... ok
+test a_library_compiled_before_a_name_came_into_env_of_the_configuration_is_compiled_again_with_it ... ok
+test a_change_of_one_function_of_a_local_library_runs_through_the_interface_over_the_api_and_both_ways_of_mcp ... ok
+test a_configuration_of_cargo_that_cargo_cannot_read_answers_like_native_rust_and_its_repair_is_followed ... ok
+test a_local_library_that_includes_a_file_of_a_source_no_longer_in_the_plan_is_compiled_again_behind_the_interface ... ok
+test a_missing_lockfile_that_needs_the_network_is_not_written_and_the_answer_says_why ... ok
+test a_local_library_that_another_local_library_uses_runs_like_native_rust_and_a_change_of_it_alone_gives_the_new_result ... ok
+test a_lockfile_that_needs_the_network_stays_as_it_is_and_the_answer_says_why ... ok
+test a_generic_function_a_const_a_static_and_a_type_with_drop_of_a_local_library_change_alone_like_native_rust ... ok
+test a_build_script_of_a_member_nobody_uses_runs_nowhere_and_one_of_a_member_the_page_uses_is_refused_by_name ... ok
+test a_module_of_a_local_library_that_is_written_after_the_first_request_is_found_at_the_next ... ok
+test a_manifest_written_by_the_interface_while_cargo_waits_to_check_is_not_what_cargo_checks ... ok
+test a_local_library_named_by_an_absolute_path_answers_like_native_rust_and_is_refused_while_the_interface_is_on ... ok
+test a_manifest_written_by_a_running_page_while_cargo_waits_to_check_is_not_what_cargo_checks ... ok
+test a_page_climbs_no_higher_than_the_served_folder_from_a_folder_moved_out_of_it ... ok
+test a_directory_source_with_what_is_no_file_is_refused_before_cargo_reads_it ... ok
+test a_page_is_the_main_thread_of_a_process_with_the_allocator_of_the_system ... ok
+test a_nightly_feature_in_a_local_library_works_like_native_rust ... ok
+test a_page_reaches_files_only_inside_its_folder ... ok
+test a_global_allocator_in_a_local_library_or_a_crate_from_crates_io_runs_as_natively_and_two_give_the_diagnostic_of_the_compiler ... ok
+test a_folder_in_the_place_of_a_file_of_cargo_answers_like_native_rust_and_its_removal_is_followed ... ok
+test a_page_reaches_no_hidden_file_while_the_interface_is_on ... ok
+test a_page_reads_nothing_outside_the_served_folder_while_the_interface_is_on ... ok
+test a_page_behind_the_interface_reads_no_place_of_a_crate_from_a_panic_it_caught ... ok
+test a_module_file_that_the_compiler_found_twice_and_that_is_then_removed_is_seen_in_a_page_and_in_a_library ... ok
+test a_page_without_a_cargo_toml_sees_no_variable_of_cargo_as_with_rustc_alone ... ok
+test a_page_returns_to_the_analysis_process_that_keeps_its_functions ... ok
+test a_page_that_ends_the_process_prints_what_the_native_program_prints ... ok
+test a_panic_that_leaves_a_function_of_the_c_abi_ends_the_page_as_it_ends_a_native_program ... ok
+test a_newer_state_of_the_project_ends_the_cargo_of_the_older_one ... ok
+test a_page_with_ten_thousand_warnings_gets_the_first_thousand_in_the_order_of_the_compiler ... ok
+test a_page_calls_a_library_from_crates_io_like_native_rust_and_a_change_of_the_page_runs_no_cargo ... ok
+test a_new_version_of_a_local_library_gets_the_lockfile_cargo_run_writes_and_the_same_server_answers ... ok
+test a_playground_that_cannot_prepare_the_standard_library_ends_with_the_reason ... ok
+test a_playground_at_one_address_serves_the_previews_there_and_sandboxes_them ... ok
+test a_page_prints_what_the_native_program_prints_until_its_end ... ok
+test a_path_dependency_outside_the_served_folder_is_refused_before_cargo_checks_anything ... ok
+test a_page_whose_package_names_its_library_a_cdylib_runs_with_the_settings_of_that_unit ... ok
+test a_function_the_loader_runs_before_or_after_main_is_refused_in_a_page_a_local_library_and_a_crate_from_crates_io ... ok
+test a_request_that_shares_a_preparation_gets_its_diagnostics_and_its_version ... ok
+test a_native_library_that_the_toolchain_does_not_name_is_refused_and_one_it_names_answers_as_natively ... ok
+test a_lockfile_with_a_package_no_longer_needed_that_may_not_be_written_fails_as_cargo_run_and_is_written_once_it_may ... ok
+test a_saved_waker_resumes_a_pending_future_like_native_rust ... ok
+test a_reset_ends_a_session_and_starts_a_fresh_one ... ok
+test a_reused_page_checks_its_own_files_and_no_source_of_the_library ... ok
+test a_server_with_the_interface_answers_only_its_own_names ... ok
+test a_panic_inside_the_library_names_the_place_the_native_program_names ... ok
+test a_member_whose_source_arrives_after_its_manifest_runs_at_the_next_request ... ok
+test a_procedural_macro_among_the_dependencies_is_refused_before_cargo_checks_anything ... ok
+test a_path_of_a_target_in_the_manifest_writes_nothing_outside_the_copy ... ok
+test a_session_of_the_playground_keeps_what_its_page_stored_and_runs_a_changed_page ... ok
+test a_session_ends_at_its_longest_lifetime ... ok
+test a_page_of_a_visitor_reaches_nothing_outside_its_session ... ok
+test a_project_inside_the_workspace_of_a_folder_above_is_refused ... ok
+test a_request_that_cannot_be_read_gets_the_headers_of_the_door_it_reached ... ok
+test a_value_aligned_beyond_a_page_on_the_stack_is_reported ... ok
+test a_session_ends_when_it_was_not_used_for_the_idle_time ... ok
+test a_compiler_or_a_toolchain_named_in_the_environment_of_the_server_is_overruled_alike_with_and_without_the_interface ... ok
+test a_patch_of_a_dependency_by_a_folder_of_the_project_is_refused ... ok
+test a_workspace_that_cargo_run_does_not_take_at_its_root_is_refused_and_no_lockfile_is_written ... ok
+test an_agent_drives_a_session_of_the_playground_through_the_api_and_both_ways_of_mcp ... ok
+test a_preparation_is_kept_under_the_mark_of_the_bytes_cargo_read ... ok
+test a_manifest_of_a_member_nobody_builds_that_changes_with_the_same_length_and_time_is_seen ... ok
+test a_member_that_arrives_below_a_pattern_is_seen_also_when_the_time_of_the_folder_is_set_back ... ok
+test a_session_behind_a_machine_starts_from_a_plan_without_a_network_device_and_is_reached_over_its_socket ... ok
+test a_manifest_that_was_taken_and_becomes_a_link_is_not_read_through_the_link ... ok
+test a_served_folder_that_is_a_member_of_a_workspace_above_is_refused_and_nothing_is_written ... ok
+test a_symbol_of_the_standard_library_written_by_hand_outside_a_global_allocator_is_refused ... ok
+test an_option_and_its_value_may_be_one_argument ... ok
+test a_request_waits_for_the_dependencies_up_to_the_limit_and_their_preparation_goes_on ... ok
+test a_workspace_above_the_cache_that_claims_the_copy_of_a_project_is_refused_and_writes_nothing ... ok
+test analysis_process_killed_while_idle_is_replaced ... ok
+test api_is_closed_without_its_switch_its_token_and_its_own_origin ... ok
+test a_library_that_takes_back_a_module_named_by_path_an_included_file_or_a_missing_file_answers_like_native_rust ... ok
+test a_lockfile_that_names_a_package_for_another_target_is_not_written_anew ... ok
+test a_wrapper_of_rustc_in_a_configuration_of_cargo_does_not_run ... ok
+test api_moves_files_and_removes_empty_folders ... ok
+test a_variable_from_env_of_the_configuration_of_cargo_reaches_the_code_without_the_interface_as_natively ... ok
+test an_error_in_the_code_of_a_dependency_is_the_diagnostic_of_cargo_check ... ok
+test an_allocator_function_of_the_standard_library_written_by_hand_does_not_run_as_it_does_not_link_natively ... ok
+test api_runs_reads_and_writes_what_a_browser_and_an_editor_do ... ok
+test arithmetic_catalogue_answers_like_native_rust ... ok
+test analysis_that_never_ends_is_stopped_at_the_limit ... ok
+test behind_the_interface_a_module_named_by_the_path_of_the_served_folder_has_its_place_inside_it ... ok
+test an_unused_dependency_under_deny_of_its_lint_answers_as_cargo_run_in_a_page_and_in_a_local_library ... ok
+test a_native_library_of_another_kind_or_with_a_modifier_is_refused_also_when_the_toolchain_names_it ... ok
+test behind_the_interface_a_cargo_home_named_through_a_link_answers_as_one_named_directly ... ok
+test a_lockfile_is_written_only_where_cargo_run_writes_it_and_never_before_a_refusal ... ok
+test behind_the_interface_a_crate_of_a_source_outside_the_cargo_home_is_named_by_its_folder_alone ... ok
+test a_member_that_arrives_below_a_pattern_or_through_the_interface_joins_the_workspace_and_leaves_it_again ... ok
+test benchmark ... ignored, benchmark: run with `cargo test --release --test acceptance benchmark -- --ignored --nocapture`
+test a_pattern_of_many_stars_is_met_in_time_and_one_beyond_the_limits_is_refused ... ok
+test borrow_error_is_a_diagnostic ... ok
+test behind_the_interface_the_analysis_refuses_to_work_where_a_file_lies ... ok
+test behind_the_interface_the_compiler_reads_no_file_itself_that_the_loader_did_not_give_it ... ok
+test behind_the_interface_a_crate_that_includes_a_file_by_the_path_of_its_manifest_does_not_compile ... ok
+test caller_locations_and_constructors_as_functions_answer_like_native_rust ... ok
+test a_workspace_without_a_package_at_its_root_is_refused_and_one_with_a_member_runs ... ok
+test a_member_of_a_workspace_passes_the_checks_of_a_path_dependency_before_its_manifest_is_read ... ok
+test cold_start_ends_a_cargo_that_hangs_at_its_limit_and_the_next_request_prepares_again ... ignored, cold start: prepares the standard library once, run with `cargo test --test acceptance cold_start -- --ignored --test-threads 1`
+test cold_start_prepares_the_same_standard_library_with_any_configuration_of_cargo_above_the_cache ... ignored, cold start: prepares the standard library about twenty times, run with `cargo test --test acceptance cold_start -- --ignored --test-threads 1`
+test cold_start_takes_no_package_of_the_standard_library_from_a_folder_a_configuration_names ... ignored, cold start: prepares the standard library once and copies the packages of the toolchain, run with `cargo test --test acceptance cold_start -- --ignored --test-threads 1`
+test cold_start_with_the_cache_below_the_served_folder_runs_no_program_of_a_configuration_a_page_left_there ... ignored, cold start: prepares the standard library once, run with `cargo test --test acceptance cold_start -- --ignored --test-threads 1`
+test behind_the_interface_a_local_library_shows_no_line_of_a_file_the_loader_did_not_give_it ... ok
+test behind_the_interface_a_place_in_the_library_is_a_placeholder_also_where_the_kept_functions_are_not_used ... ok
+test command_line_rejects_bad_invocations ... ok
+test cargo_check_with_the_linker_rusterpret_gives_cargo_runs_no_build_script ... ok
+test an_inner_library_that_takes_a_module_back_under_an_outer_one_answers_like_native_rust ... ok
+test constructs_beyond_the_promised_scope_answer_like_native_rust ... ok
+test a_variable_cargo_sets_for_the_compiler_answers_as_cargo_run_or_is_refused_with_its_name ... ok
+test closures_as_function_pointers_and_thread_locals_answer_like_native_rust ... ok
+test clock_of_a_page_is_the_clock_of_the_machine ... ok
+test documents_and_installer_stay_in_step ... ok
+test endurance ... ignored, measurement: run with `cargo test --release --test acceptance endurance -- --ignored --nocapture`
+test behind_the_interface_the_text_of_a_diagnostic_names_the_toolchain_by_its_placeholder ... ok
+test a_library_named_for_another_target_passes_the_checks_of_one_that_is_built has been running for over 60 seconds
+test an_outer_library_is_compiled_again_after_its_inner_library_when_the_name_of_the_inner_one_stays ... ok
+test compiler_failures_are_answered_and_the_next_request_is_served ... ok
+test a_missing_lockfile_is_written_as_cargo_run_writes_it_and_the_same_server_answers ... ok
+test edit_is_live_and_the_prepared_version_is_reused ... ok
+test behind_the_interface_a_page_and_a_local_library_read_no_place_outside_the_served_folder ... ok
+test example_is_served_at_the_root_like_native_rust ... ok
+test details_of_the_language_answer_like_native_rust ... ok
+test flags_in_the_environment_of_the_server_reach_no_compiler_before_they_are_refused ... ok
+test catalogue_of_calls_answers_like_native_rust ... ok
+test floats_of_unusual_width_are_reported_or_right ... ok
+test a_local_library_named_patch_replace_or_lints_answers_like_native_rust_and_every_spelling_of_patch_and_replace_is_refused has been running for over 60 seconds
+test folder_serves_pages_files_and_programs ... ok
+test folder_pages_are_prepared_and_reused_separately ... ok
+test compiler_suite_for_arithmetic_answers_like_native_rust ... ok
+test http_edges_are_answered ... ok
+test cargo_features_in_every_spelling_are_refused_by_cargo_before_rustc_runs ... ok
+test instant_follows_a_clock_of_its_own_like_native_rust ... ok
+test cases_stored_at_the_same_time_survive_a_restart_and_a_failed_write ... ok
+test diagnostics_stay_below_one_mebibyte_of_json_through_every_way_for_any_character ... ok
+test invalid_x_is_rejected_with_400 ... ok
+test behind_the_interface_a_placeholder_in_a_path_of_the_page_reaches_only_the_folder_of_a_crate_it_uses ... ok
+test diagnostics_of_any_size_stay_within_their_limits_through_every_way ... ok
+test kept_library_functions_are_sent_once_per_page_and_analysis_process ... ok
+test a_lockfile_with_an_entry_too_many_in_any_spelling_ends_as_cargo_run_leaves_it has been running for over 60 seconds
+test a_manifest_of_a_member_or_a_path_dependency_over_16_mib_is_refused_unread_and_no_lockfile_is_written has been running for over 60 seconds
+test form_values_and_bodies_have_defined_limits ... ok
+test a_local_library_named_patch_replace_or_lints_answers_like_native_rust_and_every_spelling_of_patch_and_replace_is_refused ... ok
+test library_functions_are_translated_once_per_analysis_process ... ok
+test mcp_prompts_lead_through_the_tools ... ok
+test every_variable_cargo_sets_for_a_unit_reaches_the_page_as_natively_or_is_refused_by_name ... ok
+test idle_connection_is_closed_without_an_answer ... ok
+test mcp_results_fit_the_schemas_the_tools_announce ... ok
+test mcp_with_a_port_shows_the_site_to_a_browser_too ... ok
+test mcp_over_stdio_serves_both_eras_of_the_protocol ... ok
+test mcp_over_http_agrees_with_stdio_and_with_the_api ... ok
+test more_forms_of_calls_answer_like_native_rust_with_their_destructors_in_order ... ok
+test a_member_that_is_refused_is_watched_without_following_a_link_and_runs_when_the_link_is_gone has been running for over 60 seconds
+test memory_nobody_wrote_is_marked_in_the_tests_and_zero_otherwise ... ok
+test nested_modules_are_found_and_tracked ... ok
+test older_preparation_never_replaces_a_newer_one ... ok
+test overflow_is_a_runtime_error ... ok
+test an_error_in_a_local_library_and_in_a_crate_of_a_registry_names_the_place_cargo_run_names ... ok
+test a_lockfile_with_an_entry_too_many_in_any_spelling_ends_as_cargo_run_leaves_it ... ok
+test pages_lists_what_answers_and_follows_no_link_to_a_folder ... ok
+test a_named_pipe_in_the_place_of_a_file_cargo_reads_is_refused_and_the_server_keeps_answering has been running for over 60 seconds
+test parallel_requests_share_one_prepared_version ... ok
+test parameter_program_answers_like_native_rust ... ok
+test parameters_are_taken_from_the_address_by_name ... ok
+test a_member_that_is_refused_is_watched_without_following_a_link_and_runs_when_the_link_is_gone ... ok
+test paths_in_a_configuration_of_cargo_is_refused_before_cargo_reads_the_place_it_names ... ok
+test panics_are_caught_and_destructors_run_like_native_rust ... ok
+test mathematical_functions_answer_like_native_rust ... ok
+test prepared_page_answers_while_another_page_is_in_analysis ... ok
+test plain_pairs_of_number_and_flag_answer_like_native_rust ... ok
+test random_requests_never_take_the_server_down ... ok
+test reductions_over_vector_lanes_answer_like_native_rust ... ok
+test records_page_is_filtered_edited_broken_and_repaired ... ok
+test remove_dir_all_works_on_in_the_open_folder_when_it_is_swapped_for_a_link_after_it_was_opened ... ok
+test ordinary_rust_answers_like_native_rust ... ok
+test remove_dir_all_removes_only_the_link_when_a_folder_is_swapped_for_one_before_it_is_opened ... ok
+test registry_entry_and_plugin_stay_in_step ... ok
+test request_after_a_module_change_never_gets_the_older_module ... ok
+test requests_for_the_same_new_content_share_one_preparation ... ok
+test server_ends_when_its_starter_is_gone ... ok
+test seed_of_an_analysis_process_is_kept_in_the_cache_folder ... ok
+test shared_module_updates_every_page_that_uses_it ... ok
+test panic_abort_in_the_profile_is_refused_for_a_page_and_for_a_local_library ... ok
+test supported_scope_answers_like_native_rust ... ok
+test rust_outside_the_scope_is_reported ... ok
+test an_excluded_folder_is_met_by_cargo_in_its_copy_and_a_member_named_by_itself_is_not_excluded ... ok
+test limits_stop_runaway_programs ... ok
+test members_and_exclude_written_with_a_dot_before_the_path_are_taken_as_cargo_takes_them ... ok
+test slow_client_gets_a_timeout ... ok
+test local_libraries_run_like_native_rust_with_their_features_their_editions_a_crate_from_crates_io_an_overflow_and_a_panic ... ok
+test a_pattern_for_members_meets_the_folders_cargo_meets has been running for over 60 seconds
+test an_error_of_a_page_reaches_every_way_as_data_with_the_message_and_the_place_native_rust_names ... ok
+test files_answer_like_native_rust ... ok
+test integer_operations_answer_like_native_rust ... ok
+test searches_in_text_and_vectors_of_the_processor_answer_like_native_rust ... ok
+test a_manifest_of_a_member_or_a_path_dependency_over_16_mib_is_refused_unread_and_no_lockfile_is_written ... ok
+test a_workspace_wrapper_of_rustc_runs_from_no_place_and_without_one_cargo_keeps_what_the_compiler_told ... ok
+test a_setting_of_cargo_in_the_environment_of_the_server_acts_as_cargo_run_or_is_refused_without_its_name has been running for over 60 seconds
+test flags_and_lints_beside_a_crate_from_crates_io_answer_as_cargo_run ... ok
+test tangle_a_cfg_from_rustflags_reaches_the_page_a_library_and_a_crate ... ok
+test an_operation_of_the_interface_stays_inside_when_a_folder_is_swapped_for_a_link_between_its_check_and_its_use ... ok
+test a_setting_of_cargo_in_the_environment_of_the_server_acts_as_cargo_run_or_is_refused_without_its_name ... ok
+test of_a_setting_of_the_compiler_given_twice_the_last_one_holds_as_for_cargo_run ... ok
+test tangle_a_build_script_in_the_leaf_of_a_chain_is_refused_and_named ... ok
+test assembly_a_naked_function_and_a_fixed_symbol_name_are_refused_in_a_page_a_local_library_and_a_crate_from_crates_io has been running for over 60 seconds
+test behind_the_interface_a_question_for_a_variable_answers_alike_whether_the_server_has_it_or_not ... ok
+test tangle_a_cfg_from_a_configuration_reaches_the_page_a_library_and_a_crate ... ok
+test tangle_a_crate_from_the_registry_with_a_crate_of_its_own ... ok
+test behind_the_interface_no_answer_to_a_pattern_depends_on_a_name_with_a_dot_or_on_a_place_outside has been running for over 60 seconds
+test tangle_a_denied_lint_from_a_configuration_is_capped_for_a_crate_and_holds_for_a_library ... ok
+test tangle_a_chain_of_three_libraries_follows_its_leaf ... ok
+test flags_for_the_compiler_in_the_environment_of_the_server_apply_as_cargo_run_and_others_are_refused_with_their_name ... ok
+test tangle_a_cycle_through_a_dev_dependency ... ok
+test default_members_beside_the_root_are_refused_because_cargo_run_builds_them_and_unites_their_features has been running for over 60 seconds
+test every_accepted_flag_for_the_compiler_answers_as_cargo_run_with_it_and_without_it has been running for over 60 seconds
+test every_change_of_what_stands_in_the_place_of_a_configuration_of_cargo_is_a_new_state has been running for over 60 seconds
+test flags_for_the_compiler_in_a_configuration_of_cargo_apply_as_cargo_run_and_others_are_refused_with_their_name has been running for over 60 seconds
+test tangle_a_crate_named_for_another_target_with_a_crate_of_its_own_leaves_the_lockfile_when_it_goes ... ok
+test tangle_a_library_renamed_with_package ... ok
+test tangle_a_library_inside_the_folder_of_another ... ok
+test tangle_a_const_behind_a_generic_function_of_the_leaf ... ok
+test flags_for_the_compiler_in_a_configuration_of_cargo_apply_as_cargo_run_and_others_are_refused_with_their_name ... ok
+test assembly_a_naked_function_and_a_fixed_symbol_name_are_refused_in_a_page_a_local_library_and_a_crate_from_crates_io ... ok
+test tangle_a_library_named_for_another_target_is_not_built_and_not_missed ... ok
+test tangle_a_feature_of_a_crate_switched_on_by_a_library_and_another_version_for_the_page ... ok
+test tangle_a_library_whose_crate_name_and_source_differ_from_its_package ... ok
+test lints_of_cargo_toml_apply_to_a_page_and_to_a_local_library_as_cargo_run_applies_them has been running for over 60 seconds
+test tangle_a_profile_for_every_package_but_the_page ... ok
+test tangle_a_profile_for_one_package_of_the_chain ... ok
+test tangle_a_library_with_a_dev_and_a_build_dependency_of_its_own ... ok
+test default_members_beside_the_root_are_refused_because_cargo_run_builds_them_and_unites_their_features ... ok
+test a_named_pipe_in_the_place_of_a_file_cargo_reads_is_refused_and_the_server_keeps_answering ... ok
+test tangle_one_library_by_a_relative_and_by_an_absolute_path_is_refused_with_the_reason ... ok
+test pages_of_the_review_answer_like_native_rust_where_they_did has been running for over 60 seconds
+test tangle_a_crate_from_the_registry_comes_into_a_library_and_goes_and_the_lockfile_follows ... ok
+test the_analysis_writes_no_file_for_a_long_type_with_and_without_the_interface ... ok
+test the_commands_of_the_section_start_the_server_on_a_free_port ... ok
+test the_control_of_the_processes_fails_where_it_would_hold_nothing ... ok
+test tangle_a_type_of_a_crate_crosses_a_library_a_crate_and_the_page ... ok
+test the_error_the_readme_shows_is_the_one_the_server_gives ... ok
+test tangle_a_static_of_a_library_two_others_share_is_one ... ok
+test tangle_a_trait_of_a_third_library_generic_dyn_and_by_its_type ... ok
+test tangle_a_library_for_macos_with_a_library_of_its_own_and_one_for_linux ... ok
+test the_ground_the_tests_stand_on_is_shown_and_not_assumed ... ok
+test text_pages_answer_like_native_rust ... ok
+test random_changes_of_the_files_of_a_local_library_answer_like_native_rust has been running for over 60 seconds
+test tangle_one_library_under_two_names_fails_as_cargo_fails ... ok
+test behind_the_interface_no_answer_to_a_pattern_depends_on_a_name_with_a_dot_or_on_a_place_outside ... ok
+test the_folder_of_the_manifest_a_page_and_a_library_ask_for_is_the_served_folder_not_the_copy_for_cargo ... ok
+test tangle_a_library_begins_to_use_another_and_stops_and_the_lockfile_follows ... ok
+test random_changes_of_the_files_of_a_local_library_answer_like_native_rust ... ok
+test the_log_carries_the_error_of_a_request_and_evaluate_gives_it_without_a_version ... ok
+test the_limits_of_the_diagnostics_hold_for_the_page_and_its_local_libraries_together ... ok
+test the_playground_keeps_the_application_and_the_previews_apart ... ok
+test the_playground_shows_the_diagnostic_of_a_page_and_runs_it_again_after_the_correction ... ok
+test the_playground_takes_no_more_sessions_than_it_was_started_for ... ok
+test the_process_number_is_the_server_and_no_output_is_a_terminal ... ok
+test the_processes_a_server_leaves_are_found_through_ps_as_through_proc ... ok
+test lints_of_cargo_toml_apply_to_a_page_and_to_a_local_library_as_cargo_run_applies_them ... ok
+test the_rule_of_the_parameters_says_exactly_what_the_entry_point_takes ... ok
+test tangle_an_optional_edge_named_for_a_target_leaves_the_lockfile_with_its_feature ... ok
+test the_version_is_told_by_both_flags_and_another_flag_gives_the_usage ... ok
+test tangle_an_edge_between_two_libraries_the_page_keeps_using_leaves_the_lockfile ... ok
+test the_types_of_the_parameters_of_a_page_reach_an_agent_before_its_first_page_through_every_way ... ok
+test tangle_destructors_of_two_libraries_write_to_a_static_of_a_third ... ok
+test every_change_of_what_stands_in_the_place_of_a_configuration_of_cargo_is_a_new_state ... ok
+test the_working_folder_of_a_page_is_the_served_folder_also_beyond_512_bytes ... ok
+test tools_say_that_running_a_page_can_change_files ... ok
+test tangle_an_optional_library_behind_a_feature ... ok
+test the_steps_of_the_section_for_assistants_run_through_every_way ... ok
+test unreadable_source_is_reported_and_recovers ... ok
+test tangle_modules_of_the_same_name_in_two_libraries ... ok
+test type_error_returns_the_diagnostic_and_recovers ... ok
+test tangle_the_lints_of_an_inner_library_fail_it_until_it_is_repaired ... ok
+test while_the_interface_is_on_a_cache_folder_below_a_first_name_without_a_dot_is_refused_at_the_start ... ok
+test tangle_the_lints_of_the_page_do_not_reach_a_library ... ok
+test while_the_interface_is_on_a_cache_path_the_system_cannot_follow_is_answered_with_the_error_of_the_system ... ok
+test while_the_interface_is_on_a_cache_path_through_a_folder_a_program_can_change_is_refused_at_the_start ... ok
+test the_text_of_a_diagnostic_and_of_a_warning_stays_the_text_of_0_1_15 ... ok
+test tangle_an_optional_library_whose_feature_is_off_and_then_on ... ok
+test the_lockfile_is_written_anew_also_for_a_library_whose_source_has_a_place_of_its_own ... ok
+test while_the_interface_is_on_a_path_in_a_message_is_named_with_a_placeholder ... ok
+test tangle_one_name_for_two_libraries_in_two_crates ... ok
+test while_the_interface_is_on_a_place_in_the_standard_library_is_named_with_a_placeholder ... ok
+test the_first_crate_runs_through_the_interface_over_the_api_and_both_ways_of_mcp ... ok
+test while_the_interface_is_on_a_served_folder_inside_the_cache_folder_is_refused_at_the_start ... ok
+test tangle_the_default_features_of_a_library_switched_off_and_on ... ok
+test while_the_interface_is_on_a_setting_of_unstable_that_is_not_true_or_false_is_refused ... ok
+test tangle_two_versions_of_one_crate_from_the_registry ... ok
+test warnings_and_diagnostics_reach_every_way_as_data_with_the_version_they_belong_to ... ok
+test the_arguments_of_a_local_library_are_those_cargo_check_gives_the_same_unit ... ok
+test two_pages_in_two_analysis_processes_both_answer_anew_after_a_change_of_their_library ... ok
+test while_the_interface_is_on_a_cache_folder_another_server_makes_during_the_check_does_not_stop_the_start ... ok
+test waiting_for_an_analysis_process_counts_against_the_limit ... ok
+test tangle_the_layout_of_a_type_of_the_leaf_changes_and_changes_back ... ok
+test while_the_interface_is_on_a_cache_folder_below_a_first_name_with_a_dot_serves_and_stays_out_of_its_reach ... ok
+test while_the_interface_is_on_a_message_of_cargo_quoting_a_file_outside_reaches_neither_the_answer_nor_the_log ... ok
+test while_the_interface_is_on_a_refusal_names_no_package_of_a_path_outside_the_served_folder ... ok
+test while_the_interface_is_on_a_refusal_names_no_package_of_a_local_library_inside_the_served_folder ... ok
+test tangle_the_features_of_a_shared_library_are_united ... ok
+test pages_of_the_review_answer_like_native_rust_where_they_did ... ok
+test while_the_interface_is_on_a_refusal_names_no_package_reached_through_a_link_that_leads_outside ... ok
+test the_environment_cargo_gives_a_package_reaches_a_page_and_a_local_library_as_natively ... ok
+test tangle_two_versions_of_one_local_library ... ok
+test workspace_a_glob_that_meets_a_folder_without_a_manifest_fails_as_cargo_fails ... ok
+test while_the_interface_is_on_a_setting_of_cargo_from_the_environment_is_refused_without_its_name ... ok
+test while_the_interface_is_on_a_local_library_below_a_name_with_a_dot_or_through_a_link_out_is_refused ... ok
+test the_kept_library_functions_behind_the_interface_are_one_file_wherever_the_cargo_home_lies ... ok
+test while_the_interface_is_on_a_diagnostic_shows_the_source_of_a_dependency ... ok
+test workspace_a_circle_over_the_page_fails_as_cargo_fails ... ok
+test while_the_interface_is_on_the_start_decides_by_where_the_cache_folder_resolves ... ok
+test the_names_the_system_library_of_macos_carries_are_taken_there_and_util_is_not ... ok
+test what_is_refused_in_a_crate_is_found_again_after_a_change_and_the_check_of_a_changed_library_is_new ... ok
+test the_page_takes_overflow_checks_and_debug_assertions_from_its_profile_as_cargo_run ... ok
+test while_the_interface_is_on_the_compiler_reads_the_files_of_a_local_library_only_where_the_interface_reaches ... ok
+test tangle_the_version_and_the_edition_of_the_leaf_change ... ok
+test workspace_a_folder_below_a_glob_gets_its_manifest_later ... ok
+test workspace_a_glob_with_an_excluded_folder_whose_manifest_is_broken ... ok
+test workspace_flags_of_the_environment_reach_a_member ... ok
+test workspace_two_members_with_one_package_name_fail_as_cargo_fails ... ok
+test workspace_patterns_with_a_set_and_a_question_mark ... ok
+test workspace_members_by_a_glob ... ok
+test workspace_env_of_the_configuration_reaches_a_member ... ok
+test while_the_interface_is_on_any_env_of_a_configuration_refuses_the_project_with_one_answer ... ok
+test workspace_a_dependency_of_the_workspace_with_a_path ... ok
+test workspace_a_feature_a_member_nobody_uses_asks_for_with_the_resolver_1 ... ok
+test workspace_a_member_the_page_uses ... ok
+test workspace_a_dependency_of_the_workspace_for_tests_and_build_scripts ... ok
+test workspace_a_feature_a_member_nobody_uses_asks_for_with_the_resolver_3 ... ok
+test workspace_a_member_nobody_uses_that_stops_compiling ... ok
+test workspace_a_profile_in_a_member_is_not_looked_at ... ok
+test workspace_a_dependency_of_the_workspace_with_features_taken_as_optional ... ok
+test workspace_a_profile_at_the_root_holds_for_a_member ... ok
+test thirteen_pages_over_the_states_of_a_local_library_answer_like_native_rust_with_a_new_and_with_a_fixed_name ... ok
+test workspace_an_empty_workspace_table_with_a_path_dependency ... ok
+test workspace_metadata_of_the_workspace ... ok
+test without_the_interface_the_places_of_a_crate_are_those_of_cargo_run_also_beside_a_server_with_it ... ok
+test workspace_the_lints_of_the_page_do_not_reach_a_member ... ok
+test workspace_members_with_crates_of_the_registry_one_used_by_nobody ... ok
+test workspace_the_lints_of_the_workspace_taken_by_a_member ... ok
+test workspace_the_page_takes_the_lints_of_the_workspace_and_the_profile_of_the_root ... ok
+test workspace_the_profile_of_one_member_and_the_lints_of_another ... ok
+test the_limits_and_the_borders_of_a_request_are_kinds_of_their_own_and_a_long_chain_of_calls_stays_small ... ok
+test workspace_a_member_nobody_uses_arrives_and_goes ... ok
+test workspace_members_change_version_and_features ... ok
+test workspace_the_version_and_edition_a_workspace_gives_a_member ... ok
+test the_warnings_of_a_local_library_that_is_taken_over_come_with_every_preparation_of_the_page ... ok
+test a_library_named_for_another_target_passes_the_checks_of_one_that_is_built ... ok
+test the_folder_of_the_local_libraries_of_a_stopped_analysis_process_is_removed has been running for over 60 seconds
+test a_pattern_for_members_meets_the_folders_cargo_meets ... ok
+test every_accepted_flag_for_the_compiler_answers_as_cargo_run_with_it_and_without_it ... ok
+test the_folder_of_the_local_libraries_of_a_stopped_analysis_process_is_removed ... FAILED
+
+failures:
+
+---- the_folder_of_the_local_libraries_of_a_stopped_analysis_process_is_removed stdout ----
+
+thread 'the_folder_of_the_local_libraries_of_a_stopped_analysis_process_is_removed' (3461760) panicked at tests/acceptance.rs:334:14:
+an analysis must reach the gate: Timeout
+the log of the server at 127.0.0.1:44441:
+rusterpret: preparing the dependencies of <tests>/rusterpret-3346078-local-stopped/site with cargo ...
+rusterpret: the dependencies are still being prepared after 2 s, and the requests wait for them
+rusterpret 0.1.24 serving <tests>/rusterpret-3346078-local-stopped/site
+http://127.0.0.1:44441/
+GET / -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+prepared the dependencies of <tests>/rusterpret-3346078-local-stopped/site in 4076 ms (ready, no dependencies)
+its standard error:
+
+
+
+failures:
+    the_folder_of_the_local_libraries_of_a_stopped_analysis_process_is_removed
+
+test result: FAILED. 377 passed; 1 failed; 7 ignored; 0 measured; 0 filtered out; finished in 205.00s
+
+error: test failed, to rerun pass `--test acceptance`
