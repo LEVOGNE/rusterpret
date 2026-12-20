@@ -29237,3 +29237,281 @@ fn behind_the_interface_a_module_named_by_the_path_of_the_served_folder_has_its_
     let file = page(&plain);
     assert_eq!(plain.get("/").body, format!("{file} {file}"));
 }
+
+struct Unread;
+
+impl Unread {
+    const SECRET: &'static [u8] = b"const A: u8 = 1; // outside-secret-4711 \xff rest\n";
+    const WORD: &'static str = "outside-secret";
+    const OUTSIDE: &'static str =
+        "rusterpret: the file is not one the interface for programs can read";
+    const UNREAD: &'static str = "rusterpret: the file cannot be read as source text";
+    const STATES: usize = 4;
+
+    fn served(name: &str, files: &[(&str, &str)], options: &[&str]) -> Live {
+        let directory = Live::directory(name);
+        for (path, content) in files {
+            Live::put(&directory.join("site").join(path), content.as_bytes());
+        }
+        let mut command = Live::server();
+        command
+            .current_dir(&directory)
+            .arg("serve")
+            .arg("site")
+            .args(["--port", "0"])
+            .args(options)
+            .env("RUSTERPRET_TOKEN", Live::TOKEN);
+        let file = directory.join("site/index.rs");
+        Live::launch(command, directory, file)
+    }
+
+    fn set(target: &Path, state: usize) {
+        let _ = fs::remove_file(target);
+        let _ = fs::remove_dir(target);
+        match state {
+            0 => {}
+            1 => Live::put(target, b"pub fn x() -> u8 {\n    1\n}\n"),
+            2 => Live::put(target, Self::SECRET),
+            _ => fs::create_dir_all(target).expect("a folder in the place of the file"),
+        }
+    }
+
+    fn evaluated(live: &Live, source: &str) -> (String, String) {
+        let reply = live.api(
+            "evaluate",
+            &format!("{{\"source\":{}}}", Wire::quoted(source)),
+        );
+        assert_eq!(reply.status, 200, "{}", reply.body);
+        assert!(!reply.body.contains(Self::WORD), "{}", reply.body);
+        let answer = Parsed::parse(&reply.body);
+        (
+            Warned::said(answer.find("status")),
+            answer.get("body").text().to_owned(),
+        )
+    }
+
+    fn alike(case: &str, target: &Path, asked: impl Fn(usize) -> (String, String)) -> String {
+        let mut bodies = Vec::new();
+        for state in 0..Self::STATES {
+            Self::set(target, state);
+            let (status, body) = asked(state);
+            assert_eq!(status, "500", "{case} in state {state}: {body}");
+            assert!(
+                !body.contains(Self::WORD),
+                "{case} in state {state}: {body}"
+            );
+            bodies.push(body);
+        }
+        Self::set(target, 0);
+        for (state, body) in bodies.iter().enumerate() {
+            assert_eq!(
+                body, &bodies[0],
+                "{case}: state {state} of a file the interface cannot read shows in the answer"
+            );
+        }
+        bodies.remove(0)
+    }
+}
+
+#[test]
+#[cfg_attr(
+    not(target_os = "linux"),
+    ignore = "tries the border of the served folder or of a session on purpose, with a path, a link or a pipe outside it: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it"
+)]
+fn behind_the_interface_the_compiler_reads_no_file_itself_that_the_loader_did_not_give_it() {
+    let waiting = "pub fn run() -> u8 {\n    1\n}\n";
+    let files = [
+        ("index.rs", waiting),
+        ("blog/post.rs", waiting),
+        ("neighbour.rs", "pub fn x() -> u8 {\n    1\n}\n"),
+    ];
+    let live = Unread::served("unread", &files, &["--api"]);
+    Live::put(
+        &live.site("broken.rs"),
+        b"const B: u8 = 2; // inside \xff rest\n",
+    );
+    let above = live.directory.display().to_string();
+    let inner = |call: &str| format!("pub fn run() -> u8 {{\n    {call};\n    1\n}}\n");
+    let counted = |call: &str| format!("pub fn run() -> usize {{\n    {call}.len()\n}}\n");
+    let module = |path: &str| format!("#[path = {path:?}]\nmod stolen;\n\n{waiting}");
+    let cases = [
+        (
+            "include! by an absolute path",
+            inner(&format!("include!(\"{above}/outside/bad.rs\")")),
+            "outside/bad.rs",
+            Some(Unread::OUTSIDE),
+        ),
+        (
+            "#[path] by an absolute path",
+            module(&format!("{above}/outside/bad.rs")),
+            "outside/bad.rs",
+            Some(Unread::OUTSIDE),
+        ),
+        (
+            "include! by a path that exists from the folder the server was started in",
+            inner("include!(\"outside/bad.rs\")"),
+            "outside/bad.rs",
+            Some(Unread::UNREAD),
+        ),
+        (
+            "#[path] by a path that exists from the folder the server was started in",
+            module("outside/bad.rs"),
+            "outside/bad.rs",
+            Some(Unread::UNREAD),
+        ),
+        (
+            "include! above the served folder",
+            inner("include!(\"../outside/bad.rs\")"),
+            "outside/bad.rs",
+            Some(Unread::OUTSIDE),
+        ),
+        (
+            "include! beside a file with a similar name",
+            inner("include!(\"outside/names/statemenx.rs\")"),
+            "outside/names/statement.rs",
+            Some(Unread::UNREAD),
+        ),
+        (
+            "include_str! by an absolute path",
+            counted(&format!("include_str!(\"{above}/outside/bad.rs\")")),
+            "outside/bad.rs",
+            None,
+        ),
+        (
+            "include_bytes! by a path that exists from the folder the server was started in",
+            counted("include_bytes!(\"outside/bad.rs\")"),
+            "outside/bad.rs",
+            None,
+        ),
+        (
+            "include_str! beside a file with a similar name",
+            counted("include_str!(\"outside/names/statemenx.rs\")"),
+            "outside/names/statement.rs",
+            None,
+        ),
+        (
+            "a module that is not declared and lies where the server was started",
+            String::from("pub fn run() -> u8 {\n    hidden::x()\n}\n"),
+            "hidden.rs",
+            None,
+        ),
+    ];
+    for (case, source, target, said) in &cases {
+        let target = live.directory.join(target);
+        let body = Unread::alike(case, &target, |state| {
+            Unread::evaluated(&live, &format!("{source}// {state}\n"))
+        });
+        assert!(!body.contains("statement"), "{case}: {body}");
+        assert!(!body.contains("is not valid utf-8"), "{case}: {body}");
+        if let Some(said) = said {
+            assert!(body.contains(said), "{case}: {body}");
+        }
+        if !source.contains(&above) {
+            assert!(
+                !body.contains(&above),
+                "{case}: the answer names the folder above the served one: {body}"
+            );
+        }
+    }
+    let (status, body) = Unread::evaluated(&live, &inner("include!(\"broken.rs\")"));
+    assert_eq!(status, "500", "{body}");
+    assert!(
+        body.contains(Unread::UNREAD)
+            && body.contains("invalid utf-8 sequence of 1 bytes from index 27"),
+        "a file of the served folder that is no text is named with what is wrong with it: {body}"
+    );
+    let (status, body) = Unread::evaluated(&live, "pub fn run() -> u8 {\n    neighbour::x()\n}\n");
+    assert_eq!(status, "500", "{body}");
+    assert!(
+        body.contains("to make use of source file neighbour.rs, use `mod neighbour`"),
+        "the compiler looks for the undeclared module inside the served folder: {body}"
+    );
+    let post = live.get("/blog/post");
+    assert_eq!(
+        (post.status, post.body.as_str()),
+        (200, "1"),
+        "a page in a folder still answers"
+    );
+    assert!(!live.told().contains(Unread::WORD), "{}", live.told());
+
+    let plain = Unread::served("unread-plain", &files, &[]);
+    let target = plain.directory.join("outside/bad.rs");
+    Unread::set(&target, 2);
+    plain.write(&inner(&format!(
+        "include!({:?})",
+        target.display().to_string()
+    )));
+    let reply = plain.get("/");
+    assert_eq!(reply.status, 500, "{}", reply.body);
+    assert!(
+        reply.body.contains("is not valid utf-8") && reply.body.contains(Unread::WORD),
+        "without the interface the compiler reads as it does for cargo: {}",
+        reply.body
+    );
+}
+
+#[test]
+#[cfg_attr(
+    not(target_os = "linux"),
+    ignore = "tries the border of the served folder or of a session on purpose, with a path, a link or a pipe outside it: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it"
+)]
+fn behind_the_interface_a_local_library_shows_no_line_of_a_file_the_loader_did_not_give_it() {
+    let project = Project::lay(
+        "unread-library",
+        &[
+            (
+                "Cargo.toml",
+                "[package]\nname = \"unread-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nmylib = { path = \"mylib\" }\n",
+            ),
+            (
+                "index.rs",
+                "pub fn run() -> usize {\n    mylib::word()\n}\n",
+            ),
+            (
+                "mylib/Cargo.toml",
+                "[package]\nname = \"mylib\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
+            ),
+            ("mylib/src/lib.rs", "pub fn word() -> usize {\n    1\n}\n"),
+        ],
+    );
+    project.locked();
+    let live = project.serve(&["--api"], &Project::TOKEN);
+    let first = live.get("/");
+    assert_eq!(
+        (first.status, first.body.as_str()),
+        (200, "1"),
+        "{}",
+        first.body
+    );
+    let target = project.directory.join("outside/bad.rs");
+    let named = target.display().to_string();
+    let sources = [
+        (
+            "include!",
+            format!("pub fn word() -> usize {{\n    include!({named:?});\n    1\n}}\n"),
+        ),
+        (
+            "#[path]",
+            format!("#[path = {named:?}]\nmod stolen;\n\npub fn word() -> usize {{\n    1\n}}\n"),
+        ),
+        (
+            "include! by a path from the folder of the project",
+            String::from(
+                "pub fn word() -> usize {\n    include!(\"../../../outside/bad.rs\");\n    1\n}\n",
+            ),
+        ),
+    ];
+    for (case, source) in &sources {
+        let body = Unread::alike(case, &target, |state| {
+            fs::write(
+                project.site.join("mylib/src/lib.rs"),
+                format!("{source}// {state}\n"),
+            )
+            .expect("the library");
+            let reply = live.get("/");
+            (reply.status.to_string(), reply.body)
+        });
+        assert!(body.contains(Unread::OUTSIDE), "{case}: {body}");
+    }
+    assert!(!live.told().contains(Unread::WORD), "{}", live.told());
+}

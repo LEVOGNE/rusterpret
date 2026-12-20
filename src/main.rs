@@ -10426,6 +10426,7 @@ impl Snapshot {
         }
     }
 
+    const UNREAD: &'static str = "the file cannot be read as source text";
     const OUTSIDE: &'static str = "the file is not one the interface for programs can read, and while that interface is on a page is compiled from no other file";
 
     fn plain(path: &Path) -> io::Result<PathBuf> {
@@ -10466,13 +10467,28 @@ impl Snapshot {
             Ok(found) => Ok((plain, Ok(found))),
             Err(Mishap::Code(code)) => Ok((plain, Err(io::Error::from_raw_os_error(code)))),
             Err(_) => {
-                self.sources.refuse(&plain);
+                self.sources.refuse(path);
                 Err(io::Error::new(
                     io::ErrorKind::PermissionDenied,
                     Self::OUTSIDE,
                 ))
             }
         }
+    }
+
+    fn stated(error: &io::Error) -> String {
+        let refused = error.kind() == io::ErrorKind::PermissionDenied
+            && error
+                .get_ref()
+                .is_some_and(|inner| inner.to_string() == Self::OUTSIDE);
+        let reason = match refused {
+            true => String::from(Self::OUTSIDE),
+            false => format!("{}: {error}", Self::UNREAD),
+        };
+        format!(
+            "compile_error! {{ {:?} }}\n",
+            format!("rusterpret: {reason}")
+        )
     }
 
     fn read(&self, path: &Path) -> io::Result<Vec<u8>> {
@@ -10536,7 +10552,13 @@ impl FileLoader for Snapshot {
         if path == self.path {
             return Ok(self.source.clone());
         }
-        String::from_utf8(self.read(path)?).map_err(io::Error::other)
+        let read = self
+            .read(path)
+            .and_then(|bytes| String::from_utf8(bytes).map_err(io::Error::other));
+        match (read, &self.within) {
+            (Err(error), Some(_)) => Ok(Self::stated(&error)),
+            (read, _) => read,
+        }
     }
 
     fn read_binary_file(&self, path: &Path) -> io::Result<Arc<[u8]>> {
@@ -10783,6 +10805,9 @@ impl Frontend {
         let noted: Arc<Mutex<Notices>> = Arc::default();
         let mut options = job.options.clone();
         let mut crafted = Vec::new();
+        if !job.within.is_empty() && Path::new(&job.root).is_absolute() {
+            let _ = std::env::set_current_dir(&job.root);
+        }
         for local in &job.locals {
             match workbench.built(local, job, &noted) {
                 Ok((file, seen)) => {
