@@ -1,0 +1,18 @@
+#!/bin/bash
+D="<tmp>/tools-readme"
+tree="$1"; out="<tmp>/run-readme025/out"; port=29730
+export PYTHONDONTWRITEBYTECODE=1
+export RUSTERPRET_CACHE="<tmp>/run-readme025/cache"
+bash "$D/readme-cargo.sh" "$tree" "$out/cargo" "$port" > "$out/cargo.txt" 2>&1
+bash "$D/readme-all.sh" "$tree" "$port" > "$out/all.txt" 2>&1
+bash "$D/readme-form.sh" "$tree" "$port" > "$out/form.txt" 2>&1
+bash "$D/readme-ablage.sh" "$tree" "$port" > "$out/ablage.txt" 2>&1
+bash "$D/readme-interface.sh" "$tree" "$port" > "$out/interface.txt" 2>&1
+python3 -I "$D/readme-hosts.py" "$tree/target/release/rusterpret" "$tree" "$port" "$RUSTERPRET_CACHE" > "$out/hosts.txt" 2>&1
+bash "$D/readme-crates.sh" "$tree" "$out/crates" "$port" > "$out/crates.txt" 2>&1
+bash "$D/readme-local.sh" "$tree" "$out/local" "$port" > "$out/local.txt" 2>&1
+python3 -I "$D/readme-entry.py" "$tree/target/release/rusterpret" "$tree" "$RUSTERPRET_CACHE" > "$out/entry.txt" 2>&1
+RAN_CACHE="$RUSTERPRET_CACHE" bash "$D/ran.sh" "$tree/target/release/rusterpret" > "$out/playground.txt" 2>&1
+(cd "$tree" || exit 1; claude plugin validate ./claude-plugin; claude plugin validate .; claude --version) > "$out/plugin.txt" 2>&1
+(cd "$tree" || exit 1; node tests/playground/page.mjs "$tree/target/release/rusterpret" "$RUSTERPRET_CACHE") > "$out/page.txt" 2>&1
+echo done > "$out/finished"
