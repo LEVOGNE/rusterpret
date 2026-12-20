@@ -10411,9 +10411,12 @@ impl Snapshot {
         (shipped, homes): (&[String], &[String]),
         sources: Sources,
     ) -> Snapshot {
-        let veiled = shipped
+        let real: Vec<(&String, PathBuf)> = shipped
             .iter()
             .filter_map(|folder| Some((folder, fs::canonicalize(folder).ok()?)))
+            .collect();
+        let veiled = real
+            .iter()
             .flat_map(|(folder, real)| {
                 [Path::new(folder), real.as_path()]
                     .into_iter()
@@ -10421,18 +10424,20 @@ impl Snapshot {
                     .collect::<Vec<(String, PathBuf)>>()
             })
             .collect();
+        let toolchain = fs::canonicalize(Path::new(Library::TOOLCHAIN).join(Library::SOURCES)).ok();
         Snapshot {
             path,
             source,
             root: PathBuf::from(root),
             within: (!within.is_empty()).then(|| PathBuf::from(within)),
-            shipped: std::iter::once(Path::new(Library::TOOLCHAIN).join(Library::SOURCES))
-                .chain(shipped.iter().map(PathBuf::from))
-                .filter_map(|folder| fs::canonicalize(folder).ok())
+            shipped: toolchain
+                .iter()
+                .cloned()
+                .chain(real.into_iter().map(|(_, real)| real))
                 .collect(),
             veiled,
             sources,
-            toolchain: fs::canonicalize(Path::new(Library::TOOLCHAIN).join(Library::SOURCES)).ok(),
+            toolchain,
             own: false,
         }
     }
