@@ -16715,6 +16715,7 @@ fn the_folder_of_the_local_libraries_of_a_stopped_analysis_process_is_removed() 
             .collect()
     };
     let earlier = crafted();
+    gate.waved(|| live.logged("prepared the dependencies of"));
     thread::scope(|scope| {
         let asked = scope.spawn(|| live.get("/"));
         let held = loop {
