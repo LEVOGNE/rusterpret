@@ -8,13 +8,13 @@
     "source": "github"
   },
   "websiteUrl": "https://github.com/LEVOGNE/rusterpret#install",
-  "version": "0.1.23",
+  "version": "0.1.24",
   "packages": [
     {
       "registryType": "cargo",
       "registryBaseUrl": "https://crates.io",
       "identifier": "rusterpret",
-      "version": "0.1.23",
+      "version": "0.1.24",
       "transport": {
         "type": "stdio"
       },
