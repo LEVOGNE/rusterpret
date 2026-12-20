@@ -15400,6 +15400,7 @@ fn diagnostics_of_any_size_stay_within_their_limits_through_every_way() {
 
 #[test]
 fn while_the_interface_is_on_a_path_in_a_message_is_named_with_a_placeholder() {
+    fs::create_dir_all(Live::CACHE).expect("the cache folder of the tests");
     let cache = Path::new(Live::CACHE)
         .canonicalize()
         .expect("the cache folder of the tests");
@@ -29446,8 +29447,8 @@ fn behind_the_interface_the_compiler_reads_no_file_itself_that_the_loader_did_no
         ),
         (
             "include! of a link that leads out, inside a macro",
-            format!(
-                "macro_rules! taken {{\n    () => {{\n        include!(\"linked.rs\")\n    }};\n}}\n\npub fn run() -> u8 {{\n    taken!();\n    1\n}}\n"
+            String::from(
+                "macro_rules! taken {\n    () => {\n        include!(\"linked.rs\")\n    };\n}\n\npub fn run() -> u8 {\n    taken!();\n    1\n}\n",
             ),
             "outside/linked.rs",
             Some(Unread::OUTSIDE),
