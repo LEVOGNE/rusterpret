@@ -1,0 +1,8 @@
+test a_helper_of_the_tests_waits_until_its_input_ends ... ignored, a helper: the tests start it as a process of their own that waits, and it does nothing when it is run as a test
+test benchmark ... ignored, benchmark: run with `cargo test --release --test acceptance benchmark -- --ignored --nocapture`
+test cold_start_ends_a_cargo_that_hangs_at_its_limit_and_the_next_request_prepares_again ... ignored, cold start: prepares the standard library once, run with `cargo test --test acceptance cold_start -- --ignored --test-threads 1`
+test cold_start_prepares_the_same_standard_library_with_any_configuration_of_cargo_above_the_cache ... ignored, cold start: prepares the standard library about twenty times, run with `cargo test --test acceptance cold_start -- --ignored --test-threads 1`
+test cold_start_takes_no_package_of_the_standard_library_from_a_folder_a_configuration_names ... ignored, cold start: prepares the standard library once and copies the packages of the toolchain, run with `cargo test --test acceptance cold_start -- --ignored --test-threads 1`
+test cold_start_with_the_cache_below_the_served_folder_runs_no_program_of_a_configuration_a_page_left_there ... ignored, cold start: prepares the standard library once, run with `cargo test --test acceptance cold_start -- --ignored --test-threads 1`
+test endurance ... ignored, measurement: run with `cargo test --release --test acceptance endurance -- --ignored --nocapture`
+test result: ok. 382 passed; 0 failed; 7 ignored; 0 measured; 0 filtered out; finished in 329.08s
