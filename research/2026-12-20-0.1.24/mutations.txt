@@ -24,3 +24,4 @@ red	src/main.rs	the analysis is not told the cargo home	behind_the_interface_a_c
 red	src/main.rs	the analysis is told the given spelling of the cargo home only	behind_the_interface_a_cargo_home_named_through_a_link
 red	src/main.rs	the text of a diagnostic keeps the paths	behind_the_interface_the_text_of_a_diagnostic
 The test behind_the_interface_a_program_reads_no_place_outside_the_served_folder was renamed after this run to behind_the_interface_a_page_and_a_local_library_read_no_place_outside_the_served_folder; the lines above name it as it is called now.
+red	src/main.rs	the served folder is not among the places	behind_the_interface_a_module_named_by_the_path_of_the_served_folder

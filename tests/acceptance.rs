@@ -29213,3 +29213,27 @@ fn behind_the_interface_a_placeholder_in_a_path_of_the_page_reaches_only_the_fol
         reply.body
     );
 }
+
+#[test]
+fn behind_the_interface_a_module_named_by_the_path_of_the_served_folder_has_its_place_inside_it() {
+    let part = "pub fn place() -> &'static str {\n    std::panic::Location::caller().file()\n}\n\npub fn named() -> &'static str {\n    file!()\n}\n";
+    let waiting = "pub fn run() -> String {\n    String::new()\n}\n";
+    let page = |live: &Live| {
+        let file = live.site("helper/part.rs").display().to_string();
+        live.write(&format!(
+            "#[path = {file:?}]\nmod part;\n\npub fn run() -> String {{\n    format!(\"{{}} {{}}\", part::place(), part::named())\n}}\n"
+        ));
+        file
+    };
+    let files = [("index.rs", waiting), ("helper/part.rs", part)];
+    let live = Live::interface("placed-own-folder", &files);
+    let file = page(&live);
+    assert_eq!(
+        live.get("/").body,
+        format!("helper/part.rs {file}"),
+        "the place is the one inside the served folder, and `file!()` is the path the page wrote"
+    );
+    let plain = Live::folder("placed-own-folder-plain", &files);
+    let file = page(&plain);
+    assert_eq!(plain.get("/").body, format!("{file} {file}"));
+}
