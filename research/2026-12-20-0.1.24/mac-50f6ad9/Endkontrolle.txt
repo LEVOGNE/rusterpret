@@ -1,0 +1,1 @@
+774 erfolgreiche protokollierte Bindungen des Teststarters, Ports [20220, 20221, 20222]. Eigene API-Probe 127.0.0.1:20239. Listener am Schluss 0. Produktquelle, Testquelle, Manifest, Lockdatei und Buildskript stimmen bytegleich mit Git überein. 9 originale PID-Skipdateien verifiziert.
