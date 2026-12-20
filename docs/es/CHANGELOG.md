@@ -66,11 +66,11 @@ El rechazo se decide a partir de la ruta tal como está escrita, antes de mirar 
 
 ### Medido
 
-@MEASURED@
+The measurement of this version is written here when it has run.
 
 ### Verificación de la 0.1.26
 
-@VERIFICATION@
+The checks of this version are written here when they have run.
 
 ### Errores cometidos en la 0.1.26 y lo que enseñaron
 

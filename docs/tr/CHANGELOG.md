@@ -65,11 +65,11 @@ Ret, dosya sistemine herhangi bir bakıştan önce, yolun yazıldığı haliyle 
 
 ### Ölçülenler
 
-@MEASURED@
+The measurement of this version is written here when it has run.
 
 ### 0.1.26'nın doğrulanması
 
-@VERIFICATION@
+The checks of this version are written here when they have run.
 
 ### 0.1.26'daki hatalar ve öğrettikleri
 

@@ -63,11 +63,11 @@
 
 ### ما قيس
 
-@MEASURED@
+The measurement of this version is written here when it has run.
 
 ### التحقق من 0.1.26
 
-@VERIFICATION@
+The checks of this version are written here when they have run.
 
 ### الأخطاء وما علّمته في 0.1.26
 

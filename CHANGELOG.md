@@ -65,11 +65,11 @@ The refusal is decided from the path as written, before any look at the file sys
 
 ### Measured
 
-@MEASURED@
+The measurement of this version is written here when it has run.
 
 ### Verification of 0.1.26
 
-@VERIFICATION@
+The checks of this version are written here when they have run.
 
 ### Mistakes and what they taught in 0.1.26
 

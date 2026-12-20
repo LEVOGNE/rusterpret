@@ -12180,10 +12180,8 @@ impl Shim {
         if !values("--target").is_empty() {
             command.args(Self::OURS).arg("--sysroot").arg(&self.library);
         }
-        if enclosed {
-            if self.veil(&mut command).is_none() {
-                return self.refuse("a folder of a package that is not UTF-8");
-            }
+        if enclosed && self.veil(&mut command).is_none() {
+            return self.refuse("a folder of a package that is not UTF-8");
         }
         let error = command.exec();
         eprintln!("rusterpret: the compiler could not be started: {error}");

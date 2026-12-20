@@ -65,11 +65,11 @@ Die Ablehnung wird aus dem Pfad entschieden, wie er geschrieben ist, bevor irgen
 
 ### Gemessen
 
-@MEASURED@
+The measurement of this version is written here when it has run.
 
 ### Überprüfung von 0.1.26
 
-@VERIFICATION@
+The checks of this version are written here when they have run.
 
 ### Fehler in 0.1.26 und was sie gelehrt haben
 

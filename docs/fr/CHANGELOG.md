@@ -66,11 +66,11 @@ Le refus est décidé d'après le chemin tel qu'il est écrit, avant tout coup d
 
 ### Mesuré
 
-@MEASURED@
+The measurement of this version is written here when it has run.
 
 ### Vérification de la 0.1.26
 
-@VERIFICATION@
+The checks of this version are written here when they have run.
 
 ### Erreurs de la 0.1.26 et leurs enseignements
 
