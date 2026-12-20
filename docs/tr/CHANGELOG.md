@@ -60,16 +60,21 @@ Farkı okuyan koordinatör, incelemeden önce ilk adayın iki satırını reddet
 
 - Test takımında 385 test var; 0.1.24'te 382 vardı: 378 tanesi `quick` içinde çalışır ve yedisi orada eskisi gibi yok sayılır. Yeni olanlar: derleyicinin arayüzün arkasında kendiliğinden okudukları, 26 durumla, her biri dışarıdaki dosyanın dört durumuyla (eksik, geçerli bir dosya, gizli bir sözcük içeren UTF-8 olmayan bir dosya, bir klasör), yanıtın tamamı üzerinden `evaluate`, MCP, bir `GET`, `describe`, `run` ve günlük yoluyla karşılaştırılır; üstteki klasörden ve sunulan klasörde başlatılarak; dışarı götüren bir dosyanın ve bir klasörün bağlantıları; yerel bir kütüphane için de aynısı; ve içinde bir dosya varken reddedilen, analizin boş klasörü. Bir mesajdaki bir yolun testi yeni yeri okur.
 - Sınırın iki testi, 0.1.23'ün on beş testi gibi, Linux dışında yok sayılır.
-- Yeni kodun mutasyonları, her biri oluşturulup yeni testlere karşı çalıştırıldı: dokuz, sekizi kırmızı (`research/2026-12-20-0.1.25/mutations.txt`): değiştirme metni yok; klasör değişikliği yok; klasörün boş olup olmadığı denetlenmiyor; boş klasör yerine sunulan klasöre değişiklik; değişikliğin hatası düşürülüyor; çözülmüş yolla kapanış satırı; `canonicalize` ile çözülen yer. Yeşil: reddin sistemin hatasıyla birlikte adlandırılması; bu, bir durumun ulaştığı hiçbir şeyi değiştirmez, çünkü dışarıda metin her iki biçimde de her durumda aynıdır. İnceleyen `7ae7a8c` üzerinde sekiz tane daha oluşturdu, hepsi kırmızı.
+- Yeni kodun mutasyonları, her biri oluşturulup yeni testlere karşı çalıştırıldı: on, dokuzu kırmızı (`research/2026-12-20-0.1.25/mutations.txt`): değiştirme metni yok; klasör değişikliği yok, iki biçimde; klasörün boş olup olmadığı denetlenmiyor; boş klasör yerine sunulan klasöre değişiklik; değişikliğin hatası düşürülüyor; çözülmüş yolla kapanış satırı; `canonicalize` ile çözülen yer, bir sayfa için ve inceleyenin bulduğu üzere derlenmeyen yerel bir kütüphane için. Yeşil: reddin sistemin hatasıyla birlikte adlandırılması; bu, bir durumun ulaştığı hiçbir şeyi değiştirmez, çünkü dışarıda metin her iki biçimde de her durumda aynıdır. İnceleyen `7ae7a8c` üzerinde sekiz tane daha oluşturdu, hepsi kırmızı, `60769f1` üzerinde de üç tane; bunlardan yerel kütüphaneninki, durumu teste girene kadar yeşil kaldı.
 - 0.1.24'ün envanteri, bir yeri ya da değişkeni soran 60 durum ve iki tanılama, aday üzerinde yeniden çalıştırıldı (`research/2026-12-20-0.1.25/inventory.txt`): arayüzün arkasında hiçbir satır cargo home'u, toolchain'i ya da önbellek klasörünü tutmaz, 0.1.24'teki gibi; arayüz olmadan 62 satırın 61'i 0.1.24 ile aynı baytlardır, farklı olan satır bir sürecin numarasını tutar.
 
 ### Ölçülenler
 
-@MEASURED@
+Arayüzün arkasındaki analize ulaşan iki aşamada `measure.py` ile, bir AMD Ryzen 9 3950X üzerinde ölçüldü; tablolar [`BENCHMARKS.md`](BENCHMARKS.md) içindedir. Benchmark ve diğer aşamalar çalıştırılmadı, çünkü başka hiçbir şey değişmedi.
+
+- **Arayüz üzerinden,** yeni kodun çalıştığı yerde, 0.1.25, 0.1.24 gibi tek başına ve üç çalıştırmayla ölçüldü; iki geçiş arasında üç saat var ve sırayla yapılmış bir karşılaştırma değildir. HTTP API üzerinden 8 satırlık bir sayfanın kaydedilmesinden sonraki istek, 0.1.24'ün geçişinin 7.005 ila 7.103 ms bulduğu yerde 7.078 ila 7.168 ms, 196 satırlık sayfada 36.090 ila 36.628 ms bulduğu yerde 36.717 ila 37.361 ms, standart girdi üzerinden de 37.389 ila 39.914 ms bulduğu yerde 36.230 ila 36.432 ms sürer. Bir hazırlamanın fazladan yaptığı, bir klasör değişikliği ve boş bir klasöre bir bakıştır; farkların bundan gelip gelmediği ölçülmedi.
+- **24 sayfayla bellek, 0.1.24 ile sırayla:** her sayfanın ikinci düzenlemesinden sonra sunucu ikisinde de 82.7 MiB, analiz süreci 134.4 MiB'nin yanında 136.3 MiB tutar. Aşama 5.8 ila 6.4'lük bir yükte çalıştı.
+- **Program 3,320 bayt daha büyüktür:** 2,592,016 baytın yanında 2,595,336 bayt.
+- 0.1.25'in hiçbir şeyi bir Mac'te ölçülmedi.
 
 ### 0.1.25'in doğrulanması
 
-The checks of this version are written here when they have run.
+Bu sürümün denetimleri, çalıştıklarında buraya yazılır.
 
 ### 0.1.25'teki hatalar ve öğrettikleri
 

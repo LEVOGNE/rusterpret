@@ -61,16 +61,21 @@ Le coordinateur, qui a lu la différence, a rejeté deux lignes du premier candi
 
 - La suite compte 385 tests là où la 0.1.24 en comptait 382 : 378 tournent dans `quick`, et sept y sont ignorés comme avant. Est nouveau ce que le compilateur lit de lui-même derrière l'interface, avec 26 cas, chacun avec le fichier extérieur dans quatre états (manquant, un fichier valide, un fichier qui n'est pas en UTF-8 avec un mot secret, un dossier), comparés sur la réponse entière par `evaluate`, MCP, un `GET`, `describe`, `run` et le journal ; démarré depuis le dossier au-dessus et dans le dossier servi ; des liens d'un fichier et d'un dossier qui mènent dehors ; la même chose pour une bibliothèque locale ; et le dossier vide de l'analyse, refusé avec un fichier dedans. Le test d'un chemin dans un message lit le nouveau lieu.
 - Les deux tests de la frontière sont ignorés hors de Linux, comme les quinze de la 0.1.23.
-- Mutations du nouveau code, chacune construite et lancée contre les nouveaux tests : neuf, huit rouges (`research/2026-12-20-0.1.25/mutations.txt`) : pas de texte de remplacement ; pas de changement de dossier ; le dossier non vérifié pour sa vacuité ; le changement vers le dossier servi au lieu du dossier vide ; l'erreur du changement abandonnée ; la ligne finale avec le chemin résolu ; le lieu résolu avec `canonicalize`. Verte : le refus nommé avec l'erreur du système, ce qui ne change rien qu'un cas atteint, parce que dehors le texte est le même dans chaque état de toute façon. Le relecteur en a construit huit de plus sur `7ae7a8c`, toutes rouges.
+- Mutations du nouveau code, chacune construite et lancée contre les nouveaux tests : dix, neuf rouges (`research/2026-12-20-0.1.25/mutations.txt`) : pas de texte de remplacement ; pas de changement de dossier, sous deux formes ; le dossier non vérifié pour sa vacuité ; le changement vers le dossier servi au lieu du dossier vide ; l'erreur du changement abandonnée ; la ligne finale avec le chemin résolu ; le lieu résolu avec `canonicalize`, pour une page et, trouvé par le relecteur, pour une bibliothèque locale qui ne compile pas. Verte : le refus nommé avec l'erreur du système, ce qui ne change rien qu'un cas atteint, parce que dehors le texte est le même dans chaque état de toute façon. Le relecteur en a construit huit de plus sur `7ae7a8c`, toutes rouges, et trois sur `60769f1`, dont celle pour la bibliothèque locale est restée verte jusqu'à ce que son cas soit dans le test.
 - L'inventaire de la 0.1.24, 60 cas qui demandent un lieu ou une variable et deux diagnostics, a été relancé sur le candidat (`research/2026-12-20-0.1.25/inventory.txt`) : derrière l'interface aucune ligne ne porte le cargo home, la toolchain ou le dossier du cache, comme avec la 0.1.24 ; sans l'interface 61 lignes sur 62 sont les mêmes octets qu'avec la 0.1.24, et celle qui diffère porte le numéro d'un processus.
 
 ### Mesuré
 
-@MEASURED@
+Mesuré avec `measure.py` dans les deux phases qui atteignent l'analyse derrière l'interface, sur un AMD Ryzen 9 3950X ; les tables sont dans [`BENCHMARKS.md`](BENCHMARKS.md). Le benchmark et les autres phases n'ont pas tourné, parce que rien d'autre n'a changé.
+
+- **Par l'interface,** où tourne le nouveau code, la 0.1.25 a été mesurée seule, trois exécutions, comme la 0.1.24 ; les deux passes sont à trois heures d'écart et ne sont pas une comparaison à tour de rôle. La requête après un enregistrement d'une page de 8 lignes par l'API HTTP prend 7.078 à 7.168 ms là où la passe de la 0.1.24 avait 7.005 à 7.103 ms, de 196 lignes 36.717 à 37.361 ms là où elle avait 36.090 à 36.628 ms, et par l'entrée standard 36.230 à 36.432 ms là où elle avait 37.389 à 39.914 ms. Ce qu'une préparation fait de plus, c'est un changement de dossier et un coup d'œil dans un dossier vide ; si les différences en viennent n'a pas été mesuré.
+- **Mémoire avec 24 pages, à tour de rôle avec la 0.1.24 :** le serveur garde 82.7 MiB avec les deux après la deuxième édition de chaque page, le processus d'analyse 136.3 MiB à côté de 134.4 MiB. La phase a tourné sous une charge de 5.8 à 6.4.
+- **Le programme est plus grand de 3,320 octets :** 2,595,336 octets à côté de 2,592,016.
+- Rien de la 0.1.25 n'a été mesuré sur un Mac.
 
 ### Vérification de la 0.1.25
 
-The checks of this version are written here when they have run.
+Les vérifications de cette version sont écrites ici quand elles auront tourné.
 
 ### Erreurs de la 0.1.25 et leurs enseignements
 

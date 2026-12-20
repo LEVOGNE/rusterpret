@@ -1595,8 +1595,8 @@ puerto. Con `--port` sirve además el sitio a un navegador.
 análisis libre, en segundos enteros de 1 a 3600. El valor por defecto es 30.
 
 `--cargo-limit` es el tiempo que puede durar una llamada de cargo, para las dependencias de un
-proyecto y para la biblioteca estándar, en segundos enteros de 1 a 3600. El valor por defecto es
-600. Después la llamada se termina, las peticiones que esperaban reciben 503 y la siguiente
+proyecto y para la biblioteca estándar, en segundos enteros de 1 a 3600. El valor por defecto
+es 600. Después la llamada se termina, las peticiones que esperaban reciben 503 y la siguiente
 petición prepara de nuevo.
 
 `--lock-limit` es el tiempo que una petición espera un bloqueo de archivo, en segundos enteros de 1

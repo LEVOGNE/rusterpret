@@ -46,6 +46,86 @@ mit einem älteren Programm laufen, stellt vor jedem Lauf den Zustand des Page C
 andere Prozesse verbrauchen, und führt die übrigen Messungen eines Abschnitts aus. `CONTRIBUTING.md`
 beschreibt seine Phasen.
 
+## 0.1.25
+
+Gemessen am 2026-12-20 auf der unter 0.0.3 beschriebenen Linux-Maschine, mit derselben Toolchain wie
+0.1.24. Was sich geändert hat, betrifft allein einen Server mit der Schnittstelle für Programme: Der
+Lader der Analyse beantwortet eine abgelehnte Datei mit einem Quelltext, der Analyseprozess arbeitet
+in einem leeren Ordner des Caches, den er vor jeder Vorbereitung prüft, und der Ort einer Diagnose
+wird aus ihrem Namen gebildet. Ohne die Schnittstelle nimmt eine Anfrage den Weg wie bisher. Deshalb
+liefen nur die beiden Phasen von `measure.py`, die die Analyse hinter der Schnittstelle berühren:
+`pages`, im Wechsel mit 0.1.24, wie von crates.io installiert, und `interface`, mit 0.1.25 allein,
+wie bei 0.1.24.
+
+| Umgebung | Wert |
+| --- | --- |
+| Maschine | AMD Ryzen 9 3950X, 16 Kerne, 32 Threads, 60 GiB Arbeitsspeicher |
+| Platte der gemessenen Ordner | WDC WD30EFRX, eine Festplatte von 3 TB, die sich dreht, mit ext4 (`noatime`) |
+| System | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, läuft seit dem Neustart vom 2026-12-10 um 05:31 |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Build | Profil `release` mit den Vorgaben von cargo, Binärdatei von 2,595,336 Bytes, der Build des Commits `55f4e1f`, dessen Programm das von `60769f1` ist |
+| Verglichen mit | `rusterpret` 0.1.24, wie es von crates.io installiert wird, 2,592,232 Bytes |
+| Limits | 100,000,000 Schritte, 1,000 verschachtelte Aufrufe, ein Stack von 4 MiB und ein Heap von 64 MiB pro Anfrage |
+| Last | ein Durchgang von `measure.py` am 2026-12-20 von 18:05 bis 18:14. Die Phase `pages` wartet auf nichts und lief bei einer Last von 5.8 bis 6.4, während andere Agenten auf der Maschine bauten; jeder Lauf von `interface` wartete auf eine Last unter 0.9, die alle drei erreichten, der erste nach 260 s, und andere Prozesse nutzten währenddessen 0.11 bis 0.17 Prozessoren |
+| Prozessortakt | Governor `schedutil` mit `acpi-cpufreq`: Der Prozessor senkt seinen Takt, wenn er nichts zu tun hat |
+
+Jede Phase wurde mit `measure.py` des Repositorys auf dem Commit `55f4e1f` gemessen, aus einem
+eigenen Arbeitsbaum, in dem nichts bearbeitet wurde, und solange sie lief, hat der Entwickler nichts
+gebaut und nichts getestet. Der Benchmark und die Phasen `written`, `older_written`, `reread`,
+`starts`, `pause`, `long`, `endurance`, `playground` und `install` liefen nicht: Keine von ihnen
+erreicht den geänderten Code außer über die Analyse hinter der Schnittstelle, die `interface` misst.
+Die Rohausgabe liegt in `research/2026-12-20-0.1.25/measurement/`.
+
+### Derselbe Aufruf auf vier Wegen in 0.1.25
+
+Drei Läufe der Phase `interface` mit 0.1.25 allein: dieselbe Seite auf jedem Weg 2,000-mal angefragt
+und 200-mal geändert. Die Tabelle von 0.1.24 unten stammt aus dessen eigenem Durchgang, drei Stunden
+vorher, die beiden sind also kein Vergleich im Wechsel.
+
+| Weg | Seite | Zeilen | Aufrufe pro Lauf | Median | p95 | Höchster Wert |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Browser: GET | `/small` | 8 | 2000 | 0.319 bis 0.366 | 0.369 bis 0.405 | 0.694 bis 0.875 |
+| HTTP-API: run | `/small` | 8 | 2000 | 0.383 bis 0.421 | 0.414 bis 0.477 | 0.690 bis 0.738 |
+| MCP über HTTP: run | `/small` | 8 | 2000 | 0.437 bis 0.446 | 0.470 bis 0.530 | 0.684 bis 0.872 |
+| MCP über die Standardeingabe: run | `/small` | 8 | 2000 | 0.115 bis 0.119 | 0.193 bis 0.207 | 0.253 bis 0.268 |
+| Browser: GET | `/large` | 196 | 2000 | 0.559 bis 0.570 | 0.602 bis 0.637 | 1.093 bis 1.217 |
+| HTTP-API: run | `/large` | 196 | 2000 | 0.616 bis 0.620 | 0.706 bis 0.725 | 1.155 bis 1.366 |
+| MCP über HTTP: run | `/large` | 196 | 2000 | 0.641 bis 0.646 | 0.730 bis 0.752 | 1.161 bis 1.300 |
+| MCP über die Standardeingabe: run | `/large` | 196 | 2000 | 0.290 bis 0.301 | 0.562 bis 0.651 | 0.647 bis 0.740 |
+
+Die erste Anfrage nach einer Änderung, das Speichern und die Anfrage getrennt.
+
+| Weg | Seite | Änderung bis zur Antwort, Median | Davon das Speichern, Median | Das Speichern, höchster Wert | Davon die Anfrage, Median |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Browser | `/small` | 7.090 bis 7.340 | 0.097 bis 0.141 | 72.076 bis 241.385 | 6.983 bis 7.194 |
+| HTTP-API | `/small` | 7.563 bis 7.711 | 0.477 bis 0.543 | 0.701 bis 120.320 | 7.078 bis 7.168 |
+| MCP über HTTP | `/small` | 7.711 bis 7.767 | 0.532 bis 0.574 | 83.293 bis 141.677 | 7.147 bis 7.196 |
+| MCP über die Standardeingabe | `/small` | 6.832 bis 6.929 | 0.116 bis 0.129 | 0.274 bis 20.120 | 6.697 bis 6.778 |
+| Browser | `/large` | 37.003 bis 38.072 | 0.224 bis 0.227 | 0.288 bis 0.923 | 36.791 bis 37.858 |
+| HTTP-API | `/large` | 37.564 bis 38.215 | 0.810 bis 0.821 | 1.090 bis 1.105 | 36.717 bis 37.361 |
+| MCP über HTTP | `/large` | 37.390 bis 37.953 | 0.852 bis 0.861 | 1.154 bis 288.413 | 36.555 bis 37.157 |
+| MCP über die Standardeingabe | `/large` | 36.499 bis 36.660 | 0.236 bis 0.262 | 0.375 bis 0.895 | 36.230 bis 36.432 |
+
+Neben dem Durchgang von 0.1.24 dauert die Anfrage nach dem Speichern der Seite mit 8 Zeilen über die
+HTTP-API 7.078 bis 7.168 ms, wo dieser Durchgang 7.005 bis 7.103 ms hatte, und der Seite mit 196
+Zeilen 36.717 bis 37.361 ms, wo er 36.090 bis 36.628 ms hatte; über die Standardeingabe 36.230 bis
+36.432 ms, wo er 37.389 bis 39.914 ms hatte. Die neue Arbeit einer Vorbereitung ist ein Wechsel des
+Ordners und ein Blick in einen leeren Ordner. Ob die Unterschiede daher kommen oder von den Stunden
+zwischen den Durchgängen, wurde nicht gemessen; ein Vergleich im Wechsel gehört zu 0.1.27.
+
+### Speicher mit 24 Seiten in 0.1.25
+
+Ein Ordner mit 24 Seiten, jede einmal angefragt und zweimal geändert, ein Lauf je Version, mit der
+Schnittstelle. 0.1.24 hatte in diesem Durchgang gerade seine Standardbibliothek vorbereitet, die
+Bibliothek von 0.1.25 war vorher vorbereitet, deshalb beginnt der Analyseprozess von 0.1.24 höher.
+
+| Gemessen nach | 0.1.24, Server | 0.1.25, Server | 0.1.24, Analyseprozess | 0.1.25, Analyseprozess |
+| --- | ---: | ---: | ---: | ---: |
+| der ersten Seite | 7.1 MiB | 7.1 MiB | 51.0 MiB | 27.2 MiB |
+| der ersten Vorbereitung aller 24 Seiten | 76.4 MiB | 76.4 MiB | 126.2 MiB | 125.1 MiB |
+| der ersten Änderung jeder Seite | 82.5 MiB | 82.5 MiB | 130.6 MiB | 130.2 MiB |
+| der zweiten Änderung jeder Seite | 82.7 MiB | 82.7 MiB | 134.4 MiB | 136.3 MiB |
+
 ## 0.1.24
 
 Gemessen am 2026-12-20 auf der unter 0.0.3 beschriebenen Linux-Maschine, mit derselben Toolchain wie

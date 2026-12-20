@@ -73,7 +73,7 @@ in `research/2026-12-20-0.1.25/measurement/`.
 ### The same call through four ways in 0.1.25
 
 Three runs of the phase `interface` with 0.1.25 alone: the same page asked 2,000 times and changed
-200 times through each way. The table of 0.1.24 above comes from its own pass, three hours before,
+200 times through each way. The table of 0.1.24 below comes from its own pass, three hours before,
 so the two are no comparison in turn.
 
 | Way | Page | Lines | Calls per run | Median | p95 | Highest |

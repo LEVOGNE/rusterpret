@@ -45,6 +45,85 @@ programa karşı çalıştırır, her çalıştırmadan önce sayfa önbelleğin
 süreçlerin kullandığını sayar ve bir bölümün diğer ölçümlerini yapar. `CONTRIBUTING.md` aşamalarını
 anlatır.
 
+## 0.1.25
+
+2026-12-20'de, 0.0.3 altında anlatılan Linux makinesinde, 0.1.24 ile aynı toolchain'le ölçüldü.
+Değişen yalnızca programlar için arayüzü açık bir sunucuyla ilgilidir: analizin yükleyicisi
+reddedilen bir dosyaya bir kaynak metniyle yanıt verir, analiz süreci önbelleğin boş bir klasöründe
+çalışır ve bu klasörü her hazırlamadan önce denetler, bir tanılamanın yeri de adından oluşturulur.
+Arayüz olmadan bir istek eskisi gibi aynı yolu izler. Bu yüzden `measure.py` betiğinin yalnızca
+arayüzün arkasındaki analize dokunan iki aşaması çalıştı: crates.io'dan kurulduğu haliyle 0.1.24 ile
+sırayla `pages` ve 0.1.24'teki gibi yalnızca 0.1.25 ile `interface`.
+
+| Ortam | Değer |
+| --- | --- |
+| Makine | AMD Ryzen 9 3950X, 16 çekirdek, 32 thread, 60 GiB bellek |
+| Ölçülen klasörlerin diski | WDC WD30EFRX, dönen 3 TB'lık bir sabit disk, ext4 (`noatime`) ile |
+| Sistem | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, 2026-12-10 05:31'deki yeniden başlatmadan beri çalışıyor |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Derleme | cargo varsayılanlarıyla `release` profili, 2,595,336 baytlık ikili dosya, programı `60769f1` commit'ininki olan `55f4e1f` commit'inin derlemesi |
+| Karşılaştırılan | crates.io'dan kurulduğu haliyle `rusterpret` 0.1.24, 2,592,232 bayt |
+| Sınırlar | istek başına 100,000,000 adım, 1,000 iç içe çağrı, 4 MiB'lık bir yığın ve 64 MiB'lık bir heap |
+| Yük | `measure.py` ile 2026-12-20'de 18:05 ile 18:14 arasında tek geçiş. `pages` aşaması hiçbir şey beklemez ve makinede başka ajanlar derleme yaparken 5.8 ila 6.4'lük bir yükte çalıştı; `interface` aşamasının her çalıştırması 0.9'un altında bir yük bekledi, üçü de buna ulaştı, ilki 260 s sonra, ve bu sırada başka süreçler 0.11 ila 0.17 işlemci kullandı |
+| İşlemci saat hızı | `acpi-cpufreq` ile `schedutil` governor'ı: işlemci, yapacak işi olmadığında saat hızını düşürür |
+
+Her aşama, deponun `measure.py` betiğiyle `55f4e1f` commit'i üzerinde, içinde hiçbir şeyin
+düzenlenmediği kendi çalışma ağacından ölçüldü ve çalıştığı sürece geliştirici hiçbir şey derlemedi
+ve test etmedi. Benchmark ile `written`, `older_written`, `reread`, `starts`, `pause`, `long`,
+`endurance`, `playground` ve `install` aşamaları çalıştırılmadı: hiçbiri değişen koda, `interface`
+aşamasının ölçtüğü arayüz arkasındaki analiz dışında bir yoldan ulaşmaz. Ham çıktı
+`research/2026-12-20-0.1.25/measurement/` içindedir.
+
+### 0.1.25'te aynı çağrı dört yoldan
+
+`interface` aşamasının yalnızca 0.1.25 ile üç çalıştırması: aynı sayfa her yoldan 2,000 kez istendi
+ve 200 kez değiştirildi. Aşağıdaki 0.1.24 tablosu, üç saat önceki kendi geçişinden gelir, bu yüzden
+ikisi sırayla yapılmış bir karşılaştırma değildir.
+
+| Yol | Sayfa | Satır | Çalıştırma başına çağrı sayısı | Medyan | p95 | En yüksek |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Tarayıcı: GET | `/small` | 8 | 2000 | 0.319 ila 0.366 | 0.369 ila 0.405 | 0.694 ila 0.875 |
+| HTTP API'si: run | `/small` | 8 | 2000 | 0.383 ila 0.421 | 0.414 ila 0.477 | 0.690 ila 0.738 |
+| HTTP üzerinden MCP: run | `/small` | 8 | 2000 | 0.437 ila 0.446 | 0.470 ila 0.530 | 0.684 ila 0.872 |
+| Standart girdi üzerinden MCP: run | `/small` | 8 | 2000 | 0.115 ila 0.119 | 0.193 ila 0.207 | 0.253 ila 0.268 |
+| Tarayıcı: GET | `/large` | 196 | 2000 | 0.559 ila 0.570 | 0.602 ila 0.637 | 1.093 ila 1.217 |
+| HTTP API'si: run | `/large` | 196 | 2000 | 0.616 ila 0.620 | 0.706 ila 0.725 | 1.155 ila 1.366 |
+| HTTP üzerinden MCP: run | `/large` | 196 | 2000 | 0.641 ila 0.646 | 0.730 ila 0.752 | 1.161 ila 1.300 |
+| Standart girdi üzerinden MCP: run | `/large` | 196 | 2000 | 0.290 ila 0.301 | 0.562 ila 0.651 | 0.647 ila 0.740 |
+
+Bir değişiklikten sonraki ilk istek; kaydetme ve istek ayrı ayrı.
+
+| Yol | Sayfa | Değişiklikten yanıta, medyan | Bundan kaydetme, medyan | Kaydetme, en yüksek | Bundan istek, medyan |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Tarayıcı | `/small` | 7.090 ila 7.340 | 0.097 ila 0.141 | 72.076 ila 241.385 | 6.983 ila 7.194 |
+| HTTP API | `/small` | 7.563 ila 7.711 | 0.477 ila 0.543 | 0.701 ila 120.320 | 7.078 ila 7.168 |
+| HTTP üzerinden MCP | `/small` | 7.711 ila 7.767 | 0.532 ila 0.574 | 83.293 ila 141.677 | 7.147 ila 7.196 |
+| Standart girdi üzerinden MCP | `/small` | 6.832 ila 6.929 | 0.116 ila 0.129 | 0.274 ila 20.120 | 6.697 ila 6.778 |
+| Tarayıcı | `/large` | 37.003 ila 38.072 | 0.224 ila 0.227 | 0.288 ila 0.923 | 36.791 ila 37.858 |
+| HTTP API | `/large` | 37.564 ila 38.215 | 0.810 ila 0.821 | 1.090 ila 1.105 | 36.717 ila 37.361 |
+| HTTP üzerinden MCP | `/large` | 37.390 ila 37.953 | 0.852 ila 0.861 | 1.154 ila 288.413 | 36.555 ila 37.157 |
+| Standart girdi üzerinden MCP | `/large` | 36.499 ila 36.660 | 0.236 ila 0.262 | 0.375 ila 0.895 | 36.230 ila 36.432 |
+
+0.1.24'ün geçişinin yanında, HTTP API üzerinden 8 satırlık sayfanın kaydedilmesinden sonraki istek,
+o geçişin 7.005 ila 7.103 ms bulduğu yerde 7.078 ila 7.168 ms, 196 satırlık sayfanınki 36.090 ila
+36.628 ms bulduğu yerde 36.717 ila 37.361 ms sürer; standart girdi üzerinden 37.389 ila 39.914 ms
+bulduğu yerde 36.230 ila 36.432 ms. Bir hazırlamanın yeni işi, bir klasör değişikliği ve boş bir
+klasöre bir bakıştır. Farkların bundan mı yoksa geçişler arasındaki saatlerden mi geldiği ölçülmedi;
+sırayla yapılan bir karşılaştırma 0.1.27'ye aittir.
+
+### 0.1.25'te 24 sayfayla bellek
+
+24 sayfalık bir klasör; her sayfa bir kez istendi ve iki kez düzenlendi, sürüm başına bir
+çalıştırma, arayüz açıkken. 0.1.24 standart kütüphanesini bu geçişte henüz hazırlamıştı, 0.1.25'in
+kütüphanesi ise önceden hazırlanmıştı; bu yüzden 0.1.24'ün analiz süreci daha yüksekten başlar.
+
+| Okuma anı | 0.1.24, sunucu | 0.1.25, sunucu | 0.1.24, analiz süreci | 0.1.25, analiz süreci |
+| --- | ---: | ---: | ---: | ---: |
+| ilk sayfadan sonra | 7.1 MiB | 7.1 MiB | 51.0 MiB | 27.2 MiB |
+| 24 sayfa, her birinin ilk hazırlamasından sonra | 76.4 MiB | 76.4 MiB | 126.2 MiB | 125.1 MiB |
+| her sayfanın ilk düzenlenmesinden sonra | 82.5 MiB | 82.5 MiB | 130.6 MiB | 130.2 MiB |
+| her sayfanın ikinci düzenlenmesinden sonra | 82.7 MiB | 82.7 MiB | 134.4 MiB | 136.3 MiB |
+
 ## 0.1.24
 
 2026-12-20'de, 0.0.3 altında anlatılan Linux makinesinde, 0.1.23 ile aynı toolchain'le ölçüldü.

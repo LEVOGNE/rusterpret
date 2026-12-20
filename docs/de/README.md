@@ -1633,9 +1633,9 @@ siehe [Wer sie erreichen kann](#wer-sie-erreichen-kann).
 Analyseprozess eingeschlossen, in ganzen Sekunden von 1 bis 3600. Der Standardwert ist 30.
 
 `--cargo-limit` ist die Zeit, die ein Aufruf von cargo dauern darf, für die Abhängigkeiten eines
-Projekts und für die Standardbibliothek, in ganzen Sekunden von 1 bis 3600. Der Standardwert ist
-600. Danach wird der Aufruf beendet, die wartenden Anfragen erhalten 503, und die nächste Anfrage
-bereitet erneut vor.
+Projekts und für die Standardbibliothek, in ganzen Sekunden von 1 bis 3600. Der Standardwert
+ist 600. Danach wird der Aufruf beendet, die wartenden Anfragen erhalten 503, und die nächste
+Anfrage bereitet erneut vor.
 
 `--lock-limit` ist die Zeit, die eine Anfrage auf eine Dateisperre wartet, in ganzen Sekunden von 1
 bis 3600. Der Standardwert ist 30.

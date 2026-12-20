@@ -61,16 +61,21 @@ El coordinador, que leyó la diferencia, rechazó dos líneas del primer candida
 
 - La suite tiene 385 pruebas donde la 0.1.24 tenía 382: 378 corren en `quick`, y siete se ignoran allí como antes. Es nuevo lo que el compilador lee por sí mismo detrás de la interfaz, con 26 casos, cada uno con el archivo de fuera en cuatro estados (ausente, un archivo válido, un archivo que no es UTF-8 con una palabra secreta, una carpeta), comparados sobre la respuesta entera por `evaluate`, MCP, un `GET`, `describe`, `run` y el registro; arrancado desde la carpeta de arriba y en la carpeta servida; enlaces de un archivo y de una carpeta que llevan fuera; lo mismo para una biblioteca local; y la carpeta vacía del análisis, rechazada con un archivo dentro. La prueba de una ruta en un mensaje lee el lugar nuevo.
 - Las dos pruebas del límite se ignoran fuera de Linux, como las quince de la 0.1.23.
-- Mutaciones del código nuevo, cada una construida y ejecutada contra las pruebas nuevas: nueve, ocho en rojo (`research/2026-12-20-0.1.25/mutations.txt`): sin texto de sustitución; sin cambio de carpeta; la carpeta sin comprobar que está vacía; el cambio a la carpeta servida en lugar de a la vacía; el error del cambio descartado; la línea final con la ruta resuelta; el lugar resuelto con `canonicalize`. En verde: el rechazo nombrado junto con el error del sistema, lo que no cambia nada que alcance un caso, porque fuera el texto es el mismo en cada estado de todos modos. El revisor construyó ocho más sobre `7ae7a8c`, todas en rojo.
+- Mutaciones del código nuevo, cada una construida y ejecutada contra las pruebas nuevas: diez, nueve en rojo (`research/2026-12-20-0.1.25/mutations.txt`): sin texto de sustitución; sin cambio de carpeta, en dos formas; la carpeta sin comprobar que está vacía; el cambio a la carpeta servida en lugar de a la vacía; el error del cambio descartado; la línea final con la ruta resuelta; el lugar resuelto con `canonicalize`, para una página y, encontrada por el revisor, para una biblioteca local que no compila. En verde: el rechazo nombrado junto con el error del sistema, lo que no cambia nada que alcance un caso, porque fuera el texto es el mismo en cada estado de todos modos. El revisor construyó ocho más sobre `7ae7a8c`, todas en rojo, y tres sobre `60769f1`, de las que la de la biblioteca local siguió en verde hasta que su caso estuvo en la prueba.
 - El inventario de la 0.1.24, 60 casos que piden un lugar o una variable y dos diagnósticos, se ejecutó otra vez sobre el candidato (`research/2026-12-20-0.1.25/inventory.txt`): detrás de la interfaz ninguna línea lleva el cargo home, la toolchain ni la carpeta de caché, como con la 0.1.24; sin la interfaz 61 de 62 líneas son los mismos bytes que con la 0.1.24, y la que difiere lleva el número de un proceso.
 
 ### Medido
 
-@MEASURED@
+Medido con `measure.py` en las dos fases que alcanzan el análisis detrás de la interfaz, en un AMD Ryzen 9 3950X; las tablas están en [`BENCHMARKS.md`](BENCHMARKS.md). El benchmark y las demás fases no se ejecutaron, porque no cambió nada más.
+
+- **Por la interfaz,** donde corre el código nuevo, la 0.1.25 se midió sola, tres ejecuciones, como la 0.1.24; las dos pasadas están separadas por tres horas y no son una comparación por turnos. La petición después de guardar una página de 8 líneas por la API HTTP tarda 7.078 a 7.168 ms donde la pasada de la 0.1.24 tenía 7.005 a 7.103 ms, de 196 líneas 36.717 a 37.361 ms donde tenía 36.090 a 36.628 ms, y por la entrada estándar 36.230 a 36.432 ms donde tenía 37.389 a 39.914 ms. Lo que una preparación hace de más es un cambio de carpeta y una mirada a una carpeta vacía; no se midió si las diferencias vienen de ello.
+- **Memoria con 24 páginas, por turnos con la 0.1.24:** el servidor retiene 82.7 MiB con ambas después de la segunda edición de cada página, el proceso de análisis 136.3 MiB junto a 134.4 MiB. La fase corrió con una carga de 5.8 a 6.4.
+- **El programa es 3,320 bytes más grande:** 2,595,336 bytes junto a 2,592,016.
+- Nada de la 0.1.25 se midió en un Mac.
 
 ### Verificación de la 0.1.25
 
-The checks of this version are written here when they have run.
+Las comprobaciones de esta versión se escriben aquí cuando se hayan ejecutado.
 
 ### Errores cometidos en la 0.1.25 y lo que enseñaron
 

@@ -60,16 +60,21 @@ Der Koordinator, der den Unterschied las, verwarf vor der Prüfung zwei Zeilen d
 
 - Die Suite hat 385 Tests, wo 0.1.24 382 hatte: 378 laufen in `quick`, und sieben werden dort wie bisher ignoriert. Neu ist, was der Compiler hinter der Schnittstelle selbst liest, mit 26 Fällen, jeder mit der Datei außerhalb in vier Zuständen (fehlend, eine gültige Datei, eine Datei, die kein UTF-8 ist, mit einem geheimen Wort, ein Ordner), verglichen über die ganze Antwort durch `evaluate`, MCP, ein `GET`, `describe`, `run` und das Log; gestartet aus dem Ordner darüber und im bedienten Ordner; Links einer Datei und eines Ordners, die hinausführen; dasselbe für eine lokale Bibliothek; und der leere Ordner der Analyse, abgelehnt mit einer Datei darin. Der Test eines Pfads in einer Meldung liest den neuen Ort.
 - Die beiden Tests der Grenze werden außerhalb von Linux ignoriert, wie die fünfzehn von 0.1.23.
-- Mutationen des neuen Codes, jede gebaut und gegen die neuen Tests ausgeführt: neun, acht rot (`research/2026-12-20-0.1.25/mutations.txt`): kein Ersatztext; kein Wechsel des Ordners; der Ordner nicht auf Leere geprüft; der Wechsel in den bedienten Ordner statt in den leeren; der Fehler des Wechsels verworfen; die Schlusszeile mit dem aufgelösten Pfad; der Ort mit `canonicalize` aufgelöst. Grün: die Ablehnung zusammen mit dem Fehler des Systems genannt, was nichts ändert, was ein Fall erreicht, weil der Text außerhalb so oder so in jedem Zustand derselbe ist. Der Prüfer baute acht weitere auf `7ae7a8c`, alle rot.
+- Mutationen des neuen Codes, jede gebaut und gegen die neuen Tests ausgeführt: zehn, neun rot (`research/2026-12-20-0.1.25/mutations.txt`): kein Ersatztext; kein Wechsel des Ordners, in zwei Formen; der Ordner nicht auf Leere geprüft; der Wechsel in den bedienten Ordner statt in den leeren; der Fehler des Wechsels verworfen; die Schlusszeile mit dem aufgelösten Pfad; der Ort mit `canonicalize` aufgelöst, für eine Seite und, vom Prüfer gefunden, für eine lokale Bibliothek, die nicht kompiliert. Grün: die Ablehnung zusammen mit dem Fehler des Systems genannt, was nichts ändert, was ein Fall erreicht, weil der Text außerhalb so oder so in jedem Zustand derselbe ist. Der Prüfer baute acht weitere auf `7ae7a8c`, alle rot, und drei auf `60769f1`, von denen die für die lokale Bibliothek grün blieb, bis ihr Fall im Test stand.
 - Die Bestandsaufnahme von 0.1.24, 60 Fälle, die nach einem Ort oder einer Variable fragen, und zwei Diagnosen, lief erneut am Kandidaten (`research/2026-12-20-0.1.25/inventory.txt`): Hinter der Schnittstelle enthält keine Zeile das Cargo-Home, die Toolchain oder den Ordner des Caches, wie bei 0.1.24; ohne die Schnittstelle sind 61 von 62 Zeilen dieselben Bytes wie bei 0.1.24, und die eine, die abweicht, enthält die Nummer eines Prozesses.
 
 ### Gemessen
 
-@MEASURED@
+Gemessen mit `measure.py` in den beiden Phasen, die die Analyse hinter der Schnittstelle erreichen, auf einem AMD Ryzen 9 3950X; die Tabellen stehen in [`BENCHMARKS.md`](BENCHMARKS.md). Der Benchmark und die anderen Phasen liefen nicht, weil sich sonst nichts geändert hat.
+
+- **Über die Schnittstelle,** wo der neue Code läuft, wurde 0.1.25 allein gemessen, drei Läufe, wie 0.1.24; die beiden Durchgänge liegen drei Stunden auseinander und sind kein Vergleich im Wechsel. Die Anfrage nach dem Speichern einer Seite mit 8 Zeilen über die HTTP-API dauert 7.078 bis 7.168 ms, wo der Durchgang von 0.1.24 7.005 bis 7.103 ms hatte, mit 196 Zeilen 36.717 bis 37.361 ms, wo er 36.090 bis 36.628 ms hatte, und über die Standardeingabe 36.230 bis 36.432 ms, wo er 37.389 bis 39.914 ms hatte. Was eine Vorbereitung mehr tut, ist ein Wechsel des Ordners und ein Blick in einen leeren Ordner; ob die Unterschiede daher kommen, wurde nicht gemessen.
+- **Speicher mit 24 Seiten, im Wechsel mit 0.1.24:** Der Server hält bei beiden 82.7 MiB nach der zweiten Änderung jeder Seite, der Analyseprozess 136.3 MiB neben 134.4 MiB. Die Phase lief bei einer Last von 5.8 bis 6.4.
+- **Das Programm ist 3,320 Bytes größer:** 2,595,336 Bytes neben 2,592,016.
+- Nichts von 0.1.25 wurde auf einem Mac gemessen.
 
 ### Überprüfung von 0.1.25
 
-The checks of this version are written here when they have run.
+Die Prüfungen dieser Version werden hier aufgeschrieben, wenn sie gelaufen sind.
 
 ### Fehler in 0.1.25 und was sie gelehrt haben
 

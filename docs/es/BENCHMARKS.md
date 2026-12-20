@@ -43,6 +43,87 @@ turnos contra un programa más antiguo, fija el estado de la caché de páginas 
 cuenta lo que usan los demás procesos y hace las demás mediciones de una sección. `CONTRIBUTING.md`
 describe sus fases.
 
+## 0.1.25
+
+Medido el 2026-12-20 en la máquina Linux descrita en la 0.0.3, con la misma toolchain que la 0.1.24.
+Lo que cambió concierne solo a un servidor con la interfaz para programas: el cargador del análisis
+responde a un archivo rechazado con un texto fuente, el proceso de análisis trabaja en una carpeta
+vacía de la caché, que comprueba antes de cada preparación, y el lugar de un diagnóstico se forma a
+partir de su nombre. Sin la interfaz una petición toma el camino de antes. Por eso solo se
+ejecutaron las dos fases de `measure.py` que tocan el análisis detrás de la interfaz: `pages`, por
+turnos con la 0.1.24 tal como se instala desde crates.io, e `interface`, solo con la 0.1.25, como
+para la 0.1.24.
+
+| Entorno | Valor |
+| --- | --- |
+| Máquina | AMD Ryzen 9 3950X, 16 núcleos, 32 hilos, 60 GiB de memoria |
+| Disco de las carpetas medidas | WDC WD30EFRX, un disco duro de 3 TB que gira, con ext4 (`noatime`) |
+| Sistema | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, en marcha desde el reinicio del 2026-12-10 a las 05:31 |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Compilación | perfil `release` con los valores por defecto de cargo, binario de 2,595,336 bytes, la compilación del commit `55f4e1f`, cuyo programa es el de `60769f1` |
+| Comparado con | `rusterpret` 0.1.24 tal como se instala desde crates.io, 2,592,232 bytes |
+| Límites | 100,000,000 de pasos, 1,000 llamadas anidadas, una pila de 4 MiB y un heap de 64 MiB por petición |
+| Carga | una pasada de `measure.py` el 2026-12-20 de 18:05 a 18:14. La fase `pages` no espera nada y corrió con una carga de 5.8 a 6.4, mientras otros agentes compilaban en la máquina; cada ejecución de `interface` esperó una carga por debajo de 0.9, que alcanzaron las tres, la primera tras 260 s, y otros procesos usaron 0.11 a 0.17 procesadores durante ellas |
+| Reloj del procesador | regulador `schedutil` con `acpi-cpufreq`: el procesador baja su frecuencia de reloj cuando no tiene nada que hacer |
+
+Cada fase se midió con `measure.py` del repositorio sobre el commit `55f4e1f`, desde un árbol de
+trabajo propio en el que no se editó nada, y mientras corría el desarrollador no compiló ni probó
+nada. El benchmark y las fases `written`, `older_written`, `reread`, `starts`, `pause`, `long`,
+`endurance`, `playground` e `install` no se ejecutaron: ninguna de ellas alcanza el código que
+cambió salvo a través del análisis detrás de la interfaz, que mide `interface`. La salida en bruto
+está en `research/2026-12-20-0.1.25/measurement/`.
+
+### La misma llamada por cuatro vías en la 0.1.25
+
+Tres ejecuciones de la fase `interface` solo con la 0.1.25: la misma página pedida 2,000 veces y
+cambiada 200 veces por cada camino. La tabla de la 0.1.24 de abajo viene de su propia pasada, tres
+horas antes, así que las dos no son una comparación por turnos.
+
+| Vía | Página | Líneas | Llamadas por ejecución | Mediana | p95 | Más alto |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Navegador: GET | `/small` | 8 | 2000 | 0.319 a 0.366 | 0.369 a 0.405 | 0.694 a 0.875 |
+| API HTTP: run | `/small` | 8 | 2000 | 0.383 a 0.421 | 0.414 a 0.477 | 0.690 a 0.738 |
+| MCP sobre HTTP: run | `/small` | 8 | 2000 | 0.437 a 0.446 | 0.470 a 0.530 | 0.684 a 0.872 |
+| MCP sobre la entrada estándar: run | `/small` | 8 | 2000 | 0.115 a 0.119 | 0.193 a 0.207 | 0.253 a 0.268 |
+| Navegador: GET | `/large` | 196 | 2000 | 0.559 a 0.570 | 0.602 a 0.637 | 1.093 a 1.217 |
+| API HTTP: run | `/large` | 196 | 2000 | 0.616 a 0.620 | 0.706 a 0.725 | 1.155 a 1.366 |
+| MCP sobre HTTP: run | `/large` | 196 | 2000 | 0.641 a 0.646 | 0.730 a 0.752 | 1.161 a 1.300 |
+| MCP sobre la entrada estándar: run | `/large` | 196 | 2000 | 0.290 a 0.301 | 0.562 a 0.651 | 0.647 a 0.740 |
+
+La primera petición tras un cambio, con el guardado y la petición por separado.
+
+| Vía | Página | Cambio hasta la respuesta, mediana | De ello el guardado, mediana | El guardado, máximo | De ello la petición, mediana |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Navegador | `/small` | 7.090 a 7.340 | 0.097 a 0.141 | 72.076 a 241.385 | 6.983 a 7.194 |
+| API HTTP | `/small` | 7.563 a 7.711 | 0.477 a 0.543 | 0.701 a 120.320 | 7.078 a 7.168 |
+| MCP sobre HTTP | `/small` | 7.711 a 7.767 | 0.532 a 0.574 | 83.293 a 141.677 | 7.147 a 7.196 |
+| MCP sobre la entrada estándar | `/small` | 6.832 a 6.929 | 0.116 a 0.129 | 0.274 a 20.120 | 6.697 a 6.778 |
+| Navegador | `/large` | 37.003 a 38.072 | 0.224 a 0.227 | 0.288 a 0.923 | 36.791 a 37.858 |
+| API HTTP | `/large` | 37.564 a 38.215 | 0.810 a 0.821 | 1.090 a 1.105 | 36.717 a 37.361 |
+| MCP sobre HTTP | `/large` | 37.390 a 37.953 | 0.852 a 0.861 | 1.154 a 288.413 | 36.555 a 37.157 |
+| MCP sobre la entrada estándar | `/large` | 36.499 a 36.660 | 0.236 a 0.262 | 0.375 a 0.895 | 36.230 a 36.432 |
+
+Junto a la pasada de la 0.1.24, la petición después de guardar la página de 8 líneas por la API HTTP
+tarda 7.078 a 7.168 ms donde esa pasada tenía 7.005 a 7.103 ms, y la de la página de 196 líneas
+36.717 a 37.361 ms donde tenía 36.090 a 36.628 ms; por la entrada estándar 36.230 a 36.432 ms donde
+tenía 37.389 a 39.914 ms. El trabajo nuevo de una preparación es un cambio de carpeta y una mirada a
+una carpeta vacía. No se midió si las diferencias vienen de ello o de las horas entre las pasadas;
+una comparación por turnos corresponde a la 0.1.27.
+
+### Memoria con 24 páginas en la 0.1.25
+
+Una carpeta de 24 páginas, cada una pedida una vez y editada dos veces, una ejecución por versión,
+con la interfaz. La 0.1.24 acababa de preparar su biblioteca estándar en esa pasada, la biblioteca
+de la 0.1.25 se había preparado antes, y por eso el proceso de análisis de la 0.1.24 empieza más
+alto.
+
+| Después de | 0.1.24, servidor | 0.1.25, servidor | 0.1.24, proceso de análisis | 0.1.25, proceso de análisis |
+| --- | ---: | ---: | ---: | ---: |
+| la primera página | 7.1 MiB | 7.1 MiB | 51.0 MiB | 27.2 MiB |
+| 24 páginas, primera preparación de cada una | 76.4 MiB | 76.4 MiB | 126.2 MiB | 125.1 MiB |
+| la primera edición de cada página | 82.5 MiB | 82.5 MiB | 130.6 MiB | 130.2 MiB |
+| la segunda edición de cada página | 82.7 MiB | 82.7 MiB | 134.4 MiB | 136.3 MiB |
+
 ## 0.1.24
 
 Medido el 2026-12-20 en la máquina Linux descrita en la 0.0.3, con la misma toolchain que la 0.1.23.
