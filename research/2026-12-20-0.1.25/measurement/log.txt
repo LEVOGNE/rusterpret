@@ -1,0 +1,16 @@
+18:05:58 load 5.80 <other-tmp>/pub024/inst-line/bin/rusterpret is version 0.1.24, started in 15.02 s
+18:05:58 load 5.80 <tmp>/m025/target/release/rusterpret is version 0.1.25, started in 0.01 s
+18:06:10 load 6.42 pages-older.txt done
+18:06:21 load 5.89 pages.txt done
+18:06:21 load 5.89 interface-1: waiting up to 300 s for a load average below 0.90, now 5.89
+18:10:41 load 0.86 interface-1: waited 260 s, load 0.86, threshold 0.90 reached
+18:10:41 load 0.86 start interface-1
+18:11:26 load 1.18 end interface-1, other processes used 0.17 processors on average; pressure on the disk during the run of 45 s: some process waited for it 306 ms (some), all processes at once 288 ms (full)
+18:11:26 load 1.18 interface-2: waiting up to 300 s for a load average below 0.90, now 1.18
+18:11:56 load 0.85 interface-2: waited 30 s, load 0.85, threshold 0.90 reached
+18:11:56 load 0.85 start interface-2
+18:12:41 load 1.07 end interface-2, other processes used 0.11 processors on average; pressure on the disk during the run of 45 s: some process waited for it 184 ms (some), all processes at once 178 ms (full)
+18:12:41 load 1.07 interface-3: waiting up to 300 s for a load average below 0.90, now 1.07
+18:12:56 load 0.83 interface-3: waited 15 s, load 0.83, threshold 0.90 reached
+18:12:56 load 0.83 start interface-3
+18:13:41 load 1.06 end interface-3, other processes used 0.15 processors on average; pressure on the disk during the run of 45 s: some process waited for it 251 ms (some), all processes at once 247 ms (full)

@@ -58,14 +58,19 @@ The coordinator, who read the difference, rejected two lines of the first candid
 
 ### Tests
 
-- The suite has @TESTS@ tests where 0.1.24 had 382: @QUICK@ run in `quick`, and seven are ignored there as before. New: what the compiler reads by itself behind the interface, with @CASES@ cases, each with the file outside in four states (missing, a valid file, a file that is no UTF-8 with a secret word, a folder), compared over the whole answer through `evaluate`, MCP, a `GET`, `describe`, `run` and the log; started from the folder above and in the served folder; links of a file and of a folder that lead out; the same for a local library; and the empty folder of the analysis, refused with a file in it. The test of a path in a message reads the new place.
+- The suite has 385 tests where 0.1.24 had 382: 378 run in `quick`, and seven are ignored there as before. New: what the compiler reads by itself behind the interface, with 26 cases, each with the file outside in four states (missing, a valid file, a file that is no UTF-8 with a secret word, a folder), compared over the whole answer through `evaluate`, MCP, a `GET`, `describe`, `run` and the log; started from the folder above and in the served folder; links of a file and of a folder that lead out; the same for a local library; and the empty folder of the analysis, refused with a file in it. The test of a path in a message reads the new place.
 - The two tests of the border are ignored outside Linux, like the fifteen of 0.1.23.
 - Mutations of the new code, each built and run against the new tests: ten, nine red (`research/2026-12-20-0.1.25/mutations.txt`): no replacement text; no change of folder, in two forms; the folder not checked for emptiness; the change into the served folder instead of the empty one; the error of the change dropped; the closing line with the resolved path; the place resolved with `canonicalize`, for a page and, found by the reviewer, for a local library that does not compile. Green: the refusal named together with the error of the system, which changes nothing a case reaches, because outside the text is one in every state either way. The reviewer built eight more on `7ae7a8c`, all red, and three on `60769f1`, of which the one for the local library stayed green until its case was in the test.
 - The inventory of 0.1.24, 60 cases that ask for a place or a variable and two diagnostics, ran again on the candidate (`research/2026-12-20-0.1.25/inventory.txt`): behind the interface no line holds the cargo home, the toolchain or the cache folder, as with 0.1.24; without the interface 61 of 62 lines are the same bytes as with 0.1.24, and the one that differs holds the number of a process.
 
 ### Measured
 
-@MEASURED@
+Measured with `measure.py` in the two phases that reach the analysis behind the interface, on an AMD Ryzen 9 3950X; the tables are in [`BENCHMARKS.md`](BENCHMARKS.md). The benchmark and the other phases did not run, because nothing else changed.
+
+- **Through the interface,** where the new code runs, 0.1.25 was measured alone, three runs, as 0.1.24 was; the two passes are three hours apart and no comparison in turn. The request after a save of a page of 8 lines through the HTTP API takes 7.078 to 7.168 ms where the pass of 0.1.24 had 7.005 to 7.103 ms, of 196 lines 36.717 to 37.361 ms where it had 36.090 to 36.628 ms, and over standard input 36.230 to 36.432 ms where it had 37.389 to 39.914 ms. What a preparation does more is one change of folder and one look into an empty folder; whether the differences come from it was not measured.
+- **Memory with 24 pages, in turn with 0.1.24:** the server holds 82.7 MiB with both after the second edit of every page, the analysis process 136.3 MiB beside 134.4 MiB. The phase ran at a load of 5.8 to 6.4.
+- **The program is 3,320 bytes larger:** 2,595,336 bytes beside 2,592,016.
+- Nothing of 0.1.25 was measured on a Mac.
 
 ### Verification of 0.1.25
 

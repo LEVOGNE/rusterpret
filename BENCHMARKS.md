@@ -41,6 +41,85 @@ against an older program, sets the state of the page cache before every run, cou
 processes use, and makes the other measurements of a section. `CONTRIBUTING.md` describes its
 phases.
 
+## 0.1.25
+
+Measured on 2026-12-20 on the Linux machine described under 0.0.3, with the same toolchain as
+0.1.24. What changed concerns a server with the interface for programs alone: the loader of the
+analysis answers a refused file with a source text, the analysis process works in an empty folder
+of the cache, which it checks before every preparation, and the place of a diagnostic is formed
+from its name. Without the interface a request takes the way it took. So only the two phases of
+`measure.py` that touch the analysis behind the interface ran: `pages`, with 0.1.24 as installed
+from crates.io in turn, and `interface`, with 0.1.25 alone, as for 0.1.24.
+
+| Environment | Value |
+| --- | --- |
+| Machine | AMD Ryzen 9 3950X, 16 cores, 32 threads, 60 GiB of memory |
+| Disk of the measured folders | WDC WD30EFRX, a hard disk of 3 TB that turns, with ext4 (`noatime`) |
+| System | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, running since the restart of 2026-12-10 at 05:31 |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Build | `release` profile with cargo defaults, binary of 2,595,336 bytes, the build of the commit `55f4e1f`, whose program is the one of `60769f1` |
+| Compared with | `rusterpret` 0.1.24 as installed from crates.io, 2,592,232 bytes |
+| Limits | 100,000,000 steps, 1,000 nested calls, a stack of 4 MiB and a heap of 64 MiB per request |
+| Load | one pass of `measure.py` on 2026-12-20 from 18:05 to 18:14. The phase `pages` waits for nothing and ran at a load of 5.8 to 6.4, while other agents built on the machine; every run of `interface` waited for a load below 0.9, which all three reached, the first after 260 s, and other processes used 0.11 to 0.17 processors during them |
+| Processor clock | governor `schedutil` with `acpi-cpufreq`: the processor lowers its clock when it has nothing to do |
+
+Every phase was measured with `measure.py` of the repository on the commit `55f4e1f`, from a
+worktree of its own in which nothing was edited, and while it ran the developer built and tested
+nothing. The benchmark and the phases `written`, `older_written`, `reread`, `starts`, `pause`,
+`long`, `endurance`, `playground` and `install` were not run: none of them reaches the code that
+changed but through the analysis behind the interface, which `interface` times. The raw output is
+in `research/2026-12-20-0.1.25/measurement/`.
+
+### The same call through four ways in 0.1.25
+
+Three runs of the phase `interface` with 0.1.25 alone: the same page asked 2,000 times and changed
+200 times through each way. The table of 0.1.24 above comes from its own pass, three hours before,
+so the two are no comparison in turn.
+
+| Way | Page | Lines | Calls per run | Median | p95 | Highest |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Browser: GET | `/small` | 8 | 2000 | 0.319 to 0.366 | 0.369 to 0.405 | 0.694 to 0.875 |
+| HTTP API: run | `/small` | 8 | 2000 | 0.383 to 0.421 | 0.414 to 0.477 | 0.690 to 0.738 |
+| MCP over HTTP: run | `/small` | 8 | 2000 | 0.437 to 0.446 | 0.470 to 0.530 | 0.684 to 0.872 |
+| MCP over standard input: run | `/small` | 8 | 2000 | 0.115 to 0.119 | 0.193 to 0.207 | 0.253 to 0.268 |
+| Browser: GET | `/large` | 196 | 2000 | 0.559 to 0.570 | 0.602 to 0.637 | 1.093 to 1.217 |
+| HTTP API: run | `/large` | 196 | 2000 | 0.616 to 0.620 | 0.706 to 0.725 | 1.155 to 1.366 |
+| MCP over HTTP: run | `/large` | 196 | 2000 | 0.641 to 0.646 | 0.730 to 0.752 | 1.161 to 1.300 |
+| MCP over standard input: run | `/large` | 196 | 2000 | 0.290 to 0.301 | 0.562 to 0.651 | 0.647 to 0.740 |
+
+The first request after a change, with the save and the request apart.
+
+| Way | Page | Change until the answer, median | Of it the save, median | The save, highest | Of it the request, median |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Browser | `/small` | 7.090 to 7.340 | 0.097 to 0.141 | 72.076 to 241.385 | 6.983 to 7.194 |
+| HTTP API | `/small` | 7.563 to 7.711 | 0.477 to 0.543 | 0.701 to 120.320 | 7.078 to 7.168 |
+| MCP over HTTP | `/small` | 7.711 to 7.767 | 0.532 to 0.574 | 83.293 to 141.677 | 7.147 to 7.196 |
+| MCP over standard input | `/small` | 6.832 to 6.929 | 0.116 to 0.129 | 0.274 to 20.120 | 6.697 to 6.778 |
+| Browser | `/large` | 37.003 to 38.072 | 0.224 to 0.227 | 0.288 to 0.923 | 36.791 to 37.858 |
+| HTTP API | `/large` | 37.564 to 38.215 | 0.810 to 0.821 | 1.090 to 1.105 | 36.717 to 37.361 |
+| MCP over HTTP | `/large` | 37.390 to 37.953 | 0.852 to 0.861 | 1.154 to 288.413 | 36.555 to 37.157 |
+| MCP over standard input | `/large` | 36.499 to 36.660 | 0.236 to 0.262 | 0.375 to 0.895 | 36.230 to 36.432 |
+
+Beside the pass of 0.1.24, the request after a save of the page of 8 lines through the HTTP API
+takes 7.078 to 7.168 ms where that pass had 7.005 to 7.103 ms, and of the page of 196 lines
+36.717 to 37.361 ms where it had 36.090 to 36.628 ms; over standard input 36.230 to 36.432 ms
+where it had 37.389 to 39.914 ms. The new work of a preparation is one change of folder and one
+look into an empty folder. Whether the differences come from that or from the hours between the
+passes was not measured; a comparison in turn belongs to 0.1.27.
+
+### Memory with 24 pages in 0.1.25
+
+A folder of 24 pages, each asked once and edited twice, one run per version, with the interface.
+0.1.24 had just prepared its standard library in that pass, the library of 0.1.25 was prepared
+before, which is why the analysis process of 0.1.24 starts higher.
+
+| After | 0.1.24, server | 0.1.25, server | 0.1.24, analysis process | 0.1.25, analysis process |
+| --- | ---: | ---: | ---: | ---: |
+| the first page | 7.1 MiB | 7.1 MiB | 51.0 MiB | 27.2 MiB |
+| 24 pages, first preparation of each | 76.4 MiB | 76.4 MiB | 126.2 MiB | 125.1 MiB |
+| the first edit of every page | 82.5 MiB | 82.5 MiB | 130.6 MiB | 130.2 MiB |
+| the second edit of every page | 82.7 MiB | 82.7 MiB | 134.4 MiB | 136.3 MiB |
+
 ## 0.1.24
 
 Measured on 2026-12-20 on the Linux machine described under 0.0.3, with the same toolchain as
