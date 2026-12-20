@@ -29142,11 +29142,10 @@ fn behind_the_interface_a_placeholder_in_a_path_of_the_page_reaches_only_the_fol
         ),
         (200, format!("1 {own} {used}")),
     );
-    let (status, body) = asked("Cargo.toml", "<outside>/strsim-0.11.1/Cargo.toml");
-    assert_eq!(status, 500, "{body}");
-    assert!(
-        body.contains("couldn't read `mylib/src/<outside>/strsim-0.11.1/Cargo.toml`"),
-        "below the folder of a file the placeholder is the name of a folder there: {body}"
+    assert_eq!(
+        asked("Cargo.toml", "<outside>/strsim-0.11.1/Cargo.toml"),
+        (200, format!("1 {used} {whole}")),
+        "a file below the served folder reaches the crate behind the placeholder as the page does"
     );
     let refused = [
         "<outside>/strsim-0.11.1/../strsim-0.11.1/../rusterpret-test-broken-0.1.0/Cargo.toml",
@@ -30137,5 +30136,80 @@ fn behind_the_interface_a_crate_that_asks_for_a_variable_it_never_gets_is_not_co
             options.is_empty(),
             "with {options:?}: {noted}"
         );
+    }
+}
+
+#[test]
+fn behind_the_interface_a_right_guess_of_a_path_comes_back_as_a_wrong_one_does() {
+    let page = "pub fn run(guess: &str, x: i32) -> String {\n    println!(\"P[{guess}/]\");\n    eprintln!(\"E[{guess}/lib]\");\n    if x == 1 {\n        panic!(\"M[{guess}/]\");\n    }\n    format!(\"B[{guess}/]\")\n}\n";
+    let project = Project::lay(
+        "guessed",
+        &[
+            (
+                "Cargo.toml",
+                "[package]\nname = \"guessed-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nstrsim = \"=0.11.1\"\n",
+            ),
+            ("index.rs", page),
+            ("src/main.rs", "fn main() {}\n"),
+        ],
+    );
+    project.locked();
+    let live = project.serve(&["--api"], &Project::TOKEN);
+    let toolchain = Command::new("rustc")
+        .args(["--print", "sysroot"])
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .output()
+        .expect("rustc must run");
+    let cache = Path::new(Live::CACHE)
+        .canonicalize()
+        .expect("the cache folder of the tests");
+    let right = [
+        ("the cargo home", project.home.display().to_string()),
+        (
+            "the toolchain",
+            String::from_utf8_lossy(&toolchain.stdout).trim().to_owned(),
+        ),
+        ("the cache folder", cache.display().to_string()),
+    ];
+    let asked = |guess: &str, x: i32| {
+        let arguments = format!(
+            "{{\"page\":\"/\",\"arguments\":{{\"guess\":{},\"x\":{x}}}}}",
+            Wire::quoted(guess)
+        );
+        let ran = live.api("run", &arguments);
+        let page = live.get(&format!("/?guess={guess}&x={x}"));
+        let log = Unread::undated(&live.api("log", "{}").body);
+        let written: Vec<&str> = log
+            .split("{\"number\":#,\"text\":\"")
+            .filter(|line| line.contains(guess) && !line.starts_with("GET "))
+            .collect();
+        format!(
+            "{}\n{} {}\n{}",
+            Unread::undated(&ran.body),
+            page.status,
+            page.body,
+            written.join("\n")
+        )
+    };
+    let warm = live.get("/?guess=a&x=0");
+    assert_eq!((warm.status, warm.body.as_str()), (200, "B[a/]"));
+    for (index, (case, place)) in right.iter().enumerate() {
+        let letter = char::from(b'u' + index as u8);
+        let wrong: String = place
+            .chars()
+            .map(|sign| if sign == '/' { '/' } else { letter })
+            .collect();
+        for x in [0, 1] {
+            let (held, missed) = (asked(place, x), asked(&wrong, x));
+            assert!(
+                held.contains(&format!("[{place}/")),
+                "{case}: the text of the program comes back as it wrote it: {held}"
+            );
+            assert_eq!(
+                held.replace(place.as_str(), "<guess>"),
+                missed.replace(wrong.as_str(), "<guess>"),
+                "{case}, x={x}: a right guess is answered otherwise than a wrong one"
+            );
+        }
     }
 }

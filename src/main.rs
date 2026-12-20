@@ -19206,7 +19206,10 @@ impl Control<'_> {
 
     fn told_of(&self, mistake: &Mistake, status: Status, version: Option<u64>) -> Json {
         let (shown, placed) = (
-            |text: &str| self.hidden(text),
+            |text: &str| match mistake.trouble {
+                Trouble::Runtime => text.to_owned(),
+                _ => self.hidden(text),
+            },
             |file: &str| self.sited(file),
         );
         mistake.json(status.number(), version, &shown, &placed)
@@ -19263,10 +19266,6 @@ impl Control<'_> {
 
     fn hidden(&self, text: &str) -> String {
         self.server.workshop.hidden(text)
-    }
-
-    fn veiled(&self, text: &[u8]) -> Vec<u8> {
-        self.server.workshop.veiled(text)
     }
 
     fn get(&self, address: &str) -> Result<Json, Refusal> {
@@ -20896,14 +20895,6 @@ impl Server {
         }
         let walled = !self.workshop.workers.within.is_empty();
         let files = self.files(walled, request.route().0);
-        let veiled = |text: String| match walled {
-            true => Control { server: self }.hidden(&text),
-            false => text,
-        };
-        let shown = |printed: Vec<u8>| match walled {
-            true => Control { server: self }.veiled(&printed),
-            false => printed,
-        };
         match Machine::run(program, entry, self.limits, &inputs, &self.arenas, files) {
             Ok(run) => {
                 let response = match run.answer {
@@ -20920,13 +20911,13 @@ impl Server {
                 };
                 response
                     .header("X-Rusterpret-Steps", run.steps.to_string())
-                    .printing(&shown(run.printed))
+                    .printing(&run.printed)
             }
             Err(mut failure) => {
                 let response = failure
                     .trouble()
-                    .response(veiled(failure.to_string()))
-                    .printing(&shown(std::mem::take(&mut failure.printed)));
+                    .response(failure.to_string())
+                    .printing(&std::mem::take(&mut failure.printed));
                 match Mistake::failed(failure) {
                     Some(mistake) => response.mistaken(mistake),
                     None => response,
