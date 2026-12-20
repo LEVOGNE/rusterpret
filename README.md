@@ -1129,10 +1129,11 @@ its status, its header and its body say it. The kind follows the way the standar
 the intent in the source: `map[key]` with a key that is missing is `expect_none`, because the
 library calls `expect` there. While the interface is on, the body of a runtime error, `printed` and
 the log name a file outside the served folder by the same placeholders, since 0.1.23; before, they
-named the whole path of a crate in the cargo home. The replacement meets the path where it stands in
-these texts as cargo and the compiler spell it. It does not keep the path from a program: a page
-behind the interface can still read it, as the place of a panic it caught or as `file!()` of a
-crate, and give it out in the value it returns or in another form. That is open. An operation that
+named the whole path of a crate in the cargo home. Since 0.1.24 the program itself holds the
+placeholder: the place of a panic a page caught, `file!()` of a crate and the folder of its manifest
+are `<cargo-home>/…`, `<toolchain>/…` or `<outside>/…` already as values, in whatever form a page
+gives them out, and the text of a diagnostic of the compiler names them so as well; see
+[What a page can read while the interface is on](#what-a-page-can-read-while-the-interface-is-on). An operation that
 is refused itself, such as `read` of a path outside the folder, answers as before with an HTTP
 status of its own and an object `error` of `kind` and `message`: that is the answer of the operation
 and no member of a result.
@@ -1350,6 +1351,38 @@ it to read what you never showed it. So while the interface is on, with `--api` 
   names that start with a dot, as it does in cargo, and its answer would tell a program whether a
   file like `.env` is there. Write `members = ["crates/[a-z]*"]`, which runs with and without the
   interface, or name the members one by one; see [Your own libraries](#your-own-libraries).
+- since 0.1.24 a program learns no place outside the served folder from its own values. The place
+  of a panic inside the standard library is `<toolchain>/lib/rustlib/src/rust/library/…`, and a
+  crate is compiled so that `file!()`, every place of a panic in it and `env!("CARGO_MANIFEST_DIR")`
+  begin with `<cargo-home>/` for a crate below the cargo home and are `<outside>/` and the name of
+  its folder for a crate of a source elsewhere. The answer is the same bytes wherever the cargo
+  home lies. The text of a diagnostic names these places by the same placeholders, with the lines
+  of source it quoted before; in 0.1.16 to 0.1.23 that text held the path of the toolchain and of
+  the cargo home, while the data beside it held the placeholders,
+- since 0.1.24 `option_env!` and `env!` in the code of a crate find none of the variables of the
+  server: of the environment the compiler of a crate gets `CARGO_PKG_…`, `CARGO_CRATE_NAME`, `CARGO_PRIMARY_PACKAGE` and the two paths
+  of its manifest as placeholders. Until 0.1.23 a crate read `PATH`, `HOME`, `TMPDIR` and the
+  paths cargo and Rusterpret set, with `option_env!`. The price: a crate that includes a file by
+  `concat!(env!("CARGO_MANIFEST_DIR"), "/…")` does not compile while the interface is on, and the
+  page answers 500; without the interface it runs as with `cargo run`,
+- **a crate is trusted.** What is enclosed while the interface is on is the page and the local
+  libraries of the project. A crate from your cargo home or from a source you configured is
+  compiled by the real compiler with your rights, and while it is compiled it can include every
+  file you can read, by an absolute path or with `..`: a file of credentials in the cargo home,
+  and through `/proc` also the command line of the compiler and the environment of the server,
+  with its secrets and the token of the interface. What it includes is a value of the program and
+  reaches whoever asks the page. A program behind the interface cannot bring a crate into your
+  source by a way that is known; but whoever gives the interface to a program he does not trust,
+  trusts every crate in that source,
+- **the path of the served folder is not hidden.** A program behind the interface knows where the
+  folder lies: `env!("CARGO_MANIFEST_DIR")` of the page, `std::env::current_dir()`,
+  `std::fs::canonicalize` and `std::path::absolute` give its absolute path, and so does a message
+  about the project,
+- **a guessed path can be confirmed.** The compiler may read the folders of the crates a project
+  uses and the sources of the standard library, also by their real path. So a page that includes a
+  file there by an absolute path it guessed compiles when the guess is right and not when it is
+  wrong, and a program can try parts of a path, such as the name of a user, that way. It reaches no
+  content outside those folders. This is open.
 
 Without the interface nothing changes: `rusterpret serve` compiles what you wrote, with the files
 and the environment you gave it, and a running page reaches every file below the folder, also one
@@ -1638,6 +1671,17 @@ English.
 
 ## Known limits of 0.1.23
 
+- While the interface is on, the page and the local libraries are enclosed, a crate is not: the
+  real compiler compiles it with your rights, and it can include any file you can read, also the
+  environment of the server through `/proc`.
+- While the interface is on, a crate that includes a file by the path of its manifest,
+  `include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/data.txt"))`, does not compile, because the
+  crate gets a placeholder for that path. A crate that asks `option_env!` for `HOME`, `PATH`,
+  `TMPDIR` or `CARGO_HOME` is compiled again at every preparation of the dependencies there. A
+  toolchain or a cargo home that lies inside the served folder was not tried with the interface.
+  And a program behind the interface knows the path of the served folder and can confirm a guessed
+  path of a crate it uses or of the toolchain, see
+  [What a page can read while the interface is on](#what-a-page-can-read-while-the-interface-is-on).
 - Two entry points per page, `run` for `GET` and `post` for a form. A page chooses its status and a
   `Location`, no other headers and no cookies. A form is read as `application/x-www-form-urlencoded`
   of at most 64 KiB, without files.

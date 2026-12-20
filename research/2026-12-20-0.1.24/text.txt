@@ -1,0 +1,14 @@
+usage: rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--lock-limit <seconds>] [--api [--host <name>]]
+       rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api] [--host <name>]] [--analysis-limit <seconds>] [--lock-limit <seconds>]
+       rusterpret playground [--port <port>] [--preview-port <port> | --one-address] [--sessions <number>] [--idle <seconds>] [--lifetime <seconds>] [--call-limit <seconds>] [--host <name>] [--machine <program> --kernel <file> --image <file> [--memory <MiB>] [--processors <number>]]
+describe names in its text: --> index.rs:3:15 | --> /srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/alloc/src/vec/mod.rs:965:12
+run names in its text: --> index.rs:3:15 | --> /srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/alloc/src/vec/mod.rs:965:12
+rusterpret 0.1.20
+describe names in its text: --> index.rs:3:15 | --> /srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/alloc/src/vec/mod.rs:965:12
+run names in its text: --> index.rs:3:15 | --> /srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/alloc/src/vec/mod.rs:965:12
+rusterpret 0.1.23
+describe names in its text: --> index.rs:3:15 | --> /srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/alloc/src/vec/mod.rs:965:12
+run names in its text: --> index.rs:3:15 | --> /srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/alloc/src/vec/mod.rs:965:12
+the candidate 15ce4ac (still named 0.1.23)
+describe names in its text: --> index.rs:3:15 | --> <toolchain>/lib/rustlib/src/rust/library/alloc/src/vec/mod.rs:965:12
+run names in its text: --> index.rs:3:15 | --> <toolchain>/lib/rustlib/src/rust/library/alloc/src/vec/mod.rs:965:12
