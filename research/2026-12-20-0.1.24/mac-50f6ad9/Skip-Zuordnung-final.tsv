@@ -1,0 +1,11 @@
+skipped-240.txt	a_newer_state_of_the_project_ends_the_cargo_of_the_older_one	the test not run on this platform: it needs named pipes, and mkfifo fails here: No such file or directory (os error 2)
+skipped-40414.txt	a_page_reaches_files_only_inside_its_folder	the test not run on this platform: it needs named pipes, and mkfifo fails here: No such file or directory (os error 2)
+skipped-40419.txt	a_cargo_that_hangs_ends_with_the_server_that_started_it_also_with_programs_of_its_path_that_lie	the test not run on this platform: it needs named pipes, and mkfifo fails here: No such file or directory (os error 2)
+skipped-9082.txt	every_change_of_what_stands_in_the_place_of_a_configuration_of_cargo_is_a_new_state	the test not run on this platform: it needs named pipes, and mkfifo fails here: No such file or directory (os error 2)
+skipped-92658.txt	a_cargo_that_hangs_ends_at_its_own_limit_and_the_next_request_prepares_again	the test not run on this platform: it needs named pipes, and mkfifo fails here: No such file or directory (os error 2)
+skipped-93265.txt	a_configuration_of_cargo_that_takes_in_other_files_is_refused_before_cargo_reads_them	the test not run on this platform: it needs named pipes, and mkfifo fails here: No such file or directory (os error 2)
+skipped-93510.txt	a_directory_source_with_what_is_no_file_is_refused_before_cargo_reads_it	the test not run on this platform: it needs named pipes, and mkfifo fails here: No such file or directory (os error 2)
+skipped-93721.txt	a_file_of_cargo_larger_than_the_most_that_is_read_is_refused_and_not_taken_into_memory	memory part not run on this platform: the peak of the server is read from /proc
+skipped-93721.txt	a_file_of_cargo_larger_than_the_most_that_is_read_is_refused_and_not_taken_into_memory	memory part not run on this platform: the peak of the server is read from /proc
+skipped-93721.txt	a_file_of_cargo_larger_than_the_most_that_is_read_is_refused_and_not_taken_into_memory	memory part not run on this platform: the peak of the server is read from /proc
+skipped-99656.txt	a_named_pipe_in_the_place_of_a_file_cargo_reads_is_refused_and_the_server_keeps_answering	the test not run on this platform: it needs named pipes, and mkfifo fails here: No such file or directory (os error 2)

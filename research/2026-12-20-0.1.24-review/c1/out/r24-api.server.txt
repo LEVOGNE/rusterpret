@@ -1,0 +1,20 @@
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/8840d1c93925448daa1f47b25033fe67/c1/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/8840d1c93925448daa1f47b25033fe67/c1/site in 217 ms (ready: atk-cmdline 0.1.0, atk-cwd 0.1.0, atk-environ 0.1.0, atk-host 0.1.0, atk-status 0.1.0)
+rusterpret 0.1.23 serving /srv/az5-runner/.az5-runner/tmp/8840d1c93925448daa1f47b25033fe67/c1/site
+http://127.0.0.1:24640/
+api http://127.0.0.1:24640/.rusterpret/api and mcp http://127.0.0.1:24640/.rusterpret/mcp, token from RUSTERPRET_TOKEN
+prepared index.rs version 1 in 607 ms (ready, 973 library functions kept, 33 translated, 1006 sent)
+GET /?x=1 -> 200 OK X-Rusterpret-Steps=557 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=2 -> 200 OK X-Rusterpret-Steps=99311 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=3 -> 200 OK X-Rusterpret-Steps=33719 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=4 -> 200 OK X-Rusterpret-Steps=580 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=5 -> 200 OK X-Rusterpret-Steps=1748 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+POST /.rusterpret/api/describe -> 200 OK
+POST /.rusterpret/api/log -> 200 OK
+POST /.rusterpret/api/status -> 404 Not Found

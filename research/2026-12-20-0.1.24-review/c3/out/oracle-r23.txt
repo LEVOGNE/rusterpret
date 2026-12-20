@@ -1,0 +1,12 @@
+home right	text: ['error: GUESS[/srv/az5-runner/.az5-runner/tmp/8840d1c93925448daa1f47b25033fe67/c3/home/]']	data: ['GUESS[<cargo-home>/]']
+home wrong	text: ['error: GUESS[/srv/az5-runner/.az5-runner/tmp/8840d1c93925448daa1f47b25033fe67/c3/homf/]']	data: ['GUESS[/srv/az5-runner/.az5-runner/tmp/8840d1c93925448daa1f47b25033fe67/c3/homf/]']
+toolchain right	text: ['error: GUESS[/srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/]']	data: ['GUESS[<toolchain>/]']
+toolchain wrong	text: ['error: GUESS[/srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnx/]']	data: ['GUESS[/srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnx/]']
+cache right	text: ['error: GUESS[/srv/az5-runner/.az5-runner/tmp/8840d1c93925448daa1f47b25033fe67/c3/cache-r23/]']	data: ['GUESS[<cache>/]']
+cache wrong	text: ['error: GUESS[/srv/az5-runner/.az5-runner/tmp/8840d1c93925448daa1f47b25033fe67/c3/cache-r23x/]']	data: ['GUESS[<cache>x/]']
+home parent	text: ['error: GUESS[/srv/az5-runner/.az5-runner/tmp/8840d1c93925448daa1f47b25033fe67/c3/]']	data: ['GUESS[/srv/az5-runner/.az5-runner/tmp/8840d1c93925448daa1f47b25033fe67/c3/]']
+user home	text: ['error: GUESS[/srv/az5-runner/]']	data: ['GUESS[/srv/az5-runner/]']
+rustup	text: ['error: GUESS[/srv/az5-runner/.rustup/]']	data: ['GUESS[/srv/az5-runner/.rustup/]']
+printed in the answer: P[<cargo-home>/] T[<toolchain>/]
+
+printed in the log: ['P[<cargo-home>/] T[<toolchain>/]']

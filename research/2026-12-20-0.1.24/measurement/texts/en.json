@@ -1,0 +1,19 @@
+{
+  "intro": "Measured on 2026-12-20 on the Linux machine described under 0.0.3, with the same toolchain as 0.1.23. What changed concerns a server with the interface for programs: there the analysis writes a placeholder for a place outside the served folder, a crate is compiled with other arguments and an emptied environment into a folder of cargo of its own, and the text of a diagnostic goes through the replacement of paths. Without the interface a request takes the way it took. 0.1.24 is compared with 0.1.23 as installed from crates.io, in turn in the benchmark and the phases `pause` and `pages`, where `measure.py` runs both programs, and at the start of a project whose crate is compiled again, with `cascade.sh`.",
+  "phases": "Every phase was measured with `measure.py` of the repository on the commit `{commit}`, from a worktree of its own in which nothing was edited, and while it ran the developer built and tested nothing; the commits after it change documents and records only. Every table gives the lowest and the highest value of three runs, in milliseconds unless a column says otherwise, except the table of the one-time setup, with one value per run, the table of the phase `pause`, with 15 starts per line, and the one with 24 pages, with one run per version. The prepared libraries were dropped from the page cache before every run of the benchmark. The phases `written`, `older_written`, `reread`, `starts`, `long` and `endurance` were not run. A first pass was stopped before its first run: the new program still carried the number 0.1.23 and would have shared the cache folder of the older one. The raw output is in `research/2026-12-20-0.1.24/measurement/`.",
+  "requests": "The benchmark of `tests/acceptance.rs`, three runs against 0.1.23 and three against 0.1.24, in turn. Another user's process kept one processor busy during the whole pass, both programs alike. The benchmark serves without the interface. Where the two programs lie apart beyond the spread of their runs, the changelog of 0.1.24 names the line.",
+  "crates": "The project of the first crate, `strsim` 0.11.1 from a directory source: the phase `crates` of the pass, with 0.1.24 alone and without the interface. The same table of 0.1.23 was measured in its own pass and is in its section; the two were not run in turn.",
+  "install": "A fresh installation of the checkout at `{commit}`, three runs: rustup, the toolchain, `cargo install`, the first start and then the requests of two pages.",
+  "again_head": "### A crate compiled again behind the interface in 0.1.24",
+  "again": "A page that uses a crate of 1,311 lines, the source of `strsim` 0.11.1 with one function more, which depends on a crate of three lines that asks `option_env!(\"HOME\")`, both in a directory source below the cargo home, with `research/2026-12-20-0.1.24/cascade.sh`: eight starts of the server with the interface and then eight without it, each with the prepared standard library, first with 0.1.23 as installed and then with 0.1.24. The time is the one the server prints for the preparation of the dependencies, in milliseconds. The first start of a program compiles the two crates. After it, 0.1.24 with the interface compiles both again at every start: the compiler of a crate no longer gets `HOME`, cargo has it and takes the crate for stale, and the crate above it with it. Without the interface, and with 0.1.23 in both modes, nothing is compiled again. 0.1.23 has one folder of cargo for both modes, so its first start without the interface compiles nothing; 0.1.24 has one per mode and compiles the crates once more there. One pass, after the pass of `measure.py` had ended; `cascade.txt` and `cascade-0.1.23.txt` hold every start.",
+  "again_table": [
+    "Program",
+    "Mode",
+    "First start",
+    "The seven starts after it"
+  ],
+  "again_modes": {
+    "interface": "with the interface",
+    "plain": "without the interface, after the starts with it"
+  }
+}

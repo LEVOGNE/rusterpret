@@ -112,13 +112,13 @@ Rust está instalado:
 
 ```console
 $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools --component rust-src
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.23
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.24
 ```
 
-`rusterpret --version` o `-V` muestra la versión instalada, por ejemplo `rusterpret 0.1.23`; hasta
+`rusterpret --version` o `-V` muestra la versión instalada, por ejemplo `rusterpret 0.1.24`; hasta
 la 0.1.17 mostraba en su lugar la ayuda de uso.
 
-Rusterpret 0.1.23 está probado en Linux sobre x86_64. Sus pruebas se ejecutan también con la
+Rusterpret 0.1.24 está probado en Linux sobre x86_64. Sus pruebas se ejecutan también con la
 biblioteca estándar de macOS con Apple Silicon, interpretada en Linux. En un MacBook con Apple M5
 Max y macOS 27.0.1, el agente «Rusterpret Debugger» instaló la 0.1.7 con el instalador de este
 README, tomado de la etiqueta `v0.1.7`, sirvió la primera página y su cambio, y ejecutó las pruebas:
@@ -185,8 +185,15 @@ aborto tras un pánico capturado dieron por MCP el tipo, el mensaje y el lugar d
 aborto con el lugar de su llamada, que Rust nativo no imprime. De las 372 pruebas de la etiqueta,
 ejecutadas allí sin nombrar un destino, 290 pasaron completas, 2 pasaron sin la parte que lee
 `/proc` o el pico de memoria, 8 informaron ok sin haber corrido porque `mkfifo` estaba reemplazado,
-ninguna falló, 25 se ignoraron y 47 se omitieron por las reglas de la máquina de la comprobación. La
-0.0.1 se probó en macOS con Apple Silicon. Windows todavía no se admite.
+ninguna falló, 25 se ignoraron y 47 se omitieron por las reglas de la máquina de la comprobación.
+Antes de su publicación, el código de la 0.1.24 corrió allí: detrás de la interfaz un crate lo
+compiló un compilador con un entorno vaciado y respondió como de forma nativa, y un pánico dentro de
+un crate nombró `<cargo-home>/vendor/…` en la respuesta, en los datos y en el registro, con el cargo
+home escrito de dos maneras. De sus 381 pruebas 290 pasaron completas, 1 pasó sin el pico de
+memoria, 8 informaron ok sin haber corrido porque `mkfifo` estaba reemplazado, ninguna falló, 25 se
+ignoraron y 57 se omitieron por las reglas de la máquina de la comprobación, entre ellas ocho de las
+diez pruebas nuevas de los lugares. La 0.0.1 se probó en macOS con Apple Silicon. Windows todavía no
+se admite.
 
 ## Tu primera página
 
@@ -202,7 +209,7 @@ Inicia Rusterpret con él:
 
 ```console
 $ rusterpret serve hello.rs
-rusterpret 0.1.23 serving hello.rs
+rusterpret 0.1.24 serving hello.rs
 http://127.0.0.1:8787/
 ```
 
@@ -634,7 +641,7 @@ $ cd research/2026-12-04-first-crate/project
 $ rusterpret serve
 rusterpret: preparing the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project with cargo ...
 prepared the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project in 336 ms (ready: strsim 0.11.1)
-rusterpret 0.1.23 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
+rusterpret 0.1.24 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
 http://127.0.0.1:8787/
 $ curl http://127.0.0.1:8787/
 1
@@ -855,7 +862,7 @@ escribiendo Rust normal. Cada petición ejecuta código que ha pasado por el par
 de tipos real y el borrow checker real. Y la distancia entre una idea y un resultado visible se reduce
 a guardar y recargar. Un visitante no necesita nada más que un navegador.
 
-Esta es la versión 0.1.23. La 0.0.1 fue el primer camino completo desde un archivo `.rs` real hasta
+Esta es la versión 0.1.24. La 0.0.1 fue el primer camino completo desde un archivo `.rs` real hasta
 una respuesta en el navegador, para una parte deliberadamente diminuta del lenguaje. La 0.0.2 hizo
 que ese camino fuera correcto y fiable. La 0.0.3 ejecutó por primera vez Rust normal: tus propios
 tipos de datos, módulos y la biblioteca estándar. La 0.1.0 fue la primera versión con un hito
@@ -906,12 +913,12 @@ en `.init_array`, el ensamblador, un nombre de símbolo fijo o una biblioteca na
 no nombra. Sigue siendo una herramienta de desarrollo para una sola máquina, y la lista de lo que
 todavía no puede ejecutar está más abajo.
 
-## Qué puede ejecutar la 0.1.23
+## Qué puede ejecutar la 0.1.24
 
-Rusterpret 0.1.23 interpreta Rust normal. Una página es un archivo `.rs` con los módulos que
+Rusterpret 0.1.24 interpreta Rust normal. Una página es un archivo `.rs` con los módulos que
 declara.
 
-| Área | Admitido en la 0.1.23 |
+| Área | Admitido en la 0.1.24 |
 | --- | --- |
 | Tipos | todos los tipos enteros, `f32`, `f64`, `bool`, `char`, tuplas, arrays, slices, `&str`, referencias, punteros crudos, punteros a función hechos a partir de funciones y de closures |
 | Tus propios tipos | structs, enums con datos, unions, bloques `impl`, traits con métodos por defecto, tipos y constantes asociados, genéricos, objetos trait (`dyn`), sobrecarga de operadores, `Drop` |
@@ -1172,10 +1179,12 @@ que tomó la biblioteca estándar, no la intención del código fuente: `map[key
 falta es `expect_none`, porque la biblioteca llama allí a `expect`. Mientras la interfaz está
 encendida, el cuerpo de un error en ejecución, `printed` y el registro nombran un archivo fuera de
 la carpeta servida con los mismos marcadores, desde la 0.1.23; antes nombraban la ruta entera de un
-crate en el cargo home. La sustitución alcanza la ruta donde está en estos textos tal como la
-escriben cargo y el compilador. No aparta la ruta de un programa: una página detrás de la interfaz
-todavía puede leerla, como el lugar de un pánico que atrapó o como `file!()` de un crate, y darla en
-el valor que devuelve o en otra forma. Eso queda abierto. Una operación que es rechazada ella misma,
+crate en el cargo home. Desde la 0.1.24 el propio programa lleva el marcador: el lugar de un pánico
+que una página atrapó, `file!()` de un crate y la carpeta de su manifiesto son `<cargo-home>/…`,
+`<toolchain>/…` o `<outside>/…` ya como valores, en cualquier forma en que una página los dé, y el
+texto de un diagnóstico del compilador también los nombra así; véase [Qué puede leer una página
+mientras la interfaz está activa](#qué-puede-leer-una-página-mientras-la-interfaz-está-activa). Una
+operación que es rechazada ella misma,
 como `read` de una ruta fuera de la carpeta, responde como antes con un estado HTTP propio y un
 objeto `error` con `kind` y `message`: esa es la respuesta de la operación y no un miembro de un
 resultado.
@@ -1298,7 +1307,7 @@ La API está desactivada hasta que la activas:
 
 ```console
 $ RUSTERPRET_TOKEN=my-secret rusterpret serve ./site --api
-rusterpret 0.1.23 serving /home/you/site
+rusterpret 0.1.24 serving /home/you/site
 http://127.0.0.1:8787/
 api http://127.0.0.1:8787/.rusterpret/api and mcp http://127.0.0.1:8787/.rusterpret/mcp, token from RUSTERPRET_TOKEN
 ```
@@ -1403,6 +1412,44 @@ activa, con `--api` o con `rusterpret mcp`:
   programa si un archivo como `.env` está ahí. Escribe `members = ["crates/[a-z]*"]`, que funciona
   con la interfaz y sin ella, o nombra los miembros uno a uno; ver [Tus propias
   bibliotecas](#tus-propias-bibliotecas).
+- desde la 0.1.24 un programa no conoce por sus propios valores ningún lugar fuera de la carpeta
+  servida. El lugar de un pánico dentro de la biblioteca estándar es
+  `<toolchain>/lib/rustlib/src/rust/library/…`, y un crate se compila de modo que `file!()`, cada
+  lugar de un pánico en él y `env!("CARGO_MANIFEST_DIR")` empiecen por `<cargo-home>/` para un
+  crate debajo del cargo home y sean `<outside>/` y el nombre de su carpeta para un crate de un
+  origen en otro sitio. La respuesta son los mismos bytes dondequiera que esté el cargo home. El
+  texto de un diagnóstico nombra esos lugares con los mismos marcadores, con las líneas de código
+  fuente que citaba antes; de la 0.1.16 a la 0.1.23 ese texto llevaba la ruta de la toolchain y del
+  cargo home, mientras que los datos a su lado llevaban los marcadores,
+- desde la 0.1.24 `option_env!` y `env!` en el código de un crate no encuentran ninguna de las
+  variables del servidor: del entorno, el compilador de un crate recibe `CARGO_PKG_…`,
+  `CARGO_CRATE_NAME`, `CARGO_PRIMARY_PACKAGE` y las dos rutas de su manifiesto como marcadores.
+  Hasta la 0.1.23 un crate leía `PATH`, `HOME`, `TMPDIR` y las rutas que fijan cargo y Rusterpret,
+  con `option_env!`. El precio: un crate que incorpora un archivo por
+  `concat!(env!("CARGO_MANIFEST_DIR"), "/…")` no compila mientras la interfaz está activa, y la
+  página responde 500; sin la interfaz se ejecuta como con `cargo run`,
+- **un crate es de confianza.** Lo que queda encerrado mientras la interfaz está activa es la página
+  y las bibliotecas locales del proyecto. Un crate de tu cargo home o de un origen de crates que
+  configuraste lo compila el compilador real con tus derechos, y mientras se compila puede
+  incorporar cualquier archivo que tú puedas leer, por una ruta absoluta o con `..`: un archivo de
+  credenciales en el cargo home y, a través de `/proc`, también la línea de comandos del compilador
+  y el entorno del servidor, con sus secretos y el token de la interfaz; el número del proceso del
+  servidor está a mano, porque el texto de un pánico que nadie atrapó lo nombra, como de forma
+  nativa. Lo que incorpora es un valor del programa y llega a quien pida la página. Un programa
+  detrás de la interfaz no puede llevar un crate a tu origen por ninguna vía conocida; pero dar la
+  interfaz a un programa en el que no confías significa confiar en cada crate de ese origen,
+- **la ruta de la carpeta servida no se oculta.** Un programa detrás de la interfaz sabe dónde está
+  la carpeta: `env!("CARGO_MANIFEST_DIR")` de la página, `std::env::current_dir()`,
+  `std::fs::canonicalize` y `std::path::absolute` dan su ruta absoluta, y también un mensaje sobre
+  el proyecto,
+- **una ruta adivinada se puede confirmar.** El compilador puede leer las carpetas de los crates que
+  usa un proyecto y los fuentes de la biblioteca estándar, también por su ruta real. Así que una
+  página que incorpora un archivo de allí por una ruta absoluta que adivinó compila cuando acierta
+  y no cuando falla, y un programa puede probar de esa manera partes de una ruta, como el nombre de
+  un usuario. No alcanza ningún contenido fuera de esas carpetas. La propia sustitución también
+  confirma una conjetura: una página que imprime una ruta adivinada del cargo home, de la toolchain
+  o de la carpeta de caché recibe el marcador donde la conjetura acertó y su propio texto donde
+  falló, muchas conjeturas en una sola petición. Esto queda abierto.
 
 Sin la interfaz no cambia nada: `rusterpret serve` compila lo que escribiste, con los archivos y el
 entorno que le diste, y una página en ejecución alcanza todos los archivos dentro de la carpeta,
@@ -1419,7 +1466,7 @@ ejecuta el comando, como con `serve`.
 
 ```console
 $ rusterpret playground
-rusterpret 0.1.23 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
+rusterpret 0.1.24 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
 http://127.0.0.1:8787/
 previews at http://127.0.0.1:41873/.rusterpret/preview/
 isolation: none. Every session is a process of this user, so this is for development only
@@ -1470,7 +1517,7 @@ acortadas.
 
 Lee esto antes de mostrar un playground a otra persona.
 
-En la 0.1.23 **el sistema operativo no separa nada**. Cada sesión es un proceso del usuario que
+En la 0.1.24 **el sistema operativo no separa nada**. Cada sesión es un proceso del usuario que
 inició el playground, con los derechos de ese usuario. Lo que mantiene una página dentro de su
 sesión es el propio Rusterpret, con las comprobaciones de
 [la interfaz](#qué-puede-leer-una-página-mientras-la-interfaz-está-activa): una página se compila
@@ -1493,7 +1540,7 @@ Hay una segunda frontera escrita que nunca se ha ejecutado. Con `--machine`, `--
 red, con una imagen de solo lectura del entorno de ejecución y con su carpeta en memoria. La
 máquina de pruebas con Linux no puede iniciar máquinas virtuales, así que solo se comprobó el
 inicio, contra un sustituto de Firecracker. Si la máquina arranca, cuánto cuesta y si aguanta
-sigue abierto, consulta [Límites conocidos](#límites-conocidos-de-la-0113).
+sigue abierto, consulta [Límites conocidos](#límites-conocidos-de-la-0124).
 
 ## Línea de comandos
 
@@ -1569,7 +1616,7 @@ componentes adicionales. El instalador se encarga de ello. Los detalles:
 | Espacio en disco | 1.0 GB para la toolchain en macOS, 1.5 GB en Linux, y 100 MB para la biblioteca estándar preparada |
 | Carpeta de caché | `~/.cache/rusterpret` en Linux, `~/Library/Caches/rusterpret` en macOS, o la carpeta indicada en `RUSTERPRET_CACHE` |
 | Enlazador | el enlazador del sistema: en macOS el de las Command Line Tools de Xcode (`xcode-select --install`), en Linux un compilador de C `cc` (en Debian y Ubuntu, el de `build-essential`) |
-| Plataforma probada | 0.0.2 a 0.1.23: Ubuntu 26.04 sobre x86_64 (`x86_64-unknown-linux-gnu`). Desde la 0.1.7 las pruebas se ejecutan allí también con la biblioteca estándar de `aarch64-apple-darwin`, interpretada en Linux. 0.1.7 a 0.1.11, el código de la 0.1.12 y de la 0.1.13 antes de su publicación, y la sección para asistentes de la 0.1.14 antes de unirse al playground: comprobados a mano en macOS 27.0.1 con Apple M5 Max (`aarch64-apple-darwin`). 0.0.1: macOS 27 con Apple Silicon |
+| Plataforma probada | 0.0.2 a 0.1.24: Ubuntu 26.04 sobre x86_64 (`x86_64-unknown-linux-gnu`). Desde la 0.1.7 las pruebas se ejecutan allí también con la biblioteca estándar de `aarch64-apple-darwin`, interpretada en Linux. 0.1.7 a 0.1.11, el código de la 0.1.12 y de la 0.1.13 antes de su publicación, y la sección para asistentes de la 0.1.14 antes de unirse al playground: comprobados a mano en macOS 27.0.1 con Apple M5 Max (`aarch64-apple-darwin`). 0.0.1: macOS 27 con Apple Silicon |
 
 El programa compilado encuentra las bibliotecas del compilador de esa toolchain mediante un rpath que
 establece `build.rs`, así que la toolchain debe seguir instalada. Tu toolchain normal de Rust no se
@@ -1592,14 +1639,14 @@ trabajo.
 ## Qué se ejecutó realmente
 
 Todos los comandos de esta tabla se ejecutaron en la máquina de pruebas con Linux sobre el código
-final de la 0.1.23, antes de publicarla. Esa máquina mantiene libre el puerto 8787 para otros
+final de la 0.1.24, antes de publicarla. Esa máquina mantiene libre el puerto 8787 para otros
 trabajos, así que cada `serve` y cada `mcp` con puerto se ejecutaron allí con otro puerto, y cada
 `curl` consultó ese puerto:
 
 | Comando | Resultado |
 | --- | --- |
 | `rustup toolchain install` en la copia de trabajo | instala `nightly-2026-11-14` con los componentes de `rust-toolchain.toml` |
-| `cargo build --release` | 11.59 s desde un directorio target limpio con una carga de 0.9, medido para la 0.1.17 y no de nuevo desde entonces; binario de 2,528,600 bytes con el código final de la 0.1.23 |
+| `cargo build --release` | 11.59 s desde un directorio target limpio con una carga de 0.9, medido para la 0.1.17 y no de nuevo desde entonces; binario de 2,592,016 bytes con el código final de la 0.1.24 |
 | `cargo run --release -- serve ./examples/calculator.rs` | sirve en `127.0.0.1` y responde `16` |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | lo mismo, sin cargo |
 | `cargo install --path . --root <directory>` y después `rusterpret serve ./examples/calculator.rs` | el comando instalado sirve en `127.0.0.1` y responde `16` |
@@ -1626,7 +1673,7 @@ trabajos, así que cada `serve` y cada `mcp` con puerto se ejecutaron allí con 
 | una página que cambia su carpeta de trabajo, lee allí un archivo y fija su marca de tiempo de modificación | `true`, el contenido del archivo y la marca de tiempo que fijó |
 | una página que lee `../outside.txt` | el estado 501 y `which lies outside the served folder` |
 | una carpeta con `about.rs` y un archivo `about`, y después `curl -i http://127.0.0.1:8787/about` | responde el programa, con `X-Rusterpret-Hidden: about` |
-| `rusterpret serve` en `research/2026-12-04-first-crate/project`, con `strsim` en la carpeta de cargo, y después `curl http://127.0.0.1:8787/` | prepara las dependencias con cargo en 503 ms antes de imprimir su dirección, después `1`, y `3` después de copiar `index-two.rs` sobre `index.rs`, sin reiniciar; `cargo run` en el mismo proyecto imprime `1` y `3` |
+| `rusterpret serve` en `research/2026-12-04-first-crate/project`, con `strsim` en la carpeta de cargo, y después `curl http://127.0.0.1:8787/` | prepara las dependencias con cargo en 241 ms antes de imprimir su dirección, después `1`, y `3` después de copiar `index-two.rs` sobre `index.rs`, sin reiniciar; `cargo run` en el mismo proyecto imprime `1` y `3` |
 | el mismo proyecto con `--api`, con `RUSTERPRET_CACHE` en su carpeta `cache/rusterpret` y después en `.cache/rusterpret` | el primero termina con el código de salida 2 y nombra la carpeta de caché dentro de la carpeta servida; el segundo sirve `1`, y `read` de un archivo bajo `.cache` responde 403 |
 | `rusterpret serve` en una copia de `research/2026-12-05-local-library/project`, después `curl http://127.0.0.1:8787/`, y después `self.start + 1` cambiado por `self.start + 2` en `mylib/src/lib.rs` | `1`, y `2` en la siguiente petición, con la página intacta y sin reiniciar; `cargo run` en el mismo proyecto imprime `1` y `2` |
 | `RUSTERPRET_TOKEN=my-secret rusterpret serve <copy of examples/site> --api` y después las cuatro líneas de `curl` de la sección «La API HTTP» | las respuestas que se muestran allí: la descripción de `/double`, `42` para `x=21`, el archivo nuevo `triple.rs`, y `42` de `/triple?x=14` |
@@ -1659,7 +1706,7 @@ trabajos, así que cada `serve` y cada `mcp` con puerto se ejecutaron allí con 
 | una sesión en una máquina virtual (`--machine`, `--kernel`, `--image`) | no se ejecutó. La máquina de pruebas con Linux no tiene acceso a `/dev/kvm`. Una prueba inicia el playground con un sustituto de Firecracker y comprueba el plan de la máquina y el camino a su socket |
 | `cargo test` | 365 pruebas superadas, 7 ignoradas: el benchmark, la ejecución de resistencia, las cuatro pruebas del arranque en frío y un ayudante que las pruebas arrancan como proceso propio |
 | `RUSTERPRET_TARGET=aarch64-apple-darwin cargo test`, que ejecuta todas las pruebas con la biblioteca estándar de macOS con Apple Silicon, interpretada en Linux | todas las pruebas superadas salvo dos, que se omiten a propósito: una compara código vectorial de x86_64, y otra compara los argumentos de una biblioteca local con `cargo check -v` para ese destino, para el que la toolchain del anfitrión no tiene biblioteca estándar |
-| `uv run --no-project measure.py <results> <program of 0.1.22> <port> benchmarks pause pages interface playground crates install`, que ejecuta `cargo test --release --test acceptance benchmark -- --ignored --nocapture` seis veces y una instalación nueva tres veces | las mediciones de `BENCHMARKS.md` |
+| `uv run --no-project measure.py <results> <program of 0.1.23> <port> benchmarks pause pages interface playground crates install`, que ejecuta `cargo test --release --test acceptance benchmark -- --ignored --nocapture` seis veces y una instalación nueva tres veces | las mediciones de `BENCHMARKS.md` |
 | `RUSTERPRET_REFERENCE=<folder with the TypeScript SDK for MCP> uv run --no-project testctl.py full` | formato, lint, el paquete de fuzzing, pruebas, la comprobación con el cliente de referencia, ejecución aleatoria en profundidad, tres minutos de fuzzing para cada uno de los cuatro objetivos, el arranque en frío y empaquetado superados |
 
 El instalador de una línea y la instalación desde crates.io solo se pueden ejecutar cuando una versión
@@ -1697,8 +1744,19 @@ Este README, el registro de cambios y los benchmarks se mantienen en seis idioma
 español, francés, turco y árabe. Los mensajes del propio programa y los diagnósticos del compilador
 están en inglés.
 
-## Límites conocidos de la 0.1.23
+## Límites conocidos de la 0.1.24
 
+- Mientras la interfaz está activa, la página y las bibliotecas locales quedan encerradas, un crate
+  no: el compilador real lo compila con tus derechos, y puede incorporar cualquier archivo que tú
+  puedas leer, también el entorno del servidor a través de `/proc`.
+- Mientras la interfaz está activa, un crate que incorpora un archivo por la ruta de su manifiesto,
+  `include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/data.txt"))`, no compila, porque el crate
+  recibe un marcador para esa ruta. Un crate que pregunta a `option_env!` por `HOME`, `PATH`,
+  `TMPDIR` o `CARGO_HOME` se compila allí de nuevo en cada preparación de las dependencias, y
+  también cada crate que depende de él. Una toolchain o un cargo home que esté dentro de la carpeta servida no se probó con la interfaz. Y un
+  programa detrás de la interfaz conoce la ruta de la carpeta servida y puede confirmar una ruta
+  adivinada de un crate que usa o de la toolchain, véase [Qué puede leer una página mientras la
+  interfaz está activa](#qué-puede-leer-una-página-mientras-la-interfaz-está-activa).
 - Dos puntos de entrada por página, `run` para `GET` y `post` para un formulario. Una página elige su
   estado y una cabecera `Location`, ninguna otra cabecera y ninguna cookie. Un formulario se lee como
   `application/x-www-form-urlencoded` de 64 KiB como máximo, sin archivos.

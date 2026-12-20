@@ -5898,9 +5898,10 @@ struct Stock {
     checked: u32,
     sent: u32,
     tracked: HashMap<String, bool>,
+    veil: Vec<(String, String)>,
 }
 
-wire!(struct Stock { functions, indices, image, pool, statics, reasons, closed, runtime, checked, sent, tracked });
+wire!(struct Stock { functions, indices, image, pool, statics, reasons, closed, runtime, checked, sent, tracked, veil });
 
 impl Stock {
     const LIMIT: usize = 1024 * 1024;
@@ -5909,13 +5910,63 @@ impl Stock {
     const NAME: &'static str = "seed.rs";
     const PREFIX: &'static str = "seed-";
     const KEPT: usize = 3;
+    const TOOLCHAIN: &'static str = "<toolchain>/";
+    const HOME: &'static str = "<cargo-home>/";
+    const OUTSIDE: &'static str = "<outside>";
 
-    fn seeded(library: &str) -> Stock {
-        let file = Self::file(library);
+    fn veil(within: &str, home: &str) -> Vec<(String, String)> {
+        let spelled = |path: &str, name: &str| {
+            Crates::spelled(Path::new(path))
+                .into_iter()
+                .map(|spelling| {
+                    let mut prefix = String::from_utf8_lossy(&spelling).into_owned();
+                    prefix.push('/');
+                    (prefix, String::from(name))
+                })
+                .collect::<Vec<(String, String)>>()
+        };
+        let mut veil = spelled(Library::TOOLCHAIN, Self::TOOLCHAIN);
+        veil.extend(spelled(home, Self::HOME));
+        veil.extend(spelled(within, ""));
+        veil.sort_by_key(|(prefix, _)| std::cmp::Reverse(prefix.len()));
+        veil
+    }
+
+    fn shown(homes: &[String], placed: &Path) -> Option<String> {
+        let mut homes: Vec<&String> = homes.iter().collect();
+        homes.sort_by_key(|home| std::cmp::Reverse(home.len()));
+        let inner = homes
+            .iter()
+            .find_map(|home| placed.strip_prefix(home.as_str()).ok());
+        match inner {
+            Some(inner) => Some(format!("{}{}", Self::HOME, inner.to_str()?)),
+            None => Some(format!(
+                "{}/{}",
+                Self::OUTSIDE,
+                placed.file_name()?.to_str()?
+            )),
+        }
+    }
+
+    fn veiled(&self, file: &str) -> Option<String> {
+        if self.veil.is_empty() || !file.starts_with('/') {
+            return None;
+        }
+        let known = self.veil.iter().find_map(|(prefix, name)| {
+            Some(format!("{name}{}", file.strip_prefix(prefix.as_str())?))
+        });
+        Some(known.unwrap_or_else(|| String::from(Self::OUTSIDE)))
+    }
+
+    fn seeded(library: &str, veil: Vec<(String, String)>) -> Stock {
+        let file = Self::file(library, &veil);
         if let Some(stock) = file.as_deref().and_then(Self::load) {
             return stock;
         }
-        let mut seed = Stock::default();
+        let mut seed = Stock {
+            veil,
+            ..Stock::default()
+        };
         let verdict = Frontend::prepare(
             &Job {
                 path: String::from(Self::NAME),
@@ -5926,6 +5977,7 @@ impl Stock {
                 edition: String::from(Job::EDITION),
                 options: Vec::new(),
                 shipped: Vec::new(),
+                homes: Vec::new(),
                 locals: Vec::new(),
                 environment: Vec::new(),
             },
@@ -5934,16 +5986,24 @@ impl Stock {
             &mut Workbench::default(),
             &mut Checked::default(),
         );
+        let veil = std::mem::take(&mut seed.veil);
         if let (Some(file), Outcome::Ready(_)) = (&file, &verdict.outcome) {
             seed.store(file);
         }
-        seed
+        Stock { veil, ..seed }
     }
 
-    fn file(library: &str) -> Option<PathBuf> {
+    fn file(library: &str, veil: &[(String, String)]) -> Option<PathBuf> {
         let program = fs::read(std::env::current_exe().ok()?).ok()?;
         let folder = Path::new(library).parent()?;
-        Some(folder.join(format!("{}{:016x}", Self::PREFIX, Sources::mark(&program))))
+        let name = format!("{}{:016x}", Self::PREFIX, Sources::mark(&program));
+        Some(folder.join(match veil.is_empty() {
+            true => name,
+            false => format!(
+                "{name}-{:016x}",
+                Sources::mark(&Packet::of(&veil.to_vec()).0)
+            ),
+        }))
     }
 
     fn load(file: &Path) -> Option<Stock> {
@@ -6113,6 +6173,7 @@ impl<'tcx> Lowering<'tcx> {
         }
         let mut own = Stock {
             closed: true,
+            veil: stock.veil.clone(),
             ..Stock::default()
         };
         Self::passes(tcx, &mut own).map(|program| Program {
@@ -6373,7 +6434,10 @@ impl<'tcx> Lowering<'tcx> {
 
     fn passes(tcx: TyCtxt<'tcx>, stock: &mut Stock) -> Result<Program, Vec<Finding>> {
         if stock.image.len() > Stock::LIMIT {
-            *stock = Stock::default();
+            *stock = Stock {
+                veil: std::mem::take(&mut stock.veil),
+                ..Stock::default()
+            };
         }
         let plan = if stock.closed {
             [Mode::Loose; 4]
@@ -6982,7 +7046,14 @@ impl<'tcx> Lowering<'tcx> {
     }
 
     fn located(&mut self, span: Span) -> u64 {
-        match self.tcx.span_as_caller_location(span) {
+        let (file, line, column) = self.spot(span);
+        let location = match self.stock.veiled(&file) {
+            Some(veiled) => self
+                .tcx
+                .const_caller_location(Symbol::intern(&veiled), line, column),
+            None => self.tcx.span_as_caller_location(span),
+        };
+        match location {
             mir::ConstValue::Scalar(Scalar::Ptr(pointer, _)) => {
                 let (provenance, offset) = pointer.prov_and_relative_offset();
                 self.allocation(provenance.alloc_id())
@@ -10320,10 +10391,41 @@ struct Snapshot {
     root: PathBuf,
     within: Option<PathBuf>,
     shipped: Vec<PathBuf>,
+    veiled: Vec<(String, PathBuf)>,
     sources: Sources,
 }
 
 impl Snapshot {
+    fn new(
+        (path, source): (PathBuf, String),
+        (root, within): (&str, &str),
+        (shipped, homes): (&[String], &[String]),
+        sources: Sources,
+    ) -> Snapshot {
+        let veiled = shipped
+            .iter()
+            .filter_map(|folder| Some((folder, fs::canonicalize(folder).ok()?)))
+            .flat_map(|(folder, real)| {
+                [Path::new(folder), real.as_path()]
+                    .into_iter()
+                    .filter_map(|spelling| Some((Stock::shown(homes, spelling)?, real.clone())))
+                    .collect::<Vec<(String, PathBuf)>>()
+            })
+            .collect();
+        Snapshot {
+            path,
+            source,
+            root: PathBuf::from(root),
+            within: (!within.is_empty()).then(|| PathBuf::from(within)),
+            shipped: std::iter::once(Path::new(Library::TOOLCHAIN).join(Library::SOURCES))
+                .chain(shipped.iter().map(PathBuf::from))
+                .filter_map(|folder| fs::canonicalize(folder).ok())
+                .collect(),
+            veiled,
+            sources,
+        }
+    }
+
     const OUTSIDE: &'static str = "the file is not one the interface for programs can read, and while that interface is on a page is compiled from no other file";
 
     fn plain(path: &Path) -> io::Result<PathBuf> {
@@ -10346,11 +10448,12 @@ impl Snapshot {
         bound: impl Fn(&Reach) -> Result<T, Mishap>,
         unbound: impl Fn(&Path) -> io::Result<T>,
     ) -> io::Result<(PathBuf, io::Result<T>)> {
-        let real = self.root.join(path);
         let Some(within) = &self.within else {
+            let real = self.root.join(path);
             let found = unbound(&real);
             return Ok((real, found));
         };
+        let real = self.unveiled(path).unwrap_or_else(|| self.root.join(path));
         let plain = Self::plain(&real)?;
         if self.shipped(&plain) {
             let found = unbound(&plain);
@@ -10403,6 +10506,12 @@ impl Snapshot {
 
     fn shipped(&self, plain: &Path) -> bool {
         self.shipped.iter().any(|folder| Site::holds(folder, plain))
+    }
+
+    fn unveiled(&self, path: &Path) -> Option<PathBuf> {
+        self.veiled
+            .iter()
+            .find_map(|(shown, folder)| Some(folder.join(path.strip_prefix(shown).ok()?)))
     }
 }
 
@@ -10511,11 +10620,12 @@ struct Job {
     edition: String,
     options: Vec<String>,
     shipped: Vec<String>,
+    homes: Vec<String>,
     locals: Vec<Local>,
     environment: Vec<String>,
 }
 
-wire!(struct Job { path, source, root, within, held, edition, options, shipped, locals, environment });
+wire!(struct Job { path, source, root, within, held, edition, options, shipped, homes, locals, environment });
 
 impl Job {
     const EDITION: &'static str = "2024";
@@ -10599,6 +10709,7 @@ struct Frontend {
     root: String,
     within: String,
     shipped: Vec<String>,
+    homes: Vec<String>,
     sources: Sources,
     diagnostics: Diagnostics,
     noted: Arc<Mutex<Notices>>,
@@ -10619,10 +10730,16 @@ impl Frontend {
         text as HTML. `pub fn post` answers a form sent with POST."
     );
 
-    fn work(library: &str) -> ExitCode {
+    fn work(library: &str, veiled: Option<(&str, &str)>) -> ExitCode {
         let mut shelf: HashMap<String, (u64, Stock)> = HashMap::new();
         let mut turn = 0u64;
-        let seed = Stock::seeded(library);
+        let seed = match veiled {
+            Some((within, home)) => Stock {
+                veil: Stock::veil(within, home),
+                ..Stock::seeded(library, Stock::veil("", ""))
+            },
+            None => Stock::seeded(library, Vec::new()),
+        };
         let mut workbench = Workbench::new(library);
         let mut checked = Checked::default();
         loop {
@@ -10709,6 +10826,7 @@ impl Frontend {
             root: job.root.clone(),
             within: job.within.clone(),
             shipped: job.shipped.clone(),
+            homes: job.homes.clone(),
             sources: Sources::default(),
             diagnostics: Diagnostics::default(),
             noted: Arc::clone(&noted),
@@ -10821,17 +10939,12 @@ impl Frontend {
 impl Callbacks for Frontend {
     fn config(&mut self, config: &mut Config) {
         LintCap::cargo(config);
-        config.file_loader = Some(Box::new(Snapshot {
-            path: PathBuf::from(&self.given),
-            source: self.source.clone(),
-            root: PathBuf::from(&self.root),
-            within: (!self.within.is_empty()).then(|| PathBuf::from(&self.within)),
-            shipped: std::iter::once(Path::new(Library::TOOLCHAIN).join(Library::SOURCES))
-                .chain(self.shipped.iter().map(PathBuf::from))
-                .filter_map(|folder| fs::canonicalize(folder).ok())
-                .collect(),
-            sources: self.sources.clone(),
-        }));
+        config.file_loader = Some(Box::new(Snapshot::new(
+            (PathBuf::from(&self.given), self.source.clone()),
+            (&self.root, &self.within),
+            (&self.shipped, &self.homes),
+            self.sources.clone(),
+        )));
         let (sink, noted) = (self.diagnostics.clone(), Arc::clone(&self.noted));
         config.psess_created = Some(Box::new(move |session| {
             let destination = AutoStream::never(Box::new(sink) as Box<dyn Write + Send>);
@@ -11100,6 +11213,7 @@ impl Workbench {
             root: job.root.clone(),
             within: job.within.clone(),
             shipped: job.shipped.clone(),
+            homes: job.homes.clone(),
             environment: local.environment.clone(),
             other: job.environment.clone(),
         };
@@ -11220,11 +11334,12 @@ struct Craft {
     root: String,
     within: String,
     shipped: Vec<String>,
+    homes: Vec<String>,
     environment: Vec<String>,
     other: Vec<String>,
 }
 
-wire!(struct Craft { arguments, root, within, shipped, environment, other });
+wire!(struct Craft { arguments, root, within, shipped, homes, environment, other });
 
 impl Craft {
     const FLAG: &'static str = "--craft";
@@ -11238,6 +11353,7 @@ impl Craft {
             root: self.root.clone(),
             within: self.within.clone(),
             shipped: self.shipped.clone(),
+            homes: self.homes.clone(),
             sources: Sources::default(),
             diagnostics: Diagnostics::default(),
             noted: Arc::clone(&noted),
@@ -11299,6 +11415,7 @@ impl Craft {
                 root: self.root.clone(),
                 within: self.within.clone(),
                 shipped: self.shipped.clone(),
+                homes: self.homes.clone(),
                 environment: self.environment.clone(),
                 other: Vec::new(),
             };
@@ -11341,6 +11458,7 @@ struct Crafter {
     root: String,
     within: String,
     shipped: Vec<String>,
+    homes: Vec<String>,
     sources: Sources,
     diagnostics: Diagnostics,
     noted: Arc<Mutex<Notices>>,
@@ -11696,6 +11814,10 @@ impl Shim {
     const VERSION: &'static str = "-vV";
     const OURS: [&'static str; 1] = ["-Zalways-encode-mir"];
     const EMITTED: [&'static str; 2] = ["dep-info", "metadata"];
+    const REMAP: &'static str = "--remap-path-prefix";
+    const HOMES: &'static str = "RUSTERPRET_CALLS_HOMES";
+    const MANIFEST: &'static str = "CARGO_MANIFEST_PATH";
+    const PLACES: [&'static str; 2] = ["CARGO_MANIFEST_DIR", "CARGO_MANIFEST_PATH"];
     const SPOKEN: [&'static str; 5] = [
         "CARGO_PKG_",
         "CARGO_CRATE_NAME",
@@ -11824,6 +11946,40 @@ impl Shim {
         fs::write(file, bytes)
     }
 
+    fn veil(&self, command: &mut Command) -> Option<()> {
+        let text = |path: &Path| path.to_str().map(str::to_owned);
+        let mut homes = Vec::new();
+        for home in std::env::split_paths(&std::env::var_os(Self::HOMES).unwrap_or_default()) {
+            homes.push(text(&home)?);
+        }
+        homes.sort_by_key(String::len);
+        homes.dedup();
+        let placed = PathBuf::from(std::env::var_os(Taken::PLACED)?);
+        let manifest = std::env::var_os(Self::MANIFEST).map(PathBuf::from);
+        let shown = Stock::shown(&homes, &placed)?;
+        if !shown.starts_with(Stock::HOME) {
+            for spelling in Crates::spelled(&placed) {
+                let spelling = String::from_utf8(spelling).ok()?;
+                command.arg(format!("{}={spelling}={shown}", Self::REMAP));
+            }
+        }
+        for spelling in &homes {
+            let veiled = Stock::HOME.trim_end_matches('/');
+            command.arg(format!("{}={spelling}={veiled}", Self::REMAP));
+        }
+        let kept: Vec<(OsString, OsString)> = std::env::vars_os()
+            .filter(|(name, _)| {
+                name.to_str()
+                    .is_some_and(|name| Self::spoken(name) && !Self::PLACES.contains(&name))
+            })
+            .collect();
+        command.env_clear().envs(kept).env(Taken::PLACED, &shown);
+        if let Some(file) = manifest.as_deref().and_then(Path::file_name) {
+            command.env(Self::MANIFEST, Path::new(&shown).join(file));
+        }
+        Some(())
+    }
+
     fn run(self, given: Vec<OsString>) -> ExitCode {
         let mut words = Vec::new();
         for word in given {
@@ -11911,6 +12067,9 @@ impl Shim {
         if !values("--target").is_empty() {
             command.args(Self::OURS).arg("--sysroot").arg(&self.library);
         }
+        if self.bare && !member && !asking && self.veil(&mut command).is_none() {
+            return self.refuse("a folder of a package that is not UTF-8");
+        }
         let error = command.exec();
         eprintln!("rusterpret: the compiler could not be started: {error}");
         ExitCode::from(1)
@@ -11939,17 +12098,12 @@ impl Callbacks for Crafter {
 
     fn config(&mut self, config: &mut Config) {
         LintCap::cargo(config);
-        config.file_loader = Some(Box::new(Snapshot {
-            path: PathBuf::new(),
-            source: String::new(),
-            root: PathBuf::from(&self.root),
-            within: (!self.within.is_empty()).then(|| PathBuf::from(&self.within)),
-            shipped: std::iter::once(Path::new(Library::TOOLCHAIN).join(Library::SOURCES))
-                .chain(self.shipped.iter().map(PathBuf::from))
-                .filter_map(|folder| fs::canonicalize(folder).ok())
-                .collect(),
-            sources: self.sources.clone(),
-        }));
+        config.file_loader = Some(Box::new(Snapshot::new(
+            (PathBuf::new(), String::new()),
+            (&self.root, &self.within),
+            (&self.shipped, &self.homes),
+            self.sources.clone(),
+        )));
         let (sink, noted) = (self.diagnostics.clone(), Arc::clone(&self.noted));
         config.psess_created = Some(Box::new(move |session| {
             let destination = AutoStream::never(Box::new(sink) as Box<dyn Write + Send>);
@@ -11974,7 +12128,14 @@ struct Worker {
 impl Worker {
     const FLAG: &'static str = "--worker";
 
-    fn start(library: &Path, bare: bool, serial: u64, given: &[String]) -> io::Result<Worker> {
+    fn start(
+        library: &Path,
+        within: &Path,
+        home: &Path,
+        serial: u64,
+        given: &[String],
+    ) -> io::Result<Worker> {
+        let bare = !within.as_os_str().is_empty();
         if cfg!(fuzzing) {
             return Err(io::Error::other("no analysis while fuzzing"));
         }
@@ -11988,10 +12149,11 @@ impl Worker {
             }
         }
         command.envs(Environment::handed(given));
+        command.env("RUSTC_ICE", "0").arg(Self::FLAG).arg(library);
+        if bare {
+            command.arg(within).arg(home);
+        }
         let mut child = command
-            .env("RUSTC_ICE", "0")
-            .arg(Self::FLAG)
-            .arg(library)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .spawn()?;
@@ -12168,9 +12330,15 @@ impl Workers {
                 pool.started += 1;
                 let serial = pool.started;
                 drop(pool);
-                return Worker::start(&self.library, !self.within.is_empty(), serial, given)
-                    .map(Some)
-                    .inspect_err(|_| self.lose());
+                return Worker::start(
+                    &self.library,
+                    Path::new(&self.within),
+                    &Crates::home(),
+                    serial,
+                    given,
+                )
+                .map(Some)
+                .inspect_err(|_| self.lose());
             }
             let left = deadline.saturating_duration_since(Instant::now());
             if left.is_zero() {
@@ -12491,6 +12659,40 @@ struct Workshop {
 }
 
 impl Workshop {
+    fn hidden(&self, text: &str) -> String {
+        if !text.contains('/') {
+            return text.to_owned();
+        }
+        String::from_utf8_lossy(&self.veiled(text.as_bytes())).into_owned()
+    }
+
+    fn veiled(&self, text: &[u8]) -> Vec<u8> {
+        if !text.contains(&b'/') {
+            return text.to_vec();
+        }
+        let place = self
+            .crates
+            .place(self.crates.root.as_deref().unwrap_or(Path::new("")));
+        let text = self.crates.veiled(&place, text);
+        let mut places: Vec<(Vec<u8>, &str)> = Crates::spelled(Path::new(Library::TOOLCHAIN))
+            .into_iter()
+            .map(|spelling| (spelling, "<toolchain>"))
+            .collect();
+        places.sort_by_key(|(spelling, _)| std::cmp::Reverse(spelling.len()));
+        Crates::swapped(&text, &places)
+    }
+
+    fn analysed(&self, job: Job) -> (Outcome, Vec<Seen>, Notices) {
+        let (outcome, sources, notices) = self.workers.analyse(job);
+        let outcome = match outcome {
+            Outcome::Rejected(trouble, report) if !self.workers.within.is_empty() => {
+                Outcome::Rejected(trouble, self.hidden(&report))
+            }
+            outcome => outcome,
+        };
+        (outcome, sources, notices)
+    }
+
     fn built(&self) -> Result<Arc<Built>, (Trouble, String)> {
         self.stock.ready()?;
         let deadline = Instant::now() + self.workers.patience;
@@ -12518,6 +12720,13 @@ impl Workshop {
             edition: built.edition.clone(),
             options: built.options.clone(),
             shipped: built.shipped.clone(),
+            homes: match self.workers.within.is_empty() {
+                true => Vec::new(),
+                false => Crates::spelled(&self.crates.home)
+                    .into_iter()
+                    .filter_map(|spelling| String::from_utf8(spelling).ok())
+                    .collect(),
+            },
             locals: built.locals.clone(),
             environment: built.environment.clone(),
         }
@@ -12618,8 +12827,7 @@ impl Workshop {
         };
         let started = Instant::now();
         let (outcome, sources, notices) =
-            self.workers
-                .analyse(self.job(&page.name, &pending.source, &page.root, &built));
+            self.analysed(self.job(&page.name, &pending.source, &page.root, &built));
         let state = match &outcome {
             Outcome::Ready(program) => format!(
                 "ready, {} library functions kept, {} translated, {} sent",
@@ -13663,6 +13871,7 @@ impl Crates {
     const KEPT: [&'static str; 3] = ["PATH", "HOME", "TMPDIR"];
     const EMPTIED: [&'static str; 2] = ["RUSTC_WRAPPER", "RUSTC_WORKSPACE_WRAPPER"];
     const WRAPPED: &'static str = "RUSTC_WRAPPER";
+    const VEILED: &'static [u8] = b"\0interface";
     const UNWRAPPED: &'static str = "RUSTC_WORKSPACE_WRAPPER";
     const COPIES: &'static str = "manifests";
     const CALLS: &'static str = "calls";
@@ -14359,7 +14568,13 @@ impl Crates {
             .join("crates")
             .join(format!(
                 "{:016x}",
-                Sources::mark(root.as_os_str().as_encoded_bytes())
+                Sources::mark(
+                    &[
+                        root.as_os_str().as_encoded_bytes(),
+                        if self.bare { Self::VEILED } else { &[] }
+                    ]
+                    .concat()
+                )
             ))
     }
 
@@ -14568,7 +14783,14 @@ impl Crates {
             command.env(Self::UNWRAPPED, "");
         }
         if self.bare {
-            command.env(Shim::BARE, "1");
+            let homes = [Some(self.home.clone()), fs::canonicalize(&self.home).ok()]
+                .into_iter()
+                .flatten()
+                .filter(|spelling| spelling.is_absolute());
+            command.env(Shim::BARE, "1").env(
+                Shim::HOMES,
+                std::env::join_paths(homes).map_err(io::Error::other)?,
+            );
         } else {
             let owned = self.owned.lock().unwrap_or_else(PoisonError::into_inner);
             let folders = owned.iter().filter_map(|manifest| manifest.parent());
@@ -18867,25 +19089,11 @@ impl Control<'_> {
     }
 
     fn hidden(&self, text: &str) -> String {
-        if !text.contains('/') {
-            return text.to_owned();
-        }
-        String::from_utf8_lossy(&self.veiled(text.as_bytes())).into_owned()
+        self.server.workshop.hidden(text)
     }
 
     fn veiled(&self, text: &[u8]) -> Vec<u8> {
-        if !text.contains(&b'/') {
-            return text.to_vec();
-        }
-        let crates = &self.server.workshop.crates;
-        let place = crates.place(crates.root.as_deref().unwrap_or(Path::new("")));
-        let text = crates.veiled(&place, text);
-        let mut places: Vec<(Vec<u8>, &str)> = Crates::spelled(Path::new(Library::TOOLCHAIN))
-            .into_iter()
-            .map(|spelling| (spelling, "<toolchain>"))
-            .collect();
-        places.sort_by_key(|(spelling, _)| std::cmp::Reverse(spelling.len()));
-        Crates::swapped(&text, &places)
+        self.server.workshop.veiled(text)
     }
 
     fn get(&self, address: &str) -> Result<Json, Refusal> {
@@ -18911,7 +19119,7 @@ impl Control<'_> {
                 let job = server
                     .workshop
                     .job(name, source, server.site.folder(), &built);
-                let (outcome, _, notices) = server.workshop.workers.analyse(job);
+                let (outcome, _, notices) = server.workshop.analysed(job);
                 (outcome, notices)
             }
             Err((trouble, report)) => (Outcome::Rejected(trouble, report), Notices::default()),
@@ -22457,10 +22665,12 @@ impl Cli {
         if arguments == [Craft::FLAG] {
             return Craft::work();
         }
-        if let [flag, library] = arguments.as_slice()
-            && flag == Worker::FLAG
-        {
-            return Frontend::work(library);
+        match arguments.as_slice() {
+            [flag, library] if flag == Worker::FLAG => return Frontend::work(library, None),
+            [flag, library, within, home] if flag == Worker::FLAG => {
+                return Frontend::work(library, Some((within, home)));
+            }
+            _ => {}
         }
         let arguments = Self::parted(arguments);
         let arguments: Vec<&str> = arguments.iter().map(String::as_str).collect();

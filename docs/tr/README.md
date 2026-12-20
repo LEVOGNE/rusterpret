@@ -109,13 +109,13 @@ Kendin yazmayı tercih edersen, Rust kurulduktan sonra betiğin çalıştırdı�
 
 ```console
 $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools --component rust-src
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.23
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.24
 ```
 
-`rusterpret --version` veya `-V` kurulu sürümü yazdırır, örneğin `rusterpret 0.1.23`; 0.1.17'ye
+`rusterpret --version` veya `-V` kurulu sürümü yazdırır, örneğin `rusterpret 0.1.24`; 0.1.17'ye
 kadar bunun yerine kullanım yardımını yazdırıyordu.
 
-Rusterpret 0.1.23, x86_64 üzerinde Linux'ta test edilmiştir. Testleri ayrıca Apple Silicon
+Rusterpret 0.1.24, x86_64 üzerinde Linux'ta test edilmiştir. Testleri ayrıca Apple Silicon
 üzerindeki macOS'in standart kütüphanesiyle, Linux'ta yorumlanarak çalışır. "Rusterpret Debugger"
 ajanı, Apple M5 Max'li ve macOS 27.0.1 yüklü bir MacBook'ta 0.1.7'yi bu README'nin `v0.1.7`
 etiketinden alınan kurulum betiğiyle kurdu, ilk sayfayı ve değişikliğini sundu ve testleri
@@ -181,8 +181,15 @@ bir panikten sonraki bir abort MCP üzerinden yerel Rust'ın türünü, mesajın
 ise yerel Rust'ın yazdırmadığı çağrı yeriyle. Etiketin 372 testinden, orada hedef adlandırılmadan
 çalıştırıldığında, 290'ı tam olarak geçti, 2'si `/proc` dosyasını ya da bellek tepe değerini okuyan
 bölüm olmadan geçti, 8'i `mkfifo` değiştirildiği için çalışmadan ok bildirdi, hiçbiri başarısız
-olmadı, 25'i yok sayıldı ve 47'si denetim makinesinin kuralları gereği dışarıda bırakıldı. 0.0.1,
-Apple Silicon üzerinde macOS'te test edilmişti. Windows henüz desteklenmiyor.
+olmadı, 25'i yok sayıldı ve 47'si denetim makinesinin kuralları gereği dışarıda bırakıldı.
+Yayımlanmadan önce 0.1.24'ün kodu orada çalıştı: arayüzün arkasında bir crate, ortamı boşaltılmış
+bir derleyici tarafından derlendi ve yerel olarak olduğu gibi yanıt verdi; bir crate'in içindeki
+bir panik de yanıtta, veride ve günlükte `<cargo-home>/vendor/…` adını verdi, cargo home iki
+biçimde yazılmışken. 381 testinden 290'ı tam olarak geçti, 1'i bellek tepe değeri olmadan geçti,
+8'i `mkfifo` değiştirildiği için çalışmadan ok bildirdi, hiçbiri başarısız olmadı, 25'i yok sayıldı
+ve 57'si denetim makinesinin kuralları gereği dışarıda bırakıldı; bunların arasında yerlerin on yeni
+testinden sekizi var. 0.0.1, Apple Silicon üzerinde macOS'te test edilmişti. Windows henüz
+desteklenmiyor.
 
 ## İlk sayfan
 
@@ -198,7 +205,7 @@ Rusterpret'ı bu dosyayla başlat:
 
 ```console
 $ rusterpret serve hello.rs
-rusterpret 0.1.23 serving hello.rs
+rusterpret 0.1.24 serving hello.rs
 http://127.0.0.1:8787/
 ```
 
@@ -633,7 +640,7 @@ $ cd research/2026-12-04-first-crate/project
 $ rusterpret serve
 rusterpret: preparing the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project with cargo ...
 prepared the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project in 336 ms (ready: strsim 0.11.1)
-rusterpret 0.1.23 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
+rusterpret 0.1.24 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
 http://127.0.0.1:8787/
 $ curl http://127.0.0.1:8787/
 1
@@ -849,7 +856,7 @@ Rust yazmaya devam edersin. Her istek gerçek ayrıştırıcıdan, gerçek tip d
 borrow checker'dan geçmiş kodu çalıştırır. Bir fikir ile görünür bir sonuç arasındaki mesafe de bir
 kaydetmeye ve bir yenilemeye iner. Ziyaretçinin tarayıcıdan başka hiçbir şeye ihtiyacı yoktur.
 
-Bu, 0.1.23 sürümüdür. 0.0.1, dilin bilerek çok küçük tutulmuş bir bölümü için, gerçek bir `.rs`
+Bu, 0.1.24 sürümüdür. 0.0.1, dilin bilerek çok küçük tutulmuş bir bölümü için, gerçek bir `.rs`
 dosyasından tarayıcıdaki bir yanıta giden ilk eksiksiz yoldu. 0.0.2 bu yolu doğru ve güvenilir
 kıldı. 0.0.3 ilk kez sıradan Rust'ı çalıştırdı: kendi veri tiplerini, modülleri ve standart
 kütüphaneyi. 0.1.0, kanıtlanmış bir kilometre taşına sahip ilk sürümdü: aritmetiği native Rust ile
@@ -899,12 +906,12 @@ fonksiyonların dışında çalıştırdıklarını reddeder; örneğin `.init_a
 assembly'yi, sabit bir sembol adını ya da araç zincirinin adlandırmadığı native bir kütüphaneyi.
 Hâlâ tek bir makine için bir geliştirme aracıdır ve henüz çalıştıramadıklarının listesi aşağıdadır.
 
-## 0.1.23 neleri çalıştırabilir
+## 0.1.24 neleri çalıştırabilir
 
-Rusterpret 0.1.23 sıradan Rust'ı yorumlar. Bir sayfa, bildirdiği modüllerle birlikte tek bir `.rs`
+Rusterpret 0.1.24 sıradan Rust'ı yorumlar. Bir sayfa, bildirdiği modüllerle birlikte tek bir `.rs`
 dosyasıdır.
 
-| Alan | 0.1.23'de desteklenenler |
+| Alan | 0.1.24'de desteklenenler |
 | --- | --- |
 | Tipler | tüm tamsayı tipleri, `f32`, `f64`, `bool`, `char`, tuple'lar, diziler, slice'lar, `&str`, referanslar, ham işaretçiler, fonksiyonlardan ve closure'lardan yapılan fonksiyon işaretçileri |
 | Kendi tiplerin | struct'lar, veri taşıyan enum'lar, union'lar, `impl` blokları, varsayılan metotları olan trait'ler, ilişkili tipler ve sabitler, generic'ler, trait nesneleri (`dyn`), operatör aşırı yükleme, `Drop` |
@@ -1160,10 +1167,11 @@ başlığı ve gövdesi söyler. Tür, kaynaktaki niyeti değil, standart kütü
 eksik bir anahtarla `map[key]`, kütüphane orada `expect` çağırdığı için `expect_none` olur. Arayüz
 açıkken, bir çalışma zamanı hatasının gövdesi, `printed` ve günlük, sunulan klasörün dışındaki bir
 dosyayı 0.1.23'ten beri aynı yer tutucularla adlandırır; daha önce cargo home içindeki bir crate'in
-tüm yolunu adlandırıyorlardı. Değiştirme, yolu bu metinlerde cargo'nun ve derleyicinin yazdığı
-biçimde durduğu yerde yakalar. Yolu bir programdan uzak tutmaz: arayüzün arkasındaki bir sayfa onu
-hâlâ okuyabilir, yakaladığı bir paniğin yeri olarak ya da bir crate'in `file!()` değeri olarak, ve
-döndürdüğü değerde ya da başka bir biçimde dışarı verebilir. Bu açıktır. Kendisi reddedilen bir
+tüm yolunu adlandırıyorlardı. 0.1.24'ten beri yer tutucuyu programın kendisi taşır: bir sayfanın
+yakaladığı bir paniğin yeri, bir crate'in `file!()` değeri ve manifestinin klasörü, bir sayfa onları
+hangi biçimde dışarı verirse versin, daha değer olarak `<cargo-home>/…`, `<toolchain>/…` ya da
+`<outside>/…` olur ve derleyicinin bir tanılamasının metni de onları böyle adlandırır; bkz.
+[Arayüz açıkken bir sayfa neleri okuyabilir](#arayüz-açıkken-bir-sayfa-neleri-okuyabilir). Kendisi reddedilen bir
 işlem, örneğin klasörün dışındaki bir yol için `read`, eskisi gibi kendi HTTP durum koduyla ve
 `kind` ile `message` içeren bir `error` nesnesiyle yanıt verir: bu, işlemin yanıtıdır, bir sonucun
 üyesi değildir.
@@ -1284,7 +1292,7 @@ API, sen açana kadar kapalıdır:
 
 ```console
 $ RUSTERPRET_TOKEN=my-secret rusterpret serve ./site --api
-rusterpret 0.1.23 serving /home/you/site
+rusterpret 0.1.24 serving /home/you/site
 http://127.0.0.1:8787/
 api http://127.0.0.1:8787/.rusterpret/api and mcp http://127.0.0.1:8787/.rusterpret/mcp, token from RUSTERPRET_TOKEN
 ```
@@ -1386,6 +1394,43 @@ göstermediğin şeyleri okumak için kullanabilir. Bu yüzden arayüz açıkken
   gibi noktayla başlayan adlara rastlar ve yanıtı bir programa `.env` gibi bir dosyanın orada olup
   olmadığını söylerdi. Arayüzle de arayüz olmadan da çalışan `members = ["crates/[a-z]*"]` yaz ya da
   üyeleri tek tek adlandır; bkz. [Kendi kütüphanelerin](#kendi-kütüphanelerin).
+- 0.1.24'ten beri bir program kendi değerlerinden sunulan klasörün dışında hiçbir yer öğrenmez.
+  Standart kütüphanenin içindeki bir paniğin yeri `<toolchain>/lib/rustlib/src/rust/library/…` olur
+  ve bir crate, `file!()`, içindeki bir paniğin her yeri ve `env!("CARGO_MANIFEST_DIR")` cargo
+  home'un altındaki bir crate için `<cargo-home>/` ile başlayacak, başka bir yerdeki bir kaynağın
+  crate'i için `<outside>/` ve klasörünün adı olacak biçimde derlenir. Yanıt, cargo home nerede
+  olursa olsun aynı baytlardır. Bir tanılamanın metni bu yerleri, daha önce alıntıladığı kaynak
+  satırlarıyla birlikte, aynı yer tutucularla adlandırır; 0.1.16 ile 0.1.23 arasında bu metin
+  toolchain'in ve cargo home'un yolunu taşıyordu, yanındaki veri ise yer tutucuları,
+- 0.1.24'ten beri bir crate'in kodundaki `option_env!` ve `env!` sunucunun değişkenlerinden
+  hiçbirini bulmaz: bir crate'in derleyicisi ortamdan `CARGO_PKG_…`, `CARGO_CRATE_NAME`,
+  `CARGO_PRIMARY_PACKAGE` ve manifestinin iki yolunu yer tutucu olarak alır. 0.1.23'e kadar bir
+  crate `option_env!` ile `PATH`, `HOME`, `TMPDIR` ve cargo'nun ile Rusterpret'in ayarladığı
+  yolları okuyordu. Bedeli: bir dosyayı `concat!(env!("CARGO_MANIFEST_DIR"), "/…")` ile içine alan
+  bir crate arayüz açıkken derlenmez ve sayfa 500 yanıtını verir; arayüz olmadan `cargo run` ile
+  olduğu gibi çalışır,
+- **bir crate'e güvenilir.** Arayüz açıkken kapalı tutulan, sayfa ve projenin yerel
+  kütüphaneleridir. Cargo home'undan ya da yapılandırdığın bir kaynaktan gelen bir crate gerçek
+  derleyici tarafından senin haklarınla derlenir ve derlenirken okuyabildiğin her dosyayı mutlak bir
+  yolla ya da `..` ile içine alabilir: cargo home içindeki bir kimlik bilgileri dosyasını, `/proc`
+  üzerinden de derleyicinin komut satırını ve sunucunun ortamını, sırlarıyla ve arayüzün token'ıyla
+  birlikte; sunucunun sürecinin numarası da elin altındadır, çünkü kimsenin yakalamadığı bir
+  paniğin metni, yerel olarak olduğu gibi, onu adlandırır. İçine aldığı şey programın bir değeridir
+  ve sayfayı soran herkese ulaşır. Arayüzün arkasındaki bir program bilinen bir yolla kaynağına bir
+  crate getiremez; ama arayüzü güvenmediğin bir programa vermek, o kaynaktaki her crate'e güvenmek
+  demektir,
+- **sunulan klasörün yolu gizlenmez.** Arayüzün arkasındaki bir program klasörün nerede olduğunu
+  bilir: sayfanın `env!("CARGO_MANIFEST_DIR")` değeri, `std::env::current_dir()`,
+  `std::fs::canonicalize` ve `std::path::absolute` onun mutlak yolunu verir, proje hakkındaki bir
+  mesaj da öyle,
+- **tahmin edilen bir yol doğrulanabilir.** Derleyici bir projenin kullandığı crate'lerin
+  klasörlerini ve standart kütüphanenin kaynaklarını gerçek yollarıyla da okuyabilir. Bu yüzden
+  orada bir dosyayı tahmin ettiği mutlak bir yolla içine alan bir sayfa, tahmin doğruysa derlenir,
+  yanlışsa derlenmez; bir program bir yolun parçalarını, örneğin bir kullanıcının adını, bu yolla
+  deneyebilir. Bu klasörlerin dışındaki hiçbir içeriğe ulaşmaz. Değiştirmenin kendisi de bir
+  tahmini doğrular: cargo home'un, toolchain'in ya da önbellek klasörünün tahmin edilen bir yolunu
+  yazdıran bir sayfa, tahminin doğru olduğu yerde yer tutucuyu, yanlış olduğu yerde kendi metnini
+  geri alır; tek bir istekte birçok tahmin. Bu açıktır.
 
 Arayüz olmadan hiçbir şey değişmez: `rusterpret serve`, yazdığını ona verdiğin dosyalar ve ortamla
 derler; çalışan bir sayfa da klasörün altındaki her dosyaya, adı nokta ile başlayanlara da ulaşır.
@@ -1400,7 +1445,7 @@ verdiği yanıt. **Save** dosyayı yazar ve önizlemeyi yeniden yükler; derlenm
 
 ```console
 $ rusterpret playground
-rusterpret 0.1.23 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
+rusterpret 0.1.24 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
 http://127.0.0.1:8787/
 previews at http://127.0.0.1:41873/.rusterpret/preview/
 isolation: none. Every session is a process of this user, so this is for development only
@@ -1450,7 +1495,7 @@ kısaltılmıştır.
 
 Bir playground'u başka birine göstermeden önce bunu oku.
 
-0.1.23 sürümünde **işletim sistemi hiçbir şeyi ayırmaz**. Her oturum, playground'u başlatan
+0.1.24 sürümünde **işletim sistemi hiçbir şeyi ayırmaz**. Her oturum, playground'u başlatan
 kullanıcının bir sürecidir ve o kullanıcının haklarına sahiptir. Bir sayfayı oturumunun içinde
 tutan, Rusterpret'ın kendisidir; bunu
 [arayüzün](#arayüz-açıkken-bir-sayfa-neleri-okuyabilir) denetimleriyle yapar: bir sayfa yalnızca
@@ -1549,7 +1594,7 @@ bir nightly toolchain'e ihtiyaç duyar. Kurulum betiği bunu halleder. Ayrıntı
 | Disk alanı | toolchain için macOS'te 1.0 GB, Linux'ta 1.5 GB, hazırlanmış standart kütüphane için de 100 MB |
 | Önbellek klasörü | Linux'ta `~/.cache/rusterpret`, macOS'te `~/Library/Caches/rusterpret` ya da `RUSTERPRET_CACHE` içinde belirtilen klasör |
 | Bağlayıcı | sistemin bağlayıcısı: macOS'te Xcode Command Line Tools içinden (`xcode-select --install`), Linux'ta bir C derleyicisi olan `cc` (Debian ve Ubuntu'da `build-essential` paketinden) |
-| Test edilen platform | 0.0.2 ila 0.1.23: x86_64 üzerinde Ubuntu 26.04 (`x86_64-unknown-linux-gnu`). 0.1.7'den beri testler orada ayrıca `aarch64-apple-darwin` standart kütüphanesiyle, Linux'ta yorumlanarak çalışır. 0.1.7 ila 0.1.11, yayımlanmadan önce 0.1.12'nin ve 0.1.13'ün kodu ve playground'la birleştirilmeden önce 0.1.14'ün asistanlar için bölümü: Apple M5 Max üzerinde macOS 27.0.1'de elle denetlendi (`aarch64-apple-darwin`). 0.0.1: Apple Silicon üzerinde macOS 27 |
+| Test edilen platform | 0.0.2 ila 0.1.24: x86_64 üzerinde Ubuntu 26.04 (`x86_64-unknown-linux-gnu`). 0.1.7'den beri testler orada ayrıca `aarch64-apple-darwin` standart kütüphanesiyle, Linux'ta yorumlanarak çalışır. 0.1.7 ila 0.1.11, yayımlanmadan önce 0.1.12'nin ve 0.1.13'ün kodu ve playground'la birleştirilmeden önce 0.1.14'ün asistanlar için bölümü: Apple M5 Max üzerinde macOS 27.0.1'de elle denetlendi (`aarch64-apple-darwin`). 0.0.1: Apple Silicon üzerinde macOS 27 |
 
 Derlenen program, bu toolchain'in derleyici kütüphanelerini `build.rs` tarafından ayarlanan bir rpath
 üzerinden bulur. Bu yüzden toolchain kurulu kalmalıdır. Normal Rust toolchain'in değişmez. Stable bir
@@ -1569,14 +1614,14 @@ olarak gerekeni kurar. `cargo install --path .` ise `rusterpret` komutunu çalı
 
 ## Gerçekte neler çalıştırıldı
 
-Bu tablodaki her komut, yayımlanmasından önce 0.1.23'in son kodu üzerinde Linux test makinesinde
+Bu tablodaki her komut, yayımlanmasından önce 0.1.24'in son kodu üzerinde Linux test makinesinde
 çalıştırıldı. O makine 8787 portunu başka işler için boş tutar, bu yüzden her `serve` ve port
 verilen her `mcp` orada başka bir portla çalıştı ve her `curl` o porta istek gönderdi:
 
 | Komut | Sonuç |
 | --- | --- |
 | çalışma kopyasında `rustup toolchain install` | `nightly-2026-11-14` toolchain'ini `rust-toolchain.toml` dosyasındaki bileşenlerle kurar |
-| `cargo build --release` | temiz bir target dizininden 0.9 yükte 11.59 s, 0.1.17 için ölçüldü ve o zamandan beri yeniden ölçülmedi; 0.1.23'un son koduyla 2,528,600 baytlık çalıştırılabilir dosya |
+| `cargo build --release` | temiz bir target dizininden 0.9 yükte 11.59 s, 0.1.17 için ölçüldü ve o zamandan beri yeniden ölçülmedi; 0.1.24'un son koduyla 2,592,016 baytlık çalıştırılabilir dosya |
 | `cargo run --release -- serve ./examples/calculator.rs` | `127.0.0.1` üzerinde hizmet verir ve `16` yanıtını verir |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | aynısı, cargo olmadan |
 | `cargo install --path . --root <directory>`, ardından `rusterpret serve ./examples/calculator.rs` | kurulan komut `127.0.0.1` üzerinde hizmet verir ve `16` yanıtını verir |
@@ -1603,7 +1648,7 @@ verilen her `mcp` orada başka bir portla çalıştı ve her `curl` o porta iste
 | çalışma klasörünü değiştiren, orada bir dosyayı okuyan ve onun değiştirilme zamanını ayarlayan bir sayfa | `true`, dosyanın içeriği ve ayarladığı zaman |
 | `../outside.txt` dosyasını okuyan bir sayfa | 501 durum kodu ve `which lies outside the served folder` |
 | `about.rs` ve `about` adlı bir dosya içeren bir klasör, ardından `curl -i http://127.0.0.1:8787/about` | program `X-Rusterpret-Hidden: about` ile yanıt verir |
-| `research/2026-12-04-first-crate/project` içinde, cargo klasöründe `strsim` varken `rusterpret serve`, ardından `curl http://127.0.0.1:8787/` | adresini yazdırmadan önce bağımlılıkları cargo ile 503 ms'de hazırlar, ardından `1`, `index-two.rs` dosyası `index.rs` üzerine kopyalandıktan sonra da yeniden başlatmadan `3`; aynı projedeki `cargo run` `1` ve `3` yazdırır |
+| `research/2026-12-04-first-crate/project` içinde, cargo klasöründe `strsim` varken `rusterpret serve`, ardından `curl http://127.0.0.1:8787/` | adresini yazdırmadan önce bağımlılıkları cargo ile 241 ms'de hazırlar, ardından `1`, `index-two.rs` dosyası `index.rs` üzerine kopyalandıktan sonra da yeniden başlatmadan `3`; aynı projedeki `cargo run` `1` ve `3` yazdırır |
 | aynı proje `--api` ile, `RUSTERPRET_CACHE` önce kendi `cache/rusterpret` klasörüne, sonra `.cache/rusterpret` klasörüne ayarlı | ilki 2 çıkış koduyla biter ve sunulan klasörün içindeki önbellek klasörünü adlandırır; ikincisi `1` sunar ve `.cache` altındaki bir dosyanın `read` işlemi 403 yanıtını verir |
 | `research/2026-12-05-local-library/project` kopyasında `rusterpret serve`, ardından `curl http://127.0.0.1:8787/`, ardından `mylib/src/lib.rs` içinde `self.start + 1` ifadesi `self.start + 2` yapıldı | `1`, bir sonraki istekte `2`, sayfaya dokunulmadan ve yeniden başlatmadan; aynı projede `cargo run` `1` ve `2` yazdırır |
 | `RUSTERPRET_TOKEN=my-secret rusterpret serve <copy of examples/site> --api`, ardından "HTTP API'si" bölümündeki dört `curl` satırı | orada gösterilen yanıtlar: `/double` sayfasının açıklaması, `x=21` için `42`, yeni `triple.rs` dosyası ve `/triple?x=14` adresinden `42` |
@@ -1636,7 +1681,7 @@ verilen her `mcp` orada başka bir portla çalıştı ve her `curl` o porta iste
 | bir sanal makinede bir oturum (`--machine`, `--kernel`, `--image`) | çalıştırılmadı. Linux test makinesinin `/dev/kvm` erişimi yok. Bir test, playground'u Firecracker'ın yerine geçen bir nesneyle başlatır ve makinenin planını ve soketine giden yolu denetler |
 | `cargo test` | 365 test geçti, 7'si yok sayıldı: benchmark, dayanıklılık çalıştırması, soğuk başlatmanın dört testi ve testlerin kendi süreci olarak başlattığı bir yardımcı |
 | `RUSTERPRET_TARGET=aarch64-apple-darwin cargo test`; bu, her testi Apple Silicon üzerindeki macOS'in standart kütüphanesiyle, Linux'ta yorumlanarak çalıştırır | bilerek dışarıda bırakılan iki test dışında her test geçti: biri x86_64 vektör kodunu karşılaştırır, diğeri yerel bir kütüphanenin argümanlarını o hedef için `cargo check -v` ile karşılaştırır ve ana makinenin toolchain'inde o hedefin standart kütüphanesi yoktur |
-| `uv run --no-project measure.py <results> <program of 0.1.22> <port> benchmarks pause pages interface playground crates install`; bu, `cargo test --release --test acceptance benchmark -- --ignored --nocapture` komutunu altı kez ve sıfırdan bir kurulumu üç kez çalıştırır | `BENCHMARKS.md` dosyasındaki ölçümler |
+| `uv run --no-project measure.py <results> <program of 0.1.23> <port> benchmarks pause pages interface playground crates install`; bu, `cargo test --release --test acceptance benchmark -- --ignored --nocapture` komutunu altı kez ve sıfırdan bir kurulumu üç kez çalıştırır | `BENCHMARKS.md` dosyasındaki ölçümler |
 | `RUSTERPRET_REFERENCE=<folder with the TypeScript SDK for MCP> uv run --no-project testctl.py full` | biçimlendirme, lint, fuzz paketi, testler, referans istemciyle yapılan denetim, derin rastgele çalıştırma, dört hedefin her biri için üç dakikalık fuzzing, soğuk başlatma ve paketleme geçti |
 
 Tek satırlık kurulum betiği ve crates.io'dan kurulum, ancak bir sürüm herkese açık olduğunda
@@ -1674,8 +1719,20 @@ Bu README, değişiklik günlüğü ve benchmark'lar altı dilde tutulur: İngil
 Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tanılama mesajları
 İngilizcedir.
 
-## 0.1.23 sürümünün bilinen sınırları
+## 0.1.24 sürümünün bilinen sınırları
 
+- Arayüz açıkken sayfa ve yerel kütüphaneler kapalı tutulur, bir crate tutulmaz: gerçek derleyici
+  onu senin haklarınla derler ve okuyabildiğin her dosyayı, `/proc` üzerinden sunucunun ortamını da,
+  içine alabilir.
+- Arayüz açıkken, bir dosyayı manifestinin yoluyla içine alan bir crate,
+  `include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/data.txt"))`, derlenmez, çünkü crate o yol
+  için bir yer tutucu alır. `option_env!` ile `HOME`, `PATH`, `TMPDIR` ya da `CARGO_HOME` soran
+  bir crate orada bağımlılıkların her hazırlanışında yeniden derlenir, ona bağlı olan her crate
+  de öyle. Sunulan klasörün içinde
+  duran bir toolchain ya da cargo home arayüzle denenmedi. Ve arayüzün arkasındaki bir program
+  sunulan klasörün yolunu bilir ve kullandığı bir crate'in ya da toolchain'in tahmin ettiği bir
+  yolunu doğrulayabilir, bkz.
+  [Arayüz açıkken bir sayfa neleri okuyabilir](#arayüz-açıkken-bir-sayfa-neleri-okuyabilir).
 - Sayfa başına iki giriş noktası: `GET` için `run`, bir form için `post`. Bir sayfa durum kodunu ve
   bir `Location` başlığını seçer; başka başlıkları ve çerezleri seçemez. Bir form, dosyalar olmadan,
   en fazla 64 KiB'lık `application/x-www-form-urlencoded` olarak okunur.

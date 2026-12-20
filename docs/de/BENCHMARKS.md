@@ -46,6 +46,228 @@ mit einem älteren Programm laufen, stellt vor jedem Lauf den Zustand des Page C
 andere Prozesse verbrauchen, und führt die übrigen Messungen eines Abschnitts aus. `CONTRIBUTING.md`
 beschreibt seine Phasen.
 
+## 0.1.24
+
+Gemessen am 2026-12-20 auf der unter 0.0.3 beschriebenen Linux-Maschine, mit derselben Toolchain wie
+0.1.23. Was sich geändert hat, betrifft einen Server mit der Schnittstelle für Programme: Dort
+schreibt die Analyse einen Platzhalter für einen Ort außerhalb des bedienten Ordners, ein Crate wird
+mit anderen Argumenten und einer geleerten Umgebung in einen eigenen Ordner von cargo kompiliert,
+und der Text einer Diagnose geht durch die Ersetzung der Pfade. Ohne die Schnittstelle nimmt eine
+Anfrage den Weg wie bisher. 0.1.24 wird mit 0.1.23 verglichen, wie von crates.io installiert, im
+Wechsel im Benchmark und in den Phasen `pause` und `pages`, in denen `measure.py` beide Programme
+ausführt, und beim Start eines Projekts, dessen Crate neu kompiliert wird, mit `cascade.sh`.
+
+| Umgebung | Wert |
+| --- | --- |
+| Maschine | AMD Ryzen 9 3950X, 16 Kerne, 32 Threads, 60 GiB Arbeitsspeicher |
+| Platte der gemessenen Ordner | WDC WD30EFRX, eine Festplatte von 3 TB, die sich dreht, mit ext4 (`noatime`) |
+| System | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, läuft seit dem Neustart vom 2026-12-10 um 05:31 |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Build | Profil `release` mit den Vorgaben von cargo, Binärdatei von 2,592,016 Bytes, der Build des Commits `d25421b` |
+| Verglichen mit | `rusterpret` 0.1.23, wie es von crates.io installiert wird, 2,528,664 Bytes |
+| Limits | 100,000,000 Schritte, 1,000 verschachtelte Aufrufe, ein Stack von 4 MiB und ein Heap von 64 MiB pro Anfrage |
+| Last | ein Durchgang von `measure.py` am 2026-12-20 von 13:56 bis 14:49, mit einer Schwelle von 2.0 statt 0.9, weil ein Prozess eines anderen Nutzers die ganze Zeit einen Prozessor belegte. Alle 30 Wartezeiten erreichten die Schwelle, die längste nach 100 Sekunden |
+| Prozessortakt | Governor `schedutil` mit `acpi-cpufreq`: Der Prozessor senkt seinen Takt, wenn er nichts zu tun hat |
+
+Jede Phase wurde mit `measure.py` des Repositorys auf dem Commit `d25421b` gemessen, aus einem
+eigenen Arbeitsbaum, in dem nichts bearbeitet wurde, und solange sie lief, hat der Entwickler nichts
+gebaut und nichts getestet; die Commits danach ändern nur Dokumente und Aufzeichnungen. Jede Tabelle
+nennt den niedrigsten und den höchsten Wert aus drei Läufen, in Millisekunden, sofern eine Spalte
+nichts anderes sagt, außer der Tabelle der einmaligen Einrichtung, mit einem Wert je Lauf, der
+Tabelle der Phase `pause`, mit 15 Starts je Zeile, und der mit 24 Seiten, mit einem Lauf je Version.
+Die vorbereiteten Bibliotheken wurden vor jedem Lauf des Benchmarks aus dem Seitencache entfernt.
+Die Phasen `written`, `older_written`, `reread`, `starts`, `long` und `endurance` liefen nicht. Ein
+erster Durchgang wurde vor seinem ersten Lauf gestoppt: Das neue Programm trug noch die Nummer
+0.1.23 und hätte sich den Cache-Ordner des älteren geteilt. Die Rohausgabe liegt in
+`research/2026-12-20-0.1.24/measurement/`.
+
+### Anfragen in 0.1.24
+
+Der Benchmark aus `tests/acceptance.rs`, drei Läufe gegen 0.1.23 und drei gegen 0.1.24, im Wechsel.
+Der Prozess eines anderen Nutzers hielt während des ganzen Durchgangs einen Prozessor beschäftigt,
+für beide Programme gleich. Der Benchmark bedient ohne die Schnittstelle. Wo die beiden Programme
+über die Streuung ihrer Läufe hinaus auseinanderliegen, nennt der Changelog von 0.1.24 die Zeile.
+
+| Messung | Messwerte pro Lauf | 0.1.23 Median | 0.1.23 p95 | 0.1.24 Median | 0.1.24 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Prozessstart, bis der Port offen ist | 20 | 7.067 bis 7.558 | 9.100 bis 10.398 | 6.924 bis 7.322 | 7.508 bis 10.134 |
+| Erste Anfrage eines frischen Prozesses (einschließlich der ersten Vorbereitung) | 20 | 36.240 bis 37.085 | 47.019 bis 47.647 | 37.057 bis 37.984 | 49.461 bis 54.439 |
+| Anfrage auf eine wiederverwendete Version, Programm mit 7 Zeilen, `x=7` | 5000 | 0.164 bis 0.203 | 0.219 bis 0.248 | 0.153 bis 0.203 | 0.199 bis 0.227 |
+| Anfrage nach einer Änderung, Programm mit 7 Zeilen | 300 | 6.550 bis 6.671 | 7.469 bis 9.024 | 6.484 bis 6.771 | 7.266 bis 9.486 |
+| Anfrage nach einer Änderung, Programm mit 59 Zeilen | 300 | 8.297 bis 8.370 | 9.342 bis 11.745 | 8.238 bis 8.431 | 9.280 bis 11.298 |
+| Anfrage nach einer Änderung, Typfehler (die Antwort ist die Diagnose) | 300 | 10.459 bis 10.558 | 11.444 bis 15.438 | 10.365 bis 10.398 | 10.948 bis 14.947 |
+| Anfrage nach einer Änderung, Programm mit 196 Zeilen (`abstractions.rs`) | 300 | 36.644 bis 38.472 | 47.430 bis 50.482 | 37.075 bis 39.309 | 47.396 bis 49.829 |
+| Anfrage nach einer Änderung an einem Modul, Seite und Modul mit 101 Zeilen (`examples/vorgaenge`) | 300 | 25.547 bis 25.725 | 27.482 bis 34.886 | 25.556 bis 25.616 | 30.211 bis 34.776 |
+| Anfrage `fib(27)`, interpretiert | 30 | 31.796 bis 32.547 | 33.456 bis 44.873 | 31.268 bis 31.491 | 32.176 bis 32.566 |
+| `fib(27)` in nativem Rust, dieselbe Datei, im Testprozess, nach 300 ms Aufwärmen | 300 | 0.559 bis 0.620 | 0.572 bis 0.653 | 0.586 bis 0.615 | 0.595 bis 0.624 |
+| Anfrage, vom Schrittlimit gestoppt | 10 | 490.649 bis 497.616 | 501.025 bis 504.651 | 483.336 bis 484.534 | 489.046 bis 494.029 |
+
+| Messung | Messwerte pro Lauf | 0.1.23 Median | 0.1.23 p95 | 0.1.24 Median | 0.1.24 p95 | 0.1.24 höchster Wert |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Formular, das einen Vorgang speichert: Sperre, neue Datei, `sync_all`, `rename`, `sync_all` des Ordners | 300 | 66.987 bis 67.096 | 68.051 bis 89.322 | 66.954 bis 67.092 | 67.544 bis 77.927 | 89.441 bis 111.697 |
+| Formular für einen Vorgang, der schon gespeichert ist: Sperre und Lesen | 300 | 0.390 bis 0.422 | 0.484 bis 0.646 | 0.402 bis 0.417 | 0.492 bis 0.751 | 0.928 bis 1.023 |
+| Liste, aus der Ablage gelesen | 300 | 0.366 bis 0.391 | 0.390 bis 0.668 | 0.365 bis 0.389 | 0.419 bis 0.459 | 0.680 bis 1.781 |
+
+Die erste Anfrage nach einer Pause, 15 Starts je Zeile.
+
+| Pause vor der ersten Anfrage | 0.1.23 Median | 0.1.23 niedrigster und höchster Wert | 0.1.24 Median | 0.1.24 niedrigster und höchster Wert |
+| --- | ---: | ---: | ---: | ---: |
+| keine | 36.3 | 35.0 bis 863.1 | 36.3 | 35.0 bis 53.2 |
+| 0.2 Sekunden | 27.4 | 25.6 bis 40.4 | 27.2 | 25.8 bis 43.3 |
+| 0.5 Sekunden | 27.2 | 25.5 bis 39.7 | 27.2 | 25.9 bis 30.1 |
+| 1.0 Sekunden | 27.4 | 26.1 bis 42.1 | 27.8 | 26.6 bis 42.1 |
+
+### Gewöhnliche Seiten in 0.1.24
+
+Die Seiten der Tests, je 2,000-mal angefragt.
+
+| Programm | Zeilen | Schritte pro Anfrage, 0.1.23 | Schritte pro Anfrage, 0.1.24 | 0.1.23 Median | 0.1.24 Median | 0.1.24 p95 | Nativer Median, µs |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `doubled.rs`, die kleinste Seite | 7 | 447 | 447 | 0.144 bis 0.178 | 0.157 bis 0.178 | 0.187 bis 0.229 | 0.04 |
+| `waiting.rs` | 49 | 4980 | 4980 | 0.210 bis 0.224 | 0.215 bis 0.246 | 0.324 bis 0.341 | 0.34 bis 0.35 |
+| `examples/vorgaenge`, Seite und Modul | 101 | 9957 | 9957 | 0.322 bis 0.370 | 0.311 bis 0.352 | 0.378 bis 0.539 | 0.59 bis 0.60 |
+| `abstractions.rs` | 196 | 25672 | 25672 | 0.384 bis 0.417 | 0.365 bis 0.378 | 0.630 bis 0.637 | 1.38 bis 1.41 |
+| `shapes.rs` | 169 | 26525 | 26525 | 0.368 bis 0.380 | 0.372 bis 0.405 | 0.476 bis 0.639 | 1.68 bis 1.73 |
+| `numbers.rs` | 72 | 35693 | 35693 | 0.446 bis 0.458 | 0.437 bis 0.452 | 0.763 bis 0.775 | 1.91 bis 1.98 |
+| `system.rs` | 101 | 39664 bis 39887 | 39771 bis 39911 | 0.479 bis 0.491 | 0.472 bis 0.518 | 0.515 bis 0.838 | 1.31 bis 1.34 |
+| `details.rs` | 212 | 83337 | 83337 | 0.827 bis 0.839 | 0.788 bis 0.817 | 0.861 bis 0.947 | 4.75 bis 4.78 |
+| `collections.rs` | 127 | 130905 | 130905 | 1.024 bis 1.040 | 0.987 bis 1.007 | 1.052 bis 1.141 | 5.52 bis 5.95 |
+| `math.rs` | 189 | 392548 | 392548 | 3.221 bis 3.346 | 3.117 bis 3.214 | 3.253 bis 4.340 | 26.78 bis 27.07 |
+| `integers.rs` | 214 | 1148961 | 1148961 | 8.646 bis 8.713 | 8.373 bis 8.431 | 9.610 bis 9.755 | 83.35 bis 91.26 |
+
+### Derselbe Aufruf auf vier Wegen in 0.1.24
+
+Drei Läufe der Phase `interface` mit 0.1.24 allein: dieselbe Seite auf jedem Weg 2,000-mal angefragt
+und 200-mal geändert.
+
+| Weg | Seite | Zeilen | Aufrufe pro Lauf | Median | p95 | Höchster Wert |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Browser: GET | `/small` | 8 | 2000 | 0.309 bis 0.362 | 0.378 bis 0.403 | 0.660 bis 0.805 |
+| HTTP-API: run | `/small` | 8 | 2000 | 0.383 bis 0.411 | 0.415 bis 0.437 | 0.583 bis 0.737 |
+| MCP über HTTP: run | `/small` | 8 | 2000 | 0.404 bis 0.432 | 0.434 bis 0.462 | 0.742 bis 1.054 |
+| MCP über die Standardeingabe: run | `/small` | 8 | 2000 | 0.101 bis 0.116 | 0.109 bis 0.123 | 0.156 bis 0.247 |
+| Browser: GET | `/large` | 196 | 2000 | 0.556 bis 0.629 | 0.584 bis 0.667 | 1.083 bis 1.141 |
+| HTTP-API: run | `/large` | 196 | 2000 | 0.608 bis 0.630 | 0.649 bis 0.689 | 1.030 bis 1.682 |
+| MCP über HTTP: run | `/large` | 196 | 2000 | 0.560 bis 0.634 | 0.621 bis 0.708 | 1.110 bis 1.284 |
+| MCP über die Standardeingabe: run | `/large` | 196 | 2000 | 0.286 bis 0.295 | 0.306 bis 0.556 | 0.371 bis 0.705 |
+
+Die erste Anfrage nach einer Änderung, das Speichern und die Anfrage getrennt.
+
+| Weg | Seite | Änderung bis zur Antwort, Median | Davon das Speichern, Median | Das Speichern, höchster Wert | Davon die Anfrage, Median |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Browser | `/small` | 7.035 bis 7.218 | 0.089 bis 0.134 | 0.213 bis 24.511 | 6.919 bis 7.082 |
+| HTTP-API | `/small` | 7.455 bis 7.606 | 0.443 bis 0.508 | 0.662 bis 53.714 | 7.005 bis 7.103 |
+| MCP über HTTP | `/small` | 7.435 bis 7.744 | 0.480 bis 0.547 | 0.662 bis 0.902 | 6.968 bis 7.168 |
+| MCP über die Standardeingabe | `/small` | 6.774 bis 6.889 | 0.118 bis 0.134 | 18.439 bis 23.521 | 6.641 bis 6.768 |
+| Browser | `/large` | 36.349 bis 37.457 | 0.165 bis 0.184 | 0.311 bis 0.549 | 36.154 bis 37.225 |
+| HTTP-API | `/large` | 36.696 bis 37.407 | 0.658 bis 0.807 | 0.945 bis 1.023 | 36.090 bis 36.628 |
+| MCP über HTTP | `/large` | 36.735 bis 37.781 | 0.692 bis 0.842 | 1.014 bis 1.058 | 36.057 bis 36.963 |
+| MCP über die Standardeingabe | `/large` | 37.645 bis 40.130 | 0.229 bis 0.236 | 0.351 bis 0.462 | 37.389 bis 39.914 |
+
+### Der Playground in 0.1.24
+
+Drei Läufe der Phase `playground`, mit 15 Sitzungen.
+
+| Messung | Messwerte pro Lauf | Median | p95 | Höchster Wert |
+| --- | ---: | ---: | ---: | ---: |
+| Der Start einer Sitzung: `POST /.rusterpret/playground/session` bis zu seiner Antwort | 15 | 8.217 bis 8.752 | 8.934 bis 9.221 | 9.016 bis 9.825 |
+| Die erste Vorschau einer Sitzung, die ihre Seite vorbereitet | 15 | 73.202 bis 73.706 | 75.519 bis 81.256 | 76.858 bis 91.931 |
+| Eine unveränderte Vorschau | 2000 | 0.411 bis 0.510 | 0.484 bis 0.527 | 0.939 bis 1.077 |
+| Ein Speichern über die Schnittstelle, bis die Vorschau es zeigt | 200 | 23.811 bis 25.771 | 26.663 bis 32.535 | 35.236 bis 36.987 |
+| Ein Zurücksetzen: Die Sitzung endet, und eine neue startet | 15 | 10.590 bis 11.265 | 11.335 bis 11.821 | 11.577 bis 16.007 |
+| Die erste Vorschau nach einem Zurücksetzen | 15 | 71.781 bis 74.179 | 79.472 bis 87.807 | 84.153 bis 89.834 |
+| Dieselbe Seite von `serve`: ein unverändertes `GET` | 2000 | 0.362 bis 0.382 | 0.448 bis 0.534 | 0.923 bis 1.088 |
+| Dieselbe Seite von `serve`: ein Speichern auf der Platte und das `GET` | 200 | 23.471 bis 23.605 | 26.340 bis 27.828 | 34.660 bis 36.387 |
+
+| Residenter Speicher | Messwerte pro Lauf | Median |
+| --- | ---: | ---: |
+| Der Server einer Sitzung nach ihrer ersten Vorschau | 15 | 32.8 MiB |
+| Der Analyseprozess einer Sitzung nach ihrer ersten Vorschau | 15 | 97.2 MiB |
+| Beide Prozesse einer Sitzung nach ihrer ersten Vorschau | 15 | 129.9 bis 130.0 MiB |
+| Beide Prozesse einer Sitzung nach 200 Speichervorgängen | 1 | 144.2 bis 145.3 MiB |
+| Der Playground selbst mit 15 Sitzungen | 1 | 29.5 MiB |
+
+### Ein Projekt mit einer Bibliothek von crates.io in 0.1.24
+
+Das Projekt des ersten Crates, `strsim` 0.11.1 aus einer Verzeichnisquelle: die Phase `crates` des
+Durchgangs, mit 0.1.24 allein und ohne die Schnittstelle. Dieselbe Tabelle von 0.1.23 wurde in deren
+eigenem Durchgang gemessen und steht in deren Abschnitt; im Wechsel liefen die beiden nicht.
+
+| Messung | Messwerte pro Lauf | Median | p95 | Höchster Wert |
+| --- | ---: | ---: | ---: | ---: |
+| Der erste Start auf dem Projekt, bis die Adresse ausgegeben wird | 1 | 373.10 bis 407.51 | 373.10 bis 407.51 | 373.10 bis 407.51 |
+| Davon die Vorbereitung der Abhängigkeiten, laut Log | 1 | 363.00 bis 398.00 | 363.00 bis 398.00 | 363.00 bis 398.00 |
+| Die späteren Starts auf demselben Projekt | 4 | 117.86 bis 128.58 | 125.05 bis 128.71 | 125.05 bis 128.71 |
+| Davon die Vorbereitung der Abhängigkeiten, laut Log | 4 | 108.00 bis 112.00 | 110.00 bis 113.00 | 110.00 bis 113.00 |
+| Eine unveränderte Anfrage | 2000 | 0.40 bis 0.46 | 0.57 bis 0.60 | 39.10 bis 40.19 |
+| Speichern und `GET`, die erste Anfrage nach einer Änderung der Seite | 200 | 7.46 bis 7.65 | 8.34 bis 10.16 | 11.77 bis 38.61 |
+| Speichern und `GET`, die erste Anfrage nach einer Änderung von `Cargo.toml` | 20 | 115.34 bis 117.09 | 121.67 bis 131.93 | 124.60 bis 157.60 |
+
+### Eine frische Installation unter Linux in 0.1.24
+
+Eine frische Installation des Checkouts auf `d25421b`, drei Läufe: rustup, die Toolchain, `cargo
+install`, der erste Start und dann die Anfragen zweier Seiten.
+
+| Schritt | Lauf 1 | Lauf 2 | Lauf 3 |
+| --- | ---: | ---: | ---: |
+| rustup, heruntergeladen und eingerichtet | 0.6 s | 0.6 s | 0.7 s |
+| Die Toolchain, heruntergeladen und installiert | 23.4 s | 18.4 s | 23.8 s |
+| Größe der Toolchain | 1,527,084,112 Bytes | 1,527,084,112 Bytes | 1,527,084,112 Bytes |
+| `cargo install` | 14.3 s | 14.2 s | 14.2 s |
+| Größe des installierten Befehls | 2,596,632 Bytes | 2,596,536 Bytes | 2,596,584 Bytes |
+| Erster Start mit leerem Cache-Ordner, bis die Adresse ausgegeben wird | 18.55 s | 14.84 s | 18.34 s |
+| Davon die Vorbereitung der Standardbibliothek | 18.53 s | 14.83 s | 18.33 s |
+| Größe des Cache-Ordners danach | 105,976,707 Bytes | 105,976,770 Bytes | 105,976,871 Bytes |
+| Erste Anfrage nach dem ersten Start, `/calculator` | 113.22 ms | 124.06 ms | 125.68 ms |
+
+| Messung | Messwerte pro Lauf | `/calculator` Median | `/calculator` p95 | `/vorgaenge` Median | `/vorgaenge` p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Erste Anfrage nach einem Start des Servers | 15 | 31.19 bis 31.87 | 32.75 bis 40.54 | 50.11 bis 52.09 | 52.00 bis 56.88 |
+| Unveränderte Anfrage der vorbereiteten Seite | 2000 | 0.289 bis 0.294 | 0.357 bis 0.360 | 0.449 bis 0.504 | 0.506 bis 0.641 |
+| Erste Anfrage nach einer Änderung, ab dem Ende des Speicherns | 200 | 6.042 bis 6.154 | 7.038 bis 7.698 | 22.502 bis 22.710 | 23.299 bis 24.002 |
+| Das Speichern selbst | 200 | 0.076 bis 0.078 | 5.201 bis 15.590 | 0.077 bis 0.081 | 0.157 bis 0.246 |
+| Von vor dem Speichern bis zur Antwort | 200 | 6.168 bis 6.256 | 11.935 bis 22.185 | 22.623 bis 22.827 | 23.405 bis 24.278 |
+
+| Messung | Messwerte pro Lauf | Median | p95 |
+| --- | ---: | ---: | ---: |
+| Start des Servers mit der vorbereiteten Bibliothek, bis die Adresse ausgegeben wird | 30 | 5 bis 6 ms | 8 bis 9 ms |
+| Residenter Speicher des Servers nach dem Lauf | 1 | 93.2 bis 93.3 MiB |  |
+| Residenter Speicher seiner Analyseprozesse nach dem Lauf | 1 | 160.6 bis 162.4 MiB |  |
+
+### Speicher mit 24 Seiten in 0.1.24
+
+Ein Ordner mit 24 Seiten, jede einmal angefragt und zweimal geändert, ein Lauf je Version.
+
+| Gemessen nach | 0.1.23, Server | 0.1.24, Server | 0.1.23, Analyseprozess | 0.1.24, Analyseprozess |
+| --- | ---: | ---: | ---: | ---: |
+| der ersten Seite | 7.1 MiB | 7.1 MiB | 27.1 MiB | 27.0 MiB |
+| der ersten Vorbereitung aller 24 Seiten | 76.4 MiB | 76.4 MiB | 123.4 MiB | 126.2 MiB |
+| der ersten Änderung jeder Seite | 82.5 MiB | 82.5 MiB | 133.8 MiB | 132.7 MiB |
+| der zweiten Änderung jeder Seite | 82.8 MiB | 82.7 MiB | 138.2 MiB | 135.4 MiB |
+
+### Ein Crate, das hinter der Schnittstelle neu kompiliert wird, in 0.1.24
+
+Eine Seite, die ein Crate von 1,311 Zeilen nutzt, die Quelle von `strsim` 0.11.1 mit einer Funktion
+mehr, das von einem Crate von drei Zeilen abhängt, das `option_env!("HOME")` fragt, beide in einer
+Verzeichnisquelle unterhalb des Cargo-Home, mit `research/2026-12-20-0.1.24/cascade.sh`: acht Starts
+des Servers mit der Schnittstelle und danach acht ohne sie, jeder mit der vorbereiteten
+Standardbibliothek, zuerst mit 0.1.23 wie installiert und dann mit 0.1.24. Die Zeit ist die, die der
+Server für die Vorbereitung der Abhängigkeiten ausgibt, in Millisekunden. Der erste Start eines
+Programms kompiliert die beiden Crates. Danach kompiliert 0.1.24 mit der Schnittstelle beide bei
+jedem Start neu: Der Compiler eines Crates bekommt `HOME` nicht mehr, cargo hat es und hält das
+Crate für veraltet, und das Crate darüber mit ihm. Ohne die Schnittstelle, und mit 0.1.23 in beiden
+Modi, wird nichts neu kompiliert. 0.1.23 hat einen Ordner von cargo für beide Modi, sodass sein
+erster Start ohne die Schnittstelle nichts kompiliert; 0.1.24 hat einen je Modus und kompiliert die
+Crates dort noch einmal. Ein Durchgang, nachdem der Durchgang von `measure.py` geendet hatte;
+`cascade.txt` und `cascade-0.1.23.txt` enthalten jeden Start.
+
+| Programm | Modus | Erster Start | Die sieben Starts danach |
+| --- | --- | ---: | ---: |
+| 0.1.23 | mit der Schnittstelle | 268 | 99 bis 103 |
+| 0.1.23 | ohne die Schnittstelle, nach den Starts mit ihr | 101 | 100 bis 103 |
+| 0.1.24 | mit der Schnittstelle | 267 | 197 bis 213 |
+| 0.1.24 | ohne die Schnittstelle, nach den Starts mit ihr | 279 | 100 bis 108 |
+
 ## 0.1.23
 
 Gemessen am 2026-12-19 auf der unter 0.0.3 beschriebenen Linux-Maschine, mit derselben Toolchain wie

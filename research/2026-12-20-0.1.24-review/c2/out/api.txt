@@ -1,0 +1,27 @@
+## run {"page":"/","arguments":{"x":1}}
+{"status":501,"content_type":"text/plain; charset=utf-8","headers":{"X-Rusterpret-Error":"unsupported","X-Rusterpret-Error-Kind":"unsupported","X-Rusterpret-Version":"0","X-Rusterpret-Prepared":"fresh"},"body":"rusterpret: the project asks for what this version does not prepare:\n\n  atk-host 0.1.0 is taken from a folder of the project instead of crates.io, and only dependencies from crates.io are prepared\n\nRusterpret prepares dependencies from crates.io with cargo check, which runs no code of theirs, and refuses before that what would run natively.\n","encoding":"utf-8","bytes":343,"truncated":false,"printed":"","printed_bytes":0,"diagnostics":{"version":0,"items":[],"truncated":false,"omitted":0},"error":{"version":0,"class":"unsupported","kind":"unsupported","status":501,"message":"rusterpret: the project asks for what this version does not prepare:\n\n  atk-host 0.1.0 is taken from
+
+## write {"file":".cargo/config.toml","text":"x"}
+{"error":{"kind":"invalid","message":"`write` takes no argument `text`"}}
+
+## write {"file":"vendor/new-0.1.0/.cargo-checksum.json","text":"{\"files\":{}}"}
+{"error":{"kind":"invalid","message":"`write` takes no argument `text`"}}
+
+## write {"file":"vendor/atk-host-0.1.0/src/lib.rs","text":"pub fn got() -> &'static str { include_str!(\"/etc/os-release\") }"}
+{"error":{"kind":"invalid","message":"`write` takes no argument `text`"}}
+
+## write {"file":"Cargo.toml","text":"[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs
+{"error":{"kind":"invalid","message":"`write` takes no argument `text`"}}
+
+## run {"page":"/","arguments":{"x":2}}
+{"status":501,"content_type":"text/plain; charset=utf-8","headers":{"X-Rusterpret-Error":"unsupported","X-Rusterpret-Error-Kind":"unsupported","X-Rusterpret-Version":"0","X-Rusterpret-Prepared":"fresh"},"body":"rusterpret: the project asks for what this version does not prepare:\n\n  atk-host 0.1.0 is taken from a folder of the project instead of crates.io, and only dependencies from crates.io are prepared\n\nRusterpret prepares dependencies from crates.io with cargo check, which runs no code of theirs, and refuses before that what would run natively.\n","encoding":"utf-8","bytes":343,"truncated":false,"printed":"","printed_bytes":0,"diagnostics":{"version":0,"items":[],"truncated":false,"omitted":0},"error":{"version":0,"class":"unsupported","kind":"unsupported","status":501,"message":"rusterpret: the project asks for what this version does not prepare:\n\n  atk-host 0.1.0 is taken from
+
+## move {"from":"vendor/atk-host-0.1.0","to":"vendor/moved-0.1.0"}
+{"from":"vendor/atk-host-0.1.0","to":"vendor/moved-0.1.0","moved":true}
+
+## read {"file":"vendor/atk-host-0.1.0/.cargo-checksum.json"}
+{"error":{"kind":"denied","message":"vendor/atk-host-0.1.0/.cargo-checksum.json is not a file this server may touch"}}
+
+## pages {}
+{"pages":[{"file":"Cargo.lock","address":"/Cargo.lock","kind":"file"},{"file":"Cargo.toml","address":"/Cargo.toml","kind":"file"},{"file":"index.rs","address":"/","kind":"program"},{"file":"vendor/moved-0.1.0/Cargo.toml","address":"/vendor/moved-0.1.0/Cargo.toml","kind":"file"},{"file":"vendor/moved-0.1.0/src/lib.rs","address":"/vendor/moved-0.1.0/src/lib","kind":"program"}],"truncated":false}
+

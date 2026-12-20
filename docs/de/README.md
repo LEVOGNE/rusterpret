@@ -113,13 +113,13 @@ da ist:
 
 ```console
 $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools --component rust-src
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.23
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.24
 ```
 
-`rusterpret --version` oder `-V` gibt die installierte Version aus, etwa `rusterpret 0.1.23`; bis
+`rusterpret --version` oder `-V` gibt die installierte Version aus, etwa `rusterpret 0.1.24`; bis
 0.1.17 gab es stattdessen die Aufrufhilfe aus.
 
-Rusterpret 0.1.23 ist unter Linux auf x86_64 getestet. Seine Tests laufen auch mit der
+Rusterpret 0.1.24 ist unter Linux auf x86_64 getestet. Seine Tests laufen auch mit der
 Standardbibliothek von macOS auf Apple Silicon, unter Linux interpretiert. Auf einem MacBook mit
 Apple M5 Max und macOS 27.0.1 hat der Agent „Rusterpret Debugger“ 0.1.7 mit dem Installer dieses
 README installiert, genommen vom Tag `v0.1.7`, die erste Seite und ihre Änderung ausgeliefert und
@@ -190,8 +190,15 @@ gaben über MCP die Art, die Meldung und den Ort von nativem Rust, der Abbruch m
 Aufrufs, den natives Rust nicht ausgibt. Von den 372 Tests des Tags, dort ohne genanntes Ziel
 ausgeführt, bestanden 290 vollständig, 2 bestanden ohne den Teil, der `/proc` oder die
 Speicherspitze liest, 8 meldeten ok, ohne gelaufen zu sein, weil `mkfifo` ersetzt war, keiner
-scheiterte, 25 wurden ignoriert und 47 nach den Regeln der Prüfmaschine ausgelassen. 0.0.1 wurde
-unter macOS auf Apple Silicon getestet. Windows wird noch nicht unterstützt.
+scheiterte, 25 wurden ignoriert und 47 nach den Regeln der Prüfmaschine ausgelassen. Vor seiner
+Veröffentlichung lief dort der Code von 0.1.24: Hinter der Schnittstelle wurde ein Crate von einem
+Compiler mit geleerter Umgebung kompiliert und antwortete wie nativ, und ein Panic innerhalb eines
+Crates nannte `<cargo-home>/vendor/…` in der Antwort, in den Daten und im Log, mit dem Cargo-Home
+in zwei Schreibweisen. Von seinen 381 Tests bestanden 290 vollständig, 1 bestand ohne die
+Speicherspitze, 8 meldeten ok, ohne gelaufen zu sein, weil `mkfifo` ersetzt war, keiner scheiterte,
+25 wurden ignoriert und 57 nach den Regeln der Prüfmaschine ausgelassen, darunter acht der zehn
+neuen Tests der Orte. 0.0.1 wurde unter macOS auf Apple Silicon getestet. Windows wird noch nicht
+unterstützt.
 
 ## Deine erste Seite
 
@@ -207,7 +214,7 @@ Starte Rusterpret damit:
 
 ```console
 $ rusterpret serve hello.rs
-rusterpret 0.1.23 serving hello.rs
+rusterpret 0.1.24 serving hello.rs
 http://127.0.0.1:8787/
 ```
 
@@ -647,7 +654,7 @@ $ cd research/2026-12-04-first-crate/project
 $ rusterpret serve
 rusterpret: preparing the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project with cargo ...
 prepared the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project in 336 ms (ready: strsim 0.11.1)
-rusterpret 0.1.23 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
+rusterpret 0.1.24 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
 http://127.0.0.1:8787/
 $ curl http://127.0.0.1:8787/
 1
@@ -874,7 +881,7 @@ Typprüfung und den echten Borrow-Checker durchlaufen hat. Und der Weg von einer
 Ergebnis schrumpft auf einmal Speichern und einmal Neuladen. Ein Besucher braucht nichts als einen
 Browser.
 
-Das ist Version 0.1.23. 0.0.1 war der erste vollständige Weg von einer echten `.rs`-Datei zu einer
+Das ist Version 0.1.24. 0.0.1 war der erste vollständige Weg von einer echten `.rs`-Datei zu einer
 Antwort im Browser, für einen bewusst winzigen Teil der Sprache. 0.0.2 machte diesen Weg korrekt und
 verlässlich. 0.0.3 führte zum ersten Mal gewöhnliches Rust aus: deine eigenen Datentypen, Module und
 die Standardbibliothek. 0.1.0 war die erste Version mit einem belegten Meilenstein: Ihre Arithmetik
@@ -927,12 +934,12 @@ Symbolnamen oder eine native Bibliothek, die die Toolchain nicht nennt. Es ist w
 Entwicklungswerkzeug für eine einzelne Maschine, und die Liste dessen, was es noch nicht ausführen
 kann, steht weiter unten.
 
-## Was 0.1.23 ausführen kann
+## Was 0.1.24 ausführen kann
 
-Rusterpret 0.1.23 interpretiert gewöhnliches Rust. Eine Seite ist eine `.rs`-Datei mit den Modulen,
+Rusterpret 0.1.24 interpretiert gewöhnliches Rust. Eine Seite ist eine `.rs`-Datei mit den Modulen,
 die sie deklariert.
 
-| Bereich | In 0.1.23 unterstützt |
+| Bereich | In 0.1.24 unterstützt |
 | --- | --- |
 | Typen | alle Ganzzahltypen, `f32`, `f64`, `bool`, `char`, Tupel, Arrays, Slices, `&str`, Referenzen, rohe Zeiger, Funktionszeiger aus Funktionen und aus Closures |
 | Eigene Typen | Structs, Enums mit Daten, Unions, `impl`-Blöcke, Traits mit Standardmethoden, assoziierte Typen und Konstanten, Generics, Trait-Objekte (`dyn`), Operatorüberladung, `Drop` |
@@ -1198,14 +1205,15 @@ sagen es. Die Art folgt dem Weg, den die Standardbibliothek genommen hat, nicht 
 Quelltext: `map[key]` mit einem fehlenden Schlüssel ist `expect_none`, weil die Bibliothek dort
 `expect` aufruft. Solange die Schnittstelle eingeschaltet ist, nennen der Body eines
 Laufzeitfehlers, `printed` und das Log eine Datei außerhalb des bedienten Ordners mit denselben
-Platzhaltern, seit 0.1.23; davor nannten sie den ganzen Pfad eines Crates im Cargo-Home. Die
-Ersetzung trifft den Pfad, wo er in diesen Texten so steht, wie cargo und der Compiler ihn
-schreiben. Sie hält den Pfad nicht von einem Programm fern: Eine Seite hinter der Schnittstelle kann
-ihn weiterhin lesen, als Ort eines Panics, den sie gefangen hat, oder als `file!()` eines Crates,
-und ihn in dem Wert, den sie zurückgibt, oder in anderer Form ausgeben. Das ist offen. Eine
-Operation, die selbst abgelehnt wird, etwa `read` für einen Pfad außerhalb des Ordners, antwortet
-wie bisher mit einem eigenen HTTP-Status und einem Objekt `error` aus `kind` und `message`: Das ist
-die Antwort der Operation und kein Glied eines Ergebnisses.
+Platzhaltern, seit 0.1.23; davor nannten sie den ganzen Pfad eines Crates im Cargo-Home. Seit
+0.1.24 hält das Programm selbst den Platzhalter: Der Ort eines Panics, den eine Seite gefangen hat,
+`file!()` eines Crates und der Ordner seines Manifests sind schon als Werte `<cargo-home>/…`,
+`<toolchain>/…` oder `<outside>/…`, in welcher Form eine Seite sie auch ausgibt, und der Text einer
+Diagnose des Compilers nennt sie ebenso; siehe
+[Was eine Seite lesen kann, solange die Schnittstelle eingeschaltet ist](#was-eine-seite-lesen-kann-solange-die-schnittstelle-eingeschaltet-ist).
+Eine Operation, die selbst abgelehnt wird, etwa `read` für einen Pfad außerhalb des Ordners,
+antwortet wie bisher mit einem eigenen HTTP-Status und einem Objekt `error` aus `kind` und
+`message`: Das ist die Antwort der Operation und kein Glied eines Ergebnisses.
 
 Die Anweisungen des MCP-Servers, der Prompt `new-page` und die Beschreibungen von `describe` und
 `run` sagen, welche Typen die Parameter von `pub fn run` und `pub fn post` haben dürfen, mit den
@@ -1328,7 +1336,7 @@ Die API ist aus, bis du sie einschaltest:
 
 ```console
 $ RUSTERPRET_TOKEN=my-secret rusterpret serve ./site --api
-rusterpret 0.1.23 serving /home/you/site
+rusterpret 0.1.24 serving /home/you/site
 http://127.0.0.1:8787/
 api http://127.0.0.1:8787/.rusterpret/api and mcp http://127.0.0.1:8787/.rusterpret/mcp, token from RUSTERPRET_TOKEN
 ```
@@ -1434,6 +1442,47 @@ Schnittstelle eingeschaltet ist, mit `--api` oder mit `rusterpret mcp`, gilt des
   in cargo, und seine Antwort verriete einem Programm, ob eine Datei wie `.env` da ist. Schreib
   `members = ["crates/[a-z]*"]`, das mit und ohne die Schnittstelle läuft, oder nenne die Mitglieder
   einzeln; siehe [Eigene Bibliotheken](#eigene-bibliotheken).
+- Seit 0.1.24 erfährt ein Programm aus seinen eigenen Werten keinen Ort außerhalb des
+  ausgelieferten Ordners. Der Ort eines Panics innerhalb der Standardbibliothek ist
+  `<toolchain>/lib/rustlib/src/rust/library/…`, und ein Crate wird so kompiliert, dass `file!()`,
+  jeder Ort eines Panics darin und `env!("CARGO_MANIFEST_DIR")` mit `<cargo-home>/` beginnen, für
+  ein Crate unterhalb des Cargo-Home, und für ein Crate einer Quelle anderswo `<outside>/` und der
+  Name seines Ordners sind. Die Antwort sind dieselben Bytes, wo auch immer das Cargo-Home liegt.
+  Der Text einer Diagnose nennt diese Orte mit denselben Platzhaltern, mit den Zeilen Quelltext, die
+  er schon zitierte; in 0.1.16 bis 0.1.23 enthielt dieser Text den Pfad der Toolchain und des
+  Cargo-Home, während die Daten daneben die Platzhalter enthielten.
+- Seit 0.1.24 finden `option_env!` und `env!` im Code eines Crates keine der Variablen des Servers:
+  Von der Umgebung bekommt der Compiler eines Crates `CARGO_PKG_…`, `CARGO_CRATE_NAME`,
+  `CARGO_PRIMARY_PACKAGE` und die beiden Pfade seines Manifests als Platzhalter. Bis 0.1.23 las ein
+  Crate `PATH`, `HOME`, `TMPDIR` und die Pfade, die cargo und Rusterpret setzen, mit
+  `option_env!`. Der Preis: Ein Crate, das eine Datei über
+  `concat!(env!("CARGO_MANIFEST_DIR"), "/…")` einbindet, kompiliert nicht, solange die
+  Schnittstelle eingeschaltet ist, und die Seite antwortet mit 500; ohne die Schnittstelle läuft es
+  wie mit `cargo run`.
+- **Einem Crate wird vertraut.** Abgeschlossen ist, solange die Schnittstelle eingeschaltet ist, die
+  Seite mit den lokalen Bibliotheken des Projekts. Ein Crate aus deinem Cargo-Home oder aus einer
+  Quelle, die du konfiguriert hast, wird vom echten Compiler mit deinen Rechten kompiliert, und
+  während es kompiliert wird, kann es jede Datei einbinden, die du lesen kannst, über einen
+  absoluten Pfad oder mit `..`: eine Datei mit Zugangsdaten im Cargo-Home, und über `/proc` auch die
+  Befehlszeile des Compilers und die Umgebung des Servers, mit ihren Geheimnissen und dem Token der
+  Schnittstelle; die Nummer des Serverprozesses liegt bereit, weil der Text eines Panics, den
+  niemand fängt, sie nennt, wie nativ. Was es einbindet, ist ein Wert des Programms und erreicht
+  jeden, der die Seite abfragt. Ein Programm hinter der Schnittstelle kann auf keinem bekannten Weg
+  ein Crate in deine Quelle bringen; aber die Schnittstelle einem Programm zu geben, dem du nicht
+  vertraust, heißt, jedem Crate in dieser Quelle zu vertrauen.
+- **Der Pfad des ausgelieferten Ordners ist nicht verborgen.** Ein Programm hinter der Schnittstelle
+  weiß, wo der Ordner liegt: `env!("CARGO_MANIFEST_DIR")` der Seite, `std::env::current_dir()`,
+  `std::fs::canonicalize` und `std::path::absolute` geben seinen absoluten Pfad, und ebenso eine
+  Meldung über das Projekt.
+- **Ein geratener Pfad lässt sich bestätigen.** Der Compiler darf die Ordner der Crates, die ein
+  Projekt nutzt, und die Quellen der Standardbibliothek lesen, auch über ihren echten Pfad. Eine
+  Seite, die dort eine Datei über einen absoluten Pfad einbindet, den sie geraten hat, kompiliert
+  also, wenn die Vermutung stimmt, und nicht, wenn sie falsch ist, und ein Programm kann auf diese
+  Weise Teile eines Pfads ausprobieren, etwa den Namen eines Nutzers. Es erreicht keinen Inhalt
+  außerhalb dieser Ordner. Auch die Ersetzung selbst bestätigt eine Vermutung: Eine Seite, die einen
+  geratenen Pfad des Cargo-Home, der Toolchain oder des Cache-Ordners ausgibt, bekommt den
+  Platzhalter zurück, wo die Vermutung stimmte, und ihren eigenen Text, wo sie falsch war, viele
+  Vermutungen in einer Anfrage. Das ist offen.
 
 Ohne die Schnittstelle ändert sich nichts: `rusterpret serve` kompiliert, was du geschrieben hast, mit
 den Dateien und der Umgebung, die du ihm gegeben hast, und eine laufende Seite erreicht jede Datei
@@ -1450,7 +1499,7 @@ wie bei `serve`.
 
 ```console
 $ rusterpret playground
-rusterpret 0.1.23 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
+rusterpret 0.1.24 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
 http://127.0.0.1:8787/
 previews at http://127.0.0.1:41873/.rusterpret/preview/
 isolation: none. Every session is a process of this user, so this is for development only
@@ -1502,7 +1551,7 @@ Die Sitzung und der Schlüssel einer Vorschau sind je 32 Hexadezimalziffern und 
 
 Lies das, bevor du einen Playground jemand anderem zeigst.
 
-In 0.1.23 **grenzt das Betriebssystem nichts ab**. Jede Sitzung ist ein Prozess des Benutzers, der
+In 0.1.24 **grenzt das Betriebssystem nichts ab**. Jede Sitzung ist ein Prozess des Benutzers, der
 den Playground gestartet hat, mit dessen Rechten. Was eine Seite in ihrer Sitzung hält, ist
 Rusterpret selbst, mit den Prüfungen
 [der Schnittstelle](#was-eine-seite-lesen-kann-solange-die-schnittstelle-eingeschaltet-ist): Eine
@@ -1527,7 +1576,7 @@ Eine zweite Grenze ist geschrieben und ist nie gelaufen. Mit `--machine`, `--ker
 Netzwerkgerät, mit einem schreibgeschützten Abbild der Laufzeit und mit ihrem Ordner im Speicher.
 Die Linux-Testmaschine kann keine virtuellen Maschinen starten, geprüft wurde deshalb nur der
 Start, gegen einen Stellvertreter für Firecracker. Ob die Maschine bootet, was sie kostet und ob
-sie hält, ist offen, siehe [Bekannte Grenzen](#bekannte-grenzen-von-0113).
+sie hält, ist offen, siehe [Bekannte Grenzen](#bekannte-grenzen-von-0124).
 
 ## Kommandozeile
 
@@ -1605,7 +1654,7 @@ zusätzlichen Komponenten. Der Installer kümmert sich darum. Die Einzelheiten:
 | Speicherplatz | 1.0 GB für die Toolchain unter macOS, 1.5 GB unter Linux, und 100 MB für die vorbereitete Standardbibliothek |
 | Cache-Ordner | `~/.cache/rusterpret` unter Linux, `~/Library/Caches/rusterpret` unter macOS oder der in `RUSTERPRET_CACHE` genannte Ordner |
 | Linker | der Linker des Systems: unter macOS aus den Command Line Tools von Xcode (`xcode-select --install`), unter Linux ein C-Compiler `cc` (unter Debian und Ubuntu aus `build-essential`) |
-| Getestete Plattform | 0.0.2 bis 0.1.23: Ubuntu 26.04 auf x86_64 (`x86_64-unknown-linux-gnu`). Seit 0.1.7 laufen die Tests dort auch mit der Standardbibliothek von `aarch64-apple-darwin`, unter Linux interpretiert. 0.1.7 bis 0.1.11, der Code von 0.1.12 und von 0.1.13 vor ihrer Veröffentlichung und der Abschnitt für Assistenten von 0.1.14 vor seiner Zusammenführung mit dem Playground: von Hand geprüft unter macOS 27.0.1 auf Apple M5 Max (`aarch64-apple-darwin`). 0.0.1: macOS 27 auf Apple Silicon |
+| Getestete Plattform | 0.0.2 bis 0.1.24: Ubuntu 26.04 auf x86_64 (`x86_64-unknown-linux-gnu`). Seit 0.1.7 laufen die Tests dort auch mit der Standardbibliothek von `aarch64-apple-darwin`, unter Linux interpretiert. 0.1.7 bis 0.1.11, der Code von 0.1.12 und von 0.1.13 vor ihrer Veröffentlichung und der Abschnitt für Assistenten von 0.1.14 vor seiner Zusammenführung mit dem Playground: von Hand geprüft unter macOS 27.0.1 auf Apple M5 Max (`aarch64-apple-darwin`). 0.0.1: macOS 27 auf Apple Silicon |
 
 Das gebaute Programm findet die Compiler-Bibliotheken dieser Toolchain über einen rpath, den `build.rs`
 setzt. Die Toolchain muss deshalb installiert bleiben. Deine normale Rust-Toolchain wird nicht
@@ -1626,7 +1675,7 @@ was gebraucht wird. `cargo install --path .` installiert den Befehl `rusterpret`
 
 ## Was tatsächlich ausgeführt wurde
 
-Jeder Befehl in dieser Tabelle wurde auf der Linux-Testmaschine mit dem endgültigen Code von 0.1.23
+Jeder Befehl in dieser Tabelle wurde auf der Linux-Testmaschine mit dem endgültigen Code von 0.1.24
 ausgeführt, bevor die Version veröffentlicht wurde. Diese Maschine hält den Port 8787 für andere
 Arbeit frei, deshalb liefen jedes `serve` und jedes `mcp` mit einem Port dort mit einem anderen
 Port, und jedes `curl` fragte diesen Port ab:
@@ -1634,7 +1683,7 @@ Port, und jedes `curl` fragte diesen Port ab:
 | Befehl | Ergebnis |
 | --- | --- |
 | `rustup toolchain install` im Checkout | installiert `nightly-2026-11-14` mit den Komponenten aus `rust-toolchain.toml` |
-| `cargo build --release` | 11.59 s bei leerem Target-Verzeichnis bei einer Last von 0.9, gemessen für 0.1.17 und seitdem nicht erneut; Binärdatei von 2,528,600 Bytes mit dem endgültigen Code von 0.1.23 |
+| `cargo build --release` | 11.59 s bei leerem Target-Verzeichnis bei einer Last von 0.9, gemessen für 0.1.17 und seitdem nicht erneut; Binärdatei von 2,592,016 Bytes mit dem endgültigen Code von 0.1.24 |
 | `cargo run --release -- serve ./examples/calculator.rs` | Server läuft auf `127.0.0.1` und antwortet `16` |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | dasselbe, ohne cargo |
 | `cargo install --path . --root <directory>`, danach `rusterpret serve ./examples/calculator.rs` | der installierte Befehl läuft als Server auf `127.0.0.1` und antwortet `16` |
@@ -1661,7 +1710,7 @@ Port, und jedes `curl` fragte diesen Port ab:
 | eine Seite, die ihren Arbeitsordner wechselt, dort eine Datei liest und deren Änderungszeit setzt | `true`, der Inhalt der Datei und die Zeit, die sie gesetzt hat |
 | eine Seite, die `../outside.txt` liest | Status 501 und `which lies outside the served folder` |
 | ein Ordner mit `about.rs` und einer Datei `about`, danach `curl -i http://127.0.0.1:8787/about` | das Programm antwortet, mit `X-Rusterpret-Hidden: about` |
-| `rusterpret serve` in `research/2026-12-04-first-crate/project`, mit `strsim` im Cargo-Home, danach `curl http://127.0.0.1:8787/` | bereitet die Abhängigkeiten mit cargo in 503 ms vor, bevor er seine Adresse ausgibt, dann `1`, und `3`, nachdem `index-two.rs` über `index.rs` kopiert wurde, ohne Neustart; `cargo run` im selben Projekt gibt `1` und `3` aus |
+| `rusterpret serve` in `research/2026-12-04-first-crate/project`, mit `strsim` im Cargo-Home, danach `curl http://127.0.0.1:8787/` | bereitet die Abhängigkeiten mit cargo in 241 ms vor, bevor er seine Adresse ausgibt, dann `1`, und `3`, nachdem `index-two.rs` über `index.rs` kopiert wurde, ohne Neustart; `cargo run` im selben Projekt gibt `1` und `3` aus |
 | dasselbe Projekt mit `--api`, mit `RUSTERPRET_CACHE` auf seinen Ordner `cache/rusterpret` gesetzt, dann auf `.cache/rusterpret` | der erste endet mit Exit-Code 2 und nennt den Cache-Ordner im ausgelieferten Ordner; der zweite liefert `1`, und `read` einer Datei unter `.cache` antwortet mit 403 |
 | `rusterpret serve` in einer Kopie von `research/2026-12-05-local-library/project`, danach `curl http://127.0.0.1:8787/`, danach `self.start + 1` in `mylib/src/lib.rs` zu `self.start + 2` geändert | `1`, und `2` bei der nächsten Anfrage, mit unberührter Seite und ohne Neustart; `cargo run` im selben Projekt gibt `1` und `2` aus |
 | `RUSTERPRET_TOKEN=my-secret rusterpret serve <copy of examples/site> --api`, danach die vier `curl`-Zeilen des Abschnitts „Die HTTP-API“ | die dort gezeigten Antworten: die Beschreibung von `/double`, `42` für `x=21`, die neue Datei `triple.rs` und `42` von `/triple?x=14` |
@@ -1694,7 +1743,7 @@ Port, und jedes `curl` fragte diesen Port ab:
 | eine Sitzung in einer virtuellen Maschine (`--machine`, `--kernel`, `--image`) | nicht ausgeführt. Die Linux-Testmaschine hat keinen Zugriff auf `/dev/kvm`. Ein Test startet den Playground mit einem Stellvertreter für Firecracker und prüft den Plan der Maschine und den Weg zu ihrem Socket |
 | `cargo test` | 365 Tests bestanden, 7 ignoriert: der Benchmark, der Dauerlauf, die vier Tests des Kaltstarts und ein Helfer, den die Tests als eigenen Prozess starten |
 | `RUSTERPRET_TARGET=aarch64-apple-darwin cargo test`, was jeden Test mit der Standardbibliothek von macOS auf Apple Silicon ausführt, unter Linux interpretiert | jeder Test bestanden, außer zweien, die absichtlich ausgelassen werden: Einer vergleicht Vektorcode von x86_64, und einer vergleicht die Argumente einer lokalen Bibliothek mit `cargo check -v` für dieses Ziel, für das die Toolchain des Hosts keine Standardbibliothek hat |
-| `uv run --no-project measure.py <results> <program of 0.1.22> <port> benchmarks pause pages interface playground crates install`, was `cargo test --release --test acceptance benchmark -- --ignored --nocapture` sechsmal und eine frische Installation dreimal ausführt | die Messwerte in `BENCHMARKS.md` |
+| `uv run --no-project measure.py <results> <program of 0.1.23> <port> benchmarks pause pages interface playground crates install`, was `cargo test --release --test acceptance benchmark -- --ignored --nocapture` sechsmal und eine frische Installation dreimal ausführt | die Messwerte in `BENCHMARKS.md` |
 | `RUSTERPRET_REFERENCE=<folder with the TypeScript SDK for MCP> uv run --no-project testctl.py full` | Formatierung, Lint, das Fuzz-Paket, Tests, die Prüfung mit dem Referenzclient, vertiefter Zufallslauf, drei Minuten Fuzzing für jedes der vier Ziele, der Kaltstart und Paket bestanden |
 
 Der einzeilige Installer und die Installation von crates.io lassen sich erst ausführen, wenn eine
@@ -1731,8 +1780,22 @@ Dieses README, das Changelog und die Benchmarks werden in sechs Sprachen gepfleg
 Spanisch, Französisch, Türkisch und Arabisch. Die Meldungen des Programms selbst und die Diagnosen des
 Compilers sind englisch.
 
-## Bekannte Grenzen von 0.1.23
+## Bekannte Grenzen von 0.1.24
 
+- Solange die Schnittstelle eingeschaltet ist, sind die Seite und die lokalen Bibliotheken
+  abgeschlossen, ein Crate nicht: Der echte Compiler kompiliert es mit deinen Rechten, und es kann
+  jede Datei einbinden, die du lesen kannst, über `/proc` auch die Umgebung des Servers.
+- Solange die Schnittstelle eingeschaltet ist, kompiliert ein Crate nicht, das eine Datei über den
+  Pfad seines Manifests einbindet,
+  `include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/data.txt"))`, weil das Crate für diesen Pfad
+  einen Platzhalter bekommt. Ein Crate, das `option_env!` nach `HOME`, `PATH`, `TMPDIR` oder
+  `CARGO_HOME` fragt, wird dort bei jeder Vorbereitung der Abhängigkeiten neu kompiliert, und
+  ebenso jedes Crate, das davon abhängt. Eine
+  Toolchain oder ein Cargo-Home, das im ausgelieferten Ordner liegt, wurde mit der Schnittstelle
+  nicht ausprobiert. Und ein Programm hinter der Schnittstelle kennt den Pfad des ausgelieferten
+  Ordners und kann einen geratenen Pfad eines Crates, das es nutzt, oder der Toolchain bestätigen,
+  siehe
+  [Was eine Seite lesen kann, solange die Schnittstelle eingeschaltet ist](#was-eine-seite-lesen-kann-solange-die-schnittstelle-eingeschaltet-ist).
 - Zwei Einstiegspunkte pro Seite, `run` für `GET` und `post` für ein Formular. Eine Seite wählt ihren
   Status und eine `Location`, aber keine anderen Header und keine Cookies. Ein Formular wird als
   `application/x-www-form-urlencoded` von höchstens 64 KiB gelesen, ohne Dateien.

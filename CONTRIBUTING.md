@@ -84,7 +84,7 @@ $ cargo test
 | `tests/programs/*.rs` | test programs, compiled natively and interpreted, most of them into the test program, seven as programs of their own. `arithmetic.rs` and `calls.rs` are the catalogues of arithmetic and of calls, `forms.rs` holds further forms of calls, `errors.rs` the 54 ways a page fails or ends |
 | `tests/review/` | the 170 Rust files a reviewer wrote for 0.1.3 (`pages/`), with the smallest program for each difference that was found (`found/`, `found2/`), and pages added later, 172 files in all, run natively and interpreted |
 | `tests/suite/numbers-arithmetic/` | the 70 Rust files of `tests/ui/numbers-arithmetic` of the compiler at the pinned commit, unchanged, run natively and interpreted |
-| `tests/crates/` | the sources the tests of dependencies use, as a directory source of cargo, so that they need no network: `strsim` 0.11.1 as published on crates.io, unchanged (MIT, its `LICENSE` beside it), and fourteen packages of the tests: `rusterpret-test-scribe` with a build script, the procedural macro `rusterpret-test-maker` and `rusterpret-test-user`, which calls it, each of which leaves a file when its code runs natively, `rusterpret-test-broken`, whose code does not compile, `rusterpret-test-optional`, whose feature `scribe` brings in `rusterpret-test-scribe`, `rusterpret-test-counter` with a counting `#[global_allocator]`, `rusterpret-test-shipped`, whose file a local library includes by its path, `rusterpret-test-starter`, which puts a function into `.init_array`, `rusterpret-test-assembled` and `rusterpret-test-naked`, which do the same with `global_asm!` and a naked function, `rusterpret-test-getpid`, which defines `getpid` under `#[no_mangle]`, `rusterpret-test-linked`, which names the six native libraries of `libc` on Linux, `rusterpret-test-faulty`, whose functions panic inside the crate, and `probe-gen`, the generic functions and the trait of the delta review of 2026-12-05. Every folder holds a package of its own, so none of it is in the published crate (`cargo package --list`) |
+| `tests/crates/` | the sources the tests of dependencies use, as a directory source of cargo, so that they need no network: `strsim` 0.11.1 as published on crates.io, unchanged (MIT, its `LICENSE` beside it), and sixteen packages of the tests: `rusterpret-test-scribe` with a build script, the procedural macro `rusterpret-test-maker` and `rusterpret-test-user`, which calls it, each of which leaves a file when its code runs natively, `rusterpret-test-broken`, whose code does not compile, `rusterpret-test-optional`, whose feature `scribe` brings in `rusterpret-test-scribe`, `rusterpret-test-counter` with a counting `#[global_allocator]`, `rusterpret-test-shipped`, whose file a local library includes by its path, `rusterpret-test-starter`, which puts a function into `.init_array`, `rusterpret-test-assembled` and `rusterpret-test-naked`, which do the same with `global_asm!` and a naked function, `rusterpret-test-getpid`, which defines `getpid` under `#[no_mangle]`, `rusterpret-test-linked`, which names the six native libraries of `libc` on Linux, `rusterpret-test-faulty`, whose functions panic inside the crate, `rusterpret-test-places`, which gives out every place and every variable a crate can read at compile time and holds a static of 2 MiB, `rusterpret-test-carried`, which includes a file by the path of its manifest, and `probe-gen`, the generic functions and the trait of the delta review of 2026-12-05. Every folder holds a package of its own, so none of it is in the published crate (`cargo package --list`) |
 | `tests/lab/` | the thirteen pages of the delta review of 2026-12-05, the template of their local library and the native program that calls all of them (`driver.rs`, not `main.rs`, so that cargo does not take the folder for a test of its own); the acceptance tests read them with `include_str!` |
 | `tests/reference/check.mjs` | drives the MCP server with the official TypeScript client over both transports. Run by the area `mcp-client` where that client is installed |
 | `tests/playground/page.mjs` | runs the script of the playground's page in Node against a stand-in for the document, which counts the entries of the history of the tab, and against a real playground it starts itself. Run by the area `playground-page` where Node is installed |
@@ -106,6 +106,8 @@ $ cargo test
 | `research/2026-12-05-0.1.17/` | the raw output of the measurement of 0.1.17 against 0.1.16 as installed in `measurement/`: the pass of `measure.py`, the phases `interface` and `crates` with both programs in turn in `side-by-side-22-50/`, with the script `side.py` that runs a phase of `measure.py` for several programs in turn, the phase `crates` beside a build without the call `cargo config get env` in `crates-without-env/` and with three programs in `crates-three-04-21/`, and the two further passes of the phase `install` in folders named by their start; in `registry/` the check of `server.json` against the schema and with the publisher of the MCP Registry, and the mutations of the entry and of the split of `--name=value`; in `readme/` the scripts that ran the commands of the table "What was actually run" and their output; in `full/` the reports of the two runs of `testctl.py full`: the first on the candidate `9e20259`, which failed in the area `foreign-target`, with what was corrected, the one on `30823ad`, which passed, and the one on `b5f6c3d` of 2026-12-15, after `main` was merged, which passed; in `publication/` the installation as a user after the publication, with its scripts and raw output |
 | `research/2026-12-17-0.1.21/` | the checks behind 0.1.21: `log-readers.txt` and `newer-state-window.txt` with the runs of the two tests that no longer depend on timing; in `matrix/` the script that lays 37 projects of several crates beside `cargo run`, its run with the installed 0.1.20 and the script that wrote the tests `tangle_*` from it; `mutations.txt` with the 15 mutations and the script that makes them; in `measurement/` the raw output of the measurement against 0.1.20 as installed, with `five.py`, which measures a project of five local libraries with two programs in turn; in `readme/` the scripts that ran the commands of the table "What was actually run" and their output; in `full/` the reports of `testctl.py full`; in `mac-0b3970f/` the extract of the run on a Mac before the publication and in `mac-v0.1.21/` the one of the check of the published version there; in `publication/` the installation as a user after the publication, with its scripts and raw output |
 | `research/2026-12-19-0.1.23/` | the checks behind 0.1.23: `errors.py`, which asks pages that fail with two programs in turn; `mutations.txt` with the 25 mutations and `mutate.py`, which makes them; `place.sh` and `place.txt`, the path of a crate in the answers of 0.1.15 to 0.1.22 as installed; in `regression/` the pass of the measurement that found 2.6 ms more for every preparation, and its cause; in `measurement/` the raw output of the measurement against 0.1.22 as installed, on `873a999`, with `tables.py` and `section.py`, which wrote the tables and the section of the benchmarks from it, and `pinned.sh`, which was written and not run; in `readme/` the scripts that ran the commands of the table "What was actually run" and their output; in `full/` the reports of `testctl.py full`; in `mac-a07c2e6/`, `mac-4fb184c/`, `mac-a916e90/` and `mac-0fd5a12/` extracts of the four runs on a Mac before the publication, in `mac-published/` an extract of the check of the published version there; `measurement/errors-quiet.tsv` is `errors.py` again on a quiet machine after the publication; in `publication/` the notes of the release and the installation as a user after the publication |
+| `research/2026-12-20-0.1.24/` | the checks behind 0.1.24: in `inventory/` the project of 60 cases that ask for a place or a variable in every way found, with a crate in the cargo home and a local library, `inventory.py`, which runs it natively, without the interface and behind it, and in `out/` its run with 0.1.23 as installed and with the candidate `15ce4ac`, with `report.txt`; `mutations.txt` with the 25 mutations and `mutate.py`, which makes them; `recompiled.sh` and `recompiled.txt`, a crate that asks for `HOME` compiled again at every start behind the interface, and the first start after a change of the mode; `text.sh` and `text.txt`, the text of a diagnostic behind the interface with 0.1.16, 0.1.20 and 0.1.23 as installed; `cascade.sh` with `cascade.txt` and `cascade-0.1.23.txt`, a crate of 1,311 lines above one that asks for `HOME`, at eight starts per mode; `registry.txt`, a crate of the real registry folder of the cargo home; `deep-run.txt`, the deep comparison before `full`; in `measurement/` the raw output of the measurement against 0.1.23 as installed, on `d25421b`, with `tables.py` and `section.py`, which wrote the tables and the section of the benchmarks from it, and the texts of that section in six languages; in `readme/` the scripts that ran the commands of the table "What was actually run" and their output; in `full/` the report of `testctl.py full`; in `mac-50f6ad9/` an extract of the run on a Mac before the publication; in `publication/` the notes of the release and the installation as a user after the publication |
+| `research/2026-12-20-0.1.24-review/` | the independent review of the candidate `50f6ad9` of 0.1.24 by another thread: its report, its cases with their output, and its eleven mutations |
 | `research/2026-12-17-0.1.22/` | the checks behind 0.1.22: in `matrix/` the script that lays projects with a workspace beside `cargo run`, its runs with the installed 0.1.21 and with one refusal switched off, and the script that wrote the tests `workspace_*` from it; `mutations.txt` with the mutations and the script that makes them; `members.py`, which measures a workspace of five members and one of 205 beside the same libraries as path dependencies, and its output; in `measurement/` the raw output of the measurement against 0.1.21 as installed; in `mac-8886800/` the extract of the run on a Mac before the publication and in `mac-v0.1.22/` the one of the check of the published version there; `heavy.py` and `heavy.txt`, a path dependency with a manifest of 18 MB whose feature changes, with 0.1.18 to 0.1.21 as installed and with the corrected code |
 | `research/2026-12-17-0.1.20/` | the checks behind 0.1.20: `mutations.txt` with the 17 mutations and their tests; `cargo-source.txt` with what was read in the source of cargo for the lists of variables; `environment-0.1.19.txt` and `cargo-limit-installed-0.1.19.txt` with runs of the installed 0.1.19; the three runs on cargo's `.rustc_info.json` (`rustc-info-*.txt`); in `full/` the reports of `testctl.py full`: on `41f3794` and on `cf2e7b1`, which failed, and on `4ba1b91` and on `d66810a`, which passed; `cold-start-limit-under-load.txt` with the rounds of the test of the limit under load, `log-read-before-it-arrived.txt` and `newer-state-under-foreign-load.txt` with the output of the two tests that failed once in `quick`; in `measurement/` the raw output of the measurement against 0.1.19 as installed, on `c094e85`, with its report and the two passes of both programs in turn; in `readme/` the scripts that ran the commands of the table "What was actually run" on `d66810a` and their output; in `mac-0.1.19/`, `mac-66ee3a1/`, `mac-a379021/` and `mac-0.1.20/` extracts of the runs of the agent "Rusterpret Debugger" on a Mac, without the files that name a home folder; in `publication/` the installation as a user after the publication, with its scripts and raw output |
 | `research/2026-12-16-0.1.18/` | the raw output of the measurement of 0.1.18 against 0.1.17 as installed in `measurement/`: the pass of `measure.py` on the commit `4f539ea` with its report, the phase `crates` with both programs in turn at 19:00 in `crates-quiet-19-00/` and with three programs under the build of another agent in `crates-three-19-05/`, and the copy of `side.py` with the threshold of the load at 2.0; in `readme/` the scripts that ran the commands of the table "What was actually run" on `058c277` and their output |
@@ -2120,6 +2122,52 @@ and a fixed case as well.
   is two names for one member through the code of the border, and no file system of the Linux
   machine takes two forms for one name, so no test here could turn red. It is left for a round
   with the checking agent on a Mac.
+- **0.1.24: behind the interface a program holds no place outside the served folder** (reviewer
+  and coordinator, 2026-12-19; built on 2026-12-19 and 2026-12-20). Three parts, all of them only
+  while the interface is on; without it no byte of an answer changed, which the inventory in
+  `research/2026-12-20-0.1.24/` holds against 0.1.23 as installed.
+  - **A: the analysis lowers a place with its placeholder.** `Lowering::located` asks
+    `Stock::veiled` for the file of a caller location and builds the constant with
+    `const_caller_location` when it lies below the toolchain or the cargo home; an absolute file
+    nobody knows becomes `<outside>`. The analysis process is told the served folder and the cargo
+    home when it starts. The standard library is prepared once for both modes and is not
+    remapped, so its places are replaced here.
+  - **B: cargo's calls of the compiler for a crate carry `--remap-path-prefix`.** The wrapper
+    (`Shim::veil`) maps every spelling of the cargo home to `<cargo-home>` and the folder of a
+    crate of a source elsewhere to `<outside>/<name of the folder>`, for every unit that is no
+    member. So `file!()`, constants and the places in the metadata of the crate hold the
+    placeholder. Cargo does not know of the arguments, so its folder for a project is one per
+    mode (`Crates::VEILED` in its name); a first start after a change of the mode compiles the
+    crates once more, and both folders stay. dep-info keeps the real paths, so the watching of
+    the sources is unchanged.
+  - **C: the compiler of a crate runs with an emptied environment.** It gets what
+    `Shim::SPOKEN` names, with `CARGO_MANIFEST_DIR` and `CARGO_MANIFEST_PATH` as placeholders, and
+    nothing else, not `PATH`, `HOME` or `TMPDIR`, which cargo itself keeps. Read in the source of
+    the compiler and tried: it needs none of them to write metadata on Linux. The price is in
+    the README: a crate that includes a file by the path of its manifest does not compile there.
+  - **The kept library functions are one file per mode** (`seed-<program>` and
+    `seed-<program>-<mark of the placeholders>`), the same for every cargo home, and the file
+    holds no path. The first form depended on the cargo home; with three files kept, the tests,
+    which use many homes at one cache, pushed each other's file out and ran 198 s instead of
+    119 s.
+  - **The loader of the analysis resolves a placeholder to the folder of a crate cargo shipped,**
+    `Snapshot::unveiled`: the compiler asks for the source of a crate by the name B gave it when
+    a diagnostic quotes it. Only the exact name of a shipped folder is resolved, the path is
+    straightened afterwards, and it passes the same gate as every other path (`shipped` or the
+    bound walk in the served folder). The cargo home comes with every job for that.
+  - **The text of a diagnostic goes through the replacement of 0.1.23** (`Workshop::analysed`,
+    coordinator, 2026-12-20). Since 0.1.16 the data of a diagnostic held placeholders and its
+    text the real path of the toolchain, on purpose, to keep the text of 0.1.15; a program could
+    read the path with a type error. Now the rule of 0.1.16 holds without the interface only.
+  - **Not closed, decided:** the path of the served folder itself, and the confirmation of a
+    guessed path (see [Open work](#open-work)).
+- **0.1.24 is this alone, 0.1.25 is the crates, speed and memory move to 0.1.26** (coordinator,
+  2026-12-20, by the owner's word of 2026-12-15 that no version waits). 0.1.24 closes ways that
+  are open in published versions, and that does not wait for a measurement of another subject.
+  The independent review of its candidate then found that a crate is compiled by the real
+  compiler, which reads any file (see [Open work](#open-work)); closing that is 0.1.25, a version
+  for security alone, directly after. What the plan of 2026-12-15 named 0.1.24 becomes 0.1.26,
+  and its 0.1.25 becomes 0.1.27.
 
 ## Release procedure
 
@@ -2164,6 +2212,18 @@ pipe that hides its failure (0.1.23: the push of the tag failed behind `tail`, a
 published a minute before the tag). A working branch never has the name of a tag: the branch
 `v0.1.23` made that push ambiguous, and `git checkout v0.1.23` ambiguous for a user. Working
 branches are named `dev-<version>`.
+
+Two rules of the work on a shared machine, each from a mistake:
+
+- **A turn does not end while a run of its own is in the background.** Whoever waits for the end
+  of a run waits inside the turn, with a loop on the number of the process or on the file of the
+  result. On 2026-12-19 a thread ended its turn with the words that the end of its `quick` would
+  wake it; nothing woke it, and the version stood still for 18 hours. It was the third time. And
+  before a turn ends, the state is committed and pushed, also when it is unfinished.
+- **A variable in a command that reads or writes recursively is written `${name:?}`,** or the
+  path is written out. During 0.1.23 a command `cd $R && grep -rL …` ran with `R` empty: `cd`
+  went to the home folder of the owner of the machine, and `grep` read it recursively. It was
+  stopped and nothing was changed.
 
 Product code that is written after the verdict of the independent review gets a delta round of the
 reviewer before the tag, or at least the coordinator's yes to the diff, which the coordinator has
@@ -2561,8 +2621,10 @@ not. The coordinator passed the list on; the wording of the table is the develop
 | 0.1.21 | several crates that depend on each other | |
 | 0.1.22 | workspaces | |
 | 0.1.23 | structured runtime errors for AI agents | high |
-| 0.1.24 | speed and memory | medium |
-| 0.1.25 | stabilisation, regressions and the comparison of the platforms | high |
+| 0.1.24 | behind the interface a program holds no place outside the served folder (set on 2026-12-19 and 2026-12-20, see the decisions) | |
+| 0.1.25 | behind the interface a crate is compiled inside Rusterpret, with a loader that reaches the folder of the crate and the sources of the toolchain alone (set on 2026-12-20, see the decisions) | |
+| 0.1.26 | speed and memory | medium |
+| 0.1.27 | stabilisation, regressions and the comparison of the platforms | high |
 
 What follows from it, decided by the coordinator on 2026-12-15:
 
@@ -2884,7 +2946,7 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
 
 ## Open work
 
-- **The versions 0.1.18 to 0.1.25** follow the
+- **The versions 0.1.18 to 0.1.27** follow the
   [plan of 2026-12-15](#plan-of-2026-12-15-compatibility-with-the-rust-ecosystem-0117-to-0125),
   one after the other.
 - **The order of 2026-12-05 is done.** The local library is in 0.1.17. The first external crate
@@ -3080,19 +3142,90 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
     had.
   - The calls of the compiler per member were checked through the answers (a profile for one member,
     lints for another, flags and `[env]` for all), not by reading the record of the calls in a test.
+- **Left open by 0.1.24:**
+  - **Before everything else, and 0.1.25 for itself: a crate is compiled by the real compiler,
+    which reads any file** (independent review of `50f6ad9`, coordinator, 2026-12-20; so since 0.1.15).
+    `Shim::run` becomes the compiler for a unit that is no member (`exec`), with the rights of
+    the user. Behind the interface a crate of the source includes `/proc/self/cmdline`,
+    `/proc/<server>/environ`, a file of the cargo home by `..`, and the page returns it. It needs
+    a crate in the source that someone wrote for it. The way to close it: the wrapper is
+    Rusterpret and holds the compiler, so behind the interface it compiles the crate in its own
+    process, as a local library is compiled, with a loader that reaches the folder of that crate,
+    the sources of the toolchain and the metadata of its dependencies. Decided for it
+    (coordinator, 2026-12-20): the wrapper starts its own program again with the emptied
+    environment and calls the compiler there with cargo's arguments and a loader bound to the
+    folder of the crate and the sources of the toolchain, without links that lead out and without
+    `/proc`; without the interface the real compiler stays. Before any code, an inventory of every
+    file the compiler reads beside the loader (`@file`, options of `-C` and `-Z` with a path,
+    `--remap-path-prefix`, `-L` and `--extern`, `--out-dir`, `-C incremental`, `--emit` with a
+    path, a target as JSON, the `RUSTC_…` variables, `include!` in a macro of a dependency)
+    against `Setting::standing`. The four cases of the reviewer (the command line, the environment
+    of the server, `credentials.toml`, `/etc/hostname`) become tests: behind the interface the
+    crate does not compile and no byte of them is in an answer. A crate of a directory source
+    that includes with `..` in good faith stops compiling there, loudly and documented. Measured
+    with a project that uses `strsim` before and after; without the interface no byte differs;
+    and the Mac.
+  - **First: behind the interface a guessed path can be confirmed** (developer and coordinator,
+    2026-12-20). The loader lets the compiler read the folders of the crates cargo shipped and
+    the sources of the standard library, also by their real absolute path, because the compiler
+    itself asks so for the standard library when a diagnostic quotes it. A page that names such a
+    path in `include_str!`, `include!` or `#[path]` compiles when the path is right and not when
+    it is wrong, so a program can try parts of a path, such as the name of a user. It was so
+    before 0.1.24. To close it, the loader would have to tell the compiler's own reads from those
+    the page asks for; both come through `read_file`. A state "the emitter runs" through
+    `Notary`, `Snapshot`, `Frontend` and `Crafter` would do it, with the placeholders, also
+    `<toolchain>`, as the only names from the page. It would turn round a test that holds since
+    0.1.18 (`a_local_library_that_includes_a_file_of_a_source_no_longer_in_the_plan_…`: a local
+    library includes a file of a crate by its absolute path and answers as `cargo run`) and three
+    that take a module by `#[path]` from the toolchain or from a crate, and the compiler also
+    loads sources of the standard library during the analysis, for suggestions, which would then
+    miss them.
+  - **The replacement confirms a guess, second for 0.1.25** (independent review, coordinator,
+    2026-12-20). A page prints `P[<guess>/]` or uses `compile_error!("GUESS[<guess>/]")`; the
+    right cargo home, toolchain or cache folder comes back as its placeholder, a wrong guess as
+    written, many in one request. In `printed`, the log and the data of a diagnostic since
+    0.1.23, in the text of a diagnostic since 0.1.24. Decided: once a crate is compiled inside
+    Rusterpret, no source gives a program a real path, so text the program writes is no longer
+    replaced behind the interface; only what Rusterpret and the compiler write themselves is. A
+    test then holds that a right and a wrong guess give the same bytes. To look at with it: the
+    text of a panic nobody caught names the number of the process (`thread 'main' (…)`), as
+    natively, which gives a crate the way to `/proc/<server>/environ`; whether a fixed number
+    stands there behind the interface is to be decided then.
+  - **The path of the served folder is known to a program behind the interface**
+    (`CARGO_MANIFEST_DIR` of the page and of a local library, `current_dir`, `canonicalize`,
+    `path::absolute`, and messages about the project). Decided not to close in 0.1.24 and said
+    in the README. To close it, the folder would need a root of its own inside the machine, a
+    name that stands for it in every call of the system and at compile time.
+  - A crate that asks `option_env!` for a variable cargo itself has (`HOME`, `PATH`, `TMPDIR`,
+    `CARGO_HOME`) is compiled again at every preparation behind the interface, and with it every
+    crate that depends on it (the independent review: 200 ms instead of 140 ms with tiny crates,
+    three of three; set for 0.1.25, with a test that an unchanged crate is not compiled again):
+    dep-info notes
+    "not set", and cargo, which has the variable, takes the crate for stale. With three small
+    crates a preparation takes 139 to 150 ms either way (`research/2026-12-20-0.1.24/recompiled.txt`);
+    a large crate costs its check each time. To lift it, the wrapper would have to take the
+    lines of the variables it removed out of dep-info, which means waiting for the compiler
+    instead of becoming it.
+  - Not checked by anyone: a toolchain or a cargo home inside the served folder, paths that are
+    not UTF-8, `rusterpret mcp` over standard input and the playground with a crate, crates from
+    git, and time as a way to tell a right guess from a wrong one. The layout of the registry of
+    crates.io in the cargo home was run once by hand (`research/2026-12-20-0.1.24/registry.txt`)
+    and has no test.
+  - Three mutations stayed green, each for a reason (`research/2026-12-20-0.1.24/mutations.txt`):
+    the placeholder `<outside>` for an absolute file the analysis does not know, which nothing
+    reaches while B renames the crates; the order of the placeholders, which matters only when
+    the toolchain or the cargo home lies inside the served folder, which was not tried; and the
+    wrapper leaving a member alone, which changes nothing, because a member is compiled from an
+    empty file in that call.
+  - The resolution of a placeholder by the loader works where the compiler hands the path on
+    unchanged, in a file in the folder the page lies in. In a file below it, `<outside>` is the
+    name of a folder there.
+  - Nothing of 0.1.24 was measured on a Mac. The candidate ran there once before the publication
+    (changelog, "Verification of 0.1.24"); eight of the ten new tests of the places were left out
+    by the rules of the machine of the check, because their pages read a place on purpose.
 - **Left open by 0.1.23:**
-  - **First for 0.1.24: a page behind the interface can read the path of the cargo home and of
-    the toolchain** (reviewer and coordinator, 2026-12-19). 0.1.23 replaces the path in what
-    Rusterpret writes itself, the text of an error, the output and the log. The place of a panic
-    a page caught (`Location::file()`) and `file!()` of a crate still hold the whole path, and a
-    page can return it or print it in any form; the test `left_open_by_0_1_23_…` holds that
-    state and is turned round when it is closed. To close it at the source, the data of a place
-    in a crate and in the toolchain would have to carry the placeholders already in the machine
-    while the interface is on. To look at: `--remap-path-prefix` and its scopes for the analysis
-    and for the calls of the compiler that cargo makes, or replacing the constants of `Location`
-    and the literals of `file!()` when they are lowered; what either does to the diagnostics, to
-    the kept library functions and to `include_str!`; and that without the interface everything
-    stays as natively.
+  - Closed in 0.1.24: a page behind the interface read the path of the cargo home and of the
+    toolchain as the place of a panic it caught or as `file!()` of a crate.
   - Nothing of 0.1.23 has run on a Mac when this was written: the member `error` with the standard
     library of macOS, `Orphan` through `ps` with the flags of Darwin (`-axEww`), the probes of
     `Ground`, and the 24 tests that ask them. Until the checking agent has run `cargo test
@@ -3108,7 +3241,7 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
     a probe of a capability cannot close it. What would: a switch by kinds of tests that a
     machine does not allow (the border, a swap, a pipe, a load, a routed compiler), read by
     `Ground` like a capability that is missing, so that the run names its kinds and not its
-    tests. That is not built; it is set for 0.1.25, the comparison of the platforms (decided on
+    tests. That is not built; it is set for 0.1.27, the comparison of the platforms (decided on
     2026-12-19).
   - Eighteen tests of the list of the checking agent stay out on a Mac, fifteen by an attribute
     and three as tests of the cold start (see [Not run](#not-run)): the border of the served
@@ -3154,7 +3287,7 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   natively. A native library named with `#[link(name = …)]` is refused unless the toolchain names
   it as well (decisions above).
 - **The crate `libc` and every crate that uses it.** `libc` has a build script, so it is refused
-  since 0.1.15, and with it the many crates that depend on it. The versions up to 0.1.25 keep build scripts closed;
+  since 0.1.15, and with it the many crates that depend on it. The versions up to 0.1.27 keep build scripts closed;
   running a build script as declared native execution is open for the series 0.4.x (coordinator,
   2026-12-05).
 - **`.ctors` and `.dtors` under another linker.** The pinned toolchain links with `rust-lld`, which

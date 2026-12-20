@@ -1,0 +1,35 @@
+machine: AMD Ryzen 9 3950X 16-Core Processor, 32 logical processors, 61 GiB, Linux 7.0.0-48-generic, x86_64
+measured: the checkout at commit d25421b487f2710305d0fa74c0ed716d37fe85ba, built with cargo install --path
+rustup: rustup 1.29.4 (373310ae7 2026-12-15), set up in every run by the official installer from https://sh.rustup.rs
+toolchain: rustc 1.102.0-nightly (5f4effd57 2026-11-13); binary: rustc; commit-hash: 5f4effd579500175af844241eb179e756190f1e7; commit-date: 2026-11-13; host: x86_64-unknown-linux-gnu; release: 1.102.0-nightly; LLVM version: 23.1.5
+cargo: cargo 1.102.0-nightly (ede6cefea 2026-11-11)
+pages: /calculator (8 lines in 1 files), /vorgaenge?status=offen (101 lines in 2 files)
+per run and page: 15 starts with a cached library, each followed by one request; 2000 unchanged requests; 200 changes, each a new value
+the first start of a run has an empty cache folder and prepares the standard library; the time of that is from the line that announces it to the line that announces the server
+every request opens a new connection and is timed until the last byte of the answer; save until answer starts before the file is written, GET after the save after it is written
+median: statistics.median; p95: the sorted sample at index round(0.95 x (n - 1)), as the benchmark computes it
+every answer is checked and kept in install-<run>-raw.tsv
+
+one-time setup and the first start
+| run | version | rustup setup s | toolchain install s | toolchain bytes | cargo install s | binary bytes | first start s | of it the standard library s | cache bytes | first request after the first start ms |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 0.1.24 | 0.6 | 23.4 | 1527084112 | 14.3 | 2596632 | 18.55 | 18.53 | 105976707 | 113.22 |
+| 2 | 0.1.24 | 0.6 | 18.4 | 1527084112 | 14.2 | 2596536 | 14.84 | 14.83 | 105976770 | 124.06 |
+| 3 | 0.1.24 | 0.7 | 23.8 | 1527084112 | 14.2 | 2596584 | 18.34 | 18.33 | 105976871 | 125.68 |
+
+requests
+| run | page | lines | restarts | first request after a restart median ms | p95 ms | unchanged requests | median ms | p95 ms | changes | save until answer median ms | p95 ms | the save median ms | p95 ms | GET after the save median ms | p95 ms |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | /calculator | 8 | 15 | 31.87 | 34.13 | 2000 | 0.294 | 0.357 | 200 | 6.256 | 22.185 | 0.077 | 15.590 | 6.154 | 7.698 |
+| 1 | /vorgaenge?status=offen | 101 | 15 | 52.09 | 56.88 | 2000 | 0.449 | 0.506 | 200 | 22.768 | 23.405 | 0.077 | 0.157 | 22.678 | 23.299 |
+| 2 | /calculator | 8 | 15 | 31.19 | 32.75 | 2000 | 0.291 | 0.360 | 200 | 6.225 | 14.624 | 0.078 | 8.848 | 6.130 | 7.553 |
+| 2 | /vorgaenge?status=offen | 101 | 15 | 50.55 | 54.01 | 2000 | 0.459 | 0.551 | 200 | 22.623 | 24.278 | 0.081 | 0.246 | 22.502 | 24.002 |
+| 3 | /calculator | 8 | 15 | 31.41 | 40.54 | 2000 | 0.289 | 0.357 | 200 | 6.168 | 11.935 | 0.076 | 5.201 | 6.042 | 7.038 |
+| 3 | /vorgaenge?status=offen | 101 | 15 | 50.11 | 52.00 | 2000 | 0.504 | 0.641 | 200 | 22.827 | 23.611 | 0.081 | 0.180 | 22.710 | 23.513 |
+
+starts and memory
+| run | restarts | start of the server median s | p95 s | server resident MiB | analysis processes resident MiB |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 30 | 0.006 | 0.009 | 93.3 | 160.6 |
+| 2 | 30 | 0.005 | 0.008 | 93.2 | 162.4 |
+| 3 | 30 | 0.005 | 0.009 | 93.2 | 161.6 |

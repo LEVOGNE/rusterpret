@@ -1,0 +1,13 @@
+A crate of the real registry folder of the cargo home, behind the interface, release build of 15ce4ac, 2026-12-20.
+The page calls adler2 2.0.1 with a wrong type, then rightly; the cargo home is the default one of the machine.
+
+The places the diagnostic names:
+   --> index.rs:2:27
+   --> <cargo-home>/registry/src/index.crates.io-1949cf8c6b5b557f/adler2-2.0.1/src/lib.rs:170:8
+    |
+170 | pub fn adler32_slice(data: &[u8]) -> u32 {
+    |        ^^^^^^^^^^^^^
+
+
+The answer of the corrected page: 38600999
+Lines that hold the real cargo home: diagnostic 0, answer 0, log 0

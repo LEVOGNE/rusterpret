@@ -1,0 +1,19 @@
+{
+  "intro": "2026-12-20'de, 0.0.3 altında anlatılan Linux makinesinde, 0.1.23 ile aynı toolchain'le ölçüldü. Değişen, programlar için arayüzü açık bir sunucuyla ilgilidir: orada analiz, sunulan klasörün dışındaki bir yer için bir yer tutucu yazar, bir crate başka argümanlarla ve boşaltılmış bir ortamla kendine ait bir cargo klasörüne derlenir ve bir tanılamanın metni yolların değiştirilmesinden geçer. Arayüz olmadan bir istek eskisi gibi aynı yolu izler. 0.1.24, crates.io'dan kurulduğu haliyle 0.1.23 ile karşılaştırılır; `measure.py` iki programı da çalıştırdığı benchmark'ta ve `pause` ile `pages` aşamalarında sırayla, crate'i yeniden derlenen bir projenin başlatılmasında da `cascade.sh` ile.",
+  "phases": "Her aşama, deponun `measure.py` betiğiyle `{commit}` commit'i üzerinde, içinde hiçbir şeyin düzenlenmediği kendi çalışma ağacından ölçüldü ve çalıştığı sürece geliştirici hiçbir şey derlemedi ve test etmedi; sonraki commit'ler yalnızca belgeleri ve kayıtları değiştirir. Her tablo, bir sütun başka türlü söylemedikçe milisaniye cinsinden, üç çalıştırmanın en düşük ve en yüksek değerini verir; çalıştırma başına bir değer içeren tek seferlik kurulum tablosu, satır başına 15 başlatma içeren `pause` aşamasının tablosu ve sürüm başına bir çalıştırma içeren 24 sayfalı tablo dışında. Hazırlanan kütüphaneler benchmark'ın her çalıştırmasından önce sayfa önbelleğinden atıldı. `written`, `older_written`, `reread`, `starts`, `long` ve `endurance` aşamaları çalıştırılmadı. İlk geçiş, ilk çalıştırmasından önce durduruldu: yeni program hâlâ 0.1.23 numarasını taşıyordu ve eskisinin önbellek klasörünü paylaşacaktı. Ham çıktı `research/2026-12-20-0.1.24/measurement/` içindedir.",
+  "requests": "`tests/acceptance.rs` benchmark'ı, sırayla 0.1.23'e karşı üç ve 0.1.24'e karşı üç çalıştırma. Başka bir kullanıcının süreci tüm geçiş boyunca bir işlemciyi meşgul tuttu, iki program için de aynı biçimde. Benchmark arayüz olmadan sunar. İki programın, çalıştırmalarının yayılımının ötesinde ayrıldığı yerde 0.1.24'ün değişiklik günlüğü satırı adlandırır.",
+  "crates": "İlk crate'in projesi, bir dizin kaynağından `strsim` 0.11.1: geçişin `crates` aşaması, yalnızca 0.1.24 ile ve arayüz olmadan. 0.1.23'ün aynı tablosu kendi geçişinde ölçüldü ve onun bölümündedir; ikisi sırayla çalıştırılmadı.",
+  "install": "`{commit}` üzerindeki checkout'un sıfırdan kurulumu, üç çalıştırma: rustup, toolchain, `cargo install`, ilk başlatma ve ardından iki sayfanın istekleri.",
+  "again_head": "### 0.1.24'te arayüzün arkasında yeniden derlenen bir crate",
+  "again": "1,311 satırlık bir crate kullanan bir sayfa; bu crate, bir işlev fazlasıyla `strsim` 0.11.1'in kaynağıdır ve `option_env!(\"HOME\")` soran üç satırlık bir crate'e bağlıdır; ikisi de cargo home'un altındaki bir dizin kaynağında, `research/2026-12-20-0.1.24/cascade.sh` ile: sunucunun arayüzle sekiz ve ardından arayüz olmadan sekiz başlatılması, her biri hazırlanmış standart kütüphaneyle, önce kurulduğu haliyle 0.1.23 ile, sonra 0.1.24 ile. Süre, sunucunun bağımlılıkların hazırlanışı için yazdırdığı süredir, milisaniye cinsinden. Bir programın ilk başlatılması iki crate'i derler. Ondan sonra 0.1.24 arayüzle her başlatmada ikisini de yeniden derler: bir crate'in derleyicisi artık `HOME` almaz, cargo ise ona sahiptir ve crate'i eskimiş sayar, onunla birlikte üstündeki crate'i de. Arayüz olmadan ve 0.1.23 ile iki modda da hiçbir şey yeniden derlenmez. 0.1.23'ün iki mod için tek bir cargo klasörü vardır, bu yüzden arayüz olmadan ilk başlatması hiçbir şey derlemez; 0.1.24'ün her mod için bir klasörü vardır ve crate'leri orada bir kez daha derler. Tek geçiş, `measure.py` geçişi bittikten sonra; `cascade.txt` ve `cascade-0.1.23.txt` her başlatmayı tutar.",
+  "again_table": [
+    "Program",
+    "Mod",
+    "İlk başlatma",
+    "Ondan sonraki yedi başlatma"
+  ],
+  "again_modes": {
+    "interface": "arayüzle",
+    "plain": "arayüz olmadan, arayüzlü başlatmalardan sonra"
+  }
+}

@@ -1,0 +1,10 @@
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/8840d1c93925448daa1f47b25033fe67/c3/site10 with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/8840d1c93925448daa1f47b25033fe67/c3/site10 in 22 ms (unsupported)
+rusterpret 0.1.23 serving /srv/az5-runner/.az5-runner/tmp/8840d1c93925448daa1f47b25033fe67/c3/site10
+http://127.0.0.1:24642/
+api http://127.0.0.1:24642/.rusterpret/api and mcp http://127.0.0.1:24642/.rusterpret/mcp, token from RUSTERPRET_TOKEN
+GET /?x=1 -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+POST /.rusterpret/api/run -> 200 OK
+POST /.rusterpret/api/describe -> 200 OK
+POST /.rusterpret/api/log -> 200 OK
+POST /.rusterpret/api/status -> 404 Not Found

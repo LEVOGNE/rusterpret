@@ -1,0 +1,15 @@
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/8840d1c93925448daa1f47b25033fe67/c4/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/8840d1c93925448daa1f47b25033fe67/c4/site in 200 ms (ready: envy 0.1.0, homey 0.1.0, overtop 0.1.0, plainy 0.1.0, top 0.1.0, versy 0.1.0, over 0.1.0, upper 0.1.0)
+rusterpret 0.1.23 serving /srv/az5-runner/.az5-runner/tmp/8840d1c93925448daa1f47b25033fe67/c4/site
+http://127.0.0.1:24640/
+api http://127.0.0.1:24640/.rusterpret/api and mcp http://127.0.0.1:24640/.rusterpret/mcp, token from RUSTERPRET_TOKEN
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/8840d1c93925448daa1f47b25033fe67/c4/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/8840d1c93925448daa1f47b25033fe67/c4/site in 219 ms (ready: envy 0.1.0, homey 0.1.0, overtop 0.1.0, plainy 0.1.0, top 0.1.0, versy 0.1.0, over 0.1.0, upper 0.1.0)
+prepared index.rs version 1 in 455 ms (ready, 973 library functions kept, 22 translated, 995 sent)
+GET /?x=1 -> 200 OK X-Rusterpret-Steps=3040 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+POST /.rusterpret/api/run -> 200 OK
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/8840d1c93925448daa1f47b25033fe67/c4/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/8840d1c93925448daa1f47b25033fe67/c4/site in 197 ms (ready: envy 0.1.0, homey 0.1.0, overtop 0.1.0, plainy 0.1.0, top 0.1.0, versy 0.1.0, over 0.1.0, upper 0.1.0)
+prepared index.rs version 2 in 16 ms (ready, 995 library functions kept, 0 translated, 0 sent)
+GET /?x=1 -> 200 OK X-Rusterpret-Steps=3040 X-Rusterpret-Version=2 X-Rusterpret-Prepared=fresh
+POST /.rusterpret/api/run -> 200 OK

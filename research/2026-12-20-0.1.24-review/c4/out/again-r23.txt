@@ -1,0 +1,22 @@
+api	start	268 ms	recompiled: 82630f
+addr2line adler2 alloc cfg_if compiler_builtins core envy getopts gimli hashbrown homey libc memchr miniz_oxide object panic_abort panic_unwind plainy proc_macro rustc_demangle rustc_literal_escaper rustc_std_workspace_alloc rustc_std_workspace_core rustc_std_workspace_std std std_detect test top unwind upper versy 
+api	edit 1	112 ms	recompiled: 82630f
+api	edit 2	112 ms	recompiled: 82630f
+api	start	108 ms	recompiled: 82630f
+api	edit 1	108 ms	recompiled: 82630f
+api	edit 2	112 ms	recompiled: 82630f
+api	start	108 ms	recompiled: 82630f
+api	edit 1	105 ms	recompiled: 82630f
+api	edit 2	106 ms	recompiled: 82630f
+plain	start	108 ms	recompiled: 82630f
+plain	edit 1	105 ms	recompiled: 82630f
+plain	edit 2	1393 ms	recompiled: 82630f
+plain	start	547 ms	recompiled: 82630f
+plain	edit 1	106 ms	recompiled: 82630f
+plain	edit 2	117 ms	recompiled: 82630f
+plain	start	160 ms	recompiled: 82630f
+plain	edit 1	109 ms	recompiled: 82630f
+plain	edit 2	114 ms	recompiled: 82630f
+api	start	117 ms	recompiled: 82630f
+api	edit 1	110 ms	recompiled: 82630f
+api	edit 2	107 ms	recompiled: 82630f

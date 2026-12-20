@@ -643,6 +643,56 @@ impl Live {
         command
     }
 
+    fn lent(name: &str) -> (PathBuf, PathBuf) {
+        let version = concat!(env!("CARGO_PKG_VERSION"), "-");
+        let named = |path: &PathBuf, start: &str| {
+            path.file_name()
+                .is_some_and(|name| name.to_string_lossy().starts_with(start))
+        };
+        let other = std::env::var("RUSTERPRET_TARGET")
+            .ok()
+            .map(|target| format!("-for-{target}"));
+        let suited = |path: &PathBuf| {
+            let name = path.to_string_lossy();
+            match &other {
+                Some(other) if name.ends_with(other.as_str()) => true,
+                _ => !name.contains("-for-"),
+            }
+        };
+        let found: Vec<PathBuf> = fs::read_dir(Self::CACHE)
+            .expect("cache folder")
+            .map(|entry| entry.expect("entry").path())
+            .filter(|path| named(path, version) && suited(path))
+            .collect();
+        let shared = found
+            .iter()
+            .find(|path| other.is_some() && path.to_string_lossy().contains("-for-"))
+            .or(found.first())
+            .cloned()
+            .expect("the prepared library of this version");
+        let cache = Self::directory(name);
+        let folder = cache.join(shared.file_name().expect("name"));
+        fs::create_dir_all(&folder).expect("folder");
+        std::os::unix::fs::symlink(shared.join("library"), folder.join("library")).expect("link");
+        fs::copy(shared.join("ready"), folder.join("ready")).expect("mark");
+        (cache, folder)
+    }
+
+    fn seeds(folder: &std::path::Path) -> Vec<(PathBuf, u64, SystemTime)> {
+        fs::read_dir(folder)
+            .expect("folder")
+            .map(|entry| entry.expect("entry").path())
+            .filter(|path| {
+                path.file_name()
+                    .is_some_and(|name| name.to_string_lossy().starts_with("seed-"))
+            })
+            .map(|path| {
+                let data = fs::metadata(&path).expect("seed");
+                (path, data.len(), data.modified().expect("time"))
+            })
+            .collect()
+    }
+
     fn kept(name: &str, source: &str, cache: &std::path::Path) -> Live {
         let directory = Self::directory(name);
         let file = directory.join("live.rs");
@@ -1603,48 +1653,8 @@ fn a_page_returns_to_the_analysis_process_that_keeps_its_functions() {
 #[test]
 fn seed_of_an_analysis_process_is_kept_in_the_cache_folder() {
     drop(Live::start("seed-shared", Live::DOUBLED));
-    let version = concat!(env!("CARGO_PKG_VERSION"), "-");
-    let named = |path: &PathBuf, start: &str| {
-        path.file_name()
-            .is_some_and(|name| name.to_string_lossy().starts_with(start))
-    };
-    let other = std::env::var("RUSTERPRET_TARGET")
-        .ok()
-        .map(|target| format!("-for-{target}"));
-    let suited = |path: &PathBuf| {
-        let name = path.to_string_lossy();
-        match &other {
-            Some(other) if name.ends_with(other.as_str()) => true,
-            _ => !name.contains("-for-"),
-        }
-    };
-    let found: Vec<PathBuf> = fs::read_dir(Live::CACHE)
-        .expect("cache folder")
-        .map(|entry| entry.expect("entry").path())
-        .filter(|path| named(path, version) && suited(path))
-        .collect();
-    let shared = found
-        .iter()
-        .find(|path| other.is_some() && path.to_string_lossy().contains("-for-"))
-        .or(found.first())
-        .cloned()
-        .expect("the prepared library of this version");
-    let cache = Live::directory("seed-cache");
-    let folder = cache.join(shared.file_name().expect("name"));
-    fs::create_dir_all(&folder).expect("folder");
-    std::os::unix::fs::symlink(shared.join("library"), folder.join("library")).expect("link");
-    fs::copy(shared.join("ready"), folder.join("ready")).expect("mark");
-    let seeds = || -> Vec<(PathBuf, u64, SystemTime)> {
-        fs::read_dir(&folder)
-            .expect("folder")
-            .map(|entry| entry.expect("entry").path())
-            .filter(|path| named(path, "seed-"))
-            .map(|path| {
-                let data = fs::metadata(&path).expect("seed");
-                (path, data.len(), data.modified().expect("time"))
-            })
-            .collect()
-    };
+    let (cache, folder) = Live::lent("seed-cache");
+    let seeds = || Live::seeds(&folder);
     let caught = |name: &str| {
         let live = Live::kept(name, Live::UNWINDING, &cache);
         live.agrees_on_text(unwinding::run, 0);
@@ -12253,6 +12263,18 @@ fn while_the_interface_is_on_a_diagnostic_shows_the_source_of_a_dependency() {
         reply.body
     );
     assert!(!reply.body.contains("It was not shown"), "{}", reply.body);
+    assert!(
+        reply
+            .body
+            .contains("--> <outside>/strsim-0.11.1/src/lib.rs:"),
+        "{}",
+        reply.body
+    );
+    assert!(
+        reply.body.contains("pub fn hamming"),
+        "the compiler finds the source of the dependency behind its placeholder: {}",
+        reply.body
+    );
     let described = Parsed::parse(&live.api("describe", r#"{"page":"/"}"#).body);
     let diagnostics = described.get("diagnostics");
     let items = diagnostics.get("items").items();
@@ -12316,12 +12338,13 @@ fn while_the_interface_is_on_a_place_in_the_standard_library_is_named_with_a_pla
     let live = Live::interface("warned-library", &[("index.rs", &page)]);
     let described = Parsed::parse(&live.api("describe", r#"{"page":"/"}"#).body);
     assert_eq!(described.get("state").text(), "diagnostic", "{described:?}");
+    let named = "<toolchain>/lib/rustlib/src/rust/library/core/src/unit.rs";
+    let report = described.get("report").text();
     assert!(
-        described.get("report").text().contains(&module),
+        report.contains(named) && !report.contains(&sysroot),
         "{described:?}"
     );
     let diagnostics = described.get("diagnostics");
-    let named = "<toolchain>/lib/rustlib/src/rust/library/core/src/unit.rs";
     assert!(
         diagnostics
             .get("items")
@@ -14558,7 +14581,10 @@ impl Warned {
             .output()
             .expect("rustc must run");
         let sysroot = String::from_utf8_lossy(&sysroot.stdout).trim().to_owned();
-        assert!(reported.contains(&sysroot), "{way}: {reported}");
+        assert!(
+            reported.contains("<toolchain>/") && !reported.contains(&sysroot),
+            "{way}: {reported}"
+        );
         let named = described.get("diagnostics");
         assert_eq!(Self::listed(named), library, "{way}");
         let mut strings = Vec::new();
@@ -15384,11 +15410,9 @@ fn while_the_interface_is_on_a_path_in_a_message_is_named_with_a_placeholder() {
     let live = Live::interface("message-paths", &[("index.rs", page.as_str())]);
     let described = Parsed::parse(&live.api("describe", r#"{"page":"/"}"#).body);
     assert_eq!(described.get("state").text(), "diagnostic", "{described:?}");
+    let report = described.get("report").text();
     assert!(
-        described
-            .get("report")
-            .text()
-            .contains(&cache.display().to_string()),
+        report.contains("`<cache>/elsewhere.rs`") && !report.contains(&cache.display().to_string()),
         "{described:?}"
     );
     let diagnostics = described.get("diagnostics");
@@ -27867,10 +27891,8 @@ fn an_error_in_a_local_library_and_in_a_crate_of_a_registry_names_the_place_carg
     );
     assert_eq!(
         ran.get("body").text(),
-        format!("{home}/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs")
-            .len()
-            .to_string(),
-        "the value a page returns is the value of the program"
+        within.len().to_string(),
+        "behind the interface the program itself holds the placeholder, so its length is the placeholder's"
     );
     let log = live.api("log", "{}").body;
     assert!(!log.contains(&home), "{log}");
@@ -28463,26 +28485,755 @@ fn the_control_of_the_processes_fails_where_it_would_hold_nothing() {
 }
 
 #[test]
-fn left_open_by_0_1_23_a_page_behind_the_interface_reads_the_place_of_a_crate_and_gives_it_out() {
+fn a_page_behind_the_interface_reads_no_place_of_a_crate_from_a_panic_it_caught() {
     let project = Mistaken::project("mistaken-crates-open");
     let live = project.serve(&["--api"], &Project::TOKEN);
     let home = project.home.display().to_string();
-    let place = format!("{home}/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs");
+    let place = "<cargo-home>/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs";
     let ran = Parsed::parse(&live.api("run", r#"{"page":"/","arguments":{"x":8}}"#).body);
     assert_eq!(Warned::said(ran.find("status")), "200", "{ran:?}");
     assert_eq!(
         ran.get("body").text(),
         (place.len() + 1).to_string(),
-        "open: a page behind the interface reads the whole path of a crate in the cargo home as the place of a panic it caught"
+        "the place of a panic a page caught in a crate is the placeholder already in the program"
     );
     assert_eq!(
         ran.get("printed").text(),
         format!("{}\n", place.replace('/', "|")),
-        "open: and gives it out in a form the replacement does not know, here with another sign between its parts"
+        "so a form the replacement of the output does not know holds the placeholder as well"
     );
     let log = live.api("log", "{}").body;
     assert!(
-        log.contains(&home.replace('/', "|")),
-        "open: the log holds it in that form as well: {log}"
+        !log.contains(&home.replace('/', "|")),
+        "and the log holds no cargo home in that form: {log}"
     );
+}
+
+struct Placed;
+
+impl Placed {
+    const CRATE: &'static str = "rusterpret-test-places-0.1.0";
+    const SECRET: (&'static str, &'static str) = ("RUSTERPRET_TEST_SECRET", "kept-by-the-server");
+    const SOURCE: &'static str = "<cargo-home>/vendor/rusterpret-test-places-0.1.0/src/lib.rs";
+    const FOLDER: &'static str = "<cargo-home>/vendor/rusterpret-test-places-0.1.0";
+    const LIBRARY: &'static str = "<toolchain>/lib/rustlib/src/rust/library/core/src/";
+    const COMPARED: [i32; 15] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 18];
+    const ASKED: std::ops::RangeInclusive<i32> = 1..=19;
+    const FAULTY: &'static str = "rusterpret-test-faulty-0.1.0";
+    const MANIFEST: &'static str = "[package]\nname = \"placed-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nrusterpret-test-places = \"=0.1.0\"\nrusterpret-test-faulty = \"=0.1.0\"\n";
+    const MAIN: &'static str = "fn main() {\n    let x = std::env::args().nth(1).and_then(|text| text.parse().ok()).unwrap_or(0);\n    println!(\"{}\", placed_page::run(x));\n}\n";
+    const PAGE: &'static str = r#"use std::sync::Mutex;
+
+static SEEN: Mutex<String> = Mutex::new(String::new());
+
+fn caught(work: impl Fn() -> i32 + std::panic::UnwindSafe) -> String {
+    std::panic::set_hook(Box::new(|info| {
+        if let Some(place) = info.location() {
+            *SEEN.lock().unwrap() = format!("{} {place:?}", place.file());
+        }
+    }));
+    let _ = std::panic::catch_unwind(work);
+    drop(std::panic::take_hook());
+    SEEN.lock().unwrap().clone()
+}
+
+pub fn run(x: i32) -> String {
+    match x {
+        1 => rusterpret_test_places::place().to_owned(),
+        2 => caught(|| rusterpret_test_places::third(&[1])),
+        3 => caught(|| rusterpret_test_places::generic(&[1])),
+        4 => rusterpret_test_places::inner().to_owned(),
+        5 => rusterpret_test_places::located(),
+        6 => rusterpret_test_places::here!().to_owned(),
+        7 => rusterpret_test_places::there!().to_owned(),
+        8 => rusterpret_test_places::manifest().to_owned(),
+        9 => rusterpret_test_places::manifest_file().to_owned(),
+        10 => rusterpret_test_places::package().to_owned(),
+        11 => format!("{:?}", rusterpret_test_places::WHERE),
+        12 => format!("{:?}", rusterpret_test_places::NAMES),
+        13 => caught(|| std::time::Duration::from_secs_f64(-1.0).as_secs() as i32),
+        14 => caught(|| (0..3).step_by(std::hint::black_box(0)).count() as i32),
+        15 => {
+            let place = caught(|| rusterpret_test_places::third(&[1]));
+            let spelled: String = place.bytes().map(|byte| format!("{byte:02x}")).collect();
+            println!("{spelled}");
+            eprintln!("{}", place.replace('/', "|"));
+            place.chars().rev().collect()
+        }
+        16 => rusterpret_test_places::asked(),
+        17 => format!("{:?}", rusterpret_test_places::ask!("RUSTERPRET_TEST_SECRET")),
+        18 => rusterpret_test_faulty::place().to_owned(),
+        19 => {
+            let place = caught(|| (0..3).step_by(std::hint::black_box(0)).count() as i32);
+            format!("{} {place}", rusterpret_test_places::large(x as usize))
+        }
+        _ => x.to_string(),
+    }
+}
+"#;
+
+    fn project(name: &str) -> Project {
+        Self::laid(name, |project| project.home.join(Mistaken::VENDOR))
+    }
+
+    fn laid(name: &str, source: fn(&Project) -> PathBuf) -> Project {
+        let project = Project::lay(
+            name,
+            &[
+                ("Cargo.toml", Self::MANIFEST),
+                ("index.rs", Self::PAGE),
+                ("src/main.rs", Self::MAIN),
+                ("rust-toolchain.toml", &Local::origin("rust-toolchain.toml")),
+            ],
+        );
+        let vendor = source(&project);
+        for name in [Self::CRATE, Self::FAULTY] {
+            for file in ["Cargo.toml", "src/lib.rs", ".cargo-checksum.json"] {
+                let content = fs::read(Path::new(Project::CRATES).join(name).join(file))
+                    .expect("a file of the crate");
+                Live::put(&vendor.join(name).join(file), &content);
+            }
+        }
+        Live::put(
+            &project.home.join("config.toml"),
+            format!(
+                "[source.crates-io]\nreplace-with = \"vendored\"\n\n[source.vendored]\ndirectory = {vendor:?}\n"
+            )
+            .as_bytes(),
+        );
+        project.locked();
+        project
+    }
+
+    fn settings() -> Vec<(&'static str, &'static str)> {
+        let mut settings = Project::TOKEN.to_vec();
+        settings.push(Self::SECRET);
+        settings
+    }
+
+    fn asked(live: &Live, x: i32) -> (String, String) {
+        let reply = live.api(
+            "run",
+            &format!("{{\"page\":\"/\",\"arguments\":{{\"x\":{x}}}}}"),
+        );
+        let ran = Parsed::parse(&reply.body);
+        assert_eq!(Warned::said(ran.find("status")), "200", "x={x}: {ran:?}");
+        (
+            ran.get("body").text().to_owned(),
+            ran.get("printed").text().to_owned(),
+        )
+    }
+
+    fn spellings(place: &str) -> Vec<String> {
+        vec![
+            place.to_owned(),
+            place.bytes().map(|byte| format!("{byte:02x}")).collect(),
+            place.replace('/', "|"),
+            place.chars().rev().collect(),
+        ]
+    }
+}
+
+#[test]
+fn behind_the_interface_a_page_and_a_local_library_read_no_place_outside_the_served_folder() {
+    let project = Placed::project("placed");
+    let live = project.serve(&["--api"], &Placed::settings());
+    let twin = Placed::project("placed-below-a-home-with-a-longer-name");
+    let other = twin.serve(&["--api"], &Placed::settings());
+    let spelled = |places: &[String]| -> Vec<String> {
+        places
+            .iter()
+            .flat_map(|place| Placed::spellings(place))
+            .collect()
+    };
+    let hidden = spelled(&[
+        Mistaken::outside().swap_remove(0),
+        String::from(Live::CACHE),
+        project.home.display().to_string(),
+    ]);
+    let whole = spelled(&Mistaken::outside());
+    for x in Placed::ASKED {
+        let (body, printed) = Placed::asked(&live, x);
+        let log = live.api("log", "{}").body;
+        let parts = [
+            ("body", &body, &whole),
+            ("printed", &printed, &whole),
+            ("log", &log, &hidden),
+        ];
+        for (part, text, places) in parts {
+            for place in places {
+                assert!(
+                    !text.contains(place.as_str()),
+                    "x={x}: behind the interface the {part} holds {place}: {text}"
+                );
+            }
+        }
+        assert_eq!(
+            Placed::asked(&other, x),
+            (body.clone(), printed.clone()),
+            "x={x}: the answer tells where the cargo home lies"
+        );
+        let expected = match x {
+            1 | 4 => Some(String::from(Placed::SOURCE)),
+            8 => Some(String::from(Placed::FOLDER)),
+            9 => Some(format!("{}/Cargo.toml", Placed::FOLDER)),
+            6 | 7 => Some(String::from("index.rs")),
+            10 => Some(String::from(
+                "rusterpret-test-places 0.1.0 rusterpret_test_places",
+            )),
+            12 => Some(format!("[{:?}, {:?}]", Placed::SOURCE, Placed::FOLDER)),
+            17 => Some(String::from("None")),
+            18 => Some(format!("<cargo-home>/vendor/{}/src/lib.rs", Placed::FAULTY)),
+            _ => None,
+        };
+        if let Some(expected) = expected {
+            assert_eq!(body, expected, "x={x}");
+        }
+        match x {
+            2 | 3 | 5 | 11 => assert!(
+                body.contains(&format!("file: {:?}", Placed::SOURCE)),
+                "x={x}: {body}"
+            ),
+            13 | 14 => assert!(body.starts_with(Placed::LIBRARY), "x={x}: {body}"),
+            19 => assert!(
+                body.starts_with(&format!("7 {}", Placed::LIBRARY)),
+                "x={x}: {body}"
+            ),
+            15 => {
+                let spelled = Placed::spellings(Placed::SOURCE);
+                assert!(printed.contains(&spelled[1]), "{printed}");
+                assert!(printed.contains(&spelled[2]), "{printed}");
+                assert!(body.ends_with(&spelled[3]), "{body}");
+            }
+            16 => {
+                assert!(
+                    !body.contains("Some"),
+                    "a crate reads the environment: {body}"
+                );
+                assert!(
+                    body.starts_with("RUSTERPRET_TEST_SECRET=None RUSTERPRET_TOKEN=None HOME=None PATH=None TMPDIR=None"),
+                    "{body}"
+                );
+                assert_eq!(body.matches("=None").count(), 19, "{body}");
+            }
+            _ => {}
+        }
+    }
+}
+
+#[test]
+fn without_the_interface_the_places_of_a_crate_are_those_of_cargo_run_also_beside_a_server_with_it()
+{
+    let project = Placed::project("placed-plain");
+    let target = project.directory.join("native").display().to_string();
+    let veiled = project.serve(&["--api"], &Placed::settings());
+    assert_eq!(Placed::asked(&veiled, 1).0, Placed::SOURCE);
+    let plain = project.serve(&[], &[Placed::SECRET]);
+    let home = project.home.display().to_string();
+    for x in Placed::COMPARED {
+        let native = Project::succeeded(project.cargo(&[
+            "run",
+            "--locked",
+            "--offline",
+            "-q",
+            "--target-dir",
+            &target,
+            "--",
+            &x.to_string(),
+        ]));
+        let reply = plain.get(&format!("/?x={x}"));
+        assert_eq!(reply.status, 200, "x={x}: {}", reply.body);
+        assert_eq!(
+            reply.body,
+            native.trim_end_matches('\n'),
+            "x={x}: without the interface the page answers as `cargo run` does"
+        );
+        if matches!(x, 1..=5 | 8 | 9 | 11 | 12 | 18) {
+            assert!(reply.body.contains(&home), "x={x}: {}", reply.body);
+        }
+    }
+    let again = project.serve(&["--api"], &Placed::settings());
+    for x in [1, 8, 13, 18] {
+        assert_eq!(Placed::asked(&again, x), Placed::asked(&veiled, x), "x={x}");
+        assert!(!Placed::asked(&again, x).0.contains(&home), "x={x}");
+    }
+}
+
+#[test]
+fn the_kept_library_functions_behind_the_interface_are_one_file_wherever_the_cargo_home_lies() {
+    let (cache, folder) = Live::lent("placed-seed-cache");
+    let shown = cache.display().to_string();
+    let mut settings = Placed::settings();
+    settings.push(("RUSTERPRET_CACHE", shown.as_str()));
+    let toolchain = Mistaken::outside().swap_remove(0);
+    let holds = |seed: &PathBuf, text: &str| {
+        let bytes = fs::read(seed).expect("seed");
+        bytes
+            .windows(text.len())
+            .any(|window| window == text.as_bytes())
+    };
+    let first = Placed::project("placed-seed");
+    let behind = first.serve(&["--api"], &settings);
+    assert_eq!(Placed::asked(&behind, 1).0, Placed::SOURCE);
+    let veiled = Live::seeds(&folder);
+    assert_eq!(veiled.len(), 1, "{veiled:?}");
+    assert!(holds(&veiled[0].0, "<toolchain>/"), "{veiled:?}");
+    assert!(
+        !holds(&veiled[0].0, &toolchain),
+        "behind the interface the kept functions of the library hold the path of the toolchain"
+    );
+    let second = Placed::project("placed-seed-below-another-home");
+    let other = second.serve(&["--api"], &settings);
+    assert_eq!(Placed::asked(&other, 1).0, Placed::SOURCE);
+    assert_eq!(
+        Live::seeds(&folder),
+        veiled,
+        "another cargo home must read the same file and write none"
+    );
+    let plain = first.serve(&[], &settings[2..]);
+    assert_eq!(plain.get("/?x=10").status, 200);
+    let both = Live::seeds(&folder);
+    assert_eq!(both.len(), 2, "{both:?}");
+    assert!(both.contains(&veiled[0]), "{both:?}");
+    let native = both
+        .iter()
+        .find(|seed| **seed != veiled[0])
+        .expect("the file without the interface");
+    assert!(
+        holds(&native.0, &toolchain),
+        "without the interface the places of the library are the real ones"
+    );
+    let together = [
+        second.serve(&["--api"], &settings),
+        second.serve(&[], &settings[2..]),
+    ];
+    assert_eq!(Placed::asked(&together[0], 13), Placed::asked(&other, 13));
+    assert!(
+        together[1].get("/?x=13").body.starts_with(&toolchain),
+        "a server without the interface beside one with it reads its own file"
+    );
+    assert_eq!(
+        Live::seeds(&folder),
+        both,
+        "two servers of both modes at one cache write neither file again"
+    );
+}
+
+impl Placed {
+    const CAUGHT: &'static str = r#"
+fn caught(x: i32) -> String {
+    std::panic::set_hook(Box::new(|info| {
+        if let Some(place) = info.location() {
+            *SEEN.lock().unwrap() = place.file().to_owned();
+        }
+    }));
+    let _ = std::panic::catch_unwind(move || (0..3).step_by(std::hint::black_box(x as usize)).count());
+    drop(std::panic::take_hook());
+    SEEN.lock().unwrap().clone()
+}
+"#;
+    const ALLOCATING: &'static str = r#"use std::alloc::{GlobalAlloc, Layout, System};
+use std::sync::Mutex;
+
+static SEEN: Mutex<String> = Mutex::new(String::new());
+
+struct Passing;
+
+unsafe impl GlobalAlloc for Passing {
+    unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
+        unsafe { System.alloc(layout) }
+    }
+
+    unsafe fn dealloc(&self, pointer: *mut u8, layout: Layout) {
+        unsafe { System.dealloc(pointer, layout) }
+    }
+}
+
+#[global_allocator]
+static GLOBAL: Passing = Passing;
+
+pub fn run(x: i32) -> String {
+    caught(x)
+}
+"#;
+    const STEP: &'static str =
+        "<toolchain>/lib/rustlib/src/rust/library/core/src/iter/adapters/step_by.rs";
+}
+
+#[test]
+fn behind_the_interface_a_place_in_the_library_is_a_placeholder_also_where_the_kept_functions_are_not_used()
+ {
+    let toolchain = Mistaken::outside().swap_remove(0);
+    let asked = |live: &Live| {
+        let ran = Parsed::parse(&live.api("run", r#"{"page":"/","arguments":{"x":0}}"#).body);
+        assert_eq!(Warned::said(ran.find("status")), "200", "{ran:?}");
+        ran.get("body").text().to_owned()
+    };
+    let allocating = format!("{}{}", Placed::ALLOCATING, Placed::CAUGHT);
+    let live = Live::interface("placed-allocating", &[("index.rs", &allocating)]);
+    assert_eq!(
+        asked(&live),
+        Placed::STEP,
+        "a page with an allocator of its own is translated without the kept functions"
+    );
+    let project = Placed::project("placed-large");
+    let live = project.serve(&["--api"], &Placed::settings());
+    let before = Placed::asked(&live, 19).0;
+    assert!(
+        before.starts_with(&format!("7 {}", Placed::LIBRARY)),
+        "{before}"
+    );
+    fs::write(
+        project.site.join("index.rs"),
+        Placed::PAGE.replace("_ => x.to_string()", "_ => (x + 1).to_string()"),
+    )
+    .expect("the page, changed");
+    assert_eq!(Placed::asked(&live, 0).0, "1");
+    assert_eq!(
+        Placed::asked(&live, 19).0,
+        before,
+        "after the functions kept for a page went beyond their limit and were dropped"
+    );
+    assert!(!before.contains(&toolchain), "{before}");
+}
+
+#[test]
+fn behind_the_interface_a_crate_of_a_source_outside_the_cargo_home_is_named_by_its_folder_alone() {
+    let project = Placed::laid("placed-elsewhere", |project| {
+        project.directory.join("shelf-of-crates")
+    });
+    let live = project.serve(&["--api"], &Placed::settings());
+    let folder = format!("<outside>/{}", Placed::CRATE);
+    let source = format!("{folder}/src/lib.rs");
+    let whole: Vec<String> = Mistaken::outside()
+        .iter()
+        .flat_map(|place| Placed::spellings(place))
+        .collect();
+    for x in Placed::COMPARED {
+        let (body, printed) = Placed::asked(&live, x);
+        for place in &whole {
+            assert!(!body.contains(place.as_str()), "x={x}: {body}");
+            assert!(!printed.contains(place.as_str()), "x={x}: {printed}");
+        }
+        match x {
+            1 | 4 => assert_eq!(body, source, "x={x}"),
+            8 => assert_eq!(body, folder, "x={x}"),
+            9 => assert_eq!(body, format!("{folder}/Cargo.toml"), "x={x}"),
+            2 | 3 | 5 | 11 => assert!(body.contains(&format!("file: {source:?}")), "x={x}: {body}"),
+            12 => assert_eq!(body, format!("[{source:?}, {folder:?}]"), "x={x}"),
+            _ => {}
+        }
+    }
+}
+
+#[test]
+fn behind_the_interface_a_crate_that_includes_a_file_by_the_path_of_its_manifest_does_not_compile()
+{
+    let project = Project::lay(
+        "crate-carried",
+        &[
+            (
+                "Cargo.toml",
+                "[package]\nname = \"carried-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nrusterpret-test-carried = \"=0.1.0\"\n",
+            ),
+            (
+                "index.rs",
+                "pub fn run() -> String {\n    rusterpret_test_carried::carried().to_owned()\n}\n",
+            ),
+            (
+                "src/main.rs",
+                "fn main() {\n    print!(\"{}\", carried_page::run());\n}\n",
+            ),
+        ],
+    );
+    project.locked();
+    let plain = project.serve(&[], &[]);
+    let reply = plain.get("/");
+    assert_eq!(reply.status, 200, "{}", reply.body);
+    assert_eq!(reply.body.trim_end(), project.native());
+    assert_eq!(reply.body, "carried by the crate\n");
+    let live = project.serve(&["--api"], &Project::TOKEN);
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.header("x-rusterpret-error")),
+        (500, "diagnostic"),
+        "{}",
+        reply.body
+    );
+    assert!(
+        reply.body.contains("cargo check ended with"),
+        "{}",
+        reply.body
+    );
+    let file = reply
+        .body
+        .split_whitespace()
+        .find_map(|word| word.strip_prefix("<cache>/"))
+        .expect("the file with the message of cargo");
+    let message =
+        fs::read_to_string(Path::new(Live::CACHE).join(file)).expect("the message of cargo");
+    assert!(
+        message.contains("<outside>/rusterpret-test-carried-0.1.0/carried.txt"),
+        "the compiler looks for the file below the placeholder: {message}"
+    );
+}
+
+#[test]
+fn behind_the_interface_the_text_of_a_diagnostic_names_the_toolchain_by_its_placeholder() {
+    let source = "pub fn run(x: i32) -> i32 {\n    let mut kept: Vec<i32> = Vec::new();\n    kept.push(\"a\");\n    x\n}\n";
+    let toolchain = Mistaken::outside().swap_remove(0);
+    let place = "--> <toolchain>/lib/rustlib/src/rust/library/alloc/src/vec/mod.rs:";
+    let live = Live::interface("placed-diagnostic", &[("index.rs", source)]);
+    let reply = live.get("/?x=1");
+    assert_eq!(
+        (reply.status, reply.header("x-rusterpret-error")),
+        (500, "diagnostic"),
+        "{}",
+        reply.body
+    );
+    let described = Parsed::parse(&live.api("describe", r#"{"page":"/"}"#).body);
+    let evaluated = live.api(
+        "evaluate",
+        &format!(
+            "{{\"source\":{},\"arguments\":{{\"x\":\"1\"}}}}",
+            Wire::quoted(source)
+        ),
+    );
+    let texts = [
+        ("the answer", reply.body.clone()),
+        ("describe", described.get("report").text().to_owned()),
+        ("evaluate", Wire::text(&evaluated.body, "body")),
+        ("the log", live.api("log", "{}").body),
+    ];
+    for (part, text) in &texts {
+        assert!(
+            !text.contains(&toolchain),
+            "behind the interface {part} holds the path of the toolchain: {text}"
+        );
+    }
+    for (part, text) in &texts[..3] {
+        assert!(text.contains(place), "{part}: {text}");
+        assert!(text.contains("pub fn push"), "{part}: {text}");
+    }
+    let items = described.get("diagnostics").get("items").items();
+    assert!(!items.is_empty(), "{described:?}");
+    for item in items {
+        let spot = format!(
+            "--> {}:{}:{}",
+            item.get("file").text(),
+            Warned::said(item.find("line")),
+            Warned::said(item.find("column"))
+        );
+        assert!(
+            texts[1].1.contains(&spot),
+            "the text and the data name the same place: {spot} in {}",
+            texts[1].1
+        );
+    }
+    let library = Live::interface(
+        "placed-diagnostic-library",
+        &[
+            (
+                "Cargo.toml",
+                "[package]\nname = \"placed-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nmylib = { path = \"mylib\" }\n",
+            ),
+            (
+                "index.rs",
+                "pub fn run(x: i32) -> i32 {\n    mylib::run(x)\n}\n",
+            ),
+            (
+                "mylib/Cargo.toml",
+                "[package]\nname = \"mylib\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
+            ),
+            ("mylib/src/lib.rs", source),
+        ],
+    );
+    let failed = library.get("/?x=1");
+    assert_eq!(failed.status, 500, "{}", failed.body);
+    for text in [&failed.body, &library.api("log", "{}").body] {
+        assert!(
+            !text.contains(&toolchain),
+            "behind the interface the diagnostic of a local library holds the path of the toolchain: {text}"
+        );
+    }
+    assert!(failed.body.contains(place), "{}", failed.body);
+    let plain = Live::folder("placed-diagnostic-plain", &[("index.rs", source)]);
+    assert_eq!(
+        plain.get("/?x=1").body,
+        reply.body.replace("<toolchain>", &toolchain),
+        "without the interface the text is the compiler's"
+    );
+}
+
+#[test]
+fn behind_the_interface_a_cargo_home_named_through_a_link_answers_as_one_named_directly() {
+    let project = Placed::project("placed-linked-home");
+    let link = project.directory.join("home-behind-a-link");
+    std::os::unix::fs::symlink(&project.home, &link).expect("link");
+    let shown = link.display().to_string();
+    let mut settings = Placed::settings();
+    settings.push(("CARGO_HOME", shown.as_str()));
+    let live = project.serve(&["--api"], &settings);
+    assert_eq!(Placed::asked(&live, 1).0, Placed::SOURCE);
+    assert_eq!(Placed::asked(&live, 8).0, Placed::FOLDER);
+    let caught = Placed::asked(&live, 2).0;
+    assert!(
+        caught.contains(&format!("file: {:?}", Placed::SOURCE)),
+        "{caught}"
+    );
+    fs::write(
+        project.site.join("index.rs"),
+        "pub fn run(x: i32) -> i32 {\n    rusterpret_test_places::third(x)\n}\n",
+    )
+    .expect("a page with a type error in a call of the crate");
+    let reply = live.get("/?x=1");
+    assert_eq!(reply.status, 500, "{}", reply.body);
+    assert!(
+        reply.body.contains(&format!("--> {}:", Placed::SOURCE)),
+        "{}",
+        reply.body
+    );
+    assert!(
+        reply.body.contains("pub fn third"),
+        "the compiler finds the source of the crate behind the placeholder of the cargo home: {}",
+        reply.body
+    );
+}
+
+#[test]
+fn behind_the_interface_a_placeholder_in_a_path_of_the_page_reaches_only_the_folder_of_a_crate_it_uses()
+ {
+    let manifest = "[package]\nname = \"reaching-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nstrsim = \"=0.11.1\"\nmylib = { path = \"mylib\" }\n";
+    let page = |path: &str| {
+        format!(
+            "pub fn run() -> String {{\n    format!(\"{{}} {{}} {{}}\", strsim::hamming(\"a\", \"b\").unwrap_or(9), mylib::word(), include_str!({path:?}).len())\n}}\n"
+        )
+    };
+    let library =
+        |path: &str| format!("pub fn word() -> usize {{\n    include_str!({path:?}).len()\n}}\n");
+    let project = Project::lay(
+        "placeholder-reaching",
+        &[
+            ("Cargo.toml", manifest),
+            ("index.rs", &page("Cargo.toml")),
+            (
+                "mylib/Cargo.toml",
+                "[package]\nname = \"mylib\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
+            ),
+            ("mylib/src/lib.rs", &library("../Cargo.toml")),
+        ],
+    );
+    project.locked();
+    Live::put(&project.directory.join("secret.txt"), b"outside");
+    let crates = Path::new(Project::CRATES);
+    let used = fs::read(crates.join("strsim-0.11.1/Cargo.toml"))
+        .expect("the manifest of the crate")
+        .len();
+    let own = fs::read(project.site.join("mylib/Cargo.toml"))
+        .expect("the manifest of the library")
+        .len();
+    let whole = fs::read(project.site.join("Cargo.toml"))
+        .expect("the manifest of the page")
+        .len();
+    let live = project.serve(&["--api"], &Project::TOKEN);
+    let asked = |index: &str, inner: &str| {
+        fs::write(project.site.join("index.rs"), page(index)).expect("page");
+        fs::write(project.site.join("mylib/src/lib.rs"), library(inner)).expect("library");
+        let reply = live.get("/");
+        (reply.status, reply.body)
+    };
+    assert_eq!(
+        asked("<outside>/strsim-0.11.1/Cargo.toml", "../Cargo.toml"),
+        (200, format!("1 {own} {used}")),
+        "the page reads a file of a crate it uses behind the placeholder, as it does by its path"
+    );
+    assert_eq!(
+        asked(
+            &crates
+                .join("strsim-0.11.1/Cargo.toml")
+                .display()
+                .to_string(),
+            "../Cargo.toml"
+        ),
+        (200, format!("1 {own} {used}")),
+    );
+    let (status, body) = asked("Cargo.toml", "<outside>/strsim-0.11.1/Cargo.toml");
+    assert_eq!(status, 500, "{body}");
+    assert!(
+        body.contains("couldn't read `mylib/src/<outside>/strsim-0.11.1/Cargo.toml`"),
+        "below the folder of a file the placeholder is the name of a folder there: {body}"
+    );
+    let refused = [
+        "<outside>/strsim-0.11.1/../strsim-0.11.1/../rusterpret-test-broken-0.1.0/Cargo.toml",
+        "<outside>/rusterpret-test-broken-0.1.0/Cargo.toml",
+        "<outside>/crates/strsim-0.11.1/Cargo.toml",
+        "<outside>/strsim-0.11.1/../../../Cargo.toml",
+        "<outside>/secret.txt",
+        "<outside>/../secret.txt",
+        "<cargo-home>/config.toml",
+        "<cargo-home>/../secret.txt",
+        "<toolchain>/lib/rustlib/src/rust/library/core/src/lib.rs",
+    ];
+    for path in refused {
+        let (status, body) = asked(path, "../Cargo.toml");
+        assert_eq!(status, 500, "{path}: {body}");
+        assert!(
+            body.contains("couldn't read") || body.contains("It was not shown"),
+            "{path}: {body}"
+        );
+        let (status, body) = asked("Cargo.toml", path);
+        match status {
+            200 => assert_eq!(
+                body,
+                format!("1 {own} {whole}"),
+                "{path}: below the folder of the library the path may fall on a file of the served folder, here its manifest"
+            ),
+            _ => assert!(
+                status == 500
+                    && (body.contains("couldn't read") || body.contains("It was not shown")),
+                "{path}: {status} {body}"
+            ),
+        }
+    }
+    assert_eq!(
+        asked("Cargo.toml", "../Cargo.toml"),
+        (200, format!("1 {own} {whole}"))
+    );
+    let plain = project.serve(&[], &[]);
+    fs::write(
+        project.site.join("index.rs"),
+        page("<outside>/strsim-0.11.1/Cargo.toml"),
+    )
+    .expect("page");
+    let reply = plain.get("/");
+    assert_eq!(reply.status, 500, "{}", reply.body);
+    assert!(
+        reply.body.contains("couldn't read"),
+        "without the interface a placeholder is a name like any other: {}",
+        reply.body
+    );
+}
+
+#[test]
+fn behind_the_interface_a_module_named_by_the_path_of_the_served_folder_has_its_place_inside_it() {
+    let part = "pub fn place() -> &'static str {\n    std::panic::Location::caller().file()\n}\n\npub fn named() -> &'static str {\n    file!()\n}\n";
+    let waiting = "pub fn run() -> String {\n    String::new()\n}\n";
+    let page = |live: &Live| {
+        let file = live.site("helper/part.rs").display().to_string();
+        live.write(&format!(
+            "#[path = {file:?}]\nmod part;\n\npub fn run() -> String {{\n    format!(\"{{}} {{}}\", part::place(), part::named())\n}}\n"
+        ));
+        file
+    };
+    let files = [("index.rs", waiting), ("helper/part.rs", part)];
+    let live = Live::interface("placed-own-folder", &files);
+    let file = page(&live);
+    assert_eq!(
+        live.get("/").body,
+        format!("helper/part.rs {file}"),
+        "the place is the one inside the served folder, and `file!()` is the path the page wrote"
+    );
+    let plain = Live::folder("placed-own-folder-plain", &files);
+    let file = page(&plain);
+    assert_eq!(plain.get("/").body, format!("{file} {file}"));
 }
