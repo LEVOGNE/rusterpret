@@ -1,0 +1,49 @@
+M1 no replacement text -> RED
+    test behind_the_interface_the_compiler_reads_no_file_itself_that_the_loader_did_not_give_it ... FAILED
+    test behind_the_interface_a_local_library_shows_no_line_of_a_file_the_loader_did_not_give_it ... FAILED
+    test while_the_interface_is_on_a_path_in_a_message_is_named_with_a_placeholder ... FAILED
+    test behind_the_interface_the_analysis_refuses_to_work_where_a_file_lies ... ok
+    test result: FAILED. 1 passed; 3 failed; 0 ignored; 0 measured; 381 filtered out; finished in 2.91s
+M2 no change of folder -> RED
+    test behind_the_interface_the_analysis_refuses_to_work_where_a_file_lies ... FAILED
+    test behind_the_interface_the_compiler_reads_no_file_itself_that_the_loader_did_not_give_it ... FAILED
+    test while_the_interface_is_on_a_path_in_a_message_is_named_with_a_placeholder ... ok
+    test behind_the_interface_a_local_library_shows_no_line_of_a_file_the_loader_did_not_give_it ... ok
+    test result: FAILED. 2 passed; 2 failed; 0 ignored; 0 measured; 381 filtered out; finished in 1.24s
+M3 closing line names the resolved path -> RED
+    test behind_the_interface_the_compiler_reads_no_file_itself_that_the_loader_did_not_give_it ... FAILED
+    test while_the_interface_is_on_a_path_in_a_message_is_named_with_a_placeholder ... ok
+    test behind_the_interface_the_analysis_refuses_to_work_where_a_file_lies ... ok
+    test behind_the_interface_a_local_library_shows_no_line_of_a_file_the_loader_did_not_give_it ... ok
+    test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 381 filtered out; finished in 1.97s
+M4 stated never recognises OUTSIDE -> RED
+    test behind_the_interface_the_compiler_reads_no_file_itself_that_the_loader_did_not_give_it ... FAILED
+    test behind_the_interface_a_local_library_shows_no_line_of_a_file_the_loader_did_not_give_it ... FAILED
+    test while_the_interface_is_on_a_path_in_a_message_is_named_with_a_placeholder ... ok
+    test behind_the_interface_the_analysis_refuses_to_work_where_a_file_lies ... ok
+    test result: FAILED. 2 passed; 2 failed; 0 ignored; 0 measured; 381 filtered out; finished in 1.28s
+M5 stated always says OUTSIDE -> RED
+    test behind_the_interface_the_compiler_reads_no_file_itself_that_the_loader_did_not_give_it ... FAILED
+    test behind_the_interface_a_local_library_shows_no_line_of_a_file_the_loader_did_not_give_it ... ok
+    test while_the_interface_is_on_a_path_in_a_message_is_named_with_a_placeholder ... ok
+    test behind_the_interface_the_analysis_refuses_to_work_where_a_file_lies ... ok
+    test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 381 filtered out; finished in 1.31s
+M6 apart not checked for emptiness -> RED
+    test behind_the_interface_the_analysis_refuses_to_work_where_a_file_lies ... FAILED
+    test behind_the_interface_a_local_library_shows_no_line_of_a_file_the_loader_did_not_give_it ... ok
+    test while_the_interface_is_on_a_path_in_a_message_is_named_with_a_placeholder ... ok
+    test behind_the_interface_the_compiler_reads_no_file_itself_that_the_loader_did_not_give_it ... ok
+    test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 381 filtered out; finished in 2.45s
+M7 change into the served folder instead of apart -> RED
+    test behind_the_interface_the_analysis_refuses_to_work_where_a_file_lies ... FAILED
+    test while_the_interface_is_on_a_path_in_a_message_is_named_with_a_placeholder ... ok
+    test behind_the_interface_a_local_library_shows_no_line_of_a_file_the_loader_did_not_give_it ... ok
+    test behind_the_interface_the_compiler_reads_no_file_itself_that_the_loader_did_not_give_it ... ok
+    test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 381 filtered out; finished in 2.26s
+M8 error of the change dropped -> RED
+    test behind_the_interface_the_analysis_refuses_to_work_where_a_file_lies ... FAILED
+    test while_the_interface_is_on_a_path_in_a_message_is_named_with_a_placeholder ... ok
+    test behind_the_interface_a_local_library_shows_no_line_of_a_file_the_loader_did_not_give_it ... ok
+    test behind_the_interface_the_compiler_reads_no_file_itself_that_the_loader_did_not_give_it ... ok
+    test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 381 filtered out; finished in 2.41s
+restored

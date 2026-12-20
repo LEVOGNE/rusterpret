@@ -1,0 +1,12 @@
+CAND
+ <work>/x/linked.rs missing (outside, two above the link target):
+   status 500 | hint: False | files ['x/part.rs']
+ <work>/x/linked.rs exists:
+   status 500 | hint: True | files ['x/part.rs']
+0
+BASE
+ <work>/x/linked.rs missing (outside, two above the link target):
+   status 500 | hint: False | files ['x/part.rs']
+ <work>/x/linked.rs exists:
+   status 500 | hint: True | files ['x/part.rs']
+0

@@ -1,0 +1,28 @@
+CAND
+A existing file inside with a warning, named through the folder link (0.1.24 variant of the oracle)
+ outside twin missing:
+   status 200 | files ['present.rs'] | body 1 (0.031913s)
+ outside twin exists:
+   status 200 | files ['<outside>'] | body 1 (0.010916s)
+B pipe inside the served folder
+   status 200 | files [] | body 0 (0.018021s)
+   status 500 | files ['pipe.rs', 'evaluate.rs'] | body rusterpret: evaluate.rs does not compile. /  / error: expected expression, found `<eof>` /  --> pipe.rs:0:1 /   | / 0 | /   | ^ expected expression /  / error: non-statement ma (0.007334s)
+   status 200 | files [] | body 7 (0.010283s)
+C environment of the server
+   status 500 | files ['evaluate.rs'] | body rusterpret: evaluate.rs does not compile. /  / error: environment variable `PROBE_SECRET_ENV` not defined at compile time /  --> evaluate.rs:1:32 /   | / 1 | pub fn run() (0.007314s)
+   status 200 | files [] | body None (0.022470s)
+0
+BASE
+A existing file inside with a warning, named through the folder link (0.1.24 variant of the oracle)
+ outside twin missing:
+   status 200 | files ['present.rs'] | body 1 (0.033931s)
+ outside twin exists:
+   status 200 | files ['<outside>'] | body 1 (0.013171s)
+B pipe inside the served folder
+   status 200 | files [] | body 0 (0.017733s)
+   status 500 | files ['pipe.rs', 'evaluate.rs'] | body rusterpret: evaluate.rs does not compile. /  / error: expected expression, found `<eof>` /  --> pipe.rs:0:1 /   | / 0 | /   | ^ expected expression /  / error: non-statement ma (0.005906s)
+   status 200 | files [] | body 7 (0.010098s)
+C environment of the server
+   status 500 | files ['evaluate.rs'] | body rusterpret: evaluate.rs does not compile. /  / error: environment variable `PROBE_SECRET_ENV` not defined at compile time /  --> evaluate.rs:1:32 /   | / 1 | pub fn run() (0.006037s)
+   status 200 | files [] | body None (0.019923s)
+0
