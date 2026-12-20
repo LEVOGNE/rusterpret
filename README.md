@@ -189,7 +189,9 @@ after a change, as natively, and a panic inside it named `<cargo-home>` in every
 log. Before its publication, the code of 0.1.25 ran there: pages, modules and a local library
 answered as cargo with and without the interface, and a module that is used and not declared
 got no hint behind the interface. A file outside the served folder in its states was not tried
-there. 0.0.1 was tested on macOS on Apple Silicon. Windows is not supported yet.
+there. After its publication, 0.1.25 as installed from crates.io with `--locked` ran there too:
+16 comparisons of a page, a module and a local library with `cargo run`, with and without the
+interface, agreed. Nothing of 0.1.26 has run there. 0.0.1 was tested on macOS on Apple Silicon. Windows is not supported yet.
 
 ## Your first page
 
@@ -1383,37 +1385,40 @@ it to read what you never showed it. So while the interface is on, with `--api` 
 - since 0.1.24 `option_env!` and `env!` in the code of a crate find none of the variables of the
   server: of the environment the compiler of a crate gets `CARGO_PKG_…`, `CARGO_CRATE_NAME`,
   `CARGO_PRIMARY_PACKAGE` and the two paths of its manifest as placeholders. Until 0.1.23 a crate
-  read `PATH`, `HOME`, `TMPDIR` and the paths cargo and Rusterpret set, with `option_env!`. The price: a crate that includes a file by
-  `concat!(env!("CARGO_MANIFEST_DIR"), "/…")` does not compile while the interface is on, and the
-  page answers 500; without the interface it runs as with `cargo run`,
-- **a crate is trusted.** What is enclosed while the interface is on is the page and the local
-  libraries of the project. A crate from your cargo home or from a source you configured is
-  compiled by the real compiler with your rights, and while it is compiled it can include every
-  file you can read, by an absolute path or with `..`: a file of credentials in the cargo home,
-  and through `/proc` also the command line of the compiler and the environment of the server,
-  with its secrets and the token of the interface; the number of the server's process is at
-  hand, because the text of a panic nobody caught names it, as natively. What it includes is a
-  value of the program and reaches whoever asks the page. A program behind the interface cannot bring a crate into your
-  source by a way that is known; but giving the interface to a program you do not trust means
-  trusting every crate in that source,
+  read `PATH`, `HOME`, `TMPDIR` and the paths cargo and Rusterpret set, with `option_env!`. A crate
+  that includes a file by `concat!(env!("CARGO_MANIFEST_DIR"), "/…")` did not compile behind the
+  interface in 0.1.24 and 0.1.25; since 0.1.26 it does, because the compiler finds the file behind
+  the placeholder,
+- since 0.1.26 a crate is compiled inside Rusterpret while the interface is on, from the files of
+  its own folder alone: the folder of its manifest, by a walk that follows no link out of it, and
+  the sources of the standard library. A crate that includes another file, by an absolute path or
+  with `..`, does not compile, the page answers 500, and no byte of that file reaches an answer or
+  the log. Until 0.1.25 the real compiler compiled a crate with your rights, and a crate written
+  for it could include every file you can read, also the environment of the server through
+  `/proc`. A crate that includes a file outside its folder in good faith stops compiling behind
+  the interface; without the interface it compiles as with cargo,
+- since 0.1.26 a page and a local library take in no file by an absolute path while the interface
+  is on. Name a file of the served folder by a relative path and a file of a crate by its
+  placeholder, `<cargo-home>/…` or `<outside>/…`; the refusal says so. Only `include_str!` and
+  `include_bytes!` of a file of the served folder still take its absolute path. Until 0.1.25 a
+  module named by an absolute path let the compiler look beside it, through a link you laid, for
+  files outside the served folder, and a real path into a crate told a right guess from a wrong
+  one,
+- since 0.1.26 what a page prints and the text of a runtime error come back as the program wrote
+  them. In 0.1.23 to 0.1.25 a path of the cargo home, of the toolchain or of the cache folder in
+  that text was replaced by its placeholder, which confirmed a guess,
 - **the path of the served folder is not hidden.** A program behind the interface knows where the
   folder lies: `env!("CARGO_MANIFEST_DIR")` of the page, `std::env::current_dir()`,
   `std::fs::canonicalize` and `std::path::absolute` give its absolute path, and so does a message
   about the project,
-- **a guessed path can be confirmed.** The compiler may read the folders of the crates a project
-  uses and the sources of the standard library, also by their real path. So a page that includes a
-  file there by an absolute path it guessed compiles when the guess is right and not when it is
-  wrong, and a program can try parts of a path, such as the name of a user, that way. It reaches no
-  content outside those folders. The replacement itself confirms a guess as well: a page that
-  prints a guessed path of the cargo home, of the toolchain or of the cache folder gets the
-  placeholder back where the guess was right and its own text where it was wrong, many guesses in
-  one request. This is open,
-- **a module named by an absolute path tells whether a file exists beside it.** When a page names
-  a module by the absolute path of a file of the served folder and that file uses a module it does
-  not declare, the compiler itself looks for `<name>.rs` beside it and gives the hint "use `mod x`"
-  when it finds one. Through a link you laid in the served folder that leads out, a page learns
-  whether its target exists, and through a link to a folder and `..` whether a file of any name
-  exists two folders above that target. It learns no content and no name of a file. This is open.
+- **a guessed path can be confirmed in two ways.** The text of a diagnostic of the compiler is
+  replaced, so a page that puts a guessed path of the toolchain, of the cargo home or of the cache
+  folder into a `compile_error!`, or on a line the compiler quotes, gets the placeholder back where
+  the guess was right. And `include!` or `#[path]` with a guessed absolute path into the sources of
+  the standard library compiles only when the guess is right, because the compiler itself reads
+  those sources by that path. It reaches no content outside those sources. This is open,
+- **the number of the server's process is known to a program,** as natively:
+  `std::process::id()` gives it, and the text of a panic nobody caught names the thread.
 
 Without the interface nothing changes: `rusterpret serve` compiles what you wrote, with the files
 and the environment you gave it, and a running page reaches every file below the folder, also one
@@ -1702,19 +1707,14 @@ English.
 
 ## Known limits of 0.1.26
 
-- While the interface is on, the page and the local libraries are enclosed, a crate is not: the
-  real compiler compiles it with your rights, and it can include any file you can read, also the
-  environment of the server through `/proc`.
-- While the interface is on, a crate that includes a file by the path of its manifest,
-  `include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/data.txt"))`, does not compile, because the
-  crate gets a placeholder for that path. A crate that asks `option_env!` for `HOME`, `PATH`,
-  `TMPDIR` or `CARGO_HOME` is compiled again at every preparation of the dependencies there, and
-  so is every crate that depends on it. A
+- While the interface is on, a crate is compiled from the files of its own folder alone, so a
+  crate that includes a file outside it does not compile there, and a page or a local library
+  takes in a file by a relative path or by the placeholder of a crate, not by an absolute path. A
   toolchain or a cargo home that lies inside the served folder was not tried with the interface.
-  And a program behind the interface knows the path of the served folder, can confirm a guessed
-  path of a crate it uses or of the toolchain, and can learn through a link you laid in the served
-  folder whether a file exists beside its target; and the hint "use `mod x`" of the compiler does
-  not appear there, see
+  A program behind the interface knows the path of the served folder and the number of the
+  server's process, and it can confirm a guessed path of the toolchain, of the cargo home or of
+  the cache folder through the text of a diagnostic; and the hint "use `mod x`" of the compiler
+  does not appear there, see
   [What a page can read while the interface is on](#what-a-page-can-read-while-the-interface-is-on).
 - Two entry points per page, `run` for `GET` and `post` for a form. A page chooses its status and a
   `Location`, no other headers and no cookies. A form is read as `application/x-www-form-urlencoded`

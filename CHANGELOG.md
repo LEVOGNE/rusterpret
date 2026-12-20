@@ -10,6 +10,68 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.26 (2026-12-20)
+
+0.1.26 closes what 0.1.24 and 0.1.25 named as their first open point: behind the interface a crate was compiled by the real compiler, which reads any file the user can read. Now Rusterpret compiles a crate itself there, in a process of its own, from the files of the folder of that crate alone. With it go three smaller things behind the interface: a crate is no longer compiled again at every preparation, the text a program writes at run time is no longer replaced, and a page takes in no file by an absolute path. Without the interface nothing changed: there a page answers byte for byte as with 0.1.25, and a crate is compiled by the real compiler as cargo does it.
+
+### Behind the interface a crate is compiled inside Rusterpret
+
+- **The wrapper no longer becomes the compiler.** For a crate, a unit that is no member of the project, the wrapper cargo calls starts Rusterpret itself once more, with the emptied environment of 0.1.24, and that process runs the compiler it holds with cargo's arguments and a loader bound to the folder of the crate. The loader gives out the files below that folder, by a walk that follows no link out of it, and the sources of the standard library; for every other file the compiler gets the refusal of 0.1.25. What the compiler writes, the metadata and the notes for cargo, it writes where cargo told it, as before.
+- **A crate that includes a file by the path of its manifest compiles again:** `include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/data.txt"))`. The crate holds a placeholder for that path since 0.1.24, and the loader now finds the file behind it, also where the compiler has put the folder of the including file before the placeholder. For a page and a local library this lifts the limit 0.1.24 named: a file below the served folder reaches a crate behind its placeholder as a file in it does.
+- **A crate that asks for a variable it never gets is not compiled again.** With `option_env!("HOME")`, `PATH`, `TMPDIR` or `CARGO_HOME` in a crate, 0.1.24 and 0.1.25 compiled that crate and every crate above it at every preparation behind the interface, because the compiler noted for cargo that the variable was not set, and cargo has it. The compiler inside Rusterpret takes such a note out when the variable is none of those it is given (`CARGO_PKG_…`, `CARGO_CRATE_NAME`, `CARGO_PRIMARY_PACKAGE` and the two paths of the manifest); a note with a value, and a note for one of those names, stays. cargo itself takes a crate of a directory source or of the registry for unchangeable and does not compile it again when its manifest changes, with or without the interface.
+
+### Security and correctness: what a crate read behind the interface, in versions as published
+
+Found by the independent review of 0.1.24 and shown there with 0.1.23 and 0.1.24 as installed; so since 0.1.15, and shown again with 0.1.25 as installed by the tests of this version. Behind the interface a crate of the cargo home or of a configured source included, with `include_str!` or `include_bytes!` and an absolute path or `..`, the command line of the compiler with the real paths, the environment of the server through `/proc` with its secrets and the token of the interface, a file of credentials in the cargo home and `/etc/hostname`, and the page gave the value to whoever asked. It took a crate written for it; no way was known by which a program behind the interface brings one into the source. Now each of these does not compile, the page answers 500, and no byte of the file is in an answer or in the log; the answer is the same whether the file is there or not.
+
+### Behind the interface the text of a program at run time is no longer replaced
+
+Since 0.1.23 the replacement of paths ran over what a page printed and over the text of a runtime error, and a page that printed a guessed path of the cargo home, of the toolchain or of the cache folder got the placeholder back where the guess was right. Since 0.1.24 no value of a program holds such a path, so that replacement hid nothing and only confirmed a guess. Now what a page prints, the text of a runtime error and its `error.message` come back as the program wrote them: a right guess and a wrong one give the same bytes through `run`, a `GET` and the log. The 60 cases of the inventory of 0.1.24 still hold no real path behind the interface, and their 64 lines are byte for byte those of 0.1.25.
+
+### Behind the interface a page takes in no file by an absolute path
+
+A change of behaviour on purpose, for a page and a local library while the interface is on. Each of these ran in 0.1.18 to 0.1.25 and is refused now, with a text that names the way out; the test of each is turned round:
+
+- **A module or an `include!` by the absolute path of a file of the served folder,** `#[path = "/…/site/helper/part.rs"]`. Name it by a relative path. This closes the point 0.1.25 left open: the compiler looks for an undeclared module beside a file by the name the file has, and beside a file named absolutely it followed a link of the owner out of the served folder, through a link to a folder and `..` to any name two folders above its target. A file named relatively it looks for from the empty folder of 0.1.25 and finds nothing.
+- **A file of a crate by its real path,** with `include!`, `#[path]`, `include_str!` or `include_bytes!`, also in a local library. Name it by its placeholder, `<cargo-home>/…` or `<outside>/…`, which reaches the crates the project uses. A page that tried a real path of the cargo home learned from the answer whether the guess was right; now a right and a wrong path get the same refusal.
+- **A file outside the served folder by an absolute path,** and `include_str!` or `include_bytes!` of a source of the standard library by its real path, get this refusal as well, the same for a file that exists and one that does not.
+- `include_str!` and `include_bytes!` by the absolute path of a file of the served folder run as before.
+
+The refusal is decided from the path as written, before any look at the file system.
+
+### The price, and what stays open
+
+- **The text of a diagnostic is still replaced, so a guessed path in it is confirmed.** A page that puts a guessed path of the toolchain, of the cargo home or of the cache folder into a `compile_error!`, or on a line the compiler quotes beside an error, gets the placeholder back where the guess was right. The text has to be replaced, because the prepared standard library carries the real path of the toolchain as the names of its files and the compiler prints them. A test holds the open state.
+- **The path of the toolchain can be confirmed with `include!` or `#[path]`** by a guessed absolute path into the sources of the standard library, which the compiler itself reads by that path when a diagnostic quotes them. Both points have one root, and one way to close them: a prepared standard library whose files are named by the placeholder, with the real path put back where the interface is off. That rebuilds how the library is prepared and needs a measurement of its own; it is on the roadmap after speed and memory.
+- **The number of the server's process is known to a program,** as natively: `std::process::id()` gives it, and the text of a panic nobody caught names the thread. It is not changed. Since a crate no longer reads `/proc`, nothing behind the interface is known to read a file by it.
+- **The message of cargo about a crate that does not compile stays on the machine of the server,** as before; it names the real path of a file the crate asked for.
+- **A crate from a source that is no folder of files as written,** from git, and a build script or a procedural macro, stay refused as before.
+- The path of the served folder is not hidden, as 0.1.24 said.
+
+### Not supported yet in 0.1.26
+
+- Behind the interface a page and a local library take in a file by a relative path or by the placeholder of a crate, not by an absolute path.
+- Behind the interface a guessed path of the toolchain, of the cargo home or of the cache folder is confirmed by the text of a diagnostic, and the path of the toolchain by `include!` or `#[path]`.
+- What 0.1.25 lists, without its first point.
+
+### Tests
+
+@TESTS@
+
+### Measured
+
+@MEASURED@
+
+### Verification of 0.1.26
+
+@VERIFICATION@
+
+### Mistakes and what they taught in 0.1.26
+
+- **A refusal had two wordings, and the wording told the state.** The first form of the rule for absolute paths answered a path into the folder of a crate with one text and every other path outside with another, so the text told a right guess from a wrong one. The test that compares a right and a wrong guess found it the first time it ran. The rule: a refusal that depends on where a path leads is decided from the path as written, and has one text for every path of its kind.
+- **A change that nothing can observe was built and taken out again.** The compiler for a crate was first moved into the empty folder of 0.1.25, as the analysis of a page is. cargo names every file of a crate by its absolute path, so the compiler looks for nothing from its working folder there, and the mutation without the move stayed green. The move was removed.
+- **A counter-case was asked for that cargo does not have.** The test of the crate that is not compiled again was to hold as well that a changed variable the crate gets compiles it again. cargo does not compile a crate of a directory source again when its manifest changes, with or without the interface. The test holds what the compiler notes for cargo instead.
+
 ## 0.1.25 (2026-12-20)
 
 0.1.25 closes a way that a page behind the interface opens by itself, without a crate: when the loader refused a file a page names with `include!` or `#[path]`, the parser of the compiler read that file once more on its own and quoted a line of it in the diagnostic. It was found in the source of the compiler while the work for the crates began, which were set for this number; the crates, enclosed in a compiler inside Rusterpret, move to 0.1.26, speed and memory to 0.1.27. Without the interface nothing changed: there a page answers byte for byte as with 0.1.24.
@@ -96,6 +158,7 @@ Afterwards the installation was run the way a user runs it, outside the checkout
 - The coordinator read the page of the crate on crates.io: the README it renders for 0.1.25 holds `mcp-name: io.github.LEVOGNE/rusterpret` once. When this was written the MCP Registry listed 0.1.21 as the newest version; 0.1.22 to 0.1.25 are not entered there. The entry is the coordinator's step and is recorded when it is there.
 - The report of the independent review, which the release commit did not hold, is in the repository since the commit after it (`research/2026-12-20-0.1.25-review/`).
 - Nothing of the published 0.1.25 has run on a Mac when this was written.
+- Afterwards, on a Mac with Apple Silicon (macOS 27.3), the agent "Rusterpret Debugger" installed 0.1.25 from crates.io with `--locked`; the package is the tag `9861189`. A page, a module, a module named by `#[path]` inside the project and a local library answered with and without the interface as `cargo run` did, 16 comparisons, and `41` became `52` after a change in the same server process, eight times. A panic named `index.rs:2:5` as cargo does, and an undeclared module `index.rs:1:21`, also in `error.location` and in `diagnostics`. Of the 385 tests of the tag 288 passed in full, 1 passed without the peak of memory, 6 reported ok with their body left out because `mkfifo` was replaced, none failed, 27 were ignored and 63 were left out by the rules of the machine of the check. Not checked there: a path outside the served folder.
 
 Apart from cargo's own store of downloaded crates, nothing outside the directories of this check was changed on the machine.
 

@@ -1,0 +1,5 @@
+test cold_start_ends_a_cargo_that_hangs_at_its_limit_and_the_next_request_prepares_again ... ok
+test cold_start_prepares_the_same_standard_library_with_any_configuration_of_cargo_above_the_cache ... COLD the first preparation took 19.131129037s
+test cold_start_takes_no_package_of_the_standard_library_from_a_folder_a_configuration_names ... ok
+test cold_start_with_the_cache_below_the_served_folder_runs_no_program_of_a_configuration_a_page_left_there ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 385 filtered out; finished in 588.71s

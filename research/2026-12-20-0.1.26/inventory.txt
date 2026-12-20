@@ -1,0 +1,17 @@
+0.1.25 without the interface: 32 of 60 bodies are those of cargo run; differing: 21 22 23 24 28 29 30 31 32 33 34 35 36 37 38 39 43 44 45 46 47 48 49 50 51 54 55 58
+0.1.25 behind the interface, 0.1.25-api.tsv: the cargo home in 0 lines: 
+0.1.25 behind the interface, 0.1.25-api.tsv: the toolchain in 0 lines: 
+0.1.25 behind the interface, 0.1.25-api.tsv: the cache in 0 lines: 
+0.1.25 behind the interface, 0.1.25-api-log.json: the cargo home in 0 lines: 
+0.1.25 behind the interface, 0.1.25-api-log.json: the toolchain in 0 lines: 
+0.1.25 behind the interface, 0.1.25-api-log.json: the cache in 0 lines: 
+0.1.26 without the interface: 32 of 60 bodies are those of cargo run; differing: 21 22 23 24 28 29 30 31 32 33 34 35 36 37 38 39 43 44 45 46 47 48 49 50 51 54 55 58
+0.1.26 behind the interface, 0.1.26-api.tsv: the cargo home in 0 lines: 
+0.1.26 behind the interface, 0.1.26-api.tsv: the toolchain in 0 lines: 
+0.1.26 behind the interface, 0.1.26-api.tsv: the cache in 0 lines: 
+0.1.26 behind the interface, 0.1.26-api-log.json: the cargo home in 0 lines: 
+0.1.26 behind the interface, 0.1.26-api-log.json: the toolchain in 0 lines: 
+0.1.26 behind the interface, 0.1.26-api-log.json: the cache in 0 lines: 
+without the interface, 0.1.25 beside 0.1.26: 61 of 62 lines are the same bytes; differing: 51
+
+Run with the build of f116c92, which still carried the number 0.1.25. Behind the interface all 64 lines are the same bytes as with 0.1.25 as built; without it case 51 differs, the environment with the number of a process.
