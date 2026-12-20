@@ -5898,9 +5898,10 @@ struct Stock {
     checked: u32,
     sent: u32,
     tracked: HashMap<String, bool>,
+    veil: Vec<(String, String)>,
 }
 
-wire!(struct Stock { functions, indices, image, pool, statics, reasons, closed, runtime, checked, sent, tracked });
+wire!(struct Stock { functions, indices, image, pool, statics, reasons, closed, runtime, checked, sent, tracked, veil });
 
 impl Stock {
     const LIMIT: usize = 1024 * 1024;
@@ -5909,13 +5910,47 @@ impl Stock {
     const NAME: &'static str = "seed.rs";
     const PREFIX: &'static str = "seed-";
     const KEPT: usize = 3;
+    const TOOLCHAIN: &'static str = "<toolchain>/";
+    const HOME: &'static str = "<cargo-home>/";
+    const OUTSIDE: &'static str = "<outside>";
 
-    fn seeded(library: &str) -> Stock {
-        let file = Self::file(library);
+    fn veil(within: &str, home: &str) -> Vec<(String, String)> {
+        let spelled = |path: &str, name: &str| {
+            Crates::spelled(Path::new(path))
+                .into_iter()
+                .map(|spelling| {
+                    let mut prefix = String::from_utf8_lossy(&spelling).into_owned();
+                    prefix.push('/');
+                    (prefix, String::from(name))
+                })
+                .collect::<Vec<(String, String)>>()
+        };
+        let mut veil = spelled(Library::TOOLCHAIN, Self::TOOLCHAIN);
+        veil.extend(spelled(home, Self::HOME));
+        veil.extend(spelled(within, ""));
+        veil.sort_by_key(|(prefix, _)| std::cmp::Reverse(prefix.len()));
+        veil
+    }
+
+    fn veiled(&self, file: &str) -> Option<String> {
+        if self.veil.is_empty() || !file.starts_with('/') {
+            return None;
+        }
+        let known = self.veil.iter().find_map(|(prefix, name)| {
+            Some(format!("{name}{}", file.strip_prefix(prefix.as_str())?))
+        });
+        Some(known.unwrap_or_else(|| String::from(Self::OUTSIDE)))
+    }
+
+    fn seeded(library: &str, veil: Vec<(String, String)>) -> Stock {
+        let file = Self::file(library, &veil);
         if let Some(stock) = file.as_deref().and_then(Self::load) {
             return stock;
         }
-        let mut seed = Stock::default();
+        let mut seed = Stock {
+            veil,
+            ..Stock::default()
+        };
         let verdict = Frontend::prepare(
             &Job {
                 path: String::from(Self::NAME),
@@ -5940,10 +5975,17 @@ impl Stock {
         seed
     }
 
-    fn file(library: &str) -> Option<PathBuf> {
+    fn file(library: &str, veil: &[(String, String)]) -> Option<PathBuf> {
         let program = fs::read(std::env::current_exe().ok()?).ok()?;
         let folder = Path::new(library).parent()?;
-        Some(folder.join(format!("{}{:016x}", Self::PREFIX, Sources::mark(&program))))
+        let name = format!("{}{:016x}", Self::PREFIX, Sources::mark(&program));
+        Some(folder.join(match veil.is_empty() {
+            true => name,
+            false => format!(
+                "{name}-{:016x}",
+                Sources::mark(&Packet::of(&veil.to_vec()).0)
+            ),
+        }))
     }
 
     fn load(file: &Path) -> Option<Stock> {
@@ -6113,6 +6155,7 @@ impl<'tcx> Lowering<'tcx> {
         }
         let mut own = Stock {
             closed: true,
+            veil: stock.veil.clone(),
             ..Stock::default()
         };
         Self::passes(tcx, &mut own).map(|program| Program {
@@ -6373,7 +6416,10 @@ impl<'tcx> Lowering<'tcx> {
 
     fn passes(tcx: TyCtxt<'tcx>, stock: &mut Stock) -> Result<Program, Vec<Finding>> {
         if stock.image.len() > Stock::LIMIT {
-            *stock = Stock::default();
+            *stock = Stock {
+                veil: std::mem::take(&mut stock.veil),
+                ..Stock::default()
+            };
         }
         let plan = if stock.closed {
             [Mode::Loose; 4]
@@ -6982,7 +7028,14 @@ impl<'tcx> Lowering<'tcx> {
     }
 
     fn located(&mut self, span: Span) -> u64 {
-        match self.tcx.span_as_caller_location(span) {
+        let (file, line, column) = self.spot(span);
+        let location = match self.stock.veiled(&file) {
+            Some(veiled) => self
+                .tcx
+                .const_caller_location(Symbol::intern(&veiled), line, column),
+            None => self.tcx.span_as_caller_location(span),
+        };
+        match location {
             mir::ConstValue::Scalar(Scalar::Ptr(pointer, _)) => {
                 let (provenance, offset) = pointer.prov_and_relative_offset();
                 self.allocation(provenance.alloc_id())
@@ -10619,10 +10672,16 @@ impl Frontend {
         text as HTML. `pub fn post` answers a form sent with POST."
     );
 
-    fn work(library: &str) -> ExitCode {
+    fn work(library: &str, veiled: Option<(&str, &str)>) -> ExitCode {
         let mut shelf: HashMap<String, (u64, Stock)> = HashMap::new();
         let mut turn = 0u64;
-        let seed = Stock::seeded(library);
+        let seed = match veiled {
+            Some((within, home)) => Stock {
+                veil: Stock::veil(within, home),
+                ..Stock::seeded(library, Stock::veil("", home))
+            },
+            None => Stock::seeded(library, Vec::new()),
+        };
         let mut workbench = Workbench::new(library);
         let mut checked = Checked::default();
         loop {
@@ -11696,6 +11755,10 @@ impl Shim {
     const VERSION: &'static str = "-vV";
     const OURS: [&'static str; 1] = ["-Zalways-encode-mir"];
     const EMITTED: [&'static str; 2] = ["dep-info", "metadata"];
+    const REMAP: &'static str = "--remap-path-prefix";
+    const HOMES: &'static str = "RUSTERPRET_CALLS_HOMES";
+    const MANIFEST: &'static str = "CARGO_MANIFEST_PATH";
+    const PLACES: [&'static str; 2] = ["CARGO_MANIFEST_DIR", "CARGO_MANIFEST_PATH"];
     const SPOKEN: [&'static str; 5] = [
         "CARGO_PKG_",
         "CARGO_CRATE_NAME",
@@ -11824,6 +11887,49 @@ impl Shim {
         fs::write(file, bytes)
     }
 
+    fn veil(&self, command: &mut Command) -> Option<()> {
+        let text = |path: &Path| path.to_str().map(str::to_owned);
+        let mut homes = Vec::new();
+        for home in std::env::split_paths(&std::env::var_os(Self::HOMES).unwrap_or_default()) {
+            homes.push(text(&home)?);
+        }
+        homes.sort_by_key(String::len);
+        homes.dedup();
+        let placed = PathBuf::from(std::env::var_os(Taken::PLACED)?);
+        let manifest = std::env::var_os(Self::MANIFEST).map(PathBuf::from);
+        let inner = homes
+            .iter()
+            .rev()
+            .find_map(|home| placed.strip_prefix(home).ok().and_then(text));
+        let shown = match inner {
+            Some(inner) => format!("{}{inner}", Stock::HOME),
+            None => {
+                let name = placed.file_name().and_then(|name| name.to_str())?;
+                let shown = format!("{}/{name}", Stock::OUTSIDE);
+                for spelling in Crates::spelled(&placed) {
+                    let spelling = String::from_utf8(spelling).ok()?;
+                    command.arg(format!("{}={spelling}={shown}", Self::REMAP));
+                }
+                shown
+            }
+        };
+        for spelling in &homes {
+            let veiled = Stock::HOME.trim_end_matches('/');
+            command.arg(format!("{}={spelling}={veiled}", Self::REMAP));
+        }
+        let kept: Vec<(OsString, OsString)> = std::env::vars_os()
+            .filter(|(name, _)| {
+                name.to_str()
+                    .is_some_and(|name| Self::spoken(name) && !Self::PLACES.contains(&name))
+            })
+            .collect();
+        command.env_clear().envs(kept).env(Taken::PLACED, &shown);
+        if let Some(file) = manifest.as_deref().and_then(Path::file_name) {
+            command.env(Self::MANIFEST, Path::new(&shown).join(file));
+        }
+        Some(())
+    }
+
     fn run(self, given: Vec<OsString>) -> ExitCode {
         let mut words = Vec::new();
         for word in given {
@@ -11911,6 +12017,9 @@ impl Shim {
         if !values("--target").is_empty() {
             command.args(Self::OURS).arg("--sysroot").arg(&self.library);
         }
+        if self.bare && !member && !asking && self.veil(&mut command).is_none() {
+            return self.refuse("a folder of a package that is not UTF-8");
+        }
         let error = command.exec();
         eprintln!("rusterpret: the compiler could not be started: {error}");
         ExitCode::from(1)
@@ -11974,7 +12083,14 @@ struct Worker {
 impl Worker {
     const FLAG: &'static str = "--worker";
 
-    fn start(library: &Path, bare: bool, serial: u64, given: &[String]) -> io::Result<Worker> {
+    fn start(
+        library: &Path,
+        within: &Path,
+        home: &Path,
+        serial: u64,
+        given: &[String],
+    ) -> io::Result<Worker> {
+        let bare = !within.as_os_str().is_empty();
         if cfg!(fuzzing) {
             return Err(io::Error::other("no analysis while fuzzing"));
         }
@@ -11988,10 +12104,11 @@ impl Worker {
             }
         }
         command.envs(Environment::handed(given));
+        command.env("RUSTC_ICE", "0").arg(Self::FLAG).arg(library);
+        if bare {
+            command.arg(within).arg(home);
+        }
         let mut child = command
-            .env("RUSTC_ICE", "0")
-            .arg(Self::FLAG)
-            .arg(library)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .spawn()?;
@@ -12168,9 +12285,15 @@ impl Workers {
                 pool.started += 1;
                 let serial = pool.started;
                 drop(pool);
-                return Worker::start(&self.library, !self.within.is_empty(), serial, given)
-                    .map(Some)
-                    .inspect_err(|_| self.lose());
+                return Worker::start(
+                    &self.library,
+                    Path::new(&self.within),
+                    &Crates::home(),
+                    serial,
+                    given,
+                )
+                .map(Some)
+                .inspect_err(|_| self.lose());
             }
             let left = deadline.saturating_duration_since(Instant::now());
             if left.is_zero() {
@@ -13663,6 +13786,7 @@ impl Crates {
     const KEPT: [&'static str; 3] = ["PATH", "HOME", "TMPDIR"];
     const EMPTIED: [&'static str; 2] = ["RUSTC_WRAPPER", "RUSTC_WORKSPACE_WRAPPER"];
     const WRAPPED: &'static str = "RUSTC_WRAPPER";
+    const VEILED: &'static [u8] = b"\0interface";
     const UNWRAPPED: &'static str = "RUSTC_WORKSPACE_WRAPPER";
     const COPIES: &'static str = "manifests";
     const CALLS: &'static str = "calls";
@@ -14359,7 +14483,13 @@ impl Crates {
             .join("crates")
             .join(format!(
                 "{:016x}",
-                Sources::mark(root.as_os_str().as_encoded_bytes())
+                Sources::mark(
+                    &[
+                        root.as_os_str().as_encoded_bytes(),
+                        if self.bare { Self::VEILED } else { &[] }
+                    ]
+                    .concat()
+                )
             ))
     }
 
@@ -14568,7 +14698,14 @@ impl Crates {
             command.env(Self::UNWRAPPED, "");
         }
         if self.bare {
-            command.env(Shim::BARE, "1");
+            let homes = [Some(self.home.clone()), fs::canonicalize(&self.home).ok()]
+                .into_iter()
+                .flatten()
+                .filter(|spelling| spelling.is_absolute());
+            command.env(Shim::BARE, "1").env(
+                Shim::HOMES,
+                std::env::join_paths(homes).map_err(io::Error::other)?,
+            );
         } else {
             let owned = self.owned.lock().unwrap_or_else(PoisonError::into_inner);
             let folders = owned.iter().filter_map(|manifest| manifest.parent());
@@ -22457,10 +22594,12 @@ impl Cli {
         if arguments == [Craft::FLAG] {
             return Craft::work();
         }
-        if let [flag, library] = arguments.as_slice()
-            && flag == Worker::FLAG
-        {
-            return Frontend::work(library);
+        match arguments.as_slice() {
+            [flag, library] if flag == Worker::FLAG => return Frontend::work(library, None),
+            [flag, library, within, home] if flag == Worker::FLAG => {
+                return Frontend::work(library, Some((within, home)));
+            }
+            _ => {}
         }
         let arguments = Self::parted(arguments);
         let arguments: Vec<&str> = arguments.iter().map(String::as_str).collect();

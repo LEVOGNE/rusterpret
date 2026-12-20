@@ -27867,10 +27867,8 @@ fn an_error_in_a_local_library_and_in_a_crate_of_a_registry_names_the_place_carg
     );
     assert_eq!(
         ran.get("body").text(),
-        format!("{home}/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs")
-            .len()
-            .to_string(),
-        "the value a page returns is the value of the program"
+        within.len().to_string(),
+        "behind the interface the program itself holds the placeholder, so its length is the placeholder's"
     );
     let log = live.api("log", "{}").body;
     assert!(!log.contains(&home), "{log}");
@@ -28463,26 +28461,259 @@ fn the_control_of_the_processes_fails_where_it_would_hold_nothing() {
 }
 
 #[test]
-fn left_open_by_0_1_23_a_page_behind_the_interface_reads_the_place_of_a_crate_and_gives_it_out() {
+fn a_page_behind_the_interface_reads_no_place_of_a_crate_from_a_panic_it_caught() {
     let project = Mistaken::project("mistaken-crates-open");
     let live = project.serve(&["--api"], &Project::TOKEN);
     let home = project.home.display().to_string();
-    let place = format!("{home}/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs");
+    let place = "<cargo-home>/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs";
     let ran = Parsed::parse(&live.api("run", r#"{"page":"/","arguments":{"x":8}}"#).body);
     assert_eq!(Warned::said(ran.find("status")), "200", "{ran:?}");
     assert_eq!(
         ran.get("body").text(),
         (place.len() + 1).to_string(),
-        "open: a page behind the interface reads the whole path of a crate in the cargo home as the place of a panic it caught"
+        "the place of a panic a page caught in a crate is the placeholder already in the program"
     );
     assert_eq!(
         ran.get("printed").text(),
         format!("{}\n", place.replace('/', "|")),
-        "open: and gives it out in a form the replacement does not know, here with another sign between its parts"
+        "so a form the replacement of the output does not know holds the placeholder as well"
     );
     let log = live.api("log", "{}").body;
     assert!(
-        log.contains(&home.replace('/', "|")),
-        "open: the log holds it in that form as well: {log}"
+        !log.contains(&home.replace('/', "|")),
+        "and the log holds no cargo home in that form: {log}"
     );
+}
+
+struct Placed;
+
+impl Placed {
+    const CRATE: &'static str = "rusterpret-test-places-0.1.0";
+    const SECRET: (&'static str, &'static str) = ("RUSTERPRET_TEST_SECRET", "kept-by-the-server");
+    const SOURCE: &'static str = "<cargo-home>/vendor/rusterpret-test-places-0.1.0/src/lib.rs";
+    const FOLDER: &'static str = "<cargo-home>/vendor/rusterpret-test-places-0.1.0";
+    const LIBRARY: &'static str = "<toolchain>/lib/rustlib/src/rust/library/core/src/";
+    const COMPARED: std::ops::RangeInclusive<i32> = 1..=14;
+    const ASKED: std::ops::RangeInclusive<i32> = 1..=17;
+    const MANIFEST: &'static str = "[package]\nname = \"placed-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nrusterpret-test-places = \"=0.1.0\"\n";
+    const MAIN: &'static str = "fn main() {\n    let x = std::env::args().nth(1).and_then(|text| text.parse().ok()).unwrap_or(0);\n    println!(\"{}\", placed_page::run(x));\n}\n";
+    const PAGE: &'static str = r#"use std::sync::Mutex;
+
+static SEEN: Mutex<String> = Mutex::new(String::new());
+
+fn caught(work: impl Fn() -> i32 + std::panic::UnwindSafe) -> String {
+    std::panic::set_hook(Box::new(|info| {
+        if let Some(place) = info.location() {
+            *SEEN.lock().unwrap() = format!("{} {place:?}", place.file());
+        }
+    }));
+    let _ = std::panic::catch_unwind(work);
+    drop(std::panic::take_hook());
+    SEEN.lock().unwrap().clone()
+}
+
+pub fn run(x: i32) -> String {
+    match x {
+        1 => rusterpret_test_places::place().to_owned(),
+        2 => caught(|| rusterpret_test_places::third(&[1])),
+        3 => caught(|| rusterpret_test_places::generic(&[1])),
+        4 => rusterpret_test_places::inner().to_owned(),
+        5 => rusterpret_test_places::located(),
+        6 => rusterpret_test_places::here!().to_owned(),
+        7 => rusterpret_test_places::there!().to_owned(),
+        8 => rusterpret_test_places::manifest().to_owned(),
+        9 => rusterpret_test_places::manifest_file().to_owned(),
+        10 => rusterpret_test_places::package().to_owned(),
+        11 => format!("{:?}", rusterpret_test_places::WHERE),
+        12 => format!("{:?}", rusterpret_test_places::NAMES),
+        13 => caught(|| std::time::Duration::from_secs_f64(-1.0).as_secs() as i32),
+        14 => caught(|| (0..3).step_by(std::hint::black_box(0)).count() as i32),
+        15 => {
+            let place = caught(|| rusterpret_test_places::third(&[1]));
+            let spelled: String = place.bytes().map(|byte| format!("{byte:02x}")).collect();
+            println!("{spelled}");
+            eprintln!("{}", place.replace('/', "|"));
+            place.chars().rev().collect()
+        }
+        16 => rusterpret_test_places::asked(),
+        17 => format!("{:?}", rusterpret_test_places::ask!("RUSTERPRET_TEST_SECRET")),
+        _ => x.to_string(),
+    }
+}
+"#;
+
+    fn project(name: &str) -> Project {
+        let project = Project::lay(
+            name,
+            &[
+                ("Cargo.toml", Self::MANIFEST),
+                ("index.rs", Self::PAGE),
+                ("src/main.rs", Self::MAIN),
+                ("rust-toolchain.toml", &Local::origin("rust-toolchain.toml")),
+            ],
+        );
+        let vendor = project.home.join(Mistaken::VENDOR);
+        for file in ["Cargo.toml", "src/lib.rs", ".cargo-checksum.json"] {
+            let content = fs::read(Path::new(Project::CRATES).join(Self::CRATE).join(file))
+                .expect("a file of the crate");
+            Live::put(&vendor.join(Self::CRATE).join(file), &content);
+        }
+        Live::put(
+            &project.home.join("config.toml"),
+            format!(
+                "[source.crates-io]\nreplace-with = \"vendored\"\n\n[source.vendored]\ndirectory = {vendor:?}\n"
+            )
+            .as_bytes(),
+        );
+        project.locked();
+        project
+    }
+
+    fn settings() -> Vec<(&'static str, &'static str)> {
+        let mut settings = Project::TOKEN.to_vec();
+        settings.push(Self::SECRET);
+        settings
+    }
+
+    fn asked(live: &Live, x: i32) -> (String, String) {
+        let reply = live.api(
+            "run",
+            &format!("{{\"page\":\"/\",\"arguments\":{{\"x\":{x}}}}}"),
+        );
+        let ran = Parsed::parse(&reply.body);
+        assert_eq!(Warned::said(ran.find("status")), "200", "x={x}: {ran:?}");
+        (
+            ran.get("body").text().to_owned(),
+            ran.get("printed").text().to_owned(),
+        )
+    }
+
+    fn spellings(place: &str) -> Vec<String> {
+        vec![
+            place.to_owned(),
+            place.bytes().map(|byte| format!("{byte:02x}")).collect(),
+            place.replace('/', "|"),
+            place.chars().rev().collect(),
+        ]
+    }
+}
+
+#[test]
+fn behind_the_interface_a_program_reads_no_place_outside_the_served_folder() {
+    let project = Placed::project("placed");
+    let live = project.serve(&["--api"], &Placed::settings());
+    let twin = Placed::project("placed-below-a-home-with-a-longer-name");
+    let other = twin.serve(&["--api"], &Placed::settings());
+    let spelled = |places: &[String]| -> Vec<String> {
+        places
+            .iter()
+            .flat_map(|place| Placed::spellings(place))
+            .collect()
+    };
+    let hidden = spelled(&[
+        Mistaken::outside().swap_remove(0),
+        String::from(Live::CACHE),
+        project.home.display().to_string(),
+    ]);
+    let whole = spelled(&Mistaken::outside());
+    for x in Placed::ASKED {
+        let (body, printed) = Placed::asked(&live, x);
+        let log = live.api("log", "{}").body;
+        let parts = [
+            ("body", &body, &whole),
+            ("printed", &printed, &whole),
+            ("log", &log, &hidden),
+        ];
+        for (part, text, places) in parts {
+            for place in places {
+                assert!(
+                    !text.contains(place.as_str()),
+                    "x={x}: behind the interface the {part} holds {place}: {text}"
+                );
+            }
+        }
+        assert_eq!(
+            Placed::asked(&other, x),
+            (body.clone(), printed.clone()),
+            "x={x}: the answer tells where the cargo home lies"
+        );
+        let expected = match x {
+            1 | 4 => Some(String::from(Placed::SOURCE)),
+            8 => Some(String::from(Placed::FOLDER)),
+            9 => Some(format!("{}/Cargo.toml", Placed::FOLDER)),
+            6 | 7 => Some(String::from("index.rs")),
+            10 => Some(String::from(
+                "rusterpret-test-places 0.1.0 rusterpret_test_places",
+            )),
+            12 => Some(format!("[{:?}, {:?}]", Placed::SOURCE, Placed::FOLDER)),
+            17 => Some(String::from("None")),
+            _ => None,
+        };
+        if let Some(expected) = expected {
+            assert_eq!(body, expected, "x={x}");
+        }
+        match x {
+            2 | 3 | 5 | 11 => assert!(
+                body.contains(&format!("file: {:?}", Placed::SOURCE)),
+                "x={x}: {body}"
+            ),
+            13 | 14 => assert!(body.starts_with(Placed::LIBRARY), "x={x}: {body}"),
+            15 => {
+                let spelled = Placed::spellings(Placed::SOURCE);
+                assert!(printed.contains(&spelled[1]), "{printed}");
+                assert!(printed.contains(&spelled[2]), "{printed}");
+                assert!(body.ends_with(&spelled[3]), "{body}");
+            }
+            16 => {
+                assert!(
+                    !body.contains("Some"),
+                    "a crate reads the environment: {body}"
+                );
+                assert!(
+                    body.starts_with("RUSTERPRET_TEST_SECRET=None RUSTERPRET_TOKEN=None HOME=None PATH=None TMPDIR=None"),
+                    "{body}"
+                );
+                assert_eq!(body.matches("=None").count(), 19, "{body}");
+            }
+            _ => {}
+        }
+    }
+}
+
+#[test]
+fn without_the_interface_the_places_of_a_crate_are_those_of_cargo_run_also_beside_a_server_with_it()
+{
+    let project = Placed::project("placed-plain");
+    let target = project.directory.join("native").display().to_string();
+    let veiled = project.serve(&["--api"], &Placed::settings());
+    assert_eq!(Placed::asked(&veiled, 1).0, Placed::SOURCE);
+    let plain = project.serve(&[], &[Placed::SECRET]);
+    let home = project.home.display().to_string();
+    for x in Placed::COMPARED {
+        let native = Project::succeeded(project.cargo(&[
+            "run",
+            "--locked",
+            "--offline",
+            "-q",
+            "--target-dir",
+            &target,
+            "--",
+            &x.to_string(),
+        ]));
+        let reply = plain.get(&format!("/?x={x}"));
+        assert_eq!(reply.status, 200, "x={x}: {}", reply.body);
+        assert_eq!(
+            reply.body,
+            native.trim_end_matches('\n'),
+            "x={x}: without the interface the page answers as `cargo run` does"
+        );
+        if matches!(x, 1..=5 | 8 | 9 | 11 | 12) {
+            assert!(reply.body.contains(&home), "x={x}: {}", reply.body);
+        }
+    }
+    let again = project.serve(&["--api"], &Placed::settings());
+    for x in [1, 8, 13] {
+        assert_eq!(Placed::asked(&again, x), Placed::asked(&veiled, x), "x={x}");
+        assert!(!Placed::asked(&again, x).0.contains(&home), "x={x}");
+    }
 }
