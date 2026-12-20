@@ -1,0 +1,140 @@
+rusterpret: preparing the dependencies of /srv/az5-runner/.az5-runner/tmp/8621191de2e9440ba31b66319bdea800/inv-work/site with cargo ...
+prepared the dependencies of /srv/az5-runner/.az5-runner/tmp/8621191de2e9440ba31b66319bdea800/inv-work/site in 215 ms (ready: probe-paths 0.1.2)
+rusterpret 0.1.23 serving /srv/az5-runner/.az5-runner/tmp/8621191de2e9440ba31b66319bdea800/inv-work/site
+http://127.0.0.1:23602/
+api http://127.0.0.1:23602/.rusterpret/api and mcp http://127.0.0.1:23602/.rusterpret/mcp, token from RUSTERPRET_TOKEN
+prepared index.rs version 1 in 65 ms (unsupported)
+GET /?x=0 -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+POST /.rusterpret/api/run -> 200 OK
+prepared index.rs version 2 in 81 ms (ready, 973 library functions kept, 487 translated, 1460 sent)
+GET /?x=0 -> 200 OK X-Rusterpret-Steps=688 X-Rusterpret-Version=2 X-Rusterpret-Prepared=fresh
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=1 -> 200 OK X-Rusterpret-Steps=557 X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=2 -> 200 OK X-Rusterpret-Steps=9539 X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=3 -> 200 OK X-Rusterpret-Steps=9539 X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=4 -> 200 OK X-Rusterpret-Steps=568 X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=5 -> 200 OK X-Rusterpret-Steps=555 X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=6 -> 200 OK X-Rusterpret-Steps=566 X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=7 -> 200 OK X-Rusterpret-Steps=557 X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=8 -> 200 OK X-Rusterpret-Steps=557 X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=9 -> 200 OK X-Rusterpret-Steps=564 X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=10 -> 200 OK X-Rusterpret-Steps=557 X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=11 -> 200 OK X-Rusterpret-Steps=4677 X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=12 -> 200 OK X-Rusterpret-Steps=555 X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=13 -> 200 OK X-Rusterpret-Steps=557 X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=14 -> 200 OK X-Rusterpret-Steps=8800 X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=15 -> 200 OK X-Rusterpret-Steps=556 X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=16 -> 200 OK X-Rusterpret-Steps=558 X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=17 -> 200 OK X-Rusterpret-Steps=8843 X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=18 -> 200 OK X-Rusterpret-Steps=8780 X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=19 -> 200 OK X-Rusterpret-Steps=8529 X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=20 -> 200 OK X-Rusterpret-Steps=10814 X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=21 -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=outside X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=22 -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=23 -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=24 -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=25 -> 200 OK X-Rusterpret-Steps=10834 X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=26 -> 200 OK X-Rusterpret-Steps=11926 X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=27 -> 200 OK X-Rusterpret-Steps=13521 X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=28 -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=outside X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=29 -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=outside X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=30 -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=outside X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=31 -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=outside X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=32 -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=outside X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=33 -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=34 -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=35 -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=36 -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=37 -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=38 -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=39 -> 200 OK X-Rusterpret-Steps=1224 X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=40 -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=hidden X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=41 -> 200 OK X-Rusterpret-Steps=901 X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=42 -> 200 OK X-Rusterpret-Steps=2345 X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=43 -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=outside X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=44 -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=45 -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=46 -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=47 -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=48 -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=49 -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=50 -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=51 -> 200 OK X-Rusterpret-Steps=4676 X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=52 -> 200 OK X-Rusterpret-Steps=4671 X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=53 -> 200 OK X-Rusterpret-Steps=4905 X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=54 -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=outside X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=55 -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=outside X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=56 -> 200 OK X-Rusterpret-Steps=1598 X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=57 -> 200 OK X-Rusterpret-Steps=1600 X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=58 -> 200 OK X-Rusterpret-Steps=1993 X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=59 -> 200 OK X-Rusterpret-Steps=901 X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /?x=60 -> 200 OK X-Rusterpret-Steps=901 X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+prepared index.rs version 3 in 10 ms (diagnostic)
+GET /?x=1 -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Error-Kind=diagnostic X-Rusterpret-Version=3 X-Rusterpret-Prepared=fresh
+POST /.rusterpret/api/run -> 200 OK
+POST /.rusterpret/api/describe -> 200 OK
+prepared index.rs version 4 in 13 ms (diagnostic)
+GET /?x=1 -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Error-Kind=diagnostic X-Rusterpret-Version=4 X-Rusterpret-Prepared=fresh
+POST /.rusterpret/api/run -> 200 OK
+POST /.rusterpret/api/describe -> 200 OK
+POST /.rusterpret/api/log -> 200 OK

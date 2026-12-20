@@ -1,0 +1,25 @@
+red	src/main.rs	a place is lowered as the compiler names it	behind_the_interface_a_program_reads_no_place
+red	src/main.rs	the toolchain is not among the places	behind_the_interface_a_program_reads_no_place
+GREEN	src/main.rs	a place nobody knows keeps its path	behind_the_interface_a_program_reads_no_place
+GREEN	src/main.rs	the places are tried in the order they were found	behind_the_interface_a_program_reads_no_place
+red	src/main.rs	the analysis process is not told the places	behind_the_interface_a_program_reads_no_place
+red	src/main.rs	the wrapper maps no cargo home	behind_the_interface_a_program_reads_no_place
+red	src/main.rs	the wrapper maps no folder outside the cargo home	behind_the_interface_a_crate_of_a_source_outside
+red	src/main.rs	only the given spelling of the cargo home is mapped	behind_the_interface_a_cargo_home_named_through_a_link
+red	src/main.rs	the folder of cargo is one for both modes	without_the_interface_the_places_of_a_crate	green on 0cf95c2, red on 15ce4ac after the test was sharpened
+red	src/main.rs	the wrapper veils also without the interface	without_the_interface_the_places_of_a_crate
+GREEN	src/main.rs	a member is veiled like a crate	behind_the_interface_the_text_of_a_diagnostic
+red	src/main.rs	the environment of the compiler of a crate is not emptied	behind_the_interface_a_program_reads_no_place
+red	src/main.rs	the folder of the manifest stays the real one	behind_the_interface_a_program_reads_no_place
+red	src/main.rs	the path of the manifest stays the real one	behind_the_interface_a_program_reads_no_place
+red	src/main.rs	the names of the package are emptied as well	behind_the_interface_a_program_reads_no_place
+red	src/main.rs	one file of kept functions for both modes	the_kept_library_functions_behind_the_interface
+red	src/main.rs	the kept functions depend on the cargo home	the_kept_library_functions_behind_the_interface
+red	src/main.rs	the file of kept functions holds the table of paths	the_kept_library_functions_behind_the_interface
+red	src/main.rs	functions dropped at their limit lose the places	behind_the_interface_a_place_in_the_library	green on 0cf95c2, red on 15ce4ac after the test was sharpened
+red	src/main.rs	a page with an allocator of its own loses the places	behind_the_interface_a_place_in_the_library
+red	src/main.rs	the loader does not find a crate behind its placeholder	while_the_interface_is_on_a_diagnostic_shows
+red	src/main.rs	a file behind a placeholder is read without the check of the folders of crates	behind_the_interface_a_placeholder_in_a_path
+red	src/main.rs	the analysis is not told the cargo home	behind_the_interface_a_cargo_home_named_through_a_link
+red	src/main.rs	the analysis is told the given spelling of the cargo home only	behind_the_interface_a_cargo_home_named_through_a_link
+red	src/main.rs	the text of a diagnostic keeps the paths	behind_the_interface_the_text_of_a_diagnostic

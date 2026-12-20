@@ -1,0 +1,62 @@
+1	200	"/srv/az5-runner/.az5-runner/tmp/8621191de2e9440ba31b66319bdea800/inv-work/home/vendor/probe-paths-0.1.2/src/lib.rs"	""	null
+2	200	"/srv/az5-runner/.az5-runner/tmp/8621191de2e9440ba31b66319bdea800/inv-work/home/vendor/probe-paths-0.1.2/src/lib.rs | Some(Location { file: \"/srv/az5-runner/.az5-runner/tmp/8621191de2e9440ba31b66319bdea800/inv-work/home/vendor/probe-paths-0.1.2/src/lib.rs\", line: 2, column: 34 })"	""	null
+3	200	"/srv/az5-runner/.az5-runner/tmp/8621191de2e9440ba31b66319bdea800/inv-work/home/vendor/probe-paths-0.1.2/src/lib.rs | Some(Location { file: \"/srv/az5-runner/.az5-runner/tmp/8621191de2e9440ba31b66319bdea800/inv-work/home/vendor/probe-paths-0.1.2/src/lib.rs\", line: 3, column: 41 })"	""	null
+4	200	"/srv/az5-runner/.az5-runner/tmp/8621191de2e9440ba31b66319bdea800/inv-work/home/vendor/probe-paths-0.1.2/src/lib.rs"	""	null
+5	200	"index.rs"	""	null
+6	200	"index.rs"	""	null
+7	200	"probe_paths"	""	null
+8	200	"/srv/az5-runner/.az5-runner/tmp/8621191de2e9440ba31b66319bdea800/inv-work/home/vendor/probe-paths-0.1.2"	""	null
+9	200	"/srv/az5-runner/.az5-runner/tmp/8621191de2e9440ba31b66319bdea800/inv-work/home/vendor/probe-paths-0.1.2/Cargo.toml"	""	null
+10	200	"shipped\n"	""	null
+11	200	"Location { file: \"/srv/az5-runner/.az5-runner/tmp/8621191de2e9440ba31b66319bdea800/inv-work/home/vendor/probe-paths-0.1.2/src/lib.rs\", line: 12, column: 46 }"	""	null
+12	200	"index.rs"	""	null
+13	200	"mylib/src/lib.rs"	""	null
+14	200	"mylib/src/lib.rs | Some(Location { file: \"mylib/src/lib.rs\", line: 2, column: 34 })"	""	null
+15	200	"/srv/az5-runner/.az5-runner/tmp/8621191de2e9440ba31b66319bdea800/inv-work/site"	""	null
+16	200	"/srv/az5-runner/.az5-runner/tmp/8621191de2e9440ba31b66319bdea800/inv-work/site/mylib"	""	null
+17	200	"/srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/core/src/time.rs | Some(Location { file: \"/srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/core/src/time.rs\", line: 1052, column: 23 })"	""	null
+18	200	"/srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/core/src/iter/adapters/step_by.rs | Some(Location { file: \"/srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/core/src/iter/adapters/step_by.rs\", line: 36, column: 9 })"	""	null
+19	200	"/srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/core/src/char/convert.rs | Some(Location { file: \"/srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/core/src/char/convert.rs\", line: 332, column: 9 })"	""	null
+20	200	"Ok(\"/srv/az5-runner/.az5-runner/tmp/8621191de2e9440ba31b66319bdea800/inv-work/site\")"	""	null
+21	501	"rusterpret: runtime error in `run`: the program reached the file \"/proc/self/exe\", which lies outside the served folder: a page reaches only files below its folder"	""	null
+22	501	"rusterpret: runtime error in `run`: the program reached the arguments of the process, which is not supported yet"	""	null
+23	501	"rusterpret: runtime error in `run`: the program reached a call to the foreign function `getenv` for another variable than `RUST_BACKTRACE` and `RUST_LIB_BACKTRACE`, which is not supported yet"	""	null
+24	501	"rusterpret: runtime error in `run`: the program reached a call to the foreign function `getenv` for another variable than `RUST_BACKTRACE` and `RUST_LIB_BACKTRACE`, which is not supported yet"	""	null
+25	200	"Ok(\"/srv/az5-runner/.az5-runner/tmp/8621191de2e9440ba31b66319bdea800/inv-work/site\")"	""	null
+26	200	"Ok(\"/srv/az5-runner/.az5-runner/tmp/8621191de2e9440ba31b66319bdea800/inv-work/site/index.rs\")"	""	null
+27	200	"Ok(\"/srv/az5-runner/.az5-runner/tmp/8621191de2e9440ba31b66319bdea800/inv-work/site/index.rs\")"	""	null
+28	501	"rusterpret: runtime error in `run`: the program reached the file \"/proc/self/exe\", which lies outside the served folder: a page reaches only files below its folder"	""	null
+29	501	"rusterpret: runtime error in `run`: the program reached the file \"/proc/self/cwd\", which lies outside the served folder: a page reaches only files below its folder"	""	null
+30	501	"rusterpret: runtime error in `run`: the program reached the file \"/proc/self/environ\", which lies outside the served folder: a page reaches only files below its folder"	""	null
+31	501	"rusterpret: runtime error in `run`: the program reached the file \"/proc/self/cmdline\", which lies outside the served folder: a page reaches only files below its folder"	""	null
+32	501	"rusterpret: runtime error in `run`: the program reached the file \"/nonexistent/file\", which lies outside the served folder: a page reaches only files below its folder"	""	null
+33	501	"rusterpret: runtime error in `run`: the program reached a call to the foreign function `getenv` for another variable than `RUST_BACKTRACE` and `RUST_LIB_BACKTRACE`, which is not supported yet"	""	null
+34	501	"rusterpret: runtime error in `run`: the program reached a call to the foreign function `getenv` for another variable than `RUST_BACKTRACE` and `RUST_LIB_BACKTRACE`, which is not supported yet"	""	null
+35	501	"rusterpret: runtime error in `run`: the program reached a call to the foreign function `getenv` for another variable than `RUST_BACKTRACE` and `RUST_LIB_BACKTRACE`, which is not supported yet"	""	null
+36	501	"rusterpret: runtime error in `run`: the program reached a call to the foreign function `getenv` for another variable than `RUST_BACKTRACE` and `RUST_LIB_BACKTRACE`, which is not supported yet"	""	null
+37	501	"rusterpret: runtime error in `run`: the program reached a call to the foreign function `getenv` for another variable than `RUST_BACKTRACE` and `RUST_LIB_BACKTRACE`, which is not supported yet"	""	null
+38	501	"rusterpret: runtime error in `run`: the program reached the environment of the process, which is not supported yet"	""	null
+39	200	"unsupported backtrace"	""	null
+40	200	"Ok([\"./Cargo.toml\", \"./src\", \"./Cargo.lock\", \"./mylib\", \"./index.rs\", \"./leads-out\", \"./rust-toolchain.toml\"])"	""	null
+41	200	"Some(\"/srv/az5-runner/.az5-runner/tmp/8621191de2e9440ba31b66319bdea800/inv-work/home\")"	""	null
+42	200	"Some(\"/srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/cargo\") None"	""	null
+43	501	"rusterpret: runtime error in `run`: the program reached the file \"/proc/self/cwd\", which lies outside the served folder: a page reaches only files below its folder"	""	null
+44	501	"rusterpret: runtime error in `run`: the program reached a call to the foreign function `getenv` for another variable than `RUST_BACKTRACE` and `RUST_LIB_BACKTRACE`, which is not supported yet"	""	null
+45	501	"rusterpret: runtime error in `run`: the program reached a call to the foreign function `getenv` for another variable than `RUST_BACKTRACE` and `RUST_LIB_BACKTRACE`, which is not supported yet"	""	null
+46	501	"rusterpret: runtime error in `run`: the program reached a call to the foreign function `getenv` for another variable than `RUST_BACKTRACE` and `RUST_LIB_BACKTRACE`, which is not supported yet"	""	null
+47	501	"rusterpret: runtime error in `run`: the program reached a call to the foreign function `getenv` for another variable than `RUST_BACKTRACE` and `RUST_LIB_BACKTRACE`, which is not supported yet"	""	null
+48	501	"rusterpret: runtime error in `run`: the program reached a call to the foreign function `getenv` for another variable than `RUST_BACKTRACE` and `RUST_LIB_BACKTRACE`, which is not supported yet"	""	null
+49	501	"rusterpret: runtime error in `run`: the program reached a call to the foreign function `getenv` for another variable than `RUST_BACKTRACE` and `RUST_LIB_BACKTRACE`, which is not supported yet"	""	null
+50	501	"rusterpret: runtime error in `run`: the program reached a call to the foreign function `getenv` for another variable than `RUST_BACKTRACE` and `RUST_LIB_BACKTRACE`, which is not supported yet"	""	null
+51	200	"HOME=Some(\"/srv/az5-runner\") PATH=Some(\"/srv/az5-runner/.local/bin:/srv/az5-runner/.az5-runner/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/snap/bin\") TMPDIR=Some(\"/srv/az5-runner/.az5-runner/tmp/8621191de2e9440ba31b66319bdea800\") CARGO=Some(\"/srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/cargo\") CARGO_HOME=Some(\"/srv/az5-runner/.az5-runner/tmp/8621191de2e9440ba31b66319bdea800/inv-work/home\") RUSTC=Some(\"/srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/rustc\") RUSTC_WRAPPER=Some(\"/srv/az5-runner/.az5-runner/tmp/8621191de2e9440ba31b66319bdea800/old-0.1.23/bin/rusterpret\") CARGO_TARGET_DIR=Some(\"/srv/az5-runner/.az5-runner/tmp/8621191de2e9440ba31b66319bdea800/inv-work/cache-0.1.23/0.1.23-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/96c32567f70395a9\") LD_LIBRARY_PATH=Some(\"\") CARGO_MAKEFLAGS=Some(\"-j --jobserver-fds=3,5 --jobserver-auth=3,5\") CALLS=Some(\"/srv/az5-runner/.az5-runner/tmp/8621191de2e9440ba31b66319bdea800/inv-work/cache-0.1.23/0.1.23-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/96c32567f70395a9/calls/3551680-1\") COPY=Some(\"/srv/az5-runner/.az5-runner/tmp/8621191de2e9440ba31b66319bdea800/inv-work/cache-0.1.23/0.1.23-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/96c32567f70395a9/manifests/3551680-1\") LIBRARY=Some(\"/srv/az5-runner/.az5-runner/tmp/8621191de2e9440ba31b66319bdea800/inv-work/cache-0.1.23/0.1.23-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/libr"	""	null
+52	200	"Location { file: \"/srv/az5-runner/.az5-runner/tmp/8621191de2e9440ba31b66319bdea800/inv-work/home/vendor/probe-paths-0.1.2/src/lib.rs\", line: 18, column: 51 }"	""	null
+53	200	"[\"/srv/az5-runner/.az5-runner/tmp/8621191de2e9440ba31b66319bdea800/inv-work/home/vendor/probe-paths-0.1.2/src/lib.rs\", \"/srv/az5-runner/.az5-runner/tmp/8621191de2e9440ba31b66319bdea800/inv-work/home/vendor/probe-paths-0.1.2\"]"	""	null
+54	501	"rusterpret: runtime error in `run`: the program reached the file \"leads-out\", which lies outside the served folder: a page reaches only files below its folder"	""	null
+55	501	"rusterpret: runtime error in `run`: the program reached the file \"leads-out\", which lies outside the served folder: a page reaches only files below its folder"	""	null
+56	200	"Some(\"/srv/az5-runner\") Some(\"geheim\") Some(\"/srv/az5-runner/.az5-runner/tmp/8621191de2e9440ba31b66319bdea800\")"	""	null
+57	200	"Some(\"/srv/az5-runner\") Some(\"/srv/az5-runner/.az5-runner/tmp/8621191de2e9440ba31b66319bdea800\") Some(\"geheim\")"	""	null
+58	200	"SECRET_PROBE=Some(\"geheim\") GITHUB_TOKEN_set=None USER=Some(\"agent\") LANG=Some(\"de_DE.UTF-8\") RUSTERPRET_TOKEN=Some(\"inventory-token\")"	""	null
+59	200	"Some(\"geheim\")"	""	null
+60	200	"Some(\"/srv/az5-runner\")"	""	null
+diagnostic-crate	500	"rusterpret: index.rs does not compile.\n\nerror[E0308]: mismatched types\n --> index.rs:2:24\n  |\n2 |     probe_paths::third(x).to_string()\n  |     ------------------ ^ expected `&[i32]`, found `i32`\n  |     |\n  |     arguments to this function are incorrect\n  |\nnote: function defined here\n --> /srv/az5-runner/.az5-runner/tmp/8621191de2e9440ba31b66319bdea800/inv-work/home/vendor/probe-paths-0.1.2/src/lib.rs:2:8\n  |\n2 | pub fn third(v: &[i32]) -> i32 { v[2] }\n  |        ^^^^^\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0308`.\n"	""	null
+diagnostic-library	500	"rusterpret: index.rs does not compile.\n\nerror[E0308]: mismatched types\n   --> index.rs:3:15\n    |\n  3 |     kept.push(\"a\");\n    |          ---- ^^^ expected `i32`, found `&str`\n    |          |\n    |          arguments to this method are incorrect\n    |\nnote: method defined here\n   --> /srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/alloc/src/vec/mod.rs:965:12\n    |\n881 | const impl<T, A: [const] Allocator + [const] Destruct> Vec<T, A> {\n...\n965 |     pub fn push(&mut self, value: T) {\n    |            ^^^^\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0308`.\n"	""	null
