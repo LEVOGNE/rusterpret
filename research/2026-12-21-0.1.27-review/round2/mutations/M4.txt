@@ -1,0 +1,3 @@
+test a_process_that_changes_its_seed_sends_everything_and_is_never_asked_again ... FAILED
+test the_kept_library_functions_behind_the_interface_are_one_file_wherever_the_cargo_home_lies ... FAILED
+test result: FAILED. 17 passed; 2 failed; 0 ignored; 0 measured; 381 filtered out; finished in 37.90s
