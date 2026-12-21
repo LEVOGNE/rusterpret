@@ -227,7 +227,11 @@ la première fois sans liste de tests laissés de côté à la main. Avant sa pu
 0.1.29 y a tourné : sans l'interface, dix réponses étaient les mêmes octets que celles de la 0.1.28
 installée, derrière elle la bibliothèque était nommée `<toolchain>` aussi par `/tmp` face à
 `/private/tmp` et par un second nom de la toolchain, et les tests sont passés sans aucun échec et
-sans aucun test laissé de côté à la main. La 0.0.1 a été testée sous macOS sur Apple Silicon.
+sans aucun test laissé de côté à la main. Après sa publication, la 0.1.29 installée depuis crates.io
+avec `--locked` y a tourné aussi : une page et son changement dans le même processus, la seconde
+bibliothèque préparée à côté de la première après un démarrage avec l'interface, et les tests de
+l'étiquette sans aucun échec et sans aucun test laissé de côté à la main.
+La 0.0.1 a été testée sous macOS sur Apple Silicon.
 Windows n'est pas encore pris en charge.
 
 ## Votre première page

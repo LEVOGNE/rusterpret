@@ -227,7 +227,11 @@ Fehlschlag, zum ersten Mal ohne eine von Hand geführte Liste ausgelassener Test
 Veröffentlichung lief der Code von 0.1.29 dort: Ohne Schnittstelle waren zehn Antworten dieselben
 Bytes wie die von 0.1.28, wie installiert, dahinter wurde die Bibliothek `<toolchain>` genannt, auch
 über `/tmp` gegenüber `/private/tmp` und über einen zweiten Namen der Toolchain, und die Tests
-liefen ohne Fehlschlag und ohne einen von Hand ausgelassenen Test. 0.0.1 wurde unter macOS auf Apple
+liefen ohne Fehlschlag und ohne einen von Hand ausgelassenen Test. Nach seiner Veröffentlichung lief
+auch 0.1.29, von crates.io mit `--locked` installiert, dort: eine Seite und ihre Änderung im selben
+Prozess, die zweite vorbereitete Bibliothek neben der ersten nach einem Start mit der Schnittstelle,
+und die Tests des Tags ohne Fehlschlag und ohne einen von Hand ausgelassenen Test.
+0.0.1 wurde unter macOS auf Apple
 Silicon getestet. Windows wird noch nicht unterstützt.
 
 ## Deine erste Seite

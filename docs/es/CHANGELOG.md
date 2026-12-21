@@ -86,6 +86,8 @@ Después la instalación se ejecutó como la ejecuta un usuario, fuera del check
 
 Aparte del almacén propio de cargo con los crates descargados, no se cambió nada en la máquina fuera de los directorios de esta comprobación.
 
+- Añadido después de la publicación: en un Mac con Apple M5 Max (macOS 27.3) el agente "Rusterpret Debugger" comprobó la 0.1.29 publicada, instalada desde crates.io con `--locked`, cuyo paquete es la etiqueta `04e5c9d` (`research/2026-12-21-0.1.29/mac-published/`). La primera página y su cambio respondieron `41` y `42` en el mismo proceso. En una carpeta de caché vacía, un arranque sin la interfaz preparó `0.1.29-2-nightly-2026-11-14-aarch64-apple-darwin`, y un arranque con ella el mismo nombre con `-placed` al lado; ese arranque sirvió su primera página tras 7.6 segundos, un único arranque. Una página con un pánico dentro de `alloc` nombró la ruta real de la toolchain sin la interfaz y `<toolchain>/…` con ella. Sin una lista de pruebas hecha a mano y solo con `RUSTERPRET_TEST_SKIP`: de las 418 pruebas de la etiqueta pasaron por completo 303, 9 con una parte omitida, 78 se omitieron por sus tipos, 28 estaban ignoradas, y ninguna falló; los 807 listeners se quedaron dentro del rango asignado a esa máquina.
+
 ### Errores cometidos en la 0.1.29 y lo que enseñaron
 
 - **Un texto reemplazado por su aspecto.** La primera forma de la 0.1.29 volvía a poner sin la interfaz la ruta real en cada línea de un diagnóstico que empezaba como un lugar de la biblioteca. Un `compile_error!` con una línea así en su mensaje recibía también la ruta real. La regla: un texto solo se cambia donde se conoce su origen, nunca por su aspecto; donde no se conoce el origen, no cambiar nada y preparar en su lugar lo que hace falta.

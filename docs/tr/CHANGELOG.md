@@ -85,6 +85,8 @@ Ardından kurulum, bir kullanıcının çalıştırdığı biçimde, checkout'un
 
 cargo'nun indirilen crate'ler için kendi deposu dışında, makinede bu denetimin dizinleri dışında hiçbir şey değiştirilmedi.
 
+- Yayımlandıktan sonra eklendi: Apple M5 Max'li bir Mac'te (macOS 27.3) "Rusterpret Debugger" ajanı, crates.io'dan `--locked` ile kurulan ve paketi `04e5c9d` etiketi olan yayımlanmış 0.1.29'u denetledi (`research/2026-12-21-0.1.29/mac-published/`). İlk sayfa ve değişikliği aynı süreçte `41` ve `42` yanıtını verdi. Boş bir önbellek klasöründe arayüz olmadan bir başlatma `0.1.29-2-nightly-2026-11-14-aarch64-apple-darwin` klasörünü hazırladı, arayüzle bir başlatma da onun yanına aynı adın `-placed` ekli halini; bu başlatma ilk sayfasını 7.6 saniye sonra sundu, tek bir başlatmada. `alloc` içinde panic veren bir sayfa arayüz olmadan toolchain'in gerçek yolunu, arayüzle `<toolchain>/…` adını verdi. Elle tutulan bir test listesi olmadan ve yalnızca `RUSTERPRET_TEST_SKIP` ile: etiketin 418 testinden 303'ü tamamen geçti, 9'u bir bölümü dışarıda bırakılarak, 78'i türleri nedeniyle dışarıda bırakıldı, 28'i yok sayıldı ve hiçbiri başarısız olmadı; 807 dinleyicinin tümü o makineye ayrılan aralığın içinde kaldı.
+
 ### 0.1.29'daki hatalar ve öğrettikleri
 
 - **Görünüşüne göre değiştirilen bir metin.** 0.1.29'un ilk biçimi, arayüz olmadan, kütüphanenin bir yeri gibi başlayan bir tanılamanın her satırına gerçek yolu geri koyuyordu. Mesajında böyle bir satır bulunan bir `compile_error!` de gerçek yolu aldı. Kural: bir metin yalnızca kökeninin bilindiği yerde değiştirilir, asla görünüşüne göre değil; kökenin bilinmediği yerde hiçbir şeyi değiştirme, bunun yerine gerekeni hazırla.

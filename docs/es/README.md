@@ -221,7 +221,11 @@ sin una lista de pruebas omitidas a mano. Antes de su publicación corrió allí
 0.1.29: sin la interfaz diez respuestas fueron los mismos bytes que las de la 0.1.28 instalada,
 detrás de ella la biblioteca se nombró `<toolchain>` también a través de `/tmp` frente a
 `/private/tmp` y a través de un segundo nombre de la toolchain, y las pruebas pasaron sin ningún
-fallo y sin ninguna omitida a mano. La 0.0.1 se probó en macOS con Apple Silicon. Windows todavía no
+fallo y sin ninguna omitida a mano. Después de su publicación también corrió allí la 0.1.29,
+instalada desde crates.io con `--locked`: una página y su cambio en el mismo proceso, la segunda
+biblioteca preparada junto a la primera después de un arranque con la interfaz, y las pruebas de la
+etiqueta sin ningún fallo y sin ninguna omitida a mano.
+La 0.0.1 se probó en macOS con Apple Silicon. Windows todavía no
 se admite.
 
 ## Tu primera página

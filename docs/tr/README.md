@@ -217,6 +217,9 @@ testler listesi olmadan. Yayımlanmadan önce 0.1.29'un kodu orada çalıştı: 
 kurulu haliyle 0.1.28'inkilerle aynı baytlardı, arayüzün arkasında kütüphane `/private/tmp`
 karşısında `/tmp` üzerinden ve toolchain'in ikinci bir adı üzerinden de `<toolchain>` olarak
 adlandırıldı ve testler hiçbiri başarısız olmadan ve hiçbiri elle dışarıda bırakılmadan geçti.
+Yayımlandıktan sonra crates.io'dan `--locked` ile kurulan 0.1.29 da orada çalıştı: aynı süreçte bir
+sayfa ve değişikliği, arayüzle bir başlatmadan sonra birincinin yanında ikinci hazırlanmış kütüphane
+ve etiketin testleri, hiçbiri başarısız olmadan ve hiçbiri elle dışarıda bırakılmadan.
 0.0.1, Apple Silicon üzerinde macOS'te test edilmişti. Windows henüz desteklenmiyor.
 
 ## İlk sayfan
