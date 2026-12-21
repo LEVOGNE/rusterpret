@@ -206,7 +206,9 @@ crates.io: un crate de un origen de directorio que incorpora un archivo por la r
 respondió como cargo detrás de la interfaz, y un módulo nombrado por una ruta absoluta se rechazó
 allí. Lo que un crate o una página lee fuera de su carpeta no se probó en un Mac. Antes de su publicación, el código de la 0.1.27 corrió
 allí: 40 respuestas de páginas, módulos, una biblioteca local y un crate coincidieron con cargo
-con y sin la interfaz, y las pruebas pasaron sin ningún fallo. La 0.0.1 se probó
+con y sin la interfaz, y las pruebas pasaron sin ningún fallo. Después de su publicación también corrió allí la 0.1.27, instalada desde
+crates.io con `--locked`: 36 respuestas coincidieron con cargo con y sin la interfaz, y las
+pruebas de la etiqueta pasaron sin ningún fallo. La 0.0.1 se probó
 en macOS con Apple Silicon. Windows todavía no se admite.
 
 ## Tu primera página

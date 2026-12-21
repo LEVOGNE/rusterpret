@@ -1,0 +1,4 @@
+Prozesse mit Prüfordner im Aufruf, ohne Kontrollaufruf und Vorfahren: []
+Arbeitsverzeichnisse unter dem privaten Prüfpfad (Kontrollaufruf außerhalb): []
+TCP-Listener 20980–20999: keine
+UDP im Bereich: keine

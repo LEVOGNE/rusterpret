@@ -211,7 +211,9 @@ fichier par le chemin de son manifeste a répondu comme cargo derrière l'interf
 désigné par un chemin absolu y a été refusé. Ce qu'un crate ou une page lit hors de son dossier n'a
 pas été essayé sur un Mac. Avant sa publication, le code de la 0.1.27 y a tourné : 40 réponses de pages, de
 modules, d'une bibliothèque locale et d'un crate ont concordé avec cargo, avec et sans
-l'interface, et les tests sont passés sans aucun échec. La 0.0.1 a été testée sous macOS sur Apple Silicon. Windows n'est pas
+l'interface, et les tests sont passés sans aucun échec. Après sa publication, la 0.1.27 installée depuis crates.io avec `--locked`
+y a tourné aussi : 36 réponses ont concordé avec cargo, avec et sans l'interface, et les tests
+de l'étiquette sont passés sans aucun échec. La 0.0.1 a été testée sous macOS sur Apple Silicon. Windows n'est pas
 encore pris en charge.
 
 ## Votre première page
