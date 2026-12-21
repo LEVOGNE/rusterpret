@@ -18371,6 +18371,145 @@ fn a_file_swapped_for_a_named_pipe_after_its_path_was_reached_is_refused() {
     );
 }
 
+#[test]
+fn a_module_that_is_a_named_pipe_a_socket_or_a_device_is_refused_at_once() {
+    use std::os::unix::fs::PermissionsExt;
+    let mut cases = vec![
+        (
+            "socket",
+            "#[path = \"part.rs\"]\nmod inner;\n",
+            "part.rs",
+            501,
+        ),
+        (
+            "device",
+            "#[path = \"part.rs\"]\nmod inner;\n",
+            "part.rs",
+            0,
+        ),
+        ("zero", "#[path = \"part.rs\"]\nmod inner;\n", "part.rs", 0),
+        (
+            "plain",
+            "#[path = \"part.rs\"]\nmod inner;\n",
+            "part.rs",
+            500,
+        ),
+    ];
+    if Ground::stands("a named pipe", &[Ground::PIPE]) {
+        cases.push((
+            "pipe",
+            "#[path = \"part.rs\"]\nmod inner;\n",
+            "part.rs",
+            501,
+        ));
+        cases.push(("linked", "mod link;\n", "link.rs", 501));
+        cases.push((
+            "locked",
+            "#[path = \"part.rs\"]\nmod inner;\n",
+            "part.rs",
+            501,
+        ));
+        cases.push((
+            "included",
+            "pub const PART: &str = include_str!(\"part.rs\");\n",
+            "part.rs",
+            501,
+        ));
+    }
+    for interface in [false, true] {
+        for (kind, module, name, expected) in &cases {
+            let page = format!("{module}\npub fn run() -> i32 {{\n    1\n}}\n");
+            let files = [("index.rs", page.as_str())];
+            let label = format!("special-module-{kind}-{interface}");
+            let live = match interface {
+                false => {
+                    Live::folder_with(&label, &files, &["--analysis-limit", "10", "--port", "0"])
+                }
+                true => Live::interface(&label, &files),
+            };
+            let target = live.site(name);
+            let folder = target.parent().expect("the served folder").to_path_buf();
+            let _listener = match *kind {
+                "socket" => {
+                    let mut holder = Command::new("python3")
+                        .args([
+                            "-I",
+                            "-c",
+                            "import socket, sys, time\ns = socket.socket(socket.AF_UNIX)\ns.bind(sys.argv[1])\ns.listen()\nprint('ready', flush=True)\ntime.sleep(120)\n",
+                            name,
+                        ])
+                        .current_dir(&folder)
+                        .stdout(Stdio::piped())
+                        .spawn()
+                        .expect("python3 must run");
+                    let mut ready = String::new();
+                    BufReader::new(holder.stdout.take().expect("its output"))
+                        .read_line(&mut ready)
+                        .expect("the socket is bound");
+                    assert_eq!(ready.trim(), "ready");
+                    Some(Holder(holder))
+                }
+                "device" | "zero" => {
+                    let device = match *kind {
+                        "device" => "/dev/full",
+                        _ => "/dev/zero",
+                    };
+                    std::os::unix::fs::symlink(device, &target).expect("a link to the device");
+                    None
+                }
+                "plain" => {
+                    fs::write(&target, "pub fn part() {}\n").expect("the module");
+                    fs::set_permissions(&target, fs::Permissions::from_mode(0o000))
+                        .expect("the rights");
+                    None
+                }
+                _ => {
+                    let pipe = match *kind {
+                        "linked" => folder.join("pipe"),
+                        _ => target.clone(),
+                    };
+                    let made = Command::new("mkfifo")
+                        .arg(&pipe)
+                        .status()
+                        .expect("mkfifo must run");
+                    assert!(made.success());
+                    if *kind == "linked" {
+                        std::os::unix::fs::symlink("pipe", &target).expect("the link");
+                    }
+                    if *kind == "locked" {
+                        fs::set_permissions(&pipe, fs::Permissions::from_mode(0o000))
+                            .expect("the rights");
+                    }
+                    None
+                }
+            };
+            let began = Instant::now();
+            let reply = live.get("/");
+            let case = format!("{kind}, interface {interface}");
+            assert!(
+                began.elapsed() < Duration::from_secs(5),
+                "{case}: {:?}",
+                began.elapsed()
+            );
+            let device = *expected == 0;
+            match (device, interface) {
+                (true, true) => assert_eq!(reply.status, 500, "{case}: {}", reply.body),
+                (true, false) => assert_eq!(reply.status, 501, "{case}: {}", reply.body),
+                _ => assert_eq!(reply.status, *expected, "{case}: {}", reply.body),
+            }
+            if reply.status == 501 {
+                assert!(
+                    reply
+                        .body
+                        .contains("which is a named pipe, a socket or a device and no file"),
+                    "{case}: {}",
+                    reply.body
+                );
+            }
+        }
+    }
+}
+
 struct Holder(Child);
 
 impl Drop for Holder {

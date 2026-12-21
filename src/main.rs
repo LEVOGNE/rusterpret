@@ -10396,7 +10396,6 @@ struct Sources(Arc<Mutex<Vec<Seen>>>);
 impl Sources {
     const PRESENT: u64 = u64::MAX;
     const SPECIAL: i32 = 29;
-    const UNOPENED: i32 = 6;
 
     fn regular(file: &fs::File) -> io::Result<()> {
         let kind = file.metadata()?.file_type();
@@ -10406,12 +10405,27 @@ impl Sources {
         }
     }
 
+    fn kind(found: &fs::Metadata) -> io::Result<()> {
+        let kind = found.file_type();
+        match kind.is_file() || kind.is_dir() || kind.is_symlink() {
+            true => Ok(()),
+            false => Err(io::Error::from_raw_os_error(Self::SPECIAL)),
+        }
+    }
+
     fn opened(path: &Path) -> io::Result<Vec<u8>> {
         use std::os::unix::fs::OpenOptionsExt;
-        let mut file = fs::OpenOptions::new()
+        let mut file = match fs::OpenOptions::new()
             .read(true)
             .custom_flags(Platform::HOST.nonblock)
-            .open(path)?;
+            .open(path)
+        {
+            Ok(file) => file,
+            Err(error) => {
+                fs::metadata(path).map_or(Ok(()), |found| Self::kind(&found))?;
+                return Err(error);
+            }
+        };
         Self::regular(&file)?;
         let mut bytes = Vec::new();
         file.read_to_end(&mut bytes)?;
@@ -10419,7 +10433,7 @@ impl Sources {
     }
 
     fn special(error: &io::Error) -> bool {
-        matches!(error.raw_os_error(), Some(Self::SPECIAL | Self::UNOPENED))
+        error.raw_os_error() == Some(Self::SPECIAL)
     }
 
     fn mark(bytes: &[u8]) -> u64 {
@@ -10649,10 +10663,17 @@ impl Snapshot {
     fn read(&self, path: &Path, text: bool) -> io::Result<Vec<u8>> {
         let options = Files::unfollowed(false);
         let opened = |reach: &Reach| {
-            let mut opened = reach
-                .folder
-                .open_file_with(&reach.name, &options)
-                .map_err(Files::failed)?;
+            let mut opened = match reach.folder.open_file_with(&reach.name, &options) {
+                Ok(opened) => opened,
+                Err(error) => {
+                    if let Ok(found) = reach.folder.symlink_metadata(&reach.name)
+                        && Sources::kind(&found).is_err()
+                    {
+                        return Err(Mishap::Code(Sources::SPECIAL));
+                    }
+                    return Err(Files::failed(error));
+                }
+            };
             if Sources::regular(&opened).is_err() {
                 return Err(Mishap::Code(Sources::SPECIAL));
             }
@@ -10727,6 +10748,13 @@ impl FileLoader for Snapshot {
             .and_then(|bytes| String::from_utf8(bytes).map_err(io::Error::other));
         match (read, &self.within) {
             (Err(error), Some(_)) => Ok(Self::stated(&error)),
+            (Err(error), None)
+                if error
+                    .get_ref()
+                    .is_some_and(|inner| inner.to_string() == Self::SPECIAL) =>
+            {
+                Ok(Self::stated(&error))
+            }
             (read, _) => read,
         }
     }
