@@ -1918,7 +1918,12 @@ fn a_project_cannot_hand_the_hooks_of_the_tests_to_the_analysis_process() {
         ],
     );
     let reply = live.get("/");
-    assert_eq!((reply.status, reply.body.as_str()), (200, "7"));
+    assert_eq!(reply.status, 501, "{}", reply.body);
+    assert!(
+        reply.body.contains("a configuration of cargo sets `RUSTERPRET_GATE_SEEDS` under `[env]`, a name reserved for Rusterpret"),
+        "{}",
+        reply.body
+    );
     assert!(
         gate.within(Duration::from_secs(2)).is_none(),
         "an analysis process asked the gate a project named"
@@ -12117,51 +12122,69 @@ fn a_project_cannot_hand_the_settings_of_rusterpret_to_its_processes() {
         ("RUSTERPRET_CALLS_HOMES", "/"),
     ];
     let gate = Gate::open();
-    let native = Project::copied("settings-native").native();
     for interface in [false, true] {
-        for (name, value) in NAMED {
-            let project = Project::copied(&format!("settings-{}-{interface}", name.to_lowercase()));
-            Live::put(
-                &project.site.join(".cargo/config.toml"),
-                format!(
-                    "[env]\nRUSTERPRET_GATE = \"{}\"\n{name} = \"{value}\"\n",
-                    gate.address
-                )
-                .as_bytes(),
-            );
-            let options: &[&str] = if interface { &["--api"] } else { &[] };
-            let live = project.serve(options, &[("RUSTERPRET_TOKEN", Live::TOKEN)]);
-            let began = Instant::now();
-            let reply = live.get("/");
-            let took = began.elapsed();
-            match interface {
-                false => assert_eq!(
-                    (reply.status, reply.body.as_str()),
-                    (200, native.as_str()),
-                    "{name}: {}\n{}",
-                    reply.body,
-                    live.told()
-                ),
-                true => assert!(
-                    reply.status == 501
-                        && reply.body.contains(
-                            "sets `[env]`, which a project behind the interface does not get"
-                        ),
-                    "{name}, behind the interface: {} {}",
-                    reply.status,
-                    reply.body
-                ),
+        for force in [false, true] {
+            for (name, value) in NAMED {
+                let project = Project::copied(&format!(
+                    "settings-{}-{interface}-{force}",
+                    name.to_lowercase()
+                ));
+                let set = |name: &str, value: &str| match force {
+                    false => format!("{name} = \"{value}\"\n"),
+                    true => format!("{name} = {{ value = \"{value}\", force = true }}\n"),
+                };
+                Live::put(
+                    &project.site.join(".cargo/config.toml"),
+                    format!(
+                        "[env]\n{}{}",
+                        set("RUSTERPRET_GATE", &gate.address),
+                        set(name, value)
+                    )
+                    .as_bytes(),
+                );
+                let options: &[&str] = if interface { &["--api"] } else { &[] };
+                let live = project.serve(options, &[("RUSTERPRET_TOKEN", Live::TOKEN)]);
+                let began = Instant::now();
+                let reply = live.get("/");
+                let took = began.elapsed();
+                let case = format!("{name}, interface {interface}, force {force}");
+                assert_eq!(reply.status, 501, "{case}: {}", reply.body);
+                for named in ["RUSTERPRET_GATE", name] {
+                    assert!(
+                        reply.body.contains(&format!(
+                            "a configuration of cargo sets `{named}` under `[env]`, a name reserved for Rusterpret"
+                        )),
+                        "{case}: {}",
+                        reply.body
+                    );
+                }
+                let told = live.told();
+                assert!(
+                    told.contains(" ms (unsupported)") && !told.contains("(ready"),
+                    "{case}: the dependencies were prepared\n{told}"
+                );
+                assert!(
+                    gate.within(Duration::from_millis(300)).is_none(),
+                    "{case}: a process of rusterpret asked the gate the project named"
+                );
+                assert!(
+                    took < Duration::from_secs(20),
+                    "{case}: the request took {took:?}"
+                );
             }
-            assert!(
-                gate.within(Duration::from_millis(300)).is_none(),
-                "{name}, interface {interface}: a process of rusterpret asked the gate the project named"
-            );
-            assert!(
-                took < Duration::from_secs(20),
-                "{name}, interface {interface}: the request took {took:?}"
-            );
         }
     }
+    let project = Project::copied("settings-other");
+    Live::put(
+        &project.site.join(".cargo/config.toml"),
+        b"[env]\nRUSTERPRETED = \"1\"\n",
+    );
+    let reply = project.serve(&[], &[]).get("/");
+    assert_eq!(
+        (reply.status, reply.body.as_str()),
+        (200, Project::copied("settings-native").native().as_str()),
+        "a name that only begins like the reserved ones is the project's"
+    );
 }
 
 #[test]

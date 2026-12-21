@@ -14420,6 +14420,7 @@ impl Crates {
     ];
     const ENVIRONMENT: &'static str =
         "a configuration of cargo sets `[env]`, which a project behind the interface does not get";
+    const RESERVED: &'static str = "RUSTERPRET_";
     const ACCEPTED: [&'static str; 8] = [
         "--cfg",
         "--check-cfg",
@@ -15454,6 +15455,13 @@ impl Crates {
         let set = settings.get("env").and_then(Json::members);
         if self.bare && set.is_some_and(|names| !names.is_empty()) {
             findings.push(String::from(Self::ENVIRONMENT));
+        }
+        for (name, _) in set.into_iter().flatten() {
+            if name.starts_with(Self::RESERVED) {
+                findings.push(format!(
+                    "a configuration of cargo sets `{name}` under `[env]`, a name reserved for Rusterpret"
+                ));
+            }
         }
         let mut names: Vec<(String, String)> = std::env::vars_os()
             .filter_map(|(name, value)| Some((name.into_string().ok()?, value)))

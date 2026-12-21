@@ -1,0 +1,11 @@
+file	program	page	requests	median ms	p95 ms	p99 ms	highest ms
+raw-0.2.txt	f1	large	600	11.843	13.259	15.956	18.257
+raw-0.2.txt	f1	small	600	7.929	10.714	11.703	16.345
+raw-0.2.txt	seed	large	600	11.714	13.775	16.788	18.636
+raw-0.2.txt	seed	small	600	7.794	9.753	11.461	16.759
+raw-0.txt	f1	large	1800	10.324	11.238	14.860	16.554
+raw-0.txt	f1	small	1800	6.140	7.295	9.367	10.745
+raw-0.txt	seed	large	1800	10.305	11.048	14.903	16.021
+raw-0.txt	seed	small	1800	6.143	6.880	8.908	315.440
+raw-new.txt	f1	new	240	18.965	22.529	28.725	32.381
+raw-new.txt	seed	new	240	15.102	17.416	19.949	23.952
