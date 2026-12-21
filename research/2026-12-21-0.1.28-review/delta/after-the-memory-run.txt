@@ -1,0 +1,12 @@
+mark appeared 12:20: rusterpret-1544046.json 
+mark gone 13:29
+ 13:29:11 up 11 days,  7:58,  0 users,  load average: 5,11, 7,04, 7,64
+suite: test result: ok. 404 passed; 0 failed; 7 ignored; 0 measured; 0 filtered out; finished in 405.43s
+opened-no-stat: red: a_module_that_is_a_named_pipe_a_socket_or_a_device_is_refused_at_once a_page_that_takes_in_a_named_pipe_or_a_socket_is_refused_at_once  | test result: FAILED. 4 passed; 2 failed; 0 ignored; 0 measured; 405 filtered out; finished in 42.68s
+  edge28 plain: 6 times 501, 0 times 503, 8 times 500
+read-no-stat: red: a_page_that_takes_in_a_named_pipe_or_a_socket_is_refused_at_once a_module_that_is_a_named_pipe_a_socket_or_a_device_is_refused_at_once  | test result: FAILED. 4 passed; 2 failed; 0 ignored; 0 measured; 405 filtered out; finished in 17.23s
+  edge28 plain: 11 times 501, 0 times 503, 3 times 500
+read-file-err: red: a_module_that_is_a_named_pipe_a_socket_or_a_device_is_refused_at_once  | test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 405 filtered out; finished in 18.81s
+kind-links-special: red:  | test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 405 filtered out; finished in 17.28s
+  edge28 plain: 11 times 501, 0 times 503, 3 times 500
+DONE 13:38

@@ -73,3 +73,11 @@ memory run; afterwards only single light probes.
   The six pipe tests with the new a_module_that_is_a_named_pipe_a_socket_or_a_device_is_refused_at_once: green.
   Not run because of the memory run: the whole suite on d3e909d.
   Verdict for d3e909d: release, once the whole suite on it is green (the developer reports quick green).
+  After the memory run (mark gone 13:29): whole suite on d3e909d 404 passed, 0 failed, 7 ignored (405 s).
+  Mutations of the delta (mutate28d.py): the stat after a failed open left out in Sources::opened -> red (2 tests);
+  the same in Snapshot::read -> red (2 tests); read_file gives Err again without --api -> red
+  (a_module_that_is_a_named_pipe_a_socket_or_a_device_is_refused_at_once; run under ulimit -v 16 GiB because the
+  test takes in /dev/full and /dev/zero). A link counted as a special file in Sources::kind: green; it only changes
+  500 to 501 for a dangling link behind --api, which no test asks.
+  Note, not blocking: with --api the 501 names "pipe", without it "sub/../pipe".
+  Final verdict for d3e909d: release.
