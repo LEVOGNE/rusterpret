@@ -325,7 +325,11 @@ Before every run a phase waits for a load average below
 0.9, or below the value of `--load`: up to 5 minutes, and up to 1 minute after a wait that did not
 reach it, and then measures anyway. It prints a line before the wait, with the threshold, the load
 and the longest wait, and one after it, with how long it waited and whether the threshold was
-reached. Every wait is a line of `waits.tsv`, and `report` shows them in a table. Every phase writes
+reached. Every wait is a line of `waits.tsv`, and `report` shows them in a table. On a machine
+shared with other measurements, `RUSTERPRET_MEASURE_MARKS` names a folder of marks: `measure.py`
+lays `rusterpret-<process>.json` there with `pid`, `start`, `ende` (the start and `--hours`, 4 by
+default) and `was`, deletes it when it ends, and waits in the same way while another mark names a
+process that still runs; the log names those marks. Every phase writes
 what it did to `log.txt` there and keeps its raw output next to it. A run during which other
 processes used more than 0.25 processors is repeated up to twice, and the least disturbed run is
 kept. Before its first phase and before every server it starts, `measure.py` checks that the port is
