@@ -2268,6 +2268,11 @@ and a fixed case as well.
    Whether or not the interface changed, an area of the interface that `full` skipped is a reason
    to wait, not to skip: set up what it needs and run it before the tag (coordinator, 2026-12-21,
    after `mcp-client` was skipped in the run of 0.1.27 because the variable was not set).
+   The reference client is set up by the thread that releases, in a folder of its own and never in
+   one of another thread: `mkdir <own temporary folder>/reference`, in it a `package.json` with
+   `{"name":"reference","private":true}` and `pnpm add @modelcontextprotocol/sdk@<version>`, the
+   version the area last passed with (1.32.2 for 0.1.27); then `RUSTERPRET_REFERENCE=<that folder>`
+   for `full`. `testctl.py` copies `tests/reference/check.mjs` there itself.
 6. Nobody else is releasing the same number: `git ls-remote --tags origin` shows no tag for the
    version, crates.io does not list it, and no other thread has announced a release. Since
    2026-11-28 the owner's approval is no longer a step (see the decisions above).
