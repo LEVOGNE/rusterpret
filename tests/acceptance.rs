@@ -3200,6 +3200,23 @@ fn a_folder_of_the_page_named_like_the_placeholder_of_the_toolchain_stays_its_ow
         missing, present,
         "behind the interface a folder outside the served folder changes nothing: the answer comes from the form of the path"
     );
+    if !Ground::stands("the links", &[Ground::LINK]) {
+        return;
+    }
+    let site = live.site("index.rs");
+    let site = site.parent().expect("the served folder");
+    let (empty, held) = (live.directory.join("outA"), live.directory.join("outB"));
+    fs::create_dir_all(&empty).expect("an empty folder outside");
+    fs::create_dir_all(held.join("<toolchain>/lib/rustlib/src/rust/library/core/src"))
+        .expect("a folder of that name outside");
+    fs::write(held.join(core), "outside").expect("a file of that name outside");
+    std::os::unix::fs::symlink("../outA", site.join("la")).expect("a link to the empty folder");
+    std::os::unix::fs::symlink("../outB", site.join("lb")).expect("a link to the other folder");
+    assert_eq!(
+        asked(&format!("la/{core}")).replace("la/", "l?/"),
+        asked(&format!("lb/{core}")).replace("lb/", "l?/"),
+        "behind the interface what lies behind a link out of the served folder changes nothing (finding F6)"
+    );
 }
 
 #[test]

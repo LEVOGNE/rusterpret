@@ -10714,14 +10714,26 @@ impl Snapshot {
         self.shipped.iter().any(|folder| Site::holds(folder, plain))
     }
 
+    fn present(&self, path: &Path) -> bool {
+        let Some(within) = &self.within else {
+            return false;
+        };
+        let Ok(plain) = Self::plain(&self.root.join(path)) else {
+            return false;
+        };
+        let journal = Arc::new(Journal::new(false));
+        let files = Files::new(within, Some(None), journal, "", Duration::ZERO);
+        let walked = plain.as_os_str().as_encoded_bytes();
+        let present = |reach: &Reach| Ok(reach.folder.symlink_metadata(&reach.name).is_ok());
+        matches!(
+            files.followed(files.platform.here, walked, true, present),
+            Ok(true)
+        )
+    }
+
     fn unveiled(&self, path: &Path) -> Option<PathBuf> {
         let parts: Vec<std::path::Component<'_>> = path.components().collect();
-        let inside = path.is_relative()
-            && Self::plain(&self.root.join(path))
-                .ok()
-                .zip(Self::plain(&self.root).ok())
-                .is_some_and(|(plain, root)| plain.starts_with(root));
-        let written = inside && self.root.join(path).symlink_metadata().is_ok();
+        let written = path.is_relative() && self.present(path);
         (0..parts.len()).find_map(|from| {
             let rest: PathBuf = parts[from..].iter().collect();
             self.veiled
