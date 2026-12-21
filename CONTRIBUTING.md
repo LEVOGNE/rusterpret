@@ -3344,6 +3344,15 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   - Nothing of 0.1.24 was measured on a Mac. The candidate ran there once before the publication
     (changelog, "Verification of 0.1.24"); eight of the ten new tests of the places were left out
     by the rules of the machine of the check, because their pages read a place on purpose.
+- **Left open by 0.1.29:**
+  - **The folders of the prepared library of earlier versions stay in the cache folder**
+    (coordinator, 2026-12-21). After an update from 0.1.27 to 0.1.28 two folders of about 101 MB
+    each were there, and since 0.1.29 there can be two per version, one for each way. Rusterpret
+    deletes none of them. Open is what it may delete by itself: a folder of another version can
+    belong to a server of that version that still runs, or to another user of the same cache folder.
+  - **A guessed path of the cargo home or of the cache folder** can still be confirmed behind the
+    interface through the text of a diagnostic, which is replaced for those two; the toolchain no
+    longer, since 0.1.29.
 - **Left open by 0.1.28:**
   - **The analysis processes of four clients on four pages hold 19 to 21 percent more memory than
     with 0.1.26,** over 100,000 preparations each in turn, and the plateau is higher, not only
@@ -3391,7 +3400,7 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
     (0.1.26). A faster allocator closes half of it and makes the request after a save slower
     (`research/2026-12-21-0.1.27/allocator/`); it stays a known price.
 - **Left open by 0.1.26:**
-  - **The prepared standard library carries the real path of the toolchain** (developer and
+  - **Closed in 0.1.29 by a second prepared library behind the interface.** **The prepared standard library carries the real path of the toolchain** (developer and
     coordinator, 2026-12-20). Two ways to confirm a guessed path behind the interface come from
     it. The text of a diagnostic is replaced, because the compiler prints the names of the files
     of the library, and with it a guessed path a page wrote into a `compile_error!` or on a
