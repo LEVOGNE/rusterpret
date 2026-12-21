@@ -1,0 +1,1 @@
+a_link_that_leads_outside_after_it_or_its_folder_was_moved_is_refused_at_every_access	isolation-probe	the test not run: its kind isolation-probe is switched off by RUSTERPRET_TEST_SKIP

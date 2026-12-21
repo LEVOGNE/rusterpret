@@ -52,6 +52,17 @@ Every phase of `measure.py` but `install` ran against 0.1.28 as installed from c
 - **Two requests that only interpret were slower in this run,** fib(27) by about 1 ms and the request stopped by the step limit by about 10 ms, with no change of the interpreter; in the measurement of 0.1.28 the request stopped by the step limit was slower for 0.1.28 beside 0.1.27 in the same way, and fib(27) overlapped.
 - **The program is 4,928 bytes larger:** 2,679,920 bytes beside 2,674,992 for 0.1.28 as installed.
 
+### What the review found in the candidates of 0.1.29
+
+An agent of the team that did not write the code checked `ff1499e` and its deltas `01534a7`, `7ed0198` and `5640826` (branch `review-0.1.29`):
+
+- **F5, a folder of the served folder named `<toolchain>` was out of reach behind the interface:** the loader led the placeholder to the toolchain before anything else, and `include_str!("<toolchain>/own.txt")` or a module there answered 500 where natively and without the interface they answer. Closed in `01534a7`: a path that names something of the served folder stays the page's own.
+- **The coordinator's objection to that correction:** it asked the file system for every path, also an absolute one and one that leaves the served folder with `..`, so the answer could depend on what lies outside. Corrected in `01534a7`: only a relative path that stays inside by its form is asked.
+- **F6, a link out of the served folder:** the question still followed a link of the owner out of the folder, and `la/<toolchain>/…` answered differently as the target of the link held a folder of that name or not. Closed in `7ed0198`: the question goes through the bound walk, which follows no link out.
+- **F7, the bound walk ran for every relative read:** in `7ed0198` every read behind the interface walked twice and was announced twice at the gate of the tests, and the test of a folder swapped for a link turned red. Closed in `5640826`: the walk runs only for a path that holds the placeholder; a relative read is as fast as before, four rounds of 300 in turn.
+- **Two mutations stayed green on the candidate,** `rusterpret mcp` and the playground without the placeholder, because the veil of values still turned the real path into the placeholder. The veil no longer covers the toolchain, and a test holds the playground and `rusterpret mcp` to their folder; both mutations are red now.
+- Read in the code and left: a file of the served folder named `<toolchain>/lib/rustlib/src/rust/library/…` would be quoted by the compiler as a line of the library; it changes the quoted line, never a value.
+
 ### Verification of 0.1.29
 
 VERIFICATION

@@ -1,0 +1,20 @@
+diff --git a/src/main.rs b/src/main.rs
+@@ -5966,2 +5966 @@ impl Stock {
+@@ -10719,0 +10719,6 @@ impl Snapshot {
+@@ -10723,0 +10729 @@ impl Snapshot {
+diff --git a/testctl.py b/testctl.py
+@@ -177,0 +178 @@ class Switches:
+diff --git a/tests/acceptance.rs b/tests/acceptance.rs
+@@ -670,0 +671,4 @@ impl Live {
+@@ -692 +696 @@ impl Live {
+@@ -3028,0 +3033,3 @@ fn behind_the_interface_a_page_learns_nothing_from_a_guessed_path_of_the_toolcha
+@@ -3147,0 +3155,114 @@ fn every_way_with_the_interface_names_the_library_by_its_placeholder() {
+@@ -10899,0 +11021,4 @@ impl Booth {
+@@ -10901,0 +11027,3 @@ impl Booth {
+@@ -13246,0 +13375,6 @@ fn while_the_interface_is_on_a_diagnostic_shows_the_source_of_a_dependency() {
+@@ -13308,11 +13442,16 @@ fn while_the_interface_is_on_a_place_in_the_standard_library_is_named_with_a_pla
+@@ -18740,7 +18878,0 @@ fn a_module_that_is_a_named_pipe_a_socket_or_a_device_is_refused_at_once() {
+@@ -18753,0 +18886,9 @@ fn a_module_that_is_a_named_pipe_a_socket_or_a_device_is_refused_at_once() {
+@@ -30158 +30299 @@ impl Ground {
+@@ -30161,0 +30303 @@ impl Ground {
+@@ -31310,0 +31453,2 @@ fn behind_the_interface_a_placeholder_in_a_path_of_the_page_reaches_only_the_fol
