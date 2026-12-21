@@ -198,7 +198,12 @@ or a page reads outside its folder was not tried on a Mac. Before its publicatio
 local library and a crate agreed with cargo with and without the interface, and the tests passed
 with none failed. After its publication, 0.1.27 as installed from crates.io with
 `--locked` ran there as well: 36 answers agreed with cargo with and without the interface, and the
-tests of the tag passed with none failed. 0.0.1 was tested on macOS on Apple
+tests of the tag passed with none failed. Before its publication, the code of 0.1.28 ran there:
+a crate compiled again answered as cargo with and without the interface, and a socket in the place
+of a module was refused with 501. After its publication, 0.1.28 as installed from crates.io with
+`--locked` ran there as well: a page, its change and a change of a local crate answered as cargo
+with and without the interface, and the tests of the tag passed with none failed, for the first
+time without a list of tests left out by hand. 0.0.1 was tested on macOS on Apple
 Silicon.
 Windows is not supported yet.
 
