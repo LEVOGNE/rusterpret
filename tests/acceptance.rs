@@ -28349,6 +28349,9 @@ fn a_manifest_that_was_taken_and_becomes_a_link_is_not_read_through_the_link() {
 #[test]
 fn a_member_named_in_another_form_of_a_letter_is_refused_where_the_file_system_takes_the_two_for_one()
  {
+    if !Ground::runs("the test", &["case-folding"]) {
+        return;
+    }
     let (composed, parted) = ("m\u{e4}", "ma\u{308}");
     let top = Fold::top(&format!("\"a\", \"{parted}\""), "");
     for (way, options) in Fold::BOTH {

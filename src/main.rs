@@ -10733,7 +10733,11 @@ impl Snapshot {
 
     fn unveiled(&self, path: &Path) -> Option<PathBuf> {
         let parts: Vec<std::path::Component<'_>> = path.components().collect();
-        let written = path.is_relative() && self.present(path);
+        let shown = Stock::TOOLCHAIN.trim_end_matches('/');
+        let named = parts
+            .iter()
+            .any(|part| part.as_os_str() == std::ffi::OsStr::new(shown));
+        let written = named && path.is_relative() && self.present(path);
         (0..parts.len()).find_map(|from| {
             let rest: PathBuf = parts[from..].iter().collect();
             self.veiled

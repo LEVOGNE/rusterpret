@@ -25,6 +25,7 @@ M = {
     "mcp-plain": ("""        let (_, library, _) = Library::places(&cache, guarded);""", """        let guarded = guarded && served;
         let (_, library, _) = Library::places(&cache, guarded);"""),
     "playground-plain": ("""        if let Err((_, report)) = Library::prepare(&cache, &journal, limit, true) {""", """        if let Err((_, report)) = Library::prepare(&cache, &journal, limit, false) {"""),
+    "present-always": ("""        let written = named && path.is_relative() && self.present(path);""", """        let written = (named || true) && path.is_relative() && self.present(path);"""),
 }
 a, b = M[sys.argv[1]]
 assert s.count(a) == 1, sys.argv[1]
