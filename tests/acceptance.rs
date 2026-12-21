@@ -3176,6 +3176,12 @@ fn a_folder_of_the_page_named_like_the_placeholder_of_the_toolchain_stays_its_ow
             "interface {interface}: a file of the served folder is read before the placeholder"
         );
     }
+    if !Ground::runs(
+        "the part that looks at folders outside the served folder",
+        &["isolation-probe"],
+    ) {
+        return;
+    }
     let live = Live::interface("outside-toolchain", &[("index.rs", Live::DOUBLED)]);
     let outside = live.directory.join("outside");
     let core = "<toolchain>/lib/rustlib/src/rust/library/core/src/lib.rs";
