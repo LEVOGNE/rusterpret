@@ -2824,6 +2824,135 @@ impl Process {
     }
 }
 
+#[test]
+fn the_library_is_named_by_its_placeholder_behind_the_interface_and_the_text_of_a_program_never() {
+    let page = "const S: &str = \"<toolchain>/lib/rustlib/src/rust/library/core/src/c.rs\";\n\npub fn run(x: i32) -> i32 {\n    let text = include_str!(\"data.txt\");\n    println!(\"<toolchain>/x {S} {}\", text.trim());\n    if x == 1 {\n        panic!(\"<toolchain>/lib/rustlib/src/rust/library/core/src/a.rs\");\n    }\n    if x == 2 {\n        let v: Vec<u64> = Vec::with_capacity(usize::MAX - x as usize);\n        return v.len() as i32;\n    }\n    x\n}\n";
+    let data = "<toolchain>/lib/rustlib/src/rust/library/d.rs\n";
+    let stated = "compile_error!(\"--> <toolchain>/lib/rustlib/src/rust/library/e.rs\\n --> <toolchain>/lib/rustlib/src/rust/library/core/src/option.rs:1:1\");\n\npub fn run() -> i32 {\n    1\n}\n";
+    let typed = "pub fn run(x: i32) -> i32 {\n    let v: Option<i32> = Some(x);\n    v.map(|a| a + 1).unwrap_or(\"no\")\n}\n";
+    let toolchain = Mistaken::outside().swap_remove(0);
+    let work = Live::directory("placeholder-native");
+    Live::put(&work.join("data.txt"), data.as_bytes());
+    let binary = Process::built("index.rs", page, Process::MAIN, &work);
+    let natively: Vec<(Option<i32>, String)> =
+        (0..3).map(|x| Process::ran(&binary, &work, x)).collect();
+    let refused = Command::new("rustc")
+        .args(["--edition", "2024", "--crate-type", "lib", "typed.rs"])
+        .current_dir({
+            Live::put(&work.join("typed.rs"), typed.as_bytes());
+            &work
+        })
+        .output()
+        .expect("rustc must run");
+    let compiled = String::from_utf8_lossy(&refused.stderr).into_owned();
+    let defined = compiled
+        .lines()
+        .find(|line| line.contains("option.rs:"))
+        .expect("rustc names the place of unwrap_or in the library")
+        .trim()
+        .to_owned();
+    assert!(
+        defined.starts_with(&format!("--> {toolchain}/")),
+        "{defined}"
+    );
+    for interface in [false, true] {
+        let files = [
+            ("index.rs", page),
+            ("data.txt", data),
+            ("typed.rs", typed),
+            ("stated.rs", stated),
+        ];
+        let label = format!("placeholder-{interface}");
+        let live = match interface {
+            false => Live::folder_with(&label, &files, &["--port", "0"]),
+            true => Live::interface(&label, &files),
+        };
+        let shown = |text: &str| match interface {
+            true => text.replace(&toolchain, "<toolchain>"),
+            false => text.to_owned(),
+        };
+        for x in 0..3 {
+            let (code, native) = &natively[x as usize];
+            let reply = live.get(&format!("/?x={x}"));
+            let case = format!("interface {interface}, x={x}");
+            match code {
+                Some(Process::PANICKED) => {
+                    assert_eq!(reply.status, 500, "{case}: {}", reply.body);
+                    let told = Process::heard(native);
+                    let told = match told.find("/rustc/") {
+                        Some(at) => {
+                            let end = told[at..].find("/library/").map_or(at, |end| at + end);
+                            format!(
+                                "{}{toolchain}/lib/rustlib/src/rust{}",
+                                &told[..at],
+                                &told[end..]
+                            )
+                        }
+                        None => told,
+                    };
+                    let at = told.find("panicked at ").expect("the native report");
+                    let place = told[at..].lines().take(2).collect::<Vec<_>>().join("\n");
+                    assert!(
+                        reply.body.ends_with(&shown(&place)),
+                        "{case}: {} beside {place}",
+                        reply.body
+                    );
+                }
+                _ => assert_eq!(
+                    (reply.status, reply.body.as_str()),
+                    (200, x.to_string().as_str()),
+                    "{case}"
+                ),
+            }
+            assert!(
+                native.contains("<toolchain>/x <toolchain>/lib/rustlib/src/rust/library/core/src/c.rs <toolchain>/lib/rustlib/src/rust/library/d.rs"),
+                "{native}"
+            );
+        }
+        let log = live.told();
+        assert_eq!(
+            log.matches("<toolchain>/x <toolchain>/lib/rustlib/src/rust/library/core/src/c.rs <toolchain>/lib/rustlib/src/rust/library/d.rs").count(),
+            3,
+            "interface {interface}: the text of the program is printed as it wrote it: {log}"
+        );
+        assert!(
+            log.contains("<toolchain>/lib/rustlib/src/rust/library/core/src/a.rs"),
+            "interface {interface}: {log}"
+        );
+        let reply = live.get("/typed");
+        assert_eq!(reply.status, 500, "{}", reply.body);
+        assert!(
+            reply.body.contains(&shown(&defined)),
+            "interface {interface}: {} beside {defined}",
+            reply.body
+        );
+        assert!(
+            reply
+                .body
+                .contains("pub const fn unwrap_or(self, default: T) -> T"),
+            "interface {interface}: the line of the library is shown: {}",
+            reply.body
+        );
+        match interface {
+            true => assert!(!reply.body.contains(&toolchain), "{}", reply.body),
+            false => assert!(!reply.body.contains("<toolchain>"), "{}", reply.body),
+        }
+        let reply = live.get("/stated");
+        assert_eq!(reply.status, 500, "{}", reply.body);
+        assert!(
+            reply
+                .body
+                .contains("error: --> <toolchain>/lib/rustlib/src/rust/library/e.rs\n")
+                && reply.body.contains(
+                    " --> <toolchain>/lib/rustlib/src/rust/library/core/src/option.rs:1:1\n"
+                )
+                && !reply.body.contains(&toolchain),
+            "interface {interface}: the message of a diagnostic is the text the page wrote: {}",
+            reply.body
+        );
+    }
+}
+
 struct Review;
 
 impl Review {

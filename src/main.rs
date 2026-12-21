@@ -10079,6 +10079,7 @@ struct Written {
     spent: usize,
     pending: Vec<u8>,
     restored: Option<Vec<u8>>,
+    allowed: Vec<Vec<u8>>,
 }
 
 #[derive(Clone, Default)]
@@ -10093,7 +10094,20 @@ impl Diagnostics {
         kept.restored = Some(real.as_os_str().as_encoded_bytes().to_vec());
     }
 
-    fn restored(line: &[u8], real: &[u8]) -> Vec<u8> {
+    fn allow(&self, allowed: Vec<Vec<u8>>) {
+        let mut kept = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        if kept.restored.is_some() {
+            Self::settle(&mut kept, false);
+            kept.allowed = allowed;
+        }
+    }
+
+    fn restoring(&self) -> bool {
+        let kept = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        kept.restored.is_some()
+    }
+
+    fn restored(line: &[u8], real: &[u8], allowed: &[Vec<u8>]) -> Vec<u8> {
         let shown = Stock::TOOLCHAIN.as_bytes();
         let start = line.iter().take_while(|byte| **byte == b' ').count();
         let rest = &line[start..];
@@ -10101,7 +10115,10 @@ impl Diagnostics {
             .iter()
             .find_map(|mark| rest.strip_prefix(*mark).map(|after| (mark.len(), after)))
             .filter(|(_, after)| after.starts_with(shown))
-            .filter(|(_, after)| after[shown.len()..].starts_with(Library::SOURCES.as_bytes()));
+            .filter(|(_, after)| {
+                let place = after.strip_suffix(b"\n").unwrap_or(after);
+                allowed.iter().any(|allowed| allowed.as_slice() == place)
+            });
         match placed {
             Some((width, after)) => {
                 let mut restored = line[..start + width].to_vec();
@@ -10139,12 +10156,12 @@ impl Diagnostics {
         };
         while let Some(end) = kept.pending.iter().position(|byte| *byte == b'\n') {
             let line: Vec<u8> = kept.pending.drain(..=end).collect();
-            let restored = Self::restored(&line, &real);
+            let restored = Self::restored(&line, &real, &kept.allowed);
             Self::keep(kept, &restored);
         }
         if all && !kept.pending.is_empty() {
             let line = std::mem::take(&mut kept.pending);
-            let restored = Self::restored(&line, &real);
+            let restored = Self::restored(&line, &real, &kept.allowed);
             Self::keep(kept, &restored);
         }
     }
@@ -10336,10 +10353,15 @@ struct Notary {
     named: JsonEmitter,
     sink: Diagnostics,
     noted: Arc<Mutex<Notices>>,
+    shown: Diagnostics,
 }
 
 impl Notary {
-    fn new(text: AnnotateSnippetEmitter, noted: Arc<Mutex<Notices>>) -> Notary {
+    fn new(
+        text: AnnotateSnippetEmitter,
+        noted: Arc<Mutex<Notices>>,
+        shown: Diagnostics,
+    ) -> Notary {
         let sink = Diagnostics::default();
         let shape = HumanReadableErrorType {
             no_graphics: true,
@@ -10358,6 +10380,7 @@ impl Notary {
             named,
             sink,
             noted,
+            shown,
         }
     }
 
@@ -10446,6 +10469,70 @@ impl Notary {
             .admit(notice);
     }
 
+    fn places(&self, diagnostic: &DiagInner) -> Vec<Vec<u8>> {
+        let Some(map) = self.text.source_map() else {
+            return Vec::new();
+        };
+        let args = &diagnostic.args;
+        let said: Vec<String> = std::iter::once(format_diag_messages(&diagnostic.messages, args))
+            .chain(
+                diagnostic
+                    .children
+                    .iter()
+                    .map(|child| format_diag_messages(&child.messages, args)),
+            )
+            .chain(
+                diagnostic
+                    .span
+                    .span_labels()
+                    .into_iter()
+                    .filter_map(|label| Some(format_diag_message(&label.label?, args).into_owned())),
+            )
+            .collect();
+        let spans = diagnostic
+            .span
+            .primary_spans()
+            .iter()
+            .chain(diagnostic.span.span_labels().iter().map(|label| &label.span))
+            .copied()
+            .chain(
+                diagnostic
+                    .children
+                    .iter()
+                    .flat_map(|child| {
+                        child
+                            .span
+                            .primary_spans()
+                            .iter()
+                            .copied()
+                            .chain(child.span.span_labels().into_iter().map(|label| label.span))
+                            .collect::<Vec<Span>>()
+                    }),
+            )
+            .collect::<Vec<Span>>();
+        let mut places = Vec::new();
+        for span in spans.into_iter().filter(|span| !span.is_dummy()) {
+            let place = map.lookup_char_pos(span.lo());
+            if !place.file.is_imported() {
+                continue;
+            }
+            let name = map.filename_for_diagnostics(&place.file.name).to_string();
+            let library = name
+                .strip_prefix(Stock::TOOLCHAIN)
+                .is_some_and(|rest| rest.starts_with(Library::SOURCES));
+            if !library {
+                continue;
+            }
+            for column in [place.col.0 + 1, place.col_display + 1] {
+                let shown = format!("{name}:{}:{column}", place.line);
+                if !said.iter().any(|text| text.contains(&shown)) {
+                    places.push(shown.into_bytes());
+                }
+            }
+        }
+        places
+    }
+
     fn code(&mut self, diagnostic: &DiagInner) -> String {
         if let Some(code) = &diagnostic.code {
             return code.to_string();
@@ -10466,7 +10553,12 @@ impl Notary {
 impl Emitter for Notary {
     fn emit_diagnostic(&mut self, diagnostic: DiagInner) {
         self.note(&diagnostic);
+        if self.shown.restoring() {
+            let places = self.places(&diagnostic);
+            self.shown.allow(places);
+        }
         self.text.emit_diagnostic(diagnostic);
+        self.shown.allow(Vec::new());
     }
 
     fn source_map(&self) -> Option<&SourceMap> {
@@ -11471,12 +11563,13 @@ impl Callbacks for Frontend {
         )));
         let (sink, noted) = (self.diagnostics.clone(), Arc::clone(&self.noted));
         config.psess_created = Some(Box::new(move |session| {
+            let shown = sink.clone();
             let destination = AutoStream::never(Box::new(sink) as Box<dyn Write + Send>);
             let text =
                 AnnotateSnippetEmitter::new(destination).sm(Some(session.clone_source_map()));
             session
                 .dcx()
-                .set_emitter(Box::new(Notary::new(text, noted)));
+                .set_emitter(Box::new(Notary::new(text, noted, shown)));
         }));
     }
 
@@ -12708,12 +12801,13 @@ impl Callbacks for Crafter {
         )));
         let (sink, noted) = (self.diagnostics.clone(), Arc::clone(&self.noted));
         config.psess_created = Some(Box::new(move |session| {
+            let shown = sink.clone();
             let destination = AutoStream::never(Box::new(sink) as Box<dyn Write + Send>);
             let text =
                 AnnotateSnippetEmitter::new(destination).sm(Some(session.clone_source_map()));
             session
                 .dcx()
-                .set_emitter(Box::new(Notary::new(text, noted)));
+                .set_emitter(Box::new(Notary::new(text, noted, shown)));
         }));
     }
 }
