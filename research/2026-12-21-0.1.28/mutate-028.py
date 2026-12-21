@@ -9,6 +9,7 @@ M = {
             return Err(io::Error::other(Self::SPECIAL));
         }
         let options = Files::unfollowed(false);"""),
+ "stock-kept": ("""        if changed || stock.image.len() > Gate::stock() {""", """        if (changed && false) || stock.image.len() > Gate::stock() {"""),
 }
 a, b = M[sys.argv[1]]
 assert s.count(a) == 1

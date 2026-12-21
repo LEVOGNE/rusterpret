@@ -477,11 +477,24 @@ prints a folder), `git`, `python3` and a free port 8787. Nothing below writes to
    folders and the answer in every run, with `cargo test -- --nocapture`.
 
    Since 0.1.23 a test that does not run a part of itself on a platform writes a line with its
-   name and the reason into the file `RUSTERPRET_TEST_SKIPS` names, or into
+   name, its kind and the reason into the file `RUSTERPRET_TEST_SKIPS` names, or into
    `target/tmp/skipped-<process>.txt`, a file of its own for every run: run
    `cargo test --locked -- --show-output`, and report the file with the output. A test that
    passes prints nothing otherwise, so without the file such a part is passed over in silence.
-   `testctl.py` gives every area a file of its own and reports the number of its lines.
+   `testctl.py` gives every area a file of its own and reports its lines as skipped, by kind and
+   in all.
+
+   Since 0.1.28 the tests that need more than ordinary pages, HTTP and MCP carry their kinds, and
+   `RUSTERPRET_TEST_SKIP` switches kinds off, separated by commas, instead of a list of test names
+   by hand: `allocator-symbols`, `case-folding`, `compiler-redirect`, `duration`, `fifo`,
+   `foreign-target`, `fs-hard-links`, `fs-links`, `fs-permissions`, `fs-race`, `isolation-probe`,
+   `limit-memory`, `limit-time`, `native-hooks`, `platform-elf`, `platform-proc` and
+   `process-control`. Only the tests read it, never the program. A test of a kind switched off
+   writes its line as above; a kind that is not in the list stops the test that reads it, and
+   `testctl.py` starts nothing. The test
+   `the_kinds_of_tests_switched_off_are_read_by_the_tests_alone_and_counted_by_kind` holds the
+   program, the tests and `testctl.py` to this. The kinds come from the table the agent of the Mac
+   made of the 90 tests left out in 0.1.27 (`research/2026-12-21-0.1.28/mac-switches/`).
 
 4. **The storage example** of the README, with two terminals, in a copy of `examples/ablage`:
 
