@@ -1,0 +1,74 @@
+stdio server rusterpret 0.1.27
+stdio ok   capabilities
+stdio ok   tool names
+stdio ok   every tool has an output schema
+stdio ok   about fits its output schema
+stdio ok   pages fits its output schema
+stdio ok   describe fits its output schema
+stdio ok   get fits its output schema
+stdio ok   read fits its output schema
+stdio ok   log fits its output schema
+stdio ok   evaluate x + 1 with x=41
+stdio ok   run /double with x=21
+stdio ok   the text block is the structured content
+stdio ok   write triple.rs
+stdio ok   run /triple with x=14
+stdio ok   an overflow is status 500
+stdio ok   an overflow is no tool error
+stdio ok   an overflow comes as data
+stdio ok   a page that answers has no error
+stdio ok   move triple.rs
+stdio ok   run /made/thrice with x=14
+stdio ok   remove made/thrice.rs
+stdio ok   remove the empty folder
+stdio ok   write three bytes in base64
+stdio ok   read them back in base64
+stdio ok   a form is answered by post with its status and its Location
+stdio ok   a file outside the folder is not read
+stdio ok   describe names the file as read takes it
+stdio ok   pages names an address for every file
+stdio ok   a refused read is a tool error
+stdio ok   a tool error names its kind
+stdio ok   prompt names
+stdio ok   a prompt is one message of the user
+stdio ok   a prompt carries its argument
+stdio ok   one resource template
+stdio ok   the resource double.rs is its source
+stdio ok   an unknown tool is a protocol error
+http  server rusterpret 0.1.27
+http  ok   capabilities
+http  ok   tool names
+http  ok   every tool has an output schema
+http  ok   about fits its output schema
+http  ok   pages fits its output schema
+http  ok   describe fits its output schema
+http  ok   get fits its output schema
+http  ok   read fits its output schema
+http  ok   log fits its output schema
+http  ok   evaluate x + 1 with x=41
+http  ok   run /double with x=21
+http  ok   the text block is the structured content
+http  ok   write triple.rs
+http  ok   run /triple with x=14
+http  ok   an overflow is status 500
+http  ok   an overflow is no tool error
+http  ok   an overflow comes as data
+http  ok   a page that answers has no error
+http  ok   move triple.rs
+http  ok   run /made/thrice with x=14
+http  ok   remove made/thrice.rs
+http  ok   remove the empty folder
+http  ok   write three bytes in base64
+http  ok   read them back in base64
+http  ok   a form is answered by post with its status and its Location
+http  ok   a file outside the folder is not read
+http  ok   describe names the file as read takes it
+http  ok   pages names an address for every file
+http  ok   a refused read is a tool error
+http  ok   a tool error names its kind
+http  ok   prompt names
+http  ok   a prompt is one message of the user
+http  ok   a prompt carries its argument
+http  ok   one resource template
+http  ok   the resource double.rs is its source
+http  ok   an unknown tool is a protocol error

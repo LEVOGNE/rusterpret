@@ -2265,6 +2265,9 @@ and a fixed case as well.
 4. `examples/calculator.rs` is the example shown in the README.
 5. `uv run --no-project testctl.py full` passes. If the interface for programs changed, it ran
    with `RUSTERPRET_REFERENCE` set, so that the area `mcp-client` was executed and not skipped.
+   Whether or not the interface changed, an area of the interface that `full` skipped is a reason
+   to wait, not to skip: set up what it needs and run it before the tag (coordinator, 2026-12-21,
+   after `mcp-client` was skipped in the run of 0.1.27 because the variable was not set).
 6. Nobody else is releasing the same number: `git ls-remote --tags origin` shows no tag for the
    version, crates.io does not list it, and no other thread has announced a release. Since
    2026-11-28 the owner's approval is no longer a step (see the decisions above).
