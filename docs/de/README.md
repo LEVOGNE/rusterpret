@@ -212,7 +212,9 @@ Datei über den Pfad seines Manifests einbindet, antwortete hinter der Schnittst
 ein über einen absoluten Pfad benanntes Modul wurde dort abgelehnt. Was ein Crate oder eine Seite
 außerhalb ihres Ordners liest, wurde auf einem Mac nicht ausprobiert. Vor seiner Veröffentlichung lief der Code von 0.1.27 dort: 40 Antworten von
 Seiten, Modulen, einer lokalen Bibliothek und einem Crate stimmten mit und ohne Schnittstelle mit
-cargo überein, und die Tests liefen ohne Fehlschlag. 0.0.1 wurde unter macOS auf
+cargo überein, und die Tests liefen ohne Fehlschlag. Nach seiner Veröffentlichung lief auch 0.1.27, von crates.io mit
+`--locked` installiert, dort: 36 Antworten stimmten mit und ohne Schnittstelle mit cargo überein,
+und die Tests des Tags liefen ohne Fehlschlag. 0.0.1 wurde unter macOS auf
 Apple Silicon getestet. Windows wird noch nicht unterstützt.
 
 ## Deine erste Seite

@@ -196,7 +196,9 @@ crate of a directory source that includes a file by the path of its manifest ans
 did behind the interface, and a module named by an absolute path was refused there. What a crate
 or a page reads outside its folder was not tried on a Mac. Before its publication, the code of 0.1.27 ran there: 40 answers of pages, modules, a
 local library and a crate agreed with cargo with and without the interface, and the tests passed
-with none failed. 0.0.1 was tested on macOS on Apple
+with none failed. After its publication, 0.1.27 as installed from crates.io with
+`--locked` ran there as well: 36 answers agreed with cargo with and without the interface, and the
+tests of the tag passed with none failed. 0.0.1 was tested on macOS on Apple
 Silicon.
 Windows is not supported yet.
 

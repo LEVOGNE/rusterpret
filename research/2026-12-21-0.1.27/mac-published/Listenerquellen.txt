@@ -1,0 +1,4 @@
+tag/src/main.rs:20884:        TcpListener::bind((Ipv4Addr::LOCALHOST, port))
+tag/tests/acceptance.rs:293:        let listener = TcpListener::bind("127.0.0.1:0").expect("gate");
+tag/tests/acceptance.rs:10034:    const NETWORK: &'static str = "use std::net::{TcpStream, ToSocketAddrs, UdpSocket};\n\npub fn run(way: i32) -> String {\n    let reached
+tag/tests/acceptance.rs:13199:        let listener = TcpListener::bind("127.0.0.1:0").expect("a stand-in for a server");
