@@ -42,9 +42,9 @@ La ejecución en el Mac había dejado fuera 90 pruebas mediante una lista de nom
 
 ### El precio, y lo que queda abierto
 
-- **Una página después de que un crate se compilara de nuevo se traduce de nuevo,** con la semilla, una vez: MEASURE-RESET.
+- **Una página después de que un crate se compilara de nuevo se traduce de nuevo,** con la semilla, una vez: 93 a 120 ms para la preparación de la página tras el cambio donde la 0.1.27 tardaba 18 a 23 ms con el código antiguo, cinco arranques cada una, y con ambas se suma el tiempo que tarda cargo en el crate..
 - **Sin la interfaz cargo mismo compila un crate,** y un crate que incorpora una tubería con nombre espera allí, como de forma nativa, hasta `--cargo-limit`, y se responde con 503.
-- **Cuatro clientes sobre cuatro páginas retienen más memoria en sus procesos de análisis que con la 0.1.26, y no solo antes:** a lo largo de 100,000 preparaciones cada uno, por turnos, 348.2 a 359.2 MiB de memoria anónima en mediana de las últimas 50,000 donde la 0.1.26 retiene 287.9 a 301.4 MiB, un 19 a 21 por ciento más. En dos o tres de los cuatro procesos de análisis de la 0.1.27 el asignador de memoria de glibc mantiene una cuarta arena de hilos, que ningún proceso de la 0.1.26 tiene. La 0.1.27 dijo que no se encontró la causa y nombró el 15 por ciento tras 20,000 preparaciones; la meseta es más alta. MEASURE-ARENA
+- **Cuatro clientes sobre cuatro páginas retienen más memoria en sus procesos de análisis que con la 0.1.26, y no solo antes:** a lo largo de 100,000 preparaciones cada uno, por turnos, 348.2 a 359.2 MiB de memoria anónima en mediana de las últimas 50,000 donde la 0.1.26 retiene 287.9 a 301.4 MiB, un 19 a 21 por ciento más. En dos o tres de los cuatro procesos de análisis de la 0.1.27 el asignador de memoria de glibc mantiene una cuarta arena de hilos, que ningún proceso de la 0.1.26 tiene. La 0.1.27 dijo que no se encontró la causa y nombró el 15 por ciento tras 20,000 preparaciones; la meseta es más alta. Un límite de dos arenas para el proceso de análisis (`MALLOC_ARENA_MAX=2`) se midió por turnos contra el candidato: 182.1 y 194.1 MiB donde el candidato retenía 320.5 y 295.7 MiB y la 0.1.26 308.4 y 264.9 MiB, a lo largo de 50,000 preparaciones cada uno, y la petición tras un guardado 0.14 a 0.20 ms más lenta en la mediana sin pausa, en cada ronda; no se adopta (`research/2026-12-21-0.1.28/arena/`). Sin la interfaz un proceso de análisis tiene el entorno del servidor, así que un operador que inicia el servidor con `MALLOC_ARENA_MAX=2` obtiene ese límite allí; detrás de la interfaz el proceso de análisis arranca con un entorno vaciado y no lo obtiene.
 - Un enlace que no lleva a ninguna parte se responde detrás de la interfaz con el diagnóstico del compilador (500), y ninguna prueba lo pregunta.
 
 ### Aún no admitido en la 0.1.28
@@ -58,7 +58,13 @@ La ejecución en el Mac había dejado fuera 90 pruebas mediante una lista de nom
 
 ### Medido
 
-MEASURED
+Cada fase de `measure.py` corrió contra la 0.1.27 tal como se instala desde crates.io, sobre el programa de `d3e909d`, en un AMD Ryzen 9 3950X, y cada espera a una máquina en reposo alcanzó su umbral. Las tablas están en [`BENCHMARKS.md`](BENCHMARKS.md).
+
+- **La petición después de una edición es tan rápida como con la 0.1.27:** 6.110 a 6.256 ms en la mediana para 7 líneas junto a 6.109 a 6.205 ms, 35.573 a 35.818 ms para 196 líneas junto a 35.719 a 35.914 ms, tres ejecuciones cada una; para un módulo de 101 líneas 0.1 a 0.2 ms más alta.
+- **Una página después de que un crate se compilara de nuevo** se prepara en 93 a 120 ms donde la 0.1.27 tardaba 18 a 23 ms y respondía con el código antiguo.
+- **La memoria de cuatro clientes sobre cuatro páginas a lo largo de 100,000 preparaciones,** medida por turnos para la 0.1.26 y la 0.1.27, es un 19 a 21 por ciento más alta con la 0.1.27; la 0.1.28 retiene más o menos lo mismo que la 0.1.27.
+- **Un límite de dos arenas** retendría alrededor de un 40 por ciento menos e hizo la petición tras un guardado 0.1 a 0.2 ms más lenta en la mediana; se dejó fuera.
+- **El programa es 22,280 bytes más grande:** 2,674,800 bytes junto a 2,652,520 de la 0.1.27 tal como se instala.
 
 ### Lo que la revisión encontró en los candidatos de la 0.1.28
 
@@ -70,7 +76,11 @@ Un agente del equipo que no escribió el código comprobó `8cb73fa` y su delta 
 
 ### Verificación de la 0.1.28
 
-VERIFICATION
+`testctl.py full` pasó en `3f7c208`, en una copia aislada; su programa es el de `d3e909d` con el número 0.1.28. Ejecutado: formato y lint del programa, del paquete de fuzzing y del invitado, las 404 pruebas con 7 ignoradas, la página del playground, el cliente de referencia con el TypeScript SDK 1.32.2 por ambos transportes, las pruebas con la biblioteca estándar de `aarch64-apple-darwin`, de las que dos se omiten como antes, la ejecución aleatoria profunda con la semilla 1797861943 en 20,000 rondas, 181 s de fuzzing para cada uno de los cuatro objetivos, sin encontrar nada en el presupuesto en ninguno, el arranque en frío y el paquete. Tomado de una ejecución anterior: nada. Omitido: dos partes de dos pruebas del tipo `case-folding` en las pruebas y en las de la biblioteca estándar de macOS, porque el sistema de archivos de esta máquina distingue mayúsculas y minúsculas; y Miri y Loom, que no tienen nada que comprobar. Incompleto: nada. `quick` pasó en `ad49497` y en `d3e909d`. Los comandos del README no se ejecutaron de nuevo para esta versión.
+
+Un agente del equipo que no escribió el código comprobó `8cb73fa` y el delta `d3e909d` (rama `review-0.1.28`) y dijo que se publicara `d3e909d`; sus hallazgos están arriba. Ejecutó la suite sobre `d3e909d` con 404 aprobadas y 7 ignoradas, mostró el código antiguo de la 0.1.27 en 12 de 12 casos de un crate compilado de nuevo y el candidato correcto con y sin la interfaz, y puso en rojo las mutaciones que pidió: el reinicio de la reserva quitado, una apertura bloqueante, la comprobación del tipo, `told` y el mensaje de `#![feature]`. Una mutación sigue en verde: un enlace contado como archivo especial, porque ninguna prueba pregunta por un enlace que no lleva a ninguna parte detrás de la interfaz; un enlace así se responde allí con 500. Su mutación que deja los hashes de los crates fuera de la semilla es equivalente. Abierto según su informe: la carrera entre la apertura y stat solo se ha leído en el código; el nombre de un archivo rechazado se escribe una vez como `pipe` y otra como `sub/../pipe`.
+
+En un Mac con Apple M5 Max (macOS 27.3) el agente «Rusterpret Debugger» ejecutó el candidato dos veces (`research/2026-12-21-0.1.28/mac-8cb73fa/`, `mac-d3e909d/`), por primera vez sin una lista de pruebas omitidas a mano y sin `RUSTERPRET_TEST_SKIP`. Sobre `8cb73fa`: un crate compilado de nuevo respondió como cargo por ambas vías y en el workspace, 340 de 410 listadas pasaron por completo, 7 de 8 pruebas con una tubería con nombre que su iniciador había omitido antes pasaron, y una falló: un socket en el lugar de un módulo respondió 500, lo que `d3e909d` corrige. Sobre `d3e909d`: ese socket respondió 501 en 3.76 ms sin y en 3.72 ms con la interfaz, y 200 con el valor nuevo después de que volviera el módulo, en el mismo servidor; de 411 listadas 313 pasaron por completo, 2 con una parte sobre `/proc` omitida, ninguna falló, 28 ignoradas, 68 dejadas sin comprobar con un motivo por su selección, entre ellas la prueba de módulos que son tuberías, sockets o dispositivos; los 815 puertos de escucha se quedaron dentro del rango asignado a esa máquina. Un archivo de módulo que es una tubería con nombre sin la interfaz no se probó en un Mac.
 
 ### Errores cometidos en la 0.1.28 y lo que enseñaron
 

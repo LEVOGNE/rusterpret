@@ -41,9 +41,9 @@ Der Lauf auf dem Mac hatte 90 Tests über eine Liste von Namen ausgelassen, eini
 
 ### Der Preis, und was offen bleibt
 
-- **Eine Seite wird nach einem neu kompilierten Crate neu übersetzt,** mit dem Grundstock, einmal: MEASURE-RESET.
+- **Eine Seite wird nach einem neu kompilierten Crate neu übersetzt,** mit dem Grundstock, einmal: 93 bis 120 ms für die Vorbereitung der Seite nach der Änderung, wo 0.1.27 18 bis 23 ms mit dem alten Code brauchte, je fünf Starts, und bei beiden kommt die Zeit hinzu, die cargo für das Crate braucht..
 - **Ohne die Schnittstelle kompiliert cargo selbst ein Crate,** und ein Crate, das eine benannte Pipe einbindet, wartet dort, wie nativ, bis `--cargo-limit` und wird mit 503 beantwortet.
-- **Vier Clients auf vier Seiten halten mehr Speicher in ihren Analyseprozessen als mit 0.1.26, und nicht nur früher:** über je 100,000 Vorbereitungen, im Wechsel, 348.2 bis 359.2 MiB anonymen Speicher im Median der letzten 50,000, wo 0.1.26 287.9 bis 301.4 MiB hält, 19 bis 21 Prozent mehr. In zwei oder drei der vier Analyseprozesse von 0.1.27 behält der Allokator von glibc eine vierte Arena für Threads, die kein Prozess von 0.1.26 hat. 0.1.27 sagte, dass die Ursache nicht gefunden wurde, und nannte die 15 Prozent nach 20,000 Vorbereitungen; das Plateau ist höher. MEASURE-ARENA
+- **Vier Clients auf vier Seiten halten mehr Speicher in ihren Analyseprozessen als mit 0.1.26, und nicht nur früher:** über je 100,000 Vorbereitungen, im Wechsel, 348.2 bis 359.2 MiB anonymen Speicher im Median der letzten 50,000, wo 0.1.26 287.9 bis 301.4 MiB hält, 19 bis 21 Prozent mehr. In zwei oder drei der vier Analyseprozesse von 0.1.27 behält der Allokator von glibc eine vierte Arena für Threads, die kein Prozess von 0.1.26 hat. 0.1.27 sagte, dass die Ursache nicht gefunden wurde, und nannte die 15 Prozent nach 20,000 Vorbereitungen; das Plateau ist höher. Ein Limit von zwei Arenen für den Analyseprozess (`MALLOC_ARENA_MAX=2`) wurde im Wechsel gegen den Kandidaten gemessen: 182.1 und 194.1 MiB, wo der Kandidat 320.5 und 295.7 MiB hielt und 0.1.26 308.4 und 264.9 MiB, über je 50,000 Vorbereitungen, und die Anfrage nach einem Speichern ohne Pause im Median 0.14 bis 0.20 ms langsamer, in jeder Runde; es wird nicht übernommen (`research/2026-12-21-0.1.28/arena/`). Ohne die Schnittstelle hat ein Analyseprozess die Umgebung des Servers, sodass ein Betreiber, der den Server mit `MALLOC_ARENA_MAX=2` startet, dort dieses Limit bekommt; hinter der Schnittstelle startet der Analyseprozess mit einer geleerten Umgebung und bekommt es nicht.
 - Ein Link, der ins Leere führt, wird hinter der Schnittstelle mit der Diagnose des Compilers beantwortet (500), und kein Test fragt danach.
 
 ### In 0.1.28 noch nicht unterstützt
@@ -57,7 +57,13 @@ Der Lauf auf dem Mac hatte 90 Tests über eine Liste von Namen ausgelassen, eini
 
 ### Gemessen
 
-MEASURED
+Jede Phase von `measure.py` lief gegen 0.1.27, wie von crates.io installiert, auf dem Programm von `d3e909d`, auf einem AMD Ryzen 9 3950X, und jede Wartezeit auf eine ruhige Maschine erreichte ihre Schwelle. Die Tabellen stehen in [`BENCHMARKS.md`](BENCHMARKS.md).
+
+- **Die Anfrage nach einer Änderung ist so schnell wie mit 0.1.27:** im Median 6.110 bis 6.256 ms für 7 Zeilen neben 6.109 bis 6.205 ms, 35.573 bis 35.818 ms für 196 Zeilen neben 35.719 bis 35.914 ms, je drei Läufe; für ein Modul mit 101 Zeilen 0.1 bis 0.2 ms höher.
+- **Eine Seite nach einem neu kompilierten Crate** wird in 93 bis 120 ms vorbereitet, wo 0.1.27 18 bis 23 ms brauchte und mit dem alten Code antwortete.
+- **Der Speicher von vier Clients auf vier Seiten über 100,000 Vorbereitungen,** im Wechsel für 0.1.26 und 0.1.27 gemessen, ist mit 0.1.27 19 bis 21 Prozent höher; 0.1.28 hält etwa so viel wie 0.1.27.
+- **Ein Limit von zwei Arenen** würde etwa 40 Prozent weniger halten und machte die Anfrage nach einem Speichern im Median 0.1 bis 0.2 ms langsamer; es wurde weggelassen.
+- **Das Programm ist 22,280 Bytes größer:** 2,674,800 Bytes neben 2,652,520 für 0.1.27, wie installiert.
 
 ### Was die Prüfung in den Kandidaten von 0.1.28 fand
 
@@ -69,7 +75,11 @@ Ein Agent des Teams, der den Code nicht geschrieben hat, prüfte `8cb73fa` und d
 
 ### Überprüfung von 0.1.28
 
-VERIFICATION
+`testctl.py full` lief auf `3f7c208` durch, auf einer isolierten Kopie; dessen Programm ist das von `d3e909d` mit der Nummer 0.1.28. Ausgeführt: Format und Lint des Programms, des Fuzz-Pakets und des Gasts, die 404 Tests mit 7 ignorierten, die Seite des Playgrounds, der Referenzclient mit dem TypeScript SDK 1.32.2 über beide Transporte, die Tests mit der Standardbibliothek von `aarch64-apple-darwin`, von denen wie bisher zwei ausgelassen werden, der tiefe Zufallslauf mit dem Seed 1797861943 über 20,000 Runden, 181 s Fuzzing für jedes der vier Ziele, in jedem im Budget nichts gefunden, der Kaltstart und das Paket. Aus einem früheren Lauf übernommen: nichts. Übersprungen: zwei Teile zweier Tests der Art `case-folding` in den Tests und in denen mit der Standardbibliothek von macOS, weil das Dateisystem dieser Maschine Groß- und Kleinschreibung unterscheidet; und Miri und Loom, die nichts zu prüfen haben. Unvollständig: nichts. `quick` lief auf `ad49497` und auf `d3e909d` durch. Die Befehle der README wurden für diese Version nicht erneut ausgeführt.
+
+Ein Agent des Teams, der den Code nicht geschrieben hat, prüfte `8cb73fa` und das Delta `d3e909d` (Zweig `review-0.1.28`) und riet, `d3e909d` zu veröffentlichen; seine Befunde stehen oben. Er ließ die Suite auf `d3e909d` mit 404 bestandenen und 7 ignorierten laufen, zeigte den alten Code von 0.1.27 in 12 von 12 Fällen eines neu kompilierten Crates und den Kandidaten richtig mit und ohne die Schnittstelle, und machte die Mutationen rot, die er verlangte: das Zurücksetzen des Vorrats entfernt, ein blockierendes Öffnen, die Prüfung des Typs, `told` und die Meldung zu `#![feature]`. Eine Mutation bleibt grün: ein Link, der als Spezialdatei gezählt wird, weil kein Test nach einem Link fragt, der hinter der Schnittstelle ins Leere führt; ein solcher Link wird dort mit 500 beantwortet. Seine Mutation, die die Hashes der Crates aus dem Grundstock weglässt, ist äquivalent. Offen laut seinem Bericht: Der Wettlauf zwischen Öffnen und stat ist nur im Code gelesen; der Name einer abgelehnten Datei wird einmal als `pipe` und einmal als `sub/../pipe` geschrieben.
+
+Auf einem Mac mit Apple M5 Max (macOS 27.3) ließ der Agent „Rusterpret Debugger“ den Kandidaten zweimal laufen (`research/2026-12-21-0.1.28/mac-8cb73fa/`, `mac-d3e909d/`), zum ersten Mal ohne eine von Hand geführte Liste ausgelassener Tests und ohne `RUSTERPRET_TEST_SKIP`. Auf `8cb73fa`: Ein neu kompiliertes Crate antwortete wie cargo auf beiden Wegen und im Workspace, 340 von 410 aufgeführten bestanden vollständig, 7 von 8 Tests mit einer benannten Pipe, die sein Starter zuvor ausgelassen hatte, bestanden, und einer schlug fehl: Ein Socket an der Stelle eines Moduls antwortete mit 500, was `d3e909d` korrigiert. Auf `d3e909d`: Dieser Socket antwortete mit 501 in 3.76 ms ohne und in 3.72 ms mit der Schnittstelle, und mit 200 und dem neuen Wert, nachdem das Modul zurückkam, im selben Server; von 411 aufgeführten bestanden 313 vollständig, 2 mit einem ausgelassenen Teil zu `/proc`, keiner schlug fehl, 28 ignoriert, 68 von seiner Auswahl mit einem Grund ungeprüft gelassen, darunter der Test von Modulen, die Pipes, Sockets oder Geräte sind; alle 815 Listener blieben innerhalb des dieser Maschine zugewiesenen Bereichs. Eine Moduldatei, die eine benannte Pipe ist, ohne die Schnittstelle, wurde auf einem Mac nicht versucht.
 
 ### Fehler in 0.1.28 und was sie gelehrt haben
 

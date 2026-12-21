@@ -41,9 +41,9 @@ Mac'teki çalıştırma 90 testi bir ad listesiyle dışarıda bırakmıştı; b
 
 ### Bedeli ve açık kalanlar
 
-- **Bir crate yeniden derlendikten sonra bir sayfa yeniden çevrilir,** tohumla, bir kez: MEASURE-RESET.
+- **Bir crate yeniden derlendikten sonra bir sayfa yeniden çevrilir,** tohumla, bir kez: değişiklikten sonra sayfanın hazırlığı için 93 ila 120 ms, 0.1.27 ise eski kodla 18 ila 23 ms sürüyordu, her biri beş başlatma, ve ikisinde de cargo'nun crate için harcadığı süre buna eklenir..
 - **Arayüz olmadan bir crate'i cargo kendisi derler,** ve adlandırılmış bir boruyu içine alan bir crate orada, yerelde olduğu gibi, `--cargo-limit` sınırına kadar bekler ve 503 ile yanıtlanır.
-- **Dört sayfada dört istemci, analiz süreçlerinde 0.1.26'dakinden daha fazla bellek tutar, yalnızca daha erken de değil:** her biri sırayla 100,000 hazırlık boyunca, son 50,000 hazırlığın medyanında 348.2 ila 359.2 MiB anonim bellek; 0.1.26 ise 287.9 ila 301.4 MiB tutar, yüzde 19 ila 21 daha fazla. 0.1.27'nin dört analiz sürecinden ikisinde ya da üçünde glibc'nin bellek ayırıcısı, 0.1.26'nın hiçbir sürecinde olmayan dördüncü bir iş parçacığı arenası tutar. 0.1.27 nedenin bulunamadığını söylemiş ve 20,000 hazırlıktan sonraki yüzde 15'i adlandırmıştı; plato daha yüksektir. MEASURE-ARENA
+- **Dört sayfada dört istemci, analiz süreçlerinde 0.1.26'dakinden daha fazla bellek tutar, yalnızca daha erken de değil:** her biri sırayla 100,000 hazırlık boyunca, son 50,000 hazırlığın medyanında 348.2 ila 359.2 MiB anonim bellek; 0.1.26 ise 287.9 ila 301.4 MiB tutar, yüzde 19 ila 21 daha fazla. 0.1.27'nin dört analiz sürecinden ikisinde ya da üçünde glibc'nin bellek ayırıcısı, 0.1.26'nın hiçbir sürecinde olmayan dördüncü bir iş parçacığı arenası tutar. 0.1.27 nedenin bulunamadığını söylemiş ve 20,000 hazırlıktan sonraki yüzde 15'i adlandırmıştı; plato daha yüksektir. Analiz süreci için iki arenalık bir sınır (`MALLOC_ARENA_MAX=2`) adaya karşı sırayla ölçüldü: 182.1 ve 194.1 MiB, aday ise 320.5 ve 295.7 MiB, 0.1.26 da 308.4 ve 264.9 MiB tutuyordu, her biri 50,000 hazırlık boyunca, ve bir kaydetmeden sonraki istek duraklamasız medyanda 0.14 ila 0.20 ms daha yavaştı, her turda; alınmadı (`research/2026-12-21-0.1.28/arena/`). Arayüz olmadan bir analiz süreci sunucunun ortamına sahiptir, bu yüzden sunucuyu `MALLOC_ARENA_MAX=2` ile başlatan bir işletmeci orada bu sınırı alır; arayüzün arkasında analiz süreci boşaltılmış bir ortamla başlar ve onu almaz.
 - Hiçbir yere götürmeyen bir bağlantı, arayüzün arkasında derleyicinin tanılamasıyla (500) yanıtlanır ve hiçbir test bunu sormaz.
 
 ### 0.1.28'de henüz desteklenmeyenler
@@ -57,7 +57,13 @@ Mac'teki çalıştırma 90 testi bir ad listesiyle dışarıda bırakmıştı; b
 
 ### Ölçülenler
 
-MEASURED
+`measure.py` betiğinin her aşaması crates.io'dan kurulduğu haliyle 0.1.27'ye karşı, `d3e909d` programı üzerinde, bir AMD Ryzen 9 3950X'te çalıştı ve sakin bir makine için her bekleme eşiğine ulaştı. Tablolar [`BENCHMARKS.md`](BENCHMARKS.md) içindedir.
+
+- **Bir düzenlemeden sonraki istek 0.1.27'deki kadar hızlıdır:** medyanda 7 satır için 6.110 ila 6.256 ms, 6.109 ila 6.205 ms'nin yanında, 196 satır için 35.573 ila 35.818 ms, 35.719 ila 35.914 ms'nin yanında, her biri üç çalıştırma; 101 satırlık bir modül için 0.1 ila 0.2 ms daha yüksek.
+- **Bir crate yeniden derlendikten sonra bir sayfa** 93 ila 120 ms'de hazırlanır; 0.1.27 ise 18 ila 23 ms sürüyor ve eski kodla yanıt veriyordu.
+- **Dört sayfada dört istemcinin 100,000 hazırlık boyunca belleği,** 0.1.26 ve 0.1.27 için sırayla ölçüldü, 0.1.27 ile yüzde 19 ila 21 daha yüksektir; 0.1.28 yaklaşık 0.1.27 kadar tutar.
+- **İki arenalık bir sınır** yaklaşık yüzde 40 daha az tutardı ve bir kaydetmeden sonraki isteği medyanda 0.1 ila 0.2 ms yavaşlattı; dışarıda bırakıldı.
+- **Program 22,280 bayt daha büyüktür:** 2,674,800 bayt, kurulduğu haliyle 0.1.27 için 2,652,520 baytın yanında.
 
 ### 0.1.28'in adaylarında incelemenin buldukları
 
@@ -69,7 +75,11 @@ Ekipten kodu yazmamış bir ajan `8cb73fa` durumunu ve onun `d3e909d` farkını 
 
 ### 0.1.28'in doğrulanması
 
-VERIFICATION
+`testctl.py full`, yalıtılmış bir kopyada `3f7c208` üzerinde geçti; programı 0.1.28 numarasıyla `d3e909d` programıdır. Çalıştırılanlar: programın, fuzz paketinin ve konuğun format ve lint denetimi, 7'si yok sayılan 404 test, playground sayfası, iki taşıma üzerinden TypeScript SDK 1.32.2 ile referans istemci, ikisi önceden olduğu gibi dışarıda bırakılan `aarch64-apple-darwin` standart kütüphanesiyle testler, 1797861943 tohumuyla 20,000 turluk derin rastgele çalıştırma, dört hedefin her biri için 181 s fuzzing (hiçbirinde bütçe içinde bir şey bulunmadı), soğuk başlatma ve paket. Önceki bir çalıştırmadan devralınan: hiçbir şey. Atlananlar: testlerde ve macOS standart kütüphanesiyle olanlarda `case-folding` türündeki iki testin iki bölümü, çünkü bu makinenin dosya sistemi büyük ve küçük harfi ayırt eder; ve denetleyecek bir şeyi olmayan Miri ile Loom. Eksik kalan: hiçbir şey. `quick`, `ad49497` ve `d3e909d` üzerinde geçti. README komutları bu sürüm için yeniden çalıştırılmadı.
+
+Kodu yazmamış bir ekip ajanı `8cb73fa` ve `d3e909d` deltasını denetledi (`review-0.1.28` dalı) ve `d3e909d` sürümünün yayımlanmasını söyledi; bulguları yukarıdadır. Test takımını `d3e909d` üzerinde 404 geçen ve 7 yok sayılan testle çalıştırdı, yeniden derlenen bir crate'in 12 durumunun 12'sinde 0.1.27'nin eski kodunu ve adayı arayüzle de arayüz olmadan da doğru gösterdi ve istediği mutasyonları kırmızıya çevirdi: stokun sıfırlanması çıkarılmış, engelleyici bir açma, türün denetimi, `told` ve `#![feature]` iletisi. Bir mutasyon yeşil kalır: özel dosya olarak sayılan bir bağlantı, çünkü hiçbir test arayüzün arkasında hiçbir yere götürmeyen bir bağlantıyı sormaz; böyle bir bağlantı orada 500 ile yanıtlanır. Crate'lerin hash'lerini tohumun dışında bırakan mutasyonu eşdeğerdir. Raporuna göre açık olanlar: açma ile stat arasındaki yarış yalnızca kodda okunmuştur; reddedilen bir dosyanın adı bir kez `pipe`, bir kez `sub/../pipe` olarak yazılır.
+
+Apple M5 Max'li bir Mac'te (macOS 27.3) "Rusterpret Debugger" ajanı adayı iki kez çalıştırdı (`research/2026-12-21-0.1.28/mac-8cb73fa/`, `mac-d3e909d/`), ilk kez elle tutulan bir dışarıda bırakılan testler listesi olmadan ve `RUSTERPRET_TEST_SKIP` olmadan. `8cb73fa` üzerinde: yeniden derlenen bir crate iki yolda da ve workspace içinde cargo gibi yanıt verdi, listelenen 410 testin 340'ı tam olarak geçti, başlatıcısının daha önce dışarıda bıraktığı adlandırılmış boru içeren 8 testin 7'si geçti ve biri başarısız oldu: bir modülün yerindeki bir soket 500 ile yanıt verdi, bunu `d3e909d` düzeltir. `d3e909d` üzerinde: bu soket arayüz olmadan 3.76 ms'de ve arayüzle 3.72 ms'de 501 ile yanıt verdi ve modül geri geldikten sonra aynı sunucuda yeni değerle 200 ile; listelenen 411 testin 313'ü tam olarak geçti, 2'si `/proc` ile ilgili bir bölümü dışarıda bırakılarak, hiçbiri başarısız olmadı, 28'i yok sayıldı, 68'i seçimi tarafından bir gerekçeyle denetlenmeden bırakıldı, aralarında boru, soket ya da aygıt olan modüllerin testi de var; 815 dinleyicinin tümü o makineye atanan aralığın içinde kaldı. Arayüz olmadan adlandırılmış bir boru olan bir modül dosyası bir Mac'te denenmedi.
 
 ### 0.1.28'deki hatalar ve öğrettikleri
 
