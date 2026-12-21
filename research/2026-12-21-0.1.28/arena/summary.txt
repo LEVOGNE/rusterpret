@@ -1,0 +1,9 @@
+Arm MALLOC_ARENA_MAX=2 for the analysis process against the candidate d3e909d, in turn, 21 December 2026 13:38-14:42
+save then request, no pause	arm	large	1800	median 10.371	p95 11.658	p99 15.348
+save then request, no pause	arm	small	1800	median 6.266	p95 6.989	p99 8.910
+save then request, no pause	cand	large	1800	median 10.235	p95 10.962	p99 13.846
+save then request, no pause	cand	small	1800	median 6.066	p95 6.983	p99 8.649
+save then request, 0.2 s pause	arm	large	600	median 11.751	p95 12.800	p99 17.040
+save then request, 0.2 s pause	arm	small	600	median 7.876	p95 8.965	p99 11.116
+save then request, 0.2 s pause	cand	large	600	median 11.710	p95 12.549	p99 16.676
+save then request, 0.2 s pause	cand	small	600	median 7.711	p95 9.055	p99 10.934

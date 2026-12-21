@@ -1,0 +1,22 @@
+diff --git a/src/main.rs b/src/main.rs
+index 1f86314..33e8a6f 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -12619,6 +12619,7 @@ struct Worker {
+ 
+ impl Worker {
+     const FLAG: &'static str = "--worker";
++    const ARENAS: &'static str = "MALLOC_ARENA_MAX";
+     const TEARDOWN: Duration = Duration::from_secs(1);
+ 
+     fn start(
+@@ -12643,6 +12644,9 @@ impl Worker {
+                 None => command.env_remove(hook),
+             };
+         }
++        if cfg!(target_os = "linux") && std::env::var_os(Self::ARENAS).is_none() {
++            command.env(Self::ARENAS, "2");
++        }
+         command.env("RUSTC_ICE", "0").arg(Self::FLAG).arg(library);
+         if bare {
+             command.arg(within).arg(home);
