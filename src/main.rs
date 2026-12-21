@@ -10917,7 +10917,7 @@ impl Gate {
     const SEEDS: &'static str = "RUSTERPRET_GATE_SEEDS";
     const STOCK: &'static str = "RUSTERPRET_GATE_STOCK";
     const TARGET: &'static str = "RUSTERPRET_TARGET";
-    const HOOKS: [&'static str; 8] = [
+    const HOOKS: [&'static str; 9] = [
         Self::TARGET,
         Self::SETTING,
         Self::READS,
@@ -10926,7 +10926,9 @@ impl Gate {
         Self::ANSWERS,
         Self::SEEDS,
         Self::STOCK,
+        Self::TASKS,
     ];
+    const TASKS: &'static str = "RUSTERPRET_GATE_TASKS";
     const FIXED: &'static str = "RUSTERPRET_GATE_FIXED";
     const NAMED: &'static str = "fixed";
 
@@ -10981,6 +10983,12 @@ impl Gate {
             Some(_) => Self::pass("seed", "worker"),
             None => String::new(),
         }
+    }
+
+    fn tasks() -> PathBuf {
+        Self::on(Self::TASKS)
+            .map(PathBuf::from)
+            .unwrap_or_else(|| PathBuf::from(Frontend::TASKS))
     }
 
     fn stock() -> usize {
@@ -11095,7 +11103,7 @@ impl Frontend {
     fn alone() {
         let deadline = Instant::now() + Self::ALONE;
         while Instant::now() < deadline {
-            let others = fs::read_dir(Self::TASKS).map(|tasks| tasks.take(2).count() > 1);
+            let others = fs::read_dir(Gate::tasks()).map(|tasks| tasks.take(2).count() > 1);
             match others {
                 Ok(true) => thread::sleep(Self::NAP),
                 _ => return,

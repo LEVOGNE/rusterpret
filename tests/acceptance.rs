@@ -3292,6 +3292,53 @@ fn the_playground_and_mcp_prepare_and_take_only_the_library_with_the_placeholder
     );
 }
 
+#[test]
+fn an_analysis_process_waits_for_the_threads_of_its_last_analysis_and_never_fails_for_it() {
+    let page = "pub fn run(x: i32) -> i32 {\n    x * VALUE\n}\n";
+    let held = Live::directory("tasks-held");
+    for name in ["1", "2"] {
+        fs::create_dir_all(held.join(name)).expect("an entry of the folder of threads");
+    }
+    let cases = [("missing", held.join("missing")), ("held", held.clone())];
+    let mut answers = Vec::new();
+    for (case, tasks) in cases {
+        let directory = Live::directory(&format!("tasks-{case}"));
+        let file = directory.join("live.rs");
+        fs::write(&file, page.replace("VALUE", "2")).expect("the page");
+        let mut command = Live::server();
+        command
+            .arg("serve")
+            .arg(&file)
+            .args(["--port", "0"])
+            .env("RUSTERPRET_GATE_TASKS", &tasks);
+        let live = Live::launch(command, directory, file.clone());
+        let mut told = Vec::new();
+        for value in 2..6 {
+            fs::write(&file, page.replace("VALUE", &value.to_string())).expect("a change");
+            let began = Instant::now();
+            let reply = live.get("/?x=7");
+            assert!(
+                began.elapsed() < Duration::from_secs(5),
+                "{case}: {:?}",
+                began.elapsed()
+            );
+            told.push((reply.status, reply.body));
+        }
+        answers.push(told);
+    }
+    assert_eq!(
+        answers[0],
+        (2..6)
+            .map(|value| (200, (7 * value).to_string()))
+            .collect::<Vec<_>>(),
+        "without a folder of threads the analysis does not wait"
+    );
+    assert_eq!(
+        answers[1], answers[0],
+        "a wait that reaches its limit changes no answer"
+    );
+}
+
 struct Review;
 
 impl Review {
