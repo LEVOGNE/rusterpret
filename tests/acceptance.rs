@@ -1284,6 +1284,9 @@ fn supported_scope_answers_like_native_rust() {
 
 #[test]
 fn text_pages_answer_like_native_rust() {
+    if !Ground::runs("the test", &["duration"]) {
+        return;
+    }
     let live = Live::start("page", Live::PAGE);
     let edges = [
         i32::MIN,
@@ -3217,6 +3220,9 @@ fn a_panic_inside_the_library_names_the_place_the_native_program_names() {
 
 #[test]
 fn memory_nobody_wrote_is_marked_in_the_tests_and_zero_otherwise() {
+    if !Ground::runs("the test", &["allocator-symbols"]) {
+        return;
+    }
     let source = "use std::alloc::{self, Layout};\n\npub fn run() -> u64 {\n    let layout = Layout::new::<u64>();\n    unsafe {\n        let fresh = alloc::alloc(layout).cast::<u64>();\n        let found = fresh.read();\n        alloc::dealloc(fresh.cast(), layout);\n        found\n    }\n}\n";
     let marked = Live::start("marked", source);
     assert_eq!(
@@ -3229,6 +3235,9 @@ fn memory_nobody_wrote_is_marked_in_the_tests_and_zero_otherwise() {
 
 #[test]
 fn the_process_number_is_the_server_and_no_output_is_a_terminal() {
+    if !Ground::runs("the test", &["process-control"]) {
+        return;
+    }
     let live = Live::start(
         "process-number",
         "pub fn run() -> u32 {\n    std::process::id()\n}\n",
@@ -3519,6 +3528,9 @@ fn files_answer_like_native_rust() {
 
 #[test]
 fn a_page_reaches_files_only_inside_its_folder() {
+    if !Ground::runs("the test", &["fifo", "isolation-probe"]) {
+        return;
+    }
     if !Ground::stands("the test", &[Ground::LINK, Ground::HARD, Ground::PIPE]) {
         return;
     }
@@ -4088,6 +4100,9 @@ impl Swap {
 
 #[test]
 fn remove_dir_all_removes_only_the_link_when_a_folder_is_swapped_for_one_before_it_is_opened() {
+    if !Ground::runs("the test", &["fs-race", "isolation-probe"]) {
+        return;
+    }
     if !Ground::stands("the test", &[Ground::LINK, Ground::SWAP]) {
         return;
     }
@@ -4128,6 +4143,9 @@ fn remove_dir_all_removes_only_the_link_when_a_folder_is_swapped_for_one_before_
 
 #[test]
 fn remove_dir_all_works_on_in_the_open_folder_when_it_is_swapped_for_a_link_after_it_was_opened() {
+    if !Ground::runs("the test", &["fs-race", "isolation-probe"]) {
+        return;
+    }
     if !Ground::stands("the test", &[Ground::LINK, Ground::SWAP]) {
         return;
     }
@@ -4293,6 +4311,9 @@ impl Border {
 
 #[test]
 fn a_folder_swapped_for_a_link_between_the_check_and_the_use_of_a_path_keeps_the_call_inside() {
+    if !Ground::runs("the test", &["fs-race", "isolation-probe"]) {
+        return;
+    }
     if !Ground::stands("the test", &[Ground::LINK, Ground::SWAP]) {
         return;
     }
@@ -4387,6 +4408,9 @@ fn a_folder_swapped_for_a_link_between_the_check_and_the_use_of_a_path_keeps_the
 
 #[test]
 fn a_page_climbs_no_higher_than_the_served_folder_from_a_folder_moved_out_of_it() {
+    if !Ground::runs("the test", &["fs-race", "isolation-probe"]) {
+        return;
+    }
     if !Ground::stands("the test", &[Ground::SWAP]) {
         return;
     }
@@ -4730,6 +4754,9 @@ impl Operations {
 #[test]
 fn an_operation_of_the_interface_stays_inside_when_a_folder_is_swapped_for_a_link_between_its_check_and_its_use()
  {
+    if !Ground::runs("the test", &["fs-race", "isolation-probe"]) {
+        return;
+    }
     if !Ground::stands("the test", &[Ground::LINK, Ground::SWAP]) {
         return;
     }
@@ -4957,6 +4984,9 @@ impl Reads {
 #[test]
 fn a_file_a_page_and_a_module_are_read_where_they_were_checked_when_a_folder_is_swapped_for_a_link()
 {
+    if !Ground::runs("the test", &["fs-race", "isolation-probe"]) {
+        return;
+    }
     if !Ground::stands("the test", &[Ground::LINK, Ground::SWAP]) {
         return;
     }
@@ -5036,6 +5066,9 @@ fn a_file_a_page_and_a_module_are_read_where_they_were_checked_when_a_folder_is_
 
 #[test]
 fn a_link_a_page_makes_while_the_interface_is_on_leads_no_checked_read_out_of_the_served_folder() {
+    if !Ground::runs("the test", &["isolation-probe"]) {
+        return;
+    }
     if !Ground::stands("the test", &[Ground::LINK, Ground::SWAP]) {
         return;
     }
@@ -5203,6 +5236,9 @@ fn a_file_lock_ends_a_request_at_its_limit_and_a_lock_the_page_holds_itself_is_r
 
 #[test]
 fn a_page_reaches_no_hidden_file_while_the_interface_is_on() {
+    if !Ground::runs("the test", &["isolation-probe"]) {
+        return;
+    }
     let visible = Live::ABLAGE.replace("\".daten\"", "\"daten\"");
     let probing = "use std::fs;\n\npub fn run(path: &str, way: Option<&str>) -> String {\n    let told = match way {\n        Some(\"list\") => fs::read_dir(path).and_then(|entries| {\n            let mut names = entries.map(|entry| entry.map(|entry| entry.file_name())).collect::<Result<Vec<_>, _>>()?;\n            names.sort();\n            Ok(format!(\"sorted {names:?}\"))\n        }),\n        Some(\"real\") => fs::canonicalize(path).map(|real| real.display().to_string()),\n        Some(\"make\") => std::os::unix::fs::symlink(path, \"verweis\").map(|()| String::new()),\n        Some(\"move\") => fs::rename(path, \"verschoben\").map(|()| String::new()),\n        Some(_) => std::env::current_dir().map(|here| here.display().to_string()),\n        None => fs::read_to_string(path),\n    };\n    format!(\"{:?}\", told.map_err(|error| error.kind()))\n}\n";
     let live = Live::interface(
@@ -5588,6 +5624,12 @@ fn parameters_are_taken_from_the_address_by_name() {
 
 #[test]
 fn limits_stop_runaway_programs() {
+    if !Ground::runs(
+        "the test",
+        &["limit-memory", "limit-time", "process-control"],
+    ) {
+        return;
+    }
     let live = Live::start("limits", Live::DOUBLED);
     let cases = [
         (
@@ -5747,6 +5789,9 @@ fn idle_connection_is_closed_without_an_answer() {
 
 #[test]
 fn random_requests_never_take_the_server_down() {
+    if !Ground::runs("the test", &["duration"]) {
+        return;
+    }
     let live = Live::start("random", Live::DOUBLED);
     let mut random = Random::seeded();
     let printable = b"abcxyzXRUNrun0123456789 /?&=%+-.:#\r\n\t\"'<>\\";
@@ -6057,6 +6102,9 @@ fn compiler_failures_are_answered_and_the_next_request_is_served() {
 
 #[test]
 fn analysis_that_never_ends_is_stopped_at_the_limit() {
+    if !Ground::runs("the test", &["limit-time", "process-control"]) {
+        return;
+    }
     let gate = Gate::open();
     let live = Live::limited(
         "limit",
@@ -8730,6 +8778,9 @@ fn mcp_prompts_lead_through_the_tools() {
 
 #[test]
 fn mcp_with_a_port_shows_the_site_to_a_browser_too() {
+    if !Ground::runs("the test", &["process-control"]) {
+        return;
+    }
     let mut pipe = Pipe::started(
         "mcp-port",
         &[("index.rs", Live::DOUBLED)],
@@ -9112,6 +9163,9 @@ fn a_page_reads_nothing_outside_the_served_folder_while_the_interface_is_on() {
 
 #[test]
 fn pages_lists_what_answers_and_follows_no_link_to_a_folder() {
+    if !Ground::runs("the test", &["fs-links"]) {
+        return;
+    }
     let live = Live::interface(
         "api-pages",
         &[
@@ -10409,6 +10463,9 @@ fn the_commands_of_the_section_start_the_server_on_a_free_port() {
 
 #[test]
 fn the_steps_of_the_section_for_assistants_run_through_every_way() {
+    if !Ground::runs("the test", &["process-control"]) {
+        return;
+    }
     let broken = Section::broken();
     let get = r#"{"address":"/"}"#;
 
@@ -10998,6 +11055,9 @@ fn the_playground_takes_no_more_sessions_than_it_was_started_for() {
 
 #[test]
 fn the_playground_keeps_the_application_and_the_previews_apart() {
+    if !Ground::runs("the test", &["isolation-probe"]) {
+        return;
+    }
     let booth = Booth::start("playground-apart", &[]);
     let (port, shown) = booth.ports();
     assert_ne!(port, shown);
@@ -11085,6 +11145,9 @@ fn the_playground_keeps_the_application_and_the_previews_apart() {
 
 #[test]
 fn a_playground_at_one_address_serves_the_previews_there_and_sandboxes_them() {
+    if !Ground::runs("the test", &["isolation-probe"]) {
+        return;
+    }
     let booth = Booth::start("playground-one", &["--one-address"]);
     assert_eq!(booth.door, booth.live.address);
     let opened = booth.post(Booth::OPEN, "", "");
@@ -13543,6 +13606,9 @@ fn a_project_inside_the_workspace_of_a_folder_above_is_refused() {
 
 #[test]
 fn a_wrapper_of_rustc_in_a_configuration_of_cargo_does_not_run() {
+    if !Ground::runs("the test", &["compiler-redirect"]) {
+        return;
+    }
     let project = Project::copied("crate-wrapper");
     let wrapper = project.directory.join("wrapper.sh");
     Live::put(
@@ -13583,6 +13649,9 @@ fn a_wrapper_of_rustc_in_a_configuration_of_cargo_does_not_run() {
 #[test]
 fn a_workspace_wrapper_of_rustc_runs_from_no_place_and_without_one_cargo_keeps_what_the_compiler_told()
  {
+    if !Ground::runs("the test", &["compiler-redirect"]) {
+        return;
+    }
     for (way, options) in [("plain", &[][..]), ("interface", &["--api"][..])] {
         for place in ["none", "site", "home", "environment"] {
             let project = Project::copied(&format!("crate-workspace-wrapper-{way}-{place}"));
@@ -13659,6 +13728,9 @@ fn a_workspace_wrapper_of_rustc_runs_from_no_place_and_without_one_cargo_keeps_w
 #[test]
 fn a_compiler_or_a_toolchain_named_in_the_environment_of_the_server_is_overruled_alike_with_and_without_the_interface()
  {
+    if !Ground::runs("the test", &["compiler-redirect"]) {
+        return;
+    }
     let plain = Project::copied("crate-overruled-control");
     let native = plain.native();
     for (way, options) in [("plain", &[][..]), ("interface", &["--api"][..])] {
@@ -14038,6 +14110,9 @@ fn while_the_interface_is_on_a_cache_folder_below_a_first_name_without_a_dot_is_
 #[test]
 fn while_the_interface_is_on_a_cache_folder_below_a_first_name_with_a_dot_serves_and_stays_out_of_its_reach()
  {
+    if !Ground::runs("the test", &["isolation-probe"]) {
+        return;
+    }
     let project = Project::copied("crate-cache-dot");
     let cache = project.cache_below(&project.site.join(".cache"));
     let prepared = fs::read_dir(&cache)
@@ -14221,6 +14296,9 @@ fn while_the_interface_is_on_a_cache_folder_another_server_makes_during_the_chec
 #[test]
 fn while_the_interface_is_on_a_cache_path_through_a_folder_a_program_can_change_is_refused_at_the_start()
  {
+    if !Ground::runs("the test", &["fs-permissions", "isolation-probe"]) {
+        return;
+    }
     let project = Project::copied("crate-cache-passage");
     let site = &project.site;
     let outside = project.directory.join("outside");
@@ -14304,6 +14382,9 @@ fn while_the_interface_is_on_a_cache_path_through_a_folder_a_program_can_change_
 
 #[test]
 fn a_folder_swapped_on_the_written_path_of_the_cache_after_the_start_does_not_move_the_cache() {
+    if !Ground::runs("the test", &["fs-race", "isolation-probe"]) {
+        return;
+    }
     if !Ground::stands("the test", &[Ground::LINK, Ground::SWAP]) {
         return;
     }
@@ -14374,6 +14455,9 @@ fn a_folder_swapped_on_the_written_path_of_the_cache_after_the_start_does_not_mo
 #[test]
 fn while_the_interface_is_on_a_cache_path_the_system_cannot_follow_is_answered_with_the_error_of_the_system()
  {
+    if !Ground::runs("the test", &["fs-permissions"]) {
+        return;
+    }
     let project = Project::copied("crate-cache-barred");
     let file = project.directory.join("file");
     fs::write(&file, "a file on the way\n").expect("a file on the way");
@@ -14397,6 +14481,9 @@ fn while_the_interface_is_on_a_cache_path_the_system_cannot_follow_is_answered_w
 #[test]
 fn while_the_interface_is_on_a_refusal_names_no_package_reached_through_a_link_that_leads_outside()
 {
+    if !Ground::runs("the test", &["isolation-probe"]) {
+        return;
+    }
     if !Ground::stands("the test", &[Ground::LINK]) {
         return;
     }
@@ -14467,6 +14554,9 @@ fn while_the_interface_is_on_a_refusal_names_no_package_of_a_local_library_insid
 
 #[test]
 fn a_link_that_leads_outside_after_it_or_its_folder_was_moved_is_refused_at_every_access() {
+    if !Ground::runs("the test", &["fs-race", "isolation-probe"]) {
+        return;
+    }
     if !Ground::stands("the test", &[Ground::LINK]) {
         return;
     }
@@ -15560,6 +15650,9 @@ fn the_types_of_the_parameters_of_a_page_reach_an_agent_before_its_first_page_th
 
 #[test]
 fn a_link_a_page_makes_holds_no_parent_so_that_no_move_turns_it_outward() {
+    if !Ground::runs("the test", &["isolation-probe"]) {
+        return;
+    }
     if !Ground::stands("the test", &[Ground::LINK]) {
         return;
     }
@@ -15734,6 +15827,9 @@ fn a_request_that_shares_a_preparation_gets_its_diagnostics_and_its_version() {
 
 #[test]
 fn a_hard_link_to_a_link_follows_the_rule_of_the_links_a_page_makes() {
+    if !Ground::runs("the test", &["fs-links", "isolation-probe"]) {
+        return;
+    }
     if !Ground::stands("the test", &[Ground::LINK, Ground::HARD]) {
         return;
     }
@@ -16151,6 +16247,9 @@ impl Hard {
 
 #[test]
 fn a_hard_link_of_a_link_with_parent_is_never_made_while_a_page_moves_its_name() {
+    if !Ground::runs("the test", &["fs-race", "isolation-probe"]) {
+        return;
+    }
     if !Ground::stands("the test", &[Ground::LINK, Ground::HARD]) {
         return;
     }
@@ -16412,6 +16511,9 @@ impl Hard {
 
 #[test]
 fn a_hard_link_leaves_no_name_with_parent_and_names_every_rest_in_the_log() {
+    if !Ground::runs("the test", &["isolation-probe"]) {
+        return;
+    }
     if !Ground::stands("the test", &[Ground::LINK, Ground::HARD]) {
         return;
     }
@@ -17118,6 +17220,9 @@ fn a_local_library_that_another_local_library_uses_runs_like_native_rust_and_a_c
 #[test]
 fn while_the_interface_is_on_a_local_library_below_a_name_with_a_dot_or_through_a_link_out_is_refused()
  {
+    if !Ground::runs("the test", &["fs-links", "isolation-probe"]) {
+        return;
+    }
     if !Ground::stands("the test", &[Ground::LINK]) {
         return;
     }
@@ -17542,6 +17647,9 @@ fn a_module_of_a_local_library_that_is_written_after_the_first_request_is_found_
 #[test]
 fn while_the_interface_is_on_the_compiler_reads_the_files_of_a_local_library_only_where_the_interface_reaches()
  {
+    if !Ground::runs("the test", &["isolation-probe"]) {
+        return;
+    }
     let library = "pub fn value() -> i32 {\n    include_str!(\"../../.secret\").len() as i32\n}\n";
     for (options, suffix) in [(&[][..], "plain"), (&["--api"][..], "interface")] {
         let project = Local::project(&format!("local-wall-{suffix}"));
@@ -18345,6 +18453,9 @@ fn a_page_that_takes_in_a_named_pipe_or_a_socket_is_refused_at_once() {
 
 #[test]
 fn a_cargo_that_hangs_ends_at_its_own_limit_and_the_next_request_prepares_again() {
+    if !Ground::runs("the test", &["fifo", "limit-time", "process-control"]) {
+        return;
+    }
     if !Ground::stands("the test", &[Ground::PIPE]) {
         return;
     }
@@ -18567,6 +18678,7 @@ fn a_file_of_cargo_larger_than_the_most_that_is_read_is_refused_and_not_taken_in
         );
         #[cfg(not(target_os = "linux"))]
         Ground::skipped(
+            "platform-proc",
             "memory part not run on this platform: the peak of the server is read from /proc",
         );
         #[cfg(target_os = "linux")]
@@ -18600,6 +18712,9 @@ fn a_file_of_cargo_larger_than_the_most_that_is_read_is_refused_and_not_taken_in
 
 #[test]
 fn a_directory_source_with_what_is_no_file_is_refused_before_cargo_reads_it() {
+    if !Ground::runs("the test", &["compiler-redirect", "fifo"]) {
+        return;
+    }
     if !Ground::stands("the test", &[Ground::PIPE]) {
         return;
     }
@@ -18705,6 +18820,9 @@ fn a_folder_in_the_place_of_a_file_of_cargo_answers_like_native_rust_and_its_rem
 
 #[test]
 fn every_change_of_what_stands_in_the_place_of_a_configuration_of_cargo_is_a_new_state() {
+    if !Ground::runs("the test", &["fifo"]) {
+        return;
+    }
     if !Ground::stands("the test", &[Ground::LINK, Ground::PIPE]) {
         return;
     }
@@ -20083,6 +20201,7 @@ impl Orphan {
         control.wait().expect("the control process is collected");
         if !found {
             Ground::skipped(
+                "process-control",
                 "process part not run on this platform: there is no /proc, and `ps` does not show a process this test started with its parent",
             );
         }
@@ -20399,6 +20518,12 @@ fn paths_in_a_configuration_of_cargo_is_refused_before_cargo_reads_the_place_it_
 #[test]
 fn a_cargo_that_hangs_ends_with_the_server_that_started_it_also_with_programs_of_its_path_that_lie()
 {
+    if !Ground::runs(
+        "the test",
+        &["compiler-redirect", "fifo", "process-control"],
+    ) {
+        return;
+    }
     if !Ground::stands("the test", &[Ground::PIPE, Ground::WATCH]) {
         return;
     }
@@ -20486,6 +20611,9 @@ fn a_newer_state_of_the_project_ends_the_cargo_of_the_older_one() {
 
 #[test]
 fn a_named_pipe_in_the_place_of_a_file_cargo_reads_is_refused_and_the_server_keeps_answering() {
+    if !Ground::runs("the test", &["fifo", "process-control"]) {
+        return;
+    }
     if !Ground::stands("the test", &[Ground::PIPE, Ground::WATCH]) {
         return;
     }
@@ -20622,6 +20750,9 @@ fn a_nightly_feature_in_a_local_library_works_like_native_rust() {
 
 #[test]
 fn a_local_library_reached_through_a_link_inside_the_served_folder_is_refused_before_cargo() {
+    if !Ground::runs("the test", &["fs-links"]) {
+        return;
+    }
     for (name, options) in [
         ("local-link-inside", &[][..]),
         ("local-link-inside-interface", &["--api"][..]),
@@ -20863,6 +20994,9 @@ fn lints_of_cargo_toml_apply_to_a_page_and_to_a_local_library_as_cargo_run_appli
 #[test]
 fn a_local_library_named_patch_replace_or_lints_answers_like_native_rust_and_every_spelling_of_patch_and_replace_is_refused()
  {
+    if !Ground::runs("the test", &["compiler-redirect"]) {
+        return;
+    }
     let project = Project::lay(
         "names-of-tables",
         &[
@@ -21486,6 +21620,9 @@ fn a_variable_cargo_sets_for_the_compiler_answers_as_cargo_run_or_is_refused_wit
 
 #[test]
 fn behind_the_interface_a_question_for_a_variable_answers_alike_whether_the_server_has_it_or_not() {
+    if !Ground::runs("the test", &["isolation-probe"]) {
+        return;
+    }
     let asked = |name: &str| {
         format!(
             "pub fn run() -> String {{\n    format!(\"{{:?}} {{}}\", option_env!(\"{name}\"), mylib::value())\n}}\n"
@@ -21594,6 +21731,9 @@ fn behind_the_interface_a_question_for_a_variable_answers_alike_whether_the_serv
 #[test]
 fn a_setting_of_cargo_in_the_environment_of_the_server_acts_as_cargo_run_or_is_refused_without_its_name()
  {
+    if !Ground::runs("the test", &["compiler-redirect"]) {
+        return;
+    }
     let asserting = "pub fn run() -> String {\n    format!(\"{} {}\", cfg!(debug_assertions), mylib::value())\n}\n";
     let overflow =
         "pub fn run() -> i32 {\n    std::hint::black_box(i32::MAX) + mylib::value()\n}\n";
@@ -21746,6 +21886,9 @@ fn of_a_setting_of_the_compiler_given_twice_the_last_one_holds_as_for_cargo_run(
 
 #[test]
 fn flags_in_the_environment_of_the_server_reach_no_compiler_before_they_are_refused() {
+    if !Ground::runs("the test", &["compiler-redirect"]) {
+        return;
+    }
     let host = Flagged::host(&Local::project("flags-unread-host"));
     let targeted = format!(
         "CARGO_TARGET_{}_RUSTFLAGS",
@@ -21892,6 +22035,9 @@ fn panic_abort_in_the_profile_is_refused_for_a_page_and_for_a_local_library() {
 #[test]
 fn a_variable_from_env_of_the_configuration_of_cargo_reaches_the_code_without_the_interface_as_natively()
  {
+    if !Ground::runs("the test", &["compiler-redirect"]) {
+        return;
+    }
     let page = "pub fn run() -> String {\n    format!(\"{:?} {}\", option_env!(\"GREETING\"), mylib::value())\n}\n";
     let library = Local::origin(Local::LIBRARY).replace(
         "Counter { start: 0 }.next()",
@@ -22453,6 +22599,9 @@ impl Listed {
 
 #[test]
 fn every_variable_cargo_sets_for_a_unit_reaches_the_page_as_natively_or_is_refused_by_name() {
+    if !Ground::runs("the test", &["compiler-redirect"]) {
+        return;
+    }
     let project = Local::project("environment-listed");
     let target = project.directory.join("listed").display().to_string();
     let output = project.cargo(&[
@@ -22730,6 +22879,9 @@ fn the_warnings_of_a_local_library_that_is_taken_over_come_with_every_preparatio
 #[test]
 fn a_local_library_that_includes_a_file_of_a_crate_by_its_absolute_path_is_refused_behind_the_interface()
  {
+    if !Ground::runs("the test", &["isolation-probe"]) {
+        return;
+    }
     let shipped = Path::new(Project::CRATES)
         .join("rusterpret-test-shipped-0.1.0/src/part.rs")
         .display()
@@ -23168,6 +23320,9 @@ impl Started {
 #[test]
 fn a_function_the_loader_runs_before_or_after_main_is_refused_in_a_page_a_local_library_and_a_crate_from_crates_io()
  {
+    if !Ground::runs("the test", &["native-hooks", "platform-elf"]) {
+        return;
+    }
     if Foreign::apple() {
         Started::apple();
         return;
@@ -23718,6 +23873,9 @@ fn a_native_library_of_another_kind_or_with_a_modifier_is_refused_also_when_the_
 #[test]
 fn an_allocator_function_of_the_standard_library_written_by_hand_does_not_run_as_it_does_not_link_natively()
  {
+    if !Ground::runs("the test", &["allocator-symbols"]) {
+        return;
+    }
     let project = Local::project("internal-allocator");
     Live::put(
         &project.site.join("index.rs"),
@@ -23754,6 +23912,9 @@ fn an_allocator_function_of_the_standard_library_written_by_hand_does_not_run_as
 
 #[test]
 fn a_symbol_of_the_standard_library_written_by_hand_outside_a_global_allocator_is_refused() {
+    if !Ground::runs("the test", &["allocator-symbols"]) {
+        return;
+    }
     let project = Local::project("internal-dealloc");
     Live::put(
         &project.site.join("index.rs"),
@@ -26394,6 +26555,9 @@ fn a_workspace_that_cargo_run_does_not_take_at_its_root_is_refused_and_no_lockfi
 
 #[test]
 fn a_member_of_a_workspace_passes_the_checks_of_a_path_dependency_before_its_manifest_is_read() {
+    if !Ground::runs("the test", &["fifo"]) {
+        return;
+    }
     use std::os::unix::fs::symlink;
     const DOTTED: &str = "a local library lies below a name that starts with a dot";
     const LINKED: &str = "a local library reached through a link";
@@ -26597,6 +26761,9 @@ fn a_build_script_of_a_member_nobody_uses_runs_nowhere_and_one_of_a_member_the_p
 #[test]
 fn a_member_that_arrives_below_a_pattern_or_through_the_interface_joins_the_workspace_and_leaves_it_again()
  {
+    if !Ground::runs("the test", &["isolation-probe"]) {
+        return;
+    }
     let top = Fold::top("\"a\", \"m/[a-z]*\"", "");
     let manifest = Tangle::library("u");
     for (way, options) in Fold::BOTH {
@@ -26799,9 +26966,12 @@ fn a_pattern_for_members_meets_the_folders_cargo_meets() {
                 );
             }
             if case == "upper" && !folded && *way == "plain" {
-                Ground::skipped(&format!(
-                    "{name}: this file system tells upper and lower case apart, the refusal of a name in another case did not run"
-                ));
+                Ground::skipped(
+                    "case-folding",
+                    &format!(
+                        "{name}: this file system tells upper and lower case apart, the refusal of a name in another case did not run"
+                    ),
+                );
             }
             if status == 200 {
                 assert_eq!(reply.body, "1", "{name}");
@@ -26813,6 +26983,9 @@ fn a_pattern_for_members_meets_the_folders_cargo_meets() {
 
 #[test]
 fn a_folder_that_exclude_names_is_neither_checked_nor_read() {
+    if !Ground::runs("the test", &["fifo"]) {
+        return;
+    }
     let top = Fold::top("\"a\", \"m/[a-z]*\"", "exclude = [\"m/out\"]\n");
     let twin = Tangle::project("fold-excluded-native", &top, None);
     Live::put(
@@ -27024,6 +27197,9 @@ fn a_manifest_of_a_member_or_a_path_dependency_over_16_mib_is_refused_unread_and
 
 #[test]
 fn a_member_that_is_refused_is_watched_without_following_a_link_and_runs_when_the_link_is_gone() {
+    if !Ground::runs("the test", &["fifo", "fs-links"]) {
+        return;
+    }
     use std::os::unix::fs::symlink;
     let top = Fold::top("\"a\", \"w\"", "");
     for (case, reason) in [
@@ -27104,6 +27280,9 @@ fn a_member_that_is_refused_is_watched_without_following_a_link_and_runs_when_th
 
 #[test]
 fn a_pattern_of_many_stars_is_met_in_time_and_one_beyond_the_limits_is_refused() {
+    if !Ground::runs("the test", &["limit-time"]) {
+        return;
+    }
     let nearly = "a".repeat(200);
     let fitting = format!("{}b", "a".repeat(199));
     let stars = "a*".repeat(8);
@@ -27175,6 +27354,9 @@ fn a_pattern_of_many_stars_is_met_in_time_and_one_beyond_the_limits_is_refused()
 
 #[test]
 fn members_and_exclude_written_with_a_dot_before_the_path_are_taken_as_cargo_takes_them() {
+    if !Ground::runs("the test", &["fifo"]) {
+        return;
+    }
     let top = Fold::top("\"a\", \"./m/[a-z]*\"", "exclude = [\"./m/out\"]\n");
     let inside = |project: &Project| {
         Live::put(
@@ -27263,6 +27445,9 @@ fn a_member_that_arrives_below_a_pattern_is_seen_also_when_the_time_of_the_folde
 #[test]
 fn behind_the_interface_no_answer_to_a_pattern_depends_on_a_name_with_a_dot_or_on_a_place_outside()
 {
+    if !Ground::runs("the test", &["fifo", "isolation-probe"]) {
+        return;
+    }
     use std::os::unix::fs::symlink;
     let api: &[&str] = &["--api"];
     for form in ["up", "up-named", "absolute", "link", "link-named"] {
@@ -27450,6 +27635,9 @@ fn an_excluded_folder_is_met_by_cargo_in_its_copy_and_a_member_named_by_itself_i
 
 #[test]
 fn a_manifest_that_was_taken_and_becomes_a_link_is_not_read_through_the_link() {
+    if !Ground::runs("the test", &["fs-race", "isolation-probe"]) {
+        return;
+    }
     use std::os::unix::fs::symlink;
     let top = Fold::top("\"a\", \"w\"", "");
     for (case, file) in [("member", "w/Cargo.toml"), ("used", "a/Cargo.toml")] {
@@ -27530,9 +27718,12 @@ fn a_member_named_in_another_form_of_a_letter_is_refused_where_the_file_system_t
             false => {
                 assert_eq!(reply.status, 500, "{name}\n{}", reply.body);
                 if way == "plain" {
-                    Ground::skipped(&format!(
-                        "{name}: this file system tells the two forms of a letter apart, the refusal of a name in another form did not run"
-                    ));
+                    Ground::skipped(
+                        "case-folding",
+                        &format!(
+                            "{name}: this file system tells the two forms of a letter apart, the refusal of a name in another form did not run"
+                        ),
+                    );
                 }
             }
         }
@@ -27928,6 +28119,9 @@ impl Mistaken {
 
 #[test]
 fn an_error_of_a_page_reaches_every_way_as_data_with_the_message_and_the_place_native_rust_names() {
+    if !Ground::runs("the test", &["limit-time"]) {
+        return;
+    }
     let files = [("index.rs", Live::DOUBLED), ("errors.rs", Mistaken::ERRORS)];
     let schema = Mistaken::schema("run");
     let live = Live::interface("mistaken-api", &files);
@@ -28019,6 +28213,9 @@ impl Mistaken {
 #[test]
 fn the_limits_and_the_borders_of_a_request_are_kinds_of_their_own_and_a_long_chain_of_calls_stays_small()
  {
+    if !Ground::runs("the test", &["limit-memory", "limit-time"]) {
+        return;
+    }
     let schema = Mistaken::schema("run");
     let live = Live::interface(
         "mistaken-limits",
@@ -29100,6 +29297,9 @@ fn a_helper_of_the_tests_waits_until_its_input_ends() {
 
 #[test]
 fn the_processes_a_server_leaves_are_found_through_ps_as_through_proc() {
+    if !Ground::runs("the test", &["platform-proc", "process-control"]) {
+        return;
+    }
     let directory = Live::directory("orphan-ps");
     let orphan = Orphan::marked(directory.join("descendants-tmp"));
     fs::create_dir_all(&orphan.marker).expect("the folder that marks the descendants");
@@ -29141,7 +29341,10 @@ fn the_processes_a_server_leaves_are_found_through_ps_as_through_proc() {
     if Orphan::read() {
         assert_eq!(numbers(orphan.left()), expected, "through /proc");
     } else {
-        Ground::skipped("the comparison with /proc is not run on this platform: it has none");
+        Ground::skipped(
+            "platform-proc",
+            "the comparison with /proc is not run on this platform: it has none",
+        );
     }
     marked.kill().expect("the marked process ends");
     marked.wait().expect("the marked process is collected");
@@ -29231,6 +29434,80 @@ impl Ground {
     const ELSEWHERE: &'static str = "a target whose standard library is not installed";
     const FOREIGN: &'static str = "wasm32-unknown-unknown";
     const SKIPS: &'static str = "RUSTERPRET_TEST_SKIPS";
+    const SWITCH: &'static str = "RUSTERPRET_TEST_SKIP";
+    const KINDS: [&'static str; 17] = [
+        "allocator-symbols",
+        "case-folding",
+        "compiler-redirect",
+        "duration",
+        "fifo",
+        "foreign-target",
+        "fs-hard-links",
+        "fs-links",
+        "fs-permissions",
+        "fs-race",
+        "isolation-probe",
+        "limit-memory",
+        "limit-time",
+        "native-hooks",
+        "platform-elf",
+        "platform-proc",
+        "process-control",
+    ];
+
+    fn kind(need: &str) -> &'static str {
+        match need {
+            Self::LINK => "fs-links",
+            Self::HARD => "fs-hard-links",
+            Self::PIPE => "fifo",
+            Self::SWAP => "fs-race",
+            Self::WATCH => "process-control",
+            _ => "foreign-target",
+        }
+    }
+
+    fn parsed(text: &str) -> Result<Vec<&str>, String> {
+        let named: Vec<&str> = text
+            .split(',')
+            .map(str::trim)
+            .filter(|kind| !kind.is_empty())
+            .collect();
+        match named.iter().find(|kind| !Self::KINDS.contains(kind)) {
+            Some(unknown) => Err(format!(
+                "{} names `{unknown}`, which is no kind of the tests; the kinds are {}",
+                Self::SWITCH,
+                Self::KINDS.join(", ")
+            )),
+            None => Ok(named),
+        }
+    }
+
+    fn off(kind: &str) -> bool {
+        assert!(
+            Self::KINDS.contains(&kind),
+            "`{kind}` is no kind of Ground::KINDS"
+        );
+        let text = std::env::var(Self::SWITCH).unwrap_or_default();
+        Self::parsed(&text)
+            .unwrap_or_else(|reason| panic!("{reason}"))
+            .contains(&kind)
+    }
+
+    fn runs(part: &str, kinds: &[&'static str]) -> bool {
+        match kinds.iter().find(|kind| Self::off(kind)) {
+            Some(kind) => {
+                Self::skipped(
+                    kind,
+                    &format!(
+                        "{part} not run: its kind {kind} is switched off by {}",
+                        Self::SWITCH
+                    ),
+                );
+                false
+            }
+            None => true,
+        }
+    }
 
     fn tried(need: &str, work: &Path) -> Result<(), String> {
         use std::os::unix::fs::{FileTypeExt, MetadataExt};
@@ -29361,9 +29638,13 @@ impl Ground {
         found
     }
 
-    fn skipped(line: &str) {
+    fn skipped(kind: &str, line: &str) {
+        assert!(
+            Self::KINDS.contains(&kind),
+            "`{kind}` is no kind of Ground::KINDS"
+        );
         let named = std::thread::current().name().unwrap_or("a test").to_owned();
-        eprintln!("{named}: {line}");
+        eprintln!("{named}: {kind}: {line}");
         let file = std::env::var_os(Self::SKIPS)
             .map(PathBuf::from)
             .unwrap_or_else(|| {
@@ -29374,7 +29655,7 @@ impl Ground {
             .create(true)
             .append(true)
             .open(&file)
-            .and_then(|mut list| list.write_all(format!("{named}\t{line}\n").as_bytes()));
+            .and_then(|mut list| list.write_all(format!("{named}\t{kind}\t{line}\n").as_bytes()));
         assert!(
             written.is_ok(),
             "a part of a test that is not run must be written down in {}: {written:?}",
@@ -29383,16 +29664,82 @@ impl Ground {
     }
 
     fn stands(part: &str, needs: &[&'static str]) -> bool {
+        let kinds: Vec<&'static str> = needs.iter().map(|need| Self::kind(need)).collect();
+        if !Self::runs(part, &kinds) {
+            return false;
+        }
         for need in needs {
             if let Err(reason) = Self::known(need) {
-                Self::skipped(&format!(
-                    "{part} not run on this platform: it needs {need}, and {reason}"
-                ));
+                Self::skipped(
+                    Self::kind(need),
+                    &format!("{part} not run on this platform: it needs {need}, and {reason}"),
+                );
                 return false;
             }
         }
         true
     }
+}
+
+#[test]
+fn the_kinds_of_tests_switched_off_are_read_by_the_tests_alone_and_counted_by_kind() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let program = fs::read_to_string(root.join("src/main.rs")).expect("the program");
+    assert!(
+        !program.contains("RUSTERPRET_TEST_SKIP"),
+        "the program must not read the switches of the tests"
+    );
+    let control = fs::read_to_string(root.join("testctl.py")).expect("the test control");
+    let listed = control
+        .split("KINDS = (")
+        .nth(1)
+        .and_then(|rest| rest.split(')').next())
+        .expect("the kinds of testctl.py");
+    let kinds: Vec<&str> = listed
+        .split(',')
+        .map(|kind| kind.trim().trim_matches('"'))
+        .filter(|kind| !kind.is_empty())
+        .collect();
+    assert_eq!(
+        kinds,
+        Ground::KINDS,
+        "testctl.py and the tests know the same kinds"
+    );
+    let source = include_str!("acceptance.rs");
+    let named: Vec<&str> = source
+        .split("Ground::runs(")
+        .skip(1)
+        .filter(|call| call.trim_start().starts_with("\"the test\""))
+        .filter_map(|call| call.split("&[").nth(1)?.split(']').next())
+        .flat_map(|list| list.split(','))
+        .map(|kind| kind.trim().trim_matches('"'))
+        .filter(|kind| !kind.is_empty())
+        .collect();
+    assert!(named.len() >= 73, "{} kinds named", named.len());
+    for kind in &named {
+        assert!(
+            Ground::KINDS.contains(kind),
+            "`{kind}` is no kind of the tests"
+        );
+    }
+    assert_eq!(
+        Ground::parsed(" fifo, limit-time ,"),
+        Ok(vec!["fifo", "limit-time"])
+    );
+    assert!(Ground::parsed("fifo,bogus").is_err_and(|reason| reason.contains("`bogus`")));
+    let refused = Command::new("python3")
+        .args(["-I", "testctl.py", "quick"])
+        .current_dir(root)
+        .env("RUSTERPRET_TEST_SKIP", "fifo,bogus")
+        .output()
+        .expect("python3 must run");
+    assert_eq!(refused.status.code(), Some(2));
+    assert!(
+        String::from_utf8_lossy(&refused.stdout)
+            .starts_with("nothing started: RUSTERPRET_TEST_SKIP names `bogus`"),
+        "{}",
+        String::from_utf8_lossy(&refused.stdout)
+    );
 }
 
 #[test]
@@ -29460,6 +29807,9 @@ fn the_error_the_readme_shows_is_the_one_the_server_gives() {
 
 #[test]
 fn the_control_of_the_processes_fails_where_it_would_hold_nothing() {
+    if !Ground::runs("the test", &["process-control"]) {
+        return;
+    }
     let listing = "  100     1   100 Sat Dec 19 11:21:48 2026 /bin/server --port 0\n  101   100   101 Sat Dec 19 11:21:49 2026 /x/bin/cargo check --frozen\n  102   101   101 Sat Dec 19 11:21:50 2026 /bin/sh -c sleep 60\n  103     1   101 Sat Dec 19 11:21:51 2026 sleep 60\n  104     1   104 Sat Dec 19 11:21:52 2026 sleep 61\n";
     let table = Orphan::rows(listing);
     assert_eq!(table.len(), 5);
@@ -29525,6 +29875,9 @@ fn the_control_of_the_processes_fails_where_it_would_hold_nothing() {
 
 #[test]
 fn a_page_behind_the_interface_reads_no_place_of_a_crate_from_a_panic_it_caught() {
+    if !Ground::runs("the test", &["isolation-probe"]) {
+        return;
+    }
     let project = Mistaken::project("mistaken-crates-open");
     let live = project.serve(&["--api"], &Project::TOKEN);
     let home = project.home.display().to_string();
@@ -29675,6 +30028,9 @@ pub fn run(x: i32) -> String {
 
 #[test]
 fn behind_the_interface_a_page_and_a_local_library_read_no_place_outside_the_served_folder() {
+    if !Ground::runs("the test", &["isolation-probe"]) {
+        return;
+    }
     let project = Placed::project("placed");
     let live = project.serve(&["--api"], &Placed::settings());
     let twin = Placed::project("placed-below-a-home-with-a-longer-name");
@@ -29800,6 +30156,9 @@ fn without_the_interface_the_places_of_a_crate_are_those_of_cargo_run_also_besid
 
 #[test]
 fn the_kept_library_functions_behind_the_interface_are_one_file_wherever_the_cargo_home_lies() {
+    if !Ground::runs("the test", &["isolation-probe"]) {
+        return;
+    }
     let (cache, folder) = Live::lent("placed-seed-cache");
     let shown = cache.display().to_string();
     let mut settings = Placed::settings();
@@ -29902,6 +30261,9 @@ pub fn run(x: i32) -> String {
 #[test]
 fn behind_the_interface_a_place_in_the_library_is_a_placeholder_also_where_the_kept_functions_are_not_used()
  {
+    if !Ground::runs("the test", &["isolation-probe"]) {
+        return;
+    }
     let toolchain = Mistaken::outside().swap_remove(0);
     let asked = |live: &Live| {
         let ran = Parsed::parse(&live.api("run", r#"{"page":"/","arguments":{"x":0}}"#).body);
@@ -29938,6 +30300,9 @@ fn behind_the_interface_a_place_in_the_library_is_a_placeholder_also_where_the_k
 
 #[test]
 fn behind_the_interface_a_crate_of_a_source_outside_the_cargo_home_is_named_by_its_folder_alone() {
+    if !Ground::runs("the test", &["isolation-probe"]) {
+        return;
+    }
     let project = Placed::laid("placed-elsewhere", |project| {
         project.directory.join("shelf-of-crates")
     });
@@ -30089,6 +30454,9 @@ fn behind_the_interface_the_text_of_a_diagnostic_names_the_toolchain_by_its_plac
 
 #[test]
 fn behind_the_interface_a_cargo_home_named_through_a_link_answers_as_one_named_directly() {
+    if !Ground::runs("the test", &["fs-links"]) {
+        return;
+    }
     let project = Placed::project("placed-linked-home");
     let link = project.directory.join("home-behind-a-link");
     std::os::unix::fs::symlink(&project.home, &link).expect("link");
@@ -30125,6 +30493,9 @@ fn behind_the_interface_a_cargo_home_named_through_a_link_answers_as_one_named_d
 #[test]
 fn behind_the_interface_a_placeholder_in_a_path_of_the_page_reaches_only_the_folder_of_a_crate_it_uses()
  {
+    if !Ground::runs("the test", &["isolation-probe"]) {
+        return;
+    }
     let manifest = "[package]\nname = \"reaching-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nstrsim = \"=0.11.1\"\nmylib = { path = \"mylib\" }\n";
     let page = |path: &str| {
         format!(
@@ -30670,6 +31041,9 @@ fn behind_the_interface_the_compiler_reads_no_file_itself_that_the_loader_did_no
 
 #[test]
 fn behind_the_interface_the_analysis_refuses_to_work_where_a_file_lies() {
+    if !Ground::runs("the test", &["isolation-probe"]) {
+        return;
+    }
     let (cache, folder) = Live::lent("unread-apart-cache");
     let waiting = "pub fn run() -> u8 {\n    1\n}\n";
     let serve = |name: &str, options: &[&str]| {
@@ -31020,6 +31394,9 @@ fn behind_the_interface_a_crate_is_compiled_from_the_files_of_its_folder_alone()
 
 #[test]
 fn behind_the_interface_a_crate_reads_the_files_of_its_own_folder_as_with_cargo() {
+    if !Ground::runs("the test", &["isolation-probe"]) {
+        return;
+    }
     let accepted = [
         ("a file beside its source", "include_str!(\"../data.txt\")"),
         (
@@ -31198,6 +31575,9 @@ fn behind_the_interface_a_crate_that_asks_for_a_variable_it_never_gets_is_not_co
 
 #[test]
 fn behind_the_interface_a_right_guess_of_a_path_comes_back_as_a_wrong_one_does() {
+    if !Ground::runs("the test", &["isolation-probe"]) {
+        return;
+    }
     let page = "pub fn run(guess: &str, x: i32) -> String {\n    println!(\"P[{guess}/]\");\n    eprintln!(\"E[{guess}/lib]\");\n    if x == 1 {\n        panic!(\"M[{guess}/]\");\n    }\n    let file = format!(\"{guess}/q.txt\");\n    match x {\n        2 => return format!(\"{:?}\", std::fs::read_to_string(&file)),\n        3 => return format!(\"{:?}\", std::fs::metadata(&file).is_ok()),\n        4 => return format!(\"{:?}\", std::fs::File::create(&file).is_ok()),\n        _ => {}\n    }\n    format!(\"B[{guess}/]\")\n}\n";
     let project = Project::lay(
         "guessed",

@@ -169,6 +169,46 @@ class Fuzzing(Area):
         return f", {runs} inputs in {seconds} s, {entry['cumulative_runs']} inputs in total, {verdict}"
 
 
+class Switches:
+    VARIABLE = "RUSTERPRET_TEST_SKIP"
+    KINDS = (
+        "allocator-symbols",
+        "case-folding",
+        "compiler-redirect",
+        "duration",
+        "fifo",
+        "foreign-target",
+        "fs-hard-links",
+        "fs-links",
+        "fs-permissions",
+        "fs-race",
+        "isolation-probe",
+        "limit-memory",
+        "limit-time",
+        "native-hooks",
+        "platform-elf",
+        "platform-proc",
+        "process-control",
+    )
+
+    @classmethod
+    def named(cls):
+        named = [kind.strip() for kind in os.environ.get(cls.VARIABLE, "").split(",") if kind.strip()]
+        unknown = [kind for kind in named if kind not in cls.KINDS]
+        if unknown:
+            raise ValueError(f"{cls.VARIABLE} names `{unknown[0]}`, which is no kind of the tests; the kinds are {', '.join(cls.KINDS)}")
+        return sorted(set(named))
+
+    @classmethod
+    def counted(cls, skips):
+        kinds = {}
+        lines = skips.read_text(errors="replace").splitlines() if skips.is_file() else []
+        for line in lines:
+            test, kind, _ = (line.split("\t", 2) + ["", ""])[:3]
+            kinds.setdefault(kind if kind in cls.KINDS else "unnamed", []).append(test)
+        return kinds
+
+
 class Outcome:
     def __init__(self, group, area, detail):
         self.group = group
@@ -332,6 +372,7 @@ class TestControl:
         self.candidate = Candidate(self.ROOT, self.STORE) if profile in self.ISOLATED else None
         self.base = self.candidate.prepare() if self.candidate else self.ROOT
         self.tools = {"rustc": self.capture(["rustc", "-vV"]), "cargo": self.capture(["cargo", "-V"])}
+        self.switched = Switches.named()
         self.state = self.state_hash()
         self.status = self.load()
 
@@ -342,6 +383,11 @@ class TestControl:
         parser.add_argument("--force", action="store_true")
         parser.add_argument("--scheduled", action="store_true")
         arguments = parser.parse_args()
+        try:
+            Switches.named()
+        except ValueError as error:
+            print(f"nothing started: {error}")
+            return 2
         cls.STORE.mkdir(exist_ok=True)
         if not cls.acquire():
             print("another test run holds .teststatus/lock, nothing started")
@@ -397,6 +443,7 @@ class TestControl:
             digest.update(str(path.relative_to(self.base)).encode())
             digest.update(path.read_bytes() if path.is_file() else b"missing")
         digest.update(json.dumps(self.tools, sort_keys=True).encode())
+        digest.update(json.dumps(self.switched).encode())
         return digest.hexdigest()
 
     def load(self):
@@ -477,10 +524,16 @@ class TestControl:
         account = area.account(updated, configuration, log.read_text(errors="replace"), passed)
         self.status["areas"][area.name] = updated
         self.save()
-        parts = len(skips.read_text(errors="replace").splitlines()) if skips.is_file() else 0
-        left = f", {parts} parts of tests not run on this platform, listed in {skips.relative_to(self.ROOT)}" if parts else ""
+        kinds = Switches.counted(skips)
+        parts = sum(len(tests) for tests in kinds.values())
+        left = f", {parts} parts of tests not run, listed in {skips.relative_to(self.ROOT)}" if parts else ""
         detail = f"{result}, {duration} s, {updated['log']}{account}{left}"
         self.outcomes.append(Outcome("executed" if passed else "incomplete", area.name, detail))
+        for kind, tests in sorted(kinds.items()):
+            switched = "switched off" if kind in self.switched else "not available here"
+            self.outcomes.append(Outcome("skipped", area.name, f"{kind} ({switched}): {len(tests)} parts of {len(set(tests))} tests"))
+        if parts:
+            self.outcomes.append(Outcome("skipped", area.name, f"in all: {parts} parts of {len({test for tests in kinds.values() for test in tests})} tests in {len(kinds)} kinds"))
 
     def defer(self, deferred):
         version = deferred.version(self.base) if deferred.probe else ""
@@ -529,7 +582,8 @@ class TestControl:
             self.defer(deferred)
         self.schedule()
         self.save()
-        print(f"profile {self.profile}, state {self.state[:12]}, {self.tested()}")
+        switched = f", {Switches.VARIABLE}={','.join(self.switched)}" if self.switched else ""
+        print(f"profile {self.profile}, state {self.state[:12]}, {self.tested()}{switched}")
         for group in ("executed", "reused", "skipped", "schedule", "incomplete"):
             for outcome in self.outcomes:
                 if outcome.group == group:
