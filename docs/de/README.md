@@ -732,7 +732,9 @@ Konfiguration wird nicht verwendet.
 mit demselben Vertrauen vor wie dein eigenes `cargo build`: mit deiner Umgebung und deiner
 Konfiguration von cargo, die weiterhin `[patch]`, `[source]`, `paths`, `include` und `build-dir` für
 die Vorbereitung setzen kann. Ohne die Schnittstelle erreicht ein Name aus `[env]` eine Seite oder
-eine Bibliothek, die mit `env!` oder `option_env!` danach fragt, wie nativ. Solange die
+eine Bibliothek, die mit `env!` oder `option_env!` danach fragt, wie nativ. Ein Name, der mit `RUSTERPRET_` beginnt, ist
+für Rusterpret reserviert: Seit 0.1.27 bekommt eine Konfiguration, die einen solchen unter `[env]`
+setzt, mit oder ohne `force`, eine 501 mit diesem Namen, mit und ohne Schnittstelle. Solange die
 Schnittstelle eingeschaltet ist, bekommt ein Projekt eine 501, sobald eine Konfiguration von cargo,
 die für es gilt, `[env]` setzt, gleich wonach die Seite fragt, und die Antwort nennt keinen Namen,
 keinen Wert und keine Datei. Solange die Schnittstelle eingeschaltet ist, schützt es gegen das, was

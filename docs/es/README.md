@@ -717,7 +717,9 @@ configuración.
 misma confianza que tu propio `cargo build`: con tu entorno y tu configuración de cargo, que todavía
 puede fijar `[patch]`, `[source]`, `paths`, `include` y `build-dir` para la preparación. Sin la
 interfaz, un nombre de `[env]` llega a una página o a una biblioteca que pregunta por él con `env!`
-u `option_env!`, como de forma nativa. Mientras la interfaz está activa, un proyecto recibe un 501
+u `option_env!`, como de forma nativa. Un nombre que empieza por `RUSTERPRET_` está reservado para
+Rusterpret: desde la 0.1.27 una configuración que fija uno bajo `[env]`, con o sin `force`, recibe
+un 501 con ese nombre, con y sin la interfaz. Mientras la interfaz está activa, un proyecto recibe un 501
 en cuanto una configuración de cargo que vale para él fija `[env]`, pregunte la página por lo que
 pregunte, y la respuesta no nombra ningún nombre, ningún valor ni ningún archivo. Mientras la
 interfaz está activa, protege contra lo que puede escribir un programa que la maneja o una página,

@@ -726,7 +726,9 @@ de rustc d'une configuration n'est utilisé.
 dépendances avec la même confiance que votre propre `cargo build` : avec votre environnement et
 votre configuration de cargo, qui peut encore fixer `[patch]`, `[source]`, `paths`, `include` et
 `build-dir` pour la préparation. Sans l'interface, un nom de `[env]` atteint une page ou une
-bibliothèque qui le demande avec `env!` ou `option_env!`, comme nativement. Tant que l'interface est
+bibliothèque qui le demande avec `env!` ou `option_env!`, comme nativement. Un nom qui commence par
+`RUSTERPRET_` est réservé à Rusterpret : depuis la 0.1.27, une configuration qui en définit un sous
+`[env]`, avec ou sans `force`, reçoit un 501 avec ce nom, avec et sans l'interface. Tant que l'interface est
 active, un projet reçoit un 501 dès qu'une configuration de cargo qui vaut pour lui définit `[env]`,
 quoi que demande la page, et la réponse ne nomme aucun nom, aucune valeur ni aucun fichier. Tant que
 l'interface est active, il protège contre ce que peut écrire un programme qui la pilote ou une page,

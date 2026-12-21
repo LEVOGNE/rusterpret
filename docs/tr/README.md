@@ -714,7 +714,9 @@ kullanılmaz.
 komutunla aynı güvenle hazırlar: senin ortamınla ve hazırlık için hâlâ `[patch]`, `[source]`,
 `paths`, `include` ve `build-dir` ayarlayabilen cargo yapılandırmanla. Arayüz kapalıyken `[env]`
 içindeki bir ad, onu `env!` ya da `option_env!` ile soran bir sayfaya ya da kütüphaneye, yerelde
-olduğu gibi ulaşır. Arayüz açıkken ise, proje için geçerli bir cargo yapılandırması `[env]`
+olduğu gibi ulaşır. `RUSTERPRET_` ile başlayan bir ad Rusterpret'e ayrılmıştır: 0.1.27'den beri
+`[env]` altında böyle bir ad ayarlayan bir yapılandırma, `force` olsun olmasın, arayüz açıkken de
+kapalıyken de bu adla birlikte 501 alır. Arayüz açıkken ise, proje için geçerli bir cargo yapılandırması `[env]`
 ayarladığı anda, sayfa ne sorarsa sorsun proje 501 alır; yanıt hiçbir adı, hiçbir değeri ve hiçbir
 dosyayı anmaz. Arayüz açıkken, onu yöneten bir programın ya da bir sayfanın yazabildiklerine, yani
 sunulan klasörün noktasız dosyalarına karşı korur: bunlar `Cargo.toml` yazabilir ama hiçbir `.cargo`

@@ -695,7 +695,9 @@ configuration is not used.
 the same trust as your own `cargo build`: with your environment and your configuration of cargo,
 which can still set `[patch]`, `[source]`, `paths`, `include` and `build-dir` for the preparation.
 Without the interface, a name from `[env]` reaches a page or a library that asks for it with `env!`
-or `option_env!`, as natively. While the interface is on, a project is answered with 501 as soon as
+or `option_env!`, as natively. A name that begins with `RUSTERPRET_` is reserved for
+Rusterpret: since 0.1.27 a configuration that sets one under `[env]`, with or without `force`, is
+answered with 501 and that name, with and without the interface. While the interface is on, a project is answered with 501 as soon as
 a configuration of cargo that holds for it sets `[env]`, whatever the page asks for, and the answer
 names no name, no value and no file. While the interface is on, it guards against what a program
 that drives it or a page can write, which is the files without a dot in the served folder: they can
