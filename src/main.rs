@@ -10357,11 +10357,7 @@ struct Notary {
 }
 
 impl Notary {
-    fn new(
-        text: AnnotateSnippetEmitter,
-        noted: Arc<Mutex<Notices>>,
-        shown: Diagnostics,
-    ) -> Notary {
+    fn new(text: AnnotateSnippetEmitter, noted: Arc<Mutex<Notices>>, shown: Diagnostics) -> Notary {
         let sink = Diagnostics::default();
         let shape = HumanReadableErrorType {
             no_graphics: true,
@@ -10486,29 +10482,32 @@ impl Notary {
                     .span
                     .span_labels()
                     .into_iter()
-                    .filter_map(|label| Some(format_diag_message(&label.label?, args).into_owned())),
+                    .filter_map(|label| {
+                        Some(format_diag_message(&label.label?, args).into_owned())
+                    }),
             )
             .collect();
         let spans = diagnostic
             .span
             .primary_spans()
             .iter()
-            .chain(diagnostic.span.span_labels().iter().map(|label| &label.span))
-            .copied()
             .chain(
                 diagnostic
-                    .children
+                    .span
+                    .span_labels()
                     .iter()
-                    .flat_map(|child| {
-                        child
-                            .span
-                            .primary_spans()
-                            .iter()
-                            .copied()
-                            .chain(child.span.span_labels().into_iter().map(|label| label.span))
-                            .collect::<Vec<Span>>()
-                    }),
+                    .map(|label| &label.span),
             )
+            .copied()
+            .chain(diagnostic.children.iter().flat_map(|child| {
+                child
+                    .span
+                    .primary_spans()
+                    .iter()
+                    .copied()
+                    .chain(child.span.span_labels().into_iter().map(|label| label.span))
+                    .collect::<Vec<Span>>()
+            }))
             .collect::<Vec<Span>>();
         let mut places = Vec::new();
         for span in spans.into_iter().filter(|span| !span.is_dummy()) {
