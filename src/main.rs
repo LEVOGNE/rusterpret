@@ -5963,8 +5963,7 @@ impl Stock {
                 })
                 .collect::<Vec<(String, String)>>()
         };
-        let mut veil = spelled(Library::TOOLCHAIN, Self::TOOLCHAIN);
-        veil.extend(spelled(home, Self::HOME));
+        let mut veil = spelled(home, Self::HOME);
         veil.extend(spelled(within, ""));
         veil.sort_by_key(|(prefix, _)| std::cmp::Reverse(prefix.len()));
         veil
@@ -10717,7 +10716,12 @@ impl Snapshot {
 
     fn unveiled(&self, path: &Path) -> Option<PathBuf> {
         let parts: Vec<std::path::Component<'_>> = path.components().collect();
-        let written = self.root.join(path).symlink_metadata().is_ok();
+        let inside = path.is_relative()
+            && Self::plain(&self.root.join(path))
+                .ok()
+                .zip(Self::plain(&self.root).ok())
+                .is_some_and(|(plain, root)| plain.starts_with(root));
+        let written = inside && self.root.join(path).symlink_metadata().is_ok();
         (0..parts.len()).find_map(|from| {
             let rest: PathBuf = parts[from..].iter().collect();
             self.veiled

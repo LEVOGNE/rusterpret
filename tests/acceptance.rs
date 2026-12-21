@@ -668,6 +668,10 @@ impl Live {
     }
 
     fn lent(name: &str, placed: bool) -> (PathBuf, PathBuf) {
+        Self::lent_kinds(name, placed, &[placed, !placed])
+    }
+
+    fn lent_kinds(name: &str, placed: bool, kinds: &[bool]) -> (PathBuf, PathBuf) {
         let version = concat!(env!("CARGO_PKG_VERSION"), "-");
         let named = |path: &PathBuf, start: &str| {
             path.file_name()
@@ -689,7 +693,7 @@ impl Live {
         };
         let cache = Self::directory(name);
         let mut lent = None;
-        for kind in [placed, !placed] {
+        for &kind in kinds {
             let found: Vec<PathBuf> = fs::read_dir(Self::CACHE)
                 .expect("cache folder")
                 .map(|entry| entry.expect("entry").path())
@@ -3172,6 +3176,94 @@ fn a_folder_of_the_page_named_like_the_placeholder_of_the_toolchain_stays_its_ow
             "interface {interface}: a file of the served folder is read before the placeholder"
         );
     }
+    let live = Live::interface("outside-toolchain", &[("index.rs", Live::DOUBLED)]);
+    let outside = live.directory.join("outside");
+    let core = "<toolchain>/lib/rustlib/src/rust/library/core/src/lib.rs";
+    let asked = |path: &str| {
+        let page = format!("pub fn run() -> usize {{\n    include_str!({path:?}).len()\n}}\n");
+        live.api(
+            "evaluate",
+            &format!("{{\"source\":{}}}", Wire::quoted(&page)),
+        )
+        .body
+    };
+    let named = [
+        format!("{}/{core}", outside.display()),
+        format!("../../outside/{core}"),
+    ];
+    let missing: Vec<String> = named.iter().map(|path| asked(path)).collect();
+    fs::create_dir_all(outside.join("<toolchain>/lib/rustlib/src/rust/library/core/src"))
+        .expect("a folder of that name outside");
+    fs::write(outside.join(core), "outside").expect("a file of that name outside");
+    let present: Vec<String> = named.iter().map(|path| asked(path)).collect();
+    assert_eq!(
+        missing, present,
+        "behind the interface a folder outside the served folder changes nothing: the answer comes from the form of the path"
+    );
+}
+
+#[test]
+fn the_playground_and_mcp_prepare_and_take_only_the_library_with_the_placeholder() {
+    let version = env!("CARGO_PKG_VERSION");
+    let unplaced = |cache: &Path| -> Vec<String> {
+        fs::read_dir(cache)
+            .expect("the cache folder")
+            .flatten()
+            .map(|entry| entry.file_name().to_string_lossy().into_owned())
+            .filter(|name| name.starts_with(&format!("{version}-")) && !name.ends_with("-placed"))
+            .collect()
+    };
+    let grown = "pub fn run(x: usize) -> usize {\n    let v: Vec<u64> = Vec::with_capacity(usize::MAX - x);\n    v.len()\n}\n";
+    let placed = "<toolchain>/lib/rustlib/src/rust/library/alloc/src/raw_vec/mod.rs:";
+    let (cache, _) = Live::lent_kinds("playground-placed-cache", true, &[true]);
+    let booth = Booth::started("playground-placed", &[], Some(&cache));
+    let visitor = booth.open();
+    booth.write(&visitor, grown);
+    let ran = booth
+        .api(&visitor, "run", r#"{"page":"/","arguments":{"x":1}}"#)
+        .get("body")
+        .text()
+        .to_owned();
+    assert!(ran.contains(placed), "a session of the playground: {ran}");
+    assert_eq!(
+        unplaced(&cache),
+        Vec::<String>::new(),
+        "the playground and its sessions prepare no library without the placeholder"
+    );
+    let (cache, _) = Live::lent_kinds("mcp-placed-cache", true, &[true]);
+    let site = Live::directory("mcp-placed").join("site");
+    Live::put(&site.join("grown.rs"), grown.as_bytes());
+    let mut child = Live::server()
+        .arg("mcp")
+        .arg(&site)
+        .env("RUSTERPRET_CACHE", &cache)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .expect("rusterpret mcp must start");
+    let mut input = child.stdin.take().expect("its input");
+    let mut output = BufReader::new(child.stdout.take().expect("its output"));
+    let mut said = String::new();
+    for line in [
+        "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"test\",\"version\":\"1\"}}}",
+        "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"run\",\"arguments\":{\"page\":\"/grown\",\"arguments\":{\"x\":1}}}}",
+    ] {
+        writeln!(input, "{line}").expect("a line to rusterpret mcp");
+        said.clear();
+        output
+            .read_line(&mut said)
+            .expect("an answer of rusterpret mcp");
+    }
+    drop(input);
+    let _ = child.kill();
+    let _ = child.wait();
+    assert!(said.contains(placed), "rusterpret mcp: {said}");
+    assert_eq!(
+        unplaced(&cache),
+        Vec::<String>::new(),
+        "rusterpret mcp prepares no library without the placeholder"
+    );
 }
 
 struct Review;
@@ -10926,8 +11018,15 @@ impl Booth {
     const ROOT: &'static str = "{\"page\":\"/\"}";
 
     fn start(name: &str, options: &[&str]) -> Booth {
+        Self::started(name, options, None)
+    }
+
+    fn started(name: &str, options: &[&str], cache: Option<&Path>) -> Booth {
         let directory = Live::directory(name);
         let mut command = Live::server();
+        if let Some(cache) = cache {
+            command.env("RUSTERPRET_CACHE", cache);
+        }
         command
             .arg("playground")
             .args(["--port", "0"])
