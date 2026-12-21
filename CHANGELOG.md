@@ -81,6 +81,20 @@ An agent of the team that did not write the code checked `8cb73fa` and the delta
 
 On a Mac with Apple M5 Max (macOS 27.3) the agent "Rusterpret Debugger" ran the candidate twice (`research/2026-12-21-0.1.28/mac-8cb73fa/`, `mac-d3e909d/`), for the first time without a list of tests left out by hand and without `RUSTERPRET_TEST_SKIP`. On `8cb73fa`: a crate compiled again answered as cargo in both ways and in the workspace, 340 of 410 listed passed in full, 7 of 8 tests with a named pipe that its starter had left out before passed, and one failed: a socket in the place of a module answered 500, which `d3e909d` corrects. On `d3e909d`: that socket answered 501 in 3.76 ms without and in 3.72 ms with the interface, and 200 with the new value after the module came back, in the same server; of 411 listed 313 passed in full, 2 with a part about `/proc` left out, none failed, 28 ignored, 68 left unchecked with a reason by its selection, among them the test of modules that are pipes, sockets or devices; all 815 listeners stayed inside the range given to that machine. A module file that is a named pipe without the interface was not tried on a Mac.
 
+### Publication of 0.1.28
+
+Published on 2026-12-21: the commit `bbc9418` with the tag `v0.1.28` in the repository https://github.com/LEVOGNE/rusterpret, the release for that tag, and the crate `rusterpret` 0.1.28 on crates.io. Everything was pushed and published from the Linux machine, each step of the procedure as a command of its own: `main` and the tag were pushed and read back from the server before the crate was published. The entry of the MCP Registry is the coordinator's step.
+
+Afterwards the installation was run the way a user runs it, outside the checkout, on Linux (`research/2026-12-21-0.1.28/publication/`). Single runs, no measurement:
+
+- The one-line installer from the README, fetched from GitHub, installed `rusterpret` 0.1.28 from crates.io into an empty directory (`--root`) in 19.4 seconds, the build 17.2 seconds. The first start of the installed command took 15.0 seconds until the address was printed, with the preparation of the standard library. It then served a new `hello.rs`: `42`, and `48` after an edit.
+- An update: the same line, run for a directory that held `rusterpret` 0.1.27, replaced it with 0.1.28 in 15.0 seconds. Before, 0.1.27 served `hello.rs` with `42`; after it, the first start prepared the standard library again and printed its address after 16.0 seconds, and 0.1.28 served `42`. The folder of 0.1.27 stayed in the cache folder next to the new one, with 101 MB each.
+- On a machine without Rust, simulated by an empty home directory and a minimal environment: the same line installed rustup, the toolchain with the sources of the standard library (1.5 GB) and `rusterpret` 0.1.28 in 36.9 seconds, the build 15.0 seconds. A new bash in that home directory found `rusterpret`, whose first start took 17.6 seconds; it served `42` and `48` after an edit.
+- A fresh clone of the repository, at `bbc9418` with the tag `v0.1.28`: the installed command served its `examples/vorgaenge/` with A-101 and A-103 for `/vorgaenge?status=offen`, and `cargo test` passed in its first run, with 404 passed and 7 ignored, in 164.1 seconds.
+- What is new in this version, with the installed command: a page that takes in a named pipe with `include_str!` was answered with 501 and the name of the file after 0.024 seconds, without the interface.
+
+Apart from cargo's own store of downloaded crates, nothing outside the directories of this check was changed on the machine.
+
 ### Mistakes and what they taught in 0.1.28
 
 - **A guess about memory written down as a finding.** After a run of 20,000 preparations the work of 0.1.28 said that 0.1.27 reaches the same plateau earlier. 100,000 preparations in turn show a higher plateau, with a fourth arena of the allocator. The rule: a statement about where memory ends needs a run long enough that both versions stand still, in turn.

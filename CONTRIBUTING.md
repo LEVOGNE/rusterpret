@@ -2749,6 +2749,17 @@ What follows from it, decided by the coordinator on 2026-12-15:
 - **No version waits for the owner's approval** (owner, 2026-12-15). Each is published when the
   release procedure is complete. A new minor number stays the owner's.
 
+### Plan of 2026-12-21 (coordinator): after the plan of 2026-12-15
+
+With 0.1.28 the plan of 2026-12-15 is done. The coordinator set the two versions after it on
+2026-12-21, in the same thread, without asking again; a new minor number stays the owner's, and
+the coordinator asks the owner about it.
+
+| Version | What it brings |
+| --- | --- |
+| 0.1.29 | the point "after it" of the plan of 2026-12-15: a prepared standard library whose files are named by the placeholder, so that behind the interface the compiler prints `<toolchain>` itself and no text of a diagnostic is replaced any more. It closes the guess of the path of the toolchain through `include!` and `#[path]` and the replacement at the time of translation; without the interface the real path comes back, the same bytes as with 0.1.28. A plan with its outline and its question for the measurement (the preparation of the library, the cold start, the key of the cache) goes to the coordinator before anything is built; a reviewer and the Mac as for 0.1.26 |
+| 0.1.30 | the cause of the memory the analysis processes hold more since 0.1.27, the fourth arena of threads of glibc, removed without a loss of time if a way is found; otherwise closed as a finding |
+
 ### Version model
 
 - **Patch numbers are the rule.** Every release takes the next patch number, whether it hardens or

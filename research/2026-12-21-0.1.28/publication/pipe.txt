@@ -1,0 +1,3 @@
+a page with include_str! of a named pipe, served by the installed 0.1.28 without the interface:
+status 501 after 0.024 s
+rusterpret: index.rs takes in pipe.txt, which is a named pipe, a socket or a device and no file. The compiler would wait at it for as long as nothing is written to it, so the page is not prepared. Take in an ordinary file instead.
