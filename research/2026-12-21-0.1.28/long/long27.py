@@ -28,6 +28,33 @@ class Long:
                 return int(line.split()[1]) / 1024
         return 0.0
 
+    def arenas(self, pid):
+        heap = threads = count = 0.0
+        region = None
+        current = None
+        for line in Path(f"/proc/{pid}/smaps").read_text().splitlines():
+            head = line.split()
+            if "-" in head[0] and len(head) >= 5 and ":" in head[3]:
+                start = int(head[0].split("-")[0], 16)
+                name = head[5] if len(head) > 5 else ""
+                if name == "[heap]":
+                    current = "heap"
+                elif not name and head[1] == "rw-p" and start % (64 << 20) == 0:
+                    region = start
+                    count += 1
+                    current = "thread"
+                elif not name and region is not None and region <= start < region + (64 << 20):
+                    current = "thread"
+                else:
+                    current = None
+            elif head[0] == "Rss:" and current:
+                value = int(head[1]) / 1024
+                if current == "heap":
+                    heap += value
+                else:
+                    threads += value
+        return heap, int(count), threads
+
     def workers(self, pid):
         found = []
         for task in Path(f"/proc/{pid}/task").iterdir():
@@ -71,9 +98,11 @@ class Long:
             while any(thread.is_alive() for thread in threads):
                 time.sleep(0.2)
                 if self.done >= mark:
-                    each = [self.anonymous(pid) for pid in self.workers(server.pid)]
+                    pids = self.workers(server.pid)
+                    each = [self.anonymous(pid) for pid in pids]
+                    split = [self.arenas(pid) for pid in pids]
                     load = Path("/proc/loadavg").read_text().split()[0]
-                    print(f"{round_index}\t{tag}\t{mark}\t{len(each)}\t{' / '.join(f'{value:.1f}' for value in each)}\t{sum(each):.1f}\t{self.anonymous(server.pid):.1f}\t{load}", flush=True)
+                    print(f"{round_index}\t{tag}\t{mark}\t{len(each)}\t{' / '.join(f'{value:.1f}' for value in each)}\t{sum(each):.1f}\t{self.anonymous(server.pid):.1f}\t{load}\t{' / '.join(f'{h:.0f}+{c}x{t:.0f}' for h, c, t in split)}", flush=True)
                     mark += self.block
             for thread in threads:
                 thread.join()
