@@ -10874,6 +10874,7 @@ struct Frontend {
     asked: Option<String>,
     early: Option<Vec<Seen>>,
     answered: bool,
+    handed: Option<(mpsc::Sender<Verdict>, mpsc::Receiver<()>)>,
 }
 
 impl Frontend {
@@ -11053,6 +11054,7 @@ impl Frontend {
             environment: job.environment.clone(),
             asked: None,
             early: early.then(|| crafted.clone()),
+            handed: None,
             answered: false,
         };
         let target = Library::target();
@@ -11076,11 +11078,26 @@ impl Frontend {
         .into();
         arguments.extend(options);
         arguments.extend([String::from("--"), given.clone()]);
-        let compiled = panic::catch_unwind(AssertUnwindSafe(|| {
-            rustc_driver::catch_fatal_errors(|| {
-                rustc_driver::compiler_entrypoint(&arguments, &mut frontend)
-            })
-        }));
+        let (handed, answers) = mpsc::channel();
+        let (sent, confirmed) = mpsc::channel();
+        frontend.handed = Some((handed, confirmed));
+        let compiled = thread::scope(|scope| {
+            let analysis = scope.spawn(|| {
+                let compiled = panic::catch_unwind(AssertUnwindSafe(|| {
+                    rustc_driver::catch_fatal_errors(|| {
+                        rustc_driver::compiler_entrypoint(&arguments, &mut frontend)
+                    })
+                }));
+                frontend.handed = None;
+                compiled.map(|ended| ended.map_err(|_| ()))
+            });
+            if let Ok(verdict) = answers.recv() {
+                let _ = Packet::of(&verdict).send(io::stdout().lock());
+                drop(verdict);
+                let _ = sent.send(());
+            }
+            analysis.join().unwrap_or_else(Err)
+        });
         let mut report = frontend.diagnostics.take();
         let mut notices = std::mem::take(
             &mut *frontend
@@ -11192,7 +11209,11 @@ impl Frontend {
             notices,
             early: true,
         };
-        let _ = Packet::of(&verdict).send(io::stdout().lock());
+        if let Some((handed, confirmed)) = &self.handed
+            && handed.send(verdict).is_ok()
+        {
+            let _ = confirmed.recv();
+        }
         self.answered = true;
         Gate::answered(&self.path);
     }
