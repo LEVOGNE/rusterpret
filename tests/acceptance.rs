@@ -30853,8 +30853,7 @@ fn the_kept_library_functions_behind_the_interface_are_one_file_wherever_the_car
             .file_name()
             .expect("name")
             .to_string_lossy()
-            .trim_end_matches("-placed")
-            .to_owned(),
+            .trim_end_matches("-placed"),
     );
     let both = Live::seeds(&unplaced);
     assert_eq!(
