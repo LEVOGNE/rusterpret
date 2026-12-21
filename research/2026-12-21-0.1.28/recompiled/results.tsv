@@ -1,0 +1,55 @@
+program	case	interface	round	status	answer	native	verdict
+v0.1.15	nolocal	plain	round 1	200	9 round-1 1 9 10 1001 10 true true	native 9 round-1 1 9 10 1001 10 true true	same
+v0.1.15	nolocal	plain	round 2	200	9 round-1 1 9 10 1001 10 true true	native 9 round-2 2 18 20 1002 10 true true	DIFFERENT
+v0.1.16	nolocal	plain	round 1	200	9 round-1 1 9 10 1001 10 true true	native 9 round-1 1 9 10 1001 10 true true	same
+v0.1.16	nolocal	plain	round 2	200	9 round-1 1 9 10 1001 10 true true	native 9 round-2 2 18 20 1002 10 true true	DIFFERENT
+v0.1.17	vendor	plain	round 1	200	9 round-1 1 9 10 1001 10 true true	native 9 round-1 1 9 10 1001 10 true true	same
+v0.1.17	vendor	plain	round 2	200	9 round-1 1 9 10 1001 11 true true	native 9 round-2 2 18 20 1002 11 true true	DIFFERENT
+v0.1.27	vendor	plain	round 1	200	9 round-1 1 9 10 1001 10 true true	native 9 round-1 1 9 10 1001 10 true true	same
+v0.1.27	vendor	plain	round 2	200	9 round-1 1 9 10 1001 11 true true	native 9 round-2 2 18 20 1002 11 true true	DIFFERENT
+v0.1.27	version	plain	round 1	200	9 round-1 1 9 10 1001 10 true true	native 9 round-1 1 9 10 1001 10 true true	same
+v0.1.27	version	plain	round 2	200	9 round-2 2 18 20 1001 10 true true	native 9 round-2 2 18 20 1001 10 true true	same
+v0.1.27	feature	plain	round 1	200	9 round-1 1 9 10 1001 10 true true	native 9 round-1 1 9 10 1001 10 true true	same
+v0.1.27	feature	plain	round 2	200	9 round-1 1 9 10 1010 10 true true	native 9 round-1 1 9 10 1010 10 true true	same
+v0.1.27	profile	plain	round 1	200	9 round-1 1 9 10 1001 10 true true	native 9 round-1 1 9 10 1001 10 true true	same
+v0.1.27	profile	plain	round 2	200	9 round-1 1 9 10 1001 10 false false	native 9 round-1 1 9 10 1001 10 false false	same
+v0.1.27	opt	plain	round 1	200	9 round-1 1 9 10 1001 10 true true	native 9 round-1 1 9 10 1001 10 true true	same
+v0.1.27	opt	plain	round 2	200	9 round-1 1 9 10 1001 10 true true	native 9 round-1 1 9 10 1001 10 true true	same
+v0.1.27	git	plain	round 1	501	refused: rusterpret-test-faulty 0.1.0 comes from git+file:///srv/az5-		not reachable
+v0.1.27	git	plain	round 2	501	refused: rusterpret-test-faulty 0.1.0 comes from git+file:///srv/az5-		not reachable
+v0.1.27	patch	plain	round 1	501	refused: Rusterpret prepares dependencies from crates.io with cargo c		not reachable
+v0.1.27	patch	plain	round 2	501	refused: Rusterpret prepares dependencies from crates.io with cargo c		not reachable
+v0.1.27	paths	plain	round 1	501	refused: Rusterpret prepares dependencies from crates.io with cargo c		not reachable
+v0.1.27	paths	plain	round 2	501	refused: Rusterpret prepares dependencies from crates.io with cargo c		not reachable
+v0.1.27	vendor	api	round 1	200	9 round-1 1 9 10 1001 10 true true	native 9 round-1 1 9 10 1001 10 true true	same
+v0.1.27	vendor	api	round 2	200	9 round-1 1 9 10 1001 11 true true	native 9 round-2 2 18 20 1002 11 true true	DIFFERENT
+v0.1.27	version	api	round 1	200	9 round-1 1 9 10 1001 10 true true	native 9 round-1 1 9 10 1001 10 true true	same
+v0.1.27	version	api	round 2	200	9 round-2 2 18 20 1001 10 true true	native 9 round-2 2 18 20 1001 10 true true	same
+v0.1.27	feature	api	round 1	200	9 round-1 1 9 10 1001 10 true true	native 9 round-1 1 9 10 1001 10 true true	same
+v0.1.27	feature	api	round 2	200	9 round-1 1 9 10 1010 10 true true	native 9 round-1 1 9 10 1010 10 true true	same
+v0.1.27	profile	api	round 1	200	9 round-1 1 9 10 1001 10 true true	native 9 round-1 1 9 10 1001 10 true true	same
+v0.1.27	profile	api	round 2	200	9 round-1 1 9 10 1001 10 false false	native 9 round-1 1 9 10 1001 10 false false	same
+v0.1.27	opt	api	round 1	200	9 round-1 1 9 10 1001 10 true true	native 9 round-1 1 9 10 1001 10 true true	same
+v0.1.27	opt	api	round 2	200	9 round-1 1 9 10 1001 10 true true	native 9 round-1 1 9 10 1001 10 true true	same
+v0.1.27	git	api	round 1	501	refused: rusterpret-test-faulty 0.1.0 comes from git+file:///srv/az5-		not reachable
+v0.1.27	git	api	round 2	501	refused: rusterpret-test-faulty 0.1.0 comes from git+file:///srv/az5-		not reachable
+v0.1.27	patch	api	round 1	501	refused: Rusterpret prepares dependencies from crates.io with cargo c		not reachable
+v0.1.27	patch	api	round 2	501	refused: Rusterpret prepares dependencies from crates.io with cargo c		not reachable
+v0.1.27	paths	api	round 1	501	refused: Rusterpret prepares dependencies from crates.io with cargo c		not reachable
+v0.1.27	paths	api	round 2	501	refused: Rusterpret prepares dependencies from crates.io with cargo c		not reachable
+dev-332a8c8	vendor	plain	round 1	200	9 round-1 1 9 10 1001 10 true true	native 9 round-1 1 9 10 1001 10 true true	same
+dev-332a8c8	vendor	plain	round 2	200	9 round-2 2 18 20 1002 11 true true	native 9 round-2 2 18 20 1002 11 true true	same
+dev-332a8c8	version	plain	round 1	200	9 round-1 1 9 10 1001 10 true true	native 9 round-1 1 9 10 1001 10 true true	same
+dev-332a8c8	version	plain	round 2	200	9 round-2 2 18 20 1001 10 true true	native 9 round-2 2 18 20 1001 10 true true	same
+dev-332a8c8	feature	plain	round 1	200	9 round-1 1 9 10 1001 10 true true	native 9 round-1 1 9 10 1001 10 true true	same
+dev-332a8c8	feature	plain	round 2	200	9 round-1 1 9 10 1010 10 true true	native 9 round-1 1 9 10 1010 10 true true	same
+dev-332a8c8	profile	plain	round 1	200	9 round-1 1 9 10 1001 10 true true	native 9 round-1 1 9 10 1001 10 true true	same
+dev-332a8c8	profile	plain	round 2	200	9 round-1 1 9 10 1001 10 false false	native 9 round-1 1 9 10 1001 10 false false	same
+dev-332a8c8	vendor	api	round 1	200	9 round-1 1 9 10 1001 10 true true	native 9 round-1 1 9 10 1001 10 true true	same
+dev-332a8c8	vendor	api	round 2	200	9 round-2 2 18 20 1002 11 true true	native 9 round-2 2 18 20 1002 11 true true	same
+dev-332a8c8	version	api	round 1	200	9 round-1 1 9 10 1001 10 true true	native 9 round-1 1 9 10 1001 10 true true	same
+dev-332a8c8	version	api	round 2	200	9 round-2 2 18 20 1001 10 true true	native 9 round-2 2 18 20 1001 10 true true	same
+dev-332a8c8	feature	api	round 1	200	9 round-1 1 9 10 1001 10 true true	native 9 round-1 1 9 10 1001 10 true true	same
+dev-332a8c8	feature	api	round 2	200	9 round-1 1 9 10 1010 10 true true	native 9 round-1 1 9 10 1010 10 true true	same
+dev-332a8c8	profile	api	round 1	200	9 round-1 1 9 10 1001 10 true true	native 9 round-1 1 9 10 1001 10 true true	same
+dev-332a8c8	profile	api	round 2	200	9 round-1 1 9 10 1001 10 false false	native 9 round-1 1 9 10 1001 10 false false	same
