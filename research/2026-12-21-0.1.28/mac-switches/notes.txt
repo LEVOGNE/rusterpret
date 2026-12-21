@@ -1,0 +1,16 @@
+The 90 tests the Mac run of 0.1.27 left out, ordered for 0.1.28 (21 December 2026)
+
+Source: the table of the debugger (exclusions-of-the-debugger.tsv, report-of-the-debugger.md), one
+line per test with proposed kinds. ordnung.tsv puts every test into one of three groups by its
+strictest kind:
+
+- platform (17): a part that cannot hold on macOS as written: the comparison with /proc
+  (platform-proc), the sections of ELF (platform-elf, native-hooks), symbols of the allocator,
+  the control of processes, limits of memory, permissions of the cache folder.
+- starter (56): left out by the selection of the starter of the Mac, not by the platform:
+  isolation probes (36 tests carry that kind), named pipes the starter switched off (11), the
+  redirection of the compiler, windows of time on the file system, limits of time, durations.
+- regular (17): ordinary pages, HTTP and MCP, diagnostics and crates that need nothing of the
+  platform.
+
+21 tests mix kinds: 12 regular with starter, 7 platform with starter, 2 platform with regular.
