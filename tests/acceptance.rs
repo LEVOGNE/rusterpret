@@ -3148,6 +3148,32 @@ fn every_way_with_the_interface_names_the_library_by_its_placeholder() {
     );
 }
 
+#[test]
+fn a_folder_of_the_page_named_like_the_placeholder_of_the_toolchain_stays_its_own() {
+    let page = "#[path = \"<toolchain>/part.rs\"]\nmod inner;\n\npub fn run() -> usize {\n    include_str!(\"<toolchain>/own.txt\").len() + inner::three()\n}\n";
+    let files = [
+        ("index.rs", page),
+        ("<toolchain>/own.txt", "own content"),
+        (
+            "<toolchain>/part.rs",
+            "pub fn three() -> usize {\n    3\n}\n",
+        ),
+    ];
+    for interface in [false, true] {
+        let label = format!("own-toolchain-{interface}");
+        let live = match interface {
+            false => Live::folder(&label, &files),
+            true => Live::interface(&label, &files),
+        };
+        let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.body.as_str()),
+            (200, "14"),
+            "interface {interface}: a file of the served folder is read before the placeholder"
+        );
+    }
+}
+
 struct Review;
 
 impl Review {
@@ -31325,6 +31351,8 @@ fn behind_the_interface_a_placeholder_in_a_path_of_the_page_reaches_only_the_fol
         "<cargo-home>/../secret.txt",
         "<toolchain>/lib/rustlib/src/rust/library/../../../../../secret.txt",
         "<toolchain>/bin/rustc",
+        "<toolchain>/../secret.txt",
+        "<toolchain>/lib/rustlib/x86_64-unknown-linux-gnu/lib",
     ];
     let shipped = Mistaken::outside().swap_remove(0);
     let core = fs::read(format!(

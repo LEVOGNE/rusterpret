@@ -10717,10 +10717,12 @@ impl Snapshot {
 
     fn unveiled(&self, path: &Path) -> Option<PathBuf> {
         let parts: Vec<std::path::Component<'_>> = path.components().collect();
+        let written = self.root.join(path).symlink_metadata().is_ok();
         (0..parts.len()).find_map(|from| {
             let rest: PathBuf = parts[from..].iter().collect();
             self.veiled
                 .iter()
+                .filter(|(shown, _)| !written || shown != Stock::TOOLCHAIN.trim_end_matches('/'))
                 .find_map(|(shown, folder)| Some(folder.join(rest.strip_prefix(shown).ok()?)))
         })
     }
