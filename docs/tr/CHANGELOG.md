@@ -81,6 +81,20 @@ Kodu yazmamış bir ekip ajanı `8cb73fa` ve `d3e909d` deltasını denetledi (`r
 
 Apple M5 Max'li bir Mac'te (macOS 27.3) "Rusterpret Debugger" ajanı adayı iki kez çalıştırdı (`research/2026-12-21-0.1.28/mac-8cb73fa/`, `mac-d3e909d/`), ilk kez elle tutulan bir dışarıda bırakılan testler listesi olmadan ve `RUSTERPRET_TEST_SKIP` olmadan. `8cb73fa` üzerinde: yeniden derlenen bir crate iki yolda da ve workspace içinde cargo gibi yanıt verdi, listelenen 410 testin 340'ı tam olarak geçti, başlatıcısının daha önce dışarıda bıraktığı adlandırılmış boru içeren 8 testin 7'si geçti ve biri başarısız oldu: bir modülün yerindeki bir soket 500 ile yanıt verdi, bunu `d3e909d` düzeltir. `d3e909d` üzerinde: bu soket arayüz olmadan 3.76 ms'de ve arayüzle 3.72 ms'de 501 ile yanıt verdi ve modül geri geldikten sonra aynı sunucuda yeni değerle 200 ile; listelenen 411 testin 313'ü tam olarak geçti, 2'si `/proc` ile ilgili bir bölümü dışarıda bırakılarak, hiçbiri başarısız olmadı, 28'i yok sayıldı, 68'i seçimi tarafından bir gerekçeyle denetlenmeden bırakıldı, aralarında boru, soket ya da aygıt olan modüllerin testi de var; 815 dinleyicinin tümü o makineye atanan aralığın içinde kaldı. Arayüz olmadan adlandırılmış bir boru olan bir modül dosyası bir Mac'te denenmedi.
 
+### 0.1.28'in yayını
+
+2026-12-21'de yayımlandı: https://github.com/LEVOGNE/rusterpret deposunda `v0.1.28` etiketiyle `bbc9418` commit'i, bu etiketin release'i ve crates.io'da `rusterpret` 0.1.28 crate'i. Her şey Linux makinesinden gönderildi ve yayımlandı, yöntemin her adımı ayrı bir komut olarak: crate yayımlanmadan önce `main` ve etiket gönderildi ve sunucudan geri okundu. MCP Registry kaydı koordinatörün adımıdır.
+
+Ardından kurulum, bir kullanıcının çalıştırdığı biçimde, checkout'un dışında, Linux'ta çalıştırıldı (`research/2026-12-21-0.1.28/publication/`). Tek tek çalıştırmalar, ölçüm değil:
+
+- README'deki tek satırlık kurucu, GitHub'dan alınarak `rusterpret` 0.1.28'i crates.io'dan boş bir dizine (`--root`) 19.4 saniyede kurdu, derleme 17.2 saniye. Kurulan komutun ilk başlatması, standart kütüphanenin hazırlanmasıyla birlikte adres yazdırılana kadar 15.0 saniye sürdü. Ardından yeni bir `hello.rs` sundu: `42`, ve bir değişiklikten sonra `48`.
+- Bir güncelleme: aynı satır, `rusterpret` 0.1.27'yi içeren bir dizin için çalıştırıldığında onu 15.0 saniyede 0.1.28 ile değiştirdi. Öncesinde 0.1.27 `hello.rs` dosyasını `42` ile sundu; sonrasında ilk başlatma standart kütüphaneyi yeniden hazırladı ve adresini 16.0 saniye sonra yazdırdı, 0.1.28 de `42` sundu. 0.1.27'nin klasörü önbellek klasöründe yenisinin yanında kaldı, her biri 101 MB.
+- Boş bir ev dizini ve asgari bir ortamla taklit edilen, Rust olmayan bir makinede: aynı satır rustup'ı, standart kütüphanenin kaynaklarıyla birlikte toolchain'i (1.5 GB) ve `rusterpret` 0.1.28'i 36.9 saniyede kurdu, derleme 15.0 saniye. O ev dizinindeki yeni bir bash `rusterpret` komutunu buldu; ilk başlatması 17.6 saniye sürdü; komut `42` ve bir değişiklikten sonra `48` sundu.
+- Deponun yeni bir klonu, `v0.1.28` etiketiyle `bbc9418` üzerinde: kurulan komut onun `examples/vorgaenge/` klasörünü `/vorgaenge?status=offen` için A-101 ve A-103 ile sundu ve `cargo test` ilk çalıştırmasında 404 geçen ve 7 yok sayılan testle 164.1 saniyede geçti.
+- Bu sürümde yeni olan, kurulan komutla: adlandırılmış bir boruyu `include_str!` ile içine alan bir sayfa, arayüz olmadan 0.024 saniye sonra 501 ve dosyanın adıyla yanıtlandı.
+
+cargo'nun indirilen crate'ler için kendi deposu dışında, makinede bu denetimin dizinleri dışında hiçbir şey değiştirilmedi.
+
 ### 0.1.28'deki hatalar ve öğrettikleri
 
 - **Bellek hakkında bir tahmin, bir bulgu olarak yazıldı.** 20,000 hazırlıklık bir çalıştırmadan sonra 0.1.28 üzerindeki çalışma, 0.1.27'nin aynı platoya daha erken ulaştığını söyledi. Sırayla 100,000 hazırlık, bellek ayırıcının dördüncü bir arenasıyla daha yüksek bir plato gösterir. Kural: belleğin nerede durduğuna dair bir ifade, iki sürümün de sırayla durağanlaşacağı kadar uzun bir çalıştırma gerektirir.
