@@ -1601,7 +1601,7 @@ fn library_functions_are_translated_once_per_analysis_process() {
 }
 
 #[test]
-fn kept_library_functions_are_sent_once_per_page_and_analysis_process() {
+fn the_library_functions_of_the_seed_are_sent_once_per_analysis_process() {
     const PAGES: usize = 17;
     let gate = Gate::open();
     let page = |n: usize| format!("pub fn run() -> i32 {{\n    {n}\n}}\n");
@@ -1635,17 +1635,17 @@ fn kept_library_functions_are_sent_once_per_page_and_analysis_process() {
     for n in 1..PAGES {
         let (body, all, sent) = prepared(n, "");
         assert_eq!(
-            (body, sent),
-            (n.to_string(), all),
-            "a page new to the analysis process gets every kept function"
+            (body, all, sent),
+            (n.to_string(), stocked, 0),
+            "a page new to the analysis process gets nothing the server holds as the seed of that process"
         );
     }
     fs::write(live.site("p00.rs"), page(200)).expect("edit");
     let (body, all, sent) = prepared(0, "");
     assert_eq!(
-        (body.as_str(), sent),
-        ("200", all),
-        "the analysis process forgot the oldest page, so everything is sent again"
+        (body.as_str(), all, sent),
+        ("200", stocked, 0),
+        "the analysis process forgot the oldest page and starts it again from the seed, which the server holds"
     );
     let last = PAGES - 1;
     let file = format!("p{last:02}.rs");
@@ -1661,6 +1661,221 @@ fn kept_library_functions_are_sent_once_per_page_and_analysis_process() {
         (body.as_str(), sent),
         ("300", 0),
         "a page with its own allocator leaves the kept functions of the page as they were"
+    );
+}
+
+struct Seeded;
+
+impl Seeded {
+    const FITS: &'static str = "did not fit those the server holds";
+    const KINDS: [(&'static str, fn(i32) -> String); 3] = [
+        (Live::COLLECTIONS, collections::run),
+        (Live::SYSTEM, system::run),
+        (Live::ABSTRACTIONS, abstractions::run),
+    ];
+
+    fn source(page: usize, round: usize) -> String {
+        format!("{}\n// round {round}\n", Self::KINDS[page % 3].0)
+    }
+
+    fn pages(count: usize) -> Vec<(String, String)> {
+        (0..count)
+            .map(|page| (format!("p{page:02}.rs"), Self::source(page, 0)))
+            .collect()
+    }
+
+    fn asked(live: &Live, gate: Option<&Gate>, page: usize, round: usize) {
+        fs::write(
+            live.site(&format!("p{page:02}.rs")),
+            Self::source(page, round),
+        )
+        .expect("edit");
+        let x = (round * 7 + page) as i32 - 9;
+        let target = format!("/p{page:02}?x={x}");
+        let reply = match gate {
+            Some(gate) => gate.waved(|| live.get(&target)),
+            None => live.get(&target),
+        };
+        Live::matches(
+            &reply,
+            Live::native(|| Self::KINDS[page % 3].1(x)),
+            &format!("p{page:02} in round {round}"),
+        );
+    }
+
+    fn whole(told: &str) -> usize {
+        told.lines()
+            .filter(|line| line.starts_with("prepared "))
+            .filter_map(|line| {
+                let numbers: Vec<u32> = line
+                    .rsplit('(')
+                    .next()?
+                    .split(' ')
+                    .filter_map(|word| word.trim_end_matches(',').parse().ok())
+                    .collect();
+                Some((*numbers.get(1)?, *numbers.get(2)?))
+            })
+            .filter(|(translated, sent)| sent > translated)
+            .count()
+    }
+}
+
+#[test]
+fn the_seed_is_sent_once_per_analysis_process_also_for_more_pages_than_it_keeps() {
+    for interface in [false, true] {
+        let pages = Seeded::pages(20);
+        let files: Vec<(&str, &str)> = pages
+            .iter()
+            .map(|(name, source)| (name.as_str(), source.as_str()))
+            .collect();
+        let live = match interface {
+            false => Live::folder("seeded-many", &files),
+            true => Live::interface("seeded-many-api", &files),
+        };
+        for round in 1..=3 {
+            for page in 0..pages.len() {
+                Seeded::asked(&live, None, page, round);
+            }
+        }
+        let told = live.told();
+        assert_eq!(
+            Seeded::whole(&told),
+            1,
+            "interface {interface}: the seed was sent more than once\n{told}"
+        );
+        let errors = live.errors.shown();
+        assert!(
+            !errors.contains(Seeded::FITS),
+            "interface {interface}: {errors}"
+        );
+    }
+}
+
+#[test]
+fn two_analysis_processes_with_different_seeds_keep_them_apart() {
+    let gate = Gate::open();
+    let pages = Seeded::pages(6);
+    let files: Vec<(&str, &str)> = pages
+        .iter()
+        .map(|(name, source)| (name.as_str(), source.as_str()))
+        .collect();
+    let live = Live::watched(
+        "seeded-two",
+        &files,
+        &gate,
+        &["--port", "0"],
+        &["RUSTERPRET_GATE_SEEDS"],
+    );
+    gate.next("seed worker").release();
+    thread::scope(|scope| {
+        let first = scope.spawn(|| live.get("/p00?x=1"));
+        let held = gate.next("p00.rs");
+        let second = scope.spawn(|| live.get("/p01?x=2"));
+        gate.next("seed worker").answer("other");
+        gate.next("p01.rs").release();
+        let second = second.join().expect("second request");
+        held.release();
+        let first = first.join().expect("first request");
+        Live::matches(&first, Live::native(|| collections::run(1)), "p00");
+        Live::matches(&second, Live::native(|| system::run(2)), "p01");
+    });
+    assert_eq!(live.analysers().len(), 2);
+    for round in 1..=4 {
+        for page in 0..pages.len() {
+            Seeded::asked(&live, Some(&gate), page, round);
+        }
+    }
+    let told = live.told();
+    assert_eq!(
+        Seeded::whole(&told),
+        2,
+        "each process sends its seed once\n{told}"
+    );
+    let errors = live.errors.shown();
+    assert!(!errors.contains(Seeded::FITS), "{errors}");
+}
+
+#[test]
+fn a_process_that_sends_against_a_seed_the_server_does_not_hold_for_it_is_asked_for_everything() {
+    let gate = Gate::open();
+    let pages = Seeded::pages(4);
+    let files: Vec<(&str, &str)> = pages
+        .iter()
+        .map(|(name, source)| (name.as_str(), source.as_str()))
+        .collect();
+    let live = Live::watched(
+        "seeded-turned",
+        &files,
+        &gate,
+        &["--port", "0"],
+        &["RUSTERPRET_GATE_SEEDS"],
+    );
+    gate.next("seed worker").answer("turn");
+    for round in 1..=2 {
+        for page in 0..pages.len() {
+            Seeded::asked(&live, Some(&gate), page, round);
+        }
+    }
+    let errors = live.errors.shown();
+    assert!(errors.matches(Seeded::FITS).count() >= 1, "{errors}");
+}
+
+#[test]
+fn a_stock_that_starts_again_without_the_seed_answers_as_native_rust() {
+    let pages = Seeded::pages(5);
+    let files: Vec<(&str, &str)> = pages
+        .iter()
+        .map(|(name, source)| (name.as_str(), source.as_str()))
+        .collect();
+    let directory = Live::directory("seeded-limit");
+    let site = directory.join("site");
+    for (path, content) in &files {
+        Live::put(&site.join(path), content.as_bytes());
+    }
+    let mut command = Live::server();
+    command
+        .current_dir(&site)
+        .args(["--port", "0"])
+        .env("RUSTERPRET_GATE_STOCK", "200000");
+    let live = Live::launch(command, directory, site.join("index.rs"));
+    for round in 1..=3 {
+        for page in 0..pages.len() {
+            Seeded::asked(&live, None, page, round);
+        }
+    }
+    let errors = live.errors.shown();
+    assert!(!errors.contains(Seeded::FITS), "{errors}");
+}
+
+#[test]
+fn a_project_cannot_hand_the_hooks_of_the_tests_to_the_analysis_process() {
+    let gate = Gate::open();
+    let live = Live::folder(
+        "seeded-project",
+        &[
+            (
+                "index.rs",
+                "pub fn run() -> String {\n    format!(\"{:?}\", option_env!(\"RUSTERPRET_GATE_SEEDS\"))\n}\n",
+            ),
+            (
+                "Cargo.toml",
+                "[package]\nname = \"hooked\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\npath = \"index.rs\"\n",
+            ),
+            ("src/main.rs", "fn main() {}\n"),
+            (
+                ".cargo/config.toml",
+                &format!(
+                    "[env]\nRUSTERPRET_GATE = \"{}\"\nRUSTERPRET_GATE_SEEDS = \"1\"\nRUSTERPRET_GATE_STOCK = \"0\"\n",
+                    gate.address
+                ),
+            ),
+        ],
+    );
+    let reply = live.get("/");
+    assert_eq!(reply.status, 200, "{}", reply.body);
+    assert!(
+        gate.within(Duration::from_secs(2)).is_none(),
+        "an analysis process asked the gate of a project"
     );
 }
 

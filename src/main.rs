@@ -1158,6 +1158,36 @@ struct Found {
 #[derive(Default)]
 struct Shared(Arc<[Function]>);
 
+#[derive(Clone, Copy, Default, PartialEq)]
+struct Seal {
+    length: u32,
+    mark: u64,
+}
+
+wire!(struct Seal { length, mark });
+
+impl Seal {
+    fn of(functions: &[Function]) -> Seal {
+        let mut hasher = DefaultHasher::new();
+        for function in functions {
+            hasher.write(function.name.as_bytes());
+            hasher.write_u8(0xff);
+            hasher.write_u32(function.frame);
+            for (offset, size) in function.parameters.iter().chain([&function.result]) {
+                hasher.write_u32(*offset);
+                hasher.write_u32(*size);
+            }
+            hasher.write_u8(u8::from(function.variadic));
+            hasher.write_u32(function.align);
+            hasher.write_usize(function.code.len());
+        }
+        Seal {
+            length: functions.len() as u32,
+            mark: hasher.finish(),
+        }
+    }
+}
+
 impl Wire for Shared {
     fn put(&self, _: &mut Packet) {}
 
@@ -1179,9 +1209,10 @@ struct Program {
     reasons: Vec<String>,
     kept: u32,
     added: u32,
+    seal: Seal,
 }
 
-wire!(struct Program { shared, functions, from, stocked, run, post, viewer, around, image, reasons, kept, added });
+wire!(struct Program { shared, functions, from, stocked, run, post, viewer, around, image, reasons, kept, added, seal });
 
 impl Program {
     const IDENTITY: usize = 0;
@@ -5903,14 +5934,16 @@ struct Stock {
     sent: u32,
     tracked: HashMap<String, bool>,
     veil: Vec<(String, String)>,
+    seal: Seal,
 }
 
-wire!(struct Stock { functions, indices, image, pool, statics, reasons, closed, runtime, checked, sent, tracked, veil });
+wire!(struct Stock { functions, indices, image, pool, statics, reasons, closed, runtime, checked, sent, tracked, veil, seal });
 
 impl Stock {
     const LIMIT: usize = 1024 * 1024;
     const PAGES: usize = 16;
     const SEED: &'static str = "pub fn run(x: i32) -> i32 {\n    x + 1\n}\n";
+    const OTHER: &'static str = "pub fn run(x: i32) -> String {\n    let mut kept = vec![x];\n    kept.push(x + 1);\n    format!(\"{kept:?}\")\n}\n";
     const NAME: &'static str = "seed.rs";
     const PREFIX: &'static str = "seed-";
     const KEPT: usize = 3;
@@ -5962,8 +5995,8 @@ impl Stock {
         Some(known.unwrap_or_else(|| String::from(Self::OUTSIDE)))
     }
 
-    fn seeded(library: &str, veil: Vec<(String, String)>) -> Stock {
-        let file = Self::file(library, &veil);
+    fn seeded(library: &str, veil: Vec<(String, String)>, other: bool) -> Stock {
+        let file = Self::file(library, &veil).filter(|_| !other);
         if let Some(stock) = file.as_deref().and_then(Self::load) {
             return stock;
         }
@@ -5974,7 +6007,10 @@ impl Stock {
         let verdict = Frontend::prepare(
             &Job {
                 path: String::from(Self::NAME),
-                source: String::from(Self::SEED),
+                source: String::from(match other {
+                    true => Self::OTHER,
+                    false => Self::SEED,
+                }),
                 root: String::new(),
                 within: String::new(),
                 held: 0,
@@ -5984,6 +6020,7 @@ impl Stock {
                 homes: Vec::new(),
                 locals: Vec::new(),
                 environment: Vec::new(),
+                base: Seal::default(),
             },
             library,
             &mut seed,
@@ -5992,6 +6029,7 @@ impl Stock {
             false,
         );
         let veil = std::mem::take(&mut seed.veil);
+        seed.seal = Seal::of(&seed.functions);
         if let (Some(file), Outcome::Ready(_)) = (&file, &verdict.outcome) {
             seed.store(file);
         }
@@ -6057,6 +6095,9 @@ impl Stock {
     }
 
     fn rewind(&mut self, (functions, image, reasons): (usize, usize, usize)) {
+        if self.seal.length as usize > functions {
+            self.seal = Seal::default();
+        }
         self.functions.truncate(functions);
         self.image.truncate(image);
         self.reasons.truncate(reasons);
@@ -6438,7 +6479,7 @@ impl<'tcx> Lowering<'tcx> {
     }
 
     fn passes(tcx: TyCtxt<'tcx>, stock: &mut Stock) -> Result<Program, Vec<Finding>> {
-        if stock.image.len() > Stock::LIMIT {
+        if stock.image.len() > Gate::stock() {
             *stock = Stock {
                 veil: std::mem::take(&mut stock.veil),
                 ..Stock::default()
@@ -6665,6 +6706,10 @@ impl<'tcx> Lowering<'tcx> {
             reasons,
             kept: 0,
             added: 0,
+            seal: match self.stock.seal.length as usize <= stocked {
+                true => self.stock.seal,
+                false => Seal::default(),
+            },
         })
     }
 
@@ -10677,6 +10722,7 @@ struct Local {
 
 wire!(struct Local { name, path, source, crate_name, arguments, uses, environment });
 
+#[derive(Clone)]
 struct Job {
     path: String,
     source: String,
@@ -10689,9 +10735,10 @@ struct Job {
     homes: Vec<String>,
     locals: Vec<Local>,
     environment: Vec<String>,
+    base: Seal,
 }
 
-wire!(struct Job { path, source, root, within, held, edition, options, shipped, homes, locals, environment });
+wire!(struct Job { path, source, root, within, held, edition, options, shipped, homes, locals, environment, base });
 
 impl Job {
     const EDITION: &'static str = "2024";
@@ -10731,6 +10778,9 @@ impl Gate {
     const READS: &'static str = "RUSTERPRET_GATE_READS";
     const STARTS: &'static str = "RUSTERPRET_GATE_STARTS";
     const ANSWERS: &'static str = "RUSTERPRET_GATE_ANSWERS";
+    const SEEDS: &'static str = "RUSTERPRET_GATE_SEEDS";
+    const STOCK: &'static str = "RUSTERPRET_GATE_STOCK";
+    const PREFIX: &'static str = "RUSTERPRET_GATE";
     const FIXED: &'static str = "RUSTERPRET_GATE_FIXED";
     const NAMED: &'static str = "fixed";
 
@@ -10756,23 +10806,37 @@ impl Gate {
         }
     }
 
-    fn pass(kind: &str, path: &str) {
+    fn pass(kind: &str, path: &str) -> String {
         let Ok(address) = std::env::var(Self::SETTING) else {
-            return;
+            return String::new();
         };
         let Ok(mut stream) = TcpStream::connect(address) else {
-            return;
+            return String::new();
         };
         if writeln!(stream, "{kind} {path}").is_err() {
-            return;
+            return String::new();
         }
         let mut answer = String::new();
         let _ = BufReader::new(stream).read_line(&mut answer);
         match answer.trim() {
             "abort" => std::process::abort(),
             "panic" => panic!("the gate asked the analysis of {path} to panic"),
-            _ => {}
+            told => told.to_owned(),
         }
+    }
+
+    fn seeding() -> String {
+        match std::env::var_os(Self::SEEDS) {
+            Some(_) => Self::pass("seed", "worker"),
+            None => String::new(),
+        }
+    }
+
+    fn stock() -> usize {
+        std::env::var(Self::STOCK)
+            .ok()
+            .and_then(|limit| limit.parse().ok())
+            .unwrap_or(Stock::LIMIT)
     }
 }
 
@@ -10811,13 +10875,15 @@ impl Frontend {
     fn work(library: &str, veiled: Option<(&str, &str)>) -> ExitCode {
         let mut shelf: HashMap<String, (u64, Stock)> = HashMap::new();
         let mut turn = 0u64;
-        let seed = match veiled {
+        let seeded = |other: bool| match veiled {
             Some((within, home)) => Stock {
                 veil: Stock::veil(within, home),
-                ..Stock::seeded(library, Stock::veil("", ""))
+                ..Stock::seeded(library, Stock::veil("", ""), other)
             },
-            None => Stock::seeded(library, Vec::new()),
+            None => Stock::seeded(library, Vec::new(), other),
         };
+        let told = Gate::seeding();
+        let mut seed = seeded(told == "other");
         let mut workbench = Workbench::new(library);
         let mut checked = Checked::default();
         loop {
@@ -10825,6 +10891,10 @@ impl Frontend {
                 return ExitCode::SUCCESS;
             };
             turn += 1;
+            let turned = told == "turn" && turn > 1;
+            if told == "turn" && turn == 2 {
+                seed = seeded(true);
+            }
             let mut stock = match shelf.remove(&job.path) {
                 Some((_, stock)) => stock,
                 None => Stock {
@@ -10834,6 +10904,13 @@ impl Frontend {
             };
             if stock.sent != job.held {
                 stock.sent = 0;
+            }
+            if stock.sent == 0
+                && job.base.length > 0
+                && (turned || job.base == stock.seal)
+                && job.base.length as usize <= stock.functions.len()
+            {
+                stock.sent = job.base.length;
             }
             let verdict = Self::prepare(
                 &job,
@@ -11671,7 +11748,8 @@ impl Environment {
     }
 
     fn handed(given: &[String]) -> impl Iterator<Item = (&str, &str)> {
-        Self::pairs(given).filter(|(name, _)| !Self::PLUMBING.contains(name))
+        Self::pairs(given)
+            .filter(|(name, _)| !Self::PLUMBING.contains(name) && !name.starts_with(Gate::PREFIX))
     }
 
     fn strayed(tcx: TyCtxt<'_>, own: &[String], other: &[String]) -> Option<String> {
@@ -12395,6 +12473,8 @@ impl Worker {
                 Gate::READS,
                 Gate::FIXED,
                 Gate::ANSWERS,
+                Gate::SEEDS,
+                Gate::STOCK,
             ] {
                 if let Some(value) = std::env::var_os(kept) {
                     command.env(kept, value);
@@ -12492,13 +12572,18 @@ struct Pool {
 struct Holdings {
     turn: u64,
     pages: HashMap<String, Holding>,
+    seeds: HashMap<u64, (Seal, Arc<[Function]>)>,
 }
 
+#[derive(Clone, Default)]
 struct Holding {
     worker: u64,
     used: u64,
+    base: Seal,
     functions: Arc<[Function]>,
 }
+
+struct Mixed;
 
 impl Holdings {
     const MOST: usize = Stock::PAGES * Workers::LIMIT;
@@ -12507,7 +12592,7 @@ impl Holdings {
         self.pages.get(path).map(|holding| holding.worker)
     }
 
-    fn of(&mut self, path: &str, worker: u64) -> Arc<[Function]> {
+    fn of(&mut self, path: &str, worker: u64) -> Holding {
         self.turn += 1;
         let turn = self.turn;
         match self
@@ -12517,17 +12602,29 @@ impl Holdings {
         {
             Some(holding) => {
                 holding.used = turn;
-                Arc::clone(&holding.functions)
+                holding.clone()
             }
-            None => Arc::default(),
+            None => Holding::default(),
         }
     }
 
-    fn keep(&mut self, path: &str, worker: u64, functions: Arc<[Function]>) {
+    fn seed(&self, worker: u64) -> Option<(Seal, Arc<[Function]>)> {
+        self.seeds.get(&worker).cloned()
+    }
+
+    fn forget(&mut self, worker: u64, path: &str) {
+        self.seeds.remove(&worker);
+        if self.keeper(path) == Some(worker) {
+            self.pages.remove(path);
+        }
+    }
+
+    fn keep(&mut self, path: &str, worker: u64, base: Seal, functions: Arc<[Function]>) {
         self.turn += 1;
         let holding = Holding {
             worker,
             used: self.turn,
+            base,
             functions,
         };
         self.pages.insert(path.to_owned(), holding);
@@ -12666,6 +12763,11 @@ impl Workers {
             match worker.settle(left) {
                 Ok(closing) if !closing.retire => break worker,
                 _ => {
+                    self.holdings
+                        .lock()
+                        .unwrap_or_else(PoisonError::into_inner)
+                        .seeds
+                        .remove(&worker.serial);
                     let end = worker.end();
                     self.lose();
                     eprintln!(
@@ -12674,36 +12776,101 @@ impl Workers {
                 }
             }
         };
-        let held = self
-            .holdings
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .of(&job.path, worker.serial);
-        let job = Job {
-            held: held.len() as u32,
-            ..job
-        };
         let serial = worker.serial;
         let begun = Instant::now();
-        let left = deadline.saturating_duration_since(begun);
-        if left.is_zero() {
-            self.give(worker);
-            return unserved(&job.path);
-        }
-        match worker.analyse(&job, left) {
-            Ok(verdict) if verdict.retire => {
+        let mut whole = false;
+        let answer = loop {
+            let (held, seed) = {
+                let mut holdings = self.holdings.lock().unwrap_or_else(PoisonError::into_inner);
+                match whole {
+                    true => (Holding::default(), None),
+                    false => (holdings.of(&job.path, serial), holdings.seed(serial)),
+                }
+            };
+            let job = Job {
+                held: held.base.length + held.functions.len() as u32,
+                base: seed.as_ref().map(|(seal, _)| *seal).unwrap_or_default(),
+                ..job.clone()
+            };
+            let left = deadline.saturating_duration_since(Instant::now());
+            if left.is_zero() {
+                self.give(worker);
+                return unserved(&job.path);
+            }
+            let verdict = match worker.analyse(&job, left) {
+                Ok(verdict) => verdict,
+                Err(error) => break Err(error),
+            };
+            let outcome = match self.received(&job.path, serial, held, seed, verdict.outcome) {
+                Err(Mixed) if !whole && !verdict.retire => {
+                    self.holdings
+                        .lock()
+                        .unwrap_or_else(PoisonError::into_inner)
+                        .forget(serial, &job.path);
+                    eprintln!(
+                        "rusterpret: the library functions the analysis process sent for {} did not fit those the server holds; it is asked once more for all of them.",
+                        job.path
+                    );
+                    whole = true;
+                    if verdict.early {
+                        let left = deadline.saturating_duration_since(Instant::now());
+                        match worker.settle(left) {
+                            Ok(closing) if !closing.retire => continue,
+                            _ => {
+                                let end = worker.end();
+                                self.lose();
+                                return failed(format!(
+                                    "rusterpret: the analysis process ended after its last answer ({end}). A new analysis process serves the next request."
+                                ));
+                            }
+                        }
+                    }
+                    continue;
+                }
+                Err(Mixed) => {
+                    self.holdings
+                        .lock()
+                        .unwrap_or_else(PoisonError::into_inner)
+                        .forget(serial, &job.path);
+                    worker.end();
+                    self.lose();
+                    return failed(format!(
+                        "rusterpret: internal interpreter error: the library functions the analysis process sent for {} did not fit those the server holds, also when it was asked for all of them. A new analysis process serves the next request.",
+                        job.path
+                    ));
+                }
+                Ok(outcome) => outcome,
+            };
+            break Ok((
+                verdict.retire,
+                verdict.early,
+                outcome,
+                verdict.sources,
+                verdict.notices,
+            ));
+        };
+        match answer {
+            Ok((true, _, outcome, sources, notices)) => {
+                self.holdings
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .seeds
+                    .remove(&serial);
                 worker.end();
                 self.lose();
-                let outcome = self.received(&job.path, serial, held, verdict.outcome);
-                (outcome, verdict.sources, verdict.notices)
+                (outcome, sources, notices)
             }
-            Ok(verdict) => {
-                worker.closing = verdict.early;
+            Ok((false, early, outcome, sources, notices)) => {
+                worker.closing = early;
                 self.give(worker);
-                let outcome = self.received(&job.path, serial, held, verdict.outcome);
-                (outcome, verdict.sources, verdict.notices)
+                (outcome, sources, notices)
             }
             Err(error) => {
+                self.holdings
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .seeds
+                    .remove(&serial);
                 let end = worker.end();
                 self.lose();
                 failed(if error.kind() == io::ErrorKind::TimedOut {
@@ -12728,48 +12895,97 @@ impl Workers {
         &self,
         path: &str,
         worker: u64,
-        held: Arc<[Function]>,
+        held: Holding,
+        seed: Option<(Seal, Arc<[Function]>)>,
         outcome: Outcome,
-    ) -> Outcome {
+    ) -> Result<Outcome, Mixed> {
         let Outcome::Ready(mut program) = outcome else {
-            return outcome;
+            return Ok(outcome);
         };
-        let (from, stocked) = (program.from as usize, program.stocked as usize);
-        let fitting = (from == 0 || from == held.len())
-            && (stocked >= from && stocked > 0 || stocked == 0 && from == 0)
-            && stocked.saturating_sub(from) <= program.functions.len();
-        if !fitting {
-            return Outcome::Rejected(
-                Trouble::Compiler,
-                format!(
-                    "rusterpret: internal interpreter error: the analysis process sent library functions after the first {from} of {stocked}, and the server holds {} of them. A new analysis process serves the next request.",
-                    held.len()
-                ),
-            );
+        let (from, stocked, claim) = (
+            program.from as usize,
+            program.stocked as usize,
+            program.seal,
+        );
+        let reach = stocked.saturating_sub(from);
+        if stocked < from || reach > program.functions.len() {
+            return Err(Mixed);
         }
-        let keep = |functions: Arc<[Function]>| {
-            self.holdings
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner)
-                .keep(path, worker, functions);
-        };
-        let shared = match (from, stocked) {
-            (0, 0) => Arc::default(),
-            (0, _) => {
+        let mut holdings = self.holdings.lock().unwrap_or_else(PoisonError::into_inner);
+        let total = held.base.length as usize + held.functions.len();
+        let (shared, base, more) = match from {
+            0 if stocked == 0 => (Arc::default(), Seal::default(), Arc::default()),
+            0 if claim.length == 0 => {
                 let own = program.functions.split_off(stocked);
-                let kept: Arc<[Function]> = std::mem::replace(&mut program.functions, own).into();
-                keep(Arc::clone(&kept));
-                kept
+                let kept: Arc<[Function]> =
+                    Arc::from(std::mem::replace(&mut program.functions, own));
+                (Arc::clone(&kept), Seal::default(), kept)
             }
-            _ if stocked > from => {
-                let added = &program.functions[..stocked - from];
-                keep(held.iter().chain(added).cloned().collect());
-                held
+            0 => {
+                let length = claim.length as usize;
+                if length > stocked || Seal::of(&program.functions[..length]) != claim {
+                    return Err(Mixed);
+                }
+                let own = program.functions.split_off(length);
+                let sent = std::mem::replace(&mut program.functions, own);
+                let shared = match holdings.seeds.get(&worker) {
+                    Some((seal, functions)) if *seal == claim => Arc::clone(functions),
+                    _ => {
+                        let functions: Arc<[Function]> = Arc::from(sent);
+                        holdings
+                            .seeds
+                            .insert(worker, (claim, Arc::clone(&functions)));
+                        while holdings.seeds.len() > Workers::LIMIT {
+                            let oldest = holdings
+                                .seeds
+                                .keys()
+                                .copied()
+                                .filter(|other| *other != worker)
+                                .min();
+                            match oldest {
+                                Some(oldest) => holdings.seeds.remove(&oldest),
+                                None => break,
+                            };
+                        }
+                        functions
+                    }
+                };
+                let more = Arc::from(&program.functions[..stocked - length]);
+                (shared, claim, more)
             }
-            _ => held,
+            _ if from == total && held.base == claim && held.base.length == 0 => {
+                let added = &program.functions[..reach];
+                let kept: Arc<[Function]> = held.functions.iter().chain(added).cloned().collect();
+                holdings.keep(path, worker, Seal::default(), kept);
+                drop(holdings);
+                program.shared = Shared(held.functions);
+                return Ok(Outcome::Ready(program));
+            }
+            _ => {
+                let Some((seal, functions)) =
+                    seed.filter(|(seal, _)| *seal == claim && claim.length > 0)
+                else {
+                    return Err(Mixed);
+                };
+                let prefix: &[Function] = match from == total && held.base == claim {
+                    true => &held.functions,
+                    false if from == seal.length as usize => &[],
+                    false => return Err(Mixed),
+                };
+                let mut more = prefix.to_vec();
+                more.extend_from_slice(&program.functions[..reach]);
+                let mut whole = prefix.to_vec();
+                whole.append(&mut program.functions);
+                program.functions = whole;
+                (functions, seal, Arc::from(more))
+            }
         };
+        if stocked > 0 {
+            holdings.keep(path, worker, base, more);
+        }
+        drop(holdings);
         program.shared = Shared(shared);
-        Outcome::Ready(program)
+        Ok(Outcome::Ready(program))
     }
 }
 
@@ -13009,6 +13225,7 @@ impl Workshop {
             },
             locals: built.locals.clone(),
             environment: built.environment.clone(),
+            base: Seal::default(),
         }
     }
 
