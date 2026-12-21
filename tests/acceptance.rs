@@ -28785,12 +28785,18 @@ impl Mistaken {
 }
 
 #[test]
-fn behind_the_interface_a_local_library_or_member_that_takes_in_a_named_pipe_is_refused() {
+fn a_local_library_or_member_that_takes_in_a_named_pipe_is_refused_and_one_beside_it_is_not() {
     if !Ground::stands("the test", &[Ground::PIPE]) {
         return;
     }
-    for (member, included) in [(false, false), (false, true), (true, true)] {
-        let project = Mistaken::project(&format!("special-local-{member}-{included}"));
+    for (member, included, interface) in [
+        (false, false, true),
+        (false, true, true),
+        (true, true, true),
+        (false, true, false),
+        (true, true, false),
+    ] {
+        let project = Mistaken::project(&format!("special-local-{member}-{included}-{interface}"));
         if member {
             let manifest = project.site.join("Cargo.toml");
             let declared = fs::read_to_string(&manifest).expect("the manifest");
@@ -28815,8 +28821,12 @@ fn behind_the_interface_a_local_library_or_member_that_takes_in_a_named_pipe_is_
             )
             .expect("the include");
         }
-        let live = project.serve(&["--api", "--cargo-limit", "60"], &Project::TOKEN);
-        let case = format!("member {member}, included {included}");
+        let options: &[&str] = match interface {
+            true => &["--api", "--cargo-limit", "60"],
+            false => &["--cargo-limit", "60"],
+        };
+        let live = project.serve(options, &Project::TOKEN);
+        let case = format!("member {member}, included {included}, interface {interface}");
         for round in 0..2 {
             let began = Instant::now();
             let reply = live.get("/?x=9");
@@ -29033,6 +29043,13 @@ impl Recompiled {
             format!("{original}{}", Self::ADDED.replace("VALUE", "1")),
         )
         .expect("the functions");
+        let inner = vendor.join(Self::INNER).join("src/lib.rs");
+        let original = fs::read_to_string(&inner).expect("the source of the inner crate");
+        fs::write(
+            &inner,
+            format!("{original}\npub const DESCRIBED: &str = env!(\"CARGO_PKG_DESCRIPTION\");\n"),
+        )
+        .expect("the constant");
         for name in [Mistaken::FAULTY, Self::INNER] {
             Self::described(&vendor.join(name), 1);
         }

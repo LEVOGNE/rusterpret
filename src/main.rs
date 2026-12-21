@@ -11683,6 +11683,15 @@ impl Workbench {
                 seen,
                 false,
             )),
+            Craft::DIAGNOSED if seen.iter().any(|seen| seen.special) => Err(Unbuilt::new(
+                Trouble::Unsupported,
+                format!(
+                    "rusterpret: the local library {} takes in a file that is a named pipe, a socket or a device and no file. The compiler would wait at it for as long as nothing is written to it, so the page is not prepared. Take in an ordinary file instead.\n\n{report}",
+                    local.path
+                ),
+                seen,
+                false,
+            )),
             Craft::DIAGNOSED => Err(Unbuilt::new(
                 Trouble::Diagnostic,
                 format!(
