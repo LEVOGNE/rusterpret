@@ -10,6 +10,82 @@ Messwerte gehören in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.28 (2026-12-21)
+
+0.1.28 ist die Stabilisierung nach der Version von Geschwindigkeit und Speicher. Sie korrigiert einen alten Fehler, durch den eine Seite mit dem alten Code eines Crates antwortete, schließt, was die Prüfung von 0.1.26 fand, und gibt den Tests Schalter nach Art anstelle einer Liste von Namen, die der Lauf auf dem Mac von Hand führte. Eine Seite, die mit 0.1.27 antwortete, antwortet genauso.
+
+### Korrektheit: Ein neu kompiliertes Crate war nicht das Crate, mit dem die Seite antwortete, in Versionen wie veröffentlicht
+
+Von 0.1.15, der ersten Version mit Crates, bis 0.1.27. Ein Analyseprozess behält die übersetzten Funktionen von Crates zwischen den Vorbereitungen einer Seite, unter dem Symbolnamen jeder Funktion. Dieser Name trägt den Namen des Crates und das, was cargo aus seinem Paket, seiner Quelle, seinen Features und seinem Profil macht, und nichts von seinem Inhalt. Wenn cargo ein Crate unter demselben Paket, denselben Features und demselben Profil neu kompilierte, antwortete die Seite weiter mit den vorher übersetzten Funktionen, bis der Server neu startete, und nichts sagte es: eine Funktion mit geändertem Rumpf, eine generische Funktion, die in der Seite instanziiert wird, eine `#[inline]`-Funktion, ein mit `env!` gelesener Wert und ein Crate hinter einem anderen Crate, das von ihm abhängt.
+
+Gezeigt mit 0.1.15, 0.1.16, 0.1.17 und 0.1.27, gebaut aus ihren Commits, jede Antwort verglichen mit `cargo run` desselben Projekts, mit und ohne die Schnittstelle gleichermaßen (`research/2026-12-21-0.1.28/recompiled/`):
+
+- **Alter Code:** ein Crate aus einer Verzeichnisquelle, an Ort und Stelle geändert und von cargo neu kompiliert. cargo kompiliert ein solches Crate nur neu, wenn sich etwas geändert hat, das es verfolgt, etwa eine Variable, die das Crate mit `env!` liest (die `description` seines Manifests); eine Änderung allein des Quelltexts bemerkt cargo weder nativ noch hier.
+- **Neuer Code, nicht betroffen:** eine andere Version eines Crates über `Cargo.toml` und `Cargo.lock`; ein eingeschaltetes Feature eines Crates; `overflow-checks` und `debug-assertions` des Profils ausgeschaltet. Für `opt-level` zeigte die Seite in keiner Richtung einen Unterschied.
+- **Nicht erreichbar:** Eine git-Abhängigkeit, `[patch]` und `paths` werden mit 501 abgelehnt, bevor etwas vorbereitet wird.
+- **Eine lokale Bibliothek** war seit 0.1.17, mit der sie kam, richtig: Ihre Funktionen werden zwischen Vorbereitungen nicht behalten.
+
+Jetzt merkt sich ein Analyseprozess für jedes Crate den Hash, den der Compiler seinem Inhalt gibt, und wenn ein Crate, das er kennt, einen anderen Hash hat, verwirft er, was er für diese Seite behalten hat, und übersetzt neu, wie er es schon an der Grenze seiner Größe tat. Der Grundstock trägt die Hashes der Crates der Standardbibliothek auf dieselbe Weise.
+
+### Was die Prüfung von 0.1.26 fand, geschlossen
+
+- **Eine benannte Pipe, ein Socket oder ein Gerät, das eine Seite einbindet, wird sofort mit 501 abgelehnt,** mit dem Namen der Datei, wo die Vorbereitung bis zu ihrem Limit wartete und jede andere Seite mit aufhielt. Das gilt für `include_str!` und `include_bytes!`, für eine Moduldatei und für eine Moduldatei, die ein Link auf eine solche Datei ist, in einer Seite, in einer lokalen Bibliothek und in einem Mitglied des Workspace, mit und ohne die Schnittstelle, und für ein Crate hinter der Schnittstelle. Der Typ wird am geöffneten Handle gelesen, sodass auch eine Datei abgelehnt wird, die nach der Prüfung ihres Pfads gegen eine Pipe getauscht wurde; eine Datei wird ohne Warten geöffnet (`O_NONBLOCK`), was für eine reguläre Datei nichts ändert, weil ein Lesen aus ihr nie auf einen Schreiber wartet. Lässt sich eine Datei nicht öffnen, kommt ihr Typ aus ihren Metadaten. Eine Pipe, die nur neben den Quellen liegt, ändert nichts, ein Ordner an der Stelle einer Datei behält die Diagnose des Compilers, und eine reguläre Datei, die nicht gelesen werden kann, behält ebenfalls ihre Diagnose.
+- **Ein Crate mit `#![feature(…)]`** wird als das Crate genannt, das nach einem instabilen Feature des Compilers fragt, wo die Meldung von einem Manifest und einem instabilen Feature von cargo sprach.
+- **Die Warnungen einer Seite, die einmal mehr nach allem gefragt wurde,** werden einmal ausgegeben.
+
+### Die Tests: Schalter nach Art
+
+Der Lauf auf dem Mac hatte 90 Tests über eine Liste von Namen ausgelassen, einige wegen der Plattform und viele nach der Wahl dessen, der ihn startete. Die Tests, die mehr als gewöhnliche Seiten, HTTP und MCP brauchen, tragen jetzt ihre Arten, 17 Arten über 73 Tests, und `RUSTERPRET_TEST_SKIP` schaltet Arten ab. Nur die Tests lesen diese Variable, nie das Programm. Ein Test, der abgeschaltet ist oder dessen Grundlage fehlt, schreibt eine Zeile mit seiner Art; `testctl.py` meldet diese als übersprungen, nach Art und insgesamt, übernimmt kein früheres Ergebnis in einen Lauf mit anderen Schaltern und startet nichts, wenn die Variable eine Art nennt, die es nicht gibt.
+
+`measure.py` legt eine Marke seiner Messung in den Ordner, den `RUSTERPRET_MEASURE_MARKS` nennt, und wartet, solange die Marke einer anderen Messung einen Prozess nennt, der noch läuft; erbeten von einem anderen Projekt, das auf derselben Maschine misst.
+
+### Der Preis, und was offen bleibt
+
+- **Eine Seite wird nach einem neu kompilierten Crate neu übersetzt,** mit dem Grundstock, einmal: 93 bis 120 ms für die Vorbereitung der Seite nach der Änderung, wo 0.1.27 18 bis 23 ms mit dem alten Code brauchte, je fünf Starts, und bei beiden kommt die Zeit hinzu, die cargo für das Crate braucht..
+- **Ohne die Schnittstelle kompiliert cargo selbst ein Crate,** und ein Crate, das eine benannte Pipe einbindet, wartet dort, wie nativ, bis `--cargo-limit` und wird mit 503 beantwortet.
+- **Vier Clients auf vier Seiten halten mehr Speicher in ihren Analyseprozessen als mit 0.1.26, und nicht nur früher:** über je 100,000 Vorbereitungen, im Wechsel, 348.2 bis 359.2 MiB anonymen Speicher im Median der letzten 50,000, wo 0.1.26 287.9 bis 301.4 MiB hält, 19 bis 21 Prozent mehr. In zwei oder drei der vier Analyseprozesse von 0.1.27 behält der Allokator von glibc eine vierte Arena für Threads, die kein Prozess von 0.1.26 hat. 0.1.27 sagte, dass die Ursache nicht gefunden wurde, und nannte die 15 Prozent nach 20,000 Vorbereitungen; das Plateau ist höher. Ein Limit von zwei Arenen für den Analyseprozess (`MALLOC_ARENA_MAX=2`) wurde im Wechsel gegen den Kandidaten gemessen: 182.1 und 194.1 MiB, wo der Kandidat 320.5 und 295.7 MiB hielt und 0.1.26 308.4 und 264.9 MiB, über je 50,000 Vorbereitungen, und die Anfrage nach einem Speichern ohne Pause im Median 0.14 bis 0.20 ms langsamer, in jeder Runde; es wird nicht übernommen (`research/2026-12-21-0.1.28/arena/`). Ohne die Schnittstelle hat ein Analyseprozess die Umgebung des Servers, sodass ein Betreiber, der den Server mit `MALLOC_ARENA_MAX=2` startet, dort dieses Limit bekommt; hinter der Schnittstelle startet der Analyseprozess mit einer geleerten Umgebung und bekommt es nicht.
+- Ein Link, der ins Leere führt, wird hinter der Schnittstelle mit der Diagnose des Compilers beantwortet (500), und kein Test fragt danach.
+
+### In 0.1.28 noch nicht unterstützt
+
+- Was 0.1.27 aufführt.
+
+### Tests
+
+- Die Suite hat 411 Tests, wo 0.1.27 402 hatte: 404 laufen in `quick`, und sieben werden dort wie bisher ignoriert. Neu: ein neu kompiliertes Crate, verglichen mit `cargo run` ohne die Schnittstelle, mit ihr und mit einem Mitglied des Workspace, das mit 0.1.27 mit dem alten Code antwortet; eine Seite, ein Modul, ein Link auf ein Modul, eine lokale Bibliothek und ein Mitglied, die eine benannte Pipe, einen Socket, `/dev/full`, `/dev/zero` oder eine Pipe ohne Leserecht einbinden, mit und ohne die Schnittstelle, jeweils innerhalb von 5 Sekunden; eine Datei, die nach der Prüfung ihres Pfads gegen eine Pipe getauscht wird; ein Crate hinter der Schnittstelle, das eine Pipe einbindet, und eines, das sie nur neben sich hat; der Name eines Crates mit `#![feature]`; die Warnungen einer Seite, die einmal mehr gefragt wurde; und der Wächter der Schalter nach Art.
+- Mutationen: Ohne das Zurücksetzen des Vorrats wird der Test eines neu kompilierten Crates rot; ohne die Prüfung des Typs am Handle wird der Tausch-Test rot; ohne die Prüfung der Arten in `testctl.py` wird der Wächtertest rot. Die Mutationen des Prüfers am blockierenden Öffnen, an `told` und an `#![feature]` sind ebenfalls rot; eine des Prüfers, ein Link, der als Spezialdatei gezählt wird, bleibt grün, weil kein Test nach einem Link fragt, der hinter der Schnittstelle ins Leere führt.
+
+### Gemessen
+
+Jede Phase von `measure.py` lief gegen 0.1.27, wie von crates.io installiert, auf dem Programm von `d3e909d`, auf einem AMD Ryzen 9 3950X, und jede Wartezeit auf eine ruhige Maschine erreichte ihre Schwelle. Die Tabellen stehen in [`BENCHMARKS.md`](BENCHMARKS.md).
+
+- **Die Anfrage nach einer Änderung ist so schnell wie mit 0.1.27:** im Median 6.110 bis 6.256 ms für 7 Zeilen neben 6.109 bis 6.205 ms, 35.573 bis 35.818 ms für 196 Zeilen neben 35.719 bis 35.914 ms, je drei Läufe; für ein Modul mit 101 Zeilen 0.1 bis 0.2 ms höher.
+- **Eine Seite nach einem neu kompilierten Crate** wird in 93 bis 120 ms vorbereitet, wo 0.1.27 18 bis 23 ms brauchte und mit dem alten Code antwortete.
+- **Der Speicher von vier Clients auf vier Seiten über 100,000 Vorbereitungen,** im Wechsel für 0.1.26 und 0.1.27 gemessen, ist mit 0.1.27 19 bis 21 Prozent höher; 0.1.28 hält etwa so viel wie 0.1.27.
+- **Ein Limit von zwei Arenen** würde etwa 40 Prozent weniger halten und machte die Anfrage nach einem Speichern im Median 0.1 bis 0.2 ms langsamer; es wurde weggelassen.
+- **Das Programm ist 22,280 Bytes größer:** 2,674,800 Bytes neben 2,652,520 für 0.1.27, wie installiert.
+
+### Was die Prüfung in den Kandidaten von 0.1.28 fand
+
+Ein Agent des Teams, der den Code nicht geschrieben hat, prüfte `8cb73fa` und dessen Delta `d3e909d` (Zweig `review-0.1.28`, dort `research/2026-12-21-0.1.28-review/`):
+
+- **F4, eine Moduldatei, die eine benannte Pipe oder ein Gerät ist, wartete ohne die Schnittstelle** bis zum Limit, 503 nach 8 und 11.7 Sekunden, mit `#[path = "pipe"] mod inner;`, `mod link;` mit einem Link auf eine Pipe und einem Link auf `/dev/full`, den der Compiler ohne Ende las. Der Lader gab dem Compiler für eine solche Datei einen Fehler, und der Parser des Compilers las die Datei dann selbst mit `std::fs::read`, um seine Diagnose zu formulieren. So seit 0.1.27 und nicht neu; hinter der Schnittstelle gab der Lader schon einen Text mit `compile_error!`. Geschlossen in `d3e909d`: Der Lader gibt diesen Text auch ohne die Schnittstelle.
+- **Eine Datei, die sich nicht öffnen ließ, wurde nach ihrer Fehlernummer beurteilt.** Unter Linux scheitert ein Socket mit `ENXIO`, was bekannt war; unter macOS mit `EOPNOTSUPP` (102), und ein Socket an der Stelle eines Moduls antwortete dort mit 500, gefunden vom Lauf auf dem Mac. Ein Gerät oder eine Pipe ohne Leserecht antwortete unter Linux mit 500. Geschlossen in `d3e909d`: Der Typ kommt aus den Metadaten desselben Pfads.
+- Im Code gelesen und belassen: Der Wettlauf zwischen einem gescheiterten Öffnen und dem Lesen der Metadaten, in dem eine andere Datei den Platz einnehmen könnte, kann nur den Wortlaut der Ablehnung ändern.
+
+### Überprüfung von 0.1.28
+
+`testctl.py full` lief auf `3f7c208` durch, auf einer isolierten Kopie; dessen Programm ist das von `d3e909d` mit der Nummer 0.1.28. Ausgeführt: Format und Lint des Programms, des Fuzz-Pakets und des Gasts, die 404 Tests mit 7 ignorierten, die Seite des Playgrounds, der Referenzclient mit dem TypeScript SDK 1.32.2 über beide Transporte, die Tests mit der Standardbibliothek von `aarch64-apple-darwin`, von denen wie bisher zwei ausgelassen werden, der tiefe Zufallslauf mit dem Seed 1797861943 über 20,000 Runden, 181 s Fuzzing für jedes der vier Ziele, in jedem im Budget nichts gefunden, der Kaltstart und das Paket. Aus einem früheren Lauf übernommen: nichts. Übersprungen: zwei Teile zweier Tests der Art `case-folding` in den Tests und in denen mit der Standardbibliothek von macOS, weil das Dateisystem dieser Maschine Groß- und Kleinschreibung unterscheidet; und Miri und Loom, die nichts zu prüfen haben. Unvollständig: nichts. `quick` lief auf `ad49497` und auf `d3e909d` durch. Die Befehle der README wurden für diese Version nicht erneut ausgeführt.
+
+Ein Agent des Teams, der den Code nicht geschrieben hat, prüfte `8cb73fa` und das Delta `d3e909d` (Zweig `review-0.1.28`) und riet, `d3e909d` zu veröffentlichen; seine Befunde stehen oben. Er ließ die Suite auf `d3e909d` mit 404 bestandenen und 7 ignorierten laufen, zeigte den alten Code von 0.1.27 in 12 von 12 Fällen eines neu kompilierten Crates und den Kandidaten richtig mit und ohne die Schnittstelle, und machte die Mutationen rot, die er verlangte: das Zurücksetzen des Vorrats entfernt, ein blockierendes Öffnen, die Prüfung des Typs, `told` und die Meldung zu `#![feature]`. Eine Mutation bleibt grün: ein Link, der als Spezialdatei gezählt wird, weil kein Test nach einem Link fragt, der hinter der Schnittstelle ins Leere führt; ein solcher Link wird dort mit 500 beantwortet. Seine Mutation, die die Hashes der Crates aus dem Grundstock weglässt, ist äquivalent. Offen laut seinem Bericht: Der Wettlauf zwischen Öffnen und stat ist nur im Code gelesen; der Name einer abgelehnten Datei wird einmal als `pipe` und einmal als `sub/../pipe` geschrieben.
+
+Auf einem Mac mit Apple M5 Max (macOS 27.3) ließ der Agent „Rusterpret Debugger“ den Kandidaten zweimal laufen (`research/2026-12-21-0.1.28/mac-8cb73fa/`, `mac-d3e909d/`), zum ersten Mal ohne eine von Hand geführte Liste ausgelassener Tests und ohne `RUSTERPRET_TEST_SKIP`. Auf `8cb73fa`: Ein neu kompiliertes Crate antwortete wie cargo auf beiden Wegen und im Workspace, 340 von 410 aufgeführten bestanden vollständig, 7 von 8 Tests mit einer benannten Pipe, die sein Starter zuvor ausgelassen hatte, bestanden, und einer schlug fehl: Ein Socket an der Stelle eines Moduls antwortete mit 500, was `d3e909d` korrigiert. Auf `d3e909d`: Dieser Socket antwortete mit 501 in 3.76 ms ohne und in 3.72 ms mit der Schnittstelle, und mit 200 und dem neuen Wert, nachdem das Modul zurückkam, im selben Server; von 411 aufgeführten bestanden 313 vollständig, 2 mit einem ausgelassenen Teil zu `/proc`, keiner schlug fehl, 28 ignoriert, 68 von seiner Auswahl mit einem Grund ungeprüft gelassen, darunter der Test von Modulen, die Pipes, Sockets oder Geräte sind; alle 815 Listener blieben innerhalb des dieser Maschine zugewiesenen Bereichs. Eine Moduldatei, die eine benannte Pipe ist, ohne die Schnittstelle, wurde auf einem Mac nicht versucht.
+
+### Fehler in 0.1.28 und was sie gelehrt haben
+
+- **Eine Vermutung über Speicher, als Befund aufgeschrieben.** Nach einem Lauf von 20,000 Vorbereitungen sagte die Arbeit an 0.1.28, dass 0.1.27 dasselbe Plateau früher erreicht. 100,000 Vorbereitungen im Wechsel zeigen ein höheres Plateau, mit einer vierten Arena des Allokators. Die Regel: Eine Aussage darüber, wo Speicher endet, braucht einen Lauf, der lang genug ist, dass beide Versionen stillstehen, im Wechsel.
+- **Die Fehlernummer einer Plattform als Prüfung für eine Art von Datei.** `ENXIO` ist, was Linux für einen Socket gibt; Darwin gibt eine andere Nummer. Die Regel: Die Art einer Datei wird aus der Datei gelesen, nicht aus der Weise, wie eine Operation an ihr scheiterte.
+
 ## 0.1.27 (2026-12-21)
 
 0.1.27 ist die Version von Geschwindigkeit und Speicher auf der Roadmap. Jede Änderung darin wurde im Wechsel mit der Version davor gemessen, bevor sie übernommen wurde, und zwei Varianten, die die Messung nicht trug, wurden weggelassen. Drei Änderungen sind darin: Ein Analyseprozess antwortet, bevor der Compiler seine Sitzung abbaut, der Server behält die Bibliotheksfunktionen des Grundstocks einmal je Analyseprozess statt einmal je Seite, und das Warten auf den Abbau der letzten Analyse ist begrenzt. Mit ihnen kommt die Korrektur einer alten Schwäche: Eine Konfiguration von cargo konnte Einstellungen von Rusterpret an die Prozesse weitergeben, die es startet. Eine Seite antwortet wie mit 0.1.26, und die Ausgabe des Servers behält ihren Text und ihre Reihenfolge.

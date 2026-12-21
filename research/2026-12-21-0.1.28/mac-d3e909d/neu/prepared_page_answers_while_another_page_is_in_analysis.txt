@@ -1,0 +1,11 @@
+
+running 1 test
+test prepared_page_answers_while_another_page_is_in_analysis ... ok
+
+successes:
+
+successes:
+    prepared_page_answers_while_another_page_is_in_analysis
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 411 filtered out; finished in 0.17s
+

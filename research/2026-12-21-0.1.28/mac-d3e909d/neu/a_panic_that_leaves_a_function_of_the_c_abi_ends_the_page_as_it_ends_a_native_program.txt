@@ -1,0 +1,11 @@
+
+running 1 test
+test a_panic_that_leaves_a_function_of_the_c_abi_ends_the_page_as_it_ends_a_native_program ... ok
+
+successes:
+
+successes:
+    a_panic_that_leaves_a_function_of_the_c_abi_ends_the_page_as_it_ends_a_native_program
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 411 filtered out; finished in 0.33s
+

@@ -1,0 +1,3 @@
+export W="$TMPDIR" CARGO_HOME="$TMPDIR/cargo" CARGO_TARGET_DIR="$TMPDIR/testtarget" RUSTERPRET_CACHE="$TMPDIR/cache" RUSTUP_TOOLCHAIN=nightly-2026-11-14 PATH="$HOME/.rustup/toolchains/nightly-2026-11-14-aarch64-apple-darwin/bin:$PATH"
+export TMPDIR="$W/tmp"
+unset CARGO_BUILD_TARGET RUSTERPRET_TEST_SKIP RUSTERPRET_TEST_SKIPS

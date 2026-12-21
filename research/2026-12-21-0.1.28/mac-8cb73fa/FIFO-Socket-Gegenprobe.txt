@@ -1,0 +1,3 @@
+mkfifo exit=0, S_ISFIFO=True
+AF_UNIX S_ISSOCK=True
+open(O_RDONLY|O_NONBLOCK) errno=102 Operation not supported on socket

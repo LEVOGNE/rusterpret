@@ -1,0 +1,21 @@
+
+running 1 test
+test api_runs_reads_and_writes_what_a_browser_and_an_editor_do ... ok
+
+successes:
+
+---- api_runs_reads_and_writes_what_a_browser_and_an_editor_do stdout ----
+
+thread 'api_runs_reads_and_writes_what_a_browser_and_an_editor_do' (10780567) panicked at tests/programs/doubled.rs:2:5:
+attempt to multiply with overflow
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'api_runs_reads_and_writes_what_a_browser_and_an_editor_do' (10780567) panicked at tests/programs/doubled.rs:2:5:
+attempt to multiply with overflow
+
+
+successes:
+    api_runs_reads_and_writes_what_a_browser_and_an_editor_do
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 410 filtered out; finished in 1.09s
+

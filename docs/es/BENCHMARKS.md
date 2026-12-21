@@ -43,6 +43,146 @@ turnos contra un programa más antiguo, fija el estado de la caché de páginas 
 cuenta lo que usan los demás procesos y hace las demás mediciones de una sección. `CONTRIBUTING.md`
 describe sus fases.
 
+## 0.1.28
+
+Medido el 2026-12-21 en la máquina Linux descrita en la 0.0.3, con la misma toolchain que la 0.1.27.
+Lo que cambió en el camino de una petición: un proceso de análisis anota el hash de cada crate y
+traduce de nuevo una página cuando un crate se compiló de nuevo, y el cargador lee el tipo de un
+archivo en su descriptor y, cuando el archivo no se abre, en sus metadatos. Cada fase de `measure.py`
+corrió, contra la 0.1.27 tal como se instala desde crates.io, de 15:47 a 17:25; `install` no corrió,
+porque no cambiaron ni el instalador ni la toolchain. Las mediciones de la memoria a lo largo de
+100,000 preparaciones y de la variante de dos arenas siguen a las tablas.
+
+| Entorno | Valor |
+| --- | --- |
+| Máquina | AMD Ryzen 9 3950X, 16 núcleos, 32 hilos, 60 GiB de memoria |
+| Disco de las carpetas medidas | WDC WD30EFRX, un disco duro de 3 TB que gira, con ext4 (`noatime`) |
+| Sistema | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, en marcha desde el reinicio del 2026-12-10 a las 05:31 |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Compilación | perfil `release` con los valores por defecto de cargo, binario de 2,674,800 bytes, la compilación del commit `3f7c208`, cuyo programa es el de `d3e909d` con el número 0.1.28 |
+| Comparado con | `rusterpret` 0.1.27 tal como se instala desde crates.io, 2,652,520 bytes |
+| Límites | 100,000,000 de pasos, 1,000 llamadas anidadas, una pila de 4 MiB y un heap de 64 MiB por petición |
+| Carga | las 34 esperas a una carga por debajo de 0.9 la alcanzaron, la más larga tras 115 s; otros procesos usaron 0.03 a 0.20 procesadores durante una ejecución |
+| Reloj del procesador | regulador `schedutil` con `acpi-cpufreq`: el procesador baja su frecuencia de reloj cuando no tiene nada que hacer |
+
+Las fases corrieron sobre un árbol de trabajo propio en el que no se editó nada, y mientras corrían
+el desarrollador no compiló ni probó nada. La salida en bruto y el informe están en
+`research/2026-12-21-0.1.28/measurement/`.
+
+### Peticiones en la 0.1.28
+
+Tres ejecuciones del benchmark por programa por turnos, con la biblioteca quitada de la caché de
+páginas antes de cada ejecución. La mediana y el p95 más bajos y más altos de las tres ejecuciones,
+milisegundos.
+
+| Medición | Muestras | 0.1.27 mediana | 0.1.27 p95 | 0.1.28 mediana | 0.1.28 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| arranque del proceso hasta que el puerto está abierto | 20 | 6.967 a 7.429 | 7.990 a 8.927 | 6.956 a 7.319 | 7.965 a 9.970 |
+| primera petición de un proceso nuevo | 20 | 35.257 a 35.670 | 49.913 a 51.976 | 35.445 a 37.257 | 47.426 a 51.407 |
+| petición sobre una versión reutilizada, 7 líneas | 5,000 | 0.172 a 0.181 | 0.228 a 0.239 | 0.157 a 0.205 | 0.189 a 0.229 |
+| petición después de una edición, 7 líneas | 300 | 6.109 a 6.205 | 7.167 a 9.090 | 6.110 a 6.256 | 6.903 a 8.486 |
+| petición después de una edición, 59 líneas | 300 | 7.866 a 8.019 | 8.834 a 10.654 | 7.917 a 8.020 | 10.707 a 10.897 |
+| petición después de una edición, error de tipos | 300 | 10.397 a 10.583 | 11.804 a 15.274 | 10.440 a 10.544 | 11.425 a 14.598 |
+| petición después de una edición, 196 líneas | 300 | 35.719 a 35.914 | 46.193 a 48.754 | 35.573 a 35.818 | 45.520 a 48.097 |
+| petición después de una edición de un módulo, 101 líneas | 300 | 24.509 a 24.773 | 29.116 a 33.654 | 24.687 a 24.871 | 32.534 a 33.756 |
+| petición fib(27) interpretada | 30 | 30.909 a 31.215 | 32.128 a 32.516 | 30.979 a 31.710 | 32.614 a 32.695 |
+| petición detenida por el límite de pasos | 10 | 468.167 a 477.335 | 475.801 a 517.916 | 477.806 a 484.861 | 490.605 a 493.063 |
+| formulario que guarda un expediente (`sync_all`) | 300 | 67.064 a 67.088 | 78.125 a 78.167 | 67.050 a 67.079 | 78.030 a 78.300 |
+| formulario para un expediente que ya está guardado | 300 | 0.393 a 0.431 | 0.492 a 0.756 | 0.399 a 0.435 | 0.730 a 0.762 |
+
+- **La petición después de una edición es tan rápida como con la 0.1.27:** los rangos de las
+  medianas se solapan en cada fila de una edición; para el módulo de 101 líneas la mediana es 0.1 a 0.2 ms más alta
+  (24.687 a 24.871 junto a 24.509 a 24.773 ms), y para 59 líneas el p95 es más alto (10.707 a 10.897
+  junto a 8.834 a 10.654 ms). La petición detenida por el límite de pasos tardó 477.8 a 484.9 ms en
+  la mediana junto a 468.2 a 477.3 ms; nada de esta versión toca el intérprete.
+- En cada ejecución de ambos programas una primera petición de un proceso nuevo tardó alrededor de
+  un segundo, como en las versiones anteriores (el valor más alto, 1,023 a 1,087 ms con la 0.1.28).
+- El primer arranque con una carpeta de caché vacía tardó 14.06 a 14.95 s con la 0.1.28 y 14.74 a
+  14.98 s con la 0.1.27, tres arranques cada una por turnos, con una carga de 1.0 a 1.8; 104,914,179
+  bytes en la carpeta de caché con ambas. Una compilación release desde una carpeta de destino
+  limpia tardó 14.74 s con una carga de 1.0.
+
+### Resistencia, muchas páginas y la ejecución larga en la 0.1.28
+
+- **`endurance`, tres ejecuciones:** una preparación de 196 líneas tarda 35.3 a 35.6 ms en la
+  mediana con un cliente y 35.5 a 35.8 ms con cuatro clientes sobre cuatro páginas en una máquina en
+  reposo, y 97.9 a 101.0 ms mientras cada procesador está ocupado.
+- **24 páginas, cada una pedida una vez y editada dos veces, con la interfaz:** el servidor retiene
+  al final 43.4 MiB de memoria anónima, como la 0.1.27 en la misma ejecución; el proceso de análisis
+  139.3 MiB junto a 134.7 MiB.
+- **La ejecución larga de `measure.py`, cuatro clientes sobre cuatro páginas,** durante 100,000
+  preparaciones con la 0.1.28 y 20,000 con la 0.1.27: tras 20,000 los procesos de análisis juntos
+  retienen 342.9 MiB de memoria anónima donde la 0.1.27 retiene 355.8 MiB; a lo largo de 100,000 la
+  suma se mueve entre 296.5 y 382.5 MiB, con tres de los cuatro procesos en unos 93 MiB al final.
+- **La misma carga por turnos con la 0.1.26 y la 0.1.27, 100,000 preparaciones cada una, dos
+  rondas** (`research/2026-12-21-0.1.28/long/hundred-thousand.txt`, una página de 196 líneas sobre
+  cuatro páginas, la suma de la memoria anónima de los cuatro procesos de análisis, mediana de las
+  últimas 50,000):
+
+| Ronda | 0.1.26 | 0.1.27 |
+| ---: | ---: | ---: |
+| 1 | 301.4 MiB | 359.2 MiB |
+| 2 | 287.9 MiB | 348.2 MiB |
+
+  La 0.1.27 está un 19 a 21 por ciento más alta y en su punto más alto al final; la meseta es más
+  alta, no solo se alcanza antes. En dos o tres de los cuatro procesos de la 0.1.27 el asignador de
+  memoria de glibc mantiene una cuarta arena de hilos, que ningún proceso de la 0.1.26 tiene en
+  ningún momento. La 0.1.28 no cambia esto.
+
+### La misma llamada por cuatro vías en la 0.1.28
+
+Tres ejecuciones de `interface` solo con la 0.1.28. La petición tras un guardado por la API HTTP
+tarda 6.170 a 6.258 ms en la mediana para 8 líneas y 35.081 a 35.166 ms para 196 líneas; una
+petición sin cambios por MCP sobre la entrada estándar 0.098 a 0.102 ms para 8 líneas. Las tres
+ejecuciones y los tiempos de cada vía están en `research/2026-12-21-0.1.28/measurement/`.
+
+### El playground y un proyecto con un crate en la 0.1.28
+
+- **El playground, tres ejecuciones de 15 sesiones:** un guardado hasta que la vista previa lo
+  muestra tarda 22.8 a 23.0 ms en la mediana, junto a 22.7 a 22.9 ms para la misma página desde
+  `serve`; los dos procesos de una sesión retienen 130.8 MiB tras la primera vista previa.
+- **Un proyecto con un crate, tres ejecuciones:** el primer arranque prepara las dependencias en 393
+  a 422 ms, los arranques posteriores en 108 a 110 ms; la petición tras un cambio de la página tarda
+  6.82 a 7.00 ms en la mediana, tras un cambio de `Cargo.toml` 116.2 a 117.1 ms.
+
+### Un crate compilado de nuevo en la 0.1.28
+
+El proyecto de `research/2026-12-21-0.1.28/recompiled/`, un crate de una fuente de directorio cuya
+descripción y cuerpo cambian, cinco arranques por programa por turnos, la preparación de la página
+tras el cambio tal como la registra el servidor (`research/2026-12-21-0.1.28/reset/prepared.txt`):
+
+| Programa | Primera preparación | Después de que el crate se compilara de nuevo | Funciones de biblioteca traducidas de nuevo |
+| --- | ---: | ---: | ---: |
+| 0.1.27 | 135 a 143 ms | 18 a 23 ms, con el código antiguo | 0 |
+| 0.1.28 | 133 a 141 ms | 93 a 120 ms | 1,006 |
+
+El precio de la corrección son 75 a 100 ms una vez, después de que cargo haya compilado de nuevo un
+crate: el proceso de análisis traduce de nuevo la semilla y la página. El tiempo que tarda el propio
+cargo en el crate se suma, con ambos programas.
+
+### La variante de dos arenas, medida y no adoptada
+
+`MALLOC_ARENA_MAX=2` para el proceso de análisis, fijado por el servidor donde el operador no lo ha
+fijado, medido por turnos contra el candidato `d3e909d` de 13:38 a 14:42
+(`research/2026-12-21-0.1.28/arena/`). Milisegundos, mediana y p95, todas las peticiones de todas
+las rondas juntas:
+
+| Medición | Peticiones | Candidato | Variante |
+| --- | ---: | ---: | ---: |
+| guardado y petición, 8 líneas, sin pausa | 1,800 | 6.066 / 6.983 | 6.266 / 6.989 |
+| guardado y petición, 190 líneas, sin pausa | 1,800 | 10.235 / 10.962 | 10.371 / 11.658 |
+| guardado y petición, 8 líneas, pausa de 0.2 s | 600 | 7.711 / 9.055 | 7.876 / 8.965 |
+| guardado y petición, 190 líneas, pausa de 0.2 s | 600 | 11.710 / 12.549 | 11.751 / 12.800 |
+| 24 páginas guardadas por turnos, mediana de los bloques | 6,000 | 14.896 / 16.541 | 14.964 / 16.901 |
+
+Con la variante cada proceso de análisis mantiene una arena de hilos, y cuatro clientes sobre cuatro
+páginas retienen 182.1 y 194.1 MiB a lo largo de 50,000 preparaciones donde el candidato retiene
+320.5 y 295.7 MiB y la 0.1.26 308.4 y 264.9 MiB. Una página nueva (13.2 a 14.6 junto a 14.0 a 15.3
+ms) y la primera petición tras un arranque (33.0 junto a 34.5 a 35.2 ms) fueron más rápidas con la
+variante, una petición sin cambios igual. La petición tras un guardado sin pausa fue más lenta en la
+mediana en cada una de seis rondas, en 0.1 a 0.2 ms, y ese es el paso que repite un desarrollador;
+la variante se dejó fuera.
+
 ## 0.1.27
 
 Medido el 2026-12-21 en la máquina Linux descrita en la 0.0.3, con la misma toolchain que la

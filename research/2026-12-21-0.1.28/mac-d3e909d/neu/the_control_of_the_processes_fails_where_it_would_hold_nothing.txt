@@ -1,0 +1,27 @@
+
+running 1 test
+test the_control_of_the_processes_fails_where_it_would_hold_nothing ... ok
+
+successes:
+
+---- the_control_of_the_processes_fails_where_it_would_hold_nothing stdout ----
+
+thread 'the_control_of_the_processes_fails_where_it_would_hold_nothing' (10980975) panicked at tests/acceptance.rs:20227:13:
+while the server ran, no process with /bin/cargo in its command line was found below it, so a check that none is left would hold nothing; found were ["/bin/server --port 0"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'the_control_of_the_processes_fails_where_it_would_hold_nothing' (10980975) panicked at tests/acceptance.rs:20405:21:
+a line of ps that cannot be read counts as a process that was not seen: "  100     1   100 /bin/server without the time of its start"
+
+thread 'the_control_of_the_processes_fails_where_it_would_hold_nothing' (10980975) panicked at tests/acceptance.rs:20405:21:
+a line of ps that cannot be read counts as a process that was not seen: "  100     ?   100 Sat Dec 19 11:21:48 2026 /bin/server"
+
+thread 'the_control_of_the_processes_fails_where_it_would_hold_nothing' (10980975) panicked at tests/acceptance.rs:20405:21:
+a line of ps that cannot be read counts as a process that was not seen: "(sleep) 1 1 Sat Dec 19 11:21:48 2026 sleep"
+
+
+successes:
+    the_control_of_the_processes_fails_where_it_would_hold_nothing
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 411 filtered out; finished in 0.00s
+

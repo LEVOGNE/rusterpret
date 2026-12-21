@@ -11,6 +11,82 @@ Las mediciones van en [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.28 (2026-12-21)
+
+La 0.1.28 es la estabilización tras la versión de la velocidad y la memoria. Corrige un fallo antiguo que hacía que una página respondiera con el código antiguo de un crate, cierra lo que encontró la revisión de la 0.1.26, y da a las pruebas interruptores por tipo en lugar de una lista de nombres que la ejecución en el Mac llevaba a mano. Una página que respondía con la 0.1.27 responde igual.
+
+### Corrección: un crate compilado de nuevo no era el crate con el que respondía la página, en las versiones tal como se publicaron
+
+Desde la 0.1.15, la primera versión con crates, hasta la 0.1.27. Un proceso de análisis conserva las funciones traducidas de los crates entre las preparaciones de una página, bajo el nombre de símbolo de cada función. Ese nombre lleva el nombre del crate y lo que cargo hace de su paquete, su fuente, sus features y su perfil, y nada de su contenido. Cuando cargo compilaba de nuevo un crate con el mismo paquete, las mismas features y el mismo perfil, la página seguía respondiendo con las funciones traducidas antes, hasta que el servidor arrancaba de nuevo, y nada lo decía: una función con un cuerpo cambiado, una función genérica instanciada en la página, una función `#[inline]`, un valor leído con `env!`, y un crate detrás de otro crate que depende de él.
+
+Mostrado con la 0.1.15, la 0.1.16, la 0.1.17 y la 0.1.27 construidas desde sus commits, cada respuesta comparada con `cargo run` del mismo proyecto, con y sin la interfaz por igual (`research/2026-12-21-0.1.28/recompiled/`):
+
+- **Código antiguo:** un crate de una fuente de directorio cambiado en su sitio y compilado de nuevo por cargo. cargo compila de nuevo un crate así solo cuando cambió algo que sigue, como una variable que el crate lee con `env!` (la `description` de su manifiesto); un cambio solo del texto fuente no lo nota cargo ni de forma nativa ni aquí.
+- **Código nuevo, no afectado:** otra versión de un crate mediante `Cargo.toml` y `Cargo.lock`; una feature de un crate activada; `overflow-checks` y `debug-assertions` del perfil desactivados. Para `opt-level` la página no mostró diferencia en ningún sentido.
+- **No alcanzable:** una dependencia git, `[patch]` y `paths` se rechazan con 501 antes de preparar nada.
+- **Una biblioteca local** era correcta desde la 0.1.17, donde llegó: sus funciones no se conservan entre preparaciones.
+
+Ahora un proceso de análisis recuerda para cada crate el hash que el compilador da a su contenido, y cuando un crate que conoce tiene otro hash, suelta lo que conservaba para esa página y traduce de nuevo, como ya hacía en el límite de su tamaño. La semilla lleva los hashes de los crates de la biblioteca estándar de la misma manera.
+
+### Lo que encontró la revisión de la 0.1.26, cerrado
+
+- **Una tubería con nombre, un socket o un dispositivo que una página incorpora se rechaza enseguida con 501,** con el nombre del archivo, donde la preparación esperaba hasta su límite y retenía con ella cada otra página. Esto vale para `include_str!` e `include_bytes!`, para un archivo de módulo y para un archivo de módulo que es un enlace a un archivo así, en una página, en una biblioteca local y en un miembro del workspace, con y sin la interfaz, y para un crate detrás de la interfaz. El tipo se lee en el descriptor abierto, así que también se rechaza un archivo cambiado por una tubería después de comprobar su ruta; un archivo se abre sin esperar (`O_NONBLOCK`), lo que no cambia nada para un archivo regular, porque una lectura de uno nunca espera a un escritor. Cuando un archivo no se abre, su tipo viene de sus metadatos. Una tubería que solo está junto a las fuentes no cambia nada, una carpeta en el lugar de un archivo conserva el diagnóstico del compilador, y un archivo regular que no se puede leer conserva también su diagnóstico.
+- **Un crate con `#![feature(…)]`** se nombra como el crate que pide una característica inestable del compilador, donde el mensaje hablaba de un manifiesto y de una característica inestable de cargo.
+- **Las advertencias de una página a la que se pide una vez más todo** se imprimen una vez.
+
+### Las pruebas: interruptores por tipo
+
+La ejecución en el Mac había dejado fuera 90 pruebas mediante una lista de nombres, algunas por la plataforma y muchas por decisión de quien la inició. Las pruebas que necesitan más que páginas corrientes, HTTP y MCP llevan ahora sus tipos, 17 tipos sobre 73 pruebas, y `RUSTERPRET_TEST_SKIP` desactiva tipos. Solo la leen las pruebas, nunca el programa. Una prueba que está desactivada, o cuya base no está, escribe una línea con su tipo; `testctl.py` las informa como saltadas, por tipo y en total, no traslada ningún resultado anterior a una ejecución con otros interruptores, y no inicia nada cuando la variable nombra un tipo que no existe.
+
+`measure.py` deja una marca de su medición en la carpeta que nombra `RUSTERPRET_MEASURE_MARKS` y espera mientras la marca de otra medición nombre un proceso que aún corre; lo pidió otro proyecto que mide en la misma máquina.
+
+### El precio, y lo que queda abierto
+
+- **Una página después de que un crate se compilara de nuevo se traduce de nuevo,** con la semilla, una vez: 93 a 120 ms para la preparación de la página tras el cambio donde la 0.1.27 tardaba 18 a 23 ms con el código antiguo, cinco arranques cada una, y con ambas se suma el tiempo que tarda cargo en el crate..
+- **Sin la interfaz cargo mismo compila un crate,** y un crate que incorpora una tubería con nombre espera allí, como de forma nativa, hasta `--cargo-limit`, y se responde con 503.
+- **Cuatro clientes sobre cuatro páginas retienen más memoria en sus procesos de análisis que con la 0.1.26, y no solo antes:** a lo largo de 100,000 preparaciones cada uno, por turnos, 348.2 a 359.2 MiB de memoria anónima en mediana de las últimas 50,000 donde la 0.1.26 retiene 287.9 a 301.4 MiB, un 19 a 21 por ciento más. En dos o tres de los cuatro procesos de análisis de la 0.1.27 el asignador de memoria de glibc mantiene una cuarta arena de hilos, que ningún proceso de la 0.1.26 tiene. La 0.1.27 dijo que no se encontró la causa y nombró el 15 por ciento tras 20,000 preparaciones; la meseta es más alta. Un límite de dos arenas para el proceso de análisis (`MALLOC_ARENA_MAX=2`) se midió por turnos contra el candidato: 182.1 y 194.1 MiB donde el candidato retenía 320.5 y 295.7 MiB y la 0.1.26 308.4 y 264.9 MiB, a lo largo de 50,000 preparaciones cada uno, y la petición tras un guardado 0.14 a 0.20 ms más lenta en la mediana sin pausa, en cada ronda; no se adopta (`research/2026-12-21-0.1.28/arena/`). Sin la interfaz un proceso de análisis tiene el entorno del servidor, así que un operador que inicia el servidor con `MALLOC_ARENA_MAX=2` obtiene ese límite allí; detrás de la interfaz el proceso de análisis arranca con un entorno vaciado y no lo obtiene.
+- Un enlace que no lleva a ninguna parte se responde detrás de la interfaz con el diagnóstico del compilador (500), y ninguna prueba lo pregunta.
+
+### Aún no admitido en la 0.1.28
+
+- Lo que lista la 0.1.27.
+
+### Pruebas
+
+- La suite tiene 411 pruebas donde la 0.1.27 tenía 402: 404 corren en `quick`, y siete se ignoran allí como antes. Nuevo: un crate compilado de nuevo, comparado con `cargo run` sin la interfaz, con ella y con un miembro del workspace, que responde con el código antiguo con la 0.1.27; una página, un módulo, un enlace a un módulo, una biblioteca local y un miembro que incorporan una tubería con nombre, un socket, `/dev/full`, `/dev/zero` o una tubería sin derecho de lectura, con y sin la interfaz, cada uno en menos de 5 segundos; un archivo cambiado por una tubería después de comprobar su ruta; un crate detrás de la interfaz que incorpora una tubería, y uno que solo la tiene al lado; el nombre de un crate con `#![feature]`; las advertencias de una página a la que se pide una vez más; y el guardián de los interruptores por tipo.
+- Mutaciones: quitar el reinicio de la reserva pone en rojo la prueba de un crate compilado de nuevo; quitar la comprobación del tipo en el descriptor pone en rojo la prueba del cambio de archivo; quitar la comprobación de los tipos en `testctl.py` pone en rojo la prueba guardiana. Las mutaciones del revisor de la apertura bloqueante, de `told` y de `#![feature]` están en rojo también; una del revisor, un enlace contado como archivo especial, sigue en verde, porque ninguna prueba pregunta por un enlace que no lleva a ninguna parte detrás de la interfaz.
+
+### Medido
+
+Cada fase de `measure.py` corrió contra la 0.1.27 tal como se instala desde crates.io, sobre el programa de `d3e909d`, en un AMD Ryzen 9 3950X, y cada espera a una máquina en reposo alcanzó su umbral. Las tablas están en [`BENCHMARKS.md`](BENCHMARKS.md).
+
+- **La petición después de una edición es tan rápida como con la 0.1.27:** 6.110 a 6.256 ms en la mediana para 7 líneas junto a 6.109 a 6.205 ms, 35.573 a 35.818 ms para 196 líneas junto a 35.719 a 35.914 ms, tres ejecuciones cada una; para un módulo de 101 líneas 0.1 a 0.2 ms más alta.
+- **Una página después de que un crate se compilara de nuevo** se prepara en 93 a 120 ms donde la 0.1.27 tardaba 18 a 23 ms y respondía con el código antiguo.
+- **La memoria de cuatro clientes sobre cuatro páginas a lo largo de 100,000 preparaciones,** medida por turnos para la 0.1.26 y la 0.1.27, es un 19 a 21 por ciento más alta con la 0.1.27; la 0.1.28 retiene más o menos lo mismo que la 0.1.27.
+- **Un límite de dos arenas** retendría alrededor de un 40 por ciento menos e hizo la petición tras un guardado 0.1 a 0.2 ms más lenta en la mediana; se dejó fuera.
+- **El programa es 22,280 bytes más grande:** 2,674,800 bytes junto a 2,652,520 de la 0.1.27 tal como se instala.
+
+### Lo que la revisión encontró en los candidatos de la 0.1.28
+
+Un agente del equipo que no escribió el código comprobó `8cb73fa` y su delta `d3e909d` (rama `review-0.1.28`, allí `research/2026-12-21-0.1.28-review/`):
+
+- **F4, un archivo de módulo que es una tubería con nombre o un dispositivo esperaba sin la interfaz** hasta el límite, 503 tras 8 y 11.7 segundos, con `#[path = "pipe"] mod inner;`, `mod link;` con un enlace a una tubería, y un enlace a `/dev/full`, que el compilador leía sin fin. El cargador daba al compilador un error para un archivo así, y el analizador sintáctico del compilador leía entonces el archivo él mismo con `std::fs::read` para redactar su diagnóstico. Así desde la 0.1.27, y no nuevo; detrás de la interfaz el cargador ya daba un texto con `compile_error!`. Cerrado en `d3e909d`: el cargador da ese texto también sin la interfaz.
+- **Un archivo que no se abría se juzgaba por su número de error.** En Linux un socket falla con `ENXIO`, que se conocía; en macOS con `EOPNOTSUPP` (102), y un socket en el lugar de un módulo respondía allí 500, lo que encontró la ejecución en el Mac. Un dispositivo o una tubería sin derecho de lectura respondía 500 en Linux. Cerrado en `d3e909d`: el tipo viene de los metadatos de la misma ruta.
+- Leído en el código y dejado: la carrera entre una apertura fallida y la lectura de los metadatos, en la que otro archivo podría ocupar el lugar, solo puede cambiar la redacción del rechazo.
+
+### Verificación de la 0.1.28
+
+`testctl.py full` pasó en `3f7c208`, en una copia aislada; su programa es el de `d3e909d` con el número 0.1.28. Ejecutado: formato y lint del programa, del paquete de fuzzing y del invitado, las 404 pruebas con 7 ignoradas, la página del playground, el cliente de referencia con el TypeScript SDK 1.32.2 por ambos transportes, las pruebas con la biblioteca estándar de `aarch64-apple-darwin`, de las que dos se omiten como antes, la ejecución aleatoria profunda con la semilla 1797861943 en 20,000 rondas, 181 s de fuzzing para cada uno de los cuatro objetivos, sin encontrar nada en el presupuesto en ninguno, el arranque en frío y el paquete. Tomado de una ejecución anterior: nada. Omitido: dos partes de dos pruebas del tipo `case-folding` en las pruebas y en las de la biblioteca estándar de macOS, porque el sistema de archivos de esta máquina distingue mayúsculas y minúsculas; y Miri y Loom, que no tienen nada que comprobar. Incompleto: nada. `quick` pasó en `ad49497` y en `d3e909d`. Los comandos del README no se ejecutaron de nuevo para esta versión.
+
+Un agente del equipo que no escribió el código comprobó `8cb73fa` y el delta `d3e909d` (rama `review-0.1.28`) y dijo que se publicara `d3e909d`; sus hallazgos están arriba. Ejecutó la suite sobre `d3e909d` con 404 aprobadas y 7 ignoradas, mostró el código antiguo de la 0.1.27 en 12 de 12 casos de un crate compilado de nuevo y el candidato correcto con y sin la interfaz, y puso en rojo las mutaciones que pidió: el reinicio de la reserva quitado, una apertura bloqueante, la comprobación del tipo, `told` y el mensaje de `#![feature]`. Una mutación sigue en verde: un enlace contado como archivo especial, porque ninguna prueba pregunta por un enlace que no lleva a ninguna parte detrás de la interfaz; un enlace así se responde allí con 500. Su mutación que deja los hashes de los crates fuera de la semilla es equivalente. Abierto según su informe: la carrera entre la apertura y stat solo se ha leído en el código; el nombre de un archivo rechazado se escribe una vez como `pipe` y otra como `sub/../pipe`.
+
+En un Mac con Apple M5 Max (macOS 27.3) el agente «Rusterpret Debugger» ejecutó el candidato dos veces (`research/2026-12-21-0.1.28/mac-8cb73fa/`, `mac-d3e909d/`), por primera vez sin una lista de pruebas omitidas a mano y sin `RUSTERPRET_TEST_SKIP`. Sobre `8cb73fa`: un crate compilado de nuevo respondió como cargo por ambas vías y en el workspace, 340 de 410 listadas pasaron por completo, 7 de 8 pruebas con una tubería con nombre que su iniciador había omitido antes pasaron, y una falló: un socket en el lugar de un módulo respondió 500, lo que `d3e909d` corrige. Sobre `d3e909d`: ese socket respondió 501 en 3.76 ms sin y en 3.72 ms con la interfaz, y 200 con el valor nuevo después de que volviera el módulo, en el mismo servidor; de 411 listadas 313 pasaron por completo, 2 con una parte sobre `/proc` omitida, ninguna falló, 28 ignoradas, 68 dejadas sin comprobar con un motivo por su selección, entre ellas la prueba de módulos que son tuberías, sockets o dispositivos; los 815 puertos de escucha se quedaron dentro del rango asignado a esa máquina. Un archivo de módulo que es una tubería con nombre sin la interfaz no se probó en un Mac.
+
+### Errores cometidos en la 0.1.28 y lo que enseñaron
+
+- **Una suposición sobre la memoria escrita como hallazgo.** Tras una ejecución de 20,000 preparaciones, el trabajo de la 0.1.28 dijo que la 0.1.27 llega antes a la misma meseta. 100,000 preparaciones por turnos muestran una meseta más alta, con una cuarta arena del asignador. La regla: una afirmación sobre dónde termina la memoria necesita una ejecución lo bastante larga para que ambas versiones se queden quietas, por turnos.
+- **El número de error de una plataforma como comprobación de un tipo de archivo.** `ENXIO` es lo que Linux da para un socket; Darwin da otro número. La regla: el tipo de un archivo se lee del archivo, no de la manera en que falló una operación sobre él.
+
 ## 0.1.27 (2026-12-21)
 
 La 0.1.27 es la versión de la velocidad y la memoria en la hoja de ruta. Cada cambio que contiene se midió por turnos con la versión anterior antes de tomarlo, y dos variantes que la medición no sostuvo se dejaron fuera. Entran tres cambios: un proceso de análisis responde antes de que el compilador desmonte su sesión, el servidor conserva las funciones de biblioteca de la semilla una vez por proceso de análisis en lugar de una vez por página, y la espera al desmontaje del último análisis está acotada. Con ellos llega la corrección de una debilidad antigua: una configuración de cargo podía pasar ajustes de Rusterpret a los procesos que inicia. Una página responde como con la 0.1.26, y la salida del servidor conserva su texto y su orden.

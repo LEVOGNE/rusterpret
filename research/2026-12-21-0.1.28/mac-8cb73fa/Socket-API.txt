@@ -1,0 +1,15 @@
+pipe 501 unsupported rusterpret: pipe.rs takes in pipe.txt, which is a named pipe, a socket or a device and no file. The compiler would wait at it for as long as nothing is written to it, so the page is not prepared. Take in an ordinary file instead.
+
+socket 500 diagnostic rusterpret: socket.rs does not compile.
+
+error: couldn't read `socket.txt`: Operation not supported on socket (os error 102)
+ --> socket.rs:1:25
+  |
+1 | pub fn run() -> usize { include_str!("socket.txt").len() }
+  |                         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: aborting due to 1 previous error
+
+
+rusterpret: while the interface for programs is on, the compiler sees only files that interface can read. It was not shown: ../socket.txt
+

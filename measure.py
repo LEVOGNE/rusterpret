@@ -18,6 +18,52 @@ import urllib.request
 from pathlib import Path
 
 
+class Marks:
+    VARIABLE = "RUSTERPRET_MEASURE_MARKS"
+
+    def __init__(self, purpose, hours):
+        folder = os.environ.get(self.VARIABLE, "")
+        self.folder = Path(folder) if folder else None
+        self.purpose = purpose
+        self.hours = hours
+        self.path = self.folder / f"rusterpret-{os.getpid()}.json" if self.folder else None
+
+    def __enter__(self):
+        if self.path:
+            self.folder.mkdir(parents=True, exist_ok=True)
+            start = time.time()
+            stamp = lambda moment: time.strftime("%Y-%m-%dT%H:%M:%S%z", time.localtime(moment))
+            draft = self.path.with_suffix(".tmp")
+            draft.write_text(json.dumps({"pid": os.getpid(), "start": stamp(start), "ende": stamp(start + self.hours * 3600), "was": self.purpose}))
+            os.replace(draft, self.path)
+        return self
+
+    def __exit__(self, *_):
+        if self.path:
+            self.path.unlink(missing_ok=True)
+
+    def others(self):
+        found = []
+        if not self.folder or not self.folder.is_dir():
+            return found
+        for path in sorted(self.folder.glob("*.json")):
+            try:
+                mark = json.loads(path.read_text())
+                pid = int(mark["pid"])
+            except (OSError, ValueError, KeyError, TypeError):
+                continue
+            if pid == os.getpid():
+                continue
+            try:
+                os.kill(pid, 0)
+            except ProcessLookupError:
+                continue
+            except PermissionError:
+                pass
+            found.append(f"{path.stem} ({mark.get('was', '')}, until {mark.get('ende', '')})")
+        return found
+
+
 class Others(threading.Thread):
     def __init__(self, session):
         super().__init__(daemon=True)
@@ -709,8 +755,15 @@ class Measurement:
         parser.add_argument("--calls", type=int, default=cls.CALLS)
         parser.add_argument("--changes", type=int, default=cls.CHANGES)
         parser.add_argument("--load", type=float, default=cls.LOAD)
+        parser.add_argument("--hours", type=float, default=4.0)
         arguments = parser.parse_args()
         measurement = cls(arguments)
+        with Marks(f"measure.py {' '.join(arguments.phases)}", arguments.hours) as marks:
+            measurement.marks = marks
+            return measurement.phases(arguments)
+
+    def phases(self, arguments):
+        cls, measurement = type(self), self
         lost = [phase for phase in arguments.phases if not callable(getattr(measurement, phase, None))]
         if lost:
             raise RuntimeError(f"these phases are hidden by an attribute of the same name: {', '.join(lost)}")
@@ -748,11 +801,17 @@ class Measurement:
         load = os.getloadavg()[0]
         self.note(f"{purpose}: waiting up to {patience} s for a load average below {self.threshold:.2f}, now {load:.2f}")
         started = time.monotonic()
-        while load > self.threshold and time.monotonic() - started < patience:
+        others = self.marks.others()
+        if others:
+            self.note(f"{purpose}: measurements marked by others: {', '.join(others)}")
+        while (load > self.threshold or others) and time.monotonic() - started < patience:
             time.sleep(min(5.0, patience - (time.monotonic() - started)))
             load = os.getloadavg()[0]
+            others = self.marks.others()
         waited = time.monotonic() - started
-        self.calm = load <= self.threshold
+        if others:
+            self.note(f"{purpose}: still marked by others: {', '.join(others)}")
+        self.calm = load <= self.threshold and not others
         reached = "reached" if self.calm else "not reached, measuring anyway"
         self.note(f"{purpose}: waited {waited:.0f} s, load {load:.2f}, threshold {self.threshold:.2f} {reached}")
         fresh = not self.waits.exists()

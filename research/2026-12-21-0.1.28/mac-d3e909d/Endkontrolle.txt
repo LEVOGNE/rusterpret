@@ -1,0 +1,4 @@
+Prozesse mit Prüfpfad im Aufruf: []
+Arbeitsverzeichnisse in Checkout, Build, Cache oder Test-TMP: []
+TCP-Listener 23940–23959: keine
+UDP im Bereich: keine

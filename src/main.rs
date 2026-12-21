@@ -5935,9 +5935,10 @@ struct Stock {
     tracked: HashMap<String, bool>,
     veil: Vec<(String, String)>,
     seal: Seal,
+    crates: HashMap<u64, u128>,
 }
 
-wire!(struct Stock { functions, indices, image, pool, statics, reasons, closed, runtime, checked, sent, tracked, veil, seal });
+wire!(struct Stock { functions, indices, image, pool, statics, reasons, closed, runtime, checked, sent, tracked, veil, seal, crates });
 
 impl Stock {
     const LIMIT: usize = 1024 * 1024;
@@ -6021,6 +6022,7 @@ impl Stock {
                 locals: Vec::new(),
                 environment: Vec::new(),
                 base: Seal::default(),
+                told: false,
             },
             library,
             &mut seed,
@@ -6479,12 +6481,27 @@ impl<'tcx> Lowering<'tcx> {
     }
 
     fn passes(tcx: TyCtxt<'tcx>, stock: &mut Stock) -> Result<Program, Vec<Finding>> {
-        if stock.image.len() > Gate::stock() {
+        let crates: HashMap<u64, u128> = tcx
+            .crates(())
+            .iter()
+            .map(|krate| {
+                (
+                    tcx.stable_crate_id(*krate).as_u64(),
+                    tcx.crate_hash(*krate).as_u128(),
+                )
+            })
+            .collect();
+        let changed = stock
+            .crates
+            .iter()
+            .any(|(krate, hash)| crates.get(krate).is_some_and(|now| now != hash));
+        if changed || stock.image.len() > Gate::stock() {
             *stock = Stock {
                 veil: std::mem::take(&mut stock.veil),
                 ..Stock::default()
             };
         }
+        stock.crates.extend(crates);
         let plan = if stock.closed {
             [Mode::Loose; 4]
         } else {
@@ -10368,15 +10385,56 @@ struct Seen {
     path: String,
     mark: Option<u64>,
     refused: bool,
+    special: bool,
 }
 
-wire!(struct Seen { path, mark, refused });
+wire!(struct Seen { path, mark, refused, special });
 
 #[derive(Clone, Default)]
 struct Sources(Arc<Mutex<Vec<Seen>>>);
 
 impl Sources {
     const PRESENT: u64 = u64::MAX;
+    const SPECIAL: i32 = 29;
+
+    fn regular(file: &fs::File) -> io::Result<()> {
+        let kind = file.metadata()?.file_type();
+        match kind.is_file() || kind.is_dir() {
+            true => Ok(()),
+            false => Err(io::Error::from_raw_os_error(Self::SPECIAL)),
+        }
+    }
+
+    fn kind(found: &fs::Metadata) -> io::Result<()> {
+        let kind = found.file_type();
+        match kind.is_file() || kind.is_dir() || kind.is_symlink() {
+            true => Ok(()),
+            false => Err(io::Error::from_raw_os_error(Self::SPECIAL)),
+        }
+    }
+
+    fn opened(path: &Path) -> io::Result<Vec<u8>> {
+        use std::os::unix::fs::OpenOptionsExt;
+        let mut file = match fs::OpenOptions::new()
+            .read(true)
+            .custom_flags(Platform::HOST.nonblock)
+            .open(path)
+        {
+            Ok(file) => file,
+            Err(error) => {
+                fs::metadata(path).map_or(Ok(()), |found| Self::kind(&found))?;
+                return Err(error);
+            }
+        };
+        Self::regular(&file)?;
+        let mut bytes = Vec::new();
+        file.read_to_end(&mut bytes)?;
+        Ok(bytes)
+    }
+
+    fn special(error: &io::Error) -> bool {
+        error.raw_os_error() == Some(Self::SPECIAL)
+    }
 
     fn mark(bytes: &[u8]) -> u64 {
         let mut hasher = DefaultHasher::new();
@@ -10385,7 +10443,7 @@ impl Sources {
     }
 
     fn state(path: &Path) -> Option<u64> {
-        match fs::read(path) {
+        match Self::opened(path) {
             Ok(bytes) => Some(Self::mark(&bytes)),
             Err(_) => path.exists().then_some(Self::PRESENT),
         }
@@ -10396,7 +10454,25 @@ impl Sources {
             path: path.display().to_string(),
             mark,
             refused: false,
+            special: false,
         });
+    }
+
+    fn specially(&self, path: &Path) {
+        self.keep(Seen {
+            path: path.display().to_string(),
+            mark: Some(Self::PRESENT),
+            refused: false,
+            special: true,
+        });
+    }
+
+    fn specials(&self) -> Vec<String> {
+        let seen = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        seen.iter()
+            .filter(|entry| entry.special)
+            .map(|entry| entry.path.clone())
+            .collect()
     }
 
     fn refuse(&self, path: &Path) {
@@ -10404,6 +10480,7 @@ impl Sources {
             path: path.display().to_string(),
             mark: None,
             refused: true,
+            special: false,
         });
     }
 
@@ -10500,6 +10577,8 @@ impl Snapshot {
     }
 
     const UNREAD: &'static str = "the file cannot be read as source text";
+    const SPECIAL: &'static str =
+        "the file is a named pipe, a socket or a device and no file the compiler can read";
     const ABSOLUTE: &'static str = "the file is named by an absolute path, and while the interface for programs is on a page takes in a file of the served folder by a relative path and a file of a crate by its placeholder, such as <cargo-home>/…";
     const OUTSIDE: &'static str = "the file is not one the interface for programs can read, and while that interface is on a page is compiled from no other file";
 
@@ -10564,8 +10643,13 @@ impl Snapshot {
         let said = error
             .get_ref()
             .map(|inner| inner.to_string())
-            .filter(|_| error.kind() == io::ErrorKind::PermissionDenied)
-            .filter(|said| [Self::OUTSIDE, Self::ABSOLUTE].contains(&said.as_str()));
+            .filter(|said| match said.as_str() {
+                Self::SPECIAL => true,
+                said => {
+                    error.kind() == io::ErrorKind::PermissionDenied
+                        && [Self::OUTSIDE, Self::ABSOLUTE].contains(&said)
+                }
+            });
         let reason = match said {
             Some(said) => said,
             None => format!("{}: {error}", Self::UNREAD),
@@ -10579,15 +10663,31 @@ impl Snapshot {
     fn read(&self, path: &Path, text: bool) -> io::Result<Vec<u8>> {
         let options = Files::unfollowed(false);
         let opened = |reach: &Reach| {
-            let mut opened = reach
-                .folder
-                .open_file_with(&reach.name, &options)
-                .map_err(Files::failed)?;
+            let mut opened = match reach.folder.open_file_with(&reach.name, &options) {
+                Ok(opened) => opened,
+                Err(error) => {
+                    if let Ok(found) = reach.folder.symlink_metadata(&reach.name)
+                        && Sources::kind(&found).is_err()
+                    {
+                        return Err(Mishap::Code(Sources::SPECIAL));
+                    }
+                    return Err(Files::failed(error));
+                }
+            };
+            if Sources::regular(&opened).is_err() {
+                return Err(Mishap::Code(Sources::SPECIAL));
+            }
             let mut bytes = Vec::new();
             opened.read_to_end(&mut bytes).map_err(Files::failed)?;
             Ok(bytes)
         };
-        let (real, found) = self.reached(path, text, opened, |real| fs::read(real))?;
+        let (real, found) = self.reached(path, text, opened, Sources::opened)?;
+        if let Err(error) = &found
+            && Sources::special(error)
+        {
+            self.sources.specially(&real);
+            return Err(io::Error::other(Self::SPECIAL));
+        }
         let mark = match &found {
             Ok(bytes) => Some(Sources::mark(bytes)),
             Err(_) => self
@@ -10648,6 +10748,13 @@ impl FileLoader for Snapshot {
             .and_then(|bytes| String::from_utf8(bytes).map_err(io::Error::other));
         match (read, &self.within) {
             (Err(error), Some(_)) => Ok(Self::stated(&error)),
+            (Err(error), None)
+                if error
+                    .get_ref()
+                    .is_some_and(|inner| inner.to_string() == Self::SPECIAL) =>
+            {
+                Ok(Self::stated(&error))
+            }
             (read, _) => read,
         }
     }
@@ -10738,9 +10845,10 @@ struct Job {
     locals: Vec<Local>,
     environment: Vec<String>,
     base: Seal,
+    told: bool,
 }
 
-wire!(struct Job { path, source, root, within, held, edition, options, shipped, homes, locals, environment, base });
+wire!(struct Job { path, source, root, within, held, edition, options, shipped, homes, locals, environment, base, told });
 
 impl Job {
     const EDITION: &'static str = "2024";
@@ -10874,6 +10982,7 @@ struct Frontend {
     asked: Option<String>,
     early: Option<Vec<Seen>>,
     answered: bool,
+    told: bool,
 }
 
 impl Frontend {
@@ -11054,6 +11163,7 @@ impl Frontend {
             asked: None,
             early: early.then(|| crafted.clone()),
             answered: false,
+            told: job.told,
         };
         let target = Library::target();
         let edition = format!("--edition={}", job.edition);
@@ -11105,14 +11215,33 @@ impl Frontend {
         if frontend.asked.is_some() {
             notices = Notices::default();
         }
+        let special: Vec<String> = frontend
+            .sources
+            .specials()
+            .into_iter()
+            .chain(
+                crafted
+                    .iter()
+                    .filter(|seen| seen.special)
+                    .map(|seen| seen.path.clone()),
+            )
+            .map(|named| Self::shown(&job.root, &named))
+            .collect();
         let outcome = match (compiled, frontend.lowered) {
+            _ if !special.is_empty() => Outcome::Rejected(
+                Trouble::Unsupported,
+                format!(
+                    "rusterpret: {path} takes in {}, which is a named pipe, a socket or a device and no file. The compiler would wait at it for as long as nothing is written to it, so the page is not prepared. Take in an ordinary file instead.\n",
+                    special.join(", ")
+                ),
+            ),
             (Ok(_), _) if frontend.asked.is_some() => {
                 let (trouble, report) =
                     Environment::outcome(path, frontend.asked.as_deref().unwrap_or_default());
                 Outcome::Rejected(trouble, report)
             }
             (Ok(Ok(())), Some(Ok(program))) => {
-                if !report.is_empty() {
+                if !report.is_empty() && !job.told {
                     eprint!("{report}");
                 }
                 Outcome::Ready(Box::new(program))
@@ -11143,6 +11272,17 @@ impl Frontend {
             sources,
             notices,
             early: false,
+        }
+    }
+
+    fn shown(root: &str, named: &str) -> String {
+        let named = Path::new(named);
+        match named.strip_prefix(root) {
+            Ok(inside) => inside.display().to_string(),
+            Err(_) => named
+                .file_name()
+                .map(|name| name.to_string_lossy().into_owned())
+                .unwrap_or_default(),
         }
     }
 
@@ -11177,7 +11317,7 @@ impl Frontend {
             self.diagnostics.take(),
             Self::refusal(&self.sources)
         );
-        if !report.is_empty() {
+        if !report.is_empty() && !self.told {
             eprint!("{report}");
         }
         let mut notices =
@@ -11566,6 +11706,15 @@ impl Workbench {
                 Trouble::Compiler,
                 format!(
                     "rusterpret: the compiler wrote no library for the local library {}.\n\n{report}",
+                    local.path
+                ),
+                seen,
+                false,
+            )),
+            Craft::DIAGNOSED if seen.iter().any(|seen| seen.special) => Err(Unbuilt::new(
+                Trouble::Unsupported,
+                format!(
+                    "rusterpret: the local library {} takes in a file that is a named pipe, a socket or a device and no file. The compiler would wait at it for as long as nothing is written to it, so the page is not prepared. Take in an ordinary file instead.\n\n{report}",
                     local.path
                 ),
                 seen,
@@ -12826,6 +12975,7 @@ impl Workers {
             let job = Job {
                 held: held.base.length + held.functions.len() as u32,
                 base: seed.as_ref().map(|(seal, _)| *seal).unwrap_or_default(),
+                told: whole,
                 ..job.clone()
             };
             let left = deadline.saturating_duration_since(Instant::now());
@@ -13258,6 +13408,7 @@ impl Workshop {
             locals: built.locals.clone(),
             environment: built.environment.clone(),
             base: Seal::default(),
+            told: false,
         }
     }
 
@@ -14449,6 +14600,10 @@ impl Crates {
     const ACCEPTED_CODEGEN: [&'static str; 2] = ["overflow-checks", "debug-assertions"];
     const AIMED: &'static str = "CARGO_BUILD_TARGET";
     const STALE: &'static str = "Cargo.lock does not fit Cargo.toml";
+    const SPECIAL_KIND: &'static str = "a crate takes in a named pipe, a socket or a device and no file, at which the compiler would wait";
+    const SPECIAL_ADVICE: &'static str = "Take in an ordinary file instead.";
+    const FEATURED: &'static str =
+        "Use a version of the crate that builds without `#![feature]`, or another crate.";
     const SETTING: &'static str = "--cargo-limit";
     const LARGEST: u64 = 16 * 1024 * 1024;
     const SOURCES: &'static str = "src";
@@ -15055,7 +15210,12 @@ impl Crates {
         }
         if !output.status.success() {
             let report = self.failure("check", shown, place, &messages, &output);
-            return Err((Trouble::Diagnostic, report));
+            let said = format!("{messages}{}", String::from_utf8_lossy(&output.stderr));
+            let trouble = match said.contains(Snapshot::SPECIAL) {
+                true => Trouble::Unsupported,
+                false => Trouble::Diagnostic,
+            };
+            return Err((trouble, report));
         }
         let records = fs::read_dir(&records)
             .into_iter()
@@ -15681,6 +15841,30 @@ impl Crates {
         }
     }
 
+    fn featured(message: &str) -> Option<String> {
+        if !message.contains("error[E0725]") {
+            return None;
+        }
+        let named = message
+            .split("could not compile `")
+            .nth(1)
+            .and_then(|rest| rest.split('`').next())
+            .filter(|name| {
+                !name.is_empty()
+                    && name.chars().all(|letter| {
+                        letter.is_ascii_alphanumeric() || letter == '-' || letter == '_'
+                    })
+            });
+        Some(match named {
+            Some(name) => format!(
+                "the crate `{name}` asks for an unstable feature of the compiler with `#![feature]`, which Rusterpret does not allow"
+            ),
+            None => String::from(
+                "a crate asks for an unstable feature of the compiler with `#![feature]`, which Rusterpret does not allow",
+            ),
+        })
+    }
+
     fn kind(message: &str) -> (&'static str, &'static str) {
         let has = |part: &str| message.contains(part);
         if has("cannot update the lock file") {
@@ -15733,7 +15917,17 @@ impl Crates {
             "rusterpret: cargo {step} ended with {} for {shown}, so the dependencies are not prepared.",
             output.status
         );
-        let (kind, advice) = Self::kind(&message);
+        let special = message
+            .contains(Snapshot::SPECIAL)
+            .then(|| String::from(Self::SPECIAL_KIND));
+        let (kind, advice) = match (Self::featured(&message), special) {
+            (Some(kind), _) => (kind, Self::FEATURED),
+            (None, Some(kind)) => (kind, Self::SPECIAL_ADVICE),
+            (None, None) => {
+                let (kind, advice) = Self::kind(&message);
+                (kind.to_owned(), advice)
+            }
+        };
         if !self.bare {
             return format!(
                 "{head} Kind: {kind}. {advice} {}\n\n{message}\n",

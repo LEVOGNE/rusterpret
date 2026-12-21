@@ -10,6 +10,82 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
+## 0.1.28 (2026-12-21)
+
+0.1.28, hızın ve belleğin sürümünden sonraki istikrar sürümüdür. Bir sayfanın bir crate'in eski koduyla yanıt vermesine yol açan eski bir hatayı düzeltir, 0.1.26'nın incelemesinin bulduklarını kapatır ve testlere, Mac'teki çalıştırmanın elle tuttuğu bir ad listesinin yerine türe göre anahtarlar verir. 0.1.27 ile yanıt veren bir sayfa aynı şekilde yanıt verir.
+
+### Doğruluk: yeniden derlenen bir crate, sayfanın yanıt verdiği crate değildi, yayımlandığı haliyle sürümlerde
+
+Crate'li ilk sürüm olan 0.1.15'ten 0.1.27'ye kadar. Bir analiz süreci, crate'lerin çevrilmiş işlevlerini bir sayfanın hazırlıkları arasında, her işlevin sembol adı altında tutar. Bu ad, crate'in adını ve cargo'nun onun paketinden, kaynağından, feature'larından ve profilinden çıkardığını taşır, içeriğinden ise hiçbir şey taşımaz. cargo bir crate'i aynı paket, aynı feature'lar ve aynı profil altında yeniden derlediğinde, sayfa sunucu yeniden başlayana kadar önceden çevrilmiş işlevlerle yanıt vermeyi sürdürüyordu ve hiçbir şey bunu söylemiyordu: gövdesi değişmiş bir işlev, sayfada örneklenen generic bir işlev, bir `#[inline]` işlevi, `env!` ile okunan bir değer ve kendisine bağımlı başka bir crate'in arkasındaki bir crate.
+
+Commit'lerinden derlenen 0.1.15, 0.1.16, 0.1.17 ve 0.1.27 ile gösterildi; her yanıt aynı projenin `cargo run` çıktısıyla, arayüzle de arayüz olmadan da aynı biçimde karşılaştırıldı (`research/2026-12-21-0.1.28/recompiled/`):
+
+- **Eski kod:** bir dizin kaynağından, yerinde değiştirilmiş ve cargo tarafından yeniden derlenmiş bir crate. cargo böyle bir crate'i yalnızca izlediği bir şey değiştiğinde yeniden derler, örneğin crate'in `env!` ile okuduğu bir değişken (manifestinin `description` değeri); yalnızca kaynak metnin değişmesini cargo ne yerelde ne burada fark eder.
+- **Yeni kod, etkilenmeyen:** `Cargo.toml` ve `Cargo.lock` üzerinden bir crate'in başka bir sürümü; bir crate'in açılmış bir feature'ı; profilin kapatılmış `overflow-checks` ve `debug-assertions` ayarları. `opt-level` için sayfa hiçbir yönde fark göstermedi.
+- **Ulaşılamayan:** bir git bağımlılığı, `[patch]` ve `paths`, herhangi bir şey hazırlanmadan önce 501 ile reddedilir.
+- **Yerel bir kütüphane,** geldiği 0.1.17'den beri doğruydu: işlevleri hazırlıklar arasında tutulmaz.
+
+Artık bir analiz süreci her crate için derleyicinin içeriğine verdiği hash'i hatırlar ve tanıdığı bir crate'in başka bir hash'i olduğunda o sayfa için tuttuklarını bırakır ve yeniden çevirir, boyutunun sınırında zaten yaptığı gibi. Tohum, standart kütüphanenin crate'lerinin hash'lerini aynı şekilde taşır.
+
+### 0.1.26'nın incelemesinin buldukları, kapatıldı
+
+- **Bir sayfanın içine aldığı adlandırılmış bir boru, bir soket ya da bir aygıt hemen 501 ile reddedilir,** dosyanın adıyla; oysa hazırlık sınırına kadar bekliyor ve diğer her sayfayı da kendisiyle birlikte tutuyordu. Bu, `include_str!` ve `include_bytes!` için, bir modül dosyası ve böyle bir dosyaya bağlantı olan bir modül dosyası için, bir sayfada, yerel bir kütüphanede ve bir workspace üyesinde, arayüzle de arayüz olmadan da, ve arayüzün arkasındaki bir crate için geçerlidir. Tür açılmış tanıtıcıda okunur, bu yüzden yolu denetlendikten sonra bir boruyla değiştirilen bir dosya da reddedilir; bir dosya beklemeden açılır (`O_NONBLOCK`), bu da sıradan bir dosya için hiçbir şeyi değiştirmez, çünkü sıradan bir dosyadan okuma hiçbir zaman bir yazarı beklemez. Bir dosya açılmadığında türü üst verilerinden gelir. Yalnızca kaynakların yanında duran bir boru hiçbir şeyi değiştirmez, bir dosyanın yerindeki bir klasör derleyicinin tanılamasını korur ve okunamayan sıradan bir dosya da tanılamasını korur.
+- **`#![feature(…)]` içeren bir crate,** derleyicinin kararsız bir özelliğini isteyen crate olarak adlandırılır; oysa mesaj bir manifestten ve cargo'nun kararsız bir özelliğinden söz ediyordu.
+- **Bir kez daha her şeyi istenen bir sayfanın uyarıları** bir kez yazdırılır.
+
+### Testler: türe göre anahtarlar
+
+Mac'teki çalıştırma 90 testi bir ad listesiyle dışarıda bırakmıştı; bazılarını platform yüzünden, birçoğunu ise onu başlatanın seçimiyle. Sıradan sayfalardan, HTTP'den ve MCP'den fazlasına ihtiyaç duyan testler artık türlerini taşır, 73 test üzerinde 17 tür, ve `RUSTERPRET_TEST_SKIP` türleri kapatır. Onu yalnızca testler okur, program asla okumaz. Kapatılmış ya da zemini bulunmayan bir test, türüyle birlikte bir satır yazar; `testctl.py` bunları türe göre ve toplamda atlanmış olarak bildirir, başka anahtarlarla yapılan bir çalıştırmaya önceki hiçbir sonucu aktarmaz ve değişken var olmayan bir türü adlandırdığında hiçbir şey başlatmaz.
+
+`measure.py`, ölçümünün bir işaretini `RUSTERPRET_MEASURE_MARKS` değişkeninin adlandırdığı klasöre koyar ve başka bir ölçümün işareti hâlâ çalışan bir süreci adlandırdığı sürece bekler; aynı makinede ölçüm yapan başka bir proje bunu istedi.
+
+### Bedeli ve açık kalanlar
+
+- **Bir crate yeniden derlendikten sonra bir sayfa yeniden çevrilir,** tohumla, bir kez: değişiklikten sonra sayfanın hazırlığı için 93 ila 120 ms, 0.1.27 ise eski kodla 18 ila 23 ms sürüyordu, her biri beş başlatma, ve ikisinde de cargo'nun crate için harcadığı süre buna eklenir..
+- **Arayüz olmadan bir crate'i cargo kendisi derler,** ve adlandırılmış bir boruyu içine alan bir crate orada, yerelde olduğu gibi, `--cargo-limit` sınırına kadar bekler ve 503 ile yanıtlanır.
+- **Dört sayfada dört istemci, analiz süreçlerinde 0.1.26'dakinden daha fazla bellek tutar, yalnızca daha erken de değil:** her biri sırayla 100,000 hazırlık boyunca, son 50,000 hazırlığın medyanında 348.2 ila 359.2 MiB anonim bellek; 0.1.26 ise 287.9 ila 301.4 MiB tutar, yüzde 19 ila 21 daha fazla. 0.1.27'nin dört analiz sürecinden ikisinde ya da üçünde glibc'nin bellek ayırıcısı, 0.1.26'nın hiçbir sürecinde olmayan dördüncü bir iş parçacığı arenası tutar. 0.1.27 nedenin bulunamadığını söylemiş ve 20,000 hazırlıktan sonraki yüzde 15'i adlandırmıştı; plato daha yüksektir. Analiz süreci için iki arenalık bir sınır (`MALLOC_ARENA_MAX=2`) adaya karşı sırayla ölçüldü: 182.1 ve 194.1 MiB, aday ise 320.5 ve 295.7 MiB, 0.1.26 da 308.4 ve 264.9 MiB tutuyordu, her biri 50,000 hazırlık boyunca, ve bir kaydetmeden sonraki istek duraklamasız medyanda 0.14 ila 0.20 ms daha yavaştı, her turda; alınmadı (`research/2026-12-21-0.1.28/arena/`). Arayüz olmadan bir analiz süreci sunucunun ortamına sahiptir, bu yüzden sunucuyu `MALLOC_ARENA_MAX=2` ile başlatan bir işletmeci orada bu sınırı alır; arayüzün arkasında analiz süreci boşaltılmış bir ortamla başlar ve onu almaz.
+- Hiçbir yere götürmeyen bir bağlantı, arayüzün arkasında derleyicinin tanılamasıyla (500) yanıtlanır ve hiçbir test bunu sormaz.
+
+### 0.1.28'de henüz desteklenmeyenler
+
+- 0.1.27'nin listeledikleri.
+
+### Testler
+
+- Test takımında 411 test var; 0.1.27'de 402 vardı: 404 tanesi `quick` içinde çalışır ve yedisi orada eskisi gibi yok sayılır. Yeni olanlar: yeniden derlenen bir crate, `cargo run` ile karşılaştırılarak arayüz olmadan, arayüzle ve bir workspace üyesiyle, ki bu 0.1.27 ile eski kodla yanıt verir; adlandırılmış bir boruyu, bir soketi, `/dev/full`, `/dev/zero` ya da okuma hakkı olmayan bir boruyu içine alan bir sayfa, bir modül, bir modüle bağlantı, yerel bir kütüphane ve bir üye, arayüzle de arayüz olmadan da, her biri 5 saniye içinde; yolu denetlendikten sonra bir boruyla değiştirilen bir dosya; arayüzün arkasında bir boruyu içine alan bir crate ve onu yalnızca yanında bulunduran bir crate; `#![feature]` içeren bir crate'in adı; bir kez daha istenen bir sayfanın uyarıları; ve türe göre anahtarların bekçisi.
+- Mutasyonlar: stokun sıfırlanması çıkarıldığında yeniden derlenen bir crate'in testi kırmızıya döner; türün tanıtıcıda denetlenmesi çıkarıldığında değiştirme testi kırmızıya döner; `testctl.py` içinde türlerin denetimi çıkarıldığında bekçi testi kırmızıya döner. İnceleyenin engelleyici açma, `told` ve `#![feature]` üzerindeki mutasyonları da kırmızıdır; inceleyenin bir mutasyonu, özel dosya olarak sayılan bir bağlantı, yeşil kalır, çünkü hiçbir test arayüzün arkasında hiçbir yere götürmeyen bir bağlantıyı sormaz.
+
+### Ölçülenler
+
+`measure.py` betiğinin her aşaması crates.io'dan kurulduğu haliyle 0.1.27'ye karşı, `d3e909d` programı üzerinde, bir AMD Ryzen 9 3950X'te çalıştı ve sakin bir makine için her bekleme eşiğine ulaştı. Tablolar [`BENCHMARKS.md`](BENCHMARKS.md) içindedir.
+
+- **Bir düzenlemeden sonraki istek 0.1.27'deki kadar hızlıdır:** medyanda 7 satır için 6.110 ila 6.256 ms, 6.109 ila 6.205 ms'nin yanında, 196 satır için 35.573 ila 35.818 ms, 35.719 ila 35.914 ms'nin yanında, her biri üç çalıştırma; 101 satırlık bir modül için 0.1 ila 0.2 ms daha yüksek.
+- **Bir crate yeniden derlendikten sonra bir sayfa** 93 ila 120 ms'de hazırlanır; 0.1.27 ise 18 ila 23 ms sürüyor ve eski kodla yanıt veriyordu.
+- **Dört sayfada dört istemcinin 100,000 hazırlık boyunca belleği,** 0.1.26 ve 0.1.27 için sırayla ölçüldü, 0.1.27 ile yüzde 19 ila 21 daha yüksektir; 0.1.28 yaklaşık 0.1.27 kadar tutar.
+- **İki arenalık bir sınır** yaklaşık yüzde 40 daha az tutardı ve bir kaydetmeden sonraki isteği medyanda 0.1 ila 0.2 ms yavaşlattı; dışarıda bırakıldı.
+- **Program 22,280 bayt daha büyüktür:** 2,674,800 bayt, kurulduğu haliyle 0.1.27 için 2,652,520 baytın yanında.
+
+### 0.1.28'in adaylarında incelemenin buldukları
+
+Ekipten kodu yazmamış bir ajan `8cb73fa` durumunu ve onun `d3e909d` farkını denetledi (`review-0.1.28` dalı, orada `research/2026-12-21-0.1.28-review/`):
+
+- **F4, adlandırılmış bir boru ya da bir aygıt olan bir modül dosyası arayüz olmadan** sınıra kadar bekliyordu, 8 ve 11.7 saniye sonra 503; `#[path = "pipe"] mod inner;`, bir boruya bağlantıyla `mod link;` ve derleyicinin sonsuza kadar okuduğu `/dev/full` dosyasına bir bağlantıyla. Yükleyici derleyiciye böyle bir dosya için bir hata veriyordu ve derleyicinin ayrıştırıcısı da tanılamasını yazmak için dosyayı `std::fs::read` ile kendisi okuyordu. 0.1.27'den beri böyleydi, yeni değildi; arayüzün arkasında yükleyici zaten `compile_error!` içeren bir metin veriyordu. `d3e909d` içinde kapatıldı: yükleyici bu metni arayüz olmadan da verir.
+- **Açılamayan bir dosya hata numarasına göre değerlendiriliyordu.** Linux'ta bir soket `ENXIO` ile başarısız olur, bu biliniyordu; macOS'ta `EOPNOTSUPP` (102) ile, ve bir modülün yerindeki bir soket orada 500 ile yanıt veriyordu; bunu Mac'teki çalıştırma buldu. Okuma hakkı olmayan bir aygıt ya da boru Linux'ta 500 ile yanıt veriyordu. `d3e909d` içinde kapatıldı: tür aynı yolun üst verilerinden gelir.
+- Kodda okundu ve bırakıldı: başarısız bir açma ile üst verilerin okunması arasındaki, başka bir dosyanın yerini alabileceği yarış, yalnızca reddin ifadesini değiştirebilir.
+
+### 0.1.28'in doğrulanması
+
+`testctl.py full`, yalıtılmış bir kopyada `3f7c208` üzerinde geçti; programı 0.1.28 numarasıyla `d3e909d` programıdır. Çalıştırılanlar: programın, fuzz paketinin ve konuğun format ve lint denetimi, 7'si yok sayılan 404 test, playground sayfası, iki taşıma üzerinden TypeScript SDK 1.32.2 ile referans istemci, ikisi önceden olduğu gibi dışarıda bırakılan `aarch64-apple-darwin` standart kütüphanesiyle testler, 1797861943 tohumuyla 20,000 turluk derin rastgele çalıştırma, dört hedefin her biri için 181 s fuzzing (hiçbirinde bütçe içinde bir şey bulunmadı), soğuk başlatma ve paket. Önceki bir çalıştırmadan devralınan: hiçbir şey. Atlananlar: testlerde ve macOS standart kütüphanesiyle olanlarda `case-folding` türündeki iki testin iki bölümü, çünkü bu makinenin dosya sistemi büyük ve küçük harfi ayırt eder; ve denetleyecek bir şeyi olmayan Miri ile Loom. Eksik kalan: hiçbir şey. `quick`, `ad49497` ve `d3e909d` üzerinde geçti. README komutları bu sürüm için yeniden çalıştırılmadı.
+
+Kodu yazmamış bir ekip ajanı `8cb73fa` ve `d3e909d` deltasını denetledi (`review-0.1.28` dalı) ve `d3e909d` sürümünün yayımlanmasını söyledi; bulguları yukarıdadır. Test takımını `d3e909d` üzerinde 404 geçen ve 7 yok sayılan testle çalıştırdı, yeniden derlenen bir crate'in 12 durumunun 12'sinde 0.1.27'nin eski kodunu ve adayı arayüzle de arayüz olmadan da doğru gösterdi ve istediği mutasyonları kırmızıya çevirdi: stokun sıfırlanması çıkarılmış, engelleyici bir açma, türün denetimi, `told` ve `#![feature]` iletisi. Bir mutasyon yeşil kalır: özel dosya olarak sayılan bir bağlantı, çünkü hiçbir test arayüzün arkasında hiçbir yere götürmeyen bir bağlantıyı sormaz; böyle bir bağlantı orada 500 ile yanıtlanır. Crate'lerin hash'lerini tohumun dışında bırakan mutasyonu eşdeğerdir. Raporuna göre açık olanlar: açma ile stat arasındaki yarış yalnızca kodda okunmuştur; reddedilen bir dosyanın adı bir kez `pipe`, bir kez `sub/../pipe` olarak yazılır.
+
+Apple M5 Max'li bir Mac'te (macOS 27.3) "Rusterpret Debugger" ajanı adayı iki kez çalıştırdı (`research/2026-12-21-0.1.28/mac-8cb73fa/`, `mac-d3e909d/`), ilk kez elle tutulan bir dışarıda bırakılan testler listesi olmadan ve `RUSTERPRET_TEST_SKIP` olmadan. `8cb73fa` üzerinde: yeniden derlenen bir crate iki yolda da ve workspace içinde cargo gibi yanıt verdi, listelenen 410 testin 340'ı tam olarak geçti, başlatıcısının daha önce dışarıda bıraktığı adlandırılmış boru içeren 8 testin 7'si geçti ve biri başarısız oldu: bir modülün yerindeki bir soket 500 ile yanıt verdi, bunu `d3e909d` düzeltir. `d3e909d` üzerinde: bu soket arayüz olmadan 3.76 ms'de ve arayüzle 3.72 ms'de 501 ile yanıt verdi ve modül geri geldikten sonra aynı sunucuda yeni değerle 200 ile; listelenen 411 testin 313'ü tam olarak geçti, 2'si `/proc` ile ilgili bir bölümü dışarıda bırakılarak, hiçbiri başarısız olmadı, 28'i yok sayıldı, 68'i seçimi tarafından bir gerekçeyle denetlenmeden bırakıldı, aralarında boru, soket ya da aygıt olan modüllerin testi de var; 815 dinleyicinin tümü o makineye atanan aralığın içinde kaldı. Arayüz olmadan adlandırılmış bir boru olan bir modül dosyası bir Mac'te denenmedi.
+
+### 0.1.28'deki hatalar ve öğrettikleri
+
+- **Bellek hakkında bir tahmin, bir bulgu olarak yazıldı.** 20,000 hazırlıklık bir çalıştırmadan sonra 0.1.28 üzerindeki çalışma, 0.1.27'nin aynı platoya daha erken ulaştığını söyledi. Sırayla 100,000 hazırlık, bellek ayırıcının dördüncü bir arenasıyla daha yüksek bir plato gösterir. Kural: belleğin nerede durduğuna dair bir ifade, iki sürümün de sırayla durağanlaşacağı kadar uzun bir çalıştırma gerektirir.
+- **Bir platformun hata numarası, bir dosya türünün testi olarak.** `ENXIO`, Linux'un bir soket için verdiğidir; Darwin başka bir numara verir. Kural: bir dosyanın türü, ona uygulanan bir işlemin nasıl başarısız olduğundan değil, dosyanın kendisinden okunur.
+
 ## 0.1.27 (2026-12-21)
 
 0.1.27, yol haritasında hızın ve belleğin sürümüdür. İçindeki her değişiklik, alınmadan önce kendinden önceki sürüme karşı sırayla ölçüldü ve ölçümün taşımadığı iki kol dışarıda bırakıldı. Üç değişiklik içeride: bir analiz süreci, derleyici oturumunu sökmeden önce yanıt verir, sunucu tohumun kütüphane işlevlerini sayfa başına bir kez değil, analiz süreci başına bir kez tutar ve son analizin sökümü için bekleme sınırlıdır. Bunlarla birlikte eski bir zayıflığın düzeltilmesi gelir: cargo'nun bir yapılandırması, Rusterpret'ın ayarlarını başlattığı süreçlere aktarabiliyordu. Bir sayfa 0.1.26'daki gibi yanıt verir ve sunucunun çıktısı metnini ve sırasını korur.

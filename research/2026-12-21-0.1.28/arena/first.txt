@@ -1,0 +1,9 @@
+round	program	page	median ms	p95 ms	highest ms	load
+1	cand	new pages	14.597	18.587	23.187	2.01
+1	arm	new pages	13.320	16.338	16.895	2.01
+2	arm	new pages	13.478	16.246	16.531	2.00
+2	cand	new pages	14.037	16.630	20.215	2.00
+3	cand	new pages	15.294	16.415	21.512	2.00
+3	arm	new pages	13.166	16.446	17.182	2.00
+4	arm	new pages	14.636	16.652	17.061	2.00
+4	cand	new pages	14.909	16.096	20.131	2.00

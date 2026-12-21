@@ -1,0 +1,4 @@
+L1 Counter({'bestanden': 340, 'Isolations- oder Ausleseprobe im Testkörper': 32, 'libtest ignore': 28, 'gemischte Prüfung mit Zugriff über eine Schutzgrenze oder Umleitung': 5, 'teilweise ausgelassen': 2, 'Fehler': 1, 'Zugriffsprobe im kombinierten Fehlerkatalog': 1, 'Netzwerkzweig fordert Port 9 und UDP-Port 0 an. Keine Festport-Garantie für diese Gastoperation.': 1})
+bind 989 [26040, 26041, 26042, 26057, 26058, 26059]
+Listener 989
+Originalcheckout sauber

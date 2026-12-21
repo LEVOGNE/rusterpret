@@ -325,7 +325,11 @@ Before every run a phase waits for a load average below
 0.9, or below the value of `--load`: up to 5 minutes, and up to 1 minute after a wait that did not
 reach it, and then measures anyway. It prints a line before the wait, with the threshold, the load
 and the longest wait, and one after it, with how long it waited and whether the threshold was
-reached. Every wait is a line of `waits.tsv`, and `report` shows them in a table. Every phase writes
+reached. Every wait is a line of `waits.tsv`, and `report` shows them in a table. On a machine
+shared with other measurements, `RUSTERPRET_MEASURE_MARKS` names a folder of marks: `measure.py`
+lays `rusterpret-<process>.json` there with `pid`, `start`, `ende` (the start and `--hours`, 4 by
+default) and `was`, deletes it when it ends, and waits in the same way while another mark names a
+process that still runs; the log names those marks. Every phase writes
 what it did to `log.txt` there and keeps its raw output next to it. A run during which other
 processes used more than 0.25 processors is repeated up to twice, and the least disturbed run is
 kept. Before its first phase and before every server it starts, `measure.py` checks that the port is
@@ -473,11 +477,24 @@ prints a folder), `git`, `python3` and a free port 8787. Nothing below writes to
    folders and the answer in every run, with `cargo test -- --nocapture`.
 
    Since 0.1.23 a test that does not run a part of itself on a platform writes a line with its
-   name and the reason into the file `RUSTERPRET_TEST_SKIPS` names, or into
+   name, its kind and the reason into the file `RUSTERPRET_TEST_SKIPS` names, or into
    `target/tmp/skipped-<process>.txt`, a file of its own for every run: run
    `cargo test --locked -- --show-output`, and report the file with the output. A test that
    passes prints nothing otherwise, so without the file such a part is passed over in silence.
-   `testctl.py` gives every area a file of its own and reports the number of its lines.
+   `testctl.py` gives every area a file of its own and reports its lines as skipped, by kind and
+   in all.
+
+   Since 0.1.28 the tests that need more than ordinary pages, HTTP and MCP carry their kinds, and
+   `RUSTERPRET_TEST_SKIP` switches kinds off, separated by commas, instead of a list of test names
+   by hand: `allocator-symbols`, `case-folding`, `compiler-redirect`, `duration`, `fifo`,
+   `foreign-target`, `fs-hard-links`, `fs-links`, `fs-permissions`, `fs-race`, `isolation-probe`,
+   `limit-memory`, `limit-time`, `native-hooks`, `platform-elf`, `platform-proc` and
+   `process-control`. Only the tests read it, never the program. A test of a kind switched off
+   writes its line as above; a kind that is not in the list stops the test that reads it, and
+   `testctl.py` starts nothing. The test
+   `the_kinds_of_tests_switched_off_are_read_by_the_tests_alone_and_counted_by_kind` holds the
+   program, the tests and `testctl.py` to this. The kinds come from the table the agent of the Mac
+   made of the 90 tests left out in 0.1.27 (`research/2026-12-21-0.1.28/mac-switches/`).
 
 4. **The storage example** of the README, with two terminals, in a copy of `examples/ablage`:
 
@@ -2268,6 +2285,11 @@ and a fixed case as well.
    Whether or not the interface changed, an area of the interface that `full` skipped is a reason
    to wait, not to skip: set up what it needs and run it before the tag (coordinator, 2026-12-21,
    after `mcp-client` was skipped in the run of 0.1.27 because the variable was not set).
+   The reference client is set up by the thread that releases, in a folder of its own and never in
+   one of another thread: `mkdir <own temporary folder>/reference`, in it a `package.json` with
+   `{"name":"reference","private":true}` and `pnpm add @modelcontextprotocol/sdk@<version>`, the
+   version the area last passed with (1.32.2 for 0.1.27); then `RUSTERPRET_REFERENCE=<that folder>`
+   for `full`. `testctl.py` copies `tests/reference/check.mjs` there itself.
 6. Nobody else is releasing the same number: `git ls-remote --tags origin` shows no tag for the
    version, crates.io does not list it, and no other thread has announced a release. Since
    2026-11-28 the owner's approval is no longer a step (see the decisions above).
@@ -3310,8 +3332,28 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   - Nothing of 0.1.24 was measured on a Mac. The candidate ran there once before the publication
     (changelog, "Verification of 0.1.24"); eight of the ten new tests of the places were left out
     by the rules of the machine of the check, because their pages read a place on purpose.
+- **Left open by 0.1.28:**
+  - **The analysis processes of four clients on four pages hold 19 to 21 percent more memory than
+    with 0.1.26,** over 100,000 preparations each in turn, and the plateau is higher, not only
+    reached earlier (`research/2026-12-21-0.1.28/long/hundred-thousand.txt`). In two or three of
+    the four processes of 0.1.27 glibc keeps a fourth arena of threads; no process of 0.1.26 has
+    one. A limit of two arenas for the analysis process removes the difference and was measured as
+    an arm (`research/2026-12-21-0.1.28/arena/`): about 40 percent less memory than the candidate, and the request after a save 0.14 to 0.20 ms slower in median in every round, so it was not taken. Without the interface an operator can set `MALLOC_ARENA_MAX=2` for the server and the analysis process gets it; behind the interface it does not. The cause, two threads that allocate
+    at the same time since the answer leaves before the teardown, is a reading, not a proof; it is
+    the next point of the work on memory.
+  - **Without the interface a crate that takes in a named pipe** waits in cargo until
+    `--cargo-limit`, as natively, and is answered with 503. Behind the interface it gets 501.
+  - **A link that leads nowhere** is answered behind the interface with the diagnostic of the
+    compiler (500); no test asks for it, and the mutation that counts a link as a special file
+    stays green (review of 0.1.28).
+  - **On macOS not checked:** a module file that is a named pipe without the interface (F4 of the
+    review) and the test of modules that are pipes, sockets or devices as a whole; the socket in the
+    place of a module was checked there by hand, 501 in 3.8 ms with and without the interface.
+  - **The switches by kind on the Mac:** the run of `d3e909d` there needed none, with 313 of 411
+    tests passed in full and 68 left unchecked with a reason by its own selection; which of these
+    can run there and which need a probe of their ground or a switch is open.
 - **Left open by 0.1.27:**
-  - **The starting point of 0.1.28, the switches of the tests by kind on the Mac** (coordinator,
+  - **Closed in 0.1.28 by the switches by kind.** The starting point of 0.1.28, the switches of the tests by kind on the Mac (coordinator,
     2026-12-21; taken up after 0.1.27 is published). The debugger went through all 90 tests the
     Mac run of 0.1.27 left out, with name, reason and a proposal per test (team library
     `Rusterpret/0.1.28`, a TSV and a short report). From 36 to 90: 28 tests listed anew, 44
@@ -3359,16 +3401,16 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
     a Mac; their tests are ignored outside Linux.
   - Found by the independent review of 0.1.26, all of them so in 0.1.25 as well, the first
     three candidates for 0.1.28, the stabilisation (coordinator, 2026-12-20):
-    - **A named pipe stops the preparation.** `include_str!("fifo")` on a named pipe in the
+    - **Closed in 0.1.28.** **A named pipe stops the preparation.** `include_str!("fifo")` on a named pipe in the
       folder of a crate or in the served folder: 503 after the limit of 30 s, and the
       preparation never ends; pages without the pipe get the same 503 meanwhile. It takes a pipe
       the operator laid.
-    - **A crate compiled again is not the crate the page answers with.** After the
+    - **Closed in 0.1.28, and found to be wider: a changed body as well, since 0.1.15.** **A crate compiled again is not the crate the page answers with.** After the
       `description` of a crate changed and the manifest of the project was touched, the crate is
       compiled again, and the page answers with the old `CARGO_PKG_DESCRIPTION` until the server
       starts again, with and without the interface. A change of the source text of a crate of a
       directory source is noticed neither then nor at the next start, as with cargo.
-    - **A crate with `#![feature(…)]`** is reported as "a manifest asks for an unstable feature
+    - **Closed in 0.1.28.** **A crate with `#![feature(…)]`** is reported as "a manifest asks for an unstable feature
       of cargo"; it is the crate, not a manifest.
     - The message about a failed `cargo check` names the served folder by its real path, as
       `about` does.

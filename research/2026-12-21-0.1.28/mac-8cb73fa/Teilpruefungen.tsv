@@ -1,0 +1,4 @@
+a_file_of_cargo_larger_than_the_most_that_is_read_is_refused_and_not_taken_into_memory	platform-proc	memory part not run on this platform: the peak of the server is read from /proc
+a_file_of_cargo_larger_than_the_most_that_is_read_is_refused_and_not_taken_into_memory	platform-proc	memory part not run on this platform: the peak of the server is read from /proc
+a_file_of_cargo_larger_than_the_most_that_is_read_is_refused_and_not_taken_into_memory	platform-proc	memory part not run on this platform: the peak of the server is read from /proc
+the_processes_a_server_leaves_are_found_through_ps_as_through_proc	platform-proc	the comparison with /proc is not run on this platform: it has none

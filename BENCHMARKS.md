@@ -41,6 +41,141 @@ against an older program, sets the state of the page cache before every run, cou
 processes use, and makes the other measurements of a section. `CONTRIBUTING.md` describes its
 phases.
 
+## 0.1.28
+
+Measured on 2026-12-21 on the Linux machine described under 0.0.3, with the same toolchain as
+0.1.27. What changed in the path of a request: an analysis process notes the hash of every crate and
+translates a page again when a crate was compiled again, and the loader reads the type of a file at
+its handle and, when the file does not open, from its metadata. Every phase of `measure.py` ran,
+against 0.1.27 as installed from crates.io, from 15:47 to 17:25; `install` did not run, because
+neither the installer nor the toolchain changed. The measurements of memory over 100,000
+preparations and of the arm of two arenas follow the tables.
+
+| Environment | Value |
+| --- | --- |
+| Machine | AMD Ryzen 9 3950X, 16 cores, 32 threads, 60 GiB of memory |
+| Disk of the measured folders | WDC WD30EFRX, a hard disk of 3 TB that turns, with ext4 (`noatime`) |
+| System | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, running since the restart of 2026-12-10 at 05:31 |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Build | `release` profile with cargo defaults, binary of 2,674,800 bytes, the build of the commit `3f7c208`, whose program is the one of `d3e909d` with the number 0.1.28 |
+| Compared with | `rusterpret` 0.1.27 as installed from crates.io, 2,652,520 bytes |
+| Limits | 100,000,000 steps, 1,000 nested calls, a stack of 4 MiB and a heap of 64 MiB per request |
+| Load | all 34 waits for a load below 0.9 reached it, the longest after 115 s; other processes used 0.03 to 0.20 processors during a run |
+| Processor clock | governor `schedutil` with `acpi-cpufreq`: the processor lowers its clock when it has nothing to do |
+
+The phases ran on a worktree of their own in which nothing was edited, and while they ran the
+developer built and tested nothing. The raw output and the report are in
+`research/2026-12-21-0.1.28/measurement/`.
+
+### Requests in 0.1.28
+
+Three runs of the benchmark per program in turn, the library dropped from the page cache before
+every run. The lowest and the highest median and p95 of the three runs, milliseconds.
+
+| Measurement | Samples | 0.1.27 median | 0.1.27 p95 | 0.1.28 median | 0.1.28 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| process start until the port is open | 20 | 6.967 to 7.429 | 7.990 to 8.927 | 6.956 to 7.319 | 7.965 to 9.970 |
+| first request of a fresh process | 20 | 35.257 to 35.670 | 49.913 to 51.976 | 35.445 to 37.257 | 47.426 to 51.407 |
+| request on a reused version, 7 lines | 5,000 | 0.172 to 0.181 | 0.228 to 0.239 | 0.157 to 0.205 | 0.189 to 0.229 |
+| request after an edit, 7 lines | 300 | 6.109 to 6.205 | 7.167 to 9.090 | 6.110 to 6.256 | 6.903 to 8.486 |
+| request after an edit, 59 lines | 300 | 7.866 to 8.019 | 8.834 to 10.654 | 7.917 to 8.020 | 10.707 to 10.897 |
+| request after an edit, type error | 300 | 10.397 to 10.583 | 11.804 to 15.274 | 10.440 to 10.544 | 11.425 to 14.598 |
+| request after an edit, 196 lines | 300 | 35.719 to 35.914 | 46.193 to 48.754 | 35.573 to 35.818 | 45.520 to 48.097 |
+| request after an edit of a module, 101 lines | 300 | 24.509 to 24.773 | 29.116 to 33.654 | 24.687 to 24.871 | 32.534 to 33.756 |
+| request fib(27) interpreted | 30 | 30.909 to 31.215 | 32.128 to 32.516 | 30.979 to 31.710 | 32.614 to 32.695 |
+| request stopped by the step limit | 10 | 468.167 to 477.335 | 475.801 to 517.916 | 477.806 to 484.861 | 490.605 to 493.063 |
+| form that stores a case (`sync_all`) | 300 | 67.064 to 67.088 | 78.125 to 78.167 | 67.050 to 67.079 | 78.030 to 78.300 |
+| form for a case that is stored already | 300 | 0.393 to 0.431 | 0.492 to 0.756 | 0.399 to 0.435 | 0.730 to 0.762 |
+
+- **The request after an edit is as fast as with 0.1.27:** the ranges of the medians overlap in
+  every row of an edit; for the module of 101 lines the median is 0.1 to 0.2 ms higher (24.687 to 24.871
+  beside 24.509 to 24.773 ms), and for 59 lines the p95 is higher (10.707 to 10.897 beside 8.834
+  to 10.654 ms). The request stopped by the step limit took 477.8 to 484.9 ms in median beside
+  468.2 to 477.3 ms; nothing of this version touches the interpreter.
+- In every run of both programs one first request of a fresh process took about one second, as in
+  the versions before (the highest value, 1,023 to 1,087 ms with 0.1.28).
+- The first start with an empty cache folder took 14.06 to 14.95 s with 0.1.28 and 14.74 to 14.98 s
+  with 0.1.27, three starts each in turn, at a load of 1.0 to 1.8; 104,914,179 bytes in the cache
+  folder with both. A release build from a clean target folder took 14.74 s at a load of 1.0.
+
+### Endurance, many pages and the long run in 0.1.28
+
+- **`endurance`, three runs:** a preparation of 196 lines takes 35.3 to 35.6 ms in median with
+  one client and 35.5 to 35.8 ms with four clients on four pages on a quiet machine, and 97.9 to
+  101.0 ms while every processor is busy.
+- **24 pages, each asked once and edited twice, with the interface:** the server holds 43.4 MiB
+  of anonymous memory at the end, as 0.1.27 does in the same run; the analysis process 139.3 MiB
+  beside 134.7 MiB.
+- **The long run of `measure.py`, four clients on four pages,** for 100,000 preparations with
+  0.1.28 and 20,000 with 0.1.27: after 20,000 the analysis processes together hold 342.9 MiB of
+  anonymous memory where 0.1.27 holds 355.8 MiB; over 100,000 the sum moves between 296.5 and
+  382.5 MiB, with three of the four processes at about 93 MiB at the end.
+- **The same load in turn with 0.1.26 and 0.1.27, 100,000 preparations each, two rounds**
+  (`research/2026-12-21-0.1.28/long/hundred-thousand.txt`, a page of 196 lines on four pages, the
+  sum of the anonymous memory of the four analysis processes, median of the last 50,000):
+
+| Round | 0.1.26 | 0.1.27 |
+| ---: | ---: | ---: |
+| 1 | 301.4 MiB | 359.2 MiB |
+| 2 | 287.9 MiB | 348.2 MiB |
+
+  0.1.27 is 19 to 21 percent higher and highest at the end; the plateau is higher, not only reached
+  earlier. In two or three of the four processes of 0.1.27 the allocator of glibc keeps a fourth
+  arena of threads, which no process of 0.1.26 has at any point. 0.1.28 does not change this.
+
+### The same call through four ways in 0.1.28
+
+Three runs of `interface` with 0.1.28 alone. The request after a save through the HTTP API takes
+6.170 to 6.258 ms in median for 8 lines and 35.081 to 35.166 ms for 196 lines; an unchanged
+request through MCP over standard input 0.098 to 0.102 ms for 8 lines. All three runs and the times
+of every way are in `research/2026-12-21-0.1.28/measurement/`.
+
+### The playground and a project with a crate in 0.1.28
+
+- **The playground, three runs of 15 sessions:** a save until the preview shows it takes 22.8 to
+  23.0 ms in median, beside 22.7 to 22.9 ms for the same page from `serve`; both processes of a
+  session hold 130.8 MiB after the first preview.
+- **A project with a crate, three runs:** the first start prepares the dependencies in 393 to 422
+  ms, later starts prepare them in 108 to 110 ms; the request after a change of the page takes 6.82
+  to 7.00 ms in median, after a change of `Cargo.toml` 116.2 to 117.1 ms.
+
+### A crate compiled again in 0.1.28
+
+The project of `research/2026-12-21-0.1.28/recompiled/`, a crate of a directory source whose
+description and body change, five starts per program in turn, the preparation of the page after the
+change as the server logs it (`research/2026-12-21-0.1.28/reset/prepared.txt`):
+
+| Program | First preparation | After the crate was compiled again | Library functions translated again |
+| --- | ---: | ---: | ---: |
+| 0.1.27 | 135 to 143 ms | 18 to 23 ms, with the old code | 0 |
+| 0.1.28 | 133 to 141 ms | 93 to 120 ms | 1,006 |
+
+The price of the correction is 75 to 100 ms once, after cargo has compiled a crate again: the
+analysis process translates the seed and the page anew. The time cargo itself takes for the crate
+comes on top, with both programs.
+
+### The arm of two arenas, measured and not taken
+
+`MALLOC_ARENA_MAX=2` for the analysis process, set by the server where the operator has not set it,
+measured in turn against the candidate `d3e909d` from 13:38 to 14:42
+(`research/2026-12-21-0.1.28/arena/`). Milliseconds, median and p95, all requests of all rounds
+pooled:
+
+| Measurement | Requests | Candidate | Arm |
+| --- | ---: | ---: | ---: |
+| save and request, 8 lines, no pause | 1,800 | 6.066 / 6.983 | 6.266 / 6.989 |
+| save and request, 190 lines, no pause | 1,800 | 10.235 / 10.962 | 10.371 / 11.658 |
+| save and request, 8 lines, 0.2 s pause | 600 | 7.711 / 9.055 | 7.876 / 8.965 |
+| save and request, 190 lines, 0.2 s pause | 600 | 11.710 / 12.549 | 11.751 / 12.800 |
+| 24 pages saved in turn, median of the blocks | 6,000 | 14.896 / 16.541 | 14.964 / 16.901 |
+
+With the arm each analysis process keeps one arena of threads, and four clients on four pages
+hold 182.1 and 194.1 MiB over 50,000 preparations where the candidate holds 320.5 and 295.7 MiB and
+0.1.26 308.4 and 264.9 MiB. A new page (13.2 to 14.6 beside 14.0 to 15.3 ms) and the first request
+after a start (33.0 beside 34.5 to 35.2 ms) were faster with the arm, an unchanged request the
+same. The request after a save without a pause was slower in median in every one of six rounds,
+by 0.1 to 0.2 ms, which is the step a developer repeats; the arm was left out.
+
 ## 0.1.27
 
 Measured on 2026-12-21 on the Linux machine described under 0.0.3, with the same toolchain as

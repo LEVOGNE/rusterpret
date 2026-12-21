@@ -1,0 +1,31 @@
+A crate compiled again and the code a page answers with (21 December 2026, 10:50 to 11:00)
+
+recompiled.py starts a server, asks a page, changes a dependency, asks again without a restart
+and compares every answer with `cargo run` of the same project. The page prints: the description
+of the crate (env!), a function with a fixed body, a generic function instantiated in the page,
+an #[inline] function, a function of a crate that depends on a second crate whose body changes,
+a function of the local library, whether an overflow panics inside the crate, and
+cfg!(debug_assertions) inside the crate. results.tsv has every run.
+
+Programs: v0.1.15, v0.1.16, v0.1.17 and 0.1.27 (786a9b9) built from their commits with the same
+nightly, and the candidate 332a8c8.
+
+Cases, 0.1.27, with and without --api, the same result in both:
+- vendor (a crate of a directory source changed in place, compiled again by cargo because its
+  description changed and it reads CARGO_PKG_DESCRIPTION): OLD CODE. The fixed body, the generic
+  function, the inline function, the description and the crate behind another crate all answer as
+  before the change. cargo compiles such a crate again only when something it tracks changed: a
+  variable the crate reads with env!, here the description. A change of the source text alone is
+  not noticed by cargo either, natively as little as in Rusterpret.
+- version (0.1.0 to 0.1.1 through Cargo.toml and Cargo.lock): new code.
+- feature (a feature of the crate switched on): new code.
+- profile (overflow-checks and debug-assertions off): new code.
+- opt (opt-level 1): the same answer as natively; the page shows no difference either way.
+- git, [patch], paths: refused with 501 before anything is prepared; not reachable.
+- the local library: new code (since 0.1.17 a local library is not kept in the stock).
+
+Since when: v0.1.15 and v0.1.16 (case nolocal, the same without the local library, which they do
+not support) and v0.1.17 answer with the old code in the same way. 0.1.15 is the first version
+with crates.
+
+The candidate 332a8c8 answers like `cargo run` in every case.
