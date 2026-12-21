@@ -10383,7 +10383,8 @@ impl Sources {
     const UNOPENED: i32 = 6;
 
     fn regular(file: &fs::File) -> io::Result<()> {
-        match file.metadata()?.is_file() {
+        let kind = file.metadata()?.file_type();
+        match kind.is_file() || kind.is_dir() {
             true => Ok(()),
             false => Err(io::Error::from_raw_os_error(Self::SPECIAL)),
         }
