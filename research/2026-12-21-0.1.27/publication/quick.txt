@@ -1,0 +1,22 @@
+profile quick, state ac000dc91cf1, commit c20f006190b490095ca85e994cecba31c198b6c3
+executed   format          passed, 0.8 s, .teststatus/logs/format-20261221T061229Z.log
+executed   lint            passed, 3.9 s, .teststatus/logs/lint-20261221T061230Z.log
+executed   fuzz-format     passed, 1.2 s, .teststatus/logs/fuzz-format-20261221T061234Z.log
+executed   fuzz-lint       passed, 3.6 s, .teststatus/logs/fuzz-lint-20261221T061235Z.log
+executed   guest-format    passed, 0.1 s, .teststatus/logs/guest-format-20261221T061239Z.log
+executed   guest-lint      passed, 1.4 s, .teststatus/logs/guest-lint-20261221T061239Z.log
+executed   acceptance      passed, 173.3 s, .teststatus/logs/acceptance-20261221T061240Z.log, 2 parts of tests not run on this platform, listed in .teststatus/logs/acceptance-20261221T061240Z.skips
+executed   playground-page passed, 7.9 s, .teststatus/logs/playground-page-20261221T061534Z.log, Node v24.20.0
+skipped    mcp-client      the reference client is not installed: RUSTERPRET_REFERENCE must name a folder in which `pnpm add @modelcontextprotocol/sdk` has run
+skipped    foreign-target  not part of profile quick
+skipped    random-deep     not part of profile quick
+skipped    fuzz-request    not part of profile quick
+skipped    fuzz-json       not part of profile quick
+skipped    fuzz-message    not part of profile quick
+skipped    fuzz-inputs     not part of profile quick
+skipped    cold-start      not part of profile quick
+skipped    package         not part of profile quick
+skipped    miri            not applicable: no unsafe in src/, checked in this run; Miri is not installed
+skipped    loom            not applicable: no atomics and no UnsafeCell in src/, checked in this run
+schedule   nightly         not set up: no automatic run is recorded
+schedule   full            not set up: no automatic run is recorded

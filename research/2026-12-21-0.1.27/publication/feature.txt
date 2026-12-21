@@ -1,0 +1,14 @@
+== rusterpret 0.1.27
+without --api, reserved: status [501], sets `RUSTERPRET_TARGET` under `[env]`, a name reserved for Rusterpret
+without --api, forced: status [501], sets `RUSTERPRET_GATE_STOCK` under `[env]`, a name reserved for Rusterpret
+without --api, own: status [200], 
+--api, reserved: status [501], which a project behind the interface does not get
+--api, forced: status [501], which a project behind the interface does not get
+--api, own: status [501], which a project behind the interface does not get
+== 20 new pages in one folder, the library functions sent for each, as the server logs them
+prepared p1.rs version 1 (ready, 973 library functions kept, 29 translated, 1002 sent)
+prepared p2.rs version 1 (ready, 973 library functions kept, 29 translated, 29 sent)
+prepared p3.rs version 1 (ready, 973 library functions kept, 29 translated, 29 sent)
+prepared p4.rs version 1 (ready, 973 library functions kept, 29 translated, 29 sent)
+pages that sent more functions than they translated: 20 logged, 1 of them
+0
