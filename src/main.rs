@@ -6632,11 +6632,21 @@ impl<'tcx> Lowering<'tcx> {
         let FileName::Real(name) = &place.file.name else {
             return false;
         };
-        let Some(path) = name.local_path() else {
-            return false;
+        let path = match name.local_path() {
+            Some(local) => local.to_path_buf(),
+            None => {
+                let shown = name.path(RemapPathScopeComponents::DIAGNOSTICS);
+                let Ok(rest) = shown.strip_prefix(Stock::TOOLCHAIN.trim_end_matches('/')) else {
+                    return false;
+                };
+                let Ok(real) = fs::canonicalize(Library::TOOLCHAIN) else {
+                    return false;
+                };
+                real.join(rest)
+            }
         };
-        let marked = self.marked.entry(path.to_path_buf()).or_insert_with(|| {
-            let text = fs::read_to_string(path).unwrap_or_default();
+        let marked = self.marked.entry(path.clone()).or_insert_with(|| {
+            let text = fs::read_to_string(&path).unwrap_or_default();
             let lines = text.lines().enumerate();
             lines
                 .filter(|(_, line)| line.contains(Self::MIRI_TRACKED))
@@ -10637,11 +10647,6 @@ impl Snapshot {
                     .filter_map(|spelling| Some((Stock::shown(homes, spelling)?, real.clone())))
                     .collect::<Vec<(String, PathBuf)>>()
             })
-            .chain(
-                fs::canonicalize(Library::TOOLCHAIN)
-                    .ok()
-                    .map(|real| (String::from(Stock::TOOLCHAIN.trim_end_matches('/')), real)),
-            )
             .collect();
         Snapshot {
             path,
@@ -11453,10 +11458,10 @@ impl Callbacks for Frontend {
             if self.within.is_empty() {
                 self.diagnostics.restore(&real);
             }
-            config.opts.remap_path_prefix.push((
-                real,
-                PathBuf::from(Stock::TOOLCHAIN.trim_end_matches('/')),
-            ));
+            config
+                .opts
+                .remap_path_prefix
+                .push((real, PathBuf::from(Stock::TOOLCHAIN.trim_end_matches('/'))));
         }
         config.file_loader = Some(Box::new(Snapshot::new(
             (PathBuf::from(&self.given), self.source.clone()),
