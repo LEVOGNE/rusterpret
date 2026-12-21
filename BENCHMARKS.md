@@ -41,6 +41,236 @@ against an older program, sets the state of the page cache before every run, cou
 processes use, and makes the other measurements of a section. `CONTRIBUTING.md` describes its
 phases.
 
+## 0.1.27
+
+Measured on 2026-12-21 on the Linux machine described under 0.0.3, with the same toolchain as
+0.1.26. What changed: an analysis process answers before the compiler tears down its session, the
+server keeps the library functions of the seed once per analysis process, and the wait for the
+teardown of the last analysis is bounded to one second. Every phase of `measure.py` ran, against
+0.1.26 as installed from crates.io, from 04:08 to 06:21; `install` did not run, because neither
+the installer nor the toolchain changed. Before it, each change was measured in turn against the
+version before it with the scripts of `research/2026-12-21-0.1.27/`, and those numbers follow the
+tables of `measure.py`.
+
+| Environment | Value |
+| --- | --- |
+| Machine | AMD Ryzen 9 3950X, 16 cores, 32 threads, 60 GiB of memory |
+| Disk of the measured folders | WDC WD30EFRX, a hard disk of 3 TB that turns, with ext4 (`noatime`) |
+| System | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, running since the restart of 2026-12-10 at 05:31 |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Build | `release` profile with cargo defaults, binary of 2,652,456 bytes, the build of the commit `786a9b9`, whose program is the one of `3da49fa` |
+| Compared with | `rusterpret` 0.1.26 as installed from crates.io, 2,610,768 bytes |
+| Limits | 100,000,000 steps, 1,000 nested calls, a stack of 4 MiB and a heap of 64 MiB per request |
+| Load | of 35 waits for a load below 0.9, 7 reached it and 28 measured after 60 s (one after 300 s) at a load of 1.1 to 3.9; other processes used 0.05 to 0.38 processors during a run. From about 04:05 to 05:30 the daily check of AIDE read the disk |
+| Processor clock | governor `schedutil` with `acpi-cpufreq`: the processor lowers its clock when it has nothing to do |
+
+The phases ran on a worktree of their own in which nothing was edited, and while they ran the
+developer built and tested nothing. The background limit of the session ended the run in the
+second run of `playground`; `playground` and `crates` then ran again in full. The raw output and
+the report are in `research/2026-12-21-0.1.27/measurement/`.
+
+### Requests in 0.1.27
+
+Three runs of the benchmark per program in turn, the library dropped from the page cache before
+every run. The lowest and the highest median and p95 of the three runs, milliseconds.
+
+| Measurement | Samples | 0.1.26 median | 0.1.26 p95 | 0.1.27 median | 0.1.27 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| process start until the port is open | 20 | 6.925 to 7.208 | 7.519 to 8.069 | 6.966 to 7.364 | 8.395 to 10.255 |
+| first request of a fresh process | 20 | 36.594 to 49.597 | 52.487 to 54.824 | 36.341 to 43.904 | 49.786 to 51.099 |
+| request on a reused version, 7 lines | 5,000 | 0.172 to 0.198 | 0.215 to 0.239 | 0.145 to 0.172 | 0.180 to 0.231 |
+| request after an edit, 7 lines | 300 | 6.515 to 6.869 | 7.788 to 9.141 | 6.123 to 6.320 | 7.809 to 9.359 |
+| request after an edit, 59 lines | 300 | 8.260 to 8.534 | 9.269 to 11.615 | 7.840 to 8.038 | 10.693 to 11.474 |
+| request after an edit, type error | 300 | 10.481 to 10.551 | 11.343 to 16.096 | 10.406 to 10.570 | 11.456 to 12.423 |
+| request after an edit, 196 lines | 300 | 36.825 to 37.214 | 43.351 to 48.528 | 35.560 to 35.962 | 45.387 to 47.603 |
+| request after an edit of a module, 101 lines | 300 | 25.541 to 25.787 | 28.147 to 32.438 | 24.710 to 24.836 | 32.867 to 34.833 |
+| request fib(27) interpreted | 30 | 31.136 to 31.843 | 33.251 to 33.888 | 31.236 to 31.431 | 32.310 to 47.791 |
+| request stopped by the step limit | 10 | 476.739 to 481.643 | 485.687 to 498.060 | 475.698 to 479.679 | 486.841 to 503.020 |
+| form that stores a case (`sync_all`) | 300 | 67.069 to 67.081 | 77.843 to 78.173 | 67.058 to 167.697 | 78.216 to 201.163 |
+| form for a case that is stored already | 300 | 0.413 to 0.428 | 0.749 to 0.764 | 0.393 to 0.429 | 0.556 to 0.754 |
+
+- **The request after an edit is 0.4 to 1.3 ms faster in median,** the step of the early answer:
+  6.515 to 6.869 ms became 6.123 to 6.320 ms for 7 lines and 36.825 to 37.214 ms became 35.560 to
+  35.962 ms for 196 lines. The p95 is about the same; for the module of 101 lines it is higher
+  (32.867 to 34.833 beside 28.147 to 32.438 ms).
+- **The form that stores a case** took 167.7 ms in median in one run of 0.1.27 and 67 ms in the
+  others; it waits for `sync_all` on the turning disk, and 0.1.26 took 111 to 134 ms in median in
+  its runs with the library written again (`older_written`), while AIDE read that disk. It was
+  not looked into further: nothing of this version touches the store of a form.
+- In every run of both programs one first request of a fresh process took 964 to 1,034 ms, as in
+  the versions before.
+- The first start with an empty cache folder took 14.71 to 15.48 s with 0.1.27 and 14.77 to 15.26 s
+  with 0.1.26, three starts each in turn, at a load of 1.9 to 4.0; 104,914,179 bytes in the cache
+  folder with both. A release build from a clean target folder took 14.64 s at a load of 2.7.
+
+### Endurance, many pages and the long run in 0.1.27
+
+- **`endurance`, three runs:** a preparation of 196 lines takes 35.3 to 35.7 ms in median with
+  one client and 35.6 to 35.8 ms with four clients on four pages on a quiet machine, and 98.3 to
+  100.7 ms while every processor is busy.
+- **24 pages, each asked once and edited twice, with the interface:** the server holds 43.4 MiB
+  of anonymous memory at the end where 0.1.26 holds 82.7 MiB in the same run; the analysis process
+  132.7 MiB beside 136.3 MiB. During the first pass the server grows by 1.3 MiB per page where 0.1.26
+  grows by 3.0 MiB.
+- **The long run, four clients on four pages,** for 100,000 preparations with 0.1.27 and 20,000
+  with 0.1.26: after 20,000 the analysis processes together hold 322.1 MiB of anonymous memory
+  where 0.1.26 holds 279.0 MiB, and the server 51.5 MiB beside 45.9 MiB. Over 100,000 the sum moves
+  between 277.4 and 387.8 MiB, in steps of about 19 MiB in one process at a time that partly go
+  down again, and ends at 385.1 MiB; 0.1.0 moved between 312.7 and 360.0 MiB in its own run of
+  this kind. Why 0.1.27 is higher after 20,000 was not found. With one client and one page
+  (`endurance`) the analysis process holds 61.6 to 62.3 MiB from the 1,000th to the 3,000th
+  preparation, and in one of three runs it takes one such step of about 20 MiB after that.
+
+### The same call through four ways in 0.1.27
+
+Three runs of `interface` with 0.1.27 alone. The first request after a change through the HTTP
+API takes 6.810 ms in median for 8 lines in the first run and 37.131 ms for 196 lines; the pass of
+0.1.26 had 7.237 to 7.622 ms and 37.044 to 37.541 ms, three runs, measured on another day. All
+three runs and the times of every way are in `research/2026-12-21-0.1.27/measurement/`.
+
+### The playground and a project with a crate in 0.1.27
+
+- **The playground, three runs of 15 sessions:** a save until the preview shows it takes 22.7 to
+  22.9 ms in median, beside 22.7 to 22.9 ms for the same page from `serve`; both processes of a
+  session hold 130.6 to 130.7 MiB after the first preview.
+- **A project with a crate, three runs:** the first start prepares the dependencies in 459 to 530
+  ms, later starts in 109 to 111 ms in median; the request after a change of the page takes 6.81
+  to 6.89 ms in median, after a change of `Cargo.toml` 115.7 to 116.6 ms.
+
+### On a Mac in 0.1.27
+
+The agent "Rusterpret Debugger" measured on a MacBook with Apple M5 Max (macOS 27.3) in turn
+against 0.1.26 as installed from crates.io, the candidate `6992aa6`, whose program differs from the
+released one only in the two corrections of the review, with the scripts of this section
+(`research/2026-12-21-0.1.27/mac-6992aa6/`). Median and p95 in ms, 0.1.26 → 0.1.27:
+
+| Measurement | Requests | Median | p95 |
+| --- | ---: | ---: | ---: |
+| 8 lines, no pause | 1,800 | 2.435 → 2.322 | 3.043 → 2.496 |
+| 190 lines, no pause | 1,800 | 4.930 → 4.799 | 5.232 → 5.589 |
+| 8 lines, 0.2 s pause | 600 | 13.446 → 12.835 | 15.330 → 14.610 |
+| 190 lines, 0.2 s pause | 600 | 19.334 → 18.527 | 21.223 → 20.260 |
+| 8 lines, 1 s pause | 240 | 14.582 → 13.912 | 15.803 → 15.232 |
+| 190 lines, 1 s pause | 240 | 20.329 → 19.420 | 21.880 → 20.812 |
+| the first request of a new page | 240 | 8.055 → 6.676 | 9.437 → 7.903 |
+| 24 pages in turn | 3,000 | 8.540 → 7.069 | 9.057 → 7.698 |
+
+The median is lower everywhere; the p95 is lower in every row but one: 190 lines without a pause,
+5.232 → 5.589 ms. The resident memory of the server after 1,000 changes of 24 pages was 86.0 to
+87.2 MiB with 0.1.26 and 34.8 to 34.9 MiB with 0.1.27, three runs each; macOS gives no anonymous
+memory.
+
+### The request after a save in turn, 0.1.26 and 0.1.27
+
+Not a phase of `measure.py`: the script `turn27.py` of `research/2026-12-21-0.1.27/early/` starts
+one program after the other at the same port, in an order that changes with every round, saves a
+page through the HTTP API and times the request after it; every answer is checked for its status
+and for `fresh`. The pages have 8 and 190 lines. A pause before every save lets the processor
+lower its clock, as it does while a developer reads. Pooled over all rounds, milliseconds,
+0.1.26 as built from its commit beside the program of each step.
+
+The answer before the teardown (`fe70317` beside 0.1.26), 21 December 01:00 to 01:29, load 0.06 to
+2.25:
+
+| Pause | Page | Requests | Median | p95 | p99 |
+| --- | --- | ---: | ---: | ---: | ---: |
+| none | 8 lines | 1,800 | 6.579 → 6.053 | 7.379 → 7.071 | 9.314 → 8.922 |
+| none | 190 lines | 1,800 | 11.024 → 10.181 | 11.856 → 10.971 | 15.321 → 14.511 |
+| 0.2 s | 8 lines | 600 | 8.820 → 7.339 | 12.461 → 9.980 | 13.404 → 10.832 |
+| 0.2 s | 190 lines | 600 | 12.858 → 11.277 | 19.063 → 12.692 | 19.711 → 16.066 |
+| 1 s | 8 lines | 240 | 8.791 → 7.936 | 12.032 → 10.344 | 13.037 → 11.632 |
+| 1 s | 190 lines | 240 | 13.068 → 11.804 | 19.211 → 13.274 | 19.677 → 16.291 |
+
+The seed held once per analysis process (`5ec3c32` beside `6480c9c`, which has the answer before
+the teardown), 21 December 02:13 to 02:27, load 0.05 to 2.3:
+
+| Measurement | Requests | Median | p95 | p99 |
+| --- | ---: | ---: | ---: | ---: |
+| one page of 8 lines, no pause | 1,800 | 6.140 → 6.143 | 7.295 → 6.880 | 9.367 → 8.908 |
+| one page of 190 lines, no pause | 1,800 | 10.324 → 10.305 | 11.238 → 11.048 | 14.860 → 14.903 |
+| one page of 8 lines, 0.2 s pause | 600 | 7.929 → 7.794 | 10.714 → 9.753 | 11.703 → 11.461 |
+| one page of 190 lines, 0.2 s pause | 600 | 11.843 → 11.714 | 13.259 → 13.775 | 15.956 → 16.788 |
+| the first request of a new page | 240 | 18.965 → 15.102 | 22.529 → 17.416 | 28.725 → 19.949 |
+
+With 24 pages saved in turn, three runs of 1,000 preparations per program, the median of a block
+of 250 fell from 16.9 to 17.9 ms to 13.3 to 15.3 ms and the p95 from 19.7 to 20.5 ms to 16.1 to
+17.4 ms: until 0.1.26 every one of these preparations sent the seed again, because an analysis
+process keeps the stock of 16 pages.
+
+What was seen and not explained:
+
+- One request of the program with the seed took 315 ms and one 34 ms, for the page of 8 lines
+  without a pause, 2 of 1,800; the highest of the other program there was 10.7 ms. In 3,600
+  more requests of six runs none took more than 20 ms, and the server log shows no restart and no
+  page asked again. Observed, not repeatable.
+- One request of the laboratory form of the early answer took 110 ms, 1 of 1,800.
+- With the answer before the teardown, the p95 of the page of 190 lines without a pause was higher
+  than that of 0.1.26 in 6 of 16 rounds of 300 saves, up to 14.9 ms beside at most 12.7 ms, though
+  lower over all rounds. Marks in the analysis process put the slow requests, about 4.5 ms each
+  and often many in a row, into the analysis itself: its thread runs that much longer on the
+  processor, waits no longer for one, has as many page faults and uses the same arenas of the
+  allocator. Its core runs at 2.2 to 2.4 GHz from the start to the end of the analysis instead of
+  4.3 GHz (governor `schedutil`). Why the early answer makes that more frequent was not found.
+
+### After a teardown that does not end in 0.1.27
+
+A gate holds the analysis process after its answer to one page, so that its teardown never ends;
+then another page is asked. Ten runs with the release build of `6992aa6`, load 4.0 to 4.1: the
+other page answers 200 with the right result after 1,039 to 1,056 ms, median 1,045.7 ms, which is
+the limit of one second and a new analysis process, and the output of the server names the
+teardown. The page asked before answers in 0.6 to 1.0 ms after that.
+
+### Memory with many pages in 0.1.27
+
+`memory27.py` of `research/2026-12-21-0.1.27/memory/` saves and asks pages in turn through the HTTP
+API and reads `/proc/<pid>/status` of the server and of the analysis process after every block.
+
+- **The analysis process does not grow.** One page saved 3,000 times with 0.1.26: 121.7 MiB
+  resident and 55.7 MiB anonymous from the 250th preparation to the 3,000th. 24 pages in turn:
+  134.6 to 135.3 MiB resident, 73.7 to 74.3 MiB anonymous. It holds about 11 MiB more after many
+  preparations than after its first, and about 1.7 MiB per page it keeps the stock of.
+- **The server held about 2.2 MiB per page until 0.1.26,** the seed copied for every page: 4.4 MiB
+  anonymous before the first page and 57.2 MiB after 24 pages asked once; with 24 pages saved
+  1,000 times, 60.4 to 110.0 MiB anonymous in six runs (86 to 136 MiB resident). With the seed
+  held once per analysis process: 9.8 to 13.0 MiB anonymous (35 to 39 MiB resident) in six runs.
+- **The analysis process with 24 pages, six runs per program, anonymous:** 70.9 to 80.4 MiB
+  without the change and 68.6 to 94.7 MiB with it. The ranges overlap, the higher values of the
+  new program came in the first three runs and the lower ones in the last three; a spread between
+  runs whose cause was not looked for.
+
+### What was measured and left out in 0.1.27
+
+Each of these was measured before any of it was built into the program, and none is in 0.1.27;
+the raw output is in `research/2026-12-21-0.1.27/`.
+
+- **0.1.25 and 0.1.26 in turn** (`first/`): the request after a save differs by about 0.1 ms,
+  inside the spread of the rounds. The section of 0.1.26 said of three slow preparations after a
+  change of `Cargo.toml` that "0.1.25 has no such start among its ten". In turn both versions
+  have such starts; they belong to the machine. That sentence was wrong to conclude anything
+  from ten starts.
+- **One canonical path per analysis, and no marks in the loader of a crate** (`arms/`): no gain
+  that a measurement in turn shows.
+- **jemalloc in a laboratory copy** (`allocator/`): the compiler of a crate inside Rusterpret as
+  fast as the real one for `strsim` and half the way there for `base64`, the first start with a
+  crate 6 to 9 ms faster, the analysis process with 47 percent less anonymous memory after 24
+  pages (72.6 beside 136.3 MiB), and the request after a save 1.5 to 1.8 ms slower, an
+  unchanged request 0.05 to 0.12 ms slower. Not taken: the request after a save is the step a
+  developer repeats, and it would be a dependency with code in C.
+- **The first start with `base64` stays 12 to 15 ms above 0.1.25,** the price of compiling a
+  crate in a process of Rusterpret's own, measured for 0.1.26.
+- **The phases of one preparation** (`phases/`), from marks in a laboratory copy, 196
+  preparations: for a page of 8 lines 5.7 ms inside the compiler, of which the expansion and name
+  resolution with the loading of the metadata of the standard library take 46 percent, the
+  analysis 24 percent, the parser 12 percent, the teardown 10 percent and the translation of
+  Rusterpret 6 percent; for 190 lines 10.2 ms with 28, 37, and 9 percent for the first, second and
+  fourth of these and 13 percent for the translation. About 3.9 ms of a preparation do not depend
+  on the page.
+- **The settings of the allocator of glibc** (`memory/tunables.txt`), three rounds in turn:
+  `arena_max=1` saves 15 MiB in the analysis process and costs 3.5 to 4.5 ms after a save with 24
+  pages, a `trim_threshold` of 128 KiB saves about 10 MiB for 1 to 1.5 ms, both 21 MiB for 6 ms.
+- **A new analysis process after a number of analyses** was not built: there is no growth to give
+  back, and the request after it would be a cold one, 33 to 36 ms instead of 6.5 ms.
+
 ## 0.1.26
 
 Measured on 2026-12-20 on the Linux machine described under 0.0.3, with the same toolchain as

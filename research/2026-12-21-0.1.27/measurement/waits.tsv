@@ -1,0 +1,36 @@
+time	purpose	threshold	longest wait s	waited s	load	reached
+2026-12-21 04:10:16	benchmark-older-1 attempt 1	0.90	300	110	0.89	yes
+2026-12-21 04:12:52	benchmark-1 attempt 1	0.90	300	40	0.84	yes
+2026-12-21 04:15:24	benchmark-older-2 attempt 1	0.90	300	35	0.85	yes
+2026-12-21 04:17:50	benchmark-2 attempt 1	0.90	300	30	0.83	yes
+2026-12-21 04:20:23	benchmark-older-3 attempt 1	0.90	300	40	0.84	yes
+2026-12-21 04:22:45	benchmark-3 attempt 1	0.90	300	25	0.88	yes
+2026-12-21 04:25:46	written-1 attempt 1	0.90	300	35	0.85	yes
+2026-12-21 04:33:05	written-1 attempt 2	0.90	300	300	1.09	no
+2026-12-21 04:36:30	written-2 attempt 1	0.90	60	60	1.47	no
+2026-12-21 04:39:51	written-3 attempt 1	0.90	60	60	1.51	no
+2026-12-21 04:43:23	older-written-1 attempt 1	0.90	60	60	1.61	no
+2026-12-21 04:46:46	older-written-2 attempt 1	0.90	60	60	1.53	no
+2026-12-21 04:50:19	older-written-3 attempt 1	0.90	60	60	1.71	no
+2026-12-21 04:53:52	reread-1 attempt 1	0.90	60	60	1.52	no
+2026-12-21 04:57:02	reread-2 attempt 1	0.90	60	60	1.50	no
+2026-12-21 05:00:16	reread-3 attempt 1	0.90	60	60	1.77	no
+2026-12-21 05:03:29	first start older run 1	0.90	60	60	2.68	no
+2026-12-21 05:04:44	first start newer run 1	0.90	60	60	2.33	no
+2026-12-21 05:05:59	first start older run 2	0.90	60	60	1.85	no
+2026-12-21 05:07:14	first start newer run 2	0.90	60	60	1.52	no
+2026-12-21 05:08:29	first start older run 3	0.90	60	60	2.11	no
+2026-12-21 05:09:44	first start newer run 3	0.90	60	60	3.91	no
+2026-12-21 05:11:00	clean release build	0.90	60	60	2.82	no
+2026-12-21 05:13:10	endurance-1 attempt 1	0.90	60	60	1.57	no
+2026-12-21 05:22:59	endurance-2 attempt 1	0.90	60	60	3.28	no
+2026-12-21 05:32:00	endurance-3 attempt 1	0.90	60	60	2.84	no
+2026-12-21 06:00:54	interface-1	0.90	60	60	2.93	no
+2026-12-21 06:02:39	interface-2	0.90	60	60	1.58	no
+2026-12-21 06:04:24	interface-3	0.90	60	60	1.32	no
+2026-12-21 06:06:08	playground-1	0.90	60	60	1.49	no
+2026-12-21 06:16:18	playground-2	0.90	300	300	1.18	no
+2026-12-21 06:17:33	playground-3	0.90	60	60	1.16	no
+2026-12-21 06:18:48	crates-1	0.90	60	60	1.12	no
+2026-12-21 06:19:54	crates-2	0.90	60	60	1.07	no
+2026-12-21 06:21:00	crates-3	0.90	60	60	1.30	no

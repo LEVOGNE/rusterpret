@@ -1,0 +1,23 @@
+06:11:18 load 1.02 <tmp>/pub026/inst-line/bin/rusterpret is version 0.1.26, started in 0.01 s
+06:11:18 load 1.02 <tmp>/measure-wt/target/release/rusterpret is version 0.1.27, started in 0.02 s
+06:11:18 load 1.02 playground-2: waiting up to 300 s for a load average below 0.90, now 1.02
+06:16:18 load 1.18 playground-2: waited 300 s, load 1.18, threshold 0.90 not reached, measuring anyway
+06:16:18 load 1.18 start playground-2
+06:16:33 load 1.44 end playground-2, other processes used 0.08 processors on average
+06:16:33 load 1.44 playground-3: waiting up to 60 s for a load average below 0.90, now 1.44
+06:17:33 load 1.16 playground-3: waited 60 s, load 1.16, threshold 0.90 not reached, measuring anyway
+06:17:33 load 1.16 start playground-3
+06:17:48 load 1.35 end playground-3, other processes used 0.10 processors on average
+06:17:48 load 1.35 crates-1: waiting up to 60 s for a load average below 0.90, now 1.35
+06:18:48 load 1.12 crates-1: waited 60 s, load 1.12, threshold 0.90 not reached, measuring anyway
+06:18:48 load 1.12 start crates-1
+06:18:54 load 1.20 end crates-1, other processes used 0.11 processors on average
+06:18:54 load 1.20 crates-2: waiting up to 60 s for a load average below 0.90, now 1.20
+06:19:54 load 1.07 crates-2: waited 60 s, load 1.07, threshold 0.90 not reached, measuring anyway
+06:19:54 load 1.07 start crates-2
+06:20:00 load 1.15 end crates-2, other processes used 0.12 processors on average
+06:20:00 load 1.15 crates-3: waiting up to 60 s for a load average below 0.90, now 1.15
+06:21:00 load 1.30 crates-3: waited 60 s, load 1.30, threshold 0.90 not reached, measuring anyway
+06:21:00 load 1.30 start crates-3
+06:21:07 load 1.41 end crates-3, other processes used 0.20 processors on average
+exit 0
