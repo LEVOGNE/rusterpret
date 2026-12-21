@@ -1,0 +1,6 @@
+
+running 1 test
+test a_configuration_of_cargo_that_takes_in_other_files_is_refused_before_cargo_reads_them ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 410 filtered out; finished in 2.09s
+

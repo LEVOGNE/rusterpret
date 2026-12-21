@@ -1,0 +1,11 @@
+
+running 1 test
+test behind_the_interface_a_cargo_home_named_through_a_link_answers_as_one_named_directly ... ok
+
+successes:
+
+successes:
+    behind_the_interface_a_cargo_home_named_through_a_link_answers_as_one_named_directly
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 411 filtered out; finished in 0.53s
+

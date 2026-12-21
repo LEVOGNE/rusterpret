@@ -1,0 +1,11 @@
+
+running 1 test
+test reductions_over_vector_lanes_answer_like_native_rust ... ok
+
+successes:
+
+successes:
+    reductions_over_vector_lanes_answer_like_native_rust
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 411 filtered out; finished in 0.38s
+

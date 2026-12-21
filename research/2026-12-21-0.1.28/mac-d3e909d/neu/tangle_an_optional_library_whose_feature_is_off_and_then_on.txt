@@ -1,0 +1,11 @@
+
+running 1 test
+test tangle_an_optional_library_whose_feature_is_off_and_then_on ... ok
+
+successes:
+
+successes:
+    tangle_an_optional_library_whose_feature_is_off_and_then_on
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 411 filtered out; finished in 3.02s
+

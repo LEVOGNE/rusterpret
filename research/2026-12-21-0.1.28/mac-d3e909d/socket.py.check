@@ -1,0 +1,39 @@
+from pathlib import Path
+import tempfile,socket,os,subprocess as sp,time,http.client,signal,json
+w=Path(os.environ['W']);d=w/'data'
+def get(port):
+    c=http.client.HTTPConnection('127.0.0.1',port,timeout=4)
+    start=time.monotonic()
+    try:
+        c.request('GET','/')
+        response=c.getresponse()
+        return dict(status=response.status,body=response.read().decode(),diagnose=response.getheader('x-rusterpret-error'),seconds=time.monotonic()-start)
+    finally:
+        c.close()
+for api in [False,True]:
+    port=23956+int(api)
+    with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as folder, socket.socket(socket.AF_UNIX) as fixture, (d/f'server-{api}.log').open('w') as log:
+        os.chdir(folder)
+        Path('index.rs').write_text('mod part; pub fn run() -> i32 { part::value() }\n')
+        Path('part.rs').write_text('pub fn value() -> i32 { 42 }\n')
+        e=dict(os.environ,DYLD_INSERT_LIBRARIES=str(w/'ports.dylib'),RUSTERPRET_TOKEN='local-test-only',RUSTERPRET_CACHE=str(w/'testtarget/tmp/cache'))
+        p=sp.Popen([str(w/'testtarget/debug/rusterpret'),'serve',folder,'--port',str(port)]+(['--api'] if api else []),env=e,stdout=log,stderr=sp.STDOUT,start_new_session=True)
+        try:
+            until=time.monotonic()+35
+            while f'{p.pid} {port} 127.0.0.1:{port}' not in (d/'listener.log').read_text().splitlines():
+                assert p.poll() is None and time.monotonic()<until
+                time.sleep(.05)
+            expected=[(200,'42'),(501,None),(200,'43')]
+            observed=[get(port)]
+            Path('part.rs').unlink();fixture.bind('part.rs')
+            observed.append(get(port))
+            Path('part.rs').unlink();Path('part.rs').write_text('pub fn value() -> i32 { 43 }\n')
+            observed.append(get(port))
+            print(json.dumps(dict(api=api,pid=p.pid,results=observed)),flush=True)
+            assert all(x['status']==st and (body is None or x['body'].strip()==body) for x,(st,body) in zip(observed,expected))
+            assert observed[1]['seconds']<5
+        finally:
+            p.terminate()
+            try:p.wait(timeout=8)
+            except sp.TimeoutExpired:os.killpg(p.pid,signal.SIGKILL);p.wait()
+            os.chdir(w)

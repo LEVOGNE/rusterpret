@@ -1,0 +1,11 @@
+
+running 1 test
+test tangle_a_library_with_a_dev_and_a_build_dependency_of_its_own ... ok
+
+successes:
+
+successes:
+    tangle_a_library_with_a_dev_and_a_build_dependency_of_its_own
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 410 filtered out; finished in 2.43s
+
