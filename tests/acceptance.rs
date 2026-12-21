@@ -2953,6 +2953,63 @@ fn the_library_is_named_by_its_placeholder_behind_the_interface_and_the_text_of_
     }
 }
 
+#[test]
+fn the_prepared_library_holds_no_path_of_the_toolchain() {
+    let live = Live::folder_with(
+        "library-paths",
+        &[("index.rs", Live::DOUBLED)],
+        &["--port", "0"],
+    );
+    assert_eq!(live.get("/?x=2").status, 200);
+    let toolchain = Mistaken::outside().swap_remove(0);
+    let mut spellings = vec![toolchain.clone()];
+    if let Ok(real) = fs::canonicalize(&toolchain) {
+        spellings.push(real.display().to_string());
+    }
+    let version = env!("CARGO_PKG_VERSION");
+    let folders: Vec<PathBuf> = fs::read_dir(Live::CACHE)
+        .expect("the cache folder")
+        .flatten()
+        .map(|entry| entry.path())
+        .filter(|path| {
+            path.file_name()
+                .is_some_and(|name| name.to_string_lossy().starts_with(&format!("{version}-3-")))
+        })
+        .collect();
+    assert_eq!(folders.len(), 1, "{folders:?}");
+    let mut pending = vec![folders[0].join("library")];
+    let (mut read, mut placed) = (0, 0);
+    while let Some(folder) = pending.pop() {
+        for entry in fs::read_dir(&folder)
+            .expect("a folder of the library")
+            .flatten()
+        {
+            let path = entry.path();
+            if path.is_dir() {
+                pending.push(path);
+                continue;
+            }
+            let bytes = fs::read(&path).expect("a file of the library");
+            read += 1;
+            for spelling in &spellings {
+                assert!(
+                    !bytes
+                        .windows(spelling.len())
+                        .any(|window| window == spelling.as_bytes()),
+                    "{} names {spelling}",
+                    path.display()
+                );
+            }
+            let shown = b"<toolchain>/lib/rustlib/src/rust/library/";
+            placed += usize::from(bytes.windows(shown.len()).any(|window| window == shown));
+        }
+    }
+    assert!(
+        read > 20 && placed > 10,
+        "{read} files, {placed} with the placeholder"
+    );
+}
+
 struct Review;
 
 impl Review {

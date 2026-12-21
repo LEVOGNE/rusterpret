@@ -1,0 +1,15 @@
+Mutations of 0.1.29, 21 December 2026, mutate-029.py, each against the test
+the_library_is_named_by_its_placeholder_behind_the_interface_and_the_text_of_a_program_never
+unless said otherwise:
+
+by-content     the path lines of a diagnostic restored by their text, not by the spans of the
+               diagnostic: red (the text of compile_error! that looks like a place of the
+               library got the real path)
+no-place-back  places of library spans in values keep the placeholder without the interface: red
+no-path-back   no path line of a diagnostic gets the real path back: red
+no-mapping     the session of a page without the mapping of the placeholder: red (the compiler
+               does not find the sources of the library, the line of unwrap_or is missing)
+no-remap       the library prepared without --remap-path-prefix, a fresh cache folder: 40 files of
+               the prepared library name the real toolchain, which the test
+               the_prepared_library_holds_no_path_of_the_toolchain refuses; with the cache folder
+               of the tests, which holds the library of the unchanged program, it cannot show it.
