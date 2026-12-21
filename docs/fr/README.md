@@ -209,7 +209,9 @@ tourné aussi : 16 comparaisons d'une page, d'un module et d'une bibliothèque l
 qu'installée depuis crates.io y a tourné aussi : un crate d'une source de dossier qui inclut un
 fichier par le chemin de son manifeste a répondu comme cargo derrière l'interface, et un module
 désigné par un chemin absolu y a été refusé. Ce qu'un crate ou une page lit hors de son dossier n'a
-pas été essayé sur un Mac. La 0.0.1 a été testée sous macOS sur Apple Silicon. Windows n'est pas
+pas été essayé sur un Mac. Avant sa publication, le code de la 0.1.27 y a tourné : 40 réponses de pages, de
+modules, d'une bibliothèque locale et d'un crate ont concordé avec cargo, avec et sans
+l'interface, et les tests sont passés sans aucun échec. La 0.0.1 a été testée sous macOS sur Apple Silicon. Windows n'est pas
 encore pris en charge.
 
 ## Votre première page
@@ -1713,7 +1715,7 @@ interrogé ce port :
 | Commande | Résultat |
 | --- | --- |
 | `rustup toolchain install` dans la copie de travail | installe `nightly-2026-11-14` avec les composants de `rust-toolchain.toml` |
-| `cargo build --release` | 11.59 s depuis un répertoire cible vide sous une charge de 0.9, mesuré pour la 0.1.17 et pas de nouveau depuis ; binaire de 2,610,600 octets avec le code final de la 0.1.27 |
+| `cargo build --release` | 11.59 s depuis un répertoire cible vide sous une charge de 0.9, mesuré pour la 0.1.17 et pas de nouveau depuis ; binaire de 2,652,456 octets avec le code final de la 0.1.27 |
 | `cargo run --release -- serve ./examples/calculator.rs` | sert sur `127.0.0.1` et répond `16` |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | idem, sans cargo |
 | `cargo install --path . --root <directory>`, puis `rusterpret serve ./examples/calculator.rs` | la commande installée sert sur `127.0.0.1` et répond `16` |

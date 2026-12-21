@@ -200,7 +200,9 @@ kurulduğu haliyle 0.1.25 de orada çalıştı: bir sayfanın, bir modülün ve 
 crates.io'dan kurulduğu haliyle 0.1.26 da orada çalıştı: manifestinin yoluyla bir dosyayı içine alan
 bir klasör kaynağı crate'i arayüzün arkasında cargo gibi yanıt verdi, mutlak bir yolla adlandırılan
 bir modül de orada reddedildi. Bir crate'in ya da bir sayfanın klasörünün dışında okudukları bir
-Mac'te denenmedi. 0.0.1, Apple Silicon üzerinde macOS'te test edilmişti. Windows henüz
+Mac'te denenmedi. Yayımlanmasından önce 0.1.27'nin kodu orada çalıştı: sayfaların, modüllerin, yerel bir
+kütüphanenin ve bir crate'in 40 yanıtı, arayüzle ve arayüz olmadan cargo ile uyuştu ve testler
+hiçbir hata olmadan geçti. 0.0.1, Apple Silicon üzerinde macOS'te test edilmişti. Windows henüz
 desteklenmiyor.
 
 ## İlk sayfan
@@ -1659,7 +1661,7 @@ verilen her `mcp` orada başka bir portla çalıştı ve her `curl` o porta iste
 | Komut | Sonuç |
 | --- | --- |
 | çalışma kopyasında `rustup toolchain install` | `nightly-2026-11-14` toolchain'ini `rust-toolchain.toml` dosyasındaki bileşenlerle kurar |
-| `cargo build --release` | temiz bir target dizininden 0.9 yükte 11.59 s, 0.1.17 için ölçüldü ve o zamandan beri yeniden ölçülmedi; 0.1.27'nın son koduyla 2,610,600 baytlık çalıştırılabilir dosya |
+| `cargo build --release` | temiz bir target dizininden 0.9 yükte 11.59 s, 0.1.17 için ölçüldü ve o zamandan beri yeniden ölçülmedi; 0.1.27'nın son koduyla 2,652,456 baytlık çalıştırılabilir dosya |
 | `cargo run --release -- serve ./examples/calculator.rs` | `127.0.0.1` üzerinde hizmet verir ve `16` yanıtını verir |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | aynısı, cargo olmadan |
 | `cargo install --path . --root <directory>`, ardından `rusterpret serve ./examples/calculator.rs` | kurulan komut `127.0.0.1` üzerinde hizmet verir ve `16` yanıtını verir |

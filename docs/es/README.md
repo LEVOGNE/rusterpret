@@ -204,7 +204,9 @@ de una página, un módulo y una biblioteca local con `cargo run`, con y sin la 
 coincidieron. Después de su publicación, también corrió allí la 0.1.26, tal como se instaló desde
 crates.io: un crate de un origen de directorio que incorpora un archivo por la ruta de su manifiesto
 respondió como cargo detrás de la interfaz, y un módulo nombrado por una ruta absoluta se rechazó
-allí. Lo que un crate o una página lee fuera de su carpeta no se probó en un Mac. La 0.0.1 se probó
+allí. Lo que un crate o una página lee fuera de su carpeta no se probó en un Mac. Antes de su publicación, el código de la 0.1.27 corrió
+allí: 40 respuestas de páginas, módulos, una biblioteca local y un crate coincidieron con cargo
+con y sin la interfaz, y las pruebas pasaron sin ningún fallo. La 0.0.1 se probó
 en macOS con Apple Silicon. Windows todavía no se admite.
 
 ## Tu primera página
@@ -1687,7 +1689,7 @@ trabajos, así que cada `serve` y cada `mcp` con puerto se ejecutaron allí con 
 | Comando | Resultado |
 | --- | --- |
 | `rustup toolchain install` en la copia de trabajo | instala `nightly-2026-11-14` con los componentes de `rust-toolchain.toml` |
-| `cargo build --release` | 11.59 s desde un directorio target limpio con una carga de 0.9, medido para la 0.1.17 y no de nuevo desde entonces; binario de 2,610,600 bytes con el código final de la 0.1.27 |
+| `cargo build --release` | 11.59 s desde un directorio target limpio con una carga de 0.9, medido para la 0.1.17 y no de nuevo desde entonces; binario de 2,652,456 bytes con el código final de la 0.1.27 |
 | `cargo run --release -- serve ./examples/calculator.rs` | sirve en `127.0.0.1` y responde `16` |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | lo mismo, sin cargo |
 | `cargo install --path . --root <directory>` y después `rusterpret serve ./examples/calculator.rs` | el comando instalado sirve en `127.0.0.1` y responde `16` |

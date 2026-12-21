@@ -194,7 +194,9 @@ there. After its publication, 0.1.25 as installed from crates.io with `--locked`
 interface, agreed. After its publication, 0.1.26 as installed from crates.io ran there as well: a
 crate of a directory source that includes a file by the path of its manifest answered as cargo
 did behind the interface, and a module named by an absolute path was refused there. What a crate
-or a page reads outside its folder was not tried on a Mac. 0.0.1 was tested on macOS on Apple
+or a page reads outside its folder was not tried on a Mac. Before its publication, the code of 0.1.27 ran there: 40 answers of pages, modules, a
+local library and a crate agreed with cargo with and without the interface, and the tests passed
+with none failed. 0.0.1 was tested on macOS on Apple
 Silicon.
 Windows is not supported yet.
 
@@ -1621,7 +1623,7 @@ every `mcp` with a port ran there with another port, and every `curl` asked that
 | Command | Result |
 | --- | --- |
 | `rustup toolchain install` in the checkout | installs `nightly-2026-11-14` with the components from `rust-toolchain.toml` |
-| `cargo build --release` | 11.59 s from a clean target directory at a load of 0.9, measured for 0.1.17 and not again since; binary of 2,610,600 bytes on the final code of 0.1.27 |
+| `cargo build --release` | 11.59 s from a clean target directory at a load of 0.9, measured for 0.1.17 and not again since; binary of 2,652,456 bytes on the final code of 0.1.27 |
 | `cargo run --release -- serve ./examples/calculator.rs` | serves on `127.0.0.1` and answers `16` |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | same, without cargo |
 | `cargo install --path . --root <directory>`, then `rusterpret serve ./examples/calculator.rs` | installed command serves on `127.0.0.1` and answers `16` |
