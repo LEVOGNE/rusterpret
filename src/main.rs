@@ -15157,8 +15157,8 @@ impl Crates {
         }
         if !output.status.success() {
             let report = self.failure("check", shown, place, &messages, &output);
-            let trouble = match String::from_utf8_lossy(&output.stderr).contains(Snapshot::SPECIAL)
-            {
+            let said = format!("{messages}{}", String::from_utf8_lossy(&output.stderr));
+            let trouble = match said.contains(Snapshot::SPECIAL) {
                 true => Trouble::Unsupported,
                 false => Trouble::Diagnostic,
             };

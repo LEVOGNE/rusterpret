@@ -18244,7 +18244,7 @@ fn a_file_swapped_for_a_named_pipe_after_its_path_was_reached_is_refused() {
             let Some(held) = gate.within(Duration::from_millis(20)) else {
                 continue;
             };
-            if !swapped && held.page.starts_with("read ") && held.page.ends_with("data.txt") {
+            if !swapped && held.page.starts_with("checked ") && held.page.ends_with("data.txt") {
                 fs::rename(live.site("pipe.tmp"), live.site("data.txt")).expect("the swap");
                 swapped = true;
             }
