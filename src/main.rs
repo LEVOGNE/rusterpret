@@ -7097,9 +7097,16 @@ impl<'tcx> Lowering<'tcx> {
         found.map(|definition| Instance::mono(tcx, definition))
     }
 
-    fn spot(&self, span: Span) -> (String, u32, u32) {
+    fn spot(&self, span: Span) -> (String, u32, u32, bool) {
         let topmost = span.ctxt().outer_expn().expansion_cause().unwrap_or(span);
         let caller = self.tcx.sess.source_map().lookup_char_pos(topmost.lo());
+        let shipped = &self.tcx.sess.target_tlib_path.dir;
+        let library = caller.file.cnum != LOCAL_CRATE
+            && self
+                .tcx
+                .crate_extern_paths(caller.file.cnum)
+                .iter()
+                .any(|file| file.starts_with(shipped));
         (
             caller
                 .file
@@ -7109,15 +7116,29 @@ impl<'tcx> Lowering<'tcx> {
                 .into_owned(),
             caller.line as u32,
             caller.col_display as u32 + 1,
+            library,
         )
     }
 
+    fn restored(&self, file: &str, library: bool) -> Option<String> {
+        if !library || !self.stock.veil.is_empty() {
+            return None;
+        }
+        let rest = file.strip_prefix(Stock::TOOLCHAIN)?;
+        let real = fs::canonicalize(Library::TOOLCHAIN).ok()?;
+        Some(real.join(rest).to_str()?.to_owned())
+    }
+
     fn located(&mut self, span: Span) -> u64 {
-        let (file, line, column) = self.spot(span);
-        let location = match self.stock.veiled(&file) {
-            Some(veiled) => self
+        let (file, line, column, library) = self.spot(span);
+        let named = self
+            .stock
+            .veiled(&file)
+            .or_else(|| self.restored(&file, library));
+        let location = match named {
+            Some(named) => self
                 .tcx
-                .const_caller_location(Symbol::intern(&veiled), line, column),
+                .const_caller_location(Symbol::intern(&named), line, column),
             None => self.tcx.span_as_caller_location(span),
         };
         match location {
@@ -7836,7 +7857,7 @@ impl<'a, 'tcx> Scope<'a, 'tcx> {
                 None => break,
             }
         }
-        let (file, line, column) = self.owner.spot(info.span);
+        let (file, line, column, _) = self.owner.spot(info.span);
         let home = self.file.get_or_insert_with(|| file.clone());
         let (line, column) = match *home == file {
             true => (line, column),
@@ -10041,11 +10062,82 @@ impl<'a, 'tcx> Scope<'a, 'tcx> {
     }
 }
 
+#[derive(Default)]
+struct Written {
+    bytes: Vec<u8>,
+    dropped: u64,
+    spent: usize,
+    pending: Vec<u8>,
+    restored: Option<Vec<u8>>,
+}
+
 #[derive(Clone, Default)]
-struct Diagnostics(Arc<Mutex<(Vec<u8>, u64, usize)>>);
+struct Diagnostics(Arc<Mutex<Written>>);
 
 impl Diagnostics {
     const LIMIT: usize = 128 * 1024;
+    const MARKS: [&'static [u8]; 2] = [b"--> ", b"::: "];
+
+    fn restore(&self, real: &Path) {
+        let mut kept = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        kept.restored = Some(real.as_os_str().as_encoded_bytes().to_vec());
+    }
+
+    fn restored(line: &[u8], real: &[u8]) -> Vec<u8> {
+        let shown = Stock::TOOLCHAIN.as_bytes();
+        let start = line.iter().take_while(|byte| **byte == b' ').count();
+        let rest = &line[start..];
+        let placed = Self::MARKS
+            .iter()
+            .find_map(|mark| rest.strip_prefix(*mark).map(|after| (mark.len(), after)))
+            .filter(|(_, after)| after.starts_with(shown))
+            .filter(|(_, after)| after[shown.len()..].starts_with(Library::SOURCES.as_bytes()));
+        match placed {
+            Some((width, after)) => {
+                let mut restored = line[..start + width].to_vec();
+                restored.extend_from_slice(real);
+                restored.push(b'/');
+                restored.extend_from_slice(&after[shown.len()..]);
+                restored
+            }
+            None => line.to_vec(),
+        }
+    }
+
+    fn keep(kept: &mut Written, bytes: &[u8]) {
+        let mut taken = 0;
+        while kept.dropped == 0 && taken < bytes.len() {
+            let cost = Self::cost(bytes[taken]);
+            if kept.spent + cost > Self::LIMIT {
+                break;
+            }
+            kept.spent += cost;
+            taken += 1;
+        }
+        while taken < bytes.len() && taken > 0 && bytes[taken] & 0xC0 == 0x80 {
+            taken -= 1;
+        }
+        kept.bytes.extend_from_slice(&bytes[..taken]);
+        kept.dropped += (bytes.len() - taken) as u64;
+    }
+
+    fn settle(kept: &mut Written, all: bool) {
+        let Some(real) = kept.restored.clone() else {
+            let pending = std::mem::take(&mut kept.pending);
+            Self::keep(kept, &pending);
+            return;
+        };
+        while let Some(end) = kept.pending.iter().position(|byte| *byte == b'\n') {
+            let line: Vec<u8> = kept.pending.drain(..=end).collect();
+            let restored = Self::restored(&line, &real);
+            Self::keep(kept, &restored);
+        }
+        if all && !kept.pending.is_empty() {
+            let line = std::mem::take(&mut kept.pending);
+            let restored = Self::restored(&line, &real);
+            Self::keep(kept, &restored);
+        }
+    }
 
     fn cost(byte: u8) -> usize {
         match byte.is_ascii() {
@@ -10056,7 +10148,10 @@ impl Diagnostics {
 
     fn take(&self) -> String {
         let mut kept = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        let (bytes, dropped, _) = std::mem::take(&mut *kept);
+        Self::settle(&mut kept, true);
+        let restored = kept.restored.take();
+        let Written { bytes, dropped, .. } = std::mem::take(&mut *kept);
+        kept.restored = restored;
         let mut text = String::from_utf8_lossy(&bytes).into_owned();
         if dropped > 0 {
             let _ = write!(
@@ -10071,20 +10166,8 @@ impl Diagnostics {
 impl Write for Diagnostics {
     fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
         let mut kept = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        let mut taken = 0;
-        while kept.1 == 0 && taken < bytes.len() {
-            let cost = Self::cost(bytes[taken]);
-            if kept.2 + cost > Self::LIMIT {
-                break;
-            }
-            kept.2 += cost;
-            taken += 1;
-        }
-        while taken < bytes.len() && taken > 0 && bytes[taken] & 0xC0 == 0x80 {
-            taken -= 1;
-        }
-        kept.0.extend_from_slice(&bytes[..taken]);
-        kept.1 += (bytes.len() - taken) as u64;
+        kept.pending.extend_from_slice(bytes);
+        Self::settle(&mut kept, false);
         Ok(bytes.len())
     }
 
@@ -10210,6 +10293,15 @@ impl Notices {
     fn placed(&mut self, root: &str, bound: bool) {
         let mut known: HashMap<String, String> = HashMap::new();
         for notice in &mut self.items {
+            if let Some(rest) = notice
+                .file
+                .strip_prefix(Stock::TOOLCHAIN)
+                .filter(|rest| !bound && rest.starts_with(Library::SOURCES))
+                && let Ok(real) = fs::canonicalize(Library::TOOLCHAIN)
+            {
+                notice.file = real.join(rest).display().to_string();
+                continue;
+            }
             if notice.file.is_empty() || notice.file.starts_with('<') {
                 continue;
             }
@@ -10545,6 +10637,11 @@ impl Snapshot {
                     .filter_map(|spelling| Some((Stock::shown(homes, spelling)?, real.clone())))
                     .collect::<Vec<(String, PathBuf)>>()
             })
+            .chain(
+                fs::canonicalize(Library::TOOLCHAIN)
+                    .ok()
+                    .map(|real| (String::from(Stock::TOOLCHAIN.trim_end_matches('/')), real)),
+            )
             .collect();
         Snapshot {
             path,
@@ -11352,6 +11449,15 @@ impl Frontend {
 impl Callbacks for Frontend {
     fn config(&mut self, config: &mut Config) {
         LintCap::cargo(config);
+        if let Ok(real) = fs::canonicalize(Library::TOOLCHAIN) {
+            if self.within.is_empty() {
+                self.diagnostics.restore(&real);
+            }
+            config.opts.remap_path_prefix.push((
+                real,
+                PathBuf::from(Stock::TOOLCHAIN.trim_end_matches('/')),
+            ));
+        }
         config.file_loader = Some(Box::new(Snapshot::new(
             (PathBuf::from(&self.given), self.source.clone()),
             (&self.root, &self.within),
@@ -22638,7 +22744,7 @@ impl Library {
             .map(|name| name.to_string_lossy().into_owned())
             .unwrap_or_default()
     }
-    const RECIPE: &'static str = "2";
+    const RECIPE: &'static str = "3";
 
     fn target() -> String {
         std::env::var(Gate::TARGET)
@@ -22953,6 +23059,20 @@ impl Library {
         (folder.clone(), folder.join("library"), folder.join("ready"))
     }
 
+    fn encoded(toolchain: &Path) -> String {
+        let shown = Stock::TOOLCHAIN.trim_end_matches('/');
+        let mut flags: Vec<String> = Self::FLAGS.split(' ').map(String::from).collect();
+        let mut spellings = Crates::spelled(toolchain);
+        spellings.sort_by_key(|spelling| std::cmp::Reverse(spelling.len()));
+        for spelling in spellings {
+            flags.push(format!(
+                "--remap-path-prefix={}={shown}",
+                String::from_utf8_lossy(&spelling)
+            ));
+        }
+        flags.join("\u{1f}")
+    }
+
     fn cargo(toolchain: &Path, project: &Path, folder: &Path) -> Command {
         let mut command = Command::new(Crates::SHELL);
         command
@@ -22966,7 +23086,7 @@ impl Library {
                     .filter_map(|kept| Some((*kept, std::env::var_os(kept)?))),
             )
             .env("RUSTC", toolchain.join("bin/rustc"))
-            .env("RUSTFLAGS", Self::FLAGS)
+            .env("CARGO_ENCODED_RUSTFLAGS", Self::encoded(toolchain))
             .env("CARGO_HOME", folder.join("cargo"))
             .env(
                 format!(
