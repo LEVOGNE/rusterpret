@@ -2033,6 +2033,9 @@ fn a_stock_that_starts_again_without_the_seed_answers_as_native_rust() {
 
 #[test]
 fn a_project_cannot_hand_the_hooks_of_the_tests_to_the_analysis_process() {
+    if !Ground::runs("the test", &["isolation-probe"]) {
+        return;
+    }
     let gate = Gate::open();
     let live = Live::folder(
         "seeded-project",
@@ -6629,6 +6632,9 @@ fn command_line_rejects_bad_invocations() {
 
 #[test]
 fn folder_serves_pages_files_and_programs() {
+    if !Ground::runs("the test", &["isolation-probe"]) {
+        return;
+    }
     let live = Live::folder(
         "folder",
         &[
@@ -7386,6 +7392,9 @@ impl Parsed {
 
 #[test]
 fn api_runs_reads_and_writes_what_a_browser_and_an_editor_do() {
+    if !Ground::runs("the test", &["isolation-probe"]) {
+        return;
+    }
     let live = Live::interface(
         "api",
         &[
@@ -7786,6 +7795,9 @@ fn api_runs_reads_and_writes_what_a_browser_and_an_editor_do() {
 
 #[test]
 fn api_moves_files_and_removes_empty_folders() {
+    if !Ground::runs("the test", &["isolation-probe"]) {
+        return;
+    }
     let live = Live::interface(
         "api-move",
         &[
@@ -7920,6 +7932,9 @@ fn api_moves_files_and_removes_empty_folders() {
 
 #[test]
 fn api_is_closed_without_its_switch_its_token_and_its_own_origin() {
+    if !Ground::runs("the test", &["isolation-probe"]) {
+        return;
+    }
     let closed = Live::folder("api-closed", &[("index.rs", Live::DOUBLED)]);
     let token = format!("Bearer {}", Live::TOKEN);
     let reply = closed.post(
@@ -8175,6 +8190,9 @@ fn api_is_closed_without_its_switch_its_token_and_its_own_origin() {
 
 #[test]
 fn mcp_over_stdio_serves_both_eras_of_the_protocol() {
+    if !Ground::runs("the test", &["isolation-probe"]) {
+        return;
+    }
     let mut pipe = Pipe::open(
         "mcp-stdio",
         &[
@@ -10346,6 +10364,9 @@ impl Effects {
 
 #[test]
 fn tools_say_that_running_a_page_can_change_files() {
+    if !Ground::runs("the test", &["guest-network"]) {
+        return;
+    }
     let mut pipe = Pipe::open(
         "effects-stdio",
         &[
@@ -10423,6 +10444,9 @@ fn tools_say_that_running_a_page_can_change_files() {
 
 #[test]
 fn a_server_with_the_interface_answers_only_its_own_names() {
+    if !Ground::runs("the test", &["isolation-probe"]) {
+        return;
+    }
     let files = [("notes.txt", "notes\n"), ("index.rs", Live::DOUBLED)];
     let mut pipe = Pipe::started(
         "names-mcp",
@@ -12491,6 +12515,9 @@ impl Project {
 
 #[test]
 fn a_project_cannot_hand_the_settings_of_rusterpret_to_its_processes() {
+    if !Ground::runs("the test", &["isolation-probe"]) {
+        return;
+    }
     const NAMED: [(&str, &str); 9] = [
         ("RUSTERPRET_GATE_READS", "1"),
         ("RUSTERPRET_GATE_STARTS", "1"),
@@ -17725,6 +17752,9 @@ fn the_folder_of_the_local_libraries_of_a_stopped_analysis_process_is_removed() 
 #[test]
 fn a_local_library_named_by_an_absolute_path_answers_like_native_rust_and_is_refused_while_the_interface_is_on()
  {
+    if !Ground::runs("the test", &["isolation-probe"]) {
+        return;
+    }
     for (way, options) in [("plain", &[][..]), ("interface", &["--api"][..])] {
         let project = Local::project(&format!("local-absolute-{way}"));
         let absolute = project.site.join("mylib").display().to_string();
@@ -29865,7 +29895,7 @@ impl Ground {
     const FOREIGN: &'static str = "wasm32-unknown-unknown";
     const SKIPS: &'static str = "RUSTERPRET_TEST_SKIPS";
     const SWITCH: &'static str = "RUSTERPRET_TEST_SKIP";
-    const KINDS: [&'static str; 17] = [
+    const KINDS: [&'static str; 18] = [
         "allocator-symbols",
         "case-folding",
         "compiler-redirect",
@@ -29876,6 +29906,7 @@ impl Ground {
         "fs-links",
         "fs-permissions",
         "fs-race",
+        "guest-network",
         "isolation-probe",
         "limit-memory",
         "limit-time",
@@ -30145,7 +30176,7 @@ fn the_kinds_of_tests_switched_off_are_read_by_the_tests_alone_and_counted_by_ki
         .map(|kind| kind.trim().trim_matches('"'))
         .filter(|kind| !kind.is_empty())
         .collect();
-    assert!(named.len() >= 73, "{} kinds named", named.len());
+    assert!(named.len() >= 84, "{} kinds named", named.len());
     for kind in &named {
         assert!(
             Ground::KINDS.contains(kind),
@@ -30549,6 +30580,9 @@ fn behind_the_interface_a_page_and_a_local_library_read_no_place_outside_the_ser
 #[test]
 fn without_the_interface_the_places_of_a_crate_are_those_of_cargo_run_also_beside_a_server_with_it()
 {
+    if !Ground::runs("the test", &["isolation-probe"]) {
+        return;
+    }
     let project = Placed::project("placed-plain");
     let target = project.directory.join("native").display().to_string();
     let veiled = project.serve(&["--api"], &Placed::settings());

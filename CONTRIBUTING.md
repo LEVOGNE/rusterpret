@@ -487,7 +487,8 @@ prints a folder), `git`, `python3` and a free port 8787. Nothing below writes to
    Since 0.1.28 the tests that need more than ordinary pages, HTTP and MCP carry their kinds, and
    `RUSTERPRET_TEST_SKIP` switches kinds off, separated by commas, instead of a list of test names
    by hand: `allocator-symbols`, `case-folding`, `compiler-redirect`, `duration`, `fifo`,
-   `foreign-target`, `fs-hard-links`, `fs-links`, `fs-permissions`, `fs-race`, `isolation-probe`,
+   `foreign-target`, `fs-hard-links`, `fs-links`, `fs-permissions`, `fs-race`, `guest-network`,
+   `isolation-probe`,
    `limit-memory`, `limit-time`, `native-hooks`, `platform-elf`, `platform-proc` and
    `process-control`. Only the tests read it, never the program. A test of a kind switched off
    writes its line as above; a kind that is not in the list stops the test that reads it, and

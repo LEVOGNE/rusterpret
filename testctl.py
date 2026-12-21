@@ -182,6 +182,7 @@ class Switches:
         "fs-links",
         "fs-permissions",
         "fs-race",
+        "guest-network",
         "isolation-probe",
         "limit-memory",
         "limit-time",
