@@ -28939,41 +28939,8 @@ fn a_crate_with_an_unstable_feature_of_the_compiler_is_named_as_the_crate() {
 
 #[test]
 fn a_crate_compiled_again_is_the_crate_the_page_answers_with() {
-    for interface in [false, true] {
-        let project = Mistaken::project(&format!("described-crate-{interface}"));
-        let folder = project.home.join(Mistaken::VENDOR).join(Mistaken::FAULTY);
-        let source = folder.join("src/lib.rs");
-        let original = fs::read_to_string(&source).expect("the source of the crate");
-        fs::write(
-            &source,
-            format!("{original}\npub fn described() -> &'static str {{\n    env!(\"CARGO_PKG_DESCRIPTION\")\n}}\n"),
-        )
-        .expect("the function");
-        let manifest = folder.join("Cargo.toml");
-        let declared = fs::read_to_string(&manifest).expect("the manifest of the crate");
-        let described = |text: &str| {
-            fs::write(
-                &manifest,
-                declared.replace(
-                    "license = ",
-                    &format!("description = \"{text}\"\nlicense = "),
-                ),
-            )
-            .expect("the description")
-        };
-        described("first");
-        let sums = folder.join(".cargo-checksum.json");
-        let listed = fs::read_to_string(&sums).expect("the checksums of the crate");
-        let package = listed
-            .split("\"package\":")
-            .nth(1)
-            .expect("the checksum of the package");
-        fs::write(&sums, format!("{{\"files\":{{}},\"package\":{package}")).expect("the checksums");
-        fs::write(
-            project.site.join("index.rs"),
-            "pub fn run(x: i32) -> String {\n    format!(\"{x} {}\", rusterpret_test_faulty::described())\n}\n",
-        )
-        .expect("the page");
+    for (interface, member) in [(false, false), (true, false), (true, true)] {
+        let project = Recompiled::project(&format!("recompiled-{interface}-{member}"), member);
         let target = project.directory.join("native").display().to_string();
         let native = || {
             let ran = project.cargo(&[
@@ -28995,21 +28962,142 @@ fn a_crate_compiled_again_is_the_crate_the_page_answers_with() {
         };
         let options: &[&str] = if interface { &["--api"] } else { &[] };
         let live = project.serve(options, &Project::TOKEN);
-        let reply = live.get("/?x=9");
-        assert_eq!((reply.status, reply.body.clone()), (200, native()));
-        assert_eq!(reply.body, "9 first");
-        described("second");
-        let mut touched =
-            fs::read_to_string(project.site.join("Cargo.toml")).expect("the manifest");
-        touched.push('\n');
-        fs::write(project.site.join("Cargo.toml"), touched).expect("the touch");
+        let case = format!("interface {interface}, member {member}");
         let reply = live.get("/?x=9");
         assert_eq!(
             (reply.status, reply.body.clone()),
             (200, native()),
-            "interface {interface}"
+            "{case}"
         );
-        assert_eq!(reply.body, "9 second", "interface {interface}");
+        assert_eq!(reply.body, Recompiled::FIRST, "{case}");
+        Recompiled::changed(&project, 2);
+        let reply = live.get("/?x=9");
+        assert_eq!(
+            (reply.status, reply.body.clone()),
+            (200, native()),
+            "{case}"
+        );
+        assert_eq!(reply.body, Recompiled::SECOND, "{case}");
+    }
+}
+
+struct Recompiled;
+
+impl Recompiled {
+    const OUTER: &'static str = "rusterpret-test-outer-0.1.0";
+    const INNER: &'static str = "rusterpret-test-inner-0.1.0";
+    const MANIFEST: &'static str = "[package]\nname = \"recompiled-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nmylib = { path = \"mylib\" }\nrusterpret-test-faulty = \"=0.1.0\"\nrusterpret-test-outer = \"=0.1.0\"\n";
+    const MAIN: &'static str = "fn main() {\n    let x = std::env::args().nth(1).and_then(|text| text.parse().ok()).unwrap_or(0);\n    println!(\"{}\", recompiled_page::run(x));\n}\n";
+    const PAGE: &'static str = "pub fn run(x: i32) -> String {\n    format!(\n        \"{x} {} {} {} {} {} {}\",\n        rusterpret_test_faulty::described(),\n        rusterpret_test_faulty::fixed(),\n        rusterpret_test_faulty::scaled(x),\n        rusterpret_test_faulty::inlined(),\n        rusterpret_test_outer::outer(),\n        mylib::next(x)\n    )\n}\n";
+    const ADDED: &'static str = "\npub fn described() -> &'static str {\n    env!(\"CARGO_PKG_DESCRIPTION\")\n}\n\npub fn fixed() -> i32 {\n    VALUE\n}\n\npub fn scaled<T: Into<i64>>(x: T) -> i64 {\n    x.into() * VALUE\n}\n\n#[inline]\npub fn inlined() -> i32 {\n    VALUE * 10\n}\n";
+    const FIRST: &'static str = "9 round-1 1 9 10 1001 10";
+    const SECOND: &'static str = "9 round-2 2 18 20 1002 11";
+
+    fn project(name: &str, member: bool) -> Project {
+        let workspace = match member {
+            true => "\n[workspace]\nmembers = [\"mylib\"]\n",
+            false => "",
+        };
+        let manifest = format!("{}{workspace}", Self::MANIFEST);
+        let project = Project::lay(
+            name,
+            &[
+                ("Cargo.toml", manifest.as_str()),
+                ("index.rs", Self::PAGE),
+                ("src/main.rs", Self::MAIN),
+                ("rust-toolchain.toml", &Local::origin("rust-toolchain.toml")),
+                ("mylib/Cargo.toml", &Local::origin("mylib/Cargo.toml")),
+                ("mylib/src/lib.rs", Mistaken::STEPPED),
+            ],
+        );
+        let vendor = project.home.join(Mistaken::VENDOR);
+        for name in [Mistaken::FAULTY, Self::OUTER, Self::INNER] {
+            for file in ["Cargo.toml", "src/lib.rs", ".cargo-checksum.json"] {
+                let content = fs::read(Path::new(Project::CRATES).join(name).join(file))
+                    .expect("a file of the crate");
+                Live::put(&vendor.join(name).join(file), &content);
+            }
+            let sums = vendor.join(name).join(".cargo-checksum.json");
+            let listed = fs::read_to_string(&sums).expect("the checksums of the crate");
+            let package = listed
+                .split("\"package\":")
+                .nth(1)
+                .expect("the checksum of the package");
+            fs::write(&sums, format!("{{\"files\":{{}},\"package\":{package}"))
+                .expect("the checksums");
+        }
+        let source = vendor.join(Mistaken::FAULTY).join("src/lib.rs");
+        let original = fs::read_to_string(&source).expect("the source of the crate");
+        fs::write(
+            &source,
+            format!("{original}{}", Self::ADDED.replace("VALUE", "1")),
+        )
+        .expect("the functions");
+        for name in [Mistaken::FAULTY, Self::INNER] {
+            Self::described(&vendor.join(name), 1);
+        }
+        Live::put(
+            &project.home.join("config.toml"),
+            format!(
+                "[source.crates-io]\nreplace-with = \"vendored\"\n\n[source.vendored]\ndirectory = {vendor:?}\n"
+            )
+            .as_bytes(),
+        );
+        project.locked();
+        project
+    }
+
+    fn described(folder: &Path, round: i32) {
+        let manifest = folder.join("Cargo.toml");
+        let declared = fs::read_to_string(&manifest).expect("the manifest of the crate");
+        let kept: String = declared
+            .lines()
+            .filter(|line| !line.starts_with("description = "))
+            .map(|line| format!("{line}\n"))
+            .collect();
+        fs::write(
+            &manifest,
+            kept.replacen(
+                "edition = \"2021\"\n",
+                &format!("edition = \"2021\"\ndescription = \"round-{round}\"\n"),
+                1,
+            ),
+        )
+        .expect("the description");
+    }
+
+    fn changed(project: &Project, round: i32) {
+        let vendor = project.home.join(Mistaken::VENDOR);
+        let source = vendor.join(Mistaken::FAULTY).join("src/lib.rs");
+        let text = fs::read_to_string(&source).expect("the source of the crate");
+        let (kept, _) = text
+            .split_once("\npub fn described()")
+            .expect("the added functions");
+        fs::write(
+            &source,
+            format!("{kept}{}", Self::ADDED.replace("VALUE", &round.to_string())),
+        )
+        .expect("the functions");
+        let inner = vendor.join(Self::INNER).join("src/lib.rs");
+        let text = fs::read_to_string(&inner).expect("the source of the inner crate");
+        fs::write(
+            &inner,
+            text.replacen("        1\n", &format!("        {round}\n"), 1),
+        )
+        .expect("the level");
+        for name in [Mistaken::FAULTY, Self::INNER] {
+            Self::described(&vendor.join(name), round);
+        }
+        let library = project.site.join("mylib/src/lib.rs");
+        fs::write(
+            &library,
+            Mistaken::STEPPED.replace("start + 1", &format!("start + {round}")),
+        )
+        .expect("the local library");
+        let manifest = project.site.join("Cargo.toml");
+        let mut touched = fs::read_to_string(&manifest).expect("the manifest");
+        touched.push('\n');
+        fs::write(&manifest, touched).expect("the touch");
     }
 }
 
