@@ -83,7 +83,7 @@ class Long:
 
     def run(self):
         print("round\tprogram\tpreparations\tprocesses\tanonymous MiB of each\tsum\tserver anonymous MiB\tload", flush=True)
-        for round_index in range(1, 3):
+        for round_index in range(1, int(os.environ.get("PROBE_ROUNDS", "2")) + 1):
             order = self.programs if round_index % 2 else self.programs[::-1]
             for tag, program in order:
                 self.once(round_index, tag, program)
