@@ -213,8 +213,11 @@ arayüzle ve arayüz olmadan cargo gibi yanıt verdi ve bir modülün yerindeki 
 reddedildi. Yayımlandıktan sonra crates.io'dan `--locked` ile kurulan 0.1.28 de orada çalıştı: bir
 sayfa, değişikliği ve yerel bir crate'in değişikliği arayüzle ve arayüz olmadan cargo gibi yanıt
 verdi ve etiketin testleri hiçbir hata olmadan geçti, ilk kez elle tutulan bir dışarıda bırakılan
-testler listesi olmadan. 0.0.1, Apple Silicon üzerinde macOS'te test edilmişti. Windows henüz
-desteklenmiyor.
+testler listesi olmadan. Yayımlanmadan önce 0.1.29'un kodu orada çalıştı: arayüz olmadan on yanıt,
+kurulu haliyle 0.1.28'inkilerle aynı baytlardı, arayüzün arkasında kütüphane `/private/tmp`
+karşısında `/tmp` üzerinden ve toolchain'in ikinci bir adı üzerinden de `<toolchain>` olarak
+adlandırıldı ve testler hiçbiri başarısız olmadan ve hiçbiri elle dışarıda bırakılmadan geçti.
+0.0.1, Apple Silicon üzerinde macOS'te test edilmişti. Windows henüz desteklenmiyor.
 
 ## İlk sayfan
 

@@ -97,9 +97,9 @@ milisaniye.
 - **Yalnızca yorumlayan iki istek bu çalıştırmada daha yavaştır:** fib(27) yaklaşık 1 ms (31.5 ila
   31.9, 30.4 ila 30.9 ms'nin yanında) ve adım sınırının durdurduğu istek yaklaşık 10 ms (477.1 ila
   479.7, 463.8 ila 471.8 ms'nin yanında). 0.1.29 yorumlayıcının hiçbir satırını değiştirmez;
-  0.1.28'in ölçümünde aynı iki satır, 0.1.28 için 0.1.27'nin yanında aynı şekilde daha yavaştı,
-  orada da yorumlayıcıda bir değişiklik olmadan. Bir kez daha incelendi ve daha fazla izlenmedi:
-  fark programın derlemesini izler, bir isteğin kodunu değil.
+  0.1.28'in ölçümünde adım sınırının durdurduğu istek, 0.1.28 için 0.1.27'nin yanında aynı şekilde
+  daha yavaştı, orada da yorumlayıcıda bir değişiklik olmadan, ve fib(27) örtüştü. Bir kez daha
+  incelendi ve daha fazla izlenmedi: fark programın derlemesini izler, bir isteğin kodunu değil.
 - Her iki programın her çalıştırmasında yeni bir sürecin bir ilk isteği, önceki sürümlerde olduğu
   gibi, yaklaşık bir saniye sürdü.
 - Boş bir önbellek klasörüyle ilk başlatma 0.1.29 ile 14.79 ila 14.95 s, 0.1.28 ile 14.78 ila 15.09

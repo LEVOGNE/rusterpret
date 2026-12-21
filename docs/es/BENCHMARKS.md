@@ -95,10 +95,10 @@ tres ejecuciones, milisegundos.
 - **Dos peticiones que solo interpretan son más lentas en esta ejecución:** fib(27) en alrededor de
   1 ms (31.5 a 31.9 junto a 30.4 a 30.9 ms) y la petición detenida por el límite de pasos en
   alrededor de 10 ms (477.1 a 479.7 junto a 463.8 a 471.8 ms). La 0.1.29 no cambia ninguna línea del
-  intérprete; en la medición de la 0.1.28 las mismas dos filas fueron más lentas para la 0.1.28
-  junto a la 0.1.27 de la misma manera, tampoco con ningún cambio del intérprete. Se examinó una vez
-  más y no se siguió más allá: la diferencia sigue a la compilación del programa, no al código de
-  una petición.
+  intérprete; en la medición de la 0.1.28 la petición detenida por el límite de pasos fue más lenta
+  para la 0.1.28 junto a la 0.1.27 de la misma manera, tampoco con ningún cambio del intérprete, y
+  fib(27) se solapó. Se examinó una vez más y no se siguió más allá: la diferencia sigue a la
+  compilación del programa, no al código de una petición.
 - En cada ejecución de ambos programas una primera petición de un proceso nuevo tardó alrededor de
   un segundo, como en las versiones anteriores.
 - El primer arranque con una carpeta de caché vacía tardó 14.79 a 14.95 s con la 0.1.29 y 14.78 a

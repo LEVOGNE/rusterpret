@@ -100,10 +100,10 @@ hauts des trois exécutions, en millisecondes.
 - **Deux requêtes qui ne font qu'interpréter sont plus lentes dans cette exécution :** fib(27)
   d'environ 1 ms (31.5 à 31.9 à côté de 30.4 à 30.9 ms) et la requête arrêtée par la limite de pas
   d'environ 10 ms (477.1 à 479.7 à côté de 463.8 à 471.8 ms). La 0.1.29 ne change aucune ligne de
-  l'interpréteur ; dans la mesure de la 0.1.28, les deux mêmes lignes étaient plus lentes pour la
-  0.1.28 à côté de la 0.1.27 de la même façon, sans changement de l'interpréteur non plus. Cela a
-  été examiné une fois de plus et pas poursuivi : la différence suit la compilation du programme,
-  pas le code d'une requête.
+  l'interpréteur ; dans la mesure de la 0.1.28, la requête arrêtée par la limite de pas était plus
+  lente pour la 0.1.28 à côté de la 0.1.27 de la même façon, sans changement de l'interpréteur non
+  plus, et fib(27) se chevauchait. Cela a été examiné une fois de plus et pas poursuivi : la
+  différence suit la compilation du programme, pas le code d'une requête.
 - Dans chaque exécution des deux programmes, une première requête d'un processus neuf a pris environ
   une seconde, comme dans les versions précédentes.
 - Le premier démarrage avec un dossier de cache vide a pris 14.79 à 14.95 s avec la 0.1.29 et 14.78

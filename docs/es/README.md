@@ -217,8 +217,12 @@ allí: un crate compilado de nuevo respondió como cargo con y sin la interfaz, 
 de un módulo se rechazó con 501. Después de su publicación también corrió allí la 0.1.28, instalada
 desde crates.io con `--locked`: una página, su cambio y un cambio de un crate local respondieron como
 cargo con y sin la interfaz, y las pruebas de la etiqueta pasaron sin ningún fallo, por primera vez
-sin una lista de pruebas omitidas a mano. La 0.0.1 se probó
-en macOS con Apple Silicon. Windows todavía no se admite.
+sin una lista de pruebas omitidas a mano. Antes de su publicación corrió allí el código de la
+0.1.29: sin la interfaz diez respuestas fueron los mismos bytes que las de la 0.1.28 instalada,
+detrás de ella la biblioteca se nombró `<toolchain>` también a través de `/tmp` frente a
+`/private/tmp` y a través de un segundo nombre de la toolchain, y las pruebas pasaron sin ningún
+fallo y sin ninguna omitida a mano. La 0.0.1 se probó en macOS con Apple Silicon. Windows todavía no
+se admite.
 
 ## Tu primera página
 

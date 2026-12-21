@@ -223,8 +223,12 @@ un crate compilé de nouveau a répondu comme cargo, avec et sans l'interface, e
 d'un module a été refusé avec 501. Après sa publication, la 0.1.28 installée depuis crates.io avec
 `--locked` y a tourné aussi : une page, son changement et un changement d'un crate local ont répondu
 comme cargo, avec et sans l'interface, et les tests de l'étiquette sont passés sans aucun échec, pour
-la première fois sans liste de tests laissés de côté à la main. La 0.0.1 a été testée sous macOS sur Apple Silicon. Windows n'est pas
-encore pris en charge.
+la première fois sans liste de tests laissés de côté à la main. Avant sa publication, le code de la
+0.1.29 y a tourné : sans l'interface, dix réponses étaient les mêmes octets que celles de la 0.1.28
+installée, derrière elle la bibliothèque était nommée `<toolchain>` aussi par `/tmp` face à
+`/private/tmp` et par un second nom de la toolchain, et les tests sont passés sans aucun échec et
+sans aucun test laissé de côté à la main. La 0.0.1 a été testée sous macOS sur Apple Silicon.
+Windows n'est pas encore pris en charge.
 
 ## Votre première page
 

@@ -99,9 +99,10 @@ Millisekunden.
 - **Zwei Anfragen, die nur interpretieren, sind in diesem Lauf langsamer:** fib(27) um etwa 1 ms
   (31.5 bis 31.9 neben 30.4 bis 30.9 ms) und die vom Schrittlimit gestoppte Anfrage um etwa 10 ms
   (477.1 bis 479.7 neben 463.8 bis 471.8 ms). 0.1.29 ändert keine Zeile des Interpreters; in der
-  Messung von 0.1.28 waren dieselben zwei Zeilen für 0.1.28 neben 0.1.27 auf dieselbe Weise
-  langsamer, ebenfalls ohne Änderung des Interpreters. Das wurde noch einmal angesehen und nicht
-  weiter verfolgt: Der Unterschied folgt dem Build des Programms, nicht dem Code einer Anfrage.
+  Messung von 0.1.28 war die vom Schrittlimit gestoppte Anfrage für 0.1.28 neben 0.1.27 auf dieselbe
+  Weise langsamer, ebenfalls ohne Änderung des Interpreters, und fib(27) überlappte. Das wurde noch
+  einmal angesehen und nicht weiter verfolgt: Der Unterschied folgt dem Build des Programms, nicht
+  dem Code einer Anfrage.
 - In jedem Lauf beider Programme dauerte eine erste Anfrage eines frischen Prozesses etwa eine
   Sekunde, wie in den Versionen davor.
 - Der erste Start mit leerem Cache-Ordner dauerte mit 0.1.29 14.79 bis 14.95 s und mit 0.1.28 14.78

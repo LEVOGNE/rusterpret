@@ -223,8 +223,12 @@ Ein neu kompiliertes Crate antwortete mit und ohne Schnittstelle wie cargo, und 
 Stelle eines Moduls wurde mit 501 abgewiesen. Nach seiner Veröffentlichung lief auch 0.1.28, von
 crates.io mit `--locked` installiert, dort: Eine Seite, ihre Änderung und die Änderung eines lokalen
 Crates antworteten mit und ohne Schnittstelle wie cargo, und die Tests des Tags liefen ohne
-Fehlschlag, zum ersten Mal ohne eine von Hand geführte Liste ausgelassener Tests. 0.0.1 wurde unter macOS auf
-Apple Silicon getestet. Windows wird noch nicht unterstützt.
+Fehlschlag, zum ersten Mal ohne eine von Hand geführte Liste ausgelassener Tests. Vor seiner
+Veröffentlichung lief der Code von 0.1.29 dort: Ohne Schnittstelle waren zehn Antworten dieselben
+Bytes wie die von 0.1.28, wie installiert, dahinter wurde die Bibliothek `<toolchain>` genannt, auch
+über `/tmp` gegenüber `/private/tmp` und über einen zweiten Namen der Toolchain, und die Tests
+liefen ohne Fehlschlag und ohne einen von Hand ausgelassenen Test. 0.0.1 wurde unter macOS auf Apple
+Silicon getestet. Windows wird noch nicht unterstützt.
 
 ## Deine erste Seite
 
