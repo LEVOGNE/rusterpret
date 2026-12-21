@@ -2994,8 +2994,11 @@ fn the_prepared_library_holds_no_path_of_the_toolchain() {
             })
         })
         .collect();
-    assert_eq!(folders.len(), 1, "{folders:?}");
-    let mut pending = vec![folders[0].join("library")];
+    assert!(!folders.is_empty(), "{folders:?}");
+    let mut pending: Vec<PathBuf> = folders
+        .iter()
+        .map(|folder| folder.join("library"))
+        .collect();
     let (mut read, mut placed) = (0, 0);
     while let Some(folder) = pending.pop() {
         for entry in fs::read_dir(&folder)
