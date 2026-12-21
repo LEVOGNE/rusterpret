@@ -526,14 +526,8 @@ impl Live {
         )
     }
 
-    fn answering(name: &str, files: &[(&str, &str)], gate: &Gate) -> Live {
-        Self::watched(
-            name,
-            files,
-            gate,
-            &["--port", "0"],
-            &["RUSTERPRET_GATE_ANSWERS"],
-        )
+    fn answering(name: &str, files: &[(&str, &str)], gate: &Gate, options: &[&str]) -> Live {
+        Self::watched(name, files, gate, options, &["RUSTERPRET_GATE_ANSWERS"])
     }
 
     fn watched(
@@ -14839,6 +14833,7 @@ fn an_analysis_process_that_ends_after_its_answer_leaves_the_next_request_to_a_n
             &format!("answered-{word}"),
             &[("index.rs", "pub fn run(x: i32) -> i32 {\n    x * 2\n}\n")],
             &gate,
+            &["--port", "0"],
         );
         thread::scope(|scope| {
             let first = scope.spawn(|| live.run(3));
@@ -14858,6 +14853,49 @@ fn an_analysis_process_that_ends_after_its_answer_leaves_the_next_request_to_a_n
         );
         assert!(!errors.contains("while analysing"), "{word}: {errors}");
     }
+}
+
+#[test]
+fn a_teardown_that_does_not_end_costs_the_next_page_about_a_second_and_is_named() {
+    let gate = Gate::open();
+    let live = Live::answering(
+        "answered-hung",
+        &[
+            ("index.rs", "pub fn run(x: i32) -> i32 {\n    x * 2\n}\n"),
+            ("b.rs", "pub fn run(x: i32) -> i32 {\n    x + 1\n}\n"),
+        ],
+        &gate,
+        &["--analysis-limit", "10", "--port", "0"],
+    );
+    let held = thread::scope(|scope| {
+        let first = scope.spawn(|| live.run(3));
+        gate.next("index.rs").release();
+        let held = gate.next("answered index.rs");
+        let reply = first.join().expect("the first request");
+        assert_eq!(Live::state(&reply), (200, "6", "1", "fresh"));
+        held
+    });
+    let began = Instant::now();
+    let second = gate.waved(|| live.get("/b?x=3"));
+    let took = began.elapsed();
+    drop(held);
+    assert_eq!(
+        Live::state(&second),
+        (200, "4", "1", "fresh"),
+        "{}",
+        second.body
+    );
+    assert!(
+        took < Duration::from_secs(6),
+        "the next page waited {took:?} for the teardown of another"
+    );
+    let errors = live.errors.shown();
+    assert!(
+        errors.contains(
+            "rusterpret: the analysis process did not finish the teardown after its last answer within 1000 ms and was stopped ("
+        ),
+        "{errors}"
+    );
 }
 
 #[test]

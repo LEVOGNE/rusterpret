@@ -12374,6 +12374,7 @@ struct Worker {
 
 impl Worker {
     const FLAG: &'static str = "--worker";
+    const TEARDOWN: Duration = Duration::from_secs(1);
 
     fn start(
         library: &Path,
@@ -12663,8 +12664,16 @@ impl Workers {
                 break worker;
             }
             let left = deadline.saturating_duration_since(Instant::now());
-            match worker.settle(left) {
+            match worker.settle(left.min(Worker::TEARDOWN)) {
                 Ok(closing) if !closing.retire => break worker,
+                Err(error) if error.kind() == io::ErrorKind::TimedOut => {
+                    let end = worker.end();
+                    self.lose();
+                    eprintln!(
+                        "rusterpret: the analysis process did not finish the teardown after its last answer within {} ms and was stopped ({end}). A new analysis process serves the next request.",
+                        Worker::TEARDOWN.as_millis()
+                    );
+                }
                 _ => {
                     let end = worker.end();
                     self.lose();
