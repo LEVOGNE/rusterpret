@@ -41,6 +41,20 @@ An agent of the team that did not write the code checked `8301d98`, its delta `6
 - **F3, a page asked once more got a 503 when the teardown of its first answer failed,** in the second candidate. Closed in `3da49fa`: that way waits like every request, at most one second, and then takes a new process.
 - Read in the code and left: on that way of asking once more, the warnings of the page are printed twice. Without a fault in an analysis process it is not reached.
 
+### Not supported yet in 0.1.27
+
+- A configuration of cargo that sets a name beginning with `RUSTERPRET_` under `[env]` is refused; such names are reserved.
+- With `--analysis-limit 1` a page that follows a teardown that does not end can reach the 503 of the limit.
+- What 0.1.26 lists.
+
+### Tests
+
+- The suite has 402 tests where 0.1.26 had 389: 395 run in `quick`, and seven are ignored there as before. New, for the answer before the teardown: the whole output of the server, standard output and standard error in one pipe, for a page with a warning and one without, two requests after each other, a save and two more, line for line that of 0.1.26, which passes with 0.1.26 as published; an analysis process that the gate ends after its answer, by `abort` and by a panic, after which the next request is served by a new one; and a teardown the gate never lets end, after which another page answers within about a second and the output names the teardown.
+- New, for the seed: 20 pages in three rounds, more than an analysis process keeps, without and with the interface, each answer compared with the same file run natively, and the seed sent once; two analysis processes with different seeds, each sent once and never mixed; a process that sends against a seed the server does not hold for it, which is asked once more for everything; a process that changes its seed and says so, which is never asked again; a seed whose seal does not fit its functions, which is never taken; a stock that starts again without the seed; the seed of a living process while five others are killed from outside; and a page asked once more whose first teardown aborts or hangs. The test of 0.1.3 that held "a page new to an analysis process gets every kept function" holds the new contract under a new name.
+- New, for the settings: a project whose configuration sets the address of the gate and one of nine settings of Rusterpret under `[env]`, with and without `force = true`, with and without the interface: 501 with both names, the dependencies not prepared, no contact with the gate; a name that only begins like the reserved ones stays the project's. With 0.1.26 as published the first case waits 30 s for a 503.
+- One test asked `rustc` for the path of the toolchain in the working folder and so depended on where it was started; it asks in the folder of the repository now.
+- Mutations of the new code (`research/2026-12-21-0.1.27/seed/mutate-seed.py`, and those of the reviewer in `research/2026-12-21-0.1.27-review/`): of the six of the developer, five turn a test red. The sixth, and two of the reviewer, are green: they take out the second layer behind the refusal of reserved names, which no test reaches since that refusal exists. The layer stays as a precaution and is not covered by a test.
+
 ### Mistakes and what they taught in 0.1.27 (draft)
 
 - **Ten starts carry no statement about outliers.** The benchmarks of 0.1.26 said of three slow preparations after a change of `Cargo.toml` that 0.1.25 "has no such start among its ten". Measured in turn, both versions have them; they are the machine. The rule: a difference between two versions is stated only from a measurement in turn.
