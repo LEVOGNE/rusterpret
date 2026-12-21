@@ -1812,6 +1812,33 @@ fn a_process_that_sends_against_a_seed_the_server_does_not_hold_for_it_is_asked_
 }
 
 #[test]
+fn a_page_asked_once_more_prints_its_warnings_once() {
+    let gate = Gate::open();
+    let live = Live::watched(
+        "seeded-warned-twice",
+        &[
+            ("index.rs", "pub fn run(x: i32) -> i32 {\n    x + 1\n}\n"),
+            ("warned.rs", Warned::FIRST),
+        ],
+        &gate,
+        &["--port", "0"],
+        &["RUSTERPRET_GATE_SEEDS"],
+    );
+    gate.next("seed worker").answer("turn");
+    let first = gate.waved(|| live.run(3));
+    assert_eq!((first.status, first.body.as_str()), (200, "4"));
+    let warned = gate.waved(|| live.get("/warned?x=3"));
+    assert_eq!((warned.status, warned.body.as_str()), (200, "6"));
+    let errors = live.errors.shown();
+    assert!(errors.contains(Seeded::FITS), "the page was not asked once more: {errors}");
+    assert_eq!(
+        errors.matches("warning: unused variable: `unused`").count(),
+        1,
+        "{errors}"
+    );
+}
+
+#[test]
 fn a_process_that_changes_its_seed_sends_everything_and_is_never_asked_again() {
     let gate = Gate::open();
     let pages = Seeded::pages(4);
@@ -28431,6 +28458,36 @@ impl Mistaken {
         );
         project.locked();
         project
+    }
+}
+
+#[test]
+fn a_crate_with_an_unstable_feature_of_the_compiler_is_named_as_the_crate() {
+    for interface in [false, true] {
+        let project = Mistaken::project(&format!("featured-crate-{interface}"));
+        let source = project
+            .home
+            .join(Mistaken::VENDOR)
+            .join(Mistaken::FAULTY)
+            .join("src/lib.rs");
+        let original = fs::read_to_string(&source).expect("the source of the crate");
+        fs::write(&source, format!("#![feature(rustc_attrs)]\n{original}")).expect("the feature");
+        let options: &[&str] = if interface { &["--api"] } else { &[] };
+        let live = project.serve(options, &Project::TOKEN);
+        let reply = live.get("/?x=9");
+        assert_eq!(reply.status, 500, "{}", reply.body);
+        assert!(
+            reply.body.contains(
+                "Kind: the crate `rusterpret-test-faulty` asks for an unstable feature of the compiler with `#![feature]`, which Rusterpret does not allow."
+            ),
+            "interface {interface}: {}",
+            reply.body
+        );
+        assert!(
+            !reply.body.contains("a manifest asks"),
+            "interface {interface}: {}",
+            reply.body
+        );
     }
 }
 

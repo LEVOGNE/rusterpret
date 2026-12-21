@@ -6021,6 +6021,7 @@ impl Stock {
                 locals: Vec::new(),
                 environment: Vec::new(),
                 base: Seal::default(),
+                told: false,
             },
             library,
             &mut seed,
@@ -10738,9 +10739,10 @@ struct Job {
     locals: Vec<Local>,
     environment: Vec<String>,
     base: Seal,
+    told: bool,
 }
 
-wire!(struct Job { path, source, root, within, held, edition, options, shipped, homes, locals, environment, base });
+wire!(struct Job { path, source, root, within, held, edition, options, shipped, homes, locals, environment, base, told });
 
 impl Job {
     const EDITION: &'static str = "2024";
@@ -10874,6 +10876,7 @@ struct Frontend {
     asked: Option<String>,
     early: Option<Vec<Seen>>,
     answered: bool,
+    told: bool,
 }
 
 impl Frontend {
@@ -11054,6 +11057,7 @@ impl Frontend {
             asked: None,
             early: early.then(|| crafted.clone()),
             answered: false,
+            told: job.told,
         };
         let target = Library::target();
         let edition = format!("--edition={}", job.edition);
@@ -11112,7 +11116,7 @@ impl Frontend {
                 Outcome::Rejected(trouble, report)
             }
             (Ok(Ok(())), Some(Ok(program))) => {
-                if !report.is_empty() {
+                if !report.is_empty() && !job.told {
                     eprint!("{report}");
                 }
                 Outcome::Ready(Box::new(program))
@@ -11177,7 +11181,7 @@ impl Frontend {
             self.diagnostics.take(),
             Self::refusal(&self.sources)
         );
-        if !report.is_empty() {
+        if !report.is_empty() && !self.told {
             eprint!("{report}");
         }
         let mut notices =
@@ -12826,6 +12830,7 @@ impl Workers {
             let job = Job {
                 held: held.base.length + held.functions.len() as u32,
                 base: seed.as_ref().map(|(seal, _)| *seal).unwrap_or_default(),
+                told: whole,
                 ..job.clone()
             };
             let left = deadline.saturating_duration_since(Instant::now());
@@ -13258,6 +13263,7 @@ impl Workshop {
             locals: built.locals.clone(),
             environment: built.environment.clone(),
             base: Seal::default(),
+            told: false,
         }
     }
 
@@ -14449,6 +14455,8 @@ impl Crates {
     const ACCEPTED_CODEGEN: [&'static str; 2] = ["overflow-checks", "debug-assertions"];
     const AIMED: &'static str = "CARGO_BUILD_TARGET";
     const STALE: &'static str = "Cargo.lock does not fit Cargo.toml";
+    const FEATURED: &'static str =
+        "Use a version of the crate that builds without `#![feature]`, or another crate.";
     const SETTING: &'static str = "--cargo-limit";
     const LARGEST: u64 = 16 * 1024 * 1024;
     const SOURCES: &'static str = "src";
@@ -15681,6 +15689,30 @@ impl Crates {
         }
     }
 
+    fn featured(message: &str) -> Option<String> {
+        if !message.contains("error[E0725]") {
+            return None;
+        }
+        let named = message
+            .split("could not compile `")
+            .nth(1)
+            .and_then(|rest| rest.split('`').next())
+            .filter(|name| {
+                !name.is_empty()
+                    && name.chars().all(|letter| {
+                        letter.is_ascii_alphanumeric() || letter == '-' || letter == '_'
+                    })
+            });
+        Some(match named {
+            Some(name) => format!(
+                "the crate `{name}` asks for an unstable feature of the compiler with `#![feature]`, which Rusterpret does not allow"
+            ),
+            None => String::from(
+                "a crate asks for an unstable feature of the compiler with `#![feature]`, which Rusterpret does not allow",
+            ),
+        })
+    }
+
     fn kind(message: &str) -> (&'static str, &'static str) {
         let has = |part: &str| message.contains(part);
         if has("cannot update the lock file") {
@@ -15733,7 +15765,13 @@ impl Crates {
             "rusterpret: cargo {step} ended with {} for {shown}, so the dependencies are not prepared.",
             output.status
         );
-        let (kind, advice) = Self::kind(&message);
+        let (kind, advice) = match Self::featured(&message) {
+            Some(kind) => (kind, Self::FEATURED),
+            None => {
+                let (kind, advice) = Self::kind(&message);
+                (kind.to_owned(), advice)
+            }
+        };
         if !self.bare {
             return format!(
                 "{head} Kind: {kind}. {advice} {}\n\n{message}\n",
