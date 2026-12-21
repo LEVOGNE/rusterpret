@@ -41,7 +41,7 @@ The run on the Mac had left out 90 tests by a list of names, some for the platfo
 
 ### The price, and what stays open
 
-- **A page after a crate was compiled again is translated anew,** with the seed, once: MEASURE-RESET.
+- **A page after a crate was compiled again is translated anew,** with the seed, once: 93 to 120 ms for the preparation of the page after the change where 0.1.27 took 18 to 23 ms with the old code, five starts each, and the time cargo takes for the crate on top with both.
 - **Without the interface cargo itself compiles a crate,** and a crate that takes in a named pipe waits there, as natively, until `--cargo-limit`, and is answered with 503.
 - **Four clients on four pages hold more memory in their analysis processes than with 0.1.26, and not only earlier:** over 100,000 preparations each, in turn, 348.2 to 359.2 MiB of anonymous memory in median of the last 50,000 where 0.1.26 holds 287.9 to 301.4 MiB, 19 to 21 percent more. In two or three of the four analysis processes of 0.1.27 the allocator of glibc keeps a fourth arena of threads, which no process of 0.1.26 has. 0.1.27 said that the cause was not found and named the 15 percent after 20,000 preparations; the plateau is higher. A limit of two arenas for the analysis process (`MALLOC_ARENA_MAX=2`) was measured in turn against the candidate: 182.1 and 194.1 MiB where the candidate held 320.5 and 295.7 MiB and 0.1.26 308.4 and 264.9 MiB, over 50,000 preparations each, and the request after a save 0.14 to 0.20 ms slower in median without a pause, in every round; it is not taken (`research/2026-12-21-0.1.28/arena/`). Without the interface an analysis process has the environment of the server, so an operator who starts the server with `MALLOC_ARENA_MAX=2` gets that limit there; behind the interface the analysis process starts with an emptied environment and does not.
 - A link that leads nowhere is answered behind the interface with the diagnostic of the compiler (500), and no test asks for it.
@@ -57,7 +57,13 @@ The run on the Mac had left out 90 tests by a list of names, some for the platfo
 
 ### Measured
 
-MEASURED
+Every phase of `measure.py` ran against 0.1.27 as installed from crates.io, on the program of `d3e909d`, on an AMD Ryzen 9 3950X, with every wait for a quiet machine reaching its threshold. The tables are in [`BENCHMARKS.md`](BENCHMARKS.md).
+
+- **The request after an edit is as fast as with 0.1.27:** 6.110 to 6.256 ms in median for 7 lines beside 6.109 to 6.205 ms, 35.573 to 35.818 ms for 196 lines beside 35.719 to 35.914 ms, three runs each; for a module of 101 lines 0.1 to 0.2 ms higher.
+- **A page after a crate was compiled again** is prepared in 93 to 120 ms where 0.1.27 took 18 to 23 ms and answered with the old code.
+- **The memory of four clients on four pages over 100,000 preparations,** measured in turn for 0.1.26 and 0.1.27, is 19 to 21 percent higher with 0.1.27; 0.1.28 holds about as much as 0.1.27.
+- **A limit of two arenas** would hold about 40 percent less and made the request after a save 0.1 to 0.2 ms slower in median; it was left out.
+- **The program is 22,280 bytes larger:** 2,674,800 bytes beside 2,652,520 for 0.1.27 as installed.
 
 ### What the review found in the candidates of 0.1.28
 
