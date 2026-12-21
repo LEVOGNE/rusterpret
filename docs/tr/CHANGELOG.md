@@ -10,6 +10,52 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
+## 0.1.29 (DATE)
+
+0.1.29, programlar için arayüzün arkasında standart kütüphaneyi bir yer tutucuyla adlandırır. Analizin orada kullandığı kütüphane, derleyicinin dosyaları için `<toolchain>/…` yazısını kendisi yazacağı şekilde hazırlanır ve bunun için bir tanılamanın hiçbir metni artık değiştirilmez; bir sayfa kaynaklarına yalnızca bu yer tutucuyla ulaşır. Arayüz olmadan hiçbir şey değişmez: sunucu 0.1.28'deki gibi hazırlanmış bir kütüphane kullanır, aynı baytlar, ve her yanıt 0.1.28'inkidir.
+
+### Arayüzün arkasında standart kütüphane yer tutucusuyla adlandırılır
+
+0.1.28'e kadar hazırlanmış standart kütüphane, dosyalarının adlarında toolchain'in gerçek yolunu taşıyordu ve arayüzün arkasında bir tanılamanın metni sonradan değiştiriliyordu: bu yolun her yazılışı `<toolchain>` oluyordu. Bu, toolchain'in tahmin edilen bir yolunu doğrulamanın iki yolunu veriyordu, ikisi de 0.1.26'da bulunmuştu: bir tahmini bir `compile_error!` içine koyan bir sayfa, tahminin doğru olduğu yerde yer tutucuyu geri alıyordu; kütüphanenin kaynaklarına giden tahmin edilmiş bir yolla `include!` ya da `#[path]` de yalnızca tahmin doğruysa derleniyordu, çünkü derleyici bu kaynakları o yolla okuyordu.
+
+- **İki hazırlanmış kütüphane.** Arayüz olmadan kütüphane 0.1.28'deki gibi, aynı bayraklarla ve aynı tarifle hazırlanır; 0.1.29'un yeni bir klasörü, kurulduğu haliyle 0.1.28'in klasörüyle bayt bayt aynı 50 dosyayı içerir. Arayüzün arkasında, `--api`, `rusterpret mcp` ile ve playground'un her oturumunda, toolchain yolunun her yazılışı için `--remap-path-prefix` ile ikinci bir klasör hazırlanır; böylece derleyici kütüphanenin dosyalarını tanılamalarda, bir paniğin yerlerinde ve kütüphanenin `file!()` değerinde `<toolchain>/…` olarak adlandırır. Bu klasörün hiçbir dosyası gerçek yolu içermez.
+- **Toolchain için hiçbir metin değiştirilmez.** Arayüzün arkasında bir tanılamanın metni ve değerlerdeki yerler derleyiciden oldukları gibi gelir. Kendi metnine, bir sabite, içine aldığı bir dosyaya, bir paniğe ya da bir `compile_error!` içine `<toolchain>/…` yazan bir sayfa, arayüzle de arayüz olmadan da onu yazdığı gibi geri alır.
+- **Kütüphanenin kaynaklarına yer tutucuyla ulaşılır.** Yükleyici `<toolchain>/…` yazısını toolchain'in kütüphanesinin kaynaklarına götürür, başka hiçbir yere değil; böylece derleyici, arayüzün arkasındaki bir sayfa, yerel bir kütüphane ve bir crate için alıntıladığı kütüphane satırlarını göstermeye devam eder. Bu kaynakları yer tutucuyla adlandıran bir sayfa onları derleyicinin okuduğu gibi okur. Toolchain'in gerçek yolu, her mutlak yol gibi, `include!`, `#[path]`, `include_str!` ve `include_bytes!` ile reddedilir; böylece doğru bir tahmin yanlış bir tahmin gibi yanıtlanır.
+- **Kütüphanenin Miri için işaretleri yer tutucu üzerinden okunur.** Rusterpret, kütüphanenin yalnızca Miri için işaretlediği yerlerde `#[track_caller]` niteliğini korur; bu işaretleri, yer tutucusuyla adlandırılan bir kütüphanenin artık vermediği dosya yolu üzerinden buluyordu ve şimdi yer tutucuyu dosyaya götürür.
+- **Bedeli:** iki yolu da kullanan bir makine her biri yaklaşık 101 MB olan iki hazırlanmış kütüphane tutar ve ikinci yoldaki ilk başlatma ikincisini hazırlar: MEASURE-SECOND. 0.1.28'den bir güncellemeden sonraki ilk başlatma, 0.1.29'un kütüphanesini kullanılan her yolda yeniden hazırlar: MEASURE-UPDATE.
+
+### Mac'teki testler, elle tutulan bir liste olmadan
+
+Yayımlanan 0.1.28'in Mac'teki çalıştırması kendi seçimiyle 66 testi dışarıda bıraktı; bunların 55'i zaten bir tür taşıyordu. Diğer 11'i artık bir tür taşır: 10'u `isolation-probe` türünü, sayfası konuğun içinde bir ağ çağrısı yapan biri de yeni `guest-network` türünü. Mac'teki bir sonraki çalıştırma türleri yalnızca `RUSTERPRET_TEST_SKIP` ile kapatır.
+
+### Bedeli ve açık kalanlar
+
+- **İki hazırlanmış kütüphane,** iki yol da kullanıldığında, bkz. yukarısı. Önceki sürümlerin klasörleri önbellek klasöründe kalır: bir güncellemeden sonra sürüm başına her biri yaklaşık 101 MB olan bir ya da iki klasör. Rusterpret bunların hiçbirini silmez; hangilerini kendiliğinden silebileceği açıktır.
+- **Cargo home ve önbellek klasörü** arayüzün arkasında hâlâ bir metin değiştirmesiyle yer tutucularla adlandırılır ve bunların tahmin edilen bir yolu bir tanılamanın metni üzerinden doğrulanabilir.
+- 0.1.28'in listeledikleri.
+
+### 0.1.29'da henüz desteklenmeyenler
+
+- 0.1.28'in listeledikleri.
+
+### Testler
+
+- Paket, 0.1.28'in 411 testine karşılık 416 test içerir: 409'u `quick` içinde çalışır, yedisi orada eskisi gibi yok sayılır. Yeni: bir sabitte, içine alınan bir dosyada, bir panikte ve bir `compile_error!` içinde kütüphanenin bir yerine benzeyen metin yazan bir sayfa, `alloc` içindeki bir paniğin ve `unwrap_or` üzerindeki bir tür hatasının yanında, arayüzle ve arayüz olmadan, yerler yerel programla karşılaştırılarak; arayüzün arkasındaki hazırlanmış kütüphane toolchain yolunun hiçbir yazılışını içermez; yerel bir kütüphane ve bir crate kütüphaneyi sayfa gibi adlandırır, arayüzle ve arayüz olmadan; arayüzlü her yol, standart girdi üzerinden MCP, arayüz üzerinden `run` ve `evaluate`, böyle bir sunucunun bir sayfası ve bir playground oturumu, kütüphaneyi yer tutucusuyla, arayüzsüz bir sunucu ise gerçek yoluyla adlandırır; `include!`, `#[path]`, `include_str!` ve `include_bytes!` içinde toolchain'in tahmin edilen gerçek bir yolu yanlış bir tahmin gibi yanıtlanır, bu 0.1.28 ile başarısız olur. Değişen: bir `compile_error!` içinde toolchain'in tahmin edilen bir yolu yanlış bir tahmin gibi yanıtlanır, test burada 0.1.26'nın açık durumunu tutuyordu; bir sayfa kütüphanenin kaynaklarına yer tutucuyla ulaşır; kütüphanenin bir dosyasının gerçek yoluyla adlandırılan bir modül reddedilir.
+- Mutasyonlar (`research/2026-12-21-0.1.29/mutations.txt`): arayüzün arkasındaki analize yer tutucusuz klasörün verilmesi, yükleyicinin yer tutucudan kaynaklara giden yol olmadan çalışması ve yeniden okunan bir metin için toolchain'in gerçek yolunun geçirilmesi: her biri bir testi kırmızıya döndürür. Arayüzün arkasında yer tutucusuz klasörü hazırlayan sunucu yalnızca yeni bir önbellek klasörüyle görünür; orada her sayfa `std` bulamadığını yanıtlar.
+
+### Ölçülenler
+
+MEASURED
+
+### 0.1.29'un doğrulanması
+
+VERIFICATION
+
+### 0.1.29'daki hatalar ve öğrettikleri
+
+- **Görünüşüne göre değiştirilen bir metin.** 0.1.29'un ilk biçimi, arayüz olmadan, kütüphanenin bir yeri gibi başlayan bir tanılamanın her satırına gerçek yolu geri koyuyordu. Mesajında böyle bir satır bulunan bir `compile_error!` de gerçek yolu aldı. Kural: bir metin yalnızca kökeninin bilindiği yerde değiştirilir, asla görünüşüne göre değil; kökenin bilinmediği yerde hiçbir şeyi değiştirme, bunun yerine gerekeni hazırla.
+- **Cargo'nun metninin kökeni yoktur.** İkinci biçim yolu bir tanılamanın span'lerine göre geri koyuyordu. Gerçek derleyicinin arayüz olmadan cargo üzerinden derlediği bir crate, cargo üzerinden, span'siz bitmiş metin olarak bildirir; bu yüzden biçim orada tutunamadı; kütüphanenin iki klasörü onun yerini aldı.
+
 ## 0.1.28 (2026-12-21)
 
 0.1.28, hızın ve belleğin sürümünden sonraki istikrar sürümüdür. Bir sayfanın bir crate'in eski koduyla yanıt vermesine yol açan eski bir hatayı düzeltir, 0.1.26'nın incelemesinin bulduklarını kapatır ve testlere, Mac'teki çalıştırmanın elle tuttuğu bir ad listesinin yerine türe göre anahtarlar verir. 0.1.27 ile yanıt veren bir sayfa aynı şekilde yanıt verir.

@@ -99,8 +99,13 @@ C'est tout. Le script met en place tout ce dont Rusterpret a besoin :
   devient aussi celle par défaut, et `rustup default stable` change cela à tout moment.
 - Il compile la commande `rusterpret`, ce qui prend quelques secondes.
 
-Au premier démarrage, `rusterpret` prépare la bibliothèque standard pour l'interprétation. Cela prend
-environ 15 secondes, une seule fois, et ne demande aucun accès au réseau.
+Au premier démarrage, `rusterpret` prépare la bibliothèque standard pour l'interprétation. Cela
+prend environ 15 secondes, une seule fois, et ne demande aucun accès au réseau. Depuis la 0.1.29, il
+y a deux bibliothèques préparées d'environ 101 MB chacune : une pour `rusterpret serve` sans
+l'interface et une, dont les fichiers nomment la toolchain par le substitut `<toolchain>`, pour
+l'interface pour les programmes (`--api`, `rusterpret mcp`, le playground). Une machine qui utilise
+les deux voies garde les deux, et le premier démarrage dans la seconde voie prépare la seconde, de
+nouveau environ 15 secondes.
 
 Sur un Mac, le script vérifie d'abord la présence des Command Line Tools de Xcode, dont tout programme
 Rust a besoin pour l'édition de liens. S'ils manquent, il s'arrête avant de télécharger quoi que ce
@@ -1521,13 +1526,17 @@ que vous ne lui avez jamais montré. Donc, tant que l'interface est active, avec
   trouve le dossier : `env!("CARGO_MANIFEST_DIR")` de la page, `std::env::current_dir()`,
   `std::fs::canonicalize` et `std::path::absolute` donnent son chemin absolu, et de même un
   message sur le projet,
-- **un chemin deviné peut être confirmé de deux façons.** Le texte d'un diagnostic du compilateur
-  est remplacé, donc une page qui met un chemin deviné de la toolchain, du cargo home ou du dossier
-  du cache dans un `compile_error!`, ou sur une ligne que le compilateur cite, reçoit en retour le
-  substitut là où la supposition était juste. Et `include!` ou `#[path]` avec un chemin absolu
-  deviné vers les sources de la bibliothèque standard ne compile que si la supposition est juste,
-  parce que le compilateur lit lui-même ces sources par ce chemin. Elle n'atteint aucun contenu
-  hors de ces sources. Cela reste ouvert,
+- **un chemin deviné du cargo home ou du dossier du cache peut être confirmé** par le texte d'un
+  diagnostic du compilateur, qui est remplacé : une page qui met un tel chemin dans un
+  `compile_error!`, ou sur une ligne que le compilateur cite, reçoit en retour le substitut là où la
+  supposition était juste. Cela reste ouvert. Depuis la 0.1.29, cela ne vaut plus pour la
+  toolchain : la bibliothèque standard derrière l'interface est préparée de sorte que ses fichiers
+  s'appellent `<toolchain>/…`, le compilateur l'affiche lui-même, et aucun texte n'est remplacé pour
+  elle. Une page atteint les sources de la bibliothèque standard par ce substitut, comme le fait le
+  compilateur, et `include!`, `#[path]`, `include_str!` et `include_bytes!` avec le vrai chemin de
+  la toolchain sont refusés comme tout chemin absolu, donc une supposition juste reçoit la même
+  réponse qu'une fausse. Jusqu'à la 0.1.28, `include!` ou `#[path]` avec un chemin deviné vers ces
+  sources ne compilait que si la supposition était juste,
 - **le numéro du processus du serveur est connu d'un programme,** comme nativement :
   `std::process::id()` le donne, et le texte d'une panique que personne n'a attrapée nomme le
   thread.
@@ -1696,7 +1705,7 @@ précise avec trois composants supplémentaires. L'installeur s'en charge. Les d
 | --- | --- |
 | Toolchain | `nightly-2026-11-14` (rustc 1.102.0-nightly, commit `5f4effd57`) |
 | Composants | `rustc-dev` (le compilateur sous forme de bibliothèque), `llvm-tools` (sans lui, l'édition de liens échoue avec `ld: library 'LLVM' not found`), `rust-src` (les sources de la bibliothèque standard, préparées au premier démarrage) |
-| Espace disque | 1.0 GB pour la toolchain sous macOS, 1.5 GB sous Linux, et 100 MB pour la bibliothèque standard préparée |
+| Espace disque | 1.0 GB pour la toolchain sous macOS, 1.5 GB sous Linux, et 100 MB pour la bibliothèque standard préparée, 200 MB quand le serveur sans l'interface et l'interface pour les programmes sont tous deux utilisés (depuis la 0.1.29) |
 | Dossier de cache | `~/.cache/rusterpret` sous Linux, `~/Library/Caches/rusterpret` sous macOS, ou le dossier indiqué dans `RUSTERPRET_CACHE` |
 | Éditeur de liens | celui du système : sous macOS celui des Command Line Tools de Xcode (`xcode-select --install`), sous Linux un compilateur C `cc` (sous Debian et Ubuntu, celui de `build-essential`) |
 | Plateforme testée | 0.0.2 à 0.1.29 : Ubuntu 26.04 sur x86_64 (`x86_64-unknown-linux-gnu`). Depuis la 0.1.7, les tests y tournent aussi avec la bibliothèque standard de `aarch64-apple-darwin`, interprétée sous Linux. 0.1.7 à 0.1.11, le code de la 0.1.12 et de la 0.1.13 avant leur publication, et la section pour les assistants de la 0.1.14 avant sa fusion avec le playground : vérifiés à la main sous macOS 27.0.1 sur Apple M5 Max (`aarch64-apple-darwin`). 0.0.1 : macOS 27 sur Apple Silicon |
@@ -1834,9 +1843,9 @@ compilateur sont en anglais.
   bibliothèque locale inclut un fichier par un chemin relatif ou par le substitut d'un crate, non
   par un chemin absolu. Une toolchain ou un cargo home qui se trouve à l'intérieur du dossier servi
   n'a pas été essayé avec l'interface. Un programme derrière l'interface connaît le chemin du
-  dossier servi et le numéro du processus du serveur, et il peut confirmer un chemin deviné de la
-  toolchain, du cargo home ou du dossier du cache par le texte d'un diagnostic ; et l'indication
-  « use `mod x` » du compilateur n'y apparaît pas, voir
+  dossier servi et le numéro du processus du serveur, et il peut confirmer un chemin deviné du cargo
+  home ou du dossier du cache par le texte d'un diagnostic ; et l'indication « use `mod x` » du
+  compilateur n'y apparaît pas, voir
   [Ce qu'une page peut lire tant que l'interface est active](#ce-quune-page-peut-lire-tant-que-linterface-est-active).
 - Deux points d'entrée par page, `run` pour `GET` et `post` pour un formulaire. Une page choisit son
   statut et un `Location`, pas d'autres en-têtes ni de cookies. Un formulaire est lu comme

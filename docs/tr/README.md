@@ -96,8 +96,12 @@ Hepsi bu. Betik, Rusterpret'ın ihtiyaç duyduğu her şeyi kurar:
   varsayılan olur, `rustup default stable` bunu istediğin zaman değiştirir.
 - `rusterpret` komutunu derler. Bu birkaç saniye sürer.
 
-`rusterpret` ilk kez başlatıldığında standart kütüphaneyi yorumlama için hazırlar. Bu yaklaşık
-15 saniye sürer, bir kereliğine yapılır ve ağ bağlantısı gerektirmez.
+`rusterpret` ilk kez başlatıldığında standart kütüphaneyi yorumlama için hazırlar. Bu yaklaşık 15
+saniye sürer, bir kereliğine yapılır ve ağ bağlantısı gerektirmez. 0.1.29'dan beri her biri yaklaşık
+101 MB olan iki hazırlanmış kütüphane vardır: biri arayüz olmadan `rusterpret serve` için, diğeri
+ise dosyaları toolchain'i `<toolchain>` yer tutucusuyla adlandıran ve programlar için arayüze
+(`--api`, `rusterpret mcp`, playground) ayrılan kütüphane. İki yolu da kullanan bir makine ikisini
+de tutar ve ikinci yoldaki ilk başlatma ikincisini hazırlar, yine yaklaşık 15 saniye.
 
 Mac'te betik önce, her Rust programının bağlama (linking) için ihtiyaç duyduğu Xcode Command Line
 Tools'un kurulu olup olmadığını denetler. Eksikse hiçbir şey indirmeden durur ve onları kuran komutu
@@ -1476,13 +1480,16 @@ göstermediğin şeyleri okumak için kullanabilir. Bu yüzden arayüz açıkken
   bilir: sayfanın `env!("CARGO_MANIFEST_DIR")` değeri, `std::env::current_dir()`,
   `std::fs::canonicalize` ve `std::path::absolute` onun mutlak yolunu verir, proje hakkındaki bir
   mesaj da öyle,
-- **tahmin edilen bir yol iki biçimde doğrulanabilir.** Derleyicinin bir tanılamasının metni
-  değiştirilir; bu yüzden toolchain'in, cargo home'un ya da önbellek klasörünün tahmin edilen bir
-  yolunu bir `compile_error!` içine ya da derleyicinin alıntıladığı bir satıra koyan bir sayfa,
-  tahminin doğru olduğu yerde yer tutucuyu geri alır. Standart kütüphanenin kaynaklarına giden
-  tahmin edilmiş mutlak bir yolla `include!` ya da `#[path]` de yalnızca tahmin doğruysa derlenir,
-  çünkü derleyici bu kaynakları kendisi o yolla okur. Bu kaynakların dışındaki hiçbir içeriğe
-  ulaşmaz. Bu açıktır,
+- **cargo home'un ya da önbellek klasörünün tahmin edilen bir yolu doğrulanabilir,** derleyicinin
+  değiştirilen tanılama metni üzerinden: böyle bir yolu bir `compile_error!` içine ya da
+  derleyicinin alıntıladığı bir satıra koyan bir sayfa, tahminin doğru olduğu yerde yer tutucuyu
+  geri alır. Bu açıktır. 0.1.29'dan beri bu, toolchain için geçerli değildir: arayüzün arkasındaki
+  standart kütüphane, dosyaları `<toolchain>/…` olarak adlandırılacak şekilde hazırlanır, derleyici
+  bunu kendisi yazdırır ve bunun için hiçbir metin değiştirilmez. Bir sayfa standart kütüphanenin
+  kaynaklarına, derleyici gibi, bu yer tutucuyla ulaşır; toolchain'in gerçek yoluyla `include!`,
+  `#[path]`, `include_str!` ve `include_bytes!` her mutlak yol gibi reddedilir, böylece doğru bir
+  tahmin yanlış bir tahmin gibi yanıtlanır. 0.1.28'e kadar bu kaynaklara giden tahmin edilmiş bir
+  yolla `include!` ya da `#[path]` yalnızca tahmin doğruysa derleniyordu,
 - **sunucunun sürecinin numarası bir program tarafından bilinir,** yerel olarak olduğu gibi:
   `std::process::id()` onu verir, kimsenin yakalamadığı bir paniğin metni de iş parçacığını
   adlandırır.
@@ -1646,7 +1653,7 @@ bir nightly toolchain'e ihtiyaç duyar. Kurulum betiği bunu halleder. Ayrıntı
 | --- | --- |
 | Toolchain | `nightly-2026-11-14` (rustc 1.102.0-nightly, commit `5f4effd57`) |
 | Bileşenler | `rustc-dev` (kütüphane olarak derleyici), `llvm-tools` (o olmadan bağlama `ld: library 'LLVM' not found` hatasıyla başarısız olur), `rust-src` (standart kütüphanenin kaynakları, ilk başlatmada hazırlanır) |
-| Disk alanı | toolchain için macOS'te 1.0 GB, Linux'ta 1.5 GB, hazırlanmış standart kütüphane için de 100 MB |
+| Disk alanı | toolchain için macOS'te 1.0 GB, Linux'ta 1.5 GB, hazırlanmış standart kütüphane için de 100 MB, hem arayüzsüz sunucu hem de programlar için arayüz kullanıldığında 200 MB (0.1.29'dan beri) |
 | Önbellek klasörü | Linux'ta `~/.cache/rusterpret`, macOS'te `~/Library/Caches/rusterpret` ya da `RUSTERPRET_CACHE` içinde belirtilen klasör |
 | Bağlayıcı | sistemin bağlayıcısı: macOS'te Xcode Command Line Tools içinden (`xcode-select --install`), Linux'ta bir C derleyicisi olan `cc` (Debian ve Ubuntu'da `build-essential` paketinden) |
 | Test edilen platform | 0.0.2 ila 0.1.29: x86_64 üzerinde Ubuntu 26.04 (`x86_64-unknown-linux-gnu`). 0.1.7'den beri testler orada ayrıca `aarch64-apple-darwin` standart kütüphanesiyle, Linux'ta yorumlanarak çalışır. 0.1.7 ila 0.1.11, yayımlanmadan önce 0.1.12'nin ve 0.1.13'ün kodu ve playground'la birleştirilmeden önce 0.1.14'ün asistanlar için bölümü: Apple M5 Max üzerinde macOS 27.0.1'de elle denetlendi (`aarch64-apple-darwin`). 0.0.1: Apple Silicon üzerinde macOS 27 |
@@ -1777,13 +1784,12 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
 ## 0.1.29 sürümünün bilinen sınırları
 
 - Arayüz açıkken bir crate yalnızca kendi klasörünün dosyalarından derlenir; bu yüzden onun
-  dışındaki bir dosyayı içine alan bir crate orada derlenmez, bir sayfa ya da yerel bir kütüphane
-  de bir dosyayı mutlak bir yolla değil, göreli bir yolla ya da bir crate'in yer tutucusuyla içine
-  alır. Sunulan klasörün içinde duran bir toolchain ya da cargo home arayüzle denenmedi.
-  Arayüzün arkasındaki bir program sunulan klasörün yolunu ve sunucunun sürecinin numarasını
-  bilir; toolchain'in, cargo home'un ya da önbellek klasörünün tahmin edilen bir yolunu bir
-  tanılamanın metni üzerinden doğrulayabilir; derleyicinin “use `mod x`” ipucu da orada görünmez,
-  bkz.
+  dışındaki bir dosyayı içine alan bir crate orada derlenmez, bir sayfa ya da yerel bir kütüphane de
+  bir dosyayı mutlak bir yolla değil, göreli bir yolla ya da bir crate'in yer tutucusuyla içine
+  alır. Sunulan klasörün içinde duran bir toolchain ya da cargo home arayüzle denenmedi. Arayüzün
+  arkasındaki bir program sunulan klasörün yolunu ve sunucunun sürecinin numarasını bilir; cargo
+  home'un ya da önbellek klasörünün tahmin edilen bir yolunu bir tanılamanın metni üzerinden
+  doğrulayabilir; derleyicinin “use `mod x`” ipucu da orada görünmez, bkz.
   [Arayüz açıkken bir sayfa neleri okuyabilir](#arayüz-açıkken-bir-sayfa-neleri-okuyabilir).
 - Sayfa başına iki giriş noktası: `GET` için `run`, bir form için `post`. Bir sayfa durum kodunu ve
   bir `Location` başlığını seçer; başka başlıkları ve çerezleri seçemez. Bir form, dosyalar olmadan,

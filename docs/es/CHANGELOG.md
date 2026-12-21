@@ -11,6 +11,52 @@ Las mediciones van en [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.29 (DATE)
+
+La 0.1.29 nombra la biblioteca estándar por un marcador detrás de la interfaz para programas. La biblioteca que usa allí el análisis está preparada de modo que el propio compilador escribe `<toolchain>/…` para sus archivos, y ya no se reemplaza para ello ningún texto de un diagnóstico; una página alcanza sus fuentes solo por ese marcador. Sin la interfaz nada cambia: el servidor usa una biblioteca preparada como en la 0.1.28, los mismos bytes, y cada respuesta es la de la 0.1.28.
+
+### Detrás de la interfaz la biblioteca estándar se nombra por su marcador
+
+Hasta la 0.1.28 la biblioteca estándar preparada llevaba la ruta real de la toolchain en los nombres de sus archivos, y detrás de la interfaz el texto de un diagnóstico se reemplazaba después: cada forma de escribir esa ruta se convertía en `<toolchain>`. Eso daba dos maneras de confirmar una ruta adivinada de la toolchain, ambas encontradas en la 0.1.26: una página que ponía una conjetura en un `compile_error!` recibía el marcador donde era correcta, e `include!` o `#[path]` con una ruta adivinada hacia las fuentes de la biblioteca solo compilaba cuando la conjetura era correcta, porque el compilador leía esas fuentes por esa ruta.
+
+- **Dos bibliotecas preparadas.** Sin la interfaz la biblioteca se prepara como en la 0.1.28, con los mismos flags y la misma receta; una carpeta nueva de la 0.1.29 contiene los mismos 50 archivos, byte a byte, que la carpeta de la 0.1.28 tal como se instaló. Detrás de la interfaz, con `--api`, `rusterpret mcp` y en cada sesión del playground, se prepara una segunda carpeta con `--remap-path-prefix` para cada forma de escribir la ruta de la toolchain, de modo que el compilador nombra los archivos de la biblioteca `<toolchain>/…` en los diagnósticos, en los lugares de un pánico y en `file!()` de la biblioteca. Ningún archivo de esa carpeta contiene la ruta real.
+- **No se reemplaza ningún texto para la toolchain.** Detrás de la interfaz el texto de un diagnóstico y los lugares en los valores vienen del compilador tal como son. Una página que escribe `<toolchain>/…` en su propio texto, en una constante, en un archivo que incorpora, en un pánico o en un `compile_error!` lo recibe tal como lo escribió, con y sin la interfaz.
+- **Las fuentes de la biblioteca se alcanzan por el marcador.** El cargador lleva `<toolchain>/…` a las fuentes de la biblioteca de la toolchain y a ningún otro sitio, así que el compilador sigue mostrando las líneas de la biblioteca que cita, para una página, una biblioteca local y un crate detrás de la interfaz. Una página que nombra esas fuentes por el marcador las lee como lo hace el compilador. La ruta real de la toolchain se rechaza como toda ruta absoluta, con `include!`, `#[path]`, `include_str!` e `include_bytes!`, así que una conjetura correcta se responde como una equivocada.
+- **Las marcas de la biblioteca para Miri se leen a través del marcador.** Rusterpret mantiene `#[track_caller]` donde la biblioteca lo marca como uno solo para Miri; encontraba esas marcas por la ruta del archivo, que una biblioteca nombrada por su marcador ya no da, y ahora lleva el marcador al archivo.
+- **El precio:** una máquina que usa ambos caminos guarda dos bibliotecas preparadas de unos 101 MB cada una, y el primer arranque en el segundo camino prepara la segunda: MEASURE-SECOND. El primer arranque tras una actualización desde la 0.1.28 prepara de nuevo la biblioteca de la 0.1.29 en cada camino usado: MEASURE-UPDATE.
+
+### Las pruebas en el Mac sin una lista a mano
+
+La ejecución de la 0.1.28 publicada en el Mac dejó fuera 66 pruebas por su propia selección; 55 de ellas ya llevaban un tipo. Las otras 11 llevan uno ahora: 10 el tipo `isolation-probe`, y una, cuya página hace una llamada de red dentro del invitado, el nuevo tipo `guest-network`. La próxima ejecución en el Mac desactiva tipos solo con `RUSTERPRET_TEST_SKIP`.
+
+### El precio, y lo que queda abierto
+
+- **Dos bibliotecas preparadas** cuando se usan ambos caminos, véase arriba. Las carpetas de versiones anteriores se quedan en la carpeta de caché: tras una actualización una o dos de unos 101 MB cada una por versión. Rusterpret no borra ninguna; cuáles puede borrar por sí mismo queda abierto.
+- **El cargo home y la carpeta de caché** se siguen nombrando por marcadores mediante un reemplazo de texto detrás de la interfaz, y una ruta adivinada de ellos se puede confirmar a través del texto de un diagnóstico.
+- Lo que lista la 0.1.28.
+
+### Aún no admitido en la 0.1.29
+
+- Lo que lista la 0.1.28.
+
+### Pruebas
+
+- La suite tiene 416 pruebas donde la 0.1.28 tenía 411: 409 se ejecutan en `quick`, y siete se ignoran allí como antes. Nuevas: una página que escribe un texto que parece un lugar de la biblioteca, en una constante, un archivo incorporado, un pánico y un `compile_error!`, junto a un pánico dentro de `alloc` y un error de tipos en `unwrap_or`, con y sin la interfaz, los lugares comparados con el programa nativo; la biblioteca preparada detrás de la interfaz no contiene ninguna forma de escribir la ruta de la toolchain; una biblioteca local y un crate nombran la biblioteca como la página, con y sin la interfaz; cada camino con la interfaz, MCP por la entrada estándar, `run` y `evaluate` a través de la interfaz, una página de un servidor así y una sesión del playground, nombra la biblioteca por su marcador, y un servidor sin ella por la ruta real; una ruta real adivinada de la toolchain en `include!`, `#[path]`, `include_str!` e `include_bytes!` se responde como una equivocada, lo que falla con la 0.1.28. Cambiadas: una ruta adivinada de la toolchain en un `compile_error!` se responde como una equivocada, donde la prueba mantenía el estado abierto de la 0.1.26; una página alcanza las fuentes de la biblioteca por el marcador; un módulo nombrado por la ruta real de un archivo de la biblioteca se rechaza.
+- Mutaciones (`research/2026-12-21-0.1.29/mutations.txt`): el análisis detrás de la interfaz con la carpeta sin el marcador, el cargador sin el camino del marcador a las fuentes, y la ruta real de la toolchain dejada pasar para un texto leído de nuevo: cada una pone una prueba en rojo. El servidor que prepara detrás de la interfaz la carpeta sin el marcador solo se ve con una carpeta de caché nueva, donde cada página responde que no encuentra `std`.
+
+### Medido
+
+MEASURED
+
+### Verificación de la 0.1.29
+
+VERIFICATION
+
+### Errores cometidos en la 0.1.29 y lo que enseñaron
+
+- **Un texto reemplazado por su aspecto.** La primera forma de la 0.1.29 volvía a poner sin la interfaz la ruta real en cada línea de un diagnóstico que empezaba como un lugar de la biblioteca. Un `compile_error!` con una línea así en su mensaje recibía también la ruta real. La regla: un texto solo se cambia donde se conoce su origen, nunca por su aspecto; donde no se conoce el origen, no cambiar nada y preparar en su lugar lo que hace falta.
+- **El texto de cargo no tiene origen.** La segunda forma volvía a poner la ruta según los spans de un diagnóstico. Un crate que el compilador real compila a través de cargo sin la interfaz informa a través de cargo, como texto terminado sin spans, así que la forma no podía sostenerse allí; las dos carpetas de la biblioteca la sustituyeron.
+
 ## 0.1.28 (2026-12-21)
 
 La 0.1.28 es la estabilización tras la versión de la velocidad y la memoria. Corrige un fallo antiguo que hacía que una página respondiera con el código antiguo de un crate, cierra lo que encontró la revisión de la 0.1.26, y da a las pruebas interruptores por tipo en lugar de una lista de nombres que la ejecución en el Mac llevaba a mano. Una página que respondía con la 0.1.27 responde igual.

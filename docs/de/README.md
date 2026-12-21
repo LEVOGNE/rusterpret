@@ -99,8 +99,12 @@ Das ist alles. Das Skript richtet alles ein, was Rusterpret braucht:
   zum Standard, `rustup default stable` ändert das jederzeit.
 - Es baut den Befehl `rusterpret`, was ein paar Sekunden dauert.
 
-Beim ersten Start bereitet `rusterpret` die Standardbibliothek für das Interpretieren vor. Das dauert
-etwa 15 Sekunden, einmalig, und braucht kein Netz.
+Beim ersten Start bereitet `rusterpret` die Standardbibliothek für das Interpretieren vor. Das
+dauert etwa 15 Sekunden, einmalig, und braucht kein Netz. Seit 0.1.29 gibt es zwei vorbereitete
+Bibliotheken von je etwa 101 MB: eine für `rusterpret serve` ohne die Schnittstelle und eine, deren
+Dateien die Toolchain beim Platzhalter `<toolchain>` nennen, für die Schnittstelle für Programme
+(`--api`, `rusterpret mcp`, den Playground). Eine Maschine, die beide Wege nutzt, behält beide, und
+der erste Start auf dem zweiten Weg bereitet die zweite vor, wieder etwa 15 Sekunden.
 
 Auf dem Mac prüft das Skript zuerst, ob die Command Line Tools von Xcode da sind, die jedes
 Rust-Programm zum Linken braucht. Fehlen sie, hört es auf, bevor es etwas herunterlädt, und nennt den
@@ -1531,13 +1535,17 @@ Schnittstelle eingeschaltet ist, mit `--api` oder mit `rusterpret mcp`, gilt des
   weiß, wo der Ordner liegt: `env!("CARGO_MANIFEST_DIR")` der Seite, `std::env::current_dir()`,
   `std::fs::canonicalize` und `std::path::absolute` geben seinen absoluten Pfad, und ebenso eine
   Meldung über das Projekt.
-- **Ein geratener Pfad lässt sich auf zwei Wegen bestätigen.** Der Text einer Diagnose des Compilers
-  wird ersetzt, deshalb bekommt eine Seite, die einen geratenen Pfad der Toolchain, des Cargo-Home
-  oder des Cache-Ordners in ein `compile_error!` schreibt oder auf eine Zeile, die der Compiler
-  zitiert, den Platzhalter zurück, wo die Vermutung stimmte. Und `include!` oder `#[path]` mit einem
-  geratenen absoluten Pfad in die Quellen der Standardbibliothek kompiliert nur, wenn die Vermutung
-  stimmt, weil der Compiler diese Quellen selbst über diesen Pfad liest. Es erreicht keinen Inhalt
-  außerhalb dieser Quellen. Das ist offen.
+- **Ein geratener Pfad des Cargo-Home oder des Cache-Ordners lässt sich bestätigen,** über den Text
+  einer Diagnose des Compilers, der ersetzt wird: Eine Seite, die einen solchen Pfad in ein
+  `compile_error!` schreibt oder auf eine Zeile, die der Compiler zitiert, bekommt den Platzhalter
+  zurück, wo die Vermutung stimmte. Das ist offen. Seit 0.1.29 gilt das nicht mehr für die
+  Toolchain: Die Standardbibliothek hinter der Schnittstelle ist so vorbereitet, dass ihre Dateien
+  `<toolchain>/…` heißen, der Compiler gibt das selbst aus, und dafür wird kein Text ersetzt. Eine
+  Seite erreicht die Quellen der Standardbibliothek über diesen Platzhalter, wie es der Compiler
+  tut, und `include!`, `#[path]`, `include_str!` und `include_bytes!` mit dem echten Pfad der
+  Toolchain werden abgelehnt, wie jeder absolute Pfad, sodass eine richtige Vermutung wie eine
+  falsche beantwortet wird. Bis 0.1.28 kompilierte `include!` oder `#[path]` mit einem geratenen
+  Pfad in diese Quellen nur, wenn die Vermutung stimmte.
 - **Die Nummer des Serverprozesses ist einem Programm bekannt,** wie nativ: `std::process::id()`
   gibt sie, und der Text eines Panics, den niemand fängt, nennt den Thread.
 
@@ -1708,7 +1716,7 @@ zusätzlichen Komponenten. Der Installer kümmert sich darum. Die Einzelheiten:
 | --- | --- |
 | Toolchain | `nightly-2026-11-14` (rustc 1.102.0-nightly, Commit `5f4effd57`) |
 | Komponenten | `rustc-dev` (der Compiler als Bibliothek), `llvm-tools` (ohne diese Komponente scheitert das Linken mit `ld: library 'LLVM' not found`), `rust-src` (die Quellen der Standardbibliothek, beim ersten Start vorbereitet) |
-| Speicherplatz | 1.0 GB für die Toolchain unter macOS, 1.5 GB unter Linux, und 100 MB für die vorbereitete Standardbibliothek |
+| Speicherplatz | 1.0 GB für die Toolchain unter macOS, 1.5 GB unter Linux, und 100 MB für die vorbereitete Standardbibliothek, 200 MB, wenn sowohl der Server ohne die Schnittstelle als auch die Schnittstelle für Programme genutzt werden (seit 0.1.29) |
 | Cache-Ordner | `~/.cache/rusterpret` unter Linux, `~/Library/Caches/rusterpret` unter macOS oder der in `RUSTERPRET_CACHE` genannte Ordner |
 | Linker | der Linker des Systems: unter macOS aus den Command Line Tools von Xcode (`xcode-select --install`), unter Linux ein C-Compiler `cc` (unter Debian und Ubuntu aus `build-essential`) |
 | Getestete Plattform | 0.0.2 bis 0.1.29: Ubuntu 26.04 auf x86_64 (`x86_64-unknown-linux-gnu`). Seit 0.1.7 laufen die Tests dort auch mit der Standardbibliothek von `aarch64-apple-darwin`, unter Linux interpretiert. 0.1.7 bis 0.1.11, der Code von 0.1.12 und von 0.1.13 vor ihrer Veröffentlichung und der Abschnitt für Assistenten von 0.1.14 vor seiner Zusammenführung mit dem Playground: von Hand geprüft unter macOS 27.0.1 auf Apple M5 Max (`aarch64-apple-darwin`). 0.0.1: macOS 27 auf Apple Silicon |
@@ -1845,9 +1853,9 @@ Compilers sind englisch.
   über den Platzhalter eines Crates ein, nicht über einen absoluten Pfad. Eine Toolchain oder ein
   Cargo-Home, das im ausgelieferten Ordner liegt, wurde mit der Schnittstelle nicht ausprobiert. Ein
   Programm hinter der Schnittstelle kennt den Pfad des ausgelieferten Ordners und die Nummer des
-  Serverprozesses, und es kann einen geratenen Pfad der Toolchain, des Cargo-Home oder des
-  Cache-Ordners über den Text einer Diagnose bestätigen; und der Hinweis „use `mod x`“ des Compilers
-  erscheint dort nicht, siehe
+  Serverprozesses, und es kann einen geratenen Pfad des Cargo-Home oder des Cache-Ordners über den
+  Text einer Diagnose bestätigen; und der Hinweis „use `mod x`“ des Compilers erscheint dort nicht,
+  siehe
   [Was eine Seite lesen kann, solange die Schnittstelle eingeschaltet ist](#was-eine-seite-lesen-kann-solange-die-schnittstelle-eingeschaltet-ist).
 - Zwei Einstiegspunkte pro Seite, `run` für `GET` und `post` für ein Formular. Eine Seite wählt ihren
   Status und eine `Location`, aber keine anderen Header und keine Cookies. Ein Formular wird als

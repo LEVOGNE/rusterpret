@@ -10,6 +10,52 @@ Messwerte gehören in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.29 (DATE)
+
+0.1.29 nennt die Standardbibliothek hinter der Schnittstelle für Programme bei einem Platzhalter. Die Bibliothek, die die Analyse dort verwendet, ist so vorbereitet, dass der Compiler selbst `<toolchain>/…` für ihre Dateien schreibt, und kein Text einer Diagnose wird dafür mehr ersetzt; eine Seite erreicht ihre Quellen allein über diesen Platzhalter. Ohne die Schnittstelle ändert sich nichts: Der Server verwendet eine Bibliothek, die wie in 0.1.28 vorbereitet ist, dieselben Bytes, und jede Antwort ist die von 0.1.28.
+
+### Hinter der Schnittstelle wird die Standardbibliothek bei ihrem Platzhalter genannt
+
+Bis 0.1.28 trug die vorbereitete Standardbibliothek den echten Pfad der Toolchain in den Namen ihrer Dateien, und hinter der Schnittstelle wurde der Text einer Diagnose nachträglich ersetzt: Jede Schreibweise dieses Pfads wurde zu `<toolchain>`. Das ergab zwei Wege, einen geratenen Pfad der Toolchain zu bestätigen, beide in 0.1.26 gefunden: Eine Seite, die eine Vermutung in ein `compile_error!` schrieb, bekam den Platzhalter zurück, wo sie stimmte, und `include!` oder `#[path]` mit einem geratenen Pfad in die Quellen der Bibliothek kompilierte nur, wenn die Vermutung stimmte, weil der Compiler diese Quellen über diesen Pfad las.
+
+- **Zwei vorbereitete Bibliotheken.** Ohne die Schnittstelle wird die Bibliothek wie in 0.1.28 vorbereitet, mit denselben Flags und demselben Rezept; ein frischer Ordner von 0.1.29 enthält dieselben 50 Dateien, Byte für Byte, wie der Ordner von 0.1.28 wie installiert. Hinter der Schnittstelle, mit `--api`, `rusterpret mcp` und in jeder Sitzung des Playgrounds, wird ein zweiter Ordner mit `--remap-path-prefix` für jede Schreibweise des Pfads der Toolchain vorbereitet, sodass der Compiler die Dateien der Bibliothek `<toolchain>/…` nennt, in Diagnosen, in Orten eines Panics und in `file!()` der Bibliothek. Keine Datei dieses Ordners enthält den echten Pfad.
+- **Für die Toolchain wird kein Text ersetzt.** Hinter der Schnittstelle kommen der Text einer Diagnose und die Orte in Werten so vom Compiler, wie sie sind. Eine Seite, die `<toolchain>/…` in ihren eigenen Text schreibt, in eine Konstante, in eine Datei, die sie einbindet, in einen Panic oder in ein `compile_error!`, bekommt es so zurück, wie sie es geschrieben hat, mit und ohne die Schnittstelle.
+- **Die Quellen der Bibliothek werden über den Platzhalter erreicht.** Der Lader führt `<toolchain>/…` zu den Quellen der Bibliothek der Toolchain und nirgendwo sonst hin, sodass der Compiler weiter die Zeilen der Bibliothek zeigt, die er zitiert, für eine Seite, eine lokale Bibliothek und ein Crate hinter der Schnittstelle. Eine Seite, die diese Quellen beim Platzhalter nennt, liest sie, wie es der Compiler tut. Der echte Pfad der Toolchain wird abgelehnt, wie jeder absolute Pfad, mit `include!`, `#[path]`, `include_str!` und `include_bytes!`, sodass eine richtige Vermutung wie eine falsche beantwortet wird.
+- **Markierungen der Bibliothek für Miri werden über den Platzhalter gelesen.** Rusterpret behält `#[track_caller]`, wo die Bibliothek es als eines nur für Miri markiert; es fand diese Markierungen über den Pfad der Datei, den eine bei ihrem Platzhalter genannte Bibliothek nicht mehr liefert, und führt jetzt den Platzhalter zur Datei.
+- **Der Preis:** Eine Maschine, die beide Wege nutzt, behält zwei vorbereitete Bibliotheken von je etwa 101 MB, und der erste Start auf dem zweiten Weg bereitet die zweite vor: MEASURE-SECOND. Der erste Start nach einem Update von 0.1.28 bereitet die Bibliothek von 0.1.29 auf jedem genutzten Weg neu vor: MEASURE-UPDATE.
+
+### Die Tests auf dem Mac ohne Liste von Hand
+
+Der Lauf des veröffentlichten 0.1.28 auf dem Mac ließ 66 Tests nach eigener Wahl aus; 55 davon trugen schon eine Art. Die anderen 11 tragen jetzt eine: 10 die Art `isolation-probe`, und einer, dessen Seite einen Netzaufruf im Gast macht, die neue Art `guest-network`. Der nächste Lauf auf dem Mac schaltet Arten allein mit `RUSTERPRET_TEST_SKIP` ab.
+
+### Der Preis, und was offen bleibt
+
+- **Zwei vorbereitete Bibliotheken,** wenn beide Wege genutzt werden, siehe oben. Die Ordner früherer Versionen bleiben im Cache-Ordner: nach einem Update einer oder zwei von je etwa 101 MB pro Version. Rusterpret löscht keinen von ihnen; welche es selbst löschen darf, ist offen.
+- **Das Cargo-Home und der Cache-Ordner** werden hinter der Schnittstelle weiter durch eine Ersetzung von Text bei Platzhaltern genannt, und ein geratener Pfad davon lässt sich über den Text einer Diagnose bestätigen.
+- Was 0.1.28 aufführt.
+
+### In 0.1.29 noch nicht unterstützt
+
+- Was 0.1.28 aufführt.
+
+### Tests
+
+- Die Suite hat 416 Tests, wo 0.1.28 411 hatte: 409 laufen in `quick`, und sieben werden dort wie bisher ignoriert. Neu: eine Seite, die Text schreibt, der wie ein Ort der Bibliothek aussieht, in einer Konstante, einer eingebundenen Datei, einem Panic und einem `compile_error!`, neben einem Panic in `alloc` und einem Typfehler bei `unwrap_or`, mit und ohne die Schnittstelle, die Orte verglichen mit dem nativen Programm; die vorbereitete Bibliothek hinter der Schnittstelle enthält keine Schreibweise des Pfads der Toolchain; eine lokale Bibliothek und ein Crate nennen die Bibliothek wie die Seite, mit und ohne die Schnittstelle; jeder Weg mit der Schnittstelle, MCP über die Standardeingabe, `run` und `evaluate` über die Schnittstelle, eine Seite eines solchen Servers und eine Sitzung des Playgrounds, nennt die Bibliothek bei ihrem Platzhalter, und ein Server ohne sie beim echten Pfad; ein geratener echter Pfad der Toolchain in `include!`, `#[path]`, `include_str!` und `include_bytes!` wird wie ein falscher beantwortet, was mit 0.1.28 scheitert. Geändert: Ein geratener Pfad der Toolchain in einem `compile_error!` wird wie ein falscher beantwortet, wo der Test den offenen Stand von 0.1.26 hielt; eine Seite erreicht die Quellen der Bibliothek über den Platzhalter; ein Modul, das beim echten Pfad einer Datei der Bibliothek genannt ist, wird abgelehnt.
+- Mutationen (`research/2026-12-21-0.1.29/mutations.txt`): die Analyse hinter der Schnittstelle mit dem Ordner ohne den Platzhalter, der Lader ohne den Weg vom Platzhalter zu den Quellen, und der echte Pfad der Toolchain durchgelassen für einen erneut gelesenen Text: Jede macht einen Test rot. Der Server, der hinter der Schnittstelle den Ordner ohne den Platzhalter vorbereitet, zeigt sich nur mit einem frischen Cache-Ordner, wo jede Seite antwortet, dass sie kein `std` findet.
+
+### Gemessen
+
+MEASURED
+
+### Überprüfung von 0.1.29
+
+VERIFICATION
+
+### Fehler in 0.1.29 und was sie gelehrt haben
+
+- **Ein Text, nach seinem Aussehen ersetzt.** Die erste Form von 0.1.29 setzte ohne die Schnittstelle den echten Pfad in jede Zeile einer Diagnose zurück, die wie ein Ort der Bibliothek begann. Ein `compile_error!` mit einer solchen Zeile in seiner Meldung bekam ebenfalls den echten Pfad. Die Regel: Ein Text wird nur dort geändert, wo seine Herkunft bekannt ist, nie danach, wie er aussieht; wo die Herkunft nicht bekannt ist, nichts ändern und stattdessen vorbereiten, was gebraucht wird.
+- **Der Text von cargo hat keine Herkunft.** Die zweite Form setzte den Pfad anhand der Spans einer Diagnose zurück. Ein Crate, das der echte Compiler ohne die Schnittstelle über cargo kompiliert, meldet über cargo, als fertigen Text ohne Spans, sodass die Form dort nicht halten konnte; die zwei Ordner der Bibliothek haben sie ersetzt.
+
 ## 0.1.28 (2026-12-21)
 
 0.1.28 ist die Stabilisierung nach der Version von Geschwindigkeit und Speicher. Sie korrigiert einen alten Fehler, durch den eine Seite mit dem alten Code eines Crates antwortete, schließt, was die Prüfung von 0.1.26 fand, und gibt den Tests Schalter nach Art anstelle einer Liste von Namen, die der Lauf auf dem Mac von Hand führte. Eine Seite, die mit 0.1.27 antwortete, antwortet genauso.

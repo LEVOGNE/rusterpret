@@ -11,6 +11,52 @@ Les mesures ont leur place dans [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.29 (DATE)
+
+La 0.1.29 nomme la bibliothèque standard par un substitut derrière l'interface pour les programmes. La bibliothèque que l'analyse y utilise est préparée de sorte que le compilateur écrit lui-même `<toolchain>/…` pour ses fichiers, et plus aucun texte d'un diagnostic n'est remplacé pour cela ; une page atteint ses sources par ce seul substitut. Sans l'interface rien ne change : le serveur utilise une bibliothèque préparée comme dans la 0.1.28, les mêmes octets, et chaque réponse est celle de la 0.1.28.
+
+### Derrière l'interface, la bibliothèque standard est nommée par son substitut
+
+Jusqu'à la 0.1.28, la bibliothèque standard préparée portait le vrai chemin de la toolchain dans les noms de ses fichiers, et derrière l'interface le texte d'un diagnostic était remplacé après coup : chaque écriture de ce chemin devenait `<toolchain>`. Cela donnait deux façons de confirmer un chemin deviné de la toolchain, toutes deux trouvées dans la 0.1.26 : une page qui mettait une supposition dans un `compile_error!` recevait en retour le substitut là où elle était juste, et `include!` ou `#[path]` avec un chemin deviné vers les sources de la bibliothèque ne compilait que si la supposition était juste, parce que le compilateur lisait ces sources par ce chemin.
+
+- **Deux bibliothèques préparées.** Sans l'interface, la bibliothèque est préparée comme dans la 0.1.28, avec les mêmes flags et la même recette ; un dossier neuf de la 0.1.29 contient les mêmes 50 fichiers, octet pour octet, que le dossier de la 0.1.28 tel qu'installé. Derrière l'interface, avec `--api`, `rusterpret mcp` et dans chaque session du playground, un second dossier est préparé avec `--remap-path-prefix` pour chaque écriture du chemin de la toolchain, de sorte que le compilateur nomme les fichiers de la bibliothèque `<toolchain>/…` dans les diagnostics, dans les emplacements d'une panique et dans `file!()` de la bibliothèque. Aucun fichier de ce dossier ne contient le vrai chemin.
+- **Aucun texte n'est remplacé pour la toolchain.** Derrière l'interface, le texte d'un diagnostic et les emplacements dans les valeurs viennent du compilateur tels quels. Une page qui écrit `<toolchain>/…` dans son propre texte, dans une constante, dans un fichier qu'elle inclut, dans une panique ou dans un `compile_error!` le reçoit en retour tel qu'elle l'a écrit, avec et sans l'interface.
+- **Les sources de la bibliothèque sont atteintes par le substitut.** Le chargeur mène `<toolchain>/…` aux sources de la bibliothèque de la toolchain et nulle part ailleurs, donc le compilateur montre toujours les lignes de la bibliothèque qu'il cite, pour une page, une bibliothèque locale et un crate derrière l'interface. Une page qui nomme ces sources par le substitut les lit comme le fait le compilateur. Le vrai chemin de la toolchain est refusé comme tout chemin absolu, avec `include!`, `#[path]`, `include_str!` et `include_bytes!`, donc une supposition juste reçoit la même réponse qu'une fausse.
+- **Les marques de la bibliothèque pour Miri sont lues à travers le substitut.** Rusterpret garde `#[track_caller]` là où la bibliothèque le marque comme réservé à Miri ; il trouvait ces marques par le chemin du fichier, qu'une bibliothèque nommée par son substitut ne donne plus, et mène désormais le substitut au fichier.
+- **Le prix :** une machine qui utilise les deux voies garde deux bibliothèques préparées d'environ 101 MB chacune, et le premier démarrage dans la seconde voie prépare la seconde : MEASURE-SECOND. Le premier démarrage après une mise à jour depuis la 0.1.28 prépare de nouveau la bibliothèque de la 0.1.29 dans chaque voie utilisée : MEASURE-UPDATE.
+
+### Les tests sur le Mac sans liste tenue à la main
+
+Le passage de la 0.1.28 publiée sur le Mac a laissé de côté 66 tests par sa propre sélection ; 55 d'entre eux portaient déjà un genre. Les 11 autres en portent un désormais : 10 le genre `isolation-probe`, et un, dont la page fait un appel réseau dans l'invité, le nouveau genre `guest-network`. Le prochain passage sur le Mac désactive des genres avec `RUSTERPRET_TEST_SKIP` seul.
+
+### Le prix, et ce qui reste ouvert
+
+- **Deux bibliothèques préparées** quand les deux voies sont utilisées, voir plus haut. Les dossiers des versions antérieures restent dans le dossier du cache : après une mise à jour, un ou deux d'environ 101 MB chacun par version. Rusterpret n'en supprime aucun ; lesquels il peut supprimer de lui-même reste ouvert.
+- **Le cargo home et le dossier du cache** sont toujours nommés par des substituts au moyen d'un remplacement de texte derrière l'interface, et un chemin deviné de ceux-ci peut être confirmé par le texte d'un diagnostic.
+- Ce que liste la 0.1.28.
+
+### Pas encore pris en charge dans la 0.1.29
+
+- Ce que liste la 0.1.28.
+
+### Tests
+
+- La suite compte 416 tests là où la 0.1.28 en avait 411 : 409 tournent dans `quick`, et sept y sont ignorés comme avant. Nouveaux : une page qui écrit un texte ressemblant à un emplacement de la bibliothèque, dans une constante, un fichier inclus, une panique et un `compile_error!`, à côté d'une panique dans `alloc` et d'une erreur de type à `unwrap_or`, avec et sans l'interface, les emplacements comparés avec le programme natif ; la bibliothèque préparée derrière l'interface ne contient aucune écriture du chemin de la toolchain ; une bibliothèque locale et un crate nomment la bibliothèque comme la page, avec et sans l'interface ; chaque voie avec l'interface, MCP par l'entrée standard, `run` et `evaluate` par l'interface, une page d'un tel serveur et une session du playground, nomme la bibliothèque par son substitut, et un serveur sans elle par le vrai chemin ; un vrai chemin deviné de la toolchain dans `include!`, `#[path]`, `include_str!` et `include_bytes!` reçoit la même réponse qu'un faux, ce qui échoue avec la 0.1.28. Modifiés : un chemin deviné de la toolchain dans un `compile_error!` reçoit la même réponse qu'un faux, là où le test tenait l'état ouvert de la 0.1.26 ; une page atteint les sources de la bibliothèque par le substitut ; un module nommé par le vrai chemin d'un fichier de la bibliothèque est refusé.
+- Mutations (`research/2026-12-21-0.1.29/mutations.txt`) : l'analyse derrière l'interface avec le dossier sans le substitut, le chargeur sans le chemin du substitut vers les sources, et le vrai chemin de la toolchain laissé passer pour un texte relu : chacune fait passer un test au rouge. Le serveur qui prépare derrière l'interface le dossier sans le substitut ne se voit qu'avec un dossier du cache neuf, où chaque page répond qu'elle ne trouve pas `std`.
+
+### Mesuré
+
+MEASURED
+
+### Vérification de la 0.1.29
+
+VERIFICATION
+
+### Erreurs de la 0.1.29 et leurs enseignements
+
+- **Un texte remplacé d'après son apparence.** La première forme de la 0.1.29 remettait sans l'interface le vrai chemin dans chaque ligne d'un diagnostic qui commençait comme un emplacement de la bibliothèque. Un `compile_error!` avec une telle ligne dans son message recevait aussi le vrai chemin. La règle : un texte n'est modifié que là où son origine est connue, jamais d'après son apparence ; là où l'origine n'est pas connue, ne rien changer et préparer à la place ce qui est nécessaire.
+- **Le texte de cargo n'a pas d'origine.** La deuxième forme remettait le chemin d'après les spans d'un diagnostic. Un crate que le vrai compilateur compile par cargo sans l'interface rend compte par cargo, sous forme de texte fini sans spans, donc la forme ne pouvait pas tenir là ; les deux dossiers de la bibliothèque l'ont remplacée.
+
 ## 0.1.28 (2026-12-21)
 
 La 0.1.28 est la stabilisation après la version de la vitesse et de la mémoire. Elle corrige un ancien défaut qui faisait répondre une page avec l'ancien code d'un crate, ferme ce que la revue de la 0.1.26 a trouvé, et donne aux tests des interrupteurs par genre à la place d'une liste de noms que le passage sur le Mac tenait à la main. Une page qui répondait avec la 0.1.27 répond de même.

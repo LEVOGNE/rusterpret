@@ -98,8 +98,12 @@ Eso es todo. El script prepara todo lo que necesita Rusterpret:
   momento.
 - Compila el comando `rusterpret`, lo que tarda unos segundos.
 
-La primera vez que se inicia, `rusterpret` prepara la biblioteca estándar para interpretarla. Eso tarda
-unos 15 segundos, una sola vez, y no necesita red.
+La primera vez que se inicia, `rusterpret` prepara la biblioteca estándar para interpretarla. Eso
+tarda unos 15 segundos, una sola vez, y no necesita red. Desde la 0.1.29 hay dos bibliotecas
+preparadas de unos 101 MB cada una: una para `rusterpret serve` sin la interfaz y otra, cuyos
+archivos nombran la toolchain por el marcador `<toolchain>`, para la interfaz para programas
+(`--api`, `rusterpret mcp`, el playground). Una máquina que usa ambos caminos guarda las dos, y el
+primer arranque en el segundo camino prepara la segunda, de nuevo unos 15 segundos.
 
 En un Mac, el script comprueba primero si están las Command Line Tools de Xcode, que todo programa de
 Rust necesita para enlazar. Si faltan, se detiene antes de descargar nada e indica el comando que las
@@ -1498,13 +1502,17 @@ activa, con `--api` o con `rusterpret mcp`:
   la carpeta: `env!("CARGO_MANIFEST_DIR")` de la página, `std::env::current_dir()`,
   `std::fs::canonicalize` y `std::path::absolute` dan su ruta absoluta, y también un mensaje sobre
   el proyecto,
-- **una ruta adivinada se puede confirmar de dos maneras.** El texto de un diagnóstico del
-  compilador se sustituye, así que una página que pone una ruta adivinada de la toolchain, del cargo
-  home o de la carpeta de caché en un `compile_error!`, o en una línea que el compilador cita,
-  recibe el marcador donde la conjetura acertó. Y `include!` o `#[path]` con una ruta absoluta
-  adivinada dentro de los fuentes de la biblioteca estándar solo compila cuando la conjetura
-  acierta, porque el propio compilador lee esos fuentes por esa ruta. No alcanza ningún contenido
-  fuera de esos fuentes. Esto queda abierto,
+- **una ruta adivinada del cargo home o de la carpeta de caché se puede confirmar** a través del
+  texto de un diagnóstico del compilador, que se sustituye: una página que pone una ruta así en un
+  `compile_error!`, o en una línea que el compilador cita, recibe el marcador donde la conjetura
+  acertó. Esto queda abierto. Desde la 0.1.29 ya no vale para la toolchain: la biblioteca estándar
+  detrás de la interfaz está preparada de modo que sus archivos se llaman `<toolchain>/…`, el propio
+  compilador lo imprime, y no se sustituye ningún texto para ella. Una página alcanza los fuentes de
+  la biblioteca estándar por ese marcador, como lo hace el compilador, e `include!`, `#[path]`,
+  `include_str!` e `include_bytes!` con la ruta real de la toolchain se rechazan como toda ruta
+  absoluta, así que una conjetura correcta se responde como una equivocada. Hasta la 0.1.28
+  `include!` o `#[path]` con una ruta adivinada dentro de esos fuentes solo compilaba cuando la
+  conjetura acertaba,
 - **un programa conoce el número del proceso del servidor,** como de forma nativa:
   `std::process::id()` lo da, y el texto de un pánico que nadie atrapó nombra el hilo.
 
@@ -1670,7 +1678,7 @@ componentes adicionales. El instalador se encarga de ello. Los detalles:
 | --- | --- |
 | Toolchain | `nightly-2026-11-14` (rustc 1.102.0-nightly, commit `5f4effd57`) |
 | Componentes | `rustc-dev` (el compilador como biblioteca), `llvm-tools` (sin él, el enlazado falla con `ld: library 'LLVM' not found`), `rust-src` (el código fuente de la biblioteca estándar, que se prepara en el primer arranque) |
-| Espacio en disco | 1.0 GB para la toolchain en macOS, 1.5 GB en Linux, y 100 MB para la biblioteca estándar preparada |
+| Espacio en disco | 1.0 GB para la toolchain en macOS, 1.5 GB en Linux, y 100 MB para la biblioteca estándar preparada, 200 MB cuando se usan tanto el servidor sin la interfaz como la interfaz para programas (desde la 0.1.29) |
 | Carpeta de caché | `~/.cache/rusterpret` en Linux, `~/Library/Caches/rusterpret` en macOS, o la carpeta indicada en `RUSTERPRET_CACHE` |
 | Enlazador | el enlazador del sistema: en macOS el de las Command Line Tools de Xcode (`xcode-select --install`), en Linux un compilador de C `cc` (en Debian y Ubuntu, el de `build-essential`) |
 | Plataforma probada | 0.0.2 a 0.1.29: Ubuntu 26.04 sobre x86_64 (`x86_64-unknown-linux-gnu`). Desde la 0.1.7 las pruebas se ejecutan allí también con la biblioteca estándar de `aarch64-apple-darwin`, interpretada en Linux. 0.1.7 a 0.1.11, el código de la 0.1.12 y de la 0.1.13 antes de su publicación, y la sección para asistentes de la 0.1.14 antes de unirse al playground: comprobados a mano en macOS 27.0.1 con Apple M5 Max (`aarch64-apple-darwin`). 0.0.1: macOS 27 con Apple Silicon |
@@ -1808,9 +1816,9 @@ están en inglés.
   una biblioteca local incorporan un archivo por una ruta relativa o por el marcador de un crate, no
   por una ruta absoluta. Una toolchain o un cargo home que esté dentro de la carpeta servida no se
   probó con la interfaz. Un programa detrás de la interfaz conoce la ruta de la carpeta servida y el
-  número del proceso del servidor, y puede confirmar una ruta adivinada de la toolchain, del cargo
-  home o de la carpeta de caché a través del texto de un diagnóstico; y la sugerencia «use `mod x`»
-  del compilador no aparece allí, véase
+  número del proceso del servidor, y puede confirmar una ruta adivinada del cargo home o de la
+  carpeta de caché a través del texto de un diagnóstico; y la sugerencia «use `mod x`» del
+  compilador no aparece allí, véase
   [Qué puede leer una página mientras la interfaz está activa](#qué-puede-leer-una-página-mientras-la-interfaz-está-activa).
 - Dos puntos de entrada por página, `run` para `GET` y `post` para un formulario. Una página elige su
   estado y una cabecera `Location`, ninguna otra cabecera y ninguna cookie. Un formulario se lee como
