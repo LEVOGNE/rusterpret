@@ -28588,6 +28588,64 @@ impl Mistaken {
 }
 
 #[test]
+fn behind_the_interface_a_local_library_or_member_that_takes_in_a_named_pipe_is_refused() {
+    if !Ground::stands("the test", &[Ground::PIPE]) {
+        return;
+    }
+    for (member, included) in [(false, false), (false, true), (true, true)] {
+        let project = Mistaken::project(&format!("special-local-{member}-{included}"));
+        if member {
+            let manifest = project.site.join("Cargo.toml");
+            let declared = fs::read_to_string(&manifest).expect("the manifest");
+            fs::write(
+                &manifest,
+                format!("{declared}\n[workspace]\nmembers = [\"mylib\"]\n"),
+            )
+            .expect("the workspace");
+        }
+        let folder = project.site.join("mylib");
+        let made = Command::new("mkfifo")
+            .arg(folder.join("pipe.txt"))
+            .status()
+            .expect("mkfifo must run");
+        assert!(made.success());
+        if included {
+            let source = folder.join("src/lib.rs");
+            let original = fs::read_to_string(&source).expect("the source of the library");
+            fs::write(
+                &source,
+                format!("{original}\npub fn piped() -> usize {{\n    include_str!(\"../pipe.txt\").len()\n}}\n"),
+            )
+            .expect("the include");
+        }
+        let live = project.serve(&["--api", "--cargo-limit", "60"], &Project::TOKEN);
+        let case = format!("member {member}, included {included}");
+        for round in 0..2 {
+            let began = Instant::now();
+            let reply = live.get("/?x=9");
+            assert!(
+                began.elapsed() < Duration::from_secs(30),
+                "{case}, request {round}: {:?}",
+                began.elapsed()
+            );
+            match included {
+                false => assert_eq!((reply.status, reply.body.as_str()), (200, "9"), "{case}"),
+                true => {
+                    assert_eq!(reply.status, 501, "{case}: {}", reply.body);
+                    assert!(
+                        reply
+                            .body
+                            .contains("a named pipe, a socket or a device and no file"),
+                        "{case}: {}",
+                        reply.body
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[test]
 fn behind_the_interface_a_crate_that_takes_in_a_named_pipe_is_refused_and_one_beside_it_is_not() {
     if !Ground::stands("the test", &[Ground::PIPE]) {
         return;
@@ -28679,6 +28737,82 @@ fn a_crate_with_an_unstable_feature_of_the_compiler_is_named_as_the_crate() {
             "interface {interface}: {}",
             reply.body
         );
+    }
+}
+
+#[test]
+fn a_crate_compiled_again_is_the_crate_the_page_answers_with() {
+    for interface in [false, true] {
+        let project = Mistaken::project(&format!("described-crate-{interface}"));
+        let folder = project.home.join(Mistaken::VENDOR).join(Mistaken::FAULTY);
+        let source = folder.join("src/lib.rs");
+        let original = fs::read_to_string(&source).expect("the source of the crate");
+        fs::write(
+            &source,
+            format!("{original}\npub fn described() -> &'static str {{\n    env!(\"CARGO_PKG_DESCRIPTION\")\n}}\n"),
+        )
+        .expect("the function");
+        let manifest = folder.join("Cargo.toml");
+        let declared = fs::read_to_string(&manifest).expect("the manifest of the crate");
+        let described = |text: &str| {
+            fs::write(
+                &manifest,
+                declared.replace(
+                    "license = ",
+                    &format!("description = \"{text}\"\nlicense = "),
+                ),
+            )
+            .expect("the description")
+        };
+        described("first");
+        let sums = folder.join(".cargo-checksum.json");
+        let listed = fs::read_to_string(&sums).expect("the checksums of the crate");
+        let package = listed
+            .split("\"package\":")
+            .nth(1)
+            .expect("the checksum of the package");
+        fs::write(&sums, format!("{{\"files\":{{}},\"package\":{package}")).expect("the checksums");
+        fs::write(
+            project.site.join("index.rs"),
+            "pub fn run(x: i32) -> String {\n    format!(\"{x} {}\", rusterpret_test_faulty::described())\n}\n",
+        )
+        .expect("the page");
+        let target = project.directory.join("native").display().to_string();
+        let native = || {
+            let ran = project.cargo(&[
+                "run",
+                "--locked",
+                "--offline",
+                "-q",
+                "--target-dir",
+                &target,
+                "--",
+                "9",
+            ]);
+            assert!(
+                ran.status.success(),
+                "{}",
+                String::from_utf8_lossy(&ran.stderr)
+            );
+            String::from_utf8_lossy(&ran.stdout).trim_end().to_owned()
+        };
+        let options: &[&str] = if interface { &["--api"] } else { &[] };
+        let live = project.serve(options, &Project::TOKEN);
+        let reply = live.get("/?x=9");
+        assert_eq!((reply.status, reply.body.clone()), (200, native()));
+        assert_eq!(reply.body, "9 first");
+        described("second");
+        let mut touched =
+            fs::read_to_string(project.site.join("Cargo.toml")).expect("the manifest");
+        touched.push('\n');
+        fs::write(project.site.join("Cargo.toml"), touched).expect("the touch");
+        let reply = live.get("/?x=9");
+        assert_eq!(
+            (reply.status, reply.body.clone()),
+            (200, native()),
+            "interface {interface}"
+        );
+        assert_eq!(reply.body, "9 second", "interface {interface}");
     }
 }
 

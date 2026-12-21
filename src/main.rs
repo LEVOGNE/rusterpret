@@ -5935,9 +5935,10 @@ struct Stock {
     tracked: HashMap<String, bool>,
     veil: Vec<(String, String)>,
     seal: Seal,
+    crates: HashMap<u64, u128>,
 }
 
-wire!(struct Stock { functions, indices, image, pool, statics, reasons, closed, runtime, checked, sent, tracked, veil, seal });
+wire!(struct Stock { functions, indices, image, pool, statics, reasons, closed, runtime, checked, sent, tracked, veil, seal, crates });
 
 impl Stock {
     const LIMIT: usize = 1024 * 1024;
@@ -6480,12 +6481,27 @@ impl<'tcx> Lowering<'tcx> {
     }
 
     fn passes(tcx: TyCtxt<'tcx>, stock: &mut Stock) -> Result<Program, Vec<Finding>> {
-        if stock.image.len() > Gate::stock() {
+        let crates: HashMap<u64, u128> = tcx
+            .crates(())
+            .iter()
+            .map(|krate| {
+                (
+                    tcx.stable_crate_id(*krate).as_u64(),
+                    tcx.crate_hash(*krate).as_u128(),
+                )
+            })
+            .collect();
+        let changed = stock
+            .crates
+            .iter()
+            .any(|(krate, hash)| crates.get(krate).is_some_and(|now| now != hash));
+        if changed || stock.image.len() > Gate::stock() {
             *stock = Stock {
                 veil: std::mem::take(&mut stock.veil),
                 ..Stock::default()
             };
         }
+        stock.crates.extend(crates);
         let plan = if stock.closed {
             [Mode::Loose; 4]
         } else {
