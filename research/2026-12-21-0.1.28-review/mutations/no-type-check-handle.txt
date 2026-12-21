@@ -1,0 +1,4 @@
+test a_file_swapped_for_a_named_pipe_after_its_path_was_reached_is_refused ... FAILED
+test a_local_library_or_member_that_takes_in_a_named_pipe_is_refused_and_one_beside_it_is_not ... FAILED
+test a_page_that_takes_in_a_named_pipe_or_a_socket_is_refused_at_once ... FAILED
+test result: FAILED. 5 passed; 3 failed; 0 ignored; 0 measured; 402 filtered out; finished in 6.52s

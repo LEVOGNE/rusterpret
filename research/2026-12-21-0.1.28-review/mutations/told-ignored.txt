@@ -1,0 +1,2 @@
+test a_page_asked_once_more_prints_its_warnings_once ... FAILED
+test result: FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 402 filtered out; finished in 6.85s

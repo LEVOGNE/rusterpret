@@ -1,0 +1,2 @@
+test a_crate_with_an_unstable_feature_of_the_compiler_is_named_as_the_crate ... FAILED
+test result: FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 402 filtered out; finished in 6.68s

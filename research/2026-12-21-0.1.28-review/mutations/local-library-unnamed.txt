@@ -1,0 +1,2 @@
+test a_local_library_or_member_that_takes_in_a_named_pipe_is_refused_and_one_beside_it_is_not ... FAILED
+test result: FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 402 filtered out; finished in 6.84s

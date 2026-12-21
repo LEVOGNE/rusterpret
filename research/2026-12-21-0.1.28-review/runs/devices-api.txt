@@ -1,0 +1,14 @@
+api | i_console: 500 in 0.61 s: "rusterpret: i_console.rs does not compile.\n\nerror: couldn't read `d_console`: the file is not one the interface for programs can read, and while that interface is on a pa"
+api | i_kmsg: 500 in 0.01 s: "rusterpret: i_kmsg.rs does not compile.\n\nerror: couldn't read `d_kmsg`: the file is not one the interface for programs can read, and while that interface is on a page is "
+api | i_tty: 500 in 0.01 s: "rusterpret: i_tty.rs does not compile.\n\nerror: couldn't read `d_tty`: the file is not one the interface for programs can read, and while that interface is on a page is co"
+api | i_null: 500 in 0.01 s: "rusterpret: i_null.rs does not compile.\n\nerror: couldn't read `d_null`: the file is not one the interface for programs can read, and while that interface is on a page is "
+api | i_full: 500 in 0.01 s: "rusterpret: i_full.rs does not compile.\n\nerror: couldn't read `d_full`: the file is not one the interface for programs can read, and while that interface is on a page is "
+api | i_bus: 500 in 0.01 s: "rusterpret: i_bus.rs does not compile.\n\nerror: couldn't read `d_bus`: the file is not one the interface for programs can read, and while that interface is on a page is co"
+api | i_closed: 500 in 0.01 s: 'rusterpret: i_closed.rs does not compile.\n\nerror: couldn\'t read `closed`: Permission denied (os error 13)\n --> i_closed.rs:2:5\n  |\n2 |     include_str!("closed").len()\n  '
+api | i_shut: 500 in 0.01 s: 'rusterpret: i_shut.rs does not compile.\n\nerror: couldn\'t read `shut.txt`: Permission denied (os error 13)\n --> i_shut.rs:2:5\n  |\n2 |     include_str!("shut.txt").len()\n  '
+api | m_console: 500 in 0.01 s: 'rusterpret: m_console.rs does not compile.\n\nerror: rusterpret: the file is not one the interface for programs can read, and while that interface is on a page is compiled '
+api | m_kmsg: 500 in 0.01 s: 'rusterpret: m_kmsg.rs does not compile.\n\nerror: rusterpret: the file is not one the interface for programs can read, and while that interface is on a page is compiled fro'
+api | m_tty: 500 in 0.01 s: 'rusterpret: m_tty.rs does not compile.\n\nerror: rusterpret: the file is not one the interface for programs can read, and while that interface is on a page is compiled from'
+api | m_null: 500 in 0.01 s: 'rusterpret: m_null.rs does not compile.\n\nerror: rusterpret: the file is not one the interface for programs can read, and while that interface is on a page is compiled fro'
+api | m_full: 500 in 0.01 s: 'rusterpret: m_full.rs does not compile.\n\nerror: rusterpret: the file is not one the interface for programs can read, and while that interface is on a page is compiled fro'
+api | m_bus: 500 in 0.01 s: 'rusterpret: m_bus.rs does not compile.\n\nerror: rusterpret: the file is not one the interface for programs can read, and while that interface is on a page is compiled from'

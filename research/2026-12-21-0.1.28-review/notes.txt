@@ -1,0 +1,59 @@
+Independent review of 0.1.28, candidate 8cb73fa (program as ad49497), against the published 0.1.27 (355c065).
+Debug builds of both, cargo -j 4, towerserver, 2026-12-21 11:10-11:40 CET, ports 29020-29039, own caches.
+The code of the candidate was not changed. All builds and suites ended before the memory run of 12:20.
+
+Verdict for 8cb73fa: not yet. F4 (a module file that is a pipe or an endless device still hangs without --api) and
+the open-error classification (the Mac finding) are being corrected; the delta is checked separately.
+Both are older than 0.1.28; nothing in the candidate is worse than 0.1.27.
+
+F4 a module file that is a pipe, or /dev/full, hangs without --api
+  pipe28.py and devices28.py, --analysis-limit 8 or 10: `#[path = "pipe"] mod inner;` and `mod link;` (link.rs a link to
+  a pipe) -> 503 after 8.01 s; `#[path = "d_full"] mod inner;` (a link to /dev/full) -> 503 after 11.66 s. With --api
+  501. Cause: Snapshot::read_file returns the SPECIAL error as Err without --api, and rustc_parse::new_parser_from_file
+  (pinned source, rustc_parse/src/lib.rs:117-157) reads the path again with std::fs::read for its UTF-8 note: a
+  blocking open of the pipe (/proc: thread rustc in wait_for_partner), an endless read of /dev/full. 0.1.27 hangs
+  there as well, and also at include_str!, include_bytes! and in the detection of changes.
+Open errors (question from the Mac): a special file whose open fails is recognised only by errno 6 (ENXIO) or the own
+  29. On Linux a socket and /dev/tty give ENXIO -> 501; /dev/console (EACCES), /dev/kmsg (EPERM) and a pipe with mode
+  000 give 500 "Permission denied", like an unreadable ordinary file. No hang. 180 devices of /dev give EACCES here.
+
+Shown at run time
+  1 A crate compiled again: crate28.py, a vendored crate changed in place with its description, Cargo.toml of the
+    project touched: changed body, generic, #[inline], trait impl with a default method, dyn Trait, Display, const,
+    static, macro_rules! of the crate, a crate the page reaches through another one, two pages sharing the crate,
+    then a restart with the seed of the cache and a change back to the older code. With two pages (the stock
+    survives): 0.1.27 answers the old code in every changed round (12 wrong without and with --api), the candidate
+    the new one (the 2 left are my probe asking a page that does not exist in that run). With 18 more pages the shelf
+    of 16 pages pushes the page out first, so 0.1.27 is right there too. cargo run gives the same text in rounds 1
+    and 4. Without touching Cargo.toml no version prepares the dependencies again (an older limit: vendored sources
+    are normally guarded by checksums).
+    Cost: after a change of a crate the whole stock and the seed are translated again: 1004 instead of 31 functions,
+    about 170 ms instead of 20 ms for that one preparation. A saved local library does not reset (1061 kept, median
+    29 ms, the same as 0.1.27, local28.py).
+    Timing (time28.py, 300 unchanged requests and 60 saves per run, two runs per program, light load):
+    unchanged median 1.66/1.59 ms (0.1.27) against 1.81/1.50 ms; save and request 26.1/25.9 ms against 30.0/26.0 ms.
+    Small samples; no step was seen.
+  2 Pipes, sockets, devices (pipe28.py): include_str!, include_bytes!, a socket, /dev/zero -> 501 at once, also
+    asked twice (the same bytes); a page beside them 200; a 3 MiB file read whole; data.txt swapped for a pipe while
+    the server runs -> 501 in 0.01 s, a file again -> 200. 0.1.27 gave no answer within 28 s after that swap.
+  4 Switches of test kinds: RUSTERPRET_TEST_SKIP=fifo lets the five pipe tests pass as cargo counts it and writes
+    every left-out part to RUSTERPRET_TEST_SKIPS with its kind; fifo,bogus fails the test; testctl.py quick with bogus
+    ends with exit 2 "nothing started" before taking the lock. The program does not hold the name.
+  5 Against 0.1.27 without and with --api: 23 and 57 answers the same (the thread number in a panic aside), the
+    server output the same line for line (4047 and 4100 lines); same27.py 10 of 11 and its log the same.
+  Whole acceptance suite: 403 passed, 0 failed, 7 ignored (579 s).
+
+Shown in the code
+  The stock is reset only when a crate it saw before comes with another crate_hash; it is kept per page, so two pages
+  with the same crate do not reset each other. The seed holds only crates of the toolchain, and its cache folder is
+  named by the toolchain, so the map in the seed cannot change (mutation map-not-in-seed: equivalent).
+  testctl.py and the tests hold the same 17 kinds; a guard test compares them. The state hash takes the switched kinds.
+
+Mutations (mutate28.py)
+  reset-off red (a_crate_compiled_again...); blocking-open red (3 tests); no-type-check-plain red (3);
+  no-type-check-handle red (3); local-library-unnamed red (1); told-ignored red (a_page_asked_once_more_prints...);
+  feature-unnamed red (1). map-not-in-seed (the map emptied before the seed is stored): green, equivalent.
+
+Open
+  The delta for F4 and the open errors. The doubled warnings and #![feature] checked through the tests and mutations
+  only. No measurement of memory.

@@ -1,0 +1,17 @@
+native round 1	index	-	round-1 1 7 10 99 sq7v1 64 100 name1 7 1001	same
+round 1	index	200	round-1 1 7 10 99 sq7v1 64 100 name1 7 1001	same
+round 1	shared	200	7 1001	same
+round 2 after a change	index	200	round-2 2 14 20 198 sq7v2 162 200 name2 14 1002	same
+round 2 after a change	shared	200	14 1002	same
+round 2 again	index	200	round-2 2 14 20 198 sq7v2 162 200 name2 14 1002	same
+round 2 again	shared	200	14 1002	same
+round 3 after a change	index	200	round-3 3 21 30 297 sq7v3 300 300 name3 21 1003	same
+round 3 after a change	shared	200	21 1003	same
+round 3 again	index	200	round-3 3 21 30 297 sq7v3 300 300 name3 21 1003	same
+round 3 again	shared	200	21 1003	same
+native round 4	index	-	round-4 4 28 40 396 sq7v4 484 400 name4 28 1004	same
+round 4 after a restart with the seed of the cache	index	200	round-4 4 28 40 396 sq7v4 484 400 name4 28 1004	same
+round 4 after a restart with the seed of the cache	shared	200	28 1004	same
+round 5 back to the code of round 3	index	200	round-3 3 21 30 297 sq7v3 300 300 name3 21 1003	same
+round 5 back to the code of round 3	shared	200	21 1003	same
+wrong answers: 0; restarts of the stock seen in the log: 0; 'did not fit': 0

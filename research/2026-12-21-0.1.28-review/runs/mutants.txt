@@ -1,0 +1,30 @@
+reset-off: exit 101 red: a_crate_compiled_again_is_the_crate_the_page_answers_with  | test result: FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 402 filtered out; finished in 29.28s
+   Compiling rusterpret v0.1.27 (/srv/az5-runner/.az5-runner/tmp/7f3d8fcf01094c4fa22854356ba4fa8a/mut3)
+error[E0063]: missing field `crates` in initializer of `Stock`
+    --> src/main.rs:252:23
+     |
+ 250 |   macro_rules! wire {
+ 251 |       (struct $name:ident { $($field:ident),* $(,)? }) => {
+ 252 |           impl Wire for $name {
+     |  _______________________^
+ 253 | |             fn put(&self, packet: &mut Packet) {
+ 254 | |                 $(self.$field.put(packet);)*
+...    |
+ 257 | |             fn take(reader: &mut Reader<'_>) -> Option<$name> {
+ 258 | |                 Some($name { $($field: Wire::take(reader)?),* })
+     | |_____________________^ missing `crates`
+...
+5941 |   wire!(struct Stock { functions, indices, image, pool, statics, reasons, closed, runtime, checked, sent, tracked, veil, seal });
+     |   ------------------------------------------------------------------------------------------------------------------------------ in this macro invocation
+
+For more information about this error, try `rustc --explain E0063`.
+error: could not compile `rusterpret` (bin "rusterpret") due to 1 previous error
+
+map-not-in-seed: build failed 
+blocking-open: exit 101 red: a_page_that_takes_in_a_named_pipe_or_a_socket_is_refused_at_once a_local_library_or_member_that_takes_in_a_named_pipe_is_refused_and_one_beside_it_is_not behind_the_interface_a_crate_that_takes_in_a_named_pipe_is_refused_and_one_beside_it_is_not  | test result: FAILED. 5 passed; 3 failed; 0 ignored; 0 measured; 402 filtered out; finished in 65.51s
+no-type-check-plain: exit 101 red: a_page_that_takes_in_a_named_pipe_or_a_socket_is_refused_at_once behind_the_interface_a_crate_that_takes_in_a_named_pipe_is_refused_and_one_beside_it_is_not a_local_library_or_member_that_takes_in_a_named_pipe_is_refused_and_one_beside_it_is_not  | test result: FAILED. 5 passed; 3 failed; 0 ignored; 0 measured; 402 filtered out; finished in 6.74s
+no-type-check-handle: exit 101 red: a_file_swapped_for_a_named_pipe_after_its_path_was_reached_is_refused a_local_library_or_member_that_takes_in_a_named_pipe_is_refused_and_one_beside_it_is_not a_page_that_takes_in_a_named_pipe_or_a_socket_is_refused_at_once  | test result: FAILED. 5 passed; 3 failed; 0 ignored; 0 measured; 402 filtered out; finished in 6.52s
+local-library-unnamed: exit 101 red: a_local_library_or_member_that_takes_in_a_named_pipe_is_refused_and_one_beside_it_is_not  | test result: FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 402 filtered out; finished in 6.84s
+told-ignored: exit 101 red: a_page_asked_once_more_prints_its_warnings_once  | test result: FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 402 filtered out; finished in 6.85s
+feature-unnamed: exit 101 red: a_crate_with_an_unstable_feature_of_the_compiler_is_named_as_the_crate  | test result: FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 402 filtered out; finished in 6.68s
+DONE
