@@ -3338,7 +3338,7 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
     reached earlier (`research/2026-12-21-0.1.28/long/hundred-thousand.txt`). In two or three of
     the four processes of 0.1.27 glibc keeps a fourth arena of threads; no process of 0.1.26 has
     one. A limit of two arenas for the analysis process removes the difference and was measured as
-    an arm (`research/2026-12-21-0.1.28/arena/`): ARENA-RESULT. The cause, two threads that allocate
+    an arm (`research/2026-12-21-0.1.28/arena/`): about 40 percent less memory than the candidate, and the request after a save 0.14 to 0.20 ms slower in median in every round, so it was not taken. Without the interface an operator can set `MALLOC_ARENA_MAX=2` for the server and the analysis process gets it; behind the interface it does not. The cause, two threads that allocate
     at the same time since the answer leaves before the teardown, is a reading, not a proof; it is
     the next point of the work on memory.
   - **Without the interface a crate that takes in a named pipe** waits in cargo until
