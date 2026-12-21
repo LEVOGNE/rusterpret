@@ -11062,7 +11062,7 @@ impl Frontend {
     }
 
     fn answer(&mut self, tcx: TyCtxt<'_>) {
-        if self.asked.is_some() || !matches!(self.lowered, Some(Ok(_))) {
+        if !matches!(self.lowered, Some(Ok(_))) {
             return;
         }
         let Some(crafted) = self.early.take() else {
