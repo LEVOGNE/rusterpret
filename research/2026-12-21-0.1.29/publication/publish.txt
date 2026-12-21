@@ -1,0 +1,11 @@
+    Updating crates.io index
+   Packaging rusterpret v0.1.29 (<tmp>/rel)
+    Packaged 356 files, 14.1MiB (3.5MiB compressed)
+   Verifying rusterpret v0.1.29 (<tmp>/rel)
+   Compiling rusterpret v0.1.29 (<tmp>/rel/target/verify/package/rusterpret-0.1.29)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 11.63s
+   Uploading rusterpret v0.1.29 (<tmp>/rel)
+    Uploaded rusterpret v0.1.29 to registry `crates-io`
+note: waiting for rusterpret v0.1.29 to be available at registry `crates-io`
+help: you may press ctrl-c to skip waiting; the crate should be available shortly
+   Published rusterpret v0.1.29 at registry `crates-io`

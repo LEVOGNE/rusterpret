@@ -1,0 +1,4 @@
+without the interface: started in 0.05 s, rusterpret: runtime error in `run`: panicked at ~/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/alloc/src/raw_vec/mod.rs:29:5:
+with the interface: started in 14.40 s, rusterpret: runtime error in `run`: panicked at <toolchain>/lib/rustlib/src/rust/library/alloc/src/raw_vec/mod.rs:29:5:
+0.1.29-2-nightly-2026-11-14-x86_64-unknown-linux-gnu
+0.1.29-2-nightly-2026-11-14-x86_64-unknown-linux-gnu-placed
