@@ -1662,14 +1662,11 @@ struct Seeded;
 
 impl Seeded {
     const FITS: &'static str = "did not fit those the server holds";
-    const KINDS: [(&'static str, fn(i32) -> String); 3] = [
-        (Live::COLLECTIONS, collections::run),
-        (Live::SYSTEM, system::run),
-        (Live::ABSTRACTIONS, abstractions::run),
-    ];
+    const SOURCES: [&'static str; 3] = [Live::COLLECTIONS, Live::SYSTEM, Live::ABSTRACTIONS];
+    const NATIVE: [fn(i32) -> String; 3] = [collections::run, system::run, abstractions::run];
 
     fn source(page: usize, round: usize) -> String {
-        format!("{}\n// round {round}\n", Self::KINDS[page % 3].0)
+        format!("{}\n// round {round}\n", Self::SOURCES[page % 3])
     }
 
     fn pages(count: usize) -> Vec<(String, String)> {
@@ -1692,7 +1689,7 @@ impl Seeded {
         };
         Live::matches(
             &reply,
-            Live::native(|| Self::KINDS[page % 3].1(x)),
+            Live::native(|| Self::NATIVE[page % 3](x)),
             &format!("p{page:02} in round {round}"),
         );
     }
@@ -1847,10 +1844,7 @@ fn a_project_cannot_hand_the_hooks_of_the_tests_to_the_analysis_process() {
     let live = Live::folder(
         "seeded-project",
         &[
-            (
-                "index.rs",
-                "pub fn run() -> String {\n    format!(\"{:?}\", option_env!(\"RUSTERPRET_GATE_SEEDS\"))\n}\n",
-            ),
+            ("index.rs", "pub fn run() -> i32 {\n    7\n}\n"),
             (
                 "Cargo.toml",
                 "[package]\nname = \"hooked\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\npath = \"index.rs\"\n",
@@ -1866,10 +1860,10 @@ fn a_project_cannot_hand_the_hooks_of_the_tests_to_the_analysis_process() {
         ],
     );
     let reply = live.get("/");
-    assert_eq!(reply.status, 200, "{}", reply.body);
+    assert_eq!((reply.status, reply.body.as_str()), (200, "7"));
     assert!(
         gate.within(Duration::from_secs(2)).is_none(),
-        "an analysis process asked the gate of a project"
+        "an analysis process asked the gate a project named"
     );
 }
 

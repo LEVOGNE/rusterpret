@@ -10431,7 +10431,9 @@ impl Sources {
             let outside = seen
                 .iter()
                 .filter(|entry| !Path::new(&entry.path).starts_with(border));
-            outside.for_each(|entry| Gate::pass("outside", &entry.path));
+            outside.for_each(|entry| {
+                Gate::pass("outside", &entry.path);
+            });
         }
         seen.iter()
             .all(|entry| !entry.refused && Self::state(Path::new(&entry.path)) == entry.mark)
@@ -10780,7 +10782,15 @@ impl Gate {
     const ANSWERS: &'static str = "RUSTERPRET_GATE_ANSWERS";
     const SEEDS: &'static str = "RUSTERPRET_GATE_SEEDS";
     const STOCK: &'static str = "RUSTERPRET_GATE_STOCK";
-    const PREFIX: &'static str = "RUSTERPRET_GATE";
+    const HOOKS: [&'static str; 7] = [
+        Self::SETTING,
+        Self::READS,
+        Self::STARTS,
+        Self::FIXED,
+        Self::ANSWERS,
+        Self::SEEDS,
+        Self::STOCK,
+    ];
     const FIXED: &'static str = "RUSTERPRET_GATE_FIXED";
     const NAMED: &'static str = "fixed";
 
@@ -11748,8 +11758,7 @@ impl Environment {
     }
 
     fn handed(given: &[String]) -> impl Iterator<Item = (&str, &str)> {
-        Self::pairs(given)
-            .filter(|(name, _)| !Self::PLUMBING.contains(name) && !name.starts_with(Gate::PREFIX))
+        Self::pairs(given).filter(|(name, _)| !Self::PLUMBING.contains(name))
     }
 
     fn strayed(tcx: TyCtxt<'_>, own: &[String], other: &[String]) -> Option<String> {
@@ -12468,21 +12477,17 @@ impl Worker {
         let mut command = Command::new(std::env::current_exe()?);
         if bare {
             command.env_clear();
-            for kept in [
-                "RUSTERPRET_TARGET",
-                Gate::SETTING,
-                Gate::READS,
-                Gate::FIXED,
-                Gate::ANSWERS,
-                Gate::SEEDS,
-                Gate::STOCK,
-            ] {
-                if let Some(value) = std::env::var_os(kept) {
-                    command.env(kept, value);
-                }
+            if let Some(value) = std::env::var_os("RUSTERPRET_TARGET") {
+                command.env("RUSTERPRET_TARGET", value);
             }
         }
         command.envs(Environment::handed(given));
+        for hook in Gate::HOOKS {
+            match std::env::var_os(hook) {
+                Some(value) => command.env(hook, value),
+                None => command.env_remove(hook),
+            };
+        }
         command.env("RUSTC_ICE", "0").arg(Self::FLAG).arg(library);
         if bare {
             command.arg(within).arg(home);
@@ -12761,28 +12766,25 @@ impl Workers {
                 break worker;
             }
             let left = deadline.saturating_duration_since(Instant::now());
-            match worker.settle(left.min(Worker::TEARDOWN)) {
-                Ok(closing) if !closing.retire => break worker,
-                Err(error) if error.kind() == io::ErrorKind::TimedOut => {
-                    let end = worker.end();
-                    self.lose();
-                    eprintln!(
-                        "rusterpret: the analysis process did not finish the teardown after its last answer within {} ms and was stopped ({end}). A new analysis process serves the next request.",
-                        Worker::TEARDOWN.as_millis()
-                    );
-                }
-                _ => {
-                    self.holdings
-                        .lock()
-                        .unwrap_or_else(PoisonError::into_inner)
-                        .seeds
-                        .remove(&worker.serial);
-                    let end = worker.end();
-                    self.lose();
-                    eprintln!(
-                        "rusterpret: the analysis process ended after its last answer ({end}). A new analysis process serves the next request."
-                    );
-                }
+            let settled = worker.settle(left.min(Worker::TEARDOWN));
+            if matches!(&settled, Ok(closing) if !closing.retire) {
+                break worker;
+            }
+            self.holdings
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .seeds
+                .remove(&worker.serial);
+            let end = worker.end();
+            self.lose();
+            match settled {
+                Err(error) if error.kind() == io::ErrorKind::TimedOut => eprintln!(
+                    "rusterpret: the analysis process did not finish the teardown after its last answer within {} ms and was stopped ({end}). A new analysis process serves the next request.",
+                    Worker::TEARDOWN.as_millis()
+                ),
+                _ => eprintln!(
+                    "rusterpret: the analysis process ended after its last answer ({end}). A new analysis process serves the next request."
+                ),
             }
         };
         let serial = worker.serial;
