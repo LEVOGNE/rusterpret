@@ -1099,6 +1099,12 @@ l'analyse a duré. Les autres pages continuent de répondre, et la requête suiv
 analyse. `--analysis-limit` fixe une autre limite. Les mesures qui justifient les 30 secondes se
 trouvent dans [`BENCHMARKS.md`](BENCHMARKS.md).
 
+Depuis 0.1.27, un processus d'analyse répond avant que le compilateur ait démonté sa session. La
+requête suivante qui prend ce processus attend d'abord ce démontage, au plus une seconde ; un
+processus qui n'a pas fini d'ici là est arrêté, la sortie du serveur nomme le démontage, et la
+requête passe à un nouveau processus d'analyse. Avec un `--analysis-limit` de 1 seconde, cette
+attente peut mener la requête au 503 de la limite.
+
 ### Erreurs d'exécution et limites
 
 L'arithmétique est vérifiée exactement comme dans un build debug de Rust, parce que les vérifications

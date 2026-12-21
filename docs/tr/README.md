@@ -1071,6 +1071,11 @@ alır; bu yanıt isteğin ne kadar beklediğini ve analizin ne kadar sürdüğü
 yanıt vermeye devam eder ve sonraki istek yeni bir analiz başlatır. `--analysis-limit` başka bir
 sınır belirler. 30 saniyenin dayandığı ölçümler [`BENCHMARKS.md`](BENCHMARKS.md) dosyasındadır.
 
+0.1.27'den beri bir analiz süreci, derleyici oturumunu kapatmadan önce yanıt verir. Bu süreci alan
+sonraki istek önce bu kapanışı bekler, en fazla bir saniye; o zamana kadar bitmeyen süreç
+durdurulur, sunucunun çıktısı kapanışı adlandırır ve istek yeni bir analiz sürecine gider.
+`--analysis-limit` 1 saniye olduğunda bu bekleme isteği sınırın 503 yanıtına götürebilir.
+
 ### Çalışma zamanı hataları ve sınırlar
 
 Aritmetik, Rust'ın debug derlemesindekiyle birebir aynı şekilde denetlenir, çünkü denetimler aynı

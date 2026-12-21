@@ -1041,6 +1041,12 @@ Rusterpret stops it. The request that waited and every request that waited with 
 answering, and the next request starts a new analysis. `--analysis-limit` sets another limit. The
 measurements behind the 30 seconds are in [`BENCHMARKS.md`](BENCHMARKS.md).
 
+Since 0.1.27 an analysis process answers before the compiler has torn down its session. The next
+request that takes that process first waits for the teardown, at most one second; a process that
+has not finished by then is stopped, the output of the server names the teardown, and the request
+goes to a new analysis process. With an `--analysis-limit` of 1 second, that wait can bring the
+request to the 503 of the limit.
+
 ### Runtime errors and limits
 
 Arithmetic is checked exactly as in a debug build of Rust, because the checks are the same code. A

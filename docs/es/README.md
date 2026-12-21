@@ -1080,6 +1080,12 @@ páginas siguen respondiendo, y la siguiente petición inicia un nuevo análisis
 fija otro límite. Las mediciones que respaldan los 30 segundos están en
 [`BENCHMARKS.md`](BENCHMARKS.md).
 
+Desde 0.1.27 un proceso de análisis responde antes de que el compilador haya desmontado su sesión.
+La siguiente petición que toma ese proceso espera primero a ese desmontaje, como mucho un segundo;
+un proceso que no ha terminado para entonces se detiene, la salida del servidor nombra el
+desmontaje y la petición pasa a un proceso de análisis nuevo. Con un `--analysis-limit` de 1
+segundo, esa espera puede llevar la petición al 503 del límite.
+
 ### Errores en tiempo de ejecución y límites
 
 La aritmética se comprueba exactamente igual que en una compilación de Rust en modo debug, porque las

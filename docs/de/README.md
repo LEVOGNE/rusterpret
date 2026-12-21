@@ -1104,6 +1104,12 @@ lief. Andere Seiten antworten weiter, und die nächste Anfrage startet eine neue
 `--analysis-limit` setzt eine andere Frist. Die Messungen hinter den 30 Sekunden stehen in
 [`BENCHMARKS.md`](BENCHMARKS.md).
 
+Seit 0.1.27 antwortet ein Analyseprozess, bevor der Compiler seine Sitzung abgebaut hat. Die
+nächste Anfrage, die diesen Prozess nimmt, wartet zuerst auf den Abbau, höchstens eine Sekunde;
+ein Prozess, der bis dahin nicht fertig ist, wird beendet, die Ausgabe des Servers nennt den
+Abbau, und die Anfrage geht an einen neuen Analyseprozess. Mit `--analysis-limit` von 1 Sekunde
+kann dieses Warten die Anfrage in das 503 der Grenze bringen.
+
 ### Laufzeitfehler und Limits
 
 Arithmetik wird genauso geprüft wie in einem Debug-Build von Rust, weil die Prüfungen derselbe Code
