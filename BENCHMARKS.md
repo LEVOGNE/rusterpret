@@ -41,6 +41,118 @@ against an older program, sets the state of the page cache before every run, cou
 processes use, and makes the other measurements of a section. `CONTRIBUTING.md` describes its
 phases.
 
+## 0.1.29
+
+Measured on 2026-12-21 on the Linux machine described under 0.0.3, with the same toolchain as
+0.1.28. What changed: behind the interface the analysis uses a second prepared library whose files
+name the toolchain by the placeholder, and the loader leads that placeholder to the sources of the
+library; without the interface nothing changed. Every phase of `measure.py` ran, against 0.1.28 as
+installed from crates.io, from 18:56 to 20:41; `install` did not run, because neither the installer
+nor the toolchain changed. Before it, the costs of the second library and the request after a save
+behind the interface were measured in turn (`research/2026-12-21-0.1.29/arms/`).
+
+| Environment | Value |
+| --- | --- |
+| Machine | AMD Ryzen 9 3950X, 16 cores, 32 threads, 60 GiB of memory |
+| Disk of the measured folders | WDC WD30EFRX, a hard disk of 3 TB that turns, with ext4 (`noatime`) |
+| System | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, running since the restart of 2026-12-10 at 05:31 |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Build | `release` profile with cargo defaults, binary of 2,679,920 bytes, the build of the commit `388afb0` |
+| Compared with | `rusterpret` 0.1.28 as installed from crates.io, 2,674,992 bytes |
+| Limits | 100,000,000 steps, 1,000 nested calls, a stack of 4 MiB and a heap of 64 MiB per request |
+| Load | all 35 waits for a load below 0.9 reached it, the longest after 120 s; other processes used 0.02 to 0.13 processors during a kept run (one run that saw 0.87 was repeated) |
+| Processor clock | governor `schedutil` with `acpi-cpufreq`: the processor lowers its clock when it has nothing to do |
+
+The phases ran on a worktree of their own in which nothing was edited, and while they ran the
+developer built and tested nothing. The raw output and the report are in
+`research/2026-12-21-0.1.29/measurement/`.
+
+### Requests in 0.1.29
+
+Three runs of the benchmark per program in turn, without the interface, the library dropped from
+the page cache before every run. The lowest and the highest median and p95 of the three runs,
+milliseconds.
+
+| Measurement | Samples | 0.1.28 median | 0.1.28 p95 | 0.1.29 median | 0.1.29 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| process start until the port is open | 20 | 7.095 to 7.104 | 8.254 to 11.053 | 6.949 to 7.511 | 7.780 to 11.301 |
+| first request of a fresh process | 20 | 35.507 to 36.591 | 51.382 to 55.106 | 35.776 to 48.184 | 46.919 to 57.695 |
+| request on a reused version, 7 lines | 5,000 | 0.176 to 0.208 | 0.233 to 0.253 | 0.163 to 0.189 | 0.219 to 0.260 |
+| request after an edit, 7 lines | 300 | 6.200 to 6.276 | 7.738 to 9.163 | 6.245 to 6.309 | 7.106 to 9.258 |
+| request after an edit, 59 lines | 300 | 7.945 to 8.016 | 9.402 to 11.289 | 7.802 to 7.975 | 9.181 to 9.533 |
+| request after an edit, type error | 300 | 10.459 to 10.604 | 11.294 to 14.736 | 10.417 to 10.532 | 12.316 to 21.480 |
+| request after an edit, 196 lines | 300 | 35.721 to 36.549 | 48.569 to 49.085 | 35.255 to 35.928 | 44.695 to 48.794 |
+| request after an edit of a module, 101 lines | 300 | 24.810 to 25.060 | 33.400 to 35.015 | 24.780 to 25.057 | 30.652 to 34.022 |
+| request fib(27) interpreted | 30 | 30.361 to 30.930 | 31.957 to 37.162 | 31.493 to 31.909 | 32.972 to 52.726 |
+| request stopped by the step limit | 10 | 463.834 to 471.770 | 478.719 to 485.665 | 477.124 to 479.737 | 485.871 to 507.706 |
+| form that stores a case (`sync_all`) | 300 | 67.097 to 67.123 | 78.291 to 78.840 | 67.112 to 67.151 | 78.257 to 100.647 |
+| form for a case that is stored already | 300 | 0.398 to 0.429 | 0.516 to 0.733 | 0.427 to 0.433 | 0.740 to 0.765 |
+
+- **The request after an edit is as fast as with 0.1.28;** without the interface the program takes
+  the same library and the same path.
+- **Two requests that only interpret are slower in this run:** fib(27) by about 1 ms (31.5 to 31.9
+  beside 30.4 to 30.9 ms) and the request stopped by the step limit by about 10 ms (477.1 to 479.7
+  beside 463.8 to 471.8 ms). 0.1.29 changes no line of the interpreter; in the measurement of 0.1.28
+  the same two rows were slower for 0.1.28 beside 0.1.27 in the same way, with no change of the
+  interpreter either. It was looked at once more and not followed further: the difference follows
+  the build of the program, not the code of a request.
+- In every run of both programs one first request of a fresh process took about one second, as in
+  the versions before.
+- The first start with an empty cache folder took 14.79 to 14.95 s with 0.1.29 and 14.78 to 15.09 s
+  with 0.1.28, three starts each in turn without the interface; 104,914,179 bytes in the cache
+  folder with both. A release build from a clean target folder took 14.78 s.
+
+### The two prepared libraries in 0.1.29
+
+Three rounds in turn with 0.1.28 as installed (`arms/starts.txt`), each start with a page of 3 lines,
+seconds until the address is printed, load 1.8 to 6.5:
+
+| Case | 0.1.28 | 0.1.29 |
+| --- | ---: | ---: |
+| first start, without the interface | 14.78 to 14.86 | 14.68 to 15.04 |
+| first start, with the interface | 14.57 to 14.88 | 14.69 to 14.97 |
+| a start in the other way after the first | 0.01 | 14.55 to 15.00 |
+| a later start in either way | 0.01 | 0.01 |
+| the cache folder after both ways | 106,497,245 bytes | 211,147,114 bytes |
+| a start after an update from 0.1.28, without the interface | | 14.19 to 14.84 |
+| the same, with the interface | | 14.29 to 14.90 |
+
+After an update from 0.1.28 with both ways used, the cache folder holds 317,644,359 bytes: the folder
+of 0.1.28 and both of 0.1.29.
+
+### Behind the interface in 0.1.29
+
+In turn with 0.1.28, with the interface, milliseconds, median and p95 of all requests pooled
+(`arms/`):
+
+| Measurement | Requests | 0.1.28 | 0.1.29 |
+| --- | ---: | ---: | ---: |
+| save and request, 8 lines | 1,800 | 6.070 / 7.080 | 6.079 / 6.808 |
+| save and request, 190 lines | 1,800 | 10.236 / 11.197 | 10.268 / 11.173 |
+| save and request, a type error that quotes a line of the library | 1,200 | 12.26 to 12.76 in median per round | 12.25 to 12.43 in median per round |
+| 24 pages saved in turn, median of the blocks | 6,000 | 14.864 / 16.710 | 14.984 / 16.694 |
+
+The analysis processes hold the same memory, 80.5 to 94.4 MiB beside 80.9 to 94.7 MiB anonymous
+after 1,000 preparations of 24 pages. The three runs of `interface` give 6.484 to 6.591 ms in median
+for a write and a run through the HTTP API of 8 lines.
+
+### Endurance, the playground and a project with a crate in 0.1.29
+
+- **`endurance`, three runs:** a preparation of 196 lines takes 35.4 to 35.6 ms in median with one
+  client and with four clients on four pages on a quiet machine, and 98.4 to 100.8 ms while every
+  processor is busy.
+- **24 pages, each asked once and edited twice, with the interface:** the server holds 43.4 MiB of
+  anonymous memory at the end, as 0.1.28 does; the analysis process 134.8 MiB beside 138.0 MiB.
+- **The long run of `measure.py`, four clients on four pages,** 100,000 preparations with 0.1.29
+  and 20,000 with 0.1.28: after 20,000 the analysis processes hold 335.9 MiB of anonymous memory
+  where 0.1.28 holds 319.1 MiB, and 379.1 MiB after 100,000, with three of the four processes at
+  about 93 MiB; the fourth arena of the allocator of 0.1.27 is still there.
+- **The playground, three runs of 15 sessions:** a save until the preview shows it takes 21.7 to
+  22.1 ms in median; both processes of a session hold 130.6 MiB after the first preview.
+- **A project with a crate, three runs:** the first start prepares the dependencies in 375 to 410
+  ms, later starts in 108 to 135 ms; the request after a change of the page takes 6.85 to 6.95 ms
+  in median, after a change of `Cargo.toml` 115.8 to 117.8 ms.
+
 ## 0.1.28
 
 Measured on 2026-12-21 on the Linux machine described under 0.0.3, with the same toolchain as

@@ -22,7 +22,7 @@ Until 0.1.28 the prepared standard library carried the real path of the toolchai
 - **No text is replaced for the toolchain.** Behind the interface the text of a diagnostic and the places in values come from the compiler as they are. A page that writes `<toolchain>/…` in its own text, in a constant, in a file it includes, in a panic or in a `compile_error!` gets it back as it wrote it, with and without the interface.
 - **The sources of the library are reached by the placeholder.** The loader leads `<toolchain>/…` to the sources of the library of the toolchain and nowhere else, so the compiler still shows the lines of the library it quotes, for a page, a local library and a crate behind the interface. A page that names those sources by the placeholder reads them as the compiler does. The real path of the toolchain is refused as every absolute path is, with `include!`, `#[path]`, `include_str!` and `include_bytes!`, so a right guess is answered as a wrong one.
 - **Marks of the library for Miri are read through the placeholder.** Rusterpret keeps `#[track_caller]` where the library marks it as one for Miri only; it found those marks by the path of the file, which a library named by its placeholder no longer gives, and now leads the placeholder to the file.
-- **The price:** a machine that uses both ways keeps two prepared libraries of about 101 MB each, and the first start in the second way prepares the second one: MEASURE-SECOND. The first start after an update from 0.1.28 prepares the library of 0.1.29 anew in each way used: MEASURE-UPDATE.
+- **The price:** a machine that uses both ways keeps two prepared libraries of about 101 MB each, and the first start in the second way prepares the second one: 14.6 to 15.0 seconds once, where 0.1.28 took 0.01 seconds, and 211 MB in the cache folder where 0.1.28 held 106 MB. The first start after an update from 0.1.28 prepares the library of 0.1.29 anew in each way used: 14.2 to 14.8 seconds without and 14.3 to 14.9 seconds with the interface.
 
 ### The tests on the Mac without a list by hand
 
@@ -45,7 +45,12 @@ The run of the published 0.1.28 on the Mac left out 66 tests by its own selectio
 
 ### Measured
 
-MEASURED
+Every phase of `measure.py` ran against 0.1.28 as installed from crates.io, on an AMD Ryzen 9 3950X, with every wait for a quiet machine reaching its threshold; the costs of the second library and the requests behind the interface were measured in turn before it. The tables are in [`BENCHMARKS.md`](BENCHMARKS.md).
+
+- **The request after an edit is as fast as with 0.1.28,** without the interface 6.245 to 6.309 ms in median for 7 lines beside 6.200 to 6.276 ms, and behind it 6.079 ms beside 6.070 ms for 8 lines, 1,800 requests in turn; a type error that quotes a line of the library 12.25 to 12.43 ms beside 12.26 to 12.76 ms.
+- **The second way costs one preparation:** 14.6 to 15.0 seconds once and about 105 MB more in the cache folder.
+- **Two requests that only interpret were slower in this run,** fib(27) by about 1 ms and the request stopped by the step limit by about 10 ms, with no change of the interpreter; the same two rows were slower for 0.1.28 beside 0.1.27 in the same way.
+- **The program is 4,928 bytes larger:** 2,679,920 bytes beside 2,674,992 for 0.1.28 as installed.
 
 ### Verification of 0.1.29
 
