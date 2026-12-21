@@ -11012,6 +11012,9 @@ struct Frontend {
 }
 
 impl Frontend {
+    const ALONE: Duration = Duration::from_millis(5);
+    const NAP: Duration = Duration::from_micros(50);
+    const TASKS: &'static str = "/proc/self/task";
     const SCOPE: &'static str = concat!(
         "Version ",
         env!("CARGO_PKG_VERSION"),
@@ -11044,6 +11047,7 @@ impl Frontend {
             let Ok(job) = Packet::receive::<Job>(io::stdin().lock()) else {
                 return ExitCode::SUCCESS;
             };
+            Self::alone();
             turn += 1;
             let turned = told == "turn" && turn > 1;
             if (told == "turn" || told == "switch") && turn == 2 {
@@ -11084,6 +11088,17 @@ impl Frontend {
             }
             if Packet::of(&verdict).send(io::stdout().lock()).is_err() || verdict.retire {
                 return ExitCode::SUCCESS;
+            }
+        }
+    }
+
+    fn alone() {
+        let deadline = Instant::now() + Self::ALONE;
+        while Instant::now() < deadline {
+            let others = fs::read_dir(Self::TASKS).map(|tasks| tasks.take(2).count() > 1);
+            match others {
+                Ok(true) => thread::sleep(Self::NAP),
+                _ => return,
             }
         }
     }
