@@ -10613,8 +10613,13 @@ impl Snapshot {
         let said = error
             .get_ref()
             .map(|inner| inner.to_string())
-            .filter(|_| error.kind() == io::ErrorKind::PermissionDenied)
-            .filter(|said| [Self::OUTSIDE, Self::ABSOLUTE].contains(&said.as_str()));
+            .filter(|said| match said.as_str() {
+                Self::SPECIAL => true,
+                said => {
+                    error.kind() == io::ErrorKind::PermissionDenied
+                        && [Self::OUTSIDE, Self::ABSOLUTE].contains(&said)
+                }
+            });
         let reason = match said {
             Some(said) => said,
             None => format!("{}: {error}", Self::UNREAD),
@@ -14542,6 +14547,8 @@ impl Crates {
     const ACCEPTED_CODEGEN: [&'static str; 2] = ["overflow-checks", "debug-assertions"];
     const AIMED: &'static str = "CARGO_BUILD_TARGET";
     const STALE: &'static str = "Cargo.lock does not fit Cargo.toml";
+    const SPECIAL_KIND: &'static str = "a crate takes in a named pipe, a socket or a device and no file, at which the compiler would wait";
+    const SPECIAL_ADVICE: &'static str = "Take in an ordinary file instead.";
     const FEATURED: &'static str =
         "Use a version of the crate that builds without `#![feature]`, or another crate.";
     const SETTING: &'static str = "--cargo-limit";
@@ -15150,7 +15157,12 @@ impl Crates {
         }
         if !output.status.success() {
             let report = self.failure("check", shown, place, &messages, &output);
-            return Err((Trouble::Diagnostic, report));
+            let trouble = match String::from_utf8_lossy(&output.stderr).contains(Snapshot::SPECIAL)
+            {
+                true => Trouble::Unsupported,
+                false => Trouble::Diagnostic,
+            };
+            return Err((trouble, report));
         }
         let records = fs::read_dir(&records)
             .into_iter()
@@ -15852,9 +15864,13 @@ impl Crates {
             "rusterpret: cargo {step} ended with {} for {shown}, so the dependencies are not prepared.",
             output.status
         );
-        let (kind, advice) = match Self::featured(&message) {
-            Some(kind) => (kind, Self::FEATURED),
-            None => {
+        let special = message
+            .contains(Snapshot::SPECIAL)
+            .then(|| String::from(Self::SPECIAL_KIND));
+        let (kind, advice) = match (Self::featured(&message), special) {
+            (Some(kind), _) => (kind, Self::FEATURED),
+            (None, Some(kind)) => (kind, Self::SPECIAL_ADVICE),
+            (None, None) => {
                 let (kind, advice) = Self::kind(&message);
                 (kind.to_owned(), advice)
             }

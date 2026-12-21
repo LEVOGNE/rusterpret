@@ -18220,6 +18220,49 @@ fn a_new_version_of_a_local_library_gets_the_lockfile_cargo_run_writes_and_the_s
     project.checked();
 }
 
+#[test]
+fn a_file_swapped_for_a_named_pipe_after_its_path_was_reached_is_refused() {
+    if !Ground::stands("the test", &[Ground::PIPE, Ground::SWAP]) {
+        return;
+    }
+    let gate = Gate::open();
+    let page = "pub fn run() -> usize {\n    include_str!(\"data.txt\").len()\n}\n";
+    let live = Live::reading(
+        "special-swapped",
+        &[("index.rs", page), ("data.txt", "four")],
+        &gate,
+    );
+    let made = Command::new("mkfifo")
+        .arg(live.site("pipe.tmp"))
+        .status()
+        .expect("mkfifo must run");
+    assert!(made.success());
+    let reply = thread::scope(|scope| {
+        let asked = scope.spawn(|| live.get("/"));
+        let mut swapped = false;
+        while !asked.is_finished() {
+            let Some(held) = gate.within(Duration::from_millis(20)) else {
+                continue;
+            };
+            if !swapped && held.page.starts_with("read ") && held.page.ends_with("data.txt") {
+                fs::rename(live.site("pipe.tmp"), live.site("data.txt")).expect("the swap");
+                swapped = true;
+            }
+            held.release();
+        }
+        assert!(swapped, "the read of data.txt never reached the gate");
+        asked.join().expect("the request")
+    });
+    assert_eq!(reply.status, 501, "{}", reply.body);
+    assert!(
+        reply
+            .body
+            .contains("takes in data.txt, which is a named pipe, a socket or a device and no file"),
+        "{}",
+        reply.body
+    );
+}
+
 struct Holder(Child);
 
 impl Drop for Holder {
@@ -28541,6 +28584,60 @@ impl Mistaken {
         );
         project.locked();
         project
+    }
+}
+
+#[test]
+fn behind_the_interface_a_crate_that_takes_in_a_named_pipe_is_refused_and_one_beside_it_is_not() {
+    if !Ground::stands("the test", &[Ground::PIPE]) {
+        return;
+    }
+    for included in [false, true] {
+        let project = Mistaken::project(&format!("special-crate-{included}"));
+        let folder = project.home.join(Mistaken::VENDOR).join(Mistaken::FAULTY);
+        let made = Command::new("mkfifo")
+            .arg(folder.join("pipe.txt"))
+            .status()
+            .expect("mkfifo must run");
+        assert!(made.success());
+        if included {
+            let source = folder.join("src/lib.rs");
+            let original = fs::read_to_string(&source).expect("the source of the crate");
+            fs::write(
+                &source,
+                format!("{original}\npub fn piped() -> usize {{\n    include_str!(\"../pipe.txt\").len()\n}}\n"),
+            )
+            .expect("the include");
+            let sums = folder.join(".cargo-checksum.json");
+            let listed = fs::read_to_string(&sums).expect("the checksums of the crate");
+            let package = listed
+                .split("\"package\":")
+                .nth(1)
+                .expect("the checksum of the package");
+            fs::write(&sums, format!("{{\"files\":{{}},\"package\":{package}"))
+                .expect("the checksums");
+        }
+        let live = project.serve(&["--api", "--cargo-limit", "60"], &Project::TOKEN);
+        let began = Instant::now();
+        let reply = live.get("/?x=9");
+        assert!(
+            began.elapsed() < Duration::from_secs(30),
+            "included {included}: {:?}",
+            began.elapsed()
+        );
+        match included {
+            false => assert_eq!((reply.status, reply.body.as_str()), (200, "9")),
+            true => {
+                assert_eq!(reply.status, 501, "{}", reply.body);
+                assert!(
+                    reply.body.contains(
+                        "Kind: a crate takes in a named pipe, a socket or a device and no file"
+                    ),
+                    "{}",
+                    reply.body
+                );
+            }
+        }
     }
 }
 
