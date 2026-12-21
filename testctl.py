@@ -175,6 +175,7 @@ class Switches:
         "allocator-symbols",
         "case-folding",
         "compiler-redirect",
+        "device-files",
         "duration",
         "fifo",
         "foreign-target",

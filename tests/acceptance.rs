@@ -3026,6 +3026,9 @@ fn the_prepared_library_holds_no_path_of_the_toolchain() {
 
 #[test]
 fn behind_the_interface_a_page_learns_nothing_from_a_guessed_path_of_the_toolchain() {
+    if !Ground::runs("the test", &["isolation-probe"]) {
+        return;
+    }
     let shipped = Mistaken::outside().swap_remove(0);
     let right = format!("{shipped}/lib/rustlib/src/rust/library/core/src/primitive_docs.rs");
     assert!(Path::new(&right).is_file(), "{right}");
@@ -13244,6 +13247,12 @@ fn while_the_interface_is_on_a_diagnostic_shows_the_source_of_a_dependency() {
         assert!(!text.contains("pub fn hamming"), "{text}");
     }
 
+    if !Ground::runs(
+        "the part that names a file outside by its path",
+        &["isolation-probe"],
+    ) {
+        return;
+    }
     let reaching = "#[path = \"PLACE\"]\nmod borrowed;\n\npub fn run() -> i32 {\n    1\n}\n";
     let source = Path::new(concat!(
         env!("CARGO_MANIFEST_DIR"),
@@ -13305,17 +13314,22 @@ fn while_the_interface_is_on_a_place_in_the_standard_library_is_named_with_a_pla
         .output()
         .expect("rustc must run");
     let sysroot = String::from_utf8_lossy(&sysroot.stdout).trim().to_owned();
-    let module = format!("{sysroot}/lib/rustlib/src/rust/library/core/src/unit.rs");
-    let page =
-        format!("#[path = {module:?}]\nmod borrowed;\n\npub fn run() -> i32 {{\n    1\n}}\n");
-    let live = Live::interface("warned-library", &[("index.rs", &page)]);
-    let described = Parsed::parse(&live.api("describe", r#"{"page":"/"}"#).body);
-    assert_eq!(described.get("state").text(), "diagnostic", "{described:?}");
-    let report = described.get("report").text();
-    assert!(
-        report.contains("named by an absolute path") && !report.contains("<toolchain>"),
-        "since 0.1.29 the page reaches the library by its placeholder alone, and the path it wrote comes back as it wrote it: {described:?}"
-    );
+    if Ground::runs(
+        "the part that names the library by its real path",
+        &["isolation-probe"],
+    ) {
+        let module = format!("{sysroot}/lib/rustlib/src/rust/library/core/src/unit.rs");
+        let page =
+            format!("#[path = {module:?}]\nmod borrowed;\n\npub fn run() -> i32 {{\n    1\n}}\n");
+        let live = Live::interface("warned-library", &[("index.rs", &page)]);
+        let described = Parsed::parse(&live.api("describe", r#"{"page":"/"}"#).body);
+        assert_eq!(described.get("state").text(), "diagnostic", "{described:?}");
+        let report = described.get("report").text();
+        assert!(
+            report.contains("named by an absolute path") && !report.contains("<toolchain>"),
+            "since 0.1.29 the page reaches the library by its placeholder alone, and the path it wrote comes back as it wrote it: {described:?}"
+        );
+    }
     let named = "<toolchain>/lib/rustlib/src/rust/library/core/src/unit.rs";
     let page = format!("#[path = {named:?}]\nmod borrowed;\n\npub fn run() -> i32 {{\n    1\n}}\n");
     let live = Live::interface("warned-library-placed", &[("index.rs", &page)]);
@@ -18738,19 +18752,21 @@ fn a_module_that_is_a_named_pipe_a_socket_or_a_device_is_refused_at_once() {
             501,
         ),
         (
-            "device",
-            "#[path = \"part.rs\"]\nmod inner;\n",
-            "part.rs",
-            0,
-        ),
-        ("zero", "#[path = \"part.rs\"]\nmod inner;\n", "part.rs", 0),
-        (
             "plain",
             "#[path = \"part.rs\"]\nmod inner;\n",
             "part.rs",
             500,
         ),
     ];
+    if Ground::runs("the devices", &["device-files"]) {
+        cases.push((
+            "device",
+            "#[path = \"part.rs\"]\nmod inner;\n",
+            "part.rs",
+            0,
+        ));
+        cases.push(("zero", "#[path = \"part.rs\"]\nmod inner;\n", "part.rs", 0));
+    }
     if Ground::stands("a named pipe", &[Ground::PIPE]) {
         cases.push((
             "pipe",
@@ -30155,10 +30171,11 @@ impl Ground {
     const FOREIGN: &'static str = "wasm32-unknown-unknown";
     const SKIPS: &'static str = "RUSTERPRET_TEST_SKIPS";
     const SWITCH: &'static str = "RUSTERPRET_TEST_SKIP";
-    const KINDS: [&'static str; 18] = [
+    const KINDS: [&'static str; 19] = [
         "allocator-symbols",
         "case-folding",
         "compiler-redirect",
+        "device-files",
         "duration",
         "fifo",
         "foreign-target",
