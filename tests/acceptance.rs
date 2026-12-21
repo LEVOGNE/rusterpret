@@ -14694,9 +14694,6 @@ fn while_the_interface_is_on_the_start_decides_by_where_the_cache_folder_resolve
     fs::create_dir_all(site.join(".deep")).expect("a folder with a dot");
     fs::create_dir_all(&outside).expect("a folder outside");
     std::os::unix::fs::symlink(site.join("visible"), site.join(".linked")).expect("a link");
-    std::os::unix::fs::symlink(&outside, project.directory.join("hop")).expect("a link");
-    std::os::unix::fs::symlink(project.directory.join("hop"), site.join(".outer"))
-        .expect("a link to a link that leads outside");
     std::os::unix::fs::symlink(site.join("visible/store"), site.join(".deep/rusterpret"))
         .expect("a link to nothing yet");
     let refused = |inner: &str, said: &str, unmade: &[&str]| {
@@ -14745,6 +14742,15 @@ fn while_the_interface_is_on_the_start_decides_by_where_the_cache_folder_resolve
         0,
         "the cache was made in the visible folder"
     );
+    if !Ground::runs(
+        "the part with a chain of links out of the served folder",
+        &["fs-links"],
+    ) {
+        return;
+    }
+    std::os::unix::fs::symlink(&outside, project.directory.join("hop")).expect("a link");
+    std::os::unix::fs::symlink(project.directory.join("hop"), site.join(".outer"))
+        .expect("a link to a link that leads outside");
     let cache = project.cache_below(&outside);
     let through = site.join(".outer/cache").display().to_string();
     let live = project.serve(
