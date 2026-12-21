@@ -3370,9 +3370,10 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   - **On macOS not checked:** a module file that is a named pipe without the interface (F4 of the
     review) and the test of modules that are pipes, sockets or devices as a whole; the socket in the
     place of a module was checked there by hand, 501 in 3.8 ms with and without the interface.
-  - **The switches by kind on the Mac:** the run of `d3e909d` there needed none, with 313 of 411
-    tests passed in full and 68 left unchecked with a reason by its own selection; which of these
-    can run there and which need a probe of their ground or a switch is open.
+  - **Closed in 0.1.29: the switches by kind on the Mac.** The run of `5640826` there left out no
+    test by hand: `RUSTERPRET_TEST_SKIP` alone switched off the kinds that machine does not run,
+    and of 418 tests 303 passed in full, 9 with a part left out, 78 were left out by their kinds,
+    28 ignored, none failed.
 - **Left open by 0.1.27:**
   - **Closed in 0.1.28 by the switches by kind.** The starting point of 0.1.28, the switches of the tests by kind on the Mac (coordinator,
     2026-12-21; taken up after 0.1.27 is published). The debugger went through all 90 tests the

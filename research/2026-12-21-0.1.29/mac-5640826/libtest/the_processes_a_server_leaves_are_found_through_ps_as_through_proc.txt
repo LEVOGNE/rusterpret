@@ -1,0 +1,19 @@
+
+running 1 test
+test the_processes_a_server_leaves_are_found_through_ps_as_through_proc ... ok
+
+successes:
+
+---- the_processes_a_server_leaves_are_found_through_ps_as_through_proc stdout ----
+the_processes_a_server_leaves_are_found_through_ps_as_through_proc: platform-proc: the comparison with /proc is not run on this platform: it has none
+
+thread 'the_processes_a_server_leaves_are_found_through_ps_as_through_proc' (1426124) panicked at tests/acceptance.rs:20755:13:
+while the server ran, no process with a-program-that-never-ran in its command line was found below it, so a check that none is left would hold nothing; found were ["sh -c sleep 61 & sleep 62 & read line", "sleep 61", "sleep 62"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+successes:
+    the_processes_a_server_leaves_are_found_through_ps_as_through_proc
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 418 filtered out; finished in 0.66s
+
