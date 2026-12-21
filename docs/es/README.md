@@ -208,7 +208,12 @@ allí. Lo que un crate o una página lee fuera de su carpeta no se probó en un 
 allí: 40 respuestas de páginas, módulos, una biblioteca local y un crate coincidieron con cargo
 con y sin la interfaz, y las pruebas pasaron sin ningún fallo. Después de su publicación también corrió allí la 0.1.27, instalada desde
 crates.io con `--locked`: 36 respuestas coincidieron con cargo con y sin la interfaz, y las
-pruebas de la etiqueta pasaron sin ningún fallo. La 0.0.1 se probó
+pruebas de la etiqueta pasaron sin ningún fallo. Antes de su publicación, el código de la 0.1.28 corrió
+allí: un crate compilado de nuevo respondió como cargo con y sin la interfaz, y un socket en el lugar
+de un módulo se rechazó con 501. Después de su publicación también corrió allí la 0.1.28, instalada
+desde crates.io con `--locked`: una página, su cambio y un cambio de un crate local respondieron como
+cargo con y sin la interfaz, y las pruebas de la etiqueta pasaron sin ningún fallo, por primera vez
+sin una lista de pruebas omitidas a mano. La 0.0.1 se probó
 en macOS con Apple Silicon. Windows todavía no se admite.
 
 ## Tu primera página

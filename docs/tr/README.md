@@ -204,7 +204,12 @@ Mac'te denenmedi. Yayımlanmasından önce 0.1.27'nin kodu orada çalıştı: sa
 kütüphanenin ve bir crate'in 40 yanıtı, arayüzle ve arayüz olmadan cargo ile uyuştu ve testler
 hiçbir hata olmadan geçti. Yayımlandıktan sonra crates.io'dan `--locked` ile kurulan 0.1.27 de
 orada çalıştı: 36 yanıt arayüzle ve arayüz olmadan cargo ile uyuştu ve etiketin testleri hiçbir
-hata olmadan geçti. 0.0.1, Apple Silicon üzerinde macOS'te test edilmişti. Windows henüz
+hata olmadan geçti. Yayımlanmasından önce 0.1.28'in kodu orada çalıştı: yeniden derlenen bir crate
+arayüzle ve arayüz olmadan cargo gibi yanıt verdi ve bir modülün yerindeki bir soket 501 ile
+reddedildi. Yayımlandıktan sonra crates.io'dan `--locked` ile kurulan 0.1.28 de orada çalıştı: bir
+sayfa, değişikliği ve yerel bir crate'in değişikliği arayüzle ve arayüz olmadan cargo gibi yanıt
+verdi ve etiketin testleri hiçbir hata olmadan geçti, ilk kez elle tutulan bir dışarıda bırakılan
+testler listesi olmadan. 0.0.1, Apple Silicon üzerinde macOS'te test edilmişti. Windows henüz
 desteklenmiyor.
 
 ## İlk sayfan
