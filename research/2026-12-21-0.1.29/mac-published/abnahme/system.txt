@@ -1,0 +1,6 @@
+ProductName:		macOS
+ProductVersion:		27.3
+BuildVersion:		26C62
+arm64
+5fb620c2b3d7a5ed44654b303c19ba44e84778bc refs/tags/v0.1.29
+04e5c9dedf5823abbe032b16d25121ed7082c6e3 refs/tags/v0.1.29^{}

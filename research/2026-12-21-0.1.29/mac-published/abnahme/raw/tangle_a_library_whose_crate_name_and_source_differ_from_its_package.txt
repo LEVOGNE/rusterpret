@@ -1,0 +1,11 @@
+
+running 1 test
+test tangle_a_library_whose_crate_name_and_source_differ_from_its_package ... ok
+
+successes:
+
+successes:
+    tangle_a_library_whose_crate_name_and_source_differ_from_its_package
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 418 filtered out; finished in 2.40s
+

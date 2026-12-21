@@ -1,0 +1,15 @@
+
+running 1 test
+test an_operation_of_the_interface_stays_inside_when_a_folder_is_swapped_for_a_link_between_its_check_and_its_use ... ok
+
+successes:
+
+---- an_operation_of_the_interface_stays_inside_when_a_folder_is_swapped_for_a_link_between_its_check_and_its_use stdout ----
+an_operation_of_the_interface_stays_inside_when_a_folder_is_swapped_for_a_link_between_its_check_and_its_use: isolation-probe: the test not run: its kind isolation-probe is switched off by RUSTERPRET_TEST_SKIP
+
+
+successes:
+    an_operation_of_the_interface_stays_inside_when_a_folder_is_swapped_for_a_link_between_its_check_and_its_use
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 418 filtered out; finished in 0.00s
+

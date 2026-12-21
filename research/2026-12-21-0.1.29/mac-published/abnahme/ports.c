@@ -1,0 +1,70 @@
+#include <arpa/inet.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <netinet/in.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/socket.h>
+#include <unistd.h>
+
+static void record(unsigned requested, unsigned actual, int result) {
+    const char *path = "[Prueflauf]/logs/binds.log";
+    if (path == NULL) return;
+    int fd = open(path, O_WRONLY | O_APPEND | O_CREAT, 0600);
+    if (fd < 0) return;
+    char line[128];
+    int length = snprintf(line, sizeof(line), "%d requested=%u actual=%u result=%d\n",
+                          getpid(), requested, actual, result);
+    if (length > 0) (void)write(fd, line, (size_t)length);
+    close(fd);
+}
+
+static int range_bind(int sock, const struct sockaddr *address, socklen_t length) {
+    if (address == NULL || !(address->sa_family == AF_INET || address->sa_family == AF_INET6))
+        return bind(sock, address, length);
+
+    struct sockaddr_storage assigned = {0};
+    socklen_t needed = address->sa_family == AF_INET ? sizeof(struct sockaddr_in) : sizeof(struct sockaddr_in6);
+    if (length < needed || length > sizeof(assigned)) {
+        errno = EINVAL;
+        return -1;
+    }
+    memcpy(&assigned, address, length);
+    in_port_t *port = address->sa_family == AF_INET
+        ? &((struct sockaddr_in *)&assigned)->sin_port
+        : &((struct sockaddr_in6 *)&assigned)->sin6_port;
+    if (address->sa_family == AF_INET ? (ntohl(((struct sockaddr_in*)address)->sin_addr.s_addr) >> 24) != 127 : !IN6_IS_ADDR_LOOPBACK(&((struct sockaddr_in6*)address)->sin6_addr)) { errno = EACCES; return -1; }
+    unsigned requested = ntohs(*port);
+    unsigned first = 29800, last = 29819;
+    if (requested && (requested < first || requested > last)) {
+        record(requested, 0, EACCES);
+        errno = EACCES;
+        return -1;
+    }
+    int type = 0;
+    socklen_t size = sizeof(type);
+    if (getsockopt(sock, SOL_SOCKET, SO_TYPE, &type, &size) == 0 && type == SOCK_STREAM) {
+        int enabled = 1;
+        setsockopt(sock, SOL_SOCKET, SO_REUSEADDR, &enabled, sizeof(enabled));
+    }
+    int failure = EADDRINUSE;
+    for (unsigned candidate = requested ? requested : first;
+         candidate <= (requested ? requested : last); candidate++) {
+        *port = htons(candidate);
+        if (bind(sock, (const struct sockaddr *)&assigned, length) == 0) {
+            struct sockaddr_storage got; socklen_t len=sizeof(got); if(getsockname(sock,(struct sockaddr *)&got,&len)) abort(); unsigned actual=ntohs(((struct sockaddr_in *)&got)->sin_port); if(actual!=candidate) abort(); record(requested, actual, 0);
+            return 0;
+        }
+        failure = errno;
+        if (failure != EADDRINUSE) break;
+    }
+    record(requested, 0, failure);
+    errno = failure;
+    return -1;
+}
+
+__attribute__((used, section("__DATA,__interpose")))
+static const struct { const void *replacement; const void *original; } interpose = {
+    (const void *)range_bind, (const void *)bind
+};

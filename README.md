@@ -211,6 +211,9 @@ time without a list of tests left out by hand. Before its publication, the code 
 there: without the interface ten answers were the same bytes as those of 0.1.28 as installed, behind
 it the library was named `<toolchain>` also through `/tmp` against `/private/tmp` and through a
 second name of the toolchain, and the tests passed with none failed and none left out by hand.
+After its publication, 0.1.29 as installed from crates.io with `--locked` ran there as well: a
+page and its change in the same process, the second prepared library beside the first after a start
+with the interface, and the tests of the tag with none failed and none left out by hand.
 0.0.1 was tested on macOS on Apple Silicon.
 Windows is not supported yet.
 

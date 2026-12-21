@@ -85,6 +85,8 @@ Afterwards the installation was run the way a user runs it, outside the checkout
 
 Apart from cargo's own store of downloaded crates, nothing outside the directories of this check was changed on the machine.
 
+- Added after the publication: on a Mac with Apple M5 Max (macOS 27.3) the agent "Rusterpret Debugger" checked the published 0.1.29, installed from crates.io with `--locked`, whose package is the tag `04e5c9d` (`research/2026-12-21-0.1.29/mac-published/`). The first page and its change answered `41` and `42` in the same process. In an empty cache folder a start without the interface prepared `0.1.29-2-nightly-2026-11-14-aarch64-apple-darwin`, and a start with it the same name with `-placed` beside it; that start served its first page after 7.6 seconds, a single start. A page that panics inside `alloc` named the real path of the toolchain without the interface and `<toolchain>/…` with it. Without a list of tests by hand and with `RUSTERPRET_TEST_SKIP` alone: of the 418 tests of the tag 303 passed in full, 9 with a part left out, 78 were left out by their kinds, 28 were ignored, and none failed; all 807 listeners stayed inside the range given to that machine.
+
 ### Mistakes and what they taught in 0.1.29
 
 - **A text replaced by its look.** The first form of 0.1.29 put the real path back without the interface into every line of a diagnostic that began like a place of the library. A `compile_error!` with such a line in its message got the real path too. The rule: a text is changed only where its origin is known, never by what it looks like; where the origin is not known, change nothing and prepare what is needed instead.

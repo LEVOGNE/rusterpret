@@ -1,0 +1,128 @@
+293:        let listener = TcpListener::bind("127.0.0.1:0").expect("gate");
+1304:    if !Ground::runs("the test", &["duration"]) {
+2053:    if !Ground::runs("the test", &["isolation-probe"]) {
+3036:    if !Ground::runs("the test", &["isolation-probe"]) {
+3182:    if !Ground::runs(
+3212:    if !Ground::stands("the links", &[Ground::LINK]) {
+3691:    if !Ground::runs("the test", &["allocator-symbols"]) {
+3706:    if !Ground::runs("the test", &["process-control"]) {
+3999:    if !Ground::runs("the test", &["fifo", "isolation-probe"]) {
+4002:    if !Ground::stands("the test", &[Ground::LINK, Ground::HARD, Ground::PIPE]) {
+4571:    if !Ground::runs("the test", &["fs-race", "isolation-probe"]) {
+4574:    if !Ground::stands("the test", &[Ground::LINK, Ground::SWAP]) {
+4614:    if !Ground::runs("the test", &["fs-race", "isolation-probe"]) {
+4617:    if !Ground::stands("the test", &[Ground::LINK, Ground::SWAP]) {
+4782:    if !Ground::runs("the test", &["fs-race", "isolation-probe"]) {
+4785:    if !Ground::stands("the test", &[Ground::LINK, Ground::SWAP]) {
+4879:    if !Ground::runs("the test", &["fs-race", "isolation-probe"]) {
+4882:    if !Ground::stands("the test", &[Ground::SWAP]) {
+5225:    if !Ground::runs("the test", &["fs-race", "isolation-probe"]) {
+5228:    if !Ground::stands("the test", &[Ground::LINK, Ground::SWAP]) {
+5455:    if !Ground::runs("the test", &["fs-race", "isolation-probe"]) {
+5458:    if !Ground::stands("the test", &[Ground::LINK, Ground::SWAP]) {
+5537:    if !Ground::runs("the test", &["isolation-probe"]) {
+5540:    if !Ground::stands("the test", &[Ground::LINK, Ground::SWAP]) {
+5707:    if !Ground::runs("the test", &["isolation-probe"]) {
+6095:    if !Ground::runs(
+6260:    if !Ground::runs("the test", &["duration"]) {
+6573:    if !Ground::runs("the test", &["limit-time", "process-control"]) {
+6914:    if !Ground::runs("the test", &["isolation-probe"]) {
+7674:    if !Ground::runs("the test", &["isolation-probe"]) {
+8077:    if !Ground::runs("the test", &["isolation-probe"]) {
+8214:    if !Ground::runs("the test", &["isolation-probe"]) {
+8472:    if !Ground::runs("the test", &["isolation-probe"]) {
+9264:    if !Ground::runs("the test", &["process-control"]) {
+9649:    if !Ground::runs("the test", &["fs-links"]) {
+10601:    const NETWORK: &'static str = "use std::net::{TcpStream, ToSocketAddrs, UdpSocket};\n\npub fn run(way: i32) -> String {\n    let reached = match way {\n        0 => TcpStream::connect(\"127.0.0.1:9\").is_ok(),\n        1 => UdpSocket::bind(\"127.0.0.1:0\").is_ok(),\n        _ => \"localhost:80\".to_socket_addrs().is_ok(),\n    };\n    reached.to_string()\n}\n";
+10646:    if !Ground::runs("the test", &["guest-network"]) {
+10726:    if !Ground::runs("the test", &["isolation-probe"]) {
+10955:    if !Ground::runs("the test", &["process-control"]) {
+11554:    if !Ground::runs("the test", &["isolation-probe"]) {
+11644:    if !Ground::runs("the test", &["isolation-probe"]) {
+12804:    if !Ground::runs("the test", &["isolation-probe"]) {
+13401:    if !Ground::runs(
+13468:    if Ground::runs(
+13810:        let listener = TcpListener::bind("127.0.0.1:0").expect("a stand-in for a server");
+14127:    if !Ground::runs("the test", &["compiler-redirect"]) {
+14170:    if !Ground::runs("the test", &["compiler-redirect"]) {
+14249:    if !Ground::runs("the test", &["compiler-redirect"]) {
+14631:    if !Ground::runs("the test", &["isolation-probe"]) {
+14748:    if !Ground::runs(
+14823:    if !Ground::runs("the test", &["fs-permissions", "isolation-probe"]) {
+14909:    if !Ground::runs("the test", &["fs-race", "isolation-probe"]) {
+14912:    if !Ground::stands("the test", &[Ground::LINK, Ground::SWAP]) {
+14982:    if !Ground::runs("the test", &["fs-permissions"]) {
+15008:    if !Ground::runs("the test", &["isolation-probe"]) {
+15011:    if !Ground::stands("the test", &[Ground::LINK]) {
+15081:    if !Ground::runs("the test", &["fs-race", "isolation-probe"]) {
+15084:    if !Ground::stands("the test", &[Ground::LINK]) {
+16177:    if !Ground::runs("the test", &["isolation-probe"]) {
+16180:    if !Ground::stands("the test", &[Ground::LINK]) {
+16354:    if !Ground::runs("the test", &["fs-links", "isolation-probe"]) {
+16357:    if !Ground::stands("the test", &[Ground::LINK, Ground::HARD]) {
+16774:    if !Ground::runs("the test", &["fs-race", "isolation-probe"]) {
+16777:    if !Ground::stands("the test", &[Ground::LINK, Ground::HARD]) {
+17038:    if !Ground::runs("the test", &["isolation-probe"]) {
+17041:    if !Ground::stands("the test", &[Ground::LINK, Ground::HARD]) {
+17747:    if !Ground::runs("the test", &["fs-links", "isolation-probe"]) {
+17750:    if !Ground::stands("the test", &[Ground::LINK]) {
+18066:    if !Ground::runs("the test", &["isolation-probe"]) {
+18177:    if !Ground::runs("the test", &["isolation-probe"]) {
+18860:    if !Ground::stands("the test", &[Ground::PIPE, Ground::SWAP]) {
+18918:    if Ground::runs("the devices", &["device-files"]) {
+18927:    if Ground::stands("a named pipe", &[Ground::PIPE]) {
+19055:    if Ground::stands("a named pipe", &[Ground::PIPE]) {
+19124:    if !Ground::runs("the test", &["fifo", "limit-time", "process-control"]) {
+19127:    if !Ground::stands("the test", &[Ground::PIPE]) {
+19190:    if !Ground::stands("the test", &[Ground::PIPE]) {
+19383:    if !Ground::runs("the test", &["compiler-redirect", "fifo"]) {
+19386:    if !Ground::stands("the test", &[Ground::PIPE]) {
+19491:    if !Ground::runs("the test", &["fifo"]) {
+19494:    if !Ground::stands("the test", &[Ground::LINK, Ground::PIPE]) {
+19862:    if !Ground::stands("the test", &[Ground::LINK, Ground::PIPE]) {
+21189:    if !Ground::runs(
+21195:    if !Ground::stands("the test", &[Ground::PIPE, Ground::WATCH]) {
+21256:    if !Ground::stands("the test", &[Ground::PIPE, Ground::WATCH]) {
+21282:    if !Ground::runs("the test", &["fifo", "process-control"]) {
+21285:    if !Ground::stands("the test", &[Ground::PIPE, Ground::WATCH]) {
+21421:    if !Ground::runs("the test", &["fs-links"]) {
+21665:    if !Ground::runs("the test", &["compiler-redirect"]) {
+21956:        if !Ground::stands("the case of another target", &[Ground::ELSEWHERE]) {
+22047:    if !Ground::stands("the case of another target", &[Ground::ELSEWHERE]) {
+22291:    if !Ground::runs("the test", &["isolation-probe"]) {
+22402:    if !Ground::runs("the test", &["compiler-redirect"]) {
+22557:    if !Ground::runs("the test", &["compiler-redirect"]) {
+22706:    if !Ground::runs("the test", &["compiler-redirect"]) {
+23270:    if !Ground::runs("the test", &["compiler-redirect"]) {
+23550:    if !Ground::runs("the test", &["isolation-probe"]) {
+23991:    if !Ground::runs("the test", &["native-hooks", "platform-elf"]) {
+24544:    if !Ground::runs("the test", &["allocator-symbols"]) {
+24583:    if !Ground::runs("the test", &["allocator-symbols"]) {
+27226:    if !Ground::runs("the test", &["fifo"]) {
+27432:    if !Ground::runs("the test", &["isolation-probe"]) {
+27654:    if !Ground::runs("the test", &["fifo"]) {
+27868:    if !Ground::runs("the test", &["fifo", "fs-links"]) {
+27951:    if !Ground::runs("the test", &["limit-time"]) {
+28025:    if !Ground::runs("the test", &["fifo"]) {
+28116:    if !Ground::runs("the test", &["fifo", "isolation-probe"]) {
+28306:    if !Ground::runs("the test", &["fs-race", "isolation-probe"]) {
+28355:    if !Ground::runs("the test", &["case-folding"]) {
+28793:    if !Ground::runs("the test", &["limit-time"]) {
+28887:    if !Ground::runs("the test", &["limit-memory", "limit-time"]) {
+29580:    if !Ground::stands("the test", &[Ground::PIPE]) {
+29648:    if !Ground::stands("the test", &[Ground::PIPE]) {
+30159:    if Ground::stands("the cargo home behind a link", &[Ground::LINK]) {
+30196:    if !Ground::runs("the test", &["platform-proc", "process-control"]) {
+30608:        .split("Ground::runs(")
+30708:    if !Ground::runs("the test", &["process-control"]) {
+30776:    if !Ground::runs("the test", &["isolation-probe"]) {
+30929:    if !Ground::runs("the test", &["isolation-probe"]) {
+31020:    if !Ground::runs("the test", &["isolation-probe"]) {
+31060:    if !Ground::runs("the test", &["isolation-probe"]) {
+31173:    if !Ground::runs("the test", &["isolation-probe"]) {
+31212:    if !Ground::runs("the test", &["isolation-probe"]) {
+31366:    if !Ground::runs("the test", &["fs-links"]) {
+31405:    if !Ground::runs("the test", &["isolation-probe"]) {
+31970:    if !Ground::runs("the test", &["isolation-probe"]) {
+32323:    if !Ground::runs("the test", &["isolation-probe"]) {
+32504:    if !Ground::runs("the test", &["isolation-probe"]) {

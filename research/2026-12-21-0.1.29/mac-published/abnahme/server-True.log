@@ -1,0 +1,12 @@
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret 0.1.29 serving [Prueflauf]/pages
+http://127.0.0.1:29817/
+api http://127.0.0.1:29817/.rusterpret/api and mcp http://127.0.0.1:29817/.rusterpret/mcp, token [redigiert]
+prepared index.rs version 1 in 154 ms (ready, 1077 library functions kept, 0 translated, 1077 sent)
+GET / -> 200 OK X-Rusterpret-Steps=479 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+GET / -> 200 OK X-Rusterpret-Steps=479 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+prepared panic.rs version 1 in 7 ms (ready, 1077 library functions kept, 8 translated, 8 sent)
+
+thread 'main' (21767) panicked at <toolchain>/lib/rustlib/src/rust/library/alloc/src/raw_vec/mod.rs:29:5:
+capacity overflow
+GET /panic?x=0 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=panic X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh

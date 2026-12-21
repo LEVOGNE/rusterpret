@@ -1,0 +1,24 @@
+{
+  "api": false,
+  "pid": 21612,
+  "port": 29816,
+  "before": [],
+  "after": [
+    "0.1.29-2-nightly-2026-11-14-aarch64-apple-darwin"
+  ],
+  "listen": "COMMAND     PID    USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME\nrusterpre 21612 [Benutzer] 3u  IPv4 0xef4769b6d9d9fe6e      0t0  TCP 127.0.0.1:29816 (LISTEN)\n",
+  "ready": 0.01859845800208859,
+  "first_complete": 7.5959824999990815,
+  "first": [
+    200,
+    "41"
+  ],
+  "second": [
+    200,
+    "42"
+  ],
+  "error": 500,
+  "panic": "rusterpret: runtime error in `run`: panicked at [Toolchainpfad]/lib/rustlib/src/rust/library/alloc/src/raw_vec/mod.rs:29:5:\ncapacity overflow",
+  "real": true,
+  "placeholder": false
+}

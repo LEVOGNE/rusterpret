@@ -1,0 +1,26 @@
+{
+  "lauf": "f3e33428",
+  "commit": "04e5c9dedf5823abbe032b16d25121ed7082c6e3",
+  "inventar": 418,
+  "status": {
+    "bestanden": 303,
+    "ignoriert": 28,
+    "ganz ausgelassen": 78,
+    "teilweise ausgelassen": 9
+  },
+  "manuelle_ausschluesse": 0,
+  "skipzeilen": 90,
+  "listener_pruefkopie": 807,
+  "listener_original": 2,
+  "ports": [
+    29800,
+    29801,
+    29802,
+    29803,
+    29816,
+    29817,
+    29818,
+    29819
+  ],
+  "aktive_aufgezeichnete_prozesse": []
+}
