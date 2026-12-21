@@ -1,0 +1,6 @@
+cargo:rustc-link-arg=-Wl,-rpath,/srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib
+cargo:rustc-env=RUSTERPRET_TOOLCHAIN=/srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu
+cargo:rustc-env=RUSTERPRET_HOST=x86_64-unknown-linux-gnu
+cargo:rustc-check-cfg=cfg(fuzzing)
+cargo:rerun-if-changed=build.rs
+cargo:rerun-if-changed=rust-toolchain.toml

@@ -3332,8 +3332,28 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
   - Nothing of 0.1.24 was measured on a Mac. The candidate ran there once before the publication
     (changelog, "Verification of 0.1.24"); eight of the ten new tests of the places were left out
     by the rules of the machine of the check, because their pages read a place on purpose.
+- **Left open by 0.1.28:**
+  - **The analysis processes of four clients on four pages hold 19 to 21 percent more memory than
+    with 0.1.26,** over 100,000 preparations each in turn, and the plateau is higher, not only
+    reached earlier (`research/2026-12-21-0.1.28/long/hundred-thousand.txt`). In two or three of
+    the four processes of 0.1.27 glibc keeps a fourth arena of threads; no process of 0.1.26 has
+    one. A limit of two arenas for the analysis process removes the difference and was measured as
+    an arm (`research/2026-12-21-0.1.28/arena/`): ARENA-RESULT. The cause, two threads that allocate
+    at the same time since the answer leaves before the teardown, is a reading, not a proof; it is
+    the next point of the work on memory.
+  - **Without the interface a crate that takes in a named pipe** waits in cargo until
+    `--cargo-limit`, as natively, and is answered with 503. Behind the interface it gets 501.
+  - **A link that leads nowhere** is answered behind the interface with the diagnostic of the
+    compiler (500); no test asks for it, and the mutation that counts a link as a special file
+    stays green (review of 0.1.28).
+  - **On macOS not checked:** a module file that is a named pipe without the interface (F4 of the
+    review) and the test of modules that are pipes, sockets or devices as a whole; the socket in the
+    place of a module was checked there by hand, 501 in 3.8 ms with and without the interface.
+  - **The switches by kind on the Mac:** the run of `d3e909d` there needed none, with 313 of 411
+    tests passed in full and 68 left unchecked with a reason by its own selection; which of these
+    can run there and which need a probe of their ground or a switch is open.
 - **Left open by 0.1.27:**
-  - **The starting point of 0.1.28, the switches of the tests by kind on the Mac** (coordinator,
+  - **Closed in 0.1.28 by the switches by kind.** The starting point of 0.1.28, the switches of the tests by kind on the Mac (coordinator,
     2026-12-21; taken up after 0.1.27 is published). The debugger went through all 90 tests the
     Mac run of 0.1.27 left out, with name, reason and a proposal per test (team library
     `Rusterpret/0.1.28`, a TSV and a short report). From 36 to 90: 28 tests listed anew, 44
@@ -3381,16 +3401,16 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
     a Mac; their tests are ignored outside Linux.
   - Found by the independent review of 0.1.26, all of them so in 0.1.25 as well, the first
     three candidates for 0.1.28, the stabilisation (coordinator, 2026-12-20):
-    - **A named pipe stops the preparation.** `include_str!("fifo")` on a named pipe in the
+    - **Closed in 0.1.28.** **A named pipe stops the preparation.** `include_str!("fifo")` on a named pipe in the
       folder of a crate or in the served folder: 503 after the limit of 30 s, and the
       preparation never ends; pages without the pipe get the same 503 meanwhile. It takes a pipe
       the operator laid.
-    - **A crate compiled again is not the crate the page answers with.** After the
+    - **Closed in 0.1.28, and found to be wider: a changed body as well, since 0.1.15.** **A crate compiled again is not the crate the page answers with.** After the
       `description` of a crate changed and the manifest of the project was touched, the crate is
       compiled again, and the page answers with the old `CARGO_PKG_DESCRIPTION` until the server
       starts again, with and without the interface. A change of the source text of a crate of a
       directory source is noticed neither then nor at the next start, as with cargo.
-    - **A crate with `#![feature(…)]`** is reported as "a manifest asks for an unstable feature
+    - **Closed in 0.1.28.** **A crate with `#![feature(…)]`** is reported as "a manifest asks for an unstable feature
       of cargo"; it is the crate, not a manifest.
     - The message about a failed `cargo check` names the served folder by its real path, as
       `about` does.
