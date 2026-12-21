@@ -1,0 +1,90 @@
+The answer before the teardown of the compiler, for 0.1.27 (21 December 2026)
+
+Question (coordinator, 21 December 23:58): the phases of one preparation (../phases/notes.txt) end
+with 0.6 to 0.9 ms of teardown: the global context of the compiler, finish_diagnostics, the
+session and its thread. Does it stand before the answer, and can the answer leave before it
+without a change of any answer?
+
+It does: Frontend::prepare built the verdict after compiler_entrypoint returned, and the worker
+sent it after that. In the source of the pinned compiler (rustc_driver_impl/src/lib.rs 172 to 360,
+rustc_interface/src/interface.rs 450 to 540, rustc_session/src/session.rs 646, rustc_errors/src/
+lib.rs 706) after after_analysis returns Stop come: the drop of the global context, then
+finish_diagnostics (check_miri_unleashed_features, which needs -Zunleash, emit_stashed_diagnostics,
+print_error_count, and a report of future incompatibilities, which needs JSON), abort_if_errors,
+flush_delayed and the drop of the compiler and its thread.
+
+1. The laboratory arm (early.diff against dev-0.1.27 at 541e968). In after_analysis, after the
+   translation: when the page asked for no variable of the environment, the translation succeeded,
+   emit_stashed_diagnostics returned nothing and has_errors_or_delayed_bugs is empty, the worker
+   takes the notices and the sources, sends the verdict and goes on with the teardown. Otherwise it
+   answers as before. same27.py with 11 cases through the HTTP API against the program of 0.1.26
+   (a plain page, a warning, a type error, valid Rust beyond the version, a module with a warning,
+   a panic, a reused page, dead code and a deprecated call, a save of the module, a corrected page):
+   every answer the same but the number of the thread in the text of a panic, which differs between
+   any two processes. The output of the server was not the same: the text of a warning was printed
+   after the teardown, and came after the line of the request in some runs.
+
+2. In turn with turn27.py, 8 rounds of 300 saves each, twice (turn-1.txt, turn-2.txt): the median of
+   the request after a save 0.35 to 1.2 ms lower for 8 lines and 0.7 to 1.3 ms lower for 190 lines.
+   The p95 of 190 lines was higher than with 0.1.26 in 6 of 16 rounds (up to 14.9 ms against at most
+   12.7 ms).
+
+3. Why (marks.diff, sched27.py, arena27.py, freq27.py, freq-marks-*.txt, freq-raw-*.txt): the slow
+   requests are a second state of about +4.5 ms, often many in a row. Marks in the worker put the
+   whole difference into the analysis itself (13.2 to 14.5 ms against 9.1 to 9.5 ms from the job to
+   the end of the translation). The thread of the analysis runs that much longer on the processor
+   (schedstat: 13.1 against 8.3 ms), waits no longer for one (0.007 ms), has as many page faults (442
+   to 443), allocates in the same arenas of glibc and is spread over the same four core complexes of
+   the Ryzen 9 3950X. What differs is the clock of its core: 2.2 to 2.4 GHz at the start and at the end
+   of the analysis against 4.3 GHz (scaling_cur_freq, governor schedutil). The new thread of the
+   compiler lands on a core the governor has let down, and stays slow for its whole analysis. Why the
+   early answer makes that more frequent on this machine was not found; it is left open.
+
+4. Pooled in turn with a pause before every save (pause-*.txt, pause-raw-*.txt, pooled.txt), ms, the
+   program of 0.1.26 against the laboratory arm:
+
+   pause   page        requests  median            p95               p99
+   0 s     8 lines     1,800     6.562 -> 5.986    7.392 -> 6.932    9.352 -> 8.492
+   0 s     190 lines   1,800     10.982 -> 10.111  11.697 -> 11.104  15.284 -> 14.507
+   0.2 s   8 lines     600       9.280 -> 8.171    13.148 -> 11.321  13.611 -> 11.930
+   0.2 s   190 lines   600       13.503 -> 12.005  19.525 -> 17.154  20.041 -> 17.459
+   1 s     8 lines     240       9.145 -> 8.180    13.280 -> 11.157  13.837 -> 11.548
+   1 s     190 lines   240       13.607 -> 12.170  19.572 -> 17.249  20.024 -> 17.603
+
+   One request of the arm took 110 ms (190 lines, no pause, 1 of 1,800); the highest of 0.1.26 there
+   was 16.7 ms. With a pause both programs are slower, because the cores clock down while idle; the
+   gain is larger there, because the teardown ran at the lower clock as well.
+
+5. Taken, with the two conditions of the coordinator (21 December 00:55), in the code of fe70317:
+   (a) the output of the server keeps the text and the order of 0.1.26. The worker calls
+   print_error_count itself before it answers and prints the diagnostics with their closing count
+   before it sends the verdict; what the compiler writes after that in the teardown is not printed,
+   because by the source it can only be the closing count once more (counted one higher, since the
+   first one is a warning itself). Test: the_output_of_the_server_keeps_the_text_and_order_of_0_1_26_
+   when_the_analysis_answers_before_its_end, with standard output and standard error in one pipe, a
+   page with a warning and one without, two requests after each other, a save, two more; passes with
+   the published 0.1.26 and fails 3 of 3 times with the laboratory arm.
+   (b) a worker that ends after its answer leaves no error to the next request. The early verdict is
+   marked; the worker sends a closing verdict after the teardown; the server gives the worker back
+   at once, marked as closing, and the next one to take it reads that closing verdict first, which
+   waits as long as the job would have waited in the pipe. If the worker ended or retires, the server
+   ends it, writes "the analysis process ended after its last answer (<status>)" to its output and
+   takes or starts another one. Test: an_analysis_process_that_ends_after_its_answer_leaves_the_next_
+   request_to_a_new_one, with a stop of the gate after the answer (RUSTERPRET_GATE_ANSWERS) and the
+   words abort and panic; with the mark removed the next request gets 503 "the analysis process ended
+   while analysing index.rs (signal: 6 (SIGABRT))" and the test fails.
+
+6. The code of fe70317, built the same way, in turn against the program of 0.1.26, pooled, the
+   same plan as in 4 (candidate/), 21 December 01:00 to 01:29, load 0.06 to 2.25:
+
+   pause   page        requests  median            p95               p99
+   0 s     8 lines     1,800     6.579 -> 6.053    7.379 -> 7.071    9.314 -> 8.922
+   0 s     190 lines   1,800     11.024 -> 10.181  11.856 -> 10.971  15.321 -> 14.511
+   0.2 s   8 lines     600       8.820 -> 7.339    12.461 -> 9.980   13.404 -> 10.832
+   0.2 s   190 lines   600       12.858 -> 11.277  19.063 -> 12.692  19.711 -> 16.066
+   1 s     8 lines     240       8.791 -> 7.936    12.032 -> 10.344  13.037 -> 11.632
+   1 s     190 lines   240       13.068 -> 11.804  19.211 -> 13.274  19.677 -> 16.291
+
+   The highest request of 0.1.26 was 129.6 ms (8 lines, 0.2 s), of the candidate 17.9 ms. The p95
+   with a pause fell further with the candidate than with the laboratory arm (12.7 against 17.2 ms
+   for 190 lines at 0.2 s); why was not examined.

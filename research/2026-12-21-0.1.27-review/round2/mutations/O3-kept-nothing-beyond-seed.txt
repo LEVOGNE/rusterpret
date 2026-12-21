@@ -1,0 +1,4 @@
+test library_functions_are_translated_once_per_analysis_process ... FAILED
+test the_kept_library_functions_behind_the_interface_are_one_file_wherever_the_cargo_home_lies ... FAILED
+test two_analysis_processes_with_different_seeds_keep_them_apart ... FAILED
+test result: FAILED. 16 passed; 3 failed; 0 ignored; 0 measured; 381 filtered out; finished in 37.81s

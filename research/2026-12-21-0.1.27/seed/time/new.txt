@@ -1,0 +1,13 @@
+round	program	page	median ms	p95 ms	highest ms	load
+1	f1	new pages	19.364	29.581	32.381	0.05
+1	seed	new pages	14.258	17.278	19.949	0.05
+2	seed	new pages	14.271	17.095	23.952	0.05
+2	f1	new pages	18.307	21.864	24.710	0.05
+3	f1	new pages	18.914	21.479	23.728	0.13
+3	seed	new pages	13.817	16.688	21.688	0.13
+4	seed	new pages	15.264	17.416	21.559	0.13
+4	f1	new pages	18.375	26.180	28.725	0.13
+5	f1	new pages	18.147	21.524	26.053	0.13
+5	seed	new pages	15.128	17.157	17.621	0.13
+6	seed	new pages	14.217	17.648	19.544	0.13
+6	f1	new pages	17.815	21.751	25.117	0.20

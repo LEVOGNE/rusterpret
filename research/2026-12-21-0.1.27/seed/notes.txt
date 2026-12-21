@@ -1,0 +1,126 @@
+The seed held once per analysis process, for 0.1.27 (21 December 2026)
+
+Finding (server logs of the long run of 20 December 23:57, ../memory/growth.txt, load below 1, the
+program of 0.1.26): every page new to an analysis process got the about 973 library functions of
+the seed (Stock::seeded) sent again, and the server held them per page as an Arc<[Function]> of its
+own. A Function is deep (its code, lists and tables), so that was about 2.2 MiB per page. When a page
+grew by one library function, the server built all functions it held for that page anew, copied
+deeply. The shelf of a worker keeps 16 pages (Stock::PAGES); with 24 pages in turn every page was
+pushed out before it came back, and all 3,000 saves sent about 975 functions: median 18 ms per
+preparation with about 2.5 functions translated, against 6 ms and 0 sent with one page.
+
+Design (coordinator, 21 December 01:45, with conditions):
+- Seal { length, mark }: the number of functions of the seed and a hash over their names, frames,
+  parameters, results, variadic, alignment and the length of their code (Seal::of).
+- The worker keeps the seal of the seed in its Stock (Stock::seal; a rewind below it or the reset at
+  Stock::LIMIT drops it) and sends it with every Program (Program::seal).
+- The server keeps one seed per worker serial (Holdings::seeds, at most Workers::LIMIT), taken from
+  the first Program with from = 0 whose seal it computed again itself from the functions it got.
+  Program.shared is then that seed; what a page has beyond it stays at the front of
+  Program.functions, so Program::pick keeps its two parts and the path of a call does not change.
+- Job::base tells the worker which seed the server holds for it; a stock that starts with exactly
+  that seed sends only what goes beyond it, also after it was pushed out of the shelf.
+- Workers::received takes a Program only against the seed of that worker with the same seal, or
+  against the functions it holds for the page with the same base; anything else is Mixed: the server
+  forgets the seed and the page, writes "did not fit those the server holds" to its output and asks
+  the same worker once more with nothing held; a second Mixed ends the worker with a 503.
+- The settings of Rusterpret a process reads (RUSTERPRET_GATE*, RUSTERPRET_TARGET, the switches of
+  the shim) count only when not empty; the server sets them all for cargo, its own value or empty, and
+  the worker gets them only from the server (see the changelog: a project could hand them over [env]).
+
+Hooks for the tests, after the pattern of the gate (no effect unless set, set only from the
+environment of the server): RUSTERPRET_GATE_SEEDS asks the gate which seed a new worker takes:
+"other" (another seed, never from the cache file), "switch" (the other seed after the first job,
+honest), "turn" (the same, and the worker leaves out its own check of the seal), "forge" (the seal
+of the seed is wrong). RUSTERPRET_GATE_STOCK sets Stock::LIMIT.
+
+Tests: the_library_functions_of_the_seed_are_sent_once_per_analysis_process (the former
+kept_library_functions_are_sent_once_per_page_and_analysis_process, turned to the new contract),
+the_seed_is_sent_once_per_analysis_process_also_for_more_pages_than_it_keeps (20 pages, three rounds,
+without and with --api, equal to native Rust), two_analysis_processes_with_different_seeds_keep_them_apart,
+a_process_that_sends_against_a_seed_the_server_does_not_hold_for_it_is_asked_for_everything,
+a_process_that_changes_its_seed_sends_everything_and_is_never_asked_again,
+a_seed_whose_mark_does_not_fit_its_functions_is_never_taken,
+a_stock_that_starts_again_without_the_seed_answers_as_native_rust,
+a_project_cannot_hand_the_hooks_of_the_tests_to_the_analysis_process,
+a_project_cannot_hand_the_settings_of_rusterpret_to_its_processes (nine variables, without and with
+--api; red with 0.1.26: 503 after 30 s).
+
+Mutations (mutate-seed.py). M1 to M4 and M6 are red in at least one test. M5 was red before the
+rule for reserved names and is green since: with that rule no test reaches the second layer (the
+settings taken only from the server, the empty values for cargo, an empty value not counting; the
+reviewer's O5 and O6 are green as well). The layer stays as a precaution against a source of
+configuration the rule does not see, and is not covered by a test:
+  M1 the server does not compare the seal for from > 0      a_process_that_sends_against_a_seed...
+  M2 the seed is not bound to the worker                     two_analysis_processes_with_different_seeds...
+  M3 the server does not compute the seal again on store    a_seed_whose_mark_does_not_fit...
+  M4 the worker takes the base without its own check         a_process_that_changes_its_seed...
+  M5 the settings are taken from the project                 a_project_cannot_hand_the_hooks...
+  M6 a name reserved for Rusterpret under [env] is let pass  a_project_cannot_hand_the_settings...
+
+Measurement in turn against 6480c9c (the candidate before), both built with cargo install --path,
+21 December 02:13 to 02:27, load 0.05 to 2.3, nothing else heavy on the machine (time/):
+  pooled, median / p95 / p99 ms, 6480c9c -> seed
+  one page, no pause, 1,800 each      8 lines   6.140 / 7.295 / 9.367  ->  6.143 / 6.880 / 8.908
+                                      190 lines 10.324 / 11.238 / 14.860 -> 10.305 / 11.048 / 14.903
+  one page, 0.2 s pause, 600 each     8 lines   7.929 / 10.714 / 11.703 -> 7.794 / 9.753 / 11.461
+                                      190 lines 11.843 / 13.259 / 15.956 -> 11.714 / 13.775 / 16.788
+  the first request of a new page, 240 each    18.965 / 22.529 / 28.725 -> 15.102 / 17.416 / 19.949
+  24 pages in turn, 3 runs of 1,000, median of blocks of 250: 16.9 to 17.9 -> 13.3 to 15.3, p95 19.7
+  to 20.5 -> 16.1 to 17.4
+  the server with 24 pages: anonymous 60.4 to 110.0 MiB -> 9.8 to 13.0 MiB, resident 86 to 136 MiB ->
+  35 to 39 MiB
+One request of the seed with one page took 315 ms and one 34 ms (8 lines, no pause, 2 of 1,800);
+the highest of 6480c9c there was 10.7 ms. Not seen again in 6 runs of 600 more requests (the server
+log of each kept, out/): no value above 20 ms, no restart, no request asked again. Observed, not
+repeatable, cause not found.
+
+The analysis process with 24 pages, anonymous MiB, six runs per arm (time/many.txt, worker.txt):
+6480c9c 72.1, 70.9, 72.2, 80.4, 72.1, 72.8; seed 94.7, 81.9, 82.1, 80.9, 68.6, 68.8. The ranges
+overlap and the seed was lower in two of the last three runs: a spread between runs, not a seed held
+twice; the worker clones the seed for every page as before.
+
+Names reserved for Rusterpret under [env] (coordinator, 21 December 02:45): a configuration of cargo
+that holds for the project and sets a name beginning with RUSTERPRET_ under [env], with or without
+force = true, makes the way of a project answer 501 with the name and "a name reserved for
+Rusterpret", without and with --api, before cargo check runs (the preparation ends "(unsupported)"
+after about 11 ms). Rusterpret reads the configuration with cargo config get in the folder of the
+project, so it sees what cargo sees there: the folders above, the cargo home and the settings of cargo
+in the environment of the server; cargo has no form of [env] in the environment, and Rusterpret
+passes no --config to cargo. The empty values the server sets for cargo stay as a second layer; a
+configuration of a project no longer reaches them. Test: a_project_cannot_hand_the_settings_of_rusterpret_to_its_processes
+(nine names, with and without force, with and without --api, and a name that only begins like them
+and stays the project's). Red with 0.1.26 (503 after 30 s) and with the check left out (M6).
+
+full on dd65886 (before this rule): every area passed; random-deep seed 1797817356, 20,000 rounds,
+nothing found in budget; four fuzz targets 181 s each, nothing found in budget; cold-start passed.
+quick after the rule passed.
+
+After the review of 3da49fa (coordinator, 21 December 04:00):
+
+1. One test failed in every mutant build of the reviewer and passed in the unchanged build:
+   the_kept_library_functions_behind_the_interface_are_one_file_wherever_the_cargo_home_lies, at
+   "without the interface the places of the library are the real ones". Cause: the oracle of the
+   test, not the program. The test asks `rustc --print sysroot` for the path of the toolchain, and
+   rustup chooses the toolchain by the working folder when RUSTUP_TOOLCHAIN is not set. Under
+   `cargo test` it is set; the reviewer started the test programs of the mutants directly from a
+   folder outside the repository, where rustc is the stable toolchain. Shown with the unchanged
+   build: the same test program fails started from another folder and passes started from the
+   repository. The seed "that holds the path of the toolchain" was the one without the interface,
+   where the real places are meant; the seed behind the interface is checked by the same test and
+   holds `<toolchain>/` only. The test now asks rustc in the folder of the repository.
+2. The key of the file of the seed (Stock::file): `seed-` and a hash over all bytes of the running
+   program (Sources::mark of current_exe), behind the interface followed by a hash of the veil. Two
+   programs of the same version number never share a file. Probe (key.txt): 6480c9c, 6992aa6 and
+   the published 0.1.26, all "rusterpret 0.1.26", at one cache: three files, and the second start
+   of 6480c9c wrote none. Stock::load checks a mark over the content, which tells a damaged file,
+   not a foreign one; the name does that.
+3. cargo config get failing or slow (config/): Rusterpret starts the cargo of the pinned toolchain
+   by its absolute path, so a stand-in for cargo in the PATH of the server never runs: five
+   stand-ins (fails, answers nothing, answers `{}`, hangs) with a forced RUSTERPRET_GATE under [env]
+   answered as with the real cargo, 501 with the reserved name, without and with --api, no contact
+   with the gate. A configuration file that is no TOML: 500 "cargo config get ended with exit
+   status: 101", the dependencies not prepared, no contact with the gate. By the code
+   (Crates::table) a call that cannot be started, fails, answers what cannot be read or reaches
+   --cargo-limit returns an error before anything of the project is prepared. A cargo that hangs
+   in config get was not run, because the cargo of the toolchain cannot be replaced from outside.

@@ -1,0 +1,26 @@
+round	program	page	median ms	p95 ms	highest ms	load
+1	base	small	6.387	7.854	10.445	1.57
+1	base	large	11.093	14.811	18.009	1.57
+1	jemalloc	small	8.364	8.785	12.029	1.53
+1	jemalloc	large	12.550	13.465	21.308	1.53
+2	jemalloc	small	8.374	8.921	13.909	1.53
+2	jemalloc	large	12.550	13.999	19.580	1.48
+2	base	small	6.605	7.416	9.780	1.48
+2	base	large	11.113	12.244	18.098	1.45
+3	base	small	6.595	7.944	9.475	1.45
+3	base	large	11.061	12.003	18.241	1.41
+3	jemalloc	small	8.346	8.887	13.749	1.41
+3	jemalloc	large	12.531	13.297	19.674	1.46
+4	jemalloc	small	8.352	8.765	13.697	1.46
+4	jemalloc	large	12.522	13.723	160.533	1.50
+4	base	small	6.607	7.403	10.536	1.50
+4	base	large	11.033	11.689	16.619	1.46
+5	base	small	6.534	7.312	10.208	1.46
+5	base	large	11.029	11.951	15.975	1.58
+5	jemalloc	small	8.738	9.159	13.048	1.58
+5	jemalloc	large	12.933	13.608	21.067	1.58
+6	jemalloc	small	8.800	9.260	14.762	1.62
+6	jemalloc	large	12.908	13.789	20.787	1.62
+6	base	small	7.093	7.919	10.496	1.57
+6	base	large	11.515	12.482	16.918	1.57
+exit=0

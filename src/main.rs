@@ -1158,6 +1158,36 @@ struct Found {
 #[derive(Default)]
 struct Shared(Arc<[Function]>);
 
+#[derive(Clone, Copy, Default, PartialEq)]
+struct Seal {
+    length: u32,
+    mark: u64,
+}
+
+wire!(struct Seal { length, mark });
+
+impl Seal {
+    fn of(functions: &[Function]) -> Seal {
+        let mut hasher = DefaultHasher::new();
+        for function in functions {
+            hasher.write(function.name.as_bytes());
+            hasher.write_u8(0xff);
+            hasher.write_u32(function.frame);
+            for (offset, size) in function.parameters.iter().chain([&function.result]) {
+                hasher.write_u32(*offset);
+                hasher.write_u32(*size);
+            }
+            hasher.write_u8(u8::from(function.variadic));
+            hasher.write_u32(function.align);
+            hasher.write_usize(function.code.len());
+        }
+        Seal {
+            length: functions.len() as u32,
+            mark: hasher.finish(),
+        }
+    }
+}
+
 impl Wire for Shared {
     fn put(&self, _: &mut Packet) {}
 
@@ -1179,9 +1209,10 @@ struct Program {
     reasons: Vec<String>,
     kept: u32,
     added: u32,
+    seal: Seal,
 }
 
-wire!(struct Program { shared, functions, from, stocked, run, post, viewer, around, image, reasons, kept, added });
+wire!(struct Program { shared, functions, from, stocked, run, post, viewer, around, image, reasons, kept, added, seal });
 
 impl Program {
     const IDENTITY: usize = 0;
@@ -5903,14 +5934,16 @@ struct Stock {
     sent: u32,
     tracked: HashMap<String, bool>,
     veil: Vec<(String, String)>,
+    seal: Seal,
 }
 
-wire!(struct Stock { functions, indices, image, pool, statics, reasons, closed, runtime, checked, sent, tracked, veil });
+wire!(struct Stock { functions, indices, image, pool, statics, reasons, closed, runtime, checked, sent, tracked, veil, seal });
 
 impl Stock {
     const LIMIT: usize = 1024 * 1024;
     const PAGES: usize = 16;
     const SEED: &'static str = "pub fn run(x: i32) -> i32 {\n    x + 1\n}\n";
+    const OTHER: &'static str = "pub fn run(x: i32) -> String {\n    let mut kept = vec![x];\n    kept.push(x + 1);\n    format!(\"{kept:?}\")\n}\n";
     const NAME: &'static str = "seed.rs";
     const PREFIX: &'static str = "seed-";
     const KEPT: usize = 3;
@@ -5962,8 +5995,8 @@ impl Stock {
         Some(known.unwrap_or_else(|| String::from(Self::OUTSIDE)))
     }
 
-    fn seeded(library: &str, veil: Vec<(String, String)>) -> Stock {
-        let file = Self::file(library, &veil);
+    fn seeded(library: &str, veil: Vec<(String, String)>, other: bool) -> Stock {
+        let file = Self::file(library, &veil).filter(|_| !other);
         if let Some(stock) = file.as_deref().and_then(Self::load) {
             return stock;
         }
@@ -5974,7 +6007,10 @@ impl Stock {
         let verdict = Frontend::prepare(
             &Job {
                 path: String::from(Self::NAME),
-                source: String::from(Self::SEED),
+                source: String::from(match other {
+                    true => Self::OTHER,
+                    false => Self::SEED,
+                }),
                 root: String::new(),
                 within: String::new(),
                 held: 0,
@@ -5984,13 +6020,16 @@ impl Stock {
                 homes: Vec::new(),
                 locals: Vec::new(),
                 environment: Vec::new(),
+                base: Seal::default(),
             },
             library,
             &mut seed,
             &mut Workbench::default(),
             &mut Checked::default(),
+            false,
         );
         let veil = std::mem::take(&mut seed.veil);
+        seed.seal = Seal::of(&seed.functions);
         if let (Some(file), Outcome::Ready(_)) = (&file, &verdict.outcome) {
             seed.store(file);
         }
@@ -6056,6 +6095,9 @@ impl Stock {
     }
 
     fn rewind(&mut self, (functions, image, reasons): (usize, usize, usize)) {
+        if self.seal.length as usize > functions {
+            self.seal = Seal::default();
+        }
         self.functions.truncate(functions);
         self.image.truncate(image);
         self.reasons.truncate(reasons);
@@ -6437,7 +6479,7 @@ impl<'tcx> Lowering<'tcx> {
     }
 
     fn passes(tcx: TyCtxt<'tcx>, stock: &mut Stock) -> Result<Program, Vec<Finding>> {
-        if stock.image.len() > Stock::LIMIT {
+        if stock.image.len() > Gate::stock() {
             *stock = Stock {
                 veil: std::mem::take(&mut stock.veil),
                 ..Stock::default()
@@ -6664,6 +6706,10 @@ impl<'tcx> Lowering<'tcx> {
             reasons,
             kept: 0,
             added: 0,
+            seal: match self.stock.seal.length as usize <= stocked {
+                true => self.stock.seal,
+                false => Seal::default(),
+            },
         })
     }
 
@@ -10385,7 +10431,9 @@ impl Sources {
             let outside = seen
                 .iter()
                 .filter(|entry| !Path::new(&entry.path).starts_with(border));
-            outside.for_each(|entry| Gate::pass("outside", &entry.path));
+            outside.for_each(|entry| {
+                Gate::pass("outside", &entry.path);
+            });
         }
         seen.iter()
             .all(|entry| !entry.refused && Self::state(Path::new(&entry.path)) == entry.mark)
@@ -10676,6 +10724,7 @@ struct Local {
 
 wire!(struct Local { name, path, source, crate_name, arguments, uses, environment });
 
+#[derive(Clone)]
 struct Job {
     path: String,
     source: String,
@@ -10688,9 +10737,10 @@ struct Job {
     homes: Vec<String>,
     locals: Vec<Local>,
     environment: Vec<String>,
+    base: Seal,
 }
 
-wire!(struct Job { path, source, root, within, held, edition, options, shipped, homes, locals, environment });
+wire!(struct Job { path, source, root, within, held, edition, options, shipped, homes, locals, environment, base });
 
 impl Job {
     const EDITION: &'static str = "2024";
@@ -10701,9 +10751,10 @@ struct Verdict {
     retire: bool,
     sources: Vec<Seen>,
     notices: Notices,
+    early: bool,
 }
 
-wire!(struct Verdict { outcome, retire, sources, notices });
+wire!(struct Verdict { outcome, retire, sources, notices, early });
 
 impl<T: Wire> Wire for Option<T> {
     fn put(&self, packet: &mut Packet) {
@@ -10728,42 +10779,80 @@ impl Gate {
     const SETTING: &'static str = "RUSTERPRET_GATE";
     const READS: &'static str = "RUSTERPRET_GATE_READS";
     const STARTS: &'static str = "RUSTERPRET_GATE_STARTS";
+    const ANSWERS: &'static str = "RUSTERPRET_GATE_ANSWERS";
+    const SEEDS: &'static str = "RUSTERPRET_GATE_SEEDS";
+    const STOCK: &'static str = "RUSTERPRET_GATE_STOCK";
+    const TARGET: &'static str = "RUSTERPRET_TARGET";
+    const HOOKS: [&'static str; 8] = [
+        Self::TARGET,
+        Self::SETTING,
+        Self::READS,
+        Self::STARTS,
+        Self::FIXED,
+        Self::ANSWERS,
+        Self::SEEDS,
+        Self::STOCK,
+    ];
     const FIXED: &'static str = "RUSTERPRET_GATE_FIXED";
     const NAMED: &'static str = "fixed";
 
+    fn on(name: &str) -> Option<OsString> {
+        std::env::var_os(name).filter(|value| !value.is_empty())
+    }
+
     fn fixed() -> bool {
-        std::env::var_os(Self::SETTING).is_some() && std::env::var_os(Self::FIXED).is_some()
+        Self::on(Self::SETTING).is_some() && Self::on(Self::FIXED).is_some()
     }
 
     fn read(path: &Path) {
-        if std::env::var_os(Self::READS).is_some() {
+        if Self::on(Self::READS).is_some() {
             Self::pass("read", &path.display().to_string());
         }
     }
 
     fn start(path: &Path) {
-        if std::env::var_os(Self::STARTS).is_some() {
+        if Self::on(Self::STARTS).is_some() {
             Self::pass("start", &path.display().to_string());
         }
     }
 
-    fn pass(kind: &str, path: &str) {
-        let Ok(address) = std::env::var(Self::SETTING) else {
-            return;
+    fn answered(path: &str) {
+        if Self::on(Self::ANSWERS).is_some() {
+            Self::pass("answered", path);
+        }
+    }
+
+    fn pass(kind: &str, path: &str) -> String {
+        let Some(address) = Self::on(Self::SETTING).and_then(|address| address.into_string().ok())
+        else {
+            return String::new();
         };
         let Ok(mut stream) = TcpStream::connect(address) else {
-            return;
+            return String::new();
         };
         if writeln!(stream, "{kind} {path}").is_err() {
-            return;
+            return String::new();
         }
         let mut answer = String::new();
         let _ = BufReader::new(stream).read_line(&mut answer);
         match answer.trim() {
             "abort" => std::process::abort(),
             "panic" => panic!("the gate asked the analysis of {path} to panic"),
-            _ => {}
+            told => told.to_owned(),
         }
+    }
+
+    fn seeding() -> String {
+        match Self::on(Self::SEEDS) {
+            Some(_) => Self::pass("seed", "worker"),
+            None => String::new(),
+        }
+    }
+
+    fn stock() -> usize {
+        Self::on(Self::STOCK)
+            .and_then(|limit| limit.into_string().ok()?.parse().ok())
+            .unwrap_or(Stock::LIMIT)
     }
 }
 
@@ -10783,6 +10872,8 @@ struct Frontend {
     stock: Stock,
     environment: Vec<String>,
     asked: Option<String>,
+    early: Option<Vec<Seen>>,
+    answered: bool,
 }
 
 impl Frontend {
@@ -10800,13 +10891,18 @@ impl Frontend {
     fn work(library: &str, veiled: Option<(&str, &str)>) -> ExitCode {
         let mut shelf: HashMap<String, (u64, Stock)> = HashMap::new();
         let mut turn = 0u64;
-        let seed = match veiled {
+        let seeded = |other: bool| match veiled {
             Some((within, home)) => Stock {
                 veil: Stock::veil(within, home),
-                ..Stock::seeded(library, Stock::veil("", ""))
+                ..Stock::seeded(library, Stock::veil("", ""), other)
             },
-            None => Stock::seeded(library, Vec::new()),
+            None => Stock::seeded(library, Vec::new(), other),
         };
+        let told = Gate::seeding();
+        let mut seed = seeded(told == "other");
+        if told == "forge" {
+            seed.seal.mark ^= 1;
+        }
         let mut workbench = Workbench::new(library);
         let mut checked = Checked::default();
         loop {
@@ -10814,6 +10910,10 @@ impl Frontend {
                 return ExitCode::SUCCESS;
             };
             turn += 1;
+            let turned = told == "turn" && turn > 1;
+            if (told == "turn" || told == "switch") && turn == 2 {
+                seed = seeded(true);
+            }
             let mut stock = match shelf.remove(&job.path) {
                 Some((_, stock)) => stock,
                 None => Stock {
@@ -10824,7 +10924,21 @@ impl Frontend {
             if stock.sent != job.held {
                 stock.sent = 0;
             }
-            let verdict = Self::prepare(&job, library, &mut stock, &mut workbench, &mut checked);
+            if stock.sent == 0
+                && job.base.length > 0
+                && (turned || job.base == stock.seal)
+                && job.base.length as usize <= stock.functions.len()
+            {
+                stock.sent = job.base.length;
+            }
+            let verdict = Self::prepare(
+                &job,
+                library,
+                &mut stock,
+                &mut workbench,
+                &mut checked,
+                true,
+            );
             shelf.insert(job.path.clone(), (turn, stock));
             let oldest = shelf
                 .iter()
@@ -10863,6 +10977,7 @@ impl Frontend {
         stock: &mut Stock,
         workbench: &mut Workbench,
         checked: &mut Checked,
+        early: bool,
     ) -> Verdict {
         let path = job.path.as_str();
         let noted: Arc<Mutex<Notices>> = Arc::default();
@@ -10881,6 +10996,7 @@ impl Frontend {
                 retire: false,
                 sources: Vec::new(),
                 notices: Notices::default(),
+                early: false,
             };
         }
         for local in &job.locals {
@@ -10904,6 +11020,7 @@ impl Frontend {
                         retire: unbuilt.retire,
                         sources: crafted,
                         notices,
+                        early: false,
                     };
                 }
             }
@@ -10935,6 +11052,8 @@ impl Frontend {
             checked: std::mem::take(checked),
             environment: job.environment.clone(),
             asked: None,
+            early: early.then(|| crafted.clone()),
+            answered: false,
         };
         let target = Library::target();
         let edition = format!("--edition={}", job.edition);
@@ -10970,17 +11089,19 @@ impl Frontend {
                 .unwrap_or_else(PoisonError::into_inner),
         );
         notices.placed(&job.root, !job.within.is_empty());
-        let refused = frontend.sources.refused();
-        if !refused.is_empty() {
-            let _ = write!(
-                report,
-                "\nrusterpret: while the interface for programs is on, the compiler sees only files that interface can read. It was not shown: {}\n",
-                refused.join(", ")
-            );
-        }
+        report.push_str(&Self::refusal(&frontend.sources));
         let retire = compiled.is_err();
         *stock = std::mem::take(&mut frontend.stock);
         *checked = std::mem::take(&mut frontend.checked);
+        if frontend.answered {
+            return Verdict {
+                outcome: Outcome::Rejected(Trouble::Compiler, report),
+                retire,
+                sources: Vec::new(),
+                notices: Notices::default(),
+                early: false,
+            };
+        }
         if frontend.asked.is_some() {
             notices = Notices::default();
         }
@@ -11021,7 +11142,59 @@ impl Frontend {
             retire,
             sources,
             notices,
+            early: false,
         }
+    }
+
+    fn refusal(sources: &Sources) -> String {
+        let refused = sources.refused();
+        if refused.is_empty() {
+            return String::new();
+        }
+        format!(
+            "\nrusterpret: while the interface for programs is on, the compiler sees only files that interface can read. It was not shown: {}\n",
+            refused.join(", ")
+        )
+    }
+
+    fn answer(&mut self, tcx: TyCtxt<'_>) {
+        if !matches!(self.lowered, Some(Ok(_))) {
+            return;
+        }
+        let Some(crafted) = self.early.take() else {
+            return;
+        };
+        let dcx = tcx.dcx();
+        if dcx.emit_stashed_diagnostics().is_some() || dcx.has_errors_or_delayed_bugs().is_some() {
+            return;
+        }
+        let Some(Ok(program)) = self.lowered.take() else {
+            return;
+        };
+        dcx.print_error_count();
+        let report = format!(
+            "{}{}",
+            self.diagnostics.take(),
+            Self::refusal(&self.sources)
+        );
+        if !report.is_empty() {
+            eprint!("{report}");
+        }
+        let mut notices =
+            std::mem::take(&mut *self.noted.lock().unwrap_or_else(PoisonError::into_inner));
+        notices.placed(&self.root, !self.within.is_empty());
+        let mut sources = self.sources.take();
+        sources.extend(crafted);
+        let verdict = Verdict {
+            outcome: Outcome::Ready(Box::new(program)),
+            retire: false,
+            sources,
+            notices,
+            early: true,
+        };
+        let _ = Packet::of(&verdict).send(io::stdout().lock());
+        self.answered = true;
+        Gate::answered(&self.path);
     }
 
     fn unsupported(path: &str, findings: &[Finding]) -> String {
@@ -11076,6 +11249,7 @@ impl Callbacks for Frontend {
             return Compilation::Stop;
         }
         self.lowered = Some(Lowering::program(tcx, &mut self.stock, &mut self.checked));
+        self.answer(tcx);
         Compilation::Stop
     }
 }
@@ -11927,16 +12101,16 @@ impl Shim {
     ];
 
     fn active() -> Option<Shim> {
-        let folder = PathBuf::from(std::env::var_os(Self::SETTING)?);
-        let library = std::env::var_os(Self::LIBRARY)?;
+        let folder = PathBuf::from(Gate::on(Self::SETTING)?);
+        let library = Gate::on(Self::LIBRARY)?;
         Some(Shim {
             folder,
-            copy: PathBuf::from(std::env::var_os(Self::COPY)?),
-            owned: std::env::var_os(Self::OWNED)
+            copy: PathBuf::from(Gate::on(Self::COPY)?),
+            owned: Gate::on(Self::OWNED)
                 .map(|owned| std::env::split_paths(&owned).collect())
                 .unwrap_or_default(),
             library,
-            bare: std::env::var_os(Self::BARE).is_some(),
+            bare: Gate::on(Self::BARE).is_some(),
         })
     }
 
@@ -12291,10 +12465,12 @@ struct Worker {
     serial: u64,
     bench: PathBuf,
     given: Vec<String>,
+    closing: bool,
 }
 
 impl Worker {
     const FLAG: &'static str = "--worker";
+    const TEARDOWN: Duration = Duration::from_secs(1);
 
     fn start(
         library: &Path,
@@ -12310,13 +12486,14 @@ impl Worker {
         let mut command = Command::new(std::env::current_exe()?);
         if bare {
             command.env_clear();
-            for kept in ["RUSTERPRET_TARGET", Gate::SETTING, Gate::READS, Gate::FIXED] {
-                if let Some(value) = std::env::var_os(kept) {
-                    command.env(kept, value);
-                }
-            }
         }
         command.envs(Environment::handed(given));
+        for hook in Gate::HOOKS {
+            match std::env::var_os(hook) {
+                Some(value) => command.env(hook, value),
+                None => command.env_remove(hook),
+            };
+        }
         command.env("RUSTC_ICE", "0").arg(Self::FLAG).arg(library);
         if bare {
             command.arg(within).arg(home);
@@ -12334,6 +12511,7 @@ impl Worker {
                 serial,
                 bench,
                 given: given.to_vec(),
+                closing: false,
             }),
             _ => Err(io::Error::other("the analysis process has no pipes")),
         }
@@ -12344,12 +12522,21 @@ impl Worker {
     }
 
     fn analyse(&mut self, job: &Job, patience: Duration) -> io::Result<Verdict> {
+        self.exchange(Some(job), patience)
+    }
+
+    fn settle(&mut self, patience: Duration) -> io::Result<Verdict> {
+        self.closing = false;
+        self.exchange(None, patience)
+    }
+
+    fn exchange(&mut self, job: Option<&Job>, patience: Duration) -> io::Result<Verdict> {
         let (child, input, output) = (&mut self.child, &mut self.input, &mut self.output);
         thread::scope(|scope| {
             let (done, finished) = mpsc::channel();
             let exchange = thread::Builder::new().spawn_scoped(scope, move || {
-                let answer = Packet::of(job)
-                    .send(input)
+                let answer = job
+                    .map_or(Ok(()), |job| Packet::of(job).send(input))
                     .and_then(|()| Packet::read(output));
                 let _ = done.send(());
                 answer
@@ -12397,13 +12584,18 @@ struct Pool {
 struct Holdings {
     turn: u64,
     pages: HashMap<String, Holding>,
+    seeds: HashMap<u64, (Seal, Arc<[Function]>)>,
 }
 
+#[derive(Clone, Default)]
 struct Holding {
     worker: u64,
     used: u64,
+    base: Seal,
     functions: Arc<[Function]>,
 }
+
+struct Mixed;
 
 impl Holdings {
     const MOST: usize = Stock::PAGES * Workers::LIMIT;
@@ -12412,7 +12604,7 @@ impl Holdings {
         self.pages.get(path).map(|holding| holding.worker)
     }
 
-    fn of(&mut self, path: &str, worker: u64) -> Arc<[Function]> {
+    fn of(&mut self, path: &str, worker: u64) -> Holding {
         self.turn += 1;
         let turn = self.turn;
         match self
@@ -12422,17 +12614,29 @@ impl Holdings {
         {
             Some(holding) => {
                 holding.used = turn;
-                Arc::clone(&holding.functions)
+                holding.clone()
             }
-            None => Arc::default(),
+            None => Holding::default(),
         }
     }
 
-    fn keep(&mut self, path: &str, worker: u64, functions: Arc<[Function]>) {
+    fn seed(&self, worker: u64) -> Option<(Seal, Arc<[Function]>)> {
+        self.seeds.get(&worker).cloned()
+    }
+
+    fn forget(&mut self, worker: u64, path: &str) {
+        self.seeds.remove(&worker);
+        if self.keeper(path) == Some(worker) {
+            self.pages.remove(path);
+        }
+    }
+
+    fn keep(&mut self, path: &str, worker: u64, base: Seal, functions: Arc<[Function]>) {
         self.turn += 1;
         let holding = Holding {
             worker,
             used: self.turn,
+            base,
             functions,
         };
         self.pages.insert(path.to_owned(), holding);
@@ -12487,9 +12691,14 @@ impl Workers {
                 pool.idle.swap(position, last);
             }
             while let Some(mut worker) = pool.idle.pop() {
-                if worker.alive() && worker.given == given {
+                if (worker.closing || worker.alive()) && worker.given == given {
                     return Ok(Some(worker));
                 }
+                self.holdings
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .seeds
+                    .remove(&worker.serial);
                 worker.end();
                 pool.alive -= 1;
             }
@@ -12532,6 +12741,45 @@ impl Workers {
         self.freed.notify_one();
     }
 
+    fn ready(
+        &self,
+        deadline: Instant,
+        keeper: Option<u64>,
+        given: &[String],
+    ) -> Result<Worker, Option<io::Error>> {
+        loop {
+            let mut worker = match self.take(deadline, keeper, given) {
+                Ok(Some(worker)) => worker,
+                Ok(None) => return Err(None),
+                Err(error) => return Err(Some(error)),
+            };
+            if !worker.closing {
+                return Ok(worker);
+            }
+            let left = deadline.saturating_duration_since(Instant::now());
+            let settled = worker.settle(left.min(Worker::TEARDOWN));
+            if matches!(&settled, Ok(closing) if !closing.retire) {
+                return Ok(worker);
+            }
+            self.holdings
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .seeds
+                .remove(&worker.serial);
+            let end = worker.end();
+            self.lose();
+            match settled {
+                Err(error) if error.kind() == io::ErrorKind::TimedOut => eprintln!(
+                    "rusterpret: the analysis process did not finish the teardown after its last answer within {} ms and was stopped ({end}). A new analysis process serves the next request.",
+                    Worker::TEARDOWN.as_millis()
+                ),
+                _ => eprintln!(
+                    "rusterpret: the analysis process ended after its last answer ({end}). A new analysis process serves the next request."
+                ),
+            }
+        }
+    }
+
     fn analyse(&self, job: Job) -> (Outcome, Vec<Seen>, Notices) {
         let failed = |report: String| {
             (
@@ -12554,44 +12802,107 @@ impl Workers {
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .keeper(&job.path);
-        let mut worker = match self.take(deadline, keeper, &job.environment) {
-            Ok(Some(worker)) => worker,
-            Ok(None) => return unserved(&job.path),
-            Err(error) => {
-                return failed(format!(
-                    "rusterpret: the analysis process cannot be started: {error}"
-                ));
-            }
+        let unready = |error: Option<io::Error>| match error {
+            None => unserved(&job.path),
+            Some(error) => failed(format!(
+                "rusterpret: the analysis process cannot be started: {error}"
+            )),
         };
-        let held = self
-            .holdings
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .of(&job.path, worker.serial);
-        let job = Job {
-            held: held.len() as u32,
-            ..job
+        let mut worker = match self.ready(deadline, keeper, &job.environment) {
+            Ok(worker) => worker,
+            Err(error) => return unready(error),
         };
-        let serial = worker.serial;
+        let mut serial = worker.serial;
         let begun = Instant::now();
-        let left = deadline.saturating_duration_since(begun);
-        if left.is_zero() {
-            self.give(worker);
-            return unserved(&job.path);
-        }
-        match worker.analyse(&job, left) {
-            Ok(verdict) if verdict.retire => {
+        let mut whole = false;
+        let answer = loop {
+            let (held, seed) = {
+                let mut holdings = self.holdings.lock().unwrap_or_else(PoisonError::into_inner);
+                match whole {
+                    true => (Holding::default(), None),
+                    false => (holdings.of(&job.path, serial), holdings.seed(serial)),
+                }
+            };
+            let job = Job {
+                held: held.base.length + held.functions.len() as u32,
+                base: seed.as_ref().map(|(seal, _)| *seal).unwrap_or_default(),
+                ..job.clone()
+            };
+            let left = deadline.saturating_duration_since(Instant::now());
+            if left.is_zero() {
+                self.give(worker);
+                return unserved(&job.path);
+            }
+            let verdict = match worker.analyse(&job, left) {
+                Ok(verdict) => verdict,
+                Err(error) => break Err(error),
+            };
+            let outcome = match self.received(&job.path, serial, held, seed, verdict.outcome) {
+                Err(Mixed) if !whole && !verdict.retire => {
+                    self.holdings
+                        .lock()
+                        .unwrap_or_else(PoisonError::into_inner)
+                        .forget(serial, &job.path);
+                    eprintln!(
+                        "rusterpret: the library functions the analysis process sent for {} did not fit those the server holds; it is asked once more for all of them.",
+                        job.path
+                    );
+                    whole = true;
+                    if verdict.early {
+                        worker.closing = true;
+                        self.give(worker);
+                        worker = match self.ready(deadline, Some(serial), &job.environment) {
+                            Ok(worker) => worker,
+                            Err(error) => return unready(error),
+                        };
+                        serial = worker.serial;
+                    }
+                    continue;
+                }
+                Err(Mixed) => {
+                    self.holdings
+                        .lock()
+                        .unwrap_or_else(PoisonError::into_inner)
+                        .forget(serial, &job.path);
+                    worker.end();
+                    self.lose();
+                    return failed(format!(
+                        "rusterpret: internal interpreter error: the library functions the analysis process sent for {} did not fit those the server holds, also when it was asked for all of them. A new analysis process serves the next request.",
+                        job.path
+                    ));
+                }
+                Ok(outcome) => outcome,
+            };
+            break Ok((
+                verdict.retire,
+                verdict.early,
+                outcome,
+                verdict.sources,
+                verdict.notices,
+            ));
+        };
+        match answer {
+            Ok((true, _, outcome, sources, notices)) => {
+                self.holdings
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .seeds
+                    .remove(&serial);
                 worker.end();
                 self.lose();
-                let outcome = self.received(&job.path, serial, held, verdict.outcome);
-                (outcome, verdict.sources, verdict.notices)
+                (outcome, sources, notices)
             }
-            Ok(verdict) => {
+            Ok((false, early, outcome, sources, notices)) => {
+                worker.closing = early;
                 self.give(worker);
-                let outcome = self.received(&job.path, serial, held, verdict.outcome);
-                (outcome, verdict.sources, verdict.notices)
+                (outcome, sources, notices)
             }
             Err(error) => {
+                self.holdings
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .seeds
+                    .remove(&serial);
                 let end = worker.end();
                 self.lose();
                 failed(if error.kind() == io::ErrorKind::TimedOut {
@@ -12616,48 +12927,97 @@ impl Workers {
         &self,
         path: &str,
         worker: u64,
-        held: Arc<[Function]>,
+        held: Holding,
+        seed: Option<(Seal, Arc<[Function]>)>,
         outcome: Outcome,
-    ) -> Outcome {
+    ) -> Result<Outcome, Mixed> {
         let Outcome::Ready(mut program) = outcome else {
-            return outcome;
+            return Ok(outcome);
         };
-        let (from, stocked) = (program.from as usize, program.stocked as usize);
-        let fitting = (from == 0 || from == held.len())
-            && (stocked >= from && stocked > 0 || stocked == 0 && from == 0)
-            && stocked.saturating_sub(from) <= program.functions.len();
-        if !fitting {
-            return Outcome::Rejected(
-                Trouble::Compiler,
-                format!(
-                    "rusterpret: internal interpreter error: the analysis process sent library functions after the first {from} of {stocked}, and the server holds {} of them. A new analysis process serves the next request.",
-                    held.len()
-                ),
-            );
+        let (from, stocked, claim) = (
+            program.from as usize,
+            program.stocked as usize,
+            program.seal,
+        );
+        let reach = stocked.saturating_sub(from);
+        if stocked < from || reach > program.functions.len() {
+            return Err(Mixed);
         }
-        let keep = |functions: Arc<[Function]>| {
-            self.holdings
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner)
-                .keep(path, worker, functions);
-        };
-        let shared = match (from, stocked) {
-            (0, 0) => Arc::default(),
-            (0, _) => {
+        let mut holdings = self.holdings.lock().unwrap_or_else(PoisonError::into_inner);
+        let total = held.base.length as usize + held.functions.len();
+        let (shared, base, more) = match from {
+            0 if stocked == 0 => (Arc::default(), Seal::default(), Arc::default()),
+            0 if claim.length == 0 => {
                 let own = program.functions.split_off(stocked);
-                let kept: Arc<[Function]> = std::mem::replace(&mut program.functions, own).into();
-                keep(Arc::clone(&kept));
-                kept
+                let kept: Arc<[Function]> =
+                    Arc::from(std::mem::replace(&mut program.functions, own));
+                (Arc::clone(&kept), Seal::default(), kept)
             }
-            _ if stocked > from => {
-                let added = &program.functions[..stocked - from];
-                keep(held.iter().chain(added).cloned().collect());
-                held
+            0 => {
+                let length = claim.length as usize;
+                if length > stocked || Seal::of(&program.functions[..length]) != claim {
+                    return Err(Mixed);
+                }
+                let own = program.functions.split_off(length);
+                let sent = std::mem::replace(&mut program.functions, own);
+                let shared = match holdings.seeds.get(&worker) {
+                    Some((seal, functions)) if *seal == claim => Arc::clone(functions),
+                    _ => {
+                        let functions: Arc<[Function]> = Arc::from(sent);
+                        holdings
+                            .seeds
+                            .insert(worker, (claim, Arc::clone(&functions)));
+                        while holdings.seeds.len() > Workers::LIMIT {
+                            let oldest = holdings
+                                .seeds
+                                .keys()
+                                .copied()
+                                .filter(|other| *other != worker)
+                                .min();
+                            match oldest {
+                                Some(oldest) => holdings.seeds.remove(&oldest),
+                                None => break,
+                            };
+                        }
+                        functions
+                    }
+                };
+                let more = Arc::from(&program.functions[..stocked - length]);
+                (shared, claim, more)
             }
-            _ => held,
+            _ if from == total && held.base == claim && held.base.length == 0 => {
+                let added = &program.functions[..reach];
+                let kept: Arc<[Function]> = held.functions.iter().chain(added).cloned().collect();
+                holdings.keep(path, worker, Seal::default(), kept);
+                drop(holdings);
+                program.shared = Shared(held.functions);
+                return Ok(Outcome::Ready(program));
+            }
+            _ => {
+                let Some((seal, functions)) =
+                    seed.filter(|(seal, _)| *seal == claim && claim.length > 0)
+                else {
+                    return Err(Mixed);
+                };
+                let prefix: &[Function] = match from == total && held.base == claim {
+                    true => &held.functions,
+                    false if from == seal.length as usize => &[],
+                    false => return Err(Mixed),
+                };
+                let mut more = prefix.to_vec();
+                more.extend_from_slice(&program.functions[..reach]);
+                let mut whole = prefix.to_vec();
+                whole.append(&mut program.functions);
+                program.functions = whole;
+                (functions, seal, Arc::from(more))
+            }
         };
+        if stocked > 0 {
+            holdings.keep(path, worker, base, more);
+        }
+        drop(holdings);
         program.shared = Shared(shared);
-        Outcome::Ready(program)
+        Ok(Outcome::Ready(program))
     }
 }
 
@@ -12897,6 +13257,7 @@ impl Workshop {
             },
             locals: built.locals.clone(),
             environment: built.environment.clone(),
+            base: Seal::default(),
         }
     }
 
@@ -14074,6 +14435,7 @@ impl Crates {
     ];
     const ENVIRONMENT: &'static str =
         "a configuration of cargo sets `[env]`, which a project behind the interface does not get";
+    const RESERVED: &'static str = "RUSTERPRET_";
     const ACCEPTED: [&'static str; 8] = [
         "--cfg",
         "--check-cfg",
@@ -14942,7 +15304,13 @@ impl Crates {
             .env_remove(Self::UNWRAPPED)
             .env(Shim::SETTING, &calls)
             .env(Shim::COPY, self.copy(&fs::canonicalize(place)?, serial))
-            .env(Shim::LIBRARY, &self.library);
+            .env(Shim::LIBRARY, &self.library)
+            .env(Shim::BARE, "")
+            .env(Shim::HOMES, "")
+            .env(Shim::OWNED, "");
+        for hook in Gate::HOOKS {
+            command.env(hook, std::env::var_os(hook).unwrap_or_default());
+        }
         if !*self
             .unwrapped
             .lock()
@@ -15102,6 +15470,13 @@ impl Crates {
         let set = settings.get("env").and_then(Json::members);
         if self.bare && set.is_some_and(|names| !names.is_empty()) {
             findings.push(String::from(Self::ENVIRONMENT));
+        }
+        for (name, _) in set.into_iter().flatten() {
+            if name.starts_with(Self::RESERVED) {
+                findings.push(format!(
+                    "a configuration of cargo sets `{name}` under `[env]`, a name reserved for Rusterpret"
+                ));
+            }
         }
         let mut names: Vec<(String, String)> = std::env::vars_os()
             .filter_map(|(name, value)| Some((name.into_string().ok()?, value)))
@@ -22072,7 +22447,7 @@ impl Library {
     const RECIPE: &'static str = "2";
 
     fn target() -> String {
-        std::env::var("RUSTERPRET_TARGET")
+        std::env::var(Gate::TARGET)
             .ok()
             .filter(|target| !target.is_empty())
             .unwrap_or_else(|| String::from(Self::HOST))

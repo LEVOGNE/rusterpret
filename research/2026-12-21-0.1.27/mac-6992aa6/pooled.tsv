@@ -1,0 +1,15 @@
+file	program	page	requests	median ms	p95 ms	p99 ms	highest ms
+raw-0.2.txt	base	large	600	19.334	21.223	23.644	26.327
+raw-0.2.txt	base	small	600	13.446	15.330	16.593	18.358
+raw-0.2.txt	cand	large	600	18.527	20.260	21.384	23.756
+raw-0.2.txt	cand	small	600	12.835	14.610	15.269	15.753
+raw-0.txt	base	large	1800	4.930	5.232	6.142	10.494
+raw-0.txt	base	small	1800	2.435	3.043	3.430	7.608
+raw-0.txt	cand	large	1800	4.799	5.589	6.632	10.030
+raw-0.txt	cand	small	1800	2.322	2.496	2.753	6.848
+raw-1.txt	base	large	240	20.329	21.880	22.540	23.507
+raw-1.txt	base	small	240	14.582	15.803	16.280	16.610
+raw-1.txt	cand	large	240	19.420	20.812	21.491	22.678
+raw-1.txt	cand	small	240	13.912	15.232	16.265	18.023
+raw-new.txt	base	new	240	8.055	9.437	9.887	10.959
+raw-new.txt	cand	new	240	6.676	7.903	8.060	8.221

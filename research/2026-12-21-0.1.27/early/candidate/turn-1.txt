@@ -1,0 +1,9 @@
+round	program	page	median ms	p95 ms	highest ms	load
+1	base	small	8.746	12.358	16.468	0.73
+1	base	large	13.283	19.312	19.918	0.12
+1	cand	small	7.981	10.063	11.895	0.16
+1	cand	large	11.819	13.074	17.892	0.05
+2	cand	small	7.896	10.646	11.686	0.06
+2	cand	large	11.756	14.159	16.292	0.05
+2	base	small	8.856	10.069	17.776	0.09
+2	base	large	12.732	18.932	20.562	0.61

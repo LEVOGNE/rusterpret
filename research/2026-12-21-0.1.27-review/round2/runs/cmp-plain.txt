@@ -1,0 +1,118 @@
+GET /plain: same; {"status": 200, "headers": {"X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "fresh"}, "body": "6"}
+GET /plain: same; {"status": 200, "headers": {"X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "reused"}, "body": "6"}
+GET /warned: same; {"status": 200, "headers": {"X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "fresh"}, "body": "6"}
+GET /warned: same; {"status": 200, "headers": {"X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "reused"}, "body": "6"}
+GET /coded: same; {"status": 200, "headers": {"X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "fresh"}, "body": "4"}
+GET /expected: same; {"status": 200, "headers": {"X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "fresh"}, "body": "4"}
+GET /denied: same; {"status": 500, "headers": {"X-Rusterpret-Error": "diagnostic", "X-Rusterpret-Error-Kind": "diagnostic", "X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "
+GET /environment: same; {"status": 200, "headers": {"X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "fresh"}, "body": "3"}
+GET /waiting: same; {"status": 500, "headers": {"X-Rusterpret-Error": "diagnostic", "X-Rusterpret-Error-Kind": "diagnostic", "X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "
+GET /panics: same; {"status": 500, "headers": {"X-Rusterpret-Error": "runtime", "X-Rusterpret-Error-Kind": "index", "X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "fresh"},
+GET /wrong: same; {"status": 500, "headers": {"X-Rusterpret-Error": "diagnostic", "X-Rusterpret-Error-Kind": "diagnostic", "X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "
+GET /user: same; {"status": 200, "headers": {"X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "fresh"}, "body": "103"}
+GET /other: same; {"status": 200, "headers": {"X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "fresh"}, "body": "103"}
+GET /many: same; {"status": 200, "headers": {"X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "fresh"}, "body": "3"}
+GET /mixed: same; {"status": 200, "headers": {"X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "fresh"}, "body": "8"}
+GET /plain: same; {"status": 200, "headers": {"X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "reused"}, "body": "6"}
+GET /waiting after later.rs appears: same; {"status": 200, "headers": {"X-Rusterpret-Version": "2", "X-Rusterpret-Prepared": "fresh"}, "body": "43"}
+GET /user after shared.rs: same; {"status": 200, "headers": {"X-Rusterpret-Version": "2", "X-Rusterpret-Prepared": "fresh"}, "body": "203"}
+GET /other after shared.rs: same; {"status": 200, "headers": {"X-Rusterpret-Version": "2", "X-Rusterpret-Prepared": "fresh"}, "body": "203"}
+GET /denied corrected: same; {"status": 200, "headers": {"X-Rusterpret-Version": "2", "X-Rusterpret-Prepared": "fresh"}, "body": "6"}
+GET /warned changed: same; {"status": 200, "headers": {"X-Rusterpret-Version": "2", "X-Rusterpret-Prepared": "fresh"}, "body": "21"}
+GET /warned again: same; {"status": 200, "headers": {"X-Rusterpret-Version": "2", "X-Rusterpret-Prepared": "reused"}, "body": "21"}
+GET /wrong after save: same; {"status": 500, "headers": {"X-Rusterpret-Error": "diagnostic", "X-Rusterpret-Error-Kind": "diagnostic", "X-Rusterpret-Version": "2", "X-Rusterpret-Prepared": "
+server output lines 4047 / 4047, the same apart from times, steps and thread numbers: False
+--- 0.1.26
++++ 0.1.27
+@@ -12,7 +12,7 @@
+ 
+ warning: 1 warning emitted
+ 
+-prepared warned.rs version 1 (ready, 973 library functions kept, 1 translated, 974 sent)
++prepared warned.rs version 1 (ready, 973 library functions kept, 1 translated, 1 sent)
+ GET /warned?x=3 -> 200 OK  X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+ GET /warned?x=3 -> 200 OK  X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+ warning[E0133]: call to unsafe function `inner` is unsafe and requires unsafe block
+@@ -33,7 +33,7 @@
+ warning: 1 warning emitted
+ 
+ For more information about this error, try `rustc --explain E0133`.
+-prepared coded.rs version 1 (ready, 973 library functions kept, 0 translated, 973 sent)
++prepared coded.rs version 1 (ready, 973 library functions kept, 0 translated, 0 sent)
+ GET /coded?x=3 -> 200 OK  X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+ warning: this lint expectation is unfulfilled
+  --> expected.rs:1:10
+@@ -45,15 +45,15 @@
+ 
+ warning: 1 warning emitted
+ 
+-prepared expected.rs version 1 (ready, 973 library functions kept, 0 translated, 973 sent)
++prepared expected.rs version 1 (ready, 973 library functions kept, 0 translated, 0 sent)
+ GET /expected?x=3 -> 200 OK  X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+ prepared denied.rs version 1 (diagnostic)
+ GET /denied?x=3 -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Error-Kind=diagnostic X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+-prepared environment.rs version 1 (ready, 973 library functions kept, 2 translated, 975 sent)
++prepared environment.rs version 1 (ready, 973 library functions kept, 2 translated, 2 sent)
+ GET /environment?x=3 -> 200 OK  X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+ prepared waiting.rs version 1 (diagnostic)
+ GET /waiting?x=3 -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Error-Kind=diagnostic X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+-prepared panics.rs version 1 (ready, 973 library functions kept, 0 translated, 973 sent)
++prepared panics.rs version 1 (ready, 973 library functions kept, 0 translated, 0 sent)
+ 
+ thread 'main' (N) panicked at panics.rs:3:5:
+ index out of bounds: the len is 3 but the index is 3
+@@ -70,7 +70,7 @@
+ 
+ warning: 1 warning emitted
+ 
+-prepared user.rs version 1 (ready, 973 library functions kept, 0 translated, 973 sent)
++prepared user.rs version 1 (ready, 973 library functions kept, 0 translated, 0 sent)
+ GET /user?x=3 -> 200 OK  X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+ warning: unused variable: `spare`
+  --> shared.rs:2:9
+@@ -82,7 +82,7 @@
+ 
+ warning: 1 warning emitted
+ 
+-prepared other.rs version 1 (ready, 973 library functions kept, 0 translated, 973 sent)
++prepared other.rs version 1 (ready, 973 library functions kept, 0 translated, 0 sent)
+ GET /other?x=3 -> 200 OK  X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+ warning: unused variable: `unused_0`
+  --> many.rs:2:9
+@@ -3973,7 +3973,7 @@
+     |
+ 649 |    
+ rusterpret: the compiler wrote 485861 more bytes of diagnostics, which were left out.
+-prepared many.rs version 1 (ready, 973 library functions kept, 0 translated, 973 sent)
++prepared many.rs version 1 (ready, 973 library functions kept, 0 translated, 0 sent)
+ GET /many?x=3 -> 200 OK  X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+ warning: unused variable: `a`
+  --> mixed.rs:3:16
+@@ -3989,7 +3989,7 @@
+ 
+ warning: 1 warning emitted
+ 
+-prepared mixed.rs version 1 (ready, 973 library functions kept, 0 translated, 973 sent)
++prepared mixed.rs version 1 (ready, 973 library functions kept, 0 translated, 0 sent)
+ GET /mixed?x=3 -> 200 OK  X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+ GET /plain?x=3 -> 200 OK  X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+ warning: unused variable: `spare`
+@@ -4002,7 +4002,7 @@
+ 
+ warning: 1 warning emitted
+ 
+-prepared waiting.rs version 2 (ready, 973 library functions kept, 0 translated, 973 sent)
++prepared waiting.rs version 2 (ready, 973 library functions kept, 0 translated, 0 sent)
+ GET /waiting?x=3 -> 200 OK  X-Rusterpret-Version=2 X-Rusterpret-Prepared=fresh
+ warning: unused variable: `spare`
+  --> shared.rs:2:9
+@@ -4028,7 +4028,7 @@
+ 
+ prepared other.rs version 2 (ready, 973 library functions kept, 0 translated, 0 sent)
+ GET /other?x=3 -> 200 OK  X-Rusterpret-Version=2 X-Rusterpret-Prepared=fresh
+-prepared denied.rs version 2 (ready, 974 library functions kept, 0 translated, 974 sent)
++prepared denied.rs version 2 (ready, 974 library functions kept, 0 translated, 1 sent)
+ GET /denied?x=3 -> 200 OK  X-Rusterpret-Version=2 X-Rusterpret-Prepared=fresh
+ warning: unused variable: `unused`
+  --> warned.rs:2:9
+differing answers: 0 of 23

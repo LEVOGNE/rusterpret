@@ -1,0 +1,5 @@
+Vergleich der Umgebungsweitergabe ohne Netzwerkzugriff
+Bibliothek-fehlt
+Direkter Python-Aufruf, Portbibliothek gesetzt: True
+http://127.0.0.1:49370
+http://127.0.0.1:49374

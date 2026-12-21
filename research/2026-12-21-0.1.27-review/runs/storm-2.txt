@@ -1,0 +1,1 @@
+  storm word=abort api=True pause=0.05: 360 requests, wrong 0, replaced after the answer 16, crash texts 0, unserved 0, workers at the end 2

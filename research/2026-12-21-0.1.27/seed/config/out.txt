@@ -1,0 +1,15 @@
+case	mode	status	time	gate	dependencies ready	first line of the answer
+control-no-env	plain	200	0.04 s	gate contacts 0	ready True	7
+named	plain	501	0.00 s	gate contacts 0	ready False	rusterpret: the project asks for what this version does not prepare:
+config-get-fails	plain	501	0.00 s	gate contacts 0	ready False	rusterpret: the project asks for what this version does not prepare:
+config-get-empty-answer	plain	501	0.00 s	gate contacts 0	ready False	rusterpret: the project asks for what this version does not prepare:
+config-get-answers-no-env	plain	501	0.00 s	gate contacts 0	ready False	rusterpret: the project asks for what this version does not prepare:
+config-get-hangs	plain	501	0.00 s	gate contacts 0	ready False	rusterpret: the project asks for what this version does not prepare:
+broken-config-file	plain	500	0.00 s	gate contacts 0	ready False	rusterpret: cargo config get ended with exit status: 101 for <tmp>/mem/config4/broken-confi
+control-no-env	--api	200	0.12 s	gate contacts 0	ready True	7
+named	--api	501	0.00 s	gate contacts 0	ready False	rusterpret: the project asks for what this version does not prepare:
+config-get-fails	--api	501	0.00 s	gate contacts 0	ready False	rusterpret: the project asks for what this version does not prepare:
+config-get-empty-answer	--api	501	0.00 s	gate contacts 0	ready False	rusterpret: the project asks for what this version does not prepare:
+config-get-answers-no-env	--api	501	0.00 s	gate contacts 0	ready False	rusterpret: the project asks for what this version does not prepare:
+config-get-hangs	--api	501	0.00 s	gate contacts 0	ready False	rusterpret: the project asks for what this version does not prepare:
+broken-config-file	--api	500	0.00 s	gate contacts 0	ready False	rusterpret: cargo config get ended with exit status: 101 for <tmp>/mem/config4/broken-confi

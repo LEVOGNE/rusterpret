@@ -1,0 +1,5407 @@
+LAB idle 31863
+LAB freqparsed 3661
+LAB parsed 3153 cpu16 s592940/0 f3660 a1cd2e3
+LAB freqlowered 4598
+LAB lowered 18948 cpu0 s16012761/15750 f7134 a1cd2e3
+LAB freqanswered 4349
+LAB answered 20690 cpu0 s17690099/15750 f7293 a1cd2e3
+LAB freqdone 4350
+LAB done 22414 cpu5 s14115135/0 f7302 a1cd2e3
+LAB idle 2902
+LAB freqparsed 2200
+LAB parsed 1384 cpu5 s496329/0 f7440 a1cd2e3
+LAB freqlowered 1866
+LAB lowered 11182 cpu5 s10131748/0 f8272 a1cd2e3
+LAB freqanswered 1866
+LAB answered 11522
+LAB freqdone 3320
+LAB done 13227 cpu14 s14866255/0 f8281 a1cd2e3
+LAB idle 45
+LAB freqparsed 2357
+LAB parsed 1423 cpu26 s23670/0 f8418 a1cd2e3
+LAB freqlowered 4325
+LAB lowered 6308 cpu26 s5079844/0 f8715 a1cd2e3
+LAB freqanswered 4325
+LAB answered 6448 cpu26 s5576424/0 f8715 a1cd2e3
+LAB freqdone 2162
+LAB done 7442 cpu1 s15900974/0 f8715 a1cd2e3
+LAB idle 524
+LAB freqparsed 4324
+LAB parsed 1096 cpu5 s82800/0 f8852 a1cd2e3
+LAB freqlowered 4300
+LAB lowered 5638 cpu5 s4515995/0 f9155 a1cd2e3
+LAB freqanswered 4300
+LAB answered 5785 cpu5 s4996975/0 f9159 a1cd2e3
+LAB freqdone 2149
+LAB done 6765 cpu14 s16890192/0 f9159 a1cd2e3
+LAB idle 710
+LAB freqparsed 4300
+LAB parsed 961 cpu5 s0/0 f9296 a1cd2e3
+LAB freqlowered 4300
+LAB lowered 5171 cpu5 s4582255/0 f9593 a1cd2e3
+LAB freqanswered 4300
+LAB answered 5312 cpu5 s4624754/0 f9594 a1cd2e3
+LAB freqdone 2831
+LAB done 6346 cpu8 s17760301/0 f9594 a1cd2e3
+LAB idle 294
+LAB freqparsed 4299
+LAB parsed 1076 cpu5 s0/0 f9731 a1cd2e3
+LAB freqlowered 4300
+LAB lowered 5228 cpu5 s4159125/0 f10028 a1cd2e3
+LAB freqanswered 4300
+LAB answered 5386 cpu5 s4586445/0 f10030 a1cd2e3
+LAB freqdone 2149
+LAB done 6342 cpu1 s18713600/0 f10030 a1cd2e3
+LAB idle 379
+LAB freqparsed 4300
+LAB parsed 1105 cpu5 s136280/0 f10167 a1cd2e3
+LAB freqlowered 4300
+LAB lowered 5254 cpu5 s4183496/0 f10465 a1cd2e3
+LAB freqanswered 4300
+LAB answered 5396 cpu5 s4615815/0 f10466 a1cd2e3
+LAB freqdone 2831
+LAB done 6457 cpu8 s19703058/0 f10466 a1cd2e3
+LAB idle 811
+LAB freqparsed 2457
+LAB parsed 1413 cpu15 s0/0 f10603 a1cd2e3
+LAB freqlowered 2457
+LAB lowered 8653 cpu15 s7771331/0 f10901 a1cd2e3
+LAB freqanswered 2457
+LAB answered 8897
+LAB freqdone 2144
+LAB done 10375 cpu8 s20685127/0 f10902 a1cd2e3
+LAB idle 4
+LAB freqparsed 4300
+LAB parsed 1113 cpu14 s449360/0 f11039 a1cd2e3
+LAB freqlowered 4300
+LAB lowered 5405 cpu14 s4360605/0 f11336 a1cd2e3
+LAB freqanswered 4300
+LAB answered 5550 cpu14 s4786505/0 f11338 a1cd2e3
+LAB freqdone 4298
+LAB done 6381 cpu15 s21531496/0 f11338 a1cd2e3
+LAB idle 419
+LAB freqparsed 4299
+LAB parsed 1021 cpu3 s30900/0 f11475 a1cd2e3
+LAB freqlowered 4300
+LAB lowered 5894 cpu3 s4832305/0 f11772 a1cd2e3
+LAB freqanswered 4300
+LAB answered 6039 cpu3 s5346644/0 f11773 a1cd2e3
+LAB freqdone 2469
+LAB done 7114 cpu23 s22181734/0 f11773 a1cd2e3
+LAB idle 191
+LAB freqparsed 4300
+LAB parsed 925 cpu9 s443650/0 f11910 a1cd2e4
+LAB freqlowered 4300
+LAB lowered 7940 cpu9 s7328092/0 f13226 a1cd2e4
+LAB freqanswered 4300
+LAB answered 8098 cpu9 s7436452/0 f13238 a1cd2e4
+LAB freqdone 3581
+LAB done 8911 cpu19 s22777302/0 f13238 a1cd2e3
+LAB idle 349
+LAB freqparsed 4299
+LAB parsed 938 cpu2 s182779/0 f13375 a1cd2e3
+LAB freqlowered 4300
+LAB lowered 5501 cpu2 s4457865/0 f13749 a1cd2e3
+LAB freqanswered 4300
+LAB answered 5649 cpu2 s4972735/0 f13749 a1cd2e3
+LAB freqdone 4298
+LAB done 6517 cpu10 s23382602/0 f13749 a1cd2e3
+LAB idle 179
+LAB freqparsed 4300
+LAB parsed 1121 cpu10 s458549/0 f13886 a1cd2e3
+LAB freqlowered 4300
+LAB lowered 6055 cpu10 s4869735/0 f14375 a1cd2e3
+LAB freqanswered 4300
+LAB answered 6202 cpu10 s5093474/0 f14377 a1cd2e3
+LAB freqdone 3958
+LAB done 7114 cpu4 s24044610/0 f14377 a1cd2e3
+LAB idle 305
+LAB freqparsed 4300
+LAB parsed 908 cpu10 s14220/0 f14514 a1cd2e3
+LAB freqlowered 4300
+LAB lowered 5143 cpu10 s4223165/0 f14813 a1cd2e3
+LAB freqanswered 4300
+LAB answered 5286 cpu10 s4665095/0 f14814 a1cd2e3
+LAB freqdone 4290
+LAB done 6151 cpu16 s24712189/0 f14814 a1cd2e3
+LAB idle 47695
+LAB freqparsed 3915
+LAB parsed 960 cpu11 s114330/0 f14951 a1cd2e4
+LAB freqlowered 4325
+LAB lowered 5773 cpu11 s5003655/0 f15535 a1cd2e4
+LAB freqanswered 4325
+LAB answered 5912 cpu11 s5243705/0 f15535 a1cd2e4
+LAB freqdone 2200
+LAB done 6805 cpu29 s25361859/0 f15535 a1cd2e3
+LAB idle 21646
+LAB freqparsed 3827
+LAB parsed 975 cpu0 s0/0 f15672 a1cd2e4
+LAB freqlowered 4325
+LAB lowered 5455 cpu0 s4600515/0 f15970 a1cd2e4
+LAB freqanswered 4325
+LAB answered 5597 cpu0 s4990854/0 f15972 a1cd2e4
+LAB freqdone 2339
+LAB done 6439 cpu1 s26021546/0 f15972 a1cd2e3
+LAB idle 289
+LAB freqparsed 2868
+LAB parsed 885 cpu1 s0/0 f16109 a1cd2e4
+LAB freqlowered 4459
+LAB lowered 5089 cpu1 s4161665/0 f16408 a1cd2e4
+LAB freqanswered 4459
+LAB answered 5232 cpu1 s4615094/0 f16411 a1cd2e4
+LAB freqdone 2200
+LAB done 6118 cpu14 s26622536/0 f16411 a1cd2e3
+LAB idle 314
+LAB freqparsed 4300
+LAB parsed 923 cpu25 s486710/0 f16548 a1cd2e4
+LAB freqlowered 4300
+LAB lowered 5539 cpu25 s4604815/0 f16845 a1cd2e4
+LAB freqanswered 4300
+LAB answered 5687 cpu25 s5085114/0 f16846 a1cd2e4
+LAB freqdone 4298
+LAB done 6534 cpu2 s27233585/0 f16846 a1cd2e3
+LAB idle 456
+LAB freqparsed 4300
+LAB parsed 1051 cpu25 s325880/0 f16983 a1cd2e4
+LAB freqlowered 4300
+LAB lowered 5260 cpu25 s4203125/0 f17280 a1cd2e4
+LAB freqanswered 4300
+LAB answered 5399 cpu25 s4614865/0 f17280 a1cd2e4
+LAB freqdone 2077
+LAB done 6374 cpu14 s28084973/0 f17280 a1cd2e3
+LAB idle 281
+LAB freqparsed 3829
+LAB parsed 905 cpu12 s0/0 f17417 a1cd2e4
+LAB freqlowered 4300
+LAB lowered 5691 cpu12 s4716525/0 f17714 a1cd2e4
+LAB freqanswered 4300
+LAB answered 5831 cpu12 s5220534/0 f17714 a1cd2e4
+LAB freqdone 2149
+LAB done 6750 cpu21 s28764222/0 f17714 a1cd2e3
+LAB idle 249
+LAB freqparsed 2149
+LAB parsed 1321 cpu21 s729770/0 f17851 a1cd2e4
+LAB freqlowered 4321
+LAB lowered 7112 cpu21 s6040054/0 f18246 a1cd2e4
+LAB freqanswered 4321
+LAB answered 7267 cpu21 s6728853/0 f18257 a1cd2e4
+LAB freqdone 4281
+LAB done 8205 cpu27 s29504131/0 f18257 a1cd2e3
+LAB idle 339
+LAB freqparsed 4299
+LAB parsed 1088 cpu21 s44090/0 f18394 a1cd2e4
+LAB freqlowered 4300
+LAB lowered 5479 cpu21 s4375555/0 f18832 a1cd2e4
+LAB freqanswered 4300
+LAB answered 5628 cpu21 s4929385/0 f18832 a1cd2e4
+LAB freqdone 2150
+LAB done 6452 cpu14 s30305979/0 f18832 a1cd2e3
+LAB idle 500
+LAB freqparsed 4300
+LAB parsed 1045 cpu2 s86429/0 f18969 a1cd2e4
+LAB freqlowered 4366
+LAB lowered 5670 cpu2 s4981575/7540 f19266 a1cd2e4
+LAB freqanswered 4366
+LAB answered 5821 cpu2 s5056625/7540 f19266 a1cd2e4
+LAB freqdone 2703
+LAB done 6751 cpu14 s31068238/0 f19266 a1cd2e3
+LAB idle 345
+LAB freqparsed 2439
+LAB parsed 1175 cpu15 s122619/0 f19403 a1cd2e4
+LAB freqlowered 2427
+LAB lowered 8167 cpu15 s7050601/0 f19700 a1cd2e4
+LAB freqanswered 2427
+LAB freqdone 4298
+LAB done 9580 cpu27 s31700557/0 f19700 a1cd2e3
+LAB idle 96
+LAB freqparsed 4300
+LAB parsed 856 cpu21 s441490/0 f19856 a1cd2e5
+LAB freqlowered 4344
+LAB lowered 8529 cpu21 s7388843/0 f21425 a1cd2e5
+LAB freqanswered 4344
+LAB answered 8685 cpu21 s8073202/0 f21437 a1cd2e5
+LAB freqdone 4288
+LAB done 9549 cpu8 s32235116/0 f21437 a1cd2e3
+LAB idle 541
+LAB freqparsed 4300
+LAB parsed 916 cpu8 s276050/0 f21574 a1cd2e5
+LAB freqlowered 4300
+LAB lowered 6346 cpu8 s5315924/0 f22430 a1cd2e5
+LAB freqanswered 4300
+LAB answered 6493 cpu8 s5866313/0 f22434 a1cd2e5
+LAB freqdone 4116
+LAB done 7349 cpu22 s32814926/0 f22434 a1cd2e3
+LAB idle 324
+LAB freqparsed 4276
+LAB parsed 921 cpu22 s0/0 f22571 a1cd2e5
+LAB freqlowered 4351
+LAB lowered 5402 cpu22 s4541595/0 f22869 a1cd2e5
+LAB freqanswered 4351
+LAB answered 5544 cpu22 s4981204/0 f22870 a1cd2e5
+LAB freqdone 4315
+LAB done 6411 cpu29 s33414226/0 f22870 a1cd2e3
+LAB idle 432
+LAB freqparsed 4300
+LAB parsed 1144 cpu29 s506209/0 f23007 a1cd2e5
+LAB freqlowered 4300
+LAB lowered 6051 cpu29 s4771085/0 f23409 a1cd2e5
+LAB freqanswered 4300
+LAB answered 6217 cpu29 s5493304/0 f23421 a1cd2e5
+LAB freqdone 2149
+LAB done 7165 cpu16 s34376405/0 f23421 a1cd2e3
+LAB idle 435
+LAB freqparsed 2313
+LAB parsed 1082 cpu30 s96289/0 f23558 a1cd2e5
+LAB freqlowered 4300
+LAB lowered 5607 cpu30 s4968824/0 f23899 a1cd2e5
+LAB freqanswered 4300
+LAB answered 5746 cpu30 s5108464/0 f23899 a1cd2e5
+LAB freqdone 4294
+LAB done 6656 cpu4 s35013432/0 f23899 a1cd2e3
+LAB idle 326
+LAB freqparsed 4299
+LAB parsed 852 cpu4 s132609/0 f24036 a1cd2e5
+LAB freqlowered 4384
+LAB lowered 5143 cpu4 s4321215/0 f24333 a1cd2e5
+LAB freqanswered 4384
+LAB answered 5280 cpu4 s4781464/0 f24333 a1cd2e5
+LAB freqdone 4365
+LAB done 6038 cpu16 s35521442/0 f24333 a1cd2e3
+LAB idle 300
+LAB freqparsed 3697
+LAB parsed 892 cpu3 s0/0 f24470 a1cd2e4
+LAB freqlowered 4300
+LAB lowered 5418 cpu3 s4609655/0 f24767 a1cd2e4
+LAB freqanswered 4300
+LAB answered 5557 cpu3 s4917054/0 f24767 a1cd2e4
+LAB freqdone 2200
+LAB done 6473 cpu6 s36148610/0 f24767 a1cd2e3
+LAB idle 357
+LAB freqparsed 4298
+LAB parsed 948 cpu11 s0/0 f24904 a1cd2e4
+LAB freqlowered 4300
+LAB lowered 5567 cpu11 s4754145/0 f25201 a1cd2e4
+LAB freqanswered 4300
+LAB answered 5720 cpu11 s5059554/0 f25201 a1cd2e4
+LAB freqdone 4278
+LAB done 7481 cpu12 s37497258/0 f25201 a1cd2e3
+LAB idle 2
+LAB freqparsed 4300
+LAB parsed 883 cpu7 s438709/0 f25338 a1cd2e4
+LAB freqlowered 4392
+LAB lowered 5680 cpu7 s4705564/0 f25636 a1cd2e4
+LAB freqanswered 4343
+LAB answered 5835 cpu7 s5315414/0 f25636 a1cd2e4
+LAB freqdone 3676
+LAB done 6725 cpu12 s38192427/0 f25636 a1cd2e3
+LAB idle 218
+LAB freqparsed 4298
+LAB parsed 915 cpu12 s399999/0 f25773 a1cd2e4
+LAB freqlowered 4280
+LAB lowered 5510 cpu12 s4588005/0 f26070 a1cd2e4
+LAB freqanswered 4280
+LAB answered 5654 cpu12 s5083564/0 f26070 a1cd2e4
+LAB freqdone 4081
+LAB done 6541 cpu18 s38817386/0 f26070 a1cd2e3
+LAB idle 315
+LAB freqparsed 4300
+LAB parsed 915 cpu19 s0/0 f26207 a1cd2e4
+LAB freqlowered 4300
+LAB lowered 5561 cpu19 s4661995/0 f26504 a1cd2e4
+LAB freqanswered 4300
+LAB answered 5703 cpu19 s5159074/0 f26504 a1cd2e4
+LAB freqdone 3905
+LAB done 6603 cpu13 s39417226/0 f26504 a1cd2e3
+LAB idle 320
+LAB freqparsed 4298
+LAB parsed 960 cpu21 s0/0 f26641 a1cd2e4
+LAB freqlowered 4253
+LAB lowered 5544 cpu21 s4558005/0 f26938 a1cd2e4
+LAB freqanswered 4253
+LAB answered 5685 cpu21 s5041784/0 f26938 a1cd2e4
+LAB freqdone 4275
+LAB done 6572 cpu26 s40036276/0 f26938 a1cd2e3
+LAB idle 291
+LAB freqparsed 4260
+LAB parsed 877 cpu26 s0/0 f27075 a1cd2e4
+LAB freqlowered 4252
+LAB lowered 5475 cpu26 s4731815/0 f27372 a1cd2e4
+LAB freqanswered 4252
+LAB answered 5649 cpu26 s5111564/0 f27372 a1cd2e4
+LAB freqdone 2200
+LAB done 6554 cpu14 s40599335/0 f27372 a1cd2e3
+LAB idle 257
+LAB freqparsed 4299
+LAB parsed 1143 cpu13 s34610/0 f27509 a1cd2e4
+LAB freqlowered 4275
+LAB lowered 5776 cpu13 s4651615/0 f27806 a1cd2e4
+LAB freqanswered 4275
+LAB answered 5917 cpu13 s5154184/0 f27806 a1cd2e4
+LAB freqdone 2073
+LAB done 6932 cpu22 s41559204/0 f27806 a1cd2e3
+LAB idle 21
+LAB freqparsed 2137
+LAB parsed 1336 cpu22 s881679/0 f27943 a1cd2e4
+LAB freqlowered 4253
+LAB lowered 6000 cpu22 s5094315/0 f28240 a1cd2e4
+LAB freqanswered 4253
+LAB answered 6142 cpu22 s5580464/0 f28240 a1cd2e4
+LAB freqdone 4276
+LAB done 7018 cpu27 s42275703/0 f28240 a1cd2e3
+LAB idle 162
+LAB freqparsed 4295
+LAB parsed 860 cpu19 s0/0 f28377 a1cd2e4
+LAB freqlowered 4263
+LAB lowered 5490 cpu19 s4626265/0 f28674 a1cd2e4
+LAB freqanswered 4263
+LAB answered 5631 cpu19 s5040914/0 f28674 a1cd2e4
+LAB freqdone 4269
+LAB done 6579 cpu8 s42812012/0 f28674 a1cd2e3
+LAB idle 410
+LAB freqparsed 4274
+LAB parsed 915 cpu22 s0/0 f28811 a1cd2e4
+LAB freqlowered 4275
+LAB lowered 5307 cpu22 s4560625/0 f29108 a1cd2e4
+LAB freqanswered 4275
+LAB answered 5447 cpu22 s4802714/0 f29108 a1cd2e4
+LAB freqdone 4283
+LAB done 6305 cpu15 s43429260/0 f29108 a1cd2e3
+LAB idle 187
+LAB freqparsed 4287
+LAB parsed 848 cpu22 s226639/0 f29245 a1cd2e4
+LAB freqlowered 4278
+LAB lowered 4905 cpu22 s4192255/0 f29542 a1cd2e4
+LAB freqanswered 4278
+LAB answered 5052 cpu22 s4544365/0 f29542 a1cd2e4
+LAB freqdone 2200
+LAB done 5920 cpu28 s44005680/0 f29542 a1cd2e3
+LAB idle 116
+LAB freqparsed 4289
+LAB parsed 929 cpu27 s120260/0 f29679 a1cd2e4
+LAB freqlowered 4278
+LAB lowered 5610 cpu27 s5023734/0 f29976 a1cd2e4
+LAB freqanswered 4278
+LAB answered 5751 cpu27 s5135004/0 f29976 a1cd2e4
+LAB freqdone 4275
+LAB done 6642 cpu23 s44639200/0 f29976 a1cd2e3
+LAB idle 306
+LAB freqparsed 4270
+LAB parsed 1134 cpu14 s33220/0 f30113 a1cd2e4
+LAB freqlowered 4253
+LAB lowered 5829 cpu14 s4946764/0 f30416 a1cd2e4
+LAB freqanswered 4253
+LAB answered 5974 cpu14 s5244644/0 f30419 a1cd2e4
+LAB freqdone 3840
+LAB done 6791 cpu15 s45415470/0 f30419 a1cd2e3
+LAB idle 486
+LAB freqparsed 2428
+LAB parsed 1414 cpu9 s681629/0 f30556 a1cd2e4
+LAB freqlowered 4280
+LAB lowered 6175 cpu9 s5029344/0 f30853 a1cd2e4
+LAB freqanswered 4264
+LAB answered 6325 cpu9 s5575754/0 f30853 a1cd2e4
+LAB freqdone 2144
+LAB done 7297 cpu4 s46333878/0 f30853 a1cd2e4
+LAB idle 4
+LAB freqparsed 4296
+LAB parsed 1070 cpu3 s392899/0 f30990 a1cd2e4
+LAB freqlowered 4257
+LAB lowered 5789 cpu19 s4623885/3320 f31289 a1cd2e4
+LAB freqanswered 4275
+LAB answered 5958 cpu19 s5286904/3320 f31289 a1cd2e4
+LAB freqdone 2141
+LAB done 6939 cpu4 s47134207/0 f31289 a173d24
+LAB idle 80
+LAB freqparsed 4281
+LAB parsed 932 cpu15 s454979/0 f31426 a1cd2e4
+LAB freqlowered 4249
+LAB lowered 5547 cpu15 s4559105/0 f31723 a1cd2e4
+LAB freqanswered 4249
+LAB answered 5731 cpu15 s5043504/0 f31723 a1cd2e4
+LAB freqdone 4278
+LAB done 6571 cpu0 s47809556/0 f31723 a173d24
+LAB idle 527
+LAB freqparsed 4275
+LAB parsed 858 cpu15 s403269/0 f31860 a1cd2e5
+LAB freqlowered 4254
+LAB lowered 7782 cpu15 s7274651/0 f33869 a1cd2e5
+LAB freqanswered 4254
+LAB answered 7940 cpu15 s7325041/0 f33881 a1cd2e5
+LAB freqdone 4275
+LAB done 8774 cpu0 s48369006/0 f33881 a173d24
+LAB idle 450
+LAB freqparsed 3934
+LAB parsed 1099 cpu30 s0/0 f34018 a1cd2e4
+LAB freqlowered 4253
+LAB lowered 5697 cpu30 s4833274/0 f34315 a1cd2e4
+LAB freqanswered 4253
+LAB answered 5839 cpu30 s5048294/0 f34315 a1cd2e4
+LAB freqdone 2137
+LAB done 6750 cpu4 s49145045/0 f34315 a173d24
+LAB idle 48
+LAB freqparsed 3949
+LAB parsed 1059 cpu0 s151090/0 f34452 a1cd2e4
+LAB freqlowered 4284
+LAB lowered 5763 cpu0 s5061194/0 f34749 a1cd2e4
+LAB freqanswered 4284
+LAB answered 5904 cpu0 s5176984/0 f34749 a1cd2e4
+LAB freqdone 2092
+LAB done 7933 cpu4 s50909513/0 f34749 a173d24
+LAB idle 4
+LAB freqparsed 4298
+LAB parsed 1068 cpu10 s174320/0 f34886 a1cd2e3
+LAB freqlowered 4275
+LAB lowered 5544 cpu10 s4496685/0 f35183 a1cd2e3
+LAB freqanswered 4280
+LAB answered 5691 cpu10 s5107424/0 f35183 a1cd2e3
+LAB freqdone 2057
+LAB done 6724 cpu4 s51945172/0 f35183 a173d24
+LAB idle 210
+LAB freqparsed 4293
+LAB parsed 909 cpu29 s367400/0 f35320 a1cd2e3
+LAB freqlowered 4251
+LAB lowered 5648 cpu29 s4721415/0 f35617 a1cd2e3
+LAB freqanswered 4277
+LAB answered 5798 cpu29 s5269824/0 f35617 a1cd2e3
+LAB freqdone 4275
+LAB done 6687 cpu5 s52631581/0 f35617 a173d24
+LAB idle 394
+LAB freqparsed 4277
+LAB parsed 897 cpu5 s213350/0 f35754 a1cd2e5
+LAB freqlowered 4275
+LAB lowered 7980 cpu5 s7083044/0 f37832 a1cd2e5
+LAB freqanswered 4275
+LAB answered 8134 cpu5 s7455634/0 f37843 a1cd2e5
+LAB freqdone 4291
+LAB done 9040
+LAB idle 620
+LAB freqparsed 4296
+LAB parsed 916 cpu11 s0/0 f37980 a1cd2e5
+LAB freqlowered 4275
+LAB lowered 5598 cpu11 s4603485/0 f38312 a1cd2e5
+LAB freqanswered 4275
+LAB answered 5745 cpu11 s5098304/0 f38316 a1cd2e5
+LAB freqdone 3416
+LAB done 6626 cpu19 s53904408/0 f38316 a173d24
+LAB idle 285
+LAB freqparsed 4243
+LAB parsed 926 cpu11 s0/0 f38453 a1cd2e5
+LAB freqlowered 4278
+LAB lowered 5213 cpu11 s4505386/0 f38750 a1cd2e5
+LAB freqanswered 4278
+LAB answered 5376 cpu11 s4727476/0 f38750 a1cd2e5
+LAB freqdone 4280
+LAB done 6272 cpu30 s54558837/3760 f38750 a173d24
+LAB idle 184
+LAB freqparsed 4275
+LAB parsed 1097 cpu11 s0/0 f38887 a1cd2e5
+LAB freqlowered 4248
+LAB lowered 5265 cpu11 s4126405/0 f39186 a1cd2e5
+LAB freqanswered 4248
+LAB answered 5409 cpu11 s4575814/0 f39189 a1cd2e5
+LAB freqdone 2092
+LAB done 6336 cpu20 s55432196/3760 f39189 a173d24
+LAB idle 18
+LAB freqparsed 2137
+LAB parsed 1291 cpu20 s781759/0 f39326 a1cd2e5
+LAB freqlowered 4275
+LAB lowered 6645 cpu20 s5723783/0 f39623 a1cd2e5
+LAB freqanswered 4275
+LAB answered 6790 cpu20 s6215342/0 f39623 a1cd2e5
+LAB freqdone 3596
+LAB done 7668 cpu30 s56101295/3760 f39623 a173d24
+LAB idle 300
+LAB freqparsed 4271
+LAB parsed 939 cpu18 s0/0 f39760 a1cd2e5
+LAB freqlowered 4284
+LAB lowered 5664 cpu18 s4691935/0 f40057 a1cd2e5
+LAB freqanswered 4284
+LAB answered 5806 cpu18 s5194324/0 f40057 a1cd2e5
+LAB freqdone 4138
+LAB done 6695 cpu26 s56704004/3760 f40057 a173d24
+LAB idle 156
+LAB freqparsed 4262
+LAB parsed 857 cpu18 s0/0 f40194 a1cd2e5
+LAB freqlowered 4275
+LAB lowered 5217 cpu18 s4299375/0 f40491 a1cd2e5
+LAB freqanswered 4278
+LAB answered 5369 cpu18 s4843214/0 f40491 a1cd2e5
+LAB freqdone 4164
+LAB done 6190 cpu26 s57236604/3760 f40491 a173d24
+LAB idle 403
+LAB freqparsed 4290
+LAB parsed 864 cpu18 s304700/0 f40628 a1cd2e5
+LAB freqlowered 4275
+LAB lowered 5072 cpu18 s4192615/0 f40925 a1cd2e5
+LAB freqanswered 4275
+LAB answered 5211 cpu18 s4608675/0 f40925 a1cd2e5
+LAB freqdone 4287
+LAB done 6100 cpu31 s57821454/3760 f40925 a173d24
+LAB idle 426
+LAB freqparsed 4299
+LAB parsed 883 cpu22 s0/0 f41062 a1cd2e5
+LAB freqlowered 4275
+LAB lowered 5432 cpu22 s4678874/0 f41359 a1cd2e5
+LAB freqanswered 4275
+LAB answered 5578 cpu22 s4999844/0 f41359 a1cd2e5
+LAB freqdone 4275
+LAB done 6422 cpu26 s58370463/3760 f41359 a173d24
+LAB idle 210
+LAB freqparsed 4293
+LAB parsed 913 cpu8 s93950/0 f41496 a1cd2e5
+LAB freqlowered 4263
+LAB lowered 5829 cpu8 s5093514/0 f42034 a1cd2e5
+LAB freqanswered 4263
+LAB answered 5983 cpu8 s5460674/0 f42045 a1cd2e5
+LAB freqdone 4272
+LAB done 6865 cpu23 s58965793/3760 f42045 a173d24
+LAB idle 245
+LAB freqparsed 4275
+LAB parsed 920 cpu8 s0/0 f42182 a1cd2e5
+LAB freqlowered 4299
+LAB lowered 5144 cpu8 s4197315/0 f42481 a1cd2e5
+LAB freqanswered 4299
+LAB answered 5288
+LAB freqdone 4305
+LAB done 6134 cpu2 s59597712/3760 f42481 a173d24
+LAB idle 221
+LAB freqparsed 4227
+LAB parsed 940 cpu4 s33640/0 f42618 a1cd2e5
+LAB freqlowered 4325
+LAB lowered 5497 cpu4 s4477676/0 f42915 a1cd2e5
+LAB freqanswered 4325
+LAB answered 5650 cpu4 s5016646/0 f42915 a1cd2e5
+LAB freqdone 4285
+LAB done 6549 cpu9 s60217751/3760 f42915 a173d24
+LAB idle 358
+LAB freqparsed 3535
+LAB parsed 893 cpu5 s0/0 f43052 a1cd2e5
+LAB freqlowered 4275
+LAB lowered 5249 cpu5 s4595524/0 f43349 a1cd2e5
+LAB freqanswered 4275
+LAB answered 5388 cpu5 s4811154/0 f43349 a1cd2e5
+LAB freqdone 4321
+LAB done 6214 cpu12 s60782451/7160 f43349 a173d24
+LAB idle 714
+LAB freqparsed 4245
+LAB parsed 856 cpu2 s0/0 f43486 a1cd2e5
+LAB freqlowered 4328
+LAB lowered 5510 cpu2 s4677714/0 f43783 a1cd2e5
+LAB freqanswered 4328
+LAB answered 5666 cpu2 s5099824/0 f43783 a1cd2e5
+LAB freqdone 3824
+LAB done 6544 cpu12 s61329821/7160 f43783 a173d24
+LAB idle 218
+LAB freqparsed 4324
+LAB parsed 937 cpu6 s0/0 f43920 a1cd2e5
+LAB freqlowered 4340
+LAB lowered 5434 cpu6 s4805074/0 f44217 a1cd2e5
+LAB freqanswered 4340
+LAB answered 5574 cpu6 s4936154/0 f44217 a1cd2e5
+LAB freqdone 2701
+LAB done 6513 cpu16 s61984311/7160 f44217 a173d24
+LAB idle 368
+LAB freqparsed 4215
+LAB parsed 888 cpu11 s45190/0 f44354 a1cd2e5
+LAB freqlowered 4252
+LAB lowered 5577 cpu11 s4953294/0 f44651 a1cd2e5
+LAB freqanswered 4252
+LAB answered 5740 cpu11 s5139674/0 f44651 a1cd2e5
+LAB freqdone 4100
+LAB done 6658 cpu14 s62659531/7160 f44651 a173d24
+LAB idle 343
+LAB freqparsed 2442
+LAB parsed 1338 cpu7 s0/0 f44788 a1cd2e5
+LAB freqlowered 2424
+LAB lowered 8076 cpu7 s6808042/0 f45085 a1cd2e5
+LAB freqanswered 2424
+LAB answered 8315
+LAB freqdone 2456
+LAB done 9664 cpu16 s63461511/7160 f45085 a173d24
+LAB idle 4
+LAB freqparsed 2450
+LAB parsed 1271 cpu7 s211400/0 f45222 a1cd2e5
+LAB freqlowered 2410
+LAB lowered 7733 cpu7 s7147032/0 f45519 a1cd2e5
+LAB freqanswered 2410
+LAB freqdone 2456
+LAB done 9292 cpu16 s64268641/7160 f45519 a173d24
+LAB idle 4
+LAB freqparsed 2499
+LAB parsed 1004 cpu4 s0/0 f45656 a1cd2e5
+LAB freqlowered 4395
+LAB lowered 5118 cpu4 s4180005/0 f45953 a1cd2e5
+LAB freqanswered 4395
+LAB answered 5265 cpu4 s4621465/0 f45953 a1cd2e5
+LAB freqdone 2437
+LAB done 6223 cpu16 s65093000/7160 f45954 a173d24
+LAB idle 513
+LAB freqparsed 2442
+LAB parsed 1132 cpu19 s195350/0 f46091 a1cd2e5
+LAB freqlowered 4278
+LAB lowered 5775 cpu19 s5157015/0 f46388 a1cd2e5
+LAB freqanswered 4278
+LAB answered 5917 cpu19 s5360304/0 f46388 a1cd2e5
+LAB freqdone 4110
+LAB done 6836 cpu5 s65802738/7160 f46388 a173d24
+LAB idle 528
+LAB freqparsed 4275
+LAB parsed 942 cpu29 s0/0 f46525 a1cd2e5
+LAB freqlowered 4265
+LAB lowered 5760 cpu29 s4742934/0 f46822 a1cd2e5
+LAB freqanswered 4265
+LAB answered 5904 cpu29 s5284534/0 f46822 a1cd2e5
+LAB freqdone 4054
+LAB done 6804 cpu11 s66427868/7160 f46822 a173d24
+LAB idle 313
+LAB freqparsed 4264
+LAB parsed 1067 cpu11 s527159/0 f46959 a1cd2e5
+LAB freqlowered 4278
+LAB lowered 5833 cpu11 s4635734/0 f47256 a1cd2e5
+LAB freqanswered 4278
+LAB answered 5992 cpu11 s5195614/0 f47256 a1cd2e5
+LAB freqdone 4276
+LAB done 6813 cpu24 s67162018/7160 f47256 a173d24
+LAB idle 518
+LAB freqparsed 4283
+LAB parsed 940 cpu19 s315090/0 f47393 a1cd2e5
+LAB freqlowered 4278
+LAB lowered 5645 cpu19 s4627555/0 f47690 a1cd2e5
+LAB freqanswered 4252
+LAB answered 5794 cpu19 s5215904/0 f47690 a1cd2e5
+LAB freqdone 4274
+LAB done 6713 cpu30 s67814285/7160 f47690 a173d24
+LAB idle 380
+LAB freqparsed 4298
+LAB parsed 895 cpu19 s216260/0 f47827 a1cd2e5
+LAB freqlowered 4278
+LAB lowered 5276 cpu3 s4393645/4500 f48123 a1cd2e5
+LAB freqanswered 4278
+LAB answered 5420 cpu3 s4881145/4500 f48124 a1cd2e5
+LAB freqdone 4292
+LAB done 6298 cpu24 s68427754/7160 f48124 a173d24
+LAB idle 348
+LAB freqparsed 4299
+LAB parsed 907 cpu5 s0/0 f48261 a1cd2e5
+LAB freqlowered 4341
+LAB lowered 5484 cpu5 s4463994/0 f48558 a1cd2e5
+LAB freqanswered 4341
+LAB answered 5626 cpu5 s4963634/0 f48558 a1cd2e5
+LAB freqdone 4287
+LAB done 6513 cpu17 s69052393/7160 f48558 a173d24
+LAB idle 345
+LAB freqparsed 4066
+LAB parsed 879 cpu13 s0/0 f48695 a1cd2e5
+LAB freqlowered 4264
+LAB lowered 5634 cpu13 s4706884/0 f48992 a1cd2e5
+LAB freqanswered 4264
+LAB answered 5810 cpu13 s5215244/0 f48992 a1cd2e5
+LAB freqdone 3923
+LAB done 6714 cpu17 s69630613/7160 f48992 a1cd2e5
+LAB idle 627
+LAB freqparsed 2137
+LAB parsed 1275 cpu26 s371090/0 f49129 a1cd2e5
+LAB freqlowered 4252
+LAB lowered 6185 cpu26 s5272944/0 f49426 a1cd2e5
+LAB freqanswered 4252
+LAB answered 6333 cpu26 s5768054/0 f49426 a1cd2e5
+LAB freqdone 3870
+LAB done 7229 cpu16 s70202542/7160 f49426 a1cd2e5
+LAB idle 315
+LAB freqparsed 3774
+LAB parsed 925 cpu3 s0/0 f49563 a1cd2e5
+LAB freqlowered 4340
+LAB lowered 5561 cpu3 s4695884/0 f49860 a1cd2e5
+LAB freqanswered 4340
+LAB answered 5712 cpu3 s5134714/0 f49860 a1cd2e5
+LAB freqdone 4237
+LAB done 6595 cpu20 s70843751/7160 f49860 a1cd2e5
+LAB idle 144
+LAB freqparsed 4229
+LAB parsed 914 cpu3 s0/0 f49997 a1cd2e5
+LAB freqlowered 4249
+LAB lowered 5057 cpu3 s4141785/0 f50294 a1cd2e5
+LAB freqanswered 4249
+LAB answered 5195 cpu3 s4590575/0 f50294 a1cd2e5
+LAB freqdone 4274
+LAB done 6057 cpu27 s71499301/7160 f50294 a1cd2e5
+LAB idle 192
+LAB freqparsed 4294
+LAB parsed 853 cpu4 s0/0 f50431 a1cd2e5
+LAB freqlowered 4340
+LAB lowered 5388 cpu4 s4701814/0 f50728 a1cd2e5
+LAB freqanswered 4340
+LAB answered 5531 cpu4 s4995164/0 f50728 a1cd2e5
+LAB freqdone 4273
+LAB done 6334 cpu27 s72025140/7160 f50728 a1cd2e5
+LAB idle 340
+LAB freqparsed 4281
+LAB parsed 813 cpu4 s101120/0 f50865 a1cd2e5
+LAB freqlowered 4278
+LAB lowered 4909 cpu4 s4144436/0 f51162 a1cd2e5
+LAB freqanswered 4278
+LAB answered 5048 cpu4 s4586475/0 f51162 a1cd2e5
+LAB freqdone 4280
+LAB done 5873 cpu27 s72527569/7160 f51162 a1cd2e5
+LAB idle 83
+LAB freqparsed 4274
+LAB parsed 952 cpu14 s38980/0 f51299 a1cd2e5
+LAB freqlowered 4277
+LAB lowered 5653 cpu14 s4922575/0 f51596 a1cd2e5
+LAB freqanswered 4277
+LAB answered 5793 cpu14 s5147094/0 f51596 a1cd2e5
+LAB freqdone 2200
+LAB done 6669 cpu20 s73148108/7160 f51596 a1cd2e5
+LAB idle 74
+LAB freqparsed 4274
+LAB parsed 838 cpu3 s338599/0 f51733 a1cd2e5
+LAB freqlowered 3500
+LAB lowered 5407 cpu19 s4470234/4570 f52030 a1cd2e5
+LAB freqanswered 3500
+LAB answered 5550 cpu19 s4981654/4570 f52030 a1cd2e5
+LAB freqdone 4279
+LAB done 6355 cpu27 s73656908/7160 f52030 a1cd2e5
+LAB idle 170
+LAB freqparsed 3854
+LAB parsed 835 cpu5 s0/0 f52167 a1cd2e5
+LAB freqlowered 4253
+LAB lowered 5344 cpu5 s4782645/0 f52464 a1cd2e5
+LAB freqanswered 4253
+LAB answered 5484 cpu5 s5005284/0 f52464 a1cd2e5
+LAB freqdone 4286
+LAB done 6281 cpu27 s74156396/7160 f52464 a1cd2e5
+LAB idle 294
+LAB freqparsed 4295
+LAB parsed 850 cpu15 s226429/0 f52601 a1cd2e3
+LAB freqlowered 4275
+LAB lowered 5262 cpu15 s4403255/0 f52898 a1cd2e3
+LAB freqanswered 4275
+LAB answered 5401 cpu15 s4864824/0 f52898 a1cd2e3
+LAB freqdone 4291
+LAB done 6304 cpu27 s74675556/7160 f52898 a1cd2e5
+LAB idle 28
+LAB freqparsed 3977
+LAB parsed 947 cpu0 s0/0 f53035 a1cd2e3
+LAB freqlowered 4274
+LAB lowered 5648 cpu0 s4703255/0 f53332 a1cd2e3
+LAB freqanswered 4274
+LAB answered 5791 cpu0 s5174514/0 f53332 a1cd2e3
+LAB freqdone 4261
+LAB done 6768 cpu20 s75338945/7160 f53332 a1cd2e5
+LAB idle 37
+LAB freqparsed 4293
+LAB parsed 1131 cpu15 s33670/0 f53469 a1cd2e3
+LAB freqlowered 4253
+LAB lowered 5697 cpu15 s4689215/0 f53766 a1cd2e3
+LAB freqanswered 4253
+LAB answered 5837 cpu15 s5035654/0 f53766 a1cd2e3
+LAB freqdone 2136
+LAB done 6834 cpu1 s76255493/7160 f53766 a1cd2e5
+LAB idle 4
+LAB freqparsed 3647
+LAB parsed 1094 cpu10 s31720/0 f53903 a1cd2e3
+LAB freqlowered 4278
+LAB lowered 5901 cpu10 s4878134/0 f54200 a1cd2e3
+LAB freqanswered 4278
+LAB answered 6048 cpu10 s5293163/0 f54200 a1cd2e3
+LAB freqdone 4298
+LAB done 6928 cpu2 s77112573/7160 f54200 a1cd2e5
+LAB idle 247
+LAB freqparsed 4274
+LAB parsed 931 cpu4 s0/0 f54337 a1cd2e5
+LAB freqlowered 4264
+LAB lowered 5354 cpu4 s4742005/6410 f54634 a1cd2e5
+LAB freqanswered 4264
+LAB answered 5494 cpu4 s4812775/6410 f54634 a1cd2e5
+LAB freqdone 3298
+LAB done 6449 cpu30 s77823812/7160 f54634 a1cd2e5
+LAB idle 65
+LAB freqparsed 4289
+LAB parsed 1011 cpu19 s273320/0 f54771 a1cd2e5
+LAB freqlowered 4379
+LAB lowered 5546 cpu19 s4500775/0 f55068 a1cd2e5
+LAB freqanswered 4379
+LAB answered 5687 cpu19 s4991844/0 f55068 a1cd2e5
+LAB freqdone 3298
+LAB done 6638 cpu30 s78626051/7160 f55068 a1cd2e5
+LAB idle 3
+LAB freqparsed 4100
+LAB parsed 1039 cpu11 s31620/0 f55205 a1cd2e5
+LAB freqlowered 4275
+LAB lowered 5630 cpu11 s4570105/0 f55502 a1cd2e5
+LAB freqanswered 4275
+LAB answered 5772 cpu11 s5111544/0 f55502 a1cd2e5
+LAB freqdone 2427
+LAB done 6763 cpu30 s79471480/7160 f55502 a1cd2e5
+LAB idle 25
+LAB freqparsed 4280
+LAB parsed 926 cpu5 s0/0 f55639 a1cd2e5
+LAB freqlowered 4325
+LAB lowered 5493 cpu5 s4757155/0 f55936 a1cd2e5
+LAB freqanswered 4325
+LAB answered 5631 cpu5 s5004315/0 f55936 a1cd2e5
+LAB freqdone 2200
+LAB done 6482 cpu25 s80121760/7160 f55936 a1cd2e5
+LAB idle 77
+LAB freqparsed 4294
+LAB parsed 875 cpu5 s327930/0 f56073 a1cd2e5
+LAB freqlowered 4325
+LAB lowered 5005 cpu5 s4241515/0 f56370 a1cd2e5
+LAB freqanswered 4325
+LAB answered 5150 cpu5 s4584025/0 f56370 a1cd2e5
+LAB freqdone 2200
+LAB done 6002 cpu25 s80733980/7160 f56370 a1cd2e5
+LAB idle 83
+LAB freqparsed 4275
+LAB parsed 816 cpu5 s249900/0 f56507 a1cd2e5
+LAB freqlowered 4264
+LAB lowered 4840 cpu5 s4198315/0 f56804 a1cd2e5
+LAB freqanswered 4264
+LAB answered 4983 cpu5 s4478855/0 f56804 a1cd2e5
+LAB freqdone 4296
+LAB done 5814 cpu24 s81269600/7160 f56804 a1cd2e5
+LAB idle 242
+LAB freqparsed 4265
+LAB parsed 845 cpu0 s169480/0 f56941 a1cd2e5
+LAB freqlowered 4272
+LAB lowered 5299 cpu0 s4469415/5410 f57238 a1cd2e5
+LAB freqanswered 4285
+LAB answered 5460 cpu0 s4953414/5410 f57238 a1cd2e5
+LAB freqdone 4294
+LAB done 6299 cpu25 s81785029/7160 f57238 a1cd2e5
+LAB idle 94
+LAB freqparsed 4275
+LAB parsed 1018 cpu0 s0/0 f57375 a1cd2e5
+LAB freqlowered 4328
+LAB lowered 5096 cpu0 s4452754/0 f57672 a1cd2e5
+LAB freqanswered 4328
+LAB answered 5235 cpu0 s4479614/0 f57672 a1cd2e5
+LAB freqdone 2439
+LAB done 6163 cpu12 s82603308/7160 f57672 a1cd2e5
+LAB idle 4
+LAB freqparsed 4296
+LAB parsed 989 cpu6 s415419/0 f57809 a1cd2e5
+LAB freqlowered 4255
+LAB lowered 5480 cpu6 s4437424/0 f58106 a1cd2e5
+LAB freqanswered 4255
+LAB answered 5621 cpu6 s4923674/0 f58106 a1cd2e5
+LAB freqdone 2439
+LAB done 6565 cpu12 s83388738/7160 f58106 a1cd2e5
+LAB idle 135
+LAB freqparsed 4275
+LAB parsed 975 cpu6 s35700/0 f58243 a1cd2e5
+LAB freqlowered 4275
+LAB lowered 5088 cpu6 s4155375/8100 f58540 a1cd2e5
+LAB freqanswered 4277
+LAB answered 5234 cpu6 s4657005/8100 f58540 a1cd2e5
+LAB freqdone 2442
+LAB done 6141 cpu12 s84159188/7160 f58540 a1cd2e5
+LAB idle 427
+LAB freqparsed 4010
+LAB parsed 990 cpu1 s85830/0 f58677 a1cd2e5
+LAB freqlowered 4413
+LAB lowered 5391 cpu1 s4356816/5830 f58974 a1cd2e5
+LAB freqanswered 4328
+LAB answered 5539 cpu1 s4826176/5830 f58974 a1cd2e5
+LAB freqdone 2442
+LAB done 6496 cpu12 s84994006/7160 f58974 a1cd2e5
+LAB idle 3
+LAB freqparsed 4218
+LAB parsed 996 cpu6 s34540/0 f59111 a1cd2e5
+LAB freqlowered 4342
+LAB lowered 5410 cpu6 s4445565/0 f59408 a1cd2e5
+LAB freqanswered 4342
+LAB answered 5558 cpu6 s4858934/0 f59408 a1cd2e5
+LAB freqdone 2200
+LAB done 6443 cpu13 s85783025/7160 f59408 a1cd2e5
+LAB idle 306
+LAB freqparsed 4275
+LAB parsed 857 cpu2 s0/0 f59545 a1cd2e5
+LAB freqlowered 4252
+LAB lowered 5310 cpu2 s4810155/0 f59842 a1cd2e5
+LAB freqanswered 4252
+LAB answered 5450 cpu2 s4888265/0 f59842 a1cd2e5
+LAB freqdone 4275
+LAB done 6247 cpu13 s86373454/7160 f59842 a1cd2e5
+LAB idle 288
+LAB freqparsed 4299
+LAB parsed 840 cpu6 s366639/0 f59979 a1cd2e3
+LAB freqlowered 4293
+LAB lowered 5243 cpu6 s4384805/0 f60276 a1cd2e3
+LAB freqanswered 4293
+LAB answered 5381 cpu6 s4840594/0 f60276 a1cd2e3
+LAB freqdone 4275
+LAB done 6318 cpu13 s86911893/7160 f60276 a1cd2e5
+LAB idle 79
+LAB freqparsed 4261
+LAB parsed 839 cpu6 s0/0 f60413 a1cd2e3
+LAB freqlowered 4394
+LAB lowered 4919 cpu6 s4131096/9190 f60710 a1cd2e3
+LAB freqanswered 4394
+LAB answered 5056 cpu6 s4557715/9190 f60710 a1cd2e3
+LAB freqdone 4275
+LAB done 5919 cpu13 s87497022/7160 f60710 a1cd2e5
+LAB idle 40
+LAB freqparsed 4263
+LAB parsed 826 cpu6 s0/0 f60847 a1cd2e5
+LAB freqlowered 4416
+LAB lowered 5202 cpu6 s4352395/6450 f61144 a1cd2e5
+LAB freqanswered 4356
+LAB answered 5351 cpu6 s4924174/6450 f61144 a1cd2e5
+LAB freqdone 4225
+LAB done 6189 cpu13 s88087982/7160 f61144 a1cd2e5
+LAB idle 43
+LAB freqparsed 4276
+LAB parsed 833 cpu2 s0/0 f61281 a1cd2e5
+LAB freqlowered 4364
+LAB lowered 5255 cpu2 s4642695/6090 f61578 a1cd2e5
+LAB freqanswered 4364
+LAB answered 5395 cpu2 s4844655/6090 f61578 a1cd2e5
+LAB freqdone 3782
+LAB done 6163 cpu13 s88573531/7160 f61578 a1cd2e5
+LAB idle 293
+LAB freqparsed 4299
+LAB parsed 819 cpu6 s241530/0 f61715 a1cd2e4
+LAB freqlowered 4302
+LAB lowered 5007 cpu6 s4185865/4160 f62012 a1cd2e4
+LAB freqanswered 4302
+LAB answered 5143 cpu6 s4619075/4160 f62012 a1cd2e4
+LAB freqdone 3782
+LAB done 6005 cpu13 s89113371/7160 f62012 a1cd2e5
+LAB idle 155
+LAB freqparsed 3785
+LAB parsed 857 cpu10 s66330/0 f62149 a1cd2e4
+LAB freqlowered 4278
+LAB lowered 5525 cpu10 s4963974/0 f62446 a1cd2e4
+LAB freqanswered 4278
+LAB answered 5663 cpu10 s5110664/0 f62446 a1cd2e4
+LAB freqdone 4239
+LAB done 6559 cpu13 s89667690/7160 f62446 a1cd2e5
+LAB idle 69
+LAB freqparsed 4275
+LAB parsed 839 cpu2 s415460/0 f62583 a1cd2e4
+LAB freqlowered 4271
+LAB lowered 5421 cpu2 s4525685/6460 f62880 a1cd2e4
+LAB freqanswered 4271
+LAB answered 5561 cpu2 s5002815/6460 f62880 a1cd2e4
+LAB freqdone 3748
+LAB done 6405 cpu13 s90195479/7160 f62880 a1cd2e5
+LAB idle 9
+LAB freqparsed 4269
+LAB parsed 838 cpu2 s0/0 f63017 a1cd2e4
+LAB freqlowered 4295
+LAB lowered 5017 cpu2 s4182605/0 f63314 a1cd2e4
+LAB freqanswered 4295
+LAB answered 5157 cpu2 s4614165/0 f63314 a1cd2e4
+LAB freqdone 2459
+LAB done 6054 cpu12 s90751789/7160 f63314 a1cd2e5
+LAB idle 4
+LAB freqparsed 4275
+LAB parsed 1015 cpu7 s35610/0 f63451 a1cd2e4
+LAB freqlowered 4334
+LAB lowered 5514 cpu7 s4656714/0 f63748 a1cd2e4
+LAB freqanswered 4334
+LAB answered 5657 cpu7 s4961824/0 f63748 a1cd2e4
+LAB freqdone 2442
+LAB done 6591 cpu12 s91560338/7160 f63748 a1cd2e5
+LAB idle 76
+LAB freqparsed 4280
+LAB parsed 983 cpu7 s62050/0 f63885 a1cd2e4
+LAB freqlowered 4475
+LAB lowered 4976 cpu7 s4062516/0 f64182 a1cd2e4
+LAB freqanswered 4475
+LAB answered 5113 cpu7 s4507505/0 f64182 a1cd2e4
+LAB freqdone 2442
+LAB done 6010 cpu12 s92330177/7160 f64182 a1cd2e5
+LAB idle 16
+LAB freqparsed 3664
+LAB parsed 1014 cpu9 s30430/0 f64319 a1cd2e4
+LAB freqlowered 4275
+LAB lowered 5674 cpu9 s4890815/0 f64616 a1cd2e4
+LAB freqanswered 4275
+LAB answered 5818 cpu9 s5113004/0 f64616 a1cd2e4
+LAB freqdone 2431
+LAB done 6774 cpu12 s93134556/7160 f64616 a1cd2e5
+LAB idle 3
+LAB freqparsed 4284
+LAB parsed 1003 cpu3 s187199/0 f64753 a1cd2e4
+LAB freqlowered 4429
+LAB lowered 5497 cpu19 s4442464/3850 f65050 a1cd2e4
+LAB freqanswered 4340
+LAB answered 5660 cpu19 s5074874/3850 f65050 a1cd2e4
+LAB freqdone 2409
+LAB done 6590 cpu12 s93909256/7160 f65050 a1cd2e5
+LAB idle 4
+LAB freqparsed 4274
+LAB parsed 981 cpu7 s34780/0 f65187 a1cd2e4
+LAB freqlowered 4325
+LAB lowered 5464 cpu7 s4430345/0 f65484 a1cd2e4
+LAB freqanswered 4325
+LAB answered 5600 cpu7 s4885334/0 f65484 a1cd2e4
+LAB freqdone 2401
+LAB done 6558 cpu12 s94731185/7160 f65484 a1cd2e5
+LAB idle 13
+LAB freqparsed 2403
+LAB parsed 1342 cpu16 s0/0 f65621 a1cd2e4
+LAB freqlowered 4275
+LAB lowered 6020 cpu16 s5007735/0 f65918 a1cd2e4
+LAB freqanswered 4275
+LAB answered 6161 cpu16 s5484154/0 f65918 a1cd2e4
+LAB freqdone 2406
+LAB done 7118 cpu12 s95521574/7160 f65918 a1cd2e5
+LAB idle 3
+LAB freqparsed 2129
+LAB parsed 1416 cpu11 s797839/0 f66055 a1cd2e4
+LAB freqlowered 4252
+LAB lowered 6466 cpu11 s5739364/0 f66352 a1cd2e4
+LAB freqanswered 4252
+LAB answered 6606 cpu11 s5954453/0 f66352 a1cd2e4
+LAB freqdone 2450
+LAB done 7540 cpu12 s96297463/7160 f66352 a1cd2e5
+LAB idle 139
+LAB freqparsed 4283
+LAB parsed 996 cpu11 s91130/0 f66489 a1cd2e4
+LAB freqlowered 4275
+LAB lowered 5341 cpu11 s4347645/0 f66786 a1cd2e4
+LAB freqanswered 4275
+LAB answered 5480 cpu11 s4807265/0 f66786 a1cd2e4
+LAB freqdone 2432
+LAB done 6431 cpu12 s97113322/7160 f66786 a1cd2e5
+LAB idle 28
+LAB freqparsed 4288
+LAB parsed 999 cpu20 s28980/0 f66923 a1cd2e4
+LAB freqlowered 4264
+LAB lowered 5372 cpu20 s4565945/7510 f67220 a1cd2e4
+LAB freqanswered 4264
+LAB answered 5519 cpu20 s4890024/7510 f67220 a1cd2e4
+LAB freqdone 2442
+LAB done 6452 cpu12 s97907261/7160 f67220 a1cd2e5
+LAB idle 3
+LAB freqparsed 4294
+LAB parsed 992 cpu20 s111849/6510 f67357 a1cd2e4
+LAB freqlowered 4277
+LAB lowered 5170 cpu20 s4162245/6510 f67654 a1cd2e4
+LAB freqanswered 4277
+LAB answered 5308 cpu20 s4601764/6510 f67654 a1cd2e4
+LAB freqdone 3588
+LAB done 6125 cpu13 s98643221/7160 f67654 a1cd2e5
+LAB idle 139
+LAB freqparsed 4275
+LAB parsed 821 cpu20 s0/0 f67791 a1cd2e4
+LAB freqlowered 4302
+LAB lowered 4918 cpu20 s4090645/6960 f68088 a1cd2e4
+LAB freqanswered 4302
+LAB answered 5056 cpu20 s4524044/6960 f68088 a1cd2e4
+LAB freqdone 4293
+LAB done 5897 cpu13 s99181231/7160 f68088 a1cd2e5
+LAB idle 17
+LAB freqparsed 4275
+LAB parsed 853 cpu17 s46500/0 f68225 a1cd2e4
+LAB freqlowered 4275
+LAB lowered 5396 cpu17 s4964844/0 f68522 a1cd2e4
+LAB freqanswered 4275
+LAB answered 5534 cpu17 s5014304/0 f68522 a1cd2e4
+LAB freqdone 4298
+LAB done 6394 cpu13 s99702901/7160 f68522 a1cd2e5
+LAB idle 120
+LAB freqparsed 4277
+LAB parsed 830 cpu17 s507090/0 f68659 a1cd2e4
+LAB freqlowered 4278
+LAB lowered 5000 cpu17 s4410055/0 f68956 a1cd2e4
+LAB freqanswered 4278
+LAB answered 5137 cpu17 s4600125/0 f68956 a1cd2e4
+LAB freqdone 4267
+LAB done 5968 cpu13 s100222330/10880 f68956 a1cd2e5
+LAB idle 11
+LAB freqparsed 4275
+LAB parsed 840 cpu21 s510450/0 f69093 a1cd2e4
+LAB freqlowered 2162
+LAB lowered 6553 cpu7 s5503824/5770 f69388 a1cd2e4
+LAB answered 6831 cpu7 s6205233/5770 f69388 a1cd2e4
+LAB freqdone 4272
+LAB done 8072 cpu13 s100700949/10880 f69388 a1cd2e5
+LAB idle 2
+LAB freqparsed 4275
+LAB parsed 833 cpu17 s415010/0 f69525 a1cd2e3
+LAB freqlowered 4262
+LAB lowered 5159 cpu17 s4307925/0 f69822 a1cd2e3
+LAB freqanswered 4262
+LAB answered 5300 cpu17 s4746795/0 f69822 a1cd2e3
+LAB freqdone 4272
+LAB done 6209 cpu13 s101246108/10880 f69822 a1cd2e5
+LAB idle 126
+LAB freqparsed 4254
+LAB parsed 881 cpu10 s66290/0 f69959 a1cd2e3
+LAB freqlowered 4278
+LAB lowered 5693 cpu26 s4962004/4870 f70256 a1cd2e3
+LAB freqanswered 4278
+LAB answered 5856 cpu26 s5283734/4870 f70256 a1cd2e3
+LAB freqdone 4281
+LAB done 6893 cpu13 s101840677/10880 f70256 a1cd2e5
+LAB idle 99
+LAB freqparsed 4275
+LAB parsed 837 cpu7 s39760/0 f70393 a1cd2e4
+LAB freqlowered 4291
+LAB lowered 5160 cpu7 s4272825/0 f70690 a1cd2e4
+LAB freqanswered 4291
+LAB answered 5299 cpu7 s4736324/0 f70690 a1cd2e4
+LAB freqdone 3438
+LAB done 6181 cpu12 s102394147/10880 f70690 a1cd2e5
+LAB idle 17
+LAB freqparsed 4275
+LAB parsed 866 cpu7 s27660/0 f70827 a1cd2e4
+LAB freqlowered 4251
+LAB lowered 4946 cpu7 s4074975/0 f71124 a1cd2e4
+LAB freqanswered 4251
+LAB answered 5085 cpu7 s4505355/0 f71124 a1cd2e4
+LAB freqdone 4271
+LAB done 5896 cpu12 s102977867/10880 f71124 a1cd2e5
+LAB idle 2
+LAB freqparsed 4271
+LAB parsed 816 cpu7 s0/0 f71261 a1cd2e4
+LAB freqlowered 2200
+LAB lowered 4847 cpu23 s4068805/2430 f71558 a1cd2e4
+LAB freqanswered 2200
+LAB answered 4994 cpu23 s4506445/2430 f71558 a1cd2e4
+LAB freqdone 4284
+LAB done 5790 cpu12 s103488387/10880 f71558 a1cd2e5
+LAB idle 35
+LAB freqparsed 4275
+LAB parsed 854 cpu23 s71630/0 f71695 a1cd2e3
+LAB freqlowered 4343
+LAB lowered 5514 cpu23 s4986035/0 f71992 a1cd2e3
+LAB freqanswered 4343
+LAB answered 5658 cpu23 s5124944/0 f71992 a1cd2e3
+LAB freqdone 4275
+LAB done 6540 cpu12 s103996226/10880 f71992 a1cd2e5
+LAB idle 2
+LAB freqparsed 4275
+LAB parsed 848 cpu23 s507579/0 f72129 a1cd2e3
+LAB freqlowered 4265
+LAB lowered 5041 cpu23 s4458715/0 f72426 a1cd2e3
+LAB freqanswered 4265
+LAB answered 5185 cpu23 s4686944/0 f72426 a1cd2e3
+LAB freqdone 4294
+LAB done 6027 cpu12 s104554515/10880 f72426 a1cd2e5
+LAB idle 99
+LAB freqparsed 4284
+LAB parsed 826 cpu23 s360489/0 f72563 a1cd2e3
+LAB freqlowered 4265
+LAB lowered 5054 cpu23 s4279165/0 f72860 a1cd2e3
+LAB freqanswered 4265
+LAB answered 5194 cpu23 s4663284/0 f72860 a1cd2e3
+LAB freqdone 3421
+LAB done 6109 cpu13 s105125754/10880 f72860 a1cd2e5
+LAB idle 3
+LAB freqparsed 4270
+LAB parsed 838 cpu17 s227810/0 f72997 a1cd2e3
+LAB freqlowered 4294
+LAB lowered 5465 cpu17 s4590624/0 f73294 a1cd2e3
+LAB freqanswered 4263
+LAB answered 5613 cpu17 s5155514/0 f73294 a1cd2e3
+LAB freqdone 4297
+LAB done 6472 cpu13 s105694134/10880 f73294 a1cd2e5
+LAB idle 298
+LAB freqparsed 4275
+LAB parsed 892 cpu18 s410590/0 f73431 a1cd2e3
+LAB freqlowered 4285
+LAB lowered 5195 cpu18 s4294885/0 f73728 a1cd2e3
+LAB freqanswered 4285
+LAB answered 5334 cpu18 s4741904/0 f73728 a1cd2e3
+LAB freqdone 4289
+LAB done 6247 cpu12 s106311033/10880 f73728 a1cd2e5
+LAB idle 2
+LAB freqparsed 4256
+LAB parsed 889 cpu10 s182270/0 f73865 a1cd2e3
+LAB freqlowered 4253
+LAB lowered 5724 cpu10 s5087844/0 f74162 a1cd2e3
+LAB freqanswered 4253
+LAB answered 5864 cpu10 s5325414/0 f74162 a1cd2e3
+LAB freqdone 4270
+LAB done 6716 cpu12 s106839743/10880 f74162 a1cd2e5
+LAB idle 186
+LAB freqparsed 4294
+LAB parsed 802 cpu18 s258280/0 f74299 a1cd2e4
+LAB freqlowered 4260
+LAB lowered 5077 cpu18 s4256345/8270 f74596 a1cd2e4
+LAB freqanswered 4260
+LAB answered 5216 cpu18 s4705025/8270 f74596 a1cd2e4
+LAB freqdone 3418
+LAB done 6073 cpu13 s107380052/10880 f74596 a1cd2e5
+LAB idle 40
+LAB freqparsed 3725
+LAB parsed 866 cpu9 s128390/0 f74733 a1cd2e4
+LAB freqlowered 4275
+LAB lowered 5472 cpu9 s5037824/0 f75030 a1cd2e4
+LAB freqanswered 4275
+LAB answered 5613 cpu9 s5078324/0 f75030 a1cd2e4
+LAB freqdone 3419
+LAB done 6491 cpu12 s107905302/10880 f75030 a1cd2e5
+LAB idle 82
+LAB freqparsed 4293
+LAB parsed 888 cpu4 s492180/0 f75167 a1cd2e4
+LAB freqlowered 4263
+LAB lowered 5438 cpu4 s4511915/8470 f75464 a1cd2e4
+LAB freqanswered 4263
+LAB answered 5576 cpu4 s4989055/8470 f75464 a1cd2e4
+LAB freqdone 3433
+LAB done 6434 cpu13 s108486811/10880 f75464 a1cd2e5
+LAB idle 155
+LAB freqparsed 4259
+LAB parsed 829 cpu4 s0/0 f75601 a1cd2e4
+LAB freqlowered 4295
+LAB lowered 5050 cpu4 s4202265/0 f75898 a1cd2e4
+LAB freqanswered 4295
+LAB answered 5197 cpu4 s4647994/0 f75898 a1cd2e4
+LAB freqdone 3442
+LAB done 5949 cpu12 s108988260/10880 f75898 a1cd2e5
+LAB idle 104
+LAB freqparsed 4275
+LAB parsed 837 cpu19 s0/0 f76035 a1cd2e3
+LAB freqlowered 4263
+LAB lowered 5267 cpu19 s4757844/0 f76332 a1cd2e3
+LAB freqanswered 4263
+LAB answered 5407 cpu19 s4868804/0 f76332 a1cd2e3
+LAB freqdone 3972
+LAB done 6275 cpu0 s109465920/41120 f76332 a1cd2e5
+LAB idle 58
+LAB freqparsed 4286
+LAB parsed 921 cpu12 s439039/0 f76469 a1cd2e3
+LAB freqlowered 4291
+LAB lowered 5757 cpu12 s4790484/0 f76766 a1cd2e3
+LAB freqanswered 4265
+LAB answered 5905 cpu12 s5349803/0 f76766 a1cd2e3
+LAB freqdone 4275
+LAB done 6834 cpu0 s110128849/41120 f76766 a1cd2e5
+LAB idle 270
+LAB freqparsed 2450
+LAB parsed 1179 cpu5 s357059/0 f76903 a1cd2e3
+LAB freqlowered 4277
+LAB lowered 6141 cpu5 s5247203/0 f77200 a1cd2e3
+LAB freqanswered 4277
+LAB answered 6290 cpu5 s5706253/0 f77200 a1cd2e3
+LAB freqdone 4184
+LAB done 7146 cpu1 s110657298/41120 f77200 a1cd2e5
+LAB idle 203
+LAB freqparsed 4274
+LAB parsed 831 cpu12 s0/5470 f77337 a1cd2e4
+LAB freqlowered 4314
+LAB lowered 5261 cpu12 s4394885/5470 f77634 a1cd2e4
+LAB freqanswered 4265
+LAB answered 5408 cpu12 s4911454/5470 f77634 a1cd2e4
+LAB freqdone 4276
+LAB done 6254 cpu1 s111215987/41120 f77634 a1cd2e5
+LAB idle 17
+LAB freqparsed 4274
+LAB parsed 823 cpu5 s0/0 f77771 a1cd2e4
+LAB freqlowered 4266
+LAB lowered 5309 cpu5 s4623505/0 f78068 a1cd2e4
+LAB freqanswered 4266
+LAB answered 5448 cpu5 s4913544/0 f78068 a1cd2e4
+LAB freqdone 4301
+LAB done 6291 cpu1 s111733277/41120 f78068 a1cd2e5
+LAB idle 259
+LAB freqparsed 3777
+LAB parsed 848 cpu9 s145850/0 f78205 a1cd2e4
+LAB freqlowered 4263
+LAB lowered 5526 cpu9 s5029895/0 f78502 a1cd2e4
+LAB freqanswered 4263
+LAB answered 5670 cpu9 s5103994/0 f78502 a1cd2e4
+LAB freqdone 4286
+LAB done 6556 cpu1 s112252595/41120 f78502 a1cd2e5
+LAB idle 119
+LAB freqparsed 4275
+LAB parsed 843 cpu9 s449159/0 f78639 a1cd2e4
+LAB freqlowered 4264
+LAB lowered 5147 cpu9 s4383115/0 f78936 a1cd2e4
+LAB freqanswered 4264
+LAB answered 5285 cpu9 s4771994/0 f78936 a1cd2e4
+LAB freqdone 4287
+LAB done 6146 cpu0 s112788365/41120 f78936 a1cd2e5
+LAB idle 536
+LAB freqparsed 2143
+LAB parsed 1245 cpu6 s741809/0 f79073 a1cd2e4
+LAB freqlowered 4293
+LAB lowered 5908 cpu6 s5032984/0 f79370 a1cd2e4
+LAB freqanswered 4266
+LAB answered 6055 cpu6 s5517234/0 f79370 a1cd2e4
+LAB freqdone 4305
+LAB done 6901 cpu1 s113305415/41120 f79370 a1cd2e5
+LAB idle 414
+LAB freqparsed 4291
+LAB parsed 852 cpu5 s393679/0 f79507 a1cd2e5
+LAB freqlowered 4275
+LAB lowered 5213 cpu5 s4323765/0 f79804 a1cd2e5
+LAB freqanswered 4275
+LAB answered 5351 cpu5 s4779394/0 f79804 a1cd2e5
+LAB freqdone 4292
+LAB done 6176 cpu0 s113808304/41120 f79804 a1cd2e5
+LAB idle 118
+LAB freqparsed 4290
+LAB parsed 846 cpu13 s95020/0 f79941 a1cd2e5
+LAB freqlowered 4325
+LAB lowered 5328 cpu13 s3986107/8180 f80238 a1cd2e5
+LAB freqanswered 4267
+LAB answered 5474 cpu13 s4986656/8180 f80238 a1cd2e5
+LAB freqdone 4311
+LAB done 6287 cpu0 s114328123/41120 f80238 a1cd2e5
+LAB idle 187
+LAB freqparsed 4275
+LAB parsed 819 cpu13 s0/0 f80375 a1cd2e5
+LAB freqlowered 4170
+LAB lowered 5035 cpu29 s4529485/3900 f80672 a1cd2e5
+LAB freqanswered 4170
+LAB answered 5188 cpu29 s4651475/3900 f80672 a1cd2e5
+LAB freqdone 4299
+LAB done 5997 cpu0 s114865533/41120 f80672 a1cd2e5
+LAB idle 2
+LAB freqparsed 4269
+LAB parsed 867 cpu24 s0/0 f80809 a1cd2e5
+LAB freqlowered 4264
+LAB lowered 5425 cpu24 s4576775/0 f81106 a1cd2e5
+LAB freqanswered 4264
+LAB answered 5567 cpu24 s5084574/0 f81106 a1cd2e5
+LAB freqdone 4269
+LAB done 6423 cpu0 s115385022/41120 f81106 a1cd2e5
+LAB idle 397
+LAB freqparsed 3731
+LAB parsed 855 cpu13 s0/0 f81243 a1cd2e5
+LAB freqlowered 4265
+LAB lowered 5421 cpu13 s4621835/0 f81540 a1cd2e5
+LAB freqanswered 4265
+LAB answered 5559 cpu13 s4991704/0 f81540 a1cd2e5
+LAB freqdone 4272
+LAB done 6389 cpu0 s115929730/45060 f81540 a1cd2e5
+LAB idle 13
+LAB freqparsed 4275
+LAB parsed 827 cpu13 s327100/0 f81677 a1cd2e5
+LAB freqlowered 4265
+LAB lowered 5120 cpu13 s4259795/7920 f81974 a1cd2e5
+LAB freqanswered 4265
+LAB answered 5260 cpu13 s4712154/7920 f81974 a1cd2e5
+LAB freqdone 4272
+LAB done 6106 cpu0 s116465169/45060 f81974 a1cd2e5
+LAB idle 167
+LAB freqparsed 4238
+LAB parsed 820 cpu13 s32060/0 f82111 a1cd2e5
+LAB freqlowered 4260
+LAB lowered 4967 cpu13 s3961065/10440 f82408 a1cd2e5
+LAB freqanswered 4260
+LAB answered 5107 cpu13 s4590844/10440 f82408 a1cd2e5
+LAB freqdone 4282
+LAB done 5944 cpu0 s116987948/45060 f82408 a1cd2e5
+LAB idle 135
+LAB freqparsed 2137
+LAB parsed 1255 cpu14 s0/0 f82545 a1cd2e5
+LAB freqlowered 2413
+LAB lowered 7900 cpu14 s6867802/0 f82842 a1cd2e5
+LAB freqanswered 2413
+LAB freqdone 4230
+LAB done 9299 cpu0 s117486238/45060 f82842 a1cd2e5
+LAB idle 2
+LAB freqparsed 2442
+LAB parsed 1124 cpu14 s618469/0 f82979 a1cd2e3
+LAB freqlowered 2403
+LAB lowered 7948 cpu14 s6856212/0 f83276 a1cd2e3
+LAB freqanswered 2403
+LAB freqdone 4081
+LAB done 9404 cpu0 s117973847/45060 f83276 a1cd2e5
+LAB idle 2
+LAB freqparsed 4274
+LAB parsed 852 cpu6 s190180/0 f83413 a1cd2e3
+LAB freqlowered 4266
+LAB lowered 5532 cpu6 s5112354/0 f83710 a1cd2e3
+LAB freqanswered 4266
+LAB answered 5673 cpu6 s5147814/0 f83710 a1cd2e3
+LAB freqdone 4274
+LAB done 6554 cpu0 s118552345/45060 f83710 a1cd2e5
+LAB idle 363
+LAB freqparsed 4274
+LAB parsed 833 cpu6 s253970/0 f83847 a1cd2e3
+LAB freqlowered 4250
+LAB lowered 5106 cpu6 s4224145/0 f84144 a1cd2e3
+LAB freqanswered 4250
+LAB answered 5245 cpu6 s4673055/0 f84144 a1cd2e3
+LAB freqdone 4274
+LAB done 6090 cpu0 s119096874/45060 f84144 a1cd2e5
+LAB idle 37
+LAB freqparsed 4271
+LAB parsed 834 cpu14 s107600/0 f84281 a1cd2e3
+LAB freqlowered 4275
+LAB lowered 5458 cpu14 s5028195/0 f84578 a1cd2e3
+LAB freqanswered 4275
+LAB answered 5597 cpu14 s5072335/0 f84578 a1cd2e3
+LAB freqdone 4299
+LAB done 6472 cpu0 s119653123/45060 f84578 a1cd2e5
+LAB idle 162
+LAB freqparsed 4282
+LAB parsed 874 cpu6 s420099/0 f84715 a1cd2e3
+LAB freqlowered 4278
+LAB lowered 5423 cpu6 s4509165/0 f85012 a1cd2e3
+LAB freqanswered 4278
+LAB answered 5563 cpu6 s4975954/0 f85012 a1cd2e3
+LAB freqdone 4283
+LAB done 6414 cpu1 s120207693/45060 f85012 a1cd2e5
+LAB idle 56
+LAB freqparsed 4275
+LAB parsed 826 cpu6 s0/0 f85149 a1cd2e3
+LAB freqlowered 4402
+LAB lowered 5048 cpu6 s3860136/6240 f85446 a1cd2e3
+LAB freqanswered 4402
+LAB answered 5191 cpu6 s4637775/6240 f85446 a1cd2e3
+LAB freqdone 3808
+LAB done 6018 cpu0 s120748342/45060 f85446 a1cd2e5
+LAB idle 151
+LAB freqparsed 4275
+LAB parsed 802 cpu6 s0/0 f85583 a1cd2e5
+LAB freqlowered 4347
+LAB lowered 5146 cpu6 s4674326/8820 f85880 a1cd2e5
+LAB freqanswered 4347
+LAB answered 5287 cpu6 s4736056/8820 f85880 a1cd2e5
+LAB freqdone 4274
+LAB done 6078 cpu0 s121277831/45060 f85880 a1cd2e5
+LAB idle 201
+LAB freqparsed 4297
+LAB parsed 814 cpu6 s479610/0 f86017 a1cd2e5
+LAB freqlowered 4403
+LAB lowered 4796 cpu6 s3979766/0 f86314 a1cd2e5
+LAB freqanswered 4354
+LAB answered 4935 cpu6 s4478145/5330 f86314 a1cd2e5
+LAB freqdone 3494
+LAB done 5707 cpu1 s121773631/45060 f86314 a1cd2e5
+LAB idle 108
+LAB freqparsed 4275
+LAB parsed 816 cpu6 s0/0 f86451 a1cd2e5
+LAB freqlowered 4388
+LAB lowered 4808 cpu6 s4027996/5110 f86748 a1cd2e5
+LAB freqanswered 4355
+LAB answered 4955 cpu6 s4595175/5110 f86748 a1cd2e5
+LAB freqdone 4419
+LAB done 5747 cpu0 s122313440/45060 f86748 a1cd2e5
+LAB idle 65
+LAB freqparsed 4292
+LAB parsed 858 cpu15 s0/0 f86885 a1cd2e5
+LAB freqlowered 4275
+LAB lowered 5403 cpu15 s4713744/5480 f87182 a1cd2e5
+LAB freqanswered 4275
+LAB answered 5549 cpu15 s5004334/5480 f87182 a1cd2e5
+LAB freqdone 4285
+LAB done 6416 cpu0 s122879830/45060 f87182 a1cd2e5
+LAB idle 142
+LAB freqparsed 3816
+LAB parsed 868 cpu11 s227630/0 f87319 a1cd2e5
+LAB freqlowered 4278
+LAB lowered 5575 cpu11 s5146004/0 f87616 a1cd2e5
+LAB freqanswered 4278
+LAB answered 5713 cpu11 s5183964/0 f87616 a1cd2e5
+LAB freqdone 4275
+LAB done 6526 cpu1 s123381779/45060 f87616 a1cd2e5
+LAB idle 314
+LAB freqparsed 4295
+LAB parsed 841 cpu31 s371780/0 f87753 a1cd2e5
+LAB freqlowered 4275
+LAB lowered 5408 cpu31 s4528225/8230 f88050 a1cd2e5
+LAB freqanswered 4275
+LAB answered 5550 cpu31 s5004095/8230 f88050 a1cd2e5
+LAB freqdone 4274
+LAB done 6386 cpu1 s123899818/45060 f88050 a1cd2e5
+LAB idle 561
+LAB freqparsed 2142
+LAB parsed 1180 cpu7 s400230/0 f88187 a1cd2e5
+LAB freqlowered 4373
+LAB lowered 5674 cpu7 s4767005/0 f88484 a1cd2e5
+LAB freqanswered 4341
+LAB answered 5824 cpu7 s5307554/0 f88484 a1cd2e5
+LAB freqdone 4380
+LAB done 6661 cpu1 s124446296/45060 f88484 a1cd2e5
+LAB idle 114
+LAB freqparsed 4246
+LAB parsed 840 cpu11 s0/0 f88621 a1cd2e5
+LAB freqlowered 4278
+LAB lowered 5327 cpu11 s4573794/0 f88918 a1cd2e5
+LAB freqanswered 4278
+LAB answered 5471 cpu11 s4989414/0 f88918 a1cd2e5
+LAB freqdone 4274
+LAB done 6423 cpu1 s124998906/45060 f88918 a1cd2e5
+LAB idle 101
+LAB freqparsed 2142
+LAB parsed 1433 cpu12 s849299/0 f89055 a1cd2e5
+LAB freqlowered 2101
+LAB lowered 9114 cpu12 s7785861/0 f89352 a1cd2e5
+LAB answered 9397 cpu12 s8785600/0 f89352 a1cd2e5
+LAB freqdone 2151
+LAB done 10783 cpu1 s125869895/45060 f89352 a1cd2e5
+LAB idle 4
+LAB freqparsed 2143
+LAB parsed 1193 cpu12 s38680/0 f89489 a1cd2e5
+LAB freqlowered 4292
+LAB lowered 5348 cpu12 s3929865/0 f89786 a1cd2e5
+LAB freqanswered 4292
+LAB answered 5494 cpu12 s4754114/0 f89786 a1cd2e5
+LAB freqdone 2138
+LAB done 6406 cpu1 s126716335/45060 f89786 a1cd2e5
+LAB idle 25
+LAB freqparsed 4272
+LAB parsed 1027 cpu12 s28850/0 f89923 a1cd2e5
+LAB freqlowered 4265
+LAB lowered 5139 cpu12 s4463376/0 f90220 a1cd2e5
+LAB freqanswered 4265
+LAB answered 5277 cpu12 s4546846/0 f90220 a1cd2e5
+LAB freqdone 2109
+LAB done 6150 cpu1 s127583414/45060 f90220 a1cd2e5
+LAB idle 55
+LAB freqparsed 4295
+LAB parsed 1010 cpu12 s313620/0 f90357 a1cd2e5
+LAB freqlowered 4275
+LAB lowered 5061 cpu12 s4281455/0 f90654 a1cd2e5
+LAB freqanswered 4275
+LAB answered 5203 cpu12 s4529655/0 f90654 a1cd2e5
+LAB freqdone 2094
+LAB done 6098 cpu1 s128395833/45060 f90654 a1cd2e5
+LAB idle 4
+LAB freqparsed 4284
+LAB parsed 1046 cpu11 s177050/0 f90791 a1cd2e5
+LAB freqlowered 4253
+LAB lowered 5677 cpu11 s4580365/0 f91088 a1cd2e5
+LAB freqanswered 4253
+LAB answered 5818 cpu11 s5088284/0 f91088 a1cd2e5
+LAB freqdone 2117
+LAB done 6753 cpu1 s129279932/45060 f91088 a1cd2e5
+LAB idle 4
+LAB freqparsed 4299
+LAB parsed 1035 cpu11 s388050/0 f91225 a1cd2e5
+LAB freqlowered 4275
+LAB lowered 5331 cpu11 s4304596/0 f91522 a1cd2e5
+LAB freqanswered 4275
+LAB answered 5480 cpu11 s4751806/0 f91522 a1cd2e5
+LAB freqdone 2146
+LAB done 6454 cpu1 s130141061/45060 f91522 a1cd2e5
+LAB idle 102
+LAB freqparsed 4299
+LAB parsed 842 cpu13 s0/0 f91659 a1cd2e5
+LAB freqlowered 4265
+LAB lowered 5416 cpu13 s4841024/8840 f91956 a1cd2e5
+LAB freqanswered 4265
+LAB answered 5556 cpu13 s4965054/8840 f91956 a1cd2e5
+LAB freqdone 4225
+LAB done 6372 cpu0 s130745360/45060 f91956 a1cd2e5
+LAB idle 177
+LAB freqparsed 4012
+LAB parsed 843 cpu21 s418410/0 f92093 a1cd2e5
+LAB freqlowered 4293
+LAB lowered 5363 cpu21 s4468486/0 f92390 a1cd2e5
+LAB freqanswered 4293
+LAB answered 5505 cpu21 s4965076/0 f92390 a1cd2e5
+LAB freqdone 4225
+LAB done 6314 cpu0 s131246509/45060 f92390 a1cd2e5
+LAB idle 178
+LAB freqparsed 4263
+LAB parsed 815 cpu13 s0/0 f92527 a1cd2e5
+LAB freqlowered 4289
+LAB lowered 5254 cpu13 s4816694/7340 f92824 a1cd2e5
+LAB freqanswered 4289
+LAB answered 5393 cpu13 s4858374/7340 f92824 a1cd2e5
+LAB freqdone 4282
+LAB done 6166 cpu0 s131741539/45060 f92824 a1cd2e5
+LAB idle 296
+LAB freqparsed 4275
+LAB parsed 864 cpu13 s447639/5990 f92961 a1cd2e3
+LAB freqlowered 4275
+LAB lowered 5275 cpu13 s4464234/5990 f93258 a1cd2e3
+LAB freqanswered 4275
+LAB answered 5433 cpu13 s4929134/5990 f93258 a1cd2e3
+LAB freqdone 4281
+LAB done 6330 cpu0 s132296019/45060 f93258 a1cd2e5
+LAB idle 10
+LAB freqparsed 4176
+LAB parsed 854 cpu22 s61240/0 f93395 a1cd2e3
+LAB freqlowered 4265
+LAB lowered 5525 cpu22 s4977785/0 f93692 a1cd2e3
+LAB freqanswered 4265
+LAB answered 5665 cpu22 s5135064/0 f93692 a1cd2e3
+LAB freqdone 4274
+LAB done 6527 cpu0 s132848888/45060 f93692 a1cd2e5
+LAB idle 105
+LAB freqparsed 4275
+LAB parsed 1008 cpu10 s260949/0 f93829 a1cd2e5
+LAB freqlowered 4278
+LAB lowered 5578 cpu10 s4515354/6870 f94126 a1cd2e5
+LAB freqanswered 4253
+LAB answered 5726 cpu10 s5155214/6870 f94126 a1cd2e5
+LAB freqdone 2409
+LAB done 6653 cpu1 s133605417/45060 f94126 a1cd2e5
+LAB idle 241
+LAB freqparsed 2145
+LAB parsed 1234 cpu14 s467269/0 f94263 a1cd2e5
+LAB freqlowered 4277
+LAB lowered 6595 cpu14 s5689883/0 f94560 a1cd2e5
+LAB freqanswered 4254
+LAB answered 6752 cpu14 s6177073/0 f94560 a1cd2e5
+LAB freqdone 4281
+LAB done 7591 cpu0 s134203326/45060 f94560 a1cd2e5
+LAB idle 75
+LAB freqparsed 4267
+LAB parsed 988 cpu10 s0/0 f94697 a1cd2e5
+LAB freqlowered 4275
+LAB lowered 5492 cpu10 s4601765/7410 f94994 a1cd2e5
+LAB freqanswered 4275
+LAB answered 5631 cpu10 s5001334/7410 f94994 a1cd2e5
+LAB freqdone 2447
+LAB done 6546 cpu1 s134919366/45060 f94994 a1cd2e5
+LAB idle 107
+LAB freqparsed 3431
+LAB parsed 1000 cpu11 s0/0 f95131 a1cd2e5
+LAB freqlowered 4278
+LAB lowered 5253 cpu11 s4310915/0 f95428 a1cd2e5
+LAB freqanswered 4253
+LAB answered 5400 cpu11 s4781815/0 f95428 a1cd2e5
+LAB freqdone 3591
+LAB done 6197 cpu0 s135655245/45060 f95428 a1cd2e5
+LAB idle 268
+LAB freqparsed 4300
+LAB parsed 979 cpu23 s503339/0 f95565 a1cd2e5
+LAB freqlowered 4275
+LAB lowered 5613 cpu23 s4597094/13790 f95862 a1cd2e5
+LAB freqanswered 4275
+LAB answered 5752 cpu23 s5091694/13790 f95862 a1cd2e5
+LAB freqdone 4269
+LAB done 6551 cpu1 s136283625/45060 f95862 a1cd2e5
+LAB idle 58
+LAB freqparsed 4245
+LAB parsed 827 cpu23 s0/0 f95999 a1cd2e5
+LAB freqlowered 4277
+LAB lowered 5032 cpu23 s4145125/9340 f96296 a1cd2e5
+LAB freqanswered 4277
+LAB answered 5171 cpu23 s4606955/9340 f96296 a1cd2e5
+LAB freqdone 4300
+LAB done 5912 cpu0 s136770904/45060 f96296 a1cd2e5
+LAB idle 170
+LAB freqparsed 4274
+LAB parsed 843 cpu13 s0/0 f96433 a1cd2e3
+LAB freqlowered 4265
+LAB lowered 5357 cpu13 s4784865/0 f96730 a1cd2e3
+LAB freqanswered 4265
+LAB answered 5515 cpu13 s4947585/0 f96730 a1cd2e3
+LAB freqdone 4274
+LAB done 6366 cpu0 s137276743/45060 f96730 a1cd2e5
+LAB idle 52
+LAB freqparsed 4275
+LAB parsed 866 cpu13 s423639/0 f96867 a1cd2e3
+LAB freqlowered 2200
+LAB lowered 5128 cpu29 s4356295/5160 f97164 a1cd2e3
+LAB freqanswered 2200
+LAB answered 5268 cpu29 s4694184/5160 f97164 a1cd2e3
+LAB freqdone 4264
+LAB done 6133 cpu1 s137879741/45060 f97164 a1cd2e5
+LAB idle 43
+LAB freqparsed 4274
+LAB parsed 818 cpu23 s259810/0 f97301 a1cd2e5
+LAB freqlowered 4254
+LAB lowered 5022 cpu23 s4231455/0 f97598 a1cd2e5
+LAB freqanswered 4254
+LAB answered 5163 cpu23 s4687215/0 f97598 a1cd2e5
+LAB freqdone 3737
+LAB done 6035 cpu1 s138464611/45060 f97598 a1cd2e5
+LAB idle 130
+LAB freqparsed 4262
+LAB parsed 819 cpu23 s70960/0 f97735 a1cd2e5
+LAB freqlowered 4275
+LAB lowered 4952 cpu23 s3952785/6310 f98032 a1cd2e5
+LAB freqanswered 4275
+LAB answered 5090 cpu23 s4529645/6310 f98032 a1cd2e5
+LAB freqdone 3646
+LAB done 5867 cpu0 s138947711/45060 f98032 a1cd2e5
+LAB idle 288
+LAB freqparsed 4282
+LAB parsed 861 cpu4 s0/0 f98169 a1cd2e4
+LAB freqlowered 2200
+LAB lowered 5330 cpu6 s4792134/5170 f98466 a1cd2e4
+LAB freqanswered 2200
+LAB answered 5470 cpu6 s4884324/5170 f98466 a1cd2e4
+LAB freqdone 4276
+LAB done 6329 cpu0 s139460010/45060 f98466 a1cd2e5
+LAB idle 125
+LAB freqparsed 4049
+LAB parsed 856 cpu10 s427360/0 f98603 a1cd2e4
+LAB freqlowered 4275
+LAB lowered 5396 cpu10 s4543675/0 f98900 a1cd2e4
+LAB freqanswered 4275
+LAB answered 5536 cpu10 s5033705/0 f98900 a1cd2e4
+LAB freqdone 4290
+LAB done 6414 cpu0 s139968139/45060 f98900 a1cd2e5
+LAB idle 340
+LAB freqparsed 2137
+LAB parsed 1311 cpu31 s601339/0 f99037 a1cd2e4
+LAB freqlowered 4254
+LAB lowered 6383 cpu31 s5508373/0 f99334 a1cd2e4
+LAB freqanswered 4254
+LAB answered 6523 cpu31 s5932503/0 f99334 a1cd2e4
+LAB freqdone 4281
+LAB done 7383 cpu1 s140523109/45060 f99334 a1cd2e5
+LAB idle 16
+LAB freqparsed 4268
+LAB parsed 824 cpu31 s244900/0 f99471 a1cd2e4
+LAB freqlowered 4275
+LAB lowered 5168 cpu15 s4282525/5870 f99768 a1cd2e4
+LAB freqanswered 4275
+LAB answered 5319 cpu15 s4749375/5870 f99768 a1cd2e4
+LAB freqdone 4277
+LAB done 6106 cpu1 s141018018/45060 f99768 a1cd2e5
+LAB idle 107
+LAB freqparsed 4180
+LAB parsed 814 cpu6 s9720/0 f99905 a1cd2e4
+LAB freqlowered 4253
+LAB lowered 5326 cpu6 s4426245/0 f100202 a1cd2e4
+LAB freqanswered 4253
+LAB answered 5464 cpu6 s4914714/0 f100202 a1cd2e4
+LAB freqdone 2135
+LAB done 6369 cpu1 s141622087/45060 f100202 a1cd2e5
+LAB idle 66
+LAB freqparsed 4291
+LAB parsed 1035 cpu15 s342600/0 f100339 a1cd2e4
+LAB freqlowered 4275
+LAB lowered 5568 cpu15 s4500325/0 f100636 a1cd2e4
+LAB freqanswered 4275
+LAB answered 5708 cpu15 s4977925/0 f100636 a1cd2e4
+LAB freqdone 2135
+LAB done 6726 cpu1 s142476165/45060 f100636 a1cd2e5
+LAB idle 4
+LAB freqparsed 4275
+LAB parsed 1024 cpu6 s31140/0 f100773 a1cd2e4
+LAB freqlowered 4276
+LAB lowered 5625 cpu6 s4523524/0 f101070 a1cd2e4
+LAB freqanswered 4276
+LAB answered 5767 cpu6 s5020634/0 f101070 a1cd2e4
+LAB freqdone 2137
+LAB done 6694 cpu1 s143290925/45060 f101070 a1cd2e5
+LAB idle 48
+LAB freqparsed 2130
+LAB parsed 1443 cpu24 s801789/0 f101207 a1cd2e4
+LAB freqlowered 4275
+LAB lowered 6105 cpu24 s5089804/0 f101504 a1cd2e4
+LAB freqanswered 4275
+LAB answered 6248 cpu24 s5583044/0 f101504 a1cd2e4
+LAB freqdone 2127
+LAB done 7235 cpu1 s144158504/45060 f101504 a1cd2e5
+LAB idle 4
+LAB freqparsed 4275
+LAB parsed 1048 cpu24 s500059/0 f101641 a1cd2e4
+LAB freqlowered 4278
+LAB lowered 5320 cpu24 s4400884/0 f101938 a1cd2e4
+LAB freqanswered 4278
+LAB answered 5466 cpu24 s4714334/0 f101938 a1cd2e4
+LAB freqdone 2092
+LAB done 6366 cpu1 s144999164/45060 f101938 a1cd2e5
+LAB idle 7
+LAB freqparsed 4274
+LAB parsed 1026 cpu15 s104560/0 f102075 a1cd2e4
+LAB freqlowered 4275
+LAB lowered 5580 cpu15 s4511405/0 f102372 a1cd2e4
+LAB freqanswered 4275
+LAB answered 5720 cpu15 s5004954/0 f102372 a1cd2e4
+LAB freqdone 2093
+LAB done 6639 cpu1 s145847132/45060 f102372 a1cd2e5
+LAB idle 4
+LAB freqparsed 4275
+LAB parsed 1038 cpu6 s425749/0 f102509 a1cd2e4
+LAB freqlowered 4275
+LAB lowered 5705 cpu6 s4565434/0 f102806 a1cd2e4
+LAB freqanswered 4275
+LAB answered 5845 cpu6 s5106564/0 f102806 a1cd2e4
+LAB freqdone 2138
+LAB done 6824 cpu1 s146639242/45060 f102806 a1cd2e5
+LAB idle 4
+LAB freqparsed 4231
+LAB parsed 1054 cpu11 s33940/0 f102943 a1cd2e5
+LAB freqlowered 4278
+LAB lowered 5489 cpu11 s4438745/0 f103240 a1cd2e5
+LAB freqanswered 4278
+LAB answered 5632 cpu11 s4868664/0 f103240 a1cd2e5
+LAB freqdone 2149
+LAB done 6630 cpu1 s147539381/45060 f103240 a1cd2e5
+LAB idle 260
+LAB freqparsed 2450
+LAB parsed 1367 cpu5 s629579/0 f103377 a1cd2e5
+LAB freqlowered 4275
+LAB lowered 6435 cpu5 s5508163/0 f103674 a1cd2e5
+LAB freqanswered 4275
+LAB answered 6579 cpu5 s5816303/0 f103674 a1cd2e5
+LAB freqdone 2131
+LAB done 7492 cpu1 s148373701/45060 f103674 a1cd2e5
+LAB idle 4
+LAB freqparsed 4293
+LAB parsed 1022 cpu5 s105950/0 f103811 a1cd2e5
+LAB freqlowered 4293
+LAB lowered 5128 cpu5 s4118005/0 f104108 a1cd2e5
+LAB freqanswered 4293
+LAB answered 5267 cpu5 s4557815/0 f104108 a1cd2e5
+LAB freqdone 2131
+LAB done 6144 cpu1 s149206290/45060 f104108 a1cd2e5
+LAB idle 28
+LAB freqparsed 4265
+LAB parsed 1049 cpu28 s31020/0 f104245 a1cd2e5
+LAB freqlowered 4266
+LAB lowered 5644 cpu28 s4787095/0 f104542 a1cd2e5
+LAB freqanswered 4266
+LAB answered 5786 cpu28 s5045214/0 f104542 a1cd2e5
+LAB freqdone 4274
+LAB done 6598 cpu29 s149968479/45060 f104542 a1cd2e5
+LAB idle 275
+LAB freqparsed 2288
+LAB parsed 1183 cpu1 s151930/0 f104679 a1cd2e5
+LAB freqlowered 4264
+LAB lowered 6010 cpu1 s5143585/0 f104976 a1cd2e5
+LAB freqanswered 4264
+LAB answered 6152 cpu1 s5640384/0 f104976 a1cd2e5
+LAB freqdone 4276
+LAB done 7028 cpu29 s150551428/45060 f104976 a1cd2e5
+LAB idle 63
+LAB freqparsed 4274
+LAB parsed 820 cpu5 s79750/0 f105113 a1cd2e5
+LAB freqlowered 4302
+LAB lowered 5327 cpu5 s4437265/0 f105410 a1cd2e5
+LAB freqanswered 4265
+LAB answered 5474 cpu5 s4996975/0 f105410 a1cd2e5
+LAB freqdone 4311
+LAB done 6331 cpu29 s151083907/45060 f105410 a1cd2e5
+LAB idle 54
+LAB freqparsed 4275
+LAB parsed 811 cpu5 s0/0 f105547 a1cd2e5
+LAB freqlowered 4277
+LAB lowered 4999 cpu5 s4557505/8120 f105844 a1cd2e5
+LAB freqanswered 4277
+LAB answered 5136 cpu5 s4581475/8120 f105844 a1cd2e5
+LAB freqdone 3795
+LAB done 5927 cpu29 s151602696/45060 f105844 a1cd2e5
+LAB idle 54
+LAB freqparsed 4275
+LAB parsed 1047 cpu5 s440589/0 f105981 a1cd2e3
+LAB freqlowered 4253
+LAB lowered 5411 cpu5 s4361125/0 f106278 a1cd2e3
+LAB freqanswered 4253
+LAB answered 5549 cpu5 s4801694/0 f106278 a1cd2e3
+LAB freqdone 2200
+LAB done 6558 cpu30 s152437706/45060 f106278 a1cd2e5
+LAB idle 4
+LAB freqparsed 3867
+LAB parsed 1061 cpu1 s32240/0 f106415 a1cd2e3
+LAB freqlowered 4275
+LAB lowered 5582 cpu1 s4824635/0 f106712 a1cd2e3
+LAB freqanswered 4275
+LAB answered 5722 cpu1 s5045265/0 f106712 a1cd2e3
+LAB freqdone 4214
+LAB done 6642 cpu29 s153318315/47580 f106712 a1cd2e5
+LAB idle 2
+LAB freqparsed 4285
+LAB parsed 842 cpu1 s390780/0 f106849 a1cd2e3
+LAB freqlowered 4275
+LAB lowered 5085 cpu1 s4286335/0 f107146 a1cd2e3
+LAB freqanswered 4275
+LAB answered 5223 cpu1 s4670085/0 f107146 a1cd2e3
+LAB freqdone 4297
+LAB done 6066 cpu29 s153880925/47580 f107146 a1cd2e5
+LAB idle 103
+LAB freqparsed 4292
+LAB parsed 838 cpu1 s193500/0 f107283 a1cd2e3
+LAB freqlowered 4278
+LAB lowered 4987 cpu1 s4158715/9150 f107580 a1cd2e3
+LAB freqanswered 4278
+LAB answered 5125 cpu1 s4588595/9150 f107580 a1cd2e3
+LAB freqdone 2450
+LAB done 6099 cpu30 s154524724/47580 f107580 a1cd2e5
+LAB idle 3
+LAB freqparsed 4275
+LAB parsed 970 cpu1 s0/0 f107717 a1cd2e3
+LAB freqlowered 4396
+LAB lowered 4993 cpu1 s4096805/0 f108014 a1cd2e3
+LAB freqanswered 4396
+LAB answered 5131 cpu1 s4517395/0 f108014 a1cd2e3
+LAB freqdone 2393
+LAB done 6094 cpu30 s155328753/47580 f108014 a1cd2e5
+LAB idle 3
+LAB freqparsed 4275
+LAB parsed 1031 cpu10 s33510/0 f108151 a1cd2e3
+LAB freqlowered 4278
+LAB lowered 5808 cpu10 s4747145/0 f108448 a1cd2e3
+LAB freqanswered 4278
+LAB answered 5947 cpu10 s5265555/0 f108448 a1cd2e3
+LAB freqdone 3594
+LAB done 6903 cpu29 s156137813/47580 f108448 a1cd2e5
+LAB idle 160
+LAB freqparsed 4274
+LAB parsed 870 cpu6 s0/0 f108585 a1cd2e3
+LAB freqlowered 4275
+LAB lowered 5564 cpu6 s4757884/0 f108882 a1cd2e3
+LAB freqanswered 4275
+LAB answered 5705 cpu6 s5153774/0 f108882 a1cd2e3
+LAB freqdone 4274
+LAB done 6632 cpu29 s156699123/47580 f108882 a1cd2e5
+LAB idle 2
+LAB freqparsed 4266
+LAB parsed 840 cpu6 s209310/0 f109019 a1cd2e3
+LAB freqlowered 2200
+LAB lowered 5155 cpu22 s4107355/5260 f109316 a1cd2e3
+LAB freqanswered 2200
+LAB answered 5294 cpu22 s4722535/5260 f109316 a1cd2e3
+LAB freqdone 4324
+LAB done 6087 cpu29 s157189142/47580 f109316 a1cd2e5
+LAB idle 155
+LAB freqparsed 2137
+LAB parsed 1418 cpu7 s779499/0 f109453 a1cd2e3
+LAB freqlowered 2101
+LAB lowered 9016 cpu7 s7729861/0 f109750 a1cd2e3
+LAB freqanswered 2144
+LAB answered 9356 cpu7 s8729930/0 f109750 a1cd2e3
+LAB freqdone 2441
+LAB done 10851 cpu30 s157923092/47580 f109750 a1cd2e5
+LAB idle 4
+LAB freqparsed 4280
+LAB parsed 999 cpu1 s0/0 f109887 a1cd2e4
+LAB freqlowered 4275
+LAB lowered 5210 cpu1 s3751106/0 f110184 a1cd2e4
+LAB freqanswered 4278
+LAB answered 5355 cpu1 s4597865/0 f110184 a1cd2e4
+LAB freqdone 4296
+LAB done 6200 cpu30 s158708221/47580 f110184 a1cd2e5
+LAB idle 370
+LAB freqparsed 2137
+LAB parsed 1265 cpu7 s465430/0 f110321 a1cd2e4
+LAB freqlowered 4275
+LAB lowered 6623 cpu7 s5724173/0 f110618 a1cd2e4
+LAB freqanswered 4277
+LAB answered 6772 cpu7 s6212993/0 f110618 a1cd2e4
+LAB freqdone 4286
+LAB done 7627 cpu30 s159239591/47580 f110618 a1cd2e5
+LAB idle 142
+LAB freqparsed 4276
+LAB parsed 808 cpu1 s0/0 f110755 a1cd2e4
+LAB freqlowered 4332
+LAB lowered 5258 cpu1 s4564825/0 f111052 a1cd2e4
+LAB freqanswered 4332
+LAB answered 5396 cpu1 s4836234/0 f111052 a1cd2e4
+LAB freqdone 3413
+LAB done 6267 cpu29 s159779440/47580 f111052 a1cd2e5
+LAB idle 232
+LAB freqparsed 4284
+LAB parsed 815 cpu1 s157880/0 f111189 a1cd2e4
+LAB freqlowered 4325
+LAB lowered 4970 cpu1 s4187695/12600 f111486 a1cd2e4
+LAB freqanswered 4325
+LAB answered 5107 cpu1 s4622184/12600 f111486 a1cd2e4
+LAB freqdone 2161
+LAB done 6014 cpu2 s160332100/47580 f111486 a1cd2e5
+LAB idle 6
+LAB freqparsed 4267
+LAB parsed 1108 cpu20 s32480/0 f111623 a1cd2e4
+LAB freqlowered 4337
+LAB lowered 5713 cpu20 s4734145/0 f111920 a1cd2e4
+LAB freqanswered 4337
+LAB answered 5852 cpu20 s5035895/0 f111920 a1cd2e4
+LAB freqdone 2135
+LAB done 6777 cpu3 s161230699/47580 f111920 a1cd2e5
+LAB idle 103
+LAB freqparsed 4274
+LAB parsed 1079 cpu31 s30390/0 f112057 a1cd2e4
+LAB freqlowered 4275
+LAB lowered 5735 cpu31 s4868005/0 f112354 a1cd2e4
+LAB freqanswered 4275
+LAB answered 5878 cpu31 s5108005/0 f112354 a1cd2e4
+LAB freqdone 3544
+LAB done 6747 cpu2 s162114788/47580 f112354 a1cd2e5
+LAB idle 73
+LAB freqparsed 4287
+LAB parsed 854 cpu31 s322660/0 f112491 a1cd2e4
+LAB freqlowered 4277
+LAB lowered 4971 cpu31 s4219205/0 f112788 a1cd2e4
+LAB freqanswered 4277
+LAB answered 5109 cpu31 s4540625/0 f112788 a1cd2e4
+LAB freqdone 2200
+LAB done 6036 cpu12 s162708757/47580 f112788 a1cd2e5
+LAB idle 5
+LAB freqparsed 4288
+LAB parsed 1088 cpu2 s36930/0 f112925 a1cd2e4
+LAB freqlowered 4371
+LAB lowered 5504 cpu2 s4444335/0 f113222 a1cd2e4
+LAB freqanswered 4331
+LAB answered 5654 cpu2 s4987904/0 f113222 a1cd2e4
+LAB freqdone 2138
+LAB done 6628 cpu12 s163635066/47580 f113222 a1cd2e5
+LAB idle 85
+LAB freqparsed 4274
+LAB parsed 972 cpu20 s393620/0 f113359 a1cd2e4
+LAB freqlowered 4249
+LAB lowered 5511 cpu20 s4479215/0 f113656 a1cd2e4
+LAB freqanswered 4249
+LAB answered 5649 cpu20 s4972934/0 f113656 a1cd2e4
+LAB freqdone 2138
+LAB done 6473 cpu12 s164385485/47580 f113656 a1cd2e5
+LAB idle 66
+LAB freqparsed 4268
+LAB parsed 833 cpu20 s0/0 f113793 a1cd2e4
+LAB freqlowered 4261
+LAB lowered 5042 cpu20 s4167235/11720 f114090 a1cd2e4
+LAB freqanswered 4261
+LAB answered 5180 cpu20 s4608514/11720 f114090 a1cd2e4
+LAB freqdone 4295
+LAB done 5984 cpu12 s164905014/47580 f114090 a1cd2e5
+LAB idle 22
+LAB freqparsed 4246
+LAB parsed 830 cpu20 s0/0 f114227 a1cd2e4
+LAB freqlowered 4325
+LAB lowered 4846 cpu20 s4078365/0 f114524 a1cd2e4
+LAB freqanswered 4325
+LAB answered 4984 cpu20 s4504955/0 f114524 a1cd2e4
+LAB freqdone 4300
+LAB done 5816 cpu12 s165443464/47580 f114524 a1cd2e5
+LAB idle 164
+LAB freqparsed 4259
+LAB parsed 820 cpu20 s0/0 f114661 a1cd2e4
+LAB freqlowered 4291
+LAB lowered 4870 cpu20 s4028486/4640 f114958 a1cd2e4
+LAB freqanswered 4291
+LAB answered 5007 cpu20 s4454046/4640 f114958 a1cd2e4
+LAB freqdone 4223
+LAB done 5788 cpu12 s165974884/47580 f114958 a1cd2e5
+LAB idle 145
+LAB freqparsed 4260
+LAB parsed 820 cpu20 s0/0 f115095 a1cd2e5
+LAB freqlowered 4290
+LAB lowered 5120 cpu20 s4304876/0 f115392 a1cd2e5
+LAB freqanswered 4290
+LAB answered 5264 cpu20 s4765116/0 f115392 a1cd2e5
+LAB freqdone 4233
+LAB done 6090 cpu12 s166544283/47580 f115392 a1cd2e5
+LAB idle 2
+LAB freqparsed 3433
+LAB parsed 917 cpu24 s0/0 f115529 a1cd2e5
+LAB freqlowered 4264
+LAB lowered 5588 cpu24 s4760525/0 f115826 a1cd2e5
+LAB freqanswered 4264
+LAB answered 5729 cpu24 s5162774/0 f115826 a1cd2e5
+LAB freqdone 4275
+LAB done 6567 cpu12 s167061792/47580 f115826 a1cd2e5
+LAB idle 177
+LAB freqparsed 4290
+LAB parsed 850 cpu21 s109119/0 f115963 a1cd2e5
+LAB freqlowered 4400
+LAB lowered 5205 cpu21 s4013445/0 f116260 a1cd2e5
+LAB freqanswered 4400
+LAB answered 5344 cpu21 s4801164/0 f116260 a1cd2e5
+LAB freqdone 4270
+LAB done 6194 cpu12 s167615052/47580 f116260 a1cd2e5
+LAB idle 2
+LAB freqparsed 3982
+LAB parsed 822 cpu2 s0/0 f116397 a1cd2e5
+LAB freqlowered 4275
+LAB lowered 5408 cpu2 s4793166/0 f116694 a1cd2e5
+LAB freqanswered 4275
+LAB answered 5548 cpu2 s4998556/0 f116694 a1cd2e5
+LAB freqdone 4280
+LAB done 6365 cpu12 s168133311/47580 f116694 a1cd2e5
+LAB idle 24
+LAB freqparsed 4254
+LAB parsed 850 cpu22 s486820/0 f116831 a1cd2e5
+LAB freqlowered 4264
+LAB lowered 5282 cpu22 s4410045/6680 f117128 a1cd2e5
+LAB freqanswered 4264
+LAB answered 5422 cpu22 s4876044/6680 f117128 a1cd2e5
+LAB freqdone 4309
+LAB done 6216 cpu12 s168640179/47580 f117128 a1cd2e5
+LAB idle 119
+LAB freqparsed 4275
+LAB parsed 813 cpu22 s134410/0 f117265 a1cd2e5
+LAB freqlowered 4264
+LAB lowered 4820 cpu22 s4106635/0 f117562 a1cd2e5
+LAB freqanswered 4264
+LAB answered 4962 cpu22 s4488015/0 f117562 a1cd2e5
+LAB freqdone 4309
+LAB done 5771 cpu12 s169175319/47580 f117562 a1cd2e5
+LAB idle 121
+LAB freqparsed 4279
+LAB parsed 859 cpu3 s226130/0 f117699 a1cd2e5
+LAB freqlowered 4294
+LAB lowered 5469 cpu3 s4568555/0 f117996 a1cd2e5
+LAB freqanswered 4270
+LAB answered 5617 cpu3 s5107554/0 f117996 a1cd2e5
+LAB freqdone 4309
+LAB done 6478 cpu12 s169701749/47580 f117996 a1cd2e5
+LAB idle 2
+LAB freqparsed 4275
+LAB parsed 836 cpu21 s0/0 f118133 a1cd2e5
+LAB freqlowered 4265
+LAB lowered 5286 cpu21 s4594914/0 f118430 a1cd2e5
+LAB freqanswered 4265
+LAB answered 5434 cpu21 s4855884/0 f118430 a1cd2e5
+LAB freqdone 4300
+LAB done 6260 cpu12 s170217829/47580 f118430 a1cd2e5
+LAB idle 87
+LAB freqparsed 4257
+LAB parsed 857 cpu17 s351460/0 f118567 a1cd2e5
+LAB freqlowered 4275
+LAB lowered 5260 cpu17 s4486685/5240 f118864 a1cd2e5
+LAB freqanswered 4275
+LAB answered 5403 cpu17 s4946315/5240 f118867 a1cd2e5
+LAB freqdone 4292
+LAB done 6208 cpu12 s170742838/47580 f118867 a1cd2e5
+LAB idle 27
+LAB freqparsed 4245
+LAB parsed 841 cpu24 s102380/0 f119004 a1cd2e5
+LAB freqlowered 4275
+LAB lowered 5444 cpu24 s5021404/7060 f119301 a1cd2e5
+LAB freqanswered 4275
+LAB answered 5601 cpu24 s5059094/7060 f119301 a1cd2e5
+LAB freqdone 4274
+LAB done 6440 cpu12 s171276477/47580 f119301 a1cd2e5
+LAB idle 114
+LAB freqparsed 4293
+LAB parsed 832 cpu17 s0/0 f119438 a1cd2e5
+LAB freqlowered 4264
+LAB lowered 5229 cpu17 s4428655/0 f119735 a1cd2e5
+LAB freqanswered 4264
+LAB answered 5408 cpu17 s4827004/0 f119735 a1cd2e5
+LAB freqdone 4268
+LAB done 6209 cpu12 s171779937/47580 f119735 a1cd2e5
+LAB idle 71
+LAB freqparsed 4275
+LAB parsed 809 cpu17 s227109/0 f119872 a1cd2e4
+LAB freqlowered 4258
+LAB lowered 5138 cpu17 s4267375/0 f120169 a1cd2e4
+LAB freqanswered 4258
+LAB answered 5280 cpu17 s4732044/0 f120169 a1cd2e4
+LAB freqdone 4271
+LAB done 6068 cpu12 s172276017/47580 f120169 a1cd2e5
+LAB idle 30
+LAB freqparsed 4274
+LAB parsed 831 cpu21 s113609/0 f120306 a1cd2e4
+LAB freqlowered 4303
+LAB lowered 5270 cpu21 s4412214/0 f120603 a1cd2e4
+LAB freqanswered 4267
+LAB answered 5417 cpu21 s4885174/0 f120603 a1cd2e4
+LAB freqdone 4316
+LAB done 6233 cpu12 s172801767/47580 f120603 a1cd2e5
+LAB idle 120
+LAB freqparsed 4275
+LAB parsed 813 cpu17 s0/0 f120740 a1cd2e4
+LAB freqlowered 4275
+LAB lowered 5161 cpu17 s4637395/0 f121037 a1cd2e4
+LAB freqanswered 4275
+LAB answered 5304 cpu17 s4753895/0 f121037 a1cd2e4
+LAB freqdone 4274
+LAB done 6169 cpu12 s173360956/47580 f121037 a1cd2e5
+LAB idle 31
+LAB freqparsed 4275
+LAB parsed 821 cpu17 s0/0 f121174 a1cd2e4
+LAB freqlowered 4253
+LAB lowered 4910 cpu17 s4500356/0 f121471 a1cd2e4
+LAB freqanswered 4253
+LAB answered 5047 cpu17 s4585616/0 f121471 a1cd2e4
+LAB freqdone 3486
+LAB done 5893 cpu13 s173912206/47580 f121471 a1cd2e5
+LAB idle 3
+LAB freqparsed 4240
+LAB parsed 889 cpu24 s0/0 f121608 a1cd2e4
+LAB freqlowered 4274
+LAB lowered 5551 cpu24 s4586805/0 f121905 a1cd2e4
+LAB freqanswered 4274
+LAB answered 5690 cpu24 s5082534/0 f121905 a1cd2e4
+LAB freqdone 3962
+LAB done 6508 cpu12 s174487105/47580 f121905 a1cd2e5
+LAB idle 114
+LAB freqparsed 4155
+LAB parsed 821 cpu17 s0/0 f122042 a1cd2e4
+LAB freqlowered 4293
+LAB lowered 5212 cpu17 s4353605/0 f122339 a1cd2e4
+LAB freqanswered 4264
+LAB answered 5359 cpu17 s4856804/0 f122339 a1cd2e4
+LAB freqdone 3432
+LAB done 6216 cpu13 s175029325/47580 f122339 a1cd2e5
+LAB idle 3
+LAB freqparsed 4274
+LAB parsed 858 cpu21 s0/0 f122476 a1cd2e4
+LAB freqlowered 4265
+LAB lowered 5401 cpu21 s4560434/10830 f122773 a1cd2e4
+LAB freqanswered 4265
+LAB answered 5541 cpu21 s4946264/10830 f122773 a1cd2e4
+LAB freqdone 4275
+LAB done 6372 cpu13 s175639675/47580 f122773 a1cd2e5
+LAB idle 125
+LAB freqparsed 4275
+LAB parsed 831 cpu21 s189960/0 f122910 a1cd2e4
+LAB freqlowered 4275
+LAB lowered 4942 cpu21 s4180976/6070 f123207 a1cd2e4
+LAB freqanswered 4275
+LAB answered 5079 cpu21 s4618286/6070 f123207 a1cd2e4
+LAB freqdone 4290
+LAB done 5923 cpu13 s176203634/47580 f123207 a1cd2e5
+LAB idle 46
+LAB freqparsed 4087
+LAB parsed 844 cpu24 s202330/0 f123344 a1cd2e4
+LAB freqlowered 4278
+LAB lowered 5453 cpu24 s4547135/0 f123641 a1cd2e4
+LAB freqanswered 4254
+LAB answered 5606 cpu24 s5098684/0 f123641 a1cd2e4
+LAB freqdone 4290
+LAB done 6394 cpu13 s176699992/47580 f123641 a1cd2e5
+LAB idle 120
+LAB freqparsed 4275
+LAB parsed 862 cpu21 s29520/0 f123778 a1cd2e5
+LAB freqlowered 4349
+LAB lowered 5105 cpu21 s4521415/6330 f124075 a1cd2e5
+LAB freqanswered 4349
+LAB answered 5241 cpu21 s4649074/6330 f124075 a1cd2e5
+LAB freqdone 4276
+LAB done 6047 cpu12 s177276301/49580 f124075 a1cd2e5
+LAB idle 30
+LAB freqparsed 4280
+LAB parsed 833 cpu24 s0/0 f124212 a1cd2e5
+LAB freqlowered 4264
+LAB lowered 5418 cpu24 s4527495/0 f124509 a1cd2e5
+LAB freqanswered 4264
+LAB answered 5558 cpu24 s5025234/0 f124509 a1cd2e5
+LAB freqdone 4293
+LAB done 6368 cpu12 s177776901/49580 f124509 a1cd2e5
+LAB idle 196
+LAB freqparsed 3608
+LAB parsed 866 cpu11 s0/0 f124646 a1cd2e4
+LAB freqlowered 4253
+LAB lowered 5339 cpu11 s4950075/6600 f124943 a1cd2e4
+LAB freqanswered 4253
+LAB answered 5481 cpu11 s4989715/6600 f124943 a1cd2e4
+LAB freqdone 4274
+LAB done 6315 cpu12 s178346120/49580 f124943 a1cd2e5
+LAB idle 476
+LAB freqparsed 4263
+LAB parsed 833 cpu18 s185109/0 f125080 a1cd2e4
+LAB freqlowered 4294
+LAB lowered 5341 cpu18 s4060945/0 f125377 a1cd2e4
+LAB freqanswered 4264
+LAB answered 5489 cpu18 s4914294/0 f125377 a1cd2e4
+LAB freqdone 4274
+LAB done 6310 cpu12 s178828739/49580 f125377 a1cd2e5
+LAB idle 58
+LAB freqparsed 4274
+LAB parsed 818 cpu21 s0/0 f125514 a1cd2e4
+LAB freqlowered 4254
+LAB lowered 5247 cpu21 s4695425/0 f125811 a1cd2e4
+LAB freqanswered 4254
+LAB answered 5386 cpu21 s4841465/0 f125811 a1cd2e4
+LAB freqdone 4220
+LAB done 6197 cpu12 s179340648/49580 f125811 a1cd2e5
+LAB idle 200
+LAB freqparsed 4275
+LAB parsed 833 cpu21 s381630/0 f125948 a1cd2e4
+LAB freqlowered 4265
+LAB lowered 5095 cpu21 s4270105/3700 f126245 a1cd2e4
+LAB freqanswered 4265
+LAB answered 5234 cpu21 s4681624/3700 f126245 a1cd2e4
+LAB freqdone 4220
+LAB done 6048 cpu12 s179887996/49580 f126245 a1cd2e5
+LAB idle 3
+LAB freqparsed 4285
+LAB parsed 825 cpu21 s314100/0 f126382 a1cd2e4
+LAB freqlowered 4275
+LAB lowered 5041 cpu5 s4209545/12030 f126679 a1cd2e4
+LAB freqanswered 4275
+LAB answered 5180 cpu5 s4631385/12030 f126679 a1cd2e4
+LAB freqdone 4220
+LAB done 6019 cpu12 s180394476/49580 f126679 a1cd2e5
+LAB idle 97
+LAB freqparsed 3803
+LAB parsed 857 cpu10 s177950/0 f126816 a1cd2e4
+LAB freqlowered 4275
+LAB lowered 5407 cpu10 s4596005/0 f127113 a1cd2e4
+LAB freqanswered 4277
+LAB answered 5557 cpu10 s5146414/0 f127113 a1cd2e4
+LAB freqdone 4271
+LAB done 6406 cpu12 s180902245/49580 f127113 a1cd2e5
+LAB idle 374
+LAB freqparsed 2137
+LAB parsed 1238 cpu0 s375730/0 f127250 a1cd2e4
+LAB freqlowered 2414
+LAB lowered 8270 cpu0 s7287792/0 f127547 a1cd2e4
+LAB freqanswered 2414
+LAB freqdone 4274
+LAB done 9691 cpu12 s181461164/49580 f127547 a1cd2e5
+LAB idle 2
+LAB freqparsed 4275
+LAB parsed 850 cpu11 s0/0 f127684 a1cd2e4
+LAB freqlowered 4253
+LAB lowered 5379 cpu11 s4623075/0 f127981 a1cd2e4
+LAB freqanswered 4253
+LAB answered 5520 cpu11 s5030674/0 f127981 a1cd2e4
+LAB freqdone 4272
+LAB done 6391 cpu12 s181936013/49580 f127981 a1cd2e5
+LAB idle 172
+LAB freqparsed 4254
+LAB parsed 877 cpu10 s79220/0 f128118 a1cd2e4
+LAB freqlowered 4251
+LAB lowered 5209 cpu10 s4349195/0 f128415 a1cd2e4
+LAB freqanswered 4251
+LAB answered 5356 cpu10 s4834004/0 f128415 a1cd2e4
+LAB freqdone 3824
+LAB done 6190 cpu13 s182477053/49580 f128415 a1cd2e5
+LAB idle 118
+LAB freqparsed 4290
+LAB parsed 844 cpu19 s0/0 f128552 a1cd2e4
+LAB freqlowered 4278
+LAB lowered 5214 cpu19 s4729705/0 f128849 a1cd2e4
+LAB freqanswered 4278
+LAB answered 5354 cpu19 s4882615/0 f128849 a1cd2e4
+LAB freqdone 4275
+LAB done 6181 cpu13 s183002792/49580 f128849 a1cd2e5
+LAB idle 196
+LAB freqparsed 4275
+LAB parsed 843 cpu22 s359850/0 f128986 a1cd2e4
+LAB freqlowered 4275
+LAB lowered 5406 cpu22 s4617755/0 f129282 a1cd2e4
+LAB freqanswered 4275
+LAB answered 5546 cpu22 s5090514/0 f129284 a1cd2e4
+LAB freqdone 2450
+LAB done 6470 cpu0 s183559982/49580 f129284 a1cd2e5
+LAB idle 5
+LAB freqparsed 4247
+LAB parsed 1067 cpu13 s32240/0 f129421 a1cd2e4
+LAB freqlowered 4265
+LAB lowered 5782 cpu13 s4677625/0 f129718 a1cd2e4
+LAB freqanswered 4265
+LAB answered 5921 cpu13 s5194394/0 f129718 a1cd2e4
+LAB freqdone 2455
+LAB done 6852 cpu0 s184429791/49580 f129718 a1cd2e5
+LAB idle 124
+LAB freqparsed 3878
+LAB parsed 866 cpu11 s0/0 f129855 a1cd2e4
+LAB freqlowered 4253
+LAB lowered 5516 cpu11 s4719265/0 f130152 a1cd2e4
+LAB freqanswered 4253
+LAB answered 5655 cpu11 s5083835/0 f130152 a1cd2e4
+LAB freqdone 4126
+LAB done 6508 cpu1 s185049651/49580 f130152 a1cd2e5
+LAB idle 294
+LAB freqparsed 4281
+LAB parsed 850 cpu23 s24760/0 f130289 a1cd2e4
+LAB freqlowered 4364
+LAB lowered 5257 cpu23 s3919735/0 f130586 a1cd2e4
+LAB freqanswered 4337
+LAB answered 5412 cpu23 s4920384/0 f130586 a1cd2e4
+LAB freqdone 4252
+LAB done 6222 cpu1 s185572070/49580 f130586 a1cd2e5
+LAB idle 295
+LAB freqparsed 4275
+LAB parsed 856 cpu4 s485100/0 f130723 a1cd2e4
+LAB freqlowered 4266
+LAB lowered 5103 cpu4 s4388556/0 f131020 a1cd2e4
+LAB freqanswered 4266
+LAB answered 5241 cpu4 s4702726/0 f131020 a1cd2e4
+LAB freqdone 4295
+LAB done 6044 cpu1 s186086219/49580 f131020 a1cd2e5
+LAB idle 190
+LAB freqparsed 4280
+LAB parsed 970 cpu4 s82500/0 f131157 a1cd2e4
+LAB freqlowered 2424
+LAB lowered 6120 cpu20 s5076094/5190 f131454 a1cd2e4
+LAB freqanswered 2424
+LAB answered 6362
+LAB freqdone 2439
+LAB done 7606 cpu0 s186840479/49580 f131454 a1cd2e5
+LAB idle 3
+LAB freqparsed 2453
+LAB parsed 1265 cpu20 s448100/0 f131591 a1cd2e4
+LAB freqlowered 2485
+LAB lowered 7744 cpu20 s6526673/0 f131888 a1cd2e4
+LAB answered 8002
+LAB freqdone 2411
+LAB done 9277 cpu0 s187568227/49580 f131888 a1cd2e5
+LAB idle 2
+LAB freqparsed 4275
+LAB parsed 839 cpu11 s286099/0 f132025 a1cd2e4
+LAB freqlowered 4275
+LAB lowered 5507 cpu11 s4630054/6140 f132322 a1cd2e4
+LAB freqanswered 4278
+LAB answered 5656 cpu11 s5199914/6140 f132322 a1cd2e4
+LAB freqdone 3746
+LAB done 6459 cpu0 s188119587/49580 f132322 a1cd2e5
+LAB idle 350
+LAB freqparsed 4227
+LAB parsed 814 cpu20 s452819/0 f132459 a1cd2e5
+LAB freqlowered 4253
+LAB lowered 5159 cpu20 s4331245/0 f132756 a1cd2e5
+LAB freqanswered 4253
+LAB answered 5298 cpu20 s4730674/0 f132756 a1cd2e5
+LAB freqdone 4275
+LAB done 6119 cpu0 s188639246/49580 f132756 a1cd2e5
+LAB idle 24
+LAB freqparsed 4285
+LAB parsed 825 cpu20 s294810/0 f132893 a1cd2e5
+LAB freqlowered 4344
+LAB lowered 4912 cpu4 s4186605/5650 f133190 a1cd2e5
+LAB freqanswered 4344
+LAB answered 5054 cpu4 s4500135/5650 f133190 a1cd2e5
+LAB freqdone 2121
+LAB done 5942 cpu5 s189136006/49580 f133190 a1cd2e5
+LAB idle 18
+LAB freqparsed 4274
+LAB parsed 1091 cpu0 s41410/0 f133327 a1cd2e5
+LAB freqlowered 4274
+LAB lowered 5659 cpu0 s5018254/0 f133624 a1cd2e5
+LAB freqanswered 4274
+LAB answered 5799 cpu0 s5078054/0 f133624 a1cd2e5
+LAB freqdone 2137
+LAB done 6724 cpu5 s190070535/49580 f133624 a1cd2e5
+LAB idle 42
+LAB freqparsed 4065
+LAB parsed 1078 cpu10 s286060/0 f133761 a1cd2e5
+LAB freqlowered 4275
+LAB lowered 5670 cpu10 s4607295/0 f134058 a1cd2e5
+LAB freqanswered 4277
+LAB freqdone 2132
+LAB done 6947 cpu5 s190934364/54460 f134058 a1cd2e5
+LAB idle 4
+LAB freqparsed 4275
+LAB parsed 1071 cpu30 s302550/0 f134195 a1cd2e5
+LAB freqlowered 4253
+LAB lowered 5808 cpu30 s4641805/0 f134492 a1cd2e5
+LAB freqanswered 4253
+LAB answered 5949 cpu30 s5178234/0 f134492 a1cd2e5
+LAB freqdone 3533
+LAB done 6827 cpu6 s191780973/54460 f134492 a1cd2e5
+LAB idle 145
+LAB freqparsed 4293
+LAB parsed 880 cpu0 s463550/0 f134629 a1cd2e5
+LAB freqlowered 4275
+LAB lowered 5472 cpu0 s4527065/0 f134926 a1cd2e5
+LAB freqanswered 4275
+LAB answered 5612 cpu0 s5008124/0 f134926 a1cd2e5
+LAB freqdone 3533
+LAB done 6465 cpu6 s192398831/54460 f134926 a1cd2e5
+LAB idle 123
+LAB freqparsed 4214
+LAB parsed 878 cpu10 s0/0 f135063 a1cd2e5
+LAB freqlowered 4278
+LAB lowered 5703 cpu10 s4785384/6110 f135360 a1cd2e5
+LAB freqanswered 4278
+LAB answered 5846 cpu10 s5277284/6110 f135360 a1cd2e5
+LAB freqdone 4270
+LAB done 6671 cpu5 s192917201/54460 f135360 a1cd2e5
+LAB idle 161
+LAB freqparsed 4274
+LAB parsed 843 cpu0 s49670/0 f135497 a1cd2e4
+LAB freqlowered 4395
+LAB lowered 5065 cpu0 s4269725/7190 f135794 a1cd2e4
+LAB freqanswered 4395
+LAB answered 5204 cpu0 s4720484/7190 f135794 a1cd2e4
+LAB freqdone 4394
+LAB done 5992 cpu5 s193408280/54460 f135794 a1cd2e5
+LAB idle 55
+LAB freqparsed 4274
+LAB parsed 834 cpu30 s0/0 f135931 a1cd2e4
+LAB freqlowered 4277
+LAB lowered 5378 cpu30 s4871884/0 f136228 a1cd2e4
+LAB freqanswered 4277
+LAB answered 5518 cpu30 s4956204/0 f136228 a1cd2e4
+LAB freqdone 4275
+LAB done 6340 cpu5 s193936550/54460 f136228 a1cd2e5
+LAB idle 65
+LAB freqparsed 4275
+LAB parsed 918 cpu11 s515459/0 f136365 a1cd2e4
+LAB freqlowered 4278
+LAB lowered 5601 cpu11 s4623605/12350 f136662 a1cd2e4
+LAB freqanswered 4278
+LAB answered 5752 cpu11 s5149595/12350 f136662 a1cd2e4
+LAB freqdone 4277
+LAB done 6598 cpu6 s194499490/54460 f136662 a1cd2e5
+LAB idle 183
+LAB freqparsed 4274
+LAB parsed 835 cpu30 s0/0 f136799 a1cd2e4
+LAB freqlowered 4275
+LAB lowered 5345 cpu30 s4638364/8770 f137096 a1cd2e4
+LAB freqanswered 4275
+LAB answered 5487 cpu30 s4914994/8770 f137096 a1cd2e4
+LAB freqdone 4283
+LAB done 6309 cpu6 s195012389/54460 f137096 a1cd2e5
+LAB idle 12
+LAB freqparsed 4271
+LAB parsed 815 cpu0 s424549/0 f137233 a1cd2e4
+LAB freqlowered 4278
+LAB lowered 5274 cpu0 s4412814/0 f137530 a1cd2e4
+LAB freqanswered 4278
+LAB answered 5414 cpu0 s4875094/0 f137530 a1cd2e4
+LAB freqdone 3766
+LAB done 6216 cpu6 s195514199/54460 f137530 a1cd2e5
+LAB idle 195
+LAB freqparsed 3635
+LAB parsed 855 cpu1 s0/0 f137667 a1cd2e4
+LAB freqlowered 4278
+LAB lowered 4976 cpu1 s4191915/0 f137964 a1cd2e4
+LAB freqanswered 4278
+LAB answered 5115 cpu1 s4631265/0 f137964 a1cd2e4
+LAB freqdone 3426
+LAB done 5886 cpu5 s196027108/54460 f137964 a1cd2e5
+LAB idle 74
+LAB freqparsed 4274
+LAB parsed 829 cpu31 s15480/0 f138101 a1cd2e5
+LAB freqlowered 4250
+LAB lowered 5269 cpu31 s4382096/0 f138398 a1cd2e5
+LAB freqanswered 4275
+LAB answered 5417 cpu31 s4903366/0 f138398 a1cd2e5
+LAB freqdone 3836
+LAB done 6222 cpu5 s196546317/54460 f138398 a1cd2e5
+LAB idle 150
+LAB freqparsed 3421
+LAB parsed 874 cpu10 s0/0 f138535 a1cd2e4
+LAB freqlowered 4275
+LAB lowered 5424 cpu10 s4526105/0 f138832 a1cd2e4
+LAB freqanswered 4275
+LAB answered 5564 cpu10 s5015264/0 f138832 a1cd2e4
+LAB freqdone 4283
+LAB done 6391 cpu5 s197061397/54460 f138832 a1cd2e5
+LAB idle 273
+LAB freqparsed 4233
+LAB parsed 844 cpu10 s0/0 f138969 a1cd2e4
+LAB freqlowered 4275
+LAB lowered 5103 cpu10 s4247396/0 f139266 a1cd2e4
+LAB freqanswered 4277
+LAB answered 5249 cpu10 s4844805/0 f139266 a1cd2e4
+LAB freqdone 3792
+LAB done 6058 cpu5 s197576836/54460 f139266 a1cd2e5
+LAB idle 103
+LAB freqparsed 4286
+LAB parsed 845 cpu31 s0/0 f139403 a1cd2e4
+LAB freqlowered 4254
+LAB lowered 5380 cpu31 s4715705/0 f139700 a1cd2e4
+LAB freqanswered 4254
+LAB answered 5528 cpu31 s5033495/0 f139700 a1cd2e4
+LAB freqdone 3572
+LAB done 6348 cpu6 s198103325/54460 f139700 a1cd2e5
+LAB idle 77
+LAB freqparsed 4274
+LAB parsed 840 cpu10 s315230/0 f139837 a1cd2e4
+LAB freqlowered 4252
+LAB lowered 5297 cpu10 s4469615/7490 f140134 a1cd2e4
+LAB freqanswered 4252
+LAB answered 5436 cpu10 s4958994/7490 f140134 a1cd2e4
+LAB freqdone 4270
+LAB done 6282 cpu6 s198627014/54460 f140134 a1cd2e5
+LAB idle 169
+LAB freqparsed 4269
+LAB parsed 856 cpu10 s0/0 f140271 a1cd2e4
+LAB freqlowered 4275
+LAB lowered 5147 cpu10 s4305535/6520 f140568 a1cd2e4
+LAB freqanswered 4275
+LAB answered 5289 cpu10 s4791164/6520 f140568 a1cd2e4
+LAB freqdone 4299
+LAB done 6136 cpu5 s199154714/54460 f140568 a1cd2e5
+LAB idle 59
+LAB freqparsed 2127
+LAB parsed 1240 cpu3 s632629/0 f140705 a1cd2e4
+LAB freqlowered 4380
+LAB lowered 5827 cpu3 s4921444/0 f141002 a1cd2e4
+LAB freqanswered 4332
+LAB answered 5976 cpu3 s5507293/0 f141002 a1cd2e4
+LAB freqdone 4436
+LAB done 6771 cpu5 s199660754/54460 f141002 a1cd2e5
+LAB idle 24
+LAB freqparsed 4274
+LAB parsed 835 cpu10 s0/0 f141139 a1cd2e4
+LAB freqlowered 4275
+LAB lowered 5371 cpu10 s4715654/0 f141436 a1cd2e4
+LAB freqanswered 4275
+LAB answered 5516 cpu10 s4967014/0 f141436 a1cd2e4
+LAB freqdone 3423
+LAB done 6348 cpu6 s200167104/54460 f141436 a1cd2e5
+LAB idle 82
+LAB freqparsed 4281
+LAB parsed 872 cpu1 s329860/0 f141573 a1cd2e4
+LAB freqlowered 4275
+LAB lowered 5399 cpu17 s4465405/4430 f141870 a1cd2e4
+LAB freqanswered 4275
+LAB answered 5550 cpu17 s4942835/4430 f141870 a1cd2e4
+LAB freqdone 4283
+LAB done 6396 cpu6 s200745953/54460 f141870 a1cd2e5
+LAB idle 2
+LAB freqparsed 4285
+LAB parsed 851 cpu1 s0/0 f142007 a1cd2e4
+LAB freqlowered 4369
+LAB lowered 4954 cpu1 s4179925/0 f142304 a1cd2e4
+LAB freqanswered 4369
+LAB answered 5092 cpu1 s4619835/0 f142304 a1cd2e4
+LAB freqdone 3767
+LAB done 5916 cpu6 s201265933/54460 f142304 a1cd2e5
+LAB idle 2
+LAB freqparsed 4274
+LAB parsed 837 cpu10 s7710/0 f142441 a1cd2e4
+LAB freqlowered 2403
+LAB lowered 6437 cpu12 s5941973/3670 f142738 a1cd2e4
+LAB freqanswered 2403
+LAB freqdone 4286
+LAB done 7891 cpu6 s201789012/54460 f142738 a1cd2e5
+LAB idle 2
+LAB freqparsed 4261
+LAB parsed 833 cpu2 s89240/0 f142875 a1cd2e5
+LAB freqlowered 4254
+LAB lowered 5189 cpu2 s3976996/0 f143172 a1cd2e5
+LAB freqanswered 4254
+LAB answered 5328 cpu2 s4766975/0 f143172 a1cd2e5
+LAB freqdone 3781
+LAB done 6141 cpu6 s202304921/54460 f143172 a1cd2e5
+LAB idle 303
+LAB freqparsed 2449
+LAB parsed 1150 cpu12 s632089/0 f143309 a1cd2e5
+LAB freqlowered 4275
+LAB lowered 6026 cpu12 s5529783/0 f143606 a1cd2e5
+LAB freqanswered 4275
+LAB answered 6166 cpu12 s5619303/0 f143606 a1cd2e5
+LAB freqdone 4298
+LAB done 6998 cpu6 s202819060/54460 f143606 a1cd2e5
+LAB idle 66
+LAB freqparsed 4277
+LAB parsed 824 cpu12 s0/0 f143743 a1cd2e5
+LAB freqlowered 4277
+LAB lowered 5066 cpu12 s4437165/0 f144040 a1cd2e5
+LAB freqanswered 4277
+LAB answered 5207 cpu12 s4650694/0 f144040 a1cd2e5
+LAB freqdone 4266
+LAB done 6037 cpu6 s203357670/54460 f144040 a1cd2e5
+LAB idle 10
+LAB freqparsed 2137
+LAB parsed 1228 cpu24 s481209/0 f144177 a1cd2e5
+LAB freqlowered 4264
+LAB lowered 6140 cpu24 s5383064/0 f144474 a1cd2e5
+LAB freqanswered 4264
+LAB answered 6281 cpu24 s5732403/0 f144474 a1cd2e5
+LAB freqdone 4272
+LAB done 7117 cpu6 s203877770/54460 f144474 a1cd2e5
+LAB idle 107
+LAB freqparsed 4274
+LAB parsed 821 cpu12 s237740/0 f144611 a1cd2e5
+LAB freqlowered 4262
+LAB lowered 5192 cpu12 s4338125/0 f144908 a1cd2e5
+LAB freqanswered 4262
+LAB answered 5333 cpu12 s4790985/0 f144908 a1cd2e5
+LAB freqdone 4263
+LAB done 6155 cpu6 s204413059/54460 f144908 a1cd2e5
+LAB idle 2
+LAB freqparsed 4265
+LAB parsed 835 cpu2 s66530/0 f145045 a1cd2e5
+LAB freqlowered 4275
+LAB lowered 5358 cpu2 s4469876/6660 f145342 a1cd2e5
+LAB freqanswered 4275
+LAB answered 5499 cpu2 s4961046/6660 f145342 a1cd2e5
+LAB freqdone 4274
+LAB done 6297 cpu6 s204911758/54460 f145342 a1cd2e5
+LAB idle 187
+LAB freqparsed 4298
+LAB parsed 852 cpu11 s0/0 f145479 a1cd2e5
+LAB freqlowered 4275
+LAB lowered 5481 cpu11 s4570515/0 f145776 a1cd2e5
+LAB freqanswered 4275
+LAB answered 5622 cpu11 s5061364/0 f145776 a1cd2e5
+LAB freqdone 4287
+LAB done 6463 cpu6 s205437148/54460 f145776 a1cd2e5
+LAB idle 200
+LAB freqparsed 4299
+LAB parsed 2839 cpu3 s79090/0 f146277 a1cd2e4
+LAB freqlowered 4325
+LAB lowered 17605 cpu3 s15032473/9800 f148056 a1cd2e4
+LAB freqanswered 4265
+LAB answered 18987 cpu3 s16360972/9800 f148221 a1cd2e4
+LAB freqdone 2134
+LAB done 20963 cpu5 s208003415/54460 f148221 a1cd2e4
+LAB idle 2080
+LAB freqparsed 4279
+LAB parsed 1394 cpu13 s577549/0 f148359 a1cd2e4
+LAB freqlowered 4277
+LAB lowered 9958 cpu13 s8530750/0 f148794 a1cd2e4
+LAB freqanswered 4254
+LAB answered 10203 cpu13 s9542629/0 f148794 a1cd2e4
+LAB freqdone 2137
+LAB done 11491 cpu5 s208950174/54460 f148794 a1cd2e4
+LAB idle 5
+LAB freqparsed 4283
+LAB parsed 1392 cpu10 s71669/0 f148932 a1cd2e4
+LAB freqlowered 4253
+LAB lowered 9633 cpu10 s9037029/0 f149238 a1cd2e4
+LAB freqanswered 4253
+LAB answered 9847 cpu10 s9261079/0 f149238 a1cd2e4
+LAB freqdone 2200
+LAB done 11069 cpu5 s209807774/54460 f149238 a1cd2e4
+LAB idle 5
+LAB freqparsed 4251
+LAB parsed 1322 cpu10 s0/0 f149376 a1cd2e4
+LAB freqlowered 4277
+LAB lowered 9307 cpu10 s7922712/10480 f149682 a1cd2e4
+LAB freqanswered 4253
+LAB answered 9510 cpu10 s8912911/10480 f149682 a1cd2e4
+LAB freqdone 2109
+LAB done 10697 cpu5 s210625393/54460 f149682 a1cd2e4
+LAB idle 6
+LAB freqparsed 4285
+LAB parsed 1372 cpu13 s205729/0 f149820 a1cd2e3
+LAB freqlowered 4289
+LAB lowered 9580 cpu13 s8167520/0 f150363 a1cd2e3
+LAB freqanswered 4299
+LAB answered 9776 cpu13 s9165429/0 f150363 a1cd2e3
+LAB freqdone 2087
+LAB done 11085 cpu5 s211566483/54460 f150363 a173d24
+LAB idle 5
+LAB freqparsed 4275
+LAB parsed 1323 cpu13 s98200/0 f150501 a1cd2e3
+LAB freqlowered 4325
+LAB lowered 9633 cpu13 s9091639/6820 f150803 a1cd2e3
+LAB freqanswered 4325
+LAB answered 9824 cpu13 s9267499/6820 f150803 a1cd2e3
+LAB freqdone 2056
+LAB done 11041 cpu5 s212454212/54460 f150803 a173d24
+LAB idle 5
+LAB freqparsed 4275
+LAB parsed 1306 cpu13 s15010/0 f150941 a1cd2e3
+LAB freqlowered 4289
+LAB lowered 9086 cpu13 s7961521/8420 f151243 a1cd2e3
+LAB freqanswered 4289
+LAB answered 9281 cpu13 s8676550/8420 f151243 a1cd2e3
+LAB freqdone 2135
+LAB done 10514 cpu5 s213358521/54460 f151243 a173d24
+LAB idle 5
+LAB freqparsed 4275
+LAB parsed 1426 cpu18 s451410/0 f151381 a1cd2e3
+LAB freqlowered 4303
+LAB lowered 9627 cpu18 s8416070/0 f151689 a1cd2e3
+LAB freqanswered 4303
+LAB answered 9817 cpu18 s9225170/0 f151689 a1cd2e3
+LAB freqdone 2136
+LAB done 11093 cpu5 s214315560/54460 f151689 a173d24
+LAB idle 5
+LAB freqparsed 4294
+LAB parsed 1328 cpu18 s322780/0 f151827 a1cd2e3
+LAB freqlowered 4277
+LAB lowered 9171 cpu18 s8304031/0 f152132 a1cd2e3
+LAB freqanswered 4277
+LAB answered 9372 cpu18 s8796650/0 f152132 a1cd2e3
+LAB freqdone 2136
+LAB done 10654 cpu5 s215256589/54460 f152132 a173d24
+LAB idle 5
+LAB freqparsed 2194
+LAB parsed 1965 cpu24 s618749/0 f152270 a1cd2e3
+LAB freqlowered 4275
+LAB lowered 10443 cpu24 s9559389/0 f152577 a1cd2e3
+LAB freqanswered 4275
+LAB answered 10642 cpu24 s10016849/0 f152577 a1cd2e3
+LAB freqdone 2129
+LAB done 11939 cpu5 s216181517/54460 f152577 a173d24
+LAB idle 5
+LAB freqparsed 4227
+LAB parsed 1418 cpu19 s636600/0 f152715 a1cd2e3
+LAB freqlowered 4277
+LAB lowered 9550 cpu19 s8575471/0 f153016 a1cd2e3
+LAB freqanswered 4277
+LAB answered 9757 cpu19 s9132120/0 f153016 a1cd2e3
+LAB freqdone 2141
+LAB done 11057 cpu5 s217151446/54460 f153016 a1cd2e3
+LAB idle 5
+LAB freqparsed 4215
+LAB parsed 1429 cpu14 s530949/0 f153154 a1cd2e3
+LAB freqlowered 4276
+LAB lowered 9659 cpu14 s8499260/0 f153458 a1cd2e3
+LAB freqanswered 4276
+LAB answered 9848 cpu14 s9248499/0 f153458 a1cd2e3
+LAB freqdone 2142
+LAB done 11116 cpu5 s218149725/54460 f153458 a1cd2e3
+LAB idle 5
+LAB freqparsed 4298
+LAB parsed 1408 cpu24 s387780/0 f153596 a1cd2e3
+LAB freqlowered 4253
+LAB lowered 9696 cpu24 s8340980/10300 f153903 a1cd2e3
+LAB freqanswered 4277
+LAB answered 9919 cpu24 s9311259/10300 f153903 a1cd2e3
+LAB freqdone 2128
+LAB done 11166 cpu5 s218974854/54460 f153903 a1cd2e3
+LAB idle 6
+LAB freqparsed 4284
+LAB parsed 1435 cpu14 s147480/0 f154041 a1cd2e3
+LAB freqlowered 4275
+LAB lowered 9601 cpu14 s8104462/0 f154343 a1cd2e3
+LAB freqanswered 4277
+LAB answered 9792 cpu14 s9167181/0 f154343 a1cd2e3
+LAB freqdone 2128
+LAB done 11045 cpu5 s219885573/54460 f154343 a1cd2e3
+LAB idle 5
+LAB freqparsed 4285
+LAB parsed 1410 cpu24 s95099/0 f154481 a1cd2e3
+LAB freqlowered 4278
+LAB lowered 9706 cpu24 s9035899/0 f154788 a1cd2e3
+LAB freqanswered 4278
+LAB answered 9904 cpu24 s9286819/0 f154788 a1cd2e3
+LAB freqdone 2200
+LAB done 11106 cpu5 s220709742/54460 f154788 a1cd2e3
+LAB idle 102
+LAB freqparsed 4275
+LAB parsed 1378 cpu14 s816939/0 f154926 a1cd2e5
+LAB freqlowered 4255
+LAB lowered 9543 cpu14 s8782130/7340 f155327 a1cd2e5
+LAB freqanswered 4255
+LAB answered 9768 cpu14 s9145859/7340 f155348 a1cd2e5
+LAB freqdone 2112
+LAB done 10923 cpu5 s221605201/54460 f155348 a1cd2e3
+LAB idle 5
+LAB freqparsed 4250
+LAB parsed 1404 cpu14 s872989/0 f155486 a1cd2e3
+LAB freqlowered 4277
+LAB lowered 9664 cpu14 s8851680/7230 f155792 a1cd2e3
+LAB freqanswered 4277
+LAB answered 9876 cpu14 s9264689/7230 f155792 a1cd2e3
+LAB freqdone 2142
+LAB done 11125 cpu5 s222462710/54460 f155792 a1cd2e3
+LAB idle 5
+LAB freqparsed 4279
+LAB parsed 1421 cpu18 s707860/0 f155930 a1cd2e3
+LAB freqlowered 4277
+LAB lowered 9669 cpu18 s8654530/9710 f156233 a1cd2e3
+LAB freqanswered 4277
+LAB answered 9863 cpu18 s9243760/9710 f156233 a1cd2e3
+LAB freqdone 2140
+LAB done 11070 cpu5 s223338928/54460 f156233 a1cd2e3
+LAB idle 5
+LAB freqparsed 4281
+LAB parsed 1335 cpu18 s594009/0 f156371 a1cd2e3
+LAB freqlowered 4253
+LAB lowered 9258 cpu18 s8551980/0 f156675 a1cd2e3
+LAB freqanswered 4253
+LAB answered 9451 cpu18 s8837719/0 f156675 a1cd2e3
+LAB freqdone 2056
+LAB done 10744 cpu5 s224294808/54460 f156675 a1cd2e3
+LAB idle 5
+LAB freqparsed 4275
+LAB parsed 1326 cpu18 s0/0 f156813 a1cd2e3
+LAB freqlowered 4270
+LAB lowered 9184 cpu18 s7757071/6940 f157119 a1cd2e3
+LAB freqanswered 4286
+LAB answered 9384 cpu18 s8762930/6940 f157119 a1cd2e3
+LAB freqdone 2137
+LAB done 10685 cpu5 s225241417/54460 f157119 a1cd2e3
+LAB idle 6
+LAB freqparsed 4292
+LAB parsed 1418 cpu11 s95970/0 f157257 a1cd2e3
+LAB freqlowered 4253
+LAB lowered 9789 cpu11 s9061600/0 f157563 a1cd2e3
+LAB freqanswered 4253
+LAB answered 10005 cpu11 s9415659/0 f157563 a1cd2e3
+LAB freqdone 2141
+LAB done 11223 cpu5 s226098566/54460 f157563 a1cd2e3
+LAB idle 219
+LAB freqparsed 4275
+LAB parsed 1290 cpu24 s606979/0 f157701 a1cd2e5
+LAB freqlowered 4253
+LAB lowered 9465 cpu24 s8548781/0 f158035 a1cd2e5
+LAB freqanswered 4253
+LAB answered 9666 cpu24 s9042841/0 f158036 a1cd2e5
+LAB freqdone 2101
+LAB done 10776 cpu5 s226921756/54460 f158036 a1cd2e3
+LAB idle 361
+LAB freqparsed 4276
+LAB parsed 1403 cpu31 s433380/0 f158174 a1cd2e4
+LAB freqlowered 4277
+LAB lowered 9467 cpu31 s8386840/7100 f158479 a1cd2e4
+LAB freqanswered 4277
+LAB answered 9673 cpu31 s9054050/7100 f158479 a1cd2e4
+LAB freqdone 2200
+LAB done 10832 cpu5 s227727874/54460 f158479 a1cd2e3
+LAB idle 5
+LAB freqparsed 4224
+LAB parsed 1394 cpu31 s562179/7460 f158617 a1cd2e3
+LAB freqlowered 4277
+LAB lowered 9455 cpu31 s8543300/15340 f158921 a1cd2e3
+LAB freqanswered 4277
+LAB answered 9676 cpu31 s9046169/15340 f158921 a1cd2e3
+LAB freqdone 2129
+LAB done 10887 cpu5 s228584774/54460 f158921 a1cd2e3
+LAB idle 5
+LAB freqparsed 4259
+LAB parsed 1405 cpu19 s628139/0 f159059 a1cd2e3
+LAB freqlowered 4277
+LAB lowered 9492 cpu19 s8614930/0 f159367 a1cd2e3
+LAB freqanswered 4277
+LAB answered 9705 cpu19 s9105070/0 f159367 a1cd2e3
+LAB freqdone 2142
+LAB done 11016 cpu5 s229540182/54460 f159367 a1cd2e3
+LAB idle 5
+LAB freqparsed 4278
+LAB parsed 1390 cpu31 s579449/0 f159505 a1cd2e3
+LAB freqlowered 4275
+LAB lowered 9599 cpu31 s8544800/0 f159811 a1cd2e3
+LAB freqanswered 4275
+LAB answered 9813 cpu31 s9219819/0 f159811 a1cd2e3
+LAB freqdone 2134
+LAB done 11099 cpu5 s230460582/54460 f159811 a1cd2e3
+LAB idle 527
+LAB freqparsed 4237
+LAB parsed 1332 cpu31 s33710/0 f159949 a1cd2e3
+LAB freqlowered 4275
+LAB lowered 9358 cpu31 s7875261/9080 f160259 a1cd2e3
+LAB freqanswered 4277
+LAB answered 9554 cpu31 s8954830/9080 f160259 a1cd2e3
+LAB freqdone 2147
+LAB done 10816 cpu5 s231305570/54460 f160259 a1cd2e3
+LAB idle 62
+LAB freqparsed 3788
+LAB parsed 1349 cpu6 s36810/0 f160397 a1cd2e5
+LAB freqlowered 4277
+LAB lowered 9587 cpu6 s8988639/0 f160705 a1cd2e5
+LAB freqanswered 4277
+LAB answered 9790 cpu6 s9218989/0 f160712 a1cd2e5
+LAB freqdone 2109
+LAB done 10968 cpu5 s232216469/54460 f160712 a1cd2e3
+LAB idle 89
+LAB freqparsed 4249
+LAB parsed 1428 cpu31 s862849/0 f160850 a1cd2e5
+LAB freqlowered 4277
+LAB lowered 9661 cpu31 s8799950/7160 f161157 a1cd2e5
+LAB freqanswered 4277
+LAB answered 9894 cpu31 s9226049/7160 f161176 a1cd2e5
+LAB freqdone 2142
+LAB done 11091 cpu5 s233087728/54460 f161176 a1cd2e3
+LAB idle 5
+LAB freqparsed 4278
+LAB parsed 1422 cpu11 s768979/0 f161314 a1cd2e3
+LAB freqlowered 4277
+LAB lowered 9733 cpu27 s8700400/20940 f161621 a1cd2e3
+LAB freqanswered 4277
+LAB answered 9929 cpu27 s9298530/20940 f161621 a1cd2e3
+LAB freqdone 2140
+LAB done 11132 cpu5 s233924187/54460 f161621 a1cd2e3
+LAB idle 5
+LAB freqparsed 4299
+LAB parsed 1387 cpu19 s561499/0 f161759 a1cd2e4
+LAB freqlowered 4253
+LAB lowered 9260 cpu19 s8531780/0 f162068 a1cd2e4
+LAB freqanswered 4253
+LAB answered 9449 cpu19 s8824439/0 f162068 a1cd2e4
+LAB freqdone 2136
+LAB done 10696 cpu5 s234902756/54460 f162068 a1cd2e3
+LAB idle 5
+LAB freqparsed 4245
+LAB parsed 1418 cpu27 s862739/0 f162206 a1cd2e4
+LAB freqlowered 4277
+LAB lowered 9825 cpu27 s8818330/0 f162513 a1cd2e4
+LAB freqanswered 4277
+LAB answered 10072 cpu27 s9447619/0 f162513 a1cd2e4
+LAB freqdone 2122
+LAB done 11298 cpu5 s235750455/54460 f162513 a1cd2e3
+LAB idle 5
+LAB freqparsed 4256
+LAB parsed 1391 cpu19 s505500/0 f162651 a1cd2e4
+LAB freqlowered 4274
+LAB lowered 9415 cpu19 s8455261/0 f162957 a1cd2e4
+LAB freqanswered 4274
+LAB answered 9602 cpu19 s8992860/0 f162957 a1cd2e4
+LAB freqdone 2148
+LAB done 10861 cpu5 s236559844/54460 f162957 a1cd2e3
+LAB idle 5
+LAB freqparsed 4274
+LAB parsed 1342 cpu0 s607229/0 f163095 a1cd2e5
+LAB freqlowered 4277
+LAB lowered 9518 cpu0 s8583670/0 f163404 a1cd2e5
+LAB freqanswered 4277
+LAB answered 9755 cpu0 s9168759/0 f163404 a1cd2e5
+LAB freqdone 2133
+LAB done 10913 cpu5 s237357913/54460 f163404 a1cd2e3
+LAB idle 5
+LAB freqparsed 4263
+LAB parsed 1343 cpu0 s653350/0 f163542 a1cd2e4
+LAB freqlowered 4278
+LAB lowered 9448 cpu16 s8602210/4630 f163848 a1cd2e4
+LAB freqanswered 4278
+LAB answered 9696 cpu16 s9075400/4630 f163848 a1cd2e4
+LAB freqdone 2143
+LAB done 10911 cpu5 s238178352/54460 f163848 a1cd2e3
+LAB idle 6
+LAB freqparsed 4233
+LAB parsed 1313 cpu16 s703229/0 f163986 a1cd2e5
+LAB freqlowered 4274
+LAB lowered 9472 cpu16 s8655050/0 f164297 a1cd2e5
+LAB freqanswered 4274
+LAB answered 9668 cpu16 s9061869/0 f164297 a1cd2e5
+LAB freqdone 2148
+LAB done 10902 cpu5 s239038191/54460 f164297 a1cd2e3
+LAB idle 6
+LAB freqparsed 4241
+LAB parsed 1373 cpu31 s759769/0 f164435 a1cd2e5
+LAB freqlowered 4277
+LAB lowered 9582 cpu31 s8705030/7310 f164753 a1cd2e5
+LAB freqanswered 4277
+LAB answered 9837 cpu31 s9214280/7310 f164773 a1cd2e5
+LAB freqdone 2145
+LAB done 10996 cpu5 s239848549/54460 f164773 a1cd2e3
+LAB idle 158
+LAB freqparsed 4300
+LAB parsed 1106 cpu31 s758209/0 f164911 a1cd2e5
+LAB freqlowered 4254
+LAB lowered 8970 cpu31 s7714001/0 f165219 a1cd2e5
+LAB freqanswered 4277
+LAB answered 9171 cpu31 s8740630/0 f165219 a1cd2e5
+LAB freqdone 2133
+LAB done 10424 cpu5 s240459968/61030 f165219 a1cd2e3
+LAB idle 6
+LAB freqparsed 4275
+LAB parsed 1098 cpu31 s293819/0 f165357 a1cd2e5
+LAB freqlowered 3500
+LAB lowered 9020 cpu15 s8254350/5390 f165663 a1cd2e5
+LAB freqanswered 2800
+LAB answered 9235 cpu15 s8781730/5390 f165671 a1cd2e5
+LAB freqdone 4288
+LAB done 10368 cpu5 s241097148/61030 f165671 a1cd2e3
+LAB idle 3
+LAB freqparsed 2137
+LAB parsed 1657 cpu12 s922769/0 f165809 a1cd2e5
+LAB freqlowered 4277
+LAB lowered 9546 cpu12 s8892610/7670 f166115 a1cd2e5
+LAB freqanswered 4277
+LAB answered 9746 cpu12 s9341579/7670 f166115 a1cd2e5
+LAB freqdone 2134
+LAB done 10882 cpu13 s241595138/61030 f166115 a1cd2e3
+LAB idle 8
+LAB freqparsed 4236
+LAB parsed 1496 cpu26 s733769/0 f166253 a1cd2e4
+LAB freqlowered 4277
+LAB lowered 9578 cpu26 s8677840/7470 f166563 a1cd2e4
+LAB freqanswered 4277
+LAB answered 9769 cpu26 s9084150/7470 f166563 a1cd2e4
+LAB freqdone 2143
+LAB done 11093 cpu13 s242598416/61030 f166563 a1cd2e3
+LAB idle 49
+LAB freqparsed 4278
+LAB parsed 1400 cpu5 s605360/0 f166701 a1cd2e4
+LAB freqlowered 4277
+LAB lowered 9643 cpu5 s8577831/0 f167007 a1cd2e4
+LAB freqanswered 4277
+LAB answered 9837 cpu5 s9232170/0 f167007 a1cd2e4
+LAB freqdone 2126
+LAB done 11020 cpu13 s243456255/61030 f167007 a1cd2e3
+LAB idle 5
+LAB freqparsed 4299
+LAB parsed 1401 cpu17 s545449/0 f167145 a1cd2e3
+LAB freqlowered 4333
+LAB lowered 9367 cpu17 s8482000/7250 f167450 a1cd2e3
+LAB freqanswered 4333
+LAB answered 9557 cpu17 s8917019/7250 f167450 a1cd2e3
+LAB freqdone 2133
+LAB done 10850 cpu13 s244417425/61030 f167450 a1cd2e3
+LAB idle 5
+LAB freqparsed 4275
+LAB parsed 1443 cpu6 s641790/0 f167588 a1cd2e3
+LAB freqlowered 2200
+LAB lowered 9629 cpu22 s8599290/5400 f167895 a1cd2e3
+LAB freqanswered 3500
+LAB answered 9825 cpu22 s9169240/5400 f167895 a1cd2e3
+LAB freqdone 2120
+LAB done 11106 cpu13 s245361793/61030 f167895 a1cd2e3
+LAB idle 6
+LAB freqparsed 4275
+LAB parsed 1421 cpu17 s506809/0 f168033 a1cd2e3
+LAB freqlowered 4277
+LAB lowered 9634 cpu17 s8450340/6260 f168335 a1cd2e3
+LAB freqanswered 4277
+LAB answered 9867 cpu17 s9245969/6260 f168335 a1cd2e3
+LAB freqdone 2140
+LAB done 11105 cpu13 s246320971/61030 f168335 a1cd2e3
+LAB idle 5
+LAB freqparsed 4275
+LAB parsed 1407 cpu6 s337239/0 f168473 a1cd2e5
+LAB freqlowered 4362
+LAB lowered 9508 cpu6 s8299900/0 f168780 a1cd2e5
+LAB freqanswered 4362
+LAB answered 9700 cpu6 s9076139/0 f168780 a1cd2e5
+LAB freqdone 2143
+LAB done 10972 cpu13 s247239391/61030 f168780 a1cd2e3
+LAB idle 5
+LAB freqparsed 4275
+LAB parsed 1384 cpu17 s342900/0 f168918 a1cd2e5
+LAB freqlowered 4475
+LAB lowered 9562 cpu17 s8335961/7120 f169221 a1cd2e5
+LAB freqanswered 4475
+LAB answered 9788 cpu17 s9210660/7120 f169221 a1cd2e5
+LAB freqdone 2140
+LAB done 10969 cpu13 s248084759/61030 f169221 a1cd2e3
+LAB idle 121
+LAB freqparsed 4275
+LAB parsed 1350 cpu17 s211800/0 f169359 a1cd2e4
+LAB freqlowered 4333
+LAB lowered 9335 cpu17 s8135761/8140 f169663 a1cd2e4
+LAB freqanswered 4333
+LAB answered 9561 cpu17 s8912030/8140 f169663 a1cd2e4
+LAB freqdone 2111
+LAB done 10751 cpu13 s248913688/61030 f169663 a1cd2e3
+LAB idle 41
+LAB freqparsed 4275
+LAB parsed 1331 cpu4 s428900/0 f169801 a1cd2e3
+LAB freqlowered 4275
+LAB lowered 9260 cpu4 s8396510/0 f170107 a1cd2e3
+LAB freqanswered 4275
+LAB answered 9450 cpu4 s8894440/0 f170107 a1cd2e3
+LAB freqdone 3746
+LAB done 10646 cpu6 s249741897/61030 f170107 a1cd2e3
+LAB idle 6
+LAB freqparsed 4275
+LAB parsed 1316 cpu11 s853639/0 f170245 a1cd2e3
+LAB freqlowered 4253
+LAB lowered 9772 cpu11 s8809260/7000 f170552 a1cd2e3
+LAB freqanswered 4253
+LAB answered 9965 cpu11 s9488929/7000 f170552 a1cd2e3
+LAB freqdone 4290
+LAB done 11114 cpu6 s250355736/61030 f170552 a1cd2e3
+LAB idle 181
+LAB freqparsed 4274
+LAB parsed 1198 cpu11 s602429/0 f170690 a1cd2e4
+LAB freqlowered 4277
+LAB lowered 9591 cpu11 s8557110/0 f170996 a1cd2e4
+LAB freqanswered 4277
+LAB answered 9803 cpu11 s9376799/0 f170996 a1cd2e4
+LAB freqdone 4286
+LAB done 10951 cpu6 s250957526/61030 f170996 a1cd2e3
+LAB idle 179
+LAB freqparsed 4275
+LAB parsed 1151 cpu17 s453900/0 f171134 a1cd2e3
+LAB freqlowered 4277
+LAB lowered 9117 cpu17 s8414181/0 f171438 a1cd2e3
+LAB freqanswered 4277
+LAB answered 9317 cpu17 s8899790/0 f171438 a1cd2e3
+LAB freqdone 4286
+LAB done 10417 cpu6 s251478075/61030 f171438 a1cd2e3
+LAB idle 60
+LAB freqparsed 4270
+LAB parsed 1170 cpu17 s0/0 f171576 a1cd2e4
+LAB freqlowered 4253
+LAB lowered 9469 cpu1 s8914540/2750 f171883 a1cd2e4
+LAB freqanswered 4253
+LAB answered 9672 cpu1 s9252260/2750 f171883 a1cd2e4
+LAB freqdone 4251
+LAB done 10768 cpu6 s252027824/61030 f171883 a1cd2e3
+LAB idle 37
+LAB freqparsed 3855
+LAB parsed 1189 cpu26 s137590/0 f172021 a1cd2e3
+LAB freqlowered 4277
+LAB lowered 9421 cpu26 s8086492/0 f172331 a1cd2e3
+LAB freqanswered 4253
+LAB answered 9616 cpu26 s9200350/0 f172331 a1cd2e3
+LAB freqdone 4279
+LAB done 10846 cpu13 s252546183/61030 f172331 a1cd2e3
+LAB idle 56
+LAB freqparsed 4299
+LAB parsed 1389 cpu26 s0/0 f172469 a1cd2e3
+LAB freqlowered 4253
+LAB lowered 9737 cpu11 s8901160/3120 f172777 a1cd2e3
+LAB freqanswered 4253
+LAB answered 9939 cpu11 s9255660/3120 f172777 a1cd2e3
+LAB freqdone 2056
+LAB done 11246 cpu14 s253417402/61030 f172777 a1cd2e3
+LAB idle 64
+LAB freqparsed 4247
+LAB parsed 1231 cpu1 s859619/0 f172915 a1cd2e3
+LAB freqlowered 4277
+LAB lowered 9564 cpu1 s8821849/0 f173221 a1cd2e3
+LAB freqanswered 4277
+LAB answered 9779 cpu1 s9351149/0 f173221 a1cd2e3
+LAB freqdone 4288
+LAB done 10981 cpu13 s254068541/61030 f173221 a1cd2e3
+LAB idle 125
+LAB freqparsed 4237
+LAB parsed 1159 cpu27 s739809/0 f173359 a1cd2e4
+LAB freqlowered 4277
+LAB lowered 9438 cpu27 s8688300/0 f173665 a1cd2e4
+LAB freqanswered 4277
+LAB answered 9654 cpu27 s9218359/0 f173665 a1cd2e4
+LAB freqdone 2136
+LAB done 10837 cpu8 s254587791/61030 f173665 a1cd2e3
+LAB idle 289
+LAB freqparsed 4297
+LAB parsed 1436 cpu13 s313009/0 f173803 a1cd2e5
+LAB freqlowered 4275
+LAB lowered 9487 cpu13 s8291510/0 f174109 a1cd2e5
+LAB freqanswered 4275
+LAB answered 9693 cpu13 s9039779/0 f174109 a1cd2e5
+LAB freqdone 2137
+LAB done 10946 cpu8 s255519621/61030 f174109 a1cd2e3
+LAB idle 5
+LAB freqparsed 4299
+LAB parsed 1407 cpu1 s398070/0 f174247 a1cd2e5
+LAB freqlowered 2414
+LAB lowered 11574 cpu2 s10383458/4830 f174555 a1cd2e5
+LAB freqanswered 2442
+LAB answered 11910 cpu2 s11272017/4830 f174555 a1cd2e5
+LAB freqdone 2144
+LAB done 13522 cpu8 s256351750/61030 f174555 a1cd2e3
+LAB idle 5
+LAB freqparsed 4275
+LAB parsed 1381 cpu13 s827859/0 f174693 a1cd2e4
+LAB freqlowered 4255
+LAB lowered 9616 cpu13 s8774440/8330 f175001 a1cd2e4
+LAB freqanswered 4255
+LAB answered 9811 cpu13 s9187119/8330 f175001 a1cd2e4
+LAB freqdone 2144
+LAB done 10997 cpu8 s257228589/61030 f175001 a1cd2e3
+LAB idle 5
+LAB freqparsed 4275
+LAB parsed 1306 cpu13 s0/0 f175139 a1cd2e4
+LAB freqlowered 4275
+LAB lowered 9219 cpu29 s7763581/6140 f175445 a1cd2e4
+LAB freqanswered 4277
+LAB answered 9423 cpu29 s8825130/6140 f175445 a1cd2e4
+LAB freqdone 2052
+LAB done 10666 cpu8 s258067608/61030 f175445 a1cd2e3
+LAB idle 5
+LAB freqparsed 4149
+LAB parsed 1383 cpu6 s96430/0 f175583 a1cd2e4
+LAB freqlowered 4361
+LAB lowered 9550 cpu6 s8059271/0 f175893 a1cd2e4
+LAB freqanswered 4349
+LAB answered 9753 cpu6 s9157499/0 f175893 a1cd2e4
+LAB freqdone 2052
+LAB done 10958 cpu8 s258887827/61030 f175893 a1cd2e3
+LAB idle 5
+LAB freqparsed 4275
+LAB parsed 1353 cpu6 s88870/0 f176031 a1cd2e5
+LAB freqlowered 2414
+LAB lowered 12234 cpu22 s11074348/13460 f176338 a1cd2e5
+LAB freqanswered 2414
+LAB answered 12540 cpu22 s11915347/13460 f176338 a1cd2e5
+LAB freqdone 2200
+LAB done 14235 cpu8 s259810406/61030 f176338 a1cd2e3
+LAB idle 5
+LAB freqparsed 4277
+LAB parsed 1396 cpu14 s809409/0 f176476 a1cd2e5
+LAB freqlowered 4277
+LAB lowered 9620 cpu14 s8779430/0 f176784 a1cd2e5
+LAB freqanswered 4277
+LAB answered 9814 cpu14 s9219559/0 f176784 a1cd2e5
+LAB freqdone 2135
+LAB done 10988 cpu8 s260653235/61030 f176784 a1cd2e3
+LAB idle 65
+LAB freqparsed 4278
+LAB parsed 1332 cpu14 s718520/0 f176922 a1cd2e4
+LAB freqlowered 4277
+LAB lowered 9453 cpu14 s8694080/6760 f177229 a1cd2e4
+LAB freqanswered 4277
+LAB answered 9642 cpu14 s9051410/6760 f177229 a1cd2e4
+LAB freqdone 2119
+LAB done 10958 cpu8 s261577654/61030 f177229 a1cd2e3
+LAB idle 5
+LAB freqparsed 4278
+LAB parsed 1373 cpu22 s726209/0 f177367 a1cd2e4
+LAB freqlowered 4275
+LAB lowered 9706 cpu22 s8691740/0 f177673 a1cd2e4
+LAB freqanswered 4275
+LAB answered 9952 cpu22 s9361839/0 f177673 a1cd2e4
+LAB freqdone 2136
+LAB done 11291 cpu8 s262566883/61030 f177673 a1cd2e3
+LAB idle 6
+LAB freqparsed 4274
+LAB parsed 1390 cpu16 s402339/0 f177811 a1cd2e4
+LAB freqlowered 4408
+LAB lowered 9621 cpu16 s8356680/0 f178120 a1cd2e4
+LAB freqanswered 4408
+LAB answered 9810 cpu16 s9218879/0 f178120 a1cd2e4
+LAB freqdone 2137
+LAB done 11110 cpu8 s263384242/61030 f178120 a1cd2e3
+LAB idle 5
+LAB freqparsed 4275
+LAB parsed 1377 cpu14 s254130/0 f178258 a1cd2e4
+LAB freqlowered 4276
+LAB lowered 9555 cpu14 s8200681/0 f178563 a1cd2e4
+LAB freqanswered 4254
+LAB answered 9777 cpu14 s9180239/0 f178563 a1cd2e4
+LAB freqdone 2138
+LAB done 11006 cpu8 s264208811/61030 f178563 a1cd2e3
+LAB idle 39
+LAB freqparsed 4289
+LAB parsed 1391 cpu16 s164070/0 f178701 a1cd2e3
+LAB freqlowered 4393
+LAB lowered 9282 cpu16 s8127111/0 f179010 a1cd2e3
+LAB freqanswered 4393
+LAB answered 9465 cpu16 s8876410/0 f179010 a1cd2e3
+LAB freqdone 2140
+LAB done 10772 cpu8 s265187360/61030 f179010 a1cd2e3
+LAB idle 5
+LAB freqparsed 4275
+LAB parsed 1398 cpu22 s353030/0 f179148 a1cd2e3
+LAB freqlowered 4254
+LAB lowered 9455 cpu22 s8353560/0 f179454 a1cd2e3
+LAB freqanswered 4254
+LAB answered 9655 cpu22 s9094580/0 f179454 a1cd2e3
+LAB freqdone 2134
+LAB done 10969 cpu8 s266130048/61030 f179454 a1cd2e3
+LAB idle 5
+LAB freqparsed 4275
+LAB parsed 1398 cpu16 s345480/0 f179592 a1cd2e3
+LAB freqlowered 2435
+LAB lowered 11171 cpu1 s10304509/4770 f179897 a1cd2e3
+LAB freqanswered 2435
+LAB answered 11549 cpu1 s10892308/4770 f179897 a1cd2e3
+LAB freqdone 2134
+LAB done 13245 cpu8 s266945727/61030 f179897 a1cd2e3
+LAB idle 5
+LAB freqparsed 4274
+LAB parsed 1355 cpu22 s58680/0 f180035 a1cd2e4
+LAB freqlowered 4341
+LAB lowered 9944 cpu22 s8937860/7310 f180335 a1cd2e4
+LAB freqanswered 4341
+LAB answered 10137 cpu22 s9460729/7310 f180335 a1cd2e4
+LAB freqdone 2200
+LAB done 11269 cpu8 s267792896/61030 f180335 a1cd2e3
+LAB idle 5
+LAB freqparsed 4275
+LAB parsed 1366 cpu14 s745449/0 f180473 a1cd2e4
+LAB freqlowered 4300
+LAB lowered 9496 cpu14 s8713110/0 f180782 a1cd2e4
+LAB freqanswered 4300
+LAB answered 9697 cpu14 s9108820/0 f180782 a1cd2e4
+LAB freqdone 2131
+LAB done 10877 cpu8 s268627245/61030 f180782 a1cd2e3
+LAB idle 76
+LAB freqparsed 4275
+LAB parsed 1373 cpu1 s735349/0 f180920 a1cd2e5
+LAB freqlowered 4253
+LAB lowered 9290 cpu1 s8677410/0 f181221 a1cd2e5
+LAB freqanswered 4253
+LAB answered 9488 cpu1 s8848900/0 f181224 a1cd2e5
+LAB freqdone 2118
+LAB done 10699 cpu8 s269482024/61030 f181224 a1cd2e3
+LAB idle 6
+LAB freqparsed 4296
+LAB parsed 1295 cpu14 s24410/0 f181362 a1cd2e4
+LAB freqlowered 4275
+LAB lowered 9391 cpu30 s7961221/6540 f181664 a1cd2e4
+LAB freqanswered 4254
+LAB answered 9630 cpu30 s9003230/6540 f181664 a1cd2e4
+LAB freqdone 2133
+LAB done 10910 cpu8 s270346043/61030 f181664 a1cd2e3
+LAB idle 6
+LAB freqparsed 4294
+LAB parsed 1318 cpu30 s67300/0 f181802 a1cd2e4
+LAB freqlowered 4275
+LAB lowered 9237 cpu30 s8035981/0 f182109 a1cd2e4
+LAB freqanswered 4275
+LAB answered 9428 cpu30 s8847440/0 f182109 a1cd2e4
+LAB freqdone 2200
+LAB done 10705 cpu8 s271201492/61030 f182109 a1cd2e3
+LAB idle 5
+LAB freqparsed 4277
+LAB parsed 1394 cpu1 s303539/0 f182247 a1cd2e4
+LAB freqlowered 4277
+LAB lowered 9541 cpu1 s8274740/0 f182557 a1cd2e4
+LAB freqanswered 4277
+LAB answered 9790 cpu1 s9176029/0 f182557 a1cd2e4
+LAB freqdone 2139
+LAB done 11026 cpu8 s272071122/61030 f182557 a1cd2e3
+LAB idle 5
+LAB freqparsed 4284
+LAB parsed 1299 cpu1 s256290/0 f182695 a1cd2e4
+LAB freqlowered 4275
+LAB lowered 9097 cpu1 s8217921/7410 f183001 a1cd2e4
+LAB freqanswered 4275
+LAB answered 9294 cpu1 s8699880/7410 f183001 a1cd2e4
+LAB freqdone 2139
+LAB done 10522 cpu8 s272946711/61030 f183001 a1cd2e3
+LAB idle 5
+LAB freqparsed 4278
+LAB parsed 1403 cpu23 s683269/0 f183139 a1cd2e4
+LAB freqlowered 4358
+LAB lowered 9673 cpu23 s8618470/6980 f183444 a1cd2e4
+LAB freqanswered 4358
+LAB answered 9864 cpu23 s9239979/6980 f183444 a1cd2e4
+LAB freqdone 2056
+LAB done 11022 cpu8 s273754610/61030 f183444 a1cd2e3
+LAB idle 5
+LAB freqparsed 4279
+LAB parsed 1401 cpu17 s627080/0 f183582 a1cd2e4
+LAB freqlowered 4275
+LAB lowered 9547 cpu17 s8592310/0 f183890 a1cd2e4
+LAB freqanswered 4275
+LAB answered 9736 cpu17 s9153020/0 f183890 a1cd2e4
+LAB freqdone 2084
+LAB done 10927 cpu8 s274612859/61030 f183890 a1cd2e3
+LAB idle 5
+LAB freqparsed 4275
+LAB parsed 1387 cpu4 s644289/0 f184028 a1cd2e4
+LAB freqlowered 4255
+LAB lowered 9507 cpu4 s8579730/0 f184330 a1cd2e4
+LAB freqanswered 4255
+LAB answered 9756 cpu4 s9132139/0 f184330 a1cd2e4
+LAB freqdone 2121
+LAB done 10973 cpu8 s275447389/61030 f184330 a1cd2e3
+LAB idle 5
+LAB freqparsed 4275
+LAB parsed 1322 cpu4 s622159/0 f184468 a1cd2e4
+LAB freqlowered 4277
+LAB lowered 9128 cpu4 s7558252/0 f184777 a1cd2e4
+LAB freqanswered 4277
+LAB answered 9352 cpu4 s8706391/0 f184777 a1cd2e4
+LAB freqdone 2128
+LAB done 10618 cpu8 s276378878/61030 f184777 a1cd2e3
+LAB idle 5
+LAB freqparsed 4275
+LAB parsed 1300 cpu4 s0/0 f184915 a1cd2e4
+LAB freqlowered 4359
+LAB lowered 9022 cpu4 s7873001/16680 f185222 a1cd2e4
+LAB freqanswered 4359
+LAB answered 9212 cpu4 s8546560/16680 f185222 a1cd2e4
+LAB freqdone 2137
+LAB done 10414 cpu8 s277243797/61030 f185222 a1cd2e3
+LAB idle 5
+LAB freqparsed 4234
+LAB parsed 1361 cpu17 s524349/0 f185360 a1cd2e4
+LAB freqlowered 4377
+LAB lowered 9342 cpu17 s8474970/0 f185667 a1cd2e4
+LAB freqanswered 4377
+LAB answered 9522 cpu17 s8935270/0 f185667 a1cd2e4
+LAB freqdone 2131
+LAB done 10750 cpu8 s278170475/61030 f185667 a1cd2e3
+LAB idle 5
+LAB freqparsed 4275
+LAB parsed 1374 cpu5 s725569/0 f185805 a1cd2e4
+LAB freqlowered 4348
+LAB lowered 9232 cpu5 s7683781/0 f186109 a1cd2e4
+LAB freqanswered 4348
+LAB answered 9471 cpu5 s8881329/0 f186109 a1cd2e4
+LAB freqdone 2111
+LAB done 10721 cpu8 s279082065/61030 f186109 a1cd2e3
+LAB idle 5
+LAB freqparsed 4474
+LAB parsed 1301 cpu5 s0/0 f186247 a1cd2e4
+LAB freqlowered 4373
+LAB lowered 9042 cpu5 s7915791/0 f186552 a1cd2e4
+LAB freqanswered 4373
+LAB answered 9241 cpu5 s8640510/0 f186552 a1cd2e4
+LAB freqdone 2112
+LAB done 10376 cpu8 s279891914/61030 f186552 a1cd2e3
+LAB idle 5
+LAB freqparsed 4215
+LAB parsed 1295 cpu17 s550240/0 f186690 a1cd2e3
+LAB freqlowered 4277
+LAB lowered 9239 cpu1 s8546761/2460 f186994 a1cd2e3
+LAB freqanswered 4277
+LAB answered 9445 cpu1 s8878630/2460 f186994 a1cd2e3
+LAB freqdone 2147
+LAB done 10738 cpu8 s280746793/61030 f186994 a1cd2e3
+LAB idle 5
+LAB freqparsed 4277
+LAB parsed 1402 cpu30 s759509/0 f187132 a1cd2e3
+LAB freqlowered 4300
+LAB lowered 9661 cpu30 s8720390/0 f187440 a1cd2e3
+LAB freqanswered 4300
+LAB answered 9847 cpu30 s9252129/0 f187440 a1cd2e3
+LAB freqdone 2116
+LAB done 11121 cpu8 s281638492/61030 f187440 a1cd2e3
+LAB idle 5
+LAB freqparsed 4299
+LAB parsed 1410 cpu1 s596580/0 f187578 a1cd2e3
+LAB freqlowered 4300
+LAB lowered 9638 cpu1 s8535961/6830 f187883 a1cd2e3
+LAB freqanswered 4300
+LAB answered 9873 cpu1 s9252220/6830 f187883 a1cd2e3
+LAB freqdone 2144
+LAB done 11085 cpu8 s282502540/61030 f187883 a1cd2e3
+LAB idle 5
+LAB freqparsed 4299
+LAB parsed 1356 cpu1 s479389/0 f188021 a1cd2e4
+LAB freqlowered 4300
+LAB lowered 9498 cpu1 s8428170/6200 f188329 a1cd2e4
+LAB freqanswered 4300
+LAB answered 9686 cpu1 s9087249/6200 f188329 a1cd2e4
+LAB freqdone 2150
+LAB done 10824 cpu8 s283326600/61030 f188329 a1cd2e3
+LAB idle 5
+LAB freqparsed 4300
+LAB parsed 1344 cpu6 s605909/0 f188467 a1cd2e5
+LAB freqlowered 4300
+LAB lowered 9307 cpu6 s8561110/0 f188773 a1cd2e5
+LAB freqanswered 4300
+LAB answered 9494 cpu6 s8889550/0 f188773 a1cd2e5
+LAB freqdone 2149
+LAB done 10665 cpu8 s284154849/61030 f188773 a1cd2e3
+LAB idle 5
+LAB freqparsed 4300
+LAB parsed 1267 cpu6 s0/0 f188911 a1cd2e5
+LAB freqlowered 4278
+LAB lowered 9017 cpu6 s7880551/0 f189218 a1cd2e5
+LAB freqanswered 4278
+LAB answered 9212 cpu6 s8635750/0 f189218 a1cd2e5
+LAB freqdone 2150
+LAB done 10419 cpu8 s284974228/61030 f189218 a1cd2e3
+LAB idle 5
+LAB freqparsed 4300
+LAB parsed 1352 cpu31 s460479/0 f189356 a1cd2e5
+LAB freqlowered 4300
+LAB lowered 9491 cpu31 s8408221/9400 f189662 a1cd2e5
+LAB freqanswered 4300
+LAB answered 9679 cpu31 s9090191/9400 f189662 a1cd2e5
+LAB freqdone 2150
+LAB done 10825 cpu8 s285783617/61030 f189662 a1cd2e3
+LAB idle 5
+LAB freqparsed 4300
+LAB parsed 1338 cpu31 s577809/0 f189800 a1cd2e3
+LAB freqlowered 4300
+LAB lowered 9296 cpu31 s8550640/0 f190107 a1cd2e3
+LAB freqanswered 4300
+LAB answered 9489 cpu31 s8903369/0 f190107 a1cd2e3
+LAB freqdone 2149
+LAB done 10779 cpu8 s286677977/61030 f190107 a1cd2e3
+LAB idle 5
+LAB freqparsed 4300
+LAB parsed 1383 cpu1 s758279/0 f190245 a1cd2e3
+LAB freqlowered 4300
+LAB lowered 9583 cpu1 s8726100/8500 f190552 a1cd2e3
+LAB freqanswered 4300
+LAB answered 9827 cpu1 s9243170/8500 f190552 a1cd2e3
+LAB freqdone 2134
+LAB done 11089 cpu8 s287556616/61030 f190552 a1cd2e3
+LAB idle 5
+LAB freqparsed 4300
+LAB parsed 1409 cpu7 s626210/0 f190690 a1cd2e3
+LAB freqlowered 4300
+LAB lowered 9577 cpu7 s8573241/0 f190997 a1cd2e3
+LAB freqanswered 4300
+LAB answered 9759 cpu7 s9155670/0 f190997 a1cd2e3
+LAB freqdone 2148
+LAB done 10952 cpu8 s288367925/61030 f190997 a1cd2e3
+LAB idle 5
+LAB freqparsed 4300
+LAB parsed 1355 cpu1 s635679/0 f191135 a1cd2e4
+LAB freqlowered 4300
+LAB lowered 9068 cpu1 s7583711/0 f191442 a1cd2e4
+LAB freqanswered 4300
+LAB answered 9264 cpu1 s8653570/0 f191442 a1cd2e4
+LAB freqdone 2149
+LAB done 10517 cpu8 s289298954/61030 f191442 a1cd2e3
+LAB idle 5
+LAB freqparsed 4299
+LAB parsed 1357 cpu31 s91910/0 f191580 a1cd2e4
+LAB freqlowered 4300
+LAB lowered 9466 cpu31 s8022851/9650 f191887 a1cd2e4
+LAB freqanswered 4300
+LAB answered 9668 cpu31 s9049969/9650 f191887 a1cd2e4
+LAB freqdone 2113
+LAB done 10939 cpu8 s290193323/61030 f191887 a1cd2e3
+LAB idle 5
+LAB freqparsed 4300
+LAB parsed 1285 cpu31 s103220/0 f192025 a1cd2e4
+LAB freqlowered 4300
+LAB lowered 9105 cpu31 s8062531/0 f192331 a1cd2e4
+LAB freqanswered 4300
+LAB answered 9297 cpu31 s8706910/0 f192331 a1cd2e4
+LAB freqdone 2054
+LAB done 10580 cpu8 s291112602/61030 f192331 a1cd2e3
+LAB idle 5
+LAB freqparsed 4300
+LAB parsed 1356 cpu1 s479670/0 f192469 a1cd2e4
+LAB freqlowered 4300
+LAB lowered 9381 cpu1 s8442930/0 f192776 a1cd2e4
+LAB freqanswered 4300
+LAB answered 9583 cpu1 s8996980/0 f192776 a1cd2e4
+LAB freqdone 2146
+LAB done 10817 cpu8 s291991911/61030 f192776 a1cd2e3
+LAB idle 5
+LAB freqparsed 4300
+LAB parsed 1387 cpu21 s616729/0 f192914 a1cd2e4
+LAB freqlowered 4300
+LAB lowered 9505 cpu21 s8573090/0 f193217 a1cd2e4
+LAB freqanswered 4300
+LAB answered 9694 cpu21 s9095969/0 f193217 a1cd2e4
+LAB freqdone 2147
+LAB done 10957 cpu8 s292869561/61030 f193217 a1cd2e3
+LAB idle 5
+LAB freqparsed 4300
+LAB parsed 1353 cpu1 s625399/0 f193355 a1cd2e4
+LAB freqlowered 4300
+LAB lowered 9313 cpu1 s8582220/0 f193663 a1cd2e4
+LAB freqanswered 4300
+LAB answered 9550 cpu1 s8958400/0 f193663 a1cd2e4
+LAB freqdone 2149
+LAB done 10758 cpu8 s293720030/61030 f193663 a1cd2e3
+LAB idle 5
+LAB freqparsed 4300
+LAB parsed 1358 cpu12 s824129/0 f193801 a1cd2e4
+LAB freqlowered 4350
+LAB lowered 9379 cpu12 s8780850/0 f194107 a1cd2e4
+LAB freqanswered 4350
+LAB answered 9561 cpu12 s8974079/0 f194107 a1cd2e4
+LAB freqdone 2055
+LAB done 10829 cpu8 s294602779/61030 f194107 a1cd2e3
+LAB idle 59
+LAB freqparsed 4300
+LAB parsed 1379 cpu21 s36550/0 f194245 a1cd2e4
+LAB freqlowered 4317
+LAB lowered 9336 cpu21 s7833591/0 f194549 a1cd2e4
+LAB freqanswered 4303
+LAB answered 9579 cpu21 s8961550/0 f194549 a1cd2e4
+LAB freqdone 2112
+LAB done 10768 cpu8 s295430848/61030 f194549 a1cd2e3
+LAB idle 6
+LAB freqparsed 2150
+LAB parsed 1955 cpu13 s1085429/0 f194687 a1cd2e4
+LAB freqlowered 2103
+LAB lowered 14569 cpu13 s13069545/0 f194995 a1cd2e4
+LAB freqanswered 2150
+LAB answered 14963 cpu13 s14274894/0 f194995 a1cd2e4
+LAB freqdone 2145
+LAB done 16744 cpu8 s296307777/61030 f194995 a1cd2e3
+LAB idle 5
+LAB freqparsed 4300
+LAB parsed 1313 cpu2 s294949/0 f195133 a1cd2e3
+LAB freqlowered 4359
+LAB lowered 9130 cpu2 s8271500/0 f195440 a1cd2e3
+LAB freqanswered 4359
+LAB answered 9320 cpu2 s8742940/0 f195440 a1cd2e3
+LAB freqdone 2145
+LAB done 10485 cpu8 s297153765/61030 f195440 a1cd2e3
+LAB idle 442
+LAB freqparsed 4300
+LAB parsed 1362 cpu21 s335360/0 f195578 a1cd2e4
+LAB freqlowered 4279
+LAB lowered 9416 cpu21 s8289891/0 f195881 a1cd2e4
+LAB freqanswered 4279
+LAB answered 9603 cpu21 s9005720/0 f195881 a1cd2e4
+LAB freqdone 2200
+LAB done 10785 cpu8 s298008444/61030 f195881 a1cd2e3
+LAB idle 5
+LAB freqparsed 4300
+LAB parsed 1292 cpu21 s500269/0 f196019 a1cd2e4
+LAB freqlowered 4300
+LAB lowered 9086 cpu21 s8461660/6030 f196320 a1cd2e4
+LAB freqanswered 4300
+LAB answered 9271 cpu21 s8687930/6030 f196320 a1cd2e4
+LAB freqdone 2144
+LAB done 10407 cpu8 s298831493/61030 f196320 a1cd2e3
+LAB idle 5
+LAB freqparsed 4319
+LAB parsed 1412 cpu15 s42870/0 f196458 a1cd2e3
+LAB freqlowered 4300
+LAB lowered 9753 cpu31 s8969810/5530 f196765 a1cd2e3
+LAB freqanswered 4300
+LAB answered 9960 cpu31 s9312259/5530 f196765 a1cd2e3
+LAB freqdone 2126
+LAB done 11318 cpu8 s299771922/61030 f196765 a1cd2e3
+LAB idle 6
+LAB freqparsed 4300
+LAB parsed 1406 cpu0 s688689/0 f196903 a1cd2e3
+LAB freqlowered 4300
+LAB lowered 9613 cpu0 s8631590/0 f197207 a1cd2e3
+LAB freqanswered 4300
+LAB answered 9804 cpu0 s9192969/0 f197207 a1cd2e3
+LAB freqdone 2129
+LAB done 11073 cpu8 s300666161/61030 f197207 a1cd2e3
+LAB idle 5
+LAB freqparsed 4300
+LAB parsed 1436 cpu15 s573720/0 f197345 a1cd2e3
+LAB freqlowered 4255
+LAB lowered 9648 cpu15 s8525071/17919 f197652 a1cd2e3
+LAB freqanswered 4255
+LAB answered 9849 cpu15 s9234931/17919 f197652 a1cd2e3
+LAB freqdone 2144
+LAB done 11282 cpu8 s301615270/61030 f197652 a1cd2e3
+LAB idle 5
+LAB freqparsed 4275
+LAB parsed 1357 cpu15 s263230/0 f197790 a1cd2e3
+LAB freqlowered 4276
+LAB lowered 9471 cpu15 s8192521/0 f198095 a1cd2e3
+LAB freqanswered 4276
+LAB answered 9675 cpu15 s9058810/0 f198095 a1cd2e3
+LAB freqdone 2140
+LAB done 10992 cpu8 s302566938/61030 f198095 a1cd2e3
+LAB idle 5
+LAB freqparsed 4285
+LAB parsed 1326 cpu15 s231099/0 f198233 a1cd2e3
+LAB freqlowered 4275
+LAB lowered 9277 cpu15 s8193300/0 f198538 a1cd2e3
+LAB freqanswered 4275
+LAB answered 9465 cpu15 s8886639/0 f198538 a1cd2e3
+LAB freqdone 2140
+LAB done 10699 cpu8 s303411988/61030 f198538 a1cd2e3
+LAB idle 5
+LAB freqparsed 4275
+LAB parsed 1362 cpu15 s474600/0 f198676 a1cd2e4
+LAB freqlowered 4275
+LAB lowered 10059 cpu14 s9307859/5770 f198979 a1cd2e4
+LAB freqanswered 4275
+LAB answered 10250 cpu14 s9523239/5770 f198979 a1cd2e4
+LAB freqdone 2134
+LAB done 11411 cpu8 s304269687/61030 f198979 a1cd2e3
+LAB idle 61
+LAB freqparsed 2137
+LAB parsed 1889 cpu28 s969819/0 f199117 a1cd2e5
+LAB freqlowered 4275
+LAB lowered 9848 cpu28 s8921100/0 f199421 a1cd2e5
+LAB freqanswered 4275
+LAB answered 10050 cpu28 s9444159/0 f199421 a1cd2e5
+LAB freqdone 2055
+LAB done 11205 cpu8 s305084066/61030 f199421 a1cd2e3
+LAB idle 5
+LAB freqparsed 4278
+LAB parsed 1361 cpu1 s722429/0 f199559 a1cd2e5
+LAB freqlowered 4275
+LAB lowered 9347 cpu1 s8704980/0 f199865 a1cd2e5
+LAB freqanswered 4275
+LAB answered 9533 cpu1 s8964250/0 f199865 a1cd2e5
+LAB freqdone 2117
+LAB done 10813 cpu8 s305980185/61030 f199865 a1cd2e3
+LAB idle 69
+LAB freqparsed 4275
+LAB parsed 1360 cpu28 s802279/0 f200003 a1cd2e5
+LAB freqlowered 4276
+LAB lowered 9415 cpu28 s8766310/0 f200311 a1cd2e5
+LAB freqanswered 4276
+LAB answered 9633 cpu28 s9038269/0 f200311 a1cd2e5
+LAB freqdone 2137
+LAB done 10855 cpu8 s306805614/61030 f200311 a1cd2e3
+LAB idle 5
+LAB freqparsed 4279
+LAB parsed 1331 cpu28 s0/0 f200449 a1cd2e4
+LAB freqlowered 4279
+LAB lowered 9386 cpu28 s7863391/7050 f200756 a1cd2e4
+LAB freqanswered 4267
+LAB answered 9606 cpu28 s9005500/7050 f200756 a1cd2e4
+LAB freqdone 2104
+LAB done 10875 cpu8 s307704243/61030 f200756 a1cd2e3
+LAB idle 5
+LAB freqparsed 4279
+LAB parsed 1401 cpu22 s0/21290 f200894 a1cd2e4
+LAB freqlowered 4266
+LAB lowered 9495 cpu22 s7949051/21290 f201200 a1cd2e4
+LAB freqanswered 4266
+LAB answered 9679 cpu22 s9085559/21290 f201200 a1cd2e4
+LAB freqdone 2088
+LAB done 10985 cpu8 s308601872/61030 f201200 a1cd2e3
+LAB idle 5
+LAB freqparsed 4275
+LAB parsed 1307 cpu22 s0/0 f201338 a1cd2e4
+LAB freqlowered 4385
+LAB lowered 9146 cpu22 s7930621/15010 f201645 a1cd2e4
+LAB freqanswered 4385
+LAB answered 9337 cpu22 s8706590/15010 f201645 a1cd2e4
+LAB freqdone 2130
+LAB done 10537 cpu8 s309519861/61030 f201645 a1cd2e3
+LAB idle 5
+LAB freqparsed 4274
+LAB parsed 1321 cpu0 s358890/0 f201783 a1cd2e5
+LAB freqlowered 4253
+LAB lowered 9368 cpu0 s8319741/0 f202091 a1cd2e5
+LAB freqanswered 4253
+LAB answered 9548 cpu0 s8932690/0 f202091 a1cd2e5
+LAB freqdone 2029
+LAB done 10821 cpu8 s310378060/61030 f202091 a1cd2e3
+LAB idle 232
+LAB freqparsed 4275
+LAB parsed 1416 cpu22 s223100/0 f202229 a1cd2e5
+LAB freqlowered 4453
+LAB lowered 9516 cpu22 s8177471/0 f202535 a1cd2e5
+LAB freqanswered 4453
+LAB answered 9706 cpu22 s9045580/0 f202535 a1cd2e5
+LAB freqdone 1866
+LAB done 11022 cpu8 s311432608/61030 f202535 a1cd2e3
+LAB idle 29
+LAB freqparsed 4286
+LAB parsed 1429 cpu0 s133960/0 f202673 a1cd2e5
+LAB freqlowered 2800
+LAB lowered 13102 cpu8 s12100756/4680 f202976 a1cd2e5
+LAB freqanswered 2800
+LAB answered 13404 cpu8 s12717465/4680 f202976 a1cd2e5
+LAB freqdone 1866
+LAB done 15003 cpu9 s312349376/61030 f202976 a1cd2e3
+LAB idle 24
+LAB freqparsed 4323
+LAB parsed 1494 cpu22 s37080/7120 f203114 a1cd2e3
+LAB freqlowered 4375
+LAB lowered 9461 cpu22 s7927701/13140 f203422 a1cd2e3
+LAB freqanswered 4325
+LAB answered 9654 cpu22 s8911170/13140 f203422 a1cd2e3
+LAB freqdone 1866
+LAB done 11030 cpu9 s313542205/61030 f203422 a1cd2e3
+LAB idle 138
+LAB freqparsed 4275
+LAB parsed 1442 cpu0 s816869/0 f203560 a1cd2e3
+LAB freqlowered 4375
+LAB lowered 9534 cpu0 s8793530/8030 f203867 a1cd2e3
+LAB freqanswered 4375
+LAB answered 9716 cpu0 s9018789/8030 f203867 a1cd2e3
+LAB freqdone 1866
+LAB done 11018 cpu9 s314568444/61030 f203867 a1cd2e3
+LAB idle 71
+LAB freqparsed 4275
+LAB parsed 1421 cpu22 s763619/0 f204005 a1cd2e3
+LAB freqlowered 4275
+LAB lowered 9673 cpu22 s8721910/8420 f204310 a1cd2e3
+LAB freqanswered 4275
+LAB answered 9866 cpu22 s9244119/8420 f204310 a1cd2e3
+LAB freqdone 2095
+LAB done 11180 cpu9 s315545533/61030 f204310 a1cd2e3
+LAB idle 5
+LAB freqparsed 2137
+LAB parsed 1972 cpu1 s545640/0 f204448 a1cd2e3
+LAB freqlowered 4320
+LAB lowered 11766 cpu1 s10497398/0 f204754 a1cd2e3
+LAB freqanswered 4320
+LAB answered 11952 cpu1 s11332127/0 f204754 a1cd2e3
+LAB freqdone 2134
+LAB done 13246 cpu9 s316485002/68310 f204754 a1cd2e3
+LAB idle 6
+LAB freqparsed 4275
+LAB parsed 1402 cpu22 s259190/0 f204892 a1cd2e3
+LAB freqlowered 4475
+LAB lowered 9378 cpu22 s8258771/0 f205194 a1cd2e3
+LAB freqanswered 4475
+LAB answered 9617 cpu22 s9036480/0 f205194 a1cd2e3
+LAB freqdone 2136
+LAB done 10871 cpu9 s317448001/68310 f205194 a1cd2e3
+LAB idle 6
+LAB freqparsed 4275
+LAB parsed 1406 cpu0 s353499/0 f205332 a1cd2e3
+LAB freqlowered 4386
+LAB lowered 9428 cpu0 s8330640/0 f205637 a1cd2e3
+LAB freqanswered 4386
+LAB answered 9616 cpu0 s9028779/0 f205637 a1cd2e3
+LAB freqdone 2137
+LAB done 10890 cpu9 s318247290/68310 f205637 a1cd2e3
+LAB idle 6
+LAB freqparsed 4275
+LAB parsed 1370 cpu22 s422800/0 f205775 a1cd2e4
+LAB freqlowered 4371
+LAB lowered 9194 cpu22 s8362920/0 f206083 a1cd2e4
+LAB freqanswered 4371
+LAB answered 9379 cpu22 s8754670/0 f206083 a1cd2e4
+LAB freqdone 2137
+LAB done 10597 cpu9 s319224129/68310 f206083 a1cd2e3
+LAB idle 6
+LAB freqparsed 4275
+LAB parsed 1419 cpu29 s768539/0 f206221 a1cd2e4
+LAB freqlowered 4325
+LAB lowered 9646 cpu29 s8739040/0 f206526 a1cd2e4
+LAB freqanswered 4325
+LAB answered 9885 cpu29 s9282299/0 f206526 a1cd2e4
+LAB freqdone 2124
+LAB done 11092 cpu9 s320090398/68310 f206526 a1cd2e3
+LAB idle 166
+LAB freqparsed 4275
+LAB parsed 1378 cpu22 s478139/0 f206664 a1cd2e5
+LAB freqlowered 4353
+LAB lowered 9334 cpu22 s8456240/0 f206972 a1cd2e5
+LAB freqanswered 4353
+LAB answered 9523 cpu22 s8922050/0 f206972 a1cd2e5
+LAB freqdone 2200
+LAB done 10818 cpu9 s321089447/68310 f206972 a1cd2e3
+LAB idle 6
+LAB freqparsed 4275
+LAB parsed 1338 cpu23 s614289/0 f207110 a1cd2e5
+LAB freqlowered 4450
+LAB lowered 9051 cpu23 s7590371/0 f207415 a1cd2e5
+LAB freqanswered 4451
+LAB answered 9238 cpu23 s8638420/0 f207415 a1cd2e5
+LAB freqdone 2132
+LAB done 10555 cpu9 s322066235/68310 f207415 a1cd2e3
+LAB idle 6
+LAB freqparsed 4295
+LAB parsed 1359 cpu29 s40890/0 f207553 a1cd2e5
+LAB freqlowered 4262
+LAB lowered 9597 cpu29 s8981710/0 f207859 a1cd2e5
+LAB freqanswered 4262
+LAB answered 9839 cpu29 s9225910/0 f207859 a1cd2e5
+LAB freqdone 2107
+LAB done 11129 cpu9 s322919374/68310 f207859 a1cd2e3
+LAB idle 70
+LAB freqparsed 4275
+LAB parsed 1391 cpu22 s718500/0 f207997 a1cd2e4
+LAB freqlowered 4337
+LAB lowered 9307 cpu22 s7704212/0 f208303 a1cd2e4
+LAB freqanswered 4337
+LAB answered 9498 cpu22 s8843470/0 f208303 a1cd2e4
+LAB freqdone 1902
+LAB done 10789 cpu9 s323934183/68310 f208303 a1cd2e3
+LAB idle 177
+LAB freqparsed 4275
+LAB parsed 1485 cpu2 s708319/0 f208441 a1cd2e4
+LAB freqlowered 4275
+LAB lowered 9738 cpu2 s8651150/0 f208744 a1cd2e4
+LAB freqanswered 4275
+LAB answered 9958 cpu2 s9233639/0 f208744 a1cd2e4
+LAB freqdone 2056
+LAB done 11143 cpu9 s324905332/68310 f208744 a1cd2e3
+LAB idle 25
+LAB freqparsed 4275
+LAB parsed 1387 cpu2 s555839/0 f208882 a1cd2e5
+LAB freqlowered 4275
+LAB lowered 9587 cpu2 s8498460/0 f209190 a1cd2e5
+LAB freqanswered 4275
+LAB answered 9777 cpu2 s9133870/0 f209190 a1cd2e5
+LAB freqdone 2054
+LAB done 11000 cpu9 s325785710/68310 f209190 a1cd2e3
+LAB idle 6
+LAB freqparsed 4275
+LAB parsed 1363 cpu31 s522879/0 f209328 a1cd2e4
+LAB freqlowered 4254
+LAB lowered 9424 cpu31 s8484290/0 f209635 a1cd2e4
+LAB freqanswered 4254
+LAB answered 9616 cpu31 s9001939/0 f209635 a1cd2e4
+LAB freqdone 2133
+LAB done 10806 cpu9 s326647519/68310 f209635 a1cd2e3
+LAB idle 6
+LAB freqparsed 4275
+LAB parsed 1379 cpu31 s682059/0 f209773 a1cd2e3
+LAB freqlowered 3500
+LAB lowered 9367 cpu15 s8665980/5460 f210079 a1cd2e3
+LAB freqanswered 3500
+LAB answered 9562 cpu15 s8951440/5460 f210079 a1cd2e3
+LAB freqdone 2129
+LAB done 10908 cpu9 s327604867/68310 f210079 a1cd2e3
+LAB idle 6
+LAB freqparsed 4242
+LAB parsed 1366 cpu15 s730919/0 f210217 a1cd2e3
+LAB freqlowered 4254
+LAB lowered 9259 cpu15 s7715491/0 f210525 a1cd2e3
+LAB freqanswered 4254
+LAB answered 9448 cpu15 s8863709/0 f210525 a1cd2e3
+LAB freqdone 2124
+LAB done 10776 cpu9 s328580447/68310 f210525 a1cd2e3
+LAB idle 6
+LAB freqparsed 4275
+LAB parsed 1339 cpu15 s0/0 f210663 a1cd2e3
+LAB freqlowered 4232
+LAB lowered 9387 cpu31 s7902111/5020 f210968 a1cd2e3
+LAB freqanswered 4254
+LAB answered 9592 cpu31 s8990620/5020 f210968 a1cd2e3
+LAB freqdone 2118
+LAB done 10776 cpu9 s329448026/68310 f210968 a1cd2e3
+LAB idle 6
+LAB freqparsed 4288
+LAB parsed 1358 cpu3 s64270/0 f211106 a1cd2e4
+LAB freqlowered 4277
+LAB lowered 9344 cpu3 s8013231/5040 f211408 a1cd2e4
+LAB freqanswered 4277
+LAB answered 9537 cpu3 s8893210/5040 f211408 a1cd2e4
+LAB freqdone 2114
+LAB done 10796 cpu9 s330396554/74490 f211408 a1cd2e3
+LAB idle 5
+LAB freqparsed 4275
+LAB parsed 1392 cpu31 s265820/0 f211546 a1cd2e4
+LAB freqlowered 4277
+LAB lowered 9626 cpu31 s8235111/0 f211848 a1cd2e4
+LAB freqanswered 4254
+LAB answered 9845 cpu31 s9228960/0 f211848 a1cd2e4
+LAB freqdone 2129
+LAB done 11131 cpu9 s331283343/74490 f211848 a1cd2e3
+LAB idle 7
+LAB freqparsed 4283
+LAB parsed 1385 cpu4 s97400/0 f211986 a1cd2e4
+LAB freqlowered 4268
+LAB lowered 9709 cpu20 s9032039/4360 f212293 a1cd2e4
+LAB freqanswered 4268
+LAB answered 9910 cpu20 s9282389/4360 f212293 a1cd2e4
+LAB freqdone 2129
+LAB done 11188 cpu9 s332210273/74490 f212293 a1cd2e3
+LAB idle 5
+LAB freqparsed 4275
+LAB parsed 1405 cpu19 s861259/0 f212431 a1cd2e4
+LAB freqlowered 4277
+LAB lowered 9735 cpu19 s8808110/0 f212738 a1cd2e4
+LAB freqanswered 4277
+LAB answered 9988 cpu19 s9367749/0 f212738 a1cd2e4
+LAB freqdone 2101
+LAB done 11295 cpu9 s333113402/74490 f212738 a1cd2e3
+LAB idle 6
+LAB freqparsed 4228
+LAB parsed 1324 cpu19 s521339/0 f212876 a1cd2e4
+LAB freqlowered 4275
+LAB lowered 9409 cpu3 s8435520/4780 f213182 a1cd2e4
+LAB freqanswered 4275
+LAB answered 9599 cpu3 s8965910/4780 f213182 a1cd2e4
+LAB freqdone 2144
+LAB done 10834 cpu9 s333962681/74490 f213182 a1cd2e3
+LAB idle 6
+LAB freqparsed 4277
+LAB parsed 1392 cpu20 s628930/0 f213320 a1cd2e4
+LAB freqlowered 4349
+LAB lowered 9407 cpu20 s8571051/7190 f213626 a1cd2e4
+LAB freqanswered 4349
+LAB answered 9632 cpu20 s9015090/7190 f213626 a1cd2e4
+LAB freqdone 2124
+LAB done 10866 cpu9 s334898020/74490 f213626 a1cd2e3
+LAB idle 5
+LAB freqparsed 4275
+LAB parsed 1383 cpu31 s720769/0 f213764 a1cd2e4
+LAB freqlowered 4254
+LAB lowered 9539 cpu31 s8667700/0 f214071 a1cd2e4
+LAB freqanswered 4254
+LAB answered 9769 cpu31 s9148819/0 f214071 a1cd2e4
+LAB freqdone 2119
+LAB done 10994 cpu9 s335753029/74490 f214071 a1cd2e3
+LAB idle 84
+LAB freqparsed 4275
+LAB parsed 1322 cpu20 s600730/0 f214209 a1cd2e3
+LAB freqlowered 4255
+LAB lowered 9147 cpu20 s8544410/10840 f214513 a1cd2e3
+LAB freqanswered 4255
+LAB answered 9339 cpu20 s8706990/10840 f214513 a1cd2e3
+LAB freqdone 2127
+LAB done 10653 cpu9 s336710708/74490 f214513 a1cd2e3
+LAB idle 5
+LAB freqparsed 4275
+LAB parsed 1322 cpu20 s0/0 f214651 a1cd2e3
+LAB freqlowered 4276
+LAB lowered 9186 cpu20 s7860561/6470 f214955 a1cd2e3
+LAB freqanswered 4276
+LAB answered 9393 cpu20 s8758740/6470 f214955 a1cd2e3
+LAB freqdone 2148
+LAB done 10640 cpu9 s337644497/74490 f214955 a1cd2e3
+LAB idle 5
+LAB freqparsed 4283
+LAB parsed 1399 cpu31 s236280/0 f215093 a1cd2e3
+LAB freqlowered 4275
+LAB lowered 9629 cpu31 s8200250/0 f215400 a1cd2e3
+LAB freqanswered 4277
+LAB answered 9825 cpu31 s9225949/0 f215400 a1cd2e3
+LAB freqdone 2130
+LAB done 11152 cpu9 s338560086/74490 f215400 a1cd2e3
+LAB idle 122
+LAB freqparsed 4275
+LAB parsed 1408 cpu20 s37590/0 f215538 a1cd2e3
+LAB freqlowered 4275
+LAB lowered 9554 cpu20 s8858580/0 f215844 a1cd2e3
+LAB freqanswered 4275
+LAB answered 9757 cpu20 s9115109/0 f215844 a1cd2e3
+LAB freqdone 2099
+LAB done 11081 cpu9 s339608786/74490 f215844 a1cd2e3
+LAB idle 5
+LAB freqparsed 4277
+LAB parsed 1356 cpu0 s850209/0 f215982 a1cd2e3
+LAB freqlowered 4277
+LAB lowered 9541 cpu0 s8802680/7680 f216286 a1cd2e3
+LAB freqanswered 4277
+LAB answered 9743 cpu0 s9163580/7680 f216286 a1cd2e3
+LAB freqdone 2276
+LAB done 11046 cpu9 s340475604/74490 f216286 a1cd2e3
+LAB idle 5
+LAB freqparsed 4275
+LAB parsed 1356 cpu21 s765309/0 f216424 a1cd2e3
+LAB freqlowered 4255
+LAB lowered 9387 cpu21 s8734400/0 f216731 a1cd2e3
+LAB freqanswered 4255
+LAB answered 9635 cpu21 s9072979/0 f216731 a1cd2e3
+LAB freqdone 2423
+LAB done 10914 cpu9 s341328474/74490 f216731 a1cd2e3
+LAB idle 5
+LAB freqparsed 4275
+LAB parsed 1372 cpu12 s813119/0 f216869 a1cd2e3
+LAB freqlowered 4275
+LAB lowered 9555 cpu12 s8777080/0 f217176 a1cd2e3
+LAB freqanswered 4275
+LAB answered 9787 cpu12 s9218459/0 f217176 a1cd2e3
+LAB freqdone 2424
+LAB done 11099 cpu9 s342210633/74490 f217176 a1cd2e3
+LAB idle 5
+LAB freqparsed 4278
+LAB parsed 1393 cpu0 s627340/0 f217314 a1cd2e3
+LAB freqlowered 4277
+LAB lowered 9501 cpu0 s8583970/0 f217620 a1cd2e3
+LAB freqanswered 4277
+LAB answered 9702 cpu0 s9087700/0 f217620 a1cd2e3
+LAB freqdone 2054
+LAB done 10988 cpu9 s343123461/74490 f217620 a1cd2e3
+LAB idle 5
+LAB freqparsed 4275
+LAB parsed 1346 cpu0 s593379/0 f217758 a1cd2e3
+LAB freqlowered 4262
+LAB lowered 9168 cpu0 s8557730/0 f218064 a1cd2e3
+LAB freqanswered 4262
+LAB answered 9357 cpu0 s8754830/0 f218064 a1cd2e3
+LAB freqdone 2118
+LAB done 10629 cpu9 s344062710/74490 f218064 a1cd2e3
+LAB idle 6
+LAB freqparsed 4275
+LAB parsed 1469 cpu21 s854969/0 f218202 a1cd2e3
+LAB freqlowered 4325
+LAB lowered 9529 cpu21 s8843070/0 f218506 a1cd2e3
+LAB freqanswered 4325
+LAB answered 9713 cpu21 s9067100/0 f218506 a1cd2e3
+LAB freqdone 2000
+LAB done 11000 cpu9 s345061019/74490 f218506 a1cd2e3
+LAB idle 417
+LAB freqparsed 4275
+LAB parsed 1427 cpu0 s396800/0 f218644 a1cd2e5
+LAB freqlowered 4325
+LAB lowered 9263 cpu0 s8334571/0 f218950 a1cd2e5
+LAB freqanswered 4325
+LAB answered 9457 cpu0 s8756410/0 f218950 a1cd2e5
+LAB freqdone 2200
+LAB done 10795 cpu9 s346135557/74490 f218950 a1cd2e3
+LAB idle 466
+LAB freqparsed 4300
+LAB parsed 1460 cpu21 s66640/0 f219088 a1cd2e5
+LAB freqlowered 4325
+LAB lowered 9587 cpu21 s8023641/6790 f219400 a1cd2e5
+LAB freqanswered 4277
+LAB answered 9786 cpu21 s9073430/6790 f219400 a1cd2e5
+LAB freqdone 1868
+LAB done 11080 cpu9 s347192525/74490 f219400 a1cd2e3
+LAB idle 5
+LAB freqparsed 4304
+LAB parsed 1371 cpu12 s51440/0 f219538 a1cd2e5
+LAB freqlowered 4294
+LAB lowered 9600 cpu12 s9009189/17740 f219844 a1cd2e5
+LAB freqanswered 4294
+LAB answered 9843 cpu12 s9238639/17740 f219844 a1cd2e5
+LAB freqdone 1868
+LAB done 11063 cpu9 s348006205/74490 f219844 a1cd2e3
+LAB idle 65
+LAB freqparsed 4274
+LAB parsed 1366 cpu12 s0/0 f219982 a1cd2e3
+LAB freqlowered 4262
+LAB lowered 9281 cpu12 s7860211/0 f220291 a1cd2e3
+LAB freqanswered 4275
+LAB answered 9490 cpu12 s8900040/0 f220291 a1cd2e3
+LAB freqdone 2124
+LAB done 10731 cpu9 s348936944/74490 f220291 a1cd2e3
+LAB idle 6
+LAB freqparsed 4287
+LAB parsed 1403 cpu0 s103199/0 f220429 a1cd2e3
+LAB freqlowered 4325
+LAB lowered 9580 cpu0 s8043430/0 f220737 a1cd2e3
+LAB freqanswered 4277
+LAB answered 9786 cpu0 s9152409/0 f220737 a1cd2e3
+LAB freqdone 2124
+LAB done 11093 cpu9 s349883824/74490 f220737 a1cd2e3
+LAB idle 5
+LAB freqparsed 4324
+LAB parsed 1324 cpu0 s0/0 f220875 a1cd2e3
+LAB freqlowered 4291
+LAB lowered 9178 cpu0 s7914361/16130 f221178 a1cd2e3
+LAB freqanswered 4291
+LAB answered 9372 cpu0 s8748090/16130 f221178 a1cd2e3
+LAB freqdone 2142
+LAB done 10686 cpu9 s350793162/74490 f221178 a1cd2e3
+LAB idle 5
+LAB freqparsed 4275
+LAB parsed 1436 cpu12 s206909/0 f221316 a1cd2e3
+LAB freqlowered 4280
+LAB lowered 9558 cpu12 s8146680/7340 f221623 a1cd2e3
+LAB freqanswered 4299
+LAB answered 9750 cpu12 s9081969/7340 f221623 a1cd2e3
+LAB freqdone 1987
+LAB done 11077 cpu9 s351723922/74490 f221623 a1cd2e3
+LAB idle 463
+LAB freqparsed 4284
+LAB parsed 1476 cpu0 s586770/0 f221761 a1cd2e3
+LAB freqlowered 4299
+LAB lowered 9577 cpu0 s8525060/0 f222068 a1cd2e3
+LAB freqanswered 4299
+LAB answered 9774 cpu0 s9064980/0 f222068 a1cd2e3
+LAB freqdone 1866
+LAB done 11086 cpu9 s352800039/74490 f222068 a1cd2e3
+LAB idle 5
+LAB freqparsed 4299
+LAB parsed 1338 cpu0 s536099/0 f222206 a1cd2e3
+LAB freqlowered 4303
+LAB lowered 9149 cpu0 s8519140/0 f222512 a1cd2e3
+LAB freqanswered 4303
+LAB answered 9342 cpu0 s8753410/0 f222512 a1cd2e3
+LAB freqdone 2012
+LAB done 10667 cpu9 s353761039/74490 f222512 a1cd2e3
+LAB idle 17
+LAB freqparsed 3683
+LAB parsed 1510 cpu13 s820679/0 f222650 a1cd2e3
+LAB freqlowered 4299
+LAB lowered 9607 cpu13 s8808740/0 f222955 a1cd2e3
+LAB freqanswered 4299
+LAB answered 9806 cpu13 s9221520/0 f222955 a1cd2e3
+LAB freqdone 2127
+LAB done 11174 cpu9 s354747947/74490 f222955 a1cd2e3
+LAB idle 6
+LAB freqparsed 4300
+LAB parsed 1385 cpu0 s599469/0 f223093 a1cd2e3
+LAB freqlowered 4325
+LAB lowered 9475 cpu0 s8550790/0 f223400 a1cd2e3
+LAB freqanswered 4325
+LAB answered 9705 cpu0 s9094449/0 f223400 a1cd2e3
+LAB freqdone 2133
+LAB done 11035 cpu9 s355715617/74490 f223400 a1cd2e3
+LAB idle 88
+LAB freqparsed 4300
+LAB parsed 1434 cpu4 s426029/0 f223538 a1cd2e3
+LAB freqlowered 4325
+LAB lowered 9585 cpu4 s8396250/0 f223844 a1cd2e3
+LAB freqanswered 4325
+LAB answered 9769 cpu4 s9160609/0 f223844 a1cd2e3
+LAB freqdone 2149
+LAB done 11044 cpu9 s356729906/74490 f223844 a1cd2e3
+LAB idle 6
+LAB freqparsed 4300
+LAB parsed 1390 cpu13 s365480/0 f223982 a1cd2e3
+LAB freqlowered 4325
+LAB lowered 9540 cpu13 s8306512/0 f224292 a1cd2e3
+LAB freqanswered 4325
+LAB answered 9765 cpu13 s9150271/0 f224292 a1cd2e3
+LAB freqdone 2148
+LAB done 11028 cpu9 s357562424/74490 f224292 a1cd2e3
+LAB idle 54
+LAB freqparsed 4299
+LAB parsed 1235 cpu0 s243330/0 f224430 a1cd2e5
+LAB freqlowered 4300
+LAB lowered 9000 cpu0 s8236651/6950 f224735 a1cd2e5
+LAB freqanswered 4300
+LAB answered 9220 cpu0 s8642471/6950 f224739 a1cd2e5
+LAB freqdone 2148
+LAB done 10454 cpu9 s358467433/74490 f224739 a1cd2e3
+LAB idle 6
+LAB freqparsed 4300
+LAB parsed 1352 cpu4 s736690/0 f224877 a1cd2e5
+LAB freqlowered 4303
+LAB lowered 9318 cpu4 s8684610/0 f225186 a1cd2e5
+LAB freqanswered 4303
+LAB answered 9538 cpu4 s8907810/0 f225186 a1cd2e5
+LAB freqdone 2138
+LAB done 10784 cpu9 s359381012/74490 f225186 a1cd2e3
+LAB idle 6
+LAB freqparsed 2150
+LAB parsed 1846 cpu5 s925819/0 f225324 a1cd2e5
+LAB freqlowered 4350
+LAB lowered 9585 cpu5 s8887630/0 f225631 a1cd2e5
+LAB freqanswered 4350
+LAB answered 9815 cpu5 s9224959/0 f225631 a1cd2e5
+LAB freqdone 2120
+LAB done 10956 cpu9 s360194541/74490 f225631 a1cd2e3
+LAB idle 6
+LAB freqparsed 4277
+LAB parsed 1337 cpu5 s0/0 f225769 a1cd2e4
+LAB freqlowered 4350
+LAB lowered 9148 cpu5 s7905381/0 f226075 a1cd2e4
+LAB freqanswered 4350
+LAB answered 9337 cpu5 s8754430/0 f226075 a1cd2e4
+LAB freqdone 2122
+LAB done 10590 cpu9 s361064960/74490 f226075 a1cd2e3
+LAB idle 5
+LAB freqparsed 4302
+LAB parsed 1381 cpu0 s276400/0 f226213 a1cd2e4
+LAB freqlowered 4280
+LAB lowered 9458 cpu0 s8243201/7650 f226522 a1cd2e4
+LAB freqanswered 4280
+LAB answered 9646 cpu0 s9037530/7650 f226522 a1cd2e4
+LAB freqdone 2149
+LAB done 10854 cpu9 s361934699/74490 f226522 a1cd2e3
+LAB idle 6
+LAB freqparsed 4300
+LAB parsed 1341 cpu0 s408669/0 f226660 a1cd2e3
+LAB freqlowered 4361
+LAB lowered 9916 cpu0 s8268300/13300 f226965 a1cd2e3
+LAB freqanswered 4361
+LAB answered 10112 cpu0 s9386489/13300 f226965 a1cd2e3
+LAB freqdone 2150
+LAB done 11296 cpu9 s362785068/74490 f226965 a1cd2e3
+LAB idle 73
+LAB freqparsed 4457
+LAB parsed 1330 cpu4 s32710/3290 f227103 a1cd2e5
+LAB freqlowered 4364
+LAB lowered 8957 cpu4 s7949561/3290 f227408 a1cd2e5
+LAB freqanswered 4364
+LAB answered 9160 cpu4 s8554420/3290 f227408 a1cd2e5
+LAB freqdone 2104
+LAB done 10330 cpu9 s363690677/74490 f227408 a1cd2e3
+LAB idle 162
+LAB freqparsed 4299
+LAB parsed 1340 cpu4 s466019/0 f227546 a1cd2e4
+LAB freqlowered 4275
+LAB lowered 9813 cpu4 s8364890/0 f227848 a1cd2e4
+LAB freqanswered 4300
+LAB answered 10011 cpu4 s9349119/0 f227848 a1cd2e4
+LAB freqdone 2140
+LAB done 11220 cpu9 s364585466/74490 f227848 a1cd2e3
+LAB idle 159
+LAB freqparsed 4299
+LAB parsed 1292 cpu0 s47690/0 f227986 a1cd2e5
+LAB freqlowered 4278
+LAB lowered 9218 cpu0 s7969661/6960 f228291 a1cd2e5
+LAB freqanswered 4278
+LAB answered 9410 cpu0 s8769570/6960 f228291 a1cd2e5
+LAB freqdone 2120
+LAB done 10664 cpu9 s365503275/74490 f228291 a1cd2e3
+LAB idle 5
+LAB freqparsed 4299
+LAB parsed 1371 cpu14 s355060/0 f228429 a1cd2e5
+LAB freqlowered 4300
+LAB lowered 9637 cpu14 s8338821/10080 f228736 a1cd2e5
+LAB freqanswered 4300
+LAB answered 9828 cpu14 s9234540/10080 f228736 a1cd2e5
+LAB freqdone 2150
+LAB done 11062 cpu9 s366317114/74490 f228736 a1cd2e3
+LAB idle 103
+LAB freqparsed 4299
+LAB parsed 1292 cpu14 s151289/0 f228874 a1cd2e5
+LAB freqlowered 4300
+LAB lowered 9116 cpu14 s8112220/10360 f229179 a1cd2e5
+LAB freqanswered 4300
+LAB answered 9307 cpu14 s8713410/10360 f229179 a1cd2e5
+LAB freqdone 2150
+LAB done 10537 cpu9 s367190232/74490 f229179 a1cd2e3
+LAB idle 5
+LAB freqparsed 4300
+LAB parsed 1360 cpu5 s566659/0 f229317 a1cd2e5
+LAB freqlowered 4300
+LAB lowered 9513 cpu5 s8500420/7060 f229623 a1cd2e5
+LAB freqanswered 4300
+LAB answered 9763 cpu5 s9125029/7060 f229623 a1cd2e5
+LAB freqdone 2149
+LAB done 10998 cpu9 s368041482/74490 f229623 a1cd2e3
+LAB idle 5
+LAB freqparsed 4300
+LAB parsed 1375 cpu14 s518849/0 f229761 a1cd2e3
+LAB freqlowered 4300
+LAB lowered 9278 cpu14 s8459580/0 f230072 a1cd2e3
+LAB freqanswered 4300
+LAB answered 9467 cpu14 s8858760/0 f230072 a1cd2e3
+LAB freqdone 2148
+LAB done 10839 cpu9 s368923270/74490 f230072 a1cd2e3
+LAB idle 5
+LAB freqparsed 2449
+LAB parsed 1824 cpu6 s629990/0 f230210 a1cd2e3
+LAB freqlowered 4300
+LAB lowered 12011 cpu6 s10579548/0 f230518 a1cd2e3
+LAB freqanswered 4300
+LAB answered 12257 cpu6 s11643387/0 f230518 a1cd2e3
+LAB freqdone 2130
+LAB done 13538 cpu9 s369862869/74490 f230518 a1cd2e3
+LAB idle 6
+LAB freqparsed 4299
+LAB parsed 1490 cpu15 s33290/0 f230656 a1cd2e3
+LAB freqlowered 4300
+LAB lowered 9709 cpu15 s8892170/0 f230960 a1cd2e3
+LAB freqanswered 4300
+LAB answered 9926 cpu15 s9212549/0 f230960 a1cd2e3
+LAB freqdone 1994
+LAB done 11253 cpu9 s370909068/74490 f230960 a1cd2e3
+LAB idle 127
+LAB freqparsed 4300
+LAB parsed 1485 cpu5 s545559/0 f231098 a1cd2e3
+LAB freqlowered 4300
+LAB lowered 9531 cpu5 s8509270/0 f231401 a1cd2e3
+LAB freqanswered 4300
+LAB answered 9734 cpu5 s9060839/0 f231401 a1cd2e3
+LAB freqdone 1866
+LAB done 11014 cpu9 s371979638/74490 f231401 a1cd2e3
+LAB idle 5
+LAB freqparsed 4300
+LAB parsed 1389 cpu15 s567230/0 f231539 a1cd2e3
+LAB freqlowered 4300
+LAB lowered 9414 cpu15 s8512640/0 f231841 a1cd2e3
+LAB freqanswered 4300
+LAB answered 9600 cpu15 s8991600/0 f231841 a1cd2e3
+LAB freqdone 2009
+LAB done 10841 cpu9 s372838477/74490 f231841 a1cd2e3
+LAB idle 37
+LAB freqparsed 4300
+LAB parsed 1264 cpu5 s644809/0 f231979 a1cd2e4
+LAB freqlowered 4395
+LAB lowered 9040 cpu5 s7594951/0 f232284 a1cd2e4
+LAB freqanswered 4363
+LAB answered 9240 cpu5 s8618410/0 f232284 a1cd2e4
+LAB freqdone 2139
+LAB done 10426 cpu9 s373712726/74490 f232284 a1cd2e3
+LAB idle 52
+LAB freqparsed 4299
+LAB parsed 1374 cpu2 s121760/0 f232422 a1cd2e5
+LAB freqlowered 4300
+LAB lowered 9285 cpu18 s8054031/12590 f232729 a1cd2e5
+LAB freqanswered 4300
+LAB answered 9483 cpu18 s8829731/12590 f232729 a1cd2e5
+LAB freqdone 2109
+LAB done 10845 cpu9 s374642415/74490 f232729 a1cd2e3
+LAB idle 5
+LAB freqparsed 4299
+LAB parsed 1294 cpu18 s255000/0 f232867 a1cd2e5
+LAB freqlowered 4525
+LAB lowered 9555 cpu18 s8232111/0 f233169 a1cd2e5
+LAB freqanswered 4363
+LAB answered 9785 cpu18 s9212440/0 f233186 a1cd2e5
+LAB freqdone 2109
+LAB done 10987 cpu9 s375491903/74490 f233186 a1cd2e3
+LAB idle 6
+LAB freqparsed 4300
+LAB parsed 1353 cpu18 s225759/0 f233324 a1cd2e3
+LAB freqlowered 4526
+LAB lowered 9493 cpu18 s8193320/6810 f233629 a1cd2e3
+LAB freqanswered 4526
+LAB answered 9698 cpu18 s9102199/6810 f233629 a1cd2e3
+LAB freqdone 2111
+LAB done 11047 cpu9 s376411093/74490 f233629 a1cd2e3
+LAB idle 6
+LAB freqparsed 4300
+LAB parsed 1328 cpu18 s133820/0 f233767 a1cd2e3
+LAB freqlowered 4500
+LAB lowered 9688 cpu18 s9106880/6340 f234068 a1cd2e3
+LAB freqanswered 4500
+LAB answered 9864 cpu18 s9288709/6340 f234068 a1cd2e3
+LAB freqdone 2111
+LAB done 11131 cpu9 s377394842/74490 f234068 a1cd2e3
+LAB idle 6
+LAB freqparsed 4548
+LAB parsed 1324 cpu18 s0/0 f234206 a1cd2e3
+LAB freqlowered 4502
+LAB lowered 9014 cpu18 s7916572/0 f234511 a1cd2e3
+LAB freqanswered 4502
+LAB answered 9202 cpu18 s8601071/0 f234511 a1cd2e3
+LAB freqdone 2147
+LAB done 10490 cpu9 s378328241/74490 f234511 a1cd2e3
+LAB idle 5
+LAB freqparsed 4300
+LAB parsed 1406 cpu15 s409400/0 f234649 a1cd2e3
+LAB freqlowered 4300
+LAB lowered 9527 cpu15 s8383251/0 f234955 a1cd2e3
+LAB freqanswered 4300
+LAB answered 9719 cpu15 s9116960/0 f234955 a1cd2e3
+LAB freqdone 2150
+LAB done 11062 cpu9 s379326029/74490 f234955 a1cd2e3
+LAB idle 5
+LAB freqparsed 4300
+LAB parsed 1418 cpu6 s330119/0 f235093 a1cd2e3
+LAB freqlowered 4407
+LAB lowered 9561 cpu6 s8281170/0 f235396 a1cd2e3
+LAB freqanswered 4407
+LAB answered 9748 cpu6 s9149679/0 f235396 a1cd2e3
+LAB freqdone 2144
+LAB done 11010 cpu9 s380215198/74490 f235396 a1cd2e3
+LAB idle 5
+LAB freqparsed 4299
+LAB parsed 1383 cpu15 s274730/0 f235534 a1cd2e3
+LAB freqlowered 4300
+LAB lowered 9538 cpu15 s8250790/8300 f235844 a1cd2e3
+LAB freqanswered 4300
+LAB answered 9726 cpu15 s9145129/8300 f235844 a1cd2e3
+LAB freqdone 2065
+LAB done 11012 cpu9 s381154027/74490 f235844 a1cd2e3
+LAB idle 6
+LAB freqparsed 4299
+LAB parsed 1394 cpu18 s215060/0 f235982 a1cd2e3
+LAB freqlowered 4278
+LAB lowered 9574 cpu19 s8155491/0 f236286 a1cd2e3
+LAB freqanswered 4300
+LAB answered 9765 cpu19 s9142080/0 f236286 a1cd2e3
+LAB freqdone 2065
+LAB done 11086 cpu9 s382120465/74490 f236286 a1cd2e3
+LAB idle 6
+LAB freqparsed 4299
+LAB parsed 1323 cpu19 s98810/0 f236424 a1cd2e3
+LAB freqlowered 2457
+LAB lowered 10003 cpu3 s9035170/13720 f236728 a1cd2e3
+LAB freqanswered 2457
+LAB answered 10320 cpu3 s9646259/13720 f236728 a1cd2e3
+LAB freqdone 2200
+LAB done 11986 cpu9 s382983074/74490 f236728 a1cd2e3
+LAB idle 5
+LAB freqparsed 2457
+LAB parsed 1726 cpu3 s1072639/0 f236866 a1cd2e4
+LAB freqlowered 2485
+LAB lowered 13053 cpu3 s12044066/0 f237172 a1cd2e4
+LAB freqanswered 2485
+LAB answered 13379 cpu3 s12736425/0 f237172 a1cd2e4
+LAB freqdone 2200
+LAB done 15029 cpu9 s383867043/74490 f237172 a1cd2e3
+LAB idle 5
+LAB freqparsed 3542
+LAB parsed 1483 cpu3 s0/9070 f237310 a1cd2e3
+LAB freqlowered 4300
+LAB lowered 9570 cpu3 s8933699/16460 f237616 a1cd2e3
+LAB freqanswered 4300
+LAB answered 9764 cpu3 s9141679/16460 f237616 a1cd2e3
+LAB freqdone 2137
+LAB done 11118 cpu9 s384831642/74490 f237616 a1cd2e3
+LAB idle 5
+LAB freqparsed 4300
+LAB parsed 1409 cpu29 s829259/0 f237754 a1cd2e3
+LAB freqlowered 4300
+LAB lowered 9576 cpu29 s8783630/0 f238063 a1cd2e3
+LAB freqanswered 4300
+LAB answered 9785 cpu29 s9172439/0 f238063 a1cd2e3
+LAB freqdone 2111
+LAB done 11016 cpu9 s385667601/74490 f238063 a1cd2e3
+LAB idle 140
+LAB freqparsed 4300
+LAB parsed 1385 cpu7 s614269/0 f238201 a1cd2e5
+LAB freqlowered 4107
+LAB lowered 9240 cpu23 s8561300/5990 f238505 a1cd2e5
+LAB freqanswered 4107
+LAB answered 9495 cpu23 s8789890/5990 f238505 a1cd2e5
+LAB freqdone 2131
+LAB done 10832 cpu9 s386636240/74490 f238505 a1cd2e3
+LAB idle 5
+LAB freqparsed 4300
+LAB parsed 1359 cpu3 s761839/0 f238643 a1cd2e5
+LAB freqlowered 4277
+LAB lowered 9382 cpu3 s8733159/0 f238947 a1cd2e5
+LAB freqanswered 4277
+LAB answered 9576 cpu3 s8979099/0 f238947 a1cd2e5
+LAB freqdone 2150
+LAB done 10759 cpu9 s387469969/74490 f238947 a1cd2e3
+LAB idle 5
+LAB freqparsed 4295
+LAB parsed 1297 cpu3 s0/0 f239085 a1cd2e5
+LAB freqlowered 4428
+LAB lowered 9177 cpu3 s7906301/0 f239389 a1cd2e5
+LAB freqanswered 4428
+LAB answered 9365 cpu3 s8743920/0 f239389 a1cd2e5
+LAB freqdone 2122
+LAB done 10611 cpu9 s388370918/74490 f239389 a1cd2e3
+LAB idle 5
+LAB freqparsed 4300
+LAB parsed 1275 cpu3 s324690/0 f239527 a1cd2e5
+LAB freqlowered 4277
+LAB lowered 9497 cpu3 s8308890/0 f239828 a1cd2e5
+LAB freqanswered 4277
+LAB answered 9703 cpu3 s9134010/0 f239838 a1cd2e5
+LAB freqdone 2149
+LAB done 10942 cpu9 s389302376/74490 f239838 a1cd2e3
+LAB idle 59
+LAB freqparsed 4299
+LAB parsed 1370 cpu30 s281980/0 f239976 a1cd2e5
+LAB freqlowered 4300
+LAB lowered 9502 cpu30 s8246551/0 f240283 a1cd2e5
+LAB freqanswered 4300
+LAB answered 9713 cpu30 s9119260/0 f240283 a1cd2e5
+LAB freqdone 2149
+LAB done 10914 cpu9 s390142375/74490 f240283 a1cd2e3
+LAB idle 5
+LAB freqparsed 4299
+LAB parsed 1293 cpu3 s331749/0 f240421 a1cd2e4
+LAB freqlowered 4300
+LAB lowered 9170 cpu3 s8287950/6690 f240724 a1cd2e4
+LAB freqanswered 4300
+LAB answered 9363 cpu3 s8764600/6690 f240724 a1cd2e4
+LAB freqdone 2149
+LAB done 10608 cpu9 s391027113/74490 f240724 a1cd2e3
+LAB idle 5
+LAB freqparsed 4300
+LAB parsed 1404 cpu4 s653519/0 f240862 a1cd2e4
+LAB freqlowered 4325
+LAB lowered 9488 cpu4 s8631540/0 f241172 a1cd2e4
+LAB freqanswered 4325
+LAB answered 9702 cpu4 s9092409/0 f241172 a1cd2e4
+LAB freqdone 2143
+LAB done 10954 cpu9 s391893853/74490 f241172 a1cd2e3
+LAB idle 26
+LAB freqparsed 4299
+LAB parsed 1380 cpu3 s642519/0 f241310 a1cd2e4
+LAB freqlowered 4325
+LAB lowered 9602 cpu19 s8579080/6050 f241619 a1cd2e4
+LAB freqanswered 4325
+LAB answered 9883 cpu19 s9227029/6050 f241619 a1cd2e4
+LAB freqdone 2148
+LAB done 11286 cpu9 s392835972/74490 f241619 a1cd2e3
+LAB idle 5
+LAB freqparsed 4299
+LAB parsed 1387 cpu30 s335140/0 f241757 a1cd2e4
+LAB freqlowered 4300
+LAB lowered 9568 cpu30 s8311902/12120 f242063 a1cd2e4
+LAB freqanswered 4300
+LAB answered 9754 cpu30 s9155931/12120 f242063 a1cd2e4
+LAB freqdone 2152
+LAB done 10951 cpu9 s393685870/74490 f242063 a1cd2e3
+LAB idle 5
+LAB freqparsed 4306
+LAB parsed 1266 cpu30 s333139/0 f242201 a1cd2e5
+LAB freqlowered 4325
+LAB lowered 9288 cpu30 s8269360/10480 f242511 a1cd2e5
+LAB freqanswered 4325
+LAB answered 9471 cpu30 s8847969/10480 f242511 a1cd2e5
+LAB freqdone 2152
+LAB done 10726 cpu9 s394565539/74490 f242511 a1cd2e3
+LAB idle 5
+LAB freqparsed 4300
+LAB parsed 1362 cpu19 s566970/0 f242649 a1cd2e5
+LAB freqlowered 4300
+LAB lowered 9639 cpu19 s8524300/0 f242958 a1cd2e5
+LAB freqanswered 4300
+LAB answered 9831 cpu19 s9222820/0 f242958 a1cd2e5
+LAB freqdone 2146
+LAB done 11061 cpu9 s395392678/74490 f242958 a1cd2e3
+LAB idle 241
+LAB freqparsed 4300
+LAB parsed 1352 cpu19 s231850/0 f243096 a1cd2e3
+LAB freqlowered 4300
+LAB lowered 9404 cpu19 s8183661/0 f243403 a1cd2e3
+LAB freqanswered 4300
+LAB answered 9598 cpu19 s8998650/0 f243403 a1cd2e3
+LAB freqdone 2148
+LAB done 10939 cpu9 s396366987/74490 f243403 a1cd2e3
+LAB idle 5
+LAB freqparsed 4300
+LAB parsed 1398 cpu5 s243239/0 f243541 a1cd2e3
+LAB freqlowered 4255
+LAB lowered 9725 cpu21 s8196060/4540 f243851 a1cd2e3
+LAB freqanswered 4275
+LAB answered 9936 cpu21 s9311619/4540 f243851 a1cd2e3
+LAB freqdone 2148
+LAB done 11291 cpu9 s397318786/74490 f243851 a1cd2e3
+LAB idle 5
+LAB freqparsed 4287
+LAB parsed 1348 cpu5 s0/0 f243989 a1cd2e3
+LAB freqlowered 4300
+LAB lowered 9299 cpu5 s7885621/0 f244293 a1cd2e3
+LAB freqanswered 4300
+LAB answered 9503 cpu5 s8911180/0 f244293 a1cd2e3
+LAB freqdone 2071
+LAB done 10809 cpu9 s398229705/74490 f244293 a1cd2e3
+LAB idle 6
+LAB freqparsed 4300
+LAB parsed 1397 cpu30 s61100/0 f244431 a1cd2e3
+LAB freqlowered 4300
+LAB lowered 9716 cpu14 s9018310/5540 f244737 a1cd2e3
+LAB freqanswered 4300
+LAB answered 9904 cpu14 s9302780/5540 f244737 a1cd2e3
+LAB freqdone 2081
+LAB done 11257 cpu9 s399195473/74490 f244737 a1cd2e3
+LAB idle 5
+LAB freqparsed 4299
+LAB parsed 1414 cpu3 s760100/0 f244875 a1cd2e3
+LAB freqlowered 4300
+LAB lowered 9701 cpu3 s8730170/0 f245180 a1cd2e3
+LAB freqanswered 4300
+LAB answered 9904 cpu3 s9313210/0 f245180 a1cd2e3
+LAB freqdone 2116
+LAB done 11181 cpu9 s400064171/74490 f245180 a1cd2e3
+LAB idle 6
+LAB freqparsed 4300
+LAB parsed 1412 cpu14 s530049/0 f245318 a1cd2e3
+LAB freqlowered 4300
+LAB lowered 9627 cpu14 s8515250/0 f245624 a1cd2e3
+LAB freqanswered 4300
+LAB answered 9821 cpu14 s9235299/0 f245624 a1cd2e3
+LAB freqdone 2149
+LAB done 11174 cpu9 s401029641/74490 f245624 a1cd2e3
+LAB idle 5
+LAB freqparsed 4300
+LAB parsed 1392 cpu5 s326989/0 f245762 a1cd2e3
+LAB freqlowered 4300
+LAB lowered 9451 cpu5 s8289920/9750 f246068 a1cd2e3
+LAB freqanswered 4300
+LAB answered 9648 cpu5 s9047699/9750 f246068 a1cd2e3
+LAB freqdone 2149
+LAB done 10953 cpu9 s401999910/74490 f246068 a1cd2e3
+LAB idle 5
+LAB freqparsed 3480
+LAB parsed 1759 cpu0 s364530/6180 f246206 a1cd2e3
+LAB freqlowered 2457
+LAB lowered 13451 cpu0 s12301746/6180 f246517 a1cd2e3
+LAB freqanswered 2457
+LAB answered 13760 cpu0 s13118775/6180 f246517 a1cd2e3
+LAB freqdone 2149
+LAB done 15422 cpu9 s402853908/74490 f246517 a1cd2e3
+LAB idle 5
+LAB freqparsed 2150
+LAB parsed 1854 cpu17 s865239/0 f246655 a1cd2e3
+LAB freqlowered 4300
+LAB lowered 9737 cpu17 s8798899/0 f246963 a1cd2e3
+LAB freqanswered 4300
+LAB answered 9925 cpu17 s9299809/0 f246963 a1cd2e3
+LAB freqdone 2150
+LAB done 11163 cpu9 s403747157/74490 f246963 a1cd2e3
+LAB idle 5
+LAB freqparsed 4300
+LAB parsed 1421 cpu5 s624659/0 f247101 a1cd2e3
+LAB freqlowered 4300
+LAB lowered 9568 cpu5 s8575200/0 f247406 a1cd2e3
+LAB freqanswered 4300
+LAB answered 9761 cpu5 s9110629/0 f247406 a1cd2e3
+LAB freqdone 2143
+LAB done 11039 cpu9 s404701077/74490 f247406 a1cd2e3
+LAB idle 5
+LAB freqparsed 4300
+LAB parsed 1379 cpu15 s587089/0 f247544 a1cd2e3
+LAB freqlowered 4300
+LAB lowered 9535 cpu15 s8551600/0 f247850 a1cd2e3
+LAB freqanswered 4300
+LAB answered 9724 cpu15 s9133170/0 f247850 a1cd2e3
+LAB freqdone 2148
+LAB done 10954 cpu9 s405546636/74490 f247850 a1cd2e3
+LAB idle 160
+LAB freqparsed 4300
+LAB parsed 1369 cpu5 s416690/0 f247988 a1cd2e4
+LAB freqlowered 4300
+LAB lowered 9145 cpu5 s8375061/0 f248293 a1cd2e4
+LAB freqanswered 4300
+LAB answered 9331 cpu5 s8715790/0 f248293 a1cd2e4
+LAB freqdone 2200
+LAB done 10524 cpu9 s406470715/74490 f248293 a1cd2e3
+LAB idle 5
+LAB freqparsed 4300
+LAB parsed 1422 cpu14 s845289/0 f248431 a1cd2e4
+LAB freqlowered 4300
+LAB lowered 9612 cpu14 s8822310/0 f248738 a1cd2e4
+LAB freqanswered 4300
+LAB answered 9808 cpu14 s9201790/0 f248738 a1cd2e4
+LAB freqdone 2139
+LAB done 11065 cpu9 s407401354/74490 f248738 a1cd2e3
+LAB idle 5
+LAB freqparsed 4300
+LAB parsed 1368 cpu5 s746080/0 f248876 a1cd2e4
+LAB freqlowered 4300
+LAB lowered 9397 cpu5 s8692210/0 f249182 a1cd2e4
+LAB freqanswered 4300
+LAB answered 9618 cpu5 s8987200/0 f249182 a1cd2e4
+LAB freqdone 2128
+LAB done 10755 cpu9 s408216333/74490 f249182 a1cd2e3
+LAB idle 188
+LAB freqparsed 4300
+LAB parsed 1360 cpu17 s750399/0 f249320 a1cd2e3
+LAB freqlowered 4300
+LAB lowered 9372 cpu17 s8705541/6870 f249626 a1cd2e3
+LAB freqanswered 4300
+LAB answered 9565 cpu17 s8936861/6870 f249626 a1cd2e3
+LAB freqdone 2150
+LAB done 10850 cpu9 s409165922/81730 f249626 a1cd2e3
+LAB idle 6
+LAB freqparsed 4300
+LAB parsed 1326 cpu17 s0/0 f249764 a1cd2e3
+LAB freqlowered 4277
+LAB lowered 9170 cpu17 s7833871/7550 f250071 a1cd2e3
+LAB freqanswered 4300
+LAB answered 9367 cpu17 s8756660/7550 f250071 a1cd2e3
+LAB freqdone 2135
+LAB done 10658 cpu9 s410118651/81730 f250071 a1cd2e3
+LAB idle 6
+LAB freqparsed 4293
+LAB parsed 1382 cpu6 s183540/0 f250209 a1cd2e3
+LAB freqlowered 4300
+LAB lowered 9942 cpu6 s9183930/0 f250510 a1cd2e3
+LAB freqanswered 4300
+LAB answered 10127 cpu6 s9574329/0 f250510 a1cd2e3
+LAB freqdone 2135
+LAB done 11387 cpu9 s410999650/81730 f250510 a1cd2e3
+LAB idle 282
+LAB freqparsed 4300
+LAB parsed 1255 cpu17 s486279/0 f250648 a1cd2e4
+LAB freqlowered 4346
+LAB lowered 9121 cpu17 s8438720/6630 f250953 a1cd2e4
+LAB freqanswered 4346
+LAB answered 9311 cpu17 s8713080/6630 f250953 a1cd2e4
+LAB freqdone 2200
+LAB done 10593 cpu8 s411946510/81730 f250953 a1cd2e3
+LAB idle 145
+LAB freqparsed 2150
+LAB parsed 1800 cpu28 s701369/0 f251091 a1cd2e4
+LAB freqlowered 4254
+LAB lowered 9935 cpu28 s8667880/0 f251394 a1cd2e4
+LAB freqanswered 4277
+LAB answered 10193 cpu28 s9593889/0 f251394 a1cd2e4
+LAB freqdone 2149
+LAB done 11372 cpu8 s412816459/81730 f251394 a1cd2e3
+LAB idle 75
+LAB freqparsed 4285
+LAB parsed 1340 cpu28 s226710/0 f251532 a1cd2e5
+LAB freqlowered 4287
+LAB lowered 9414 cpu28 s8158311/8990 f251837 a1cd2e5
+LAB freqanswered 4287
+LAB answered 9601 cpu28 s8983500/8990 f251837 a1cd2e5
+LAB freqdone 2137
+LAB done 10742 cpu8 s413620818/81730 f251837 a1cd2e3
+LAB idle 5
+LAB freqparsed 4217
+LAB parsed 1377 cpu7 s441390/0 f251975 a1cd2e3
+LAB freqlowered 4289
+LAB lowered 9389 cpu7 s8409150/0 f252281 a1cd2e3
+LAB freqanswered 4289
+LAB answered 9578 cpu7 s8993450/0 f252281 a1cd2e3
+LAB freqdone 2137
+LAB done 10857 cpu8 s414528026/81730 f252281 a1cd2e3
+LAB idle 5
+LAB freqparsed 4275
+LAB parsed 1429 cpu28 s521229/0 f252419 a1cd2e3
+LAB freqlowered 4275
+LAB lowered 9660 cpu28 s8486210/0 f252722 a1cd2e3
+LAB freqanswered 4275
+LAB answered 9899 cpu28 s9281569/0 f252722 a1cd2e3
+LAB freqdone 2134
+LAB done 11189 cpu8 s415445656/81730 f252722 a1cd2e3
+LAB idle 5
+LAB freqparsed 4274
+LAB parsed 1408 cpu20 s304099/0 f252860 a1cd2e3
+LAB freqlowered 2438
+LAB lowered 10289 cpu20 s9264729/0 f253168 a1cd2e3
+LAB freqanswered 2438
+LAB answered 10607 cpu20 s9948668/0 f253168 a1cd2e3
+LAB freqdone 2200
+LAB done 12337 cpu8 s416349105/81730 f253168 a1cd2e3
+LAB idle 5
+LAB freqparsed 4268
+LAB parsed 1335 cpu21 s0/0 f253306 a1cd2e3
+LAB freqlowered 4275
+LAB lowered 9292 cpu21 s7886401/6180 f253607 a1cd2e3
+LAB freqanswered 4275
+LAB answered 9491 cpu21 s8880209/6180 f253607 a1cd2e3
+LAB freqdone 2137
+LAB done 10779 cpu8 s417248165/81730 f253607 a1cd2e3
+LAB idle 5
+LAB freqparsed 4291
+LAB parsed 1317 cpu21 s104700/0 f253745 a1cd2e3
+LAB freqlowered 4289
+LAB lowered 9100 cpu21 s8079461/0 f254053 a1cd2e3
+LAB freqanswered 4289
+LAB answered 9296 cpu21 s8706130/0 f254053 a1cd2e3
+LAB freqdone 2139
+LAB done 10621 cpu8 s418189504/81730 f254053 a1cd2e3
+LAB idle 5
+LAB freqparsed 4275
+LAB parsed 1398 cpu3 s449570/0 f254191 a1cd2e3
+LAB freqlowered 4361
+LAB lowered 9596 cpu3 s8375740/7110 f254497 a1cd2e3
+LAB freqanswered 4361
+LAB answered 9806 cpu3 s9158030/7110 f254497 a1cd2e3
+LAB freqdone 2133
+LAB done 11048 cpu8 s419115483/81730 f254497 a1cd2e3
+LAB idle 5
+LAB freqparsed 4274
+LAB parsed 1391 cpu29 s354040/0 f254635 a1cd2e4
+LAB freqlowered 4276
+LAB lowered 9291 cpu29 s8299381/6710 f254943 a1cd2e4
+LAB freqanswered 4276
+LAB answered 9496 cpu29 s8872800/6710 f254943 a1cd2e4
+LAB freqdone 2133
+LAB done 10643 cpu8 s419908842/81730 f254943 a1cd2e3
+LAB idle 199
+LAB freqparsed 4274
+LAB parsed 1315 cpu29 s469319/0 f255081 a1cd2e4
+LAB freqlowered 2200
+LAB lowered 9202 cpu13 s8448190/2940 f255389 a1cd2e4
+LAB freqanswered 2200
+LAB answered 9402 cpu13 s8785020/2940 f255389 a1cd2e4
+LAB freqdone 2200
+LAB done 10664 cpu8 s420798642/81730 f255389 a1cd2e3
+LAB idle 52
+LAB freqparsed 2337
+LAB parsed 1802 cpu0 s694589/0 f255527 a1cd2e4
+LAB freqlowered 4267
+LAB lowered 10011 cpu0 s8680790/0 f255836 a1cd2e4
+LAB freqanswered 4276
+LAB answered 10223 cpu0 s9605649/0 f255836 a1cd2e4
+LAB freqdone 2145
+LAB done 11504 cpu8 s421733811/81730 f255836 a1cd2e3
+LAB idle 5
+LAB freqparsed 4274
+LAB parsed 1374 cpu21 s169800/0 f255974 a1cd2e4
+LAB freqlowered 4355
+LAB lowered 9452 cpu21 s8131081/7100 f256280 a1cd2e4
+LAB freqanswered 4355
+LAB answered 9655 cpu21 s9043940/7100 f256280 a1cd2e4
+LAB freqdone 2137
+LAB done 10879 cpu8 s422565820/81730 f256280 a1cd2e3
+LAB idle 5
+LAB freqparsed 4293
+LAB parsed 1293 cpu0 s238660/0 f256418 a1cd2e5
+LAB freqlowered 4276
+LAB lowered 9187 cpu0 s8192831/6060 f256722 a1cd2e5
+LAB freqanswered 4276
+LAB answered 9399 cpu0 s8775070/6060 f256722 a1cd2e5
+LAB freqdone 2137
+LAB done 10585 cpu8 s423410139/81730 f256722 a1cd2e3
+LAB idle 5
+LAB freqparsed 4275
+LAB parsed 1381 cpu30 s618609/0 f256860 a1cd2e5
+LAB freqlowered 4275
+LAB lowered 9437 cpu30 s8595750/0 f257165 a1cd2e5
+LAB freqanswered 4275
+LAB answered 9675 cpu30 s9086959/0 f257165 a1cd2e5
+LAB freqdone 2137
+LAB done 10866 cpu8 s424229248/81730 f257165 a1cd2e3
+LAB idle 75
+LAB freqparsed 4275
+LAB parsed 1350 cpu13 s679480/0 f257303 a1cd2e3
+LAB freqlowered 3496
+LAB lowered 9366 cpu29 s8673220/5060 f257612 a1cd2e3
+LAB freqanswered 3496
+LAB answered 9566 cpu29 s9009040/5060 f257612 a1cd2e3
+LAB freqdone 2443
+LAB done 10802 cpu9 s425073967/81730 f257612 a1cd2e3
+LAB idle 5
+LAB freqparsed 4299
+LAB parsed 1240 cpu21 s0/0 f257750 a1cd2e5
+LAB freqlowered 4275
+LAB lowered 9366 cpu21 s7814551/0 f258057 a1cd2e5
+LAB freqanswered 2200
+LAB answered 9579 cpu5 s8992800/5260 f258057 a1cd2e5
+LAB freqdone 2433
+LAB done 10813 cpu9 s425820786/81730 f258057 a1cd2e3
+LAB idle 6
+LAB freqparsed 4298
+LAB parsed 1356 cpu5 s34460/0 f258195 a1cd2e4
+LAB freqlowered 4275
+LAB lowered 9459 cpu5 s7883831/0 f258503 a1cd2e4
+LAB freqanswered 4275
+LAB answered 9652 cpu5 s9021540/0 f258503 a1cd2e4
+LAB freqdone 3411
+LAB done 10905 cpu8 s426764305/81730 f258503 a1cd2e3
+LAB idle 3
+LAB freqparsed 4288
+LAB parsed 1178 cpu29 s234930/0 f258641 a1cd2e4
+LAB freqlowered 4268
+LAB lowered 9569 cpu13 s9146590/2340 f258947 a1cd2e4
+LAB freqanswered 4268
+LAB answered 9775 cpu13 s9327439/2340 f258947 a1cd2e4
+LAB freqdone 4283
+LAB done 10880 cpu8 s427269324/81730 f258947 a1cd2e3
+LAB idle 124
+LAB freqparsed 4299
+LAB parsed 1308 cpu13 s0/0 f259085 a1cd2e5
+LAB freqlowered 4275
+LAB lowered 9436 cpu13 s7953571/0 f259389 a1cd2e5
+LAB freqanswered 4255
+LAB answered 9697 cpu13 s9072430/7190 f259389 a1cd2e5
+LAB freqdone 2135
+LAB done 10884 cpu9 s428047873/81730 f259389 a1cd2e3
+LAB idle 8
+LAB freqparsed 4283
+LAB parsed 1308 cpu5 s75690/0 f259527 a1cd2e4
+LAB freqlowered 4276
+LAB lowered 9299 cpu5 s8031532/0 f259832 a1cd2e4
+LAB freqanswered 4276
+LAB answered 9486 cpu5 s8883351/0 f259832 a1cd2e4
+LAB freqdone 2149
+LAB done 10710 cpu9 s428927692/81730 f259832 a1cd2e3
+LAB idle 146
+LAB freqparsed 4283
+LAB parsed 1364 cpu5 s176830/0 f259970 a1cd2e5
+LAB freqlowered 4325
+LAB lowered 9672 cpu21 s8123511/4780 f260279 a1cd2e5
+LAB freqanswered 4268
+LAB answered 9873 cpu21 s9250470/4780 f260279 a1cd2e5
+LAB freqdone 2081
+LAB done 11079 cpu8 s429795940/81730 f260279 a1cd2e3
+LAB idle 5
+LAB freqparsed 4298
+LAB parsed 1396 cpu0 s59790/0 f260417 a1cd2e3
+LAB freqlowered 4360
+LAB lowered 9503 cpu16 s8007910/1990 f260723 a1cd2e3
+LAB freqanswered 4341
+LAB answered 9713 cpu16 s9086609/1990 f260723 a1cd2e3
+LAB freqdone 2137
+LAB done 11032 cpu9 s430670060/81730 f260723 a1cd2e3
+LAB idle 5
+LAB freqparsed 4275
+LAB parsed 1391 cpu13 s33680/3490 f260861 a1cd2e3
+LAB freqlowered 4276
+LAB lowered 9957 cpu13 s8962540/3490 f261169 a1cd2e3
+LAB freqanswered 4276
+LAB answered 10155 cpu13 s9570649/3490 f261169 a1cd2e3
+LAB freqdone 2147
+LAB done 11471 cpu9 s431571789/81730 f261169 a1cd2e3
+LAB idle 6
+LAB freqparsed 4275
+LAB parsed 1428 cpu0 s473979/0 f261307 a1cd2e3
+LAB freqlowered 4277
+LAB lowered 9670 cpu0 s8419910/7580 f261612 a1cd2e3
+LAB freqanswered 4277
+LAB answered 9856 cpu0 s9244429/7580 f261612 a1cd2e3
+LAB freqdone 2149
+LAB done 11158 cpu9 s432479818/81730 f261612 a1cd2e3
+LAB idle 5
+LAB freqparsed 2286
+LAB parsed 1900 cpu14 s1281379/0 f261750 a1cd2e3
+LAB freqlowered 2416
+LAB lowered 14410 cpu14 s13281405/0 f262057 a1cd2e3
+LAB freqanswered 2416
+LAB answered 14730 cpu14 s14120904/0 f262057 a1cd2e3
+LAB freqdone 2079
+LAB done 16531 cpu9 s433392427/81730 f262057 a1cd2e3
+LAB idle 5
+LAB freqparsed 2432
+LAB parsed 1729 cpu14 s698939/0 f262195 a1cd2e3
+LAB freqlowered 4300
+LAB lowered 9598 cpu14 s8660350/0 f262498 a1cd2e3
+LAB freqanswered 4300
+LAB answered 9790 cpu14 s9181930/0 f262498 a1cd2e3
+LAB freqdone 2147
+LAB done 11051 cpu9 s434301446/81730 f262498 a1cd2e3
+LAB idle 6
+LAB freqparsed 4300
+LAB parsed 1413 cpu21 s604670/0 f262636 a1cd2e3
+LAB freqlowered 4300
+LAB lowered 9622 cpu21 s8581471/0 f262943 a1cd2e3
+LAB freqanswered 4300
+LAB answered 9805 cpu21 s9220930/0 f262943 a1cd2e3
+LAB freqdone 2148
+LAB done 11138 cpu9 s435270624/81730 f262943 a1cd2e3
+LAB idle 5
+LAB freqparsed 4300
+LAB parsed 1381 cpu14 s436219/0 f263081 a1cd2e3
+LAB freqlowered 4300
+LAB lowered 9504 cpu14 s8409070/0 f263387 a1cd2e3
+LAB freqanswered 4300
+LAB answered 9691 cpu14 s9110699/0 f263387 a1cd2e3
+LAB freqdone 2150
+LAB done 11032 cpu9 s436278554/81730 f263387 a1cd2e3
+LAB idle 6
+LAB freqparsed 4300
+LAB parsed 1388 cpu0 s360900/0 f263525 a1cd2e3
+LAB freqlowered 4300
+LAB lowered 9503 cpu0 s8321670/0 f263831 a1cd2e3
+LAB freqanswered 4300
+LAB answered 9698 cpu0 s9092710/0 f263831 a1cd2e3
+LAB freqdone 2149
+LAB done 10928 cpu9 s437201383/81730 f263831 a1cd2e3
+LAB idle 5
+LAB freqparsed 4300
+LAB parsed 1238 cpu14 s390780/0 f263969 a1cd2e5
+LAB freqlowered 4300
+LAB lowered 9109 cpu14 s8350401/8220 f264274 a1cd2e5
+LAB freqanswered 4300
+LAB answered 9308 cpu14 s8699290/8220 f264274 a1cd2e5
+LAB freqdone 2149
+LAB done 10525 cpu9 s437991622/81730 f264274 a1cd2e3
+LAB idle 5
+LAB freqparsed 2150
+LAB parsed 1869 cpu15 s823989/0 f264412 a1cd2e5
+LAB freqlowered 2457
+LAB lowered 13776 cpu15 s12806966/9300 f264721 a1cd2e5
+LAB freqanswered 2457
+LAB answered 14080 cpu15 s13456695/9300 f264721 a1cd2e5
+LAB freqdone 2134
+LAB done 15681 cpu9 s438817531/81730 f264721 a1cd2e3
+LAB idle 10
+LAB freqparsed 2457
+LAB parsed 1822 cpu15 s1105779/0 f264859 a1cd2e3
+LAB freqlowered 2408
+LAB lowered 14609 cpu15 s13045735/0 f265166 a1cd2e3
+LAB freqanswered 2408
+LAB answered 14966 cpu15 s14296624/0 f265166 a1cd2e3
+LAB freqdone 2148
+LAB done 16630 cpu9 s439688700/81730 f265166 a1cd2e3
+LAB idle 5
+LAB freqparsed 4300
+LAB parsed 1288 cpu21 s428310/0 f265304 a1cd2e5
+LAB freqlowered 4365
+LAB lowered 9128 cpu5 s8409221/2560 f265609 a1cd2e5
+LAB freqanswered 4365
+LAB answered 9332 cpu5 s8742010/2560 f265609 a1cd2e5
+LAB freqdone 2148
+LAB done 10681 cpu9 s440581319/81730 f265609 a1cd2e3
+LAB idle 120
+LAB freqparsed 4263
+LAB parsed 1363 cpu15 s583289/0 f265747 a1cd2e5
+LAB freqlowered 4300
+LAB lowered 9472 cpu15 s8567940/0 f266056 a1cd2e5
+LAB freqanswered 4300
+LAB answered 9695 cpu15 s9111359/0 f266056 a1cd2e5
+LAB freqdone 2136
+LAB done 10936 cpu9 s441454219/81730 f266056 a1cd2e3
+LAB idle 155
+LAB freqparsed 4300
+LAB parsed 1352 cpu5 s469240/0 f266194 a1cd2e5
+LAB freqlowered 4300
+LAB lowered 9415 cpu5 s8443361/0 f266501 a1cd2e5
+LAB freqanswered 4300
+LAB answered 9632 cpu5 s9052190/0 f266501 a1cd2e5
+LAB freqdone 2147
+LAB done 10906 cpu9 s442337067/81730 f266501 a1cd2e3
+LAB idle 5
+LAB freqparsed 4300
+LAB parsed 1341 cpu15 s511619/0 f266639 a1cd2e5
+LAB freqlowered 4300
+LAB lowered 9501 cpu15 s8463630/0 f266944 a1cd2e5
+LAB freqanswered 4300
+LAB answered 9697 cpu15 s9097539/0 f266944 a1cd2e5
+LAB freqdone 2149
+LAB done 10924 cpu9 s443198927/81730 f266944 a1cd2e3
+LAB idle 11844
+LAB freqparsed 4083
+LAB parsed 1418 cpu5 s672959/0 f267082 a1cd2e5
+LAB freqlowered 4300
+LAB lowered 9548 cpu5 s8587840/12210 f267389 a1cd2e5
+LAB freqanswered 4300
+LAB answered 9740 cpu5 s9066819/12210 f267389 a1cd2e5
+LAB freqdone 2034
+LAB done 10990 cpu9 s444106047/81730 f267389 a1cd2e3
+LAB idle 16124
+LAB freqparsed 4210
+LAB parsed 1401 cpu2 s523029/0 f267527 a1cd2e5
+LAB freqlowered 4354
+LAB lowered 9446 cpu2 s8486050/0 f267834 a1cd2e5
+LAB freqanswered 4354
+LAB answered 9637 cpu2 s9019989/0 f267834 a1cd2e5
+LAB freqdone 2199
+LAB done 10907 cpu9 s445067446/81730 f267834 a1cd2e3
+LAB idle 180
+LAB freqparsed 4500
+LAB parsed 1357 cpu5 s401249/0 f267972 a1cd2e5
+LAB freqlowered 4300
+LAB lowered 9330 cpu5 s8392370/0 f268277 a1cd2e5
+LAB freqanswered 4300
+LAB answered 9520 cpu5 s8934890/0 f268277 a1cd2e5
+LAB freqdone 2199
+LAB done 10706 cpu9 s445948206/81730 f268277 a1cd2e3
+LAB idle 430
+LAB freqparsed 4300
+LAB parsed 1422 cpu2 s190050/0 f268415 a1cd2e5
+LAB freqlowered 4353
+LAB lowered 9329 cpu2 s8188711/6480 f268717 a1cd2e5
+LAB freqanswered 4353
+LAB answered 9507 cpu2 s8858960/6480 f268717 a1cd2e5
+LAB freqdone 1912
+LAB done 10795 cpu9 s446926354/81730 f268717 a1cd2e3
+LAB idle 6
+LAB freqparsed 4300
+LAB parsed 1437 cpu5 s343159/0 f268855 a1cd2e5
+LAB freqlowered 4300
+LAB lowered 9424 cpu5 s8316900/0 f269160 a1cd2e5
+LAB freqanswered 4300
+LAB answered 9613 cpu5 s8964469/0 f269160 a1cd2e5
+LAB freqdone 1866
+LAB done 10899 cpu9 s447918084/81730 f269160 a1cd2e3
+LAB idle 146
+LAB freqparsed 4300
+LAB parsed 1427 cpu2 s252830/0 f269298 a1cd2e5
+LAB freqlowered 4300
+LAB lowered 9484 cpu2 s8226600/0 f269607 a1cd2e5
+LAB freqanswered 4300
+LAB answered 9723 cpu2 s9070139/0 f269607 a1cd2e5
+LAB freqdone 1866
+LAB done 11085 cpu9 s449006933/81730 f269607 a1cd2e3
+LAB idle 132
+LAB freqparsed 2150
+LAB parsed 1996 cpu28 s1002719/0 f269745 a1cd2e5
+LAB freqlowered 2057
+LAB lowered 14816 cpu28 s13982824/0 f270051 a1cd2e5
+LAB freqanswered 2057
+LAB answered 15265 cpu28 s14481123/0 f270051 a1cd2e5
+LAB freqdone 2055
+LAB done 16941 cpu9 s449990912/81730 f270051 a1cd2e3
+LAB idle 5
+LAB freqparsed 4299
+LAB parsed 1348 cpu2 s86600/0 f270189 a1cd2e5
+LAB freqlowered 4388
+LAB lowered 9711 cpu2 s8977519/0 f270488 a1cd2e5
+LAB freqanswered 4388
+LAB answered 9901 cpu2 s9235849/0 f270488 a1cd2e5
+LAB freqdone 2055
+LAB done 11125 cpu9 s450880272/81730 f270488 a1cd2e3
+LAB idle 6
+LAB freqparsed 4299
+LAB parsed 1350 cpu5 s31930/0 f270626 a1cd2e5
+LAB freqlowered 4475
+LAB lowered 9210 cpu5 s7840331/6230 f270934 a1cd2e5
+LAB freqanswered 4357
+LAB answered 9438 cpu5 s8819320/6230 f270934 a1cd2e5
+LAB freqdone 2100
+LAB done 10691 cpu9 s451748191/81730 f270934 a1cd2e3
+LAB idle 182
+LAB freqparsed 2150
+LAB parsed 1918 cpu3 s1000009/3850 f271072 a1cd2e5
+LAB freqlowered 2109
+LAB lowered 14713 cpu3 s13988914/3850 f271380 a1cd2e5
+LAB freqanswered 2109
+LAB answered 15080
+LAB freqdone 2138
+LAB done 16847 cpu8 s452629790/81730 f271380 a1cd2e3
+LAB idle 5
+LAB freqparsed 4300
+LAB parsed 1371 cpu29 s99700/0 f271518 a1cd2e4
+LAB freqlowered 4300
+LAB lowered 9719 cpu29 s9059860/0 f271818 a1cd2e4
+LAB freqanswered 4300
+LAB answered 9909 cpu29 s9293549/0 f271818 a1cd2e4
+LAB freqdone 2200
+LAB done 11220 cpu8 s453539049/81730 f271818 a1cd2e3
+LAB idle 6
+LAB freqparsed 2132
+LAB parsed 1943 cpu3 s862329/0 f271956 a1cd2e4
+LAB freqlowered 2431
+LAB lowered 13661 cpu3 s12850746/11170 f272265 a1cd2e4
+LAB freqanswered 2431
+LAB answered 13976
+LAB freqdone 2123
+LAB done 15615 cpu8 s454369978/86170 f272265 a1cd2e3
+LAB idle 5
+LAB freqparsed 2438
+LAB parsed 1697 cpu3 s206830/0 f272403 a1cd2e5
+LAB freqlowered 2057
+LAB lowered 14426 cpu0 s13185725/7450 f272711 a1cd2e5
+LAB answered 14799
+LAB freqdone 2123
+LAB done 16494 cpu8 s455251047/86170 f272711 a1cd2e3
+LAB idle 5
+LAB freqparsed 2142
+LAB parsed 1943 cpu6 s656230/0 f272849 a1cd2e5
+LAB freqlowered 2497
+LAB lowered 13992 cpu6 s12638916/0 f273158 a1cd2e5
+LAB freqanswered 2439
+LAB answered 14309 cpu6 s13671595/0 f273158 a1cd2e5
+LAB freqdone 2139
+LAB done 15920 cpu8 s456084206/86170 f273158 a1cd2e3
+LAB idle 5
+LAB freqparsed 2432
+LAB parsed 1747 cpu6 s705649/0 f273296 a1cd2e4
+LAB freqlowered 2409
+LAB lowered 13214 cpu6 s11669467/9470 f273602 a1cd2e4
+LAB freqanswered 2409
+LAB answered 13537
+LAB freqdone 2142
+LAB done 15154 cpu8 s456948025/86170 f273602 a1cd2e3
+LAB idle 5
+LAB freqparsed 4210
+LAB parsed 1318 cpu16 s502539/0 f273740 a1cd2e5
+LAB freqlowered 4254
+LAB lowered 9857 cpu16 s8372970/0 f274041 a1cd2e5
+LAB freqanswered 4276
+LAB answered 10069 cpu16 s9368319/0 f274041 a1cd2e5
+LAB freqdone 2124
+LAB done 11257 cpu8 s457791144/86170 f274041 a1cd2e3
+LAB idle 17
+LAB freqparsed 4290
+LAB parsed 1287 cpu16 s183030/0 f274179 a1cd2e5
+LAB freqlowered 4300
+LAB lowered 9106 cpu16 s8161341/0 f274485 a1cd2e5
+LAB freqanswered 4300
+LAB answered 9315 cpu16 s8720900/0 f274485 a1cd2e5
+LAB freqdone 2124
+LAB done 10499 cpu8 s458684133/86170 f274485 a1cd2e3
+LAB idle 6
+LAB freqparsed 3817
+LAB parsed 1417 cpu6 s641099/0 f274623 a1cd2e5
+LAB freqlowered 4276
+LAB lowered 9756 cpu6 s8607110/7780 f274932 a1cd2e5
+LAB freqanswered 4276
+LAB answered 9964 cpu6 s9357559/7780 f274932 a1cd2e5
+LAB freqdone 2136
+LAB done 11169 cpu8 s459507752/86170 f274932 a1cd2e3
+LAB idle 5
+LAB freqparsed 4299
+LAB parsed 1369 cpu16 s439710/0 f275070 a1cd2e4
+LAB freqlowered 4300
+LAB lowered 9327 cpu16 s8384310/7180 f275378 a1cd2e4
+LAB freqanswered 4300
+LAB answered 9542 cpu16 s8933840/7180 f275378 a1cd2e4
+LAB freqdone 2136
+LAB done 10689 cpu8 s460327191/86170 f275378 a1cd2e3
+LAB idle 5
+LAB freqparsed 4276
+LAB parsed 1413 cpu22 s701689/0 f275516 a1cd2e3
+LAB freqlowered 4347
+LAB lowered 10176 cpu22 s8638141/0 f275821 a1cd2e3
+LAB freqanswered 4475
+LAB answered 10358 cpu22 s9741550/0 f275821 a1cd2e3
+LAB freqdone 2131
+LAB done 11565 cpu8 s461164380/86170 f275821 a1cd2e3
+LAB idle 74
+LAB freqparsed 4298
+LAB parsed 1336 cpu22 s30490/0 f275959 a1cd2e3
+LAB freqlowered 4370
+LAB lowered 9885 cpu22 s8986921/8050 f276265 a1cd2e3
+LAB freqanswered 4370
+LAB answered 10078 cpu22 s9479470/8050 f276265 a1cd2e3
+LAB freqdone 2105
+LAB done 11309 cpu8 s462080849/86170 f276265 a1cd2e3
+LAB idle 5
+LAB freqparsed 4300
+LAB parsed 1331 cpu22 s655800/0 f276403 a1cd2e3
+LAB freqlowered 4300
+LAB lowered 9258 cpu22 s8580450/7480 f276708 a1cd2e3
+LAB freqanswered 4300
+LAB answered 9443 cpu22 s8804400/7480 f276708 a1cd2e3
+LAB freqdone 2130
+LAB done 10754 cpu8 s463043438/86170 f276708 a1cd2e3
+LAB idle 99
+LAB freqparsed 2150
+LAB parsed 1960 cpu17 s776179/0 f276846 a1cd2e3
+LAB freqlowered 2422
+LAB lowered 14290 cpu17 s12745145/0 f277153 a1cd2e3
+LAB freqanswered 2800
+LAB answered 14628
+LAB freqdone 2135
+LAB done 16361 cpu8 s464026758/86170 f277153 a1cd2e3
+LAB idle 5
+LAB freqparsed 4299
+LAB parsed 1290 cpu30 s370550/0 f277291 a1cd2e5
+LAB freqlowered 4256
+LAB lowered 9691 cpu30 s8358801/11840 f277591 a1cd2e5
+LAB freqanswered 4275
+LAB answered 9897 cpu30 s9338560/11840 f277592 a1cd2e5
+LAB freqdone 2139
+LAB done 11155 cpu8 s464913967/86170 f277592 a1cd2e3
+LAB idle 57
+LAB freqparsed 4282
+LAB parsed 1353 cpu23 s123010/0 f277730 a1cd2e5
+LAB freqlowered 4475
+LAB lowered 9328 cpu23 s8073281/0 f278037 a1cd2e5
+LAB freqanswered 4475
+LAB answered 9523 cpu23 s8906500/0 f278037 a1cd2e5
+LAB freqdone 2137
+LAB done 10700 cpu8 s465808506/86170 f278037 a1cd2e3
+LAB idle 5
+LAB freqparsed 4300
+LAB parsed 1280 cpu23 s392290/0 f278175 a1cd2e5
+LAB freqlowered 4300
+LAB lowered 9090 cpu23 s8352340/6700 f278481 a1cd2e5
+LAB freqanswered 4300
+LAB answered 9346 cpu23 s8740880/6700 f278481 a1cd2e5
+LAB freqdone 2137
+LAB done 10611 cpu8 s466659905/86170 f278481 a1cd2e3
+LAB idle 5
+LAB freqparsed 4276
+LAB parsed 1380 cpu30 s734279/0 f278619 a1cd2e5
+LAB freqlowered 4300
+LAB lowered 9450 cpu30 s8709980/6630 f278924 a1cd2e5
+LAB freqanswered 4300
+LAB answered 9683 cpu30 s9105369/6630 f278924 a1cd2e5
+LAB freqdone 2078
+LAB done 10912 cpu8 s467511734/86170 f278924 a1cd2e3
+LAB idle 60
+LAB freqparsed 2150
+LAB parsed 1791 cpu4 s729869/0 f279062 a1cd2e5
+LAB freqlowered 4377
+LAB lowered 9788 cpu4 s8683430/5970 f279370 a1cd2e5
+LAB freqanswered 4377
+LAB answered 10050 cpu4 s9441199/5970 f279370 a1cd2e5
+LAB freqdone 2145
+LAB done 11260 cpu8 s468372403/86170 f279370 a1cd2e3
+LAB idle 5
+LAB freqparsed 4300
+LAB parsed 1343 cpu30 s432820/0 f279508 a1cd2e5
+LAB freqlowered 4300
+LAB lowered 9367 cpu30 s8391281/0 f279815 a1cd2e5
+LAB freqanswered 4300
+LAB answered 9559 cpu30 s8973140/0 f279815 a1cd2e5
+LAB freqdone 2145
+LAB done 10815 cpu8 s469307642/86170 f279815 a1cd2e3
+LAB idle 5
+LAB freqparsed 4299
+LAB parsed 1341 cpu4 s569029/0 f279953 a1cd2e5
+LAB freqlowered 4382
+LAB lowered 9301 cpu4 s8529020/0 f280261 a1cd2e5
+LAB freqanswered 4382
+LAB answered 9502 cpu4 s8900820/0 f280261 a1cd2e5
+LAB freqdone 2149
+LAB done 10679 cpu8 s470152700/86170 f280261 a1cd2e3
+LAB idle 5
+LAB freqparsed 4299
+LAB parsed 1266 cpu4 s0/0 f280399 a1cd2e5
+LAB freqlowered 4378
+LAB lowered 9019 cpu4 s7811161/0 f280703 a1cd2e5
+LAB freqanswered 4378
+LAB answered 9214 cpu4 s8624040/0 f280703 a1cd2e5
+LAB freqdone 2146
+LAB done 10508 cpu8 s471067019/86170 f280703 a1cd2e3
+LAB idle 5
+LAB freqparsed 4299
+LAB parsed 1360 cpu2 s308659/0 f280841 a1cd2e5
+LAB freqlowered 4352
+LAB lowered 9536 cpu2 s8245520/6940 f281150 a1cd2e5
+LAB freqanswered 4352
+LAB answered 9726 cpu2 s9118619/6940 f281150 a1cd2e5
+LAB freqdone 2150
+LAB done 10905 cpu8 s471905189/86170 f281150 a1cd2e3
+LAB idle 5
+LAB freqparsed 4300
+LAB parsed 1331 cpu2 s367750/0 f281288 a1cd2e4
+LAB freqlowered 4407
+LAB lowered 9150 cpu2 s8329271/6520 f281594 a1cd2e4
+LAB freqanswered 4407
+LAB answered 9329 cpu2 s8753040/6520 f281594 a1cd2e4
+LAB freqdone 2150
+LAB done 10546 cpu8 s472753218/86170 f281594 a1cd2e3
+LAB idle 5
+LAB freqparsed 4300
+LAB parsed 1369 cpu30 s764419/0 f281732 a1cd2e4
+LAB freqlowered 4300
+LAB lowered 9494 cpu30 s8715980/0 f282040 a1cd2e4
+LAB freqanswered 4300
+LAB answered 9686 cpu30 s9075060/0 f282040 a1cd2e4
+LAB freqdone 2135
+LAB done 10981 cpu8 s473633037/86170 f282040 a1cd2e3

@@ -1,0 +1,10 @@
+case	program	runs	median ms	p95 ms	lowest ms	highest ms	load
+one line	rustc	40	19.4	22.5	18.8	46.7	2.62
+one line	base	40	20.6	26.9	19.8	33.3	2.62
+one line	jemalloc	40	20.0	24.5	19.0	30.1	2.62
+strsim	rustc	40	56.5	69.6	54.8	107.6	2.53
+strsim	base	40	65.4	83.6	54.7	288.4	2.53
+strsim	jemalloc	40	56.5	135.5	54.9	1568.9	2.53
+base64	rustc	40	67.7	76.9	65.8	94.3	2.29
+base64	base	40	80.3	88.1	75.4	95.1	2.29
+base64	jemalloc	40	73.9	82.1	69.8	83.5	2.29

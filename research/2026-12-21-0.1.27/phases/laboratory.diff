@@ -1,0 +1,81 @@
+--- /dev/fd/63	2026-12-20 23:55:35.096420129 +0100
++++ src/main.rs	2026-12-20 23:53:43.816429199 +0100
+@@ -10957,11 +10957,15 @@
+         .into();
+         arguments.extend(options);
+         arguments.extend([String::from("--"), given.clone()]);
++        if let Ok(mut mark) = LAB.lock() {
++            *mark = Some(Instant::now());
++        }
+         let compiled = panic::catch_unwind(AssertUnwindSafe(|| {
+             rustc_driver::catch_fatal_errors(|| {
+                 rustc_driver::compiler_entrypoint(&arguments, &mut frontend)
+             })
+         }));
++        lab("left");
+         let mut report = frontend.diagnostics.take();
+         let mut notices = std::mem::take(
+             &mut *frontend
+@@ -11038,6 +11042,7 @@
+ 
+ impl Callbacks for Frontend {
+     fn config(&mut self, config: &mut Config) {
++        lab("config");
+         LintCap::cargo(config);
+         config.file_loader = Some(Box::new(Snapshot::new(
+             (PathBuf::from(&self.given), self.source.clone()),
+@@ -11056,7 +11061,19 @@
+         }));
+     }
+ 
++    fn after_crate_root_parsing(
++        &mut self,
++        _compiler: &Compiler,
++        _krate: &mut rustc_ast::Crate,
++    ) -> Compilation {
++        lab("parsed");
++        Compilation::Continue
++    }
++
+     fn after_expansion<'tcx>(&mut self, _compiler: &Compiler, tcx: TyCtxt<'tcx>) -> Compilation {
++        lab("expanded");
++        let _ = tcx.resolver_for_lowering();
++        lab("resolved");
+         self.asked = Environment::strayed(tcx, &self.environment, &[]);
+         match self.asked {
+             Some(_) => Compilation::Stop,
+@@ -11068,7 +11085,9 @@
+         if self.path != Stock::NAME || !self.root.is_empty() {
+             Gate::pass("analysis", &self.path);
+         }
++        lab("analysed");
+         let conflicts = Lowering::conflicts(tcx);
++        lab("conflicts");
+         if !conflicts.is_empty() {
+             for conflict in conflicts {
+                 tcx.dcx().err(conflict);
+@@ -11076,6 +11095,7 @@
+             return Compilation::Stop;
+         }
+         self.lowered = Some(Lowering::program(tcx, &mut self.stock, &mut self.checked));
++        lab("lowered");
+         Compilation::Stop
+     }
+ }
+@@ -12244,6 +12264,16 @@
+     }
+ }
+ 
++static LAB: Mutex<Option<Instant>> = Mutex::new(None);
++
++fn lab(name: &str) {
++    if let Ok(mark) = LAB.lock()
++        && let Some(began) = *mark
++    {
++        eprintln!("LAB {name} {}", began.elapsed().as_micros());
++    }
++}
++
+ struct LintCap;
+ 
+ impl LintCap {

@@ -1,0 +1,166 @@
+--- wt/src/main.rs	2026-12-20 23:41:30.738127800 +0100
++++ lab/early/src/main.rs	2026-12-21 00:11:18.426890650 +0100
+@@ -5989,7 +5989,9 @@
+             &mut seed,
+             &mut Workbench::default(),
+             &mut Checked::default(),
+-        );
++            false,
++        )
++        .0;
+         let veil = std::mem::take(&mut seed.veil);
+         if let (Some(file), Outcome::Ready(_)) = (&file, &verdict.outcome) {
+             seed.store(file);
+@@ -10783,6 +10785,8 @@
+     stock: Stock,
+     environment: Vec<String>,
+     asked: Option<String>,
++    early: Option<Vec<Seen>>,
++    answered: bool,
+ }
+ 
+ impl Frontend {
+@@ -10824,7 +10828,8 @@
+             if stock.sent != job.held {
+                 stock.sent = 0;
+             }
+-            let verdict = Self::prepare(&job, library, &mut stock, &mut workbench, &mut checked);
++            let (verdict, answered) =
++                Self::prepare(&job, library, &mut stock, &mut workbench, &mut checked, true);
+             shelf.insert(job.path.clone(), (turn, stock));
+             let oldest = shelf
+                 .iter()
+@@ -10833,7 +10838,9 @@
+             if let Some(path) = oldest.filter(|_| shelf.len() > Stock::PAGES) {
+                 shelf.remove(&path);
+             }
+-            if Packet::of(&verdict).send(io::stdout().lock()).is_err() || verdict.retire {
++            if !answered && Packet::of(&verdict).send(io::stdout().lock()).is_err()
++                || verdict.retire
++            {
+                 return ExitCode::SUCCESS;
+             }
+         }
+@@ -10863,7 +10870,8 @@
+         stock: &mut Stock,
+         workbench: &mut Workbench,
+         checked: &mut Checked,
+-    ) -> Verdict {
++        early: bool,
++    ) -> (Verdict, bool) {
+         let path = job.path.as_str();
+         let noted: Arc<Mutex<Notices>> = Arc::default();
+         let mut options = job.options.clone();
+@@ -10871,7 +10879,7 @@
+         if !job.within.is_empty()
+             && let Err(error) = Self::placed(library)
+         {
+-            return Verdict {
++            return (Verdict {
+                 outcome: Outcome::Rejected(
+                     Trouble::Compiler,
+                     format!(
+@@ -10881,7 +10889,7 @@
+                 retire: false,
+                 sources: Vec::new(),
+                 notices: Notices::default(),
+-            };
++            }, false);
+         }
+         for local in &job.locals {
+             match workbench.built(local, job, &noted) {
+@@ -10899,12 +10907,12 @@
+                         std::mem::take(&mut *noted.lock().unwrap_or_else(PoisonError::into_inner));
+                     notices.placed(&job.root, !job.within.is_empty());
+                     crafted.extend(unbuilt.seen);
+-                    return Verdict {
++                    return (Verdict {
+                         outcome: Outcome::Rejected(unbuilt.trouble, unbuilt.report),
+                         retire: unbuilt.retire,
+                         sources: crafted,
+                         notices,
+-                    };
++                    }, false);
+                 }
+             }
+         }
+@@ -10935,6 +10943,8 @@
+             checked: std::mem::take(checked),
+             environment: job.environment.clone(),
+             asked: None,
++            early: early.then(|| crafted.clone()),
++            answered: false,
+         };
+         let target = Library::target();
+         let edition = format!("--edition={}", job.edition);
+@@ -10979,6 +10989,9 @@
+             );
+         }
+         let retire = compiled.is_err();
++        if frontend.answered && !report.is_empty() {
++            eprint!("{report}");
++        }
+         *stock = std::mem::take(&mut frontend.stock);
+         *checked = std::mem::take(&mut frontend.checked);
+         if frontend.asked.is_some() {
+@@ -11016,12 +11029,12 @@
+         };
+         let mut sources = frontend.sources.take();
+         sources.extend(crafted);
+-        Verdict {
++        (Verdict {
+             outcome,
+             retire,
+             sources,
+             notices,
+-        }
++        }, frontend.answered)
+     }
+ 
+     fn unsupported(path: &str, findings: &[Finding]) -> String {
+@@ -11036,6 +11049,37 @@
+     }
+ }
+ 
++impl Frontend {
++    fn answer(&mut self, tcx: TyCtxt<'_>) {
++        if self.asked.is_some() || !matches!(self.lowered, Some(Ok(_))) {
++            return;
++        }
++        let Some(crafted) = self.early.take() else {
++            return;
++        };
++        let _ = tcx.dcx().emit_stashed_diagnostics();
++        if tcx.dcx().has_errors_or_delayed_bugs().is_some() {
++            return;
++        }
++        let Some(Ok(program)) = self.lowered.take() else {
++            return;
++        };
++        let mut notices = std::mem::take(&mut *self.noted.lock().unwrap_or_else(PoisonError::into_inner));
++        notices.placed(&self.root, !self.within.is_empty());
++        let mut sources = self.sources.take();
++        sources.extend(crafted);
++        let verdict = Verdict {
++            outcome: Outcome::Ready(Box::new(program)),
++            retire: false,
++            sources,
++            notices,
++        };
++        let _ = Packet::of(&verdict).send(io::stdout().lock());
++        self.answered = true;
++        self.lowered = Some(Err(Vec::new()));
++    }
++}
++
+ impl Callbacks for Frontend {
+     fn config(&mut self, config: &mut Config) {
+         LintCap::cargo(config);
+@@ -11076,6 +11120,7 @@
+             return Compilation::Stop;
+         }
+         self.lowered = Some(Lowering::program(tcx, &mut self.stock, &mut self.checked));
++        self.answer(tcx);
+         Compilation::Stop
+     }
+ }

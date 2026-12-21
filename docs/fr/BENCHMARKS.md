@@ -47,6 +47,248 @@ avec un programme plus ancien, fixe l'état du cache de pages avant chaque exéc
 qu'utilisent les autres processus, et fait les autres mesures d'une section. `CONTRIBUTING.md`
 décrit ses phases.
 
+## 0.1.27
+
+Mesuré le 2026-12-21 sur la machine Linux décrite sous 0.0.3, avec la même toolchain que la
+0.1.26. Ce qui a changé : un processus d'analyse répond avant que le compilateur démonte sa session,
+le serveur garde les fonctions de bibliothèque de la graine une fois par processus d'analyse, et
+l'attente du démontage de la dernière analyse est bornée à une seconde. Chaque phase de
+`measure.py` a tourné, contre la 0.1.26 telle qu'installée depuis crates.io, de 04:08 à 06:21 ;
+`install` n'a pas tourné, parce que ni l'installeur ni la toolchain n'ont changé. Avant cela, chaque
+changement a été mesuré à tour de rôle contre la version d'avant lui avec les scripts de
+`research/2026-12-21-0.1.27/`, et ces chiffres suivent les tables de `measure.py`.
+
+| Environnement | Valeur |
+| --- | --- |
+| Machine | AMD Ryzen 9 3950X, 16 cœurs, 32 threads, 60 GiB de mémoire |
+| Disque des dossiers mesurés | WDC WD30EFRX, un disque dur rotatif de 3 TB, avec ext4 (`noatime`) |
+| Système | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, en marche depuis le redémarrage du 2026-12-10 à 05:31 |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Compilation | profil `release` avec les valeurs par défaut de cargo, binaire de 2,652,456 octets, la compilation du commit `786a9b9`, dont le programme est celui de `3da49fa` |
+| Comparé avec | `rusterpret` 0.1.26 tel qu'installé depuis crates.io, 2,610,768 octets |
+| Limites | 100,000,000 pas, 1,000 appels imbriqués, une pile de 4 MiB et un tas de 64 MiB par requête |
+| Charge | sur 35 attentes d'une charge inférieure à 0.9, 7 l'ont atteinte et 28 ont mesuré après 60 s (une après 300 s) à une charge de 1.1 à 3.9 ; d'autres processus ont utilisé 0.05 à 0.38 processeur pendant une exécution. D'environ 04:05 à 05:30 la vérification quotidienne d'AIDE a lu le disque |
+| Fréquence du processeur | gouverneur `schedutil` avec `acpi-cpufreq` : le processeur abaisse sa fréquence quand il n'a rien à faire |
+
+Les phases ont tourné sur un arbre de travail à elles dans lequel rien n'a été édité, et tant
+qu'elles tournaient le développeur n'a rien compilé ni testé. La limite d'arrière-plan de la session
+a mis fin à la passe dans la deuxième exécution de `playground` ; `playground` et `crates` ont
+ensuite tourné de nouveau en entier. La sortie brute et le rapport sont dans
+`research/2026-12-21-0.1.27/measurement/`.
+
+### Requêtes dans la 0.1.27
+
+Trois exécutions du benchmark par programme à tour de rôle, la bibliothèque retirée du cache de pages
+avant chaque exécution. La médiane et le p95 les plus bas et les plus hauts des trois exécutions, en
+millisecondes.
+
+| Mesure | Échantillons | Médiane 0.1.26 | 0.1.26 p95 | Médiane 0.1.27 | 0.1.27 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| du démarrage du processus à l'ouverture du port | 20 | 6.925 à 7.208 | 7.519 à 8.069 | 6.966 à 7.364 | 8.395 à 10.255 |
+| première requête d'un processus neuf | 20 | 36.594 à 49.597 | 52.487 à 54.824 | 36.341 à 43.904 | 49.786 à 51.099 |
+| requête sur une version réutilisée, 7 lignes | 5,000 | 0.172 à 0.198 | 0.215 à 0.239 | 0.145 à 0.172 | 0.180 à 0.231 |
+| requête après une modification, 7 lignes | 300 | 6.515 à 6.869 | 7.788 à 9.141 | 6.123 à 6.320 | 7.809 à 9.359 |
+| requête après une modification, 59 lignes | 300 | 8.260 à 8.534 | 9.269 à 11.615 | 7.840 à 8.038 | 10.693 à 11.474 |
+| requête après une modification, erreur de type | 300 | 10.481 à 10.551 | 11.343 à 16.096 | 10.406 à 10.570 | 11.456 à 12.423 |
+| requête après une modification, 196 lignes | 300 | 36.825 à 37.214 | 43.351 à 48.528 | 35.560 à 35.962 | 45.387 à 47.603 |
+| requête après une modification d'un module, 101 lignes | 300 | 25.541 à 25.787 | 28.147 à 32.438 | 24.710 à 24.836 | 32.867 à 34.833 |
+| requête fib(27) interprétée | 30 | 31.136 à 31.843 | 33.251 à 33.888 | 31.236 à 31.431 | 32.310 à 47.791 |
+| requête arrêtée par la limite de pas | 10 | 476.739 à 481.643 | 485.687 à 498.060 | 475.698 à 479.679 | 486.841 à 503.020 |
+| formulaire qui stocke une affaire (`sync_all`) | 300 | 67.069 à 67.081 | 77.843 à 78.173 | 67.058 à 167.697 | 78.216 à 201.163 |
+| formulaire pour une affaire déjà stockée | 300 | 0.413 à 0.428 | 0.749 à 0.764 | 0.393 à 0.429 | 0.556 à 0.754 |
+
+- **La requête après une modification est plus rapide de 0.4 à 1.3 ms en médiane,** l'étape de la
+  réponse en avance : 6.515 à 6.869 ms sont devenus 6.123 à 6.320 ms pour 7 lignes et 36.825 à
+  37.214 ms sont devenus 35.560 à 35.962 ms pour 196 lignes. Le p95 est à peu près le même ; pour le
+  module de 101 lignes il est plus haut (32.867 à 34.833 à côté de 28.147 à 32.438 ms).
+- **Le formulaire qui stocke une affaire** a pris 167.7 ms en médiane dans une exécution de la 0.1.27
+  et 67 ms dans les autres ; il attend `sync_all` sur le disque rotatif, et la 0.1.26 a pris 111 à
+  134 ms en médiane dans ses exécutions avec la bibliothèque écrite de nouveau (`older_written`),
+  pendant qu'AIDE lisait ce disque. Cela n'a pas été examiné davantage : rien de cette version ne
+  touche le stockage d'un formulaire.
+- Dans chaque exécution des deux programmes, une première requête d'un processus neuf a pris 964 à
+  1,034 ms, comme dans les versions précédentes.
+- Le premier démarrage avec un dossier de cache vide a pris 14.71 à 15.48 s avec la 0.1.27 et 14.77
+  à 15.26 s avec la 0.1.26, trois démarrages chacune à tour de rôle, à une charge de 1.9 à 4.0 ;
+  104,914,179 octets dans le dossier de cache avec les deux. Une compilation release depuis un
+  dossier cible propre a pris 14.64 s à une charge de 2.7.
+
+### Endurance, de nombreuses pages et la longue exécution dans la 0.1.27
+
+- **`endurance`, trois exécutions :** une préparation de 196 lignes prend 35.3 à 35.7 ms en médiane
+  avec un client et 35.6 à 35.8 ms avec quatre clients sur quatre pages sur une machine calme, et
+  98.3 à 100.7 ms pendant que chaque processeur est occupé.
+- **24 pages, chacune demandée une fois et modifiée deux fois, avec l'interface :** le serveur tient
+  43.4 MiB de mémoire anonyme à la fin là où la 0.1.26 tient 82.7 MiB dans la même passe ; le
+  processus d'analyse 132.7 MiB à côté de 136.3 MiB. Pendant la première passe le serveur grandit de
+  1.3 MiB par page là où la 0.1.26 grandit de 3.0 MiB.
+- **La longue exécution, quatre clients sur quatre pages,** pour 100,000 préparations avec la 0.1.27
+  et 20,000 avec la 0.1.26 : après 20,000 les processus d'analyse tiennent ensemble 322.1 MiB de
+  mémoire anonyme là où la 0.1.26 tient 279.0 MiB, et le serveur 51.5 MiB à côté de 45.9 MiB. Sur
+  100,000 la somme varie entre 277.4 et 387.8 MiB, par paliers d'environ 19 MiB dans un processus à
+  la fois qui redescendent en partie, et finit à 385.1 MiB ; la 0.1.0 variait entre 312.7 et 360.0
+  MiB dans sa propre exécution de ce genre. Pourquoi la 0.1.27 est plus haute après 20,000 n'a pas
+  été trouvé. Avec un client et une page (`endurance`) le processus d'analyse tient 61.6 à 62.3 MiB
+  de la 1,000e à la 3,000e préparation, et dans une exécution sur trois il fait ensuite un tel palier
+  d'environ 20 MiB.
+
+### Le même appel par quatre voies dans la 0.1.27
+
+Trois exécutions de `interface` avec la 0.1.27 seule. La première requête après un changement par
+l'API HTTP prend 6.810 ms en médiane pour 8 lignes dans la première exécution et 37.131 ms pour 196
+lignes ; la passe de la 0.1.26 avait 7.237 à 7.622 ms et 37.044 à 37.541 ms, trois exécutions,
+mesurées un autre jour. Les trois exécutions et les temps de chaque voie sont dans
+`research/2026-12-21-0.1.27/measurement/`.
+
+### Le playground et un projet avec un crate dans la 0.1.27
+
+- **Le playground, trois exécutions de 15 sessions :** un enregistrement jusqu'à ce que l'aperçu le
+  montre prend 22.7 à 22.9 ms en médiane, à côté de 22.7 à 22.9 ms pour la même page depuis `serve` ;
+  les deux processus d'une session tiennent 130.6 à 130.7 MiB après le premier aperçu.
+- **Un projet avec un crate, trois exécutions :** le premier démarrage prépare les dépendances en 459
+  à 530 ms, les démarrages suivants en 109 à 111 ms en médiane ; la requête après un changement de la
+  page prend 6.81 à 6.89 ms en médiane, après un changement de `Cargo.toml` 115.7 à 116.6 ms.
+
+### Sur un Mac dans la 0.1.27
+
+L'agent « Rusterpret Debugger » a mesuré sur un MacBook avec Apple M5 Max (macOS 27.3) à tour de rôle
+contre la 0.1.26 telle qu'installée depuis crates.io le candidat `6992aa6`, dont le programme ne
+diffère de celui publié que par les deux corrections de la revue, avec les scripts de cette section
+(`research/2026-12-21-0.1.27/mac-6992aa6/`). Médiane et p95 en ms, 0.1.26 → 0.1.27 :
+
+| Mesure | Requêtes | Médiane | p95 |
+| --- | ---: | ---: | ---: |
+| 8 lignes, sans pause | 1,800 | 2.435 → 2.322 | 3.043 → 2.496 |
+| 190 lignes, sans pause | 1,800 | 4.930 → 4.799 | 5.232 → 5.589 |
+| 8 lignes, pause de 0.2 s | 600 | 13.446 → 12.835 | 15.330 → 14.610 |
+| 190 lignes, pause de 0.2 s | 600 | 19.334 → 18.527 | 21.223 → 20.260 |
+| 8 lignes, pause de 1 s | 240 | 14.582 → 13.912 | 15.803 → 15.232 |
+| 190 lignes, pause de 1 s | 240 | 20.329 → 19.420 | 21.880 → 20.812 |
+| la première requête d'une nouvelle page | 240 | 8.055 → 6.676 | 9.437 → 7.903 |
+| 24 pages à tour de rôle | 3,000 | 8.540 → 7.069 | 9.057 → 7.698 |
+
+La médiane est plus basse partout ; le p95 est plus bas dans chaque ligne sauf une : 190 lignes sans
+pause, 5.232 → 5.589 ms. La mémoire résidente du serveur après 1,000 changements de 24 pages était de
+86.0 à 87.2 MiB avec la 0.1.26 et de 34.8 à 34.9 MiB avec la 0.1.27, trois exécutions chacune ;
+macOS ne donne pas de mémoire anonyme.
+
+### La requête après un enregistrement à tour de rôle, 0.1.26 et 0.1.27
+
+Pas une phase de `measure.py` : le script `turn27.py` de `research/2026-12-21-0.1.27/early/` démarre
+un programme après l'autre sur le même port, dans un ordre qui change à chaque tour, enregistre une
+page par l'API HTTP et chronomètre la requête qui suit ; chaque réponse est vérifiée pour son statut
+et pour `fresh`. Les pages ont 8 et 190 lignes. Une pause avant chaque enregistrement laisse le
+processeur abaisser sa fréquence, comme il le fait pendant qu'un développeur lit. Regroupé sur tous
+les tours, en millisecondes, la 0.1.26 telle que compilée depuis son commit à côté du programme de
+chaque étape.
+
+La réponse avant le démontage (`fe70317` à côté de la 0.1.26), le 21 décembre de 01:00 à 01:29,
+charge de 0.06 à 2.25 :
+
+| Pause | Page | Requêtes | Médiane | p95 | p99 |
+| --- | --- | ---: | ---: | ---: | ---: |
+| aucune | 8 lignes | 1,800 | 6.579 → 6.053 | 7.379 → 7.071 | 9.314 → 8.922 |
+| aucune | 190 lignes | 1,800 | 11.024 → 10.181 | 11.856 → 10.971 | 15.321 → 14.511 |
+| 0.2 s | 8 lignes | 600 | 8.820 → 7.339 | 12.461 → 9.980 | 13.404 → 10.832 |
+| 0.2 s | 190 lignes | 600 | 12.858 → 11.277 | 19.063 → 12.692 | 19.711 → 16.066 |
+| 1 s | 8 lignes | 240 | 8.791 → 7.936 | 12.032 → 10.344 | 13.037 → 11.632 |
+| 1 s | 190 lignes | 240 | 13.068 → 11.804 | 19.211 → 13.274 | 19.677 → 16.291 |
+
+La graine tenue une fois par processus d'analyse (`5ec3c32` à côté de `6480c9c`, qui a la réponse
+avant le démontage), le 21 décembre de 02:13 à 02:27, charge de 0.05 à 2.3 :
+
+| Mesure | Requêtes | Médiane | p95 | p99 |
+| --- | ---: | ---: | ---: | ---: |
+| une page de 8 lignes, sans pause | 1,800 | 6.140 → 6.143 | 7.295 → 6.880 | 9.367 → 8.908 |
+| une page de 190 lignes, sans pause | 1,800 | 10.324 → 10.305 | 11.238 → 11.048 | 14.860 → 14.903 |
+| une page de 8 lignes, pause de 0.2 s | 600 | 7.929 → 7.794 | 10.714 → 9.753 | 11.703 → 11.461 |
+| une page de 190 lignes, pause de 0.2 s | 600 | 11.843 → 11.714 | 13.259 → 13.775 | 15.956 → 16.788 |
+| la première requête d'une nouvelle page | 240 | 18.965 → 15.102 | 22.529 → 17.416 | 28.725 → 19.949 |
+
+Avec 24 pages enregistrées à tour de rôle, trois exécutions de 1,000 préparations par programme, la
+médiane d'un bloc de 250 est passée de 16.9 à 17.9 ms à 13.3 à 15.3 ms et le p95 de 19.7 à 20.5 ms à
+16.1 à 17.4 ms : jusqu'à la 0.1.26 chacune de ces préparations envoyait de nouveau la graine, parce
+qu'un processus d'analyse garde le stock de 16 pages.
+
+Ce qui a été vu et pas expliqué :
+
+- Une requête du programme avec la graine a pris 315 ms et une 34 ms, pour la page de 8 lignes sans
+  pause, 2 sur 1,800 ; la plus haute de l'autre programme y était de 10.7 ms. Dans 3,600 requêtes de
+  plus sur six exécutions aucune n'a pris plus de 20 ms, et le journal du serveur ne montre aucun
+  redémarrage et aucune page à qui l'on a redemandé. Observé, non reproductible.
+- Une requête de la forme de laboratoire de la réponse en avance a pris 110 ms, 1 sur 1,800.
+- Avec la réponse avant le démontage, le p95 de la page de 190 lignes sans pause était plus haut que
+  celui de la 0.1.26 dans 6 tours sur 16 de 300 enregistrements, jusqu'à 14.9 ms à côté d'au plus
+  12.7 ms, bien que plus bas sur l'ensemble des tours. Des marques dans le processus d'analyse placent
+  les requêtes lentes, d'environ 4.5 ms chacune et souvent nombreuses à la suite, dans l'analyse
+  elle-même : son thread tourne d'autant plus longtemps sur le processeur, n'attend pas plus
+  longtemps d'en avoir un, a autant de défauts de page et utilise les mêmes arènes de l'allocateur.
+  Son cœur tourne à 2.2 à 2.4 GHz du début à la fin de l'analyse au lieu de 4.3 GHz (gouverneur
+  `schedutil`). Pourquoi la réponse en avance rend cela plus fréquent n'a pas été trouvé.
+
+### Après un démontage qui ne se termine pas dans la 0.1.27
+
+Une porte retient le processus d'analyse après sa réponse à une page, de sorte que son démontage ne
+se termine jamais ; puis une autre page est demandée. Dix exécutions avec la compilation release de
+`6992aa6`, charge de 4.0 à 4.1 : l'autre page répond 200 avec le bon résultat après 1,039 à 1,056 ms,
+médiane 1,045.7 ms, ce qui est la limite d'une seconde et un nouveau processus d'analyse, et la
+sortie du serveur nomme le démontage. La page demandée avant répond ensuite en 0.6 à 1.0 ms.
+
+### Mémoire avec de nombreuses pages dans la 0.1.27
+
+`memory27.py` de `research/2026-12-21-0.1.27/memory/` enregistre et demande des pages à tour de rôle
+par l'API HTTP et lit `/proc/<pid>/status` du serveur et du processus d'analyse après chaque bloc.
+
+- **Le processus d'analyse ne grandit pas.** Une page enregistrée 3,000 fois avec la 0.1.26 : 121.7
+  MiB résidents et 55.7 MiB anonymes de la 250e préparation à la 3,000e. 24 pages à tour de rôle :
+  134.6 à 135.3 MiB résidents, 73.7 à 74.3 MiB anonymes. Il tient environ 11 MiB de plus après de
+  nombreuses préparations qu'après sa première, et environ 1.7 MiB par page dont il garde le stock.
+- **Le serveur tenait environ 2.2 MiB par page jusqu'à la 0.1.26,** la graine copiée pour chaque
+  page : 4.4 MiB anonymes avant la première page et 57.2 MiB après 24 pages demandées une fois ; avec
+  24 pages enregistrées 1,000 fois, 60.4 à 110.0 MiB anonymes dans six exécutions (86 à 136 MiB
+  résidents). Avec la graine tenue une fois par processus d'analyse : 9.8 à 13.0 MiB anonymes (35 à
+  39 MiB résidents) dans six exécutions.
+- **Le processus d'analyse avec 24 pages, six exécutions par programme, anonyme :** 70.9 à 80.4 MiB
+  sans le changement et 68.6 à 94.7 MiB avec lui. Les plages se recouvrent, les valeurs les plus
+  hautes du nouveau programme sont venues dans les trois premières exécutions et les plus basses dans
+  les trois dernières ; une dispersion entre exécutions dont la cause n'a pas été cherchée.
+
+### Ce qui a été mesuré et laissé de côté dans la 0.1.27
+
+Chacun de ces points a été mesuré avant que quoi que ce soit en soit intégré au programme, et aucun
+n'est dans la 0.1.27 ; la sortie brute est dans `research/2026-12-21-0.1.27/`.
+
+- **La 0.1.25 et la 0.1.26 à tour de rôle** (`first/`) : la requête après un enregistrement diffère
+  d'environ 0.1 ms, dans la dispersion des tours. La section de la 0.1.26 disait de trois
+  préparations lentes après une modification de `Cargo.toml` que « la 0.1.25 n'a aucun démarrage de
+  ce genre parmi ses dix ». À tour de rôle les deux versions ont de tels démarrages ; ils tiennent à
+  la machine. Cette phrase avait tort de conclure quoi que ce soit de dix démarrages.
+- **Un chemin canonique par analyse, et aucune marque dans le chargeur d'un crate** (`arms/`) :
+  aucun gain que montre une mesure à tour de rôle.
+- **jemalloc dans une copie de laboratoire** (`allocator/`) : le compilateur d'un crate à l'intérieur
+  de Rusterpret aussi rapide que le vrai pour `strsim` et à mi-chemin pour `base64`, le premier
+  démarrage avec un crate plus rapide de 6 à 9 ms, le processus d'analyse avec 47 pour cent de
+  mémoire anonyme en moins après 24 pages (72.6 à côté de 136.3 MiB), et la requête après un
+  enregistrement plus lente de 1.5 à 1.8 ms, une requête inchangée plus lente de 0.05 à 0.12 ms. Non
+  retenu : la requête après un enregistrement est l'étape qu'un développeur répète, et ce serait une
+  dépendance avec du code en C.
+- **Le premier démarrage avec `base64` reste 12 à 15 ms au-dessus de la 0.1.25,** le prix de la
+  compilation d'un crate dans un processus propre à Rusterpret, mesuré pour la 0.1.26.
+- **Les phases d'une préparation** (`phases/`), d'après des marques dans une copie de laboratoire,
+  196 préparations : pour une page de 8 lignes 5.7 ms à l'intérieur du compilateur, dont l'expansion
+  et la résolution des noms avec le chargement des métadonnées de la bibliothèque standard prennent
+  46 pour cent, l'analyse 24 pour cent, l'analyseur syntaxique 12 pour cent, le démontage 10 pour
+  cent et la traduction de Rusterpret 6 pour cent ; pour 190 lignes 10.2 ms avec 28, 37 et 9 pour
+  cent pour la première, la deuxième et la quatrième de ces phases et 13 pour cent pour la
+  traduction. Environ 3.9 ms d'une préparation ne dépendent pas de la page.
+- **Les réglages de l'allocateur de glibc** (`memory/tunables.txt`), trois tours à tour de rôle :
+  `arena_max=1` économise 15 MiB dans le processus d'analyse et coûte 3.5 à 4.5 ms après un
+  enregistrement avec 24 pages, un `trim_threshold` de 128 KiB économise environ 10 MiB pour 1 à 1.5
+  ms, les deux ensemble 21 MiB pour 6 ms.
+- **Un nouveau processus d'analyse après un certain nombre d'analyses** n'a pas été construit : il
+  n'y a pas de croissance à rendre, et la requête qui le suivrait serait une requête à froid, 33 à 36
+  ms au lieu de 6.5 ms.
+
 ## 0.1.26
 
 Mesuré le 2026-12-20 sur la machine Linux décrite sous 0.0.3, avec la même toolchain que la 0.1.25.

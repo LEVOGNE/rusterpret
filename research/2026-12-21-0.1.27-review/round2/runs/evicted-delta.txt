@@ -1,0 +1,15 @@
+  /a [2, 2]
+  /b 200 [4, 4] /bad1 500; workers besides the first [1369236]
+  /c 200 [5, 5] /bad2 500; workers besides the first [1369362]
+  /d 200 [6, 6] /bad3 500; workers besides the first [1369454]
+  /e [7, 7] workers [1369191, 1369558]
+  /h 200 [3, 3]
+  after the seed of the first worker was pushed out: [(200, '[20, 20]'), (200, '[6, 6]'), (200, '[21, 21]'), (200, '[6, 6]'), (200, '[22, 22]'), (200, '[6, 6]')]
+  log:
+    rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+  prepared:
+    prepared a.rs version 1 in 544 ms (ready, 973 library functions kept, 27 translated, 1000 sent)
+    prepared h.rs version 1 in 2804 ms (ready, 973 library functions kept, 27 translated, 27 sent)
+    prepared a.rs version 2 in 12 ms (ready, 1000 library functions kept, 0 translated, 0 sent)
+    prepared a.rs version 3 in 11 ms (ready, 1000 library functions kept, 0 translated, 0 sent)
+    prepared a.rs version 4 in 11 ms (ready, 1000 library functions kept, 0 translated, 0 sent)

@@ -1,0 +1,3 @@
+The first measurement for 0.1.27, 2026-12-20 from 23:40: 0.1.25 and 0.1.26, both as the one-line installer built them from crates.io, in turn.
+interface.txt: turn27.py, six rounds, the order of the programs changed with every round, 200 changes of a page of 7 lines and of one of 190 lines through the HTTP API, the request after each save timed.
+crates.txt: crates.sh, twelve starts per program and project behind the interface, each with three changes of Cargo.toml.

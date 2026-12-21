@@ -1,0 +1,20 @@
+python3 -I fresh27.py memory27.py <work> 29725 one|many base=<0.1.26 built from dev-0.1.27>
+21 December 2026, 00:00, through the HTTP API (--api); memory in MiB from /proc/<pid>/status
+base one before any request 2226645 {'VmHWM': 139.6, 'VmRSS': 99.0, 'RssAnon': 33.6}
+base one before any request server {'VmHWM': 30.5, 'VmRSS': 30.5, 'RssAnon': 4.8}
+base one after 1 pages 2226645 {'VmHWM': 139.6, 'VmRSS': 110.4, 'RssAnon': 44.4}
+base one after 1 pages server {'VmHWM': 33.3, 'VmRSS': 33.3, 'RssAnon': 7.0}
+base many before any request 2226656 {'VmHWM': 31.9, 'VmRSS': 31.9, 'RssAnon': 8.3}
+base many before any request server {'VmHWM': 29.3, 'VmRSS': 29.3, 'RssAnon': 4.4}
+base many after 1 pages 2226656 {'VmHWM': 100.6, 'VmRSS': 79.3, 'RssAnon': 19.6}
+base many after 1 pages server {'VmHWM': 32.4, 'VmRSS': 32.4, 'RssAnon': 6.6}
+base many after 2 pages 2226656 {'VmHWM': 108.7, 'VmRSS': 87.2, 'RssAnon': 26.3}
+base many after 2 pages server {'VmHWM': 34.8, 'VmRSS': 34.8, 'RssAnon': 9.0}
+base many after 4 pages 2226656 {'VmHWM': 121.9, 'VmRSS': 100.3, 'RssAnon': 39.4}
+base many after 4 pages server {'VmHWM': 40.2, 'VmRSS': 40.2, 'RssAnon': 14.5}
+base many after 8 pages 2226656 {'VmHWM': 133.1, 'VmRSS': 111.5, 'RssAnon': 50.6}
+base many after 8 pages server {'VmHWM': 48.8, 'VmRSS': 48.8, 'RssAnon': 23.0}
+base many after 16 pages 2226656 {'VmHWM': 147.5, 'VmRSS': 126.2, 'RssAnon': 65.3}
+base many after 16 pages server {'VmHWM': 65.8, 'VmRSS': 65.8, 'RssAnon': 40.1}
+base many after 24 pages 2226656 {'VmHWM': 151.2, 'VmRSS': 130.1, 'RssAnon': 69.2}
+base many after 24 pages server {'VmHWM': 82.9, 'VmRSS': 82.9, 'RssAnon': 57.2}

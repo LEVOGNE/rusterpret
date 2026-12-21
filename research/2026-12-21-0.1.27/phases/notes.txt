@@ -1,0 +1,26 @@
+The shares of the phases of one preparation, 2026-12-21, for 0.1.27.
+
+A copy of the source of 970fc93 (the program of 0.1.26) outside the repository, with a time taken at
+eight places in the analysis process (laboratory.diff; nothing of it is in the program), built with
+`cargo install --path`, and the unchanged program as the control arm in the same run. turn27.py of
+../first/: 200 changes of a page of 7 lines and of one of 190 lines through the HTTP API, the request
+after each save. client.txt is what the client measured: the copy with the times takes 6.522 and
+11.322 ms, the control 6.633 and 11.115 ms, so the marks cost nothing that shows.
+
+phases.txt, the median of 196 preparations, µs, and the share of the time inside the compiler:
+
+                                   7 lines          190 lines
+start -> config                     110   1.9 %      197   1.9 %   the call of the compiler, its options
+config -> parsed                    666  11.7 %     1090  10.7 %   the session, and the page parsed
+parsed -> expanded                 2610  45.9 %     2888  28.4 %   expansion and name resolution, with the
+                                                                   standard library loaded from its metadata
+resolved -> analysed               1342  23.6 %     3756  36.9 %   types, borrows, MIR
+conflicts -> lowered                319   5.6 %     1331  13.1 %   Rusterpret's translation
+lowered -> left                     565   9.9 %      888   8.7 %   the compiler taken down
+inside the compiler                5690             10180
+the request as the client sees it  6522             11322          so 0.8 and 1.1 ms lie outside the compiler:
+                                                                   the packet, the server, the run, HTTP
+
+What it says: of a small preparation 3.9 ms of 5.7 ms do not depend on the page: the call, the
+session, the loading of the standard library (2.6 ms with 7 lines, 2.9 ms with 190) and the taking
+down. Rusterpret's own translation is 6 to 13 percent.

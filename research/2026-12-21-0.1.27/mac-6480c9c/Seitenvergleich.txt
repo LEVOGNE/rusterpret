@@ -1,0 +1,2 @@
+SMALL: Original 7, Messfassung 8 Quellzeilen, Tokens unverändert.
+large: Original 280, Messfassung 190 Quellzeilen, Tokens unverändert.

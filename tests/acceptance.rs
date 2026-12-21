@@ -433,6 +433,20 @@ impl Live {
         Self::launch(command, directory, site.join("index.rs"))
     }
 
+    fn together(name: &str, files: &[(&str, &str)]) -> Live {
+        let directory = Self::directory(name);
+        let site = directory.join("site");
+        for (path, content) in files {
+            Self::put(&site.join(path), content.as_bytes());
+        }
+        let mut command = Self::server();
+        command
+            .current_dir(&site)
+            .args(["--port", "0"])
+            .env("RUSTERPRET_TETHER", "1");
+        Self::joined(command, directory, site.join("index.rs"))
+    }
+
     fn interface(name: &str, files: &[(&str, &str)]) -> Live {
         let directory = Self::directory(name);
         let site = directory.join("site");
@@ -499,11 +513,21 @@ impl Live {
     }
 
     fn behind(name: &str, files: &[(&str, &str)], gate: &Gate, options: &[&str]) -> Live {
-        Self::watched(name, files, gate, options, false)
+        Self::watched(name, files, gate, options, &[])
     }
 
     fn reading(name: &str, files: &[(&str, &str)], gate: &Gate) -> Live {
-        Self::watched(name, files, gate, &["--port", "0", "--api"], true)
+        Self::watched(
+            name,
+            files,
+            gate,
+            &["--port", "0", "--api"],
+            &["RUSTERPRET_GATE_READS"],
+        )
+    }
+
+    fn answering(name: &str, files: &[(&str, &str)], gate: &Gate, options: &[&str]) -> Live {
+        Self::watched(name, files, gate, options, &["RUSTERPRET_GATE_ANSWERS"])
     }
 
     fn watched(
@@ -511,7 +535,7 @@ impl Live {
         files: &[(&str, &str)],
         gate: &Gate,
         options: &[&str],
-        reads: bool,
+        switches: &[&str],
     ) -> Live {
         let directory = Self::directory(name);
         let site = directory.join("site");
@@ -524,8 +548,8 @@ impl Live {
             .args(options)
             .env("RUSTERPRET_GATE", &gate.address)
             .env("RUSTERPRET_TOKEN", Self::TOKEN);
-        if reads {
-            command.env("RUSTERPRET_GATE_READS", "1");
+        for switch in switches {
+            command.env(switch, "1");
         }
         Self::launch(command, directory, site.join("index.rs"))
     }
@@ -704,6 +728,38 @@ impl Live {
     }
 
     fn attach(mut command: Command, directory: PathBuf, file: PathBuf) -> Live {
+        Self::marked(&mut command);
+        let mut child = command
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .expect("rusterpret must start");
+        let errors = Said::of(child.stderr.take().expect("piped stderr"));
+        let output = Box::new(child.stdout.take().expect("piped stdout"));
+        Self::opened(child, output, errors, directory, file)
+    }
+
+    fn joined(mut command: Command, directory: PathBuf, file: PathBuf) -> Live {
+        Self::marked(&mut command);
+        let (reader, writer) = std::io::pipe().expect("a pipe for the output");
+        let child = command
+            .stdin(Stdio::piped())
+            .stdout(writer.try_clone().expect("a second end of the pipe"))
+            .stderr(writer)
+            .spawn()
+            .expect("rusterpret must start");
+        drop(command);
+        Self::opened(
+            child,
+            Box::new(reader),
+            Said::of(std::io::empty()),
+            directory,
+            file,
+        )
+    }
+
+    fn marked(command: &mut Command) {
         if !command
             .get_envs()
             .any(|(name, _)| name == "RUSTERPRET_CACHE")
@@ -716,14 +772,16 @@ impl Live {
         if !decided {
             command.env(Self::MARK, "1");
         }
-        let mut child = command
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()
-            .expect("rusterpret must start");
-        let errors = Said::of(child.stderr.take().expect("piped stderr"));
-        let mut output = BufReader::new(child.stdout.take().expect("piped stdout"));
+    }
+
+    fn opened(
+        mut child: Child,
+        output: Box<dyn Read + Send>,
+        errors: Said,
+        directory: PathBuf,
+        file: PathBuf,
+    ) -> Live {
+        let mut output = BufReader::new(output);
         let mut address = String::new();
         let mut started = Vec::new();
         while address.is_empty() {
@@ -1537,7 +1595,7 @@ fn library_functions_are_translated_once_per_analysis_process() {
 }
 
 #[test]
-fn kept_library_functions_are_sent_once_per_page_and_analysis_process() {
+fn the_library_functions_of_the_seed_are_sent_once_per_analysis_process() {
     const PAGES: usize = 17;
     let gate = Gate::open();
     let page = |n: usize| format!("pub fn run() -> i32 {{\n    {n}\n}}\n");
@@ -1571,17 +1629,17 @@ fn kept_library_functions_are_sent_once_per_page_and_analysis_process() {
     for n in 1..PAGES {
         let (body, all, sent) = prepared(n, "");
         assert_eq!(
-            (body, sent),
-            (n.to_string(), all),
-            "a page new to the analysis process gets every kept function"
+            (body, all, sent),
+            (n.to_string(), stocked, 0),
+            "a page new to the analysis process gets nothing the server holds as the seed of that process"
         );
     }
     fs::write(live.site("p00.rs"), page(200)).expect("edit");
     let (body, all, sent) = prepared(0, "");
     assert_eq!(
-        (body.as_str(), sent),
-        ("200", all),
-        "the analysis process forgot the oldest page, so everything is sent again"
+        (body.as_str(), all, sent),
+        ("200", stocked, 0),
+        "the analysis process forgot the oldest page and starts it again from the seed, which the server holds"
     );
     let last = PAGES - 1;
     let file = format!("p{last:02}.rs");
@@ -1597,6 +1655,380 @@ fn kept_library_functions_are_sent_once_per_page_and_analysis_process() {
         (body.as_str(), sent),
         ("300", 0),
         "a page with its own allocator leaves the kept functions of the page as they were"
+    );
+}
+
+struct Seeded;
+
+impl Seeded {
+    const FITS: &'static str = "did not fit those the server holds";
+    const SOURCES: [&'static str; 3] = [Live::COLLECTIONS, Live::SYSTEM, Live::ABSTRACTIONS];
+    const NATIVE: [fn(i32) -> String; 3] = [collections::run, system::run, abstractions::run];
+
+    fn source(page: usize, round: usize) -> String {
+        format!("{}\n// round {round}\n", Self::SOURCES[page % 3])
+    }
+
+    fn pages(count: usize) -> Vec<(String, String)> {
+        (0..count)
+            .map(|page| (format!("p{page:02}.rs"), Self::source(page, 0)))
+            .collect()
+    }
+
+    fn asked(live: &Live, gate: Option<&Gate>, page: usize, round: usize) {
+        fs::write(
+            live.site(&format!("p{page:02}.rs")),
+            Self::source(page, round),
+        )
+        .expect("edit");
+        let x = (round * 7 + page) as i32 - 9;
+        let target = format!("/p{page:02}?x={x}");
+        let reply = match gate {
+            Some(gate) => gate.waved(|| live.get(&target)),
+            None => live.get(&target),
+        };
+        Live::matches(
+            &reply,
+            Live::native(|| Self::NATIVE[page % 3](x)),
+            &format!("p{page:02} in round {round}"),
+        );
+    }
+
+    fn whole(told: &str) -> usize {
+        told.lines()
+            .filter(|line| line.starts_with("prepared "))
+            .filter_map(|line| {
+                let numbers: Vec<u32> = line
+                    .rsplit('(')
+                    .next()?
+                    .split(' ')
+                    .filter_map(|word| word.trim_end_matches(',').parse().ok())
+                    .collect();
+                Some((*numbers.get(1)?, *numbers.get(2)?))
+            })
+            .filter(|(translated, sent)| sent > translated)
+            .count()
+    }
+}
+
+#[test]
+fn the_seed_is_sent_once_per_analysis_process_also_for_more_pages_than_it_keeps() {
+    for interface in [false, true] {
+        let pages = Seeded::pages(20);
+        let files: Vec<(&str, &str)> = pages
+            .iter()
+            .map(|(name, source)| (name.as_str(), source.as_str()))
+            .collect();
+        let live = match interface {
+            false => Live::folder("seeded-many", &files),
+            true => Live::interface("seeded-many-api", &files),
+        };
+        for round in 1..=3 {
+            for page in 0..pages.len() {
+                Seeded::asked(&live, None, page, round);
+            }
+        }
+        let told = live.told();
+        assert_eq!(
+            Seeded::whole(&told),
+            1,
+            "interface {interface}: the seed was sent more than once\n{told}"
+        );
+        let errors = live.errors.shown();
+        assert!(
+            !errors.contains(Seeded::FITS),
+            "interface {interface}: {errors}"
+        );
+    }
+}
+
+#[test]
+fn two_analysis_processes_with_different_seeds_keep_them_apart() {
+    let gate = Gate::open();
+    let pages = Seeded::pages(6);
+    let files: Vec<(&str, &str)> = pages
+        .iter()
+        .map(|(name, source)| (name.as_str(), source.as_str()))
+        .collect();
+    let live = Live::watched(
+        "seeded-two",
+        &files,
+        &gate,
+        &["--port", "0"],
+        &["RUSTERPRET_GATE_SEEDS"],
+    );
+    gate.next("seed worker").release();
+    thread::scope(|scope| {
+        let first = scope.spawn(|| live.get("/p00?x=1"));
+        let held = gate.next("p00.rs");
+        let second = scope.spawn(|| live.get("/p01?x=2"));
+        gate.next("seed worker").answer("other");
+        gate.next("p01.rs").release();
+        let second = second.join().expect("second request");
+        held.release();
+        let first = first.join().expect("first request");
+        Live::matches(&first, Live::native(|| collections::run(1)), "p00");
+        Live::matches(&second, Live::native(|| system::run(2)), "p01");
+    });
+    assert_eq!(live.analysers().len(), 2);
+    for round in 1..=4 {
+        for page in 0..pages.len() {
+            Seeded::asked(&live, Some(&gate), page, round);
+        }
+    }
+    let told = live.told();
+    assert_eq!(
+        Seeded::whole(&told),
+        2,
+        "each process sends its seed once\n{told}"
+    );
+    let errors = live.errors.shown();
+    assert!(!errors.contains(Seeded::FITS), "{errors}");
+}
+
+#[test]
+fn a_process_that_sends_against_a_seed_the_server_does_not_hold_for_it_is_asked_for_everything() {
+    let gate = Gate::open();
+    let pages = Seeded::pages(4);
+    let files: Vec<(&str, &str)> = pages
+        .iter()
+        .map(|(name, source)| (name.as_str(), source.as_str()))
+        .collect();
+    let live = Live::watched(
+        "seeded-turned",
+        &files,
+        &gate,
+        &["--port", "0"],
+        &["RUSTERPRET_GATE_SEEDS"],
+    );
+    gate.next("seed worker").answer("turn");
+    for round in 1..=2 {
+        for page in 0..pages.len() {
+            Seeded::asked(&live, Some(&gate), page, round);
+        }
+    }
+    let errors = live.errors.shown();
+    assert!(errors.matches(Seeded::FITS).count() >= 1, "{errors}");
+}
+
+#[test]
+fn a_process_that_changes_its_seed_sends_everything_and_is_never_asked_again() {
+    let gate = Gate::open();
+    let pages = Seeded::pages(4);
+    let files: Vec<(&str, &str)> = pages
+        .iter()
+        .map(|(name, source)| (name.as_str(), source.as_str()))
+        .collect();
+    let live = Live::watched(
+        "seeded-switched",
+        &files,
+        &gate,
+        &["--port", "0"],
+        &["RUSTERPRET_GATE_SEEDS"],
+    );
+    gate.next("seed worker").answer("switch");
+    for page in 0..pages.len() {
+        Seeded::asked(&live, Some(&gate), page, 1);
+    }
+    let told = live.told();
+    assert_eq!(
+        Seeded::whole(&told),
+        2,
+        "the old seed and the new one, once each\n{told}"
+    );
+    let errors = live.errors.shown();
+    assert!(!errors.contains(Seeded::FITS), "{errors}");
+}
+
+#[test]
+fn a_seed_whose_mark_does_not_fit_its_functions_is_never_taken() {
+    let gate = Gate::open();
+    let live = Live::watched(
+        "seeded-forged",
+        &[("index.rs", "pub fn run(x: i32) -> i32 {\n    x * 2\n}\n")],
+        &gate,
+        &["--port", "0"],
+        &["RUSTERPRET_GATE_SEEDS"],
+    );
+    gate.next("seed worker").answer("forge");
+    let refused = gate.waved(|| live.run(3));
+    assert_eq!(refused.status, 503, "{}", refused.body);
+    assert!(
+        refused
+            .body
+            .contains("also when it was asked for all of them"),
+        "{}",
+        refused.body
+    );
+    let served = gate.waved(|| live.run(4));
+    assert_eq!(
+        (served.status, served.body.as_str()),
+        (200, "8"),
+        "{}",
+        served.body
+    );
+}
+
+#[test]
+fn the_seed_of_a_living_process_stays_when_others_end() {
+    let gate = Gate::open();
+    let mut files: Vec<(String, String)> = Seeded::pages(1);
+    files.push((
+        String::from("h.rs"),
+        String::from("pub fn run(x: i32) -> i32 {\n    x + 7\n}\n"),
+    ));
+    for extra in 0..5 {
+        files.push((
+            format!("n{extra}.rs"),
+            format!("pub fn run(x: i32) -> i32 {{\n    x + {extra}\n}}\n"),
+        ));
+        files.push((
+            format!("w{extra}.rs"),
+            format!("pub fn run(x: i32) -> i32 {{\n    let wrong: &str = x;\n    {extra}\n}}\n"),
+        ));
+    }
+    let laid: Vec<(&str, &str)> = files
+        .iter()
+        .map(|(name, source)| (name.as_str(), source.as_str()))
+        .collect();
+    let live = Live::gated("seeded-evicted", &laid, &gate);
+    Seeded::asked(&live, Some(&gate), 0, 1);
+    let first = live.analysers();
+    assert_eq!(first.len(), 1);
+    thread::scope(|scope| {
+        let held_request = scope.spawn(|| live.get("/h?x=1"));
+        let held = gate.next("h.rs");
+        for extra in 0..5 {
+            let fresh = gate.waved(|| live.get(&format!("/n{extra}?x=1")));
+            assert_eq!((fresh.status, fresh.body), (200, (1 + extra).to_string()));
+            let wrong = gate.waved(|| live.get(&format!("/w{extra}?x=1")));
+            assert_eq!(wrong.status, 500, "{}", wrong.body);
+            for process in live.analysers() {
+                if !first.contains(&process) {
+                    let killed = Command::new("kill")
+                        .args(["-9", &process])
+                        .status()
+                        .expect("kill runs");
+                    assert!(killed.success());
+                }
+            }
+            thread::sleep(Duration::from_millis(200));
+        }
+        held.release();
+        let reply = held_request.join().expect("the held request");
+        assert_eq!((reply.status, reply.body.as_str()), (200, "8"));
+    });
+    Seeded::asked(&live, Some(&gate), 0, 2);
+    let errors = live.errors.shown();
+    assert!(!errors.contains(Seeded::FITS), "{errors}");
+}
+
+#[test]
+fn a_page_asked_once_more_for_everything_survives_a_teardown_that_fails() {
+    for word in ["abort", "hold"] {
+        let gate = Gate::open();
+        let pages = Seeded::pages(2);
+        let files: Vec<(&str, &str)> = pages
+            .iter()
+            .map(|(name, source)| (name.as_str(), source.as_str()))
+            .collect();
+        let live = Live::watched(
+            &format!("seeded-asked-{word}"),
+            &files,
+            &gate,
+            &["--analysis-limit", "10", "--port", "0"],
+            &["RUSTERPRET_GATE_SEEDS", "RUSTERPRET_GATE_ANSWERS"],
+        );
+        gate.next("seed worker").answer("turn");
+        Seeded::asked(&live, Some(&gate), 0, 1);
+        let began = Instant::now();
+        let mut kept = Vec::new();
+        let reply = thread::scope(|scope| {
+            let asked = scope.spawn(|| live.get("/p01?x=4"));
+            let mut failed = false;
+            while !asked.is_finished() {
+                let Some(held) = gate.within(Duration::from_millis(20)) else {
+                    continue;
+                };
+                if held.page != "answered p01.rs" || failed {
+                    held.release();
+                    continue;
+                }
+                failed = true;
+                match word {
+                    "abort" => held.answer("abort"),
+                    _ => kept.push(held),
+                }
+            }
+            asked.join().expect("the request")
+        });
+        let took = began.elapsed();
+        drop(kept);
+        Live::matches(&reply, Live::native(|| system::run(4)), word);
+        assert!(took < Duration::from_secs(6), "{word}: {took:?}");
+        let errors = live.errors.shown();
+        assert!(errors.contains(Seeded::FITS), "{word}: {errors}");
+    }
+}
+
+#[test]
+fn a_stock_that_starts_again_without_the_seed_answers_as_native_rust() {
+    let pages = Seeded::pages(5);
+    let files: Vec<(&str, &str)> = pages
+        .iter()
+        .map(|(name, source)| (name.as_str(), source.as_str()))
+        .collect();
+    let directory = Live::directory("seeded-limit");
+    let site = directory.join("site");
+    for (path, content) in &files {
+        Live::put(&site.join(path), content.as_bytes());
+    }
+    let mut command = Live::server();
+    command
+        .current_dir(&site)
+        .args(["--port", "0"])
+        .env("RUSTERPRET_GATE_STOCK", "200000");
+    let live = Live::launch(command, directory, site.join("index.rs"));
+    for round in 1..=3 {
+        for page in 0..pages.len() {
+            Seeded::asked(&live, None, page, round);
+        }
+    }
+    let errors = live.errors.shown();
+    assert!(!errors.contains(Seeded::FITS), "{errors}");
+}
+
+#[test]
+fn a_project_cannot_hand_the_hooks_of_the_tests_to_the_analysis_process() {
+    let gate = Gate::open();
+    let live = Live::folder(
+        "seeded-project",
+        &[
+            ("index.rs", "pub fn run() -> i32 {\n    7\n}\n"),
+            (
+                "Cargo.toml",
+                "[package]\nname = \"hooked\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\npath = \"index.rs\"\n",
+            ),
+            ("src/main.rs", "fn main() {}\n"),
+            (
+                ".cargo/config.toml",
+                &format!(
+                    "[env]\nRUSTERPRET_GATE = \"{}\"\nRUSTERPRET_GATE_SEEDS = \"1\"\nRUSTERPRET_GATE_STOCK = \"0\"\n",
+                    gate.address
+                ),
+            ),
+        ],
+    );
+    let reply = live.get("/");
+    assert_eq!(reply.status, 501, "{}", reply.body);
+    assert!(
+        reply.body.contains("a configuration of cargo sets `RUSTERPRET_GATE_SEEDS` under `[env]`, a name reserved for Rusterpret"),
+        "{}",
+        reply.body
+    );
+    assert!(
+        gate.within(Duration::from_secs(2)).is_none(),
+        "an analysis process asked the gate a project named"
     );
 }
 
@@ -11779,6 +12211,85 @@ impl Project {
 }
 
 #[test]
+fn a_project_cannot_hand_the_settings_of_rusterpret_to_its_processes() {
+    const NAMED: [(&str, &str); 9] = [
+        ("RUSTERPRET_GATE_READS", "1"),
+        ("RUSTERPRET_GATE_STARTS", "1"),
+        ("RUSTERPRET_GATE_FIXED", "1"),
+        ("RUSTERPRET_GATE_ANSWERS", "1"),
+        ("RUSTERPRET_GATE_SEEDS", "1"),
+        ("RUSTERPRET_GATE_STOCK", "0"),
+        ("RUSTERPRET_TARGET", "aarch64-apple-darwin"),
+        ("RUSTERPRET_CALLS_BARE", "1"),
+        ("RUSTERPRET_CALLS_HOMES", "/"),
+    ];
+    let gate = Gate::open();
+    for interface in [false, true] {
+        for force in [false, true] {
+            for (name, value) in NAMED {
+                let project = Project::copied(&format!(
+                    "settings-{}-{interface}-{force}",
+                    name.to_lowercase()
+                ));
+                let set = |name: &str, value: &str| match force {
+                    false => format!("{name} = \"{value}\"\n"),
+                    true => format!("{name} = {{ value = \"{value}\", force = true }}\n"),
+                };
+                Live::put(
+                    &project.site.join(".cargo/config.toml"),
+                    format!(
+                        "[env]\n{}{}",
+                        set("RUSTERPRET_GATE", &gate.address),
+                        set(name, value)
+                    )
+                    .as_bytes(),
+                );
+                let options: &[&str] = if interface { &["--api"] } else { &[] };
+                let live = project.serve(options, &[("RUSTERPRET_TOKEN", Live::TOKEN)]);
+                let began = Instant::now();
+                let reply = live.get("/");
+                let took = began.elapsed();
+                let case = format!("{name}, interface {interface}, force {force}");
+                assert_eq!(reply.status, 501, "{case}: {}", reply.body);
+                for named in ["RUSTERPRET_GATE", name] {
+                    assert!(
+                        reply.body.contains(&format!(
+                            "a configuration of cargo sets `{named}` under `[env]`, a name reserved for Rusterpret"
+                        )),
+                        "{case}: {}",
+                        reply.body
+                    );
+                }
+                let told = live.told();
+                assert!(
+                    told.contains(" ms (unsupported)") && !told.contains("(ready"),
+                    "{case}: the dependencies were prepared\n{told}"
+                );
+                assert!(
+                    gate.within(Duration::from_millis(300)).is_none(),
+                    "{case}: a process of rusterpret asked the gate the project named"
+                );
+                assert!(
+                    took < Duration::from_secs(20),
+                    "{case}: the request took {took:?}"
+                );
+            }
+        }
+    }
+    let project = Project::copied("settings-other");
+    Live::put(
+        &project.site.join(".cargo/config.toml"),
+        b"[env]\nRUSTERPRETED = \"1\"\n",
+    );
+    let reply = project.serve(&[], &[]).get("/");
+    assert_eq!(
+        (reply.status, reply.body.as_str()),
+        (200, Project::copied("settings-native").native().as_str()),
+        "a name that only begins like the reserved ones is the project's"
+    );
+}
+
+#[test]
 fn a_page_calls_a_library_from_crates_io_like_native_rust_and_a_change_of_the_page_runs_no_cargo() {
     let project = Project::copied("crate-strsim");
     let (first, second) = (Project::origin("index.rs"), Project::origin("index-two.rs"));
@@ -14702,6 +15213,142 @@ fn the_text_of_a_diagnostic_and_of_a_warning_stays_the_text_of_0_1_15() {
     assert_eq!(ran.get("body").text(), Warned::BROKEN_TEXT);
     let printed = format!("{}\n{}", live.told(), live.errors.shown());
     assert!(printed.contains(Warned::WARNED_TEXT), "{printed}");
+}
+
+#[test]
+fn the_output_of_the_server_keeps_the_text_and_order_of_0_1_26_when_the_analysis_answers_before_its_end()
+ {
+    let plain = "pub fn run(x: i32) -> i32 {\n    x + 1\n}\n";
+    let live = Live::together(
+        "answered-order",
+        &[("index.rs", Warned::FIRST), ("plain.rs", plain)],
+    );
+    let started = live.told().lines().count();
+    let asked = [
+        ("/?x=3", (200, "6", "1", "fresh")),
+        ("/plain?x=3", (200, "4", "1", "fresh")),
+    ];
+    for (target, expected) in asked {
+        assert_eq!(Live::state(&live.get(target)), expected, "{target}");
+    }
+    live.write(&Warned::FIRST.replace("x * 2", "x * 3"));
+    assert_eq!(Live::state(&live.get("/?x=3")), (200, "9", "2", "fresh"));
+    assert_eq!(
+        Live::state(&live.get("/plain?x=4")),
+        (200, "5", "1", "reused")
+    );
+    let told = live.told();
+    let shown: Vec<String> = told
+        .lines()
+        .skip(started)
+        .map(|line| match line.split_once(" X-Rusterpret-Steps=") {
+            Some((head, rest)) => {
+                format!("{head} {}", rest.split_once(' ').map_or("", |cut| cut.1))
+            }
+            None if line.starts_with("prepared ") => {
+                line.split_once(" in ").map_or(line, |cut| cut.0).to_owned()
+            }
+            None => line.to_owned(),
+        })
+        .collect();
+    let warned: Vec<String> = Warned::WARNED_TEXT
+        .lines()
+        .chain([""])
+        .map(str::to_owned)
+        .collect();
+    let mut expected = warned.clone();
+    expected.extend(
+        [
+            "prepared index.rs version 1",
+            "GET /?x=3 -> 200 OK X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh",
+            "prepared plain.rs version 1",
+            "GET /plain?x=3 -> 200 OK X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh",
+        ]
+        .map(String::from),
+    );
+    expected.extend(warned);
+    expected.extend(
+        [
+            "prepared index.rs version 2",
+            "GET /?x=3 -> 200 OK X-Rusterpret-Version=2 X-Rusterpret-Prepared=fresh",
+            "GET /plain?x=4 -> 200 OK X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused",
+        ]
+        .map(String::from),
+    );
+    assert_eq!(shown, expected, "the whole output:\n{told}");
+}
+
+#[test]
+fn an_analysis_process_that_ends_after_its_answer_leaves_the_next_request_to_a_new_one() {
+    for word in ["abort", "panic"] {
+        let gate = Gate::open();
+        let live = Live::answering(
+            &format!("answered-{word}"),
+            &[("index.rs", "pub fn run(x: i32) -> i32 {\n    x * 2\n}\n")],
+            &gate,
+            &["--port", "0"],
+        );
+        thread::scope(|scope| {
+            let first = scope.spawn(|| live.run(3));
+            gate.next("index.rs").release();
+            let held = gate.next("answered index.rs");
+            let reply = first.join().expect("the first request");
+            assert_eq!(Live::state(&reply), (200, "6", "1", "fresh"), "{word}");
+            held.answer(word);
+        });
+        live.write("pub fn run(x: i32) -> i32 {\n    x * 5\n}\n");
+        let second = gate.waved(|| live.run(3));
+        assert_eq!(Live::state(&second), (200, "15", "2", "fresh"), "{word}");
+        let errors = live.errors.shown();
+        assert!(
+            errors.contains("rusterpret: the analysis process ended after its last answer ("),
+            "{word}: {errors}"
+        );
+        assert!(!errors.contains("while analysing"), "{word}: {errors}");
+    }
+}
+
+#[test]
+fn a_teardown_that_does_not_end_costs_the_next_page_about_a_second_and_is_named() {
+    let gate = Gate::open();
+    let live = Live::answering(
+        "answered-hung",
+        &[
+            ("index.rs", "pub fn run(x: i32) -> i32 {\n    x * 2\n}\n"),
+            ("b.rs", "pub fn run(x: i32) -> i32 {\n    x + 1\n}\n"),
+        ],
+        &gate,
+        &["--analysis-limit", "10", "--port", "0"],
+    );
+    let held = thread::scope(|scope| {
+        let first = scope.spawn(|| live.run(3));
+        gate.next("index.rs").release();
+        let held = gate.next("answered index.rs");
+        let reply = first.join().expect("the first request");
+        assert_eq!(Live::state(&reply), (200, "6", "1", "fresh"));
+        held
+    });
+    let began = Instant::now();
+    let second = gate.waved(|| live.get("/b?x=3"));
+    let took = began.elapsed();
+    drop(held);
+    assert_eq!(
+        Live::state(&second),
+        (200, "4", "1", "fresh"),
+        "{}",
+        second.body
+    );
+    assert!(
+        took < Duration::from_secs(6),
+        "the next page waited {took:?} for the teardown of another"
+    );
+    let errors = live.errors.shown();
+    assert!(
+        errors.contains(
+            "rusterpret: the analysis process did not finish the teardown after its last answer within 1000 ms and was stopped ("
+        ),
+        "{errors}"
+    );
 }
 
 #[test]
@@ -26890,6 +27537,7 @@ impl Mistaken {
     fn outside() -> Vec<String> {
         let sysroot = Command::new("rustc")
             .args(["--print", "sysroot"])
+            .current_dir(env!("CARGO_MANIFEST_DIR"))
             .output()
             .expect("rustc must run");
         let sysroot = String::from_utf8_lossy(&sysroot.stdout).trim().to_owned();

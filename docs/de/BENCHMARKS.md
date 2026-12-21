@@ -46,6 +46,244 @@ mit einem älteren Programm laufen, stellt vor jedem Lauf den Zustand des Page C
 andere Prozesse verbrauchen, und führt die übrigen Messungen eines Abschnitts aus. `CONTRIBUTING.md`
 beschreibt seine Phasen.
 
+## 0.1.27
+
+Gemessen am 2026-12-21 auf der unter 0.0.3 beschriebenen Linux-Maschine, mit derselben Toolchain wie
+0.1.26. Was sich geändert hat: Ein Analyseprozess antwortet, bevor der Compiler seine Sitzung abbaut,
+der Server behält die Bibliotheksfunktionen des Grundstocks einmal je Analyseprozess, und das Warten
+auf den Abbau der letzten Analyse ist auf eine Sekunde begrenzt. Jede Phase von `measure.py` lief,
+gegen 0.1.26, wie von crates.io installiert, von 04:08 bis 06:21; `install` lief nicht, weil sich
+weder der Installer noch die Toolchain geändert hat. Davor wurde jede Änderung im Wechsel mit der
+Version davor gemessen, mit den Skripten aus `research/2026-12-21-0.1.27/`, und diese Zahlen folgen
+auf die Tabellen von `measure.py`.
+
+| Umgebung | Wert |
+| --- | --- |
+| Maschine | AMD Ryzen 9 3950X, 16 Kerne, 32 Threads, 60 GiB Arbeitsspeicher |
+| Platte der gemessenen Ordner | WDC WD30EFRX, eine Festplatte von 3 TB, die sich dreht, mit ext4 (`noatime`) |
+| System | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, läuft seit dem Neustart vom 2026-12-10 um 05:31 |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Build | Profil `release` mit den Vorgaben von cargo, Binärdatei von 2,652,456 Bytes, der Build des Commits `786a9b9`, dessen Programm das von `3da49fa` ist |
+| Verglichen mit | `rusterpret` 0.1.26, wie es von crates.io installiert wird, 2,610,768 Bytes |
+| Limits | 100,000,000 Schritte, 1,000 verschachtelte Aufrufe, ein Stack von 4 MiB und ein Heap von 64 MiB pro Anfrage |
+| Last | von 35 Wartezeiten auf eine Last unter 0.9 erreichten 7 sie, und 28 maßen nach 60 s (eine nach 300 s) bei einer Last von 1.1 bis 3.9; andere Prozesse nutzten während eines Laufs 0.05 bis 0.38 Prozessoren. Von etwa 04:05 bis 05:30 las die tägliche Prüfung von AIDE die Platte |
+| Prozessortakt | Governor `schedutil` mit `acpi-cpufreq`: Der Prozessor senkt seinen Takt, wenn er nichts zu tun hat |
+
+Die Phasen liefen auf einem eigenen Arbeitsbaum, in dem nichts bearbeitet wurde, und solange sie
+liefen, hat der Entwickler nichts gebaut und nichts getestet. Das Hintergrundlimit der Sitzung beendete
+den Durchgang im zweiten Lauf von `playground`; `playground` und `crates` liefen danach noch einmal
+vollständig. Die Rohausgabe und der Bericht liegen in `research/2026-12-21-0.1.27/measurement/`.
+
+### Anfragen in 0.1.27
+
+Drei Läufe des Benchmarks je Programm im Wechsel, die Bibliothek vor jedem Lauf aus dem Seitencache
+entfernt. Der niedrigste und der höchste Median und p95 der drei Läufe, in Millisekunden.
+
+| Messung | Messwerte | 0.1.26 Median | 0.1.26 p95 | 0.1.27 Median | 0.1.27 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Prozessstart, bis der Port offen ist | 20 | 6.925 bis 7.208 | 7.519 bis 8.069 | 6.966 bis 7.364 | 8.395 bis 10.255 |
+| Erste Anfrage eines frischen Prozesses | 20 | 36.594 bis 49.597 | 52.487 bis 54.824 | 36.341 bis 43.904 | 49.786 bis 51.099 |
+| Anfrage auf eine wiederverwendete Version, 7 Zeilen | 5,000 | 0.172 bis 0.198 | 0.215 bis 0.239 | 0.145 bis 0.172 | 0.180 bis 0.231 |
+| Anfrage nach einer Änderung, 7 Zeilen | 300 | 6.515 bis 6.869 | 7.788 bis 9.141 | 6.123 bis 6.320 | 7.809 bis 9.359 |
+| Anfrage nach einer Änderung, 59 Zeilen | 300 | 8.260 bis 8.534 | 9.269 bis 11.615 | 7.840 bis 8.038 | 10.693 bis 11.474 |
+| Anfrage nach einer Änderung, Typfehler | 300 | 10.481 bis 10.551 | 11.343 bis 16.096 | 10.406 bis 10.570 | 11.456 bis 12.423 |
+| Anfrage nach einer Änderung, 196 Zeilen | 300 | 36.825 bis 37.214 | 43.351 bis 48.528 | 35.560 bis 35.962 | 45.387 bis 47.603 |
+| Anfrage nach einer Änderung an einem Modul, 101 Zeilen | 300 | 25.541 bis 25.787 | 28.147 bis 32.438 | 24.710 bis 24.836 | 32.867 bis 34.833 |
+| Anfrage fib(27), interpretiert | 30 | 31.136 bis 31.843 | 33.251 bis 33.888 | 31.236 bis 31.431 | 32.310 bis 47.791 |
+| Anfrage, vom Schrittlimit gestoppt | 10 | 476.739 bis 481.643 | 485.687 bis 498.060 | 475.698 bis 479.679 | 486.841 bis 503.020 |
+| Formular, das einen Vorgang speichert (`sync_all`) | 300 | 67.069 bis 67.081 | 77.843 bis 78.173 | 67.058 bis 167.697 | 78.216 bis 201.163 |
+| Formular für einen Vorgang, der schon gespeichert ist | 300 | 0.413 bis 0.428 | 0.749 bis 0.764 | 0.393 bis 0.429 | 0.556 bis 0.754 |
+
+- **Die Anfrage nach einer Änderung ist im Median 0.4 bis 1.3 ms schneller,** der Schritt der frühen
+  Antwort: Aus 6.515 bis 6.869 ms wurden 6.123 bis 6.320 ms für 7 Zeilen und aus 36.825 bis 37.214 ms
+  wurden 35.560 bis 35.962 ms für 196 Zeilen. Das p95 ist etwa gleich; für das Modul mit 101 Zeilen
+  ist es höher (32.867 bis 34.833 neben 28.147 bis 32.438 ms).
+- **Das Formular, das einen Vorgang speichert,** dauerte in einem Lauf von 0.1.27 im Median 167.7 ms
+  und in den anderen 67 ms; es wartet auf `sync_all` auf der drehenden Platte, und 0.1.26 brauchte in
+  seinen Läufen mit der neu geschriebenen Bibliothek (`older_written`) im Median 111 bis 134 ms,
+  während AIDE diese Platte las. Es wurde nicht weiter untersucht: Nichts in dieser Version berührt
+  die Ablage eines Formulars.
+- In jedem Lauf beider Programme dauerte eine erste Anfrage eines frischen Prozesses 964 bis
+  1,034 ms, wie in den Versionen davor.
+- Der erste Start mit leerem Cache-Ordner dauerte mit 0.1.27 14.71 bis 15.48 s und mit 0.1.26 14.77
+  bis 15.26 s, je drei Starts im Wechsel, bei einer Last von 1.9 bis 4.0; 104,914,179 Bytes im
+  Cache-Ordner bei beiden. Ein Release-Build aus einem sauberen Zielordner dauerte 14.64 s bei einer
+  Last von 2.7.
+
+### Dauerlast, viele Seiten und der lange Lauf in 0.1.27
+
+- **`endurance`, drei Läufe:** Eine Vorbereitung von 196 Zeilen dauert im Median 35.3 bis 35.7 ms
+  mit einem Client und 35.6 bis 35.8 ms mit vier Clients auf vier Seiten auf einer ruhigen Maschine,
+  und 98.3 bis 100.7 ms, während jeder Prozessor beschäftigt ist.
+- **24 Seiten, jede einmal angefragt und zweimal geändert, mit der Schnittstelle:** Der Server hält
+  am Ende 43.4 MiB anonymen Speicher, wo 0.1.26 im selben Lauf 82.7 MiB hält; der Analyseprozess
+  132.7 MiB neben 136.3 MiB. Im ersten Durchgang wächst der Server um 1.3 MiB pro Seite, wo 0.1.26
+  um 3.0 MiB wächst.
+- **Der lange Lauf, vier Clients auf vier Seiten,** über 100,000 Vorbereitungen mit 0.1.27 und 20,000
+  mit 0.1.26: Nach 20,000 halten die Analyseprozesse zusammen 322.1 MiB anonymen Speicher, wo 0.1.26
+  279.0 MiB hält, und der Server 51.5 MiB neben 45.9 MiB. Über 100,000 bewegt sich die Summe
+  zwischen 277.4 und 387.8 MiB, in Schritten von etwa 19 MiB in jeweils einem Prozess, die teilweise
+  wieder zurückgehen, und endet bei 385.1 MiB; 0.1.0 bewegte sich in seinem eigenen Lauf dieser Art
+  zwischen 312.7 und 360.0 MiB. Warum 0.1.27 nach 20,000 höher liegt, wurde nicht gefunden. Mit
+  einem Client und einer Seite (`endurance`) hält der Analyseprozess von der 1,000. bis zur 3,000.
+  Vorbereitung 61.6 bis 62.3 MiB, und in einem von drei Läufen macht er danach einen solchen Schritt
+  von etwa 20 MiB.
+
+### Derselbe Aufruf auf vier Wegen in 0.1.27
+
+Drei Läufe von `interface` mit 0.1.27 allein. Die erste Anfrage nach einer Änderung über die
+HTTP-API dauert im ersten Lauf im Median 6.810 ms für 8 Zeilen und 37.131 ms für 196 Zeilen; der
+Durchgang von 0.1.26 hatte 7.237 bis 7.622 ms und 37.044 bis 37.541 ms, drei Läufe, an einem anderen
+Tag gemessen. Alle drei Läufe und die Zeiten jedes Wegs liegen in
+`research/2026-12-21-0.1.27/measurement/`.
+
+### Der Playground und ein Projekt mit einem Crate in 0.1.27
+
+- **Der Playground, drei Läufe mit 15 Sitzungen:** Ein Speichern, bis die Vorschau es zeigt, dauert
+  im Median 22.7 bis 22.9 ms, neben 22.7 bis 22.9 ms für dieselbe Seite von `serve`; beide Prozesse
+  einer Sitzung halten nach der ersten Vorschau 130.6 bis 130.7 MiB.
+- **Ein Projekt mit einem Crate, drei Läufe:** Der erste Start bereitet die Abhängigkeiten in 459 bis
+  530 ms vor, spätere Starts im Median in 109 bis 111 ms; die Anfrage nach einer Änderung der Seite
+  dauert im Median 6.81 bis 6.89 ms, nach einer Änderung von `Cargo.toml` 115.7 bis 116.6 ms.
+
+### Auf einem Mac in 0.1.27
+
+Der Agent „Rusterpret Debugger“ maß auf einem MacBook mit Apple M5 Max (macOS 27.3) im Wechsel gegen
+0.1.26, wie von crates.io installiert, den Kandidaten `6992aa6`, dessen Programm sich vom
+veröffentlichten nur in den beiden Korrekturen der Prüfung unterscheidet, mit den Skripten dieses
+Abschnitts (`research/2026-12-21-0.1.27/mac-6992aa6/`). Median und p95 in ms, 0.1.26 → 0.1.27:
+
+| Messung | Anfragen | Median | p95 |
+| --- | ---: | ---: | ---: |
+| 8 Zeilen, keine Pause | 1,800 | 2.435 → 2.322 | 3.043 → 2.496 |
+| 190 Zeilen, keine Pause | 1,800 | 4.930 → 4.799 | 5.232 → 5.589 |
+| 8 Zeilen, 0.2 s Pause | 600 | 13.446 → 12.835 | 15.330 → 14.610 |
+| 190 Zeilen, 0.2 s Pause | 600 | 19.334 → 18.527 | 21.223 → 20.260 |
+| 8 Zeilen, 1 s Pause | 240 | 14.582 → 13.912 | 15.803 → 15.232 |
+| 190 Zeilen, 1 s Pause | 240 | 20.329 → 19.420 | 21.880 → 20.812 |
+| die erste Anfrage einer neuen Seite | 240 | 8.055 → 6.676 | 9.437 → 7.903 |
+| 24 Seiten im Wechsel | 3,000 | 8.540 → 7.069 | 9.057 → 7.698 |
+
+Der Median ist überall niedriger; das p95 ist in jeder Zeile bis auf eine niedriger: 190 Zeilen ohne
+Pause, 5.232 → 5.589 ms. Der residente Speicher des Servers nach 1,000 Änderungen von 24 Seiten
+betrug mit 0.1.26 86.0 bis 87.2 MiB und mit 0.1.27 34.8 bis 34.9 MiB, je drei Läufe; macOS gibt
+keinen anonymen Speicher an.
+
+### Die Anfrage nach einem Speichern im Wechsel, 0.1.26 und 0.1.27
+
+Keine Phase von `measure.py`: Das Skript `turn27.py` aus `research/2026-12-21-0.1.27/early/` startet
+ein Programm nach dem anderen am selben Port, in einer Reihenfolge, die sich mit jeder Runde ändert,
+speichert eine Seite über die HTTP-API und misst die Anfrage danach; jede Antwort wird auf ihren
+Status und auf `fresh` geprüft. Die Seiten haben 8 und 190 Zeilen. Eine Pause vor jedem Speichern
+lässt den Prozessor seinen Takt senken, wie er es tut, während ein Entwickler liest. Über alle Runden
+zusammengefasst, in Millisekunden, 0.1.26, wie aus seinem Commit gebaut, neben dem Programm jedes
+Schritts.
+
+Die Antwort vor dem Abbau (`fe70317` neben 0.1.26), 21. Dezember 01:00 bis 01:29, Last 0.06 bis
+2.25:
+
+| Pause | Seite | Anfragen | Median | p95 | p99 |
+| --- | --- | ---: | ---: | ---: | ---: |
+| keine | 8 Zeilen | 1,800 | 6.579 → 6.053 | 7.379 → 7.071 | 9.314 → 8.922 |
+| keine | 190 Zeilen | 1,800 | 11.024 → 10.181 | 11.856 → 10.971 | 15.321 → 14.511 |
+| 0.2 s | 8 Zeilen | 600 | 8.820 → 7.339 | 12.461 → 9.980 | 13.404 → 10.832 |
+| 0.2 s | 190 Zeilen | 600 | 12.858 → 11.277 | 19.063 → 12.692 | 19.711 → 16.066 |
+| 1 s | 8 Zeilen | 240 | 8.791 → 7.936 | 12.032 → 10.344 | 13.037 → 11.632 |
+| 1 s | 190 Zeilen | 240 | 13.068 → 11.804 | 19.211 → 13.274 | 19.677 → 16.291 |
+
+Der Grundstock, einmal je Analyseprozess gehalten (`5ec3c32` neben `6480c9c`, das die Antwort vor dem
+Abbau hat), 21. Dezember 02:13 bis 02:27, Last 0.05 bis 2.3:
+
+| Messung | Anfragen | Median | p95 | p99 |
+| --- | ---: | ---: | ---: | ---: |
+| eine Seite mit 8 Zeilen, keine Pause | 1,800 | 6.140 → 6.143 | 7.295 → 6.880 | 9.367 → 8.908 |
+| eine Seite mit 190 Zeilen, keine Pause | 1,800 | 10.324 → 10.305 | 11.238 → 11.048 | 14.860 → 14.903 |
+| eine Seite mit 8 Zeilen, 0.2 s Pause | 600 | 7.929 → 7.794 | 10.714 → 9.753 | 11.703 → 11.461 |
+| eine Seite mit 190 Zeilen, 0.2 s Pause | 600 | 11.843 → 11.714 | 13.259 → 13.775 | 15.956 → 16.788 |
+| die erste Anfrage einer neuen Seite | 240 | 18.965 → 15.102 | 22.529 → 17.416 | 28.725 → 19.949 |
+
+Mit 24 Seiten, im Wechsel gespeichert, drei Läufen mit 1,000 Vorbereitungen je Programm, fiel der
+Median eines Blocks von 250 von 16.9 bis 17.9 ms auf 13.3 bis 15.3 ms und das p95 von 19.7 bis 20.5
+ms auf 16.1 bis 17.4 ms: Bis 0.1.26 schickte jede dieser Vorbereitungen den Grundstock erneut, weil
+ein Analyseprozess den Vorrat von 16 Seiten behält.
+
+Was gesehen und nicht erklärt wurde:
+
+- Eine Anfrage des Programms mit dem Grundstock dauerte 315 ms und eine 34 ms, für die Seite mit 8
+  Zeilen ohne Pause, 2 von 1,800; der höchste Wert des anderen Programms lag dort bei 10.7 ms. In
+  3,600 weiteren Anfragen aus sechs Läufen dauerte keine mehr als 20 ms, und das Log des Servers zeigt
+  keinen Neustart und keine erneut gefragte Seite. Beobachtet, nicht wiederholbar.
+- Eine Anfrage der Laborform der frühen Antwort dauerte 110 ms, 1 von 1,800.
+- Mit der Antwort vor dem Abbau lag das p95 der Seite mit 190 Zeilen ohne Pause in 6 von 16 Runden
+  zu 300 Speichervorgängen über dem von 0.1.26, bis zu 14.9 ms neben höchstens 12.7 ms, obwohl es
+  über alle Runden niedriger lag. Vermerke im Analyseprozess verorten die langsamen Anfragen, jede
+  etwa 4.5 ms und oft viele hintereinander, in der Analyse selbst: Ihr Thread läuft so viel länger
+  auf dem Prozessor, wartet nicht länger auf einen, hat ebenso viele Seitenfehler und nutzt dieselben
+  Arenen des Allokators. Sein Kern läuft vom Anfang bis zum Ende der Analyse mit 2.2 bis 2.4 GHz statt
+  4.3 GHz (Governor `schedutil`). Warum die frühe Antwort das häufiger macht, wurde nicht gefunden.
+
+### Nach einem Abbau, der nicht endet, in 0.1.27
+
+Ein Gate hält den Analyseprozess nach seiner Antwort auf eine Seite fest, sodass sein Abbau nie
+endet; dann wird eine andere Seite angefragt. Zehn Läufe mit dem Release-Build von `6992aa6`, Last
+4.0 bis 4.1: Die andere Seite antwortet nach 1,039 bis 1,056 ms mit 200 und dem richtigen Ergebnis,
+Median 1,045.7 ms, also das Limit von einer Sekunde und ein neuer Analyseprozess, und die Ausgabe des
+Servers nennt den Abbau. Die vorher angefragte Seite antwortet danach in 0.6 bis 1.0 ms.
+
+### Speicher mit vielen Seiten in 0.1.27
+
+`memory27.py` aus `research/2026-12-21-0.1.27/memory/` speichert Seiten im Wechsel über die HTTP-API,
+fragt sie an und liest nach jedem Block `/proc/<pid>/status` des Servers und des Analyseprozesses.
+
+- **Der Analyseprozess wächst nicht.** Eine Seite, 3,000-mal gespeichert, mit 0.1.26: 121.7 MiB
+  resident und 55.7 MiB anonym von der 250. Vorbereitung bis zur 3,000. 24 Seiten im Wechsel:
+  134.6 bis 135.3 MiB resident, 73.7 bis 74.3 MiB anonym. Nach vielen Vorbereitungen hält er etwa
+  11 MiB mehr als nach seiner ersten und etwa 1.7 MiB pro Seite, deren Vorrat er behält.
+- **Der Server hielt bis 0.1.26 etwa 2.2 MiB pro Seite,** den für jede Seite kopierten Grundstock:
+  4.4 MiB anonym vor der ersten Seite und 57.2 MiB, nachdem 24 Seiten einmal angefragt wurden; mit
+  24 Seiten, 1,000-mal gespeichert, 60.4 bis 110.0 MiB anonym in sechs Läufen (86 bis 136 MiB
+  resident). Mit dem Grundstock, einmal je Analyseprozess gehalten: 9.8 bis 13.0 MiB anonym (35 bis
+  39 MiB resident) in sechs Läufen.
+- **Der Analyseprozess mit 24 Seiten, sechs Läufe je Programm, anonym:** 70.9 bis 80.4 MiB ohne die
+  Änderung und 68.6 bis 94.7 MiB mit ihr. Die Bereiche überlappen, die höheren Werte des neuen
+  Programms kamen in den ersten drei Läufen und die niedrigeren in den letzten drei; eine Streuung
+  zwischen Läufen, deren Ursache nicht gesucht wurde.
+
+### Was in 0.1.27 gemessen und weggelassen wurde
+
+Jedes davon wurde gemessen, bevor etwas davon ins Programm eingebaut wurde, und keines ist in 0.1.27;
+die Rohausgabe liegt in `research/2026-12-21-0.1.27/`.
+
+- **0.1.25 und 0.1.26 im Wechsel** (`first/`): Die Anfrage nach einem Speichern unterscheidet sich um
+  etwa 0.1 ms, innerhalb der Streuung der Runden. Der Abschnitt von 0.1.26 sagte über drei langsame
+  Vorbereitungen nach einer Änderung von `Cargo.toml`: „0.1.25 hat unter seinen zehn keinen solchen
+  Start“. Im Wechsel haben beide Versionen solche Starts; sie gehören zur Maschine. Dieser Satz
+  hätte aus zehn Starts nichts schließen dürfen.
+- **Ein kanonischer Pfad je Analyse und keine Vermerke im Lader eines Crates** (`arms/`): kein
+  Gewinn, den eine Messung im Wechsel zeigt.
+- **jemalloc in einer Laborkopie** (`allocator/`): der Compiler eines Crates innerhalb von Rusterpret
+  so schnell wie der echte für `strsim` und auf halbem Weg dorthin für `base64`, der erste Start mit
+  einem Crate 6 bis 9 ms schneller, der Analyseprozess nach 24 Seiten mit 47 Prozent weniger
+  anonymem Speicher (72.6 neben 136.3 MiB), und die Anfrage nach einem Speichern 1.5 bis 1.8 ms
+  langsamer, eine unveränderte Anfrage 0.05 bis 0.12 ms langsamer. Nicht übernommen: Die Anfrage nach
+  einem Speichern ist der Schritt, den ein Entwickler wiederholt, und es wäre eine Abhängigkeit mit
+  Code in C.
+- **Der erste Start mit `base64` bleibt 12 bis 15 ms über 0.1.25,** der Preis dafür, ein Crate in
+  einem eigenen Prozess von Rusterpret zu kompilieren, gemessen für 0.1.26.
+- **Die Phasen einer Vorbereitung** (`phases/`), aus Vermerken in einer Laborkopie, 196
+  Vorbereitungen: für eine Seite mit 8 Zeilen 5.7 ms innerhalb des Compilers, davon 46 Prozent für die
+  Expansion und Namensauflösung mit dem Laden der Metadaten der Standardbibliothek, 24 Prozent für
+  die Analyse, 12 Prozent für den Parser, 10 Prozent für den Abbau und 6 Prozent für die Übersetzung
+  von Rusterpret; für 190 Zeilen 10.2 ms mit 28, 37 und 9 Prozent für den ersten, zweiten und
+  vierten dieser Teile und 13 Prozent für die Übersetzung. Etwa 3.9 ms einer Vorbereitung hängen
+  nicht von der Seite ab.
+- **Die Einstellungen des Allokators von glibc** (`memory/tunables.txt`), drei Runden im Wechsel:
+  `arena_max=1` spart 15 MiB im Analyseprozess und kostet 3.5 bis 4.5 ms nach einem Speichern mit 24
+  Seiten, ein `trim_threshold` von 128 KiB spart etwa 10 MiB für 1 bis 1.5 ms, beide zusammen 21 MiB
+  für 6 ms.
+- **Ein neuer Analyseprozess nach einer Zahl von Analysen** wurde nicht gebaut: Es gibt kein
+  Wachstum, das zurückzugeben wäre, und die Anfrage danach wäre eine kalte, 33 bis 36 ms statt 6.5 ms.
+
 ## 0.1.26
 
 Gemessen am 2026-12-20 auf der unter 0.0.3 beschriebenen Linux-Maschine, mit derselben Toolchain wie

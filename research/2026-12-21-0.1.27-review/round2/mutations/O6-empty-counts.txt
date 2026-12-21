@@ -1,0 +1,2 @@
+test the_kept_library_functions_behind_the_interface_are_one_file_wherever_the_cargo_home_lies ... FAILED
+test result: FAILED. 18 passed; 1 failed; 0 ignored; 0 measured; 381 filtered out; finished in 36.72s

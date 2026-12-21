@@ -1,0 +1,7 @@
+0.1.26: 485 answers, 437 with 200, 48 with 500
+new: 485 answers, differing 0, 'did not fit' 0, internal 0, 503 0, preparations that sent 57: over 900 functions 1, none 5, between 51
+new-api: 485 answers, differing 0, 'did not fit' 0, internal 0, 503 0, preparations that sent 57: over 900 functions 1, none 5, between 51
+stock-0: 485 answers, differing 0, 'did not fit' 0, internal 0, 503 0, preparations that sent 57: over 900 functions 57, none 0, between 0
+stock-150000: 485 answers, differing 0, 'did not fit' 0, internal 0, 503 0, preparations that sent 57: over 900 functions 1, none 5, between 51
+stock-300000: 485 answers, differing 0, 'did not fit' 0, internal 0, 503 0, preparations that sent 57: over 900 functions 1, none 5, between 51
+stock-500000: 485 answers, differing 0, 'did not fit' 0, internal 0, 503 0, preparations that sent 57: over 900 functions 1, none 5, between 51

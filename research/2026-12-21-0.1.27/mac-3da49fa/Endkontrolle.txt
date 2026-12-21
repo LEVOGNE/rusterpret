@@ -1,0 +1,4 @@
+Prozesse mit Prüfordner im Aufruf oder ursprünglicher Test-Prozessgruppe, ohne Kontrollaufruf und Vorfahren: []
+Arbeitsverzeichnisse unter dem privaten Prüfpfad (Kontrollaufruf außerhalb): []
+TCP-Listener 28460–28479: keine
+UDP im Bereich: keine
