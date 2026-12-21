@@ -96,7 +96,11 @@ That is all. The script sets up everything Rusterpret needs:
 - It builds the `rusterpret` command, which takes a few seconds.
 
 The first time `rusterpret` starts, it prepares the standard library for interpretation. That takes
-about 15 seconds, once, and needs no network.
+about 15 seconds, once, and needs no network. Since 0.1.29 there are two prepared libraries of
+about 101 MB each: one for `rusterpret serve` without the interface and one, whose files name the
+toolchain by the placeholder `<toolchain>`, for the interface for programs (`--api`,
+`rusterpret mcp`, the playground). A machine that uses both ways keeps both, and the first start in
+the second way prepares the second one, again about 15 seconds.
 
 On a Mac the script first checks for the Command Line Tools of Xcode, which every Rust program needs
 for linking. If they are missing, it stops before downloading anything and names the command that
@@ -1435,12 +1439,16 @@ it to read what you never showed it. So while the interface is on, with `--api` 
   folder lies: `env!("CARGO_MANIFEST_DIR")` of the page, `std::env::current_dir()`,
   `std::fs::canonicalize` and `std::path::absolute` give its absolute path, and so does a message
   about the project,
-- **a guessed path can be confirmed in two ways.** The text of a diagnostic of the compiler is
-  replaced, so a page that puts a guessed path of the toolchain, of the cargo home or of the cache
-  folder into a `compile_error!`, or on a line the compiler quotes, gets the placeholder back where
-  the guess was right. And `include!` or `#[path]` with a guessed absolute path into the sources of
-  the standard library compiles only when the guess is right, because the compiler itself reads
-  those sources by that path. It reaches no content outside those sources. This is open,
+- **a guessed path of the cargo home or of the cache folder can be confirmed** through the text of
+  a diagnostic of the compiler, which is replaced: a page that puts such a path into a
+  `compile_error!`, or on a line the compiler quotes, gets the placeholder back where the guess was
+  right. This is open. Since 0.1.29 it no longer holds for the toolchain: the standard library
+  behind the interface is prepared so that its files are named `<toolchain>/…`, the compiler prints
+  that itself, and no text is replaced for it. A page reaches the sources of the standard library
+  by that placeholder, as the compiler does, and `include!`, `#[path]`, `include_str!` and
+  `include_bytes!` with the real path of the toolchain are refused as every absolute path is, so a
+  right guess is answered as a wrong one. Until 0.1.28 `include!` or `#[path]` with a guessed path
+  into those sources compiled only when the guess was right,
 - **the number of the server's process is known to a program,** as natively:
   `std::process::id()` gives it, and the text of a panic nobody caught names the thread.
 
@@ -1602,7 +1610,7 @@ The installer takes care of this. The details:
 | --- | --- |
 | Toolchain | `nightly-2026-11-14` (rustc 1.102.0-nightly, commit `5f4effd57`) |
 | Components | `rustc-dev` (the compiler as a library), `llvm-tools` (without it linking fails with `ld: library 'LLVM' not found`), `rust-src` (the sources of the standard library, prepared at the first start) |
-| Disk space | 1.0 GB for the toolchain on macOS, 1.5 GB on Linux, and 100 MB for the prepared standard library |
+| Disk space | 1.0 GB for the toolchain on macOS, 1.5 GB on Linux, and 100 MB for the prepared standard library, 200 MB when both the server without the interface and the interface for programs are used (since 0.1.29) |
 | Cache folder | `~/.cache/rusterpret` on Linux, `~/Library/Caches/rusterpret` on macOS, or the folder named in `RUSTERPRET_CACHE` |
 | Linker | the system linker: on macOS from the Command Line Tools of Xcode (`xcode-select --install`), on Linux a C compiler `cc` (on Debian and Ubuntu from `build-essential`) |
 | Tested platform | 0.0.2 to 0.1.29: Ubuntu 26.04 on x86_64 (`x86_64-unknown-linux-gnu`). Since 0.1.7 the tests also run there with the standard library of `aarch64-apple-darwin`, interpreted on Linux. 0.1.7 to 0.1.11, the code of 0.1.12 and of 0.1.13 before their publication, and the section for assistants of 0.1.14 before it was joined with the playground: checked by hand on macOS 27.0.1 on Apple M5 Max (`aarch64-apple-darwin`). 0.0.1: macOS 27 on Apple Silicon |
@@ -1736,8 +1744,8 @@ English.
   takes in a file by a relative path or by the placeholder of a crate, not by an absolute path. A
   toolchain or a cargo home that lies inside the served folder was not tried with the interface.
   A program behind the interface knows the path of the served folder and the number of the
-  server's process, and it can confirm a guessed path of the toolchain, of the cargo home or of
-  the cache folder through the text of a diagnostic; and the hint "use `mod x`" of the compiler
+  server's process, and it can confirm a guessed path of the cargo home or of the cache folder
+  through the text of a diagnostic; and the hint "use `mod x`" of the compiler
   does not appear there, see
   [What a page can read while the interface is on](#what-a-page-can-read-while-the-interface-is-on).
 - Two entry points per page, `run` for `GET` and `post` for a form. A page chooses its status and a

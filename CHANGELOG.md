@@ -10,6 +10,52 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.29 (DATE)
+
+0.1.29 names the standard library by a placeholder behind the interface for programs. The library the analysis uses there is prepared so that the compiler itself writes `<toolchain>/…` for its files, and no text of a diagnostic is replaced for it any more; a page reaches its sources by that placeholder alone. Without the interface nothing changes: the server uses a library prepared as in 0.1.28, the same bytes, and every answer is the one of 0.1.28.
+
+### Behind the interface the standard library is named by its placeholder
+
+Until 0.1.28 the prepared standard library carried the real path of the toolchain in the names of its files, and behind the interface the text of a diagnostic was replaced afterwards: every spelling of that path became `<toolchain>`. That had two ways to confirm a guessed path of the toolchain, both found in 0.1.26: a page that put a guess into a `compile_error!` got the placeholder back where it was right, and `include!` or `#[path]` with a guessed path into the sources of the library compiled only when the guess was right, because the compiler read those sources by that path.
+
+- **Two prepared libraries.** Without the interface the library is prepared as in 0.1.28, with the same flags and the same recipe; a fresh folder of 0.1.29 holds the same 50 files, byte for byte, as the folder of 0.1.28 as installed. Behind the interface, with `--api`, `rusterpret mcp` and in every session of the playground, a second folder is prepared with `--remap-path-prefix` for every spelling of the path of the toolchain, so that the compiler names the files of the library `<toolchain>/…` in diagnostics, in places of a panic and in `file!()` of the library. No file of that folder holds the real path.
+- **No text is replaced for the toolchain.** Behind the interface the text of a diagnostic and the places in values come from the compiler as they are. A page that writes `<toolchain>/…` in its own text, in a constant, in a file it includes, in a panic or in a `compile_error!` gets it back as it wrote it, with and without the interface.
+- **The sources of the library are reached by the placeholder.** The loader leads `<toolchain>/…` to the sources of the library of the toolchain and nowhere else, so the compiler still shows the lines of the library it quotes, for a page, a local library and a crate behind the interface. A page that names those sources by the placeholder reads them as the compiler does. The real path of the toolchain is refused as every absolute path is, with `include!`, `#[path]`, `include_str!` and `include_bytes!`, so a right guess is answered as a wrong one.
+- **Marks of the library for Miri are read through the placeholder.** Rusterpret keeps `#[track_caller]` where the library marks it as one for Miri only; it found those marks by the path of the file, which a library named by its placeholder no longer gives, and now leads the placeholder to the file.
+- **The price:** a machine that uses both ways keeps two prepared libraries of about 101 MB each, and the first start in the second way prepares the second one: MEASURE-SECOND. The first start after an update from 0.1.28 prepares the library of 0.1.29 anew in each way used: MEASURE-UPDATE.
+
+### The tests on the Mac without a list by hand
+
+The run of the published 0.1.28 on the Mac left out 66 tests by its own selection; 55 of them carried a kind already. The other 11 carry one now: 10 the kind `isolation-probe`, and one, whose page makes a network call inside the guest, the new kind `guest-network`. The next run on the Mac switches kinds off with `RUSTERPRET_TEST_SKIP` alone.
+
+### The price, and what stays open
+
+- **Two prepared libraries** when both ways are used, see above. The folders of earlier versions stay in the cache folder: after an update one or two of about 101 MB each per version. Rusterpret deletes none of them; which it may delete by itself is open.
+- **The cargo home and the cache folder** are still named by placeholders through a replacement of text behind the interface, and a guessed path of them can be confirmed through the text of a diagnostic.
+- What 0.1.28 lists.
+
+### Not supported yet in 0.1.29
+
+- What 0.1.28 lists.
+
+### Tests
+
+- The suite has 416 tests where 0.1.28 had 411: 409 run in `quick`, and seven are ignored there as before. New: a page that writes text that looks like a place of the library, in a constant, an included file, a panic and a `compile_error!`, beside a panic inside `alloc` and a type error at `unwrap_or`, with and without the interface, the places compared with the native program; the prepared library behind the interface holds no spelling of the path of the toolchain; a local library and a crate name the library as the page does, with and without the interface; every way with the interface, MCP over standard input, `run` and `evaluate` through the interface, a page of such a server and a session of the playground, names the library by its placeholder, and a server without it by the real path; a guessed real path of the toolchain in `include!`, `#[path]`, `include_str!` and `include_bytes!` is answered as a wrong one, which fails with 0.1.28. Changed: a guessed path of the toolchain in a `compile_error!` is answered as a wrong one, where the test held the open state of 0.1.26; a page reaches the sources of the library by the placeholder; a module named by the real path of a file of the library is refused.
+- Mutations (`research/2026-12-21-0.1.29/mutations.txt`): the analysis behind the interface given the folder without the placeholder, the loader without the way from the placeholder to the sources, and the real path of the toolchain let through for a text read again: each turns a test red. The server preparing the folder without the placeholder behind the interface shows only with a fresh cache folder, where every page answers that it finds no `std`.
+
+### Measured
+
+MEASURED
+
+### Verification of 0.1.29
+
+VERIFICATION
+
+### Mistakes and what they taught in 0.1.29
+
+- **A text replaced by its look.** The first form of 0.1.29 put the real path back without the interface into every line of a diagnostic that began like a place of the library. A `compile_error!` with such a line in its message got the real path too. The rule: a text is changed only where its origin is known, never by what it looks like; where the origin is not known, change nothing and prepare what is needed instead.
+- **Cargo's text has no origin.** The second form put the path back by the spans of a diagnostic. A crate that the real compiler compiles through cargo without the interface reports through cargo, as finished text without spans, so the form could not hold there; the two folders of the library replaced it.
+
 ## 0.1.28 (2026-12-21)
 
 0.1.28 is the stabilisation after the version of speed and memory. It corrects an old fault that made a page answer with the old code of a crate, closes what the review of 0.1.26 found, and gives the tests switches by kind in the place of a list of names the run on the Mac kept by hand. A page that answered with 0.1.27 answers the same.
