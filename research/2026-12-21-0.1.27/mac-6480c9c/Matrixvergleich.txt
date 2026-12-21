@@ -1,0 +1,16 @@
+Warnungslog API=False: beide vollständigen Logs identisch nach Ersetzen der Dauer. Zwei Abschlüsse pro Log.
+Warnungslog API=True: beide vollständigen Logs identisch nach Ersetzen der Dauer. Zwei Abschlüsse pro Log.
+crate-False: Status und Text beider Schritte identisch, beide PID-Paare stabil.
+crate-True: Status und Text beider Schritte identisch, beide PID-Paare stabil.
+library-False: Status und Text beider Schritte identisch, beide PID-Paare stabil.
+library-True: Status und Text beider Schritte identisch, beide PID-Paare stabil.
+missing-False: Status und Text beider Schritte identisch, beide PID-Paare stabil.
+missing-True: Status und Text beider Schritte identisch, beide PID-Paare stabil.
+mod-False: Status und Text beider Schritte identisch, beide PID-Paare stabil.
+mod-True: Status und Text beider Schritte identisch, beide PID-Paare stabil.
+page-False: Status und Text beider Schritte identisch, beide PID-Paare stabil.
+page-True: Status und Text beider Schritte identisch, beide PID-Paare stabil.
+path-False: Status und Text beider Schritte identisch, beide PID-Paare stabil.
+path-True: Status und Text beider Schritte identisch, beide PID-Paare stabil.
+warning-False: Status und Text beider Schritte identisch, beide PID-Paare stabil.
+warning-True: Status und Text beider Schritte identisch, beide PID-Paare stabil.

@@ -1,0 +1,1 @@
+392 eindeutige Namen. 274 aktuelle Einzelprotokolle. 751 protokollierte Bindungsversuche, alle erfolgreichen Bindungen im zugewiesenen Bereich. Checkout sauber. 56 native/HTTP-Paare geprüft. Alle 12 Messgruppen vollständig und in angekündigter Wechselreihenfolge.
