@@ -1,0 +1,176 @@
+plain x=3: same; {"status": 200, "content_type": "text/plain; charset=utf-8", "headers": {"X-Rusterpret-Steps": "443", "X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "fresh"}, "body": "6", "encoding": "utf-8", "bytes": 1, "truncated": false, "printed": "", "printed_bytes": 0, "diagnostics": {"version": 1, "it
+warned x=3: same; {"status": 200, "content_type": "text/plain; charset=utf-8", "headers": {"X-Rusterpret-Steps": "443", "X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "fresh"}, "body": "6", "encoding": "utf-8", "bytes": 1, "truncated": false, "printed": "", "printed_bytes": 0, "diagnostics": {"version": 1, "it
+wrong x=3: same; {"status": 500, "content_type": "text/plain; charset=utf-8", "headers": {"X-Rusterpret-Error": "diagnostic", "X-Rusterpret-Error-Kind": "diagnostic", "X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "fresh"}, "body": "rusterpret: wrong.rs does not compile.\n\nerror[E0308]: mismatched types\n --
+beyond x=3: same; {"status": 200, "content_type": "text/plain; charset=utf-8", "headers": {"X-Rusterpret-Steps": "451", "X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "fresh"}, "body": "3", "encoding": "utf-8", "bytes": 1, "truncated": false, "printed": "", "printed_bytes": 0, "diagnostics": {"version": 1, "it
+moduled x=3: same; {"status": 200, "content_type": "text/plain; charset=utf-8", "headers": {"X-Rusterpret-Steps": "445", "X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "fresh"}, "body": "6", "encoding": "utf-8", "bytes": 1, "truncated": false, "printed": "", "printed_bytes": 0, "diagnostics": {"version": 1, "it
+panics x=7: DIFFERENT; {"status": 500, "content_type": "text/plain; charset=utf-8", "headers": {"X-Rusterpret-Error": "runtime", "X-Rusterpret-Error-Kind": "index", "X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "fresh"}, "body": "rusterpret: runtime error in `run`: panicked at panics.rs:3:5:\nindex out of bounds: 
+  r27: {"status": 500, "content_type": "text/plain; charset=utf-8", "headers": {"X-Rusterpret-Error": "runtime", "X-Rusterpret-Error-Kind": "index", "X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "fresh"}, "body": "rusterpret: runtime error in `run`: panicked at panics.rs:3:5:\nindex out of bounds: the len is 3 but the index is 7", "encoding": "utf-8", "bytes": 115, "truncated": false, "printed": "\nthread 'main' (3014200) panicked at panics.rs:3:5:\nindex out of bounds: the len is 3 but the index is 7\n", "printed_bytes": 105, "diagnostics": {"version": 1, "items": [], "truncated": false, "om
+panics x=1: same; {"status": 200, "content_type": "text/plain; charset=utf-8", "headers": {"X-Rusterpret-Steps": "449", "X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "reused"}, "body": "2", "encoding": "utf-8", "bytes": 1, "truncated": false, "printed": "", "printed_bytes": 0, "diagnostics": {"version": 1, "i
+dead x=2: same; {"status": 200, "content_type": "text/plain; charset=utf-8", "headers": {"X-Rusterpret-Steps": "446", "X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "fresh"}, "body": "3", "encoding": "utf-8", "bytes": 1, "truncated": false, "printed": "", "printed_bytes": 0, "diagnostics": {"version": 1, "it
+moduled after a save x=3: same; {"status": 200, "content_type": "text/plain; charset=utf-8", "headers": {"X-Rusterpret-Steps": "445", "X-Rusterpret-Version": "2", "X-Rusterpret-Prepared": "fresh"}, "body": "9", "encoding": "utf-8", "bytes": 1, "truncated": false, "printed": "", "printed_bytes": 0, "diagnostics": {"version": 2, "it
+wrong corrected x=3: same; {"status": 200, "content_type": "text/plain; charset=utf-8", "headers": {"X-Rusterpret-Steps": "443", "X-Rusterpret-Version": "2", "X-Rusterpret-Prepared": "fresh"}, "body": "6", "encoding": "utf-8", "bytes": 1, "truncated": false, "printed": "", "printed_bytes": 0, "diagnostics": {"version": 2, "it
+check warned x=0: same; {"http": 404, "body": "{\"error\":{\"kind\":\"missing\",\"message\":\"there is nothing at /.rusterpret/api/check\"}}"}
+server log lines without times the same: False
+--
+r26
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret 0.1.26 serving /srv/az5-runner/.az5-runner/tmp/7f3d8fcf01094c4fa22854356ba4fa8a/runs/same/site-r26
+api http://127.0.0.1:29021/.rusterpret/api and mcp http://127.0.0.1:29021/.rusterpret/mcp, token from RUSTERPRET_TOKEN
+GET /plain?x=3 -> 200 OK X-Rusterpret-Steps=443 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+POST /.rusterpret/api/run -> 200 OK
+warning: unused variable: `unused`
+ --> warned.rs:2:9
+  |
+2 |     let unused = 4;
+  |         ^^^^^^ help: if this is intentional, prefix it with an underscore: `_unused`
+  |
+  = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: 1 warning emitted
+
+GET /warned?x=3 -> 200 OK X-Rusterpret-Steps=443 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+POST /.rusterpret/api/run -> 200 OK
+GET /wrong?x=3 -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Error-Kind=diagnostic X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+POST /.rusterpret/api/run -> 200 OK
+GET /beyond?x=3 -> 200 OK X-Rusterpret-Steps=451 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+POST /.rusterpret/api/run -> 200 OK
+warning: unused variable: `spare`
+ --> helper.rs:2:9
+  |
+2 |     let spare = 1;
+  |         ^^^^^ help: if this is intentional, prefix it with an underscore: `_spare`
+  |
+  = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: 1 warning emitted
+
+GET /moduled?x=3 -> 200 OK X-Rusterpret-Steps=445 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+POST /.rusterpret/api/run -> 200 OK
+
+thread 'main' (3013222) panicked at panics.rs:3:5:
+index out of bounds: the len is 3 but the index is 7
+GET /panics?x=7 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=index X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+POST /.rusterpret/api/run -> 200 OK
+GET /panics?x=1 -> 200 OK X-Rusterpret-Steps=449 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+warning: use of deprecated function `old`
+ --> dead.rs:9:5
+  |
+9 |     old() + x
+  |     ^^^
+  |
+  = note: `#[warn(deprecated)]` on by default
+
+warning: function `never` is never used
+ --> dead.rs:1:4
+  |
+1 | fn never() {}
+  |    ^^^^^
+  |
+  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: 2 warnings emitted
+
+GET /dead?x=2 -> 200 OK X-Rusterpret-Steps=446 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+POST /.rusterpret/api/run -> 200 OK
+wrote helper.rs (61 bytes)
+POST /.rusterpret/api/write -> 200 OK
+warning: unused variable: `spare`
+ --> helper.rs:2:9
+  |
+2 |     let spare = 1;
+  |         ^^^^^ help: if this is intentional, prefix it with an underscore: `_spare`
+  |
+  = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: 1 warning emitted
+
+GET /moduled?x=3 -> 200 OK X-Rusterpret-Steps=445 X-Rusterpret-Version=2 X-Rusterpret-Prepared=fresh
+POST /.rusterpret/api/run -> 200 OK
+wrote wrong.rs (40 bytes)
+POST /.rusterpret/api/write -> 200 OK
+GET /wrong?x=3 -> 200 OK X-Rusterpret-Steps=443 X-Rusterpret-Version=2 X-Rusterpret-Prepared=fresh
+POST /.rusterpret/api/run -> 200 OK
+POST /.rusterpret/api/check -> 404 Not Found
+--
+r27
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret 0.1.26 serving /srv/az5-runner/.az5-runner/tmp/7f3d8fcf01094c4fa22854356ba4fa8a/runs/same/site-r27
+api http://127.0.0.1:29021/.rusterpret/api and mcp http://127.0.0.1:29021/.rusterpret/mcp, token from RUSTERPRET_TOKEN
+GET /plain?x=3 -> 200 OK X-Rusterpret-Steps=443 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+POST /.rusterpret/api/run -> 200 OK
+warning: unused variable: `unused`
+ --> warned.rs:2:9
+  |
+2 |     let unused = 4;
+  |         ^^^^^^ help: if this is intentional, prefix it with an underscore: `_unused`
+  |
+  = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: 1 warning emitted
+
+GET /warned?x=3 -> 200 OK X-Rusterpret-Steps=443 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+POST /.rusterpret/api/run -> 200 OK
+GET /wrong?x=3 -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Error-Kind=diagnostic X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+POST /.rusterpret/api/run -> 200 OK
+GET /beyond?x=3 -> 200 OK X-Rusterpret-Steps=451 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+POST /.rusterpret/api/run -> 200 OK
+warning: unused variable: `spare`
+ --> helper.rs:2:9
+  |
+2 |     let spare = 1;
+  |         ^^^^^ help: if this is intentional, prefix it with an underscore: `_spare`
+  |
+  = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: 1 warning emitted
+
+GET /moduled?x=3 -> 200 OK X-Rusterpret-Steps=445 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+POST /.rusterpret/api/run -> 200 OK
+
+thread 'main' (3014200) panicked at panics.rs:3:5:
+index out of bounds: the len is 3 but the index is 7
+GET /panics?x=7 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=index X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+POST /.rusterpret/api/run -> 200 OK
+GET /panics?x=1 -> 200 OK X-Rusterpret-Steps=449 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+warning: use of deprecated function `old`
+ --> dead.rs:9:5
+  |
+9 |     old() + x
+  |     ^^^
+  |
+  = note: `#[warn(deprecated)]` on by default
+
+warning: function `never` is never used
+ --> dead.rs:1:4
+  |
+1 | fn never() {}
+  |    ^^^^^
+  |
+  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: 2 warnings emitted
+
+GET /dead?x=2 -> 200 OK X-Rusterpret-Steps=446 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+POST /.rusterpret/api/run -> 200 OK
+wrote helper.rs (61 bytes)
+POST /.rusterpret/api/write -> 200 OK
+warning: unused variable: `spare`
+ --> helper.rs:2:9
+  |
+2 |     let spare = 1;
+  |         ^^^^^ help: if this is intentional, prefix it with an underscore: `_spare`
+  |
+  = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: 1 warning emitted
+
+GET /moduled?x=3 -> 200 OK X-Rusterpret-Steps=445 X-Rusterpret-Version=2 X-Rusterpret-Prepared=fresh
+POST /.rusterpret/api/run -> 200 OK
+wrote wrong.rs (40 bytes)
+POST /.rusterpret/api/write -> 200 OK
+GET /wrong?x=3 -> 200 OK X-Rusterpret-Steps=443 X-Rusterpret-Version=2 X-Rusterpret-Prepared=fresh
+POST /.rusterpret/api/run -> 200 OK
+POST /.rusterpret/api/check -> 404 Not Found
+differing answers: 1 of 11

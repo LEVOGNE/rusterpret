@@ -1,0 +1,7 @@
+test a_hard_link_onto_a_name_that_exists_is_refused_as_natively ... ok
+test the_rule_of_the_parameters_says_exactly_what_the_entry_point_takes ... ok
+test an_unused_dependency_under_deny_of_its_lint_answers_as_cargo_run_in_a_page_and_in_a_local_library ... ok
+test every_accepted_flag_for_the_compiler_answers_as_cargo_run_with_it_and_without_it ... FAILED
+thread 'every_accepted_flag_for_the_compiler_answers_as_cargo_run_with_it_and_without_it' (3502157) panicked at tests/acceptance.rs:20677:25:
+assertion `left == right` failed: plain force-warn without the flags
+test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 387 filtered out; finished in 18.46s
