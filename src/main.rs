@@ -10369,15 +10369,41 @@ struct Seen {
     path: String,
     mark: Option<u64>,
     refused: bool,
+    special: bool,
 }
 
-wire!(struct Seen { path, mark, refused });
+wire!(struct Seen { path, mark, refused, special });
 
 #[derive(Clone, Default)]
 struct Sources(Arc<Mutex<Vec<Seen>>>);
 
 impl Sources {
     const PRESENT: u64 = u64::MAX;
+    const SPECIAL: i32 = 29;
+    const UNOPENED: i32 = 6;
+
+    fn regular(file: &fs::File) -> io::Result<()> {
+        match file.metadata()?.is_file() {
+            true => Ok(()),
+            false => Err(io::Error::from_raw_os_error(Self::SPECIAL)),
+        }
+    }
+
+    fn opened(path: &Path) -> io::Result<Vec<u8>> {
+        use std::os::unix::fs::OpenOptionsExt;
+        let mut file = fs::OpenOptions::new()
+            .read(true)
+            .custom_flags(Platform::HOST.nonblock)
+            .open(path)?;
+        Self::regular(&file)?;
+        let mut bytes = Vec::new();
+        file.read_to_end(&mut bytes)?;
+        Ok(bytes)
+    }
+
+    fn special(error: &io::Error) -> bool {
+        matches!(error.raw_os_error(), Some(Self::SPECIAL | Self::UNOPENED))
+    }
 
     fn mark(bytes: &[u8]) -> u64 {
         let mut hasher = DefaultHasher::new();
@@ -10386,7 +10412,7 @@ impl Sources {
     }
 
     fn state(path: &Path) -> Option<u64> {
-        match fs::read(path) {
+        match Self::opened(path) {
             Ok(bytes) => Some(Self::mark(&bytes)),
             Err(_) => path.exists().then_some(Self::PRESENT),
         }
@@ -10397,7 +10423,25 @@ impl Sources {
             path: path.display().to_string(),
             mark,
             refused: false,
+            special: false,
         });
+    }
+
+    fn specially(&self, path: &Path) {
+        self.keep(Seen {
+            path: path.display().to_string(),
+            mark: Some(Self::PRESENT),
+            refused: false,
+            special: true,
+        });
+    }
+
+    fn specials(&self) -> Vec<String> {
+        let seen = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        seen.iter()
+            .filter(|entry| entry.special)
+            .map(|entry| entry.path.clone())
+            .collect()
     }
 
     fn refuse(&self, path: &Path) {
@@ -10405,6 +10449,7 @@ impl Sources {
             path: path.display().to_string(),
             mark: None,
             refused: true,
+            special: false,
         });
     }
 
@@ -10501,6 +10546,8 @@ impl Snapshot {
     }
 
     const UNREAD: &'static str = "the file cannot be read as source text";
+    const SPECIAL: &'static str =
+        "the file is a named pipe, a socket or a device and no file the compiler can read";
     const ABSOLUTE: &'static str = "the file is named by an absolute path, and while the interface for programs is on a page takes in a file of the served folder by a relative path and a file of a crate by its placeholder, such as <cargo-home>/…";
     const OUTSIDE: &'static str = "the file is not one the interface for programs can read, and while that interface is on a page is compiled from no other file";
 
@@ -10584,11 +10631,20 @@ impl Snapshot {
                 .folder
                 .open_file_with(&reach.name, &options)
                 .map_err(Files::failed)?;
+            if Sources::regular(&opened).is_err() {
+                return Err(Mishap::Code(Sources::SPECIAL));
+            }
             let mut bytes = Vec::new();
             opened.read_to_end(&mut bytes).map_err(Files::failed)?;
             Ok(bytes)
         };
-        let (real, found) = self.reached(path, text, opened, |real| fs::read(real))?;
+        let (real, found) = self.reached(path, text, opened, Sources::opened)?;
+        if let Err(error) = &found
+            && Sources::special(error)
+        {
+            self.sources.specially(&real);
+            return Err(io::Error::other(Self::SPECIAL));
+        }
         let mark = match &found {
             Ok(bytes) => Some(Sources::mark(bytes)),
             Err(_) => self
@@ -11109,7 +11165,26 @@ impl Frontend {
         if frontend.asked.is_some() {
             notices = Notices::default();
         }
+        let special: Vec<String> = frontend
+            .sources
+            .specials()
+            .into_iter()
+            .chain(
+                crafted
+                    .iter()
+                    .filter(|seen| seen.special)
+                    .map(|seen| seen.path.clone()),
+            )
+            .map(|named| Self::shown(&job.root, &named))
+            .collect();
         let outcome = match (compiled, frontend.lowered) {
+            _ if !special.is_empty() => Outcome::Rejected(
+                Trouble::Unsupported,
+                format!(
+                    "rusterpret: {path} takes in {}, which is a named pipe, a socket or a device and no file. The compiler would wait at it for as long as nothing is written to it, so the page is not prepared. Take in an ordinary file instead.\n",
+                    special.join(", ")
+                ),
+            ),
             (Ok(_), _) if frontend.asked.is_some() => {
                 let (trouble, report) =
                     Environment::outcome(path, frontend.asked.as_deref().unwrap_or_default());
@@ -11147,6 +11222,17 @@ impl Frontend {
             sources,
             notices,
             early: false,
+        }
+    }
+
+    fn shown(root: &str, named: &str) -> String {
+        let named = Path::new(named);
+        match named.strip_prefix(root) {
+            Ok(inside) => inside.display().to_string(),
+            Err(_) => named
+                .file_name()
+                .map(|name| name.to_string_lossy().into_owned())
+                .unwrap_or_default(),
         }
     }
 

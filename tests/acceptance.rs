@@ -1830,7 +1830,10 @@ fn a_page_asked_once_more_prints_its_warnings_once() {
     let warned = gate.waved(|| live.get("/warned?x=3"));
     assert_eq!((warned.status, warned.body.as_str()), (200, "6"));
     let errors = live.errors.shown();
-    assert!(errors.contains(Seeded::FITS), "the page was not asked once more: {errors}");
+    assert!(
+        errors.contains(Seeded::FITS),
+        "the page was not asked once more: {errors}"
+    );
     assert_eq!(
         errors.matches("warning: unused variable: `unused`").count(),
         1,
@@ -18217,6 +18220,86 @@ fn a_new_version_of_a_local_library_gets_the_lockfile_cargo_run_writes_and_the_s
     project.checked();
 }
 
+struct Holder(Child);
+
+impl Drop for Holder {
+    fn drop(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
+}
+
+#[test]
+fn a_page_that_takes_in_a_named_pipe_or_a_socket_is_refused_at_once() {
+    let page = "pub fn run() -> usize {\n    include_str!(\"SPECIAL\").len()\n}\n";
+    let mut kinds = Vec::new();
+    if Ground::stands("a named pipe", &[Ground::PIPE]) {
+        kinds.push("pipe.txt");
+    }
+    kinds.push("socket.txt");
+    for interface in [false, true] {
+        for name in &kinds {
+            let index = page.replace("SPECIAL", name);
+            let files = [("index.rs", index.as_str())];
+            let live = match interface {
+                false => Live::folder_with(
+                    &format!("special-{name}-{interface}"),
+                    &files,
+                    &["--analysis-limit", "20", "--port", "0"],
+                ),
+                true => Live::interface(&format!("special-{name}-{interface}"), &files),
+            };
+            let target = live.site(name);
+            let _listener = match *name {
+                "pipe.txt" => {
+                    let made = Command::new("mkfifo")
+                        .arg(&target)
+                        .status()
+                        .expect("mkfifo must run");
+                    assert!(made.success());
+                    None
+                }
+                _ => {
+                    let mut holder = Command::new("python3")
+                        .args([
+                            "-I",
+                            "-c",
+                            "import socket, sys, time\ns = socket.socket(socket.AF_UNIX)\ns.bind('socket.txt')\ns.listen()\nprint('ready', flush=True)\ntime.sleep(120)\n",
+                        ])
+                        .current_dir(target.parent().expect("the served folder"))
+                        .stdout(Stdio::piped())
+                        .spawn()
+                        .expect("python3 must run");
+                    let mut ready = String::new();
+                    BufReader::new(holder.stdout.take().expect("its output"))
+                        .read_line(&mut ready)
+                        .expect("the socket is bound");
+                    assert_eq!(ready.trim(), "ready");
+                    Some(Holder(holder))
+                }
+            };
+            for round in 0..2 {
+                let began = Instant::now();
+                let reply = live.get("/");
+                let case = format!("{name}, interface {interface}, request {round}");
+                assert!(
+                    began.elapsed() < Duration::from_secs(10),
+                    "{case}: {:?}",
+                    began.elapsed()
+                );
+                assert_eq!(reply.status, 501, "{case}: {}", reply.body);
+                assert!(
+                    reply.body.contains(&format!(
+                        "takes in {name}, which is a named pipe, a socket or a device and no file"
+                    )),
+                    "{case}: {}",
+                    reply.body
+                );
+            }
+        }
+    }
+}
+
 #[test]
 fn a_cargo_that_hangs_ends_at_its_own_limit_and_the_next_request_prepares_again() {
     if !Ground::stands("the test", &[Ground::PIPE]) {
@@ -28472,6 +28555,17 @@ fn a_crate_with_an_unstable_feature_of_the_compiler_is_named_as_the_crate() {
             .join("src/lib.rs");
         let original = fs::read_to_string(&source).expect("the source of the crate");
         fs::write(&source, format!("#![feature(rustc_attrs)]\n{original}")).expect("the feature");
+        let sums = source
+            .parent()
+            .and_then(Path::parent)
+            .expect("the crate")
+            .join(".cargo-checksum.json");
+        let listed = fs::read_to_string(&sums).expect("the checksums of the crate");
+        let package = listed
+            .split("\"package\":")
+            .nth(1)
+            .expect("the checksum of the package");
+        fs::write(&sums, format!("{{\"files\":{{}},\"package\":{package}")).expect("the checksums");
         let options: &[&str] = if interface { &["--api"] } else { &[] };
         let live = project.serve(options, &Project::TOKEN);
         let reply = live.get("/?x=9");
