@@ -12694,6 +12694,11 @@ impl Workers {
                 if (worker.closing || worker.alive()) && worker.given == given {
                     return Ok(Some(worker));
                 }
+                self.holdings
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .seeds
+                    .remove(&worker.serial);
                 worker.end();
                 pool.alive -= 1;
             }
@@ -12736,6 +12741,45 @@ impl Workers {
         self.freed.notify_one();
     }
 
+    fn ready(
+        &self,
+        deadline: Instant,
+        keeper: Option<u64>,
+        given: &[String],
+    ) -> Result<Worker, Option<io::Error>> {
+        loop {
+            let mut worker = match self.take(deadline, keeper, given) {
+                Ok(Some(worker)) => worker,
+                Ok(None) => return Err(None),
+                Err(error) => return Err(Some(error)),
+            };
+            if !worker.closing {
+                return Ok(worker);
+            }
+            let left = deadline.saturating_duration_since(Instant::now());
+            let settled = worker.settle(left.min(Worker::TEARDOWN));
+            if matches!(&settled, Ok(closing) if !closing.retire) {
+                return Ok(worker);
+            }
+            self.holdings
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .seeds
+                .remove(&worker.serial);
+            let end = worker.end();
+            self.lose();
+            match settled {
+                Err(error) if error.kind() == io::ErrorKind::TimedOut => eprintln!(
+                    "rusterpret: the analysis process did not finish the teardown after its last answer within {} ms and was stopped ({end}). A new analysis process serves the next request.",
+                    Worker::TEARDOWN.as_millis()
+                ),
+                _ => eprintln!(
+                    "rusterpret: the analysis process ended after its last answer ({end}). A new analysis process serves the next request."
+                ),
+            }
+        }
+    }
+
     fn analyse(&self, job: Job) -> (Outcome, Vec<Seen>, Notices) {
         let failed = |report: String| {
             (
@@ -12758,42 +12802,17 @@ impl Workers {
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .keeper(&job.path);
-        let mut worker = loop {
-            let mut worker = match self.take(deadline, keeper, &job.environment) {
-                Ok(Some(worker)) => worker,
-                Ok(None) => return unserved(&job.path),
-                Err(error) => {
-                    return failed(format!(
-                        "rusterpret: the analysis process cannot be started: {error}"
-                    ));
-                }
-            };
-            if !worker.closing {
-                break worker;
-            }
-            let left = deadline.saturating_duration_since(Instant::now());
-            let settled = worker.settle(left.min(Worker::TEARDOWN));
-            if matches!(&settled, Ok(closing) if !closing.retire) {
-                break worker;
-            }
-            self.holdings
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner)
-                .seeds
-                .remove(&worker.serial);
-            let end = worker.end();
-            self.lose();
-            match settled {
-                Err(error) if error.kind() == io::ErrorKind::TimedOut => eprintln!(
-                    "rusterpret: the analysis process did not finish the teardown after its last answer within {} ms and was stopped ({end}). A new analysis process serves the next request.",
-                    Worker::TEARDOWN.as_millis()
-                ),
-                _ => eprintln!(
-                    "rusterpret: the analysis process ended after its last answer ({end}). A new analysis process serves the next request."
-                ),
-            }
+        let unready = |error: Option<io::Error>| match error {
+            None => unserved(&job.path),
+            Some(error) => failed(format!(
+                "rusterpret: the analysis process cannot be started: {error}"
+            )),
         };
-        let serial = worker.serial;
+        let mut worker = match self.ready(deadline, keeper, &job.environment) {
+            Ok(worker) => worker,
+            Err(error) => return unready(error),
+        };
+        let mut serial = worker.serial;
         let begun = Instant::now();
         let mut whole = false;
         let answer = loop {
@@ -12830,17 +12849,13 @@ impl Workers {
                     );
                     whole = true;
                     if verdict.early {
-                        let left = deadline.saturating_duration_since(Instant::now());
-                        match worker.settle(left) {
-                            Ok(closing) if !closing.retire => continue,
-                            _ => {
-                                let end = worker.end();
-                                self.lose();
-                                return failed(format!(
-                                    "rusterpret: the analysis process ended after its last answer ({end}). A new analysis process serves the next request."
-                                ));
-                            }
-                        }
+                        worker.closing = true;
+                        self.give(worker);
+                        worker = match self.ready(deadline, Some(serial), &job.environment) {
+                            Ok(worker) => worker,
+                            Err(error) => return unready(error),
+                        };
+                        serial = worker.serial;
                     }
                     continue;
                 }

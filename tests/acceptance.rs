@@ -1870,6 +1870,108 @@ fn a_seed_whose_mark_does_not_fit_its_functions_is_never_taken() {
 }
 
 #[test]
+fn the_seed_of_a_living_process_stays_when_others_end() {
+    let gate = Gate::open();
+    let mut files: Vec<(String, String)> = Seeded::pages(1);
+    files.push((
+        String::from("h.rs"),
+        String::from("pub fn run(x: i32) -> i32 {\n    x + 7\n}\n"),
+    ));
+    for extra in 0..5 {
+        files.push((
+            format!("n{extra}.rs"),
+            format!("pub fn run(x: i32) -> i32 {{\n    x + {extra}\n}}\n"),
+        ));
+        files.push((
+            format!("w{extra}.rs"),
+            format!("pub fn run(x: i32) -> i32 {{\n    let wrong: &str = x;\n    {extra}\n}}\n"),
+        ));
+    }
+    let laid: Vec<(&str, &str)> = files
+        .iter()
+        .map(|(name, source)| (name.as_str(), source.as_str()))
+        .collect();
+    let live = Live::gated("seeded-evicted", &laid, &gate);
+    Seeded::asked(&live, Some(&gate), 0, 1);
+    let first = live.analysers();
+    assert_eq!(first.len(), 1);
+    thread::scope(|scope| {
+        let held_request = scope.spawn(|| live.get("/h?x=1"));
+        let held = gate.next("h.rs");
+        for extra in 0..5 {
+            let fresh = gate.waved(|| live.get(&format!("/n{extra}?x=1")));
+            assert_eq!((fresh.status, fresh.body), (200, (1 + extra).to_string()));
+            let wrong = gate.waved(|| live.get(&format!("/w{extra}?x=1")));
+            assert_eq!(wrong.status, 500, "{}", wrong.body);
+            for process in live.analysers() {
+                if !first.contains(&process) {
+                    let killed = Command::new("kill")
+                        .args(["-9", &process])
+                        .status()
+                        .expect("kill runs");
+                    assert!(killed.success());
+                }
+            }
+            thread::sleep(Duration::from_millis(200));
+        }
+        held.release();
+        let reply = held_request.join().expect("the held request");
+        assert_eq!((reply.status, reply.body.as_str()), (200, "8"));
+    });
+    Seeded::asked(&live, Some(&gate), 0, 2);
+    let errors = live.errors.shown();
+    assert!(!errors.contains(Seeded::FITS), "{errors}");
+}
+
+#[test]
+fn a_page_asked_once_more_for_everything_survives_a_teardown_that_fails() {
+    for word in ["abort", "hold"] {
+        let gate = Gate::open();
+        let pages = Seeded::pages(2);
+        let files: Vec<(&str, &str)> = pages
+            .iter()
+            .map(|(name, source)| (name.as_str(), source.as_str()))
+            .collect();
+        let live = Live::watched(
+            &format!("seeded-asked-{word}"),
+            &files,
+            &gate,
+            &["--analysis-limit", "10", "--port", "0"],
+            &["RUSTERPRET_GATE_SEEDS", "RUSTERPRET_GATE_ANSWERS"],
+        );
+        gate.next("seed worker").answer("turn");
+        Seeded::asked(&live, Some(&gate), 0, 1);
+        let began = Instant::now();
+        let mut kept = Vec::new();
+        let reply = thread::scope(|scope| {
+            let asked = scope.spawn(|| live.get("/p01?x=4"));
+            let mut failed = false;
+            while !asked.is_finished() {
+                let Some(held) = gate.within(Duration::from_millis(20)) else {
+                    continue;
+                };
+                if held.page != "answered p01.rs" || failed {
+                    held.release();
+                    continue;
+                }
+                failed = true;
+                match word {
+                    "abort" => held.answer("abort"),
+                    _ => kept.push(held),
+                }
+            }
+            asked.join().expect("the request")
+        });
+        let took = began.elapsed();
+        drop(kept);
+        Live::matches(&reply, Live::native(|| system::run(4)), word);
+        assert!(took < Duration::from_secs(6), "{word}: {took:?}");
+        let errors = live.errors.shown();
+        assert!(errors.contains(Seeded::FITS), "{word}: {errors}");
+    }
+}
+
+#[test]
 fn a_stock_that_starts_again_without_the_seed_answers_as_native_rust() {
     let pages = Seeded::pages(5);
     let files: Vec<(&str, &str)> = pages
