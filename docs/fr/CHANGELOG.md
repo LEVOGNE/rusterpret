@@ -11,6 +11,72 @@ Les mesures ont leur place dans [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.28 (DATE)
+
+La 0.1.28 est la stabilisation après la version de la vitesse et de la mémoire. Elle corrige un ancien défaut qui faisait répondre une page avec l'ancien code d'un crate, ferme ce que la revue de la 0.1.26 a trouvé, et donne aux tests des interrupteurs par genre à la place d'une liste de noms que le passage sur le Mac tenait à la main. Une page qui répondait avec la 0.1.27 répond de même.
+
+### Exactitude : un crate compilé de nouveau n'était pas le crate avec lequel la page répondait, dans les versions telles que publiées
+
+De la 0.1.15, la première version avec des crates, à la 0.1.27. Un processus d'analyse garde les fonctions traduites des crates entre les préparations d'une page, sous le nom de symbole de chaque fonction. Ce nom porte le nom du crate et ce que cargo fait de son paquet, de sa source, de ses features et de son profil, et rien de son contenu. Quand cargo compilait de nouveau un crate sous le même paquet, les mêmes features et le même profil, la page continuait de répondre avec les fonctions traduites avant, jusqu'à ce que le serveur redémarre, et rien ne le disait : une fonction au corps changé, une fonction générique instanciée dans la page, une fonction `#[inline]`, une valeur lue avec `env!`, et un crate derrière un autre crate qui dépend de lui.
+
+Montré avec la 0.1.15, la 0.1.16, la 0.1.17 et la 0.1.27 construites depuis leurs commits, chaque réponse comparée avec `cargo run` du même projet, avec et sans l'interface pareillement (`research/2026-12-21-0.1.28/recompiled/`) :
+
+- **Ancien code :** un crate d'une source de répertoire changé sur place et compilé de nouveau par cargo. cargo ne compile de nouveau un tel crate que lorsque quelque chose qu'il suit a changé, comme une variable que le crate lit avec `env!` (la `description` de son manifeste) ; un changement du seul texte source n'est remarqué par cargo ni nativement ni ici.
+- **Nouveau code, non concerné :** une autre version d'un crate par `Cargo.toml` et `Cargo.lock` ; une feature d'un crate activée ; `overflow-checks` et `debug-assertions` du profil désactivés. Pour `opt-level` la page n'a montré de différence dans aucun sens.
+- **Pas atteignable :** une dépendance git, `[patch]` et `paths` sont refusés avec 501 avant que rien ne soit préparé.
+- **Une bibliothèque locale** était juste depuis la 0.1.17, où elle est arrivée : ses fonctions ne sont pas gardées entre les préparations.
+
+Désormais un processus d'analyse retient pour chaque crate le hachage que le compilateur donne à son contenu, et quand un crate qu'il connaît a un autre hachage, il abandonne ce qu'il gardait pour cette page et traduit de nouveau, comme il le faisait déjà à la limite de sa taille. La graine porte les hachages des crates de la bibliothèque standard de la même façon.
+
+### Ce que la revue de la 0.1.26 a trouvé, fermé
+
+- **Un tube nommé, un socket ou un périphérique qu'une page inclut est refusé aussitôt avec 501,** avec le nom du fichier, là où la préparation attendait jusqu'à sa limite et retenait avec elle toute autre page. Cela vaut pour `include_str!` et `include_bytes!`, pour un fichier de module et pour un fichier de module qui est un lien vers un tel fichier, dans une page, dans une bibliothèque locale et dans un membre du workspace, avec et sans l'interface, et pour un crate derrière l'interface. Le type est lu sur le descripteur ouvert, si bien qu'un fichier échangé contre un tube après la vérification de son chemin est refusé aussi ; un fichier est ouvert sans attendre (`O_NONBLOCK`), ce qui ne change rien pour un fichier ordinaire, parce qu'une lecture d'un tel fichier n'attend jamais un écrivain. Quand un fichier ne s'ouvre pas, son type vient de ses métadonnées. Un tube qui se trouve seulement à côté des sources ne change rien, un dossier à la place d'un fichier garde le diagnostic du compilateur, et un fichier ordinaire qui ne peut pas être lu garde aussi son diagnostic.
+- **Un crate avec `#![feature(…)]`** est nommé comme le crate qui demande une fonctionnalité instable du compilateur, là où le message parlait d'un manifeste et d'une fonctionnalité instable de cargo.
+- **Les avertissements d'une page à qui l'on redemande tout une fois** sont imprimés une fois.
+
+### Les tests : des interrupteurs par genre
+
+Le passage sur le Mac avait laissé de côté 90 tests par une liste de noms, certains pour la plateforme et beaucoup par le choix de celui qui l'a lancé. Les tests qui ont besoin de plus que des pages ordinaires, HTTP et MCP portent maintenant leurs genres, 17 genres sur 73 tests, et `RUSTERPRET_TEST_SKIP` désactive des genres. Seuls les tests la lisent, jamais le programme. Un test qui est désactivé, ou dont le terrain manque, écrit une ligne avec son genre ; `testctl.py` les rapporte comme sautés, par genre et au total, ne reprend aucun résultat antérieur dans un passage avec d'autres interrupteurs, et ne démarre rien quand la variable nomme un genre qui n'existe pas.
+
+`measure.py` dépose une marque de sa mesure dans le dossier que nomme `RUSTERPRET_MEASURE_MARKS` et attend tant que la marque d'une autre mesure nomme un processus qui tourne encore ; demandé par un autre projet qui mesure sur la même machine.
+
+### Le prix, et ce qui reste ouvert
+
+- **Une page après qu'un crate a été compilé de nouveau est traduite à neuf,** avec la graine, une fois : MEASURE-RESET.
+- **Sans l'interface cargo compile lui-même un crate,** et un crate qui inclut un tube nommé y attend, comme nativement, jusqu'à `--cargo-limit`, et reçoit un 503 pour réponse.
+- **Quatre clients sur quatre pages tiennent plus de mémoire dans leurs processus d'analyse qu'avec la 0.1.26, et pas seulement plus tôt :** sur 100,000 préparations chacun, à tour de rôle, 348.2 à 359.2 MiB de mémoire anonyme en médiane des 50,000 dernières là où la 0.1.26 tient 287.9 à 301.4 MiB, 19 à 21 pour cent de plus. Dans deux ou trois des quatre processus d'analyse de la 0.1.27, l'allocateur de glibc garde une quatrième arène de threads, qu'aucun processus de la 0.1.26 n'a. La 0.1.27 disait que la cause n'avait pas été trouvée et nommait les 15 pour cent après 20,000 préparations ; le plateau est plus haut. MEASURE-ARENA
+- Un lien qui ne mène nulle part reçoit derrière l'interface le diagnostic du compilateur (500), et aucun test ne le demande.
+
+### Pas encore pris en charge dans la 0.1.28
+
+- Ce que liste la 0.1.27.
+
+### Tests
+
+- La suite compte 411 tests là où la 0.1.27 en comptait 402 : 404 tournent dans `quick`, et sept y sont ignorés comme avant. Nouveaux : un crate compilé de nouveau, comparé avec `cargo run` sans l'interface, avec elle et avec un membre du workspace, qui répond avec l'ancien code avec la 0.1.27 ; une page, un module, un lien vers un module, une bibliothèque locale et un membre qui incluent un tube nommé, un socket, `/dev/full`, `/dev/zero` ou un tube sans droit de lecture, avec et sans l'interface, chacun en moins de 5 secondes ; un fichier échangé contre un tube après la vérification de son chemin ; un crate derrière l'interface qui inclut un tube, et un autre qui l'a seulement à côté de lui ; le nom d'un crate avec `#![feature]` ; les avertissements d'une page à qui l'on redemande une fois ; et le gardien des interrupteurs par genre.
+- Mutations : sans la remise à zéro du stock, le test d'un crate compilé de nouveau passe au rouge ; sans la vérification du type sur le descripteur, le test de l'échange passe au rouge ; sans la vérification des genres dans `testctl.py`, le test gardien passe au rouge. Les mutations du relecteur sur l'ouverture bloquante, sur `told` et sur `#![feature]` sont rouges aussi ; une du relecteur, un lien compté comme fichier spécial, reste verte, parce qu'aucun test ne demande un lien qui ne mène nulle part derrière l'interface.
+
+### Mesuré
+
+MEASURED
+
+### Ce que la revue a trouvé dans les candidats de la 0.1.28
+
+Un agent de l'équipe qui n'a pas écrit le code a vérifié `8cb73fa` et sa différence `d3e909d` (branche `review-0.1.28`, `research/2026-12-21-0.1.28-review/` sur celle-ci) :
+
+- **F4, un fichier de module qui est un tube nommé ou un périphérique attendait sans l'interface** jusqu'à la limite, 503 après 8 et 11.7 secondes, avec `#[path = "pipe"] mod inner;`, `mod link;` avec un lien vers un tube, et un lien vers `/dev/full`, que le compilateur lisait sans fin. Le chargeur donnait au compilateur une erreur pour un tel fichier, et l'analyseur syntaxique du compilateur lisait alors le fichier lui-même avec `std::fs::read` pour formuler son diagnostic. Ainsi depuis la 0.1.27, et pas nouveau ; derrière l'interface le chargeur donnait déjà un texte avec `compile_error!`. Fermé dans `d3e909d` : le chargeur donne ce texte aussi sans l'interface.
+- **Un fichier qui ne s'ouvrait pas était jugé sur son numéro d'erreur.** Sous Linux un socket échoue avec `ENXIO`, ce qui était connu ; sous macOS avec `EOPNOTSUPP` (102), et un socket à la place d'un module y répondait 500, trouvé par le passage sur le Mac. Un périphérique ou un tube sans droit de lecture répondait 500 sous Linux. Fermé dans `d3e909d` : le type vient des métadonnées du même chemin.
+- Lu dans le code et laissé : la course entre une ouverture échouée et la lecture des métadonnées, pendant laquelle un autre fichier pourrait prendre la place, ne peut changer que la formulation du refus.
+
+### Vérification de la 0.1.28
+
+VERIFICATION
+
+### Erreurs de la 0.1.28 et leurs enseignements
+
+- **Une supposition sur la mémoire écrite comme un constat.** Après un passage de 20,000 préparations, le travail sur la 0.1.28 disait que la 0.1.27 atteint le même plateau plus tôt. 100,000 préparations à tour de rôle montrent un plateau plus haut, avec une quatrième arène de l'allocateur. La règle : une affirmation sur l'endroit où la mémoire s'arrête demande un passage assez long pour que les deux versions se stabilisent, à tour de rôle.
+- **Le numéro d'erreur d'une plateforme comme test d'un genre de fichier.** `ENXIO` est ce que Linux donne pour un socket ; Darwin donne un autre numéro. La règle : le genre d'un fichier se lit dans le fichier, pas dans la façon dont une opération sur lui a échoué.
+
 ## 0.1.27 (2026-12-21)
 
 La 0.1.27 est la version de la vitesse et de la mémoire sur la feuille de route. Chaque changement qu'elle contient a été mesuré à tour de rôle contre la version d'avant lui avant d'être retenu, et deux pistes que la mesure ne portait pas ont été laissées de côté. Trois changements y sont : un processus d'analyse répond avant que le compilateur démonte sa session, le serveur garde les fonctions de bibliothèque de la graine une fois par processus d'analyse au lieu d'une fois par page, et l'attente du démontage de la dernière analyse est bornée. Avec eux vient la correction d'une ancienne faiblesse : une configuration de cargo pouvait transmettre des réglages de Rusterpret aux processus qu'il démarre. Une page répond comme avec la 0.1.26, et la sortie du serveur garde son texte et son ordre.

@@ -10,6 +10,72 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
+## 0.1.28 (DATE)
+
+0.1.28, hızın ve belleğin sürümünden sonraki istikrar sürümüdür. Bir sayfanın bir crate'in eski koduyla yanıt vermesine yol açan eski bir hatayı düzeltir, 0.1.26'nın incelemesinin bulduklarını kapatır ve testlere, Mac'teki çalıştırmanın elle tuttuğu bir ad listesinin yerine türe göre anahtarlar verir. 0.1.27 ile yanıt veren bir sayfa aynı şekilde yanıt verir.
+
+### Doğruluk: yeniden derlenen bir crate, sayfanın yanıt verdiği crate değildi, yayımlandığı haliyle sürümlerde
+
+Crate'li ilk sürüm olan 0.1.15'ten 0.1.27'ye kadar. Bir analiz süreci, crate'lerin çevrilmiş işlevlerini bir sayfanın hazırlıkları arasında, her işlevin sembol adı altında tutar. Bu ad, crate'in adını ve cargo'nun onun paketinden, kaynağından, feature'larından ve profilinden çıkardığını taşır, içeriğinden ise hiçbir şey taşımaz. cargo bir crate'i aynı paket, aynı feature'lar ve aynı profil altında yeniden derlediğinde, sayfa sunucu yeniden başlayana kadar önceden çevrilmiş işlevlerle yanıt vermeyi sürdürüyordu ve hiçbir şey bunu söylemiyordu: gövdesi değişmiş bir işlev, sayfada örneklenen generic bir işlev, bir `#[inline]` işlevi, `env!` ile okunan bir değer ve kendisine bağımlı başka bir crate'in arkasındaki bir crate.
+
+Commit'lerinden derlenen 0.1.15, 0.1.16, 0.1.17 ve 0.1.27 ile gösterildi; her yanıt aynı projenin `cargo run` çıktısıyla, arayüzle de arayüz olmadan da aynı biçimde karşılaştırıldı (`research/2026-12-21-0.1.28/recompiled/`):
+
+- **Eski kod:** bir dizin kaynağından, yerinde değiştirilmiş ve cargo tarafından yeniden derlenmiş bir crate. cargo böyle bir crate'i yalnızca izlediği bir şey değiştiğinde yeniden derler, örneğin crate'in `env!` ile okuduğu bir değişken (manifestinin `description` değeri); yalnızca kaynak metnin değişmesini cargo ne yerelde ne burada fark eder.
+- **Yeni kod, etkilenmeyen:** `Cargo.toml` ve `Cargo.lock` üzerinden bir crate'in başka bir sürümü; bir crate'in açılmış bir feature'ı; profilin kapatılmış `overflow-checks` ve `debug-assertions` ayarları. `opt-level` için sayfa hiçbir yönde fark göstermedi.
+- **Ulaşılamayan:** bir git bağımlılığı, `[patch]` ve `paths`, herhangi bir şey hazırlanmadan önce 501 ile reddedilir.
+- **Yerel bir kütüphane,** geldiği 0.1.17'den beri doğruydu: işlevleri hazırlıklar arasında tutulmaz.
+
+Artık bir analiz süreci her crate için derleyicinin içeriğine verdiği hash'i hatırlar ve tanıdığı bir crate'in başka bir hash'i olduğunda o sayfa için tuttuklarını bırakır ve yeniden çevirir, boyutunun sınırında zaten yaptığı gibi. Tohum, standart kütüphanenin crate'lerinin hash'lerini aynı şekilde taşır.
+
+### 0.1.26'nın incelemesinin buldukları, kapatıldı
+
+- **Bir sayfanın içine aldığı adlandırılmış bir boru, bir soket ya da bir aygıt hemen 501 ile reddedilir,** dosyanın adıyla; oysa hazırlık sınırına kadar bekliyor ve diğer her sayfayı da kendisiyle birlikte tutuyordu. Bu, `include_str!` ve `include_bytes!` için, bir modül dosyası ve böyle bir dosyaya bağlantı olan bir modül dosyası için, bir sayfada, yerel bir kütüphanede ve bir workspace üyesinde, arayüzle de arayüz olmadan da, ve arayüzün arkasındaki bir crate için geçerlidir. Tür açılmış tanıtıcıda okunur, bu yüzden yolu denetlendikten sonra bir boruyla değiştirilen bir dosya da reddedilir; bir dosya beklemeden açılır (`O_NONBLOCK`), bu da sıradan bir dosya için hiçbir şeyi değiştirmez, çünkü sıradan bir dosyadan okuma hiçbir zaman bir yazarı beklemez. Bir dosya açılmadığında türü üst verilerinden gelir. Yalnızca kaynakların yanında duran bir boru hiçbir şeyi değiştirmez, bir dosyanın yerindeki bir klasör derleyicinin tanılamasını korur ve okunamayan sıradan bir dosya da tanılamasını korur.
+- **`#![feature(…)]` içeren bir crate,** derleyicinin kararsız bir özelliğini isteyen crate olarak adlandırılır; oysa mesaj bir manifestten ve cargo'nun kararsız bir özelliğinden söz ediyordu.
+- **Bir kez daha her şeyi istenen bir sayfanın uyarıları** bir kez yazdırılır.
+
+### Testler: türe göre anahtarlar
+
+Mac'teki çalıştırma 90 testi bir ad listesiyle dışarıda bırakmıştı; bazılarını platform yüzünden, birçoğunu ise onu başlatanın seçimiyle. Sıradan sayfalardan, HTTP'den ve MCP'den fazlasına ihtiyaç duyan testler artık türlerini taşır, 73 test üzerinde 17 tür, ve `RUSTERPRET_TEST_SKIP` türleri kapatır. Onu yalnızca testler okur, program asla okumaz. Kapatılmış ya da zemini bulunmayan bir test, türüyle birlikte bir satır yazar; `testctl.py` bunları türe göre ve toplamda atlanmış olarak bildirir, başka anahtarlarla yapılan bir çalıştırmaya önceki hiçbir sonucu aktarmaz ve değişken var olmayan bir türü adlandırdığında hiçbir şey başlatmaz.
+
+`measure.py`, ölçümünün bir işaretini `RUSTERPRET_MEASURE_MARKS` değişkeninin adlandırdığı klasöre koyar ve başka bir ölçümün işareti hâlâ çalışan bir süreci adlandırdığı sürece bekler; aynı makinede ölçüm yapan başka bir proje bunu istedi.
+
+### Bedeli ve açık kalanlar
+
+- **Bir crate yeniden derlendikten sonra bir sayfa yeniden çevrilir,** tohumla, bir kez: MEASURE-RESET.
+- **Arayüz olmadan bir crate'i cargo kendisi derler,** ve adlandırılmış bir boruyu içine alan bir crate orada, yerelde olduğu gibi, `--cargo-limit` sınırına kadar bekler ve 503 ile yanıtlanır.
+- **Dört sayfada dört istemci, analiz süreçlerinde 0.1.26'dakinden daha fazla bellek tutar, yalnızca daha erken de değil:** her biri sırayla 100,000 hazırlık boyunca, son 50,000 hazırlığın medyanında 348.2 ila 359.2 MiB anonim bellek; 0.1.26 ise 287.9 ila 301.4 MiB tutar, yüzde 19 ila 21 daha fazla. 0.1.27'nin dört analiz sürecinden ikisinde ya da üçünde glibc'nin bellek ayırıcısı, 0.1.26'nın hiçbir sürecinde olmayan dördüncü bir iş parçacığı arenası tutar. 0.1.27 nedenin bulunamadığını söylemiş ve 20,000 hazırlıktan sonraki yüzde 15'i adlandırmıştı; plato daha yüksektir. MEASURE-ARENA
+- Hiçbir yere götürmeyen bir bağlantı, arayüzün arkasında derleyicinin tanılamasıyla (500) yanıtlanır ve hiçbir test bunu sormaz.
+
+### 0.1.28'de henüz desteklenmeyenler
+
+- 0.1.27'nin listeledikleri.
+
+### Testler
+
+- Test takımında 411 test var; 0.1.27'de 402 vardı: 404 tanesi `quick` içinde çalışır ve yedisi orada eskisi gibi yok sayılır. Yeni olanlar: yeniden derlenen bir crate, `cargo run` ile karşılaştırılarak arayüz olmadan, arayüzle ve bir workspace üyesiyle, ki bu 0.1.27 ile eski kodla yanıt verir; adlandırılmış bir boruyu, bir soketi, `/dev/full`, `/dev/zero` ya da okuma hakkı olmayan bir boruyu içine alan bir sayfa, bir modül, bir modüle bağlantı, yerel bir kütüphane ve bir üye, arayüzle de arayüz olmadan da, her biri 5 saniye içinde; yolu denetlendikten sonra bir boruyla değiştirilen bir dosya; arayüzün arkasında bir boruyu içine alan bir crate ve onu yalnızca yanında bulunduran bir crate; `#![feature]` içeren bir crate'in adı; bir kez daha istenen bir sayfanın uyarıları; ve türe göre anahtarların bekçisi.
+- Mutasyonlar: stokun sıfırlanması çıkarıldığında yeniden derlenen bir crate'in testi kırmızıya döner; türün tanıtıcıda denetlenmesi çıkarıldığında değiştirme testi kırmızıya döner; `testctl.py` içinde türlerin denetimi çıkarıldığında bekçi testi kırmızıya döner. İnceleyenin engelleyici açma, `told` ve `#![feature]` üzerindeki mutasyonları da kırmızıdır; inceleyenin bir mutasyonu, özel dosya olarak sayılan bir bağlantı, yeşil kalır, çünkü hiçbir test arayüzün arkasında hiçbir yere götürmeyen bir bağlantıyı sormaz.
+
+### Ölçülenler
+
+MEASURED
+
+### 0.1.28'in adaylarında incelemenin buldukları
+
+Ekipten kodu yazmamış bir ajan `8cb73fa` durumunu ve onun `d3e909d` farkını denetledi (`review-0.1.28` dalı, orada `research/2026-12-21-0.1.28-review/`):
+
+- **F4, adlandırılmış bir boru ya da bir aygıt olan bir modül dosyası arayüz olmadan** sınıra kadar bekliyordu, 8 ve 11.7 saniye sonra 503; `#[path = "pipe"] mod inner;`, bir boruya bağlantıyla `mod link;` ve derleyicinin sonsuza kadar okuduğu `/dev/full` dosyasına bir bağlantıyla. Yükleyici derleyiciye böyle bir dosya için bir hata veriyordu ve derleyicinin ayrıştırıcısı da tanılamasını yazmak için dosyayı `std::fs::read` ile kendisi okuyordu. 0.1.27'den beri böyleydi, yeni değildi; arayüzün arkasında yükleyici zaten `compile_error!` içeren bir metin veriyordu. `d3e909d` içinde kapatıldı: yükleyici bu metni arayüz olmadan da verir.
+- **Açılamayan bir dosya hata numarasına göre değerlendiriliyordu.** Linux'ta bir soket `ENXIO` ile başarısız olur, bu biliniyordu; macOS'ta `EOPNOTSUPP` (102) ile, ve bir modülün yerindeki bir soket orada 500 ile yanıt veriyordu; bunu Mac'teki çalıştırma buldu. Okuma hakkı olmayan bir aygıt ya da boru Linux'ta 500 ile yanıt veriyordu. `d3e909d` içinde kapatıldı: tür aynı yolun üst verilerinden gelir.
+- Kodda okundu ve bırakıldı: başarısız bir açma ile üst verilerin okunması arasındaki, başka bir dosyanın yerini alabileceği yarış, yalnızca reddin ifadesini değiştirebilir.
+
+### 0.1.28'in doğrulanması
+
+VERIFICATION
+
+### 0.1.28'deki hatalar ve öğrettikleri
+
+- **Bellek hakkında bir tahmin, bir bulgu olarak yazıldı.** 20,000 hazırlıklık bir çalıştırmadan sonra 0.1.28 üzerindeki çalışma, 0.1.27'nin aynı platoya daha erken ulaştığını söyledi. Sırayla 100,000 hazırlık, bellek ayırıcının dördüncü bir arenasıyla daha yüksek bir plato gösterir. Kural: belleğin nerede durduğuna dair bir ifade, iki sürümün de sırayla durağanlaşacağı kadar uzun bir çalıştırma gerektirir.
+- **Bir platformun hata numarası, bir dosya türünün testi olarak.** `ENXIO`, Linux'un bir soket için verdiğidir; Darwin başka bir numara verir. Kural: bir dosyanın türü, ona uygulanan bir işlemin nasıl başarısız olduğundan değil, dosyanın kendisinden okunur.
+
 ## 0.1.27 (2026-12-21)
 
 0.1.27, yol haritasında hızın ve belleğin sürümüdür. İçindeki her değişiklik, alınmadan önce kendinden önceki sürüme karşı sırayla ölçüldü ve ölçümün taşımadığı iki kol dışarıda bırakıldı. Üç değişiklik içeride: bir analiz süreci, derleyici oturumunu sökmeden önce yanıt verir, sunucu tohumun kütüphane işlevlerini sayfa başına bir kez değil, analiz süreci başına bir kez tutar ve son analizin sökümü için bekleme sınırlıdır. Bunlarla birlikte eski bir zayıflığın düzeltilmesi gelir: cargo'nun bir yapılandırması, Rusterpret'ın ayarlarını başlattığı süreçlere aktarabiliyordu. Bir sayfa 0.1.26'daki gibi yanıt verir ve sunucunun çıktısı metnini ve sırasını korur.

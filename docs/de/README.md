@@ -1087,6 +1087,7 @@ Sechs Antwort-Header machen das sichtbar:
 | Eine nicht abgefangene Panic (Überlauf, Index, `unwrap`, `panic!`) oder ein erreichtes Limit | 500 | Funktion, Position und die Meldung, die natives Rust ausgeben würde |
 | Das Programm hat etwas erreicht, das Rusterpret noch nicht ausführen kann | 501 | was erreicht wurde |
 | Datei nicht lesbar | 500 | der Grund |
+| Eine Seite, ein Modul oder eine Bibliothek bindet eine benannte Pipe, einen Socket oder ein Gerät ein (seit 0.1.28) | 501 | die Datei. Der Compiler würde an ihr warten oder sie ohne Ende lesen |
 | Gültiges Rust außerhalb des unterstützten Teils | 501 | Position und Konstrukt |
 | Der Analyseprozess ist ausgefallen (Compiler-Panic, Abbruch, von außen beendet) | 503 | was passiert ist. Die nächste Anfrage startet einen neuen Analyseprozess |
 | Eine Datei von cargo, die cargo selbst nicht lesen kann: ein Ordner an der Stelle einer Konfiguration oder von `Cargo.lock`, ein Syntaxfehler, eine Datei ohne Leserecht | 500 | der Pfad und cargos Grund, so wie `cargo run` scheitert |
@@ -1115,6 +1116,12 @@ nächste Anfrage, die diesen Prozess nimmt, wartet zuerst auf den Abbau, höchst
 ein Prozess, der bis dahin nicht fertig ist, wird beendet, die Ausgabe des Servers nennt den
 Abbau, und die Anfrage geht an einen neuen Analyseprozess. Mit `--analysis-limit` von 1 Sekunde
 kann dieses Warten die Anfrage in das 503 der Grenze bringen.
+
+Seit 0.1.28 wird ein Crate, das cargo neu kompiliert, neu übersetzt: Ein Analyseprozess merkt sich
+den Hash, den der Compiler jedem Crate gibt, und verwirft, was er für eine Seite behalten hat, wenn
+ein Crate einen anderen hat. Von 0.1.15 bis 0.1.27 antwortete eine solche Seite mit dem alten Code
+des Crates, bis der Server neu startete. Ohne die Schnittstelle wartet ein Crate, das eine benannte
+Pipe einbindet, in cargo, wie nativ, bis `--cargo-limit` und bekommt seine 503.
 
 ### Laufzeitfehler und Limits
 

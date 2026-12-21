@@ -1055,6 +1055,7 @@ Altı yanıt başlığı bunu görünür kılar:
 | Hiçbir şeyin yakalamadığı bir panic (taşma, indeks, `unwrap`, `panic!`) ya da ulaşılan bir sınır | 500 | fonksiyon, konum ve native Rust'ın yazdıracağı mesaj |
 | Program, Rusterpret'ın henüz çalıştıramadığı bir şeye ulaştı | 501 | neye ulaşıldığı |
 | Dosya okunamıyor | 500 | nedeni |
+| Bir sayfa, bir modül ya da bir kütüphane adlandırılmış bir boruyu, bir soketi ya da bir aygıtı içine alıyor (0.1.28'den beri) | 501 | dosya. Derleyici onda bekler ya da onu sonsuza kadar okurdu |
 | Desteklenen bölümün dışında kalan geçerli Rust | 501 | konum ve yapı |
 | Analiz süreci başarısız oldu (derleyici panic'i, abort, sürecin öldürülmesi) | 503 | ne olduğu. Sonraki istek yeni bir analiz süreci başlatır |
 | cargo'nun kendisinin okuyamadığı bir cargo dosyası: bir yapılandırmanın ya da `Cargo.lock`'un yerinde bir klasör, bir sözdizimi hatası, okuma hakkı olmayan bir dosya | 500 | yol ve cargo'nun gerekçesi, `cargo run` nasıl başarısız oluyorsa öyle |
@@ -1081,6 +1082,13 @@ sınır belirler. 30 saniyenin dayandığı ölçümler [`BENCHMARKS.md`](BENCHM
 sonraki istek önce bu kapanışı bekler, en fazla bir saniye; o zamana kadar bitmeyen süreç
 durdurulur, sunucunun çıktısı kapanışı adlandırır ve istek yeni bir analiz sürecine gider.
 `--analysis-limit` 1 saniye olduğunda bu bekleme isteği sınırın 503 yanıtına götürebilir.
+
+0.1.28'den beri cargo'nun yeniden derlediği bir crate yeniden çevrilir: bir analiz süreci
+derleyicinin her crate'e verdiği hash'i not eder ve bir crate'in başka bir hash'i olduğunda bir
+sayfa için tuttuklarını bırakır. 0.1.15'ten 0.1.27'ye kadar böyle bir sayfa, sunucu yeniden
+başlayana kadar crate'in eski koduyla yanıt veriyordu. Arayüz olmadan, adlandırılmış bir boruyu
+içine alan bir crate cargo içinde, yerelde olduğu gibi, `--cargo-limit` sınırına kadar bekler ve 503
+yanıtını alır.
 
 ### Çalışma zamanı hataları ve sınırlar
 

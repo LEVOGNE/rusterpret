@@ -1082,6 +1082,7 @@ Six en-têtes de réponse rendent cela visible :
 | Une panique que rien n'intercepte (dépassement de capacité, indice, `unwrap`, `panic!`), ou une limite atteinte | 500 | fonction, position et le message que le Rust natif afficherait |
 | Le programme a atteint quelque chose que Rusterpret ne sait pas encore exécuter | 501 | ce qui a été atteint |
 | Fichier illisible | 500 | la raison |
+| Une page, un module ou une bibliothèque inclut un tube nommé, un socket ou un périphérique (depuis 0.1.28) | 501 | le fichier. Le compilateur y attendrait ou le lirait sans fin |
 | Rust valide hors de la partie prise en charge | 501 | position et construction |
 | Le processus d'analyse a échoué (panique du compilateur, arrêt brutal, processus tué) | 503 | ce qui s'est passé. La requête suivante lance un nouveau processus d'analyse |
 | Un fichier de cargo que cargo lui-même ne peut pas lire : un dossier à la place d'une configuration ou de `Cargo.lock`, une erreur de syntaxe, un fichier sans droit de lecture | 500 | le chemin et la raison de cargo, comme `cargo run` échoue |
@@ -1110,6 +1111,12 @@ requête suivante qui prend ce processus attend d'abord ce démontage, au plus u
 processus qui n'a pas fini d'ici là est arrêté, la sortie du serveur nomme le démontage, et la
 requête passe à un nouveau processus d'analyse. Avec un `--analysis-limit` de 1 seconde, cette
 attente peut mener la requête au 503 de la limite.
+
+Depuis 0.1.28, un crate que cargo compile de nouveau est traduit de nouveau : un processus d'analyse
+note le hachage que le compilateur donne à chaque crate et abandonne ce qu'il gardait pour une page
+quand un crate en a un autre. De 0.1.15 à 0.1.27, une telle page répondait avec l'ancien code du
+crate jusqu'à ce que le serveur redémarre. Sans l'interface, un crate qui inclut un tube nommé
+attend dans cargo, comme nativement, jusqu'à `--cargo-limit`, et reçoit son 503.
 
 ### Erreurs d'exécution et limites
 
