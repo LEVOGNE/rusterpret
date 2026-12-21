@@ -64,3 +64,13 @@ Delta 7ed0198 (F6: Snapshot::present walks bound from the served folder)
   <toolchain> component, so every relative read is walked twice (one more announcement to the gate, one more walk).
   Observation: #[path = "<toolchain>/.../core/src/lib.rs"] mod inner; takes the analysis to its limit (503 after 30 s):
   the compiler parses all of core as a module. The limit holds; any heavy page can do the same.
+
+Delta 5640826 (F7: present only for a path with a component <toolchain>)
+  Whole suite: 411 passed, 0 failed, 7 ignored (691 s). The swap test passes 3 of 3 alone.
+  F6 cases again (delta2/links.txt): link, chain of links and `..` behind the link answer the same in all four
+  states at the target; a link inside to inside reads the page's own file.
+  Mutation "present always" (named || true): the swap test red 3 of 3.
+  Timing (rel29.py, 80 relative modules behind --api, 40 saves per run, two runs, load about 3): preparation after a
+  save median 22/22 ms (01534a7), 21/21 ms (5640826), 24/24 ms (present always). The extra walk costs about 2-3 ms
+  here and is gone.
+  Verdict for 5640826: release.
