@@ -13462,13 +13462,7 @@ impl Workshop {
         let place = self
             .crates
             .place(self.crates.root.as_deref().unwrap_or(Path::new("")));
-        let text = self.crates.veiled(&place, text);
-        let mut places: Vec<(Vec<u8>, &str)> = Crates::spelled(Path::new(Library::TOOLCHAIN))
-            .into_iter()
-            .map(|spelling| (spelling, "<toolchain>"))
-            .collect();
-        places.sort_by_key(|(spelling, _)| std::cmp::Reverse(spelling.len()));
-        Crates::swapped(&text, &places)
+        self.crates.veiled(&place, text)
     }
 
     fn analysed(&self, job: Job) -> (Outcome, Vec<Seen>, Notices) {

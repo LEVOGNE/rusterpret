@@ -31906,11 +31906,6 @@ fn behind_the_interface_a_right_guess_of_a_path_comes_back_as_a_wrong_one_does()
             "compile_error!(\"G[{guess}/]\");\n\npub fn run() -> u8 {{\n    1\n}}\n"
         ))
     };
-    let (held, missed) = (stated(&right[1].1), stated("/a/wrong/guess"));
-    assert!(
-        held.contains("G[<toolchain>/]") && missed.contains("G[/a/wrong/guess/]"),
-        "open: the text of a diagnostic is replaced, so a guessed path in it is confirmed: {held} {missed}"
-    );
     for (index, (case, place)) in right.iter().enumerate() {
         let letter = char::from(b'u' + index as u8);
         let wrong: String = place
@@ -31939,4 +31934,15 @@ fn behind_the_interface_a_right_guess_of_a_path_comes_back_as_a_wrong_one_does()
             );
         }
     }
+    let shaped: String = right[1]
+        .1
+        .chars()
+        .map(|sign| if sign == '/' { '/' } else { 'g' })
+        .collect();
+    let (held, missed) = (stated(&right[1].1), stated(&shaped));
+    assert_eq!(
+        held.replace(right[1].1.as_str(), "<guess>"),
+        missed.replace(shaped.as_str(), "<guess>"),
+        "the text of a diagnostic is not replaced, so a guessed path of the toolchain in it is answered as a wrong one: {held} {missed}"
+    );
 }
