@@ -1812,6 +1812,64 @@ fn a_process_that_sends_against_a_seed_the_server_does_not_hold_for_it_is_asked_
 }
 
 #[test]
+fn a_process_that_changes_its_seed_sends_everything_and_is_never_asked_again() {
+    let gate = Gate::open();
+    let pages = Seeded::pages(4);
+    let files: Vec<(&str, &str)> = pages
+        .iter()
+        .map(|(name, source)| (name.as_str(), source.as_str()))
+        .collect();
+    let live = Live::watched(
+        "seeded-switched",
+        &files,
+        &gate,
+        &["--port", "0"],
+        &["RUSTERPRET_GATE_SEEDS"],
+    );
+    gate.next("seed worker").answer("switch");
+    for page in 0..pages.len() {
+        Seeded::asked(&live, Some(&gate), page, 1);
+    }
+    let told = live.told();
+    assert_eq!(
+        Seeded::whole(&told),
+        2,
+        "the old seed and the new one, once each\n{told}"
+    );
+    let errors = live.errors.shown();
+    assert!(!errors.contains(Seeded::FITS), "{errors}");
+}
+
+#[test]
+fn a_seed_whose_mark_does_not_fit_its_functions_is_never_taken() {
+    let gate = Gate::open();
+    let live = Live::watched(
+        "seeded-forged",
+        &[("index.rs", "pub fn run(x: i32) -> i32 {\n    x * 2\n}\n")],
+        &gate,
+        &["--port", "0"],
+        &["RUSTERPRET_GATE_SEEDS"],
+    );
+    gate.next("seed worker").answer("forge");
+    let refused = gate.waved(|| live.run(3));
+    assert_eq!(refused.status, 503, "{}", refused.body);
+    assert!(
+        refused
+            .body
+            .contains("also when it was asked for all of them"),
+        "{}",
+        refused.body
+    );
+    let served = gate.waved(|| live.run(4));
+    assert_eq!(
+        (served.status, served.body.as_str()),
+        (200, "8"),
+        "{}",
+        served.body
+    );
+}
+
+#[test]
 fn a_stock_that_starts_again_without_the_seed_answers_as_native_rust() {
     let pages = Seeded::pages(5);
     let files: Vec<(&str, &str)> = pages
@@ -12042,6 +12100,67 @@ impl Project {
             self.mark.exists(),
             "the control: cargo check itself runs the native code that the refusal kept from running"
         );
+    }
+}
+
+#[test]
+fn a_project_cannot_hand_the_settings_of_rusterpret_to_its_processes() {
+    const NAMED: [(&str, &str); 9] = [
+        ("RUSTERPRET_GATE_READS", "1"),
+        ("RUSTERPRET_GATE_STARTS", "1"),
+        ("RUSTERPRET_GATE_FIXED", "1"),
+        ("RUSTERPRET_GATE_ANSWERS", "1"),
+        ("RUSTERPRET_GATE_SEEDS", "1"),
+        ("RUSTERPRET_GATE_STOCK", "0"),
+        ("RUSTERPRET_TARGET", "aarch64-apple-darwin"),
+        ("RUSTERPRET_CALLS_BARE", "1"),
+        ("RUSTERPRET_CALLS_HOMES", "/"),
+    ];
+    let gate = Gate::open();
+    let native = Project::copied("settings-native").native();
+    for interface in [false, true] {
+        for (name, value) in NAMED {
+            let project = Project::copied(&format!("settings-{}-{interface}", name.to_lowercase()));
+            Live::put(
+                &project.site.join(".cargo/config.toml"),
+                format!(
+                    "[env]\nRUSTERPRET_GATE = \"{}\"\n{name} = \"{value}\"\n",
+                    gate.address
+                )
+                .as_bytes(),
+            );
+            let options: &[&str] = if interface { &["--api"] } else { &[] };
+            let live = project.serve(options, &[("RUSTERPRET_TOKEN", Live::TOKEN)]);
+            let began = Instant::now();
+            let reply = live.get("/");
+            let took = began.elapsed();
+            match interface {
+                false => assert_eq!(
+                    (reply.status, reply.body.as_str()),
+                    (200, native.as_str()),
+                    "{name}: {}\n{}",
+                    reply.body,
+                    live.told()
+                ),
+                true => assert!(
+                    reply.status == 501
+                        && reply.body.contains(
+                            "sets `[env]`, which a project behind the interface does not get"
+                        ),
+                    "{name}, behind the interface: {} {}",
+                    reply.status,
+                    reply.body
+                ),
+            }
+            assert!(
+                gate.within(Duration::from_millis(300)).is_none(),
+                "{name}, interface {interface}: a process of rusterpret asked the gate the project named"
+            );
+            assert!(
+                took < Duration::from_secs(20),
+                "{name}, interface {interface}: the request took {took:?}"
+            );
+        }
     }
 }
 

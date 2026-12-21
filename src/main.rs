@@ -10782,7 +10782,9 @@ impl Gate {
     const ANSWERS: &'static str = "RUSTERPRET_GATE_ANSWERS";
     const SEEDS: &'static str = "RUSTERPRET_GATE_SEEDS";
     const STOCK: &'static str = "RUSTERPRET_GATE_STOCK";
-    const HOOKS: [&'static str; 7] = [
+    const TARGET: &'static str = "RUSTERPRET_TARGET";
+    const HOOKS: [&'static str; 8] = [
+        Self::TARGET,
         Self::SETTING,
         Self::READS,
         Self::STARTS,
@@ -10794,30 +10796,35 @@ impl Gate {
     const FIXED: &'static str = "RUSTERPRET_GATE_FIXED";
     const NAMED: &'static str = "fixed";
 
+    fn on(name: &str) -> Option<OsString> {
+        std::env::var_os(name).filter(|value| !value.is_empty())
+    }
+
     fn fixed() -> bool {
-        std::env::var_os(Self::SETTING).is_some() && std::env::var_os(Self::FIXED).is_some()
+        Self::on(Self::SETTING).is_some() && Self::on(Self::FIXED).is_some()
     }
 
     fn read(path: &Path) {
-        if std::env::var_os(Self::READS).is_some() {
+        if Self::on(Self::READS).is_some() {
             Self::pass("read", &path.display().to_string());
         }
     }
 
     fn start(path: &Path) {
-        if std::env::var_os(Self::STARTS).is_some() {
+        if Self::on(Self::STARTS).is_some() {
             Self::pass("start", &path.display().to_string());
         }
     }
 
     fn answered(path: &str) {
-        if std::env::var_os(Self::ANSWERS).is_some() {
+        if Self::on(Self::ANSWERS).is_some() {
             Self::pass("answered", path);
         }
     }
 
     fn pass(kind: &str, path: &str) -> String {
-        let Ok(address) = std::env::var(Self::SETTING) else {
+        let Some(address) = Self::on(Self::SETTING).and_then(|address| address.into_string().ok())
+        else {
             return String::new();
         };
         let Ok(mut stream) = TcpStream::connect(address) else {
@@ -10836,16 +10843,15 @@ impl Gate {
     }
 
     fn seeding() -> String {
-        match std::env::var_os(Self::SEEDS) {
+        match Self::on(Self::SEEDS) {
             Some(_) => Self::pass("seed", "worker"),
             None => String::new(),
         }
     }
 
     fn stock() -> usize {
-        std::env::var(Self::STOCK)
-            .ok()
-            .and_then(|limit| limit.parse().ok())
+        Self::on(Self::STOCK)
+            .and_then(|limit| limit.into_string().ok()?.parse().ok())
             .unwrap_or(Stock::LIMIT)
     }
 }
@@ -10894,6 +10900,9 @@ impl Frontend {
         };
         let told = Gate::seeding();
         let mut seed = seeded(told == "other");
+        if told == "forge" {
+            seed.seal.mark ^= 1;
+        }
         let mut workbench = Workbench::new(library);
         let mut checked = Checked::default();
         loop {
@@ -10902,7 +10911,7 @@ impl Frontend {
             };
             turn += 1;
             let turned = told == "turn" && turn > 1;
-            if told == "turn" && turn == 2 {
+            if (told == "turn" || told == "switch") && turn == 2 {
                 seed = seeded(true);
             }
             let mut stock = match shelf.remove(&job.path) {
@@ -11149,7 +11158,7 @@ impl Frontend {
     }
 
     fn answer(&mut self, tcx: TyCtxt<'_>) {
-        if self.asked.is_some() || !matches!(self.lowered, Some(Ok(_))) {
+        if !matches!(self.lowered, Some(Ok(_))) {
             return;
         }
         let Some(crafted) = self.early.take() else {
@@ -12092,16 +12101,16 @@ impl Shim {
     ];
 
     fn active() -> Option<Shim> {
-        let folder = PathBuf::from(std::env::var_os(Self::SETTING)?);
-        let library = std::env::var_os(Self::LIBRARY)?;
+        let folder = PathBuf::from(Gate::on(Self::SETTING)?);
+        let library = Gate::on(Self::LIBRARY)?;
         Some(Shim {
             folder,
-            copy: PathBuf::from(std::env::var_os(Self::COPY)?),
-            owned: std::env::var_os(Self::OWNED)
+            copy: PathBuf::from(Gate::on(Self::COPY)?),
+            owned: Gate::on(Self::OWNED)
                 .map(|owned| std::env::split_paths(&owned).collect())
                 .unwrap_or_default(),
             library,
-            bare: std::env::var_os(Self::BARE).is_some(),
+            bare: Gate::on(Self::BARE).is_some(),
         })
     }
 
@@ -12477,9 +12486,6 @@ impl Worker {
         let mut command = Command::new(std::env::current_exe()?);
         if bare {
             command.env_clear();
-            if let Some(value) = std::env::var_os("RUSTERPRET_TARGET") {
-                command.env("RUSTERPRET_TARGET", value);
-            }
         }
         command.envs(Environment::handed(given));
         for hook in Gate::HOOKS {
@@ -15282,7 +15288,13 @@ impl Crates {
             .env_remove(Self::UNWRAPPED)
             .env(Shim::SETTING, &calls)
             .env(Shim::COPY, self.copy(&fs::canonicalize(place)?, serial))
-            .env(Shim::LIBRARY, &self.library);
+            .env(Shim::LIBRARY, &self.library)
+            .env(Shim::BARE, "")
+            .env(Shim::HOMES, "")
+            .env(Shim::OWNED, "");
+        for hook in Gate::HOOKS {
+            command.env(hook, std::env::var_os(hook).unwrap_or_default());
+        }
         if !*self
             .unwrapped
             .lock()
@@ -22412,7 +22424,7 @@ impl Library {
     const RECIPE: &'static str = "2";
 
     fn target() -> String {
-        std::env::var("RUSTERPRET_TARGET")
+        std::env::var(Gate::TARGET)
             .ok()
             .filter(|target| !target.is_empty())
             .unwrap_or_else(|| String::from(Self::HOST))
