@@ -213,7 +213,12 @@ pas été essayé sur un Mac. Avant sa publication, le code de la 0.1.27 y a tou
 modules, d'une bibliothèque locale et d'un crate ont concordé avec cargo, avec et sans
 l'interface, et les tests sont passés sans aucun échec. Après sa publication, la 0.1.27 installée depuis crates.io avec `--locked`
 y a tourné aussi : 36 réponses ont concordé avec cargo, avec et sans l'interface, et les tests
-de l'étiquette sont passés sans aucun échec. La 0.0.1 a été testée sous macOS sur Apple Silicon. Windows n'est pas
+de l'étiquette sont passés sans aucun échec. Avant sa publication, le code de la 0.1.28 y a tourné :
+un crate compilé de nouveau a répondu comme cargo, avec et sans l'interface, et un socket à la place
+d'un module a été refusé avec 501. Après sa publication, la 0.1.28 installée depuis crates.io avec
+`--locked` y a tourné aussi : une page, son changement et un changement d'un crate local ont répondu
+comme cargo, avec et sans l'interface, et les tests de l'étiquette sont passés sans aucun échec, pour
+la première fois sans liste de tests laissés de côté à la main. La 0.0.1 a été testée sous macOS sur Apple Silicon. Windows n'est pas
 encore pris en charge.
 
 ## Votre première page

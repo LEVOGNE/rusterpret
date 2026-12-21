@@ -1,0 +1,11 @@
+bbc9418f01ca628ad45ef0014eb97a3c027ceb5a
+rustc 1.102.0-nightly (5f4effd57 2026-11-13)
+binary: rustc
+commit-hash: 5f4effd579500175af844241eb179e756190f1e7
+commit-date: 2026-11-13
+host: aarch64-apple-darwin
+release: 1.102.0-nightly
+LLVM version: 23.1.5
+ProductName:		macOS
+ProductVersion:		27.3
+BuildVersion:		26C62

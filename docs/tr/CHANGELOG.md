@@ -95,6 +95,8 @@ Ardından kurulum, bir kullanıcının çalıştırdığı biçimde, checkout'un
 
 cargo'nun indirilen crate'ler için kendi deposu dışında, makinede bu denetimin dizinleri dışında hiçbir şey değiştirilmedi.
 
+- Yayımlandıktan sonra eklendi: Apple M5 Max'li bir Mac'te (macOS 27.3) "Rusterpret Debugger" ajanı, crates.io'dan `--locked` ile kurulan ve paketi `bbc9418` etiketi olan yayımlanmış 0.1.28'i denetledi (`research/2026-12-21-0.1.28/mac-published/`). Arayüzle ve arayüz olmadan ilk sayfa, değişikliği ve yerel bir crate'in değişikliği aynı süreçte cargo'nun yaptığı gibi `41`, `42` ve `43` yanıtını verdi. Yeniden derlenen bir crate'in testi, belgelerin testi ve kurucunun testi geçti. `RUSTERPRET_TEST_SKIP` olmadan ve elle tutulan bir test listesi olmadan: etiketin 411 testinden 315'i tamamen geçti, 2'si `/proc` ile ilgili bir bölümü dışarıda bırakılarak geçti, 28'i yok sayıldı, 66'sı kaynakları okunduktan sonra denetim makinesinin seçimiyle dışarıda bırakıldı ve hiçbiri başarısız olmadı; 841 dinleyicinin tümü o makineye ayrılan aralığın içinde kaldı. macOS'te denetlenmeyenler: boru, soket ya da aygıt olan modüllerin testi ve arayüz olmadan adlandırılmış boru olan bir modül dosyası. Dışarıda bırakılan 66 test bir sonraki çalıştırmanın konusudur: 55'i zaten bir tür taşıyor, 0.1.29 da diğer 11'ine bir tür veriyor.
+
 ### 0.1.28'deki hatalar ve öğrettikleri
 
 - **Bellek hakkında bir tahmin, bir bulgu olarak yazıldı.** 20,000 hazırlıklık bir çalıştırmadan sonra 0.1.28 üzerindeki çalışma, 0.1.27'nin aynı platoya daha erken ulaştığını söyledi. Sırayla 100,000 hazırlık, bellek ayırıcının dördüncü bir arenasıyla daha yüksek bir plato gösterir. Kural: belleğin nerede durduğuna dair bir ifade, iki sürümün de sırayla durağanlaşacağı kadar uzun bir çalıştırma gerektirir.

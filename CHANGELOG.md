@@ -141,6 +141,8 @@ Afterwards the installation was run the way a user runs it, outside the checkout
 
 Apart from cargo's own store of downloaded crates, nothing outside the directories of this check was changed on the machine.
 
+- Added after the publication: on a Mac with Apple M5 Max (macOS 27.3) the agent "Rusterpret Debugger" checked the published 0.1.28, installed from crates.io with `--locked`, whose package is the tag `bbc9418` (`research/2026-12-21-0.1.28/mac-published/`). With and without the interface the first page, its change and a change of a local crate answered `41`, `42` and `43` in the same process, as cargo does. The test of a crate compiled again, the test of the documents and the test of the installer passed. Without `RUSTERPRET_TEST_SKIP` and without a list of tests by hand: of the 411 tests of the tag 315 passed in full, 2 passed with a part about `/proc` left out, 28 were ignored, 66 were left out by the selection of the machine of the check after a reading of their source, and none failed; all 841 listeners stayed inside the range given to that machine. Not checked on macOS: the test of modules that are pipes, sockets or devices, and a module file that is a named pipe without the interface. The 66 left out are the point of the next run: 55 of them carry a kind already, and 0.1.29 gives the other 11 one.
+
 ### Mistakes and what they taught in 0.1.28
 
 - **A guess about memory written down as a finding.** After a run of 20,000 preparations the work of 0.1.28 said that 0.1.27 reaches the same plateau earlier. 100,000 preparations in turn show a higher plateau, with a fourth arena of the allocator. The rule: a statement about where memory ends needs a run long enough that both versions stand still, in turn.

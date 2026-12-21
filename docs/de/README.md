@@ -214,7 +214,12 @@ außerhalb ihres Ordners liest, wurde auf einem Mac nicht ausprobiert. Vor seine
 Seiten, Modulen, einer lokalen Bibliothek und einem Crate stimmten mit und ohne Schnittstelle mit
 cargo überein, und die Tests liefen ohne Fehlschlag. Nach seiner Veröffentlichung lief auch 0.1.27, von crates.io mit
 `--locked` installiert, dort: 36 Antworten stimmten mit und ohne Schnittstelle mit cargo überein,
-und die Tests des Tags liefen ohne Fehlschlag. 0.0.1 wurde unter macOS auf
+und die Tests des Tags liefen ohne Fehlschlag. Vor seiner Veröffentlichung lief der Code von 0.1.28 dort:
+Ein neu kompiliertes Crate antwortete mit und ohne Schnittstelle wie cargo, und ein Socket an der
+Stelle eines Moduls wurde mit 501 abgewiesen. Nach seiner Veröffentlichung lief auch 0.1.28, von
+crates.io mit `--locked` installiert, dort: Eine Seite, ihre Änderung und die Änderung eines lokalen
+Crates antworteten mit und ohne Schnittstelle wie cargo, und die Tests des Tags liefen ohne
+Fehlschlag, zum ersten Mal ohne eine von Hand geführte Liste ausgelassener Tests. 0.0.1 wurde unter macOS auf
 Apple Silicon getestet. Windows wird noch nicht unterstützt.
 
 ## Deine erste Seite
