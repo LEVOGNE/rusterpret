@@ -1,0 +1,31 @@
+ff1499e2f838cd37ec0d3715f2935afa282ec696
+ff1499e2f838cd37ec0d3715f2935afa282ec696
+bbc9418f01ca628ad45ef0014eb97a3c027ceb5a
+bbc9418f01ca628ad45ef0014eb97a3c027ceb5a
+ src/main.rs         | 104 ++++++----
+ testctl.py          |   1 +
+ tests/acceptance.rs | 589 ++++++++++++++++++++++++++++++++++++++++++++++++----
+ 3 files changed, 617 insertions(+), 77 deletions(-)
+:100644 100644 1f86314 8ac0e07 M	src/main.rs
+:100644 100644 c881707 c8d061a M	testctl.py
+:100644 100644 a924732 6e6ff87 M	tests/acceptance.rs
+rustc 1.102.0-nightly (5f4effd57 2026-11-13)
+binary: rustc
+commit-hash: 5f4effd579500175af844241eb179e756190f1e7
+commit-date: 2026-11-13
+host: aarch64-apple-darwin
+release: 1.102.0-nightly
+LLVM version: 23.1.5
+cargo 1.102.0-nightly (ede6cefea 2026-11-11)
+ProductName:		macOS
+ProductVersion:		27.3
+BuildVersion:		26C62
+arm64
+rusterpret 0.1.28
+rusterpret 0.1.29
+{
+  "git": {
+    "sha1": "bbc9418f01ca628ad45ef0014eb97a3c027ceb5a"
+  },
+  "path_in_vcs": ""
+}

@@ -1,0 +1,1 @@
+a_manifest_that_was_taken_and_becomes_a_link_is_not_read_through_the_link	isolation-probe	the test not run: its kind isolation-probe is switched off by RUSTERPRET_TEST_SKIP

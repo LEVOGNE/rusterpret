@@ -1,0 +1,69 @@
+{
+  "ergebnisse": {
+    "bestanden": 308,
+    "ignoriert": 28,
+    "ganz ausgelassen": 73,
+    "teilweise ausgelassen": 3,
+    "ungeprüft": 4
+  },
+  "skipzeilen": {
+    "isolation-probe": 44,
+    "limit-memory": 2,
+    "fifo": 15,
+    "compiler-redirect": 10,
+    "platform-proc": 4,
+    "duration": 2,
+    "guest-network": 1
+  },
+  "einmalig": 416,
+  "bindungen": 814,
+  "harness": 806,
+  "nur_im_harness": 0,
+  "nur_im_interposer": 8,
+  "versuche": 1008,
+  "ports": [
+    27080,
+    27081,
+    27082,
+    27083,
+    27095,
+    27096,
+    27098,
+    27099
+  ],
+  "produkt_pid_port": [
+    [
+      36611,
+      27096
+    ],
+    [
+      37143,
+      27096
+    ],
+    [
+      37608,
+      27096
+    ],
+    [
+      37879,
+      27096
+    ],
+    [
+      38549,
+      27095
+    ],
+    [
+      38575,
+      27095
+    ],
+    [
+      38601,
+      27095
+    ],
+    [
+      38839,
+      27096
+    ]
+  ],
+  "rohgleich_http": 10
+}

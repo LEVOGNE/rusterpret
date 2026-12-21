@@ -1,0 +1,15 @@
+
+running 1 test
+test remove_dir_all_works_on_in_the_open_folder_when_it_is_swapped_for_a_link_after_it_was_opened ... ok
+
+successes:
+
+---- remove_dir_all_works_on_in_the_open_folder_when_it_is_swapped_for_a_link_after_it_was_opened stdout ----
+remove_dir_all_works_on_in_the_open_folder_when_it_is_swapped_for_a_link_after_it_was_opened: isolation-probe: the test not run: its kind isolation-probe is switched off by RUSTERPRET_TEST_SKIP
+
+
+successes:
+    remove_dir_all_works_on_in_the_open_folder_when_it_is_swapped_for_a_link_after_it_was_opened
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 416 filtered out; finished in 0.00s
+

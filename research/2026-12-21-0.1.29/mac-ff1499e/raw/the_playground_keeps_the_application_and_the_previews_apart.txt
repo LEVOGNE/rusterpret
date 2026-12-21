@@ -1,0 +1,15 @@
+
+running 1 test
+test the_playground_keeps_the_application_and_the_previews_apart ... ok
+
+successes:
+
+---- the_playground_keeps_the_application_and_the_previews_apart stdout ----
+the_playground_keeps_the_application_and_the_previews_apart: isolation-probe: the test not run: its kind isolation-probe is switched off by RUSTERPRET_TEST_SKIP
+
+
+successes:
+    the_playground_keeps_the_application_and_the_previews_apart
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 416 filtered out; finished in 0.00s
+

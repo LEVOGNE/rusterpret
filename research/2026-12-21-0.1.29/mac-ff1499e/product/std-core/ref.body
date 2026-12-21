@@ -1,0 +1,2 @@
+rusterpret: runtime error in `run`: panicked at <HOME>/.rustup/toolchains/nightly-2026-11-14-aarch64-apple-darwin/lib/rustlib/src/rust/library/core/src/iter/adapters/step_by.rs:36:9:
+assertion failed: step != 0

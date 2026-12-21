@@ -1,0 +1,23 @@
+   Compiling rusterpret v0.1.29 (<WORK>/harness)
+warning: unused import: `Ipv4Addr`
+  --> src/main.rs:25:16
+   |
+25 | use std::net::{Ipv4Addr, Shutdown, SocketAddr, TcpListener, TcpStream};
+   |                ^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `TcpListener`
+ --> tests/acceptance.rs:6:26
+  |
+6 | use std::net::{Shutdown, TcpListener, TcpStream};
+  |                          ^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rusterpret` (bin "rusterpret" test) generated 1 warning (run `cargo fix --bin "rusterpret" -p rusterpret --tests` to apply 1 suggestion)
+warning: `rusterpret` (test "acceptance") generated 1 warning (run `cargo fix --test "acceptance" -p rusterpret` to apply 1 suggestion)
+warning: `rusterpret` (bin "rusterpret") generated 1 warning (1 duplicate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.36s
+  Executable unittests src/main.rs (<WORK>/hbuild/debug/build/rusterpret/f5c4f9c7c527302a/out/rusterpret-f5c4f9c7c527302a)
+  Executable tests/acceptance.rs (<WORK>/hbuild/debug/build/rusterpret/1ccb01120b1bc2be/out/acceptance-1ccb01120b1bc2be)

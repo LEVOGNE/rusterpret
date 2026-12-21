@@ -1,0 +1,1 @@
+Nach dem letzten Fall: 0 Listener auf den zugewiesenen Ports. Beide unveränderten Checkouts sind sauber. 416 Originalnamen, 384 Libtest-Einzelprotokolle, 76 unveränderte Skipdateien. 806 Harness-Bindungen sind im Interposer bestätigt. Die acht weiteren erfolgreichen Bindungen gehören genau zu den acht separat protokollierten Produkt-Servern.

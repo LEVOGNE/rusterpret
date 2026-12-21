@@ -1,0 +1,11 @@
+
+running 1 test
+test catalogue_of_calls_answers_like_native_rust ... ok
+
+successes:
+
+successes:
+    catalogue_of_calls_answers_like_native_rust
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 416 filtered out; finished in 2.33s
+

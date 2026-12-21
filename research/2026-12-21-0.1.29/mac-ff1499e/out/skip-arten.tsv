@@ -1,0 +1,8 @@
+Art	Originalzeilen	Testnamen
+compiler-redirect	10	10
+duration	2	2
+fifo	15	15
+guest-network	1	1
+isolation-probe	44	44
+limit-memory	2	2
+platform-proc	4	2

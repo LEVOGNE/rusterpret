@@ -1,0 +1,2 @@
+rusterpret: runtime error in `run`: panicked at <HOME>/.rustup/toolchains/nightly-2026-11-14-aarch64-apple-darwin/lib/rustlib/src/rust/library/alloc/src/raw_vec/mod.rs:29:5:
+capacity overflow

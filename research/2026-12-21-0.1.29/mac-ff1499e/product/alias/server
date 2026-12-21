@@ -1,0 +1,24 @@
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret 0.1.29 serving <WORK>/fixture
+http://127.0.0.1:27096/
+api http://127.0.0.1:27096/.rusterpret/api and mcp http://127.0.0.1:27096/.rusterpret/mcp, token from RUSTERPRET_TOKEN
+prepared plain.rs version 1 in 103 ms (ready, 1077 library functions kept, 0 translated, 1077 sent)
+GET /plain -> 200 OK X-Rusterpret-Steps=479 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+prepared literal.rs version 1 in 6 ms (ready, 1077 library functions kept, 1 translated, 1 sent)
+GET /literal -> 200 OK X-Rusterpret-Steps=592 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+prepared printed.rs version 1 in 9 ms (ready, 1077 library functions kept, 48 translated, 48 sent)
+<toolchain>/printed
+GET /printed -> 200 OK X-Rusterpret-Steps=1763 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+prepared panic.rs version 1 in 5 ms (ready, 1077 library functions kept, 1 translated, 1 sent)
+
+thread 'main' (38839) panicked at panic.rs:1:21:
+ordinary panic
+GET /panic -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=panic X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+prepared core.rs version 1 in 9 ms (ready, 1077 library functions kept, 18 translated, 18 sent)
+
+thread 'main' (38839) panicked at <toolchain>/lib/rustlib/src/rust/library/core/src/iter/adapters/step_by.rs:36:9:
+assertion failed: step != 0
+GET /core?x=1 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=panic X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+prepared typed.rs version 1 in 10 ms (diagnostic)
+GET /typed -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Error-Kind=diagnostic X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+POST /.rusterpret/api/log -> 200 OK

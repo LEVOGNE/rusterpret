@@ -1,0 +1,11 @@
+
+running 1 test
+test lints_of_cargo_toml_apply_to_a_page_and_to_a_local_library_as_cargo_run_applies_them ... ok
+
+successes:
+
+successes:
+    lints_of_cargo_toml_apply_to_a_page_and_to_a_local_library_as_cargo_run_applies_them
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 416 filtered out; finished in 13.62s
+
