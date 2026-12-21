@@ -22937,7 +22937,12 @@ impl Library {
             return Ok(library);
         }
         Self::build(
-            toolchain, &name, &folder, &library, &ready, journal, limit, placed,
+            toolchain,
+            &name,
+            (&folder, &library, &ready),
+            journal,
+            limit,
+            placed,
         )?;
         Ok(library)
     }
@@ -23204,9 +23209,7 @@ impl Library {
     fn build(
         toolchain: &Path,
         name: &str,
-        folder: &Path,
-        library: &Path,
-        ready: &Path,
+        (folder, library, ready): (&Path, &Path, &Path),
         journal: &Journal,
         limit: Duration,
         placed: bool,

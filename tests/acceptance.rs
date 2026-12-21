@@ -667,7 +667,7 @@ impl Live {
         command
     }
 
-    fn lent(name: &str) -> (PathBuf, PathBuf) {
+    fn lent(name: &str, placed: bool) -> (PathBuf, PathBuf) {
         let version = concat!(env!("CARGO_PKG_VERSION"), "-");
         let named = |path: &PathBuf, start: &str| {
             path.file_name()
@@ -676,30 +676,43 @@ impl Live {
         let other = std::env::var("RUSTERPRET_TARGET")
             .ok()
             .map(|target| format!("-for-{target}"));
-        let suited = |path: &PathBuf| {
+        let suited = |path: &PathBuf, kind: bool| {
             let name = path.to_string_lossy();
+            if name.ends_with("-placed") != kind {
+                return false;
+            }
+            let name = name.trim_end_matches("-placed");
             match &other {
                 Some(other) if name.ends_with(other.as_str()) => true,
                 _ => !name.contains("-for-"),
             }
         };
-        let found: Vec<PathBuf> = fs::read_dir(Self::CACHE)
-            .expect("cache folder")
-            .map(|entry| entry.expect("entry").path())
-            .filter(|path| named(path, version) && suited(path))
-            .collect();
-        let shared = found
-            .iter()
-            .find(|path| other.is_some() && path.to_string_lossy().contains("-for-"))
-            .or(found.first())
-            .cloned()
-            .expect("the prepared library of this version");
         let cache = Self::directory(name);
-        let folder = cache.join(shared.file_name().expect("name"));
-        fs::create_dir_all(&folder).expect("folder");
-        std::os::unix::fs::symlink(shared.join("library"), folder.join("library")).expect("link");
-        fs::copy(shared.join("ready"), folder.join("ready")).expect("mark");
-        (cache, folder)
+        let mut lent = None;
+        for kind in [placed, !placed] {
+            let found: Vec<PathBuf> = fs::read_dir(Self::CACHE)
+                .expect("cache folder")
+                .map(|entry| entry.expect("entry").path())
+                .filter(|path| named(path, version) && suited(path, kind))
+                .collect();
+            let shared = found
+                .iter()
+                .find(|path| other.is_some() && path.to_string_lossy().contains("-for-"))
+                .or(found.first())
+                .cloned();
+            let Some(shared) = shared else {
+                continue;
+            };
+            let folder = cache.join(shared.file_name().expect("name"));
+            fs::create_dir_all(&folder).expect("folder");
+            std::os::unix::fs::symlink(shared.join("library"), folder.join("library"))
+                .expect("link");
+            fs::copy(shared.join("ready"), folder.join("ready")).expect("mark");
+            if kind == placed {
+                lent = Some(folder);
+            }
+        }
+        (cache, lent.expect("the prepared library of this version"))
     }
 
     fn seeds(folder: &std::path::Path) -> Vec<(PathBuf, u64, SystemTime)> {
@@ -2121,7 +2134,7 @@ fn a_page_returns_to_the_analysis_process_that_keeps_its_functions() {
 #[test]
 fn seed_of_an_analysis_process_is_kept_in_the_cache_folder() {
     drop(Live::start("seed-shared", Live::DOUBLED));
-    let (cache, folder) = Live::lent("seed-cache");
+    let (cache, folder) = Live::lent("seed-cache", false);
     let seeds = || Live::seeds(&folder);
     let caught = |name: &str| {
         let live = Live::kept(name, Live::UNWINDING, &cache);
@@ -13231,7 +13244,16 @@ fn while_the_interface_is_on_a_place_in_the_standard_library_is_named_with_a_pla
     let live = Live::interface("warned-library", &[("index.rs", &page)]);
     let described = Parsed::parse(&live.api("describe", r#"{"page":"/"}"#).body);
     assert_eq!(described.get("state").text(), "diagnostic", "{described:?}");
+    let report = described.get("report").text();
+    assert!(
+        report.contains("named by an absolute path") && !report.contains("<toolchain>"),
+        "since 0.1.29 the page reaches the library by its placeholder alone, and the path it wrote comes back as it wrote it: {described:?}"
+    );
     let named = "<toolchain>/lib/rustlib/src/rust/library/core/src/unit.rs";
+    let page = format!("#[path = {named:?}]\nmod borrowed;\n\npub fn run() -> i32 {{\n    1\n}}\n");
+    let live = Live::interface("warned-library-placed", &[("index.rs", &page)]);
+    let described = Parsed::parse(&live.api("describe", r#"{"page":"/"}"#).body);
+    assert_eq!(described.get("state").text(), "diagnostic", "{described:?}");
     let report = described.get("report").text();
     assert!(
         report.contains(named) && !report.contains(&sysroot),
@@ -13251,7 +13273,6 @@ fn while_the_interface_is_on_a_place_in_the_standard_library_is_named_with_a_pla
     for text in &strings {
         assert!(!text.contains(&sysroot), "{text}");
         assert!(!text.starts_with('/'), "{text}");
-        assert!(!text.contains("impl FromIterator<()> for ()"), "{text}");
     }
 }
 
@@ -30795,7 +30816,7 @@ fn the_kept_library_functions_behind_the_interface_are_one_file_wherever_the_car
     if !Ground::runs("the test", &["isolation-probe"]) {
         return;
     }
-    let (cache, folder) = Live::lent("placed-seed-cache");
+    let (cache, folder) = Live::lent("placed-seed-cache", true);
     let shown = cache.display().to_string();
     let mut settings = Placed::settings();
     settings.push(("RUSTERPRET_CACHE", shown.as_str()));
@@ -30826,13 +30847,22 @@ fn the_kept_library_functions_behind_the_interface_are_one_file_wherever_the_car
     );
     let plain = first.serve(&[], &settings[2..]);
     assert_eq!(plain.get("/?x=10").status, 200);
-    let both = Live::seeds(&folder);
-    assert_eq!(both.len(), 2, "{both:?}");
-    assert!(both.contains(&veiled[0]), "{both:?}");
-    let native = both
-        .iter()
-        .find(|seed| **seed != veiled[0])
-        .expect("the file without the interface");
+    assert_eq!(Live::seeds(&folder), veiled, "{veiled:?}");
+    let unplaced = folder.with_file_name(
+        folder
+            .file_name()
+            .expect("name")
+            .to_string_lossy()
+            .trim_end_matches("-placed")
+            .to_owned(),
+    );
+    let both = Live::seeds(&unplaced);
+    assert_eq!(
+        both.len(),
+        1,
+        "since 0.1.29 the folder without the interface is another one: {both:?}"
+    );
+    let native = &both[0];
     assert!(
         holds(&native.0, &toolchain),
         "without the interface the places of the library are the real ones"
@@ -30847,8 +30877,8 @@ fn the_kept_library_functions_behind_the_interface_are_one_file_wherever_the_car
         "a server without the interface beside one with it reads its own file"
     );
     assert_eq!(
-        Live::seeds(&folder),
-        both,
+        (Live::seeds(&folder), Live::seeds(&unplaced)),
+        (veiled.clone(), both.clone()),
         "two servers of both modes at one cache write neither file again"
     );
 }
@@ -31695,7 +31725,7 @@ fn behind_the_interface_the_analysis_refuses_to_work_where_a_file_lies() {
     if !Ground::runs("the test", &["isolation-probe"]) {
         return;
     }
-    let (cache, folder) = Live::lent("unread-apart-cache");
+    let (cache, folder) = Live::lent("unread-apart-cache", true);
     let waiting = "pub fn run() -> u8 {\n    1\n}\n";
     let serve = |name: &str, options: &[&str]| {
         let directory = Live::directory(name);
@@ -32181,7 +32211,7 @@ impl Asked {
 #[test]
 fn behind_the_interface_a_crate_that_asks_for_a_variable_it_never_gets_is_not_compiled_again() {
     for (mode, options) in [&["--api"][..], &[][..]].into_iter().enumerate() {
-        let (cache, _) = Live::lent(&format!("asked-cache-{mode}"));
+        let (cache, _) = Live::lent(&format!("asked-cache-{mode}"), mode == 0);
         let project = Asked::laid(&format!("asked-{mode}"));
         let kept = cache.display().to_string();
         let live = project.serve(
