@@ -10535,7 +10535,6 @@ struct Snapshot {
     shipped: Vec<PathBuf>,
     veiled: Vec<(String, PathBuf)>,
     sources: Sources,
-    toolchain: Option<PathBuf>,
     own: bool,
 }
 
@@ -10555,6 +10554,11 @@ impl Snapshot {
                     .filter_map(|spelling| Some((Stock::shown(homes, spelling)?, real.clone())))
                     .collect::<Vec<(String, PathBuf)>>()
             })
+            .chain(
+                fs::canonicalize(Library::TOOLCHAIN)
+                    .ok()
+                    .map(|real| (String::from(Stock::TOOLCHAIN.trim_end_matches('/')), real)),
+            )
             .collect();
         Snapshot {
             path,
@@ -10567,23 +10571,13 @@ impl Snapshot {
                 .collect(),
             veiled,
             sources,
-            toolchain: fs::canonicalize(Path::new(Library::TOOLCHAIN).join(Library::SOURCES)).ok(),
             own: false,
         }
     }
 
     fn fixed(&self, path: &Path, plain: &Path, text: bool) -> bool {
-        let library = self
-            .toolchain
-            .iter()
-            .any(|folder| plain.starts_with(folder));
         let inside = self.within.iter().any(|folder| plain.starts_with(folder));
-        !self.own
-            && path.is_absolute()
-            && match text {
-                true => !library,
-                false => !inside,
-            }
+        !self.own && path.is_absolute() && (text || !inside)
     }
 
     const UNREAD: &'static str = "the file cannot be read as source text";
@@ -11362,9 +11356,6 @@ impl Frontend {
 impl Callbacks for Frontend {
     fn config(&mut self, config: &mut Config) {
         LintCap::cargo(config);
-        if !self.within.is_empty() {
-            Library::mapped(config);
-        }
         config.file_loader = Some(Box::new(Snapshot::new(
             (PathBuf::from(&self.given), self.source.clone()),
             (&self.root, &self.within),
@@ -12568,7 +12559,6 @@ impl Callbacks for Enclosed {
     }
 
     fn config(&mut self, config: &mut Config) {
-        Library::mapped(config);
         config.file_loader = Some(Box::new(Snapshot {
             own: true,
             ..Snapshot::new(
@@ -12603,9 +12593,6 @@ impl Callbacks for Crafter {
 
     fn config(&mut self, config: &mut Config) {
         LintCap::cargo(config);
-        if !self.within.is_empty() {
-            Library::mapped(config);
-        }
         config.file_loader = Some(Box::new(Snapshot::new(
             (PathBuf::new(), String::new()),
             (&self.root, &self.within),
@@ -22972,15 +22959,6 @@ impl Library {
             Self::name()
         ));
         (folder.clone(), folder.join("library"), folder.join("ready"))
-    }
-
-    fn mapped(config: &mut Config) {
-        if let Ok(real) = fs::canonicalize(Self::TOOLCHAIN) {
-            config
-                .opts
-                .remap_path_prefix
-                .push((real, PathBuf::from(Stock::TOOLCHAIN.trim_end_matches('/'))));
-        }
     }
 
     fn encoded(toolchain: &Path, placed: bool) -> String {

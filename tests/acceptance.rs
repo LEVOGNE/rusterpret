@@ -3011,6 +3011,60 @@ fn the_prepared_library_holds_no_path_of_the_toolchain() {
     );
 }
 
+#[test]
+fn behind_the_interface_a_page_learns_nothing_from_a_guessed_path_of_the_toolchain() {
+    let shipped = Mistaken::outside().swap_remove(0);
+    let right = format!("{shipped}/lib/rustlib/src/rust/library/core/src/primitive_docs.rs");
+    assert!(Path::new(&right).is_file(), "{right}");
+    let wrong: String = right
+        .chars()
+        .map(|sign| {
+            if sign == '/' || sign == '.' {
+                sign
+            } else {
+                'w'
+            }
+        })
+        .collect();
+    let pages = [
+        (
+            "include",
+            "include!(\"PATH\");\n\npub fn run() -> i32 {\n    1\n}\n",
+        ),
+        (
+            "path",
+            "#[path = \"PATH\"]\nmod inner;\n\npub fn run() -> i32 {\n    1\n}\n",
+        ),
+        (
+            "text",
+            "pub fn run() -> usize {\n    include_str!(\"PATH\").len()\n}\n",
+        ),
+        (
+            "bytes",
+            "pub fn run() -> usize {\n    include_bytes!(\"PATH\").len()\n}\n",
+        ),
+    ];
+    let live = Live::interface("toolchain-guess", &[("index.rs", Live::DOUBLED)]);
+    for (name, page) in pages {
+        let answer = |path: &str| {
+            let reply = live.api(
+                "evaluate",
+                &format!(
+                    "{{\"source\":{}}}",
+                    Wire::quoted(&page.replace("PATH", path))
+                ),
+            );
+            reply.body.replace(path, "<guess>")
+        };
+        let (held, missed) = (answer(&right), answer(&wrong));
+        assert!(held.contains("named by an absolute path"), "{name}: {held}");
+        assert_eq!(
+            held, missed,
+            "{name}: the real path of the toolchain is answered otherwise than a wrong one"
+        );
+    }
+}
+
 struct Review;
 
 impl Review {
@@ -31036,8 +31090,23 @@ fn behind_the_interface_a_placeholder_in_a_path_of_the_page_reaches_only_the_fol
         "<outside>/../secret.txt",
         "<cargo-home>/config.toml",
         "<cargo-home>/../secret.txt",
-        "<toolchain>/lib/rustlib/src/rust/library/core/src/lib.rs",
+        "<toolchain>/lib/rustlib/src/rust/library/../../../../../secret.txt",
+        "<toolchain>/bin/rustc",
     ];
+    let shipped = Mistaken::outside().swap_remove(0);
+    let core = fs::read(format!(
+        "{shipped}/lib/rustlib/src/rust/library/core/src/lib.rs"
+    ))
+    .expect("the source of core")
+    .len();
+    assert_eq!(
+        asked(
+            "<toolchain>/lib/rustlib/src/rust/library/core/src/lib.rs",
+            "../Cargo.toml"
+        ),
+        (200, format!("1 {own} {core}")),
+        "since 0.1.29 the sources of the library are named by the placeholder, and the page reads them behind it as the compiler does"
+    );
     for path in refused {
         let (status, body) = asked(path, "../Cargo.toml");
         assert_eq!(status, 500, "{path}: {body}");
