@@ -27537,6 +27537,7 @@ impl Mistaken {
     fn outside() -> Vec<String> {
         let sysroot = Command::new("rustc")
             .args(["--print", "sysroot"])
+            .current_dir(env!("CARGO_MANIFEST_DIR"))
             .output()
             .expect("rustc must run");
         let sysroot = String::from_utf8_lossy(&sysroot.stdout).trim().to_owned();

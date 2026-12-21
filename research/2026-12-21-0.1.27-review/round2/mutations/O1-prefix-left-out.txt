@@ -1,0 +1,7 @@
+test a_process_that_sends_against_a_seed_the_server_does_not_hold_for_it_is_asked_for_everything ... FAILED
+test a_stock_that_starts_again_without_the_seed_answers_as_native_rust ... FAILED
+test library_functions_are_translated_once_per_analysis_process ... FAILED
+test the_kept_library_functions_behind_the_interface_are_one_file_wherever_the_cargo_home_lies ... FAILED
+test two_analysis_processes_with_different_seeds_keep_them_apart ... FAILED
+test two_pages_in_two_analysis_processes_both_answer_anew_after_a_change_of_their_library ... FAILED
+test result: FAILED. 13 passed; 6 failed; 0 ignored; 0 measured; 381 filtered out; finished in 34.83s

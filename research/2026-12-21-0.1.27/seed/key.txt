@@ -1,0 +1,6 @@
+Three programs that all say "rusterpret 0.1.26", one cache folder, one page, without the interface.
+6480c9c (2622760 bytes, sha256 f9f44167a560): answer 8; seeds: seed-2ecc024f93f0f2d7
+6992aa6 (2652488 bytes, sha256 4bbd9dd81a36): answer 8; seeds: seed-2ecc024f93f0f2d7 seed-a6f10532af0c178b
+6480c9c again: answer 8; seeds: seed-2ecc024f93f0f2d7 seed-a6f10532af0c178b
+published 0.1.26 (2610768 bytes, sha256 edefe549e01e): answer 8; seeds: seed-272f99252f15ff59 seed-2ecc024f93f0f2d7 seed-a6f10532af0c178b
+sizes: 793015 seed-272f99252f15ff59, 793015 seed-2ecc024f93f0f2d7, 793027 seed-a6f10532af0c178b

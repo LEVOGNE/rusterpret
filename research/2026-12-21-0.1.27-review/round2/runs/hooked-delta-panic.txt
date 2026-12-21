@@ -1,0 +1,14 @@
+  turn/panic: /a -> 200 in 0.538 s: '5'
+  turn/panic: /b -> 200 in 0.994 s: '[15, 15]'
+  turn/panic: /c -> 200 in 0.612 s: '[20, 20]'
+  turn/panic: /b -> 200 in 0.002 s: '[15, 15]'
+  log:
+    rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+    warning: unused variable: `unused`
+    GET /a?x=5 -> 200 OK X-Rusterpret-Steps=441 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+    rusterpret: the library functions the analysis process sent for b.rs did not fit those the server holds; it is asked once more for all of them.
+    rusterpret: the analysis process ended after its last answer (exit status: 0). A new analysis process serves the next request.
+    GET /b?x=5 -> 200 OK X-Rusterpret-Steps=1868 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+    rusterpret: the library functions the analysis process sent for c.rs did not fit those the server holds; it is asked once more for all of them.
+    GET /c?x=5 -> 200 OK X-Rusterpret-Steps=1868 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+    GET /b?x=5 -> 200 OK X-Rusterpret-Steps=1868 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused

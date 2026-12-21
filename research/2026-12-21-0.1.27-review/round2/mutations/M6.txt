@@ -1,0 +1,4 @@
+test a_project_cannot_hand_the_hooks_of_the_tests_to_the_analysis_process ... FAILED
+test a_project_cannot_hand_the_settings_of_rusterpret_to_its_processes ... FAILED
+test the_kept_library_functions_behind_the_interface_are_one_file_wherever_the_cargo_home_lies ... FAILED
+test result: FAILED. 16 passed; 3 failed; 0 ignored; 0 measured; 381 filtered out; finished in 30.42s

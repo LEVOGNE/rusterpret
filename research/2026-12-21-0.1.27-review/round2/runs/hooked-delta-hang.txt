@@ -1,0 +1,14 @@
+  turn/hang: /a -> 200 in 0.569 s: '5'
+  turn/hang: /b -> 200 in 2.025 s: '[15, 15]'
+  turn/hang: /c -> 200 in 0.617 s: '[20, 20]'
+  turn/hang: /b -> 200 in 0.001 s: '[15, 15]'
+  log:
+    rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+    warning: unused variable: `unused`
+    GET /a?x=5 -> 200 OK X-Rusterpret-Steps=441 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+    rusterpret: the library functions the analysis process sent for b.rs did not fit those the server holds; it is asked once more for all of them.
+    rusterpret: the analysis process did not finish the teardown after its last answer within 1000 ms and was stopped (signal: 9 (SIGKILL)). A new analysis process serves the next request.
+    GET /b?x=5 -> 200 OK X-Rusterpret-Steps=1868 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+    rusterpret: the library functions the analysis process sent for c.rs did not fit those the server holds; it is asked once more for all of them.
+    GET /c?x=5 -> 200 OK X-Rusterpret-Steps=1868 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+    GET /b?x=5 -> 200 OK X-Rusterpret-Steps=1868 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused

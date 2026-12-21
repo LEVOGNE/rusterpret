@@ -1,0 +1,69 @@
+Second round of the independent review of 0.1.27: candidate 2, 6992aa6 (code 5ec3c32), then delta 3da49fa.
+Compared with the released 6480c9c and with the published 0.1.26 (7470c3c). Debug builds, cargo -j 4, towerserver,
+2026-12-21 03:30-05:15 CET, ports 29020-29039, own caches. The code of the candidate was not changed.
+
+Verdict: release 3da49fa. 6992aa6 alone had two small findings, F2 and F3, both without wrong code; 3da49fa
+corrects them and was checked again.
+
+F2 (6992aa6) the seed of a living analysis process was pushed out, "did not fit" in normal use, without a hook
+  seed27.py evicted: worker 1 waits in the analysis of h.rs (only RUSTERPRET_GATE to hold it); three times a new
+  page 200, a page with an error on the same worker, SIGKILL from outside; then a.rs saved and asked: 200 and right,
+  but the log read "the library functions the analysis process sent for a.rs did not fit those the server holds" and
+  1000 functions were sent again; no 503. Cause: Workers::take ended a worker without dropping its seed, and the
+  eviction in received takes the smallest serial. With 3da49fa: no such line (runs/evicted-delta.txt).
+F3 (6992aa6) a page asked once more after Mixed got 503 when the teardown of the early answer failed
+  seed27.py hooked (hooks turn and RUSTERPRET_GATE_ANSWERS, --analysis-limit 6): abort in the teardown -> 503
+  "ended after its last answer (signal: 6 (SIGABRT))" after 0.55 s; a teardown that hangs -> the same 503 after 6.01 s.
+  With 3da49fa: 200 "[15, 15]" in 1.06 s (abort), 0.99 s (panic), 2.03 s (hang), the log names the teardown
+  (runs/hooked-delta-*.txt).
+
+Shown at run time
+  Branches of Workers::received against 0.1.26 (seed27.py branches, on 6992aa6; 3da49fa does not touch received):
+  24 pages with ten bodies that call library functions beyond the seed (collections, formatting, iterators, trait
+  objects, ?, Rc/RefCell), 6 rounds of asking every page, saves with other bodies, type errors once and twice in a
+  row and their correction, 48 concurrent requests per round: 485 answers, 0 differing from 0.1.26 in each of six
+  arms: plain, --api, RUSTERPRET_GATE_STOCK = 0 (the stock starts again every time, old way without a seal), 150000,
+  300000, 500000. No "did not fit", no 503. With the seed 1 of 57 preparations sent more than 900 functions, with
+  stock 0 all 57 (runs/branches.txt).
+  [env] with names reserved for Rusterpret (env27.py, each without and with --api, the gate listening as detector):
+  config.toml with strings, with force, .cargo/config without extension, tables [env.NAME] with force and with
+  relative, the cargo home: 501 with "a name reserved for Rusterpret", the gate never asked. A configuration in the
+  folder above and "include" are refused by older rules, a build script as well; names in small letters are not
+  hooks (200 without --api, the [env] rule with it). A project without settings: 200 (runs/env.txt).
+  Answers and output against 0.1.26 on 3da49fa: same27.py 10 of 11 the same (the eleventh is the thread number);
+  own comparison 23 answers without --api and 57 with it, the same; the server output differs only in the number
+  "N sent" of 22 lines "prepared ..." (the purpose of the change) (runs/same27.txt, runs/cmp-*.txt).
+  A storm of 360 requests over --api with an abort after every answer on 3da49fa: 0 wrong, 0 unserved.
+  Whole acceptance suite: 6992aa6 393 passed, 0 failed, 7 ignored (616 s); 3da49fa 395 passed, 0 failed, 7 ignored
+  (530 s).
+
+Shown in the code
+  The functions of the seed in a stock are never written again: Lowering fills only the places it pushed in the
+  same pass (stock.functions[index] = function for queued new indices), so the same seal of one worker means the
+  same functions although Seal::of does not hash the code. Seeds are kept by the serial of the worker, serials come
+  from Pool::started and are never used again, so two workers with the same seal and other code cannot be mixed.
+  Stock::rewind never goes below the seed (its mark is taken after the seed is in the stock); the reset at the limit
+  drops the seal. A page pushed out of the shelf sends from the length of the seed and its old holding is replaced.
+  Worker::start sets or removes every hook from the environment of the server after Environment::handed.
+  Shim::BARE is set to "1" behind --api after the empty value.
+  3da49fa: take locks the pool, then the holdings; no place locks them the other way round.
+
+Mutations (mutate-seed27.py; tests with seed, analysis_process, a_project_cannot, a_stock_that_starts, kept_library)
+  M1 M2 M3 M4 M6 red in the tests the notes of the developer name.
+  M5 (the worker keeps hooks the server does not set): green. Since the rule of the reserved names (M6) answers 501
+  first, no test reaches the second layer. The notes say "each red in at least one test"; that no longer holds for M5.
+  Own: O1 prefix left out, O2 and O3 holdings kept without their part, O4 a seed of another seal reused: red.
+  O5 (cargo does not get the empty values) and O6 (an empty value counts): green, the same second layer.
+  Delta: without the removal in take and without the limit of the teardown the three tests
+  the_seed_of_a_living_process_stays_when_others_end, a_page_asked_once_more_for_everything_survives_a_teardown_that_fails
+  and a_teardown_that_does_not_end_costs_the_next_page_about_a_second_and_is_named turn red.
+  Observation: in every mutant build the_kept_library_functions_behind_the_interface_are_one_file_wherever_the_cargo_home_lies
+  failed ("without the interface the places of the library are the real ones"), also for mutants that cannot touch
+  it; the unchanged build in the same worktree passed three times, and a seed written by a mutant program does hold
+  the path of the toolchain. Cause not found; it looks like the shared cache of the test folder after several
+  programs. Not counted as a finding.
+
+Open
+  No measurement of time or memory. cargo config get failing or slow was not tried. The second layer behind the 501
+  (M5, O5, O6) has no test. In the Mixed way the warnings of a page are printed twice (read, not run; the developer
+  names it in the changelog). The Mac is the debugger's.

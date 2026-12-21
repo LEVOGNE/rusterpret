@@ -46,7 +46,11 @@ a_project_cannot_hand_the_hooks_of_the_tests_to_the_analysis_process,
 a_project_cannot_hand_the_settings_of_rusterpret_to_its_processes (nine variables, without and with
 --api; red with 0.1.26: 503 after 30 s).
 
-Mutations (mutate-seed.py), each red in at least one test:
+Mutations (mutate-seed.py). M1 to M4 and M6 are red in at least one test. M5 was red before the
+rule for reserved names and is green since: with that rule no test reaches the second layer (the
+settings taken only from the server, the empty values for cargo, an empty value not counting; the
+reviewer's O5 and O6 are green as well). The layer stays as a precaution against a source of
+configuration the rule does not see, and is not covered by a test:
   M1 the server does not compare the seal for from > 0      a_process_that_sends_against_a_seed...
   M2 the seed is not bound to the worker                     two_analysis_processes_with_different_seeds...
   M3 the server does not compute the seal again on store    a_seed_whose_mark_does_not_fit...
@@ -91,3 +95,32 @@ and stays the project's). Red with 0.1.26 (503 after 30 s) and with the check le
 full on dd65886 (before this rule): every area passed; random-deep seed 1797817356, 20,000 rounds,
 nothing found in budget; four fuzz targets 181 s each, nothing found in budget; cold-start passed.
 quick after the rule passed.
+
+After the review of 3da49fa (coordinator, 21 December 04:00):
+
+1. One test failed in every mutant build of the reviewer and passed in the unchanged build:
+   the_kept_library_functions_behind_the_interface_are_one_file_wherever_the_cargo_home_lies, at
+   "without the interface the places of the library are the real ones". Cause: the oracle of the
+   test, not the program. The test asks `rustc --print sysroot` for the path of the toolchain, and
+   rustup chooses the toolchain by the working folder when RUSTUP_TOOLCHAIN is not set. Under
+   `cargo test` it is set; the reviewer started the test programs of the mutants directly from a
+   folder outside the repository, where rustc is the stable toolchain. Shown with the unchanged
+   build: the same test program fails started from another folder and passes started from the
+   repository. The seed "that holds the path of the toolchain" was the one without the interface,
+   where the real places are meant; the seed behind the interface is checked by the same test and
+   holds `<toolchain>/` only. The test now asks rustc in the folder of the repository.
+2. The key of the file of the seed (Stock::file): `seed-` and a hash over all bytes of the running
+   program (Sources::mark of current_exe), behind the interface followed by a hash of the veil. Two
+   programs of the same version number never share a file. Probe (key.txt): 6480c9c, 6992aa6 and
+   the published 0.1.26, all "rusterpret 0.1.26", at one cache: three files, and the second start
+   of 6480c9c wrote none. Stock::load checks a mark over the content, which tells a damaged file,
+   not a foreign one; the name does that.
+3. cargo config get failing or slow (config/): Rusterpret starts the cargo of the pinned toolchain
+   by its absolute path, so a stand-in for cargo in the PATH of the server never runs: five
+   stand-ins (fails, answers nothing, answers `{}`, hangs) with a forced RUSTERPRET_GATE under [env]
+   answered as with the real cargo, 501 with the reserved name, without and with --api, no contact
+   with the gate. A configuration file that is no TOML: 500 "cargo config get ended with exit
+   status: 101", the dependencies not prepared, no contact with the gate. By the code
+   (Crates::table) a call that cannot be started, fails, answers what cannot be read or reaches
+   --cargo-limit returns an error before anything of the project is prepared. A cargo that hangs
+   in config get was not run, because the cargo of the toolchain cannot be replaced from outside.
