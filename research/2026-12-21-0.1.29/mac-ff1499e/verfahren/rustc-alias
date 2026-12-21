@@ -1,0 +1,2 @@
+#!/bin/sh
+exec "$RR_NATIVE_RUSTC" --sysroot "$RR_PRIVATE_ALIAS" "$@"

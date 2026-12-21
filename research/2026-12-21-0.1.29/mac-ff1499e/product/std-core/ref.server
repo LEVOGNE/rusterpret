@@ -1,0 +1,9 @@
+rusterpret: preparing the dependencies of <WORK>/step-fixture with cargo ...
+prepared the dependencies of <WORK>/step-fixture in 334 ms (ready, no dependencies)
+rusterpret 0.1.28 serving <WORK>/step-fixture
+http://127.0.0.1:27095/
+prepared index.rs version 1 in 44 ms (ready, 1077 library functions kept, 17 translated, 1094 sent)
+
+thread 'main' (38549) panicked at <HOME>/.rustup/toolchains/nightly-2026-11-14-aarch64-apple-darwin/lib/rustlib/src/rust/library/core/src/iter/adapters/step_by.rs:36:9:
+assertion failed: step != 0
+GET /?x=0 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=panic X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh

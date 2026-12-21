@@ -98,8 +98,12 @@ Eso es todo. El script prepara todo lo que necesita Rusterpret:
   momento.
 - Compila el comando `rusterpret`, lo que tarda unos segundos.
 
-La primera vez que se inicia, `rusterpret` prepara la biblioteca estándar para interpretarla. Eso tarda
-unos 15 segundos, una sola vez, y no necesita red.
+La primera vez que se inicia, `rusterpret` prepara la biblioteca estándar para interpretarla. Eso
+tarda unos 15 segundos, una sola vez, y no necesita red. Desde la 0.1.29 hay dos bibliotecas
+preparadas de unos 101 MB cada una: una para `rusterpret serve` sin la interfaz y otra, cuyos
+archivos nombran la toolchain por el marcador `<toolchain>`, para la interfaz para programas
+(`--api`, `rusterpret mcp`, el playground). Una máquina que usa ambos caminos guarda las dos, y el
+primer arranque en el segundo camino prepara la segunda, de nuevo unos 15 segundos.
 
 En un Mac, el script comprueba primero si están las Command Line Tools de Xcode, que todo programa de
 Rust necesita para enlazar. Si faltan, se detiene antes de descargar nada e indica el comando que las
@@ -112,13 +116,13 @@ Rust está instalado:
 
 ```console
 $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools --component rust-src
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.28
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.29
 ```
 
-`rusterpret --version` o `-V` muestra la versión instalada, por ejemplo `rusterpret 0.1.28`; hasta
+`rusterpret --version` o `-V` muestra la versión instalada, por ejemplo `rusterpret 0.1.29`; hasta
 la 0.1.17 mostraba en su lugar la ayuda de uso.
 
-Rusterpret 0.1.28 está probado en Linux sobre x86_64. Sus pruebas se ejecutan también con la
+Rusterpret 0.1.29 está probado en Linux sobre x86_64. Sus pruebas se ejecutan también con la
 biblioteca estándar de macOS con Apple Silicon, interpretada en Linux. En un MacBook con Apple M5
 Max y macOS 27.0.1, el agente «Rusterpret Debugger» instaló la 0.1.7 con el instalador de este
 README, tomado de la etiqueta `v0.1.7`, sirvió la primera página y su cambio, y ejecutó las pruebas:
@@ -213,8 +217,12 @@ allí: un crate compilado de nuevo respondió como cargo con y sin la interfaz, 
 de un módulo se rechazó con 501. Después de su publicación también corrió allí la 0.1.28, instalada
 desde crates.io con `--locked`: una página, su cambio y un cambio de un crate local respondieron como
 cargo con y sin la interfaz, y las pruebas de la etiqueta pasaron sin ningún fallo, por primera vez
-sin una lista de pruebas omitidas a mano. La 0.0.1 se probó
-en macOS con Apple Silicon. Windows todavía no se admite.
+sin una lista de pruebas omitidas a mano. Antes de su publicación corrió allí el código de la
+0.1.29: sin la interfaz diez respuestas fueron los mismos bytes que las de la 0.1.28 instalada,
+detrás de ella la biblioteca se nombró `<toolchain>` también a través de `/tmp` frente a
+`/private/tmp` y a través de un segundo nombre de la toolchain, y las pruebas pasaron sin ningún
+fallo y sin ninguna omitida a mano. La 0.0.1 se probó en macOS con Apple Silicon. Windows todavía no
+se admite.
 
 ## Tu primera página
 
@@ -230,7 +238,7 @@ Inicia Rusterpret con él:
 
 ```console
 $ rusterpret serve hello.rs
-rusterpret 0.1.28 serving hello.rs
+rusterpret 0.1.29 serving hello.rs
 http://127.0.0.1:8787/
 ```
 
@@ -662,7 +670,7 @@ $ cd research/2026-12-04-first-crate/project
 $ rusterpret serve
 rusterpret: preparing the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project with cargo ...
 prepared the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project in 336 ms (ready: strsim 0.11.1)
-rusterpret 0.1.28 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
+rusterpret 0.1.29 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
 http://127.0.0.1:8787/
 $ curl http://127.0.0.1:8787/
 1
@@ -885,7 +893,7 @@ escribiendo Rust normal. Cada petición ejecuta código que ha pasado por el par
 de tipos real y el borrow checker real. Y la distancia entre una idea y un resultado visible se reduce
 a guardar y recargar. Un visitante no necesita nada más que un navegador.
 
-Esta es la versión 0.1.28. La 0.0.1 fue el primer camino completo desde un archivo `.rs` real hasta
+Esta es la versión 0.1.29. La 0.0.1 fue el primer camino completo desde un archivo `.rs` real hasta
 una respuesta en el navegador, para una parte deliberadamente diminuta del lenguaje. La 0.0.2 hizo
 que ese camino fuera correcto y fiable. La 0.0.3 ejecutó por primera vez Rust normal: tus propios
 tipos de datos, módulos y la biblioteca estándar. La 0.1.0 fue la primera versión con un hito
@@ -936,12 +944,12 @@ en `.init_array`, el ensamblador, un nombre de símbolo fijo o una biblioteca na
 no nombra. Sigue siendo una herramienta de desarrollo para una sola máquina, y la lista de lo que
 todavía no puede ejecutar está más abajo.
 
-## Qué puede ejecutar la 0.1.28
+## Qué puede ejecutar la 0.1.29
 
-Rusterpret 0.1.28 interpreta Rust normal. Una página es un archivo `.rs` con los módulos que
+Rusterpret 0.1.29 interpreta Rust normal. Una página es un archivo `.rs` con los módulos que
 declara.
 
-| Área | Admitido en la 0.1.28 |
+| Área | Admitido en la 0.1.29 |
 | --- | --- |
 | Tipos | todos los tipos enteros, `f32`, `f64`, `bool`, `char`, tuplas, arrays, slices, `&str`, referencias, punteros crudos, punteros a función hechos a partir de funciones y de closures |
 | Tus propios tipos | structs, enums con datos, unions, bloques `impl`, traits con métodos por defecto, tipos y constantes asociados, genéricos, objetos trait (`dyn`), sobrecarga de operadores, `Drop` |
@@ -1343,7 +1351,7 @@ La API está desactivada hasta que la activas:
 
 ```console
 $ RUSTERPRET_TOKEN=my-secret rusterpret serve ./site --api
-rusterpret 0.1.28 serving /home/you/site
+rusterpret 0.1.29 serving /home/you/site
 http://127.0.0.1:8787/
 api http://127.0.0.1:8787/.rusterpret/api and mcp http://127.0.0.1:8787/.rusterpret/mcp, token from RUSTERPRET_TOKEN
 ```
@@ -1498,13 +1506,17 @@ activa, con `--api` o con `rusterpret mcp`:
   la carpeta: `env!("CARGO_MANIFEST_DIR")` de la página, `std::env::current_dir()`,
   `std::fs::canonicalize` y `std::path::absolute` dan su ruta absoluta, y también un mensaje sobre
   el proyecto,
-- **una ruta adivinada se puede confirmar de dos maneras.** El texto de un diagnóstico del
-  compilador se sustituye, así que una página que pone una ruta adivinada de la toolchain, del cargo
-  home o de la carpeta de caché en un `compile_error!`, o en una línea que el compilador cita,
-  recibe el marcador donde la conjetura acertó. Y `include!` o `#[path]` con una ruta absoluta
-  adivinada dentro de los fuentes de la biblioteca estándar solo compila cuando la conjetura
-  acierta, porque el propio compilador lee esos fuentes por esa ruta. No alcanza ningún contenido
-  fuera de esos fuentes. Esto queda abierto,
+- **una ruta adivinada del cargo home o de la carpeta de caché se puede confirmar** a través del
+  texto de un diagnóstico del compilador, que se sustituye: una página que pone una ruta así en un
+  `compile_error!`, o en una línea que el compilador cita, recibe el marcador donde la conjetura
+  acertó. Esto queda abierto. Desde la 0.1.29 ya no vale para la toolchain: la biblioteca estándar
+  detrás de la interfaz está preparada de modo que sus archivos se llaman `<toolchain>/…`, el propio
+  compilador lo imprime, y no se sustituye ningún texto para ella. Una página alcanza los fuentes de
+  la biblioteca estándar por ese marcador, como lo hace el compilador, e `include!`, `#[path]`,
+  `include_str!` e `include_bytes!` con la ruta real de la toolchain se rechazan como toda ruta
+  absoluta, así que una conjetura correcta se responde como una equivocada. Hasta la 0.1.28
+  `include!` o `#[path]` con una ruta adivinada dentro de esos fuentes solo compilaba cuando la
+  conjetura acertaba,
 - **un programa conoce el número del proceso del servidor,** como de forma nativa:
   `std::process::id()` lo da, y el texto de un pánico que nadie atrapó nombra el hilo.
 
@@ -1523,7 +1535,7 @@ ejecuta el comando, como con `serve`.
 
 ```console
 $ rusterpret playground
-rusterpret 0.1.28 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
+rusterpret 0.1.29 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
 http://127.0.0.1:8787/
 previews at http://127.0.0.1:41873/.rusterpret/preview/
 isolation: none. Every session is a process of this user, so this is for development only
@@ -1574,7 +1586,7 @@ acortadas.
 
 Lee esto antes de mostrar un playground a otra persona.
 
-En la 0.1.28 **el sistema operativo no separa nada**. Cada sesión es un proceso del usuario que
+En la 0.1.29 **el sistema operativo no separa nada**. Cada sesión es un proceso del usuario que
 inició el playground, con los derechos de ese usuario. Lo que mantiene una página dentro de su
 sesión es el propio Rusterpret, con las comprobaciones de
 [la interfaz](#qué-puede-leer-una-página-mientras-la-interfaz-está-activa): una página se compila
@@ -1670,10 +1682,10 @@ componentes adicionales. El instalador se encarga de ello. Los detalles:
 | --- | --- |
 | Toolchain | `nightly-2026-11-14` (rustc 1.102.0-nightly, commit `5f4effd57`) |
 | Componentes | `rustc-dev` (el compilador como biblioteca), `llvm-tools` (sin él, el enlazado falla con `ld: library 'LLVM' not found`), `rust-src` (el código fuente de la biblioteca estándar, que se prepara en el primer arranque) |
-| Espacio en disco | 1.0 GB para la toolchain en macOS, 1.5 GB en Linux, y 100 MB para la biblioteca estándar preparada |
+| Espacio en disco | 1.0 GB para la toolchain en macOS, 1.5 GB en Linux, y 100 MB para la biblioteca estándar preparada, 200 MB cuando se usan tanto el servidor sin la interfaz como la interfaz para programas (desde la 0.1.29) |
 | Carpeta de caché | `~/.cache/rusterpret` en Linux, `~/Library/Caches/rusterpret` en macOS, o la carpeta indicada en `RUSTERPRET_CACHE` |
 | Enlazador | el enlazador del sistema: en macOS el de las Command Line Tools de Xcode (`xcode-select --install`), en Linux un compilador de C `cc` (en Debian y Ubuntu, el de `build-essential`) |
-| Plataforma probada | 0.0.2 a 0.1.28: Ubuntu 26.04 sobre x86_64 (`x86_64-unknown-linux-gnu`). Desde la 0.1.7 las pruebas se ejecutan allí también con la biblioteca estándar de `aarch64-apple-darwin`, interpretada en Linux. 0.1.7 a 0.1.11, el código de la 0.1.12 y de la 0.1.13 antes de su publicación, y la sección para asistentes de la 0.1.14 antes de unirse al playground: comprobados a mano en macOS 27.0.1 con Apple M5 Max (`aarch64-apple-darwin`). 0.0.1: macOS 27 con Apple Silicon |
+| Plataforma probada | 0.0.2 a 0.1.29: Ubuntu 26.04 sobre x86_64 (`x86_64-unknown-linux-gnu`). Desde la 0.1.7 las pruebas se ejecutan allí también con la biblioteca estándar de `aarch64-apple-darwin`, interpretada en Linux. 0.1.7 a 0.1.11, el código de la 0.1.12 y de la 0.1.13 antes de su publicación, y la sección para asistentes de la 0.1.14 antes de unirse al playground: comprobados a mano en macOS 27.0.1 con Apple M5 Max (`aarch64-apple-darwin`). 0.0.1: macOS 27 con Apple Silicon |
 
 El programa compilado encuentra las bibliotecas del compilador de esa toolchain mediante un rpath que
 establece `build.rs`, así que la toolchain debe seguir instalada. Tu toolchain normal de Rust no se
@@ -1696,14 +1708,14 @@ trabajo.
 ## Qué se ejecutó realmente
 
 Todos los comandos de esta tabla se ejecutaron en la máquina de pruebas con Linux sobre el código
-final de la 0.1.28, antes de publicarla. Esa máquina mantiene libre el puerto 8787 para otros
+final de la 0.1.29, antes de publicarla. Esa máquina mantiene libre el puerto 8787 para otros
 trabajos, así que cada `serve` y cada `mcp` con puerto se ejecutaron allí con otro puerto, y cada
 `curl` consultó ese puerto:
 
 | Comando | Resultado |
 | --- | --- |
 | `rustup toolchain install` en la copia de trabajo | instala `nightly-2026-11-14` con los componentes de `rust-toolchain.toml` |
-| `cargo build --release` | 11.59 s desde un directorio target limpio con una carga de 0.9, medido para la 0.1.17 y no de nuevo desde entonces; binario de 2,674,800 bytes con el código final de la 0.1.28 |
+| `cargo build --release` | 11.59 s desde un directorio target limpio con una carga de 0.9, medido para la 0.1.17 y no de nuevo desde entonces; binario de 2,679,920 bytes con el código final de la 0.1.29 |
 | `cargo run --release -- serve ./examples/calculator.rs` | sirve en `127.0.0.1` y responde `16` |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | lo mismo, sin cargo |
 | `cargo install --path . --root <directory>` y después `rusterpret serve ./examples/calculator.rs` | el comando instalado sirve en `127.0.0.1` y responde `16` |
@@ -1801,16 +1813,16 @@ Este README, el registro de cambios y los benchmarks se mantienen en seis idioma
 español, francés, turco y árabe. Los mensajes del propio programa y los diagnósticos del compilador
 están en inglés.
 
-## Límites conocidos de la 0.1.28
+## Límites conocidos de la 0.1.29
 
 - Mientras la interfaz está activa, un crate se compila solo a partir de los archivos de su propia
   carpeta, así que un crate que incorpora un archivo fuera de ella no compila allí, y una página o
   una biblioteca local incorporan un archivo por una ruta relativa o por el marcador de un crate, no
   por una ruta absoluta. Una toolchain o un cargo home que esté dentro de la carpeta servida no se
   probó con la interfaz. Un programa detrás de la interfaz conoce la ruta de la carpeta servida y el
-  número del proceso del servidor, y puede confirmar una ruta adivinada de la toolchain, del cargo
-  home o de la carpeta de caché a través del texto de un diagnóstico; y la sugerencia «use `mod x`»
-  del compilador no aparece allí, véase
+  número del proceso del servidor, y puede confirmar una ruta adivinada del cargo home o de la
+  carpeta de caché a través del texto de un diagnóstico; y la sugerencia «use `mod x`» del
+  compilador no aparece allí, véase
   [Qué puede leer una página mientras la interfaz está activa](#qué-puede-leer-una-página-mientras-la-interfaz-está-activa).
 - Dos puntos de entrada por página, `run` para `GET` y `post` para un formulario. Una página elige su
   estado y una cabecera `Location`, ninguna otra cabecera y ninguna cookie. Un formulario se lee como

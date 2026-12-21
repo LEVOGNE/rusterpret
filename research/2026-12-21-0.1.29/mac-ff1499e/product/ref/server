@@ -1,0 +1,32 @@
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret: preparing the dependencies of <WORK>/fixture with cargo ...
+prepared the dependencies of <WORK>/fixture in 388 ms (ready: rr-piece 0.1.0)
+rusterpret 0.1.28 serving <WORK>/fixture
+http://127.0.0.1:27096/
+prepared plain.rs version 1 in 128 ms (ready, 1077 library functions kept, 0 translated, 1077 sent)
+GET /plain -> 200 OK X-Rusterpret-Steps=479 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+prepared literal.rs version 1 in 15 ms (ready, 1077 library functions kept, 1 translated, 1 sent)
+GET /literal -> 200 OK X-Rusterpret-Steps=592 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+prepared printed.rs version 1 in 12 ms (ready, 1077 library functions kept, 48 translated, 48 sent)
+<toolchain>/printed
+GET /printed -> 200 OK X-Rusterpret-Steps=1763 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+prepared panic.rs version 1 in 8 ms (ready, 1077 library functions kept, 1 translated, 1 sent)
+
+thread 'main' (36611) panicked at panic.rs:1:21:
+ordinary panic
+GET /panic -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=panic X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+prepared core.rs version 1 in 9 ms (ready, 1077 library functions kept, 8 translated, 8 sent)
+
+thread 'main' (36611) panicked at <HOME>/.rustup/toolchains/nightly-2026-11-14-aarch64-apple-darwin/lib/rustlib/src/rust/library/alloc/src/raw_vec/mod.rs:29:5:
+capacity overflow
+GET /core?x=1 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=panic X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+prepared index.rs version 1 in 7 ms (ready, 1077 library functions kept, 1 translated, 1 sent)
+GET / -> 200 OK X-Rusterpret-Steps=487 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+prepared index.rs version 2 in 6 ms (ready, 1078 library functions kept, 0 translated, 0 sent)
+GET / -> 200 OK X-Rusterpret-Steps=490 X-Rusterpret-Version=2 X-Rusterpret-Prepared=fresh
+prepared index.rs version 3 in 13 ms (ready, 1078 library functions kept, 0 translated, 0 sent)
+GET / -> 200 OK X-Rusterpret-Steps=490 X-Rusterpret-Version=3 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of <WORK>/fixture with cargo ...
+prepared the dependencies of <WORK>/fixture in 211 ms (ready: rr-piece 0.1.1)
+prepared index.rs version 4 in 10 ms (ready, 1078 library functions kept, 1 translated, 1 sent)
+GET / -> 200 OK X-Rusterpret-Steps=490 X-Rusterpret-Version=4 X-Rusterpret-Prepared=fresh

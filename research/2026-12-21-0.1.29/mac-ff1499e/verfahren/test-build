@@ -1,0 +1,4 @@
+   Compiling rusterpret v0.1.29 (<WORK>/cand)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.53s
+  Executable unittests src/main.rs (<WORK>/cand-target/debug/build/rusterpret/f5c4f9c7c527302a/out/rusterpret-f5c4f9c7c527302a)
+  Executable tests/acceptance.rs (<WORK>/cand-target/debug/build/rusterpret/1ccb01120b1bc2be/out/acceptance-1ccb01120b1bc2be)

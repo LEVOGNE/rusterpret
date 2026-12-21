@@ -1,0 +1,15 @@
+
+running 1 test
+test tools_say_that_running_a_page_can_change_files ... ok
+
+successes:
+
+---- tools_say_that_running_a_page_can_change_files stdout ----
+tools_say_that_running_a_page_can_change_files: guest-network: the test not run: its kind guest-network is switched off by RUSTERPRET_TEST_SKIP
+
+
+successes:
+    tools_say_that_running_a_page_can_change_files
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 416 filtered out; finished in 0.00s
+

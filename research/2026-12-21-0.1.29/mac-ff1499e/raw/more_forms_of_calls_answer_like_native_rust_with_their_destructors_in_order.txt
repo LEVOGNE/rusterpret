@@ -1,0 +1,45 @@
+
+running 1 test
+test more_forms_of_calls_answer_like_native_rust_with_their_destructors_in_order ... ok
+
+successes:
+
+---- more_forms_of_calls_answer_like_native_rust_with_their_destructors_in_order stdout ----
+
+thread 'more_forms_of_calls_answer_like_native_rust_with_their_destructors_in_order' (728385) panicked at tests/programs/forms.rs:52:17:
+call panic
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'more_forms_of_calls_answer_like_native_rust_with_their_destructors_in_order' (728385) panicked at tests/programs/forms.rs:135:21:
+call panic
+
+thread 'more_forms_of_calls_answer_like_native_rust_with_their_destructors_in_order' (728385) panicked at tests/programs/forms.rs:207:21:
+call panic
+
+thread 'more_forms_of_calls_answer_like_native_rust_with_their_destructors_in_order' (728385) panicked at tests/programs/forms.rs:299:23:
+call panic
+
+thread 'more_forms_of_calls_answer_like_native_rust_with_their_destructors_in_order' (728385) panicked at tests/programs/forms.rs:397:21:
+call panic
+
+thread 'more_forms_of_calls_answer_like_native_rust_with_their_destructors_in_order' (728385) panicked at tests/programs/forms.rs:484:25:
+call panic
+
+thread 'more_forms_of_calls_answer_like_native_rust_with_their_destructors_in_order' (728385) panicked at tests/programs/forms.rs:550:5:
+call panic
+
+thread 'more_forms_of_calls_answer_like_native_rust_with_their_destructors_in_order' (728385) panicked at tests/programs/forms.rs:626:21:
+call panic
+
+thread 'more_forms_of_calls_answer_like_native_rust_with_their_destructors_in_order' (728385) panicked at tests/programs/forms.rs:641:21:
+call panic
+
+thread 'more_forms_of_calls_answer_like_native_rust_with_their_destructors_in_order' (728385) panicked at tests/programs/forms.rs:712:20:
+call panic
+
+
+successes:
+    more_forms_of_calls_answer_like_native_rust_with_their_destructors_in_order
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 416 filtered out; finished in 0.20s
+

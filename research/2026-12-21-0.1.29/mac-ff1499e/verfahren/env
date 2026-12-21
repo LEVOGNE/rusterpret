@@ -1,0 +1,5 @@
+export R="$(cd "$(dirname "${(%):-%x}")" && pwd -P)"
+export RUSTUP_TOOLCHAIN=nightly-2026-11-14
+export PATH="$(dirname "$(rustup which rustc)"):$PATH"
+export CARGO_HOME="$R/cand-cargo" CARGO_TARGET_DIR="$R/cand-target" TMPDIR="$R/cand-tmp" RUSTERPRET_CACHE="$R/cand-cache" XDG_CACHE_HOME="$R/cand-cache"
+unset CARGO_BUILD_TARGET

@@ -1,0 +1,4 @@
+
+thread 'main' (665739) panicked at <HOME>/.rustup/toolchains/nightly-2026-11-14-aarch64-apple-darwin/lib/rustlib/src/rust/library/core/src/iter/adapters/step_by.rs:36:9:
+assertion failed: step != 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace

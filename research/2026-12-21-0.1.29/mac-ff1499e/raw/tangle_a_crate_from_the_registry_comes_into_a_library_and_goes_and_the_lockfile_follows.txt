@@ -1,0 +1,11 @@
+
+running 1 test
+test tangle_a_crate_from_the_registry_comes_into_a_library_and_goes_and_the_lockfile_follows ... ok
+
+successes:
+
+successes:
+    tangle_a_crate_from_the_registry_comes_into_a_library_and_goes_and_the_lockfile_follows
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 416 filtered out; finished in 5.08s
+

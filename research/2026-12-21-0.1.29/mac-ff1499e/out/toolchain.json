@@ -1,0 +1,35 @@
+{
+  "cand": {
+    "rustc": "rustc 1.102.0-nightly (5f4effd57 2026-11-13)\nbinary: rustc\ncommit-hash: 5f4effd579500175af844241eb179e756190f1e7\ncommit-date: 2026-11-13\nhost: aarch64-apple-darwin\nrelease: 1.102.0-nightly\nLLVM version: 23.1.5",
+    "cargo": "cargo 1.102.0-nightly (ede6cefea 2026-11-11)",
+    "sysroot": "<HOME>/.rustup/toolchains/nightly-2026-11-14-aarch64-apple-darwin"
+  },
+  "ref": {
+    "rustc": "rustc 1.102.0-nightly (5f4effd57 2026-11-13)\nbinary: rustc\ncommit-hash: 5f4effd579500175af844241eb179e756190f1e7\ncommit-date: 2026-11-13\nhost: aarch64-apple-darwin\nrelease: 1.102.0-nightly\nLLVM version: 23.1.5",
+    "cargo": "cargo 1.102.0-nightly (ede6cefea 2026-11-11)",
+    "sysroot": "<HOME>/.rustup/toolchains/nightly-2026-11-14-aarch64-apple-darwin"
+  },
+  ".": {
+    "rustc": "rustc 1.102.0-nightly (5f4effd57 2026-11-13)\nbinary: rustc\ncommit-hash: 5f4effd579500175af844241eb179e756190f1e7\ncommit-date: 2026-11-13\nhost: aarch64-apple-darwin\nrelease: 1.102.0-nightly\nLLVM version: 23.1.5",
+    "cargo": "cargo 1.102.0-nightly (ede6cefea 2026-11-11)",
+    "sysroot": "<HOME>/.rustup/toolchains/nightly-2026-11-14-aarch64-apple-darwin"
+  },
+  "verzeichnis": {
+    "realpath_gleich": true,
+    "unter_Users": true,
+    "alias_zeigt_auf_selbe_toolchain": true,
+    "rustc_ueber_alias_meldet_kanonisch": true,
+    "alias_explizit_mit_sysroot": true
+  },
+  "candidate_eingebaut": "<HOME>/.rustup/toolchains/nightly-2026-11-14-aarch64-apple-darwin",
+  "alias_eingebaut": "<WORK>/tc-alias",
+  "binaries": {
+    "install/bin/rusterpret": "700d88db80ba778b0251e8d2b88a934e9ec0f1e002c51b6f040f4bb6e739eb41",
+    "cand-target/release/rusterpret": "8f9895fe21cc86baa716fbc184512acc53fbc9370534718d79cf0805dc0a6adb",
+    "alias-target/release/rusterpret": "cb9701693e8fed590ee3bc1f0e0817dc6619dad7debcbd6228fca01b3124418c"
+  },
+  "diff_roh": {
+    "bytes": 43496,
+    "sha256": "0a3a5f5e4dd743670f4def7943ca671181b0e94ae340f01a20ed1cd4a0d42dbb"
+  }
+}

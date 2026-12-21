@@ -1,0 +1,3 @@
+running 1 test
+test a_local_library_and_a_crate_name_the_library_as_the_page_does ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 419 filtered out; finished in 1.89s

@@ -1,0 +1,20 @@
+{
+  "Inventar": 418,
+  "Status": {
+    "bestanden": 303,
+    "ignoriert": 28,
+    "ganz ausgelassen": 78,
+    "teilweise ausgelassen": 9
+  },
+  "Original-Skipzeilen": 90,
+  "Bindungen einschließlich Preflight": 807,
+  "Ports": [
+    23360,
+    23361,
+    23362,
+    23363,
+    23378,
+    23379
+  ],
+  "Fehlgeschlagen": []
+}

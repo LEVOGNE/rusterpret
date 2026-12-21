@@ -10,6 +10,72 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.29 (2026-12-21)
+
+0.1.29 names the standard library by a placeholder behind the interface for programs. The library the analysis uses there is prepared so that the compiler itself writes `<toolchain>/…` for its files, and no text of a diagnostic is replaced for it any more; a page reaches its sources by that placeholder alone. Without the interface nothing changes: the server uses a library prepared as in 0.1.28, the same bytes, and every answer is the one of 0.1.28.
+
+### Behind the interface the standard library is named by its placeholder
+
+Until 0.1.28 the prepared standard library carried the real path of the toolchain in the names of its files, and behind the interface the text of a diagnostic was replaced afterwards: every spelling of that path became `<toolchain>`. That had two ways to confirm a guessed path of the toolchain, both found in 0.1.26: a page that put a guess into a `compile_error!` got the placeholder back where it was right, and `include!` or `#[path]` with a guessed path into the sources of the library compiled only when the guess was right, because the compiler read those sources by that path.
+
+- **Two prepared libraries.** Without the interface the library is prepared as in 0.1.28, with the same flags and the same recipe; a fresh folder of 0.1.29 holds the same 50 files, byte for byte, as the folder of 0.1.28 as installed. Behind the interface, with `--api`, `rusterpret mcp` and in every session of the playground, a second folder is prepared with `--remap-path-prefix` for every spelling of the path of the toolchain, so that the compiler names the files of the library `<toolchain>/…` in diagnostics, in places of a panic and in `file!()` of the library. No file of that folder holds the real path.
+- **No text is replaced for the toolchain.** Behind the interface the text of a diagnostic and the places in values come from the compiler as they are. A page that writes `<toolchain>/…` in its own text, in a constant, in a file it includes, in a panic or in a `compile_error!` gets it back as it wrote it, with and without the interface.
+- **The sources of the library are reached by the placeholder.** The loader leads `<toolchain>/…` to the sources of the library of the toolchain and nowhere else, so the compiler still shows the lines of the library it quotes, for a page, a local library and a crate behind the interface. A page that names those sources by the placeholder reads them as the compiler does. The real path of the toolchain is refused as every absolute path is, with `include!`, `#[path]`, `include_str!` and `include_bytes!`, so a right guess is answered as a wrong one.
+- **Marks of the library for Miri are read through the placeholder.** Rusterpret keeps `#[track_caller]` where the library marks it as one for Miri only; it found those marks by the path of the file, which a library named by its placeholder no longer gives, and now leads the placeholder to the file.
+- **The price:** a machine that uses both ways keeps two prepared libraries of about 101 MB each, and the first start in the second way prepares the second one: 14.6 to 15.0 seconds once, where 0.1.28 took 0.01 seconds, and 211 MB in the cache folder where 0.1.28 held 106 MB. The first start after an update from 0.1.28 prepares the library of 0.1.29 anew in each way used: 14.2 to 14.8 seconds without and 14.3 to 14.9 seconds with the interface.
+
+### The tests on the Mac without a list by hand
+
+The run of the published 0.1.28 on the Mac left out 66 tests by its own selection; 55 of them carried a kind already. The other 11 carry one now: 10 the kind `isolation-probe`, and one, whose page makes a network call inside the guest, the new kind `guest-network`. The next run on the Mac switches kinds off with `RUSTERPRET_TEST_SKIP` alone.
+
+### The price, and what stays open
+
+- **Two prepared libraries** when both ways are used, see above. The folders of earlier versions stay in the cache folder: after an update one or two of about 101 MB each per version. Rusterpret deletes none of them; which it may delete by itself is open.
+- **The cargo home and the cache folder** are still named by placeholders through a replacement of text behind the interface, and a guessed path of them can be confirmed through the text of a diagnostic.
+- What 0.1.28 lists.
+
+### Not supported yet in 0.1.29
+
+- What 0.1.28 lists.
+
+### Tests
+
+- The suite has 418 tests where 0.1.28 had 411: 411 run in `quick`, and seven are ignored there as before. New: a page that writes text that looks like a place of the library, in a constant, an included file, a panic and a `compile_error!`, beside a panic inside `alloc` and a type error at `unwrap_or`, with and without the interface, the places compared with the native program; the prepared library behind the interface holds no spelling of the path of the toolchain; a local library and a crate name the library as the page does, with and without the interface; every way with the interface, MCP over standard input, `run` and `evaluate` through the interface, a page of such a server and a session of the playground, names the library by its placeholder, and a server without it by the real path; a guessed real path of the toolchain in `include!`, `#[path]`, `include_str!` and `include_bytes!` is answered as a wrong one, which fails with 0.1.28; a folder of the served folder named `<toolchain>` stays the page's own, with and without the interface, and a folder of that name outside the served folder changes no answer; the playground, its sessions and `rusterpret mcp` prepare and take the library with the placeholder alone. Changed: a guessed path of the toolchain in a `compile_error!` is answered as a wrong one, where the test held the open state of 0.1.26; a page reaches the sources of the library by the placeholder; a module named by the real path of a file of the library is refused.
+- Mutations (`research/2026-12-21-0.1.29/mutations.txt`): the analysis behind the interface given the folder without the placeholder, the loader without the way from the placeholder to the sources, and the real path of the toolchain let through for a text read again: each turns a test red. The server preparing the folder without the placeholder behind the interface shows only with a fresh cache folder, where every page answers that it finds no `std`. Two mutations of the reviewer, `rusterpret mcp` and the playground without the placeholder, stayed green on the candidate, because the values were still veiled afterwards; the veil no longer covers the toolchain, and both are red now.
+
+### Measured
+
+Every phase of `measure.py` but `install` ran against 0.1.28 as installed from crates.io, on an AMD Ryzen 9 3950X, with every wait for a quiet machine reaching its threshold; the costs of the second library and the requests behind the interface were measured in turn before it. The tables are in [`BENCHMARKS.md`](BENCHMARKS.md).
+
+- **The request after an edit is as fast as with 0.1.28,** without the interface 6.245 to 6.309 ms in median for 7 lines beside 6.200 to 6.276 ms, and behind it 6.079 ms beside 6.070 ms for 8 lines, 1,800 requests in turn; a type error that quotes a line of the library 12.25 to 12.43 ms beside 12.26 to 12.76 ms.
+- **The second way costs one preparation:** 14.6 to 15.0 seconds once and about 105 MB more in the cache folder.
+- **Two requests that only interpret were slower in this run,** fib(27) by about 1 ms and the request stopped by the step limit by about 10 ms, with no change of the interpreter; in the measurement of 0.1.28 the request stopped by the step limit was slower for 0.1.28 beside 0.1.27 in the same way, and fib(27) overlapped.
+- **The program is 4,928 bytes larger:** 2,679,920 bytes beside 2,674,992 for 0.1.28 as installed.
+
+### What the review found in the candidates of 0.1.29
+
+An agent of the team that did not write the code checked `ff1499e` and its deltas `01534a7`, `7ed0198` and `5640826` (branch `review-0.1.29`):
+
+- **F5, a folder of the served folder named `<toolchain>` was out of reach behind the interface:** the loader led the placeholder to the toolchain before anything else, and `include_str!("<toolchain>/own.txt")` or a module there answered 500 where natively and without the interface they answer. Closed in `01534a7`: a path that names something of the served folder stays the page's own.
+- **The coordinator's objection to that correction:** it asked the file system for every path, also an absolute one and one that leaves the served folder with `..`, so the answer could depend on what lies outside. Corrected in `01534a7`: only a relative path that stays inside by its form is asked.
+- **F6, a link out of the served folder:** the question still followed a link of the owner out of the folder, and `la/<toolchain>/…` answered differently as the target of the link held a folder of that name or not. Closed in `7ed0198`: the question goes through the bound walk, which follows no link out.
+- **F7, the bound walk ran for every relative read:** in `7ed0198` every read behind the interface walked twice and was announced twice at the gate of the tests, and the test of a folder swapped for a link turned red. Closed in `5640826`: the walk runs only for a path that holds the placeholder; a relative read is as fast as before, four rounds of 300 in turn.
+- **Two mutations stayed green on the candidate,** `rusterpret mcp` and the playground without the placeholder, because the veil of values still turned the real path into the placeholder. The veil no longer covers the toolchain, and a test holds the playground and `rusterpret mcp` to their folder; both mutations are red now.
+- Read in the code and left: a file of the served folder named `<toolchain>/lib/rustlib/src/rust/library/…` would be quoted by the compiler as a line of the library; it changes the quoted line, never a value.
+
+### Verification of 0.1.29
+
+`testctl.py full` passed on `5640826`, on an isolated copy. Executed: format and lint of the program, of the fuzz package and of the guest, the 411 tests with 7 ignored, the page of the playground, the reference client with the TypeScript SDK 1.32.2 over both transports, the tests with the standard library of `aarch64-apple-darwin`, of which two are left out as before, the deep random run with the seed 1797887994 over 20,000 rounds, 181 s of fuzzing for each of the four targets, in each nothing found in the budget, the cold start, and the package. Taken over from an earlier run: nothing. Skipped: two parts of two tests of the kind `case-folding` in the tests and in those with the standard library of macOS, because the file system of this machine tells upper and lower case apart; and Miri and Loom, which have nothing to check. Incomplete: nothing. A run of `full` on `01534a7` failed in the tests with the standard library of macOS, because the test of the prepared library found the folder for that target beside the one of the host; the test looks into every folder with the placeholder since. The commands of the README were not run again for this version.
+
+The reviewer said to release `5640826`; its findings are above. It ran the suite there with 411 passed and 7 ignored, the test of a folder swapped for a link three times of three, the cases of F6 the same in all four states, and turned the mutation that walks for every relative read red; 80 relative modules behind the interface took 21 ms where `01534a7` took 22 ms, and 24 ms with that mutation, so F6 cost 2 to 3 ms for every save with many modules until F7 was closed. A member of a workspace, crates behind the interface and the messages of cargo were checked by the reviewer through the tests only.
+
+On a Mac with Apple M5 Max (macOS 27.3) the agent "Rusterpret Debugger" ran the candidate four times (`research/2026-12-21-0.1.29/mac-ff1499e/`, `mac-01534a7/`, `mac-7ed0198/`, `mac-5640826/`). On `ff1499e`: without the interface ten answers were the same bytes as those of 0.1.28 as installed, a page, a local library and a crate answered as cargo after a change in the same process, and a text `<toolchain>/…` of a page came back as written; behind the interface a diagnostic with a line of the library and a panic inside `core` and `alloc` named `<toolchain>/…`, also with the cache below `/tmp` against `/private/tmp` and with a second name of the toolchain, and none of the 60 files of the folder with the placeholder named the real toolchain. On `5640826`, for the first time without any test left out by hand, with `RUSTERPRET_TEST_SKIP` alone: of 418 tests 303 passed in full, 9 with a part left out, 78 were left out by their kinds, 28 were ignored, none failed; all 807 listeners stayed inside the range given to that machine. Not checked on macOS: a link out of the served folder behind which a folder named `<toolchain>` lies or does not lie (F6); on Linux the reviewer and a test check it. A toolchain behind a link was not run on Linux; the Mac checked a second name of it.
+
+### Mistakes and what they taught in 0.1.29
+
+- **A text replaced by its look.** The first form of 0.1.29 put the real path back without the interface into every line of a diagnostic that began like a place of the library. A `compile_error!` with such a line in its message got the real path too. The rule: a text is changed only where its origin is known, never by what it looks like; where the origin is not known, change nothing and prepare what is needed instead.
+- **Cargo's text has no origin.** The second form put the path back by the spans of a diagnostic. A crate that the real compiler compiles through cargo without the interface reports through cargo, as finished text without spans, so the form could not hold there; the two folders of the library replaced it.
+
 ## 0.1.28 (2026-12-21)
 
 0.1.28 is the stabilisation after the version of speed and memory. It corrects an old fault that made a page answer with the old code of a crate, closes what the review of 0.1.26 found, and gives the tests switches by kind in the place of a list of names the run on the Mac kept by hand. A page that answered with 0.1.27 answers the same.

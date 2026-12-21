@@ -1,0 +1,15 @@
+
+running 1 test
+test private_fixed_port_preflight ... ok
+
+successes:
+
+---- private_fixed_port_preflight stdout ----
+root=44942 child=44943
+
+
+successes:
+    private_fixed_port_preflight
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 418 filtered out; finished in 7.92s
+

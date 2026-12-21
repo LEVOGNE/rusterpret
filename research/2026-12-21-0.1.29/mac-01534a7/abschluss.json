@@ -1,0 +1,32 @@
+{
+  "Tests": {
+    "teilweise ausgelassen": 7,
+    "ganz ausgelassen": 74,
+    "bestanden": 307,
+    "ignoriert": 28,
+    "ungeprüft": 2
+  },
+  "Originalzeilen": {
+    "fifo": 16,
+    "compiler-redirect": 10,
+    "isolation-probe": 47,
+    "platform-proc": 4,
+    "device-files": 1,
+    "limit-memory": 2,
+    "duration": 2,
+    "guest-network": 1
+  },
+  "Inventar": 418,
+  "Bindungen": 811,
+  "Harnessbindungen": 811,
+  "Ports": [
+    24520,
+    24521,
+    24522,
+    24523,
+    24538,
+    24539
+  ],
+  "Diffbytes": 13355,
+  "Fehlgeschlagen": []
+}

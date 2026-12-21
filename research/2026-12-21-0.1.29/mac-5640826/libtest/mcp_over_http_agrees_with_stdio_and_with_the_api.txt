@@ -1,0 +1,11 @@
+
+running 1 test
+test mcp_over_http_agrees_with_stdio_and_with_the_api ... ok
+
+successes:
+
+successes:
+    mcp_over_http_agrees_with_stdio_and_with_the_api
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 418 filtered out; finished in 0.34s
+

@@ -5963,8 +5963,7 @@ impl Stock {
                 })
                 .collect::<Vec<(String, String)>>()
         };
-        let mut veil = spelled(Library::TOOLCHAIN, Self::TOOLCHAIN);
-        veil.extend(spelled(home, Self::HOME));
+        let mut veil = spelled(home, Self::HOME);
         veil.extend(spelled(within, ""));
         veil.sort_by_key(|(prefix, _)| std::cmp::Reverse(prefix.len()));
         veil
@@ -6632,11 +6631,21 @@ impl<'tcx> Lowering<'tcx> {
         let FileName::Real(name) = &place.file.name else {
             return false;
         };
-        let Some(path) = name.local_path() else {
-            return false;
+        let path = match name.local_path() {
+            Some(local) => local.to_path_buf(),
+            None => {
+                let shown = name.path(RemapPathScopeComponents::DIAGNOSTICS);
+                let Ok(rest) = shown.strip_prefix(Stock::TOOLCHAIN.trim_end_matches('/')) else {
+                    return false;
+                };
+                let Ok(real) = fs::canonicalize(Library::TOOLCHAIN) else {
+                    return false;
+                };
+                real.join(rest)
+            }
         };
-        let marked = self.marked.entry(path.to_path_buf()).or_insert_with(|| {
-            let text = fs::read_to_string(path).unwrap_or_default();
+        let marked = self.marked.entry(path.clone()).or_insert_with(|| {
+            let text = fs::read_to_string(&path).unwrap_or_default();
             let lines = text.lines().enumerate();
             lines
                 .filter(|(_, line)| line.contains(Self::MIRI_TRACKED))
@@ -10525,7 +10534,6 @@ struct Snapshot {
     shipped: Vec<PathBuf>,
     veiled: Vec<(String, PathBuf)>,
     sources: Sources,
-    toolchain: Option<PathBuf>,
     own: bool,
 }
 
@@ -10545,6 +10553,11 @@ impl Snapshot {
                     .filter_map(|spelling| Some((Stock::shown(homes, spelling)?, real.clone())))
                     .collect::<Vec<(String, PathBuf)>>()
             })
+            .chain(
+                fs::canonicalize(Library::TOOLCHAIN)
+                    .ok()
+                    .map(|real| (String::from(Stock::TOOLCHAIN.trim_end_matches('/')), real)),
+            )
             .collect();
         Snapshot {
             path,
@@ -10557,23 +10570,13 @@ impl Snapshot {
                 .collect(),
             veiled,
             sources,
-            toolchain: fs::canonicalize(Path::new(Library::TOOLCHAIN).join(Library::SOURCES)).ok(),
             own: false,
         }
     }
 
     fn fixed(&self, path: &Path, plain: &Path, text: bool) -> bool {
-        let library = self
-            .toolchain
-            .iter()
-            .any(|folder| plain.starts_with(folder));
         let inside = self.within.iter().any(|folder| plain.starts_with(folder));
-        !self.own
-            && path.is_absolute()
-            && match text {
-                true => !library,
-                false => !inside,
-            }
+        !self.own && path.is_absolute() && (text || !inside)
     }
 
     const UNREAD: &'static str = "the file cannot be read as source text";
@@ -10711,12 +10714,35 @@ impl Snapshot {
         self.shipped.iter().any(|folder| Site::holds(folder, plain))
     }
 
+    fn present(&self, path: &Path) -> bool {
+        let Some(within) = &self.within else {
+            return false;
+        };
+        let Ok(plain) = Self::plain(&self.root.join(path)) else {
+            return false;
+        };
+        let journal = Arc::new(Journal::new(false));
+        let files = Files::new(within, Some(None), journal, "", Duration::ZERO);
+        let walked = plain.as_os_str().as_encoded_bytes();
+        let present = |reach: &Reach| Ok(reach.folder.symlink_metadata(&reach.name).is_ok());
+        matches!(
+            files.followed(files.platform.here, walked, true, present),
+            Ok(true)
+        )
+    }
+
     fn unveiled(&self, path: &Path) -> Option<PathBuf> {
         let parts: Vec<std::path::Component<'_>> = path.components().collect();
+        let shown = Stock::TOOLCHAIN.trim_end_matches('/');
+        let named = parts
+            .iter()
+            .any(|part| part.as_os_str() == std::ffi::OsStr::new(shown));
+        let written = named && path.is_relative() && self.present(path);
         (0..parts.len()).find_map(|from| {
             let rest: PathBuf = parts[from..].iter().collect();
             self.veiled
                 .iter()
+                .filter(|(shown, _)| !written || shown != Stock::TOOLCHAIN.trim_end_matches('/'))
                 .find_map(|(shown, folder)| Some(folder.join(rest.strip_prefix(shown).ok()?)))
         })
     }
@@ -13312,6 +13338,7 @@ struct Larder {
     limit: Duration,
     journal: Arc<Journal>,
     ready: Mutex<bool>,
+    placed: bool,
 }
 
 impl Larder {
@@ -13321,7 +13348,7 @@ impl Larder {
             return Ok(());
         }
         if let Some(cache) = &self.cache {
-            Library::prepare(cache, &self.journal, self.limit)?;
+            Library::prepare(cache, &self.journal, self.limit, self.placed)?;
         }
         *ready = true;
         Ok(())
@@ -13351,13 +13378,7 @@ impl Workshop {
         let place = self
             .crates
             .place(self.crates.root.as_deref().unwrap_or(Path::new("")));
-        let text = self.crates.veiled(&place, text);
-        let mut places: Vec<(Vec<u8>, &str)> = Crates::spelled(Path::new(Library::TOOLCHAIN))
-            .into_iter()
-            .map(|spelling| (spelling, "<toolchain>"))
-            .collect();
-        places.sort_by_key(|(spelling, _)| std::cmp::Reverse(spelling.len()));
-        Crates::swapped(&text, &places)
+        self.crates.veiled(&place, text)
     }
 
     fn analysed(&self, job: Job) -> (Outcome, Vec<Seen>, Notices) {
@@ -18183,6 +18204,7 @@ impl Fuzz {
                         limit: Duration::from_secs(Crates::LIMIT),
                         journal: Arc::clone(&journal),
                         ready: Mutex::new(true),
+                        placed: true,
                     },
                     journal: Arc::clone(&journal),
                 },
@@ -22041,7 +22063,7 @@ impl Playground {
             }
         };
         let limit = Duration::from_secs(Crates::LIMIT);
-        if let Err((_, report)) = Library::prepare(&cache, &journal, limit) {
+        if let Err((_, report)) = Library::prepare(&cache, &journal, limit, true) {
             eprint!("{report}");
             return ExitCode::FAILURE;
         }
@@ -22639,6 +22661,7 @@ impl Library {
             .unwrap_or_default()
     }
     const RECIPE: &'static str = "2";
+    const PLACED: &'static str = "-placed";
 
     fn target() -> String {
         std::env::var(Gate::TARGET)
@@ -22927,25 +22950,37 @@ impl Library {
         home: &Path,
         journal: &Journal,
         limit: Duration,
+        placed: bool,
     ) -> Result<PathBuf, (Trouble, String)> {
         let toolchain = Path::new(Self::TOOLCHAIN);
         let name = Self::name();
-        let (folder, library, ready) = Self::places(home);
+        let (folder, library, ready) = Self::places(home, placed);
         if ready.is_file() {
             return Ok(library);
         }
-        Self::build(toolchain, &name, &folder, &library, &ready, journal, limit)?;
+        Self::build(
+            toolchain,
+            &name,
+            (&folder, &library, &ready),
+            journal,
+            limit,
+            placed,
+        )?;
         Ok(library)
     }
 
-    fn places(home: &Path) -> (PathBuf, PathBuf, PathBuf) {
+    fn places(home: &Path, placed: bool) -> (PathBuf, PathBuf, PathBuf) {
         let target = Self::target();
         let other = match target == Self::HOST {
             true => String::new(),
             false => format!("-for-{target}"),
         };
+        let kind = match placed {
+            true => Self::PLACED,
+            false => "",
+        };
         let folder = home.join(format!(
-            "{}-{}-{}{other}",
+            "{}-{}-{}{other}{kind}",
             env!("CARGO_PKG_VERSION"),
             Self::RECIPE,
             Self::name()
@@ -22953,7 +22988,24 @@ impl Library {
         (folder.clone(), folder.join("library"), folder.join("ready"))
     }
 
-    fn cargo(toolchain: &Path, project: &Path, folder: &Path) -> Command {
+    fn encoded(toolchain: &Path, placed: bool) -> String {
+        let shown = Stock::TOOLCHAIN.trim_end_matches('/');
+        let mut flags: Vec<String> = Self::FLAGS.split(' ').map(String::from).collect();
+        if !placed {
+            return Self::FLAGS.replace(' ', "\u{1f}");
+        }
+        let mut spellings = Crates::spelled(toolchain);
+        spellings.sort_by_key(|spelling| std::cmp::Reverse(spelling.len()));
+        for spelling in spellings {
+            flags.push(format!(
+                "--remap-path-prefix={}={shown}",
+                String::from_utf8_lossy(&spelling)
+            ));
+        }
+        flags.join("\u{1f}")
+    }
+
+    fn cargo(toolchain: &Path, project: &Path, folder: &Path, placed: bool) -> Command {
         let mut command = Command::new(Crates::SHELL);
         command
             .args(["-c", Crates::GUARD, "rusterpret-cargo"])
@@ -22966,7 +23018,7 @@ impl Library {
                     .filter_map(|kept| Some((*kept, std::env::var_os(kept)?))),
             )
             .env("RUSTC", toolchain.join("bin/rustc"))
-            .env("RUSTFLAGS", Self::FLAGS)
+            .env("CARGO_ENCODED_RUSTFLAGS", Self::encoded(toolchain, placed))
             .env("CARGO_HOME", folder.join("cargo"))
             .env(
                 format!(
@@ -23077,7 +23129,7 @@ impl Library {
         if !findings.is_empty() {
             return Err(refused(findings));
         }
-        let mut asked = Self::cargo(toolchain, project, folder);
+        let mut asked = Self::cargo(toolchain, project, folder, false);
         asked.args(["-Zunstable-options", "config", "get", "--format", "json"]);
         let failed = |told: String| {
             (
@@ -23179,11 +23231,10 @@ impl Library {
     fn build(
         toolchain: &Path,
         name: &str,
-        folder: &Path,
-        library: &Path,
-        ready: &Path,
+        (folder, library, ready): (&Path, &Path, &Path),
         journal: &Journal,
         limit: Duration,
+        placed: bool,
     ) -> Result<(), (Trouble, String)> {
         let failed = |error: String| {
             (
@@ -23214,7 +23265,7 @@ impl Library {
         );
         let _ = fs::remove_dir_all(&target);
         let asked = |plan: bool| {
-            let mut command = Self::cargo(toolchain, &project, folder);
+            let mut command = Self::cargo(toolchain, &project, folder, placed);
             command
                 .args([
                     "check",
@@ -23458,12 +23509,13 @@ impl Cli {
                 return code;
             }
         };
-        let (_, library, _) = Library::places(&cache);
+        let (_, library, _) = Library::places(&cache, guarded);
         let stock = Larder {
             cache: Some(cache),
             limit: options.cargo,
             journal: Arc::clone(&journal),
             ready: Mutex::new(false),
+            placed: guarded,
         };
         let stocked = match stock.ready() {
             Ok(()) => true,

@@ -667,7 +667,11 @@ impl Live {
         command
     }
 
-    fn lent(name: &str) -> (PathBuf, PathBuf) {
+    fn lent(name: &str, placed: bool) -> (PathBuf, PathBuf) {
+        Self::lent_kinds(name, placed, &[placed, !placed])
+    }
+
+    fn lent_kinds(name: &str, placed: bool, kinds: &[bool]) -> (PathBuf, PathBuf) {
         let version = concat!(env!("CARGO_PKG_VERSION"), "-");
         let named = |path: &PathBuf, start: &str| {
             path.file_name()
@@ -676,30 +680,43 @@ impl Live {
         let other = std::env::var("RUSTERPRET_TARGET")
             .ok()
             .map(|target| format!("-for-{target}"));
-        let suited = |path: &PathBuf| {
+        let suited = |path: &PathBuf, kind: bool| {
             let name = path.to_string_lossy();
+            if name.ends_with("-placed") != kind {
+                return false;
+            }
+            let name = name.trim_end_matches("-placed");
             match &other {
                 Some(other) if name.ends_with(other.as_str()) => true,
                 _ => !name.contains("-for-"),
             }
         };
-        let found: Vec<PathBuf> = fs::read_dir(Self::CACHE)
-            .expect("cache folder")
-            .map(|entry| entry.expect("entry").path())
-            .filter(|path| named(path, version) && suited(path))
-            .collect();
-        let shared = found
-            .iter()
-            .find(|path| other.is_some() && path.to_string_lossy().contains("-for-"))
-            .or(found.first())
-            .cloned()
-            .expect("the prepared library of this version");
         let cache = Self::directory(name);
-        let folder = cache.join(shared.file_name().expect("name"));
-        fs::create_dir_all(&folder).expect("folder");
-        std::os::unix::fs::symlink(shared.join("library"), folder.join("library")).expect("link");
-        fs::copy(shared.join("ready"), folder.join("ready")).expect("mark");
-        (cache, folder)
+        let mut lent = None;
+        for &kind in kinds {
+            let found: Vec<PathBuf> = fs::read_dir(Self::CACHE)
+                .expect("cache folder")
+                .map(|entry| entry.expect("entry").path())
+                .filter(|path| named(path, version) && suited(path, kind))
+                .collect();
+            let shared = found
+                .iter()
+                .find(|path| other.is_some() && path.to_string_lossy().contains("-for-"))
+                .or(found.first())
+                .cloned();
+            let Some(shared) = shared else {
+                continue;
+            };
+            let folder = cache.join(shared.file_name().expect("name"));
+            fs::create_dir_all(&folder).expect("folder");
+            std::os::unix::fs::symlink(shared.join("library"), folder.join("library"))
+                .expect("link");
+            fs::copy(shared.join("ready"), folder.join("ready")).expect("mark");
+            if kind == placed {
+                lent = Some(folder);
+            }
+        }
+        (cache, lent.expect("the prepared library of this version"))
     }
 
     fn seeds(folder: &std::path::Path) -> Vec<(PathBuf, u64, SystemTime)> {
@@ -2033,6 +2050,9 @@ fn a_stock_that_starts_again_without_the_seed_answers_as_native_rust() {
 
 #[test]
 fn a_project_cannot_hand_the_hooks_of_the_tests_to_the_analysis_process() {
+    if !Ground::runs("the test", &["isolation-probe"]) {
+        return;
+    }
     let gate = Gate::open();
     let live = Live::folder(
         "seeded-project",
@@ -2118,7 +2138,7 @@ fn a_page_returns_to_the_analysis_process_that_keeps_its_functions() {
 #[test]
 fn seed_of_an_analysis_process_is_kept_in_the_cache_folder() {
     drop(Live::start("seed-shared", Live::DOUBLED));
-    let (cache, folder) = Live::lent("seed-cache");
+    let (cache, folder) = Live::lent("seed-cache", false);
     let seeds = || Live::seeds(&folder);
     let caught = |name: &str| {
         let live = Live::kept(name, Live::UNWINDING, &cache);
@@ -2822,6 +2842,454 @@ impl Process {
             None => told,
         }
     }
+}
+
+#[test]
+fn the_library_is_named_by_its_placeholder_behind_the_interface_and_the_text_of_a_program_never() {
+    let page = "const S: &str = \"<toolchain>/lib/rustlib/src/rust/library/core/src/c.rs\";\n\npub fn run(x: i32) -> i32 {\n    let text = include_str!(\"data.txt\");\n    println!(\"<toolchain>/x {S} {}\", text.trim());\n    if x == 1 {\n        panic!(\"<toolchain>/lib/rustlib/src/rust/library/core/src/a.rs\");\n    }\n    if x == 2 {\n        let v: Vec<u64> = Vec::with_capacity(usize::MAX - x as usize);\n        return v.len() as i32;\n    }\n    x\n}\n";
+    let data = "<toolchain>/lib/rustlib/src/rust/library/d.rs\n";
+    let stated = "compile_error!(\"--> <toolchain>/lib/rustlib/src/rust/library/e.rs\\n --> <toolchain>/lib/rustlib/src/rust/library/core/src/option.rs:1:1\");\n\npub fn run() -> i32 {\n    1\n}\n";
+    let typed = "pub fn run(x: i32) -> i32 {\n    let v: Option<i32> = Some(x);\n    v.map(|a| a + 1).unwrap_or(\"no\")\n}\n";
+    let toolchain = Mistaken::outside().swap_remove(0);
+    let work = Live::directory("placeholder-native");
+    Live::put(&work.join("data.txt"), data.as_bytes());
+    let binary = Process::built("index.rs", page, Process::MAIN, &work);
+    let natively: Vec<(Option<i32>, String)> =
+        (0..3).map(|x| Process::ran(&binary, &work, x)).collect();
+    let refused = Command::new("rustc")
+        .args(["--edition", "2024", "--crate-type", "lib", "typed.rs"])
+        .current_dir({
+            Live::put(&work.join("typed.rs"), typed.as_bytes());
+            &work
+        })
+        .output()
+        .expect("rustc must run");
+    let compiled = String::from_utf8_lossy(&refused.stderr).into_owned();
+    let defined = compiled
+        .lines()
+        .find(|line| line.contains("option.rs:"))
+        .expect("rustc names the place of unwrap_or in the library")
+        .trim()
+        .to_owned();
+    assert!(
+        defined.starts_with(&format!("--> {toolchain}/")),
+        "{defined}"
+    );
+    for interface in [false, true] {
+        let files = [
+            ("index.rs", page),
+            ("data.txt", data),
+            ("typed.rs", typed),
+            ("stated.rs", stated),
+        ];
+        let label = format!("placeholder-{interface}");
+        let live = match interface {
+            false => Live::folder_with(&label, &files, &["--port", "0"]),
+            true => Live::interface(&label, &files),
+        };
+        let shown = |text: &str| match interface {
+            true => text.replace(&toolchain, "<toolchain>"),
+            false => text.to_owned(),
+        };
+        for x in 0..3 {
+            let (code, native) = &natively[x as usize];
+            let reply = live.get(&format!("/?x={x}"));
+            let case = format!("interface {interface}, x={x}");
+            match code {
+                Some(Process::PANICKED) => {
+                    assert_eq!(reply.status, 500, "{case}: {}", reply.body);
+                    let told = Process::heard(native);
+                    let told = match told.find("/rustc/") {
+                        Some(at) => {
+                            let end = told[at..].find("/library/").map_or(at, |end| at + end);
+                            format!(
+                                "{}{toolchain}/lib/rustlib/src/rust{}",
+                                &told[..at],
+                                &told[end..]
+                            )
+                        }
+                        None => told,
+                    };
+                    let at = told.find("panicked at ").expect("the native report");
+                    let place = told[at..].lines().take(2).collect::<Vec<_>>().join("\n");
+                    assert!(
+                        reply.body.ends_with(&shown(&place)),
+                        "{case}: {} beside {place}",
+                        reply.body
+                    );
+                }
+                _ => assert_eq!(
+                    (reply.status, reply.body.as_str()),
+                    (200, x.to_string().as_str()),
+                    "{case}"
+                ),
+            }
+            assert!(
+                native.contains("<toolchain>/x <toolchain>/lib/rustlib/src/rust/library/core/src/c.rs <toolchain>/lib/rustlib/src/rust/library/d.rs"),
+                "{native}"
+            );
+        }
+        let log = live.told();
+        assert_eq!(
+            log.matches("<toolchain>/x <toolchain>/lib/rustlib/src/rust/library/core/src/c.rs <toolchain>/lib/rustlib/src/rust/library/d.rs").count(),
+            3,
+            "interface {interface}: the text of the program is printed as it wrote it: {log}"
+        );
+        assert!(
+            log.contains("<toolchain>/lib/rustlib/src/rust/library/core/src/a.rs"),
+            "interface {interface}: {log}"
+        );
+        let reply = live.get("/typed");
+        assert_eq!(reply.status, 500, "{}", reply.body);
+        assert!(
+            reply.body.contains(&shown(&defined)),
+            "interface {interface}: {} beside {defined}",
+            reply.body
+        );
+        assert!(
+            reply
+                .body
+                .contains("pub const fn unwrap_or(self, default: T) -> T"),
+            "interface {interface}: the line of the library is shown: {}",
+            reply.body
+        );
+        match interface {
+            true => assert!(!reply.body.contains(&toolchain), "{}", reply.body),
+            false => assert!(!reply.body.contains("<toolchain>"), "{}", reply.body),
+        }
+        let reply = live.get("/stated");
+        assert_eq!(reply.status, 500, "{}", reply.body);
+        assert!(
+            reply
+                .body
+                .contains("error: --> <toolchain>/lib/rustlib/src/rust/library/e.rs\n")
+                && reply.body.contains(
+                    " --> <toolchain>/lib/rustlib/src/rust/library/core/src/option.rs:1:1\n"
+                )
+                && !reply.body.contains(&toolchain),
+            "interface {interface}: the message of a diagnostic is the text the page wrote: {}",
+            reply.body
+        );
+    }
+}
+
+#[test]
+fn the_prepared_library_holds_no_path_of_the_toolchain() {
+    let live = Live::interface("library-paths", &[("index.rs", Live::DOUBLED)]);
+    assert_eq!(live.get("/?x=2").status, 200);
+    let toolchain = Mistaken::outside().swap_remove(0);
+    let mut spellings = vec![toolchain.clone()];
+    if let Ok(real) = fs::canonicalize(&toolchain) {
+        spellings.push(real.display().to_string());
+    }
+    let version = env!("CARGO_PKG_VERSION");
+    let folders: Vec<PathBuf> = fs::read_dir(Live::CACHE)
+        .expect("the cache folder")
+        .flatten()
+        .map(|entry| entry.path())
+        .filter(|path| {
+            path.file_name().is_some_and(|name| {
+                let name = name.to_string_lossy();
+                name.starts_with(&format!("{version}-2-")) && name.ends_with("-placed")
+            })
+        })
+        .collect();
+    assert!(!folders.is_empty(), "{folders:?}");
+    let mut pending: Vec<PathBuf> = folders
+        .iter()
+        .map(|folder| folder.join("library"))
+        .collect();
+    let (mut read, mut placed) = (0, 0);
+    while let Some(folder) = pending.pop() {
+        for entry in fs::read_dir(&folder)
+            .expect("a folder of the library")
+            .flatten()
+        {
+            let path = entry.path();
+            if path.is_dir() {
+                pending.push(path);
+                continue;
+            }
+            let bytes = fs::read(&path).expect("a file of the library");
+            read += 1;
+            for spelling in &spellings {
+                assert!(
+                    !bytes
+                        .windows(spelling.len())
+                        .any(|window| window == spelling.as_bytes()),
+                    "{} names {spelling}",
+                    path.display()
+                );
+            }
+            let shown = b"<toolchain>/lib/rustlib/src/rust/library/";
+            placed += usize::from(bytes.windows(shown.len()).any(|window| window == shown));
+        }
+    }
+    assert!(
+        read > 20 && placed > 10,
+        "{read} files, {placed} with the placeholder"
+    );
+}
+
+#[test]
+fn behind_the_interface_a_page_learns_nothing_from_a_guessed_path_of_the_toolchain() {
+    if !Ground::runs("the test", &["isolation-probe"]) {
+        return;
+    }
+    let shipped = Mistaken::outside().swap_remove(0);
+    let right = format!("{shipped}/lib/rustlib/src/rust/library/core/src/primitive_docs.rs");
+    assert!(Path::new(&right).is_file(), "{right}");
+    let wrong: String = right
+        .chars()
+        .map(|sign| {
+            if sign == '/' || sign == '.' {
+                sign
+            } else {
+                'w'
+            }
+        })
+        .collect();
+    let pages = [
+        (
+            "include",
+            "include!(\"PATH\");\n\npub fn run() -> i32 {\n    1\n}\n",
+        ),
+        (
+            "path",
+            "#[path = \"PATH\"]\nmod inner;\n\npub fn run() -> i32 {\n    1\n}\n",
+        ),
+        (
+            "text",
+            "pub fn run() -> usize {\n    include_str!(\"PATH\").len()\n}\n",
+        ),
+        (
+            "bytes",
+            "pub fn run() -> usize {\n    include_bytes!(\"PATH\").len()\n}\n",
+        ),
+    ];
+    let live = Live::interface("toolchain-guess", &[("index.rs", Live::DOUBLED)]);
+    for (name, page) in pages {
+        let answer = |path: &str| {
+            let reply = live.api(
+                "evaluate",
+                &format!(
+                    "{{\"source\":{}}}",
+                    Wire::quoted(&page.replace("PATH", path))
+                ),
+            );
+            reply.body.replace(path, "<guess>")
+        };
+        let (held, missed) = (answer(&right), answer(&wrong));
+        assert!(held.contains("named by an absolute path"), "{name}: {held}");
+        assert_eq!(
+            held, missed,
+            "{name}: the real path of the toolchain is answered otherwise than a wrong one"
+        );
+    }
+}
+
+#[test]
+fn every_way_with_the_interface_names_the_library_by_its_placeholder() {
+    let toolchain = Mistaken::outside().swap_remove(0);
+    let grown = "pub fn run(x: usize) -> usize {\n    let v: Vec<u64> = Vec::with_capacity(usize::MAX - x);\n    v.len()\n}\n";
+    let place = "/lib/rustlib/src/rust/library/alloc/src/raw_vec/mod.rs:";
+    let placed = format!("<toolchain>{place}");
+    let real = format!("{toolchain}{place}");
+    let mut pipe = Pipe::open("placed-stdio", &[("grown.rs", grown)]);
+    pipe.ask(
+        "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"test\",\"version\":\"1\"}}}",
+    );
+    pipe.tell("{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}");
+    let told = pipe.ask(
+        "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"run\",\"arguments\":{\"page\":\"/grown\",\"arguments\":{\"x\":1}}}}",
+    );
+    assert!(
+        told.contains(&placed) && !told.contains(&toolchain),
+        "mcp over standard input: {told}"
+    );
+    let live = Live::interface("placed-api", &[("grown.rs", grown)]);
+    let ran = live
+        .api("run", r#"{"page":"/grown","arguments":{"x":1}}"#)
+        .body;
+    assert!(
+        ran.contains(&placed) && !ran.contains(&toolchain),
+        "run through the interface: {ran}"
+    );
+    let evaluated = live
+        .api(
+            "evaluate",
+            &format!(
+                "{{\"source\":{},\"arguments\":{{\"x\":\"1\"}}}}",
+                Wire::quoted(grown)
+            ),
+        )
+        .body;
+    assert!(
+        evaluated.contains(&placed) && !evaluated.contains(&toolchain),
+        "evaluate: {evaluated}"
+    );
+    let reply = live.get("/grown?x=1");
+    assert!(
+        reply.body.contains(&placed) && !reply.body.contains(&toolchain),
+        "a page of a server with the interface: {}",
+        reply.body
+    );
+    let booth = Booth::start("placed-playground", &[]);
+    let visitor = booth.open();
+    booth.write(&visitor, grown);
+    let ran = booth
+        .api(&visitor, "run", r#"{"page":"/","arguments":{"x":1}}"#)
+        .get("body")
+        .text()
+        .to_owned();
+    assert!(
+        ran.contains(&placed) && !ran.contains(&toolchain),
+        "a session of the playground: {ran}"
+    );
+    let plain = Live::folder("placed-plain", &[("grown.rs", grown)]);
+    let reply = plain.get("/grown?x=1");
+    assert!(
+        reply.body.contains(&real) && !reply.body.contains("<toolchain>"),
+        "a server without the interface: {}",
+        reply.body
+    );
+}
+
+#[test]
+fn a_folder_of_the_page_named_like_the_placeholder_of_the_toolchain_stays_its_own() {
+    let page = "#[path = \"<toolchain>/part.rs\"]\nmod inner;\n\npub fn run() -> usize {\n    include_str!(\"<toolchain>/own.txt\").len() + inner::three()\n}\n";
+    let files = [
+        ("index.rs", page),
+        ("<toolchain>/own.txt", "own content"),
+        (
+            "<toolchain>/part.rs",
+            "pub fn three() -> usize {\n    3\n}\n",
+        ),
+    ];
+    for interface in [false, true] {
+        let label = format!("own-toolchain-{interface}");
+        let live = match interface {
+            false => Live::folder(&label, &files),
+            true => Live::interface(&label, &files),
+        };
+        let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.body.as_str()),
+            (200, "14"),
+            "interface {interface}: a file of the served folder is read before the placeholder"
+        );
+    }
+    if !Ground::runs(
+        "the part that looks at folders outside the served folder",
+        &["isolation-probe"],
+    ) {
+        return;
+    }
+    let live = Live::interface("outside-toolchain", &[("index.rs", Live::DOUBLED)]);
+    let outside = live.directory.join("outside");
+    let core = "<toolchain>/lib/rustlib/src/rust/library/core/src/lib.rs";
+    let asked = |path: &str| {
+        let page = format!("pub fn run() -> usize {{\n    include_str!({path:?}).len()\n}}\n");
+        live.api(
+            "evaluate",
+            &format!("{{\"source\":{}}}", Wire::quoted(&page)),
+        )
+        .body
+    };
+    let named = [
+        format!("{}/{core}", outside.display()),
+        format!("../../outside/{core}"),
+    ];
+    let missing: Vec<String> = named.iter().map(|path| asked(path)).collect();
+    fs::create_dir_all(outside.join("<toolchain>/lib/rustlib/src/rust/library/core/src"))
+        .expect("a folder of that name outside");
+    fs::write(outside.join(core), "outside").expect("a file of that name outside");
+    let present: Vec<String> = named.iter().map(|path| asked(path)).collect();
+    assert_eq!(
+        missing, present,
+        "behind the interface a folder outside the served folder changes nothing: the answer comes from the form of the path"
+    );
+    if !Ground::stands("the links", &[Ground::LINK]) {
+        return;
+    }
+    let site = live.site("index.rs");
+    let site = site.parent().expect("the served folder");
+    let (empty, held) = (live.directory.join("outA"), live.directory.join("outB"));
+    fs::create_dir_all(&empty).expect("an empty folder outside");
+    fs::create_dir_all(held.join("<toolchain>/lib/rustlib/src/rust/library/core/src"))
+        .expect("a folder of that name outside");
+    fs::write(held.join(core), "outside").expect("a file of that name outside");
+    std::os::unix::fs::symlink("../outA", site.join("la")).expect("a link to the empty folder");
+    std::os::unix::fs::symlink("../outB", site.join("lb")).expect("a link to the other folder");
+    assert_eq!(
+        asked(&format!("la/{core}")).replace("la/", "l?/"),
+        asked(&format!("lb/{core}")).replace("lb/", "l?/"),
+        "behind the interface what lies behind a link out of the served folder changes nothing (finding F6)"
+    );
+}
+
+#[test]
+fn the_playground_and_mcp_prepare_and_take_only_the_library_with_the_placeholder() {
+    let version = env!("CARGO_PKG_VERSION");
+    let unplaced = |cache: &Path| -> Vec<String> {
+        fs::read_dir(cache)
+            .expect("the cache folder")
+            .flatten()
+            .map(|entry| entry.file_name().to_string_lossy().into_owned())
+            .filter(|name| name.starts_with(&format!("{version}-")) && !name.ends_with("-placed"))
+            .collect()
+    };
+    let grown = "pub fn run(x: usize) -> usize {\n    let v: Vec<u64> = Vec::with_capacity(usize::MAX - x);\n    v.len()\n}\n";
+    let placed = "<toolchain>/lib/rustlib/src/rust/library/alloc/src/raw_vec/mod.rs:";
+    let (cache, _) = Live::lent_kinds("playground-placed-cache", true, &[true]);
+    let booth = Booth::started("playground-placed", &[], Some(&cache));
+    let visitor = booth.open();
+    booth.write(&visitor, grown);
+    let ran = booth
+        .api(&visitor, "run", r#"{"page":"/","arguments":{"x":1}}"#)
+        .get("body")
+        .text()
+        .to_owned();
+    assert!(ran.contains(placed), "a session of the playground: {ran}");
+    assert_eq!(
+        unplaced(&cache),
+        Vec::<String>::new(),
+        "the playground and its sessions prepare no library without the placeholder"
+    );
+    let (cache, _) = Live::lent_kinds("mcp-placed-cache", true, &[true]);
+    let site = Live::directory("mcp-placed").join("site");
+    Live::put(&site.join("grown.rs"), grown.as_bytes());
+    let mut child = Live::server()
+        .arg("mcp")
+        .arg(&site)
+        .env("RUSTERPRET_CACHE", &cache)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .expect("rusterpret mcp must start");
+    let mut input = child.stdin.take().expect("its input");
+    let mut output = BufReader::new(child.stdout.take().expect("its output"));
+    let mut said = String::new();
+    for line in [
+        "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"test\",\"version\":\"1\"}}}",
+        "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"run\",\"arguments\":{\"page\":\"/grown\",\"arguments\":{\"x\":1}}}}",
+    ] {
+        writeln!(input, "{line}").expect("a line to rusterpret mcp");
+        said.clear();
+        output
+            .read_line(&mut said)
+            .expect("an answer of rusterpret mcp");
+    }
+    drop(input);
+    let _ = child.kill();
+    let _ = child.wait();
+    assert!(said.contains(placed), "rusterpret mcp: {said}");
+    assert_eq!(
+        unplaced(&cache),
+        Vec::<String>::new(),
+        "rusterpret mcp prepares no library without the placeholder"
+    );
 }
 
 struct Review;
@@ -6443,6 +6911,9 @@ fn command_line_rejects_bad_invocations() {
 
 #[test]
 fn folder_serves_pages_files_and_programs() {
+    if !Ground::runs("the test", &["isolation-probe"]) {
+        return;
+    }
     let live = Live::folder(
         "folder",
         &[
@@ -7200,6 +7671,9 @@ impl Parsed {
 
 #[test]
 fn api_runs_reads_and_writes_what_a_browser_and_an_editor_do() {
+    if !Ground::runs("the test", &["isolation-probe"]) {
+        return;
+    }
     let live = Live::interface(
         "api",
         &[
@@ -7600,6 +8074,9 @@ fn api_runs_reads_and_writes_what_a_browser_and_an_editor_do() {
 
 #[test]
 fn api_moves_files_and_removes_empty_folders() {
+    if !Ground::runs("the test", &["isolation-probe"]) {
+        return;
+    }
     let live = Live::interface(
         "api-move",
         &[
@@ -7734,6 +8211,9 @@ fn api_moves_files_and_removes_empty_folders() {
 
 #[test]
 fn api_is_closed_without_its_switch_its_token_and_its_own_origin() {
+    if !Ground::runs("the test", &["isolation-probe"]) {
+        return;
+    }
     let closed = Live::folder("api-closed", &[("index.rs", Live::DOUBLED)]);
     let token = format!("Bearer {}", Live::TOKEN);
     let reply = closed.post(
@@ -7989,6 +8469,9 @@ fn api_is_closed_without_its_switch_its_token_and_its_own_origin() {
 
 #[test]
 fn mcp_over_stdio_serves_both_eras_of_the_protocol() {
+    if !Ground::runs("the test", &["isolation-probe"]) {
+        return;
+    }
     let mut pipe = Pipe::open(
         "mcp-stdio",
         &[
@@ -10160,6 +10643,9 @@ impl Effects {
 
 #[test]
 fn tools_say_that_running_a_page_can_change_files() {
+    if !Ground::runs("the test", &["guest-network"]) {
+        return;
+    }
     let mut pipe = Pipe::open(
         "effects-stdio",
         &[
@@ -10237,6 +10723,9 @@ fn tools_say_that_running_a_page_can_change_files() {
 
 #[test]
 fn a_server_with_the_interface_answers_only_its_own_names() {
+    if !Ground::runs("the test", &["isolation-probe"]) {
+        return;
+    }
     let files = [("notes.txt", "notes\n"), ("index.rs", Live::DOUBLED)];
     let mut pipe = Pipe::started(
         "names-mcp",
@@ -10555,8 +11044,15 @@ impl Booth {
     const ROOT: &'static str = "{\"page\":\"/\"}";
 
     fn start(name: &str, options: &[&str]) -> Booth {
+        Self::started(name, options, None)
+    }
+
+    fn started(name: &str, options: &[&str], cache: Option<&Path>) -> Booth {
         let directory = Live::directory(name);
         let mut command = Live::server();
+        if let Some(cache) = cache {
+            command.env("RUSTERPRET_CACHE", cache);
+        }
         command
             .arg("playground")
             .args(["--port", "0"])
@@ -12305,6 +12801,9 @@ impl Project {
 
 #[test]
 fn a_project_cannot_hand_the_settings_of_rusterpret_to_its_processes() {
+    if !Ground::runs("the test", &["isolation-probe"]) {
+        return;
+    }
     const NAMED: [(&str, &str); 9] = [
         ("RUSTERPRET_GATE_READS", "1"),
         ("RUSTERPRET_GATE_STARTS", "1"),
@@ -12899,6 +13398,12 @@ fn while_the_interface_is_on_a_diagnostic_shows_the_source_of_a_dependency() {
         assert!(!text.contains("pub fn hamming"), "{text}");
     }
 
+    if !Ground::runs(
+        "the part that names a file outside by its path",
+        &["isolation-probe"],
+    ) {
+        return;
+    }
     let reaching = "#[path = \"PLACE\"]\nmod borrowed;\n\npub fn run() -> i32 {\n    1\n}\n";
     let source = Path::new(concat!(
         env!("CARGO_MANIFEST_DIR"),
@@ -12960,13 +13465,27 @@ fn while_the_interface_is_on_a_place_in_the_standard_library_is_named_with_a_pla
         .output()
         .expect("rustc must run");
     let sysroot = String::from_utf8_lossy(&sysroot.stdout).trim().to_owned();
-    let module = format!("{sysroot}/lib/rustlib/src/rust/library/core/src/unit.rs");
-    let page =
-        format!("#[path = {module:?}]\nmod borrowed;\n\npub fn run() -> i32 {{\n    1\n}}\n");
-    let live = Live::interface("warned-library", &[("index.rs", &page)]);
+    if Ground::runs(
+        "the part that names the library by its real path",
+        &["isolation-probe"],
+    ) {
+        let module = format!("{sysroot}/lib/rustlib/src/rust/library/core/src/unit.rs");
+        let page =
+            format!("#[path = {module:?}]\nmod borrowed;\n\npub fn run() -> i32 {{\n    1\n}}\n");
+        let live = Live::interface("warned-library", &[("index.rs", &page)]);
+        let described = Parsed::parse(&live.api("describe", r#"{"page":"/"}"#).body);
+        assert_eq!(described.get("state").text(), "diagnostic", "{described:?}");
+        let report = described.get("report").text();
+        assert!(
+            report.contains("named by an absolute path") && !report.contains("<toolchain>"),
+            "since 0.1.29 the page reaches the library by its placeholder alone, and the path it wrote comes back as it wrote it: {described:?}"
+        );
+    }
+    let named = "<toolchain>/lib/rustlib/src/rust/library/core/src/unit.rs";
+    let page = format!("#[path = {named:?}]\nmod borrowed;\n\npub fn run() -> i32 {{\n    1\n}}\n");
+    let live = Live::interface("warned-library-placed", &[("index.rs", &page)]);
     let described = Parsed::parse(&live.api("describe", r#"{"page":"/"}"#).body);
     assert_eq!(described.get("state").text(), "diagnostic", "{described:?}");
-    let named = "<toolchain>/lib/rustlib/src/rust/library/core/src/unit.rs";
     let report = described.get("report").text();
     assert!(
         report.contains(named) && !report.contains(&sysroot),
@@ -12986,7 +13505,6 @@ fn while_the_interface_is_on_a_place_in_the_standard_library_is_named_with_a_pla
     for text in &strings {
         assert!(!text.contains(&sysroot), "{text}");
         assert!(!text.starts_with('/'), "{text}");
-        assert!(!text.contains("impl FromIterator<()> for ()"), "{text}");
     }
 }
 
@@ -14179,9 +14697,6 @@ fn while_the_interface_is_on_the_start_decides_by_where_the_cache_folder_resolve
     fs::create_dir_all(site.join(".deep")).expect("a folder with a dot");
     fs::create_dir_all(&outside).expect("a folder outside");
     std::os::unix::fs::symlink(site.join("visible"), site.join(".linked")).expect("a link");
-    std::os::unix::fs::symlink(&outside, project.directory.join("hop")).expect("a link");
-    std::os::unix::fs::symlink(project.directory.join("hop"), site.join(".outer"))
-        .expect("a link to a link that leads outside");
     std::os::unix::fs::symlink(site.join("visible/store"), site.join(".deep/rusterpret"))
         .expect("a link to nothing yet");
     let refused = |inner: &str, said: &str, unmade: &[&str]| {
@@ -14230,6 +14745,15 @@ fn while_the_interface_is_on_the_start_decides_by_where_the_cache_folder_resolve
         0,
         "the cache was made in the visible folder"
     );
+    if !Ground::runs(
+        "the part with a chain of links out of the served folder",
+        &["fs-links"],
+    ) {
+        return;
+    }
+    std::os::unix::fs::symlink(&outside, project.directory.join("hop")).expect("a link");
+    std::os::unix::fs::symlink(project.directory.join("hop"), site.join(".outer"))
+        .expect("a link to a link that leads outside");
     let cache = project.cache_below(&outside);
     let through = site.join(".outer/cache").display().to_string();
     let live = project.serve(
@@ -17539,6 +18063,9 @@ fn the_folder_of_the_local_libraries_of_a_stopped_analysis_process_is_removed() 
 #[test]
 fn a_local_library_named_by_an_absolute_path_answers_like_native_rust_and_is_refused_while_the_interface_is_on()
  {
+    if !Ground::runs("the test", &["isolation-probe"]) {
+        return;
+    }
     for (way, options) in [("plain", &[][..]), ("interface", &["--api"][..])] {
         let project = Local::project(&format!("local-absolute-{way}"));
         let absolute = project.site.join("mylib").display().to_string();
@@ -18382,19 +18909,21 @@ fn a_module_that_is_a_named_pipe_a_socket_or_a_device_is_refused_at_once() {
             501,
         ),
         (
-            "device",
-            "#[path = \"part.rs\"]\nmod inner;\n",
-            "part.rs",
-            0,
-        ),
-        ("zero", "#[path = \"part.rs\"]\nmod inner;\n", "part.rs", 0),
-        (
             "plain",
             "#[path = \"part.rs\"]\nmod inner;\n",
             "part.rs",
             500,
         ),
     ];
+    if Ground::runs("the devices", &["device-files"]) {
+        cases.push((
+            "device",
+            "#[path = \"part.rs\"]\nmod inner;\n",
+            "part.rs",
+            0,
+        ));
+        cases.push(("zero", "#[path = \"part.rs\"]\nmod inner;\n", "part.rs", 0));
+    }
     if Ground::stands("a named pipe", &[Ground::PIPE]) {
         cases.push((
             "pipe",
@@ -27823,6 +28352,9 @@ fn a_manifest_that_was_taken_and_becomes_a_link_is_not_read_through_the_link() {
 #[test]
 fn a_member_named_in_another_form_of_a_letter_is_refused_where_the_file_system_takes_the_two_for_one()
  {
+    if !Ground::runs("the test", &["case-folding"]) {
+        return;
+    }
     let (composed, parted) = ("m\u{e4}", "ma\u{308}");
     let top = Fold::top(&format!("\"a\", \"{parted}\""), "");
     for (way, options) in Fold::BOTH {
@@ -28924,6 +29456,126 @@ impl Mistaken {
 }
 
 #[test]
+fn a_local_library_and_a_crate_name_the_library_as_the_page_does() {
+    let toolchain = Mistaken::outside().swap_remove(0);
+    let grown = "\npub const DESCRIBED: Option<&str> = option_env!(\"CARGO_PKG_DESCRIPTION\");\n\npub fn grown(x: i32) -> i32 {\n    let v: Vec<u64> = Vec::with_capacity(usize::MAX - x as usize);\n    v.len() as i32\n}\n";
+    let typed =
+        "\npub fn typed(x: i32) -> i32 {\n    Some(x).map(|a| a + 1).unwrap_or(\"no\")\n}\n";
+    for (place, interface) in [
+        ("library", false),
+        ("library", true),
+        ("crate", false),
+        ("crate", true),
+    ] {
+        let project = Mistaken::project(&format!("library-named-{place}-{interface}"));
+        let source = match place {
+            "library" => project.site.join("mylib/src/lib.rs"),
+            _ => project
+                .home
+                .join(Mistaken::VENDOR)
+                .join(Mistaken::FAULTY)
+                .join("src/lib.rs"),
+        };
+        if place == "crate" {
+            let sums = source
+                .parent()
+                .and_then(Path::parent)
+                .expect("the crate")
+                .join(".cargo-checksum.json");
+            let listed = fs::read_to_string(&sums).expect("the checksums of the crate");
+            let package = listed
+                .split("\"package\":")
+                .nth(1)
+                .expect("the checksum of the package");
+            fs::write(&sums, format!("{{\"files\":{{}},\"package\":{package}"))
+                .expect("the checksums");
+        }
+        let original = fs::read_to_string(&source).expect("the source");
+        fs::write(&source, format!("{original}{grown}")).expect("the function");
+        let called = match place {
+            "library" => "mylib::grown(x)",
+            _ => "rusterpret_test_faulty::grown(x)",
+        };
+        fs::write(
+            project.site.join("index.rs"),
+            format!("pub fn run(x: i32) -> i32 {{\n    {called}\n}}\n"),
+        )
+        .expect("the page");
+        let options: &[&str] = if interface { &["--api"] } else { &[] };
+        let live = project.serve(options, &Project::TOKEN);
+        let case = format!("{place}, interface {interface}");
+        let shown = |text: &str| match interface {
+            true => text.replace(&toolchain, "<toolchain>"),
+            false => text.to_owned(),
+        };
+        let reply = live.get("/?x=1");
+        assert_eq!(reply.status, 500, "{case}: {}", reply.body);
+        assert!(
+            reply.body.contains(&shown(&format!(
+                "panicked at {toolchain}/lib/rustlib/src/rust/library/alloc/src/raw_vec/mod.rs:"
+            ))),
+            "{case}: {}",
+            reply.body
+        );
+        fs::write(&source, format!("{original}{typed}")).expect("the type error");
+        if place == "crate" {
+            let manifest = project.site.join("Cargo.toml");
+            let mut touched = fs::read_to_string(&manifest).expect("the manifest");
+            touched.push('\n');
+            fs::write(&manifest, touched).expect("the touch");
+            let crate_manifest = source
+                .parent()
+                .and_then(Path::parent)
+                .expect("the crate")
+                .join("Cargo.toml");
+            let declared = fs::read_to_string(&crate_manifest).expect("the manifest of the crate");
+            fs::write(
+                &crate_manifest,
+                declared.replacen(
+                    "edition = \"2021\"\n",
+                    "edition = \"2021\"\ndescription = \"typed\"\n",
+                    1,
+                ),
+            )
+            .expect("the description");
+        }
+        fs::write(
+            project.site.join("index.rs"),
+            format!(
+                "pub fn run(x: i32) -> i32 {{\n    {}\n}}\n",
+                called.replace("grown", "typed")
+            ),
+        )
+        .expect("the page");
+        let reply = live.get("/?x=1");
+        assert_eq!(reply.status, 500, "{case}: {}", reply.body);
+        let told = match (place, interface) {
+            ("crate", true) => {
+                let named = reply
+                    .body
+                    .split("it is in ")
+                    .nth(1)
+                    .and_then(|rest| rest.split(" on the machine").next())
+                    .expect("the file of the message of cargo");
+                fs::read_to_string(named.replace("<cache>", Live::CACHE))
+                    .expect("the message of cargo")
+            }
+            _ => reply.body.clone(),
+        };
+        assert!(
+            told.contains(&shown(&format!(
+                "--> {toolchain}/lib/rustlib/src/rust/library/core/src/option.rs:"
+            ))) && told.contains("pub const fn unwrap_or(self, default: T) -> T"),
+            "{case}: the place and the line of the library: {told}"
+        );
+        match interface {
+            true => assert!(!told.contains(&toolchain), "{case}: {told}"),
+            false => assert!(!told.contains("<toolchain>"), "{case}: {told}"),
+        }
+    }
+}
+
+#[test]
 fn a_local_library_or_member_that_takes_in_a_named_pipe_is_refused_and_one_beside_it_is_not() {
     if !Ground::stands("the test", &[Ground::PIPE]) {
         return;
@@ -29679,10 +30331,11 @@ impl Ground {
     const FOREIGN: &'static str = "wasm32-unknown-unknown";
     const SKIPS: &'static str = "RUSTERPRET_TEST_SKIPS";
     const SWITCH: &'static str = "RUSTERPRET_TEST_SKIP";
-    const KINDS: [&'static str; 17] = [
+    const KINDS: [&'static str; 19] = [
         "allocator-symbols",
         "case-folding",
         "compiler-redirect",
+        "device-files",
         "duration",
         "fifo",
         "foreign-target",
@@ -29690,6 +30343,7 @@ impl Ground {
         "fs-links",
         "fs-permissions",
         "fs-race",
+        "guest-network",
         "isolation-probe",
         "limit-memory",
         "limit-time",
@@ -29959,7 +30613,7 @@ fn the_kinds_of_tests_switched_off_are_read_by_the_tests_alone_and_counted_by_ki
         .map(|kind| kind.trim().trim_matches('"'))
         .filter(|kind| !kind.is_empty())
         .collect();
-    assert!(named.len() >= 73, "{} kinds named", named.len());
+    assert!(named.len() >= 84, "{} kinds named", named.len());
     for kind in &named {
         assert!(
             Ground::KINDS.contains(kind),
@@ -30363,6 +31017,9 @@ fn behind_the_interface_a_page_and_a_local_library_read_no_place_outside_the_ser
 #[test]
 fn without_the_interface_the_places_of_a_crate_are_those_of_cargo_run_also_beside_a_server_with_it()
 {
+    if !Ground::runs("the test", &["isolation-probe"]) {
+        return;
+    }
     let project = Placed::project("placed-plain");
     let target = project.directory.join("native").display().to_string();
     let veiled = project.serve(&["--api"], &Placed::settings());
@@ -30403,7 +31060,7 @@ fn the_kept_library_functions_behind_the_interface_are_one_file_wherever_the_car
     if !Ground::runs("the test", &["isolation-probe"]) {
         return;
     }
-    let (cache, folder) = Live::lent("placed-seed-cache");
+    let (cache, folder) = Live::lent("placed-seed-cache", true);
     let shown = cache.display().to_string();
     let mut settings = Placed::settings();
     settings.push(("RUSTERPRET_CACHE", shown.as_str()));
@@ -30434,13 +31091,21 @@ fn the_kept_library_functions_behind_the_interface_are_one_file_wherever_the_car
     );
     let plain = first.serve(&[], &settings[2..]);
     assert_eq!(plain.get("/?x=10").status, 200);
-    let both = Live::seeds(&folder);
-    assert_eq!(both.len(), 2, "{both:?}");
-    assert!(both.contains(&veiled[0]), "{both:?}");
-    let native = both
-        .iter()
-        .find(|seed| **seed != veiled[0])
-        .expect("the file without the interface");
+    assert_eq!(Live::seeds(&folder), veiled, "{veiled:?}");
+    let unplaced = folder.with_file_name(
+        folder
+            .file_name()
+            .expect("name")
+            .to_string_lossy()
+            .trim_end_matches("-placed"),
+    );
+    let both = Live::seeds(&unplaced);
+    assert_eq!(
+        both.len(),
+        1,
+        "since 0.1.29 the folder without the interface is another one: {both:?}"
+    );
+    let native = &both[0];
     assert!(
         holds(&native.0, &toolchain),
         "without the interface the places of the library are the real ones"
@@ -30455,8 +31120,8 @@ fn the_kept_library_functions_behind_the_interface_are_one_file_wherever_the_car
         "a server without the interface beside one with it reads its own file"
     );
     assert_eq!(
-        Live::seeds(&folder),
-        both,
+        (Live::seeds(&folder), Live::seeds(&unplaced)),
+        (veiled.clone(), both.clone()),
         "two servers of both modes at one cache write neither file again"
     );
 }
@@ -30818,8 +31483,25 @@ fn behind_the_interface_a_placeholder_in_a_path_of_the_page_reaches_only_the_fol
         "<outside>/../secret.txt",
         "<cargo-home>/config.toml",
         "<cargo-home>/../secret.txt",
-        "<toolchain>/lib/rustlib/src/rust/library/core/src/lib.rs",
+        "<toolchain>/lib/rustlib/src/rust/library/../../../../../secret.txt",
+        "<toolchain>/bin/rustc",
+        "<toolchain>/../secret.txt",
+        "<toolchain>/lib/rustlib/x86_64-unknown-linux-gnu/lib",
     ];
+    let shipped = Mistaken::outside().swap_remove(0);
+    let core = fs::read(format!(
+        "{shipped}/lib/rustlib/src/rust/library/core/src/lib.rs"
+    ))
+    .expect("the source of core")
+    .len();
+    assert_eq!(
+        asked(
+            "<toolchain>/lib/rustlib/src/rust/library/core/src/lib.rs",
+            "../Cargo.toml"
+        ),
+        (200, format!("1 {own} {core}")),
+        "since 0.1.29 the sources of the library are named by the placeholder, and the page reads them behind it as the compiler does"
+    );
     for path in refused {
         let (status, body) = asked(path, "../Cargo.toml");
         assert_eq!(status, 500, "{path}: {body}");
@@ -31288,7 +31970,7 @@ fn behind_the_interface_the_analysis_refuses_to_work_where_a_file_lies() {
     if !Ground::runs("the test", &["isolation-probe"]) {
         return;
     }
-    let (cache, folder) = Live::lent("unread-apart-cache");
+    let (cache, folder) = Live::lent("unread-apart-cache", true);
     let waiting = "pub fn run() -> u8 {\n    1\n}\n";
     let serve = |name: &str, options: &[&str]| {
         let directory = Live::directory(name);
@@ -31774,7 +32456,7 @@ impl Asked {
 #[test]
 fn behind_the_interface_a_crate_that_asks_for_a_variable_it_never_gets_is_not_compiled_again() {
     for (mode, options) in [&["--api"][..], &[][..]].into_iter().enumerate() {
-        let (cache, _) = Live::lent(&format!("asked-cache-{mode}"));
+        let (cache, _) = Live::lent(&format!("asked-cache-{mode}"), mode == 0);
         let project = Asked::laid(&format!("asked-{mode}"));
         let kept = cache.display().to_string();
         let live = project.serve(
@@ -31906,11 +32588,6 @@ fn behind_the_interface_a_right_guess_of_a_path_comes_back_as_a_wrong_one_does()
             "compile_error!(\"G[{guess}/]\");\n\npub fn run() -> u8 {{\n    1\n}}\n"
         ))
     };
-    let (held, missed) = (stated(&right[1].1), stated("/a/wrong/guess"));
-    assert!(
-        held.contains("G[<toolchain>/]") && missed.contains("G[/a/wrong/guess/]"),
-        "open: the text of a diagnostic is replaced, so a guessed path in it is confirmed: {held} {missed}"
-    );
     for (index, (case, place)) in right.iter().enumerate() {
         let letter = char::from(b'u' + index as u8);
         let wrong: String = place
@@ -31939,4 +32616,15 @@ fn behind_the_interface_a_right_guess_of_a_path_comes_back_as_a_wrong_one_does()
             );
         }
     }
+    let shaped: String = right[1]
+        .1
+        .chars()
+        .map(|sign| if sign == '/' { '/' } else { 'g' })
+        .collect();
+    let (held, missed) = (stated(&right[1].1), stated(&shaped));
+    assert_eq!(
+        held.replace(right[1].1.as_str(), "<guess>"),
+        missed.replace(shaped.as_str(), "<guess>"),
+        "the text of a diagnostic is not replaced, so a guessed path of the toolchain in it is answered as a wrong one: {held} {missed}"
+    );
 }

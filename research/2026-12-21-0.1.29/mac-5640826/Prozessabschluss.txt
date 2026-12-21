@@ -1,0 +1,4 @@
+2026-12-21T22:26:21.838768+01:00
+Suite-Starter mit Exitstatus 0 beendet.
+ps -A: 0 Prozesse mit privatem Arbeitspfad in der Kommandozeile.
+lsof: 0 TCP-Listener in 23360–23379.

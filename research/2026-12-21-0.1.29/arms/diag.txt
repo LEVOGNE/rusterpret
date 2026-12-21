@@ -1,0 +1,9 @@
+round	program	mode	median ms	p95 ms	highest ms	load
+1	r28	interface	12.755	13.914	19.246	3.66
+1	r29	interface	12.416	13.575	17.859	3.19
+2	r29	interface	12.253	13.402	19.779	3.02
+2	r28	interface	12.295	13.341	19.231	2.86
+3	r28	interface	12.263	13.389	21.416	2.71
+3	r29	interface	12.434	13.198	20.072	2.57
+4	r29	interface	12.290	12.754	19.398	2.57
+4	r28	interface	12.338	13.217	23.747	2.44
