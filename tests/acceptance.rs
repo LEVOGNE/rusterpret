@@ -3078,6 +3078,73 @@ fn behind_the_interface_a_page_learns_nothing_from_a_guessed_path_of_the_toolcha
     }
 }
 
+#[test]
+fn every_way_with_the_interface_names_the_library_by_its_placeholder() {
+    let toolchain = Mistaken::outside().swap_remove(0);
+    let grown = "pub fn run(x: usize) -> usize {\n    let v: Vec<u64> = Vec::with_capacity(usize::MAX - x);\n    v.len()\n}\n";
+    let place = "/lib/rustlib/src/rust/library/alloc/src/raw_vec/mod.rs:";
+    let placed = format!("<toolchain>{place}");
+    let real = format!("{toolchain}{place}");
+    let mut pipe = Pipe::open("placed-stdio", &[("grown.rs", grown)]);
+    pipe.ask(
+        "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"test\",\"version\":\"1\"}}}",
+    );
+    pipe.tell("{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}");
+    let told = pipe.ask(
+        "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"run\",\"arguments\":{\"page\":\"/grown\",\"arguments\":{\"x\":1}}}}",
+    );
+    assert!(
+        told.contains(&placed) && !told.contains(&toolchain),
+        "mcp over standard input: {told}"
+    );
+    let live = Live::interface("placed-api", &[("grown.rs", grown)]);
+    let ran = live
+        .api("run", r#"{"page":"/grown","arguments":{"x":1}}"#)
+        .body;
+    assert!(
+        ran.contains(&placed) && !ran.contains(&toolchain),
+        "run through the interface: {ran}"
+    );
+    let evaluated = live
+        .api(
+            "evaluate",
+            &format!(
+                "{{\"source\":{},\"arguments\":{{\"x\":\"1\"}}}}",
+                Wire::quoted(grown)
+            ),
+        )
+        .body;
+    assert!(
+        evaluated.contains(&placed) && !evaluated.contains(&toolchain),
+        "evaluate: {evaluated}"
+    );
+    let reply = live.get("/grown?x=1");
+    assert!(
+        reply.body.contains(&placed) && !reply.body.contains(&toolchain),
+        "a page of a server with the interface: {}",
+        reply.body
+    );
+    let booth = Booth::start("placed-playground", &[]);
+    let visitor = booth.open();
+    booth.write(&visitor, grown);
+    let ran = booth
+        .api(&visitor, "run", r#"{"page":"/","arguments":{"x":1}}"#)
+        .get("body")
+        .text()
+        .to_owned();
+    assert!(
+        ran.contains(&placed) && !ran.contains(&toolchain),
+        "a session of the playground: {ran}"
+    );
+    let plain = Live::folder("placed-plain", &[("grown.rs", grown)]);
+    let reply = plain.get("/grown?x=1");
+    assert!(
+        reply.body.contains(&real) && !reply.body.contains("<toolchain>"),
+        "a server without the interface: {}",
+        reply.body
+    );
+}
+
 struct Review;
 
 impl Review {
