@@ -7107,16 +7107,9 @@ impl<'tcx> Lowering<'tcx> {
         found.map(|definition| Instance::mono(tcx, definition))
     }
 
-    fn spot(&self, span: Span) -> (String, u32, u32, bool) {
+    fn spot(&self, span: Span) -> (String, u32, u32) {
         let topmost = span.ctxt().outer_expn().expansion_cause().unwrap_or(span);
         let caller = self.tcx.sess.source_map().lookup_char_pos(topmost.lo());
-        let shipped = &self.tcx.sess.target_tlib_path.dir;
-        let library = caller.file.cnum != LOCAL_CRATE
-            && self
-                .tcx
-                .crate_extern_paths(caller.file.cnum)
-                .iter()
-                .any(|file| file.starts_with(shipped));
         (
             caller
                 .file
@@ -7126,29 +7119,15 @@ impl<'tcx> Lowering<'tcx> {
                 .into_owned(),
             caller.line as u32,
             caller.col_display as u32 + 1,
-            library,
         )
     }
 
-    fn restored(&self, file: &str, library: bool) -> Option<String> {
-        if !library || !self.stock.veil.is_empty() {
-            return None;
-        }
-        let rest = file.strip_prefix(Stock::TOOLCHAIN)?;
-        let real = fs::canonicalize(Library::TOOLCHAIN).ok()?;
-        Some(real.join(rest).to_str()?.to_owned())
-    }
-
     fn located(&mut self, span: Span) -> u64 {
-        let (file, line, column, library) = self.spot(span);
-        let named = self
-            .stock
-            .veiled(&file)
-            .or_else(|| self.restored(&file, library));
-        let location = match named {
-            Some(named) => self
+        let (file, line, column) = self.spot(span);
+        let location = match self.stock.veiled(&file) {
+            Some(veiled) => self
                 .tcx
-                .const_caller_location(Symbol::intern(&named), line, column),
+                .const_caller_location(Symbol::intern(&veiled), line, column),
             None => self.tcx.span_as_caller_location(span),
         };
         match location {
@@ -7867,7 +7846,7 @@ impl<'a, 'tcx> Scope<'a, 'tcx> {
                 None => break,
             }
         }
-        let (file, line, column, _) = self.owner.spot(info.span);
+        let (file, line, column) = self.owner.spot(info.span);
         let home = self.file.get_or_insert_with(|| file.clone());
         let (line, column) = match *home == file {
             true => (line, column),
@@ -10072,99 +10051,11 @@ impl<'a, 'tcx> Scope<'a, 'tcx> {
     }
 }
 
-#[derive(Default)]
-struct Written {
-    bytes: Vec<u8>,
-    dropped: u64,
-    spent: usize,
-    pending: Vec<u8>,
-    restored: Option<Vec<u8>>,
-    allowed: Vec<Vec<u8>>,
-}
-
 #[derive(Clone, Default)]
-struct Diagnostics(Arc<Mutex<Written>>);
+struct Diagnostics(Arc<Mutex<(Vec<u8>, u64, usize)>>);
 
 impl Diagnostics {
     const LIMIT: usize = 128 * 1024;
-    const MARKS: [&'static [u8]; 2] = [b"--> ", b"::: "];
-
-    fn restore(&self, real: &Path) {
-        let mut kept = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        kept.restored = Some(real.as_os_str().as_encoded_bytes().to_vec());
-    }
-
-    fn allow(&self, allowed: Vec<Vec<u8>>) {
-        let mut kept = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        if kept.restored.is_some() {
-            Self::settle(&mut kept, false);
-            kept.allowed = allowed;
-        }
-    }
-
-    fn restoring(&self) -> bool {
-        let kept = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        kept.restored.is_some()
-    }
-
-    fn restored(line: &[u8], real: &[u8], allowed: &[Vec<u8>]) -> Vec<u8> {
-        let shown = Stock::TOOLCHAIN.as_bytes();
-        let start = line.iter().take_while(|byte| **byte == b' ').count();
-        let rest = &line[start..];
-        let placed = Self::MARKS
-            .iter()
-            .find_map(|mark| rest.strip_prefix(*mark).map(|after| (mark.len(), after)))
-            .filter(|(_, after)| after.starts_with(shown))
-            .filter(|(_, after)| {
-                let place = after.strip_suffix(b"\n").unwrap_or(after);
-                allowed.iter().any(|allowed| allowed.as_slice() == place)
-            });
-        match placed {
-            Some((width, after)) => {
-                let mut restored = line[..start + width].to_vec();
-                restored.extend_from_slice(real);
-                restored.push(b'/');
-                restored.extend_from_slice(&after[shown.len()..]);
-                restored
-            }
-            None => line.to_vec(),
-        }
-    }
-
-    fn keep(kept: &mut Written, bytes: &[u8]) {
-        let mut taken = 0;
-        while kept.dropped == 0 && taken < bytes.len() {
-            let cost = Self::cost(bytes[taken]);
-            if kept.spent + cost > Self::LIMIT {
-                break;
-            }
-            kept.spent += cost;
-            taken += 1;
-        }
-        while taken < bytes.len() && taken > 0 && bytes[taken] & 0xC0 == 0x80 {
-            taken -= 1;
-        }
-        kept.bytes.extend_from_slice(&bytes[..taken]);
-        kept.dropped += (bytes.len() - taken) as u64;
-    }
-
-    fn settle(kept: &mut Written, all: bool) {
-        let Some(real) = kept.restored.clone() else {
-            let pending = std::mem::take(&mut kept.pending);
-            Self::keep(kept, &pending);
-            return;
-        };
-        while let Some(end) = kept.pending.iter().position(|byte| *byte == b'\n') {
-            let line: Vec<u8> = kept.pending.drain(..=end).collect();
-            let restored = Self::restored(&line, &real, &kept.allowed);
-            Self::keep(kept, &restored);
-        }
-        if all && !kept.pending.is_empty() {
-            let line = std::mem::take(&mut kept.pending);
-            let restored = Self::restored(&line, &real, &kept.allowed);
-            Self::keep(kept, &restored);
-        }
-    }
 
     fn cost(byte: u8) -> usize {
         match byte.is_ascii() {
@@ -10175,10 +10066,7 @@ impl Diagnostics {
 
     fn take(&self) -> String {
         let mut kept = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        Self::settle(&mut kept, true);
-        let restored = kept.restored.take();
-        let Written { bytes, dropped, .. } = std::mem::take(&mut *kept);
-        kept.restored = restored;
+        let (bytes, dropped, _) = std::mem::take(&mut *kept);
         let mut text = String::from_utf8_lossy(&bytes).into_owned();
         if dropped > 0 {
             let _ = write!(
@@ -10193,8 +10081,20 @@ impl Diagnostics {
 impl Write for Diagnostics {
     fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
         let mut kept = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        kept.pending.extend_from_slice(bytes);
-        Self::settle(&mut kept, false);
+        let mut taken = 0;
+        while kept.1 == 0 && taken < bytes.len() {
+            let cost = Self::cost(bytes[taken]);
+            if kept.2 + cost > Self::LIMIT {
+                break;
+            }
+            kept.2 += cost;
+            taken += 1;
+        }
+        while taken < bytes.len() && taken > 0 && bytes[taken] & 0xC0 == 0x80 {
+            taken -= 1;
+        }
+        kept.0.extend_from_slice(&bytes[..taken]);
+        kept.1 += (bytes.len() - taken) as u64;
         Ok(bytes.len())
     }
 
@@ -10320,15 +10220,6 @@ impl Notices {
     fn placed(&mut self, root: &str, bound: bool) {
         let mut known: HashMap<String, String> = HashMap::new();
         for notice in &mut self.items {
-            if let Some(rest) = notice
-                .file
-                .strip_prefix(Stock::TOOLCHAIN)
-                .filter(|rest| !bound && rest.starts_with(Library::SOURCES))
-                && let Ok(real) = fs::canonicalize(Library::TOOLCHAIN)
-            {
-                notice.file = real.join(rest).display().to_string();
-                continue;
-            }
             if notice.file.is_empty() || notice.file.starts_with('<') {
                 continue;
             }
@@ -10353,11 +10244,10 @@ struct Notary {
     named: JsonEmitter,
     sink: Diagnostics,
     noted: Arc<Mutex<Notices>>,
-    shown: Diagnostics,
 }
 
 impl Notary {
-    fn new(text: AnnotateSnippetEmitter, noted: Arc<Mutex<Notices>>, shown: Diagnostics) -> Notary {
+    fn new(text: AnnotateSnippetEmitter, noted: Arc<Mutex<Notices>>) -> Notary {
         let sink = Diagnostics::default();
         let shape = HumanReadableErrorType {
             no_graphics: true,
@@ -10376,7 +10266,6 @@ impl Notary {
             named,
             sink,
             noted,
-            shown,
         }
     }
 
@@ -10465,73 +10354,6 @@ impl Notary {
             .admit(notice);
     }
 
-    fn places(&self, diagnostic: &DiagInner) -> Vec<Vec<u8>> {
-        let Some(map) = self.text.source_map() else {
-            return Vec::new();
-        };
-        let args = &diagnostic.args;
-        let said: Vec<String> = std::iter::once(format_diag_messages(&diagnostic.messages, args))
-            .chain(
-                diagnostic
-                    .children
-                    .iter()
-                    .map(|child| format_diag_messages(&child.messages, args)),
-            )
-            .chain(
-                diagnostic
-                    .span
-                    .span_labels()
-                    .into_iter()
-                    .filter_map(|label| {
-                        Some(format_diag_message(&label.label?, args).into_owned())
-                    }),
-            )
-            .collect();
-        let spans = diagnostic
-            .span
-            .primary_spans()
-            .iter()
-            .chain(
-                diagnostic
-                    .span
-                    .span_labels()
-                    .iter()
-                    .map(|label| &label.span),
-            )
-            .copied()
-            .chain(diagnostic.children.iter().flat_map(|child| {
-                child
-                    .span
-                    .primary_spans()
-                    .iter()
-                    .copied()
-                    .chain(child.span.span_labels().into_iter().map(|label| label.span))
-                    .collect::<Vec<Span>>()
-            }))
-            .collect::<Vec<Span>>();
-        let mut places = Vec::new();
-        for span in spans.into_iter().filter(|span| !span.is_dummy()) {
-            let place = map.lookup_char_pos(span.lo());
-            if !place.file.is_imported() {
-                continue;
-            }
-            let name = map.filename_for_diagnostics(&place.file.name).to_string();
-            let library = name
-                .strip_prefix(Stock::TOOLCHAIN)
-                .is_some_and(|rest| rest.starts_with(Library::SOURCES));
-            if !library {
-                continue;
-            }
-            for column in [place.col.0 + 1, place.col_display + 1] {
-                let shown = format!("{name}:{}:{column}", place.line);
-                if !said.iter().any(|text| text.contains(&shown)) {
-                    places.push(shown.into_bytes());
-                }
-            }
-        }
-        places
-    }
-
     fn code(&mut self, diagnostic: &DiagInner) -> String {
         if let Some(code) = &diagnostic.code {
             return code.to_string();
@@ -10552,12 +10374,7 @@ impl Notary {
 impl Emitter for Notary {
     fn emit_diagnostic(&mut self, diagnostic: DiagInner) {
         self.note(&diagnostic);
-        if self.shown.restoring() {
-            let places = self.places(&diagnostic);
-            self.shown.allow(places);
-        }
         self.text.emit_diagnostic(diagnostic);
-        self.shown.allow(Vec::new());
     }
 
     fn source_map(&self) -> Option<&SourceMap> {
@@ -11545,14 +11362,8 @@ impl Frontend {
 impl Callbacks for Frontend {
     fn config(&mut self, config: &mut Config) {
         LintCap::cargo(config);
-        if let Ok(real) = fs::canonicalize(Library::TOOLCHAIN) {
-            if self.within.is_empty() {
-                self.diagnostics.restore(&real);
-            }
-            config
-                .opts
-                .remap_path_prefix
-                .push((real, PathBuf::from(Stock::TOOLCHAIN.trim_end_matches('/'))));
+        if !self.within.is_empty() {
+            Library::mapped(config);
         }
         config.file_loader = Some(Box::new(Snapshot::new(
             (PathBuf::from(&self.given), self.source.clone()),
@@ -11562,13 +11373,12 @@ impl Callbacks for Frontend {
         )));
         let (sink, noted) = (self.diagnostics.clone(), Arc::clone(&self.noted));
         config.psess_created = Some(Box::new(move |session| {
-            let shown = sink.clone();
             let destination = AutoStream::never(Box::new(sink) as Box<dyn Write + Send>);
             let text =
                 AnnotateSnippetEmitter::new(destination).sm(Some(session.clone_source_map()));
             session
                 .dcx()
-                .set_emitter(Box::new(Notary::new(text, noted, shown)));
+                .set_emitter(Box::new(Notary::new(text, noted)));
         }));
     }
 
@@ -12758,6 +12568,7 @@ impl Callbacks for Enclosed {
     }
 
     fn config(&mut self, config: &mut Config) {
+        Library::mapped(config);
         config.file_loader = Some(Box::new(Snapshot {
             own: true,
             ..Snapshot::new(
@@ -12792,6 +12603,9 @@ impl Callbacks for Crafter {
 
     fn config(&mut self, config: &mut Config) {
         LintCap::cargo(config);
+        if !self.within.is_empty() {
+            Library::mapped(config);
+        }
         config.file_loader = Some(Box::new(Snapshot::new(
             (PathBuf::new(), String::new()),
             (&self.root, &self.within),
@@ -12800,13 +12614,12 @@ impl Callbacks for Crafter {
         )));
         let (sink, noted) = (self.diagnostics.clone(), Arc::clone(&self.noted));
         config.psess_created = Some(Box::new(move |session| {
-            let shown = sink.clone();
             let destination = AutoStream::never(Box::new(sink) as Box<dyn Write + Send>);
             let text =
                 AnnotateSnippetEmitter::new(destination).sm(Some(session.clone_source_map()));
             session
                 .dcx()
-                .set_emitter(Box::new(Notary::new(text, noted, shown)));
+                .set_emitter(Box::new(Notary::new(text, noted)));
         }));
     }
 }
@@ -13516,6 +13329,7 @@ struct Larder {
     limit: Duration,
     journal: Arc<Journal>,
     ready: Mutex<bool>,
+    placed: bool,
 }
 
 impl Larder {
@@ -13525,7 +13339,7 @@ impl Larder {
             return Ok(());
         }
         if let Some(cache) = &self.cache {
-            Library::prepare(cache, &self.journal, self.limit)?;
+            Library::prepare(cache, &self.journal, self.limit, self.placed)?;
         }
         *ready = true;
         Ok(())
@@ -18381,6 +18195,7 @@ impl Fuzz {
                         limit: Duration::from_secs(Crates::LIMIT),
                         journal: Arc::clone(&journal),
                         ready: Mutex::new(true),
+                        placed: true,
                     },
                     journal: Arc::clone(&journal),
                 },
@@ -22239,7 +22054,7 @@ impl Playground {
             }
         };
         let limit = Duration::from_secs(Crates::LIMIT);
-        if let Err((_, report)) = Library::prepare(&cache, &journal, limit) {
+        if let Err((_, report)) = Library::prepare(&cache, &journal, limit, true) {
             eprint!("{report}");
             return ExitCode::FAILURE;
         }
@@ -22836,7 +22651,8 @@ impl Library {
             .map(|name| name.to_string_lossy().into_owned())
             .unwrap_or_default()
     }
-    const RECIPE: &'static str = "3";
+    const RECIPE: &'static str = "2";
+    const PLACED: &'static str = "-placed";
 
     fn target() -> String {
         std::env::var(Gate::TARGET)
@@ -23125,25 +22941,32 @@ impl Library {
         home: &Path,
         journal: &Journal,
         limit: Duration,
+        placed: bool,
     ) -> Result<PathBuf, (Trouble, String)> {
         let toolchain = Path::new(Self::TOOLCHAIN);
         let name = Self::name();
-        let (folder, library, ready) = Self::places(home);
+        let (folder, library, ready) = Self::places(home, placed);
         if ready.is_file() {
             return Ok(library);
         }
-        Self::build(toolchain, &name, &folder, &library, &ready, journal, limit)?;
+        Self::build(
+            toolchain, &name, &folder, &library, &ready, journal, limit, placed,
+        )?;
         Ok(library)
     }
 
-    fn places(home: &Path) -> (PathBuf, PathBuf, PathBuf) {
+    fn places(home: &Path, placed: bool) -> (PathBuf, PathBuf, PathBuf) {
         let target = Self::target();
         let other = match target == Self::HOST {
             true => String::new(),
             false => format!("-for-{target}"),
         };
+        let kind = match placed {
+            true => Self::PLACED,
+            false => "",
+        };
         let folder = home.join(format!(
-            "{}-{}-{}{other}",
+            "{}-{}-{}{other}{kind}",
             env!("CARGO_PKG_VERSION"),
             Self::RECIPE,
             Self::name()
@@ -23151,9 +22974,21 @@ impl Library {
         (folder.clone(), folder.join("library"), folder.join("ready"))
     }
 
-    fn encoded(toolchain: &Path) -> String {
+    fn mapped(config: &mut Config) {
+        if let Ok(real) = fs::canonicalize(Self::TOOLCHAIN) {
+            config
+                .opts
+                .remap_path_prefix
+                .push((real, PathBuf::from(Stock::TOOLCHAIN.trim_end_matches('/'))));
+        }
+    }
+
+    fn encoded(toolchain: &Path, placed: bool) -> String {
         let shown = Stock::TOOLCHAIN.trim_end_matches('/');
         let mut flags: Vec<String> = Self::FLAGS.split(' ').map(String::from).collect();
+        if !placed {
+            return Self::FLAGS.replace(' ', "\u{1f}");
+        }
         let mut spellings = Crates::spelled(toolchain);
         spellings.sort_by_key(|spelling| std::cmp::Reverse(spelling.len()));
         for spelling in spellings {
@@ -23165,7 +23000,7 @@ impl Library {
         flags.join("\u{1f}")
     }
 
-    fn cargo(toolchain: &Path, project: &Path, folder: &Path) -> Command {
+    fn cargo(toolchain: &Path, project: &Path, folder: &Path, placed: bool) -> Command {
         let mut command = Command::new(Crates::SHELL);
         command
             .args(["-c", Crates::GUARD, "rusterpret-cargo"])
@@ -23178,7 +23013,7 @@ impl Library {
                     .filter_map(|kept| Some((*kept, std::env::var_os(kept)?))),
             )
             .env("RUSTC", toolchain.join("bin/rustc"))
-            .env("CARGO_ENCODED_RUSTFLAGS", Self::encoded(toolchain))
+            .env("CARGO_ENCODED_RUSTFLAGS", Self::encoded(toolchain, placed))
             .env("CARGO_HOME", folder.join("cargo"))
             .env(
                 format!(
@@ -23289,7 +23124,7 @@ impl Library {
         if !findings.is_empty() {
             return Err(refused(findings));
         }
-        let mut asked = Self::cargo(toolchain, project, folder);
+        let mut asked = Self::cargo(toolchain, project, folder, false);
         asked.args(["-Zunstable-options", "config", "get", "--format", "json"]);
         let failed = |told: String| {
             (
@@ -23396,6 +23231,7 @@ impl Library {
         ready: &Path,
         journal: &Journal,
         limit: Duration,
+        placed: bool,
     ) -> Result<(), (Trouble, String)> {
         let failed = |error: String| {
             (
@@ -23426,7 +23262,7 @@ impl Library {
         );
         let _ = fs::remove_dir_all(&target);
         let asked = |plan: bool| {
-            let mut command = Self::cargo(toolchain, &project, folder);
+            let mut command = Self::cargo(toolchain, &project, folder, placed);
             command
                 .args([
                     "check",
@@ -23670,12 +23506,13 @@ impl Cli {
                 return code;
             }
         };
-        let (_, library, _) = Library::places(&cache);
+        let (_, library, _) = Library::places(&cache, guarded);
         let stock = Larder {
             cache: Some(cache),
             limit: options.cargo,
             journal: Arc::clone(&journal),
             ready: Mutex::new(false),
+            placed: guarded,
         };
         let stocked = match stock.ready() {
             Ok(()) => true,

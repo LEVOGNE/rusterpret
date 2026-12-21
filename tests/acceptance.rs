@@ -2958,11 +2958,7 @@ fn the_library_is_named_by_its_placeholder_behind_the_interface_and_the_text_of_
 
 #[test]
 fn the_prepared_library_holds_no_path_of_the_toolchain() {
-    let live = Live::folder_with(
-        "library-paths",
-        &[("index.rs", Live::DOUBLED)],
-        &["--port", "0"],
-    );
+    let live = Live::interface("library-paths", &[("index.rs", Live::DOUBLED)]);
     assert_eq!(live.get("/?x=2").status, 200);
     let toolchain = Mistaken::outside().swap_remove(0);
     let mut spellings = vec![toolchain.clone()];
@@ -2975,8 +2971,10 @@ fn the_prepared_library_holds_no_path_of_the_toolchain() {
         .flatten()
         .map(|entry| entry.path())
         .filter(|path| {
-            path.file_name()
-                .is_some_and(|name| name.to_string_lossy().starts_with(&format!("{version}-3-")))
+            path.file_name().is_some_and(|name| {
+                let name = name.to_string_lossy();
+                name.starts_with(&format!("{version}-2-")) && name.ends_with("-placed")
+            })
         })
         .collect();
     assert_eq!(folders.len(), 1, "{folders:?}");
