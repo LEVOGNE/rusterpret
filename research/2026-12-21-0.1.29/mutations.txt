@@ -1,15 +1,26 @@
-Mutations of 0.1.29, 21 December 2026, mutate-029.py, each against the test
-the_library_is_named_by_its_placeholder_behind_the_interface_and_the_text_of_a_program_never
-unless said otherwise:
+Mutations of 0.1.29 (two folders of the library), 21 December 2026, mutate-029.py.
+Tests: the_library_is_named_by_its_placeholder_behind_the_interface_and_the_text_of_a_program_never,
+a_local_library_and_a_crate_name_the_library_as_the_page_does,
+behind_the_interface_a_page_learns_nothing_from_a_guessed_path_of_the_toolchain,
+behind_the_interface_a_placeholder_in_a_path_of_the_page_reaches_only_the_folder_of_a_crate_it_uses,
+the_prepared_library_holds_no_path_of_the_toolchain.
 
-by-content     the path lines of a diagnostic restored by their text, not by the spans of the
-               diagnostic: red (the text of compile_error! that looks like a place of the
-               library got the real path)
-no-place-back  places of library spans in values keep the placeholder without the interface: red
-no-path-back   no path line of a diagnostic gets the real path back: red
-no-mapping     the session of a page without the mapping of the placeholder: red (the compiler
-               does not find the sources of the library, the line of unwrap_or is missing)
-no-remap       the library prepared without --remap-path-prefix, a fresh cache folder: 40 files of
-               the prepared library name the real toolchain, which the test
-               the_prepared_library_holds_no_path_of_the_toolchain refuses; with the cache folder
-               of the tests, which holds the library of the unchanged program, it cannot show it.
+plain-folder         behind the interface the analysis is given the folder without the placeholder:
+                     red (2 tests: the real path behind the interface)
+no-placeholder-read  the loader does not lead <toolchain>/ to the sources of the toolchain: red (3
+                     tests: no line of the library, and the page does not reach them by the
+                     placeholder)
+real-path-read       a text read by the real path of the toolchain is let through again, as up to
+                     0.1.28: red (the guess of the path is answered otherwise than a wrong one)
+plain-behind         the server prepares the folder without the placeholder when the interface is on:
+                     green with the cache folder of the tests, in which the folder with the
+                     placeholder exists from the unchanged program; with a fresh cache folder every
+                     page answers "can't find crate for `std`", by hand on 21 December
+placed-plain         the folder without the interface prepared with the placeholder: not run against
+                     the tests, whose cache holds the folder of the unchanged program; the comparison
+                     of a fresh folder without the interface with the folder of 0.1.28 as installed
+                     (research notes) shows the 50 files identical, which this mutation would break
+
+The first form of 0.1.29 restored the real path without the interface by the spans of a diagnostic;
+its mutations are in the history of the branch (by-content, no-place-back, no-path-back,
+no-mapping, all red there). That form was replaced by the two folders.

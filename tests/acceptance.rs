@@ -29192,6 +29192,126 @@ impl Mistaken {
 }
 
 #[test]
+fn a_local_library_and_a_crate_name_the_library_as_the_page_does() {
+    let toolchain = Mistaken::outside().swap_remove(0);
+    let grown = "\npub const DESCRIBED: Option<&str> = option_env!(\"CARGO_PKG_DESCRIPTION\");\n\npub fn grown(x: i32) -> i32 {\n    let v: Vec<u64> = Vec::with_capacity(usize::MAX - x as usize);\n    v.len() as i32\n}\n";
+    let typed =
+        "\npub fn typed(x: i32) -> i32 {\n    Some(x).map(|a| a + 1).unwrap_or(\"no\")\n}\n";
+    for (place, interface) in [
+        ("library", false),
+        ("library", true),
+        ("crate", false),
+        ("crate", true),
+    ] {
+        let project = Mistaken::project(&format!("library-named-{place}-{interface}"));
+        let source = match place {
+            "library" => project.site.join("mylib/src/lib.rs"),
+            _ => project
+                .home
+                .join(Mistaken::VENDOR)
+                .join(Mistaken::FAULTY)
+                .join("src/lib.rs"),
+        };
+        if place == "crate" {
+            let sums = source
+                .parent()
+                .and_then(Path::parent)
+                .expect("the crate")
+                .join(".cargo-checksum.json");
+            let listed = fs::read_to_string(&sums).expect("the checksums of the crate");
+            let package = listed
+                .split("\"package\":")
+                .nth(1)
+                .expect("the checksum of the package");
+            fs::write(&sums, format!("{{\"files\":{{}},\"package\":{package}"))
+                .expect("the checksums");
+        }
+        let original = fs::read_to_string(&source).expect("the source");
+        fs::write(&source, format!("{original}{grown}")).expect("the function");
+        let called = match place {
+            "library" => "mylib::grown(x)",
+            _ => "rusterpret_test_faulty::grown(x)",
+        };
+        fs::write(
+            project.site.join("index.rs"),
+            format!("pub fn run(x: i32) -> i32 {{\n    {called}\n}}\n"),
+        )
+        .expect("the page");
+        let options: &[&str] = if interface { &["--api"] } else { &[] };
+        let live = project.serve(options, &Project::TOKEN);
+        let case = format!("{place}, interface {interface}");
+        let shown = |text: &str| match interface {
+            true => text.replace(&toolchain, "<toolchain>"),
+            false => text.to_owned(),
+        };
+        let reply = live.get("/?x=1");
+        assert_eq!(reply.status, 500, "{case}: {}", reply.body);
+        assert!(
+            reply.body.contains(&shown(&format!(
+                "panicked at {toolchain}/lib/rustlib/src/rust/library/alloc/src/raw_vec/mod.rs:"
+            ))),
+            "{case}: {}",
+            reply.body
+        );
+        fs::write(&source, format!("{original}{typed}")).expect("the type error");
+        if place == "crate" {
+            let manifest = project.site.join("Cargo.toml");
+            let mut touched = fs::read_to_string(&manifest).expect("the manifest");
+            touched.push('\n');
+            fs::write(&manifest, touched).expect("the touch");
+            let crate_manifest = source
+                .parent()
+                .and_then(Path::parent)
+                .expect("the crate")
+                .join("Cargo.toml");
+            let declared = fs::read_to_string(&crate_manifest).expect("the manifest of the crate");
+            fs::write(
+                &crate_manifest,
+                declared.replacen(
+                    "edition = \"2021\"\n",
+                    "edition = \"2021\"\ndescription = \"typed\"\n",
+                    1,
+                ),
+            )
+            .expect("the description");
+        }
+        fs::write(
+            project.site.join("index.rs"),
+            format!(
+                "pub fn run(x: i32) -> i32 {{\n    {}\n}}\n",
+                called.replace("grown", "typed")
+            ),
+        )
+        .expect("the page");
+        let reply = live.get("/?x=1");
+        assert_eq!(reply.status, 500, "{case}: {}", reply.body);
+        let told = match (place, interface) {
+            ("crate", true) => {
+                let named = reply
+                    .body
+                    .split("it is in ")
+                    .nth(1)
+                    .and_then(|rest| rest.split(" on the machine").next())
+                    .expect("the file of the message of cargo");
+                fs::read_to_string(named.replace("<cache>", Live::CACHE))
+                    .expect("the message of cargo")
+            }
+            _ => reply.body.clone(),
+        };
+        assert!(
+            told.contains(&shown(&format!(
+                "--> {toolchain}/lib/rustlib/src/rust/library/core/src/option.rs:"
+            ))) && told.contains("pub const fn unwrap_or(self, default: T) -> T"),
+            "{case}: the place and the line of the library: {told}"
+        );
+        match interface {
+            true => assert!(!told.contains(&toolchain), "{case}: {told}"),
+            false => assert!(!told.contains("<toolchain>"), "{case}: {told}"),
+        }
+    }
+}
+
+#[test]
 fn a_local_library_or_member_that_takes_in_a_named_pipe_is_refused_and_one_beside_it_is_not() {
     if !Ground::stands("the test", &[Ground::PIPE]) {
         return;
