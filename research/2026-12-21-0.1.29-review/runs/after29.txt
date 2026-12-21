@@ -1,0 +1,17 @@
+mark gone 20:41
+ 20:41:53 up 11 days, 15:10,  0 users,  load average: 0,89, 2,01, 3,81
+built 20:42 rusterpret 0.1.28 rusterpret 0.1.29
+placed probe done 20:43 exit 0
+suite: test result: ok. 409 passed; 0 failed; 7 ignored; 0 measured; 0 filtered out; finished in 433.27s
+plain-behind: red: every_way_with_the_interface_names_the behind_the_interface_a_page_learns_not behind_the_interface_a_placeholder_in_ the_prepared_library_holds_no_path_of_ the_library_is_named_by_its_placeholde a_local_library_and_a_crate_name_the_l  | test result: FAILED. 0 passed; 6 failed; 0 ignored; 0 measured; 410 filtered out; finished in 16.62s
+plain-folder: red: every_way_with_the_interface_names_the behind_the_interface_a_page_learns_not the_prepared_library_holds_no_path_of_ behind_the_interface_a_placeholder_in_ the_library_is_named_by_its_placeholde a_local_library_and_a_crate_name_the_l  | test result: FAILED. 0 passed; 6 failed; 0 ignored; 0 measured; 410 filtered out; finished in 19.13s
+real-path-read: red: behind_the_interface_a_page_learns_not  | test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 410 filtered out; finished in 26.48s
+no-placeholder-read: red: behind_the_interface_a_placeholder_in_ the_library_is_named_by_its_placeholde a_local_library_and_a_crate_name_the_l  | test result: FAILED. 3 passed; 3 failed; 0 ignored; 0 measured; 410 filtered out; finished in 26.15s
+placed-plain: red: a_local_library_and_a_crate_name_the_l the_library_is_named_by_its_placeholde the_prepared_library_holds_no_path_of_ every_way_with_the_interface_names_the  | test result: FAILED. 2 passed; 4 failed; 0 ignored; 0 measured; 410 filtered out; finished in 19.25s
+remap-off: red: the_library_is_named_by_its_placeholde the_prepared_library_holds_no_path_of_ a_local_library_and_a_crate_name_the_l  | test result: FAILED. 3 passed; 3 failed; 0 ignored; 0 measured; 410 filtered out; finished in 30.64s
+mcp-plain-folder: red: every_way_with_the_interface_names_the  | test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 410 filtered out; finished in 45.78s
+mcp-plain-prepared: red: every_way_with_the_interface_names_the  | test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 410 filtered out; finished in 37.80s
+mcp-plain-folder+mcp-plain-prepared: red:  | test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 410 filtered out; finished in 36.11s
+playground-plain: red:  | test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 410 filtered out; finished in 30.99s
+unchanged with a fresh cache: test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 410 filtered out; finished in 26.68s
+DONE 20:56

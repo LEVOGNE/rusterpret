@@ -1,0 +1,43 @@
+Independent review of 0.1.29, candidate ff1499e, against the published 0.1.28 (bbc9418).
+Debug builds, cargo -j 4, towerserver, built and run after the mark of the memory run was gone (20:41 CET),
+ports 29020-29039, own caches. The code of the candidate was not changed.
+
+Verdict: release, with F5 named (a folder of the served folder called <toolchain> is out of reach behind --api);
+the coordinator decides whether F5 is fixed now or documented.
+
+F5 behind --api a folder of the page named <toolchain> is no longer reached
+  placed29.py: site/<toolchain>/own.txt, include_str!("<toolchain>/own.txt") and #[path = "<toolchain>/part.rs"]:
+  natively, with 0.1.28 (with and without --api) and with 0.1.29 without --api 200 "11" and "3"; with 0.1.29 and
+  --api 500 "the file is not one the interface for programs can read". Cause: Snapshot::unveiled maps the prefix
+  <toolchain> to the whole toolchain before the served folder is looked at.
+
+Shown at run time (runs/placed.txt, runs/answers.json)
+  Without --api: 38 pages (GET) the same as 0.1.28, server output the same apart from times and steps.
+  With --api: no answer, run, describe or log line holds the real path of the toolchain unless the page wrote it.
+  Reachable by the placeholder, as built: the sources of the library (include_str!, include_bytes!, mod, include!),
+  also as x/<toolchain>/... and .../core/../core/...; refused: <toolchain>/bin/rustc, an .rlib of the toolchain,
+  <toolchain>/../.. and lib/rustlib/src/../../../..; missing files: "No such file". 0.1.28 reached none of them.
+  Guessing closed: the real path against a wrong one of the same length (text, bytes, mod, include!), and rustc
+  against a missing name, .rlib against a missing one, .. against .. to a missing file: the same answer but for the
+  length of the page name (runs/answers.json). Diagnostics with lines of the library and panics in core still show
+  <toolchain>/... and the quoted line. compile_error! and println! with the real path written by the page answer as
+  written (the text of a program is never replaced).
+  The -placed folder of the cache: 70 entries, none holds the real path; the folder of 0.1.28: 40 files hold it.
+  mcp over standard input takes the -placed folder (cache folder listed after one call).
+  Whole acceptance suite: 409 passed, 0 failed, 7 ignored (433 s).
+
+Shown in the code
+  Snapshot::fixed now refuses every absolute text path behind --api, so a real toolchain path is answered as any
+  absolute path. Crates (own: true) use the same Snapshot::new and so the same mapping.
+
+Mutations (mutate29.py, fresh cache of the tests before each)
+  plain-behind red (6), plain-folder red (6), real-path-read red (1), no-placeholder-read red (3), placed-plain red (4),
+  remap-off red (3), mcp-plain-folder red (1), mcp-plain-prepared red (1).
+  mcp with the folder without the placeholder, both places (mcp-plain-folder+mcp-plain-prepared): green, because the
+  veil of 0.1.28 still writes <toolchain> into what mcp shows. playground-plain (the playground prepares without the
+  placeholder): green, no test reaches the folder the playground prepares. Test gaps, not findings.
+  The unchanged program with a fresh cache: green.
+
+Open
+  Workspace member, crates behind --api and cargo messages only through the tests. Symlinked toolchain (two
+  spellings) not run. No time measurement.

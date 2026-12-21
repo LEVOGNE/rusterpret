@@ -1,0 +1,5 @@
+test a_local_library_and_a_crate_name_the_library_as_the_page_does ... FAILED
+test the_library_is_named_by_its_placeholder_behind_the_interface_and_the_text_of_a_program_never ... FAILED
+test the_prepared_library_holds_no_path_of_the_toolchain ... FAILED
+test every_way_with_the_interface_names_the_library_by_its_placeholder ... FAILED
+test result: FAILED. 2 passed; 4 failed; 0 ignored; 0 measured; 410 filtered out; finished in 19.25s
