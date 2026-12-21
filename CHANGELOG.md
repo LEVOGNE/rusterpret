@@ -45,11 +45,11 @@ The run of the published 0.1.28 on the Mac left out 66 tests by its own selectio
 
 ### Measured
 
-Every phase of `measure.py` ran against 0.1.28 as installed from crates.io, on an AMD Ryzen 9 3950X, with every wait for a quiet machine reaching its threshold; the costs of the second library and the requests behind the interface were measured in turn before it. The tables are in [`BENCHMARKS.md`](BENCHMARKS.md).
+Every phase of `measure.py` but `install` ran against 0.1.28 as installed from crates.io, on an AMD Ryzen 9 3950X, with every wait for a quiet machine reaching its threshold; the costs of the second library and the requests behind the interface were measured in turn before it. The tables are in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 - **The request after an edit is as fast as with 0.1.28,** without the interface 6.245 to 6.309 ms in median for 7 lines beside 6.200 to 6.276 ms, and behind it 6.079 ms beside 6.070 ms for 8 lines, 1,800 requests in turn; a type error that quotes a line of the library 12.25 to 12.43 ms beside 12.26 to 12.76 ms.
 - **The second way costs one preparation:** 14.6 to 15.0 seconds once and about 105 MB more in the cache folder.
-- **Two requests that only interpret were slower in this run,** fib(27) by about 1 ms and the request stopped by the step limit by about 10 ms, with no change of the interpreter; the same two rows were slower for 0.1.28 beside 0.1.27 in the same way.
+- **Two requests that only interpret were slower in this run,** fib(27) by about 1 ms and the request stopped by the step limit by about 10 ms, with no change of the interpreter; in the measurement of 0.1.28 the request stopped by the step limit was slower for 0.1.28 beside 0.1.27 in the same way, and fib(27) overlapped.
 - **The program is 4,928 bytes larger:** 2,679,920 bytes beside 2,674,992 for 0.1.28 as installed.
 
 ### Verification of 0.1.29

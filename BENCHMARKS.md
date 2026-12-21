@@ -93,8 +93,8 @@ milliseconds.
 - **Two requests that only interpret are slower in this run:** fib(27) by about 1 ms (31.5 to 31.9
   beside 30.4 to 30.9 ms) and the request stopped by the step limit by about 10 ms (477.1 to 479.7
   beside 463.8 to 471.8 ms). 0.1.29 changes no line of the interpreter; in the measurement of 0.1.28
-  the same two rows were slower for 0.1.28 beside 0.1.27 in the same way, with no change of the
-  interpreter either. It was looked at once more and not followed further: the difference follows
+  the request stopped by the step limit was slower for 0.1.28 beside 0.1.27 in the same way, with no
+  change of the interpreter either, and fib(27) overlapped. It was looked at once more and not followed further: the difference follows
   the build of the program, not the code of a request.
 - In every run of both programs one first request of a fresh process took about one second, as in
   the versions before.
