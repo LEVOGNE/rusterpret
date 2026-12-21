@@ -1,0 +1,52 @@
+== m__dev_null.out
+rusterpret: m__dev_null.rs does not compile.
+
+error: rusterpret: the file is not one the interface for programs can read, and while that interface is on a page is compiled from no other file
+ --> o__dev_null:1:1
+  |
+1 | compile_error! { "rusterpret: the file is not one the interface for programs can read, and while that interface is on a page is compiled from no other file" }
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: aborting due to 1 previous error
+
+
+rusterpret: while the interface for programs is on, the compiler sees only files that interface can read. It was not shown: o__dev_null
+== m__etc_hostname.out
+rusterpret: m__etc_hostname.rs does not compile.
+
+error: rusterpret: the file is not one the interface for programs can read, and while that interface is on a page is compiled from no other file
+ --> o__etc_hostname:1:1
+  |
+1 | compile_error! { "rusterpret: the file is not one the interface for programs can read, and while that interface is on a page is compiled from no other file" }
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: aborting due to 1 previous error
+
+
+rusterpret: while the interface for programs is on, the compiler sees only files that interface can read. It was not shown: o__etc_hostname
+== b__dev_null.out
+rusterpret: b__dev_null.rs does not compile.
+
+error: couldn't read `o__dev_null`: the file is not one the interface for programs can read, and while that interface is on a page is compiled from no other file
+ --> b__dev_null.rs:2:5
+  |
+2 |     include_bytes!("o__dev_null").len()
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: aborting due to 1 previous error
+
+
+rusterpret: while the interface for programs is on, the compiler sees only files that interface can read. It was not shown: o__dev_null, ../o__dev_null
+== b__etc_hostname.out
+rusterpret: b__etc_hostname.rs does not compile.
+
+error: couldn't read `o__etc_hostname`: the file is not one the interface for programs can read, and while that interface is on a page is compiled from no other file
+ --> b__etc_hostname.rs:2:5
+  |
+2 |     include_bytes!("o__etc_hostname").len()
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: aborting due to 1 previous error
+
+
+rusterpret: while the interface for programs is on, the compiler sees only files that interface can read. It was not shown: o__etc_hostname, ../o__etc_hostname

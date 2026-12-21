@@ -57,3 +57,19 @@ Mutations (mutate28.py)
 Open
   The delta for F4 and the open errors. The doubled warnings and #![feature] checked through the tests and mutations
   only. No measurement of memory.
+
+Delta d3e909d (on 8cb73fa): read_file gives rustc the compile_error! text for SPECIAL also without --api; a failed
+open is classified by the metadata of the same path (Sources::kind), the errno list is gone. Built 12:13, before the
+memory run; afterwards only single light probes.
+  edge28.py, without and with --api (delta/edge-*.txt): `#[path]` modules on a chain of links to a pipe, sub/../pipe,
+  a socket, a pipe with mode 000, /dev/full, /dev/zero, /dev/tty, /dev/console -> 501 at once without --api (the
+  absolute ones with --api: the refusal of the form, 500); include_bytes! through the chain -> 501; a dangling link,
+  a folder with mode 000 and a file with mode 000 -> 500 as before; a 550 KB file read whole (200, 550024 bytes).
+  F4 is corrected: nothing waits any more, /dev/full is not read.
+  Behind --api links to the outside (a device, a socket, a file, a missing path, a folder) give the same bytes apart
+  from their names, as module and as include_bytes! (delta/oracle.txt): no oracle of the type outside.
+  Race between a failed open and the stat: read, not run. Every open is non-blocking; a swap in the gap gives 501 or
+  500, never a wait.
+  The six pipe tests with the new a_module_that_is_a_named_pipe_a_socket_or_a_device_is_refused_at_once: green.
+  Not run because of the memory run: the whole suite on d3e909d.
+  Verdict for d3e909d: release, once the whole suite on it is green (the developer reports quick green).
