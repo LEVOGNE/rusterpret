@@ -1,0 +1,9 @@
+test the_output_of_the_server_keeps_the_text_and_order_of_0_1_26_when_the_analysis_answers_before_its_end ... FAILED
+test the_text_of_a_diagnostic_and_of_a_warning_stays_the_text_of_0_1_15 ... FAILED
+test an_analysis_process_that_ends_after_its_answer_leaves_the_next_request_to_a_new_one ... FAILED
+thread 'the_output_of_the_server_keeps_the_text_and_order_of_0_1_26_when_the_analysis_answers_before_its_end' (3331838) panicked at tests/acceptance.rs:14785:9:
+assertion `left == right` failed: /plain?x=3
+thread 'the_text_of_a_diagnostic_and_of_a_warning_stays_the_text_of_0_1_15' (3335037) panicked at tests/acceptance.rs:14759:5:
+assertion `left == right` failed
+thread 'an_analysis_process_that_ends_after_its_answer_leaves_the_next_request_to_a_new_one' (3331837) panicked at tests/acceptance.rs:14855:9:
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 388 filtered out; finished in 26.13s
