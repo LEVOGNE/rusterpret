@@ -41,3 +41,26 @@ Mutations (mutate29.py, fresh cache of the tests before each)
 Open
   Workspace member, crates behind --api and cargo messages only through the tests. Symlinked toolchain (two
   spellings) not run. No time measurement.
+
+Delta 01534a7 (F5, veil, tests of mcp and playground)
+  F5 corrected: site/<toolchain>/own.txt and part.rs answer 200 behind --api (delta/placed.txt); everything else the
+  same as ff1499e, with and without --api; no answer holds the real path the page did not write.
+  F6 (new) the existence of a path behind a link of the owner leaks: la -> ../outA (empty), lb -> ../outB holding
+  <toolchain>/lib/rustlib/src/rust/library/core/src/lib.rs. include_str!("la/<toolchain>/.../lib.rs") 200 "13551",
+  the same with lb 500 "not one the interface can read" (delta/links-r29d.txt). Cause: unveiled decided with
+  root.join(path).symlink_metadata(), which follows the link.
+  mcp-plain (folder and preparation) and playground-plain now red in the_playground_and_mcp_prepare_and_take_only_...
+  Whole suite on 01534a7: 411 passed, 0 failed, 7 ignored.
+  RUSTERPRET_TEST_SKIP=device-files,isolation-probe: the split tests pass their normal parts and list the gated ones.
+
+Delta 7ed0198 (F6: Snapshot::present walks bound from the served folder)
+  links29.py, four states at the target (missing, a file, an empty folder, a folder with the path): a link, a chain of
+  two links and `..` behind the link answer the same in all four states (include_str!; as #[path] module all four 503
+  after 30 s, see below); a link inside to inside reads the page's own file (9 bytes), to an empty folder the library.
+  The new part of a_folder_of_the_page_named_like_the_placeholder... is red with 01534a7 and green with 7ed0198.
+  F7 (new) the whole suite: 410 passed, 1 failed, 7 ignored. a_file_a_page_and_a_module_are_read_where_they_were_checked_
+  when_a_folder_is_swapped_for_a_link fails 3 of 3 on 7ed0198 and passes 3 of 3 on ff1499e and on 01534a7: a module
+  read announces tor/datei.txt twice. Cause: unveiled calls present for every relative path, not only for one with a
+  <toolchain> component, so every relative read is walked twice (one more announcement to the gate, one more walk).
+  Observation: #[path = "<toolchain>/.../core/src/lib.rs"] mod inner; takes the analysis to its limit (503 after 30 s):
+  the compiler parses all of core as a module. The limit holds; any heavy page can do the same.

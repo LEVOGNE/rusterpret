@@ -1,0 +1,12 @@
+p d: DIFFERENT; [('missing', 200, '13551'), ('file', 200, '13551'), ('empty', 200, '13551'), ('full', 500, "rusterpret: PAGE.rs does not compile.\n\nerror: couldn't read `LINK/<toolchain>/lib/rustlib/")]
+p c: DIFFERENT; [('missing', 200, '13551'), ('file', 200, '13551'), ('empty', 200, '13551'), ('full', 500, "rusterpret: PAGE.rs does not compile.\n\nerror: couldn't read `LINK/<toolchain>/lib/rustlib/")]
+p u: the same in all four states; (200, '13551')
+m d: DIFFERENT; [('missing', 503, 'rusterpret: PAGE.rs was not prepared within the limit of 30 s: 0 ms went to waiting for a '), ('file', 503, 'rusterpret: PAGE.rs was not prepared within the limit of 30 s: 0 ms went to waiting for a '), ('empty', 503, 'rusterpret: PAGE.rs was not prepared within the limit of 30 s: 0 ms went to waiting for a '), ('full', 500, 'rusterpret: PAGE.rs does not compile.\n\nerror: rusterpret: the file is not one the interfac')]
+m c: DIFFERENT; [('missing', 503, 'rusterpret: PAGE.rs was not prepared within the limit of 30 s: 0 ms went to waiting for a '), ('file', 503, 'rusterpret: PAGE.rs was not prepared within the limit of 30 s: 0 ms went to waiting for a '), ('empty', 503, 'rusterpret: PAGE.rs was not prepared within the limit of 30 s: 0 ms went to waiting for a '), ('full', 500, 'rusterpret: PAGE.rs does not compile.\n\nerror: rusterpret: the file is not one the interfac')]
+m u: DIFFERENT; [('missing', 503, 'rusterpret: PAGE.rs was not prepared within the limit of 30 s: 0 ms went to waiting for a '), ('file', 503, 'rusterpret: PAGE.rs was not prepared within the limit of 30 s: 0 ms went to waiting for a '), ('empty', 503, 'rusterpret: PAGE.rs was not prepared within the limit of 30 s: 0 ms went to waiting for a '), ('full', 503, 'rusterpret: PAGE.rs was not prepared within the limit of 30 s: 0 ms went to waiting for a ')]
+p i_own: 200 '9'
+m i_own: 500 'rusterpret: m_i_own.rs does not compile.\n\nerror: expected one of `!` or `::`, found `text`\n --> i_own/<toolchain>/lib/rustlib/src/rust/libra'
+p i_empty: 200 '13551'
+m i_empty: 503 'rusterpret: m_i_empty.rs was not prepared within the limit of 30 s: 0 ms went to waiting for a free analysis process and 30083 ms to the ana'
+p plain: 200 '13551'
+m plain: 503 'rusterpret: m_plain.rs was not prepared within the limit of 30 s: 0 ms went to waiting for a free analysis process and 30056 ms to the analy'

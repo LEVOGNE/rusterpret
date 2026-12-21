@@ -1,0 +1,2 @@
+test a_file_a_page_and_a_module_are_read_where_they_were_checked_when_a_folder_is_swapped_for_a_link ... FAILED
+test result: FAILED. 410 passed; 1 failed; 7 ignored; 0 measured; 0 filtered out; finished in 420.15s
