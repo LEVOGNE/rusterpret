@@ -64,6 +64,6 @@ Delta 1: 6480c9c (Worker::TEARDOWN = 1 s, settle waits at most min(rest, 1 s), o
   green (runs/delta-tests.txt). Mutation settle(left) instead of settle(left.min(Worker::TEARDOWN)): the new test turns
   red with exactly the 503 of F1. Crash (SIGKILL, abort, panic over --api) and a storm of 360 requests with abort
   after every answer: all right (runs/crash-delta-api.txt, runs/storm-delta.txt).
-  Note: with --analysis-limit of 1 s or less the request can still end in the 503 of the limit after the teardown wait;
+  Note (read from the code, not run): with --analysis-limit of 1 s or less the request can still end in the 503 of the limit after the teardown wait;
   the log names the teardown. Not a defect: the limit itself is that short.
   Verdict for 6480c9c: release.
