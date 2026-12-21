@@ -1,0 +1,4 @@
+test the_output_of_the_server_keeps_the_text_and_order_of_0_1_26_when_the_analysis_answers_before_its_end ... ok
+test the_text_of_a_diagnostic_and_of_a_warning_stays_the_text_of_0_1_15 ... ok
+test an_analysis_process_that_ends_after_its_answer_leaves_the_next_request_to_a_new_one ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 388 filtered out; finished in 6.68s

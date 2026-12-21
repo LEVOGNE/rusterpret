@@ -1,0 +1,69 @@
+Independent review of 0.1.27, candidate 8301d98 (code fe70317), against the published 0.1.26 (7470c3c).
+Reviewer: own worktrees, debug builds of both commits (cargo -j 4), towerserver (32 threads, 60 GB), 2026-12-21 01:30-03:10 CET.
+Ports 29020-29039, own RUSTERPRET_CACHE per server. The code of the candidate was not changed.
+
+Verdict: release once F1 is fixed (developer reports a fix with Worker::TEARDOWN; delta round pending).
+
+F1 - a teardown that does not end costs an unrelated page its whole limit
+  runs/hang-plain.txt, runs/hang-api.txt (probe27.py hang, --analysis-limit 4, the gate holds "answered a.rs")
+  GET /a -> 200 "6" in 0.7 s. GET /b (another valid page) -> 503 after 4.01 s:
+  "no analysis process became free within the limit of 4 s, so b.rs was not analysed", while 1 of 4 workers lived.
+  Cause: Workers::analyse gives Worker::settle the whole remaining limit of the new request; take() hands out the
+  closing worker first. In 0.1.26 the same hang would have stopped a.rs itself, with the text of the limit.
+
+Shown at run time
+  1 Answers equal to 0.1.26 apart from the thread number in a panic:
+    same27.py (11 cases over --api): runs/same27.txt.
+    probe27.py compare without --api (23 answers) and with --api (57 answers: GET, api run, api describe with the
+    diagnostics as data): runs/cmp-plain.txt, runs/cmp-api.txt. Pages: plain, warned, a warning with code E0133
+    and its "--explain" line, an unfulfilled #[expect], #![deny] (error), option_env!, a module file created later,
+    a shared module of two pages changed, 3000 warnings (more than 128 KiB), mixed lint levels, panic, type error;
+    each changed and asked again.
+  2 Server output (stdout and stderr in one file): equal line by line apart from times, steps, thread numbers and the
+    served folder: 4047 lines without --api, 4100 with it.
+  3 Crash between the answer and the end of the teardown (gate holds "answered", then): SIGKILL, SIGTERM, abort,
+    panic, and SIGSEGV twice, each with and without --api: the first answer 200, then a page with a type error gets its
+    own diagnostic, other pages and the saved page 200, the log names "ended after its last answer (<status>)", no
+    "while analysing". A single SIGSEGV from outside is swallowed by the handler of std for stack overflows (the worker
+    lives on and answers correctly); a second one ends it. runs/crash-*.txt.
+  4 Concurrency: 5 storms of 360 requests (8 threads, 7 pages, 3 phases with saves; gate words abort, panic, or a
+    delayed go of up to 50 ms; with and without --api): 0 wrong answers, 0 crash texts, 0 unserved; 14-16
+    replacements per storm with abort or panic, so Workers::lose does not leak a place. runs/storm-*.txt.
+  5 A page cannot set RUSTERPRET_GATE_ANSWERS: std::env::set_var ends in 501 (setenv not supported), with and without
+    --api (setvar27.py).
+  Whole acceptance suite on the candidate: 384 passed, 0 failed, 7 ignored, 1718 s (runs/full-suite.txt).
+
+Shown in the code
+  After after_analysis returns Stop, the pinned rustc runs only tcx.finish() (silent without incremental) and
+  Session::finish_diagnostics: check_miri_unleashed_features (only with -Zunleash-the-miri-inside-of-you),
+  emit_stashed_diagnostics, print_error_count again, the future-incompat report only with json_future_incompat.
+  check_expectations runs inside analysis, before the early answer; report_unused_features only on the Continue path.
+  So nothing but the second count is written after the answer, and it is dropped with the final verdict.
+  Only Frontend has after_analysis; Craft (local libraries) and Enclosed (crates behind --api) have none, the seed
+  calls prepare(.., false). The check of asked in Frontend::answer cannot fire: after_expansion stops when asked is set.
+
+Mutations (mutate27.py, tests: the two new tests and the_text_of_a_diagnostic_and_of_a_warning_stays_the_text_of_0_1_15)
+  closing never set            red (3 of 3)
+  settle skipped               red (3 of 3)
+  settle result ignored        red (an_analysis_process_that_ends_after_its_answer...)
+  early never                  red (an_analysis_process_that_ends_after_its_answer... waits for the gate); the order
+                               test stays green, so only the gate test forces the early answer
+  no print_error_count         red (order test and the 0.1.15 text test)
+  early despite errors         green in these three; red in every_accepted_flag_for_the_compiler_answers_as_cargo_run
+                               (force-warn/deny) and in probe27.py compare (denied.rs 200 instead of 500)
+  asked unchecked              green everywhere: equivalent mutant (see above)
+
+Open
+  No measurement of time. The Mac part is done by the debugger. No case found in which the compiler writes more than
+  the final count after after_analysis; a lint that fires only in the teardown does not exist in the pinned source.
+
+Delta 1: 6480c9c (Worker::TEARDOWN = 1 s, settle waits at most min(rest, 1 s), on timeout stop, lose, a log line that names the teardown)
+  F1 case again (runs/hang-delta-*.txt): GET /b -> 200 "9" in 1.47 s without --api and 1.45 s with it; the log reads
+  "did not finish the teardown after its last answer within 1000 ms and was stopped (signal: 9 (SIGKILL))".
+  Tests: a_teardown_that_does_not_end_costs_the_next_page_about_a_second_and_is_named and the two tests of 8301d98
+  green (runs/delta-tests.txt). Mutation settle(left) instead of settle(left.min(Worker::TEARDOWN)): the new test turns
+  red with exactly the 503 of F1. Crash (SIGKILL, abort, panic over --api) and a storm of 360 requests with abort
+  after every answer: all right (runs/crash-delta-api.txt, runs/storm-delta.txt).
+  Note (read from the code, not run): with --analysis-limit of 1 s or less the request can still end in the 503 of the limit after the teardown wait;
+  the log names the teardown. Not a defect: the limit itself is that short.
+  Verdict for 6480c9c: release.

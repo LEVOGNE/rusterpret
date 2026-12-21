@@ -1,0 +1,61 @@
+GET /plain: same; {"status": 200, "headers": {"X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "fresh"}, "body": "6"}
+api run plain: same; [200, {"status": 200, "content_type": "text/plain; charset=utf-8", "headers": {"X-Rusterpret-Steps": "443", "X-Rusterpret-Version": "1", "X-Rusterpret-Prepared"
+api describe plain: same; [200, {"page": "/plain", "kind": "program", "file": "plain.rs", "version": 1, "prepared": "reused", "sources": [], "dependencies": {"state": "none", "packages":
+GET /plain: same; {"status": 200, "headers": {"X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "reused"}, "body": "6"}
+api run plain: same; [200, {"status": 200, "content_type": "text/plain; charset=utf-8", "headers": {"X-Rusterpret-Steps": "443", "X-Rusterpret-Version": "1", "X-Rusterpret-Prepared"
+api describe plain: same; [200, {"page": "/plain", "kind": "program", "file": "plain.rs", "version": 1, "prepared": "reused", "sources": [], "dependencies": {"state": "none", "packages":
+GET /warned: same; {"status": 200, "headers": {"X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "fresh"}, "body": "6"}
+api run warned: same; [200, {"status": 200, "content_type": "text/plain; charset=utf-8", "headers": {"X-Rusterpret-Steps": "443", "X-Rusterpret-Version": "1", "X-Rusterpret-Prepared"
+api describe warned: same; [200, {"page": "/warned", "kind": "program", "file": "warned.rs", "version": 1, "prepared": "reused", "sources": [], "dependencies": {"state": "none", "packages
+GET /warned: same; {"status": 200, "headers": {"X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "reused"}, "body": "6"}
+api run warned: same; [200, {"status": 200, "content_type": "text/plain; charset=utf-8", "headers": {"X-Rusterpret-Steps": "443", "X-Rusterpret-Version": "1", "X-Rusterpret-Prepared"
+api describe warned: same; [200, {"page": "/warned", "kind": "program", "file": "warned.rs", "version": 1, "prepared": "reused", "sources": [], "dependencies": {"state": "none", "packages
+GET /coded: same; {"status": 200, "headers": {"X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "fresh"}, "body": "4"}
+api run coded: same; [200, {"status": 200, "content_type": "text/plain; charset=utf-8", "headers": {"X-Rusterpret-Steps": "448", "X-Rusterpret-Version": "1", "X-Rusterpret-Prepared"
+api describe coded: same; [200, {"page": "/coded", "kind": "program", "file": "coded.rs", "version": 1, "prepared": "reused", "sources": [], "dependencies": {"state": "none", "packages":
+GET /expected: same; {"status": 200, "headers": {"X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "fresh"}, "body": "4"}
+api run expected: same; [200, {"status": 200, "content_type": "text/plain; charset=utf-8", "headers": {"X-Rusterpret-Steps": "446", "X-Rusterpret-Version": "1", "X-Rusterpret-Prepared"
+api describe expected: same; [200, {"page": "/expected", "kind": "program", "file": "expected.rs", "version": 1, "prepared": "reused", "sources": [], "dependencies": {"state": "none", "pack
+GET /denied: same; {"status": 500, "headers": {"X-Rusterpret-Error": "diagnostic", "X-Rusterpret-Error-Kind": "diagnostic", "X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "
+api run denied: same; [200, {"status": 500, "content_type": "text/plain; charset=utf-8", "headers": {"X-Rusterpret-Error": "diagnostic", "X-Rusterpret-Error-Kind": "diagnostic", "X-R
+api describe denied: same; [200, {"page": "/denied", "kind": "program", "file": "denied.rs", "version": 1, "prepared": "reused", "sources": [], "dependencies": {"state": "none", "packages
+GET /environment: same; {"status": 200, "headers": {"X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "fresh"}, "body": "3"}
+api run environment: same; [200, {"status": 200, "content_type": "text/plain; charset=utf-8", "headers": {"X-Rusterpret-Steps": "455", "X-Rusterpret-Version": "1", "X-Rusterpret-Prepared"
+api describe environment: same; [200, {"page": "/environment", "kind": "program", "file": "environment.rs", "version": 1, "prepared": "reused", "sources": [], "dependencies": {"state": "none",
+GET /waiting: same; {"status": 500, "headers": {"X-Rusterpret-Error": "diagnostic", "X-Rusterpret-Error-Kind": "diagnostic", "X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "
+api run waiting: same; [200, {"status": 500, "content_type": "text/plain; charset=utf-8", "headers": {"X-Rusterpret-Error": "diagnostic", "X-Rusterpret-Error-Kind": "diagnostic", "X-R
+api describe waiting: same; [200, {"page": "/waiting", "kind": "program", "file": "waiting.rs", "version": 1, "prepared": "reused", "sources": [{"file": "later.rs", "found": false}, {"file
+GET /panics: same; {"status": 500, "headers": {"X-Rusterpret-Error": "runtime", "X-Rusterpret-Error-Kind": "index", "X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "fresh"},
+api run panics: DIFFERENT; [200, {"status": 500, "content_type": "text/plain; charset=utf-8", "headers": {"X-Rusterpret-Error": "runtime", "X-Rusterpret-Error-Kind": "index", "X-Rusterpre
+   0.1.26: [200, {"status": 500, "content_type": "text/plain; charset=utf-8", "headers": {"X-Rusterpret-Error": "runtime", "X-Rusterpret-Error-Kind": "index", "X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "reused"}, "body": "rusterpret: runtime error in `run`: panicked at panics.rs:3:5:\nindex out of bounds: the len is 3 but the index is 3", "encoding": "utf-8", "bytes": 115, "truncated": false, "printed": "\nthread 'main' (3054293) panicked at panics.rs:3:5:\nindex out of bounds: the len is 3 but the index is 3\n", "printed_bytes": 105, "diagnostics": {"version": 1, "items": [], "truncated": false, "omitted": 0}, "error": {"version": 1, "class": "runtime", "kind": "index", "status": 500, "message": "index out of bounds: the len is 3 but the index is 3", "function": "run", "location": {"file": "panics.rs", "line": 3, "column": 5}, "trace": [{"function": "run", "file": "panics.rs", "line": 3, "column": 5}], "truncated": false, "omitted": 0}}]
+   0.1.27: [200, {"status": 500, "content_type": "text/plain; charset=utf-8", "headers": {"X-Rusterpret-Error": "runtime", "X-Rusterpret-Error-Kind": "index", "X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "reused"}, "body": "rusterpret: runtime error in `run`: panicked at panics.rs:3:5:\nindex out of bounds: the len is 3 but the index is 3", "encoding": "utf-8", "bytes": 115, "truncated": false, "printed": "\nthread 'main' (3057590) panicked at panics.rs:3:5:\nindex out of bounds: the len is 3 but the index is 3\n", "printed_bytes": 105, "diagnostics": {"version": 1, "items": [], "truncated": false, "omitted": 0}, "error": {"version": 1, "class": "runtime", "kind": "index", "status": 500, "message": "index out of bounds: the len is 3 but the index is 3", "function": "run", "location": {"file": "panics.rs", "line": 3, "column": 5}, "trace": [{"function": "run", "file": "panics.rs", "line": 3, "column": 5}], "truncated": false, "omitted": 0}}]
+api describe panics: same; [200, {"page": "/panics", "kind": "program", "file": "panics.rs", "version": 1, "prepared": "reused", "sources": [], "dependencies": {"state": "none", "packages
+GET /wrong: same; {"status": 500, "headers": {"X-Rusterpret-Error": "diagnostic", "X-Rusterpret-Error-Kind": "diagnostic", "X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "
+api run wrong: same; [200, {"status": 500, "content_type": "text/plain; charset=utf-8", "headers": {"X-Rusterpret-Error": "diagnostic", "X-Rusterpret-Error-Kind": "diagnostic", "X-R
+api describe wrong: same; [200, {"page": "/wrong", "kind": "program", "file": "wrong.rs", "version": 1, "prepared": "reused", "sources": [], "dependencies": {"state": "none", "packages":
+GET /user: same; {"status": 200, "headers": {"X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "fresh"}, "body": "103"}
+api run user: same; [200, {"status": 200, "content_type": "text/plain; charset=utf-8", "headers": {"X-Rusterpret-Steps": "445", "X-Rusterpret-Version": "1", "X-Rusterpret-Prepared"
+api describe user: same; [200, {"page": "/user", "kind": "program", "file": "user.rs", "version": 1, "prepared": "reused", "sources": [{"file": "shared.rs", "found": true}, {"file": "sh
+GET /other: same; {"status": 200, "headers": {"X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "fresh"}, "body": "103"}
+api run other: same; [200, {"status": 200, "content_type": "text/plain; charset=utf-8", "headers": {"X-Rusterpret-Steps": "445", "X-Rusterpret-Version": "1", "X-Rusterpret-Prepared"
+api describe other: same; [200, {"page": "/other", "kind": "program", "file": "other.rs", "version": 1, "prepared": "reused", "sources": [{"file": "shared.rs", "found": true}, {"file": "
+GET /many: same; {"status": 200, "headers": {"X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "fresh"}, "body": "3"}
+api run many: same; [200, {"status": 200, "content_type": "text/plain; charset=utf-8", "headers": {"X-Rusterpret-Steps": "441", "X-Rusterpret-Version": "1", "X-Rusterpret-Prepared"
+api describe many: same; [200, {"page": "/many", "kind": "program", "file": "many.rs", "version": 1, "prepared": "reused", "sources": [], "dependencies": {"state": "none", "packages": [
+GET /mixed: same; {"status": 200, "headers": {"X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "fresh"}, "body": "8"}
+api run mixed: same; [200, {"status": 200, "content_type": "text/plain; charset=utf-8", "headers": {"X-Rusterpret-Steps": "446", "X-Rusterpret-Version": "1", "X-Rusterpret-Prepared"
+api describe mixed: same; [200, {"page": "/mixed", "kind": "program", "file": "mixed.rs", "version": 1, "prepared": "reused", "sources": [], "dependencies": {"state": "none", "packages":
+GET /plain: same; {"status": 200, "headers": {"X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "reused"}, "body": "6"}
+api run plain: same; [200, {"status": 200, "content_type": "text/plain; charset=utf-8", "headers": {"X-Rusterpret-Steps": "443", "X-Rusterpret-Version": "1", "X-Rusterpret-Prepared"
+api describe plain: same; [200, {"page": "/plain", "kind": "program", "file": "plain.rs", "version": 1, "prepared": "reused", "sources": [], "dependencies": {"state": "none", "packages":
+GET /waiting after later.rs appears: same; {"status": 200, "headers": {"X-Rusterpret-Version": "2", "X-Rusterpret-Prepared": "fresh"}, "body": "43"}
+GET /user after shared.rs: same; {"status": 200, "headers": {"X-Rusterpret-Version": "2", "X-Rusterpret-Prepared": "fresh"}, "body": "203"}
+GET /other after shared.rs: same; {"status": 200, "headers": {"X-Rusterpret-Version": "2", "X-Rusterpret-Prepared": "fresh"}, "body": "203"}
+GET /denied corrected: same; {"status": 200, "headers": {"X-Rusterpret-Version": "2", "X-Rusterpret-Prepared": "fresh"}, "body": "6"}
+GET /warned changed: same; {"status": 200, "headers": {"X-Rusterpret-Version": "2", "X-Rusterpret-Prepared": "fresh"}, "body": "21"}
+GET /warned again: same; {"status": 200, "headers": {"X-Rusterpret-Version": "2", "X-Rusterpret-Prepared": "reused"}, "body": "21"}
+GET /wrong after save: same; {"status": 500, "headers": {"X-Rusterpret-Error": "diagnostic", "X-Rusterpret-Error-Kind": "diagnostic", "X-Rusterpret-Version": "2", "X-Rusterpret-Prepared": "
+api describe user: same; [200, {"page": "/user", "kind": "program", "file": "user.rs", "version": 2, "prepared": "reused", "sources": [{"file": "shared.rs", "found": true}, {"file": "sh
+api describe waiting: same; [200, {"page": "/waiting", "kind": "program", "file": "waiting.rs", "version": 2, "prepared": "reused", "sources": [{"file": "later.rs", "found": true}, {"file"
+server output lines 4100 / 4100, the same apart from times, steps and thread numbers: True
+differing answers: 1 of 57

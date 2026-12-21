@@ -1,0 +1,63 @@
+GET /plain: same; {"status": 200, "headers": {"X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "fresh"}, "body": "6"}
+GET /plain: same; {"status": 200, "headers": {"X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "reused"}, "body": "6"}
+GET /warned: same; {"status": 200, "headers": {"X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "fresh"}, "body": "6"}
+GET /warned: same; {"status": 200, "headers": {"X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "reused"}, "body": "6"}
+GET /coded: same; {"status": 200, "headers": {"X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "fresh"}, "body": "4"}
+GET /expected: same; {"status": 200, "headers": {"X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "fresh"}, "body": "4"}
+GET /denied: DIFFERENT; {"status": 500, "headers": {"X-Rusterpret-Error": "diagnostic", "X-Rusterpret-Error-Kind": "diagnostic", "X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "
+   0.1.26: {"status": 500, "headers": {"X-Rusterpret-Error": "diagnostic", "X-Rusterpret-Error-Kind": "diagnostic", "X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "fresh"}, "body": "rusterpret: denied.rs does not compile.\n\nerror: unused variable: `unused`\n --> denied.rs:3:9\n  |\n3 |     let unused = 4;\n  |         ^^^^^^ help: if this is intentional, prefix it with an underscore: `_unused`\n  |\nnote: the lint level is defined here\n --> denied.rs:1:9\n  |\n1 | #![deny(unused_variables)]\n  |         ^^^^^^^^^^^^^^^^\n\nerror: aborting due to 1 previous error\n\n"}
+   0.1.27: {"status": 200, "headers": {"X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "fresh"}, "body": "6"}
+GET /environment: same; {"status": 200, "headers": {"X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "fresh"}, "body": "3"}
+GET /waiting: same; {"status": 500, "headers": {"X-Rusterpret-Error": "diagnostic", "X-Rusterpret-Error-Kind": "diagnostic", "X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "
+GET /panics: same; {"status": 500, "headers": {"X-Rusterpret-Error": "runtime", "X-Rusterpret-Error-Kind": "index", "X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "fresh"},
+GET /wrong: same; {"status": 500, "headers": {"X-Rusterpret-Error": "diagnostic", "X-Rusterpret-Error-Kind": "diagnostic", "X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "
+GET /user: same; {"status": 200, "headers": {"X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "fresh"}, "body": "103"}
+GET /other: same; {"status": 200, "headers": {"X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "fresh"}, "body": "103"}
+GET /many: same; {"status": 200, "headers": {"X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "fresh"}, "body": "3"}
+GET /mixed: same; {"status": 200, "headers": {"X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "fresh"}, "body": "8"}
+GET /plain: same; {"status": 200, "headers": {"X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "reused"}, "body": "6"}
+GET /waiting after later.rs appears: same; {"status": 200, "headers": {"X-Rusterpret-Version": "2", "X-Rusterpret-Prepared": "fresh"}, "body": "43"}
+GET /user after shared.rs: same; {"status": 200, "headers": {"X-Rusterpret-Version": "2", "X-Rusterpret-Prepared": "fresh"}, "body": "203"}
+GET /other after shared.rs: same; {"status": 200, "headers": {"X-Rusterpret-Version": "2", "X-Rusterpret-Prepared": "fresh"}, "body": "203"}
+GET /denied corrected: same; {"status": 200, "headers": {"X-Rusterpret-Version": "2", "X-Rusterpret-Prepared": "fresh"}, "body": "6"}
+GET /warned changed: same; {"status": 200, "headers": {"X-Rusterpret-Version": "2", "X-Rusterpret-Prepared": "fresh"}, "body": "21"}
+GET /warned again: same; {"status": 200, "headers": {"X-Rusterpret-Version": "2", "X-Rusterpret-Prepared": "reused"}, "body": "21"}
+GET /wrong after save: same; {"status": 500, "headers": {"X-Rusterpret-Error": "diagnostic", "X-Rusterpret-Error-Kind": "diagnostic", "X-Rusterpret-Version": "2", "X-Rusterpret-Prepared": "
+server output lines 4047 / 4061, the same apart from times, steps and thread numbers: False
+--- 0.1.26
++++ 0.1.27
+@@ -47,8 +47,22 @@
+ 
+ prepared expected.rs version 1 (ready, 973 library functions kept, 0 translated, 973 sent)
+ GET /expected?x=3 -> 200 OK  X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+-prepared denied.rs version 1 (diagnostic)
+-GET /denied?x=3 -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Error-Kind=diagnostic X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
++error: unused variable: `unused`
++ --> denied.rs:3:9
++  |
++3 |     let unused = 4;
++  |         ^^^^^^ help: if this is intentional, prefix it with an underscore: `_unused`
++  |
++note: the lint level is defined here
++ --> denied.rs:1:9
++  |
++1 | #![deny(unused_variables)]
++  |         ^^^^^^^^^^^^^^^^
++
++error: aborting due to 1 previous error
++
++prepared denied.rs version 1 (ready, 973 library functions kept, 1 translated, 974 sent)
++GET /denied?x=3 -> 200 OK  X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+ prepared environment.rs version 1 (ready, 973 library functions kept, 2 translated, 975 sent)
+ GET /environment?x=3 -> 200 OK  X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+ prepared waiting.rs version 1 (diagnostic)
+@@ -4028,7 +4042,7 @@
+ 
+ prepared other.rs version 2 (ready, 973 library functions kept, 0 translated, 0 sent)
+ GET /other?x=3 -> 200 OK  X-Rusterpret-Version=2 X-Rusterpret-Prepared=fresh
+-prepared denied.rs version 2 (ready, 974 library functions kept, 0 translated, 974 sent)
++prepared denied.rs version 2 (ready, 974 library functions kept, 0 translated, 0 sent)
+ GET /denied?x=3 -> 200 OK  X-Rusterpret-Version=2 X-Rusterpret-Prepared=fresh
+ warning: unused variable: `unused`
+  --> warned.rs:2:9
+differing answers: 1 of 23
