@@ -56,3 +56,14 @@ Mutations (mutate27.py, tests: the two new tests and the_text_of_a_diagnostic_an
 Open
   No measurement of time. The Mac part is done by the debugger. No case found in which the compiler writes more than
   the final count after after_analysis; a lint that fires only in the teardown does not exist in the pinned source.
+
+Delta 1: 6480c9c (Worker::TEARDOWN = 1 s, settle waits at most min(rest, 1 s), on timeout stop, lose, a log line that names the teardown)
+  F1 case again (runs/hang-delta-*.txt): GET /b -> 200 "9" in 1.47 s without --api and 1.45 s with it; the log reads
+  "did not finish the teardown after its last answer within 1000 ms and was stopped (signal: 9 (SIGKILL))".
+  Tests: a_teardown_that_does_not_end_costs_the_next_page_about_a_second_and_is_named and the two tests of 8301d98
+  green (runs/delta-tests.txt). Mutation settle(left) instead of settle(left.min(Worker::TEARDOWN)): the new test turns
+  red with exactly the 503 of F1. Crash (SIGKILL, abort, panic over --api) and a storm of 360 requests with abort
+  after every answer: all right (runs/crash-delta-api.txt, runs/storm-delta.txt).
+  Note: with --analysis-limit of 1 s or less the request can still end in the 503 of the limit after the teardown wait;
+  the log names the teardown. Not a defect: the limit itself is that short.
+  Verdict for 6480c9c: release.

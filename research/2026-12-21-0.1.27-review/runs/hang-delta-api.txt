@@ -1,0 +1,11 @@
+  hang 4s: a.rs answered while its teardown hangs: 200 '6' in 0.623 s; workers [3863113]
+  hang 4s: /b at +1.45 s -> 200 in 1.45 s: '9' {'X-Rusterpret-Steps': '443', 'X-Rusterpret-Version': '1', 'X-Rusterpret-Prepared': 'fresh'}
+  hang 4s: /a at +1.45 s -> 200 in 0.001 s: '6' {'X-Rusterpret-Steps': '443', 'X-Rusterpret-Version': '1', 'X-Rusterpret-Prepared': 'reused'}
+  hang 4s: /c at +1.49 s -> 200 in 0.037 s: '12' {'X-Rusterpret-Steps': '443', 'X-Rusterpret-Version': '1', 'X-Rusterpret-Prepared': 'fresh'}
+  log:
+    rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+    GET /a?x=3 -> 200 OK X-Rusterpret-Steps=443 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+    rusterpret: the analysis process did not finish the teardown after its last answer within 1000 ms and was stopped (signal: 9 (SIGKILL)). A new analysis process serves the next request.
+    GET /b?x=3 -> 200 OK X-Rusterpret-Steps=443 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+    GET /a?x=3 -> 200 OK X-Rusterpret-Steps=443 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+    GET /c?x=3 -> 200 OK X-Rusterpret-Steps=443 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
