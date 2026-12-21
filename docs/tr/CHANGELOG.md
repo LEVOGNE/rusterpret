@@ -22,7 +22,7 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 - **Toolchain için hiçbir metin değiştirilmez.** Arayüzün arkasında bir tanılamanın metni ve değerlerdeki yerler derleyiciden oldukları gibi gelir. Kendi metnine, bir sabite, içine aldığı bir dosyaya, bir paniğe ya da bir `compile_error!` içine `<toolchain>/…` yazan bir sayfa, arayüzle de arayüz olmadan da onu yazdığı gibi geri alır.
 - **Kütüphanenin kaynaklarına yer tutucuyla ulaşılır.** Yükleyici `<toolchain>/…` yazısını toolchain'in kütüphanesinin kaynaklarına götürür, başka hiçbir yere değil; böylece derleyici, arayüzün arkasındaki bir sayfa, yerel bir kütüphane ve bir crate için alıntıladığı kütüphane satırlarını göstermeye devam eder. Bu kaynakları yer tutucuyla adlandıran bir sayfa onları derleyicinin okuduğu gibi okur. Toolchain'in gerçek yolu, her mutlak yol gibi, `include!`, `#[path]`, `include_str!` ve `include_bytes!` ile reddedilir; böylece doğru bir tahmin yanlış bir tahmin gibi yanıtlanır.
 - **Kütüphanenin Miri için işaretleri yer tutucu üzerinden okunur.** Rusterpret, kütüphanenin yalnızca Miri için işaretlediği yerlerde `#[track_caller]` niteliğini korur; bu işaretleri, yer tutucusuyla adlandırılan bir kütüphanenin artık vermediği dosya yolu üzerinden buluyordu ve şimdi yer tutucuyu dosyaya götürür.
-- **Bedeli:** iki yolu da kullanan bir makine her biri yaklaşık 101 MB olan iki hazırlanmış kütüphane tutar ve ikinci yoldaki ilk başlatma ikincisini hazırlar: MEASURE-SECOND. 0.1.28'den bir güncellemeden sonraki ilk başlatma, 0.1.29'un kütüphanesini kullanılan her yolda yeniden hazırlar: MEASURE-UPDATE.
+- **Bedeli:** iki yolu da kullanan bir makine her biri yaklaşık 101 MB olan iki hazırlanmış kütüphane tutar ve ikinci yoldaki ilk başlatma ikincisini hazırlar: bir kez 14.6 ila 15.0 saniye, 0.1.28'in 0.01 saniye sürdüğü yerde, ve önbellek klasöründe 211 MB, 0.1.28'in 106 MB tuttuğu yerde. 0.1.28'den bir güncellemeden sonraki ilk başlatma, 0.1.29'un kütüphanesini kullanılan her yolda yeniden hazırlar: arayüz olmadan 14.2 ila 14.8 saniye ve arayüzle 14.3 ila 14.9 saniye.
 
 ### Mac'teki testler, elle tutulan bir liste olmadan
 
@@ -45,7 +45,12 @@ Yayımlanan 0.1.28'in Mac'teki çalıştırması kendi seçimiyle 66 testi dış
 
 ### Ölçülenler
 
-MEASURED
+`measure.py` betiğinin her aşaması crates.io'dan kurulduğu haliyle 0.1.28'e karşı, bir AMD Ryzen 9 3950X'te çalıştı ve sakin bir makine için her bekleme eşiğine ulaştı; ikinci kütüphanenin maliyetleri ve arayüzün arkasındaki istekler bundan önce sırayla ölçüldü. Tablolar [`BENCHMARKS.md`](BENCHMARKS.md) içindedir.
+
+- **Bir düzenlemeden sonraki istek 0.1.28'deki kadar hızlıdır,** arayüz olmadan medyanda 6.245 ila 6.309 ms 7 satır için, 6.200 ila 6.276 ms'nin yanında, ve arayüzün arkasında 6.079 ms, 6.070 ms'nin yanında, 8 satır için, sırayla 1,800 istek; kütüphanenin bir satırını alıntılayan bir tip hatası 12.25 ila 12.43 ms, 12.26 ila 12.76 ms'nin yanında.
+- **İkinci yol bir hazırlığa mal olur:** bir kez 14.6 ila 15.0 saniye ve önbellek klasöründe yaklaşık 105 MB daha fazla.
+- **Yalnızca yorumlayan iki istek bu çalıştırmada daha yavaştı,** fib(27) yaklaşık 1 ms ve adım sınırının durdurduğu istek yaklaşık 10 ms, yorumlayıcıda bir değişiklik olmadan; aynı iki satır, 0.1.28 için 0.1.27'nin yanında aynı şekilde daha yavaştı.
+- **Program 4,928 bayt daha büyüktür:** 2,679,920 bayt, kurulduğu haliyle 0.1.28 için 2,674,992 baytın yanında.
 
 ### 0.1.29'un doğrulanması
 

@@ -23,7 +23,7 @@ Jusqu'à la 0.1.28, la bibliothèque standard préparée portait le vrai chemin 
 - **Aucun texte n'est remplacé pour la toolchain.** Derrière l'interface, le texte d'un diagnostic et les emplacements dans les valeurs viennent du compilateur tels quels. Une page qui écrit `<toolchain>/…` dans son propre texte, dans une constante, dans un fichier qu'elle inclut, dans une panique ou dans un `compile_error!` le reçoit en retour tel qu'elle l'a écrit, avec et sans l'interface.
 - **Les sources de la bibliothèque sont atteintes par le substitut.** Le chargeur mène `<toolchain>/…` aux sources de la bibliothèque de la toolchain et nulle part ailleurs, donc le compilateur montre toujours les lignes de la bibliothèque qu'il cite, pour une page, une bibliothèque locale et un crate derrière l'interface. Une page qui nomme ces sources par le substitut les lit comme le fait le compilateur. Le vrai chemin de la toolchain est refusé comme tout chemin absolu, avec `include!`, `#[path]`, `include_str!` et `include_bytes!`, donc une supposition juste reçoit la même réponse qu'une fausse.
 - **Les marques de la bibliothèque pour Miri sont lues à travers le substitut.** Rusterpret garde `#[track_caller]` là où la bibliothèque le marque comme réservé à Miri ; il trouvait ces marques par le chemin du fichier, qu'une bibliothèque nommée par son substitut ne donne plus, et mène désormais le substitut au fichier.
-- **Le prix :** une machine qui utilise les deux voies garde deux bibliothèques préparées d'environ 101 MB chacune, et le premier démarrage dans la seconde voie prépare la seconde : MEASURE-SECOND. Le premier démarrage après une mise à jour depuis la 0.1.28 prépare de nouveau la bibliothèque de la 0.1.29 dans chaque voie utilisée : MEASURE-UPDATE.
+- **Le prix :** une machine qui utilise les deux voies garde deux bibliothèques préparées d'environ 101 MB chacune, et le premier démarrage dans la seconde voie prépare la seconde : 14.6 à 15.0 secondes une fois, là où la 0.1.28 prenait 0.01 seconde, et 211 MB dans le dossier de cache là où la 0.1.28 en tenait 106 MB. Le premier démarrage après une mise à jour depuis la 0.1.28 prépare de nouveau la bibliothèque de la 0.1.29 dans chaque voie utilisée : 14.2 à 14.8 secondes sans l'interface et 14.3 à 14.9 secondes avec elle.
 
 ### Les tests sur le Mac sans liste tenue à la main
 
@@ -46,7 +46,12 @@ Le passage de la 0.1.28 publiée sur le Mac a laissé de côté 66 tests par sa 
 
 ### Mesuré
 
-MEASURED
+Chaque phase de `measure.py` a tourné contre la 0.1.28 telle qu'installée depuis crates.io, sur un AMD Ryzen 9 3950X, et chaque attente d'une machine au repos a atteint son seuil ; avant cela, les coûts de la seconde bibliothèque et les requêtes derrière l'interface ont été mesurés à tour de rôle. Les tables sont dans [`BENCHMARKS.md`](BENCHMARKS.md).
+
+- **La requête après une modification est aussi rapide qu'avec la 0.1.28,** sans l'interface 6.245 à 6.309 ms en médiane pour 7 lignes à côté de 6.200 à 6.276 ms, et derrière elle 6.079 ms à côté de 6.070 ms pour 8 lignes, 1,800 requêtes à tour de rôle ; une erreur de type qui cite une ligne de la bibliothèque 12.25 à 12.43 ms à côté de 12.26 à 12.76 ms.
+- **La seconde voie coûte une préparation :** 14.6 à 15.0 secondes une fois et environ 105 MB de plus dans le dossier de cache.
+- **Deux requêtes qui ne font qu'interpréter ont été plus lentes dans cette exécution,** fib(27) d'environ 1 ms et la requête arrêtée par la limite de pas d'environ 10 ms, sans changement de l'interpréteur ; les deux mêmes lignes étaient plus lentes pour la 0.1.28 à côté de la 0.1.27 de la même façon.
+- **Le programme est plus grand de 4,928 octets :** 2,679,920 octets à côté de 2,674,992 pour la 0.1.28 telle qu'installée.
 
 ### Vérification de la 0.1.29
 

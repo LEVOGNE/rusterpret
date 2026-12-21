@@ -22,7 +22,7 @@ Bis 0.1.28 trug die vorbereitete Standardbibliothek den echten Pfad der Toolchai
 - **Für die Toolchain wird kein Text ersetzt.** Hinter der Schnittstelle kommen der Text einer Diagnose und die Orte in Werten so vom Compiler, wie sie sind. Eine Seite, die `<toolchain>/…` in ihren eigenen Text schreibt, in eine Konstante, in eine Datei, die sie einbindet, in einen Panic oder in ein `compile_error!`, bekommt es so zurück, wie sie es geschrieben hat, mit und ohne die Schnittstelle.
 - **Die Quellen der Bibliothek werden über den Platzhalter erreicht.** Der Lader führt `<toolchain>/…` zu den Quellen der Bibliothek der Toolchain und nirgendwo sonst hin, sodass der Compiler weiter die Zeilen der Bibliothek zeigt, die er zitiert, für eine Seite, eine lokale Bibliothek und ein Crate hinter der Schnittstelle. Eine Seite, die diese Quellen beim Platzhalter nennt, liest sie, wie es der Compiler tut. Der echte Pfad der Toolchain wird abgelehnt, wie jeder absolute Pfad, mit `include!`, `#[path]`, `include_str!` und `include_bytes!`, sodass eine richtige Vermutung wie eine falsche beantwortet wird.
 - **Markierungen der Bibliothek für Miri werden über den Platzhalter gelesen.** Rusterpret behält `#[track_caller]`, wo die Bibliothek es als eines nur für Miri markiert; es fand diese Markierungen über den Pfad der Datei, den eine bei ihrem Platzhalter genannte Bibliothek nicht mehr liefert, und führt jetzt den Platzhalter zur Datei.
-- **Der Preis:** Eine Maschine, die beide Wege nutzt, behält zwei vorbereitete Bibliotheken von je etwa 101 MB, und der erste Start auf dem zweiten Weg bereitet die zweite vor: MEASURE-SECOND. Der erste Start nach einem Update von 0.1.28 bereitet die Bibliothek von 0.1.29 auf jedem genutzten Weg neu vor: MEASURE-UPDATE.
+- **Der Preis:** Eine Maschine, die beide Wege nutzt, behält zwei vorbereitete Bibliotheken von je etwa 101 MB, und der erste Start auf dem zweiten Weg bereitet die zweite vor: 14.6 bis 15.0 Sekunden einmalig, wo 0.1.28 0.01 Sekunden brauchte, und 211 MB im Cache-Ordner, wo 0.1.28 106 MB hielt. Der erste Start nach einem Update von 0.1.28 bereitet die Bibliothek von 0.1.29 auf jedem genutzten Weg neu vor: 14.2 bis 14.8 Sekunden ohne und 14.3 bis 14.9 Sekunden mit der Schnittstelle.
 
 ### Die Tests auf dem Mac ohne Liste von Hand
 
@@ -45,7 +45,12 @@ Der Lauf des veröffentlichten 0.1.28 auf dem Mac ließ 66 Tests nach eigener Wa
 
 ### Gemessen
 
-MEASURED
+Jede Phase von `measure.py` lief gegen 0.1.28, wie von crates.io installiert, auf einem AMD Ryzen 9 3950X, und jede Wartezeit auf eine ruhige Maschine erreichte ihre Schwelle; die Kosten der zweiten Bibliothek und die Anfragen hinter der Schnittstelle wurden davor im Wechsel gemessen. Die Tabellen stehen in [`BENCHMARKS.md`](BENCHMARKS.md).
+
+- **Die Anfrage nach einer Änderung ist so schnell wie mit 0.1.28,** ohne die Schnittstelle im Median 6.245 bis 6.309 ms für 7 Zeilen neben 6.200 bis 6.276 ms, und dahinter 6.079 ms neben 6.070 ms für 8 Zeilen, 1,800 Anfragen im Wechsel; ein Typfehler, der eine Zeile der Bibliothek zitiert, 12.25 bis 12.43 ms neben 12.26 bis 12.76 ms.
+- **Der zweite Weg kostet eine Vorbereitung:** einmalig 14.6 bis 15.0 Sekunden und etwa 105 MB mehr im Cache-Ordner.
+- **Zwei Anfragen, die nur interpretieren, waren in diesem Lauf langsamer,** fib(27) um etwa 1 ms und die vom Schrittlimit gestoppte Anfrage um etwa 10 ms, ohne Änderung des Interpreters; dieselben zwei Zeilen waren für 0.1.28 neben 0.1.27 auf dieselbe Weise langsamer.
+- **Das Programm ist 4,928 Bytes größer:** 2,679,920 Bytes neben 2,674,992 für 0.1.28, wie installiert.
 
 ### Überprüfung von 0.1.29
 
