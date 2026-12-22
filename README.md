@@ -1768,11 +1768,14 @@ English.
 - While the interface is on, a crate is compiled from the files of its own folder alone, so a
   crate that includes a file outside it does not compile there, and a page or a local library
   takes in a file by a relative path or by the placeholder of a crate, not by an absolute path. A
-  toolchain or a cargo home that lies inside the served folder was not tried with the interface.
+  cargo home that lies inside the served folder is refused as a folder of the project; a toolchain
+  inside it was not tried with the interface.
   A program behind the interface knows the path of the served folder and the number of the
   server's process; and the hint "use `mod x`" of the compiler
   does not appear there, see
   [What a page can read while the interface is on](#what-a-page-can-read-while-the-interface-is-on).
+- A folder, a file or an option named in bytes that are not UTF-8 is refused at the start with exit
+  code 2 (since 0.1.34; before, such an argument was left out and the folder of the start served).
 - Two entry points per page, `run` for `GET` and `post` for a form. A page chooses its status and a
   `Location`, no other headers and no cookies. A form is read as `application/x-www-form-urlencoded`
   of at most 64 KiB, without files.
