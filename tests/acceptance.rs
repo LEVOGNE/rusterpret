@@ -33841,6 +33841,129 @@ fn a_standard_library_prepared_after_a_failed_start_is_one_attempt_that_requests
 }
 
 #[test]
+fn a_page_that_is_a_target_of_its_package_has_the_name_cargo_gives_that_target() {
+    let body = "pub struct Kept;\n\npub fn run(x: i32) -> String {\n    if x == 1 {\n        panic!(\"{} gave up\", std::any::type_name::<Kept>());\n    }\n    format!(\"{} {} {:?}\", std::any::type_name::<Kept>(), module_path!(), std::any::type_name::<Option<Kept>>())\n}\n";
+    let main = format!(
+        "{body}\nfn main() {{\n    let x = std::env::args().nth(1).and_then(|text| text.parse().ok()).unwrap_or(0);\n    println!(\"{{}}\", run(x));\n}}\n"
+    );
+    let through = "fn main() {\n    let x = std::env::args().nth(1).and_then(|text| text.parse().ok()).unwrap_or(0);\n    println!(\"{}\", my_pack::run(x));\n}\n";
+    let manifest = "[package]\nname = \"my-pack\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[[bin]]\nname = \"named-bin\"\npath = \"other/tool.rs\"\n";
+    let files = [
+        ("Cargo.toml", manifest),
+        ("rust-toolchain.toml", &Local::origin("rust-toolchain.toml")),
+        ("src/lib.rs", body),
+        ("src/main.rs", main.as_str()),
+        ("src/bin/x-y.rs", main.as_str()),
+        ("src/bin/deep/main.rs", main.as_str()),
+        ("src/bin/through.rs", through),
+        ("other/tool.rs", main.as_str()),
+        ("loose.rs", body),
+    ];
+    let pages = [
+        ("/src/lib", "through", "my_pack"),
+        ("/src/main", "my-pack", "my_pack"),
+        ("/src/bin/x-y", "x-y", "x_y"),
+        ("/src/bin/deep/main", "deep", "deep"),
+        ("/other/tool", "named-bin", "named_bin"),
+    ];
+    for interface in [false, true] {
+        let project = Project::lay(&format!("named-targets-{interface}"), &files);
+        project.locked();
+        let target = project.directory.join("native").display().to_string();
+        let live = match interface {
+            true => project.serve(&["--api"], &Project::TOKEN),
+            false => project.serve(&[], &[]),
+        };
+        for round in 0..2 {
+            for (page, binary, name) in pages {
+                for x in [0, 1] {
+                    let native = project.cargo(&[
+                        "run",
+                        "--locked",
+                        "--offline",
+                        "-q",
+                        "--target-dir",
+                        &target,
+                        "--bin",
+                        binary,
+                        "--",
+                        &x.to_string(),
+                    ]);
+                    let reply = live.get(&format!("{page}?x={x}"));
+                    let case = format!("{page} x={x} round {round} interface {interface}");
+                    match x {
+                        0 => {
+                            let printed = String::from_utf8_lossy(&native.stdout);
+                            assert_eq!(
+                                printed.trim_end(),
+                                format!(
+                                    "{name}::Kept {name} \"core::option::Option<{name}::Kept>\""
+                                ),
+                                "{case}: natively"
+                            );
+                            assert_eq!(
+                                (reply.status, reply.body.as_str()),
+                                (200, printed.trim_end()),
+                                "{case}"
+                            );
+                        }
+                        _ => {
+                            let told = String::from_utf8_lossy(&native.stderr);
+                            let said = format!("{name}::Kept gave up");
+                            assert!(told.contains(&said), "{case}: natively {told}");
+                            assert!(
+                                reply.status == 500 && reply.body.ends_with(&said),
+                                "{case}: {}",
+                                reply.body
+                            );
+                        }
+                    }
+                }
+            }
+            let loose = live.get("/loose?x=0");
+            assert_eq!(
+                (loose.status, loose.body.as_str()),
+                (
+                    200,
+                    "rusterpret_source::Kept rusterpret_source \"core::option::Option<rusterpret_source::Kept>\""
+                ),
+                "a page that is no target of its package has no name of cargo, round {round}"
+            );
+        }
+    }
+    let single = Live::start(
+        "named-single",
+        "pub fn run() -> String {\n    module_path!().to_owned()\n}\n",
+    );
+    assert_eq!(single.get("/").body, "rusterpret_source");
+    let quiet = Project::lay(
+        "named-autobins",
+        &[
+            (
+                "Cargo.toml",
+                "[package]\nname = \"quiet\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\nautobins = false\n",
+            ),
+            (
+                "src/lib.rs",
+                "pub fn run() -> String {\n    module_path!().to_owned()\n}\n",
+            ),
+            (
+                "src/main.rs",
+                "pub fn run() -> String {\n    module_path!().to_owned()\n}\n",
+            ),
+        ],
+    );
+    quiet.locked();
+    let live = quiet.serve(&[], &[]);
+    assert_eq!(live.get("/src/lib").body, "quiet");
+    assert_eq!(
+        live.get("/src/main").body,
+        "rusterpret_source",
+        "with autobins named in the manifest cargo finds no target by itself, and Rusterpret names none"
+    );
+}
+
+#[test]
 fn behind_the_interface_a_right_guess_in_a_local_library_comes_back_as_a_wrong_one_does() {
     if !Ground::runs("the test", &["isolation-probe"]) {
         return;

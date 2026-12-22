@@ -13652,6 +13652,7 @@ impl Workshop {
                 .iter()
                 .find(|(file, _)| file == path)
                 .map(|(_, name)| name.clone())
+                .or_else(|| Graph::discovered(path, &built.found))
                 .unwrap_or_default(),
         }
     }
@@ -13787,6 +13788,7 @@ struct Built {
     shown: Vec<Vec<String>>,
     page: Vec<String>,
     named: Vec<(String, String)>,
+    found: String,
     environment: Vec<String>,
     written: Vec<String>,
     trouble: Option<(Trouble, String)>,
@@ -13804,6 +13806,7 @@ impl Built {
             shown: Vec::new(),
             page: Vec::new(),
             named: Vec::new(),
+            found: String::new(),
             environment: Vec::new(),
             written: Vec::new(),
             trouble: None,
@@ -14508,6 +14511,32 @@ impl Graph {
                     .then(|| (inner.display().to_string(), name))
             })
             .collect()
+    }
+
+    fn found(metadata: &Json, root: &Path, manifest: &[u8]) -> String {
+        let listed = root.join(Crates::MANIFEST);
+        let packages = Self::items(Some(metadata), "packages");
+        let top = packages
+            .iter()
+            .find(|package| Path::new(&Self::text(package.get("manifest_path"))) == listed);
+        match Manifest::names(manifest, &[&["package", "autobins"]]).is_empty() {
+            true => Self::text(top.and_then(|top| top.get("name"))).replace('-', "_"),
+            false => String::new(),
+        }
+    }
+
+    fn discovered(path: &str, package: &str) -> Option<String> {
+        if package.is_empty() {
+            return None;
+        }
+        let parts: Vec<&str> = path.split('/').collect();
+        let name = match parts.as_slice() {
+            ["src", "main.rs"] => package,
+            ["src", "bin", file] => file.strip_suffix(".rs")?,
+            ["src", "bin", folder, "main.rs"] => folder,
+            _ => return None,
+        };
+        Some(name.replace('-', "_"))
     }
 
     fn page(metadata: &Json, root: &Path) -> Result<Own, String> {
@@ -17250,6 +17279,7 @@ impl Crates {
             shown: shown_arguments,
             page: shown_page,
             named: Graph::named(&metadata, &inner),
+            found: Graph::found(&metadata, &inner, &inputs.manifest),
             environment,
             written: Vec::new(),
             trouble: None,
