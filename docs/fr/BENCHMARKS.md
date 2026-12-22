@@ -62,7 +62,7 @@ n'ont changé.
 | Disque des dossiers mesurés | WDC WD30EFRX, un disque dur rotatif de 3 TB, avec ext4 (`noatime`) |
 | Système | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, en marche depuis le redémarrage du 2026-12-10 à 05:31 |
 | Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
-| Compilation | profil `release` avec les valeurs par défaut de cargo, binaire de 2,687,080 octets, la compilation du commit `9a0ad0c` ; le programme publié en diffère d'une phrase de la description du schéma de sortie, @SIZE@ |
+| Compilation | profil `release` avec les valeurs par défaut de cargo, binaire de 2,687,080 octets, la compilation du commit `9a0ad0c` ; le programme publié en diffère d'une phrase de la description du schéma de sortie, 2,686,888 octets |
 | Comparé avec | `rusterpret` 0.1.29 tel qu'installé depuis crates.io, 2,682,048 octets |
 | Limites | 100,000,000 pas, 1,000 appels imbriqués, une pile de 4 MiB et un tas de 64 MiB par requête |
 | Charge | les 35 attentes d'une charge inférieure à 0.9 l'ont toutes atteinte, la plus longue après 145 s ; d'autres processus ont utilisé 0.02 à 0.08 processeur pendant une exécution retenue (une exécution qui a vu 0.65 a été répétée) |

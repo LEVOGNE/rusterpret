@@ -57,7 +57,7 @@ Cada fase de `measure.py` corrió, contra la 0.1.29 tal como se instala desde cr
 | Disco de las carpetas medidas | WDC WD30EFRX, un disco duro de 3 TB que gira, con ext4 (`noatime`) |
 | Sistema | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, en marcha desde el reinicio del 2026-12-10 a las 05:31 |
 | Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
-| Compilación | perfil `release` con los valores por defecto de cargo, binario de 2,687,080 bytes, la compilación del commit `9a0ad0c`; el programa publicado difiere de ella en una frase de la descripción del esquema de salida, @SIZE@ |
+| Compilación | perfil `release` con los valores por defecto de cargo, binario de 2,687,080 bytes, la compilación del commit `9a0ad0c`; el programa publicado difiere de ella en una frase de la descripción del esquema de salida, 2,686,888 bytes |
 | Comparado con | `rusterpret` 0.1.29 tal como se instala desde crates.io, 2,682,048 bytes |
 | Límites | 100,000,000 de pasos, 1,000 llamadas anidadas, una pila de 4 MiB y un heap de 64 MiB por petición |
 | Carga | las 35 esperas a una carga por debajo de 0.9 la alcanzaron, la más larga tras 145 s; otros procesos usaron 0.02 a 0.08 procesadores durante una ejecución conservada (una ejecución que vio 0.65 se repitió) |

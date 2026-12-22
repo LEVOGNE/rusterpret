@@ -55,7 +55,7 @@ Every phase of `measure.py` ran, against 0.1.29 as installed from crates.io, fro
 | Disk of the measured folders | WDC WD30EFRX, a hard disk of 3 TB that turns, with ext4 (`noatime`) |
 | System | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, running since the restart of 2026-12-10 at 05:31 |
 | Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
-| Build | `release` profile with cargo defaults, binary of 2,687,080 bytes, the build of the commit `9a0ad0c`; the published program differs from it in one sentence of the description of the output schema, @SIZE@ |
+| Build | `release` profile with cargo defaults, binary of 2,687,080 bytes, the build of the commit `9a0ad0c`; the published program differs from it in one sentence of the description of the output schema, 2,686,888 bytes |
 | Compared with | `rusterpret` 0.1.29 as installed from crates.io, 2,682,048 bytes |
 | Limits | 100,000,000 steps, 1,000 nested calls, a stack of 4 MiB and a heap of 64 MiB per request |
 | Load | all 35 waits for a load below 0.9 reached it, the longest after 145 s; other processes used 0.02 to 0.08 processors during a kept run (one run that saw 0.65 was repeated) |

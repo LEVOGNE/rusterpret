@@ -61,7 +61,7 @@ Installer noch die Toolchain geändert hat.
 | Platte der gemessenen Ordner | WDC WD30EFRX, eine Festplatte von 3 TB, die sich dreht, mit ext4 (`noatime`) |
 | System | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, läuft seit dem Neustart vom 2026-12-10 um 05:31 |
 | Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
-| Build | Profil `release` mit den Vorgaben von cargo, Binärdatei von 2,687,080 Bytes, der Build des Commits `9a0ad0c`; das veröffentlichte Programm unterscheidet sich davon in einem Satz der Beschreibung des Ausgabeschemas, @SIZE@ |
+| Build | Profil `release` mit den Vorgaben von cargo, Binärdatei von 2,687,080 Bytes, der Build des Commits `9a0ad0c`; das veröffentlichte Programm unterscheidet sich davon in einem Satz der Beschreibung des Ausgabeschemas, 2,686,888 Bytes |
 | Verglichen mit | `rusterpret` 0.1.29, wie es von crates.io installiert wird, 2,682,048 Bytes |
 | Limits | 100,000,000 Schritte, 1,000 verschachtelte Aufrufe, ein Stack von 4 MiB und ein Heap von 64 MiB pro Anfrage |
 | Last | alle 35 Wartezeiten auf eine Last unter 0.9 erreichten sie, die längste nach 145 s; andere Prozesse nutzten während eines behaltenen Laufs 0.02 bis 0.08 Prozessoren (ein Lauf, der 0.65 sah, wurde wiederholt) |
