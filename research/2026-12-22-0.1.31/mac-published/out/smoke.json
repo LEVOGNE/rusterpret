@@ -1,0 +1,35 @@
+{
+  "pid": 57060,
+  "first": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "text/plain; charset=utf-8",
+      "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "no-referrer",
+      "Connection": "close",
+      "Content-Length": "2",
+      "X-Rusterpret-Steps": "479",
+      "X-Rusterpret-Version": "1",
+      "X-Rusterpret-Prepared": "fresh"
+    },
+    "body": "41"
+  },
+  "second": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "text/plain; charset=utf-8",
+      "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "no-referrer",
+      "Connection": "close",
+      "Content-Length": "2",
+      "X-Rusterpret-Steps": "479",
+      "X-Rusterpret-Version": "2",
+      "X-Rusterpret-Prepared": "fresh"
+    },
+    "body": "42"
+  }
+}

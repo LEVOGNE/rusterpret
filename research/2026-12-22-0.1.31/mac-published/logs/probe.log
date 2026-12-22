@@ -1,0 +1,13 @@
+{
+  "smoke": true,
+  "diagnostics": [
+    "cache",
+    "cargo-home"
+  ],
+  "extern": [
+    "strsim=<cache>/0.1.31-2-nightly-2026-11-14-aarch64-apple-darwin-placed/crates/5591daeb53b476ad/aarch64-apple-darwin/debug/build/strsim/fac8b3c18007bdb2/out/libstrsim-fac8b3c18007bdb2.rmeta"
+  ],
+  "dependency": [
+    "dependency=<cache>/0.1.31-2-nightly-2026-11-14-aarch64-apple-darwin-placed/crates/5591daeb53b476ad/debug/build/release_probe/98c79b72c79d2d12/out"
+  ]
+}

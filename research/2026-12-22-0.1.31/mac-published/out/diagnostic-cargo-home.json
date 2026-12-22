@@ -1,0 +1,61 @@
+{
+  "status": 200,
+  "headers": {
+    "Content-Type": "application/json",
+    "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+    "Connection": "close",
+    "Content-Length": "1422"
+  },
+  "body": {
+    "status": 500,
+    "content_type": "text/plain; charset=utf-8",
+    "headers": {
+      "X-Rusterpret-Error": "diagnostic",
+      "X-Rusterpret-Error-Kind": "diagnostic",
+      "X-Rusterpret-Version": "1",
+      "X-Rusterpret-Prepared": "fresh"
+    },
+    "body": "rusterpret: diagnostic-cargo-home.rs does not compile.\n\nerror: cargo-home fixture [<lauf>/cargo-home]\n --> diagnostic-cargo-home.rs:1:1\n  |\n1 | compile_error!(\"cargo-home fixture [<lauf>/cargo-home]\");\n  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\nerror: aborting due to 1 previous error\n\n",
+    "encoding": "utf-8",
+    "bytes": 506,
+    "truncated": false,
+    "printed": "",
+    "printed_bytes": 0,
+    "diagnostics": {
+      "version": 1,
+      "items": [
+        {
+          "level": "error",
+          "code": null,
+          "message": "cargo-home fixture [<lauf>/cargo-home]",
+          "file": "diagnostic-cargo-home.rs",
+          "line": 1,
+          "column": 1,
+          "end_line": 1,
+          "end_column": 124,
+          "notes": []
+        }
+      ],
+      "truncated": false,
+      "omitted": 0
+    },
+    "error": {
+      "version": 1,
+      "class": "diagnostic",
+      "kind": "diagnostic",
+      "status": 500,
+      "message": "cargo-home fixture [<lauf>/cargo-home]",
+      "location": {
+        "file": "diagnostic-cargo-home.rs",
+        "line": 1,
+        "column": 1
+      },
+      "trace": [],
+      "truncated": false,
+      "omitted": 0
+    }
+  }
+}

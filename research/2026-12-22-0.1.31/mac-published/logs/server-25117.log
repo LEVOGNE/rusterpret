@@ -1,0 +1,15 @@
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret: preparing the dependencies of <lauf>/api-site with cargo ...
+prepared the dependencies of <lauf>/api-site in 392 ms (ready: strsim 0.11.1)
+rusterpret 0.1.31 serving <lauf>/api-site
+http://127.0.0.1:25117/
+api http://127.0.0.1:25117/.rusterpret/api and mcp http://127.0.0.1:25117/.rusterpret/mcp, token from RUSTERPRET_TOKEN
+prepared index.rs version 1 in 121 ms (ready, 1079 library functions kept, 40 translated, 1119 sent)
+GET / -> 200 OK X-Rusterpret-Steps=1412 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+prepared diagnostic-cache.rs version 1 in 6 ms (diagnostic)
+GET /diagnostic-cache -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Error-Kind=diagnostic X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+POST /.rusterpret/api/run -> 200 OK
+prepared diagnostic-cargo-home.rs version 1 in 3 ms (diagnostic)
+GET /diagnostic-cargo-home -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Error-Kind=diagnostic X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+POST /.rusterpret/api/run -> 200 OK
+POST /.rusterpret/api/describe -> 200 OK

@@ -1,0 +1,11 @@
+
+running 1 test
+test the_version_is_told_by_both_flags_and_another_flag_gives_the_usage ... ok
+
+successes:
+
+successes:
+    the_version_is_told_by_both_flags_and_another_flag_gives_the_usage
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 428 filtered out; finished in 0.05s
+

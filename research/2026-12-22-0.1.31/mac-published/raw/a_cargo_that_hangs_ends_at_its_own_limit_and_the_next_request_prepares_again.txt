@@ -1,0 +1,15 @@
+
+running 1 test
+test a_cargo_that_hangs_ends_at_its_own_limit_and_the_next_request_prepares_again ... ok
+
+successes:
+
+---- a_cargo_that_hangs_ends_at_its_own_limit_and_the_next_request_prepares_again stdout ----
+a_cargo_that_hangs_ends_at_its_own_limit_and_the_next_request_prepares_again: fifo: the test not run: its kind fifo is switched off by RUSTERPRET_TEST_SKIP
+
+
+successes:
+    a_cargo_that_hangs_ends_at_its_own_limit_and_the_next_request_prepares_again
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 428 filtered out; finished in 0.00s
+

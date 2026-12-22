@@ -1,0 +1,17 @@
+{
+  "commit": "38e089f7c64a7e3c60c04dcd756bd1e75f7a4c6b",
+  "package": "rusterpret@0.1.31",
+  "tests": 428,
+  "verdicts": {
+    "bestanden": 298,
+    "ignoriert": 28,
+    "ganz ausgelassen": 94,
+    "teilweise ausgelassen": 8
+  },
+  "bind_successes": 794,
+  "doc": "bestanden",
+  "compile_error_literals": 2,
+  "describe_with_crate": "strsim",
+  "skipped_lines": 105,
+  "open_listeners": 0
+}
