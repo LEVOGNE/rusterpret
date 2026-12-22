@@ -1,0 +1,33 @@
+
+running 1 test
+test a_crate_compiled_again_is_the_crate_the_page_answers_with ... FAILED
+
+successes:
+
+successes:
+
+failures:
+
+---- a_crate_compiled_again_is_the_crate_the_page_answers_with stdout ----
+
+thread 'a_crate_compiled_again_is_the_crate_the_page_answers_with' (3683490) panicked at tests/acceptance.rs:30497:9:
+assertion `left == right` failed: interface false, member false
+  left: (200, "9 round-1 1 9 10 1001 10")
+ right: (200, "")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+the log of the server at 127.0.0.1:28660:
+rusterpret: preparing the dependencies of <testordner>/rusterpret-56571-recompiled-false-false/site with cargo ...
+prepared the dependencies of <testordner>/rusterpret-56571-recompiled-false-false/site in 921 ms (ready: rusterpret-test-faulty 0.1.0, rusterpret-test-outer 0.1.0, rusterpret-test-inner 0.1.0)
+rusterpret 0.1.31 serving <testordner>/rusterpret-56571-recompiled-false-false/site
+http://127.0.0.1:28660/
+prepared index.rs version 1 in 79 ms (ready, 1079 library functions kept, 22 translated, 1101 sent)
+GET /?x=9 -> 200 OK X-Rusterpret-Steps=3630 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+its standard error:
+
+
+
+failures:
+    a_crate_compiled_again_is_the_crate_the_page_answers_with
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 428 filtered out; finished in 1.55s
+

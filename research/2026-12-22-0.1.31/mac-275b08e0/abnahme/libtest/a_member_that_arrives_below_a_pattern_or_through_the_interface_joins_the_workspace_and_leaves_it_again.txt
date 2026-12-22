@@ -1,0 +1,15 @@
+
+running 1 test
+test a_member_that_arrives_below_a_pattern_or_through_the_interface_joins_the_workspace_and_leaves_it_again ... ok
+
+successes:
+
+---- a_member_that_arrives_below_a_pattern_or_through_the_interface_joins_the_workspace_and_leaves_it_again stdout ----
+a_member_that_arrives_below_a_pattern_or_through_the_interface_joins_the_workspace_and_leaves_it_again: isolation-probe: the test not run: its kind isolation-probe is switched off by RUSTERPRET_TEST_SKIP
+
+
+successes:
+    a_member_that_arrives_below_a_pattern_or_through_the_interface_joins_the_workspace_and_leaves_it_again
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 424 filtered out; finished in 0.00s
+

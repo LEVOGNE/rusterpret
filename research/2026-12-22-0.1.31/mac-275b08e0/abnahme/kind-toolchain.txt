@@ -1,0 +1,2 @@
+79995 <benutzer>/.rustup/toolchains/nightly-2026-11-14-aarch64-apple-darwin/bin/cargo von [(79964, 'acceptance-eae84b4e1e449cb9'), (56017, 'Python'), (54910, 'codex'), (798, 'az5-runner')]
+80098 <benutzer>/.rustup/toolchains/nightly-2026-11-14-aarch64-apple-darwin/bin/rustc von [(80094, 'cargo'), (80093, 'sh'), (80019, 'rusterpret'), (79964, 'acceptance-eae84b4e1e449cb9'), (56017, 'Python')]

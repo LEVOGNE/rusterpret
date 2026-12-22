@@ -1,0 +1,1 @@
+{"rc": 0, "out": "38\n", "err": "warning: unused variable: `unused`\n --> local/src/lib.rs:1:27\n  |\n1 | pub fn value()->i32 { let unused=0; 38 }\n  |                           ^^^^^^ help: if this is intentional, prefix it with an underscore: `_unused`\n  |\n  = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default\n\n"}

@@ -1,0 +1,11 @@
+
+running 1 test
+test while_the_interface_is_on_a_cache_folder_below_a_first_name_without_a_dot_is_refused_at_the_start ... ok
+
+successes:
+
+successes:
+    while_the_interface_is_on_a_cache_folder_below_a_first_name_without_a_dot_is_refused_at_the_start
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 428 filtered out; finished in 0.05s
+

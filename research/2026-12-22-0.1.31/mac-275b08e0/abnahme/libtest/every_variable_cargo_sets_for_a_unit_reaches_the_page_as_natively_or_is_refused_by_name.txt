@@ -1,0 +1,15 @@
+
+running 1 test
+test every_variable_cargo_sets_for_a_unit_reaches_the_page_as_natively_or_is_refused_by_name ... ok
+
+successes:
+
+---- every_variable_cargo_sets_for_a_unit_reaches_the_page_as_natively_or_is_refused_by_name stdout ----
+every_variable_cargo_sets_for_a_unit_reaches_the_page_as_natively_or_is_refused_by_name: compiler-redirect: the test not run: its kind compiler-redirect is switched off by RUSTERPRET_TEST_SKIP
+
+
+successes:
+    every_variable_cargo_sets_for_a_unit_reaches_the_page_as_natively_or_is_refused_by_name
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 424 filtered out; finished in 0.00s
+

@@ -1,0 +1,15 @@
+{
+  "bindungen": 871,
+  "erfolglose_bindungen": 189,
+  "listener_am_ende": 0,
+  "originalnamen": 424,
+  "klassen": {
+    "bestanden": 301,
+    "ignoriert": 28,
+    "ganz ausgelassen": 84,
+    "teilweise ausgelassen": 10,
+    "fehlgeschlagen": 1
+  },
+  "skipereignisse": 97,
+  "ungeprueft": 0
+}

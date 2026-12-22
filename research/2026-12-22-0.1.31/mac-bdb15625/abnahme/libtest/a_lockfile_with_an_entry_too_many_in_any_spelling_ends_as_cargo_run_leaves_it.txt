@@ -1,0 +1,17 @@
+
+running 1 test
+test a_lockfile_with_an_entry_too_many_in_any_spelling_ends_as_cargo_run_leaves_it ... ok
+
+successes:
+
+---- a_lockfile_with_an_entry_too_many_in_any_spelling_ends_as_cargo_run_leaves_it stdout ----
+other-version: natively exit status: 0 and the lockfile is written anew
+version-first: natively exit status: 0 and the lockfile is written anew
+indented: natively exit status: 0 and the lockfile is written anew
+
+
+successes:
+    a_lockfile_with_an_entry_too_many_in_any_spelling_ends_as_cargo_run_leaves_it
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 428 filtered out; finished in 6.85s
+

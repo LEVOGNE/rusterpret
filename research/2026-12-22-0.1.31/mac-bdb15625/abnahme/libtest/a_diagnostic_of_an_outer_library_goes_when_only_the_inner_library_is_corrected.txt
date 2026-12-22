@@ -1,0 +1,33 @@
+
+running 1 test
+test a_diagnostic_of_an_outer_library_goes_when_only_the_inner_library_is_corrected ... FAILED
+
+successes:
+
+successes:
+
+failures:
+
+---- a_diagnostic_of_an_outer_library_goes_when_only_the_inner_library_is_corrected stdout ----
+
+thread 'a_diagnostic_of_an_outer_library_goes_when_only_the_inner_library_is_corrected' (3684787) panicked at tests/acceptance.rs:23494:5:
+assertion `left == right` failed: natively the project compiles now
+  left: ""
+ right: "83"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+the log of the server at 127.0.0.1:28660:
+rusterpret: preparing the dependencies of <testordner>/rusterpret-56910-local-chain-diagnostic/site with cargo ...
+prepared the dependencies of <testordner>/rusterpret-56910-local-chain-diagnostic/site in 989 ms (ready: strsim 0.11.1)
+rusterpret 0.1.31 serving <testordner>/rusterpret-56910-local-chain-diagnostic/site
+http://127.0.0.1:28660/
+prepared index.rs version 1 in 69 ms (diagnostic)
+GET /?x=4 -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Error-Kind=diagnostic X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+its standard error:
+
+
+
+failures:
+    a_diagnostic_of_an_outer_library_goes_when_only_the_inner_library_is_corrected
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 428 filtered out; finished in 1.63s
+

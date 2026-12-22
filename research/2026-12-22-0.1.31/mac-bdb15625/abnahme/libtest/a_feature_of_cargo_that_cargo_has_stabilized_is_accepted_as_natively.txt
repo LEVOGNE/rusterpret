@@ -1,0 +1,24 @@
+
+running 1 test
+test a_feature_of_cargo_that_cargo_has_stabilized_is_accepted_as_natively ... FAILED
+
+successes:
+
+successes:
+
+failures:
+
+---- a_feature_of_cargo_that_cargo_has_stabilized_is_accepted_as_natively stdout ----
+
+thread 'a_feature_of_cargo_that_cargo_has_stabilized_is_accepted_as_natively' (3685155) panicked at tests/acceptance.rs:21923:5:
+assertion `left == right` failed
+  left: ""
+ right: "1"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_feature_of_cargo_that_cargo_has_stabilized_is_accepted_as_natively
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 428 filtered out; finished in 0.40s
+

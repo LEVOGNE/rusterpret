@@ -1,0 +1,38 @@
+
+running 1 test
+test a_change_of_one_function_of_a_local_library_alone_gives_the_new_result_at_the_next_request ... FAILED
+
+successes:
+
+successes:
+
+failures:
+
+---- a_change_of_one_function_of_a_local_library_alone_gives_the_new_result_at_the_next_request stdout ----
+
+thread 'a_change_of_one_function_of_a_local_library_alone_gives_the_new_result_at_the_next_request' (3682419) panicked at tests/acceptance.rs:17640:5:
+assertion `left == right` failed: rusterpret: preparing the dependencies of <testordner>/rusterpret-56326-local-library/site with cargo ...
+prepared the dependencies of <testordner>/rusterpret-56326-local-library/site in 867 ms (ready, no dependencies)
+rusterpret 0.1.31 serving <testordner>/rusterpret-56326-local-library/site
+http://127.0.0.1:28660/
+prepared index.rs version 1 in 75 ms (ready, 1079 library functions kept, 0 translated, 1079 sent)
+GET / -> 200 OK X-Rusterpret-Steps=487 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+  left: (200, "1")
+ right: (200, "")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+the log of the server at 127.0.0.1:28660:
+rusterpret: preparing the dependencies of <testordner>/rusterpret-56326-local-library/site with cargo ...
+prepared the dependencies of <testordner>/rusterpret-56326-local-library/site in 867 ms (ready, no dependencies)
+rusterpret 0.1.31 serving <testordner>/rusterpret-56326-local-library/site
+http://127.0.0.1:28660/
+prepared index.rs version 1 in 75 ms (ready, 1079 library functions kept, 0 translated, 1079 sent)
+GET / -> 200 OK X-Rusterpret-Steps=487 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+its standard error:
+
+
+
+failures:
+    a_change_of_one_function_of_a_local_library_alone_gives_the_new_result_at_the_next_request
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 428 filtered out; finished in 1.37s
+

@@ -1,0 +1,307 @@
+Fall	Schreibweise	Antwort	Transport	Ergebnis	Bytes private JSON-Aufzeichnung	Präfixtreffer	Projektpfad-Treffer
+cargo-check	0	api-describe.json	200	diagnostic	2883	0	3
+cargo-check	0	api-evaluate.json	200	500	2151	0	2
+cargo-check	0	api-get.json	200	500	2246	0	2
+cargo-check	0	api-log.json	200		9189	0	12
+cargo-check	0	api-run.json	200	500	2246	0	2
+cargo-check	0	direct-GET.json	500		1151	0	1
+cargo-check	0	init.json	stdio		1540	0	0
+cargo-check	0	mcp-describe.json	200	diagnostic	5909	0	6
+cargo-check	0	mcp-evaluate.json	200	500	4407	0	4
+cargo-check	0	mcp-get.json	200	500	4621	0	4
+cargo-check	0	mcp-log.json	200		19108	0	24
+cargo-check	0	mcp-run.json	200	500	4621	0	4
+cargo-check	0	stdio-describe.json	stdio	diagnostic	5178	0	6
+cargo-check	0	stdio-evaluate.json	stdio	500	3777	0	4
+cargo-check	0	stdio-get.json	stdio	500	3963	0	4
+cargo-check	0	stdio-log.json	stdio		8061	0	14
+cargo-check	0	stdio-run.json	stdio	500	3963	0	4
+cargo-check	1	api-describe.json	200	diagnostic	2854	0	3
+cargo-check	1	api-evaluate.json	200	500	2151	0	2
+cargo-check	1	api-get.json	200	500	2246	0	2
+cargo-check	1	api-log.json	200		8995	0	11
+cargo-check	1	api-run.json	200	500	2246	0	2
+cargo-check	1	direct-GET.json	500		1151	0	1
+cargo-check	1	init.json	stdio		1540	0	0
+cargo-check	1	mcp-describe.json	200	diagnostic	5843	0	6
+cargo-check	1	mcp-evaluate.json	200	500	4407	0	4
+cargo-check	1	mcp-get.json	200	500	4621	0	4
+cargo-check	1	mcp-log.json	200		18708	0	22
+cargo-check	1	mcp-run.json	200	500	4621	0	4
+cargo-check	1	stdio-describe.json	stdio	diagnostic	5178	0	6
+cargo-check	1	stdio-evaluate.json	stdio	500	3777	0	4
+cargo-check	1	stdio-get.json	stdio	500	3963	0	4
+cargo-check	1	stdio-log.json	stdio		8061	0	14
+cargo-check	1	stdio-run.json	stdio	500	3963	0	4
+check-error	0	api-get.json	200	500	1583	0	0
+check-error	0	api-describe.json	200	diagnostic	2513	0	0
+check-error	0	api-evaluate.json	200	500	1487	0	0
+check-error	0	api-log.json	200		4676	0	4
+check-error	0	api-run.json	200	500	1583	0	0
+check-error	0	direct-GET.json	500		895	0	0
+check-error	0	init.json	stdio		1540	0	0
+check-error	0	mcp-describe.json	200	diagnostic	5421	0	0
+check-error	0	mcp-evaluate.json	200	500	3181	0	0
+check-error	0	mcp-get.json	200	500	3397	0	0
+check-error	0	mcp-log.json	200		10207	0	8
+check-error	0	mcp-run.json	200	500	3397	0	0
+check-error	0	stdio-describe.json	stdio	diagnostic	4373	0	0
+check-error	0	stdio-evaluate.json	stdio	500	2422	0	0
+check-error	0	stdio-get.json	stdio	500	2608	0	0
+check-error	0	stdio-log.json	stdio		3807	0	6
+check-error	0	stdio-run.json	stdio	500	2610	0	0
+check-error	1	api-get.json	200	500	1583	0	0
+check-error	1	api-describe.json	200	diagnostic	2484	0	0
+check-error	1	api-evaluate.json	200	500	1487	0	0
+check-error	1	api-log.json	200		4482	0	3
+check-error	1	api-run.json	200	500	1583	0	0
+check-error	1	direct-GET.json	500		895	0	0
+check-error	1	init.json	stdio		1540	0	0
+check-error	1	mcp-describe.json	200	diagnostic	5355	0	0
+check-error	1	mcp-evaluate.json	200	500	3181	0	0
+check-error	1	mcp-get.json	200	500	3397	0	0
+check-error	1	mcp-log.json	200		9807	0	6
+check-error	1	mcp-run.json	200	500	3397	0	0
+check-error	1	stdio-describe.json	stdio	diagnostic	4373	0	0
+check-error	1	stdio-evaluate.json	stdio	500	2422	0	0
+check-error	1	stdio-get.json	stdio	500	2608	0	0
+check-error	1	stdio-log.json	stdio		3807	0	6
+check-error	1	stdio-run.json	stdio	500	2610	0	0
+crate	0	api-get.json	200	200	674	0	0
+crate	0	api-describe.json	200	ready	1313	0	0
+crate	0	api-evaluate.json	200	200	592	0	0
+crate	0	api-log.json	200		2433	0	3
+crate	0	api-run.json	200	200	674	0	0
+crate	0	direct-GET.json	200		418	0	0
+crate	0	init.json	stdio		1540	0	0
+crate	0	mcp-describe.json	200	ready	2781	0	0
+crate	0	mcp-evaluate.json	200	200	1234	0	0
+crate	0	mcp-get.json	200	200	1418	0	0
+crate	0	mcp-log.json	200		5241	0	6
+crate	0	mcp-run.json	200	200	1418	0	0
+crate	0	stdio-describe.json	stdio	ready	2091	0	0
+crate	0	stdio-evaluate.json	stdio	200	672	0	0
+crate	0	stdio-get.json	stdio	200	830	0	0
+crate	0	stdio-log.json	stdio		2119	0	6
+crate	0	stdio-run.json	stdio	200	832	0	0
+crate	1	api-get.json	200	200	674	0	0
+crate	1	api-describe.json	200	ready	1313	0	0
+crate	1	api-evaluate.json	200	200	592	0	0
+crate	1	api-log.json	200		2433	0	3
+crate	1	api-run.json	200	200	674	0	0
+crate	1	direct-GET.json	200		418	0	0
+crate	1	init.json	stdio		1540	0	0
+crate	1	mcp-describe.json	200	ready	2781	0	0
+crate	1	mcp-evaluate.json	200	200	1234	0	0
+crate	1	mcp-get.json	200	200	1418	0	0
+crate	1	mcp-log.json	200		5241	0	6
+crate	1	mcp-run.json	200	200	1418	0	0
+crate	1	stdio-describe.json	stdio	ready	2091	0	0
+crate	1	stdio-evaluate.json	stdio	200	672	0	0
+crate	1	stdio-get.json	stdio	200	830	0	0
+crate	1	stdio-log.json	stdio		2119	0	6
+crate	1	stdio-run.json	stdio	200	832	0	0
+crate-panic	0	api-get.json	200	500	1326	0	0
+crate-panic	0	api-describe.json	200	ready	1342	0	0
+crate-panic	0	api-evaluate.json	200	500	1233	0	0
+crate-panic	0	api-log.json	200		7005	0	4
+crate-panic	0	api-run.json	200	500	1326	0	0
+crate-panic	0	direct-GET.json	500		575	0	0
+crate-panic	0	init.json	stdio		1540	0	0
+crate-panic	0	mcp-describe.json	200	ready	2847	0	0
+crate-panic	0	mcp-evaluate.json	200	500	2637	0	0
+crate-panic	0	mcp-get.json	200	500	2847	0	0
+crate-panic	0	mcp-log.json	200		15398	0	8
+crate-panic	0	mcp-run.json	200	500	2847	0	0
+crate-panic	0	stdio-describe.json	stdio	ready	2091	0	0
+crate-panic	0	stdio-evaluate.json	stdio	500	1929	0	0
+crate-panic	0	stdio-get.json	stdio	500	2109	0	0
+crate-panic	0	stdio-log.json	stdio		5814	0	6
+crate-panic	0	stdio-run.json	stdio	500	2111	0	0
+crate-panic	1	api-get.json	200	500	1326	0	0
+crate-panic	1	api-describe.json	200	ready	1313	0	0
+crate-panic	1	api-evaluate.json	200	500	1233	0	0
+crate-panic	1	api-log.json	200		6811	0	3
+crate-panic	1	api-run.json	200	500	1326	0	0
+crate-panic	1	direct-GET.json	500		575	0	0
+crate-panic	1	init.json	stdio		1540	0	0
+crate-panic	1	mcp-describe.json	200	ready	2781	0	0
+crate-panic	1	mcp-evaluate.json	200	500	2637	0	0
+crate-panic	1	mcp-get.json	200	500	2847	0	0
+crate-panic	1	mcp-log.json	200		14998	0	6
+crate-panic	1	mcp-run.json	200	500	2847	0	0
+crate-panic	1	stdio-describe.json	stdio	ready	2091	0	0
+crate-panic	1	stdio-evaluate.json	stdio	500	1929	0	0
+crate-panic	1	stdio-get.json	stdio	500	2109	0	0
+crate-panic	1	stdio-log.json	stdio		5814	0	6
+crate-panic	1	stdio-run.json	stdio	500	2111	0	0
+library	0	api-get.json	200	200	674	0	0
+library	0	api-describe.json	200	ready	1749	0	0
+library	0	api-evaluate.json	200	200	592	0	0
+library	0	api-log.json	200		2440	0	3
+library	0	api-run.json	200	200	674	0	0
+library	0	direct-GET.json	200		418	0	0
+library	0	init.json	stdio		1540	0	0
+library	0	mcp-describe.json	200	ready	3755	0	0
+library	0	mcp-evaluate.json	200	200	1234	0	0
+library	0	mcp-get.json	200	200	1418	0	0
+library	0	mcp-log.json	200		5255	0	6
+library	0	mcp-run.json	200	200	1418	0	0
+library	0	stdio-describe.json	stdio	ready	2936	0	0
+library	0	stdio-evaluate.json	stdio	200	672	0	0
+library	0	stdio-get.json	stdio	200	830	0	0
+library	0	stdio-log.json	stdio		2133	0	6
+library	0	stdio-run.json	stdio	200	832	0	0
+library	1	api-get.json	200	200	674	0	0
+library	1	api-describe.json	200	ready	1749	0	0
+library	1	api-evaluate.json	200	200	592	0	0
+library	1	api-log.json	200		2440	0	3
+library	1	api-run.json	200	200	674	0	0
+library	1	direct-GET.json	200		418	0	0
+library	1	init.json	stdio		1540	0	0
+library	1	mcp-describe.json	200	ready	3755	0	0
+library	1	mcp-evaluate.json	200	200	1234	0	0
+library	1	mcp-get.json	200	200	1418	0	0
+library	1	mcp-log.json	200		5255	0	6
+library	1	mcp-run.json	200	200	1418	0	0
+library	1	stdio-describe.json	stdio	ready	2936	0	0
+library	1	stdio-evaluate.json	stdio	200	672	0	0
+library	1	stdio-get.json	stdio	200	830	0	0
+library	1	stdio-log.json	stdio		2133	0	6
+library	1	stdio-run.json	stdio	200	832	0	0
+library-warning	0	api-get.json	200	200	1066	0	0
+library-warning	0	api-describe.json	200	ready	2170	0	0
+library-warning	0	api-evaluate.json	200	200	984	0	0
+library-warning	0	api-log.json	200		2662	0	4
+library-warning	0	api-run.json	200	200	1066	0	0
+library-warning	0	direct-GET.json	200		418	0	0
+library-warning	0	init.json	stdio		1540	0	0
+library-warning	0	mcp-describe.json	200	ready	4689	0	0
+library-warning	0	mcp-evaluate.json	200	200	2103	0	0
+library-warning	0	mcp-get.json	200	200	2287	0	0
+library-warning	0	mcp-log.json	200		5711	0	8
+library-warning	0	mcp-run.json	200	200	2287	0	0
+library-warning	0	stdio-describe.json	stdio	ready	3702	0	0
+library-warning	0	stdio-evaluate.json	stdio	200	1438	0	0
+library-warning	0	stdio-get.json	stdio	200	1596	0	0
+library-warning	0	stdio-log.json	stdio		2181	0	6
+library-warning	0	stdio-run.json	stdio	200	1598	0	0
+library-warning	1	api-get.json	200	200	1066	0	0
+library-warning	1	api-describe.json	200	ready	2141	0	0
+library-warning	1	api-evaluate.json	200	200	984	0	0
+library-warning	1	api-log.json	200		2464	0	3
+library-warning	1	api-run.json	200	200	1066	0	0
+library-warning	1	direct-GET.json	200		418	0	0
+library-warning	1	init.json	stdio		1540	0	0
+library-warning	1	mcp-describe.json	200	ready	4623	0	0
+library-warning	1	mcp-evaluate.json	200	200	2103	0	0
+library-warning	1	mcp-get.json	200	200	2287	0	0
+library-warning	1	mcp-log.json	200		5303	0	6
+library-warning	1	mcp-run.json	200	200	2287	0	0
+library-warning	1	stdio-describe.json	stdio	ready	3702	0	0
+library-warning	1	stdio-evaluate.json	stdio	200	1438	0	0
+library-warning	1	stdio-get.json	stdio	200	1596	0	0
+library-warning	1	stdio-log.json	stdio		2181	0	6
+library-warning	1	stdio-run.json	stdio	200	1598	0	0
+manifest-patch	0	api-get.json	200	501	1562	0	0
+manifest-patch	0	api-describe.json	200	unsupported	1826	0	0
+manifest-patch	0	api-evaluate.json	200	501	1467	0	0
+manifest-patch	0	api-log.json	200		6160	0	3
+manifest-patch	0	api-run.json	200	501	1562	0	0
+manifest-patch	0	direct-GET.json	501		805	0	0
+manifest-patch	0	init.json	stdio		1540	0	0
+manifest-patch	0	mcp-describe.json	200	unsupported	3811	0	0
+manifest-patch	0	mcp-evaluate.json	200	501	3055	0	0
+manifest-patch	0	mcp-get.json	200	501	3269	0	0
+manifest-patch	0	mcp-log.json	200		13082	0	6
+manifest-patch	0	mcp-run.json	200	501	3269	0	0
+manifest-patch	0	stdio-describe.json	stdio	unsupported	3110	0	0
+manifest-patch	0	stdio-evaluate.json	stdio	501	2401	0	0
+manifest-patch	0	stdio-get.json	stdio	501	2587	0	0
+manifest-patch	0	stdio-log.json	stdio		5151	0	6
+manifest-patch	0	stdio-run.json	stdio	501	2587	0	0
+manifest-patch	1	api-get.json	200	501	1562	0	0
+manifest-patch	1	api-describe.json	200	unsupported	1826	0	0
+manifest-patch	1	api-evaluate.json	200	501	1467	0	0
+manifest-patch	1	api-log.json	200		6160	0	3
+manifest-patch	1	api-run.json	200	501	1562	0	0
+manifest-patch	1	direct-GET.json	501		805	0	0
+manifest-patch	1	init.json	stdio		1540	0	0
+manifest-patch	1	mcp-describe.json	200	unsupported	3811	0	0
+manifest-patch	1	mcp-evaluate.json	200	501	3055	0	0
+manifest-patch	1	mcp-get.json	200	501	3269	0	0
+manifest-patch	1	mcp-log.json	200		13082	0	6
+manifest-patch	1	mcp-run.json	200	501	3269	0	0
+manifest-patch	1	stdio-describe.json	stdio	unsupported	3110	0	0
+manifest-patch	1	stdio-evaluate.json	stdio	501	2401	0	0
+manifest-patch	1	stdio-get.json	stdio	501	2587	0	0
+manifest-patch	1	stdio-log.json	stdio		5151	0	6
+manifest-patch	1	stdio-run.json	stdio	501	2587	0	0
+page	0	api-get.json	200	200	674	0	0
+page	0	api-describe.json	200	ready	749	0	0
+page	0	api-evaluate.json	200	200	592	0	0
+page	0	api-log.json	200		2211	0	1
+page	0	api-run.json	200	200	674	0	0
+page	0	direct-GET.json	200		418	0	0
+page	0	init.json	stdio		1540	0	0
+page	0	mcp-describe.json	200	ready	1597	0	0
+page	0	mcp-evaluate.json	200	200	1234	0	0
+page	0	mcp-get.json	200	200	1418	0	0
+page	0	mcp-log.json	200		4785	0	2
+page	0	mcp-run.json	200	200	1418	0	0
+page	0	stdio-describe.json	stdio	ready	979	0	0
+page	0	stdio-evaluate.json	stdio	200	672	0	0
+page	0	stdio-get.json	stdio	200	830	0	0
+page	0	stdio-log.json	stdio		1441	0	2
+page	0	stdio-run.json	stdio	200	832	0	0
+page	1	api-get.json	200	200	674	0	0
+page	1	api-describe.json	200	ready	749	0	0
+page	1	api-evaluate.json	200	200	592	0	0
+page	1	api-log.json	200		2089	0	1
+page	1	api-run.json	200	200	674	0	0
+page	1	direct-GET.json	200		418	0	0
+page	1	init.json	stdio		1540	0	0
+page	1	mcp-describe.json	200	ready	1597	0	0
+page	1	mcp-evaluate.json	200	200	1234	0	0
+page	1	mcp-get.json	200	200	1418	0	0
+page	1	mcp-log.json	200		4529	0	2
+page	1	mcp-run.json	200	200	1418	0	0
+page	1	stdio-describe.json	stdio	ready	979	0	0
+page	1	stdio-evaluate.json	stdio	200	672	0	0
+page	1	stdio-get.json	stdio	200	830	0	0
+page	1	stdio-log.json	stdio		1441	0	2
+page	1	stdio-run.json	stdio	200	832	0	0
+page-error	0	api-get.json	200	500	1536	0	0
+page-error	0	api-describe.json	200	diagnostic	1437	0	0
+page-error	0	api-evaluate.json	200	500	1452	0	0
+page-error	0	api-log.json	200		4076	0	1
+page-error	0	api-run.json	200	500	1536	0	0
+page-error	0	direct-GET.json	500		864	0	0
+page-error	0	init.json	stdio		1540	0	0
+page-error	0	mcp-describe.json	200	diagnostic	3103	0	0
+page-error	0	mcp-evaluate.json	200	500	3111	0	0
+page-error	0	mcp-get.json	200	500	3303	0	0
+page-error	0	mcp-log.json	200		8971	0	2
+page-error	0	mcp-run.json	200	500	3303	0	0
+page-error	0	stdio-describe.json	stdio	diagnostic	2322	0	0
+page-error	0	stdio-evaluate.json	stdio	500	2352	0	0
+page-error	0	stdio-get.json	stdio	500	2514	0	0
+page-error	0	stdio-log.json	stdio		3061	0	2
+page-error	0	stdio-run.json	stdio	500	2516	0	0
+page-error	1	api-get.json	200	500	1536	0	0
+page-error	1	api-describe.json	200	diagnostic	1437	0	0
+page-error	1	api-evaluate.json	200	500	1452	0	0
+page-error	1	api-log.json	200		4075	0	1
+page-error	1	api-run.json	200	500	1536	0	0
+page-error	1	direct-GET.json	500		864	0	0
+page-error	1	init.json	stdio		1540	0	0
+page-error	1	mcp-describe.json	200	diagnostic	3103	0	0
+page-error	1	mcp-evaluate.json	200	500	3111	0	0
+page-error	1	mcp-get.json	200	500	3303	0	0
+page-error	1	mcp-log.json	200		8969	0	2
+page-error	1	mcp-run.json	200	500	3303	0	0
+page-error	1	stdio-describe.json	stdio	diagnostic	2322	0	0
+page-error	1	stdio-evaluate.json	stdio	500	2352	0	0
+page-error	1	stdio-get.json	stdio	500	2514	0	0
+page-error	1	stdio-log.json	stdio		3061	0	2
+page-error	1	stdio-run.json	stdio	500	2516	0	0
