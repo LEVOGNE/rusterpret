@@ -1,0 +1,25 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (target/debug/build/rusterpret/7063948b57cb5e3a/out/acceptance-7063948b57cb5e3a)
+
+running 1 test
+test a_folder_named_in_bytes_that_are_not_utf8_is_refused_and_no_other_folder_is_served ... FAILED
+
+successes:
+
+successes:
+
+failures:
+
+---- a_folder_named_in_bytes_that_are_not_utf8_is_refused_and_no_other_folder_is_served stdout ----
+
+thread 'a_folder_named_in_bytes_that_are_not_utf8_is_refused_and_no_other_folder_is_served' (7004063) panicked at tests/acceptance.rs:721:60:
+folder: Os { code: 92, kind: Uncategorized, message: "Illegal byte sequence" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_folder_named_in_bytes_that_are_not_utf8_is_refused_and_no_other_folder_is_served
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 442 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `--test acceptance`
