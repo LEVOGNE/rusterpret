@@ -360,13 +360,12 @@ struct Veiled {
 }
 
 impl Veiled {
-    const WRITTEN: [&'static str; 12] = [
+    const WRITTEN: [&'static str; 11] = [
         "behind_the_interface_a_right_guess_of_a_path_comes_back_as_a_wrong_one_does",
         "behind_the_interface_a_right_guess_in_a_local_library_comes_back_as_a_wrong_one_does",
         "while_the_interface_is_on_a_path_in_a_message_is_named_with_a_placeholder",
         "a_local_library_that_includes_a_file_of_a_crate_by_its_absolute_path_is_refused_behind_the_interface",
         "a_page_reads_nothing_outside_the_served_folder_while_the_interface_is_on",
-        "a_project_inside_the_workspace_of_a_folder_above_is_refused",
         "behind_the_interface_a_page_learns_nothing_from_a_guessed_path_of_the_toolchain",
         "behind_the_interface_a_local_library_shows_no_line_of_a_file_the_loader_did_not_give_it",
         "behind_the_interface_the_compiler_reads_no_file_itself_that_the_loader_did_not_give_it",
@@ -446,6 +445,13 @@ impl Veiled {
             .is_some_and(|name| Self::WRITTEN.contains(&name));
         if self.hidden.is_empty() || written {
             return;
+        }
+        if let Some(count) = std::env::var_os("RUSTERPRET_TEST_READ") {
+            let _ = fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(count)
+                .and_then(|mut file| file.write_all(b"."));
         }
         let mut plain = text.to_owned();
         for known in &self.known {
@@ -14446,9 +14452,10 @@ fn a_dependency_missing_from_the_cargo_home_is_not_downloaded_and_the_answer_nam
 
 #[test]
 fn a_project_inside_the_workspace_of_a_folder_above_is_refused() {
-    for (name, member) in [
-        ("crate-workspace-listed", false),
-        ("crate-workspace-named", true),
+    for (name, member, interface) in [
+        ("crate-workspace-listed", false, true),
+        ("crate-workspace-named", true, true),
+        ("crate-workspace-plain", false, false),
     ] {
         let project = Project::copied(name);
         Live::put(
@@ -14464,7 +14471,10 @@ fn a_project_inside_the_workspace_of_a_folder_above_is_refused() {
                 .replace("publish = false\n", "publish = false\nworkspace = \"..\"\n");
             project.manifest(&named);
         }
-        let live = project.serve(&["--api"], &Project::TOKEN);
+        let live = match interface {
+            true => project.serve(&["--api"], &Project::TOKEN),
+            false => project.serve(&[], &[]),
+        };
         let reply = live.get("/");
         assert_eq!(
             (reply.status, reply.header("x-rusterpret-error")),
@@ -14472,9 +14482,10 @@ fn a_project_inside_the_workspace_of_a_folder_above_is_refused() {
             "{name}\n{}",
             reply.body
         );
-        let said = match member {
-            true => "a manifest names a workspace or a member outside the served folder",
-            false => "belongs to the workspace of",
+        let said = match (member, interface) {
+            (true, _) => "a manifest names a workspace or a member outside the served folder",
+            (false, true) => "belongs to the workspace of a folder above the served folder,",
+            (false, false) => "belongs to the workspace of /",
         };
         assert!(reply.body.contains(said), "{name}\n{}", reply.body);
     }
@@ -15667,6 +15678,14 @@ fn a_cache_folder_below_a_workspace_is_named_and_the_answer_hides_its_paths() {
     );
     assert!(reply.body.contains("<copy>"), "{}", reply.body);
     assert!(!reply.body.contains(&shown), "{}", reply.body);
+    assert!(
+        reply
+            .body
+            .contains("below a Cargo.toml in a folder above the cache folder")
+            && !reply.body.contains(&above.display().to_string()),
+        "behind the interface the folder above the cache folder is not named: {}",
+        reply.body
+    );
     assert!(
         !reply.body.contains(&project.home.display().to_string()),
         "{}",
@@ -33140,6 +33159,146 @@ fn behind_the_interface_a_crate_that_asks_for_a_variable_it_never_gets_is_not_co
             "with {options:?}: {noted}"
         );
     }
+}
+
+#[test]
+fn behind_the_interface_every_argument_of_the_compiler_that_is_shown_names_its_paths_by_a_placeholder()
+ {
+    let shown = |name: &str, manifest: &str, flags: &str| {
+        let project = Mistaken::project(name);
+        Live::put(&project.site.join("Cargo.toml"), manifest.as_bytes());
+        Live::put(&project.site.join(".cargo/config.toml"), flags.as_bytes());
+        let live = project.serve(&["--api"], &Project::TOKEN);
+        let warm = live.get("/?x=0");
+        assert_eq!((warm.status, warm.body.as_str()), (200, "0"));
+        let described = Parsed::parse(&live.api("describe", r#"{"page":"/"}"#).body);
+        let dependencies = described.get("dependencies");
+        let mut lists = vec![(
+            String::from("page"),
+            dependencies
+                .get("page")
+                .items()
+                .iter()
+                .map(|argument| argument.text().to_owned())
+                .collect::<Vec<String>>(),
+        )];
+        for library in dependencies.get("libraries").items() {
+            lists.push((
+                library.get("name").text().to_owned(),
+                library
+                    .get("arguments")
+                    .items()
+                    .iter()
+                    .map(|argument| argument.text().to_owned())
+                    .collect(),
+            ));
+        }
+        let served = project.site.display().to_string();
+        for (unit, arguments) in &lists {
+            println!("{name} {unit}: {arguments:?}");
+            assert!(arguments.len() > 6, "{name} {unit}: {arguments:?}");
+            for argument in arguments {
+                let bytes = argument.as_bytes();
+                for at in 0..bytes.len() {
+                    let begins = bytes[at] == b'/'
+                        && (at == 0 || matches!(bytes[at - 1], b'=' | b':' | b',' | b' ' | b'"'));
+                    assert!(
+                        !begins || argument[at..].starts_with(&served),
+                        "{name} {unit}: {argument} names a path outside the served folder at {at}"
+                    );
+                }
+            }
+        }
+        lists
+    };
+    let spaced = "[build]\nrustflags = [\"--cfg\", 'spaced=\"a b\"', \"--check-cfg\", 'cfg(spaced, values(\"a b\"))', \"-W\", \"dead_code\", \"-C\", \"overflow-checks=on\"]\n";
+    let plain = shown("arguments-shown", Mistaken::MANIFEST, "");
+    let member = shown(
+        "arguments-shown-member",
+        &format!(
+            "{}\n[workspace]\nmembers = [\"mylib\"]\n",
+            Mistaken::MANIFEST
+        ),
+        spaced,
+    );
+    for lists in [&plain, &member] {
+        let units: Vec<&str> = lists.iter().map(|(unit, _)| unit.as_str()).collect();
+        assert_eq!(units, ["page", "mylib"]);
+        let page = &lists[0].1;
+        assert!(
+            page.iter()
+                .any(|argument| argument.starts_with("rusterpret_test_faulty=<cache>/"))
+                && page
+                    .iter()
+                    .any(|argument| argument.starts_with("dependency=<cache>/")),
+            "{page:?}"
+        );
+    }
+    assert!(
+        member[1]
+            .1
+            .iter()
+            .any(|argument| argument == "spaced=\"a b\""),
+        "{:?}",
+        member[1].1
+    );
+}
+
+#[test]
+fn behind_the_interface_a_message_of_cargo_that_cannot_be_kept_and_a_manifest_too_large_name_no_place()
+ {
+    let project = Mistaken::project("unkept-message");
+    let missing = Mistaken::MANIFEST.replace("=0.1.0", "=9.9.9");
+    Live::put(&project.site.join("Cargo.toml"), missing.as_bytes());
+    let live = project.serve(&["--api"], &Project::TOKEN);
+    let failed = live.get("/?x=0");
+    assert!(
+        failed.status == 500 && failed.body.contains("it is in <cache>/"),
+        "{}",
+        failed.body
+    );
+    let told = live.told();
+    let kept = told
+        .split("The message of cargo is in ")
+        .nth(1)
+        .and_then(|rest| rest.split(" on the machine of the server").next())
+        .unwrap_or_else(|| panic!("no place of the message of cargo: {told}"));
+    assert!(
+        fs::read_to_string(kept)
+            .expect("the message of cargo")
+            .contains("9.9.9"),
+        "the operator reads the message of cargo at {kept}"
+    );
+    fs::set_permissions(kept, fs::Permissions::from_mode(0o444)).expect("a file nobody writes");
+    Live::put(
+        &project.site.join("Cargo.toml"),
+        format!("{missing}\n").as_bytes(),
+    );
+    let unkept = live.get("/?x=0");
+    fs::set_permissions(kept, fs::Permissions::from_mode(0o644)).expect("a file to write again");
+    assert!(
+        unkept.status == 500
+            && unkept.body.contains("it is nowhere, because <cache>/")
+            && unkept
+                .body
+                .contains("could not be written: Permission denied"),
+        "{}",
+        unkept.body
+    );
+    let log = live.api("log", "{}").body;
+    assert!(
+        log.contains("The message of cargo is nowhere, because <cache>/"),
+        "{log}"
+    );
+    let large = Mistaken::project("large-manifest");
+    let mut manifest = Local::origin("mylib/Cargo.toml").into_bytes();
+    manifest.extend(std::iter::repeat_n(b'#', (16 << 20) + 1));
+    Live::put(&large.site.join("mylib/Cargo.toml"), &manifest);
+    let live = large.serve(&["--api"], &Project::TOKEN);
+    let refused = live.get("/?x=0");
+    assert_eq!(refused.status, 501, "{}", refused.body);
+    let described = live.api("describe", r#"{"page":"/"}"#);
+    assert_eq!(described.status, 200, "{}", described.body);
 }
 
 #[test]

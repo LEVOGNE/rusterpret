@@ -14351,7 +14351,11 @@ impl Graph {
         })
     }
 
-    fn beside(workspace: &str) -> String {
+    fn beside(workspace: &str, bare: bool) -> String {
+        let workspace = match bare {
+            true => "a folder above the served folder",
+            false => workspace,
+        };
         format!(
             "Cargo.toml belongs to the workspace of {workspace}, whose manifest decides the profiles, and a project inside the workspace of a folder above is not supported yet"
         )
@@ -14375,7 +14379,7 @@ impl Graph {
     fn read(metadata: &Json, root: &Path, served: &Path, bare: bool) -> Result<Graph, Vec<String>> {
         let workspace = Self::text(metadata.get("workspace_root"));
         if Path::new(&workspace) != root {
-            return Err(vec![Self::beside(&workspace)]);
+            return Err(vec![Self::beside(&workspace, bare)]);
         }
         let manifest = root.join(Crates::MANIFEST);
         let packages = Self::items(Some(metadata), "packages");
@@ -15365,7 +15369,6 @@ impl Crates {
         within(&place.join(Self::COPIES), "<copy>", 1)
             .or_else(|| within(&written, "<cache>", 0))
             .or_else(|| within(kept, "<cache>", 0))
-            .or_else(|| within(&self.home, "<cargo-home>", 0))
             .unwrap_or_else(|| path.display().to_string())
     }
 
@@ -16481,7 +16484,7 @@ impl Crates {
             true => Ok(()),
             false => Err((
                 Trouble::Unsupported,
-                Self::refusal(&[Graph::beside(&workspace)]),
+                Self::refusal(&[Graph::beside(&workspace, self.bare)]),
             )),
         }
     }
