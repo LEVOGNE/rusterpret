@@ -67,6 +67,10 @@ class Causes:
             "library link outside": lambda p: (os.rename(p.site / "mylib", p.work / "mylib-out"), os.symlink(p.work / "mylib-out", p.site / "mylib")),
             "cache below a workspace": lambda p: (p.work / "ws").mkdir(),
             "cargo limit": lambda p: None,
+            "cold start cache not writable": lambda p: None,
+            "cold start cargo hangs": lambda p: None,
+            "cargo home inside the served folder": lambda p: write(p, "index.rs", "pub fn run(x: i32) -> i32 {\n    rusterpret_test_faulty::each(x, 2) + rusterpret_test_faulty::third(&[x])\n}\n"),
+            "cargo home inside, panic": lambda p: write(p, "index.rs", "pub fn run(x: i32) -> i32 {\n    rusterpret_test_faulty::third(&[x])\n}\n"),
         }
         return cases
 
@@ -98,6 +102,24 @@ class Causes:
             os.mkfifo(project.home / "vendor/rusterpret-test-faulty-0.1.0/src/pipe")
             source = project.home / "vendor/rusterpret-test-faulty-0.1.0/src/lib.rs"
             source.write_text(source.read_text() + '\npub const PIPED: &str = include_str!("pipe");\n')
+        if name == "cold start cache not writable":
+            closed = project.work / "closed"
+            closed.mkdir()
+            os.chmod(closed, 0o555)
+            environment["RUSTERPRET_CACHE"] = str(closed / "cache")
+        if name == "cold start cargo hangs":
+            fake = project.work / "fake"
+            fake.mkdir()
+            (fake / "cargo").write_text("#!/bin/sh\nsleep 40\n")
+            os.chmod(fake / "cargo", 0o755)
+            environment["PATH"] = f"{fake}:{environment['PATH']}"
+            environment["RUSTERPRET_CACHE"] = str(project.work / "fresh-cache")
+            options += ["--cargo-limit", "2"]
+        if name.startswith("cargo home inside"):
+            inner = project.site / "kept-home"
+            os.rename(project.home, inner)
+            (inner / "config.toml").write_text(f'[source.crates-io]\nreplace-with = "vendored"\n\n[source.vendored]\ndirectory = "{inner / "vendor"}"\n')
+            environment["CARGO_HOME"] = str(inner)
         log = project.work / "server.txt"
         with open(log, "w") as output:
             server = subprocess.Popen([binary, "serve", ".", "--port", str(self.port), *options], cwd=project.site, stdout=output, stderr=subprocess.STDOUT, env=environment, start_new_session=True)
@@ -105,7 +127,9 @@ class Causes:
         try:
             deadline = time.time() + 400
             while "\nhttp://" not in log.read_text():
-                if server.poll() is not None or time.time() > deadline:
+                if server.poll() is not None or time.time() > deadline or (name.startswith("cold") and time.time() > deadline - 370):
+                    if api and server.poll() is None:
+                        break
                     return {"start": (0, log.read_text())}, log.read_text(), project
                 time.sleep(0.05)
             found["get"] = self.call("/?x=1")

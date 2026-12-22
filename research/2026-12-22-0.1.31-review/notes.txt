@@ -51,3 +51,27 @@ Open (not run)
   copy folder (<copy>): my project has no private copy with members; glob limits, the 16 MiB limit, features, the
   message file that cannot be written, locks and the cold start. Crates::argued with a path not at the start of a
   value, two paths, spaces, non-UTF-8: read only. The time of a right against a wrong guess. macOS is the debugger's.
+
+Delta 875168aa (the folder above without its path behind --api; Crates::placed without <cargo-home>; a guard over
+every answer behind --api)
+  Whole suite: 419 passed, 1 failed (documents_and_installer_stay_in_step), 7 ignored. With RUSTERPRET_TEST_READ the
+  guard counted 4,956 answers read, the number the developer names.
+  The guard (Veiled::read): it is called in Live::send (the body of every HTTP answer of a server started with --api),
+  in Pipe (every line of MCP over standard input) and twice in its own test: four places. It reads bodies only: no
+  header of an answer, and not the output of the server (the journal there holds the real paths for the operator by
+  design). MCP over HTTP and error answers are bodies of Live::send and are read. The served folder is taken out
+  before the search (<served>), so about.serving and the head "cargo ... for <served>/Cargo.toml" pass.
+  The exceptions: the eleven names are tests that write a guessed or absolute path themselves (read by name).
+  Mutation: the list extended by a twelfth test that writes no path: the_tests_that_write_a_path_outside_... stays
+  green. It checks that every name is a test, not that the list is these eleven; any test can be exempted unseen.
+  Cold start (causes31.py, delta/causes.txt), the same answers as 0.1.30:
+    cargo of the library hangs (a cargo in PATH that sleeps, --cargo-limit 2, a fresh cache), --api: 503 "cannot
+    prepare the standard library: a call of cargo ran longer than the limit of 2 s", no path.
+    the cache folder cannot be made: the server does not start; its own output names the real folder (the operator's
+    terminal, no answer).
+  A cargo home inside the served folder: refused with 501 "taken from a folder of the project", no path; so (b) could
+  not be reached that way. A workspace above: answered through cargo metadata in my project (500, <cache>, as 0.1.30);
+  the new text "a folder above the served folder" was not reached by my case, only by the developer's test.
+  rustflags with --cfg guess="<the real cargo home>": shown as written in describe, nothing else changed.
+  Verdict for 875168aa: release once documents_and_installer_stay_in_step is green; the guard does not pin its list
+  of exceptions and does not read headers (notes, not blocking).

@@ -1,0 +1,17 @@
+rustflags cfg with a path: api 200->200; placeholders ['<cache>', '<cargo-home>'] -> ['<cache>']; real paths as in 0.1.30: 2; new: HIT ['T/r11/causes/rustflags-cfg-with-a-path-T-api/home']; without --api same as 0.1.30: answers True, output True
+    '4'
+    in describe: ...'_64-unknown-linux-gnu-placed/crates/ffdb0c4f54cf4312/debug/build/mylib/777fb3c0ab177e85/out","--cfg","guess=\\"T/r11/causes/rustflags-cfg-'
+    in about: ...'.1.31","toolchain":"nightly-2026-11-14-x86_64-unknown-linux-gnu","host":"x86_64-unknown-linux-gnu","serving":"T/r11/causes/rustflags-cfg-'
+    in mcp: ...'known-linux-gnu-placed/crates/ffdb0c4f54cf4312/debug/build/mylib/777fb3c0ab177e85/out\\",\\"--cfg\\",\\"guess=\\\\\\"T/r11/causes/rustflags-cfg-'
+workspace above: api 500->500; placeholders ['<cache>'] -> ['<cache>']; real paths as in 0.1.30: 2; new: none; without --api same as 0.1.30: answers True, output True
+    'rusterpret: cargo metadata ended with exit status: 101 for REAL/site/Cargo.toml, so the dependencies are not prepared. Kind: a source is missing from the cargo home, and cargo runs offline. Rusterpret runs cargo offline and download'
+cold start cache not writable: api 0->0; placeholders [] -> []; real paths as in 0.1.30: 1; new: none; without --api same as 0.1.30: answers True, output True
+    'rusterpret: the cache folder REAL/closed/cache cannot be made: Permission denied (os error 13)\n'
+cold start cargo hangs: api 503->503; placeholders [] -> []; real paths as in 0.1.30: 1; new: none; without --api same as 0.1.30: answers True, output True
+    'rusterpret: cannot prepare the standard library: a call of cargo ran longer than the limit of 2 s and was ended. The limit is set with --cargo-limit <seconds>\n'
+cargo home inside the served folder: api 501->501; placeholders [] -> []; real paths as in 0.1.30: 1; new: none; without --api same as 0.1.30: answers True, output True
+    'rusterpret: the project asks for what this version does not prepare:\n\n  rusterpret-test-faulty 0.1.0 is taken from a folder of the project instead of crates.io, and only dependencies from crates.io are prepared\n\nRusterpret prepares dependencies from crates.io with cargo check, which runs no code of theirs, and refuses before tha'
+cargo home inside, panic: api 501->501; placeholders [] -> []; real paths as in 0.1.30: 1; new: none; without --api same as 0.1.30: answers True, output True
+    'rusterpret: the project asks for what this version does not prepare:\n\n  rusterpret-test-faulty 0.1.0 is taken from a folder of the project instead of crates.io, and only dependencies from crates.io are prepared\n\nRusterpret prepares dependencies from crates.io with cargo check, which runs no code of theirs, and refuses before tha'
+
+cases with a real path behind --api: 1
