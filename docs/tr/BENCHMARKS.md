@@ -99,6 +99,34 @@ milisaniye.
   gibi, yaklaşık bir saniye sürdü (0.1.30 ile 1,163 ila 1,204 ms).
 - Yeniden yazılan kütüphane 0.1.30 ile 14.64 ila 14.90 s, 0.1.29 ile 14.47 ila 14.79 s sürdü.
 
+### 0.1.30'un son kodu üzerindeki istekler
+
+Yukarıdaki ölçüm `9a0ad0c` üzerinde, F8'in düzeltilmesinden önce çalıştı; bu düzeltme yorumlayıcının
+yalnızca bir panic'ten sonra çalışan iki yerini değiştirdi ve ölçümün mutlak sayıları yukarıdaki
+tablonunkiler olarak kalır. `benchmarks` aşaması son kod üzerinde (`2415a1f`, `dba962d`'nin
+programı) iki kez daha, kurulduğu haliyle 0.1.29 ile sırayla, her biri üç çalıştırma olarak çalıştı
+(`research/2026-12-22-0.1.30/measurement-final/`, `measurement-quiet/`):
+
+- **Diskte yük altında,** 08:26'dan 08:48'e kadar, sistemin günlük denetimi (`aide`) diski okurken:
+  disk üzerindeki baskı en az bir süreç için yüzde 30 ila 92 idi (medyan 65), 0.9'un altında bir yük
+  için altı beklemenin hiçbiri ona ulaşmadı (1.00 ila 1.67) ve başka süreçler 0.08 ila 0.10 işlemci
+  kullandı. Bu çalıştırmanın süreleri bu tablo için sayı değildir. On bir örnek program 0.1.29 ile
+  olduğu gibi aynı sayıda adım atar; on dört satırdan on üçü 0.1.30 ile örtüşür ya da daha düşüktür
+  ve 59 satırlık bir düzenlemeden sonraki istek daha yüksekti, medyanda 7.826 ila 7.927 ms'nin
+  yanında 7.988 ila 8.028 ms.
+- **Sakin bir makinede,** 10:22'den 10:37'ye kadar, altı beklemenin tümü eşiğine ulaştı: aynı satır
+  0.003 ms farklıydı, 7.866 ila 7.930 ms'nin yanında 7.933 ila 8.051 ms; diğer her satır 0.1.30 ile
+  örtüşür ya da daha düşüktür (fib(27) 32.068 ila 32.426 ms'nin yanında 31.375 ila 31.422 ms). İlk
+  sakin çalıştırmada, `9a0ad0c` üzerinde, bu satır tersineydi, 7.944 ila 8.043 ms'nin yanında 7.881
+  ila 8.014 ms.
+- **Yalnızca o satırda sırayla üç program,** 10:38'den 10:40'a kadar: kurulduğu haliyle 0.1.29,
+  `9a0ad0c` derlemesi ve `dba962d` derlemesi, her biri 300 düzenlemelik beş tur, sıra her turda
+  değiştirildi, bir sayfa tek dosya olarak sunuldu, çoğu çalıştırmanın kendisi olan 1.94 ila
+  2.10'luk bir yükte (`research/2026-12-22-0.1.30/three-arms/`). Turların medyanları 6.823 ila 6.945
+  ms, 6.856 ila 6.894 ms ve 6.845 ila 6.968 ms'dedir ve örtüşür. 59 satırlık bir düzenlemeden
+  sonraki istek 0.1.29 ile olduğu kadar hızlıdır; önceki çalıştırmaların gösterdiği, çalıştırmalar
+  arasındaki yayılımdır, yaklaşık 0.1 ms.
+
 ### 0.1.30'da dayanıklılık, arayüz, playground ve bir crate'li bir proje
 
 - **`endurance`, üç çalıştırma:** 196 satırlık bir hazırlık medyanda bir istemciyle 35.3 ila 35.7

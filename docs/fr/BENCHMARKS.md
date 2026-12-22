@@ -103,6 +103,36 @@ hauts des trois exécutions, en millisecondes.
 - La bibliothèque écrite de nouveau a pris 14.64 à 14.90 s avec la 0.1.30 et 14.47 à 14.79 s avec
   la 0.1.29.
 
+### Les requêtes sur le code final de la 0.1.30
+
+La mesure ci-dessus a tourné sur `9a0ad0c`, avant la correction de F8, qui a changé deux endroits de
+l'interpréteur qui ne s'exécutent qu'après un panic ; ses nombres absolus restent ceux du tableau
+ci-dessus. La phase `benchmarks` a tourné deux fois de plus sur le code final (`2415a1f`, le
+programme de `dba962d`), à tour de rôle avec la 0.1.29 telle qu'installée, trois exécutions chacune
+(`research/2026-12-22-0.1.30/measurement-final/`, `measurement-quiet/`) :
+
+- **Sous charge sur le disque,** de 08:26 à 08:48, pendant que la vérification quotidienne du
+  système (`aide`) lisait le disque : la pression sur celui-ci était de 30 à 92 pour cent pour au
+  moins un processus (médiane 65), aucune des six attentes d'une charge inférieure à 0.9 ne l'a
+  atteinte (1.00 à 1.67), et d'autres processus ont utilisé 0.08 à 0.10 processeur. Ses temps ne
+  sont pas des nombres pour ce tableau. Les onze programmes d'exemple prennent le même nombre de pas
+  qu'avec la 0.1.29 ; treize lignes sur quatorze se chevauchent ou se trouvent plus bas avec la
+  0.1.30, et la requête après une modification de 59 lignes se trouvait plus haut, 7.988 à 8.028 ms
+  en médiane à côté de 7.826 à 7.927 ms.
+- **Sur une machine au repos,** de 10:22 à 10:37, les six attentes ont toutes atteint leur seuil :
+  la même ligne était à 0.003 ms d'écart, 7.933 à 8.051 ms à côté de 7.866 à 7.930 ms ; toutes les
+  autres lignes se chevauchent ou se trouvent plus bas avec la 0.1.30 (fib(27) 31.375 à 31.422 ms à
+  côté de 32.068 à 32.426 ms). Dans la première exécution au repos, sur `9a0ad0c`, cette ligne était
+  dans l'autre sens, 7.881 à 8.014 ms à côté de 7.944 à 8.043 ms.
+- **Trois programmes à tour de rôle sur cette seule ligne,** de 10:38 à 10:40 : la 0.1.29 telle
+  qu'installée, la compilation de `9a0ad0c` et celle de `dba962d`, cinq tours de 300 modifications
+  chacun, l'ordre changé à chaque tour, une page servie comme un seul fichier, à une charge de 1.94
+  à 2.10 qui est surtout l'exécution elle-même (`research/2026-12-22-0.1.30/three-arms/`). Les
+  médianes des tours se situent à 6.823 à 6.945 ms, 6.856 à 6.894 ms et 6.845 à 6.968 ms, et se
+  chevauchent. La requête après une modification de 59 lignes est aussi rapide qu'avec la 0.1.29 ;
+  ce que montraient les exécutions précédentes est la dispersion entre les exécutions, environ 0.1
+  ms.
+
 ### Endurance, l'interface, le playground et un projet avec un crate dans la 0.1.30
 
 - **`endurance`, trois exécutions :** une préparation de 196 lignes prend 35.3 à 35.7 ms en médiane

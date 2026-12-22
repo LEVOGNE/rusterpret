@@ -58,6 +58,7 @@ Linux makinesinde, `measure.py` betiğinin `install` dışındaki her aşaması 
 - **Hiçbir istek 0.1.29'dakinden yavaş değildir:** 7 satırlık bir düzenlemeden sonraki istek medyanda 6.187 ila 6.284 ms'nin yanında 6.151 ila 6.162 ms, 196 satırlık 35.294 ila 35.997 ms'nin yanında 35.295 ila 36.017 ms, değişmemiş bir istek 0.145 ila 0.171 ms'nin yanında 0.147 ila 0.171 ms. On bir örnek programdan onu aynı sayıda adım atar ve `system.rs` sayısı ikisinde de çalıştırmadan çalıştırmaya değişir.
 - **Bellek:** dört sayfada dört istemcinin 100,000 hazırlığından sonra analiz süreçleri 361.6 MiB anonim bellek tutar (0.1.29 kendi ölçümünde: 379.1 MiB); 20,000'den sonra 339.5 MiB tutarlar, 0.1.29 ise aynı çalıştırmada 308.3 MiB tutar ve kendi ölçümünde 335.9 MiB tutuyordu. 0.1.27'den beri fazladan tuttukları değişmedi.
 - **Ölçülen derleme** `9a0ad0c` commit'ininkidir, 0.1.29'un 2,682,048 baytının yanında 2,687,080 bayt; yayımlanan program ondan, ölçülen hiçbir isteğin geçmediği, çağıranın izlendiği yerde fırlatılan bir yükün yeriyle ve çıktı şemasının açıklamasındaki bir cümleyle ayrılır.
+- **Son kod üzerinde** `benchmarks` aşaması 0.1.29 ile sırayla iki kez daha çalıştı, bir kez diskte yük altında ve bir kez sakin bir makinede, ve 59 satırlık bir düzenlemeden sonraki istek ikisinde de 0.003 ila 0.2 ms daha yüksekti; yalnızca o satırda sırayla üç program, 0.1.29, `9a0ad0c` derlemesi ve `dba962d` derlemesi, örtüşen medyanlar verdi (6.823 ila 6.968 ms). Bu, çalıştırmalar arasındaki yayılımdır, bir bedel değil (`BENCHMARKS.md`).
 
 ### 0.1.30'un doğrulanması
 

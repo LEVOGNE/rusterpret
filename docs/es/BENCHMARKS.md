@@ -97,6 +97,34 @@ tres ejecuciones, milisegundos.
 - La biblioteca escrita de nuevo tardó 14.64 a 14.90 s con la 0.1.30 y 14.47 a 14.79 s con la
   0.1.29.
 
+### Las peticiones sobre el código final de la 0.1.30
+
+La medición de arriba se hizo sobre `9a0ad0c`, antes de la corrección de F8, que cambió dos lugares
+del intérprete que solo se ejecutan tras un panic; sus números absolutos siguen siendo los de la
+tabla de arriba. La fase `benchmarks` se ejecutó dos veces más sobre el código final (`2415a1f`, el
+programa de `dba962d`), por turnos con la 0.1.29 tal como se instala, tres ejecuciones cada una
+(`research/2026-12-22-0.1.30/measurement-final/`, `measurement-quiet/`):
+
+- **Bajo carga en el disco,** de 08:26 a 08:48, mientras la comprobación diaria del sistema (`aide`)
+  leía el disco: la presión sobre él fue del 30 al 92 por ciento para al menos un proceso (mediana
+  65), ninguna de las seis esperas a una carga por debajo de 0.9 la alcanzó (1.00 a 1.67), y otros
+  procesos usaron 0.08 a 0.10 procesadores. Sus tiempos no son números para esta tabla. Los once
+  programas de ejemplo dan el mismo número de pasos que con la 0.1.29; trece de catorce filas se
+  solapan o quedan más bajas con la 0.1.30, y la petición después de una edición de 59 líneas quedó
+  más alta, 7.988 a 8.028 ms en la mediana junto a 7.826 a 7.927 ms.
+- **En una máquina en reposo,** de 10:22 a 10:37, las seis esperas alcanzaron su umbral: la misma
+  fila quedó a 0.003 ms de distancia, 7.933 a 8.051 ms junto a 7.866 a 7.930 ms; todas las demás
+  filas se solapan o quedan más bajas con la 0.1.30 (fib(27) 31.375 a 31.422 ms junto a 32.068 a
+  32.426 ms). En la primera ejecución en reposo, sobre `9a0ad0c`, esa fila quedó al revés, 7.881 a
+  8.014 ms junto a 7.944 a 8.043 ms.
+- **Tres programas por turnos solo en esa fila,** de 10:38 a 10:40: la 0.1.29 tal como se instala,
+  la compilación de `9a0ad0c` y la de `dba962d`, cinco rondas de 300 ediciones cada una, con el
+  orden cambiado en cada ronda, una página servida como un solo archivo, con una carga de 1.94 a
+  2.10 que es sobre todo la propia ejecución (`research/2026-12-22-0.1.30/three-arms/`). Las
+  medianas de las rondas están en 6.823 a 6.945 ms, 6.856 a 6.894 ms y 6.845 a 6.968 ms, y se
+  solapan. La petición después de una edición de 59 líneas es tan rápida como con la 0.1.29; lo que
+  mostraron las ejecuciones anteriores es la dispersión entre ejecuciones, unos 0.1 ms.
+
 ### Resistencia, la interfaz, el playground y un proyecto con un crate en la 0.1.30
 
 - **`endurance`, tres ejecuciones:** una preparación de 196 líneas tarda 35.3 a 35.7 ms en la

@@ -101,6 +101,34 @@ Millisekunden.
 - Die neu geschriebene Bibliothek dauerte mit 0.1.30 14.64 bis 14.90 s und mit 0.1.29 14.47 bis
   14.79 s.
 
+### Die Anfragen auf dem endgültigen Code von 0.1.30
+
+Die Messung oben lief auf `9a0ad0c`, vor der Korrektur von F8, die zwei Stellen des Interpreters
+geändert hat, die nur nach einem Panic laufen; ihre absoluten Zahlen bleiben die der Tabelle oben.
+Die Phase `benchmarks` lief noch zweimal auf dem endgültigen Code (`2415a1f`, das Programm von
+`dba962d`), im Wechsel mit 0.1.29, wie installiert, je drei Läufe
+(`research/2026-12-22-0.1.30/measurement-final/`, `measurement-quiet/`):
+
+- **Unter Last auf der Platte,** 08:26 bis 08:48, während die tägliche Prüfung des Systems (`aide`)
+  die Platte las: Der Druck auf sie lag bei 30 bis 92 Prozent für mindestens einen Prozess (Median
+  65), keine der sechs Wartezeiten auf eine Last unter 0.9 erreichte sie (1.00 bis 1.67), und andere
+  Prozesse nutzten 0.08 bis 0.10 Prozessoren. Ihre Zeiten sind keine Zahlen für diese Tabelle. Die
+  elf Beispielprogramme brauchen dieselbe Zahl von Schritten wie mit 0.1.29; dreizehn von vierzehn
+  Zeilen überlappen oder liegen mit 0.1.30 tiefer, und die Anfrage nach einer Änderung von 59 Zeilen
+  lag höher, 7.988 bis 8.028 ms im Median neben 7.826 bis 7.927 ms.
+- **Auf einer ruhigen Maschine,** 10:22 bis 10:37, erreichten alle sechs Wartezeiten ihre Schwelle:
+  Dieselbe Zeile lag 0.003 ms auseinander, 7.933 bis 8.051 ms neben 7.866 bis 7.930 ms; jede andere
+  Zeile überlappt oder liegt mit 0.1.30 tiefer (fib(27) 31.375 bis 31.422 ms neben 32.068 bis 32.426
+  ms). Im ersten ruhigen Lauf, auf `9a0ad0c`, lag diese Zeile umgekehrt, 7.881 bis 8.014 ms neben
+  7.944 bis 8.043 ms.
+- **Drei Programme im Wechsel nur auf dieser Zeile,** 10:38 bis 10:40: 0.1.29, wie installiert, der
+  Build von `9a0ad0c` und der von `dba962d`, fünf Runden von je 300 Änderungen, die Reihenfolge in
+  jeder Runde gewechselt, eine Seite als eine einzige Datei ausgeliefert, bei einer Last von 1.94
+  bis 2.10, die größtenteils der Lauf selbst ist (`research/2026-12-22-0.1.30/three-arms/`). Die
+  Mediane der Runden liegen bei 6.823 bis 6.945 ms, 6.856 bis 6.894 ms und 6.845 bis 6.968 ms und
+  überlappen. Die Anfrage nach einer Änderung von 59 Zeilen ist so schnell wie mit 0.1.29; was die
+  Läufe davor zeigten, ist die Streuung zwischen den Läufen, etwa 0.1 ms.
+
 ### Dauerlast, die Schnittstelle, der Playground und ein Projekt mit einem Crate in 0.1.30
 
 - **`endurance`, drei Läufe:** Eine Vorbereitung von 196 Zeilen dauert im Median 35.3 bis 35.7 ms
