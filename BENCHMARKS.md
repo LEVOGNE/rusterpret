@@ -55,7 +55,7 @@ Every phase of `measure.py` ran, against 0.1.29 as installed from crates.io, fro
 | Disk of the measured folders | WDC WD30EFRX, a hard disk of 3 TB that turns, with ext4 (`noatime`) |
 | System | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, running since the restart of 2026-12-10 at 05:31 |
 | Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
-| Build | `release` profile with cargo defaults, binary of 2,687,080 bytes, the build of the commit `9a0ad0c`; the published program differs from it in one sentence of the description of the output schema, SIZE |
+| Build | `release` profile with cargo defaults, binary of 2,687,080 bytes, the build of the commit `9a0ad0c`; the published program differs from it in one sentence of the description of the output schema, @SIZE@ |
 | Compared with | `rusterpret` 0.1.29 as installed from crates.io, 2,682,048 bytes |
 | Limits | 100,000,000 steps, 1,000 nested calls, a stack of 4 MiB and a heap of 64 MiB per request |
 | Load | all 35 waits for a load below 0.9 reached it, the longest after 145 s; other processes used 0.02 to 0.08 processors during a kept run (one run that saw 0.65 was repeated) |
@@ -86,8 +86,10 @@ milliseconds.
 | form that stores a case (`sync_all`) | 300 | 67.075 to 67.392 | 78.366 to 104.258 | 67.038 to 67.184 | 78.059 to 78.598 |
 | form for a case that is stored already | 300 | 0.409 to 0.450 | 0.645 to 0.749 | 0.410 to 0.441 | 0.584 to 0.784 |
 
-- **Every request is as fast as with 0.1.29;** the ranges of the three runs overlap in every row.
-  The eleven example programs take the same number of steps in both.
+- **No request is slower than with 0.1.29:** the ranges of the three runs overlap in every row but
+  two, the request after an edit of 7 lines and of a module, where 0.1.30 lies 0.03 and 0.2 ms
+  lower. The eleven example programs take the same number of steps in both, but for `system.rs`,
+  whose number moves from run to run with both.
 - In every run of both programs one first request of a fresh process took about one second
   (1,163 to 1,204 ms with 0.1.30), as in the versions before.
 - The library written again took 14.64 to 14.90 s with 0.1.30 and 14.47 to 14.79 s with 0.1.29.

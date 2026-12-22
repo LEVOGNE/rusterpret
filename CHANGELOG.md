@@ -10,7 +10,7 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
-## 0.1.30 (DATE)
+## 0.1.30 (@DATE@)
 
 0.1.30 begins the end of the hardening of 0.1.x. An inventory of everything 0.1.x still leaves open stands in `CONTRIBUTING.md`, 82 points by kind, and this version closes the two silent wrong results in it that could be closed: a payload thrown with `panic_any` inside a crate now has its place, and an item in `.ctors` or `.dtors` is refused instead of silently not run. A page that answered with 0.1.29 answers the same, but for these two cases.
 
@@ -51,13 +51,13 @@ A function placed in the section `.ctors` or `.dtors` runs before or after `main
 
 On the Linux machine, every phase of `measure.py` but `install` against 0.1.29 as installed from crates.io, on 2026-12-22 from 02:44 to 04:26 (`BENCHMARKS.md`, `research/2026-12-22-0.1.30/measurement/`); all 35 waits for a quiet machine reached their threshold, and one run that saw 0.65 processors used by others was repeated.
 
-- **Every request is as fast as with 0.1.29:** the request after an edit of 7 lines 6.151 to 6.162 ms in median beside 6.187 to 6.284 ms, of 196 lines 35.295 to 36.017 ms beside 35.294 to 35.997 ms, an unchanged request 0.147 to 0.171 ms beside 0.145 to 0.171 ms. The example programs take the same number of steps.
+- **No request is slower than with 0.1.29:** the request after an edit of 7 lines 6.151 to 6.162 ms in median beside 6.187 to 6.284 ms, of 196 lines 35.295 to 36.017 ms beside 35.294 to 35.997 ms, an unchanged request 0.147 to 0.171 ms beside 0.145 to 0.171 ms. Ten of the eleven example programs take the same number of steps, and the number of `system.rs` moves from run to run with both.
 - **Memory:** after 100,000 preparations of four clients on four pages the analysis processes hold 361.6 MiB of anonymous memory (0.1.29 in its own measurement: 379.1 MiB); after 20,000 they hold 339.5 MiB where 0.1.29 holds 308.3 MiB in the same run and held 335.9 MiB in its own. What they hold more since 0.1.27 is unchanged.
 - **The measured build** is the one of the commit `9a0ad0c`, 2,687,080 bytes beside 2,682,048 bytes of 0.1.29; the published program differs from it in one sentence of the description of the output schema.
 
 ### Verification of 0.1.30
 
-VERIFICATION
+@VERIFICATION@
 
 ### Mistakes and what they taught in 0.1.30
 
