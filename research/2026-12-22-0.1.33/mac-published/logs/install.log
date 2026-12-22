@@ -1,0 +1,15 @@
+    Updating crates.io index
+ Downloading crates ...
+  Downloaded rusterpret v0.1.33
+  Installing rusterpret v0.1.33
+warning: default toolchain implicitly overridden with `nightly-2026-11-14-aarch64-apple-darwin` by rustup toolchain file
+  |
+  = help: use `cargo +stable install` if you meant to use the stable toolchain
+  = note: rustup selects the toolchain based on the parent environment and not the environment of the package being installed
+    Updating crates.io index
+    Updating crates.io index
+   Compiling rusterpret v0.1.33
+    Finished `release` profile [optimized] target(s) in 10.67s
+  Installing <lauf>/install/bin/rusterpret
+   Installed package `rusterpret v0.1.33` (executable `rusterpret`)
+warning: be sure to add `<lauf>/install/bin` to your PATH to be able to run the installed binaries

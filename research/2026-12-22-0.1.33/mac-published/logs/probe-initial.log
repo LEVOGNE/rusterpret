@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "<lauf>/probe.py", line 64, in <module>
+    http = request(page)
+  File "<lauf>/probe.py", line 27, in request
+    connection = http.client.HTTPConnection("127.0.0.1", port, timeout=120)
+                 ^^^^^^^^^^^
+AttributeError: 'dict' object has no attribute 'client'

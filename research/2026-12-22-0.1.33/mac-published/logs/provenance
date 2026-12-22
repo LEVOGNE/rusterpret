@@ -1,0 +1,21 @@
+1fd1771c3aa69c785805451f9b65f53a8129168b
+rustc 1.102.0-nightly (5f4effd57 2026-11-13)
+binary: rustc
+commit-hash: 5f4effd579500175af844241eb179e756190f1e7
+commit-date: 2026-11-13
+host: aarch64-apple-darwin
+release: 1.102.0-nightly
+LLVM version: 23.1.5
+cargo 1.102.0-nightly (ede6cefea 2026-11-11)
+release: 1.102.0-nightly
+commit-hash: ede6cefea9731cb595942338824c2f9a610b8189
+commit-date: 2026-11-11
+host: aarch64-apple-darwin
+libgit2: 1.9.6 (sys:0.21.0 vendored)
+libcurl: 8.14.1 (sys:0.4.90+curl-8.21.0 system ssl:LibreSSL/3.3.6 (SecureTransport))
+ssl: OpenSSL 3.6.3 9 Jun 2026
+os: Mac OS 27.3.0 [64-bit]
+ProductName:		macOS
+ProductVersion:		27.3
+BuildVersion:		26C62
+rusterpret 0.1.33

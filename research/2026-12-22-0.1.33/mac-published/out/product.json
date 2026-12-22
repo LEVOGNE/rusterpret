@@ -1,0 +1,99 @@
+{
+  "server_pid": 81144,
+  "cases": [
+    {
+      "page": "/src/lib",
+      "target": "through",
+      "native": {
+        "command": [
+          "cargo",
+          "run",
+          "--quiet",
+          "--offline",
+          "--locked",
+          "--target-dir",
+          "<lauf>/native-target",
+          "--bin",
+          "through"
+        ],
+        "status": 0,
+        "stdout": "tag_check\n",
+        "stderr": ""
+      },
+      "http": {
+        "status": 200,
+        "body": "tag_check"
+      }
+    },
+    {
+      "page": "/src/main",
+      "target": "tag-check",
+      "native": {
+        "command": [
+          "cargo",
+          "run",
+          "--quiet",
+          "--offline",
+          "--locked",
+          "--target-dir",
+          "<lauf>/native-target",
+          "--bin",
+          "tag-check"
+        ],
+        "status": 0,
+        "stdout": "tag_check\n",
+        "stderr": ""
+      },
+      "http": {
+        "status": 200,
+        "body": "tag_check"
+      }
+    },
+    {
+      "page": "/src/bin/x",
+      "target": "x",
+      "native": {
+        "command": [
+          "cargo",
+          "run",
+          "--quiet",
+          "--offline",
+          "--locked",
+          "--target-dir",
+          "<lauf>/native-target",
+          "--bin",
+          "x"
+        ],
+        "status": 0,
+        "stdout": "x\n",
+        "stderr": ""
+      },
+      "http": {
+        "status": 200,
+        "body": "x"
+      }
+    }
+  ],
+  "edit": {
+    "http": {
+      "status": 200,
+      "body": "tag_check:edited"
+    },
+    "native": {
+      "command": [
+        "cargo",
+        "run",
+        "--quiet",
+        "--offline",
+        "--locked",
+        "--target-dir",
+        "<lauf>/native-target",
+        "--bin",
+        "tag-check"
+      ],
+      "status": 0,
+      "stdout": "tag_check:edited\n",
+      "stderr": ""
+    }
+  }
+}

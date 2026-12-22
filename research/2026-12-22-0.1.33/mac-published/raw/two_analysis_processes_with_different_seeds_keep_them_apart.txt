@@ -1,0 +1,21 @@
+
+running 1 test
+test two_analysis_processes_with_different_seeds_keep_them_apart ... ok
+
+successes:
+
+---- two_analysis_processes_with_different_seeds_keep_them_apart stdout ----
+
+thread 'two_analysis_processes_with_different_seeds_keep_them_apart' (6477111) panicked at tests/programs/collections.rs:116:25:
+index out of bounds: the len is 2 but the index is 3
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'two_analysis_processes_with_different_seeds_keep_them_apart' (6477111) panicked at tests/programs/collections.rs:116:25:
+index out of bounds: the len is 5 but the index is 6
+
+
+successes:
+    two_analysis_processes_with_different_seeds_keep_them_apart
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 433 filtered out; finished in 3.44s
+

@@ -1,0 +1,7 @@
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret: preparing the dependencies of <lauf>/project with cargo ...
+prepared the dependencies of <lauf>/project in 262 ms (ready, no dependencies)
+rusterpret 0.1.33 serving <lauf>/project
+http://127.0.0.1:25116/
+prepared src/lib.rs version 1 in 141 ms (ready, 1079 library functions kept, 1 translated, 1080 sent)
+GET /src/lib -> 200 OK X-Rusterpret-Steps=479 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh

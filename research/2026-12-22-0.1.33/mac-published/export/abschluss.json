@@ -1,0 +1,21 @@
+{
+  "commit": "1fd1771c3aa69c785805451f9b65f53a8129168b",
+  "package": "rusterpret@0.1.33",
+  "tests": 433,
+  "verdicts": {
+    "bestanden": 304,
+    "ignoriert": 29,
+    "ganz ausgelassen": 90,
+    "teilweise ausgelassen": 10
+  },
+  "bind_successes": 816,
+  "doc": "bestanden",
+  "native_module_paths": {
+    "/src/lib": "tag_check",
+    "/src/main": "tag_check",
+    "/src/bin/x": "x"
+  },
+  "edited_page": "tag_check:edited",
+  "skipped_lines": 103,
+  "open_listeners": 0
+}

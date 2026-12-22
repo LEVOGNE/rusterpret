@@ -1,0 +1,7 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on shared package cache
+   Compiling rusterpret v0.1.33 (<lauf>/tag)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.67s
+  Executable unittests src/main.rs (<lauf>/build/debug/build/rusterpret/ef3cf39c5558b417/out/rusterpret-ef3cf39c5558b417)
+  Executable tests/acceptance.rs (<lauf>/build/debug/build/rusterpret/063f977d07ac4371/out/acceptance-063f977d07ac4371)

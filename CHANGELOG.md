@@ -73,6 +73,8 @@ Afterwards the installation was run the way a user runs it, outside the checkout
 
 Apart from cargo's own store of downloaded crates, nothing outside the directories of this check was changed on the machine.
 
+- Added after the publication: on a Mac with Apple M5 Max (macOS 27.3) the agent "Rusterpret Debugger" checked the published 0.1.33, installed from crates.io with `--locked` into a fresh cargo home, whose package is the tag `1fd1771` (`research/2026-12-22-0.1.33/mac-published/`). In a package `tag-check` the pages `src/lib.rs` and `src/main.rs` answered `tag_check` and `src/bin/x.rs` answered `x` for `module_path!()`, each as `cargo run` with the target named, and after a change of the page the same server answered `tag_check:edited`. Without a list of tests by hand and with `RUSTERPRET_TEST_SKIP` alone: of the 433 tests of the tag 304 passed in full, 10 with a part left out, 90 were left out by their kinds, 29 were ignored, and none failed; all 816 listeners stayed inside the range given to that machine.
+
 ### Mistakes and what they taught in 0.1.33
 
 - **An order read from every name.** The first form of the rule for two targets on one file took the place of the first `name = "…"` in the manifest that was not the one of the library, so the name of the package or of an example decided where the name of a program was meant. The review found it with a package named like one of its programs. The place is now the one of the entry of the kind of the target. The rule: a value read from a manifest is read under its table.
