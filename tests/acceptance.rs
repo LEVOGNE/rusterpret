@@ -33628,7 +33628,7 @@ fn a_standard_library_that_another_process_prepares_is_waited_for_with_a_line_an
         let server = live.child.id();
         let started = began.elapsed();
         assert!(
-            started >= Duration::from_secs(3) && started < Duration::from_secs(20),
+            started >= Duration::from_secs(3) && started < Duration::from_secs(8),
             "the start waited {started:?} for the lock"
         );
         let asked = Instant::now();
@@ -33642,7 +33642,7 @@ fn a_standard_library_that_another_process_prepares_is_waited_for_with_a_line_an
             live.told()
         );
         assert!(
-            waited >= Duration::from_secs(3) && waited < Duration::from_secs(20),
+            waited >= Duration::from_secs(3) && waited < Duration::from_secs(8),
             "the request waited {waited:?}"
         );
         let told = live.told();
