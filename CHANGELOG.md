@@ -10,6 +10,55 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.30 (DATE)
+
+0.1.30 begins the end of the hardening of 0.1.x. An inventory of everything 0.1.x still leaves open stands in `CONTRIBUTING.md`, 82 points by kind, and this version closes the two silent wrong results in it that could be closed: a payload thrown with `panic_any` inside a crate now has its place, and an item in `.ctors` or `.dtors` is refused instead of silently not run. A page that answered with 0.1.29 answers the same, but for these two cases.
+
+### Correctness: the place of a payload thrown inside a crate
+
+`std::panic::panic_any(7u8)` inside a crate or the standard library: native Rust prints `panicked at <file>:<line>:<column>:` and `Box<dyn Any>` below it. Since 0.1.23 Rusterpret answered `a panic without a message left the page`, and the data of the error had no `location`, because the place was taken from the chain of calls, which has lines for a page and a local library only. Now the place is the one the library hands its hook: the interpreter reads the `Location` the function `std::panicking::panic_with_hook` was called with and lets the library write it. The body is `panicked at <cargo-home>/vendor/…/src/lib.rs:14:5:` with `Box<dyn Any>` below, `error.location` names that place, and line and column are those of `cargo run`. A payload passed on with `resume_unwind` has no place natively and has none here. A panic with a text and a payload thrown in a page answer as before, byte for byte.
+
+### A behaviour changed on purpose: an item in `.ctors` or `.dtors` is refused
+
+A function placed in the section `.ctors` or `.dtors` runs before or after `main` under linkers that take those old sections into `.init_array` and `.fini_array`, such as GNU ld, and does not run under the linker of the toolchain. Measured natively with the pinned toolchain (`research/2026-12-22-0.1.30/linkers/`): a program that counts in a function of `.ctors` prints `0` with the linker of the toolchain and `1` with `-Clink-arg=-fuse-ld=bfd`. Rusterpret links nothing and drops `linker`, `linker-flavor` and `link-arg`, so until 0.1.29 a page with such an item answered as under the linker of the toolchain, also for a project that names another linker, without a word. Now such an item is refused with 501, as an item in `.init_array` is since 0.1.17, in a page, a local library and a crate. The price: a page whose item in `.ctors` does nothing natively under the linker of the toolchain answered 200 and now answers 501.
+
+### The inventory of what 0.1.x leaves open
+
+`CONTRIBUTING.md` begins its open work with "What 0.1.x still leaves open (inventory of 2026-12-22)": 82 points from every "Left open by", every "stays open", every "not checked" of a verification and the known limits, each with its origin, its kind (10 wrong results, 6 leaks behind the interface, 6 hangs, 27 missing proofs, 22 of convenience, 11 gaps in measurement), the test that holds its open state or the word that none does, and a proposal. A second reading checked it against its sources. The roadmap names the order that follows from it.
+
+### Measured and left out
+
+- **A hash table as in the native program.** The standard library is prepared with `--cfg miri`, under which `hashbrown` takes its group of 8 bytes instead of the SSE2 group of 16; that is why a set of 1 to 7 elements has a capacity of 7 where the native one has 14, and why the walk of a map with a fixed hasher differs from 100 entries on. An arm that prepares `hashbrown` without that mark gives the native table and makes a page that fills hash tables 45 to 50 percent slower (12.3 to 12.6 ms beside 17.9 ms for 1,000 insertions). Not taken: Rust promises `capacity()` as a lower bound and the order of a `HashMap` as arbitrary.
+- **The fourth arena of the allocator,** see the benchmarks of 0.1.29: an analysis process that waits for the threads of its last analysis takes no fourth arena and still holds more than 0.1.26; not taken.
+
+### The price, and what stays open
+
+- A page with an item in `.ctors` or `.dtors` gets 501 where it answered before.
+- **`module_path!` and `type_name` name the crate of a page `rusterpret_source`,** also for a page of a project, whose manifest names its crate. It gets a version of its own after 0.1.32: with another name the first preparation of a page translates 67 instead of 30 library functions, because generic instances made in the page carry that name in the key under which they are kept.
+- What the inventory lists.
+
+### Not supported yet in 0.1.30
+
+- An item in the section `.ctors` or `.dtors`.
+- What 0.1.29 lists.
+
+### Tests
+
+- The suite has 420 tests where 0.1.29 had 418: 413 run in `quick`, and seven are ignored there as before. New: a link that leads nowhere, as a module and as an included text, with and without the interface, is the diagnostic of the compiler and answers after its file is there; without the interface a crate that takes in a named pipe gets 503 at `--cargo-limit`, and the same server answers after the pipe is no longer taken in. Changed: the test of a payload thrown inside a crate expects the place of `cargo run` in the body and in the data, where it held the missing place; the test of the sections the loader runs expects 501 for `.ctors` and `.dtors`, where it held that `.ctors` stays allowed.
+- Mutations (`research/2026-12-22-0.1.30/mutations.txt`): a link counted as a special file stays green also with the new test; it is equivalent but for a race, because a link is resolved before its type is asked.
+
+### Measured
+
+MEASURED
+
+### Verification of 0.1.30
+
+VERIFICATION
+
+### Mistakes and what they taught in 0.1.30
+
+- **A test that held a silent difference as allowed.** Since 0.1.17 a test said that `.ctors` "stays allowed" and compared with the native program under one linker. The native program under another linker ran the function. The rule: a comparison with the native program names the setting it was made in, and where a setting of the project changes the native result and is dropped here, the case is refused.
+
 ## 0.1.29 (2026-12-21)
 
 0.1.29 names the standard library by a placeholder behind the interface for programs. The library the analysis uses there is prepared so that the compiler itself writes `<toolchain>/…` for its files, and no text of a diagnostic is replaced for it any more; a page reaches its sources by that placeholder alone. Without the interface nothing changes: the server uses a library prepared as in 0.1.28, the same bytes, and every answer is the one of 0.1.28.

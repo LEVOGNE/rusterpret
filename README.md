@@ -952,7 +952,8 @@ crates.io, foreign functions, inline assembly, vector operations beyond the ones
 for text, `f16`, `f128` and the fast-math intrinsics. Refused when the page is prepared, in the
 page, a local library or a crate from crates.io alike: a function that the loader of the system runs
 before or after `main` because a static puts it into `.preinit_array`, `.init_array` or
-`.fini_array` (on macOS `__mod_init_func` and `__mod_term_func`), assembly with `global_asm!`, a
+`.fini_array` (on macOS `__mod_init_func` and `__mod_term_func`), or since 0.1.30 into `.ctors` or
+`.dtors`, which only some linkers run, assembly with `global_asm!`, a
 naked function and an `asm!` anywhere in the code, because its text is not read, and a function or a
 static exported under a fixed symbol name with `#[no_mangle]` or `#[export_name]`, which natively
 can take the place of a function of the C library, and a native library named with
@@ -1795,14 +1796,15 @@ English.
 - A request that waits for a file lock tries again every 1 to 16 ms, so it may take up to 16 ms
   longer than a native program to get a lock that was released, and its wait does not show in
   `/proc/locks`. After 30 seconds, or `--lock-limit`, it ends with an error.
-- The environment, threads, other crates and foreign functions are not supported yet. `Condvar`
+- The environment, threads and foreign functions are not supported yet. `Condvar`
   and standard input are not supported either. The changelog of 0.1.3 lists what else
   its review found unsupported, and the one of 0.1.4 which of these work now.
 - In a few places a page shows something else than the same file built as a native program:
   `std::any::type_name` and `module_path!` name the crate of a page `rusterpret_source`, a panic
   inside the library always names the file in the folder of the toolchain, on x86_64 a `HashMap`
-  with a fixed hasher is walked in another order and a small `HashSet` can have a smaller
-  capacity, `Backtrace::force_capture()` captures nothing, and `is_x86_feature_detected!` and `is_aarch64_feature_detected!` report only the
+  with a fixed hasher is walked in another order from 100 entries on and a `HashSet` of 1 to 7
+  elements has a capacity of 7 instead of 14 (Rust promises neither; the library is prepared with
+  `--cfg miri`, under which the table takes a narrower group), `Backtrace::force_capture()` captures nothing, and `is_x86_feature_detected!` and `is_aarch64_feature_detected!` report only the
   features the target enables at compile time. The changelogs of 0.1.3 and 0.1.10 have the list.
 - A `static` starts with its initial value in every request. What a page keeps beyond a request,
   it writes into a file.
@@ -1818,7 +1820,8 @@ English.
   that still stood in the buffer of standard output is lost. Everything up to the last line feed
   is in the log.
 - The MCP server sends no notifications. A client learns of a changed file when it asks again.
-  It was checked with the official TypeScript client for MCP and with no assistant.
+  It was checked with the official TypeScript client for MCP, and on a Mac with Codex CLI 0.174.0
+  and Claude Code 2.1.336 (0.1.14); no assistant has driven it on Linux.
 - The interface cannot start or stop a server. It gives a page a body only as a form, with `run`
   and `evaluate`, as a browser does.
 - The playground keeps its sessions apart with the checks of the interface and with nothing of
@@ -1847,7 +1850,7 @@ English.
   `Cargo.toml`. With the interface on, the server does not start when the cache folder lies inside
   the served folder below a first name without a dot, as `~/Library/Caches/rusterpret` on macOS does
   when the home folder itself is served; `RUSTERPRET_CACHE` names another folder then. What cargo
-  checked stays in the cache folder, in a folder for each project. None of this has run on a Mac.
+  checked stays in the cache folder, in a folder for each project.
 - Since 0.1.20 a page and a local library get from cargo's own calls of the compiler what cargo
   gives a package natively: the levels of `[lints]` in `Cargo.toml`, ten flags for the compiler from
   a configuration of cargo and from the environment, and the environment cargo sets for a package,
@@ -1892,7 +1895,7 @@ English.
   at the first start.
 - Every version prepares a standard library of its own. After an update the folder of the older
   version stays in the cache folder until you delete it.
-- The server keeps about 3 MiB of memory for every prepared page. Each of its analysis processes,
+- The server keeps about 1.3 MiB of memory for every prepared page (3 MiB until 0.1.26). Each of its analysis processes,
   of which there are at most four, takes 30 MiB before its first preparation and 98 to 140 MiB
   afterwards.
 
