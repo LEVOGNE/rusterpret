@@ -32936,6 +32936,93 @@ fn behind_the_interface_a_crate_that_asks_for_a_variable_it_never_gets_is_not_co
 }
 
 #[test]
+fn behind_the_interface_a_right_guess_in_a_local_library_comes_back_as_a_wrong_one_does() {
+    if !Ground::runs("the test", &["isolation-probe"]) {
+        return;
+    }
+    let project = Mistaken::project("guessed-library");
+    let live = project.serve(&["--api"], &Project::TOKEN);
+    let warm = live.get("/?x=0");
+    assert_eq!((warm.status, warm.body.as_str()), (200, "0"));
+    let cache = Path::new(Live::CACHE)
+        .canonicalize()
+        .expect("the cache folder of the tests");
+    let right = [
+        ("the cargo home", project.home.display().to_string()),
+        ("the cache folder", cache.display().to_string()),
+    ];
+    let asked = |guess: &str| {
+        Live::put(
+            &project.site.join("mylib/src/lib.rs"),
+            format!("compile_error!(\"G[{guess}/]\");\n\n{}", Mistaken::STEPPED).as_bytes(),
+        );
+        let page = live.get("/?x=0");
+        let described = live.api("describe", r#"{"page":"/"}"#).body;
+        let log = Unread::undated(&live.api("log", "{}").body);
+        let written: Vec<&str> = log
+            .split("{\"number\":#,\"text\":\"")
+            .filter(|line| line.contains(&format!("G[{guess}/]")))
+            .collect();
+        assert!(page.body.contains("G["), "{}", page.body);
+        format!(
+            "{} {}\n{}\n{}",
+            page.status,
+            page.body,
+            Unread::undated(&described),
+            written.join("\n")
+        )
+    };
+    let named = |guess: &str| {
+        let manifest = format!(
+            "{}guessed = {{ path = \"{guess}/guessed\" }}\n\n[package.metadata]\nnote = \"{guess}/\"\n",
+            Mistaken::MANIFEST
+        );
+        Live::put(&project.site.join("Cargo.toml"), manifest.as_bytes());
+        let page = live.get("/?x=0");
+        let described = live.api("describe", r#"{"page":"/"}"#).body;
+        let about = live.api("about", "{}").body;
+        format!(
+            "{} {}\n{}\n{}",
+            page.status,
+            page.body,
+            Unread::undated(&described),
+            Unread::undated(&about)
+        )
+    };
+    for (form, asked) in [
+        ("a local library", &asked as &dyn Fn(&str) -> String),
+        ("a manifest", &named),
+    ] {
+        for (case, place) in &right {
+            let case = format!("{case} in {form}");
+            let shaped: String = place
+                .chars()
+                .map(|sign| if sign == '/' { '/' } else { 'g' })
+                .collect();
+            let held = asked(place).replace(place.as_str(), "<guess>");
+            let missed = asked(&shaped).replace(shaped.as_str(), "<guess>");
+            let apart = held
+                .bytes()
+                .zip(missed.bytes())
+                .position(|(one, other)| one != other)
+                .unwrap_or(held.len().min(missed.len()));
+            let shown = |text: &str| {
+                String::from_utf8_lossy(
+                    &text.as_bytes()[apart.saturating_sub(120)..text.len().min(apart + 120)],
+                )
+                .into_owned()
+            };
+            assert!(
+                held == missed,
+                "{case}: a right guess in a local library is answered otherwise than a wrong one\n{}\n{}",
+                shown(&held),
+                shown(&missed)
+            );
+        }
+    }
+}
+
+#[test]
 fn behind_the_interface_a_right_guess_of_a_path_comes_back_as_a_wrong_one_does() {
     if !Ground::runs("the test", &["isolation-probe"]) {
         return;
@@ -33052,15 +33139,26 @@ fn behind_the_interface_a_right_guess_of_a_path_comes_back_as_a_wrong_one_does()
             );
         }
     }
-    let shaped: String = right[1]
-        .1
-        .chars()
-        .map(|sign| if sign == '/' { '/' } else { 'g' })
-        .collect();
-    let (held, missed) = (stated(&right[1].1), stated(&shaped));
-    assert_eq!(
-        held.replace(right[1].1.as_str(), "<guess>"),
-        missed.replace(shaped.as_str(), "<guess>"),
-        "the text of a diagnostic is not replaced, so a guessed path of the toolchain in it is answered as a wrong one: {held} {missed}"
-    );
+    let linked = |guess: &str| {
+        evaluated(&format!(
+            "#[path = \"{guess}/guessed.rs\"]\nmod guessed;\n\npub fn run() -> u8 {{\n    1\n}}\n"
+        ))
+    };
+    for (case, place) in &right {
+        let shaped: String = place
+            .chars()
+            .map(|sign| if sign == '/' { '/' } else { 'g' })
+            .collect();
+        for (form, asked) in [
+            ("a text of a diagnostic", &stated as &dyn Fn(&str) -> String),
+            ("a file a page names", &linked),
+        ] {
+            let (held, missed) = (asked(place), asked(&shaped));
+            assert_eq!(
+                held.replace(place.as_str(), "<guess>"),
+                missed.replace(shaped.as_str(), "<guess>"),
+                "{case}, {form}: no text is replaced, so a right guess is answered as a wrong one: {held} {missed}"
+            );
+        }
+    }
 }

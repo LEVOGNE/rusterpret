@@ -1597,7 +1597,6 @@ struct Mistake {
     function: String,
     place: Option<(String, u32, u32)>,
     trace: Trace,
-    ran: bool,
 }
 
 impl Mistake {
@@ -1617,7 +1616,6 @@ impl Mistake {
                 .map(|(file, line, column)| (file.to_owned(), line, column)),
             function: failure.function,
             trace: failure.stood.trace,
-            ran: true,
         })
     }
 
@@ -1629,7 +1627,6 @@ impl Mistake {
             function: entry.name.clone(),
             place: None,
             trace: Trace::default(),
-            ran: true,
         }
     }
 
@@ -1654,7 +1651,6 @@ impl Mistake {
                     )
                 }),
             trace: Trace::default(),
-            ran: false,
         }
     }
 
@@ -13449,32 +13445,8 @@ struct Workshop {
 }
 
 impl Workshop {
-    fn hidden(&self, text: &str) -> String {
-        if !text.contains('/') {
-            return text.to_owned();
-        }
-        String::from_utf8_lossy(&self.veiled(text.as_bytes())).into_owned()
-    }
-
-    fn veiled(&self, text: &[u8]) -> Vec<u8> {
-        if !text.contains(&b'/') {
-            return text.to_vec();
-        }
-        let place = self
-            .crates
-            .place(self.crates.root.as_deref().unwrap_or(Path::new("")));
-        self.crates.veiled(&place, text)
-    }
-
     fn analysed(&self, job: Job) -> (Outcome, Vec<Seen>, Notices) {
-        let (outcome, sources, notices) = self.workers.analyse(job);
-        let outcome = match outcome {
-            Outcome::Rejected(trouble, report) if !self.workers.within.is_empty() => {
-                Outcome::Rejected(trouble, self.hidden(&report))
-            }
-            outcome => outcome,
-        };
-        (outcome, sources, notices)
+        self.workers.analyse(job)
     }
 
     fn built(&self) -> Result<Arc<Built>, (Trouble, String)> {
@@ -19876,13 +19848,7 @@ impl Control<'_> {
     }
 
     fn told_of(&self, mistake: &Mistake, status: Status, version: Option<u64>) -> Json {
-        let (shown, placed) = (
-            |text: &str| match mistake.ran {
-                true => text.to_owned(),
-                false => self.hidden(text),
-            },
-            |file: &str| self.sited(file),
-        );
+        let (shown, placed) = (|text: &str| text.to_owned(), |file: &str| self.sited(file));
         mistake.json(status.number(), version, &shown, &placed)
     }
 
@@ -19899,10 +19865,7 @@ impl Control<'_> {
     }
 
     fn diagnostics(&self, version: Option<u64>, notices: &Notices) -> Json {
-        let (shown, placed) = (
-            |text: &str| self.hidden(text),
-            |file: &str| self.placed(file),
-        );
+        let (shown, placed) = (|text: &str| text.to_owned(), |file: &str| self.placed(file));
         let items = notices
             .items
             .iter()
@@ -19928,15 +19891,10 @@ impl Control<'_> {
                 .collect();
             return parts.join("/");
         }
-        let hidden = self.hidden(file);
-        match hidden.starts_with('<') {
-            true => hidden,
+        match file.starts_with('<') {
+            true => file.to_owned(),
             false => String::from(Self::OUTSIDE),
         }
-    }
-
-    fn hidden(&self, text: &str) -> String {
-        self.server.workshop.hidden(text)
     }
 
     fn get(&self, address: &str) -> Result<Json, Refusal> {
