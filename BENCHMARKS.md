@@ -84,8 +84,10 @@ milliseconds.
 | form that stores a case (`sync_all`) | 300 | 77.321 to 78.069 | 78.875 to 79.026 | 77.950 to 78.060 | 78.940 to 79.205 |
 | form for a case that is stored already | 300 | 0.410 to 0.438 | 0.511 to 0.771 | 0.417 to 0.429 | 0.743 to 0.761 |
 
-- **Every row overlaps with 0.1.33** but the request on a reused version, which is lower with
-  0.1.34: 0.147 to 0.167 ms beside 0.167 to 0.184 ms in median.
+- **The medians of every row overlap with those of 0.1.33,** and the request on a reused version
+  is lower with 0.1.34 but for the value they share: 0.147 to 0.167 ms beside 0.167 to 0.184 ms.
+  One p95 lies outside: the request after an edit of 59 lines, 10.676 to 11.305 ms beside 8.862
+  to 10.640 ms, with the same median.
 - **Of the eleven example programs two lie outside,** both higher with 0.1.34: `collections.rs`
   with 1.043 to 1.052 ms beside 0.997 to 1.027 ms, and `integers.rs` with 8.544 to 9.272 ms beside
   8.425 to 8.452 ms in median. The steps are the same.
@@ -95,7 +97,8 @@ milliseconds.
   9.122 ms with the code of 0.1.33 and only the number 0.1.34, 8.620 to 9.124 ms with 0.1.34
   without the change of the arguments, 8.337 to 8.437 ms with 0.1.34 without the change behind the
   interface, and 8.515 to 8.666 ms with 0.1.34. The code of 0.1.33 under another number lies where
-  0.1.34 lies, and 0.1.34 without one of its changes lies lowest. This is the open point M5 of the
+  0.1.34 lies, and 0.1.34 without its change behind the interface lies where 0.1.33 as built from
+  its tag begins. This is the open point M5 of the
   inventory: requests that only interpret move by a few percent between builds.
 
 ### A page of a project in 0.1.34

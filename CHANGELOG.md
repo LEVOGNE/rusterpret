@@ -10,7 +10,7 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
-## 0.1.34 (@DATE@)
+## 0.1.34 (2026-12-23)
 
 0.1.34 closes the last wrong result of the inventory proposed for 0.1.x, W9, and one that a new check found, W11, and turns proofs that were only read into tests. A page that answered with 0.1.33 answers the same.
 
@@ -52,16 +52,10 @@ Read and not run, with the reason in the inventory: a `cargo config get` that ha
 
 On the Linux machine, the phases `benchmarks` and `crates` of `measure.py` against 0.1.33 as installed from crates.io, on 2026-12-22 from 23:02 to 23:19, on the build of `5571a8c` (`BENCHMARKS.md`, `research/2026-12-22-0.1.34/`); all 9 waits for a quiet machine reached their threshold.
 
-- **Every request is as fast as with 0.1.33,** the request on a reused version lower: 0.147 to 0.167 ms beside 0.167 to 0.184 ms in median.
-- **Two of the eleven example programs took a few percent longer,** `collections.rs` and `integers.rs`. Six programs built the same way, compared in turn, show that it follows the build: the code of 0.1.33 with only the number 0.1.34 lies where 0.1.34 lies, and 0.1.34 without its change behind the interface lies lowest. It is M5 of the inventory.
+- **The median of every request is as with 0.1.33,** the request on a reused version lower: 0.147 to 0.167 ms beside 0.167 to 0.184 ms. One p95 lies outside, the request after an edit of 59 lines: 10.676 to 11.305 ms beside 8.862 to 10.640 ms, with the same median.
+- **Two of the eleven example programs took a few percent longer,** `collections.rs` and `integers.rs`. Six programs built the same way, compared in turn, show that it follows the build: the code of 0.1.33 with only the number 0.1.34 lies where 0.1.34 lies, and 0.1.34 without its change behind the interface lies where 0.1.33 as built from its tag begins. It is M5 of the inventory.
 
 ### Verification of 0.1.34
-
-@FULL@
-
-@REVIEW@
-
-@MAC@
 
 ### Mistakes and what they taught in 0.1.34
 

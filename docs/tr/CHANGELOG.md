@@ -10,7 +10,7 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
-## 0.1.34 (@DATE@)
+## 0.1.34 (2026-12-23)
 
 0.1.34, 0.1.x için önerilen envanterin son yanlış sonucunu, W9'u, ve yeni bir denetimin bulduğu bir sonucu, W11'i kapatır, ayrıca yalnızca okunmuş kanıtları teste dönüştürür. 0.1.33 ile yanıt veren bir sayfa aynı yanıtı verir.
 
@@ -56,12 +56,6 @@ Linux makinesinde, `measure.py` betiğinin `benchmarks` ve `crates` aşamaları 
 - **On bir örnek programdan ikisi yüzde birkaç daha uzun sürdü,** `collections.rs` ve `integers.rs`. Aynı şekilde derlenmiş ve sırayla karşılaştırılmış altı program, bunun derlemeyi izlediğini gösterir: yalnızca 0.1.34 numarasını taşıyan 0.1.33 kodu 0.1.34'ün durduğu yerde durur, arayüzün arkasındaki değişikliği olmayan 0.1.34 ise en altta durur. Bu, envanterin M5 maddesidir.
 
 ### 0.1.34'ün doğrulanması
-
-@FULL@
-
-@REVIEW@
-
-@MAC@
 
 ### 0.1.34'teki hatalar ve öğrettikleri
 

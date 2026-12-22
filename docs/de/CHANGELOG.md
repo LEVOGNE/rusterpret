@@ -10,7 +10,7 @@ Messwerte gehören in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
-## 0.1.34 (@DATE@)
+## 0.1.34 (2026-12-23)
 
 0.1.34 schließt das letzte falsche Ergebnis der für 0.1.x vorgeschlagenen Bestandsaufnahme, W9, und eines, das eine neue Prüfung fand, W11, und macht aus Nachweisen, die nur gelesen wurden, Tests. Eine Seite, die mit 0.1.33 antwortete, antwortet gleich.
 
@@ -56,12 +56,6 @@ Auf der Linux-Maschine, die Phasen `benchmarks` und `crates` von `measure.py` ge
 - **Zwei der elf Beispielprogramme brauchten einige Prozent länger,** `collections.rs` und `integers.rs`. Sechs gleich gebaute Programme, im Wechsel verglichen, zeigen, dass es dem Build folgt: Der Code von 0.1.33 mit nur der Nummer 0.1.34 liegt dort, wo 0.1.34 liegt, und 0.1.34 ohne seine Änderung hinter der Schnittstelle liegt am niedrigsten. Es ist M5 der Bestandsaufnahme.
 
 ### Überprüfung von 0.1.34
-
-@FULL@
-
-@REVIEW@
-
-@MAC@
 
 ### Fehler in 0.1.34 und was sie gelehrt haben
 

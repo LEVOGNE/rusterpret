@@ -11,7 +11,7 @@ Les mesures ont leur place dans [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
-## 0.1.34 (@DATE@)
+## 0.1.34 (2026-12-23)
 
 La 0.1.34 ferme le dernier résultat faux de l'inventaire proposé pour la 0.1.x, W9, et un qu'une nouvelle vérification a trouvé, W11, et transforme en tests des preuves qui n'avaient été que lues. Une page qui répondait avec la 0.1.33 répond de même.
 
@@ -57,12 +57,6 @@ Sur la machine Linux, les phases `benchmarks` et `crates` de `measure.py` contre
 - **Deux des onze programmes d'exemple ont pris quelques pour cent de plus,** `collections.rs` et `integers.rs`. Six programmes compilés de la même façon, comparés à tour de rôle, montrent que cela suit la compilation : le code de la 0.1.33 avec seulement le numéro 0.1.34 se place là où se place la 0.1.34, et la 0.1.34 sans son changement derrière l'interface se place le plus bas. C'est M5 de l'inventaire.
 
 ### Vérification de la 0.1.34
-
-@FULL@
-
-@REVIEW@
-
-@MAC@
 
 ### Erreurs de la 0.1.34 et leurs enseignements
 

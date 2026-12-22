@@ -11,7 +11,7 @@ Las mediciones van en [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
-## 0.1.34 (@DATE@)
+## 0.1.34 (2026-12-23)
 
 La 0.1.34 cierra el último resultado erróneo del inventario propuesto para la 0.1.x, W9, y uno que encontró una nueva comprobación, W11, y convierte en pruebas las demostraciones que solo se habían leído. Una página que respondía con la 0.1.33 responde igual.
 
@@ -57,12 +57,6 @@ En la máquina Linux, las fases `benchmarks` y `crates` de `measure.py` contra l
 - **Dos de los once programas de ejemplo tardaron unos pocos por ciento más,** `collections.rs` e `integers.rs`. Seis programas compilados de la misma manera, comparados por turnos, muestran que sigue a la compilación: el código de la 0.1.33 con solo el número 0.1.34 queda donde queda la 0.1.34, y la 0.1.34 sin su cambio detrás de la interfaz queda lo más bajo. Es M5 del inventario.
 
 ### Verificación de la 0.1.34
-
-@FULL@
-
-@REVIEW@
-
-@MAC@
 
 ### Errores cometidos en la 0.1.34 y lo que enseñaron
 
