@@ -58,6 +58,7 @@ Rusterpret kompiliert jede Seite als Bibliothek und als Wurzel eines eigenen Cra
 
 ### Fehler in 0.1.33 und was sie gelehrt haben
 
+- **Eine Reihenfolge, gelesen aus jedem Namen.** Die erste Fassung der Regel für zwei Ziele auf einer Datei nahm die Stelle des ersten `name = "…"` im Manifest, das nicht der Name der Bibliothek war, sodass der Name des Pakets oder eines Beispiels entschied, wo der Name eines Programms gemeint war. Die Überprüfung fand es mit einem Paket, das wie eines seiner Programme heißt. Die Stelle ist jetzt die des Eintrags der Art des Ziels. Die Regel: Ein Wert, der aus einem Manifest gelesen wird, wird unter seiner Tabelle gelesen.
 - **Ein Unterschied, der die Seite wechselte.** Die ersten zwei Läufe der Kostenmessung gaben jedem Programm einen eigenen Site-Ordner: Die Anfrage nach einer Änderung lag mit 0.1.33 im ersten 1.5 ms niedriger und im zweiten 1.2 ms höher. Sie folgte dem Ordner, nicht dem Programm. Der Lauf, der zählt, wechselt die Ordner zwischen den Programmen. Die Regel: Bei einem Vergleich im Wechsel gehört zu einem Arm nichts als das Programm, auch nicht sein Ordner.
 
 ## 0.1.32 (2026-12-22)

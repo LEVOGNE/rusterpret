@@ -59,6 +59,7 @@ Rusterpret compila cada página como biblioteca y como raíz de un crate propio,
 
 ### Errores cometidos en la 0.1.33 y lo que enseñaron
 
+- **Un orden leído de cada nombre.** La primera forma de la regla para dos objetivos sobre un archivo tomaba la posición del primer `name = "…"` del manifiesto que no era el de la biblioteca, así que el nombre del paquete o de un ejemplo decidía donde se quería decir el nombre de un programa. La revisión lo encontró con un paquete llamado como uno de sus programas. La posición es ahora la de la entrada del tipo del objetivo. La regla: un valor leído de un manifiesto se lee bajo su tabla.
 - **Una diferencia que cambió de lado.** Las dos primeras ejecuciones de la medición del coste dieron a cada programa una carpeta de sitio propia: la petición tras un cambio quedó 1.5 ms más baja con la 0.1.33 en la primera y 1.2 ms más alta en la segunda. Seguía a la carpeta, no al programa. La ejecución que cuenta rota las carpetas entre los programas. La regla: en una comparación por turnos, a un brazo no le pertenece nada más que el programa, tampoco su carpeta.
 
 ## 0.1.32 (2026-12-22)

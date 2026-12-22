@@ -58,6 +58,7 @@ Rusterpret her sayfayı bir kütüphane olarak ve kendine ait bir crate'in kök�
 
 ### 0.1.33'teki hatalar ve öğrettikleri
 
+- **Her addan okunan bir sıra.** Bir dosya üzerindeki iki hedef için kuralın ilk biçimi, manifestte kütüphanenin adı olmayan ilk `name = "…"` girdisinin yerini alıyordu; böylece bir programın adının kastedildiği yerde paketin ya da bir örneğin adı karar veriyordu. İnceleme bunu programlarından biri gibi adlandırılmış bir paketle buldu. Yer artık hedefin türüne ait girdinin yeridir. Kural: Bir manifestten okunan bir değer kendi tablosunun altında okunur.
 - **Taraf değiştiren bir fark.** Maliyet ölçümünün ilk iki çalıştırması her programa kendine ait bir site klasörü verdi: Bir değişiklikten sonraki istek 0.1.33 ile birincide 1.5 ms daha düşük, ikincide 1.2 ms daha yüksek çıktı. Programı değil, klasörü izliyordu. Geçerli olan çalıştırma, klasörleri programlar arasında döndürür. Kural: Sırayla yapılan bir karşılaştırmada bir kola programdan başka hiçbir şey ait değildir, klasörü de.
 
 ## 0.1.32 (2026-12-22)

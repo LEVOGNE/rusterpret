@@ -59,6 +59,7 @@ Rusterpret compile chaque page comme une bibliothèque et comme la racine d'une 
 
 ### Erreurs de la 0.1.33 et leurs enseignements
 
+- **Un ordre lu dans chaque nom.** La première forme de la règle pour deux cibles sur un fichier prenait la place du premier `name = "…"` du manifeste qui n'était pas celui de la bibliothèque, si bien que le nom du paquet ou d'un exemple décidait là où le nom d'un programme était visé. La revue l'a trouvé avec un paquet nommé comme l'un de ses programmes. La place est désormais celle de l'entrée de la sorte de la cible. La règle : une valeur lue dans un manifeste est lue sous sa table.
 - **Une différence qui a changé de côté.** Les deux premiers passages de la mesure du coût donnaient à chaque programme un dossier de site à lui : la requête après une modification était 1.5 ms plus basse avec la 0.1.33 dans le premier et 1.2 ms plus haute dans le second. Elle suivait le dossier, pas le programme. Le passage qui compte fait tourner les dossiers entre les programmes. La règle : dans une comparaison en alternance, rien n'appartient à un bras que le programme, pas non plus son dossier.
 
 ## 0.1.32 (2026-12-22)
