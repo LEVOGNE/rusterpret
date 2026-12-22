@@ -10,7 +10,7 @@ Messwerte gehören in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
-## 0.1.32 (@DATE@)
+## 0.1.32 (2026-12-22)
 
 0.1.32 schließt die zwei Hänger der Bestandsaufnahme, die sich schließen ließen: einen Start, der ohne Frist und ohne ein Wort auf einen anderen Prozess wartete, der die Standardbibliothek vorbereitet, und Anfragen, die eine scheiternde Vorbereitung jede für sich erneut versuchten, eine nach der anderen. Ein Server, dessen Standardbibliothek vorbereitet ist, antwortet wie mit 0.1.31.
 
@@ -51,8 +51,6 @@ Auf der Linux-Maschine, die Phasen `benchmarks`, `starts` und `pause` von `measu
 - **Eine Anfrage, die die Bibliothek nach einem Start ohne sie vorbereitet,** antwortet nach 14.807 bis 15.124 s, der Zeit einer Vorbereitung, und die nächste Anfrage nach etwa einer halben Millisekunde.
 
 ### Überprüfung von 0.1.32
-
-@FULL@
 
 Ein Agent des Teams, der den Code nicht geschrieben hat, prüfte den Kandidaten und sein Delta neben 0.1.31 (Zweig `review-0.1.32`). Auf `d2a08c3` fand er nichts: 50 gleichzeitige Anfragen teilten sich eine Vorbereitung, Wellen über die Frist einer Anfrage hinweg wurden mit 503 nach 3.0 Sekunden beantwortet, auf die Sperre, die Server mit und ohne die Schnittstelle hielten, wurde gewartet und sie wurde wie beschrieben aufgegeben, und 23 von 57 Antworten und die Ausgabe des Servers waren dieselben wie mit 0.1.31, wo sich nichts ändern sollte; die Mutationen eines Zustands, der nicht zurückgesetzt wird, eines fehlenden Aufweckens, eines Zustands, der bei „wird vorbereitet“ bleibt, eines Wartens ohne Frist, des Grundes eines älteren Versuchs und einer Sperre, die blockiert, waren rot. Seine Suite hatte 423 bestandene, 8 ignorierte und 1 fehlgeschlagenen, den Test der Dokumente, der auf die Übersetzungen wartete. Er riet zu veröffentlichen. Gelesen und nicht ausgeführt: eine Panic innerhalb des Objekts, das den Zustand zurücksetzt, und eine vergiftete Sperre des Zustands; `RUSTERPRET_GATE_LARDER`, über `[env]` einer Konfiguration gesetzt, was unter die Regel fällt, die solche Einstellungen ablehnt; ein Dateisystem ohne Sperren. Ein Teil seines Laufs lag in der Zeit der Messung des Entwicklers, was er selbst meldete; diese Messung wurde verworfen und erneut ausgeführt.
 

@@ -10,7 +10,7 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
-## 0.1.32 (@DATE@)
+## 0.1.32 (2026-12-22)
 
 0.1.32 closes the two hangs of the inventory that could be closed: a start that waited without a limit and without a word for another process that prepares the standard library, and requests that each tried a failing preparation again, one after the other. A server whose standard library is prepared answers as with 0.1.31.
 
@@ -51,8 +51,6 @@ On the Linux machine, the phases `benchmarks`, `starts` and `pause` of `measure.
 - **A request that prepares the library after a start without it** answers after 14.807 to 15.124 s, the time of a preparation, and the next request after about half a millisecond.
 
 ### Verification of 0.1.32
-
-@FULL@
 
 An agent of the team that did not write the code checked the candidate and its delta beside 0.1.31 (branch `review-0.1.32`). On `d2a08c3` it found nothing: 50 requests at once shared one preparation, waves across the limit of a request were answered with 503 after 3.0 seconds, the lock held by servers with and without the interface was waited for and given up as described, and 23 of 57 answers and the output of the server were the same as with 0.1.31 where nothing was meant to change; the mutations of a state that is not set back, of no wake-up, of a state that stays at being prepared, of a wait without a limit, of the reason of an older attempt, and of a lock that blocks were red. Its suite had 423 passed, 8 ignored and 1 failed, the test of the documents, which waited for the translations. It said to release. Read and not run: a panic inside the object that sets the state back and a poisoned lock of the state; `RUSTERPRET_GATE_LARDER` set through `[env]` of a configuration, which falls under the rule that refuses such settings; a file system without locks. Part of its run lay under the mark of the measurement of the developer, which it reported itself; that measurement was thrown away and run again.
 

@@ -11,7 +11,7 @@ Les mesures ont leur place dans [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
-## 0.1.32 (@DATE@)
+## 0.1.32 (2026-12-22)
 
 La 0.1.32 ferme les deux blocages de l'inventaire qui pouvaient l'être : un démarrage qui attendait sans limite et sans un mot un autre processus qui prépare la bibliothèque standard, et des requêtes qui retentaient chacune pour elle-même une préparation qui échoue, l'une après l'autre. Un serveur dont la bibliothèque standard est préparée répond comme avec la 0.1.31.
 
@@ -52,8 +52,6 @@ Sur la machine Linux, les phases `benchmarks`, `starts` et `pause` de `measure.p
 - **Une requête qui prépare la bibliothèque après un démarrage sans elle** répond après 14.807 à 15.124 s, le temps d'une préparation, et la requête suivante après environ une demi-milliseconde.
 
 ### Vérification de la 0.1.32
-
-@FULL@
 
 Un agent de l'équipe qui n'a pas écrit le code a vérifié le candidat et son delta à côté de la 0.1.31 (branche `review-0.1.32`). Sur `d2a08c3`, il n'a rien trouvé : 50 requêtes à la fois ont partagé une préparation, les vagues à travers la limite d'une requête ont reçu 503 après 3.0 secondes, le verrou tenu par des serveurs avec et sans l'interface a été attendu et abandonné comme décrit, et 23 réponses sur 57 et la sortie du serveur étaient les mêmes qu'avec la 0.1.31 là où rien ne devait changer ; les mutations d'un état qui n'est pas remis en place, d'un réveil absent, d'un état qui reste « en préparation », d'une attente sans limite, de la raison d'une tentative plus ancienne et d'un verrou qui bloque étaient rouges. Sa suite avait 423 réussis, 8 ignorés et 1 en échec, le test des documents, qui attendait les traductions. Il a dit de publier. Lus et non exécutés : une panique à l'intérieur de l'objet qui remet l'état en place et un verrou empoisonné de l'état ; `RUSTERPRET_GATE_LARDER` défini par `[env]` d'une configuration, ce qui relève de la règle qui refuse de tels réglages ; un système de fichiers sans verrous. Une partie de son exécution est tombée pendant la mesure du développeur, ce qu'il a signalé lui-même ; cette mesure a été écartée et relancée.
 

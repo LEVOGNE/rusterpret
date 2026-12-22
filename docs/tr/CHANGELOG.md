@@ -10,7 +10,7 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
-## 0.1.32 (@DATE@)
+## 0.1.32 (2026-12-22)
 
 0.1.32, envanterin kapatılabilen iki takılmasını kapatır: standart kütüphaneyi hazırlayan başka bir süreci sınırsız ve tek söz etmeden bekleyen bir başlatma ve başarısız olan bir hazırlığı her biri kendi başına, birbiri ardına yeniden deneyen istekler. Standart kütüphanesi hazırlanmış bir sunucu 0.1.31 ile olduğu gibi yanıt verir.
 
@@ -51,8 +51,6 @@ Linux makinesinde, `measure.py` betiğinin `benchmarks`, `starts` ve `pause` aş
 - **Kütüphane olmadan bir başlatmadan sonra kütüphaneyi hazırlayan bir istek** 14.807 ila 15.124 s sonra, bir hazırlığın süresinde, yanıt verir, sonraki istek ise yaklaşık yarım milisaniye sonra.
 
 ### 0.1.32'nin doğrulanması
-
-@FULL@
 
 Ekipten kodu yazmamış bir ajan adayı ve deltasını 0.1.31 yanında denetledi (`review-0.1.32` dalı). `d2a08c3` üzerinde hiçbir şey bulmadı: aynı anda 50 istek tek bir hazırlığı paylaştı, bir isteğin sınırını aşan dalgalar 3.0 saniye sonra 503 ile yanıtlandı, arayüzlü ve arayüzsüz sunucuların tuttuğu kilit anlatıldığı gibi beklendi ve bırakıldı, ve hiçbir şeyin değişmemesi gereken yerde 57 yanıtın 23'ü ve sunucunun çıktısı 0.1.31 ile aynıydı; geri alınmayan bir durumun, eksik bir uyandırmanın, "hazırlanıyor" durumunda kalan bir durumun, sınırsız bir beklemenin, daha eski bir denemenin nedeninin ve bloke eden bir kilidin mutasyonları kırmızıydı. Takımında 423 geçen, 8 yok sayılan ve 1 başarısız test vardı, çevirileri bekleyen belgelerin testi. Yayımlanmasını söyledi. Okunan ama çalıştırılmayanlar: durumu geri alan nesnenin içinde bir panic ve durumun zehirlenmiş bir kilidi; bir yapılandırmanın `[env]` bölümüyle ayarlanan `RUSTERPRET_GATE_LARDER`, ki bu, böyle ayarları reddeden kurala girer; kilitsiz bir dosya sistemi. Çalıştırmasının bir bölümü geliştiricinin ölçümünün zamanına denk geldi, bunu kendisi bildirdi; o ölçüm atıldı ve yeniden çalıştırıldı.
 

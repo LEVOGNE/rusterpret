@@ -11,7 +11,7 @@ Las mediciones van en [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
-## 0.1.32 (@DATE@)
+## 0.1.32 (2026-12-22)
 
 La 0.1.32 cierra los dos cuelgues del inventario que se podían cerrar: un arranque que esperaba sin límite y sin una palabra a otro proceso que prepara la biblioteca estándar, y peticiones que intentaban de nuevo, cada una por su cuenta, una preparación que falla, una tras otra. Un servidor cuya biblioteca estándar está preparada responde como con la 0.1.31.
 
@@ -52,8 +52,6 @@ En la máquina Linux, las fases `benchmarks`, `starts` y `pause` de `measure.py`
 - **Una petición que prepara la biblioteca tras un arranque sin ella** responde tras 14.807 a 15.124 s, el tiempo de una preparación, y la siguiente petición tras alrededor de medio milisegundo.
 
 ### Verificación de la 0.1.32
-
-@FULL@
 
 Un agente del equipo que no escribió el código comprobó el candidato y su delta junto a la 0.1.31 (rama `review-0.1.32`). Sobre `d2a08c3` no encontró nada: 50 peticiones a la vez compartieron una preparación, las oleadas a través del límite de una petición se respondieron con 503 tras 3.0 segundos, el bloqueo tomado por servidores con y sin la interfaz se esperó y se abandonó como se describe, y 23 de 57 respuestas y la salida del servidor fueron las mismas que con la 0.1.31 donde no se pretendía ningún cambio; las mutaciones de un estado que no se restablece, de un despertar que falta, de un estado que se queda en «se está preparando», de una espera sin límite, del motivo de un intento anterior y de un bloqueo que bloquea estuvieron en rojo. Su suite tuvo 423 aprobadas, 8 ignoradas y 1 fallida, la prueba de los documentos, que esperaba las traducciones. Dijo que se publicara. Leído y no ejecutado: un pánico dentro del objeto que restablece el estado y un bloqueo envenenado del estado; `RUSTERPRET_GATE_LARDER` establecido a través de `[env]` de una configuración, que cae bajo la regla que rechaza esos ajustes; un sistema de archivos sin bloqueos. Una parte de su ejecución coincidió con la medición del desarrollador, lo que él mismo informó; esa medición se descartó y se ejecutó de nuevo.
 
