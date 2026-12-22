@@ -1,0 +1,2 @@
+test an_error_in_a_local_library_and_in_a_crate_of_a_registry_names_the_place_cargo_run_names ... FAILED
+test result: FAILED. 8 passed; 1 failed; 0 ignored; 0 measured; 411 filtered out; finished in 33.76s

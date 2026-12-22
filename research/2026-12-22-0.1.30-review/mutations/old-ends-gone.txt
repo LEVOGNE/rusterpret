@@ -1,0 +1,2 @@
+test a_function_the_loader_runs_before_or_after_main_is_refused_in_a_page_a_local_library_and_a_crate_from_crates_io ... FAILED
+test result: FAILED. 8 passed; 1 failed; 0 ignored; 0 measured; 411 filtered out; finished in 28.54s

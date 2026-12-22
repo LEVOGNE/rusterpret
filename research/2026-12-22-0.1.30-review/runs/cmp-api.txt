@@ -1,0 +1,220 @@
+GET /plain: same; {"status": 200, "headers": {"X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "fresh"}, "body": "6"}
+api run plain: same; [200, {"status": 200, "content_type": "text/plain; charset=utf-8", "headers": {"X-Rusterpret-Steps": "443", "X-Rusterpret-Version": "1", "X-Rusterpret-Prepared"
+api describe plain: DIFFERENT; [200, {"page": "/plain", "kind": "program", "file": "plain.rs", "version": 1, "prepared": "reused", "sources": [], "dependencies": {"state": "none", "packages":
+   0.1.26: [200, {"page": "/plain", "kind": "program", "file": "plain.rs", "version": 1, "prepared": "reused", "sources": [], "dependencies": {"state": "none", "packages": [], "libraries": [], "page": []}, "state": "ready", "parameters": [{"name": "x", "type": "i32", "example": "7"}], "returns": "integer", "content_type": "text/plain; charset=utf-8", "library_functions": {"kept": 973, "translated": 1}, "diagnostics": {"version": 1, "items": [], "truncated": false, "omitted": 0}}]
+   0.1.27: [200, {"page": "/plain", "kind": "program", "file": "plain.rs", "version": 1, "prepared": "reused", "sources": [], "dependencies": {"state": "none", "packages": [], "libraries": [], "page": []}, "state": "ready", "parameters": [{"name": "x", "type": "i32", "example": "7"}], "returns": "integer", "content_type": "text/plain; charset=utf-8", "library_functions": {"kept": 975, "translated": 1}, "diagnostics": {"version": 1, "items": [], "truncated": false, "omitted": 0}}]
+GET /plain: same; {"status": 200, "headers": {"X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "reused"}, "body": "6"}
+api run plain: same; [200, {"status": 200, "content_type": "text/plain; charset=utf-8", "headers": {"X-Rusterpret-Steps": "443", "X-Rusterpret-Version": "1", "X-Rusterpret-Prepared"
+api describe plain: DIFFERENT; [200, {"page": "/plain", "kind": "program", "file": "plain.rs", "version": 1, "prepared": "reused", "sources": [], "dependencies": {"state": "none", "packages":
+   0.1.26: [200, {"page": "/plain", "kind": "program", "file": "plain.rs", "version": 1, "prepared": "reused", "sources": [], "dependencies": {"state": "none", "packages": [], "libraries": [], "page": []}, "state": "ready", "parameters": [{"name": "x", "type": "i32", "example": "7"}], "returns": "integer", "content_type": "text/plain; charset=utf-8", "library_functions": {"kept": 973, "translated": 1}, "diagnostics": {"version": 1, "items": [], "truncated": false, "omitted": 0}}]
+   0.1.27: [200, {"page": "/plain", "kind": "program", "file": "plain.rs", "version": 1, "prepared": "reused", "sources": [], "dependencies": {"state": "none", "packages": [], "libraries": [], "page": []}, "state": "ready", "parameters": [{"name": "x", "type": "i32", "example": "7"}], "returns": "integer", "content_type": "text/plain; charset=utf-8", "library_functions": {"kept": 975, "translated": 1}, "diagnostics": {"version": 1, "items": [], "truncated": false, "omitted": 0}}]
+GET /warned: same; {"status": 200, "headers": {"X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "fresh"}, "body": "6"}
+api run warned: same; [200, {"status": 200, "content_type": "text/plain; charset=utf-8", "headers": {"X-Rusterpret-Steps": "443", "X-Rusterpret-Version": "1", "X-Rusterpret-Prepared"
+api describe warned: DIFFERENT; [200, {"page": "/warned", "kind": "program", "file": "warned.rs", "version": 1, "prepared": "reused", "sources": [], "dependencies": {"state": "none", "packages
+   0.1.26: [200, {"page": "/warned", "kind": "program", "file": "warned.rs", "version": 1, "prepared": "reused", "sources": [], "dependencies": {"state": "none", "packages": [], "libraries": [], "page": []}, "state": "ready", "parameters": [{"name": "x", "type": "i32", "example": "7"}], "returns": "integer", "content_type": "text/plain; charset=utf-8", "library_functions": {"kept": 973, "translated": 1}, "diagnostics": {"version": 1, "items": [{"level": "warning", "code": "unused_variables", "message": "unused variable: `unused`", "file": "warned.rs", "line": 2, "column": 9, "end_line": 2, "end_column": 15, "notes": [{"level": "note", "message": "`#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default"}, {"level": "help", "message": "if this is intentional, prefix it with an underscore"}]}], "truncated": false, "omitted": 0}}]
+   0.1.27: [200, {"page": "/warned", "kind": "program", "file": "warned.rs", "version": 1, "prepared": "reused", "sources": [], "dependencies": {"state": "none", "packages": [], "libraries": [], "page": []}, "state": "ready", "parameters": [{"name": "x", "type": "i32", "example": "7"}], "returns": "integer", "content_type": "text/plain; charset=utf-8", "library_functions": {"kept": 975, "translated": 1}, "diagnostics": {"version": 1, "items": [{"level": "warning", "code": "unused_variables", "message": "unused variable: `unused`", "file": "warned.rs", "line": 2, "column": 9, "end_line": 2, "end_column": 15, "notes": [{"level": "note", "message": "`#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default"}, {"level": "help", "message": "if this is intentional, prefix it with an underscore"}]}], "truncated": false, "omitted": 0}}]
+GET /warned: same; {"status": 200, "headers": {"X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "reused"}, "body": "6"}
+api run warned: same; [200, {"status": 200, "content_type": "text/plain; charset=utf-8", "headers": {"X-Rusterpret-Steps": "443", "X-Rusterpret-Version": "1", "X-Rusterpret-Prepared"
+api describe warned: DIFFERENT; [200, {"page": "/warned", "kind": "program", "file": "warned.rs", "version": 1, "prepared": "reused", "sources": [], "dependencies": {"state": "none", "packages
+   0.1.26: [200, {"page": "/warned", "kind": "program", "file": "warned.rs", "version": 1, "prepared": "reused", "sources": [], "dependencies": {"state": "none", "packages": [], "libraries": [], "page": []}, "state": "ready", "parameters": [{"name": "x", "type": "i32", "example": "7"}], "returns": "integer", "content_type": "text/plain; charset=utf-8", "library_functions": {"kept": 973, "translated": 1}, "diagnostics": {"version": 1, "items": [{"level": "warning", "code": "unused_variables", "message": "unused variable: `unused`", "file": "warned.rs", "line": 2, "column": 9, "end_line": 2, "end_column": 15, "notes": [{"level": "note", "message": "`#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default"}, {"level": "help", "message": "if this is intentional, prefix it with an underscore"}]}], "truncated": false, "omitted": 0}}]
+   0.1.27: [200, {"page": "/warned", "kind": "program", "file": "warned.rs", "version": 1, "prepared": "reused", "sources": [], "dependencies": {"state": "none", "packages": [], "libraries": [], "page": []}, "state": "ready", "parameters": [{"name": "x", "type": "i32", "example": "7"}], "returns": "integer", "content_type": "text/plain; charset=utf-8", "library_functions": {"kept": 975, "translated": 1}, "diagnostics": {"version": 1, "items": [{"level": "warning", "code": "unused_variables", "message": "unused variable: `unused`", "file": "warned.rs", "line": 2, "column": 9, "end_line": 2, "end_column": 15, "notes": [{"level": "note", "message": "`#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default"}, {"level": "help", "message": "if this is intentional, prefix it with an underscore"}]}], "truncated": false, "omitted": 0}}]
+GET /coded: same; {"status": 200, "headers": {"X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "fresh"}, "body": "4"}
+api run coded: same; [200, {"status": 200, "content_type": "text/plain; charset=utf-8", "headers": {"X-Rusterpret-Steps": "448", "X-Rusterpret-Version": "1", "X-Rusterpret-Prepared"
+api describe coded: DIFFERENT; [200, {"page": "/coded", "kind": "program", "file": "coded.rs", "version": 1, "prepared": "reused", "sources": [], "dependencies": {"state": "none", "packages":
+   0.1.26: [200, {"page": "/coded", "kind": "program", "file": "coded.rs", "version": 1, "prepared": "reused", "sources": [], "dependencies": {"state": "none", "packages": [], "libraries": [], "page": []}, "state": "ready", "parameters": [{"name": "x", "type": "i32", "example": "7"}], "returns": "integer", "content_type": "text/plain; charset=utf-8", "library_functions": {"kept": 973, "translated": 0}, "diagnostics": {"version": 1, "items": [{"level": "warning", "code": "E0133", "message": "call to unsafe function `inner` is unsafe and requires unsafe block", "file": "coded.rs", "line": 6, "column": 5, "end_line": 6, "end_column": 12, "notes": [{"level": "note", "message": "consult the function's documentation for information on how to avoid undefined behavior"}, {"level": "note", "message": "an unsafe function restricts its caller, but its body is safe by default"}, {"level": "note", "message": "for more information, see <https://doc.rust-lang.org/edition-guide/rust-2024/unsafe-op-in-unsafe-fn.html>"}, {"level": "note", "message": "`#[warn(unsafe_op_in_unsafe_fn)]` (part of `#[warn(rust_2024_compatibility)]`) on by default"}, {"level": "help", "message": "consider wrapping the function body in an unsafe block"}]}], "truncated": false, "omitted": 0}}]
+   0.1.27: [200, {"page": "/coded", "kind": "program", "file": "coded.rs", "version": 1, "prepared": "reused", "sources": [], "dependencies": {"state": "none", "packages": [], "libraries": [], "page": []}, "state": "ready", "parameters": [{"name": "x", "type": "i32", "example": "7"}], "returns": "integer", "content_type": "text/plain; charset=utf-8", "library_functions": {"kept": 975, "translated": 0}, "diagnostics": {"version": 1, "items": [{"level": "warning", "code": "E0133", "message": "call to unsafe function `inner` is unsafe and requires unsafe block", "file": "coded.rs", "line": 6, "column": 5, "end_line": 6, "end_column": 12, "notes": [{"level": "note", "message": "consult the function's documentation for information on how to avoid undefined behavior"}, {"level": "note", "message": "an unsafe function restricts its caller, but its body is safe by default"}, {"level": "note", "message": "for more information, see <https://doc.rust-lang.org/edition-guide/rust-2024/unsafe-op-in-unsafe-fn.html>"}, {"level": "note", "message": "`#[warn(unsafe_op_in_unsafe_fn)]` (part of `#[warn(rust_2024_compatibility)]`) on by default"}, {"level": "help", "message": "consider wrapping the function body in an unsafe block"}]}], "truncated": false, "omitted": 0}}]
+GET /expected: same; {"status": 200, "headers": {"X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "fresh"}, "body": "4"}
+api run expected: same; [200, {"status": 200, "content_type": "text/plain; charset=utf-8", "headers": {"X-Rusterpret-Steps": "446", "X-Rusterpret-Version": "1", "X-Rusterpret-Prepared"
+api describe expected: DIFFERENT; [200, {"page": "/expected", "kind": "program", "file": "expected.rs", "version": 1, "prepared": "reused", "sources": [], "dependencies": {"state": "none", "pack
+   0.1.26: [200, {"page": "/expected", "kind": "program", "file": "expected.rs", "version": 1, "prepared": "reused", "sources": [], "dependencies": {"state": "none", "packages": [], "libraries": [], "page": []}, "state": "ready", "parameters": [{"name": "x", "type": "i32", "example": "7"}], "returns": "integer", "content_type": "text/plain; charset=utf-8", "library_functions": {"kept": 973, "translated": 0}, "diagnostics": {"version": 1, "items": [{"level": "warning", "code": "unfulfilled_lint_expectations", "message": "this lint expectation is unfulfilled", "file": "expected.rs", "line": 1, "column": 10, "end_line": 1, "end_column": 26, "notes": [{"level": "note", "message": "`#[warn(unfulfilled_lint_expectations)]` on by default"}]}], "truncated": false, "omitted": 0}}]
+   0.1.27: [200, {"page": "/expected", "kind": "program", "file": "expected.rs", "version": 1, "prepared": "reused", "sources": [], "dependencies": {"state": "none", "packages": [], "libraries": [], "page": []}, "state": "ready", "parameters": [{"name": "x", "type": "i32", "example": "7"}], "returns": "integer", "content_type": "text/plain; charset=utf-8", "library_functions": {"kept": 975, "translated": 0}, "diagnostics": {"version": 1, "items": [{"level": "warning", "code": "unfulfilled_lint_expectations", "message": "this lint expectation is unfulfilled", "file": "expected.rs", "line": 1, "column": 10, "end_line": 1, "end_column": 26, "notes": [{"level": "note", "message": "`#[warn(unfulfilled_lint_expectations)]` on by default"}]}], "truncated": false, "omitted": 0}}]
+GET /denied: same; {"status": 500, "headers": {"X-Rusterpret-Error": "diagnostic", "X-Rusterpret-Error-Kind": "diagnostic", "X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "
+api run denied: same; [200, {"status": 500, "content_type": "text/plain; charset=utf-8", "headers": {"X-Rusterpret-Error": "diagnostic", "X-Rusterpret-Error-Kind": "diagnostic", "X-R
+api describe denied: same; [200, {"page": "/denied", "kind": "program", "file": "denied.rs", "version": 1, "prepared": "reused", "sources": [], "dependencies": {"state": "none", "packages
+GET /environment: same; {"status": 200, "headers": {"X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "fresh"}, "body": "3"}
+api run environment: same; [200, {"status": 200, "content_type": "text/plain; charset=utf-8", "headers": {"X-Rusterpret-Steps": "455", "X-Rusterpret-Version": "1", "X-Rusterpret-Prepared"
+api describe environment: DIFFERENT; [200, {"page": "/environment", "kind": "program", "file": "environment.rs", "version": 1, "prepared": "reused", "sources": [], "dependencies": {"state": "none",
+   0.1.26: [200, {"page": "/environment", "kind": "program", "file": "environment.rs", "version": 1, "prepared": "reused", "sources": [], "dependencies": {"state": "none", "packages": [], "libraries": [], "page": []}, "state": "ready", "parameters": [{"name": "x", "type": "i32", "example": "7"}], "returns": "integer", "content_type": "text/plain; charset=utf-8", "library_functions": {"kept": 973, "translated": 2}, "diagnostics": {"version": 1, "items": [], "truncated": false, "omitted": 0}}]
+   0.1.27: [200, {"page": "/environment", "kind": "program", "file": "environment.rs", "version": 1, "prepared": "reused", "sources": [], "dependencies": {"state": "none", "packages": [], "libraries": [], "page": []}, "state": "ready", "parameters": [{"name": "x", "type": "i32", "example": "7"}], "returns": "integer", "content_type": "text/plain; charset=utf-8", "library_functions": {"kept": 975, "translated": 2}, "diagnostics": {"version": 1, "items": [], "truncated": false, "omitted": 0}}]
+GET /waiting: same; {"status": 500, "headers": {"X-Rusterpret-Error": "diagnostic", "X-Rusterpret-Error-Kind": "diagnostic", "X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "
+api run waiting: same; [200, {"status": 500, "content_type": "text/plain; charset=utf-8", "headers": {"X-Rusterpret-Error": "diagnostic", "X-Rusterpret-Error-Kind": "diagnostic", "X-R
+api describe waiting: same; [200, {"page": "/waiting", "kind": "program", "file": "waiting.rs", "version": 1, "prepared": "reused", "sources": [{"file": "later.rs", "found": false}, {"file
+GET /panics: same; {"status": 500, "headers": {"X-Rusterpret-Error": "runtime", "X-Rusterpret-Error-Kind": "index", "X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "fresh"},
+api run panics: DIFFERENT; [200, {"status": 500, "content_type": "text/plain; charset=utf-8", "headers": {"X-Rusterpret-Error": "runtime", "X-Rusterpret-Error-Kind": "index", "X-Rusterpre
+   0.1.26: [200, {"status": 500, "content_type": "text/plain; charset=utf-8", "headers": {"X-Rusterpret-Error": "runtime", "X-Rusterpret-Error-Kind": "index", "X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "reused"}, "body": "rusterpret: runtime error in `run`: panicked at panics.rs:3:5:\nindex out of bounds: the len is 3 but the index is 3", "encoding": "utf-8", "bytes": 115, "truncated": false, "printed": "\nthread 'main' (2260033) panicked at panics.rs:3:5:\nindex out of bounds: the len is 3 but the index is 3\n", "printed_bytes": 105, "diagnostics": {"version": 1, "items": [], "truncated": false, "omitted": 0}, "error": {"version": 1, "class": "runtime", "kind": "index", "status": 500, "message": "index out of bounds: the len is 3 but the index is 3", "function": "run", "location": {"file": "panics.rs", "line": 3, "column": 5}, "trace": [{"function": "run", "file": "panics.rs", "line": 3, "column": 5}], "truncated": false, "omitted": 0}}]
+   0.1.27: [200, {"status": 500, "content_type": "text/plain; charset=utf-8", "headers": {"X-Rusterpret-Error": "runtime", "X-Rusterpret-Error-Kind": "index", "X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "reused"}, "body": "rusterpret: runtime error in `run`: panicked at panics.rs:3:5:\nindex out of bounds: the len is 3 but the index is 3", "encoding": "utf-8", "bytes": 115, "truncated": false, "printed": "\nthread 'main' (2263742) panicked at panics.rs:3:5:\nindex out of bounds: the len is 3 but the index is 3\n", "printed_bytes": 105, "diagnostics": {"version": 1, "items": [], "truncated": false, "omitted": 0}, "error": {"version": 1, "class": "runtime", "kind": "index", "status": 500, "message": "index out of bounds: the len is 3 but the index is 3", "function": "run", "location": {"file": "panics.rs", "line": 3, "column": 5}, "trace": [{"function": "run", "file": "panics.rs", "line": 3, "column": 5}], "truncated": false, "omitted": 0}}]
+api describe panics: DIFFERENT; [200, {"page": "/panics", "kind": "program", "file": "panics.rs", "version": 1, "prepared": "reused", "sources": [], "dependencies": {"state": "none", "packages
+   0.1.26: [200, {"page": "/panics", "kind": "program", "file": "panics.rs", "version": 1, "prepared": "reused", "sources": [], "dependencies": {"state": "none", "packages": [], "libraries": [], "page": []}, "state": "ready", "parameters": [{"name": "x", "type": "i32", "example": "7"}], "returns": "integer", "content_type": "text/plain; charset=utf-8", "library_functions": {"kept": 973, "translated": 0}, "diagnostics": {"version": 1, "items": [], "truncated": false, "omitted": 0}}]
+   0.1.27: [200, {"page": "/panics", "kind": "program", "file": "panics.rs", "version": 1, "prepared": "reused", "sources": [], "dependencies": {"state": "none", "packages": [], "libraries": [], "page": []}, "state": "ready", "parameters": [{"name": "x", "type": "i32", "example": "7"}], "returns": "integer", "content_type": "text/plain; charset=utf-8", "library_functions": {"kept": 975, "translated": 0}, "diagnostics": {"version": 1, "items": [], "truncated": false, "omitted": 0}}]
+GET /wrong: same; {"status": 500, "headers": {"X-Rusterpret-Error": "diagnostic", "X-Rusterpret-Error-Kind": "diagnostic", "X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "
+api run wrong: same; [200, {"status": 500, "content_type": "text/plain; charset=utf-8", "headers": {"X-Rusterpret-Error": "diagnostic", "X-Rusterpret-Error-Kind": "diagnostic", "X-R
+api describe wrong: same; [200, {"page": "/wrong", "kind": "program", "file": "wrong.rs", "version": 1, "prepared": "reused", "sources": [], "dependencies": {"state": "none", "packages":
+GET /user: same; {"status": 200, "headers": {"X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "fresh"}, "body": "103"}
+api run user: same; [200, {"status": 200, "content_type": "text/plain; charset=utf-8", "headers": {"X-Rusterpret-Steps": "445", "X-Rusterpret-Version": "1", "X-Rusterpret-Prepared"
+api describe user: DIFFERENT; [200, {"page": "/user", "kind": "program", "file": "user.rs", "version": 1, "prepared": "reused", "sources": [{"file": "shared.rs", "found": true}, {"file": "sh
+   0.1.26: [200, {"page": "/user", "kind": "program", "file": "user.rs", "version": 1, "prepared": "reused", "sources": [{"file": "shared.rs", "found": true}, {"file": "shared/mod.rs", "found": false}], "dependencies": {"state": "none", "packages": [], "libraries": [], "page": []}, "state": "ready", "parameters": [{"name": "x", "type": "i32", "example": "7"}], "returns": "integer", "content_type": "text/plain; charset=utf-8", "library_functions": {"kept": 973, "translated": 0}, "diagnostics": {"version": 1, "items": [{"level": "warning", "code": "unused_variables", "message": "unused variable: `spare`", "file": "shared.rs", "line": 2, "column": 9, "end_line": 2, "end_column": 14, "notes": [{"level": "note", "message": "`#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default"}, {"level": "help", "message": "if this is intentional, prefix it with an underscore"}]}], "truncated": false, "omitted": 0}}]
+   0.1.27: [200, {"page": "/user", "kind": "program", "file": "user.rs", "version": 1, "prepared": "reused", "sources": [{"file": "shared.rs", "found": true}, {"file": "shared/mod.rs", "found": false}], "dependencies": {"state": "none", "packages": [], "libraries": [], "page": []}, "state": "ready", "parameters": [{"name": "x", "type": "i32", "example": "7"}], "returns": "integer", "content_type": "text/plain; charset=utf-8", "library_functions": {"kept": 975, "translated": 0}, "diagnostics": {"version": 1, "items": [{"level": "warning", "code": "unused_variables", "message": "unused variable: `spare`", "file": "shared.rs", "line": 2, "column": 9, "end_line": 2, "end_column": 14, "notes": [{"level": "note", "message": "`#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default"}, {"level": "help", "message": "if this is intentional, prefix it with an underscore"}]}], "truncated": false, "omitted": 0}}]
+GET /other: same; {"status": 200, "headers": {"X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "fresh"}, "body": "103"}
+api run other: same; [200, {"status": 200, "content_type": "text/plain; charset=utf-8", "headers": {"X-Rusterpret-Steps": "445", "X-Rusterpret-Version": "1", "X-Rusterpret-Prepared"
+api describe other: DIFFERENT; [200, {"page": "/other", "kind": "program", "file": "other.rs", "version": 1, "prepared": "reused", "sources": [{"file": "shared.rs", "found": true}, {"file": "
+   0.1.26: [200, {"page": "/other", "kind": "program", "file": "other.rs", "version": 1, "prepared": "reused", "sources": [{"file": "shared.rs", "found": true}, {"file": "shared/mod.rs", "found": false}], "dependencies": {"state": "none", "packages": [], "libraries": [], "page": []}, "state": "ready", "parameters": [{"name": "x", "type": "i32", "example": "7"}], "returns": "integer", "content_type": "text/plain; charset=utf-8", "library_functions": {"kept": 973, "translated": 0}, "diagnostics": {"version": 1, "items": [{"level": "warning", "code": "unused_variables", "message": "unused variable: `spare`", "file": "shared.rs", "line": 2, "column": 9, "end_line": 2, "end_column": 14, "notes": [{"level": "note", "message": "`#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default"}, {"level": "help", "message": "if this is intentional, prefix it with an underscore"}]}], "truncated": false, "omitted": 0}}]
+   0.1.27: [200, {"page": "/other", "kind": "program", "file": "other.rs", "version": 1, "prepared": "reused", "sources": [{"file": "shared.rs", "found": true}, {"file": "shared/mod.rs", "found": false}], "dependencies": {"state": "none", "packages": [], "libraries": [], "page": []}, "state": "ready", "parameters": [{"name": "x", "type": "i32", "example": "7"}], "returns": "integer", "content_type": "text/plain; charset=utf-8", "library_functions": {"kept": 975, "translated": 0}, "diagnostics": {"version": 1, "items": [{"level": "warning", "code": "unused_variables", "message": "unused variable: `spare`", "file": "shared.rs", "line": 2, "column": 9, "end_line": 2, "end_column": 14, "notes": [{"level": "note", "message": "`#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default"}, {"level": "help", "message": "if this is intentional, prefix it with an underscore"}]}], "truncated": false, "omitted": 0}}]
+GET /many: same; {"status": 200, "headers": {"X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "fresh"}, "body": "3"}
+api run many: same; [200, {"status": 200, "content_type": "text/plain; charset=utf-8", "headers": {"X-Rusterpret-Steps": "441", "X-Rusterpret-Version": "1", "X-Rusterpret-Prepared"
+api describe many: DIFFERENT; [200, {"page": "/many", "kind": "program", "file": "many.rs", "version": 1, "prepared": "reused", "sources": [], "dependencies": {"state": "none", "packages": [
+   0.1.26: [200, {"page": "/many", "kind": "program", "file": "many.rs", "version": 1, "prepared": "reused", "sources": [], "dependencies": {"state": "none", "packages": [], "libraries": [], "page": []}, "state": "ready", "parameters": [{"name": "x", "type": "i32", "example": "7"}], "returns": "integer", "content_type": "text/plain; charset=utf-8", "library_functions": {"kept": 973, "translated": 0}, "diagnostics": {"version": 1, "items": [{"level": "warning", "code": "unused_variables", "message": "unused variable: `unused_0`", "file": "many.rs", "line": 2, "column": 9, "end_line": 2, "end_column": 17, "notes": [{"level": "note", "message": "`#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default"}, {"level": "help", "message": "if this is intentional, prefix it with an underscore"}]}, {"level": "warning", "code": "unused_variables", "message": "unused variable: `unused_1`", "file": "many.rs", "line": 3, "column": 9, "end_line": 3, "end_column": 17, "notes": [{"level": "help", "message": "if this is intentional, prefix it with an underscore"}]}, {"level": "warning", "code": "unused_variables", "message": "unused variable: `unused_2`", "file": "many.rs", "line": 4, "column": 9, "end_line": 4, "end_column": 17, "notes": [{"level": "help", "message": "if this is intentional, prefix it with an underscore"}]}, {"level": "warning", "code": "unused_variables", "message": "unused variable: `unused_3`", "file": "many.rs", "line": 5, "column": 9, "end_line": 5, "end_column": 17, "n
+   0.1.27: [200, {"page": "/many", "kind": "program", "file": "many.rs", "version": 1, "prepared": "reused", "sources": [], "dependencies": {"state": "none", "packages": [], "libraries": [], "page": []}, "state": "ready", "parameters": [{"name": "x", "type": "i32", "example": "7"}], "returns": "integer", "content_type": "text/plain; charset=utf-8", "library_functions": {"kept": 975, "translated": 0}, "diagnostics": {"version": 1, "items": [{"level": "warning", "code": "unused_variables", "message": "unused variable: `unused_0`", "file": "many.rs", "line": 2, "column": 9, "end_line": 2, "end_column": 17, "notes": [{"level": "note", "message": "`#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default"}, {"level": "help", "message": "if this is intentional, prefix it with an underscore"}]}, {"level": "warning", "code": "unused_variables", "message": "unused variable: `unused_1`", "file": "many.rs", "line": 3, "column": 9, "end_line": 3, "end_column": 17, "notes": [{"level": "help", "message": "if this is intentional, prefix it with an underscore"}]}, {"level": "warning", "code": "unused_variables", "message": "unused variable: `unused_2`", "file": "many.rs", "line": 4, "column": 9, "end_line": 4, "end_column": 17, "notes": [{"level": "help", "message": "if this is intentional, prefix it with an underscore"}]}, {"level": "warning", "code": "unused_variables", "message": "unused variable: `unused_3`", "file": "many.rs", "line": 5, "column": 9, "end_line": 5, "end_column": 17, "n
+GET /mixed: same; {"status": 200, "headers": {"X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "fresh"}, "body": "8"}
+api run mixed: same; [200, {"status": 200, "content_type": "text/plain; charset=utf-8", "headers": {"X-Rusterpret-Steps": "446", "X-Rusterpret-Version": "1", "X-Rusterpret-Prepared"
+api describe mixed: DIFFERENT; [200, {"page": "/mixed", "kind": "program", "file": "mixed.rs", "version": 1, "prepared": "reused", "sources": [], "dependencies": {"state": "none", "packages":
+   0.1.26: [200, {"page": "/mixed", "kind": "program", "file": "mixed.rs", "version": 1, "prepared": "reused", "sources": [], "dependencies": {"state": "none", "packages": [], "libraries": [], "page": []}, "state": "ready", "parameters": [{"name": "x", "type": "i32", "example": "7"}], "returns": "integer", "content_type": "text/plain; charset=utf-8", "library_functions": {"kept": 973, "translated": 0}, "diagnostics": {"version": 1, "items": [{"level": "warning", "code": "unused_variables", "message": "unused variable: `a`", "file": "mixed.rs", "line": 3, "column": 16, "end_line": 3, "end_column": 17, "notes": [{"level": "note", "message": "the lint level is defined here"}, {"level": "help", "message": "if this is intentional, prefix it with an underscore"}]}], "truncated": false, "omitted": 0}}]
+   0.1.27: [200, {"page": "/mixed", "kind": "program", "file": "mixed.rs", "version": 1, "prepared": "reused", "sources": [], "dependencies": {"state": "none", "packages": [], "libraries": [], "page": []}, "state": "ready", "parameters": [{"name": "x", "type": "i32", "example": "7"}], "returns": "integer", "content_type": "text/plain; charset=utf-8", "library_functions": {"kept": 975, "translated": 0}, "diagnostics": {"version": 1, "items": [{"level": "warning", "code": "unused_variables", "message": "unused variable: `a`", "file": "mixed.rs", "line": 3, "column": 16, "end_line": 3, "end_column": 17, "notes": [{"level": "note", "message": "the lint level is defined here"}, {"level": "help", "message": "if this is intentional, prefix it with an underscore"}]}], "truncated": false, "omitted": 0}}]
+GET /plain: same; {"status": 200, "headers": {"X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "reused"}, "body": "6"}
+api run plain: same; [200, {"status": 200, "content_type": "text/plain; charset=utf-8", "headers": {"X-Rusterpret-Steps": "443", "X-Rusterpret-Version": "1", "X-Rusterpret-Prepared"
+api describe plain: DIFFERENT; [200, {"page": "/plain", "kind": "program", "file": "plain.rs", "version": 1, "prepared": "reused", "sources": [], "dependencies": {"state": "none", "packages":
+   0.1.26: [200, {"page": "/plain", "kind": "program", "file": "plain.rs", "version": 1, "prepared": "reused", "sources": [], "dependencies": {"state": "none", "packages": [], "libraries": [], "page": []}, "state": "ready", "parameters": [{"name": "x", "type": "i32", "example": "7"}], "returns": "integer", "content_type": "text/plain; charset=utf-8", "library_functions": {"kept": 973, "translated": 1}, "diagnostics": {"version": 1, "items": [], "truncated": false, "omitted": 0}}]
+   0.1.27: [200, {"page": "/plain", "kind": "program", "file": "plain.rs", "version": 1, "prepared": "reused", "sources": [], "dependencies": {"state": "none", "packages": [], "libraries": [], "page": []}, "state": "ready", "parameters": [{"name": "x", "type": "i32", "example": "7"}], "returns": "integer", "content_type": "text/plain; charset=utf-8", "library_functions": {"kept": 975, "translated": 1}, "diagnostics": {"version": 1, "items": [], "truncated": false, "omitted": 0}}]
+GET /waiting after later.rs appears: same; {"status": 200, "headers": {"X-Rusterpret-Version": "2", "X-Rusterpret-Prepared": "fresh"}, "body": "43"}
+GET /user after shared.rs: same; {"status": 200, "headers": {"X-Rusterpret-Version": "2", "X-Rusterpret-Prepared": "fresh"}, "body": "203"}
+GET /other after shared.rs: same; {"status": 200, "headers": {"X-Rusterpret-Version": "2", "X-Rusterpret-Prepared": "fresh"}, "body": "203"}
+GET /denied corrected: same; {"status": 200, "headers": {"X-Rusterpret-Version": "2", "X-Rusterpret-Prepared": "fresh"}, "body": "6"}
+GET /warned changed: same; {"status": 200, "headers": {"X-Rusterpret-Version": "2", "X-Rusterpret-Prepared": "fresh"}, "body": "21"}
+GET /warned again: same; {"status": 200, "headers": {"X-Rusterpret-Version": "2", "X-Rusterpret-Prepared": "reused"}, "body": "21"}
+GET /wrong after save: same; {"status": 500, "headers": {"X-Rusterpret-Error": "diagnostic", "X-Rusterpret-Error-Kind": "diagnostic", "X-Rusterpret-Version": "2", "X-Rusterpret-Prepared": "
+api describe user: DIFFERENT; [200, {"page": "/user", "kind": "program", "file": "user.rs", "version": 2, "prepared": "reused", "sources": [{"file": "shared.rs", "found": true}, {"file": "sh
+   0.1.26: [200, {"page": "/user", "kind": "program", "file": "user.rs", "version": 2, "prepared": "reused", "sources": [{"file": "shared.rs", "found": true}, {"file": "shared/mod.rs", "found": false}], "dependencies": {"state": "none", "packages": [], "libraries": [], "page": []}, "state": "ready", "parameters": [{"name": "x", "type": "i32", "example": "7"}], "returns": "integer", "content_type": "text/plain; charset=utf-8", "library_functions": {"kept": 973, "translated": 0}, "diagnostics": {"version": 2, "items": [{"level": "warning", "code": "unused_variables", "message": "unused variable: `spare`", "file": "shared.rs", "line": 2, "column": 9, "end_line": 2, "end_column": 14, "notes": [{"level": "note", "message": "`#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default"}, {"level": "help", "message": "if this is intentional, prefix it with an underscore"}]}], "truncated": false, "omitted": 0}}]
+   0.1.27: [200, {"page": "/user", "kind": "program", "file": "user.rs", "version": 2, "prepared": "reused", "sources": [{"file": "shared.rs", "found": true}, {"file": "shared/mod.rs", "found": false}], "dependencies": {"state": "none", "packages": [], "libraries": [], "page": []}, "state": "ready", "parameters": [{"name": "x", "type": "i32", "example": "7"}], "returns": "integer", "content_type": "text/plain; charset=utf-8", "library_functions": {"kept": 975, "translated": 0}, "diagnostics": {"version": 2, "items": [{"level": "warning", "code": "unused_variables", "message": "unused variable: `spare`", "file": "shared.rs", "line": 2, "column": 9, "end_line": 2, "end_column": 14, "notes": [{"level": "note", "message": "`#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default"}, {"level": "help", "message": "if this is intentional, prefix it with an underscore"}]}], "truncated": false, "omitted": 0}}]
+api describe waiting: DIFFERENT; [200, {"page": "/waiting", "kind": "program", "file": "waiting.rs", "version": 2, "prepared": "reused", "sources": [{"file": "later.rs", "found": true}, {"file"
+   0.1.26: [200, {"page": "/waiting", "kind": "program", "file": "waiting.rs", "version": 2, "prepared": "reused", "sources": [{"file": "later.rs", "found": true}, {"file": "later/mod.rs", "found": false}], "dependencies": {"state": "none", "packages": [], "libraries": [], "page": []}, "state": "ready", "parameters": [{"name": "x", "type": "i32", "example": "7"}], "returns": "integer", "content_type": "text/plain; charset=utf-8", "library_functions": {"kept": 973, "translated": 0}, "diagnostics": {"version": 2, "items": [{"level": "warning", "code": "unused_variables", "message": "unused variable: `spare`", "file": "later.rs", "line": 2, "column": 9, "end_line": 2, "end_column": 14, "notes": [{"level": "note", "message": "`#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default"}, {"level": "help", "message": "if this is intentional, prefix it with an underscore"}]}], "truncated": false, "omitted": 0}}]
+   0.1.27: [200, {"page": "/waiting", "kind": "program", "file": "waiting.rs", "version": 2, "prepared": "reused", "sources": [{"file": "later.rs", "found": true}, {"file": "later/mod.rs", "found": false}], "dependencies": {"state": "none", "packages": [], "libraries": [], "page": []}, "state": "ready", "parameters": [{"name": "x", "type": "i32", "example": "7"}], "returns": "integer", "content_type": "text/plain; charset=utf-8", "library_functions": {"kept": 975, "translated": 0}, "diagnostics": {"version": 2, "items": [{"level": "warning", "code": "unused_variables", "message": "unused variable: `spare`", "file": "later.rs", "line": 2, "column": 9, "end_line": 2, "end_column": 14, "notes": [{"level": "note", "message": "`#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default"}, {"level": "help", "message": "if this is intentional, prefix it with an underscore"}]}], "truncated": false, "omitted": 0}}]
+server output lines 4100 / 4100, the same apart from times, steps and thread numbers: False
+--- 0.1.26
++++ 0.1.27
+@@ -1,5 +1,5 @@
+ rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+-prepared plain.rs version 1 (ready, 973 library functions kept, 1 translated, 974 sent)
++prepared plain.rs version 1 (ready, 975 library functions kept, 1 translated, 976 sent)
+ GET /plain?x=3 -> 200 OK  X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+ GET /plain?x=3 -> 200 OK  X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+ POST /.rusterpret/api/run -> 200 OK
+@@ -18,7 +18,7 @@
+ 
+ warning: 1 warning emitted
+ 
+-prepared warned.rs version 1 (ready, 973 library functions kept, 1 translated, 1 sent)
++prepared warned.rs version 1 (ready, 975 library functions kept, 1 translated, 1 sent)
+ GET /warned?x=3 -> 200 OK  X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+ GET /warned?x=3 -> 200 OK  X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+ POST /.rusterpret/api/run -> 200 OK
+@@ -45,7 +45,7 @@
+ warning: 1 warning emitted
+ 
+ For more information about this error, try `rustc --explain E0133`.
+-prepared coded.rs version 1 (ready, 973 library functions kept, 0 translated, 0 sent)
++prepared coded.rs version 1 (ready, 975 library functions kept, 0 translated, 0 sent)
+ GET /coded?x=3 -> 200 OK  X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+ GET /coded?x=3 -> 200 OK  X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+ POST /.rusterpret/api/run -> 200 OK
+@@ -60,7 +60,7 @@
+ 
+ warning: 1 warning emitted
+ 
+-prepared expected.rs version 1 (ready, 973 library functions kept, 0 translated, 0 sent)
++prepared expected.rs version 1 (ready, 975 library functions kept, 0 translated, 0 sent)
+ GET /expected?x=3 -> 200 OK  X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+ GET /expected?x=3 -> 200 OK  X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+ POST /.rusterpret/api/run -> 200 OK
+@@ -70,7 +70,7 @@
+ GET /denied?x=3 -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Error-Kind=diagnostic X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+ POST /.rusterpret/api/run -> 200 OK
+ POST /.rusterpret/api/describe -> 200 OK
+-prepared environment.rs version 1 (ready, 973 library functions kept, 2 translated, 2 sent)
++prepared environment.rs version 1 (ready, 975 library functions kept, 2 translated, 2 sent)
+ GET /environment?x=3 -> 200 OK  X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+ GET /environment?x=3 -> 200 OK  X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+ POST /.rusterpret/api/run -> 200 OK
+@@ -80,7 +80,7 @@
+ GET /waiting?x=3 -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Error-Kind=diagnostic X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+ POST /.rusterpret/api/run -> 200 OK
+ POST /.rusterpret/api/describe -> 200 OK
+-prepared panics.rs version 1 (ready, 973 library functions kept, 0 translated, 0 sent)
++prepared panics.rs version 1 (ready, 975 library functions kept, 0 translated, 0 sent)
+ 
+ thread 'main' (N) panicked at panics.rs:3:5:
+ index out of bounds: the len is 3 but the index is 3
+@@ -106,7 +106,7 @@
+ 
+ warning: 1 warning emitted
+ 
+-prepared user.rs version 1 (ready, 973 library functions kept, 0 translated, 0 sent)
++prepared user.rs version 1 (ready, 975 library functions kept, 0 translated, 0 sent)
+ GET /user?x=3 -> 200 OK  X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+ GET /user?x=3 -> 200 OK  X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+ POST /.rusterpret/api/run -> 200 OK
+@@ -121,7 +121,7 @@
+ 
+ warning: 1 warning emitted
+ 
+-prepared other.rs version 1 (ready, 973 library functions kept, 0 translated, 0 sent)
++prepared other.rs version 1 (ready, 975 library functions kept, 0 translated, 0 sent)
+ GET /other?x=3 -> 200 OK  X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+ GET /other?x=3 -> 200 OK  X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+ POST /.rusterpret/api/run -> 200 OK
+@@ -4015,7 +4015,7 @@
+     |
+ 649 |    
+ rusterpret: the compiler wrote 485861 more bytes of diagnostics, which were left out.
+-prepared many.rs version 1 (ready, 973 library functions kept, 0 translated, 0 sent)
++prepared many.rs version 1 (ready, 975 library functions kept, 0 translated, 0 sent)
+ GET /many?x=3 -> 200 OK  X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+ GET /many?x=3 -> 200 OK  X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+ POST /.rusterpret/api/run -> 200 OK
+@@ -4034,7 +4034,7 @@
+ 
+ warning: 1 warning emitted
+ 
+-prepared mixed.rs version 1 (ready, 973 library functions kept, 0 translated, 0 sent)
++prepared mixed.rs version 1 (ready, 975 library functions kept, 0 translated, 0 sent)
+ GET /mixed?x=3 -> 200 OK  X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+ GET /mixed?x=3 -> 200 OK  X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+ POST /.rusterpret/api/run -> 200 OK
+@@ -4053,7 +4053,7 @@
+ 
+ warning: 1 warning emitted
+ 
+-prepared waiting.rs version 2 (ready, 973 library functions kept, 0 translated, 0 sent)
++prepared waiting.rs version 2 (ready, 975 library functions kept, 0 translated, 0 sent)
+ GET /waiting?x=3 -> 200 OK  X-Rusterpret-Version=2 X-Rusterpret-Prepared=fresh
+ warning: unused variable: `spare`
+  --> shared.rs:2:9
+@@ -4065,7 +4065,7 @@
+ 
+ warning: 1 warning emitted
+ 
+-prepared user.rs version 2 (ready, 973 library functions kept, 0 translated, 0 sent)
++prepared user.rs version 2 (ready, 975 library functions kept, 0 translated, 0 sent)
+ GET /user?x=3 -> 200 OK  X-Rusterpret-Version=2 X-Rusterpret-Prepared=fresh
+ warning: unused variable: `spare`
+  --> shared.rs:2:9
+@@ -4077,9 +4077,9 @@
+ 
+ warning: 1 warning emitted
+ 
+-prepared other.rs version 2 (ready, 973 library functions kept, 0 translated, 0 sent)
++prepared other.rs version 2 (ready, 975 library functions kept, 0 translated, 0 sent)
+ GET /other?x=3 -> 200 OK  X-Rusterpret-Version=2 X-Rusterpret-Prepared=fresh
+-prepared denied.rs version 2 (ready, 974 library functions kept, 0 translated, 1 sent)
++prepared denied.rs version 2 (ready, 976 library functions kept, 0 translated, 1 sent)
+ GET /denied?x=3 -> 200 OK  X-Rusterpret-Version=2 X-Rusterpret-Prepared=fresh
+ warning: unused variable: `unused`
+  --> warned.rs:2:9
+@@ -4091,7 +4091,7 @@
+ 
+ warning: 1 warning emitted
+ 
+-prepared warned.rs version 2 (ready, 974 library functions kept, 0 translated, 0 sent)
++prepared warned.rs version 2 (ready, 976 library functions kept, 0 translated, 0 sent)
+ GET /warned?x=3 -> 200 OK  X-Rusterpret-Version=2 X-Rusterpret-Prepared=fresh
+ GET /warned?x=3 -> 200 OK  X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused
+ prepared wrong.rs version 2 (diagnostic)
+differing answers: 16 of 57

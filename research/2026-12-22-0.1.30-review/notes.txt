@@ -1,0 +1,49 @@
+Independent review of 0.1.30, candidate 45bba70e, against the published 0.1.29 (04e5c9d).
+Debug builds, cargo -j 4, towerserver, 2026-12-22 04:30-05:40 CET (no mark of a measurement; load 3 to 10),
+ports 29020-29039, own caches. The code of the candidate was not changed.
+
+Verdict: release once documents_and_installer_stay_in_step is green (the translations). No finding in what 0.1.30
+changes. One older wrong place found beside it (F8), the same in 0.1.29, for the coordinator to place.
+
+F8 (older, the same in 0.1.29) a payload thrown in a #[track_caller] function of a local library names the wrong place
+  any30.py: mylib has `#[track_caller] pub fn tracked() -> i32 { std::panic::panic_any(1i32) }` (line 30) and
+  `pub fn relay() -> i32 { tracked() }` (line 34). The page calls mylib::tracked() at index.rs:19:14.
+  cargo run: "panicked at index.rs:19:14" and "panicked at mylib/src/lib.rs:34:5"; Rusterpret (0.1.29 and the
+  candidate, with and without --api, also in error.location): mylib/src/lib.rs:30:5 both times. The same functions in
+  a crate of the registry are right in the candidate (index.rs:19:14 and lib.rs:50:5). Cause: for a payload thrown
+  where the trace has a line of its own (page or local library) the place is taken from the trace, not from the
+  Location the library hands its hook.
+
+Shown at run time
+  W1 (runs/any.txt): a vendored crate and a local library with the same 15 functions, 19 cases each, against
+  cargo run of the same project, without and with --api. In the crate the candidate names the place cargo run names
+  for panic_any with u8, String, &str, an own type, Box<dyn Error>, in a generic function, #[track_caller] called from
+  the page and through the crate, a payload after a caught payload (the later place, never the caught one), a payload
+  of the crate after the page caught one; 0.1.29 said "a panic without a message left the page" for all of them.
+  Behind --api the place is <cargo-home>/vendor/.../src/lib.rs, also in error.location; no path of the machine.
+  Unchanged and as natively: a text panic, a panic of std reached from the crate, resume_unwind (no place), a payload
+  in a destructor while unwinding (abort).
+  A function of the page named std::panicking::panic_with_hook with two u64 parameters (2 and 0x7fff_ffff_f000) that
+  calls the crate: the candidate names the real place. Its name is shown as `std::panicking::panic_with_hook`, so the
+  starts_with of Machine::thrown does match it; the innermost frame is the real one.
+  W2 (runs/ctors.txt): .ctors, .dtors, .ctors.65535, .dtors.00001 on a static and on a function of a page: 200 in
+  0.1.29, 501 in the candidate, with and without --api, no path in the message; .init_array, .init_array.00099,
+  .fini_array 501 as before; .ctorsx, .ctors_more, .my.ctors, .data.ctors, .rodata.kept stay 200.
+  Against 0.1.29 (runs/cmp-*.txt, runs/placed.txt): 23 + 38 pages without --api and 57 + 38 with it answer the same;
+  the only difference is the number of kept library functions, 973 -> 975 (describe, and the lines "prepared").
+  The seed file grows from 793,395 to 794,450 bytes; the first preparation of one run 550 ms against 559 ms.
+  Whole acceptance suite: 412 passed, 1 failed (documents_and_installer_stay_in_step, announced), 7 ignored.
+
+Mutations (mutate30.py)
+  old-starts-gone red, old-ends-gone red (a_function_the_loader_runs...), first-parameter red, place-never red
+  (an_error_in_a_local_library_and_in_a_crate...).
+  outermost-frame: green in the tests. any30.py sees it only in the case of the page function named
+  std::panicking::panic_with_hook: the mutant reads the parameter of that function and answers "a panic without a
+  message" (also with 0x7fff_ffff_f000: an error of the machine, no read outside). A test for that case is missing.
+  place-when-resumed: green, and 76 of 76 answers of any30.py the same: resume_unwind leaves no frame of
+  panic_with_hook, equivalent here.
+
+Open
+  A panic exactly at the limit of steps or memory (the calls of Machine::placed count): not run. Workspace member,
+  P1 and H1 only through the tests of the suite. More than 20 pages and a crate compiled again not run again.
+  macOS is the debugger's.
