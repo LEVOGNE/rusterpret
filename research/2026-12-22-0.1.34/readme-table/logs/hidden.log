@@ -1,0 +1,6 @@
+=== start ['serve', '<tmp>/p17/work/hidden', '--port', '22560'] load 1.47
+rusterpret 0.1.33 serving <tmp>/p17/work/hidden
+http://127.0.0.1:22560/
+prepared about.rs version 1 in 18 ms (ready, 975 library functions kept, 0 translated, 975 sent)
+note: about.rs takes precedence over about
+GET /about -> 200 OK X-Rusterpret-Steps=441 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh X-Rusterpret-Hidden=about

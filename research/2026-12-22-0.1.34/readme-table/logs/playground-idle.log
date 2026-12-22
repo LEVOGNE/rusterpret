@@ -1,0 +1,13 @@
+=== start ['playground', '--port', '22563', '--idle', '2'] load 0.56
+rusterpret 0.1.33 playground, at most 8 sessions, each ends after 2 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in <tmp>/p17/work/playground-idle/rusterpret-playground-22563
+http://127.0.0.1:22563/
+previews at http://127.0.0.1:41057/.rusterpret/preview/
+isolation: none. Every session is a process of this user, so this is for development only
+wrote index.rs (3487 bytes, new)
+session 829d… opened, 1 of 8 in use
+POST /.rusterpret/playground/session -> 200 OK
+prepared index.rs version 1 in 64 ms (ready, 975 library functions kept, 250 translated, 1225 sent)
+GET / -> 200 OK X-Rusterpret-Steps=10817 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+GET /.rusterpret/preview/829d…/ -> 200 OK X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh X-Rusterpret-Steps=10817
+session 829d… ended after 2 s without use
+GET /.rusterpret/preview/829d…/ -> 404 Not Found

@@ -1,0 +1,17 @@
+=== start ['serve', './calculator.rs', '--port', '22560'] load 2.87
+rusterpret 0.1.33 serving ./calculator.rs
+http://127.0.0.1:22560/
+prepared ./calculator.rs version 1 in 22 ms (ready, 975 library functions kept, 1 translated, 976 sent)
+GET / -> 200 OK X-Rusterpret-Steps=448 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+prepared ./calculator.rs version 2 in 6 ms (ready, 976 library functions kept, 0 translated, 0 sent)
+GET / -> 200 OK X-Rusterpret-Steps=448 X-Rusterpret-Version=2 X-Rusterpret-Prepared=fresh
+prepared ./calculator.rs version 3 in 5 ms (ready, 976 library functions kept, 0 translated, 0 sent)
+GET /?x=7 -> 200 OK X-Rusterpret-Steps=447 X-Rusterpret-Version=3 X-Rusterpret-Prepared=fresh
+GET /?x=-1 -> 200 OK X-Rusterpret-Steps=444 X-Rusterpret-Version=3 X-Rusterpret-Prepared=reused
+GET / -> 400 Bad Request X-Rusterpret-Version=3 X-Rusterpret-Prepared=reused
+
+thread 'main' (1788521) panicked at ./calculator.rs:2:5:
+attempt to multiply with overflow
+GET /?x=2000000000 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=overflow X-Rusterpret-Version=3 X-Rusterpret-Prepared=reused
+prepared ./calculator.rs version 4 in 15 ms (ready, 976 library functions kept, 37 translated, 37 sent)
+GET /?name=ho&times=3&loud=true -> 200 OK X-Rusterpret-Steps=1245 X-Rusterpret-Version=4 X-Rusterpret-Prepared=fresh

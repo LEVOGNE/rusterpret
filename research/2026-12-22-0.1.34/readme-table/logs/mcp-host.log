@@ -1,0 +1,5 @@
+rusterpret 0.1.33 serving <tmp>/p17/work/mcp-any
+http://127.0.0.1:22562/
+prepared double.rs version 1 in 32 ms (ready, 975 library functions kept, 1 translated, 976 sent)
+GET /double?x=21 -> 200 OK X-Rusterpret-Steps=443 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+GET /double?x=21 -> 403 Forbidden

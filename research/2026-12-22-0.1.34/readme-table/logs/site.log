@@ -1,0 +1,11 @@
+=== start ['serve', '<tmp>/p17/work/site', '--port', '22560'] load 2.64
+rusterpret 0.1.33 serving <tmp>/p17/work/site
+http://127.0.0.1:22560/
+prepared index.rs version 1 in 26 ms (ready, 975 library functions kept, 14 translated, 989 sent)
+GET / -> 200 OK X-Rusterpret-Steps=2887 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+GET /about -> 200 OK
+prepared double.rs version 1 in 10 ms (ready, 975 library functions kept, 1 translated, 1 sent)
+GET /double?x=21 -> 200 OK X-Rusterpret-Steps=443 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+GET /index.rs -> 404 Not Found
+prepared index.rs version 2 in 7 ms (ready, 989 library functions kept, 0 translated, 0 sent)
+GET / -> 200 OK X-Rusterpret-Steps=2913 X-Rusterpret-Version=2 X-Rusterpret-Prepared=fresh

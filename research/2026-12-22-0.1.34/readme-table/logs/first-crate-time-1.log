@@ -1,0 +1,5 @@
+=== start ['serve', '--port', '22560'] load 0.52
+rusterpret: preparing the dependencies of <tmp>/p17/work/first-crate-time-1 with cargo ...
+prepared the dependencies of <tmp>/p17/work/first-crate-time-1 in 267 ms (ready: strsim 0.11.1)
+rusterpret 0.1.33 serving <tmp>/p17/work/first-crate-time-1
+http://127.0.0.1:22560/

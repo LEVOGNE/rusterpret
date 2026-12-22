@@ -1,0 +1,6 @@
+=== start ['serve', '<tmp>/p17/work/api-host', '--port', '22560', '--api'] load 0.76
+rusterpret 0.1.33 serving <tmp>/p17/work/api-host
+http://127.0.0.1:22560/
+api http://127.0.0.1:22560/.rusterpret/api and mcp http://127.0.0.1:22560/.rusterpret/mcp, token from RUSTERPRET_TOKEN
+GET /about.html -> 403 Forbidden
+GET /about.html -> 200 OK

@@ -1,0 +1,9 @@
+=== start ['playground', '--port', '22563', '--sessions', '1'] load 0.56
+rusterpret 0.1.33 playground, at most 1 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in <tmp>/p17/work/playground-one/rusterpret-playground-22563
+http://127.0.0.1:22563/
+previews at http://127.0.0.1:36373/.rusterpret/preview/
+isolation: none. Every session is a process of this user, so this is for development only
+wrote index.rs (3487 bytes, new)
+session c581… opened, 1 of 1 in use
+POST /.rusterpret/playground/session -> 200 OK
+POST /.rusterpret/playground/session -> 503 Service Unavailable
