@@ -68,7 +68,7 @@ tour de rôle avec la 0.1.31, ainsi que la première requête après un démarra
 | Compilation | profil `release` avec les valeurs par défaut de cargo, binaire de 2,694,152 octets, la compilation du commit `d2a08c3`, le programme qui est publié |
 | Comparé avec | `rusterpret` 0.1.31 tel qu'installé depuis crates.io, 2,684,312 octets |
 | Limites | 100,000,000 pas, 1,000 appels imbriqués, une pile de 4 MiB et un tas de 64 MiB par requête |
-| Charge | les 14 attentes d'une charge inférieure à 0.9 l'ont toutes atteinte, la plus longue après 75 s ; d'autres processus ont utilisé 0.11 à 0.19 processeur pendant une exécution retenue (trois exécutions ont été répétées) |
+| Charge | les 14 attentes d'une charge inférieure à 0.9 l'ont toutes atteinte, la plus longue après 75 s ; d'autres processus ont utilisé 0.11 à 0.19 processeur pendant une exécution retenue (une exécution qui a vu 1.44 a été répétée) |
 | Fréquence du processeur | gouverneur `schedutil` avec `acpi-cpufreq` : le processeur abaisse sa fréquence quand il n'a rien à faire |
 
 Une première exécution de ces phases à partir de 16:14 a été écartée : la revue a compilé et testé
@@ -96,7 +96,7 @@ hauts des trois exécutions, en millisecondes.
 | formulaire pour une affaire déjà stockée | 300 | 0.428 à 0.444 | 0.730 à 0.769 | 0.414 à 0.437 | 0.500 à 0.765 |
 
 - **Chaque ligne se chevauche ou se trouve plus bas avec la 0.1.32, sauf une :** la requête après
-  une modification de 196 lignes se trouvait de 0.02 à 0.73 ms plus haut, 35.940 à 36.650 ms à côté
+  une modification de 196 lignes se trouvait de 0.02 à 1.38 ms plus haut, 35.940 à 36.650 ms à côté
   de 35.271 à 35.917 ms. Regardé une fois de plus, trois programmes à tour de rôle sur cette seule
   ligne, cinq tours de 300 modifications chacun, l'ordre changé à chaque tour
   (`research/2026-12-22-0.1.32/three-arms/`) : la 0.1.31 telle qu'installée, la 0.1.31 compilée sur

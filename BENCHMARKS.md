@@ -61,7 +61,7 @@ library (`research/2026-12-22-0.1.32/`).
 | Build | `release` profile with cargo defaults, binary of 2,694,152 bytes, the build of the commit `d2a08c3`, the program that is published |
 | Compared with | `rusterpret` 0.1.31 as installed from crates.io, 2,684,312 bytes |
 | Limits | 100,000,000 steps, 1,000 nested calls, a stack of 4 MiB and a heap of 64 MiB per request |
-| Load | all 14 waits for a load below 0.9 reached it, the longest after 75 s; other processes used 0.11 to 0.19 processors during a kept run (three runs were repeated) |
+| Load | all 14 waits for a load below 0.9 reached it, the longest after 75 s; other processes used 0.11 to 0.19 processors during a kept run (one run that saw 1.44 was repeated) |
 | Processor clock | governor `schedutil` with `acpi-cpufreq`: the processor lowers its clock when it has nothing to do |
 
 A first run of these phases from 16:14 was thrown away: the review built and tested on the machine
@@ -89,7 +89,7 @@ milliseconds.
 | form for a case that is stored already | 300 | 0.428 to 0.444 | 0.730 to 0.769 | 0.414 to 0.437 | 0.500 to 0.765 |
 
 - **Every row overlaps or lies lower with 0.1.32 but one:** the request after an edit of 196 lines
-  lay 0.02 to 0.73 ms higher, 35.940 to 36.650 ms beside 35.271 to 35.917 ms. Looked at once more,
+  lay 0.02 to 1.38 ms higher, 35.940 to 36.650 ms beside 35.271 to 35.917 ms. Looked at once more,
   three programs in turn on that row alone, five rounds of 300 edits each, the order changed
   every round (`research/2026-12-22-0.1.32/three-arms/`): 0.1.31 as installed, 0.1.31 built on
   this machine from its tag, and 0.1.32 gave medians of 32.860 to 34.925 ms, 32.684 to 34.450 ms

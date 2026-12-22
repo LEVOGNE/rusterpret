@@ -47,7 +47,7 @@ Un serveur qui a démarré sans la bibliothèque standard, parce que sa prépara
 
 Sur la machine Linux, les phases `benchmarks`, `starts` et `pause` de `measure.py` contre la 0.1.31 telle qu'installée depuis crates.io, le 2026-12-22 de 16:54 à 17:17, sur le programme qui est publié (`BENCHMARKS.md`, `research/2026-12-22-0.1.32/`) ; les 14 attentes d'une machine au repos ont toutes atteint leur seuil. Une première exécution à partir de 16:14 a été écartée, parce que la revue a compilé et testé sur la machine pendant ce temps.
 
-- **Aucune requête n'est plus lente qu'avec la 0.1.31.** Une ligne se trouvait plus haut, la requête après une modification de 196 lignes, de 0.02 à 0.73 ms ; trois programmes à tour de rôle sur cette seule ligne, la 0.1.31 telle qu'installée, la 0.1.31 compilée depuis son tag et la 0.1.32, ont donné des médianes qui se chevauchent.
+- **Aucune requête n'est plus lente qu'avec la 0.1.31.** Une ligne se trouvait plus haut, la requête après une modification de 196 lignes, de 0.02 à 1.38 ms ; trois programmes à tour de rôle sur cette seule ligne, la 0.1.31 telle qu'installée, la 0.1.31 compilée depuis son tag et la 0.1.32, ont donné des médianes qui se chevauchent.
 - **Le premier démarrage et sa première requête sont comme avec la 0.1.31 :** mesuré à tour de rôle, un démarrage avec un dossier du cache vide a pris 14.736 à 14.785 s à côté de 14.923 à 15.054 s, et sa première requête 116.9 à 124.4 ms à côté de 117.2 à 121.1 ms.
 - **Une requête qui prépare la bibliothèque après un démarrage sans elle** répond après 14.807 à 15.124 s, le temps d'une préparation, et la requête suivante après environ une demi-milliseconde.
 

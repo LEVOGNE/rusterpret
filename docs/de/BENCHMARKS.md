@@ -67,7 +67,7 @@ Bibliothek (`research/2026-12-22-0.1.32/`).
 | Build | Profil `release` mit den Vorgaben von cargo, Binärdatei von 2,694,152 Bytes, der Build des Commits `d2a08c3`, das Programm, das veröffentlicht wird |
 | Verglichen mit | `rusterpret` 0.1.31, wie es von crates.io installiert wird, 2,684,312 Bytes |
 | Limits | 100,000,000 Schritte, 1,000 verschachtelte Aufrufe, ein Stack von 4 MiB und ein Heap von 64 MiB pro Anfrage |
-| Last | alle 14 Wartezeiten auf eine Last unter 0.9 erreichten sie, die längste nach 75 s; andere Prozesse nutzten während eines behaltenen Laufs 0.11 bis 0.19 Prozessoren (drei Läufe wurden wiederholt) |
+| Last | alle 14 Wartezeiten auf eine Last unter 0.9 erreichten sie, die längste nach 75 s; andere Prozesse nutzten während eines behaltenen Laufs 0.11 bis 0.19 Prozessoren (ein Lauf, der 1.44 sah, wurde wiederholt) |
 | Prozessortakt | Governor `schedutil` mit `acpi-cpufreq`: Der Prozessor senkt seinen Takt, wenn er nichts zu tun hat |
 
 Ein erster Lauf dieser Phasen ab 16:14 wurde verworfen: Die Prüfung hat während dieses Laufs auf der
@@ -95,7 +95,7 @@ Millisekunden.
 | Formular für einen Vorgang, der schon gespeichert ist | 300 | 0.428 bis 0.444 | 0.730 bis 0.769 | 0.414 bis 0.437 | 0.500 bis 0.765 |
 
 - **Jede Zeile überlappt oder liegt mit 0.1.32 tiefer, bis auf eine:** Die Anfrage nach einer
-  Änderung von 196 Zeilen lag 0.02 bis 0.73 ms höher, 35.940 bis 36.650 ms neben 35.271 bis 35.917
+  Änderung von 196 Zeilen lag 0.02 bis 1.38 ms höher, 35.940 bis 36.650 ms neben 35.271 bis 35.917
   ms. Noch einmal angesehen, drei Programme im Wechsel allein auf dieser Zeile, fünf Runden zu je
   300 Änderungen, die Reihenfolge in jeder Runde gewechselt
   (`research/2026-12-22-0.1.32/three-arms/`): 0.1.31, wie installiert, 0.1.31, auf dieser Maschine

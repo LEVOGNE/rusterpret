@@ -46,7 +46,7 @@ Ein Server, der ohne die Standardbibliothek gestartet ist, weil ihre Vorbereitun
 
 Auf der Linux-Maschine, die Phasen `benchmarks`, `starts` und `pause` von `measure.py` gegen 0.1.31, wie von crates.io installiert, am 2026-12-22 von 16:54 bis 17:17, auf dem Programm, das veröffentlicht wird (`BENCHMARKS.md`, `research/2026-12-22-0.1.32/`); alle 14 Wartezeiten auf eine ruhige Maschine erreichten ihre Schwelle. Ein erster Lauf ab 16:14 wurde verworfen, weil die Prüfung währenddessen auf der Maschine gebaut und getestet hat.
 
-- **Keine Anfrage ist langsamer als mit 0.1.31.** Eine Zeile lag höher, die Anfrage nach einer Änderung von 196 Zeilen, um 0.02 bis 0.73 ms; drei Programme im Wechsel allein auf dieser Zeile, 0.1.31, wie installiert, 0.1.31, aus seinem Tag gebaut, und 0.1.32, ergaben Mediane, die überlappen.
+- **Keine Anfrage ist langsamer als mit 0.1.31.** Eine Zeile lag höher, die Anfrage nach einer Änderung von 196 Zeilen, um 0.02 bis 1.38 ms; drei Programme im Wechsel allein auf dieser Zeile, 0.1.31, wie installiert, 0.1.31, aus seinem Tag gebaut, und 0.1.32, ergaben Mediane, die überlappen.
 - **Der erste Start und seine erste Anfrage sind wie mit 0.1.31:** Im Wechsel gemessen, dauerte ein Start mit einem leeren Cache-Ordner 14.736 bis 14.785 s neben 14.923 bis 15.054 s, und seine erste Anfrage 116.9 bis 124.4 ms neben 117.2 bis 121.1 ms.
 - **Eine Anfrage, die die Bibliothek nach einem Start ohne sie vorbereitet,** antwortet nach 14.807 bis 15.124 s, der Zeit einer Vorbereitung, und die nächste Anfrage nach etwa einer halben Millisekunde.
 

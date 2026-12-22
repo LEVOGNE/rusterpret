@@ -63,7 +63,7 @@ arranque sin la biblioteca (`research/2026-12-22-0.1.32/`).
 | Compilación | perfil `release` con los valores por defecto de cargo, binario de 2,694,152 bytes, la compilación del commit `d2a08c3`, el programa que se publica |
 | Comparado con | `rusterpret` 0.1.31 tal como se instala desde crates.io, 2,684,312 bytes |
 | Límites | 100,000,000 de pasos, 1,000 llamadas anidadas, una pila de 4 MiB y un heap de 64 MiB por petición |
-| Carga | las 14 esperas a una carga por debajo de 0.9 la alcanzaron, la más larga tras 75 s; otros procesos usaron 0.11 a 0.19 procesadores durante una ejecución conservada (tres ejecuciones se repitieron) |
+| Carga | las 14 esperas a una carga por debajo de 0.9 la alcanzaron, la más larga tras 75 s; otros procesos usaron 0.11 a 0.19 procesadores durante una ejecución conservada (una ejecución que vio 1.44 se repitió) |
 | Reloj del procesador | regulador `schedutil` con `acpi-cpufreq`: el procesador baja su frecuencia de reloj cuando no tiene nada que hacer |
 
 Una primera ejecución de estas fases desde las 16:14 se descartó: la revisión compiló y probó en la
@@ -91,7 +91,7 @@ tres ejecuciones, milisegundos.
 | formulario para un expediente que ya está guardado | 300 | 0.428 a 0.444 | 0.730 a 0.769 | 0.414 a 0.437 | 0.500 a 0.765 |
 
 - **Cada fila se solapa o queda más baja con la 0.1.32 salvo una:** la petición después de una
-  edición de 196 líneas quedó 0.02 a 0.73 ms más alta, 35.940 a 36.650 ms junto a 35.271 a 35.917
+  edición de 196 líneas quedó 0.02 a 1.38 ms más alta, 35.940 a 36.650 ms junto a 35.271 a 35.917
   ms. Vuelto a mirar, tres programas por turnos solo en esa fila, cinco rondas de 300 ediciones cada
   una, con el orden cambiado en cada ronda (`research/2026-12-22-0.1.32/three-arms/`): la 0.1.31 tal
   como se instala, la 0.1.31 compilada en esta máquina desde su etiqueta y la 0.1.32 dieron medianas

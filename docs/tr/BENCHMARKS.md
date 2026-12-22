@@ -65,7 +65,7 @@ sonraki ilk istek (`research/2026-12-22-0.1.32/`).
 | Derleme | cargo varsayılanlarıyla `release` profili, 2,694,152 baytlık ikili dosya, `d2a08c3` commit'inin derlemesi, yayımlanan program |
 | Karşılaştırılan | crates.io'dan kurulduğu haliyle `rusterpret` 0.1.31, 2,684,312 bayt |
 | Sınırlar | istek başına 100,000,000 adım, 1,000 iç içe çağrı, 4 MiB'lık bir yığın ve 64 MiB'lık bir heap |
-| Yük | 0.9'un altında bir yük için 14 beklemenin tümü ona ulaştı, en uzunu 75 s sonra; tutulan bir çalıştırma sırasında başka süreçler 0.11 ila 0.19 işlemci kullandı (üç çalıştırma tekrarlandı) |
+| Yük | 0.9'un altında bir yük için 14 beklemenin tümü ona ulaştı, en uzunu 75 s sonra; tutulan bir çalıştırma sırasında başka süreçler 0.11 ila 0.19 işlemci kullandı (1.44 gören bir çalıştırma tekrarlandı) |
 | İşlemci saat hızı | `acpi-cpufreq` ile `schedutil` governor'ı: işlemci, yapacak işi olmadığında saat hızını düşürür |
 
 Bu aşamaların 16:14'te başlayan ilk çalıştırması atıldı: inceleme bu sırada makinede derleme ve test
@@ -93,7 +93,7 @@ milisaniye.
 | zaten saklanmış bir kayıt için form | 300 | 0.428 ila 0.444 | 0.730 ila 0.769 | 0.414 ila 0.437 | 0.500 ila 0.765 |
 
 - **Biri dışında her satır 0.1.32 ile örtüşür ya da daha aşağıdadır:** 196 satırlık bir düzenlemeden
-  sonraki istek 0.02 ila 0.73 ms daha yüksekti, 35.940 ila 36.650 ms, 35.271 ila 35.917 ms'nin
+  sonraki istek 0.02 ila 1.38 ms daha yüksekti, 35.940 ila 36.650 ms, 35.271 ila 35.917 ms'nin
   yanında. Bir kez daha bakıldı, yalnızca bu satırda sırayla üç program, her biri 300 düzenlemelik
   beş tur, sıra her turda değiştirildi (`research/2026-12-22-0.1.32/three-arms/`): kurulduğu haliyle
   0.1.31, bu makinede etiketinden derlenen 0.1.31 ve 0.1.32, 32.860 ila 34.925 ms, 32.684 ila 34.450

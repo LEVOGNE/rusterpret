@@ -46,7 +46,7 @@ Hazırlığı başarısız olduğu için standart kütüphane olmadan başlamı�
 
 Linux makinesinde, `measure.py` betiğinin `benchmarks`, `starts` ve `pause` aşamaları crates.io'dan kurulduğu haliyle 0.1.31'e karşı, 2026-12-22'de 16:54'ten 17:17'ye kadar, yayımlanan program üzerinde çalıştı (`BENCHMARKS.md`, `research/2026-12-22-0.1.32/`); sakin bir makine için 14 beklemenin tümü eşiğine ulaştı. 16:14'te başlayan ilk çalıştırma atıldı, çünkü inceleme bu sırada makinede derleme ve test yaptı.
 
-- **Hiçbir istek 0.1.31 ile olduğundan daha yavaş değildir.** Bir satır daha yüksekti, 196 satırlık bir düzenlemeden sonraki istek, 0.02 ila 0.73 ms kadar; yalnızca bu satırda sırayla üç program, kurulduğu haliyle 0.1.31, etiketinden derlenen 0.1.31 ve 0.1.32, örtüşen medyanlar verdi.
+- **Hiçbir istek 0.1.31 ile olduğundan daha yavaş değildir.** Bir satır daha yüksekti, 196 satırlık bir düzenlemeden sonraki istek, 0.02 ila 1.38 ms kadar; yalnızca bu satırda sırayla üç program, kurulduğu haliyle 0.1.31, etiketinden derlenen 0.1.31 ve 0.1.32, örtüşen medyanlar verdi.
 - **İlk başlatma ve ilk isteği 0.1.31 ile olduğu gibidir:** sırayla ölçüldüğünde boş bir önbellek klasörüyle bir başlatma 14.923 ila 15.054 s'nin yanında 14.736 ila 14.785 s sürdü, ilk isteği de 117.2 ila 121.1 ms'nin yanında 116.9 ila 124.4 ms.
 - **Kütüphane olmadan bir başlatmadan sonra kütüphaneyi hazırlayan bir istek** 14.807 ila 15.124 s sonra, bir hazırlığın süresinde, yanıt verir, sonraki istek ise yaklaşık yarım milisaniye sonra.
 
