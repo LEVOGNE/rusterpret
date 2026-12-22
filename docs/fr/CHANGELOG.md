@@ -11,6 +11,55 @@ Les mesures ont leur place dans [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.33 (@DATE@)
+
+La 0.1.33 ferme une différence silencieuse avec le programme natif qui figurait dans les limites connues depuis la 0.1.3 : une page d'un projet nommait sa crate `rusterpret_source` là où `cargo run` nomme la cible. Une page qui n'est la cible d'aucun paquet répond comme avec la 0.1.32.
+
+### Exactitude : une page qui est une cible de son paquet porte le nom que cargo lui donne
+
+`std::any::type_name`, `module_path!` et tout texte fait à partir d'eux, aussi le texte d'une panique, nommaient la crate d'une page `rusterpret_source`. Désormais, une page qui est le fichier d'une cible de son paquet est compilée sous le nom que cargo donne à cette cible, avec `-` écrit `_` :
+
+- **Une cible que nomme `cargo metadata`,** la bibliothèque, un `[[bin]]` avec un `path`, et les cibles d'une bibliothèque locale ou d'un membre du workspace : le nom de cette cible.
+- **Une cible que cargo trouve de lui-même dans le paquet du dossier servi :** `src/main.rs` porte le nom du paquet, `src/bin/x.rs` et `src/bin/x/main.rs` le nom `x`. Rusterpret suit ici lui-même la règle de cargo, parce que la copie du projet que voit cargo ne contient aucun fichier source qu'il pourrait trouver ; le test compare chaque sorte avec `cargo run --bin`. Quand le manifeste nomme `autobins`, aucun nom de ce genre n'est donné.
+- **Toute autre page,** un fichier seul, un dossier sans `Cargo.toml` et un fichier qui n'est pas une cible, est `rusterpret_source` comme avant.
+
+Rusterpret compile chaque page comme une bibliothèque et comme la racine d'une crate à elle, aussi là où le fichier est nativement un programme ou un module.
+
+### Un comportement changé exprès
+
+- Un fichier sous `src/bin` dont le nom n'est pas un nom de crate, comme `a.b.rs`, `a b.rs` ou `a=b.rs`, répondait 200 et répond maintenant 500 avec le diagnostic du compilateur, `invalid character '.' in crate name`, comme `cargo run` échoue pour cette cible. Un nom que le compilateur accepte, aussi `1x`, `ä`, `std`, `self` et `fn`, montré comme `r#fn`, répond comme en natif.
+
+### Le prix, et ce qui reste ouvert
+
+- **La première requête d'un démarrage** d'une page qui a un nom à elle prend 2 à 4 ms de plus, une fois : les fonctions génériques de la bibliothèque qu'une page instancie sont gardées sous une clé avec le nom de la crate, et la graine est construite sous `rusterpret_source`, si bien que 104 fonctions de la bibliothèque au lieu de 61 ont été traduites pour la page mesurée. La requête après une modification est aussi rapide qu'avant. Une graine pour chaque nom n'a pas été construite.
+- **Une page qui est nativement un module de la bibliothèque,** comme `src/foo.rs` derrière `mod foo;`, reste `rusterpret_source` là où le programme natif dit `my_pack::foo`, et de même les fichiers sous `examples`, `tests` et `benches` que cargo trouve de lui-même.
+- Ce que liste l'inventaire dans `CONTRIBUTING.md`.
+
+### Pas encore pris en charge dans la 0.1.33
+
+- Ce que liste la 0.1.32.
+
+### Tests
+
+- La suite compte 433 tests là où la 0.1.32 en avait 432 : 425 tournent dans `quick`, et huit y sont ignorés comme avant. Nouveau, un test : un paquet `my-pack` avec `src/lib.rs`, `src/main.rs`, `src/bin/x-y.rs`, `src/bin/deep/main.rs` et un `[[bin]]` nommé `named-bin` avec un chemin à lui ; `type_name` d'un type et d'une `Option` de ce type, `module_path!` et une panique avec le nom dans son texte, chacun à côté de `cargo run --bin`, avec et sans l'interface, deux tours sur toutes les pages en alternance dans un serveur, pour que des pages de noms différents partagent les processus d'analyse ; un fichier qui n'est pas une cible et un fichier seul restent `rusterpret_source` ; avec `autobins` dans le manifeste, aucun nom n'est donné ; un membre d'un workspace avec une bibliothèque et un programme ; et neuf noms de fichiers sous `src/bin`, six que le compilateur accepte et trois qu'il refuse, chacun comme `cargo run` répond.
+- Mutation : le nom non transmis au compilateur fait passer le test au rouge.
+
+### Mesuré
+
+@MEASURED@
+
+### Vérification de la 0.1.33
+
+@FULL@
+
+@REVIEW@
+
+@MAC@
+
+### Erreurs de la 0.1.33 et leurs enseignements
+
+- **Une différence qui a changé de côté.** Les deux premiers passages de la mesure du coût donnaient à chaque programme un dossier de site à lui : la requête après une modification était 1.5 ms plus basse avec la 0.1.33 dans le premier et 1.2 ms plus haute dans le second. Elle suivait le dossier, pas le programme. Le passage qui compte fait tourner les dossiers entre les programmes. La règle : dans une comparaison en alternance, rien n'appartient à un bras que le programme, pas non plus son dossier.
+
 ## 0.1.32 (2026-12-22)
 
 La 0.1.32 ferme les deux blocages de l'inventaire qui pouvaient l'être : un démarrage qui attendait sans limite et sans un mot un autre processus qui prépare la bibliothèque standard, et des requêtes qui retentaient chacune pour elle-même une préparation qui échoue, l'une après l'autre. Un serveur dont la bibliothèque standard est préparée répond comme avec la 0.1.31.

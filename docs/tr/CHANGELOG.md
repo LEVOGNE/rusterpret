@@ -10,6 +10,55 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
+## 0.1.33 (@DATE@)
+
+0.1.33, 0.1.3'ten beri bilinen sınırlarda duran, native programdan sessiz bir farkı kapatır: Bir projenin sayfası, `cargo run` komutunun hedefi adlandırdığı yerde crate'ini `rusterpret_source` diye adlandırıyordu. Hiçbir paketin hedefi olmayan bir sayfa 0.1.32 ile olduğu gibi yanıt verir.
+
+### Doğruluk: paketinin bir hedefi olan bir sayfa, cargo'nun ona verdiği adı taşır
+
+`std::any::type_name`, `module_path!` ve onlardan yapılan her metin, bir panic'in metni de, bir sayfanın crate'ini `rusterpret_source` diye adlandırıyordu. Artık paketinin bir hedefinin dosyası olan bir sayfa, cargo'nun o hedefe verdiği adla derlenir; `-` yerine `_` yazılır:
+
+- **`cargo metadata` komutunun adlandırdığı bir hedef,** kütüphane, bir `path` içeren bir `[[bin]]` ve yerel bir kütüphanenin ya da workspace'in bir üyesinin hedefleri: o hedefin adı.
+- **Cargo'nun sunulan klasörün paketinde kendiliğinden bulduğu bir hedef:** `src/main.rs` paketin adını, `src/bin/x.rs` ve `src/bin/x/main.rs` ise `x` adını taşır. Rusterpret burada cargo'nun kuralını kendisi izler, çünkü projenin cargo'nun gördüğü kopyası onun bulabileceği hiçbir kaynak dosya içermez; test her türü `cargo run --bin` ile karşılaştırır. Manifest `autobins` adlandırdığında böyle bir ad verilmez.
+- **Diğer her sayfa,** tek bir dosya, `Cargo.toml` içermeyen bir klasör ve hedef olmayan bir dosya, eskisi gibi `rusterpret_source` olur.
+
+Rusterpret her sayfayı bir kütüphane olarak ve kendine ait bir crate'in kökü olarak derler, dosyanın native olarak bir program ya da bir modül olduğu yerde de.
+
+### Bilerek değiştirilen davranış
+
+- `src/bin` altında adı bir crate adı olmayan bir dosya, örneğin `a.b.rs`, `a b.rs` ya da `a=b.rs`, 200 ile yanıtlanıyordu ve artık derleyicinin tanısıyla, `invalid character '.' in crate name`, 500 ile yanıtlanır; tıpkı `cargo run` komutunun o hedef için başarısız olması gibi. Derleyicinin kabul ettiği bir ad, `1x`, `ä`, `std`, `self` ve `r#fn` olarak gösterilen `fn` de, native olarak olduğu gibi yanıt verir.
+
+### Bedeli ve açık kalanlar
+
+- **Kendine ait bir adı olan bir sayfanın bir başlatmadaki ilk isteği** bir kez 2 ila 4 ms daha uzun sürer: Bir sayfanın örneklediği kütüphanenin generic işlevleri, crate'in adını içeren bir anahtar altında tutulur ve tohum `rusterpret_source` altında oluşturulur; bu yüzden ölçülen sayfa için kütüphanenin 61 yerine 104 işlevi çevrildi. Bir değişiklikten sonraki istek eskisi kadar hızlıdır. Her ad için bir tohum oluşturulmadı.
+- **Native olarak kütüphanenin bir modülü olan bir sayfa,** örneğin `mod foo;` arkasındaki `src/foo.rs`, native programın `my_pack::foo` dediği yerde hâlâ `rusterpret_source` olur; cargo'nun kendiliğinden bulduğu `examples`, `tests` ve `benches` altındaki dosyalar da öyle.
+- Envanterin `CONTRIBUTING.md` içinde listeledikleri.
+
+### 0.1.33'te henüz desteklenmeyenler
+
+- 0.1.32'nin listeledikleri.
+
+### Testler
+
+- Paket, 0.1.32'nin 432 testine karşılık 433 test içerir: 425'i `quick` içinde çalışır, sekizi orada eskisi gibi yok sayılır. Yeni, bir test: `src/lib.rs`, `src/main.rs`, `src/bin/x-y.rs`, `src/bin/deep/main.rs` ve kendine ait bir yolu olan `named-bin` adlı bir `[[bin]]` içeren bir `my-pack` paketi; bir türün ve onun bir `Option`'ının `type_name` değeri, `module_path!` ve metninde adı taşıyan bir panic, her biri `cargo run --bin` yanında, arayüzle ve arayüz olmadan, tek bir sunucuda tüm sayfalar üzerinde sırayla iki tur, böylece farklı adlardaki sayfalar analiz süreçlerini paylaşır; hedef olmayan bir dosya ve tek bir dosya `rusterpret_source` olarak kalır; manifestte `autobins` varken hiçbir ad verilmez; bir kütüphane ve bir program içeren bir workspace üyesi; ve `src/bin` altında dokuz dosya adı, derleyicinin kabul ettiği altısı ve reddettiği üçü, her biri `cargo run` nasıl yanıt veriyorsa öyle.
+- Mutasyon: derleyiciye verilmeyen ad testi kırmızıya çevirir.
+
+### Ölçülenler
+
+@MEASURED@
+
+### 0.1.33'ün doğrulanması
+
+@FULL@
+
+@REVIEW@
+
+@MAC@
+
+### 0.1.33'teki hatalar ve öğrettikleri
+
+- **Taraf değiştiren bir fark.** Maliyet ölçümünün ilk iki çalıştırması her programa kendine ait bir site klasörü verdi: Bir değişiklikten sonraki istek 0.1.33 ile birincide 1.5 ms daha düşük, ikincide 1.2 ms daha yüksek çıktı. Programı değil, klasörü izliyordu. Geçerli olan çalıştırma, klasörleri programlar arasında döndürür. Kural: Sırayla yapılan bir karşılaştırmada bir kola programdan başka hiçbir şey ait değildir, klasörü de.
+
 ## 0.1.32 (2026-12-22)
 
 0.1.32, envanterin kapatılabilen iki takılmasını kapatır: standart kütüphaneyi hazırlayan başka bir süreci sınırsız ve tek söz etmeden bekleyen bir başlatma ve başarısız olan bir hazırlığı her biri kendi başına, birbiri ardına yeniden deneyen istekler. Standart kütüphanesi hazırlanmış bir sunucu 0.1.31 ile olduğu gibi yanıt verir.

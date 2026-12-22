@@ -11,6 +11,55 @@ Las mediciones van en [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.33 (@DATE@)
+
+La 0.1.33 cierra una diferencia silenciosa con el programa nativo que figuraba en los límites conocidos desde la 0.1.3: una página de un proyecto llamaba a su crate `rusterpret_source` donde `cargo run` nombra el objetivo. Una página que no es objetivo de ningún paquete responde como con la 0.1.32.
+
+### Corrección: una página que es un objetivo de su paquete tiene el nombre que le da cargo
+
+`std::any::type_name`, `module_path!` y todo texto hecho con ellos, también el texto de un pánico, llamaban `rusterpret_source` al crate de una página. Ahora una página que es el archivo de un objetivo de su paquete se compila con el nombre que cargo da a ese objetivo, con `-` escrito `_`:
+
+- **Un objetivo que nombra `cargo metadata`,** la biblioteca, un `[[bin]]` con un `path` y los objetivos de una biblioteca local o de un miembro del workspace: el nombre de ese objetivo.
+- **Un objetivo que cargo encuentra por sí mismo en el paquete de la carpeta servida:** `src/main.rs` tiene el nombre del paquete, `src/bin/x.rs` y `src/bin/x/main.rs` el nombre `x`. Aquí Rusterpret sigue por sí mismo la regla de cargo, porque la copia del proyecto que ve cargo no contiene archivos fuente que pudiera encontrar; la prueba compara cada tipo con `cargo run --bin`. Cuando el manifiesto nombra `autobins`, no se da ese nombre.
+- **Cualquier otra página,** un archivo suelto, una carpeta sin `Cargo.toml` y un archivo que no es un objetivo, es `rusterpret_source` como antes.
+
+Rusterpret compila cada página como biblioteca y como raíz de un crate propio, también donde el archivo es de forma nativa un programa o un módulo.
+
+### Comportamiento cambiado a propósito
+
+- Un archivo bajo `src/bin` cuyo nombre no es un nombre de crate, como `a.b.rs`, `a b.rs` o `a=b.rs`, respondía 200 y ahora responde 500 con el diagnóstico del compilador, `invalid character '.' in crate name`, igual que `cargo run` falla para ese objetivo. Un nombre que el compilador acepta, también `1x`, `ä`, `std`, `self` y `fn`, que se muestra como `r#fn`, responde como de forma nativa.
+
+### El precio, y lo que queda abierto
+
+- **La primera petición de un arranque** de una página con nombre propio tarda 2 a 4 ms más, una vez: las funciones genéricas de la biblioteca que una página instancia se guardan bajo una clave con el nombre del crate, y la semilla se construye bajo `rusterpret_source`, así que para la página medida se tradujeron 104 en lugar de 61 funciones de la biblioteca. La petición tras un cambio es tan rápida como antes. No se construyó una semilla para cada nombre.
+- **Una página que de forma nativa es un módulo de la biblioteca,** como `src/foo.rs` detrás de `mod foo;`, sigue siendo `rusterpret_source` donde el programa nativo dice `my_pack::foo`, y lo mismo los archivos bajo `examples`, `tests` y `benches` que cargo encuentra por sí mismo.
+- Lo que lista el inventario de `CONTRIBUTING.md`.
+
+### Aún no admitido en la 0.1.33
+
+- Lo que lista la 0.1.32.
+
+### Pruebas
+
+- La suite tiene 433 pruebas donde la 0.1.32 tenía 432: 425 se ejecutan en `quick`, y ocho se ignoran allí como antes. Nueva, una prueba: un paquete `my-pack` con `src/lib.rs`, `src/main.rs`, `src/bin/x-y.rs`, `src/bin/deep/main.rs` y un `[[bin]]` llamado `named-bin` con una ruta propia; `type_name` de un tipo y de un `Option` de él, `module_path!` y un pánico con el nombre en su texto, cada uno junto a `cargo run --bin`, con y sin la interfaz, dos rondas sobre todas las páginas por turnos en un servidor, de modo que páginas de nombres distintos comparten los procesos de análisis; un archivo que no es un objetivo y un archivo suelto siguen siendo `rusterpret_source`; con `autobins` en el manifiesto no se da ningún nombre; un miembro de un workspace con una biblioteca y un programa; y nueve nombres de archivos bajo `src/bin`, seis que el compilador acepta y tres que rechaza, cada uno como responde `cargo run`.
+- Mutación: el nombre no entregado al compilador pone la prueba en rojo.
+
+### Medido
+
+@MEASURED@
+
+### Verificación de la 0.1.33
+
+@FULL@
+
+@REVIEW@
+
+@MAC@
+
+### Errores cometidos en la 0.1.33 y lo que enseñaron
+
+- **Una diferencia que cambió de lado.** Las dos primeras ejecuciones de la medición del coste dieron a cada programa una carpeta de sitio propia: la petición tras un cambio quedó 1.5 ms más baja con la 0.1.33 en la primera y 1.2 ms más alta en la segunda. Seguía a la carpeta, no al programa. La ejecución que cuenta rota las carpetas entre los programas. La regla: en una comparación por turnos, a un brazo no le pertenece nada más que el programa, tampoco su carpeta.
+
 ## 0.1.32 (2026-12-22)
 
 La 0.1.32 cierra los dos cuelgues del inventario que se podían cerrar: un arranque que esperaba sin límite y sin una palabra a otro proceso que prepara la biblioteca estándar, y peticiones que intentaban de nuevo, cada una por su cuenta, una preparación que falla, una tras otra. Un servidor cuya biblioteca estándar está preparada responde como con la 0.1.31.

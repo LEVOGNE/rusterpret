@@ -10,6 +10,55 @@ Messwerte gehören in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.33 (@DATE@)
+
+0.1.33 schließt einen stillen Unterschied zum nativen Programm, der seit 0.1.3 in den bekannten Grenzen stand: Eine Seite eines Projekts nannte ihr Crate `rusterpret_source`, wo `cargo run` das Ziel nennt. Eine Seite, die kein Ziel eines Pakets ist, antwortet wie mit 0.1.32.
+
+### Korrektheit: Eine Seite, die ein Ziel ihres Pakets ist, hat den Namen, den cargo ihr gibt
+
+`std::any::type_name`, `module_path!` und jeder Text, der aus ihnen entsteht, auch der Text einer Panic, nannten das Crate einer Seite `rusterpret_source`. Jetzt wird eine Seite, die die Datei eines Ziels ihres Pakets ist, unter dem Namen kompiliert, den cargo diesem Ziel gibt, wobei `-` als `_` geschrieben wird:
+
+- **Ein Ziel, das `cargo metadata` nennt,** die Bibliothek, ein `[[bin]]` mit einem `path` und die Ziele einer lokalen Bibliothek oder eines Mitglieds des Workspace: der Name dieses Ziels.
+- **Ein Ziel, das cargo im Paket des ausgelieferten Ordners selbst findet:** `src/main.rs` hat den Namen des Pakets, `src/bin/x.rs` und `src/bin/x/main.rs` den Namen `x`. Rusterpret folgt hier selbst der Regel von cargo, weil die Kopie des Projekts, die cargo sieht, keine Quelldateien enthält, die es finden könnte; der Test vergleicht jede Art mit `cargo run --bin`. Wenn das Manifest `autobins` nennt, wird kein solcher Name vergeben.
+- **Jede andere Seite,** eine einzelne Datei, ein Ordner ohne `Cargo.toml` und eine Datei, die kein Ziel ist, ist wie bisher `rusterpret_source`.
+
+Rusterpret kompiliert jede Seite als Bibliothek und als Wurzel eines eigenen Crates, auch wo die Datei nativ ein Programm oder ein Modul ist.
+
+### Absichtlich geändertes Verhalten
+
+- Eine Datei unter `src/bin`, deren Name kein Name eines Crates ist, etwa `a.b.rs`, `a b.rs` oder `a=b.rs`, wurde mit 200 beantwortet und wird jetzt mit 500 und der Diagnose des Compilers beantwortet, `invalid character '.' in crate name`, so wie `cargo run` für dieses Ziel scheitert. Ein Name, den der Compiler annimmt, auch `1x`, `ä`, `std`, `self` und `fn`, das als `r#fn` gezeigt wird, antwortet wie nativ.
+
+### Der Preis, und was offen bleibt
+
+- **Die erste Anfrage eines Starts** einer Seite mit eigenem Namen dauert einmal 2 bis 4 ms länger: Generische Funktionen der Bibliothek, die eine Seite instanziiert, werden unter einem Schlüssel mit dem Namen des Crates gehalten, und der Grundstock wird unter `rusterpret_source` gebaut, sodass für die gemessene Seite 104 statt 61 Funktionen der Bibliothek übersetzt wurden. Die Anfrage nach einer Änderung ist so schnell wie bisher. Ein Grundstock für jeden Namen wurde nicht gebaut.
+- **Eine Seite, die nativ ein Modul der Bibliothek ist,** etwa `src/foo.rs` hinter `mod foo;`, ist weiterhin `rusterpret_source`, wo das native Programm `my_pack::foo` sagt, und ebenso Dateien unter `examples`, `tests` und `benches`, die cargo selbst findet.
+- Was die Bestandsaufnahme in `CONTRIBUTING.md` aufführt.
+
+### In 0.1.33 noch nicht unterstützt
+
+- Was 0.1.32 aufführt.
+
+### Tests
+
+- Die Suite hat 433 Tests, wo 0.1.32 432 hatte: 425 laufen in `quick`, und acht werden dort wie bisher ignoriert. Neu, ein Test: ein Paket `my-pack` mit `src/lib.rs`, `src/main.rs`, `src/bin/x-y.rs`, `src/bin/deep/main.rs` und einem `[[bin]]` namens `named-bin` mit eigenem Pfad; `type_name` eines Typs und eines `Option` davon, `module_path!` und eine Panic mit dem Namen in ihrem Text, jeweils neben `cargo run --bin`, mit und ohne die Schnittstelle, zwei Runden über alle Seiten im Wechsel in einem Server, sodass sich Seiten verschiedener Namen die Analyseprozesse teilen; eine Datei, die kein Ziel ist, und eine einzelne Datei bleiben `rusterpret_source`; mit `autobins` im Manifest wird kein Name vergeben; ein Mitglied eines Workspace mit einer Bibliothek und einem Programm; und neun Namen von Dateien unter `src/bin`, sechs, die der Compiler annimmt, und drei, die er ablehnt, jeweils so, wie `cargo run` antwortet.
+- Mutation: Der Name, der dem Compiler nicht übergeben wird, macht den Test rot.
+
+### Gemessen
+
+@MEASURED@
+
+### Überprüfung von 0.1.33
+
+@FULL@
+
+@REVIEW@
+
+@MAC@
+
+### Fehler in 0.1.33 und was sie gelehrt haben
+
+- **Ein Unterschied, der die Seite wechselte.** Die ersten zwei Läufe der Kostenmessung gaben jedem Programm einen eigenen Site-Ordner: Die Anfrage nach einer Änderung lag mit 0.1.33 im ersten 1.5 ms niedriger und im zweiten 1.2 ms höher. Sie folgte dem Ordner, nicht dem Programm. Der Lauf, der zählt, wechselt die Ordner zwischen den Programmen. Die Regel: Bei einem Vergleich im Wechsel gehört zu einem Arm nichts als das Programm, auch nicht sein Ordner.
+
 ## 0.1.32 (2026-12-22)
 
 0.1.32 schließt die zwei Hänger der Bestandsaufnahme, die sich schließen ließen: einen Start, der ohne Frist und ohne ein Wort auf einen anderen Prozess wartete, der die Standardbibliothek vorbereitet, und Anfragen, die eine scheiternde Vorbereitung jede für sich erneut versuchten, eine nach der anderen. Ein Server, dessen Standardbibliothek vorbereitet ist, antwortet wie mit 0.1.31.

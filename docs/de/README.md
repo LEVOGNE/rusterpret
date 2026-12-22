@@ -1922,8 +1922,14 @@ Compilers sind englisch.
   führt auf, was dessen Review sonst noch als nicht unterstützt gefunden hat, und das von 0.1.4,
   was davon jetzt funktioniert.
 - An wenigen Stellen zeigt eine Seite etwas anderes als dieselbe Datei, als natives Programm gebaut:
-  `std::any::type_name` und `module_path!` nennen das Crate einer Seite `rusterpret_source`, eine
-  Panic in der Bibliothek nennt immer die Datei im Ordner der Toolchain, auf x86_64 wird eine
+  `std::any::type_name` und `module_path!` nennen das Crate einer Seite `rusterpret_source`, außer
+  wenn die Seite die Datei eines Ziels ihres Pakets ist (seit 0.1.33): `src/lib.rs`, `src/main.rs`,
+  eine Datei unter `src/bin` oder eine Datei, die ein `[[bin]]` oder `[lib]` nennt, hat den Namen,
+  den cargo diesem Ziel gibt. Rusterpret kompiliert jede Seite als Wurzel eines eigenen Crates,
+  daher ist eine Seite, die nativ ein Modul der Bibliothek ist, etwa `src/foo.rs` hinter `mod foo;`,
+  weiterhin `rusterpret_source`, wo das native Programm `my_pack::foo` sagt, und ebenso eine Datei
+  unter `examples`, `tests` oder `benches`, die cargo selbst findet. Eine Panic in der Bibliothek
+  nennt immer die Datei im Ordner der Toolchain, auf x86_64 wird eine
   `HashMap` mit einem festen Hasher ab 100 Einträgen in anderer Reihenfolge durchlaufen und ein
   `HashSet` mit 1 bis 7 Elementen hat eine Kapazität von 7 statt 14 (Rust verspricht keines von
   beiden; die Bibliothek wird mit `--cfg miri` vorbereitet, unter dem die Tabelle eine schmalere

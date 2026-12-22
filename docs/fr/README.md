@@ -1910,8 +1910,14 @@ compilateur sont en anglais.
   modifications de la 0.1.3 liste ce que sa relecture a encore trouvé de non pris en charge, et
   celui de la 0.1.4 ce qui en fonctionne désormais.
 - À quelques endroits, une page montre autre chose que le même fichier compilé en programme natif :
-  `std::any::type_name` et `module_path!` nomment la crate d'une page `rusterpret_source`, une
-  panique à l'intérieur de la bibliothèque nomme toujours le fichier dans le dossier de la toolchain,
+  `std::any::type_name` et `module_path!` nomment la crate d'une page `rusterpret_source`, sauf si
+  la page est le fichier d'une cible de son paquet (depuis la 0.1.33) : `src/lib.rs`, `src/main.rs`,
+  un fichier sous `src/bin` ou un fichier que nomme un `[[bin]]` ou `[lib]` porte le nom que cargo
+  donne à cette cible. Rusterpret compile chaque page comme la racine d'une crate à elle, si bien
+  qu'une page qui est nativement un module de la bibliothèque, comme `src/foo.rs` derrière
+  `mod foo;`, reste `rusterpret_source` là où le programme natif dit `my_pack::foo`, et de même un
+  fichier sous `examples`, `tests` ou `benches` que cargo trouve de lui-même. Une panique à
+  l'intérieur de la bibliothèque nomme toujours le fichier dans le dossier de la toolchain,
   sur x86_64 une `HashMap` avec un hacheur fixe est parcourue dans un autre ordre à partir de 100
   entrées et un `HashSet` de 1 à 7 éléments a une capacité de 7 au lieu de 14 (Rust ne promet ni
   l'un ni l'autre ; la bibliothèque est préparée avec `--cfg miri`, sous lequel la table prend un

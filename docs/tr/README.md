@@ -1851,8 +1851,15 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
   şeyleri 0.1.3'ün değişiklik günlüğü, bunlardan hangilerinin artık çalıştığını da 0.1.4'ünki
   listeler.
 - Birkaç yerde bir sayfa, native bir program olarak derlenmiş aynı dosyadan farklı bir şey gösterir:
-  `std::any::type_name` ve `module_path!`, bir sayfanın crate'ini `rusterpret_source` diye adlandırır,
-  kütüphanenin içindeki bir panic her zaman toolchain klasöründeki dosyayı gösterir, x86_64 üzerinde
+  `std::any::type_name` ve `module_path!`, sayfa paketinin bir hedefinin dosyası olmadıkça
+  (0.1.33'ten beri) bir sayfanın crate'ini `rusterpret_source` diye adlandırır: `src/lib.rs`,
+  `src/main.rs`, `src/bin` altındaki bir dosya ya da bir `[[bin]]` veya `[lib]` tarafından
+  adlandırılan bir dosya, cargo'nun o hedefe verdiği adı taşır. Rusterpret her sayfayı kendine ait
+  bir crate'in kökü olarak derler; bu yüzden native olarak kütüphanenin bir modülü olan bir sayfa,
+  örneğin `mod foo;` arkasındaki `src/foo.rs`, native programın `my_pack::foo` dediği yerde hâlâ
+  `rusterpret_source` olur; cargo'nun kendiliğinden bulduğu `examples`, `tests` ya da `benches`
+  altındaki bir dosya da öyle. Kütüphanenin içindeki bir panic her zaman toolchain klasöründeki
+  dosyayı gösterir, x86_64 üzerinde
   sabit bir hasher kullanan bir `HashMap` 100 girdiden itibaren başka bir sırayla dolaşılır ve
   1 ila 7 elemanlı bir `HashSet` 14 yerine 7 kapasiteye sahiptir (Rust ikisini de vaat etmez;
   kütüphane `--cfg miri` ile hazırlanır ve bu durumda tablo daha dar bir grup alır),

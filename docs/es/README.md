@@ -1881,8 +1881,14 @@ están en inglés.
   admiten `Condvar` ni la entrada estándar. El registro de cambios de la 0.1.3 enumera qué más
   encontró su revisión que no se admite, y el de la 0.1.4, cuáles de esas cosas funcionan ya.
 - En unos pocos puntos, una página muestra otra cosa que el mismo archivo compilado como programa
-  nativo: `std::any::type_name` y `module_path!` llaman `rusterpret_source` al crate de una página, un
-  pánico dentro de la biblioteca nombra siempre el archivo en la carpeta de la toolchain, en x86_64
+  nativo: `std::any::type_name` y `module_path!` llaman `rusterpret_source` al crate de una página,
+  salvo que la página sea el archivo de un objetivo de su paquete (desde la 0.1.33): `src/lib.rs`,
+  `src/main.rs`, un archivo bajo `src/bin` o un archivo que nombra un `[[bin]]` o `[lib]` tiene el
+  nombre que cargo da a ese objetivo. Rusterpret compila cada página como raíz de un crate propio,
+  así que una página que de forma nativa es un módulo de la biblioteca, como `src/foo.rs` detrás de
+  `mod foo;`, sigue siendo `rusterpret_source` donde el programa nativo dice `my_pack::foo`, y lo
+  mismo un archivo bajo `examples`, `tests` o `benches` que cargo encuentra por sí mismo. Un pánico
+  dentro de la biblioteca nombra siempre el archivo en la carpeta de la toolchain, en x86_64
   un `HashMap` con un hasher fijo se recorre en otro orden a partir de 100 entradas y un `HashSet`
   de 1 a 7 elementos tiene una capacidad de 7 en lugar de 14 (Rust no promete ninguna de las dos
   cosas; la biblioteca se prepara con `--cfg miri`, con lo que la tabla toma un grupo más estrecho),
