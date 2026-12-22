@@ -3608,6 +3608,16 @@ in six languages.
   - Nothing of 0.1.24 was measured on a Mac. The candidate ran there once before the publication
     (changelog, "Verification of 0.1.24"); eight of the ten new tests of the places were left out
     by the rules of the machine of the check, because their pages read a place on purpose.
+- **Left open by 0.1.34:**
+  - **A toolchain inside the served folder** was not tried with the interface (P7), and two rules of
+    the remap of a session that match at once, a project's own `--remap-path-prefix` beyond its 501
+    and crates shown as `<outside>` were not run by the review.
+  - **Read, not run:** a `cargo config get` that hangs (P15), a file exchanged while the compiler
+    runs, hard links in the folder of a crate and a toolchain behind a link on Linux (P8).
+  - **Requests that only interpret move by a few percent between builds of the same code** (M5):
+    `collections.rs` and `integers.rs` lay 2 to 3 percent higher in the measurement, and so did the
+    code of 0.1.33 built under the number 0.1.34.
+  - **On macOS** five of the ten new tests are left out by their kinds.
 - **Left open by 0.1.33:**
   - **A page that is natively a module** keeps the name `rusterpret_source`, and so do files below
     `examples`, `tests` and `benches` that cargo finds by itself (W5).
