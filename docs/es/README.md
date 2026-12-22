@@ -1887,8 +1887,10 @@ están en inglés.
   nombre que cargo da a ese objetivo. Rusterpret compila cada página como raíz de un crate propio,
   así que una página que de forma nativa es un módulo de la biblioteca, como `src/foo.rs` detrás de
   `mod foo;`, sigue siendo `rusterpret_source` donde el programa nativo dice `my_pack::foo`, y lo
-  mismo un archivo bajo `examples`, `tests` o `benches` que cargo encuentra por sí mismo. Un pánico
-  dentro de la biblioteca nombra siempre el archivo en la carpeta de la toolchain, en x86_64
+  mismo un archivo bajo `examples`, `tests` o `benches` o en una carpeta más profunda bajo
+  `src/bin` que cargo encuentra por sí mismo. Cuando dos objetivos comparten un archivo, la página
+  tiene el nombre de la biblioteca, o si no el del objetivo que el manifiesto nombra primero. Un
+  pánico dentro de la biblioteca nombra siempre el archivo en la carpeta de la toolchain, en x86_64
   un `HashMap` con un hasher fijo se recorre en otro orden a partir de 100 entradas y un `HashSet`
   de 1 a 7 elementos tiene una capacidad de 7 en lugar de 14 (Rust no promete ninguna de las dos
   cosas; la biblioteca se prepara con `--cfg miri`, con lo que la tabla toma un grupo más estrecho),

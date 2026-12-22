@@ -20,6 +20,7 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 - **`cargo metadata` komutunun adlandırdığı bir hedef,** kütüphane, bir `path` içeren bir `[[bin]]` ve yerel bir kütüphanenin ya da workspace'in bir üyesinin hedefleri: o hedefin adı.
 - **Cargo'nun sunulan klasörün paketinde kendiliğinden bulduğu bir hedef:** `src/main.rs` paketin adını, `src/bin/x.rs` ve `src/bin/x/main.rs` ise `x` adını taşır. Rusterpret burada cargo'nun kuralını kendisi izler, çünkü projenin cargo'nun gördüğü kopyası onun bulabileceği hiçbir kaynak dosya içermez; test her türü `cargo run --bin` ile karşılaştırır. Manifest `autobins` adlandırdığında böyle bir ad verilmez.
+- **Bir dosyayı paylaşan iki hedef** (Mac'te bulundu): Native olarak her çalıştırma istenen hedefin adını taşır ve bir sayfa dosyasıyla istenir. Hedeflerden biri kütüphaneyse sayfa kütüphanenin adını taşır, çünkü Rusterpret bir sayfayı kütüphane olarak derler; değilse manifestin ilk adlandırdığı hedefin adını taşır. `cargo metadata` onları ada göre sıralı listeler ve ilk aday buna uyuyordu.
 - **Diğer her sayfa,** tek bir dosya, `Cargo.toml` içermeyen bir klasör ve hedef olmayan bir dosya, eskisi gibi `rusterpret_source` olur.
 
 Rusterpret her sayfayı bir kütüphane olarak ve kendine ait bir crate'in kökü olarak derler, dosyanın native olarak bir program ya da bir modül olduğu yerde de.
@@ -31,7 +32,7 @@ Rusterpret her sayfayı bir kütüphane olarak ve kendine ait bir crate'in kök�
 ### Bedeli ve açık kalanlar
 
 - **Kendine ait bir adı olan bir sayfanın bir başlatmadaki ilk isteği** bir kez 2 ila 4 ms daha uzun sürer: Bir sayfanın örneklediği kütüphanenin generic işlevleri, crate'in adını içeren bir anahtar altında tutulur ve tohum `rusterpret_source` altında oluşturulur; bu yüzden ölçülen sayfa için kütüphanenin 61 yerine 104 işlevi çevrildi. Bir değişiklikten sonraki istek eskisi kadar hızlıdır. Her ad için bir tohum oluşturulmadı.
-- **Native olarak kütüphanenin bir modülü olan bir sayfa,** örneğin `mod foo;` arkasındaki `src/foo.rs`, native programın `my_pack::foo` dediği yerde hâlâ `rusterpret_source` olur; cargo'nun kendiliğinden bulduğu `examples`, `tests` ve `benches` altındaki dosyalar da öyle.
+- **Native olarak kütüphanenin bir modülü olan bir sayfa,** örneğin `mod foo;` arkasındaki `src/foo.rs`, native programın `my_pack::foo` dediği yerde hâlâ `rusterpret_source` olur; cargo'nun kendiliğinden bulduğu `examples`, `tests` ve `benches` altındaki ve `src/bin` altındaki daha derin klasörlerdeki dosyalar da öyle.
 - Envanterin `CONTRIBUTING.md` içinde listeledikleri.
 
 ### 0.1.33'te henüz desteklenmeyenler
@@ -40,7 +41,7 @@ Rusterpret her sayfayı bir kütüphane olarak ve kendine ait bir crate'in kök�
 
 ### Testler
 
-- Paket, 0.1.32'nin 432 testine karşılık 433 test içerir: 425'i `quick` içinde çalışır, sekizi orada eskisi gibi yok sayılır. Yeni, bir test: `src/lib.rs`, `src/main.rs`, `src/bin/x-y.rs`, `src/bin/deep/main.rs` ve kendine ait bir yolu olan `named-bin` adlı bir `[[bin]]` içeren bir `my-pack` paketi; bir türün ve onun bir `Option`'ının `type_name` değeri, `module_path!` ve metninde adı taşıyan bir panic, her biri `cargo run --bin` yanında, arayüzle ve arayüz olmadan, tek bir sunucuda tüm sayfalar üzerinde sırayla iki tur, böylece farklı adlardaki sayfalar analiz süreçlerini paylaşır; hedef olmayan bir dosya ve tek bir dosya `rusterpret_source` olarak kalır; manifestte `autobins` varken hiçbir ad verilmez; bir kütüphane ve bir program içeren bir workspace üyesi; ve `src/bin` altında dokuz dosya adı, derleyicinin kabul ettiği altısı ve reddettiği üçü, her biri `cargo run` nasıl yanıt veriyorsa öyle.
+- Paket, 0.1.32'nin 432 testine karşılık 433 test içerir: 425'i `quick` içinde çalışır, sekizi orada eskisi gibi yok sayılır. Yeni, bir test: `src/lib.rs`, `src/main.rs`, `src/bin/x-y.rs`, `src/bin/deep/main.rs` ve kendine ait bir yolu olan `named-bin` adlı bir `[[bin]]` içeren bir `my-pack` paketi; bir türün ve onun bir `Option`'ının `type_name` değeri, `module_path!` ve metninde adı taşıyan bir panic, her biri `cargo run --bin` yanında, arayüzle ve arayüz olmadan, tek bir sunucuda tüm sayfalar üzerinde sırayla iki tur, böylece farklı adlardaki sayfalar analiz süreçlerini paylaşır; hedef olmayan bir dosya ve tek bir dosya `rusterpret_source` olarak kalır; manifestte `autobins` varken hiçbir ad verilmez; bir kütüphane ve bir program içeren bir workspace üyesi; ve `src/bin` altında dokuz dosya adı, derleyicinin kabul ettiği altısı ve reddettiği üçü, her biri `cargo run` nasıl yanıt veriyorsa öyle; burada ad cargo'ya `--bin=<name>` olarak verilir, böylece başında `-` olan bir ad da istenebilir; ve bir dosyayı paylaşan iki program, manifestin iki sırasında da ve aynı dosya üzerinde bir kütüphaneyle.
 - Mutasyon: derleyiciye verilmeyen ad testi kırmızıya çevirir.
 
 ### Ölçülenler

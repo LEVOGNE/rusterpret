@@ -21,6 +21,7 @@ La 0.1.33 cierra una diferencia silenciosa con el programa nativo que figuraba e
 
 - **Un objetivo que nombra `cargo metadata`,** la biblioteca, un `[[bin]]` con un `path` y los objetivos de una biblioteca local o de un miembro del workspace: el nombre de ese objetivo.
 - **Un objetivo que cargo encuentra por sí mismo en el paquete de la carpeta servida:** `src/main.rs` tiene el nombre del paquete, `src/bin/x.rs` y `src/bin/x/main.rs` el nombre `x`. Aquí Rusterpret sigue por sí mismo la regla de cargo, porque la copia del proyecto que ve cargo no contiene archivos fuente que pudiera encontrar; la prueba compara cada tipo con `cargo run --bin`. Cuando el manifiesto nombra `autobins`, no se da ese nombre.
+- **Dos objetivos que comparten un archivo** (encontrado en el Mac): de forma nativa cada ejecución tiene el nombre del objetivo que se pidió, y una página se pide por su archivo. Tiene el nombre de la biblioteca cuando uno de ellos es la biblioteca, porque Rusterpret compila una página como biblioteca, o si no el del objetivo que el manifiesto nombra primero; `cargo metadata` los lista ordenados por nombre, y eso siguió el primer candidato.
 - **Cualquier otra página,** un archivo suelto, una carpeta sin `Cargo.toml` y un archivo que no es un objetivo, es `rusterpret_source` como antes.
 
 Rusterpret compila cada página como biblioteca y como raíz de un crate propio, también donde el archivo es de forma nativa un programa o un módulo.
@@ -32,7 +33,7 @@ Rusterpret compila cada página como biblioteca y como raíz de un crate propio,
 ### El precio, y lo que queda abierto
 
 - **La primera petición de un arranque** de una página con nombre propio tarda 2 a 4 ms más, una vez: las funciones genéricas de la biblioteca que una página instancia se guardan bajo una clave con el nombre del crate, y la semilla se construye bajo `rusterpret_source`, así que para la página medida se tradujeron 104 en lugar de 61 funciones de la biblioteca. La petición tras un cambio es tan rápida como antes. No se construyó una semilla para cada nombre.
-- **Una página que de forma nativa es un módulo de la biblioteca,** como `src/foo.rs` detrás de `mod foo;`, sigue siendo `rusterpret_source` donde el programa nativo dice `my_pack::foo`, y lo mismo los archivos bajo `examples`, `tests` y `benches` que cargo encuentra por sí mismo.
+- **Una página que de forma nativa es un módulo de la biblioteca,** como `src/foo.rs` detrás de `mod foo;`, sigue siendo `rusterpret_source` donde el programa nativo dice `my_pack::foo`, y lo mismo los archivos bajo `examples`, `tests` y `benches` y en carpetas más profundas bajo `src/bin` que cargo encuentra por sí mismo.
 - Lo que lista el inventario de `CONTRIBUTING.md`.
 
 ### Aún no admitido en la 0.1.33
@@ -41,7 +42,7 @@ Rusterpret compila cada página como biblioteca y como raíz de un crate propio,
 
 ### Pruebas
 
-- La suite tiene 433 pruebas donde la 0.1.32 tenía 432: 425 se ejecutan en `quick`, y ocho se ignoran allí como antes. Nueva, una prueba: un paquete `my-pack` con `src/lib.rs`, `src/main.rs`, `src/bin/x-y.rs`, `src/bin/deep/main.rs` y un `[[bin]]` llamado `named-bin` con una ruta propia; `type_name` de un tipo y de un `Option` de él, `module_path!` y un pánico con el nombre en su texto, cada uno junto a `cargo run --bin`, con y sin la interfaz, dos rondas sobre todas las páginas por turnos en un servidor, de modo que páginas de nombres distintos comparten los procesos de análisis; un archivo que no es un objetivo y un archivo suelto siguen siendo `rusterpret_source`; con `autobins` en el manifiesto no se da ningún nombre; un miembro de un workspace con una biblioteca y un programa; y nueve nombres de archivos bajo `src/bin`, seis que el compilador acepta y tres que rechaza, cada uno como responde `cargo run`.
+- La suite tiene 433 pruebas donde la 0.1.32 tenía 432: 425 se ejecutan en `quick`, y ocho se ignoran allí como antes. Nueva, una prueba: un paquete `my-pack` con `src/lib.rs`, `src/main.rs`, `src/bin/x-y.rs`, `src/bin/deep/main.rs` y un `[[bin]]` llamado `named-bin` con una ruta propia; `type_name` de un tipo y de un `Option` de él, `module_path!` y un pánico con el nombre en su texto, cada uno junto a `cargo run --bin`, con y sin la interfaz, dos rondas sobre todas las páginas por turnos en un servidor, de modo que páginas de nombres distintos comparten los procesos de análisis; un archivo que no es un objetivo y un archivo suelto siguen siendo `rusterpret_source`; con `autobins` en el manifiesto no se da ningún nombre; un miembro de un workspace con una biblioteca y un programa; y nueve nombres de archivos bajo `src/bin`, seis que el compilador acepta y tres que rechaza, cada uno como responde `cargo run`, donde el nombre se pasa a cargo como `--bin=<name>`, para que se pueda pedir un nombre que empieza por `-`; y dos programas que comparten un archivo, en los dos órdenes del manifiesto, y con una biblioteca sobre el mismo archivo.
 - Mutación: el nombre no entregado al compilador pone la prueba en rojo.
 
 ### Medido

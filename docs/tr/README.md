@@ -1858,7 +1858,9 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
   bir crate'in kökü olarak derler; bu yüzden native olarak kütüphanenin bir modülü olan bir sayfa,
   örneğin `mod foo;` arkasındaki `src/foo.rs`, native programın `my_pack::foo` dediği yerde hâlâ
   `rusterpret_source` olur; cargo'nun kendiliğinden bulduğu `examples`, `tests` ya da `benches`
-  altındaki bir dosya da öyle. Kütüphanenin içindeki bir panic her zaman toolchain klasöründeki
+  altındaki ya da `src/bin` altında daha derin bir klasördeki bir dosya da öyle. İki hedef bir
+  dosyayı paylaştığında sayfa kütüphanenin adını, değilse manifestin ilk adlandırdığı hedefin adını
+  taşır. Kütüphanenin içindeki bir panic her zaman toolchain klasöründeki
   dosyayı gösterir, x86_64 üzerinde
   sabit bir hasher kullanan bir `HashMap` 100 girdiden itibaren başka bir sırayla dolaşılır ve
   1 ila 7 elemanlı bir `HashSet` 14 yerine 7 kapasiteye sahiptir (Rust ikisini de vaat etmez;

@@ -1928,7 +1928,9 @@ Compilers sind englisch.
   den cargo diesem Ziel gibt. Rusterpret kompiliert jede Seite als Wurzel eines eigenen Crates,
   daher ist eine Seite, die nativ ein Modul der Bibliothek ist, etwa `src/foo.rs` hinter `mod foo;`,
   weiterhin `rusterpret_source`, wo das native Programm `my_pack::foo` sagt, und ebenso eine Datei
-  unter `examples`, `tests` oder `benches`, die cargo selbst findet. Eine Panic in der Bibliothek
+  unter `examples`, `tests` oder `benches` oder in einem tieferen Ordner unter `src/bin`, die cargo
+  selbst findet. Wenn sich zwei Ziele eine Datei teilen, hat die Seite den Namen der Bibliothek,
+  sonst den des Ziels, das das Manifest zuerst nennt. Eine Panic in der Bibliothek
   nennt immer die Datei im Ordner der Toolchain, auf x86_64 wird eine
   `HashMap` mit einem festen Hasher ab 100 Einträgen in anderer Reihenfolge durchlaufen und ein
   `HashSet` mit 1 bis 7 Elementen hat eine Kapazität von 7 statt 14 (Rust verspricht keines von
