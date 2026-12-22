@@ -1,0 +1,4 @@
+server on 29735: answer 42
+server on 29736: answer 42
+lines "preparing the standard library" in both outputs: 1
+lines "waiting for another process" in both outputs: 1
