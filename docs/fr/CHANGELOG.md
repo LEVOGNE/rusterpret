@@ -11,6 +11,65 @@ Les mesures ont leur place dans [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.34 (@DATE@)
+
+La 0.1.34 ferme le dernier résultat faux de l'inventaire proposé pour la 0.1.x, W9, et un qu'une nouvelle vérification a trouvé, W11, et transforme en tests des preuves qui n'avaient été que lues. Une page qui répondait avec la 0.1.33 répond de même.
+
+### Exactitude : un dossier nommé en octets qui ne sont pas de l'UTF-8 est refusé (W11)
+
+`rusterpret serve` et `rusterpret mcp` écartaient sans un mot chaque argument qui n'est pas de l'UTF-8 valide. Un dossier ainsi nommé était donc laissé de côté, et le serveur servait le dossier dans lequel il avait été démarré, avec et sans l'interface : une frontière plus large que celle demandée. La ligne est dans le code depuis la 0.0.1. Désormais un tel argument termine le démarrage avec le code de sortie 2 et le message qu'il n'est pas de l'UTF-8 valide. Trouvé en essayant des chemins qui ne sont pas de l'UTF-8 pour P8.
+
+### Exactitude : une note du compilateur dans la bibliothèque derrière l'interface (W9)
+
+Derrière l'interface, une note d'un diagnostic qui pointe dans la bibliothèque standard, comme `method defined here` pour `Some(1).unwrap(2)`, perdait sa ligne citée et nommait `option.rs:613:0` au lieu de `option.rs:1013:18` quand le dossier servi contenait un fichier `<toolchain>/lib/rustlib/src/rust/library/core/src/option.rs`. L'inventaire l'avait lu à l'envers, comme une ligne du dossier servi citée comme une ligne de la bibliothèque ; exécuté une fois avec la 0.1.33, aucune ligne du dossier servi n'a été citée, mais le compilateur a pris ce fichier, a constaté qu'il ne correspondait pas et a abandonné la citation. Une valeur n'a jamais changé.
+
+La session d'une page associe désormais `/<placeholder>` à `<placeholder>` derrière l'interface. Le compilateur ramène selon cette règle le nom d'une source qu'il lit dans les métadonnées d'un crate, il demande donc `/<toolchain>/…`, à quoi seul le vrai fichier de la bibliothèque répond, tandis qu'un module, un `#[path]` ou un `include_str!` de la page garde son chemin relatif et son propre dossier nommé comme le substitut, comme en natif (F5 de la 0.1.29). Il en va de même pour `<cargo-home>`. Un projet qui fixe lui-même `--remap-path-prefix` est refusé avec 501 comme avant, et une page qui nomme `/<toolchain>/…` lit les sources de la bibliothèque et rien d'autre, comme avec la 0.1.33 (`research/2026-12-22-0.1.34/w9/`). Sans l'interface, rien ne change.
+
+### Des preuves qui avaient été lues et sont maintenant des tests
+
+De l'inventaire dans `CONTRIBUTING.md` :
+
+- **P5 :** un crate dans la structure du registre de crates.io dans le cargo home, que le test dépose sans réseau : le cache de l'index, l'archive et la source décompressée. La page répond comme en natif, et une note dans le crate nomme `<cargo-home>/registry/src/index.crates.io-1949cf8c6b5b557f/…` derrière l'interface.
+- **P10 :** un socket à la place de la configuration, du lockfile, du manifeste et de la configuration dans le cargo home est refusé avec 501 et le serveur répond de nouveau dès qu'il a disparu ; un lockfile qui ne peut pas être lu est nommé et ni pris pour un lockfile absent ni remplacé. La protection d'un lockfile que cargo laisse tel quel a un test depuis la 0.1.21 ; l'inventaire l'avait manqué.
+- **P12 :** un dossier devant un motif de membres qui est un lien vers l'extérieur du dossier servi est refusé avant que ses noms soient listés ; sans cette vérification, un changement derrière le lien prépare de nouveau le projet.
+- **P20 :** une page qui appelle `std::env::set_var` est refusée avec 501 et le serveur garde son propre environnement.
+- **P27 :** un crate derrière l'interface répond via `rusterpret mcp` sur l'entrée standard avec son substitut, et une session du playground refuse un `Cargo.toml`.
+- **P2 :** un nom de Rusterpret écrit sous `[env]` pendant que cargo attend de vérifier n'atteint aucun processus que cargo lance. La deuxième couche derrière le 501 reste comme précaution sans test qui passe au rouge sans elle, parce que le 501 et la copie du projet se trouvent devant elle.
+- **P7, en partie :** un cargo home à l'intérieur du dossier servi est refusé comme dossier du projet.
+- **P17 :** les commandes du tableau « Ce qui a réellement été exécuté » du README ont tourné sur ce code (`research/2026-12-22-0.1.34/readme-table/`) : sur 63 lignes, 45 ont donné ce que dit le tableau, 16 sont celles de la publication, de macOS, d'un navigateur et de `full`, et deux contenaient un nombre d'une version antérieure, `"kept":973` là où chaque version depuis au moins la 0.1.32 répond `975` ; le temps de préparation du premier crate est maintenant celui mesuré. Jusqu'à la 0.1.33, la phrase au-dessus du tableau nommait chaque nouvelle version, alors que le journal des modifications consigne la dernière exécution de ces commandes pour la 0.1.22.
+
+Lus et non exécutés, avec la raison dans l'inventaire : un `cargo config get` qui se bloque (P15), une toolchain à l'intérieur du dossier servi (P7), un fichier échangé pendant que le compilateur tourne, des liens physiques dans le dossier d'un crate et une toolchain derrière un lien sous Linux (P8).
+
+### Pas encore pris en charge dans la 0.1.34
+
+- Ce que liste la 0.1.33.
+
+### Tests
+
+- La suite compte 443 tests là où la 0.1.33 en avait 433 : 435 tournent dans `quick`, et huit y sont ignorés comme avant. Nouveaux, dix tests : la note dans la bibliothèque et dans un crate à côté d'un dossier du dossier servi nommé comme le fichier (W9) ; un dossier nommé en octets qui ne sont pas de l'UTF-8 (W11), qui arrête au bout de 30 secondes un serveur qui démarre malgré tout ; et un pour chacun de P2, P5, P7, P10 (deux), P12, P20 et P27.
+- Mutations, chacune compilée et exécutée contre son test : l'association de la session retirée (W9), l'ancienne lecture des arguments (W11), la vérification d'un dossier devant un motif retirée (P12) et la protection d'un lockfile que cargo laisse tel quel retirée (P10, rouge dans le test de la 0.1.21) font passer un test au rouge. La deuxième couche derrière les noms réservés (O5 de la 0.1.27) reste verte, comme le dit P2.
+
+### Mesuré
+
+Sur la machine Linux, les phases `benchmarks` et `crates` de `measure.py` contre la 0.1.33 telle qu'installée depuis crates.io, le 2026-12-22 de 23:02 à 23:19, sur la compilation de `5571a8c` (`BENCHMARKS.md`, `research/2026-12-22-0.1.34/`) ; les 9 attentes d'une machine au repos ont toutes atteint leur seuil.
+
+- **Chaque requête est aussi rapide qu'avec la 0.1.33,** la requête sur une version réutilisée plus basse : 0.147 à 0.167 ms à côté de 0.167 à 0.184 ms en médiane.
+- **Deux des onze programmes d'exemple ont pris quelques pour cent de plus,** `collections.rs` et `integers.rs`. Six programmes compilés de la même façon, comparés à tour de rôle, montrent que cela suit la compilation : le code de la 0.1.33 avec seulement le numéro 0.1.34 se place là où se place la 0.1.34, et la 0.1.34 sans son changement derrière l'interface se place le plus bas. C'est M5 de l'inventaire.
+
+### Vérification de la 0.1.34
+
+@FULL@
+
+@REVIEW@
+
+@MAC@
+
+### Erreurs de la 0.1.34 et leurs enseignements
+
+- **Une phrase qui se déplaçait avec le numéro.** La phrase au-dessus du tableau « Ce qui a réellement été exécuté » du README nommait chaque nouvelle version comme le code sur lequel ses commandes avaient tourné, alors qu'elles avaient tourné pour la dernière fois pour la 0.1.22 ; la vérification de la 0.1.33 le disait elle-même, et la phrase disait le contraire. Deux nombres du tableau étaient périmés. Une phrase qui affirme une exécution nomme maintenant le commit sur lequel elle a tourné et l'endroit où se trouve sa sortie.
+- **Une protection comptée comme non testée.** L'inventaire listait la protection d'un lockfile que cargo laisse tel quel comme sans test ; la mutation de la 0.1.19 est rouge dans un test de la 0.1.21. Avant d'écrire un test pour une ligne de l'inventaire, on exécute la mutation contre la suite d'aujourd'hui.
+- **Un argument écarté au lieu d'être refusé.** `filter_map` sur les arguments transformait un nom qui n'est pas de l'UTF-8 en rien, et le dossier par défaut prenait sa place. Une entrée qui ne peut pas être lue est refusée, jamais sautée.
+
 ## 0.1.33 (2026-12-22)
 
 La 0.1.33 ferme une différence silencieuse avec le programme natif qui figurait dans les limites connues depuis la 0.1.3 : une page d'un projet nommait sa crate `rusterpret_source` là où `cargo run` nomme la cible. Une page qui n'est la cible d'aucun paquet répond comme avec la 0.1.32.

@@ -11,6 +11,65 @@ Las mediciones van en [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.34 (@DATE@)
+
+La 0.1.34 cierra el último resultado erróneo del inventario propuesto para la 0.1.x, W9, y uno que encontró una nueva comprobación, W11, y convierte en pruebas las demostraciones que solo se habían leído. Una página que respondía con la 0.1.33 responde igual.
+
+### Corrección: se rechaza una carpeta nombrada con bytes que no son UTF-8 (W11)
+
+`rusterpret serve` y `rusterpret mcp` descartaban sin decir nada cada argumento que no es UTF-8 válido. Una carpeta así nombrada quedaba por tanto fuera, y el servidor servía la carpeta en la que se había arrancado, con y sin la interfaz: un límite más amplio que el pedido. La línea está en el código desde la 0.0.1. Ahora un argumento así termina el arranque con el código de salida 2 y el mensaje de que no es UTF-8 válido. Encontrado al probar rutas que no son UTF-8 para P8.
+
+### Corrección: una nota del compilador en la biblioteca detrás de la interfaz (W9)
+
+Detrás de la interfaz, una nota de un diagnóstico que apunta a la biblioteca estándar, como `method defined here` para `Some(1).unwrap(2)`, perdía su línea citada y nombraba `option.rs:613:0` en lugar de `option.rs:1013:18` cuando la carpeta servida contenía un archivo `<toolchain>/lib/rustlib/src/rust/library/core/src/option.rs`. El inventario lo había leído al revés, como una línea de la carpeta servida citada como una de la biblioteca; ejecutado una vez con la 0.1.33, no se citó ninguna línea de la carpeta servida, pero el compilador tomó ese archivo, vio que no encajaba y descartó la cita. Ningún valor cambió nunca.
+
+La sesión de una página asigna ahora `/<placeholder>` a `<placeholder>` detrás de la interfaz. El compilador vuelve a asignar con esa regla el nombre de una fuente que lee de los metadatos de un crate, así que pide `/<toolchain>/…`, a lo que solo responde el archivo real de la biblioteca, mientras que un módulo, un `#[path]` o un `include_str!` de la página conserva su ruta relativa y su propia carpeta nombrada como el marcador, como en nativo (F5 de la 0.1.29). Lo mismo vale para `<cargo-home>`. Un proyecto que fija él mismo `--remap-path-prefix` se rechaza con 501 como antes, y una página que nombra `/<toolchain>/…` lee las fuentes de la biblioteca y nada más, como con la 0.1.33 (`research/2026-12-22-0.1.34/w9/`). Sin la interfaz no cambia nada.
+
+### Demostraciones que se leyeron y ahora son pruebas
+
+Del inventario de `CONTRIBUTING.md`:
+
+- **P5:** un crate con la estructura del registro de crates.io en el cargo home, que la prueba coloca sin red: la caché del índice, el archivo comprimido y la fuente desempaquetada. La página responde como en nativo, y una nota dentro del crate nombra `<cargo-home>/registry/src/index.crates.io-1949cf8c6b5b557f/…` detrás de la interfaz.
+- **P10:** un socket en el lugar de la configuración, del lockfile, del manifiesto y de la configuración del cargo home se rechaza con 501 y el servidor vuelve a responder en cuanto desaparece; un lockfile que no puede leerse se nombra y ni se toma por uno ausente ni se reemplaza. La protección de un lockfile que cargo deja como está tiene una prueba desde la 0.1.21; al inventario se le había pasado.
+- **P12:** una carpeta delante de un patrón de miembros que es un enlace hacia fuera de la carpeta servida se rechaza antes de listar sus nombres; sin esa comprobación, un cambio detrás del enlace vuelve a preparar el proyecto.
+- **P20:** una página que llama a `std::env::set_var` se rechaza con 501 y el servidor conserva su propio entorno.
+- **P27:** un crate detrás de la interfaz responde a través de `rusterpret mcp` por la entrada estándar con su marcador, y una sesión del playground rechaza un `Cargo.toml`.
+- **P2:** un nombre de Rusterpret escrito bajo `[env]` mientras cargo espera para comprobar no llega a ningún proceso que cargo inicia. La segunda capa detrás del 501 se queda como precaución sin una prueba que se ponga en rojo sin ella, porque el 501 y la copia del proyecto están delante.
+- **P7, en parte:** un cargo home dentro de la carpeta servida se rechaza como carpeta del proyecto.
+- **P17:** los comandos de la tabla «Qué se ejecutó realmente» del README se ejecutaron sobre este código (`research/2026-12-22-0.1.34/readme-table/`): de 63 filas, 45 dieron lo que dice la tabla, 16 son las de la publicación, de macOS, de un navegador y de `full`, y dos contenían un número de una versión anterior, `"kept":973` donde cada versión desde al menos la 0.1.32 responde `975`; el tiempo de preparación del primer crate es ahora el medido. Hasta la 0.1.33 la frase sobre la tabla nombraba cada nueva versión, mientras que el registro de cambios recoge la última ejecución de estos comandos para la 0.1.22.
+
+Leídos y no ejecutados, con el motivo en el inventario: un `cargo config get` que se cuelga (P15), una toolchain dentro de la carpeta servida (P7), un archivo sustituido mientras se ejecuta el compilador, enlaces duros en la carpeta de un crate y una toolchain detrás de un enlace en Linux (P8).
+
+### Aún no admitido en la 0.1.34
+
+- Lo que lista la 0.1.33.
+
+### Pruebas
+
+- La suite tiene 443 pruebas donde la 0.1.33 tenía 433: 435 se ejecutan en `quick`, y ocho se ignoran allí como antes. Nuevas, diez pruebas: la nota en la biblioteca y en un crate junto a una carpeta de la carpeta servida nombrada como el archivo (W9); una carpeta nombrada con bytes que no son UTF-8 (W11), que termina tras 30 segundos un servidor que arranca de todos modos; y una para cada uno de P2, P5, P7, P10 (dos), P12, P20 y P27.
+- Mutaciones, cada una compilada y ejecutada contra su prueba: la asignación de la sesión quitada (W9), la lectura antigua de los argumentos (W11), la comprobación de una carpeta delante de un patrón quitada (P12) y la protección de un lockfile que cargo deja como está quitada (P10, en rojo en la prueba de la 0.1.21) ponen una prueba en rojo. La segunda capa detrás de los nombres reservados (O5 de la 0.1.27) sigue en verde, como dice P2.
+
+### Medido
+
+En la máquina Linux, las fases `benchmarks` y `crates` de `measure.py` contra la 0.1.33 tal como se instala desde crates.io, el 2026-12-22 de 23:02 a 23:19, sobre la compilación de `5571a8c` (`BENCHMARKS.md`, `research/2026-12-22-0.1.34/`); las 9 esperas a una máquina en reposo alcanzaron su umbral.
+
+- **Cada petición es tan rápida como con la 0.1.33,** la petición sobre una versión reutilizada, más baja: 0.147 a 0.167 ms junto a 0.167 a 0.184 ms de mediana.
+- **Dos de los once programas de ejemplo tardaron unos pocos por ciento más,** `collections.rs` e `integers.rs`. Seis programas compilados de la misma manera, comparados por turnos, muestran que sigue a la compilación: el código de la 0.1.33 con solo el número 0.1.34 queda donde queda la 0.1.34, y la 0.1.34 sin su cambio detrás de la interfaz queda lo más bajo. Es M5 del inventario.
+
+### Verificación de la 0.1.34
+
+@FULL@
+
+@REVIEW@
+
+@MAC@
+
+### Errores cometidos en la 0.1.34 y lo que enseñaron
+
+- **Una frase que se movía con el número.** La frase sobre la tabla «Qué se ejecutó realmente» del README nombraba cada nueva versión como el código sobre el que se ejecutaron sus comandos, mientras que se habían ejecutado por última vez para la 0.1.22; la verificación de la 0.1.33 lo decía ella misma, y la frase decía lo contrario. Dos números de la tabla estaban desactualizados. Una frase que afirma una ejecución nombra ahora el commit sobre el que se ejecutó y dónde está su salida.
+- **Una protección contada como no probada.** El inventario listaba la protección de un lockfile que cargo deja como está como sin prueba; la mutación de la 0.1.19 está en rojo en una prueba de la 0.1.21. Antes de escribir una prueba para una fila del inventario, la mutación se ejecuta contra la suite de hoy.
+- **Un argumento descartado en lugar de rechazado.** `filter_map` sobre los argumentos convertía un nombre que no es UTF-8 en nada, y la carpeta por defecto ocupaba su lugar. La entrada que no puede leerse se rechaza, nunca se salta.
+
 ## 0.1.33 (2026-12-22)
 
 La 0.1.33 cierra una diferencia silenciosa con el programa nativo que figuraba en los límites conocidos desde la 0.1.3: una página de un proyecto llamaba a su crate `rusterpret_source` donde `cargo run` nombra el objetivo. Una página que no es objetivo de ningún paquete responde como con la 0.1.32.

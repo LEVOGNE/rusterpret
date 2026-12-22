@@ -10,6 +10,65 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
+## 0.1.34 (@DATE@)
+
+0.1.34, 0.1.x için önerilen envanterin son yanlış sonucunu, W9'u, ve yeni bir denetimin bulduğu bir sonucu, W11'i kapatır, ayrıca yalnızca okunmuş kanıtları teste dönüştürür. 0.1.33 ile yanıt veren bir sayfa aynı yanıtı verir.
+
+### Doğruluk: UTF-8 olmayan baytlarla adlandırılmış bir klasör reddedilir (W11)
+
+`rusterpret serve` ve `rusterpret mcp`, geçerli UTF-8 olmayan her argümanı tek söz etmeden atıyordu. Bu yüzden böyle adlandırılmış bir klasör dışarıda kalıyor ve sunucu, arayüzle de arayüz olmadan da, başlatıldığı klasörü sunuyordu: istenenden daha geniş bir sınır. Bu satır 0.0.1'den beri kodda duruyor. Artık böyle bir argüman başlatmayı 2 çıkış koduyla ve geçerli UTF-8 olmadığı iletisiyle sonlandırır. P8 için UTF-8 olmayan yollar denenirken bulundu.
+
+### Doğruluk: arayüzün arkasında derleyicinin kütüphaneye işaret eden bir notu (W9)
+
+Arayüzün arkasında, standart kütüphaneye işaret eden bir tanı notu, örneğin `Some(1).unwrap(2)` için `method defined here`, sunulan klasörde bir `<toolchain>/lib/rustlib/src/rust/library/core/src/option.rs` dosyası bulunduğunda alıntılanan satırını kaybediyor ve `option.rs:1013:18` yerine `option.rs:613:0` adını veriyordu. Envanter bunu tersinden okumuştu, kütüphanenin bir satırı olarak alıntılanan sunulan klasörün bir satırı olarak; 0.1.33 ile bir kez çalıştırıldığında sunulan klasörün hiçbir satırı alıntılanmadı, ama derleyici o dosyayı aldı, uymadığını gördü ve alıntıyı bıraktı. Hiçbir değer değişmedi.
+
+Bir sayfanın oturumu artık arayüzün arkasında `/<placeholder>` yolunu `<placeholder>` yoluna eşler. Derleyici, bir crate'in meta verilerinden okuduğu bir kaynağın adını bu kurala göre geri eşler, yani `/<toolchain>/…` ister; buna yalnızca kütüphanenin gerçek dosyası yanıt verir, sayfanın bir modülü, bir `#[path]` ya da bir `include_str!` ise, yerel derlemedeki gibi, göreli yolunu ve yer tutucu gibi adlandırılmış kendi klasörünü korur (0.1.29'un F5 maddesi). Aynısı `<cargo-home>` için de geçerlidir. `--remap-path-prefix` değerini kendisi ayarlayan bir proje eskisi gibi 501 ile reddedilir, `/<toolchain>/…` adını veren bir sayfa da 0.1.33'teki gibi kütüphanenin kaynaklarını okur, başka hiçbir şeyi değil (`research/2026-12-22-0.1.34/w9/`). Arayüz olmadan hiçbir şey değişmez.
+
+### Okunmuş ve artık test olan kanıtlar
+
+`CONTRIBUTING.md` içindeki envanterden:
+
+- **P5:** cargo home içinde, testin ağ olmadan yerleştirdiği, crates.io kayıt defterinin düzeninde bir crate: dizin önbelleği, arşiv ve açılmış kaynak. Sayfa yerel derlemedeki gibi yanıt verir ve crate'in içine işaret eden bir not arayüzün arkasında `<cargo-home>/registry/src/index.crates.io-1949cf8c6b5b557f/…` adını verir.
+- **P10:** yapılandırmanın, lockfile'ın, manifestin ve cargo home içindeki yapılandırmanın yerindeki bir soket 501 ile reddedilir ve soket kaldırılır kaldırılmaz sunucu yeniden yanıt verir; okunamayan bir lockfile adıyla bildirilir, ne eksik bir lockfile sayılır ne de değiştirilir. cargo'nun olduğu gibi bıraktığı bir lockfile'ın korunmasının 0.1.21'den beri bir testi var; envanter bunu gözden kaçırmıştı.
+- **P12:** üyeler için bir desenin önündeki, sunulan klasörün dışına giden bir bağlantı olan klasör, adları listelenmeden önce reddedilir; bu denetim olmadan bağlantının arkasındaki bir değişiklik projeyi yeniden hazırlar.
+- **P20:** `std::env::set_var` çağıran bir sayfa 501 ile reddedilir ve sunucu kendi ortamını korur.
+- **P27:** arayüzün arkasındaki bir crate, standart giriş üzerinden `rusterpret mcp` aracılığıyla yer tutucusuyla yanıt verir ve playground'un bir oturumu bir `Cargo.toml` dosyasını reddeder.
+- **P2:** cargo denetlemek için beklerken `[env]` altına yazılan bir Rusterpret adı, cargo'nun başlattığı hiçbir sürece ulaşmaz. 501'in arkasındaki ikinci katman, onsuz kırmızıya dönen bir testi olmadan önlem olarak kalır, çünkü 501 ve projenin kopyası onun önünde durur.
+- **P7, kısmen:** sunulan klasörün içindeki bir cargo home, projenin bir klasörü olarak reddedilir.
+- **P17:** README'deki "Gerçekte neler çalıştırıldı" tablosunun komutları bu kod üzerinde çalıştı (`research/2026-12-22-0.1.34/readme-table/`): 63 satırdan 45'i tablonun söylediğini verdi, 16'sı sürüm yayımına, macOS'a, bir tarayıcıya ve `full` komutuna ait satırlardır, ikisi de önceki bir sürümün sayısını içeriyordu: en az 0.1.32'den beri her sürümün `975` yanıtını verdiği yerde `"kept":973`; ilk crate'in hazırlanma süresi artık ölçülen süredir. 0.1.33'e kadar tablonun üstündeki cümle her yeni sürümü anıyordu, oysa değişiklik günlüğü bu komutların son çalıştırılışını 0.1.22 için kaydeder.
+
+Okunan ve çalıştırılmayanlar, gerekçesi envanterde: takılıp kalan bir `cargo config get` (P15), sunulan klasörün içinde bir toolchain (P7), derleyici çalışırken değiştirilen bir dosya, bir crate'in klasöründeki sabit bağlantılar ve Linux'ta bir bağlantının arkasındaki bir toolchain (P8).
+
+### 0.1.34'te henüz desteklenmeyenler
+
+- 0.1.33'ün listeledikleri.
+
+### Testler
+
+- Paket, 0.1.33'ün 433 testine karşılık 443 test içerir: 435'i `quick` içinde çalışır, sekizi orada eskisi gibi yok sayılır. Yeni, on test: kütüphaneye ve sunulan klasörün dosya gibi adlandırılmış bir klasörünün yanındaki bir crate'e işaret eden not (W9); UTF-8 olmayan baytlarla adlandırılmış bir klasör (W11), bu test yine de başlayan bir sunucuyu 30 saniye sonra sonlandırır; ve P2, P5, P7, P10 (iki), P12, P20 ve P27 için birer test.
+- Mutasyonlar, her biri derlenip kendi testine karşı çalıştırıldı: oturumun eşlemesinin çıkarılması (W9), argümanların eski okunuşu (W11), bir desenin önündeki klasör denetiminin çıkarılması (P12) ve cargo'nun olduğu gibi bıraktığı bir lockfile'ın korunmasının çıkarılması (P10, 0.1.21'in testinde kırmızı) bir testi kırmızıya çevirir. Ayrılmış adların arkasındaki ikinci katman (0.1.27'nin O5 maddesi), P2'nin dediği gibi yeşil kalır.
+
+### Ölçülenler
+
+Linux makinesinde, `measure.py` betiğinin `benchmarks` ve `crates` aşamaları crates.io'dan kurulduğu haliyle 0.1.33'e karşı, 2026-12-22'de 23:02'den 23:19'a kadar, `5571a8c` derlemesi üzerinde çalıştı (`BENCHMARKS.md`, `research/2026-12-22-0.1.34/`); sakin bir makine için 9 beklemenin tümü eşiğine ulaştı.
+
+- **Her istek 0.1.33 ile olduğu kadar hızlıdır,** yeniden kullanılan bir sürümdeki istek daha düşüktür: medyanda 0.147 ila 0.167 ms, 0.167 ila 0.184 ms'nin yanında.
+- **On bir örnek programdan ikisi yüzde birkaç daha uzun sürdü,** `collections.rs` ve `integers.rs`. Aynı şekilde derlenmiş ve sırayla karşılaştırılmış altı program, bunun derlemeyi izlediğini gösterir: yalnızca 0.1.34 numarasını taşıyan 0.1.33 kodu 0.1.34'ün durduğu yerde durur, arayüzün arkasındaki değişikliği olmayan 0.1.34 ise en altta durur. Bu, envanterin M5 maddesidir.
+
+### 0.1.34'ün doğrulanması
+
+@FULL@
+
+@REVIEW@
+
+@MAC@
+
+### 0.1.34'teki hatalar ve öğrettikleri
+
+- **Numarayla birlikte kayan bir cümle.** README'deki "Gerçekte neler çalıştırıldı" tablosunun üstündeki cümle, her yeni sürümü komutlarının üzerinde çalıştığı kod olarak anıyordu, oysa komutlar en son 0.1.22 için çalışmıştı; 0.1.33'ün doğrulanması bunu kendisi söylüyordu, cümle ise tersini. Tablonun iki sayısı eskimişti. Bir çalıştırmayı bildiren bir cümle artık üzerinde çalıştığı commit'i ve çıktısının nerede durduğunu anar.
+- **Testsiz sayılan bir koruma.** Envanter, cargo'nun olduğu gibi bıraktığı bir lockfile'ın korunmasını testsiz olarak listeliyordu; 0.1.19'un mutasyonu 0.1.21'in bir testinde kırmızıdır. Envanterin bir satırı için test yazılmadan önce mutasyon bugünün paketine karşı çalışır.
+- **Reddedilmek yerine atılan bir argüman.** Argümanlar üzerindeki `filter_map`, UTF-8 olmayan bir adı hiçliğe dönüştürüyordu ve varsayılan klasör onun yerini alıyordu. Okunamayan girdi reddedilir, asla atlanmaz.
+
 ## 0.1.33 (2026-12-22)
 
 0.1.33, 0.1.3'ten beri bilinen sınırlarda duran, native programdan sessiz bir farkı kapatır: Bir projenin sayfası, `cargo run` komutunun hedefi adlandırdığı yerde crate'ini `rusterpret_source` diye adlandırıyordu. Hiçbir paketin hedefi olmayan bir sayfa 0.1.32 ile olduğu gibi yanıt verir.
