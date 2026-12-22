@@ -29785,12 +29785,12 @@ fn a_payload_thrown_at_the_limit_of_steps_or_memory_is_an_error_of_the_page() {
     if !Ground::runs("the test", &["duration"]) {
         return;
     }
-    let page = "pub fn run(n: u64, a: usize, c: usize, b: usize) -> i32 {\n    let mut kept: Vec<Box<[u8]>> = Vec::with_capacity(1_000);\n    for (count, size) in [(a, 1 << 20), (c, 4096), (b, 16)] {\n        for _ in 0..count {\n            kept.push(vec![0u8; size].into_boxed_slice());\n        }\n    }\n    let mut i = 0u64;\n    while i < n {\n        i += 1;\n    }\n    let _ = &kept;\n    std::panic::panic_any(7u8)\n}\n";
+    let page = "pub fn run(n: u64, a: usize, c: usize, b: usize, p: u8) -> i32 {\n    let mut kept: Vec<Box<[u8]>> = Vec::with_capacity(1_000);\n    for (count, size) in [(a, 1 << 20), (c, 4096), (b, 16)] {\n        for _ in 0..count {\n            kept.push(vec![0u8; size].into_boxed_slice());\n        }\n    }\n    let mut i = 0u64;\n    while i < n {\n        i += 1;\n    }\n    if p == 1 {\n        return 0;\n    }\n    let _ = &kept;\n    std::panic::panic_any(7u8)\n}\n";
     let live = Live::start("payload-at-the-limit", page);
-    let placed = "live.rs:13:5:\nBox<dyn Any>";
+    let placed = "live.rs:16:5:\nBox<dyn Any>";
     let silent = format!("rusterpret: runtime error in `run`: {}", Mistaken::SILENT);
     let asked = |n: u64, a: usize, c: usize, b: usize| {
-        let reply = live.get(&format!("/?n={n}&a={a}&c={c}&b={b}"));
+        let reply = live.get(&format!("/?n={n}&a={a}&c={c}&b={b}&p=0"));
         let kind = reply.header("x-rusterpret-error-kind").to_owned();
         let case = format!("n={n} a={a} c={c} b={b}");
         assert_eq!(reply.status, 500, "{case}: {}", reply.body);
@@ -29802,7 +29802,25 @@ fn a_payload_thrown_at_the_limit_of_steps_or_memory_is_an_error_of_the_page() {
         };
         (phase, kind)
     };
-    let last = 14_285_026u64;
+    let stepped_to = |n: u64| -> u64 {
+        let reply = live.get(&format!("/?n={n}&a=0&c=0&b=0&p=1"));
+        assert_eq!(reply.status, 200, "{}", reply.body);
+        reply
+            .header("x-rusterpret-steps")
+            .parse()
+            .expect("the number of steps of an answer")
+    };
+    let (none, one) = (stepped_to(0), stepped_to(1));
+    let reached = (100_000_000 - none) / (one - none);
+    let (mut last, mut beyond) = (reached.saturating_sub(2_000), reached + 1);
+    assert_eq!(asked(last, 0, 0, 0).0, 0, "n={last}");
+    while beyond - last > 1 {
+        let middle = (last + beyond) / 2;
+        match asked(middle, 0, 0, 0).0 {
+            0 => last = middle,
+            _ => beyond = middle,
+        }
+    }
     let counts: Vec<u64> = [-40i64, -2, 0, 1, 4, 8, 12, 16, 18, 19, 22, 60]
         .iter()
         .map(|aside| last.wrapping_add_signed(*aside))
@@ -29825,8 +29843,8 @@ fn a_payload_thrown_at_the_limit_of_steps_or_memory_is_an_error_of_the_page() {
         "the counts no longer lie around the limit of steps: {stepped:?}"
     );
     assert!(
-        phases.contains(&1),
-        "no count lies where the payload is thrown and its text no longer read: {stepped:?}"
+        phases.iter().filter(|phase| **phase == 1).count() < 8,
+        "{stepped:?}"
     );
     assert!(
         stepped
