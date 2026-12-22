@@ -3387,6 +3387,44 @@ fn the_compiler_quotes_the_library_and_a_crate_from_their_own_files_beside_a_fol
 }
 
 #[test]
+fn a_page_that_sets_a_variable_of_the_environment_is_refused_and_the_server_keeps_its_own() {
+    let page = "pub fn run() -> i32 {\n    unsafe { std::env::set_var(\"RUSTERPRET_TEST_SET\", \"set\") };\n    1\n}\n";
+    for interface in [false, true] {
+        let files = [
+            ("index.rs", page),
+            ("plain.rs", "pub fn run() -> i32 {\n    2\n}\n"),
+        ];
+        let label = format!("set-var-{interface}");
+        let live = match interface {
+            false => Live::folder(&label, &files),
+            true => Live::interface(&label, &files),
+        };
+        for _ in 0..2 {
+            let reply = live.get("/");
+            assert_eq!(
+                (reply.status, reply.header("x-rusterpret-error")),
+                (501, "unsupported"),
+                "interface {interface}: {}",
+                reply.body
+            );
+            assert!(
+                reply
+                    .body
+                    .contains("the foreign function `libc::unix::setenv`"),
+                "interface {interface}: {}",
+                reply.body
+            );
+        }
+        let other = live.get("/plain");
+        assert_eq!(
+            (other.status, other.body.as_str()),
+            (200, "2"),
+            "interface {interface}"
+        );
+    }
+}
+
+#[test]
 fn a_folder_of_the_page_named_like_the_placeholder_of_the_toolchain_stays_its_own() {
     let page = "#[path = \"<toolchain>/part.rs\"]\nmod inner;\n\npub fn run() -> usize {\n    include_str!(\"<toolchain>/own.txt\").len() + inner::three()\n}\n";
     let files = [
