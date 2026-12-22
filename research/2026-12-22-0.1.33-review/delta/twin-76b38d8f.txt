@@ -1,0 +1,13 @@
+two bins, first written first: 'first::inner::Local first 1' | rule says first | as the rule
+two bins, the other order: 'second::inner::Local second 1' | rule says second | as the rule
+library and bin share the file: 'thelib::inner::Local thelib 1' | rule says thelib | as the rule
+the package is named like the second bin: 'second::inner::Local second 1' | rule says first | NOT AS THE RULE
+a comment names the second bin first: 'first::inner::Local first 1' | rule says first | as the rule
+a description holds name = second: 'first::inner::Local first 1' | rule says first | as the rule
+inline tables: 'rusterpret_source::inner::Local rusterpret_source 1' | rule says first | NOT AS THE RULE
+single quotes: 'first::inner::Local first 1' | rule says first | as the rule
+path before name: 'first::inner::Local first 1' | rule says first | as the rule
+a dependency renamed like the second bin stands first: 'first::inner::Local first 1' | rule says first | as the rule
+an example named like the second bin stands first: 'second::inner::Local second 1' | rule says first | NOT AS THE RULE
+dashes: 'b_first::inner::Local b_first 1' | rule says b_first | as the rule
+wrong: 3

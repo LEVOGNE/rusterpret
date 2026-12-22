@@ -1,0 +1,26 @@
+fine: api 200->200; placeholders ['<cache>'] -> ['<cache>']; real paths as in 14ccb560: 1; new: none; without --api same as 14ccb560: answers True, output True
+    '4'
+patch: api 501->501; placeholders [] -> []; real paths as in 14ccb560: 1; new: none; without --api same as 14ccb560: answers True, output True
+    'rusterpret: the project asks for what this version does not prepare:\n\n  Cargo.toml names `patch`, and a package that [patch] or [replace] takes from another place is not supported yet\n\nRusterpret prepares dependencies from crates.io with cargo check, which runs no code of theirs, and refuses before that what would run natively.\n'
+paths: api 501->501; placeholders [] -> []; real paths as in 14ccb560: 1; new: none; without --api same as 14ccb560: answers True, output True
+    'rusterpret: the project asks for what this version does not prepare:\n\n  the configuration of cargo sets `paths`, and a package that [patch], [replace] or paths takes from another place is not supported yet\n\nRusterpret prepares dependencies from crates.io with cargo check, which runs no code of theirs, and refuses before that wha'
+profile: api 501->501; placeholders [] -> []; real paths as in 14ccb560: 1; new: none; without --api same as 14ccb560: answers True, output True
+    'rusterpret: the project asks for what this version does not prepare:\n\n  cargo would start the compiler with the setting -C linker-plugin-lto of the compiler, which the analysis does not take over\n\nRusterpret prepares dependencies from crates.io with cargo check, which runs no code of theirs, and refuses before that what would ru'
+workspace above: api 500->500; placeholders ['<cache>'] -> ['<cache>']; real paths as in 14ccb560: 2; new: none; without --api same as 14ccb560: answers True, output True
+    'rusterpret: cargo metadata ended with exit status: 101 for REAL/site/Cargo.toml, so the dependencies are not prepared. Kind: a source is missing from the cargo home, and cargo runs offline. Rusterpret runs cargo offline and downlo'
+workspace with a member: api 501->501; placeholders [] -> []; real paths as in 14ccb560: 1; new: none; without --api same as 14ccb560: answers True, output True
+    'rusterpret: the project asks for what this version does not prepare:\n\n  Cargo.toml names default-members without the package at its root, so cargo run and cargo build in this folder do not take the page. Add "." to default-members, or leave default-members out; natively the page is reached with cargo run -p\n\nRusterpret prepares '
+stale lock: api 500->500; placeholders ['<cache>'] -> ['<cache>']; real paths as in 14ccb560: 2; new: none; without --api same as 14ccb560: answers True, output True
+    'rusterpret: cargo metadata ended with exit status: 101 for REAL/site/Cargo.toml, so the dependencies are not prepared. Kind: a source is missing from the cargo home, and cargo runs offline. Rusterpret runs cargo offline and downloads n'
+manifest syntax: api 500->500; placeholders ['<cache>'] -> ['<cache>']; real paths as in 14ccb560: 2; new: none; without --api same as 14ccb560: answers False, output True
+    'rusterpret: cargo metadata ended with exit status: 101 for REAL/site/Cargo.toml, so the dependencies are not prepared. Kind: cargo ended with an error.  While the interface for programs is on, the message of cargo is shown neither'
+git dependency: api 500->500; placeholders ['<cache>'] -> ['<cache>']; real paths as in 14ccb560: 2; new: none; without --api same as 14ccb560: answers True, output True
+    'rusterpret: cargo metadata ended with exit status: 101 for REAL/site/Cargo.toml, so the dependencies are not prepared. Kind: a source is missing from the cargo home, and cargo runs offline. Rusterpret runs cargo offline and downloa'
+package build script: api 501->501; placeholders [] -> []; real paths as in 14ccb560: 1; new: none; without --api same as 14ccb560: answers True, output True
+    'rusterpret: the project asks for what this version does not prepare:\n\n  anyed 0.1.0 has a build script, which cargo would run natively\n\nRusterpret prepares dependencies from crates.io with cargo check, which runs no code of theirs, and refuses before that what would run natively.\n'
+proc macro library: api 501->501; placeholders [] -> []; real paths as in 14ccb560: 1; new: none; without --api same as 14ccb560: answers True, output True
+    'rusterpret: the project asks for what this version does not prepare:\n\n  a local library is a procedural macro, which the compiler would run natively\n  a local library has no library to call\n\nRusterpret prepares dependencies from crates.io with cargo check, which runs no code of theirs, and refuses before that what would run nati'
+manifest link: api 200->200; placeholders ['<cache>'] -> ['<cache>']; real paths as in 14ccb560: 1; new: none; without --api same as 14ccb560: answers True, output True
+    '4'
+
+cases with a real path behind --api: 0

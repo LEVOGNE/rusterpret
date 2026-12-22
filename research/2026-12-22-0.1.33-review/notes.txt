@@ -45,3 +45,26 @@ Open
   A crate of the registry with src/main.rs: read only (its src_path is not below the served folder). A worker replaced
   and a crate compiled again with named pages: not run. Debug in type names beyond type_name: not run. macOS is the
   debugger's.
+
+Delta 76b38d8f (two targets with one file: the library first, else the target written first in the manifest)
+  twin33.py (delta/twin-76b38d8f.txt): two bins in both orders, library + bin (the library), a comment and a
+  description holding `name = "second"`, single quotes, path before name, a dependency named second before the bins,
+  dashes: as the rule.
+  F9: not as the rule when another entry `name = "second"` stands before the bins: the package itself named second,
+  and an [[example]] named second: the page was named second instead of first. Cause: `place` took the first path
+  ending in ["name", <name>] that does not begin with "lib".
+  Manifest::read with `true` and the refusals (causes31.py, delta/causes-76b38d8f.txt): 12 cases (fine, patch, paths,
+  profile, a workspace above, a workspace with a member, a stale lock, a manifest with a syntax error, a git
+  dependency, a build script, a proc-macro library, a manifest that is a link) answer as 14ccb560 with and without
+  --api (the one "False" is a hash in a name of a cache folder in cargo's text).
+  Mutation "cargo's order" (the sort removed): a_page_that_is_a_target_of_its_package... red.
+  Whole suite 76b38d8f: 424 passed, 1 failed (documents_and_installer_stay_in_step), 8 ignored.
+
+Delta 8c51c100 (F9: `place` asks for exactly [<kind of the target>, "name", <name>])
+  twin33.py with 14 cases (delta/twin-8c51c100.txt): the two cases of F9 and a [[test]] of the same name before the
+  bins now give first; inline tables `bin = [{...}, {...}]` before [package] give first. 13 of 14 as the rule.
+  The fourteenth is my own expectation and no finding: an [[example]] and a [[bin]] of one name "same" on one file,
+  with a bin "other" written between: the page is named same, the example written first. The rule says "the target
+  written first", and the example is a target.
+  Mutation "cargo's order": red. Whole suite: 424 passed, 1 failed (documents_and_installer_stay_in_step), 8 ignored.
+  Verdict for 8c51c100: release once documents_and_installer_stay_in_step is green.

@@ -1,0 +1,15 @@
+two bins, first written first: 'first::inner::Local first 1' | rule says first | as the rule
+two bins, the other order: 'second::inner::Local second 1' | rule says second | as the rule
+library and bin share the file: 'thelib::inner::Local thelib 1' | rule says thelib | as the rule
+the package is named like the second bin: 'first::inner::Local first 1' | rule says first | as the rule
+a comment names the second bin first: 'first::inner::Local first 1' | rule says first | as the rule
+a description holds name = second: 'first::inner::Local first 1' | rule says first | as the rule
+inline tables before the package: 'first::inner::Local first 1' | rule says first | as the rule
+an example and a bin of one name share the file: 'same::inner::Local same 1' | rule says other | NOT AS THE RULE
+a test target named like the second bin stands first: 'first::inner::Local first 1' | rule says first | as the rule
+single quotes: 'first::inner::Local first 1' | rule says first | as the rule
+path before name: 'first::inner::Local first 1' | rule says first | as the rule
+a dependency renamed like the second bin stands first: 'first::inner::Local first 1' | rule says first | as the rule
+an example named like the second bin stands first: 'first::inner::Local first 1' | rule says first | as the rule
+dashes: 'b_first::inner::Local b_first 1' | rule says b_first | as the rule
+wrong: 1
