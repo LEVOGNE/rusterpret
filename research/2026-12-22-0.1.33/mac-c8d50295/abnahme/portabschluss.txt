@@ -1,0 +1,1 @@
+Keine TCP-Listener laut lsof. Alle 20 TCP-Ports gleichzeitig auf 127.0.0.1 gebunden und wieder geschlossen.

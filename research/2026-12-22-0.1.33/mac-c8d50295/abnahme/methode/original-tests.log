@@ -1,0 +1,4 @@
+   Compiling rusterpret v0.1.33 (<Prüflauf>/src)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.70s
+  Executable unittests src/main.rs (target/debug/build/rusterpret/ef3cf39c5558b417/out/rusterpret-ef3cf39c5558b417)
+  Executable tests/acceptance.rs (target/debug/build/rusterpret/063f977d07ac4371/out/acceptance-063f977d07ac4371)

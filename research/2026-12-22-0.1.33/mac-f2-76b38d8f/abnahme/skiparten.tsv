@@ -1,0 +1,14 @@
+Art	Originaleinträge
+case-folding	1
+compiler-redirect	10
+device-files	1
+fifo	18
+fs-links	7
+fs-race	10
+guest-network	1
+isolation-probe	41
+limit-memory	2
+limit-time	3
+native-hooks	1
+platform-proc	3
+process-control	5

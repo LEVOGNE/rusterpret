@@ -1,0 +1,26 @@
+warning: unused import: `TcpListener`
+ --> tests/acceptance.rs:6:26
+  |
+6 | use std::net::{Shutdown, TcpListener, TcpStream};
+  |                          ^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rusterpret` (test "acceptance") generated 1 warning (run `cargo fix --test "acceptance" -p rusterpret` to apply 1 suggestion)
+warning: unused import: `Ipv4Addr`
+  --> src/main.rs:25:16
+   |
+25 | use std::net::{Ipv4Addr, Shutdown, SocketAddr, TcpListener, TcpStream};
+   |                ^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rusterpret` (bin "rusterpret") generated 1 warning (run `cargo fix --bin "rusterpret" -p rusterpret` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (target/debug/build/rusterpret/063f977d07ac4371/out/acceptance-063f977d07ac4371)
+
+running 1 test
+test a_page_that_is_a_target_of_its_package_has_the_name_cargo_gives_that_target ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 433 filtered out; finished in 21.05s
+

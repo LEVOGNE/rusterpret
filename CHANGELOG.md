@@ -10,6 +10,60 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.33 (2026-12-22)
+
+0.1.33 closes a silent difference from the native program that stood in the known limits since 0.1.3: a page of a project named its crate `rusterpret_source` where `cargo run` names the target. A page that is no target of a package answers as with 0.1.32.
+
+### Correctness: a page that is a target of its package has the name cargo gives it
+
+`std::any::type_name`, `module_path!` and every text made from them, also the text of a panic, named the crate of a page `rusterpret_source`. Now a page that is the file of a target of its package is compiled under the name cargo gives that target, with `-` written `_`:
+
+- **A target `cargo metadata` names,** the library, a `[[bin]]` with a `path`, and the targets of a local library or a member of the workspace: the name of that target.
+- **A target cargo finds by itself in the package of the served folder:** `src/main.rs` has the name of the package, `src/bin/x.rs` and `src/bin/x/main.rs` the name `x`. Rusterpret follows the rule of cargo here itself, because the copy of the project that cargo sees holds no source files it could find; the test compares each kind with `cargo run --bin`. When the manifest names `autobins`, no such name is given.
+- **Two targets that share one file** (found on the Mac): natively each run has the name of the target that was asked for, and a page is asked for by its file. It has the name of the library when one of them is the library, because Rusterpret compiles a page as a library, or else of the target the manifest names first; `cargo metadata` lists them sorted by name, which the first candidate followed.
+- **Every other page,** a single file, a folder without a `Cargo.toml`, and a file that is no target, is `rusterpret_source` as before.
+
+Rusterpret compiles every page as a library and as the root of a crate of its own, also where the file is natively a program or a module.
+
+### Behaviour changed on purpose
+
+- A file below `src/bin` whose name is no name of a crate, such as `a.b.rs`, `a b.rs` or `a=b.rs`, answered 200 and now answers 500 with the diagnostic of the compiler, `invalid character '.' in crate name`, as `cargo run` fails for that target. A name the compiler takes, also `1x`, `ä`, `std`, `self` and `fn`, which is shown as `r#fn`, answers as natively.
+
+### The price, and what stays open
+
+- **The first request of a start** of a page with a name of its own takes 2 to 4 ms more, once: generic functions of the library that a page instantiates are kept under a key with the name of the crate, and the seed is built under `rusterpret_source`, so 104 instead of 61 functions of the library were translated for the measured page. The request after an edit is as fast as before. A seed for every name was not built.
+- **A page that is natively a module of the library,** such as `src/foo.rs` behind `mod foo;`, is still `rusterpret_source` where the native program says `my_pack::foo`, and so are files below `examples`, `tests` and `benches` and in folders deeper below `src/bin` that cargo finds by itself.
+- What the inventory in `CONTRIBUTING.md` lists.
+
+### Not supported yet in 0.1.33
+
+- What 0.1.32 lists.
+
+### Tests
+
+- The suite has 433 tests where 0.1.32 had 432: 425 run in `quick`, and eight are ignored there as before. New, one test: a package `my-pack` with `src/lib.rs`, `src/main.rs`, `src/bin/x-y.rs`, `src/bin/deep/main.rs` and a `[[bin]]` named `named-bin` with a path of its own; `type_name` of a type and of an `Option` of it, `module_path!` and a panic with the name in its text, each beside `cargo run --bin`, with and without the interface, two rounds over all pages in turn in one server, so that pages of different names share the analysis processes; a file that is no target and a single file stay `rusterpret_source`; with `autobins` in the manifest no name is given; a member of a workspace with a library and a program; nine names of files below `src/bin`, six the compiler takes and three it refuses, each as `cargo run` answers, where the name is handed to cargo as `--bin=<name>`, so that a name with a leading `-` can be asked for; and two programs that share one file, in both orders of the manifest, and with a library on the same file.
+- Mutation: the name not handed to the compiler turns the test red.
+
+### Measured
+
+On the Linux machine, the phases `benchmarks` and `crates` of `measure.py` against 0.1.32 as installed from crates.io, on 2026-12-22 from 20:36 to 20:53, on the program that is published (`BENCHMARKS.md`, `research/2026-12-22-0.1.33/`); all 9 waits for a quiet machine reached their threshold.
+
+- **Every request is as fast as with 0.1.32:** every row overlaps, among them the request after an edit of 7 lines, 6.160 to 6.319 ms in median beside 6.194 to 6.257 ms.
+- **A page of a project with a name of its own,** measured in turn with 0.1.32 as installed and as built from its tag: the request after an edit overlaps, and the first request after a start takes 2 to 4 ms more, once.
+
+### Verification of 0.1.33
+
+`testctl.py full` passed on `4b847cf0`, on an isolated copy. Executed: format and lint of the program, of the fuzz package and of the guest, the 425 tests with 8 ignored, the page of the playground, the reference client with the TypeScript SDK 1.32.2 over both transports, the tests with the standard library of `aarch64-apple-darwin`, of which two are left out as before, the deep random run with the seed 1797970151 over 20,000 rounds, 181 s of fuzzing for each of the four targets, in each nothing found in the budget, the cold start, and the package. Taken over from an earlier run: nothing. Skipped: two parts of two tests of the kind `case-folding` in the tests and in those with the standard library of macOS, because the file system of this machine tells upper and lower case apart; and Miri and Loom, which have nothing to check. Incomplete: nothing. The commands of the README were not run again for this version.
+
+An agent of the team that did not write the code checked the candidate and two deltas (branch `review-0.1.33`). On `14ccb56` it found nothing: every kind of target answered as `cargo run`, the members of a workspace had the names of their packages, 24 pages of different names in one server did not mix, a page without a `Cargo.toml` answered as with 0.1.32, and 18 unusual names of files answered as natively; six mutations were red. On `76b38d8`, the rule for two targets on one file, it found F9: the order was read from any `name = "…"` in the manifest, so the name of the package or of an example decided; it is closed in `8c51c10`, where 14 variants follow the rule, 12 refusals of manifests answer as on `14ccb56`, and the mutation that takes the order of `cargo metadata` is red. It said to release on `8c51c10`. Its suite had 424 passed, 8 ignored and 1 failed, the test of the documents, which waited for the translations. Read and not run by it: a crate of a registry with a `src/main.rs`; the replacement of an analysis process and a crate compiled again with pages of a name of their own; debug output of types beyond `type_name`. The coordinator decided that a page on the file of an `[[example]]` and a `[[bin]]` of one name has that name: a target means every kind of target. A name with a leading `-` cannot be asked for as a separate argument of `cargo run`; the native value in the test comes from `cargo run --bin=-lead`.
+
+On a Mac with Apple M5 Max (macOS 27.3) the agent "Rusterpret Debugger" ran the candidate and the deltas (`research/2026-12-22-0.1.33/mac-c8d50295/`, `mac-f1-14ccb560/`, `mac-f2-76b38d8f/`, `mac-f9-8c51c100/`). On `c8d5029` every kind of target answered as `cargo run` with and without the interface and no test failed; it found that a page of a member of a workspace, served from the root, was still `rusterpret_source` (the developer had found the same and closed it in `14ccb56`), and that two programs on one file took the name `cargo metadata` lists first. On `14ccb56` the page of the member answered `my_pack::Kept`, its module path and its panic as `cargo run` in the member, with and without the interface. On `76b38d8` two programs on one file answered `second` and `first` in the two orders of the manifest and the name of the library with a library on the same file, in both ways; of 433 tests 303 passed in full and 10 in part, 90 were left out by their kinds, 29 are ignored there, and 1 failed, the test of the documents. On `8c51c10` all five cases of two targets on one file answered as the rule says, also with a package and an example named like the second program, and the suite gave the same counts.
+
+### Mistakes and what they taught in 0.1.33
+
+- **An order read from every name.** The first form of the rule for two targets on one file took the place of the first `name = "…"` in the manifest that was not the one of the library, so the name of the package or of an example decided where the name of a program was meant. The review found it with a package named like one of its programs. The place is now the one of the entry of the kind of the target. The rule: a value read from a manifest is read under its table.
+- **A difference that changed its side.** The first two runs of the cost gave each program a site folder of its own: the request after an edit lay 1.5 ms lower with 0.1.33 in the first and 1.2 ms higher in the second. It followed the folder, not the program. The run that counts rotates the folders among the programs. The rule: in a comparison in turn nothing but the program belongs to an arm, also not its folder.
+
 ## 0.1.32 (2026-12-22)
 
 0.1.32 closes the two hangs of the inventory that could be closed: a start that waited without a limit and without a word for another process that prepares the standard library, and requests that each tried a failing preparation again, one after the other. A server whose standard library is prepared answers as with 0.1.31.

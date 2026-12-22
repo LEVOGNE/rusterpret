@@ -1,0 +1,11 @@
+
+running 1 test
+test tangle_the_lints_of_an_inner_library_fail_it_until_it_is_repaired ... ok
+
+successes:
+
+successes:
+    tangle_the_lints_of_an_inner_library_fail_it_until_it_is_repaired
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 433 filtered out; finished in 2.16s
+

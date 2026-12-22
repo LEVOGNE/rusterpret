@@ -1,0 +1,22 @@
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret: preparing the dependencies of <Prüflauf>/evidence/fixture with cargo ...
+prepared the dependencies of <Prüflauf>/evidence/fixture in 285 ms (ready, no dependencies)
+rusterpret 0.1.33 serving <Prüflauf>/evidence/fixture
+http://127.0.0.1:27621/
+api http://127.0.0.1:27621/.rusterpret/api and mcp http://127.0.0.1:27621/.rusterpret/mcp, token from RUSTERPRET_TOKEN
+warning: function `main` is never used
+ --> member/src/main.rs:7:4
+  |
+7 | fn main(){println!("{}",run(std::env::args().nth(1).unwrap().parse().unwrap()));}
+  |    ^^^^
+  |
+  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: 1 warning emitted
+
+prepared member/src/main.rs version 1 in 218 ms (ready, 1079 library functions kept, 48 translated, 1127 sent)
+GET /member/src/main?x=0 -> 200 OK X-Rusterpret-Steps=3051 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+
+thread 'main' (<Thread-ID>) panicked at member/src/main.rs:4:12:
+my_pack::Kept gave up
+GET /member/src/main?x=1 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=panic X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused

@@ -11,6 +11,60 @@ Las mediciones van en [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.33 (2026-12-22)
+
+La 0.1.33 cierra una diferencia silenciosa con el programa nativo que figuraba en los límites conocidos desde la 0.1.3: una página de un proyecto llamaba a su crate `rusterpret_source` donde `cargo run` nombra el objetivo. Una página que no es objetivo de ningún paquete responde como con la 0.1.32.
+
+### Corrección: una página que es un objetivo de su paquete tiene el nombre que le da cargo
+
+`std::any::type_name`, `module_path!` y todo texto hecho con ellos, también el texto de un pánico, llamaban `rusterpret_source` al crate de una página. Ahora una página que es el archivo de un objetivo de su paquete se compila con el nombre que cargo da a ese objetivo, con `-` escrito `_`:
+
+- **Un objetivo que nombra `cargo metadata`,** la biblioteca, un `[[bin]]` con un `path` y los objetivos de una biblioteca local o de un miembro del workspace: el nombre de ese objetivo.
+- **Un objetivo que cargo encuentra por sí mismo en el paquete de la carpeta servida:** `src/main.rs` tiene el nombre del paquete, `src/bin/x.rs` y `src/bin/x/main.rs` el nombre `x`. Aquí Rusterpret sigue por sí mismo la regla de cargo, porque la copia del proyecto que ve cargo no contiene archivos fuente que pudiera encontrar; la prueba compara cada tipo con `cargo run --bin`. Cuando el manifiesto nombra `autobins`, no se da ese nombre.
+- **Dos objetivos que comparten un archivo** (encontrado en el Mac): de forma nativa cada ejecución tiene el nombre del objetivo que se pidió, y una página se pide por su archivo. Tiene el nombre de la biblioteca cuando uno de ellos es la biblioteca, porque Rusterpret compila una página como biblioteca, o si no el del objetivo que el manifiesto nombra primero; `cargo metadata` los lista ordenados por nombre, y eso siguió el primer candidato.
+- **Cualquier otra página,** un archivo suelto, una carpeta sin `Cargo.toml` y un archivo que no es un objetivo, es `rusterpret_source` como antes.
+
+Rusterpret compila cada página como biblioteca y como raíz de un crate propio, también donde el archivo es de forma nativa un programa o un módulo.
+
+### Comportamiento cambiado a propósito
+
+- Un archivo bajo `src/bin` cuyo nombre no es un nombre de crate, como `a.b.rs`, `a b.rs` o `a=b.rs`, respondía 200 y ahora responde 500 con el diagnóstico del compilador, `invalid character '.' in crate name`, igual que `cargo run` falla para ese objetivo. Un nombre que el compilador acepta, también `1x`, `ä`, `std`, `self` y `fn`, que se muestra como `r#fn`, responde como de forma nativa.
+
+### El precio, y lo que queda abierto
+
+- **La primera petición de un arranque** de una página con nombre propio tarda 2 a 4 ms más, una vez: las funciones genéricas de la biblioteca que una página instancia se guardan bajo una clave con el nombre del crate, y la semilla se construye bajo `rusterpret_source`, así que para la página medida se tradujeron 104 en lugar de 61 funciones de la biblioteca. La petición tras un cambio es tan rápida como antes. No se construyó una semilla para cada nombre.
+- **Una página que de forma nativa es un módulo de la biblioteca,** como `src/foo.rs` detrás de `mod foo;`, sigue siendo `rusterpret_source` donde el programa nativo dice `my_pack::foo`, y lo mismo los archivos bajo `examples`, `tests` y `benches` y en carpetas más profundas bajo `src/bin` que cargo encuentra por sí mismo.
+- Lo que lista el inventario de `CONTRIBUTING.md`.
+
+### Aún no admitido en la 0.1.33
+
+- Lo que lista la 0.1.32.
+
+### Pruebas
+
+- La suite tiene 433 pruebas donde la 0.1.32 tenía 432: 425 se ejecutan en `quick`, y ocho se ignoran allí como antes. Nueva, una prueba: un paquete `my-pack` con `src/lib.rs`, `src/main.rs`, `src/bin/x-y.rs`, `src/bin/deep/main.rs` y un `[[bin]]` llamado `named-bin` con una ruta propia; `type_name` de un tipo y de un `Option` de él, `module_path!` y un pánico con el nombre en su texto, cada uno junto a `cargo run --bin`, con y sin la interfaz, dos rondas sobre todas las páginas por turnos en un servidor, de modo que páginas de nombres distintos comparten los procesos de análisis; un archivo que no es un objetivo y un archivo suelto siguen siendo `rusterpret_source`; con `autobins` en el manifiesto no se da ningún nombre; un miembro de un workspace con una biblioteca y un programa; y nueve nombres de archivos bajo `src/bin`, seis que el compilador acepta y tres que rechaza, cada uno como responde `cargo run`, donde el nombre se pasa a cargo como `--bin=<name>`, para que se pueda pedir un nombre que empieza por `-`; y dos programas que comparten un archivo, en los dos órdenes del manifiesto, y con una biblioteca sobre el mismo archivo.
+- Mutación: el nombre no entregado al compilador pone la prueba en rojo.
+
+### Medido
+
+En la máquina Linux, las fases `benchmarks` y `crates` de `measure.py` contra la 0.1.32 tal como se instala desde crates.io, el 2026-12-22 de 20:36 a 20:53, sobre el programa que se publica (`BENCHMARKS.md`, `research/2026-12-22-0.1.33/`); las 9 esperas a una máquina en reposo alcanzaron su umbral.
+
+- **Cada petición es tan rápida como con la 0.1.32:** cada fila se solapa, entre ellas la petición después de una edición de 7 líneas, 6.160 a 6.319 ms de mediana junto a 6.194 a 6.257 ms.
+- **Una página de un proyecto con nombre propio,** medida por turnos con la 0.1.32 tal como se instala y tal como se compila desde su etiqueta: la petición tras una edición se solapa, y la primera petición tras un arranque tarda 2 a 4 ms más, una vez.
+
+### Verificación de la 0.1.33
+
+`testctl.py full` pasó en `4b847cf0`, en una copia aislada. Ejecutado: formato y lint del programa, del paquete de fuzzing y del invitado, las 425 pruebas con 8 ignoradas, la página del playground, el cliente de referencia con el TypeScript SDK 1.32.2 por ambos transportes, las pruebas con la biblioteca estándar de `aarch64-apple-darwin`, de las que dos se omiten como antes, la ejecución aleatoria profunda con la semilla 1797970151 en 20,000 rondas, 181 s de fuzzing para cada uno de los cuatro objetivos, sin encontrar nada en el presupuesto en ninguno, el arranque en frío y el paquete. Tomado de una ejecución anterior: nada. Omitido: dos partes de dos pruebas del tipo `case-folding` en las pruebas y en las de la biblioteca estándar de macOS, porque el sistema de archivos de esta máquina distingue mayúsculas y minúsculas; y Miri y Loom, que no tienen nada que comprobar. Incompleto: nada. Los comandos del README no se ejecutaron de nuevo para esta versión.
+
+Un agente del equipo que no escribió el código comprobó el candidato y dos deltas (rama `review-0.1.33`). Sobre `14ccb56` no encontró nada: cada tipo de objetivo respondió como `cargo run`, los miembros de un workspace tenían los nombres de sus paquetes, 24 páginas de nombres distintos en un servidor no se mezclaron, una página sin `Cargo.toml` respondió como con la 0.1.32, y 18 nombres de archivo poco comunes respondieron como en nativo; seis mutaciones estuvieron en rojo. Sobre `76b38d8`, la regla para dos objetivos en un archivo, encontró F9: el orden se leía de cualquier `name = "…"` del manifiesto, de modo que decidía el nombre del paquete o de un ejemplo; el fallo está cerrado en `8c51c10`, donde 14 variantes siguen la regla, 12 rechazos de manifiestos responden como sobre `14ccb56`, y la mutación que toma el orden de `cargo metadata` está en rojo. Dijo que se publicara sobre `8c51c10`. Su suite tuvo 424 aprobadas, 8 ignoradas y 1 fallida, la prueba de los documentos, que esperaba las traducciones. Leído y no ejecutado por él: un crate de un registro con un `src/main.rs`; la sustitución de un proceso de análisis y un crate compilado de nuevo con páginas de nombre propio; la salida de depuración de tipos más allá de `type_name`. El coordinador decidió que una página sobre el archivo de un `[[example]]` y un `[[bin]]` del mismo nombre tiene ese nombre: un objetivo significa cualquier tipo de objetivo. Un nombre con un `-` inicial no se puede pedir como argumento aparte de `cargo run`; el valor nativo de la prueba viene de `cargo run --bin=-lead`.
+
+En un Mac con Apple M5 Max (macOS 27.3) el agente «Rusterpret Debugger» ejecutó el candidato y los deltas (`research/2026-12-22-0.1.33/mac-c8d50295/`, `mac-f1-14ccb560/`, `mac-f2-76b38d8f/`, `mac-f9-8c51c100/`). Sobre `c8d5029` cada tipo de objetivo respondió como `cargo run` con y sin la interfaz y no falló ninguna prueba; encontró que la página de un miembro de un workspace, servida desde la raíz, seguía siendo `rusterpret_source` (el desarrollador había encontrado lo mismo y lo cerró en `14ccb56`), y que dos programas en un archivo tomaban el nombre que `cargo metadata` lista primero. Sobre `14ccb56` la página del miembro respondió `my_pack::Kept`, su ruta de módulo y su pánico como `cargo run` en el miembro, con y sin la interfaz. Sobre `76b38d8` dos programas en un archivo respondieron `second` y `first` en los dos órdenes del manifiesto, y el nombre de la biblioteca con una biblioteca en el mismo archivo, de las dos maneras; de 433 pruebas 303 pasaron por completo y 10 en parte, 90 se omitieron por sus tipos, 29 están ignoradas allí, y 1 falló, la prueba de los documentos. Sobre `8c51c10` los cinco casos de dos objetivos en un archivo respondieron como dice la regla, también con un paquete y un ejemplo llamados como el segundo programa, y la suite dio las mismas cifras.
+
+### Errores cometidos en la 0.1.33 y lo que enseñaron
+
+- **Un orden leído de cada nombre.** La primera forma de la regla para dos objetivos sobre un archivo tomaba la posición del primer `name = "…"` del manifiesto que no era el de la biblioteca, así que el nombre del paquete o de un ejemplo decidía donde se quería decir el nombre de un programa. La revisión lo encontró con un paquete llamado como uno de sus programas. La posición es ahora la de la entrada del tipo del objetivo. La regla: un valor leído de un manifiesto se lee bajo su tabla.
+- **Una diferencia que cambió de lado.** Las dos primeras ejecuciones de la medición del coste dieron a cada programa una carpeta de sitio propia: la petición tras un cambio quedó 1.5 ms más baja con la 0.1.33 en la primera y 1.2 ms más alta en la segunda. Seguía a la carpeta, no al programa. La ejecución que cuenta rota las carpetas entre los programas. La regla: en una comparación por turnos, a un brazo no le pertenece nada más que el programa, tampoco su carpeta.
+
 ## 0.1.32 (2026-12-22)
 
 La 0.1.32 cierra los dos cuelgues del inventario que se podían cerrar: un arranque que esperaba sin límite y sin una palabra a otro proceso que prepara la biblioteca estándar, y peticiones que intentaban de nuevo, cada una por su cuenta, una preparación que falla, una tras otra. Un servidor cuya biblioteca estándar está preparada responde como con la 0.1.31.

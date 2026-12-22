@@ -41,6 +41,66 @@ against an older program, sets the state of the page cache before every run, cou
 processes use, and makes the other measurements of a section. `CONTRIBUTING.md` describes its
 phases.
 
+## 0.1.33
+
+Measured on 2026-12-22 on the Linux machine described under 0.0.3, with the same toolchain as
+0.1.32. What changed: a page that is the file of a target of its package is compiled under the
+name cargo gives that target. The phases `benchmarks` and `crates` of `measure.py` ran against
+0.1.32 as installed from crates.io, from 20:36 to 20:53, on the program that is published; the
+other phases did not run, because nothing they measure changed. Before it, the cost of the name
+was measured on a page of a project in turn with 0.1.32 (`research/2026-12-22-0.1.33/cost/`).
+
+| Environment | Value |
+| --- | --- |
+| Machine | AMD Ryzen 9 3950X, 16 cores, 32 threads, 60 GiB of memory |
+| Disk of the measured folders | WDC WD30EFRX, a hard disk of 3 TB that turns, with ext4 (`noatime`) |
+| System | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, running since the restart of 2026-12-10 at 05:31 |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Build | `release` profile with cargo defaults, binary of 2,712,920 bytes, the build of the commit `8c51c10`, the program that is published |
+| Compared with | `rusterpret` 0.1.32 as installed from crates.io, 2,694,128 bytes |
+| Limits | 100,000,000 steps, 1,000 nested calls, a stack of 4 MiB and a heap of 64 MiB per request |
+| Load | all 9 waits for a load below 0.9 reached it, the longest after 130 s; other processes used 0.03 to 0.05 processors during a kept run, and no run was repeated |
+| Processor clock | governor `schedutil` with `acpi-cpufreq`: the processor lowers its clock when it has nothing to do |
+
+### Requests in 0.1.33
+
+Three runs of the benchmark per program in turn, without the interface, the library dropped from
+the page cache before every run. The lowest and the highest median and p95 of the three runs,
+milliseconds. These pages are single files and keep the name `rusterpret_source`.
+
+| Measurement | Samples | 0.1.32 median | 0.1.32 p95 | 0.1.33 median | 0.1.33 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| process start until the port is open | 20 | 6.936 to 7.001 | 8.088 to 11.212 | 6.957 to 7.705 | 7.672 to 10.816 |
+| first request of a fresh process | 20 | 34.807 to 37.783 | 48.995 to 51.218 | 35.024 to 36.822 | 48.317 to 53.183 |
+| request on a reused version, 7 lines | 5,000 | 0.164 to 0.206 | 0.228 to 0.246 | 0.161 to 0.203 | 0.224 to 0.234 |
+| request after an edit, 7 lines | 300 | 6.194 to 6.257 | 7.999 to 9.430 | 6.160 to 6.319 | 8.585 to 8.933 |
+| request after an edit, 59 lines | 300 | 7.915 to 8.064 | 9.574 to 11.746 | 7.949 to 8.044 | 9.071 to 11.170 |
+| request after an edit, type error | 300 | 10.455 to 10.575 | 11.397 to 14.329 | 10.461 to 10.616 | 12.310 to 15.621 |
+| request after an edit, 196 lines | 300 | 35.547 to 35.754 | 44.571 to 47.546 | 35.334 to 35.797 | 44.283 to 45.227 |
+| request after an edit of a module, 101 lines | 300 | 24.892 to 25.008 | 34.189 to 35.367 | 24.890 to 25.070 | 33.218 to 34.461 |
+| request fib(27) interpreted | 30 | 31.060 to 33.169 | 32.533 to 34.644 | 31.532 to 31.918 | 32.353 to 33.194 |
+| request stopped by the step limit | 10 | 476.036 to 501.862 | 489.463 to 511.486 | 482.320 to 490.384 | 489.696 to 495.885 |
+| form that stores a case (`sync_all`) | 300 | 67.744 to 78.030 | 78.995 to 79.045 | 67.700 to 77.731 | 79.007 to 79.081 |
+| form for a case that is stored already | 300 | 0.412 to 0.434 | 0.701 to 0.762 | 0.404 to 0.436 | 0.568 to 0.766 |
+
+- **Every row overlaps with 0.1.32.** The eleven example programs take the same number of steps in
+  both, but for `system.rs`, whose number moves from run to run with both.
+
+### A page of a project with a name of its own in 0.1.33
+
+- **The phase `crates`, three runs,** a project with `strsim` whose page is its library and has the
+  name `crate_page` since this version: the request after a change of the page takes 6.92 to
+  7.01 ms in median, after a change of `Cargo.toml` 116.3 to 117.7 ms; later starts prepare the
+  dependencies in 109 ms.
+- **The cost of the name,** a page of a project with generic types of the library, three programs
+  in turn, six rounds, the folders of the pages rotating among them: 0.1.32 as installed, 0.1.32
+  built on this machine from its tag, and 0.1.33. The request after an edit takes 24.812 to
+  25.510 ms, 24.660 to 25.827 ms and 24.645 to 26.068 ms in median, which overlap. The first
+  request after a start takes 59.189 to 61.587 ms, 58.173 to 61.699 ms and 62.751 to 63.607 ms:
+  2 to 4 ms more, once, because 104 instead of 61 functions of the library are translated.
+  Two earlier runs with a folder of its own for each program gave the edit 1.5 ms lower and then
+  1.2 ms higher with 0.1.33; that followed the folder.
+
 ## 0.1.32
 
 Measured on 2026-12-22 on the Linux machine described under 0.0.3, with the same toolchain as

@@ -1,0 +1,1 @@
+a_member_of_a_workspace_passes_the_checks_of_a_path_dependency_before_its_manifest_is_read	fifo	the test not run: its kind fifo is switched off by RUSTERPRET_TEST_SKIP

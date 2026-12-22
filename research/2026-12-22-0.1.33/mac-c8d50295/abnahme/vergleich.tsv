@@ -1,0 +1,23 @@
+Fall	Modus	PID	natives Binary	stdout exakt ohne Abschluss-LF	Panic-Nutztext exakt	Ort identisch
+deep	plain	88301	x	True	True	True
+deep	api	91564	x	True	True	True
+explicit	plain	88436	named-bin	True	True	True
+explicit	api	91630	named-bin	True	True	True
+flat	plain	88182	x	True	True	True
+flat	api	91516	x	True	True	True
+lib	plain	86276	observe	True	True	True
+lib	api	91392	observe	True	True	True
+libname	plain	88627	observe	True	True	True
+libname	api	91757	observe	True	True	True
+main	plain	88064	my-pack	True	True	True
+main	api	91451	my-pack	True	True	True
+module	plain	88947	observe	False	False	True
+module	api	91932	observe	False	False	True
+shared	plain	88843	first	True	True	True
+shared	plain	88843	second	False	False	True
+shared	api	91866	first	True	True	True
+shared	api	91866	second	False	False	True
+workspace	plain	88740	my-pack	False	False	False
+workspace	api	91848	my-pack	False	False	False
+workspace-root	plain	92927	my-pack	False	False	True
+workspace-root	api	92985	my-pack	False	False	True

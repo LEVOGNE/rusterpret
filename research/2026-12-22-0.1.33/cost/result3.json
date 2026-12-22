@@ -1,0 +1,62 @@
+{
+ "0.1.32 as installed": [
+  [
+   58.81223105825484,
+   24.680822156369686,
+   31.762485159561038,
+   "ready, 975 library functions kept, 61 translated, 1036 sent"
+  ],
+  [
+   60.457563027739525,
+   24.78632307611406,
+   36.23584401793778,
+   "ready, 975 library functions kept, 61 translated, 1036 sent"
+  ],
+  [
+   58.985144132748246,
+   24.64712201617658,
+   34.23916199244559,
+   "ready, 975 library functions kept, 61 translated, 1036 sent"
+  ]
+ ],
+ "0.1.32-built here": [
+  [
+   60.24482101202011,
+   24.73994204774499,
+   34.10930000245571,
+   "ready, 975 library functions kept, 61 translated, 1036 sent"
+  ],
+  [
+   59.14304405450821,
+   24.77201190777123,
+   35.40740814059973,
+   "ready, 975 library functions kept, 61 translated, 1036 sent"
+  ],
+  [
+   59.06808492727578,
+   24.866363033652306,
+   35.28429800644517,
+   "ready, 975 library functions kept, 61 translated, 1036 sent"
+  ]
+ ],
+ "0.1.33": [
+  [
+   63.80571285262704,
+   25.92041902244091,
+   38.20622502826154,
+   "ready, 975 library functions kept, 104 translated, 1079 sent"
+  ],
+  [
+   65.03713084384799,
+   25.982009945437312,
+   34.289472037926316,
+   "ready, 975 library functions kept, 104 translated, 1079 sent"
+  ],
+  [
+   64.65297914110124,
+   26.019931072369218,
+   37.11970802396536,
+   "ready, 975 library functions kept, 104 translated, 1079 sent"
+  ]
+ ]
+}

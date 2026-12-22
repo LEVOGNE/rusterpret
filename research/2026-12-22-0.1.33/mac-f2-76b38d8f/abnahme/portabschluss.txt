@@ -1,0 +1,1 @@
+Alle 20 Loopback-Ports gleichzeitig bindbar. 814 protokollierte Bindungen der Rust-Prüfkopie.

@@ -10,6 +10,60 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
+## 0.1.33 (2026-12-22)
+
+0.1.33, 0.1.3'ten beri bilinen sınırlarda duran, native programdan sessiz bir farkı kapatır: Bir projenin sayfası, `cargo run` komutunun hedefi adlandırdığı yerde crate'ini `rusterpret_source` diye adlandırıyordu. Hiçbir paketin hedefi olmayan bir sayfa 0.1.32 ile olduğu gibi yanıt verir.
+
+### Doğruluk: paketinin bir hedefi olan bir sayfa, cargo'nun ona verdiği adı taşır
+
+`std::any::type_name`, `module_path!` ve onlardan yapılan her metin, bir panic'in metni de, bir sayfanın crate'ini `rusterpret_source` diye adlandırıyordu. Artık paketinin bir hedefinin dosyası olan bir sayfa, cargo'nun o hedefe verdiği adla derlenir; `-` yerine `_` yazılır:
+
+- **`cargo metadata` komutunun adlandırdığı bir hedef,** kütüphane, bir `path` içeren bir `[[bin]]` ve yerel bir kütüphanenin ya da workspace'in bir üyesinin hedefleri: o hedefin adı.
+- **Cargo'nun sunulan klasörün paketinde kendiliğinden bulduğu bir hedef:** `src/main.rs` paketin adını, `src/bin/x.rs` ve `src/bin/x/main.rs` ise `x` adını taşır. Rusterpret burada cargo'nun kuralını kendisi izler, çünkü projenin cargo'nun gördüğü kopyası onun bulabileceği hiçbir kaynak dosya içermez; test her türü `cargo run --bin` ile karşılaştırır. Manifest `autobins` adlandırdığında böyle bir ad verilmez.
+- **Bir dosyayı paylaşan iki hedef** (Mac'te bulundu): Native olarak her çalıştırma istenen hedefin adını taşır ve bir sayfa dosyasıyla istenir. Hedeflerden biri kütüphaneyse sayfa kütüphanenin adını taşır, çünkü Rusterpret bir sayfayı kütüphane olarak derler; değilse manifestin ilk adlandırdığı hedefin adını taşır. `cargo metadata` onları ada göre sıralı listeler ve ilk aday buna uyuyordu.
+- **Diğer her sayfa,** tek bir dosya, `Cargo.toml` içermeyen bir klasör ve hedef olmayan bir dosya, eskisi gibi `rusterpret_source` olur.
+
+Rusterpret her sayfayı bir kütüphane olarak ve kendine ait bir crate'in kökü olarak derler, dosyanın native olarak bir program ya da bir modül olduğu yerde de.
+
+### Bilerek değiştirilen davranış
+
+- `src/bin` altında adı bir crate adı olmayan bir dosya, örneğin `a.b.rs`, `a b.rs` ya da `a=b.rs`, 200 ile yanıtlanıyordu ve artık derleyicinin tanısıyla, `invalid character '.' in crate name`, 500 ile yanıtlanır; tıpkı `cargo run` komutunun o hedef için başarısız olması gibi. Derleyicinin kabul ettiği bir ad, `1x`, `ä`, `std`, `self` ve `r#fn` olarak gösterilen `fn` de, native olarak olduğu gibi yanıt verir.
+
+### Bedeli ve açık kalanlar
+
+- **Kendine ait bir adı olan bir sayfanın bir başlatmadaki ilk isteği** bir kez 2 ila 4 ms daha uzun sürer: Bir sayfanın örneklediği kütüphanenin generic işlevleri, crate'in adını içeren bir anahtar altında tutulur ve tohum `rusterpret_source` altında oluşturulur; bu yüzden ölçülen sayfa için kütüphanenin 61 yerine 104 işlevi çevrildi. Bir değişiklikten sonraki istek eskisi kadar hızlıdır. Her ad için bir tohum oluşturulmadı.
+- **Native olarak kütüphanenin bir modülü olan bir sayfa,** örneğin `mod foo;` arkasındaki `src/foo.rs`, native programın `my_pack::foo` dediği yerde hâlâ `rusterpret_source` olur; cargo'nun kendiliğinden bulduğu `examples`, `tests` ve `benches` altındaki ve `src/bin` altındaki daha derin klasörlerdeki dosyalar da öyle.
+- Envanterin `CONTRIBUTING.md` içinde listeledikleri.
+
+### 0.1.33'te henüz desteklenmeyenler
+
+- 0.1.32'nin listeledikleri.
+
+### Testler
+
+- Paket, 0.1.32'nin 432 testine karşılık 433 test içerir: 425'i `quick` içinde çalışır, sekizi orada eskisi gibi yok sayılır. Yeni, bir test: `src/lib.rs`, `src/main.rs`, `src/bin/x-y.rs`, `src/bin/deep/main.rs` ve kendine ait bir yolu olan `named-bin` adlı bir `[[bin]]` içeren bir `my-pack` paketi; bir türün ve onun bir `Option`'ının `type_name` değeri, `module_path!` ve metninde adı taşıyan bir panic, her biri `cargo run --bin` yanında, arayüzle ve arayüz olmadan, tek bir sunucuda tüm sayfalar üzerinde sırayla iki tur, böylece farklı adlardaki sayfalar analiz süreçlerini paylaşır; hedef olmayan bir dosya ve tek bir dosya `rusterpret_source` olarak kalır; manifestte `autobins` varken hiçbir ad verilmez; bir kütüphane ve bir program içeren bir workspace üyesi; ve `src/bin` altında dokuz dosya adı, derleyicinin kabul ettiği altısı ve reddettiği üçü, her biri `cargo run` nasıl yanıt veriyorsa öyle; burada ad cargo'ya `--bin=<name>` olarak verilir, böylece başında `-` olan bir ad da istenebilir; ve bir dosyayı paylaşan iki program, manifestin iki sırasında da ve aynı dosya üzerinde bir kütüphaneyle.
+- Mutasyon: derleyiciye verilmeyen ad testi kırmızıya çevirir.
+
+### Ölçülenler
+
+Linux makinesinde, `measure.py` betiğinin `benchmarks` ve `crates` aşamaları crates.io'dan kurulduğu haliyle 0.1.32'ye karşı, 2026-12-22'de 20:36'dan 20:53'e kadar, yayımlanan program üzerinde çalıştı (`BENCHMARKS.md`, `research/2026-12-22-0.1.33/`); sakin bir makine için 9 beklemenin tümü eşiğine ulaştı.
+
+- **Her istek 0.1.32 ile olduğu kadar hızlıdır:** her satır örtüşür, aralarında 7 satırlık bir düzenlemeden sonraki istek de, medyanda 6.160 ila 6.319 ms, 6.194 ila 6.257 ms'nin yanında.
+- **Kendine ait bir adı olan bir projenin sayfası,** kurulduğu haliyle ve etiketinden derlendiği haliyle 0.1.32 ile sırayla ölçüldü: bir düzenlemeden sonraki istek örtüşür ve bir başlatmadan sonraki ilk istek bir kez 2 ila 4 ms daha uzun sürer.
+
+### 0.1.33'ün doğrulanması
+
+`testctl.py full`, yalıtılmış bir kopyada `4b847cf0` üzerinde geçti. Çalıştırılanlar: programın, fuzz paketinin ve konuğun format ve lint denetimi, 8'i yok sayılan 425 test, playground sayfası, iki taşıma üzerinden TypeScript SDK 1.32.2 ile referans istemci, ikisi önceden olduğu gibi dışarıda bırakılan `aarch64-apple-darwin` standart kütüphanesiyle testler, 1797970151 tohumuyla 20,000 turluk derin rastgele çalıştırma, dört hedefin her biri için 181 s fuzzing (hiçbirinde bütçe içinde bir şey bulunmadı), soğuk başlatma ve paket. Önceki bir çalıştırmadan devralınan: hiçbir şey. Atlananlar: testlerde ve macOS standart kütüphanesiyle olanlarda `case-folding` türündeki iki testin iki bölümü, çünkü bu makinenin dosya sistemi büyük ve küçük harfi ayırt eder; ve denetleyecek bir şeyi olmayan Miri ile Loom. Eksik kalan: hiçbir şey. README komutları bu sürüm için yeniden çalıştırılmadı.
+
+Ekipten kodu yazmamış bir ajan adayı ve iki deltayı denetledi (`review-0.1.33` dalı). `14ccb56` üzerinde hiçbir şey bulmadı: her hedef türü `cargo run` gibi yanıt verdi, bir workspace'in üyeleri paketlerinin adlarını taşıyordu, tek bir sunucuda farklı adlı 24 sayfa birbirine karışmadı, `Cargo.toml` olmayan bir sayfa 0.1.32 ile olduğu gibi yanıt verdi ve 18 alışılmadık dosya adı native gibi yanıt verdi; altı mutasyon kırmızıydı. Tek bir dosya üzerindeki iki hedefin kuralı olan `76b38d8` üzerinde F9'u buldu: sıra, manifestteki herhangi bir `name = "…"` satırından okunuyordu, böylece paketin ya da bir örneğin adı karar veriyordu; hata `8c51c10` içinde kapatıldı, orada 14 varyant kurala uyar, manifestlerin 12 reddi `14ccb56` üzerindeki gibi yanıt verir ve sırayı `cargo metadata` çıktısından alan mutasyon kırmızıdır. `8c51c10` üzerinde yayımlanmasını söyledi. Takımında 424 geçen, 8 yok sayılan ve 1 başarısız test vardı, çevirileri bekleyen belgelerin testi. Okunan ama onun tarafından çalıştırılmayanlar: bir kayıt deposundan `src/main.rs` içeren bir crate; bir analiz sürecinin değiştirilmesi ve kendine ait adlı sayfalarla yeniden derlenen bir crate; tiplerin `type_name` ötesindeki debug çıktısı. Koordinatör, aynı adlı bir `[[example]]` ve bir `[[bin]]` dosyası üzerindeki bir sayfanın o adı taşıdığına karar verdi: bir hedef, her hedef türü demektir. Başında `-` olan bir ad, `cargo run` komutuna ayrı bir argüman olarak istenemez; testteki native değer `cargo run --bin=-lead` komutundan gelir.
+
+Apple M5 Max'li bir Mac'te (macOS 27.3) "Rusterpret Debugger" ajanı adayı ve deltaları çalıştırdı (`research/2026-12-22-0.1.33/mac-c8d50295/`, `mac-f1-14ccb560/`, `mac-f2-76b38d8f/`, `mac-f9-8c51c100/`). `c8d5029` üzerinde her hedef türü arayüzlü ve arayüzsüz `cargo run` gibi yanıt verdi ve hiçbir test başarısız olmadı; kökten sunulan bir workspace üyesinin sayfasının hâlâ `rusterpret_source` olduğunu (geliştirici aynısını bulmuş ve `14ccb56` içinde kapatmıştı) ve tek bir dosya üzerindeki iki programın `cargo metadata` komutunun ilk listelediği adı aldığını buldu. `14ccb56` üzerinde üyenin sayfası, arayüzlü ve arayüzsüz, `my_pack::Kept`, modül yolu ve panic'iyle, üyede `cargo run` gibi yanıt verdi. `76b38d8` üzerinde tek bir dosya üzerindeki iki program, manifestin iki sırasında `second` ve `first`, aynı dosyada bir kütüphane varken kütüphanenin adıyla yanıt verdi, iki yoldan da; 433 testin 303'ü tam olarak geçti, 10'u bir bölümü dışarıda bırakılarak, 90'ı türleri nedeniyle dışarıda bırakıldı, 29'u orada yok sayılır ve 1'i başarısız oldu, belgelerin testi. `8c51c10` üzerinde tek bir dosya üzerindeki iki hedefin beş durumunun hepsi, ikinci program gibi adlandırılmış bir paket ve bir örnekle de, kuralın dediği gibi yanıt verdi ve takım aynı sayıları verdi.
+
+### 0.1.33'teki hatalar ve öğrettikleri
+
+- **Her addan okunan bir sıra.** Bir dosya üzerindeki iki hedef için kuralın ilk biçimi, manifestte kütüphanenin adı olmayan ilk `name = "…"` girdisinin yerini alıyordu; böylece bir programın adının kastedildiği yerde paketin ya da bir örneğin adı karar veriyordu. İnceleme bunu programlarından biri gibi adlandırılmış bir paketle buldu. Yer artık hedefin türüne ait girdinin yeridir. Kural: Bir manifestten okunan bir değer kendi tablosunun altında okunur.
+- **Taraf değiştiren bir fark.** Maliyet ölçümünün ilk iki çalıştırması her programa kendine ait bir site klasörü verdi: Bir değişiklikten sonraki istek 0.1.33 ile birincide 1.5 ms daha düşük, ikincide 1.2 ms daha yüksek çıktı. Programı değil, klasörü izliyordu. Geçerli olan çalıştırma, klasörleri programlar arasında döndürür. Kural: Sırayla yapılan bir karşılaştırmada bir kola programdan başka hiçbir şey ait değildir, klasörü de.
+
 ## 0.1.32 (2026-12-22)
 
 0.1.32, envanterin kapatılabilen iki takılmasını kapatır: standart kütüphaneyi hazırlayan başka bir süreci sınırsız ve tek söz etmeden bekleyen bir başlatma ve başarısız olan bir hazırlığı her biri kendi başına, birbiri ardına yeniden deneyen istekler. Standart kütüphanesi hazırlanmış bir sunucu 0.1.31 ile olduğu gibi yanıt verir.

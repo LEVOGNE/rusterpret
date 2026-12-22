@@ -47,6 +47,69 @@ avec un programme plus ancien, fixe l'état du cache de pages avant chaque exéc
 qu'utilisent les autres processus, et fait les autres mesures d'une section. `CONTRIBUTING.md`
 décrit ses phases.
 
+## 0.1.33
+
+Mesuré le 2026-12-22 sur la machine Linux décrite sous 0.0.3, avec la même toolchain que la 0.1.32.
+Ce qui a changé : une page qui est le fichier d'une cible de son paquet est compilée sous le nom que
+cargo donne à cette cible. Les phases `benchmarks` et `crates` de `measure.py` ont tourné contre la
+0.1.32 telle qu'installée depuis crates.io, de 20:36 à 20:53, sur le programme qui est publié ; les
+autres phases n'ont pas tourné, parce que rien de ce qu'elles mesurent n'a changé. Avant cela, le
+coût du nom a été mesuré sur une page d'un projet, à tour de rôle avec la 0.1.32
+(`research/2026-12-22-0.1.33/cost/`).
+
+| Environnement | Valeur |
+| --- | --- |
+| Machine | AMD Ryzen 9 3950X, 16 cœurs, 32 threads, 60 GiB de mémoire |
+| Disque des dossiers mesurés | WDC WD30EFRX, un disque dur rotatif de 3 TB, avec ext4 (`noatime`) |
+| Système | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, en marche depuis le redémarrage du 2026-12-10 à 05:31 |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Compilation | profil `release` avec les valeurs par défaut de cargo, binaire de 2,712,920 octets, la compilation du commit `8c51c10`, le programme qui est publié |
+| Comparé avec | `rusterpret` 0.1.32 tel qu'installé depuis crates.io, 2,694,128 octets |
+| Limites | 100,000,000 pas, 1,000 appels imbriqués, une pile de 4 MiB et un tas de 64 MiB par requête |
+| Charge | les 9 attentes d'une charge inférieure à 0.9 l'ont toutes atteinte, la plus longue après 130 s ; d'autres processus ont utilisé 0.03 à 0.05 processeur pendant une exécution retenue, et aucune exécution n'a été répétée |
+| Fréquence du processeur | gouverneur `schedutil` avec `acpi-cpufreq` : le processeur abaisse sa fréquence quand il n'a rien à faire |
+
+### Requêtes dans la 0.1.33
+
+Trois exécutions du benchmark par programme à tour de rôle, sans l'interface, la bibliothèque
+retirée du cache de pages avant chaque exécution. La médiane et le p95 les plus bas et les plus
+hauts des trois exécutions, en millisecondes. Ces pages sont des fichiers isolés et gardent le nom
+`rusterpret_source`.
+
+| Mesure | Échantillons | Médiane 0.1.32 | 0.1.32 p95 | Médiane 0.1.33 | 0.1.33 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| du démarrage du processus à l'ouverture du port | 20 | 6.936 à 7.001 | 8.088 à 11.212 | 6.957 à 7.705 | 7.672 à 10.816 |
+| première requête d'un processus neuf | 20 | 34.807 à 37.783 | 48.995 à 51.218 | 35.024 à 36.822 | 48.317 à 53.183 |
+| requête sur une version réutilisée, 7 lignes | 5,000 | 0.164 à 0.206 | 0.228 à 0.246 | 0.161 à 0.203 | 0.224 à 0.234 |
+| requête après une modification, 7 lignes | 300 | 6.194 à 6.257 | 7.999 à 9.430 | 6.160 à 6.319 | 8.585 à 8.933 |
+| requête après une modification, 59 lignes | 300 | 7.915 à 8.064 | 9.574 à 11.746 | 7.949 à 8.044 | 9.071 à 11.170 |
+| requête après une modification, erreur de type | 300 | 10.455 à 10.575 | 11.397 à 14.329 | 10.461 à 10.616 | 12.310 à 15.621 |
+| requête après une modification, 196 lignes | 300 | 35.547 à 35.754 | 44.571 à 47.546 | 35.334 à 35.797 | 44.283 à 45.227 |
+| requête après une modification d'un module, 101 lignes | 300 | 24.892 à 25.008 | 34.189 à 35.367 | 24.890 à 25.070 | 33.218 à 34.461 |
+| requête fib(27) interprétée | 30 | 31.060 à 33.169 | 32.533 à 34.644 | 31.532 à 31.918 | 32.353 à 33.194 |
+| requête arrêtée par la limite de pas | 10 | 476.036 à 501.862 | 489.463 à 511.486 | 482.320 à 490.384 | 489.696 à 495.885 |
+| formulaire qui stocke une affaire (`sync_all`) | 300 | 67.744 à 78.030 | 78.995 à 79.045 | 67.700 à 77.731 | 79.007 à 79.081 |
+| formulaire pour une affaire déjà stockée | 300 | 0.412 à 0.434 | 0.701 à 0.762 | 0.404 à 0.436 | 0.568 à 0.766 |
+
+- **Chaque ligne chevauche la 0.1.32.** Les onze programmes d'exemple prennent le même nombre de pas
+  dans les deux, sauf `system.rs`, dont le nombre varie d'une exécution à l'autre avec les deux.
+
+### Une page d'un projet qui a un nom à elle dans la 0.1.33
+
+- **La phase `crates`, trois exécutions,** un projet avec `strsim` dont la page est sa bibliothèque
+  et porte le nom `crate_page` depuis cette version : la requête après une modification de la page
+  prend 6.92 à 7.01 ms en médiane, après une modification de `Cargo.toml` 116.3 à 117.7 ms ; les
+  démarrages suivants préparent les dépendances en 109 ms.
+- **Le coût du nom,** une page d'un projet avec des types génériques de la bibliothèque, trois
+  programmes à tour de rôle, six tours, les dossiers des pages tournant entre eux : la 0.1.32 telle
+  qu'installée, la 0.1.32 compilée sur cette machine depuis son tag, et la 0.1.33. La requête après
+  une modification prend 24.812 à 25.510 ms, 24.660 à 25.827 ms et 24.645 à 26.068 ms en médiane,
+  qui se chevauchent. La première requête après un démarrage prend 59.189 à 61.587 ms, 58.173 à
+  61.699 ms et 62.751 à 63.607 ms : 2 à 4 ms de plus, une fois, parce que 104 fonctions de la
+  bibliothèque au lieu de 61 sont traduites. Deux passages antérieurs avec un dossier à lui pour
+  chaque programme ont donné la modification 1.5 ms plus basse puis 1.2 ms plus haute avec la 0.1.33
+  ; cela suivait le dossier.
+
 ## 0.1.32
 
 Mesuré le 2026-12-22 sur la machine Linux décrite sous 0.0.3, avec la même toolchain que la 0.1.31.

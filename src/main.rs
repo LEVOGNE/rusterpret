@@ -6058,6 +6058,7 @@ impl Stock {
         };
         let verdict = Frontend::prepare(
             &Job {
+                name: String::new(),
                 path: String::from(Self::NAME),
                 source: String::from(match other {
                     true => Self::OTHER,
@@ -10945,12 +10946,14 @@ struct Job {
     environment: Vec<String>,
     base: Seal,
     told: bool,
+    name: String,
 }
 
-wire!(struct Job { path, source, root, within, held, edition, options, shipped, homes, locals, environment, base, told });
+wire!(struct Job { name, path, source, root, within, held, edition, options, shipped, homes, locals, environment, base, told });
 
 impl Job {
     const EDITION: &'static str = "2024";
+    const NAME: &'static str = "rusterpret_source";
 }
 
 struct Verdict {
@@ -11274,9 +11277,16 @@ impl Frontend {
         };
         let target = Library::target();
         let edition = format!("--edition={}", job.edition);
+        let named = format!(
+            "--crate-name={}",
+            match job.name.is_empty() {
+                true => Job::NAME,
+                false => job.name.as_str(),
+            }
+        );
         let mut arguments: Vec<String> = [
             "rusterpret",
-            "--crate-name=rusterpret_source",
+            &named,
             "--crate-type=lib",
             &edition,
             "-Coverflow-checks=on",
@@ -13637,6 +13647,13 @@ impl Workshop {
             environment: built.environment.clone(),
             base: Seal::default(),
             told: false,
+            name: built
+                .named
+                .iter()
+                .find(|(file, _)| file == path)
+                .map(|(_, name)| name.clone())
+                .or_else(|| Graph::discovered(path, &built.found))
+                .unwrap_or_default(),
         }
     }
 
@@ -13770,6 +13787,8 @@ struct Built {
     locals: Vec<Local>,
     shown: Vec<Vec<String>>,
     page: Vec<String>,
+    named: Vec<(String, String)>,
+    found: String,
     environment: Vec<String>,
     written: Vec<String>,
     trouble: Option<(Trouble, String)>,
@@ -13786,6 +13805,8 @@ impl Built {
             locals: Vec::new(),
             shown: Vec::new(),
             page: Vec::new(),
+            named: Vec::new(),
+            found: String::new(),
             environment: Vec::new(),
             written: Vec::new(),
             trouble: None,
@@ -14020,6 +14041,7 @@ impl Manifest {
         at: &mut usize,
         path: &[String],
         paths: &mut Vec<Vec<String>>,
+        valued: bool,
     ) -> Option<()> {
         match pieces.get(*at) {
             Some(Piece::Sign(b'{')) => {
@@ -14039,7 +14061,7 @@ impl Manifest {
                     }
                     *at += 1;
                     paths.push(inner.clone());
-                    Self::value(pieces, at, &inner, paths)?;
+                    Self::value(pieces, at, &inner, paths, valued)?;
                 }
             }
             Some(Piece::Sign(b'[')) => {
@@ -14057,10 +14079,15 @@ impl Manifest {
                         item.extend([String::from(Self::ITEM), name.clone()]);
                         paths.push(item);
                     }
-                    Self::value(pieces, at, path, paths)?;
+                    Self::value(pieces, at, path, paths, valued)?;
                 }
             }
-            Some(Piece::Name(_)) => {
+            Some(Piece::Name(name)) => {
+                if valued {
+                    let mut stated = path.to_vec();
+                    stated.push(name.clone());
+                    paths.push(stated);
+                }
                 while matches!(pieces.get(*at), Some(Piece::Name(_) | Piece::Sign(b'.'))) {
                     *at += 1;
                 }
@@ -14071,6 +14098,10 @@ impl Manifest {
     }
 
     fn paths(bytes: &[u8]) -> Option<Vec<Vec<String>>> {
+        Self::read(bytes, false)
+    }
+
+    fn read(bytes: &[u8], valued: bool) -> Option<Vec<Vec<String>>> {
         let pieces = Self::pieces(bytes);
         let mut paths: Vec<Vec<String>> = Vec::new();
         let mut table: Vec<String> = Vec::new();
@@ -14099,7 +14130,7 @@ impl Manifest {
                     }
                     at += 1;
                     paths.push(path.clone());
-                    Self::value(&pieces, &mut at, &path, &mut paths)?;
+                    Self::value(&pieces, &mut at, &path, &mut paths, valued)?;
                     if !matches!(pieces.get(at), None | Some(Piece::Sign(b'\n'))) {
                         return None;
                     }
@@ -14472,6 +14503,74 @@ impl Graph {
         Self::items(Some(target), "kind")
             .iter()
             .any(|kind| Self::LIBRARIES.contains(&kind.as_text().unwrap_or_default()))
+    }
+
+    fn named(metadata: &Json, root: &Path, served: &Path) -> Vec<(String, String)> {
+        let mut named = Vec::new();
+        for package in Self::items(Some(metadata), "packages") {
+            let listed = PathBuf::from(Self::text(package.get("manifest_path")));
+            let written = listed
+                .strip_prefix(root)
+                .ok()
+                .and_then(|inner| fs::read(served.join(inner)).ok())
+                .and_then(|bytes| Manifest::read(&bytes, true))
+                .unwrap_or_default();
+            let place = |kind: &str, name: &str| {
+                written
+                    .iter()
+                    .position(|path| {
+                        path.len() == 3 && path[0] == kind && path[1] == "name" && path[2] == name
+                    })
+                    .unwrap_or(usize::MAX)
+            };
+            let mut targets: Vec<(usize, String, String)> = Self::items(Some(package), "targets")
+                .iter()
+                .filter_map(|target| {
+                    let source = PathBuf::from(Self::text(target.get("src_path")));
+                    let inner = source.strip_prefix(root).ok()?;
+                    let name = Self::text(target.get("name"));
+                    let kind = Self::items(Some(target), "kind")
+                        .first()
+                        .and_then(Json::as_text)
+                        .unwrap_or_default();
+                    let rank = match Self::library(target) {
+                        true => 0,
+                        false => place(kind, &name).saturating_add(1),
+                    };
+                    (Self::plain(inner) && !name.is_empty())
+                        .then(|| (rank, inner.display().to_string(), name.replace('-', "_")))
+                })
+                .collect();
+            targets.sort_by_key(|(rank, _, _)| *rank);
+            named.extend(targets.into_iter().map(|(_, file, name)| (file, name)));
+        }
+        named
+    }
+
+    fn found(metadata: &Json, root: &Path, manifest: &[u8]) -> String {
+        let listed = root.join(Crates::MANIFEST);
+        let packages = Self::items(Some(metadata), "packages");
+        let top = packages
+            .iter()
+            .find(|package| Path::new(&Self::text(package.get("manifest_path"))) == listed);
+        match Manifest::names(manifest, &[&["package", "autobins"]]).is_empty() {
+            true => Self::text(top.and_then(|top| top.get("name"))).replace('-', "_"),
+            false => String::new(),
+        }
+    }
+
+    fn discovered(path: &str, package: &str) -> Option<String> {
+        if package.is_empty() {
+            return None;
+        }
+        let parts: Vec<&str> = path.split('/').collect();
+        let name = match parts.as_slice() {
+            ["src", "main.rs"] => package,
+            ["src", "bin", file] => file.strip_suffix(".rs")?,
+            ["src", "bin", folder, "main.rs"] => folder,
+            _ => return None,
+        };
+        Some(name.replace('-', "_"))
     }
 
     fn page(metadata: &Json, root: &Path) -> Result<Own, String> {
@@ -17213,6 +17312,8 @@ impl Crates {
             locals,
             shown: shown_arguments,
             page: shown_page,
+            named: Graph::named(&metadata, &inner, root),
+            found: Graph::found(&metadata, &inner, &inputs.manifest),
             environment,
             written: Vec::new(),
             trouble: None,
