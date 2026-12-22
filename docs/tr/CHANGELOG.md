@@ -44,15 +44,19 @@ Hazırlığı başarısız olduğu için standart kütüphane olmadan başlamı�
 
 ### Ölçülenler
 
-@MEASURED@
+Linux makinesinde, `measure.py` betiğinin `benchmarks`, `starts` ve `pause` aşamaları crates.io'dan kurulduğu haliyle 0.1.31'e karşı, 2026-12-22'de 16:54'ten 17:17'ye kadar, yayımlanan program üzerinde çalıştı (`BENCHMARKS.md`, `research/2026-12-22-0.1.32/`); sakin bir makine için 14 beklemenin tümü eşiğine ulaştı. 16:14'te başlayan ilk çalıştırma atıldı, çünkü inceleme bu sırada makinede derleme ve test yaptı.
+
+- **Hiçbir istek 0.1.31 ile olduğundan daha yavaş değildir.** Bir satır daha yüksekti, 196 satırlık bir düzenlemeden sonraki istek, 0.02 ila 0.73 ms kadar; yalnızca bu satırda sırayla üç program, kurulduğu haliyle 0.1.31, etiketinden derlenen 0.1.31 ve 0.1.32, örtüşen medyanlar verdi.
+- **İlk başlatma ve ilk isteği 0.1.31 ile olduğu gibidir:** sırayla ölçüldüğünde boş bir önbellek klasörüyle bir başlatma 14.923 ila 15.054 s'nin yanında 14.736 ila 14.785 s sürdü, ilk isteği de 117.2 ila 121.1 ms'nin yanında 116.9 ila 124.4 ms.
+- **Kütüphane olmadan bir başlatmadan sonra kütüphaneyi hazırlayan bir istek** 14.807 ila 15.124 s sonra, bir hazırlığın süresinde, yanıt verir, sonraki istek ise yaklaşık yarım milisaniye sonra.
 
 ### 0.1.32'nin doğrulanması
 
 @FULL@
 
-@REVIEW@
+Ekipten kodu yazmamış bir ajan adayı ve deltasını 0.1.31 yanında denetledi (`review-0.1.32` dalı). `d2a08c3` üzerinde hiçbir şey bulmadı: aynı anda 50 istek tek bir hazırlığı paylaştı, bir isteğin sınırını aşan dalgalar 3.0 saniye sonra 503 ile yanıtlandı, arayüzlü ve arayüzsüz sunucuların tuttuğu kilit anlatıldığı gibi beklendi ve bırakıldı, ve hiçbir şeyin değişmemesi gereken yerde 57 yanıtın 23'ü ve sunucunun çıktısı 0.1.31 ile aynıydı; geri alınmayan bir durumun, eksik bir uyandırmanın, "hazırlanıyor" durumunda kalan bir durumun, sınırsız bir beklemenin, daha eski bir denemenin nedeninin ve bloke eden bir kilidin mutasyonları kırmızıydı. Takımında 423 geçen, 8 yok sayılan ve 1 başarısız test vardı, çevirileri bekleyen belgelerin testi. Yayımlanmasını söyledi. Okunan ama çalıştırılmayanlar: durumu geri alan nesnenin içinde bir panic ve durumun zehirlenmiş bir kilidi; bir yapılandırmanın `[env]` bölümüyle ayarlanan `RUSTERPRET_GATE_LARDER`, ki bu, böyle ayarları reddeden kurala girer; kilitsiz bir dosya sistemi. Çalıştırmasının bir bölümü geliştiricinin ölçümünün zamanına denk geldi, bunu kendisi bildirdi; o ölçüm atıldı ve yeniden çalıştırıldı.
 
-@MAC@
+Apple M5 Max'li bir Mac'te (macOS 27.3) "Rusterpret Debugger" ajanı adayı ve deltasını o sistemin kilitleriyle çalıştırdı (`research/2026-12-22-0.1.32/mac-8afb310b/`, `mac-d2a08c3c/`). `8afb310` üzerinde: yeni bir önbellek üzerindeki iki sunucu her biri `42` yanıtını verdi, aralarında tek bir hazırlık ve tek bir bekleme satırıyla; başka bir sürecin tuttuğu bir kilit, `--cargo-limit 3` ile sunucunun portunu 25 ila 28 ms sonra açmasına, başlangıcını 3.061 ila 3.074 saniye sonra yazdırmasına ve bir isteği 3.010 ila 3.056 saniye sonra 503 ile yanıtlamasına izin verdi, arayüzlü ve arayüzsüz, arayüzün arkasında da hiçbir özel yol olmadan; kilit geri verildikten sonra, daha uzun sınırlı bir sunucu kütüphaneyi hazırlar hazırlamaz iki sunucu da yeniden başlatılmadan `42` yanıtını verdi. 431 testin 299'u tam olarak geçti, 10'u bir bölümü dışarıda bırakılarak, 90'ı türleri nedeniyle dışarıda bırakıldı, 29'u orada yok sayılır ve hiçbiri başarısız olmadı. `d2a08c3` üzerinde: ölen bir hazırlığın testi geçti, bir sunucuya giden üç isteğin her biri 4 saniye içinde 503 yanıtını aldı; kilidin ve iki sunucunun soğuk başlatmasının testleri geçti; 432 testin 302'si tam olarak geçti, 10'u bir bölümü dışarıda bırakılarak, 90'ı dışarıda bırakıldı, 29'u orada yok sayılır ve 1'i başarısız oldu, belgelerin testi. Asılı kalan bir cargo ile üç dalga orada çalışmadı, adlandırılmış bir boru (named pipe) gerektirirler.
 
 ### 0.1.32'deki hatalar ve öğrettikleri
 

@@ -44,15 +44,19 @@ Ein Server, der ohne die Standardbibliothek gestartet ist, weil ihre Vorbereitun
 
 ### Gemessen
 
-@MEASURED@
+Auf der Linux-Maschine, die Phasen `benchmarks`, `starts` und `pause` von `measure.py` gegen 0.1.31, wie von crates.io installiert, am 2026-12-22 von 16:54 bis 17:17, auf dem Programm, das veröffentlicht wird (`BENCHMARKS.md`, `research/2026-12-22-0.1.32/`); alle 14 Wartezeiten auf eine ruhige Maschine erreichten ihre Schwelle. Ein erster Lauf ab 16:14 wurde verworfen, weil die Prüfung währenddessen auf der Maschine gebaut und getestet hat.
+
+- **Keine Anfrage ist langsamer als mit 0.1.31.** Eine Zeile lag höher, die Anfrage nach einer Änderung von 196 Zeilen, um 0.02 bis 0.73 ms; drei Programme im Wechsel allein auf dieser Zeile, 0.1.31, wie installiert, 0.1.31, aus seinem Tag gebaut, und 0.1.32, ergaben Mediane, die überlappen.
+- **Der erste Start und seine erste Anfrage sind wie mit 0.1.31:** Im Wechsel gemessen, dauerte ein Start mit einem leeren Cache-Ordner 14.736 bis 14.785 s neben 14.923 bis 15.054 s, und seine erste Anfrage 116.9 bis 124.4 ms neben 117.2 bis 121.1 ms.
+- **Eine Anfrage, die die Bibliothek nach einem Start ohne sie vorbereitet,** antwortet nach 14.807 bis 15.124 s, der Zeit einer Vorbereitung, und die nächste Anfrage nach etwa einer halben Millisekunde.
 
 ### Überprüfung von 0.1.32
 
 @FULL@
 
-@REVIEW@
+Ein Agent des Teams, der den Code nicht geschrieben hat, prüfte den Kandidaten und sein Delta neben 0.1.31 (Zweig `review-0.1.32`). Auf `d2a08c3` fand er nichts: 50 gleichzeitige Anfragen teilten sich eine Vorbereitung, Wellen über die Frist einer Anfrage hinweg wurden mit 503 nach 3.0 Sekunden beantwortet, auf die Sperre, die Server mit und ohne die Schnittstelle hielten, wurde gewartet und sie wurde wie beschrieben aufgegeben, und 23 von 57 Antworten und die Ausgabe des Servers waren dieselben wie mit 0.1.31, wo sich nichts ändern sollte; die Mutationen eines Zustands, der nicht zurückgesetzt wird, eines fehlenden Aufweckens, eines Zustands, der bei „wird vorbereitet“ bleibt, eines Wartens ohne Frist, des Grundes eines älteren Versuchs und einer Sperre, die blockiert, waren rot. Seine Suite hatte 423 bestandene, 8 ignorierte und 1 fehlgeschlagenen, den Test der Dokumente, der auf die Übersetzungen wartete. Er riet zu veröffentlichen. Gelesen und nicht ausgeführt: eine Panic innerhalb des Objekts, das den Zustand zurücksetzt, und eine vergiftete Sperre des Zustands; `RUSTERPRET_GATE_LARDER`, über `[env]` einer Konfiguration gesetzt, was unter die Regel fällt, die solche Einstellungen ablehnt; ein Dateisystem ohne Sperren. Ein Teil seines Laufs lag in der Zeit der Messung des Entwicklers, was er selbst meldete; diese Messung wurde verworfen und erneut ausgeführt.
 
-@MAC@
+Auf einem Mac mit Apple M5 Max (macOS 27.3) ließ der Agent „Rusterpret Debugger“ den Kandidaten und sein Delta laufen (`research/2026-12-22-0.1.32/mac-8afb310b/`, `mac-d2a08c3c/`), mit den Sperren dieses Systems. Auf `8afb310`: Zwei Server auf einem frischen Cache antworteten jeweils mit `42`, mit einer Vorbereitung und einer Zeile des Wartens zwischen ihnen; eine Sperre, die ein anderer Prozess hielt, ließ den Server mit `--cargo-limit 3` nach 25 bis 28 ms binden, nach 3.061 bis 3.074 Sekunden seinen Start ausgeben und eine Anfrage mit 503 nach 3.010 bis 3.056 Sekunden beantworten, mit und ohne die Schnittstelle, und hinter der Schnittstelle ohne privaten Pfad; nachdem die Sperre zurückgegeben war, antworteten beide Server ohne Neustart mit `42`, sobald ein Server mit einer längeren Frist die Bibliothek vorbereitet hatte. Von 431 Tests bestanden 299 vollständig und 10 teilweise, 90 wurden nach ihren Arten ausgelassen, 29 sind dort ignoriert, und keiner schlug fehl. Auf `d2a08c3`: Der Test einer Vorbereitung, die stirbt, bestand, drei Anfragen an einen Server wurden jeweils mit 503 innerhalb von 4 Sekunden beantwortet; die Tests der Sperre und des Kaltstarts zweier Server bestanden; von 432 Tests bestanden 302 vollständig und 10 teilweise, 90 wurden ausgelassen, 29 sind dort ignoriert, und 1 schlug fehl, der Test der Dokumente. Die drei Wellen mit einem cargo, das hängt, liefen dort nicht, sie brauchen eine Named Pipe.
 
 ### Fehler in 0.1.32 und was sie gelehrt haben
 

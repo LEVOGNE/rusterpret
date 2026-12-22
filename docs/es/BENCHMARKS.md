@@ -43,6 +43,79 @@ turnos contra un programa más antiguo, fija el estado de la caché de páginas 
 cuenta lo que usan los demás procesos y hace las demás mediciones de una sección. `CONTRIBUTING.md`
 describe sus fases.
 
+## 0.1.32
+
+Medido el 2026-12-22 en la máquina Linux descrita en la 0.0.3, con la misma toolchain que la 0.1.31.
+Lo que cambió: cómo un arranque y una petición esperan la preparación de la biblioteca estándar; una
+petición a un servidor cuya biblioteca está preparada ejecuta el mismo código, salvo una mirada más
+al estado de la biblioteca. Las fases `benchmarks`, `starts` y `pause` de `measure.py` corrieron
+contra la 0.1.31 tal como se instala desde crates.io, de 16:54 a 17:17, sobre el programa que se
+publica; las demás fases no corrieron, porque no cambió nada de lo que miden. Después se midieron
+por turnos con la 0.1.31 un arranque en frío y la primera petición, y la primera petición tras un
+arranque sin la biblioteca (`research/2026-12-22-0.1.32/`).
+
+| Entorno | Valor |
+| --- | --- |
+| Máquina | AMD Ryzen 9 3950X, 16 núcleos, 32 hilos, 60 GiB de memoria |
+| Disco de las carpetas medidas | WDC WD30EFRX, un disco duro de 3 TB que gira, con ext4 (`noatime`) |
+| Sistema | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, en marcha desde el reinicio del 2026-12-10 a las 05:31 |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Compilación | perfil `release` con los valores por defecto de cargo, binario de 2,694,152 bytes, la compilación del commit `d2a08c3`, el programa que se publica |
+| Comparado con | `rusterpret` 0.1.31 tal como se instala desde crates.io, 2,684,312 bytes |
+| Límites | 100,000,000 de pasos, 1,000 llamadas anidadas, una pila de 4 MiB y un heap de 64 MiB por petición |
+| Carga | las 14 esperas a una carga por debajo de 0.9 la alcanzaron, la más larga tras 75 s; otros procesos usaron 0.11 a 0.19 procesadores durante una ejecución conservada (tres ejecuciones se repitieron) |
+| Reloj del procesador | regulador `schedutil` con `acpi-cpufreq`: el procesador baja su frecuencia de reloj cuando no tiene nada que hacer |
+
+Una primera ejecución de estas fases desde las 16:14 se descartó: la revisión compiló y probó en la
+máquina durante ella.
+
+### Peticiones en la 0.1.32
+
+Tres ejecuciones del benchmark por programa por turnos, sin la interfaz, con la biblioteca quitada
+de la caché de páginas antes de cada ejecución. La mediana y el p95 más bajos y más altos de las
+tres ejecuciones, milisegundos.
+
+| Medición | Muestras | 0.1.31 mediana | 0.1.31 p95 | 0.1.32 mediana | 0.1.32 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| arranque del proceso hasta que el puerto está abierto | 20 | 7.066 a 7.523 | 7.541 a 10.254 | 6.933 a 7.046 | 7.868 a 8.059 |
+| primera petición de un proceso nuevo | 20 | 36.085 a 48.341 | 50.483 a 59.702 | 34.479 a 40.201 | 44.145 a 51.458 |
+| petición sobre una versión reutilizada, 7 líneas | 5,000 | 0.169 a 0.205 | 0.237 a 0.257 | 0.189 a 0.207 | 0.244 a 0.255 |
+| petición después de una edición, 7 líneas | 300 | 6.154 a 6.252 | 8.403 a 9.638 | 6.192 a 6.276 | 8.466 a 9.327 |
+| petición después de una edición, 59 líneas | 300 | 7.829 a 7.954 | 8.736 a 10.011 | 7.840 a 7.943 | 8.701 a 9.038 |
+| petición después de una edición, error de tipos | 300 | 10.299 a 10.555 | 10.888 a 13.461 | 10.506 a 10.663 | 11.499 a 12.322 |
+| petición después de una edición, 196 líneas | 300 | 35.271 a 35.917 | 46.475 a 49.359 | 35.940 a 36.650 | 48.490 a 49.994 |
+| petición después de una edición de un módulo, 101 líneas | 300 | 24.822 a 25.034 | 33.782 a 35.144 | 24.504 a 24.817 | 28.492 a 35.079 |
+| petición fib(27) interpretada | 30 | 30.900 a 31.813 | 32.257 a 33.051 | 30.687 a 30.931 | 31.791 a 41.035 |
+| petición detenida por el límite de pasos | 10 | 473.261 a 490.688 | 485.665 a 500.624 | 470.691 a 481.656 | 487.708 a 491.964 |
+| formulario que guarda un expediente (`sync_all`) | 300 | 67.111 a 77.522 | 79.033 a 100.813 | 67.188 a 68.250 | 78.952 a 112.097 |
+| formulario para un expediente que ya está guardado | 300 | 0.428 a 0.444 | 0.730 a 0.769 | 0.414 a 0.437 | 0.500 a 0.765 |
+
+- **Cada fila se solapa o queda más baja con la 0.1.32 salvo una:** la petición después de una
+  edición de 196 líneas quedó 0.02 a 0.73 ms más alta, 35.940 a 36.650 ms junto a 35.271 a 35.917
+  ms. Vuelto a mirar, tres programas por turnos solo en esa fila, cinco rondas de 300 ediciones cada
+  una, con el orden cambiado en cada ronda (`research/2026-12-22-0.1.32/three-arms/`): la 0.1.31 tal
+  como se instala, la 0.1.31 compilada en esta máquina desde su etiqueta y la 0.1.32 dieron medianas
+  de 32.860 a 34.925 ms, 32.684 a 34.450 ms y 32.552 a 34.239 ms. Se solapan; es la dispersión entre
+  ejecuciones.
+- Los once programas de ejemplo dan el mismo número de pasos en ambas, salvo `system.rs`, cuyo
+  número varía de una ejecución a otra con ambas.
+
+### Arranques en la 0.1.32
+
+- **El primer arranque con una carpeta de caché vacía,** con la preparación de la biblioteca
+  estándar, tardó 14.58 a 14.95 s con la 0.1.32 y 14.32 a 14.81 s con la 0.1.31 en la fase `starts`,
+  y 14.736 a 14.785 s junto a 14.923 a 15.054 s al medirlo después por turnos
+  (`research/2026-12-22-0.1.32/cold/`). La primera petición tras él tardó 116.9 a 124.4 ms con la
+  0.1.32 y 117.2 a 121.1 ms con la 0.1.31. El arranque antes de la dirección es el mismo código en
+  ambas.
+- **Una petición que prepara la biblioteca tras un arranque sin ella,** nueva en la 0.1.32: un
+  arranque que encuentra el bloqueo tomado por otro proceso durante más de `--cargo-limit 30` abre
+  su puerto tras 30.011 a 30.049 s; una vez devuelto el bloqueo, la primera petición inicia la
+  preparación en segundo plano y recibe su respuesta tras 14.807 a 15.124 s, el tiempo de una
+  preparación, y la siguiente petición tras 0.454 a 0.505 ms. Tres ejecuciones sueltas.
+- **La pausa antes de la primera petición** es como con la 0.1.31: 34.6 ms en la mediana sin pausa y
+  25.2 a 25.5 ms tras 0.2 a 1 segundo, junto a 35.4 y 25.3 a 26.0 ms.
+
 ## 0.1.31
 
 Medido el 2026-12-22 en la máquina Linux descrita en la 0.0.3, con la misma toolchain que la 0.1.30.

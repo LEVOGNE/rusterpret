@@ -45,15 +45,19 @@ Un servidor que arrancó sin la biblioteca estándar, porque su preparación fal
 
 ### Medido
 
-@MEASURED@
+En la máquina Linux, las fases `benchmarks`, `starts` y `pause` de `measure.py` contra la 0.1.31 tal como se instala desde crates.io, el 2026-12-22 de 16:54 a 17:17, sobre el programa que se publica (`BENCHMARKS.md`, `research/2026-12-22-0.1.32/`); las 14 esperas a una máquina en reposo alcanzaron su umbral. Una primera ejecución desde las 16:14 se descartó, porque la revisión compiló y probó en la máquina durante ella.
+
+- **Ninguna petición es más lenta que con la 0.1.31.** Una fila quedó más alta, la petición después de una edición de 196 líneas, en 0.02 a 0.73 ms; tres programas por turnos solo en esa fila, la 0.1.31 tal como se instala, la 0.1.31 compilada desde su etiqueta y la 0.1.32, dieron medianas que se solapan.
+- **El primer arranque y su primera petición son como con la 0.1.31:** medido por turnos, un arranque con una carpeta de caché vacía tardó 14.736 a 14.785 s junto a 14.923 a 15.054 s, y su primera petición 116.9 a 124.4 ms junto a 117.2 a 121.1 ms.
+- **Una petición que prepara la biblioteca tras un arranque sin ella** responde tras 14.807 a 15.124 s, el tiempo de una preparación, y la siguiente petición tras alrededor de medio milisegundo.
 
 ### Verificación de la 0.1.32
 
 @FULL@
 
-@REVIEW@
+Un agente del equipo que no escribió el código comprobó el candidato y su delta junto a la 0.1.31 (rama `review-0.1.32`). Sobre `d2a08c3` no encontró nada: 50 peticiones a la vez compartieron una preparación, las oleadas a través del límite de una petición se respondieron con 503 tras 3.0 segundos, el bloqueo tomado por servidores con y sin la interfaz se esperó y se abandonó como se describe, y 23 de 57 respuestas y la salida del servidor fueron las mismas que con la 0.1.31 donde no se pretendía ningún cambio; las mutaciones de un estado que no se restablece, de un despertar que falta, de un estado que se queda en «se está preparando», de una espera sin límite, del motivo de un intento anterior y de un bloqueo que bloquea estuvieron en rojo. Su suite tuvo 423 aprobadas, 8 ignoradas y 1 fallida, la prueba de los documentos, que esperaba las traducciones. Dijo que se publicara. Leído y no ejecutado: un pánico dentro del objeto que restablece el estado y un bloqueo envenenado del estado; `RUSTERPRET_GATE_LARDER` establecido a través de `[env]` de una configuración, que cae bajo la regla que rechaza esos ajustes; un sistema de archivos sin bloqueos. Una parte de su ejecución coincidió con la medición del desarrollador, lo que él mismo informó; esa medición se descartó y se ejecutó de nuevo.
 
-@MAC@
+En un Mac con Apple M5 Max (macOS 27.3) el agente «Rusterpret Debugger» ejecutó el candidato y su delta (`research/2026-12-22-0.1.32/mac-8afb310b/`, `mac-d2a08c3c/`), con los bloqueos de ese sistema. Sobre `8afb310`: dos servidores sobre una caché nueva respondieron `42` cada uno, con una preparación y una línea de espera entre ellos; un bloqueo tomado por otro proceso con `--cargo-limit 3` dejó que el servidor abriera su puerto tras 25 a 28 ms, imprimiera su arranque tras 3.061 a 3.074 segundos y respondiera a una petición con 503 tras 3.010 a 3.056 segundos, con y sin la interfaz, y detrás de la interfaz sin ninguna ruta privada; después de devolver el bloqueo, ambos servidores respondieron `42` sin reiniciar en cuanto un servidor con un límite más largo hubo preparado la biblioteca. De 431 pruebas 299 pasaron por completo y 10 en parte, 90 se omitieron por sus tipos, 29 están ignoradas allí, y ninguna falló. Sobre `d2a08c3`: la prueba de una preparación que muere pasó, tres peticiones a un servidor respondieron cada una 503 en 4 segundos; las pruebas del bloqueo y del arranque en frío de dos servidores pasaron; de 432 pruebas 302 pasaron por completo y 10 en parte, 90 se omitieron, 29 están ignoradas allí, y 1 falló, la prueba de los documentos. Las tres oleadas con un cargo que se cuelga no se ejecutaron allí, necesitan una tubería con nombre.
 
 ### Errores cometidos en la 0.1.32 y lo que enseñaron
 

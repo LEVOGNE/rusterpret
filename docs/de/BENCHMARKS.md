@@ -46,6 +46,79 @@ mit einem älteren Programm laufen, stellt vor jedem Lauf den Zustand des Page C
 andere Prozesse verbrauchen, und führt die übrigen Messungen eines Abschnitts aus. `CONTRIBUTING.md`
 beschreibt seine Phasen.
 
+## 0.1.32
+
+Gemessen am 2026-12-22 auf der unter 0.0.3 beschriebenen Linux-Maschine, mit derselben Toolchain wie
+0.1.31. Was sich geändert hat: wie ein Start und eine Anfrage auf die Vorbereitung der
+Standardbibliothek warten; eine Anfrage an einen Server, dessen Bibliothek vorbereitet ist, führt
+denselben Code aus, bis auf einen weiteren Blick auf den Zustand der Bibliothek. Die Phasen
+`benchmarks`, `starts` und `pause` von `measure.py` liefen gegen 0.1.31, wie von crates.io
+installiert, von 16:54 bis 17:17, auf dem Programm, das veröffentlicht wird; die anderen Phasen
+liefen nicht, weil sich nichts geändert hat, was sie messen. Danach wurden ein Kaltstart und die
+erste Anfrage im Wechsel mit 0.1.31 gemessen, und die erste Anfrage nach einem Start ohne die
+Bibliothek (`research/2026-12-22-0.1.32/`).
+
+| Umgebung | Wert |
+| --- | --- |
+| Maschine | AMD Ryzen 9 3950X, 16 Kerne, 32 Threads, 60 GiB Arbeitsspeicher |
+| Platte der gemessenen Ordner | WDC WD30EFRX, eine Festplatte von 3 TB, die sich dreht, mit ext4 (`noatime`) |
+| System | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, läuft seit dem Neustart vom 2026-12-10 um 05:31 |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Build | Profil `release` mit den Vorgaben von cargo, Binärdatei von 2,694,152 Bytes, der Build des Commits `d2a08c3`, das Programm, das veröffentlicht wird |
+| Verglichen mit | `rusterpret` 0.1.31, wie es von crates.io installiert wird, 2,684,312 Bytes |
+| Limits | 100,000,000 Schritte, 1,000 verschachtelte Aufrufe, ein Stack von 4 MiB und ein Heap von 64 MiB pro Anfrage |
+| Last | alle 14 Wartezeiten auf eine Last unter 0.9 erreichten sie, die längste nach 75 s; andere Prozesse nutzten während eines behaltenen Laufs 0.11 bis 0.19 Prozessoren (drei Läufe wurden wiederholt) |
+| Prozessortakt | Governor `schedutil` mit `acpi-cpufreq`: Der Prozessor senkt seinen Takt, wenn er nichts zu tun hat |
+
+Ein erster Lauf dieser Phasen ab 16:14 wurde verworfen: Die Prüfung hat während dieses Laufs auf der
+Maschine gebaut und getestet.
+
+### Anfragen in 0.1.32
+
+Drei Läufe des Benchmarks je Programm im Wechsel, ohne die Schnittstelle, die Bibliothek vor jedem
+Lauf aus dem Seitencache entfernt. Der niedrigste und der höchste Median und p95 der drei Läufe, in
+Millisekunden.
+
+| Messung | Messwerte | 0.1.31 Median | 0.1.31 p95 | 0.1.32 Median | 0.1.32 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Prozessstart, bis der Port offen ist | 20 | 7.066 bis 7.523 | 7.541 bis 10.254 | 6.933 bis 7.046 | 7.868 bis 8.059 |
+| Erste Anfrage eines frischen Prozesses | 20 | 36.085 bis 48.341 | 50.483 bis 59.702 | 34.479 bis 40.201 | 44.145 bis 51.458 |
+| Anfrage auf eine wiederverwendete Version, 7 Zeilen | 5,000 | 0.169 bis 0.205 | 0.237 bis 0.257 | 0.189 bis 0.207 | 0.244 bis 0.255 |
+| Anfrage nach einer Änderung, 7 Zeilen | 300 | 6.154 bis 6.252 | 8.403 bis 9.638 | 6.192 bis 6.276 | 8.466 bis 9.327 |
+| Anfrage nach einer Änderung, 59 Zeilen | 300 | 7.829 bis 7.954 | 8.736 bis 10.011 | 7.840 bis 7.943 | 8.701 bis 9.038 |
+| Anfrage nach einer Änderung, Typfehler | 300 | 10.299 bis 10.555 | 10.888 bis 13.461 | 10.506 bis 10.663 | 11.499 bis 12.322 |
+| Anfrage nach einer Änderung, 196 Zeilen | 300 | 35.271 bis 35.917 | 46.475 bis 49.359 | 35.940 bis 36.650 | 48.490 bis 49.994 |
+| Anfrage nach einer Änderung an einem Modul, 101 Zeilen | 300 | 24.822 bis 25.034 | 33.782 bis 35.144 | 24.504 bis 24.817 | 28.492 bis 35.079 |
+| Anfrage fib(27), interpretiert | 30 | 30.900 bis 31.813 | 32.257 bis 33.051 | 30.687 bis 30.931 | 31.791 bis 41.035 |
+| Anfrage, vom Schrittlimit gestoppt | 10 | 473.261 bis 490.688 | 485.665 bis 500.624 | 470.691 bis 481.656 | 487.708 bis 491.964 |
+| Formular, das einen Vorgang speichert (`sync_all`) | 300 | 67.111 bis 77.522 | 79.033 bis 100.813 | 67.188 bis 68.250 | 78.952 bis 112.097 |
+| Formular für einen Vorgang, der schon gespeichert ist | 300 | 0.428 bis 0.444 | 0.730 bis 0.769 | 0.414 bis 0.437 | 0.500 bis 0.765 |
+
+- **Jede Zeile überlappt oder liegt mit 0.1.32 tiefer, bis auf eine:** Die Anfrage nach einer
+  Änderung von 196 Zeilen lag 0.02 bis 0.73 ms höher, 35.940 bis 36.650 ms neben 35.271 bis 35.917
+  ms. Noch einmal angesehen, drei Programme im Wechsel allein auf dieser Zeile, fünf Runden zu je
+  300 Änderungen, die Reihenfolge in jeder Runde gewechselt
+  (`research/2026-12-22-0.1.32/three-arms/`): 0.1.31, wie installiert, 0.1.31, auf dieser Maschine
+  aus seinem Tag gebaut, und 0.1.32 ergaben Mediane von 32.860 bis 34.925 ms, 32.684 bis 34.450 ms
+  und 32.552 bis 34.239 ms. Sie überlappen; es ist die Streuung zwischen den Läufen.
+- Die elf Beispielprogramme brauchen bei beiden dieselbe Zahl von Schritten, außer `system.rs`,
+  dessen Zahl bei beiden von Lauf zu Lauf schwankt.
+
+### Starts in 0.1.32
+
+- **Der erste Start mit einem leeren Cache-Ordner,** mit der Vorbereitung der Standardbibliothek,
+  dauerte 14.58 bis 14.95 s mit 0.1.32 und 14.32 bis 14.81 s mit 0.1.31 in der Phase `starts`, und
+  14.736 bis 14.785 s neben 14.923 bis 15.054 s, als er danach im Wechsel gemessen wurde
+  (`research/2026-12-22-0.1.32/cold/`). Die erste Anfrage danach dauerte 116.9 bis 124.4 ms mit
+  0.1.32 und 117.2 bis 121.1 ms mit 0.1.31. Der Start vor der Adresse ist in beiden derselbe Code.
+- **Eine Anfrage, die die Bibliothek nach einem Start ohne sie vorbereitet,** neu in 0.1.32: Ein
+  Start, der die Sperre länger als `--cargo-limit 30` von einem anderen Prozess gehalten findet,
+  bindet seinen Port nach 30.011 bis 30.049 s; sobald die Sperre zurückgegeben ist, startet die
+  erste Anfrage die Vorbereitung im Hintergrund und bekommt ihre Antwort nach 14.807 bis 15.124 s,
+  der Zeit einer Vorbereitung, und die nächste Anfrage nach 0.454 bis 0.505 ms. Drei einzelne Läufe.
+- **Die Pause vor der ersten Anfrage** ist wie mit 0.1.31: 34.6 ms im Median ohne Pause und 25.2 bis
+  25.5 ms nach 0.2 bis 1 Sekunde, neben 35.4 und 25.3 bis 26.0 ms.
+
 ## 0.1.31
 
 Gemessen am 2026-12-22 auf der unter 0.0.3 beschriebenen Linux-Maschine, mit derselben Toolchain wie

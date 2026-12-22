@@ -47,6 +47,80 @@ avec un programme plus ancien, fixe l'état du cache de pages avant chaque exéc
 qu'utilisent les autres processus, et fait les autres mesures d'une section. `CONTRIBUTING.md`
 décrit ses phases.
 
+## 0.1.32
+
+Mesuré le 2026-12-22 sur la machine Linux décrite sous 0.0.3, avec la même toolchain que la 0.1.31.
+Ce qui a changé : la façon dont un démarrage et une requête attendent la préparation de la
+bibliothèque standard ; une requête à un serveur dont la bibliothèque est préparée exécute le même
+code, à un regard de plus sur l'état de la bibliothèque près. Les phases `benchmarks`, `starts` et
+`pause` de `measure.py` ont tourné contre la 0.1.31 telle qu'installée depuis crates.io, de 16:54 à
+17:17, sur le programme qui est publié ; les autres phases n'ont pas tourné, parce que rien de ce
+qu'elles mesurent n'a changé. Ensuite, un démarrage à froid et la première requête ont été mesurés à
+tour de rôle avec la 0.1.31, ainsi que la première requête après un démarrage sans la bibliothèque
+(`research/2026-12-22-0.1.32/`).
+
+| Environnement | Valeur |
+| --- | --- |
+| Machine | AMD Ryzen 9 3950X, 16 cœurs, 32 threads, 60 GiB de mémoire |
+| Disque des dossiers mesurés | WDC WD30EFRX, un disque dur rotatif de 3 TB, avec ext4 (`noatime`) |
+| Système | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, en marche depuis le redémarrage du 2026-12-10 à 05:31 |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Compilation | profil `release` avec les valeurs par défaut de cargo, binaire de 2,694,152 octets, la compilation du commit `d2a08c3`, le programme qui est publié |
+| Comparé avec | `rusterpret` 0.1.31 tel qu'installé depuis crates.io, 2,684,312 octets |
+| Limites | 100,000,000 pas, 1,000 appels imbriqués, une pile de 4 MiB et un tas de 64 MiB par requête |
+| Charge | les 14 attentes d'une charge inférieure à 0.9 l'ont toutes atteinte, la plus longue après 75 s ; d'autres processus ont utilisé 0.11 à 0.19 processeur pendant une exécution retenue (trois exécutions ont été répétées) |
+| Fréquence du processeur | gouverneur `schedutil` avec `acpi-cpufreq` : le processeur abaisse sa fréquence quand il n'a rien à faire |
+
+Une première exécution de ces phases à partir de 16:14 a été écartée : la revue a compilé et testé
+sur la machine pendant ce temps.
+
+### Requêtes dans la 0.1.32
+
+Trois exécutions du benchmark par programme à tour de rôle, sans l'interface, la bibliothèque
+retirée du cache de pages avant chaque exécution. La médiane et le p95 les plus bas et les plus
+hauts des trois exécutions, en millisecondes.
+
+| Mesure | Échantillons | Médiane 0.1.31 | 0.1.31 p95 | Médiane 0.1.32 | 0.1.32 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| du démarrage du processus à l'ouverture du port | 20 | 7.066 à 7.523 | 7.541 à 10.254 | 6.933 à 7.046 | 7.868 à 8.059 |
+| première requête d'un processus neuf | 20 | 36.085 à 48.341 | 50.483 à 59.702 | 34.479 à 40.201 | 44.145 à 51.458 |
+| requête sur une version réutilisée, 7 lignes | 5,000 | 0.169 à 0.205 | 0.237 à 0.257 | 0.189 à 0.207 | 0.244 à 0.255 |
+| requête après une modification, 7 lignes | 300 | 6.154 à 6.252 | 8.403 à 9.638 | 6.192 à 6.276 | 8.466 à 9.327 |
+| requête après une modification, 59 lignes | 300 | 7.829 à 7.954 | 8.736 à 10.011 | 7.840 à 7.943 | 8.701 à 9.038 |
+| requête après une modification, erreur de type | 300 | 10.299 à 10.555 | 10.888 à 13.461 | 10.506 à 10.663 | 11.499 à 12.322 |
+| requête après une modification, 196 lignes | 300 | 35.271 à 35.917 | 46.475 à 49.359 | 35.940 à 36.650 | 48.490 à 49.994 |
+| requête après une modification d'un module, 101 lignes | 300 | 24.822 à 25.034 | 33.782 à 35.144 | 24.504 à 24.817 | 28.492 à 35.079 |
+| requête fib(27) interprétée | 30 | 30.900 à 31.813 | 32.257 à 33.051 | 30.687 à 30.931 | 31.791 à 41.035 |
+| requête arrêtée par la limite de pas | 10 | 473.261 à 490.688 | 485.665 à 500.624 | 470.691 à 481.656 | 487.708 à 491.964 |
+| formulaire qui stocke une affaire (`sync_all`) | 300 | 67.111 à 77.522 | 79.033 à 100.813 | 67.188 à 68.250 | 78.952 à 112.097 |
+| formulaire pour une affaire déjà stockée | 300 | 0.428 à 0.444 | 0.730 à 0.769 | 0.414 à 0.437 | 0.500 à 0.765 |
+
+- **Chaque ligne se chevauche ou se trouve plus bas avec la 0.1.32, sauf une :** la requête après
+  une modification de 196 lignes se trouvait de 0.02 à 0.73 ms plus haut, 35.940 à 36.650 ms à côté
+  de 35.271 à 35.917 ms. Regardé une fois de plus, trois programmes à tour de rôle sur cette seule
+  ligne, cinq tours de 300 modifications chacun, l'ordre changé à chaque tour
+  (`research/2026-12-22-0.1.32/three-arms/`) : la 0.1.31 telle qu'installée, la 0.1.31 compilée sur
+  cette machine depuis son tag, et la 0.1.32 ont donné des médianes de 32.860 à 34.925 ms, 32.684 à
+  34.450 ms et 32.552 à 34.239 ms. Elles se chevauchent ; c'est la dispersion entre les exécutions.
+- Les onze programmes d'exemple prennent le même nombre de pas dans les deux, sauf `system.rs`, dont
+  le nombre varie d'une exécution à l'autre avec les deux.
+
+### Démarrages dans la 0.1.32
+
+- **Le premier démarrage avec un dossier du cache vide,** avec la préparation de la bibliothèque
+  standard, a pris 14.58 à 14.95 s avec la 0.1.32 et 14.32 à 14.81 s avec la 0.1.31 dans la phase
+  `starts`, et 14.736 à 14.785 s à côté de 14.923 à 15.054 s mesuré ensuite à tour de rôle
+  (`research/2026-12-22-0.1.32/cold/`). La première requête qui le suit a pris 116.9 à 124.4 ms avec
+  la 0.1.32 et 117.2 à 121.1 ms avec la 0.1.31. Le démarrage avant l'adresse est le même code dans
+  les deux.
+- **Une requête qui prépare la bibliothèque après un démarrage sans elle,** nouvelle dans la
+  0.1.32 : un démarrage qui trouve le verrou tenu par un autre processus plus longtemps que
+  `--cargo-limit 30` ouvre son port après 30.011 à 30.049 s ; une fois le verrou rendu, la première
+  requête lance la préparation en arrière-plan et reçoit sa réponse après 14.807 à 15.124 s, le
+  temps d'une préparation, et la requête suivante après 0.454 à 0.505 ms. Trois exécutions isolées.
+- **La pause avant la première requête** est comme avec la 0.1.31 : 34.6 ms en médiane sans pause et
+  25.2 à 25.5 ms après 0.2 à 1 seconde, à côté de 35.4 et 25.3 à 26.0 ms.
+
 ## 0.1.31
 
 Mesuré le 2026-12-22 sur la machine Linux décrite sous 0.0.3, avec la même toolchain que la 0.1.30.

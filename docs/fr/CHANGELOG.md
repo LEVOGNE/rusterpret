@@ -45,15 +45,19 @@ Un serveur qui a démarré sans la bibliothèque standard, parce que sa prépara
 
 ### Mesuré
 
-@MEASURED@
+Sur la machine Linux, les phases `benchmarks`, `starts` et `pause` de `measure.py` contre la 0.1.31 telle qu'installée depuis crates.io, le 2026-12-22 de 16:54 à 17:17, sur le programme qui est publié (`BENCHMARKS.md`, `research/2026-12-22-0.1.32/`) ; les 14 attentes d'une machine au repos ont toutes atteint leur seuil. Une première exécution à partir de 16:14 a été écartée, parce que la revue a compilé et testé sur la machine pendant ce temps.
+
+- **Aucune requête n'est plus lente qu'avec la 0.1.31.** Une ligne se trouvait plus haut, la requête après une modification de 196 lignes, de 0.02 à 0.73 ms ; trois programmes à tour de rôle sur cette seule ligne, la 0.1.31 telle qu'installée, la 0.1.31 compilée depuis son tag et la 0.1.32, ont donné des médianes qui se chevauchent.
+- **Le premier démarrage et sa première requête sont comme avec la 0.1.31 :** mesuré à tour de rôle, un démarrage avec un dossier du cache vide a pris 14.736 à 14.785 s à côté de 14.923 à 15.054 s, et sa première requête 116.9 à 124.4 ms à côté de 117.2 à 121.1 ms.
+- **Une requête qui prépare la bibliothèque après un démarrage sans elle** répond après 14.807 à 15.124 s, le temps d'une préparation, et la requête suivante après environ une demi-milliseconde.
 
 ### Vérification de la 0.1.32
 
 @FULL@
 
-@REVIEW@
+Un agent de l'équipe qui n'a pas écrit le code a vérifié le candidat et son delta à côté de la 0.1.31 (branche `review-0.1.32`). Sur `d2a08c3`, il n'a rien trouvé : 50 requêtes à la fois ont partagé une préparation, les vagues à travers la limite d'une requête ont reçu 503 après 3.0 secondes, le verrou tenu par des serveurs avec et sans l'interface a été attendu et abandonné comme décrit, et 23 réponses sur 57 et la sortie du serveur étaient les mêmes qu'avec la 0.1.31 là où rien ne devait changer ; les mutations d'un état qui n'est pas remis en place, d'un réveil absent, d'un état qui reste « en préparation », d'une attente sans limite, de la raison d'une tentative plus ancienne et d'un verrou qui bloque étaient rouges. Sa suite avait 423 réussis, 8 ignorés et 1 en échec, le test des documents, qui attendait les traductions. Il a dit de publier. Lus et non exécutés : une panique à l'intérieur de l'objet qui remet l'état en place et un verrou empoisonné de l'état ; `RUSTERPRET_GATE_LARDER` défini par `[env]` d'une configuration, ce qui relève de la règle qui refuse de tels réglages ; un système de fichiers sans verrous. Une partie de son exécution est tombée pendant la mesure du développeur, ce qu'il a signalé lui-même ; cette mesure a été écartée et relancée.
 
-@MAC@
+Sur un Mac avec Apple M5 Max (macOS 27.3), l'agent « Rusterpret Debugger » a exécuté le candidat et son delta (`research/2026-12-22-0.1.32/mac-8afb310b/`, `mac-d2a08c3c/`), avec les verrous de ce système. Sur `8afb310` : deux serveurs sur un cache neuf ont répondu `42` chacun, avec une préparation et une ligne d'attente entre eux ; un verrou tenu par un autre processus avec `--cargo-limit 3` a laissé le serveur ouvrir son port après 25 à 28 ms, afficher son démarrage après 3.061 à 3.074 secondes et répondre à une requête par 503 après 3.010 à 3.056 secondes, avec et sans l'interface, et derrière l'interface sans aucun chemin privé ; après que le verrou a été rendu, les deux serveurs ont répondu `42` sans redémarrage dès qu'un serveur avec une limite plus longue a eu préparé la bibliothèque. Sur 431 tests, 299 sont passés en entier et 10 en partie, 90 ont été laissés de côté par leurs genres, 29 y sont ignorés, et aucun n'a échoué. Sur `d2a08c3` : le test d'une préparation qui meurt est passé, trois requêtes à un serveur ont chacune reçu 503 en moins de 4 secondes ; les tests du verrou et du démarrage à froid de deux serveurs sont passés ; sur 432 tests, 302 sont passés en entier et 10 en partie, 90 ont été laissés de côté, 29 y sont ignorés, et 1 a échoué, le test des documents. Les trois vagues avec un cargo bloqué n'y ont pas tourné, elles demandent un tube nommé.
 
 ### Erreurs de la 0.1.32 et leurs enseignements
 
