@@ -1,0 +1,13 @@
+[package]
+name="overlap"
+version="0.1.0"
+edition="2024"
+[lib]
+name="named_lib"
+path="shared.rs"
+[[bin]]
+name="same-bin"
+path="shared.rs"
+[[bin]]
+name="through"
+path="through.rs"

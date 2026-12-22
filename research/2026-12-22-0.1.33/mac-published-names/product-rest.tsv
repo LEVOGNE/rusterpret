@@ -1,0 +1,12 @@
+Modus	PID	Pfad	HTTP	Antwort	Referenzziel	Referenz	Cargo-Exit
+False	62469	member/src/main.rs	200	workspace_member::Kept workspace_member v1	workspace-member	workspace_member::Kept workspace_member v1	0
+False	62469	dual/shared.rs	200	z_first::Kept z_first v1	z-first	z_first::Kept z_first v1	0
+False	62469	overlap/shared.rs	200	named_lib::Kept named_lib v1	through	named_lib::Kept named_lib v1	0
+False	62469	loose.rs	200	rusterpret_source::Kept rusterpret_source v1	–	kein Cargo-Ziel	–
+False	62469	member/src/main.rs	200	workspace_member::Kept workspace_member v2	workspace-member	workspace_member::Kept workspace_member v2	0
+True	62675	src/main.rs	200	hyphen_pack::Kept hyphen_pack v1	hyphen-pack	hyphen_pack::Kept hyphen_pack v1	0
+True	62675	member/src/main.rs	200	workspace_member::Kept workspace_member v1	workspace-member	workspace_member::Kept workspace_member v1	0
+True	62675	dual/shared.rs	200	z_first::Kept z_first v1	z-first	z_first::Kept z_first v1	0
+True	62675	overlap/shared.rs	200	named_lib::Kept named_lib v1	through	named_lib::Kept named_lib v1	0
+True	62675	loose.rs	200	rusterpret_source::Kept rusterpret_source v1	–	kein Cargo-Ziel	–
+True	62675	src/main.rs	200	hyphen_pack::Kept hyphen_pack v2	hyphen-pack	hyphen_pack::Kept hyphen_pack v2	0

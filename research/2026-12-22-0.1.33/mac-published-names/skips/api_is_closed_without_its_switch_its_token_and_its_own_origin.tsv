@@ -1,0 +1,1 @@
+api_is_closed_without_its_switch_its_token_and_its_own_origin	isolation-probe	the test not run: its kind isolation-probe is switched off by RUSTERPRET_TEST_SKIP

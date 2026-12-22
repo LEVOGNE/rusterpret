@@ -1,0 +1,106 @@
+diff --git a/src/main.rs b/src/main.rs
+index 8461931..8f38b68 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -21379,7 +21379,7 @@ impl Server {
+     const DRAIN: Duration = Duration::from_secs(2);
+ 
+     fn bind(port: u16) -> io::Result<TcpListener> {
+-        TcpListener::bind((Ipv4Addr::LOCALHOST, port))
++        audit_loopback(port)
+     }
+ 
+     fn announce(&self) {
+@@ -23902,3 +23902,26 @@ impl Cli {
+ fn main() -> ExitCode {
+     Cli::run()
+ }
++
++
++fn audit_loopback(requested:u16)->std::io::Result<std::net::TcpListener>{
++ use std::io::Write;
++ let range=match requested {0=>23320..=23339,23320..=23339=>requested..=requested,
++ _=>return Err(std::io::ErrorKind::PermissionDenied.into())};
++ for port in range {
++ match std::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST,port)){
++ Ok(listener)=>{
++ let addr=listener.local_addr()?;
++ assert_eq!(addr,std::net::SocketAddr::from(([127,0,0,1],port)));
++ let line=format!("{} {} {}\n",std::process::id(),requested,addr);
++ std::fs::OpenOptions::new().create(true).append(true).open("<Prueflauf>/out/binds.log")?.write_all(line.as_bytes())?;
++ return Ok(listener)
++ },
++ Err(err) if requested==0 && err.kind()==std::io::ErrorKind::AddrInUse=>continue,
++ Err(err)=>return Err(err)
++ }
++ }
++ Err(std::io::ErrorKind::AddrInUse.into())
++}
++
++
+diff --git a/tests/acceptance.rs b/tests/acceptance.rs
+index 27631b2..3fae2d6 100644
+--- a/tests/acceptance.rs
++++ b/tests/acceptance.rs
+@@ -290,7 +290,7 @@ impl Gate {
+     const PATIENCE: Duration = Duration::from_secs(60);
+ 
+     fn open() -> Gate {
+-        let listener = TcpListener::bind("127.0.0.1:0").expect("gate");
++        let listener = audit_loopback(0).expect("gate");
+         let address = listener.local_addr().expect("gate address").to_string();
+         let (sender, receiver) = mpsc::channel();
+         thread::spawn(move || {
+@@ -849,8 +849,7 @@ impl Live {
+             };
+             let folder = cache.join(shared.file_name().expect("name"));
+             fs::create_dir_all(&folder).expect("folder");
+-            std::os::unix::fs::symlink(shared.join("library"), folder.join("library"))
+-                .expect("link");
++            assert!(Command::new("cp").arg("-cRL").arg(shared.join("library")).arg(folder.join("library")).status().unwrap().success());
+             fs::copy(shared.join("ready"), folder.join("ready")).expect("mark");
+             if kind == placed {
+                 lent = Some(folder);
+@@ -14239,7 +14238,7 @@ struct Watched {
+ 
+ impl Watched {
+     fn open() -> Watched {
+-        let listener = TcpListener::bind("127.0.0.1:0").expect("a stand-in for a server");
++        let listener = audit_loopback(0).expect("a stand-in for a server");
+         let port = listener.local_addr().expect("its port").port();
+         let (reached, connections) = mpsc::channel();
+         thread::spawn(move || {
+@@ -34403,3 +34403,33 @@ fn behind_the_interface_a_right_guess_of_a_path_comes_back_as_a_wrong_one_does()
+         }
+     }
+ }
++
++
++fn audit_loopback(requested:u16)->std::io::Result<std::net::TcpListener>{
++ use std::io::Write;
++ let range=match requested {0=>23320..=23339,23320..=23339=>requested..=requested,
++ _=>return Err(std::io::ErrorKind::PermissionDenied.into())};
++ for port in range {
++ match std::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST,port)){
++ Ok(listener)=>{
++ let addr=listener.local_addr()?;
++ assert_eq!(addr,std::net::SocketAddr::from(([127,0,0,1],port)));
++ let line=format!("{} {} {}\n",std::process::id(),requested,addr);
++ std::fs::OpenOptions::new().create(true).append(true).open("<Prueflauf>/out/binds.log")?.write_all(line.as_bytes())?;
++ return Ok(listener)
++ },
++ Err(err) if requested==0 && err.kind()==std::io::ErrorKind::AddrInUse=>continue,
++ Err(err)=>return Err(err)
++ }
++ }
++ Err(std::io::ErrorKind::AddrInUse.into())
++}
++
++#[test]
++fn private_fixed_port_preflight(){
++ let root=audit_loopback(23338).unwrap();
++ let live=Live::folder_with("port-preflight",&[("index.rs","pub fn run()->i32{1}")],&["--port","23339"]);
++ assert_eq!(live.address,"127.0.0.1:23339");
++ println!("root={} child={}",std::process::id(),live.child.id());
++ drop((root,live));
++}
