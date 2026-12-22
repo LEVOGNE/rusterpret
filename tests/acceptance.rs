@@ -20352,6 +20352,23 @@ impl Cold {
         Live::attach(command, scrap, self.site.join("index.rs"))
     }
 
+    fn beside(base: &Path, home: &Path, cache: &Path, site: &Path) -> Live {
+        static RUNS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+        let run = RUNS.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        let scrap = base.join(format!("run-{run}"));
+        fs::create_dir_all(&scrap).expect("a folder for the run");
+        let mut command = Live::server();
+        command
+            .current_dir(base)
+            .arg("serve")
+            .arg(site)
+            .args(["--port", "0"])
+            .env("HOME", home)
+            .env("CARGO_HOME", base.join("cargo-home"))
+            .env("RUSTERPRET_CACHE", cache);
+        Live::attach(command, scrap, site.join("index.rs"))
+    }
+
     fn cargos(server: u32) -> usize {
         let listed = Command::new("ps")
             .args(["-eo", "ppid=,args="])
@@ -20794,6 +20811,66 @@ fn a_configuration_of_cargo_that_cargo_cannot_read_answers_like_native_rust_and_
             live.told()
         );
     }
+}
+
+#[test]
+#[ignore = "cold start: prepares the standard library once, run with `cargo test --test acceptance cold_start -- --ignored --test-threads 1`"]
+fn cold_start_of_two_servers_on_one_cache_prepares_once_and_a_lock_given_back_is_followed() {
+    let cold = Cold::new("cold-start-two");
+    let (first, second) = thread::scope(|scope| {
+        let first = scope.spawn(|| Cold::beside(&cold.base, &cold.home, &cold.cache, &cold.site));
+        let second = scope.spawn(|| Cold::beside(&cold.base, &cold.home, &cold.cache, &cold.site));
+        (
+            first.join().expect("the first server"),
+            second.join().expect("the second server"),
+        )
+    });
+    for live in [&first, &second] {
+        let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.body.as_str()),
+            (200, "42"),
+            "{}",
+            live.told()
+        );
+    }
+    let (one, other) = (first.told(), second.told());
+    let announced = "preparing the standard library for interpretation";
+    let waiting = "waiting for another process that prepares the standard library";
+    assert_eq!(
+        one.matches(announced).count() + other.matches(announced).count(),
+        1,
+        "two servers on one fresh cache prepare the library once\n{one}\n{other}"
+    );
+    assert_eq!(
+        one.matches(waiting).count() + other.matches(waiting).count(),
+        1,
+        "the server that waits says so once\n{one}\n{other}"
+    );
+    drop((first, second));
+    let held = Cold::new("cold-start-lock");
+    let folder = held.folder(false);
+    fs::create_dir_all(&folder).expect("the folder of the library");
+    let lock = fs::File::create(folder.join("lock")).expect("the lock of the library");
+    lock.lock().expect("the lock held by the test");
+    let began = Instant::now();
+    let live = thread::scope(|scope| {
+        scope.spawn(|| {
+            thread::sleep(Duration::from_secs(4));
+            drop(lock);
+        });
+        held.served(&[])
+    });
+    let started = began.elapsed();
+    let reply = live.get("/");
+    let told = live.told();
+    assert_eq!((reply.status, reply.body.as_str()), (200, "42"), "{told}");
+    assert!(
+        started >= Duration::from_secs(4)
+            && told.matches(waiting).count() == 1
+            && told.matches(announced).count() == 1,
+        "a start that finds the lock held for 4 s waits, says so once and prepares the library itself, after {started:?}\n{told}"
+    );
 }
 
 #[test]
@@ -30026,7 +30103,15 @@ fn a_payload_thrown_where_the_caller_is_tracked_names_the_place_cargo_run_names(
         (10, "mylib/src/lib.rs", "Box<dyn Any>"),
     ];
     let mut places = Vec::new();
+    let named = Ground::runs(
+        "the cases with a function of the page named like the hook of the library",
+        &["isolation-probe"],
+    );
     for (x, file, said) in expected {
+        if matches!(x, 7 | 8) && !named {
+            places.push(String::new());
+            continue;
+        }
         let native = project.cargo(&[
             "run",
             "--locked",
@@ -30101,8 +30186,10 @@ fn a_payload_thrown_where_the_caller_is_tracked_names_the_place_cargo_run_names(
         ],
         "the place of a payload and of a text is the caller where the function tracks it"
     );
-    assert_eq!(places[6], places[8]);
-    assert_eq!(places[7], places[8]);
+    if named {
+        assert_eq!(places[6], places[8]);
+        assert_eq!(places[7], places[8]);
+    }
     assert_eq!(
         places[9], "mylib/src/lib.rs:2:1",
         "called through a pointer, the function that tracks its caller names itself"
@@ -30798,6 +30885,12 @@ fn an_error_in_a_local_library_and_in_a_crate_of_a_registry_names_the_place_carg
                 ["rusterpret_test_faulty::third", "run index.rs:4"]
             );
         }
+    }
+    if !Ground::runs(
+        "the parts that print and read the place of a crate in the cargo home",
+        &["isolation-probe"],
+    ) {
+        return;
     }
     let printing = r#"{"page":"/","arguments":{"x":4}}"#;
     let ran = Mistaken::asked(&live, &schema, "run", printing);
@@ -33468,7 +33561,10 @@ fn behind_the_interface_a_standard_library_that_cannot_be_prepared_is_refused_wi
         assert!(
             live.told().contains("`env`")
                 || live.told().contains("config.toml")
-                || name.ends_with("shut"),
+                || live.told().contains(&format!(
+                    "cannot prepare the standard library: {}",
+                    cold.cache.display()
+                )),
             "{name}: the operator reads what stands in the way: {}",
             live.told()
         );

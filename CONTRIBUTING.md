@@ -3556,16 +3556,6 @@ in six languages.
     (changelog, "Verification of 0.1.24"); eight of the ten new tests of the places were left out
     by the rules of the machine of the check, because their pages read a place on purpose.
 - **Left open by 0.1.31:**
-  - **A cache folder that cannot be written** ends the preparation of the standard library with
-    `cannot prepare the standard library: Permission denied (os error 13)`, and the output of the
-    server does not name the folder either (found on the Mac, 2026-12-22). No leak; too short for
-    the operator. For 0.1.32, with the limits of that preparation.
-  - **Two tests carry no kind before the part a machine may not run** (the check on the Mac left
-    them out in full by hand): `a_payload_thrown_where_the_caller_is_tracked_…`, for its two cases
-    with a function of the page named like the hook of the library, and
-    `an_error_in_a_local_library_and_in_a_crate_of_a_registry_…`, for its parts that read the
-    cargo home. Each gets the kind `isolation-probe` before exactly that part, so that the
-    comparisons before it run. For 0.1.32.
   - **The short refusal of the standard library behind the interface** still tells four reasons
     and 501 from 503 apart, on purpose.
   - **`about` in a session of the playground** (L5) stays with the border of the playground.
