@@ -3292,6 +3292,111 @@ fn the_playground_and_mcp_prepare_and_take_only_the_library_with_the_placeholder
     );
 }
 
+#[test]
+fn a_link_that_leads_nowhere_is_the_diagnostic_of_the_compiler_behind_the_interface() {
+    if !Ground::stands("the test", &[Ground::LINK]) {
+        return;
+    }
+    let pages = [
+        (
+            "module",
+            "#[path = \"gone.rs\"]\nmod inner;\n\npub fn run() -> i32 {\n    1\n}\n",
+        ),
+        (
+            "text",
+            "pub fn run() -> usize {\n    include_str!(\"gone.rs\").len()\n}\n",
+        ),
+    ];
+    for interface in [false, true] {
+        for (kind, page) in pages {
+            let label = format!("dangling-{kind}-{interface}");
+            let files = [("index.rs", page)];
+            let live = match interface {
+                false => Live::folder(&label, &files),
+                true => Live::interface(&label, &files),
+            };
+            let link = live.site("gone.rs");
+            std::os::unix::fs::symlink("nothing-there.rs", &link)
+                .expect("a link that leads nowhere");
+            let reply = live.get("/");
+            let case = format!("{kind}, interface {interface}");
+            assert_eq!(
+                (reply.status, reply.header("x-rusterpret-error")),
+                (500, "diagnostic"),
+                "{case}: {}",
+                reply.body
+            );
+            assert!(
+                reply.body.contains("gone.rs")
+                    && !reply.body.contains("a named pipe, a socket or a device"),
+                "{case}: a link that leads nowhere is no special file: {}",
+                reply.body
+            );
+            fs::write(
+                link.with_file_name("nothing-there.rs"),
+                "pub fn value() {}\n",
+            )
+            .expect("the file the link leads to");
+            assert_eq!(live.get("/").status, 200, "{case}: after the file is there");
+        }
+    }
+}
+
+#[test]
+fn without_the_interface_a_crate_that_takes_in_a_named_pipe_waits_until_the_limit_of_cargo() {
+    if !Ground::stands("the test", &[Ground::PIPE]) {
+        return;
+    }
+    let project = Mistaken::project("special-crate-plain");
+    let folder = project.home.join(Mistaken::VENDOR).join(Mistaken::FAULTY);
+    let made = Command::new("mkfifo")
+        .arg(folder.join("pipe.txt"))
+        .status()
+        .expect("mkfifo must run");
+    assert!(made.success());
+    let source = folder.join("src/lib.rs");
+    let original = fs::read_to_string(&source).expect("the source of the crate");
+    fs::write(
+        &source,
+        format!(
+            "{original}\npub fn piped() -> usize {{\n    include_str!(\"../pipe.txt\").len()\n}}\n"
+        ),
+    )
+    .expect("the include");
+    let sums = folder.join(".cargo-checksum.json");
+    let listed = fs::read_to_string(&sums).expect("the checksums of the crate");
+    let package = listed
+        .split("\"package\":")
+        .nth(1)
+        .expect("the checksum of the package");
+    fs::write(&sums, format!("{{\"files\":{{}},\"package\":{package}")).expect("the checksums");
+    let live = project.serve(&["--cargo-limit", "3"], &[]);
+    let began = Instant::now();
+    let reply = live.get("/?x=9");
+    let waited = began.elapsed();
+    assert_eq!(
+        (reply.status, reply.header("x-rusterpret-error")),
+        (503, "compiler"),
+        "{}",
+        reply.body
+    );
+    assert!(
+        waited >= Duration::from_secs(3) && waited < Duration::from_secs(20),
+        "the request waits for the limit of cargo and no longer: {waited:?}"
+    );
+    fs::write(&source, &original).expect("the crate without the pipe");
+    let manifest = project.site.join("Cargo.toml");
+    let mut touched = fs::read_to_string(&manifest).expect("the manifest");
+    touched.push('\n');
+    fs::write(&manifest, touched).expect("the touch");
+    let reply = live.get("/?x=9");
+    assert_eq!(
+        (reply.status, reply.body.as_str()),
+        (200, "9"),
+        "after the pipe is no longer taken in, the same server answers"
+    );
+}
+
 struct Review;
 
 impl Review {
