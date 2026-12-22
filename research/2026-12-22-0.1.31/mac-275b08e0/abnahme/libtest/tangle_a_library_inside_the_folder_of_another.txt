@@ -1,0 +1,11 @@
+
+running 1 test
+test tangle_a_library_inside_the_folder_of_another ... ok
+
+successes:
+
+successes:
+    tangle_a_library_inside_the_folder_of_another
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 424 filtered out; finished in 2.56s
+

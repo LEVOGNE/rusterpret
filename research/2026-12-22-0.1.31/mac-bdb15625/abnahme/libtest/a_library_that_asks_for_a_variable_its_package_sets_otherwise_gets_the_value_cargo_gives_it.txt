@@ -1,0 +1,24 @@
+
+running 1 test
+test a_library_that_asks_for_a_variable_its_package_sets_otherwise_gets_the_value_cargo_gives_it ... FAILED
+
+successes:
+
+successes:
+
+failures:
+
+---- a_library_that_asks_for_a_variable_its_package_sets_otherwise_gets_the_value_cargo_gives_it stdout ----
+
+thread 'a_library_that_asks_for_a_variable_its_package_sets_otherwise_gets_the_value_cargo_gives_it' (3687549) panicked at tests/acceptance.rs:25190:5:
+assertion `left == right` failed: natively
+  left: ""
+ right: "local-page mylib 1"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_library_that_asks_for_a_variable_its_package_sets_otherwise_gets_the_value_cargo_gives_it
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 428 filtered out; finished in 0.41s
+

@@ -3120,12 +3120,13 @@ open on purpose, "later" for a later series.
 
 | # | What is open | From | Test | Proposal |
 | --- | --- | --- | --- | --- |
-| L1 | A guessed path of the cargo home or of the cache folder is confirmed through the text of a diagnostic, which is replaced for those two: a `compile_error!` or a quoted line with the right path comes back as the placeholder, many guesses in one request | 0.1.24 (review), 0.1.26, "Left open by 0.1.29" | no test found: the test of 0.1.26 that held the open state holds the toolchain as closed since 0.1.29 (`behind_the_interface_a_right_guess_of_a_path_comes_back_as_a_wrong_one_does`) | 0.1.x: the origin decides, as for the toolchain, so that no text is replaced at all; then a test with a right and a wrong guess |
+| L1 | A guessed path of the cargo home or of the cache folder is confirmed through the text of a diagnostic, which is replaced for those two: a `compile_error!` or a quoted line with the right path comes back as the placeholder, many guesses in one request | 0.1.24 (review), 0.1.26, "Left open by 0.1.29" | no test found: the test of 0.1.26 that held the open state holds the toolchain as closed since 0.1.29 (`behind_the_interface_a_right_guess_of_a_path_comes_back_as_a_wrong_one_does`) | **closed in 0.1.31:** no text is replaced behind the interface. The compiler names a crate by `<cargo-home>/…` itself, a message of Rusterpret names a path of the cache folder, the cargo home or a copy at the place it is written (`Crates::placed`), an argument of the compiler that is shown is named as a path, and a file outside the served folder that a page named itself is `<outside>` in the data. Tests: `behind_the_interface_a_right_guess_of_a_path_comes_back_as_a_wrong_one_does` for all three places, as a text and as a file, and `behind_the_interface_a_right_guess_in_a_local_library_comes_back_as_a_wrong_one_does` for a local library, a manifest and a flag for the compiler |
 | L2 | The path of the served folder is known to a program: `CARGO_MANIFEST_DIR` of the page and of a local library, `current_dir`, `canonicalize`, `path::absolute`, the messages about the project, among them the one about a failed `cargo check`, and `about` | decided in 0.1.24; "Left open by 0.1.24" and "by 0.1.26"; README | `the_working_folder_of_a_page_is_the_served_folder_also_beyond_512_bytes` and `the_folder_of_the_manifest_a_page_and_a_library_ask_for_is_the_served_folder_not_the_copy_for_cargo` hold the value, not the leak | on purpose in 0.1.x; closing it needs a root of its own for the folder in every call of the system and at compile time, which is a later series |
 | L3 | The number of the server's process is known, as natively: `std::process::id()` and the text of a panic nobody caught | 0.1.26, "The price, and what stays open" | no test found | on purpose: since 0.1.26 nothing behind the interface is known to read a file by it |
 | L4 | The kind of the failure tells whether a path a program chose outside the served folder holds a `Cargo.toml` cargo can read, one it cannot read, or none | README, "What a page can read while the interface is on"; since 0.1.15 | no test found that holds the three kinds as the open state | on purpose, as the README says; no line and no name of such a file reaches an answer |
-| L5 | `about` tells a session of the playground the path of its folder on the machine | README, known limits; 0.1.13 | no test found | 0.1.x or with the border of the playground |
+| L5 | `about` tells a session of the playground the path of its folder on the machine | README, known limits; 0.1.13 | no test found | with the border of the playground: the playground itself reads the folder of a session from `about` (`Session::place`), so hiding it needs another way for the playground to learn it; looked at for 0.1.31 and not small |
 | L6 | The message of cargo about a crate that does not compile is kept on the machine of the server and names the real path of a file the crate asked for; it reaches no answer | "Left open by 0.1.26" | `while_the_interface_is_on_a_message_of_cargo_quoting_a_file_outside_reaches_neither_the_answer_nor_the_log` holds the neighbouring case | on purpose: the operator reads it, no program does |
+| L7 | The refusal of a standard library that cannot be prepared named, behind the interface, the real path of the configuration file of cargo above the cache folder that stands in the way, also below the home folder of the server, in GET, `run`, `describe` and MCP. Not in this list until it was found | found 2026-12-22 while 0.1.31 was checked; in the code since 0.1.19, run with 0.1.30 | `behind_the_interface_a_standard_library_that_cannot_be_prepared_is_refused_without_a_place` | **closed in 0.1.31:** behind the interface the answer carries the reason alone. It still tells four reasons and 501 from 503 apart, on purpose |
 
 #### Hang
 
@@ -3150,7 +3151,7 @@ open on purpose, "later" for a later series.
 | P6 | No schedule is active for `nightly` and `full`, neither CI nor a timer, and macOS has no automatic run at all | since 0.1.0 ("The first work order", item 3); "Not run" | every run reports `not set up` | 0.1.x: it was the open rest of the hardening of 0.0.x |
 | P7 | A toolchain or a cargo home inside the served folder was never tried with the interface; two mutations stay green for it (the order of the placeholders, the placeholder `<outside>` for an absolute file the analysis does not know) | 0.1.24, "Not supported yet" and `research/2026-12-20-0.1.24/mutations.txt` | no test | 0.1.x: try it, then refuse it at the start or hold it by a test |
 | P8 | Not checked by anyone behind the interface: paths that are not UTF-8, a file exchanged while the compiler runs, hard links in the folder of a crate, a toolchain behind a link on Linux (the Mac checked a second name), and a real internal error of the compiler inside Rusterpret | 0.1.24, 0.1.26 and 0.1.29, "Verification" | `behind_the_interface_a_cargo_home_named_through_a_link_answers_as_one_named_directly` holds the cargo home only | 0.1.x for the link and the paths; the internal error on purpose |
-| P9 | Time as a way to tell a right guess of a path from a wrong one was never measured, neither for the cargo home and the cache folder (L1) nor for the toolchain, whose guess is refused like every absolute path since 0.1.29. If a difference shows, it is a leak behind the interface | 0.1.24, "Verification"; "Left open by 0.1.24"; no later version measured it | no test | 0.1.x, together with L1 |
+| P9 | Time as a way to tell a right guess of a path from a wrong one was never measured, neither for the cargo home and the cache folder (L1) nor for the toolchain, whose guess is refused like every absolute path since 0.1.29. If a difference shows, it is a leak behind the interface | 0.1.24, "Verification"; "Left open by 0.1.24"; no later version measured it | no test | **measured in 0.1.31** (`research/2026-12-22-0.1.31/timing/`): 1,000 pairs each for the cache folder, the cargo home and the toolchain, as a text and as a file, through `evaluate`; the medians of a right and a wrong guess differ by -0.021 to +0.013 ms at 4.7 to 5.1 ms, without a direction. A smaller difference is not excluded |
 | P10 | Around the lockfile and the files of cargo: a socket in the place of a file of cargo was not run; the protection against a lockfile cargo leaves as it is has no test; no test turns red when an unreadable lockfile is taken for a missing one; a lockfile of another owner and the two moments between a check and the call of cargo were read only; a lockfile of version 1 was not checked | "Left open by 0.1.19" and "by 0.1.21" | `a_named_pipe_in_the_place_of_a_file_cargo_reads_is_refused_and_the_server_keeps_answering` holds the pipe only | 0.1.x: the socket and the two tests; the rest on purpose, as read |
 | P11 | Four mutations of the review of 0.1.21 that no test turns red (R2, R3, R5, R6); `links`, a foreign target for the native side and more than one change at the same moment were not in its matrix; the 5 s a cargo has to be gone after its limit were not forced; the two cases with `wasm32-unknown-unknown` hold only where that target is not installed | "Left open by 0.1.20" and "by 0.1.21"; `research/2026-12-17-0.1.21-review/mutations-32dc70b.txt`, which lies on the branch `review-0.1.21` and not on `main`; on `main` `research/2026-12-17-0.1.21/mutations.txt` names R2 and R6 | the mutations are recorded, no test; `a_cargo_that_hangs_ends_at_its_own_limit_and_the_next_request_prepares_again` holds the 5 s without forcing them | on purpose for R2, R5 and R6, each with its reason; 0.1.x for R3 and the matrix |
 | P12 | In a workspace: the check of a folder with a dot before a pattern lists it (`Graph::matched`) has no test of its own, the limits of 4096 entries and of 256 folders have one case each, and the calls of the compiler per member were checked through the answers, not through the record of the calls | "Left open by 0.1.22" | `a_pattern_for_members_meets_the_folders_cargo_meets`, `behind_the_interface_no_answer_to_a_pattern_depends_on_a_name_with_a_dot_or_on_a_place_outside` (the neighbours) | 0.1.x: one test for `Graph::matched` |
@@ -3215,8 +3216,9 @@ open on purpose, "later" for a later series.
 
 #### Counts, and what is not in the tables
 
-The tables hold 82 items: 10 wrong results, 6 leaks behind the interface, 6 hangs, 27 missing
-proofs, 22 items of convenience and 11 gaps in measurement. Several rows join what the sources
+The tables held 82 items on 2026-12-22: 10 wrong results, 6 leaks behind the interface, 6 hangs, 27
+missing proofs, 22 items of convenience and 11 gaps in measurement. L7 was added the same day, a
+leak the inventory had not listed. Several rows join what the sources
 list as separate points of one subject.
 
 An independent check of 2026-12-22 read the rows P9 to P25, C1 to C21 and M1 to M11 against
@@ -3553,6 +3555,20 @@ in six languages.
   - Nothing of 0.1.24 was measured on a Mac. The candidate ran there once before the publication
     (changelog, "Verification of 0.1.24"); eight of the ten new tests of the places were left out
     by the rules of the machine of the check, because their pages read a place on purpose.
+- **Left open by 0.1.31:**
+  - **A cache folder that cannot be written** ends the preparation of the standard library with
+    `cannot prepare the standard library: Permission denied (os error 13)`, and the output of the
+    server does not name the folder either (found on the Mac, 2026-12-22). No leak; too short for
+    the operator. For 0.1.32, with the limits of that preparation.
+  - **Two tests carry no kind before the part a machine may not run** (the check on the Mac left
+    them out in full by hand): `a_payload_thrown_where_the_caller_is_tracked_…`, for its two cases
+    with a function of the page named like the hook of the library, and
+    `an_error_in_a_local_library_and_in_a_crate_of_a_registry_…`, for its parts that read the
+    cargo home. Each gets the kind `isolation-probe` before exactly that part, so that the
+    comparisons before it run. For 0.1.32.
+  - **The short refusal of the standard library behind the interface** still tells four reasons
+    and 501 from 503 apart, on purpose.
+  - **`about` in a session of the playground** (L5) stays with the border of the playground.
 - **Left open by 0.1.30:**
   - **The inventory above** is what is open; 0.1.30 closed W1, W2 and P1 in it and gave H1 its
     test. The order that follows: 0.1.31 the guess of the cargo home and the cache folder (L1),

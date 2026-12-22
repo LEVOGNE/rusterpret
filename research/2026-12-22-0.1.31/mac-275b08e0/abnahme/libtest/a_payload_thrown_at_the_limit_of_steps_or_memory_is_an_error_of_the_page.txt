@@ -1,0 +1,15 @@
+
+running 1 test
+test a_payload_thrown_at_the_limit_of_steps_or_memory_is_an_error_of_the_page ... ok
+
+successes:
+
+---- a_payload_thrown_at_the_limit_of_steps_or_memory_is_an_error_of_the_page stdout ----
+a_payload_thrown_at_the_limit_of_steps_or_memory_is_an_error_of_the_page: duration: the test not run: its kind duration is switched off by RUSTERPRET_TEST_SKIP
+
+
+successes:
+    a_payload_thrown_at_the_limit_of_steps_or_memory_is_an_error_of_the_page
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 424 filtered out; finished in 0.00s
+

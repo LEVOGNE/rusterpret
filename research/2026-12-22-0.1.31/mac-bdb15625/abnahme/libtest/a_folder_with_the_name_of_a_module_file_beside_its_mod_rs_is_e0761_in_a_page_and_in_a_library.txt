@@ -1,0 +1,39 @@
+
+running 1 test
+test a_folder_with_the_name_of_a_module_file_beside_its_mod_rs_is_e0761_in_a_page_and_in_a_library ... FAILED
+
+successes:
+
+successes:
+
+failures:
+
+---- a_folder_with_the_name_of_a_module_file_beside_its_mod_rs_is_e0761_in_a_page_and_in_a_library stdout ----
+
+thread 'a_folder_with_the_name_of_a_module_file_beside_its_mod_rs_is_e0761_in_a_page_and_in_a_library' (3686102) panicked at tests/acceptance.rs:18810:28:
+assertion `left == right` failed: 1: part/mod.rs alone
+rusterpret: preparing the dependencies of <testordner>/rusterpret-57226-local-folder-file/site with cargo ...
+prepared the dependencies of <testordner>/rusterpret-57226-local-folder-file/site in 862 ms (ready, no dependencies)
+rusterpret 0.1.31 serving <testordner>/rusterpret-57226-local-folder-file/site
+http://127.0.0.1:28660/
+prepared index.rs version 1 in 91 ms (ready, 1079 library functions kept, 0 translated, 1079 sent)
+GET / -> 200 OK X-Rusterpret-Steps=483 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+  left: (200, "7")
+ right: (200, "")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+the log of the server at 127.0.0.1:28660:
+rusterpret: preparing the dependencies of <testordner>/rusterpret-57226-local-folder-file/site with cargo ...
+prepared the dependencies of <testordner>/rusterpret-57226-local-folder-file/site in 862 ms (ready, no dependencies)
+rusterpret 0.1.31 serving <testordner>/rusterpret-57226-local-folder-file/site
+http://127.0.0.1:28660/
+prepared index.rs version 1 in 91 ms (ready, 1079 library functions kept, 0 translated, 1079 sent)
+GET / -> 200 OK X-Rusterpret-Steps=483 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+its standard error:
+
+
+
+failures:
+    a_folder_with_the_name_of_a_module_file_beside_its_mod_rs_is_e0761_in_a_page_and_in_a_library
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 428 filtered out; finished in 1.43s
+

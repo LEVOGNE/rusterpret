@@ -1,0 +1,45 @@
+
+running 1 test
+test a_build_script_that_appears_later_in_a_local_library_or_the_package_of_the_page_is_refused_and_nothing_runs ... FAILED
+
+successes:
+
+successes:
+
+failures:
+
+---- a_build_script_that_appears_later_in_a_local_library_or_the_package_of_the_page_is_refused_and_nothing_runs stdout ----
+
+thread 'a_build_script_that_appears_later_in_a_local_library_or_the_package_of_the_page_is_refused_and_nothing_runs' (3680764) panicked at tests/acceptance.rs:19184:5:
+assertion `left == right` failed: Cargo runs the page build script
+  left: ""
+ right: "1"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+the log of the server at 127.0.0.1:28660:
+rusterpret: preparing the dependencies of <testordner>/rusterpret-55930-local-later-script/site with cargo ...
+prepared the dependencies of <testordner>/rusterpret-55930-local-later-script/site in 867 ms (ready, no dependencies)
+rusterpret 0.1.31 serving <testordner>/rusterpret-55930-local-later-script/site
+http://127.0.0.1:28660/
+prepared index.rs version 1 in 76 ms (ready, 1079 library functions kept, 0 translated, 1079 sent)
+GET / -> 200 OK X-Rusterpret-Steps=487 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of <testordner>/rusterpret-55930-local-later-script/site with cargo ...
+prepared the dependencies of <testordner>/rusterpret-55930-local-later-script/site in 206 ms (unsupported)
+GET / -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of <testordner>/rusterpret-55930-local-later-script/site with cargo ...
+prepared the dependencies of <testordner>/rusterpret-55930-local-later-script/site in 883 ms (ready, no dependencies)
+GET / -> 200 OK X-Rusterpret-Steps=487 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+rusterpret: preparing the dependencies of <testordner>/rusterpret-55930-local-later-script/site with cargo ...
+prepared the dependencies of <testordner>/rusterpret-55930-local-later-script/site in 205 ms (unsupported)
+GET / -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of <testordner>/rusterpret-55930-local-later-script/site with cargo ...
+prepared the dependencies of <testordner>/rusterpret-55930-local-later-script/site in 863 ms (ready, no dependencies)
+GET / -> 200 OK X-Rusterpret-Steps=487 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+its standard error:
+
+
+
+failures:
+    a_build_script_that_appears_later_in_a_local_library_or_the_package_of_the_page_is_refused_and_nothing_runs
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 428 filtered out; finished in 3.76s
+

@@ -350,6 +350,141 @@ struct Live {
     record: Arc<Mutex<Vec<String>>>,
     answered: Mutex<usize>,
     errors: Said,
+    veiled: Veiled,
+}
+
+#[derive(Default)]
+struct Veiled {
+    known: Vec<String>,
+    hidden: Vec<(&'static str, String)>,
+}
+
+impl Veiled {
+    const WRITTEN: [&'static str; 11] = [
+        "behind_the_interface_a_right_guess_of_a_path_comes_back_as_a_wrong_one_does",
+        "behind_the_interface_a_right_guess_in_a_local_library_comes_back_as_a_wrong_one_does",
+        "while_the_interface_is_on_a_path_in_a_message_is_named_with_a_placeholder",
+        "a_local_library_that_includes_a_file_of_a_crate_by_its_absolute_path_is_refused_behind_the_interface",
+        "a_page_reads_nothing_outside_the_served_folder_while_the_interface_is_on",
+        "behind_the_interface_a_page_learns_nothing_from_a_guessed_path_of_the_toolchain",
+        "behind_the_interface_a_local_library_shows_no_line_of_a_file_the_loader_did_not_give_it",
+        "behind_the_interface_the_compiler_reads_no_file_itself_that_the_loader_did_not_give_it",
+        "behind_the_interface_a_placeholder_in_a_path_of_the_page_reaches_only_the_folder_of_a_crate_it_uses",
+        "while_the_interface_is_on_a_place_in_the_standard_library_is_named_with_a_placeholder",
+        "while_the_interface_is_on_a_diagnostic_shows_the_source_of_a_dependency",
+    ];
+
+    const PROOF: &'static str = "RUSTERPRET_TEST_WRITTEN";
+
+    fn spelled(path: &Path) -> Vec<String> {
+        let mut found = vec![path.display().to_string()];
+        if let Ok(real) = path.canonicalize() {
+            found.push(real.display().to_string());
+        }
+        found.retain(|spelling| spelling.len() > 1);
+        found.dedup();
+        found
+    }
+
+    fn of(command: &Command) -> Veiled {
+        match command.get_args().any(|argument| argument == "--api") {
+            true => Self::about(command),
+            false => Veiled::default(),
+        }
+    }
+
+    fn about(command: &Command) -> Veiled {
+        let arguments: Vec<&std::ffi::OsStr> = command.get_args().collect();
+        let set = |name: &str| {
+            command
+                .get_envs()
+                .find(|(given, _)| *given == name)
+                .map(|(_, value)| value.map(PathBuf::from))
+                .unwrap_or_else(|| std::env::var_os(name).map(PathBuf::from))
+        };
+        static TOOLCHAIN: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+        let toolchain = TOOLCHAIN.get_or_init(|| {
+            let sysroot = Command::new("rustc")
+                .args(["--print", "sysroot"])
+                .current_dir(env!("CARGO_MANIFEST_DIR"))
+                .output()
+                .expect("rustc must run");
+            PathBuf::from(String::from_utf8_lossy(&sysroot.stdout).trim())
+        });
+        let home = set("HOME");
+        let cargo = set("CARGO_HOME").or_else(|| home.as_ref().map(|home| home.join(".cargo")));
+        let cache = set("RUSTERPRET_CACHE");
+        let mut hidden = Vec::new();
+        for (name, path) in [
+            ("the cache folder", cache),
+            ("the cargo home", cargo),
+            ("the toolchain", Some(toolchain.clone())),
+            ("the home folder", home),
+            ("the temporary folder", set("TMPDIR")),
+        ] {
+            for spelling in path.iter().flat_map(|path| Self::spelled(path)) {
+                hidden.push((name, spelling));
+            }
+        }
+        let mut known = Vec::new();
+        let folder = command.get_current_dir().map(Path::to_path_buf);
+        for argument in arguments.iter().skip(1) {
+            let path = match &folder {
+                Some(folder) => folder.join(argument),
+                None => PathBuf::from(argument),
+            };
+            if path.exists() {
+                known.extend(Self::spelled(&path));
+            }
+        }
+        known.sort_by_key(|spelling| std::cmp::Reverse(spelling.len()));
+        Veiled { known, hidden }
+    }
+
+    fn read(&self, what: &str, text: &str) {
+        let written = thread::current()
+            .name()
+            .is_some_and(|name| Self::WRITTEN.contains(&name));
+        if self.hidden.is_empty() {
+            return;
+        }
+        let mut plain = text.to_owned();
+        for known in &self.known {
+            plain = plain.replace(known.as_str(), "<served>");
+        }
+        if written {
+            let wrote = self
+                .hidden
+                .iter()
+                .any(|(_, spelling)| plain.contains(spelling.as_str()));
+            if let (true, Some(proof)) = (wrote, std::env::var_os(Self::PROOF)) {
+                fs::write(proof, what).expect("the proof that a path came back");
+            }
+            return;
+        }
+        if let Some(count) = std::env::var_os("RUSTERPRET_TEST_READ") {
+            let _ = fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(count)
+                .and_then(|mut file| file.write_all(b"."));
+        }
+        for (name, spelling) in &self.hidden {
+            if let Some(at) = plain.find(spelling.as_str()) {
+                let from = (0..=at.saturating_sub(160))
+                    .rev()
+                    .find(|at| plain.is_char_boundary(*at))
+                    .unwrap_or(0);
+                let to = (at + spelling.len() + 200..=plain.len())
+                    .find(|at| plain.is_char_boundary(*at))
+                    .unwrap_or(plain.len());
+                panic!(
+                    "{what}: behind the interface an answer names {name}: VEILED[{}]",
+                    &plain[from..to]
+                );
+            }
+        }
+    }
 }
 
 impl Live {
@@ -754,7 +889,8 @@ impl Live {
             .expect("rusterpret must start");
         let errors = Said::of(child.stderr.take().expect("piped stderr"));
         let output = Box::new(child.stdout.take().expect("piped stdout"));
-        Self::opened(child, output, errors, directory, file)
+        let veiled = Veiled::of(&command);
+        Self::opened(child, output, errors, directory, file, veiled)
     }
 
     fn joined(mut command: Command, directory: PathBuf, file: PathBuf) -> Live {
@@ -766,6 +902,7 @@ impl Live {
             .stderr(writer)
             .spawn()
             .expect("rusterpret must start");
+        let veiled = Veiled::of(&command);
         drop(command);
         Self::opened(
             child,
@@ -773,6 +910,7 @@ impl Live {
             Said::of(std::io::empty()),
             directory,
             file,
+            veiled,
         )
     }
 
@@ -797,6 +935,7 @@ impl Live {
         errors: Said,
         directory: PathBuf,
         file: PathBuf,
+        veiled: Veiled,
     ) -> Live {
         let mut output = BufReader::new(output);
         let mut address = String::new();
@@ -815,6 +954,20 @@ impl Live {
                 address = rest.split('/').next().unwrap_or(rest).to_owned();
             }
             started.push(line.trim_end().to_owned());
+        }
+        let mut veiled = veiled;
+        if !veiled.hidden.is_empty() {
+            let served = started
+                .iter()
+                .find_map(|line| line.split_once(" serving ").map(|(_, served)| served));
+            veiled.known.extend(
+                served
+                    .iter()
+                    .flat_map(|served| Veiled::spelled(Path::new(served))),
+            );
+            veiled
+                .known
+                .sort_by_key(|spelling| std::cmp::Reverse(spelling.len()));
         }
         let (sender, receiver) = mpsc::channel();
         let record = Arc::new(Mutex::new(started));
@@ -843,6 +996,7 @@ impl Live {
             record,
             answered: Mutex::new(0),
             errors,
+            veiled,
         }
     }
 
@@ -948,6 +1102,15 @@ impl Live {
         if reply.status != 0 {
             *self.answered.lock().unwrap_or_else(PoisonError::into_inner) += 1;
         }
+        let heads: Vec<String> = reply
+            .headers
+            .iter()
+            .map(|(name, value)| format!("{name}: {value}"))
+            .collect();
+        self.veiled.read(
+            &String::from_utf8_lossy(&raw[..raw.len().min(200)]),
+            &format!("{}\n\n{}", heads.join("\n"), reply.body),
+        );
         reply
     }
 
@@ -7396,6 +7559,7 @@ struct Pipe {
     lines: Receiver<String>,
     site: PathBuf,
     errors: Said,
+    veiled: Veiled,
 }
 
 impl Pipe {
@@ -7442,10 +7606,16 @@ impl Pipe {
     }
 
     fn piped(mut command: Command, site: PathBuf) -> Pipe {
-        let mut child = command
+        command
             .env("RUSTERPRET_CACHE", Live::CACHE)
             .env("RUSTERPRET_TOKEN", Live::TOKEN)
-            .env("RUSTERPRET_PROBE", "visible")
+            .env("RUSTERPRET_PROBE", "visible");
+        let mut veiled = Veiled::about(&command);
+        veiled.known.extend(Veiled::spelled(&site));
+        veiled
+            .known
+            .sort_by_key(|spelling| std::cmp::Reverse(spelling.len()));
+        let mut child = command
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
@@ -7465,6 +7635,7 @@ impl Pipe {
             lines,
             site,
             errors,
+            veiled,
         }
     }
 
@@ -7492,6 +7663,7 @@ impl Pipe {
                 .starts_with("{\"jsonrpc\":\"2.0\","),
             "not an MCP message: {reply}"
         );
+        self.veiled.read(line, &reply);
         reply
     }
 
@@ -10571,6 +10743,99 @@ impl Listing {
             "{name}"
         );
     }
+}
+
+#[test]
+fn the_tests_that_write_a_path_outside_themselves_are_named_and_every_other_answer_is_read() {
+    let source = include_str!("acceptance.rs");
+    for name in Veiled::WRITTEN {
+        assert!(
+            source.contains(&format!("\nfn {name}()")),
+            "{name} is no test"
+        );
+    }
+    assert_eq!(
+        Veiled::WRITTEN.join("\n").len(),
+        921,
+        "the list of the tests that write a path themselves changed: {:?}",
+        Veiled::WRITTEN
+    );
+    if Ground::runs("the proof of the list", &["isolation-probe", "duration"]) {
+        let folder = Live::directory("veiled-proof");
+        fs::create_dir_all(&folder).expect("a folder for the proofs");
+        for name in Veiled::WRITTEN {
+            let proof = folder.join(name);
+            let ran = Command::new(std::env::current_exe().expect("the tests themselves"))
+                .args(["--exact", name, "--test-threads", "1"])
+                .env(Veiled::PROOF, &proof)
+                .output()
+                .expect("a test run alone");
+            assert!(
+                ran.status.success() && proof.is_file(),
+                "{name} is in the list and got no path back that it wrote itself\n{}",
+                String::from_utf8_lossy(&ran.stdout)
+            );
+        }
+    }
+    let logged = Live::interface("veiled-log", &[("index.rs", Live::DOUBLED)]);
+    assert_eq!(logged.get("/?x=4").body, "8");
+    let home = std::env::var("HOME").expect("a home folder");
+    Live::put(
+        &logged.site("printing.rs"),
+        format!("pub fn run() -> i32 {{\n    eprintln!(\"{home}/printed\");\n    1\n}}\n")
+            .as_bytes(),
+    );
+    assert_eq!(logged.get("/printing").body, "1");
+    let read = panic::catch_unwind(panic::AssertUnwindSafe(|| logged.api("log", "{}")));
+    assert!(
+        read.is_err(),
+        "the log the interface gives is read: a line with the home folder in it is not let through"
+    );
+    let headed = panic::catch_unwind(panic::AssertUnwindSafe(|| {
+        logged
+            .veiled
+            .read("a probe", &format!("Location: {home}/x\n\nbody"))
+    }));
+    assert!(
+        headed.is_err(),
+        "a header with the home folder in it is not let through"
+    );
+    let project = Mistaken::project("veiled-read");
+    let live = project.serve(&["--api"], &Project::TOKEN);
+    let home = project.home.display().to_string();
+    assert!(
+        live.veiled
+            .hidden
+            .iter()
+            .any(|(name, spelling)| *name == "the cargo home" && *spelling == home),
+        "the answers of a project behind the interface are read for its cargo home"
+    );
+    for name in [
+        "the cache folder",
+        "the toolchain",
+        "the home folder",
+        "the temporary folder",
+    ] {
+        assert!(
+            live.veiled.hidden.iter().any(|(named, _)| *named == name)
+                || (name == "the temporary folder" && std::env::var_os("TMPDIR").is_none()),
+            "{name}"
+        );
+    }
+    let read = panic::catch_unwind(panic::AssertUnwindSafe(|| {
+        live.veiled
+            .read("a probe", &format!("it lies in {home}/vendor"))
+    }));
+    assert!(
+        read.is_err(),
+        "an answer with the cargo home in it is not let through"
+    );
+    live.veiled.read(
+        "a probe",
+        &format!("it lies in {}/index.rs", project.site.display()),
+    );
+    let plain = Mistaken::project("veiled-plain").serve(&[], &[]);
+    assert!(plain.veiled.hidden.is_empty());
 }
 
 #[test]
@@ -14249,9 +14514,12 @@ fn a_dependency_missing_from_the_cargo_home_is_not_downloaded_and_the_answer_nam
 
 #[test]
 fn a_project_inside_the_workspace_of_a_folder_above_is_refused() {
-    for (name, member) in [
-        ("crate-workspace-listed", false),
-        ("crate-workspace-named", true),
+    for (name, member, interface) in [
+        ("crate-workspace-listed", false, true),
+        ("crate-workspace-named", true, true),
+        ("crate-workspace-plain", false, false),
+        ("crate-workspace-unlocked", false, true),
+        ("crate-workspace-unlocked-plain", false, false),
     ] {
         let project = Project::copied(name);
         Live::put(
@@ -14267,17 +14535,32 @@ fn a_project_inside_the_workspace_of_a_folder_above_is_refused() {
                 .replace("publish = false\n", "publish = false\nworkspace = \"..\"\n");
             project.manifest(&named);
         }
-        let live = project.serve(&["--api"], &Project::TOKEN);
+        if name.contains("unlocked") {
+            fs::remove_file(project.site.join("Cargo.lock")).expect("the lockfile of the project");
+        }
+        let live = match interface {
+            true => project.serve(&["--api"], &Project::TOKEN),
+            false => project.serve(&[], &[]),
+        };
         let reply = live.get("/");
+        assert!(
+            !interface
+                || !reply
+                    .body
+                    .contains(&project.directory.display().to_string()),
+            "{name}: {}",
+            reply.body
+        );
         assert_eq!(
             (reply.status, reply.header("x-rusterpret-error")),
             (501, "unsupported"),
             "{name}\n{}",
             reply.body
         );
-        let said = match member {
-            true => "a manifest names a workspace or a member outside the served folder",
-            false => "belongs to the workspace of",
+        let said = match (member, interface) {
+            (true, _) => "a manifest names a workspace or a member outside the served folder",
+            (false, true) => "belongs to the workspace of a folder above the served folder,",
+            (false, false) => "belongs to the workspace of /",
         };
         assert!(reply.body.contains(said), "{name}\n{}", reply.body);
     }
@@ -15470,6 +15753,14 @@ fn a_cache_folder_below_a_workspace_is_named_and_the_answer_hides_its_paths() {
     );
     assert!(reply.body.contains("<copy>"), "{}", reply.body);
     assert!(!reply.body.contains(&shown), "{}", reply.body);
+    assert!(
+        reply
+            .body
+            .contains("below a Cargo.toml in a folder above the cache folder")
+            && !reply.body.contains(&above.display().to_string()),
+        "behind the interface the folder above the cache folder is not named: {}",
+        reply.body
+    );
     assert!(
         !reply.body.contains(&project.home.display().to_string()),
         "{}",
@@ -16882,36 +17173,49 @@ fn diagnostics_of_any_size_stay_within_their_limits_through_every_way() {
 
 #[test]
 fn while_the_interface_is_on_a_path_in_a_message_is_named_with_a_placeholder() {
+    if !Ground::runs("the test", &["isolation-probe"]) {
+        return;
+    }
     fs::create_dir_all(Live::CACHE).expect("the cache folder of the tests");
     let cache = Path::new(Live::CACHE)
         .canonicalize()
-        .expect("the cache folder of the tests");
-    let page = format!(
-        "#[path = {:?}]\nmod elsewhere;\n\npub fn run() -> i32 {{\n    1\n}}\n",
-        cache.join("elsewhere.rs").display().to_string()
+        .expect("the cache folder of the tests")
+        .display()
+        .to_string();
+    let other: String = cache
+        .chars()
+        .map(|sign| if sign == '/' { '/' } else { 'g' })
+        .collect();
+    let described = |name: &str, guess: &str| {
+        let page = format!(
+            "#[path = {:?}]\nmod elsewhere;\n\npub fn run() -> i32 {{\n    1\n}}\n",
+            format!("{guess}/elsewhere.rs")
+        );
+        let live = Live::interface(name, &[("index.rs", page.as_str())]);
+        let described = Parsed::parse(&live.api("describe", r#"{"page":"/"}"#).body);
+        assert_eq!(described.get("state").text(), "diagnostic", "{described:?}");
+        let report = described.get("report").text().to_owned();
+        assert!(
+            report.contains(&format!("--> {guess}/elsewhere.rs:1:1"))
+                && !report.contains("<cache>"),
+            "the report names the file as the page wrote it: {described:?}"
+        );
+        let mut strings = Vec::new();
+        Warned::strings(described.get("diagnostics"), &mut strings);
+        assert!(
+            strings.iter().any(|text| text == "<outside>"),
+            "{strings:?}"
+        );
+        for text in &strings {
+            assert!(!text.contains(guess) && !text.contains("<cache>"), "{text}");
+        }
+        (report.replace(guess, "<guess>"), strings)
+    };
+    assert_eq!(
+        described("message-paths", &cache),
+        described("message-paths-wrong", &other),
+        "a file of the cache folder a page names itself is answered as any file outside"
     );
-    let live = Live::interface("message-paths", &[("index.rs", page.as_str())]);
-    let described = Parsed::parse(&live.api("describe", r#"{"page":"/"}"#).body);
-    assert_eq!(described.get("state").text(), "diagnostic", "{described:?}");
-    let report = described.get("report").text();
-    assert!(
-        report.contains("--> <cache>/elsewhere.rs:1:1")
-            && !report.contains(&cache.display().to_string()),
-        "{described:?}"
-    );
-    let diagnostics = described.get("diagnostics");
-    let mut strings = Vec::new();
-    Warned::strings(diagnostics, &mut strings);
-    assert!(
-        strings
-            .iter()
-            .any(|text| text.contains("<cache>/elsewhere.rs")),
-        "{diagnostics:?}"
-    );
-    for text in &strings {
-        assert!(!text.contains(&cache.display().to_string()), "{text}");
-        assert!(!text.contains(Live::CACHE), "{text}");
-    }
 }
 
 struct Hard;
@@ -32936,6 +33240,345 @@ fn behind_the_interface_a_crate_that_asks_for_a_variable_it_never_gets_is_not_co
 }
 
 #[test]
+fn behind_the_interface_every_argument_of_the_compiler_that_is_shown_names_its_paths_by_a_placeholder()
+ {
+    let shown = |name: &str, manifest: &str, flags: &str| {
+        let project = Mistaken::project(name);
+        Live::put(&project.site.join("Cargo.toml"), manifest.as_bytes());
+        Live::put(&project.site.join(".cargo/config.toml"), flags.as_bytes());
+        let live = project.serve(&["--api"], &Project::TOKEN);
+        let warm = live.get("/?x=0");
+        assert_eq!((warm.status, warm.body.as_str()), (200, "0"));
+        let described = Parsed::parse(&live.api("describe", r#"{"page":"/"}"#).body);
+        let dependencies = described.get("dependencies");
+        let mut lists = vec![(
+            String::from("page"),
+            dependencies
+                .get("page")
+                .items()
+                .iter()
+                .map(|argument| argument.text().to_owned())
+                .collect::<Vec<String>>(),
+        )];
+        for library in dependencies.get("libraries").items() {
+            lists.push((
+                library.get("name").text().to_owned(),
+                library
+                    .get("arguments")
+                    .items()
+                    .iter()
+                    .map(|argument| argument.text().to_owned())
+                    .collect(),
+            ));
+        }
+        let served = project.site.display().to_string();
+        for (unit, arguments) in &lists {
+            println!("{name} {unit}: {arguments:?}");
+            assert!(arguments.len() > 6, "{name} {unit}: {arguments:?}");
+            for argument in arguments {
+                let bytes = argument.as_bytes();
+                for at in 0..bytes.len() {
+                    let begins = bytes[at] == b'/'
+                        && (at == 0 || matches!(bytes[at - 1], b'=' | b':' | b',' | b' ' | b'"'));
+                    assert!(
+                        !begins || argument[at..].starts_with(&served),
+                        "{name} {unit}: {argument} names a path outside the served folder at {at}"
+                    );
+                }
+            }
+        }
+        lists
+    };
+    let spaced = "[build]\nrustflags = [\"--cfg\", 'spaced=\"a b\"', \"--check-cfg\", 'cfg(spaced, values(\"a b\"))', \"-W\", \"dead_code\", \"-C\", \"overflow-checks=on\"]\n";
+    let plain = shown("arguments-shown", Mistaken::MANIFEST, "");
+    let member = shown(
+        "arguments-shown-member",
+        &format!(
+            "{}\n[workspace]\nmembers = [\"mylib\"]\n",
+            Mistaken::MANIFEST
+        ),
+        spaced,
+    );
+    for lists in [&plain, &member] {
+        let units: Vec<&str> = lists.iter().map(|(unit, _)| unit.as_str()).collect();
+        assert_eq!(units, ["page", "mylib"]);
+        let page = &lists[0].1;
+        assert!(
+            page.iter()
+                .any(|argument| argument.starts_with("rusterpret_test_faulty=<cache>/"))
+                && page
+                    .iter()
+                    .any(|argument| argument.starts_with("dependency=<cache>/")),
+            "{page:?}"
+        );
+    }
+    assert!(
+        member[1]
+            .1
+            .iter()
+            .any(|argument| argument == "spaced=\"a b\""),
+        "{:?}",
+        member[1].1
+    );
+}
+
+#[test]
+fn behind_the_interface_a_message_of_cargo_that_cannot_be_kept_and_a_manifest_too_large_name_no_place()
+ {
+    let project = Mistaken::project("unkept-message");
+    let missing = Mistaken::MANIFEST.replace("=0.1.0", "=9.9.9");
+    Live::put(&project.site.join("Cargo.toml"), missing.as_bytes());
+    let live = project.serve(&["--api"], &Project::TOKEN);
+    let failed = live.get("/?x=0");
+    assert!(
+        failed.status == 500 && failed.body.contains("it is in <cache>/"),
+        "{}",
+        failed.body
+    );
+    let told = live.told();
+    let kept = told
+        .split("The message of cargo is in ")
+        .nth(1)
+        .and_then(|rest| rest.split(" on the machine of the server").next())
+        .unwrap_or_else(|| panic!("no place of the message of cargo: {told}"));
+    assert!(
+        fs::read_to_string(kept)
+            .expect("the message of cargo")
+            .contains("9.9.9"),
+        "the operator reads the message of cargo at {kept}"
+    );
+    fs::set_permissions(kept, fs::Permissions::from_mode(0o444)).expect("a file nobody writes");
+    Live::put(
+        &project.site.join("Cargo.toml"),
+        format!("{missing}\n").as_bytes(),
+    );
+    let unkept = live.get("/?x=0");
+    fs::set_permissions(kept, fs::Permissions::from_mode(0o644)).expect("a file to write again");
+    assert!(
+        unkept.status == 500
+            && unkept.body.contains("it is nowhere, because <cache>/")
+            && unkept
+                .body
+                .contains("could not be written: Permission denied"),
+        "{}",
+        unkept.body
+    );
+    let log = live.api("log", "{}").body;
+    assert!(
+        log.contains("The message of cargo is nowhere, because <cache>/"),
+        "{log}"
+    );
+    let large = Mistaken::project("large-manifest");
+    let mut manifest = Local::origin("mylib/Cargo.toml").into_bytes();
+    manifest.extend(std::iter::repeat_n(b'#', (16 << 20) + 1));
+    Live::put(&large.site.join("mylib/Cargo.toml"), &manifest);
+    let live = large.serve(&["--api"], &Project::TOKEN);
+    let refused = live.get("/?x=0");
+    assert_eq!(refused.status, 501, "{}", refused.body);
+    let described = live.api("describe", r#"{"page":"/"}"#);
+    assert_eq!(described.status, 200, "{}", described.body);
+}
+
+#[test]
+fn behind_the_interface_a_standard_library_that_cannot_be_prepared_is_refused_without_a_place() {
+    let asked = |name: &str, laid: &dyn Fn(&Cold)| {
+        let cold = Cold::new(name);
+        laid(&cold);
+        let scrap = cold.base.join("run");
+        fs::create_dir_all(&scrap).expect("a folder for the run");
+        let mut command = Live::server();
+        command
+            .current_dir(&cold.base)
+            .arg("serve")
+            .arg(&cold.site)
+            .args(["--port", "0", "--api"])
+            .env("HOME", &cold.home)
+            .env("CARGO_HOME", cold.base.join("cargo-home"))
+            .env("RUSTERPRET_TOKEN", Live::TOKEN)
+            .env("RUSTERPRET_CACHE", &cold.cache);
+        let live = Live::attach(command, scrap, cold.site.join("index.rs"));
+        let page = live.get("/");
+        let ran = live.api("run", r#"{"page":"/"}"#);
+        let described = live.api("describe", r#"{"page":"/"}"#);
+        let log = live.api("log", "{}");
+        println!("{name}: {} {}", page.status, page.body);
+        assert!(
+            page.status == 501 || page.status == 500 || page.status == 503,
+            "{name}: {} {}",
+            page.status,
+            page.body
+        );
+        for reply in [&ran, &described, &log] {
+            assert_eq!(reply.status, 200, "{name}: {}", reply.body);
+        }
+        assert!(
+            live.told().contains("`env`")
+                || live.told().contains("config.toml")
+                || name.ends_with("shut"),
+            "{name}: the operator reads what stands in the way: {}",
+            live.told()
+        );
+        page.body
+    };
+    let configured = asked("cold-refused-configuration", &|cold| {
+        Live::put(
+            &cold.home.join(".cargo/config.toml"),
+            b"[env]\nPROBE_VALUE = \"7\"\n",
+        );
+    });
+    assert!(
+        configured.contains("the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it. While the interface")
+            && !configured.contains("`env`"),
+        "{configured}"
+    );
+    let unread = asked("cold-refused-unread", &|cold| {
+        Live::put(
+            &cold.home.join(".cargo/config.toml"),
+            b"this is = = no toml\n",
+        );
+    });
+    assert!(
+        unread.contains("the standard library is not prepared, because")
+            && unread.contains("While the interface")
+            && !unread.contains("config.toml"),
+        "{unread}"
+    );
+    let shut = asked("cold-refused-shut", &|cold| {
+        fs::create_dir_all(&cold.cache).expect("the cache folder");
+        fs::set_permissions(&cold.cache, fs::Permissions::from_mode(0o555))
+            .expect("a cache folder nobody writes into");
+    });
+    assert!(shut.contains("standard library"), "{shut}");
+}
+
+#[test]
+fn behind_the_interface_a_right_guess_in_a_local_library_comes_back_as_a_wrong_one_does() {
+    if !Ground::runs("the test", &["isolation-probe"]) {
+        return;
+    }
+    let project = Mistaken::project("guessed-library");
+    let live = project.serve(&["--api"], &Project::TOKEN);
+    let warm = live.get("/?x=0");
+    assert_eq!((warm.status, warm.body.as_str()), (200, "0"));
+    let cache = Path::new(Live::CACHE)
+        .canonicalize()
+        .expect("the cache folder of the tests");
+    let right = [
+        ("the cargo home", project.home.display().to_string()),
+        ("the cache folder", cache.display().to_string()),
+    ];
+    let asked = |guess: &str| {
+        Live::put(
+            &project.site.join("mylib/src/lib.rs"),
+            format!("compile_error!(\"G[{guess}/]\");\n\n{}", Mistaken::STEPPED).as_bytes(),
+        );
+        let page = live.get("/?x=0");
+        let described = live.api("describe", r#"{"page":"/"}"#).body;
+        let log = Unread::undated(&live.api("log", "{}").body);
+        let written: Vec<&str> = log
+            .split("{\"number\":#,\"text\":\"")
+            .filter(|line| line.contains(&format!("G[{guess}/]")))
+            .collect();
+        assert!(page.body.contains("G["), "{}", page.body);
+        format!(
+            "{} {}\n{}\n{}",
+            page.status,
+            page.body,
+            Unread::undated(&described),
+            written.join("\n")
+        )
+    };
+    let named = |guess: &str| {
+        let manifest = format!(
+            "{}guessed = {{ path = \"{guess}/guessed\" }}\n\n[package.metadata]\nnote = \"{guess}/\"\n",
+            Mistaken::MANIFEST
+        );
+        Live::put(&project.site.join("Cargo.toml"), manifest.as_bytes());
+        let page = live.get("/?x=0");
+        let described = live.api("describe", r#"{"page":"/"}"#).body;
+        let about = live.api("about", "{}").body;
+        format!(
+            "{} {}\n{}\n{}",
+            page.status,
+            page.body,
+            Unread::undated(&described),
+            Unread::undated(&about)
+        )
+    };
+    let flagged = |guess: &str| {
+        Live::put(
+            &project.site.join("Cargo.toml"),
+            Mistaken::MANIFEST.as_bytes(),
+        );
+        Live::put(
+            &project.site.join("mylib/src/lib.rs"),
+            Mistaken::STEPPED.as_bytes(),
+        );
+        Live::put(
+            &project.site.join(".cargo/config.toml"),
+            format!(
+                "[build]\nrustflags = [\"--cfg\", 'guessed=\"{guess}/\"', \"--check-cfg\", 'cfg(guessed, values(\"{guess}/\"))']\n"
+            )
+            .as_bytes(),
+        );
+        let page = live.get("/?x=0");
+        let described = live.api("describe", r#"{"page":"/"}"#).body;
+        assert!(
+            page.status == 200
+                && described.contains(guess)
+                && described.contains("dependency=<cache>/"),
+            "{} {described}",
+            page.body
+        );
+        let mut plain = String::new();
+        let mut run = String::new();
+        for sign in Unread::undated(&described).chars() {
+            match sign.is_ascii_hexdigit() {
+                true => run.push(sign),
+                false => {
+                    plain.push_str(if run.len() == 16 { "#" } else { run.as_str() });
+                    run.clear();
+                    plain.push(sign);
+                }
+            }
+        }
+        format!("{} {}\n{plain}{run}", page.status, page.body)
+    };
+    for (form, asked) in [
+        ("a local library", &asked as &dyn Fn(&str) -> String),
+        ("a manifest", &named),
+        ("a flag for the compiler", &flagged),
+    ] {
+        for (case, place) in &right {
+            let case = format!("{case} in {form}");
+            let shaped: String = place
+                .chars()
+                .map(|sign| if sign == '/' { '/' } else { 'g' })
+                .collect();
+            let held = asked(place).replace(place.as_str(), "<guess>");
+            let missed = asked(&shaped).replace(shaped.as_str(), "<guess>");
+            let apart = held
+                .bytes()
+                .zip(missed.bytes())
+                .position(|(one, other)| one != other)
+                .unwrap_or(held.len().min(missed.len()));
+            let shown = |text: &str| {
+                String::from_utf8_lossy(
+                    &text.as_bytes()[apart.saturating_sub(120)..text.len().min(apart + 120)],
+                )
+                .into_owned()
+            };
+            assert!(
+                held == missed,
+                "{case}: a right guess in a local library is answered otherwise than a wrong one\n{}\n{}",
+                shown(&held),
+                shown(&missed)
+            );
+        }
+    }
+}
+
+#[test]
 fn behind_the_interface_a_right_guess_of_a_path_comes_back_as_a_wrong_one_does() {
     if !Ground::runs("the test", &["isolation-probe"]) {
         return;
@@ -33052,15 +33695,26 @@ fn behind_the_interface_a_right_guess_of_a_path_comes_back_as_a_wrong_one_does()
             );
         }
     }
-    let shaped: String = right[1]
-        .1
-        .chars()
-        .map(|sign| if sign == '/' { '/' } else { 'g' })
-        .collect();
-    let (held, missed) = (stated(&right[1].1), stated(&shaped));
-    assert_eq!(
-        held.replace(right[1].1.as_str(), "<guess>"),
-        missed.replace(shaped.as_str(), "<guess>"),
-        "the text of a diagnostic is not replaced, so a guessed path of the toolchain in it is answered as a wrong one: {held} {missed}"
-    );
+    let linked = |guess: &str| {
+        evaluated(&format!(
+            "#[path = \"{guess}/guessed.rs\"]\nmod guessed;\n\npub fn run() -> u8 {{\n    1\n}}\n"
+        ))
+    };
+    for (case, place) in &right {
+        let shaped: String = place
+            .chars()
+            .map(|sign| if sign == '/' { '/' } else { 'g' })
+            .collect();
+        for (form, asked) in [
+            ("a text of a diagnostic", &stated as &dyn Fn(&str) -> String),
+            ("a file a page names", &linked),
+        ] {
+            let (held, missed) = (asked(place), asked(&shaped));
+            assert_eq!(
+                held.replace(place.as_str(), "<guess>"),
+                missed.replace(shaped.as_str(), "<guess>"),
+                "{case}, {form}: no text is replaced, so a right guess is answered as a wrong one: {held} {missed}"
+            );
+        }
+    }
 }

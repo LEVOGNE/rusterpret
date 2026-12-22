@@ -47,6 +47,109 @@ avec un programme plus ancien, fixe l'état du cache de pages avant chaque exéc
 qu'utilisent les autres processus, et fait les autres mesures d'une section. `CONTRIBUTING.md`
 décrit ses phases.
 
+## 0.1.31
+
+Mesuré le 2026-12-22 sur la machine Linux décrite sous 0.0.3, avec la même toolchain que la 0.1.30.
+Ce qui a changé : derrière l'interface, plus aucun texte d'une réponse n'est fouillé ni remplacé ;
+aucune ligne de l'interpréteur ni de la préparation d'une page n'a changé. Chaque phase de
+`measure.py` a tourné, contre la 0.1.30 telle qu'installée depuis crates.io, de 12:44 à 14:27 ;
+`install` n'a pas tourné, parce que ni l'installeur ni la toolchain n'ont changé.
+
+| Environnement | Valeur |
+| --- | --- |
+| Machine | AMD Ryzen 9 3950X, 16 cœurs, 32 threads, 60 GiB de mémoire |
+| Disque des dossiers mesurés | WDC WD30EFRX, un disque dur rotatif de 3 TB, avec ext4 (`noatime`) |
+| Système | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, en marche depuis le redémarrage du 2026-12-10 à 05:31 |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Compilation | profil `release` avec les valeurs par défaut de cargo, binaire de 2,684,368 octets, la compilation du commit `bdb1562`, le programme qui est publié |
+| Comparé avec | `rusterpret` 0.1.30 tel qu'installé depuis crates.io, 2,686,800 octets |
+| Limites | 100,000,000 pas, 1,000 appels imbriqués, une pile de 4 MiB et un tas de 64 MiB par requête |
+| Charge | les 35 attentes d'une charge inférieure à 0.9 l'ont toutes atteinte, la plus longue après 130 s ; d'autres processus ont utilisé 0.07 à 0.20 processeur pendant une exécution retenue (trois exécutions ont été répétées) |
+| Fréquence du processeur | gouverneur `schedutil` avec `acpi-cpufreq` : le processeur abaisse sa fréquence quand il n'a rien à faire |
+
+Les phases ont tourné sur un arbre de travail à elles dans lequel rien n'a été édité, et tant
+qu'elles tournaient le développeur n'a rien compilé ni testé. La sortie brute et le rapport sont
+dans `research/2026-12-22-0.1.31/measurement/`.
+
+### Requêtes dans la 0.1.31
+
+Trois exécutions du benchmark par programme à tour de rôle, sans l'interface, la bibliothèque
+retirée du cache de pages avant chaque exécution. La médiane et le p95 les plus bas et les plus
+hauts des trois exécutions, en millisecondes.
+
+| Mesure | Échantillons | Médiane 0.1.30 | 0.1.30 p95 | Médiane 0.1.31 | 0.1.31 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| du démarrage du processus à l'ouverture du port | 20 | 6.764 à 7.097 | 8.405 à 10.537 | 7.118 à 7.405 | 8.010 à 11.079 |
+| première requête d'un processus neuf | 20 | 34.671 à 37.335 | 41.169 à 58.245 | 36.426 à 42.127 | 50.427 à 51.618 |
+| requête sur une version réutilisée, 7 lignes | 5,000 | 0.159 à 0.197 | 0.189 à 0.230 | 0.171 à 0.207 | 0.219 à 0.233 |
+| requête après une modification, 7 lignes | 300 | 6.205 à 6.283 | 8.456 à 8.964 | 6.181 à 6.295 | 8.761 à 25.585 |
+| requête après une modification, 59 lignes | 300 | 7.824 à 8.057 | 11.215 à 11.939 | 7.892 à 7.958 | 9.014 à 11.991 |
+| requête après une modification, erreur de type | 300 | 10.434 à 10.583 | 14.819 à 27.453 | 10.399 à 10.595 | 12.804 à 16.100 |
+| requête après une modification, 196 lignes | 300 | 35.550 à 36.546 | 45.105 à 52.464 | 35.360 à 36.137 | 46.021 à 48.693 |
+| requête après une modification d'un module, 101 lignes | 300 | 24.625 à 24.824 | 33.432 à 34.222 | 24.790 à 25.086 | 32.784 à 35.233 |
+| requête fib(27) interprétée | 30 | 30.593 à 31.087 | 32.379 à 43.819 | 31.341 à 31.717 | 32.417 à 42.063 |
+| requête arrêtée par la limite de pas | 10 | 472.433 à 474.635 | 478.384 à 492.987 | 478.006 à 485.586 | 490.520 à 492.748 |
+| formulaire qui stocke une affaire (`sync_all`) | 300 | 67.078 à 67.362 | 78.308 à 97.760 | 67.060 à 67.549 | 78.810 à 111.586 |
+| formulaire pour une affaire déjà stockée | 300 | 0.417 à 0.432 | 0.489 à 0.763 | 0.390 à 0.425 | 0.511 à 0.749 |
+
+- **La requête après une modification est aussi rapide qu'avec la 0.1.30 :** les plages des trois
+  exécutions se chevauchent dans les cinq lignes d'une modification. Les onze programmes d'exemple
+  prennent le même nombre de pas avec les deux, sauf `system.rs`, dont le nombre varie d'une
+  exécution à l'autre avec les deux.
+- **Trois lignes se trouvent plus haut avec la 0.1.31 et hors des plages :** le démarrage du
+  processus de 0.02 à 0.64 ms, fib(27) de 0.25 à 1.12 ms et la requête arrêtée par la limite de pas
+  de 3 à 13 ms. La 0.1.31 ne change aucune ligne qu'un démarrage ou l'interpréteur exécute. Regardé
+  une fois de plus, trois programmes à tour de rôle, six tours, l'ordre changé à chaque tour
+  (`research/2026-12-22-0.1.31/three-arms/`) : la 0.1.30 telle qu'installée, la 0.1.30 compilée sur
+  cette machine depuis son tag, et la 0.1.31. Les médianes du démarrage se trouvent à 6.620 à 7.258
+  ms, 6.619 à 7.281 ms et 6.636 à 7.315 ms, celles de fib(27) à 30.578 à 31.560 ms, 31.327 à 32.088
+  ms et 31.139 à 31.921 ms. Toutes se chevauchent, et pour fib(27) la 0.1.31 se trouve entre les
+  deux compilations de la 0.1.30 : la différence suit la compilation du programme, comme dans les
+  mesures de la 0.1.28 et de la 0.1.29, pas le code. Une requête arrêtée par la limite de pas,
+  exécutée ensuite de la même manière avec une page à elle, a donné des médianes de 423.000 à
+  439.708 ms, 423.369 à 437.587 ms et 429.373 à 437.976 ms, qui se chevauchent elles aussi.
+- Dans chaque exécution des deux programmes, une première requête d'un processus neuf a pris environ
+  une seconde (1,156 à 1,200 ms avec la 0.1.31), comme dans les versions précédentes.
+- La bibliothèque écrite de nouveau a pris 14.21 à 14.91 s avec la 0.1.31 et 14.58 à 14.77 s avec la
+  0.1.30.
+
+### Derrière l'interface, et une supposition juste à côté d'une fausse dans la 0.1.31
+
+- **`interface`, trois exécutions :** une écriture et une exécution de 8 lignes par l'API HTTP
+  prennent 6.520 à 6.575 ms en médiane, de 196 lignes 34.398 à 34.538 ms (la 0.1.30 dans sa propre
+  mesure : 6.436 à 6.657 ms et 33.322 à 34.619 ms) ; une page inchangée de 8 lignes 0.416 à 0.423
+  ms. La recherche de chemins dans chaque réponse a disparu et ne se voit dans aucun de ces nombres.
+- **Le temps d'une supposition juste à côté d'une fausse** (P9 de l'inventaire, jamais mesuré
+  auparavant ; `research/2026-12-22-0.1.31/timing/`) : par `evaluate` derrière l'interface, une page
+  avec le chemin supposé dans un `compile_error!` et une page qui nomme un fichier par lui, pour le
+  dossier du cache, le cargo home et la toolchain, 1,000 paires chacun à tour de rôle sur une
+  machine au repos. Les médianes se trouvent à 4.689 à 5.092 ms, et la médiane de la supposition
+  juste diffère de celle de la fausse de -0.021 à +0.013 ms, trois fois sous 0.005 ms, sans
+  direction : cinq différences sur six disent que la supposition juste est plus rapide, une dit plus
+  lente. Une première exécution de 300 paires sous charge a donné -0.024 à +0.059 ms. Aucune
+  différence qu'un programme pourrait lire en quelques milliers de requêtes n'apparaît ; une plus
+  petite n'est pas exclue par là.
+
+### Endurance, le playground et un projet avec un crate dans la 0.1.31
+
+- **`endurance`, trois exécutions :** une préparation de 196 lignes prend 35.2 à 35.5 ms en médiane
+  avec un client et 35.6 à 35.8 ms avec quatre clients sur quatre pages sur une machine au repos, et
+  97.9 à 100.8 ms pendant que chaque processeur est occupé. Après 5,001 préparations d'un client, le
+  processus d'analyse tient 62.2 à 63.5 MiB de mémoire anonyme.
+- **24 pages, chacune demandée une fois et modifiée deux fois, avec l'interface :** le serveur tient
+  à la fin 43.5 MiB de mémoire anonyme avec les deux programmes, le processus d'analyse 134.6 MiB
+  avec la 0.1.31 et 137.2 MiB avec la 0.1.30.
+- **La longue exécution de `measure.py`, quatre clients sur quatre pages,** 100,000 préparations
+  avec la 0.1.31 et 20,000 avec la 0.1.30 : après 20,000 les processus d'analyse tiennent 311.3 MiB
+  de mémoire anonyme là où la 0.1.30 tient 337.6 MiB, et 343.5 MiB après 100,000. Ce que les
+  processus tiennent en plus depuis la 0.1.27 est inchangé et pas expliqué (M1 de l'inventaire).
+- **Le playground, trois exécutions de 15 sessions :** un enregistrement jusqu'à ce que l'aperçu le
+  montre prend 21.7 à 22.2 ms en médiane ; les deux processus d'une session tiennent 130.5 à 130.6
+  MiB après le premier aperçu.
+- **Un projet avec un crate, trois exécutions :** le premier démarrage prépare les dépendances en
+  381 à 417 ms, les démarrages suivants en 106 à 110 ms ; la requête après une modification de la
+  page prend 6.85 à 6.94 ms en médiane, après une modification de `Cargo.toml` 116.2 à 116.6 ms.
+
 ## 0.1.30
 
 Mesuré le 2026-12-22 sur la machine Linux décrite sous 0.0.3, avec la même toolchain que la 0.1.29.

@@ -1,0 +1,11 @@
+
+running 1 test
+test workspace_patterns_with_a_set_and_a_question_mark ... ok
+
+successes:
+
+successes:
+    workspace_patterns_with_a_set_and_a_question_mark
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 428 filtered out; finished in 2.96s
+

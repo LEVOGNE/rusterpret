@@ -112,13 +112,13 @@ If you prefer to type it yourself, these are the two commands the script runs on
 
 ```console
 $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools --component rust-src
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.30
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.31
 ```
 
-`rusterpret --version` or `-V` prints the installed version, such as `rusterpret 0.1.30`; up to
+`rusterpret --version` or `-V` prints the installed version, such as `rusterpret 0.1.31`; up to
 0.1.17 it printed the usage instead.
 
-Rusterpret 0.1.30 is tested on Linux on x86_64. Its tests also run with the standard library of
+Rusterpret 0.1.31 is tested on Linux on x86_64. Its tests also run with the standard library of
 macOS on Apple Silicon, interpreted on Linux. On a MacBook with Apple M5 Max and macOS 27.0.1 the
 agent "Rusterpret Debugger" installed 0.1.7 with the installer of this README, taken from the tag
 `v0.1.7`, served the first page and its change, and ran the tests: two of them failed. 0.1.8 changes
@@ -231,7 +231,7 @@ Start Rusterpret with it:
 
 ```console
 $ rusterpret serve hello.rs
-rusterpret 0.1.30 serving hello.rs
+rusterpret 0.1.31 serving hello.rs
 http://127.0.0.1:8787/
 ```
 
@@ -653,7 +653,7 @@ $ cd research/2026-12-04-first-crate/project
 $ rusterpret serve
 rusterpret: preparing the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project with cargo ...
 prepared the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project in 336 ms (ready: strsim 0.11.1)
-rusterpret 0.1.30 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
+rusterpret 0.1.31 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
 http://127.0.0.1:8787/
 $ curl http://127.0.0.1:8787/
 1
@@ -865,7 +865,7 @@ ordinary Rust. Every request runs code that has passed the real parser, the real
 real borrow checker. And the distance between an idea and a visible result shrinks to a save and a
 reload. A visitor needs nothing but a browser.
 
-This is version 0.1.30. 0.0.1 was the first complete path from a real `.rs` file to an answer in the
+This is version 0.1.31. 0.0.1 was the first complete path from a real `.rs` file to an answer in the
 browser, for a deliberately tiny part of the language. 0.0.2 made that path correct and reliable.
 0.0.3 ran ordinary Rust for the first time: your own data types, modules and the standard library.
 0.1.0 was the first version with a proven milestone: its arithmetic was compared with native Rust on
@@ -911,11 +911,11 @@ such as a function in `.init_array`, assembly, a fixed symbol name or a native l
 toolchain does not name. It is still a development tool for one
 machine, and the list of what it cannot run yet is further down.
 
-## What 0.1.30 can run
+## What 0.1.31 can run
 
-Rusterpret 0.1.30 interprets ordinary Rust. A page is one `.rs` file with the modules it declares.
+Rusterpret 0.1.31 interprets ordinary Rust. A page is one `.rs` file with the modules it declares.
 
-| Area | Supported in 0.1.30 |
+| Area | Supported in 0.1.31 |
 | --- | --- |
 | Types | all integer types, `f32`, `f64`, `bool`, `char`, tuples, arrays, slices, `&str`, references, raw pointers, function pointers made from functions and from closures |
 | Your own types | structs, enums with data, unions, `impl` blocks, traits with default methods, associated types and constants, generics, trait objects (`dyn`), operator overloading, `Drop` |
@@ -1304,7 +1304,7 @@ The API is off until you switch it on:
 
 ```console
 $ RUSTERPRET_TOKEN=my-secret rusterpret serve ./site --api
-rusterpret 0.1.30 serving /home/you/site
+rusterpret 0.1.31 serving /home/you/site
 http://127.0.0.1:8787/
 api http://127.0.0.1:8787/.rusterpret/api and mcp http://127.0.0.1:8787/.rusterpret/mcp, token from RUSTERPRET_TOKEN
 ```
@@ -1451,12 +1451,17 @@ it to read what you never showed it. So while the interface is on, with `--api` 
   folder lies: `env!("CARGO_MANIFEST_DIR")` of the page, `std::env::current_dir()`,
   `std::fs::canonicalize` and `std::path::absolute` give its absolute path, and so does a message
   about the project,
-- **a guessed path of the cargo home or of the cache folder can be confirmed** through the text of
-  a diagnostic of the compiler, which is replaced: a page that puts such a path into a
-  `compile_error!`, or on a line the compiler quotes, gets the placeholder back where the guess was
-  right. This is open. Since 0.1.29 it no longer holds for the toolchain: the standard library
-  behind the interface is prepared so that its files are named `<toolchain>/…`, the compiler prints
-  that itself, and no text is replaced for it. A page reaches the sources of the standard library
+- since 0.1.31 **no text is replaced behind the interface.** A path of the cargo home, of the cache
+  folder or of the toolchain that a program wrote itself, into a `compile_error!`, on a line the
+  compiler quotes, into a flag for the compiler or as the name of a file, comes back as it was
+  written, right or wrong, and a file outside the served folder that a page named itself is
+  `<outside>` in the data. The placeholders `<cargo-home>/…`, `<cache>/…`, `<copy>/…` and
+  `<toolchain>/…` stand only where the compiler or Rusterpret names a path of its own: a crate is
+  compiled so that the compiler prints `<cargo-home>/…` itself, and a message of Rusterpret names
+  a path where it writes it. Until 0.1.30 the text of a diagnostic was replaced for the cargo
+  home and the cache folder, which confirmed a right guess; until 0.1.28 also for the toolchain.
+  Since 0.1.29 the standard library behind the interface is prepared so that its files are named
+  `<toolchain>/…`, and the compiler prints that itself. A page reaches the sources of the standard library
   by that placeholder, as the compiler does, and `include!`, `#[path]`, `include_str!` and
   `include_bytes!` with the real path of the toolchain are refused as every absolute path is, so a
   right guess is answered as a wrong one. Until 0.1.28 `include!` or `#[path]` with a guessed path
@@ -1479,7 +1484,7 @@ for `serve`.
 
 ```console
 $ rusterpret playground
-rusterpret 0.1.30 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
+rusterpret 0.1.31 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
 http://127.0.0.1:8787/
 previews at http://127.0.0.1:41873/.rusterpret/preview/
 isolation: none. Every session is a process of this user, so this is for development only
@@ -1528,7 +1533,7 @@ The session and the key of a preview are 32 hexadecimal digits each and are shor
 
 Read this before you show a playground to anybody else.
 
-In 0.1.30 **the operating system keeps nothing apart**. Every session is a process of the user who
+In 0.1.31 **the operating system keeps nothing apart**. Every session is a process of the user who
 started the playground, with the rights of that user. What holds a page inside its session is
 Rusterpret itself, with the checks of [the
 interface](#what-a-page-can-read-while-the-interface-is-on): a page is compiled only from the files
@@ -1625,7 +1630,7 @@ The installer takes care of this. The details:
 | Disk space | 1.0 GB for the toolchain on macOS, 1.5 GB on Linux, and 100 MB for the prepared standard library, 200 MB when both the server without the interface and the interface for programs are used (since 0.1.29) |
 | Cache folder | `~/.cache/rusterpret` on Linux, `~/Library/Caches/rusterpret` on macOS, or the folder named in `RUSTERPRET_CACHE` |
 | Linker | the system linker: on macOS from the Command Line Tools of Xcode (`xcode-select --install`), on Linux a C compiler `cc` (on Debian and Ubuntu from `build-essential`) |
-| Tested platform | 0.0.2 to 0.1.30: Ubuntu 26.04 on x86_64 (`x86_64-unknown-linux-gnu`). Since 0.1.7 the tests also run there with the standard library of `aarch64-apple-darwin`, interpreted on Linux. 0.1.7 to 0.1.11, the code of 0.1.12 and of 0.1.13 before their publication, and the section for assistants of 0.1.14 before it was joined with the playground: checked by hand on macOS 27.0.1 on Apple M5 Max (`aarch64-apple-darwin`). 0.0.1: macOS 27 on Apple Silicon |
+| Tested platform | 0.0.2 to 0.1.31: Ubuntu 26.04 on x86_64 (`x86_64-unknown-linux-gnu`). Since 0.1.7 the tests also run there with the standard library of `aarch64-apple-darwin`, interpreted on Linux. 0.1.7 to 0.1.11, the code of 0.1.12 and of 0.1.13 before their publication, and the section for assistants of 0.1.14 before it was joined with the playground: checked by hand on macOS 27.0.1 on Apple M5 Max (`aarch64-apple-darwin`). 0.0.1: macOS 27 on Apple Silicon |
 
 The built program finds the compiler libraries of that toolchain through an rpath set by `build.rs`,
 so the toolchain must stay installed. Your normal Rust toolchain is not changed. A stable toolchain
@@ -1645,7 +1650,7 @@ is needed. `cargo install --path .` installs the `rusterpret` command from the c
 
 ## What was actually run
 
-Every command in this table was executed on the Linux test machine on the final code of 0.1.30,
+Every command in this table was executed on the Linux test machine on the final code of 0.1.31,
 before it was published. That machine keeps the port 8787 free for other work, so every `serve` and
 every `mcp` with a port ran there with another port, and every `curl` asked that port:
 
@@ -1749,15 +1754,14 @@ This README, the changelog and the benchmarks are maintained in six languages: E
 Spanish, French, Turkish and Arabic. The program's own messages and the compiler's diagnostics are
 English.
 
-## Known limits of 0.1.30
+## Known limits of 0.1.31
 
 - While the interface is on, a crate is compiled from the files of its own folder alone, so a
   crate that includes a file outside it does not compile there, and a page or a local library
   takes in a file by a relative path or by the placeholder of a crate, not by an absolute path. A
   toolchain or a cargo home that lies inside the served folder was not tried with the interface.
   A program behind the interface knows the path of the served folder and the number of the
-  server's process, and it can confirm a guessed path of the cargo home or of the cache folder
-  through the text of a diagnostic; and the hint "use `mod x`" of the compiler
+  server's process; and the hint "use `mod x`" of the compiler
   does not appear there, see
   [What a page can read while the interface is on](#what-a-page-can-read-while-the-interface-is-on).
 - Two entry points per page, `run` for `GET` and `post` for a form. A page chooses its status and a

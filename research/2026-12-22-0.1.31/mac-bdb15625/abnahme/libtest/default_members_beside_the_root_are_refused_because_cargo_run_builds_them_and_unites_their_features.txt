@@ -1,0 +1,11 @@
+
+running 1 test
+test default_members_beside_the_root_are_refused_because_cargo_run_builds_them_and_unites_their_features ... ok
+
+successes:
+
+successes:
+    default_members_beside_the_root_are_refused_because_cargo_run_builds_them_and_unites_their_features
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 428 filtered out; finished in 9.28s
+

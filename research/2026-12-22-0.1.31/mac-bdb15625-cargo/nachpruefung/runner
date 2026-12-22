@@ -1,0 +1,5 @@
+#!/bin/sh
+case "$1" in
+  */debug/build/rusterpret/*/out/acceptance-*|*/debug/build/rusterpret/*/out/rusterpret-*) exec "$(dirname "$0")/cargo-libtest.py" "$@";;
+  *) exec "$@";;
+esac

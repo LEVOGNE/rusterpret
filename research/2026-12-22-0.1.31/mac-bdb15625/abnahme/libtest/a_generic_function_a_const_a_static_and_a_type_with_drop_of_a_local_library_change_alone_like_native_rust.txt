@@ -1,0 +1,39 @@
+
+running 1 test
+test a_generic_function_a_const_a_static_and_a_type_with_drop_of_a_local_library_change_alone_like_native_rust ... FAILED
+
+successes:
+
+successes:
+
+failures:
+
+---- a_generic_function_a_const_a_static_and_a_type_with_drop_of_a_local_library_change_alone_like_native_rust stdout ----
+
+thread 'a_generic_function_a_const_a_static_and_a_type_with_drop_of_a_local_library_change_alone_like_native_rust' (3686471) panicked at tests/acceptance.rs:18810:28:
+assertion `left == right` failed: the first state
+rusterpret: preparing the dependencies of <testordner>/rusterpret-57310-local-generic/site with cargo ...
+prepared the dependencies of <testordner>/rusterpret-57310-local-generic/site in 862 ms (ready, no dependencies)
+rusterpret 0.1.31 serving <testordner>/rusterpret-57310-local-generic/site
+http://127.0.0.1:28660/
+prepared index.rs version 1 in 95 ms (ready, 1079 library functions kept, 24 translated, 1103 sent)
+GET / -> 200 OK X-Rusterpret-Steps=4211 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+  left: (200, "10 8 1 10 10 a 2 1")
+ right: (200, "")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+the log of the server at 127.0.0.1:28660:
+rusterpret: preparing the dependencies of <testordner>/rusterpret-57310-local-generic/site with cargo ...
+prepared the dependencies of <testordner>/rusterpret-57310-local-generic/site in 862 ms (ready, no dependencies)
+rusterpret 0.1.31 serving <testordner>/rusterpret-57310-local-generic/site
+http://127.0.0.1:28660/
+prepared index.rs version 1 in 95 ms (ready, 1079 library functions kept, 24 translated, 1103 sent)
+GET / -> 200 OK X-Rusterpret-Steps=4211 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+its standard error:
+
+
+
+failures:
+    a_generic_function_a_const_a_static_and_a_type_with_drop_of_a_local_library_change_alone_like_native_rust
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 428 filtered out; finished in 1.46s
+

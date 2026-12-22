@@ -46,6 +46,108 @@ mit einem älteren Programm laufen, stellt vor jedem Lauf den Zustand des Page C
 andere Prozesse verbrauchen, und führt die übrigen Messungen eines Abschnitts aus. `CONTRIBUTING.md`
 beschreibt seine Phasen.
 
+## 0.1.31
+
+Gemessen am 2026-12-22 auf der unter 0.0.3 beschriebenen Linux-Maschine, mit derselben Toolchain wie
+0.1.30. Was sich geändert hat: Hinter der Schnittstelle wird kein Text einer Antwort mehr durchsucht
+und ersetzt; keine Zeile des Interpreters und der Vorbereitung einer Seite hat sich geändert. Jede
+Phase von `measure.py` lief, gegen 0.1.30, wie von crates.io installiert, von 12:44 bis 14:27;
+`install` lief nicht, weil sich weder der Installer noch die Toolchain geändert hat.
+
+| Umgebung | Wert |
+| --- | --- |
+| Maschine | AMD Ryzen 9 3950X, 16 Kerne, 32 Threads, 60 GiB Arbeitsspeicher |
+| Platte der gemessenen Ordner | WDC WD30EFRX, eine Festplatte von 3 TB, die sich dreht, mit ext4 (`noatime`) |
+| System | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, läuft seit dem Neustart vom 2026-12-10 um 05:31 |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Build | Profil `release` mit den Vorgaben von cargo, Binärdatei von 2,684,368 Bytes, der Build des Commits `bdb1562`, das Programm, das veröffentlicht wird |
+| Verglichen mit | `rusterpret` 0.1.30, wie es von crates.io installiert wird, 2,686,800 Bytes |
+| Limits | 100,000,000 Schritte, 1,000 verschachtelte Aufrufe, ein Stack von 4 MiB und ein Heap von 64 MiB pro Anfrage |
+| Last | alle 35 Wartezeiten auf eine Last unter 0.9 erreichten sie, die längste nach 130 s; andere Prozesse nutzten während eines behaltenen Laufs 0.07 bis 0.20 Prozessoren (drei Läufe wurden wiederholt) |
+| Prozessortakt | Governor `schedutil` mit `acpi-cpufreq`: Der Prozessor senkt seinen Takt, wenn er nichts zu tun hat |
+
+Die Phasen liefen auf einem eigenen Arbeitsbaum, in dem nichts bearbeitet wurde, und solange sie
+liefen, hat der Entwickler nichts gebaut und nichts getestet. Die Rohausgabe und der Bericht liegen
+in `research/2026-12-22-0.1.31/measurement/`.
+
+### Anfragen in 0.1.31
+
+Drei Läufe des Benchmarks je Programm im Wechsel, ohne die Schnittstelle, die Bibliothek vor jedem
+Lauf aus dem Seitencache entfernt. Der niedrigste und der höchste Median und p95 der drei Läufe, in
+Millisekunden.
+
+| Messung | Messwerte | 0.1.30 Median | 0.1.30 p95 | 0.1.31 Median | 0.1.31 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Prozessstart, bis der Port offen ist | 20 | 6.764 bis 7.097 | 8.405 bis 10.537 | 7.118 bis 7.405 | 8.010 bis 11.079 |
+| Erste Anfrage eines frischen Prozesses | 20 | 34.671 bis 37.335 | 41.169 bis 58.245 | 36.426 bis 42.127 | 50.427 bis 51.618 |
+| Anfrage auf eine wiederverwendete Version, 7 Zeilen | 5,000 | 0.159 bis 0.197 | 0.189 bis 0.230 | 0.171 bis 0.207 | 0.219 bis 0.233 |
+| Anfrage nach einer Änderung, 7 Zeilen | 300 | 6.205 bis 6.283 | 8.456 bis 8.964 | 6.181 bis 6.295 | 8.761 bis 25.585 |
+| Anfrage nach einer Änderung, 59 Zeilen | 300 | 7.824 bis 8.057 | 11.215 bis 11.939 | 7.892 bis 7.958 | 9.014 bis 11.991 |
+| Anfrage nach einer Änderung, Typfehler | 300 | 10.434 bis 10.583 | 14.819 bis 27.453 | 10.399 bis 10.595 | 12.804 bis 16.100 |
+| Anfrage nach einer Änderung, 196 Zeilen | 300 | 35.550 bis 36.546 | 45.105 bis 52.464 | 35.360 bis 36.137 | 46.021 bis 48.693 |
+| Anfrage nach einer Änderung an einem Modul, 101 Zeilen | 300 | 24.625 bis 24.824 | 33.432 bis 34.222 | 24.790 bis 25.086 | 32.784 bis 35.233 |
+| Anfrage fib(27), interpretiert | 30 | 30.593 bis 31.087 | 32.379 bis 43.819 | 31.341 bis 31.717 | 32.417 bis 42.063 |
+| Anfrage, vom Schrittlimit gestoppt | 10 | 472.433 bis 474.635 | 478.384 bis 492.987 | 478.006 bis 485.586 | 490.520 bis 492.748 |
+| Formular, das einen Vorgang speichert (`sync_all`) | 300 | 67.078 bis 67.362 | 78.308 bis 97.760 | 67.060 bis 67.549 | 78.810 bis 111.586 |
+| Formular für einen Vorgang, der schon gespeichert ist | 300 | 0.417 bis 0.432 | 0.489 bis 0.763 | 0.390 bis 0.425 | 0.511 bis 0.749 |
+
+- **Die Anfrage nach einer Änderung ist so schnell wie mit 0.1.30:** Die Spannen der drei Läufe
+  überlappen in allen fünf Zeilen einer Änderung. Die elf Beispielprogramme brauchen bei beiden
+  dieselbe Zahl von Schritten, außer `system.rs`, dessen Zahl bei beiden von Lauf zu Lauf schwankt.
+- **Drei Zeilen liegen mit 0.1.31 höher und außerhalb der Spannen:** der Start des Prozesses um 0.02
+  bis 0.64 ms, fib(27) um 0.25 bis 1.12 ms und die vom Schrittlimit gestoppte Anfrage um 3 bis 13
+  ms. 0.1.31 ändert keine Zeile, die ein Start oder der Interpreter ausführt. Noch einmal angesehen,
+  drei Programme im Wechsel, sechs Runden, die Reihenfolge in jeder Runde gewechselt
+  (`research/2026-12-22-0.1.31/three-arms/`): 0.1.30, wie installiert, 0.1.30, auf dieser Maschine
+  aus seinem Tag gebaut, und 0.1.31. Die Mediane des Starts liegen bei 6.620 bis 7.258 ms, 6.619 bis
+  7.281 ms und 6.636 bis 7.315 ms, die von fib(27) bei 30.578 bis 31.560 ms, 31.327 bis 32.088 ms
+  und 31.139 bis 31.921 ms. Alle überlappen, und für fib(27) liegt 0.1.31 zwischen den beiden Builds
+  von 0.1.30: Der Unterschied folgt dem Build des Programms, wie in den Messungen von 0.1.28 und
+  0.1.29, nicht dem Code. Eine vom Schrittlimit gestoppte Anfrage, danach auf dieselbe Weise mit
+  einer eigenen Seite ausgeführt, ergab Mediane von 423.000 bis 439.708 ms, 423.369 bis 437.587 ms
+  und 429.373 bis 437.976 ms, die ebenfalls überlappen.
+- In jedem Lauf beider Programme dauerte eine erste Anfrage eines frischen Prozesses etwa eine
+  Sekunde (1,156 bis 1,200 ms mit 0.1.31), wie in den Versionen davor.
+- Die neu geschriebene Bibliothek dauerte mit 0.1.31 14.21 bis 14.91 s und mit 0.1.30 14.58 bis
+  14.77 s.
+
+### Hinter der Schnittstelle, und eine richtige Vermutung neben einer falschen in 0.1.31
+
+- **`interface`, drei Läufe:** Ein Schreiben und ein Lauf von 8 Zeilen über die HTTP-API dauern im
+  Median 6.520 bis 6.575 ms, von 196 Zeilen 34.398 bis 34.538 ms (0.1.30 in seiner eigenen Messung:
+  6.436 bis 6.657 ms und 33.322 bis 34.619 ms); eine unveränderte Seite von 8 Zeilen 0.416 bis 0.423
+  ms. Die Suche jeder Antwort nach Pfaden ist weg und zeigt sich in keiner dieser Zahlen.
+- **Die Zeit einer richtigen Vermutung neben einer falschen** (P9 der Bestandsaufnahme, noch nie
+  gemessen; `research/2026-12-22-0.1.31/timing/`): über `evaluate` hinter der Schnittstelle, eine
+  Seite mit dem vermuteten Pfad in einem `compile_error!` und eine Seite, die eine Datei damit
+  nennt, für den Cache-Ordner, das Cargo-Home und die Toolchain, je 1,000 Paare im Wechsel auf einer
+  ruhigen Maschine. Die Mediane liegen bei 4.689 bis 5.092 ms, und der Median der richtigen
+  Vermutung unterscheidet sich von dem der falschen um -0.021 bis +0.013 ms, dreimal unter 0.005 ms,
+  ohne Richtung: Fünf von sechs Differenzen sagen, die richtige Vermutung sei schneller, eine sagt
+  langsamer. Ein erster Lauf von 300 Paaren unter Last ergab -0.024 bis +0.059 ms. Es zeigt sich
+  kein Unterschied, den ein Programm in einigen tausend Anfragen lesen könnte; ein kleinerer ist
+  damit nicht ausgeschlossen.
+
+### Dauerlast, der Playground und ein Projekt mit einem Crate in 0.1.31
+
+- **`endurance`, drei Läufe:** Eine Vorbereitung von 196 Zeilen dauert im Median 35.2 bis 35.5 ms
+  mit einem Client und 35.6 bis 35.8 ms mit vier Clients auf vier Seiten auf einer ruhigen Maschine,
+  und 97.9 bis 100.8 ms, während jeder Prozessor beschäftigt ist. Nach 5,001 Vorbereitungen eines
+  Clients hält der Analyseprozess 62.2 bis 63.5 MiB anonymen Speicher.
+- **24 Seiten, jede einmal angefragt und zweimal geändert, mit der Schnittstelle:** Der Server hält
+  am Ende mit beiden Programmen 43.5 MiB anonymen Speicher, der Analyseprozess 134.6 MiB mit 0.1.31
+  und 137.2 MiB mit 0.1.30.
+- **Der lange Lauf von `measure.py`, vier Clients auf vier Seiten,** 100,000 Vorbereitungen mit
+  0.1.31 und 20,000 mit 0.1.30: Nach 20,000 halten die Analyseprozesse 311.3 MiB anonymen Speicher,
+  wo 0.1.30 337.6 MiB hält, und 343.5 MiB nach 100,000. Was die Prozesse seit 0.1.27 mehr halten,
+  ist unverändert und nicht erklärt (M1 der Bestandsaufnahme).
+- **Der Playground, drei Läufe mit 15 Sitzungen:** Ein Speichern, bis die Vorschau es zeigt, dauert
+  im Median 21.7 bis 22.2 ms; beide Prozesse einer Sitzung halten nach der ersten Vorschau 130.5 bis
+  130.6 MiB.
+- **Ein Projekt mit einem Crate, drei Läufe:** Der erste Start bereitet die Abhängigkeiten in 381
+  bis 417 ms vor, spätere Starts in 106 bis 110 ms; die Anfrage nach einer Änderung der Seite dauert
+  im Median 6.85 bis 6.94 ms, nach einer Änderung von `Cargo.toml` 116.2 bis 116.6 ms.
+
 ## 0.1.30
 
 Gemessen am 2026-12-22 auf der unter 0.0.3 beschriebenen Linux-Maschine, mit derselben Toolchain wie

@@ -1,0 +1,42 @@
+
+running 1 test
+test a_cargo_toml_created_changed_and_removed_next_to_a_page_is_followed_without_a_restart ... FAILED
+
+successes:
+
+successes:
+
+failures:
+
+---- a_cargo_toml_created_changed_and_removed_next_to_a_page_is_followed_without_a_restart stdout ----
+
+thread 'a_cargo_toml_created_changed_and_removed_next_to_a_page_is_followed_without_a_restart' (3681820) panicked at tests/acceptance.rs:13457:5:
+assertion `left == right` failed: rusterpret 0.1.31 serving <testordner>/rusterpret-56200-crate-created/site
+http://127.0.0.1:28660/
+prepared index.rs version 1 in 69 ms (ready, 1079 library functions kept, 0 translated, 1079 sent)
+GET / -> 200 OK X-Rusterpret-Steps=479 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of <testordner>/rusterpret-56200-crate-created/site with cargo ...
+prepared the dependencies of <testordner>/rusterpret-56200-crate-created/site in 904 ms (ready: strsim 0.11.1)
+prepared index.rs version 2 in 74 ms (ready, 1079 library functions kept, 4 translated, 1083 sent)
+GET / -> 200 OK X-Rusterpret-Steps=1116 X-Rusterpret-Version=2 X-Rusterpret-Prepared=fresh
+  left: (200, "1")
+ right: (200, "")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+the log of the server at 127.0.0.1:28660:
+rusterpret 0.1.31 serving <testordner>/rusterpret-56200-crate-created/site
+http://127.0.0.1:28660/
+prepared index.rs version 1 in 69 ms (ready, 1079 library functions kept, 0 translated, 1079 sent)
+GET / -> 200 OK X-Rusterpret-Steps=479 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of <testordner>/rusterpret-56200-crate-created/site with cargo ...
+prepared the dependencies of <testordner>/rusterpret-56200-crate-created/site in 904 ms (ready: strsim 0.11.1)
+prepared index.rs version 2 in 74 ms (ready, 1079 library functions kept, 4 translated, 1083 sent)
+GET / -> 200 OK X-Rusterpret-Steps=1116 X-Rusterpret-Version=2 X-Rusterpret-Prepared=fresh
+its standard error:
+
+
+
+failures:
+    a_cargo_toml_created_changed_and_removed_next_to_a_page_is_followed_without_a_restart
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 428 filtered out; finished in 1.51s
+

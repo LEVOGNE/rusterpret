@@ -1,0 +1,60 @@
+{
+  "form": "/tmp",
+  "port": 28677,
+  "pid": 56858,
+  "status": 503,
+  "headers": [
+    [
+      "Content-Type",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "Content-Security-Policy",
+      "default-src 'none'; frame-ancestors 'none'"
+    ],
+    [
+      "Cache-Control",
+      "no-store"
+    ],
+    [
+      "X-Content-Type-Options",
+      "nosniff"
+    ],
+    [
+      "Referrer-Policy",
+      "no-referrer"
+    ],
+    [
+      "Connection",
+      "close"
+    ],
+    [
+      "Content-Length",
+      "259"
+    ],
+    [
+      "X-Rusterpret-Error",
+      "compiler"
+    ],
+    [
+      "X-Rusterpret-Error-Kind",
+      "compiler"
+    ],
+    [
+      "X-Rusterpret-Version",
+      "0"
+    ],
+    [
+      "X-Rusterpret-Prepared",
+      "fresh"
+    ]
+  ],
+  "body": "rusterpret: cannot prepare the standard library. While the interface for programs is on, what stands in the way is named only in the output of the server, because it names files outside the served folder. The next request prepares the standard library again.\n",
+  "privat_in_antwort": false,
+  "cache_in_log": [],
+  "operator": [
+    "rusterpret: cannot prepare the standard library: Permission denied (os error 13)",
+    "rusterpret: cannot prepare the standard library. While the interface for programs is on, what stands in the way is named only in the output of the server, because it names files outside the served folder. The next request prepares the standard library again.",
+    "rusterpret: cannot prepare the standard library: Permission denied (os error 13)"
+  ]
+}

@@ -1,0 +1,1 @@
+769 instrumentierte Bindungen, alle 127.0.0.1 im Bereich 28660–28679. Zusätzlich zwei Originalserver auf 28677. lsof -nP -iTCP:28660-28679 -sTCP:LISTEN lieferte Exit 1 ohne Ausgabe.

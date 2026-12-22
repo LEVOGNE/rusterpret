@@ -1,0 +1,8 @@
+rusterpret: cannot prepare the standard library: Permission denied (os error 13)
+rusterpret: cannot prepare the standard library. While the interface for programs is on, what stands in the way is named only in the output of the server, because it names files outside the served folder. The next request prepares the standard library again.
+rusterpret: the server starts without the standard library, and every page answers with this reason until it is prepared
+rusterpret 0.1.31 serving /private/tmp/<pruefung>/site
+http://127.0.0.1:28677/
+api http://127.0.0.1:28677/.rusterpret/api and mcp http://127.0.0.1:28677/.rusterpret/mcp, token from RUSTERPRET_TOKEN
+rusterpret: cannot prepare the standard library: Permission denied (os error 13)
+GET / -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh

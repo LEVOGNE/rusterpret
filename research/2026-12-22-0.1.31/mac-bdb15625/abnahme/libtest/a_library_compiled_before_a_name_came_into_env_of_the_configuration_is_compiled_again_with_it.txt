@@ -1,0 +1,39 @@
+
+running 1 test
+test a_library_compiled_before_a_name_came_into_env_of_the_configuration_is_compiled_again_with_it ... FAILED
+
+successes:
+
+successes:
+
+failures:
+
+---- a_library_compiled_before_a_name_came_into_env_of_the_configuration_is_compiled_again_with_it stdout ----
+
+thread 'a_library_compiled_before_a_name_came_into_env_of_the_configuration_is_compiled_again_with_it' (3687239) panicked at tests/acceptance.rs:23515:5:
+assertion `left == right` failed: no configuration sets the name yet
+rusterpret: preparing the dependencies of <testordner>/rusterpret-57484-local-env-later/site with cargo ...
+prepared the dependencies of <testordner>/rusterpret-57484-local-env-later/site in 867 ms (ready, no dependencies)
+rusterpret 0.1.31 serving <testordner>/rusterpret-57484-local-env-later/site
+http://127.0.0.1:28660/
+prepared index.rs version 1 in 77 ms (ready, 1079 library functions kept, 1 translated, 1080 sent)
+GET / -> 200 OK X-Rusterpret-Steps=499 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+  left: (200, "1")
+ right: (200, "")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+the log of the server at 127.0.0.1:28660:
+rusterpret: preparing the dependencies of <testordner>/rusterpret-57484-local-env-later/site with cargo ...
+prepared the dependencies of <testordner>/rusterpret-57484-local-env-later/site in 867 ms (ready, no dependencies)
+rusterpret 0.1.31 serving <testordner>/rusterpret-57484-local-env-later/site
+http://127.0.0.1:28660/
+prepared index.rs version 1 in 77 ms (ready, 1079 library functions kept, 1 translated, 1080 sent)
+GET / -> 200 OK X-Rusterpret-Steps=499 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+its standard error:
+
+
+
+failures:
+    a_library_compiled_before_a_name_came_into_env_of_the_configuration_is_compiled_again_with_it
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 428 filtered out; finished in 1.37s
+

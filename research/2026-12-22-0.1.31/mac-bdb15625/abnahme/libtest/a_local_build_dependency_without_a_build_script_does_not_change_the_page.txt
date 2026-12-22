@@ -1,0 +1,24 @@
+
+running 1 test
+test a_local_build_dependency_without_a_build_script_does_not_change_the_page ... FAILED
+
+successes:
+
+successes:
+
+failures:
+
+---- a_local_build_dependency_without_a_build_script_does_not_change_the_page stdout ----
+
+thread 'a_local_build_dependency_without_a_build_script_does_not_change_the_page' (3688414) panicked at tests/acceptance.rs:21858:5:
+assertion `left == right` failed
+  left: ""
+ right: "42"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_local_build_dependency_without_a_build_script_does_not_change_the_page
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 428 filtered out; finished in 0.47s
+

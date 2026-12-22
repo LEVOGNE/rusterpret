@@ -1,0 +1,39 @@
+
+running 1 test
+test a_build_script_of_a_member_nobody_uses_runs_nowhere_and_one_of_a_member_the_page_uses_is_refused_by_name ... FAILED
+
+successes:
+
+successes:
+
+failures:
+
+---- a_build_script_of_a_member_nobody_uses_runs_nowhere_and_one_of_a_member_the_page_uses_is_refused_by_name stdout ----
+
+thread 'a_build_script_of_a_member_nobody_uses_runs_nowhere_and_one_of_a_member_the_page_uses_is_refused_by_name' (3680447) panicked at tests/acceptance.rs:27873:9:
+assertion `left == right` failed: plain
+rusterpret: preparing the dependencies of <testordner>/rusterpret-55858-fold-script-unused-plain/site with cargo ...
+prepared the dependencies of <testordner>/rusterpret-55858-fold-script-unused-plain/site in 860 ms (ready, no dependencies)
+rusterpret 0.1.31 serving <testordner>/rusterpret-55858-fold-script-unused-plain/site
+http://127.0.0.1:28660/
+prepared index.rs version 1 in 77 ms (ready, 1079 library functions kept, 10 translated, 1089 sent)
+GET / -> 200 OK X-Rusterpret-Steps=1045 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+  left: (200, "1")
+ right: (200, "")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+the log of the server at 127.0.0.1:28660:
+rusterpret: preparing the dependencies of <testordner>/rusterpret-55858-fold-script-unused-plain/site with cargo ...
+prepared the dependencies of <testordner>/rusterpret-55858-fold-script-unused-plain/site in 860 ms (ready, no dependencies)
+rusterpret 0.1.31 serving <testordner>/rusterpret-55858-fold-script-unused-plain/site
+http://127.0.0.1:28660/
+prepared index.rs version 1 in 77 ms (ready, 1079 library functions kept, 10 translated, 1089 sent)
+GET / -> 200 OK X-Rusterpret-Steps=1045 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+its standard error:
+
+
+
+failures:
+    a_build_script_of_a_member_nobody_uses_runs_nowhere_and_one_of_a_member_the_page_uses_is_refused_by_name
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 428 filtered out; finished in 1.38s
+
