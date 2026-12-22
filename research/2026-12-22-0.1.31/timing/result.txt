@@ -1,0 +1,6 @@
+cache	text	right median 4.689 p95 5.329	wrong median 4.709 p95 5.151	difference of medians -0.021 ms
+cache	file	right median 4.892 p95 5.269	wrong median 4.906 p95 5.304	difference of medians -0.014 ms
+cargo-home	text	right median 4.809 p95 5.162	wrong median 4.812 p95 5.157	difference of medians -0.003 ms
+cargo-home	file	right median 4.876 p95 5.277	wrong median 4.864 p95 5.234	difference of medians +0.013 ms
+toolchain	text	right median 5.014 p95 5.376	wrong median 5.016 p95 5.338	difference of medians -0.002 ms
+toolchain	file	right median 5.088 p95 5.404	wrong median 5.092 p95 5.433	difference of medians -0.004 ms

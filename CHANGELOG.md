@@ -10,7 +10,7 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
-## 0.1.31 (@DATE@)
+## 0.1.31 (2026-12-22)
 
 0.1.31 closes a leak behind the interface for programs that stood open since 0.1.24: a program could tell a right guess of the path of the cargo home or of the cache folder from a wrong one. Behind the interface no text is replaced any more. Without the interface nothing changes.
 
@@ -48,7 +48,12 @@ Behind the interface a program gets back what it wrote itself, where it got a pl
 
 ### Measured
 
-@MEASURED@
+On the Linux machine, every phase of `measure.py` but `install` against 0.1.30 as installed from crates.io, on 2026-12-22 from 12:44 to 14:27, on the program that is published (`BENCHMARKS.md`, `research/2026-12-22-0.1.31/measurement/`); all 35 waits for a quiet machine reached their threshold, and three runs were repeated.
+
+- **The request after an edit is as fast as with 0.1.30:** of 7 lines 6.181 to 6.295 ms in median beside 6.205 to 6.283 ms, of 196 lines 35.360 to 36.137 ms beside 35.550 to 36.546 ms. The example programs take the same number of steps.
+- **Three rows lie higher and outside the ranges of the runs,** the start of the process, fib(27) and the request stopped by the step limit, none of which runs a line this version changed. Three programs in turn, 0.1.30 as installed, 0.1.30 built on this machine from its tag and 0.1.31, gave medians that overlap, with 0.1.31 between the two builds of 0.1.30: it follows the build, not the code.
+- **A right guess takes as long as a wrong one,** measured for the first time: 1,000 pairs each for the cache folder, the cargo home and the toolchain, as a text and as a file, with medians of 4.689 to 5.092 ms that differ by -0.021 to +0.013 ms without a direction.
+- **Memory** as with 0.1.30: after 100,000 preparations of four clients on four pages the analysis processes hold 343.5 MiB of anonymous memory.
 
 ### Verification of 0.1.31
 
