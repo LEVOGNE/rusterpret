@@ -1815,7 +1815,9 @@ English.
   target. Rusterpret compiles every page as the root of a crate of its own, so a page that is
   natively a module of the library, such as `src/foo.rs` behind `mod foo;`, is still
   `rusterpret_source` where the native program says `my_pack::foo`, and so is a file below
-  `examples`, `tests` or `benches` that cargo finds by itself. A panic
+  `examples`, `tests` or `benches` or in a folder deeper below `src/bin` that cargo finds by
+  itself. When two targets share one file, the page has the name of the library, or else of the
+  target the manifest names first. A panic
   inside the library always names the file in the folder of the toolchain, on x86_64 a `HashMap`
   with a fixed hasher is walked in another order from 100 entries on and a `HashSet` of 1 to 7
   elements has a capacity of 7 instead of 14 (Rust promises neither; the library is prepared with

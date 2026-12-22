@@ -34048,6 +34048,56 @@ fn a_page_that_is_a_target_of_its_package_has_the_name_cargo_gives_that_target()
         fs::remove_file(&path).expect("the file of the target");
     }
     drop(live);
+    for (order, library) in [
+        (["second", "first"], false),
+        (["first", "second"], false),
+        (["second", "first"], true),
+    ] {
+        let mut manifest = String::from(
+            "[package]\nname = \"twice\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n",
+        );
+        for name in order {
+            manifest.push_str(&format!(
+                "\n[[bin]]\nname = \"{name}\"\npath = \"src/tool.rs\"\n"
+            ));
+        }
+        if library {
+            manifest.push_str("\n[lib]\npath = \"src/tool.rs\"\n");
+        }
+        let shared = Project::lay(
+            &format!("named-shared-{}-{library}", order[0]),
+            &[
+                ("Cargo.toml", manifest.as_str()),
+                ("rust-toolchain.toml", &Local::origin("rust-toolchain.toml")),
+                ("src/tool.rs", tool.as_str()),
+            ],
+        );
+        shared.locked();
+        let target = shared.directory.join("native").display().to_string();
+        let native = shared.cargo(&[
+            "run",
+            "--locked",
+            "--offline",
+            "-q",
+            "--target-dir",
+            &target,
+            "--bin",
+            order[0],
+        ]);
+        assert_eq!(
+            String::from_utf8_lossy(&native.stdout).trim_end(),
+            order[0],
+            "{}",
+            String::from_utf8_lossy(&native.stderr)
+        );
+        let reply = shared.serve(&[], &[]).get("/src/tool");
+        let expected = if library { "twice" } else { order[0] };
+        assert_eq!(
+            (reply.status, reply.body.as_str()),
+            (200, expected),
+            "two targets share a file: the library, or else the target the manifest names first, {order:?} {library}"
+        );
+    }
     let single = Live::start(
         "named-single",
         "pub fn run() -> String {\n    module_path!().to_owned()\n}\n",

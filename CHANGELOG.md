@@ -20,6 +20,7 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 - **A target `cargo metadata` names,** the library, a `[[bin]]` with a `path`, and the targets of a local library or a member of the workspace: the name of that target.
 - **A target cargo finds by itself in the package of the served folder:** `src/main.rs` has the name of the package, `src/bin/x.rs` and `src/bin/x/main.rs` the name `x`. Rusterpret follows the rule of cargo here itself, because the copy of the project that cargo sees holds no source files it could find; the test compares each kind with `cargo run --bin`. When the manifest names `autobins`, no such name is given.
+- **Two targets that share one file** (found on the Mac): natively each run has the name of the target that was asked for, and a page is asked for by its file. It has the name of the library when one of them is the library, because Rusterpret compiles a page as a library, or else of the target the manifest names first; `cargo metadata` lists them sorted by name, which the first candidate followed.
 - **Every other page,** a single file, a folder without a `Cargo.toml`, and a file that is no target, is `rusterpret_source` as before.
 
 Rusterpret compiles every page as a library and as the root of a crate of its own, also where the file is natively a program or a module.
@@ -31,7 +32,7 @@ Rusterpret compiles every page as a library and as the root of a crate of its ow
 ### The price, and what stays open
 
 - **The first request of a start** of a page with a name of its own takes 2 to 4 ms more, once: generic functions of the library that a page instantiates are kept under a key with the name of the crate, and the seed is built under `rusterpret_source`, so 104 instead of 61 functions of the library were translated for the measured page. The request after an edit is as fast as before. A seed for every name was not built.
-- **A page that is natively a module of the library,** such as `src/foo.rs` behind `mod foo;`, is still `rusterpret_source` where the native program says `my_pack::foo`, and so are files below `examples`, `tests` and `benches` that cargo finds by itself.
+- **A page that is natively a module of the library,** such as `src/foo.rs` behind `mod foo;`, is still `rusterpret_source` where the native program says `my_pack::foo`, and so are files below `examples`, `tests` and `benches` and in folders deeper below `src/bin` that cargo finds by itself.
 - What the inventory in `CONTRIBUTING.md` lists.
 
 ### Not supported yet in 0.1.33
@@ -40,7 +41,7 @@ Rusterpret compiles every page as a library and as the root of a crate of its ow
 
 ### Tests
 
-- The suite has 433 tests where 0.1.32 had 432: 425 run in `quick`, and eight are ignored there as before. New, one test: a package `my-pack` with `src/lib.rs`, `src/main.rs`, `src/bin/x-y.rs`, `src/bin/deep/main.rs` and a `[[bin]]` named `named-bin` with a path of its own; `type_name` of a type and of an `Option` of it, `module_path!` and a panic with the name in its text, each beside `cargo run --bin`, with and without the interface, two rounds over all pages in turn in one server, so that pages of different names share the analysis processes; a file that is no target and a single file stay `rusterpret_source`; with `autobins` in the manifest no name is given; a member of a workspace with a library and a program; and nine names of files below `src/bin`, six the compiler takes and three it refuses, each as `cargo run` answers.
+- The suite has 433 tests where 0.1.32 had 432: 425 run in `quick`, and eight are ignored there as before. New, one test: a package `my-pack` with `src/lib.rs`, `src/main.rs`, `src/bin/x-y.rs`, `src/bin/deep/main.rs` and a `[[bin]]` named `named-bin` with a path of its own; `type_name` of a type and of an `Option` of it, `module_path!` and a panic with the name in its text, each beside `cargo run --bin`, with and without the interface, two rounds over all pages in turn in one server, so that pages of different names share the analysis processes; a file that is no target and a single file stay `rusterpret_source`; with `autobins` in the manifest no name is given; a member of a workspace with a library and a program; nine names of files below `src/bin`, six the compiler takes and three it refuses, each as `cargo run` answers, where the name is handed to cargo as `--bin=<name>`, so that a name with a leading `-` can be asked for; and two programs that share one file, in both orders of the manifest, and with a library on the same file.
 - Mutation: the name not handed to the compiler turns the test red.
 
 ### Measured
