@@ -350,6 +350,123 @@ struct Live {
     record: Arc<Mutex<Vec<String>>>,
     answered: Mutex<usize>,
     errors: Said,
+    veiled: Veiled,
+}
+
+#[derive(Default)]
+struct Veiled {
+    known: Vec<String>,
+    hidden: Vec<(&'static str, String)>,
+}
+
+impl Veiled {
+    const WRITTEN: [&'static str; 12] = [
+        "behind_the_interface_a_right_guess_of_a_path_comes_back_as_a_wrong_one_does",
+        "behind_the_interface_a_right_guess_in_a_local_library_comes_back_as_a_wrong_one_does",
+        "while_the_interface_is_on_a_path_in_a_message_is_named_with_a_placeholder",
+        "a_local_library_that_includes_a_file_of_a_crate_by_its_absolute_path_is_refused_behind_the_interface",
+        "a_page_reads_nothing_outside_the_served_folder_while_the_interface_is_on",
+        "a_project_inside_the_workspace_of_a_folder_above_is_refused",
+        "behind_the_interface_a_page_learns_nothing_from_a_guessed_path_of_the_toolchain",
+        "behind_the_interface_a_local_library_shows_no_line_of_a_file_the_loader_did_not_give_it",
+        "behind_the_interface_the_compiler_reads_no_file_itself_that_the_loader_did_not_give_it",
+        "behind_the_interface_a_placeholder_in_a_path_of_the_page_reaches_only_the_folder_of_a_crate_it_uses",
+        "while_the_interface_is_on_a_place_in_the_standard_library_is_named_with_a_placeholder",
+        "while_the_interface_is_on_a_diagnostic_shows_the_source_of_a_dependency",
+    ];
+
+    fn spelled(path: &Path) -> Vec<String> {
+        let mut found = vec![path.display().to_string()];
+        if let Ok(real) = path.canonicalize() {
+            found.push(real.display().to_string());
+        }
+        found.retain(|spelling| spelling.len() > 1);
+        found.dedup();
+        found
+    }
+
+    fn of(command: &Command) -> Veiled {
+        match command.get_args().any(|argument| argument == "--api") {
+            true => Self::about(command),
+            false => Veiled::default(),
+        }
+    }
+
+    fn about(command: &Command) -> Veiled {
+        let arguments: Vec<&std::ffi::OsStr> = command.get_args().collect();
+        let set = |name: &str| {
+            command
+                .get_envs()
+                .find(|(given, _)| *given == name)
+                .map(|(_, value)| value.map(PathBuf::from))
+                .unwrap_or_else(|| std::env::var_os(name).map(PathBuf::from))
+        };
+        static TOOLCHAIN: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+        let toolchain = TOOLCHAIN.get_or_init(|| {
+            let sysroot = Command::new("rustc")
+                .args(["--print", "sysroot"])
+                .current_dir(env!("CARGO_MANIFEST_DIR"))
+                .output()
+                .expect("rustc must run");
+            PathBuf::from(String::from_utf8_lossy(&sysroot.stdout).trim())
+        });
+        let home = set("HOME");
+        let cargo = set("CARGO_HOME").or_else(|| home.as_ref().map(|home| home.join(".cargo")));
+        let cache = set("RUSTERPRET_CACHE");
+        let mut hidden = Vec::new();
+        for (name, path) in [
+            ("the cache folder", cache),
+            ("the cargo home", cargo),
+            ("the toolchain", Some(toolchain.clone())),
+            ("the home folder", home),
+            ("the temporary folder", set("TMPDIR")),
+        ] {
+            for spelling in path.iter().flat_map(|path| Self::spelled(path)) {
+                hidden.push((name, spelling));
+            }
+        }
+        let mut known = Vec::new();
+        let folder = command.get_current_dir().map(Path::to_path_buf);
+        for argument in arguments.iter().skip(1) {
+            let path = match &folder {
+                Some(folder) => folder.join(argument),
+                None => PathBuf::from(argument),
+            };
+            if path.exists() {
+                known.extend(Self::spelled(&path));
+            }
+        }
+        known.sort_by_key(|spelling| std::cmp::Reverse(spelling.len()));
+        Veiled { known, hidden }
+    }
+
+    fn read(&self, what: &str, text: &str) {
+        let written = thread::current()
+            .name()
+            .is_some_and(|name| Self::WRITTEN.contains(&name));
+        if self.hidden.is_empty() || written {
+            return;
+        }
+        let mut plain = text.to_owned();
+        for known in &self.known {
+            plain = plain.replace(known.as_str(), "<served>");
+        }
+        for (name, spelling) in &self.hidden {
+            if let Some(at) = plain.find(spelling.as_str()) {
+                let from = (0..=at.saturating_sub(160))
+                    .rev()
+                    .find(|at| plain.is_char_boundary(*at))
+                    .unwrap_or(0);
+                let to = (at + spelling.len() + 200..=plain.len())
+                    .find(|at| plain.is_char_boundary(*at))
+                    .unwrap_or(plain.len());
+                panic!(
+                    "{what}: behind the interface an answer names {name}: VEILED[{}]",
+                    &plain[from..to]
+                );
+            }
+        }
+    }
 }
 
 impl Live {
@@ -470,10 +587,6 @@ impl Live {
         self.send(&[head.as_bytes(), body].concat())
     }
 
-    thread_local! {
-        static GUESSING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
-    }
-
     fn api(&self, operation: &str, arguments: &str) -> Reply {
         let token = format!("Bearer {}", Self::TOKEN);
         let reply = self.post(
@@ -484,18 +597,6 @@ impl Live {
                 ("Content-Type", "application/json"),
             ],
             arguments.as_bytes(),
-        );
-        static CACHE: std::sync::OnceLock<String> = std::sync::OnceLock::new();
-        let cache = CACHE.get_or_init(|| {
-            Path::new(Self::CACHE)
-                .canonicalize()
-                .map(|cache| cache.display().to_string())
-                .unwrap_or_else(|_| String::from(Self::CACHE))
-        });
-        assert!(
-            Self::GUESSING.get() || !reply.body.contains(cache.as_str()),
-            "{operation} {arguments}: an answer of the interface names the cache folder: {}",
-            reply.body
         );
         reply
     }
@@ -771,7 +872,8 @@ impl Live {
             .expect("rusterpret must start");
         let errors = Said::of(child.stderr.take().expect("piped stderr"));
         let output = Box::new(child.stdout.take().expect("piped stdout"));
-        Self::opened(child, output, errors, directory, file)
+        let veiled = Veiled::of(&command);
+        Self::opened(child, output, errors, directory, file, veiled)
     }
 
     fn joined(mut command: Command, directory: PathBuf, file: PathBuf) -> Live {
@@ -783,6 +885,7 @@ impl Live {
             .stderr(writer)
             .spawn()
             .expect("rusterpret must start");
+        let veiled = Veiled::of(&command);
         drop(command);
         Self::opened(
             child,
@@ -790,6 +893,7 @@ impl Live {
             Said::of(std::io::empty()),
             directory,
             file,
+            veiled,
         )
     }
 
@@ -814,6 +918,7 @@ impl Live {
         errors: Said,
         directory: PathBuf,
         file: PathBuf,
+        veiled: Veiled,
     ) -> Live {
         let mut output = BufReader::new(output);
         let mut address = String::new();
@@ -832,6 +937,20 @@ impl Live {
                 address = rest.split('/').next().unwrap_or(rest).to_owned();
             }
             started.push(line.trim_end().to_owned());
+        }
+        let mut veiled = veiled;
+        if !veiled.hidden.is_empty() {
+            let served = started
+                .iter()
+                .find_map(|line| line.split_once(" serving ").map(|(_, served)| served));
+            veiled.known.extend(
+                served
+                    .iter()
+                    .flat_map(|served| Veiled::spelled(Path::new(served))),
+            );
+            veiled
+                .known
+                .sort_by_key(|spelling| std::cmp::Reverse(spelling.len()));
         }
         let (sender, receiver) = mpsc::channel();
         let record = Arc::new(Mutex::new(started));
@@ -860,6 +979,7 @@ impl Live {
             record,
             answered: Mutex::new(0),
             errors,
+            veiled,
         }
     }
 
@@ -965,6 +1085,10 @@ impl Live {
         if reply.status != 0 {
             *self.answered.lock().unwrap_or_else(PoisonError::into_inner) += 1;
         }
+        self.veiled.read(
+            &String::from_utf8_lossy(&raw[..raw.len().min(200)]),
+            &reply.body,
+        );
         reply
     }
 
@@ -7413,6 +7537,7 @@ struct Pipe {
     lines: Receiver<String>,
     site: PathBuf,
     errors: Said,
+    veiled: Veiled,
 }
 
 impl Pipe {
@@ -7459,10 +7584,16 @@ impl Pipe {
     }
 
     fn piped(mut command: Command, site: PathBuf) -> Pipe {
-        let mut child = command
+        command
             .env("RUSTERPRET_CACHE", Live::CACHE)
             .env("RUSTERPRET_TOKEN", Live::TOKEN)
-            .env("RUSTERPRET_PROBE", "visible")
+            .env("RUSTERPRET_PROBE", "visible");
+        let mut veiled = Veiled::about(&command);
+        veiled.known.extend(Veiled::spelled(&site));
+        veiled
+            .known
+            .sort_by_key(|spelling| std::cmp::Reverse(spelling.len()));
+        let mut child = command
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
@@ -7482,6 +7613,7 @@ impl Pipe {
             lines,
             site,
             errors,
+            veiled,
         }
     }
 
@@ -7509,6 +7641,7 @@ impl Pipe {
                 .starts_with("{\"jsonrpc\":\"2.0\","),
             "not an MCP message: {reply}"
         );
+        self.veiled.read(line, &reply);
         reply
     }
 
@@ -10588,6 +10721,53 @@ impl Listing {
             "{name}"
         );
     }
+}
+
+#[test]
+fn the_tests_that_write_a_path_outside_themselves_are_named_and_every_other_answer_is_read() {
+    let source = include_str!("acceptance.rs");
+    for name in Veiled::WRITTEN {
+        assert!(
+            source.contains(&format!("\nfn {name}()")),
+            "{name} is no test"
+        );
+    }
+    let project = Mistaken::project("veiled-read");
+    let live = project.serve(&["--api"], &Project::TOKEN);
+    let home = project.home.display().to_string();
+    assert!(
+        live.veiled
+            .hidden
+            .iter()
+            .any(|(name, spelling)| *name == "the cargo home" && *spelling == home),
+        "the answers of a project behind the interface are read for its cargo home"
+    );
+    for name in [
+        "the cache folder",
+        "the toolchain",
+        "the home folder",
+        "the temporary folder",
+    ] {
+        assert!(
+            live.veiled.hidden.iter().any(|(named, _)| *named == name)
+                || (name == "the temporary folder" && std::env::var_os("TMPDIR").is_none()),
+            "{name}"
+        );
+    }
+    let read = panic::catch_unwind(panic::AssertUnwindSafe(|| {
+        live.veiled
+            .read("a probe", &format!("it lies in {home}/vendor"))
+    }));
+    assert!(
+        read.is_err(),
+        "an answer with the cargo home in it is not let through"
+    );
+    live.veiled.read(
+        "a probe",
+        &format!("it lies in {}/index.rs", project.site.display()),
+    );
+    let plain = Mistaken::project("veiled-plain").serve(&[], &[]);
+    assert!(plain.veiled.hidden.is_empty());
 }
 
 #[test]
@@ -16899,7 +17079,6 @@ fn diagnostics_of_any_size_stay_within_their_limits_through_every_way() {
 
 #[test]
 fn while_the_interface_is_on_a_path_in_a_message_is_named_with_a_placeholder() {
-    Live::GUESSING.set(true);
     fs::create_dir_all(Live::CACHE).expect("the cache folder of the tests");
     let cache = Path::new(Live::CACHE)
         .canonicalize()
@@ -32965,7 +33144,6 @@ fn behind_the_interface_a_crate_that_asks_for_a_variable_it_never_gets_is_not_co
 
 #[test]
 fn behind_the_interface_a_right_guess_in_a_local_library_comes_back_as_a_wrong_one_does() {
-    Live::GUESSING.set(true);
     if !Ground::runs("the test", &["isolation-probe"]) {
         return;
     }
@@ -33093,7 +33271,6 @@ fn behind_the_interface_a_right_guess_in_a_local_library_comes_back_as_a_wrong_o
 
 #[test]
 fn behind_the_interface_a_right_guess_of_a_path_comes_back_as_a_wrong_one_does() {
-    Live::GUESSING.set(true);
     if !Ground::runs("the test", &["isolation-probe"]) {
         return;
     }
