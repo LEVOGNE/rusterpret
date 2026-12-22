@@ -97,8 +97,9 @@ milliseconds.
   start lie at 6.620 to 7.258 ms, 6.619 to 7.281 ms and 6.636 to 7.315 ms, those of fib(27) at
   30.578 to 31.560 ms, 31.327 to 32.088 ms and 31.139 to 31.921 ms. All overlap, and for fib(27)
   0.1.31 lies between the two builds of 0.1.30: the difference follows the build of the program,
-  as in the measurements of 0.1.28 and 0.1.29, not the code. The request stopped by the step
-  limit was not run again; it runs the same loop of the interpreter as fib(27).
+  as in the measurements of 0.1.28 and 0.1.29, not the code. A request stopped by the step limit,
+  run the same way afterwards with a page of its own, gave medians of 423.000 to 439.708 ms,
+  423.369 to 437.587 ms and 429.373 to 437.976 ms, which overlap as well.
 - In every run of both programs one first request of a fresh process took about one second
   (1,156 to 1,200 ms with 0.1.31), as in the versions before.
 - The library written again took 14.21 to 14.91 s with 0.1.31 and 14.58 to 14.77 s with 0.1.30.
