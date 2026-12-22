@@ -58,6 +58,7 @@ On a Mac with Apple M5 Max (macOS 27.3) the agent "Rusterpret Debugger" ran the 
 
 ### Mistakes and what they taught in 0.1.32
 
+- **Two tests that knew one target only, and one that held the old wait.** The first run of `full` failed in two parts: the new tests of the lock named the folder of the library of the host, and the run with the standard library of `aarch64-apple-darwin` prepares another folder; and the cold start with a cargo that hangs asked for the reason of cargo after 40 seconds, where a request now waits `--analysis-limit`, 30 seconds by default, and is told that the library is still being prepared. The tests now name the folder of the target and give that request a limit above the one of cargo; the program did not change. The rule: a test that names a folder of the cache derives it as the program does, for every target `full` runs.
 - **A limit that was added changed what two tests relied on.** Two tests start a server with a `--cargo-limit` of 2 and 3 seconds on the cache folder all tests share. Right after a new version number another test prepares the library there for about 15 seconds, and with the limit on the lock those two servers gave up where they had waited. It showed in the first run after the number changed and not in the second. The rule: a test with a short limit prepares what it shares before it starts its server, and the first run after a new number is read, not repeated until it is green.
 
 ## 0.1.31 (2026-12-22)

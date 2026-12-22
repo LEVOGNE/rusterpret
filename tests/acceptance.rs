@@ -20338,8 +20338,14 @@ impl Cold {
             .trim_matches('"')
             .to_owned();
         let kind = if placed { "-placed" } else { "" };
-        self.cache
-            .join(format!("{version}-2-{channel}-{}{kind}", Cold::host()))
+        let other = match std::env::var("RUSTERPRET_TARGET") {
+            Ok(target) if !target.is_empty() && target != Cold::host() => format!("-for-{target}"),
+            _ => String::new(),
+        };
+        self.cache.join(format!(
+            "{version}-2-{channel}-{}{other}{kind}",
+            Cold::host()
+        ))
     }
 
     fn served(&self, options: &[&str]) -> Live {
@@ -20895,7 +20901,14 @@ fn cold_start_ends_a_cargo_that_hangs_at_its_limit_and_the_next_request_prepares
         .current_dir(&cold.base)
         .arg("serve")
         .arg(&cold.site)
-        .args(["--port", "0", "--cargo-limit", "40"])
+        .args([
+            "--port",
+            "0",
+            "--cargo-limit",
+            "40",
+            "--analysis-limit",
+            "60",
+        ])
         .env("HOME", &cold.home)
         .env("CARGO_HOME", cold.base.join("cargo-home"))
         .env("RUSTERPRET_CACHE", &cold.cache);
