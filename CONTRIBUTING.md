@@ -2759,7 +2759,12 @@ the coordinator asks the owner about it.
 | Version | What it brings |
 | --- | --- |
 | 0.1.29 | the point "after it" of the plan of 2026-12-15: a prepared standard library whose files are named by the placeholder, so that behind the interface the compiler prints `<toolchain>` itself and no text of a diagnostic is replaced any more. It closes the guess of the path of the toolchain through `include!` and `#[path]` and the replacement at the time of translation; without the interface the real path comes back, the same bytes as with 0.1.28. A plan with its outline and its question for the measurement (the preparation of the library, the cold start, the key of the cache) goes to the coordinator before anything is built; a reviewer and the Mac as for 0.1.26 |
-| 0.1.30 | the cause of the memory the analysis processes hold more since 0.1.27, the fourth arena of threads of glibc, removed without a loss of time if a way is found; otherwise closed as a finding |
+| (no version) | the cause of the memory the analysis processes hold more since 0.1.27: closed as a finding on 2026-12-22 without a version, see BENCHMARKS and "Left open by 0.1.29" |
+| 0.1.30 | from the inventory of 2026-12-22, a silent semantic error first: the place of a `panic_any` inside a crate (W1), and an item in `.ctors` or `.dtors` refused (W2); tests for a link that leads nowhere (P1) and a crate with a named pipe without the interface (H1) |
+| 0.1.31 | the guess of the cargo home and of the cache folder through the text of a diagnostic behind the interface (L1), with the time of a right and a wrong guess (P9); `about` in a session of the playground (L5) if it stays small |
+| 0.1.32 | the preparation of the standard library: a limit for the wait for the lock (H2) and the preparation in the background (H3) |
+| after 0.1.32 | the name of the crate of a page of a project, as cargo forms it, so that `module_path!` and `type_name` answer as natively (part of W5; decided by the coordinator on 2026-12-22): the seed once per project under that name, measured for the first request, the request after a save and memory. A probe showed what hangs on the name: with another name the 973 functions of the seed are still taken, and the first preparation translates 67 instead of 30 functions, because generic instances made in the page carry the crate that makes them in their symbol name, which is the key of the stock. A single file outside a project stays as it is on purpose: natively its crate is named after the file, and no project says otherwise |
+| then | the proofs of the inventory that are tests alone (P2, P5, P7, P8, P10 to P13) |
 
 ### Version model
 
