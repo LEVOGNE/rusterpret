@@ -1,0 +1,5 @@
+{
+  "status": 0,
+  "stdout": "F8HOOK|index.rs|17|14|F8 local panic\ncaught\n",
+  "stderr": ""
+}

@@ -1,0 +1,7 @@
+running 1 test
+test more_forms_of_calls_answer_like_native_rust_with_their_destructors_in_order ... ok
+successes:
+---- more_forms_of_calls_answer_like_native_rust_with_their_destructors_in_order stdout ----
+successes:
+    more_forms_of_calls_answer_like_native_rust_with_their_destructors_in_order
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 420 filtered out; finished in 0.16s

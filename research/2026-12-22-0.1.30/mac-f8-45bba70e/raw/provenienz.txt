@@ -1,0 +1,17 @@
+2026-12-22 04:54:46 CET
+ProductName:		macOS
+ProductVersion:		27.3
+BuildVersion:		26C62
+rustc 1.102.0-nightly (5f4effd57 2026-11-13)
+binary: rustc
+commit-hash: 5f4effd579500175af844241eb179e756190f1e7
+commit-date: 2026-11-13
+host: aarch64-apple-darwin
+release: 1.102.0-nightly
+LLVM version: 23.1.5
+cargo 1.102.0-nightly (ede6cefea 2026-11-11)
+45bba70e0426494775b317576541774bf78c227e
+04e5c9dedf5823abbe032b16d25121ed7082c6e3
+Kandidat ist Vorfahr der beim Abruf belegten Branch-Spitze d76278e9e22b60c22d5c315c264b7b2818f1a5a2.
+Quellarchiv der Binärprovenienz / Team-Library 01a29bdd-4aa5-7608-ac61-cd30d7aee3a8
+Kein Listener an TCP 24740

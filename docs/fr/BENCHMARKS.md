@@ -47,6 +47,130 @@ avec un programme plus ancien, fixe l'état du cache de pages avant chaque exéc
 qu'utilisent les autres processus, et fait les autres mesures d'une section. `CONTRIBUTING.md`
 décrit ses phases.
 
+## 0.1.30
+
+Mesuré le 2026-12-22 sur la machine Linux décrite sous 0.0.3, avec la même toolchain que la 0.1.29.
+Ce qui a changé : le lieu d'une charge lancée dans un crate est lu dans la bibliothèque, ce qui
+ajoute deux fonctions de la bibliothèque à la graine, et un élément dans `.ctors` ou `.dtors` est
+refusé. Chaque phase de `measure.py` a tourné, contre la 0.1.29 telle qu'installée depuis
+crates.io, de 02:44 à 04:26 ; `install` n'a pas tourné, parce que ni l'installeur ni la toolchain
+n'ont changé.
+
+| Environnement | Valeur |
+| --- | --- |
+| Machine | AMD Ryzen 9 3950X, 16 cœurs, 32 threads, 60 GiB de mémoire |
+| Disque des dossiers mesurés | WDC WD30EFRX, un disque dur rotatif de 3 TB, avec ext4 (`noatime`) |
+| Système | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, en marche depuis le redémarrage du 2026-12-10 à 05:31 |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Compilation | profil `release` avec les valeurs par défaut de cargo, binaire de 2,687,080 octets, la compilation du commit `9a0ad0c` ; le programme publié en diffère par le lieu d'une charge lancée là où l'appelant est suivi, qu'aucune requête mesurée ne prend, et par une phrase de la description du schéma de sortie, 2,686,760 octets |
+| Comparé avec | `rusterpret` 0.1.29 tel qu'installé depuis crates.io, 2,682,048 octets |
+| Limites | 100,000,000 pas, 1,000 appels imbriqués, une pile de 4 MiB et un tas de 64 MiB par requête |
+| Charge | les 35 attentes d'une charge inférieure à 0.9 l'ont toutes atteinte, la plus longue après 145 s ; d'autres processus ont utilisé 0.02 à 0.08 processeur pendant une exécution retenue (une exécution qui a vu 0.65 a été répétée) |
+| Fréquence du processeur | gouverneur `schedutil` avec `acpi-cpufreq` : le processeur abaisse sa fréquence quand il n'a rien à faire |
+
+Les phases ont tourné sur un arbre de travail à elles dans lequel rien n'a été édité, et tant
+qu'elles tournaient le développeur n'a rien compilé ni testé. La sortie brute et le rapport sont
+dans `research/2026-12-22-0.1.30/measurement/`.
+
+### Requêtes dans la 0.1.30
+
+Trois exécutions du benchmark par programme à tour de rôle, sans l'interface, la bibliothèque
+retirée du cache de pages avant chaque exécution. La médiane et le p95 les plus bas et les plus
+hauts des trois exécutions, en millisecondes.
+
+| Mesure | Échantillons | Médiane 0.1.29 | 0.1.29 p95 | Médiane 0.1.30 | 0.1.30 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| du démarrage du processus à l'ouverture du port | 20 | 7.287 à 7.571 | 8.120 à 11.395 | 6.973 à 7.587 | 8.173 à 10.882 |
+| première requête d'un processus neuf | 20 | 35.516 à 42.543 | 51.285 à 57.866 | 35.068 à 42.250 | 48.937 à 50.911 |
+| requête sur une version réutilisée, 7 lignes | 5,000 | 0.145 à 0.171 | 0.181 à 0.227 | 0.147 à 0.171 | 0.190 à 0.220 |
+| requête après une modification, 7 lignes | 300 | 6.187 à 6.284 | 7.074 à 8.829 | 6.151 à 6.162 | 6.625 à 8.792 |
+| requête après une modification, 59 lignes | 300 | 7.944 à 8.043 | 11.206 à 11.706 | 7.881 à 8.014 | 9.072 à 11.433 |
+| requête après une modification, erreur de type | 300 | 10.332 à 10.527 | 11.733 à 13.676 | 10.407 à 10.495 | 11.343 à 14.744 |
+| requête après une modification, 196 lignes | 300 | 35.294 à 35.997 | 43.898 à 48.903 | 35.295 à 36.017 | 45.284 à 48.325 |
+| requête après une modification d'un module, 101 lignes | 300 | 24.789 à 24.997 | 32.481 à 33.119 | 24.587 à 24.785 | 32.456 à 33.759 |
+| requête fib(27) interprétée | 30 | 31.585 à 32.115 | 33.054 à 33.608 | 31.843 à 33.747 | 32.679 à 51.376 |
+| requête arrêtée par la limite de pas | 10 | 479.079 à 494.404 | 493.574 à 500.550 | 487.900 à 493.148 | 491.964 à 499.315 |
+| formulaire qui stocke une affaire (`sync_all`) | 300 | 67.075 à 67.392 | 78.366 à 104.258 | 67.038 à 67.184 | 78.059 à 78.598 |
+| formulaire pour une affaire déjà stockée | 300 | 0.409 à 0.450 | 0.645 à 0.749 | 0.410 à 0.441 | 0.584 à 0.784 |
+
+- **Aucune requête n'est plus lente qu'avec la 0.1.29 :** les plages des trois exécutions se
+  chevauchent dans chaque ligne sauf deux, la requête après une modification de 7 lignes et d'un
+  module, où la 0.1.30 se trouve 0.03 et 0.004 ms plus bas. Les onze programmes d'exemple prennent le
+  même nombre de pas avec les deux, sauf `system.rs`, dont le nombre varie d'une exécution à l'autre
+  avec les deux.
+- Dans chaque exécution des deux programmes, une première requête d'un processus neuf a pris environ
+  une seconde (1,163 à 1,204 ms avec la 0.1.30), comme dans les versions précédentes.
+- La bibliothèque écrite de nouveau a pris 14.64 à 14.90 s avec la 0.1.30 et 14.47 à 14.79 s avec
+  la 0.1.29.
+
+### Les requêtes sur le code final de la 0.1.30
+
+La mesure ci-dessus a tourné sur `9a0ad0c`, avant la correction de F8, qui a changé deux endroits de
+l'interpréteur qui ne s'exécutent qu'après un panic ; ses nombres absolus restent ceux du tableau
+ci-dessus. La phase `benchmarks` a tourné deux fois de plus sur le code final (`2415a1f`, le
+programme de `dba962d`), à tour de rôle avec la 0.1.29 telle qu'installée, trois exécutions chacune
+(`research/2026-12-22-0.1.30/measurement-final/`, `measurement-quiet/`) :
+
+- **Sous charge sur le disque,** de 08:26 à 08:48, pendant que la vérification quotidienne du
+  système (`aide`) lisait le disque : la pression sur celui-ci était de 30 à 92 pour cent pour au
+  moins un processus (médiane 65), aucune des six attentes d'une charge inférieure à 0.9 ne l'a
+  atteinte (1.00 à 1.67), et d'autres processus ont utilisé 0.08 à 0.10 processeur. Ses temps ne
+  sont pas des nombres pour ce tableau. Les onze programmes d'exemple prennent le même nombre de pas
+  qu'avec la 0.1.29 ; treize lignes sur quatorze se chevauchent ou se trouvent plus bas avec la
+  0.1.30, et la requête après une modification de 59 lignes se trouvait plus haut, 7.988 à 8.028 ms
+  en médiane à côté de 7.826 à 7.927 ms.
+- **Sur une machine au repos,** de 10:22 à 10:37, les six attentes ont toutes atteint leur seuil :
+  la même ligne était à 0.003 ms d'écart, 7.933 à 8.051 ms à côté de 7.866 à 7.930 ms ; toutes les
+  autres lignes se chevauchent ou se trouvent plus bas avec la 0.1.30 (fib(27) 31.375 à 31.422 ms à
+  côté de 32.068 à 32.426 ms). Dans la première exécution au repos, sur `9a0ad0c`, cette ligne était
+  dans l'autre sens, 7.881 à 8.014 ms à côté de 7.944 à 8.043 ms.
+- **Trois programmes à tour de rôle sur cette seule ligne,** de 10:38 à 10:40 : la 0.1.29 telle
+  qu'installée, la compilation de `9a0ad0c` et celle de `dba962d`, cinq tours de 300 modifications
+  chacun, l'ordre changé à chaque tour, une page servie comme un seul fichier, à une charge de 1.94
+  à 2.10 qui est surtout l'exécution elle-même (`research/2026-12-22-0.1.30/three-arms/`). Les
+  médianes des tours se situent à 6.823 à 6.945 ms, 6.856 à 6.894 ms et 6.845 à 6.968 ms, et se
+  chevauchent. La requête après une modification de 59 lignes est aussi rapide qu'avec la 0.1.29 ;
+  ce que montraient les exécutions précédentes est la dispersion entre les exécutions, environ 0.1
+  ms.
+
+### Endurance, l'interface, le playground et un projet avec un crate dans la 0.1.30
+
+- **`endurance`, trois exécutions :** une préparation de 196 lignes prend 35.3 à 35.7 ms en médiane
+  avec un client et 35.6 ms avec quatre clients sur quatre pages sur une machine au repos, et 97.9 à
+  102.0 ms pendant que chaque processeur est occupé. Après 5,001 préparations d'un client, le
+  processus d'analyse tient 62.3 à 63.6 MiB de mémoire anonyme.
+- **24 pages, chacune demandée une fois et modifiée deux fois, avec l'interface :** le serveur tient
+  à la fin 43.5 MiB de mémoire anonyme avec les deux programmes. Le processus d'analyse tient 140.5
+  MiB avec la 0.1.30 et 170.9 MiB avec la 0.1.29 dans cette exécution, là où la 0.1.29 tenait 134.8
+  MiB dans sa propre mesure : ce nombre varie entre des exécutions du même programme de plus que ce
+  qui sépare les deux programmes.
+- **La longue exécution de `measure.py`, quatre clients sur quatre pages,** 100,000 préparations
+  avec la 0.1.30 et 20,000 avec la 0.1.29 : après 20,000 les processus d'analyse tiennent 339.5 MiB
+  de mémoire anonyme là où la 0.1.29 tient 308.3 MiB, et 361.6 MiB après 100,000 (la 0.1.29 dans sa
+  propre mesure : 335.9 et 379.1 MiB). Deux des quatre processus se tiennent à environ 93 MiB et
+  deux à 74 MiB ; ce que les processus tiennent en plus depuis la 0.1.27 est inchangé et pas
+  expliqué (M1 de l'inventaire).
+- **`interface`, trois exécutions :** une écriture et une exécution de 8 lignes par l'API HTTP
+  prennent 6.436 à 6.657 ms en médiane, de 196 lignes 33.322 à 34.619 ms ; une page inchangée de 8
+  lignes 0.422 à 0.423 ms.
+- **Le playground, trois exécutions de 15 sessions :** un enregistrement jusqu'à ce que l'aperçu le
+  montre prend 22.0 à 22.3 ms en médiane ; les deux processus d'une session tiennent 130.7 à 130.8
+  MiB après le premier aperçu.
+- **Un projet avec un crate, trois exécutions :** le premier démarrage prépare les dépendances en
+  376 à 423 ms, les démarrages suivants en 107 à 110 ms ; la requête après une modification de la
+  page prend 6.83 à 6.88 ms en médiane, après une modification de `Cargo.toml` 115.3 à 116.7 ms.
+
+### Une table de hachage comme dans le programme natif, mesurée et non retenue
+
+La bibliothèque standard est préparée avec `--cfg miri`, sous lequel `hashbrown` prend son groupe
+générique de 8 octets. Une variante qui prépare `hashbrown` sans cette marque
+(`research/2026-12-22-0.1.30/hashbrown/`) donne la table du programme natif : un ensemble de 1 à 7
+éléments a une capacité de 14 comme en natif là où il en a 7 maintenant, et une map avec un hacheur
+fixe est parcourue dans l'ordre natif aussi à partir de 100 entrées. La page de la variante, qui
+remplit une `HashMap` et un `HashSet`, a pris avec x = 1,000 17.9 ms avec la variante et 12.3 à 12.6
+ms sans, 42 à 45 pour cent de plus, parce que le groupe SSE2 tourne sous forme d'opérations
+vectorielles interprétées. Non retenue : Rust ne promet aucune des deux valeurs.
+
 ## 0.1.29
 
 Mesuré le 2026-12-21 sur la machine Linux décrite sous 0.0.3, avec la même toolchain que la 0.1.28.

@@ -1,0 +1,7 @@
+running 1 test
+test edit_is_live_and_the_prepared_version_is_reused ... ok
+successes:
+---- edit_is_live_and_the_prepared_version_is_reused stdout ----
+successes:
+    edit_is_live_and_the_prepared_version_is_reused
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 420 filtered out; finished in 0.21s

@@ -1,0 +1,36 @@
+A hash table as in the native program: hashbrown prepared without cfg(miri) (22 December 2026)
+
+Cause of the difference the README names since 0.1.10: the standard library is prepared with
+--cfg miri, and the vendored hashbrown 0.17.1 then takes its generic group of 8 bytes instead of
+the SSE2 group of 16 (src/control/group/mod.rs). Another width of the group gives another capacity
+for a small table and, where the probing differs, another order.
+
+The arm (arm.diff, branch arm-hashbrown) gives --cfg miri to every package of the library but
+hashbrown, through a profile override of the cargo that prepares the library. The interpreter runs
+the SSE2 group through the simd intrinsics it already has.
+
+page.rs, a HashMap and a HashSet with a fixed hasher, x = 5, 40, 1000, the answer of each program:
+
+native (rustc -O)   [..] 7 14 14 / [..] 56 14 14 / [..] 1792 14 14
+0.1.29              [..] 7 7 7   / [..] 56 7 7   / [..] 1792 7 7      (the order equal to native here)
+arm                 [..] 7 14 14 / [..] 56 14 14 / [..] 1792 14 14    (equal to native)
+
+Steps of the page: 15,951 / 78,773 / 1,946,577 with 0.1.29 and 23,062 / 114,148 / 2,855,463 with
+the arm, 45 percent more.
+
+time.txt, three rounds in turn, 200 requests each (40 for x = 20,000), median ms:
+x = 40      0.86 to 0.90   beside 1.10 to 1.20
+x = 1000    12.3 to 12.6   beside 17.9
+x = 20000   203 to 208     beside 303 to 314
+
+The arm makes the table the native one and a page that fills hash tables about 45 to 50 percent
+slower. Not decided here.
+
+Decided by the coordinator on 22 December: not taken. `capacity()` is promised as a lower bound and
+the order of a HashMap as arbitrary; neither is defined behaviour, and 45 to 50 percent of time is
+a high price for an equality nobody is promised.
+
+Where the order differs (order.rs, a fixed hasher, 0.1.29 as installed beside rustc -O): the walk
+of a map is the same for 3 to 29 entries, also after removals and more insertions, and differs for
+100, 500 and 5,000 entries. A set of 1 to 7 elements has a capacity of 7 where the native one has
+14; from 8 elements on both have the same.

@@ -300,7 +300,7 @@ macro_rules! diagnostics_schema {
 
 macro_rules! error_schema {
     () => {
-        r#""error":{"type":"object","description":"Why the page gave no answer of its own, as data: an error while it ran, an operation that is not supported yet, the diagnostic of the compiler, or a failure of the analysis. Missing when the page answered, and for an error of the interpreter itself, which only the body names. The body and the header X-Rusterpret-Error say the same as text.","properties":{"version":{"type":"integer","description":"The prepared state of the page the error belongs to, as in `diagnostics`. Missing for `evaluate`."},"class":{"type":"string","enum":["diagnostic","unsupported","runtime","compiler"],"description":"The value of the header X-Rusterpret-Error: diagnostic (the page does not compile, status 500), unsupported (valid Rust outside the supported part, 501), runtime (the page failed while it ran, 500), compiler (the analysis failed or reached its limit, 503)."},"kind":{"type":"string","enum":["panic","overflow","division","index","unwrap_none","expect_none","unwrap_err","stack","steps","memory","lock","abort","exit","access","unsupported","outside","hidden","response","diagnostic","compiler"],"description":"What happened, also in the header X-Rusterpret-Error-Kind. A later version may name more kinds; a client that meets one it does not know may treat it as panic. The kind follows the way the standard library took, not the intent in the source: map[key] for a missing key of a HashMap, an index into a VecDeque and a capacity that overflows are expect_none, because the library calls expect there. For a panic the kind names the function of the standard library that raised it, not the text of the message: panic (panic!, assert!, unreachable! and every other way), overflow (arithmetic with overflow checks, pow and the strict_ methods), division (division or remainder by zero), index (an index or a range outside a slice or a str), unwrap_none (Option::unwrap on None), expect_none (Option::expect on None), unwrap_err (unwrap or expect on a Result of the other variant). Limits of a request: stack (the limit of nested calls or of the stack), steps, memory, lock (a wait for a file lock that reached its limit). Ends: abort (the program aborted, among them a panic while another one unwinds), exit (the page called std::process::exit), access (a read or write outside the memory of the request). Borders: unsupported, outside (a file outside the served folder), hidden (a file the interface may not read). response (the page returned a status or a location a response cannot carry), and for a page that was not run: diagnostic, unsupported, compiler."},"status":{"type":"integer","description":"The HTTP status of the answer."},"message":{"type":"string","description":"The message without its place: for a panic the text native Rust prints after the line `panicked at`. For a diagnostic the message of the first error; all of them are in `diagnostics`. At most 4096 bytes of JSON, then cut, ending with the number of bytes left out."},"function":{"type":"string","description":"The function the error is blamed on, as the body names it: the innermost function of the page in the chain of calls."},"location":{"type":"object","description":"The place of the error: for a panic the place native Rust names, otherwise where the innermost function of the page or of a local library stood. Missing when the place is not known for sure: for a payload thrown inside a crate or the standard library, for a panic that is passed on with resume_unwind, and where the machine stopped inside a function without a call. `file` is relative to the served folder; a file outside it is named with a placeholder as in `diagnostics`.","properties":{"file":{"type":"string"},"line":{"type":"integer","description":"From 1."},"column":{"type":"integer","description":"From 1."}},"required":["file","line","column"],"additionalProperties":false},"trace":{"type":"array","description":"The chain of calls when the error happened, the innermost first, without the functions of the standard library that raise a panic. A function of the page or of a local library comes with the place where it stood: the call it was in. A function of the standard library or of a dependency comes with its name only. At most 32 entries, a name of at most 256 bytes: of a longer chain the innermost 24 and the outermost 8, which end with the entry point.","items":{"type":"object","properties":{"function":{"type":"string"},"file":{"type":"string"},"line":{"type":"integer"},"column":{"type":"integer"}},"required":["function"],"additionalProperties":false}},"truncated":{"type":"boolean","description":"True when `trace` leaves out calls: those between its 24th and its 25th entry."},"omitted":{"type":"integer","description":"How many calls `trace` leaves out there."}},"required":["class","kind","status","message","trace","truncated","omitted"],"additionalProperties":false}"#
+        r#""error":{"type":"object","description":"Why the page gave no answer of its own, as data: an error while it ran, an operation that is not supported yet, the diagnostic of the compiler, or a failure of the analysis. Missing when the page answered, and for an error of the interpreter itself, which only the body names. The body and the header X-Rusterpret-Error say the same as text.","properties":{"version":{"type":"integer","description":"The prepared state of the page the error belongs to, as in `diagnostics`. Missing for `evaluate`."},"class":{"type":"string","enum":["diagnostic","unsupported","runtime","compiler"],"description":"The value of the header X-Rusterpret-Error: diagnostic (the page does not compile, status 500), unsupported (valid Rust outside the supported part, 501), runtime (the page failed while it ran, 500), compiler (the analysis failed or reached its limit, 503)."},"kind":{"type":"string","enum":["panic","overflow","division","index","unwrap_none","expect_none","unwrap_err","stack","steps","memory","lock","abort","exit","access","unsupported","outside","hidden","response","diagnostic","compiler"],"description":"What happened, also in the header X-Rusterpret-Error-Kind. A later version may name more kinds; a client that meets one it does not know may treat it as panic. The kind follows the way the standard library took, not the intent in the source: map[key] for a missing key of a HashMap, an index into a VecDeque and a capacity that overflows are expect_none, because the library calls expect there. For a panic the kind names the function of the standard library that raised it, not the text of the message: panic (panic!, assert!, unreachable! and every other way), overflow (arithmetic with overflow checks, pow and the strict_ methods), division (division or remainder by zero), index (an index or a range outside a slice or a str), unwrap_none (Option::unwrap on None), expect_none (Option::expect on None), unwrap_err (unwrap or expect on a Result of the other variant). Limits of a request: stack (the limit of nested calls or of the stack), steps, memory, lock (a wait for a file lock that reached its limit). Ends: abort (the program aborted, among them a panic while another one unwinds), exit (the page called std::process::exit), access (a read or write outside the memory of the request). Borders: unsupported, outside (a file outside the served folder), hidden (a file the interface may not read). response (the page returned a status or a location a response cannot carry), and for a page that was not run: diagnostic, unsupported, compiler."},"status":{"type":"integer","description":"The HTTP status of the answer."},"message":{"type":"string","description":"The message without its place: for a panic the text native Rust prints after the line `panicked at`. For a diagnostic the message of the first error; all of them are in `diagnostics`. At most 4096 bytes of JSON, then cut, ending with the number of bytes left out."},"function":{"type":"string","description":"The function the error is blamed on, as the body names it: the innermost function of the page in the chain of calls."},"location":{"type":"object","description":"The place of the error: for a panic the place native Rust names, otherwise where the innermost function of the page or of a local library stood. Missing when the place is not known for sure: for a panic that is passed on with resume_unwind, and where the machine stopped inside a function without a call. `file` is relative to the served folder; a file outside it is named with a placeholder as in `diagnostics`.","properties":{"file":{"type":"string"},"line":{"type":"integer","description":"From 1."},"column":{"type":"integer","description":"From 1."}},"required":["file","line","column"],"additionalProperties":false},"trace":{"type":"array","description":"The chain of calls when the error happened, the innermost first, without the functions of the standard library that raise a panic. A function of the page or of a local library comes with the place where it stood: the call it was in. A function of the standard library or of a dependency comes with its name only. At most 32 entries, a name of at most 256 bytes: of a longer chain the innermost 24 and the outermost 8, which end with the entry point.","items":{"type":"object","properties":{"function":{"type":"string"},"file":{"type":"string"},"line":{"type":"integer"},"column":{"type":"integer"}},"required":["function"],"additionalProperties":false}},"truncated":{"type":"boolean","description":"True when `trace` leaves out calls: those between its 24th and its 25th entry."},"omitted":{"type":"integer","description":"How many calls `trace` leaves out there."}},"required":["class","kind","status","message","trace","truncated","omitted"],"additionalProperties":false}"#
     };
 }
 
@@ -1222,7 +1222,9 @@ impl Program {
     const CAUGHT: usize = 4;
     const DROPPED: usize = 5;
     const SAID: usize = 6;
-    const AROUND: usize = 7;
+    const PLACED: usize = 7;
+    const UNPLACED: usize = 8;
+    const AROUND: usize = 9;
 
     #[inline(always)]
     fn function(&self, index: u32) -> &Function {
@@ -1512,6 +1514,7 @@ struct Alarm {
     trace: Trace,
     located: bool,
     voiced: bool,
+    place: u64,
 }
 
 struct Failure {
@@ -3624,6 +3627,7 @@ impl<'p> Machine<'p> {
     const BULK: u32 = 6;
     const REMOVING: &'static str = "std::sys::fs::common::remove_dir_all_recursive";
     const HOOK: &'static str = "std::panicking::default_hook";
+    const THROWER: &'static str = "std::panicking::panic_with_hook";
     const NOTES: [&'static [u8]; 2] = [
         b"note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n",
         b"note: in Miri, you may have to set `MIRIFLAGS=-Zmiri-env-forward=RUST_BACKTRACE` for the environment variable to have an effect\n",
@@ -3670,15 +3674,19 @@ impl<'p> Machine<'p> {
         };
         let mut outcome = machine.open().and_then(|()| machine.answer(inputs));
         let alarm = machine.panics.pop();
+        let mut place = 0;
         let stood = match (&outcome, alarm) {
             (Ok(_), _) => None,
-            (Err(Fault::Panic(_)), Some(alarm)) => Some((
-                alarm.function,
-                alarm.kind,
-                alarm.trace,
-                alarm.located,
-                alarm.text.is_none() && alarm.voiced,
-            )),
+            (Err(Fault::Panic(_)), Some(alarm)) => {
+                place = alarm.place;
+                Some((
+                    alarm.function,
+                    alarm.kind,
+                    alarm.trace,
+                    alarm.located,
+                    alarm.text.is_none() && alarm.voiced,
+                ))
+            }
             (Err(Fault::Abort), Some(alarm)) => Some((
                 alarm.function,
                 Failure::kind(&Fault::Abort),
@@ -3694,7 +3702,7 @@ impl<'p> Machine<'p> {
                 false,
             )),
         };
-        let (mut culprit, mut kind, mut trace, located, silent) = match stood {
+        let (mut culprit, mut kind, mut trace, mut located, silent) = match stood {
             Some((culprit, kind, trace, located, silent)) => {
                 (Some(culprit), kind, trace, located, silent)
             }
@@ -3703,7 +3711,17 @@ impl<'p> Machine<'p> {
         let mut said = None;
         if matches!(outcome, Err(Fault::Panic(_))) {
             said = machine.released().ok().flatten().filter(|_| silent);
-            if let (Some(told), Some(step), true) = (&said, trace.steps.first(), located) {
+            let placed = match (&said, place) {
+                (Some(_), 1..) => machine.placed(place).ok(),
+                _ => None,
+            };
+            if let (Some(told), Some(placed)) = (&said, &placed) {
+                outcome = Err(Fault::Panic(format!(
+                    "{}{placed}:\n{told}",
+                    Failure::OPENING
+                )));
+                located = true;
+            } else if let (Some(told), Some(step), true) = (&said, trace.steps.first(), located) {
                 outcome = Err(Fault::Panic(format!(
                     "{}{}:{}:{}:\n{told}",
                     Failure::OPENING,
@@ -3765,6 +3783,38 @@ impl<'p> Machine<'p> {
             .copy_from_slice(&boxed);
         self.call(around[Program::DROPPED], &[kept.to_le_bytes().to_vec()])
             .map(|_| said)
+    }
+
+    fn thrown(&self) -> Option<u64> {
+        let frame = self.frames.iter().rev().find(|frame| {
+            self.program
+                .function(frame.function)
+                .name
+                .starts_with(Self::THROWER)
+        })?;
+        let (offset, size) = *self.program.function(frame.function).parameters.get(1)?;
+        let bytes = self
+            .bytes(frame.base + offset as usize, size as usize)
+            .ok()?;
+        Some(u64::from_le_bytes(*bytes.first_chunk::<8>()?))
+    }
+
+    fn placed(&mut self, place: u64) -> Result<String, Fault> {
+        let around = &self.program.around;
+        let (Some(placed), Some(unplaced)) = (
+            around.get(Program::PLACED).copied(),
+            around.get(Program::UNPLACED).copied(),
+        ) else {
+            return Err(Fault::Internal("no function for the place of a panic"));
+        };
+        let text = self.call(placed, &[place.to_le_bytes().to_vec()])?;
+        let kept = self.allocate(text.len(), Heap::QUANTUM)?;
+        self.bytes_mut(Self::place(kept), text.len())?
+            .copy_from_slice(&text);
+        let view = self.call(self.program.viewer, &[kept.to_le_bytes().to_vec()])?;
+        let shown = self.viewed(&view)?;
+        self.call(unplaced, &[kept.to_le_bytes().to_vec()])?;
+        Ok(shown)
     }
 
     fn part(&mut self) -> Result<(), Fault> {
@@ -5301,6 +5351,7 @@ impl<'p> Machine<'p> {
                     trace: self.trace(machinery),
                     located: true,
                     voiced: true,
+                    place: 0,
                 });
                 self.raised = true;
                 Ok(())
@@ -5323,6 +5374,10 @@ impl<'p> Machine<'p> {
                         .any(|frame| named(frame).name.contains(Trace::RESUMED));
                     let trace = self.trace(machinery);
                     let own = trace.steps.first().is_some_and(|step| step.line > 0);
+                    let place = match resumed {
+                        true => 0,
+                        false => self.thrown().unwrap_or(0),
+                    };
                     self.panics.push(Alarm {
                         function: self.culprit(),
                         text: None,
@@ -5330,6 +5385,7 @@ impl<'p> Machine<'p> {
                         trace,
                         located: !resumed && own,
                         voiced: !resumed,
+                        place,
                     });
                 }
                 Err(Fault::Unwind)
@@ -7161,8 +7217,29 @@ impl<'tcx> Lowering<'tcx> {
             .normalize_erasing_late_bound_regions(self.env, signature)
             .output();
         let dropped = Instance::resolve_drop_glue(tcx, payload);
-        let listed: [Instance<'tcx>; Program::AROUND] =
-            [identity, main, closer, calmed, caught, dropped, said];
+        let place = tcx.caller_location_ty().builtin_deref(true)?;
+        let method = tcx
+            .get_diagnostic_item(Symbol::intern("ToString"))
+            .and_then(|shown| {
+                tcx.associated_items(shown)
+                    .filter_by_name_unhygienic(Symbol::intern("to_string"))
+                    .next()
+                    .map(|item| item.def_id)
+            })?;
+        let placed = Instance::expect_resolve(
+            tcx,
+            self.env,
+            method,
+            tcx.mk_args(&[place.into()]),
+            DUMMY_SP,
+        );
+        let text = tcx
+            .normalize_erasing_late_bound_regions(self.env, placed.ty(tcx, self.env).fn_sig(tcx))
+            .output();
+        let unplaced = Instance::resolve_drop_glue(tcx, text);
+        let listed: [Instance<'tcx>; Program::AROUND] = [
+            identity, main, closer, calmed, caught, dropped, said, placed, unplaced,
+        ];
         let indices: Vec<u32> = listed
             .into_iter()
             .map(|instance| self.function(instance))
@@ -11436,6 +11513,12 @@ impl Loader {
     const SYSTEM: [&'static str; 2] = ["pthread", "dl"];
     const BEFORE: &'static str = "before main";
     const AFTER: &'static str = "after main";
+    const OLD_STARTS: &'static str = ".ctors";
+    const OLD_ENDS: &'static str = ".dtors";
+    const OLD_BEFORE: &'static str =
+        "before main under linkers that take the old sections into the new ones, such as GNU ld";
+    const OLD_AFTER: &'static str =
+        "after main under linkers that take the old sections into the new ones, such as GNU ld";
 
     fn kind(kind: rustc_structures::NativeLibKind, verbatim: Option<bool>) -> String {
         use rustc_structures::NativeLibKind;
@@ -11495,6 +11578,8 @@ impl Loader {
             },
             false if section == Self::FIRST || named(Self::STARTS) => Some(Self::BEFORE),
             false if named(Self::ENDS) => Some(Self::AFTER),
+            false if named(Self::OLD_STARTS) => Some(Self::OLD_BEFORE),
+            false if named(Self::OLD_ENDS) => Some(Self::OLD_AFTER),
             false => None,
         }
     }

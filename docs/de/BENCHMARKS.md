@@ -46,6 +46,126 @@ mit einem älteren Programm laufen, stellt vor jedem Lauf den Zustand des Page C
 andere Prozesse verbrauchen, und führt die übrigen Messungen eines Abschnitts aus. `CONTRIBUTING.md`
 beschreibt seine Phasen.
 
+## 0.1.30
+
+Gemessen am 2026-12-22 auf der unter 0.0.3 beschriebenen Linux-Maschine, mit derselben Toolchain wie
+0.1.29. Was sich geändert hat: Der Ort einer Nutzlast, die innerhalb eines Crates geworfen wird,
+wird aus der Bibliothek gelesen, was dem Grundstock zwei Funktionen der Bibliothek hinzufügt, und
+ein Item in `.ctors` oder `.dtors` wird abgelehnt. Jede Phase von `measure.py` lief, gegen 0.1.29,
+wie von crates.io installiert, von 02:44 bis 04:26; `install` lief nicht, weil sich weder der
+Installer noch die Toolchain geändert hat.
+
+| Umgebung | Wert |
+| --- | --- |
+| Maschine | AMD Ryzen 9 3950X, 16 Kerne, 32 Threads, 60 GiB Arbeitsspeicher |
+| Platte der gemessenen Ordner | WDC WD30EFRX, eine Festplatte von 3 TB, die sich dreht, mit ext4 (`noatime`) |
+| System | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, läuft seit dem Neustart vom 2026-12-10 um 05:31 |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Build | Profil `release` mit den Vorgaben von cargo, Binärdatei von 2,687,080 Bytes, der Build des Commits `9a0ad0c`; das veröffentlichte Programm unterscheidet sich davon im Ort einer Nutzlast, die geworfen wird, wo der Aufrufer verfolgt wird, den keine gemessene Anfrage nimmt, und in einem Satz der Beschreibung des Ausgabeschemas, 2,686,760 Bytes |
+| Verglichen mit | `rusterpret` 0.1.29, wie es von crates.io installiert wird, 2,682,048 Bytes |
+| Limits | 100,000,000 Schritte, 1,000 verschachtelte Aufrufe, ein Stack von 4 MiB und ein Heap von 64 MiB pro Anfrage |
+| Last | alle 35 Wartezeiten auf eine Last unter 0.9 erreichten sie, die längste nach 145 s; andere Prozesse nutzten während eines behaltenen Laufs 0.02 bis 0.08 Prozessoren (ein Lauf, der 0.65 sah, wurde wiederholt) |
+| Prozessortakt | Governor `schedutil` mit `acpi-cpufreq`: Der Prozessor senkt seinen Takt, wenn er nichts zu tun hat |
+
+Die Phasen liefen auf einem eigenen Arbeitsbaum, in dem nichts bearbeitet wurde, und solange sie
+liefen, hat der Entwickler nichts gebaut und nichts getestet. Die Rohausgabe und der Bericht liegen
+in `research/2026-12-22-0.1.30/measurement/`.
+
+### Anfragen in 0.1.30
+
+Drei Läufe des Benchmarks je Programm im Wechsel, ohne die Schnittstelle, die Bibliothek vor jedem
+Lauf aus dem Seitencache entfernt. Der niedrigste und der höchste Median und p95 der drei Läufe, in
+Millisekunden.
+
+| Messung | Messwerte | 0.1.29 Median | 0.1.29 p95 | 0.1.30 Median | 0.1.30 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Prozessstart, bis der Port offen ist | 20 | 7.287 bis 7.571 | 8.120 bis 11.395 | 6.973 bis 7.587 | 8.173 bis 10.882 |
+| Erste Anfrage eines frischen Prozesses | 20 | 35.516 bis 42.543 | 51.285 bis 57.866 | 35.068 bis 42.250 | 48.937 bis 50.911 |
+| Anfrage auf eine wiederverwendete Version, 7 Zeilen | 5,000 | 0.145 bis 0.171 | 0.181 bis 0.227 | 0.147 bis 0.171 | 0.190 bis 0.220 |
+| Anfrage nach einer Änderung, 7 Zeilen | 300 | 6.187 bis 6.284 | 7.074 bis 8.829 | 6.151 bis 6.162 | 6.625 bis 8.792 |
+| Anfrage nach einer Änderung, 59 Zeilen | 300 | 7.944 bis 8.043 | 11.206 bis 11.706 | 7.881 bis 8.014 | 9.072 bis 11.433 |
+| Anfrage nach einer Änderung, Typfehler | 300 | 10.332 bis 10.527 | 11.733 bis 13.676 | 10.407 bis 10.495 | 11.343 bis 14.744 |
+| Anfrage nach einer Änderung, 196 Zeilen | 300 | 35.294 bis 35.997 | 43.898 bis 48.903 | 35.295 bis 36.017 | 45.284 bis 48.325 |
+| Anfrage nach einer Änderung an einem Modul, 101 Zeilen | 300 | 24.789 bis 24.997 | 32.481 bis 33.119 | 24.587 bis 24.785 | 32.456 bis 33.759 |
+| Anfrage fib(27), interpretiert | 30 | 31.585 bis 32.115 | 33.054 bis 33.608 | 31.843 bis 33.747 | 32.679 bis 51.376 |
+| Anfrage, vom Schrittlimit gestoppt | 10 | 479.079 bis 494.404 | 493.574 bis 500.550 | 487.900 bis 493.148 | 491.964 bis 499.315 |
+| Formular, das einen Vorgang speichert (`sync_all`) | 300 | 67.075 bis 67.392 | 78.366 bis 104.258 | 67.038 bis 67.184 | 78.059 bis 78.598 |
+| Formular für einen Vorgang, der schon gespeichert ist | 300 | 0.409 bis 0.450 | 0.645 bis 0.749 | 0.410 bis 0.441 | 0.584 bis 0.784 |
+
+- **Keine Anfrage ist langsamer als mit 0.1.29:** Die Spannen der drei Läufe überlappen in jeder
+  Zeile außer zweien, der Anfrage nach einer Änderung von 7 Zeilen und an einem Modul, wo 0.1.30
+  0.03 und 0.004 ms tiefer liegt. Die elf Beispielprogramme brauchen bei beiden dieselbe Zahl von
+  Schritten, außer `system.rs`, dessen Zahl bei beiden von Lauf zu Lauf schwankt.
+- In jedem Lauf beider Programme dauerte eine erste Anfrage eines frischen Prozesses etwa eine
+  Sekunde (1,163 bis 1,204 ms mit 0.1.30), wie in den Versionen davor.
+- Die neu geschriebene Bibliothek dauerte mit 0.1.30 14.64 bis 14.90 s und mit 0.1.29 14.47 bis
+  14.79 s.
+
+### Die Anfragen auf dem endgültigen Code von 0.1.30
+
+Die Messung oben lief auf `9a0ad0c`, vor der Korrektur von F8, die zwei Stellen des Interpreters
+geändert hat, die nur nach einem Panic laufen; ihre absoluten Zahlen bleiben die der Tabelle oben.
+Die Phase `benchmarks` lief noch zweimal auf dem endgültigen Code (`2415a1f`, das Programm von
+`dba962d`), im Wechsel mit 0.1.29, wie installiert, je drei Läufe
+(`research/2026-12-22-0.1.30/measurement-final/`, `measurement-quiet/`):
+
+- **Unter Last auf der Platte,** 08:26 bis 08:48, während die tägliche Prüfung des Systems (`aide`)
+  die Platte las: Der Druck auf sie lag bei 30 bis 92 Prozent für mindestens einen Prozess (Median
+  65), keine der sechs Wartezeiten auf eine Last unter 0.9 erreichte sie (1.00 bis 1.67), und andere
+  Prozesse nutzten 0.08 bis 0.10 Prozessoren. Ihre Zeiten sind keine Zahlen für diese Tabelle. Die
+  elf Beispielprogramme brauchen dieselbe Zahl von Schritten wie mit 0.1.29; dreizehn von vierzehn
+  Zeilen überlappen oder liegen mit 0.1.30 tiefer, und die Anfrage nach einer Änderung von 59 Zeilen
+  lag höher, 7.988 bis 8.028 ms im Median neben 7.826 bis 7.927 ms.
+- **Auf einer ruhigen Maschine,** 10:22 bis 10:37, erreichten alle sechs Wartezeiten ihre Schwelle:
+  Dieselbe Zeile lag 0.003 ms auseinander, 7.933 bis 8.051 ms neben 7.866 bis 7.930 ms; jede andere
+  Zeile überlappt oder liegt mit 0.1.30 tiefer (fib(27) 31.375 bis 31.422 ms neben 32.068 bis 32.426
+  ms). Im ersten ruhigen Lauf, auf `9a0ad0c`, lag diese Zeile umgekehrt, 7.881 bis 8.014 ms neben
+  7.944 bis 8.043 ms.
+- **Drei Programme im Wechsel nur auf dieser Zeile,** 10:38 bis 10:40: 0.1.29, wie installiert, der
+  Build von `9a0ad0c` und der von `dba962d`, fünf Runden von je 300 Änderungen, die Reihenfolge in
+  jeder Runde gewechselt, eine Seite als eine einzige Datei ausgeliefert, bei einer Last von 1.94
+  bis 2.10, die größtenteils der Lauf selbst ist (`research/2026-12-22-0.1.30/three-arms/`). Die
+  Mediane der Runden liegen bei 6.823 bis 6.945 ms, 6.856 bis 6.894 ms und 6.845 bis 6.968 ms und
+  überlappen. Die Anfrage nach einer Änderung von 59 Zeilen ist so schnell wie mit 0.1.29; was die
+  Läufe davor zeigten, ist die Streuung zwischen den Läufen, etwa 0.1 ms.
+
+### Dauerlast, die Schnittstelle, der Playground und ein Projekt mit einem Crate in 0.1.30
+
+- **`endurance`, drei Läufe:** Eine Vorbereitung von 196 Zeilen dauert im Median 35.3 bis 35.7 ms
+  mit einem Client und 35.6 ms mit vier Clients auf vier Seiten auf einer ruhigen Maschine, und
+  97.9 bis 102.0 ms, während jeder Prozessor beschäftigt ist. Nach 5,001 Vorbereitungen eines
+  Clients hält der Analyseprozess 62.3 bis 63.6 MiB anonymen Speicher.
+- **24 Seiten, jede einmal angefragt und zweimal geändert, mit der Schnittstelle:** Der Server hält
+  am Ende mit beiden Programmen 43.5 MiB anonymen Speicher. Der Analyseprozess hält in diesem Lauf
+  140.5 MiB mit 0.1.30 und 170.9 MiB mit 0.1.29, wo 0.1.29 in seiner eigenen Messung 134.8 MiB
+  hielt: Diese Zahl schwankt zwischen Läufen desselben Programms um mehr, als sich die beiden
+  Programme unterscheiden.
+- **Der lange Lauf von `measure.py`, vier Clients auf vier Seiten,** 100,000 Vorbereitungen mit
+  0.1.30 und 20,000 mit 0.1.29: Nach 20,000 halten die Analyseprozesse 339.5 MiB anonymen Speicher,
+  wo 0.1.29 308.3 MiB hält, und 361.6 MiB nach 100,000 (0.1.29 in seiner eigenen Messung: 335.9
+  und 379.1 MiB). Zwei der vier Prozesse stehen bei etwa 93 MiB und zwei bei 74 MiB; was die
+  Prozesse seit 0.1.27 mehr halten, ist unverändert und nicht erklärt (M1 der Bestandsaufnahme).
+- **`interface`, drei Läufe:** Ein Schreiben und ein Lauf von 8 Zeilen über die HTTP-API dauern im
+  Median 6.436 bis 6.657 ms, von 196 Zeilen 33.322 bis 34.619 ms; eine unveränderte Seite von 8
+  Zeilen 0.422 bis 0.423 ms.
+- **Der Playground, drei Läufe mit 15 Sitzungen:** Ein Speichern, bis die Vorschau es zeigt, dauert
+  im Median 22.0 bis 22.3 ms; beide Prozesse einer Sitzung halten nach der ersten Vorschau 130.7
+  bis 130.8 MiB.
+- **Ein Projekt mit einem Crate, drei Läufe:** Der erste Start bereitet die Abhängigkeiten in 376
+  bis 423 ms vor, spätere Starts in 107 bis 110 ms; die Anfrage nach einer Änderung der Seite dauert
+  im Median 6.83 bis 6.88 ms, nach einer Änderung von `Cargo.toml` 115.3 bis 116.7 ms.
+
+### Eine Hash-Tabelle wie im nativen Programm, gemessen und nicht übernommen
+
+Die Standardbibliothek wird mit `--cfg miri` vorbereitet, unter dem `hashbrown` seine generische
+Gruppe von 8 Bytes nimmt. Eine Variante, die `hashbrown` ohne diese Markierung vorbereitet
+(`research/2026-12-22-0.1.30/hashbrown/`), ergibt die Tabelle des nativen Programms: Eine Menge von
+1 bis 7 Elementen hat wie nativ eine Kapazität von 14, wo sie jetzt 7 hat, und eine Map mit einem
+festen Hasher wird auch ab 100 Einträgen in der nativen Reihenfolge durchlaufen. Die Seite der
+Variante, die eine `HashMap` und ein `HashSet` füllt, dauerte mit x = 1,000 17.9 ms mit der
+Variante und 12.3 bis 12.6 ms ohne, 42 bis 45 Prozent mehr, weil die SSE2-Gruppe als
+interpretierte Vektoroperationen läuft. Nicht übernommen: Rust verspricht keinen der beiden Werte.
+
 ## 0.1.29
 
 Gemessen am 2026-12-21 auf der unter 0.0.3 beschriebenen Linux-Maschine, mit derselben Toolchain wie

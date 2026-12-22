@@ -1,0 +1,7 @@
+running 1 test
+test a_member_named_in_another_form_of_a_letter_is_refused_where_the_file_system_takes_the_two_for_one ... ok
+successes:
+---- a_member_named_in_another_form_of_a_letter_is_refused_where_the_file_system_takes_the_two_for_one stdout ----
+successes:
+    a_member_named_in_another_form_of_a_letter_is_refused_where_the_file_system_takes_the_two_for_one
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 420 filtered out; finished in 0.00s

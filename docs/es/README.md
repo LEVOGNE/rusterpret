@@ -116,13 +116,13 @@ Rust está instalado:
 
 ```console
 $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools --component rust-src
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.29
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.30
 ```
 
-`rusterpret --version` o `-V` muestra la versión instalada, por ejemplo `rusterpret 0.1.29`; hasta
+`rusterpret --version` o `-V` muestra la versión instalada, por ejemplo `rusterpret 0.1.30`; hasta
 la 0.1.17 mostraba en su lugar la ayuda de uso.
 
-Rusterpret 0.1.29 está probado en Linux sobre x86_64. Sus pruebas se ejecutan también con la
+Rusterpret 0.1.30 está probado en Linux sobre x86_64. Sus pruebas se ejecutan también con la
 biblioteca estándar de macOS con Apple Silicon, interpretada en Linux. En un MacBook con Apple M5
 Max y macOS 27.0.1, el agente «Rusterpret Debugger» instaló la 0.1.7 con el instalador de este
 README, tomado de la etiqueta `v0.1.7`, sirvió la primera página y su cambio, y ejecutó las pruebas:
@@ -242,7 +242,7 @@ Inicia Rusterpret con él:
 
 ```console
 $ rusterpret serve hello.rs
-rusterpret 0.1.29 serving hello.rs
+rusterpret 0.1.30 serving hello.rs
 http://127.0.0.1:8787/
 ```
 
@@ -674,7 +674,7 @@ $ cd research/2026-12-04-first-crate/project
 $ rusterpret serve
 rusterpret: preparing the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project with cargo ...
 prepared the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project in 336 ms (ready: strsim 0.11.1)
-rusterpret 0.1.29 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
+rusterpret 0.1.30 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
 http://127.0.0.1:8787/
 $ curl http://127.0.0.1:8787/
 1
@@ -897,7 +897,7 @@ escribiendo Rust normal. Cada petición ejecuta código que ha pasado por el par
 de tipos real y el borrow checker real. Y la distancia entre una idea y un resultado visible se reduce
 a guardar y recargar. Un visitante no necesita nada más que un navegador.
 
-Esta es la versión 0.1.29. La 0.0.1 fue el primer camino completo desde un archivo `.rs` real hasta
+Esta es la versión 0.1.30. La 0.0.1 fue el primer camino completo desde un archivo `.rs` real hasta
 una respuesta en el navegador, para una parte deliberadamente diminuta del lenguaje. La 0.0.2 hizo
 que ese camino fuera correcto y fiable. La 0.0.3 ejecutó por primera vez Rust normal: tus propios
 tipos de datos, módulos y la biblioteca estándar. La 0.1.0 fue la primera versión con un hito
@@ -948,12 +948,12 @@ en `.init_array`, el ensamblador, un nombre de símbolo fijo o una biblioteca na
 no nombra. Sigue siendo una herramienta de desarrollo para una sola máquina, y la lista de lo que
 todavía no puede ejecutar está más abajo.
 
-## Qué puede ejecutar la 0.1.29
+## Qué puede ejecutar la 0.1.30
 
-Rusterpret 0.1.29 interpreta Rust normal. Una página es un archivo `.rs` con los módulos que
+Rusterpret 0.1.30 interpreta Rust normal. Una página es un archivo `.rs` con los módulos que
 declara.
 
-| Área | Admitido en la 0.1.29 |
+| Área | Admitido en la 0.1.30 |
 | --- | --- |
 | Tipos | todos los tipos enteros, `f32`, `f64`, `bool`, `char`, tuplas, arrays, slices, `&str`, referencias, punteros crudos, punteros a función hechos a partir de funciones y de closures |
 | Tus propios tipos | structs, enums con datos, unions, bloques `impl`, traits con métodos por defecto, tipos y constantes asociados, genéricos, objetos trait (`dyn`), sobrecarga de operadores, `Drop` |
@@ -992,7 +992,8 @@ más allá de las que la biblioteca usa para el texto, `f16`, `f128` y los intr�
 Rechazado ya al preparar la página, en la página, una biblioteca local o un crate de crates.io por
 igual: una función que el cargador del sistema ejecuta antes o después de `main` porque un static la
 pone en `.preinit_array`, `.init_array` o `.fini_array` (en macOS `__mod_init_func` y
-`__mod_term_func`), el ensamblador con `global_asm!`, una función desnuda y un `asm!` en cualquier
+`__mod_term_func`), o desde la 0.1.30 en `.ctors` o `.dtors`, que solo algunos enlazadores
+ejecutan, el ensamblador con `global_asm!`, una función desnuda y un `asm!` en cualquier
 parte del código, porque su texto no se lee, y una función o un static exportados con un nombre de
 símbolo fijo mediante `#[no_mangle]` o `#[export_name]`, que de forma nativa pueden ocupar el lugar
 de una función de la biblioteca de C, y una biblioteca nativa nombrada con `#[link(name = …)]` que
@@ -1355,7 +1356,7 @@ La API está desactivada hasta que la activas:
 
 ```console
 $ RUSTERPRET_TOKEN=my-secret rusterpret serve ./site --api
-rusterpret 0.1.29 serving /home/you/site
+rusterpret 0.1.30 serving /home/you/site
 http://127.0.0.1:8787/
 api http://127.0.0.1:8787/.rusterpret/api and mcp http://127.0.0.1:8787/.rusterpret/mcp, token from RUSTERPRET_TOKEN
 ```
@@ -1539,7 +1540,7 @@ ejecuta el comando, como con `serve`.
 
 ```console
 $ rusterpret playground
-rusterpret 0.1.29 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
+rusterpret 0.1.30 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
 http://127.0.0.1:8787/
 previews at http://127.0.0.1:41873/.rusterpret/preview/
 isolation: none. Every session is a process of this user, so this is for development only
@@ -1590,7 +1591,7 @@ acortadas.
 
 Lee esto antes de mostrar un playground a otra persona.
 
-En la 0.1.29 **el sistema operativo no separa nada**. Cada sesión es un proceso del usuario que
+En la 0.1.30 **el sistema operativo no separa nada**. Cada sesión es un proceso del usuario que
 inició el playground, con los derechos de ese usuario. Lo que mantiene una página dentro de su
 sesión es el propio Rusterpret, con las comprobaciones de
 [la interfaz](#qué-puede-leer-una-página-mientras-la-interfaz-está-activa): una página se compila
@@ -1689,7 +1690,7 @@ componentes adicionales. El instalador se encarga de ello. Los detalles:
 | Espacio en disco | 1.0 GB para la toolchain en macOS, 1.5 GB en Linux, y 100 MB para la biblioteca estándar preparada, 200 MB cuando se usan tanto el servidor sin la interfaz como la interfaz para programas (desde la 0.1.29) |
 | Carpeta de caché | `~/.cache/rusterpret` en Linux, `~/Library/Caches/rusterpret` en macOS, o la carpeta indicada en `RUSTERPRET_CACHE` |
 | Enlazador | el enlazador del sistema: en macOS el de las Command Line Tools de Xcode (`xcode-select --install`), en Linux un compilador de C `cc` (en Debian y Ubuntu, el de `build-essential`) |
-| Plataforma probada | 0.0.2 a 0.1.29: Ubuntu 26.04 sobre x86_64 (`x86_64-unknown-linux-gnu`). Desde la 0.1.7 las pruebas se ejecutan allí también con la biblioteca estándar de `aarch64-apple-darwin`, interpretada en Linux. 0.1.7 a 0.1.11, el código de la 0.1.12 y de la 0.1.13 antes de su publicación, y la sección para asistentes de la 0.1.14 antes de unirse al playground: comprobados a mano en macOS 27.0.1 con Apple M5 Max (`aarch64-apple-darwin`). 0.0.1: macOS 27 con Apple Silicon |
+| Plataforma probada | 0.0.2 a 0.1.30: Ubuntu 26.04 sobre x86_64 (`x86_64-unknown-linux-gnu`). Desde la 0.1.7 las pruebas se ejecutan allí también con la biblioteca estándar de `aarch64-apple-darwin`, interpretada en Linux. 0.1.7 a 0.1.11, el código de la 0.1.12 y de la 0.1.13 antes de su publicación, y la sección para asistentes de la 0.1.14 antes de unirse al playground: comprobados a mano en macOS 27.0.1 con Apple M5 Max (`aarch64-apple-darwin`). 0.0.1: macOS 27 con Apple Silicon |
 
 El programa compilado encuentra las bibliotecas del compilador de esa toolchain mediante un rpath que
 establece `build.rs`, así que la toolchain debe seguir instalada. Tu toolchain normal de Rust no se
@@ -1712,7 +1713,7 @@ trabajo.
 ## Qué se ejecutó realmente
 
 Todos los comandos de esta tabla se ejecutaron en la máquina de pruebas con Linux sobre el código
-final de la 0.1.29, antes de publicarla. Esa máquina mantiene libre el puerto 8787 para otros
+final de la 0.1.30, antes de publicarla. Esa máquina mantiene libre el puerto 8787 para otros
 trabajos, así que cada `serve` y cada `mcp` con puerto se ejecutaron allí con otro puerto, y cada
 `curl` consultó ese puerto:
 
@@ -1817,7 +1818,7 @@ Este README, el registro de cambios y los benchmarks se mantienen en seis idioma
 español, francés, turco y árabe. Los mensajes del propio programa y los diagnósticos del compilador
 están en inglés.
 
-## Límites conocidos de la 0.1.29
+## Límites conocidos de la 0.1.30
 
 - Mientras la interfaz está activa, un crate se compila solo a partir de los archivos de su propia
   carpeta, así que un crate que incorpora un archivo fuera de ella no compila allí, y una página o
@@ -1866,14 +1867,16 @@ están en inglés.
 - Una petición que espera un bloqueo de archivo lo intenta de nuevo cada 1 a 16 ms, así que puede
   tardar hasta 16 ms más que un programa nativo en obtener un bloqueo que se soltó, y su espera no
   aparece en `/proc/locks`. A los 30 segundos, o a los que fije `--lock-limit`, termina con un error.
-- El entorno, los hilos, otros crates y las funciones externas todavía no se admiten. Tampoco se
+- El entorno, los hilos y las funciones externas todavía no se admiten. Tampoco se
   admiten `Condvar` ni la entrada estándar. El registro de cambios de la 0.1.3 enumera qué más
   encontró su revisión que no se admite, y el de la 0.1.4, cuáles de esas cosas funcionan ya.
 - En unos pocos puntos, una página muestra otra cosa que el mismo archivo compilado como programa
   nativo: `std::any::type_name` y `module_path!` llaman `rusterpret_source` al crate de una página, un
   pánico dentro de la biblioteca nombra siempre el archivo en la carpeta de la toolchain, en x86_64
-  un `HashMap` con un hasher fijo se recorre en otro orden y un `HashSet` pequeño puede tener una
-  capacidad menor, `Backtrace::force_capture()` no captura nada, y las macros `is_x86_feature_detected!` e `is_aarch64_feature_detected!` solo notifican las
+  un `HashMap` con un hasher fijo se recorre en otro orden a partir de 100 entradas y un `HashSet`
+  de 1 a 7 elementos tiene una capacidad de 7 en lugar de 14 (Rust no promete ninguna de las dos
+  cosas; la biblioteca se prepara con `--cfg miri`, con lo que la tabla toma un grupo más estrecho),
+  `Backtrace::force_capture()` no captura nada, y las macros `is_x86_feature_detected!` e `is_aarch64_feature_detected!` solo notifican las
   características que el target activa al compilar. Los registros de cambios de la 0.1.3 y la 0.1.10
   tienen la lista.
 - Un `static` empieza con su valor inicial en cada petición. Lo que una página conserva más allá de
@@ -1891,7 +1894,8 @@ están en inglés.
   pierde la salida que aún quedaba en el búfer de la salida estándar. Todo hasta el último salto de
   línea está en el log.
 - El servidor MCP no envía notificaciones. Un cliente se entera de que un archivo cambió cuando vuelve
-  a preguntar. Se comprobó con el cliente oficial de MCP para TypeScript y con ningún asistente.
+  a preguntar. Se comprobó con el cliente oficial de MCP para TypeScript, y en un Mac con Codex CLI
+  0.174.0 y Claude Code 2.1.336 (0.1.14); ningún asistente lo ha manejado en Linux.
 - La interfaz no puede iniciar ni detener un servidor. Solo le da un cuerpo a una página en forma de
   formulario, con `run` y `evaluate`, como hace un navegador.
 - El playground mantiene sus sesiones separadas con las comprobaciones de la interfaz y con nada
@@ -1924,7 +1928,7 @@ están en inglés.
   activa, el servidor no arranca cuando la carpeta de caché está dentro de la carpeta servida bajo
   un primer nombre sin punto, como `~/Library/Caches/rusterpret` en macOS cuando se sirve la propia
   carpeta personal; `RUSTERPRET_CACHE` nombra entonces otra carpeta. Lo que cargo comprobó se queda
-  en la carpeta de caché, en una carpeta por proyecto. Nada de esto se ha ejecutado en un Mac.
+  en la carpeta de caché, en una carpeta por proyecto.
 - Desde la 0.1.20 una página y una biblioteca local reciben de las propias llamadas de cargo al
   compilador lo que cargo da a un paquete de forma nativa: los niveles de `[lints]` en `Cargo.toml`,
   diez flags para el compilador de una configuración de cargo y del entorno, y el entorno que cargo
@@ -1973,9 +1977,9 @@ están en inglés.
   15 segundos en el primer arranque.
 - Cada versión prepara una biblioteca estándar propia. Tras una actualización, la carpeta de la
   versión anterior se queda en la carpeta de caché hasta que la borres.
-- El servidor conserva unos 3 MiB de memoria por cada página preparada. Cada uno de sus procesos de
-  análisis, que son cuatro como máximo, ocupa 30 MiB antes de su primera preparación y de 98 a
-  140 MiB después.
+- El servidor conserva unos 1.3 MiB de memoria por cada página preparada (3 MiB hasta la 0.1.26).
+  Cada uno de sus procesos de análisis, que son cuatro como máximo, ocupa 30 MiB antes de su primera
+  preparación y de 98 a 140 MiB después.
 
 ## Licencia
 

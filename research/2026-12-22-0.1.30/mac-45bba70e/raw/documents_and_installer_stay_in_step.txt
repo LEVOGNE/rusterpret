@@ -1,0 +1,9 @@
+running 1 test
+test documents_and_installer_stay_in_step ... FAILED
+successes:
+successes:
+failures:
+---- documents_and_installer_stay_in_step stdout ----
+failures:
+    documents_and_installer_stay_in_step
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 419 filtered out; finished in 0.01s

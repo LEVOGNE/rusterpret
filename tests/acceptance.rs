@@ -3292,6 +3292,111 @@ fn the_playground_and_mcp_prepare_and_take_only_the_library_with_the_placeholder
     );
 }
 
+#[test]
+fn a_link_that_leads_nowhere_is_the_diagnostic_of_the_compiler_behind_the_interface() {
+    if !Ground::stands("the test", &[Ground::LINK]) {
+        return;
+    }
+    let pages = [
+        (
+            "module",
+            "#[path = \"gone.rs\"]\nmod inner;\n\npub fn run() -> i32 {\n    1\n}\n",
+        ),
+        (
+            "text",
+            "pub fn run() -> usize {\n    include_str!(\"gone.rs\").len()\n}\n",
+        ),
+    ];
+    for interface in [false, true] {
+        for (kind, page) in pages {
+            let label = format!("dangling-{kind}-{interface}");
+            let files = [("index.rs", page)];
+            let live = match interface {
+                false => Live::folder(&label, &files),
+                true => Live::interface(&label, &files),
+            };
+            let link = live.site("gone.rs");
+            std::os::unix::fs::symlink("nothing-there.rs", &link)
+                .expect("a link that leads nowhere");
+            let reply = live.get("/");
+            let case = format!("{kind}, interface {interface}");
+            assert_eq!(
+                (reply.status, reply.header("x-rusterpret-error")),
+                (500, "diagnostic"),
+                "{case}: {}",
+                reply.body
+            );
+            assert!(
+                reply.body.contains("gone.rs")
+                    && !reply.body.contains("a named pipe, a socket or a device"),
+                "{case}: a link that leads nowhere is no special file: {}",
+                reply.body
+            );
+            fs::write(
+                link.with_file_name("nothing-there.rs"),
+                "pub fn value() {}\n",
+            )
+            .expect("the file the link leads to");
+            assert_eq!(live.get("/").status, 200, "{case}: after the file is there");
+        }
+    }
+}
+
+#[test]
+fn without_the_interface_a_crate_that_takes_in_a_named_pipe_waits_until_the_limit_of_cargo() {
+    if !Ground::stands("the test", &[Ground::PIPE]) {
+        return;
+    }
+    let project = Mistaken::project("special-crate-plain");
+    let folder = project.home.join(Mistaken::VENDOR).join(Mistaken::FAULTY);
+    let made = Command::new("mkfifo")
+        .arg(folder.join("pipe.txt"))
+        .status()
+        .expect("mkfifo must run");
+    assert!(made.success());
+    let source = folder.join("src/lib.rs");
+    let original = fs::read_to_string(&source).expect("the source of the crate");
+    fs::write(
+        &source,
+        format!(
+            "{original}\npub fn piped() -> usize {{\n    include_str!(\"../pipe.txt\").len()\n}}\n"
+        ),
+    )
+    .expect("the include");
+    let sums = folder.join(".cargo-checksum.json");
+    let listed = fs::read_to_string(&sums).expect("the checksums of the crate");
+    let package = listed
+        .split("\"package\":")
+        .nth(1)
+        .expect("the checksum of the package");
+    fs::write(&sums, format!("{{\"files\":{{}},\"package\":{package}")).expect("the checksums");
+    let live = project.serve(&["--cargo-limit", "3"], &[]);
+    let began = Instant::now();
+    let reply = live.get("/?x=9");
+    let waited = began.elapsed();
+    assert_eq!(
+        (reply.status, reply.header("x-rusterpret-error")),
+        (503, "compiler"),
+        "{}",
+        reply.body
+    );
+    assert!(
+        waited >= Duration::from_secs(3) && waited < Duration::from_secs(20),
+        "the request waits for the limit of cargo and no longer: {waited:?}"
+    );
+    fs::write(&source, &original).expect("the crate without the pipe");
+    let manifest = project.site.join("Cargo.toml");
+    let mut touched = fs::read_to_string(&manifest).expect("the manifest");
+    touched.push('\n');
+    fs::write(&manifest, touched).expect("the touch");
+    let reply = live.get("/?x=9");
+    assert_eq!(
+        (reply.status, reply.body.as_str()),
+        (200, "9"),
+        "after the pipe is no longer taken in, the same server answers"
+    );
+}
+
 struct Review;
 
 impl Review {
@@ -10464,6 +10569,62 @@ impl Listing {
             (seen.status, seen.body.as_str()),
             (200, doubled::run(21).to_string().as_str()),
             "{name}"
+        );
+    }
+}
+
+#[test]
+fn the_repository_holds_no_build_folder_no_names_that_differ_by_case_and_no_large_file() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    if !root.join(".git").exists() {
+        return;
+    }
+    let listed = Command::new("git")
+        .args(["ls-files", "-z"])
+        .current_dir(root)
+        .output()
+        .expect("git must run");
+    assert!(listed.status.success(), "{listed:?}");
+    let names: Vec<String> = listed
+        .stdout
+        .split(|sign| *sign == 0)
+        .filter(|name| !name.is_empty())
+        .map(|name| String::from_utf8_lossy(name).into_owned())
+        .collect();
+    assert!(names.len() > 100, "{}", names.len());
+    let built: Vec<&String> = names
+        .iter()
+        .filter(|name| name.starts_with("target/") || name.starts_with("target-"))
+        .collect();
+    assert_eq!(built, Vec::<&String>::new(), "a build folder is committed");
+    let mut folded: std::collections::HashMap<String, &String> = std::collections::HashMap::new();
+    for name in &names {
+        let mut prefix = String::new();
+        for part in name.split('/') {
+            if !prefix.is_empty() {
+                prefix.push('/');
+            }
+            prefix.push_str(part);
+            if let Some(other) = folded.insert(prefix.to_lowercase(), name)
+                && !other.starts_with(prefix.as_str())
+            {
+                panic!("{name} and {other} differ only by case at {prefix}");
+            }
+        }
+    }
+    let large = ["CHANGELOG.md", "BENCHMARKS.md", "acceptance.rs", "main.rs"];
+    for name in &names {
+        let Ok(data) = fs::symlink_metadata(root.join(name)) else {
+            continue;
+        };
+        let known = Path::new(name)
+            .file_name()
+            .and_then(|file| file.to_str())
+            .is_some_and(|file| large.contains(&file));
+        assert!(
+            data.len() <= 1 << 20 || known,
+            "{name} has {} bytes",
+            data.len()
         );
     }
 }
@@ -24046,25 +24207,35 @@ fn a_function_the_loader_runs_before_or_after_main_is_refused_in_a_page_a_local_
         &legacy.site.join("index.rs"),
         b"pub fn run() -> i32 {\n    mylib::value()\n}\n",
     );
-    for (named, project, expected) in [
-        ("`.data.mine`", &placed, "5"),
-        (
-            "`.ctors`, which the linker of the toolchain does not run",
-            &legacy,
-            "0",
-        ),
-    ] {
-        let native = project.native();
-        assert_eq!(native, expected, "{named}: natively");
-        let live = project.serve(&[], &[]);
-        let reply = live.get("/");
-        assert_eq!(
-            (reply.status, reply.body.as_str()),
-            (200, native.as_str()),
-            "a section the loader does not run stays allowed: {named}\n{}",
-            live.told()
-        );
-    }
+    Started::refused(
+        &legacy,
+        "a function the loader runs before main under linkers that take the old sections into the new ones, such as GNU ld (`.ctors`), placed there by the static `mylib::START` of the crate `mylib`",
+        "0",
+    );
+    let ended = Local::project("loader-legacy-ending");
+    Live::put(
+        &ended.site.join("index.rs"),
+        Started::ENDING
+            .replace("\".fini_array\"", "\".dtors\"")
+            .as_bytes(),
+    );
+    assert!(Started::ENDING.contains("\".fini_array\""));
+    Started::refused(
+        &ended,
+        "a function the loader runs after main under linkers that take the old sections into the new ones, such as GNU ld (`.dtors`)",
+        "1",
+    );
+    let (named, project, expected) = ("`.data.mine`", &placed, "5");
+    let native = project.native();
+    assert_eq!(native, expected, "{named}: natively");
+    let live = project.serve(&[], &[]);
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.body.as_str()),
+        (200, native.as_str()),
+        "a section the loader does not run stays allowed: {named}\n{}",
+        live.told()
+    );
 }
 
 type Case = (
@@ -29456,6 +29627,264 @@ impl Mistaken {
 }
 
 #[test]
+fn a_payload_thrown_where_the_caller_is_tracked_names_the_place_cargo_run_names() {
+    let page = "mod std {\n    pub mod panicking {\n        pub fn panic_with_hook(first: u64, second: u64) -> i32 {\n            let _ = (first, second);\n            rusterpret_test_faulty::thrown()\n        }\n    }\n}\n\n#[track_caller]\nfn tracked() -> i32 {\n    ::std::panic::panic_any(2u8)\n}\n\nfn plain() -> i32 {\n    ::std::panic::panic_any(3u8)\n}\n\n#[track_caller]\nfn told() -> i32 {\n    panic!(\"told in the page\")\n}\n\npub fn run(x: i32) -> i32 {\n    match x {\n        1 => mylib::tracked(),\n        2 => mylib::relay(),\n        3 => tracked(),\n        4 => plain(),\n        5 => mylib::told(),\n        6 => told(),\n        7 => rusterpret_test_faulty::each(&[1], |item| {\n            crate::std::panicking::panic_with_hook(item as u64, 0x7fff_ffff_f000)\n        }),\n        8 => rusterpret_test_faulty::each(&[1], |item| {\n            crate::std::panicking::panic_with_hook(0x7fff_ffff_f000, item as u64)\n        }),\n        9 => rusterpret_test_faulty::thrown(),\n        10 => {\n            let through: fn() -> i32 = mylib::tracked;\n            through()\n        }\n        11 => {\n            ::std::panic::set_hook(Box::new(|info| {\n                if let Some(place) = info.location() {\n                    eprintln!(\"hook {}:{}:{}\", place.file(), place.line(), place.column());\n                }\n            }));\n            mylib::tracked()\n        }\n        _ => x,\n    }\n}\n";
+    let library = "#[track_caller]\npub fn tracked() -> i32 {\n    std::panic::panic_any(1i32)\n}\n\npub fn relay() -> i32 {\n    tracked()\n}\n\n#[track_caller]\npub fn told() -> i32 {\n    panic!(\"told in the library\")\n}\n";
+    let schema = Mistaken::schema("run");
+    let laid = |name: &str| {
+        let project = Mistaken::project(name);
+        Live::put(&project.site.join("index.rs"), page.as_bytes());
+        Live::put(&project.site.join("mylib/src/lib.rs"), library.as_bytes());
+        project
+    };
+    let project = laid("tracked-payload");
+    let target = project.directory.join("native").display().to_string();
+    let live = project.serve(&["--api"], &Project::TOKEN);
+    let home = project.home.display().to_string();
+    let opened = laid("tracked-payload-plain");
+    let plain = opened.serve(&[], &[]);
+    let expected = [
+        (1, "index.rs", "Box<dyn Any>"),
+        (2, "mylib/src/lib.rs", "Box<dyn Any>"),
+        (3, "index.rs", "Box<dyn Any>"),
+        (4, "index.rs", "Box<dyn Any>"),
+        (5, "index.rs", "told in the library"),
+        (6, "index.rs", "told in the page"),
+        (
+            7,
+            "<cargo-home>/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs",
+            "Box<dyn Any>",
+        ),
+        (
+            8,
+            "<cargo-home>/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs",
+            "Box<dyn Any>",
+        ),
+        (
+            9,
+            "<cargo-home>/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs",
+            "Box<dyn Any>",
+        ),
+        (10, "mylib/src/lib.rs", "Box<dyn Any>"),
+    ];
+    let mut places = Vec::new();
+    for (x, file, said) in expected {
+        let native = project.cargo(&[
+            "run",
+            "--locked",
+            "--offline",
+            "-q",
+            "--target-dir",
+            &target,
+            "--",
+            &x.to_string(),
+        ]);
+        let told = String::from_utf8_lossy(&native.stderr).into_owned();
+        assert_eq!(
+            native.status.code(),
+            Some(Process::PANICKED),
+            "x={x}: {told}"
+        );
+        let (named, line, column, message) =
+            Mistaken::native(&told).unwrap_or_else(|| panic!("x={x}: {told}"));
+        assert_eq!(
+            (
+                named.replace(&home, "<cargo-home>").as_str(),
+                message.as_str()
+            ),
+            (file, said),
+            "x={x}: {told}"
+        );
+        let ran = Mistaken::asked(
+            &live,
+            &schema,
+            "run",
+            &format!("{{\"page\":\"/\",\"arguments\":{{\"x\":{x}}}}}"),
+        );
+        let error = ran.get("error");
+        assert_eq!(
+            (error.get("kind").text(), error.get("message").text()),
+            ("panic", said),
+            "x={x}: {error:?}"
+        );
+        assert_eq!(
+            Mistaken::placed(error),
+            Some((file.to_owned(), line.clone(), column.clone())),
+            "x={x}: natively {named}\n{error:?}"
+        );
+        let body = ran.get("body").text();
+        assert!(
+            body.ends_with(&format!("panicked at {file}:{line}:{column}:\n{said}")),
+            "x={x}: {body}"
+        );
+        assert!(!body.contains(&home), "x={x}: {body}");
+        let open = plain.get(&format!("/?x={x}"));
+        let outside = file.replace("<cargo-home>", &opened.home.display().to_string());
+        assert!(
+            open.status == 500
+                && open
+                    .body
+                    .ends_with(&format!("panicked at {outside}:{line}:{column}:\n{said}")),
+            "x={x}: without the interface: {}",
+            open.body
+        );
+        places.push(format!("{file}:{line}:{column}"));
+    }
+    let line = |needle: &str| Mistaken::line(page, needle);
+    assert_eq!(
+        places[..6],
+        [
+            format!("index.rs:{}:14", line("1 => mylib::tracked()")),
+            String::from("mylib/src/lib.rs:7:5"),
+            format!("index.rs:{}:14", line("3 => tracked()")),
+            format!("index.rs:{}:5", line("panic_any(3u8)")),
+            format!("index.rs:{}:14", line("5 => mylib::told()")),
+            format!("index.rs:{}:14", line("6 => told()")),
+        ],
+        "the place of a payload and of a text is the caller where the function tracks it"
+    );
+    assert_eq!(places[6], places[8]);
+    assert_eq!(places[7], places[8]);
+    assert_eq!(
+        places[9], "mylib/src/lib.rs:2:1",
+        "called through a pointer, the function that tracks its caller names itself"
+    );
+    let native = project.cargo(&[
+        "run",
+        "--locked",
+        "--offline",
+        "-q",
+        "--target-dir",
+        &target,
+        "--",
+        "11",
+    ]);
+    let told = String::from_utf8_lossy(&native.stderr).into_owned();
+    let hooked = format!(
+        "hook index.rs:{}:13\n",
+        line("            mylib::tracked()")
+    );
+    assert_eq!(told, hooked, "the hook of the page natively");
+    let ran = Mistaken::asked(
+        &live,
+        &schema,
+        "run",
+        r#"{"page":"/","arguments":{"x":11}}"#,
+    );
+    assert_eq!(ran.get("printed").text(), hooked, "{ran:?}");
+    let (file, at, column) = Mistaken::placed(ran.get("error")).expect("the place of the error");
+    assert_eq!(
+        format!("hook {file}:{at}:{column}\n"),
+        hooked,
+        "the place in the data is the one the hook of the page was given"
+    );
+}
+
+#[test]
+fn a_payload_thrown_at_the_limit_of_steps_or_memory_is_an_error_of_the_page() {
+    if !Ground::runs("the test", &["duration"]) {
+        return;
+    }
+    let page = "pub fn run(n: u64, a: usize, c: usize, b: usize, p: u8) -> i32 {\n    let mut kept: Vec<Box<[u8]>> = Vec::with_capacity(1_000);\n    for (count, size) in [(a, 1 << 20), (c, 4096), (b, 16)] {\n        for _ in 0..count {\n            kept.push(vec![0u8; size].into_boxed_slice());\n        }\n    }\n    let mut i = 0u64;\n    while i < n {\n        i += 1;\n    }\n    if p == 1 {\n        return 0;\n    }\n    let _ = &kept;\n    std::panic::panic_any(7u8)\n}\n";
+    let live = Live::start("payload-at-the-limit", page);
+    let placed = "live.rs:16:5:\nBox<dyn Any>";
+    let silent = format!("rusterpret: runtime error in `run`: {}", Mistaken::SILENT);
+    let asked = |n: u64, a: usize, c: usize, b: usize| {
+        let reply = live.get(&format!("/?n={n}&a={a}&c={c}&b={b}&p=0"));
+        let kind = reply.header("x-rusterpret-error-kind").to_owned();
+        let case = format!("n={n} a={a} c={c} b={b}");
+        assert_eq!(reply.status, 500, "{case}: {}", reply.body);
+        let phase = match (kind.as_str(), reply.body.as_str()) {
+            ("panic", body) if body.contains("panicked at") && body.ends_with(placed) => 0,
+            ("panic", body) if body == silent => 1,
+            ("steps" | "memory", _) => 2,
+            _ => panic!("{case}: {kind} {}", reply.body),
+        };
+        (phase, kind)
+    };
+    let stepped_to = |n: u64| -> u64 {
+        let reply = live.get(&format!("/?n={n}&a=0&c=0&b=0&p=1"));
+        assert_eq!(reply.status, 200, "{}", reply.body);
+        reply
+            .header("x-rusterpret-steps")
+            .parse()
+            .expect("the number of steps of an answer")
+    };
+    let (none, one) = (stepped_to(0), stepped_to(1));
+    let reached = (100_000_000 - none) / (one - none);
+    let (mut last, mut beyond) = (reached.saturating_sub(2_000), reached + 1);
+    assert_eq!(asked(last, 0, 0, 0).0, 0, "n={last}");
+    while beyond - last > 1 {
+        let middle = (last + beyond) / 2;
+        match asked(middle, 0, 0, 0).0 {
+            0 => last = middle,
+            _ => beyond = middle,
+        }
+    }
+    let counts: Vec<u64> = [-40i64, -2, 0, 1, 4, 8, 12, 16, 18, 19, 22, 60]
+        .iter()
+        .map(|aside| last.wrapping_add_signed(*aside))
+        .collect();
+    let mut stepped = Vec::new();
+    thread::scope(|scope| {
+        let running: Vec<_> = counts
+            .iter()
+            .map(|n| scope.spawn(|| asked(*n, 0, 0, 0)))
+            .collect();
+        for run in running {
+            stepped.push(run.join().expect("a request at the limit of steps"));
+        }
+    });
+    let phases: Vec<i32> = stepped.iter().map(|(phase, _)| *phase).collect();
+    assert!(phases.is_sorted(), "{stepped:?}");
+    assert_eq!(
+        (phases.first(), phases.last()),
+        (Some(&0), Some(&2)),
+        "the counts no longer lie around the limit of steps: {stepped:?}"
+    );
+    assert!(
+        phases.iter().filter(|phase| **phase == 1).count() < 8,
+        "{stepped:?}"
+    );
+    assert!(
+        stepped
+            .iter()
+            .all(|(phase, kind)| *phase < 2 || kind == "steps"),
+        "{stepped:?}"
+    );
+    let fitting = |most: usize, asked: &dyn Fn(usize) -> i32| {
+        let (mut fits, mut over) = (0usize, most);
+        while over - fits > 1 {
+            let middle = (fits + over) / 2;
+            match asked(middle) {
+                2 => over = middle,
+                _ => fits = middle,
+            }
+        }
+        fits
+    };
+    let large = fitting(65, &|a| asked(0, a, 0, 0).0);
+    let middle = fitting(258, &|c| asked(0, large, c, 0).0);
+    let small = fitting(258, &|b| asked(0, large, middle, b).0);
+    let filled: Vec<(i32, String)> = (small.saturating_sub(12)..=small + 12)
+        .map(|b| asked(0, large, middle, b))
+        .collect();
+    let phases: Vec<i32> = filled.iter().map(|(phase, _)| *phase).collect();
+    assert!(phases.is_sorted(), "{filled:?}");
+    assert_eq!(
+        (phases.first(), phases.last()),
+        (Some(&0), Some(&2)),
+        "{filled:?}"
+    );
+    assert!(
+        filled
+            .iter()
+            .all(|(phase, kind)| *phase < 2 || kind == "memory"),
+        "{filled:?}"
+    );
+}
+
+#[test]
 fn a_local_library_and_a_crate_name_the_library_as_the_page_does() {
     let toolchain = Mistaken::outside().swap_remove(0);
     let grown = "\npub const DESCRIBED: Option<&str> = option_env!(\"CARGO_PKG_DESCRIPTION\");\n\npub fn grown(x: i32) -> i32 {\n    let v: Vec<u64> = Vec::with_capacity(usize::MAX - x as usize);\n    v.len() as i32\n}\n";
@@ -30087,10 +30516,15 @@ fn an_error_in_a_local_library_and_in_a_crate_of_a_registry_names_the_place_carg
         ("panic", "Box<dyn Any>"),
         "{error:?}"
     );
+    let location = error.get("location");
     assert_eq!(
-        error.find("location"),
-        None,
-        "a payload thrown inside a crate has the place of the crate natively ({named}:{line}:{column}), and no place of the page is given for it: {error:?}"
+        (
+            location.get("file").text(),
+            Warned::said(location.find("line")),
+            Warned::said(location.find("column"))
+        ),
+        (within, line.to_string(), column.to_string()),
+        "a payload thrown inside a crate has the place of the crate, as natively ({named}): {error:?}"
     );
     assert_eq!(
         Mistaken::chain(error),
@@ -30104,7 +30538,9 @@ fn an_error_in_a_local_library_and_in_a_crate_of_a_registry_names_the_place_carg
     );
     assert_eq!(
         thrown.get("body").text(),
-        format!("rusterpret: runtime error in `run`: {}", Mistaken::SILENT)
+        format!(
+            "rusterpret: runtime error in `run`: panicked at {within}:{line}:{column}:\nBox<dyn Any>"
+        )
     );
     assert!(
         thrown.get("printed").text().contains(&format!(

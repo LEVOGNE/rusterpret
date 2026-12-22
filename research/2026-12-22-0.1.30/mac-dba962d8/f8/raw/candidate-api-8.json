@@ -1,0 +1,13 @@
+{
+  "status": 200,
+  "headers": {
+    "Content-Type": "application/json",
+    "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+    "Connection": "close",
+    "Content-Length": "364"
+  },
+  "body": "{\"status\":200,\"content_type\":\"text/html; charset=utf-8\",\"headers\":{\"X-Rusterpret-Steps\":\"7093\",\"X-Rusterpret-Version\":\"1\",\"X-Rusterpret-Prepared\":\"reused\"},\"body\":\"caught\",\"encoding\":\"utf-8\",\"bytes\":6,\"truncated\":false,\"printed\":\"F8HOOK|mylib/src/lib.rs|7|5|F8 local panic\\n\",\"printed_bytes\":43,\"diagnostics\":{\"version\":1,\"items\":[],\"truncated\":false,\"omitted\":0}}"
+}

@@ -2,3 +2,4 @@
 /.teststatus
 .DS_Store
 examples/ablage/.daten/
+/target-*/
