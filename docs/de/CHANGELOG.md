@@ -73,6 +73,8 @@ Danach wurde die Installation so ausgeführt, wie ein Nutzer sie ausführt, auß
 
 Abgesehen von cargos eigenem Speicher heruntergeladener Crates wurde auf der Maschine außerhalb der Verzeichnisse dieser Prüfung nichts verändert.
 
+- Nach der Veröffentlichung nachgetragen: Auf einem Mac mit Apple M5 Max (macOS 27.3) prüfte der Agent „Rusterpret Debugger“ das veröffentlichte 0.1.33, von crates.io mit `--locked` in ein frisches Cargo-Home installiert, dessen Paket der Tag `1fd1771` ist (`research/2026-12-22-0.1.33/mac-published/`). In einem Paket `tag-check` antworteten die Seiten `src/lib.rs` und `src/main.rs` mit `tag_check` und `src/bin/x.rs` mit `x` für `module_path!()`, jeweils wie `cargo run` mit dem genannten Ziel, und nach einer Änderung der Seite antwortete derselbe Server mit `tag_check:edited`. Ohne eine von Hand geführte Liste von Tests und allein mit `RUSTERPRET_TEST_SKIP`: Von den 433 Tests des Tags bestanden 304 vollständig, 10 mit einem ausgelassenen Teil, 90 wurden nach ihren Arten ausgelassen, 29 waren ignoriert, und keiner schlug fehl; alle 816 Listener blieben innerhalb des dieser Maschine zugewiesenen Bereichs.
+
 ### Fehler in 0.1.33 und was sie gelehrt haben
 
 - **Eine Reihenfolge, gelesen aus jedem Namen.** Die erste Fassung der Regel für zwei Ziele auf einer Datei nahm die Stelle des ersten `name = "…"` im Manifest, das nicht der Name der Bibliothek war, sodass der Name des Pakets oder eines Beispiels entschied, wo der Name eines Programms gemeint war. Die Überprüfung fand es mit einem Paket, das wie eines seiner Programme heißt. Die Stelle ist jetzt die des Eintrags der Art des Ziels. Die Regel: Ein Wert, der aus einem Manifest gelesen wird, wird unter seiner Tabelle gelesen.

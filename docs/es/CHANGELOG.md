@@ -74,6 +74,8 @@ Después la instalación se ejecutó como la ejecuta un usuario, fuera del check
 
 Aparte del almacén propio de cargo con los crates descargados, no se cambió nada en la máquina fuera de los directorios de esta comprobación.
 
+- Añadido después de la publicación: en un Mac con Apple M5 Max (macOS 27.3) el agente "Rusterpret Debugger" comprobó la 0.1.33 publicada, instalada desde crates.io con `--locked` en un cargo home nuevo, cuyo paquete es la etiqueta `1fd1771` (`research/2026-12-22-0.1.33/mac-published/`). En un paquete `tag-check` las páginas `src/lib.rs` y `src/main.rs` respondieron `tag_check` y `src/bin/x.rs` respondió `x` para `module_path!()`, cada una como `cargo run` con el objetivo nombrado, y tras un cambio de la página el mismo servidor respondió `tag_check:edited`. Sin una lista de pruebas hecha a mano y solo con `RUSTERPRET_TEST_SKIP`: de las 433 pruebas de la etiqueta pasaron por completo 304, 10 con una parte omitida, 90 se omitieron por sus tipos, 29 estaban ignoradas, y ninguna falló; los 816 listeners se quedaron dentro del rango asignado a esa máquina.
+
 ### Errores cometidos en la 0.1.33 y lo que enseñaron
 
 - **Un orden leído de cada nombre.** La primera forma de la regla para dos objetivos sobre un archivo tomaba la posición del primer `name = "…"` del manifiesto que no era el de la biblioteca, así que el nombre del paquete o de un ejemplo decidía donde se quería decir el nombre de un programa. La revisión lo encontró con un paquete llamado como uno de sus programas. La posición es ahora la de la entrada del tipo del objetivo. La regla: un valor leído de un manifiesto se lee bajo su tabla.

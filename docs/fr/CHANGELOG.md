@@ -74,6 +74,8 @@ Ensuite l'installation a été lancée comme un utilisateur la lance, hors du ch
 
 En dehors du magasin propre à cargo pour les crates téléchargés, rien n'a été modifié sur la machine hors des répertoires de cette vérification.
 
+- Ajouté après la publication : sur un Mac avec Apple M5 Max (macOS 27.3), l'agent « Rusterpret Debugger » a vérifié la 0.1.33 publiée, installée depuis crates.io avec `--locked` dans un cargo home neuf, dont le paquet est l'étiquette `1fd1771` (`research/2026-12-22-0.1.33/mac-published/`). Dans un paquet `tag-check`, les pages `src/lib.rs` et `src/main.rs` ont répondu `tag_check` et `src/bin/x.rs` a répondu `x` pour `module_path!()`, chacune comme `cargo run` avec la cible nommée, et après un changement de la page, le même serveur a répondu `tag_check:edited`. Sans liste de tests tenue à la main et avec `RUSTERPRET_TEST_SKIP` seul : sur les 433 tests de l'étiquette, 304 sont passés entièrement, 10 avec une partie laissée de côté, 90 ont été laissés de côté par leurs genres, 29 étaient ignorés, et aucun n'a échoué ; les 816 listeners sont tous restés dans la plage attribuée à cette machine.
+
 ### Erreurs de la 0.1.33 et leurs enseignements
 
 - **Un ordre lu dans chaque nom.** La première forme de la règle pour deux cibles sur un fichier prenait la place du premier `name = "…"` du manifeste qui n'était pas celui de la bibliothèque, si bien que le nom du paquet ou d'un exemple décidait là où le nom d'un programme était visé. La revue l'a trouvé avec un paquet nommé comme l'un de ses programmes. La place est désormais celle de l'entrée de la sorte de la cible. La règle : une valeur lue dans un manifeste est lue sous sa table.

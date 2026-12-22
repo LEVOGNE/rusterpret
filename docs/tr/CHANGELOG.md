@@ -73,6 +73,8 @@ Ardından kurulum, bir kullanıcının çalıştırdığı biçimde, checkout'un
 
 cargo'nun indirilen crate'ler için kendi deposu dışında, makinede bu denetimin dizinleri dışında hiçbir şey değiştirilmedi.
 
+- Yayımlandıktan sonra eklendi: Apple M5 Max'li bir Mac'te (macOS 27.3) "Rusterpret Debugger" ajanı, crates.io'dan `--locked` ile yeni bir cargo home'a kurulan ve paketi `1fd1771` etiketi olan yayımlanmış 0.1.33'ü denetledi (`research/2026-12-22-0.1.33/mac-published/`). Bir `tag-check` paketinde `src/lib.rs` ve `src/main.rs` sayfaları `module_path!()` için `tag_check`, `src/bin/x.rs` ise `x` yanıtını verdi, her biri hedefi adlandırılmış `cargo run` gibi; sayfanın bir değişikliğinden sonra aynı sunucu `tag_check:edited` yanıtını verdi. Elle tutulan bir test listesi olmadan ve yalnızca `RUSTERPRET_TEST_SKIP` ile: etiketin 433 testinden 304'ü tamamen geçti, 10'u bir bölümü dışarıda bırakılarak, 90'ı türleri nedeniyle dışarıda bırakıldı, 29'u yok sayıldı ve hiçbiri başarısız olmadı; 816 dinleyicinin tümü o makineye ayrılan aralığın içinde kaldı.
+
 ### 0.1.33'teki hatalar ve öğrettikleri
 
 - **Her addan okunan bir sıra.** Bir dosya üzerindeki iki hedef için kuralın ilk biçimi, manifestte kütüphanenin adı olmayan ilk `name = "…"` girdisinin yerini alıyordu; böylece bir programın adının kastedildiği yerde paketin ya da bir örneğin adı karar veriyordu. İnceleme bunu programlarından biri gibi adlandırılmış bir paketle buldu. Yer artık hedefin türüne ait girdinin yeridir. Kural: Bir manifestten okunan bir değer kendi tablosunun altında okunur.
