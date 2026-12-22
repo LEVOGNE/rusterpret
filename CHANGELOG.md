@@ -10,7 +10,7 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
-## 0.1.33 (@DATE@)
+## 0.1.33 (2026-12-22)
 
 0.1.33 closes a silent difference from the native program that stood in the known limits since 0.1.3: a page of a project named its crate `rusterpret_source` where `cargo run` names the target. A page that is no target of a package answers as with 0.1.32.
 
@@ -52,8 +52,6 @@ On the Linux machine, the phases `benchmarks` and `crates` of `measure.py` again
 - **A page of a project with a name of its own,** measured in turn with 0.1.32 as installed and as built from its tag: the request after an edit overlaps, and the first request after a start takes 2 to 4 ms more, once.
 
 ### Verification of 0.1.33
-
-@FULL@
 
 An agent of the team that did not write the code checked the candidate and two deltas (branch `review-0.1.33`). On `14ccb56` it found nothing: every kind of target answered as `cargo run`, the members of a workspace had the names of their packages, 24 pages of different names in one server did not mix, a page without a `Cargo.toml` answered as with 0.1.32, and 18 unusual names of files answered as natively; six mutations were red. On `76b38d8`, the rule for two targets on one file, it found F9: the order was read from any `name = "…"` in the manifest, so the name of the package or of an example decided; it is closed in `8c51c10`, where 14 variants follow the rule, 12 refusals of manifests answer as on `14ccb56`, and the mutation that takes the order of `cargo metadata` is red. It said to release on `8c51c10`. Its suite had 424 passed, 8 ignored and 1 failed, the test of the documents, which waited for the translations. Read and not run by it: a crate of a registry with a `src/main.rs`; the replacement of an analysis process and a crate compiled again with pages of a name of their own; debug output of types beyond `type_name`. The coordinator decided that a page on the file of an `[[example]]` and a `[[bin]]` of one name has that name: a target means every kind of target. A name with a leading `-` cannot be asked for as a separate argument of `cargo run`; the native value in the test comes from `cargo run --bin=-lead`.
 

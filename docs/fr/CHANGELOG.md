@@ -11,7 +11,7 @@ Les mesures ont leur place dans [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
-## 0.1.33 (@DATE@)
+## 0.1.33 (2026-12-22)
 
 La 0.1.33 ferme une différence silencieuse avec le programme natif qui figurait dans les limites connues depuis la 0.1.3 : une page d'un projet nommait sa crate `rusterpret_source` là où `cargo run` nomme la cible. Une page qui n'est la cible d'aucun paquet répond comme avec la 0.1.32.
 
@@ -53,8 +53,6 @@ Sur la machine Linux, les phases `benchmarks` et `crates` de `measure.py` contre
 - **Une page d'un projet qui a un nom à elle,** mesurée à tour de rôle avec la 0.1.32 telle qu'installée et telle que compilée depuis son tag : la requête après une modification se chevauche, et la première requête après un démarrage prend 2 à 4 ms de plus, une fois.
 
 ### Vérification de la 0.1.33
-
-@FULL@
 
 Un agent de l'équipe qui n'a pas écrit le code a vérifié le candidat et deux deltas (branche `review-0.1.33`). Sur `14ccb56`, il n'a rien trouvé : chaque genre de cible a répondu comme `cargo run`, les membres d'un workspace avaient les noms de leurs paquets, 24 pages de noms différents dans un serveur ne se sont pas mélangées, une page sans `Cargo.toml` a répondu comme avec la 0.1.32, et 18 noms de fichiers inhabituels ont répondu comme en natif ; six mutations étaient rouges. Sur `76b38d8`, la règle pour deux cibles sur un fichier, il a trouvé F9 : l'ordre était lu dans n'importe quel `name = "…"` du manifeste, si bien que le nom du paquet ou d'un exemple décidait ; le défaut est fermé dans `8c51c10`, où 14 variantes suivent la règle, 12 refus de manifestes répondent comme sur `14ccb56`, et la mutation qui prend l'ordre de `cargo metadata` est rouge. Il a dit de publier sur `8c51c10`. Sa suite avait 424 réussis, 8 ignorés et 1 en échec, le test des documents, qui attendait les traductions. Lus et non exécutés par lui : une crate d'un registre avec un `src/main.rs` ; le remplacement d'un processus d'analyse et une crate recompilée avec des pages d'un nom à elles ; la sortie de débogage de types au-delà de `type_name`. Le coordinateur a décidé qu'une page sur le fichier d'un `[[example]]` et d'un `[[bin]]` de même nom porte ce nom : une cible veut dire tout genre de cible. Un nom qui commence par `-` ne peut pas être demandé comme argument séparé de `cargo run` ; la valeur native du test vient de `cargo run --bin=-lead`.
 

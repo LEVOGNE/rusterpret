@@ -11,7 +11,7 @@ Las mediciones van en [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
-## 0.1.33 (@DATE@)
+## 0.1.33 (2026-12-22)
 
 La 0.1.33 cierra una diferencia silenciosa con el programa nativo que figuraba en los límites conocidos desde la 0.1.3: una página de un proyecto llamaba a su crate `rusterpret_source` donde `cargo run` nombra el objetivo. Una página que no es objetivo de ningún paquete responde como con la 0.1.32.
 
@@ -53,8 +53,6 @@ En la máquina Linux, las fases `benchmarks` y `crates` de `measure.py` contra l
 - **Una página de un proyecto con nombre propio,** medida por turnos con la 0.1.32 tal como se instala y tal como se compila desde su etiqueta: la petición tras una edición se solapa, y la primera petición tras un arranque tarda 2 a 4 ms más, una vez.
 
 ### Verificación de la 0.1.33
-
-@FULL@
 
 Un agente del equipo que no escribió el código comprobó el candidato y dos deltas (rama `review-0.1.33`). Sobre `14ccb56` no encontró nada: cada tipo de objetivo respondió como `cargo run`, los miembros de un workspace tenían los nombres de sus paquetes, 24 páginas de nombres distintos en un servidor no se mezclaron, una página sin `Cargo.toml` respondió como con la 0.1.32, y 18 nombres de archivo poco comunes respondieron como en nativo; seis mutaciones estuvieron en rojo. Sobre `76b38d8`, la regla para dos objetivos en un archivo, encontró F9: el orden se leía de cualquier `name = "…"` del manifiesto, de modo que decidía el nombre del paquete o de un ejemplo; el fallo está cerrado en `8c51c10`, donde 14 variantes siguen la regla, 12 rechazos de manifiestos responden como sobre `14ccb56`, y la mutación que toma el orden de `cargo metadata` está en rojo. Dijo que se publicara sobre `8c51c10`. Su suite tuvo 424 aprobadas, 8 ignoradas y 1 fallida, la prueba de los documentos, que esperaba las traducciones. Leído y no ejecutado por él: un crate de un registro con un `src/main.rs`; la sustitución de un proceso de análisis y un crate compilado de nuevo con páginas de nombre propio; la salida de depuración de tipos más allá de `type_name`. El coordinador decidió que una página sobre el archivo de un `[[example]]` y un `[[bin]]` del mismo nombre tiene ese nombre: un objetivo significa cualquier tipo de objetivo. Un nombre con un `-` inicial no se puede pedir como argumento aparte de `cargo run`; el valor nativo de la prueba viene de `cargo run --bin=-lead`.
 

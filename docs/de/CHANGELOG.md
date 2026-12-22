@@ -10,7 +10,7 @@ Messwerte gehören in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
-## 0.1.33 (@DATE@)
+## 0.1.33 (2026-12-22)
 
 0.1.33 schließt einen stillen Unterschied zum nativen Programm, der seit 0.1.3 in den bekannten Grenzen stand: Eine Seite eines Projekts nannte ihr Crate `rusterpret_source`, wo `cargo run` das Ziel nennt. Eine Seite, die kein Ziel eines Pakets ist, antwortet wie mit 0.1.32.
 
@@ -52,8 +52,6 @@ Auf der Linux-Maschine, die Phasen `benchmarks` und `crates` von `measure.py` ge
 - **Eine Seite eines Projekts mit eigenem Namen,** im Wechsel gemessen mit 0.1.32, wie installiert und wie aus seinem Tag gebaut: Die Anfrage nach einer Änderung überlappt, und die erste Anfrage nach einem Start dauert einmal 2 bis 4 ms länger.
 
 ### Überprüfung von 0.1.33
-
-@FULL@
 
 Ein Agent des Teams, der den Code nicht geschrieben hat, prüfte den Kandidaten und zwei Deltas (Zweig `review-0.1.33`). Auf `14ccb56` fand er nichts: Jede Art von Ziel antwortete wie `cargo run`, die Mitglieder eines Workspace hatten die Namen ihrer Pakete, 24 Seiten verschiedener Namen in einem Server vermischten sich nicht, eine Seite ohne `Cargo.toml` antwortete wie mit 0.1.32, und 18 ungewöhnliche Namen von Dateien antworteten wie nativ; sechs Mutationen waren rot. Auf `76b38d8`, der Regel für zwei Ziele auf einer Datei, fand er F9: Die Reihenfolge wurde aus jedem `name = "…"` im Manifest gelesen, sodass der Name des Pakets oder eines Beispiels entschied; der Fehler ist in `8c51c10` geschlossen, wo 14 Varianten der Regel folgen, 12 Ablehnungen von Manifesten wie auf `14ccb56` antworten und die Mutation, die die Reihenfolge von `cargo metadata` nimmt, rot ist. Er riet, auf `8c51c10` zu veröffentlichen. Seine Suite hatte 424 bestandene, 8 ignorierte und 1 fehlgeschlagenen, den Test der Dokumente, der auf die Übersetzungen wartete. Gelesen und nicht von ihm ausgeführt: ein Crate einer Registry mit einer `src/main.rs`; der Ersatz eines Analyseprozesses und ein erneut kompiliertes Crate mit Seiten eines eigenen Namens; die Debug-Ausgabe von Typen über `type_name` hinaus. Der Koordinator entschied, dass eine Seite auf der Datei eines `[[example]]` und eines `[[bin]]` gleichen Namens diesen Namen hat: Ein Ziel meint jede Art von Ziel. Nach einem Namen mit führendem `-` kann nicht als eigenes Argument von `cargo run` gefragt werden; der native Wert im Test kommt von `cargo run --bin=-lead`.
 

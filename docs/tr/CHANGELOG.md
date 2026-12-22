@@ -10,7 +10,7 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
-## 0.1.33 (@DATE@)
+## 0.1.33 (2026-12-22)
 
 0.1.33, 0.1.3'ten beri bilinen sınırlarda duran, native programdan sessiz bir farkı kapatır: Bir projenin sayfası, `cargo run` komutunun hedefi adlandırdığı yerde crate'ini `rusterpret_source` diye adlandırıyordu. Hiçbir paketin hedefi olmayan bir sayfa 0.1.32 ile olduğu gibi yanıt verir.
 
@@ -52,8 +52,6 @@ Linux makinesinde, `measure.py` betiğinin `benchmarks` ve `crates` aşamaları 
 - **Kendine ait bir adı olan bir projenin sayfası,** kurulduğu haliyle ve etiketinden derlendiği haliyle 0.1.32 ile sırayla ölçüldü: bir düzenlemeden sonraki istek örtüşür ve bir başlatmadan sonraki ilk istek bir kez 2 ila 4 ms daha uzun sürer.
 
 ### 0.1.33'ün doğrulanması
-
-@FULL@
 
 Ekipten kodu yazmamış bir ajan adayı ve iki deltayı denetledi (`review-0.1.33` dalı). `14ccb56` üzerinde hiçbir şey bulmadı: her hedef türü `cargo run` gibi yanıt verdi, bir workspace'in üyeleri paketlerinin adlarını taşıyordu, tek bir sunucuda farklı adlı 24 sayfa birbirine karışmadı, `Cargo.toml` olmayan bir sayfa 0.1.32 ile olduğu gibi yanıt verdi ve 18 alışılmadık dosya adı native gibi yanıt verdi; altı mutasyon kırmızıydı. Tek bir dosya üzerindeki iki hedefin kuralı olan `76b38d8` üzerinde F9'u buldu: sıra, manifestteki herhangi bir `name = "…"` satırından okunuyordu, böylece paketin ya da bir örneğin adı karar veriyordu; hata `8c51c10` içinde kapatıldı, orada 14 varyant kurala uyar, manifestlerin 12 reddi `14ccb56` üzerindeki gibi yanıt verir ve sırayı `cargo metadata` çıktısından alan mutasyon kırmızıdır. `8c51c10` üzerinde yayımlanmasını söyledi. Takımında 424 geçen, 8 yok sayılan ve 1 başarısız test vardı, çevirileri bekleyen belgelerin testi. Okunan ama onun tarafından çalıştırılmayanlar: bir kayıt deposundan `src/main.rs` içeren bir crate; bir analiz sürecinin değiştirilmesi ve kendine ait adlı sayfalarla yeniden derlenen bir crate; tiplerin `type_name` ötesindeki debug çıktısı. Koordinatör, aynı adlı bir `[[example]]` ve bir `[[bin]]` dosyası üzerindeki bir sayfanın o adı taşıdığına karar verdi: bir hedef, her hedef türü demektir. Başında `-` olan bir ad, `cargo run` komutuna ayrı bir argüman olarak istenemez; testteki native değer `cargo run --bin=-lead` komutundan gelir.
 
