@@ -448,11 +448,15 @@ impl Veiled {
         if self.hidden.is_empty() {
             return;
         }
+        let mut plain = text.to_owned();
+        for known in &self.known {
+            plain = plain.replace(known.as_str(), "<served>");
+        }
         if written {
             let wrote = self
                 .hidden
                 .iter()
-                .any(|(_, spelling)| text.contains(spelling.as_str()));
+                .any(|(_, spelling)| plain.contains(spelling.as_str()));
             if let (true, Some(proof)) = (wrote, std::env::var_os(Self::PROOF)) {
                 fs::write(proof, what).expect("the proof that a path came back");
             }
@@ -464,10 +468,6 @@ impl Veiled {
                 .append(true)
                 .open(count)
                 .and_then(|mut file| file.write_all(b"."));
-        }
-        let mut plain = text.to_owned();
-        for known in &self.known {
-            plain = plain.replace(known.as_str(), "<served>");
         }
         for (name, spelling) in &self.hidden {
             if let Some(at) = plain.find(spelling.as_str()) {
