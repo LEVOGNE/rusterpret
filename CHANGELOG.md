@@ -23,7 +23,7 @@ Until 0.1.30 the text of a diagnostic and of a message was searched for the real
 - **A message of Rusterpret** about the preparation of the dependencies names a path of the cache folder, of the cargo home or of the copy for cargo by its placeholder at the place it is written, `<cache>/…`, `<cargo-home>/…` or `<copy>/…`.
 - **The arguments of the compiler that `describe` shows** are named argument by argument: one that is a path, or ends in one after `=`, is shown by its placeholder; every other argument is shown as it is, also a `--cfg` with a guessed path in its value.
 - **A project inside the workspace of a folder above** is refused behind the interface with the words `a folder above the served folder` where the path of that folder stood, which told a program which folder above holds a workspace. Without the interface the path is named as before.
-- **A standard library that cannot be prepared,** found while this version was checked, in 0.1.30 as published and in the code since 0.1.19: the refusal named the configuration file of cargo above the cache folder that stands in the way, with its real path, such as `…/.cargo/config.toml names include`, or quoted cargo about it, also for a configuration below the home folder; the replacement of text did not take it out. Behind the interface the answer now carries the reason alone, such as `the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it`, and says that what stands in the way is named in the output of the server. Without the interface the answer is as before.
+- **A standard library that cannot be prepared,** found while this version was checked; affected are 0.1.19 to 0.1.30, run was only 0.1.30: the refusal named the configuration file of cargo above the cache folder that stands in the way, with its real path, such as `…/.cargo/config.toml names include`, or quoted cargo about it, also for a configuration below the home folder; the replacement of text did not take it out. Behind the interface the answer now carries the reason alone, such as `the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it`, and says that what stands in the way is named in the output of the server. Without the interface the answer is as before.
 
 ### Behaviour changed on purpose
 
@@ -34,6 +34,7 @@ Behind the interface a program gets back what it wrote itself, where it got a pl
 - A diagnostic about a file a page named by an absolute path of the cache folder showed `<cache>/…` and now shows the path as the page wrote it, and `<outside>` in the data.
 - Behind the interface the refusal of a standard library that cannot be prepared no longer says which setting stands in the way, also where it named no path. The operator reads it in the output of the server.
 - **`about` tells a session of the playground the path of its folder** (L5 of the inventory). It was looked at for this version and is not small: the playground itself reads that folder from `about`. It stays with the border of the playground.
+- **The short refusal of the standard library still tells four reasons and 501 from 503 apart,** behind the interface: a configuration that would change the library, one cargo cannot read, a package from another place, and everything else. Left so on purpose; none of them names a place.
 - What the inventory in `CONTRIBUTING.md` lists.
 
 ### Not supported yet in 0.1.31
@@ -51,7 +52,11 @@ Behind the interface a program gets back what it wrote itself, where it got a pl
 
 ### Verification of 0.1.31
 
-@VERIFICATION@
+@FULL@
+
+An agent of the team that did not write the code checked the candidate and two deltas beside 0.1.30 (branch `review-0.1.31`). On `275b08e` it found no real path of the cargo home, the cache folder, the toolchain or the home folder behind the interface that the project had not written itself, in 36 causes and 40 pairs of a right and a wrong guess, of which 0.1.30 told 15 apart, and said to release once the test of the documents is green; it found two mutations the tests left green, which are red now. The coordinator did not release on that: the version takes away the net that caught a real path in a text, so the proof that nothing is left is the main thing, and asked for the guard that reads every answer, for every argument shown, and for the cases the review had not run. On the delta `875168a` the reviewer found nothing in the program; its suite had 419 passed, 7 ignored and 1 failed, the test of the documents, which waited for the translations. On the second delta `bdb1562`, which closes what the developer found in the refusal of the standard library, it ran eight cases of a library that cannot be prepared behind the interface and found no path in GET, `run`, `describe` and MCP, the full message in the output of the server, and the answers without the interface as with 0.1.30; the suite had 420 passed, 7 ignored and the same 1 failed, and the mutation of a twelfth name is red. It said to release. Not run by the reviewer: sources of the toolchain that are missing or moved, a lock, a cargo home of the server that is a link, the log of the interface, `write`, `list` and `move`, a member of a workspace with `<copy>`, and the comparison of the times; the headers and the way through a lockfile written anew it checked through the suite only.
+
+@MAC@
 
 ### Mistakes and what they taught in 0.1.31
 
