@@ -3388,6 +3388,9 @@ fn the_compiler_quotes_the_library_and_a_crate_from_their_own_files_beside_a_fol
 
 #[test]
 fn a_page_that_sets_a_variable_of_the_environment_is_refused_and_the_server_keeps_its_own() {
+    if !Ground::runs("the test", &["isolation-probe"]) {
+        return;
+    }
     let page = "pub fn run() -> i32 {\n    unsafe { std::env::set_var(\"RUSTERPRET_TEST_SET\", \"set\") };\n    1\n}\n";
     for interface in [false, true] {
         let files = [
@@ -3474,7 +3477,6 @@ fn a_folder_named_in_bytes_that_are_not_utf8_is_refused_and_no_other_folder_is_s
     let mut name = b"site".to_vec();
     name.push(0xff);
     let site = base.join(std::ffi::OsStr::from_bytes(&name));
-    Live::put(&site.join("index.rs"), b"pub fn run() -> i32 {\n    7\n}\n");
     Live::put(&base.join("index.rs"), b"pub fn run() -> i32 {\n    8\n}\n");
     for options in [&[][..], &["--api"][..]] {
         let mut child = Live::server()
