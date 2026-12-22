@@ -10,6 +10,55 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.33 (@DATE@)
+
+0.1.33 closes a silent difference from the native program that stood in the known limits since 0.1.3: a page of a project named its crate `rusterpret_source` where `cargo run` names the target. A page that is no target of a package answers as with 0.1.32.
+
+### Correctness: a page that is a target of its package has the name cargo gives it
+
+`std::any::type_name`, `module_path!` and every text made from them, also the text of a panic, named the crate of a page `rusterpret_source`. Now a page that is the file of a target of its package is compiled under the name cargo gives that target, with `-` written `_`:
+
+- **A target `cargo metadata` names,** the library, a `[[bin]]` with a `path`, and the targets of a local library or a member of the workspace: the name of that target.
+- **A target cargo finds by itself in the package of the served folder:** `src/main.rs` has the name of the package, `src/bin/x.rs` and `src/bin/x/main.rs` the name `x`. Rusterpret follows the rule of cargo here itself, because the copy of the project that cargo sees holds no source files it could find; the test compares each kind with `cargo run --bin`. When the manifest names `autobins`, no such name is given.
+- **Every other page,** a single file, a folder without a `Cargo.toml`, and a file that is no target, is `rusterpret_source` as before.
+
+Rusterpret compiles every page as a library and as the root of a crate of its own, also where the file is natively a program or a module.
+
+### Behaviour changed on purpose
+
+- A file below `src/bin` whose name is no name of a crate, such as `a.b.rs`, `a b.rs` or `a=b.rs`, answered 200 and now answers 500 with the diagnostic of the compiler, `invalid character '.' in crate name`, as `cargo run` fails for that target. A name the compiler takes, also `1x`, `ä`, `std`, `self` and `fn`, which is shown as `r#fn`, answers as natively.
+
+### The price, and what stays open
+
+- **The first request of a start** of a page with a name of its own takes 2 to 4 ms more, once: generic functions of the library that a page instantiates are kept under a key with the name of the crate, and the seed is built under `rusterpret_source`, so 104 instead of 61 functions of the library were translated for the measured page. The request after an edit is as fast as before. A seed for every name was not built.
+- **A page that is natively a module of the library,** such as `src/foo.rs` behind `mod foo;`, is still `rusterpret_source` where the native program says `my_pack::foo`, and so are files below `examples`, `tests` and `benches` that cargo finds by itself.
+- What the inventory in `CONTRIBUTING.md` lists.
+
+### Not supported yet in 0.1.33
+
+- What 0.1.32 lists.
+
+### Tests
+
+- The suite has 433 tests where 0.1.32 had 432: 425 run in `quick`, and eight are ignored there as before. New, one test: a package `my-pack` with `src/lib.rs`, `src/main.rs`, `src/bin/x-y.rs`, `src/bin/deep/main.rs` and a `[[bin]]` named `named-bin` with a path of its own; `type_name` of a type and of an `Option` of it, `module_path!` and a panic with the name in its text, each beside `cargo run --bin`, with and without the interface, two rounds over all pages in turn in one server, so that pages of different names share the analysis processes; a file that is no target and a single file stay `rusterpret_source`; with `autobins` in the manifest no name is given; a member of a workspace with a library and a program; and nine names of files below `src/bin`, six the compiler takes and three it refuses, each as `cargo run` answers.
+- Mutation: the name not handed to the compiler turns the test red.
+
+### Measured
+
+@MEASURED@
+
+### Verification of 0.1.33
+
+@FULL@
+
+@REVIEW@
+
+@MAC@
+
+### Mistakes and what they taught in 0.1.33
+
+- **A difference that changed its side.** The first two runs of the cost gave each program a site folder of its own: the request after an edit lay 1.5 ms lower with 0.1.33 in the first and 1.2 ms higher in the second. It followed the folder, not the program. The run that counts rotates the folders among the programs. The rule: in a comparison in turn nothing but the program belongs to an arm, also not its folder.
+
 ## 0.1.32 (2026-12-22)
 
 0.1.32 closes the two hangs of the inventory that could be closed: a start that waited without a limit and without a word for another process that prepares the standard library, and requests that each tried a failing preparation again, one after the other. A server whose standard library is prepared answers as with 0.1.31.

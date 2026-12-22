@@ -14496,13 +14496,9 @@ impl Graph {
     }
 
     fn named(metadata: &Json, root: &Path) -> Vec<(String, String)> {
-        let manifest = root.join(Crates::MANIFEST);
-        let packages = Self::items(Some(metadata), "packages");
-        let top = packages
+        Self::items(Some(metadata), "packages")
             .iter()
-            .find(|package| Path::new(&Self::text(package.get("manifest_path"))) == manifest);
-        Self::items(top, "targets")
-            .iter()
+            .flat_map(|package| Self::items(Some(package), "targets"))
             .filter_map(|target| {
                 let source = PathBuf::from(Self::text(target.get("src_path")));
                 let inner = source.strip_prefix(root).ok()?;

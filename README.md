@@ -1809,7 +1809,13 @@ English.
   and standard input are not supported either. The changelog of 0.1.3 lists what else
   its review found unsupported, and the one of 0.1.4 which of these work now.
 - In a few places a page shows something else than the same file built as a native program:
-  `std::any::type_name` and `module_path!` name the crate of a page `rusterpret_source`, a panic
+  `std::any::type_name` and `module_path!` name the crate of a page `rusterpret_source`, unless
+  the page is the file of a target of its package (since 0.1.33): `src/lib.rs`, `src/main.rs`, a
+  file below `src/bin` or a file a `[[bin]]` or `[lib]` names has the name cargo gives that
+  target. Rusterpret compiles every page as the root of a crate of its own, so a page that is
+  natively a module of the library, such as `src/foo.rs` behind `mod foo;`, is still
+  `rusterpret_source` where the native program says `my_pack::foo`, and so is a file below
+  `examples`, `tests` or `benches` that cargo finds by itself. A panic
   inside the library always names the file in the folder of the toolchain, on x86_64 a `HashMap`
   with a fixed hasher is walked in another order from 100 entries on and a `HashSet` of 1 to 7
   elements has a capacity of 7 instead of 14 (Rust promises neither; the library is prepared with

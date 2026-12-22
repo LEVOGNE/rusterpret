@@ -33931,6 +33931,123 @@ fn a_page_that_is_a_target_of_its_package_has_the_name_cargo_gives_that_target()
             );
         }
     }
+    let module = "pub fn run() -> String {\n    module_path!().to_owned()\n}\n";
+    let tool = format!("{module}\nfn main() {{\n    println!(\"{{}}\", run());\n}}\n");
+    let member = Project::lay(
+        "named-member",
+        &[
+            (
+                "Cargo.toml",
+                "[package]\nname = \"top\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[dependencies]\nmem-ber = { path = \"mem-ber\" }\n\n[workspace]\nmembers = [\"mem-ber\"]\n",
+            ),
+            ("rust-toolchain.toml", &Local::origin("rust-toolchain.toml")),
+            ("src/lib.rs", module),
+            (
+                "mem-ber/Cargo.toml",
+                "[package]\nname = \"mem-ber\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n",
+            ),
+            ("mem-ber/src/lib.rs", module),
+            ("mem-ber/src/bin/tool.rs", tool.as_str()),
+        ],
+    );
+    member.locked();
+    let target = member.directory.join("native").display().to_string();
+    let native = member.cargo(&[
+        "run",
+        "--locked",
+        "--offline",
+        "-q",
+        "--target-dir",
+        &target,
+        "-p",
+        "mem-ber",
+        "--bin",
+        "tool",
+    ]);
+    assert_eq!(String::from_utf8_lossy(&native.stdout).trim_end(), "tool");
+    let live = member.serve(&["--api"], &Project::TOKEN);
+    for (page, name) in [
+        ("/src/lib", "top"),
+        ("/mem-ber/src/lib", "mem_ber"),
+        ("/mem-ber/src/bin/tool", "tool"),
+    ] {
+        let reply = live.get(page);
+        assert_eq!((reply.status, reply.body.as_str()), (200, name), "{page}");
+    }
+    drop(live);
+    let odd = Project::lay(
+        "named-odd",
+        &[
+            (
+                "Cargo.toml",
+                "[package]\nname = \"odd\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n",
+            ),
+            ("rust-toolchain.toml", &Local::origin("rust-toolchain.toml")),
+            ("src/lib.rs", module),
+        ],
+    );
+    odd.locked();
+    let target = odd.directory.join("native").display().to_string();
+    let live = odd.serve(&[], &[]);
+    for (file, address, expected) in [
+        ("1x", "1x", Ok("1x")),
+        ("ä", "%C3%A4", Ok("ä")),
+        ("std", "std", Ok("std")),
+        ("self", "self", Ok("self")),
+        ("fn", "fn", Ok("r#fn")),
+        ("-lead", "-lead", Ok("_lead")),
+        (
+            "a.b",
+            "a.b",
+            Err("invalid character '.' in crate name: `a.b`"),
+        ),
+        (
+            "a b",
+            "a%20b",
+            Err("invalid character ' ' in crate name: `a b`"),
+        ),
+        (
+            "a=b",
+            "a=b",
+            Err("invalid character '=' in crate name: `a=b`"),
+        ),
+    ] {
+        let path = odd.site.join(format!("src/bin/{file}.rs"));
+        Live::put(&path, tool.as_bytes());
+        let native = Command::new(std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into()))
+            .current_dir(&odd.site)
+            .env("CARGO_HOME", &odd.home)
+            .args(["run", "--offline", "-q", "--target-dir", &target])
+            .arg(format!("--bin={file}"))
+            .output()
+            .expect("cargo must run");
+        let reply = live.get(&format!("/src/bin/{address}"));
+        match expected {
+            Ok(name) => {
+                assert_eq!(
+                    String::from_utf8_lossy(&native.stdout).trim_end(),
+                    name,
+                    "{file}: natively {}",
+                    String::from_utf8_lossy(&native.stderr)
+                );
+                assert_eq!((reply.status, reply.body.as_str()), (200, name), "{file}");
+            }
+            Err(said) => {
+                let told = String::from_utf8_lossy(&native.stderr);
+                assert!(
+                    !native.status.success() && told.contains(said),
+                    "{file}: natively {told}"
+                );
+                assert!(
+                    reply.status == 500 && reply.body.contains(said),
+                    "{file}: {}",
+                    reply.body
+                );
+            }
+        }
+        fs::remove_file(&path).expect("the file of the target");
+    }
+    drop(live);
     let single = Live::start(
         "named-single",
         "pub fn run() -> String {\n    module_path!().to_owned()\n}\n",
