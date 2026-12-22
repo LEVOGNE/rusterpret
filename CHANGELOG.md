@@ -44,7 +44,11 @@ A server that started without the standard library, because its preparation fail
 
 ### Measured
 
-@MEASURED@
+On the Linux machine, the phases `benchmarks`, `starts` and `pause` of `measure.py` against 0.1.31 as installed from crates.io, on 2026-12-22 from 16:54 to 17:17, on the program that is published (`BENCHMARKS.md`, `research/2026-12-22-0.1.32/`); all 14 waits for a quiet machine reached their threshold. A first run from 16:14 was thrown away, because the review built and tested on the machine during it.
+
+- **No request is slower than with 0.1.31.** One row lay higher, the request after an edit of 196 lines, by 0.02 to 0.73 ms; three programs in turn on that row alone, 0.1.31 as installed, 0.1.31 built from its tag and 0.1.32, gave medians that overlap.
+- **The first start and its first request are as with 0.1.31:** measured in turn, a start with an empty cache folder took 14.736 to 14.785 s beside 14.923 to 15.054 s, and its first request 116.9 to 124.4 ms beside 117.2 to 121.1 ms.
+- **A request that prepares the library after a start without it** answers after 14.807 to 15.124 s, the time of a preparation, and the next request after about half a millisecond.
 
 ### Verification of 0.1.32
 
