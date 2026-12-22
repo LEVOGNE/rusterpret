@@ -1,0 +1,9 @@
+[package]
+name = "b"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+
+[dependencies]
+rusterpret-test-inner = "0.2"

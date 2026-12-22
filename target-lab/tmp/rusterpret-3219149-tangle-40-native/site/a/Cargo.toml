@@ -1,0 +1,11 @@
+[package]
+name = "a"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[target.'cfg(unix)'.dependencies]
+c = { path = "../c", optional = true }
+
+[features]
+extra = ["dep:c"]

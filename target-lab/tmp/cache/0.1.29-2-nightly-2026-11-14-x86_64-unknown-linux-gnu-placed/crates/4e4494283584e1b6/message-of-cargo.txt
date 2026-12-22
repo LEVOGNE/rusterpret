@@ -1,0 +1,4 @@
+rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt/target-lab/tmp/rusterpret-3219149-local-version/site/Cargo.toml, so the dependencies are not prepared.
+
+error: cannot update the lock file /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt/target-lab/tmp/rusterpret-3219149-local-version/site/Cargo.lock because --frozen was passed to prevent this
+help: to generate the lock file without accessing the network, remove the --frozen flag and use --offline instead.

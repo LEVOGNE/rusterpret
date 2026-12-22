@@ -11436,6 +11436,12 @@ impl Loader {
     const SYSTEM: [&'static str; 2] = ["pthread", "dl"];
     const BEFORE: &'static str = "before main";
     const AFTER: &'static str = "after main";
+    const OLD_STARTS: &'static str = ".ctors";
+    const OLD_ENDS: &'static str = ".dtors";
+    const OLD_BEFORE: &'static str =
+        "before main under linkers that take the old sections into the new ones, such as GNU ld";
+    const OLD_AFTER: &'static str =
+        "after main under linkers that take the old sections into the new ones, such as GNU ld";
 
     fn kind(kind: rustc_structures::NativeLibKind, verbatim: Option<bool>) -> String {
         use rustc_structures::NativeLibKind;
@@ -11495,6 +11501,8 @@ impl Loader {
             },
             false if section == Self::FIRST || named(Self::STARTS) => Some(Self::BEFORE),
             false if named(Self::ENDS) => Some(Self::AFTER),
+            false if named(Self::OLD_STARTS) => Some(Self::OLD_BEFORE),
+            false if named(Self::OLD_ENDS) => Some(Self::OLD_AFTER),
             false => None,
         }
     }

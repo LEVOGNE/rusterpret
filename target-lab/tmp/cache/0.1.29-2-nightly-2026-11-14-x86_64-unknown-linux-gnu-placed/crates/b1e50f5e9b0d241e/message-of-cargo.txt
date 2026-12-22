@@ -1,0 +1,12 @@
+rusterpret: cargo check ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt/target-lab/tmp/rusterpret-3219149-featured-crate-true/site/Cargo.toml, so the dependencies are not prepared.
+
+error[E0725]: the feature `rustc_attrs` is not in the list of allowed features
+ --> <cargo-home>/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs:1:12
+  |
+1 | #![feature(rustc_attrs)]
+  |            ^^^^^^^^^^^
+
+For more information about this error, try `rustc --explain E0725`.
+    Checking rusterpret-test-faulty v0.1.0
+    Checking mylib v0.1.0 (/srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt/target-lab/tmp/cache/0.1.29-2-nightly-2026-11-14-x86_64-unknown-linux-gnu-placed/crates/b1e50f5e9b0d241e/manifests/3224648-1/mylib)
+error: could not compile `rusterpret-test-faulty` (lib) due to 1 previous error

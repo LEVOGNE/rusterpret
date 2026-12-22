@@ -1,0 +1,14 @@
+[package]
+name = "page"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+path = "index.rs"
+
+
+[dependencies]
+rusterpret-test-inner = "0.2"
+rusterpret-test-outer = "0.1"
+a = { path = "a" }

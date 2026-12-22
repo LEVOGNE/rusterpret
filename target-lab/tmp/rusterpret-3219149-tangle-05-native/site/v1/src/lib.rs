@@ -1,0 +1,5 @@
+pub struct Kind;
+
+pub fn value() -> i32 {
+    5
+}

@@ -1,0 +1,12 @@
+.ctors under two linkers, natively (22 December 2026, nightly-2026-11-14, x86_64-unknown-linux-gnu)
+
+ctors.rs puts a function into the section .ctors that adds one to a counter, and main prints the
+counter.
+
+rustc --edition 2024 ctors.rs                            prints 0  (the linker of the toolchain, rust-lld)
+rustc --edition 2024 -Clink-arg=-fuse-ld=bfd ctors.rs    prints 1  (GNU ld takes .ctors into .init_array)
+-Clink-arg=-fuse-ld=gold                                 does not link on this machine
+
+Rusterpret links nothing and drops linker, linker-flavor, link-arg and link-args. Until 0.1.29 a
+page with an item in .ctors or .dtors answered as under rust-lld, also where the project named
+another linker. Since 0.1.30 such an item is refused with 501.

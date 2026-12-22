@@ -1,0 +1,5 @@
+[source.crates-io]
+replace-with = "vendored"
+
+[source.vendored]
+directory = "/srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/lab-l1/tests/crates"

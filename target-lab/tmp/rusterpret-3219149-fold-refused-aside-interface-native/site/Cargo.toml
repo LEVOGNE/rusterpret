@@ -1,0 +1,15 @@
+[package]
+name = "page"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+path = "index.rs"
+
+[workspace]
+members = ["a", "w"]
+default-members = ["w"]
+
+[dependencies]
+a = { path = "a" }

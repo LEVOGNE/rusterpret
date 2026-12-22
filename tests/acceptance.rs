@@ -24046,14 +24046,25 @@ fn a_function_the_loader_runs_before_or_after_main_is_refused_in_a_page_a_local_
         &legacy.site.join("index.rs"),
         b"pub fn run() -> i32 {\n    mylib::value()\n}\n",
     );
-    for (named, project, expected) in [
-        ("`.data.mine`", &placed, "5"),
-        (
-            "`.ctors`, which the linker of the toolchain does not run",
-            &legacy,
-            "0",
-        ),
-    ] {
+    Started::refused(
+        &legacy,
+        "a function the loader runs before main under linkers that take the old sections into the new ones, such as GNU ld (`.ctors`), placed there by the static `mylib::START` of the crate `mylib`",
+        "0",
+    );
+    let ended = Local::project("loader-legacy-ending");
+    Live::put(
+        &ended.site.join("index.rs"),
+        Started::ENDING
+            .replace("\".fini_array\"", "\".dtors\"")
+            .as_bytes(),
+    );
+    assert!(Started::ENDING.contains("\".fini_array\""));
+    Started::refused(
+        &ended,
+        "a function the loader runs after main under linkers that take the old sections into the new ones, such as GNU ld (`.dtors`)",
+        "1",
+    );
+    for (named, project, expected) in [("`.data.mine`", &placed, "5")] {
         let native = project.native();
         assert_eq!(native, expected, "{named}: natively");
         let live = project.serve(&[], &[]);
