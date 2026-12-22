@@ -91,6 +91,7 @@ Apart from cargo's own store of downloaded crates, nothing outside the directori
 
 - **A text replaced by its look.** The first form of 0.1.29 put the real path back without the interface into every line of a diagnostic that began like a place of the library. A `compile_error!` with such a line in its message got the real path too. The rule: a text is changed only where its origin is known, never by what it looks like; where the origin is not known, change nothing and prepare what is needed instead.
 - **Cargo's text has no origin.** The second form put the path back by the spans of a diagnostic. A crate that the real compiler compiles through cargo without the interface reports through cargo, as finished text without spans, so the form could not hold there; the two folders of the library replaced it.
+- **A part taken for the whole.** After the publication the work on memory read the fourth arena of the allocator as the memory the analysis processes hold more since 0.1.27. Waiting for the threads of the last analysis removed the fourth arena and 20 to 24 MiB, of a difference of about 50 to 80 MiB to 0.1.26. The rule: a cause is named for the part it was measured to explain, and the rest stays open with its size.
 
 ## 0.1.28 (2026-12-21)
 
