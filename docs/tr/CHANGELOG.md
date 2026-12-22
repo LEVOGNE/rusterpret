@@ -10,7 +10,7 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
-## 0.1.31 (@DATE@)
+## 0.1.31 (2026-12-22)
 
 0.1.31, programlar için arayüzün arkasında 0.1.24'ten beri açık duran bir sızıntıyı kapatır: bir program cargo home'un ya da önbellek klasörünün yolunun doğru bir tahminini yanlış bir tahminden ayırt edebiliyordu. Arayüzün arkasında artık hiçbir metin değiştirilmez. Arayüz olmadan hiçbir şey değişmez.
 
@@ -48,7 +48,12 @@ Arayüzün arkasında bir program, önceden bir yer tutucu aldığı yerde kendi
 
 ### Ölçülenler
 
-@MEASURED@
+Linux makinesinde, `measure.py` betiğinin `install` dışındaki her aşaması crates.io'dan kurulduğu haliyle 0.1.30'a karşı, 2026-12-22'de 12:44'ten 14:27'ye kadar, yayımlanan program üzerinde çalıştı (`BENCHMARKS.md`, `research/2026-12-22-0.1.31/measurement/`); sakin bir makine için 35 beklemenin tümü eşiğine ulaştı ve üç çalıştırma tekrarlandı.
+
+- **Bir düzenlemeden sonraki istek 0.1.30 ile olduğu kadar hızlıdır:** 7 satırlık medyanda 6.205 ila 6.283 ms'nin yanında 6.181 ila 6.295 ms, 196 satırlık 35.550 ila 36.546 ms'nin yanında 35.360 ila 36.137 ms. Örnek programlar aynı sayıda adım atar.
+- **Üç satır daha yüksektir ve çalıştırmaların aralıklarının dışındadır,** süreç başlangıcı, fib(27) ve adım sınırının durdurduğu istek; hiçbiri bu sürümün değiştirdiği bir satırı çalıştırmaz. Sırayla üç program, kurulduğu haliyle 0.1.30, bu makinede etiketinden derlenen 0.1.30 ve 0.1.31, örtüşen medyanlar verdi ve 0.1.31, 0.1.30'un iki derlemesinin arasındadır: koda değil, derlemeye bağlıdır.
+- **Doğru bir tahmin yanlış bir tahmin kadar sürer,** ilk kez ölçüldü: önbellek klasörü, cargo home ve toolchain için, bir metin olarak ve bir dosya olarak, her biri 1,000 çift; medyanlar 4.689 ila 5.092 ms'dedir ve bir yönü olmadan -0.021 ila +0.013 ms farklıdır.
+- **Bellek** 0.1.30'daki gibi: dört sayfada dört istemcinin 100,000 hazırlığından sonra analiz süreçleri 343.5 MiB anonim bellek tutar.
 
 ### 0.1.31'in doğrulanması
 
@@ -56,7 +61,7 @@ Arayüzün arkasında bir program, önceden bir yer tutucu aldığı yerde kendi
 
 Ekipten kodu yazmamış bir ajan adayı ve iki deltayı 0.1.30 yanında denetledi (`review-0.1.31` dalı). `275b08e` üzerinde, 36 nedende ve doğru ve yanlış bir tahminden oluşan 40 çiftte, ki 0.1.30 bu çiftlerin 15'ini birbirinden ayırıyordu, arayüzün arkasında cargo home'un, önbellek klasörünün, toolchain'in ya da ev klasörünün, projenin kendisinin yazmadığı hiçbir gerçek yolunu bulmadı ve belgelerin testi yeşil olduğunda yayımlanmasını söyledi; testlerin yeşil bıraktığı iki mutasyon buldu, bunlar artık kırmızıdır. Koordinatör buna dayanarak yayımlamadı: sürüm, bir metindeki gerçek bir yolu yakalayan ağı kaldırır, bu yüzden hiçbir şeyin kalmadığının kanıtı asıl meseledir; her yanıtı okuyan bekçi testi, gösterilen her argümanı ve incelemenin çalıştırmadığı durumları istedi. `875168a` deltası üzerinde inceleyen programda hiçbir şey bulmadı; takımında 419 geçen, 7 yok sayılan ve 1 başarısız test vardı, çevirileri bekleyen belgelerin testi. Standart kütüphanenin reddinde geliştiricinin bulduğunu kapatan ikinci delta `bdb1562` üzerinde, arayüzün arkasında hazırlanamayan bir kütüphanenin sekiz durumunu çalıştırdı ve GET, `run`, `describe` ve MCP içinde hiçbir yol bulmadı, sunucunun çıktısında tam mesajı ve arayüz olmadan 0.1.30'daki gibi yanıtları buldu; takımda 420 geçen, 7 yok sayılan ve aynı 1 başarısız test vardı ve on ikinci bir adın mutasyonu kırmızıdır. Yayımlanmasını söyledi. İnceleyenin çalıştırmadıkları: eksik ya da taşınmış toolchain kaynakları, bir kilit, sunucunun bir bağlantı olan cargo home'u, arayüzün günlüğü, `write`, `list` ve `move`, `<copy>` ile bir workspace üyesi ve sürelerin karşılaştırması; başlıkları ve yeniden yazılan bir lockfile üzerinden giden yolu yalnızca test takımı üzerinden denetledi.
 
-@MAC@
+Apple M5 Max'li bir Mac'te (macOS 27.3) "Rusterpret Debugger" ajanı adayı ve ikinci deltayı çalıştırdı (`research/2026-12-22-0.1.31/mac-275b08e0/`, `mac-bdb15625/`, `mac-bdb15625-cargo/`). `275b08e` üzerinde: yolların iki düzeninde dokuz durumun kaydedilen 306 yanıtı, GET, `get`, `run`, `evaluate`, `describe` ve `log` ile API ve HTTP üzerinden ve stdio üzerinden MCP yoluyla, başlıklarıyla birlikte, önbellek klasörünün (`/tmp` altında ve `/private/tmp` altında) ve cargo home'un dört özel yazılışından hiçbirini içermedi; bir crate'li bir projenin `describe` yanıtı argümanlarında `<cache>/` adlandırdı; ve arayüz olmadan gövde, durum ve her başlık kurulduğu haliyle 0.1.30'unkilerdi. 424 testin 301'i tam olarak geçti, 10'u bir bölümü dışarıda bırakılarak, 84'ü türleri nedeniyle dışarıda bırakıldı, 28'i orada yok sayılır ve 1'i başarısız oldu, belgelerin testi. Doğru ve yanlış bir tahminin iki testi orada çalışmadı, `isolation-probe` türüyle dışarıda bırakılırlar, ve ajan kendi tahminini çalıştırmadı. `bdb1562` üzerinde: yazılamayan bir önbellek klasörü arayüzün arkasında, başlıklarda ve gövdede önbelleğin yolu olmadan, iki yazılışta da 503 yanıtını verdi; hazırlanamayan standart kütüphanenin, yukarıdaki bir klasörün workspace'inin ve gösterilen argümanların testleri tek başına geçti ve bekçi testinin beklenmeyen hiçbir isabeti olmadı. 428 testin 297'si tam olarak geçti, 8'i bir bölümü dışarıda bırakılarak, 94'ü dışarıda bırakıldı, bunların üçü bir bölümü hiçbir tür taşımadığı için başlamadan önce elle, 28'i orada yok sayılır ve 1'i başarısız oldu, belgelerin testi; cargo ile 20 karşılaştırma, başlatıcısı düzeltildikten sonra yeniden çalıştırıldı ve geçti.
 
 ### 0.1.31'deki hatalar ve öğrettikleri
 

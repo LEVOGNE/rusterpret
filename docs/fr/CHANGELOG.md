@@ -11,7 +11,7 @@ Les mesures ont leur place dans [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
-## 0.1.31 (@DATE@)
+## 0.1.31 (2026-12-22)
 
 La 0.1.31 ferme une fuite derrière l'interface pour les programmes, restée ouverte depuis la 0.1.24 : un programme pouvait distinguer une supposition juste du chemin du cargo home ou du dossier du cache d'une fausse. Derrière l'interface, plus aucun texte n'est remplacé. Sans l'interface, rien ne change.
 
@@ -49,7 +49,12 @@ Derrière l'interface, un programme reçoit en retour ce qu'il a écrit lui-mêm
 
 ### Mesuré
 
-@MEASURED@
+Sur la machine Linux, chaque phase de `measure.py` sauf `install` contre la 0.1.30 telle qu'installée depuis crates.io, le 2026-12-22 de 12:44 à 14:27, sur le programme qui est publié (`BENCHMARKS.md`, `research/2026-12-22-0.1.31/measurement/`) ; les 35 attentes d'une machine au repos ont toutes atteint leur seuil, et trois exécutions ont été répétées.
+
+- **La requête après une modification est aussi rapide qu'avec la 0.1.30 :** de 7 lignes 6.181 à 6.295 ms en médiane à côté de 6.205 à 6.283 ms, de 196 lignes 35.360 à 36.137 ms à côté de 35.550 à 36.546 ms. Les programmes d'exemple prennent le même nombre de pas.
+- **Trois lignes se trouvent plus haut et hors des plages des exécutions,** le démarrage du processus, fib(27) et la requête arrêtée par la limite de pas, dont aucune n'exécute une ligne que cette version a changée. Trois programmes à tour de rôle, la 0.1.30 telle qu'installée, la 0.1.30 compilée sur cette machine depuis son tag et la 0.1.31, ont donné des médianes qui se chevauchent, avec la 0.1.31 entre les deux compilations de la 0.1.30 : cela suit la compilation, pas le code.
+- **Une supposition juste prend autant de temps qu'une fausse,** mesuré pour la première fois : 1,000 paires chacun pour le dossier du cache, le cargo home et la toolchain, comme texte et comme fichier, avec des médianes de 4.689 à 5.092 ms qui diffèrent de -0.021 à +0.013 ms sans direction.
+- **Mémoire** comme avec la 0.1.30 : après 100,000 préparations de quatre clients sur quatre pages, les processus d'analyse tiennent 343.5 MiB de mémoire anonyme.
 
 ### Vérification de la 0.1.31
 
@@ -57,7 +62,7 @@ Derrière l'interface, un programme reçoit en retour ce qu'il a écrit lui-mêm
 
 Un agent de l'équipe qui n'a pas écrit le code a vérifié le candidat et deux deltas à côté de la 0.1.30 (branche `review-0.1.31`). Sur `275b08e`, il n'a trouvé derrière l'interface aucun vrai chemin du cargo home, du dossier du cache, de la toolchain ou du dossier personnel que le projet n'avait pas écrit lui-même, dans 36 causes et 40 paires d'une supposition juste et d'une fausse, dont la 0.1.30 distinguait 15, et a dit de publier une fois le test des documents vert ; il a trouvé deux mutations que les tests laissaient vertes, qui sont rouges maintenant. Le coordinateur n'a pas publié sur cette base : la version retire le filet qui attrapait un vrai chemin dans un texte, donc la preuve qu'il ne reste rien est l'essentiel, et il a demandé le gardien qui lit chaque réponse, la vérification de chaque argument montré et les cas que la revue n'avait pas exécutés. Sur le delta `875168a`, le relecteur n'a rien trouvé dans le programme ; sa suite avait 419 réussis, 7 ignorés et 1 en échec, le test des documents, qui attendait les traductions. Sur le second delta `bdb1562`, qui ferme ce que le développeur a trouvé dans le refus de la bibliothèque standard, il a exécuté huit cas d'une bibliothèque qui ne peut pas être préparée derrière l'interface et n'a trouvé aucun chemin dans GET, `run`, `describe` et MCP, le message complet dans la sortie du serveur, et les réponses sans l'interface comme avec la 0.1.30 ; la suite avait 420 réussis, 7 ignorés et le même 1 en échec, et la mutation d'un douzième nom est rouge. Il a dit de publier. Non exécutés par le relecteur : des sources de la toolchain manquantes ou déplacées, un verrou, un cargo home du serveur qui est un lien, le journal de l'interface, `write`, `list` et `move`, un membre d'un workspace avec `<copy>`, et la comparaison des temps ; les en-têtes et le chemin à travers un lockfile écrit de nouveau, il ne les a vérifiés qu'à travers la suite.
 
-@MAC@
+Sur un Mac avec Apple M5 Max (macOS 27.3), l'agent « Rusterpret Debugger » a exécuté le candidat et le second delta (`research/2026-12-22-0.1.31/mac-275b08e0/`, `mac-bdb15625/`, `mac-bdb15625-cargo/`). Sur `275b08e` : 306 réponses enregistrées de neuf cas dans deux dispositions des chemins, par GET, l'API avec `get`, `run`, `evaluate`, `describe` et `log`, et MCP par HTTP et par stdio, avec leurs en-têtes, ne contenaient aucune des quatre graphies privées du dossier du cache (sous `/tmp` et sous `/private/tmp`) et du cargo home ; `describe` d'un projet avec un crate nommait `<cache>/` dans ses arguments ; et sans l'interface le corps, le statut et chaque en-tête étaient ceux de la 0.1.30 telle qu'installée. Sur 424 tests, 301 sont passés en entier et 10 en partie, 84 ont été laissés de côté par leurs genres, 28 y sont ignorés, et 1 a échoué, le test des documents. Les deux tests d'une supposition juste et d'une fausse n'y ont pas tourné, ils sont laissés de côté par le genre `isolation-probe`, et il n'a exécuté aucune supposition à lui. Sur `bdb1562` : un dossier du cache où l'on ne peut pas écrire a répondu 503 derrière l'interface sans le chemin du cache dans les en-têtes et le corps, dans les deux graphies ; les tests de la bibliothèque standard qui ne peut pas être préparée, du workspace d'un dossier au-dessus et des arguments montrés sont passés seuls, et le gardien n'a eu aucune occurrence qui n'était pas attendue. Sur 428 tests, 297 sont passés en entier et 8 en partie, 94 ont été laissés de côté, dont trois à la main avant le démarrage parce qu'une partie d'entre eux ne porte aucun genre, 28 y sont ignorés, et 1 a échoué, le test des documents ; 20 comparaisons avec cargo ont été exécutées de nouveau après la correction de son lanceur et sont passées.
 
 ### Erreurs de la 0.1.31 et leurs enseignements
 

@@ -11,7 +11,7 @@ Las mediciones van en [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
-## 0.1.31 (@DATE@)
+## 0.1.31 (2026-12-22)
 
 La 0.1.31 cierra una fuga detrás de la interfaz para programas que estaba abierta desde la 0.1.24: un programa podía distinguir una conjetura acertada de la ruta del cargo home o de la carpeta de caché de una equivocada. Detrás de la interfaz ya no se sustituye ningún texto. Sin la interfaz nada cambia.
 
@@ -49,7 +49,12 @@ Detrás de la interfaz un programa recibe lo que escribió él mismo donde antes
 
 ### Medido
 
-@MEASURED@
+En la máquina Linux, cada fase de `measure.py` salvo `install` contra la 0.1.30 tal como se instala desde crates.io, el 2026-12-22 de 12:44 a 14:27, sobre el programa que se publica (`BENCHMARKS.md`, `research/2026-12-22-0.1.31/measurement/`); las 35 esperas a una máquina en reposo alcanzaron su umbral, y tres ejecuciones se repitieron.
+
+- **La petición después de una edición es tan rápida como con la 0.1.30:** de 7 líneas 6.181 a 6.295 ms en la mediana junto a 6.205 a 6.283 ms, de 196 líneas 35.360 a 36.137 ms junto a 35.550 a 36.546 ms. Los programas de ejemplo dan el mismo número de pasos.
+- **Tres filas quedan más altas y fuera de los rangos de las ejecuciones,** el arranque del proceso, fib(27) y la petición detenida por el límite de pasos, ninguna de las cuales ejecuta una línea que esta versión haya cambiado. Tres programas por turnos, la 0.1.30 tal como se instala, la 0.1.30 compilada en esta máquina desde su etiqueta y la 0.1.31, dieron medianas que se solapan, con la 0.1.31 entre las dos compilaciones de la 0.1.30: sigue a la compilación, no al código.
+- **Una conjetura acertada tarda lo mismo que una equivocada,** medido por primera vez: 1,000 pares para cada una de la carpeta de caché, el cargo home y la toolchain, como texto y como archivo, con medianas de 4.689 a 5.092 ms que difieren en -0.021 a +0.013 ms sin dirección.
+- **Memoria** como con la 0.1.30: tras 100,000 preparaciones de cuatro clientes sobre cuatro páginas los procesos de análisis retienen 343.5 MiB de memoria anónima.
 
 ### Verificación de la 0.1.31
 
@@ -57,7 +62,7 @@ Detrás de la interfaz un programa recibe lo que escribió él mismo donde antes
 
 Un agente del equipo que no escribió el código comprobó el candidato y dos deltas junto a la 0.1.30 (rama `review-0.1.31`). Sobre `275b08e` no encontró ninguna ruta real del cargo home, de la carpeta de caché, de la toolchain o de la carpeta personal detrás de la interfaz que el proyecto no hubiera escrito él mismo, en 36 causas y 40 pares de una conjetura acertada y una equivocada, de los que la 0.1.30 distinguía 15, y dijo que se publicara una vez que la prueba de los documentos estuviera en verde; encontró dos mutaciones que las pruebas dejaron en verde, que ahora están en rojo. El coordinador no publicó por eso: la versión quita la red que atrapaba una ruta real en un texto, así que la prueba de que no queda nada es lo principal, y pidió la guarda que lee cada respuesta, cada argumento mostrado, y los casos que la revisión no había ejecutado. Sobre el delta `875168a` el revisor no encontró nada en el programa; su suite tuvo 419 aprobadas, 7 ignoradas y 1 fallida, la prueba de los documentos, que esperaba las traducciones. Sobre el segundo delta `bdb1562`, que cierra lo que el desarrollador encontró en el rechazo de la biblioteca estándar, ejecutó ocho casos de una biblioteca que no se puede preparar detrás de la interfaz y no encontró ninguna ruta en GET, `run`, `describe` y MCP, el mensaje completo en la salida del servidor, y las respuestas sin la interfaz como con la 0.1.30; la suite tuvo 420 aprobadas, 7 ignoradas y la misma 1 fallida, y la mutación de un duodécimo nombre está en rojo. Dijo que se publicara. No ejecutado por el revisor: fuentes de la toolchain que faltan o se han movido, un bloqueo, un cargo home del servidor que es un enlace, el registro de la interfaz, `write`, `list` y `move`, un miembro de un workspace con `<copy>`, y la comparación de los tiempos; las cabeceras y el camino a través de un lockfile escrito de nuevo los comprobó solo a través de la suite.
 
-@MAC@
+En un Mac con Apple M5 Max (macOS 27.3) el agente «Rusterpret Debugger» ejecutó el candidato y el segundo delta (`research/2026-12-22-0.1.31/mac-275b08e0/`, `mac-bdb15625/`, `mac-bdb15625-cargo/`). Sobre `275b08e`: 306 respuestas registradas de nueve casos en dos disposiciones de las rutas, por GET, la API con `get`, `run`, `evaluate`, `describe` y `log`, y MCP por HTTP y por la entrada estándar, con sus cabeceras, no contenían ninguna de las cuatro formas privadas de escribir la carpeta de caché (bajo `/tmp` y bajo `/private/tmp`) y el cargo home; `describe` de un proyecto con un crate nombró `<cache>/` en sus argumentos; y sin la interfaz el cuerpo, el estado y cada cabecera fueron los de la 0.1.30 tal como se instala. De 424 pruebas 301 pasaron por completo y 10 en parte, 84 se omitieron por sus tipos, 28 están ignoradas allí, y 1 falló, la prueba de los documentos. Las dos pruebas de una conjetura acertada y una equivocada no se ejecutaron allí, se omiten por el tipo `isolation-probe`, y no ejecutó ninguna conjetura propia. Sobre `bdb1562`: una carpeta de caché en la que no se puede escribir respondió 503 detrás de la interfaz sin la ruta de la caché en cabeceras y cuerpo, en ambas formas de escribirla; las pruebas de la biblioteca estándar que no se puede preparar, del workspace de una carpeta superior y de los argumentos mostrados pasaron solas, y la guarda no tuvo ninguna coincidencia que no se esperara. De 428 pruebas 297 pasaron por completo y 8 en parte, 94 se omitieron, tres de ellas a mano antes del arranque porque una parte de ellas no lleva ningún tipo, 28 están ignoradas allí, y 1 falló, la prueba de los documentos; 20 comparaciones con cargo se ejecutaron de nuevo después de corregir su lanzador y pasaron.
 
 ### Errores cometidos en la 0.1.31 y lo que enseñaron
 

@@ -10,7 +10,7 @@ Messwerte gehören in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
-## 0.1.31 (@DATE@)
+## 0.1.31 (2026-12-22)
 
 0.1.31 schließt ein Leck hinter der Schnittstelle für Programme, das seit 0.1.24 offen stand: Ein Programm konnte eine richtige Vermutung des Pfads des Cargo-Home oder des Cache-Ordners von einer falschen unterscheiden. Hinter der Schnittstelle wird kein Text mehr ersetzt. Ohne die Schnittstelle ändert sich nichts.
 
@@ -48,7 +48,12 @@ Hinter der Schnittstelle bekommt ein Programm zurück, was es selbst geschrieben
 
 ### Gemessen
 
-@MEASURED@
+Auf der Linux-Maschine, jede Phase von `measure.py` außer `install` gegen 0.1.30, wie von crates.io installiert, am 2026-12-22 von 12:44 bis 14:27, auf dem Programm, das veröffentlicht wird (`BENCHMARKS.md`, `research/2026-12-22-0.1.31/measurement/`); alle 35 Wartezeiten auf eine ruhige Maschine erreichten ihre Schwelle, und drei Läufe wurden wiederholt.
+
+- **Die Anfrage nach einer Änderung ist so schnell wie mit 0.1.30:** von 7 Zeilen im Median 6.181 bis 6.295 ms neben 6.205 bis 6.283 ms, von 196 Zeilen 35.360 bis 36.137 ms neben 35.550 bis 36.546 ms. Die Beispielprogramme brauchen dieselbe Zahl von Schritten.
+- **Drei Zeilen liegen höher und außerhalb der Spannen der Läufe,** der Start des Prozesses, fib(27) und die vom Schrittlimit gestoppte Anfrage, von denen keine eine Zeile ausführt, die diese Version geändert hat. Drei Programme im Wechsel, 0.1.30, wie installiert, 0.1.30, auf dieser Maschine aus seinem Tag gebaut, und 0.1.31, ergaben Mediane, die überlappen, mit 0.1.31 zwischen den beiden Builds von 0.1.30: Es folgt dem Build, nicht dem Code.
+- **Eine richtige Vermutung dauert so lange wie eine falsche,** zum ersten Mal gemessen: je 1,000 Paare für den Cache-Ordner, das Cargo-Home und die Toolchain, als Text und als Datei, mit Medianen von 4.689 bis 5.092 ms, die sich um -0.021 bis +0.013 ms unterscheiden, ohne Richtung.
+- **Speicher** wie mit 0.1.30: Nach 100,000 Vorbereitungen von vier Clients auf vier Seiten halten die Analyseprozesse 343.5 MiB anonymen Speicher.
 
 ### Überprüfung von 0.1.31
 
@@ -56,7 +61,7 @@ Hinter der Schnittstelle bekommt ein Programm zurück, was es selbst geschrieben
 
 Ein Agent des Teams, der den Code nicht geschrieben hat, prüfte den Kandidaten und zwei Deltas neben 0.1.30 (Zweig `review-0.1.31`). Auf `275b08e` fand er keinen echten Pfad des Cargo-Home, des Cache-Ordners, der Toolchain oder des Home-Verzeichnisses hinter der Schnittstelle, den das Projekt nicht selbst geschrieben hatte, in 36 Ursachen und 40 Paaren einer richtigen und einer falschen Vermutung, von denen 0.1.30 15 unterschied, und riet zu veröffentlichen, sobald der Test der Dokumente grün ist; er fand zwei Mutationen, die die Tests grün ließen und die jetzt rot sind. Der Koordinator veröffentlichte daraufhin nicht: Die Version nimmt das Netz weg, das einen echten Pfad in einem Text auffing, sodass der Beleg, dass nichts übrig ist, die Hauptsache ist, und er verlangte den Wächter, der jede Antwort liest, jedes gezeigte Argument und die Fälle, die die Prüfung nicht ausgeführt hatte. Auf dem Delta `875168a` fand der Prüfer nichts im Programm; seine Suite hatte 419 bestandene, 7 ignorierte und 1 fehlgeschlagenen, den Test der Dokumente, der auf die Übersetzungen wartete. Auf dem zweiten Delta `bdb1562`, das schließt, was der Entwickler in der Ablehnung der Standardbibliothek fand, ließ er acht Fälle einer Bibliothek, die sich nicht vorbereiten lässt, hinter der Schnittstelle laufen und fand keinen Pfad in GET, `run`, `describe` und MCP, die vollständige Meldung in der Ausgabe des Servers, und die Antworten ohne die Schnittstelle wie mit 0.1.30; die Suite hatte 420 bestandene, 7 ignorierte und denselben 1 fehlgeschlagenen, und die Mutation eines zwölften Namens ist rot. Er riet zu veröffentlichen. Vom Prüfer nicht ausgeführt: Quellen der Toolchain, die fehlen oder verschoben sind, eine Sperre, ein Cargo-Home des Servers, das ein Link ist, das Log der Schnittstelle, `write`, `list` und `move`, ein Mitglied eines Workspace mit `<copy>`, und der Vergleich der Zeiten; die Header und den Weg über ein neu geschriebenes Lockfile prüfte er nur über die Suite.
 
-@MAC@
+Auf einem Mac mit Apple M5 Max (macOS 27.3) ließ der Agent „Rusterpret Debugger“ den Kandidaten und das zweite Delta laufen (`research/2026-12-22-0.1.31/mac-275b08e0/`, `mac-bdb15625/`, `mac-bdb15625-cargo/`). Auf `275b08e`: 306 aufgezeichnete Antworten von neun Fällen in zwei Anordnungen der Pfade, über GET, die API mit `get`, `run`, `evaluate`, `describe` und `log`, und MCP über HTTP und über die Standardeingabe, mit ihren Headern, enthielten keine der vier privaten Schreibweisen des Cache-Ordners (unter `/tmp` und unter `/private/tmp`) und des Cargo-Home; `describe` eines Projekts mit einem Crate nannte `<cache>/` in seinen Argumenten; und ohne die Schnittstelle waren der Body, der Status und jeder Header die von 0.1.30, wie installiert. Von 424 Tests bestanden 301 vollständig und 10 teilweise, 84 wurden nach ihren Arten ausgelassen, 28 sind dort ignoriert, und 1 schlug fehl, der Test der Dokumente. Die beiden Tests einer richtigen und einer falschen Vermutung liefen dort nicht, sie werden nach der Art `isolation-probe` ausgelassen, und er führte keine eigene Vermutung aus. Auf `bdb1562`: Ein Cache-Ordner, in den sich nicht schreiben lässt, antwortete hinter der Schnittstelle mit 503 ohne den Pfad des Caches in Headern und Body, in beiden Schreibweisen; die Tests der Standardbibliothek, die sich nicht vorbereiten lässt, des Workspace eines Ordners darüber und der gezeigten Argumente bestanden einzeln, und der Wächter hatte keinen Treffer, der nicht erwartet war. Von 428 Tests bestanden 297 vollständig und 8 teilweise, 94 wurden ausgelassen, drei davon von Hand vor dem Start, weil ein Teil von ihnen keine Art trägt, 28 sind dort ignoriert, und 1 schlug fehl, der Test der Dokumente; 20 Vergleiche mit cargo wurden erneut ausgeführt, nachdem sein Starter korrigiert war, und bestanden.
 
 ### Fehler in 0.1.31 und was sie gelehrt haben
 
