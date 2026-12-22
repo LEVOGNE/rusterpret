@@ -17173,6 +17173,9 @@ fn diagnostics_of_any_size_stay_within_their_limits_through_every_way() {
 
 #[test]
 fn while_the_interface_is_on_a_path_in_a_message_is_named_with_a_placeholder() {
+    if !Ground::runs("the test", &["isolation-probe"]) {
+        return;
+    }
     fs::create_dir_all(Live::CACHE).expect("the cache folder of the tests");
     let cache = Path::new(Live::CACHE)
         .canonicalize()
