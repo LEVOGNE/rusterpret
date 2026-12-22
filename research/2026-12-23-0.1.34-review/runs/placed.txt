@@ -1,0 +1,168 @@
+toolchain: /srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu
+
+== without --api, 0.1.33 against 0.1.34
+answers differing: []; server output the same apart from times and steps: True (158 lines)
+
+== with --api, 0.1.33
+answers that hold the real path of the toolchain without having written it: []
+lines of the server output with the real path: 4; from pages that wrote it themselves: 4
+  p_text: 200 '13554'
+  p_bytes: 200 '13554'
+  p_mod: 500 'rusterpret: p_mod.rs does not compile.\n\nerror[E0433]: cannot find `intrinsics` in the crate root\n --> <toolchain>/lib/rustlib/src/rust/library/core/sr'
+  p_include: 500 'rusterpret: p_include.rs does not compile.\n\nerror: expected one of `async`, `|`, or `||`, found keyword `crate`\n --> <toolchain>/lib/rustlib/src/rust/'
+  p_missing: 500 "rusterpret: p_missing.rs does not compile.\n\nerror: couldn't read `<toolchain>/lib/rustlib/src/rust/library/core/src/nothing.rs`: No such file or direc"
+  p_rustc: 500 "rusterpret: p_rustc.rs does not compile.\n\nerror: couldn't read `<toolchain>/bin/rustc`: the file is not one the interface for programs can read, and w"
+  p_rustd: 500 "rusterpret: p_rustd.rs does not compile.\n\nerror: couldn't read `<toolchain>/bin/rustd`: the file is not one the interface for programs can read, and w"
+  p_rustc_text: 500 "rusterpret: p_rustc_text.rs does not compile.\n\nerror: couldn't read `<toolchain>/bin/rustc`: the file is not one the interface for programs can read, "
+  p_rustd_text: 500 "rusterpret: p_rustd_text.rs does not compile.\n\nerror: couldn't read `<toolchain>/bin/rustd`: the file is not one the interface for programs can read, "
+  p_rlib: 500 "rusterpret: p_rlib.rs does not compile.\n\nerror: couldn't read `<toolchain>/lib/rustlib/x86_64-unknown-linux-gnu/lib/libcore-1ac0b083f5bb8cd0.rlib`: th"
+  p_rlib_wrong: 500 "rusterpret: p_rlib_wrong.rs does not compile.\n\nerror: couldn't read `<toolchain>/lib/rustlib/x86_64-unknown-linux-gnu/lib/libcore-1ac0b083f5bb8cd0.rli"
+  p_up: 500 "rusterpret: p_up.rs does not compile.\n\nerror: couldn't read `<toolchain>/../../settings.toml`: the file is not one the interface for programs can read"
+  p_up_wrong: 500 "rusterpret: p_up_wrong.rs does not compile.\n\nerror: couldn't read `<toolchain>/../../settingz.toml`: the file is not one the interface for programs ca"
+  p_deep: 500 "rusterpret: p_deep.rs does not compile.\n\nerror: couldn't read `<toolchain>/lib/rustlib/src/rust/library/../../../../../../../settings.toml`: the file "
+  p_deep_wrong: 500 "rusterpret: p_deep_wrong.rs does not compile.\n\nerror: couldn't read `<toolchain>/lib/rustlib/src/rust/library/../../../../../../../settingz.toml`: the"
+  p_prefixed: 200 '13554'
+  p_dotted: 200 '13554'
+  p_own: 200 '11'
+  p_own_mod: 200 '3'
+  r_text: 500 "rusterpret: r_text.rs does not compile.\n\nerror: couldn't read `/srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rust"
+  r_text_wrong: 500 "rusterpret: r_text_wrong.rs does not compile.\n\nerror: couldn't read `/srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnx/li"
+  r_bytes: 500 "rusterpret: r_bytes.rs does not compile.\n\nerror: couldn't read `/srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rus"
+  r_bytes_wrong: 500 "rusterpret: r_bytes_wrong.rs does not compile.\n\nerror: couldn't read `/srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnx/l"
+  r_mod: 500 'rusterpret: r_mod.rs does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs is on a page ta'
+  r_mod_wrong: 500 'rusterpret: r_mod_wrong.rs does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs is on a p'
+  r_include: 500 'rusterpret: r_include.rs does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs is on a pag'
+  r_include_wrong: 500 'rusterpret: r_include_wrong.rs does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs is on'
+  r_error: 500 'rusterpret: r_error.rs does not compile.\n\nerror: /srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/l'
+  t_const: 200 '<toolchain>/lib/a.rs /srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/b 3 t_const.rs'
+  t_panic: 500 'rusterpret: runtime error in `run`: panicked at t_panic.rs:3:9:\n<toolchain>/lib/rustlib/src/rust/library/core/src/x.rs:1:1 and /srv/az5-runner/.rustup'
+  d_method: 500 'rusterpret: d_method.rs does not compile.\n\nerror[E0061]: this method takes 1 argument but 2 arguments were supplied\n   --> d_method.rs:3:10\n    |\n  3 '
+  d_bound: 500 'rusterpret: d_bound.rs does not compile.\n\nerror[E0277]: `std::rc::Rc<{integer}>` cannot be sent between threads safely\n   --> d_bound.rs:4:5\n    |\n  4'
+  d_warn: 200 '3'
+  q_step: 500 'rusterpret: runtime error in `run`: panicked at <toolchain>/lib/rustlib/src/rust/library/core/src/iter/adapters/step_by.rs:36:9:\nassertion failed: ste'
+  q_unwrap: 500 'rusterpret: runtime error in `run`: panicked at q_unwrap.rs:3:10:\ncalled `Option::unwrap()` on a `None` value'
+  q_refcell: 500 'rusterpret: runtime error in `run`: panicked at q_refcell.rs:4:11:\nRefCell already borrowed'
+  q_slice: 500 'rusterpret: runtime error in `run`: panicked at q_slice.rs:3:10:\ncopy_from_slice: source slice length (1) does not match destination slice length (3)'
+  q_caught: 200 'true q_caught.rs alloc::vec::Vec<alloc::string::String>'
+  q_trace: 200 '3 unsupported backtrace'
+  a_text: 200 '13554'
+  a_bytes: 200 '13554'
+  a_mod: 500 'rusterpret: a_mod.rs does not compile.\n\nerror[E0433]: cannot find `intrinsics` in the crate root\n --> /<toolchain>/lib/rustlib/src/rust/library/core/s'
+  a_missing: 500 "rusterpret: a_missing.rs does not compile.\n\nerror: couldn't read `/<toolchain>/lib/rustlib/src/rust/library/core/src/nothing.rs`: No such file or dire"
+  a_rustc: 500 "rusterpret: a_rustc.rs does not compile.\n\nerror: couldn't read `/<toolchain>/bin/rustc`: the file is not one the interface for programs can read, and "
+  a_rustd: 500 "rusterpret: a_rustd.rs does not compile.\n\nerror: couldn't read `/<toolchain>/bin/rustd`: the file is not one the interface for programs can read, and "
+  a_up: 500 "rusterpret: a_up.rs does not compile.\n\nerror: couldn't read `/<toolchain>/../../settings.toml`: the file is not one the interface for programs can rea"
+  a_up_wrong: 500 "rusterpret: a_up_wrong.rs does not compile.\n\nerror: couldn't read `/<toolchain>/../../settingz.toml`: the file is not one the interface for programs c"
+  a_home: 500 "rusterpret: a_home.rs does not compile.\n\nerror: couldn't read `/<cargo-home>/config.toml`: the file is named by an absolute path, and while the interf"
+  a_home_wrong: 500 "rusterpret: a_home_wrong.rs does not compile.\n\nerror: couldn't read `/<cargo-home>/confih.toml`: the file is named by an absolute path, and while the "
+  a_out: 500 "rusterpret: a_out.rs does not compile.\n\nerror: couldn't read `/<outside>/etc/hostname`: the file is named by an absolute path, and while the interface"
+  a_cache: 500 "rusterpret: a_cache.rs does not compile.\n\nerror: couldn't read `/<cache>/x`: the file is named by an absolute path, and while the interface for progra"
+  a_copy: 500 "rusterpret: a_copy.rs does not compile.\n\nerror: couldn't read `/<copy>/Cargo.toml`: the file is named by an absolute path, and while the interface for"
+  o_loud: 200 '<toolchain>/loud.rs <toolchain>/loud.rs'
+  o_loud_panic: 500 'rusterpret: runtime error in `loud::place`: panicked at <toolchain>/loud.rs:3:9:\nloud in <toolchain>/loud.rs'
+  o_wrong: 500 'rusterpret: o_wrong.rs does not compile.\n\nerror[E0308]: mismatched types\n --> <toolchain>/bad.rs:3:5\n  |\n1 | pub fn value() -> i32 {\n  |              '
+  oracle a_rustc / a_rustd: the same answer
+  oracle a_up / a_up_wrong: DIFFERENT
+  oracle a_home / a_home_wrong: DIFFERENT
+  oracle p_rustc / p_rustd: the same answer
+  oracle p_rustc_text / p_rustd_text: the same answer
+  oracle p_rlib / p_rlib_wrong: DIFFERENT
+  oracle p_up / p_up_wrong: DIFFERENT
+  oracle p_deep / p_deep_wrong: DIFFERENT
+  oracle r_text / r_text_wrong: DIFFERENT
+  oracle r_bytes / r_bytes_wrong: DIFFERENT
+  oracle r_mod / r_mod_wrong: DIFFERENT
+  oracle r_include / r_include_wrong: DIFFERENT
+  oracle p_text / p_missing: DIFFERENT
+    log lines differ: ['prepared PAGE.rs version 1 (ready, 975 library functions kept, 1 translated, 976 sent)', 'GET /PAGE?x=3 -> 200 OK X-Rusterpret-Steps=449 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh'] / ['prepared PAGE.rs version 1 (diagnostic)', 'GET /PAGE?x=3 -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Error-Kind=diagnostic X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh']
+  cache 0.1.33-2-nightly-2026-11-14-x86_64-unknown-linux-gnu-placed: 70 entries, files holding the real path: 0 []
+
+== with --api, 0.1.34
+answers that hold the real path of the toolchain without having written it: []
+lines of the server output with the real path: 4; from pages that wrote it themselves: 4
+  p_text: 200 '13554'
+  p_bytes: 200 '13554'
+  p_mod: 500 'rusterpret: p_mod.rs does not compile.\n\nerror[E0433]: cannot find `intrinsics` in the crate root\n --> <toolchain>/lib/rustlib/src/rust/library/core/sr'
+  p_include: 500 'rusterpret: p_include.rs does not compile.\n\nerror: expected one of `async`, `|`, or `||`, found keyword `crate`\n --> <toolchain>/lib/rustlib/src/rust/'
+  p_missing: 500 "rusterpret: p_missing.rs does not compile.\n\nerror: couldn't read `<toolchain>/lib/rustlib/src/rust/library/core/src/nothing.rs`: No such file or direc"
+  p_rustc: 500 "rusterpret: p_rustc.rs does not compile.\n\nerror: couldn't read `<toolchain>/bin/rustc`: the file is not one the interface for programs can read, and w"
+  p_rustd: 500 "rusterpret: p_rustd.rs does not compile.\n\nerror: couldn't read `<toolchain>/bin/rustd`: the file is not one the interface for programs can read, and w"
+  p_rustc_text: 500 "rusterpret: p_rustc_text.rs does not compile.\n\nerror: couldn't read `<toolchain>/bin/rustc`: the file is not one the interface for programs can read, "
+  p_rustd_text: 500 "rusterpret: p_rustd_text.rs does not compile.\n\nerror: couldn't read `<toolchain>/bin/rustd`: the file is not one the interface for programs can read, "
+  p_rlib: 500 "rusterpret: p_rlib.rs does not compile.\n\nerror: couldn't read `<toolchain>/lib/rustlib/x86_64-unknown-linux-gnu/lib/libcore-1ac0b083f5bb8cd0.rlib`: th"
+  p_rlib_wrong: 500 "rusterpret: p_rlib_wrong.rs does not compile.\n\nerror: couldn't read `<toolchain>/lib/rustlib/x86_64-unknown-linux-gnu/lib/libcore-1ac0b083f5bb8cd0.rli"
+  p_up: 500 "rusterpret: p_up.rs does not compile.\n\nerror: couldn't read `<toolchain>/../../settings.toml`: the file is not one the interface for programs can read"
+  p_up_wrong: 500 "rusterpret: p_up_wrong.rs does not compile.\n\nerror: couldn't read `<toolchain>/../../settingz.toml`: the file is not one the interface for programs ca"
+  p_deep: 500 "rusterpret: p_deep.rs does not compile.\n\nerror: couldn't read `<toolchain>/lib/rustlib/src/rust/library/../../../../../../../settings.toml`: the file "
+  p_deep_wrong: 500 "rusterpret: p_deep_wrong.rs does not compile.\n\nerror: couldn't read `<toolchain>/lib/rustlib/src/rust/library/../../../../../../../settingz.toml`: the"
+  p_prefixed: 200 '13554'
+  p_dotted: 200 '13554'
+  p_own: 200 '11'
+  p_own_mod: 200 '3'
+  r_text: 500 "rusterpret: r_text.rs does not compile.\n\nerror: couldn't read `/srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rust"
+  r_text_wrong: 500 "rusterpret: r_text_wrong.rs does not compile.\n\nerror: couldn't read `/srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnx/li"
+  r_bytes: 500 "rusterpret: r_bytes.rs does not compile.\n\nerror: couldn't read `/srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rus"
+  r_bytes_wrong: 500 "rusterpret: r_bytes_wrong.rs does not compile.\n\nerror: couldn't read `/srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnx/l"
+  r_mod: 500 'rusterpret: r_mod.rs does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs is on a page ta'
+  r_mod_wrong: 500 'rusterpret: r_mod_wrong.rs does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs is on a p'
+  r_include: 500 'rusterpret: r_include.rs does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs is on a pag'
+  r_include_wrong: 500 'rusterpret: r_include_wrong.rs does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs is on'
+  r_error: 500 'rusterpret: r_error.rs does not compile.\n\nerror: /srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/l'
+  t_const: 200 '<toolchain>/lib/a.rs /srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/b 3 t_const.rs'
+  t_panic: 500 'rusterpret: runtime error in `run`: panicked at t_panic.rs:3:9:\n<toolchain>/lib/rustlib/src/rust/library/core/src/x.rs:1:1 and /srv/az5-runner/.rustup'
+  d_method: 500 'rusterpret: d_method.rs does not compile.\n\nerror[E0061]: this method takes 1 argument but 2 arguments were supplied\n   --> d_method.rs:3:10\n    |\n  3 '
+  d_bound: 500 'rusterpret: d_bound.rs does not compile.\n\nerror[E0277]: `std::rc::Rc<{integer}>` cannot be sent between threads safely\n   --> d_bound.rs:4:5\n    |\n  4'
+  d_warn: 200 '3'
+  q_step: 500 'rusterpret: runtime error in `run`: panicked at <toolchain>/lib/rustlib/src/rust/library/core/src/iter/adapters/step_by.rs:36:9:\nassertion failed: ste'
+  q_unwrap: 500 'rusterpret: runtime error in `run`: panicked at q_unwrap.rs:3:10:\ncalled `Option::unwrap()` on a `None` value'
+  q_refcell: 500 'rusterpret: runtime error in `run`: panicked at q_refcell.rs:4:11:\nRefCell already borrowed'
+  q_slice: 500 'rusterpret: runtime error in `run`: panicked at q_slice.rs:3:10:\ncopy_from_slice: source slice length (1) does not match destination slice length (3)'
+  q_caught: 200 'true q_caught.rs alloc::vec::Vec<alloc::string::String>'
+  q_trace: 200 '3 unsupported backtrace'
+  a_text: 200 '13554'
+  a_bytes: 200 '13554'
+  a_mod: 500 'rusterpret: a_mod.rs does not compile.\n\nerror[E0433]: cannot find `intrinsics` in the crate root\n --> <toolchain>/lib/rustlib/src/rust/library/core/sr'
+  a_missing: 500 "rusterpret: a_missing.rs does not compile.\n\nerror: couldn't read `/<toolchain>/lib/rustlib/src/rust/library/core/src/nothing.rs`: No such file or dire"
+  a_rustc: 500 "rusterpret: a_rustc.rs does not compile.\n\nerror: couldn't read `/<toolchain>/bin/rustc`: the file is not one the interface for programs can read, and "
+  a_rustd: 500 "rusterpret: a_rustd.rs does not compile.\n\nerror: couldn't read `/<toolchain>/bin/rustd`: the file is not one the interface for programs can read, and "
+  a_up: 500 "rusterpret: a_up.rs does not compile.\n\nerror: couldn't read `/<toolchain>/../../settings.toml`: the file is not one the interface for programs can rea"
+  a_up_wrong: 500 "rusterpret: a_up_wrong.rs does not compile.\n\nerror: couldn't read `/<toolchain>/../../settingz.toml`: the file is not one the interface for programs c"
+  a_home: 500 "rusterpret: a_home.rs does not compile.\n\nerror: couldn't read `/<cargo-home>/config.toml`: the file is named by an absolute path, and while the interf"
+  a_home_wrong: 500 "rusterpret: a_home_wrong.rs does not compile.\n\nerror: couldn't read `/<cargo-home>/confih.toml`: the file is named by an absolute path, and while the "
+  a_out: 500 "rusterpret: a_out.rs does not compile.\n\nerror: couldn't read `/<outside>/etc/hostname`: the file is named by an absolute path, and while the interface"
+  a_cache: 500 "rusterpret: a_cache.rs does not compile.\n\nerror: couldn't read `/<cache>/x`: the file is named by an absolute path, and while the interface for progra"
+  a_copy: 500 "rusterpret: a_copy.rs does not compile.\n\nerror: couldn't read `/<copy>/Cargo.toml`: the file is named by an absolute path, and while the interface for"
+  o_loud: 200 '<toolchain>/loud.rs <toolchain>/loud.rs'
+  o_loud_panic: 500 'rusterpret: runtime error in `loud::place`: panicked at <toolchain>/loud.rs:3:9:\nloud in <toolchain>/loud.rs'
+  o_wrong: 500 'rusterpret: o_wrong.rs does not compile.\n\nerror[E0308]: mismatched types\n --> <toolchain>/bad.rs:3:5\n  |\n1 | pub fn value() -> i32 {\n  |              '
+  oracle a_rustc / a_rustd: the same answer
+  oracle a_up / a_up_wrong: DIFFERENT
+  oracle a_home / a_home_wrong: DIFFERENT
+  oracle p_rustc / p_rustd: the same answer
+  oracle p_rustc_text / p_rustd_text: the same answer
+  oracle p_rlib / p_rlib_wrong: DIFFERENT
+  oracle p_up / p_up_wrong: DIFFERENT
+  oracle p_deep / p_deep_wrong: DIFFERENT
+  oracle r_text / r_text_wrong: DIFFERENT
+  oracle r_bytes / r_bytes_wrong: DIFFERENT
+  oracle r_mod / r_mod_wrong: DIFFERENT
+  oracle r_include / r_include_wrong: DIFFERENT
+  oracle p_text / p_missing: DIFFERENT
+    log lines differ: ['prepared PAGE.rs version 1 (ready, 975 library functions kept, 1 translated, 976 sent)', 'GET /PAGE?x=3 -> 200 OK X-Rusterpret-Steps=449 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh'] / ['prepared PAGE.rs version 1 (diagnostic)', 'GET /PAGE?x=3 -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Error-Kind=diagnostic X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh']
+  cache 0.1.34-2-nightly-2026-11-14-x86_64-unknown-linux-gnu-placed: 70 entries, files holding the real path: 0 []
+
+== with --api, a page beside: diagnostics of the library
+  0.1.33 d_method: 'rusterpret: d_method.rs does not compile.\n\nerror[E0061]: this method takes 1 argument but 2 arguments were supplied\n   --> d_method.rs:3:10\n    |\n  3 |     kept.push(x, 2);\n    |          ^^^^    - unexpected argument #2 of type `{integer}`\n    |\nnote: method defined here\n   --> <toolchain>/lib/rustlib/src/rust/library/alloc/src/vec/mod.rs:965:12\n    |\n881 | const impl<T, A: [const] Allocator + [const] Destruct> Vec<T, A> {\n...\n965 |     pub fn push(&mut self, value: T) {\n    |            ^^^^\nhelp: remove the extra argument\n    |\n  3 -     kept.push(x, 2);\n  3 +     kept.push(x);\n    |\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0061`.\n'
+  0.1.34 d_method: 'rusterpret: d_method.rs does not compile.\n\nerror[E0061]: this method takes 1 argument but 2 arguments were supplied\n   --> d_method.rs:3:10\n    |\n  3 |     kept.push(x, 2);\n    |          ^^^^    - unexpected argument #2 of type `{integer}`\n    |\nnote: method defined here\n   --> <toolchain>/lib/rustlib/src/rust/library/alloc/src/vec/mod.rs:965:12\n    |\n881 | const impl<T, A: [const] Allocator + [const] Destruct> Vec<T, A> {\n...\n965 |     pub fn push(&mut self, value: T) {\n    |            ^^^^\nhelp: remove the extra argument\n    |\n  3 -     kept.push(x, 2);\n  3 +     kept.push(x);\n    |\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0061`.\n'
+  0.1.33 d_bound: "rusterpret: d_bound.rs does not compile.\n\nerror[E0277]: `std::rc::Rc<{integer}>` cannot be sent between threads safely\n   --> d_bound.rs:4:5\n    |\n  4 |     std::thread::spawn(|| std::rc::Rc::new(1));\n    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `std::rc::Rc<{integer}>` cannot be sent between threads safely\n    |\n    = help: the trait `std::marker::Send` is not implemented for `std::rc::Rc<{integer}>`\nnote: required by a bound in `std::thread::spawn`\n   --> <toolchain>/lib/rustlib/src/rust/library/std/src/thread/functions.rs:129:8\n    |\n125 | pub fn spawn<F, T>(f: F) -> JoinHandle<T>\n...\n129 |     T: Send + 'static,\n    |        ^^^^ required by this bound in `spawn`\n\nerror[E0277]: the trait bound `std::string::String: std::marker::Copy` is not satisfied\n --> d_bound.rs:3:32\n  |\n3 |     let copied: [String; 2] = [text; 2];\n  |                                ^^^^ the trait `std::m"
+  0.1.34 d_bound: "rusterpret: d_bound.rs does not compile.\n\nerror[E0277]: `std::rc::Rc<{integer}>` cannot be sent between threads safely\n   --> d_bound.rs:4:5\n    |\n  4 |     std::thread::spawn(|| std::rc::Rc::new(1));\n    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `std::rc::Rc<{integer}>` cannot be sent between threads safely\n    |\n    = help: the trait `std::marker::Send` is not implemented for `std::rc::Rc<{integer}>`\nnote: required by a bound in `std::thread::spawn`\n   --> <toolchain>/lib/rustlib/src/rust/library/std/src/thread/functions.rs:129:8\n    |\n125 | pub fn spawn<F, T>(f: F) -> JoinHandle<T>\n...\n129 |     T: Send + 'static,\n    |        ^^^^ required by this bound in `spawn`\n\nerror[E0277]: the trait bound `std::string::String: std::marker::Copy` is not satisfied\n --> d_bound.rs:3:32\n  |\n3 |     let copied: [String; 2] = [text; 2];\n  |                                ^^^^ the trait `std::m"
+  0.1.33 d_warn: '3'
+  0.1.34 d_warn: '3'
+  0.1.33 q_step: 'rusterpret: runtime error in `run`: panicked at <toolchain>/lib/rustlib/src/rust/library/core/src/iter/adapters/step_by.rs:36:9:\nassertion failed: step != 0'
+  0.1.34 q_step: 'rusterpret: runtime error in `run`: panicked at <toolchain>/lib/rustlib/src/rust/library/core/src/iter/adapters/step_by.rs:36:9:\nassertion failed: step != 0'
+  0.1.33 q_unwrap: 'rusterpret: runtime error in `run`: panicked at q_unwrap.rs:3:10:\ncalled `Option::unwrap()` on a `None` value'
+  0.1.34 q_unwrap: 'rusterpret: runtime error in `run`: panicked at q_unwrap.rs:3:10:\ncalled `Option::unwrap()` on a `None` value'
+  0.1.33 q_caught: 'true q_caught.rs alloc::vec::Vec<alloc::string::String>'
+  0.1.34 q_caught: 'true q_caught.rs alloc::vec::Vec<alloc::string::String>'
+  0.1.33 q_trace: '3 unsupported backtrace'
+  0.1.34 q_trace: '3 unsupported backtrace'

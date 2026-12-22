@@ -1,0 +1,2 @@
+test a_folder_named_in_bytes_that_are_not_utf8_is_refused_and_no_other_folder_is_served ... FAILED
+test result: FAILED. 9 passed; 1 failed; 0 ignored; 0 measured; 433 filtered out; finished in 16.36s

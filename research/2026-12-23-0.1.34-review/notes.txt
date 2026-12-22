@@ -1,0 +1,44 @@
+Independent review of 0.1.34, candidate 531ff53c (program of 5571a8c7), against the published 0.1.33 (v0.1.33).
+Debug builds, cargo -j 4, towerserver, 2026-12-22 23:30 to 2026-12-23 00:40 CET; the folder of marks was empty before
+every run; ports 29020-29039, own caches. The code was not changed.
+
+Verdict: release once documents_and_installer_stay_in_step is green on the commit to be tagged (on 531ff53c the five
+translations of the README differ; they came with 4e519782). No finding in W9 or W11.
+
+Shown at run time
+  W9 (placed29.py, runs/placed.txt, 54 pages each): without --api all answers and the output of the server the same
+  as 0.1.33. With --api (GET, run, describe) one page differs: a module taken in by "/<toolchain>/.../unit.rs" is now
+  shown as "<toolchain>/.../unit.rs" in its diagnostic. What a page reads is unchanged: "/<toolchain>/lib/rustlib/src/..."
+  was read by 0.1.33 too (include_str!, include_bytes!, mod); "/<toolchain>/bin/rustc", "/<toolchain>/../.." are
+  refused, "/<cargo-home>/...", "/<outside>/...", "/<cache>/...", "/<copy>/..." are refused as absolute paths, each
+  the same in both versions, a right name against a wrong one the same answer. No answer holds a real path of the
+  toolchain the page did not write.
+  A folder of the page named <toolchain> (a module with file!(), Location, a panic, a type error): file!() and the
+  panic say "<toolchain>/loud.rs", the diagnostic "<toolchain>/bad.rs", the same in 0.1.33 and with and without --api.
+  A project with a vendored crate and a local library behind --api (guess31.py, 109 pages: panics and file!() in the
+  crate, diagnostics at the crate and the library, 48 pairs of a right and a wrong guess): every answer the same as
+  0.1.33 once numbers and my two folder names are set aside; the same counts (45 pairs the same; the three others
+  are pages that name their own served folder).
+  rustflags with --cfg holding a path, and a project without settings: as 0.1.33. A project with its own
+  --remap-path-prefix: not run by me (the developer reports 501).
+  W11 (utf34.py, runs/utf.txt): an argument that is not UTF-8 after serve, as a port, alone, after mcp, after
+  --worker and as a third argument: exit 2 with "the argument ... is not valid UTF-8". 0.1.33 dropped it: `serve
+  <bad>` served the current folder, `mcp <bad>` started, and only the port and --worker cases ended with 2.
+  A cache folder with a name that is not UTF-8: 503 in both versions (cargo: "invalid UTF-8 was detected in one or
+  more arguments"), behind --api the short head; in 0.1.34 the output of the server also holds the line of an
+  analysis process that got the folder of the library as an argument: so an analysis process does get such an
+  argument, and it now ends with the line instead of working without it. A served folder with such a name: 200 in
+  both, with and without --api.
+  Whole suite on 531ff53c: 434 passed, 1 failed (documents_and_installer_stay_in_step), 8 ignored. I killed servers of
+  the suite by mistake while clearing a probe; the five tests that had not passed were run again alone (four passed).
+
+Mutations (mutate34.py, the ten new tests)
+  no-remap red (the_compiler_quotes_the_library_and_a_crate_from_their_own_files...), utf8-dropped red and utf8-exit-zero
+  red (a_folder_named_in_bytes_that_are_not_utf8...). remap-without-api (the rule also without --api): green; without
+  --api only a path that begins with "/<toolchain>" would change.
+
+Open
+  The heuristic with two rules that match (several <outside> prefixes), a project's own --remap-path-prefix, crates
+  from a directory source shown as <outside>: not run. The new tests P2, P5, P7, P10, P12, P20, P27: run in the suite,
+  not attacked one by one. The documents: only "kept":975 confirmed by my own runs (975 in every preparation); the
+  rows of BENCHMARKS and of the README table were not compared with research/2026-12-22-0.1.34/. macOS: the debugger.
