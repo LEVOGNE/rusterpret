@@ -22180,6 +22180,116 @@ fn a_named_pipe_in_the_place_of_a_file_cargo_reads_is_refused_and_the_server_kee
 }
 
 #[test]
+fn a_socket_in_the_place_of_a_file_cargo_reads_is_refused_and_the_server_keeps_answering() {
+    if !Ground::runs("the test", &["platform-proc"]) {
+        return;
+    }
+    for (case, place, inside) in [
+        ("configuration", "site/.cargo/config.toml", true),
+        ("lockfile", "site/Cargo.lock", true),
+        ("manifest", "site/Cargo.toml", true),
+        ("home", "cargo-home/config", false),
+    ] {
+        for (way, options) in [("plain", &[][..]), ("interface", &["--api"][..])] {
+            let project = Local::project(&format!("socket-{case}-{way}"));
+            let socket = project.directory.join(place);
+            let kept = fs::read(&socket).ok();
+            let live = project.serve(options, &[("RUSTERPRET_TOKEN", Live::TOKEN)]);
+            let before = live.get("/");
+            assert_eq!(
+                (before.status, before.body.as_str()),
+                (200, "1"),
+                "{case} {way}: {}",
+                live.told()
+            );
+            let _ = fs::remove_file(&socket);
+            let folder = socket.parent().expect("the folder of the socket");
+            fs::create_dir_all(folder).expect("the folder of the socket");
+            let held = fs::File::open(folder).expect("the folder of the socket");
+            let named = socket.file_name().expect("a name").to_string_lossy();
+            let listener =
+                UnixListener::bind(format!("/proc/self/fd/{}/{named}", held.as_raw_fd()))
+                    .expect("a socket in the place of the file");
+            let started = Instant::now();
+            let reply = live.get("/");
+            assert!(
+                started.elapsed() < Duration::from_secs(10),
+                "{case} {way}: the server waited at the socket"
+            );
+            assert_eq!(
+                (reply.status, reply.header("x-rusterpret-error")),
+                (501, "unsupported"),
+                "{case} {way}: {}",
+                reply.body
+            );
+            let said = match inside || way == "plain" {
+                true => "is not a regular file, and cargo would wait at it",
+                false => "above the served folder or in the cargo home is not a regular file",
+            };
+            assert!(reply.body.contains(said), "{case} {way}: {}", reply.body);
+            drop(listener);
+            fs::remove_file(&socket).expect("the socket removed");
+            if let Some(kept) = kept {
+                fs::write(&socket, kept).expect("the file put back");
+            }
+            let after = live.get("/");
+            assert_eq!(
+                (after.status, after.body.as_str()),
+                (200, "1"),
+                "{case} {way}: without the socket, without a restart\n{}",
+                live.told()
+            );
+        }
+    }
+}
+
+#[test]
+fn a_lockfile_that_cannot_be_read_is_named_and_neither_taken_for_a_missing_one_nor_replaced() {
+    use std::os::unix::fs::{MetadataExt, PermissionsExt};
+    if !Ground::runs("the test", &["isolation-probe"]) {
+        return;
+    }
+    for (way, options) in [("plain", &[][..]), ("interface", &["--api"][..])] {
+        let project = Local::project(&format!("unreadable-lock-{way}"));
+        let lock = project.site.join("Cargo.lock");
+        let kept = fs::read(&lock).expect("a lockfile");
+        let inode = fs::metadata(&lock).expect("the lockfile").ino();
+        fs::set_permissions(&lock, fs::Permissions::from_mode(0o200)).expect("write only");
+        let live = project.serve(options, &[("RUSTERPRET_TOKEN", Live::TOKEN)]);
+        let reply = live.get("/");
+        fs::set_permissions(&lock, fs::Permissions::from_mode(0o644)).expect("readable again");
+        assert_eq!(reply.status, 500, "{way}: {}", reply.body);
+        assert!(
+            reply
+                .body
+                .contains("Cargo.lock cannot be read, so cargo cannot read it either"),
+            "{way}: {}",
+            reply.body
+        );
+        assert!(
+            !reply.body.contains("has no Cargo.lock"),
+            "{way}: {}",
+            reply.body
+        );
+        assert_eq!(
+            (
+                fs::read(&lock).expect("a lockfile"),
+                fs::metadata(&lock).expect("the lockfile").ino()
+            ),
+            (kept, inode),
+            "{way}: the lockfile that cannot be read stays as it was"
+        );
+        let after = live.get("/");
+        assert_eq!(
+            (after.status, after.body.as_str()),
+            (200, "1"),
+            "{way}: {}",
+            after.body
+        );
+    }
+}
+
+#[test]
 fn a_local_dependency_used_only_for_tests_does_not_change_the_page() {
     let project = Local::project("local-only-for-tests");
     project.manifest(&Local::origin("Cargo.toml").replace("[dependencies]", "[dev-dependencies]"));
