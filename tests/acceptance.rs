@@ -24064,18 +24064,17 @@ fn a_function_the_loader_runs_before_or_after_main_is_refused_in_a_page_a_local_
         "a function the loader runs after main under linkers that take the old sections into the new ones, such as GNU ld (`.dtors`)",
         "1",
     );
-    for (named, project, expected) in [("`.data.mine`", &placed, "5")] {
-        let native = project.native();
-        assert_eq!(native, expected, "{named}: natively");
-        let live = project.serve(&[], &[]);
-        let reply = live.get("/");
-        assert_eq!(
-            (reply.status, reply.body.as_str()),
-            (200, native.as_str()),
-            "a section the loader does not run stays allowed: {named}\n{}",
-            live.told()
-        );
-    }
+    let (named, project, expected) = ("`.data.mine`", &placed, "5");
+    let native = project.native();
+    assert_eq!(native, expected, "{named}: natively");
+    let live = project.serve(&[], &[]);
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.body.as_str()),
+        (200, native.as_str()),
+        "a section the loader does not run stays allowed: {named}\n{}",
+        live.told()
+    );
 }
 
 type Case = (
