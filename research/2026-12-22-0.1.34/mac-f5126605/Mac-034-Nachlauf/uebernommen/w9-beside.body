@@ -1,0 +1,26 @@
+rusterpret: index.rs does not compile.
+
+error[E0061]: this method takes 0 arguments but 1 argument was supplied
+    --> index.rs:1:31
+     |
+   1 | pub fn run() -> i32 { Some(1).unwrap(2) }
+     |                 ---           ^^^^^^ - unexpected argument of type `{integer}`
+     |                 |
+     |                 this return type influences the call expression's return type
+     |
+note: method defined here
+    --> <toolchain>/lib/rustlib/src/rust/library/core/src/option.rs:1013:18
+     |
+ 613 | impl<T> Option<T> {
+...
+1013 |     pub const fn unwrap(self) -> T {
+     |                  ^^^^^^
+help: remove the extra argument
+     |
+   1 - pub fn run() -> i32 { Some(1).unwrap(2) }
+   1 + pub fn run() -> i32 { Some(1).unwrap() }
+     |
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0061`.

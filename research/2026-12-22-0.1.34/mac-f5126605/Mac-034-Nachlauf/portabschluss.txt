@@ -1,0 +1,1 @@
+TCP 20600–20619 an 127.0.0.1 und ::1 gleichzeitig gebunden und abgehört. Alle 40 Testsockets geschlossen.

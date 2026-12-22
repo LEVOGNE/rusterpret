@@ -1,0 +1,35 @@
+#!/opt/homebrew/bin/python3
+import os,sys,re,subprocess
+from pathlib import Path
+r=Path(__file__).resolve().parent
+e=r/'evidence'
+env=dict(os.environ,DYLD_INSERT_LIBRARIES=str(r/'ports.dylib'))
+binary=Path(sys.argv[1]).resolve()
+args=sys.argv[2:]
+known={p.resolve() for p in (r/'source/target/debug/build/rusterpret').glob('*/out/acceptance-*') if re.fullmatch('acceptance-[0-9a-f]{16}',p.name)}
+if binary not in known or args!=['--show-output']:
+ os.execve(binary,[str(binary),*args],env)
+def names(args):
+ return re.findall(r'^(.*): test$',subprocess.check_output([binary,*args,'--list'],env=env,text=True),re.M)
+ignored=set(names(['--ignored']))
+names_=names([])
+assert len(names_)==443
+names_.sort(key=lambda n:n!='the_prepared_library_holds_no_path_of_the_toolchain')
+failed=False
+for n in names_:
+ if n in ignored: status='ignoriert'
+ else:
+  file=e/(n+'.log')
+  if file.exists():
+   assert '1 passed; 0 failed' in file.read_text()
+   skip=e/'single-skip.tsv'
+   status='ganz ausgelassen' if skip.read_text().startswith(n+'\t') else 'bestanden'
+  else:
+   skip=e/'skips'/(n+'.tsv')
+   file=e/'raw'/(n+'.log')
+   with file.open('wb') as f: p=subprocess.run([binary,'--exact',n,*args],stdout=f,stderr=subprocess.STDOUT,env=dict(env,RUSTERPRET_TEST_SKIPS=str(skip)))
+   s=skip.read_text() if skip.exists() else ''
+   status='fehlgeschlagen' if p.returncode or '1 passed; 0 failed' not in file.read_text(errors='replace') else 'ganz ausgelassen' if '\tthe test not run' in s else 'teilweise ausgelassen' if s else 'bestanden'
+   failed |= status=='fehlgeschlagen'
+ with (e/'inventar.tsv').open('a') as f: print(n,status,sep='\t',file=f)
+sys.exit(int(failed))

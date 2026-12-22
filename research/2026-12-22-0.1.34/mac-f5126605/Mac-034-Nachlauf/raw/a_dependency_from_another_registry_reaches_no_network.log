@@ -1,0 +1,38 @@
+
+running 1 test
+test a_dependency_from_another_registry_reaches_no_network ... FAILED
+
+successes:
+
+successes:
+
+failures:
+
+---- a_dependency_from_another_registry_reaches_no_network stdout ----
+
+thread 'a_dependency_from_another_registry_reaches_no_network' (7062841) panicked at tests/acceptance.rs:14684:9:
+the control: cargo without --frozen reaches the stand-in
+error: no matching package named `remote` found
+location searched: `sparse+http://127.0.0.1:20600/index/` index
+required by package `index-page v0.1.0 (<pruefordner>/source/target/tmp/rusterpret-40327-crate-sparse/site)`
+note: offline mode (via `--offline`) can sometimes cause surprising resolution failures
+help: if this error is too confusing you may wish to retry without `--offline`
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+the log of the server at 127.0.0.1:20601:
+rusterpret: preparing the dependencies of <pruefordner>/source/target/tmp/rusterpret-40327-crate-sparse/site with cargo ...
+rusterpret: cargo metadata ended with exit status: 101 for <pruefordner>/source/target/tmp/rusterpret-40327-crate-sparse/site/Cargo.toml, so the dependencies are not prepared. Kind: a source is missing from the cargo home, and cargo runs offline. The message of cargo is in <pruefordner>/source/target/tmp/cache/0.1.34-2-nightly-2026-11-14-aarch64-apple-darwin-placed/crates/6f9245fa271cfbbb/message-of-cargo.txt on the machine of the server.
+prepared the dependencies of <pruefordner>/source/target/tmp/rusterpret-40327-crate-sparse/site in 179 ms (diagnostic)
+rusterpret 0.1.34 serving <pruefordner>/source/target/tmp/rusterpret-40327-crate-sparse/site
+http://127.0.0.1:20601/
+api http://127.0.0.1:20601/.rusterpret/api and mcp http://127.0.0.1:20601/.rusterpret/mcp, token from RUSTERPRET_TOKEN
+GET / -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Error-Kind=diagnostic X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+its standard error:
+
+
+
+failures:
+    a_dependency_from_another_registry_reaches_no_network
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 442 filtered out; finished in 60.29s
+

@@ -1,0 +1,11 @@
+
+running 1 test
+test a_panic_inside_the_library_names_the_place_the_native_program_names ... ok
+
+successes:
+
+successes:
+    a_panic_inside_the_library_names_the_place_the_native_program_names
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 442 filtered out; finished in 0.45s
+
