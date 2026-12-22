@@ -1,0 +1,80 @@
+include above | 0.1.30 api: 501; paths in the answers: ['B/above/sub/.cargo/config.toml']
+    body: 'rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it:\n\n  B/above/sub/.cargo/config.toml names `include`, and cargo would read other files for it\n\nTake the s'
+    output of the server: ['rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it:', 'rusterpret: the server starts without the standard library, and every page answers with this reason until it is prepared']
+include above | 0.1.30 plain: 501; paths in the answers: ['B/above/sub/.cargo/config.toml']
+    body: 'rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it:\n\n  B/above/sub/.cargo/config.toml names `include`, and cargo would read other files for it\n\nTake the'
+include above | bdb15625 api: 501; paths in the answers: none
+    body: 'rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it. While the interface for programs is on, what stands in the way is named only in the output of the server, because it names files outside the served folder. The next request prepares the standard libra'
+    output of the server: ['rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it:', 'rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it. While the interface ']
+include above | bdb15625 plain: 501; paths in the answers: ['B/above/sub/.cargo/config.toml']
+    body: 'rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it:\n\n  B/above/sub/.cargo/config.toml names `include`, and cargo would read other files for it\n\nTake t'
+unreadable above | 0.1.30 api: 501; paths in the answers: ['B/above/sub/.cargo/config.toml']
+    body: 'rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it:\n\n  B/above/sub/.cargo/config.toml is written in a form in which this version cannot tell whether it'
+    output of the server: ['rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it:', 'rusterpret: the server starts without the standard library, and every page answers with this reason until it is prepared']
+unreadable above | 0.1.30 plain: 501; paths in the answers: ['B/above/sub/.cargo/config.toml']
+    body: 'rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it:\n\n  B/above/sub/.cargo/config.toml is written in a form in which this version cannot tell whether '
+unreadable above | bdb15625 api: 501; paths in the answers: none
+    body: 'rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it. While the interface for programs is on, what stands in the way is named only in the output of the server, because it names files outside the served folder. The next request prepares the standard libra'
+    output of the server: ['rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it:', 'rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it. While the interface ']
+unreadable above | bdb15625 plain: 501; paths in the answers: ['B/above/sub/.cargo/config.toml']
+    body: 'rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it:\n\n  B/above/sub/.cargo/config.toml is written in a form in which this version cannot tell whethe'
+pipe above | 0.1.30 api: 501; paths in the answers: ['B/above/sub/.cargo/config.toml']
+    body: 'rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it:\n\n  B/above/sub/.cargo/config.toml is not a regular file, and cargo would wait at it or read what is no fi'
+    output of the server: ['rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it:', 'rusterpret: the server starts without the standard library, and every page answers with this reason until it is prepared']
+pipe above | 0.1.30 plain: 501; paths in the answers: ['B/above/sub/.cargo/config.toml']
+    body: 'rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it:\n\n  B/above/sub/.cargo/config.toml is not a regular file, and cargo would wait at it or read what is no '
+pipe above | bdb15625 api: 501; paths in the answers: none
+    body: 'rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it. While the interface for programs is on, what stands in the way is named only in the output of the server, because it names files outside the served folder. The next request prepares the standard libra'
+    output of the server: ['rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it:', 'rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it. While the interface ']
+pipe above | bdb15625 plain: 501; paths in the answers: ['B/above/sub/.cargo/config.toml']
+    body: 'rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it:\n\n  B/above/sub/.cargo/config.toml is not a regular file, and cargo would wait at it or read what is n'
+large above | 0.1.30 api: 501; paths in the answers: ['B/above/sub/.cargo/config.toml']
+    body: 'rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it:\n\n  B/above/sub/.cargo/config.toml is larger than the most Rusterpret reads of a file of cargo\n\nTake the '
+    output of the server: ['rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it:', 'rusterpret: the server starts without the standard library, and every page answers with this reason until it is prepared']
+large above | 0.1.30 plain: 501; paths in the answers: ['B/above/sub/.cargo/config.toml']
+    body: 'rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it:\n\n  B/above/sub/.cargo/config.toml is larger than the most Rusterpret reads of a file of cargo\n\nTake th'
+large above | bdb15625 api: 501; paths in the answers: none
+    body: 'rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it. While the interface for programs is on, what stands in the way is named only in the output of the server, because it names files outside the served folder. The next request prepares the standard libra'
+    output of the server: ['rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it:', 'rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it. While the interface ']
+large above | bdb15625 plain: 501; paths in the answers: ['B/above/sub/.cargo/config.toml']
+    body: 'rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it:\n\n  B/above/sub/.cargo/config.toml is larger than the most Rusterpret reads of a file of cargo\n\nTake '
+setting above | 0.1.30 api: 200; paths in the answers: none
+    body: '1'
+    output of the server: ['rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...']
+setting above | 0.1.30 plain: 200; paths in the answers: none
+    body: '1'
+setting above | bdb15625 api: 200; paths in the answers: none
+    body: '1'
+    output of the server: ['rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...']
+setting above | bdb15625 plain: 200; paths in the answers: none
+    body: '1'
+include in the home | 0.1.30 api: 501; paths in the answers: ['B/home/.cargo/config.toml']
+    body: 'rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it:\n\n  B/home/.cargo/config.toml names `include`, and cargo would read other files for it\n\nTake the '
+    output of the server: ['rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it:', 'rusterpret: the server starts without the standard library, and every page answers with this reason until it is prepared']
+include in the home | 0.1.30 plain: 501; paths in the answers: ['B/home/.cargo/config.toml']
+    body: 'rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it:\n\n  B/home/.cargo/config.toml names `include`, and cargo would read other files for it\n\nTake th'
+include in the home | bdb15625 api: 501; paths in the answers: none
+    body: 'rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it. While the interface for programs is on, what stands in the way is named only in the output of the server, because it names files outside the served folder. The next request prepares the standard libra'
+    output of the server: ['rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it:', 'rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it. While the interface ']
+include in the home | bdb15625 plain: 501; paths in the answers: ['B/home/.cargo/config.toml']
+    body: 'rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it:\n\n  B/home/.cargo/config.toml names `include`, and cargo would read other files for it\n\nTake '
+cargo hangs | 0.1.30 api: 503; paths in the answers: none
+    body: 'rusterpret: cannot prepare the standard library: a call of cargo ran longer than the limit of 2 s and was ended. The limit is set with --cargo-limit <seconds>\n'
+    output of the server: ['rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...', 'rusterpret: cannot prepare the standard library: a call of cargo ran longer than the limit of 2 s and was ended. The limit is set with --cargo-limit <']
+cargo hangs | 0.1.30 plain: 503; paths in the answers: none
+    body: 'rusterpret: cannot prepare the standard library: a call of cargo ran longer than the limit of 2 s and was ended. The limit is set with --cargo-limit <seconds>\n'
+cargo hangs | bdb15625 api: 503; paths in the answers: none
+    body: 'rusterpret: cannot prepare the standard library. While the interface for programs is on, what stands in the way is named only in the output of the server, because it names files outside the served folder. The next request prepares the standard library again.\n'
+    output of the server: ['rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...', 'rusterpret: cannot prepare the standard library: a call of cargo ran longer than the limit of 2 s and was ended. The limit is set with --cargo-limit <']
+cargo hangs | bdb15625 plain: 503; paths in the answers: none
+    body: 'rusterpret: cannot prepare the standard library: a call of cargo ran longer than the limit of 2 s and was ended. The limit is set with --cargo-limit <seconds>\n'
+cache folder read only | 0.1.30 api: 503; paths in the answers: none
+    body: 'rusterpret: cannot prepare the standard library: Permission denied (os error 13)\n'
+    output of the server: ['rusterpret: cannot prepare the standard library: Permission denied (os error 13)', 'rusterpret: the server starts without the standard library, and every page answers with this reason until it is prepared']
+cache folder read only | 0.1.30 plain: 503; paths in the answers: none
+    body: 'rusterpret: cannot prepare the standard library: Permission denied (os error 13)\n'
+cache folder read only | bdb15625 api: 503; paths in the answers: none
+    body: 'rusterpret: cannot prepare the standard library. While the interface for programs is on, what stands in the way is named only in the output of the server, because it names files outside the served folder. The next request prepares the standard library again.\n'
+    output of the server: ['rusterpret: cannot prepare the standard library: Permission denied (os error 13)', 'rusterpret: cannot prepare the standard library. While the interface for programs is on, what stands in the way is named only in the output of the ser']
+cache folder read only | bdb15625 plain: 503; paths in the answers: none
+    body: 'rusterpret: cannot prepare the standard library: Permission denied (os error 13)\n'

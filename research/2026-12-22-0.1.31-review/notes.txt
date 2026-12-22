@@ -75,3 +75,26 @@ every answer behind --api)
   rustflags with --cfg guess="<the real cargo home>": shown as written in describe, nothing else changed.
   Verdict for 875168aa: release once documents_and_installer_stay_in_step is green; the guard does not pin its list
   of exceptions and does not read headers (notes, not blocking).
+
+Delta bdb15625 (Larder::told: behind --api a failed preparation of the standard library answers with its head only)
+  The developer's finding holds for 0.1.30 and 875168aa (delta2/cold-before.txt): behind --api the answer (GET, run,
+  describe, MCP) named the real path of a configuration of cargo above the cache folder (include, a form that cannot
+  be read, a pipe), also one below the home folder of the server (HOME/.cargo/config.toml with the cache below HOME):
+  it was not replaced by <cargo-home>. The three texts are in the program since v0.1.19 (git log -S); only 0.1.30 run.
+  With bdb15625 (cold31.py, delta2/cold.txt), eight states, --api: include above, unreadable above, a pipe above, a
+  file too large above, include below the home, cargo that hangs (--cargo-limit 2), a cache folder that cannot be
+  written: no path in GET, run, describe, MCP or the second request; the body is the head and the fixed sentence;
+  the full message is in the output of the server. A setting above that is only refused later (rustflags) prepares
+  and answers 200 as in 0.1.30. Without --api all eight answer as 0.1.30, with the path.
+  Read in the code: Library::prepare returns four heads only; before the first colon none holds a path or a name:
+  "... would change it", "... cargo cannot read its configuration above the folder of the cache", "... from another
+  place than the sources of the toolchain", "cannot prepare the standard library". The messages of the start (cache
+  folder cannot be made, lies inside the served folder, ...) end the server and are no answers.
+  What the short answer still tells apart: these four heads and 501 against 503; 0.1.30 told the same and the place.
+  Guard: the list of exceptions is fixed now; a twelfth name turns
+  the_tests_that_write_a_path_outside_themselves_are_named_and_every_other_answer_is_read red. Headers and the case
+  `rooted`: through the suite only.
+  Whole suite: 420 passed, 1 failed (documents_and_installer_stay_in_step), 7 ignored.
+  Not run: the toolchain sources missing or moved, a lock, the cargo home of the server as a link, the log of the
+  interface.
+  Verdict for bdb15625: release once documents_and_installer_stay_in_step is green.

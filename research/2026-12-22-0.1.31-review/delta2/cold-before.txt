@@ -1,0 +1,40 @@
+include above | 0.1.30 api: 501; paths in the answers: ['B/above/sub/.cargo/config.toml']
+    body: 'rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it:\n\n  B/above/sub/.cargo/config.toml names `include`, and cargo would read other files for it\n\nTake the se'
+    output of the server: ['rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it:', 'rusterpret: the server starts without the standard library, and every page answers with this reason until it is prepared']
+include above | 0.1.30 plain: 501; paths in the answers: ['B/above/sub/.cargo/config.toml']
+    body: 'rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it:\n\n  B/above/sub/.cargo/config.toml names `include`, and cargo would read other files for it\n\nTake the '
+include above | 875168aa api: 501; paths in the answers: ['B/above/sub/.cargo/config.toml']
+    body: 'rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it:\n\n  B/above/sub/.cargo/config.toml names `include`, and cargo would read other files for it\n\nTake the '
+    output of the server: ['rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it:', 'rusterpret: the server starts without the standard library, and every page answers with this reason until it is prepared']
+include above | 875168aa plain: 501; paths in the answers: ['B/above/sub/.cargo/config.toml']
+    body: 'rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it:\n\n  B/above/sub/.cargo/config.toml names `include`, and cargo would read other files for it\n\nTake th'
+unreadable above | 0.1.30 api: 501; paths in the answers: ['B/above/sub/.cargo/config.toml']
+    body: 'rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it:\n\n  B/above/sub/.cargo/config.toml is written in a form in which this version cannot tell whether it '
+    output of the server: ['rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it:', 'rusterpret: the server starts without the standard library, and every page answers with this reason until it is prepared']
+unreadable above | 0.1.30 plain: 501; paths in the answers: ['B/above/sub/.cargo/config.toml']
+    body: 'rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it:\n\n  B/above/sub/.cargo/config.toml is written in a form in which this version cannot tell whether i'
+unreadable above | 875168aa api: 501; paths in the answers: ['B/above/sub/.cargo/config.toml']
+    body: 'rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it:\n\n  B/above/sub/.cargo/config.toml is written in a form in which this version cannot tell whether i'
+    output of the server: ['rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it:', 'rusterpret: the server starts without the standard library, and every page answers with this reason until it is prepared']
+unreadable above | 875168aa plain: 501; paths in the answers: ['B/above/sub/.cargo/config.toml']
+    body: 'rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it:\n\n  B/above/sub/.cargo/config.toml is written in a form in which this version cannot tell whether'
+pipe above | 0.1.30 api: 501; paths in the answers: ['B/above/sub/.cargo/config.toml']
+    body: 'rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it:\n\n  B/above/sub/.cargo/config.toml is not a regular file, and cargo would wait at it or read what is no fil'
+    output of the server: ['rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it:', 'rusterpret: the server starts without the standard library, and every page answers with this reason until it is prepared']
+pipe above | 0.1.30 plain: 501; paths in the answers: ['B/above/sub/.cargo/config.toml']
+    body: 'rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it:\n\n  B/above/sub/.cargo/config.toml is not a regular file, and cargo would wait at it or read what is no f'
+pipe above | 875168aa api: 501; paths in the answers: ['B/above/sub/.cargo/config.toml']
+    body: 'rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it:\n\n  B/above/sub/.cargo/config.toml is not a regular file, and cargo would wait at it or read what is no f'
+    output of the server: ['rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it:', 'rusterpret: the server starts without the standard library, and every page answers with this reason until it is prepared']
+pipe above | 875168aa plain: 501; paths in the answers: ['B/above/sub/.cargo/config.toml']
+    body: 'rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it:\n\n  B/above/sub/.cargo/config.toml is not a regular file, and cargo would wait at it or read what is no'
+include in the home | 0.1.30 api: 501; paths in the answers: ['B/home/.cargo/config.toml']
+    body: 'rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it:\n\n  B/home/.cargo/config.toml names `include`, and cargo would read other files for it\n\nTake the s'
+    output of the server: ['rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it:', 'rusterpret: the server starts without the standard library, and every page answers with this reason until it is prepared']
+include in the home | 0.1.30 plain: 501; paths in the answers: ['B/home/.cargo/config.toml']
+    body: 'rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it:\n\n  B/home/.cargo/config.toml names `include`, and cargo would read other files for it\n\nTake the'
+include in the home | 875168aa api: 501; paths in the answers: ['B/home/.cargo/config.toml']
+    body: 'rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it:\n\n  B/home/.cargo/config.toml names `include`, and cargo would read other files for it\n\nTake the'
+    output of the server: ['rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it:', 'rusterpret: the server starts without the standard library, and every page answers with this reason until it is prepared']
+include in the home | 875168aa plain: 501; paths in the answers: ['B/home/.cargo/config.toml']
+    body: 'rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it:\n\n  B/home/.cargo/config.toml names `include`, and cargo would read other files for it\n\nTake t'
