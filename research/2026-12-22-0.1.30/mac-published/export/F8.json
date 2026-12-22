@@ -1,0 +1,212 @@
+[
+  {
+    "case": 0,
+    "native": "index.rs:17:14",
+    "body_http": "index.rs:17:14",
+    "body_api": "index.rs:17:14",
+    "error_location": "index.rs:17:14",
+    "checks": {
+      "status": true,
+      "hook_api": true,
+      "hook_http": true,
+      "locations": true,
+      "message": true
+    }
+  },
+  {
+    "case": 1,
+    "native": "mylib/src/lib.rs:7:5",
+    "body_http": "mylib/src/lib.rs:7:5",
+    "body_api": "mylib/src/lib.rs:7:5",
+    "error_location": "mylib/src/lib.rs:7:5",
+    "checks": {
+      "status": true,
+      "hook_api": true,
+      "hook_http": true,
+      "locations": true,
+      "message": true
+    }
+  },
+  {
+    "case": 2,
+    "native": "mylib/src/lib.rs:2:1",
+    "body_http": "mylib/src/lib.rs:2:1",
+    "body_api": "mylib/src/lib.rs:2:1",
+    "error_location": "mylib/src/lib.rs:2:1",
+    "checks": {
+      "status": true,
+      "hook_api": true,
+      "hook_http": true,
+      "locations": true,
+      "message": true
+    }
+  },
+  {
+    "case": 3,
+    "native": "mylib/src/lib.rs:11:5",
+    "body_http": "mylib/src/lib.rs:11:5",
+    "body_api": "mylib/src/lib.rs:11:5",
+    "error_location": "mylib/src/lib.rs:11:5",
+    "checks": {
+      "status": true,
+      "hook_api": true,
+      "hook_http": true,
+      "locations": true,
+      "message": true
+    }
+  },
+  {
+    "case": 4,
+    "native": "index.rs:20:14",
+    "body_http": "index.rs:20:14",
+    "body_api": "index.rs:20:14",
+    "error_location": "index.rs:20:14",
+    "checks": {
+      "status": true,
+      "hook_api": true,
+      "hook_http": true,
+      "locations": true,
+      "message": true
+    }
+  },
+  {
+    "case": 5,
+    "native": "mylib/src/lib.rs:19:5",
+    "body_http": "mylib/src/lib.rs:19:5",
+    "body_api": "mylib/src/lib.rs:19:5",
+    "error_location": "mylib/src/lib.rs:19:5",
+    "checks": {
+      "status": true,
+      "hook_api": true,
+      "hook_http": true,
+      "locations": true,
+      "message": true
+    }
+  },
+  {
+    "case": 6,
+    "native": "mylib/src/lib.rs:23:19",
+    "body_http": "mylib/src/lib.rs:23:19",
+    "body_api": "mylib/src/lib.rs:23:19",
+    "error_location": "mylib/src/lib.rs:23:19",
+    "checks": {
+      "status": true,
+      "hook_api": true,
+      "hook_http": true,
+      "locations": true,
+      "message": true
+    }
+  },
+  {
+    "case": 7,
+    "native": "index.rs:17:14",
+    "body_http": null,
+    "body_api": null,
+    "error_location": null,
+    "checks": {
+      "status": true,
+      "hook_api": true,
+      "hook_http": true,
+      "locations": true,
+      "message": true
+    }
+  },
+  {
+    "case": 8,
+    "native": "mylib/src/lib.rs:7:5",
+    "body_http": null,
+    "body_api": null,
+    "error_location": null,
+    "checks": {
+      "status": true,
+      "hook_api": true,
+      "hook_http": true,
+      "locations": true,
+      "message": true
+    }
+  },
+  {
+    "case": 9,
+    "native": "mylib/src/lib.rs:2:1",
+    "body_http": null,
+    "body_api": null,
+    "error_location": null,
+    "checks": {
+      "status": true,
+      "hook_api": true,
+      "hook_http": true,
+      "locations": true,
+      "message": true
+    }
+  },
+  {
+    "case": 10,
+    "native": "mylib/src/lib.rs:11:5",
+    "body_http": null,
+    "body_api": null,
+    "error_location": null,
+    "checks": {
+      "status": true,
+      "hook_api": true,
+      "hook_http": true,
+      "locations": true,
+      "message": true
+    }
+  },
+  {
+    "case": 11,
+    "native": "index.rs:20:14",
+    "body_http": null,
+    "body_api": null,
+    "error_location": null,
+    "checks": {
+      "status": true,
+      "hook_api": true,
+      "hook_http": true,
+      "locations": true,
+      "message": true
+    }
+  },
+  {
+    "case": 12,
+    "native": "mylib/src/lib.rs:19:5",
+    "body_http": null,
+    "body_api": null,
+    "error_location": null,
+    "checks": {
+      "status": true,
+      "hook_api": true,
+      "hook_http": true,
+      "locations": true,
+      "message": true
+    }
+  },
+  {
+    "case": 13,
+    "native": "mylib/src/lib.rs:23:19",
+    "body_http": null,
+    "body_api": null,
+    "error_location": null,
+    "checks": {
+      "status": true,
+      "hook_api": true,
+      "hook_http": true,
+      "locations": true,
+      "message": true
+    }
+  },
+  {
+    "case": 14,
+    "native": "index.rs:17:14",
+    "body_http": "index.rs:17:14",
+    "body_api": "index.rs:17:14",
+    "error_location": "index.rs:17:14",
+    "checks": {
+      "status": true,
+      "hook_api": true,
+      "hook_http": true,
+      "locations": true,
+      "message": true
+    }
+  }
+]

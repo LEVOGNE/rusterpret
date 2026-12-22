@@ -1,0 +1,15 @@
+
+running 1 test
+test a_workspace_wrapper_of_rustc_runs_from_no_place_and_without_one_cargo_keeps_what_the_compiler_told ... ok
+
+successes:
+
+---- a_workspace_wrapper_of_rustc_runs_from_no_place_and_without_one_cargo_keeps_what_the_compiler_told stdout ----
+a_workspace_wrapper_of_rustc_runs_from_no_place_and_without_one_cargo_keeps_what_the_compiler_told: compiler-redirect: the test not run: its kind compiler-redirect is switched off by RUSTERPRET_TEST_SKIP
+
+
+successes:
+    a_workspace_wrapper_of_rustc_runs_from_no_place_and_without_one_cargo_keeps_what_the_compiler_told
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 423 filtered out; finished in 0.00s
+

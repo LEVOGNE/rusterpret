@@ -1,0 +1,17 @@
+{
+  "status": 500,
+  "headers": {
+    "Content-Type": "text/plain; charset=utf-8",
+    "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+    "Connection": "close",
+    "Content-Length": "89",
+    "X-Rusterpret-Error": "runtime",
+    "X-Rusterpret-Error-Kind": "panic",
+    "X-Rusterpret-Version": "1",
+    "X-Rusterpret-Prepared": "reused"
+  },
+  "body": "rusterpret: runtime error in `invoke`: panicked at mylib/src/lib.rs:23:19:\nF8 local panic"
+}
