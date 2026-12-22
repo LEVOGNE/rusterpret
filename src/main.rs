@@ -1222,7 +1222,9 @@ impl Program {
     const CAUGHT: usize = 4;
     const DROPPED: usize = 5;
     const SAID: usize = 6;
-    const AROUND: usize = 7;
+    const PLACED: usize = 7;
+    const UNPLACED: usize = 8;
+    const AROUND: usize = 9;
 
     #[inline(always)]
     fn function(&self, index: u32) -> &Function {
@@ -1512,6 +1514,7 @@ struct Alarm {
     trace: Trace,
     located: bool,
     voiced: bool,
+    place: u64,
 }
 
 struct Failure {
@@ -3624,6 +3627,7 @@ impl<'p> Machine<'p> {
     const BULK: u32 = 6;
     const REMOVING: &'static str = "std::sys::fs::common::remove_dir_all_recursive";
     const HOOK: &'static str = "std::panicking::default_hook";
+    const THROWER: &'static str = "std::panicking::panic_with_hook";
     const NOTES: [&'static [u8]; 2] = [
         b"note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n",
         b"note: in Miri, you may have to set `MIRIFLAGS=-Zmiri-env-forward=RUST_BACKTRACE` for the environment variable to have an effect\n",
@@ -3670,15 +3674,19 @@ impl<'p> Machine<'p> {
         };
         let mut outcome = machine.open().and_then(|()| machine.answer(inputs));
         let alarm = machine.panics.pop();
+        let mut place = 0;
         let stood = match (&outcome, alarm) {
             (Ok(_), _) => None,
-            (Err(Fault::Panic(_)), Some(alarm)) => Some((
-                alarm.function,
-                alarm.kind,
-                alarm.trace,
-                alarm.located,
-                alarm.text.is_none() && alarm.voiced,
-            )),
+            (Err(Fault::Panic(_)), Some(alarm)) => {
+                place = alarm.place;
+                Some((
+                    alarm.function,
+                    alarm.kind,
+                    alarm.trace,
+                    alarm.located,
+                    alarm.text.is_none() && alarm.voiced,
+                ))
+            }
             (Err(Fault::Abort), Some(alarm)) => Some((
                 alarm.function,
                 Failure::kind(&Fault::Abort),
@@ -3694,7 +3702,7 @@ impl<'p> Machine<'p> {
                 false,
             )),
         };
-        let (mut culprit, mut kind, mut trace, located, silent) = match stood {
+        let (mut culprit, mut kind, mut trace, mut located, silent) = match stood {
             Some((culprit, kind, trace, located, silent)) => {
                 (Some(culprit), kind, trace, located, silent)
             }
@@ -3711,6 +3719,14 @@ impl<'p> Machine<'p> {
                     step.line,
                     step.column
                 )));
+            } else if let (Some(told), false, true) = (&said, located, place != 0)
+                && let Ok(placed) = machine.placed(place)
+            {
+                outcome = Err(Fault::Panic(format!(
+                    "{}{placed}:\n{told}",
+                    Failure::OPENING
+                )));
+                located = true;
             }
         }
         if matches!(outcome, Ok(_) | Err(Fault::Panic(_) | Fault::Exit(_)))
@@ -3765,6 +3781,38 @@ impl<'p> Machine<'p> {
             .copy_from_slice(&boxed);
         self.call(around[Program::DROPPED], &[kept.to_le_bytes().to_vec()])
             .map(|_| said)
+    }
+
+    fn thrown(&self) -> Option<u64> {
+        let frame = self.frames.iter().rev().find(|frame| {
+            self.program
+                .function(frame.function)
+                .name
+                .starts_with(Self::THROWER)
+        })?;
+        let (offset, size) = *self.program.function(frame.function).parameters.get(1)?;
+        let bytes = self
+            .bytes(frame.base + offset as usize, size as usize)
+            .ok()?;
+        Some(u64::from_le_bytes(*bytes.first_chunk::<8>()?))
+    }
+
+    fn placed(&mut self, place: u64) -> Result<String, Fault> {
+        let around = &self.program.around;
+        let (Some(placed), Some(unplaced)) = (
+            around.get(Program::PLACED).copied(),
+            around.get(Program::UNPLACED).copied(),
+        ) else {
+            return Err(Fault::Internal("no function for the place of a panic"));
+        };
+        let text = self.call(placed, &[place.to_le_bytes().to_vec()])?;
+        let kept = self.allocate(text.len(), Heap::QUANTUM)?;
+        self.bytes_mut(Self::place(kept), text.len())?
+            .copy_from_slice(&text);
+        let view = self.call(self.program.viewer, &[kept.to_le_bytes().to_vec()])?;
+        let shown = self.viewed(&view)?;
+        self.call(unplaced, &[kept.to_le_bytes().to_vec()])?;
+        Ok(shown)
     }
 
     fn part(&mut self) -> Result<(), Fault> {
@@ -5301,6 +5349,7 @@ impl<'p> Machine<'p> {
                     trace: self.trace(machinery),
                     located: true,
                     voiced: true,
+                    place: 0,
                 });
                 self.raised = true;
                 Ok(())
@@ -5323,6 +5372,10 @@ impl<'p> Machine<'p> {
                         .any(|frame| named(frame).name.contains(Trace::RESUMED));
                     let trace = self.trace(machinery);
                     let own = trace.steps.first().is_some_and(|step| step.line > 0);
+                    let place = match resumed || own {
+                        true => 0,
+                        false => self.thrown().unwrap_or(0),
+                    };
                     self.panics.push(Alarm {
                         function: self.culprit(),
                         text: None,
@@ -5330,6 +5383,7 @@ impl<'p> Machine<'p> {
                         trace,
                         located: !resumed && own,
                         voiced: !resumed,
+                        place,
                     });
                 }
                 Err(Fault::Unwind)
@@ -7161,8 +7215,29 @@ impl<'tcx> Lowering<'tcx> {
             .normalize_erasing_late_bound_regions(self.env, signature)
             .output();
         let dropped = Instance::resolve_drop_glue(tcx, payload);
-        let listed: [Instance<'tcx>; Program::AROUND] =
-            [identity, main, closer, calmed, caught, dropped, said];
+        let place = tcx.caller_location_ty().builtin_deref(true)?;
+        let method = tcx
+            .get_diagnostic_item(Symbol::intern("ToString"))
+            .and_then(|shown| {
+                tcx.associated_items(shown)
+                    .filter_by_name_unhygienic(Symbol::intern("to_string"))
+                    .next()
+                    .map(|item| item.def_id)
+            })?;
+        let placed = Instance::expect_resolve(
+            tcx,
+            self.env,
+            method,
+            tcx.mk_args(&[place.into()]),
+            DUMMY_SP,
+        );
+        let text = tcx
+            .normalize_erasing_late_bound_regions(self.env, placed.ty(tcx, self.env).fn_sig(tcx))
+            .output();
+        let unplaced = Instance::resolve_drop_glue(tcx, text);
+        let listed: [Instance<'tcx>; Program::AROUND] = [
+            identity, main, closer, calmed, caught, dropped, said, placed, unplaced,
+        ];
         let indices: Vec<u32> = listed
             .into_iter()
             .map(|instance| self.function(instance))

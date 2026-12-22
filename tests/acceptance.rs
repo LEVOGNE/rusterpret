@@ -30098,10 +30098,15 @@ fn an_error_in_a_local_library_and_in_a_crate_of_a_registry_names_the_place_carg
         ("panic", "Box<dyn Any>"),
         "{error:?}"
     );
+    let location = error.get("location");
     assert_eq!(
-        error.find("location"),
-        None,
-        "a payload thrown inside a crate has the place of the crate natively ({named}:{line}:{column}), and no place of the page is given for it: {error:?}"
+        (
+            location.get("file").text(),
+            Warned::said(location.find("line")),
+            Warned::said(location.find("column"))
+        ),
+        (within, line.to_string(), column.to_string()),
+        "a payload thrown inside a crate has the place of the crate, as natively ({named}): {error:?}"
     );
     assert_eq!(
         Mistaken::chain(error),
@@ -30115,7 +30120,9 @@ fn an_error_in_a_local_library_and_in_a_crate_of_a_registry_names_the_place_carg
     );
     assert_eq!(
         thrown.get("body").text(),
-        format!("rusterpret: runtime error in `run`: {}", Mistaken::SILENT)
+        format!(
+            "rusterpret: runtime error in `run`: panicked at {within}:{line}:{column}:\nBox<dyn Any>"
+        )
     );
     assert!(
         thrown.get("printed").text().contains(&format!(
