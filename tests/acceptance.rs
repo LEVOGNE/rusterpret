@@ -3324,6 +3324,69 @@ fn every_way_with_the_interface_names_the_library_by_its_placeholder() {
 }
 
 #[test]
+fn the_compiler_quotes_the_library_and_a_crate_from_their_own_files_beside_a_folder_of_that_name() {
+    let foreign: String = (1..3000)
+        .map(|line| format!("foreign line {line}\n"))
+        .collect();
+    let page = "pub fn run() -> i32 {\n    Some(1).unwrap(2)\n}\n";
+    let shadow = "<toolchain>/lib/rustlib/src/rust/library/core/src/option.rs";
+    for interface in [false, true] {
+        let answered = |label: &str, files: &[(&str, &str)]| {
+            let live = match interface {
+                false => Live::folder(label, files),
+                true => Live::interface(label, files),
+            };
+            live.get("/")
+        };
+        let alone = answered(&format!("quoted-alone-{interface}"), &[("index.rs", page)]);
+        let beside = answered(
+            &format!("quoted-beside-{interface}"),
+            &[("index.rs", page), (shadow, foreign.as_str())],
+        );
+        assert_eq!((alone.status, beside.status), (500, 500), "{}", beside.body);
+        assert!(
+            alone.body.contains("impl<T> Option<T>") && !alone.body.contains("foreign line"),
+            "interface {interface}: the note quotes the library: {}",
+            alone.body
+        );
+        assert_eq!(
+            alone.body, beside.body,
+            "interface {interface}: a file of the served folder named like a file of the library changes no note into the library (W9)"
+        );
+    }
+    let crated = "pub fn run(x: i32) -> i32 {\n    rusterpret_test_faulty::third(&[1, 2], x)\n}\n";
+    let within = format!(
+        "<cargo-home>/{}/{}/src/lib.rs",
+        Mistaken::VENDOR,
+        Mistaken::FAULTY
+    );
+    let answers: Vec<Reply> = [false, true]
+        .into_iter()
+        .map(|shadowed| {
+            let project = Mistaken::project(&format!("quoted-crate-{shadowed}"));
+            Live::put(&project.site.join("index.rs"), crated.as_bytes());
+            if shadowed {
+                Live::put(&project.site.join(&within), foreign.as_bytes());
+            }
+            project.serve(&["--api"], &Project::TOKEN).get("/")
+        })
+        .collect();
+    assert_eq!(answers[0].status, 500, "{}", answers[0].body);
+    assert!(
+        answers[0].body.contains(&format!("--> {within}:1:"))
+            && answers[0]
+                .body
+                .contains("pub fn third(items: &[i32]) -> i32"),
+        "the note into the crate names its placeholder and quotes the crate: {}",
+        answers[0].body
+    );
+    assert_eq!(
+        answers[0].body, answers[1].body,
+        "a file of the served folder named like a file of a crate in the cargo home changes no note into the crate"
+    );
+}
+
+#[test]
 fn a_folder_of_the_page_named_like_the_placeholder_of_the_toolchain_stays_its_own() {
     let page = "#[path = \"<toolchain>/part.rs\"]\nmod inner;\n\npub fn run() -> usize {\n    include_str!(\"<toolchain>/own.txt\").len() + inner::three()\n}\n";
     let files = [
