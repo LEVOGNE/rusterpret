@@ -28938,6 +28938,49 @@ fn a_member_that_arrives_below_a_pattern_is_seen_also_when_the_time_of_the_folde
 }
 
 #[test]
+fn a_folder_before_a_pattern_that_is_a_link_out_is_refused_before_its_names_are_listed() {
+    if !Ground::runs("the test", &["isolation-probe"]) {
+        return;
+    }
+    use std::os::unix::fs::symlink;
+    for interface in [false, true] {
+        let name = format!("fold-listed-{interface}");
+        let gate = Gate::open();
+        let project = Tangle::project(&name, &Fold::top("\"a\", \"ln/[a-z]*\"", ""), None);
+        let outside = project.directory.join("out");
+        Live::put(
+            &outside.join("x/Cargo.toml"),
+            Tangle::library("secret").as_bytes(),
+        );
+        Live::put(&outside.join("x/src/lib.rs"), Tangle::VALUE.as_bytes());
+        symlink(&outside, project.site.join("ln")).expect("a link out");
+        let options: &[&str] = if interface { &["--api"] } else { &[] };
+        let settings = [
+            ("RUSTERPRET_GATE", gate.address.as_str()),
+            ("RUSTERPRET_TOKEN", Live::TOKEN),
+        ];
+        let prepared = Race::sorted(&gate, "never", |_, told| {
+            let live = project.serve(options, &settings);
+            let first = live.get("/");
+            assert_eq!(first.status, 501, "{name}\n{}", first.body);
+            Live::put(
+                &outside.join("y/Cargo.toml"),
+                Tangle::library("other").as_bytes(),
+            );
+            let second = live.get("/");
+            assert_eq!(second.body, first.body, "{name}");
+            told.try_iter()
+                .filter(|kind| kind.starts_with("dependencies "))
+                .count()
+        });
+        assert_eq!(
+            prepared, 1,
+            "{name}: a folder behind a link out of the served folder is not listed, so a change in it prepares nothing again"
+        );
+    }
+}
+
+#[test]
 fn behind_the_interface_no_answer_to_a_pattern_depends_on_a_name_with_a_dot_or_on_a_place_outside()
 {
     if !Ground::runs("the test", &["fifo", "isolation-probe"]) {
