@@ -1451,12 +1451,17 @@ it to read what you never showed it. So while the interface is on, with `--api` 
   folder lies: `env!("CARGO_MANIFEST_DIR")` of the page, `std::env::current_dir()`,
   `std::fs::canonicalize` and `std::path::absolute` give its absolute path, and so does a message
   about the project,
-- **a guessed path of the cargo home or of the cache folder can be confirmed** through the text of
-  a diagnostic of the compiler, which is replaced: a page that puts such a path into a
-  `compile_error!`, or on a line the compiler quotes, gets the placeholder back where the guess was
-  right. This is open. Since 0.1.29 it no longer holds for the toolchain: the standard library
-  behind the interface is prepared so that its files are named `<toolchain>/…`, the compiler prints
-  that itself, and no text is replaced for it. A page reaches the sources of the standard library
+- since 0.1.31 **no text is replaced behind the interface.** A path of the cargo home, of the cache
+  folder or of the toolchain that a program wrote itself, into a `compile_error!`, on a line the
+  compiler quotes, into a flag for the compiler or as the name of a file, comes back as it was
+  written, right or wrong, and a file outside the served folder that a page named itself is
+  `<outside>` in the data. The placeholders `<cargo-home>/…`, `<cache>/…`, `<copy>/…` and
+  `<toolchain>/…` stand only where the compiler or Rusterpret names a path of its own: a crate is
+  compiled so that the compiler prints `<cargo-home>/…` itself, and a message of Rusterpret names
+  a path where it writes it. Until 0.1.30 the text of a diagnostic was replaced for the cargo
+  home and the cache folder, which confirmed a right guess; until 0.1.28 also for the toolchain.
+  Since 0.1.29 the standard library behind the interface is prepared so that its files are named
+  `<toolchain>/…`, and the compiler prints that itself. A page reaches the sources of the standard library
   by that placeholder, as the compiler does, and `include!`, `#[path]`, `include_str!` and
   `include_bytes!` with the real path of the toolchain are refused as every absolute path is, so a
   right guess is answered as a wrong one. Until 0.1.28 `include!` or `#[path]` with a guessed path
@@ -1756,8 +1761,7 @@ English.
   takes in a file by a relative path or by the placeholder of a crate, not by an absolute path. A
   toolchain or a cargo home that lies inside the served folder was not tried with the interface.
   A program behind the interface knows the path of the served folder and the number of the
-  server's process, and it can confirm a guessed path of the cargo home or of the cache folder
-  through the text of a diagnostic; and the hint "use `mod x`" of the compiler
+  server's process; and the hint "use `mod x`" of the compiler
   does not appear there, see
   [What a page can read while the interface is on](#what-a-page-can-read-while-the-interface-is-on).
 - Two entry points per page, `run` for `GET` and `post` for a form. A page chooses its status and a

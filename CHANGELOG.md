@@ -10,6 +10,46 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.31 (@DATE@)
+
+0.1.31 closes a leak behind the interface for programs that stood open since 0.1.24: a program could tell a right guess of the path of the cargo home or of the cache folder from a wrong one. Behind the interface no text is replaced any more. Without the interface nothing changes.
+
+### Security: a guess of the cargo home or of the cache folder is answered as a wrong one
+
+Until 0.1.30 the text of a diagnostic and of a message was searched for the real paths of the cargo home and of the cache folder, and each was replaced by its placeholder. A program that wrote a guess into a `compile_error!`, on a line the compiler quotes, into a flag for the compiler or as the name of a file got `<cargo-home>` or `<cache>` back where the guess was right, and its own text where it was wrong, many guesses in one request. For the toolchain this was closed in 0.1.29. Now the place a path comes from decides what it is called, and no text is searched:
+
+- **The compiler** names the file of a crate `<cargo-home>/…` itself, since 0.1.26, and a file of the standard library `<toolchain>/…`, since 0.1.29. What a program wrote comes back as it wrote it.
+- **A file outside the served folder that a page named itself,** which is refused behind the interface, is `<outside>` in the data of a diagnostic, whether the path exists or not. Until 0.1.30 a right guess of the cache folder came back as `<cache>/…` there.
+- **A message of Rusterpret** about the preparation of the dependencies names a path of the cache folder, of the cargo home or of the copy for cargo by its placeholder at the place it is written, `<cache>/…`, `<cargo-home>/…` or `<copy>/…`.
+- **The arguments of the compiler that `describe` shows** are named argument by argument: one that is a path, or ends in one after `=`, is shown by its placeholder; every other argument is shown as it is, also a `--cfg` with a guessed path in its value.
+
+### The price, and what stays open
+
+- A diagnostic about a file a page named by an absolute path of the cache folder showed `<cache>/…` and now shows the path as the page wrote it, and `<outside>` in the data.
+- **`about` tells a session of the playground the path of its folder** (L5 of the inventory). It was looked at for this version and is not small: the playground itself reads that folder from `about`. It stays with the border of the playground.
+- What the inventory in `CONTRIBUTING.md` lists.
+
+### Not supported yet in 0.1.31
+
+- What 0.1.30 lists.
+
+### Tests
+
+- The suite has 424 tests where 0.1.30 had 423: 417 run in `quick`, and seven are ignored there as before. The test of a right and a wrong guess now asks for all three places, the cargo home, the toolchain and the cache folder, as a text of a diagnostic and as a file a page names; it was red for the cargo home with 0.1.30. New: a right and a wrong guess in a local library that does not compile, in a manifest as a path of a dependency and as a note, and in a flag for the compiler, are answered the same in the body, in `describe`, in `about` and in the log; it was red for the local library with 0.1.30. The test of a path in a message compares a file of the cache folder a page names with one that does not exist. And every answer of the interface in the tests is read for the path of the cache folder, but in the three tests that write the guess themselves.
+- Mutations: an argument of the compiler searched as text again turns the new test red.
+
+### Measured
+
+@MEASURED@
+
+### Verification of 0.1.31
+
+@VERIFICATION@
+
+### Mistakes and what they taught in 0.1.31
+
+- **A replacement of text cannot tell who wrote the text.** Since 0.1.23 a path was hidden by searching an answer for it, and three versions each closed one way a program could put its own text there (0.1.26 for what a page prints, 0.1.29 for the toolchain, this one for the rest). The rule: what must not be told is named where it is written, by the one who knows where it comes from, and an answer is never searched.
+
 ## 0.1.30 (2026-12-22)
 
 0.1.30 begins the end of the hardening of 0.1.x. An inventory of everything 0.1.x still leaves open stands in `CONTRIBUTING.md`, 82 points by kind, and this version closes the two silent wrong results in it that could be closed: a payload thrown with `panic_any` inside a crate now has its place, and an item in `.ctors` or `.dtors` is refused instead of silently not run. The independent review found a third of the same kind, in versions since 0.1.23: a payload thrown in a function that tracks its caller named the wrong place. A page that answered with 0.1.29 answers the same, but for these three cases.
