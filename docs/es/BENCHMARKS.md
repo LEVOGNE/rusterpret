@@ -99,9 +99,11 @@ tres ejecuciones, milisegundos.
   (`research/2026-12-22-0.1.31/three-arms/`): la 0.1.30 tal como se instala, la 0.1.30 compilada en
   esta máquina desde su etiqueta, y la 0.1.31. Las medianas del arranque están en 6.620 a 7.258 ms,
   6.619 a 7.281 ms y 6.636 a 7.315 ms, las de fib(27) en 30.578 a 31.560 ms, 31.327 a 32.088 ms y
-  31.139 a 31.921 ms. Todas se solapan, y la 0.1.31 queda entre las dos compilaciones de la 0.1.30:
-  la diferencia sigue a la compilación del programa, como en las mediciones de la 0.1.28 y la
-  0.1.29, no al código.
+  31.139 a 31.921 ms. Todas se solapan, y para fib(27) la 0.1.31 queda entre las dos compilaciones
+  de la 0.1.30: la diferencia sigue a la compilación del programa, como en las mediciones de la
+  0.1.28 y la 0.1.29, no al código. Una petición detenida por el límite de pasos, ejecutada después
+  de la misma manera con una página propia, dio medianas de 423.000 a 439.708 ms, 423.369 a 437.587
+  ms y 429.373 a 437.976 ms, que también se solapan.
 - En cada ejecución de ambos programas una primera petición de un proceso nuevo tardó alrededor de
   un segundo (1,156 a 1,200 ms con la 0.1.31), como en las versiones anteriores.
 - La biblioteca escrita de nuevo tardó 14.21 a 14.91 s con la 0.1.31 y 14.58 a 14.77 s con la

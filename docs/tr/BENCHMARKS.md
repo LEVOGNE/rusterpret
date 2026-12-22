@@ -101,8 +101,10 @@ milisaniye.
   (`research/2026-12-22-0.1.31/three-arms/`): kurulduğu haliyle 0.1.30, bu makinede etiketinden
   derlenen 0.1.30 ve 0.1.31. Başlangıcın medyanları 6.620 ila 7.258 ms, 6.619 ila 7.281 ms ve 6.636
   ila 7.315 ms'dedir, fib(27) medyanları 30.578 ila 31.560 ms, 31.327 ila 32.088 ms ve 31.139 ila
-  31.921 ms'dedir. Hepsi örtüşür ve 0.1.31, 0.1.30'un iki derlemesinin arasındadır: fark koda değil,
-  0.1.28 ve 0.1.29 ölçümlerindeki gibi programın derlemesine bağlıdır.
+  31.921 ms'dedir. Hepsi örtüşür ve fib(27) için 0.1.31, 0.1.30'un iki derlemesinin arasındadır:
+  fark koda değil, 0.1.28 ve 0.1.29 ölçümlerindeki gibi programın derlemesine bağlıdır. Ardından
+  aynı şekilde kendi sayfasıyla çalıştırılan, adım sınırının durdurduğu bir istek 423.000 ila
+  439.708 ms, 423.369 ila 437.587 ms ve 429.373 ila 437.976 ms medyanları verdi; bunlar da örtüşür.
 - Her iki programın her çalıştırmasında yeni bir sürecin bir ilk isteği, önceki sürümlerde olduğu
   gibi, yaklaşık bir saniye sürdü (0.1.31 ile 1,156 ila 1,200 ms).
 - Yeniden yazılan kütüphane 0.1.31 ile 14.21 ila 14.91 s, 0.1.30 ile 14.58 ila 14.77 s sürdü.

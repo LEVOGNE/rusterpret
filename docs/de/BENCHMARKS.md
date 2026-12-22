@@ -101,9 +101,11 @@ Millisekunden.
   (`research/2026-12-22-0.1.31/three-arms/`): 0.1.30, wie installiert, 0.1.30, auf dieser Maschine
   aus seinem Tag gebaut, und 0.1.31. Die Mediane des Starts liegen bei 6.620 bis 7.258 ms, 6.619 bis
   7.281 ms und 6.636 bis 7.315 ms, die von fib(27) bei 30.578 bis 31.560 ms, 31.327 bis 32.088 ms
-  und 31.139 bis 31.921 ms. Alle überlappen, und 0.1.31 liegt zwischen den beiden Builds von 0.1.30:
-  Der Unterschied folgt dem Build des Programms, wie in den Messungen von 0.1.28 und 0.1.29, nicht
-  dem Code.
+  und 31.139 bis 31.921 ms. Alle überlappen, und für fib(27) liegt 0.1.31 zwischen den beiden Builds
+  von 0.1.30: Der Unterschied folgt dem Build des Programms, wie in den Messungen von 0.1.28 und
+  0.1.29, nicht dem Code. Eine vom Schrittlimit gestoppte Anfrage, danach auf dieselbe Weise mit
+  einer eigenen Seite ausgeführt, ergab Mediane von 423.000 bis 439.708 ms, 423.369 bis 437.587 ms
+  und 429.373 bis 437.976 ms, die ebenfalls überlappen.
 - In jedem Lauf beider Programme dauerte eine erste Anfrage eines frischen Prozesses etwa eine
   Sekunde (1,156 bis 1,200 ms mit 0.1.31), wie in den Versionen davor.
 - Die neu geschriebene Bibliothek dauerte mit 0.1.31 14.21 bis 14.91 s und mit 0.1.30 14.58 bis
