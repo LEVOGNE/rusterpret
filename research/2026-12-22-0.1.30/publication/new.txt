@@ -1,2 +1,22 @@
+the page (page.rs):
+#[track_caller]
+fn tracked() -> i32 {
+    std::panic::panic_any(2u8)
+}
+
+pub fn run(x: i32) -> i32 {
+    match x {
+        1 => std::panic::panic_any(7u8),
+        2 => panic!("text"),
+        3 => tracked(),
+        _ => x,
+    }
+}
+
+0.1.30 as installed, x=1 and x=3:
 1 'rusterpret: runtime error in `run`: panicked at page.rs:8:14:\nBox<dyn Any>'
 3 'rusterpret: runtime error in `tracked`: panicked at page.rs:10:14:\nBox<dyn Any>'
+
+0.1.29 as installed, x=1 and x=3:
+1 'rusterpret: runtime error in `run`: panicked at page.rs:8:14:\nBox<dyn Any>'
+3 'rusterpret: runtime error in `tracked`: panicked at page.rs:3:5:\nBox<dyn Any>'

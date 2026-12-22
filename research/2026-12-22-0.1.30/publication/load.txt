@@ -1,0 +1,2 @@
+bare.txt: the first start of 41.2 s ran at about 10:55 on 2026-12-22. /proc/loadavg read right after it: 6.24 13.64 8.95, with no run of this check left; the load came from other work on the machine.
+bare-again.txt: the same start with an empty cache folder, after the load average of one minute fell to 1.31.
