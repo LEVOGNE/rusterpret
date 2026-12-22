@@ -91,8 +91,10 @@ hauts des trois exécutions, en millisecondes.
 | formulaire qui stocke une affaire (`sync_all`) | 300 | 77.321 à 78.069 | 78.875 à 79.026 | 77.950 à 78.060 | 78.940 à 79.205 |
 | formulaire pour une affaire déjà stockée | 300 | 0.410 à 0.438 | 0.511 à 0.771 | 0.417 à 0.429 | 0.743 à 0.761 |
 
-- **Chaque ligne chevauche la 0.1.33** sauf la requête sur une version réutilisée, plus basse avec
-  la 0.1.34 : 0.147 à 0.167 ms à côté de 0.167 à 0.184 ms en médiane.
+- **Les médianes de chaque ligne chevauchent celles de la 0.1.33,** et la requête sur une version
+  réutilisée est plus basse avec la 0.1.34, à la valeur qu'elles partagent près : 0.147 à 0.167 ms à
+  côté de 0.167 à 0.184 ms. Un p95 se trouve en dehors : la requête après une modification de 59
+  lignes, 10.676 à 11.305 ms à côté de 8.862 à 10.640 ms, avec la même médiane.
 - **Des onze programmes d'exemple, deux se trouvent en dehors,** tous deux plus hauts avec la 0.1.34
   : `collections.rs` avec 1.043 à 1.052 ms à côté de 0.997 à 1.027 ms, et `integers.rs` avec 8.544 à
   9.272 ms à côté de 8.425 à 8.452 ms en médiane. Les pas sont les mêmes.
@@ -102,9 +104,10 @@ hauts des trois exécutions, en millisecondes.
   0.1.33 compilée depuis son tag, 8.532 à 9.122 ms avec le code de la 0.1.33 et seulement le numéro
   0.1.34, 8.620 à 9.124 ms avec la 0.1.34 sans le changement des arguments, 8.337 à 8.437 ms avec la
   0.1.34 sans le changement derrière l'interface, et 8.515 à 8.666 ms avec la 0.1.34. Le code de la
-  0.1.33 sous un autre numéro se place là où se place la 0.1.34, et la 0.1.34 sans l'un de ses
-  changements se place le plus bas. C'est le point ouvert M5 de l'inventaire : les requêtes qui ne
-  font qu'interpréter bougent de quelques pour cent d'une compilation à l'autre.
+  0.1.33 sous un autre numéro se place là où se place la 0.1.34, et la 0.1.34 sans son changement
+  derrière l'interface se place là où commence la 0.1.33 compilée depuis son tag. C'est le point
+  ouvert M5 de l'inventaire : les requêtes qui ne font qu'interpréter bougent de quelques pour cent
+  d'une compilation à l'autre.
 
 ### Une page d'un projet dans la 0.1.34
 

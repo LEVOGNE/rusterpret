@@ -1753,11 +1753,11 @@ travail.
 Les commandes de ce tableau ont été exécutées sur la machine de test Linux pour la 0.1.34 sur le
 code de `b995b12`, avant sa publication (`research/2026-12-22-0.1.34/readme-table/`) : les lignes de
 la compilation, de l'installation et du premier démarrage relèvent de la dernière étape de chaque
-publication, et les quatre dernières lignes de `testctl.py full` et de la mesure de la version.
-Jusqu'à la 0.1.33, cette phrase nommait chaque nouvelle version, alors que le journal des
-modifications consigne la dernière exécution de ces commandes pour la 0.1.22. Cette machine garde le
-port 8787 libre pour d'autres travaux, chaque `serve` et chaque `mcp` avec un port y ont donc été
-lancés avec un autre port, et chaque `curl` a interrogé ce port :
+publication, et les quatre dernières lignes ont tourné avec `testctl.py full` sur `7a8e228` et avec
+la mesure de la version. Jusqu'à la 0.1.33, cette phrase nommait chaque nouvelle version, alors que
+le journal des modifications consigne la dernière exécution de ces commandes pour la 0.1.22. Cette
+machine garde le port 8787 libre pour d'autres travaux, chaque `serve` et chaque `mcp` avec un port
+y ont donc été lancés avec un autre port, et chaque `curl` a interrogé ce port :
 
 | Commande | Résultat |
 | --- | --- |
@@ -1820,9 +1820,9 @@ lancés avec un autre port, et chaque `curl` a interrogé ce port :
 | `node tests/playground/page.mjs`, qui exécute le script de la page contre deux vrais playgrounds et un substitut du document | 40 vérifications réussies |
 | la page du playground dans un navigateur | pas sur la machine de test Linux, qui n'a pas de navigateur pour cela. L'agent de vérification l'a ouverte dans Chromium 158 sur macOS 27.0.1 avec le code de la 0.1.13, commit `aa1e014` : 19 vérifications d'un visiteur et 2 de l'historique du navigateur réussies. Les fichiers de la page n'ont pas changé après la 0.1.13 |
 | une session dans une machine virtuelle (`--machine`, `--kernel`, `--image`) | non exécutée. La machine de test Linux n'a pas accès à `/dev/kvm`. Un test démarre le playground avec un substitut de Firecracker et vérifie le plan de la machine et le chemin vers son socket |
-| `cargo test` | 365 tests réussis, 7 ignorés : le benchmark, l'exécution d'endurance, les quatre tests du démarrage à froid et un assistant que les tests démarrent comme processus à eux |
+| `cargo test` | 435 tests réussis, 8 ignorés : le benchmark, l'exécution d'endurance, les cinq tests du démarrage à froid et un assistant que les tests démarrent comme processus à eux |
 | `RUSTERPRET_TARGET=aarch64-apple-darwin cargo test`, qui exécute chaque test avec la bibliothèque standard de macOS sur Apple Silicon, interprétée sous Linux | chaque test a réussi, sauf deux qui sont laissés de côté à dessein : l'un compare du code vectoriel de x86_64, et l'autre compare les arguments d'une bibliothèque locale avec `cargo check -v` pour cette cible, pour laquelle la toolchain de l'hôte n'a pas de bibliothèque standard |
-| `uv run --no-project measure.py <results> <program of 0.1.23> <port> benchmarks pause pages interface playground crates install`, qui exécute six fois `cargo test --release --test acceptance benchmark -- --ignored --nocapture` et trois fois une installation neuve | les mesures de `BENCHMARKS.md` |
+| `uv run --no-project measure.py <results> <program of 0.1.33> <port> benchmarks crates`, qui exécute six fois `cargo test --release --test acceptance benchmark -- --ignored --nocapture` ; chacune de ses phases a tourné pour la dernière fois pour la 0.1.30 | les mesures de `BENCHMARKS.md` |
 | `RUSTERPRET_REFERENCE=<folder with the TypeScript SDK for MCP> uv run --no-project testctl.py full` | formatage, lint, le paquet de fuzzing, tests, la vérification avec le client de référence, exécution aléatoire approfondie, trois minutes de fuzzing pour chacune des quatre cibles, démarrage à froid et paquet réussis |
 
 L'installeur en une ligne et l'installation depuis crates.io ne peuvent être exécutés qu'une fois une
@@ -1870,9 +1870,10 @@ compilateur sont en anglais.
   derrière l'interface connaît le chemin du dossier servi et le numéro du processus du serveur ; et
   l'indication « use `mod x` » du compilateur n'y apparaît pas, voir
   [Ce qu'une page peut lire tant que l'interface est active](#ce-quune-page-peut-lire-tant-que-linterface-est-active).
-- Un dossier, un fichier ou une option nommés en octets qui ne sont pas de l'UTF-8 sont refusés au
-  démarrage avec le code de sortie 2 (depuis la 0.1.34 ; auparavant, un tel argument était ignoré et
-  le dossier du démarrage servi).
+- Un argument qui n'est pas de l'UTF-8 valide, comme un dossier nommé en d'autres octets, est refusé
+  au démarrage avec le code de sortie 2 (depuis la 0.1.34 ; auparavant, il était ignoré et le
+  dossier du démarrage servi). Un serveur lancé à l'intérieur d'un tel dossier sans le nommer le
+  sert.
 - Deux points d'entrée par page, `run` pour `GET` et `post` pour un formulaire. Une page choisit son
   statut et un `Location`, pas d'autres en-têtes ni de cookies. Un formulaire est lu comme
   `application/x-www-form-urlencoded` de 64 KiB au plus, sans fichiers.

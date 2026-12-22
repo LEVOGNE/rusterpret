@@ -88,8 +88,10 @@ milisaniye.
 | bir kaydı saklayan form (`sync_all`) | 300 | 77.321 ila 78.069 | 78.875 ila 79.026 | 77.950 ila 78.060 | 78.940 ila 79.205 |
 | zaten saklanmış bir kayıt için form | 300 | 0.410 ila 0.438 | 0.511 ila 0.771 | 0.417 ila 0.429 | 0.743 ila 0.761 |
 
-- **Her satır 0.1.33 ile örtüşür,** 0.1.34 ile daha düşük olan yeniden kullanılan bir sürümdeki
-  istek dışında: medyanda 0.147 ila 0.167 ms, 0.167 ila 0.184 ms'nin yanında.
+- **Her satırın medyanları 0.1.33'ünkilerle örtüşür,** yeniden kullanılan bir sürümdeki istek ise
+  paylaştıkları değer dışında 0.1.34 ile daha düşüktür: 0.147 ila 0.167 ms, 0.167 ila 0.184 ms'nin
+  yanında. Bir p95 dışarıda kalır: 59 satırlık bir düzenlemeden sonraki istek, aynı medyanla 10.676
+  ila 11.305 ms, 8.862 ila 10.640 ms'nin yanında.
 - **On bir örnek programdan ikisi dışarıda kalır,** ikisi de 0.1.34 ile daha yüksek: medyanda
   `collections.rs` 1.043 ila 1.052 ms ile 0.997 ila 1.027 ms'nin yanında, `integers.rs` 8.544 ila
   9.272 ms ile 8.425 ila 8.452 ms'nin yanında. Adımlar aynıdır.
@@ -99,8 +101,9 @@ milisaniye.
   ve yalnızca 0.1.34 numarasıyla 8.532 ila 9.122 ms, argümanlardaki değişikliği olmayan 0.1.34 ile
   8.620 ila 9.124 ms, arayüzün arkasındaki değişikliği olmayan 0.1.34 ile 8.337 ila 8.437 ms ve
   0.1.34 ile 8.515 ila 8.666 ms sürer. Başka bir numara altındaki 0.1.33 kodu 0.1.34'ün durduğu
-  yerde durur, değişikliklerinden biri olmayan 0.1.34 ise en altta durur. Bu, envanterin açık M5
-  maddesidir: yalnızca yorumlayan istekler derlemeden derlemeye yüzde birkaç kayar.
+  yerde durur, arayüzün arkasındaki değişikliği olmayan 0.1.34 ise etiketinden derlenmiş 0.1.33'ün
+  başladığı yerde durur. Bu, envanterin açık M5 maddesidir: yalnızca yorumlayan istekler derlemeden
+  derlemeye yüzde birkaç kayar.
 
 ### 0.1.34'te bir projenin sayfası
 

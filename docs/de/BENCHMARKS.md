@@ -90,8 +90,10 @@ Millisekunden.
 | Formular, das einen Vorgang speichert (`sync_all`) | 300 | 77.321 bis 78.069 | 78.875 bis 79.026 | 77.950 bis 78.060 | 78.940 bis 79.205 |
 | Formular für einen Vorgang, der schon gespeichert ist | 300 | 0.410 bis 0.438 | 0.511 bis 0.771 | 0.417 bis 0.429 | 0.743 bis 0.761 |
 
-- **Jede Zeile überlappt mit 0.1.33** außer der Anfrage auf eine wiederverwendete Version, die mit
-  0.1.34 niedriger ist: 0.147 bis 0.167 ms neben 0.167 bis 0.184 ms im Median.
+- **Die Mediane jeder Zeile überlappen mit denen von 0.1.33,** und die Anfrage auf eine
+  wiederverwendete Version ist mit 0.1.34 niedriger bis auf den Wert, den sie teilen: 0.147 bis
+  0.167 ms neben 0.167 bis 0.184 ms. Ein p95 liegt außerhalb: die Anfrage nach einer Änderung von 59
+  Zeilen, 10.676 bis 11.305 ms neben 8.862 bis 10.640 ms, bei gleichem Median.
 - **Von den elf Beispielprogrammen liegen zwei außerhalb,** beide mit 0.1.34 höher: `collections.rs`
   mit 1.043 bis 1.052 ms neben 0.997 bis 1.027 ms und `integers.rs` mit 8.544 bis 9.272 ms neben
   8.425 bis 8.452 ms im Median. Die Schritte sind dieselben.
@@ -101,9 +103,9 @@ Millisekunden.
   gebaut, 8.532 bis 9.122 ms mit dem Code von 0.1.33 und nur der Nummer 0.1.34, 8.620 bis 9.124 ms
   mit 0.1.34 ohne die Änderung der Argumente, 8.337 bis 8.437 ms mit 0.1.34 ohne die Änderung hinter
   der Schnittstelle und 8.515 bis 8.666 ms mit 0.1.34. Der Code von 0.1.33 unter einer anderen
-  Nummer liegt dort, wo 0.1.34 liegt, und 0.1.34 ohne eine seiner Änderungen liegt am niedrigsten.
-  Das ist der offene Punkt M5 der Bestandsaufnahme: Anfragen, die nur interpretieren, verschieben
-  sich zwischen Builds um einige Prozent.
+  Nummer liegt dort, wo 0.1.34 liegt, und 0.1.34 ohne seine Änderung hinter der Schnittstelle liegt
+  dort, wo 0.1.33 aus seinem Tag gebaut beginnt. Das ist der offene Punkt M5 der Bestandsaufnahme:
+  Anfragen, die nur interpretieren, verschieben sich zwischen Builds um einige Prozent.
 
 ### Eine Seite eines Projekts in 0.1.34
 

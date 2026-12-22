@@ -1697,11 +1697,11 @@ olarak gerekeni kurar. `cargo install --path .` ise `rusterpret` komutunu çalı
 
 Bu tablonun komutları, 0.1.34 için, yayımlanmasından önce `b995b12` kodu üzerinde Linux test
 makinesinde çalıştı (`research/2026-12-22-0.1.34/readme-table/`): derleme, kurulum ve ilk başlatma
-satırları her sürüm yayımının son adımına, son dört satır ise `testctl.py full` komutuna ve sürümün
-ölçümüne aittir. 0.1.33'e kadar bu cümle her yeni sürümü anıyordu, oysa değişiklik günlüğü bu
-komutların son çalıştırılışını 0.1.22 için kaydeder. O makine 8787 portunu başka işler için boş
-tutar, bu yüzden her `serve` ve port verilen her `mcp` orada başka bir portla çalıştı ve her `curl`
-o porta istek gönderdi:
+satırları her sürüm yayımının son adımına, son dört satır ise `7a8e228` üzerinde `testctl.py full`
+komutuyla ve sürümün ölçümüyle çalıştı. 0.1.33'e kadar bu cümle her yeni sürümü anıyordu, oysa
+değişiklik günlüğü bu komutların son çalıştırılışını 0.1.22 için kaydeder. O makine 8787 portunu
+başka işler için boş tutar, bu yüzden her `serve` ve port verilen her `mcp` orada başka bir portla
+çalıştı ve her `curl` o porta istek gönderdi:
 
 | Komut | Sonuç |
 | --- | --- |
@@ -1764,9 +1764,9 @@ o porta istek gönderdi:
 | sayfanın betiğini iki gerçek playground'a ve belgenin yerine geçen bir nesneye karşı çalıştıran `node tests/playground/page.mjs` | 40 denetim geçti |
 | playground'un sayfası bir tarayıcıda | Linux test makinesinde değil, çünkü orada bunun için bir tarayıcı yok. Denetleyen ajan sayfayı 0.1.13'ün koduyla, `aa1e014` commit'iyle, macOS 27.0.1 üzerinde Chromium 158'de açtı: bir ziyaretçinin 19 denetimi ve tarayıcı geçmişinin 2 denetimi geçti. Sayfanın dosyaları 0.1.13'ten sonra değişmedi |
 | bir sanal makinede bir oturum (`--machine`, `--kernel`, `--image`) | çalıştırılmadı. Linux test makinesinin `/dev/kvm` erişimi yok. Bir test, playground'u Firecracker'ın yerine geçen bir nesneyle başlatır ve makinenin planını ve soketine giden yolu denetler |
-| `cargo test` | 365 test geçti, 7'si yok sayıldı: benchmark, dayanıklılık çalıştırması, soğuk başlatmanın dört testi ve testlerin kendi süreci olarak başlattığı bir yardımcı |
+| `cargo test` | 435 test geçti, 8'i yok sayıldı: benchmark, dayanıklılık çalıştırması, soğuk başlatmanın beş testi ve testlerin kendi süreci olarak başlattığı bir yardımcı |
 | `RUSTERPRET_TARGET=aarch64-apple-darwin cargo test`; bu, her testi Apple Silicon üzerindeki macOS'in standart kütüphanesiyle, Linux'ta yorumlanarak çalıştırır | bilerek dışarıda bırakılan iki test dışında her test geçti: biri x86_64 vektör kodunu karşılaştırır, diğeri yerel bir kütüphanenin argümanlarını o hedef için `cargo check -v` ile karşılaştırır ve ana makinenin toolchain'inde o hedefin standart kütüphanesi yoktur |
-| `uv run --no-project measure.py <results> <program of 0.1.23> <port> benchmarks pause pages interface playground crates install`; bu, `cargo test --release --test acceptance benchmark -- --ignored --nocapture` komutunu altı kez ve sıfırdan bir kurulumu üç kez çalıştırır | `BENCHMARKS.md` dosyasındaki ölçümler |
+| `uv run --no-project measure.py <results> <program of 0.1.33> <port> benchmarks crates`; bu, `cargo test --release --test acceptance benchmark -- --ignored --nocapture` komutunu altı kez çalıştırır; her aşaması en son 0.1.30 için çalıştı | `BENCHMARKS.md` dosyasındaki ölçümler |
 | `RUSTERPRET_REFERENCE=<folder with the TypeScript SDK for MCP> uv run --no-project testctl.py full` | biçimlendirme, lint, fuzz paketi, testler, referans istemciyle yapılan denetim, derin rastgele çalıştırma, dört hedefin her biri için üç dakikalık fuzzing, soğuk başlatma ve paketleme geçti |
 
 Tek satırlık kurulum betiği ve crates.io'dan kurulum, ancak bir sürüm herkese açık olduğunda
@@ -1814,8 +1814,9 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
   yolunu ve sunucunun sürecinin numarasını bilir; derleyicinin “use `mod x`” ipucu da orada
   görünmez, bkz.
   [Arayüz açıkken bir sayfa neleri okuyabilir](#arayüz-açıkken-bir-sayfa-neleri-okuyabilir).
-- UTF-8 olmayan baytlarla adlandırılmış bir klasör, dosya ya da seçenek, başlangıçta 2 çıkış koduyla
-  reddedilir (0.1.34'ten beri; önceden böyle bir argüman atlanır ve başlatılan klasör sunulurdu).
+- Geçerli UTF-8 olmayan bir argüman, örneğin başka baytlarla adlandırılmış bir klasör, başlangıçta 2
+  çıkış koduyla reddedilir (0.1.34'ten beri; önceden atlanır ve başlatılan klasör sunulurdu). Böyle
+  bir klasörün içinde, onu anmadan başlatılan bir sunucu onu sunar.
 - Sayfa başına iki giriş noktası: `GET` için `run`, bir form için `post`. Bir sayfa durum kodunu ve
   bir `Location` başlığını seçer; başka başlıkları ve çerezleri seçemez. Bir form, dosyalar olmadan,
   en fazla 64 KiB'lık `application/x-www-form-urlencoded` olarak okunur.

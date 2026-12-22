@@ -1726,11 +1726,11 @@ trabajo.
 Los comandos de esta tabla se ejecutaron en la máquina de pruebas con Linux para la 0.1.34 sobre el
 código de `b995b12`, antes de publicarla (`research/2026-12-22-0.1.34/readme-table/`): las filas de
 la compilación, la instalación y el primer arranque pertenecen al último paso de cada publicación, y
-las cuatro últimas filas a `testctl.py full` y a la medición de la versión. Hasta la 0.1.33 esta
-frase nombraba cada nueva versión, mientras que el registro de cambios recoge la última ejecución de
-estos comandos para la 0.1.22. Esa máquina mantiene libre el puerto 8787 para otros trabajos, así
-que cada `serve` y cada `mcp` con puerto se ejecutaron allí con otro puerto, y cada `curl` consultó
-ese puerto:
+las cuatro últimas filas se ejecutaron con `testctl.py full` sobre `7a8e228` y con la medición de la
+versión. Hasta la 0.1.33 esta frase nombraba cada nueva versión, mientras que el registro de cambios
+recoge la última ejecución de estos comandos para la 0.1.22. Esa máquina mantiene libre el puerto
+8787 para otros trabajos, así que cada `serve` y cada `mcp` con puerto se ejecutaron allí con otro
+puerto, y cada `curl` consultó ese puerto:
 
 | Comando | Resultado |
 | --- | --- |
@@ -1793,9 +1793,9 @@ ese puerto:
 | `node tests/playground/page.mjs`, que ejecuta el script de la página contra dos playgrounds reales y un sustituto del documento | 40 comprobaciones superadas |
 | la página del playground en un navegador | no en la máquina de pruebas con Linux, que no tiene navegador para ello. El agente que comprueba la abrió en Chromium 158 en macOS 27.0.1 con el código de la 0.1.13, commit `aa1e014`: superó 19 comprobaciones de un visitante y 2 del historial del navegador. Los archivos de la página no cambiaron después de la 0.1.13 |
 | una sesión en una máquina virtual (`--machine`, `--kernel`, `--image`) | no se ejecutó. La máquina de pruebas con Linux no tiene acceso a `/dev/kvm`. Una prueba inicia el playground con un sustituto de Firecracker y comprueba el plan de la máquina y el camino a su socket |
-| `cargo test` | 365 pruebas superadas, 7 ignoradas: el benchmark, la ejecución de resistencia, las cuatro pruebas del arranque en frío y un ayudante que las pruebas arrancan como proceso propio |
+| `cargo test` | 435 pruebas superadas, 8 ignoradas: el benchmark, la ejecución de resistencia, las cinco pruebas del arranque en frío y un ayudante que las pruebas arrancan como proceso propio |
 | `RUSTERPRET_TARGET=aarch64-apple-darwin cargo test`, que ejecuta todas las pruebas con la biblioteca estándar de macOS con Apple Silicon, interpretada en Linux | todas las pruebas superadas salvo dos, que se omiten a propósito: una compara código vectorial de x86_64, y otra compara los argumentos de una biblioteca local con `cargo check -v` para ese destino, para el que la toolchain del anfitrión no tiene biblioteca estándar |
-| `uv run --no-project measure.py <results> <program of 0.1.23> <port> benchmarks pause pages interface playground crates install`, que ejecuta `cargo test --release --test acceptance benchmark -- --ignored --nocapture` seis veces y una instalación nueva tres veces | las mediciones de `BENCHMARKS.md` |
+| `uv run --no-project measure.py <results> <program of 0.1.33> <port> benchmarks crates`, que ejecuta `cargo test --release --test acceptance benchmark -- --ignored --nocapture` seis veces; cada una de sus fases se ejecutó por última vez para la 0.1.30 | las mediciones de `BENCHMARKS.md` |
 | `RUSTERPRET_REFERENCE=<folder with the TypeScript SDK for MCP> uv run --no-project testctl.py full` | formato, lint, el paquete de fuzzing, pruebas, la comprobación con el cliente de referencia, ejecución aleatoria en profundidad, tres minutos de fuzzing para cada uno de los cuatro objetivos, el arranque en frío y empaquetado superados |
 
 El instalador de una línea y la instalación desde crates.io solo se pueden ejecutar cuando una versión
@@ -1843,9 +1843,9 @@ están en inglés.
   interfaz conoce la ruta de la carpeta servida y el número del proceso del servidor; y la
   sugerencia «use `mod x`» del compilador no aparece allí, véase
   [Qué puede leer una página mientras la interfaz está activa](#qué-puede-leer-una-página-mientras-la-interfaz-está-activa).
-- Una carpeta, un archivo o una opción nombrados con bytes que no son UTF-8 se rechazan al arrancar
-  con el código de salida 2 (desde la 0.1.34; antes, un argumento así se omitía y se servía la
-  carpeta del arranque).
+- Un argumento que no es UTF-8 válido, como una carpeta nombrada con otros bytes, se rechaza al
+  arrancar con el código de salida 2 (desde la 0.1.34; antes, se omitía y se servía la carpeta del
+  arranque). Un servidor arrancado dentro de una carpeta así sin nombrarla la sirve.
 - Dos puntos de entrada por página, `run` para `GET` y `post` para un formulario. Una página elige su
   estado y una cabecera `Location`, ninguna otra cabecera y ninguna cookie. Un formulario se lee como
   `application/x-www-form-urlencoded` de 64 KiB como máximo, sin archivos.

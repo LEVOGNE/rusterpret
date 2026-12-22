@@ -87,8 +87,10 @@ tres ejecuciones, milisegundos.
 | formulario que guarda un expediente (`sync_all`) | 300 | 77.321 a 78.069 | 78.875 a 79.026 | 77.950 a 78.060 | 78.940 a 79.205 |
 | formulario para un expediente que ya está guardado | 300 | 0.410 a 0.438 | 0.511 a 0.771 | 0.417 a 0.429 | 0.743 a 0.761 |
 
-- **Cada fila se solapa con la 0.1.33** salvo la petición sobre una versión reutilizada, que es más
-  baja con la 0.1.34: 0.147 a 0.167 ms junto a 0.167 a 0.184 ms de mediana.
+- **Las medianas de cada fila se solapan con las de la 0.1.33,** y la petición sobre una versión
+  reutilizada es más baja con la 0.1.34 salvo por el valor que comparten: 0.147 a 0.167 ms junto a
+  0.167 a 0.184 ms. Un p95 queda fuera: la petición después de una edición de 59 líneas, 10.676 a
+  11.305 ms junto a 8.862 a 10.640 ms, con la misma mediana.
 - **De los once programas de ejemplo, dos quedan fuera,** ambos más altos con la 0.1.34:
   `collections.rs` con 1.043 a 1.052 ms junto a 0.997 a 1.027 ms, e `integers.rs` con 8.544 a 9.272
   ms junto a 8.425 a 8.452 ms de mediana. Los pasos son los mismos.
@@ -98,9 +100,10 @@ tres ejecuciones, milisegundos.
   la 0.1.33 compilada desde su etiqueta, 8.532 a 9.122 ms con el código de la 0.1.33 y solo el
   número 0.1.34, 8.620 a 9.124 ms con la 0.1.34 sin el cambio de los argumentos, 8.337 a 8.437 ms
   con la 0.1.34 sin el cambio detrás de la interfaz, y 8.515 a 8.666 ms con la 0.1.34. El código de
-  la 0.1.33 con otro número queda donde queda la 0.1.34, y la 0.1.34 sin uno de sus cambios queda lo
-  más bajo. Es el punto abierto M5 del inventario: las peticiones que solo interpretan se mueven
-  unos pocos por ciento entre compilaciones.
+  la 0.1.33 con otro número queda donde queda la 0.1.34, y la 0.1.34 sin su cambio detrás de la
+  interfaz queda donde empieza la 0.1.33 compilada desde su etiqueta. Es el punto abierto M5 del
+  inventario: las peticiones que solo interpretan se mueven unos pocos por ciento entre
+  compilaciones.
 
 ### Una página de un proyecto en la 0.1.34
 

@@ -1764,10 +1764,11 @@ was gebraucht wird. `cargo install --path .` installiert den Befehl `rusterpret`
 Die Befehle dieser Tabelle liefen auf der Linux-Testmaschine für 0.1.34 auf dem Code von `b995b12`,
 bevor die Version veröffentlicht wurde (`research/2026-12-22-0.1.34/readme-table/`): Die Zeilen des
 Builds, der Installation und des ersten Starts gehören zum letzten Schritt jedes Releases, die
-letzten vier Zeilen zu `testctl.py full` und zur Messung der Version. Bis 0.1.33 nannte dieser Satz
-jede neue Version, während der Changelog den letzten Lauf dieser Befehle für 0.1.22 festhält. Diese
-Maschine hält den Port 8787 für andere Arbeit frei, deshalb liefen jedes `serve` und jedes `mcp` mit
-einem Port dort mit einem anderen Port, und jedes `curl` fragte diesen Port ab:
+letzten vier Zeilen liefen mit `testctl.py full` auf `7a8e228` und mit der Messung der Version. Bis
+0.1.33 nannte dieser Satz jede neue Version, während der Changelog den letzten Lauf dieser Befehle
+für 0.1.22 festhält. Diese Maschine hält den Port 8787 für andere Arbeit frei, deshalb liefen jedes
+`serve` und jedes `mcp` mit einem Port dort mit einem anderen Port, und jedes `curl` fragte diesen
+Port ab:
 
 | Befehl | Ergebnis |
 | --- | --- |
@@ -1830,9 +1831,9 @@ einem Port dort mit einem anderen Port, und jedes `curl` fragte diesen Port ab:
 | `node tests/playground/page.mjs`, das das Skript der Seite gegen zwei echte Playgrounds und einen Stellvertreter für das Dokument laufen lässt | 40 Prüfungen bestanden |
 | die Seite des Playgrounds in einem Browser | nicht auf der Linux-Testmaschine, die dafür keinen Browser hat. Der prüfende Agent öffnete sie in Chromium 158 auf macOS 27.0.1 mit dem Code von 0.1.13, Commit `aa1e014`: 19 Prüfungen eines Besuchers und 2 des Verlaufs des Browsers bestanden. Die Dateien der Seite haben sich nach 0.1.13 nicht geändert |
 | eine Sitzung in einer virtuellen Maschine (`--machine`, `--kernel`, `--image`) | nicht ausgeführt. Die Linux-Testmaschine hat keinen Zugriff auf `/dev/kvm`. Ein Test startet den Playground mit einem Stellvertreter für Firecracker und prüft den Plan der Maschine und den Weg zu ihrem Socket |
-| `cargo test` | 365 Tests bestanden, 7 ignoriert: der Benchmark, der Dauerlauf, die vier Tests des Kaltstarts und ein Helfer, den die Tests als eigenen Prozess starten |
+| `cargo test` | 435 Tests bestanden, 8 ignoriert: der Benchmark, der Dauerlauf, die fünf Tests des Kaltstarts und ein Helfer, den die Tests als eigenen Prozess starten |
 | `RUSTERPRET_TARGET=aarch64-apple-darwin cargo test`, was jeden Test mit der Standardbibliothek von macOS auf Apple Silicon ausführt, unter Linux interpretiert | jeder Test bestanden, außer zweien, die absichtlich ausgelassen werden: Einer vergleicht Vektorcode von x86_64, und einer vergleicht die Argumente einer lokalen Bibliothek mit `cargo check -v` für dieses Ziel, für das die Toolchain des Hosts keine Standardbibliothek hat |
-| `uv run --no-project measure.py <results> <program of 0.1.23> <port> benchmarks pause pages interface playground crates install`, was `cargo test --release --test acceptance benchmark -- --ignored --nocapture` sechsmal und eine frische Installation dreimal ausführt | die Messwerte in `BENCHMARKS.md` |
+| `uv run --no-project measure.py <results> <program of 0.1.33> <port> benchmarks crates`, was `cargo test --release --test acceptance benchmark -- --ignored --nocapture` sechsmal ausführt; jede seiner Phasen lief zuletzt für 0.1.30 | die Messwerte in `BENCHMARKS.md` |
 | `RUSTERPRET_REFERENCE=<folder with the TypeScript SDK for MCP> uv run --no-project testctl.py full` | Formatierung, Lint, das Fuzz-Paket, Tests, die Prüfung mit dem Referenzclient, vertiefter Zufallslauf, drei Minuten Fuzzing für jedes der vier Ziele, der Kaltstart und Paket bestanden |
 
 Der einzeilige Installer und die Installation von crates.io lassen sich erst ausführen, wenn eine
@@ -1880,9 +1881,10 @@ Compilers sind englisch.
   ausgelieferten Ordners und die Nummer des Serverprozesses; und der Hinweis „use `mod x`“ des
   Compilers erscheint dort nicht, siehe
   [Was eine Seite lesen kann, solange die Schnittstelle eingeschaltet ist](#was-eine-seite-lesen-kann-solange-die-schnittstelle-eingeschaltet-ist).
-- Ein Ordner, eine Datei oder eine Option, deren Name aus Bytes besteht, die kein UTF-8 sind, wird
-  beim Start mit Exit-Code 2 abgelehnt (seit 0.1.34; vorher wurde ein solches Argument ausgelassen
-  und der Ordner des Starts ausgeliefert).
+- Ein Argument, das kein gültiges UTF-8 ist, etwa ein Ordner, der in anderen Bytes benannt ist, wird
+  beim Start mit Exit-Code 2 abgelehnt (seit 0.1.34; vorher wurde es ausgelassen und der Ordner des
+  Starts ausgeliefert). Ein Server, der in einem solchen Ordner gestartet wird, ohne ihn zu nennen,
+  liefert ihn aus.
 - Zwei Einstiegspunkte pro Seite, `run` für `GET` und `post` für ein Formular. Eine Seite wählt ihren
   Status und eine `Location`, aber keine anderen Header und keine Cookies. Ein Formular wird als
   `application/x-www-form-urlencoded` von höchstens 64 KiB gelesen, ohne Dateien.
