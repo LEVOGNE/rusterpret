@@ -544,6 +544,11 @@ impl Live {
     const TOKEN: &'static str = "acceptance-token";
     const MARK: &'static str = "RUSTERPRET_MARK";
 
+    fn stocked() {
+        static STOCKED: std::sync::OnceLock<()> = std::sync::OnceLock::new();
+        STOCKED.get_or_init(|| drop(Self::start("stocked", Self::DOUBLED)));
+    }
+
     fn start(name: &str, source: &str) -> Live {
         let directory = Self::directory(name);
         let file = directory.join("live.rs");
@@ -3533,6 +3538,7 @@ fn without_the_interface_a_crate_that_takes_in_a_named_pipe_waits_until_the_limi
         .nth(1)
         .expect("the checksum of the package");
     fs::write(&sums, format!("{{\"files\":{{}},\"package\":{package}")).expect("the checksums");
+    Live::stocked();
     let live = project.serve(&["--cargo-limit", "3"], &[]);
     let began = Instant::now();
     let reply = live.get("/?x=9");
@@ -19592,6 +19598,7 @@ fn a_cargo_that_hangs_ends_at_its_own_limit_and_the_next_request_prepares_again(
     if !Ground::stands("the test", &[Ground::PIPE]) {
         return;
     }
+    Live::stocked();
     let project = Orphan::held("cargo-limit");
     let orphan = Orphan::new(&project);
     let live = orphan.serve(
@@ -20312,6 +20319,83 @@ impl Cold {
         )
     }
 
+    fn folder(&self, placed: bool) -> PathBuf {
+        let own = Command::new(Live::server().get_program())
+            .arg("--version")
+            .output()
+            .expect("rusterpret runs");
+        let version = String::from_utf8_lossy(&own.stdout)
+            .trim()
+            .trim_start_matches("rusterpret ")
+            .to_owned();
+        let toolchain =
+            fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/rust-toolchain.toml"))
+                .expect("the toolchain file");
+        let channel = toolchain
+            .lines()
+            .find_map(|line| line.strip_prefix("channel = "))
+            .expect("the channel")
+            .trim_matches('"')
+            .to_owned();
+        let kind = if placed { "-placed" } else { "" };
+        let other = match std::env::var("RUSTERPRET_TARGET") {
+            Ok(target) if !target.is_empty() && target != Cold::host() => format!("-for-{target}"),
+            _ => String::new(),
+        };
+        self.cache.join(format!(
+            "{version}-2-{channel}-{}{other}{kind}",
+            Cold::host()
+        ))
+    }
+
+    fn served(&self, options: &[&str]) -> Live {
+        let scrap = self.base.join("run");
+        fs::create_dir_all(&scrap).expect("a folder for the run");
+        let mut command = Live::server();
+        command
+            .current_dir(&self.base)
+            .arg("serve")
+            .arg(&self.site)
+            .args(["--port", "0"])
+            .args(options)
+            .env("HOME", &self.home)
+            .env("CARGO_HOME", self.base.join("cargo-home"))
+            .env("RUSTERPRET_TOKEN", Live::TOKEN)
+            .env("RUSTERPRET_CACHE", &self.cache);
+        Live::attach(command, scrap, self.site.join("index.rs"))
+    }
+
+    fn beside(base: &Path, home: &Path, cache: &Path, site: &Path) -> Live {
+        static RUNS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+        let run = RUNS.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        let scrap = base.join(format!("run-{run}"));
+        fs::create_dir_all(&scrap).expect("a folder for the run");
+        let mut command = Live::server();
+        command
+            .current_dir(base)
+            .arg("serve")
+            .arg(site)
+            .args(["--port", "0"])
+            .env("HOME", home)
+            .env("CARGO_HOME", base.join("cargo-home"))
+            .env("RUSTERPRET_CACHE", cache);
+        Live::attach(command, scrap, site.join("index.rs"))
+    }
+
+    fn cargos(server: u32) -> usize {
+        let listed = Command::new("ps")
+            .args(["-eo", "ppid=,args="])
+            .output()
+            .expect("ps must run");
+        String::from_utf8_lossy(&listed.stdout)
+            .lines()
+            .filter(|line| {
+                let (parent, command) = line.trim_start().split_once(' ').unwrap_or((line, ""));
+                parent.parse() == Ok(server) && command.contains("rusterpret-cargo")
+            })
+            .count()
+    }
+
     fn host() -> String {
         let told = Command::new("rustc").arg("-vV").output().expect("rustc");
         String::from_utf8_lossy(&told.stdout)
@@ -20744,6 +20828,66 @@ fn a_configuration_of_cargo_that_cargo_cannot_read_answers_like_native_rust_and_
 
 #[test]
 #[ignore = "cold start: prepares the standard library once, run with `cargo test --test acceptance cold_start -- --ignored --test-threads 1`"]
+fn cold_start_of_two_servers_on_one_cache_prepares_once_and_a_lock_given_back_is_followed() {
+    let cold = Cold::new("cold-start-two");
+    let (first, second) = thread::scope(|scope| {
+        let first = scope.spawn(|| Cold::beside(&cold.base, &cold.home, &cold.cache, &cold.site));
+        let second = scope.spawn(|| Cold::beside(&cold.base, &cold.home, &cold.cache, &cold.site));
+        (
+            first.join().expect("the first server"),
+            second.join().expect("the second server"),
+        )
+    });
+    for live in [&first, &second] {
+        let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.body.as_str()),
+            (200, "42"),
+            "{}",
+            live.told()
+        );
+    }
+    let (one, other) = (first.told(), second.told());
+    let announced = "preparing the standard library for interpretation";
+    let waiting = "waiting for another process that prepares the standard library";
+    assert_eq!(
+        one.matches(announced).count() + other.matches(announced).count(),
+        1,
+        "two servers on one fresh cache prepare the library once\n{one}\n{other}"
+    );
+    assert_eq!(
+        one.matches(waiting).count() + other.matches(waiting).count(),
+        1,
+        "the server that waits says so once\n{one}\n{other}"
+    );
+    drop((first, second));
+    let held = Cold::new("cold-start-lock");
+    let folder = held.folder(false);
+    fs::create_dir_all(&folder).expect("the folder of the library");
+    let lock = fs::File::create(folder.join("lock")).expect("the lock of the library");
+    lock.lock().expect("the lock held by the test");
+    let began = Instant::now();
+    let live = thread::scope(|scope| {
+        scope.spawn(|| {
+            thread::sleep(Duration::from_secs(4));
+            drop(lock);
+        });
+        held.served(&[])
+    });
+    let started = began.elapsed();
+    let reply = live.get("/");
+    let told = live.told();
+    assert_eq!((reply.status, reply.body.as_str()), (200, "42"), "{told}");
+    assert!(
+        started >= Duration::from_secs(4)
+            && told.matches(waiting).count() == 1
+            && told.matches(announced).count() == 1,
+        "a start that finds the lock held for 4 s waits, says so once and prepares the library itself, after {started:?}\n{told}"
+    );
+}
+
+#[test]
+#[ignore = "cold start: prepares the standard library once, run with `cargo test --test acceptance cold_start -- --ignored --test-threads 1`"]
 fn cold_start_ends_a_cargo_that_hangs_at_its_limit_and_the_next_request_prepares_again() {
     let cold = Cold::new("cold-start-limit");
     Live::put(
@@ -20757,7 +20901,14 @@ fn cold_start_ends_a_cargo_that_hangs_at_its_limit_and_the_next_request_prepares
         .current_dir(&cold.base)
         .arg("serve")
         .arg(&cold.site)
-        .args(["--port", "0", "--cargo-limit", "40"])
+        .args([
+            "--port",
+            "0",
+            "--cargo-limit",
+            "40",
+            "--analysis-limit",
+            "60",
+        ])
         .env("HOME", &cold.home)
         .env("CARGO_HOME", cold.base.join("cargo-home"))
         .env("RUSTERPRET_CACHE", &cold.cache);
@@ -29972,7 +30123,15 @@ fn a_payload_thrown_where_the_caller_is_tracked_names_the_place_cargo_run_names(
         (10, "mylib/src/lib.rs", "Box<dyn Any>"),
     ];
     let mut places = Vec::new();
+    let named = Ground::runs(
+        "the cases with a function of the page named like the hook of the library",
+        &["isolation-probe"],
+    );
     for (x, file, said) in expected {
+        if matches!(x, 7 | 8) && !named {
+            places.push(String::new());
+            continue;
+        }
         let native = project.cargo(&[
             "run",
             "--locked",
@@ -30047,8 +30206,10 @@ fn a_payload_thrown_where_the_caller_is_tracked_names_the_place_cargo_run_names(
         ],
         "the place of a payload and of a text is the caller where the function tracks it"
     );
-    assert_eq!(places[6], places[8]);
-    assert_eq!(places[7], places[8]);
+    if named {
+        assert_eq!(places[6], places[8]);
+        assert_eq!(places[7], places[8]);
+    }
     assert_eq!(
         places[9], "mylib/src/lib.rs:2:1",
         "called through a pointer, the function that tracks its caller names itself"
@@ -30744,6 +30905,12 @@ fn an_error_in_a_local_library_and_in_a_crate_of_a_registry_names_the_place_carg
                 ["rusterpret_test_faulty::third", "run index.rs:4"]
             );
         }
+    }
+    if !Ground::runs(
+        "the parts that print and read the place of a crate in the cargo home",
+        &["isolation-probe"],
+    ) {
+        return;
     }
     let printing = r#"{"page":"/","arguments":{"x":4}}"#;
     let ran = Mistaken::asked(&live, &schema, "run", printing);
@@ -33414,7 +33581,10 @@ fn behind_the_interface_a_standard_library_that_cannot_be_prepared_is_refused_wi
         assert!(
             live.told().contains("`env`")
                 || live.told().contains("config.toml")
-                || name.ends_with("shut"),
+                || live.told().contains(&format!(
+                    "cannot prepare the standard library: {}",
+                    cold.cache.display()
+                )),
             "{name}: the operator reads what stands in the way: {}",
             live.told()
         );
@@ -33449,6 +33619,225 @@ fn behind_the_interface_a_standard_library_that_cannot_be_prepared_is_refused_wi
             .expect("a cache folder nobody writes into");
     });
     assert!(shut.contains("standard library"), "{shut}");
+}
+
+#[test]
+fn a_standard_library_that_another_process_prepares_is_waited_for_with_a_line_and_a_limit() {
+    if !Ground::runs("the test", &["duration"]) {
+        return;
+    }
+    for interface in [false, true] {
+        let cold = Cold::new(&format!("library-lock-{interface}"));
+        let folder = cold.folder(interface);
+        fs::create_dir_all(&folder).expect("the folder of the library");
+        let lock = fs::File::create(folder.join("lock")).expect("the lock of the library");
+        lock.lock().expect("the lock held by the test");
+        let began = Instant::now();
+        let options: &[&str] = match interface {
+            true => &["--cargo-limit", "3", "--api"],
+            false => &["--cargo-limit", "3"],
+        };
+        let live = cold.served(options);
+        let server = live.child.id();
+        let started = began.elapsed();
+        assert!(
+            started >= Duration::from_secs(3) && started < Duration::from_secs(8),
+            "the start waited {started:?} for the lock"
+        );
+        let asked = Instant::now();
+        let reply = live.get("/");
+        let waited = asked.elapsed();
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error")),
+            (503, "compiler"),
+            "{}\n{}",
+            reply.body,
+            live.told()
+        );
+        assert!(
+            waited >= Duration::from_secs(3) && waited < Duration::from_secs(8),
+            "the request waited {waited:?}"
+        );
+        let told = live.told();
+        assert!(
+            told.contains("waiting for another process that prepares the standard library")
+                && told.contains(
+                    "another process has held its preparation for longer than the limit of 3 s"
+                ),
+            "{told}"
+        );
+        match interface {
+            true => assert!(
+                reply
+                    .body
+                    .contains("cannot prepare the standard library. While the interface")
+                    && !reply.body.contains("another process"),
+                "{}",
+                reply.body
+            ),
+            false => assert!(
+                reply.body.contains(
+                    "another process has held its preparation for longer than the limit of 3 s"
+                ),
+                "{}",
+                reply.body
+            ),
+        }
+        assert_eq!(
+            Cold::cargos(server),
+            0,
+            "no cargo ran while the lock was held"
+        );
+        drop(lock);
+    }
+}
+
+#[test]
+fn a_preparation_of_the_standard_library_that_dies_is_an_answer_and_the_next_request_tries_again() {
+    if !Ground::runs("the test", &["duration"]) {
+        return;
+    }
+    let cold = Cold::new("library-dies");
+    let folder = cold.folder(false);
+    fs::create_dir_all(&folder).expect("the folder of the library");
+    let lock = fs::File::create(folder.join("lock")).expect("the lock of the library");
+    lock.lock().expect("the lock held by the test");
+    let gate = Gate::open();
+    let scrap = cold.base.join("run");
+    fs::create_dir_all(&scrap).expect("a folder for the run");
+    let mut command = Live::server();
+    command
+        .current_dir(&cold.base)
+        .arg("serve")
+        .arg(&cold.site)
+        .args(["--port", "0", "--cargo-limit", "1", "--analysis-limit", "5"])
+        .env("HOME", &cold.home)
+        .env("CARGO_HOME", cold.base.join("cargo-home"))
+        .env("RUSTERPRET_GATE", &gate.address)
+        .env("RUSTERPRET_GATE_LARDER", "1")
+        .env("RUSTERPRET_CACHE", &cold.cache);
+    let live = Live::attach(command, scrap, cold.site.join("index.rs"));
+    for (word, said) in [
+        ("panic", "its preparation ended without a result"),
+        (
+            "go",
+            "another process has held its preparation for longer than the limit of 1 s",
+        ),
+        ("panic", "its preparation ended without a result"),
+    ] {
+        let began = Instant::now();
+        let reply = thread::scope(|scope| {
+            let asked = scope.spawn(|| live.get("/"));
+            let held = gate.any();
+            assert_eq!(held.page, "stocking the standard library");
+            held.answer(word);
+            asked.join().expect("a request")
+        });
+        assert!(
+            reply.status == 503
+                && reply.body.contains(said)
+                && began.elapsed() < Duration::from_secs(4),
+            "{word} after {:?}: {} {}\n{}",
+            began.elapsed(),
+            reply.status,
+            reply.body,
+            live.told()
+        );
+    }
+    drop(lock);
+}
+
+#[test]
+fn a_standard_library_prepared_after_a_failed_start_is_one_attempt_that_requests_share() {
+    if !Ground::runs("the test", &["duration", "fifo"]) {
+        return;
+    }
+    let cold = Cold::new("library-shared");
+    Live::put(
+        &cold.home.join(".cargo/config.toml"),
+        b"[term]\nquiet = false\n",
+    );
+    let pipe = cold.folder(false).join("cargo/config.toml");
+    Orphan::pipe(&pipe);
+    let live = cold.served(&["--cargo-limit", "6", "--analysis-limit", "2"]);
+    let server = live.child.id();
+    assert_eq!(Cold::cargos(server), 0, "the cargo of the start has ended");
+    let most = std::sync::atomic::AtomicUsize::new(0);
+    let stopped = std::sync::atomic::AtomicBool::new(false);
+    let mut waves: Vec<Vec<(u16, String, Duration)>> = Vec::new();
+    thread::scope(|scope| {
+        scope.spawn(|| {
+            while !stopped.load(std::sync::atomic::Ordering::SeqCst) {
+                most.fetch_max(Cold::cargos(server), std::sync::atomic::Ordering::SeqCst);
+                thread::sleep(Duration::from_millis(100));
+            }
+        });
+        let wave = || {
+            let asked: Vec<_> = (0..3)
+                .map(|_| {
+                    scope.spawn(|| {
+                        let began = Instant::now();
+                        let reply = live.get("/");
+                        (reply.status, reply.body, began.elapsed())
+                    })
+                })
+                .collect();
+            asked
+        };
+        let first = wave();
+        thread::sleep(Duration::from_millis(2500));
+        let second = wave();
+        thread::sleep(Duration::from_millis(2000));
+        let third = wave();
+        for asked in [first, second, third] {
+            waves.push(
+                asked
+                    .into_iter()
+                    .map(|asked| asked.join().expect("a request of a wave"))
+                    .collect(),
+            );
+        }
+        stopped.store(true, std::sync::atomic::Ordering::SeqCst);
+    });
+    for (index, wave) in waves.iter().enumerate() {
+        for (status, body, waited) in wave {
+            assert_eq!(*status, 503, "wave {index}: {body}");
+            let (said, longest) = match index {
+                2 => ("ran longer than the limit of 6 s", 3),
+                _ => ("the standard library is still being prepared", 4),
+            };
+            assert!(
+                body.contains(said) && *waited < Duration::from_secs(longest),
+                "wave {index} waited {waited:?}: {body}"
+            );
+        }
+    }
+    assert_eq!(
+        most.load(std::sync::atomic::Ordering::SeqCst),
+        1,
+        "nine requests in three waves over the limit of a request share one cargo"
+    );
+    let pending = thread::scope(|scope| {
+        let asked = scope.spawn(|| live.get("/").status);
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while Cold::cargos(server) == 0 && Instant::now() < deadline {
+            thread::sleep(Duration::from_millis(50));
+        }
+        asked.join().expect("a request")
+    });
+    assert_eq!(pending, 503);
+    assert_eq!(
+        Cold::cargos(server),
+        1,
+        "the attempt goes on after its request left"
+    );
+    drop(live);
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while Cold::cargos(server) > 0 && Instant::now() < deadline {
+        thread::sleep(Duration::from_millis(50));
+    }
+    assert_eq!(Cold::cargos(server), 0, "the cargo ends with the server");
+    fs::remove_file(&pipe).expect("the pipe removed");
 }
 
 #[test]

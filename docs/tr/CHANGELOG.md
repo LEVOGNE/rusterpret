@@ -10,6 +10,59 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
+## 0.1.32 (2026-12-22)
+
+0.1.32, envanterin kapatılabilen iki takılmasını kapatır: standart kütüphaneyi hazırlayan başka bir süreci sınırsız ve tek söz etmeden bekleyen bir başlatma ve başarısız olan bir hazırlığı her biri kendi başına, birbiri ardına yeniden deneyen istekler. Standart kütüphanesi hazırlanmış bir sunucu 0.1.31 ile olduğu gibi yanıt verir.
+
+### Bir başlatma artık başka bir süreci sınırsız beklemez
+
+Aynı önbellek klasörü üzerinde başlayan iki sunucu standart kütüphaneyi bir kez hazırlar: ikincisi klasörün kilidini tutulmuş bulur ve bekler. 0.1.31'e kadar kilit tutulduğu sürece bekliyor ve hiçbir şey yazmıyordu, bu yüzden bir süreçte asılı kalan bir cargo sonraki her başlatmayı alıkoyuyordu (envanterin H2 maddesi, 2026-12-04 tarihinde kodda okundu ve hiç çalıştırılmadı). Artık kilit denenir, sunucunun çıktısı bir kez `waiting for another process that prepares the standard library ...` der ve bekleme `--cargo-limit` sınırında, varsayılan olarak 600 saniyede, `another process has held its preparation for longer than the limit` nedeniyle sona erer. Sunucu, 0.1.19'dan beri olduğu gibi, yine de başlar ve sonraki istek yeniden dener.
+
+### Standart kütüphane olmadan bir başlatmadan sonra istekler tek bir hazırlığı paylaşır
+
+Hazırlığı başarısız olduğu için standart kütüphane olmadan başlamış bir sunucu onu bir istekte hazırlar. 0.1.31'e kadar her istek bunu kendisi deniyordu: cargo asılı kalırken istekler birbiri ardına, her biri `--cargo-limit` sınırına kadar bekliyordu, bu yüzden dört isteğin dördüncüsü dört sınır bekliyordu (H3, 0.1.19'un açık bıraktığı). Artık ilk istek arka planda tek bir deneme başlatır ve her istek onu paylaşır: bir istek en çok `--analysis-limit` kadar, varsayılan olarak 30 saniye bekler ve sonra, deneme sürerken, 503 ve `the standard library is still being prepared` ile yanıtlanır; deneme başarısız olduğunda onu paylaşan bütün istekler onun nedenini alır ve sonraki istek sonraki denemeyi başlatır. Sunucu standart kütüphane için hiçbir zaman birden fazla cargo çalıştırmaz ve o cargo sunucuyla birlikte biter. İlk deneme, başlatmada, eskisi gibi adres yazdırılmadan önce çalışır.
+
+### İşletmeci için
+
+- Standart kütüphanenin klasörü ya da kilidi oluşturulamadığında sunucunun çıktısı, yalnızca `Permission denied` dediği yerde, klasörü adlandırır (Mac'te 0.1.31 ile bulundu). Arayüzün arkasında yanıt yine yalnızca nedeni taşır.
+
+### Bedeli ve açık kalanlar
+
+- **Başka bir süreç standart kütüphaneyi hazırlarken başlayan, kısa bir `--cargo-limit` değerine sahip bir sunucu,** ötekinin bitmesini beklediği yerde, o sınırdan sonra 503 yanıtı verir ve sonraki istek öteki sürecin hazırladığı kütüphaneyi bulur. Bu, bir hazırlığın sürdüğü yaklaşık 15 saniyenin altında bir sınır koyan ve o sırada aynı önbellek klasörü üzerinde ikinci bir süreç başlatan kişiyi etkiler; `--cargo-limit` için varsayılan değer 600 saniyedir. Kilitteki bekleme kendine ait bir sınır almaz.
+- **Standart kütüphane olmadan bir başlatmadan sonra bir istek en çok `--analysis-limit` kadar bekler,** hazırlık biraz sonra başarılı olacak olsa bile; yeniden sorar.
+- **Arayüzün arkasında standart kütüphanenin kısa reddi beş nedeni birbirinden ayırır,** 0.1.31 ise dört nedeni ayırıyordu: yenisi, kütüphanenin hâlâ hazırlanıyor olmasıdır. Hiçbiri bir yer adlandırmaz.
+- Envanterin `CONTRIBUTING.md` içinde listeledikleri.
+
+### 0.1.32'de henüz desteklenmeyenler
+
+- 0.1.31'in listeledikleri.
+
+### Testler
+
+- Paket, 0.1.31'in 428 testine karşılık 432 test içerir: 424'ü `quick` içinde çalışır, sekizi orada yok sayılır, eskisi gibi yedisi ve soğuk başlatmanın yeni bir testi. Yeni: standart kütüphanenin başka bir sürecin tuttuğu bir kilidi, arayüzle ve arayüz olmadan: başlatma ve istek 3 saniyelik sınırı bekler, 8 saniyeyi değil, çıktı beklemeyi ve nedeni adlandırır ve hiçbir cargo çalışmaz; bir isteğin sınırını aşan üç dalgada dokuz istek, asılı kalan bir cargo ile: ilk iki dalgaya kütüphanenin hâlâ hazırlandığı söylenir, üçüncüsü denemeyi paylaşır ve onun nedenini alır, sunucunun her bakışta en çok bir cargo'su vardır, deneme isteği gittikten sonra da sürer ve cargo sunucuyla birlikte biter; ve soğuk başlatmada, taze bir önbellek üzerinde aynı anda iki sunucu bir kez hazırlar ve bekleyen bunu bir kez söyler, kilidi 4 saniye boyunca tutulmuş bulan bir başlatma ise bekler ve sonra kütüphaneyi kendisi hazırlar. Koordinatörün istediği: testlerin bir kancasıyla paniğe sokulan, sonuç vermeden ölen arka plandaki bir hazırlık hemen 503 ve nedeniyle yanıtlanır ve sonraki istek yeniden dener, oysa durum sonsuza dek «hazırlanıyor» olarak kalırdı; iş parçacığındaki bir nesne, iş parçacığı nasıl biterse bitsin, durumu geri alır. İki test, bir makinenin çalıştıramayacağı bölümden önce `isolation-probe` türünü taşır, böylece Mac'teki kontrol onları artık elle dışarıda bırakmaz.
+- Mutasyonlar: her isteğin kendi denemesini yapması (0.1.31'in kodu), bir isteğin sınırsız beklemesi, kilidin dört kat uzun bir sınırı ve durumu geri almadan biten bir iş parçacığı: her biri bir testi kırmızıya döndürür. Sonuncusu, test sınırı yukarıdan da tutana kadar yeşildi.
+
+### Ölçülenler
+
+Linux makinesinde, `measure.py` betiğinin `benchmarks`, `starts` ve `pause` aşamaları crates.io'dan kurulduğu haliyle 0.1.31'e karşı, 2026-12-22'de 16:54'ten 17:17'ye kadar, yayımlanan program üzerinde çalıştı (`BENCHMARKS.md`, `research/2026-12-22-0.1.32/`); sakin bir makine için 14 beklemenin tümü eşiğine ulaştı. 16:14'te başlayan ilk çalıştırma atıldı, çünkü inceleme bu sırada makinede derleme ve test yaptı.
+
+- **Hiçbir istek 0.1.31 ile olduğundan daha yavaş değildir.** Bir satır daha yüksekti, 196 satırlık bir düzenlemeden sonraki istek, 0.02 ila 1.38 ms kadar; yalnızca bu satırda sırayla üç program, kurulduğu haliyle 0.1.31, etiketinden derlenen 0.1.31 ve 0.1.32, örtüşen medyanlar verdi.
+- **İlk başlatma ve ilk isteği 0.1.31 ile olduğu gibidir:** sırayla ölçüldüğünde boş bir önbellek klasörüyle bir başlatma 14.923 ila 15.054 s'nin yanında 14.736 ila 14.785 s sürdü, ilk isteği de 117.2 ila 121.1 ms'nin yanında 116.9 ila 124.4 ms.
+- **Kütüphane olmadan bir başlatmadan sonra kütüphaneyi hazırlayan bir istek** 14.807 ila 15.124 s sonra, bir hazırlığın süresinde, yanıt verir, sonraki istek ise yaklaşık yarım milisaniye sonra.
+
+### 0.1.32'nin doğrulanması
+
+`testctl.py full`, yalıtılmış bir kopyada `91da44e9` üzerinde geçti. Çalıştırılanlar: programın, fuzz paketinin ve konuğun format ve lint denetimi, 8'i yok sayılan 424 test, playground sayfası, iki taşıma üzerinden TypeScript SDK 1.32.2 ile referans istemci, ikisi önceden olduğu gibi dışarıda bırakılan `aarch64-apple-darwin` standart kütüphanesiyle testler, 1797960937 tohumuyla 20,000 turluk derin rastgele çalıştırma, dört hedefin her biri için 181 s fuzzing (hiçbirinde bütçe içinde bir şey bulunmadı), soğuk başlatma ve paket. Önceki bir çalıştırmadan devralınan: hiçbir şey. Atlananlar: testlerde ve macOS standart kütüphanesiyle olanlarda `case-folding` türündeki iki testin iki bölümü, çünkü bu makinenin dosya sistemi büyük ve küçük harfi ayırt eder; ve denetleyecek bir şeyi olmayan Miri ile Loom. Eksik kalan: hiçbir şey. README komutları bu sürüm için yeniden çalıştırılmadı.
+
+Ekipten kodu yazmamış bir ajan adayı ve deltasını 0.1.31 yanında denetledi (`review-0.1.32` dalı). `d2a08c3` üzerinde hiçbir şey bulmadı: aynı anda 50 istek tek bir hazırlığı paylaştı, bir isteğin sınırını aşan dalgalar 3.0 saniye sonra 503 ile yanıtlandı, arayüzlü ve arayüzsüz sunucuların tuttuğu kilit anlatıldığı gibi beklendi ve bırakıldı, ve hiçbir şeyin değişmemesi gereken yerde 57 yanıtın 23'ü ve sunucunun çıktısı 0.1.31 ile aynıydı; geri alınmayan bir durumun, eksik bir uyandırmanın, "hazırlanıyor" durumunda kalan bir durumun, sınırsız bir beklemenin, daha eski bir denemenin nedeninin ve bloke eden bir kilidin mutasyonları kırmızıydı. Takımında 423 geçen, 8 yok sayılan ve 1 başarısız test vardı, çevirileri bekleyen belgelerin testi. Yayımlanmasını söyledi. Okunan ama çalıştırılmayanlar: durumu geri alan nesnenin içinde bir panic ve durumun zehirlenmiş bir kilidi; bir yapılandırmanın `[env]` bölümüyle ayarlanan `RUSTERPRET_GATE_LARDER`, ki bu, böyle ayarları reddeden kurala girer; kilitsiz bir dosya sistemi. Çalıştırmasının bir bölümü geliştiricinin ölçümünün zamanına denk geldi, bunu kendisi bildirdi; o ölçüm atıldı ve yeniden çalıştırıldı.
+
+Apple M5 Max'li bir Mac'te (macOS 27.3) "Rusterpret Debugger" ajanı adayı ve deltasını o sistemin kilitleriyle çalıştırdı (`research/2026-12-22-0.1.32/mac-8afb310b/`, `mac-d2a08c3c/`). `8afb310` üzerinde: yeni bir önbellek üzerindeki iki sunucu her biri `42` yanıtını verdi, aralarında tek bir hazırlık ve tek bir bekleme satırıyla; başka bir sürecin tuttuğu bir kilit, `--cargo-limit 3` ile sunucunun portunu 25 ila 28 ms sonra açmasına, başlangıcını 3.061 ila 3.074 saniye sonra yazdırmasına ve bir isteği 3.010 ila 3.056 saniye sonra 503 ile yanıtlamasına izin verdi, arayüzlü ve arayüzsüz, arayüzün arkasında da hiçbir özel yol olmadan; kilit geri verildikten sonra, daha uzun sınırlı bir sunucu kütüphaneyi hazırlar hazırlamaz iki sunucu da yeniden başlatılmadan `42` yanıtını verdi. 431 testin 299'u tam olarak geçti, 10'u bir bölümü dışarıda bırakılarak, 90'ı türleri nedeniyle dışarıda bırakıldı, 29'u orada yok sayılır ve hiçbiri başarısız olmadı. `d2a08c3` üzerinde: ölen bir hazırlığın testi geçti, bir sunucuya giden üç isteğin her biri 4 saniye içinde 503 yanıtını aldı; kilidin ve iki sunucunun soğuk başlatmasının testleri geçti; 432 testin 302'si tam olarak geçti, 10'u bir bölümü dışarıda bırakılarak, 90'ı dışarıda bırakıldı, 29'u orada yok sayılır ve 1'i başarısız oldu, belgelerin testi. Asılı kalan bir cargo ile üç dalga orada çalışmadı, adlandırılmış bir boru (named pipe) gerektirirler.
+
+### 0.1.32'deki hatalar ve öğrettikleri
+
+- **Yalnızca tek bir hedef bilen iki test ve eski beklemeyi tutan bir test.** `full` komutunun ilk çalıştırması iki bölümde başarısız oldu: kilidin yeni testleri ana makinenin kütüphanesinin klasörünü adlandırıyordu, oysa `aarch64-apple-darwin` standart kütüphanesiyle yapılan çalıştırma başka bir klasör hazırlar; ve asılı kalan bir cargo ile soğuk başlatma, cargo'nun nedenini 40 saniye sonra soruyordu, oysa bir istek artık `--analysis-limit` kadar, varsayılan olarak 30 saniye bekler ve ona kütüphanenin hâlâ hazırlandığı söylenir. Testler artık hedefin klasörünü adlandırır ve o isteğe cargo'nunkinin üstünde bir sınır verir; program değişmedi. Kural: önbelleğin bir klasörünü adlandıran bir test, onu `full` komutunun çalıştırdığı her hedef için programın yaptığı gibi türetir.
+- **Eklenen bir sınır, iki testin güvendiği şeyi değiştirdi.** İki test, bütün testlerin paylaştığı önbellek klasörü üzerinde `--cargo-limit` değeri 2 ve 3 saniye olan bir sunucu başlatır. Yeni bir sürüm numarasının hemen ardından başka bir test kütüphaneyi orada yaklaşık 15 saniye boyunca hazırlar ve kilitteki sınırla bu iki sunucu, eskiden bekledikleri yerde vazgeçti. Bu, numara değiştikten sonraki ilk çalıştırmada görüldü, ikincisinde görülmedi. Kural: kısa sınırlı bir test, paylaştığı şeyi sunucusunu başlatmadan önce hazırlar ve yeni bir numaradan sonraki ilk çalıştırma okunur, yeşil olana kadar tekrarlanmaz.
+
 ## 0.1.31 (2026-12-22)
 
 0.1.31, programlar için arayüzün arkasında 0.1.24'ten beri açık duran bir sızıntıyı kapatır: bir program cargo home'un ya da önbellek klasörünün yolunun doğru bir tahminini yanlış bir tahminden ayırt edebiliyordu. Arayüzün arkasında artık hiçbir metin değiştirilmez. Arayüz olmadan hiçbir şey değişmez.

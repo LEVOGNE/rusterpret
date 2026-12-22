@@ -1,0 +1,11 @@
+
+running 1 test
+test a_crate_with_an_unstable_feature_of_the_compiler_is_named_as_the_crate ... ok
+
+successes:
+
+successes:
+    a_crate_with_an_unstable_feature_of_the_compiler_is_named_as_the_crate
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 432 filtered out; finished in 0.73s
+

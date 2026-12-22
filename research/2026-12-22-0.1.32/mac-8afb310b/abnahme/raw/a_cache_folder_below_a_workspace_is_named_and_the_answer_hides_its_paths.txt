@@ -1,0 +1,11 @@
+
+running 1 test
+test a_cache_folder_below_a_workspace_is_named_and_the_answer_hides_its_paths ... ok
+
+successes:
+
+successes:
+    a_cache_folder_below_a_workspace_is_named_and_the_answer_hides_its_paths
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 431 filtered out; finished in 0.10s
+

@@ -1,0 +1,5 @@
+rusterpret: waiting for another process that prepares the standard library ...
+rusterpret 0.1.32 serving <Prüflauf>/same/site
+http://127.0.0.1:22292/
+prepared index.rs version 1 in 243 ms (ready, 1079 library functions kept, 0 translated, 1079 sent)
+GET / -> 200 OK X-Rusterpret-Steps=479 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh

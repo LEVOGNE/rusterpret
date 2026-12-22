@@ -1,0 +1,35 @@
+{
+  "stand": [
+    "d2a08c3c4c227851fda3000582477607053d4cd8",
+    "8afb310b4e508dd662a680f0858eafdf1604fe02"
+  ],
+  "inventar": 432,
+  "ergebnisse": {
+    "bestanden": 302,
+    "ignoriert": 29,
+    "ganz ausgelassen": 90,
+    "teilweise ausgelassen": 10,
+    "fehlgeschlagen": 1
+  },
+  "skiparten": {
+    "fifo": 18,
+    "compiler-redirect": 10,
+    "fs-race": 10,
+    "platform-proc": 3,
+    "isolation-probe": 41,
+    "native-hooks": 1,
+    "fs-links": 7,
+    "case-folding": 1,
+    "device-files": 1,
+    "limit-time": 3,
+    "limit-memory": 2,
+    "process-control": 5,
+    "guest-network": 1
+  },
+  "bind_protokoll": 812,
+  "sysbind_erfolgreich": 812,
+  "listener": 0,
+  "alle_20_ports_gemeinsam_bindbar": true,
+  "eigene_testprozesse": 0,
+  "checkout_sauber": true
+}

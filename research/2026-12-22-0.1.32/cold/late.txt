@@ -1,0 +1,3 @@
+run 0: start with the lock held for longer than the limit of 30 s 30.027 s, first request (prepares the library in the background) 15.124 s, next request 0.454 ms
+run 1: start with the lock held for longer than the limit of 30 s 30.011 s, first request (prepares the library in the background) 14.807 s, next request 0.481 ms
+run 2: start with the lock held for longer than the limit of 30 s 30.049 s, first request (prepares the library in the background) 14.810 s, next request 0.505 ms

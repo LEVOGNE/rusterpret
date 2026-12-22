@@ -1,0 +1,15 @@
+
+running 1 test
+test a_local_library_that_includes_a_file_of_a_crate_by_its_absolute_path_is_refused_behind_the_interface ... ok
+
+successes:
+
+---- a_local_library_that_includes_a_file_of_a_crate_by_its_absolute_path_is_refused_behind_the_interface stdout ----
+a_local_library_that_includes_a_file_of_a_crate_by_its_absolute_path_is_refused_behind_the_interface: isolation-probe: the test not run: its kind isolation-probe is switched off by RUSTERPRET_TEST_SKIP
+
+
+successes:
+    a_local_library_that_includes_a_file_of_a_crate_by_its_absolute_path_is_refused_behind_the_interface
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 432 filtered out; finished in 0.00s
+

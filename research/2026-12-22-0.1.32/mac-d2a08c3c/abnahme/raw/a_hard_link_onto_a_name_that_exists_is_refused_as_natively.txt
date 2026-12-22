@@ -1,0 +1,11 @@
+
+running 1 test
+test a_hard_link_onto_a_name_that_exists_is_refused_as_natively ... ok
+
+successes:
+
+successes:
+    a_hard_link_onto_a_name_that_exists_is_refused_as_natively
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 432 filtered out; finished in 0.18s
+

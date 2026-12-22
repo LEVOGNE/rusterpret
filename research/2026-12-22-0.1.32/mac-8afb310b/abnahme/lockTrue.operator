@@ -1,0 +1,25 @@
+rusterpret: waiting for another process that prepares the standard library ...
+rusterpret: cannot prepare the standard library: another process has held its preparation for longer than the limit of 3 s. The limit is set with --cargo-limit <seconds>
+rusterpret: cannot prepare the standard library. While the interface for programs is on, what stands in the way is named only in the output of the server, because it names files outside the served folder. The next request prepares the standard library again.
+rusterpret: the server starts without the standard library, and every page answers with this reason until it is prepared
+rusterpret 0.1.32 serving <Prüflauf>/lockTrue/site
+http://127.0.0.1:22294/
+api http://127.0.0.1:22294/.rusterpret/api and mcp http://127.0.0.1:22294/.rusterpret/mcp, token [entfernt]
+rusterpret: waiting for another process that prepares the standard library ...
+rusterpret: cannot prepare the standard library: another process has held its preparation for longer than the limit of 3 s. The limit is set with --cargo-limit <seconds>
+GET / -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+rusterpret: waiting for another process that prepares the standard library ...
+rusterpret: cannot prepare the standard library: another process has held its preparation for longer than the limit of 3 s. The limit is set with --cargo-limit <seconds>
+GET / -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+POST /.rusterpret/api/run -> 200 OK
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret: cannot prepare the standard library: a call of cargo ran longer than the limit of 3 s and was ended. The limit is set with --cargo-limit <seconds>
+GET / -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret: cannot prepare the standard library: a call of cargo ran longer than the limit of 3 s and was ended. The limit is set with --cargo-limit <seconds>
+GET / -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret: cannot prepare the standard library: a call of cargo ran longer than the limit of 3 s and was ended. The limit is set with --cargo-limit <seconds>
+GET / -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+prepared index.rs version 1 in 81 ms (ready, 0 library functions kept, 1079 translated, 1079 sent)
+GET / -> 200 OK X-Rusterpret-Steps=479 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh

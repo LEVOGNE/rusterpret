@@ -10,6 +10,59 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.32 (2026-12-22)
+
+0.1.32 closes the two hangs of the inventory that could be closed: a start that waited without a limit and without a word for another process that prepares the standard library, and requests that each tried a failing preparation again, one after the other. A server whose standard library is prepared answers as with 0.1.31.
+
+### A start no longer waits without a limit for another process
+
+Two servers that start on the same cache folder prepare the standard library once: the second finds the lock of the folder held and waits. Until 0.1.31 it waited for as long as the lock was held and wrote nothing, so a cargo that hung in one process held up every later start (H2 of the inventory, read in the code on 2026-12-04 and never run). Now the lock is tried, the output of the server says `waiting for another process that prepares the standard library ...` once, and the wait ends at `--cargo-limit`, 600 seconds by default, with the reason `another process has held its preparation for longer than the limit`. The server starts all the same, as since 0.1.19, and the next request tries again.
+
+### Requests share one preparation after a start without the standard library
+
+A server that started without the standard library, because its preparation failed, prepares it at a request. Until 0.1.31 every request tried that itself: while cargo hung, requests waited one after the other, each up to `--cargo-limit`, so the fourth of four requests waited four limits (H3, left open by 0.1.19). Now the first request starts one attempt in the background and every request shares it: a request waits `--analysis-limit` at most, 30 seconds by default, and is then answered with 503 and `the standard library is still being prepared`, while the attempt goes on; when the attempt fails, all requests that shared it get its reason, and the next request starts the next attempt. The server never runs more than one cargo for the standard library, and that cargo ends with the server. The first attempt, at the start, runs before the address is printed, as before.
+
+### For the operator
+
+- When the folder of the standard library or its lock cannot be made, the output of the server names the folder, where it said `Permission denied` alone (found on the Mac with 0.1.31). Behind the interface the answer still carries the reason alone.
+
+### The price, and what stays open
+
+- **A server with a short `--cargo-limit` that starts while another process prepares the standard library** answers 503 after that limit, where it waited until the other was done, and the next request finds the library the other process prepared. It meets who sets a limit below the about 15 seconds a preparation takes and starts a second process on the same cache folder meanwhile; the default of `--cargo-limit` is 600 seconds. The wait at the lock gets no limit of its own.
+- **A request after a start without the standard library waits `--analysis-limit` at most,** also when the preparation would have succeeded a little later; it asks again.
+- **Behind the interface the short refusal of the standard library tells five reasons apart** where 0.1.31 told four: the new one is that it is still being prepared. None names a place.
+- What the inventory in `CONTRIBUTING.md` lists.
+
+### Not supported yet in 0.1.32
+
+- What 0.1.31 lists.
+
+### Tests
+
+- The suite has 432 tests where 0.1.31 had 428: 424 run in `quick`, and eight are ignored there, the seven as before and one new test of the cold start. New: a lock of the standard library held by another process, with and without the interface: the start and the request wait the limit of 3 seconds and not 8, the output names the wait and the reason, and no cargo runs; nine requests in three waves across the limit of a request, with a cargo that hangs: the first two waves are told that the library is still being prepared, the third shares the attempt and gets its reason, the server has one cargo at most at every look, the attempt goes on after its request left, and the cargo ends with the server; and in the cold start, two servers at once on one fresh cache prepare once and the one that waits says so once, and a start that finds the lock held for 4 seconds waits and then prepares the library itself. Asked by the coordinator: a preparation in the background that dies without a result, made to panic by a hook of the tests, is answered with 503 and its reason at once, and the next request tries again, where the state would have stayed at being prepared for ever; an object in the thread sets it back however the thread ends. Two tests carry the kind `isolation-probe` before the part a machine may not run, so that the check on the Mac no longer leaves them out by hand.
+- Mutations: every request with an attempt of its own (the code of 0.1.31), a wait of a request without a limit, a limit of the lock four times as long, and a thread that ends without setting the state back each turn a test red. The last was green until the test held the limit from above as well.
+
+### Measured
+
+On the Linux machine, the phases `benchmarks`, `starts` and `pause` of `measure.py` against 0.1.31 as installed from crates.io, on 2026-12-22 from 16:54 to 17:17, on the program that is published (`BENCHMARKS.md`, `research/2026-12-22-0.1.32/`); all 14 waits for a quiet machine reached their threshold. A first run from 16:14 was thrown away, because the review built and tested on the machine during it.
+
+- **No request is slower than with 0.1.31.** One row lay higher, the request after an edit of 196 lines, by 0.02 to 1.38 ms; three programs in turn on that row alone, 0.1.31 as installed, 0.1.31 built from its tag and 0.1.32, gave medians that overlap.
+- **The first start and its first request are as with 0.1.31:** measured in turn, a start with an empty cache folder took 14.736 to 14.785 s beside 14.923 to 15.054 s, and its first request 116.9 to 124.4 ms beside 117.2 to 121.1 ms.
+- **A request that prepares the library after a start without it** answers after 14.807 to 15.124 s, the time of a preparation, and the next request after about half a millisecond.
+
+### Verification of 0.1.32
+
+`testctl.py full` passed on `91da44e9`, on an isolated copy. Executed: format and lint of the program, of the fuzz package and of the guest, the 424 tests with 8 ignored, the page of the playground, the reference client with the TypeScript SDK 1.32.2 over both transports, the tests with the standard library of `aarch64-apple-darwin`, of which two are left out as before, the deep random run with the seed 1797960937 over 20,000 rounds, 181 s of fuzzing for each of the four targets, in each nothing found in the budget, the cold start, and the package. Taken over from an earlier run: nothing. Skipped: two parts of two tests of the kind `case-folding` in the tests and in those with the standard library of macOS, because the file system of this machine tells upper and lower case apart; and Miri and Loom, which have nothing to check. Incomplete: nothing. The commands of the README were not run again for this version.
+
+An agent of the team that did not write the code checked the candidate and its delta beside 0.1.31 (branch `review-0.1.32`). On `d2a08c3` it found nothing: 50 requests at once shared one preparation, waves across the limit of a request were answered with 503 after 3.0 seconds, the lock held by servers with and without the interface was waited for and given up as described, and 23 of 57 answers and the output of the server were the same as with 0.1.31 where nothing was meant to change; the mutations of a state that is not set back, of no wake-up, of a state that stays at being prepared, of a wait without a limit, of the reason of an older attempt, and of a lock that blocks were red. Its suite had 423 passed, 8 ignored and 1 failed, the test of the documents, which waited for the translations. It said to release. Read and not run: a panic inside the object that sets the state back and a poisoned lock of the state; `RUSTERPRET_GATE_LARDER` set through `[env]` of a configuration, which falls under the rule that refuses such settings; a file system without locks. Part of its run lay under the mark of the measurement of the developer, which it reported itself; that measurement was thrown away and run again.
+
+On a Mac with Apple M5 Max (macOS 27.3) the agent "Rusterpret Debugger" ran the candidate and its delta (`research/2026-12-22-0.1.32/mac-8afb310b/`, `mac-d2a08c3c/`), with the locks of that system. On `8afb310`: two servers on one fresh cache answered `42` each, with one preparation and one line of waiting between them; a lock held by another process with `--cargo-limit 3` let the server bind after 25 to 28 ms, print its start after 3.061 to 3.074 seconds and answer a request with 503 after 3.010 to 3.056 seconds, with and without the interface, and behind the interface with no private path; after the lock was given back, both servers answered `42` without a restart once a server with a longer limit had prepared the library. Of 431 tests 299 passed in full and 10 in part, 90 were left out by their kinds, 29 are ignored there, and none failed. On `d2a08c3`: the test of a preparation that dies passed, three requests to one server each answered 503 within 4 seconds; the tests of the lock and the cold start of two servers passed; of 432 tests 302 passed in full and 10 in part, 90 were left out, 29 are ignored there, and 1 failed, the test of the documents. The three waves with a cargo that hangs did not run there, they need a named pipe.
+
+### Mistakes and what they taught in 0.1.32
+
+- **Two tests that knew one target only, and one that held the old wait.** The first run of `full` failed in two parts: the new tests of the lock named the folder of the library of the host, and the run with the standard library of `aarch64-apple-darwin` prepares another folder; and the cold start with a cargo that hangs asked for the reason of cargo after 40 seconds, where a request now waits `--analysis-limit`, 30 seconds by default, and is told that the library is still being prepared. The tests now name the folder of the target and give that request a limit above the one of cargo; the program did not change. The rule: a test that names a folder of the cache derives it as the program does, for every target `full` runs.
+- **A limit that was added changed what two tests relied on.** Two tests start a server with a `--cargo-limit` of 2 and 3 seconds on the cache folder all tests share. Right after a new version number another test prepares the library there for about 15 seconds, and with the limit on the lock those two servers gave up where they had waited. It showed in the first run after the number changed and not in the second. The rule: a test with a short limit prepares what it shares before it starts its server, and the first run after a new number is read, not repeated until it is green.
+
 ## 0.1.31 (2026-12-22)
 
 0.1.31 closes a leak behind the interface for programs that stood open since 0.1.24: a program could tell a right guess of the path of the cargo home or of the cache folder from a wrong one. Behind the interface no text is replaced any more. Without the interface nothing changes.

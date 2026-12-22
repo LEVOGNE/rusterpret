@@ -41,6 +41,77 @@ against an older program, sets the state of the page cache before every run, cou
 processes use, and makes the other measurements of a section. `CONTRIBUTING.md` describes its
 phases.
 
+## 0.1.32
+
+Measured on 2026-12-22 on the Linux machine described under 0.0.3, with the same toolchain as
+0.1.31. What changed: how a start and a request wait for the preparation of the standard library;
+a request to a server whose library is prepared runs the same code, but for one more look at the
+state of the library. The phases `benchmarks`, `starts` and `pause` of `measure.py` ran against
+0.1.31 as installed from crates.io, from 16:54 to 17:17, on the program that is published; the
+other phases did not run, because nothing they measure changed. Afterwards a cold start and the
+first request were measured in turn with 0.1.31, and the first request after a start without the
+library (`research/2026-12-22-0.1.32/`).
+
+| Environment | Value |
+| --- | --- |
+| Machine | AMD Ryzen 9 3950X, 16 cores, 32 threads, 60 GiB of memory |
+| Disk of the measured folders | WDC WD30EFRX, a hard disk of 3 TB that turns, with ext4 (`noatime`) |
+| System | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, running since the restart of 2026-12-10 at 05:31 |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Build | `release` profile with cargo defaults, binary of 2,694,152 bytes, the build of the commit `d2a08c3`, the program that is published |
+| Compared with | `rusterpret` 0.1.31 as installed from crates.io, 2,684,312 bytes |
+| Limits | 100,000,000 steps, 1,000 nested calls, a stack of 4 MiB and a heap of 64 MiB per request |
+| Load | all 14 waits for a load below 0.9 reached it, the longest after 75 s; other processes used 0.11 to 0.19 processors during a kept run (one run that saw 1.44 was repeated) |
+| Processor clock | governor `schedutil` with `acpi-cpufreq`: the processor lowers its clock when it has nothing to do |
+
+A first run of these phases from 16:14 was thrown away: the review built and tested on the machine
+during it.
+
+### Requests in 0.1.32
+
+Three runs of the benchmark per program in turn, without the interface, the library dropped from
+the page cache before every run. The lowest and the highest median and p95 of the three runs,
+milliseconds.
+
+| Measurement | Samples | 0.1.31 median | 0.1.31 p95 | 0.1.32 median | 0.1.32 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| process start until the port is open | 20 | 7.066 to 7.523 | 7.541 to 10.254 | 6.933 to 7.046 | 7.868 to 8.059 |
+| first request of a fresh process | 20 | 36.085 to 48.341 | 50.483 to 59.702 | 34.479 to 40.201 | 44.145 to 51.458 |
+| request on a reused version, 7 lines | 5,000 | 0.169 to 0.205 | 0.237 to 0.257 | 0.189 to 0.207 | 0.244 to 0.255 |
+| request after an edit, 7 lines | 300 | 6.154 to 6.252 | 8.403 to 9.638 | 6.192 to 6.276 | 8.466 to 9.327 |
+| request after an edit, 59 lines | 300 | 7.829 to 7.954 | 8.736 to 10.011 | 7.840 to 7.943 | 8.701 to 9.038 |
+| request after an edit, type error | 300 | 10.299 to 10.555 | 10.888 to 13.461 | 10.506 to 10.663 | 11.499 to 12.322 |
+| request after an edit, 196 lines | 300 | 35.271 to 35.917 | 46.475 to 49.359 | 35.940 to 36.650 | 48.490 to 49.994 |
+| request after an edit of a module, 101 lines | 300 | 24.822 to 25.034 | 33.782 to 35.144 | 24.504 to 24.817 | 28.492 to 35.079 |
+| request fib(27) interpreted | 30 | 30.900 to 31.813 | 32.257 to 33.051 | 30.687 to 30.931 | 31.791 to 41.035 |
+| request stopped by the step limit | 10 | 473.261 to 490.688 | 485.665 to 500.624 | 470.691 to 481.656 | 487.708 to 491.964 |
+| form that stores a case (`sync_all`) | 300 | 67.111 to 77.522 | 79.033 to 100.813 | 67.188 to 68.250 | 78.952 to 112.097 |
+| form for a case that is stored already | 300 | 0.428 to 0.444 | 0.730 to 0.769 | 0.414 to 0.437 | 0.500 to 0.765 |
+
+- **Every row overlaps or lies lower with 0.1.32 but one:** the request after an edit of 196 lines
+  lay 0.02 to 1.38 ms higher, 35.940 to 36.650 ms beside 35.271 to 35.917 ms. Looked at once more,
+  three programs in turn on that row alone, five rounds of 300 edits each, the order changed
+  every round (`research/2026-12-22-0.1.32/three-arms/`): 0.1.31 as installed, 0.1.31 built on
+  this machine from its tag, and 0.1.32 gave medians of 32.860 to 34.925 ms, 32.684 to 34.450 ms
+  and 32.552 to 34.239 ms. They overlap; it is the spread between runs.
+- The eleven example programs take the same number of steps in both, but for `system.rs`, whose
+  number moves from run to run with both.
+
+### Starts in 0.1.32
+
+- **The first start with an empty cache folder,** with the preparation of the standard library,
+  took 14.58 to 14.95 s with 0.1.32 and 14.32 to 14.81 s with 0.1.31 in the phase `starts`, and
+  14.736 to 14.785 s beside 14.923 to 15.054 s when measured in turn afterwards
+  (`research/2026-12-22-0.1.32/cold/`). The first request after it took 116.9 to 124.4 ms with
+  0.1.32 and 117.2 to 121.1 ms with 0.1.31. The start before the address is the same code in both.
+- **A request that prepares the library after a start without it,** new in 0.1.32: a start that
+  finds the lock held by another process for longer than `--cargo-limit 30` binds after 30.011 to
+  30.049 s; once the lock is given back, the first request starts the preparation in the
+  background and gets its answer after 14.807 to 15.124 s, the time of a preparation, and the next
+  request after 0.454 to 0.505 ms. Three single runs.
+- **The pause before the first request** is as with 0.1.31: 34.6 ms in median without a pause and
+  25.2 to 25.5 ms after 0.2 to 1 second, beside 35.4 and 25.3 to 26.0 ms.
+
 ## 0.1.31
 
 Measured on 2026-12-22 on the Linux machine described under 0.0.3, with the same toolchain as

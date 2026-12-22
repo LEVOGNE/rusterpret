@@ -1,0 +1,11 @@
+
+running 1 test
+test a_manifest_of_a_member_or_a_path_dependency_over_16_mib_is_refused_unread_and_no_lockfile_is_written ... ok
+
+successes:
+
+successes:
+    a_manifest_of_a_member_or_a_path_dependency_over_16_mib_is_refused_unread_and_no_lockfile_is_written
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 431 filtered out; finished in 4.44s
+

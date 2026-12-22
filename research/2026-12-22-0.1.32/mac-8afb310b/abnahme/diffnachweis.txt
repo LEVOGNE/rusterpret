@@ -1,0 +1,19 @@
+57fd171e947dcd93c5c64249e2f5c2b67a2b31934b8cc87a430bad1814e48443  -
+142	19	src/main.rs
+324	3	tests/acceptance.rs
+@@ -13414,30 +13414,126 @@ impl Share {
+@@ -13445,7 +13541,7 @@ impl Larder {
+@@ -18260,8 +18356,9 @@ impl Fuzz {
+@@ -22705,6 +22802,7 @@ impl Library {
+@@ -23287,9 +23385,33 @@ impl Library {
+@@ -23557,11 +23679,12 @@ impl Cli {
+@@ -544,6 +544,11 @@ impl Live {
+@@ -3533,6 +3538,7 @@ fn without_the_interface_a_crate_that_takes_in_a_named_pipe_waits_until_the_limi
+@@ -19592,6 +19598,7 @@ fn a_cargo_that_hangs_ends_at_its_own_limit_and_the_next_request_prepares_again(
+@@ -20312,6 +20319,77 @@ impl Cold {
+@@ -20742,6 +20820,66 @@ fn a_configuration_of_cargo_that_cargo_cannot_read_answers_like_native_rust_and_
+@@ -29972,7 +30110,15 @@ fn a_payload_thrown_where_the_caller_is_tracked_names_the_place_cargo_run_names(
+@@ -30047,8 +30193,10 @@ fn a_payload_thrown_where_the_caller_is_tracked_names_the_place_cargo_run_names(
+@@ -30745,6 +30893,12 @@ fn an_error_in_a_local_library_and_in_a_crate_of_a_registry_names_the_place_carg
+@@ -33414,7 +33568,10 @@ fn behind_the_interface_a_standard_library_that_cannot_be_prepared_is_refused_wi
+@@ -33451,6 +33608,170 @@ fn behind_the_interface_a_standard_library_that_cannot_be_prepared_is_refused_wi

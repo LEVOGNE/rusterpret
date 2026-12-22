@@ -45,6 +45,77 @@ programa karşı çalıştırır, her çalıştırmadan önce sayfa önbelleğin
 süreçlerin kullandığını sayar ve bir bölümün diğer ölçümlerini yapar. `CONTRIBUTING.md` aşamalarını
 anlatır.
 
+## 0.1.32
+
+2026-12-22'de, 0.0.3 altında anlatılan Linux makinesinde, 0.1.31 ile aynı toolchain'le ölçüldü.
+Değişen: bir başlatmanın ve bir isteğin standart kütüphanenin hazırlığını nasıl beklediği;
+kütüphanesi hazırlanmış bir sunucuya giden bir istek, kütüphanenin durumuna bir kez daha bakılması
+dışında aynı kodu çalıştırır. `measure.py` betiğinin `benchmarks`, `starts` ve `pause` aşamaları,
+crates.io'dan kurulduğu haliyle 0.1.31'e karşı, 16:54'ten 17:17'ye kadar, yayımlanan program
+üzerinde çalıştı; diğer aşamalar çalışmadı, çünkü ölçtükleri hiçbir şey değişmedi. Ardından bir
+soğuk başlatma ve ilk istek 0.1.31 ile sırayla ölçüldü, ayrıca kütüphane olmadan bir başlatmadan
+sonraki ilk istek (`research/2026-12-22-0.1.32/`).
+
+| Ortam | Değer |
+| --- | --- |
+| Makine | AMD Ryzen 9 3950X, 16 çekirdek, 32 thread, 60 GiB bellek |
+| Ölçülen klasörlerin diski | WDC WD30EFRX, dönen 3 TB'lık bir sabit disk, ext4 (`noatime`) ile |
+| Sistem | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, 2026-12-10 05:31'deki yeniden başlatmadan beri çalışıyor |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Derleme | cargo varsayılanlarıyla `release` profili, 2,694,152 baytlık ikili dosya, `d2a08c3` commit'inin derlemesi, yayımlanan program |
+| Karşılaştırılan | crates.io'dan kurulduğu haliyle `rusterpret` 0.1.31, 2,684,312 bayt |
+| Sınırlar | istek başına 100,000,000 adım, 1,000 iç içe çağrı, 4 MiB'lık bir yığın ve 64 MiB'lık bir heap |
+| Yük | 0.9'un altında bir yük için 14 beklemenin tümü ona ulaştı, en uzunu 75 s sonra; tutulan bir çalıştırma sırasında başka süreçler 0.11 ila 0.19 işlemci kullandı (1.44 gören bir çalıştırma tekrarlandı) |
+| İşlemci saat hızı | `acpi-cpufreq` ile `schedutil` governor'ı: işlemci, yapacak işi olmadığında saat hızını düşürür |
+
+Bu aşamaların 16:14'te başlayan ilk çalıştırması atıldı: inceleme bu sırada makinede derleme ve test
+yaptı.
+
+### 0.1.32'de istekler
+
+Program başına sırayla benchmark'ın üç çalıştırması, arayüz olmadan, kütüphane her çalıştırmadan
+önce sayfa önbelleğinden atıldı. Üç çalıştırmanın en düşük ve en yüksek medyanı ve p95 değeri,
+milisaniye.
+
+| Ölçüm | Örnek sayısı | 0.1.31 medyan | 0.1.31 p95 | 0.1.32 medyan | 0.1.32 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| süreç başlangıcından portun açılmasına kadar | 20 | 7.066 ila 7.523 | 7.541 ila 10.254 | 6.933 ila 7.046 | 7.868 ila 8.059 |
+| yeni bir sürecin ilk isteği | 20 | 36.085 ila 48.341 | 50.483 ila 59.702 | 34.479 ila 40.201 | 44.145 ila 51.458 |
+| yeniden kullanılan bir sürümde istek, 7 satır | 5,000 | 0.169 ila 0.205 | 0.237 ila 0.257 | 0.189 ila 0.207 | 0.244 ila 0.255 |
+| düzenlemeden sonraki istek, 7 satır | 300 | 6.154 ila 6.252 | 8.403 ila 9.638 | 6.192 ila 6.276 | 8.466 ila 9.327 |
+| düzenlemeden sonraki istek, 59 satır | 300 | 7.829 ila 7.954 | 8.736 ila 10.011 | 7.840 ila 7.943 | 8.701 ila 9.038 |
+| düzenlemeden sonraki istek, tip hatası | 300 | 10.299 ila 10.555 | 10.888 ila 13.461 | 10.506 ila 10.663 | 11.499 ila 12.322 |
+| düzenlemeden sonraki istek, 196 satır | 300 | 35.271 ila 35.917 | 46.475 ila 49.359 | 35.940 ila 36.650 | 48.490 ila 49.994 |
+| bir modülün düzenlenmesinden sonraki istek, 101 satır | 300 | 24.822 ila 25.034 | 33.782 ila 35.144 | 24.504 ila 24.817 | 28.492 ila 35.079 |
+| fib(27) isteği, yorumlanmış | 30 | 30.900 ila 31.813 | 32.257 ila 33.051 | 30.687 ila 30.931 | 31.791 ila 41.035 |
+| adım sınırının durdurduğu istek | 10 | 473.261 ila 490.688 | 485.665 ila 500.624 | 470.691 ila 481.656 | 487.708 ila 491.964 |
+| bir kaydı saklayan form (`sync_all`) | 300 | 67.111 ila 77.522 | 79.033 ila 100.813 | 67.188 ila 68.250 | 78.952 ila 112.097 |
+| zaten saklanmış bir kayıt için form | 300 | 0.428 ila 0.444 | 0.730 ila 0.769 | 0.414 ila 0.437 | 0.500 ila 0.765 |
+
+- **Biri dışında her satır 0.1.32 ile örtüşür ya da daha aşağıdadır:** 196 satırlık bir düzenlemeden
+  sonraki istek 0.02 ila 1.38 ms daha yüksekti, 35.940 ila 36.650 ms, 35.271 ila 35.917 ms'nin
+  yanında. Bir kez daha bakıldı, yalnızca bu satırda sırayla üç program, her biri 300 düzenlemelik
+  beş tur, sıra her turda değiştirildi (`research/2026-12-22-0.1.32/three-arms/`): kurulduğu haliyle
+  0.1.31, bu makinede etiketinden derlenen 0.1.31 ve 0.1.32, 32.860 ila 34.925 ms, 32.684 ila 34.450
+  ms ve 32.552 ila 34.239 ms medyanlar verdi. Örtüşürler; bu, çalıştırmalar arasındaki saçılmadır.
+- On bir örnek program ikisinde de aynı sayıda adım atar, yalnızca `system.rs` hariç; onun sayısı
+  her iki programla da çalıştırmadan çalıştırmaya değişir.
+
+### 0.1.32'de başlatmalar
+
+- **Boş bir önbellek klasörüyle ilk başlatma,** standart kütüphanenin hazırlığıyla birlikte,
+  `starts` aşamasında 0.1.32 ile 14.58 ila 14.95 s ve 0.1.31 ile 14.32 ila 14.81 s sürdü, ardından
+  sırayla ölçüldüğünde 14.923 ila 15.054 s'nin yanında 14.736 ila 14.785 s
+  (`research/2026-12-22-0.1.32/cold/`). Ondan sonraki ilk istek 0.1.32 ile 116.9 ila 124.4 ms,
+  0.1.31 ile 117.2 ila 121.1 ms sürdü. Adresten önceki başlatma ikisinde de aynı koddur.
+- **Kütüphane olmadan bir başlatmadan sonra kütüphaneyi hazırlayan bir istek,** 0.1.32'de yeni:
+  kilidi başka bir süreç tarafından `--cargo-limit 30` süresinden uzun tutulmuş bulan bir başlatma
+  portunu 30.011 ila 30.049 s sonra açar; kilit geri verildiğinde ilk istek hazırlığı arka planda
+  başlatır ve yanıtını 14.807 ila 15.124 s sonra, bir hazırlığın süresinde, alır, sonraki istek ise
+  0.454 ila 0.505 ms sonra. Üç tekil çalıştırma.
+- **İlk istekten önceki duraklama** 0.1.31 ile olduğu gibidir: duraklama olmadan medyanda 34.6 ms ve
+  0.2 ila 1 saniyeden sonra 25.2 ila 25.5 ms, 35.4 ve 25.3 ila 26.0 ms'nin yanında.
+
 ## 0.1.31
 
 2026-12-22'de, 0.0.3 altında anlatılan Linux makinesinde, 0.1.30 ile aynı toolchain'le ölçüldü.
