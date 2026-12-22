@@ -595,7 +595,7 @@ impl Live {
 
     fn api(&self, operation: &str, arguments: &str) -> Reply {
         let token = format!("Bearer {}", Self::TOKEN);
-        let reply = self.post(
+        self.post(
             &format!("/.rusterpret/api/{operation}"),
             &[
                 ("Host", &self.address),
@@ -603,8 +603,7 @@ impl Live {
                 ("Content-Type", "application/json"),
             ],
             arguments.as_bytes(),
-        );
-        reply
+        )
     }
 
     fn mcp(&self, headers: &[(&str, &str)], message: &str) -> Reply {
