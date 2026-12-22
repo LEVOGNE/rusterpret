@@ -1,0 +1,47 @@
+Independent review of 0.1.33, candidate 14ccb560 (first c8d50295), against the published 0.1.32 (dda578ce).
+Debug builds, cargo -j 4, towerserver, 2026-12-22 19:50-21:00 CET; the folder of marks was empty before every run;
+ports 29020-29039, own caches. The code was not changed.
+
+Verdict: release 14ccb560 once documents_and_installer_stay_in_step is green (the translations). No finding.
+Four differences from cargo remain and should be named in the documents (below).
+
+Shown at run time
+  Each kind of target against cargo run (name33.py, runs/names-*.txt; c8d50295 and 14ccb560, without and with --api):
+  a package "my-pkg" with [lib] name = "named_lib", src/main.rs (my_pkg), src/bin/x-y.rs (x_y), src/bin/tool/main.rs
+  (tool), [[bin]] name "ZED" with a path, a [[bin]] named like the local library it uses (mylib), a [[bin]] named
+  core, a [[bin]] "top-level" outside src: type_name, module_path! and the text of a panic are those of cargo run.
+  A file that is no target and a single file stay rusterpret_source. After Cargo.toml changed while the server ran
+  (autobins = false, a target removed, ZED renamed to zeta) the next request shows the new name or
+  rusterpret_source, and the first manifest brings the first names back. No path behind --api.
+  A workspace (ws33.py, 14ccb560): top with members a-mem and b-mem, each with src/main.rs, src/bin/tool.rs and
+  src/lib.rs: every page has the name of its own package (top, a_mem, tool, bee for [lib] name, named_bin); in the
+  member with autobins = false src/main.rs and src/bin/tool.rs stay rusterpret_source. The same with --api.
+  Names from file names (odd33.py, runs/odd.txt), each in a project of its own against cargo run: 1x, ä, std, self,
+  Self, crate, fn (r#fn), _, test, main, a-b-c, a name of 200 letters: the same as cargo. a.b, "a b", a=b, a+b:
+  cargo fails with rustc's "invalid character ... in crate name", here 500 with the same diagnostic (0.1.32: 200), no
+  path behind --api. -lead and --cfg: here _lead and __cfg (the dash is replaced before the name reaches
+  --crate-name=); my call `cargo run --bin -lead` failed at the command line of cargo, so no native value.
+  24 pages with names of their own (mod33.py), three rounds forwards and backwards with a save each: every answer
+  the page's own name (the 6 "wrong" are my expectation after my own saves); 975 library functions kept in every
+  preparation, no "did not fit".
+  Against 0.1.32 without Cargo.toml (probe27 compare): 23 answers without --api and 57 with it the same (a thread
+  number aside), the output of the server the same line by line.
+  Cost (cost33.py, 5 starts each with a warm cache, 75 saves each, load 2 to 6, debug builds): first preparation of
+  src/main.rs after a start 426-467 ms (0.1.32, 13 functions translated) against 429-470 ms (48 translated); after a
+  save median 15 ms both.
+  Whole suite: 14ccb560 424 passed, 1 failed (documents_and_installer_stay_in_step), 8 ignored.
+
+Differences from cargo that remain
+  - Two targets with one file ([[bin]] twin_a and twin_b, both src/twin.rs): the page has the first name, twin_a.
+  - examples/, tests/, benches/ and deeper folders below src/bin stay rusterpret_source (cargo: ex for examples/ex.rs).
+  - A page that is a module of the library natively (src/foo.rs with `pub mod foo;` in lib.rs): cargo
+    my_pack::foo::inner::Local and module_path my_pack::foo; here rusterpret_source (as in 0.1.32).
+
+Mutations on 14ccb560 (mutate33.py), all red in a_page_that_is_a_target_of_its_package_has_the_name_cargo_gives_that_target:
+  the name not passed, autobins not checked, the dash kept (metadata names), the dash kept (discovered names),
+  no discovery, no names from the metadata.
+
+Open
+  A crate of the registry with src/main.rs: read only (its src_path is not below the served folder). A worker replaced
+  and a crate compiled again with named pages: not run. Debug in type names beyond type_name: not run. macOS is the
+  debugger's.

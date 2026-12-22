@@ -1,0 +1,6 @@
+module of the library src/foo.rs: native 'my_pack::foo::inner::Local my_pack::foo 1' | here (200, 'rusterpret_source::inner::Local rusterpret_source 1')
+src/lib (200, 'my_pack::inner::Local my_pack 1')
+src/bin/deep/er/main (200, 'rusterpret_source::inner::Local rusterpret_source 1')
+tests/t (200, 'rusterpret_source::inner::Local rusterpret_source 1')
+benches/b (200, 'rusterpret_source::inner::Local rusterpret_source 1')
+24 pages with their own names, three rounds forwards and backwards with a save each: wrong 6; kept library functions seen: ['975']; 'did not fit' 0

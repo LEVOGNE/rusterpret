@@ -1,0 +1,25 @@
+GET /plain: same; {"status": 200, "headers": {"X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "fresh"}, "body": "6"}
+GET /plain: same; {"status": 200, "headers": {"X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "reused"}, "body": "6"}
+GET /warned: same; {"status": 200, "headers": {"X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "fresh"}, "body": "6"}
+GET /warned: same; {"status": 200, "headers": {"X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "reused"}, "body": "6"}
+GET /coded: same; {"status": 200, "headers": {"X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "fresh"}, "body": "4"}
+GET /expected: same; {"status": 200, "headers": {"X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "fresh"}, "body": "4"}
+GET /denied: same; {"status": 500, "headers": {"X-Rusterpret-Error": "diagnostic", "X-Rusterpret-Error-Kind": "diagnostic", "X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "
+GET /environment: same; {"status": 200, "headers": {"X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "fresh"}, "body": "3"}
+GET /waiting: same; {"status": 500, "headers": {"X-Rusterpret-Error": "diagnostic", "X-Rusterpret-Error-Kind": "diagnostic", "X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "
+GET /panics: same; {"status": 500, "headers": {"X-Rusterpret-Error": "runtime", "X-Rusterpret-Error-Kind": "index", "X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "fresh"},
+GET /wrong: same; {"status": 500, "headers": {"X-Rusterpret-Error": "diagnostic", "X-Rusterpret-Error-Kind": "diagnostic", "X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "
+GET /user: same; {"status": 200, "headers": {"X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "fresh"}, "body": "103"}
+GET /other: same; {"status": 200, "headers": {"X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "fresh"}, "body": "103"}
+GET /many: same; {"status": 200, "headers": {"X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "fresh"}, "body": "3"}
+GET /mixed: same; {"status": 200, "headers": {"X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "fresh"}, "body": "8"}
+GET /plain: same; {"status": 200, "headers": {"X-Rusterpret-Version": "1", "X-Rusterpret-Prepared": "reused"}, "body": "6"}
+GET /waiting after later.rs appears: same; {"status": 200, "headers": {"X-Rusterpret-Version": "2", "X-Rusterpret-Prepared": "fresh"}, "body": "43"}
+GET /user after shared.rs: same; {"status": 200, "headers": {"X-Rusterpret-Version": "2", "X-Rusterpret-Prepared": "fresh"}, "body": "203"}
+GET /other after shared.rs: same; {"status": 200, "headers": {"X-Rusterpret-Version": "2", "X-Rusterpret-Prepared": "fresh"}, "body": "203"}
+GET /denied corrected: same; {"status": 200, "headers": {"X-Rusterpret-Version": "2", "X-Rusterpret-Prepared": "fresh"}, "body": "6"}
+GET /warned changed: same; {"status": 200, "headers": {"X-Rusterpret-Version": "2", "X-Rusterpret-Prepared": "fresh"}, "body": "21"}
+GET /warned again: same; {"status": 200, "headers": {"X-Rusterpret-Version": "2", "X-Rusterpret-Prepared": "reused"}, "body": "21"}
+GET /wrong after save: same; {"status": 500, "headers": {"X-Rusterpret-Error": "diagnostic", "X-Rusterpret-Error-Kind": "diagnostic", "X-Rusterpret-Version": "2", "X-Rusterpret-Prepared": "
+server output lines 4047 / 4047, the same apart from times, steps and thread numbers: True
+differing answers: 0 of 23

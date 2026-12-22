@@ -1,0 +1,2 @@
+test a_page_that_is_a_target_of_its_package_has_the_name_cargo_gives_that_target ... FAILED
+test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 429 filtered out; finished in 46.69s

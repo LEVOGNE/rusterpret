@@ -1,0 +1,11 @@
+src/main: here (200, 'top::inner::Local top 1') | cargo run 'top::inner::Local top 1' | same
+src/bin/tool: here (200, 'tool::inner::Local tool 1') | cargo run 'tool::inner::Local tool 1' | same
+src/lib: here (200, 'top::inner::Local top 1') | expected 'top::inner::Local top 1' | same
+a-mem/src/main: here (200, 'a_mem::inner::Local a_mem 1') | cargo run 'a_mem::inner::Local a_mem 1' | same
+a-mem/src/bin/tool: here (200, 'tool::inner::Local tool 1') | cargo run 'tool::inner::Local tool 1' | same
+a-mem/src/lib: here (200, 'a_mem::inner::Local a_mem 1') | expected 'a_mem::inner::Local a_mem 1' | same
+b-mem/src/chosen: here (200, 'named_bin::inner::Local named_bin 1') | cargo run 'named_bin::inner::Local named_bin 1' | same
+b-mem/src/lib: here (200, 'bee::inner::Local bee 1') | expected 'bee::inner::Local bee 1' | same
+b-mem/src/main: here (200, 'rusterpret_source::inner::Local rusterpret_source 1') | expected 'rusterpret_source::inner::Local rusterpret_source 1' | same
+b-mem/src/bin/tool: here (200, 'rusterpret_source::inner::Local rusterpret_source 1') | expected 'rusterpret_source::inner::Local rusterpret_source 1' | same
+wrong: 0
