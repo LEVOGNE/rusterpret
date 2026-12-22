@@ -1,0 +1,8 @@
+Mutations of 0.1.30, 22 December 2026
+
+link-special   Sources::kind without `is_symlink`: green, also with the test
+               a_link_that_leads_nowhere_is_the_diagnostic_of_the_compiler_behind_the_interface.
+               Equivalent but for a race: behind the interface the bound walk resolves a link before
+               the type is asked, and without it the type is asked through `metadata`, which follows
+               a link; the branch is reached only when a file is swapped for a link between the open
+               that failed and the question.

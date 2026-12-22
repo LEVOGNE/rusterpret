@@ -25,3 +25,12 @@ x = 20000   203 to 208     beside 303 to 314
 
 The arm makes the table the native one and a page that fills hash tables about 45 to 50 percent
 slower. Not decided here.
+
+Decided by the coordinator on 22 December: not taken. `capacity()` is promised as a lower bound and
+the order of a HashMap as arbitrary; neither is defined behaviour, and 45 to 50 percent of time is
+a high price for an equality nobody is promised.
+
+Where the order differs (order.rs, a fixed hasher, 0.1.29 as installed beside rustc -O): the walk
+of a map is the same for 3 to 29 entries, also after removals and more insertions, and differs for
+100, 500 and 5,000 entries. A set of 1 to 7 elements has a capacity of 7 where the native one has
+14; from 8 elements on both have the same.
