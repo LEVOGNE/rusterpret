@@ -1,0 +1,11 @@
+
+running 1 test
+test an_outer_library_is_compiled_again_after_its_inner_library_when_the_name_of_the_inner_one_stays ... ok
+
+successes:
+
+successes:
+    an_outer_library_is_compiled_again_after_its_inner_library_when_the_name_of_the_inner_one_stays
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 423 filtered out; finished in 2.27s
+

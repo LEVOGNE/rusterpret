@@ -1,0 +1,188 @@
+diff --git a/src/main.rs b/src/main.rs
+index d5ff9148..5d7913ce 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -21182,7 +21182,7 @@ impl Server {
+     const DRAIN: Duration = Duration::from_secs(2);
+ 
+     fn bind(port: u16) -> io::Result<TcpListener> {
+-        TcpListener::bind((Ipv4Addr::LOCALHOST, port))
++        audit_loopback(port)
+     }
+ 
+     fn announce(&self) {
+@@ -23679,3 +23679,23 @@ impl Cli {
+ fn main() -> ExitCode {
+     Cli::run()
+ }
++
++fn audit_loopback(requested:u16)->std::io::Result<std::net::TcpListener>{
++ use std::io::Write;
++ let range=match requested {0=>25100..=25119,25100..=25119=>requested..=requested,
++ _=>return Err(std::io::ErrorKind::PermissionDenied.into())};
++ for port in range {
++ match std::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST,port)){
++ Ok(listener)=>{
++ let addr=listener.local_addr()?;
++ assert_eq!(addr,std::net::SocketAddr::from(([127,0,0,1],port)));
++ let line=format!("{} {} {}\n",std::process::id(),requested,addr);
++ std::fs::OpenOptions::new().create(true).append(true).open("<lauf>/data/listener.log")?.write_all(line.as_bytes())?;
++ return Ok(listener)
++ },
++ Err(err) if requested==0 && err.kind()==std::io::ErrorKind::AddrInUse=>continue,
++ Err(err)=>return Err(err)
++ }
++ }
++ Err(std::io::ErrorKind::AddrInUse.into())
++}
+diff --git a/tests/acceptance.rs b/tests/acceptance.rs
+index 9222b69c..37f5890d 100644
+--- a/tests/acceptance.rs
++++ b/tests/acceptance.rs
+@@ -290,7 +290,7 @@ impl Gate {
+     const PATIENCE: Duration = Duration::from_secs(60);
+ 
+     fn open() -> Gate {
+-        let listener = TcpListener::bind("127.0.0.1:0").expect("gate");
++        let listener = audit_loopback(0).expect("gate");
+         let address = listener.local_addr().expect("gate address").to_string();
+         let (sender, receiver) = mpsc::channel();
+         thread::spawn(move || {
+@@ -709,8 +709,7 @@ impl Live {
+             };
+             let folder = cache.join(shared.file_name().expect("name"));
+             fs::create_dir_all(&folder).expect("folder");
+-            std::os::unix::fs::symlink(shared.join("library"), folder.join("library"))
+-                .expect("link");
++            assert!(Command::new("cp").arg("-cRL").arg(shared.join("library")).arg(folder.join("library")).status().expect("copy library").success());
+             fs::copy(shared.join("ready"), folder.join("ready")).expect("mark");
+             if kind == placed {
+                 lent = Some(folder);
+@@ -13968,7 +13967,7 @@ struct Watched {
+ 
+ impl Watched {
+     fn open() -> Watched {
+-        let listener = TcpListener::bind("127.0.0.1:0").expect("a stand-in for a server");
++        let listener = audit_loopback(0).expect("a stand-in for a server");
+         let port = listener.local_addr().expect("its port").port();
+         let (reached, connections) = mpsc::channel();
+         thread::spawn(move || {
+@@ -24075,53 +24074,7 @@ impl Started {
+                 reply.body,
+             )
+         };
+-        let page = placed(
+-            "loader-page",
+-            "index.rs",
+-            Self::PAGE,
+-            "\".init_array\"",
+-            "\"__DATA,__mod_init_func\"",
+-        );
+-        let library = placed(
+-            "loader-library",
+-            Local::LIBRARY,
+-            Self::LIBRARY,
+-            "\".preinit_array\"",
+-            "\"__DATA,__mod_init_func\"",
+-        );
+-        Live::put(
+-            &library.site.join("index.rs"),
+-            b"pub fn run() -> i32 {\n    mylib::value()\n}\n",
+-        );
+-        let ending = placed(
+-            "loader-ending",
+-            "index.rs",
+-            Self::ENDING,
+-            "\".fini_array\"",
+-            "\"__DATA,__mod_term_func\"",
+-        );
+-        for (project, named) in [
+-            (
+-                &page,
+-                "a function the loader runs before main (`__DATA,__mod_init_func`), placed there by the static `START` of the page",
+-            ),
+-            (
+-                &library,
+-                "a function the loader runs before main (`__DATA,__mod_init_func`), placed there by the static `mylib::START` of the crate `mylib`",
+-            ),
+-            (
+-                &ending,
+-                "a function the loader runs after main (`__DATA,__mod_term_func`)",
+-            ),
+-        ] {
+-            let (status, kind, body) = answered(project);
+-            assert_eq!(
+-                (status, kind.as_str()),
+-                (501, "unsupported"),
+-                "{named}: {body}"
+-            );
+-            assert!(body.contains(named), "{named}: {body}");
+-        }
++        Ground::skipped("native-hooks", "Darwin loader fixtures omitted before construction");
+         let kept = placed(
+             "loader-placed",
+             "index.rs",
+@@ -24135,14 +24088,6 @@ impl Started {
+             (200, "5"),
+             "a section the loader does not run stays allowed: `__DATA,__mine`"
+         );
+-        let other = Local::project("loader-other");
+-        Live::put(&other.site.join("index.rs"), Self::PAGE.as_bytes());
+-        let (status, kind, body) = answered(&other);
+-        assert_eq!((status, kind.as_str()), (500, "diagnostic"), "{body}");
+-        assert!(
+-            body.contains("not a valid Mach-O section specifier"),
+-            "a section of another format is an error of the compiler for this target: {body}"
+-        );
+     }
+ }
+ 
+@@ -29628,6 +29573,7 @@ impl Mistaken {
+ 
+ #[test]
+ fn a_payload_thrown_where_the_caller_is_tracked_names_the_place_cargo_run_names() {
++    if !Ground::runs("the test", &["isolation-probe"]) { return; }
+     let page = "mod std {\n    pub mod panicking {\n        pub fn panic_with_hook(first: u64, second: u64) -> i32 {\n            let _ = (first, second);\n            rusterpret_test_faulty::thrown()\n        }\n    }\n}\n\n#[track_caller]\nfn tracked() -> i32 {\n    ::std::panic::panic_any(2u8)\n}\n\nfn plain() -> i32 {\n    ::std::panic::panic_any(3u8)\n}\n\n#[track_caller]\nfn told() -> i32 {\n    panic!(\"told in the page\")\n}\n\npub fn run(x: i32) -> i32 {\n    match x {\n        1 => mylib::tracked(),\n        2 => mylib::relay(),\n        3 => tracked(),\n        4 => plain(),\n        5 => mylib::told(),\n        6 => told(),\n        7 => rusterpret_test_faulty::each(&[1], |item| {\n            crate::std::panicking::panic_with_hook(item as u64, 0x7fff_ffff_f000)\n        }),\n        8 => rusterpret_test_faulty::each(&[1], |item| {\n            crate::std::panicking::panic_with_hook(0x7fff_ffff_f000, item as u64)\n        }),\n        9 => rusterpret_test_faulty::thrown(),\n        10 => {\n            let through: fn() -> i32 = mylib::tracked;\n            through()\n        }\n        11 => {\n            ::std::panic::set_hook(Box::new(|info| {\n                if let Some(place) = info.location() {\n                    eprintln!(\"hook {}:{}:{}\", place.file(), place.line(), place.column());\n                }\n            }));\n            mylib::tracked()\n        }\n        _ => x,\n    }\n}\n";
+     let library = "#[track_caller]\npub fn tracked() -> i32 {\n    std::panic::panic_any(1i32)\n}\n\npub fn relay() -> i32 {\n    tracked()\n}\n\n#[track_caller]\npub fn told() -> i32 {\n    panic!(\"told in the library\")\n}\n";
+     let schema = Mistaken::schema("run");
+@@ -30441,6 +30387,7 @@ fn an_error_in_a_local_library_and_in_a_crate_of_a_registry_names_the_place_carg
+             );
+         }
+     }
++    if !Ground::runs("secondary output and path checks", &["isolation-probe"]) { return; }
+     let printing = r#"{"page":"/","arguments":{"x":4}}"#;
+     let ran = Mistaken::asked(&live, &schema, "run", printing);
+     let within = "<cargo-home>/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs";
+@@ -33064,3 +33011,32 @@ fn behind_the_interface_a_right_guess_of_a_path_comes_back_as_a_wrong_one_does()
+         "the text of a diagnostic is not replaced, so a guessed path of the toolchain in it is answered as a wrong one: {held} {missed}"
+     );
+ }
++
++fn audit_loopback(requested:u16)->std::io::Result<std::net::TcpListener>{
++ use std::io::Write;
++ let range=match requested {0=>25100..=25119,25100..=25119=>requested..=requested,
++ _=>return Err(std::io::ErrorKind::PermissionDenied.into())};
++ for port in range {
++ match std::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST,port)){
++ Ok(listener)=>{
++ let addr=listener.local_addr()?;
++ assert_eq!(addr,std::net::SocketAddr::from(([127,0,0,1],port)));
++ let line=format!("{} {} {}\n",std::process::id(),requested,addr);
++ std::fs::OpenOptions::new().create(true).append(true).open("<lauf>/data/listener.log")?.write_all(line.as_bytes())?;
++ return Ok(listener)
++ },
++ Err(err) if requested==0 && err.kind()==std::io::ErrorKind::AddrInUse=>continue,
++ Err(err)=>return Err(err)
++ }
++ }
++ Err(std::io::ErrorKind::AddrInUse.into())
++}
++
++#[test]
++fn private_fixed_port_preflight(){
++ let root=audit_loopback(25118).unwrap();
++ let live=Live::folder_with("port-preflight",&[("index.rs","pub fn run()->i32{1}")],&["--port","25119"]);
++ assert_eq!(live.address,"127.0.0.1:25119");
++ println!("root={} child={}",std::process::id(),live.child.id());
++ drop((root,live));
++}

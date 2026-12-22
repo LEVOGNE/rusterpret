@@ -1,0 +1,15 @@
+
+running 1 test
+test while_the_interface_is_on_a_refusal_names_no_package_reached_through_a_link_that_leads_outside ... ok
+
+successes:
+
+---- while_the_interface_is_on_a_refusal_names_no_package_reached_through_a_link_that_leads_outside stdout ----
+while_the_interface_is_on_a_refusal_names_no_package_reached_through_a_link_that_leads_outside: isolation-probe: the test not run: its kind isolation-probe is switched off by RUSTERPRET_TEST_SKIP
+
+
+successes:
+    while_the_interface_is_on_a_refusal_names_no_package_reached_through_a_link_that_leads_outside
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 423 filtered out; finished in 0.00s
+

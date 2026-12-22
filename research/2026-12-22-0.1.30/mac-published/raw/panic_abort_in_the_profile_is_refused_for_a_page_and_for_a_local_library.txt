@@ -1,0 +1,11 @@
+
+running 1 test
+test panic_abort_in_the_profile_is_refused_for_a_page_and_for_a_local_library ... ok
+
+successes:
+
+successes:
+    panic_abort_in_the_profile_is_refused_for_a_page_and_for_a_local_library
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 423 filtered out; finished in 0.96s
+
