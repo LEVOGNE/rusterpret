@@ -22743,7 +22743,7 @@ impl Library {
             .map(|name| name.to_string_lossy().into_owned())
             .unwrap_or_default()
     }
-    const RECIPE: &'static str = "2";
+    const RECIPE: &'static str = "3";
     const PLACED: &'static str = "-placed";
 
     fn target() -> String {
@@ -22756,6 +22756,9 @@ impl Library {
     const SOURCES: &'static str = "lib/rustlib/src/rust/library";
     const FLAGS: &'static str = "-Zalways-encode-mir --cfg miri";
     const LINKER: &'static str = "cc";
+    const ENCODED: &'static str = "-Zalways-encode-mir";
+    const MARKED: &'static str = "profile.release.package.\"*\".rustflags=[\"--cfg\",\"miri\"]";
+    const UNMARKED: &'static str = "profile.release.package.hashbrown.rustflags=[]";
     const AWAY: &'static str = "Take the setting out of that file, or set RUSTERPRET_CACHE to a folder that has no configuration of cargo in a folder above it. The next request prepares the standard library again.";
     const PROFILE: [(&'static str, &'static str); 10] = [
         ("opt-level", "3"),
@@ -23073,9 +23076,9 @@ impl Library {
 
     fn encoded(toolchain: &Path, placed: bool) -> String {
         let shown = Stock::TOOLCHAIN.trim_end_matches('/');
-        let mut flags: Vec<String> = Self::FLAGS.split(' ').map(String::from).collect();
+        let mut flags = vec![String::from(Self::ENCODED)];
         if !placed {
-            return Self::FLAGS.replace(' ', "\u{1f}");
+            return flags.join("\u{1f}");
         }
         let mut spellings = Crates::spelled(toolchain);
         spellings.sort_by_key(|spelling| std::cmp::Reverse(spelling.len()));
@@ -23355,6 +23358,11 @@ impl Library {
                     "--release",
                     "--offline",
                     "-Zbuild-std=std,panic_unwind,test",
+                    "-Zprofile-rustflags",
+                    "--config",
+                    Self::MARKED,
+                    "--config",
+                    Self::UNMARKED,
                 ])
                 .args(match plan {
                     true => &["-Zunstable-options", "--unit-graph"][..],
