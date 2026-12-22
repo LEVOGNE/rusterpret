@@ -3711,7 +3711,17 @@ impl<'p> Machine<'p> {
         let mut said = None;
         if matches!(outcome, Err(Fault::Panic(_))) {
             said = machine.released().ok().flatten().filter(|_| silent);
-            if let (Some(told), Some(step), true) = (&said, trace.steps.first(), located) {
+            let placed = match (&said, place) {
+                (Some(_), 1..) => machine.placed(place).ok(),
+                _ => None,
+            };
+            if let (Some(told), Some(placed)) = (&said, &placed) {
+                outcome = Err(Fault::Panic(format!(
+                    "{}{placed}:\n{told}",
+                    Failure::OPENING
+                )));
+                located = true;
+            } else if let (Some(told), Some(step), true) = (&said, trace.steps.first(), located) {
                 outcome = Err(Fault::Panic(format!(
                     "{}{}:{}:{}:\n{told}",
                     Failure::OPENING,
@@ -3719,14 +3729,6 @@ impl<'p> Machine<'p> {
                     step.line,
                     step.column
                 )));
-            } else if let (Some(told), false, true) = (&said, located, place != 0)
-                && let Ok(placed) = machine.placed(place)
-            {
-                outcome = Err(Fault::Panic(format!(
-                    "{}{placed}:\n{told}",
-                    Failure::OPENING
-                )));
-                located = true;
             }
         }
         if matches!(outcome, Ok(_) | Err(Fault::Panic(_) | Fault::Exit(_)))
@@ -5372,7 +5374,7 @@ impl<'p> Machine<'p> {
                         .any(|frame| named(frame).name.contains(Trace::RESUMED));
                     let trace = self.trace(machinery);
                     let own = trace.steps.first().is_some_and(|step| step.line > 0);
-                    let place = match resumed || own {
+                    let place = match resumed {
                         true => 0,
                         false => self.thrown().unwrap_or(0),
                     };

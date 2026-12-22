@@ -2294,7 +2294,11 @@ and a fixed case as well.
 6. Nobody else is releasing the same number: `git ls-remote --tags origin` shows no tag for the
    version, crates.io does not list it, and no other thread has announced a release. Since
    2026-11-28 the owner's approval is no longer a step (see the decisions above).
-7. Commit, tag `v<version>`, push.
+7. Commit, tag `v<version>`, push. Before every commit of the release `git status --short` is read,
+   and nothing is added with `git add -A` that was not read there; the test
+   `the_repository_holds_no_build_folder_no_names_that_differ_by_case_and_no_large_file` checks
+   what `git ls-files` lists (coordinator, 2026-12-22, after build folders were found in the tags
+   `v0.1.28` and `v0.1.29`).
 8. `cargo publish --target-dir target/verify`.
 9. `mcp-publisher publish`, so that the MCP Registry knows the new version, and then the check that
    https://registry.modelcontextprotocol.io/v0/servers?search=io.github.LEVOGNE/rusterpret shows
