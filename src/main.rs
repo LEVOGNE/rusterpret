@@ -6058,6 +6058,7 @@ impl Stock {
         };
         let verdict = Frontend::prepare(
             &Job {
+                name: String::new(),
                 path: String::from(Self::NAME),
                 source: String::from(match other {
                     true => Self::OTHER,
@@ -10945,12 +10946,14 @@ struct Job {
     environment: Vec<String>,
     base: Seal,
     told: bool,
+    name: String,
 }
 
-wire!(struct Job { path, source, root, within, held, edition, options, shipped, homes, locals, environment, base, told });
+wire!(struct Job { name, path, source, root, within, held, edition, options, shipped, homes, locals, environment, base, told });
 
 impl Job {
     const EDITION: &'static str = "2024";
+    const NAME: &'static str = "rusterpret_source";
 }
 
 struct Verdict {
@@ -11274,9 +11277,16 @@ impl Frontend {
         };
         let target = Library::target();
         let edition = format!("--edition={}", job.edition);
+        let named = format!(
+            "--crate-name={}",
+            match job.name.is_empty() {
+                true => Job::NAME,
+                false => job.name.as_str(),
+            }
+        );
         let mut arguments: Vec<String> = [
             "rusterpret",
-            "--crate-name=rusterpret_source",
+            &named,
             "--crate-type=lib",
             &edition,
             "-Coverflow-checks=on",
@@ -13637,6 +13647,12 @@ impl Workshop {
             environment: built.environment.clone(),
             base: Seal::default(),
             told: false,
+            name: built
+                .named
+                .iter()
+                .find(|(file, _)| file == path)
+                .map(|(_, name)| name.clone())
+                .unwrap_or_default(),
         }
     }
 
@@ -13770,6 +13786,7 @@ struct Built {
     locals: Vec<Local>,
     shown: Vec<Vec<String>>,
     page: Vec<String>,
+    named: Vec<(String, String)>,
     environment: Vec<String>,
     written: Vec<String>,
     trouble: Option<(Trouble, String)>,
@@ -13786,6 +13803,7 @@ impl Built {
             locals: Vec::new(),
             shown: Vec::new(),
             page: Vec::new(),
+            named: Vec::new(),
             environment: Vec::new(),
             written: Vec::new(),
             trouble: None,
@@ -14472,6 +14490,24 @@ impl Graph {
         Self::items(Some(target), "kind")
             .iter()
             .any(|kind| Self::LIBRARIES.contains(&kind.as_text().unwrap_or_default()))
+    }
+
+    fn named(metadata: &Json, root: &Path) -> Vec<(String, String)> {
+        let manifest = root.join(Crates::MANIFEST);
+        let packages = Self::items(Some(metadata), "packages");
+        let top = packages
+            .iter()
+            .find(|package| Path::new(&Self::text(package.get("manifest_path"))) == manifest);
+        Self::items(top, "targets")
+            .iter()
+            .filter_map(|target| {
+                let source = PathBuf::from(Self::text(target.get("src_path")));
+                let inner = source.strip_prefix(root).ok()?;
+                let name = Self::text(target.get("name")).replace('-', "_");
+                (Self::plain(inner) && !name.is_empty())
+                    .then(|| (inner.display().to_string(), name))
+            })
+            .collect()
     }
 
     fn page(metadata: &Json, root: &Path) -> Result<Own, String> {
@@ -17213,6 +17249,7 @@ impl Crates {
             locals,
             shown: shown_arguments,
             page: shown_page,
+            named: Graph::named(&metadata, &inner),
             environment,
             written: Vec::new(),
             trouble: None,
