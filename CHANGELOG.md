@@ -58,6 +58,7 @@ On the Linux machine, every phase of `measure.py` but `install` against 0.1.29 a
 - **No request is slower than with 0.1.29:** the request after an edit of 7 lines 6.151 to 6.162 ms in median beside 6.187 to 6.284 ms, of 196 lines 35.295 to 36.017 ms beside 35.294 to 35.997 ms, an unchanged request 0.147 to 0.171 ms beside 0.145 to 0.171 ms. Ten of the eleven example programs take the same number of steps, and the number of `system.rs` moves from run to run with both.
 - **Memory:** after 100,000 preparations of four clients on four pages the analysis processes hold 361.6 MiB of anonymous memory (0.1.29 in its own measurement: 379.1 MiB); after 20,000 they hold 339.5 MiB where 0.1.29 holds 308.3 MiB in the same run and held 335.9 MiB in its own. What they hold more since 0.1.27 is unchanged.
 - **The measured build** is the one of the commit `9a0ad0c`, 2,687,080 bytes beside 2,682,048 bytes of 0.1.29; the published program differs from it in the place of a payload thrown where the caller is tracked, which no measured request takes, and in one sentence of the description of the output schema.
+- **On the final code** the phase `benchmarks` ran twice more in turn with 0.1.29, once under load on the disk and once on a quiet machine, and the request after an edit of 59 lines lay 0.003 to 0.2 ms higher in both; three programs in turn on that row alone, 0.1.29, the build of `9a0ad0c` and the one of `dba962d`, gave medians that overlap (6.823 to 6.968 ms). It is the spread between runs, not a price (`BENCHMARKS.md`).
 
 ### Verification of 0.1.30
 

@@ -94,6 +94,14 @@ milliseconds.
   (1,163 to 1,204 ms with 0.1.30), as in the versions before.
 - The library written again took 14.64 to 14.90 s with 0.1.30 and 14.47 to 14.79 s with 0.1.29.
 
+### The requests on the final code of 0.1.30
+
+The measurement above ran on `9a0ad0c`, before the correction of F8, which changed two places of the interpreter that run only after a panic; its absolute numbers stay those of the table above. The phase `benchmarks` ran twice more on the final code (`2415a1f`, the program of `dba962d`), in turn with 0.1.29 as installed, three runs each (`research/2026-12-22-0.1.30/measurement-final/`, `measurement-quiet/`):
+
+- **Under load on the disk,** 08:26 to 08:48, while the daily check of the system (`aide`) read the disk: the pressure on it was 30 to 92 percent for some process (median 65), none of the six waits for a load below 0.9 reached it (1.00 to 1.67), and other processes used 0.08 to 0.10 processors. Its times are no numbers for this table. The eleven example programs take the same number of steps as with 0.1.29; thirteen of fourteen rows overlap or lie lower with 0.1.30, and the request after an edit of 59 lines lay higher, 7.988 to 8.028 ms in median beside 7.826 to 7.927 ms.
+- **On a quiet machine,** 10:22 to 10:37, all six waits reached their threshold: the same row lay 0.003 ms apart, 7.933 to 8.051 ms beside 7.866 to 7.930 ms; every other row overlaps or lies lower with 0.1.30 (fib(27) 31.375 to 31.422 ms beside 32.068 to 32.426 ms). In the first quiet run, on `9a0ad0c`, that row lay the other way round, 7.881 to 8.014 ms beside 7.944 to 8.043 ms.
+- **Three programs in turn on that row alone,** 10:38 to 10:40: 0.1.29 as installed, the build of `9a0ad0c` and the one of `dba962d`, five rounds of 300 edits each, the order changed every round, a page served as one file, with a load of 1.94 to 2.10 that is mostly the run itself (`research/2026-12-22-0.1.30/three-arms/`). The medians of the rounds lie at 6.823 to 6.945 ms, 6.856 to 6.894 ms and 6.845 to 6.968 ms, and overlap. The request after an edit of 59 lines is as fast as with 0.1.29; what the runs before showed is the spread between runs, about 0.1 ms.
+
 ### Endurance, the interface, the playground and a project with a crate in 0.1.30
 
 - **`endurance`, three runs:** a preparation of 196 lines takes 35.3 to 35.7 ms in median with one
