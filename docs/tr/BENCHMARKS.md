@@ -59,7 +59,7 @@ kütüphanenin iki fonksiyonunu ekler, ve `.ctors` ya da `.dtors` içindeki bir 
 | Ölçülen klasörlerin diski | WDC WD30EFRX, dönen 3 TB'lık bir sabit disk, ext4 (`noatime`) ile |
 | Sistem | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, 2026-12-10 05:31'deki yeniden başlatmadan beri çalışıyor |
 | Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
-| Derleme | cargo varsayılanlarıyla `release` profili, 2,687,080 baytlık ikili dosya, `9a0ad0c` commit'inin derlemesi; yayımlanan program ondan çıktı şemasının açıklamasındaki bir cümleyle ayrılır, 2,686,888 bayt |
+| Derleme | cargo varsayılanlarıyla `release` profili, 2,687,080 baytlık ikili dosya, `9a0ad0c` commit'inin derlemesi; yayımlanan program ondan, ölçülen hiçbir isteğin geçmediği, çağıranın izlendiği yerde fırlatılan bir yükün yeriyle ve çıktı şemasının açıklamasındaki bir cümleyle ayrılır, 2,686,760 bayt |
 | Karşılaştırılan | crates.io'dan kurulduğu haliyle `rusterpret` 0.1.29, 2,682,048 bayt |
 | Sınırlar | istek başına 100,000,000 adım, 1,000 iç içe çağrı, 4 MiB'lık bir yığın ve 64 MiB'lık bir heap |
 | Yük | 0.9'un altında bir yük için 35 beklemenin tümü ona ulaştı, en uzunu 145 s sonra; tutulan bir çalıştırma sırasında başka süreçler 0.02 ila 0.08 işlemci kullandı (0.65 gören bir çalıştırma tekrarlandı) |
