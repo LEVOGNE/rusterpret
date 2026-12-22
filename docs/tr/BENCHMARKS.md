@@ -45,6 +45,66 @@ programa karşı çalıştırır, her çalıştırmadan önce sayfa önbelleğin
 süreçlerin kullandığını sayar ve bir bölümün diğer ölçümlerini yapar. `CONTRIBUTING.md` aşamalarını
 anlatır.
 
+## 0.1.33
+
+2026-12-22'de, 0.0.3 altında anlatılan Linux makinesinde, 0.1.32 ile aynı toolchain'le ölçüldü.
+Değişen: paketinin bir hedefinin dosyası olan bir sayfa, cargo'nun o hedefe verdiği adla derlenir.
+`measure.py` betiğinin `benchmarks` ve `crates` aşamaları, crates.io'dan kurulduğu haliyle 0.1.32'ye
+karşı, 20:36'dan 20:53'e kadar, yayımlanan program üzerinde çalıştı; diğer aşamalar çalışmadı, çünkü
+ölçtükleri hiçbir şey değişmedi. Bundan önce adın maliyeti, bir projenin bir sayfasında 0.1.32 ile
+sırayla ölçüldü (`research/2026-12-22-0.1.33/cost/`).
+
+| Ortam | Değer |
+| --- | --- |
+| Makine | AMD Ryzen 9 3950X, 16 çekirdek, 32 thread, 60 GiB bellek |
+| Ölçülen klasörlerin diski | WDC WD30EFRX, dönen 3 TB'lık bir sabit disk, ext4 (`noatime`) ile |
+| Sistem | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, 2026-12-10 05:31'deki yeniden başlatmadan beri çalışıyor |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Derleme | cargo varsayılanlarıyla `release` profili, 2,712,920 baytlık ikili dosya, `8c51c10` commit'inin derlemesi, yayımlanan program |
+| Karşılaştırılan | crates.io'dan kurulduğu haliyle `rusterpret` 0.1.32, 2,694,128 bayt |
+| Sınırlar | istek başına 100,000,000 adım, 1,000 iç içe çağrı, 4 MiB'lık bir yığın ve 64 MiB'lık bir heap |
+| Yük | 0.9'un altında bir yük için 9 beklemenin tümü ona ulaştı, en uzunu 130 s sonra; tutulan bir çalıştırma sırasında başka süreçler 0.03 ila 0.05 işlemci kullandı ve hiçbir çalıştırma tekrarlanmadı |
+| İşlemci saat hızı | `acpi-cpufreq` ile `schedutil` governor'ı: işlemci, yapacak işi olmadığında saat hızını düşürür |
+
+### 0.1.33'te istekler
+
+Program başına sırayla benchmark'ın üç çalıştırması, arayüz olmadan, kütüphane her çalıştırmadan
+önce sayfa önbelleğinden atıldı. Üç çalıştırmanın en düşük ve en yüksek medyanı ve p95 değeri,
+milisaniye. Bu sayfalar tek dosyalardır ve `rusterpret_source` adını korur.
+
+| Ölçüm | Örnek sayısı | 0.1.32 medyan | 0.1.32 p95 | 0.1.33 medyan | 0.1.33 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| süreç başlangıcından portun açılmasına kadar | 20 | 6.936 ila 7.001 | 8.088 ila 11.212 | 6.957 ila 7.705 | 7.672 ila 10.816 |
+| yeni bir sürecin ilk isteği | 20 | 34.807 ila 37.783 | 48.995 ila 51.218 | 35.024 ila 36.822 | 48.317 ila 53.183 |
+| yeniden kullanılan bir sürümde istek, 7 satır | 5,000 | 0.164 ila 0.206 | 0.228 ila 0.246 | 0.161 ila 0.203 | 0.224 ila 0.234 |
+| düzenlemeden sonraki istek, 7 satır | 300 | 6.194 ila 6.257 | 7.999 ila 9.430 | 6.160 ila 6.319 | 8.585 ila 8.933 |
+| düzenlemeden sonraki istek, 59 satır | 300 | 7.915 ila 8.064 | 9.574 ila 11.746 | 7.949 ila 8.044 | 9.071 ila 11.170 |
+| düzenlemeden sonraki istek, tip hatası | 300 | 10.455 ila 10.575 | 11.397 ila 14.329 | 10.461 ila 10.616 | 12.310 ila 15.621 |
+| düzenlemeden sonraki istek, 196 satır | 300 | 35.547 ila 35.754 | 44.571 ila 47.546 | 35.334 ila 35.797 | 44.283 ila 45.227 |
+| bir modülün düzenlenmesinden sonraki istek, 101 satır | 300 | 24.892 ila 25.008 | 34.189 ila 35.367 | 24.890 ila 25.070 | 33.218 ila 34.461 |
+| fib(27) isteği, yorumlanmış | 30 | 31.060 ila 33.169 | 32.533 ila 34.644 | 31.532 ila 31.918 | 32.353 ila 33.194 |
+| adım sınırının durdurduğu istek | 10 | 476.036 ila 501.862 | 489.463 ila 511.486 | 482.320 ila 490.384 | 489.696 ila 495.885 |
+| bir kaydı saklayan form (`sync_all`) | 300 | 67.744 ila 78.030 | 78.995 ila 79.045 | 67.700 ila 77.731 | 79.007 ila 79.081 |
+| zaten saklanmış bir kayıt için form | 300 | 0.412 ila 0.434 | 0.701 ila 0.762 | 0.404 ila 0.436 | 0.568 ila 0.766 |
+
+- **Her satır 0.1.32 ile örtüşür.** On bir örnek program ikisinde de aynı sayıda adım atar, yalnızca
+  `system.rs` hariç; onun sayısı her iki programla da çalıştırmadan çalıştırmaya değişir.
+
+### 0.1.33'te kendine ait bir adı olan bir projenin sayfası
+
+- **`crates` aşaması, üç çalıştırma,** sayfası kütüphanesi olan ve bu sürümden beri `crate_page`
+  adını taşıyan, `strsim` içeren bir proje: sayfanın bir değişikliğinden sonraki istek medyanda 6.92
+  ila 7.01 ms, `Cargo.toml` dosyasının bir değişikliğinden sonra 116.3 ila 117.7 ms sürer; sonraki
+  başlatmalar bağımlılıkları 109 ms'de hazırlar.
+- **Adın maliyeti,** kütüphanenin generic tiplerini kullanan bir projenin bir sayfası, sırayla üç
+  program, altı tur, sayfaların klasörleri aralarında dönerek: kurulduğu haliyle 0.1.32, bu makinede
+  etiketinden derlenen 0.1.32 ve 0.1.33. Bir düzenlemeden sonraki istek medyanda 24.812 ila 25.510
+  ms, 24.660 ila 25.827 ms ve 24.645 ila 26.068 ms sürer, bunlar örtüşür. Bir başlatmadan sonraki
+  ilk istek 59.189 ila 61.587 ms, 58.173 ila 61.699 ms ve 62.751 ila 63.607 ms sürer: bir kez 2 ila
+  4 ms daha fazla, çünkü kütüphanenin 61 yerine 104 işlevi çevrilir. Her program için kendine ait
+  bir klasörle yapılan iki önceki çalıştırma, düzenlemeyi 0.1.33 ile önce 1.5 ms daha düşük, sonra
+  1.2 ms daha yüksek verdi; bu klasörü izliyordu.
+
 ## 0.1.32
 
 2026-12-22'de, 0.0.3 altında anlatılan Linux makinesinde, 0.1.31 ile aynı toolchain'le ölçüldü.

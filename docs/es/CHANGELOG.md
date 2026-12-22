@@ -47,15 +47,18 @@ Rusterpret compila cada página como biblioteca y como raíz de un crate propio,
 
 ### Medido
 
-@MEASURED@
+En la máquina Linux, las fases `benchmarks` y `crates` de `measure.py` contra la 0.1.32 tal como se instala desde crates.io, el 2026-12-22 de 20:36 a 20:53, sobre el programa que se publica (`BENCHMARKS.md`, `research/2026-12-22-0.1.33/`); las 9 esperas a una máquina en reposo alcanzaron su umbral.
+
+- **Cada petición es tan rápida como con la 0.1.32:** cada fila se solapa, entre ellas la petición después de una edición de 7 líneas, 6.160 a 6.319 ms de mediana junto a 6.194 a 6.257 ms.
+- **Una página de un proyecto con nombre propio,** medida por turnos con la 0.1.32 tal como se instala y tal como se compila desde su etiqueta: la petición tras una edición se solapa, y la primera petición tras un arranque tarda 2 a 4 ms más, una vez.
 
 ### Verificación de la 0.1.33
 
 @FULL@
 
-@REVIEW@
+Un agente del equipo que no escribió el código comprobó el candidato y dos deltas (rama `review-0.1.33`). Sobre `14ccb56` no encontró nada: cada tipo de objetivo respondió como `cargo run`, los miembros de un workspace tenían los nombres de sus paquetes, 24 páginas de nombres distintos en un servidor no se mezclaron, una página sin `Cargo.toml` respondió como con la 0.1.32, y 18 nombres de archivo poco comunes respondieron como en nativo; seis mutaciones estuvieron en rojo. Sobre `76b38d8`, la regla para dos objetivos en un archivo, encontró F9: el orden se leía de cualquier `name = "…"` del manifiesto, de modo que decidía el nombre del paquete o de un ejemplo; el fallo está cerrado en `8c51c10`, donde 14 variantes siguen la regla, 12 rechazos de manifiestos responden como sobre `14ccb56`, y la mutación que toma el orden de `cargo metadata` está en rojo. Dijo que se publicara sobre `8c51c10`. Su suite tuvo 424 aprobadas, 8 ignoradas y 1 fallida, la prueba de los documentos, que esperaba las traducciones. Leído y no ejecutado por él: un crate de un registro con un `src/main.rs`; la sustitución de un proceso de análisis y un crate compilado de nuevo con páginas de nombre propio; la salida de depuración de tipos más allá de `type_name`. El coordinador decidió que una página sobre el archivo de un `[[example]]` y un `[[bin]]` del mismo nombre tiene ese nombre: un objetivo significa cualquier tipo de objetivo. Un nombre con un `-` inicial no se puede pedir como argumento aparte de `cargo run`; el valor nativo de la prueba viene de `cargo run --bin=-lead`.
 
-@MAC@
+En un Mac con Apple M5 Max (macOS 27.3) el agente «Rusterpret Debugger» ejecutó el candidato y los deltas (`research/2026-12-22-0.1.33/mac-c8d50295/`, `mac-f1-14ccb560/`, `mac-f2-76b38d8f/`). Sobre `c8d5029` cada tipo de objetivo respondió como `cargo run` con y sin la interfaz y no falló ninguna prueba; encontró que la página de un miembro de un workspace, servida desde la raíz, seguía siendo `rusterpret_source` (el desarrollador había encontrado lo mismo y lo cerró en `14ccb56`), y que dos programas en un archivo tomaban el nombre que `cargo metadata` lista primero. Sobre `14ccb56` la página del miembro respondió `my_pack::Kept`, su ruta de módulo y su pánico como `cargo run` en el miembro, con y sin la interfaz. Sobre `76b38d8` dos programas en un archivo respondieron `second` y `first` en los dos órdenes del manifiesto, y el nombre de la biblioteca con una biblioteca en el mismo archivo, de las dos maneras; de 433 pruebas 303 pasaron por completo y 10 en parte, 90 se omitieron por sus tipos, 29 están ignoradas allí, y 1 falló, la prueba de los documentos.
 
 ### Errores cometidos en la 0.1.33 y lo que enseñaron
 

@@ -47,15 +47,18 @@ Rusterpret compile chaque page comme une bibliothèque et comme la racine d'une 
 
 ### Mesuré
 
-@MEASURED@
+Sur la machine Linux, les phases `benchmarks` et `crates` de `measure.py` contre la 0.1.32 telle qu'installée depuis crates.io, le 2026-12-22 de 20:36 à 20:53, sur le programme qui est publié (`BENCHMARKS.md`, `research/2026-12-22-0.1.33/`) ; les 9 attentes d'une machine au repos ont toutes atteint leur seuil.
+
+- **Chaque requête est aussi rapide qu'avec la 0.1.32 :** chaque ligne se chevauche, parmi elles la requête après une modification de 7 lignes, 6.160 à 6.319 ms en médiane à côté de 6.194 à 6.257 ms.
+- **Une page d'un projet qui a un nom à elle,** mesurée à tour de rôle avec la 0.1.32 telle qu'installée et telle que compilée depuis son tag : la requête après une modification se chevauche, et la première requête après un démarrage prend 2 à 4 ms de plus, une fois.
 
 ### Vérification de la 0.1.33
 
 @FULL@
 
-@REVIEW@
+Un agent de l'équipe qui n'a pas écrit le code a vérifié le candidat et deux deltas (branche `review-0.1.33`). Sur `14ccb56`, il n'a rien trouvé : chaque genre de cible a répondu comme `cargo run`, les membres d'un workspace avaient les noms de leurs paquets, 24 pages de noms différents dans un serveur ne se sont pas mélangées, une page sans `Cargo.toml` a répondu comme avec la 0.1.32, et 18 noms de fichiers inhabituels ont répondu comme en natif ; six mutations étaient rouges. Sur `76b38d8`, la règle pour deux cibles sur un fichier, il a trouvé F9 : l'ordre était lu dans n'importe quel `name = "…"` du manifeste, si bien que le nom du paquet ou d'un exemple décidait ; le défaut est fermé dans `8c51c10`, où 14 variantes suivent la règle, 12 refus de manifestes répondent comme sur `14ccb56`, et la mutation qui prend l'ordre de `cargo metadata` est rouge. Il a dit de publier sur `8c51c10`. Sa suite avait 424 réussis, 8 ignorés et 1 en échec, le test des documents, qui attendait les traductions. Lus et non exécutés par lui : une crate d'un registre avec un `src/main.rs` ; le remplacement d'un processus d'analyse et une crate recompilée avec des pages d'un nom à elles ; la sortie de débogage de types au-delà de `type_name`. Le coordinateur a décidé qu'une page sur le fichier d'un `[[example]]` et d'un `[[bin]]` de même nom porte ce nom : une cible veut dire tout genre de cible. Un nom qui commence par `-` ne peut pas être demandé comme argument séparé de `cargo run` ; la valeur native du test vient de `cargo run --bin=-lead`.
 
-@MAC@
+Sur un Mac avec Apple M5 Max (macOS 27.3), l'agent « Rusterpret Debugger » a exécuté le candidat et les deltas (`research/2026-12-22-0.1.33/mac-c8d50295/`, `mac-f1-14ccb560/`, `mac-f2-76b38d8f/`). Sur `c8d5029`, chaque genre de cible a répondu comme `cargo run` avec et sans l'interface, et aucun test n'a échoué ; il a trouvé que la page d'un membre d'un workspace, servie depuis la racine, était encore `rusterpret_source` (le développeur avait trouvé la même chose et l'a fermée dans `14ccb56`), et que deux programmes sur un fichier prenaient le nom que `cargo metadata` liste en premier. Sur `14ccb56`, la page du membre a répondu `my_pack::Kept`, son chemin de module et sa panique comme `cargo run` dans le membre, avec et sans l'interface. Sur `76b38d8`, deux programmes sur un fichier ont répondu `second` et `first` dans les deux ordres du manifeste, et le nom de la bibliothèque avec une bibliothèque sur le même fichier, des deux façons ; sur 433 tests, 303 sont passés en entier et 10 en partie, 90 ont été laissés de côté par leurs genres, 29 y sont ignorés, et 1 a échoué, le test des documents.
 
 ### Erreurs de la 0.1.33 et leurs enseignements
 

@@ -46,6 +46,67 @@ mit einem älteren Programm laufen, stellt vor jedem Lauf den Zustand des Page C
 andere Prozesse verbrauchen, und führt die übrigen Messungen eines Abschnitts aus. `CONTRIBUTING.md`
 beschreibt seine Phasen.
 
+## 0.1.33
+
+Gemessen am 2026-12-22 auf der unter 0.0.3 beschriebenen Linux-Maschine, mit derselben Toolchain wie
+0.1.32. Was sich geändert hat: Eine Seite, die die Datei eines Ziels ihres Pakets ist, wird unter
+dem Namen kompiliert, den cargo diesem Ziel gibt. Die Phasen `benchmarks` und `crates` von
+`measure.py` liefen gegen 0.1.32, wie von crates.io installiert, von 20:36 bis 20:53, auf dem
+Programm, das veröffentlicht wird; die anderen Phasen liefen nicht, weil sich nichts geändert hat,
+was sie messen. Davor wurden die Kosten des Namens auf einer Seite eines Projekts im Wechsel mit
+0.1.32 gemessen (`research/2026-12-22-0.1.33/cost/`).
+
+| Umgebung | Wert |
+| --- | --- |
+| Maschine | AMD Ryzen 9 3950X, 16 Kerne, 32 Threads, 60 GiB Arbeitsspeicher |
+| Platte der gemessenen Ordner | WDC WD30EFRX, eine Festplatte von 3 TB, die sich dreht, mit ext4 (`noatime`) |
+| System | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, läuft seit dem Neustart vom 2026-12-10 um 05:31 |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Build | Profil `release` mit den Vorgaben von cargo, Binärdatei von 2,712,920 Bytes, der Build des Commits `8c51c10`, das Programm, das veröffentlicht wird |
+| Verglichen mit | `rusterpret` 0.1.32, wie es von crates.io installiert wird, 2,694,128 Bytes |
+| Limits | 100,000,000 Schritte, 1,000 verschachtelte Aufrufe, ein Stack von 4 MiB und ein Heap von 64 MiB pro Anfrage |
+| Last | alle 9 Wartezeiten auf eine Last unter 0.9 erreichten sie, die längste nach 130 s; andere Prozesse nutzten während eines behaltenen Laufs 0.03 bis 0.05 Prozessoren, und kein Lauf wurde wiederholt |
+| Prozessortakt | Governor `schedutil` mit `acpi-cpufreq`: Der Prozessor senkt seinen Takt, wenn er nichts zu tun hat |
+
+### Anfragen in 0.1.33
+
+Drei Läufe des Benchmarks je Programm im Wechsel, ohne die Schnittstelle, die Bibliothek vor jedem
+Lauf aus dem Seitencache entfernt. Der niedrigste und der höchste Median und p95 der drei Läufe, in
+Millisekunden. Diese Seiten sind einzelne Dateien und behalten den Namen `rusterpret_source`.
+
+| Messung | Messwerte | 0.1.32 Median | 0.1.32 p95 | 0.1.33 Median | 0.1.33 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Prozessstart, bis der Port offen ist | 20 | 6.936 bis 7.001 | 8.088 bis 11.212 | 6.957 bis 7.705 | 7.672 bis 10.816 |
+| Erste Anfrage eines frischen Prozesses | 20 | 34.807 bis 37.783 | 48.995 bis 51.218 | 35.024 bis 36.822 | 48.317 bis 53.183 |
+| Anfrage auf eine wiederverwendete Version, 7 Zeilen | 5,000 | 0.164 bis 0.206 | 0.228 bis 0.246 | 0.161 bis 0.203 | 0.224 bis 0.234 |
+| Anfrage nach einer Änderung, 7 Zeilen | 300 | 6.194 bis 6.257 | 7.999 bis 9.430 | 6.160 bis 6.319 | 8.585 bis 8.933 |
+| Anfrage nach einer Änderung, 59 Zeilen | 300 | 7.915 bis 8.064 | 9.574 bis 11.746 | 7.949 bis 8.044 | 9.071 bis 11.170 |
+| Anfrage nach einer Änderung, Typfehler | 300 | 10.455 bis 10.575 | 11.397 bis 14.329 | 10.461 bis 10.616 | 12.310 bis 15.621 |
+| Anfrage nach einer Änderung, 196 Zeilen | 300 | 35.547 bis 35.754 | 44.571 bis 47.546 | 35.334 bis 35.797 | 44.283 bis 45.227 |
+| Anfrage nach einer Änderung an einem Modul, 101 Zeilen | 300 | 24.892 bis 25.008 | 34.189 bis 35.367 | 24.890 bis 25.070 | 33.218 bis 34.461 |
+| Anfrage fib(27), interpretiert | 30 | 31.060 bis 33.169 | 32.533 bis 34.644 | 31.532 bis 31.918 | 32.353 bis 33.194 |
+| Anfrage, vom Schrittlimit gestoppt | 10 | 476.036 bis 501.862 | 489.463 bis 511.486 | 482.320 bis 490.384 | 489.696 bis 495.885 |
+| Formular, das einen Vorgang speichert (`sync_all`) | 300 | 67.744 bis 78.030 | 78.995 bis 79.045 | 67.700 bis 77.731 | 79.007 bis 79.081 |
+| Formular für einen Vorgang, der schon gespeichert ist | 300 | 0.412 bis 0.434 | 0.701 bis 0.762 | 0.404 bis 0.436 | 0.568 bis 0.766 |
+
+- **Jede Zeile überlappt mit 0.1.32.** Die elf Beispielprogramme brauchen bei beiden dieselbe Zahl
+  von Schritten, außer `system.rs`, dessen Zahl bei beiden von Lauf zu Lauf schwankt.
+
+### Eine Seite eines Projekts mit eigenem Namen in 0.1.33
+
+- **Die Phase `crates`, drei Läufe,** ein Projekt mit `strsim`, dessen Seite seine Bibliothek ist
+  und seit dieser Version den Namen `crate_page` hat: Die Anfrage nach einer Änderung der Seite
+  dauert 6.92 bis 7.01 ms im Median, nach einer Änderung von `Cargo.toml` 116.3 bis 117.7 ms;
+  spätere Starts bereiten die Abhängigkeiten in 109 ms vor.
+- **Die Kosten des Namens,** eine Seite eines Projekts mit generischen Typen der Bibliothek, drei
+  Programme im Wechsel, sechs Runden, die Ordner der Seiten rotierten zwischen ihnen: 0.1.32, wie
+  installiert, 0.1.32, auf dieser Maschine aus seinem Tag gebaut, und 0.1.33. Die Anfrage nach einer
+  Änderung dauert 24.812 bis 25.510 ms, 24.660 bis 25.827 ms und 24.645 bis 26.068 ms im Median, die
+  überlappen. Die erste Anfrage nach einem Start dauert 59.189 bis 61.587 ms, 58.173 bis 61.699 ms
+  und 62.751 bis 63.607 ms: 2 bis 4 ms mehr, einmal, weil 104 statt 61 Funktionen der Bibliothek
+  übersetzt werden. Zwei frühere Läufe mit einem eigenen Ordner für jedes Programm ergaben für die
+  Änderung mit 0.1.33 erst 1.5 ms weniger und dann 1.2 ms mehr; das folgte dem Ordner.
+
 ## 0.1.32
 
 Gemessen am 2026-12-22 auf der unter 0.0.3 beschriebenen Linux-Maschine, mit derselben Toolchain wie

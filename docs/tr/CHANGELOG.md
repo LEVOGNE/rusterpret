@@ -46,15 +46,18 @@ Rusterpret her sayfayı bir kütüphane olarak ve kendine ait bir crate'in kök�
 
 ### Ölçülenler
 
-@MEASURED@
+Linux makinesinde, `measure.py` betiğinin `benchmarks` ve `crates` aşamaları crates.io'dan kurulduğu haliyle 0.1.32'ye karşı, 2026-12-22'de 20:36'dan 20:53'e kadar, yayımlanan program üzerinde çalıştı (`BENCHMARKS.md`, `research/2026-12-22-0.1.33/`); sakin bir makine için 9 beklemenin tümü eşiğine ulaştı.
+
+- **Her istek 0.1.32 ile olduğu kadar hızlıdır:** her satır örtüşür, aralarında 7 satırlık bir düzenlemeden sonraki istek de, medyanda 6.160 ila 6.319 ms, 6.194 ila 6.257 ms'nin yanında.
+- **Kendine ait bir adı olan bir projenin sayfası,** kurulduğu haliyle ve etiketinden derlendiği haliyle 0.1.32 ile sırayla ölçüldü: bir düzenlemeden sonraki istek örtüşür ve bir başlatmadan sonraki ilk istek bir kez 2 ila 4 ms daha uzun sürer.
 
 ### 0.1.33'ün doğrulanması
 
 @FULL@
 
-@REVIEW@
+Ekipten kodu yazmamış bir ajan adayı ve iki deltayı denetledi (`review-0.1.33` dalı). `14ccb56` üzerinde hiçbir şey bulmadı: her hedef türü `cargo run` gibi yanıt verdi, bir workspace'in üyeleri paketlerinin adlarını taşıyordu, tek bir sunucuda farklı adlı 24 sayfa birbirine karışmadı, `Cargo.toml` olmayan bir sayfa 0.1.32 ile olduğu gibi yanıt verdi ve 18 alışılmadık dosya adı native gibi yanıt verdi; altı mutasyon kırmızıydı. Tek bir dosya üzerindeki iki hedefin kuralı olan `76b38d8` üzerinde F9'u buldu: sıra, manifestteki herhangi bir `name = "…"` satırından okunuyordu, böylece paketin ya da bir örneğin adı karar veriyordu; hata `8c51c10` içinde kapatıldı, orada 14 varyant kurala uyar, manifestlerin 12 reddi `14ccb56` üzerindeki gibi yanıt verir ve sırayı `cargo metadata` çıktısından alan mutasyon kırmızıdır. `8c51c10` üzerinde yayımlanmasını söyledi. Takımında 424 geçen, 8 yok sayılan ve 1 başarısız test vardı, çevirileri bekleyen belgelerin testi. Okunan ama onun tarafından çalıştırılmayanlar: bir kayıt deposundan `src/main.rs` içeren bir crate; bir analiz sürecinin değiştirilmesi ve kendine ait adlı sayfalarla yeniden derlenen bir crate; tiplerin `type_name` ötesindeki debug çıktısı. Koordinatör, aynı adlı bir `[[example]]` ve bir `[[bin]]` dosyası üzerindeki bir sayfanın o adı taşıdığına karar verdi: bir hedef, her hedef türü demektir. Başında `-` olan bir ad, `cargo run` komutuna ayrı bir argüman olarak istenemez; testteki native değer `cargo run --bin=-lead` komutundan gelir.
 
-@MAC@
+Apple M5 Max'li bir Mac'te (macOS 27.3) "Rusterpret Debugger" ajanı adayı ve deltaları çalıştırdı (`research/2026-12-22-0.1.33/mac-c8d50295/`, `mac-f1-14ccb560/`, `mac-f2-76b38d8f/`). `c8d5029` üzerinde her hedef türü arayüzlü ve arayüzsüz `cargo run` gibi yanıt verdi ve hiçbir test başarısız olmadı; kökten sunulan bir workspace üyesinin sayfasının hâlâ `rusterpret_source` olduğunu (geliştirici aynısını bulmuş ve `14ccb56` içinde kapatmıştı) ve tek bir dosya üzerindeki iki programın `cargo metadata` komutunun ilk listelediği adı aldığını buldu. `14ccb56` üzerinde üyenin sayfası, arayüzlü ve arayüzsüz, `my_pack::Kept`, modül yolu ve panic'iyle, üyede `cargo run` gibi yanıt verdi. `76b38d8` üzerinde tek bir dosya üzerindeki iki program, manifestin iki sırasında `second` ve `first`, aynı dosyada bir kütüphane varken kütüphanenin adıyla yanıt verdi, iki yoldan da; 433 testin 303'ü tam olarak geçti, 10'u bir bölümü dışarıda bırakılarak, 90'ı türleri nedeniyle dışarıda bırakıldı, 29'u orada yok sayılır ve 1'i başarısız oldu, belgelerin testi.
 
 ### 0.1.33'teki hatalar ve öğrettikleri
 

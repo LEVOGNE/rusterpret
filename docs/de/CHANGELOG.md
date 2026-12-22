@@ -46,15 +46,18 @@ Rusterpret kompiliert jede Seite als Bibliothek und als Wurzel eines eigenen Cra
 
 ### Gemessen
 
-@MEASURED@
+Auf der Linux-Maschine, die Phasen `benchmarks` und `crates` von `measure.py` gegen 0.1.32, wie von crates.io installiert, am 2026-12-22 von 20:36 bis 20:53, auf dem Programm, das veröffentlicht wird (`BENCHMARKS.md`, `research/2026-12-22-0.1.33/`); alle 9 Wartezeiten auf eine ruhige Maschine erreichten ihre Schwelle.
+
+- **Jede Anfrage ist so schnell wie mit 0.1.32:** Jede Zeile überlappt, darunter die Anfrage nach einer Änderung von 7 Zeilen, 6.160 bis 6.319 ms im Median neben 6.194 bis 6.257 ms.
+- **Eine Seite eines Projekts mit eigenem Namen,** im Wechsel gemessen mit 0.1.32, wie installiert und wie aus seinem Tag gebaut: Die Anfrage nach einer Änderung überlappt, und die erste Anfrage nach einem Start dauert einmal 2 bis 4 ms länger.
 
 ### Überprüfung von 0.1.33
 
 @FULL@
 
-@REVIEW@
+Ein Agent des Teams, der den Code nicht geschrieben hat, prüfte den Kandidaten und zwei Deltas (Zweig `review-0.1.33`). Auf `14ccb56` fand er nichts: Jede Art von Ziel antwortete wie `cargo run`, die Mitglieder eines Workspace hatten die Namen ihrer Pakete, 24 Seiten verschiedener Namen in einem Server vermischten sich nicht, eine Seite ohne `Cargo.toml` antwortete wie mit 0.1.32, und 18 ungewöhnliche Namen von Dateien antworteten wie nativ; sechs Mutationen waren rot. Auf `76b38d8`, der Regel für zwei Ziele auf einer Datei, fand er F9: Die Reihenfolge wurde aus jedem `name = "…"` im Manifest gelesen, sodass der Name des Pakets oder eines Beispiels entschied; der Fehler ist in `8c51c10` geschlossen, wo 14 Varianten der Regel folgen, 12 Ablehnungen von Manifesten wie auf `14ccb56` antworten und die Mutation, die die Reihenfolge von `cargo metadata` nimmt, rot ist. Er riet, auf `8c51c10` zu veröffentlichen. Seine Suite hatte 424 bestandene, 8 ignorierte und 1 fehlgeschlagenen, den Test der Dokumente, der auf die Übersetzungen wartete. Gelesen und nicht von ihm ausgeführt: ein Crate einer Registry mit einer `src/main.rs`; der Ersatz eines Analyseprozesses und ein erneut kompiliertes Crate mit Seiten eines eigenen Namens; die Debug-Ausgabe von Typen über `type_name` hinaus. Der Koordinator entschied, dass eine Seite auf der Datei eines `[[example]]` und eines `[[bin]]` gleichen Namens diesen Namen hat: Ein Ziel meint jede Art von Ziel. Nach einem Namen mit führendem `-` kann nicht als eigenes Argument von `cargo run` gefragt werden; der native Wert im Test kommt von `cargo run --bin=-lead`.
 
-@MAC@
+Auf einem Mac mit Apple M5 Max (macOS 27.3) ließ der Agent „Rusterpret Debugger“ den Kandidaten und die Deltas laufen (`research/2026-12-22-0.1.33/mac-c8d50295/`, `mac-f1-14ccb560/`, `mac-f2-76b38d8f/`). Auf `c8d5029` antwortete jede Art von Ziel wie `cargo run`, mit und ohne die Schnittstelle, und kein Test schlug fehl; er fand, dass die Seite eines Mitglieds eines Workspace, vom Wurzelordner ausgeliefert, noch `rusterpret_source` war (der Entwickler hatte dasselbe gefunden und es in `14ccb56` geschlossen), und dass zwei Programme auf einer Datei den Namen nahmen, den `cargo metadata` zuerst aufführt. Auf `14ccb56` antwortete die Seite des Mitglieds mit `my_pack::Kept`, ihrem Modulpfad und ihrer Panic wie `cargo run` im Mitglied, mit und ohne die Schnittstelle. Auf `76b38d8` antworteten zwei Programme auf einer Datei in den zwei Reihenfolgen des Manifests mit `second` und `first` und mit einer Bibliothek auf derselben Datei mit dem Namen der Bibliothek, auf beiden Wegen; von 433 Tests bestanden 303 vollständig und 10 teilweise, 90 wurden nach ihren Arten ausgelassen, 29 sind dort ignoriert, und 1 schlug fehl, der Test der Dokumente.
 
 ### Fehler in 0.1.33 und was sie gelehrt haben
 
