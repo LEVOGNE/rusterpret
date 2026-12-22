@@ -1,0 +1,6 @@
+a new bash finds: <work>/home/.cargo/bin/rusterpret
+2690712 bytes
+until the address is printed: 14.081205624 s
+rusterpret 0.1.30 serving hello.rs
+answer: 42
+after the edit: 48
