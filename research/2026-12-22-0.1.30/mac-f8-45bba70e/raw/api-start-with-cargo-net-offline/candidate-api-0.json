@@ -1,0 +1,13 @@
+{
+  "status": 200,
+  "headers": {
+    "Content-Type": "application/json",
+    "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+    "Connection": "close",
+    "Content-Length": "1146"
+  },
+  "body": "{\"status\":501,\"content_type\":\"text/plain; charset=utf-8\",\"headers\":{\"X-Rusterpret-Error\":\"unsupported\",\"X-Rusterpret-Error-Kind\":\"unsupported\",\"X-Rusterpret-Version\":\"0\",\"X-Rusterpret-Prepared\":\"fresh\"},\"body\":\"rusterpret: the project asks for what this version does not prepare:\\n\\n  a setting of cargo in the environment of the server, which a project behind the interface does not get\\n\\nRusterpret prepares dependencies from crates.io with cargo check, which runs no code of theirs, and refuses before that what would run natively.\\n\",\"encoding\":\"utf-8\",\"bytes\":321,\"truncated\":false,\"printed\":\"\",\"printed_bytes\":0,\"diagnostics\":{\"version\":0,\"items\":[],\"truncated\":false,\"omitted\":0},\"error\":{\"version\":0,\"class\":\"unsupported\",\"kind\":\"unsupported\",\"status\":501,\"message\":\"rusterpret: the project asks for what this version does not prepare:\\n\\n  a setting of cargo in the environment of the server, which a project behind the interface does not get\\n\\nRusterpret prepares dependencies from crates.io with cargo check, which runs no code of theirs, and refuses before that what would run natively.\\n\",\"trace\":[],\"truncated\":false,\"omitted\":0}}"
+}

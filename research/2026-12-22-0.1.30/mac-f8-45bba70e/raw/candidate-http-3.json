@@ -1,0 +1,16 @@
+{
+  "status": 200,
+  "headers": {
+    "Content-Type": "text/html; charset=utf-8",
+    "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'",
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+    "Connection": "close",
+    "Content-Length": "6",
+    "X-Rusterpret-Steps": "7672",
+    "X-Rusterpret-Version": "1",
+    "X-Rusterpret-Prepared": "reused"
+  },
+  "body": "caught"
+}

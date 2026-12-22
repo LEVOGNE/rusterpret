@@ -1,0 +1,25 @@
+F8BIND pid=82596 address=127.0.0.1:24740
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret: preparing the dependencies of <lauf>/site with cargo ...
+prepared the dependencies of <lauf>/site in 291 ms (ready, no dependencies)
+rusterpret 0.1.29 serving <lauf>/site
+http://127.0.0.1:24740/
+prepared index.rs version 1 in 140 ms (ready, 1077 library functions kept, 81 translated, 1158 sent)
+
+thread 'main' (82596) panicked at index.rs:16:14:
+F8 local panic
+GET /?case=0 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=panic X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+
+thread 'main' (82596) panicked at mylib/src/lib.rs:7:5:
+F8 local panic
+GET /?case=1 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=panic X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+
+thread 'main' (82596) panicked at mylib/src/lib.rs:2:1:
+F8 local panic
+GET /?case=2 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=panic X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+F8HOOK|index.rs|16|14|F8 local panic
+GET /?case=3 -> 200 OK X-Rusterpret-Steps=7672 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+F8HOOK|mylib/src/lib.rs|7|5|F8 local panic
+GET /?case=4 -> 200 OK X-Rusterpret-Steps=7091 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+F8HOOK|mylib/src/lib.rs|2|1|F8 local panic
+GET /?case=5 -> 200 OK X-Rusterpret-Steps=7093 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
