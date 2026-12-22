@@ -28,7 +28,7 @@ A function placed in the section `.ctors` or `.dtors` runs before or after `main
 
 ### Measured and left out
 
-- **A hash table as in the native program.** The standard library is prepared with `--cfg miri`, under which `hashbrown` takes its group of 8 bytes instead of the SSE2 group of 16; that is why a set of 1 to 7 elements has a capacity of 7 where the native one has 14, and why the walk of a map with a fixed hasher differs from 100 entries on. An arm that prepares `hashbrown` without that mark gives the native table and makes a page that fills hash tables 45 to 50 percent slower (12.3 to 12.6 ms beside 17.9 ms for 1,000 insertions). Not taken: Rust promises `capacity()` as a lower bound and the order of a `HashMap` as arbitrary.
+- **A hash table as in the native program.** The standard library is prepared with `--cfg miri`, under which `hashbrown` takes its group of 8 bytes instead of the SSE2 group of 16; that is why a set of 1 to 7 elements has a capacity of 7 where the native one has 14, and why the walk of a map with a fixed hasher differs from 100 entries on. An arm that prepares `hashbrown` without that mark gives the native table and makes a page that fills hash tables 45 to 50 percent slower (12.3 to 12.6 ms beside 17.9 ms for the page of the arm with x = 1,000). Not taken: Rust promises `capacity()` as a lower bound and the order of a `HashMap` as arbitrary.
 - **The fourth arena of the allocator,** see the benchmarks of 0.1.29: an analysis process that waits for the threads of its last analysis takes no fourth arena and still holds more than 0.1.26; not taken.
 
 ### The price, and what stays open
@@ -49,7 +49,11 @@ A function placed in the section `.ctors` or `.dtors` runs before or after `main
 
 ### Measured
 
-MEASURED
+On the Linux machine, every phase of `measure.py` but `install` against 0.1.29 as installed from crates.io, on 2026-12-22 from 02:44 to 04:26 (`BENCHMARKS.md`, `research/2026-12-22-0.1.30/measurement/`); all 35 waits for a quiet machine reached their threshold, and one run that saw 0.65 processors used by others was repeated.
+
+- **Every request is as fast as with 0.1.29:** the request after an edit of 7 lines 6.151 to 6.162 ms in median beside 6.187 to 6.284 ms, of 196 lines 35.295 to 36.017 ms beside 35.294 to 35.997 ms, an unchanged request 0.147 to 0.171 ms beside 0.145 to 0.171 ms. The example programs take the same number of steps.
+- **Memory:** after 100,000 preparations of four clients on four pages the analysis processes hold 361.6 MiB of anonymous memory (0.1.29 in its own measurement: 379.1 MiB); after 20,000 they hold 339.5 MiB where 0.1.29 holds 308.3 MiB in the same run and held 335.9 MiB in its own. What they hold more since 0.1.27 is unchanged.
+- **The measured build** is the one of the commit `9a0ad0c`, 2,687,080 bytes beside 2,682,048 bytes of 0.1.29; the published program differs from it in one sentence of the description of the output schema.
 
 ### Verification of 0.1.30
 

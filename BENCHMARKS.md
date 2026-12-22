@@ -41,6 +41,91 @@ against an older program, sets the state of the page cache before every run, cou
 processes use, and makes the other measurements of a section. `CONTRIBUTING.md` describes its
 phases.
 
+## 0.1.30
+
+Measured on 2026-12-22 on the Linux machine described under 0.0.3, with the same toolchain as
+0.1.29. What changed: the place of a payload thrown inside a crate is read from the library, which
+adds two functions of the library to the seed, and an item in `.ctors` or `.dtors` is refused.
+Every phase of `measure.py` ran, against 0.1.29 as installed from crates.io, from 02:44 to 04:26;
+`install` did not run, because neither the installer nor the toolchain changed.
+
+| Environment | Value |
+| --- | --- |
+| Machine | AMD Ryzen 9 3950X, 16 cores, 32 threads, 60 GiB of memory |
+| Disk of the measured folders | WDC WD30EFRX, a hard disk of 3 TB that turns, with ext4 (`noatime`) |
+| System | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, running since the restart of 2026-12-10 at 05:31 |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Build | `release` profile with cargo defaults, binary of 2,687,080 bytes, the build of the commit `9a0ad0c`; the published program differs from it in one sentence of the description of the output schema, SIZE |
+| Compared with | `rusterpret` 0.1.29 as installed from crates.io, 2,682,048 bytes |
+| Limits | 100,000,000 steps, 1,000 nested calls, a stack of 4 MiB and a heap of 64 MiB per request |
+| Load | all 35 waits for a load below 0.9 reached it, the longest after 145 s; other processes used 0.02 to 0.08 processors during a kept run (one run that saw 0.65 was repeated) |
+| Processor clock | governor `schedutil` with `acpi-cpufreq`: the processor lowers its clock when it has nothing to do |
+
+The phases ran on a worktree of their own in which nothing was edited, and while they ran the
+developer built and tested nothing. The raw output and the report are in
+`research/2026-12-22-0.1.30/measurement/`.
+
+### Requests in 0.1.30
+
+Three runs of the benchmark per program in turn, without the interface, the library dropped from
+the page cache before every run. The lowest and the highest median and p95 of the three runs,
+milliseconds.
+
+| Measurement | Samples | 0.1.29 median | 0.1.29 p95 | 0.1.30 median | 0.1.30 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| process start until the port is open | 20 | 7.287 to 7.571 | 8.120 to 11.395 | 6.973 to 7.587 | 8.173 to 10.882 |
+| first request of a fresh process | 20 | 35.516 to 42.543 | 51.285 to 57.866 | 35.068 to 42.250 | 48.937 to 50.911 |
+| request on a reused version, 7 lines | 5,000 | 0.145 to 0.171 | 0.181 to 0.227 | 0.147 to 0.171 | 0.190 to 0.220 |
+| request after an edit, 7 lines | 300 | 6.187 to 6.284 | 7.074 to 8.829 | 6.151 to 6.162 | 6.625 to 8.792 |
+| request after an edit, 59 lines | 300 | 7.944 to 8.043 | 11.206 to 11.706 | 7.881 to 8.014 | 9.072 to 11.433 |
+| request after an edit, type error | 300 | 10.332 to 10.527 | 11.733 to 13.676 | 10.407 to 10.495 | 11.343 to 14.744 |
+| request after an edit, 196 lines | 300 | 35.294 to 35.997 | 43.898 to 48.903 | 35.295 to 36.017 | 45.284 to 48.325 |
+| request after an edit of a module, 101 lines | 300 | 24.789 to 24.997 | 32.481 to 33.119 | 24.587 to 24.785 | 32.456 to 33.759 |
+| request fib(27) interpreted | 30 | 31.585 to 32.115 | 33.054 to 33.608 | 31.843 to 33.747 | 32.679 to 51.376 |
+| request stopped by the step limit | 10 | 479.079 to 494.404 | 493.574 to 500.550 | 487.900 to 493.148 | 491.964 to 499.315 |
+| form that stores a case (`sync_all`) | 300 | 67.075 to 67.392 | 78.366 to 104.258 | 67.038 to 67.184 | 78.059 to 78.598 |
+| form for a case that is stored already | 300 | 0.409 to 0.450 | 0.645 to 0.749 | 0.410 to 0.441 | 0.584 to 0.784 |
+
+- **Every request is as fast as with 0.1.29;** the ranges of the three runs overlap in every row.
+  The eleven example programs take the same number of steps in both.
+- In every run of both programs one first request of a fresh process took about one second
+  (1,163 to 1,204 ms with 0.1.30), as in the versions before.
+- The library written again took 14.64 to 14.90 s with 0.1.30 and 14.47 to 14.79 s with 0.1.29.
+
+### Endurance, the interface, the playground and a project with a crate in 0.1.30
+
+- **`endurance`, three runs:** a preparation of 196 lines takes 35.3 to 35.7 ms in median with one
+  client and 35.6 ms with four clients on four pages on a quiet machine, and 97.9 to 102.0 ms
+  while every processor is busy. After 5,001 preparations of one client the analysis process
+  holds 62.3 to 63.6 MiB of anonymous memory.
+- **24 pages, each asked once and edited twice, with the interface:** the server holds 43.5 MiB of
+  anonymous memory at the end with both programs. The analysis process holds 140.5 MiB with 0.1.30
+  and 170.9 MiB with 0.1.29 in this run, where 0.1.29 held 134.8 MiB in its own measurement: that
+  number moves between runs of the same program by more than the two programs differ.
+- **The long run of `measure.py`, four clients on four pages,** 100,000 preparations with 0.1.30
+  and 20,000 with 0.1.29: after 20,000 the analysis processes hold 339.5 MiB of anonymous memory
+  where 0.1.29 holds 308.3 MiB, and 361.6 MiB after 100,000 (0.1.29 in its own measurement: 335.9
+  and 379.1 MiB). Two of the four processes stand at about 93 MiB and two at 74 MiB; what the
+  processes hold more since 0.1.27 is unchanged and not explained (M1 of the inventory).
+- **`interface`, three runs:** a write and a run of 8 lines through the HTTP API take 6.436 to
+  6.657 ms in median, of 196 lines 33.322 to 34.619 ms; an unchanged page of 8 lines 0.422 to
+  0.423 ms.
+- **The playground, three runs of 15 sessions:** a save until the preview shows it takes 22.0 to
+  22.3 ms in median; both processes of a session hold 130.7 to 130.8 MiB after the first preview.
+- **A project with a crate, three runs:** the first start prepares the dependencies in 376 to 423
+  ms, later starts in 107 to 110 ms; the request after a change of the page takes 6.83 to 6.88 ms
+  in median, after a change of `Cargo.toml` 115.3 to 116.7 ms.
+
+### A hash table as in the native program, measured and not taken
+
+The standard library is prepared with `--cfg miri`, under which `hashbrown` takes its generic group
+of 8 bytes. An arm that prepares `hashbrown` without that mark (`research/2026-12-22-0.1.30/hashbrown/`)
+gives the table of the native program: a set of 1 to 7 elements has a capacity of 14 as natively
+where it has 7 now, and a map with a fixed hasher is walked in the native order also from 100
+entries on. The page of the arm, which fills a `HashMap` and a `HashSet`, took with x = 1,000 17.9 ms with the arm and 12.3
+to 12.6 ms without, 45 to 50 percent more, because the SSE2 group runs as interpreted vector
+operations. Not taken: Rust promises neither value.
+
 ## 0.1.29
 
 Measured on 2026-12-21 on the Linux machine described under 0.0.3, with the same toolchain as
