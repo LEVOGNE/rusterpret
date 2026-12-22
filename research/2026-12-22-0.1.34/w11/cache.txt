@@ -1,0 +1,66 @@
+=== rusterpret 0.1.33 
+exit None
+503 rusterpret: cannot prepare the standard library: cargo ended with exit status: 1
+error: invalid UTF-8 was detected in one or more arguments
+
+Usage: cargo check [OPTIONS]
+
+For more information, try '--help'.
+
+
+took 0.0
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret: cannot prepare the standard library: cargo ended with exit status: 1
+error: invalid UTF-8 was detected in one or more arguments
+
+Usage: cargo check [OPTIONS]
+
+For more information, try '--help'.
+rusterpret: the server starts without the standard library, and every page answers with this reason until it is prepared
+rusterpret 0.1.33 serving /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5
+=== rusterpret 0.1.33 --api
+exit None
+503 rusterpret: cannot prepare the standard library. While the interface for programs is on, what stands in the way is named only in the output of the server, because it names files outside the served folder. The next request prepares the standard library again.
+
+took 0.0
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret: cannot prepare the standard library: cargo ended with exit status: 1
+error: invalid UTF-8 was detected in one or more arguments
+
+Usage: cargo check [OPTIONS]
+
+For more information, try '--help'.
+rusterpret: cannot prepare the standard library. While the interface for programs is on, what stands in the way is named only in the output of the server, because it names files outside the served folde
+=== rusterpret 0.1.34 
+exit None
+503 rusterpret: cannot prepare the standard library: cargo ended with exit status: 1
+error: invalid UTF-8 was detected in one or more arguments
+
+Usage: cargo check [OPTIONS]
+
+For more information, try '--help'.
+
+
+took 0.0
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret: cannot prepare the standard library: cargo ended with exit status: 1
+error: invalid UTF-8 was detected in one or more arguments
+
+Usage: cargo check [OPTIONS]
+
+For more information, try '--help'.
+rusterpret: the server starts without the standard library, and every page answers with this reason until it is prepared
+rusterpret 0.1.34 serving /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5
+=== rusterpret 0.1.34 --api
+exit None
+503 rusterpret: cannot prepare the standard library. While the interface for programs is on, what stands in the way is named only in the output of the server, because it names files outside the served folder. The next request prepares the standard library again.
+
+took 0.0
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret: cannot prepare the standard library: cargo ended with exit status: 1
+error: invalid UTF-8 was detected in one or more arguments
+
+Usage: cargo check [OPTIONS]
+
+For more information, try '--help'.
+rusterpret: cannot prepare the standard library. While the interface for programs is on, what stands in the way is named only in the output of the server, because it names files outside the served folde
