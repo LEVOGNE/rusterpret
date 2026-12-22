@@ -1048,6 +1048,8 @@ Six response headers make this visible:
 | A file of cargo that Rusterpret does not take on purpose: a named pipe or another special file, a file larger than 16 MiB, `include` or `paths` in a configuration, a directory source with what is no file | 501 | the file or the setting and the reason |
 | A configuration of cargo above the cache folder keeps the standard library from being prepared | 501 | the file or the key and the way out, see [Known limits](#known-limits-of-0126). The next request prepares it again |
 | A call of cargo ran longer than `--cargo-limit` | 503 | the limit. The next request prepares again |
+| Another process has held the preparation of the standard library for longer than `--cargo-limit` (since 0.1.32) | 503 | the limit. The next request tries again and takes the library the other process prepared |
+| The standard library is still being prepared after a start without it, and the request waited `--analysis-limit` (since 0.1.32) | 503 | the limit. The preparation goes on, and the requests share it |
 | The preparation took longer than its limit | 503 | the limit, how long the request waited for a free analysis process and how long the analysis ran, or that no analysis process became free, and how to change the limit. A stopped analysis process is replaced for the next request |
 
 A connection that never sends anything is closed without an answer. Browsers open such connections in
@@ -1585,11 +1587,14 @@ usage and exit code 2.
 [Who can reach it](#who-can-reach-it).
 
 `--analysis-limit` is the time one preparation may take, the wait for a free analysis process
-included, in whole seconds from 1 to 3600. The default is 30.
+included, in whole seconds from 1 to 3600. The default is 30. Since 0.1.32 it is also the longest
+a request waits for the standard library when a server that started without it prepares it.
 
 `--cargo-limit` is the time one call of cargo may take, for the dependencies of a project and for
 the standard library, in whole seconds from 1 to 3600. The default is 600. After it the call is
-ended, the requests that waited are answered with 503, and the next request prepares again.
+ended, the requests that waited are answered with 503, and the next request prepares again. Since
+0.1.32 it is also the longest a start or a request waits for another process that prepares the
+standard library in the same cache folder.
 
 `--lock-limit` is the time a request waits for a file lock, in whole seconds from 1 to 3600. The
 default is 30.
