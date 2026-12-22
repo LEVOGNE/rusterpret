@@ -15346,8 +15346,39 @@ impl Crates {
             ))
     }
 
-    fn masked(&self, place: &Path, report: &str) -> String {
-        String::from_utf8_lossy(&self.veiled(place, report.as_bytes())).into_owned()
+    fn placed(&self, place: &Path, path: &Path) -> String {
+        let within = |folder: &Path, name: &str, skipped: usize| {
+            Self::spelled(folder).into_iter().find_map(|spelling| {
+                let folder = PathBuf::from(
+                    <OsString as std::os::unix::ffi::OsStringExt>::from_vec(spelling),
+                );
+                let inner = path.strip_prefix(&folder).ok()?;
+                let rest: PathBuf = inner.components().skip(skipped).collect();
+                (inner.components().count() >= skipped).then(|| match rest.as_os_str().is_empty() {
+                    true => String::from(name),
+                    false => format!("{name}/{}", rest.display()),
+                })
+            })
+        };
+        let written = Library::home().unwrap_or_default();
+        let kept = self.library.ancestors().nth(2).unwrap_or(&self.library);
+        within(&place.join(Self::COPIES), "<copy>", 1)
+            .or_else(|| within(&written, "<cache>", 0))
+            .or_else(|| within(kept, "<cache>", 0))
+            .or_else(|| within(&self.home, "<cargo-home>", 0))
+            .unwrap_or_else(|| path.display().to_string())
+    }
+
+    fn argued(&self, place: &Path, argument: &str) -> String {
+        let (head, value) = match argument.split_once('=') {
+            Some((head, value)) if value.starts_with('/') => (head, value),
+            _ => ("", argument),
+        };
+        match (value.starts_with('/'), head.is_empty()) {
+            (false, _) => argument.to_owned(),
+            (true, true) => self.placed(place, Path::new(value)),
+            (true, false) => format!("{head}={}", self.placed(place, Path::new(value))),
+        }
     }
 
     fn spelled(path: &Path) -> Vec<Vec<u8>> {
@@ -15357,62 +15388,6 @@ impl Crates {
         }
         found.retain(|spelling| spelling.len() > 1);
         found
-    }
-
-    fn swapped(text: &[u8], places: &[(Vec<u8>, &str)]) -> Vec<u8> {
-        let mut swapped = Vec::with_capacity(text.len());
-        let mut at = 0;
-        while at < text.len() {
-            let found = places
-                .iter()
-                .find(|(spelling, _)| text[at..].starts_with(spelling));
-            match found {
-                Some((spelling, placeholder)) => {
-                    swapped.extend_from_slice(placeholder.as_bytes());
-                    at += spelling.len();
-                }
-                None => {
-                    swapped.push(text[at]);
-                    at += 1;
-                }
-            }
-        }
-        swapped
-    }
-
-    fn veiled(&self, place: &Path, report: &[u8]) -> Vec<u8> {
-        let mut text = report.to_vec();
-        for mut prefix in Self::spelled(&place.join(Self::COPIES)) {
-            prefix.push(b'/');
-            let mut from = 0;
-            while let Some(found) = text[from..]
-                .windows(prefix.len())
-                .position(|window| window == prefix.as_slice())
-            {
-                let at = from + found;
-                let rest = &text[at + prefix.len()..];
-                let name = rest
-                    .iter()
-                    .position(|sign| sign.is_ascii_whitespace() || b"/`'\")".contains(sign))
-                    .unwrap_or(rest.len());
-                text.splice(at..at + prefix.len() + name, *b"<copy>");
-                from = at;
-            }
-        }
-        let written = Library::home().unwrap_or_default();
-        let kept = self.library.ancestors().nth(2).unwrap_or(&self.library);
-        let mut places: Vec<(Vec<u8>, &str)> = Self::spelled(&written)
-            .into_iter()
-            .chain(Self::spelled(kept))
-            .map(|spelling| (spelling, "<cache>"))
-            .chain(
-                Self::spelled(&self.home)
-                    .into_iter()
-                    .map(|spelling| (spelling, "<cargo-home>")),
-            )
-            .collect();
-        places.sort_by_key(|(spelling, _)| std::cmp::Reverse(spelling.len()));
-        Self::swapped(&text, &places)
     }
 
     fn run(&self, serial: u64) {
@@ -15439,13 +15414,6 @@ impl Crates {
                     })
             }
             _ => Built::plain(),
-        };
-        let built = match (&built.trouble, &self.root) {
-            (Some((trouble, report)), Some(root)) if self.bare => Built {
-                written: built.written.clone(),
-                ..Built::failed(built.mark, *trouble, self.masked(&self.place(root), report))
-            },
-            _ => built,
         };
         let mut yard = self.yard.lock().unwrap_or_else(PoisonError::into_inner);
         let own = yard
@@ -15991,10 +15959,13 @@ impl Crates {
     ) -> String {
         let error = String::from_utf8_lossy(&output.stderr);
         let message = format!("{rendered}{}", error.trim_end());
-        let head = format!(
-            "rusterpret: cargo {step} ended with {} for {shown}, so the dependencies are not prepared.",
-            output.status
-        );
+        let heading = |shown: &str| {
+            format!(
+                "rusterpret: cargo {step} ended with {} for {shown}, so the dependencies are not prepared.",
+                output.status
+            )
+        };
+        let head = heading(shown);
         let special = message
             .contains(Snapshot::SPECIAL)
             .then(|| String::from(Self::SPECIAL_KIND));
@@ -16015,15 +15986,25 @@ impl Crates {
         let file = place.join(Self::MESSAGE);
         let kept = fs::create_dir_all(place)
             .and_then(|()| fs::write(&file, format!("{head}\n\n{message}\n")));
-        let whereabouts = match kept {
-            Ok(()) => format!("in {} on the machine of the server", file.display()),
-            Err(failure) => format!(
-                "nowhere, because {} could not be written: {failure}",
-                file.display()
-            ),
+        let whereabouts = |file: &str| match &kept {
+            Ok(()) => format!("in {file} on the machine of the server"),
+            Err(failure) => {
+                format!("nowhere, because {file} could not be written: {failure}")
+            }
         };
-        let noted = format!("{head} Kind: {kind}. The message of cargo is {whereabouts}.");
-        self.journal.parted(&noted, &self.masked(place, &noted));
+        let noted = |head: &str, whereabouts: &str| {
+            format!("{head} Kind: {kind}. The message of cargo is {whereabouts}.")
+        };
+        let hidden = heading(&self.placed(place, Path::new(shown)));
+        let whereabouts = (
+            whereabouts(&file.display().to_string()),
+            whereabouts(&self.placed(place, &file)),
+        );
+        self.journal.parted(
+            &noted(&head, &whereabouts.0),
+            &noted(&hidden, &whereabouts.1),
+        );
+        let (head, whereabouts) = (hidden, whereabouts.1);
         format!(
             "{head} Kind: {kind}. {advice} While the interface for programs is on, the message of cargo is shown neither here nor in the log, because cargo quotes the files it reads, also outside the served folder; it is {whereabouts}. {}\n",
             Self::AGAIN
@@ -16306,7 +16287,7 @@ impl Crates {
                 let message = String::from_utf8_lossy(&output.stderr).into_owned();
                 if message.contains(Self::MEMBER) {
                     let mut report = self.failure("metadata", &named, place, "", &output);
-                    Self::above(&inner, &mut report);
+                    self.above(&inner, &mut report);
                     return Err((Trouble::Diagnostic, report));
                 }
                 if let Some(above) = Self::claimed(&message, &inner) {
@@ -16683,7 +16664,7 @@ impl Crates {
         )])
     }
 
-    fn above(inner: &Path, report: &mut String) {
+    fn above(&self, inner: &Path, report: &mut String) {
         let above = inner
             .ancestors()
             .skip(1)
@@ -16693,7 +16674,10 @@ impl Crates {
             let _ = write!(
                 report,
                 "\nrusterpret: the private copy of Cargo.toml lies in the cache folder, below {}, and cargo may take the copy as a member of that workspace. Set RUSTERPRET_CACHE to a folder outside every Cargo project.\n",
-                above.display()
+                match self.bare {
+                    true => String::from("a Cargo.toml in a folder above the cache folder"),
+                    false => above.display().to_string(),
+                }
             );
         }
     }
@@ -16909,7 +16893,7 @@ impl Crates {
         let metadata = match self.metadata(root, &place, &copied, serial) {
             Ok(metadata) => metadata,
             Err((trouble, mut report)) => {
-                Self::above(&inner, &mut report);
+                self.above(&inner, &mut report);
                 return failed(trouble, report);
             }
         };
@@ -17050,7 +17034,7 @@ impl Crates {
         let shown_page = options
             .iter()
             .map(|argument| match self.bare {
-                true => self.masked(&place, argument),
+                true => self.argued(&place, argument),
                 false => argument.clone(),
             })
             .collect();
@@ -17061,7 +17045,7 @@ impl Crates {
                     .arguments
                     .iter()
                     .map(|argument| match self.bare {
-                        true => self.masked(&place, argument),
+                        true => self.argued(&place, argument),
                         false => argument.clone(),
                     })
                     .collect()

@@ -16885,33 +16885,43 @@ fn while_the_interface_is_on_a_path_in_a_message_is_named_with_a_placeholder() {
     fs::create_dir_all(Live::CACHE).expect("the cache folder of the tests");
     let cache = Path::new(Live::CACHE)
         .canonicalize()
-        .expect("the cache folder of the tests");
-    let page = format!(
-        "#[path = {:?}]\nmod elsewhere;\n\npub fn run() -> i32 {{\n    1\n}}\n",
-        cache.join("elsewhere.rs").display().to_string()
+        .expect("the cache folder of the tests")
+        .display()
+        .to_string();
+    let other: String = cache
+        .chars()
+        .map(|sign| if sign == '/' { '/' } else { 'g' })
+        .collect();
+    let described = |name: &str, guess: &str| {
+        let page = format!(
+            "#[path = {:?}]\nmod elsewhere;\n\npub fn run() -> i32 {{\n    1\n}}\n",
+            format!("{guess}/elsewhere.rs")
+        );
+        let live = Live::interface(name, &[("index.rs", page.as_str())]);
+        let described = Parsed::parse(&live.api("describe", r#"{"page":"/"}"#).body);
+        assert_eq!(described.get("state").text(), "diagnostic", "{described:?}");
+        let report = described.get("report").text().to_owned();
+        assert!(
+            report.contains(&format!("--> {guess}/elsewhere.rs:1:1"))
+                && !report.contains("<cache>"),
+            "the report names the file as the page wrote it: {described:?}"
+        );
+        let mut strings = Vec::new();
+        Warned::strings(described.get("diagnostics"), &mut strings);
+        assert!(
+            strings.iter().any(|text| text == "<outside>"),
+            "{strings:?}"
+        );
+        for text in &strings {
+            assert!(!text.contains(guess) && !text.contains("<cache>"), "{text}");
+        }
+        (report.replace(guess, "<guess>"), strings)
+    };
+    assert_eq!(
+        described("message-paths", &cache),
+        described("message-paths-wrong", &other),
+        "a file of the cache folder a page names itself is answered as any file outside"
     );
-    let live = Live::interface("message-paths", &[("index.rs", page.as_str())]);
-    let described = Parsed::parse(&live.api("describe", r#"{"page":"/"}"#).body);
-    assert_eq!(described.get("state").text(), "diagnostic", "{described:?}");
-    let report = described.get("report").text();
-    assert!(
-        report.contains("--> <cache>/elsewhere.rs:1:1")
-            && !report.contains(&cache.display().to_string()),
-        "{described:?}"
-    );
-    let diagnostics = described.get("diagnostics");
-    let mut strings = Vec::new();
-    Warned::strings(diagnostics, &mut strings);
-    assert!(
-        strings
-            .iter()
-            .any(|text| text.contains("<cache>/elsewhere.rs")),
-        "{diagnostics:?}"
-    );
-    for text in &strings {
-        assert!(!text.contains(&cache.display().to_string()), "{text}");
-        assert!(!text.contains(Live::CACHE), "{text}");
-    }
 }
 
 struct Hard;
@@ -32989,9 +32999,49 @@ fn behind_the_interface_a_right_guess_in_a_local_library_comes_back_as_a_wrong_o
             Unread::undated(&about)
         )
     };
+    let flagged = |guess: &str| {
+        Live::put(
+            &project.site.join("Cargo.toml"),
+            Mistaken::MANIFEST.as_bytes(),
+        );
+        Live::put(
+            &project.site.join("mylib/src/lib.rs"),
+            Mistaken::STEPPED.as_bytes(),
+        );
+        Live::put(
+            &project.site.join(".cargo/config.toml"),
+            format!(
+                "[build]\nrustflags = [\"--cfg\", 'guessed=\"{guess}/\"', \"--check-cfg\", 'cfg(guessed, values(\"{guess}/\"))']\n"
+            )
+            .as_bytes(),
+        );
+        let page = live.get("/?x=0");
+        let described = live.api("describe", r#"{"page":"/"}"#).body;
+        assert!(
+            page.status == 200
+                && described.contains(guess)
+                && described.contains("dependency=<cache>/"),
+            "{} {described}",
+            page.body
+        );
+        let mut plain = String::new();
+        let mut run = String::new();
+        for sign in Unread::undated(&described).chars() {
+            match sign.is_ascii_hexdigit() {
+                true => run.push(sign),
+                false => {
+                    plain.push_str(if run.len() == 16 { "#" } else { run.as_str() });
+                    run.clear();
+                    plain.push(sign);
+                }
+            }
+        }
+        format!("{} {}\n{plain}{run}", page.status, page.body)
+    };
     for (form, asked) in [
         ("a local library", &asked as &dyn Fn(&str) -> String),
         ("a manifest", &named),
+        ("a flag for the compiler", &flagged),
     ] {
         for (case, place) in &right {
             let case = format!("{case} in {form}");
