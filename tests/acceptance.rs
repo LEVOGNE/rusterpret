@@ -13844,6 +13844,98 @@ fn an_error_in_the_code_of_a_dependency_is_the_diagnostic_of_cargo_check() {
 }
 
 #[test]
+fn a_crate_in_the_layout_of_the_registry_in_the_cargo_home_answers_and_is_named_by_its_placeholder()
+{
+    let index = "index.crates.io-1949cf8c6b5b557f";
+    let (name, version) = ("rusterpret-test-faulty", "0.1.0");
+    let folder = format!("{name}-{version}");
+    let manifest = format!(
+        "[package]\nname = \"registry-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\n{name} = \"={version}\"\n"
+    );
+    let page = "pub fn run() -> i32 {\n    rusterpret_test_faulty::third(&[1, 2, 3])\n}\n";
+    let wrong = "pub fn run() -> i32 {\n    rusterpret_test_faulty::third(3)\n}\n";
+    let registry = |project: &Project| {
+        fs::remove_file(project.home.join("config.toml")).expect("no replacement of crates.io");
+        let base = project.home.join("registry");
+        Live::put(
+            &base.join("index").join(index).join("config.json"),
+            b"{\n  \"dl\": \"https://static.crates.io/crates\",\n  \"api\": \"https://crates.io\"\n}\n",
+        );
+        let entry = format!(
+            "{{\"name\":\"{name}\",\"vers\":\"{version}\",\"deps\":[],\"cksum\":\"{}\",\"features\":{{}},\"yanked\":false}}",
+            "a".repeat(64)
+        );
+        let mut cached = vec![3, 2, 0, 0, 0];
+        for part in ["etag: \"rusterpret\"", version, entry.as_str()] {
+            cached.extend_from_slice(part.as_bytes());
+            cached.push(0);
+        }
+        Live::put(
+            &base
+                .join("index")
+                .join(index)
+                .join(".cache/ru/st")
+                .join(name),
+            &cached,
+        );
+        Live::put(
+            &base
+                .join("cache")
+                .join(index)
+                .join(format!("{folder}.crate")),
+            b"x",
+        );
+        let unpacked = base.join("src").join(index).join(&folder);
+        for file in ["Cargo.toml", "src/lib.rs"] {
+            let content = fs::read(Path::new(Project::CRATES).join(&folder).join(file))
+                .expect("a file of the crate");
+            Live::put(&unpacked.join(file), &content);
+        }
+        Live::put(&unpacked.join(".cargo-ok"), b"{\"v\":1}");
+        project.locked();
+        let lock = fs::read_to_string(project.site.join("Cargo.lock")).expect("the lockfile");
+        assert!(
+            lock.contains("source = \"registry+https://github.com/rust-lang/crates.io-index\""),
+            "{lock}"
+        );
+    };
+    let within = format!("<cargo-home>/registry/src/{index}/{folder}/src/lib.rs");
+    for interface in [false, true] {
+        let project = Project::lay(
+            &format!("registry-layout-{interface}"),
+            &[("Cargo.toml", manifest.as_str()), ("index.rs", page)],
+        );
+        registry(&project);
+        let options: &[&str] = if interface { &["--api"] } else { &[] };
+        let live = project.serve(options, &[("RUSTERPRET_TOKEN", Live::TOKEN)]);
+        let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.body.as_str()),
+            (200, "3"),
+            "interface {interface}: a crate of the registry folder of the cargo home answers as cargo run"
+        );
+        fs::write(project.site.join("index.rs"), wrong).expect("a page with a type error");
+        let reply = live.get("/");
+        assert_eq!(reply.status, 500, "{}", reply.body);
+        let real = project
+            .home
+            .join("registry/src")
+            .join(index)
+            .join(&folder)
+            .join("src/lib.rs")
+            .display()
+            .to_string();
+        let named = if interface { within.clone() } else { real };
+        assert!(
+            reply.body.contains(&format!("--> {named}:1:"))
+                && reply.body.contains("pub fn third(items: &[i32]) -> i32"),
+            "interface {interface}: the note names {named} and quotes the crate: {}",
+            reply.body
+        );
+    }
+}
+
+#[test]
 fn while_the_interface_is_on_a_diagnostic_shows_the_source_of_a_dependency() {
     let project = Project::copied("crate-source");
     fs::write(
