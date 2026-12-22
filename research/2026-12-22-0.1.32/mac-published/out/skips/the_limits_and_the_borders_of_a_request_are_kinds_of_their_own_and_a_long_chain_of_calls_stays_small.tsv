@@ -1,0 +1,1 @@
+the_limits_and_the_borders_of_a_request_are_kinds_of_their_own_and_a_long_chain_of_calls_stays_small	limit-memory	the test not run: its kind limit-memory is switched off by RUSTERPRET_TEST_SKIP

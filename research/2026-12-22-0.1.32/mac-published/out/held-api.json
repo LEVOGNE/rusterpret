@@ -1,0 +1,105 @@
+{
+  "pid": 2285,
+  "lock_pid": 2282,
+  "tcp": 0.021014833997469395,
+  "start_notice": 3.039229083995451,
+  "http": {
+    "status": 503,
+    "headers": {
+      "content-type": "text/plain; charset=utf-8",
+      "content-security-policy": "default-src 'none'; frame-ancestors 'none'",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "referrer-policy": "no-referrer",
+      "connection": "close",
+      "content-length": "259",
+      "x-rusterpret-error": "compiler",
+      "x-rusterpret-error-kind": "compiler",
+      "x-rusterpret-version": "0",
+      "x-rusterpret-prepared": "fresh"
+    },
+    "body": "rusterpret: cannot prepare the standard library. While the interface for programs is on, what stands in the way is named only in the output of the server, because it names files outside the served folder. The next request prepares the standard library again.\n",
+    "elapsed": 3.0103484999999637
+  },
+  "api": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "content-security-policy": "default-src 'none'; frame-ancestors 'none'",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "referrer-policy": "no-referrer",
+      "connection": "close",
+      "content-length": "1002"
+    },
+    "body": {
+      "status": 503,
+      "content_type": "text/plain; charset=utf-8",
+      "headers": {
+        "X-Rusterpret-Error": "compiler",
+        "X-Rusterpret-Error-Kind": "compiler",
+        "X-Rusterpret-Version": "0",
+        "X-Rusterpret-Prepared": "fresh"
+      },
+      "body": "rusterpret: cannot prepare the standard library. While the interface for programs is on, what stands in the way is named only in the output of the server, because it names files outside the served folder. The next request prepares the standard library again.\n",
+      "encoding": "utf-8",
+      "bytes": 259,
+      "truncated": false,
+      "printed": "",
+      "printed_bytes": 0,
+      "diagnostics": {
+        "version": 0,
+        "items": [],
+        "truncated": false,
+        "omitted": 0
+      },
+      "error": {
+        "version": 0,
+        "class": "compiler",
+        "kind": "compiler",
+        "status": 503,
+        "message": "rusterpret: cannot prepare the standard library. While the interface for programs is on, what stands in the way is named only in the output of the server, because it names files outside the served folder. The next request prepares the standard library again.\n",
+        "trace": [],
+        "truncated": false,
+        "omitted": 0
+      }
+    },
+    "elapsed": 3.0545494580001105
+  },
+  "retry": {
+    "status": 503,
+    "headers": {
+      "content-type": "text/plain; charset=utf-8",
+      "content-security-policy": "default-src 'none'; frame-ancestors 'none'",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "referrer-policy": "no-referrer",
+      "connection": "close",
+      "content-length": "259",
+      "x-rusterpret-error": "compiler",
+      "x-rusterpret-error-kind": "compiler",
+      "x-rusterpret-version": "0",
+      "x-rusterpret-prepared": "fresh"
+    },
+    "body": "rusterpret: cannot prepare the standard library. While the interface for programs is on, what stands in the way is named only in the output of the server, because it names files outside the served folder. The next request prepares the standard library again.\n",
+    "elapsed": 3.214322334009921
+  },
+  "prepared_by": "auxiliary",
+  "final": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/plain; charset=utf-8",
+      "content-security-policy": "default-src 'none'; frame-ancestors 'none'",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "referrer-policy": "no-referrer",
+      "connection": "close",
+      "content-length": "2",
+      "x-rusterpret-steps": "479",
+      "x-rusterpret-version": "1",
+      "x-rusterpret-prepared": "fresh"
+    },
+    "body": "42",
+    "elapsed": 0.039078959001926705
+  }
+}

@@ -1,0 +1,11 @@
+
+running 1 test
+test tangle_a_cfg_from_rustflags_reaches_the_page_a_library_and_a_crate ... ok
+
+successes:
+
+successes:
+    tangle_a_cfg_from_rustflags_reaches_the_page_a_library_and_a_crate
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 432 filtered out; finished in 1.54s
+

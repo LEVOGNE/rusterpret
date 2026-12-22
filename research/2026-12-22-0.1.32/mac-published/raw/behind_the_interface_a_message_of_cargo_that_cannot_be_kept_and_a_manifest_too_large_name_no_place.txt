@@ -1,0 +1,11 @@
+
+running 1 test
+test behind_the_interface_a_message_of_cargo_that_cannot_be_kept_and_a_manifest_too_large_name_no_place ... ok
+
+successes:
+
+successes:
+    behind_the_interface_a_message_of_cargo_that_cannot_be_kept_and_a_manifest_too_large_name_no_place
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 432 filtered out; finished in 0.40s
+

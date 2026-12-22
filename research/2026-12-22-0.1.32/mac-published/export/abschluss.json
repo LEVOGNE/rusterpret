@@ -1,0 +1,24 @@
+{
+  "commit": "dda578ce02f08645c424c8cf94e44d4d5d72e13d",
+  "package": "rusterpret@0.1.32",
+  "tests": 432,
+  "verdicts": {
+    "bestanden": 303,
+    "ignoriert": 29,
+    "ganz ausgelassen": 90,
+    "teilweise ausgelassen": 10
+  },
+  "bind_successes": 805,
+  "doc": "bestanden",
+  "pair": [
+    1,
+    1
+  ],
+  "held_http_seconds": [
+    3.0573574169975473,
+    3.0103484999999637
+  ],
+  "held_api_seconds": 3.0545494580001105,
+  "skipped_lines": 103,
+  "open_listeners": 0
+}
