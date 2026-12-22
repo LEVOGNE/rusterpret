@@ -1,0 +1,7 @@
+ .gitignore          |   1 +
+ src/main.rs         |  22 ++--
+ tests/acceptance.rs | 296 ++++++++++++++++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 309 insertions(+), 10 deletions(-)
+:100644 100644 0c5c2a68d343a36c2073c261669343938760aee2 d8514a12d4fbd71fd80f02f495d7ba220f65b0de M	.gitignore
+:100644 100644 a38f8dbf7954e3e56ef4d5ce0eb35a221d53ab34 d5ff91487d999539cdacb5b3b2cc451ecacae56c M	src/main.rs
+:100644 100644 c6dc6afe181f49bd990f086255d030b1ed38ce8c 942b891a4c3031c7c6e236900fb8ebebdaa2e51b M	tests/acceptance.rs

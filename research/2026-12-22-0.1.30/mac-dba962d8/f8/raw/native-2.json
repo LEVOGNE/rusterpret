@@ -1,0 +1,5 @@
+{
+  "status": 101,
+  "stdout": "",
+  "stderr": "\nthread 'main' (2273235) panicked at mylib/src/lib.rs:2:1:\nF8 local panic\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+}

@@ -1,0 +1,31 @@
+{
+  "klassen": {
+    "bestanden": 302,
+    "ignoriert": 28,
+    "ganz ausgelassen": 82,
+    "teilweise ausgelassen": 10,
+    "fehlgeschlagen": 1
+  },
+  "original": 423,
+  "ungeprueft": 0,
+  "skipnamen": {
+    "fifo": 17,
+    "compiler-redirect": 10,
+    "isolation-probe": 48,
+    "platform-proc": 2,
+    "native-hooks": 1,
+    "fs-links": 7,
+    "case-folding": 1,
+    "device-files": 1,
+    "duration": 3,
+    "limit-memory": 2,
+    "guest-network": 1
+  },
+  "bindungen": 803,
+  "festport_F8": 2,
+  "listener": 801,
+  "minimum": 27980,
+  "maximum": 27999,
+  "restlistener": 0,
+  "checkout_status": ""
+}

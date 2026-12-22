@@ -1,0 +1,5 @@
+{
+  "status": 0,
+  "stdout": "F8HOOK|mylib/src/lib.rs|11|5|F8 local panic\ncaught\n",
+  "stderr": ""
+}

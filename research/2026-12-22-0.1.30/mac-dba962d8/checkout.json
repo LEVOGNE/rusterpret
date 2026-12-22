@@ -1,0 +1,36 @@
+{
+  "commit": "dba962d8557b1257543857d57187cd5f25967990",
+  "base": "45bba70e0426494775b317576541774bf78c227e",
+  "branch_snapshot": "a5465c6f5054b50dc9cc8855f67c2c87b81c1a75",
+  "status": "",
+  "files": 7065,
+  "missing": [],
+  "vol": [
+    "File System Personality:   APFS"
+  ],
+  "same_inode": true,
+  "collisions": [],
+  "previous": {
+    "target-lab/tmp/rusterpret-3219149-fold-pattern-one-native/site/m/A/Cargo.toml": false,
+    "target-lab/tmp/rusterpret-3219149-fold-pattern-star-native/site/m/A/Cargo.toml": false,
+    "target-lab/tmp/rusterpret-3219149-fold-pattern-not-native/site/m/A/Cargo.toml": false,
+    "target-lab/tmp/rusterpret-3219149-fold-pattern-begins-native/site/m/A/Cargo.toml": false,
+    "target-lab/tmp/rusterpret-3219149-fold-pattern-two-native/site/m/A/Cargo.toml": false,
+    "target-lab/tmp/rusterpret-3219149-fold-pattern-middle-native/site/m/A/Cargo.toml": false,
+    "target-lab/tmp/rusterpret-3219149-fold-pattern-nowhere-native/site/m/A/Cargo.toml": false,
+    "target-lab/tmp/rusterpret-3219149-fold-pattern-set-native/site/m/A/Cargo.toml": false,
+    "target-lab/tmp/rusterpret-3219149-fold-pattern-range-native/site/m/A/Cargo.toml": false,
+    "target-lab/tmp/rusterpret-3219149-fold-pattern-deep-native/site/m/A/Cargo.toml": false,
+    "target-lab/tmp/rusterpret-3219149-fold-pattern-twice-native/site/m/A/Cargo.toml": false,
+    "target-lab/tmp/rusterpret-3219149-fold-pattern-ends-native/site/m/A/Cargo.toml": false,
+    "target-lab/tmp/rusterpret-3219149-fold-pattern-caret-native/site/m/A/Cargo.toml": false,
+    "target-lab/tmp/rusterpret-3219149-fold-pattern-none-native/site/m/A/Cargo.toml": false,
+    "target-lab/tmp/rusterpret-3219149-fold-pattern-dash-native/site/m/A/Cargo.toml": false,
+    "target-lab/tmp/rusterpret-3219149-fold-pattern-upper-native/site/m/A/Cargo.toml": false,
+    "target-lab/tmp/rusterpret-3219149-fold-pattern-bracket-native/site/m/A/Cargo.toml": false,
+    "target-lab/tmp/rusterpret-3219149-fold-pattern-open-native/site/m/A/Cargo.toml": false,
+    "target-lab/tmp/rusterpret-3219149-fold-pattern-file-native/site/m/A/Cargo.toml": false
+  },
+  "toolchain_diff": "",
+  "offline_inherited": null
+}
