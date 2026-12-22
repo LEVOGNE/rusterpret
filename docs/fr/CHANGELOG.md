@@ -11,6 +11,54 @@ Les mesures ont leur place dans [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.32 (@DATE@)
+
+La 0.1.32 ferme les deux blocages de l'inventaire qui pouvaient l'être : un démarrage qui attendait sans limite et sans un mot un autre processus qui prépare la bibliothèque standard, et des requêtes qui retentaient chacune pour elle-même une préparation qui échoue, l'une après l'autre. Un serveur dont la bibliothèque standard est préparée répond comme avec la 0.1.31.
+
+### Un démarrage n'attend plus sans limite un autre processus
+
+Deux serveurs qui démarrent sur le même dossier du cache préparent la bibliothèque standard une fois : le second trouve le verrou du dossier tenu et attend. Jusqu'à la 0.1.31, il attendait aussi longtemps que le verrou était tenu et n'écrivait rien, si bien qu'un cargo bloqué dans un processus retenait chaque démarrage ultérieur (H2 de l'inventaire, lu dans le code le 2026-12-04 et jamais exécuté). Maintenant le verrou est tenté, la sortie du serveur dit une fois `waiting for another process that prepares the standard library ...`, et l'attente se termine à `--cargo-limit`, 600 secondes par défaut, avec la raison `another process has held its preparation for longer than the limit`. Le serveur démarre tout de même, comme depuis la 0.1.19, et la requête suivante réessaie.
+
+### Les requêtes partagent une préparation après un démarrage sans la bibliothèque standard
+
+Un serveur qui a démarré sans la bibliothèque standard, parce que sa préparation a échoué, la prépare lors d'une requête. Jusqu'à la 0.1.31, chaque requête le tentait elle-même : pendant que cargo était bloqué, les requêtes attendaient l'une après l'autre, chacune jusqu'à `--cargo-limit`, si bien que la quatrième de quatre requêtes attendait quatre limites (H3, laissé ouvert par la 0.1.19). Maintenant la première requête lance une tentative en arrière-plan et chaque requête la partage : une requête attend au plus `--analysis-limit`, 30 secondes par défaut, puis reçoit 503 et `the standard library is still being prepared`, tandis que la tentative continue ; quand la tentative échoue, toutes les requêtes qui la partageaient reçoivent sa raison, et la requête suivante lance la tentative suivante. Le serveur n'exécute jamais plus d'un cargo pour la bibliothèque standard, et ce cargo se termine avec le serveur. La première tentative, au démarrage, tourne avant l'affichage de l'adresse, comme avant.
+
+### Pour l'opérateur
+
+- Quand le dossier de la bibliothèque standard ou son verrou ne peut pas être créé, la sortie du serveur nomme le dossier, là où elle disait seulement `Permission denied` (trouvé sur le Mac avec la 0.1.31). Derrière l'interface, la réponse ne porte toujours que la raison.
+
+### Le prix, et ce qui reste ouvert
+
+- **Un serveur avec un `--cargo-limit` court qui démarre pendant qu'un autre processus prépare la bibliothèque standard** répond 503 après cette limite, là où il attendait que l'autre ait fini, et la requête suivante trouve la bibliothèque que l'autre processus a préparée. Cela touche qui fixe une limite sous les quelque 15 secondes que dure une préparation et démarre entre-temps un second processus sur le même dossier du cache ; la valeur par défaut de `--cargo-limit` est 600 secondes. L'attente au verrou ne reçoit pas de limite propre.
+- **Une requête après un démarrage sans la bibliothèque standard attend au plus `--analysis-limit`,** même quand la préparation aurait réussi un peu plus tard ; elle redemande.
+- **Derrière l'interface, le refus court de la bibliothèque standard distingue cinq raisons** là où la 0.1.31 en distinguait quatre : la nouvelle est qu'elle est encore en préparation. Aucune ne nomme un lieu.
+- Ce que liste l'inventaire dans `CONTRIBUTING.md`.
+
+### Pas encore pris en charge dans la 0.1.32
+
+- Ce que liste la 0.1.31.
+
+### Tests
+
+- La suite compte 432 tests là où la 0.1.31 en avait 428 : 424 tournent dans `quick`, et huit y sont ignorés, les sept d'avant et un nouveau test du démarrage à froid. Nouveaux : un verrou de la bibliothèque standard tenu par un autre processus, avec et sans l'interface : le démarrage et la requête attendent la limite de 3 secondes et non 8, la sortie nomme l'attente et la raison, et aucun cargo ne tourne ; neuf requêtes en trois vagues à travers la limite d'une requête, avec un cargo bloqué : on dit aux deux premières vagues que la bibliothèque est encore en préparation, la troisième partage la tentative et reçoit sa raison, le serveur a au plus un cargo à chaque regard, la tentative continue après le départ de sa requête, et le cargo se termine avec le serveur ; et dans le démarrage à froid, deux serveurs à la fois sur un cache neuf préparent une fois et celui qui attend le dit une fois, et un démarrage qui trouve le verrou tenu pendant 4 secondes attend puis prépare la bibliothèque lui-même. Demandé par le coordinateur : une préparation en arrière-plan qui meurt sans résultat, mise en panique par un crochet des tests, reçoit aussitôt 503 et sa raison, et la requête suivante réessaie, là où l'état serait resté pour toujours à « en préparation » ; un objet dans le fil le remet en place quelle que soit la façon dont le fil se termine. Deux tests portent le genre `isolation-probe` avant la partie qu'une machine ne peut pas exécuter, si bien que la vérification sur le Mac ne les laisse plus de côté à la main.
+- Mutations : chaque requête avec une tentative à elle (le code de la 0.1.31), une attente d'une requête sans limite, une limite du verrou quatre fois plus longue et un fil qui se termine sans remettre l'état en place font chacun passer un test au rouge. La dernière était verte jusqu'à ce que le test tienne la limite aussi par le haut.
+
+### Mesuré
+
+@MEASURED@
+
+### Vérification de la 0.1.32
+
+@FULL@
+
+@REVIEW@
+
+@MAC@
+
+### Erreurs de la 0.1.32 et leurs enseignements
+
+- **Une limite ajoutée a changé ce sur quoi deux tests comptaient.** Deux tests démarrent un serveur avec un `--cargo-limit` de 2 et 3 secondes sur le dossier du cache que tous les tests partagent. Juste après un nouveau numéro de version, un autre test y prépare la bibliothèque pendant environ 15 secondes, et avec la limite au verrou ces deux serveurs ont abandonné là où ils avaient attendu. Cela s'est vu à la première exécution après le changement de numéro et pas à la seconde. La règle : un test avec une limite courte prépare ce qu'il partage avant de démarrer son serveur, et la première exécution après un nouveau numéro se lit, elle ne se répète pas jusqu'à ce qu'elle soit verte.
+
 ## 0.1.31 (2026-12-22)
 
 La 0.1.31 ferme une fuite derrière l'interface pour les programmes, restée ouverte depuis la 0.1.24 : un programme pouvait distinguer une supposition juste du chemin du cargo home ou du dossier du cache d'une fausse. Derrière l'interface, plus aucun texte n'est remplacé. Sans l'interface, rien ne change.

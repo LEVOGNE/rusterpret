@@ -1078,6 +1078,8 @@ Altı yanıt başlığı bunu görünür kılar:
 | Rusterpret'in bilerek kabul etmediği bir cargo dosyası: adlandırılmış bir boru ya da başka bir özel dosya, 16 MiB'den büyük bir dosya, bir yapılandırmada `include` ya da `paths`, dosya olmayan bir şey içeren bir dizin kaynağı | 501 | dosya ya da ayar ve gerekçe |
 | Önbellek klasörünün üstündeki bir cargo yapılandırması standart kütüphanenin hazırlanmasını engelliyor | 501 | dosya ya da anahtar ve çıkış yolu, bilinen sınırlara bakın. Sonraki istek onu yeniden hazırlar |
 | Bir cargo çağrısı `--cargo-limit` değerinden uzun sürdü | 503 | sınır. Sonraki istek yeniden hazırlar |
+| Başka bir süreç standart kütüphanenin hazırlığını `--cargo-limit` değerinden uzun tuttu (0.1.32'den beri) | 503 | sınır. Sonraki istek yeniden dener ve öteki sürecin hazırladığı kütüphaneyi alır |
+| Standart kütüphane, onsuz bir başlatmadan sonra hâlâ hazırlanıyor ve istek `--analysis-limit` kadar bekledi (0.1.32'den beri) | 503 | sınır. Hazırlık sürer ve istekler onu paylaşır |
 | Hazırlık, sınırından uzun sürdü | 503 | sınır, isteğin boş bir analiz sürecini ne kadar beklediği ve analizin ne kadar sürdüğü ya da hiçbir analiz sürecinin boşalmadığı, ve sınırın nasıl değiştirileceği. Durdurulan bir analiz süreci sonraki istek için yenisiyle değiştirilir |
 
 Hiçbir şey göndermeyen bir bağlantı yanıt verilmeden kapatılır. Tarayıcılar bu tür bağlantıları
@@ -1622,11 +1624,15 @@ dinlemez. `--port` ile siteyi bir tarayıcıya da sunar.
 [Ona kim erişebilir](#ona-kim-erişebilir).
 
 `--analysis-limit`, boş bir analiz sürecini bekleme süresi dâhil, tek bir hazırlığın sürebileceği
-süredir; 1 ile 3600 arasında tam saniye olarak verilir. Varsayılan değer 30'dur.
+süredir; 1 ile 3600 arasında tam saniye olarak verilir. Varsayılan değer 30'dur. 0.1.32'den beri bu,
+standart kütüphane olmadan başlamış bir sunucu onu hazırlarken bir isteğin standart kütüphaneyi
+bekleyeceği en uzun süredir de.
 
 `--cargo-limit`, bir cargo çağrısının sürebileceği süredir; bir projenin bağımlılıkları ve standart
 kütüphane için geçerlidir, 1 ile 3600 arasında tam saniye olarak verilir. Varsayılan değer
 600'dür. Sonrasında çağrı bitirilir, bekleyen istekler 503 alır ve sonraki istek yeniden hazırlar.
+0.1.32'den beri bu, bir başlatmanın ya da bir isteğin, standart kütüphaneyi aynı önbellek klasöründe
+hazırlayan başka bir süreci bekleyeceği en uzun süredir de.
 
 `--lock-limit`, bir isteğin bir dosya kilidini bekleyebileceği süredir; 1 ile 3600 arasında tam
 saniye olarak verilir. Varsayılan değer 30'dur.

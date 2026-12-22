@@ -10,6 +10,54 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
+## 0.1.32 (@DATE@)
+
+0.1.32, envanterin kapatılabilen iki takılmasını kapatır: standart kütüphaneyi hazırlayan başka bir süreci sınırsız ve tek söz etmeden bekleyen bir başlatma ve başarısız olan bir hazırlığı her biri kendi başına, birbiri ardına yeniden deneyen istekler. Standart kütüphanesi hazırlanmış bir sunucu 0.1.31 ile olduğu gibi yanıt verir.
+
+### Bir başlatma artık başka bir süreci sınırsız beklemez
+
+Aynı önbellek klasörü üzerinde başlayan iki sunucu standart kütüphaneyi bir kez hazırlar: ikincisi klasörün kilidini tutulmuş bulur ve bekler. 0.1.31'e kadar kilit tutulduğu sürece bekliyor ve hiçbir şey yazmıyordu, bu yüzden bir süreçte asılı kalan bir cargo sonraki her başlatmayı alıkoyuyordu (envanterin H2 maddesi, 2026-12-04 tarihinde kodda okundu ve hiç çalıştırılmadı). Artık kilit denenir, sunucunun çıktısı bir kez `waiting for another process that prepares the standard library ...` der ve bekleme `--cargo-limit` sınırında, varsayılan olarak 600 saniyede, `another process has held its preparation for longer than the limit` nedeniyle sona erer. Sunucu, 0.1.19'dan beri olduğu gibi, yine de başlar ve sonraki istek yeniden dener.
+
+### Standart kütüphane olmadan bir başlatmadan sonra istekler tek bir hazırlığı paylaşır
+
+Hazırlığı başarısız olduğu için standart kütüphane olmadan başlamış bir sunucu onu bir istekte hazırlar. 0.1.31'e kadar her istek bunu kendisi deniyordu: cargo asılı kalırken istekler birbiri ardına, her biri `--cargo-limit` sınırına kadar bekliyordu, bu yüzden dört isteğin dördüncüsü dört sınır bekliyordu (H3, 0.1.19'un açık bıraktığı). Artık ilk istek arka planda tek bir deneme başlatır ve her istek onu paylaşır: bir istek en çok `--analysis-limit` kadar, varsayılan olarak 30 saniye bekler ve sonra, deneme sürerken, 503 ve `the standard library is still being prepared` ile yanıtlanır; deneme başarısız olduğunda onu paylaşan bütün istekler onun nedenini alır ve sonraki istek sonraki denemeyi başlatır. Sunucu standart kütüphane için hiçbir zaman birden fazla cargo çalıştırmaz ve o cargo sunucuyla birlikte biter. İlk deneme, başlatmada, eskisi gibi adres yazdırılmadan önce çalışır.
+
+### İşletmeci için
+
+- Standart kütüphanenin klasörü ya da kilidi oluşturulamadığında sunucunun çıktısı, yalnızca `Permission denied` dediği yerde, klasörü adlandırır (Mac'te 0.1.31 ile bulundu). Arayüzün arkasında yanıt yine yalnızca nedeni taşır.
+
+### Bedeli ve açık kalanlar
+
+- **Başka bir süreç standart kütüphaneyi hazırlarken başlayan, kısa bir `--cargo-limit` değerine sahip bir sunucu,** ötekinin bitmesini beklediği yerde, o sınırdan sonra 503 yanıtı verir ve sonraki istek öteki sürecin hazırladığı kütüphaneyi bulur. Bu, bir hazırlığın sürdüğü yaklaşık 15 saniyenin altında bir sınır koyan ve o sırada aynı önbellek klasörü üzerinde ikinci bir süreç başlatan kişiyi etkiler; `--cargo-limit` için varsayılan değer 600 saniyedir. Kilitteki bekleme kendine ait bir sınır almaz.
+- **Standart kütüphane olmadan bir başlatmadan sonra bir istek en çok `--analysis-limit` kadar bekler,** hazırlık biraz sonra başarılı olacak olsa bile; yeniden sorar.
+- **Arayüzün arkasında standart kütüphanenin kısa reddi beş nedeni birbirinden ayırır,** 0.1.31 ise dört nedeni ayırıyordu: yenisi, kütüphanenin hâlâ hazırlanıyor olmasıdır. Hiçbiri bir yer adlandırmaz.
+- Envanterin `CONTRIBUTING.md` içinde listeledikleri.
+
+### 0.1.32'de henüz desteklenmeyenler
+
+- 0.1.31'in listeledikleri.
+
+### Testler
+
+- Paket, 0.1.31'in 428 testine karşılık 432 test içerir: 424'ü `quick` içinde çalışır, sekizi orada yok sayılır, eskisi gibi yedisi ve soğuk başlatmanın yeni bir testi. Yeni: standart kütüphanenin başka bir sürecin tuttuğu bir kilidi, arayüzle ve arayüz olmadan: başlatma ve istek 3 saniyelik sınırı bekler, 8 saniyeyi değil, çıktı beklemeyi ve nedeni adlandırır ve hiçbir cargo çalışmaz; bir isteğin sınırını aşan üç dalgada dokuz istek, asılı kalan bir cargo ile: ilk iki dalgaya kütüphanenin hâlâ hazırlandığı söylenir, üçüncüsü denemeyi paylaşır ve onun nedenini alır, sunucunun her bakışta en çok bir cargo'su vardır, deneme isteği gittikten sonra da sürer ve cargo sunucuyla birlikte biter; ve soğuk başlatmada, taze bir önbellek üzerinde aynı anda iki sunucu bir kez hazırlar ve bekleyen bunu bir kez söyler, kilidi 4 saniye boyunca tutulmuş bulan bir başlatma ise bekler ve sonra kütüphaneyi kendisi hazırlar. Koordinatörün istediği: testlerin bir kancasıyla paniğe sokulan, sonuç vermeden ölen arka plandaki bir hazırlık hemen 503 ve nedeniyle yanıtlanır ve sonraki istek yeniden dener, oysa durum sonsuza dek «hazırlanıyor» olarak kalırdı; iş parçacığındaki bir nesne, iş parçacığı nasıl biterse bitsin, durumu geri alır. İki test, bir makinenin çalıştıramayacağı bölümden önce `isolation-probe` türünü taşır, böylece Mac'teki kontrol onları artık elle dışarıda bırakmaz.
+- Mutasyonlar: her isteğin kendi denemesini yapması (0.1.31'in kodu), bir isteğin sınırsız beklemesi, kilidin dört kat uzun bir sınırı ve durumu geri almadan biten bir iş parçacığı: her biri bir testi kırmızıya döndürür. Sonuncusu, test sınırı yukarıdan da tutana kadar yeşildi.
+
+### Ölçülenler
+
+@MEASURED@
+
+### 0.1.32'nin doğrulanması
+
+@FULL@
+
+@REVIEW@
+
+@MAC@
+
+### 0.1.32'deki hatalar ve öğrettikleri
+
+- **Eklenen bir sınır, iki testin güvendiği şeyi değiştirdi.** İki test, bütün testlerin paylaştığı önbellek klasörü üzerinde `--cargo-limit` değeri 2 ve 3 saniye olan bir sunucu başlatır. Yeni bir sürüm numarasının hemen ardından başka bir test kütüphaneyi orada yaklaşık 15 saniye boyunca hazırlar ve kilitteki sınırla bu iki sunucu, eskiden bekledikleri yerde vazgeçti. Bu, numara değiştikten sonraki ilk çalıştırmada görüldü, ikincisinde görülmedi. Kural: kısa sınırlı bir test, paylaştığı şeyi sunucusunu başlatmadan önce hazırlar ve yeni bir numaradan sonraki ilk çalıştırma okunur, yeşil olana kadar tekrarlanmaz.
+
 ## 0.1.31 (2026-12-22)
 
 0.1.31, programlar için arayüzün arkasında 0.1.24'ten beri açık duran bir sızıntıyı kapatır: bir program cargo home'un ya da önbellek klasörünün yolunun doğru bir tahminini yanlış bir tahminden ayırt edebiliyordu. Arayüzün arkasında artık hiçbir metin değiştirilmez. Arayüz olmadan hiçbir şey değişmez.

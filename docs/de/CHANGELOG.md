@@ -10,6 +10,54 @@ Messwerte gehören in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.32 (@DATE@)
+
+0.1.32 schließt die zwei Hänger der Bestandsaufnahme, die sich schließen ließen: einen Start, der ohne Frist und ohne ein Wort auf einen anderen Prozess wartete, der die Standardbibliothek vorbereitet, und Anfragen, die eine scheiternde Vorbereitung jede für sich erneut versuchten, eine nach der anderen. Ein Server, dessen Standardbibliothek vorbereitet ist, antwortet wie mit 0.1.31.
+
+### Ein Start wartet nicht mehr ohne Frist auf einen anderen Prozess
+
+Zwei Server, die auf demselben Cache-Ordner starten, bereiten die Standardbibliothek einmal vor: Der zweite findet die Sperre des Ordners gehalten und wartet. Bis 0.1.31 wartete er, solange die Sperre gehalten wurde, und schrieb nichts, sodass ein cargo, das in einem Prozess hing, jeden späteren Start aufhielt (H2 der Bestandsaufnahme, am 2026-12-04 im Code gelesen und nie ausgeführt). Jetzt wird die Sperre versucht, die Ausgabe des Servers sagt einmal `waiting for another process that prepares the standard library ...`, und das Warten endet bei `--cargo-limit`, standardmäßig 600 Sekunden, mit dem Grund `another process has held its preparation for longer than the limit`. Der Server startet trotzdem, wie seit 0.1.19, und die nächste Anfrage versucht es erneut.
+
+### Anfragen teilen sich eine Vorbereitung nach einem Start ohne die Standardbibliothek
+
+Ein Server, der ohne die Standardbibliothek gestartet ist, weil ihre Vorbereitung scheiterte, bereitet sie bei einer Anfrage vor. Bis 0.1.31 versuchte das jede Anfrage selbst: Während cargo hing, warteten die Anfragen eine nach der anderen, jede bis zu `--cargo-limit`, sodass die vierte von vier Anfragen vier Fristen wartete (H3, von 0.1.19 offen gelassen). Jetzt startet die erste Anfrage einen Versuch im Hintergrund, und jede Anfrage teilt ihn: Eine Anfrage wartet höchstens `--analysis-limit`, standardmäßig 30 Sekunden, und wird dann mit 503 und `the standard library is still being prepared` beantwortet, während der Versuch weiterläuft; scheitert der Versuch, bekommen alle Anfragen, die ihn teilten, seinen Grund, und die nächste Anfrage startet den nächsten Versuch. Der Server lässt nie mehr als ein cargo für die Standardbibliothek laufen, und dieses cargo endet mit dem Server. Der erste Versuch, beim Start, läuft wie bisher, bevor die Adresse ausgegeben wird.
+
+### Für den Betreiber
+
+- Wenn der Ordner der Standardbibliothek oder seine Sperre nicht angelegt werden kann, nennt die Ausgabe des Servers den Ordner, wo sie nur `Permission denied` sagte (gefunden auf dem Mac mit 0.1.31). Hinter der Schnittstelle trägt die Antwort weiterhin nur den Grund.
+
+### Der Preis, und was offen bleibt
+
+- **Ein Server mit kurzem `--cargo-limit`, der startet, während ein anderer Prozess die Standardbibliothek vorbereitet,** antwortet nach dieser Frist mit 503, wo er wartete, bis der andere fertig war, und die nächste Anfrage findet die Bibliothek, die der andere Prozess vorbereitet hat. Das trifft, wer eine Frist unter den etwa 15 Sekunden setzt, die eine Vorbereitung dauert, und währenddessen einen zweiten Prozess auf demselben Cache-Ordner startet; der Standardwert von `--cargo-limit` ist 600 Sekunden. Das Warten an der Sperre bekommt keine eigene Frist.
+- **Eine Anfrage nach einem Start ohne die Standardbibliothek wartet höchstens `--analysis-limit`,** auch wenn die Vorbereitung wenig später gelungen wäre; sie fragt erneut.
+- **Hinter der Schnittstelle unterscheidet die kurze Ablehnung der Standardbibliothek fünf Gründe,** wo 0.1.31 vier unterschied: Der neue ist, dass sie noch vorbereitet wird. Keiner nennt einen Ort.
+- Was die Bestandsaufnahme in `CONTRIBUTING.md` aufführt.
+
+### In 0.1.32 noch nicht unterstützt
+
+- Was 0.1.31 aufführt.
+
+### Tests
+
+- Die Suite hat 432 Tests, wo 0.1.31 428 hatte: 424 laufen in `quick`, und acht werden dort ignoriert, die sieben wie bisher und ein neuer Test des Kaltstarts. Neu: Eine Sperre der Standardbibliothek, die ein anderer Prozess hält, mit und ohne die Schnittstelle: Der Start und die Anfrage warten die Frist von 3 Sekunden und nicht 8, die Ausgabe nennt das Warten und den Grund, und kein cargo läuft; neun Anfragen in drei Wellen über die Frist einer Anfrage hinweg, mit einem cargo, das hängt: Den ersten zwei Wellen wird gesagt, dass die Bibliothek noch vorbereitet wird, die dritte teilt den Versuch und bekommt seinen Grund, der Server hat bei jedem Blick höchstens ein cargo, der Versuch läuft weiter, nachdem seine Anfrage gegangen ist, und das cargo endet mit dem Server; und im Kaltstart bereiten zwei Server gleichzeitig auf einem frischen Cache einmal vor, und der wartende sagt das einmal, und ein Start, der die Sperre 4 Sekunden lang gehalten findet, wartet und bereitet die Bibliothek dann selbst vor. Vom Koordinator erfragt: Eine Vorbereitung im Hintergrund, die ohne Ergebnis stirbt, durch einen Haken der Tests zur Panic gebracht, wird sofort mit 503 und ihrem Grund beantwortet, und die nächste Anfrage versucht es erneut, wo der Zustand für immer bei „wird vorbereitet“ geblieben wäre; ein Objekt im Thread setzt ihn zurück, wie auch immer der Thread endet. Zwei Tests tragen die Art `isolation-probe` vor dem Teil, den eine Maschine nicht ausführen darf, sodass die Prüfung auf dem Mac sie nicht mehr von Hand auslässt.
+- Mutationen: Jede Anfrage mit eigenem Versuch (der Code von 0.1.31), ein Warten einer Anfrage ohne Frist, eine viermal so lange Frist der Sperre und ein Thread, der endet, ohne den Zustand zurückzusetzen, machen jeweils einen Test rot. Die letzte war grün, bis der Test die Frist auch von oben hielt.
+
+### Gemessen
+
+@MEASURED@
+
+### Überprüfung von 0.1.32
+
+@FULL@
+
+@REVIEW@
+
+@MAC@
+
+### Fehler in 0.1.32 und was sie gelehrt haben
+
+- **Eine hinzugefügte Frist änderte, worauf sich zwei Tests verließen.** Zwei Tests starten einen Server mit einem `--cargo-limit` von 2 und 3 Sekunden auf dem Cache-Ordner, den alle Tests teilen. Gleich nach einer neuen Versionsnummer bereitet ein anderer Test die Bibliothek dort etwa 15 Sekunden lang vor, und mit der Frist an der Sperre gaben diese zwei Server auf, wo sie gewartet hatten. Es zeigte sich im ersten Lauf nach dem Wechsel der Nummer und nicht im zweiten. Die Regel: Ein Test mit kurzer Frist bereitet vor, was er teilt, bevor er seinen Server startet, und der erste Lauf nach einer neuen Nummer wird gelesen, nicht wiederholt, bis er grün ist.
+
 ## 0.1.31 (2026-12-22)
 
 0.1.31 schließt ein Leck hinter der Schnittstelle für Programme, das seit 0.1.24 offen stand: Ein Programm konnte eine richtige Vermutung des Pfads des Cargo-Home oder des Cache-Ordners von einer falschen unterscheiden. Hinter der Schnittstelle wird kein Text mehr ersetzt. Ohne die Schnittstelle ändert sich nichts.

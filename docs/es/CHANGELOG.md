@@ -11,6 +11,54 @@ Las mediciones van en [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.32 (@DATE@)
+
+La 0.1.32 cierra los dos cuelgues del inventario que se podían cerrar: un arranque que esperaba sin límite y sin una palabra a otro proceso que prepara la biblioteca estándar, y peticiones que intentaban de nuevo, cada una por su cuenta, una preparación que falla, una tras otra. Un servidor cuya biblioteca estándar está preparada responde como con la 0.1.31.
+
+### Un arranque ya no espera sin límite a otro proceso
+
+Dos servidores que arrancan sobre la misma carpeta de caché preparan la biblioteca estándar una vez: el segundo encuentra tomado el bloqueo de la carpeta y espera. Hasta la 0.1.31 esperaba mientras el bloqueo estuviera tomado y no escribía nada, de modo que un cargo que se colgaba en un proceso retenía cada arranque posterior (H2 del inventario, leído en el código el 2026-12-04 y nunca ejecutado). Ahora el bloqueo se intenta, la salida del servidor dice una vez `waiting for another process that prepares the standard library ...`, y la espera termina en `--cargo-limit`, 600 segundos por defecto, con el motivo `another process has held its preparation for longer than the limit`. El servidor arranca de todos modos, como desde la 0.1.19, y la siguiente petición lo intenta de nuevo.
+
+### Las peticiones comparten una preparación tras un arranque sin la biblioteca estándar
+
+Un servidor que arrancó sin la biblioteca estándar, porque su preparación falló, la prepara en una petición. Hasta la 0.1.31 cada petición lo intentaba por sí misma: mientras cargo se colgaba, las peticiones esperaban una tras otra, cada una hasta `--cargo-limit`, de modo que la cuarta de cuatro peticiones esperaba cuatro límites (H3, dejado abierto por la 0.1.19). Ahora la primera petición inicia un intento en segundo plano y cada petición lo comparte: una petición espera como mucho `--analysis-limit`, 30 segundos por defecto, y entonces se responde con 503 y `the standard library is still being prepared`, mientras el intento sigue; cuando el intento falla, todas las peticiones que lo compartían reciben su motivo, y la siguiente petición inicia el siguiente intento. El servidor nunca ejecuta más de un cargo para la biblioteca estándar, y ese cargo termina con el servidor. El primer intento, en el arranque, se ejecuta antes de imprimir la dirección, como antes.
+
+### Para el operador
+
+- Cuando la carpeta de la biblioteca estándar o su bloqueo no se pueden crear, la salida del servidor nombra la carpeta, donde decía solo `Permission denied` (encontrado en el Mac con la 0.1.31). Detrás de la interfaz la respuesta sigue llevando solo el motivo.
+
+### El precio, y lo que queda abierto
+
+- **Un servidor con un `--cargo-limit` corto que arranca mientras otro proceso prepara la biblioteca estándar** responde 503 tras ese límite, donde esperaba hasta que el otro terminara, y la siguiente petición encuentra la biblioteca que preparó el otro proceso. Afecta a quien fija un límite por debajo de los cerca de 15 segundos que dura una preparación y arranca entretanto un segundo proceso sobre la misma carpeta de caché; el valor por defecto de `--cargo-limit` es 600 segundos. La espera en el bloqueo no recibe un límite propio.
+- **Una petición tras un arranque sin la biblioteca estándar espera como mucho `--analysis-limit`,** también cuando la preparación habría salido bien un poco después; pregunta de nuevo.
+- **Detrás de la interfaz el rechazo corto de la biblioteca estándar distingue cinco motivos** donde la 0.1.31 distinguía cuatro: el nuevo es que todavía se está preparando. Ninguno nombra un lugar.
+- Lo que lista el inventario de `CONTRIBUTING.md`.
+
+### Aún no admitido en la 0.1.32
+
+- Lo que lista la 0.1.31.
+
+### Pruebas
+
+- La suite tiene 432 pruebas donde la 0.1.31 tenía 428: 424 se ejecutan en `quick`, y ocho se ignoran allí, las siete de antes y una prueba nueva del arranque en frío. Nuevas: un bloqueo de la biblioteca estándar tomado por otro proceso, con y sin la interfaz: el arranque y la petición esperan el límite de 3 segundos y no 8, la salida nombra la espera y el motivo, y no se ejecuta ningún cargo; nueve peticiones en tres oleadas a través del límite de una petición, con un cargo que se cuelga: a las dos primeras oleadas se les dice que la biblioteca todavía se está preparando, la tercera comparte el intento y recibe su motivo, el servidor tiene como mucho un cargo en cada mirada, el intento sigue después de que su petición se fue, y el cargo termina con el servidor; y en el arranque en frío, dos servidores a la vez sobre una caché nueva preparan una vez y el que espera lo dice una vez, y un arranque que encuentra el bloqueo tomado durante 4 segundos espera y después prepara la biblioteca él mismo. Pedido por el coordinador: una preparación en segundo plano que muere sin resultado, llevada al pánico por un gancho de las pruebas, se responde enseguida con 503 y su motivo, y la siguiente petición lo intenta de nuevo, donde el estado se habría quedado para siempre en «se está preparando»; un objeto en el hilo lo restablece termine como termine el hilo. Dos pruebas llevan el tipo `isolation-probe` delante de la parte que una máquina no puede ejecutar, de modo que la comprobación en el Mac ya no las omite a mano.
+- Mutaciones: cada petición con un intento propio (el código de la 0.1.31), una espera de una petición sin límite, un límite del bloqueo cuatro veces más largo y un hilo que termina sin restablecer el estado: cada una pone una prueba en rojo. La última estuvo en verde hasta que la prueba sostuvo el límite también por arriba.
+
+### Medido
+
+@MEASURED@
+
+### Verificación de la 0.1.32
+
+@FULL@
+
+@REVIEW@
+
+@MAC@
+
+### Errores cometidos en la 0.1.32 y lo que enseñaron
+
+- **Un límite añadido cambió aquello en lo que confiaban dos pruebas.** Dos pruebas arrancan un servidor con un `--cargo-limit` de 2 y 3 segundos sobre la carpeta de caché que comparten todas las pruebas. Justo después de un número de versión nuevo, otra prueba prepara allí la biblioteca durante unos 15 segundos, y con el límite en el bloqueo esos dos servidores se rindieron donde antes habían esperado. Se vio en la primera ejecución tras el cambio de número y no en la segunda. La regla: una prueba con un límite corto prepara lo que comparte antes de arrancar su servidor, y la primera ejecución tras un número nuevo se lee, no se repite hasta que esté en verde.
+
 ## 0.1.31 (2026-12-22)
 
 La 0.1.31 cierra una fuga detrás de la interfaz para programas que estaba abierta desde la 0.1.24: un programa podía distinguir una conjetura acertada de la ruta del cargo home o de la carpeta de caché de una equivocada. Detrás de la interfaz ya no se sustituye ningún texto. Sin la interfaz nada cambia.

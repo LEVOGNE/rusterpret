@@ -1088,6 +1088,8 @@ Seis cabeceras de respuesta lo hacen visible:
 | Un archivo de cargo que Rusterpret no admite a propósito: una tubería con nombre u otro archivo especial, un archivo mayor de 16 MiB, `include` o `paths` en una configuración, una fuente de directorio con algo que no es un archivo | 501 | el archivo o el ajuste y el motivo |
 | Una configuración de cargo por encima de la carpeta de caché impide preparar la biblioteca estándar | 501 | el archivo o la clave y la salida, véanse los límites conocidos. La siguiente petición la prepara de nuevo |
 | Una llamada de cargo duró más que `--cargo-limit` | 503 | el límite. La siguiente petición prepara de nuevo |
+| Otro proceso ha retenido la preparación de la biblioteca estándar más tiempo que `--cargo-limit` (desde la 0.1.32) | 503 | el límite. La siguiente petición lo intenta de nuevo y toma la biblioteca que preparó el otro proceso |
+| La biblioteca estándar todavía se está preparando tras un arranque sin ella, y la petición esperó `--analysis-limit` (desde la 0.1.32) | 503 | el límite. La preparación sigue, y las peticiones la comparten |
 | La preparación tardó más que su límite | 503 | el límite, cuánto esperó la petición a un proceso de análisis libre y cuánto duró el análisis, o que ningún proceso de análisis quedó libre, y cómo cambiar el límite. Un proceso de análisis detenido se sustituye para la siguiente petición |
 
 Una conexión que nunca envía nada se cierra sin respuesta. Los navegadores abren conexiones así por
@@ -1649,12 +1651,15 @@ puerto. Con `--port` sirve además el sitio a un navegador.
 [Quién puede acceder a ella](#quién-puede-acceder-a-ella).
 
 `--analysis-limit` es el tiempo que puede durar una preparación, incluida la espera a un proceso de
-análisis libre, en segundos enteros de 1 a 3600. El valor por defecto es 30.
+análisis libre, en segundos enteros de 1 a 3600. El valor por defecto es 30. Desde la 0.1.32 es
+también lo máximo que una petición espera a la biblioteca estándar cuando un servidor que arrancó
+sin ella la prepara.
 
 `--cargo-limit` es el tiempo que puede durar una llamada de cargo, para las dependencias de un
 proyecto y para la biblioteca estándar, en segundos enteros de 1 a 3600. El valor por defecto
 es 600. Después la llamada se termina, las peticiones que esperaban reciben 503 y la siguiente
-petición prepara de nuevo.
+petición prepara de nuevo. Desde la 0.1.32 es también lo máximo que un arranque o una petición
+espera a otro proceso que prepara la biblioteca estándar en la misma carpeta de caché.
 
 `--lock-limit` es el tiempo que una petición espera un bloqueo de archivo, en segundos enteros de 1
 a 3600. El valor por defecto es 30.

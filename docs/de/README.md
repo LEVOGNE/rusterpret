@@ -1112,6 +1112,8 @@ Sechs Antwort-Header machen das sichtbar:
 | Eine Datei von cargo, die Rusterpret bewusst nicht annimmt: eine benannte Pipe oder eine andere Sonderdatei, eine Datei über 16 MiB, `include` oder `paths` in einer Konfiguration, eine Verzeichnisquelle mit etwas, das keine Datei ist | 501 | die Datei oder die Einstellung und der Grund |
 | Eine Konfiguration von cargo über dem Cache-Ordner verhindert die Vorbereitung der Standardbibliothek | 501 | die Datei oder der Schlüssel und der Ausweg, siehe die bekannten Grenzen. Die nächste Anfrage bereitet sie erneut vor |
 | Ein Aufruf von cargo lief länger als `--cargo-limit` | 503 | die Frist. Die nächste Anfrage bereitet erneut vor |
+| Ein anderer Prozess hält die Vorbereitung der Standardbibliothek länger als `--cargo-limit` (seit 0.1.32) | 503 | die Frist. Die nächste Anfrage versucht es erneut und nimmt die Bibliothek, die der andere Prozess vorbereitet hat |
+| Die Standardbibliothek wird nach einem Start ohne sie noch vorbereitet, und die Anfrage hat `--analysis-limit` gewartet (seit 0.1.32) | 503 | die Frist. Die Vorbereitung läuft weiter, und die Anfragen teilen sie |
 | Die Vorbereitung hat länger gedauert als ihre Frist | 503 | die Frist, wie lange die Anfrage auf einen freien Analyseprozess gewartet hat und wie lange die Analyse lief, oder dass kein Analyseprozess frei wurde, und wie man die Frist ändert. Ein beendeter Analyseprozess wird für die nächste Anfrage ersetzt |
 
 Eine Verbindung, die nie etwas sendet, wird ohne Antwort geschlossen. Browser öffnen solche Verbindungen
@@ -1685,12 +1687,16 @@ Mit `--port` liefert es die Website zusätzlich an einen Browser aus.
 siehe [Wer sie erreichen kann](#wer-sie-erreichen-kann).
 
 `--analysis-limit` ist die Zeit, die eine Vorbereitung dauern darf, das Warten auf einen freien
-Analyseprozess eingeschlossen, in ganzen Sekunden von 1 bis 3600. Der Standardwert ist 30.
+Analyseprozess eingeschlossen, in ganzen Sekunden von 1 bis 3600. Der Standardwert ist 30. Seit
+0.1.32 ist das auch die längste Zeit, die eine Anfrage auf die Standardbibliothek wartet, wenn ein
+Server, der ohne sie gestartet ist, sie vorbereitet.
 
 `--cargo-limit` ist die Zeit, die ein Aufruf von cargo dauern darf, für die Abhängigkeiten eines
 Projekts und für die Standardbibliothek, in ganzen Sekunden von 1 bis 3600. Der Standardwert
 ist 600. Danach wird der Aufruf beendet, die wartenden Anfragen erhalten 503, und die nächste
-Anfrage bereitet erneut vor.
+Anfrage bereitet erneut vor. Seit 0.1.32 ist das auch die längste Zeit, die ein Start oder eine
+Anfrage auf einen anderen Prozess wartet, der die Standardbibliothek im selben Cache-Ordner
+vorbereitet.
 
 `--lock-limit` ist die Zeit, die eine Anfrage auf eine Dateisperre wartet, in ganzen Sekunden von 1
 bis 3600. Der Standardwert ist 30.

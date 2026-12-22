@@ -1108,6 +1108,8 @@ Six en-têtes de réponse rendent cela visible :
 | Un fichier de cargo que Rusterpret ne prend pas à dessein : un tube nommé ou un autre fichier spécial, un fichier de plus de 16 MiB, `include` ou `paths` dans une configuration, une source de répertoire contenant ce qui n'est pas un fichier | 501 | le fichier ou le réglage et la raison |
 | Une configuration de cargo au-dessus du dossier de cache empêche de préparer la bibliothèque standard | 501 | le fichier ou la clé et l'issue, voir les limites connues. La requête suivante la prépare de nouveau |
 | Un appel de cargo a duré plus longtemps que `--cargo-limit` | 503 | la limite. La requête suivante prépare de nouveau |
+| Un autre processus a tenu la préparation de la bibliothèque standard plus longtemps que `--cargo-limit` (depuis la 0.1.32) | 503 | la limite. La requête suivante réessaie et prend la bibliothèque que l'autre processus a préparée |
+| La bibliothèque standard est encore en préparation après un démarrage sans elle, et la requête a attendu `--analysis-limit` (depuis la 0.1.32) | 503 | la limite. La préparation continue, et les requêtes la partagent |
 | La préparation a duré plus longtemps que sa limite | 503 | la limite, combien de temps la requête a attendu un processus d'analyse libre et combien de temps l'analyse a duré, ou qu'aucun processus d'analyse ne s'est libéré, et comment modifier la limite. Un processus d'analyse arrêté est remplacé pour la requête suivante |
 
 Une connexion qui n'envoie jamais rien est fermée sans réponse. Les navigateurs ouvrent de telles
@@ -1675,12 +1677,15 @@ Avec `--port`, il sert aussi le site à un navigateur.
 [Qui peut l'atteindre](#qui-peut-latteindre).
 
 `--analysis-limit` est le temps que peut durer une préparation, attente d'un processus d'analyse
-libre comprise, en secondes entières de 1 à 3600. La valeur par défaut est 30.
+libre comprise, en secondes entières de 1 à 3600. La valeur par défaut est 30. Depuis la 0.1.32,
+c'est aussi le plus longtemps qu'une requête attend la bibliothèque standard quand un serveur qui a
+démarré sans elle la prépare.
 
 `--cargo-limit` est le temps que peut durer un appel de cargo, pour les dépendances d'un projet et
 pour la bibliothèque standard, en secondes entières de 1 à 3600. La valeur par défaut est 600.
 Ensuite l'appel est arrêté, les requêtes qui attendaient reçoivent 503, et la requête suivante
-prépare de nouveau.
+prépare de nouveau. Depuis la 0.1.32, c'est aussi le plus longtemps qu'un démarrage ou une requête
+attend un autre processus qui prépare la bibliothèque standard dans le même dossier du cache.
 
 `--lock-limit` est le temps pendant lequel une requête attend un verrou de fichier, en secondes
 entières de 1 à 3600. La valeur par défaut est 30.
