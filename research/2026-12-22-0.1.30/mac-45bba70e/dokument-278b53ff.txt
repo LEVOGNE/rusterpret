@@ -1,0 +1,26 @@
+   Compiling rusterpret v0.1.30 (<lauf>/document)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.49s
+     Running tests/acceptance.rs (<lauf>/docbuild/debug/build/rusterpret/6589896cb47b2dd3/out/acceptance-6589896cb47b2dd3)
+
+running 1 test
+test documents_and_installer_stay_in_step ... FAILED
+
+successes:
+
+successes:
+
+failures:
+
+---- documents_and_installer_stay_in_step stdout ----
+
+thread 'documents_and_installer_stay_in_step' (2047094) panicked at tests/acceptance.rs:10421:9:
+CHANGELOG.md: a placeholder was left in the text
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    documents_and_installer_stay_in_step
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 419 filtered out; finished in 0.02s
+
+error: test failed, to rerun pass `--test acceptance`

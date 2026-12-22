@@ -1,5 +1,0 @@
-<toolchain>/x <toolchain>/lib/rustlib/src/rust/library/core/src/c.rs <toolchain>/lib/rustlib/src/rust/library/d.rs
-
-thread 'main' (3338718) panicked at /rustc/5f4effd579500175af844241eb179e756190f1e7/library/alloc/src/raw_vec/mod.rs:29:5:
-capacity overflow
-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace

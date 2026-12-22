@@ -1,7 +1,0 @@
-rusterpret: cargo metadata ended with exit status: 101 for /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt/target-lab/tmp/rusterpret-3219149-crate-sparse/site/Cargo.toml, so the dependencies are not prepared.
-
-error: no matching package named `remote` found
-location searched: `sparse+http://127.0.0.1:34601/index/` index
-required by package `index-page v0.1.0 (/srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wt/target-lab/tmp/rusterpret-3219149-crate-sparse/site)`
-note: offline mode (via `--frozen`) can sometimes cause surprising resolution failures
-help: if this error is too confusing you may wish to retry without `--frozen`

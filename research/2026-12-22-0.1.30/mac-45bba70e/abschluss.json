@@ -1,0 +1,31 @@
+{
+  "git": [
+    [
+      "candidate",
+      19,
+      [],
+      19
+    ],
+    [
+      "ref/source",
+      0,
+      [],
+      0
+    ],
+    [
+      "harness",
+      21,
+      [
+        " M src/main.rs",
+        " M tests/acceptance.rs"
+      ],
+      19
+    ]
+  ],
+  "owned_product_processes": [],
+  "bindings": {
+    "result=0": 816,
+    "result=48": 190
+  },
+  "listener_records": 804
+}

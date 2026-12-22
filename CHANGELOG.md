@@ -59,6 +59,7 @@ On the Linux machine, every phase of `measure.py` but `install` against 0.1.29 a
 
 ### Mistakes and what they taught in 0.1.30
 
+- **Build folders in the repository.** The tags `v0.1.28` and `v0.1.29` carry 27 and 54 files of two build folders, `target-arm` and `target-b01534`, 6.4 MB together: a build with a target folder of another name than `target` was not covered by `.gitignore`, and `git add -A` took it in. The candidate of 0.1.30 carried a third, `target-lab`, with 25,138 files; the check on the Mac found it, because 19 of its names collide on a file system that does not tell upper from lower case. The package on crates.io never held them, it is built from a list of what it includes. All three are removed, and `.gitignore` names `/target-*/`. The rule: before a commit read what `git status` lists, and a build with a folder of its own lies outside the working tree.
 - **A test that held a silent difference as allowed.** Since 0.1.17 a test said that `.ctors` "stays allowed" and compared with the native program under one linker. The native program under another linker ran the function. The rule: a comparison with the native program names the setting it was made in, and where a setting of the project changes the native result and is dropped here, the case is refused.
 
 ## 0.1.29 (2026-12-21)

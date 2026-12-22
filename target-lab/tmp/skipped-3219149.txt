@@ -1,2 +1,0 @@
-a_member_named_in_another_form_of_a_letter_is_refused_where_the_file_system_takes_the_two_for_one	case-folding	fold-form-plain: this file system tells the two forms of a letter apart, the refusal of a name in another form did not run
-a_pattern_for_members_meets_the_folders_cargo_meets	case-folding	fold-pattern-upper-plain: this file system tells upper and lower case apart, the refusal of a name in another case did not run

@@ -1,0 +1,31 @@
+https://github.com/LEVOGNE/rusterpret.git
+45bba70e0426494775b317576541774bf78c227e
+278b53ff43ef5217cbefcbb1363d77b1a685f698
+04e5c9dedf5823abbe032b16d25121ed7082c6e3
+M target-lab/tmp/rusterpret-3219149-fold-pattern-begins-native/site/m/A/Cargo.toml
+ M target-lab/tmp/rusterpret-3219149-fold-pattern-bracket-native/site/m/A/Cargo.toml
+ M target-lab/tmp/rusterpret-3219149-fold-pattern-caret-native/site/m/A/Cargo.toml
+ M target-lab/tmp/rusterpret-3219149-fold-pattern-dash-native/site/m/A/Cargo.toml
+ M target-lab/tmp/rusterpret-3219149-fold-pattern-deep-native/site/m/A/Cargo.toml
+ M target-lab/tmp/rusterpret-3219149-fold-pattern-ends-native/site/m/A/Cargo.toml
+ M target-lab/tmp/rusterpret-3219149-fold-pattern-file-native/site/m/A/Cargo.toml
+ M target-lab/tmp/rusterpret-3219149-fold-pattern-middle-native/site/m/A/Cargo.toml
+ M target-lab/tmp/rusterpret-3219149-fold-pattern-none-native/site/m/A/Cargo.toml
+ M target-lab/tmp/rusterpret-3219149-fold-pattern-not-native/site/m/A/Cargo.toml
+ M target-lab/tmp/rusterpret-3219149-fold-pattern-nowhere-native/site/m/A/Cargo.toml
+ M target-lab/tmp/rusterpret-3219149-fold-pattern-one-native/site/m/A/Cargo.toml
+ M target-lab/tmp/rusterpret-3219149-fold-pattern-open-native/site/m/A/Cargo.toml
+ M target-lab/tmp/rusterpret-3219149-fold-pattern-range-native/site/m/A/Cargo.toml
+ M target-lab/tmp/rusterpret-3219149-fold-pattern-set-native/site/m/A/Cargo.toml
+ M target-lab/tmp/rusterpret-3219149-fold-pattern-star-native/site/m/A/Cargo.toml
+ M target-lab/tmp/rusterpret-3219149-fold-pattern-twice-native/site/m/A/Cargo.toml
+ M target-lab/tmp/rusterpret-3219149-fold-pattern-two-native/site/m/A/Cargo.toml
+ M target-lab/tmp/rusterpret-3219149-fold-pattern-upper-native/site/m/A/Cargo.toml
+
+src/main.rs         | 107 +++++++++++++++++++++++++++++----
+ tests/acceptance.rs | 168 +++++++++++++++++++++++++++++++++++++++++++++-------
+ 2 files changed, 240 insertions(+), 35 deletions(-)
+:100644 100644 ced0a36ba0147f57c31e46e35d20832e6c959b0d a38f8dbf7954e3e56ef4d5ce0eb35a221d53ab34 M	src/main.rs
+:100644 100644 9ba4b56535f8d8d5fa7ad011bbe47dd61cb26c48 c6dc6afe181f49bd990f086255d030b1ed38ce8c M	tests/acceptance.rs
+rusterpret 0.1.29
+rusterpret 0.1.30

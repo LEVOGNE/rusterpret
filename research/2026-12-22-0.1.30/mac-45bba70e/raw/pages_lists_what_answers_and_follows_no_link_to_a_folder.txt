@@ -1,0 +1,7 @@
+running 1 test
+test pages_lists_what_answers_and_follows_no_link_to_a_folder ... ok
+successes:
+---- pages_lists_what_answers_and_follows_no_link_to_a_folder stdout ----
+successes:
+    pages_lists_what_answers_and_follows_no_link_to_a_folder
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 420 filtered out; finished in 0.00s

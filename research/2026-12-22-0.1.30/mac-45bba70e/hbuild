@@ -1,0 +1,46 @@
+   Compiling rusterpret v0.1.30 (<lauf>/harness)
+warning: unused import: `Ipv4Addr`
+  --> src/main.rs:25:16
+   |
+25 | use std::net::{Ipv4Addr, Shutdown, SocketAddr, TcpListener, TcpStream};
+   |                ^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `TcpListener`
+ --> tests/acceptance.rs:6:26
+  |
+6 | use std::net::{Shutdown, TcpListener, TcpStream};
+  |                          ^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rusterpret` (bin "rusterpret" test) generated 1 warning (run `cargo fix --bin "rusterpret" -p rusterpret --tests` to apply 1 suggestion)
+warning: `rusterpret` (test "acceptance") generated 1 warning (run `cargo fix --test "acceptance" -p rusterpret` to apply 1 suggestion)
+warning: `rusterpret` (bin "rusterpret") generated 1 warning (1 duplicate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.22s
+  Executable unittests src/main.rs (<lauf>/hbuild/debug/build/rusterpret/a56df1cb00d195b6/out/rusterpret-a56df1cb00d195b6)
+  Executable tests/acceptance.rs (<lauf>/hbuild/debug/build/rusterpret/6589896cb47b2dd3/out/acceptance-6589896cb47b2dd3)
+warning: unused import: `Ipv4Addr`
+  --> src/main.rs:25:16
+   |
+25 | use std::net::{Ipv4Addr, Shutdown, SocketAddr, TcpListener, TcpStream};
+   |                ^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rusterpret` (bin "rusterpret") generated 1 warning (run `cargo fix --bin "rusterpret" -p rusterpret` to apply 1 suggestion)
+   Compiling rusterpret v0.1.30 (<lauf>/harness)
+warning: `rusterpret` (bin "rusterpret" test) generated 1 warning (1 duplicate)
+warning: unused import: `TcpListener`
+ --> tests/acceptance.rs:6:26
+  |
+6 | use std::net::{Shutdown, TcpListener, TcpStream};
+  |                          ^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rusterpret` (test "acceptance") generated 1 warning (run `cargo fix --test "acceptance" -p rusterpret` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.80s
+  Executable unittests src/main.rs (<lauf>/hbuild/debug/build/rusterpret/a56df1cb00d195b6/out/rusterpret-a56df1cb00d195b6)
+  Executable tests/acceptance.rs (<lauf>/hbuild/debug/build/rusterpret/6589896cb47b2dd3/out/acceptance-6589896cb47b2dd3)
