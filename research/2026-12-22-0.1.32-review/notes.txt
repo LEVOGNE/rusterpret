@@ -1,0 +1,40 @@
+Independent review of 0.1.32, candidate d2a08c3c (first 8afb310b), against the published 0.1.31 (38e089f7).
+Debug builds, towerserver, 2026-12-22 16:10-16:55 CET, ports 29020-29039, own caches. The code was not changed.
+Load note: between about 16:15 and 16:50 my builds, the suite on 8afb310b and the lock probes ran while a mark of
+the developer's measurement lay (16:14:48); I had checked the mark only at 16:08. The developer dropped that
+measurement. From 16:25 I ran in the window he gave.
+
+Verdict: release d2a08c3c once documents_and_installer_stay_in_step is green (the translations). No finding.
+
+Shown at run time
+  One attempt shared by all requests (larder32.py, runs/larder.txt, d2a08c3c; the same on 8afb310b): a configuration
+  above the cache with include keeps the preparation refused; 50 requests at once: all 501 at once, no cargo started.
+  The obstacle removed, 50 requests at once: all 200 after one preparation (15 s), one line "preparing", without and
+  with --api; 10 later requests 200 at once. The count "cargo at once at most 2" counts the process of the guard of
+  cargo's shell beside cargo; one line "preparing" per server.
+  The limit: --analysis-limit 3 while the preparation runs: two waves of 20 requests each 503 after 3.0 s "the
+  standard library is still being prepared ... Its preparation goes on, ask again", no path, with and without --api;
+  the same attempt goes on and the next request is 200; one line "preparing".
+  The server killed with SIGKILL during the attempt: 4 s later no process of its session is left but its zombie.
+  Two and four servers on one fresh cache (runs/8afb310b-locks.txt, on 8afb310b; d2a08c3c does not change the lock):
+  plain + plain: one prepares, the other writes "waiting for another process" and both answer 200; plain, api,
+  plain, api: each folder (plain, -placed) prepared once, the other two wait; all four 200.
+  A process that holds the lock and the server with --cargo-limit 3: 503 "another process has held its preparation for
+  longer than the limit of 3 s" (behind --api the short head with no path); after the holder died the next request
+  began its own preparation, which ran into the same limit of 3 s (a preparation takes about 15 s): the price of a
+  small --cargo-limit, as described.
+  Against 0.1.31 without and with --api: 23 and 57 answers the same (a thread number aside), the output of the server
+  the same line by line (4047 and 4100 lines).
+  Whole suite: d2a08c3c 423 passed, 1 failed (documents_and_installer_stay_in_step), 8 ignored; 8afb310b 423 passed,
+  0 failed, 8 ignored.
+
+Mutations on d2a08c3c (mutate32.py)
+  drop-no-reset red (a_preparation_of_the_standard_library_that_dies...), no-notify red (2), stays-running red (2),
+  wait-without-limit red (1), old-failure-taken (last + 1 >= attempt) red (1), lock-blocking: the three tests hang
+  until my limit of 900 s (counted red). attempt-per-request: my form did not build, not run.
+
+Open
+  A panic inside the Drop of Attempted and a poisoned mutex: read only (the lock takes PoisonError::into_inner).
+  RUSTERPRET_GATE_LARDER from a project's [env]: not run on this candidate; the name begins with RUSTERPRET_ and so
+  falls under the rule of 0.1.27 (501), and Gate::HOOKS lists it. A file system without locks. macOS is the
+  debugger's.

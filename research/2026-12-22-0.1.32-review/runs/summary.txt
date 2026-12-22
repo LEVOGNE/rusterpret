@@ -1,0 +1,31 @@
+suite: test result: FAILED. 423 passed; 1 failed; 8 ignored; 0 measured; 0 filtered out; finished in 366.00s 1
+larder 0
+compare plain: server output lines 4047 / 4047, the same apart from times, steps and thread numbers: True differing answers: 0 of 23 
+compare api: server output lines 4100 / 4100, the same apart from times, steps and thread numbers: True differing answers: 1 of 57 
+lock-blocking: exit 124 red 0:  | 
+   Compiling rusterpret v0.1.32 (T/mut13)
+error[E0004]: non-exhaustive patterns: `(&Stocking::Running(_), &Some(_))` not covered
+     --> src/main.rs:13509:29
+      |
+13509 |         let attempt = match (&held.stocking, &self.cache) {
+      |                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ pattern `(&Stocking::Running(_), &Some(_))` not covered
+      |
+      = note: the matched value is of type `(&Stocking, &std::option::Option<PathBuf>)`
+      = note: match arms with guards don't count towards exhaustivity
+help: ensure that all possible cases are being handled by adding a match arm with a wildcard pattern or an explicit pattern as shown
+      |
+13546 ~             },
+13547 +             (&Stocking::Running(_), &Some(_)) => todo!()
+      |
+
+For more information about this error, try `rustc --explain E0004`.
+error: could not compile `rusterpret` (bin "rusterpret") due to 1 previous error
+
+attempt-per-request: build failed 
+wait-without-limit: exit 101 red 1: a_standard_library_prepared_after_a_failed_s  | test result: FAILED. 2 passed; 1 failed; 1 ignored; 0 measured; 428 filtered out; finished in 12.19s
+no-notify: exit 101 red 2: a_preparation_of_the_standard_library_that_d a_standard_library_that_another_process_prep  | test result: FAILED. 1 passed; 2 failed; 1 ignored; 0 measured; 428 filtered out; finished in 33.07s
+stays-running: exit 101 red 2: a_standard_library_prepared_after_a_failed_s a_preparation_of_the_standard_library_that_d  | test result: FAILED. 1 passed; 2 failed; 1 ignored; 0 measured; 428 filtered out; finished in 62.07s
+drop-no-reset: exit 101 red 1: a_preparation_of_the_standard_library_that_d  | test result: FAILED. 2 passed; 1 failed; 1 ignored; 0 measured; 428 filtered out; finished in 61.06s
+old-failure-taken: exit 101 red 1: a_preparation_of_the_standard_library_that_d  | test result: FAILED. 2 passed; 1 failed; 1 ignored; 0 measured; 428 filtered out; finished in 12.22s
+DONE
+ALLDONE 16:51
