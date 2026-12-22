@@ -10,7 +10,7 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
-## 0.1.30 (@DATE@)
+## 0.1.30 (2026-12-22)
 
 0.1.30 begins the end of the hardening of 0.1.x. An inventory of everything 0.1.x still leaves open stands in `CONTRIBUTING.md`, 82 points by kind, and this version closes the two silent wrong results in it that could be closed: a payload thrown with `panic_any` inside a crate now has its place, and an item in `.ctors` or `.dtors` is refused instead of silently not run. A page that answered with 0.1.29 answers the same, but for these two cases.
 
@@ -56,8 +56,6 @@ On the Linux machine, every phase of `measure.py` but `install` against 0.1.29 a
 - **The measured build** is the one of the commit `9a0ad0c`, 2,687,080 bytes beside 2,682,048 bytes of 0.1.29; the published program differs from it in one sentence of the description of the output schema.
 
 ### Verification of 0.1.30
-
-@VERIFICATION@
 
 ### Mistakes and what they taught in 0.1.30
 

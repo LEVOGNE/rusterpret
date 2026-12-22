@@ -10,7 +10,7 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
-## 0.1.30 (@DATE@)
+## 0.1.30 (2026-12-22)
 
 0.1.30, 0.1.x'in sağlamlaştırılmasının sonunu başlatır. 0.1.x'in hâlâ açık bıraktığı her şeyin bir envanteri, türe göre 82 madde, `CONTRIBUTING.md` içinde durur ve bu sürüm, onun içindeki, kapatılabilen iki sessiz yanlış sonucu kapatır: bir crate'in içinde `panic_any` ile fırlatılan bir yükün artık yeri vardır ve `.ctors` ya da `.dtors` içindeki bir öğe, sessizce çalıştırılmamak yerine reddedilir. 0.1.29 ile yanıt veren bir sayfa, bu iki durum dışında, aynı yanıtı verir.
 
@@ -56,8 +56,6 @@ Linux makinesinde, `measure.py` betiğinin `install` dışındaki her aşaması 
 - **Ölçülen derleme** `9a0ad0c` commit'ininkidir, 0.1.29'un 2,682,048 baytının yanında 2,687,080 bayt; yayımlanan program ondan çıktı şemasının açıklamasındaki bir cümleyle ayrılır.
 
 ### 0.1.30'un doğrulanması
-
-@VERIFICATION@
 
 ### 0.1.30'daki hatalar ve öğrettikleri
 

@@ -11,7 +11,7 @@ Las mediciones van en [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
-## 0.1.30 (@DATE@)
+## 0.1.30 (2026-12-22)
 
 La 0.1.30 empieza el final del endurecimiento de la 0.1.x. Un inventario de todo lo que la 0.1.x aún deja abierto está en `CONTRIBUTING.md`, 82 puntos por tipo, y esta versión cierra los dos resultados falsos silenciosos de ese inventario que se podían cerrar: una carga lanzada con `panic_any` dentro de un crate tiene ahora su lugar, y un elemento en `.ctors` o `.dtors` se rechaza en lugar de no ejecutarse en silencio. Una página que respondía con la 0.1.29 responde igual, salvo en estos dos casos.
 
@@ -57,8 +57,6 @@ En la máquina Linux, cada fase de `measure.py` salvo `install` contra la 0.1.29
 - **La compilación medida** es la del commit `9a0ad0c`, 2,687,080 bytes junto a 2,682,048 bytes de la 0.1.29; el programa publicado difiere de ella en una frase de la descripción del esquema de salida.
 
 ### Verificación de la 0.1.30
-
-@VERIFICATION@
 
 ### Errores cometidos en la 0.1.30 y lo que enseñaron
 

@@ -10,7 +10,7 @@ Messwerte gehören in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
-## 0.1.30 (@DATE@)
+## 0.1.30 (2026-12-22)
 
 0.1.30 beginnt den Abschluss der Härtung von 0.1.x. Eine Bestandsaufnahme von allem, was 0.1.x noch offen lässt, steht in `CONTRIBUTING.md`, 82 Punkte nach Art, und diese Version schließt die zwei stillen falschen Ergebnisse darin, die sich schließen ließen: Eine Nutzlast, die mit `panic_any` innerhalb eines Crates geworfen wird, hat jetzt ihren Ort, und ein Item in `.ctors` oder `.dtors` wird abgelehnt, statt still nicht ausgeführt zu werden. Eine Seite, die mit 0.1.29 antwortete, antwortet genauso, außer in diesen zwei Fällen.
 
@@ -56,8 +56,6 @@ Auf der Linux-Maschine, jede Phase von `measure.py` außer `install` gegen 0.1.2
 - **Der gemessene Build** ist der des Commits `9a0ad0c`, 2,687,080 Bytes neben 2,682,048 Bytes von 0.1.29; das veröffentlichte Programm unterscheidet sich davon in einem Satz der Beschreibung des Ausgabeschemas.
 
 ### Überprüfung von 0.1.30
-
-@VERIFICATION@
 
 ### Fehler in 0.1.30 und was sie gelehrt haben
 
