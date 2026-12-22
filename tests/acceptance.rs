@@ -470,9 +470,13 @@ impl Live {
         self.send(&[head.as_bytes(), body].concat())
     }
 
+    thread_local! {
+        static GUESSING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    }
+
     fn api(&self, operation: &str, arguments: &str) -> Reply {
         let token = format!("Bearer {}", Self::TOKEN);
-        self.post(
+        let reply = self.post(
             &format!("/.rusterpret/api/{operation}"),
             &[
                 ("Host", &self.address),
@@ -480,7 +484,20 @@ impl Live {
                 ("Content-Type", "application/json"),
             ],
             arguments.as_bytes(),
-        )
+        );
+        static CACHE: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+        let cache = CACHE.get_or_init(|| {
+            Path::new(Self::CACHE)
+                .canonicalize()
+                .map(|cache| cache.display().to_string())
+                .unwrap_or_else(|_| String::from(Self::CACHE))
+        });
+        assert!(
+            Self::GUESSING.get() || !reply.body.contains(cache.as_str()),
+            "{operation} {arguments}: an answer of the interface names the cache folder: {}",
+            reply.body
+        );
+        reply
     }
 
     fn mcp(&self, headers: &[(&str, &str)], message: &str) -> Reply {
@@ -16882,6 +16899,7 @@ fn diagnostics_of_any_size_stay_within_their_limits_through_every_way() {
 
 #[test]
 fn while_the_interface_is_on_a_path_in_a_message_is_named_with_a_placeholder() {
+    Live::GUESSING.set(true);
     fs::create_dir_all(Live::CACHE).expect("the cache folder of the tests");
     let cache = Path::new(Live::CACHE)
         .canonicalize()
@@ -32947,6 +32965,7 @@ fn behind_the_interface_a_crate_that_asks_for_a_variable_it_never_gets_is_not_co
 
 #[test]
 fn behind_the_interface_a_right_guess_in_a_local_library_comes_back_as_a_wrong_one_does() {
+    Live::GUESSING.set(true);
     if !Ground::runs("the test", &["isolation-probe"]) {
         return;
     }
@@ -33074,6 +33093,7 @@ fn behind_the_interface_a_right_guess_in_a_local_library_comes_back_as_a_wrong_o
 
 #[test]
 fn behind_the_interface_a_right_guess_of_a_path_comes_back_as_a_wrong_one_does() {
+    Live::GUESSING.set(true);
     if !Ground::runs("the test", &["isolation-probe"]) {
         return;
     }
