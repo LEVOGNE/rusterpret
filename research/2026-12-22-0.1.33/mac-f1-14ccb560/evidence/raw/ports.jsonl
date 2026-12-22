@@ -1,0 +1,26 @@
+{"phase": "vorher", "port": 27620, "listeners": ""}
+{"phase": "vorher", "port": 27621, "listeners": ""}
+{"phase": "Server aktiv", "mode": "plain", "port": 27620, "listeners": "COMMAND     PID    USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME\nrusterpre 41244 <Runner>    3u  IPv4 <Device>      0t0  TCP 127.0.0.1:27620 (LISTEN)\n"}
+{"phase": "Server beendet", "mode": "plain", "port": 27620, "process_exit": -15}
+{"phase": "Server aktiv", "mode": "api", "port": 27621, "listeners": "COMMAND     PID    USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME\nrusterpre 41455 <Runner>    3u  IPv4 <Device>      0t0  TCP 127.0.0.1:27621 (LISTEN)\n"}
+{"phase": "Server beendet", "mode": "api", "port": 27621, "process_exit": -15}
+{"phase": "nachher", "port": 27620, "listeners": ""}
+{"phase": "nachher", "port": 27621, "listeners": ""}
+{"phase": "nachher", "port": 27622, "listeners": ""}
+{"phase": "nachher", "port": 27623, "listeners": ""}
+{"phase": "nachher", "port": 27624, "listeners": ""}
+{"phase": "nachher", "port": 27625, "listeners": ""}
+{"phase": "nachher", "port": 27626, "listeners": ""}
+{"phase": "nachher", "port": 27627, "listeners": ""}
+{"phase": "nachher", "port": 27628, "listeners": ""}
+{"phase": "nachher", "port": 27629, "listeners": ""}
+{"phase": "nachher", "port": 27630, "listeners": ""}
+{"phase": "nachher", "port": 27631, "listeners": ""}
+{"phase": "nachher", "port": 27632, "listeners": ""}
+{"phase": "nachher", "port": 27633, "listeners": ""}
+{"phase": "nachher", "port": 27634, "listeners": ""}
+{"phase": "nachher", "port": 27635, "listeners": ""}
+{"phase": "nachher", "port": 27636, "listeners": ""}
+{"phase": "nachher", "port": 27637, "listeners": ""}
+{"phase": "nachher", "port": 27638, "listeners": ""}
+{"phase": "nachher", "port": 27639, "listeners": ""}

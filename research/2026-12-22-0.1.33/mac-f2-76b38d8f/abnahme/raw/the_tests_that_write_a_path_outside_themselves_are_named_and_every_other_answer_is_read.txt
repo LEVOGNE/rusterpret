@@ -1,0 +1,33 @@
+
+running 1 test
+test the_tests_that_write_a_path_outside_themselves_are_named_and_every_other_answer_is_read ... ok
+
+successes:
+
+---- the_tests_that_write_a_path_outside_themselves_are_named_and_every_other_answer_is_read stdout ----
+the_tests_that_write_a_path_outside_themselves_are_named_and_every_other_answer_is_read: isolation-probe: the proof of the list not run: its kind isolation-probe is switched off by RUSTERPRET_TEST_SKIP
+
+thread 'the_tests_that_write_a_path_outside_themselves_are_named_and_every_other_answer_is_read' (5843150) panicked at tests/acceptance.rs:481:17:
+POST /.rusterpret/api/log HTTP/1.1
+Content-Length: 2
+Host: 127.0.0.1:20880
+Authorization: Bearer [bereinigt]
+Content-Type: application/json
+
+{}: behind the interface an answer names the home folder: VEILED[Prepared=fresh"},{"number":6,"text":"prepared printing.rs version 1 in 12 ms (ready, 1079 library functions kept, 30 translated, 30 sent)"},{"number":7,"text":"<Home>/printed"},{"number":8,"text":"GET /printing -> 200 OK X-Rusterpret-Steps=1070 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh"}]}]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'the_tests_that_write_a_path_outside_themselves_are_named_and_every_other_answer_is_read' (5843150) panicked at tests/acceptance.rs:481:17:
+a probe: behind the interface an answer names the home folder: VEILED[Location: <Home>/x
+
+body]
+
+thread 'the_tests_that_write_a_path_outside_themselves_are_named_and_every_other_answer_is_read' (5843150) panicked at tests/acceptance.rs:481:17:
+a probe: behind the interface an answer names the cargo home: VEILED[it lies in <Prueflauf>/harness/target/tmp/rusterpret-93299-veiled-read/cargo-home/vendor]
+
+
+successes:
+    the_tests_that_write_a_path_outside_themselves_are_named_and_every_other_answer_is_read
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 433 filtered out; finished in 1.05s
+

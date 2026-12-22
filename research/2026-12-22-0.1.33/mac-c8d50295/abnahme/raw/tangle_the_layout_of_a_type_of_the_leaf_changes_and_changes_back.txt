@@ -1,0 +1,11 @@
+
+running 1 test
+test tangle_the_layout_of_a_type_of_the_leaf_changes_and_changes_back ... ok
+
+successes:
+
+successes:
+    tangle_the_layout_of_a_type_of_the_leaf_changes_and_changes_back
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 433 filtered out; finished in 3.35s
+

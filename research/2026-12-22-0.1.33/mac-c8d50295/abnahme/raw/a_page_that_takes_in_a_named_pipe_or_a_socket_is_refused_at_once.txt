@@ -1,0 +1,15 @@
+
+running 1 test
+test a_page_that_takes_in_a_named_pipe_or_a_socket_is_refused_at_once ... ok
+
+successes:
+
+---- a_page_that_takes_in_a_named_pipe_or_a_socket_is_refused_at_once stdout ----
+a_page_that_takes_in_a_named_pipe_or_a_socket_is_refused_at_once: fifo: a named pipe not run: its kind fifo is switched off by RUSTERPRET_TEST_SKIP
+
+
+successes:
+    a_page_that_takes_in_a_named_pipe_or_a_socket_is_refused_at_once
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 433 filtered out; finished in 0.16s
+

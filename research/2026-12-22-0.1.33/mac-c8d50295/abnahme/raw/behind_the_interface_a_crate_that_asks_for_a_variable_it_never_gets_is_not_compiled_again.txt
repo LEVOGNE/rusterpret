@@ -1,0 +1,11 @@
+
+running 1 test
+test behind_the_interface_a_crate_that_asks_for_a_variable_it_never_gets_is_not_compiled_again ... ok
+
+successes:
+
+successes:
+    behind_the_interface_a_crate_that_asks_for_a_variable_it_never_gets_is_not_compiled_again
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 433 filtered out; finished in 1.78s
+

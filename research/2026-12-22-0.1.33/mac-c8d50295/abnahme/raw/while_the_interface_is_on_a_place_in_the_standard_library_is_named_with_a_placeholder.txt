@@ -1,0 +1,15 @@
+
+running 1 test
+test while_the_interface_is_on_a_place_in_the_standard_library_is_named_with_a_placeholder ... ok
+
+successes:
+
+---- while_the_interface_is_on_a_place_in_the_standard_library_is_named_with_a_placeholder stdout ----
+while_the_interface_is_on_a_place_in_the_standard_library_is_named_with_a_placeholder: isolation-probe: the part that names the library by its real path not run: its kind isolation-probe is switched off by RUSTERPRET_TEST_SKIP
+
+
+successes:
+    while_the_interface_is_on_a_place_in_the_standard_library_is_named_with_a_placeholder
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 433 filtered out; finished in 0.11s
+

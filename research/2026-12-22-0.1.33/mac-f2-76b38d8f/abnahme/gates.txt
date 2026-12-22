@@ -1,0 +1,68 @@
+    const KINDS: [(&'static str, &'static str); 4] = [
+        ("quote", "\\\""),
+        ("backslash", "\\\\"),
+        ("control", "\\x01"),
+        ("letter", "é"),
+    ];
+    const CALLS: usize = 300;
+
+    fn written(fragment: &str) -> String {
+        let mut page = format!(
+            "#![deny(deprecated)]\n\n#[deprecated(note = \"{}\")]\nfn old() -> i32 {{\n    1\n}}\n\npub fn run() -> i32 {{\n    let mut total = 0;\n",
+            fragment.repeat(30_000)
+        );
+        for _ in 0..Self::CALLS {
+            page.push_str("    total += old();\n");
+        }
+        page.push_str("    total\n}\n");
+        page
+    }
+
+    fn answered(answer: &str, way: &str) {
+        assert!(answer.len() < 1024 * 1024, "{way}: {} bytes", answer.len());
+--
+    const KINDS: [(i32, &'static str); 53] = [
+        (1, "panic"),
+        (2, "overflow"),
+        (3, "overflow"),
+        (4, "overflow"),
+        (5, "overflow"),
+        (6, "overflow"),
+        (7, "overflow"),
+        (8, "overflow"),
+        (9, "overflow"),
+        (10, "division"),
+        (11, "division"),
+        (12, "index"),
+        (13, "index"),
+        (14, "index"),
+        (15, "unwrap_none"),
+        (16, "expect_none"),
+        (17, "unwrap_err"),
+        (18, "unwrap_err"),
+        (19, "unwrap_err"),
+        (20, "panic"),
+        (21, "panic"),
+--
+    const KINDS: [&'static str; 19] = [
+        "allocator-symbols",
+        "case-folding",
+        "compiler-redirect",
+        "device-files",
+        "duration",
+        "fifo",
+        "foreign-target",
+        "fs-hard-links",
+        "fs-links",
+        "fs-permissions",
+        "fs-race",
+        "guest-network",
+        "isolation-probe",
+        "limit-memory",
+        "limit-time",
+        "native-hooks",
+        "platform-elf",
+        "platform-proc",
+        "process-control",
+    ];
+

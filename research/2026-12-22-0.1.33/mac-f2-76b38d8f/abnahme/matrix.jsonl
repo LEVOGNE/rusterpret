@@ -1,0 +1,10 @@
+{"order": ["second", "first"], "lib": false, "mode": "cargo --bin second", "status": 0, "output": "second::Kept second"}
+{"order": ["second", "first"], "lib": false, "mode": "plain", "status": 200, "output": "second::Kept second"}
+{"order": ["second", "first"], "lib": false, "mode": "api", "status": 404, "output": "Not found: /shared. Rusterpret looks for shared.rs and shared.html."}
+{"order": ["first", "second"], "lib": false, "mode": "cargo --bin first", "status": 0, "output": "first::Kept first"}
+{"order": ["first", "second"], "lib": false, "mode": "plain", "status": 200, "output": "first::Kept first"}
+{"order": ["first", "second"], "lib": false, "mode": "api", "status": 200, "output": "first::Kept first"}
+{"order": ["second", "first"], "lib": true, "mode": "cargo --bin second", "status": 0, "output": "second::Kept second"}
+{"order": ["second", "first"], "lib": true, "mode": "cargo --bin observe", "status": 0, "output": "twice::Kept twice"}
+{"order": ["second", "first"], "lib": true, "mode": "plain", "status": 200, "output": "twice::Kept twice"}
+{"order": ["second", "first"], "lib": true, "mode": "api", "status": 200, "output": "twice::Kept twice"}
