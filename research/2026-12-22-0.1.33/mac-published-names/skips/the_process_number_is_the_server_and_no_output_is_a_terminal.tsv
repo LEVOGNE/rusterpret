@@ -1,0 +1,1 @@
+the_process_number_is_the_server_and_no_output_is_a_terminal	process-control	the test not run: its kind process-control is switched off by RUSTERPRET_TEST_SKIP

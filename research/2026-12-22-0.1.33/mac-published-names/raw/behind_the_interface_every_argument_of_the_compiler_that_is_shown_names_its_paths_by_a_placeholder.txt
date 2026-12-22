@@ -1,0 +1,18 @@
+
+running 1 test
+test behind_the_interface_every_argument_of_the_compiler_that_is_shown_names_its_paths_by_a_placeholder ... ok
+
+successes:
+
+---- behind_the_interface_every_argument_of_the_compiler_that_is_shown_names_its_paths_by_a_placeholder stdout ----
+arguments-shown page: ["--check-cfg", "cfg(docsrs,test)", "--check-cfg", "cfg(feature, values())", "-L", "dependency=<cache>/0.1.33-2-nightly-2026-11-14-aarch64-apple-darwin-placed/crates/a1616fb4f3a2fa00/debug/build/faulty-page/159a37eb82a36e22/out", "--extern", "rusterpret_test_faulty=<cache>/0.1.33-2-nightly-2026-11-14-aarch64-apple-darwin-placed/crates/a1616fb4f3a2fa00/aarch64-apple-darwin/debug/build/rusterpret-test-faulty/c258de75c5995369/out/librusterpret_test_faulty-c258de75c5995369.rmeta", "--force-warn=unused_crate_dependencies", "-C", "debug-assertions=on", "-C", "overflow-checks=on"]
+arguments-shown mylib: ["--crate-name", "mylib", "--edition=2024", "--crate-type", "lib", "--check-cfg", "cfg(docsrs,test)", "--check-cfg", "cfg(feature, values())", "-L", "dependency=<cache>/0.1.33-2-nightly-2026-11-14-aarch64-apple-darwin-placed/crates/a1616fb4f3a2fa00/debug/build/mylib/99a12929209d9a36/out", "--force-warn=unused_crate_dependencies", "--emit=dep-info,metadata", "-C", "embed-bitcode=no", "--target", "aarch64-apple-darwin", "-Zalways-encode-mir", "--sysroot", "<cache>/0.1.33-2-nightly-2026-11-14-aarch64-apple-darwin-placed/library"]
+arguments-shown-member page: ["--check-cfg", "cfg(docsrs,test)", "--check-cfg", "cfg(feature, values())", "-L", "dependency=<cache>/0.1.33-2-nightly-2026-11-14-aarch64-apple-darwin-placed/crates/e3b22707f1a9d671/debug/build/faulty-page/36aca06bb80b610c/out", "--extern", "rusterpret_test_faulty=<cache>/0.1.33-2-nightly-2026-11-14-aarch64-apple-darwin-placed/crates/e3b22707f1a9d671/aarch64-apple-darwin/debug/build/rusterpret-test-faulty/1a193aaa356e7549/out/librusterpret_test_faulty-1a193aaa356e7549.rmeta", "--cfg", "spaced=\"a b\"", "--check-cfg", "cfg(spaced, values(\"a b\"))", "-W", "dead_code", "--force-warn=unused_crate_dependencies", "-C", "debug-assertions=on", "-C", "overflow-checks=on"]
+arguments-shown-member mylib: ["--crate-name", "mylib", "--edition=2024", "--crate-type", "lib", "--check-cfg", "cfg(docsrs,test)", "--check-cfg", "cfg(feature, values())", "-L", "dependency=<cache>/0.1.33-2-nightly-2026-11-14-aarch64-apple-darwin-placed/crates/e3b22707f1a9d671/debug/build/mylib/5dc80f6bcb6080ca/out", "--cfg", "spaced=\"a b\"", "--check-cfg", "cfg(spaced, values(\"a b\"))", "-W", "dead_code", "-C", "overflow-checks=on", "--force-warn=unused_crate_dependencies", "--emit=dep-info,metadata", "-C", "embed-bitcode=no", "--target", "aarch64-apple-darwin", "-Zalways-encode-mir", "--sysroot", "<cache>/0.1.33-2-nightly-2026-11-14-aarch64-apple-darwin-placed/library"]
+
+
+successes:
+    behind_the_interface_every_argument_of_the_compiler_that_is_shown_names_its_paths_by_a_placeholder
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 433 filtered out; finished in 1.03s
+

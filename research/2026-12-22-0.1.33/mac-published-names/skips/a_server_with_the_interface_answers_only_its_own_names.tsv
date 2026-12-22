@@ -1,0 +1,1 @@
+a_server_with_the_interface_answers_only_its_own_names	isolation-probe	the test not run: its kind isolation-probe is switched off by RUSTERPRET_TEST_SKIP

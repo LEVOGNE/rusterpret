@@ -1,0 +1,1 @@
+remove_dir_all_removes_only_the_link_when_a_folder_is_swapped_for_one_before_it_is_opened	fs-race	the test not run: its kind fs-race is switched off by RUSTERPRET_TEST_SKIP

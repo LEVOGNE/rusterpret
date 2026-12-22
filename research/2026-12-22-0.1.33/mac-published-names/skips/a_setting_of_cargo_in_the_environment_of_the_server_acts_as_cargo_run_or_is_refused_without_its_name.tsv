@@ -1,0 +1,1 @@
+a_setting_of_cargo_in_the_environment_of_the_server_acts_as_cargo_run_or_is_refused_without_its_name	compiler-redirect	the test not run: its kind compiler-redirect is switched off by RUSTERPRET_TEST_SKIP

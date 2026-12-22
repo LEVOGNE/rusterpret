@@ -1,0 +1,1 @@
+lsof TCP LISTEN und UDP 23320–23339: beide Exit 1, keine Treffer.

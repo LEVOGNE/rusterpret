@@ -1,0 +1,1 @@
+api_runs_reads_and_writes_what_a_browser_and_an_editor_do	isolation-probe	the test not run: its kind isolation-probe is switched off by RUSTERPRET_TEST_SKIP

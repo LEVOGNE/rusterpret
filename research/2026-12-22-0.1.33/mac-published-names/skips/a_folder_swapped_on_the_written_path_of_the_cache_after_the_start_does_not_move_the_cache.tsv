@@ -1,0 +1,1 @@
+a_folder_swapped_on_the_written_path_of_the_cache_after_the_start_does_not_move_the_cache	fs-race	the test not run: its kind fs-race is switched off by RUSTERPRET_TEST_SKIP

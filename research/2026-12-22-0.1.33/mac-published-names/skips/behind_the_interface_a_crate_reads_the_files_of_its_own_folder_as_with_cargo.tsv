@@ -1,0 +1,1 @@
+behind_the_interface_a_crate_reads_the_files_of_its_own_folder_as_with_cargo	isolation-probe	the test not run: its kind isolation-probe is switched off by RUSTERPRET_TEST_SKIP

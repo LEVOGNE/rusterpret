@@ -1,0 +1,1 @@
+behind_the_interface_a_crate_that_takes_in_a_named_pipe_is_refused_and_one_beside_it_is_not	fifo	the test not run: its kind fifo is switched off by RUSTERPRET_TEST_SKIP

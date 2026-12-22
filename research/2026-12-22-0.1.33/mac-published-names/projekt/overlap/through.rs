@@ -1,0 +1,1 @@
+fn main(){ println!("{}", named_lib::run()); }

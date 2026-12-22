@@ -1,0 +1,15 @@
+
+running 1 test
+test behind_the_interface_a_question_for_a_variable_answers_alike_whether_the_server_has_it_or_not ... ok
+
+successes:
+
+---- behind_the_interface_a_question_for_a_variable_answers_alike_whether_the_server_has_it_or_not stdout ----
+behind_the_interface_a_question_for_a_variable_answers_alike_whether_the_server_has_it_or_not: isolation-probe: the test not run: its kind isolation-probe is switched off by RUSTERPRET_TEST_SKIP
+
+
+successes:
+    behind_the_interface_a_question_for_a_variable_answers_alike_whether_the_server_has_it_or_not
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 433 filtered out; finished in 0.00s
+

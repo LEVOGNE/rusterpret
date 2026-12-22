@@ -1,0 +1,1 @@
+a_folder_that_exclude_names_is_neither_checked_nor_read	fifo	the test not run: its kind fifo is switched off by RUSTERPRET_TEST_SKIP

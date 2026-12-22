@@ -1,0 +1,1 @@
+a_project_cannot_hand_the_settings_of_rusterpret_to_its_processes	isolation-probe	the test not run: its kind isolation-probe is switched off by RUSTERPRET_TEST_SKIP

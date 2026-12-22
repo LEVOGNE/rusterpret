@@ -1,0 +1,1 @@
+a_wrapper_of_rustc_in_a_configuration_of_cargo_does_not_run	compiler-redirect	the test not run: its kind compiler-redirect is switched off by RUSTERPRET_TEST_SKIP

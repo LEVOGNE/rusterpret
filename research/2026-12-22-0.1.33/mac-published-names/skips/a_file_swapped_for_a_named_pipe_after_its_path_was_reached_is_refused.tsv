@@ -1,0 +1,1 @@
+a_file_swapped_for_a_named_pipe_after_its_path_was_reached_is_refused	fifo	the test not run: its kind fifo is switched off by RUSTERPRET_TEST_SKIP

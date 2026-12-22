@@ -1,0 +1,10 @@
+[package]
+name="dual"
+version="0.1.0"
+edition="2024"
+[[bin]]
+name="z-first"
+path="shared.rs"
+[[bin]]
+name="a-second"
+path="shared.rs"

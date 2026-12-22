@@ -1,0 +1,1 @@
+a_member_that_is_refused_is_watched_without_following_a_link_and_runs_when_the_link_is_gone	fifo	the test not run: its kind fifo is switched off by RUSTERPRET_TEST_SKIP

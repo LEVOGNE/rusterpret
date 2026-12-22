@@ -1,0 +1,1 @@
+flags_in_the_environment_of_the_server_reach_no_compiler_before_they_are_refused	compiler-redirect	the test not run: its kind compiler-redirect is switched off by RUSTERPRET_TEST_SKIP
