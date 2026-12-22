@@ -374,6 +374,8 @@ impl Veiled {
         "while_the_interface_is_on_a_diagnostic_shows_the_source_of_a_dependency",
     ];
 
+    const PROOF: &'static str = "RUSTERPRET_TEST_WRITTEN";
+
     fn spelled(path: &Path) -> Vec<String> {
         let mut found = vec![path.display().to_string()];
         if let Ok(real) = path.canonicalize() {
@@ -443,7 +445,17 @@ impl Veiled {
         let written = thread::current()
             .name()
             .is_some_and(|name| Self::WRITTEN.contains(&name));
-        if self.hidden.is_empty() || written {
+        if self.hidden.is_empty() {
+            return;
+        }
+        if written {
+            let wrote = self
+                .hidden
+                .iter()
+                .any(|(_, spelling)| text.contains(spelling.as_str()));
+            if let (true, Some(proof)) = (wrote, std::env::var_os(Self::PROOF)) {
+                fs::write(proof, what).expect("the proof that a path came back");
+            }
             return;
         }
         if let Some(count) = std::env::var_os("RUSTERPRET_TEST_READ") {
@@ -1090,9 +1102,14 @@ impl Live {
         if reply.status != 0 {
             *self.answered.lock().unwrap_or_else(PoisonError::into_inner) += 1;
         }
+        let heads: Vec<String> = reply
+            .headers
+            .iter()
+            .map(|(name, value)| format!("{name}: {value}"))
+            .collect();
         self.veiled.read(
             &String::from_utf8_lossy(&raw[..raw.len().min(200)]),
-            &reply.body,
+            &format!("{}\n\n{}", heads.join("\n"), reply.body),
         );
         reply
     }
@@ -10737,6 +10754,52 @@ fn the_tests_that_write_a_path_outside_themselves_are_named_and_every_other_answ
             "{name} is no test"
         );
     }
+    assert_eq!(
+        Veiled::WRITTEN.join("\n").len(),
+        921,
+        "the list of the tests that write a path themselves changed: {:?}",
+        Veiled::WRITTEN
+    );
+    if Ground::runs("the proof of the list", &["isolation-probe", "duration"]) {
+        let folder = Live::directory("veiled-proof");
+        fs::create_dir_all(&folder).expect("a folder for the proofs");
+        for name in Veiled::WRITTEN {
+            let proof = folder.join(name);
+            let ran = Command::new(std::env::current_exe().expect("the tests themselves"))
+                .args(["--exact", name, "--test-threads", "1"])
+                .env(Veiled::PROOF, &proof)
+                .output()
+                .expect("a test run alone");
+            assert!(
+                ran.status.success() && proof.is_file(),
+                "{name} is in the list and got no path back that it wrote itself\n{}",
+                String::from_utf8_lossy(&ran.stdout)
+            );
+        }
+    }
+    let logged = Live::interface("veiled-log", &[("index.rs", Live::DOUBLED)]);
+    assert_eq!(logged.get("/?x=4").body, "8");
+    let home = std::env::var("HOME").expect("a home folder");
+    Live::put(
+        &logged.site("printing.rs"),
+        format!("pub fn run() -> i32 {{\n    eprintln!(\"{home}/printed\");\n    1\n}}\n")
+            .as_bytes(),
+    );
+    assert_eq!(logged.get("/printing").body, "1");
+    let read = panic::catch_unwind(panic::AssertUnwindSafe(|| logged.api("log", "{}")));
+    assert!(
+        read.is_err(),
+        "the log the interface gives is read: a line with the home folder in it is not let through"
+    );
+    let headed = panic::catch_unwind(panic::AssertUnwindSafe(|| {
+        logged
+            .veiled
+            .read("a probe", &format!("Location: {home}/x\n\nbody"))
+    }));
+    assert!(
+        headed.is_err(),
+        "a header with the home folder in it is not let through"
+    );
     let project = Mistaken::project("veiled-read");
     let live = project.serve(&["--api"], &Project::TOKEN);
     let home = project.home.display().to_string();
@@ -14455,6 +14518,8 @@ fn a_project_inside_the_workspace_of_a_folder_above_is_refused() {
         ("crate-workspace-listed", false, true),
         ("crate-workspace-named", true, true),
         ("crate-workspace-plain", false, false),
+        ("crate-workspace-unlocked", false, true),
+        ("crate-workspace-unlocked-plain", false, false),
     ] {
         let project = Project::copied(name);
         Live::put(
@@ -14470,11 +14535,22 @@ fn a_project_inside_the_workspace_of_a_folder_above_is_refused() {
                 .replace("publish = false\n", "publish = false\nworkspace = \"..\"\n");
             project.manifest(&named);
         }
+        if name.contains("unlocked") {
+            fs::remove_file(project.site.join("Cargo.lock")).expect("the lockfile of the project");
+        }
         let live = match interface {
             true => project.serve(&["--api"], &Project::TOKEN),
             false => project.serve(&[], &[]),
         };
         let reply = live.get("/");
+        assert!(
+            !interface
+                || !reply
+                    .body
+                    .contains(&project.directory.display().to_string()),
+            "{name}: {}",
+            reply.body
+        );
         assert_eq!(
             (reply.status, reply.header("x-rusterpret-error")),
             (501, "unsupported"),
