@@ -34048,14 +34048,19 @@ fn a_page_that_is_a_target_of_its_package_has_the_name_cargo_gives_that_target()
         fs::remove_file(&path).expect("the file of the target");
     }
     drop(live);
-    for (order, library) in [
-        (["second", "first"], false),
-        (["first", "second"], false),
-        (["second", "first"], true),
+    for (order, library, package, example) in [
+        (["second", "first"], false, "twice", false),
+        (["first", "second"], false, "twice", false),
+        (["second", "first"], true, "twice", false),
+        (["first", "second"], false, "second", false),
+        (["first", "second"], false, "twice", true),
     ] {
-        let mut manifest = String::from(
-            "[package]\nname = \"twice\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n",
+        let mut manifest = format!(
+            "[package]\nname = \"{package}\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\ndescription = \"name = second\"\n\n[dependencies]\nstrsim = \"=0.11.1\"\n"
         );
+        if example {
+            manifest.push_str("\n[[example]]\nname = \"second\"\npath = \"examples/e.rs\"\n");
+        }
         for name in order {
             manifest.push_str(&format!(
                 "\n[[bin]]\nname = \"{name}\"\npath = \"src/tool.rs\"\n"
@@ -34065,8 +34070,9 @@ fn a_page_that_is_a_target_of_its_package_has_the_name_cargo_gives_that_target()
             manifest.push_str("\n[lib]\npath = \"src/tool.rs\"\n");
         }
         let shared = Project::lay(
-            &format!("named-shared-{}-{library}", order[0]),
+            &format!("named-shared-{}-{library}-{package}-{example}", order[0]),
             &[
+                ("examples/e.rs", "fn main() {}\n"),
                 ("Cargo.toml", manifest.as_str()),
                 ("rust-toolchain.toml", &Local::origin("rust-toolchain.toml")),
                 ("src/tool.rs", tool.as_str()),
@@ -34091,11 +34097,11 @@ fn a_page_that_is_a_target_of_its_package_has_the_name_cargo_gives_that_target()
             String::from_utf8_lossy(&native.stderr)
         );
         let reply = shared.serve(&[], &[]).get("/src/tool");
-        let expected = if library { "twice" } else { order[0] };
+        let expected = if library { package } else { order[0] };
         assert_eq!(
             (reply.status, reply.body.as_str()),
             (200, expected),
-            "two targets share a file: the library, or else the target the manifest names first, {order:?} {library}"
+            "two targets share a file: the library, or else the target the manifest names first, {order:?} {library} {package} {example}"
         );
     }
     let single = Live::start(

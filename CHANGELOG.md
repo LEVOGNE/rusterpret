@@ -58,6 +58,7 @@ Rusterpret compiles every page as a library and as the root of a crate of its ow
 
 ### Mistakes and what they taught in 0.1.33
 
+- **An order read from every name.** The first form of the rule for two targets on one file took the place of the first `name = "…"` in the manifest that was not the one of the library, so the name of the package or of an example decided where the name of a program was meant. The review found it with a package named like one of its programs. The place is now the one of the entry of the kind of the target. The rule: a value read from a manifest is read under its table.
 - **A difference that changed its side.** The first two runs of the cost gave each program a site folder of its own: the request after an edit lay 1.5 ms lower with 0.1.33 in the first and 1.2 ms higher in the second. It followed the folder, not the program. The run that counts rotates the folders among the programs. The rule: in a comparison in turn nothing but the program belongs to an arm, also not its folder.
 
 ## 0.1.32 (2026-12-22)

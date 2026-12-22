@@ -14515,14 +14515,11 @@ impl Graph {
                 .and_then(|inner| fs::read(served.join(inner)).ok())
                 .and_then(|bytes| Manifest::read(&bytes, true))
                 .unwrap_or_default();
-            let place = |name: &str| {
+            let place = |kind: &str, name: &str| {
                 written
                     .iter()
                     .position(|path| {
-                        path.len() > 2
-                            && path[0] != "lib"
-                            && path[path.len() - 2] == "name"
-                            && path[path.len() - 1] == name
+                        path.len() == 3 && path[0] == kind && path[1] == "name" && path[2] == name
                     })
                     .unwrap_or(usize::MAX)
             };
@@ -14532,9 +14529,13 @@ impl Graph {
                     let source = PathBuf::from(Self::text(target.get("src_path")));
                     let inner = source.strip_prefix(root).ok()?;
                     let name = Self::text(target.get("name"));
+                    let kind = Self::items(Some(target), "kind")
+                        .first()
+                        .and_then(Json::as_text)
+                        .unwrap_or_default();
                     let rank = match Self::library(target) {
                         true => 0,
-                        false => place(&name).saturating_add(1),
+                        false => place(kind, &name).saturating_add(1),
                     };
                     (Self::plain(inner) && !name.is_empty())
                         .then(|| (rank, inner.display().to_string(), name.replace('-', "_")))
