@@ -10,6 +10,59 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
+## 0.1.30 (@DATE@)
+
+0.1.30, 0.1.x'in sağlamlaştırılmasının sonunu başlatır. 0.1.x'in hâlâ açık bıraktığı her şeyin bir envanteri, türe göre 82 madde, `CONTRIBUTING.md` içinde durur ve bu sürüm, onun içindeki, kapatılabilen iki sessiz yanlış sonucu kapatır: bir crate'in içinde `panic_any` ile fırlatılan bir yükün artık yeri vardır ve `.ctors` ya da `.dtors` içindeki bir öğe, sessizce çalıştırılmamak yerine reddedilir. 0.1.29 ile yanıt veren bir sayfa, bu iki durum dışında, aynı yanıtı verir.
+
+### Doğruluk: bir crate'in içinde fırlatılan bir yükün yeri
+
+Bir crate'in ya da standart kütüphanenin içinde `std::panic::panic_any(7u8)`: yerel Rust `panicked at <file>:<line>:<column>:` ve altında `Box<dyn Any>` yazdırır. 0.1.23'ten beri Rusterpret `a panic without a message left the page` yanıtını veriyordu ve hatanın verisinde `location` yoktu, çünkü yer, yalnızca bir sayfa ve yerel bir kütüphane için satır içeren çağrı zincirinden alınıyordu. Artık yer, kütüphanenin hook'una verdiği yerdir: yorumlayıcı, `std::panicking::panic_with_hook` fonksiyonunun çağrıldığı `Location` değerini okur ve onu kütüphanenin yazmasına bırakır. Gövde, altında `Box<dyn Any>` ile `panicked at <cargo-home>/vendor/…/src/lib.rs:14:5:` olur, `error.location` bu yeri adlandırır ve satır ile sütun `cargo run` komutununkilerdir. `resume_unwind` ile aktarılan bir yükün yerel olarak yeri yoktur ve burada da yoktur. Bir metinli panik ve bir sayfada fırlatılan bir yük, önceki gibi, bayt bayt aynı yanıtı verir.
+
+### Bilerek değiştirilen bir davranış: `.ctors` ya da `.dtors` içindeki bir öğe reddedilir
+
+`.ctors` ya da `.dtors` bölümüne konan bir fonksiyon, GNU ld gibi bu eski bölümleri `.init_array` ve `.fini_array` içine alan bağlayıcılar altında `main`'den önce ya da sonra çalışır ve toolchain'in bağlayıcısı altında çalışmaz. Sabitlenen toolchain'le yerel olarak ölçüldü (`research/2026-12-22-0.1.30/linkers/`): `.ctors` içindeki bir fonksiyonda sayan bir program, toolchain'in bağlayıcısıyla `0`, `-Clink-arg=-fuse-ld=bfd` ile `1` yazdırır. Rusterpret hiçbir şey bağlamaz ve `linker`, `linker-flavor` ile `link-arg` ayarlarını bırakır; bu yüzden 0.1.29'a kadar böyle bir öğesi olan bir sayfa, başka bir bağlayıcı adlandıran bir proje için de, tek kelime etmeden toolchain'in bağlayıcısı altındaki gibi yanıt veriyordu. Artık böyle bir öğe, 0.1.17'den beri `.init_array` içindeki bir öğe gibi, bir sayfada, yerel bir kütüphanede ve bir crate'te 501 ile reddedilir. Bedeli: `.ctors` içindeki öğesi yerel olarak toolchain'in bağlayıcısı altında hiçbir şey yapmayan bir sayfa 200 ile yanıt veriyordu ve artık 501 ile yanıt verir.
+
+### 0.1.x'in açık bıraktıklarının envanteri
+
+`CONTRIBUTING.md` açık işlerine "What 0.1.x still leaves open (inventory of 2026-12-22)" ile başlar: her "Left open by", her "stays open", bir doğrulamanın her "not checked" ifadesi ve bilinen sınırlardan 82 madde; her biri kökeniyle, türüyle (10 yanlış sonuç, arayüzün arkasında 6 sızıntı, 6 takılma, 27 eksik kanıt, 22 kolaylık maddesi, ölçümde 11 boşluk), açık durumunu tutan testle ya da hiçbir testin tutmadığı notuyla ve bir öneriyle. İkinci bir okuma onu kaynaklarına karşı denetledi. Yol haritası, bundan çıkan sırayı adlandırır.
+
+### Ölçüldükten sonra dışarıda bırakılanlar
+
+- **Yerel programdaki gibi bir hash tablosu.** Standart kütüphane `--cfg miri` ile hazırlanır; bu durumda `hashbrown`, 16 baytlık SSE2 grubu yerine 8 baytlık grubunu alır; 1 ila 7 elemanlı bir kümenin yerel olanın 14 olduğu yerde 7 kapasiteye sahip olmasının ve sabit bir hasher'lı bir map'in dolaşılmasının 100 girdiden itibaren farklı olmasının nedeni budur. `hashbrown` kütüphanesini bu işaret olmadan hazırlayan bir kol yerel tabloyu verir ve hash tabloları dolduran bir sayfayı yüzde 42 ila 45 yavaşlatır (x = 1,000 ile kolun sayfası için 17.9 ms'nin yanında 12.3 ila 12.6 ms). Alınmadı: Rust `capacity()` değerini bir alt sınır olarak, bir `HashMap` sırasını da keyfi olarak vaat eder.
+- **Bellek ayırıcısının dördüncü arenası,** bkz. 0.1.29'un benchmark'ları: son analizinin iş parçacıklarını bekleyen bir analiz süreci dördüncü bir arena almaz ve hâlâ 0.1.26'dan fazlasını tutar; alınmadı.
+
+### Bedeli ve açık kalanlar
+
+- `.ctors` ya da `.dtors` içinde bir öğesi olan bir sayfa, önceden yanıt verdiği yerde 501 alır.
+- **`module_path!` ve `type_name`, bir sayfanın crate'ini `rusterpret_source` diye adlandırır,** manifesti crate'ini adlandıran bir projenin sayfası için de. Bu, 0.1.32'den sonra kendi sürümünü alır: başka bir adla bir sayfanın ilk hazırlığı 30 yerine 67 kütüphane fonksiyonu çevirir, çünkü sayfada yapılan generic örnekler, tutuldukları anahtarda bu adı taşır.
+- Envanterin listeledikleri.
+
+### 0.1.30'da henüz desteklenmeyenler
+
+- `.ctors` ya da `.dtors` bölümündeki bir öğe.
+- 0.1.29'un listeledikleri.
+
+### Testler
+
+- Paket, 0.1.29'un 418 testine karşılık 420 test içerir: 413'ü `quick` içinde çalışır, yedisi orada eskisi gibi yok sayılır. Yeni: hiçbir yere götürmeyen bir bağlantı, bir modül olarak ve içine alınan bir metin olarak, arayüzle ve arayüz olmadan, derleyicinin tanılamasıdır ve dosyası orada olduktan sonra yanıt verir; arayüz olmadan adlandırılmış bir boruyu içine alan bir crate `--cargo-limit` sınırında 503 alır ve aynı sunucu, boru artık içine alınmadıktan sonra yanıt verir. Değişen: bir crate'in içinde fırlatılan bir yükün testi, eksik yeri tuttuğu yerde gövdede ve veride `cargo run` komutunun yerini bekler; yükleyicinin çalıştırdığı bölümlerin testi, `.ctors` bölümünün izinli kaldığını tuttuğu yerde `.ctors` ve `.dtors` için 501 bekler.
+- Mutasyonlar (`research/2026-12-22-0.1.30/mutations.txt`): özel dosya olarak sayılan bir bağlantı yeni testle de yeşil kalır; bir yarış dışında eşdeğerdir, çünkü bir bağlantı türü sorulmadan önce çözülür.
+
+### Ölçülenler
+
+Linux makinesinde, `measure.py` betiğinin `install` dışındaki her aşaması crates.io'dan kurulduğu haliyle 0.1.29'a karşı, 2026-12-22'de 02:44'ten 04:26'ya kadar çalıştı (`BENCHMARKS.md`, `research/2026-12-22-0.1.30/measurement/`); sakin bir makine için 35 beklemenin tümü eşiğine ulaştı ve başkalarının 0.65 işlemci kullandığını gören bir çalıştırma tekrarlandı.
+
+- **Hiçbir istek 0.1.29'dakinden yavaş değildir:** 7 satırlık bir düzenlemeden sonraki istek medyanda 6.187 ila 6.284 ms'nin yanında 6.151 ila 6.162 ms, 196 satırlık 35.294 ila 35.997 ms'nin yanında 35.295 ila 36.017 ms, değişmemiş bir istek 0.145 ila 0.171 ms'nin yanında 0.147 ila 0.171 ms. On bir örnek programdan onu aynı sayıda adım atar ve `system.rs` sayısı ikisinde de çalıştırmadan çalıştırmaya değişir.
+- **Bellek:** dört sayfada dört istemcinin 100,000 hazırlığından sonra analiz süreçleri 361.6 MiB anonim bellek tutar (0.1.29 kendi ölçümünde: 379.1 MiB); 20,000'den sonra 339.5 MiB tutarlar, 0.1.29 ise aynı çalıştırmada 308.3 MiB tutar ve kendi ölçümünde 335.9 MiB tutuyordu. 0.1.27'den beri fazladan tuttukları değişmedi.
+- **Ölçülen derleme** `9a0ad0c` commit'ininkidir, 0.1.29'un 2,682,048 baytının yanında 2,687,080 bayt; yayımlanan program ondan çıktı şemasının açıklamasındaki bir cümleyle ayrılır.
+
+### 0.1.30'un doğrulanması
+
+@VERIFICATION@
+
+### 0.1.30'daki hatalar ve öğrettikleri
+
+- **Sessiz bir farkı izinli sayan bir test.** 0.1.17'den beri bir test `.ctors` bölümünün "izinli kaldığını" söylüyor ve tek bir bağlayıcı altındaki yerel programla karşılaştırıyordu. Başka bir bağlayıcı altındaki yerel program fonksiyonu çalıştırdı. Kural: yerel programla bir karşılaştırma, yapıldığı ayarı adlandırır ve projenin bir ayarının yerel sonucu değiştirdiği ve burada bırakıldığı yerde durum reddedilir.
+
 ## 0.1.29 (2026-12-21)
 
 0.1.29, programlar için arayüzün arkasında standart kütüphaneyi bir yer tutucuyla adlandırır. Analizin orada kullandığı kütüphane, derleyicinin dosyaları için `<toolchain>/…` yazısını kendisi yazacağı şekilde hazırlanır ve bunun için bir tanılamanın hiçbir metni artık değiştirilmez; bir sayfa kaynaklarına yalnızca bu yer tutucuyla ulaşır. Arayüz olmadan hiçbir şey değişmez: sunucu 0.1.28'deki gibi hazırlanmış bir kütüphane kullanır, aynı baytlar, ve her yanıt 0.1.28'inkidir.

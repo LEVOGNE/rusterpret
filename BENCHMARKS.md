@@ -87,7 +87,7 @@ milliseconds.
 | form for a case that is stored already | 300 | 0.409 to 0.450 | 0.645 to 0.749 | 0.410 to 0.441 | 0.584 to 0.784 |
 
 - **No request is slower than with 0.1.29:** the ranges of the three runs overlap in every row but
-  two, the request after an edit of 7 lines and of a module, where 0.1.30 lies 0.03 and 0.2 ms
+  two, the request after an edit of 7 lines and of a module, where 0.1.30 lies 0.03 and 0.004 ms
   lower. The eleven example programs take the same number of steps in both, but for `system.rs`,
   whose number moves from run to run with both.
 - In every run of both programs one first request of a fresh process took about one second
@@ -125,7 +125,7 @@ of 8 bytes. An arm that prepares `hashbrown` without that mark (`research/2026-1
 gives the table of the native program: a set of 1 to 7 elements has a capacity of 14 as natively
 where it has 7 now, and a map with a fixed hasher is walked in the native order also from 100
 entries on. The page of the arm, which fills a `HashMap` and a `HashSet`, took with x = 1,000 17.9 ms with the arm and 12.3
-to 12.6 ms without, 45 to 50 percent more, because the SSE2 group runs as interpreted vector
+to 12.6 ms without, 42 to 45 percent more, because the SSE2 group runs as interpreted vector
 operations. Not taken: Rust promises neither value.
 
 ## 0.1.29

@@ -1010,6 +1010,7 @@ utilise pour le texte, `f16`, `f128` et les intrinsèques fast-math. Refusé dè
 page, dans la page, une bibliothèque locale ou une crate de crates.io de la même façon : une
 fonction que le chargeur du système exécute avant ou après `main` parce qu'un static la place dans
 `.preinit_array`, `.init_array` ou `.fini_array` (sur macOS `__mod_init_func` et `__mod_term_func`),
+ou depuis la 0.1.30 dans `.ctors` ou `.dtors`, que seuls certains éditeurs de liens exécutent,
 l'assembleur avec `global_asm!`, une fonction nue et un `asm!` où que ce soit dans le code, parce
 que son texte n'est pas lu, et une fonction ou un static exportés sous un nom de symbole fixe avec
 `#[no_mangle]` ou `#[export_name]`, qui en natif peuvent prendre la place d'une fonction de la
@@ -1894,15 +1895,17 @@ compilateur sont en anglais.
 - Une requête qui attend un verrou de fichier réessaie toutes les 1 à 16 ms : elle peut donc obtenir
   un verrou relâché jusqu'à 16 ms plus tard qu'un programme natif, et son attente n'apparaît pas dans
   `/proc/locks`. Au bout de 30 secondes, ou de `--lock-limit`, elle se termine avec une erreur.
-- L'environnement, les threads, les autres crates et les fonctions externes ne sont pas encore pris
-  en charge. `Condvar` et l'entrée standard ne le sont pas non plus. Le journal des
+- L'environnement, les threads et les fonctions externes ne sont pas encore pris en charge.
+  `Condvar` et l'entrée standard ne le sont pas non plus. Le journal des
   modifications de la 0.1.3 liste ce que sa relecture a encore trouvé de non pris en charge, et
   celui de la 0.1.4 ce qui en fonctionne désormais.
 - À quelques endroits, une page montre autre chose que le même fichier compilé en programme natif :
   `std::any::type_name` et `module_path!` nomment la crate d'une page `rusterpret_source`, une
   panique à l'intérieur de la bibliothèque nomme toujours le fichier dans le dossier de la toolchain,
-  sur x86_64 une `HashMap` avec un hacheur fixe est parcourue dans un autre ordre et un petit
-  `HashSet` peut avoir une capacité plus petite, `Backtrace::force_capture()` ne capture rien, et
+  sur x86_64 une `HashMap` avec un hacheur fixe est parcourue dans un autre ordre à partir de 100
+  entrées et un `HashSet` de 1 à 7 éléments a une capacité de 7 au lieu de 14 (Rust ne promet ni
+  l'un ni l'autre ; la bibliothèque est préparée avec `--cfg miri`, sous lequel la table prend un
+  groupe plus étroit), `Backtrace::force_capture()` ne capture rien, et
   `is_x86_feature_detected!` et `is_aarch64_feature_detected!` ne signalent que les fonctionnalités
   que la cible active à la compilation. Les journaux des modifications de la 0.1.3 et de la 0.1.10
   en donnent la liste.
@@ -1921,7 +1924,8 @@ compilateur sont en anglais.
   pas exécuter, la sortie qui se trouvait encore dans le tampon de la sortie standard est perdue. Tout
   ce qui précède le dernier saut de ligne est dans le journal.
 - Le serveur MCP n'envoie aucune notification. Un client apprend qu'un fichier a changé quand il
-  redemande. Il a été vérifié avec le client TypeScript officiel pour MCP, et avec aucun assistant.
+  redemande. Il a été vérifié avec le client TypeScript officiel pour MCP, et sur un Mac avec
+  Codex CLI 0.174.0 et Claude Code 2.1.336 (0.1.14) ; aucun assistant ne l'a piloté sous Linux.
 - L'interface ne peut ni démarrer ni arrêter un serveur. Elle ne donne un corps à une page que sous
   forme de formulaire, avec `run` et `evaluate`, comme le fait un navigateur.
 - Le playground sépare ses sessions avec les vérifications de l'interface et avec rien du système
@@ -1952,8 +1956,7 @@ compilateur sont en anglais.
   Avec l'interface active, le serveur ne démarre pas quand le dossier de cache se trouve dans le
   dossier servi sous un premier nom sans point, comme `~/Library/Caches/rusterpret` sur macOS quand
   on sert son propre dossier personnel ; `RUSTERPRET_CACHE` nomme alors un autre dossier. Ce que
-  cargo a vérifié reste dans le dossier de cache, dans un dossier par projet. Rien de cela n'a
-  tourné sur un Mac.
+  cargo a vérifié reste dans le dossier de cache, dans un dossier par projet.
 - Depuis la 0.1.20, une page et une bibliothèque locale reçoivent des propres appels du compilateur
   par cargo ce que cargo donne nativement à un paquet : les niveaux de `[lints]` dans `Cargo.toml`,
   dix flags pour le compilateur d'une configuration de cargo et de l'environnement, et
@@ -2004,8 +2007,9 @@ compilateur sont en anglais.
   épinglée, et 15 secondes au premier démarrage.
 - Chaque version prépare sa propre bibliothèque standard. Après une mise à jour, le dossier de
   l'ancienne version reste dans le dossier de cache jusqu'à ce que vous le supprimiez.
-- Le serveur garde environ 3 MiB de mémoire pour chaque page préparée. Chacun de ses processus
-  d'analyse, quatre au plus, occupe 30 MiB avant sa première préparation et 98 à 140 MiB ensuite.
+- Le serveur garde environ 1.3 MiB de mémoire pour chaque page préparée (3 MiB jusqu'à la 0.1.26).
+  Chacun de ses processus d'analyse, quatre au plus, occupe 30 MiB avant sa première préparation
+  et 98 à 140 MiB ensuite.
 
 ## Licence
 

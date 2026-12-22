@@ -11,6 +11,59 @@ Las mediciones van en [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.30 (@DATE@)
+
+La 0.1.30 empieza el final del endurecimiento de la 0.1.x. Un inventario de todo lo que la 0.1.x aún deja abierto está en `CONTRIBUTING.md`, 82 puntos por tipo, y esta versión cierra los dos resultados falsos silenciosos de ese inventario que se podían cerrar: una carga lanzada con `panic_any` dentro de un crate tiene ahora su lugar, y un elemento en `.ctors` o `.dtors` se rechaza en lugar de no ejecutarse en silencio. Una página que respondía con la 0.1.29 responde igual, salvo en estos dos casos.
+
+### Corrección: el lugar de una carga lanzada dentro de un crate
+
+`std::panic::panic_any(7u8)` dentro de un crate o de la biblioteca estándar: Rust nativo imprime `panicked at <file>:<line>:<column>:` y debajo `Box<dyn Any>`. Desde la 0.1.23 Rusterpret respondía `a panic without a message left the page`, y los datos del error no tenían `location`, porque el lugar se tomaba de la cadena de llamadas, que solo tiene líneas para una página y una biblioteca local. Ahora el lugar es el que la biblioteca entrega a su manejador: el intérprete lee la `Location` con la que se llamó a la función `std::panicking::panic_with_hook` y deja que la biblioteca la escriba. El cuerpo es `panicked at <cargo-home>/vendor/…/src/lib.rs:14:5:` con `Box<dyn Any>` debajo, `error.location` nombra ese lugar, y la línea y la columna son las de `cargo run`. Una carga pasada con `resume_unwind` no tiene lugar de forma nativa y aquí tampoco. Un pánico con un texto y una carga lanzada en una página responden como antes, byte por byte.
+
+### Un cambio de comportamiento a propósito: un elemento en `.ctors` o `.dtors` se rechaza
+
+Una función puesta en la sección `.ctors` o `.dtors` se ejecuta antes o después de `main` con enlazadores que llevan esas secciones antiguas a `.init_array` y `.fini_array`, como GNU ld, y no se ejecuta con el enlazador de la toolchain. Medido de forma nativa con la toolchain fijada (`research/2026-12-22-0.1.30/linkers/`): un programa que cuenta en una función de `.ctors` imprime `0` con el enlazador de la toolchain y `1` con `-Clink-arg=-fuse-ld=bfd`. Rusterpret no enlaza nada y descarta `linker`, `linker-flavor` y `link-arg`, así que hasta la 0.1.29 una página con un elemento así respondía como con el enlazador de la toolchain, también para un proyecto que nombra otro enlazador, sin decir nada. Ahora un elemento así se rechaza con 501, como un elemento en `.init_array` desde la 0.1.17, en una página, una biblioteca local y un crate. El precio: una página cuyo elemento en `.ctors` no hace nada de forma nativa con el enlazador de la toolchain respondía 200 y ahora responde 501.
+
+### El inventario de lo que la 0.1.x deja abierto
+
+`CONTRIBUTING.md` empieza su trabajo abierto con "What 0.1.x still leaves open (inventory of 2026-12-22)": 82 puntos sacados de cada "Left open by", cada "stays open", cada "not checked" de una verificación y de los límites conocidos, cada uno con su origen, su tipo (10 resultados falsos, 6 fugas detrás de la interfaz, 6 bloqueos, 27 pruebas que faltan, 22 de comodidad, 11 huecos en la medición), la prueba que sostiene su estado abierto o la indicación de que ninguna lo hace, y una propuesta. Una segunda lectura lo comprobó contra sus fuentes. La hoja de ruta nombra el orden que se sigue de él.
+
+### Dejado fuera tras medir
+
+- **Una tabla hash como en el programa nativo.** La biblioteca estándar se prepara con `--cfg miri`, con lo que `hashbrown` toma su grupo de 8 bytes en lugar del grupo SSE2 de 16; por eso un conjunto de 1 a 7 elementos tiene una capacidad de 7 donde el nativo tiene 14, y por eso el recorrido de un mapa con un hasher fijo difiere a partir de 100 entradas. Una variante que prepara `hashbrown` sin esa marca da la tabla nativa y hace un 42 a 45 por ciento más lenta una página que llena tablas hash (12.3 a 12.6 ms junto a 17.9 ms para la página de la variante con x = 1,000). No se adopta: Rust promete `capacity()` como cota inferior y el orden de un `HashMap` como arbitrario.
+- **La cuarta arena del asignador de memoria,** véanse los benchmarks de la 0.1.29: un proceso de análisis que espera a los hilos de su último análisis no toma una cuarta arena y sigue reteniendo más que la 0.1.26; no se adopta.
+
+### El precio, y lo que queda abierto
+
+- Una página con un elemento en `.ctors` o `.dtors` recibe 501 donde antes respondía.
+- **`module_path!` y `type_name` nombran el crate de una página `rusterpret_source`,** también para una página de un proyecto, cuyo manifiesto nombra su crate. Recibe una versión propia después de la 0.1.32: con otro nombre la primera preparación de una página traduce 67 en lugar de 30 funciones de la biblioteca, porque las instancias genéricas hechas en la página llevan ese nombre en la clave con la que se guardan.
+- Lo que lista el inventario.
+
+### Aún no admitido en la 0.1.30
+
+- Un elemento en la sección `.ctors` o `.dtors`.
+- Lo que lista la 0.1.29.
+
+### Pruebas
+
+- La suite tiene 420 pruebas donde la 0.1.29 tenía 418: 413 se ejecutan en `quick`, y siete se ignoran allí como antes. Nuevas: un enlace que no lleva a ninguna parte, como módulo y como texto incorporado, con y sin la interfaz, es el diagnóstico del compilador y responde después de que su archivo exista; sin la interfaz un crate que incorpora una tubería con nombre recibe 503 en `--cargo-limit`, y el mismo servidor responde después de que la tubería ya no se incorpore. Cambiadas: la prueba de una carga lanzada dentro de un crate espera el lugar de `cargo run` en el cuerpo y en los datos, donde sostenía el lugar que faltaba; la prueba de las secciones que ejecuta el cargador espera 501 para `.ctors` y `.dtors`, donde sostenía que `.ctors` sigue permitido.
+- Mutaciones (`research/2026-12-22-0.1.30/mutations.txt`): un enlace contado como archivo especial sigue en verde también con la prueba nueva; es equivalente salvo por una carrera, porque un enlace se resuelve antes de que se pregunte por su tipo.
+
+### Medido
+
+En la máquina Linux, cada fase de `measure.py` salvo `install` contra la 0.1.29 tal como se instala desde crates.io, el 2026-12-22 de 02:44 a 04:26 (`BENCHMARKS.md`, `research/2026-12-22-0.1.30/measurement/`); las 35 esperas a una máquina en reposo alcanzaron su umbral, y una ejecución que vio 0.65 procesadores usados por otros se repitió.
+
+- **Ninguna petición es más lenta que con la 0.1.29:** la petición después de una edición de 7 líneas 6.151 a 6.162 ms en la mediana junto a 6.187 a 6.284 ms, de 196 líneas 35.295 a 36.017 ms junto a 35.294 a 35.997 ms, una petición sin cambios 0.147 a 0.171 ms junto a 0.145 a 0.171 ms. Diez de los once programas de ejemplo dan el mismo número de pasos, y el número de `system.rs` varía de una ejecución a otra con ambas.
+- **Memoria:** tras 100,000 preparaciones de cuatro clientes sobre cuatro páginas los procesos de análisis retienen 361.6 MiB de memoria anónima (la 0.1.29 en su propia medición: 379.1 MiB); tras 20,000 retienen 339.5 MiB donde la 0.1.29 retiene 308.3 MiB en la misma ejecución y retuvo 335.9 MiB en la suya. Lo que retienen de más desde la 0.1.27 no ha cambiado.
+- **La compilación medida** es la del commit `9a0ad0c`, 2,687,080 bytes junto a 2,682,048 bytes de la 0.1.29; el programa publicado difiere de ella en una frase de la descripción del esquema de salida.
+
+### Verificación de la 0.1.30
+
+@VERIFICATION@
+
+### Errores cometidos en la 0.1.30 y lo que enseñaron
+
+- **Una prueba que sostenía como permitida una diferencia silenciosa.** Desde la 0.1.17 una prueba decía que `.ctors` "sigue permitido" y comparaba con el programa nativo bajo un solo enlazador. El programa nativo con otro enlazador ejecutó la función. La regla: una comparación con el programa nativo nombra el ajuste en el que se hizo, y donde un ajuste del proyecto cambia el resultado nativo y aquí se descarta, el caso se rechaza.
+
 ## 0.1.29 (2026-12-21)
 
 La 0.1.29 nombra la biblioteca estándar por un marcador detrás de la interfaz para programas. La biblioteca que usa allí el análisis está preparada de modo que el propio compilador escribe `<toolchain>/…` para sus archivos, y ya no se reemplaza para ello ningún texto de un diagnóstico; una página alcanza sus fuentes solo por ese marcador. Sin la interfaz nada cambia: el servidor usa una biblioteca preparada como en la 0.1.28, los mismos bytes, y cada respuesta es la de la 0.1.28.

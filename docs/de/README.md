@@ -1014,8 +1014,9 @@ Vektoroperationen über die hinaus, die die Bibliothek für Text verwendet, `f16
 Fast-Math-Intrinsics. Schon bei der Vorbereitung der Seite abgelehnt, in der Seite, einer lokalen
 Bibliothek oder einer Crate von crates.io gleichermaßen: eine Funktion, die der Lader des Systems
 vor oder nach `main` ausführt, weil ein Static sie in `.preinit_array`, `.init_array` oder
-`.fini_array` legt (auf macOS `__mod_init_func` und `__mod_term_func`), Assembler mit `global_asm!`,
-eine nackte Funktion und ein `asm!` irgendwo im Code, weil sein Text nicht gelesen wird, und eine
+`.fini_array` legt (auf macOS `__mod_init_func` und `__mod_term_func`), oder seit 0.1.30 in `.ctors`
+oder `.dtors`, die nur manche Linker ausführen, Assembler mit `global_asm!`, eine nackte Funktion
+und ein `asm!` irgendwo im Code, weil sein Text nicht gelesen wird, und eine
 Funktion oder ein Static, die unter einem festen Symbolnamen mit `#[no_mangle]` oder
 `#[export_name]` exportiert werden und nativ an die Stelle einer Funktion der C-Bibliothek treten
 können, und eine native Bibliothek, die mit `#[link(name = …)]` genannt wird und die keine Crate der
@@ -1905,15 +1906,17 @@ Compilers sind englisch.
   eine freigegebene Sperre also bis zu 16 ms später bekommen als ein natives Programm, und ihr Warten
   erscheint nicht in `/proc/locks`. Nach 30 Sekunden, oder `--lock-limit`, endet sie mit einem
   Fehler.
-- Die Umgebung, Threads, andere Crates und fremde Funktionen werden noch nicht unterstützt.
+- Die Umgebung, Threads und fremde Funktionen werden noch nicht unterstützt.
   `Condvar` und die Standardeingabe werden ebenfalls nicht unterstützt. Das Changelog von 0.1.3
   führt auf, was dessen Review sonst noch als nicht unterstützt gefunden hat, und das von 0.1.4,
   was davon jetzt funktioniert.
 - An wenigen Stellen zeigt eine Seite etwas anderes als dieselbe Datei, als natives Programm gebaut:
   `std::any::type_name` und `module_path!` nennen das Crate einer Seite `rusterpret_source`, eine
   Panic in der Bibliothek nennt immer die Datei im Ordner der Toolchain, auf x86_64 wird eine
-  `HashMap` mit einem festen Hasher in anderer Reihenfolge durchlaufen und ein kleines `HashSet`
-  kann eine kleinere Kapazität haben, `Backtrace::force_capture()` zeichnet nichts auf, und
+  `HashMap` mit einem festen Hasher ab 100 Einträgen in anderer Reihenfolge durchlaufen und ein
+  `HashSet` mit 1 bis 7 Elementen hat eine Kapazität von 7 statt 14 (Rust verspricht keines von
+  beiden; die Bibliothek wird mit `--cfg miri` vorbereitet, unter dem die Tabelle eine schmalere
+  Gruppe nimmt), `Backtrace::force_capture()` zeichnet nichts auf, und
   `is_x86_feature_detected!` und `is_aarch64_feature_detected!` melden nur die Merkmale, die das
   Ziel beim Kompilieren einschaltet. Die Liste steht in den Changelogs von 0.1.3 und 0.1.10.
 - Ein `static` beginnt in jeder Anfrage mit seinem Anfangswert. Was eine Seite über eine Anfrage
@@ -1931,8 +1934,9 @@ Compilers sind englisch.
   geht die Ausgabe verloren, die noch im Puffer der Standardausgabe stand. Alles bis zum letzten
   Zeilenvorschub steht im Log.
 - Der MCP-Server sendet keine Benachrichtigungen. Von einer geänderten Datei erfährt ein Client, wenn
-  er erneut fragt. Geprüft wurde er mit dem offiziellen TypeScript-Client für MCP und mit keinem
-  Assistenten.
+  er erneut fragt. Geprüft wurde er mit dem offiziellen TypeScript-Client für MCP und auf einem Mac
+  mit Codex CLI 0.174.0 und Claude Code 2.1.336 (0.1.14); unter Linux hat ihn kein Assistent
+  bedient.
 - Die Schnittstelle kann keinen Server starten oder stoppen. Einen Body gibt sie einer Seite nur als
   Formular, mit `run` und `evaluate`, so wie ein Browser.
 - Der Playground hält seine Sitzungen mit den Prüfungen der Schnittstelle getrennt und mit nichts
@@ -1967,8 +1971,7 @@ Compilers sind englisch.
   `Cargo.toml`. Mit eingeschalteter Schnittstelle startet der Server nicht, wenn der Cache-Ordner im
   ausgelieferten Ordner unter einem ersten Namen ohne Punkt liegt, wie `~/Library/Caches/rusterpret`
   unter macOS, wenn der Home-Ordner selbst ausgeliefert wird; `RUSTERPRET_CACHE` nennt dann einen
-  anderen Ordner. Was cargo geprüft hat, bleibt im Cache-Ordner, in einem Ordner je Projekt. Nichts
-  davon ist auf einem Mac gelaufen.
+  anderen Ordner. Was cargo geprüft hat, bleibt im Cache-Ordner, in einem Ordner je Projekt.
 - Seit 0.1.20 bekommen eine Seite und eine lokale Bibliothek aus cargos eigenen Aufrufen des
   Compilers, was cargo einem Paket nativ gibt: die Stufen von `[lints]` in `Cargo.toml`, zehn Flags
   für den Compiler aus einer Konfiguration von cargo und aus der Umgebung und die Umgebung, die
@@ -2018,9 +2021,9 @@ Compilers sind englisch.
   und 15 Sekunden beim ersten Start.
 - Jede Version bereitet eine eigene Standardbibliothek vor. Nach einem Update bleibt der Ordner der
   älteren Version im Cache-Ordner, bis du ihn löschst.
-- Der Server hält etwa 3 MiB Speicher für jede vorbereitete Seite. Jeder seiner Analyseprozesse, von
-  denen es höchstens vier gibt, belegt vor seiner ersten Vorbereitung 30 MiB und danach 98 bis
-  140 MiB.
+- Der Server hält etwa 1.3 MiB Speicher für jede vorbereitete Seite (3 MiB bis 0.1.26). Jeder seiner
+  Analyseprozesse, von denen es höchstens vier gibt, belegt vor seiner ersten Vorbereitung 30 MiB
+  und danach 98 bis 140 MiB.
 
 ## Lizenz
 

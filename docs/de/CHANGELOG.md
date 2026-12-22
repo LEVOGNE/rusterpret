@@ -10,6 +10,59 @@ Messwerte gehören in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.30 (@DATE@)
+
+0.1.30 beginnt den Abschluss der Härtung von 0.1.x. Eine Bestandsaufnahme von allem, was 0.1.x noch offen lässt, steht in `CONTRIBUTING.md`, 82 Punkte nach Art, und diese Version schließt die zwei stillen falschen Ergebnisse darin, die sich schließen ließen: Eine Nutzlast, die mit `panic_any` innerhalb eines Crates geworfen wird, hat jetzt ihren Ort, und ein Item in `.ctors` oder `.dtors` wird abgelehnt, statt still nicht ausgeführt zu werden. Eine Seite, die mit 0.1.29 antwortete, antwortet genauso, außer in diesen zwei Fällen.
+
+### Korrektheit: der Ort einer Nutzlast, die innerhalb eines Crates geworfen wird
+
+`std::panic::panic_any(7u8)` innerhalb eines Crates oder der Standardbibliothek: Natives Rust druckt `panicked at <file>:<line>:<column>:` und darunter `Box<dyn Any>`. Seit 0.1.23 antwortete Rusterpret `a panic without a message left the page`, und die Daten des Fehlers hatten keine `location`, weil der Ort aus der Aufrufkette genommen wurde, die nur für eine Seite und eine lokale Bibliothek Zeilen hat. Jetzt ist der Ort der, den die Bibliothek ihrem Hook übergibt: Der Interpreter liest die `Location`, mit der die Funktion `std::panicking::panic_with_hook` aufgerufen wurde, und lässt die Bibliothek sie schreiben. Der Body ist `panicked at <cargo-home>/vendor/…/src/lib.rs:14:5:` mit `Box<dyn Any>` darunter, `error.location` nennt diesen Ort, und Zeile und Spalte sind die von `cargo run`. Eine Nutzlast, die mit `resume_unwind` weitergegeben wird, hat nativ keinen Ort und hat hier keinen. Ein Panic mit einem Text und eine in einer Seite geworfene Nutzlast antworten wie bisher, Byte für Byte.
+
+### Ein absichtlich geändertes Verhalten: Ein Item in `.ctors` oder `.dtors` wird abgelehnt
+
+Eine Funktion in der Sektion `.ctors` oder `.dtors` läuft vor oder nach `main` unter Linkern, die diese alten Sektionen in `.init_array` und `.fini_array` übernehmen, wie GNU ld, und läuft unter dem Linker der Toolchain nicht. Nativ mit der festgelegten Toolchain gemessen (`research/2026-12-22-0.1.30/linkers/`): Ein Programm, das in einer Funktion von `.ctors` zählt, druckt `0` mit dem Linker der Toolchain und `1` mit `-Clink-arg=-fuse-ld=bfd`. Rusterpret linkt nichts und verwirft `linker`, `linker-flavor` und `link-arg`, sodass bis 0.1.29 eine Seite mit einem solchen Item wie unter dem Linker der Toolchain antwortete, auch für ein Projekt, das einen anderen Linker nennt, ohne ein Wort. Jetzt wird ein solches Item mit 501 abgelehnt, wie ein Item in `.init_array` seit 0.1.17, in einer Seite, einer lokalen Bibliothek und einem Crate. Der Preis: Eine Seite, deren Item in `.ctors` nativ unter dem Linker der Toolchain nichts tut, antwortete mit 200 und antwortet jetzt mit 501.
+
+### Die Bestandsaufnahme dessen, was 0.1.x offen lässt
+
+`CONTRIBUTING.md` beginnt seine offene Arbeit mit „What 0.1.x still leaves open (inventory of 2026-12-22)“: 82 Punkte aus jedem „Left open by“, jedem „stays open“, jedem „not checked“ einer Überprüfung und den bekannten Grenzen, jeder mit seiner Herkunft, seiner Art (10 falsche Ergebnisse, 6 Lecks hinter der Schnittstelle, 6 Hänger, 27 fehlende Belege, 22 der Bequemlichkeit, 11 Lücken in der Messung), dem Test, der seinen offenen Stand hält, oder dem Hinweis, dass keiner es tut, und einem Vorschlag. Eine zweite Lesung prüfte sie gegen ihre Quellen. Die Roadmap nennt die Reihenfolge, die daraus folgt.
+
+### Gemessen und weggelassen
+
+- **Eine Hash-Tabelle wie im nativen Programm.** Die Standardbibliothek wird mit `--cfg miri` vorbereitet, unter dem `hashbrown` seine Gruppe von 8 Bytes statt der SSE2-Gruppe von 16 nimmt; deshalb hat eine Menge von 1 bis 7 Elementen eine Kapazität von 7, wo die native 14 hat, und deshalb weicht der Durchlauf einer Map mit einem festen Hasher ab 100 Einträgen ab. Eine Variante, die `hashbrown` ohne diese Markierung vorbereitet, ergibt die native Tabelle und macht eine Seite, die Hash-Tabellen füllt, um 42 bis 45 Prozent langsamer (12.3 bis 12.6 ms neben 17.9 ms für die Seite der Variante mit x = 1,000). Nicht übernommen: Rust verspricht `capacity()` als untere Schranke und die Reihenfolge einer `HashMap` als beliebig.
+- **Die vierte Arena des Allokators,** siehe die Benchmarks von 0.1.29: Ein Analyseprozess, der auf die Threads seiner letzten Analyse wartet, nimmt keine vierte Arena und hält trotzdem mehr als 0.1.26; nicht übernommen.
+
+### Der Preis, und was offen bleibt
+
+- Eine Seite mit einem Item in `.ctors` oder `.dtors` bekommt 501, wo sie vorher antwortete.
+- **`module_path!` und `type_name` nennen das Crate einer Seite `rusterpret_source`,** auch für eine Seite eines Projekts, dessen Manifest sein Crate benennt. Das bekommt nach 0.1.32 eine eigene Version: Mit einem anderen Namen übersetzt die erste Vorbereitung einer Seite 67 statt 30 Funktionen der Bibliothek, weil generische Instanzen, die in der Seite entstehen, diesen Namen im Schlüssel tragen, unter dem sie aufbewahrt werden.
+- Was die Bestandsaufnahme aufführt.
+
+### In 0.1.30 noch nicht unterstützt
+
+- Ein Item in der Sektion `.ctors` oder `.dtors`.
+- Was 0.1.29 aufführt.
+
+### Tests
+
+- Die Suite hat 420 Tests, wo 0.1.29 418 hatte: 413 laufen in `quick`, und sieben werden dort wie bisher ignoriert. Neu: Ein Link, der ins Leere führt, als Modul und als eingebundener Text, mit und ohne die Schnittstelle, ist die Diagnose des Compilers und antwortet, nachdem seine Datei da ist; ohne die Schnittstelle bekommt ein Crate, das eine benannte Pipe einbindet, 503 bei `--cargo-limit`, und derselbe Server antwortet, nachdem die Pipe nicht mehr eingebunden wird. Geändert: Der Test einer Nutzlast, die innerhalb eines Crates geworfen wird, erwartet den Ort von `cargo run` im Body und in den Daten, wo er den fehlenden Ort hielt; der Test der Sektionen, die der Lader ausführt, erwartet 501 für `.ctors` und `.dtors`, wo er hielt, dass `.ctors` erlaubt bleibt.
+- Mutationen (`research/2026-12-22-0.1.30/mutations.txt`): Ein Link, der als Spezialdatei gezählt wird, bleibt auch mit dem neuen Test grün; er ist bis auf einen Wettlauf äquivalent, weil ein Link aufgelöst wird, bevor nach seinem Typ gefragt wird.
+
+### Gemessen
+
+Auf der Linux-Maschine, jede Phase von `measure.py` außer `install` gegen 0.1.29, wie von crates.io installiert, am 2026-12-22 von 02:44 bis 04:26 (`BENCHMARKS.md`, `research/2026-12-22-0.1.30/measurement/`); alle 35 Wartezeiten auf eine ruhige Maschine erreichten ihre Schwelle, und ein Lauf, der 0.65 von anderen genutzte Prozessoren sah, wurde wiederholt.
+
+- **Keine Anfrage ist langsamer als mit 0.1.29:** die Anfrage nach einer Änderung von 7 Zeilen im Median 6.151 bis 6.162 ms neben 6.187 bis 6.284 ms, von 196 Zeilen 35.295 bis 36.017 ms neben 35.294 bis 35.997 ms, eine unveränderte Anfrage 0.147 bis 0.171 ms neben 0.145 bis 0.171 ms. Zehn der elf Beispielprogramme brauchen dieselbe Zahl von Schritten, und die Zahl von `system.rs` schwankt bei beiden von Lauf zu Lauf.
+- **Speicher:** Nach 100,000 Vorbereitungen von vier Clients auf vier Seiten halten die Analyseprozesse 361.6 MiB anonymen Speicher (0.1.29 in seiner eigenen Messung: 379.1 MiB); nach 20,000 halten sie 339.5 MiB, wo 0.1.29 im selben Lauf 308.3 MiB hält und in seiner eigenen 335.9 MiB hielt. Was sie seit 0.1.27 mehr halten, ist unverändert.
+- **Der gemessene Build** ist der des Commits `9a0ad0c`, 2,687,080 Bytes neben 2,682,048 Bytes von 0.1.29; das veröffentlichte Programm unterscheidet sich davon in einem Satz der Beschreibung des Ausgabeschemas.
+
+### Überprüfung von 0.1.30
+
+@VERIFICATION@
+
+### Fehler in 0.1.30 und was sie gelehrt haben
+
+- **Ein Test, der einen stillen Unterschied als erlaubt hielt.** Seit 0.1.17 sagte ein Test, dass `.ctors` „erlaubt bleibt“, und verglich mit dem nativen Programm unter einem Linker. Das native Programm unter einem anderen Linker führte die Funktion aus. Die Regel: Ein Vergleich mit dem nativen Programm nennt die Einstellung, in der er gemacht wurde, und wo eine Einstellung des Projekts das native Ergebnis ändert und hier verworfen wird, wird der Fall abgelehnt.
+
 ## 0.1.29 (2026-12-21)
 
 0.1.29 nennt die Standardbibliothek hinter der Schnittstelle für Programme bei einem Platzhalter. Die Bibliothek, die die Analyse dort verwendet, ist so vorbereitet, dass der Compiler selbst `<toolchain>/…` für ihre Dateien schreibt, und kein Text einer Diagnose wird dafür mehr ersetzt; eine Seite erreicht ihre Quellen allein über diesen Platzhalter. Ohne die Schnittstelle ändert sich nichts: Der Server verwendet eine Bibliothek, die wie in 0.1.28 vorbereitet ist, dieselben Bytes, und jede Antwort ist die von 0.1.28.

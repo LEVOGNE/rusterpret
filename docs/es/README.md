@@ -992,7 +992,8 @@ más allá de las que la biblioteca usa para el texto, `f16`, `f128` y los intr�
 Rechazado ya al preparar la página, en la página, una biblioteca local o un crate de crates.io por
 igual: una función que el cargador del sistema ejecuta antes o después de `main` porque un static la
 pone en `.preinit_array`, `.init_array` o `.fini_array` (en macOS `__mod_init_func` y
-`__mod_term_func`), el ensamblador con `global_asm!`, una función desnuda y un `asm!` en cualquier
+`__mod_term_func`), o desde la 0.1.30 en `.ctors` o `.dtors`, que solo algunos enlazadores
+ejecutan, el ensamblador con `global_asm!`, una función desnuda y un `asm!` en cualquier
 parte del código, porque su texto no se lee, y una función o un static exportados con un nombre de
 símbolo fijo mediante `#[no_mangle]` o `#[export_name]`, que de forma nativa pueden ocupar el lugar
 de una función de la biblioteca de C, y una biblioteca nativa nombrada con `#[link(name = …)]` que
@@ -1866,14 +1867,16 @@ están en inglés.
 - Una petición que espera un bloqueo de archivo lo intenta de nuevo cada 1 a 16 ms, así que puede
   tardar hasta 16 ms más que un programa nativo en obtener un bloqueo que se soltó, y su espera no
   aparece en `/proc/locks`. A los 30 segundos, o a los que fije `--lock-limit`, termina con un error.
-- El entorno, los hilos, otros crates y las funciones externas todavía no se admiten. Tampoco se
+- El entorno, los hilos y las funciones externas todavía no se admiten. Tampoco se
   admiten `Condvar` ni la entrada estándar. El registro de cambios de la 0.1.3 enumera qué más
   encontró su revisión que no se admite, y el de la 0.1.4, cuáles de esas cosas funcionan ya.
 - En unos pocos puntos, una página muestra otra cosa que el mismo archivo compilado como programa
   nativo: `std::any::type_name` y `module_path!` llaman `rusterpret_source` al crate de una página, un
   pánico dentro de la biblioteca nombra siempre el archivo en la carpeta de la toolchain, en x86_64
-  un `HashMap` con un hasher fijo se recorre en otro orden y un `HashSet` pequeño puede tener una
-  capacidad menor, `Backtrace::force_capture()` no captura nada, y las macros `is_x86_feature_detected!` e `is_aarch64_feature_detected!` solo notifican las
+  un `HashMap` con un hasher fijo se recorre en otro orden a partir de 100 entradas y un `HashSet`
+  de 1 a 7 elementos tiene una capacidad de 7 en lugar de 14 (Rust no promete ninguna de las dos
+  cosas; la biblioteca se prepara con `--cfg miri`, con lo que la tabla toma un grupo más estrecho),
+  `Backtrace::force_capture()` no captura nada, y las macros `is_x86_feature_detected!` e `is_aarch64_feature_detected!` solo notifican las
   características que el target activa al compilar. Los registros de cambios de la 0.1.3 y la 0.1.10
   tienen la lista.
 - Un `static` empieza con su valor inicial en cada petición. Lo que una página conserva más allá de
@@ -1891,7 +1894,8 @@ están en inglés.
   pierde la salida que aún quedaba en el búfer de la salida estándar. Todo hasta el último salto de
   línea está en el log.
 - El servidor MCP no envía notificaciones. Un cliente se entera de que un archivo cambió cuando vuelve
-  a preguntar. Se comprobó con el cliente oficial de MCP para TypeScript y con ningún asistente.
+  a preguntar. Se comprobó con el cliente oficial de MCP para TypeScript, y en un Mac con Codex CLI
+  0.174.0 y Claude Code 2.1.336 (0.1.14); ningún asistente lo ha manejado en Linux.
 - La interfaz no puede iniciar ni detener un servidor. Solo le da un cuerpo a una página en forma de
   formulario, con `run` y `evaluate`, como hace un navegador.
 - El playground mantiene sus sesiones separadas con las comprobaciones de la interfaz y con nada
@@ -1924,7 +1928,7 @@ están en inglés.
   activa, el servidor no arranca cuando la carpeta de caché está dentro de la carpeta servida bajo
   un primer nombre sin punto, como `~/Library/Caches/rusterpret` en macOS cuando se sirve la propia
   carpeta personal; `RUSTERPRET_CACHE` nombra entonces otra carpeta. Lo que cargo comprobó se queda
-  en la carpeta de caché, en una carpeta por proyecto. Nada de esto se ha ejecutado en un Mac.
+  en la carpeta de caché, en una carpeta por proyecto.
 - Desde la 0.1.20 una página y una biblioteca local reciben de las propias llamadas de cargo al
   compilador lo que cargo da a un paquete de forma nativa: los niveles de `[lints]` en `Cargo.toml`,
   diez flags para el compilador de una configuración de cargo y del entorno, y el entorno que cargo
@@ -1973,9 +1977,9 @@ están en inglés.
   15 segundos en el primer arranque.
 - Cada versión prepara una biblioteca estándar propia. Tras una actualización, la carpeta de la
   versión anterior se queda en la carpeta de caché hasta que la borres.
-- El servidor conserva unos 3 MiB de memoria por cada página preparada. Cada uno de sus procesos de
-  análisis, que son cuatro como máximo, ocupa 30 MiB antes de su primera preparación y de 98 a
-  140 MiB después.
+- El servidor conserva unos 1.3 MiB de memoria por cada página preparada (3 MiB hasta la 0.1.26).
+  Cada uno de sus procesos de análisis, que son cuatro como máximo, ocupa 30 MiB antes de su primera
+  preparación y de 98 a 140 MiB después.
 
 ## Licencia
 

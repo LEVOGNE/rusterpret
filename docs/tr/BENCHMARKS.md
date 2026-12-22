@@ -45,6 +45,96 @@ programa karşı çalıştırır, her çalıştırmadan önce sayfa önbelleğin
 süreçlerin kullandığını sayar ve bir bölümün diğer ölçümlerini yapar. `CONTRIBUTING.md` aşamalarını
 anlatır.
 
+## 0.1.30
+
+2026-12-22'de, 0.0.3 altında anlatılan Linux makinesinde, 0.1.29 ile aynı toolchain'le ölçüldü.
+Değişen: bir crate'in içinde fırlatılan bir yükün yeri kütüphaneden okunur, bu da tohuma
+kütüphanenin iki fonksiyonunu ekler, ve `.ctors` ya da `.dtors` içindeki bir öğe reddedilir.
+`measure.py` betiğinin her aşaması, crates.io'dan kurulduğu haliyle 0.1.29'a karşı, 02:44'ten
+04:26'ya kadar çalıştı; `install` çalışmadı, çünkü ne kurucu ne de toolchain değişti.
+
+| Ortam | Değer |
+| --- | --- |
+| Makine | AMD Ryzen 9 3950X, 16 çekirdek, 32 thread, 60 GiB bellek |
+| Ölçülen klasörlerin diski | WDC WD30EFRX, dönen 3 TB'lık bir sabit disk, ext4 (`noatime`) ile |
+| Sistem | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, 2026-12-10 05:31'deki yeniden başlatmadan beri çalışıyor |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Derleme | cargo varsayılanlarıyla `release` profili, 2,687,080 baytlık ikili dosya, `9a0ad0c` commit'inin derlemesi; yayımlanan program ondan çıktı şemasının açıklamasındaki bir cümleyle ayrılır, @SIZE@ |
+| Karşılaştırılan | crates.io'dan kurulduğu haliyle `rusterpret` 0.1.29, 2,682,048 bayt |
+| Sınırlar | istek başına 100,000,000 adım, 1,000 iç içe çağrı, 4 MiB'lık bir yığın ve 64 MiB'lık bir heap |
+| Yük | 0.9'un altında bir yük için 35 beklemenin tümü ona ulaştı, en uzunu 145 s sonra; tutulan bir çalıştırma sırasında başka süreçler 0.02 ila 0.08 işlemci kullandı (0.65 gören bir çalıştırma tekrarlandı) |
+| İşlemci saat hızı | `acpi-cpufreq` ile `schedutil` governor'ı: işlemci, yapacak işi olmadığında saat hızını düşürür |
+
+Aşamalar, içinde hiçbir şeyin düzenlenmediği kendi çalışma ağacında çalıştı ve çalıştıkları sürece
+geliştirici hiçbir şey derlemedi ve test etmedi. Ham çıktı ve rapor
+`research/2026-12-22-0.1.30/measurement/` içindedir.
+
+### 0.1.30'da istekler
+
+Program başına sırayla benchmark'ın üç çalıştırması, arayüz olmadan, kütüphane her çalıştırmadan
+önce sayfa önbelleğinden atıldı. Üç çalıştırmanın en düşük ve en yüksek medyanı ve p95 değeri,
+milisaniye.
+
+| Ölçüm | Örnek sayısı | 0.1.29 medyan | 0.1.29 p95 | 0.1.30 medyan | 0.1.30 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| süreç başlangıcından portun açılmasına kadar | 20 | 7.287 ila 7.571 | 8.120 ila 11.395 | 6.973 ila 7.587 | 8.173 ila 10.882 |
+| yeni bir sürecin ilk isteği | 20 | 35.516 ila 42.543 | 51.285 ila 57.866 | 35.068 ila 42.250 | 48.937 ila 50.911 |
+| yeniden kullanılan bir sürümde istek, 7 satır | 5,000 | 0.145 ila 0.171 | 0.181 ila 0.227 | 0.147 ila 0.171 | 0.190 ila 0.220 |
+| düzenlemeden sonraki istek, 7 satır | 300 | 6.187 ila 6.284 | 7.074 ila 8.829 | 6.151 ila 6.162 | 6.625 ila 8.792 |
+| düzenlemeden sonraki istek, 59 satır | 300 | 7.944 ila 8.043 | 11.206 ila 11.706 | 7.881 ila 8.014 | 9.072 ila 11.433 |
+| düzenlemeden sonraki istek, tip hatası | 300 | 10.332 ila 10.527 | 11.733 ila 13.676 | 10.407 ila 10.495 | 11.343 ila 14.744 |
+| düzenlemeden sonraki istek, 196 satır | 300 | 35.294 ila 35.997 | 43.898 ila 48.903 | 35.295 ila 36.017 | 45.284 ila 48.325 |
+| bir modülün düzenlenmesinden sonraki istek, 101 satır | 300 | 24.789 ila 24.997 | 32.481 ila 33.119 | 24.587 ila 24.785 | 32.456 ila 33.759 |
+| fib(27) isteği, yorumlanmış | 30 | 31.585 ila 32.115 | 33.054 ila 33.608 | 31.843 ila 33.747 | 32.679 ila 51.376 |
+| adım sınırının durdurduğu istek | 10 | 479.079 ila 494.404 | 493.574 ila 500.550 | 487.900 ila 493.148 | 491.964 ila 499.315 |
+| bir kaydı saklayan form (`sync_all`) | 300 | 67.075 ila 67.392 | 78.366 ila 104.258 | 67.038 ila 67.184 | 78.059 ila 78.598 |
+| zaten saklanmış bir kayıt için form | 300 | 0.409 ila 0.450 | 0.645 ila 0.749 | 0.410 ila 0.441 | 0.584 ila 0.784 |
+
+- **Hiçbir istek 0.1.29'dakinden yavaş değildir:** üç çalıştırmanın aralıkları ikisi dışında her
+  satırda örtüşür; bu ikisi 7 satırlık bir düzenlemeden ve bir modülün düzenlenmesinden sonraki
+  istektir ve 0.1.30 orada 0.03 ve 0.004 ms daha düşüktür. On bir örnek program ikisinde de aynı
+  sayıda adım atar, yalnızca `system.rs` hariç; onun sayısı her iki programla da çalıştırmadan
+  çalıştırmaya değişir.
+- Her iki programın her çalıştırmasında yeni bir sürecin bir ilk isteği, önceki sürümlerde olduğu
+  gibi, yaklaşık bir saniye sürdü (0.1.30 ile 1,163 ila 1,204 ms).
+- Yeniden yazılan kütüphane 0.1.30 ile 14.64 ila 14.90 s, 0.1.29 ile 14.47 ila 14.79 s sürdü.
+
+### 0.1.30'da dayanıklılık, arayüz, playground ve bir crate'li bir proje
+
+- **`endurance`, üç çalıştırma:** 196 satırlık bir hazırlık medyanda bir istemciyle 35.3 ila 35.7
+  ms, sakin bir makinede dört sayfada dört istemciyle 35.6 ms ve her işlemci meşgulken 97.9 ila
+  102.0 ms sürer. Bir istemcinin 5,001 hazırlığından sonra analiz süreci 62.3 ila 63.6 MiB anonim
+  bellek tutar.
+- **Her biri bir kez istenen ve iki kez düzenlenen 24 sayfa, arayüzle:** sunucu sonunda iki
+  programla da 43.5 MiB anonim bellek tutar. Analiz süreci bu çalıştırmada 0.1.30 ile 140.5 MiB,
+  0.1.29 ile 170.9 MiB tutar; 0.1.29 kendi ölçümünde 134.8 MiB tutuyordu: bu sayı aynı programın
+  çalıştırmaları arasında, iki programın birbirinden farkından daha fazla değişir.
+- **`measure.py` betiğinin uzun çalıştırması, dört sayfada dört istemci,** 0.1.30 ile 100,000 ve
+  0.1.29 ile 20,000 hazırlık: 20,000'den sonra analiz süreçleri 339.5 MiB anonim bellek tutar,
+  0.1.29 ise 308.3 MiB, ve 100,000'den sonra 361.6 MiB (0.1.29 kendi ölçümünde: 335.9 ve 379.1
+  MiB). Dört süreçten ikisi yaklaşık 93 MiB'de, ikisi 74 MiB'de durur; süreçlerin 0.1.27'den beri
+  fazladan tuttukları değişmedi ve açıklanmadı (envanterin M1'i).
+- **`interface`, üç çalıştırma:** HTTP API üzerinden 8 satırlık bir yazma ve bir çalıştırma
+  medyanda 6.436 ila 6.657 ms, 196 satırlık olanı 33.322 ila 34.619 ms sürer; 8 satırlık değişmemiş
+  bir sayfa 0.422 ila 0.423 ms.
+- **Playground, 15 oturumluk üç çalıştırma:** bir kaydetmeden önizlemenin onu göstermesine kadar
+  medyanda 22.0 ila 22.3 ms sürer; bir oturumun iki süreci ilk önizlemeden sonra 130.7 ila 130.8
+  MiB tutar.
+- **Bir crate'li bir proje, üç çalıştırma:** ilk başlatma bağımlılıkları 376 ila 423 ms'de hazırlar,
+  sonraki başlatmalar 107 ila 110 ms'de; sayfanın bir değişikliğinden sonraki istek medyanda 6.83
+  ila 6.88 ms, `Cargo.toml` değişikliğinden sonra 115.3 ila 116.7 ms sürer.
+
+### Native programdaki gibi bir hash tablosu, ölçüldü ve alınmadı
+
+Standart kütüphane `--cfg miri` ile hazırlanır; bu durumda `hashbrown` 8 baytlık genel grubunu
+alır. `hashbrown` kütüphanesini bu işaret olmadan hazırlayan bir kol
+(`research/2026-12-22-0.1.30/hashbrown/`) native programın tablosunu verir: 1 ila 7 elemanlı bir
+küme, şimdi 7 olduğu yerde native olarak olduğu gibi 14 kapasiteye sahiptir ve sabit bir hasher'lı
+bir map 100 girdiden itibaren de native sırayla dolaşılır. Kolun bir `HashMap` ve bir `HashSet`
+dolduran sayfası x = 1,000 ile kolla 17.9 ms, kolsuz 12.3 ila 12.6 ms sürdü, yüzde 42 ila 45 daha
+fazla, çünkü SSE2 grubu yorumlanan vektör işlemleri olarak çalışır. Alınmadı: Rust iki değeri de
+vaat etmez.
+
 ## 0.1.29
 
 2026-12-21'de, 0.0.3 altında anlatılan Linux makinesinde, 0.1.28 ile aynı toolchain'le ölçüldü.

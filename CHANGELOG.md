@@ -28,7 +28,7 @@ A function placed in the section `.ctors` or `.dtors` runs before or after `main
 
 ### Measured and left out
 
-- **A hash table as in the native program.** The standard library is prepared with `--cfg miri`, under which `hashbrown` takes its group of 8 bytes instead of the SSE2 group of 16; that is why a set of 1 to 7 elements has a capacity of 7 where the native one has 14, and why the walk of a map with a fixed hasher differs from 100 entries on. An arm that prepares `hashbrown` without that mark gives the native table and makes a page that fills hash tables 45 to 50 percent slower (12.3 to 12.6 ms beside 17.9 ms for the page of the arm with x = 1,000). Not taken: Rust promises `capacity()` as a lower bound and the order of a `HashMap` as arbitrary.
+- **A hash table as in the native program.** The standard library is prepared with `--cfg miri`, under which `hashbrown` takes its group of 8 bytes instead of the SSE2 group of 16; that is why a set of 1 to 7 elements has a capacity of 7 where the native one has 14, and why the walk of a map with a fixed hasher differs from 100 entries on. An arm that prepares `hashbrown` without that mark gives the native table and makes a page that fills hash tables 42 to 45 percent slower (12.3 to 12.6 ms beside 17.9 ms for the page of the arm with x = 1,000). Not taken: Rust promises `capacity()` as a lower bound and the order of a `HashMap` as arbitrary.
 - **The fourth arena of the allocator,** see the benchmarks of 0.1.29: an analysis process that waits for the threads of its last analysis takes no fourth arena and still holds more than 0.1.26; not taken.
 
 ### The price, and what stays open

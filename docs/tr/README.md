@@ -982,9 +982,10 @@ crates.io dışındaki bir registry'den gelen crate'ler, yabancı fonksiyonlar, 
 kütüphanenin metin için kullandıklarının ötesindeki vektör işlemleri, `f16`, `f128` ve fast-math
 intrinsic'leri. Sayfa hazırlanırken, sayfada, yerel bir kütüphanede ya da crates.io'dan bir crate'te
 aynı şekilde reddedilenler: bir static onu `.preinit_array`, `.init_array` ya da `.fini_array` içine
-koyduğu için (macOS'ta `__mod_init_func` ve `__mod_term_func`) sistemin yükleyicisinin `main`'den
-önce ya da sonra çalıştırdığı bir fonksiyon, `global_asm!` ile assembly, çıplak bir fonksiyon ve
-kodun herhangi bir yerindeki bir `asm!`, çünkü metni okunmaz, ve `#[no_mangle]` ya da
+koyduğu için (macOS'ta `__mod_init_func` ve `__mod_term_func`) ya da 0.1.30'dan beri yalnızca bazı
+bağlayıcıların çalıştırdığı `.ctors` veya `.dtors` içine koyduğu için sistemin yükleyicisinin
+`main`'den önce ya da sonra çalıştırdığı bir fonksiyon, `global_asm!` ile assembly, çıplak bir
+fonksiyon ve kodun herhangi bir yerindeki bir `asm!`, çünkü metni okunmaz, ve `#[no_mangle]` ya da
 `#[export_name]` ile sabit bir sembol adı altında dışa aktarılan ve native olarak C kütüphanesinin
 bir fonksiyonunun yerini alabilen bir fonksiyon ya da static, ve `#[link(name = …)]` ile
 adlandırılan, araç zincirinin hiçbir crate'inin adlandırmadığı ve ya da araç zincirininkinden farklı
@@ -1682,7 +1683,7 @@ olarak gerekeni kurar. `cargo install --path .` ise `rusterpret` komutunu çalı
 
 ## Gerçekte neler çalıştırıldı
 
-Bu tablodaki her komut, yayımlanmasından önce 0.1.30'nın son kodu üzerinde Linux test makinesinde
+Bu tablodaki her komut, yayımlanmasından önce 0.1.30'un son kodu üzerinde Linux test makinesinde
 çalıştırıldı. O makine 8787 portunu başka işler için boş tutar, bu yüzden her `serve` ve port
 verilen her `mcp` orada başka bir portla çalıştı ve her `curl` o porta istek gönderdi:
 
@@ -1834,15 +1835,17 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
   kilidi alması native bir programdan 16 ms'ye kadar daha uzun sürebilir ve beklemesi `/proc/locks`
   içinde görünmez. 30 saniyeden ya da `--lock-limit` ile ayarlanan süreden sonra bir hatayla sona
   erer.
-- Ortam, thread'ler, başka crate'ler ve yabancı fonksiyonlar henüz desteklenmiyor. `Condvar` ve
+- Ortam, thread'ler ve yabancı fonksiyonlar henüz desteklenmiyor. `Condvar` ve
   standart girdi de desteklenmiyor. İncelemesinin desteklenmediğini bulduğu diğer
   şeyleri 0.1.3'ün değişiklik günlüğü, bunlardan hangilerinin artık çalıştığını da 0.1.4'ünki
   listeler.
 - Birkaç yerde bir sayfa, native bir program olarak derlenmiş aynı dosyadan farklı bir şey gösterir:
   `std::any::type_name` ve `module_path!`, bir sayfanın crate'ini `rusterpret_source` diye adlandırır,
   kütüphanenin içindeki bir panic her zaman toolchain klasöründeki dosyayı gösterir, x86_64 üzerinde
-  sabit bir hasher kullanan bir `HashMap` başka bir sırayla dolaşılır ve küçük bir `HashSet` daha
-  küçük bir kapasiteye sahip olabilir, `Backtrace::force_capture()` hiçbir şey yakalamaz,
+  sabit bir hasher kullanan bir `HashMap` 100 girdiden itibaren başka bir sırayla dolaşılır ve
+  1 ila 7 elemanlı bir `HashSet` 14 yerine 7 kapasiteye sahiptir (Rust ikisini de vaat etmez;
+  kütüphane `--cfg miri` ile hazırlanır ve bu durumda tablo daha dar bir grup alır),
+  `Backtrace::force_capture()` hiçbir şey yakalamaz,
   `is_x86_feature_detected!` ve `is_aarch64_feature_detected!` de yalnızca
   hedefin derleme sırasında açtığı özellikleri bildirir. Liste 0.1.3 ile 0.1.10'un değişiklik
   günlüklerindedir.
@@ -1859,7 +1862,8 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
 - Yorumlayıcı bir sayfayı kendisi durdurduğunda, bir sınırda ya da çalıştıramadığı bir şeyde, standart
   çıktının tamponunda hâlâ duran çıktı kaybolur. Son satır sonuna kadar olan her şey log'dadır.
 - MCP sunucusu bildirim göndermez. Bir istemci, değişen bir dosyayı yeniden sorduğunda öğrenir.
-  Sunucu, MCP'nin resmî TypeScript istemcisiyle denetlendi; hiçbir asistanla denetlenmedi.
+  Sunucu, MCP'nin resmî TypeScript istemcisiyle ve bir Mac'te Codex CLI 0.174.0 ile Claude Code
+  2.1.336 ile denetlendi (0.1.14); Linux'ta hiçbir asistan onu kullanmadı.
 - Arayüz bir sunucuyu başlatamaz ve durduramaz. Bir sayfaya gövdeyi yalnızca form olarak, `run` ve
   `evaluate` ile gönderir; tıpkı bir tarayıcının yaptığı gibi.
 - Playground oturumlarını arayüzün denetimleriyle ayırır, işletim sisteminden hiçbir şeyle değil.
@@ -1890,7 +1894,7 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
   sunulan klasörün içinde noktasız bir ilk adın altındaysa sunucu başlamaz; örneğin macOS'te kişi
   kendi ev klasörünü sunduğunda `~/Library/Caches/rusterpret` böyledir ve `RUSTERPRET_CACHE` o zaman
   başka bir klasörü adlandırır. Cargo'nun denetledikleri önbellek klasöründe, proje başına bir
-  klasörde kalır. Bunların hiçbiri bir Mac'te çalışmadı.
+  klasörde kalır.
 - 0.1.20'den beri bir sayfa ve yerel bir kütüphane, cargo'nun bir pakete native olarak verdiklerini
   cargo'nun kendi derleyici çağrılarından alır: `Cargo.toml` içindeki `[lints]` düzeyleri, bir cargo
   yapılandırmasından ve ortamdan gelen on derleyici bayrağı ve cargo'nun bir paket için ayarladığı
@@ -1937,8 +1941,9 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
   başlatmada 15 saniye gerekir.
 - Her sürüm kendi standart kütüphanesini hazırlar. Bir güncellemeden sonra eski sürümün klasörü, sen
   silene kadar önbellek klasöründe kalır.
-- Sunucu, hazırlanmış her sayfa için yaklaşık 3 MiB bellek tutar. En fazla dört tane olan analiz
-  süreçlerinin her biri, ilk hazırlamasından önce 30 MiB, sonrasında 98 ila 140 MiB yer kaplar.
+- Sunucu, hazırlanmış her sayfa için yaklaşık 1.3 MiB bellek tutar (0.1.26'ya kadar 3 MiB). En
+  fazla dört tane olan analiz süreçlerinin her biri, ilk hazırlamasından önce 30 MiB, sonrasında
+  98 ila 140 MiB yer kaplar.
 
 ## Lisans
 
