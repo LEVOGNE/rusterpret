@@ -10990,7 +10990,9 @@ impl Gate {
     const SEEDS: &'static str = "RUSTERPRET_GATE_SEEDS";
     const STOCK: &'static str = "RUSTERPRET_GATE_STOCK";
     const TARGET: &'static str = "RUSTERPRET_TARGET";
-    const HOOKS: [&'static str; 8] = [
+    const LARDER: &'static str = "RUSTERPRET_GATE_LARDER";
+    const HOOKS: [&'static str; 9] = [
+        Self::LARDER,
         Self::TARGET,
         Self::SETTING,
         Self::READS,
@@ -11014,6 +11016,12 @@ impl Gate {
     fn read(path: &Path) {
         if Self::on(Self::READS).is_some() {
             Self::pass("read", &path.display().to_string());
+        }
+    }
+
+    fn stocking() {
+        if Self::on(Self::LARDER).is_some() {
+            Self::pass("stocking", "the standard library");
         }
     }
 
@@ -13425,6 +13433,37 @@ struct Shelved {
     failed: Option<(u64, Trouble, String)>,
 }
 
+struct Attempted {
+    shelved: Arc<(Mutex<Shelved>, Condvar)>,
+    attempt: u64,
+    outcome: Option<Result<(), (Trouble, String)>>,
+}
+
+impl Drop for Attempted {
+    fn drop(&mut self) {
+        let (shelved, turned) = &*self.shelved;
+        let mut held = shelved.lock().unwrap_or_else(PoisonError::into_inner);
+        match self.outcome.take() {
+            Some(Ok(())) => held.stocking = Stocking::Ready,
+            Some(Err((trouble, report))) => {
+                held.stocking = Stocking::Idle;
+                held.failed = Some((self.attempt, trouble, report));
+            }
+            None => {
+                held.stocking = Stocking::Idle;
+                held.failed = Some((
+                    self.attempt,
+                    Trouble::Compiler,
+                    String::from(
+                        "rusterpret: cannot prepare the standard library: its preparation ended without a result, which is an error of Rusterpret. The next request prepares it again.\n",
+                    ),
+                ));
+            }
+        }
+        turned.notify_all();
+    }
+}
+
 struct Larder {
     cache: Option<PathBuf>,
     limit: Duration,
@@ -13480,18 +13519,19 @@ impl Larder {
                 );
                 let (limit, placed) = (self.limit, self.placed);
                 let started = thread::Builder::new().spawn(move || {
-                    let outcome = Library::prepare(&cache, &journal, limit, placed);
-                    let (shelved, turned) = &*shared;
-                    let mut held = shelved.lock().unwrap_or_else(PoisonError::into_inner);
-                    match outcome {
-                        Ok(_) => held.stocking = Stocking::Ready,
-                        Err((trouble, report)) => {
-                            held.stocking = Stocking::Idle;
-                            held.failed =
-                                Some((attempt, trouble, Self::told(placed, &journal, report)));
-                        }
-                    }
-                    turned.notify_all();
+                    let mut attempted = Attempted {
+                        shelved: shared,
+                        attempt,
+                        outcome: None,
+                    };
+                    Gate::stocking();
+                    attempted.outcome = Some(
+                        Library::prepare(&cache, &journal, limit, placed)
+                            .map(|_| ())
+                            .map_err(|(trouble, report)| {
+                                (trouble, Self::told(placed, &journal, report))
+                            }),
+                    );
                 });
                 if started.is_err() {
                     held.stocking = Stocking::Idle;

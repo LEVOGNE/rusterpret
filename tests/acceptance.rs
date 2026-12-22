@@ -33680,6 +33680,61 @@ fn a_standard_library_that_another_process_prepares_is_waited_for_with_a_line_an
 }
 
 #[test]
+fn a_preparation_of_the_standard_library_that_dies_is_an_answer_and_the_next_request_tries_again() {
+    if !Ground::runs("the test", &["duration"]) {
+        return;
+    }
+    let cold = Cold::new("library-dies");
+    let folder = cold.folder(false);
+    fs::create_dir_all(&folder).expect("the folder of the library");
+    let lock = fs::File::create(folder.join("lock")).expect("the lock of the library");
+    lock.lock().expect("the lock held by the test");
+    let gate = Gate::open();
+    let scrap = cold.base.join("run");
+    fs::create_dir_all(&scrap).expect("a folder for the run");
+    let mut command = Live::server();
+    command
+        .current_dir(&cold.base)
+        .arg("serve")
+        .arg(&cold.site)
+        .args(["--port", "0", "--cargo-limit", "1", "--analysis-limit", "5"])
+        .env("HOME", &cold.home)
+        .env("CARGO_HOME", cold.base.join("cargo-home"))
+        .env("RUSTERPRET_GATE", &gate.address)
+        .env("RUSTERPRET_GATE_LARDER", "1")
+        .env("RUSTERPRET_CACHE", &cold.cache);
+    let live = Live::attach(command, scrap, cold.site.join("index.rs"));
+    for (word, said) in [
+        ("panic", "its preparation ended without a result"),
+        (
+            "go",
+            "another process has held its preparation for longer than the limit of 1 s",
+        ),
+        ("panic", "its preparation ended without a result"),
+    ] {
+        let began = Instant::now();
+        let reply = thread::scope(|scope| {
+            let asked = scope.spawn(|| live.get("/"));
+            let held = gate.any();
+            assert_eq!(held.page, "stocking the standard library");
+            held.answer(word);
+            asked.join().expect("a request")
+        });
+        assert!(
+            reply.status == 503
+                && reply.body.contains(said)
+                && began.elapsed() < Duration::from_secs(4),
+            "{word} after {:?}: {} {}\n{}",
+            began.elapsed(),
+            reply.status,
+            reply.body,
+            live.told()
+        );
+    }
+    drop(lock);
+}
+
+#[test]
 fn a_standard_library_prepared_after_a_failed_start_is_one_attempt_that_requests_share() {
     if !Ground::runs("the test", &["duration", "fifo"]) {
         return;
