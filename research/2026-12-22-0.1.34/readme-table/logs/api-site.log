@@ -1,0 +1,33 @@
+=== start ['serve', '<tmp>/p17/work/api-site', '--port', '22560', '--api'] load 0.89
+rusterpret 0.1.33 serving <tmp>/p17/work/api-site
+http://127.0.0.1:22560/
+api http://127.0.0.1:22560/.rusterpret/api and mcp http://127.0.0.1:22560/.rusterpret/mcp, token from RUSTERPRET_TOKEN
+prepared double.rs version 1 in 36 ms (ready, 975 library functions kept, 1 translated, 976 sent)
+GET /.rusterpret/api/describe?page=/double -> 200 OK
+GET /double?x=21 -> 200 OK X-Rusterpret-Steps=443 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+wrote triple.rs (40 bytes, new)
+POST /.rusterpret/api/write -> 200 OK
+prepared triple.rs version 1 in 11 ms (ready, 975 library functions kept, 1 translated, 1 sent)
+GET /triple?x=14 -> 200 OK X-Rusterpret-Steps=443 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+GET /.rusterpret/api/describe?page=/double -> 401 Unauthorized WWW-Authenticate=Bearer
+GET /.rusterpret/api/describe?page=/double -> 403 Forbidden
+prepared link.rs version 1 in 24 ms (ready, 975 library functions kept, 120 translated, 120 sent)
+GET /link -> 200 OK X-Rusterpret-Steps=10879 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+prepared dots.rs version 1 in 20 ms (ready, 975 library functions kept, 27 translated, 27 sent)
+GET /dots -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+warning: unused variable: `x`
+ --> unused.rs:2:9
+  |
+2 |     let x = 1;
+  |         ^ help: if this is intentional, prefix it with an underscore: `_x`
+  |
+  = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: 1 warning emitted
+
+prepared unused.rs version 1 in 8 ms (ready, 975 library functions kept, 0 translated, 0 sent)
+GET /.rusterpret/api/describe?page=/unused -> 200 OK
+GET /unused -> 200 OK X-Rusterpret-Steps=441 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/run -> 200 OK
+GET /unused -> 200 OK X-Rusterpret-Steps=441 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused

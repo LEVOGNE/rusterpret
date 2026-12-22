@@ -10805,6 +10805,24 @@ impl Snapshot {
         )
     }
 
+    fn given(self, config: &mut Config) {
+        if self.within.is_some() {
+            let mut shown: Vec<&str> = self
+                .veiled
+                .iter()
+                .map(|(shown, _)| shown.as_str())
+                .collect();
+            shown.sort_unstable();
+            shown.dedup();
+            config.opts.remap_path_prefix.extend(
+                shown
+                    .into_iter()
+                    .map(|shown| (Path::new("/").join(shown), PathBuf::from(shown))),
+            );
+        }
+        config.file_loader = Some(Box::new(self));
+    }
+
     fn unveiled(&self, path: &Path) -> Option<PathBuf> {
         let parts: Vec<std::path::Component<'_>> = path.components().collect();
         let shown = Stock::TOOLCHAIN.trim_end_matches('/');
@@ -11469,12 +11487,13 @@ impl Frontend {
 impl Callbacks for Frontend {
     fn config(&mut self, config: &mut Config) {
         LintCap::cargo(config);
-        config.file_loader = Some(Box::new(Snapshot::new(
+        Snapshot::new(
             (PathBuf::from(&self.given), self.source.clone()),
             (&self.root, &self.within),
             (&self.shipped, &self.homes),
             self.sources.clone(),
-        )));
+        )
+        .given(config);
         let (sink, noted) = (self.diagnostics.clone(), Arc::clone(&self.noted));
         config.psess_created = Some(Box::new(move |session| {
             let destination = AutoStream::never(Box::new(sink) as Box<dyn Write + Send>);
@@ -12714,12 +12733,13 @@ impl Callbacks for Crafter {
 
     fn config(&mut self, config: &mut Config) {
         LintCap::cargo(config);
-        config.file_loader = Some(Box::new(Snapshot::new(
+        Snapshot::new(
             (PathBuf::new(), String::new()),
             (&self.root, &self.within),
             (&self.shipped, &self.homes),
             self.sources.clone(),
-        )));
+        )
+        .given(config);
         let (sink, noted) = (self.diagnostics.clone(), Arc::clone(&self.noted));
         config.psess_created = Some(Box::new(move |session| {
             let destination = AutoStream::never(Box::new(sink) as Box<dyn Write + Send>);
@@ -23741,13 +23761,23 @@ impl Cli {
     }
 
     fn run() -> ExitCode {
-        let arguments: Vec<String> = std::env::args_os()
-            .skip(1)
-            .filter_map(|argument| argument.into_string().ok())
-            .collect();
         if let Some(shim) = Shim::active() {
             return shim.run(std::env::args_os().skip(1).collect());
         }
+        let arguments: Vec<String> = match std::env::args_os()
+            .skip(1)
+            .map(OsString::into_string)
+            .collect()
+        {
+            Ok(arguments) => arguments,
+            Err(argument) => {
+                eprintln!(
+                    "rusterpret: the argument {} is not valid UTF-8, and Rusterpret takes only folders, files and options named in UTF-8",
+                    argument.to_string_lossy()
+                );
+                return ExitCode::from(2);
+            }
+        };
         if arguments == [Craft::FLAG] {
             return Craft::work();
         }

@@ -43,6 +43,74 @@ turnos contra un programa más antiguo, fija el estado de la caché de páginas 
 cuenta lo que usan los demás procesos y hace las demás mediciones de una sección. `CONTRIBUTING.md`
 describe sus fases.
 
+## 0.1.34
+
+Medido el 2026-12-22 en la máquina Linux descrita en la 0.0.3, con la misma toolchain que la 0.1.33.
+Lo que cambió: detrás de la interfaz la sesión de una página asigna `/<placeholder>` a
+`<placeholder>`, y un argumento que no es UTF-8 se rechaza al arrancar; ninguna de las dos cosas
+está en el camino de una petición sin la interfaz. Las fases `benchmarks` y `crates` de `measure.py`
+corrieron contra la 0.1.33 tal como se instala desde crates.io, de 23:02 a 23:19, sobre la
+compilación de `5571a8c`, cuyo programa es el del candidato. Dos programas quedaron fuera; después
+se compararon por turnos tres programas y luego seis, todos compilados de la misma manera
+(`research/2026-12-22-0.1.34/three-arms/`).
+
+| Entorno | Valor |
+| --- | --- |
+| Máquina | AMD Ryzen 9 3950X, 16 núcleos, 32 hilos, 60 GiB de memoria |
+| Disco de las carpetas medidas | WDC WD30EFRX, un disco duro de 3 TB que gira, con ext4 (`noatime`) |
+| Sistema | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, en marcha desde el reinicio del 2026-12-10 a las 05:31 |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Compilación | perfil `release` con los valores por defecto de cargo, binario de 2,717,992 bytes, la compilación del commit `5571a8c` |
+| Comparado con | `rusterpret` 0.1.33 tal como se instala desde crates.io, 2,713,144 bytes |
+| Límites | 100,000,000 de pasos, 1,000 llamadas anidadas, una pila de 4 MiB y un heap de 64 MiB por petición |
+| Carga | las 9 esperas a una carga por debajo de 0.9 la alcanzaron, la más larga tras 75 s; otros procesos usaron 0.10 a 0.12 procesadores durante una ejecución del benchmark y 0.01 a 0.03 durante una de `crates`, y no se repitió ninguna ejecución |
+| Reloj del procesador | regulador `schedutil` con `acpi-cpufreq`: el procesador baja su frecuencia de reloj cuando no tiene nada que hacer |
+
+### Peticiones en la 0.1.34
+
+Tres ejecuciones del benchmark por programa por turnos, sin la interfaz, con la biblioteca quitada
+de la caché de páginas antes de cada ejecución. La mediana y el p95 más bajos y más altos de las
+tres ejecuciones, milisegundos.
+
+| Medición | Muestras | 0.1.33 mediana | 0.1.33 p95 | 0.1.34 mediana | 0.1.34 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| arranque del proceso hasta que el puerto está abierto | 20 | 6.964 a 7.032 | 8.269 a 10.328 | 6.989 a 7.089 | 8.249 a 10.111 |
+| primera petición de un proceso nuevo | 20 | 34.948 a 36.442 | 51.165 a 52.440 | 35.162 a 36.531 | 48.529 a 52.470 |
+| petición sobre una versión reutilizada, 7 líneas | 5,000 | 0.167 a 0.184 | 0.219 a 0.227 | 0.147 a 0.167 | 0.189 a 0.225 |
+| petición después de una edición, 7 líneas | 300 | 6.205 a 6.310 | 7.075 a 7.913 | 6.196 a 6.218 | 6.802 a 9.026 |
+| petición después de una edición, 59 líneas | 300 | 7.885 a 8.011 | 8.862 a 10.640 | 7.870 a 8.004 | 10.676 a 11.305 |
+| petición después de una edición, error de tipos | 300 | 10.411 a 10.445 | 11.435 a 15.476 | 10.329 a 10.463 | 11.123 a 15.016 |
+| petición después de una edición, 196 líneas | 300 | 35.219 a 35.470 | 44.595 a 46.087 | 35.244 a 35.757 | 40.631 a 48.344 |
+| petición después de una edición de un módulo, 101 líneas | 300 | 24.460 a 24.876 | 33.341 a 35.091 | 24.607 a 24.947 | 28.556 a 34.323 |
+| petición fib(27) interpretada | 30 | 30.618 a 30.803 | 31.885 a 34.906 | 30.758 a 32.084 | 32.114 a 36.194 |
+| petición detenida por el límite de pasos | 10 | 470.065 a 480.351 | 485.464 a 506.744 | 475.533 a 499.927 | 481.583 a 511.830 |
+| formulario que guarda un expediente (`sync_all`) | 300 | 77.321 a 78.069 | 78.875 a 79.026 | 77.950 a 78.060 | 78.940 a 79.205 |
+| formulario para un expediente que ya está guardado | 300 | 0.410 a 0.438 | 0.511 a 0.771 | 0.417 a 0.429 | 0.743 a 0.761 |
+
+- **Las medianas de cada fila se solapan con las de la 0.1.33,** y la petición sobre una versión
+  reutilizada es más baja con la 0.1.34 salvo por el valor que comparten: 0.147 a 0.167 ms junto a
+  0.167 a 0.184 ms. Un p95 queda fuera: la petición después de una edición de 59 líneas, 10.676 a
+  11.305 ms junto a 8.862 a 10.640 ms, con la misma mediana.
+- **De los once programas de ejemplo, dos quedan fuera,** ambos más altos con la 0.1.34:
+  `collections.rs` con 1.043 a 1.052 ms junto a 0.997 a 1.027 ms, e `integers.rs` con 8.544 a 9.272
+  ms junto a 8.425 a 8.452 ms de mediana. Los pasos son los mismos.
+- **Eso sigue a la compilación, no al código.** Seis programas compilados de la misma manera, 300
+  peticiones sin cambios por página y programa, seis rondas por turnos con una carga por debajo de
+  0.9: `integers.rs` tarda 8.429 a 8.863 ms con la 0.1.33 tal como se instala, 8.325 a 9.113 ms con
+  la 0.1.33 compilada desde su etiqueta, 8.532 a 9.122 ms con el código de la 0.1.33 y solo el
+  número 0.1.34, 8.620 a 9.124 ms con la 0.1.34 sin el cambio de los argumentos, 8.337 a 8.437 ms
+  con la 0.1.34 sin el cambio detrás de la interfaz, y 8.515 a 8.666 ms con la 0.1.34. El código de
+  la 0.1.33 con otro número queda donde queda la 0.1.34, y la 0.1.34 sin su cambio detrás de la
+  interfaz queda donde empieza la 0.1.33 compilada desde su etiqueta. Es el punto abierto M5 del
+  inventario: las peticiones que solo interpretan se mueven unos pocos por ciento entre
+  compilaciones.
+
+### Una página de un proyecto en la 0.1.34
+
+- **La fase `crates`, tres ejecuciones:** la petición tras un cambio de la página tarda 6.89 a 6.99
+  ms de mediana, tras un cambio de `Cargo.toml` 115.8 a 117.8 ms; los arranques posteriores preparan
+  las dependencias en 109 a 119 ms, una petición sin cambios tarda 0.43 a 0.49 ms.
+
 ## 0.1.33
 
 Medido el 2026-12-22 en la máquina Linux descrita en la 0.0.3, con la misma toolchain que la 0.1.32.

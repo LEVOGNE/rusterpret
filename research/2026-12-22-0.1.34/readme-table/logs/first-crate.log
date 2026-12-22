@@ -1,0 +1,9 @@
+=== start ['serve', '--port', '22560'] load 1.36
+rusterpret: preparing the dependencies of <tmp>/p17/work/first-crate with cargo ...
+prepared the dependencies of <tmp>/p17/work/first-crate in 653 ms (ready: strsim 0.11.1)
+rusterpret 0.1.33 serving <tmp>/p17/work/first-crate
+http://127.0.0.1:22560/
+prepared index.rs version 1 in 39 ms (ready, 975 library functions kept, 9 translated, 984 sent)
+GET / -> 200 OK X-Rusterpret-Steps=1078 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+prepared index.rs version 2 in 7 ms (ready, 984 library functions kept, 0 translated, 0 sent)
+GET / -> 200 OK X-Rusterpret-Steps=1086 X-Rusterpret-Version=2 X-Rusterpret-Prepared=fresh

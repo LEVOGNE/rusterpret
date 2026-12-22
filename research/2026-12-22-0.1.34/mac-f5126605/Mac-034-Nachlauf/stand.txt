@@ -1,0 +1,6 @@
+HEAD und origin/dev-0.1.34 f512660514393538be01dbc59d573482b7a06c67
+Basis 5571a8c77c3eb57f7c98b3e04a87c2d49b163716
+Arbeitsbaum sauber
+ProductName:		macOS
+ProductVersion:		27.3
+BuildVersion:		26C62

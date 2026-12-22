@@ -1,0 +1,2 @@
+test the_compiler_quotes_the_library_and_a_crate_from_their_own_files_beside_a_folder_of_that_name ... FAILED
+test result: FAILED. 9 passed; 1 failed; 0 ignored; 0 measured; 433 filtered out; finished in 43.75s

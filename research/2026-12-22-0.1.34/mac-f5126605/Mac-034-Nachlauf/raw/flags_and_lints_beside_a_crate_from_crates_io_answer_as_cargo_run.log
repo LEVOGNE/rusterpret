@@ -1,0 +1,11 @@
+
+running 1 test
+test flags_and_lints_beside_a_crate_from_crates_io_answer_as_cargo_run ... ok
+
+successes:
+
+successes:
+    flags_and_lints_beside_a_crate_from_crates_io_answer_as_cargo_run
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 442 filtered out; finished in 6.29s
+

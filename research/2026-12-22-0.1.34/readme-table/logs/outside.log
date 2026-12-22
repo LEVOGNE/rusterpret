@@ -1,0 +1,5 @@
+=== start ['serve', '<tmp>/p17/work/outside-served', '--port', '22560'] load 1.47
+rusterpret 0.1.33 serving <tmp>/p17/work/outside-served
+http://127.0.0.1:22560/
+prepared index.rs version 1 in 35 ms (ready, 975 library functions kept, 93 translated, 1068 sent)
+GET / -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=outside X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh

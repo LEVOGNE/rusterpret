@@ -10,6 +10,70 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.34 (2026-12-23)
+
+0.1.34 closes the last wrong result of the inventory proposed for 0.1.x, W9, and one that a new check found, W11, and turns proofs that were only read into tests. A page that answered with 0.1.33 answers the same.
+
+### Correctness: a folder named in bytes that are not UTF-8 is refused (W11)
+
+`rusterpret serve` and `rusterpret mcp` dropped every argument that is not valid UTF-8 without a word. A folder named so was therefore left out, and the server served the folder it was started in, with and without the interface: a border wider than the one asked for. The line has been in the code since 0.0.1. Now such an argument ends the start with exit code 2 and the message that it is not valid UTF-8. Found while trying paths that are not UTF-8 for P8.
+
+### Correctness: a note of the compiler into the library behind the interface (W9)
+
+Behind the interface a note of a diagnostic that points into the standard library, such as `method defined here` for `Some(1).unwrap(2)`, lost its quoted line and named `option.rs:613:0` instead of `option.rs:1013:18` when the served folder held a file `<toolchain>/lib/rustlib/src/rust/library/core/src/option.rs`. The inventory had read it the other way round, as a line of the served folder quoted as one of the library; run once with 0.1.33, no line of the served folder was quoted, but the compiler took that file, found that it did not fit, and dropped the quote. A value never changed.
+
+The session of a page now maps `/<placeholder>` to `<placeholder>` behind the interface. The compiler maps the name of a source it reads from the metadata of a crate back by that rule, so it asks for `/<toolchain>/…`, which only the real file of the library answers, while a module, a `#[path]` or an `include_str!` of the page keeps its relative path and its own folder named like the placeholder, as natively (F5 of 0.1.29). The same holds for `<cargo-home>`. A project that sets `--remap-path-prefix` itself is refused with 501 as before, and a page that names `/<toolchain>/…` reads the sources of the library and nothing else, as with 0.1.33 (`research/2026-12-22-0.1.34/w9/`). Without the interface nothing changes.
+
+### Behaviour changed on purpose
+
+- Behind the interface a diagnostic about a module that a page takes in by `/<toolchain>/…`, an absolute path with the placeholder, names its file `<toolchain>/…` where it named `/<toolchain>/…`; the rule of W9 does that, and the review found it. What such a path reads is unchanged.
+
+### Proofs that were read and are now tests
+
+Of the inventory in `CONTRIBUTING.md`:
+
+- **P5:** a crate in the layout of the registry of crates.io in the cargo home, which the test lays without a network: the index cache, the archive and the unpacked source. The page answers as natively, and a note into the crate names `<cargo-home>/registry/src/index.crates.io-1949cf8c6b5b557f/…` behind the interface.
+- **P10:** a socket in the place of the configuration, the lockfile, the manifest and the configuration in the cargo home is refused with 501 and the server answers again once it is gone; a lockfile that cannot be read is named and neither taken for a missing one nor replaced. The protection of a lockfile cargo leaves as it is has had a test since 0.1.21; the inventory had missed it.
+- **P12:** a folder before a pattern for members that is a link out of the served folder is refused before its names are listed; without that check a change behind the link prepares the project again.
+- **P20:** a page that calls `std::env::set_var` is refused with 501 and the server keeps its own environment.
+- **P27:** a crate behind the interface answers through `rusterpret mcp` over standard input with its placeholder, and a session of the playground refuses a `Cargo.toml`.
+- **P2:** a name of Rusterpret written under `[env]` while cargo waits to check reaches no process cargo starts. The second layer behind the 501 stays as a precaution without a test that turns red without it, because the 501 and the copy of the project stand before it.
+- **P7, in part:** a cargo home inside the served folder is refused as a folder of the project.
+- **P17:** the commands of the table "What was actually run" in the README ran on this code (`research/2026-12-22-0.1.34/readme-table/`): of 63 rows 45 gave what the table says, 16 are those of the release, of macOS, of a browser and of `full`, and two held a number of an earlier version, `"kept":973` where every version since at least 0.1.32 answers `975`; the time of preparing the first crate is now the one measured. Up to 0.1.33 the sentence above the table named each new version while the changelog records the last run of these commands for 0.1.22.
+
+Read and not run, with the reason in the inventory: a `cargo config get` that hangs (P15), a toolchain inside the served folder (P7), a file exchanged while the compiler runs, hard links in the folder of a crate and a toolchain behind a link on Linux (P8).
+
+### Not supported yet in 0.1.34
+
+- What 0.1.33 lists.
+
+### Tests
+
+- The suite has 443 tests where 0.1.33 had 433: 435 run in `quick`, and eight are ignored there as before. New, ten tests: the note into the library and into a crate beside a folder of the served folder named like the file (W9); a folder named in bytes that are not UTF-8 (W11), which ends a server that starts anyway after 30 seconds; and one each for P2, P5, P7, P10 (two), P12, P20 and P27.
+- Mutations, each built and run against its test: the remap of the session taken out (W9), the old reading of the arguments (W11), the check of a folder before a pattern taken out (P12) and the protection of a lockfile cargo leaves as it is taken out (P10, red in the test of 0.1.21) turn a test red. The second layer behind the reserved names (O5 of 0.1.27) stays green, as P2 says.
+
+### Measured
+
+On the Linux machine, the phases `benchmarks` and `crates` of `measure.py` against 0.1.33 as installed from crates.io, on 2026-12-22 from 23:02 to 23:19, on the build of `5571a8c` (`BENCHMARKS.md`, `research/2026-12-22-0.1.34/`); all 9 waits for a quiet machine reached their threshold.
+
+- **The median of every request is as with 0.1.33,** the request on a reused version lower: 0.147 to 0.167 ms beside 0.167 to 0.184 ms. One p95 lies outside, the request after an edit of 59 lines: 10.676 to 11.305 ms beside 8.862 to 10.640 ms, with the same median.
+- **Two of the eleven example programs took a few percent longer,** `collections.rs` and `integers.rs`. Six programs built the same way, compared in turn, show that it follows the build: the code of 0.1.33 with only the number 0.1.34 lies where 0.1.34 lies, and 0.1.34 without its change behind the interface lies where 0.1.33 as built from its tag begins. It is M5 of the inventory.
+
+### Verification of 0.1.34
+
+`testctl.py full` passed on `7a8e228`, on an isolated copy. Executed: format and lint of the program, of the fuzz package and of the guest, the 435 tests with 8 ignored, the page of the playground, the reference client with the TypeScript SDK 1.32.2 over both transports, the tests with the standard library of `aarch64-apple-darwin`, of which two are left out as before, the deep random run with the seed 1797979501 over 20,000 rounds, 181 s of fuzzing for each of the four targets, in each nothing found in the budget, the cold start, and the package. Taken over from an earlier run: nothing. Skipped: two parts of two tests of the kind `case-folding` in the tests and in those with the standard library of macOS, because the file system of this machine tells upper and lower case apart; and Miri and Loom, which have nothing to check. Incomplete: nothing. No schedule is set up in the record of the tests. The program is the one of `5571a8c`: the commits after it change documents and records. The commands of the README ran on `b995b12`, whose program differs from it by the number alone, and those of the build, the installation from the checkout and from the packaged crate, the first start with an empty cache folder (14.9 s, 101 MB) and the failing installation with the stable toolchain on `9980ad0` (`research/2026-12-22-0.1.34/readme-table/cargo.txt`); the installed program has 2,717,992 bytes, as the build in the checkout.
+
+An agent of the team that did not write the code checked the candidate `531ff53`, whose program is the one of `5571a8c`, beside 0.1.33 (branch `review-0.1.34`, `research/2026-12-23-0.1.34-review/`). It found nothing in W9 and W11 and said to release once the test of the documents is green on the commit of the tag. For W9: 54 pages answered without the interface as with 0.1.33, in the answers and in the output of the server; behind it one differed, the diagnostic named above. What a page reads by `/<toolchain>/…` is what 0.1.33 read, the other placeholders as absolute paths are refused in both, and a right name is answered as a wrong one. A folder of the page named `<toolchain>` says the same in `file!()`, a panic and a diagnostic in both versions, and 109 pages of a project with a crate and a local library behind the interface answered as with 0.1.33. For W11: an argument that is not UTF-8 after `serve`, as a port, alone, after `mcp` and for an analysis process ends with exit code 2, where 0.1.33 served the folder of the start and started `mcp`. A cache folder named so answers 503 in both versions, because cargo refuses it; an analysis process started with it now ends with the message where it worked without the argument. Ten requests in a row to such a server (`research/2026-12-22-0.1.34/w11/ten.txt`) were each answered with 503 in 15 to 35 ms with 0.1.33 and with 0.1.34, with and without the interface; the output of the server holds the message of the analysis process once, from the start, and one attempt to prepare the library per request as before, and the server kept running. A server started inside a folder named so, without naming it, serves it in both versions. The mutations of the remap taken out and of the two old readings of the arguments were red; the remap also without the interface stayed green, it would change only a path that begins with `/<toolchain>`. Its suite on `531ff53` had 434 passed, 8 ignored and 1 failed, the test of the documents, which waited for the translations. Not run by it: two rules of the remap that match at once, a project with its own `--remap-path-prefix` (the developer's run gave 501), and crates shown as `<outside>`; the new tests of the proofs ran in its suite and were not attacked one by one; of the documents it confirmed `"kept":975` alone. After its check two tests changed for the Mac, `f512660`, and the program did not.
+
+On a Mac with Apple Silicon (macOS 27.3) the agent "Rusterpret Debugger" ran the candidate twice (`research/2026-12-22-0.1.34/mac-5571a8c7/`, `mac-f5126605/`). On `5571a8c`: behind the interface the diagnostic of `Some(1).unwrap(2)` was the same 861 bytes with and without a file of 4,000 lines at `<toolchain>/lib/rustlib/src/rust/library/core/src/option.rs` in the served folder, with `method defined here` at `option.rs:1013:18` and its quoted line; a module below a folder of the page named `<toolchain>` answered `34`, as the native program; and an argument with the byte `FF` ended the start with exit code 2 and the message, with and without the interface, before anything was bound. Two tests did not fit that machine: APFS refuses to create a folder named so (`EILSEQ`), which the test of W11 tried, and the test of `set_var` carried no kind; both are changed in `f512660`, the program is not. On `f512660`: the test of W11 passed without creating the folder, the test of `set_var` was left out by its kind, and of the 443 tests 303 passed in full and 10 in part, 100 were left out by their kinds, 29 are ignored there, and 1 failed, the test of the documents, which waited for the two paragraphs above and this one. A second failure came from a switch of the checker's own starter and passed without it. All 823 listeners stayed inside the range given to that machine. Of the ten new tests five passed there in full in that suite; those of the link out of the served folder, of `[env]` written while cargo waits, of `set_var` and of the socket were left out by their kinds, and so was the one of the lockfile that cannot be read, which had passed alone on `5571a8c` with its kind switched on for it.
+
+### Mistakes and what they taught in 0.1.34
+
+- **A sentence that moved with the number.** The sentence above the table "What was actually run" in the README named each new version as the code its commands ran on, while they had last run for 0.1.22; the verification of 0.1.33 said so itself, and the sentence said the opposite. Two numbers of the table were out of date. A sentence that states a run now names the commit it ran on and where its output lies.
+- **A protection counted as untested.** The inventory listed the protection of a lockfile cargo leaves as it is as without a test; the mutation of 0.1.19 is red in a test of 0.1.21. Before a test is written for a row of the inventory, the mutation runs against the suite of today.
+- **Read again where a run was asked for.** The developer told the coordinator that no analysis process ever gets an argument that is not UTF-8, from a run that cut the output of the server short; the run of the review showed one that does, with a cache folder named so. The answer was the same, the statement was not. A statement about what never happens is made from the whole output of a run, or it says what was not looked at.
+- **An argument dropped instead of refused.** `filter_map` over the arguments turned a name that is not UTF-8 into nothing, and the default folder took its place. Input that cannot be read is refused, never skipped.
+
 ## 0.1.33 (2026-12-22)
 
 0.1.33 closes a silent difference from the native program that stood in the known limits since 0.1.3: a page of a project named its crate `rusterpret_source` where `cargo run` names the target. A page that is no target of a package answers as with 0.1.32.

@@ -1,0 +1,9 @@
+=== start ['serve', '<tmp>/p17/work/unsupported', '--port', '22560'] load 1.47
+rusterpret 0.1.33 serving <tmp>/p17/work/unsupported
+http://127.0.0.1:22560/
+prepared chown.rs version 1 in 35 ms (ready, 975 library functions kept, 80 translated, 1055 sent)
+GET /chown -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+prepared env.rs version 1 in 19 ms (ready, 975 library functions kept, 25 translated, 25 sent)
+GET /env -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+prepared thread.rs version 1 in 19 ms (ready, 975 library functions kept, 42 translated, 42 sent)
+GET /thread -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh

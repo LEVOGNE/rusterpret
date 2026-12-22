@@ -1,0 +1,80 @@
+roots: {'cargohome': 'W/home', 'cache': 'W/cache', 'copy': 'W/cache', 'toolchain': '<home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu', 'home': '<home>', 'site': 'W/site'}
+
+== real paths in answers of pages that did not write them
+index: 500 'rusterpret: runtime error in `run`: panicked at <cargo-home>/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs:24:5:\na string'
+local: 500 'rusterpret: runtime error in `run`: panicked at mylib/src/lib.rs:8:5:\na string'
+e_file: 200 '<cargo-home>/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs e_file.rs 1'
+e_crate_panic: 500 'rusterpret: runtime error in `run`: panicked at <cargo-home>/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs:2:5:\nindex out of bounds: the le'
+e_crate_text: 500 'rusterpret: runtime error in `run`: panicked at <cargo-home>/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs:99:5:\na text in the crate'
+e_crate_misuse: 500 'rusterpret: e_crate_misuse.rs does not compile.\n\nerror[E0061]: this function takes 1 argument but 2 arguments were supplied\n --> e_crate_mis'
+e_crate_private: 500 'rusterpret: e_crate_private.rs does not compile.\n\nerror[E0425]: cannot find function `nothing_there` in crate `rusterpret_test_faulty`\n --> '
+e_local_misuse: 500 'rusterpret: e_local_misuse.rs does not compile.\n\nerror[E0061]: this function takes 0 arguments but 1 argument was supplied\n --> e_local_misu'
+e_local_panic: 500 'rusterpret: runtime error in `run`: panicked at mylib/src/lib.rs:83:5:\na text in the crate'
+e_generic: 500 'rusterpret: e_generic.rs does not compile.\n\nerror[E0599]: no method named `missing` found for type `i32` in the current scope\n --> e_generic'
+e_manifest: 200 'Some("T/r17/guess-r34/site") None 1' LEAKS ['W/site']
+e_current: 501 'rusterpret: runtime error in `run`: the program reached a call to the foreign function `getenv` for another variable than `RUST_BACKTRACE` a'
+e_ok: 200 '2'
+
+== describe of index: the arguments shown
+{"page": "/index", "kind": "program", "file": "index.rs", "version": 1, "prepared": "reused", "sources": [{"file": "mylib/src/lib.rs", "found": true}], "dependencies": {"state": "ready", "packages": ["rusterpret-test-faulty 0.1.0"], "libraries": [{"name": "mylib", "path": "mylib", "arguments": ["--crate-name", "mylib", "--edition=2024", "--crate-type", "lib", "--check-cfg", "cfg(docsrs,test)", "--check-cfg", "cfg(feature, values())", "-L", "dependency=<cache>/0.1.34-2-nightly-2026-11-14-x86_64-unknown-linux-gnu-placed/crates/be580dab7fd05ca9/debug/build/mylib/6247c9fff1a59046/out", "--force-warn=unused_crate_dependencies", "--emit=dep-info,metadata", "-C", "embed-bitcode=no", "--target", "x86_64-unknown-linux-gnu", "-Zalways-encode-mir", "--sysroot", "<cache>/0.1.34-2-nightly-2026-11-14-x86_64-unknown-linux-gnu-placed/library"], "uses": []}], "page": ["--check-cfg", "cfg(docsrs,test)", "--check-cfg", "cfg(feature, values())", "-L", "dependency=<cache>/0.1.34-2-nightly-2026-11-14-x86_64-unknown-linux-gnu-placed/crates/be580dab7fd05ca9/debug/build/anyed/f84b0b710e1f785f/out", "--extern", "rusterpret_test_faulty=<cache>/0.1.34-2-nightly-2026-11-14-x86_64-unknown-linux-gnu-placed/crates/be580dab7fd05ca9/x86_64-unknown-linux-gnu/debug/build/rusterpret-test-faulty/faec8961403e013a/out/librusterpret_test_faulty-faec8961403e013a.rmeta", "--force-warn=unused_crate_dependencies", "-C", "debug-assertions=on", "-C", "overflow-checks=on"]}, "state": "ready", "parameters": [{"name": "x", "
+
+== right against wrong guess, the whole answer (get, run, describe, mcp) and the log lines
+cargohome bytes: 500 same
+cargohome error: 500 same
+cargohome mod: 500 same
+cargohome panic: 500 same
+cargohome print: 200 same
+cargohome quoted: 500 same
+cargohome text: 500 same
+cargohome warned: 200 same
+cache bytes: 500 same
+cache error: 500 same
+cache mod: 500 same
+cache panic: 500 same
+cache print: 200 same
+cache quoted: 500 same
+cache text: 500 same
+cache warned: 200 same
+copy bytes: 500 same
+copy error: 500 same
+copy mod: 500 same
+copy panic: 500 same
+copy print: 200 same
+copy quoted: 500 same
+copy text: 500 same
+copy warned: 200 same
+toolchain bytes: 500 same
+toolchain error: 500 same
+toolchain mod: 500 same
+toolchain panic: 500 same
+toolchain print: 200 same
+toolchain quoted: 500 same
+toolchain text: 500 same
+toolchain warned: 200 same
+home bytes: 500 same
+home error: 500 same
+home mod: 500 same
+home panic: 500 same
+home print: 200 same
+home quoted: 500 same
+home text: 500 same
+home warned: 200 same
+site bytes: 200 DIFFERENT [('2', '5'), ('', "rusterpret: PAGE.rs does not compile.\\n\\nerror: couldn't read `FILE`: the file is named by"), ('', '026\\n --> PAGE.rs:2:5\\n  |\\n2 |     include_bytes!(\\"FILE\\").len() + x as usize\\n  |     ^')]
+site error: 500 same
+site mod: 500 DIFFERENT [('', '<outs'), ('n', ''), ('x.rs', '>')]
+site panic: 500 same
+site print: 200 same
+site quoted: 500 same
+site text: 200 DIFFERENT [('2', '5'), ('', "rusterpret: PAGE.rs does not compile.\\n\\nerror: couldn't read `FILE`: the file is named by"), ('', '026\\n --> PAGE.rs:2:5\\n  |\\n2 |     include_str!(\\"FILE\\").len() + x as usize\\n  |     ^^^')]
+site warned: 200 same
+
+leaks: 1; differing pairs: 3
+log lines with a real path not from a guess page: 113
+    rusterpret: preparing the dependencies of W/site with cargo ...
+    prepared the dependencies of W/site in 225 ms (ready: rusterpret-test-faulty 0.1.0)
+    rusterpret 0.1.34 serving W/site
+    W/home/x
+    W/home/x
+    W/home/x
+    W/home/x
+    W/home/y

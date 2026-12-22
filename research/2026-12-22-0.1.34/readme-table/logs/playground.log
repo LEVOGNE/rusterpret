@@ -1,0 +1,45 @@
+=== start ['playground', '--port', '22563', '--preview-port', '22564'] load 0.61
+rusterpret 0.1.33 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in <tmp>/p17/work/playground/rusterpret-playground-22563
+http://127.0.0.1:22563/
+previews at http://127.0.0.1:22564/.rusterpret/preview/
+isolation: none. Every session is a process of this user, so this is for development only
+wrote index.rs (3487 bytes, new)
+session 102a… opened, 1 of 8 in use
+POST /.rusterpret/playground/session -> 200 OK
+prepared index.rs version 1 in 67 ms (ready, 975 library functions kept, 250 translated, 1225 sent)
+GET /.rusterpret/api/describe?page=/ -> 200 OK
+POST / -> 303 See Other Location=/ X-Rusterpret-Steps=6744 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/preview/102a…/ -> 303 See Other Location=/.rusterpret/preview/102a…/ X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused X-Rusterpret-Steps=6744
+GET / -> 200 OK X-Rusterpret-Steps=12035 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /.rusterpret/preview/102a…/ -> 200 OK X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused X-Rusterpret-Steps=12035
+GET /.rusterpret/api/read?file=index.rs -> 200 OK
+wrote index.rs (3486 bytes)
+POST /.rusterpret/api/write -> 200 OK
+prepared index.rs version 2 in 30 ms (ready, 1225 library functions kept, 0 translated, 0 sent)
+GET / -> 200 OK X-Rusterpret-Steps=12035 X-Rusterpret-Version=2 X-Rusterpret-Prepared=fresh
+GET /.rusterpret/preview/102a…/ -> 200 OK X-Rusterpret-Version=2 X-Rusterpret-Prepared=fresh X-Rusterpret-Steps=12035
+wrote index.rs (3487 bytes, new)
+session 79eb… opened, 2 of 8 in use
+POST /.rusterpret/playground/session -> 200 OK
+prepared index.rs version 1 in 68 ms (ready, 975 library functions kept, 250 translated, 1225 sent)
+GET / -> 200 OK X-Rusterpret-Steps=10817 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+GET /.rusterpret/preview/79eb…/ -> 200 OK X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh X-Rusterpret-Steps=10817
+session 102a… was reset
+wrote index.rs (3487 bytes, new)
+session f2af… opened, 2 of 8 in use
+POST /.rusterpret/playground/reset -> 200 OK
+GET /.rusterpret/preview/102a…/ -> 404 Not Found
+GET /.rusterpret/api/describe?page=/ -> 401 Unauthorized WWW-Authenticate=Bearer
+prepared index.rs version 1 in 69 ms (ready, 975 library functions kept, 250 translated, 1225 sent)
+GET / -> 200 OK X-Rusterpret-Steps=10817 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+GET /.rusterpret/preview/f2af…/ -> 200 OK X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh X-Rusterpret-Steps=10817
+wrote index.rs (43 bytes)
+POST /.rusterpret/api/write -> 200 OK
+prepared index.rs version 2 in 11 ms (diagnostic)
+GET / -> 500 Internal Server Error X-Rusterpret-Error=diagnostic X-Rusterpret-Error-Kind=diagnostic X-Rusterpret-Version=2 X-Rusterpret-Prepared=fresh
+GET /.rusterpret/preview/79eb…/ -> 500 Internal Server Error X-Rusterpret-Version=2 X-Rusterpret-Prepared=fresh X-Rusterpret-Error=diagnostic X-Rusterpret-Error-Kind=diagnostic
+GET / -> 404 Not Found
+GET /about -> 404 Not Found
+GET /.rusterpret/preview/79eb…/ -> 404 Not Found
+POST /.rusterpret/playground/session -> 403 Forbidden
+POST /.rusterpret/playground/session -> 403 Forbidden X-Rusterpret-Asked=example.com

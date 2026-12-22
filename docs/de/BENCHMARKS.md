@@ -46,6 +46,73 @@ mit einem älteren Programm laufen, stellt vor jedem Lauf den Zustand des Page C
 andere Prozesse verbrauchen, und führt die übrigen Messungen eines Abschnitts aus. `CONTRIBUTING.md`
 beschreibt seine Phasen.
 
+## 0.1.34
+
+Gemessen am 2026-12-22 auf der unter 0.0.3 beschriebenen Linux-Maschine, mit derselben Toolchain wie
+0.1.33. Was sich geändert hat: Hinter der Schnittstelle bildet die Sitzung einer Seite
+`/<placeholder>` auf `<placeholder>` ab, und ein Argument, das kein UTF-8 ist, wird beim Start
+abgelehnt; keines von beiden läuft ohne die Schnittstelle auf dem Weg einer Anfrage. Die Phasen
+`benchmarks` und `crates` von `measure.py` liefen gegen 0.1.33, wie von crates.io installiert, von
+23:02 bis 23:19, auf dem Build von `5571a8c`, dessen Programm das des Kandidaten ist. Zwei Programme
+lagen außerhalb; drei Programme und dann sechs, alle gleich gebaut, wurden danach im Wechsel
+verglichen (`research/2026-12-22-0.1.34/three-arms/`).
+
+| Umgebung | Wert |
+| --- | --- |
+| Maschine | AMD Ryzen 9 3950X, 16 Kerne, 32 Threads, 60 GiB Arbeitsspeicher |
+| Platte der gemessenen Ordner | WDC WD30EFRX, eine Festplatte von 3 TB, die sich dreht, mit ext4 (`noatime`) |
+| System | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, läuft seit dem Neustart vom 2026-12-10 um 05:31 |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Build | Profil `release` mit den Vorgaben von cargo, Binärdatei von 2,717,992 Bytes, der Build des Commits `5571a8c` |
+| Verglichen mit | `rusterpret` 0.1.33, wie es von crates.io installiert wird, 2,713,144 Bytes |
+| Limits | 100,000,000 Schritte, 1,000 verschachtelte Aufrufe, ein Stack von 4 MiB und ein Heap von 64 MiB pro Anfrage |
+| Last | alle 9 Wartezeiten auf eine Last unter 0.9 erreichten sie, die längste nach 75 s; andere Prozesse nutzten während eines Laufs des Benchmarks 0.10 bis 0.12 Prozessoren und während eines von `crates` 0.01 bis 0.03, und kein Lauf wurde wiederholt |
+| Prozessortakt | Governor `schedutil` mit `acpi-cpufreq`: Der Prozessor senkt seinen Takt, wenn er nichts zu tun hat |
+
+### Anfragen in 0.1.34
+
+Drei Läufe des Benchmarks je Programm im Wechsel, ohne die Schnittstelle, die Bibliothek vor jedem
+Lauf aus dem Seitencache entfernt. Der niedrigste und der höchste Median und p95 der drei Läufe, in
+Millisekunden.
+
+| Messung | Messwerte | 0.1.33 Median | 0.1.33 p95 | 0.1.34 Median | 0.1.34 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Prozessstart, bis der Port offen ist | 20 | 6.964 bis 7.032 | 8.269 bis 10.328 | 6.989 bis 7.089 | 8.249 bis 10.111 |
+| Erste Anfrage eines frischen Prozesses | 20 | 34.948 bis 36.442 | 51.165 bis 52.440 | 35.162 bis 36.531 | 48.529 bis 52.470 |
+| Anfrage auf eine wiederverwendete Version, 7 Zeilen | 5,000 | 0.167 bis 0.184 | 0.219 bis 0.227 | 0.147 bis 0.167 | 0.189 bis 0.225 |
+| Anfrage nach einer Änderung, 7 Zeilen | 300 | 6.205 bis 6.310 | 7.075 bis 7.913 | 6.196 bis 6.218 | 6.802 bis 9.026 |
+| Anfrage nach einer Änderung, 59 Zeilen | 300 | 7.885 bis 8.011 | 8.862 bis 10.640 | 7.870 bis 8.004 | 10.676 bis 11.305 |
+| Anfrage nach einer Änderung, Typfehler | 300 | 10.411 bis 10.445 | 11.435 bis 15.476 | 10.329 bis 10.463 | 11.123 bis 15.016 |
+| Anfrage nach einer Änderung, 196 Zeilen | 300 | 35.219 bis 35.470 | 44.595 bis 46.087 | 35.244 bis 35.757 | 40.631 bis 48.344 |
+| Anfrage nach einer Änderung an einem Modul, 101 Zeilen | 300 | 24.460 bis 24.876 | 33.341 bis 35.091 | 24.607 bis 24.947 | 28.556 bis 34.323 |
+| Anfrage fib(27), interpretiert | 30 | 30.618 bis 30.803 | 31.885 bis 34.906 | 30.758 bis 32.084 | 32.114 bis 36.194 |
+| Anfrage, vom Schrittlimit gestoppt | 10 | 470.065 bis 480.351 | 485.464 bis 506.744 | 475.533 bis 499.927 | 481.583 bis 511.830 |
+| Formular, das einen Vorgang speichert (`sync_all`) | 300 | 77.321 bis 78.069 | 78.875 bis 79.026 | 77.950 bis 78.060 | 78.940 bis 79.205 |
+| Formular für einen Vorgang, der schon gespeichert ist | 300 | 0.410 bis 0.438 | 0.511 bis 0.771 | 0.417 bis 0.429 | 0.743 bis 0.761 |
+
+- **Die Mediane jeder Zeile überlappen mit denen von 0.1.33,** und die Anfrage auf eine
+  wiederverwendete Version ist mit 0.1.34 niedriger bis auf den Wert, den sie teilen: 0.147 bis
+  0.167 ms neben 0.167 bis 0.184 ms. Ein p95 liegt außerhalb: die Anfrage nach einer Änderung von 59
+  Zeilen, 10.676 bis 11.305 ms neben 8.862 bis 10.640 ms, bei gleichem Median.
+- **Von den elf Beispielprogrammen liegen zwei außerhalb,** beide mit 0.1.34 höher: `collections.rs`
+  mit 1.043 bis 1.052 ms neben 0.997 bis 1.027 ms und `integers.rs` mit 8.544 bis 9.272 ms neben
+  8.425 bis 8.452 ms im Median. Die Schritte sind dieselben.
+- **Das folgt dem Build, nicht dem Code.** Sechs gleich gebaute Programme, 300 unveränderte Anfragen
+  je Seite und Programm, sechs Runden im Wechsel bei einer Last unter 0.9: `integers.rs` braucht
+  8.429 bis 8.863 ms mit 0.1.33 wie installiert, 8.325 bis 9.113 ms mit 0.1.33 aus seinem Tag
+  gebaut, 8.532 bis 9.122 ms mit dem Code von 0.1.33 und nur der Nummer 0.1.34, 8.620 bis 9.124 ms
+  mit 0.1.34 ohne die Änderung der Argumente, 8.337 bis 8.437 ms mit 0.1.34 ohne die Änderung hinter
+  der Schnittstelle und 8.515 bis 8.666 ms mit 0.1.34. Der Code von 0.1.33 unter einer anderen
+  Nummer liegt dort, wo 0.1.34 liegt, und 0.1.34 ohne seine Änderung hinter der Schnittstelle liegt
+  dort, wo 0.1.33 aus seinem Tag gebaut beginnt. Das ist der offene Punkt M5 der Bestandsaufnahme:
+  Anfragen, die nur interpretieren, verschieben sich zwischen Builds um einige Prozent.
+
+### Eine Seite eines Projekts in 0.1.34
+
+- **Die Phase `crates`, drei Läufe:** Die Anfrage nach einer Änderung der Seite dauert 6.89 bis 6.99
+  ms im Median, nach einer Änderung von `Cargo.toml` 115.8 bis 117.8 ms; spätere Starts bereiten die
+  Abhängigkeiten in 109 bis 119 ms vor, eine unveränderte Anfrage dauert 0.43 bis 0.49 ms.
+
 ## 0.1.33
 
 Gemessen am 2026-12-22 auf der unter 0.0.3 beschriebenen Linux-Maschine, mit derselben Toolchain wie

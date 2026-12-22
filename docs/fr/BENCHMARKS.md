@@ -47,6 +47,74 @@ avec un programme plus ancien, fixe l'état du cache de pages avant chaque exéc
 qu'utilisent les autres processus, et fait les autres mesures d'une section. `CONTRIBUTING.md`
 décrit ses phases.
 
+## 0.1.34
+
+Mesuré le 2026-12-22 sur la machine Linux décrite sous 0.0.3, avec la même toolchain que la 0.1.33.
+Ce qui a changé : derrière l'interface, la session d'une page associe `/<placeholder>` à
+`<placeholder>`, et un argument qui n'est pas de l'UTF-8 est refusé au démarrage ; ni l'un ni
+l'autre ne se trouve sur le chemin d'une requête sans l'interface. Les phases `benchmarks` et
+`crates` de `measure.py` ont tourné contre la 0.1.33 telle qu'installée depuis crates.io, de 23:02 à
+23:19, sur la compilation de `5571a8c`, dont le programme est celui du candidat. Deux programmes se
+trouvaient en dehors ; trois programmes puis six, tous compilés de la même façon, ont ensuite été
+comparés à tour de rôle (`research/2026-12-22-0.1.34/three-arms/`).
+
+| Environnement | Valeur |
+| --- | --- |
+| Machine | AMD Ryzen 9 3950X, 16 cœurs, 32 threads, 60 GiB de mémoire |
+| Disque des dossiers mesurés | WDC WD30EFRX, un disque dur rotatif de 3 TB, avec ext4 (`noatime`) |
+| Système | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, en marche depuis le redémarrage du 2026-12-10 à 05:31 |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Compilation | profil `release` avec les valeurs par défaut de cargo, binaire de 2,717,992 octets, la compilation du commit `5571a8c` |
+| Comparé avec | `rusterpret` 0.1.33 tel qu'installé depuis crates.io, 2,713,144 octets |
+| Limites | 100,000,000 pas, 1,000 appels imbriqués, une pile de 4 MiB et un tas de 64 MiB par requête |
+| Charge | les 9 attentes d'une charge inférieure à 0.9 l'ont toutes atteinte, la plus longue après 75 s ; d'autres processus ont utilisé 0.10 à 0.12 processeur pendant une exécution du benchmark et 0.01 à 0.03 pendant une de `crates`, et aucune exécution n'a été répétée |
+| Fréquence du processeur | gouverneur `schedutil` avec `acpi-cpufreq` : le processeur abaisse sa fréquence quand il n'a rien à faire |
+
+### Requêtes dans la 0.1.34
+
+Trois exécutions du benchmark par programme à tour de rôle, sans l'interface, la bibliothèque
+retirée du cache de pages avant chaque exécution. La médiane et le p95 les plus bas et les plus
+hauts des trois exécutions, en millisecondes.
+
+| Mesure | Échantillons | Médiane 0.1.33 | 0.1.33 p95 | Médiane 0.1.34 | 0.1.34 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| du démarrage du processus à l'ouverture du port | 20 | 6.964 à 7.032 | 8.269 à 10.328 | 6.989 à 7.089 | 8.249 à 10.111 |
+| première requête d'un processus neuf | 20 | 34.948 à 36.442 | 51.165 à 52.440 | 35.162 à 36.531 | 48.529 à 52.470 |
+| requête sur une version réutilisée, 7 lignes | 5,000 | 0.167 à 0.184 | 0.219 à 0.227 | 0.147 à 0.167 | 0.189 à 0.225 |
+| requête après une modification, 7 lignes | 300 | 6.205 à 6.310 | 7.075 à 7.913 | 6.196 à 6.218 | 6.802 à 9.026 |
+| requête après une modification, 59 lignes | 300 | 7.885 à 8.011 | 8.862 à 10.640 | 7.870 à 8.004 | 10.676 à 11.305 |
+| requête après une modification, erreur de type | 300 | 10.411 à 10.445 | 11.435 à 15.476 | 10.329 à 10.463 | 11.123 à 15.016 |
+| requête après une modification, 196 lignes | 300 | 35.219 à 35.470 | 44.595 à 46.087 | 35.244 à 35.757 | 40.631 à 48.344 |
+| requête après une modification d'un module, 101 lignes | 300 | 24.460 à 24.876 | 33.341 à 35.091 | 24.607 à 24.947 | 28.556 à 34.323 |
+| requête fib(27) interprétée | 30 | 30.618 à 30.803 | 31.885 à 34.906 | 30.758 à 32.084 | 32.114 à 36.194 |
+| requête arrêtée par la limite de pas | 10 | 470.065 à 480.351 | 485.464 à 506.744 | 475.533 à 499.927 | 481.583 à 511.830 |
+| formulaire qui stocke une affaire (`sync_all`) | 300 | 77.321 à 78.069 | 78.875 à 79.026 | 77.950 à 78.060 | 78.940 à 79.205 |
+| formulaire pour une affaire déjà stockée | 300 | 0.410 à 0.438 | 0.511 à 0.771 | 0.417 à 0.429 | 0.743 à 0.761 |
+
+- **Les médianes de chaque ligne chevauchent celles de la 0.1.33,** et la requête sur une version
+  réutilisée est plus basse avec la 0.1.34, à la valeur qu'elles partagent près : 0.147 à 0.167 ms à
+  côté de 0.167 à 0.184 ms. Un p95 se trouve en dehors : la requête après une modification de 59
+  lignes, 10.676 à 11.305 ms à côté de 8.862 à 10.640 ms, avec la même médiane.
+- **Des onze programmes d'exemple, deux se trouvent en dehors,** tous deux plus hauts avec la 0.1.34
+  : `collections.rs` avec 1.043 à 1.052 ms à côté de 0.997 à 1.027 ms, et `integers.rs` avec 8.544 à
+  9.272 ms à côté de 8.425 à 8.452 ms en médiane. Les pas sont les mêmes.
+- **Cela suit la compilation, pas le code.** Six programmes compilés de la même façon, 300 requêtes
+  inchangées par page et par programme, six tours à tour de rôle sous une charge inférieure à 0.9 :
+  `integers.rs` prend 8.429 à 8.863 ms avec la 0.1.33 telle qu'installée, 8.325 à 9.113 ms avec la
+  0.1.33 compilée depuis son tag, 8.532 à 9.122 ms avec le code de la 0.1.33 et seulement le numéro
+  0.1.34, 8.620 à 9.124 ms avec la 0.1.34 sans le changement des arguments, 8.337 à 8.437 ms avec la
+  0.1.34 sans le changement derrière l'interface, et 8.515 à 8.666 ms avec la 0.1.34. Le code de la
+  0.1.33 sous un autre numéro se place là où se place la 0.1.34, et la 0.1.34 sans son changement
+  derrière l'interface se place là où commence la 0.1.33 compilée depuis son tag. C'est le point
+  ouvert M5 de l'inventaire : les requêtes qui ne font qu'interpréter bougent de quelques pour cent
+  d'une compilation à l'autre.
+
+### Une page d'un projet dans la 0.1.34
+
+- **La phase `crates`, trois exécutions :** la requête après une modification de la page prend 6.89
+  à 6.99 ms en médiane, après une modification de `Cargo.toml` 115.8 à 117.8 ms ; les démarrages
+  suivants préparent les dépendances en 109 à 119 ms, une requête inchangée prend 0.43 à 0.49 ms.
+
 ## 0.1.33
 
 Mesuré le 2026-12-22 sur la machine Linux décrite sous 0.0.3, avec la même toolchain que la 0.1.32.

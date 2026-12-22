@@ -1,0 +1,12 @@
+=== start ['serve', '<tmp>/p17/work/working', '--port', '22560'] load 1.47
+rusterpret 0.1.33 serving <tmp>/p17/work/working
+http://127.0.0.1:22560/
+prepared copy.rs version 1 in 38 ms (ready, 975 library functions kept, 129 translated, 1104 sent)
+GET /copy -> 200 OK X-Rusterpret-Steps=3384 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+prepared list.rs version 1 in 29 ms (ready, 975 library functions kept, 153 translated, 153 sent)
+GET /list -> 200 OK X-Rusterpret-Steps=3525 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+prepared cwd.rs version 1 in 17 ms (ready, 975 library functions kept, 8 translated, 8 sent)
+GET /cwd -> 200 OK X-Rusterpret-Steps=2587 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+prepared chdir.rs version 1 in 31 ms (ready, 975 library functions kept, 192 translated, 192 sent)
+GET /chdir -> 200 OK X-Rusterpret-Steps=9398 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+GET /cwd -> 200 OK X-Rusterpret-Steps=2587 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused

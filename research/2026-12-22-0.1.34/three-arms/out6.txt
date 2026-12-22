@@ -1,0 +1,48 @@
+0 0.1.33 installed 0.84 {'collections': 1.161, 'integers': 8.863}
+0 0.1.33 built here 0.85 {'collections': 1.112, 'integers': 8.465}
+0 0.1.33 numbered 0.1.34 0.87 {'collections': 1.154, 'integers': 9.122}
+0 0.1.34 without W11 0.88 {'collections': 1.159, 'integers': 8.62}
+0 0.1.34 without W9 0.88 {'collections': 1.128, 'integers': 8.418}
+0 0.1.34 0.89 {'collections': 1.118, 'integers': 8.518}
+1 0.1.33 built here 0.83 {'collections': 1.114, 'integers': 8.39}
+1 0.1.33 numbered 0.1.34 0.83 {'collections': 1.136, 'integers': 8.574}
+1 0.1.34 without W11 0.85 {'collections': 1.154, 'integers': 8.656}
+1 0.1.34 without W9 0.86 {'collections': 1.142, 'integers': 8.403}
+1 0.1.34 0.87 {'collections': 1.121, 'integers': 8.525}
+1 0.1.33 installed 0.87 {'collections': 1.117, 'integers': 8.476}
+2 0.1.33 numbered 0.1.34 0.88 {'collections': 1.16, 'integers': 8.665}
+2 0.1.34 without W11 0.89 {'collections': 1.117, 'integers': 8.685}
+2 0.1.34 without W9 0.89 {'collections': 1.137, 'integers': 8.437}
+2 0.1.34 0.83 {'collections': 1.127, 'integers': 8.666}
+2 0.1.33 installed 0.84 {'collections': 1.114, 'integers': 8.458}
+2 0.1.33 built here 0.86 {'collections': 1.111, 'integers': 8.446}
+3 0.1.34 without W11 0.86 {'collections': 1.158, 'integers': 9.124}
+3 0.1.34 without W9 0.87 {'collections': 1.132, 'integers': 8.358}
+3 0.1.34 0.88 {'collections': 1.139, 'integers': 8.584}
+3 0.1.33 installed 0.89 {'collections': 1.108, 'integers': 8.429}
+3 0.1.33 built here 0.89 {'collections': 1.111, 'integers': 8.325}
+3 0.1.33 numbered 0.1.34 0.83 {'collections': 1.146, 'integers': 8.532}
+4 0.1.34 without W9 0.84 {'collections': 1.147, 'integers': 8.423}
+4 0.1.34 0.84 {'collections': 1.126, 'integers': 8.646}
+4 0.1.33 installed 0.86 {'collections': 1.114, 'integers': 8.433}
+4 0.1.33 built here 0.87 {'collections': 1.12, 'integers': 9.113}
+4 0.1.33 numbered 0.1.34 0.88 {'collections': 1.15, 'integers': 8.57}
+4 0.1.34 without W11 0.88 {'collections': 1.162, 'integers': 8.672}
+5 0.1.34 0.89 {'collections': 1.128, 'integers': 8.515}
+5 0.1.33 installed 0.83 {'collections': 1.101, 'integers': 8.448}
+5 0.1.33 built here 0.83 {'collections': 1.117, 'integers': 8.419}
+5 0.1.33 numbered 0.1.34 0.85 {'collections': 1.156, 'integers': 8.57}
+5 0.1.34 without W11 0.86 {'collections': 1.155, 'integers': 8.626}
+5 0.1.34 without W9 0.87 {'collections': 1.097, 'integers': 8.337}
+0.1.33 installed collections medians 1.101 to 1.161 mean 1.119
+0.1.33 installed integers medians 8.429 to 8.863 mean 8.518
+0.1.33 built here collections medians 1.111 to 1.12 mean 1.114
+0.1.33 built here integers medians 8.325 to 9.113 mean 8.526
+0.1.33 numbered 0.1.34 collections medians 1.136 to 1.16 mean 1.15
+0.1.33 numbered 0.1.34 integers medians 8.532 to 9.122 mean 8.672
+0.1.34 without W11 collections medians 1.117 to 1.162 mean 1.151
+0.1.34 without W11 integers medians 8.62 to 9.124 mean 8.731
+0.1.34 without W9 collections medians 1.097 to 1.147 mean 1.13
+0.1.34 without W9 integers medians 8.337 to 8.437 mean 8.396
+0.1.34 collections medians 1.118 to 1.139 mean 1.127
+0.1.34 integers medians 8.515 to 8.666 mean 8.575

@@ -1,0 +1,13 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (target/debug/build/rusterpret/7063948b57cb5e3a/out/acceptance-7063948b57cb5e3a)
+
+running 1 test
+test a_lockfile_that_cannot_be_read_is_named_and_neither_taken_for_a_missing_one_nor_replaced ... ok
+
+successes:
+
+successes:
+    a_lockfile_that_cannot_be_read_is_named_and_neither_taken_for_a_missing_one_nor_replaced
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 442 filtered out; finished in 1.12s
+

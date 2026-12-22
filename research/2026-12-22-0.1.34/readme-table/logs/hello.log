@@ -1,0 +1,8 @@
+=== start ['serve', 'hello.rs', '--port', '22560'] load 2.56
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret 0.1.33 serving hello.rs
+http://127.0.0.1:22560/
+prepared hello.rs version 1 in 36 ms (ready, 975 library functions kept, 1 translated, 976 sent)
+GET / -> 200 OK X-Rusterpret-Steps=443 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+prepared hello.rs version 2 in 6 ms (ready, 976 library functions kept, 0 translated, 0 sent)
+GET / -> 200 OK X-Rusterpret-Steps=443 X-Rusterpret-Version=2 X-Rusterpret-Prepared=fresh
