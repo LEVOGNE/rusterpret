@@ -1,0 +1,11 @@
+
+running 1 test
+test compiler_failures_are_answered_and_the_next_request_is_served ... ok
+
+successes:
+
+successes:
+    compiler_failures_are_answered_and_the_next_request_is_served
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 431 filtered out; finished in 0.38s
+

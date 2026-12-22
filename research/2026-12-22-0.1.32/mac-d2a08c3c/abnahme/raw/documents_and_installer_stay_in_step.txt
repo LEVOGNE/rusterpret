@@ -1,0 +1,24 @@
+
+running 1 test
+test documents_and_installer_stay_in_step ... FAILED
+
+successes:
+
+successes:
+
+failures:
+
+---- documents_and_installer_stay_in_step stdout ----
+
+thread 'documents_and_installer_stay_in_step' (4808897) panicked at tests/acceptance.rs:10565:13:
+assertion `left == right` failed: docs/de/README.md: table rows differ from README.md
+  left: 168
+ right: 170
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    documents_and_installer_stay_in_step
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 432 filtered out; finished in 0.00s
+

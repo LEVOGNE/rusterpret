@@ -1,0 +1,15 @@
+
+running 1 test
+test flags_in_the_environment_of_the_server_reach_no_compiler_before_they_are_refused ... ok
+
+successes:
+
+---- flags_in_the_environment_of_the_server_reach_no_compiler_before_they_are_refused stdout ----
+flags_in_the_environment_of_the_server_reach_no_compiler_before_they_are_refused: compiler-redirect: the test not run: its kind compiler-redirect is switched off by RUSTERPRET_TEST_SKIP
+
+
+successes:
+    flags_in_the_environment_of_the_server_reach_no_compiler_before_they_are_refused
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 431 filtered out; finished in 0.00s
+

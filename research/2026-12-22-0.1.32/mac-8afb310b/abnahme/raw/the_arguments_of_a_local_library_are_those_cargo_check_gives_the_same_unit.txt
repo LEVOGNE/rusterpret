@@ -1,0 +1,11 @@
+
+running 1 test
+test the_arguments_of_a_local_library_are_those_cargo_check_gives_the_same_unit ... ok
+
+successes:
+
+successes:
+    the_arguments_of_a_local_library_are_those_cargo_check_gives_the_same_unit
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 431 filtered out; finished in 3.34s
+

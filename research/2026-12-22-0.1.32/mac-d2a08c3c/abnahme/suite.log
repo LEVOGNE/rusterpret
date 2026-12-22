@@ -1,0 +1,36 @@
+warning: unused import: `Ipv4Addr`
+  --> src/main.rs:25:16
+   |
+25 | use std::net::{Ipv4Addr, Shutdown, SocketAddr, TcpListener, TcpStream};
+   |                ^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rusterpret` (bin "rusterpret" test) generated 1 warning (run `cargo fix --bin "rusterpret" -p rusterpret --tests` to apply 1 suggestion)
+warning: unused import: `TcpListener`
+ --> tests/acceptance.rs:6:26
+  |
+6 | use std::net::{Shutdown, TcpListener, TcpStream};
+  |                          ^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rusterpret` (test "acceptance") generated 1 warning (run `cargo fix --test "acceptance" -p rusterpret` to apply 1 suggestion)
+warning: `rusterpret` (bin "rusterpret") generated 1 warning (1 duplicate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running unittests src/main.rs (target/debug/build/rusterpret/9e51a0c235593b2e/out/rusterpret-9e51a0c235593b2e)
+
+running 0 tests
+
+successes:
+
+successes:
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/acceptance.rs (target/debug/build/rusterpret/4d6ab4c5520f9a12/out/acceptance-4d6ab4c5520f9a12)
+error: test failed, to rerun pass `--test acceptance`
+
+Caused by:
+  process didn't exit successfully: `/opt/homebrew/opt/python@3.15/bin/python3.15 <Prüflauf>/runner.py <Prüflauf>/harness/target/debug/build/rusterpret/4d6ab4c5520f9a12/out/acceptance-4d6ab4c5520f9a12 --show-output` (exit status: 1)
+note: test exited abnormally; to see the full output pass --no-capture to the harness.

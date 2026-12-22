@@ -1,0 +1,29 @@
+bind 41125 22292 0.277
+bind 41126 22293 0.276
+reply 41125 22292 8.416 200 None '42' private_path False
+reply 41126 22293 0.018 200 None '42' private_path False
+same (200, '42') (200, '42')
+same prepare 1 wait 1 ['0.1.32-2-nightly-2026-11-14-aarch64-apple-darwin']
+bind 41494 22292 0.024
+bind 41495 22293 0.022
+reply 41494 22292 9.614 200 None '42' private_path False
+reply 41495 22293 0.017 200 None '42' private_path False
+mixed (200, '42') (200, '42')
+mixed prepare 2 wait 0 ['0.1.32-2-nightly-2026-11-14-aarch64-apple-darwin', '0.1.32-2-nightly-2026-11-14-aarch64-apple-darwin-placed']
+bind 42014 22294 0.027
+reply 42014 22294 6.06 503 compiler 'rusterpret: cannot prepare the standard library: another process has held its preparation for longer than the limit of 3 s. The limit is set with --cargo-limit <seconds>\n' private_path False
+reply 42014 22294 3.17 503 compiler 'rusterpret: cannot prepare the standard library: a call of cargo ran longer than the limit of 3 s and was ended. The limit is set with --cargo-limit <seconds>\n' private_path False
+reply 42014 22294 3.185 503 compiler 'rusterpret: cannot prepare the standard library: a call of cargo ran longer than the limit of 3 s and was ended. The limit is set with --cargo-limit <seconds>\n' private_path False
+reply 42014 22294 3.192 503 compiler 'rusterpret: cannot prepare the standard library: a call of cargo ran longer than the limit of 3 s and was ended. The limit is set with --cargo-limit <seconds>\n' private_path False
+bind 43888 22295 0.027
+reply 43888 22295 8.638 200 None '42' private_path False
+reply 42014 22294 0.083 200 None '42' private_path False
+bind 45385 22294 0.027
+reply 45385 22294 6.075 503 compiler 'rusterpret: cannot prepare the standard library. While the interface for programs is on, what stands in the way is named only in the output of the server, because it names files outside the served folder. The next request prepares the standard library again.\n' private_path False
+reply 45385 22294 3.049 200 None '{"status":503,"content_type":"text/plain; charset=utf-8","headers":{"X-Rusterpret-Error":"compiler","X-Rusterpret-Error-Kind":"compiler","X-Rusterpret-Version":"0","X-Rusterpret-Prepared":"fresh"},"body":"rusterpret: cannot prepare the standard library. While the interface for programs is on, what stands in the way is named only in the output of the server, because it names files outside the served folder. The next request prepares the standard library again.\\n","encoding":"utf-8","bytes":259,"truncated":false,"printed":"","printed_bytes":0,"diagnostics":{"version":0,"items":[],"truncated":false,"omitted":0},"error":{"version":0,"class":"compiler","kind":"compiler","status":503,"message":"rusterpret: cannot prepare the standard library. While the interface for programs is on, what stands in the way is named only in the output of the server, because it names files outside the served folder. The next request prepares the standard library again.\\n","trace":[],"truncated":false,"omitted":0}}' private_path False
+reply 45385 22294 3.19 503 compiler 'rusterpret: cannot prepare the standard library. While the interface for programs is on, what stands in the way is named only in the output of the server, because it names files outside the served folder. The next request prepares the standard library again.\n' private_path False
+reply 45385 22294 3.234 503 compiler 'rusterpret: cannot prepare the standard library. While the interface for programs is on, what stands in the way is named only in the output of the server, because it names files outside the served folder. The next request prepares the standard library again.\n' private_path False
+reply 45385 22294 3.23 503 compiler 'rusterpret: cannot prepare the standard library. While the interface for programs is on, what stands in the way is named only in the output of the server, because it names files outside the served folder. The next request prepares the standard library again.\n' private_path False
+bind 48853 22295 0.023
+reply 48853 22295 8.447 200 None '42' private_path False
+reply 45385 22294 0.082 200 None '42' private_path False

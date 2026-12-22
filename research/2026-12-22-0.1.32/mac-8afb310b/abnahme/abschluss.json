@@ -1,0 +1,14 @@
+{
+  "inventar": 431,
+  "ergebnisse": {
+    "bestanden": 299,
+    "ignoriert": 29,
+    "ganz ausgelassen": 93,
+    "teilweise ausgelassen": 10
+  },
+  "bind_protokoll": 805,
+  "sysbind_erfolgreich": 817,
+  "listener": 0,
+  "laufprogramme": 0,
+  "checkout_sauber": true
+}

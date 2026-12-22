@@ -1,0 +1,15 @@
+
+running 1 test
+test a_link_a_page_makes_while_the_interface_is_on_leads_no_checked_read_out_of_the_served_folder ... ok
+
+successes:
+
+---- a_link_a_page_makes_while_the_interface_is_on_leads_no_checked_read_out_of_the_served_folder stdout ----
+a_link_a_page_makes_while_the_interface_is_on_leads_no_checked_read_out_of_the_served_folder: isolation-probe: the test not run: its kind isolation-probe is switched off by RUSTERPRET_TEST_SKIP
+
+
+successes:
+    a_link_a_page_makes_while_the_interface_is_on_leads_no_checked_read_out_of_the_served_folder
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 432 filtered out; finished in 0.00s
+
