@@ -162,7 +162,7 @@ class Causes:
             new_plain, new_log, plain_new = self.one(name, change, new_tag, new, False)
             old_plain, old_log, plain_old = self.one(name, change, old_tag, old, False)
             blob = json.dumps(new_api)
-            real = sorted(set(re.findall(r"/srv/az5-runner[^\s\"'\\`:,)\]]*", blob)))
+            real = sorted(set(re.findall(r"<home>[^\s\"'\\`:,)\]]*", blob)))
             shown = lambda text: sorted(set(re.findall(r"<(?:cache|cargo-home|copy|toolchain|outside)>", text)))
             status = new_api.get("get", new_api.get("start"))[0]
             same_status = old_api.get("get", old_api.get("start"))[0]
@@ -170,7 +170,7 @@ class Causes:
             plain_same = norm(new_plain, plain_new) == norm(old_plain, plain_old)
             strip = lambda text, p: [re.sub(r" in \d+ ms|Steps=\d+|127\.0\.0\.1:\d+", "", l).replace(str(p.work), "W").replace(str(self.work), "WW").replace(new_tag, "V").replace(old_tag, "V") for l in text.splitlines()]
             log_same = strip(new_log, plain_new) == strip(old_log, plain_old)
-            was = sorted(set(re.findall(r"/srv/az5-runner[^\s\"'\\`:,)\]]*", json.dumps(old_api))))
+            was = sorted(set(re.findall(r"<home>[^\s\"'\\`:,)\]]*", json.dumps(old_api))))
             gen = lambda paths, tag: sorted({q.replace(f"-{tag}-api", "-T-api") for q in paths})
             fresh = [q for q in gen(real, new_tag) if q not in gen(was, old_tag)]
             real = fresh
@@ -181,7 +181,7 @@ class Causes:
             print(f"    {body[:330]!r}".replace(str(project.work), "REAL"))
             if real:
                 for key, (code, text) in new_api.items():
-                    for match in re.finditer(r"/srv/az5-runner", text):
+                    for match in re.finditer(r"<home>", text):
                         print(f"    in {key}: ...{text[max(0, match.start() - 110):match.start() + 90]!r}".replace(str(project.work), "REAL"))
                         break
             with open(self.work / f"{re.sub(r'[^a-z]+', '-', name)}.json", "w") as kept:

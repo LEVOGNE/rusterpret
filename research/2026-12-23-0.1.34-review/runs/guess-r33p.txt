@@ -1,4 +1,4 @@
-roots: {'cargohome': 'W/home', 'cache': 'W/cache', 'copy': 'W/cache', 'toolchain': '/srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu', 'home': '/srv/az5-runner', 'site': 'W/site'}
+roots: {'cargohome': 'W/home', 'cache': 'W/cache', 'copy': 'W/cache', 'toolchain': '<home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu', 'home': '<home>', 'site': 'W/site'}
 
 == real paths in answers of pages that did not write them
 index: 500 'rusterpret: runtime error in `run`: panicked at <cargo-home>/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs:24:5:\na string'

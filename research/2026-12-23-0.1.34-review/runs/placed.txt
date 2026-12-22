@@ -1,4 +1,4 @@
-toolchain: /srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu
+toolchain: <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu
 
 == without --api, 0.1.33 against 0.1.34
 answers differing: []; server output the same apart from times and steps: True (158 lines)
@@ -25,17 +25,17 @@ lines of the server output with the real path: 4; from pages that wrote it thems
   p_dotted: 200 '13554'
   p_own: 200 '11'
   p_own_mod: 200 '3'
-  r_text: 500 "rusterpret: r_text.rs does not compile.\n\nerror: couldn't read `/srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rust"
-  r_text_wrong: 500 "rusterpret: r_text_wrong.rs does not compile.\n\nerror: couldn't read `/srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnx/li"
-  r_bytes: 500 "rusterpret: r_bytes.rs does not compile.\n\nerror: couldn't read `/srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rus"
-  r_bytes_wrong: 500 "rusterpret: r_bytes_wrong.rs does not compile.\n\nerror: couldn't read `/srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnx/l"
+  r_text: 500 "rusterpret: r_text.rs does not compile.\n\nerror: couldn't read `<home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rust"
+  r_text_wrong: 500 "rusterpret: r_text_wrong.rs does not compile.\n\nerror: couldn't read `<home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnx/li"
+  r_bytes: 500 "rusterpret: r_bytes.rs does not compile.\n\nerror: couldn't read `<home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rus"
+  r_bytes_wrong: 500 "rusterpret: r_bytes_wrong.rs does not compile.\n\nerror: couldn't read `<home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnx/l"
   r_mod: 500 'rusterpret: r_mod.rs does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs is on a page ta'
   r_mod_wrong: 500 'rusterpret: r_mod_wrong.rs does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs is on a p'
   r_include: 500 'rusterpret: r_include.rs does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs is on a pag'
   r_include_wrong: 500 'rusterpret: r_include_wrong.rs does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs is on'
-  r_error: 500 'rusterpret: r_error.rs does not compile.\n\nerror: /srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/l'
-  t_const: 200 '<toolchain>/lib/a.rs /srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/b 3 t_const.rs'
-  t_panic: 500 'rusterpret: runtime error in `run`: panicked at t_panic.rs:3:9:\n<toolchain>/lib/rustlib/src/rust/library/core/src/x.rs:1:1 and /srv/az5-runner/.rustup'
+  r_error: 500 'rusterpret: r_error.rs does not compile.\n\nerror: <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/l'
+  t_const: 200 '<toolchain>/lib/a.rs <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/b 3 t_const.rs'
+  t_panic: 500 'rusterpret: runtime error in `run`: panicked at t_panic.rs:3:9:\n<toolchain>/lib/rustlib/src/rust/library/core/src/x.rs:1:1 and <home>/.rustup'
   d_method: 500 'rusterpret: d_method.rs does not compile.\n\nerror[E0061]: this method takes 1 argument but 2 arguments were supplied\n   --> d_method.rs:3:10\n    |\n  3 '
   d_bound: 500 'rusterpret: d_bound.rs does not compile.\n\nerror[E0277]: `std::rc::Rc<{integer}>` cannot be sent between threads safely\n   --> d_bound.rs:4:5\n    |\n  4'
   d_warn: 200 '3'
@@ -99,17 +99,17 @@ lines of the server output with the real path: 4; from pages that wrote it thems
   p_dotted: 200 '13554'
   p_own: 200 '11'
   p_own_mod: 200 '3'
-  r_text: 500 "rusterpret: r_text.rs does not compile.\n\nerror: couldn't read `/srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rust"
-  r_text_wrong: 500 "rusterpret: r_text_wrong.rs does not compile.\n\nerror: couldn't read `/srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnx/li"
-  r_bytes: 500 "rusterpret: r_bytes.rs does not compile.\n\nerror: couldn't read `/srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rus"
-  r_bytes_wrong: 500 "rusterpret: r_bytes_wrong.rs does not compile.\n\nerror: couldn't read `/srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnx/l"
+  r_text: 500 "rusterpret: r_text.rs does not compile.\n\nerror: couldn't read `<home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rust"
+  r_text_wrong: 500 "rusterpret: r_text_wrong.rs does not compile.\n\nerror: couldn't read `<home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnx/li"
+  r_bytes: 500 "rusterpret: r_bytes.rs does not compile.\n\nerror: couldn't read `<home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rus"
+  r_bytes_wrong: 500 "rusterpret: r_bytes_wrong.rs does not compile.\n\nerror: couldn't read `<home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnx/l"
   r_mod: 500 'rusterpret: r_mod.rs does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs is on a page ta'
   r_mod_wrong: 500 'rusterpret: r_mod_wrong.rs does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs is on a p'
   r_include: 500 'rusterpret: r_include.rs does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs is on a pag'
   r_include_wrong: 500 'rusterpret: r_include_wrong.rs does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs is on'
-  r_error: 500 'rusterpret: r_error.rs does not compile.\n\nerror: /srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/l'
-  t_const: 200 '<toolchain>/lib/a.rs /srv/az5-runner/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/b 3 t_const.rs'
-  t_panic: 500 'rusterpret: runtime error in `run`: panicked at t_panic.rs:3:9:\n<toolchain>/lib/rustlib/src/rust/library/core/src/x.rs:1:1 and /srv/az5-runner/.rustup'
+  r_error: 500 'rusterpret: r_error.rs does not compile.\n\nerror: <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/l'
+  t_const: 200 '<toolchain>/lib/a.rs <home>/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/b 3 t_const.rs'
+  t_panic: 500 'rusterpret: runtime error in `run`: panicked at t_panic.rs:3:9:\n<toolchain>/lib/rustlib/src/rust/library/core/src/x.rs:1:1 and <home>/.rustup'
   d_method: 500 'rusterpret: d_method.rs does not compile.\n\nerror[E0061]: this method takes 1 argument but 2 arguments were supplied\n   --> d_method.rs:3:10\n    |\n  3 '
   d_bound: 500 'rusterpret: d_bound.rs does not compile.\n\nerror[E0277]: `std::rc::Rc<{integer}>` cannot be sent between threads safely\n   --> d_bound.rs:4:5\n    |\n  4'
   d_warn: 200 '3'
