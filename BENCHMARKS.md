@@ -153,6 +153,32 @@ for a write and a run through the HTTP API of 8 lines.
   ms, later starts in 108 to 135 ms; the request after a change of the page takes 6.85 to 6.95 ms
   in median, after a change of `Cargo.toml` 115.8 to 117.8 ms.
 
+### The fourth arena of the allocator, measured after the publication of 0.1.29
+
+Since 0.1.27 the analysis processes of four clients on four pages hold more memory than with 0.1.26.
+Measured on 2026-12-22 from 00:05 to 02:02 (`research/2026-12-22-0.1.30/`):
+
+- **Where the fourth arena comes from.** For every analysis the analysis process starts three
+  threads: a helper of the jobserver, the thread of the compiler and a second thread of its pool;
+  the thread of the compiler sends the early answer, and the closing answer follows when the
+  analysis has returned. In two rounds of six minutes, about 39,000 preparations each, no analysis
+  process of 0.1.26 took a fourth arena of glibc, and five of eight of 0.1.29 did, after 4,676 to
+  31,808 requests; in three of the five, three threads of the compiler lived at that moment where
+  one analysis has two. The thread of the pool of the last analysis was still alive when the next
+  analysis started its threads. Until 0.1.26 the server got its answer only after the program had
+  been written, which left that thread the time to end.
+- **An arm that waits for those threads,** at most 5 ms before every analysis, measured in turn
+  with 0.1.29 and 0.1.26, 55,000 preparations each, two rounds: no analysis process took a fourth
+  arena, and the four held 323.0 and 287.3 MiB of anonymous memory at the end where 0.1.29 held
+  346.6 and 307.1 MiB and 0.1.26 259.3 and 269.7 MiB. A copy with a counter waited before 211 of
+  55,000 analyses, 146 µs in median and at most 1.8 ms. The request after a save was as fast;
+  four clients without a pause on one page took 0.4 ms more in median and 1 ms more at the p95 in
+  both rounds.
+- **Not taken:** with three arenas an analysis process still holds 73 to 82 MiB where 0.1.26 held
+  54 to 71 MiB, so the fourth arena is only a part of the difference, and the arm costs a little
+  where four clients share one page. The rest of the difference was not explained; no version was
+  published for it.
+
 ## 0.1.28
 
 Measured on 2026-12-21 on the Linux machine described under 0.0.3, with the same toolchain as

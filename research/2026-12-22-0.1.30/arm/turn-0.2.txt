@@ -1,0 +1,9 @@
+round	program	page	median ms	p95 ms	highest ms	load
+1	r29	small	7.708	9.032	11.672	1.29
+1	r29	large	11.751	12.985	16.937	0.51
+1	arm	small	7.800	9.027	11.623	0.22
+1	arm	large	11.761	12.858	18.090	0.33
+2	arm	small	7.837	9.056	16.766	0.34
+2	arm	large	11.775	12.859	17.581	0.15
+2	r29	small	7.709	9.810	11.750	0.38
+2	r29	large	11.646	12.828	16.875	0.19

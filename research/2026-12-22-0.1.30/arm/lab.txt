@@ -1,0 +1,2 @@
+lab	pages 4	55000	median 33.444	p95 42.663	p99 47.356	arenas [3, 3, 3, 3]	anon 73.9 / 74.0 / 73.7 / 73.3 sum 294.9	load 5.85
+lab	waits 211 of 55000, limit reached 0, median 146 us, highest 1824 us

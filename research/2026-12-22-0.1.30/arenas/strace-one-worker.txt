@@ -1,0 +1,113 @@
+3770598 23:44:07.593129 write(1, "rusterpret 0.1.29 serving /srv"..., 110) = 110
+3770598 23:44:07.593297 write(1, "http://127.0.0.1:29734/\n", 24) = 24
+3770598 23:44:07.593646 clone3({flags=CLONE_VM|CLONE_VFORK|CLONE_CLEAR_SIGHAND, exit_signal=SIGCHLD, stack=0x7767765aa000, stack_size=0x9000}, 88) = 3770599
+3770598 23:44:07.687303 clone3({flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, child_tid=0x7767629ffce8, parent_tid=0x7767629ff990, exit_signal=0, stack=0x7767627ff000, stack_size=0x1fca40, tls=0x7767629ff6c0} => {parent_tid=[3770600]}, 88) = 3770600
+3770600 23:44:07.689466 clone3({flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, child_tid=0x7767627fece8, parent_tid=0x7767627fe990, exit_signal=0, stack=0x7767625fe000, stack_size=0x1fca40, tls=0x7767627fe6c0} => {parent_tid=[3770601]}, 88) = 3770601
+3770601 23:44:07.690183 write(5, "\375\20\0\0\0\0\0\0", 8) = 8
+3770601 23:44:07.690283 write(5, "\5\0\0\0\0\0\0\0p0.rs@\20\0\0\0\0\0\0use std::"..., 4349) = 4349
+3770599 23:44:07.693457 write(4, "||||||||||||||||||||||||||||||"..., 32) = 32
+3770599 23:44:07.693780 clone3({flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, child_tid=0x7cd0f2dffce8, parent_tid=0x7cd0f2dff990, exit_signal=0, stack=0x7cd0f2bff000, stack_size=0x1fca40, tls=0x7cd0f2dff6c0} => {parent_tid=[3770602]}, 88) = 3770602
+3770599 23:44:07.694303 clone3({flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, child_tid=0x7cd0f2bfece8, parent_tid=0x7cd0f2bfe990, exit_signal=0, stack=0x7cd0f1afe000, stack_size=0x10fca40, tls=0x7cd0f2bfe6c0} => {parent_tid=[3770603]}, 88) = 3770603
+3770599 23:44:07.694653 clone3({flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, child_tid=0x7cd0f1afdce8, parent_tid=0x7cd0f1afd990, exit_signal=0, stack=0x7cd0f09fd000, stack_size=0x10fca40, tls=0x7cd0f1afd6c0} => {parent_tid=[3770604]}, 88) = 3770604
+3770604 23:44:07.696386 write(4, "+", 1) = 1
+3770604 23:44:07.773369 write(4, "+", 1) = 1
+3770604 23:44:07.780648 write(4, "+", 1) = 1
+3770603 23:44:07.785375 write(4, "+", 1) = 1
+3770603 23:44:07.804680 write(4, "+", 1) = 1
+3770604 23:44:07.807941 write(4, "+", 1) = 1
+3770604 23:44:07.809743 write(4, "+", 1) = 1
+3770603 23:44:07.896516 write(1, "\307h\f\0\0\0\0\0", 8) = 8
+3770603 23:44:07.896631 write(1, "\0000\5\0\0\0\0\0\0\33\0\0\0\0\0\0\0std::string::"..., 811308) = 811308
+3770603 23:44:07.897880 write(1, "\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\4\0\0\0\0\0\0\0\4\0\0\0\0\0\0"..., 1947) = 1947
+3770601 23:44:07.898142 exit(0)         = ?
+3770601 23:44:07.898205 +++ exited with 0 +++
+3770602 23:44:07.902202 write(4, "|", 1 <unfinished ...>
+3770603 23:44:07.902239 write(4, "+", 1 <unfinished ...>
+3770602 23:44:07.902255 <... write resumed>) = 1
+3770603 23:44:07.902281 <... write resumed>) = 1
+3770604 23:44:07.902771 exit(0)         = ?
+3770604 23:44:07.902846 +++ exited with 0 +++
+3770603 23:44:07.903199 exit(0)         = ?
+3770603 23:44:07.903265 +++ exited with 0 +++
+3770602 23:44:07.903577 exit(0)         = ?
+3770602 23:44:07.903642 +++ exited with 0 +++
+3770599 23:44:07.903721 write(1, "-\0\0\0\0\0\0\0\1\3\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"..., 53) = 53
+3770600 23:44:07.924819 write(1, "prepared p0.rs version 1 in 23"..., 98) = 98
+3770600 23:44:07.925588 write(1, "GET /p0?x=7 -> 200 OK X-Ruster"..., 98) = 98
+3770600 23:44:07.926408 exit(0)         = ?
+3770600 23:44:07.926480 +++ exited with 0 +++
+3770598 23:44:08.427330 clone3({flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, child_tid=0x7767629ffce8, parent_tid=0x7767629ff990, exit_signal=0, stack=0x7767627ff000, stack_size=0x1fca40, tls=0x7767629ff6c0} => {parent_tid=[3770605]}, 88) = 3770605
+3770605 23:44:08.429437 clone3({flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, child_tid=0x7767627fece8, parent_tid=0x7767627fe990, exit_signal=0, stack=0x7767625fe000, stack_size=0x1fca40, tls=0x7767627fe6c0} => {parent_tid=[3770606]}, 88) = 3770606
+3770606 23:44:08.430329 exit(0)         = ?
+3770606 23:44:08.430402 +++ exited with 0 +++
+3770605 23:44:08.430470 clone3({flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, child_tid=0x7767627fece8, parent_tid=0x7767627fe990, exit_signal=0, stack=0x7767625fe000, stack_size=0x1fca40, tls=0x7767627fe6c0} => {parent_tid=[3770607]}, 88) = 3770607
+3770607 23:44:08.431682 write(5, "\3\21\0\0\0\0\0\0", 8) = 8
+3770607 23:44:08.431746 write(5, "\5\0\0\0\0\0\0\0p0.rsF\20\0\0\0\0\0\0use std::"..., 4355) = 4355
+3770599 23:44:08.433764 clone3({flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, child_tid=0x7cd0f2dffce8, parent_tid=0x7cd0f2dff990, exit_signal=0, stack=0x7cd0f2bff000, stack_size=0x1fca40, tls=0x7cd0f2dff6c0} => {parent_tid=[3770608]}, 88) = 3770608
+3770599 23:44:08.434120 clone3({flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, child_tid=0x7cd0f2bfece8, parent_tid=0x7cd0f2bfe990, exit_signal=0, stack=0x7cd0f1afe000, stack_size=0x10fca40, tls=0x7cd0f2bfe6c0} => {parent_tid=[3770609]}, 88) = 3770609
+3770599 23:44:08.434314 clone3({flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, child_tid=0x7cd0f1afdce8, parent_tid=0x7cd0f1afd990, exit_signal=0, stack=0x7cd0f09fd000, stack_size=0x10fca40, tls=0x7cd0f1afd6c0} => {parent_tid=[3770610]}, 88) = 3770610
+3770609 23:44:08.436165 write(4, "+", 1) = 1
+3770609 23:44:08.473109 write(4, "+", 1) = 1
+3770610 23:44:08.482405 write(4, "+", 1) = 1
+3770610 23:44:08.487817 write(4, "+", 1) = 1
+3770609 23:44:08.495185 write(4, "+", 1) = 1
+3770610 23:44:08.515638 write(1, "\326\235\1\0\0\0\0\0", 8) = 8
+3770610 23:44:08.515698 write(1, "\0q\0\0\0\0\0\0\0\3\0\0\0\0\0\0\0run\1\320\10\0\0\1\0\0\0\0"..., 103995) = 103995
+3770610 23:44:08.515838 write(1, "\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\4\0\0\0\0\0\0\0\4\0\0\0\0\0\0"..., 1947) = 1947
+3770607 23:44:08.516117 exit(0)         = ?
+3770607 23:44:08.516191 +++ exited with 0 +++
+3770599 23:44:08.518478 write(4, "+", 1) = 1
+3770608 23:44:08.518602 write(4, "|", 1) = 1
+3770609 23:44:08.519444 exit(0)         = ?
+3770609 23:44:08.519529 +++ exited with 0 +++
+3770610 23:44:08.519952 exit(0)         = ?
+3770610 23:44:08.520006 +++ exited with 0 +++
+3770608 23:44:08.520247 exit(0)         = ?
+3770608 23:44:08.520307 +++ exited with 0 +++
+3770599 23:44:08.520411 write(1, "-\0\0\0\0\0\0\0\1\3\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"..., 53) = 53
+3770605 23:44:08.523600 write(1, "prepared p0.rs version 2 in 94"..., 93) = 93
+3770605 23:44:08.524343 write(1, "GET /p0?x=7 -> 200 OK X-Ruster"..., 98) = 98
+3770605 23:44:08.525108 exit(0)         = ?
+3770605 23:44:08.525187 +++ exited with 0 +++
+3770598 23:44:08.826351 clone3({flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, child_tid=0x7767629ffce8, parent_tid=0x7767629ff990, exit_signal=0, stack=0x7767627ff000, stack_size=0x1fca40, tls=0x7767629ff6c0} => {parent_tid=[3770611]}, 88) = 3770611
+3770611 23:44:08.828381 clone3({flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, child_tid=0x7767627fece8, parent_tid=0x7767627fe990, exit_signal=0, stack=0x7767625fe000, stack_size=0x1fca40, tls=0x7767627fe6c0} => {parent_tid=[3770612]}, 88) = 3770612
+3770612 23:44:08.829203 exit(0)         = ?
+3770612 23:44:08.829274 +++ exited with 0 +++
+3770611 23:44:08.829316 clone3({flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, child_tid=0x7767627fece8, parent_tid=0x7767627fe990, exit_signal=0, stack=0x7767625fe000, stack_size=0x1fca40, tls=0x7767627fe6c0} => {parent_tid=[3770613]}, 88) = 3770613
+3770613 23:44:08.830291 write(5, "\t\21\0\0\0\0\0\0", 8) = 8
+3770613 23:44:08.830353 write(5, "\5\0\0\0\0\0\0\0p0.rsL\20\0\0\0\0\0\0use std::"..., 4361) = 4361
+3770599 23:44:08.832437 clone3({flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, child_tid=0x7cd0f2dffce8, parent_tid=0x7cd0f2dff990, exit_signal=0, stack=0x7cd0f2bff000, stack_size=0x1fca40, tls=0x7cd0f2dff6c0} => {parent_tid=[3770614]}, 88) = 3770614
+3770599 23:44:08.832796 clone3({flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, child_tid=0x7cd0f1afdce8, parent_tid=0x7cd0f1afd990, exit_signal=0, stack=0x7cd0f09fd000, stack_size=0x10fca40, tls=0x7cd0f1afd6c0} => {parent_tid=[3770615]}, 88) = 3770615
+3770599 23:44:08.832985 clone3({flags=CLONE_VM|CLONE_FS|CLONE_FILES|CLONE_SIGHAND|CLONE_THREAD|CLONE_SYSVSEM|CLONE_SETTLS|CLONE_PARENT_SETTID|CLONE_CHILD_CLEARTID, child_tid=0x7cd0f2bfece8, parent_tid=0x7cd0f2bfe990, exit_signal=0, stack=0x7cd0f1afe000, stack_size=0x10fca40, tls=0x7cd0f2bfe6c0} => {parent_tid=[3770616]}, 88) = 3770616
+3770616 23:44:08.834641 write(4, "+", 1) = 1
+3770616 23:44:08.862883 write(4, "+", 1) = 1
+3770615 23:44:08.866682 write(4, "+", 1) = 1
+3770615 23:44:08.866904 write(4, "+", 1) = 1
+3770615 23:44:08.867387 write(4, "+", 1) = 1
+3770615 23:44:08.870541 write(4, "+", 1) = 1
+3770615 23:44:08.879974 write(4, "+", 1) = 1
+3770616 23:44:08.881075 write(4, "+", 1) = 1
+3770616 23:44:08.883220 write(4, "+", 1) = 1
+3770615 23:44:08.896658 write(1, "\326\235\1\0\0\0\0\0", 8) = 8
+3770615 23:44:08.896715 write(1, "\0q\0\0\0\0\0\0\0\3\0\0\0\0\0\0\0run\1\320\10\0\0\1\0\0\0\0"..., 103995) = 103995
+3770615 23:44:08.896831 write(1, "\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\4\0\0\0\0\0\0\0\4\0\0\0\0\0\0"..., 1947) = 1947
+3770613 23:44:08.897118 exit(0)         = ?
+3770613 23:44:08.897192 +++ exited with 0 +++
+3770611 23:44:08.897970 write(1, "prepared p0.rs version 3 in 69"..., 93) = 93
+3770611 23:44:08.898436 write(1, "GET /p0?x=7 -> 200 OK X-Ruster"..., 98) = 98
+3770611 23:44:08.898993 exit(0)         = ?
+3770611 23:44:08.899039 +++ exited with 0 +++
+3770614 23:44:08.899779 write(4, "|", 1) = 1
+3770616 23:44:08.899835 write(4, "+", 1) = 1
+3770615 23:44:08.900524 exit(0)         = ?
+3770615 23:44:08.900582 +++ exited with 0 +++
+3770616 23:44:08.900800 exit(0)         = ?
+3770616 23:44:08.900864 +++ exited with 0 +++
+3770614 23:44:08.901002 --- SIGUSR1 {si_signo=SIGUSR1, si_code=SI_TKILL, si_pid=3770599, si_uid=1001} ---
+3770614 23:44:08.901293 exit(0)         = ?
+3770614 23:44:08.901356 +++ exited with 0 +++
+3770599 23:44:08.901438 write(1, "-\0\0\0\0\0\0\0\1\3\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"..., 53) = 53
+3770598 23:48:17.548601 --- SIGTERM {si_signo=SIGTERM, si_code=SI_USER, si_pid=3770594, si_uid=1001} ---
+3770599 23:48:17.548658 --- SIGTERM {si_signo=SIGTERM, si_code=SI_USER, si_pid=3770594, si_uid=1001} ---
+3770598 23:48:17.552622 +++ killed by SIGTERM +++
+3770599 23:48:17.564505 +++ killed by SIGTERM +++

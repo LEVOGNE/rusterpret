@@ -3345,6 +3345,13 @@ version after it is 0.1.0, because with it the series 0.1.x passed its proof.
     (changelog, "Verification of 0.1.24"); eight of the ten new tests of the places were left out
     by the rules of the machine of the check, because their pages read a place on purpose.
 - **Left open by 0.1.29:**
+  - **The analysis processes hold more memory than with 0.1.26, since 0.1.27** (coordinator,
+    2026-12-21, as 0.1.30). Measured after the publication of 0.1.29
+    (`research/2026-12-22-0.1.30/`, BENCHMARKS): the fourth arena of glibc comes from the thread
+    of the pool of the last analysis, which still lives when the next analysis starts. An analysis
+    process that waits for it takes no fourth arena, but still holds more than with 0.1.26 in its
+    three arenas, and four clients on one page wait 0.4 ms more; not taken. The rest of the
+    difference is open, and no version is planned for it.
   - **The folders of the prepared library of earlier versions stay in the cache folder**
     (coordinator, 2026-12-21). After an update from 0.1.27 to 0.1.28 two folders of about 101 MB
     each were there, and since 0.1.29 there can be two per version, one for each way. Rusterpret

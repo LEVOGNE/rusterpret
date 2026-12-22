@@ -1,0 +1,9 @@
+round	program	page	median ms	p95 ms	highest ms	load
+1	r29	new pages	14.572	20.043	23.019	1.32
+1	arm	new pages	14.899	16.811	17.988	1.32
+2	arm	new pages	14.775	16.276	17.283	1.32
+2	r29	new pages	14.929	16.259	22.916	1.32
+3	r29	new pages	14.873	16.427	31.283	1.32
+3	arm	new pages	15.141	16.511	17.964	1.30
+4	arm	new pages	14.503	16.965	19.440	1.30
+4	r29	new pages	14.826	16.480	17.885	1.30

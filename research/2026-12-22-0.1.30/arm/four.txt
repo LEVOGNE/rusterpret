@@ -1,0 +1,6 @@
+1 r26	pages 4	55000	median 36.065	p95 43.557	p99 49.915	arenas [3, 3, 3, 3]	anon 53.8 / 64.7 / 70.3 / 70.5 sum 259.3	load 6.19
+1 r29	pages 4	55000	median 34.046	p95 42.899	p99 47.408	arenas [3, 3, 4, 3]	anon 82.2 / 82.6 / 100.8 / 80.9 sum 346.6	load 5.76
+1 arm	pages 4	55000	median 33.921	p95 43.038	p99 48.496	arenas [3, 3, 3, 3]	anon 82.2 / 78.1 / 81.6 / 81.2 sum 323.0	load 6.05
+2 arm	pages 4	55000	median 33.535	p95 43.130	p99 54.914	arenas [3, 3, 3, 3]	anon 72.8 / 73.0 / 67.9 / 73.6 sum 287.3	load 5.75
+2 r29	pages 4	55000	median 33.634	p95 42.415	p99 47.761	arenas [4, 3, 3, 3]	anon 85.5 / 73.5 / 74.3 / 73.8 sum 307.1	load 6.00
+2 r26	pages 4	55000	median 36.250	p95 45.453	p99 53.990	arenas [3, 3, 3, 3]	anon 71.3 / 70.3 / 58.2 / 69.9 sum 269.7	load 5.40

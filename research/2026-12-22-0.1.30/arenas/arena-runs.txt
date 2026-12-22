@@ -1,0 +1,16 @@
+== 1 rusterpret 0.1.26
+arena counts per worker at the end: {'3879733': 3, '3879741': 3, '3879748': 3, '3879749': 3} requests 38929
+== 1 rusterpret 0.1.29
+arena counts per worker at the end: {'4075289': 4, '4075299': 3, '4075300': 4, '4075301': 3} requests 40789
+(1797893928.8036, '4075301', 3, 0, ['rustc', 'rustc', 'rusterpret', 'rusterpret'])
+(1797894128.6283, '4075300', 4, 22647, ['rustc', 'rustc', 'rustc', 'rusterpret', 'rusterpret'])
+(1797894191.0301, '4075289', 4, 29672, ['rustc', 'rustc', 'rustc', 'rusterpret', 'rusterpret'])
+== 2 rusterpret 0.1.26
+arena counts per worker at the end: {'127062': 3, '127072': 3, '127074': 3, '127073': 3} requests 37993
+(1797894288.93, '127072', 3, 0, ['rustc', 'rustc', 'rusterpret', 'rusterpret'])
+== 2 rusterpret 0.1.29
+arena counts per worker at the end: {'317897': 3, '317906': 4, '317908': 4, '317916': 4} requests 39198
+(1797894649.0512, '317916', 3, 0, ['rustc', 'rustc', 'rusterpret', 'rusterpret'])
+(1797894690.5505, '317916', 4, 4676, ['rustc', 'rustc', 'rusterpret', 'rusterpret'])
+(1797894754.2304, '317908', 4, 11494, ['rustc', 'rustc', 'rustc', 'rusterpret', 'rusterpret'])
+(1797894941.0673, '317906', 4, 31808, ['rustc', 'rustc', 'rusterpret', 'rusterpret'])

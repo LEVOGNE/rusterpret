@@ -1,0 +1,4 @@
+1 r29	pages 1	9997	median 32.799	p95 45.089	p99 50.410	arenas [3, 3, 3, 3]	anon 52.2 / 37.7 / 66.9 / 52.5 sum 209.4	load 1.59
+1 arm	pages 1	9997	median 33.314	p95 46.564	p99 50.785	arenas [3, 3, 3, 3]	anon 73.8 / 51.6 / 32.7 / 45.3 sum 203.4	load 1.56
+2 arm	pages 1	9997	median 33.568	p95 46.669	p99 50.986	arenas [3, 3, 3]	anon 55.3 / 52.1 / 47.4 sum 154.9	load 1.39
+2 r29	pages 1	9997	median 33.124	p95 45.652	p99 50.556	arenas [3, 3, 3]	anon 72.8 / 36.2 / 56.2 sum 165.2	load 1.43
