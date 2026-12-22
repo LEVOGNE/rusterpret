@@ -1,0 +1,4 @@
+0.1.30 as installed, a right guess of the cache folder in a compile_error!: error.message = G[<cache>/]
+0.1.30 as installed, a wrong guess of the cache folder in a compile_error!: error.message = G[<a path that does not exist>/]
+0.1.31 as installed, a right guess of the cache folder in a compile_error!: error.message = G[<the real path of the cache folder>/]
+0.1.31 as installed, a wrong guess of the cache folder in a compile_error!: error.message = G[<a path that does not exist>/]
