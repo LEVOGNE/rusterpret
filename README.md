@@ -1774,8 +1774,9 @@ English.
   server's process; and the hint "use `mod x`" of the compiler
   does not appear there, see
   [What a page can read while the interface is on](#what-a-page-can-read-while-the-interface-is-on).
-- A folder, a file or an option named in bytes that are not UTF-8 is refused at the start with exit
-  code 2 (since 0.1.34; before, such an argument was left out and the folder of the start served).
+- An argument that is not valid UTF-8, such as a folder named in other bytes, is refused at the
+  start with exit code 2 (since 0.1.34; before, it was left out and the folder of the start
+  served). A server started inside such a folder without naming it serves it.
 - Two entry points per page, `run` for `GET` and `post` for a form. A page chooses its status and a
   `Location`, no other headers and no cookies. A form is read as `application/x-www-form-urlencoded`
   of at most 64 KiB, without files.
