@@ -1,0 +1,12 @@
+same ok
+mixed ok
+Traceback (most recent call last):
+  File "<lauf>/probe.py", line 197, in <module>
+    result = call()
+  File "<lauf>/probe.py", line 196, in <lambda>
+    ("held-plain",lambda: held_check(False)), ("held-api",lambda: held_check(True))):
+                          ~~~~~~~~~~^^^^^^^
+  File "<lauf>/probe.py", line 161, in held_check
+    assert (http["status"], http["headers"]["x-rusterpret-error"]) == (503, "compiler")
+                            ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+KeyError: 'x-rusterpret-error'

@@ -1,0 +1,11 @@
+
+running 1 test
+test a_local_library_that_is_a_procedural_macro_or_asks_for_cargo_features_is_refused ... ok
+
+successes:
+
+successes:
+    a_local_library_that_is_a_procedural_macro_or_asks_for_cargo_features_is_refused
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 432 filtered out; finished in 0.67s
+

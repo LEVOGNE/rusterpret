@@ -1,0 +1,7 @@
+rusterpret: waiting for another process that prepares the standard library ...
+rusterpret: cannot prepare the standard library: another process has held its preparation for longer than the limit of 3 s. The limit is set with --cargo-limit <seconds>
+rusterpret: the server starts without the standard library, and every page answers with this reason until it is prepared
+rusterpret 0.1.32 serving <lauf>/pages
+http://127.0.0.1:25116/
+rusterpret: waiting for another process that prepares the standard library ...
+GET / -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh

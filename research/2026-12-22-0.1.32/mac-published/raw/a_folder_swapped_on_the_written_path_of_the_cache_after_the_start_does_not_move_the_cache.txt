@@ -1,0 +1,15 @@
+
+running 1 test
+test a_folder_swapped_on_the_written_path_of_the_cache_after_the_start_does_not_move_the_cache ... ok
+
+successes:
+
+---- a_folder_swapped_on_the_written_path_of_the_cache_after_the_start_does_not_move_the_cache stdout ----
+a_folder_swapped_on_the_written_path_of_the_cache_after_the_start_does_not_move_the_cache: fs-race: the test not run: its kind fs-race is switched off by RUSTERPRET_TEST_SKIP
+
+
+successes:
+    a_folder_swapped_on_the_written_path_of_the_cache_after_the_start_does_not_move_the_cache
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 432 filtered out; finished in 0.00s
+

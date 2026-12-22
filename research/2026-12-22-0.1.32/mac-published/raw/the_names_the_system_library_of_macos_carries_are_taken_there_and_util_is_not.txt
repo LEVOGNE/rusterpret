@@ -1,0 +1,11 @@
+
+running 1 test
+test the_names_the_system_library_of_macos_carries_are_taken_there_and_util_is_not ... ok
+
+successes:
+
+successes:
+    the_names_the_system_library_of_macos_carries_are_taken_there_and_util_is_not
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 432 filtered out; finished in 2.33s
+

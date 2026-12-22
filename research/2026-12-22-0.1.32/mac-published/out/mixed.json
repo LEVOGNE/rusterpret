@@ -1,0 +1,48 @@
+{
+  "replies": [
+    {
+      "status": 200,
+      "headers": {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
+        "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "no-referrer",
+        "Connection": "close",
+        "Content-Length": "2",
+        "X-Rusterpret-Steps": "479",
+        "X-Rusterpret-Version": "1",
+        "X-Rusterpret-Prepared": "fresh"
+      },
+      "body": "42",
+      "elapsed": 8.71061829199607
+    },
+    {
+      "status": 200,
+      "headers": {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
+        "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "no-referrer",
+        "Connection": "close",
+        "Content-Length": "2",
+        "X-Rusterpret-Steps": "479",
+        "X-Rusterpret-Version": "1",
+        "X-Rusterpret-Prepared": "fresh"
+      },
+      "body": "42",
+      "elapsed": 8.716941292004776
+    }
+  ],
+  "prepares": 2,
+  "waits": 0,
+  "pids": [
+    1118,
+    1137
+  ],
+  "inventory": [
+    "0.1.32-2-nightly-2026-11-14-aarch64-apple-darwin",
+    "0.1.32-2-nightly-2026-11-14-aarch64-apple-darwin-placed"
+  ]
+}

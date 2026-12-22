@@ -1,0 +1,11 @@
+
+running 1 test
+test workspace_the_version_and_edition_a_workspace_gives_a_member ... ok
+
+successes:
+
+successes:
+    workspace_the_version_and_edition_a_workspace_gives_a_member
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 432 filtered out; finished in 3.83s
+
