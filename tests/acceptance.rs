@@ -33301,6 +33301,78 @@ fn behind_the_interface_a_message_of_cargo_that_cannot_be_kept_and_a_manifest_to
 }
 
 #[test]
+fn behind_the_interface_a_standard_library_that_cannot_be_prepared_is_refused_without_a_place() {
+    let asked = |name: &str, laid: &dyn Fn(&Cold)| {
+        let cold = Cold::new(name);
+        laid(&cold);
+        let scrap = cold.base.join("run");
+        fs::create_dir_all(&scrap).expect("a folder for the run");
+        let mut command = Live::server();
+        command
+            .current_dir(&cold.base)
+            .arg("serve")
+            .arg(&cold.site)
+            .args(["--port", "0", "--api"])
+            .env("HOME", &cold.home)
+            .env("CARGO_HOME", cold.base.join("cargo-home"))
+            .env("RUSTERPRET_TOKEN", Live::TOKEN)
+            .env("RUSTERPRET_CACHE", &cold.cache);
+        let live = Live::attach(command, scrap, cold.site.join("index.rs"));
+        let page = live.get("/");
+        let ran = live.api("run", r#"{"page":"/"}"#);
+        let described = live.api("describe", r#"{"page":"/"}"#);
+        let log = live.api("log", "{}");
+        println!("{name}: {} {}", page.status, page.body);
+        assert!(
+            page.status == 501 || page.status == 500 || page.status == 503,
+            "{name}: {} {}",
+            page.status,
+            page.body
+        );
+        for reply in [&ran, &described, &log] {
+            assert_eq!(reply.status, 200, "{name}: {}", reply.body);
+        }
+        assert!(
+            live.told().contains("`env`")
+                || live.told().contains("config.toml")
+                || name.ends_with("shut"),
+            "{name}: the operator reads what stands in the way: {}",
+            live.told()
+        );
+        page.body
+    };
+    let configured = asked("cold-refused-configuration", &|cold| {
+        Live::put(
+            &cold.home.join(".cargo/config.toml"),
+            b"[env]\nPROBE_VALUE = \"7\"\n",
+        );
+    });
+    assert!(
+        configured.contains("the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it. While the interface")
+            && !configured.contains("`env`"),
+        "{configured}"
+    );
+    let unread = asked("cold-refused-unread", &|cold| {
+        Live::put(
+            &cold.home.join(".cargo/config.toml"),
+            b"this is = = no toml\n",
+        );
+    });
+    assert!(
+        unread.contains("the standard library is not prepared, because")
+            && unread.contains("While the interface")
+            && !unread.contains("config.toml"),
+        "{unread}"
+    );
+    let shut = asked("cold-refused-shut", &|cold| {
+        fs::create_dir_all(&cold.cache).expect("the cache folder");
+        fs::set_permissions(&cold.cache, fs::Permissions::from_mode(0o555))
+            .expect("a cache folder nobody writes into");
+    });
+    assert!(shut.contains("standard library"), "{shut}");
+}
+
+#[test]
 fn behind_the_interface_a_right_guess_in_a_local_library_comes_back_as_a_wrong_one_does() {
     if !Ground::runs("the test", &["isolation-probe"]) {
         return;

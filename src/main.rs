@@ -13429,10 +13429,24 @@ impl Larder {
             return Ok(());
         }
         if let Some(cache) = &self.cache {
-            Library::prepare(cache, &self.journal, self.limit, self.placed)?;
+            Library::prepare(cache, &self.journal, self.limit, self.placed)
+                .map_err(|(trouble, report)| (trouble, self.told(report)))?;
         }
         *ready = true;
         Ok(())
+    }
+
+    fn told(&self, report: String) -> String {
+        if !self.placed {
+            return report;
+        }
+        let reason = report.strip_prefix("rusterpret: ").unwrap_or(&report);
+        let reason = reason.split(':').next().unwrap_or(reason).trim_end();
+        let hidden = format!(
+            "rusterpret: {reason}. While the interface for programs is on, what stands in the way is named only in the output of the server, because it names files outside the served folder. The next request prepares the standard library again.\n"
+        );
+        self.journal.parted(report.trim_end(), hidden.trim_end());
+        hidden
     }
 }
 
