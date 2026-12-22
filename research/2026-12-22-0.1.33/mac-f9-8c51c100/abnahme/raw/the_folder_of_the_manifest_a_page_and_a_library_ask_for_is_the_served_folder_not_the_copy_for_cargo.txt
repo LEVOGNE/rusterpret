@@ -1,0 +1,11 @@
+
+running 1 test
+test the_folder_of_the_manifest_a_page_and_a_library_ask_for_is_the_served_folder_not_the_copy_for_cargo ... ok
+
+successes:
+
+successes:
+    the_folder_of_the_manifest_a_page_and_a_library_ask_for_is_the_served_folder_not_the_copy_for_cargo
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 433 filtered out; finished in 0.84s
+

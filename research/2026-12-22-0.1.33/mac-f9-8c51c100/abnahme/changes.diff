@@ -1,0 +1,91 @@
+diff --git a/src/main.rs b/src/main.rs
+index d0fb7a8..8461931 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -14515,14 +14515,11 @@ impl Graph {
+                 .and_then(|inner| fs::read(served.join(inner)).ok())
+                 .and_then(|bytes| Manifest::read(&bytes, true))
+                 .unwrap_or_default();
+-            let place = |name: &str| {
++            let place = |kind: &str, name: &str| {
+                 written
+                     .iter()
+                     .position(|path| {
+-                        path.len() > 2
+-                            && path[0] != "lib"
+-                            && path[path.len() - 2] == "name"
+-                            && path[path.len() - 1] == name
++                        path.len() == 3 && path[0] == kind && path[1] == "name" && path[2] == name
+                     })
+                     .unwrap_or(usize::MAX)
+             };
+@@ -14532,9 +14529,13 @@ impl Graph {
+                     let source = PathBuf::from(Self::text(target.get("src_path")));
+                     let inner = source.strip_prefix(root).ok()?;
+                     let name = Self::text(target.get("name"));
++                    let kind = Self::items(Some(target), "kind")
++                        .first()
++                        .and_then(Json::as_text)
++                        .unwrap_or_default();
+                     let rank = match Self::library(target) {
+                         true => 0,
+-                        false => place(&name).saturating_add(1),
++                        false => place(kind, &name).saturating_add(1),
+                     };
+                     (Self::plain(inner) && !name.is_empty())
+                         .then(|| (rank, inner.display().to_string(), name.replace('-', "_")))
+diff --git a/tests/acceptance.rs b/tests/acceptance.rs
+index c490acb..27631b2 100644
+--- a/tests/acceptance.rs
++++ b/tests/acceptance.rs
+@@ -34048,14 +34048,19 @@ fn a_page_that_is_a_target_of_its_package_has_the_name_cargo_gives_that_target()
+         fs::remove_file(&path).expect("the file of the target");
+     }
+     drop(live);
+-    for (order, library) in [
+-        (["second", "first"], false),
+-        (["first", "second"], false),
+-        (["second", "first"], true),
++    for (order, library, package, example) in [
++        (["second", "first"], false, "twice", false),
++        (["first", "second"], false, "twice", false),
++        (["second", "first"], true, "twice", false),
++        (["first", "second"], false, "second", false),
++        (["first", "second"], false, "twice", true),
+     ] {
+-        let mut manifest = String::from(
+-            "[package]\nname = \"twice\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n",
++        let mut manifest = format!(
++            "[package]\nname = \"{package}\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\ndescription = \"name = second\"\n\n[dependencies]\nstrsim = \"=0.11.1\"\n"
+         );
++        if example {
++            manifest.push_str("\n[[example]]\nname = \"second\"\npath = \"examples/e.rs\"\n");
++        }
+         for name in order {
+             manifest.push_str(&format!(
+                 "\n[[bin]]\nname = \"{name}\"\npath = \"src/tool.rs\"\n"
+@@ -34065,8 +34070,9 @@ fn a_page_that_is_a_target_of_its_package_has_the_name_cargo_gives_that_target()
+             manifest.push_str("\n[lib]\npath = \"src/tool.rs\"\n");
+         }
+         let shared = Project::lay(
+-            &format!("named-shared-{}-{library}", order[0]),
++            &format!("named-shared-{}-{library}-{package}-{example}", order[0]),
+             &[
++                ("examples/e.rs", "fn main() {}\n"),
+                 ("Cargo.toml", manifest.as_str()),
+                 ("rust-toolchain.toml", &Local::origin("rust-toolchain.toml")),
+                 ("src/tool.rs", tool.as_str()),
+@@ -34091,11 +34097,11 @@ fn a_page_that_is_a_target_of_its_package_has_the_name_cargo_gives_that_target()
+             String::from_utf8_lossy(&native.stderr)
+         );
+         let reply = shared.serve(&[], &[]).get("/src/tool");
+-        let expected = if library { "twice" } else { order[0] };
++        let expected = if library { package } else { order[0] };
+         assert_eq!(
+             (reply.status, reply.body.as_str()),
+             (200, expected),
+-            "two targets share a file: the library, or else the target the manifest names first, {order:?} {library}"
++            "two targets share a file: the library, or else the target the manifest names first, {order:?} {library} {package} {example}"
+         );
+     }
+     let single = Live::start(

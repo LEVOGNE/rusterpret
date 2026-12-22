@@ -1,0 +1,1 @@
+a_local_library_that_includes_a_file_of_a_crate_by_its_absolute_path_is_refused_behind_the_interface	isolation-probe	the test not run: its kind isolation-probe is switched off by RUSTERPRET_TEST_SKIP

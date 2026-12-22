@@ -46,7 +46,10 @@ Rusterpret compiles every page as a library and as the root of a crate of its ow
 
 ### Measured
 
-@MEASURED@
+On the Linux machine, the phases `benchmarks` and `crates` of `measure.py` against 0.1.32 as installed from crates.io, on 2026-12-22 from 20:36 to 20:53, on the program that is published (`BENCHMARKS.md`, `research/2026-12-22-0.1.33/`); all 9 waits for a quiet machine reached their threshold.
+
+- **Every request is as fast as with 0.1.32:** every row overlaps, among them the request after an edit of 7 lines, 6.160 to 6.319 ms in median beside 6.194 to 6.257 ms.
+- **A page of a project with a name of its own,** measured in turn with 0.1.32 as installed and as built from its tag: the request after an edit overlaps, and the first request after a start takes 2 to 4 ms more, once.
 
 ### Verification of 0.1.33
 
