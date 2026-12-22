@@ -14152,6 +14152,52 @@ impl Race {
 }
 
 #[test]
+fn a_setting_of_rusterpret_written_under_env_while_cargo_waits_reaches_none_of_its_processes() {
+    if !Ground::runs("the test", &["isolation-probe"]) {
+        return;
+    }
+    let gate = Gate::open();
+    let project = Race::project("env-race");
+    let settings = [("RUSTERPRET_GATE", gate.address.as_str())];
+    Race::sorted(&gate, "checking", |kept, told| {
+        let live = Race::started(&project, &[], &settings, kept);
+        let before = live.get("/");
+        assert_eq!(before.status, 200, "{}", before.body);
+        fs::write(project.site.join("Cargo.toml"), Race::changed())
+            .expect("a change of the manifest");
+        let reply = thread::scope(|scope| {
+            let asked = scope.spawn(|| live.get("/"));
+            let checking = Race::checking(kept);
+            Live::put(
+                &project.site.join("index.rs"),
+                b"pub fn run() -> i32 {\n    rusterpret_test_optional::value() + 0\n}\n",
+            );
+            Live::put(
+                &project.site.join(".cargo/config.toml"),
+                b"[env]\nRUSTERPRET_GATE_READS = \"1\"\nRUSTERPRET_GATE_STARTS = \"1\"\nRUSTERPRET_GATE_FIXED = \"1\"\nRUSTERPRET_GATE_ANSWERS = \"1\"\nRUSTERPRET_GATE_SEEDS = \"1\"\nRUSTERPRET_TARGET = \"aarch64-apple-darwin\"\n",
+            );
+            checking.release();
+            asked.join().expect("the request during the change")
+        });
+        let passed: Vec<String> = told.try_iter().collect();
+        assert_eq!(reply.status, 501, "{}", reply.body);
+        assert!(
+            reply
+                .body
+                .contains("`RUSTERPRET_GATE_READS` under `[env]`, a name reserved for Rusterpret"),
+            "{}",
+            reply.body
+        );
+        for kind in ["read ", "start ", "answered ", "seed "] {
+            assert!(
+                passed.iter().all(|name| !name.starts_with(kind)),
+                "a name of Rusterpret set under [env] while cargo waits reaches no process: {passed:?}"
+            );
+        }
+    });
+}
+
+#[test]
 #[cfg_attr(
     not(target_os = "linux"),
     ignore = "swaps a manifest while cargo waits: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it"
