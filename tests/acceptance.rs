@@ -544,6 +544,11 @@ impl Live {
     const TOKEN: &'static str = "acceptance-token";
     const MARK: &'static str = "RUSTERPRET_MARK";
 
+    fn stocked() {
+        static STOCKED: std::sync::OnceLock<()> = std::sync::OnceLock::new();
+        STOCKED.get_or_init(|| drop(Self::start("stocked", Self::DOUBLED)));
+    }
+
     fn start(name: &str, source: &str) -> Live {
         let directory = Self::directory(name);
         let file = directory.join("live.rs");
@@ -3533,6 +3538,7 @@ fn without_the_interface_a_crate_that_takes_in_a_named_pipe_waits_until_the_limi
         .nth(1)
         .expect("the checksum of the package");
     fs::write(&sums, format!("{{\"files\":{{}},\"package\":{package}")).expect("the checksums");
+    Live::stocked();
     let live = project.serve(&["--cargo-limit", "3"], &[]);
     let began = Instant::now();
     let reply = live.get("/?x=9");
@@ -19592,6 +19598,7 @@ fn a_cargo_that_hangs_ends_at_its_own_limit_and_the_next_request_prepares_again(
     if !Ground::stands("the test", &[Ground::PIPE]) {
         return;
     }
+    Live::stocked();
     let project = Orphan::held("cargo-limit");
     let orphan = Orphan::new(&project);
     let live = orphan.serve(
