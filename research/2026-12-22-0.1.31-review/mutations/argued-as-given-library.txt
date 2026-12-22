@@ -1,0 +1,4 @@
+test an_error_in_a_local_library_and_in_a_crate_of_a_registry_names_the_place_cargo_run_names ... FAILED
+test behind_the_interface_a_right_guess_in_a_local_library_comes_back_as_a_wrong_one_does ... FAILED
+test behind_the_interface_no_answer_to_a_pattern_depends_on_a_name_with_a_dot_or_on_a_place_outside ... FAILED
+test result: FAILED. 31 passed; 3 failed; 0 ignored; 0 measured; 390 filtered out; finished in 41.87s

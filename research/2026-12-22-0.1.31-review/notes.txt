@@ -1,0 +1,53 @@
+Independent review of 0.1.31, candidate 275b08e0, against the published 0.1.30 (8919f1d8).
+Debug builds, cargo -j 4, towerserver, 2026-12-22 11:20-12:40 CET (no mark of a measurement; load 2 to 12),
+ports 29020-29039, own caches. The code of the candidate was not changed. T in the runs is my temp folder.
+
+Verdict: release once documents_and_installer_stay_in_step is green (the translations). No real path of the cargo
+home, the cache folder, the toolchain or the home folder was found in any answer behind --api that the project had
+not written itself. Two mutations stay green (gaps in the tests), and several causes of the coordinator's list were
+not run (see Open).
+
+Shown at run time
+  Guessing (guess31.py, runs/guess.txt, against 0.1.30 in runs/guess30.txt): a vendored crate and a local library,
+  --api. For the cargo home, the cache folder, the toolchain and the home folder of the server: the real path against a
+  wrong one of the same length in compile_error!, a panic text, println!/eprintln!/the returned text, a quoted line of
+  a type error, a warning with a quoted line, include_str!, include_bytes! and #[path]: 40 pairs, the whole answer
+  (GET, run, describe, MCP over HTTP) and the log lines the same but for the guess itself. 0.1.30 answered 15 of
+  these pairs differently (the right guess came back as <cargo-home> or <cache>).
+  What Rusterpret writes itself: panics and file!() of the crate name <cargo-home>/vendor/...; diagnostics of a
+  page at the crate and of the local library; describe with the arguments of the compiler names <cache>/...
+  Causes of a refused or failed preparation (causes31.py, runs/causes.txt): 36 projects, each with both programs,
+  with and without --api; behind --api GET, run, describe, about, pages, evaluate and MCP describe searched for every
+  path below /srv/az5-runner (the home, the temp folder, the cache, the cargo home, the toolchain). Causes: [env],
+  [patch], paths, include, wrapper, linker, rustflags refused, rustflags with a cfg that holds a path, profile,
+  a workspace above, a workspace with a member and default-members, a stale lock, a manifest with a syntax error, a
+  dependency that cannot be resolved, no lock, a crate with a syntax error, a type error, a warning, #![feature], a
+  build script; a local library with a type error, a warning, a missing file, a build script, an include of a missing
+  file, a module outside; a page with a type error at the crate and a panic in it; a git dependency, a build script of
+  the package, a proc-macro library, a manifest that is a link, a library that is a link outside, a cache folder
+  below a workspace, --cargo-limit reached. In 34 of 36 the candidate shows no path 0.1.30 did not show and the same
+  placeholders. The two others are paths the project wrote itself and gets back as written: the value of --cfg in
+  rustflags (describe) and the #[path] of the local library (the diagnostic); 0.1.30 replaced them.
+  Without --api: the answers and the output of the server of all 36 are the same as 0.1.30 apart from hashes in
+  names of cache folders (plain31.py for the four that differed).
+  Whole acceptance suite: 416 passed, 1 failed (documents_and_installer_stay_in_step, the translations), 7 ignored.
+
+The same in 0.1.30, for the coordinator (not from this change)
+  The served folder itself is named by its real path behind --api: in about ("serving"), in the head of a failed
+  preparation ("cargo check ended ... for /real/site/Cargo.toml"), through option_env!("CARGO_MANIFEST_DIR") in a page,
+  and an absolute path into the served folder is read by include_str!/include_bytes!. So the parents of the served
+  folder are known to a page.
+
+Mutations (mutate31.py)
+  placed-raw red (5 tests), argued-as-given red (3), argued-as-given-library red (3), api-placed-absolute red (1),
+  no-copy red (1).
+  above-named (above() names the folder also behind --api): green in the tests, and my cases "cache below a
+  workspace", "workspace above" and "stale lock" answer the same: the branch is not reached by a test.
+  no-cargo-home (Crates::placed without <cargo-home>): green in the tests and in six of my cases: no message or
+  argument I produced names a path below the cargo home through Crates::placed.
+
+Open (not run)
+  MCP over standard input, write/list/move, the log of the interface; a workspace member with a diagnostic and the
+  copy folder (<copy>): my project has no private copy with members; glob limits, the 16 MiB limit, features, the
+  message file that cannot be written, locks and the cold start. Crates::argued with a path not at the start of a
+  value, two paths, spaces, non-UTF-8: read only. The time of a right against a wrong guess. macOS is the debugger's.

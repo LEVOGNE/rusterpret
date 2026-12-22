@@ -1,0 +1,83 @@
+fine: api 200->200; placeholders ['<cache>'] -> ['<cache>']; real paths as in 0.1.30: 1; new: none; without --api same as 0.1.30: answers True, output True
+    '4'
+env in config: api 501->501; placeholders [] -> []; real paths as in 0.1.30: 1; new: none; without --api same as 0.1.30: answers True, output True
+    'rusterpret: the project asks for what this version does not prepare:\n\n  a configuration of cargo sets `[env]`, which a project behind the interface does not get\n\nRusterpret prepares dependencies from crates.io with cargo check, which runs no code of theirs, and refuses before that what would run natively.\n'
+patch: api 501->501; placeholders [] -> []; real paths as in 0.1.30: 1; new: none; without --api same as 0.1.30: answers True, output True
+    'rusterpret: the project asks for what this version does not prepare:\n\n  Cargo.toml names `patch`, and a package that [patch] or [replace] takes from another place is not supported yet\n\nRusterpret prepares dependencies from crates.io with cargo check, which runs no code of theirs, and refuses before that what would run natively.\n'
+paths: api 501->501; placeholders [] -> []; real paths as in 0.1.30: 1; new: none; without --api same as 0.1.30: answers True, output True
+    'rusterpret: the project asks for what this version does not prepare:\n\n  the configuration of cargo sets `paths`, and a package that [patch], [replace] or paths takes from another place is not supported yet\n\nRusterpret prepares dependencies from crates.io with cargo check, which runs no code of theirs, and refuses before that wha'
+include: api 501->501; placeholders [] -> []; real paths as in 0.1.30: 2; new: none; without --api same as 0.1.30: answers True, output True
+    'rusterpret: the project asks for what this version does not prepare:\n\n  REAL/site/.cargo/config.toml names `include`, and a configuration that takes in other files is not supported yet: cargo would read them before Rusterpret has looked at'
+wrapper: api 200->200; placeholders ['<cache>'] -> ['<cache>']; real paths as in 0.1.30: 1; new: none; without --api same as 0.1.30: answers True, output True
+    '4'
+linker: api 200->200; placeholders ['<cache>'] -> ['<cache>']; real paths as in 0.1.30: 1; new: none; without --api same as 0.1.30: answers True, output True
+    '4'
+rustflags refused: api 501->501; placeholders [] -> []; real paths as in 0.1.30: 1; new: none; without --api same as 0.1.30: answers True, output True
+    'rusterpret: the project asks for what this version does not prepare:\n\n  the configuration of cargo sets build.rustflags with -C target-cpu, and this flag for the compiler is not applied yet: cargo run compiles the page and its libraries with it\n\nRusterpret prepares dependencies from crates.io with cargo check, which runs no code'
+rustflags cfg with a path: api 200->200; placeholders ['<cache>', '<cargo-home>'] -> ['<cache>']; real paths as in 0.1.30: 2; new: HIT ['T/r10/causes2/rustflags-cfg-with-a-path-T-api/home']; without --api same as 0.1.30: answers True, output True
+    '4'
+    in describe: ...'_64-unknown-linux-gnu-placed/crates/49c7e584716f5ec4/debug/build/mylib/962042b839e3ddb8/out","--cfg","guess=\\"T/r10/causes2/rustflags-cfg'
+    in about: ...'.1.31","toolchain":"nightly-2026-11-14-x86_64-unknown-linux-gnu","host":"x86_64-unknown-linux-gnu","serving":"T/r10/causes2/rustflags-cfg'
+    in mcp: ...'known-linux-gnu-placed/crates/49c7e584716f5ec4/debug/build/mylib/962042b839e3ddb8/out\\",\\"--cfg\\",\\"guess=\\\\\\"T/r10/causes2/rustflags-cfg'
+profile: api 501->501; placeholders [] -> []; real paths as in 0.1.30: 1; new: none; without --api same as 0.1.30: answers False, output True
+    'rusterpret: the project asks for what this version does not prepare:\n\n  cargo would start the compiler with the setting -C linker-plugin-lto of the compiler, which the analysis does not take over\n\nRusterpret prepares dependencies from crates.io with cargo check, which runs no code of theirs, and refuses before that what would ru'
+workspace above: api 500->500; placeholders ['<cache>'] -> ['<cache>']; real paths as in 0.1.30: 2; new: none; without --api same as 0.1.30: answers True, output True
+    'rusterpret: cargo metadata ended with exit status: 101 for REAL/site/Cargo.toml, so the dependencies are not prepared. Kind: a source is missing from the cargo home, and cargo runs offline. Rusterpret runs cargo offline and downloa'
+workspace with a member: api 501->501; placeholders [] -> []; real paths as in 0.1.30: 1; new: none; without --api same as 0.1.30: answers True, output True
+    'rusterpret: the project asks for what this version does not prepare:\n\n  Cargo.toml names default-members without the package at its root, so cargo run and cargo build in this folder do not take the page. Add "." to default-members, or leave default-members out; natively the page is reached with cargo run -p\n\nRusterpret prepares '
+stale lock: api 500->500; placeholders ['<cache>'] -> ['<cache>']; real paths as in 0.1.30: 2; new: none; without --api same as 0.1.30: answers True, output True
+    'rusterpret: cargo metadata ended with exit status: 101 for REAL/site/Cargo.toml, so the dependencies are not prepared. Kind: a source is missing from the cargo home, and cargo runs offline. Rusterpret runs cargo offline and downloads no'
+manifest syntax: api 500->500; placeholders ['<cache>'] -> ['<cache>']; real paths as in 0.1.30: 2; new: none; without --api same as 0.1.30: answers False, output True
+    'rusterpret: cargo metadata ended with exit status: 101 for REAL/site/Cargo.toml, so the dependencies are not prepared. Kind: cargo ended with an error.  While the interface for programs is on, the message of cargo is shown neither '
+unresolvable dependency: api 500->500; placeholders ['<cache>'] -> ['<cache>']; real paths as in 0.1.30: 3; new: none; without --api same as 0.1.30: answers True, output True
+    'rusterpret: REAL/site/Cargo.toml has no Cargo.lock beside it, and it cannot be written as cargo run writes it without the network. Run cargo generate-lockfile or cargo build once in /srv/az5-runner/.az5-runner/tmp/7f3d8fcf0'
+no lock: api 200->200; placeholders ['<cache>'] -> ['<cache>']; real paths as in 0.1.30: 1; new: none; without --api same as 0.1.30: answers True, output True
+    '4'
+crate with a syntax error: api 500->500; placeholders ['<cache>'] -> ['<cache>']; real paths as in 0.1.30: 2; new: none; without --api same as 0.1.30: answers False, output True
+    'rusterpret: cargo check ended with exit status: 101 for REAL/site/Cargo.toml, so the dependencies are not prepared. Kind: cargo ended with an error.  While the interface for programs is on, the message of cargo is shown n'
+crate with a type error: api 500->500; placeholders ['<cache>'] -> ['<cache>']; real paths as in 0.1.30: 2; new: none; without --api same as 0.1.30: answers False, output True
+    'rusterpret: cargo check ended with exit status: 101 for REAL/site/Cargo.toml, so the dependencies are not prepared. Kind: cargo ended with an error.  While the interface for programs is on, the message of cargo is shown nei'
+crate with a warning: api 200->200; placeholders ['<cache>'] -> ['<cache>']; real paths as in 0.1.30: 1; new: none; without --api same as 0.1.30: answers True, output True
+    '4'
+crate with feature: api 200->200; placeholders ['<cache>'] -> ['<cache>']; real paths as in 0.1.30: 1; new: none; without --api same as 0.1.30: answers True, output True
+    '4'
+crate with build script: api 501->501; placeholders [] -> []; real paths as in 0.1.30: 1; new: none; without --api same as 0.1.30: answers True, output True
+    'rusterpret: the project asks for what this version does not prepare:\n\n  rusterpret-test-faulty 0.1.0 has a build script, which cargo would run natively\n\nRusterpret prepares dependencies from crates.io with cargo check, which runs no code of theirs, and refuses before that what would run natively.\n'
+local library with a type error: api 500->500; placeholders ['<cache>'] -> ['<cache>']; real paths as in 0.1.30: 1; new: none; without --api same as 0.1.30: answers True, output True
+    'rusterpret: the local library mylib does not compile.\n\nerror[E0308]: mismatched types\n --> mylib/src/lib.rs:2:5\n  |\n1 | pub fn next(start: i32) -> i32 {\n  |                            --- expected `i32` because of return type\n2 |     "text"\n  |     ^^^^^^ expected `i32`, found `&str`\n\nerror: aborting due to 1 previous error\n\nFor'
+local library with a warning: api 200->200; placeholders ['<cache>'] -> ['<cache>']; real paths as in 0.1.30: 1; new: none; without --api same as 0.1.30: answers True, output True
+    '4'
+local library missing file: api 500->500; placeholders ['<cache>'] -> ['<cache>']; real paths as in 0.1.30: 2; new: none; without --api same as 0.1.30: answers True, output True
+    'rusterpret: cargo metadata ended with exit status: 101 for REAL/site/Cargo.toml, so the dependencies are not prepared. Kind: a manifest that the project names cannot be read. Check the paths and the syntax of Cargo.toml.'
+local library with a build script: api 501->501; placeholders [] -> []; real paths as in 0.1.30: 1; new: none; without --api same as 0.1.30: answers True, output True
+    'rusterpret: the project asks for what this version does not prepare:\n\n  a local library has a build script, which cargo would run natively\n\nRusterpret prepares dependencies from crates.io with cargo check, which runs no code of theirs, and refuses before that what would run natively.\n'
+local library with include of a missing file: api 500->500; placeholders ['<cache>'] -> ['<cache>']; real paths as in 0.1.30: 1; new: none; without --api same as 0.1.30: answers True, output True
+    'rusterpret: the local library mylib does not compile.\n\nerror: couldn\'t read `mylib/src/nothing.txt`: No such file or directory (os error 2)\n --> mylib/src/lib.rs:2:5\n  |\n2 |     include_str!("nothing.txt").len() as i32 + start\n  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\nerror: aborting due to 1 previous error\n\n\nrusterpret: while the in'
+local library with a module outside: api 500->500; placeholders ['<cache>', '<cargo-home>'] -> ['<cache>', '<cargo-home>', '<outside>']; real paths as in 0.1.30: 1; new: HIT ['T/r10/causes2/local-library-with-a-module-outside-T-api/home/config.toml']; without --api same as 0.1.30: answers True, output True
+    'rusterpret: the local library mylib does not compile.\n\nerror: rusterpret: the file is named by an absolute path, and while the interface for programs is on a page takes in a file of the served folder by a relative path and a file of a crate by its placeholder, such as <cargo-home>/…\n --> /srv/az5-runner/.az5-runner/tmp/7f3d8fcf0'
+    in get: ...'of the served folder by a relative path and a file of a crate by its placeholder, such as <cargo-home>/…\n --> T/r10/causes2/local-library'
+    in run: ...'f the served folder by a relative path and a file of a crate by its placeholder, such as <cargo-home>/…\\n --> T/r10/causes2/local-library'
+    in describe: ...'f the served folder by a relative path and a file of a crate by its placeholder, such as <cargo-home>/…\\n --> T/r10/causes2/local-library'
+    in about: ...'.1.31","toolchain":"nightly-2026-11-14-x86_64-unknown-linux-gnu","host":"x86_64-unknown-linux-gnu","serving":"T/r10/causes2/local-library'
+    in evaluate: ...'f the served folder by a relative path and a file of a crate by its placeholder, such as <cargo-home>/…\\n --> T/r10/causes2/local-library'
+    in mcp: ...' the served folder by a relative path and a file of a crate by its placeholder, such as <cargo-home>/…\\\\n --> T/r10/causes2/local-library'
+page with a type error at the crate: api 500->500; placeholders ['<cache>', '<cargo-home>'] -> ['<cache>', '<cargo-home>']; real paths as in 0.1.30: 1; new: none; without --api same as 0.1.30: answers True, output True
+    'rusterpret: index.rs does not compile.\n\nerror[E0277]: expected `Fn(i32)` signature, found `{integer}`\n --> index.rs:2:37\n  |\n2 |     rusterpret_test_faulty::each(x, 2) + mylib::next(x, 3)\n  |     ----------------------------    ^ expected `Fn(i32)` signature, found `{integer}`\n  |     |\n  |     required by a bound introduced by '
+page with a panic in the crate: api 500->500; placeholders ['<cache>', '<cargo-home>'] -> ['<cache>', '<cargo-home>']; real paths as in 0.1.30: 1; new: none; without --api same as 0.1.30: answers True, output False
+    'rusterpret: runtime error in `run`: panicked at <cargo-home>/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs:2:5:\nindex out of bounds: the len is 1 but the index is 2'
+git dependency: api 500->500; placeholders ['<cache>'] -> ['<cache>']; real paths as in 0.1.30: 2; new: none; without --api same as 0.1.30: answers True, output True
+    'rusterpret: cargo metadata ended with exit status: 101 for REAL/site/Cargo.toml, so the dependencies are not prepared. Kind: a source is missing from the cargo home, and cargo runs offline. Rusterpret runs cargo offline and download'
+package build script: api 501->501; placeholders [] -> []; real paths as in 0.1.30: 1; new: none; without --api same as 0.1.30: answers True, output True
+    'rusterpret: the project asks for what this version does not prepare:\n\n  anyed 0.1.0 has a build script, which cargo would run natively\n\nRusterpret prepares dependencies from crates.io with cargo check, which runs no code of theirs, and refuses before that what would run natively.\n'
+proc macro library: api 501->501; placeholders [] -> []; real paths as in 0.1.30: 1; new: none; without --api same as 0.1.30: answers True, output True
+    'rusterpret: the project asks for what this version does not prepare:\n\n  a local library is a procedural macro, which the compiler would run natively\n  a local library has no library to call\n\nRusterpret prepares dependencies from crates.io with cargo check, which runs no code of theirs, and refuses before that what would run nati'
+manifest link: api 200->200; placeholders ['<cache>'] -> ['<cache>']; real paths as in 0.1.30: 1; new: none; without --api same as 0.1.30: answers True, output True
+    '4'
+library link outside: api 501->501; placeholders [] -> []; real paths as in 0.1.30: 1; new: none; without --api same as 0.1.30: answers True, output True
+    'rusterpret: the project asks for what this version does not prepare:\n\n  a path dependency leads outside the served folder\n\nRusterpret prepares dependencies from crates.io with cargo check, which runs no code of theirs, and refuses before that what would run natively.\n'
+cache below a workspace: api 501->501; placeholders [] -> []; real paths as in 0.1.30: 1; new: none; without --api same as 0.1.30: answers True, output True
+    'rusterpret: the project asks for what this version does not prepare:\n\n  a Cargo.toml in a folder above the cache folder takes the copy of the project in the cache folder for a member of its workspace, and cargo would prepare the project by the settings of that workspace. Set RUSTERPRET_CACHE to a folder outside every Cargo proje'
+cargo limit: api 501->501; placeholders ['<cache>'] -> ['<cache>']; real paths as in 0.1.30: 2; new: none; without --api same as 0.1.30: answers True, output True
+    'rusterpret: cargo check ended with exit status: 101 for REAL/site/Cargo.toml, so the dependencies are not prepared. Kind: a crate takes in a named pipe, a socket or a device and no file, at which the compiler would wait. Take in an ord'
+
+cases with a real path behind --api: 2

@@ -1,0 +1,2 @@
+test a_cache_folder_below_a_workspace_is_named_and_the_answer_hides_its_paths ... FAILED
+test result: FAILED. 33 passed; 1 failed; 0 ignored; 0 measured; 390 filtered out; finished in 29.86s

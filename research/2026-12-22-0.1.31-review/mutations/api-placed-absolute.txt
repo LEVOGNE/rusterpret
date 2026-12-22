@@ -1,0 +1,2 @@
+test while_the_interface_is_on_a_path_in_a_message_is_named_with_a_placeholder ... FAILED
+test result: FAILED. 33 passed; 1 failed; 0 ignored; 0 measured; 390 filtered out; finished in 36.47s
