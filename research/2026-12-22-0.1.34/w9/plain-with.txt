@@ -1,0 +1,27 @@
+500 rusterpret: page.rs does not compile.
+
+error[E0061]: this method takes 0 arguments but 1 argument was supplied
+    --> page.rs:2:13
+     |
+   1 | pub fn run() -> i32 {
+     |                 --- this return type influences the call expression's return type
+   2 |     Some(1).unwrap(2)
+     |             ^^^^^^ - unexpected argument of type `{integer}`
+     |
+note: method defined here
+    --> <rustup>/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/core/src/option.rs:1013:18
+     |
+ 613 | impl<T> Option<T> {
+...
+1013 |     pub const fn unwrap(self) -> T {
+     |                  ^^^^^^
+help: remove the extra argument
+     |
+   2 -     Some(1).unwrap(2)
+   2 +     Some(1).unwrap()
+     |
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0061`.
+
