@@ -3425,6 +3425,49 @@ fn a_page_that_sets_a_variable_of_the_environment_is_refused_and_the_server_keep
 }
 
 #[test]
+fn a_cargo_home_inside_the_served_folder_is_refused_as_a_folder_of_the_project() {
+    for interface in [false, true] {
+        let built = Mistaken::project(&format!("home-inside-{interface}"));
+        let home = built.site.join("cargo-home");
+        fs::rename(&built.home, &home).expect("the cargo home moved into the served folder");
+        let vendor = home.join(Mistaken::VENDOR);
+        Live::put(
+            &home.join("config.toml"),
+            format!(
+                "[source.crates-io]\nreplace-with = \"vendored\"\n\n[source.vendored]\ndirectory = {vendor:?}\n"
+            )
+            .as_bytes(),
+        );
+        let project = Project {
+            directory: built.directory.clone(),
+            site: built.site.clone(),
+            home,
+            mark: built.mark.clone(),
+        };
+        let options: &[&str] = if interface { &["--api"] } else { &[] };
+        let live = project.serve(options, &Project::TOKEN);
+        let reply = live.get("/?x=2");
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error")),
+            (501, "unsupported"),
+            "interface {interface}: {}",
+            reply.body
+        );
+        assert!(
+            reply.body.contains(
+                "rusterpret-test-faulty 0.1.0 is taken from a folder of the project instead of crates.io"
+            ),
+            "interface {interface}: a crate of a cargo home inside the served folder is a folder of the project: {}",
+            reply.body
+        );
+        assert!(
+            !fs::exists(&project.mark).unwrap_or(false),
+            "interface {interface}: nothing of the crate ran"
+        );
+    }
+}
+
+#[test]
 fn a_folder_of_the_page_named_like_the_placeholder_of_the_toolchain_stays_its_own() {
     let page = "#[path = \"<toolchain>/part.rs\"]\nmod inner;\n\npub fn run() -> usize {\n    include_str!(\"<toolchain>/own.txt\").len() + inner::three()\n}\n";
     let files = [
