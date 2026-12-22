@@ -3650,6 +3650,95 @@ fn the_playground_and_mcp_prepare_and_take_only_the_library_with_the_placeholder
 }
 
 #[test]
+fn a_crate_behind_the_interface_answers_through_mcp_over_standard_input_and_is_refused_in_the_playground()
+ {
+    let project = Mistaken::project("mcp-stdio-crate");
+    let home = project.home.display().to_string();
+    let within = "<cargo-home>/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs";
+    let mut child = Live::server()
+        .arg("mcp")
+        .arg(&project.site)
+        .env("CARGO_HOME", &project.home)
+        .env("HOME", &project.directory)
+        .env(Project::MARKED, &project.mark)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .expect("rusterpret mcp must start");
+    let mut input = child.stdin.take().expect("its input");
+    let mut output = BufReader::new(child.stdout.take().expect("its output"));
+    let mut answers = Vec::new();
+    for (id, x) in [(2, 0), (3, 2), (4, 4)] {
+        if id == 2 {
+            writeln!(
+                input,
+                "{{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{{}},\"clientInfo\":{{\"name\":\"test\",\"version\":\"1\"}}}}}}"
+            )
+            .expect("the greeting");
+            let mut greeted = String::new();
+            output
+                .read_line(&mut greeted)
+                .expect("the answer to the greeting");
+        }
+        writeln!(
+            input,
+            "{{\"jsonrpc\":\"2.0\",\"id\":{id},\"method\":\"tools/call\",\"params\":{{\"name\":\"run\",\"arguments\":{{\"page\":\"/\",\"arguments\":{{\"x\":{x}}}}}}}}}"
+        )
+        .expect("a call of run");
+        let mut said = String::new();
+        output
+            .read_line(&mut said)
+            .expect("an answer of rusterpret mcp");
+        answers.push(said);
+    }
+    drop(input);
+    let _ = child.kill();
+    let _ = child.wait();
+    for said in &answers {
+        assert!(
+            !said.contains(&home),
+            "rusterpret mcp names the cargo home: {said}"
+        );
+    }
+    assert!(
+        answers[0].contains("\\\"status\\\":200") || answers[0].contains("\"status\":200"),
+        "{}",
+        answers[0]
+    );
+    assert!(
+        answers[1].contains(within),
+        "a panic inside the crate names its placeholder through rusterpret mcp: {}",
+        answers[1]
+    );
+    assert!(
+        answers[2].contains(&format!("at {within}")),
+        "the crate prints its own place with the placeholder: {}",
+        answers[2]
+    );
+    let booth = Booth::start("playground-crate", &[]);
+    let visitor = booth.open();
+    booth.api(
+        &visitor,
+        "write",
+        &format!(
+            "{{\"file\":\"Cargo.toml\",\"content\":{}}}",
+            Wire::quoted(Mistaken::MANIFEST)
+        ),
+    );
+    booth.write(
+        &visitor,
+        "pub fn run() -> i32 {\n    rusterpret_test_faulty::third(&[1, 2, 3])\n}\n",
+    );
+    let ran = booth.api(&visitor, "run", r#"{"page":"/","arguments":{}}"#);
+    let body = ran.get("body").text().to_owned();
+    assert!(
+        body.contains("a Cargo.toml is not supported in a session of the playground"),
+        "a session of the playground refuses a crate: {body}"
+    );
+}
+
+#[test]
 fn a_link_that_leads_nowhere_is_the_diagnostic_of_the_compiler_behind_the_interface() {
     if !Ground::stands("the test", &[Ground::LINK]) {
         return;
