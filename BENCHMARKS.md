@@ -95,9 +95,10 @@ milliseconds.
   in turn, six rounds, the order changed every round (`research/2026-12-22-0.1.31/three-arms/`):
   0.1.30 as installed, 0.1.30 built on this machine from its tag, and 0.1.31. The medians of the
   start lie at 6.620 to 7.258 ms, 6.619 to 7.281 ms and 6.636 to 7.315 ms, those of fib(27) at
-  30.578 to 31.560 ms, 31.327 to 32.088 ms and 31.139 to 31.921 ms. All overlap, and 0.1.31 lies
-  between the two builds of 0.1.30: the difference follows the build of the program, as in the
-  measurements of 0.1.28 and 0.1.29, not the code.
+  30.578 to 31.560 ms, 31.327 to 32.088 ms and 31.139 to 31.921 ms. All overlap, and for fib(27)
+  0.1.31 lies between the two builds of 0.1.30: the difference follows the build of the program,
+  as in the measurements of 0.1.28 and 0.1.29, not the code. The request stopped by the step
+  limit was not run again; it runs the same loop of the interpreter as fib(27).
 - In every run of both programs one first request of a fresh process took about one second
   (1,156 to 1,200 ms with 0.1.31), as in the versions before.
 - The library written again took 14.21 to 14.91 s with 0.1.31 and 14.58 to 14.77 s with 0.1.30.
