@@ -92,6 +92,7 @@ En dehors du magasin propre à cargo pour les crates téléchargés, rien n'a é
 
 - **Un texte remplacé d'après son apparence.** La première forme de la 0.1.29 remettait sans l'interface le vrai chemin dans chaque ligne d'un diagnostic qui commençait comme un emplacement de la bibliothèque. Un `compile_error!` avec une telle ligne dans son message recevait aussi le vrai chemin. La règle : un texte n'est modifié que là où son origine est connue, jamais d'après son apparence ; là où l'origine n'est pas connue, ne rien changer et préparer à la place ce qui est nécessaire.
 - **Le texte de cargo n'a pas d'origine.** La deuxième forme remettait le chemin d'après les spans d'un diagnostic. Un crate que le vrai compilateur compile par cargo sans l'interface rend compte par cargo, sous forme de texte fini sans spans, donc la forme ne pouvait pas tenir là ; les deux dossiers de la bibliothèque l'ont remplacée.
+- **Une partie prise pour le tout.** Après la publication, le travail sur la mémoire a lu la quatrième arène de l'allocateur comme la mémoire que les processus d'analyse tiennent en plus depuis la 0.1.27. Attendre les threads de la dernière analyse a supprimé la quatrième arène et 20 à 24 MiB, sur une différence d'environ 50 à 80 MiB avec la 0.1.26. La règle : une cause est nommée pour la partie qu'elle explique d'après la mesure, et le reste reste ouvert avec sa taille.
 
 ## 0.1.28 (2026-12-21)
 

@@ -91,6 +91,7 @@ Abgesehen von cargos eigenem Speicher heruntergeladener Crates wurde auf der Mas
 
 - **Ein Text, nach seinem Aussehen ersetzt.** Die erste Form von 0.1.29 setzte ohne die Schnittstelle den echten Pfad in jede Zeile einer Diagnose zurück, die wie ein Ort der Bibliothek begann. Ein `compile_error!` mit einer solchen Zeile in seiner Meldung bekam ebenfalls den echten Pfad. Die Regel: Ein Text wird nur dort geändert, wo seine Herkunft bekannt ist, nie danach, wie er aussieht; wo die Herkunft nicht bekannt ist, nichts ändern und stattdessen vorbereiten, was gebraucht wird.
 - **Der Text von cargo hat keine Herkunft.** Die zweite Form setzte den Pfad anhand der Spans einer Diagnose zurück. Ein Crate, das der echte Compiler ohne die Schnittstelle über cargo kompiliert, meldet über cargo, als fertigen Text ohne Spans, sodass die Form dort nicht halten konnte; die zwei Ordner der Bibliothek haben sie ersetzt.
+- **Ein Teil für das Ganze genommen.** Nach der Veröffentlichung las die Arbeit am Speicher die vierte Arena des Allokators als den Speicher, den die Analyseprozesse seit 0.1.27 mehr halten. Das Warten auf die Threads der letzten Analyse beseitigte die vierte Arena und 20 bis 24 MiB, von einem Unterschied von etwa 50 bis 80 MiB zu 0.1.26. Die Regel: Eine Ursache wird für den Teil benannt, den sie nach der Messung erklärt, und der Rest bleibt mit seiner Größe offen.
 
 ## 0.1.28 (2026-12-21)
 

@@ -156,6 +156,31 @@ satırlık bir yazma ve bir çalıştırma için medyanda 6.484 ila 6.591 ms ver
   sonraki başlatmalar 108 ila 135 ms'de; sayfanın bir değişikliğinden sonraki istek medyanda 6.85
   ila 6.95 ms, `Cargo.toml` değişikliğinden sonra 115.8 ila 117.8 ms sürer.
 
+### Bellek ayırıcısının dördüncü arenası, 0.1.29'un yayımlanmasından sonra ölçüldü
+
+0.1.27'den beri dört sayfada dört istemcinin analiz süreçleri 0.1.26'ya göre daha fazla bellek
+tutar. 2026-12-22'de 00:05'ten 02:02'ye kadar ölçüldü (`research/2026-12-22-0.1.30/`):
+
+- **Dördüncü arena nereden gelir.** Analiz süreci her analiz için üç iş parçacığı başlatır:
+  jobserver'ın bir yardımcısı, derleyicinin iş parçacığı ve onun havuzunun ikinci bir iş parçacığı;
+  derleyicinin iş parçacığı erken yanıtı gönderir, kapanış yanıtı ise analiz döndüğünde gelir. Her
+  biri yaklaşık 39,000 hazırlıklık altı dakikalık iki turda 0.1.26'nın hiçbir analiz süreci
+  glibc'nin dördüncü bir arenasını almadı, 0.1.29'un sekiz sürecinden beşi ise 4,676 ila 31,808
+  istekten sonra aldı; beşinin üçünde o anda, bir analizin iki iş parçacığı olduğu yerde,
+  derleyicinin üç iş parçacığı yaşıyordu. Son analizin havuz iş parçacığı, sonraki analiz iş
+  parçacıklarını başlattığında hâlâ yaşıyordu. 0.1.26'ya kadar sunucu yanıtını ancak program
+  yazıldıktan sonra alıyordu; bu da o iş parçacığına bitmek için zaman bırakıyordu.
+- **Bu iş parçacıklarını bekleyen bir kol,** her analizden önce en fazla 5 ms, 0.1.29 ve 0.1.26 ile
+  sırayla ölçüldü, her biri 55,000 hazırlık, iki tur: hiçbir analiz süreci dördüncü bir arena almadı
+  ve dört süreç sonunda 323.0 ve 287.3 MiB anonim bellek tuttu; 0.1.29 ise 346.6 ve 307.1 MiB,
+  0.1.26 da 259.3 ve 269.7 MiB tuttu. Sayaçlı bir kopya 55,000 analizden 211'inden önce bekledi,
+  medyanda 146 µs ve en fazla 1.8 ms. Bir kaydetmeden sonraki istek aynı hızdaydı; bir sayfada
+  duraklamasız dört istemci iki turda da medyanda 0.4 ms ve p95'te 1 ms daha fazla sürdü.
+- **Alınmadı:** üç arenayla bir analiz süreci hâlâ 73 ila 82 MiB tutar, 0.1.26 ise 54 ila 71 MiB
+  tutuyordu; yani dördüncü arena farkın yalnızca bir parçasıdır ve kol, dört istemcinin bir sayfayı
+  paylaştığı yerde biraz maliyet getirir. Farkın geri kalanı açıklanmadı; bunun için hiçbir sürüm
+  yayımlanmadı.
+
 ## 0.1.28
 
 2026-12-21'de, 0.0.3 altında anlatılan Linux makinesinde, 0.1.27 ile aynı toolchain'le ölçüldü. Bir

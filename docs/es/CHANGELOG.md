@@ -92,6 +92,7 @@ Aparte del almacén propio de cargo con los crates descargados, no se cambió na
 
 - **Un texto reemplazado por su aspecto.** La primera forma de la 0.1.29 volvía a poner sin la interfaz la ruta real en cada línea de un diagnóstico que empezaba como un lugar de la biblioteca. Un `compile_error!` con una línea así en su mensaje recibía también la ruta real. La regla: un texto solo se cambia donde se conoce su origen, nunca por su aspecto; donde no se conoce el origen, no cambiar nada y preparar en su lugar lo que hace falta.
 - **El texto de cargo no tiene origen.** La segunda forma volvía a poner la ruta según los spans de un diagnóstico. Un crate que el compilador real compila a través de cargo sin la interfaz informa a través de cargo, como texto terminado sin spans, así que la forma no podía sostenerse allí; las dos carpetas de la biblioteca la sustituyeron.
+- **Una parte tomada por el todo.** Tras la publicación, el trabajo sobre la memoria leyó la cuarta arena del asignador de memoria como la memoria que los procesos de análisis retienen de más desde la 0.1.27. Esperar a los hilos del último análisis eliminó la cuarta arena y 20 a 24 MiB, de una diferencia de unos 50 a 80 MiB con la 0.1.26. La regla: una causa se nombra para la parte que la medición mostró que explica, y el resto queda abierto con su tamaño.
 
 ## 0.1.28 (2026-12-21)
 

@@ -161,6 +161,32 @@ ms für ein Schreiben und einen Lauf über die HTTP-API von 8 Zeilen.
   bis 410 ms vor, spätere Starts in 108 bis 135 ms; die Anfrage nach einer Änderung der Seite dauert
   im Median 6.85 bis 6.95 ms, nach einer Änderung von `Cargo.toml` 115.8 bis 117.8 ms.
 
+### Die vierte Arena des Allokators, gemessen nach der Veröffentlichung von 0.1.29
+
+Seit 0.1.27 halten die Analyseprozesse von vier Clients auf vier Seiten mehr Speicher als mit
+0.1.26. Gemessen am 2026-12-22 von 00:05 bis 02:02 (`research/2026-12-22-0.1.30/`):
+
+- **Woher die vierte Arena kommt.** Für jede Analyse startet der Analyseprozess drei Threads: einen
+  Helfer des Jobservers, den Thread des Compilers und einen zweiten Thread seines Pools; der Thread
+  des Compilers sendet die frühe Antwort, und die abschließende Antwort folgt, wenn die Analyse
+  zurückgekehrt ist. In zwei Runden von sechs Minuten, je etwa 39,000 Vorbereitungen, nahm kein
+  Analyseprozess von 0.1.26 eine vierte Arena von glibc, und fünf von acht von 0.1.29 nahmen eine,
+  nach 4,676 bis 31,808 Anfragen; in drei der fünf lebten in diesem Moment drei Threads des
+  Compilers, wo eine Analyse zwei hat. Der Thread des Pools der letzten Analyse lebte noch, als die
+  nächste Analyse ihre Threads startete. Bis 0.1.26 bekam der Server seine Antwort erst, nachdem das
+  Programm geschrieben war, und das ließ diesem Thread die Zeit, zu enden.
+- **Eine Variante, die auf diese Threads wartet,** höchstens 5 ms vor jeder Analyse, im Wechsel mit
+  0.1.29 und 0.1.26 gemessen, je 55,000 Vorbereitungen, zwei Runden: Kein Analyseprozess nahm eine
+  vierte Arena, und die vier hielten am Ende 323.0 und 287.3 MiB anonymen Speicher, wo 0.1.29 346.6
+  und 307.1 MiB hielt und 0.1.26 259.3 und 269.7 MiB. Eine Kopie mit einem Zähler wartete vor 211
+  von 55,000 Analysen, 146 µs im Median und höchstens 1.8 ms. Die Anfrage nach einem Speichern war
+  gleich schnell; vier Clients ohne Pause auf einer Seite brauchten in beiden Runden 0.4 ms mehr im
+  Median und 1 ms mehr beim p95.
+- **Nicht übernommen:** Mit drei Arenen hält ein Analyseprozess noch 73 bis 82 MiB, wo 0.1.26 54 bis
+  71 MiB hielt; die vierte Arena ist also nur ein Teil des Unterschieds, und die Variante kostet ein
+  wenig, wo sich vier Clients eine Seite teilen. Der Rest des Unterschieds wurde nicht erklärt;
+  dafür wurde keine Version veröffentlicht.
+
 ## 0.1.28
 
 Gemessen am 2026-12-21 auf der unter 0.0.3 beschriebenen Linux-Maschine, mit derselben Toolchain wie

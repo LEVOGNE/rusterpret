@@ -91,6 +91,7 @@ cargo'nun indirilen crate'ler için kendi deposu dışında, makinede bu denetim
 
 - **Görünüşüne göre değiştirilen bir metin.** 0.1.29'un ilk biçimi, arayüz olmadan, kütüphanenin bir yeri gibi başlayan bir tanılamanın her satırına gerçek yolu geri koyuyordu. Mesajında böyle bir satır bulunan bir `compile_error!` de gerçek yolu aldı. Kural: bir metin yalnızca kökeninin bilindiği yerde değiştirilir, asla görünüşüne göre değil; kökenin bilinmediği yerde hiçbir şeyi değiştirme, bunun yerine gerekeni hazırla.
 - **Cargo'nun metninin kökeni yoktur.** İkinci biçim yolu bir tanılamanın span'lerine göre geri koyuyordu. Gerçek derleyicinin arayüz olmadan cargo üzerinden derlediği bir crate, cargo üzerinden, span'siz bitmiş metin olarak bildirir; bu yüzden biçim orada tutunamadı; kütüphanenin iki klasörü onun yerini aldı.
+- **Bütün sanılan bir parça.** Yayımlamadan sonra bellek üzerindeki çalışma, bellek ayırıcısının dördüncü arenasını analiz süreçlerinin 0.1.27'den beri fazladan tuttuğu bellek olarak okudu. Son analizin iş parçacıklarını beklemek dördüncü arenayı ve 0.1.26'ya göre yaklaşık 50 ila 80 MiB'lik bir farktan 20 ila 24 MiB'yi ortadan kaldırdı. Kural: bir neden, ölçümle açıkladığı gösterilen parça için adlandırılır ve geri kalanı büyüklüğüyle açık kalır.
 
 ## 0.1.28 (2026-12-21)
 

@@ -165,6 +165,33 @@ en médiane pour une écriture et une exécution par l'API HTTP de 8 lignes.
   375 à 410 ms, les démarrages suivants en 108 à 135 ms ; la requête après une modification de la
   page prend 6.85 à 6.95 ms en médiane, après une modification de `Cargo.toml` 115.8 à 117.8 ms.
 
+### La quatrième arène de l'allocateur, mesurée après la publication de la 0.1.29
+
+Depuis la 0.1.27 les processus d'analyse de quatre clients sur quatre pages tiennent plus de mémoire
+qu'avec la 0.1.26. Mesuré le 2026-12-22 de 00:05 à 02:02 (`research/2026-12-22-0.1.30/`) :
+
+- **D'où vient la quatrième arène.** Pour chaque analyse le processus d'analyse démarre trois
+  threads : un auxiliaire du jobserver, le thread du compilateur et un deuxième thread de son pool ;
+  le thread du compilateur envoie la réponse en avance, et la réponse finale suit quand l'analyse
+  est revenue. En deux tours de six minutes, environ 39,000 préparations chacun, aucun processus
+  d'analyse de la 0.1.26 n'a pris de quatrième arène de glibc, et cinq sur huit de la 0.1.29 en ont
+  pris une, après 4,676 à 31,808 requêtes ; dans trois des cinq, trois threads du compilateur
+  vivaient à ce moment, là où une analyse en a deux. Le thread du pool de la dernière analyse était
+  encore en vie quand l'analyse suivante a démarré ses threads. Jusqu'à la 0.1.26 le serveur ne
+  recevait sa réponse qu'une fois le programme écrit, ce qui laissait à ce thread le temps de se
+  terminer.
+- **Une variante qui attend ces threads,** au plus 5 ms avant chaque analyse, mesurée en alternance
+  avec la 0.1.29 et la 0.1.26, 55,000 préparations chacune, deux tours : aucun processus d'analyse
+  n'a pris de quatrième arène, et les quatre tenaient à la fin 323.0 et 287.3 MiB de mémoire anonyme
+  là où la 0.1.29 tenait 346.6 et 307.1 MiB et la 0.1.26 259.3 et 269.7 MiB. Une copie avec un
+  compteur a attendu avant 211 analyses sur 55,000, 146 µs en médiane et au plus 1.8 ms. La requête
+  après un enregistrement était aussi rapide ; quatre clients sans pause sur une page ont pris 0.4
+  ms de plus en médiane et 1 ms de plus au p95 dans les deux tours.
+- **Non retenue :** avec trois arènes un processus d'analyse tient encore 73 à 82 MiB là où la
+  0.1.26 tenait 54 à 71 MiB, donc la quatrième arène n'est qu'une partie de la différence, et la
+  variante coûte un peu là où quatre clients partagent une page. Le reste de la différence n'a pas
+  été expliqué ; aucune version n'a été publiée pour cela.
+
 ## 0.1.28
 
 Mesuré le 2026-12-21 sur la machine Linux décrite sous 0.0.3, avec la même toolchain que la 0.1.27.

@@ -160,6 +160,32 @@ la mediana para una escritura y una ejecución por la API HTTP de 8 líneas.
   a 410 ms, los arranques posteriores en 108 a 135 ms; la petición tras un cambio de la página tarda
   6.85 a 6.95 ms en la mediana, tras un cambio de `Cargo.toml` 115.8 a 117.8 ms.
 
+### La cuarta arena del asignador de memoria, medida tras la publicación de la 0.1.29
+
+Desde la 0.1.27 los procesos de análisis de cuatro clientes sobre cuatro páginas retienen más
+memoria que con la 0.1.26. Medido el 2026-12-22 de 00:05 a 02:02 (`research/2026-12-22-0.1.30/`):
+
+- **De dónde viene la cuarta arena.** Para cada análisis el proceso de análisis arranca tres hilos:
+  un ayudante del jobserver, el hilo del compilador y un segundo hilo de su pool; el hilo del
+  compilador envía la respuesta temprana, y la respuesta de cierre sigue cuando el análisis ha
+  vuelto. En dos rondas de seis minutos, unas 39,000 preparaciones cada una, ningún proceso de
+  análisis de la 0.1.26 tomó una cuarta arena de glibc, y cinco de ocho de la 0.1.29 sí, tras 4,676
+  a 31,808 peticiones; en tres de los cinco vivían en ese momento tres hilos del compilador donde un
+  análisis tiene dos. El hilo del pool del último análisis seguía vivo cuando el análisis siguiente
+  arrancó sus hilos. Hasta la 0.1.26 el servidor recibía su respuesta solo después de que el
+  programa se hubiera escrito, lo que dejaba a ese hilo el tiempo de terminar.
+- **Una variante que espera a esos hilos,** como mucho 5 ms antes de cada análisis, medida por
+  turnos con la 0.1.29 y la 0.1.26, 55,000 preparaciones cada una, dos rondas: ningún proceso de
+  análisis tomó una cuarta arena, y los cuatro retenían al final 323.0 y 287.3 MiB de memoria
+  anónima donde la 0.1.29 retenía 346.6 y 307.1 MiB y la 0.1.26 259.3 y 269.7 MiB. Una copia con un
+  contador esperó antes de 211 de 55,000 análisis, 146 µs en la mediana y como mucho 1.8 ms. La
+  petición tras un guardado fue igual de rápida; cuatro clientes sin pausa sobre una página tardaron
+  0.4 ms más en la mediana y 1 ms más en el p95 en ambas rondas.
+- **No adoptada:** con tres arenas un proceso de análisis sigue reteniendo 73 a 82 MiB donde la
+  0.1.26 retenía 54 a 71 MiB, así que la cuarta arena es solo una parte de la diferencia, y la
+  variante cuesta un poco donde cuatro clientes comparten una página. El resto de la diferencia no
+  se explicó; no se publicó ninguna versión por ello.
+
 ## 0.1.28
 
 Medido el 2026-12-21 en la máquina Linux descrita en la 0.0.3, con la misma toolchain que la 0.1.27.
