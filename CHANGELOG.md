@@ -125,6 +125,8 @@ Afterwards the installation was run the way a user runs it, outside the checkout
 
 Apart from cargo's own store of downloaded crates, nothing outside the directories of this check was changed on the machine.
 
+- Added after the publication: on a Mac with Apple M5 Max (macOS 27.3) the agent "Rusterpret Debugger" checked the published 0.1.31, installed from crates.io with `--locked` into a fresh cargo home, whose package is the tag `38e089f` (`research/2026-12-22-0.1.31/mac-published/`). The first page and its change answered `41` and `42` in the same process. Behind the interface a `compile_error!` with the real path of the cache folder and one with the real path of the cargo home came back as they were written, and `describe` of a project with a crate showed `strsim=<cache>/…` and `dependency=<cache>/…` in its arguments. Without a list of tests by hand and with `RUSTERPRET_TEST_SKIP` alone: of the 428 tests of the tag 298 passed in full, 8 with a part left out, 94 were left out by their kinds, 28 were ignored, and none failed; all 794 listeners stayed inside the range given to that machine.
+
 ### Mistakes and what they taught in 0.1.31
 
 - **A sentence about a path nobody ran.** The developer wrote that a server whose standard library cannot be prepared ends before it prints its address, so that no answer behind the interface could name a place. That was read from the code and wrong: the server starts since 0.1.19 and answers every page with the reason. Run with the interface, three branches of that reason named a file above the cache folder. The rule: a sentence about what cannot happen is a case to run.

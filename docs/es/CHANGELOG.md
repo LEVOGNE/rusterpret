@@ -126,6 +126,8 @@ Después la instalación se ejecutó como la ejecuta un usuario, fuera del check
 
 Aparte del almacén propio de cargo con los crates descargados, no se cambió nada en la máquina fuera de los directorios de esta comprobación.
 
+- Añadido después de la publicación: en un Mac con Apple M5 Max (macOS 27.3) el agente "Rusterpret Debugger" comprobó la 0.1.31 publicada, instalada desde crates.io con `--locked` en un cargo home nuevo, cuyo paquete es la etiqueta `38e089f` (`research/2026-12-22-0.1.31/mac-published/`). La primera página y su cambio respondieron `41` y `42` en el mismo proceso. Detrás de la interfaz, un `compile_error!` con la ruta real de la carpeta de caché y otro con la ruta real del cargo home volvieron tal como se escribieron, y `describe` de un proyecto con un crate mostró `strsim=<cache>/…` y `dependency=<cache>/…` en sus argumentos. Sin una lista de pruebas hecha a mano y solo con `RUSTERPRET_TEST_SKIP`: de las 428 pruebas de la etiqueta pasaron por completo 298, 8 con una parte omitida, 94 se omitieron por sus tipos, 28 estaban ignoradas, y ninguna falló; los 794 listeners se quedaron dentro del rango asignado a esa máquina.
+
 ### Errores cometidos en la 0.1.31 y lo que enseñaron
 
 - **Una frase sobre un camino que nadie ejecutó.** El desarrollador escribió que un servidor cuya biblioteca estándar no se puede preparar termina antes de imprimir su dirección, de modo que ninguna respuesta detrás de la interfaz podía nombrar un lugar. Eso se leyó del código y era falso: el servidor arranca desde la 0.1.19 y responde a cada página con el motivo. Ejecutadas con la interfaz, tres ramas de ese motivo nombraron un archivo por encima de la carpeta de caché. La regla: una frase sobre lo que no puede ocurrir es un caso que hay que ejecutar.
