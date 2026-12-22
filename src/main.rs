@@ -23761,13 +23761,23 @@ impl Cli {
     }
 
     fn run() -> ExitCode {
-        let arguments: Vec<String> = std::env::args_os()
-            .skip(1)
-            .filter_map(|argument| argument.into_string().ok())
-            .collect();
         if let Some(shim) = Shim::active() {
             return shim.run(std::env::args_os().skip(1).collect());
         }
+        let arguments: Vec<String> = match std::env::args_os()
+            .skip(1)
+            .map(OsString::into_string)
+            .collect()
+        {
+            Ok(arguments) => arguments,
+            Err(argument) => {
+                eprintln!(
+                    "rusterpret: the argument {} is not valid UTF-8, and Rusterpret takes only folders, files and options named in UTF-8",
+                    argument.to_string_lossy()
+                );
+                return ExitCode::from(2);
+            }
+        };
         if arguments == [Craft::FLAG] {
             return Craft::work();
         }

@@ -3468,6 +3468,51 @@ fn a_cargo_home_inside_the_served_folder_is_refused_as_a_folder_of_the_project()
 }
 
 #[test]
+fn a_folder_named_in_bytes_that_are_not_utf8_is_refused_and_no_other_folder_is_served() {
+    use std::os::unix::ffi::OsStrExt;
+    let base = Live::directory("not-utf8");
+    let mut name = b"site".to_vec();
+    name.push(0xff);
+    let site = base.join(std::ffi::OsStr::from_bytes(&name));
+    Live::put(&site.join("index.rs"), b"pub fn run() -> i32 {\n    7\n}\n");
+    Live::put(&base.join("index.rs"), b"pub fn run() -> i32 {\n    8\n}\n");
+    for options in [&[][..], &["--api"][..]] {
+        let mut child = Live::server()
+            .current_dir(&base)
+            .arg("serve")
+            .arg(&site)
+            .args(["--port", "0"])
+            .args(options)
+            .env("RUSTERPRET_TOKEN", Live::TOKEN)
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .expect("rusterpret runs");
+        let deadline = Instant::now() + Duration::from_secs(30);
+        while child.try_wait().expect("the state of rusterpret").is_none() {
+            if Instant::now() > deadline {
+                let _ = child.kill();
+                let _ = child.wait();
+                panic!("{options:?}: rusterpret started a server for another folder");
+            }
+            thread::sleep(Duration::from_millis(20));
+        }
+        let output = child.wait_with_output().expect("the output of rusterpret");
+        let said = String::from_utf8_lossy(&output.stderr);
+        assert_eq!(output.status.code(), Some(2), "{options:?}: {said}");
+        assert!(
+            said.contains("is not valid UTF-8"),
+            "{options:?}: a folder that is not named in UTF-8 is refused, where the server served the folder it was started in: {said}"
+        );
+        assert!(
+            String::from_utf8_lossy(&output.stdout).is_empty(),
+            "{options:?}"
+        );
+    }
+}
+
+#[test]
 fn a_folder_of_the_page_named_like_the_placeholder_of_the_toolchain_stays_its_own() {
     let page = "#[path = \"<toolchain>/part.rs\"]\nmod inner;\n\npub fn run() -> usize {\n    include_str!(\"<toolchain>/own.txt\").len() + inner::three()\n}\n";
     let files = [
