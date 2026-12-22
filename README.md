@@ -1657,8 +1657,8 @@ is needed. `cargo install --path .` installs the `rusterpret` command from the c
 
 The commands of this table ran on the Linux test machine for 0.1.34 on the code of `b995b12`, before
 it was published (`research/2026-12-22-0.1.34/readme-table/`): the rows of the build, the
-installation and the first start belong to the last step of every release, and the last four rows to
-`testctl.py full` and the measurement of the version. Up to 0.1.33 this sentence named each new
+installation and the first start belong to the last step of every release, and the last four rows
+ran with `testctl.py full` on `7a8e228` and with the measurement of the version. Up to 0.1.33 this sentence named each new
 version, while the changelog records the last run of these commands for 0.1.22. That machine keeps
 the port 8787 free for other work, so every `serve` and every `mcp` with a port ran there with
 another port, and every `curl` asked that port:
@@ -1724,9 +1724,9 @@ another port, and every `curl` asked that port:
 | `node tests/playground/page.mjs`, which runs the script of the page against two real playgrounds and a stand-in for the document | 40 checks passed |
 | the page of the playground in a browser | not on the Linux test machine, which has no browser for it. The checking agent opened it in Chromium 158 on macOS 27.0.1 on the code of 0.1.13, commit `aa1e014`: 19 checks of a visitor and 2 of the browser's history passed. The files of the page did not change after 0.1.13 |
 | a session in a virtual machine (`--machine`, `--kernel`, `--image`) | not run. The Linux test machine has no access to `/dev/kvm`. A test starts the playground with a stand-in for Firecracker and checks the plan of the machine and the way to its socket |
-| `cargo test` | 365 tests passed, 7 ignored: the benchmark, the endurance run, the four tests of the cold start and a helper the tests start as a process of their own |
+| `cargo test` | 435 tests passed, 8 ignored: the benchmark, the endurance run, the five tests of the cold start and a helper the tests start as a process of their own |
 | `RUSTERPRET_TARGET=aarch64-apple-darwin cargo test`, which runs every test with the standard library of macOS on Apple Silicon, interpreted on Linux | every test passed except two that are left out on purpose: one compares vector code of x86_64, and one compares the arguments of a local library with `cargo check -v` for that target, for which the toolchain of the host has no standard library |
-| `uv run --no-project measure.py <results> <program of 0.1.23> <port> benchmarks pause pages interface playground crates install`, which runs `cargo test --release --test acceptance benchmark -- --ignored --nocapture` six times and a fresh installation three times | the measurements in `BENCHMARKS.md` |
+| `uv run --no-project measure.py <results> <program of 0.1.33> <port> benchmarks crates`, which runs `cargo test --release --test acceptance benchmark -- --ignored --nocapture` six times; every phase of it last ran for 0.1.30 | the measurements in `BENCHMARKS.md` |
 | `RUSTERPRET_REFERENCE=<folder with the TypeScript SDK for MCP> uv run --no-project testctl.py full` | format, lint, the fuzz package, tests, the check with the reference client, deep random run, three minutes of fuzzing for each of the four targets, the cold start and package passed |
 
 The one-line installer and the installation from crates.io can only be run once a version is public.

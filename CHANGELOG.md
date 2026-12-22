@@ -57,6 +57,12 @@ On the Linux machine, the phases `benchmarks` and `crates` of `measure.py` again
 
 ### Verification of 0.1.34
 
+`testctl.py full` passed on `7a8e228`, on an isolated copy. Executed: format and lint of the program, of the fuzz package and of the guest, the 435 tests with 8 ignored, the page of the playground, the reference client with the TypeScript SDK 1.32.2 over both transports, the tests with the standard library of `aarch64-apple-darwin`, of which two are left out as before, the deep random run with the seed 1797979501 over 20,000 rounds, 181 s of fuzzing for each of the four targets, in each nothing found in the budget, the cold start, and the package. Taken over from an earlier run: nothing. Skipped: two parts of two tests of the kind `case-folding` in the tests and in those with the standard library of macOS, because the file system of this machine tells upper and lower case apart; and Miri and Loom, which have nothing to check. Incomplete: nothing. No schedule is set up in the record of the tests. The program is the one of `5571a8c`: the commits after it change documents and records. The commands of the README ran on `b995b12`, whose program differs from it by the number alone.
+
+@REVIEW@
+
+@MAC@
+
 ### Mistakes and what they taught in 0.1.34
 
 - **A sentence that moved with the number.** The sentence above the table "What was actually run" in the README named each new version as the code its commands ran on, while they had last run for 0.1.22; the verification of 0.1.33 said so itself, and the sentence said the opposite. Two numbers of the table were out of date. A sentence that states a run now names the commit it ran on and where its output lies.
