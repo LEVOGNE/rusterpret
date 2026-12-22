@@ -13414,30 +13414,126 @@ impl Share {
     }
 }
 
+enum Stocking {
+    Idle,
+    Running(u64),
+    Ready,
+}
+
+struct Shelved {
+    stocking: Stocking,
+    failed: Option<(u64, Trouble, String)>,
+}
+
 struct Larder {
     cache: Option<PathBuf>,
     limit: Duration,
+    patience: Duration,
     journal: Arc<Journal>,
-    ready: Mutex<bool>,
+    shelved: Arc<(Mutex<Shelved>, Condvar)>,
     placed: bool,
 }
 
 impl Larder {
-    fn ready(&self) -> Result<(), (Trouble, String)> {
-        let mut ready = self.ready.lock().unwrap_or_else(PoisonError::into_inner);
-        if *ready {
+    fn stocked(ready: bool) -> Arc<(Mutex<Shelved>, Condvar)> {
+        let stocking = match ready {
+            true => Stocking::Ready,
+            false => Stocking::Idle,
+        };
+        Arc::new((
+            Mutex::new(Shelved {
+                stocking,
+                failed: None,
+            }),
+            Condvar::new(),
+        ))
+    }
+
+    fn first(&self) -> Result<(), (Trouble, String)> {
+        let Some(cache) = &self.cache else {
             return Ok(());
-        }
-        if let Some(cache) = &self.cache {
-            Library::prepare(cache, &self.journal, self.limit, self.placed)
-                .map_err(|(trouble, report)| (trouble, self.told(report)))?;
-        }
-        *ready = true;
+        };
+        Library::prepare(cache, &self.journal, self.limit, self.placed).map_err(
+            |(trouble, report)| (trouble, Self::told(self.placed, &self.journal, report)),
+        )?;
+        let (shelved, _) = &*self.shelved;
+        shelved
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .stocking = Stocking::Ready;
         Ok(())
     }
 
-    fn told(&self, report: String) -> String {
-        if !self.placed {
+    fn ready(&self) -> Result<(), (Trouble, String)> {
+        let (shelved, turned) = &*self.shelved;
+        let mut held = shelved.lock().unwrap_or_else(PoisonError::into_inner);
+        let attempt = match (&held.stocking, &self.cache) {
+            (Stocking::Ready, _) | (_, None) => return Ok(()),
+            (Stocking::Running(attempt), _) => *attempt,
+            (Stocking::Idle, Some(cache)) => {
+                let attempt = held.failed.as_ref().map_or(1, |(last, _, _)| last + 1);
+                held.stocking = Stocking::Running(attempt);
+                let (cache, journal, shared) = (
+                    cache.clone(),
+                    Arc::clone(&self.journal),
+                    Arc::clone(&self.shelved),
+                );
+                let (limit, placed) = (self.limit, self.placed);
+                let started = thread::Builder::new().spawn(move || {
+                    let outcome = Library::prepare(&cache, &journal, limit, placed);
+                    let (shelved, turned) = &*shared;
+                    let mut held = shelved.lock().unwrap_or_else(PoisonError::into_inner);
+                    match outcome {
+                        Ok(_) => held.stocking = Stocking::Ready,
+                        Err((trouble, report)) => {
+                            held.stocking = Stocking::Idle;
+                            held.failed =
+                                Some((attempt, trouble, Self::told(placed, &journal, report)));
+                        }
+                    }
+                    turned.notify_all();
+                });
+                if started.is_err() {
+                    held.stocking = Stocking::Idle;
+                    return Err((
+                        Trouble::Compiler,
+                        String::from(
+                            "rusterpret: cannot prepare the standard library: no thread could be started for it\n",
+                        ),
+                    ));
+                }
+                attempt
+            }
+        };
+        let deadline = Instant::now() + self.patience;
+        loop {
+            match (&held.stocking, &held.failed) {
+                (Stocking::Ready, _) => return Ok(()),
+                (_, Some((last, trouble, report))) if *last >= attempt => {
+                    return Err((*trouble, report.clone()));
+                }
+                _ => {}
+            }
+            let left = deadline.saturating_duration_since(Instant::now());
+            if left.is_zero() {
+                return Err((
+                    Trouble::Compiler,
+                    format!(
+                        "rusterpret: the standard library is still being prepared, and this request waited for it for the limit of {} s. Its preparation goes on, ask again. The limit is set with {} <seconds>\n",
+                        self.patience.as_secs(),
+                        Workers::SETTING
+                    ),
+                ));
+            }
+            held = turned
+                .wait_timeout(held, left)
+                .unwrap_or_else(PoisonError::into_inner)
+                .0;
+        }
+    }
+
+    fn told(placed: bool, journal: &Journal, report: String) -> String {
+        if !placed {
             return report;
         }
         let reason = report.strip_prefix("rusterpret: ").unwrap_or(&report);
@@ -13445,7 +13541,7 @@ impl Larder {
         let hidden = format!(
             "rusterpret: {reason}. While the interface for programs is on, what stands in the way is named only in the output of the server, because it names files outside the served folder. The next request prepares the standard library again.\n"
         );
-        self.journal.parted(report.trim_end(), hidden.trim_end());
+        journal.parted(report.trim_end(), hidden.trim_end());
         hidden
     }
 }
@@ -18260,8 +18356,9 @@ impl Fuzz {
                     stock: Larder {
                         cache: None,
                         limit: Duration::from_secs(Crates::LIMIT),
+                        patience: Duration::from_secs(1),
                         journal: Arc::clone(&journal),
-                        ready: Mutex::new(true),
+                        shelved: Larder::stocked(true),
                         placed: true,
                     },
                     journal: Arc::clone(&journal),
@@ -22705,6 +22802,7 @@ impl Library {
             .unwrap_or_default()
     }
     const RECIPE: &'static str = "2";
+    const POLL: Duration = Duration::from_millis(50);
     const PLACED: &'static str = "-placed";
 
     fn target() -> String {
@@ -23287,9 +23385,33 @@ impl Library {
             )
         };
         let unwritten = |error: io::Error| failed(error.to_string());
-        fs::create_dir_all(folder).map_err(unwritten)?;
-        let lock = fs::File::create(folder.join("lock")).map_err(unwritten)?;
-        lock.lock().map_err(unwritten)?;
+        let unmade = |error: io::Error| failed(format!("{}: {error}", folder.display()));
+        fs::create_dir_all(folder).map_err(unmade)?;
+        let lock = fs::File::create(folder.join("lock")).map_err(unmade)?;
+        let began = Instant::now();
+        let mut waited = false;
+        loop {
+            match lock.try_lock() {
+                Ok(()) => break,
+                Err(fs::TryLockError::Error(error)) => return Err(unwritten(error)),
+                Err(fs::TryLockError::WouldBlock) if began.elapsed() >= limit => {
+                    return Err(failed(format!(
+                        "another process has held its preparation for longer than the limit of {} s. The limit is set with {} <seconds>",
+                        limit.as_secs(),
+                        Crates::SETTING
+                    )));
+                }
+                Err(fs::TryLockError::WouldBlock) => {
+                    if !waited {
+                        journal.note(
+                            "rusterpret: waiting for another process that prepares the standard library ...",
+                        );
+                    }
+                    waited = true;
+                    thread::sleep(Self::POLL);
+                }
+            }
+        }
         if ready.is_file() {
             return Ok(());
         }
@@ -23557,11 +23679,12 @@ impl Cli {
         let stock = Larder {
             cache: Some(cache),
             limit: options.cargo,
+            patience: options.patience,
             journal: Arc::clone(&journal),
-            ready: Mutex::new(false),
+            shelved: Larder::stocked(false),
             placed: guarded,
         };
-        let stocked = match stock.ready() {
+        let stocked = match stock.first() {
             Ok(()) => true,
             Err((_, report)) => {
                 journal.note(report.trim_end());
