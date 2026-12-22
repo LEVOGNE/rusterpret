@@ -1,0 +1,24 @@
+0 0.1.33 installed 0.87 {'collections': 1.121, 'integers': 8.371}
+0 0.1.33 built here 0.88 {'collections': 1.118, 'integers': 8.409}
+0 0.1.34 0.89 {'collections': 1.181, 'integers': 8.812}
+1 0.1.33 built here 0.83 {'collections': 1.087, 'integers': 8.346}
+1 0.1.34 0.83 {'collections': 1.112, 'integers': 8.675}
+1 0.1.33 installed 0.85 {'collections': 1.102, 'integers': 8.438}
+2 0.1.34 0.86 {'collections': 1.118, 'integers': 8.571}
+2 0.1.33 installed 0.86 {'collections': 1.103, 'integers': 8.394}
+2 0.1.33 built here 0.87 {'collections': 1.101, 'integers': 8.339}
+3 0.1.33 installed 0.88 {'collections': 1.12, 'integers': 8.39}
+3 0.1.33 built here 0.89 {'collections': 1.097, 'integers': 8.363}
+3 0.1.34 0.89 {'collections': 1.139, 'integers': 8.695}
+4 0.1.33 built here 0.83 {'collections': 1.128, 'integers': 8.42}
+4 0.1.34 0.84 {'collections': 1.148, 'integers': 8.635}
+4 0.1.33 installed 0.84 {'collections': 1.106, 'integers': 8.51}
+5 0.1.34 0.85 {'collections': 1.1, 'integers': 8.566}
+5 0.1.33 installed 0.86 {'collections': 1.111, 'integers': 8.443}
+5 0.1.33 built here 0.88 {'collections': 1.122, 'integers': 8.44}
+0.1.33 installed collections medians 1.102 to 1.121 mean 1.11
+0.1.33 installed integers medians 8.371 to 8.51 mean 8.424
+0.1.33 built here collections medians 1.087 to 1.128 mean 1.109
+0.1.33 built here integers medians 8.339 to 8.44 mean 8.386
+0.1.34 collections medians 1.1 to 1.181 mean 1.133
+0.1.34 integers medians 8.566 to 8.812 mean 8.659

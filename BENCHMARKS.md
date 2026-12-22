@@ -41,6 +41,69 @@ against an older program, sets the state of the page cache before every run, cou
 processes use, and makes the other measurements of a section. `CONTRIBUTING.md` describes its
 phases.
 
+## 0.1.34
+
+Measured on 2026-12-22 on the Linux machine described under 0.0.3, with the same toolchain as
+0.1.33. What changed: behind the interface the session of a page maps `/<placeholder>` to
+`<placeholder>`, and an argument that is not UTF-8 is refused at the start; neither runs on the way
+of a request without the interface. The phases `benchmarks` and `crates` of `measure.py` ran against
+0.1.33 as installed from crates.io, from 23:02 to 23:19, on the build of `5571a8c`, whose program is
+the one of the candidate. Two programs lay outside; three programs and then six, all built the same
+way, were compared after it in turn (`research/2026-12-22-0.1.34/three-arms/`).
+
+| Environment | Value |
+| --- | --- |
+| Machine | AMD Ryzen 9 3950X, 16 cores, 32 threads, 60 GiB of memory |
+| Disk of the measured folders | WDC WD30EFRX, a hard disk of 3 TB that turns, with ext4 (`noatime`) |
+| System | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, running since the restart of 2026-12-10 at 05:31 |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Build | `release` profile with cargo defaults, binary of 2,717,992 bytes, the build of the commit `5571a8c` |
+| Compared with | `rusterpret` 0.1.33 as installed from crates.io, 2,713,144 bytes |
+| Limits | 100,000,000 steps, 1,000 nested calls, a stack of 4 MiB and a heap of 64 MiB per request |
+| Load | all 9 waits for a load below 0.9 reached it, the longest after 75 s; other processes used 0.10 to 0.12 processors during a run of the benchmark and 0.01 to 0.03 during one of `crates`, and no run was repeated |
+| Processor clock | governor `schedutil` with `acpi-cpufreq`: the processor lowers its clock when it has nothing to do |
+
+### Requests in 0.1.34
+
+Three runs of the benchmark per program in turn, without the interface, the library dropped from
+the page cache before every run. The lowest and the highest median and p95 of the three runs,
+milliseconds.
+
+| Measurement | Samples | 0.1.33 median | 0.1.33 p95 | 0.1.34 median | 0.1.34 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| process start until the port is open | 20 | 6.964 to 7.032 | 8.269 to 10.328 | 6.989 to 7.089 | 8.249 to 10.111 |
+| first request of a fresh process | 20 | 34.948 to 36.442 | 51.165 to 52.440 | 35.162 to 36.531 | 48.529 to 52.470 |
+| request on a reused version, 7 lines | 5,000 | 0.167 to 0.184 | 0.219 to 0.227 | 0.147 to 0.167 | 0.189 to 0.225 |
+| request after an edit, 7 lines | 300 | 6.205 to 6.310 | 7.075 to 7.913 | 6.196 to 6.218 | 6.802 to 9.026 |
+| request after an edit, 59 lines | 300 | 7.885 to 8.011 | 8.862 to 10.640 | 7.870 to 8.004 | 10.676 to 11.305 |
+| request after an edit, type error | 300 | 10.411 to 10.445 | 11.435 to 15.476 | 10.329 to 10.463 | 11.123 to 15.016 |
+| request after an edit, 196 lines | 300 | 35.219 to 35.470 | 44.595 to 46.087 | 35.244 to 35.757 | 40.631 to 48.344 |
+| request after an edit of a module, 101 lines | 300 | 24.460 to 24.876 | 33.341 to 35.091 | 24.607 to 24.947 | 28.556 to 34.323 |
+| request fib(27) interpreted | 30 | 30.618 to 30.803 | 31.885 to 34.906 | 30.758 to 32.084 | 32.114 to 36.194 |
+| request stopped by the step limit | 10 | 470.065 to 480.351 | 485.464 to 506.744 | 475.533 to 499.927 | 481.583 to 511.830 |
+| form that stores a case (`sync_all`) | 300 | 77.321 to 78.069 | 78.875 to 79.026 | 77.950 to 78.060 | 78.940 to 79.205 |
+| form for a case that is stored already | 300 | 0.410 to 0.438 | 0.511 to 0.771 | 0.417 to 0.429 | 0.743 to 0.761 |
+
+- **Every row overlaps with 0.1.33** but the request on a reused version, which is lower with
+  0.1.34: 0.147 to 0.167 ms beside 0.167 to 0.184 ms in median.
+- **Of the eleven example programs two lie outside,** both higher with 0.1.34: `collections.rs`
+  with 1.043 to 1.052 ms beside 0.997 to 1.027 ms, and `integers.rs` with 8.544 to 9.272 ms beside
+  8.425 to 8.452 ms in median. The steps are the same.
+- **That follows the build, not the code.** Six programs built the same way, 300 unchanged
+  requests per page and program, six rounds in turn at a load below 0.9: `integers.rs` takes 8.429
+  to 8.863 ms with 0.1.33 as installed, 8.325 to 9.113 ms with 0.1.33 built from its tag, 8.532 to
+  9.122 ms with the code of 0.1.33 and only the number 0.1.34, 8.620 to 9.124 ms with 0.1.34
+  without the change of the arguments, 8.337 to 8.437 ms with 0.1.34 without the change behind the
+  interface, and 8.515 to 8.666 ms with 0.1.34. The code of 0.1.33 under another number lies where
+  0.1.34 lies, and 0.1.34 without one of its changes lies lowest. This is the open point M5 of the
+  inventory: requests that only interpret move by a few percent between builds.
+
+### A page of a project in 0.1.34
+
+- **The phase `crates`, three runs:** the request after a change of the page takes 6.89 to 6.99 ms
+  in median, after a change of `Cargo.toml` 115.8 to 117.8 ms; later starts prepare the
+  dependencies in 109 to 119 ms, an unchanged request takes 0.43 to 0.49 ms.
+
 ## 0.1.33
 
 Measured on 2026-12-22 on the Linux machine described under 0.0.3, with the same toolchain as
