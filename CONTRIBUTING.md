@@ -3046,6 +3046,58 @@ like native Rust wherever it was compared, with the same overflow checks, on Lin
 it leaves open: nothing was run on macOS or Windows, `f16`, `f128` and the fast-math intrinsics
 are answered with 501, and arithmetic inside threads is not part of it because threads are not.
 
+**State of 0.1.x on 2026-12-22, after 0.1.33,** written for the decision about 0.2.0. Only what a
+test, a run or a measurement in the changelog shows is counted here.
+
+What 0.1.17 to 0.1.33 brought, each version checked by an agent that did not write the code and,
+since 0.1.23, before its release on a Mac with Apple Silicon:
+
+- **Projects as cargo builds them (0.1.17 to 0.1.22):** local libraries named by `path`, the files
+  cargo reads (lockfile, configurations, `[patch]` and `[replace]`), the settings of a page and of
+  each library taken from cargo's own calls of the compiler, projects of several crates that
+  depend on each other, and workspaces. Matrices of 37 and 41 projects answered as `cargo run`.
+- **Errors as data (0.1.23):** kind, place and chain of calls of an error in every answer of the
+  interface, and the place native Rust names; a payload thrown inside a crate has its place since
+  0.1.30, and a payload where the caller is tracked since 0.1.30 as well.
+- **The border behind the interface for programs (0.1.24 to 0.1.26, 0.1.29, 0.1.31):** a program
+  reads no path of the machine outside the served folder that it did not write itself; crates are
+  compiled from the files of their own folder; no text of an answer is replaced. Every answer
+  behind the interface in the tests is read for those paths, 4,973 in one run.
+- **Speed and memory (0.1.27):** an analysis process answers before the compiler tears down, and
+  a server keeps one seed for all its pages; every change measured in turn against the version
+  before it.
+- **Stabilisation (0.1.28 to 0.1.33):** a crate compiled again is translated again; special files
+  are refused at once; the inventory of what 0.1.x leaves open; `.ctors` and `.dtors` refused;
+  the preparation of the standard library waits with a limit and is shared by the requests; and a
+  page that is a target of its package has the name cargo gives it.
+
+What the inventory of 2026-12-22 still holds, by kind (the tables above; a row can hold a part
+that is closed and a part that stays):
+
+| Kind | Rows | Closed in 0.1.30 to 0.1.33 | Open on purpose | Later series or the owner's | Proposed for 0.1.x |
+| --- | ---: | --- | --- | --- | --- |
+| Wrong result | 10 | W1, W2, the name of a target in W5 | W3, W4, W7, W10, most of W5 | W6, W8 | W9 |
+| Leak behind the interface | 7 | L1, L7 | L2, L3, L4, L6 | L5 (border of the playground) | none |
+| Hang | 6 | H2, H3; H1 has its test | H1, H4, H6 | H5 | none |
+| Missing proof | 27 | P1, P9 | P11, P13, P14, P18, P19, P21, P22, each in part | P16, P23, P24, P25 | P2 to P8, P10, P12, P15, P17, P20, P26, P27 |
+| Convenience | 22 | none | C7, C11, C17, C20, C22, each in part | C10, C15, C16, C18; C3 and C21 are decisions | C1, C2, C4, C5, C6, C8, C9, C12, C13, C14, C19 |
+| Gap in measurement | 11 | none | M2, M7, M8, M10 | M9, M11; M3 is the owner's | M1, M4, M5, M6 |
+
+What is missing as proof before a series can be called done, in the words of the roadmap:
+
+- **The speed of the same pages on a quiet Mac against the previous version** (M3): never measured
+  with `measure.py`; whether the MacBook stands for the Mac Studio is the owner's decision.
+- **The tests that never ran on macOS** (P3, P4), the border of the playground (P16), Windows
+  (P24), and no assistant on Linux (P18).
+- **No schedule is active** for `nightly` and `full` (P6).
+- **The entry of the MCP Registry** lists 0.1.16 and 0.1.21 only (P26); the step is the
+  coordinator's and waits for the owner.
+- **The proof of the series 0.2.x itself** (P23): the catalogue of partial moves, reborrows,
+  alignment, zero-sized types and the order of destructors, and the compiler's own files.
+- **Two differences of speed nobody explained** (M1, M5): the analysis processes hold more memory
+  since 0.1.27, and requests that only interpret differ between builds of the same code; three
+  comparisons in turn in 0.1.31 and 0.1.32 showed the second following the build, not the code.
+
 ### The first work order: harden 0.0.x
 
 Independent finds are spread over as many patches as needed. The roadmap placed this series before
