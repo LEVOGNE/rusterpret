@@ -58,6 +58,7 @@ Apple M5 Max'li bir Mac'te (macOS 27.3) "Rusterpret Debugger" ajanı adayı ve d
 
 ### 0.1.32'deki hatalar ve öğrettikleri
 
+- **Yalnızca tek bir hedef bilen iki test ve eski beklemeyi tutan bir test.** `full` komutunun ilk çalıştırması iki bölümde başarısız oldu: kilidin yeni testleri ana makinenin kütüphanesinin klasörünü adlandırıyordu, oysa `aarch64-apple-darwin` standart kütüphanesiyle yapılan çalıştırma başka bir klasör hazırlar; ve asılı kalan bir cargo ile soğuk başlatma, cargo'nun nedenini 40 saniye sonra soruyordu, oysa bir istek artık `--analysis-limit` kadar, varsayılan olarak 30 saniye bekler ve ona kütüphanenin hâlâ hazırlandığı söylenir. Testler artık hedefin klasörünü adlandırır ve o isteğe cargo'nunkinin üstünde bir sınır verir; program değişmedi. Kural: önbelleğin bir klasörünü adlandıran bir test, onu `full` komutunun çalıştırdığı her hedef için programın yaptığı gibi türetir.
 - **Eklenen bir sınır, iki testin güvendiği şeyi değiştirdi.** İki test, bütün testlerin paylaştığı önbellek klasörü üzerinde `--cargo-limit` değeri 2 ve 3 saniye olan bir sunucu başlatır. Yeni bir sürüm numarasının hemen ardından başka bir test kütüphaneyi orada yaklaşık 15 saniye boyunca hazırlar ve kilitteki sınırla bu iki sunucu, eskiden bekledikleri yerde vazgeçti. Bu, numara değiştikten sonraki ilk çalıştırmada görüldü, ikincisinde görülmedi. Kural: kısa sınırlı bir test, paylaştığı şeyi sunucusunu başlatmadan önce hazırlar ve yeni bir numaradan sonraki ilk çalıştırma okunur, yeşil olana kadar tekrarlanmaz.
 
 ## 0.1.31 (2026-12-22)
