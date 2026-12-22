@@ -77,6 +77,8 @@ Ardından kurulum, bir kullanıcının çalıştırdığı biçimde, checkout'un
 
 cargo'nun indirilen crate'ler için kendi deposu dışında, makinede bu denetimin dizinleri dışında hiçbir şey değiştirilmedi.
 
+- Yayımlandıktan sonra eklendi: Apple M5 Max'li bir Mac'te (macOS 27.3) "Rusterpret Debugger" ajanı, crates.io'dan `--locked` ile yeni bir cargo home'a kurulan ve paketi `38e089f` etiketi olan yayımlanmış 0.1.31'i denetledi (`research/2026-12-22-0.1.31/mac-published/`). İlk sayfa ve değişikliği aynı süreçte `41` ve `42` yanıtını verdi. Arayüzün arkasında, önbellek klasörünün gerçek yolunu içeren bir `compile_error!` ve cargo home'un gerçek yolunu içeren bir başkası yazıldıkları gibi geri geldi, bir crate'i olan bir projenin `describe` çıktısı da argümanlarında `strsim=<cache>/…` ve `dependency=<cache>/…` gösterdi. Elle tutulan bir test listesi olmadan ve yalnızca `RUSTERPRET_TEST_SKIP` ile: etiketin 428 testinden 298'i tamamen geçti, 8'i bir bölümü dışarıda bırakılarak, 94'ü türleri nedeniyle dışarıda bırakıldı, 28'i yok sayıldı ve hiçbiri başarısız olmadı; 794 dinleyicinin tümü o makineye ayrılan aralığın içinde kaldı.
+
 ### 0.1.31'deki hatalar ve öğrettikleri
 
 - **Kimsenin çalıştırmadığı bir yol hakkında bir cümle.** Geliştirici, standart kütüphanesi hazırlanamayan bir sunucunun adresini yazdırmadan önce sona erdiğini, bu yüzden arayüzün arkasındaki hiçbir yanıtın bir yer adlandıramayacağını yazdı. Bu koddan okunmuştu ve yanlıştı: sunucu 0.1.19'dan beri başlar ve her sayfaya nedenle yanıt verir. Arayüzle çalıştırıldığında bu nedenin üç dalı önbellek klasörünün yukarısındaki bir dosyayı adlandırdı. Kural: olamayacak bir şey hakkındaki bir cümle, çalıştırılacak bir durumdur.
