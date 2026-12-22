@@ -3216,8 +3216,9 @@ open on purpose, "later" for a later series.
 
 #### Counts, and what is not in the tables
 
-The tables hold 82 items: 10 wrong results, 6 leaks behind the interface, 6 hangs, 27 missing
-proofs, 22 items of convenience and 11 gaps in measurement. Several rows join what the sources
+The tables held 82 items on 2026-12-22: 10 wrong results, 6 leaks behind the interface, 6 hangs, 27
+missing proofs, 22 items of convenience and 11 gaps in measurement. L7 was added the same day, a
+leak the inventory had not listed. Several rows join what the sources
 list as separate points of one subject.
 
 An independent check of 2026-12-22 read the rows P9 to P25, C1 to C21 and M1 to M11 against
