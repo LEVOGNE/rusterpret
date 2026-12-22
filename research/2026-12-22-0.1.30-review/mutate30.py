@@ -6,7 +6,8 @@ from pathlib import Path
 class Mutation:
     ALL = {
         "outermost-frame": ("        let frame = self.frames.iter().rev().find(|frame| {\n            self.program\n                .function(frame.function)\n                .name\n                .starts_with(Self::THROWER)", "        let frame = self.frames.iter().find(|frame| {\n            self.program\n                .function(frame.function)\n                .name\n                .starts_with(Self::THROWER)"),
-        "place-when-resumed": ("                    let place = match resumed || own {", "                    let place = match own {"),
+        "own-from-trace": ("                    let place = match resumed {", "                    let place = match resumed || own {"),
+        "place-when-resumed": ("                    let place = match resumed {\n                        true => 0,\n                        false => self.thrown().unwrap_or(0),\n                    };", "                    let place = self.thrown().unwrap_or(0);"),
         "old-starts-gone": ("            false if named(Self::OLD_STARTS) => Some(Self::OLD_BEFORE),\n", ""),
         "old-ends-gone": ("            false if named(Self::OLD_ENDS) => Some(Self::OLD_AFTER),\n", ""),
         "first-parameter": ("        let (offset, size) = *self.program.function(frame.function).parameters.get(1)?;", "        let (offset, size) = *self.program.function(frame.function).parameters.get(0)?;"),

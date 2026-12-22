@@ -1,0 +1,170 @@
+
+== without --api
+   0.1.29: 500 'rusterpret: runtime error in `run`: a panic without a message left the page'
+crate any_u8: 500 'rusterpret: runtime error in `run`: panicked at T/r9/any/home/vendor/rusterpret-test-fa'; same place and text; as 0.1.29: False; location None; native exit 101, panics printed 1
+   0.1.29: 500 'rusterpret: runtime error in `run`: a panic without a message left the page'
+crate any_string: 500 'rusterpret: runtime error in `run`: panicked at T/r9/any/home/vendor/rusterpret-test-fa'; same place and text; as 0.1.29: False; location None; native exit 101, panics printed 1
+   0.1.29: 500 'rusterpret: runtime error in `run`: a panic without a message left the page'
+crate any_str: 500 'rusterpret: runtime error in `run`: panicked at T/r9/any/home/vendor/rusterpret-test-fa'; same place and text; as 0.1.29: False; location None; native exit 101, panics printed 1
+   0.1.29: 500 'rusterpret: runtime error in `run`: a panic without a message left the page'
+crate any_own: 500 'rusterpret: runtime error in `run`: panicked at T/r9/any/home/vendor/rusterpret-test-fa'; same place and text; as 0.1.29: False; location None; native exit 101, panics printed 1
+   0.1.29: 500 'rusterpret: runtime error in `run`: a panic without a message left the page'
+crate any_boxed: 500 'rusterpret: runtime error in `run`: panicked at T/r9/any/home/vendor/rusterpret-test-fa'; same place and text; as 0.1.29: False; location None; native exit 101, panics printed 1
+   0.1.29: 500 'rusterpret: runtime error in `run`: a panic without a message left the page'
+crate generic: 500 'rusterpret: runtime error in `run`: panicked at T/r9/any/home/vendor/rusterpret-test-fa'; same place and text; as 0.1.29: False; location None; native exit 101, panics printed 1
+   0.1.29: 500 'rusterpret: runtime error in `run`: a panic without a message left the page'
+crate tracked: 500 'rusterpret: runtime error in `run`: panicked at index.rs:48:14: | Box<dyn Any>'; same place and text; as 0.1.29: False; location None; native exit 101, panics printed 1
+   0.1.29: 500 'rusterpret: runtime error in `run`: a panic without a message left the page'
+crate relay: 500 'rusterpret: runtime error in `run`: panicked at T/r9/any/home/vendor/rusterpret-test-fa'; same place and text; as 0.1.29: False; location None; native exit 101, panics printed 1
+   0.1.29: 500 'rusterpret: runtime error in `run`: a panic without a message left the page'
+crate caught_then: 500 'rusterpret: runtime error in `run`: panicked at T/r9/any/home/vendor/rusterpret-test-fa'; same place and text; as 0.1.29: False; location None; native exit 101, panics printed 2
+crate caught_text: 500 'rusterpret: runtime error in `run`: panicked at T/r9/any/home/vendor/rusterpret-test-fa'; same place and text; as 0.1.29: True; location None; native exit 101, panics printed 2
+crate in_drop: 500 'rusterpret: runtime error in `run`: the program aborted'; NO PLACE; as 0.1.29: True; location None; native exit -6, panics printed 3
+crate resumed: 500 'rusterpret: runtime error in `run`: a panic without a message left the page'; NO PLACE; as 0.1.29: True; location None; native exit 101, panics printed 1
+crate resumed_fresh: 500 'rusterpret: runtime error in `run`: a panic without a message left the page'; native: no panic line; as 0.1.29: True; location None; native exit 101, panics printed 0
+crate text: 500 'rusterpret: runtime error in `run`: panicked at T/r9/any/home/vendor/rusterpret-test-fa'; same place and text; as 0.1.29: True; location None; native exit 101, panics printed 1
+crate in_std: 500 'rusterpret: runtime error in `run`: panicked at T/r9/any/home/vendor/rusterpret-test-fa'; same place and text; as 0.1.29: True; location None; native exit 101, panics printed 1
+   0.1.29: 500 'rusterpret: runtime error in `std::panicking::panic_with_hook`: a panic without a message left the page'
+crate fake: 500 'rusterpret: runtime error in `std::panicking::panic_with_hook`: panicked at T/r9/any/ho'; same place and text; as 0.1.29: False; location None; native exit 101, panics printed 1
+   0.1.29: 500 'rusterpret: runtime error in `std::panicking::panic_with_hook`: a panic without a message left the page'
+crate fake_far: 500 'rusterpret: runtime error in `std::panicking::panic_with_hook`: panicked at T/r9/any/ho'; same place and text; as 0.1.29: False; location None; native exit 101, panics printed 1
+crate page_any: 500 'rusterpret: runtime error in `run`: panicked at index.rs:59:15: | Box<dyn Any>'; same place and text; as 0.1.29: True; location None; native exit 101, panics printed 1
+   0.1.29: 500 'rusterpret: runtime error in `run`: a panic without a message left the page'
+crate page_caught: 500 'rusterpret: runtime error in `run`: panicked at T/r9/any/home/vendor/rusterpret-test-fa'; same place and text; as 0.1.29: False; location None; native exit 101, panics printed 2
+   0.1.29: 500 'rusterpret: runtime error in `run`: a panic without a message left the page'
+crate pointed: 500 'rusterpret: runtime error in `run`: panicked at T/r9/any/home/vendor/rusterpret-test-fa'; same place and text; as 0.1.29: False; location None; native exit 101, panics printed 1
+   0.1.29: 500 'rusterpret: runtime error in `run`: a panic without a message left the page'
+crate by_macro: 500 'rusterpret: runtime error in `run`: panicked at T/r9/any/home/vendor/rusterpret-test-fa'; same place and text; as 0.1.29: False; location None; native exit 101, panics printed 1
+   0.1.29: 500 'rusterpret: runtime error in `run`: a panic without a message left the page'
+crate by_closure: 500 'rusterpret: runtime error in `run`: panicked at T/r9/any/home/vendor/rusterpret-test-fa'; same place and text; as 0.1.29: False; location None; native exit 101, panics printed 1
+   0.1.29: 500 'rusterpret: runtime error in `run`: a panic without a message left the page'
+crate hooked: 500 'rusterpret: runtime error in `run`: panicked at T/r9/any/home/vendor/rusterpret-test-fa'; DIFFERENT, native ('lib.rs', '134', '5', 'from the hook'); as 0.1.29: False; location None; native exit 101, panics printed 1
+   0.1.29: 500 'rusterpret: runtime error in `page_tracked`: panicked at index.rs:13:5: | Box<dyn Any>'
+crate page_tracked: 500 'rusterpret: runtime error in `page_tracked`: panicked at index.rs:65:15: | Box<dyn Any>'; same place and text; as 0.1.29: False; location None; native exit 101, panics printed 1
+   0.1.29: 500 'rusterpret: runtime error in `page_tracked`: panicked at index.rs:13:5: | Box<dyn Any>'
+crate page_relay: 500 'rusterpret: runtime error in `page_tracked`: panicked at index.rs:17:5: | Box<dyn Any>'; same place and text; as 0.1.29: False; location None; native exit 101, panics printed 1
+crate page_macro: 500 'rusterpret: runtime error in `page_macro`: panicked at index.rs:27:5: | Box<dyn Any>'; same place and text; as 0.1.29: True; location None; native exit 101, panics printed 1
+crate page_closure: 500 'rusterpret: runtime error in `page_closure::{closure#0}`: panicked at index.rs:31:30: | Box<dyn Any>'; same place and text; as 0.1.29: True; location None; native exit 101, panics printed 1
+   0.1.29: 500 'rusterpret: runtime error in `page_tracked`: panicked at index.rs:13:5: | Box<dyn Any>'
+crate page_pointed: 500 'rusterpret: runtime error in `page_tracked`: panicked at index.rs:12:1: | Box<dyn Any>'; same place and text; as 0.1.29: False; location None; native exit 101, panics printed 1
+local any_u8: 500 'rusterpret: runtime error in `run`: panicked at mylib/src/lib.rs:4:5: | Box<dyn Any>'; same place and text; as 0.1.29: True; location None; native exit 101, panics printed 1
+local any_string: 500 'rusterpret: runtime error in `run`: panicked at mylib/src/lib.rs:8:5: | a string'; same place and text; as 0.1.29: True; location None; native exit 101, panics printed 1
+local any_str: 500 'rusterpret: runtime error in `run`: panicked at mylib/src/lib.rs:12:5: | a literal'; same place and text; as 0.1.29: True; location None; native exit 101, panics printed 1
+local any_own: 500 'rusterpret: runtime error in `run`: panicked at mylib/src/lib.rs:16:5: | Box<dyn Any>'; same place and text; as 0.1.29: True; location None; native exit 101, panics printed 1
+local any_boxed: 500 'rusterpret: runtime error in `run`: panicked at mylib/src/lib.rs:21:5: | Box<dyn Any>'; same place and text; as 0.1.29: True; location None; native exit 101, panics printed 1
+local generic: 500 'rusterpret: runtime error in `run`: panicked at mylib/src/lib.rs:25:5: | Box<dyn Any>'; same place and text; as 0.1.29: True; location None; native exit 101, panics printed 1
+   0.1.29: 500 'rusterpret: runtime error in `run`: panicked at mylib/src/lib.rs:30:5: | Box<dyn Any>'
+local tracked: 500 'rusterpret: runtime error in `run`: panicked at local.rs:48:14: | Box<dyn Any>'; same place and text; as 0.1.29: False; location None; native exit 101, panics printed 1
+   0.1.29: 500 'rusterpret: runtime error in `run`: panicked at mylib/src/lib.rs:30:5: | Box<dyn Any>'
+local relay: 500 'rusterpret: runtime error in `run`: panicked at mylib/src/lib.rs:34:5: | Box<dyn Any>'; same place and text; as 0.1.29: False; location None; native exit 101, panics printed 1
+local caught_then: 500 'rusterpret: runtime error in `run`: panicked at mylib/src/lib.rs:42:9: | Box<dyn Any>'; same place and text; as 0.1.29: True; location None; native exit 101, panics printed 2
+local caught_text: 500 'rusterpret: runtime error in `run`: panicked at mylib/src/lib.rs:52:9: | a text after a payload'; same place and text; as 0.1.29: True; location None; native exit 101, panics printed 2
+local in_drop: 500 'rusterpret: runtime error in `run`: the program aborted'; NO PLACE; as 0.1.29: True; location None; native exit -6, panics printed 3
+local resumed: 500 'rusterpret: runtime error in `run`: a panic without a message left the page'; NO PLACE; as 0.1.29: True; location None; native exit 101, panics printed 1
+local resumed_fresh: 500 'rusterpret: runtime error in `run`: a panic without a message left the page'; native: no panic line; as 0.1.29: True; location None; native exit 101, panics printed 0
+local text: 500 'rusterpret: runtime error in `run`: panicked at mylib/src/lib.rs:83:5: | a text in the crate'; same place and text; as 0.1.29: True; location None; native exit 101, panics printed 1
+local in_std: 500 'rusterpret: runtime error in `run`: panicked at mylib/src/lib.rs:89:23: | RefCell already borrowed'; same place and text; as 0.1.29: True; location None; native exit 101, panics printed 1
+local fake: 500 'rusterpret: runtime error in `std::panicking::panic_with_hook`: panicked at mylib/src/lib.rs:4:5: | Box<dyn Any>'; same place and text; as 0.1.29: True; location None; native exit 101, panics printed 1
+local fake_far: 500 'rusterpret: runtime error in `std::panicking::panic_with_hook`: panicked at mylib/src/lib.rs:4:5: | Box<dyn Any>'; same place and text; as 0.1.29: True; location None; native exit 101, panics printed 1
+local page_any: 500 'rusterpret: runtime error in `run`: panicked at local.rs:59:15: | Box<dyn Any>'; same place and text; as 0.1.29: True; location None; native exit 101, panics printed 1
+local page_caught: 500 'rusterpret: runtime error in `run`: panicked at mylib/src/lib.rs:16:5: | Box<dyn Any>'; same place and text; as 0.1.29: True; location None; native exit 101, panics printed 2
+   0.1.29: 500 'rusterpret: runtime error in `run`: panicked at mylib/src/lib.rs:30:5: | Box<dyn Any>'
+local pointed: 500 'rusterpret: runtime error in `run`: panicked at mylib/src/lib.rs:29:1: | Box<dyn Any>'; same place and text; as 0.1.29: False; location None; native exit 101, panics printed 1
+local by_macro: 500 'rusterpret: runtime error in `run`: panicked at mylib/src/lib.rs:105:5: | Box<dyn Any>'; same place and text; as 0.1.29: True; location None; native exit 101, panics printed 1
+local by_closure: 500 'rusterpret: runtime error in `run`: panicked at mylib/src/lib.rs:109:30: | Box<dyn Any>'; same place and text; as 0.1.29: True; location None; native exit 101, panics printed 1
+local hooked: 500 'rusterpret: runtime error in `run`: panicked at mylib/src/lib.rs:118:5: | Box<dyn Any>'; DIFFERENT, native ('lib.rs', '118', '5', 'from the hook'); as 0.1.29: True; location None; native exit 101, panics printed 1
+   0.1.29: 500 'rusterpret: runtime error in `page_tracked`: panicked at local.rs:13:5: | Box<dyn Any>'
+local page_tracked: 500 'rusterpret: runtime error in `page_tracked`: panicked at local.rs:65:15: | Box<dyn Any>'; same place and text; as 0.1.29: False; location None; native exit 101, panics printed 1
+   0.1.29: 500 'rusterpret: runtime error in `page_tracked`: panicked at local.rs:13:5: | Box<dyn Any>'
+local page_relay: 500 'rusterpret: runtime error in `page_tracked`: panicked at local.rs:17:5: | Box<dyn Any>'; same place and text; as 0.1.29: False; location None; native exit 101, panics printed 1
+local page_macro: 500 'rusterpret: runtime error in `page_macro`: panicked at local.rs:27:5: | Box<dyn Any>'; same place and text; as 0.1.29: True; location None; native exit 101, panics printed 1
+local page_closure: 500 'rusterpret: runtime error in `page_closure::{closure#0}`: panicked at local.rs:31:30: | Box<dyn Any>'; same place and text; as 0.1.29: True; location None; native exit 101, panics printed 1
+   0.1.29: 500 'rusterpret: runtime error in `page_tracked`: panicked at local.rs:13:5: | Box<dyn Any>'
+local page_pointed: 500 'rusterpret: runtime error in `page_tracked`: panicked at local.rs:12:1: | Box<dyn Any>'; same place and text; as 0.1.29: False; location None; native exit 101, panics printed 1
+log lines with 'internal': 0
+
+== with --api
+   0.1.29: 500 'rusterpret: runtime error in `run`: a panic without a message left the page'
+crate any_u8: 500 'rusterpret: runtime error in `run`: panicked at <cargo-home>/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs:20:5: | Box<dyn Any>'; same place and text; as 0.1.29: False; location {'file': '<cargo-home>/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs', 'line': 20, 'column': 5}; native exit 101, panics printed 1
+   0.1.29: 500 'rusterpret: runtime error in `run`: a panic without a message left the page'
+crate any_string: 500 'rusterpret: runtime error in `run`: panicked at <cargo-home>/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs:24:5: | a string'; same place and text; as 0.1.29: False; location {'file': '<cargo-home>/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs', 'line': 24, 'column': 5}; native exit 101, panics printed 1
+   0.1.29: 500 'rusterpret: runtime error in `run`: a panic without a message left the page'
+crate any_str: 500 'rusterpret: runtime error in `run`: panicked at <cargo-home>/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs:28:5: | a literal'; same place and text; as 0.1.29: False; location {'file': '<cargo-home>/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs', 'line': 28, 'column': 5}; native exit 101, panics printed 1
+   0.1.29: 500 'rusterpret: runtime error in `run`: a panic without a message left the page'
+crate any_own: 500 'rusterpret: runtime error in `run`: panicked at <cargo-home>/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs:32:5: | Box<dyn Any>'; same place and text; as 0.1.29: False; location {'file': '<cargo-home>/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs', 'line': 32, 'column': 5}; native exit 101, panics printed 1
+   0.1.29: 500 'rusterpret: runtime error in `run`: a panic without a message left the page'
+crate any_boxed: 500 'rusterpret: runtime error in `run`: panicked at <cargo-home>/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs:37:5: | Box<dyn Any>'; same place and text; as 0.1.29: False; location {'file': '<cargo-home>/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs', 'line': 37, 'column': 5}; native exit 101, panics printed 1
+   0.1.29: 500 'rusterpret: runtime error in `run`: a panic without a message left the page'
+crate generic: 500 'rusterpret: runtime error in `run`: panicked at <cargo-home>/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs:41:5: | Box<dyn Any>'; same place and text; as 0.1.29: False; location {'file': '<cargo-home>/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs', 'line': 41, 'column': 5}; native exit 101, panics printed 1
+   0.1.29: 500 'rusterpret: runtime error in `run`: a panic without a message left the page'
+crate tracked: 500 'rusterpret: runtime error in `run`: panicked at index.rs:48:14: | Box<dyn Any>'; same place and text; as 0.1.29: False; location {'file': 'index.rs', 'line': 48, 'column': 14}; native exit 101, panics printed 1
+   0.1.29: 500 'rusterpret: runtime error in `run`: a panic without a message left the page'
+crate relay: 500 'rusterpret: runtime error in `run`: panicked at <cargo-home>/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs:50:5: | Box<dyn Any>'; same place and text; as 0.1.29: False; location {'file': '<cargo-home>/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs', 'line': 50, 'column': 5}; native exit 101, panics printed 1
+   0.1.29: 500 'rusterpret: runtime error in `run`: a panic without a message left the page'
+crate caught_then: 500 'rusterpret: runtime error in `run`: panicked at <cargo-home>/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs:58:9: | Box<dyn Any>'; same place and text; as 0.1.29: False; location {'file': '<cargo-home>/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs', 'line': 58, 'column': 9}; native exit 101, panics printed 2
+crate caught_text: 500 'rusterpret: runtime error in `run`: panicked at <cargo-home>/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs:68:9: | a text after a payload'; same place and text; as 0.1.29: True; location {'file': '<cargo-home>/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs', 'line': 68, 'column': 9}; native exit 101, panics printed 2
+crate in_drop: 500 'rusterpret: runtime error in `run`: the program aborted'; NO PLACE; as 0.1.29: True; location {'file': 'index.rs', 'line': 52, 'column': 15}; native exit -6, panics printed 3
+crate resumed: 500 'rusterpret: runtime error in `run`: a panic without a message left the page'; NO PLACE; as 0.1.29: True; location None; native exit 101, panics printed 1
+crate resumed_fresh: 500 'rusterpret: runtime error in `run`: a panic without a message left the page'; native: no panic line; as 0.1.29: True; location None; native exit 101, panics printed 0
+crate text: 500 'rusterpret: runtime error in `run`: panicked at <cargo-home>/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs:99:5: | a text in the crate'; same place and text; as 0.1.29: True; location {'file': '<cargo-home>/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs', 'line': 99, 'column': 5}; native exit 101, panics printed 1
+crate in_std: 500 'rusterpret: runtime error in `run`: panicked at <cargo-home>/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs:105:23: | RefCell already borrowed'; same place and text; as 0.1.29: True; location {'file': '<cargo-home>/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs', 'line': 105, 'column': 23}; native exit 101, panics printed 1
+   0.1.29: 500 'rusterpret: runtime error in `std::panicking::panic_with_hook`: a panic without a message left the page'
+crate fake: 500 'rusterpret: runtime error in `std::panicking::panic_with_hook`: panicked at <cargo-home>/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs:20:5: | Box<dy'; same place and text; as 0.1.29: False; location {'file': '<cargo-home>/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs', 'line': 20, 'column': 5}; native exit 101, panics printed 1
+   0.1.29: 500 'rusterpret: runtime error in `std::panicking::panic_with_hook`: a panic without a message left the page'
+crate fake_far: 500 'rusterpret: runtime error in `std::panicking::panic_with_hook`: panicked at <cargo-home>/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs:20:5: | Box<dy'; same place and text; as 0.1.29: False; location {'file': '<cargo-home>/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs', 'line': 20, 'column': 5}; native exit 101, panics printed 1
+crate page_any: 500 'rusterpret: runtime error in `run`: panicked at index.rs:59:15: | Box<dyn Any>'; same place and text; as 0.1.29: True; location {'file': 'index.rs', 'line': 59, 'column': 15}; native exit 101, panics printed 1
+   0.1.29: 500 'rusterpret: runtime error in `run`: a panic without a message left the page'
+crate page_caught: 500 'rusterpret: runtime error in `run`: panicked at <cargo-home>/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs:32:5: | Box<dyn Any>'; same place and text; as 0.1.29: False; location {'file': '<cargo-home>/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs', 'line': 32, 'column': 5}; native exit 101, panics printed 2
+   0.1.29: 500 'rusterpret: runtime error in `run`: a panic without a message left the page'
+crate pointed: 500 'rusterpret: runtime error in `run`: panicked at <cargo-home>/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs:45:1: | Box<dyn Any>'; same place and text; as 0.1.29: False; location {'file': '<cargo-home>/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs', 'line': 45, 'column': 1}; native exit 101, panics printed 1
+   0.1.29: 500 'rusterpret: runtime error in `run`: a panic without a message left the page'
+crate by_macro: 500 'rusterpret: runtime error in `run`: panicked at <cargo-home>/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs:121:5: | Box<dyn Any>'; same place and text; as 0.1.29: False; location {'file': '<cargo-home>/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs', 'line': 121, 'column': 5}; native exit 101, panics printed 1
+   0.1.29: 500 'rusterpret: runtime error in `run`: a panic without a message left the page'
+crate by_closure: 500 'rusterpret: runtime error in `run`: panicked at <cargo-home>/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs:125:30: | Box<dyn Any>'; same place and text; as 0.1.29: False; location {'file': '<cargo-home>/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs', 'line': 125, 'column': 30}; native exit 101, panics printed 1
+   0.1.29: 500 'rusterpret: runtime error in `run`: a panic without a message left the page'
+crate hooked: 500 'rusterpret: runtime error in `run`: panicked at <cargo-home>/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs:134:5: | Box<dyn Any>'; DIFFERENT, native ('lib.rs', '134', '5', 'from the hook'); as 0.1.29: False; location {'file': '<cargo-home>/vendor/rusterpret-test-faulty-0.1.0/src/lib.rs', 'line': 134, 'column': 5}; native exit 101, panics printed 1
+   0.1.29: 500 'rusterpret: runtime error in `page_tracked`: panicked at index.rs:13:5: | Box<dyn Any>'
+crate page_tracked: 500 'rusterpret: runtime error in `page_tracked`: panicked at index.rs:65:15: | Box<dyn Any>'; same place and text; as 0.1.29: False; location {'file': 'index.rs', 'line': 65, 'column': 15}; native exit 101, panics printed 1
+   0.1.29: 500 'rusterpret: runtime error in `page_tracked`: panicked at index.rs:13:5: | Box<dyn Any>'
+crate page_relay: 500 'rusterpret: runtime error in `page_tracked`: panicked at index.rs:17:5: | Box<dyn Any>'; same place and text; as 0.1.29: False; location {'file': 'index.rs', 'line': 17, 'column': 5}; native exit 101, panics printed 1
+crate page_macro: 500 'rusterpret: runtime error in `page_macro`: panicked at index.rs:27:5: | Box<dyn Any>'; same place and text; as 0.1.29: True; location {'file': 'index.rs', 'line': 27, 'column': 5}; native exit 101, panics printed 1
+crate page_closure: 500 'rusterpret: runtime error in `page_closure::{closure#0}`: panicked at index.rs:31:30: | Box<dyn Any>'; same place and text; as 0.1.29: True; location {'file': 'index.rs', 'line': 31, 'column': 30}; native exit 101, panics printed 1
+   0.1.29: 500 'rusterpret: runtime error in `page_tracked`: panicked at index.rs:13:5: | Box<dyn Any>'
+crate page_pointed: 500 'rusterpret: runtime error in `page_tracked`: panicked at index.rs:12:1: | Box<dyn Any>'; same place and text; as 0.1.29: False; location {'file': 'index.rs', 'line': 12, 'column': 1}; native exit 101, panics printed 1
+local any_u8: 500 'rusterpret: runtime error in `run`: panicked at mylib/src/lib.rs:4:5: | Box<dyn Any>'; same place and text; as 0.1.29: True; location {'file': 'mylib/src/lib.rs', 'line': 4, 'column': 5}; native exit 101, panics printed 1
+local any_string: 500 'rusterpret: runtime error in `run`: panicked at mylib/src/lib.rs:8:5: | a string'; same place and text; as 0.1.29: True; location {'file': 'mylib/src/lib.rs', 'line': 8, 'column': 5}; native exit 101, panics printed 1
+local any_str: 500 'rusterpret: runtime error in `run`: panicked at mylib/src/lib.rs:12:5: | a literal'; same place and text; as 0.1.29: True; location {'file': 'mylib/src/lib.rs', 'line': 12, 'column': 5}; native exit 101, panics printed 1
+local any_own: 500 'rusterpret: runtime error in `run`: panicked at mylib/src/lib.rs:16:5: | Box<dyn Any>'; same place and text; as 0.1.29: True; location {'file': 'mylib/src/lib.rs', 'line': 16, 'column': 5}; native exit 101, panics printed 1
+local any_boxed: 500 'rusterpret: runtime error in `run`: panicked at mylib/src/lib.rs:21:5: | Box<dyn Any>'; same place and text; as 0.1.29: True; location {'file': 'mylib/src/lib.rs', 'line': 21, 'column': 5}; native exit 101, panics printed 1
+local generic: 500 'rusterpret: runtime error in `run`: panicked at mylib/src/lib.rs:25:5: | Box<dyn Any>'; same place and text; as 0.1.29: True; location {'file': 'mylib/src/lib.rs', 'line': 25, 'column': 5}; native exit 101, panics printed 1
+   0.1.29: 500 'rusterpret: runtime error in `run`: panicked at mylib/src/lib.rs:30:5: | Box<dyn Any>'
+local tracked: 500 'rusterpret: runtime error in `run`: panicked at local.rs:48:14: | Box<dyn Any>'; same place and text; as 0.1.29: False; location {'file': 'local.rs', 'line': 48, 'column': 14}; native exit 101, panics printed 1
+   0.1.29: 500 'rusterpret: runtime error in `run`: panicked at mylib/src/lib.rs:30:5: | Box<dyn Any>'
+local relay: 500 'rusterpret: runtime error in `run`: panicked at mylib/src/lib.rs:34:5: | Box<dyn Any>'; same place and text; as 0.1.29: False; location {'file': 'mylib/src/lib.rs', 'line': 34, 'column': 5}; native exit 101, panics printed 1
+local caught_then: 500 'rusterpret: runtime error in `run`: panicked at mylib/src/lib.rs:42:9: | Box<dyn Any>'; same place and text; as 0.1.29: True; location {'file': 'mylib/src/lib.rs', 'line': 42, 'column': 9}; native exit 101, panics printed 2
+local caught_text: 500 'rusterpret: runtime error in `run`: panicked at mylib/src/lib.rs:52:9: | a text after a payload'; same place and text; as 0.1.29: True; location {'file': 'mylib/src/lib.rs', 'line': 52, 'column': 9}; native exit 101, panics printed 2
+local in_drop: 500 'rusterpret: runtime error in `run`: the program aborted'; NO PLACE; as 0.1.29: True; location {'file': 'mylib/src/lib.rs', 'line': 61, 'column': 9}; native exit -6, panics printed 3
+local resumed: 500 'rusterpret: runtime error in `run`: a panic without a message left the page'; NO PLACE; as 0.1.29: True; location None; native exit 101, panics printed 1
+local resumed_fresh: 500 'rusterpret: runtime error in `run`: a panic without a message left the page'; native: no panic line; as 0.1.29: True; location None; native exit 101, panics printed 0
+local text: 500 'rusterpret: runtime error in `run`: panicked at mylib/src/lib.rs:83:5: | a text in the crate'; same place and text; as 0.1.29: True; location {'file': 'mylib/src/lib.rs', 'line': 83, 'column': 5}; native exit 101, panics printed 1
+local in_std: 500 'rusterpret: runtime error in `run`: panicked at mylib/src/lib.rs:89:23: | RefCell already borrowed'; same place and text; as 0.1.29: True; location {'file': 'mylib/src/lib.rs', 'line': 89, 'column': 23}; native exit 101, panics printed 1
+local fake: 500 'rusterpret: runtime error in `std::panicking::panic_with_hook`: panicked at mylib/src/lib.rs:4:5: | Box<dyn Any>'; same place and text; as 0.1.29: True; location {'file': 'mylib/src/lib.rs', 'line': 4, 'column': 5}; native exit 101, panics printed 1
+local fake_far: 500 'rusterpret: runtime error in `std::panicking::panic_with_hook`: panicked at mylib/src/lib.rs:4:5: | Box<dyn Any>'; same place and text; as 0.1.29: True; location {'file': 'mylib/src/lib.rs', 'line': 4, 'column': 5}; native exit 101, panics printed 1
+local page_any: 500 'rusterpret: runtime error in `run`: panicked at local.rs:59:15: | Box<dyn Any>'; same place and text; as 0.1.29: True; location {'file': 'local.rs', 'line': 59, 'column': 15}; native exit 101, panics printed 1
+local page_caught: 500 'rusterpret: runtime error in `run`: panicked at mylib/src/lib.rs:16:5: | Box<dyn Any>'; same place and text; as 0.1.29: True; location {'file': 'mylib/src/lib.rs', 'line': 16, 'column': 5}; native exit 101, panics printed 2
+   0.1.29: 500 'rusterpret: runtime error in `run`: panicked at mylib/src/lib.rs:30:5: | Box<dyn Any>'
+local pointed: 500 'rusterpret: runtime error in `run`: panicked at mylib/src/lib.rs:29:1: | Box<dyn Any>'; same place and text; as 0.1.29: False; location {'file': 'mylib/src/lib.rs', 'line': 29, 'column': 1}; native exit 101, panics printed 1
+local by_macro: 500 'rusterpret: runtime error in `run`: panicked at mylib/src/lib.rs:105:5: | Box<dyn Any>'; same place and text; as 0.1.29: True; location {'file': 'mylib/src/lib.rs', 'line': 105, 'column': 5}; native exit 101, panics printed 1
+local by_closure: 500 'rusterpret: runtime error in `run`: panicked at mylib/src/lib.rs:109:30: | Box<dyn Any>'; same place and text; as 0.1.29: True; location {'file': 'mylib/src/lib.rs', 'line': 109, 'column': 30}; native exit 101, panics printed 1
+local hooked: 500 'rusterpret: runtime error in `run`: panicked at mylib/src/lib.rs:118:5: | Box<dyn Any>'; DIFFERENT, native ('lib.rs', '118', '5', 'from the hook'); as 0.1.29: True; location {'file': 'mylib/src/lib.rs', 'line': 118, 'column': 5}; native exit 101, panics printed 1
+   0.1.29: 500 'rusterpret: runtime error in `page_tracked`: panicked at local.rs:13:5: | Box<dyn Any>'
+local page_tracked: 500 'rusterpret: runtime error in `page_tracked`: panicked at local.rs:65:15: | Box<dyn Any>'; same place and text; as 0.1.29: False; location {'file': 'local.rs', 'line': 65, 'column': 15}; native exit 101, panics printed 1
+   0.1.29: 500 'rusterpret: runtime error in `page_tracked`: panicked at local.rs:13:5: | Box<dyn Any>'
+local page_relay: 500 'rusterpret: runtime error in `page_tracked`: panicked at local.rs:17:5: | Box<dyn Any>'; same place and text; as 0.1.29: False; location {'file': 'local.rs', 'line': 17, 'column': 5}; native exit 101, panics printed 1
+local page_macro: 500 'rusterpret: runtime error in `page_macro`: panicked at local.rs:27:5: | Box<dyn Any>'; same place and text; as 0.1.29: True; location {'file': 'local.rs', 'line': 27, 'column': 5}; native exit 101, panics printed 1
+local page_closure: 500 'rusterpret: runtime error in `page_closure::{closure#0}`: panicked at local.rs:31:30: | Box<dyn Any>'; same place and text; as 0.1.29: True; location {'file': 'local.rs', 'line': 31, 'column': 30}; native exit 101, panics printed 1
+   0.1.29: 500 'rusterpret: runtime error in `page_tracked`: panicked at local.rs:13:5: | Box<dyn Any>'
+local page_pointed: 500 'rusterpret: runtime error in `page_tracked`: panicked at local.rs:12:1: | Box<dyn Any>'; same place and text; as 0.1.29: False; location {'file': 'local.rs', 'line': 12, 'column': 1}; native exit 101, panics printed 1
+log lines with 'internal': 0
+
+wrong: 12

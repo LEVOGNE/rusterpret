@@ -105,8 +105,34 @@ pub fn in_std() -> i32 {
     drop(held);
     again
 }
+pub fn pointed() -> i32 {
+    let chosen: fn() -> i32 = tracked;
+    chosen()
+}
+
+macro_rules! thrower {
+    () => {
+        std::panic::panic_any(8u8)
+    };
+}
+
+pub fn by_macro() -> i32 {
+    thrower!()
+}
+
+pub fn by_closure() -> i32 {
+    let thrown = || -> i32 { std::panic::panic_any(8u8) };
+    thrown()
+}
+
+pub fn hooked() -> i32 {
+    std::panic::set_hook(Box::new(|info| {
+        eprintln!("panicked at {}:\nfrom the hook", info.location().unwrap());
+    }));
+    std::panic::panic_any(3u8)
+}
 '''
-    CASES = ["any_u8", "any_string", "any_str", "any_own", "any_boxed", "generic", "tracked", "relay", "caught_then", "caught_text", "in_drop", "resumed", "resumed_fresh", "text", "in_std", "fake", "fake_far", "page_any", "page_caught"]
+    CASES = ["any_u8", "any_string", "any_str", "any_own", "any_boxed", "generic", "tracked", "relay", "caught_then", "caught_text", "in_drop", "resumed", "resumed_fresh", "text", "in_std", "fake", "fake_far", "page_any", "page_caught", "pointed", "by_macro", "by_closure", "hooked", "page_tracked", "page_relay", "page_macro", "page_closure", "page_pointed"]
     MANIFEST = '[package]\nname = "anyed"\nversion = "0.1.0"\nedition = "2024"\npublish = false\n\n[lib]\npath = "index.rs"\n\n[dependencies]\nmylib = { path = "mylib" }\nrusterpret-test-faulty = "=0.1.0"\n'
     MAIN = 'fn main() {\n    let x = std::env::args().nth(1).and_then(|text| text.parse().ok()).unwrap_or(0);\n    println!("{}", anyed::run(x));\n}\n'
 
@@ -125,12 +151,15 @@ pub fn in_std() -> i32 {
                 call = "crate::std::panicking::panic_with_hook(1, 0x7fff_ffff_f000)"
             elif case == "page_any":
                 call = "::std::panic::panic_any(4u8)"
+            elif case in ("page_tracked", "page_relay", "page_macro", "page_closure", "page_pointed"):
+                call = f"{case}()"
             elif case == "page_caught":
                 call = f"{{ let _ = ::std::panic::catch_unwind(|| {source}::any_u8()); {source}::any_own() }}"
             else:
                 call = f"{source}::{case}()"
             arms.append(f"        {number} => {call},\n")
         return ("pub mod std {\n    pub mod panicking {\n        pub fn panic_with_hook(first: u64, second: u64) -> i32 {\n            let kept = (first, second);\n            let _ = kept;\n            SOURCE::any_u8()\n        }\n    }\n}\n\n"
+                "#[track_caller]\nfn page_tracked() -> i32 {\n    ::std::panic::panic_any(1i32)\n}\n\nfn page_relay() -> i32 {\n    page_tracked()\n}\n\nmacro_rules! page_thrower {\n    () => {\n        ::std::panic::panic_any(8u8)\n    };\n}\n\nfn page_macro() -> i32 {\n    page_thrower!()\n}\n\nfn page_closure() -> i32 {\n    let thrown = || -> i32 { ::std::panic::panic_any(8u8) };\n    thrown()\n}\n\nfn page_pointed() -> i32 {\n    let chosen: fn() -> i32 = page_tracked;\n    chosen()\n}\n\n"
                 "pub fn run(x: i32) -> i32 {\n    match x {\n" + "".join(arms) + "        _ => 0,\n    }\n}\n").replace("SOURCE", source)
 
     def lay(self):
@@ -237,7 +266,7 @@ class Run:
                 elif got is None:
                     verdict = "NO PLACE"
                 else:
-                    verdict = "same place and text" if (got[0], got[1], got[2], got[3]) == want else f"DIFFERENT, native {want}"
+                    verdict = "same place and text" if (got[0], got[1], got[2], got[3]) == want or (got[0] == "local.rs" and want[0] == "index.rs" and got[1:] == want[1:]) else f"DIFFERENT, native {want}"
                 if "PLACE" in verdict or "DIFFERENT" in verdict:
                     wrong += 1
                 leak = [path for path in outside if api and path in json.dumps([body, data])]

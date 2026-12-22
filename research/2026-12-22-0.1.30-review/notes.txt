@@ -47,3 +47,20 @@ Open
   A panic exactly at the limit of steps or memory (the calls of Machine::placed count): not run. Workspace member,
   P1 and H1 only through the tests of the suite. More than 20 pages and a crate compiled again not run again.
   macOS is the debugger's.
+
+Delta dba962d8 (F8: the place of every thrown payload comes from the Location of the hook, resume_unwind aside)
+  any30.py with 28 cases per source (delta/any.txt), against cargo run, without and with --api: the F8 cases are
+  right now: #[track_caller] in the local library called from the page (the page's line), through relay (lib.rs:34:5),
+  through a function pointer (the line of the function, column 1, as the Mac found), and the same three inside the
+  page. A payload in a macro and in a closure, in the crate, the library and the page: the same place as before and as
+  cargo run. With a hook of its own the place the hook prints is the place of the body and of error.location.
+  Unchanged: resume_unwind without a place, a payload in a destructor while unwinding (abort).
+  Against 0.1.29: 61 pages without --api and 95 with it the same apart from the number of kept library functions.
+  Mutations: outermost-frame now red (a_payload_thrown_where_the_caller_is_tracked...); own-from-trace (the form of
+  45bba70e again) red; place-when-resumed (thrown also for resume_unwind) green, as before: no frame of the hook is
+  there after resume_unwind.
+  The limit of steps and memory: the developer's a_payload_thrown_at_the_limit_of_steps_or_memory_is_an_error_of_
+  the_page passes (phases place / silent / steps, never internal); no sweep of my own.
+  Whole suite: 415 passed, 1 failed (documents_and_installer_stay_in_step, the translations), 7 ignored; the guard
+  the_repository_holds_no_build_folder_no_names_that_differ_by_case_and_no_large_file passes.
+  Verdict for dba962d8: release once documents_and_installer_stay_in_step is green.
