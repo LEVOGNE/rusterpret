@@ -1,0 +1,11 @@
+project: package my-pack with src/lib.rs, src/main.rs, src/bin/x.rs, [[bin]] named-bin at other/tool.rs, and loose.rs; each page answers format!("{} {}", type_name::<Foo>(), module_path!())
+installed rusterpret 0.1.33:
+/src/lib (200, 'my_pack::Foo my_pack')
+/src/main (200, 'my_pack::Foo my_pack')
+/src/bin/x (200, 'x::Foo x')
+/other/tool (200, 'named_bin::Foo named_bin')
+/loose (200, 'rusterpret_source::Foo rusterpret_source')
+cargo run (nightly-2026-11-14):
+--bin my-pack: my_pack::Foo my_pack
+--bin x: x::Foo x
+--bin named-bin: named_bin::Foo named_bin
