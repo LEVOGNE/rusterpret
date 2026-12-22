@@ -1535,13 +1535,19 @@ que vous ne lui avez jamais montré. Donc, tant que l'interface est active, avec
   trouve le dossier : `env!("CARGO_MANIFEST_DIR")` de la page, `std::env::current_dir()`,
   `std::fs::canonicalize` et `std::path::absolute` donnent son chemin absolu, et de même un
   message sur le projet,
-- **un chemin deviné du cargo home ou du dossier du cache peut être confirmé** par le texte d'un
-  diagnostic du compilateur, qui est remplacé : une page qui met un tel chemin dans un
-  `compile_error!`, ou sur une ligne que le compilateur cite, reçoit en retour le substitut là où la
-  supposition était juste. Cela reste ouvert. Depuis la 0.1.29, cela ne vaut plus pour la
-  toolchain : la bibliothèque standard derrière l'interface est préparée de sorte que ses fichiers
-  s'appellent `<toolchain>/…`, le compilateur l'affiche lui-même, et aucun texte n'est remplacé pour
-  elle. Une page atteint les sources de la bibliothèque standard par ce substitut, comme le fait le
+- depuis la 0.1.31 **aucun texte n'est remplacé derrière l'interface.** Un chemin du cargo home, du
+  dossier du cache ou de la toolchain qu'un programme a écrit lui-même, dans un `compile_error!`,
+  sur une ligne que le compilateur cite, dans un drapeau pour le compilateur ou comme nom d'un
+  fichier, revient tel qu'il a été écrit, juste ou faux, et un fichier hors du dossier servi qu'une
+  page a nommé elle-même est `<outside>` dans les données. Les substituts `<cargo-home>/…`,
+  `<cache>/…`, `<copy>/…` et `<toolchain>/…` ne se trouvent que là où le compilateur ou Rusterpret
+  nomme un chemin qui lui est propre : un crate est compilé de sorte que le compilateur affiche
+  lui-même `<cargo-home>/…`, et un message de Rusterpret nomme un chemin là où il l'écrit. Jusqu'à
+  la 0.1.30 le texte d'un diagnostic était remplacé pour le cargo home et le dossier du cache, ce
+  qui confirmait une supposition juste ; jusqu'à la 0.1.28 aussi pour la toolchain. Depuis la
+  0.1.29 la bibliothèque standard derrière l'interface est préparée de sorte que ses fichiers
+  s'appellent `<toolchain>/…`, et le compilateur l'affiche lui-même.
+  Une page atteint les sources de la bibliothèque standard par ce substitut, comme le fait le
   compilateur, et `include!`, `#[path]`, `include_str!` et `include_bytes!` avec le vrai chemin de
   la toolchain sont refusés comme tout chemin absolu, donc une supposition juste reçoit la même
   réponse qu'une fausse. Jusqu'à la 0.1.28, `include!` ou `#[path]` avec un chemin deviné vers ces
@@ -1852,8 +1858,7 @@ compilateur sont en anglais.
   bibliothèque locale inclut un fichier par un chemin relatif ou par le substitut d'un crate, non
   par un chemin absolu. Une toolchain ou un cargo home qui se trouve à l'intérieur du dossier servi
   n'a pas été essayé avec l'interface. Un programme derrière l'interface connaît le chemin du
-  dossier servi et le numéro du processus du serveur, et il peut confirmer un chemin deviné du cargo
-  home ou du dossier du cache par le texte d'un diagnostic ; et l'indication « use `mod x` » du
+  dossier servi et le numéro du processus du serveur ; et l'indication « use `mod x` » du
   compilateur n'y apparaît pas, voir
   [Ce qu'une page peut lire tant que l'interface est active](#ce-quune-page-peut-lire-tant-que-linterface-est-active).
 - Deux points d'entrée par page, `run` pour `GET` et `post` pour un formulaire. Une page choisit son

@@ -11,6 +11,59 @@ Les mesures ont leur place dans [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.31 (@DATE@)
+
+La 0.1.31 ferme une fuite derrière l'interface pour les programmes, restée ouverte depuis la 0.1.24 : un programme pouvait distinguer une supposition juste du chemin du cargo home ou du dossier du cache d'une fausse. Derrière l'interface, plus aucun texte n'est remplacé. Sans l'interface, rien ne change.
+
+### Sécurité : une supposition du cargo home ou du dossier du cache reçoit la réponse d'une fausse
+
+Jusqu'à la 0.1.30, le texte d'un diagnostic et d'un message était parcouru à la recherche des vrais chemins du cargo home et du dossier du cache, et chacun était remplacé par son substitut. Un programme qui écrivait une supposition dans un `compile_error!`, sur une ligne que le compilateur cite, dans un drapeau pour le compilateur ou comme nom d'un fichier recevait en retour `<cargo-home>` ou `<cache>` là où la supposition était juste, et son propre texte là où elle était fausse, beaucoup de suppositions en une seule requête. Pour la toolchain, cela a été fermé dans la 0.1.29. Désormais, c'est le lieu d'où vient un chemin qui décide comment il s'appelle, et aucun texte n'est parcouru :
+
+- **Le compilateur** nomme lui-même le fichier d'un crate `<cargo-home>/…`, parce que le crate est compilé ainsi, et un fichier de la bibliothèque standard `<toolchain>/…`, depuis la 0.1.29. Ce qu'un programme a écrit revient tel qu'il l'a écrit.
+- **Un fichier hors du dossier servi qu'une page a nommé elle-même,** qui est refusé derrière l'interface, est `<outside>` dans les données d'un diagnostic, que le chemin existe ou non. Jusqu'à la 0.1.30, une supposition juste du dossier du cache y revenait comme `<cache>/…`.
+- **Un message de Rusterpret** sur la préparation des dépendances nomme un chemin du dossier du cache, du cargo home ou de la copie pour cargo par son substitut à l'endroit où il est écrit, `<cache>/…`, `<cargo-home>/…` ou `<copy>/…`.
+- **Les arguments du compilateur que montre `describe`** sont nommés argument par argument : un argument qui est un chemin, ou qui se termine par un chemin après `=`, est montré par son substitut ; tout autre argument est montré tel qu'il est, aussi un `--cfg` avec un chemin deviné dans sa valeur.
+- **Un projet à l'intérieur du workspace d'un dossier au-dessus** est refusé derrière l'interface avec les mots `a folder above the served folder` là où se trouvait le chemin de ce dossier, qui disait à un programme quel dossier au-dessus contient un workspace. Sans l'interface, le chemin est nommé comme avant.
+- **Une bibliothèque standard qui ne peut pas être préparée,** trouvé pendant la vérification de cette version ; sont concernées les versions 0.1.19 à 0.1.30, seule la 0.1.30 a été exécutée : le refus nommait le fichier de configuration de cargo au-dessus du dossier du cache qui fait obstacle, avec son vrai chemin, comme `…/.cargo/config.toml names include`, ou citait cargo à son sujet, aussi pour une configuration sous le dossier personnel ; le remplacement du texte ne l'enlevait pas. Derrière l'interface, la réponse porte maintenant la raison seule, comme `the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it`, et dit que ce qui fait obstacle est nommé dans la sortie du serveur. Sans l'interface, la réponse est la même qu'avant.
+
+### Un comportement changé exprès
+
+Derrière l'interface, un programme reçoit en retour ce qu'il a écrit lui-même, là où il recevait auparavant un substitut : la valeur d'un `--cfg` ou d'un `--check-cfg` qui contient un chemin, dans les arguments que montre `describe`, et le nom d'un fichier qu'une page ou une bibliothèque locale inclut par un chemin absolu, dans le texte du diagnostic qui le refuse. Dans les données de ce diagnostic, le fichier est `<outside>`.
+
+### Le prix, et ce qui reste ouvert
+
+- Un diagnostic sur un fichier qu'une page a nommé par un chemin absolu du dossier du cache montrait `<cache>/…` et montre maintenant le chemin tel que la page l'a écrit, et `<outside>` dans les données.
+- Derrière l'interface, le refus d'une bibliothèque standard qui ne peut pas être préparée ne dit plus quel réglage fait obstacle, aussi là où il ne nommait aucun chemin. L'opérateur le lit dans la sortie du serveur.
+- **`about` donne à une session du playground le chemin de son dossier** (L5 de l'inventaire). Cela a été examiné pour cette version et n'est pas une petite affaire : le playground lui-même lit ce dossier dans `about`. Cela reste avec la frontière du playground.
+- **Le refus court de la bibliothèque standard distingue toujours quatre raisons, et 501 de 503,** derrière l'interface : une configuration qui changerait la bibliothèque, une que cargo ne peut pas lire, un paquet venant d'un autre endroit, et tout le reste. Laissé ainsi exprès ; aucune d'elles ne nomme un lieu.
+- Ce que liste l'inventaire dans `CONTRIBUTING.md`.
+
+### Pas encore pris en charge dans la 0.1.31
+
+- Ce que liste la 0.1.30.
+
+### Tests
+
+- La suite compte 428 tests là où la 0.1.30 en avait 423 : 421 tournent dans `quick`, et sept y sont ignorés comme avant. Le test d'une supposition juste et d'une fausse demande maintenant les trois lieux, le cargo home, la toolchain et le dossier du cache, comme texte d'un diagnostic et comme fichier qu'une page nomme ; il était rouge pour le cargo home avec la 0.1.30. Nouveaux : une supposition juste et une fausse dans une bibliothèque locale qui ne compile pas, dans un manifeste comme chemin d'une dépendance et comme note, et dans un drapeau pour le compilateur, reçoivent la même réponse dans le corps, dans `describe`, dans `about` et dans le journal ; il était rouge pour la bibliothèque locale avec la 0.1.30. Le test d'un chemin dans un message compare un fichier du dossier du cache qu'une page nomme avec un fichier qui n'existe pas. Nouveaux après la revue : chaque argument que montre `describe`, pour une page et une bibliothèque locale, comme dépendance de chemin et comme membre d'un workspace avec des drapeaux du projet qui contiennent une espace, ne nomme un chemin que par un substitut ou à l'intérieur du dossier servi (les listes sont dans `research/2026-12-22-0.1.31/arguments-shown.txt`) ; un message de cargo qui ne peut pas être gardé nomme son lieu `<cache>/…` et l'échec sans chemin, et un manifeste de plus de 16 MiB est refusé derrière l'interface sans lieu ; une bibliothèque standard qui ne peut pas être préparée, par un réglage d'une configuration au-dessus du cache, par une configuration que cargo ne peut pas lire et par un dossier du cache où l'on ne peut pas écrire, répond 501 ou 503 sans lieu pendant que la sortie du serveur le nomme ; et un projet à l'intérieur du workspace d'un dossier au-dessus, sur les deux chemins que prend le refus, avec un lockfile qui convient et avec un qui doit être écrit. **Chaque réponse derrière l'interface dans chaque test est lue,** avec ses en-têtes, par HTTP, l'API, MCP par HTTP et MCP par stdio, et avec elles chaque ligne du journal que donne l'interface : pour chaque graphie du dossier du cache avec les copies qu'il contient, du cargo home, de la toolchain, du dossier personnel et du dossier temporaire du serveur, après que le dossier servi lui-même en a été retiré. 4,973 réponses ont été lues en une exécution de la suite. Onze tests sont nommés dans lesquels un programme écrit lui-même un tel chemin et le reçoit en retour ; un test tient cette liste et exécute chacun d'eux seul pour voir qu'il reçoit bien un tel chemin en retour.
+- Mutations : un argument du compilateur de nouveau parcouru comme texte, le dossier au-dessus du dossier du cache ou au-dessus du dossier servi nommé derrière l'interface, un chemin de la copie nommé sans `<copy>`, et un douzième test dans la liste qui n'écrit aucun chemin font chacun passer un test au rouge. La revue en a trouvé deux vertes sur le premier candidat ; une branche de la nouvelle fonction que rien n'atteignait, pour un chemin du cargo home, est retirée.
+
+### Mesuré
+
+@MEASURED@
+
+### Vérification de la 0.1.31
+
+@FULL@
+
+Un agent de l'équipe qui n'a pas écrit le code a vérifié le candidat et deux deltas à côté de la 0.1.30 (branche `review-0.1.31`). Sur `275b08e`, il n'a trouvé derrière l'interface aucun vrai chemin du cargo home, du dossier du cache, de la toolchain ou du dossier personnel que le projet n'avait pas écrit lui-même, dans 36 causes et 40 paires d'une supposition juste et d'une fausse, dont la 0.1.30 distinguait 15, et a dit de publier une fois le test des documents vert ; il a trouvé deux mutations que les tests laissaient vertes, qui sont rouges maintenant. Le coordinateur n'a pas publié sur cette base : la version retire le filet qui attrapait un vrai chemin dans un texte, donc la preuve qu'il ne reste rien est l'essentiel, et il a demandé le gardien qui lit chaque réponse, la vérification de chaque argument montré et les cas que la revue n'avait pas exécutés. Sur le delta `875168a`, le relecteur n'a rien trouvé dans le programme ; sa suite avait 419 réussis, 7 ignorés et 1 en échec, le test des documents, qui attendait les traductions. Sur le second delta `bdb1562`, qui ferme ce que le développeur a trouvé dans le refus de la bibliothèque standard, il a exécuté huit cas d'une bibliothèque qui ne peut pas être préparée derrière l'interface et n'a trouvé aucun chemin dans GET, `run`, `describe` et MCP, le message complet dans la sortie du serveur, et les réponses sans l'interface comme avec la 0.1.30 ; la suite avait 420 réussis, 7 ignorés et le même 1 en échec, et la mutation d'un douzième nom est rouge. Il a dit de publier. Non exécutés par le relecteur : des sources de la toolchain manquantes ou déplacées, un verrou, un cargo home du serveur qui est un lien, le journal de l'interface, `write`, `list` et `move`, un membre d'un workspace avec `<copy>`, et la comparaison des temps ; les en-têtes et le chemin à travers un lockfile écrit de nouveau, il ne les a vérifiés qu'à travers la suite.
+
+@MAC@
+
+### Erreurs de la 0.1.31 et leurs enseignements
+
+- **Une phrase sur un chemin que personne n'a exécuté.** Le développeur a écrit qu'un serveur dont la bibliothèque standard ne peut pas être préparée s'arrête avant d'afficher son adresse, si bien qu'aucune réponse derrière l'interface ne pourrait nommer un lieu. Cela avait été lu dans le code et était faux : le serveur démarre depuis la 0.1.19 et répond à chaque page avec la raison. Exécutées avec l'interface, trois branches de cette raison nommaient un fichier au-dessus du dossier du cache. La règle : une phrase sur ce qui ne peut pas arriver est un cas à exécuter.
+- **Un remplacement de texte ne peut pas savoir qui a écrit le texte.** Depuis la 0.1.23, un chemin était caché en le cherchant dans une réponse, et trois versions ont chacune fermé une façon dont un programme pouvait y placer son propre texte (la 0.1.26 pour ce qu'une page imprime, la 0.1.29 pour la toolchain, celle-ci pour le reste). La règle : ce qui ne doit pas être dit est nommé là où il est écrit, par celui qui sait d'où il vient, et une réponse n'est jamais parcourue.
+
 ## 0.1.30 (2026-12-22)
 
 La 0.1.30 commence la fin du durcissement de la 0.1.x. Un inventaire de tout ce que la 0.1.x laisse encore ouvert se trouve dans `CONTRIBUTING.md`, 82 points par genre, et cette version ferme les deux résultats faux silencieux qui pouvaient l'être : une charge lancée avec `panic_any` dans un crate a désormais son lieu, et un élément dans `.ctors` ou `.dtors` est refusé au lieu de ne pas être exécuté en silence. La revue indépendante en a trouvé un troisième du même genre, dans les versions depuis la 0.1.23 : une charge lancée dans une fonction qui suit son appelant nommait le mauvais lieu. Une page qui répondait avec la 0.1.29 répond de même, sauf dans ces trois cas.

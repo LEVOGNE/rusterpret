@@ -10,6 +10,59 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
+## 0.1.31 (@DATE@)
+
+0.1.31, programlar için arayüzün arkasında 0.1.24'ten beri açık duran bir sızıntıyı kapatır: bir program cargo home'un ya da önbellek klasörünün yolunun doğru bir tahminini yanlış bir tahminden ayırt edebiliyordu. Arayüzün arkasında artık hiçbir metin değiştirilmez. Arayüz olmadan hiçbir şey değişmez.
+
+### Güvenlik: cargo home'un ya da önbellek klasörünün bir tahmini yanlış bir tahmin gibi yanıtlanır
+
+0.1.30'a kadar bir tanılamanın ve bir mesajın metninde cargo home'un ve önbellek klasörünün gerçek yolları aranıyor ve her biri kendi yer tutucusuyla değiştiriliyordu. Bir tahmini bir `compile_error!` içine, derleyicinin alıntıladığı bir satıra, derleyici için bir bayrağa ya da bir dosyanın adı olarak yazan bir program, tahminin doğru olduğu yerde `<cargo-home>` ya da `<cache>` yazısını, yanlış olduğu yerde kendi metnini geri alıyordu, tek bir istekte birçok tahmin. Toolchain için bu 0.1.29'da kapatıldı. Artık bir yolun nasıl adlandırılacağına geldiği yer karar verir ve hiçbir metin aranmaz:
+
+- **Derleyici** bir crate'in dosyasını kendisi `<cargo-home>/…` olarak adlandırır, çünkü crate böyle derlenir, standart kütüphanenin bir dosyasını da 0.1.29'dan beri `<toolchain>/…` olarak. Bir programın yazdığı, yazdığı gibi geri gelir.
+- **Sunulan klasörün dışında, bir sayfanın kendisinin adlandırdığı bir dosya,** ki arayüzün arkasında reddedilir, bir tanılamanın verisinde, yol var olsun ya da olmasın, `<outside>` olur. 0.1.30'a kadar önbellek klasörünün doğru bir tahmini orada `<cache>/…` olarak geri geliyordu.
+- **Rusterpret'in bağımlılıkların hazırlanmasına dair bir mesajı** önbellek klasörünün, cargo home'un ya da cargo için kopyanın bir yolunu, yazıldığı yerde kendi yer tutucusuyla adlandırır: `<cache>/…`, `<cargo-home>/…` ya da `<copy>/…`.
+- **`describe` ile gösterilen derleyici argümanları** argüman argüman adlandırılır: bir yol olan ya da `=` işaretinden sonra bir yolla biten bir argüman yer tutucusuyla gösterilir; diğer her argüman olduğu gibi gösterilir, değerinde tahmin edilen bir yol bulunan bir `--cfg` de.
+- **Yukarıdaki bir klasörün workspace'i içindeki bir proje** arayüzün arkasında, o klasörün yolunun durduğu yerde `a folder above the served folder` sözleriyle reddedilir; o yol bir programa yukarıdaki hangi klasörün bir workspace tuttuğunu söylüyordu. Arayüz olmadan yol önceki gibi adlandırılır.
+- **Hazırlanamayan bir standart kütüphane,** bu sürüm denetlenirken bulundu; etkilenenler 0.1.19 ila 0.1.30, yalnızca 0.1.30 çalıştırıldı: ret, önbellek klasörünün yukarısında engel olan cargo yapılandırma dosyasını gerçek yoluyla adlandırıyordu, örneğin `…/.cargo/config.toml names include`, ya da bu konuda cargo'yu alıntılıyordu, ev klasörünün altındaki bir yapılandırma için de; metnin değiştirilmesi onu çıkarmıyordu. Arayüzün arkasında yanıt artık yalnızca nedeni taşır, örneğin `the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it`, ve engel olanın sunucunun çıktısında adlandırıldığını söyler. Arayüz olmadan yanıt önceki gibidir.
+
+### Bilerek değiştirilen davranış
+
+Arayüzün arkasında bir program, önceden bir yer tutucu aldığı yerde kendi yazdığını geri alır: `describe` ile gösterilen argümanlarda içinde bir yol bulunan bir `--cfg` ya da `--check-cfg` değeri ve bir sayfanın ya da yerel bir kütüphanenin mutlak bir yolla içine aldığı bir dosyanın adı, onu reddeden tanılamanın metninde. O tanılamanın verisinde dosya `<outside>` olur.
+
+### Bedeli ve açık kalanlar
+
+- Bir sayfanın önbellek klasörünün mutlak bir yoluyla adlandırdığı bir dosyaya dair bir tanılama `<cache>/…` gösteriyordu ve artık yolu sayfanın yazdığı gibi, veride de `<outside>` gösterir.
+- Arayüzün arkasında hazırlanamayan bir standart kütüphanenin reddi, hiçbir yol adlandırmadığı yerde de, artık hangi ayarın engel olduğunu söylemez. İşletmeci onu sunucunun çıktısında okur.
+- **`about`, playground'un bir oturumuna klasörünün yolunu söyler** (envanterin L5 maddesi). Bu sürüm için incelendi ve küçük değil: playground'un kendisi o klasörü `about` üzerinden okur. Playground'un sınırıyla birlikte kalır.
+- **Standart kütüphanenin kısa reddi hâlâ dört nedeni ve 501 ile 503'ü birbirinden ayırır,** arayüzün arkasında: kütüphaneyi değiştirecek bir yapılandırma, cargo'nun okuyamadığı bir yapılandırma, başka bir yerden bir paket ve diğer her şey. Bilerek böyle bırakıldı; hiçbiri bir yer adlandırmaz.
+- Envanterin `CONTRIBUTING.md` içinde listeledikleri.
+
+### 0.1.31'de henüz desteklenmeyenler
+
+- 0.1.30'un listeledikleri.
+
+### Testler
+
+- Paket, 0.1.30'un 423 testine karşılık 428 test içerir: 421'i `quick` içinde çalışır, yedisi orada eskisi gibi yok sayılır. Doğru ve yanlış bir tahminin testi artık üç yerin hepsini, cargo home'u, toolchain'i ve önbellek klasörünü, bir tanılamanın metni olarak ve bir sayfanın adlandırdığı bir dosya olarak sorar; 0.1.30 ile cargo home için kırmızıydı. Yeni: derlenmeyen yerel bir kütüphanede, bir manifestte bir bağımlılığın yolu olarak ve bir not olarak ve derleyici için bir bayrakta doğru ve yanlış bir tahmin, gövdede, `describe` içinde, `about` içinde ve günlükte aynı yanıtlanır; 0.1.30 ile yerel kütüphane için kırmızıydı. Bir mesajdaki yolun testi, önbellek klasörünün bir sayfanın adlandırdığı bir dosyasını var olmayan bir dosyayla karşılaştırır. İncelemeden sonra yeni: `describe` ile gösterilen her argüman, bir sayfa ve yerel bir kütüphane için, bir yol bağımlılığı olarak ve boşluk içeren proje bayraklarıyla bir workspace üyesi olarak, bir yolu yalnızca bir yer tutucuyla ya da sunulan klasörün içinde adlandırır (listeler `research/2026-12-22-0.1.31/arguments-shown.txt` içindedir); cargo'nun tutulamayan bir mesajı yerini `<cache>/…` olarak ve hatayı yolsuz adlandırır, 16 MiB'yi aşan bir manifest de arayüzün arkasında yer adlandırılmadan reddedilir; önbelleğin yukarısındaki bir yapılandırmanın bir ayarıyla, cargo'nun okuyamadığı bir yapılandırmayla ve yazılamayan bir önbellek klasörüyle hazırlanamayan bir standart kütüphane, sunucunun çıktısı yeri adlandırırken 501 ya da 503 ile yer adlandırmadan yanıt verir; ve yukarıdaki bir klasörün workspace'i içindeki bir proje, reddin aldığı iki yolda da, uyan bir lockfile ile ve yeniden yazılması gereken bir lockfile ile. **Her testte arayüzün arkasındaki her yanıt okunur,** başlıklarıyla, HTTP, API, HTTP üzerinden MCP ve stdio üzerinden MCP yoluyla, ve onlarla birlikte arayüzün verdiği günlüğün her satırı: içindeki kopyalarla önbellek klasörünün, cargo home'un, toolchain'in, ev klasörünün ve sunucunun geçici klasörünün her yazılışı için, sunulan klasörün kendisi çıkarıldıktan sonra. Test takımının bir çalıştırmasında 4,973 yanıt okundu. Bir programın böyle bir yolu kendisinin yazdığı ve geri aldığı on bir test adlandırılmıştır; bir test bu listeyi tutar ve her birini, böyle bir yolu gerçekten geri aldığını görmek için tek başına çalıştırır.
+- Mutasyonlar: derleyicinin bir argümanının yeniden metin olarak aranması, arayüzün arkasında önbellek klasörünün ya da sunulan klasörün yukarısındaki klasörün adlandırılması, kopyanın bir yolunun `<copy>` olmadan adlandırılması ve listede hiçbir yol yazmayan on ikinci bir test: her biri bir testi kırmızıya döndürür. İnceleme ilk adayda bunlardan ikisini yeşil buldu; yeni fonksiyonun, cargo home'un bir yolu için olan ve hiçbir şeyin ulaşmadığı bir dalı kaldırıldı.
+
+### Ölçülenler
+
+@MEASURED@
+
+### 0.1.31'in doğrulanması
+
+@FULL@
+
+Ekipten kodu yazmamış bir ajan adayı ve iki deltayı 0.1.30 yanında denetledi (`review-0.1.31` dalı). `275b08e` üzerinde, 36 nedende ve doğru ve yanlış bir tahminden oluşan 40 çiftte, ki 0.1.30 bu çiftlerin 15'ini birbirinden ayırıyordu, arayüzün arkasında cargo home'un, önbellek klasörünün, toolchain'in ya da ev klasörünün, projenin kendisinin yazmadığı hiçbir gerçek yolunu bulmadı ve belgelerin testi yeşil olduğunda yayımlanmasını söyledi; testlerin yeşil bıraktığı iki mutasyon buldu, bunlar artık kırmızıdır. Koordinatör buna dayanarak yayımlamadı: sürüm, bir metindeki gerçek bir yolu yakalayan ağı kaldırır, bu yüzden hiçbir şeyin kalmadığının kanıtı asıl meseledir; her yanıtı okuyan bekçi testi, gösterilen her argümanı ve incelemenin çalıştırmadığı durumları istedi. `875168a` deltası üzerinde inceleyen programda hiçbir şey bulmadı; takımında 419 geçen, 7 yok sayılan ve 1 başarısız test vardı, çevirileri bekleyen belgelerin testi. Standart kütüphanenin reddinde geliştiricinin bulduğunu kapatan ikinci delta `bdb1562` üzerinde, arayüzün arkasında hazırlanamayan bir kütüphanenin sekiz durumunu çalıştırdı ve GET, `run`, `describe` ve MCP içinde hiçbir yol bulmadı, sunucunun çıktısında tam mesajı ve arayüz olmadan 0.1.30'daki gibi yanıtları buldu; takımda 420 geçen, 7 yok sayılan ve aynı 1 başarısız test vardı ve on ikinci bir adın mutasyonu kırmızıdır. Yayımlanmasını söyledi. İnceleyenin çalıştırmadıkları: eksik ya da taşınmış toolchain kaynakları, bir kilit, sunucunun bir bağlantı olan cargo home'u, arayüzün günlüğü, `write`, `list` ve `move`, `<copy>` ile bir workspace üyesi ve sürelerin karşılaştırması; başlıkları ve yeniden yazılan bir lockfile üzerinden giden yolu yalnızca test takımı üzerinden denetledi.
+
+@MAC@
+
+### 0.1.31'deki hatalar ve öğrettikleri
+
+- **Kimsenin çalıştırmadığı bir yol hakkında bir cümle.** Geliştirici, standart kütüphanesi hazırlanamayan bir sunucunun adresini yazdırmadan önce sona erdiğini, bu yüzden arayüzün arkasındaki hiçbir yanıtın bir yer adlandıramayacağını yazdı. Bu koddan okunmuştu ve yanlıştı: sunucu 0.1.19'dan beri başlar ve her sayfaya nedenle yanıt verir. Arayüzle çalıştırıldığında bu nedenin üç dalı önbellek klasörünün yukarısındaki bir dosyayı adlandırdı. Kural: olamayacak bir şey hakkındaki bir cümle, çalıştırılacak bir durumdur.
+- **Bir metin değiştirmesi, metni kimin yazdığını ayırt edemez.** 0.1.23'ten beri bir yol, bir yanıtta aranarak gizleniyordu ve üç sürüm, bir programın oraya kendi metnini koyabildiği birer yolu kapattı (bir sayfanın yazdırdıkları için 0.1.26, toolchain için 0.1.29, geri kalanı için bu sürüm). Kural: söylenmemesi gereken, yazıldığı yerde, nereden geldiğini bilen tarafından adlandırılır ve bir yanıt asla aranmaz.
+
 ## 0.1.30 (2026-12-22)
 
 0.1.30, 0.1.x'in sağlamlaştırılmasının sonunu başlatır. 0.1.x'in hâlâ açık bıraktığı her şeyin bir envanteri, türe göre 82 madde, `CONTRIBUTING.md` içinde durur ve bu sürüm, onun içindeki, kapatılabilen iki sessiz yanlış sonucu kapatır: bir crate'in içinde `panic_any` ile fırlatılan bir yükün artık yeri vardır ve `.ctors` ya da `.dtors` içindeki bir öğe, sessizce çalıştırılmamak yerine reddedilir. Bağımsız inceleme, 0.1.23'ten beri sürümlerde aynı türden üçüncü birini buldu: çağıranını izleyen bir fonksiyonda fırlatılan bir yük yanlış yeri adlandırıyordu. 0.1.29 ile yanıt veren bir sayfa, bu üç durum dışında, aynı yanıtı verir.

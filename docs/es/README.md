@@ -1511,12 +1511,18 @@ activa, con `--api` o con `rusterpret mcp`:
   la carpeta: `env!("CARGO_MANIFEST_DIR")` de la página, `std::env::current_dir()`,
   `std::fs::canonicalize` y `std::path::absolute` dan su ruta absoluta, y también un mensaje sobre
   el proyecto,
-- **una ruta adivinada del cargo home o de la carpeta de caché se puede confirmar** a través del
-  texto de un diagnóstico del compilador, que se sustituye: una página que pone una ruta así en un
-  `compile_error!`, o en una línea que el compilador cita, recibe el marcador donde la conjetura
-  acertó. Esto queda abierto. Desde la 0.1.29 ya no vale para la toolchain: la biblioteca estándar
-  detrás de la interfaz está preparada de modo que sus archivos se llaman `<toolchain>/…`, el propio
-  compilador lo imprime, y no se sustituye ningún texto para ella. Una página alcanza los fuentes de
+- desde la 0.1.31 **no se sustituye ningún texto detrás de la interfaz.** Una ruta del cargo home,
+  de la carpeta de caché o de la toolchain que un programa escribió él mismo, en un
+  `compile_error!`, en una línea que el compilador cita, en un flag para el compilador o como nombre
+  de un archivo, vuelve tal como se escribió, acertada o equivocada, y un archivo fuera de la carpeta
+  servida que una página nombró ella misma es `<outside>` en los datos. Los marcadores
+  `<cargo-home>/…`, `<cache>/…`, `<copy>/…` y `<toolchain>/…` solo aparecen donde el compilador o
+  Rusterpret nombran una ruta propia: un crate se compila de modo que el propio compilador imprime
+  `<cargo-home>/…`, y un mensaje de Rusterpret nombra una ruta donde la escribe. Hasta la 0.1.30 el
+  texto de un diagnóstico se sustituía para el cargo home y la carpeta de caché, lo que confirmaba
+  una conjetura acertada; hasta la 0.1.28 también para la toolchain. Desde la 0.1.29 la biblioteca
+  estándar detrás de la interfaz está preparada de modo que sus archivos se llaman `<toolchain>/…`,
+  y el propio compilador lo imprime. Una página alcanza los fuentes de
   la biblioteca estándar por ese marcador, como lo hace el compilador, e `include!`, `#[path]`,
   `include_str!` e `include_bytes!` con la ruta real de la toolchain se rechazan como toda ruta
   absoluta, así que una conjetura correcta se responde como una equivocada. Hasta la 0.1.28
@@ -1825,9 +1831,8 @@ están en inglés.
   una biblioteca local incorporan un archivo por una ruta relativa o por el marcador de un crate, no
   por una ruta absoluta. Una toolchain o un cargo home que esté dentro de la carpeta servida no se
   probó con la interfaz. Un programa detrás de la interfaz conoce la ruta de la carpeta servida y el
-  número del proceso del servidor, y puede confirmar una ruta adivinada del cargo home o de la
-  carpeta de caché a través del texto de un diagnóstico; y la sugerencia «use `mod x`» del
-  compilador no aparece allí, véase
+  número del proceso del servidor; y la sugerencia «use `mod x`» del compilador no aparece allí,
+  véase
   [Qué puede leer una página mientras la interfaz está activa](#qué-puede-leer-una-página-mientras-la-interfaz-está-activa).
 - Dos puntos de entrada por página, `run` para `GET` y `post` para un formulario. Una página elige su
   estado y una cabecera `Location`, ninguna otra cabecera y ninguna cookie. Un formulario se lee como

@@ -1544,12 +1544,18 @@ Schnittstelle eingeschaltet ist, mit `--api` oder mit `rusterpret mcp`, gilt des
   weiß, wo der Ordner liegt: `env!("CARGO_MANIFEST_DIR")` der Seite, `std::env::current_dir()`,
   `std::fs::canonicalize` und `std::path::absolute` geben seinen absoluten Pfad, und ebenso eine
   Meldung über das Projekt.
-- **Ein geratener Pfad des Cargo-Home oder des Cache-Ordners lässt sich bestätigen,** über den Text
-  einer Diagnose des Compilers, der ersetzt wird: Eine Seite, die einen solchen Pfad in ein
-  `compile_error!` schreibt oder auf eine Zeile, die der Compiler zitiert, bekommt den Platzhalter
-  zurück, wo die Vermutung stimmte. Das ist offen. Seit 0.1.29 gilt das nicht mehr für die
-  Toolchain: Die Standardbibliothek hinter der Schnittstelle ist so vorbereitet, dass ihre Dateien
-  `<toolchain>/…` heißen, der Compiler gibt das selbst aus, und dafür wird kein Text ersetzt. Eine
+- Seit 0.1.31 **wird hinter der Schnittstelle kein Text ersetzt.** Ein Pfad des Cargo-Home, des
+  Cache-Ordners oder der Toolchain, den ein Programm selbst geschrieben hat, in ein
+  `compile_error!`, auf eine Zeile, die der Compiler zitiert, in ein Flag für den Compiler oder als
+  Namen einer Datei, kommt so zurück, wie er geschrieben wurde, ob richtig oder falsch, und eine
+  Datei außerhalb des ausgelieferten Ordners, die eine Seite selbst genannt hat, ist in den Daten
+  `<outside>`. Die Platzhalter `<cargo-home>/…`, `<cache>/…`, `<copy>/…` und `<toolchain>/…` stehen
+  nur dort, wo der Compiler oder Rusterpret einen eigenen Pfad nennt: Ein Crate wird so kompiliert,
+  dass der Compiler selbst `<cargo-home>/…` ausgibt, und eine Meldung von Rusterpret nennt einen
+  Pfad dort, wo sie ihn schreibt. Bis 0.1.30 wurde der Text einer Diagnose für das Cargo-Home und
+  den Cache-Ordner ersetzt, was eine richtige Vermutung bestätigte; bis 0.1.28 auch für die
+  Toolchain. Seit 0.1.29 ist die Standardbibliothek hinter der Schnittstelle so vorbereitet, dass
+  ihre Dateien `<toolchain>/…` heißen, und der Compiler gibt das selbst aus. Eine
   Seite erreicht die Quellen der Standardbibliothek über diesen Platzhalter, wie es der Compiler
   tut, und `include!`, `#[path]`, `include_str!` und `include_bytes!` mit dem echten Pfad der
   Toolchain werden abgelehnt, wie jeder absolute Pfad, sodass eine richtige Vermutung wie eine
@@ -1862,8 +1868,7 @@ Compilers sind englisch.
   über den Platzhalter eines Crates ein, nicht über einen absoluten Pfad. Eine Toolchain oder ein
   Cargo-Home, das im ausgelieferten Ordner liegt, wurde mit der Schnittstelle nicht ausprobiert. Ein
   Programm hinter der Schnittstelle kennt den Pfad des ausgelieferten Ordners und die Nummer des
-  Serverprozesses, und es kann einen geratenen Pfad des Cargo-Home oder des Cache-Ordners über den
-  Text einer Diagnose bestätigen; und der Hinweis „use `mod x`“ des Compilers erscheint dort nicht,
+  Serverprozesses; und der Hinweis „use `mod x`“ des Compilers erscheint dort nicht,
   siehe
   [Was eine Seite lesen kann, solange die Schnittstelle eingeschaltet ist](#was-eine-seite-lesen-kann-solange-die-schnittstelle-eingeschaltet-ist).
 - Zwei Einstiegspunkte pro Seite, `run` für `GET` und `post` für ein Formular. Eine Seite wählt ihren

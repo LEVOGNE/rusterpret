@@ -11,6 +11,59 @@ Las mediciones van en [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.31 (@DATE@)
+
+La 0.1.31 cierra una fuga detrás de la interfaz para programas que estaba abierta desde la 0.1.24: un programa podía distinguir una conjetura acertada de la ruta del cargo home o de la carpeta de caché de una equivocada. Detrás de la interfaz ya no se sustituye ningún texto. Sin la interfaz nada cambia.
+
+### Seguridad: una conjetura del cargo home o de la carpeta de caché se responde como una equivocada
+
+Hasta la 0.1.30 el texto de un diagnóstico y de un mensaje se recorría en busca de las rutas reales del cargo home y de la carpeta de caché, y cada una se sustituía por su marcador. Un programa que escribía una conjetura en un `compile_error!`, en una línea que el compilador cita, en un flag para el compilador o como nombre de un archivo recibía `<cargo-home>` o `<cache>` donde la conjetura era correcta, y su propio texto donde era equivocada, muchas conjeturas en una sola petición. Para la toolchain esto se cerró en la 0.1.29. Ahora el lugar del que viene una ruta decide cómo se llama, y no se recorre ningún texto:
+
+- **El compilador** nombra él mismo el archivo de un crate `<cargo-home>/…`, porque el crate se compila así, y un archivo de la biblioteca estándar `<toolchain>/…`, desde la 0.1.29. Lo que escribió un programa vuelve tal como lo escribió.
+- **Un archivo fuera de la carpeta servida que una página nombró ella misma,** que se rechaza detrás de la interfaz, es `<outside>` en los datos de un diagnóstico, exista la ruta o no. Hasta la 0.1.30 una conjetura acertada de la carpeta de caché volvía allí como `<cache>/…`.
+- **Un mensaje de Rusterpret** sobre la preparación de las dependencias nombra una ruta de la carpeta de caché, del cargo home o de la copia para cargo por su marcador en el lugar donde se escribe, `<cache>/…`, `<cargo-home>/…` o `<copy>/…`.
+- **Los argumentos del compilador que muestra `describe`** se nombran argumento por argumento: uno que es una ruta, o que termina en una después de `=`, se muestra por su marcador; todo otro argumento se muestra tal como es, también un `--cfg` con una ruta adivinada en su valor.
+- **Un proyecto dentro del workspace de una carpeta superior** se rechaza detrás de la interfaz con las palabras `a folder above the served folder` donde estaba la ruta de esa carpeta, lo que le decía a un programa qué carpeta superior contiene un workspace. Sin la interfaz la ruta se nombra como antes.
+- **Una biblioteca estándar que no se puede preparar,** hallado mientras se comprobaba esta versión; afectadas están de la 0.1.19 a la 0.1.30, y solo se ejecutó la 0.1.30: el rechazo nombraba el archivo de configuración de cargo por encima de la carpeta de caché que lo impide, con su ruta real, como `…/.cargo/config.toml names include`, o citaba lo que cargo decía de él, también para una configuración debajo de la carpeta personal; la sustitución de texto no lo quitaba. Detrás de la interfaz la respuesta lleva ahora solo el motivo, como `the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it`, y dice que lo que lo impide se nombra en la salida del servidor. Sin la interfaz la respuesta es como antes.
+
+### Comportamiento cambiado a propósito
+
+Detrás de la interfaz un programa recibe lo que escribió él mismo donde antes recibía un marcador: el valor de un `--cfg` o de un `--check-cfg` con una ruta dentro, en los argumentos que muestra `describe`, y el nombre de un archivo que una página o una biblioteca local incorpora por una ruta absoluta, en el texto del diagnóstico que lo rechaza. En los datos de ese diagnóstico el archivo es `<outside>`.
+
+### El precio, y lo que queda abierto
+
+- Un diagnóstico sobre un archivo que una página nombró por una ruta absoluta de la carpeta de caché mostraba `<cache>/…` y ahora muestra la ruta tal como la escribió la página, y `<outside>` en los datos.
+- Detrás de la interfaz el rechazo de una biblioteca estándar que no se puede preparar ya no dice qué ajuste lo impide, tampoco donde no nombraba ninguna ruta. El operador lo lee en la salida del servidor.
+- **`about` le dice a una sesión del playground la ruta de su carpeta** (L5 del inventario). Se examinó para esta versión y no es pequeño: el propio playground lee esa carpeta de `about`. Se queda con el límite del playground.
+- **El rechazo breve de la biblioteca estándar sigue distinguiendo cuatro motivos y 501 de 503,** detrás de la interfaz: una configuración que cambiaría la biblioteca, una que cargo no puede leer, un paquete de otro origen, y todo lo demás. Se deja así a propósito; ninguno de ellos nombra un lugar.
+- Lo que lista el inventario de `CONTRIBUTING.md`.
+
+### Aún no admitido en la 0.1.31
+
+- Lo que lista la 0.1.30.
+
+### Pruebas
+
+- La suite tiene 428 pruebas donde la 0.1.30 tenía 423: 421 se ejecutan en `quick`, y siete se ignoran allí como antes. La prueba de una conjetura acertada y una equivocada pregunta ahora por los tres lugares, el cargo home, la toolchain y la carpeta de caché, como texto de un diagnóstico y como archivo que nombra una página; estaba en rojo para el cargo home con la 0.1.30. Nueva: una conjetura acertada y una equivocada en una biblioteca local que no compila, en un manifiesto como ruta de una dependencia y como nota, y en un flag para el compilador, se responden igual en el cuerpo, en `describe`, en `about` y en el registro; estaba en rojo para la biblioteca local con la 0.1.30. La prueba de una ruta en un mensaje compara un archivo de la carpeta de caché que nombra una página con uno que no existe. Nuevas tras la revisión: cada argumento que muestra `describe`, para una página y una biblioteca local, como dependencia de ruta y como miembro de un workspace con flags del proyecto que contienen un espacio, nombra una ruta solo por un marcador o dentro de la carpeta servida (las listas están en `research/2026-12-22-0.1.31/arguments-shown.txt`); un mensaje de cargo que no se puede guardar nombra su lugar como `<cache>/…` y el fallo sin una ruta, y un manifiesto de más de 16 MiB se rechaza detrás de la interfaz sin un lugar; una biblioteca estándar que no se puede preparar, por un ajuste de una configuración por encima de la caché, por una configuración que cargo no puede leer y por una carpeta de caché en la que no se puede escribir, responde 501 o 503 sin un lugar mientras la salida del servidor lo nombra; y un proyecto dentro del workspace de una carpeta superior, por los dos caminos que toma el rechazo, con un lockfile que encaja y con uno que hay que escribir. **Se lee cada respuesta detrás de la interfaz en cada prueba,** con sus cabeceras, por HTTP, la API, MCP por HTTP y MCP por la entrada estándar, y con ellas cada línea del registro que da la interfaz: en busca de cada forma de escribir la carpeta de caché con las copias que contiene, el cargo home, la toolchain, la carpeta personal y la carpeta temporal del servidor, después de quitar la propia carpeta servida. En una ejecución de la suite se leyeron 4,973 respuestas. Se nombran once pruebas en las que un programa escribe él mismo una ruta así y la recibe de vuelta; una prueba sostiene esa lista y ejecuta cada una de ellas sola para ver que de verdad recibe de vuelta una ruta así.
+- Mutaciones: un argumento del compilador recorrido de nuevo como texto, la carpeta por encima de la carpeta de caché o por encima de la carpeta servida nombrada detrás de la interfaz, una ruta de la copia nombrada sin `<copy>`, y una duodécima prueba en la lista que no escribe ninguna ruta: cada una pone una prueba en rojo. La revisión encontró dos de ellas en verde sobre el primer candidato; se elimina una rama de la función nueva a la que nada llegaba, para una ruta del cargo home.
+
+### Medido
+
+@MEASURED@
+
+### Verificación de la 0.1.31
+
+@FULL@
+
+Un agente del equipo que no escribió el código comprobó el candidato y dos deltas junto a la 0.1.30 (rama `review-0.1.31`). Sobre `275b08e` no encontró ninguna ruta real del cargo home, de la carpeta de caché, de la toolchain o de la carpeta personal detrás de la interfaz que el proyecto no hubiera escrito él mismo, en 36 causas y 40 pares de una conjetura acertada y una equivocada, de los que la 0.1.30 distinguía 15, y dijo que se publicara una vez que la prueba de los documentos estuviera en verde; encontró dos mutaciones que las pruebas dejaron en verde, que ahora están en rojo. El coordinador no publicó por eso: la versión quita la red que atrapaba una ruta real en un texto, así que la prueba de que no queda nada es lo principal, y pidió la guarda que lee cada respuesta, cada argumento mostrado, y los casos que la revisión no había ejecutado. Sobre el delta `875168a` el revisor no encontró nada en el programa; su suite tuvo 419 aprobadas, 7 ignoradas y 1 fallida, la prueba de los documentos, que esperaba las traducciones. Sobre el segundo delta `bdb1562`, que cierra lo que el desarrollador encontró en el rechazo de la biblioteca estándar, ejecutó ocho casos de una biblioteca que no se puede preparar detrás de la interfaz y no encontró ninguna ruta en GET, `run`, `describe` y MCP, el mensaje completo en la salida del servidor, y las respuestas sin la interfaz como con la 0.1.30; la suite tuvo 420 aprobadas, 7 ignoradas y la misma 1 fallida, y la mutación de un duodécimo nombre está en rojo. Dijo que se publicara. No ejecutado por el revisor: fuentes de la toolchain que faltan o se han movido, un bloqueo, un cargo home del servidor que es un enlace, el registro de la interfaz, `write`, `list` y `move`, un miembro de un workspace con `<copy>`, y la comparación de los tiempos; las cabeceras y el camino a través de un lockfile escrito de nuevo los comprobó solo a través de la suite.
+
+@MAC@
+
+### Errores cometidos en la 0.1.31 y lo que enseñaron
+
+- **Una frase sobre un camino que nadie ejecutó.** El desarrollador escribió que un servidor cuya biblioteca estándar no se puede preparar termina antes de imprimir su dirección, de modo que ninguna respuesta detrás de la interfaz podía nombrar un lugar. Eso se leyó del código y era falso: el servidor arranca desde la 0.1.19 y responde a cada página con el motivo. Ejecutadas con la interfaz, tres ramas de ese motivo nombraron un archivo por encima de la carpeta de caché. La regla: una frase sobre lo que no puede ocurrir es un caso que hay que ejecutar.
+- **Una sustitución de texto no puede saber quién escribió el texto.** Desde la 0.1.23 una ruta se ocultaba buscándola en una respuesta, y tres versiones cerraron cada una un camino por el que un programa podía poner allí su propio texto (la 0.1.26 para lo que imprime una página, la 0.1.29 para la toolchain, esta para el resto). La regla: lo que no debe decirse se nombra donde se escribe, por quien sabe de dónde viene, y en una respuesta nunca se busca.
+
 ## 0.1.30 (2026-12-22)
 
 La 0.1.30 empieza el final del endurecimiento de la 0.1.x. Un inventario de todo lo que la 0.1.x aún deja abierto está en `CONTRIBUTING.md`, 82 puntos por tipo, y esta versión cierra los dos resultados falsos silenciosos de ese inventario que se podían cerrar: una carga lanzada con `panic_any` dentro de un crate tiene ahora su lugar, y un elemento en `.ctors` o `.dtors` se rechaza en lugar de no ejecutarse en silencio. La revisión independiente encontró un tercero del mismo tipo, en versiones desde la 0.1.23: una carga lanzada en una función que registra a quien la llama nombraba el lugar equivocado. Una página que respondía con la 0.1.29 responde igual, salvo en estos tres casos.

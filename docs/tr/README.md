@@ -1487,13 +1487,19 @@ göstermediğin şeyleri okumak için kullanabilir. Bu yüzden arayüz açıkken
   bilir: sayfanın `env!("CARGO_MANIFEST_DIR")` değeri, `std::env::current_dir()`,
   `std::fs::canonicalize` ve `std::path::absolute` onun mutlak yolunu verir, proje hakkındaki bir
   mesaj da öyle,
-- **cargo home'un ya da önbellek klasörünün tahmin edilen bir yolu doğrulanabilir,** derleyicinin
-  değiştirilen tanılama metni üzerinden: böyle bir yolu bir `compile_error!` içine ya da
-  derleyicinin alıntıladığı bir satıra koyan bir sayfa, tahminin doğru olduğu yerde yer tutucuyu
-  geri alır. Bu açıktır. 0.1.29'dan beri bu, toolchain için geçerli değildir: arayüzün arkasındaki
-  standart kütüphane, dosyaları `<toolchain>/…` olarak adlandırılacak şekilde hazırlanır, derleyici
-  bunu kendisi yazdırır ve bunun için hiçbir metin değiştirilmez. Bir sayfa standart kütüphanenin
-  kaynaklarına, derleyici gibi, bu yer tutucuyla ulaşır; toolchain'in gerçek yoluyla `include!`,
+- 0.1.31'den beri **arayüzün arkasında hiçbir metin değiştirilmez.** Bir programın kendisinin bir
+  `compile_error!` içine, derleyicinin alıntıladığı bir satıra, derleyici için bir bayrağa ya da bir
+  dosyanın adı olarak yazdığı, cargo home'un, önbellek klasörünün ya da toolchain'in bir yolu,
+  doğru da olsa yanlış da olsa yazıldığı gibi geri gelir; bir sayfanın kendisinin adlandırdığı,
+  sunulan klasörün dışındaki bir dosya da veride `<outside>` olur. `<cargo-home>/…`, `<cache>/…`,
+  `<copy>/…` ve `<toolchain>/…` yer tutucuları yalnızca derleyicinin ya da Rusterpret'in kendine ait
+  bir yolu adlandırdığı yerde durur: bir crate, derleyici `<cargo-home>/…` yazısını kendisi
+  yazdıracak şekilde derlenir, Rusterpret'in bir mesajı da bir yolu onu yazdığı yerde adlandırır.
+  0.1.30'a kadar bir tanılamanın metni cargo home ve önbellek klasörü için değiştiriliyordu ve bu
+  doğru bir tahmini doğruluyordu; 0.1.28'e kadar toolchain için de. 0.1.29'dan beri arayüzün
+  arkasındaki standart kütüphane, dosyaları `<toolchain>/…` olarak adlandırılacak şekilde
+  hazırlanır ve derleyici bunu kendisi yazdırır. Bir sayfa standart kütüphanenin kaynaklarına,
+  derleyici gibi, bu yer tutucuyla ulaşır; toolchain'in gerçek yoluyla `include!`,
   `#[path]`, `include_str!` ve `include_bytes!` her mutlak yol gibi reddedilir, böylece doğru bir
   tahmin yanlış bir tahmin gibi yanıtlanır. 0.1.28'e kadar bu kaynaklara giden tahmin edilmiş bir
   yolla `include!` ya da `#[path]` yalnızca tahmin doğruysa derleniyordu,
@@ -1794,9 +1800,8 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
   dışındaki bir dosyayı içine alan bir crate orada derlenmez, bir sayfa ya da yerel bir kütüphane de
   bir dosyayı mutlak bir yolla değil, göreli bir yolla ya da bir crate'in yer tutucusuyla içine
   alır. Sunulan klasörün içinde duran bir toolchain ya da cargo home arayüzle denenmedi. Arayüzün
-  arkasındaki bir program sunulan klasörün yolunu ve sunucunun sürecinin numarasını bilir; cargo
-  home'un ya da önbellek klasörünün tahmin edilen bir yolunu bir tanılamanın metni üzerinden
-  doğrulayabilir; derleyicinin “use `mod x`” ipucu da orada görünmez, bkz.
+  arkasındaki bir program sunulan klasörün yolunu ve sunucunun sürecinin numarasını bilir;
+  derleyicinin “use `mod x`” ipucu da orada görünmez, bkz.
   [Arayüz açıkken bir sayfa neleri okuyabilir](#arayüz-açıkken-bir-sayfa-neleri-okuyabilir).
 - Sayfa başına iki giriş noktası: `GET` için `run`, bir form için `post`. Bir sayfa durum kodunu ve
   bir `Location` başlığını seçer; başka başlıkları ve çerezleri seçemez. Bir form, dosyalar olmadan,
