@@ -1,0 +1,18 @@
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret: preparing the dependencies of <PRUEFORDNER>/c4 with cargo ...
+rusterpret: wrote <PRUEFORDNER>/c4/Cargo.lock anew, as cargo run does, because it was missing
+prepared the dependencies of <PRUEFORDNER>/c4 in 476 ms (ready, no dependencies)
+rusterpret 0.1.36 serving <PRUEFORDNER>/c4
+http://127.0.0.1:20421/
+warning: function `main` is never used
+ --> index.rs:2:4
+  |
+2 | fn main() { println!("{}", run()); }
+  |    ^^^^
+  |
+  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: 1 warning emitted
+
+prepared index.rs version 1 in 216 ms (ready, 1079 library functions kept, 1 translated, 1080 sent)
+GET / -> 200 OK X-Rusterpret-Steps=481 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh

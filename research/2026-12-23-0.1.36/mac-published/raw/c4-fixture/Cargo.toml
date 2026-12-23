@@ -1,0 +1,9 @@
+[package]
+name = "release_c4"
+version = "0.1.0"
+edition = "2024"
+[[bin]]
+name = "release_c4"
+path = "index.rs"
+[dependencies]
+c4_dependency = { path = "MyLib" }

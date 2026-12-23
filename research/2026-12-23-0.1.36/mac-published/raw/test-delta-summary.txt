@@ -1,0 +1,24 @@
+@@ -21356,4 +21356,12 @@ fn the_flags_of_the_tables_of_targets_are_chosen_as_cargo_run_chooses_them() {
++                assert!(
+@@ -36725,10 +36733,28 @@ fn a_standard_library_prepared_after_a_failed_start_is_one_attempt_that_requests
++    let began = Instant::now();
+@@ -36738,4 +36764,13 @@ fn a_standard_library_prepared_after_a_failed_start_is_one_attempt_that_requests
++                if let Some(held) = gate.within(Duration::from_millis(50)) {
++                    assert_eq!(held.page, "stocking the standard library");
+@@ -36753,6 +36788,28 @@ fn a_standard_library_prepared_after_a_failed_start_is_one_attempt_that_requests
+-        thread::sleep(Duration::from_millis(2000));
++        thread::sleep(Duration::from_millis(1500));
++                    let mut last = (0, String::new(), Duration::ZERO);
++                    while began.elapsed() < Duration::from_secs(16) {
+@@ -36769,5 +36826,5 @@ fn a_standard_library_prepared_after_a_failed_start_is_one_attempt_that_requests
+@@ -36783,17 +36840,35 @@ fn a_standard_library_prepared_after_a_failed_start_is_one_attempt_that_requests
+-        let deadline = Instant::now() + Duration::from_secs(5);
+-        while Cold::cargos(server) == 0 && Instant::now() < deadline {
+-            thread::sleep(Duration::from_millis(50));
+-    assert_eq!(pending, 503);
++    assert!(
++            let deadline = Instant::now() + Duration::from_secs(5);
++            while running != 1 && Instant::now() < deadline {
++                thread::sleep(Duration::from_millis(50));
++        assert_eq!(pending.status, 503);
++    assert!(

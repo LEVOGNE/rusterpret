@@ -1,0 +1,7 @@
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret 0.1.36 serving <PRUEFORDNER>/smoke/hello.rs
+http://127.0.0.1:20420/
+prepared <PRUEFORDNER>/smoke/hello.rs version 1 in 147 ms (ready, 1079 library functions kept, 1 translated, 1080 sent)
+GET / -> 200 OK X-Rusterpret-Steps=481 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+prepared <PRUEFORDNER>/smoke/hello.rs version 2 in 2 ms (ready, 1080 library functions kept, 0 translated, 0 sent)
+GET / -> 200 OK X-Rusterpret-Steps=481 X-Rusterpret-Version=2 X-Rusterpret-Prepared=fresh

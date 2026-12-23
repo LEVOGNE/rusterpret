@@ -1,0 +1,14 @@
+{"native": "before", "exit": 0, "stdout": "42\n", "stderr": ""}
+{"case": "smoke", "address_line": "http://127.0.0.1:20420/\n", "pid": 92994, "start_to_line_ms": 8576.040917}
+{"case": "before", "pid": 92994, "status": 200, "body": "42", "body_bytes": 2, "content_length": "2", "request_to_full_response_ms": 152.238375, "start_to_full_response_ms": 8728.355667}
+{"case": "after", "pid": 92994, "status": 200, "body": "48", "body_bytes": 2, "content_length": "2", "request_to_full_response_ms": 3.008583, "start_to_full_response_ms": 8731.51525}
+{"case": "after", "edit_to_full_response_ms": 3.041916}
+{"native": "after", "exit": 0, "stdout": "48\n", "stderr": ""}
+{"case": "smoke", "own_process_exit": -15, "pid": 92994}
+{"case": "c4", "paths": ["mylib", "MyLib"], "dev_inode": [[16777233, 325030237], [16777233, 325030237]], "samefile": true}
+{"case": "c4", "paths": ["mylib/Cargo.toml", "MyLib/Cargo.toml"], "dev_inode": [[16777233, 325030241], [16777233, 325030241]], "samefile": true}
+{"case": "c4", "paths": ["mylib/src/lib.rs", "MyLib/src/lib.rs"], "dev_inode": [[16777233, 325030242], [16777233, 325030242]], "samefile": true}
+{"native": "c4", "exit": 0, "stdout": "73\n", "stderr": ""}
+{"case": "c4", "address_line": "http://127.0.0.1:20421/\n", "pid": 93223, "start_to_line_ms": 12004.504917}
+{"case": "c4", "pid": 93223, "status": 200, "body": "73", "body_bytes": 2, "content_length": "2", "request_to_full_response_ms": 218.016375, "start_to_full_response_ms": 12222.631292}
+{"case": "c4", "own_process_exit": -15, "pid": 93223}

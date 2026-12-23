@@ -1,0 +1,13 @@
+   Compiling rusterpret v0.1.36 (<PRUEFORDNER>/tag)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.28s
+     Running tests/acceptance.rs (<PRUEFORDNER>/tag-build/debug/build/rusterpret/bb62a43b68cc5986/out/acceptance-bb62a43b68cc5986)
+
+running 1 test
+test documents_and_installer_stay_in_step ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 475 filtered out; finished in 0.05s
+
+real 7.61
+user 24.31
+sys 1.45
+exit=0

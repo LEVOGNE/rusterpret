@@ -1,0 +1,7 @@
+56217048 Rusterpret 0.1.36
+v0.1.36
+until the address is printed: .130955745 s
+A-101 A-103 
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 467 passed; 0 failed; 9 ignored; 0 measured; 0 filtered out; finished in 331.21s
+cargo test: 346.186425408 s

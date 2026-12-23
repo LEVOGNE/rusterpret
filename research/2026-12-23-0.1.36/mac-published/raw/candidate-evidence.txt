@@ -1,0 +1,25 @@
+Archiv-ID 01a2a27d-4f9d-77bf-9ce8-dc552d43d239
+  301637
+48f2cc6228409be4221e86772ebd549822410ae2851b05044027cfb0c69c63ac
+test a_member_or_a_library_named_in_another_form_of_a_letter_answers_as_cargo_run_where_the_file_system_takes_the_two_for_one ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 475 filtered out; finished in 10.79s
+test the_flags_of_the_tables_of_targets_are_chosen_as_cargo_run_chooses_them ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 475 filtered out; finished in 22.51s
+test a_standard_library_prepared_after_a_failed_start_is_one_attempt_that_requests_share ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 475 filtered out; finished in 0.00s
+test documents_and_installer_stay_in_step ... FAILED
+CHANGELOG.md: a placeholder was left in the text
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 475 filtered out; finished in 0.02s
+a_standard_library_prepared_after_a_failed_start_is_one_attempt_that_requests_share	duration	the test not run: its kind duration is switched off by RUSTERPRET_TEST_SKIP
+
+Identische Produkt- und Build-Eingaben (Git-Objekte alt / Tag)
+src 10690f07d74c18490be0f10305829797e2ff0b3d 10690f07d74c18490be0f10305829797e2ff0b3d
+Cargo.lock 9695b565bd6e7bc9b7d0561d28ff1f953e47b10b 9695b565bd6e7bc9b7d0561d28ff1f953e47b10b
+Cargo.toml ea64f8b8eb4cfcdbefe34a1ba30076e3c726383f ea64f8b8eb4cfcdbefe34a1ba30076e3c726383f
+rust-toolchain.toml 9b14e55696e20e8ec4a670ee5dc353992a5e1aaa 9b14e55696e20e8ec4a670ee5dc353992a5e1aaa
+build.rs d0a2fe73c6e9f5dfcf6351ae6ccd12c0da0d8b81 d0a2fe73c6e9f5dfcf6351ae6ccd12c0da0d8b81
+install.sh 61c7adb211532229ff275db54ae6a255b9dcd19c 61c7adb211532229ff275db54ae6a255b9dcd19c
+
+C4-Testfunktion, alte und neue Fassung (Hash)
+bbd8773eb9ab3baaaec5dd9c95efe06fc5c98a59 4ea5db92625e9381f34fc3d7f0c9dcf8425a5076898b12ecefc843bca3df22e3
+HEAD 4ea5db92625e9381f34fc3d7f0c9dcf8425a5076898b12ecefc843bca3df22e3

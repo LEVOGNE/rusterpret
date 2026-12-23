@@ -1,0 +1,43 @@
+2026-12-23T20:02:53.643451+01:00
+127.0.0.1 20420 TCP bind/listen OK
+::1 20420 TCP bind/listen OK
+127.0.0.1 20421 TCP bind/listen OK
+::1 20421 TCP bind/listen OK
+127.0.0.1 20422 TCP bind/listen OK
+::1 20422 TCP bind/listen OK
+127.0.0.1 20423 TCP bind/listen OK
+::1 20423 TCP bind/listen OK
+127.0.0.1 20424 TCP bind/listen OK
+::1 20424 TCP bind/listen OK
+127.0.0.1 20425 TCP bind/listen OK
+::1 20425 TCP bind/listen OK
+127.0.0.1 20426 TCP bind/listen OK
+::1 20426 TCP bind/listen OK
+127.0.0.1 20427 TCP bind/listen OK
+::1 20427 TCP bind/listen OK
+127.0.0.1 20428 TCP bind/listen OK
+::1 20428 TCP bind/listen OK
+127.0.0.1 20429 TCP bind/listen OK
+::1 20429 TCP bind/listen OK
+127.0.0.1 20430 TCP bind/listen OK
+::1 20430 TCP bind/listen OK
+127.0.0.1 20431 TCP bind/listen OK
+::1 20431 TCP bind/listen OK
+127.0.0.1 20432 TCP bind/listen OK
+::1 20432 TCP bind/listen OK
+127.0.0.1 20433 TCP bind/listen OK
+::1 20433 TCP bind/listen OK
+127.0.0.1 20434 TCP bind/listen OK
+::1 20434 TCP bind/listen OK
+127.0.0.1 20435 TCP bind/listen OK
+::1 20435 TCP bind/listen OK
+127.0.0.1 20436 TCP bind/listen OK
+::1 20436 TCP bind/listen OK
+127.0.0.1 20437 TCP bind/listen OK
+::1 20437 TCP bind/listen OK
+127.0.0.1 20438 TCP bind/listen OK
+::1 20438 TCP bind/listen OK
+127.0.0.1 20439 TCP bind/listen OK
+::1 20439 TCP bind/listen OK
+40 Prüfsockets geschlossen.
+lsof nach Schließen: keine TCP-Listener im zugewiesenen Bereich.

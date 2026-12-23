@@ -1,0 +1,2 @@
+overflow-checks = false, include with --cfg probe: 200 -2147483648 217 true
+resolver.lockfile-path in the included file: 501 the configuration of cargo sets `resolver.lockfile-path`, with which cargo would read and write outside the folders Rusterpret gives it

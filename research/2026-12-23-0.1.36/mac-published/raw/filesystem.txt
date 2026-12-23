@@ -1,0 +1,2 @@
+   File System Personality:   APFS
+   Type (Bundle):             apfs
