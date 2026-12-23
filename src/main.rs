@@ -24493,9 +24493,7 @@ impl Cli {
             }
         };
         let (_, library, _) = Library::places(&cache, guarded);
-        if let Some(told) = Pantry::told(&cache) {
-            journal.note(told);
-        }
+        let shelves = cache.clone();
         let stock = Larder {
             cache: Some(cache),
             limit: options.cargo,
@@ -24557,6 +24555,9 @@ impl Cli {
             hosts,
         });
         server.announce();
+        if let Some(told) = Pantry::told(&shelves) {
+            server.journal.note(told);
+        }
         match listener {
             Some(listener) if served => {
                 Tether::hold();

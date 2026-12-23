@@ -17534,6 +17534,7 @@ fn the_output_of_the_server_keeps_the_text_and_order_of_0_1_26_when_the_analysis
     let shown: Vec<String> = told
         .lines()
         .skip(started)
+        .filter(|line| !line.starts_with("rusterpret: the cache folder holds "))
         .map(|line| match line.split_once(" X-Rusterpret-Steps=") {
             Some((head, rest)) => {
                 format!("{head} {}", rest.split_once(' ').map_or("", |cut| cut.1))

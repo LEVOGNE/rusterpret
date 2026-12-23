@@ -13,3 +13,8 @@ one folder of another version (its library a link), ab-cache2.json
 each version alone in its cache folder
 0.1.34 address median 7.59 p95 8.35 min 6.63
 0.1.35 address median 8.04 p95 8.59 min 7.23
+
+After the line about other versions moved behind the address (the coordinator's decision), the same measurement, 60 starts each in turn, aide still running (load 2.3 to 2.4):
+used cache:            0.1.34 address median 7.59 p95 8.30 min 6.23; 0.1.35 address median 7.61 p95 8.39 min 6.48; port 7.55 and 7.55
+one other version:     0.1.34 address median 7.63 p95 8.27 min 6.41; 0.1.35 address median 7.61 p95 8.17 min 6.76
+each alone (alone.py): 0.1.34 address median 7.49 p95 8.22 min 6.87; 0.1.35 address median 7.51 p95 8.25 min 6.87
