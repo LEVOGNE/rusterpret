@@ -855,7 +855,7 @@ olup olmadığını söyleyemez. Bu yüzden alışılmış `members = ["crates/*
 verir; arayüzle de arayüz olmadan da çalışan `members = ["crates/[a-z]*"]` yaz ya da üyeleri tek tek
 adlandır.
 
-501 ile yanıt verenler, henüz desteklenmiyor: kökünde paket olmayan ya da `default-members` tablosu sayfayı dışarıda bırakan bir workspace, sayfanın yanında birinin ikili hedefi olduğu ve `cargo run` komutunun da aralarında seçim yapamadığı `default-members` (0.1.36'dan beri sayfanın yanındaki diğer üyeler `cargo run` nasıl derliyorsa öyle derlenir ve feature'ları sayfanınkilerle birleşir), 16 MiB'den büyük bir yerel kütüphane `Cargo.toml` dosyası, büyük ve küçük harfi ya da bir harfin iki Unicode biçimini birbirinden ayırmayan bir dosya sisteminde (APFS) adı klasöründeki gibi yazılmamış bir üye ya da kütüphane, sunulan klasörün içindeki
+501 ile yanıt verenler, henüz desteklenmiyor: kökünde paket olmayan ya da `default-members` tablosu sayfayı dışarıda bırakan bir workspace, sayfanın yanında birinin ikili hedefi olduğu ve `cargo run` komutunun da aralarında seçim yapamadığı `default-members` (0.1.36'dan beri sayfanın yanındaki diğer üyeler `cargo run` nasıl derliyorsa öyle derlenir ve feature'ları sayfanınkilerle birleşir), 16 MiB'den büyük bir yerel kütüphane `Cargo.toml` dosyası, sunulan klasörün içindeki
 bir bağlantı üzerinden ulaşılan bir kütüphane, programlar için arayüz açıkken mutlak bir yolla
 adlandırılan bir kütüphane ve daha önce olduğu gibi build script'i olan ya da prosedürel makro olan
 bir kütüphane, çünkü cargo ya da derleyici onların kodunu native olarak çalıştırırdı. Doğrudan ya da
@@ -2004,15 +2004,19 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
   dosyayı Rusterpret'in denetimiyle cargo'nun okuması arasında değiştirebilirdi. Arayüzün arkasında
   yalnızca cargo home'un yapılandırması sunulan klasörün dışındaki dosyaları içine alabilir.
   İçine almaların bir döngüsü, cargo'nun bittiği gibi 500 ile biter.
+- Büyük ve küçük harfi ya da bir harfin iki Unicode biçimini birbirinden ayırmayan bir dosya
+  sisteminde (APFS), adı klasöründen başka bir biçimde yazılmış bir üye ya da yerel kütüphane
+  0.1.36'dan beri cargo'nun kabul ettiği gibi kabul edilir; önceden 501 ile yanıt veriyordu.
 - Programlar için arayüz açıkken noktayla başlayan bir ad ondan gizlenir; 0.1.36'dan beri noktası
-  bir boşluğun, yok sayılabilir bir karakterin ya da birleştirici bir işaretin arkasında duran veya
-  başka genişlikte bir nokta olan bir ad da. Bir ad için birden çok yazılışı bir sayan bir dosya
-  sisteminde (macOS'te APFS) `.Cargo/config.toml` cargo'nun kendi yapılandırmasıdır. Orada cargo
+  bir boşluğun, yok sayılabilir bir karakterin, bir biçim karakterinin ya da birleştirici bir
+  işaretin arkasında duran veya başka genişlikte bir nokta olan bir ad da. Bir ad için birden çok
+  yazılışı bir sayan bir dosya sisteminde (macOS'te APFS) `.Cargo/config.toml` cargo'nun kendi yapılandırmasıdır. Orada cargo
   yapılandırmasının arayüzün arkasındaki korunması bir çalıştırmayla değil, yalnızca bu ad kuralıyla
-  gösterilir: on altı yazılışın testi, yazılışların farklı adlar olduğu Linux'ta çalıştı ve bir
+  gösterilir: 23 yazılışın testi, yazılışların farklı adlar olduğu Linux'ta çalıştı ve bir
   Mac'te çalıştırılmadı.
-- 0.1.36'dan beri bir cargo yapılandırmasındaki `resolver.lockfile-path` ve `build.build-dir` 501
-  ile yanıtlanır ve cargo'nun her çağrısı Rusterpret'in ona verdiği lockfile'ı ve derleme klasörünü
+- 0.1.36'dan beri bir cargo yapılandırmasındaki `resolver.lockfile-path` ve `build.build-dir` ile
+  sunucunun ortamındaki `CARGO_RESOLVER_LOCKFILE_PATH` ve `CARGO_BUILD_BUILD_DIR` 501 ile
+  yanıtlanır ve cargo'nun her çağrısı Rusterpret'in ona verdiği lockfile'ı ve derleme klasörünü
   alır. Önceden cargo, böyle bir ayarın adlandırdığı yerde bir lockfile ya da derleme klasörü
   okuyup yazıyordu, sunulan klasörün dışında da ve programlar için arayüz açıkken de. Rusterpret'in
   denetlediği derleyici bayrakları cargo'ya `CARGO_ENCODED_RUSTFLAGS` olarak ulaşır; böylece

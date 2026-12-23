@@ -176,14 +176,14 @@ biblioteca nombrada solo para Windows respondió como `cargo run`, con su lockfi
 Después de su publicación, la 0.1.22 instalada desde crates.io con `--locked` corrió allí también:
 una página cambió bajo un mismo proceso del servidor y respondió 200 antes y después, de las 362
 pruebas de la etiqueta 299 pasaron, ninguna falló, 13 se ignoraron y 50 se omitieron por las reglas
-de la máquina de la comprobación, y un workspace con `members = ["crates/*"]` respondió como `cargo
-run` sin la interfaz. Antes de su publicación, el código de la 0.1.23 corrió allí dos veces: un
-desbordamiento y un pánico dentro de la biblioteca estándar dieron el mensaje y el lugar de Rust
-nativo por la API HTTP y MCP, y los procesos que deja un servidor se encontraron sin `/proc`. `cargo
-test` sin una lista llevada a mano no corrió allí para la 0.1.23: el agente que comprueba omite
-pruebas por las reglas de su máquina, 52 de 368 en la primera ejecución, y 8 más no corrieron porque
-había desactivado `mkfifo`. Después de su publicación también corrió allí la 0.1.23 tal como se
-instala desde crates.io con `--locked`: una página cambió bajo un solo proceso de servidor y
+de la máquina de la comprobación, y un workspace con `members = ["crates/*"]` respondió como
+`cargo run` sin la interfaz. Antes de su publicación, el código de la 0.1.23 corrió allí dos veces:
+un desbordamiento y un pánico dentro de la biblioteca estándar dieron el mensaje y el lugar de Rust
+nativo por la API HTTP y MCP, y los procesos que deja un servidor se encontraron sin `/proc`.
+`cargo test` sin una lista llevada a mano no corrió allí para la 0.1.23: el agente que comprueba
+omite pruebas por las reglas de su máquina, 52 de 368 en la primera ejecución, y 8 más no corrieron
+porque había desactivado `mkfifo`. Después de su publicación también corrió allí la 0.1.23 tal como
+se instala desde crates.io con `--locked`: una página cambió bajo un solo proceso de servidor y
 respondió 200 antes y después, y un valor lanzado con `panic_any`, un desbordamiento de `pow` y un
 aborto tras un pánico capturado dieron por MCP el tipo, el mensaje y el lugar de Rust nativo, el
 aborto con el lugar de su llamada, que Rust nativo no imprime. De las 372 pruebas de la etiqueta,
@@ -863,7 +863,7 @@ si un nombre así está ahí. Por eso el habitual `members = ["crates/*"]` respo
 interfaz está activada; escribe `members = ["crates/[a-z]*"]`, que funciona con ella y sin ella, o
 nombra los miembros uno a uno.
 
-Lo que responde 501, todavía no admitido: un workspace sin paquete en su raíz o con `default-members` que dejan fuera la página, `default-members` junto a la página de los que uno tiene un binario, entre los que `cargo run` tampoco puede elegir (desde la 0.1.36 los demás miembros junto a la página se compilan como los compila `cargo run` y unen sus features con las de la página), un `Cargo.toml` de una biblioteca local de más de 16 MiB, en un sistema de archivos que no distingue mayúsculas de minúsculas ni las dos formas Unicode de una letra (APFS) un miembro o una biblioteca cuyo nombre no está escrito como su carpeta, una biblioteca a la que se
+Lo que responde 501, todavía no admitido: un workspace sin paquete en su raíz o con `default-members` que dejan fuera la página, `default-members` junto a la página de los que uno tiene un binario, entre los que `cargo run` tampoco puede elegir (desde la 0.1.36 los demás miembros junto a la página se compilan como los compila `cargo run` y unen sus features con las de la página), un `Cargo.toml` de una biblioteca local de más de 16 MiB, una biblioteca a la que se
 llega por un enlace dentro de la carpeta servida, una biblioteca nombrada con una ruta absoluta
 mientras la interfaz para programas está activada y, como antes, una biblioteca con un script de
 compilación o una que es una macro procedimental, porque cargo o el compilador ejecutarían su código
@@ -871,18 +871,18 @@ de forma nativa. Una ruta que sale de la carpeta servida, directamente o por un 
 antes de que cargo abra nada allí. Mientras la interfaz para programas está activada, también se
 rechaza una biblioteca debajo de un nombre con punto, y un rechazo no nombra ningún paquete de una
 biblioteca local. Una página o una biblioteca que pregunta con `env!` u `option_env!` por una
-variable que cargo fija para un paquete, como `CARGO_PKG_NAME`, recibe el valor que le da `cargo
-run`, y sin la interfaz también un nombre de `[env]` de la configuración de cargo; una variable que
-cargo y la toolchain fijan para la propia compilación, como `LD_LIBRARY_PATH`, recibe un 501 que la
-nombra. Desde la 0.1.20 diez flags para el compilador se toman como los toma `cargo run`, de
-`build.rustflags` o `target.<…>.rustflags` en una configuración de cargo y de `RUSTFLAGS` y sus
-parientes en el entorno del servidor: `--cfg`, `--check-cfg`, los niveles de lint `-A`, `-W`, `-D`,
-`-F` y `--force-warn`, `--cap-lints`, `-C overflow-checks` y `-C debug-assertions`. Todo otro flag
-recibe un 501 que nombra el ajuste y el flag, igual que un `build.target` para otra máquina y,
-mientras la interfaz está activada, todo flag en el entorno del servidor. Los niveles de `[lints]`
-en el `Cargo.toml` del proyecto o de una biblioteca que compila se aplican como los aplica `cargo
-run`. `[patch]` y `[replace]` en un `Cargo.toml` o una configuración de cargo se rechazan antes de
-que cargo abra el lugar que nombran.
+variable que cargo fija para un paquete, como `CARGO_PKG_NAME`, recibe el valor que le da
+`cargo run`, y sin la interfaz también un nombre de `[env]` de la configuración de cargo; una
+variable que cargo y la toolchain fijan para la propia compilación, como `LD_LIBRARY_PATH`, recibe
+un 501 que la nombra. Desde la 0.1.20 diez flags para el compilador se toman como los toma
+`cargo run`, de `build.rustflags` o `target.<…>.rustflags` en una configuración de cargo y de
+`RUSTFLAGS` y sus parientes en el entorno del servidor: `--cfg`, `--check-cfg`, los niveles de lint
+`-A`, `-W`, `-D`, `-F` y `--force-warn`, `--cap-lints`, `-C overflow-checks` y
+`-C debug-assertions`. Todo otro flag recibe un 501 que nombra el ajuste y el flag, igual que un
+`build.target` para otra máquina y, mientras la interfaz está activada, todo flag en el entorno del
+servidor. Los niveles de `[lints]` en el `Cargo.toml` del proyecto o de una biblioteca que compila
+se aplican como los aplica `cargo run`. `[patch]` y `[replace]` en un `Cargo.toml` o una
+configuración de cargo se rechazan antes de que cargo abra el lugar que nombran.
 
 Una biblioteca compilada antes y reutilizada trae sus advertencias en cada preparación, en
 `diagnostics` y en el registro del servidor, como `cargo run` las muestra cada vez, y los límites de
@@ -2033,14 +2033,19 @@ están en inglés.
   así entre la comprobación de Rusterpret y la lectura de cargo. Detrás de la interfaz solo la
   configuración del cargo home puede incluir archivos fuera de la carpeta servida. Un ciclo de
   inclusiones termina con 500, como termina cargo.
+- En un sistema de archivos que no distingue mayúsculas de minúsculas ni las dos formas Unicode de
+  una letra (APFS), un miembro o una biblioteca local cuyo nombre está escrito en otra forma que su
+  carpeta se acepta desde la 0.1.36, como lo acepta cargo; antes respondía 501.
 - Mientras la interfaz para programas está activa, un nombre que empieza por un punto le queda
   oculto, y desde la 0.1.36 también un nombre cuyo punto va detrás de un espacio en blanco, un
-  carácter ignorable o una marca combinante, o es un punto de otra anchura. En un sistema de
-  archivos que toma varias grafías por un solo nombre (APFS en macOS), `.Cargo/config.toml` es la
-  propia configuración de cargo. Allí la protección de la configuración de cargo detrás de la
-  interfaz la muestra solo esta regla de los nombres y no una ejecución: la prueba de las dieciséis
-  grafías se ejecutó en Linux, donde las grafías son nombres distintos, y no se ejecutó en un Mac.
-- Desde la 0.1.36 `resolver.lockfile-path` y `build.build-dir` en una configuración de cargo se
+  carácter ignorable, un carácter de formato o una marca combinante, o es un punto de otra anchura.
+  En un sistema de archivos que toma varias grafías por un solo nombre (APFS en macOS),
+  `.Cargo/config.toml` es la propia configuración de cargo. Allí la protección de la configuración
+  de cargo detrás de la interfaz la muestra solo esta regla de los nombres y no una ejecución: la
+  prueba de las 23 grafías se ejecutó en Linux, donde las grafías son nombres distintos, y no se
+  ejecutó en un Mac.
+- Desde la 0.1.36 `resolver.lockfile-path` y `build.build-dir` en una configuración de cargo, y
+  `CARGO_RESOLVER_LOCKFILE_PATH` y `CARGO_BUILD_BUILD_DIR` en el entorno del servidor, se
   responden con 501, y cada llamada de cargo recibe el lockfile y la carpeta de compilación que le
   da Rusterpret. Antes, cargo leía y escribía un lockfile o una carpeta de compilación donde un
   ajuste así lo indicaba, también fuera de la carpeta servida y también mientras la interfaz para

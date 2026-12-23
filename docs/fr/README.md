@@ -873,7 +873,7 @@ programme si un tel nom est là. Ainsi l'habituel `members = ["crates/*"]` répo
 l'interface est activée ; écrivez `members = ["crates/[a-z]*"]`, qui tourne avec et sans elle, ou
 nommez les membres un par un.
 
-Ce qui répond 501, pas encore pris en charge : un workspace sans paquet à sa racine ou avec des `default-members` qui laissent la page de côté, des `default-members` à côté de la page dont l'un a un binaire, entre lesquels `cargo run` ne peut pas choisir non plus (depuis la 0.1.36, les autres membres à côté de la page sont construits comme `cargo run` les construit et unissent leurs features à celles de la page), un `Cargo.toml` d'une bibliothèque locale de plus de 16 MiB, sur un système de fichiers qui ne distingue pas les majuscules des minuscules ni les deux formes Unicode d'une lettre (APFS) un membre ou une bibliothèque dont le nom n'est pas écrit comme son dossier, une bibliothèque
+Ce qui répond 501, pas encore pris en charge : un workspace sans paquet à sa racine ou avec des `default-members` qui laissent la page de côté, des `default-members` à côté de la page dont l'un a un binaire, entre lesquels `cargo run` ne peut pas choisir non plus (depuis la 0.1.36, les autres membres à côté de la page sont construits comme `cargo run` les construit et unissent leurs features à celles de la page), un `Cargo.toml` d'une bibliothèque locale de plus de 16 MiB, une bibliothèque
 atteinte par un lien à l'intérieur du dossier servi, une bibliothèque nommée par un chemin absolu
 tant que l'interface pour les programmes est activée et, comme auparavant, une bibliothèque avec un
 script de build ou une qui est une macro procédurale, parce que cargo ou le compilateur
@@ -2068,15 +2068,20 @@ compilateur sont en anglais.
   modifier un tel fichier entre la vérification de Rusterpret et la lecture de cargo. Derrière
   l'interface, seule la configuration du cargo home peut inclure des fichiers hors du dossier servi.
   Un cycle d'inclusions se termine par 500, comme cargo se termine.
+- Sur un système de fichiers qui ne distingue pas les majuscules des minuscules ni les deux formes
+  Unicode d'une lettre (APFS), un membre ou une bibliothèque locale dont le nom est écrit sous une
+  autre forme que son dossier est pris depuis la 0.1.36, comme cargo le prend ; auparavant, il
+  répondait 501.
 - Tant que l'interface pour les programmes est activée, un nom qui commence par un point lui est
   caché, et depuis la 0.1.36 aussi un nom dont le point se trouve derrière un espace, un caractère
-  ignorable ou un signe combinant, ou est un point d'une autre largeur. Sur un système de fichiers
-  qui prend plusieurs graphies pour un seul nom (APFS sur macOS), `.Cargo/config.toml` est la
-  configuration de cargo elle-même. Là, la protection de la configuration de cargo derrière
-  l'interface est montrée par cette seule règle des noms et non par une exécution : le test des
-  seize graphies a tourné sous Linux, où les graphies sont des noms différents, et n'a pas tourné
-  sur un Mac.
-- Depuis la 0.1.36, `resolver.lockfile-path` et `build.build-dir` dans une configuration de cargo
+  ignorable, un caractère de format ou un signe combinant, ou est un point d'une autre largeur.
+  Sur un système de fichiers qui prend plusieurs graphies pour un seul nom (APFS sur macOS),
+  `.Cargo/config.toml` est la configuration de cargo elle-même. Là, la protection de la
+  configuration de cargo derrière l'interface est montrée par cette seule règle des noms et non par
+  une exécution : le test des 23 graphies a tourné sous Linux, où les graphies sont des noms
+  différents, et n'a pas tourné sur un Mac.
+- Depuis la 0.1.36, `resolver.lockfile-path` et `build.build-dir` dans une configuration de cargo,
+  et `CARGO_RESOLVER_LOCKFILE_PATH` et `CARGO_BUILD_BUILD_DIR` dans l'environnement du serveur,
   reçoivent 501, et chaque appel de cargo reçoit le lockfile et le dossier de build que Rusterpret
   lui donne. Auparavant, cargo lisait et écrivait un lockfile ou un dossier de build là où un tel
   réglage le nommait, aussi hors du dossier servi et aussi tant que l'interface pour les programmes

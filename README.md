@@ -1955,8 +1955,9 @@ English.
   is taken since 0.1.36, as cargo takes it; before, it answered 501.
 - While the interface for programs is on, a name that begins with a dot is hidden from it, and
   since 0.1.36 also a name whose dot stands behind white space, an ignorable character, a format
-  character or a combining mark, or is a dot of another width. On a file system that takes several spellings
-  for one name (APFS on macOS), `.Cargo/config.toml` is the configuration of cargo itself. There
+  character or a combining mark, or is a dot of another width. On a file system that takes
+  several spellings for one name (APFS on macOS), `.Cargo/config.toml` is the configuration of
+  cargo itself. There
   the protection of the configuration of cargo behind the interface is shown by this rule of
   names alone and not by a run: the test of the 23 spellings ran on Linux, where the
   spellings are different names, and was not run on a Mac.

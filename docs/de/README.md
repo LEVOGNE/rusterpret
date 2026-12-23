@@ -180,8 +180,8 @@ ignoriert und 50 ausgelassen, und eine nur für Windows genannte Bibliothek antw
 run`, mit dessen Lockfile Byte für Byte. Nach der Veröffentlichung lief dort auch 0.1.22, wie von
 crates.io mit `--locked` installiert: Eine Seite wurde unter einem Serverprozess geändert und
 antwortete davor und danach mit 200, von den 362 Tests des Tags bestanden 299, keiner scheiterte, 13
-wurden ignoriert und 50 nach den Regeln der Prüfmaschine ausgelassen, und ein Workspace mit `members
-= ["crates/*"]` antwortete ohne die Schnittstelle wie `cargo run`. Vor der Veröffentlichung lief der
+wurden ignoriert und 50 nach den Regeln der Prüfmaschine ausgelassen, und ein Workspace mit
+`members = ["crates/*"]` antwortete ohne die Schnittstelle wie `cargo run`. Vor der Veröffentlichung lief der
 Code von 0.1.23 dort zweimal: Ein Überlauf und ein Panic in der Standardbibliothek gaben über die
 HTTP-API und MCP die Meldung und den Ort von nativem Rust, und die Prozesse, die ein Server
 hinterlässt, wurden ohne `/proc` gefunden. `cargo test` ohne von Hand geführte Liste lief dort für
@@ -881,7 +881,7 @@ Programm verraten, ob ein solcher Name da ist. Das übliche `members = ["crates/
 mit 501, solange die Schnittstelle eingeschaltet ist; schreiben Sie `members = ["crates/[a-z]*"]`,
 das mit und ohne sie läuft, oder nennen Sie die Mitglieder einzeln.
 
-Was mit 501 antwortet, noch nicht unterstützt: ein Workspace ohne Paket an seiner Wurzel oder mit `default-members`, die die Seite auslassen, `default-members` neben der Seite, von denen eines ein Binärziel hat, zwischen denen auch `cargo run` nicht wählen kann (seit 0.1.36 werden andere Mitglieder neben der Seite so gebaut, wie `cargo run` sie baut, und vereinen ihre Features mit denen der Seite), eine `Cargo.toml` einer lokalen Bibliothek von mehr als 16 MiB, auf einem Dateisystem, das Groß- und Kleinschreibung oder die zwei Unicode-Formen eines Buchstabens nicht unterscheidet (APFS), ein Mitglied oder eine Bibliothek, deren Name nicht so geschrieben ist wie ihr Ordner, eine Bibliothek, die
+Was mit 501 antwortet, noch nicht unterstützt: ein Workspace ohne Paket an seiner Wurzel oder mit `default-members`, die die Seite auslassen, `default-members` neben der Seite, von denen eines ein Binärziel hat, zwischen denen auch `cargo run` nicht wählen kann (seit 0.1.36 werden andere Mitglieder neben der Seite so gebaut, wie `cargo run` sie baut, und vereinen ihre Features mit denen der Seite), eine `Cargo.toml` einer lokalen Bibliothek von mehr als 16 MiB, eine Bibliothek, die
 über einen Link innerhalb des ausgelieferten Ordners erreicht wird, eine Bibliothek, die ein
 absoluter Pfad nennt, solange die Schnittstelle für Programme eingeschaltet ist, und wie bisher eine
 Bibliothek mit einem Build-Skript oder eine, die ein prozedurales Makro ist, weil cargo oder der
@@ -2084,16 +2084,21 @@ Compilers sind englisch.
   durch cargo ändern. Hinter der Schnittstelle darf nur die Konfiguration des Cargo-Home Dateien
   außerhalb des ausgelieferten Ordners einbinden. Ein Kreis von Einbindungen endet mit 500, wie
   cargo endet.
+- Auf einem Dateisystem, das Groß- und Kleinschreibung oder die zwei Unicode-Formen eines
+  Buchstabens nicht unterscheidet (APFS), wird ein Mitglied oder eine lokale Bibliothek, deren Name
+  in einer anderen Form geschrieben ist als ihr Ordner, seit 0.1.36 genommen, wie cargo es nimmt;
+  vorher antwortete es mit 501.
 - Solange die Schnittstelle für Programme eingeschaltet ist, ist ein Name, der mit einem Punkt
   beginnt, vor ihr verborgen, und seit 0.1.36 auch ein Name, dessen Punkt hinter Leerraum, einem
-  ignorierbaren Zeichen oder einem kombinierenden Zeichen steht oder ein Punkt einer anderen Breite
-  ist. Auf einem Dateisystem, das mehrere Schreibweisen als einen Namen nimmt (APFS unter macOS),
-  ist `.Cargo/config.toml` die Konfiguration von cargo selbst. Dort ist der Schutz der Konfiguration
-  von cargo hinter der Schnittstelle allein durch diese Regel der Namen gezeigt und nicht durch
-  einen Lauf: Der Test der sechzehn Schreibweisen lief unter Linux, wo die Schreibweisen
-  verschiedene Namen sind, und wurde nicht auf einem Mac ausgeführt.
+  ignorierbaren Zeichen, einem Formatzeichen oder einem kombinierenden Zeichen steht oder ein Punkt
+  einer anderen Breite ist. Auf einem Dateisystem, das mehrere Schreibweisen als einen Namen nimmt
+  (APFS unter macOS), ist `.Cargo/config.toml` die Konfiguration von cargo selbst. Dort ist der
+  Schutz der Konfiguration von cargo hinter der Schnittstelle allein durch diese Regel der Namen
+  gezeigt und nicht durch einen Lauf: Der Test der 23 Schreibweisen lief unter Linux, wo die
+  Schreibweisen verschiedene Namen sind, und wurde nicht auf einem Mac ausgeführt.
 - Seit 0.1.36 werden `resolver.lockfile-path` und `build.build-dir` in einer Konfiguration von cargo
-  mit 501 beantwortet, und jeder Aufruf von cargo bekommt das Lockfile und den Build-Ordner, die
+  und `CARGO_RESOLVER_LOCKFILE_PATH` und `CARGO_BUILD_BUILD_DIR` in der Umgebung des Servers mit 501
+  beantwortet, und jeder Aufruf von cargo bekommt das Lockfile und den Build-Ordner, die
   Rusterpret ihm gibt. Vorher las und schrieb cargo ein Lockfile oder einen Build-Ordner dort, wo
   eine solche Einstellung sie nannte, auch außerhalb des ausgelieferten Ordners und auch, solange
   die Schnittstelle für Programme eingeschaltet war. Die Flags für den Compiler, die Rusterpret
