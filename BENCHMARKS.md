@@ -41,6 +41,76 @@ against an older program, sets the state of the page cache before every run, cou
 processes use, and makes the other measurements of a section. `CONTRIBUTING.md` describes its
 phases.
 
+## 0.1.36
+
+Measured on 2026-12-23 on the Linux machine described under 0.0.3, with the same toolchain as
+0.1.35. What changed on the way of a request: nothing is meant to; the calls of cargo carry more
+overrides and the checked flags, the rule of hidden names reads a table, and the overflow checks
+of the standard library follow the page. **This measurement did not run on a quiet machine, and it
+is not the full measurement of the release.** The system's daily check of its files (`aide`) ran
+since 03:34 and loaded the disk: the pressure of input and output the kernel reports
+(`/proc/pressure/io`) was 33 to 50 percent and 90 percent at its end, and none of the 16 waits for
+a load below 0.9 reached it. The phases `benchmarks`, `starts` and `crates` of `measure.py` ran
+against 0.1.35 as installed from crates.io, from 12:36 to 13:15, on the build of `bbd8773e`, whose
+program is the one of the tag (`research/2026-12-23-0.1.36/measurement/`). The two programs ran in
+turn, so the disk weighed on both alike: **the medians can be compared, the p95 and the highest
+values cannot.** The full measurement of 0.1.35 and of 0.1.36 follows in an evening window
+without `aide`.
+
+| Environment | Value |
+| --- | --- |
+| Machine | AMD Ryzen 9 3950X, 16 cores, 32 threads, 60 GiB of memory |
+| Disk of the measured folders | WDC WD30EFRX, a hard disk of 3 TB that turns, with ext4 (`noatime`) |
+| System | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, running since the restart of 2026-12-10 at 05:31 |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Build | `release` profile with cargo defaults, binary of 2,875,832 bytes, the build of the commit `bbd8773e` |
+| Compared with | `rusterpret` 0.1.35 as installed from crates.io, 2,796,608 bytes |
+| Limits | 100,000,000 steps, 1,000 nested calls, a stack of 4 MiB and a heap of 64 MiB per request |
+| Load | none of the 16 waits for a load below 0.9 reached it, the load was 1.55 to 6.95 when a run began; other processes used 0.13 to 0.90 processors during a run of the benchmark and 0.70 to 2.27 during one of `crates`; no run was repeated |
+| Processor clock | governor `schedutil` with `acpi-cpufreq`: the processor lowers its clock when it has nothing to do |
+
+### Requests in 0.1.36
+
+Three runs of the benchmark per program in turn, without the interface, the library dropped from
+the page cache before every run. The lowest and the highest median and p95 of the three runs,
+milliseconds.
+
+| Measurement | Samples | 0.1.35 median | 0.1.35 p95 | 0.1.36 median | 0.1.36 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| process start until the port is open | 20 | 7.202 to 7.444 | 7.980 to 8.381 | 7.043 to 7.573 | 8.112 to 10.036 |
+| first request of a fresh process | 20 | 37.002 to 39.542 | 48.318 to 52.061 | 35.817 to 38.213 | 51.747 to 61.092 |
+| request on a reused version, 7 lines | 5,000 | 0.147 to 0.209 | 0.180 to 0.253 | 0.148 to 0.165 | 0.187 to 0.226 |
+| request after an edit, 7 lines | 300 | 6.282 to 6.339 | 8.214 to 9.060 | 6.003 to 6.363 | 8.175 to 10.012 |
+| request after an edit, 59 lines | 300 | 7.941 to 7.974 | 8.961 to 11.712 | 7.938 to 8.062 | 9.030 to 34.231 |
+| request after an edit, type error | 300 | 10.484 to 10.710 | 13.714 to 14.785 | 9.962 to 10.636 | 11.056 to 44.530 |
+| request after an edit, 196 lines | 300 | 35.897 to 37.926 | 48.367 to 116.833 | 35.075 to 36.395 | 46.690 to 51.749 |
+| request after an edit of a module, 101 lines | 300 | 24.704 to 25.029 | 32.938 to 34.573 | 24.229 to 24.825 | 32.785 to 34.680 |
+| request fib(27) interpreted | 30 | 31.690 to 32.252 | 32.831 to 34.761 | 31.920 to 32.178 | 33.454 to 34.775 |
+| request stopped by the step limit | 10 | 485.179 to 491.650 | 499.208 to 503.501 | 490.350 to 496.424 | 499.143 to 505.397 |
+| form that stores a case (`sync_all`) | 300 | 144.611 to 189.219 | 167.538 to 884.718 | 144.717 to 189.014 | 166.969 to 244.713 |
+| form for a case that is stored already | 300 | 0.426 to 0.434 | 0.497 to 0.565 | 0.425 to 0.441 | 0.599 to 0.748 |
+
+- **The medians of every row overlap with those of 0.1.35.** No row lies higher with 0.1.36.
+- **The disk shows in both programs alike:** the form that stores a case takes 144.611 to 189.219 ms
+  and 144.717 to 189.014 ms in median, where 0.1.34 and 0.1.33 took 78 ms on the quiet machine, and
+  the p95 of several rows spread over a multiple of their median.
+- **The eleven example programs** take the same steps with both programs. The medians of eight
+  overlap, and three lie lower with 0.1.36: `integers.rs` with 8.508 to 8.560 ms beside 8.611 to
+  8.937 ms, `collections.rs` with 1.024 to 1.029 ms beside 1.033 to 1.075 ms, and `details.rs` with
+  0.809 to 0.810 ms beside 0.824 to 0.864 ms. Requests that only interpret move by a few percent
+  between builds (M5 of the inventory), so this is no gain of 0.1.36.
+- **The first start with an empty cache folder** took 15.12 to 17.80 s with 0.1.35 and 15.12 to
+  17.83 s with 0.1.36, three starts each in turn, 104,914,179 bytes in the cache folder.
+
+### A page of a project in 0.1.36
+
+- **The phase `crates`, one run of three:** the request after a change of the page takes 7.15 ms in
+  median, after a change of `Cargo.toml` 120.20 ms; later starts prepare the dependencies in
+  115 ms, an unchanged request takes 0.48 ms. Other processes used 0.83 processors during that
+  run. The two other runs were disturbed more, with 0.70 and 2.27 processors used by others and
+  later starts of 336 ms and 1.5 s in median, and are not quoted; all three are in the folder of
+  the measurement.
+
 ## 0.1.35
 
 Measured on 2026-12-23 on the Linux machine described under 0.0.3, with the same toolchain as

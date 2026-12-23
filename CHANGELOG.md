@@ -52,7 +52,11 @@ A helper of the developing thread held every key of the configuration reference 
 
 ### Measured
 
-@MEASURED@
+**Not on a quiet machine, and not the full measurement of the release:** the system's daily check of its files (`aide`) loaded the disk since 03:34, and none of the 16 waits for a load below 0.9 reached it. The phases `benchmarks`, `starts` and `crates` of `measure.py` ran in turn against 0.1.35 as installed, on the build of `bbd8773e` (`BENCHMARKS.md`, `research/2026-12-23-0.1.36/measurement/`).
+
+- **The median of every request overlaps with 0.1.35,** and none lies higher: the first request of a fresh process takes 35.817 to 38.213 ms beside 37.002 to 39.542 ms, the request after an edit of 196 lines 35.075 to 36.395 ms beside 35.897 to 37.926 ms, fib(27) 31.920 to 32.178 ms beside 31.690 to 32.252 ms. The p95 and the highest values cannot be compared under the load of the disk.
+- **The first start with an empty cache folder** takes 15.12 to 17.83 s beside 15.12 to 17.80 s.
+- The full measurement of 0.1.35 and of 0.1.36 follows in an evening window without `aide`.
 
 ### Verification of 0.1.36
 
