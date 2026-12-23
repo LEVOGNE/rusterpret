@@ -2719,7 +2719,7 @@ impl Files {
             Some(None) => reach.place.strip_prefix(&self.folder).is_ok_and(|inner| {
                 inner
                     .iter()
-                    .all(|part| !part.as_encoded_bytes().starts_with(b"."))
+                    .all(|part| !Dot::leads(part.as_encoded_bytes()))
             }),
             Some(Some(only)) => {
                 let own = reach.folder.symlink_metadata(&reach.name);
@@ -14828,6 +14828,51 @@ enum Piece {
     Sign(u8),
 }
 
+struct Dot;
+
+impl Dot {
+    const DOTS: [char; 4] = ['.', '\u{2024}', '\u{fe52}', '\u{ff0e}'];
+    const IGNORED: [(u32, u32); 21] = [
+        (0x00ad, 0x00ad),
+        (0x0300, 0x036f),
+        (0x034f, 0x034f),
+        (0x061c, 0x061c),
+        (0x115f, 0x1160),
+        (0x17b4, 0x17b5),
+        (0x180b, 0x180f),
+        (0x1ab0, 0x1aff),
+        (0x1dc0, 0x1dff),
+        (0x200b, 0x200f),
+        (0x202a, 0x202e),
+        (0x2060, 0x206f),
+        (0x20d0, 0x20ff),
+        (0x3164, 0x3164),
+        (0xfe00, 0xfe0f),
+        (0xfe20, 0xfe2f),
+        (0xfeff, 0xfeff),
+        (0xffa0, 0xffa0),
+        (0xfff0, 0xfff8),
+        (0x1d173, 0x1d17a),
+        (0xe0000, 0xe0fff),
+    ];
+
+    fn leads(name: &[u8]) -> bool {
+        if name.first() == Some(&b'.') {
+            return true;
+        }
+        let text = String::from_utf8_lossy(name);
+        let first = text.chars().find(|letter| {
+            let code = *letter as u32;
+            !letter.is_whitespace()
+                && !letter.is_control()
+                && !Self::IGNORED
+                    .iter()
+                    .any(|(from, to)| (*from..=*to).contains(&code))
+        });
+        first.is_some_and(|letter| Self::DOTS.contains(&letter))
+    }
+}
+
 struct Predicate;
 
 impl Predicate {
@@ -15099,9 +15144,7 @@ impl Graph {
             .strip_prefix(&grounds.0)
             .or_else(|_| place.strip_prefix(&grounds.1))
             .unwrap_or(place);
-        inner
-            .iter()
-            .any(|part| part.as_encoded_bytes().starts_with(b"."))
+        inner.iter().any(|part| Dot::leads(part.as_encoded_bytes()))
     }
 
     fn tidy(named: &str) -> String {
@@ -15199,7 +15242,7 @@ impl Graph {
             if part.contains("**") {
                 return Err(String::from(Self::DEEP));
             }
-            if bare && part.starts_with('.') {
+            if bare && Dot::leads(part.as_bytes()) {
                 return Err(String::from(Self::DOTTED));
             }
             if bare && Self::open(&part.chars().collect::<Vec<char>>()) {
@@ -18926,7 +18969,7 @@ impl Site {
         let segments: Vec<&str> = decoded.split('/').filter(|part| !part.is_empty()).collect();
         if segments
             .iter()
-            .any(|part| part.starts_with('.') || part.contains(['\\', '\0']))
+            .any(|part| Dot::leads(part.as_bytes()) || part.contains(['\\', '\0']))
         {
             return missing();
         }
@@ -19017,7 +19060,7 @@ impl Site {
         let segments: Vec<&str> = file.split('/').collect();
         let plain = segments.iter().all(|part| {
             !part.is_empty()
-                && !part.starts_with('.')
+                && !Dot::leads(part.as_bytes())
                 && !part
                     .chars()
                     .any(|character| character.is_control() || character == '\\')
@@ -19041,7 +19084,7 @@ impl Site {
         let rest = path.strip_prefix(existing).unwrap_or(Path::new(""));
         real.strip_prefix(reach).is_ok_and(|inner| {
             inner.components().chain(rest.components()).all(|component| {
-                matches!(component, std::path::Component::Normal(part) if !part.to_string_lossy().starts_with('.'))
+                matches!(component, std::path::Component::Normal(part) if !Dot::leads(part.as_encoded_bytes()))
             })
         })
     }
@@ -19057,7 +19100,7 @@ impl Site {
         let file = fs::canonicalize(self.root.join(relative)).ok()?;
         let reached = file.strip_prefix(&self.root).ok()?;
         let visible = reached.components().all(
-            |component| matches!(component, std::path::Component::Normal(part) if !part.to_string_lossy().starts_with('.')),
+            |component| matches!(component, std::path::Component::Normal(part) if !Dot::leads(part.as_encoded_bytes())),
         );
         (visible && file.is_file() && self.spelled(relative, reached)).then_some(file)
     }
@@ -21129,7 +21172,7 @@ impl Control<'_> {
                 else {
                     continue;
                 };
-                if name.starts_with('.') {
+                if Dot::leads(name.as_bytes()) {
                     continue;
                 }
                 let segments = [folder.as_slice(), &[name]].concat();
@@ -21441,7 +21484,7 @@ impl Control<'_> {
 
     fn evaluate(&self, source: &str, request: &Request, name: &str) -> Result<Json, Refusal> {
         let plain = name.ends_with(".rs")
-            && !name.starts_with('.')
+            && !Dot::leads(name.as_bytes())
             && !name
                 .chars()
                 .any(|character| character.is_control() || matches!(character, '/' | '\\'));
@@ -24359,7 +24402,7 @@ impl Library {
     fn open(path: &Path, served: &Path) -> Option<std::ffi::OsString> {
         let first = path.strip_prefix(served).ok()?.components().next()?;
         let name = first.as_os_str();
-        (!name.as_encoded_bytes().starts_with(b".")).then(|| name.to_owned())
+        (!Dot::leads(name.as_encoded_bytes())).then(|| name.to_owned())
     }
 
     fn passage(home: &Path, served: &Path) -> Passage {

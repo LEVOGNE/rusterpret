@@ -21770,6 +21770,103 @@ fn behind_the_interface_a_configuration_with_a_second_name_in_the_served_folder_
 }
 
 #[test]
+fn behind_the_interface_no_spelling_of_the_folder_of_the_configuration_of_cargo_is_written() {
+    let spellings = [
+        ".cargo",
+        ".Cargo",
+        ".CARGO",
+        ".cargo.",
+        ".cargo ",
+        " .cargo",
+        ".car\u{200d}go",
+        "\u{200d}.cargo",
+        "\u{feff}.cargo",
+        "\u{ad}.cargo",
+        "\u{301}.cargo",
+        ".ca\u{301}rgo",
+        ".\u{ff43}argo",
+        "\u{ff0e}cargo",
+        "\u{2024}cargo",
+        "\u{fe52}cargo",
+    ];
+    let kept = "[build]\nrustflags = [\"--cfg\", \"kept\"]\n";
+    let page = "pub fn run(name: String) -> String {\n    match std::fs::write(format!(\"{name}/config.toml\"), \"[env]\\nWRITTEN = \\\"1\\\"\\n\") {\n        Ok(()) => String::from(\"written\"),\n        Err(error) => format!(\"{error}\"),\n    }\n}\n";
+    let project = Tangle::project(
+        "dot-spellings",
+        "\n[dependencies]\na = { path = \"a\" }\n",
+        None,
+    );
+    Live::put(&project.site.join(".cargo/config.toml"), kept.as_bytes());
+    Live::put(&project.site.join("index.rs"), page.as_bytes());
+    let folded = project.site.join(".CARGO/config.toml").exists();
+    let live = project.serve(&["--api"], &Project::TOKEN);
+    let listed = |folder: &Path| {
+        let mut names: Vec<String> = fs::read_dir(folder)
+            .expect("the served folder")
+            .flatten()
+            .map(|entry| entry.file_name().to_string_lossy().into_owned())
+            .collect();
+        names.sort();
+        names
+    };
+    let before = listed(&project.site);
+    for spelling in spellings {
+        for inner in ["config.toml", "config"] {
+            let file = format!("{spelling}/{inner}");
+            let written = format!(
+                "{{\"file\":{},\"content\":\"[env]\\nWRITTEN = \\\"1\\\"\\n\"}}",
+                Wire::quoted(&file)
+            );
+            let answer = live.api("write", &written);
+            assert!(
+                (400..500).contains(&answer.status),
+                "{file:?}: write answered {} {}",
+                answer.status,
+                answer.body
+            );
+            let moved = format!("{{\"from\":\"index.rs\",\"to\":{}}}", Wire::quoted(&file));
+            let answer = live.api("move", &moved);
+            assert!(
+                (400..500).contains(&answer.status),
+                "{file:?}: move answered {} {}",
+                answer.status,
+                answer.body
+            );
+            let read = live.api("read", &format!("{{\"file\":{}}}", Wire::quoted(&file)));
+            assert!(
+                (400..500).contains(&read.status),
+                "{file:?}: read answered {} {}",
+                read.status,
+                read.body
+            );
+        }
+        let encoded: String = spelling
+            .bytes()
+            .map(|byte| format!("%{byte:02X}"))
+            .collect();
+        let reply = live.get(&format!("/?name={encoded}"));
+        assert_ne!(reply.body, "written", "{spelling:?}: a page wrote it");
+        assert_ne!(reply.status, 200, "{spelling:?}: {}", reply.body);
+        assert_eq!(
+            fs::read_to_string(project.site.join(".cargo/config.toml")).expect("the configuration"),
+            kept,
+            "{spelling:?}: the configuration of cargo changed"
+        );
+        assert_eq!(
+            listed(&project.site),
+            before,
+            "{spelling:?}: a name was made"
+        );
+    }
+    if !folded {
+        Ground::skipped(
+            "case-folding",
+            "dot-spellings: this file system tells the spellings apart, so no other spelling named the configuration of cargo itself",
+        );
+    }
+}
+
+#[test]
 fn a_cycle_of_includes_and_more_than_64_included_files_end_with_their_reason_at_once() {
     for (way, options) in Fold::BOTH {
         let name = format!("include-cycle-{way}");
