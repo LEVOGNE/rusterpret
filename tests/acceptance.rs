@@ -11254,6 +11254,93 @@ fn registry_entry_and_plugin_stay_in_step() {
 }
 
 #[test]
+fn the_folder_may_stand_before_between_or_after_the_options() {
+    let orders: [&[&str]; 5] = [
+        &["serve", "site", "--port", "0", "--api"],
+        &["serve", "--api", "--port", "0", "site"],
+        &["serve", "--port", "0", "site", "--api"],
+        &["--api", "site", "--port=0"],
+        &["--analysis-limit", "30", "--port", "0", "--api", "site"],
+    ];
+    for (round, order) in orders.into_iter().enumerate() {
+        let directory = Live::directory(&format!("option-order-{round}"));
+        let site = directory.join("site");
+        Live::put(&site.join("index.rs"), Live::DOUBLED.as_bytes());
+        Live::put(
+            &directory.join("index.rs"),
+            b"pub fn run(x: i32) -> i32 {\n    x\n}\n",
+        );
+        let mut command = Live::server();
+        command
+            .current_dir(&directory)
+            .args(order)
+            .env("RUSTERPRET_TOKEN", Live::TOKEN);
+        let live = Live::launch(command, directory, site.join("index.rs"));
+        let reply = live.get("/?x=21");
+        assert_eq!(
+            (reply.status, reply.body.as_str()),
+            (200, doubled::run(21).to_string().as_str()),
+            "{order:?}: the folder named among the options is the one served"
+        );
+        let about = live.api("about", "{}");
+        assert_eq!(
+            about.status, 200,
+            "{order:?}: the interface is on: {}",
+            about.body
+        );
+    }
+    let directory = Live::directory("option-order-mcp");
+    Live::put(&directory.join("site/index.rs"), Live::DOUBLED.as_bytes());
+    let mut child = Live::server()
+        .current_dir(&directory)
+        .args(["mcp", "--analysis-limit", "30", "site"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .expect("rusterpret mcp must start");
+    let mut input = child.stdin.take().expect("its input");
+    let mut output = BufReader::new(child.stdout.take().expect("its output"));
+    let mut said = String::new();
+    for line in [
+        "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"test\",\"version\":\"1\"}}}",
+        "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"run\",\"arguments\":{\"page\":\"/\",\"arguments\":{\"x\":21}}}}",
+    ] {
+        writeln!(input, "{line}").expect("a line to rusterpret mcp");
+        said.clear();
+        output
+            .read_line(&mut said)
+            .expect("an answer of rusterpret mcp");
+    }
+    drop(input);
+    let _ = child.kill();
+    let _ = child.wait();
+    assert!(
+        said.contains(&format!("\\\"body\\\":\\\"{}\\\"", doubled::run(21))),
+        "rusterpret mcp with its folder after an option: {said}"
+    );
+    for arguments in [
+        &["serve", "site", "other"][..],
+        &["serve", "--api", "site", "--port", "0", "other"][..],
+        &["serve", "--api=true"][..],
+        &["serve", "--port"][..],
+        &["mcp", "site", "--api"][..],
+    ] {
+        let output = Command::new(Live::BINARY)
+            .args(arguments)
+            .env("RUSTERPRET_TOKEN", Live::TOKEN)
+            .stdin(Stdio::null())
+            .output()
+            .expect("rusterpret must start");
+        assert_eq!(output.status.code(), Some(2), "{arguments:?}");
+        assert!(
+            String::from_utf8_lossy(&output.stderr).contains("usage: rusterpret [serve]"),
+            "{arguments:?}"
+        );
+    }
+}
+
+#[test]
 fn an_option_and_its_value_may_be_one_argument() {
     let mut pipe = Pipe::started(
         "joined-option",

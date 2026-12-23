@@ -23698,12 +23698,14 @@ struct Options {
     cargo: Duration,
     api: bool,
     hosts: Vec<String>,
+    target: Option<String>,
 }
 
 struct Cli;
 
 impl Cli {
     const VERSION: [&'static str; 2] = ["--version", "-V"];
+    const API: &'static str = "--api";
     const USAGE: &'static str = "usage: rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--cargo-limit <seconds>] [--lock-limit <seconds>] [--api [--host <name>]]\n       rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api] [--host <name>]] [--analysis-limit <seconds>] [--cargo-limit <seconds>] [--lock-limit <seconds>]\n       rusterpret playground [--port <port>] [--preview-port <port> | --one-address] [--sessions <number>] [--idle <seconds>] [--lifetime <seconds>] [--call-limit <seconds>] [--host <name>] [--machine <program> --kernel <file> --image <file> [--memory <MiB>] [--processors <number>]]\n       rusterpret --version | -V";
 
     fn options(rest: &[&str], served: bool) -> Option<Options> {
@@ -23714,11 +23716,12 @@ impl Cli {
             cargo: Duration::from_secs(Crates::LIMIT),
             api: false,
             hosts: Vec::new(),
+            target: None,
         };
         let mut rest = rest.iter();
         while let Some(name) = rest.next() {
             match *name {
-                "--api" => options.api = true,
+                Self::API => options.api = true,
                 "--host" => {
                     let host = rest.next().filter(|host| {
                         !host.is_empty() && host.chars().all(|sign| sign.is_ascii_graphic())
@@ -23739,6 +23742,9 @@ impl Cli {
                         _ => options.patience = limit,
                     }
                 }
+                target if !target.starts_with("--") && options.target.is_none() => {
+                    options.target = Some(target.to_owned());
+                }
                 _ => return None,
             }
         }
@@ -23752,7 +23758,7 @@ impl Cli {
         arguments
             .into_iter()
             .flat_map(|argument| match argument.split_once('=') {
-                Some((name, value)) if argument.starts_with("--") => {
+                Some((name, value)) if argument.starts_with("--") && name != Self::API => {
                     vec![name.to_owned(), value.to_owned()]
                 }
                 _ => vec![argument],
@@ -23807,14 +23813,11 @@ impl Cli {
             ["mcp", rest @ ..] => (false, rest),
             rest => (true, rest),
         };
-        let (target, rest) = match rest {
-            [first, rest @ ..] if !first.starts_with("--") => (*first, rest),
-            rest => (".", rest),
-        };
         let Some(options) = Self::options(rest, served) else {
             eprintln!("{}", Self::USAGE);
             return ExitCode::from(2);
         };
+        let target = options.target.as_deref().unwrap_or(".");
         let Some(site) = Site::open(target) else {
             eprintln!("rusterpret: {target} is neither a folder nor a readable .rs file");
             return ExitCode::from(2);
