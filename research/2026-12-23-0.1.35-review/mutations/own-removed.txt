@@ -1,0 +1,2 @@
+test the_cache_command_lists_and_prunes_only_folders_it_made_of_other_versions ... FAILED
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 447 filtered out; finished in 3.77s

@@ -1,0 +1,48 @@
+names: exit 0; kept 0.01.35-2-a (1 MB): this version | kept 0.1.34-2-old (1 MB): a server of a version before 0.1.35 does not show that it runs; `--all` removes it, and a server of that version that still runs takes no change of a page after it until it is restarted | kept 0.1.35-2-own (1 MB): this version | removed 0.1.36-2-a (1 MB) | removed 0.1.36-2-a |  (1 MB) | removed 0.1.36-2-a b (1 MB) | removed 00.001.036-2-a (1 MB) | free
+    0.1.36-2-a removed: ok; 00.001.036-2-a removed (it is 0.1.36): ok; 0.1.36-2-a b removed: ok; empty rest kept: ok; recipe not digits kept: ok; no rest kept: ok; four numbers kept: ok; two numbers kept: ok; own kept: ok; 0.01.35 counts as own and stays: ok; 0.1.34 kept without --all: ok; v prefix kept: ok; double dash kept: ok
+    left: ['0.01.35-2-a', '0.1.34-2-old', '0.1.35-2-own', '0.1.36--2-a', '0.1.36-2', '0.1.36-2-', '0.1.36-x-a', '0.1.36.1-2-a', '1.2-2-a', 'v0.1.36-2-a']
+links: exit 0; removed 0.1.36-2-innerlink (1 MB) | removed 0.1.36-2-librarylink (0 MB) | removed 0.1.36-2-lockonly (1 MB) | freed 1 MB
+    no marker kept: ok; lock alone is a marker: removed: ok; entry that is a link kept: ok; its target untouched: ok; a link inside: shelf removed: ok; library as a link: removed: ok; ready as a link to a file is no marker: kept: ok; outside untouched: ok
+the cache folder itself a link: exit 0; removed 0.1.36-2-a (1 MB) | freed 1 MB
+    removed in the real folder: ok; link stays: ok
+lock is a named pipe (link to a pipe), cache prune: exit 0; kept 0.1.36-2-fifo (1 MB): its file lock cannot be opened: Too many levels of symbolic links (os error 40) | freed 0 MB
+    ends: ok
+lock is a named pipe (link to a pipe), cache : exit 0; cache folder B/cache | 0.1.36-2-fifo (1 MB): its file lock cannot be opened: Too many levels of symbolic links (os error 40)
+    ends: ok
+lock is a named pipe (link to a pipe), cache prune --dry-run: exit 0; kept 0.1.36-2-fifo (1 MB): its file lock cannot be opened: Too many levels of symbolic links (os error 40) | would free 0 MB
+    ends: ok
+in-use is a named pipe (pipe), cache prune: exit 0; kept 0.1.36-2-fifo (1 MB): its file in-use is no regular file | freed 0 MB
+    ends: ok
+in-use is a named pipe (pipe), cache : exit 0; cache folder B/cache | 0.1.36-2-fifo (1 MB): its file in-use is no regular file
+    ends: ok
+in-use is a named pipe (pipe), cache prune --dry-run: exit 0; kept 0.1.36-2-fifo (1 MB): its file in-use is no regular file | would free 0 MB
+    ends: ok
+in-use held shared (a running server): exit 0; kept 0.1.36-2-held (1 MB): a server of that version uses it | freed 0 MB
+    kept: ok
+lock held (a start that prepares): exit 0; removed 0.1.36-2-held (1 MB) | kept 0.1.36-2-preparing (1 MB): a start of that version prepares its library | freed 1 MB
+    kept: ok; the other one, now free, removed: ok
+four prunes at once over 30 shelves: exit ['0', '0', '0', '0']; removed 30, gone 88, kept 1, not removed 0
+    all removed once: ok; no failure: ok
+--all --dry-run: exit 0; would remove 0.1.34-2-old (1 MB); a server of that version that still runs takes no change of a page until it is restarted | would free 1 MB
+    nothing removed: ok
+--dry-run --all: exit 0; would remove 0.1.34-2-old (1 MB); a server of that version that still runs takes no change of a page until it is restarted | would free 1 MB
+    nothing removed: ok
+cache prune --all --all: exit 2; usage: rusterpret cache |        rusterpret cache prune [--all] [--dry-run] |  | `cache` lists the prepared libraries in the cache folder. `cache prune` removes those of other versions that no server uses and no start prepares; the library of this version stays. A server of a version before 0.1.35 does not show that it runs, so its folder is removed only with `--all`, and such a server that still runs takes no change
+    exit 2: ok; nothing removed: ok
+cache prune --force: exit 2; usage: rusterpret cache |        rusterpret cache prune [--all] [--dry-run] |  | `cache` lists the prepared libraries in the cache folder. `cache prune` removes those of other versions that no server uses and no start prepares; the library of this version stays. A server of a version before 0.1.35 does not show that it runs, so its folder is removed only with `--all`, and such a server that still runs takes no change
+    exit 2: ok; nothing removed: ok
+cache prune --all=1: exit 2; usage: rusterpret cache |        rusterpret cache prune [--all] [--dry-run] |  | `cache` lists the prepared libraries in the cache folder. `cache prune` removes those of other versions that no server uses and no start prepares; the library of this version stays. A server of a version before 0.1.35 does not show that it runs, so its folder is removed only with `--all`, and such a server that still runs takes no change
+    exit 2: ok; nothing removed: ok
+cache purge: exit 2; usage: rusterpret cache |        rusterpret cache prune [--all] [--dry-run] |  | `cache` lists the prepared libraries in the cache folder. `cache prune` removes those of other versions that no server uses and no start prepares; the library of this version stays. A server of a version before 0.1.35 does not show that it runs, so its folder is removed only with `--all`, and such a server that still runs takes no change
+    exit 2: ok; nothing removed: ok
+cache prune x: exit 2; usage: rusterpret cache |        rusterpret cache prune [--all] [--dry-run] |  | `cache` lists the prepared libraries in the cache folder. `cache prune` removes those of other versions that no server uses and no start prepares; the library of this version stays. A server of a version before 0.1.35 does not show that it runs, so its folder is removed only with `--all`, and such a server that still runs takes no change
+    exit 2: ok; nothing removed: ok
+cache prune --dry-run --dry-run --all: exit 2; usage: rusterpret cache |        rusterpret cache prune [--all] [--dry-run] |  | `cache` lists the prepared libraries in the cache folder. `cache prune` removes those of other versions that no server uses and no start prepares; the library of this version stays. A server of a version before 0.1.35 does not show that it runs, so its folder is removed only with `--all`, and such a server that still runs takes no change
+    exit 2: ok; nothing removed: ok
+--all: exit 0; removed 0.1.34-2-old (1 MB); a server of that version that still runs takes no change of a page until it is restarted | freed 1 MB
+    0.1.34 removed: ok
+RUSTERPRET_CACHE set to a folder of the user holding 1.0.0-1-backup with a file named lock: exit 0; removed 1.0.0-1-backup (1 MB) | freed 1 MB
+    the user's folder removed: noted, not judged: ok
+    it is gone
+
+all as expected: True
