@@ -10,6 +10,44 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.36 (2026-12-23)
+
+0.1.36 is about fidelity to cargo and about the calls of cargo themselves. A review of every key of the configuration of cargo against what Rusterpret overrules found two settings with which cargo read and wrote outside the served folder, also behind the interface for programs; they are refused and overruled now. A page that answered with 0.1.35 answers the same, but where 0.1.35 answered 500 for the arithmetic of the standard library without overflow checks, or 501 for a configuration that takes in other files.
+
+### Security: the keys of the configuration of cargo
+
+A helper of the developing thread held every key of the configuration reference of the pinned cargo against the overrides of Rusterpret, read in the source of cargo and shown with native probes and with the real server (`research/2026-12-23-cargo-keys/`). The network stays closed in all five calls of cargo. Found and changed:
+
+- **`resolver.lockfile-path` and `build.build-dir`** made cargo read and write a lockfile or a build folder where they named it, also outside the served folder and also while the interface for programs was on; nothing had to be exchanged for that. This exists since 0.1.17, when Rusterpret began to call cargo in the served folder, with the toolchain that takes both keys; it was shown on 0.1.35 and not checked on every version in between. Both keys are refused with 501 now, and every call of cargo but `config get` gets the build folder and the lockfile Rusterpret gives it with `--config`.
+- **The flags for the compiler** that Rusterpret checked go to cargo as `CARGO_ENCODED_RUSTFLAGS`, so a configuration changed between the check and the next call of cargo brings no other flags. They are chosen as cargo chooses them, read in `target_info.rs` of the pinned cargo: `target.<triple>` and every `target.'cfg(..)'` that holds, joined, the tables of `cfg` in the order of their keys, `build.rustflags` only where that gives nothing, and the `cfg` evaluated with the flags of the first round. A comparison with `cargo run` in twelve forms holds it. Without the interface the old way stays where the server itself has flags in its environment, which cargo prefers to every file.
+- **The wrapper of Rusterpret starts no program in the place of the compiler** but the compiler of its toolchain, compared by the canonical path, and starts that path; before, a workspace wrapper named in a configuration exchanged after the check ran when cargo asked the compiler for its targets.
+- **`unstable.advanced-env`** is switched off; it ended cargo with a stack overflow.
+- **Behind the interface a configuration of the served folder reached through a link or with a second name is refused.** A second helper tried every way a program behind the interface has to write what cargo reads (`research/2026-12-23-api-writes/`): `.cargo` and everything below it stay closed to the interface, to MCP and to pages, but a link or a hard link the operator laid to a configuration made it writable under its other name.
+- Open, as the first item of 0.1.37: a variable under `[env]` written into a configuration between the check and the next call of cargo reaches the processes cargo starts in that one run. Without a link of the operator such a file is out of reach of a program behind the interface.
+
+### `include` in a configuration of cargo
+
+`include` is stable in the pinned cargo, so it is taken as cargo takes it now, as a list, as tables, with `optional` and nested: Rusterpret follows the included files before cargo runs, watches them, and every rule for a configuration holds in them, shown for thirteen rules in three placements. A pipe or a file over 16 MiB, more than 64 included files and, behind the interface, every `include` of a configuration in the served folder or into it are refused with 501; a cycle ends with 500, as cargo ends.
+
+### Fidelity to cargo
+
+- **A local library named by an absolute and by a relative path** is one package, as cargo takes it; 0.1.35 answered 501. The copies for cargo name it by its place in the copy (C9).
+- **A local library with a workspace of its own** was no refusal of Rusterpret: it answers as `cargo run`, also when it names members, and inside the workspace of the page both end with the error of cargo (C9).
+- **`default-members` beside the page** are built as `cargo run` builds them, and their features unite with those of the page, for resolver 1, 2 and 3; 0.1.35 answered 501. A default member with a binary stays 501, because `cargo run` cannot choose then (C2).
+- **Overflow checks in the standard library:** functions that take the overflow checks of the crate that calls them (`Iterator::sum`, `product`, `pow`, `abs`, `next_power_of_two`, `next_multiple_of`) were always checked in the interpreter, since 0.0.3. A page with `overflow-checks = false`, `debug-assertions = false`, `opt-level = 1` or `-C overflow-checks=off` answered 500 where `cargo run` wraps: `[i32::MAX, 1].iter().sum::<i32>()` is `-2147483648` and `3u8.pow(6)` is `217`. They follow the setting of the page now (C8). A package with other overflow checks than the page is refused with 501 until the setting is taken per function in 0.1.37.
+- **A name in another form of a letter or in another case** on a file system that takes the two for one (APFS) is taken where the file system gives the same folder (C4). It has not run on a Mac yet; until it has, the README keeps the 501.
+
+### Not supported yet in 0.1.36
+
+- What 0.1.35 lists, but the two forms of a local library, default members beside the page, and `include`.
+- New: a package with other overflow checks than the page, `resolver.lockfile-path` and `build.build-dir`, behind the interface `include` in or into the served folder and a configuration of the served folder with a second name.
+
+### Mistakes and what they taught in 0.1.36
+
+- **The first way to choose the flags of the tables of targets was written from memory and was wrong twice:** an empty list at `target.<triple>` did not fall back to `build.rustflags`, and the `cfg` of the tables were evaluated without the flags of the first round. Reading `target_info.rs` of the pinned cargo found both before a test did. A rule of cargo that Rusterpret rebuilds is read in the source of the pinned cargo, as the interfaces of the compiler are.
+- **`build.rustc-workspace-wrapper=""` on every call looked like the simple override,** but cargo then keeps no `.rustc_info.json` and asks the compiler anew at every call; a test of 0.1.20 turned red. The check moved into the wrapper, which compares the compiler by its canonical path.
+- **A race test kept green under a mutation that should have turned it red,** because the exchanged configuration also moved the lockfile, so cargo ended at `--frozen` before it built anything. One exchange per test, and a mutation for each, showed what each test holds.
+
 ## 0.1.35 (2026-12-23)
 
 0.1.35 is about the use of Rusterpret by people and by programs: a command that frees the cache folder, options in any order, integers of 128 bits as parameters, the findings of a 501 as data, and a server that survives the removal of its library. A page that answered with 0.1.34 answers the same.
