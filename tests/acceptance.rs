@@ -17607,6 +17607,16 @@ fn the_rule_of_the_parameters_says_exactly_what_the_entry_point_takes() {
         ("i16", "-7", "-7"),
         ("i32", "-7", "-7"),
         ("i64", "-9223372036854775808", "-9223372036854775808"),
+        (
+            "u128",
+            "340282366920938463463374607431768211455",
+            "340282366920938463463374607431768211455",
+        ),
+        (
+            "i128",
+            "-170141183460469231731687303715884105728",
+            "-170141183460469231731687303715884105728",
+        ),
         ("isize", "-7", "-7"),
         ("usize", "7", "7"),
         ("bool", "true", "true"),
@@ -17615,8 +17625,6 @@ fn the_rule_of_the_parameters_says_exactly_what_the_entry_point_takes() {
         ("Option<&str>", "abc", "Some(\"abc\")"),
     ];
     let refused = [
-        "u128",
-        "i128",
         "String",
         "Option<String>",
         "Option<u8>",
