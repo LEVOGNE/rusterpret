@@ -1,0 +1,52 @@
+0 lockfile
+build.dep-info-basedir = "<base>/above/base"
+env.HOMEREL.relative = false
+env.HOMEREL.value = "<base>/h/y"
+env.REL.relative = false
+env.REL.value = "<base>/above/proj/data/x"
+profile.dev.opt-level = 1
+target."cfg(unix)".rustflags = [
+    "--cfg",
+    "upper",
+]
+target.x86_64-unknown-linux-gnu.rustflags = [
+    "--cfg",
+    "probe",
+]
+term.quiet = false
+
+unit-graph: alive exit 0, snapshot exit 0, stdout same
+metadata: alive exit 0, snapshot exit 0, stdout same
+metadata --frozen: alive exit 0, snapshot exit 0, stdout same
+run: alive exit 0, snapshot exit 0, stdout same
+--- environment of the server, the snapshot taken with the same environment
+    ['profile.dev.opt-level = 1']
+RUSTFLAGS: alive exit 0, snapshot exit 0, stdout same
+    answer: false false true <path>
+    ['profile.dev.opt-level = 1']
+CARGO_BUILD_RUSTFLAGS: alive exit 0, snapshot exit 0, stdout same
+    answer: true true false <path>
+    ['profile.dev.opt-level = 1']
+CARGO_TARGET_<triple>_RUSTFLAGS: alive exit 0, snapshot exit 101, stdout DIFFERENT
+   alive: true true true <base>/above/proj/d
+   snap : 
+   stderr: priv/snapshot.toml`
+
+Caused by:
+  could not parse TOML configuration in `<base>/priv/snapshot.toml`
+
+Caused by:
+  TOML parse error at line 11, column 12
+     |
+  11 |     "--cfg",
+     |            ^
+  key with no value, expected `=`
+
+    answer: true true true <path>
+    []
+CARGO_PROFILE_DEV_OPT_LEVEL: alive exit 0, snapshot exit 0, stdout same
+    answer: 
+--- a rust-toolchain above the private folder
+unit-graph below a foreign rust-toolchain: alive exit 0, snapshot exit 0, stdout same
+--- the lockfile: written from the private folder
+metadata exit 0 lockfile beside the manifest: True in the private folder: False
