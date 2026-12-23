@@ -88,10 +88,12 @@ here, see below.
 | form that stores a case (`sync_all`) | 300 | 77.869 to 78.055 | 78.989 to 79.093 | 77.629 to 78.074 | 78.998 to 79.034 |
 | form for a case that is stored already | 300 | 0.436 to 0.456 | 0.759 to 0.778 | 0.407 to 0.432 | 0.587 to 0.766 |
 
-- **The medians overlap with 0.1.34 in every row but one,** the request after an edit of the
-  program of 196 lines: 35.805 to 37.762 ms beside 35.316 to 35.776 ms, the lowest median 0.03 ms
-  above the highest of 0.1.34. Its p95 lies higher as well, 49.237 to 50.450 beside 44.566 to
-  49.141 ms. Nothing changed on that way; one row of a run is not separated further here.
+- **The medians overlap with 0.1.34 in every row but three.** Higher with 0.1.35 is the request
+  after an edit of the program of 196 lines: 35.805 to 37.762 ms beside 35.316 to 35.776 ms, the
+  lowest median 0.03 ms above the highest of 0.1.34, and its p95 with 49.237 to 50.450 beside
+  44.566 to 49.141 ms. Lower are fib(27) interpreted, 31.094 to 31.774 beside 31.895 to 32.140 ms,
+  and the form for a case that is stored already, 0.407 to 0.432 beside 0.436 to 0.456 ms. Nothing
+  changed on these ways; the rows are not separated further here.
 - **The eleven example programs** take the same steps, and every median overlaps.
 - **The phase `crates`:** the request after a change of the page takes 6.86 to 6.97 ms in median,
   after a change of `Cargo.toml` 115.5 to 116.9 ms, an unchanged request 0.43 to 0.51 ms.
@@ -110,7 +112,7 @@ turn on the same page, milliseconds, on the code of the tag:
 - **The start is as fast as with 0.1.34.** With the line about other versions before the
   address it was not: 8.68 / 9.20 / 7.77 ms in the used cache folder and 8.04 / 8.59 / 7.23 ms
   alone, and with the whole folders of other versions added up, 1,002 to 1,005 ms in the phase
-  `benchmarks`. The port is open as early in every case, 7.55 to 7.64 ms in median.
+  `benchmarks`. The port is open as early in every case, 7.54 to 7.64 ms in median.
 
 ## 0.1.34
 

@@ -63,7 +63,7 @@ A file that is a named pipe, a socket or a device and that a page takes in by a 
 
 **Not the full measurement of the release:** the system's daily check of its files (`aide`) loaded the disk from 03:33 for hours. What stands, as the coordinator decided, is the phase `benchmarks` and `crates` of `measure.py` against 0.1.34 as installed, from 02:57 to 03:23 on `6dbfb71`, whose way of a request is the one of the tag, and the start in turn with 0.1.34 on the code of the tag (`BENCHMARKS.md`, `research/2026-12-23-0.1.35/`). The full measurement follows after the publication.
 
-- **The median of every request overlaps with 0.1.34** but the request after an edit of the program of 196 lines, 35.805 to 37.762 ms beside 35.316 to 35.776 ms, on a way that did not change.
+- **The median of every request overlaps with 0.1.34** but three, on ways that did not change: the request after an edit of the program of 196 lines lies higher, 35.805 to 37.762 ms beside 35.316 to 35.776 ms, and fib(27) interpreted and the form for a case that is stored already lie lower.
 - **The start is as fast as with 0.1.34,** 7.51 to 7.61 ms beside 7.49 to 7.63 ms until the address in three states of the cache folder, once the line about other versions comes after the address.
 
 ### Verification of 0.1.35
