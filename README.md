@@ -1697,7 +1697,10 @@ is needed. `cargo install --path .` installs the `rusterpret` command from the c
 The commands of this table ran on the Linux test machine for 0.1.34 on the code of `b995b12`, before
 it was published (`research/2026-12-22-0.1.34/readme-table/`); the rows of the build, the
 installation, the package and the first start ran on `9980ad0`, whose program is the same, and the
-last four rows with `testctl.py full` on `7a8e228` and with the measurement of the version. Up to 0.1.33 this sentence named each new
+last four rows with `testctl.py full` on `7a8e228` and with the measurement of the version. For
+0.1.35 the rows of the build, the installation, the package and the first start ran again on the
+code of its tag, and `testctl.py full` on `169a037`; the other rows were not run again for it, and
+the commands of `rusterpret cache` are shown in [Command line](#command-line). Up to 0.1.33 this sentence named each new
 version, while the changelog records the last run of these commands for 0.1.22. That machine keeps
 the port 8787 free for other work, so every `serve` and every `mcp` with a port ran there with
 another port, and every `curl` asked that port:
@@ -1705,13 +1708,13 @@ another port, and every `curl` asked that port:
 | Command | Result |
 | --- | --- |
 | `rustup toolchain install` in the checkout | installs `nightly-2026-11-14` with the components from `rust-toolchain.toml` |
-| `cargo build --release` | 11.59 s from a clean target directory at a load of 0.9, measured for 0.1.17 and not again since; binary of 2,717,992 bytes on the final code of 0.1.34 |
+| `cargo build --release` | 11.59 s from a clean target directory at a load of 0.9, measured for 0.1.17 and not again since; binary of 2,795,872 bytes on the final code of 0.1.35 |
 | `cargo run --release -- serve ./examples/calculator.rs` | serves on `127.0.0.1` and answers `16` |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | same, without cargo |
 | `cargo install --path . --root <directory>`, then `rusterpret serve ./examples/calculator.rs` | installed command serves on `127.0.0.1` and answers `16` |
 | `cargo package`, then outside the checkout `cargo +nightly-2026-11-14 install --path <packaged crate> --root <directory>` | the crate as it is published installs and serves |
 | the same install with the stable toolchain | fails as described above |
-| the first start of the installed command with an empty cache folder | prepares the standard library into 101 MB, then serves: in 14.8 to 19.2 s in the measurement of 0.1.24, and in 14.9 s in the run of this table |
+| the first start of the installed command with an empty cache folder | prepares the standard library into 101 MB, then serves: in 14.8 to 19.2 s in the measurement of 0.1.24, and for 0.1.35 in 31.8 s once while the system checked its files and then in 14.7 and 15.2 s, beside 14.8 and 15.1 s with 0.1.34 in turn |
 | `rusterpret serve hello.rs`, then `curl http://127.0.0.1:8787/` | `42`, and `48` after changing `6 * 7` to `6 * 8` |
 | `curl http://127.0.0.1:8787/` with `examples/calculator.rs` | `16`, and `18` after changing `let x = 8;` to `let x = 9;` |
 | `curl 'http://127.0.0.1:8787/?x=7'`, `?x=-1`, without `x` and with `?x=2000000000`, with `run(x: i32)` | `14`, `0`, the sentence about the missing parameter with status 400, and the overflow message with status 500 |
