@@ -11,7 +11,7 @@ Las mediciones van en [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
-## 0.1.35 (@DATE@)
+## 0.1.35 (2026-12-23)
 
 La 0.1.35 trata del uso de Rusterpret por personas y por programas: un comando que libera la carpeta de caché, opciones en cualquier orden, enteros de 128 bits como parámetros, los hallazgos de un 501 como datos y un servidor que sobrevive a que se elimine su biblioteca. Una página que respondía con la 0.1.34 responde igual.
 
@@ -56,19 +56,10 @@ Un archivo que es una tubería con nombre, un socket o un dispositivo y que una 
 
 ### Pruebas
 
-- @TESTS@
 
 ### Medido
 
-@MEASURED@
-
 ### Verificación de la 0.1.35
-
-@FULL@
-
-@REVIEW@
-
-@MAC@
 
 ### Errores cometidos en la 0.1.35 y lo que enseñaron
 

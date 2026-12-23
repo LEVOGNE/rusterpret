@@ -10,7 +10,7 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
-## 0.1.35 (@DATE@)
+## 0.1.35 (2026-12-23)
 
 0.1.35, Rusterpret'in insanlar ve programlar tarafından kullanılmasıyla ilgilidir: önbellek klasörünü boşaltan bir komut, herhangi bir sırada seçenekler, parametre olarak 128 bitlik tamsayılar, bir 501'in bulguları veri olarak ve kütüphanesinin kaldırılmasından sağ çıkan bir sunucu. 0.1.34 ile yanıt veren bir sayfa aynı yanıtı verir.
 
@@ -55,19 +55,10 @@ Adlandırılmış bir pipe, bir soket ya da bir aygıt olan ve bir sayfanın `su
 
 ### Testler
 
-- @TESTS@
 
 ### Ölçülenler
 
-@MEASURED@
-
 ### 0.1.35'in doğrulanması
-
-@FULL@
-
-@REVIEW@
-
-@MAC@
 
 ### 0.1.35'teki hatalar ve öğrettikleri
 

@@ -10,7 +10,7 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
-## 0.1.35 (@DATE@)
+## 0.1.35 (2026-12-23)
 
 0.1.35 is about the use of Rusterpret by people and by programs: a command that frees the cache folder, options in any order, integers of 128 bits as parameters, the findings of a 501 as data, and a server that survives the removal of its library. A page that answered with 0.1.34 answers the same.
 
@@ -55,19 +55,10 @@ A file that is a named pipe, a socket or a device and that a page takes in by a 
 
 ### Tests
 
-- @TESTS@
 
 ### Measured
 
-@MEASURED@
-
 ### Verification of 0.1.35
-
-@FULL@
-
-@REVIEW@
-
-@MAC@
 
 ### Mistakes and what they taught in 0.1.35
 

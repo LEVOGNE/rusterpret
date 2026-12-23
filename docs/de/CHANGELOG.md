@@ -10,7 +10,7 @@ Messwerte gehören in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
-## 0.1.35 (@DATE@)
+## 0.1.35 (2026-12-23)
 
 In 0.1.35 geht es darum, wie Menschen und Programme Rusterpret benutzen: ein Befehl, der den Cache-Ordner freiräumt, Optionen in beliebiger Reihenfolge, Ganzzahlen von 128 Bit als Parameter, die Befunde einer 501 als Daten und ein Server, der das Entfernen seiner Bibliothek übersteht. Eine Seite, die mit 0.1.34 antwortete, antwortet gleich.
 
@@ -55,19 +55,10 @@ Eine Datei, die eine benannte Pipe, ein Socket oder ein Gerät ist und die eine 
 
 ### Tests
 
-- @TESTS@
 
 ### Gemessen
 
-@MEASURED@
-
 ### Überprüfung von 0.1.35
-
-@FULL@
-
-@REVIEW@
-
-@MAC@
 
 ### Fehler in 0.1.35 und was sie gelehrt haben
 
