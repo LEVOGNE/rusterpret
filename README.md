@@ -1631,7 +1631,8 @@ of processors from 1 to 32, by default 1. These options have never started a rea
 
 `cache` lists the prepared standard libraries in the cache folder, each about 106 MB, with the
 version that made it and whether it is in use. Every version prepares its own and leaves the
-others; since 0.1.35 the start of a server names how much the libraries of other versions take.
+others; since 0.1.35 the start of a server names how many there are and how much their libraries
+take, without what else such a folder holds, which `cache` adds up.
 `cache prune` removes the folders of other versions that no server uses and no start prepares:
 
 ```console

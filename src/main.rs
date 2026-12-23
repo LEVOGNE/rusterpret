@@ -13840,7 +13840,7 @@ struct Shelf {
 }
 
 impl Shelf {
-    fn read(entry: &fs::DirEntry) -> Option<Shelf> {
+    fn read(entry: &fs::DirEntry, whole: bool) -> Option<Shelf> {
         let name = entry.file_name().into_string().ok()?;
         let mut parts = name.splitn(3, '-');
         let numbers: Vec<u64> = parts
@@ -13867,7 +13867,10 @@ impl Shelf {
             fs::symlink_metadata(folder.join(marker)).is_ok_and(|found| found.is_file())
         });
         (kind.is_dir() && marked).then(|| Shelf {
-            bytes: Self::weighed(&folder),
+            bytes: match whole {
+                true => Self::weighed(&folder),
+                false => Self::weighed(&folder.join(Pantry::LIBRARY)),
+            },
             name,
             folder,
             version: (numbers[0], numbers[1], numbers[2]),
@@ -13934,6 +13937,7 @@ impl Pantry {
     const FIRST: (u64, u64, u64) = (0, 1, 35);
     const READY: &'static str = "ready";
     const LOCK: &'static str = "lock";
+    const LIBRARY: &'static str = "library";
     const EARLY: &'static str = "a server of a version before 0.1.35 does not show that it runs; `--all` removes it, and a server of that version that still runs takes no change of a page after it until it is restarted";
     const USAGE: &'static str = "usage: rusterpret cache\n       rusterpret cache prune [--all] [--dry-run]\n\n`cache` lists the prepared libraries in the cache folder. `cache prune` removes those of other versions that no server uses and no start prepares; the library of this version stays. A server of a version before 0.1.35 does not show that it runs, so its folder is removed only with `--all`, and such a server that still runs takes no change of a page after it until it is restarted. `--dry-run` shows what would be removed and removes nothing.";
 
@@ -13966,12 +13970,12 @@ impl Pantry {
         }
     }
 
-    fn shelves(&self) -> Vec<Shelf> {
+    fn shelves(&self, whole: bool) -> Vec<Shelf> {
         let mut shelves: Vec<Shelf> = fs::read_dir(&self.cache)
             .into_iter()
             .flatten()
             .flatten()
-            .filter_map(|entry| Shelf::read(&entry))
+            .filter_map(|entry| Shelf::read(&entry, whole))
             .collect();
         shelves.sort_by(|one, other| one.name.cmp(&other.name));
         shelves
@@ -13992,7 +13996,7 @@ impl Pantry {
 
     fn listed(&self) -> ExitCode {
         println!("cache folder {}", self.cache.display());
-        let shelves = self.shelves();
+        let shelves = self.shelves(true);
         if shelves.is_empty() {
             println!("no prepared library");
         }
@@ -14005,7 +14009,7 @@ impl Pantry {
     fn pruned(&self, all: bool, dry: bool) -> ExitCode {
         let mut failed = false;
         let mut freed = 0;
-        for shelf in self.shelves() {
+        for shelf in self.shelves(true) {
             if shelf.own() {
                 println!("kept {}: this version", shelf.shown());
                 continue;
@@ -14069,14 +14073,14 @@ impl Pantry {
             cache: cache.to_path_buf(),
         };
         let others: Vec<Shelf> = pantry
-            .shelves()
+            .shelves(false)
             .into_iter()
             .filter(|shelf| !shelf.own())
             .collect();
         let bytes: u64 = others.iter().map(|shelf| shelf.bytes).sum();
         (!others.is_empty()).then(|| {
             format!(
-                "rusterpret: {} prepared {} of other versions take {} MB in the cache folder; `rusterpret cache` lists them, and `rusterpret cache prune` removes those no server uses",
+                "rusterpret: the cache folder holds {} prepared {} of other versions, {} MB for the libraries alone; `rusterpret cache` lists them with what else they hold, and `rusterpret cache prune` removes those no server uses",
                 others.len(),
                 match others.len() {
                     1 => "library",

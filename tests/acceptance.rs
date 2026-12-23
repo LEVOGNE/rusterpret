@@ -11757,7 +11757,7 @@ fn a_running_server_holds_its_library_and_its_analysis_processes_their_folders()
     );
     let told = live.told();
     assert!(
-        told.contains("rusterpret: 1 prepared library of other versions take 2 MB in the cache folder; `rusterpret cache` lists them"),
+        told.contains("rusterpret: the cache folder holds 1 prepared library of other versions, 2 MB for the libraries alone; `rusterpret cache` lists them"),
         "{told}"
     );
     assert!(
