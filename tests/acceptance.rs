@@ -11885,6 +11885,60 @@ fn the_cache_command_lists_and_prunes_only_folders_it_made_of_other_versions() {
 }
 
 #[test]
+fn a_remnant_of_the_own_process_number_is_removed_and_one_that_would_be_overwritten_stays() {
+    let base = Live::directory("cache-own-remnant");
+    let cache = base.join("cache");
+    fs::create_dir_all(&cache).expect("the cache");
+    let script = "mkdir -p \"$1/.rusterpret-removing-$$-x/library\" && echo mine > \"$1/.rusterpret-removing-$$-x/library/data\" && mkdir -p \"$1/.rusterpret-removing-1-x/library\" && echo other > \"$1/.rusterpret-removing-1-x/library/data\" && exec \"$2\" cache prune";
+    let output = Command::new("sh")
+        .args(["-c", script, "sh"])
+        .arg(&cache)
+        .arg(Live::BINARY)
+        .env("RUSTERPRET_CACHE", &cache)
+        .output()
+        .expect("rusterpret cache prune by its own number");
+    let said = String::from_utf8_lossy(&output.stdout).into_owned();
+    let left: Vec<String> = fs::read_dir(&cache)
+        .expect("the cache")
+        .flatten()
+        .map(|entry| entry.file_name().to_string_lossy().into_owned())
+        .collect();
+    assert_eq!(
+        output.status.code(),
+        Some(1),
+        "a remnant that would be overwritten ends prune with 1: {said}"
+    );
+    assert!(
+        said.contains("not removed .rusterpret-removing-1-x")
+            && said.contains("Directory not empty"),
+        "{said}"
+    );
+    assert_eq!(left, [".rusterpret-removing-1-x"], "{said}");
+    assert_eq!(
+        fs::read_to_string(cache.join(".rusterpret-removing-1-x/library/data"))
+            .expect("the other remnant"),
+        "other\n",
+        "nothing is overwritten"
+    );
+    let (code, again) = {
+        let output = Command::new(Live::BINARY)
+            .args(["cache", "prune"])
+            .env("RUSTERPRET_CACHE", &cache)
+            .output()
+            .expect("rusterpret cache prune");
+        (
+            output.status.code(),
+            String::from_utf8_lossy(&output.stdout).into_owned(),
+        )
+    };
+    assert_eq!(code, Some(0), "{again}");
+    assert!(
+        fs::read_dir(&cache).expect("the cache").next().is_none(),
+        "{again}"
+    );
+}
+
+#[test]
 fn a_running_server_holds_its_library_and_its_analysis_processes_their_folders() {
     let (cache, folder) = Live::lent_kinds("cache-held", false, &[false]);
     let old = cache.join("0.1.20-2-nightly-old");
