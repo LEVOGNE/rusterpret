@@ -1,0 +1,45 @@
+
+running 1 test
+| measurement | samples | min ms | median ms | p95 ms | max ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| process start until the port is open | 20 | 6.670 | 6.956 | 7.696 | 7.950 |
+| first request of a fresh process (includes first preparation) | 20 | 32.701 | 35.704 | 48.807 | 121.990 |
+| request on a reused version, 7-line program, x=7 | 5000 | 0.141 | 0.168 | 0.228 | 0.396 |
+| request after an edit, 7-line program | 300 | 4.978 | 5.580 | 8.200 | 48.882 |
+| request after an edit, 59-line program | 300 | 6.675 | 7.204 | 8.168 | 51.221 |
+| request after an edit, type error (diagnostic) | 300 | 8.058 | 8.932 | 9.760 | 25.514 |
+| request fib(27) interpreted | 30 | 30.391 | 31.619 | 32.867 | 39.639 |
+| fib(27) native Rust, same file, in process, after 300 ms of warming | 300 | 0.542 | 0.573 | 0.587 | 1.015 |
+| request stopped by the step limit (100,000,000 steps) | 10 | 465.650 | 486.039 | 490.528 | 490.528 |
+| request after an edit, 196-line program | 300 | 31.034 | 32.997 | 42.020 | 265.749 |
+| request after an edit of a module, page and module of 101 lines | 300 | 20.774 | 22.344 | 32.101 | 240.342 |
+| form that stores a case: lock, new file, sync_all, rename (examples/ablage) | 300 | 62.446 | 77.408 | 78.867 | 277.791 |
+| form for a case that is stored already: lock and read | 300 | 0.377 | 0.429 | 0.548 | 1.218 |
+| list read from the store (examples/ablage) | 300 | 0.372 | 0.390 | 0.461 | 0.702 |
+test benchmark has been running for over 60 seconds
+
+requests per second, one client, reused version: 5939
+fib(27) steps per request: 6356646
+interpreter speed: 202.1 million steps per second
+slowdown against native Rust for fib(27): 55x
+resident memory before 2000 further preparations: 35.2 MiB
+resident memory after 2000 further preparations: 35.2 MiB
+memory growth per preparation: 0.00 KiB
+
+| program | lines | steps per request | request median ms | request p95 ms | native median us | native p95 us |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| doubled.rs | 7 | 447 | 0.178 | 0.226 | 0.04 | 0.09 |
+| numbers.rs | 72 | 35693 | 0.448 | 0.505 | 1.81 | 1.83 |
+| shapes.rs | 169 | 26525 | 0.369 | 0.620 | 1.59 | 1.66 |
+| collections.rs | 127 | 130905 | 1.015 | 1.169 | 5.51 | 5.55 |
+| abstractions.rs | 196 | 25672 | 0.390 | 0.632 | 1.34 | 1.35 |
+| system.rs | 101 | 39755 | 0.482 | 0.541 | 1.30 | 1.35 |
+| waiting.rs | 49 | 4980 | 0.219 | 0.333 | 0.32 | 0.33 |
+| details.rs | 212 | 83337 | 0.835 | 0.927 | 4.63 | 4.69 |
+| math.rs | 189 | 392548 | 3.162 | 3.608 | 26.05 | 28.55 |
+| integers.rs | 214 | 1148961 | 8.558 | 9.823 | 82.68 | 86.80 |
+| vorgaenge.rs with records.rs | 101 | 9957 | 0.328 | 0.374 | 0.53 | 0.58 |
+test benchmark ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 450 filtered out; finished in 112.33s
+

@@ -54,8 +54,8 @@ a load below 0.9 reached it. The phases `benchmarks`, `starts` and `crates` of `
 against 0.1.35 as installed from crates.io, from 12:36 to 13:15, on the build of `bbd8773e`, whose
 program is the one of the tag (`research/2026-12-23-0.1.36/measurement/`). The two programs ran in
 turn, so the disk weighed on both alike: **the medians can be compared, the p95 and the highest
-values cannot.** The full measurement of 0.1.35 and of 0.1.36 follows in an evening window
-without `aide`.
+values cannot.** The full measurement, taken the same evening without `aide`, is the last
+part of this section.
 
 | Environment | Value |
 | --- | --- |
@@ -111,6 +111,56 @@ milliseconds.
   later starts of 336 ms and 1.5 s in median, and are not quoted; all three are in the folder of
   the measurement.
 
+### The full measurement of 0.1.36, added on 2026-12-23
+
+Measured in the evening window, from 20:15 to 21:56, on the quiet machine: the daily check of the
+system had ended at 16:54, all 34 waits for a load below 0.9 reached it, the longest after 195 s,
+and other processes used 0.02 to 0.06 processors during a run. Every phase of `measure.py` ran
+against 0.1.35 as installed from crates.io, on the release build of the tag `5621704`, a binary of
+2,875,832 bytes (`research/2026-12-23-0.1.36/measurement-full/`). The lowest and the highest
+median and p95 of three runs in turn, milliseconds; these numbers replace the ones above, which
+were taken under the load of the disk.
+
+| Measurement | Samples | 0.1.35 median | 0.1.35 p95 | 0.1.36 median | 0.1.36 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| process start until the port is open | 20 | 7.044 to 7.331 | 8.138 to 10.242 | 7.227 to 7.709 | 7.833 to 10.245 |
+| first request of a fresh process | 20 | 37.063 to 39.879 | 52.815 to 61.550 | 37.534 to 44.512 | 56.206 to 60.976 |
+| request on a reused version, 7 lines | 5,000 | 0.170 to 0.207 | 0.219 to 0.274 | 0.165 to 0.188 | 0.213 to 0.244 |
+| request after an edit, 7 lines | 300 | 6.289 to 6.325 | 8.481 to 9.364 | 6.114 to 6.263 | 7.144 to 9.476 |
+| request after an edit, 59 lines | 300 | 7.975 to 8.097 | 10.086 to 11.552 | 7.920 to 7.980 | 11.005 to 11.623 |
+| request after an edit, type error | 300 | 10.448 to 10.558 | 14.825 to 15.614 | 10.408 to 10.542 | 11.649 to 15.565 |
+| request after an edit, 196 lines | 300 | 35.400 to 36.327 | 45.798 to 51.973 | 35.667 to 35.874 | 47.533 to 48.794 |
+| request after an edit of a module, 101 lines | 300 | 24.829 to 24.898 | 33.083 to 33.597 | 24.790 to 25.018 | 35.377 to 37.553 |
+| request fib(27) interpreted | 30 | 31.476 to 31.882 | 32.949 to 40.521 | 31.609 to 32.701 | 34.136 to 39.423 |
+| request stopped by the step limit | 10 | 487.992 to 492.727 | 492.865 to 509.213 | 477.603 to 489.563 | 494.104 to 510.528 |
+| form that stores a case (`sync_all`) | 300 | 68.292 to 78.022 | 78.928 to 107.185 | 77.415 to 78.188 | 78.960 to 111.942 |
+| form for a case that is stored already | 300 | 0.428 to 0.440 | 0.766 to 0.799 | 0.418 to 0.441 | 0.760 to 0.765 |
+
+- **The medians of every row overlap with those of 0.1.35 but one,** which is lower with 0.1.36:
+  the request after an edit of 7 lines, 6.114 to 6.263 ms beside 6.289 to 6.325 ms. The form that
+  stores a case is back at 77.415 to 78.188 ms.
+- **Of the eleven example programs two lie outside,** with the same steps: `collections.rs` is
+  higher with 0.1.36, 1.062 to 1.080 ms beside 1.034 to 1.040 ms, and `waiting.rs` lower, 0.226
+  to 0.236 ms beside 0.240 to 0.275 ms. Requests that only interpret move by a few percent between
+  builds (M5 of the inventory).
+- **The first start with an empty cache folder** takes 14.87 to 14.91 s with 0.1.36 and 14.87 to
+  15.00 s with 0.1.35, three starts each in turn.
+- **`endurance`, three runs:** a preparation of 196 lines takes 35.2 to 35.4 ms in median with one
+  client and 35.7 ms with four clients on four pages on a quiet machine, and 97.6 to 100.9 ms
+  while every processor is busy. After 5,001 preparations of one client the analysis process
+  holds 62.3 to 63.5 MiB of anonymous memory.
+- **24 pages, each asked once and edited twice, with the interface:** the server holds 43.5 MiB of
+  anonymous memory at the end with both programs, the analysis process 133.9 MiB with 0.1.36 and
+  134.2 MiB with 0.1.35.
+- **The long run of `measure.py`, four clients on four pages,** 100,000 preparations with 0.1.36
+  and 20,000 with 0.1.35: after 20,000 the analysis processes hold 317.7 MiB of anonymous memory
+  where 0.1.35 holds 319.3 MiB, and 339.5 MiB after 100,000.
+- **The playground, three runs of 15 sessions:** a save until the preview shows it takes 20.9 to
+  21.1 ms in median; both processes of a session hold 147.4 to 147.9 MiB after 200 saves.
+- **A project with a crate, three runs:** the first start prepares the dependencies in 406 to 422
+  ms, later starts in 111 to 117 ms; the request after a change of the page takes 6.84 to 6.91 ms
+  in median, after a change of `Cargo.toml` 120.4 to 121.7 ms.
+
 ## 0.1.35
 
 Measured on 2026-12-23 on the Linux machine described under 0.0.3, with the same toolchain as
@@ -126,7 +176,7 @@ were not run on the code of the tag. What stands here, as the coordinator decide
 - the start, measured in turn with 0.1.34 on the code of the tag, 60 starts each, while `aide` ran
   (`research/2026-12-23-0.1.35/start/`).
 
-The full measurement follows after the publication.
+The full measurement, taken on the evening of the same day, is the last part of this section.
 
 | Environment | Value |
 | --- | --- |
@@ -183,6 +233,61 @@ turn on the same page, milliseconds, on the code of the tag:
   address it was not: 8.68 / 9.20 / 7.77 ms in the used cache folder and 8.04 / 8.59 / 7.23 ms
   alone, and with the whole folders of other versions added up, 1,002 to 1,005 ms in the phase
   `benchmarks`. The port is open as early in every case, 7.54 to 7.64 ms in median.
+
+### The full measurement of 0.1.35, added on 2026-12-23
+
+Measured in the evening window of 2026-12-23, from 21:57 to 23:52, on the quiet machine, after the
+measurement of 0.1.36: all 36 waits for a load below 0.9 reached it, the longest after 110 s, and
+other processes used 0.02 to 0.45 processors during a run; one run of `endurance` was repeated for
+that. Every phase of `measure.py` ran against 0.1.34 as installed from crates.io, on the release
+build of the code of the tag, a binary of 2,795,872 bytes
+(`research/2026-12-23-0.1.35/measurement-full/`). The first pass ended in the phase
+`older_written`, when the analysis process of 0.1.34 laid a folder into the cache folder that was
+being removed, which 0.1.35 no longer does; its three runs of the benchmark and of `written` were
+kept and the other phases run again. The lowest and the highest median and p95 of three runs in
+turn, milliseconds.
+
+| Measurement | Samples | 0.1.34 median | 0.1.34 p95 | 0.1.35 median | 0.1.35 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| process start until the port is open | 20 | 7.057 to 7.277 | 8.249 to 10.807 | 7.061 to 7.172 | 8.096 to 10.197 |
+| first request of a fresh process | 20 | 35.558 to 36.049 | 47.246 to 48.381 | 35.965 to 43.713 | 49.696 to 58.220 |
+| request on a reused version, 7 lines | 5,000 | 0.150 to 0.198 | 0.196 to 0.233 | 0.168 to 0.200 | 0.224 to 0.246 |
+| request after an edit, 7 lines | 300 | 6.205 to 6.266 | 8.824 to 9.521 | 6.145 to 6.283 | 6.682 to 8.773 |
+| request after an edit, 59 lines | 300 | 7.791 to 7.998 | 9.936 to 11.646 | 7.785 to 7.955 | 8.665 to 10.726 |
+| request after an edit, type error | 300 | 10.299 to 10.606 | 11.571 to 15.582 | 10.260 to 10.438 | 10.986 to 12.047 |
+| request after an edit, 196 lines | 300 | 35.338 to 35.862 | 43.377 to 48.786 | 35.520 to 35.708 | 45.043 to 48.296 |
+| request after an edit of a module, 101 lines | 300 | 24.635 to 24.770 | 33.181 to 33.791 | 24.739 to 24.909 | 33.610 to 33.969 |
+| request fib(27) interpreted | 30 | 31.370 to 32.299 | 32.837 to 39.577 | 30.454 to 31.091 | 31.465 to 32.505 |
+| request stopped by the step limit | 10 | 485.772 to 490.188 | 491.559 to 503.514 | 466.326 to 474.515 | 478.916 to 482.372 |
+| form that stores a case (`sync_all`) | 300 | 67.625 to 78.070 | 78.890 to 78.958 | 67.818 to 78.058 | 78.942 to 79.025 |
+| form for a case that is stored already | 300 | 0.408 to 0.440 | 0.557 to 0.765 | 0.399 to 0.436 | 0.713 to 0.771 |
+
+- **The medians of every row overlap with those of 0.1.34 but two,** both lower with 0.1.35:
+  fib(27) with 30.454 to 31.091 ms beside 31.370 to 32.299 ms, and the request stopped by the
+  step limit with 466.326 to 474.515 ms beside 485.772 to 490.188 ms. The request after an edit
+  of 196 lines, which lay higher in the measurement before the tag, overlaps: 35.520 to 35.708 ms
+  beside 35.338 to 35.862 ms.
+- **Of the eleven example programs two lie outside,** both lower with 0.1.35 and with the same
+  steps: `numbers.rs` with 0.441 to 0.449 ms beside 0.451 to 0.459 ms, and `collections.rs` with
+  0.998 to 1.006 ms beside 1.030 to 1.064 ms (M5 of the inventory).
+- **The first start with an empty cache folder** takes 14.58 to 14.95 s with 0.1.35 and 14.50 to
+  14.74 s with 0.1.34, three starts each in turn.
+- **`endurance`, three runs:** a preparation of 196 lines takes 35.3 to 35.6 ms in median with one
+  client and 35.6 to 35.7 ms with four clients on four pages on a quiet machine, and 98.0 to
+  101.3 ms while every processor is busy.
+- **24 pages, each asked once and edited twice, with the interface:** the server holds 43.5 MiB of
+  anonymous memory at the end with both programs, the analysis process 136.0 MiB with 0.1.35 and
+  134.3 MiB with 0.1.34.
+- **The long run of `measure.py`, four clients on four pages,** 100,000 preparations with 0.1.35
+  and 20,000 with 0.1.34: after 20,000 the analysis processes hold 327.5 MiB of anonymous memory
+  where 0.1.34 holds 317.1 MiB, and 361.8 MiB after 100,000. In this run two of the four analysis
+  processes of 0.1.35 held about 20 MiB more than the others; in the run of 0.1.36 one did, after
+  88,000 preparations (M1 of the inventory).
+- **The playground, three runs of 15 sessions:** a save until the preview shows it takes 20.8 to
+  21.0 ms in median.
+- **A project with a crate, three runs:** the first start prepares the dependencies in 411 to 451
+  ms, later starts in 109 to 110 ms; the request after a change of the page takes 6.80 to 6.96 ms
+  in median, after a change of `Cargo.toml` 116.2 to 117.0 ms.
 
 ## 0.1.34
 

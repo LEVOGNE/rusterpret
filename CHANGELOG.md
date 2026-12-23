@@ -57,6 +57,7 @@ A helper of the developing thread held every key of the configuration reference 
 - **The median of every request overlaps with 0.1.35,** and none lies higher: the first request of a fresh process takes 35.817 to 38.213 ms beside 37.002 to 39.542 ms, the request after an edit of 196 lines 35.075 to 36.395 ms beside 35.897 to 37.926 ms, fib(27) 31.920 to 32.178 ms beside 31.690 to 32.252 ms. The p95 and the highest values cannot be compared under the load of the disk.
 - **The first start with an empty cache folder** takes 15.12 to 17.83 s beside 15.12 to 17.80 s.
 - The full measurement of 0.1.35 and of 0.1.36 follows in an evening window without `aide`.
+- Added on 2026-12-23: the full measurement ran that evening on the quiet machine, from 20:15 to 21:56, every phase of `measure.py` against 0.1.35 as installed, on the build of the tag; all 34 waits for a load below 0.9 reached it (`BENCHMARKS.md`, `research/2026-12-23-0.1.36/measurement-full/`). The medians of all requests overlap with 0.1.35 but one that is lower, the request after an edit of 7 lines with 6.114 to 6.263 ms beside 6.289 to 6.325 ms; of the eleven example programs `collections.rs` is higher, 1.062 to 1.080 ms beside 1.034 to 1.040 ms, and `waiting.rs` lower. The first start with an empty cache folder takes 14.87 to 14.91 s beside 14.87 to 15.00 s, a preparation of 196 lines 35.2 to 35.4 ms in median, and after 100,000 preparations of four clients the analysis processes hold 339.5 MiB of anonymous memory.
 
 ### Verification of 0.1.36
 
@@ -144,6 +145,7 @@ A file that is a named pipe, a socket or a device and that a page takes in by a 
 
 - **The median of every request overlaps with 0.1.34** but three, on ways that did not change: the request after an edit of the program of 196 lines lies higher, 35.805 to 37.762 ms beside 35.316 to 35.776 ms, and fib(27) interpreted and the form for a case that is stored already lie lower.
 - **The start is as fast as with 0.1.34,** 7.51 to 7.61 ms beside 7.49 to 7.63 ms until the address in three states of the cache folder, once the line about other versions comes after the address.
+- Added on 2026-12-23: the full measurement ran on the evening of the same day on the quiet machine, from 21:57 to 23:52, every phase of `measure.py` against 0.1.34 as installed; all 36 waits for a load below 0.9 reached it (`BENCHMARKS.md`, `research/2026-12-23-0.1.35/measurement-full/`). The medians of all requests overlap with 0.1.34 but two that are lower, fib(27) with 30.454 to 31.091 ms beside 31.370 to 32.299 ms and the request stopped by the step limit with 466.326 to 474.515 ms beside 485.772 to 490.188 ms. The request after an edit of 196 lines, which lay higher before the tag, overlaps: 35.520 to 35.708 ms beside 35.338 to 35.862 ms. After 100,000 preparations of four clients the analysis processes hold 361.8 MiB of anonymous memory, two of the four about 20 MiB more than the others.
 
 ### Verification of 0.1.35
 

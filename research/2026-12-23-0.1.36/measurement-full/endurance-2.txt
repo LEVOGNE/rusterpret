@@ -1,0 +1,31 @@
+
+running 1 test
+| measurement | samples | min ms | median ms | p95 ms | max ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| first preparation of a fresh analysis process, 196-line program | 20 | 80.109 | 104.335 | 111.958 | 1229.560 |
+| preparation, one client, quiet machine | 300 | 32.625 | 35.369 | 44.662 | 55.371 |
+| preparation, four clients on four pages, quiet machine | 1200 | 29.732 | 35.650 | 42.555 | 52.928 |
+| preparation, one client, every processor busy | 300 | 64.289 | 100.523 | 112.236 | 128.113 |
+test endurance has been running for over 60 seconds
+| preparation, four clients on four pages, every processor busy | 1200 | 57.281 | 98.833 | 109.958 | 129.445 |
+
+| preparations | clients | server MiB | analysis processes | each MiB | sum MiB | anonymous MiB |
+| ---: | ---: | ---: | ---: | --- | ---: | ---: |
+| 0 | 1 | 29.5 | 1 | 31.6 | 61.1 | 12.8 |
+| 1 | 1 | 33.5 | 1 | 100.6 | 134.1 | 38.6 |
+| 1001 | 1 | 34.9 | 1 | 124.2 | 159.1 | 63.2 |
+| 2001 | 1 | 35.1 | 1 | 124.2 | 159.3 | 63.4 |
+| 3001 | 1 | 35.2 | 1 | 124.2 | 159.5 | 63.5 |
+| 4001 | 1 | 35.2 | 1 | 124.2 | 159.5 | 63.5 |
+| 5001 | 1 | 35.2 | 1 | 124.2 | 159.5 | 63.5 |
+| 0 | 4 | 29.6 | 1 | 31.6 | 61.2 | 12.8 |
+| 4 | 4 | 45.0 | 4 | 100.7, 100.9, 100.8, 100.7 | 448.1 | 143.0 |
+| 4004 | 4 | 51.5 | 4 | 123.8, 123.8, 143.9, 122.8 | 565.8 | 259.4 |
+| 8004 | 4 | 50.7 | 4 | 143.5, 143.3, 144.3, 142.5 | 624.3 | 317.9 |
+| 12004 | 4 | 51.9 | 4 | 129.2, 144.4, 144.3, 142.6 | 612.5 | 306.0 |
+| 16004 | 4 | 50.5 | 4 | 124.1, 144.4, 144.3, 142.6 | 606.0 | 299.6 |
+| 20004 | 4 | 50.1 | 4 | 143.6, 144.4, 144.4, 142.6 | 625.1 | 318.7 |
+test endurance ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 475 filtered out; finished in 463.83s
+
