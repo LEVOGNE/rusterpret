@@ -63,7 +63,7 @@ Eine Datei, die eine benannte Pipe, ein Socket oder ein Gerät ist und die eine 
 
 **Nicht die vollständige Messung der Version:** Die tägliche Prüfung des Systems über seine Dateien (`aide`) belastete die Platte ab 03:33 stundenlang. Was steht, wie der Koordinator entschieden hat, ist die Phase `benchmarks` und `crates` von `measure.py` gegen 0.1.34 wie installiert, von 02:57 bis 03:23 auf `6dbfb71`, dessen Weg einer Anfrage der des Tags ist, und der Start im Wechsel mit 0.1.34 auf dem Code des Tags (`BENCHMARKS.md`, `research/2026-12-23-0.1.35/`). Die vollständige Messung folgt nach der Veröffentlichung.
 
-- **Der Median jeder Anfrage überlappt mit 0.1.34** bis auf die Anfrage nach einer Änderung des Programms von 196 Zeilen, 35.805 bis 37.762 ms neben 35.316 bis 35.776 ms, auf einem Weg, der sich nicht geändert hat.
+- **Der Median jeder Anfrage überlappt mit 0.1.34** bis auf drei, auf Wegen, die sich nicht geändert haben: Die Anfrage nach einer Änderung des Programms von 196 Zeilen liegt höher, 35.805 bis 37.762 ms neben 35.316 bis 35.776 ms, und fib(27), interpretiert, sowie das Formular für einen Vorgang, der schon gespeichert ist, liegen niedriger.
 - **Der Start ist so schnell wie mit 0.1.34,** 7.51 bis 7.61 ms neben 7.49 bis 7.63 ms bis zur Adresse in drei Zuständen des Cache-Ordners, sobald die Zeile über andere Versionen nach der Adresse kommt.
 
 ### Überprüfung von 0.1.35

@@ -96,11 +96,13 @@ démarrage est laissée de côté ici, voir plus bas.
 | formulaire qui stocke une affaire (`sync_all`) | 300 | 77.869 à 78.055 | 78.989 à 79.093 | 77.629 à 78.074 | 78.998 à 79.034 |
 | formulaire pour une affaire déjà stockée | 300 | 0.436 à 0.456 | 0.759 à 0.778 | 0.407 à 0.432 | 0.587 à 0.766 |
 
-- **Les médianes se recouvrent avec la 0.1.34 dans chaque ligne sauf une,** la requête après une
-  modification du programme de 196 lignes : 35.805 à 37.762 ms à côté de 35.316 à 35.776 ms, la
-  médiane la plus basse 0.03 ms au-dessus de la plus haute de la 0.1.34. Son p95 est lui aussi plus
-  haut, 49.237 à 50.450 à côté de 44.566 à 49.141 ms. Rien n'a changé sur ce chemin ; une ligne
-  d'une exécution n'est pas cernée davantage ici.
+- **Les médianes se recouvrent avec la 0.1.34 dans chaque ligne sauf trois.** Plus haute avec la
+  0.1.35 : la requête après une modification du programme de 196 lignes, 35.805 à 37.762 ms à côté
+  de 35.316 à 35.776 ms, la médiane la plus basse 0.03 ms au-dessus de la plus haute de la 0.1.34,
+  et son p95 avec 49.237 à 50.450 à côté de 44.566 à 49.141 ms. Plus basses : la requête fib(27)
+  interprétée, 31.094 à 31.774 à côté de 31.895 à 32.140 ms, et le formulaire pour une affaire déjà
+  stockée, 0.407 à 0.432 à côté de 0.436 à 0.456 ms. Rien n'a changé sur ces chemins ; les lignes ne
+  sont pas cernées davantage ici.
 - **Les onze programmes d'exemple** font les mêmes pas, et chaque médiane se recouvre.
 - **La phase `crates` :** la requête après une modification de la page prend 6.86 à 6.97 ms en
   médiane, après une modification de `Cargo.toml` 115.5 à 116.9 ms, une requête inchangée 0.43 à
@@ -120,7 +122,7 @@ programme à tour de rôle sur la même page, en millisecondes, sur le code du t
 - **Le démarrage est aussi rapide qu'avec la 0.1.34.** Avec la ligne sur les autres versions avant
   l'adresse, il ne l'était pas : 8.68 / 9.20 / 7.77 ms dans le dossier de cache utilisé et 8.04 /
   8.59 / 7.23 ms seule, et en additionnant les dossiers entiers des autres versions, 1,002 à 1,005
-  ms dans la phase `benchmarks`. Le port est ouvert aussi tôt dans tous les cas, 7.55 à 7.64 ms en
+  ms dans la phase `benchmarks`. Le port est ouvert aussi tôt dans tous les cas, 7.54 à 7.64 ms en
   médiane.
 
 ## 0.1.34

@@ -92,11 +92,13 @@ aquí, véase más abajo.
 | formulario que guarda un expediente (`sync_all`) | 300 | 77.869 a 78.055 | 78.989 a 79.093 | 77.629 a 78.074 | 78.998 a 79.034 |
 | formulario para un expediente que ya está guardado | 300 | 0.436 a 0.456 | 0.759 a 0.778 | 0.407 a 0.432 | 0.587 a 0.766 |
 
-- **Las medianas se solapan con la 0.1.34 en todas las filas menos una,** la petición después de una
-  edición del programa de 196 líneas: 35.805 a 37.762 ms frente a 35.316 a 35.776 ms, la mediana más
-  baja 0.03 ms por encima de la más alta de la 0.1.34. Su p95 también queda más alto, 49.237 a
-  50.450 frente a 44.566 a 49.141 ms. En ese camino no cambió nada; una fila de una ejecución no se
-  delimita más aquí.
+- **Las medianas se solapan con la 0.1.34 en todas las filas menos tres.** Más alta con la 0.1.35 es
+  la petición después de una edición del programa de 196 líneas: 35.805 a 37.762 ms frente a 35.316
+  a 35.776 ms, la mediana más baja 0.03 ms por encima de la más alta de la 0.1.34, y su p95 con
+  49.237 a 50.450 frente a 44.566 a 49.141 ms. Más bajas son la petición fib(27) interpretada,
+  31.094 a 31.774 frente a 31.895 a 32.140 ms, y el formulario para un expediente que ya está
+  guardado, 0.407 a 0.432 frente a 0.436 a 0.456 ms. En esos caminos no cambió nada; las filas no se
+  delimitan más aquí.
 - **Los once programas de ejemplo** dan los mismos pasos, y todas las medianas se solapan.
 - **La fase `crates`:** la petición tras un cambio de la página tarda 6.86 a 6.97 ms de mediana,
   tras un cambio de `Cargo.toml` 115.5 a 116.9 ms, una petición sin cambios 0.43 a 0.51 ms.
@@ -115,7 +117,7 @@ programa por turnos sobre la misma página, milisegundos, sobre el código de la
 - **El arranque es tan rápido como con la 0.1.34.** Con la línea sobre otras versiones antes de la
   dirección no lo era: 8.68 / 9.20 / 7.77 ms en la carpeta de caché usada y 8.04 / 8.59 / 7.23 ms
   sola, y sumando las carpetas enteras de otras versiones, de 1,002 a 1,005 ms en la fase
-  `benchmarks`. El puerto está abierto igual de pronto en todos los casos, 7.55 a 7.64 ms de
+  `benchmarks`. El puerto está abierto igual de pronto en todos los casos, 7.54 a 7.64 ms de
   mediana.
 
 ## 0.1.34

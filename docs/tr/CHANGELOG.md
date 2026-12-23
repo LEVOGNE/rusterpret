@@ -63,7 +63,7 @@ Adlandırılmış bir pipe, bir soket ya da bir aygıt olan ve bir sayfanın `su
 
 **Sürümün tam ölçümü değil:** sistemin dosyalarını her gün denetlemesi (`aide`) 03:33'ten itibaren saatlerce diske yük bindirdi. Koordinatörün kararıyla geçerli olanlar, `measure.py` betiğinin `benchmarks` ve `crates` aşamasının kurulduğu haliyle 0.1.34'e karşı, 02:57'den 03:23'e kadar, bir isteğinin yolu etiketinkiyle aynı olan `6dbfb71` üzerinde çalıştırılması ve etiketin kodu üzerinde 0.1.34 ile sırayla ölçülen başlatmadır (`BENCHMARKS.md`, `research/2026-12-23-0.1.35/`). Tam ölçüm, yayımlamanın ardından gelir.
 
-- **Her isteğin medyanı 0.1.34 ile örtüşür;** istisnası, değişmeyen bir yolda, 196 satırlık programın düzenlenmesinden sonraki istektir: 35.805 ila 37.762 ms'ye karşı 35.316 ila 35.776 ms.
+- **Her isteğin medyanı 0.1.34 ile örtüşür;** istisnası, değişmeyen yollarda, üç istektir: 196 satırlık programın düzenlenmesinden sonraki istek daha yüksektir, 35.805 ila 37.762 ms'ye karşı 35.316 ila 35.776 ms; yorumlanmış fib(27) isteği ve zaten saklanmış bir kayıt için form ise daha düşüktür.
 - **Başlatma, 0.1.34'teki kadar hızlıdır:** diğer sürümlerle ilgili satır adresten sonra geldiğinden beri, önbellek klasörünün üç durumunda adrese kadar 7.51 ila 7.61 ms'ye karşı 7.49 ila 7.63 ms.
 
 ### 0.1.35'in doğrulanması

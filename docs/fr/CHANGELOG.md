@@ -64,7 +64,7 @@ Un fichier qui est un tube nommé, un socket ou un périphérique et qu'une page
 
 **Pas la mesure complète de la version :** la vérification quotidienne que le système fait de ses fichiers (`aide`) a chargé le disque à partir de 03:33 pendant des heures. Ce qui figure, comme l'a décidé le coordinateur, c'est la phase `benchmarks` et `crates` de `measure.py` contre la 0.1.34 telle qu'installée, de 02:57 à 03:23 sur `6dbfb71`, dont le chemin d'une requête est celui du tag, et le démarrage à tour de rôle avec la 0.1.34 sur le code du tag (`BENCHMARKS.md`, `research/2026-12-23-0.1.35/`). La mesure complète suit après la publication.
 
-- **La médiane de chaque requête se recouvre avec la 0.1.34,** sauf la requête après une modification du programme de 196 lignes, 35.805 à 37.762 ms à côté de 35.316 à 35.776 ms, sur un chemin qui n'a pas changé.
+- **La médiane de chaque requête se recouvre avec la 0.1.34,** sauf trois, sur des chemins qui n'ont pas changé : la requête après une modification du programme de 196 lignes est plus haute, 35.805 à 37.762 ms à côté de 35.316 à 35.776 ms, et la requête fib(27) interprétée et le formulaire pour une affaire déjà stockée sont plus bas.
 - **Le démarrage est aussi rapide qu'avec la 0.1.34,** 7.51 à 7.61 ms à côté de 7.49 à 7.63 ms jusqu'à l'adresse dans trois états du dossier de cache, dès que la ligne sur les autres versions vient après l'adresse.
 
 ### Vérification de la 0.1.35

@@ -94,11 +94,13 @@ hier ausgelassen, siehe unten.
 | Formular, das einen Vorgang speichert (`sync_all`) | 300 | 77.869 bis 78.055 | 78.989 bis 79.093 | 77.629 bis 78.074 | 78.998 bis 79.034 |
 | Formular für einen Vorgang, der schon gespeichert ist | 300 | 0.436 bis 0.456 | 0.759 bis 0.778 | 0.407 bis 0.432 | 0.587 bis 0.766 |
 
-- **Die Mediane überlappen mit 0.1.34 in jeder Zeile bis auf eine,** die Anfrage nach einer Änderung
-  des Programms von 196 Zeilen: 35.805 bis 37.762 ms neben 35.316 bis 35.776 ms, der niedrigste
-  Median 0.03 ms über dem höchsten von 0.1.34. Auch ihr p95 liegt höher, 49.237 bis 50.450 neben
-  44.566 bis 49.141 ms. Auf diesem Weg hat sich nichts geändert; eine Zeile eines Laufs wird hier
-  nicht weiter eingegrenzt.
+- **Die Mediane überlappen mit 0.1.34 in jeder Zeile bis auf drei.** Höher mit 0.1.35 ist die
+  Anfrage nach einer Änderung des Programms von 196 Zeilen: 35.805 bis 37.762 ms neben 35.316 bis
+  35.776 ms, der niedrigste Median 0.03 ms über dem höchsten von 0.1.34, und ihr p95 mit 49.237 bis
+  50.450 neben 44.566 bis 49.141 ms. Niedriger liegen fib(27), interpretiert, 31.094 bis 31.774
+  neben 31.895 bis 32.140 ms, und das Formular für einen Vorgang, der schon gespeichert ist, 0.407
+  bis 0.432 neben 0.436 bis 0.456 ms. Auf diesen Wegen hat sich nichts geändert; die Zeilen werden
+  hier nicht weiter eingegrenzt.
 - **Die elf Beispielprogramme** gehen dieselben Schritte, und jeder Median überlappt.
 - **Die Phase `crates`:** Die Anfrage nach einer Änderung der Seite dauert 6.86 bis 6.97 ms im
   Median, nach einer Änderung von `Cargo.toml` 115.5 bis 116.9 ms, eine unveränderte Anfrage 0.43
@@ -118,7 +120,7 @@ Wechsel auf derselben Seite, in Millisekunden, auf dem Code des Tags:
 - **Der Start ist so schnell wie mit 0.1.34.** Mit der Zeile über andere Versionen vor der Adresse
   war er es nicht: 8.68 / 9.20 / 7.77 ms im benutzten Cache-Ordner und 8.04 / 8.59 / 7.23 ms allein,
   und mit den ganzen Ordnern anderer Versionen zusammengezählt 1,002 bis 1,005 ms in der Phase
-  `benchmarks`. Der Port ist in jedem Fall gleich früh offen, 7.55 bis 7.64 ms im Median.
+  `benchmarks`. Der Port ist in jedem Fall gleich früh offen, 7.54 bis 7.64 ms im Median.
 
 ## 0.1.34
 

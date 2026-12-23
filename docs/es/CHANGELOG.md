@@ -64,7 +64,7 @@ Un archivo que es una tubería con nombre, un socket o un dispositivo y que una 
 
 **No es la medición completa de la versión:** la comprobación diaria que el sistema hace de sus archivos (`aide`) cargó el disco desde las 03:33 durante horas. Lo que figura, según decidió el coordinador, es la fase `benchmarks` y `crates` de `measure.py` contra la 0.1.34 tal como se instala, de 02:57 a 03:23 sobre `6dbfb71`, cuyo camino de una petición es el de la etiqueta, y el arranque por turnos con la 0.1.34 sobre el código de la etiqueta (`BENCHMARKS.md`, `research/2026-12-23-0.1.35/`). La medición completa sigue después de la publicación.
 
-- **La mediana de cada petición se solapa con la 0.1.34** salvo la petición después de una edición del programa de 196 líneas, 35.805 a 37.762 ms frente a 35.316 a 35.776 ms, en un camino que no cambió.
+- **La mediana de cada petición se solapa con la 0.1.34** salvo tres, en caminos que no cambiaron: la petición después de una edición del programa de 196 líneas queda más alta, 35.805 a 37.762 ms frente a 35.316 a 35.776 ms, y la petición fib(27) interpretada y el formulario para un expediente que ya está guardado quedan más bajos.
 - **El arranque es tan rápido como con la 0.1.34,** 7.51 a 7.61 ms frente a 7.49 a 7.63 ms hasta la dirección en tres estados de la carpeta de caché, una vez que la línea sobre otras versiones va después de la dirección.
 
 ### Verificación de la 0.1.35

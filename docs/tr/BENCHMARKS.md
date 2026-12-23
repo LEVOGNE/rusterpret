@@ -93,11 +93,13 @@ dışarıda bırakıldı, aşağıya bakın.
 | bir kaydı saklayan form (`sync_all`) | 300 | 77.869 ila 78.055 | 78.989 ila 79.093 | 77.629 ila 78.074 | 78.998 ila 79.034 |
 | zaten saklanmış bir kayıt için form | 300 | 0.436 ila 0.456 | 0.759 ila 0.778 | 0.407 ila 0.432 | 0.587 ila 0.766 |
 
-- **Medyanlar, biri dışında her satırda 0.1.34 ile örtüşür;** bu satır 196 satırlık programın
-  düzenlenmesinden sonraki istektir: 35.805 ila 37.762 ms'ye karşı 35.316 ila 35.776 ms, en düşük
-  medyan 0.03 ms ile 0.1.34'ün en yükseğinin üzerinde. p95 değeri de daha yüksektir, 49.237 ila
-  50.450'ye karşı 44.566 ila 49.141 ms. O yolda hiçbir şey değişmedi; bir çalıştırmanın tek bir
-  satırı burada daha fazla daraltılmadı.
+- **Medyanlar, üçü dışında her satırda 0.1.34 ile örtüşür.** 0.1.35 ile daha yüksek olan, 196
+  satırlık programın düzenlenmesinden sonraki istektir: 35.805 ila 37.762 ms'ye karşı 35.316 ila
+  35.776 ms, en düşük medyan 0.03 ms ile 0.1.34'ün en yükseğinin üzerinde; p95 değeri de 49.237 ila
+  50.450'ye karşı 44.566 ila 49.141 ms. Daha düşük olanlar yorumlanmış fib(27) isteği, 31.094 ila
+  31.774'e karşı 31.895 ila 32.140 ms, ve zaten saklanmış bir kayıt için form, 0.407 ila 0.432'ye
+  karşı 0.436 ila 0.456 ms. Bu yollarda hiçbir şey değişmedi; satırlar burada daha fazla
+  daraltılmadı.
 - **On bir örnek program** aynı adımları atar ve her medyan örtüşür.
 - **`crates` aşaması:** sayfanın bir değişikliğinden sonraki istek medyanda 6.86 ila 6.97 ms,
   `Cargo.toml` dosyasının bir değişikliğinden sonra 115.5 ila 116.9 ms, değişmemiş bir istek 0.43
@@ -117,7 +119,7 @@ Sürecin başlatılmasından adresin yazdırılmasına kadar geçen süre, aynı
 - **Başlatma, 0.1.34'teki kadar hızlıdır.** Diğer sürümlerle ilgili satır adresten önce gelirken
   öyle değildi: kullanılmış önbellek klasöründe 8.68 / 9.20 / 7.77 ms ve tek başına 8.04 / 8.59 /
   7.23 ms; diğer sürümlerin klasörlerinin tamamı toplanırken de `benchmarks` aşamasında 1,002 ila
-  1,005 ms. Port her durumda aynı erkenlikte açıktır, medyanda 7.55 ila 7.64 ms.
+  1,005 ms. Port her durumda aynı erkenlikte açıktır, medyanda 7.54 ila 7.64 ms.
 
 ## 0.1.34
 
