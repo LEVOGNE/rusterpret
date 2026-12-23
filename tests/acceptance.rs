@@ -27348,7 +27348,7 @@ fn tangle_a_cycle_through_a_dev_dependency() {
 }
 
 #[test]
-fn tangle_one_library_by_a_relative_and_by_an_absolute_path_is_refused_with_the_reason() {
+fn tangle_one_library_by_a_relative_and_by_an_absolute_path_is_one_package_as_cargo_takes_it() {
     Tangle {
         name: "15",
         files: &[
@@ -27365,7 +27365,7 @@ fn tangle_one_library_by_a_relative_and_by_an_absolute_path_is_refused_with_the_
             ("c/src/lib.rs", "pub fn value() -> i32 {\n    2\n}\n"),
         ],
         settings: &[],
-        ways: &[("plain", Some("is named by an absolute path in one manifest and by a relative path in another")), ("interface", Some("is named by an absolute path, and while the interface for programs is on"))],
+        ways: &[("plain", None), ("interface", Some("is named by an absolute path, and while the interface for programs is on"))],
         apple: &[],
     }
     .held();

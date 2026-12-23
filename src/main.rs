@@ -16199,6 +16199,42 @@ impl Crates {
         Ok(Observed { artifacts, records })
     }
 
+    fn moved(&self, bytes: &[u8], spellings: &[&Path], inner: &Path) -> Vec<u8> {
+        if self.bare {
+            return bytes.to_vec();
+        }
+        let mut moved = bytes.to_vec();
+        let to = inner.as_os_str().as_encoded_bytes();
+        for spelling in spellings {
+            let from = spelling.as_os_str().as_encoded_bytes();
+            if from.is_empty() || from == to {
+                continue;
+            }
+            for quote in [b'"', b'\''] {
+                let mut written = Vec::with_capacity(moved.len());
+                let mut at = 0;
+                while at < moved.len() {
+                    let rest = &moved[at..];
+                    let fits = rest.first() == Some(&quote)
+                        && rest[1..].starts_with(from)
+                        && rest
+                            .get(1 + from.len())
+                            .is_some_and(|next| *next == b'/' || *next == quote);
+                    if fits {
+                        written.push(quote);
+                        written.extend_from_slice(to);
+                        at += 1 + from.len();
+                    } else {
+                        written.push(moved[at]);
+                        at += 1;
+                    }
+                }
+                moved = written;
+            }
+        }
+        moved
+    }
+
     fn copy(&self, place: &Path, serial: u64) -> PathBuf {
         place
             .join(Self::COPIES)
@@ -16986,8 +17022,9 @@ impl Crates {
     }
 
     fn taken(
+        &self,
         scratch: &Scratch,
-        ground: &Path,
+        (ground, root, inner): (&Path, &Path, &Path),
         named: &Path,
         findings: &mut Vec<String>,
     ) -> io::Result<bool> {
@@ -17026,6 +17063,7 @@ impl Crates {
             return Ok(false);
         }
         let stand_in = named.join(Self::STAND_IN);
+        let bytes = self.moved(&bytes, &[ground, root], inner);
         scratch.lay(&[
             (file.as_path(), bytes.as_slice()),
             (stand_in.as_path(), &[]),
@@ -17066,6 +17104,10 @@ impl Crates {
             ])
             .map_err(unwritten)?;
         let inner = fs::canonicalize(&scratch.0).map_err(unwritten)?;
+        let moved = self.moved(&inputs.manifest, &[&ground, root], &inner);
+        scratch
+            .lay(&[(Path::new(Self::MANIFEST), moved.as_slice())])
+            .map_err(unwritten)?;
         let copy = inner.display().to_string();
         let target = Library::target();
         let mut folders = vec![PathBuf::new()];
@@ -17132,7 +17174,10 @@ impl Crates {
                     findings.push(String::from(Graph::DOTTED));
                     continue;
                 }
-                if Self::taken(&scratch, &ground, &folder, &mut findings).map_err(unwritten)? {
+                if self
+                    .taken(&scratch, (&ground, root, &inner), &folder, &mut findings)
+                    .map_err(unwritten)?
+                {
                     noticed.held.extend([
                         real.clone(),
                         real.join(Self::SOURCES),
@@ -17263,7 +17308,10 @@ impl Crates {
                     findings.push(String::from(Graph::DOTTED));
                     continue;
                 }
-                if Self::taken(&scratch, &ground, named, &mut findings).map_err(unwritten)? {
+                if self
+                    .taken(&scratch, (&ground, root, &inner), named, &mut findings)
+                    .map_err(unwritten)?
+                {
                     folders.push(named.to_path_buf());
                 } else {
                     noticed
@@ -17782,6 +17830,21 @@ impl Crates {
                 );
             }
         };
+        let rewritten = files
+            .iter()
+            .filter(|(path, _)| path.file_name() == Some(std::ffi::OsStr::new(Self::MANIFEST)))
+            .map(|(path, bytes)| (path.clone(), self.moved(bytes, &[&ground, root], &inner)))
+            .collect::<Vec<(PathBuf, Vec<u8>)>>();
+        let relaid: Vec<(&Path, &[u8])> = rewritten
+            .iter()
+            .map(|(path, bytes)| (path.as_path(), bytes.as_slice()))
+            .collect();
+        if let Err(error) = scratch.lay(&relaid) {
+            return failed(
+                Trouble::Compiler,
+                format!("rusterpret: the copy of {shown} for cargo cannot be written: {error}"),
+            );
+        }
         let copied = inner.join(Self::MANIFEST);
         let metadata = match self.metadata(root, &place, &copied, serial) {
             Ok(metadata) => metadata,
