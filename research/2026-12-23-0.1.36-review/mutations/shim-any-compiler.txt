@@ -1,0 +1,2 @@
+test the_wrapper_of_rusterpret_starts_no_program_in_the_place_of_the_compiler ... FAILED
+test result: FAILED. 27 passed; 1 failed; 0 ignored; 0 measured; 442 filtered out; finished in 155.47s

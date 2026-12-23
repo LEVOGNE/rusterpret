@@ -1,0 +1,67 @@
+Independent review of 0.1.36, candidate c5eb895a (48df43bb adds the English changelog), then dc01154d, against the
+published 0.1.35 (v0.1.35). Debug builds, towerserver, 2026-12-23 09:40-12:10 CET; the folder of marks was empty
+before every run; ports 29020-29039, own caches. The code was not changed.
+
+Verdict: release dc01154d once documents_and_installer_stay_in_step is green (the translations). No finding.
+Notes for the coordinator are at the end.
+
+Shown at run time
+  cargo36.py (runs/r22-cargo.txt), a project with a vendored crate and a local library, each case with cargo run,
+  without --api and with it, on c5eb895a:
+  - The flags cargo chooses: build.rustflags as a list and as one string, target.<triple> beside build, cfg(unix),
+    cfg(not(unix)), all/any with values, the triple and a cfg together, a cfg that depends on a flag, cfg(true) and
+    cfg(false), odd spacing and nesting, cfg(target_os), cfg(unix = "x"), cfg(target_family = "unix"): the page sees
+    the same cfgs as under cargo run in all twelve, with and without --api.
+  - Flags from the environment of the server (RUSTFLAGS, CARGO_BUILD_RUSTFLAGS over a configuration,
+    CARGO_ENCODED_RUSTFLAGS, CARGO_TARGET_<triple>_RUSTFLAGS): as cargo run without --api; 501 behind --api.
+  - resolver.lockfile-path and build.build-dir in a configuration: 501 with and without --api, nothing written at the
+    place named. The same two by the environment of the server (CARGO_RESOLVER_LOCKFILE_PATH, CARGO_BUILD_BUILD_DIR):
+    501 behind --api; without --api the page answers 200 and nothing is written at the place named (overruled).
+  - profile.dev overflow-checks = false: Iterator::sum wraps as under cargo run. The setting for the local library
+    alone or for the crate alone: 501 naming the crate.
+  - default-members with a library member: as cargo run; with a binary member: 501 (cargo run fails as well).
+  - A configuration in the folder of the local library is not read (as cargo). include of a file beside, as a list
+    and as a table with path: as cargo run without --api, 501 behind --api.
+  - A configuration with a hard link, and .cargo as a link: as cargo run without --api, 501 behind --api.
+  - A local library named by an absolute and a relative path: one package, as cargo run; 501 behind --api (absolute).
+  The shim (directly, with its variables; 0.1.35 against the candidate): the compiler of the toolchain, bin/../bin/rustc,
+  a link to it and a link to the toolchain are started. A copy of rustc elsewhere, a script that runs a foreign
+  program, `rustc` from PATH, a relative path to the script and /usr/bin/env are refused ("a compiler other than the
+  one of the toolchain of Rusterpret"). 0.1.35 started the script (proof file written), env and the rustc of PATH.
+  alias36.py (runs/r22-alias.txt), --api: a link in the site to .cargo, to the site itself, to the parent, a link in a
+  subfolder, a link to the file: read and write through the interface 403, a page that writes through the name gets
+  "may not read"; the configuration on disk unchanged and the next run as before.
+  Without Cargo.toml (probe27 compare): 23 answers without --api and 57 with it the same as 0.1.35, the output the same.
+  Whole suite: 48df43bb 460 passed, 1 failed (documents_and_installer_stay_in_step), 9 ignored.
+
+dc01154d (quoted_text, Observed::of by inode, Dot::leads)
+  inject36.py (runs/r23-inject.txt): the cache folder and the served folder below twelve names (", ', backslash,
+  newline, tab, three attempts to end the --config value and set build.rustflags, combining letters, a trailing
+  backslash): the page answers as without flags in all 24; no flag injected.
+  dot36.py (runs/r23-dot-*.txt), --api, write and read through the interface, a page that writes, GET: 22 spellings of
+  .cargo that 0.1.35 let through are hidden now (ZWSP, ZWJ, word joiner, BOM, U+180E, variation selector, tag, soft
+  hyphen, combining acute, spaces, line separator, the three other dots, in a second part of the path); GET with
+  percent encoding 404. Ordinary names (a.rs, x.y/z.txt, "a .b", names with ZWSP inside, 1.2.3, a fullwidth stop
+  inside a name) go on working.
+  A local library named through a link in the site: 501 "reached through a link" (so the lookup by inode is not
+  reached that way on Linux); named with ./sub/..// : as cargo run.
+  Read in the code: Observed::of takes a record of another spelling only when its folder has the same parent and the
+  same device and inode and is a real folder: that is the same folder.
+  Whole suite: 462 passed, 1 failed (documents_and_installer_stay_in_step), 9 ignored.
+
+Mutations
+  c5eb895a (mutate36.py, the 28 new tests): shim takes any compiler red; lockfile-path/build-dir allowed red (2);
+  not pinned in the calls red; a second name allowed red; flags not passed red; Predicate never holds red; stock key
+  without the checks red; a differing package allowed red (2). unstable.advanced-env left out of the switches: green
+  (no test reaches it). include inside allowed: my run was spoiled by my own checkout, not counted.
+  dc01154d: quote not escaped red; Dot::leads for the plain dot only red; record by inode off green (Linux cannot
+  reach it, the Mac's case).
+
+Notes, not findings
+  - unstable.advanced-env=false has no test.
+  - Behind --api the 501 for a second name gives the whole path of the configuration (inside the served folder).
+  - Dot::leads does not cover U+1BCA0..U+1BCA3 (default ignorable in Unicode), U+FFF9..U+FFFB, U+0600, and combining
+    marks outside U+0300..036F, 1AB0.., 1DC0.., 20D0.., FE20.. (for example U+0483, U+0591, U+3099). Whether a file
+    system drops any of them is for the Mac to say.
+  - Not run: the swap of a link or hard link in the window before check, pages with different overflow settings in
+    one server, a bind mount, the timing. macOS: the debugger.
