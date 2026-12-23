@@ -1,0 +1,106 @@
+{
+  "cache": {
+    ".": {
+      "groesse": 160,
+      "mtime_ns": 1797997516471767728,
+      "typ": 16384
+    },
+    "in-use": {
+      "groesse": 0,
+      "mtime_ns": 1797997516471766395,
+      "typ": 4096
+    },
+    "lock": {
+      "bytes_hex": "",
+      "groesse": 0,
+      "mtime_ns": 1797997516471723228,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "typ": 32768
+    },
+    "ready": {
+      "bytes_hex": "",
+      "groesse": 0,
+      "mtime_ns": 1797997516471650270,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "typ": 32768
+    }
+  },
+  "cache prune": {
+    ".": {
+      "groesse": 160,
+      "mtime_ns": 1797997516471767728,
+      "typ": 16384
+    },
+    "in-use": {
+      "groesse": 0,
+      "mtime_ns": 1797997516471766395,
+      "typ": 4096
+    },
+    "lock": {
+      "bytes_hex": "",
+      "groesse": 0,
+      "mtime_ns": 1797997516471723228,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "typ": 32768
+    },
+    "ready": {
+      "bytes_hex": "",
+      "groesse": 0,
+      "mtime_ns": 1797997516471650270,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "typ": 32768
+    }
+  },
+  "cache prune --dry-run": {
+    ".": {
+      "groesse": 160,
+      "mtime_ns": 1797997516471767728,
+      "typ": 16384
+    },
+    "in-use": {
+      "groesse": 0,
+      "mtime_ns": 1797997516471766395,
+      "typ": 4096
+    },
+    "lock": {
+      "bytes_hex": "",
+      "groesse": 0,
+      "mtime_ns": 1797997516471723228,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "typ": 32768
+    },
+    "ready": {
+      "bytes_hex": "",
+      "groesse": 0,
+      "mtime_ns": 1797997516471650270,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "typ": 32768
+    }
+  },
+  "vorher": {
+    ".": {
+      "groesse": 160,
+      "mtime_ns": 1797997516471767728,
+      "typ": 16384
+    },
+    "in-use": {
+      "groesse": 0,
+      "mtime_ns": 1797997516471766395,
+      "typ": 4096
+    },
+    "lock": {
+      "bytes_hex": "",
+      "groesse": 0,
+      "mtime_ns": 1797997516471723228,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "typ": 32768
+    },
+    "ready": {
+      "bytes_hex": "",
+      "groesse": 0,
+      "mtime_ns": 1797997516471650270,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "typ": 32768
+    }
+  }
+}

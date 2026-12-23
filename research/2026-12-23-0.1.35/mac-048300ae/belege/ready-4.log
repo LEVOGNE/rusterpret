@@ -1,0 +1,5 @@
+Cache geprüft: cache-ready-048300ae | cache prune | Exit 0 | 17.1 ms
+stdout:
+removed 0.1.90-2-mac-048300ae-ready (1 MB)
+freed 1 MB
+stderr:

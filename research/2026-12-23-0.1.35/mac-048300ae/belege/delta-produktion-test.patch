@@ -1,0 +1,140 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index c19430e..ec50ec2 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -18,9 +18,10 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
+ 
+ Every version prepares a standard library of about 100 MB (106 million bytes) in the cache folder and leaves those of other versions; since 0.1.29 up to two per version. Rusterpret removed none of them (C1 of the inventory). Now:
+ 
+-- **`rusterpret cache`** lists the folders Rusterpret made there, with version, size and state: this version, no server uses it, a server of that version uses it, a start of that version prepares its library, or a version before 0.1.35, whose servers do not show that they run.
++- **`rusterpret cache`** lists the folders Rusterpret made there, with version, size and state: this version, no server uses it, another process holds its file `in-use` (a server of that version, or another prune), another process holds its lock (a start that prepares it, or another prune), or a version before 0.1.35, whose servers do not show that they run. Listing writes nothing.
+ - **`rusterpret cache prune`** removes the folders of other versions that no server uses and no start prepares, one line per folder and the sum at the end; `--dry-run` shows the same and removes nothing. It touches only folders of the cache folder whose name follows the scheme Rusterpret gives them and which hold its file `ready` or `lock`, follows no link, and never touches the folder of the version that runs it.
+ - **How a folder in use is known:** since 0.1.35 every server, every analysis process and the playground hold a shared lock on the file `in-use` of the library they use, and a start that prepares one holds `lock` as before. `prune` removes a folder only when it gets both for itself at once, holds them while it removes it, and keeps it when the file system does not lock. A server of a version before 0.1.35 holds no such lock, so its folder is kept and listed with that reason; `--all` removes it as well, and a server of that version that still runs then takes no change of a page until it is restarted. Help and output say so.
++- **How it removes a folder:** it opens `lock` and `in-use` without following a link and without waiting, takes only regular files, and creates either file where it is missing so that it holds both; then it renames the folder to a hidden name that follows no scheme and removes that. A second `prune` at the same time finds the folder gone. `--dry-run` opens the files that are there and creates none. The review found that a missing file counted as free, so prunes at once removed folders without holding a lock and each said it removed them (F10), and that a named pipe or a link to one in the place of either file kept `cache` and `prune` waiting for good (F11); the Mac found that `--dry-run` created the two files in a folder that had none. A prune that ends hard between the renaming and the removal leaves the hidden folder behind.
+ - **Not behind the interface:** the interface for programs has no such operation. A program removes nothing in the cache folder of the user who runs the server.
+ - **At the start** a server names, in one line without a path, how many libraries of other versions there are and how many MB their folders `library` take, when there are any. The rest of such a folder, among it the dependencies of projects, can hold tens of thousands of files; adding it up took one second at every start in the first measurement, so only `cache` adds it up.
+ - **A known effect:** `cache` and `prune` take the two locks of a folder for an instant; a start that meets that instant waits 50 ms and says once that it waits for another process.
+diff --git a/README.md b/README.md
+index 92f8925..c79e011 100644
+--- a/README.md
++++ b/README.md
+@@ -1638,7 +1638,7 @@ take, without what else such a folder holds, which `cache` adds up.
+ ```console
+ $ rusterpret cache prune --dry-run
+ would remove 0.1.33-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB)
+-kept 0.1.34-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): a server of that version uses it
++kept 0.1.34-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): another process holds its file in-use: a server of that version, or another prune
+ kept 0.1.35-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): this version
+ would free 106 MB
+ ```
+diff --git a/src/main.rs b/src/main.rs
+index 08835ff..647446f 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -13936,8 +13936,12 @@ impl Shelf {
+         match file.try_lock() {
+             Ok(()) => Ok(Some(file)),
+             Err(fs::TryLockError::WouldBlock) => Err(String::from(match name {
+-                Pantry::LOCK => "a start of that version prepares its library",
+-                _ => "a server of that version uses it",
++                Pantry::LOCK => {
++                    "another process holds its lock: a start of that version that prepares it, or another prune"
++                }
++                _ => {
++                    "another process holds its file in-use: a server of that version, or another prune"
++                }
+             })),
+             Err(fs::TryLockError::Error(error)) => Err(format!(
+                 "its file {name} cannot be locked here, so it is not known whether a server uses it: {error}"
+@@ -14041,8 +14045,8 @@ impl Pantry {
+                 continue;
+             }
+             let held = shelf
+-                .held(Self::LOCK, true)
+-                .and_then(|lock| Ok((lock, shelf.held(Tenancy::FILE, true)?)));
++                .held(Self::LOCK, !dry)
++                .and_then(|lock| Ok((lock, shelf.held(Tenancy::FILE, !dry)?)));
+             let held = match held {
+                 Ok(held) => held,
+                 Err(reason) if reason == Self::GONE => {
+diff --git a/tests/acceptance.rs b/tests/acceptance.rs
+index 0ad5365..af9a4bb 100644
+--- a/tests/acceptance.rs
++++ b/tests/acceptance.rs
+@@ -11603,11 +11603,11 @@ fn the_cache_command_lists_and_prunes_only_folders_it_made_of_other_versions() {
+         ("0.1.36-2-nightly-free (2 MB)", "no server uses it"),
+         (
+             "0.1.37-2-nightly-used (2 MB)",
+-            "a server of that version uses it",
++            "another process holds its file in-use: a server of that version, or another prune",
+         ),
+         (
+             "0.1.38-2-nightly-preparing (2 MB)",
+-            "a start of that version prepares its library",
++            "another process holds its lock: a start of that version that prepares it, or another prune",
+         ),
+         (&format!("{own} (2 MB)"), "this version"),
+     ] {
+@@ -11645,12 +11645,12 @@ fn the_cache_command_lists_and_prunes_only_folders_it_made_of_other_versions() {
+         "{all}"
+     );
+     assert!(
+-        all.contains("kept 0.1.37-2-nightly-used (2 MB): a server of that version uses it"),
++        all.contains("kept 0.1.37-2-nightly-used (2 MB): another process holds its file in-use: a server of that version, or another prune"),
+         "{all}"
+     );
+     assert!(
+         all.contains(
+-            "kept 0.1.38-2-nightly-preparing (2 MB): a start of that version prepares its library"
++            "kept 0.1.38-2-nightly-preparing (2 MB): another process holds its lock: a start of that version that prepares it, or another prune"
+         ),
+         "{all}"
+     );
+@@ -11738,6 +11738,47 @@ fn the_cache_command_lists_and_prunes_only_folders_it_made_of_other_versions() {
+         let linked = cache.join("0.1.71-2-nightly-linked");
+         Live::put(&linked.join("ready"), b"");
+         symlink(piped.join("in-use"), linked.join("lock")).expect("a link to the pipe");
++        let bare = cache.join("0.1.80-2-nightly-bare");
++        Live::put(&bare.join("library/lib.rlib"), &vec![0; 100_000]);
++        Live::put(&bare.join("ready"), b"");
++        let state = || -> Vec<(String, u64, SystemTime)> {
++            let mut found = Vec::new();
++            let mut ahead = vec![bare.clone()];
++            while let Some(next) = ahead.pop() {
++                let data = fs::symlink_metadata(&next).expect("an entry");
++                found.push((
++                    next.display().to_string(),
++                    data.len(),
++                    data.modified().expect("time"),
++                ));
++                if data.is_dir() {
++                    ahead.extend(
++                        fs::read_dir(&next)
++                            .expect("a folder")
++                            .flatten()
++                            .map(|entry| entry.path()),
++                    );
++                }
++            }
++            found.sort();
++            found
++        };
++        let before = state();
++        for arguments in [
++            &["cache"][..],
++            &["cache", "prune", "--dry-run"][..],
++            &["cache", "prune", "--all", "--dry-run"][..],
++        ] {
++            let (code, said) = asked(arguments);
++            assert_eq!(code, Some(0), "{arguments:?}: {said}");
++            assert_eq!(
++                state(),
++                before,
++                "{arguments:?} changes nothing in the cache folder"
++            );
++        }
++        let (_, said) = asked(&["cache", "prune"]);
++        assert!(said.contains("removed 0.1.80-2-nightly-bare"), "{said}");
+         for arguments in [
+             &["cache"][..],
+             &["cache", "prune", "--dry-run"][..],

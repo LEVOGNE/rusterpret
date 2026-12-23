@@ -1,0 +1,163 @@
+{
+  "processes": [
+    {
+      "args": [
+        "prune"
+      ],
+      "code": 0,
+      "ms": 23.97,
+      "stdout": "kept 0.1.40-2-x (0 MB): a start of that version prepares its library\nremoved 0.1.41-2-x (0 MB)\nkept 0.1.410-2-x (0 MB): a start of that version prepares its library\nkept 0.1.411-2-x (0 MB): a start of that version prepares its library\nremoved 0.1.412-2-x (0 MB)\ngone 0.1.413-2-x: another process removed it\nkept 0.1.414-2-x (0 MB): a start of that version prepares its library\nremoved 0.1.415-2-x (0 MB)\ngone 0.1.416-2-x: another process removed it\nkept 0.1.417-2-x (0 MB): a start of that version prepares its library\nremoved 0.1.418-2-x (0 MB)\ngone 0.1.419-2-x: another process removed it\ngone 0.1.42-2-x: another process removed it\nkept 0.1.43-2-x (0 MB): a start of that version prepares its library\nremoved 0.1.44-2-x (0 MB)\ngone 0.1.45-2-x: another process removed it\ngone 0.1.46-2-x: another process removed it\nkept 0.1.47-2-x (0 MB): a start of that version prepares its library\nremoved 0.1.48-2-x (0 MB)\ngone 0.1.49-2-x: another process removed it\nfreed 0 MB\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "prune"
+      ],
+      "code": 0,
+      "ms": 21.39,
+      "stdout": "gone 0.1.415-2-x: another process removed it\ngone 0.1.416-2-x: another process removed it\nkept 0.1.417-2-x (0 MB): a start of that version prepares its library\nkept 0.1.418-2-x (0 MB): a start of that version prepares its library\nremoved 0.1.419-2-x (0 MB)\ngone 0.1.42-2-x: another process removed it\nkept 0.1.43-2-x (0 MB): a start of that version prepares its library\nkept 0.1.44-2-x (0 MB): a start of that version prepares its library\nremoved 0.1.45-2-x (0 MB)\ngone 0.1.46-2-x: another process removed it\ngone 0.1.47-2-x: another process removed it\nkept 0.1.48-2-x (0 MB): a start of that version prepares its library\nremoved 0.1.49-2-x (0 MB)\nfreed 0 MB\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "prune"
+      ],
+      "code": 0,
+      "ms": 23.69,
+      "stdout": "removed 0.1.40-2-x (0 MB)\ngone 0.1.41-2-x: another process removed it\nkept 0.1.410-2-x (0 MB): a start of that version prepares its library\nremoved 0.1.411-2-x (0 MB)\ngone 0.1.412-2-x: another process removed it\nkept 0.1.413-2-x (0 MB): a start of that version prepares its library\nremoved 0.1.414-2-x (0 MB)\ngone 0.1.415-2-x: another process removed it\ngone 0.1.416-2-x: another process removed it\nremoved 0.1.417-2-x (0 MB)\ngone 0.1.418-2-x: another process removed it\ngone 0.1.419-2-x: another process removed it\ngone 0.1.42-2-x: another process removed it\nremoved 0.1.43-2-x (0 MB)\ngone 0.1.44-2-x: another process removed it\ngone 0.1.45-2-x: another process removed it\nkept 0.1.46-2-x (0 MB): a start of that version prepares its library\nremoved 0.1.47-2-x (0 MB)\ngone 0.1.48-2-x: another process removed it\ngone 0.1.49-2-x: another process removed it\nfreed 0 MB\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "prune"
+      ],
+      "code": 0,
+      "ms": 22.26,
+      "stdout": "gone 0.1.41-2-x: another process removed it\nremoved 0.1.410-2-x (0 MB)\ngone 0.1.411-2-x: another process removed it\ngone 0.1.412-2-x: another process removed it\nremoved 0.1.413-2-x (0 MB)\ngone 0.1.414-2-x: another process removed it\ngone 0.1.415-2-x: another process removed it\nremoved 0.1.416-2-x (0 MB)\ngone 0.1.417-2-x: another process removed it\ngone 0.1.418-2-x: another process removed it\nkept 0.1.419-2-x (0 MB): a start of that version prepares its library\nremoved 0.1.42-2-x (0 MB)\ngone 0.1.43-2-x: another process removed it\nkept 0.1.44-2-x (0 MB): a start of that version prepares its library\nkept 0.1.45-2-x (0 MB): a start of that version prepares its library\nremoved 0.1.46-2-x (0 MB)\ngone 0.1.47-2-x: another process removed it\ngone 0.1.48-2-x: another process removed it\nkept 0.1.49-2-x (0 MB): a start of that version prepares its library\nfreed 0 MB\n",
+      "stderr": ""
+    }
+  ],
+  "folders": {
+    "0.1.40-2-x": [
+      "kept 0.1.40-2-x (0 MB): a start of that version prepares its library",
+      null,
+      "removed 0.1.40-2-x (0 MB)",
+      null
+    ],
+    "0.1.41-2-x": [
+      "removed 0.1.41-2-x (0 MB)",
+      null,
+      "gone 0.1.41-2-x: another process removed it",
+      "gone 0.1.41-2-x: another process removed it"
+    ],
+    "0.1.42-2-x": [
+      "gone 0.1.42-2-x: another process removed it",
+      "gone 0.1.42-2-x: another process removed it",
+      "gone 0.1.42-2-x: another process removed it",
+      "removed 0.1.42-2-x (0 MB)"
+    ],
+    "0.1.43-2-x": [
+      "kept 0.1.43-2-x (0 MB): a start of that version prepares its library",
+      "kept 0.1.43-2-x (0 MB): a start of that version prepares its library",
+      "removed 0.1.43-2-x (0 MB)",
+      "gone 0.1.43-2-x: another process removed it"
+    ],
+    "0.1.44-2-x": [
+      "removed 0.1.44-2-x (0 MB)",
+      "kept 0.1.44-2-x (0 MB): a start of that version prepares its library",
+      "gone 0.1.44-2-x: another process removed it",
+      "kept 0.1.44-2-x (0 MB): a start of that version prepares its library"
+    ],
+    "0.1.45-2-x": [
+      "gone 0.1.45-2-x: another process removed it",
+      "removed 0.1.45-2-x (0 MB)",
+      "gone 0.1.45-2-x: another process removed it",
+      "kept 0.1.45-2-x (0 MB): a start of that version prepares its library"
+    ],
+    "0.1.46-2-x": [
+      "gone 0.1.46-2-x: another process removed it",
+      "gone 0.1.46-2-x: another process removed it",
+      "kept 0.1.46-2-x (0 MB): a start of that version prepares its library",
+      "removed 0.1.46-2-x (0 MB)"
+    ],
+    "0.1.47-2-x": [
+      "kept 0.1.47-2-x (0 MB): a start of that version prepares its library",
+      "gone 0.1.47-2-x: another process removed it",
+      "removed 0.1.47-2-x (0 MB)",
+      "gone 0.1.47-2-x: another process removed it"
+    ],
+    "0.1.48-2-x": [
+      "removed 0.1.48-2-x (0 MB)",
+      "kept 0.1.48-2-x (0 MB): a start of that version prepares its library",
+      "gone 0.1.48-2-x: another process removed it",
+      "gone 0.1.48-2-x: another process removed it"
+    ],
+    "0.1.49-2-x": [
+      "gone 0.1.49-2-x: another process removed it",
+      "removed 0.1.49-2-x (0 MB)",
+      "gone 0.1.49-2-x: another process removed it",
+      "kept 0.1.49-2-x (0 MB): a start of that version prepares its library"
+    ],
+    "0.1.410-2-x": [
+      "kept 0.1.410-2-x (0 MB): a start of that version prepares its library",
+      null,
+      "kept 0.1.410-2-x (0 MB): a start of that version prepares its library",
+      "removed 0.1.410-2-x (0 MB)"
+    ],
+    "0.1.411-2-x": [
+      "kept 0.1.411-2-x (0 MB): a start of that version prepares its library",
+      null,
+      "removed 0.1.411-2-x (0 MB)",
+      "gone 0.1.411-2-x: another process removed it"
+    ],
+    "0.1.412-2-x": [
+      "removed 0.1.412-2-x (0 MB)",
+      null,
+      "gone 0.1.412-2-x: another process removed it",
+      "gone 0.1.412-2-x: another process removed it"
+    ],
+    "0.1.413-2-x": [
+      "gone 0.1.413-2-x: another process removed it",
+      null,
+      "kept 0.1.413-2-x (0 MB): a start of that version prepares its library",
+      "removed 0.1.413-2-x (0 MB)"
+    ],
+    "0.1.414-2-x": [
+      "kept 0.1.414-2-x (0 MB): a start of that version prepares its library",
+      null,
+      "removed 0.1.414-2-x (0 MB)",
+      "gone 0.1.414-2-x: another process removed it"
+    ],
+    "0.1.415-2-x": [
+      "removed 0.1.415-2-x (0 MB)",
+      "gone 0.1.415-2-x: another process removed it",
+      "gone 0.1.415-2-x: another process removed it",
+      "gone 0.1.415-2-x: another process removed it"
+    ],
+    "0.1.416-2-x": [
+      "gone 0.1.416-2-x: another process removed it",
+      "gone 0.1.416-2-x: another process removed it",
+      "gone 0.1.416-2-x: another process removed it",
+      "removed 0.1.416-2-x (0 MB)"
+    ],
+    "0.1.417-2-x": [
+      "kept 0.1.417-2-x (0 MB): a start of that version prepares its library",
+      "kept 0.1.417-2-x (0 MB): a start of that version prepares its library",
+      "removed 0.1.417-2-x (0 MB)",
+      "gone 0.1.417-2-x: another process removed it"
+    ],
+    "0.1.418-2-x": [
+      "removed 0.1.418-2-x (0 MB)",
+      "kept 0.1.418-2-x (0 MB): a start of that version prepares its library",
+      "gone 0.1.418-2-x: another process removed it",
+      "gone 0.1.418-2-x: another process removed it"
+    ],
+    "0.1.419-2-x": [
+      "gone 0.1.419-2-x: another process removed it",
+      "removed 0.1.419-2-x (0 MB)",
+      "gone 0.1.419-2-x: another process removed it",
+      "kept 0.1.419-2-x (0 MB): a start of that version prepares its library"
+    ]
+  },
+  "remaining": []
+}

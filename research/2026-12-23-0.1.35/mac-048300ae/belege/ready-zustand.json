@@ -1,0 +1,59 @@
+{
+  "Restverzeichnis nach prune": [],
+  "cache": {
+    ".": {
+      "groesse": 96,
+      "mtime_ns": 1797997516098423771,
+      "typ": 16384
+    },
+    "ready": {
+      "bytes_hex": "726561647920666978747572652030343833303061650a",
+      "groesse": 23,
+      "mtime_ns": 1797997516098453104,
+      "sha256": "cd8dea3d0ada671acb0f83b3d48afbc356c273d552592f22d5f7f82f7adf8c40",
+      "typ": 32768
+    }
+  },
+  "cache prune --all --dry-run": {
+    ".": {
+      "groesse": 96,
+      "mtime_ns": 1797997516098423771,
+      "typ": 16384
+    },
+    "ready": {
+      "bytes_hex": "726561647920666978747572652030343833303061650a",
+      "groesse": 23,
+      "mtime_ns": 1797997516098453104,
+      "sha256": "cd8dea3d0ada671acb0f83b3d48afbc356c273d552592f22d5f7f82f7adf8c40",
+      "typ": 32768
+    }
+  },
+  "cache prune --dry-run": {
+    ".": {
+      "groesse": 96,
+      "mtime_ns": 1797997516098423771,
+      "typ": 16384
+    },
+    "ready": {
+      "bytes_hex": "726561647920666978747572652030343833303061650a",
+      "groesse": 23,
+      "mtime_ns": 1797997516098453104,
+      "sha256": "cd8dea3d0ada671acb0f83b3d48afbc356c273d552592f22d5f7f82f7adf8c40",
+      "typ": 32768
+    }
+  },
+  "vorher": {
+    ".": {
+      "groesse": 96,
+      "mtime_ns": 1797997516098423771,
+      "typ": 16384
+    },
+    "ready": {
+      "bytes_hex": "726561647920666978747572652030343833303061650a",
+      "groesse": 23,
+      "mtime_ns": 1797997516098453104,
+      "sha256": "cd8dea3d0ada671acb0f83b3d48afbc356c273d552592f22d5f7f82f7adf8c40",
+      "typ": 32768
+    }
+  }
+}

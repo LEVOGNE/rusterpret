@@ -1,0 +1,43 @@
+[
+  [
+    {
+      "args": [],
+      "code": 0,
+      "ms": 16.63,
+      "stdout": "cache folder <Prüfordner>/fixture/ready\n0.1.42-2-x (0 MB): no server uses it\n",
+      "stderr": ""
+    },
+    [
+      "ready"
+    ]
+  ],
+  [
+    {
+      "args": [
+        "prune",
+        "--dry-run"
+      ],
+      "code": 0,
+      "ms": 16.24,
+      "stdout": "would remove 0.1.42-2-x (0 MB)\nwould free 0 MB\n",
+      "stderr": ""
+    },
+    [
+      "in-use",
+      "lock",
+      "ready"
+    ]
+  ],
+  [
+    {
+      "args": [
+        "prune"
+      ],
+      "code": 0,
+      "ms": 16.53,
+      "stdout": "removed 0.1.42-2-x (0 MB)\nfreed 0 MB\n",
+      "stderr": ""
+    },
+    null
+  ]
+]
