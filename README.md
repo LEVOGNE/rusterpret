@@ -1950,6 +1950,13 @@ English.
   program behind the interface could change such a file between the check of Rusterpret and the
   reading of cargo. Behind the interface only the configuration of the cargo home may include files
   outside the served folder. A cycle of includes ends with 500, as cargo ends.
+- While the interface for programs is on, a name that begins with a dot is hidden from it, and
+  since 0.1.36 also a name whose dot stands behind white space, an ignorable character or a
+  combining mark, or is a dot of another width. On a file system that takes several spellings
+  for one name (APFS on macOS), `.Cargo/config.toml` is the configuration of cargo itself. There
+  the protection of the configuration of cargo behind the interface is shown by this rule of
+  names alone and not by a run: the test of the sixteen spellings ran on Linux, where the
+  spellings are different names, and was not run on a Mac.
 - Since 0.1.36 `resolver.lockfile-path` and `build.build-dir` in a configuration of cargo are
   answered with 501, and every call of cargo gets the lockfile and the build folder Rusterpret gives
   it. Before, cargo read and wrote a lockfile or a build folder where such a setting named it, also
