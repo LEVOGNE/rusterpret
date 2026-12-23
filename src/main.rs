@@ -15256,10 +15256,14 @@ impl Graph {
         let (real, ground) = (fs::canonicalize(path).ok()?, fs::canonicalize(root).ok()?);
         let written = lexical.strip_prefix(&base).ok()?;
         let resolved = real.strip_prefix(&ground).ok()?;
-        (written != resolved).then(|| match Crates::strayed(&ground, written) {
-            Some(_) => Self::LINKED,
-            None => Self::RENAMED,
-        })
+        if written == resolved {
+            return None;
+        }
+        match Crates::strayed(&ground, written) {
+            Some(_) => Some(Self::LINKED),
+            None if Crates::alike(&ground, written) => None,
+            None => Some(Self::RENAMED),
+        }
     }
 
     fn plain(path: &Path) -> bool {
@@ -16096,7 +16100,13 @@ impl Crates {
                 named.dedup();
                 for name in named {
                     let target = base.join(name);
-                    if self.bare && (own || within(&target).is_some()) {
+                    let real = fs::canonicalize(&target).ok().or_else(|| {
+                        let folder = fs::canonicalize(target.parent()?).ok()?;
+                        Some(folder.join(target.file_name()?))
+                    });
+                    let inward = within(&target).is_some()
+                        || real.as_deref().is_some_and(|real| within(real).is_some());
+                    if self.bare && (own || inward) {
                         say(&mut reach.findings, String::from(Self::INCLUDED_INSIDE));
                         continue;
                     }
@@ -16149,6 +16159,29 @@ impl Crates {
             }
         }
         reach
+    }
+
+    fn linked_configurations(&self, root: &Path) -> Vec<String> {
+        use std::os::unix::fs::MetadataExt;
+        let mut findings = Vec::new();
+        for path in self.watched.iter().filter(|path| path.starts_with(root)) {
+            let folder = path.parent().map(fs::symlink_metadata);
+            let folded = folder.is_some_and(|found| found.is_ok_and(|found| found.is_symlink()));
+            let file = fs::symlink_metadata(path);
+            let linked = file
+                .as_ref()
+                .is_ok_and(|found| found.is_symlink() || (found.is_file() && found.nlink() > 1));
+            if folded || linked {
+                let finding = format!(
+                    "{} is reached through a link or has a second name, which is not supported while the interface for programs is on: a program behind the interface could write it through the other name",
+                    path.display()
+                );
+                if !findings.contains(&finding) {
+                    findings.push(finding);
+                }
+            }
+        }
+        findings
     }
 
     fn mentioned(bytes: &[u8]) -> bool {
@@ -17400,6 +17433,36 @@ impl Crates {
             })
     }
 
+    fn alike(ground: &Path, inner: &Path) -> bool {
+        use std::os::unix::fs::MetadataExt;
+        let mut reached = ground.to_path_buf();
+        for part in inner {
+            let Ok(written) = fs::symlink_metadata(reached.join(part)) else {
+                return false;
+            };
+            if !written.is_dir() {
+                return false;
+            }
+            let mut listed = match fs::read_dir(&reached) {
+                Ok(listed) => listed.flatten().take(Graph::READ + 1).collect::<Vec<_>>(),
+                Err(_) => return false,
+            };
+            if listed.len() > Graph::READ {
+                return false;
+            }
+            let same = listed.drain(..).find(|entry| {
+                entry.metadata().is_ok_and(|found| {
+                    found.is_dir() && found.dev() == written.dev() && found.ino() == written.ino()
+                })
+            });
+            let Some(same) = same else {
+                return false;
+            };
+            reached.push(same.file_name());
+        }
+        true
+    }
+
     fn strayed(ground: &Path, inner: &Path) -> Option<String> {
         let mut reached = ground.to_path_buf();
         for part in inner {
@@ -17476,7 +17539,7 @@ impl Crates {
         }
         let kept = fs::canonicalize(ground.join(named))
             .is_ok_and(|real| real.strip_prefix(ground).is_ok_and(|real| real == named));
-        if !kept {
+        if !kept && !Self::alike(ground, named) {
             findings.push(String::from(Graph::RENAMED));
             return Ok(false);
         }
@@ -18056,6 +18119,9 @@ impl Crates {
             .collect();
         let reach = self.reached(root, &seeds);
         let mut odd = self.odd(root);
+        if self.bare {
+            odd.extend(self.linked_configurations(root));
+        }
         if odd.is_empty() {
             odd = reach.findings.clone();
         }

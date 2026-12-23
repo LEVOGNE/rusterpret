@@ -21670,6 +21670,66 @@ fn behind_the_interface_an_include_of_the_cargo_home_into_the_served_folder_is_r
 }
 
 #[test]
+fn behind_the_interface_a_configuration_with_a_second_name_in_the_served_folder_is_refused() {
+    use std::os::unix::fs::symlink;
+    for case in ["folder-link", "file-link", "hard-link", "home-link"] {
+        for (way, options) in Fold::BOTH {
+            let name = format!("config-second-name-{case}-{way}");
+            let project = Tangle::project(&name, "\n[dependencies]\na = { path = \"a\" }\n", None);
+            let setting = b"[build]\nrustflags = [\"--cfg\", \"probe\"]\n";
+            match case {
+                "folder-link" => {
+                    Live::put(&project.site.join("real/config.toml"), setting);
+                    symlink("real", project.site.join(".cargo")).expect("the link of the folder");
+                }
+                "file-link" => {
+                    Live::put(&project.site.join("visible.toml"), setting);
+                    fs::create_dir_all(project.site.join(".cargo")).expect("the folder");
+                    symlink("../visible.toml", project.site.join(".cargo/config.toml"))
+                        .expect("the link of the file");
+                }
+                "hard-link" => {
+                    Live::put(&project.site.join(".cargo/config.toml"), setting);
+                    fs::hard_link(
+                        project.site.join(".cargo/config.toml"),
+                        project.site.join("hard.toml"),
+                    )
+                    .expect("the second name");
+                }
+                _ => {
+                    Live::put(&project.site.join("inward.toml"), setting);
+                    symlink(
+                        project.site.join("inward.toml"),
+                        project.home.join("linked.toml"),
+                    )
+                    .expect("the link in the cargo home");
+                    let place = project.home.join("config.toml");
+                    let kept = fs::read_to_string(&place).expect("the configuration of the test");
+                    fs::write(&place, format!("include = [\"linked.toml\"]\n{kept}"))
+                        .expect("the configuration");
+                }
+            }
+            let live = project.serve(options, &Project::TOKEN);
+            match way {
+                "interface" => {
+                    let reason = match case {
+                        "home-link" => {
+                            "takes in a file with `include` from or into the served folder"
+                        }
+                        _ => "is reached through a link or has a second name",
+                    };
+                    Fold::refused(&live, &name, reason);
+                }
+                _ => {
+                    let reply = live.get("/");
+                    assert_eq!(reply.status, 200, "{name}\n{}\n{}", reply.body, live.told());
+                }
+            }
+        }
+    }
+}
+
+#[test]
 fn a_cycle_of_includes_and_more_than_64_included_files_end_with_their_reason_at_once() {
     for (way, options) in Fold::BOTH {
         let name = format!("include-cycle-{way}");
@@ -31546,51 +31606,69 @@ fn a_manifest_that_was_taken_and_becomes_a_link_is_not_read_through_the_link() {
 }
 
 #[test]
-fn a_member_named_in_another_form_of_a_letter_is_refused_where_the_file_system_takes_the_two_for_one()
+fn a_member_or_a_library_named_in_another_form_of_a_letter_answers_as_cargo_run_where_the_file_system_takes_the_two_for_one()
  {
     if !Ground::runs("the test", &["case-folding"]) {
         return;
     }
-    let (composed, parted) = ("m\u{e4}", "ma\u{308}");
-    let top = Fold::top(&format!("\"a\", \"{parted}\""), "");
-    for (way, options) in Fold::BOTH {
-        let name = format!("fold-form-{way}");
-        let project = Tangle::project(&name, &top, None);
-        Live::put(
-            &project.site.join(composed).join("Cargo.toml"),
-            Tangle::library("formed").as_bytes(),
-        );
-        Live::put(
-            &project.site.join(composed).join("src/lib.rs"),
-            Tangle::VALUE.as_bytes(),
-        );
-        let folded = project.site.join(parted).join("Cargo.toml").exists();
-        let live = project.serve(options, &Project::TOKEN);
-        let reply = live.get("/");
-        match folded {
-            true => {
-                assert_eq!(reply.status, 501, "{name}\n{}", reply.body);
-                assert!(
-                    reply
-                        .body
-                        .contains("not the name its folder has in the file system"),
-                    "{name}\n{}",
-                    reply.body
-                );
-                assert!(
-                    !project.site.join("Cargo.lock").exists(),
-                    "{name}: a refusal wrote a lockfile"
-                );
-            }
-            false => {
-                assert_eq!(reply.status, 500, "{name}\n{}", reply.body);
-                if way == "plain" {
-                    Ground::skipped(
-                        "case-folding",
-                        &format!(
-                            "{name}: this file system tells the two forms of a letter apart, the refusal of a name in another form did not run"
-                        ),
+    let forms = [
+        ("composed", "m\u{e4}", "ma\u{308}"),
+        ("parted", "ma\u{308}", "m\u{e4}"),
+        ("case", "mylib", "MyLib"),
+    ];
+    for (form, folder, written) in forms {
+        for kind in ["member", "path"] {
+            let top = match kind {
+                "member" => Fold::top(&format!("\"a\", \"{written}\""), ""),
+                _ => format!(
+                    "\n[dependencies]\na = {{ path = \"a\" }}\nformed = {{ path = \"{written}\" }}\n"
+                ),
+            };
+            for (way, options) in Fold::BOTH {
+                let name = format!("fold-form-{form}-{kind}-{way}");
+                let twin = Tangle::project(&format!("{name}-native"), &top, None);
+                let project = Tangle::project(&name, &top, None);
+                for laid in [&twin, &project] {
+                    Live::put(
+                        &laid.site.join(folder).join("Cargo.toml"),
+                        Tangle::library("formed").as_bytes(),
                     );
+                    Live::put(
+                        &laid.site.join(folder).join("src/lib.rs"),
+                        Tangle::VALUE.as_bytes(),
+                    );
+                    if kind == "path" {
+                        Live::put(
+                            &laid.site.join("index.rs"),
+                            b"pub fn run() -> String {\n    format!(\"{} {}\", a::value(), formed::value())\n}\n",
+                        );
+                    }
+                }
+                let folded = project.site.join(written).join("Cargo.toml").exists();
+                let native = Fold::run(&twin);
+                let live = project.serve(options, &Project::TOKEN);
+                let reply = live.get("/");
+                match (folded, native.status.success()) {
+                    (true, true) => {
+                        assert_eq!(
+                            (reply.status, reply.body.as_str()),
+                            (200, String::from_utf8_lossy(&native.stdout).trim()),
+                            "{name}\n{}",
+                            live.told()
+                        );
+                        Fold::same(&twin, &project, &name);
+                    }
+                    _ => {
+                        assert_eq!(reply.status, 500, "{name}\n{}", reply.body);
+                        if way == "plain" && !folded {
+                            Ground::skipped(
+                                "case-folding",
+                                &format!(
+                                    "{name}: this file system tells the two names apart, the name in another form did not run"
+                                ),
+                            );
+                        }
+                    }
                 }
             }
         }

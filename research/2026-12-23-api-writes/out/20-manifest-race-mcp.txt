@@ -1,0 +1,50 @@
+pid 3544480, warm: 200 1
+cargo waits at the gate: checking $B/work/manifest-mcp/site/Cargo.toml
+copy below the cache while cargo waits:
+$B/cache/0.1.35-2-nightly-2026-11-14-x86_64-unknown-linux-gnu-placed/crates/9b0ee23cd948bf1c/manifests/3544480-2
+$B/cache/0.1.35-2-nightly-2026-11-14-x86_64-unknown-linux-gnu-placed/crates/9b0ee23cd948bf1c/manifests/3544480-2/Cargo.toml
+$B/cache/0.1.35-2-nightly-2026-11-14-x86_64-unknown-linux-gnu-placed/crates/9b0ee23cd948bf1c/manifests/3544480-2/src
+$B/cache/0.1.35-2-nightly-2026-11-14-x86_64-unknown-linux-gnu-placed/crates/9b0ee23cd948bf1c/manifests/3544480-2/src/lib.rs
+$B/cache/0.1.35-2-nightly-2026-11-14-x86_64-unknown-linux-gnu-placed/crates/9b0ee23cd948bf1c/manifests/3544480-2/Cargo.lock
+$B/cache/0.1.35-2-nightly-2026-11-14-x86_64-unknown-linux-gnu-placed/crates/9b0ee23cd948bf1c/manifests/3544480-2/index.rs
+
+--- $B/cache/0.1.35-2-nightly-2026-11-14-x86_64-unknown-linux-gnu-placed/crates/9b0ee23cd948bf1c/manifests/3544480-2/Cargo.toml
+[package]
+name = "race-page"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+path = "index.rs"
+
+[dependencies]
+rusterpret-test-optional = "=0.1.0"
+
+# changed by the operator
+
+mcp write Cargo.toml while cargo waits -> 200 {"jsonrpc":"2.0","id":2,"result":{"content":[{"type":"text","text":"{\"file\":\"Cargo.toml\",\"bytes\":178,\"created\":false}"}],"structuredContent":{"file":"Cargo.toml","bytes":178,"created":false},"
+mcp write Cargo.lock while cargo waits -> 200 {"jsonrpc":"2.0","id":2,"result":{"content":[{"type":"text","text":"{\"file\":\"Cargo.lock\",\"bytes\":661,\"created\":false}"}],"structuredContent":{"file":"Cargo.lock","bytes":661,"created":false},"
+original Cargo.toml now has the feature: True
+answer of the request during the change: 501 rusterpret: the project asks for what this version does not prepare: |  |   rusterpret-test-scribe 0.1.0 has a build script, which cargo would run natively |  | Rusterpret prepares dependencies from crates.io with cargo check, which runs no code of theirs, and refuses before that what would run natively. [unsupported]
+next request: 501 rusterpret: the project asks for what this version does not prepare: |  |   rusterpret-test-scribe 0.1.0 has a build script, which cargo would run natively |  | Rusterpret prepares dependencies from crates.io with cargo check, which runs no code of theirs, and refuses before that what would run natively.
+mark (native code ran): None
+ready lines: 2
+--- server log
+rusterpret: preparing the dependencies of $B/work/manifest-mcp/site with cargo ...
+prepared the dependencies of $B/work/manifest-mcp/site in 1286 ms (ready: rusterpret-test-optional 0.1.0)
+rusterpret 0.1.35 serving $B/work/manifest-mcp/site
+http://127.0.0.1:24485/
+api http://127.0.0.1:24485/.rusterpret/api and mcp http://127.0.0.1:24485/.rusterpret/mcp, token from RUSTERPRET_TOKEN
+prepared index.rs version 1 in 47 ms (ready, 975 library functions kept, 2 translated, 977 sent)
+GET / -> 200 OK X-Rusterpret-Steps=443 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of $B/work/manifest-mcp/site with cargo ...
+wrote Cargo.toml (178 bytes)
+POST /.rusterpret/mcp -> 200 OK
+wrote Cargo.lock (661 bytes)
+POST /.rusterpret/mcp -> 200 OK
+prepared the dependencies of $B/work/manifest-mcp/site in 1693 ms (ready: rusterpret-test-optional 0.1.0)
+rusterpret: preparing the dependencies of $B/work/manifest-mcp/site with cargo ...
+prepared the dependencies of $B/work/manifest-mcp/site in 735 ms (unsupported)
+GET / -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+GET / -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+

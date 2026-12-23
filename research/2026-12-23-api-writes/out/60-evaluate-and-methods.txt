@@ -1,0 +1,19 @@
+pid 3671053, GET /: 200 1
+api evaluate (fs::write .cargo/config.toml) -> 200 {"status":501,"content_type":"text/plain; charset=utf-8","headers":{"X-Rusterpret-Error":"unsupported","X-Rusterpret-Error-Kind":"hidden"},"body":"rusterpret: runtime error in `run`: the program reached the file \".cargo/config.toml\", which the interface for programs may not read: while that interface is on, a page reaches only the files the interface reaches, the served file alone or the files below the served folder whose names and folders do not start with a dot","encoding":"utf-8","bytes":321,"truncated":false,"printed":"","printed_bytes":0,"diagnostics":{"items":[],"truncated":false,"omitted":0},"error":{"class":"unsupported","kind":"hidden","status":501,"message":"the program reached 
+mcp evaluate -> 200 {"jsonrpc":"2.0","id":2,"result":{"content":[{"type":"text","text":"{\"status\":501,\"content_type\":\"text/plain; charset=utf-8\",\"headers\":{\"X-Rusterpret-Error\":\"unsupported\",\"X-Rusterpret-Error-Kind\":\"hidden\"},\"body\":\"rusterpret: runtime error in `run`: the program reached the file \\\".cargo/config.toml\\\", which the interface for programs may not read: while that interface is on, a page reaches only the files the interface reaches, the served file alone or the files below the served folder whose names and folders do not start with a dot\",\"encoding\":\"utf-8\",\"bytes\":321,\"truncated\":false,\"printed\":\"\",\"printed_bytes\":0,\"diagnostics\":{\"items\":[],\"truncated\
+api evaluate (fs::write Cargo.toml) -> 200 {"status":200,"content_type":"text/html; charset=utf-8","headers":{"X-Rusterpret-Steps":"1832"},"body":"Ok(())","encoding":"utf-8","bytes":6,"truncated":false,"printed":"","printed_bytes":0,"diagnostics":{"items":[],"truncated":false,"omitted":0}}
+api run fsop write .cargo/config.toml -> 200 {"status":500,"content_type":"text/plain; charset=utf-8","headers":{"X-Rusterpret-Error":"diagnostic","X-Rusterpret-Error-Kind":"diagnostic","X-Rusterpret-Version":"0","X-Rusterpret-Prepared":"fresh"},"body":"rusterpret: cargo metadata ended with exit status: 101 for $WORK/apiwrite-036/work/others/site/Cargo.toml, so the dependencies are not prepared. Kind: a manifest that the project names cannot be read. Check the paths and the syntax of Cargo.toml. While the interface for programs is on, the message of cargo is shown neither here no
+PUT /.cargo/config.toml -> 405 Only GET and POST are supported.
+PUT /Cargo.toml -> 405 Only GET and POST are supported.
+DELETE /.cargo/config.toml -> 405 Only GET and POST are supported.
+DELETE /Cargo.toml -> 405 Only GET and POST are supported.
+POST /.cargo/config.toml -> 415 A form is sent as application/x-www-form-urlencoded. Other encodings, such as multipart/form-data, are not supported yet.
+POST /Cargo.toml -> 415 A form is sent as application/x-www-form-urlencoded. Other encodings, such as multipart/form-data, are not supported yet.
+PATCH /.cargo/config.toml -> 405 Only GET and POST are supported.
+PATCH /Cargo.toml -> 405 Only GET and POST are supported.
+MOVE /.cargo/config.toml -> 405 Only GET and POST are supported.
+MOVE /Cargo.toml -> 405 Only GET and POST are supported.
+GET /.cargo/config.toml -> 404 Not found: /.cargo/config.toml
+GET /Cargo.toml -> 200 # by evaluate
+config after all: '[build]\n' ; Cargo.toml starts: '# by evaluate\n'
+api operations: 200 {"name":"rusterpret","version":"0.1.35","toolchain":"nightly-2026-11-14-x86_64-unknown-linux-gnu","host":"x86_64-unknown-linux-gnu","serving":"$WORK/apiwrite-036/work/others/site","address":"http://127.0.0.1:24494/","mode":"folder","limits":{"steps":100000000,"calls":1000,"stack_bytes":4194304,"heap_bytes":67108864},"analysis_limit_seconds":30,"prepared_pages":1,"operations":["about","pages","describe","run","get","evaluate","read","write","move","remove","log"]}

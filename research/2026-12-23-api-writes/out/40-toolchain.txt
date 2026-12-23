@@ -1,0 +1,44 @@
+pid 3644370, GET /: 200 1
+api write rust-toolchain.toml -> 200 {"file":"rust-toolchain.toml","bytes":43,"created":true}
+GET / after a change of the manifest -> 200 1
+page write rust-toolchain.toml -> 200 Ok("written")
+GET / after a change of the manifest -> 200 1
+api write rust-toolchain -> 200 {"file":"rust-toolchain","bytes":19,"created":true}
+GET / after a change of the manifest -> 200 1
+page write rust-toolchain -> 200 Ok("written")
+GET / after a change of the manifest -> 200 1
+about -> 200 {"name":"rusterpret","version":"0.1.35","toolchain":"nightly-2026-11-14-x86_64-unknown-linux-gnu","host":"x86_64-unknown-linux-gnu","serving":"$WORK/apiwrite-036/work/toolchain/site","address":"http://127.0.0.1:24483/","mode":"folder","limit
+--- server log
+rusterpret: preparing the dependencies of $B/work/toolchain/site with cargo ...
+prepared the dependencies of $B/work/toolchain/site in 2071 ms (ready: rusterpret-test-optional 0.1.0)
+rusterpret 0.1.35 serving $B/work/toolchain/site
+http://127.0.0.1:24483/
+api http://127.0.0.1:24483/.rusterpret/api and mcp http://127.0.0.1:24483/.rusterpret/mcp, token from RUSTERPRET_TOKEN
+prepared index.rs version 1 in 144 ms (ready, 975 library functions kept, 2 translated, 977 sent)
+GET / -> 200 OK X-Rusterpret-Steps=443 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+wrote rust-toolchain.toml (43 bytes, new)
+POST /.rusterpret/api/write -> 200 OK
+rusterpret: preparing the dependencies of $B/work/toolchain/site with cargo ...
+prepared the dependencies of $B/work/toolchain/site in 8626 ms (ready: rusterpret-test-optional 0.1.0)
+prepared index.rs version 2 in 8 ms (ready, 977 library functions kept, 0 translated, 0 sent)
+GET / -> 200 OK X-Rusterpret-Steps=443 X-Rusterpret-Version=2 X-Rusterpret-Prepared=fresh
+prepared fsop.rs version 1 in 37 ms (ready, 975 library functions kept, 253 translated, 253 sent)
+GET /fsop?op=write&a=rust-toolchain.toml&b=stable%0A -> 200 OK X-Rusterpret-Steps=2638 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of $B/work/toolchain/site with cargo ...
+prepared the dependencies of $B/work/toolchain/site in 3970 ms (ready: rusterpret-test-optional 0.1.0)
+prepared index.rs version 3 in 12 ms (ready, 977 library functions kept, 0 translated, 0 sent)
+GET / -> 200 OK X-Rusterpret-Steps=443 X-Rusterpret-Version=3 X-Rusterpret-Prepared=fresh
+wrote rust-toolchain (19 bytes, new)
+POST /.rusterpret/api/write -> 200 OK
+rusterpret: preparing the dependencies of $B/work/toolchain/site with cargo ...
+prepared the dependencies of $B/work/toolchain/site in 5030 ms (ready: rusterpret-test-optional 0.1.0)
+prepared index.rs version 4 in 7 ms (ready, 977 library functions kept, 0 translated, 0 sent)
+GET / -> 200 OK X-Rusterpret-Steps=443 X-Rusterpret-Version=4 X-Rusterpret-Prepared=fresh
+prepared fsop.rs version 2 in 20 ms (ready, 1228 library functions kept, 0 translated, 0 sent)
+GET /fsop?op=write&a=rust-toolchain&b=stable%0A -> 200 OK X-Rusterpret-Steps=2668 X-Rusterpret-Version=2 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of $B/work/toolchain/site with cargo ...
+prepared the dependencies of $B/work/toolchain/site in 7633 ms (ready: rusterpret-test-optional 0.1.0)
+prepared index.rs version 5 in 8 ms (ready, 977 library functions kept, 0 translated, 0 sent)
+GET / -> 200 OK X-Rusterpret-Steps=443 X-Rusterpret-Version=5 X-Rusterpret-Prepared=fresh
+POST /.rusterpret/api/about -> 200 OK
+

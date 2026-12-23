@@ -1,0 +1,12 @@
+GET / -> 200 8
+$WORK/apiwrite-036/cache/0.1.35-2-nightly-2026-11-14-x86_64-unknown-linux-gnu-placed/crates/81b3a5cf1b7e6f4d/manifests
+$WORK/apiwrite-036/cache/0.1.35-2-nightly-2026-11-14-x86_64-unknown-linux-gnu-placed/crates/a0ce4d0ee0349e70/manifests
+
+rusterpret: preparing the dependencies of $WORK/apiwrite-036/work/member/site with cargo ...
+prepared the dependencies of $WORK/apiwrite-036/work/member/site in 339 ms (ready: rusterpret-test-optional 0.1.0)
+rusterpret 0.1.35 serving $WORK/apiwrite-036/work/member/site
+http://127.0.0.1:24480/
+api http://127.0.0.1:24480/.rusterpret/api and mcp http://127.0.0.1:24480/.rusterpret/mcp, token from RUSTERPRET_TOKEN
+prepared index.rs version 1 in 42 ms (ready, 975 library functions kept, 2 translated, 977 sent)
+GET / -> 200 OK X-Rusterpret-Steps=449 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+

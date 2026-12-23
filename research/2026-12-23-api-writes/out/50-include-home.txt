@@ -1,0 +1,15 @@
+absolute with --api: GET / -> 501 rusterpret: the project asks for what this version does not prepare: |  |   a configuration of cargo takes in a file with `include` from or into the served folder, which is not supported while the interface for programs is on: a program behind the interface could change such a file between the check of Rusterpret and the reading of cargo |  | Rusterpret prepares dependencies from crates.io with cargo check, which runs no code of theirs, and refuses before that what would run natively.
+    api write inward.toml -> 200 {"file":"inward.toml","bytes":47,"created":false}; then GET / -> 501 rusterpret: the project asks for what this version does not prepare: |  |   a configuration of cargo takes in a file with `include` from or into the served folder, which is not supported while the interface for programs is on: a program behind the interface could change such a file between the check
+absolute without: GET / -> 200 1 false
+relative with --api: GET / -> 200 1 false
+    api write inward.toml -> 200 {"file":"inward.toml","bytes":47,"created":false}; then GET / -> 200 1 true
+relative without: GET / -> 200 1 false
+optional with --api: GET / -> 501 rusterpret: the project asks for what this version does not prepare: |  |   a configuration of cargo takes in a file with `include` from or into the served folder, which is not supported while the interface for programs is on: a program behind the interface could change such a file between the check of Rusterpret and the reading of cargo |  | Rusterpret prepares dependencies from crates.io with cargo check, which runs no code of theirs, and refuses before that what would run natively.
+    api write inward.toml -> 200 {"file":"inward.toml","bytes":47,"created":false}; then GET / -> 501 rusterpret: the project asks for what this version does not prepare: |  |   a configuration of cargo takes in a file with `include` from or into the served folder, which is not supported while the interface for programs is on: a program behind the interface could change such a file between the check
+optional without: GET / -> 200 1 false
+home-link with --api: GET / -> 200 1 false
+    api write inward.toml -> 200 {"file":"inward.toml","bytes":47,"created":false}; then GET / -> 200 1 true
+home-link without: GET / -> 200 1 false
+home-folder-link with --api: GET / -> 200 1 false
+    api write inward.toml -> 200 {"file":"inward.toml","bytes":47,"created":false}; then GET / -> 200 1 true
+home-folder-link without: GET / -> 200 1 false
