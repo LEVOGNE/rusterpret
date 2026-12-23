@@ -449,6 +449,7 @@ class TestControl:
         self.switched = Switches.named()
         self.state = self.state_hash()
         self.status = self.load()
+        self.granted = self.budget()
 
     @classmethod
     def main(cls):
@@ -561,7 +562,7 @@ class TestControl:
         return max(fixed, min(self.LONGEST, 2 * calm))
 
     def remaining(self):
-        return self.budget() - (time.monotonic() - self.started)
+        return self.granted - (time.monotonic() - self.started)
 
     def narrowed(self, area, command):
         if not self.only or area.name != self.MEASURED:
@@ -690,7 +691,7 @@ class TestControl:
         switched = f", {Switches.VARIABLE}={','.join(self.switched)}" if self.switched else ""
         print(f"profile {self.profile}, state {self.state[:12]}, {self.tested()}{switched}")
         loaded = ", above 4: an abort at the budget under this load says nothing about the code" if self.load_at_start > self.CALM else ""
-        print(f"budget {self.budget():.0f} s, load at the start {self.load_at_start:.2f}{loaded}")
+        print(f"budget {self.granted:.0f} s, load at the start {self.load_at_start:.2f}{loaded}")
         calm = self.calm()
         if self.profile == "quick" and calm and 2 * calm > self.LONGEST:
             self.outcomes.append(Outcome("incomplete", self.MEASURED, f"the suite is too long for quick: it took {calm} s on the quiet machine, and quick gives it at most {self.LONGEST} s"))
