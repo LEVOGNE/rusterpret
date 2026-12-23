@@ -1,0 +1,11 @@
+
+running 1 test
+test two_pages_in_two_analysis_processes_both_answer_anew_after_a_change_of_their_library ... ok
+
+successes:
+
+successes:
+    two_pages_in_two_analysis_processes_both_answer_anew_after_a_change_of_their_library
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 450 filtered out; finished in 0.62s
+

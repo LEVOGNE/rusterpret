@@ -1,0 +1,29 @@
+#!/opt/homebrew/bin/python3
+import os,sys,re,subprocess
+from pathlib import Path
+r=Path(__file__).resolve().parent
+env=dict(os.environ,DYLD_INSERT_LIBRARIES=str(r/'ports.dylib'))
+binary=Path(sys.argv[1]).resolve(); args=sys.argv[2:]
+if not binary.is_relative_to(r/'suite-build/debug/') or not re.fullmatch('acceptance-[0-9a-f]{16}',binary.name) or args!=['--show-output']:
+ os.execve(binary,[str(binary),*args],env)
+e=r/'evidence'
+def listing(args):
+ return re.findall(r'^(.*): test$',subprocess.check_output([binary,*args,'--list'],env=env,text=True),re.M)
+names=listing([]); ignored=set(listing(['--ignored']))
+assert len(names)==len(set(names)) and ignored<=set(names)
+(e/'list').write_text('\n'.join(names)); (e/'ignored').write_text('\n'.join(sorted(ignored)))
+failed=False
+for n in sorted(names,key=lambda n:n!='the_prepared_library_holds_no_path_of_the_toolchain'):
+ if n in ignored: status='ignoriert'
+ else:
+  skip=e/'skips'/(n+'.tsv')
+  if n.startswith('a_file_lock_ends_'): (e/'lock-load.txt').write_text('before '+str(os.getloadavg())+'\n')
+  p=subprocess.run([binary,'--exact',n,*args],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,env=dict(env,RUSTERPRET_TEST_SKIPS=str(skip)))
+  if n.startswith('a_file_lock_ends_'):
+   with (e/'lock-load.txt').open('a') as f: print('after',os.getloadavg(),file=f)
+  (e/'raw'/(n+'.log')).write_bytes(p.stdout)
+  s=skip.read_text() if skip.exists() else ''
+  status='fehlgeschlagen' if p.returncode or b'1 passed; 0 failed' not in p.stdout else 'ganz ausgelassen' if '\tthe test not run' in s else 'teilweise ausgelassen' if s else 'bestanden'
+  failed |= status=='fehlgeschlagen'
+ with (e/'inventar.tsv').open('a') as f: print(n,status,sep='\t',file=f)
+sys.exit(int(failed))

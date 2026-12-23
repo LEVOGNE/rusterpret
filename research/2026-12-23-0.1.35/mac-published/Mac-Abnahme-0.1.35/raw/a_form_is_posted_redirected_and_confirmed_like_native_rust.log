@@ -1,0 +1,11 @@
+
+running 1 test
+test a_form_is_posted_redirected_and_confirmed_like_native_rust ... ok
+
+successes:
+
+successes:
+    a_form_is_posted_redirected_and_confirmed_like_native_rust
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 450 filtered out; finished in 0.13s
+

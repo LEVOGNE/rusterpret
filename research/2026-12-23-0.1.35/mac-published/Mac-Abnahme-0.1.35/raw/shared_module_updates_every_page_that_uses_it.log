@@ -1,0 +1,11 @@
+
+running 1 test
+test shared_module_updates_every_page_that_uses_it ... ok
+
+successes:
+
+successes:
+    shared_module_updates_every_page_that_uses_it
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 450 filtered out; finished in 0.16s
+

@@ -1,0 +1,1 @@
+a_named_pipe_in_the_place_of_a_file_cargo_reads_is_refused_and_the_server_keeps_answering	fifo	the test not run: its kind fifo is switched off by RUSTERPRET_TEST_SKIP

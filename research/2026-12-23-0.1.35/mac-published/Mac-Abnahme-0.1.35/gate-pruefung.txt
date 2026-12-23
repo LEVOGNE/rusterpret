@@ -1,0 +1,20 @@
+3211 fn behind_the_interface_a_page_learns_nothing_from_a_guessed_path_of_the_toolchain() {
+[(3212, 'if !Ground::runs("the test", &["isolation-probe"]) {')]
+3398 fn a_page_that_sets_a_variable_of_the_environment_is_refused_and_the_server_keeps_its_own() {
+[(3399, 'if !Ground::runs("the test", &["isolation-probe"]) {')]
+6201 fn a_file_lock_ends_a_request_at_its_limit_and_a_lock_the_page_holds_itself_is_reported() {
+[]
+9955 fn a_page_reads_nothing_outside_the_served_folder_while_the_interface_is_on() {
+[(9953, 'ignore = "tries the border of the served folder or of a session on purpose, with a path, a link or a pipe outside it: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it"')]
+11044 fn the_tests_that_write_a_path_outside_themselves_are_named_and_every_other_answer_is_read() {
+[(11058, 'if Ground::runs("the proof of the list", &["isolation-probe", "duration"]) {')]
+11539 fn the_cache_command_lists_and_prunes_only_folders_it_made_of_other_versions() {
+[(11844, 'if Ground::stands("named pipes", &[Ground::PIPE]) {')]
+18464 fn while_the_interface_is_on_a_path_in_a_message_is_named_with_a_placeholder() {
+[(18465, 'if !Ground::runs("the test", &["isolation-probe"]) {')]
+33319 fn behind_the_interface_a_page_and_a_local_library_read_no_place_outside_the_served_folder() {
+[(33320, 'if !Ground::runs("the test", &["isolation-probe"]) {')]
+35624 fn behind_the_interface_a_right_guess_in_a_local_library_comes_back_as_a_wrong_one_does() {
+[(35625, 'if !Ground::runs("the test", &["isolation-probe"]) {')]
+35751 fn behind_the_interface_a_right_guess_of_a_path_comes_back_as_a_wrong_one_does() {
+[(35752, 'if !Ground::runs("the test", &["isolation-probe"]) {')]

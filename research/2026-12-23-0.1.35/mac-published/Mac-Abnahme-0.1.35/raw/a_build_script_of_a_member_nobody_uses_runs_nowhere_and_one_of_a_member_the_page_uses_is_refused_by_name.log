@@ -1,0 +1,11 @@
+
+running 1 test
+test a_build_script_of_a_member_nobody_uses_runs_nowhere_and_one_of_a_member_the_page_uses_is_refused_by_name ... ok
+
+successes:
+
+successes:
+    a_build_script_of_a_member_nobody_uses_runs_nowhere_and_one_of_a_member_the_page_uses_is_refused_by_name
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 450 filtered out; finished in 2.91s
+

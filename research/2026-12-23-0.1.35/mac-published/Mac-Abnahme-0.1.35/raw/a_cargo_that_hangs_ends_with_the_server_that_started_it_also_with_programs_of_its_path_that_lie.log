@@ -1,0 +1,15 @@
+
+running 1 test
+test a_cargo_that_hangs_ends_with_the_server_that_started_it_also_with_programs_of_its_path_that_lie ... ok
+
+successes:
+
+---- a_cargo_that_hangs_ends_with_the_server_that_started_it_also_with_programs_of_its_path_that_lie stdout ----
+a_cargo_that_hangs_ends_with_the_server_that_started_it_also_with_programs_of_its_path_that_lie: compiler-redirect: the test not run: its kind compiler-redirect is switched off by RUSTERPRET_TEST_SKIP
+
+
+successes:
+    a_cargo_that_hangs_ends_with_the_server_that_started_it_also_with_programs_of_its_path_that_lie
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 450 filtered out; finished in 0.00s
+
