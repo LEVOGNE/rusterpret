@@ -2068,6 +2068,14 @@ compilateur sont en anglais.
   modifier un tel fichier entre la vérification de Rusterpret et la lecture de cargo. Derrière
   l'interface, seule la configuration du cargo home peut inclure des fichiers hors du dossier servi.
   Un cycle d'inclusions se termine par 500, comme cargo se termine.
+- Tant que l'interface pour les programmes est activée, un nom qui commence par un point lui est
+  caché, et depuis la 0.1.36 aussi un nom dont le point se trouve derrière un espace, un caractère
+  ignorable ou un signe combinant, ou est un point d'une autre largeur. Sur un système de fichiers
+  qui prend plusieurs graphies pour un seul nom (APFS sur macOS), `.Cargo/config.toml` est la
+  configuration de cargo elle-même. Là, la protection de la configuration de cargo derrière
+  l'interface est montrée par cette seule règle des noms et non par une exécution : le test des
+  seize graphies a tourné sous Linux, où les graphies sont des noms différents, et n'a pas tourné
+  sur un Mac.
 - Depuis la 0.1.36, `resolver.lockfile-path` et `build.build-dir` dans une configuration de cargo
   reçoivent 501, et chaque appel de cargo reçoit le lockfile et le dossier de build que Rusterpret
   lui donne. Auparavant, cargo lisait et écrivait un lockfile ou un dossier de build là où un tel

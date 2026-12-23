@@ -10,6 +10,62 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
+## 0.1.36 (2026-12-23)
+
+0.1.36, cargo'ya sadakat ve cargo çağrılarının kendisiyle ilgilidir. cargo yapılandırmasının her anahtarını Rusterpret'in geçersiz kıldıklarıyla karşılaştıran bir inceleme, cargo'nun sunulan klasörün dışında okuyup yazdığı iki ayar buldu, programlar için arayüzün arkasında da; bunlar artık reddedilir ve geçersiz kılınır. 0.1.35 ile yanıt veren bir sayfa aynı yanıtı verir; yalnızca 0.1.35'in taşma denetimleri olmadan standart kütüphanenin aritmetiği için 500, başka dosyaları içine alan bir yapılandırma için 501 yanıtını verdiği yerler farklıdır.
+
+### Güvenlik: cargo yapılandırmasının anahtarları
+
+Geliştirme thread'inin bir yardımcısı, sabitlenmiş cargo'nun yapılandırma başvurusundaki her anahtarı Rusterpret'in geçersiz kılmalarıyla karşılaştırdı, cargo'nun kaynağında okudu ve native denemelerle ve gerçek sunucuyla gösterdi (`research/2026-12-23-cargo-keys/`). Ağ, cargo'nun beş çağrısının hepsinde kapalı kalır. Bulunan ve değiştirilenler:
+
+- **`resolver.lockfile-path` ve `build.build-dir`**, cargo'nun adlandırdıkları yerde bir lockfile ya da derleme klasörü okuyup yazmasına yol açıyordu, sunulan klasörün dışında da ve programlar için arayüz açıkken de; bunun için hiçbir şeyin değiştirilmesi gerekmiyordu. Bu durum, Rusterpret'in cargo'yu sunulan klasörde, iki anahtarı da kabul eden toolchain ile çağırmaya başladığı 0.1.17'den beri vardır; 0.1.35 üzerinde gösterildi, aradaki her sürümde denetlenmedi. İki anahtar da artık 501 ile reddedilir ve `config get` dışındaki her cargo çağrısı, Rusterpret'in ona `--config` ile verdiği derleme klasörünü ve lockfile'ı alır.
+- **Rusterpret'in denetlediği derleyici bayrakları** cargo'ya `CARGO_ENCODED_RUSTFLAGS` olarak gider; böylece denetimle sonraki cargo çağrısı arasında değiştirilen bir yapılandırma başka bayraklar getirmez. Bayraklar, sabitlenmiş cargo'nun `target_info.rs` dosyasında okunduğu gibi, cargo'nun seçtiği biçimde seçilir: `target.<triple>` ve geçerli olan her `target.'cfg(..)'` birleştirilerek, `cfg` tabloları anahtarlarının sırasıyla, `build.rustflags` yalnızca bunlar hiçbir şey vermediğinde ve `cfg` ilk turun bayraklarıyla değerlendirilerek. On iki biçimde `cargo run` ile yapılan bir karşılaştırma bunu güvenceye alır. Arayüz olmadan, sunucunun kendi ortamında bayraklar bulunduğu yerde eski yol kalır; cargo bunları her dosyaya tercih eder.
+- **Rusterpret'in wrapper'ı derleyicinin yerine başka hiçbir program başlatmaz**, yalnızca kendi toolchain'inin derleyicisini: onu kanonik yoluyla karşılaştırır ve o yolu başlatır. Önceden, denetimden sonra değiştirilen bir yapılandırmada adı verilen bir workspace wrapper'ı, cargo derleyiciye hedeflerini sorduğunda çalışıyordu.
+- **`unstable.advanced-env`** kapatılır; cargo'yu bir yığın taşmasıyla sonlandırıyordu.
+- **Arayüzün arkasında, sunulan klasörün bir bağlantı üzerinden ya da ikinci bir adla ulaşılan bir yapılandırması reddedilir.** İkinci bir yardımcı, arayüzün arkasındaki bir programın cargo'nun okuduğu şeyi yazmak için sahip olduğu her yolu denedi (`research/2026-12-23-api-writes/`): `.cargo` ve altındaki her şey arayüze, MCP'ye ve sayfalara kapalı kalır, ancak operatörün bir yapılandırmaya koyduğu bir bağlantı ya da hard link onu öbür adı altında yazılabilir kılıyordu.
+- **Arayüzden gizlenen bir ad, noktayla başlayan her addır; bir dosya sisteminin karşılaştırmada dışarıda bırakabileceği karakterlerin arkasında da** (sıfır genişlikli ve diğer yok sayılabilir karakterler, birleştirici işaretler, boşluk) **ve başka genişlikte bir noktayla da.** Tek bir kural (`Dot::leads`) arayüz, MCP, sayfalar, dosyaların teslimi ve üye kalıpları için geçerlidir; bir test arayüzün arkasında `.cargo` adının on altı yazılışını yazar, taşır ve okur. Yazılışları bir sayan bir dosya sisteminde `.Cargo/config.toml` cargo'nun kendi yapılandırmasıdır: orada onun önünde duran tek şey bu kuraldır. Bir davranış değişikliği: ` .notes` gibi bir ad ya da noktasından önce birleştirici bir işaret taşıyan bir ad 0.1.35'e kadar görünürdü ve artık gizlidir; arayüzün arkasında ve, noktalı her ad gibi, dosyaların teslimi için arayüz olmadan da (404). Böyle karakterlerden sonra noktayla başlamayan bir ad eskisi gibidir.
+- **Rusterpret'in cargo'ya `--config` ile verdiği yollar, TOML'un kabul ettiği biçimde tırnak içine alınır.** Bu sürümün lockfile geçersiz kılması ve 0.1.19'dan beri standart kütüphanenin hazırlığı için kaynakların klasörü Rust biçiminde tırnaklanıyordu; Rust birleştirici bir harfi TOML'un reddettiği bir kaçış dizisi olarak yazar: yolunda böyle bir harf bulunan sunulan bir klasör 500 yanıtını verirdi. Denetimin Mac'inde, yayımlamadan önce bulundu.
+- Açık, 0.1.37'nin ilk maddesi olarak: denetimle sonraki cargo çağrısı arasında bir yapılandırmaya yazılan `[env]` altındaki bir değişken, cargo'nun o tek çalıştırmada başlattığı süreçlere ulaşır. Operatörün bir bağlantısı olmadan böyle bir dosya, arayüzün arkasındaki bir programın erişiminin dışındadır.
+
+### Bir cargo yapılandırmasında `include`
+
+`include` sabitlenmiş cargo'da kararlıdır; bu yüzden artık cargo'nun kabul ettiği gibi kabul edilir: liste olarak, tablolar olarak, `optional` ile ve iç içe. Rusterpret, cargo çalışmadan önce içine alınan dosyaları izler, onları gözetler ve bir yapılandırma için geçerli her kural onlarda da geçerlidir; bu, on üç kural için üç yerleşimde gösterildi. Bir boru ya da 16 MiB'den büyük bir dosya, 64'ten fazla içine alınan dosya ve arayüzün arkasında sunulan klasördeki bir yapılandırmanın ya da sunulan klasörün içine işaret eden her `include` 501 ile reddedilir; bir döngü, cargo'nun bittiği gibi 500 ile biter.
+
+### cargo'ya sadakat
+
+- **Mutlak ve göreli bir yolla adlandırılan yerel bir kütüphane**, cargo'nun kabul ettiği gibi tek bir pakettir; 0.1.35 501 yanıtını veriyordu. cargo için yapılan kopyalar onu kopyadaki yeriyle adlandırır (C9).
+- **Kendi workspace'i olan yerel bir kütüphane** Rusterpret'in bir reddi değildi: üyeleri adlandırdığında da `cargo run` gibi yanıt verir ve sayfanın workspace'i içinde ikisi de cargo'nun hatasıyla biter (C9).
+- **Sayfanın yanındaki `default-members`**, resolver 1, 2 ve 3 için, `cargo run` nasıl derliyorsa öyle derlenir ve feature'ları sayfanınkilerle birleşir; 0.1.35 501 yanıtını veriyordu. İkili hedefi olan bir varsayılan üye 501 kalır, çünkü `cargo run` o zaman seçim yapamaz (C2).
+- **Standart kütüphanede taşma denetimleri:** onları çağıran crate'in taşma denetimlerini alan fonksiyonlar (`Iterator::sum`, `product`, `pow`, `abs`, `next_power_of_two`, `next_multiple_of`) yorumlayıcıda 0.0.3'ten beri her zaman denetleniyordu. `overflow-checks = false`, `debug-assertions = false`, `opt-level = 1` ya da `-C overflow-checks=off` olan bir sayfa, `cargo run` komutunun değeri sarmaladığı yerde 500 yanıtını veriyordu: `[i32::MAX, 1].iter().sum::<i32>()` değeri `-2147483648`, `3u8.pow(6)` değeri `217` olur. Bu fonksiyonlar artık sayfanın ayarını izler (C8). Sayfadakinden başka taşma denetimleri olan bir paket, ayar 0.1.37'de fonksiyon başına alınana kadar 501 ile reddedilir.
+- **Bir harfin başka bir biçiminde ya da büyük/küçük harfi farklı yazılmış bir ad**, ikisini bir sayan bir dosya sisteminde (APFS), dosya sisteminin aynı klasörü verdiği yerde kabul edilir (C4). Henüz bir Mac'te çalışmadı; çalışana kadar README 501'i korur.
+
+### 0.1.36'da henüz desteklenmeyenler
+
+- 0.1.35'in listeledikleri, yerel bir kütüphanenin iki biçimi, sayfanın yanındaki varsayılan üyeler ve `include` hariç.
+- Yeni: sayfadakinden başka taşma denetimleri olan bir paket, `resolver.lockfile-path` ve `build.build-dir`, arayüzün arkasında sunulan klasörün içinde ya da içine `include` ve sunulan klasörün ikinci bir adla ulaşılan bir yapılandırması.
+
+### Testler
+
+@TESTS@
+
+### Ölçülenler
+
+@MEASURED@
+
+### 0.1.36'nın doğrulanması
+
+@FULL@
+
+@REVIEW@
+
+@MAC@
+
+### 0.1.36'daki hatalar ve öğrettikleri
+
+- **Hedef tablolarının bayraklarını seçmenin ilk yolu ezberden yazıldı ve iki kez yanlıştı:** `target.<triple>` altındaki boş bir liste `build.rustflags` ayarına geri düşmüyordu ve tabloların `cfg` koşulları ilk turun bayrakları olmadan değerlendiriliyordu. Sabitlenmiş cargo'nun `target_info.rs` dosyasını okumak ikisini de bir testten önce buldu. Rusterpret'in yeniden kurduğu bir cargo kuralı, derleyicinin arayüzleri gibi, sabitlenmiş cargo'nun kaynağında okunur.
+- **Her çağrıda `build.rustc-workspace-wrapper=""` basit geçersiz kılma gibi görünüyordu,** ancak cargo o zaman hiçbir `.rustc_info.json` tutmaz ve derleyiciye her çağrıda yeniden sorar; 0.1.20'nin bir testi kırmızıya döndü. Denetim, derleyiciyi kanonik yoluyla karşılaştıran wrapper'ın içine taşındı.
+- **Bir yarış testi, onu kırmızıya çevirmesi gereken bir mutasyon altında yeşil kaldı,** çünkü değiştirilen yapılandırma lockfile'ı da taşıyordu; böylece cargo herhangi bir şey derlemeden önce `--frozen` noktasında bitti. Test başına tek bir değiştirme ve her biri için bir mutasyon, her testin neyi güvenceye aldığını gösterdi.
+
 ## 0.1.35 (2026-12-23)
 
 0.1.35, Rusterpret'in insanlar ve programlar tarafından kullanılmasıyla ilgilidir: önbellek klasörünü boşaltan bir komut, herhangi bir sırada seçenekler, parametre olarak 128 bitlik tamsayılar, bir 501'in bulguları veri olarak ve kütüphanesinin kaldırılmasından sağ çıkan bir sunucu. 0.1.34 ile yanıt veren bir sayfa aynı yanıtı verir.

@@ -10,6 +10,62 @@ Messwerte gehören in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.36 (2026-12-23)
+
+In 0.1.36 geht es um die Treue zu cargo und um die Aufrufe von cargo selbst. Eine Durchsicht jedes Schlüssels der Konfiguration von cargo gegen das, was Rusterpret überstimmt, fand zwei Einstellungen, mit denen cargo außerhalb des ausgelieferten Ordners las und schrieb, auch hinter der Schnittstelle für Programme; sie werden jetzt abgelehnt und überstimmt. Eine Seite, die mit 0.1.35 antwortete, antwortet gleich, außer wo 0.1.35 für die Arithmetik der Standardbibliothek ohne Überlaufprüfungen mit 500 antwortete oder für eine Konfiguration, die andere Dateien einbindet, mit 501.
+
+### Sicherheit: die Schlüssel der Konfiguration von cargo
+
+Ein Helfer des entwickelnden Threads hielt jeden Schlüssel der Konfigurationsreferenz des festgelegten cargo gegen die Überstimmungen von Rusterpret, gelesen im Quelltext von cargo und gezeigt mit nativen Proben und mit dem echten Server (`research/2026-12-23-cargo-keys/`). Das Netz bleibt in allen fünf Aufrufen von cargo geschlossen. Gefunden und geändert:
+
+- **`resolver.lockfile-path` und `build.build-dir`** ließen cargo ein Lockfile oder einen Build-Ordner dort lesen und schreiben, wo sie ihn nannten, auch außerhalb des ausgelieferten Ordners und auch, solange die Schnittstelle für Programme eingeschaltet war; dafür musste nichts ausgetauscht werden. Das besteht seit 0.1.17, als Rusterpret begann, cargo im ausgelieferten Ordner aufzurufen, mit der Toolchain, die beide Schlüssel annimmt; gezeigt wurde es an 0.1.35, nicht an jeder Version dazwischen geprüft. Beide Schlüssel werden jetzt mit 501 abgelehnt, und jeder Aufruf von cargo außer `config get` bekommt mit `--config` den Build-Ordner und das Lockfile, die Rusterpret ihm gibt.
+- **Die Flags für den Compiler**, die Rusterpret geprüft hat, gehen als `CARGO_ENCODED_RUSTFLAGS` an cargo, sodass eine Konfiguration, die zwischen der Prüfung und dem nächsten Aufruf von cargo geändert wird, keine anderen Flags bringt. Sie werden gewählt, wie cargo sie wählt, gelesen in `target_info.rs` des festgelegten cargo: `target.<triple>` und jedes zutreffende `target.'cfg(..)'`, verbunden, die Tabellen von `cfg` in der Reihenfolge ihrer Schlüssel, `build.rustflags` nur, wo das nichts ergibt, und die `cfg` ausgewertet mit den Flags der ersten Runde. Ein Vergleich mit `cargo run` in zwölf Formen hält es fest. Ohne die Schnittstelle bleibt der alte Weg, wo der Server selbst Flags in seiner Umgebung hat, die cargo jeder Datei vorzieht.
+- **Der Wrapper von Rusterpret startet an der Stelle des Compilers kein Programm** außer dem Compiler seiner Toolchain, verglichen über den kanonischen Pfad, und startet diesen Pfad; vorher lief ein Workspace-Wrapper, der in einer nach der Prüfung ausgetauschten Konfiguration genannt war, wenn cargo den Compiler nach seinen Zielen fragte.
+- **`unstable.advanced-env`** ist abgeschaltet; es beendete cargo mit einem Stack-Überlauf.
+- **Hinter der Schnittstelle wird eine Konfiguration des ausgelieferten Ordners abgelehnt, die über einen Link oder mit einem zweiten Namen erreicht wird.** Ein zweiter Helfer versuchte jeden Weg, den ein Programm hinter der Schnittstelle hat, um zu schreiben, was cargo liest (`research/2026-12-23-api-writes/`): `.cargo` und alles darunter bleiben der Schnittstelle, MCP und Seiten verschlossen, aber ein Link oder ein harter Link, den der Betreiber auf eine Konfiguration gelegt hatte, machte sie unter ihrem anderen Namen beschreibbar.
+- **Ein vor der Schnittstelle verborgener Name ist jeder Name, der mit einem Punkt beginnt, auch hinter Zeichen, die ein Dateisystem bei einem Vergleich auslassen darf** (Zeichen ohne Breite und andere ignorierbare Zeichen, kombinierende Zeichen, Leerraum), **und mit einem Punkt einer anderen Breite.** Eine Regel (`Dot::leads`) gilt für die Schnittstelle, für MCP, für Seiten, für die Auslieferung von Dateien und für die Muster der Mitglieder; ein Test schreibt, verschiebt und liest sechzehn Schreibweisen von `.cargo` hinter der Schnittstelle. Auf einem Dateisystem, das Schreibweisen als eine nimmt, ist `.Cargo/config.toml` die Konfiguration von cargo selbst: Dort steht allein die Regel davor. Eine Änderung des Verhaltens: Ein Name wie ` .notes` oder einer mit einem kombinierenden Zeichen vor seinem Punkt war bis 0.1.35 sichtbar und ist jetzt verborgen, hinter der Schnittstelle und, wie jeder Name mit Punkt, für die Auslieferung von Dateien auch ohne sie (404). Ein Name, der nach solchen Zeichen nicht mit einem Punkt beginnt, ist wie bisher.
+- **Die Pfade, die Rusterpret cargo mit `--config` gibt, werden so in Anführungszeichen gesetzt, wie TOML sie nimmt.** Die Überstimmung des Lockfiles dieser Version und seit 0.1.19 der Ordner der Quellen für die Vorbereitung der Standardbibliothek wurden in der Form von Rust gesetzt, die einen kombinierenden Buchstaben als Escape schreibt, das TOML ablehnt: Ein ausgelieferter Ordner mit einem solchen Buchstaben in seinem Pfad hätte mit 500 geantwortet. Gefunden auf dem Mac der Prüfung, vor der Veröffentlichung.
+- Offen, als erster Punkt von 0.1.37: Eine Variable unter `[env]`, die zwischen der Prüfung und dem nächsten Aufruf von cargo in eine Konfiguration geschrieben wird, erreicht die Prozesse, die cargo in diesem einen Lauf startet. Ohne einen Link des Betreibers ist eine solche Datei für ein Programm hinter der Schnittstelle unerreichbar.
+
+### `include` in einer Konfiguration von cargo
+
+`include` ist im festgelegten cargo stabil, deshalb wird es jetzt so genommen, wie cargo es nimmt, als Liste, als Tabellen, mit `optional` und verschachtelt: Rusterpret folgt den eingebundenen Dateien, bevor cargo läuft, beobachtet sie, und jede Regel für eine Konfiguration gilt in ihnen, gezeigt für dreizehn Regeln an drei Stellen. Eine Pipe oder eine Datei über 16 MiB, mehr als 64 eingebundene Dateien und hinter der Schnittstelle jedes `include` einer Konfiguration im ausgelieferten Ordner oder in ihn hinein werden mit 501 abgelehnt; ein Kreis endet mit 500, wie cargo endet.
+
+### Treue zu cargo
+
+- **Eine lokale Bibliothek, die mit absolutem und mit relativem Pfad genannt ist,** ist ein Paket, wie cargo sie nimmt; 0.1.35 antwortete mit 501. Die Kopien für cargo nennen sie über ihren Ort in der Kopie (C9).
+- **Eine lokale Bibliothek mit einem eigenen Workspace** war keine Ablehnung von Rusterpret: Sie antwortet wie `cargo run`, auch wenn sie Mitglieder nennt, und innerhalb des Workspace der Seite enden beide mit dem Fehler von cargo (C9).
+- **`default-members` neben der Seite** werden gebaut, wie `cargo run` sie baut, und ihre Features vereinen sich mit denen der Seite, für Resolver 1, 2 und 3; 0.1.35 antwortete mit 501. Ein Standardmitglied mit einem Binärziel bleibt bei 501, weil `cargo run` dann nicht wählen kann (C2).
+- **Überlaufprüfungen in der Standardbibliothek:** Funktionen, die die Überlaufprüfungen des Crates übernehmen, das sie aufruft (`Iterator::sum`, `product`, `pow`, `abs`, `next_power_of_two`, `next_multiple_of`), wurden im Interpreter seit 0.0.3 immer geprüft. Eine Seite mit `overflow-checks = false`, `debug-assertions = false`, `opt-level = 1` oder `-C overflow-checks=off` antwortete mit 500, wo `cargo run` den Wert umbricht: `[i32::MAX, 1].iter().sum::<i32>()` ist `-2147483648` und `3u8.pow(6)` ist `217`. Sie folgen jetzt der Einstellung der Seite (C8). Ein Paket mit anderen Überlaufprüfungen als die Seite wird mit 501 abgelehnt, bis die Einstellung in 0.1.37 je Funktion genommen wird.
+- **Ein Name in einer anderen Form eines Buchstabens oder in anderer Schreibung von Groß- und Kleinbuchstaben** wird auf einem Dateisystem, das beide als eins nimmt (APFS), genommen, wo das Dateisystem denselben Ordner gibt (C4). Er ist noch nicht auf einem Mac gelaufen; bis dahin behält das README die 501.
+
+### In 0.1.36 noch nicht unterstützt
+
+- Was 0.1.35 aufführt, außer den zwei Formen einer lokalen Bibliothek, Standardmitgliedern neben der Seite und `include`.
+- Neu: ein Paket mit anderen Überlaufprüfungen als die Seite, `resolver.lockfile-path` und `build.build-dir`, hinter der Schnittstelle `include` im oder in den ausgelieferten Ordner und eine Konfiguration des ausgelieferten Ordners mit einem zweiten Namen.
+
+### Tests
+
+@TESTS@
+
+### Gemessen
+
+@MEASURED@
+
+### Überprüfung von 0.1.36
+
+@FULL@
+
+@REVIEW@
+
+@MAC@
+
+### Fehler in 0.1.36 und was sie gelehrt haben
+
+- **Der erste Weg, die Flags der Tabellen der Ziele zu wählen, war aus dem Gedächtnis geschrieben und zweimal falsch:** Eine leere Liste bei `target.<triple>` fiel nicht auf `build.rustflags` zurück, und die `cfg` der Tabellen wurden ohne die Flags der ersten Runde ausgewertet. Das Lesen von `target_info.rs` des festgelegten cargo fand beides, bevor ein Test es fand. Eine Regel von cargo, die Rusterpret nachbaut, wird im Quelltext des festgelegten cargo gelesen, wie die Schnittstellen des Compilers.
+- **`build.rustc-workspace-wrapper=""` bei jedem Aufruf sah nach der einfachen Überstimmung aus,** aber cargo führt dann keine `.rustc_info.json` und fragt den Compiler bei jedem Aufruf neu; ein Test von 0.1.20 wurde rot. Die Prüfung wanderte in den Wrapper, der den Compiler über seinen kanonischen Pfad vergleicht.
+- **Ein Test eines Wettlaufs blieb unter einer Mutation grün, die ihn hätte rot machen sollen,** weil die ausgetauschte Konfiguration auch das Lockfile verlegte, sodass cargo bei `--frozen` endete, bevor es etwas baute. Ein Austausch je Test und eine Mutation für jeden zeigten, was jeder Test festhält.
+
 ## 0.1.35 (2026-12-23)
 
 In 0.1.35 geht es darum, wie Menschen und Programme Rusterpret benutzen: ein Befehl, der den Cache-Ordner freiräumt, Optionen in beliebiger Reihenfolge, Ganzzahlen von 128 Bit als Parameter, die Befunde einer 501 als Daten und ein Server, der das Entfernen seiner Bibliothek übersteht. Eine Seite, die mit 0.1.34 antwortete, antwortet gleich.

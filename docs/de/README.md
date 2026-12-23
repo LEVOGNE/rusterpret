@@ -881,7 +881,7 @@ Programm verraten, ob ein solcher Name da ist. Das übliche `members = ["crates/
 mit 501, solange die Schnittstelle eingeschaltet ist; schreiben Sie `members = ["crates/[a-z]*"]`,
 das mit und ohne sie läuft, oder nennen Sie die Mitglieder einzeln.
 
-Was mit 501 antwortet, noch nicht unterstützt: ein Workspace ohne Paket an seiner Wurzel oder mit `default-members`, die die Seite auslassen, `default-members` neben der Seite, von denen eines ein Binärprogramm hat, zwischen denen auch `cargo run` nicht wählen kann (seit 0.1.36 werden andere Mitglieder neben der Seite so gebaut, wie `cargo run` sie baut, und vereinen ihre Features mit denen der Seite), eine `Cargo.toml` einer lokalen Bibliothek von mehr als 16 MiB, auf einem Dateisystem, das Groß- und Kleinschreibung oder die zwei Unicode-Formen eines Buchstabens nicht unterscheidet (APFS), ein Mitglied oder eine Bibliothek, deren Name nicht so geschrieben ist wie ihr Ordner, eine Bibliothek, die
+Was mit 501 antwortet, noch nicht unterstützt: ein Workspace ohne Paket an seiner Wurzel oder mit `default-members`, die die Seite auslassen, `default-members` neben der Seite, von denen eines ein Binärziel hat, zwischen denen auch `cargo run` nicht wählen kann (seit 0.1.36 werden andere Mitglieder neben der Seite so gebaut, wie `cargo run` sie baut, und vereinen ihre Features mit denen der Seite), eine `Cargo.toml` einer lokalen Bibliothek von mehr als 16 MiB, auf einem Dateisystem, das Groß- und Kleinschreibung oder die zwei Unicode-Formen eines Buchstabens nicht unterscheidet (APFS), ein Mitglied oder eine Bibliothek, deren Name nicht so geschrieben ist wie ihr Ordner, eine Bibliothek, die
 über einen Link innerhalb des ausgelieferten Ordners erreicht wird, eine Bibliothek, die ein
 absoluter Pfad nennt, solange die Schnittstelle für Programme eingeschaltet ist, und wie bisher eine
 Bibliothek mit einem Build-Skript oder eine, die ein prozedurales Makro ist, weil cargo oder der
@@ -1114,7 +1114,7 @@ Sechs Antwort-Header machen das sichtbar:
 | Gültiges Rust außerhalb des unterstützten Teils | 501 | Position und Konstrukt |
 | Der Analyseprozess ist ausgefallen (Compiler-Panic, Abbruch, von außen beendet) | 503 | was passiert ist. Die nächste Anfrage startet einen neuen Analyseprozess |
 | Eine Datei von cargo, die cargo selbst nicht lesen kann: ein Ordner an der Stelle einer Konfiguration oder von `Cargo.lock`, ein Syntaxfehler, eine Datei ohne Leserecht | 500 | der Pfad und cargos Grund, so wie `cargo run` scheitert |
-| Eine Datei von cargo, die Rusterpret bewusst nicht annimmt: eine benannte Pipe oder eine andere Sonderdatei, eine Datei über 16 MiB, `include` oder `paths` in einer Konfiguration, eine Verzeichnisquelle mit etwas, das keine Datei ist | 501 | die Datei oder die Einstellung und der Grund |
+| Eine Datei von cargo, die Rusterpret bewusst nicht annimmt: eine benannte Pipe oder eine andere Sonderdatei, eine Datei über 16 MiB, `paths` in einer Konfiguration, eine Datei, die eine Konfiguration mit `include` einbindet und die eine Pipe oder größer als 16 MiB ist, mehr als 64 solcher Dateien, hinter der Schnittstelle `include` im oder in den ausgelieferten Ordner, `resolver.lockfile-path` und `build.build-dir`, eine Verzeichnisquelle mit etwas, das keine Datei ist | 501 | die Datei oder die Einstellung und der Grund |
 | Eine Konfiguration von cargo über dem Cache-Ordner verhindert die Vorbereitung der Standardbibliothek | 501 | die Datei oder der Schlüssel und der Ausweg, siehe die bekannten Grenzen. Die nächste Anfrage bereitet sie erneut vor |
 | Ein Aufruf von cargo lief länger als `--cargo-limit` | 503 | die Frist. Die nächste Anfrage bereitet erneut vor |
 | Ein anderer Prozess hält die Vorbereitung der Standardbibliothek länger als `--cargo-limit` (seit 0.1.32) | 503 | die Frist. Die nächste Anfrage versucht es erneut und nimmt die Bibliothek, die der andere Prozess vorbereitet hat |
@@ -2067,12 +2067,43 @@ Compilers sind englisch.
   und eines ohne Schreibrecht bleibt, wie es ist (500, wie nativ). Rusterpret hält beim Schreiben
   keine Sperre des Pakets: Ein Editor, der `Cargo.lock` im selben Augenblick speichert, kann seine
   Änderung verlieren.
-- `include` in einer Konfiguration von cargo wird mit 501 beantwortet, obwohl cargo es nativ
-  annimmt: cargo läse die genannten Dateien, bevor Rusterpret sie angesehen hat. Eine
-  Konfigurationsdatei oder ein `Cargo.lock`, das eine benannte Pipe oder größer als 16 MiB ist,
-  wird ebenfalls mit 501 beantwortet, ebenso eine Verzeichnisquelle, deren Pakete etwas enthalten,
-  das keine Datei ist. Seit 0.1.22 wird auch die `Cargo.toml` einer lokalen Bibliothek von mehr als
-  16 MiB mit 501 beantwortet; 0.1.19 bis 0.1.21 lasen sie und sahen keine Änderung darin.
+- Ein Paket des Projekts mit anderen `overflow-checks` als die Seite, gesetzt mit
+  `[profile.dev.package.<name>]` oder `[profile.release.package.<name>]`, wird seit 0.1.36 mit 501
+  beantwortet: Funktionen der Standardbibliothek wie `Iterator::sum` und `pow` übernehmen die
+  Prüfungen des Pakets, das sie aufruft, und Rusterpret gibt ihnen die Einstellung der Seite. Gib
+  dem Paket die Einstellung der Seite. Vor 0.1.36 wurden diese Funktionen in jeder Seite geprüft,
+  sodass eine Seite mit `overflow-checks = false` oder `opt-level = 1` mit 500 antwortete, wo
+  `cargo run` den Wert umbricht.
+- Seit 0.1.36 wird `include` in einer Konfiguration von cargo so genommen, wie cargo es nimmt, auch
+  verschachtelt und mit `optional`: Rusterpret folgt den Dateien, bevor cargo läuft, beobachtet sie,
+  und jede Regel für eine Konfiguration gilt auch in ihnen. Mit 501 abgelehnt werden eine
+  eingebundene Datei, die eine benannte Pipe oder größer als 16 MiB ist, mehr als 64 eingebundene
+  Dateien und, solange die Schnittstelle für Programme eingeschaltet ist, jedes `include` in einer
+  Konfiguration des ausgelieferten Ordners und jede eingebundene Datei darin: Ein Programm hinter
+  der Schnittstelle könnte eine solche Datei zwischen der Prüfung durch Rusterpret und dem Lesen
+  durch cargo ändern. Hinter der Schnittstelle darf nur die Konfiguration des Cargo-Home Dateien
+  außerhalb des ausgelieferten Ordners einbinden. Ein Kreis von Einbindungen endet mit 500, wie
+  cargo endet.
+- Solange die Schnittstelle für Programme eingeschaltet ist, ist ein Name, der mit einem Punkt
+  beginnt, vor ihr verborgen, und seit 0.1.36 auch ein Name, dessen Punkt hinter Leerraum, einem
+  ignorierbaren Zeichen oder einem kombinierenden Zeichen steht oder ein Punkt einer anderen Breite
+  ist. Auf einem Dateisystem, das mehrere Schreibweisen als einen Namen nimmt (APFS unter macOS),
+  ist `.Cargo/config.toml` die Konfiguration von cargo selbst. Dort ist der Schutz der Konfiguration
+  von cargo hinter der Schnittstelle allein durch diese Regel der Namen gezeigt und nicht durch
+  einen Lauf: Der Test der sechzehn Schreibweisen lief unter Linux, wo die Schreibweisen
+  verschiedene Namen sind, und wurde nicht auf einem Mac ausgeführt.
+- Seit 0.1.36 werden `resolver.lockfile-path` und `build.build-dir` in einer Konfiguration von cargo
+  mit 501 beantwortet, und jeder Aufruf von cargo bekommt das Lockfile und den Build-Ordner, die
+  Rusterpret ihm gibt. Vorher las und schrieb cargo ein Lockfile oder einen Build-Ordner dort, wo
+  eine solche Einstellung sie nannte, auch außerhalb des ausgelieferten Ordners und auch, solange
+  die Schnittstelle für Programme eingeschaltet war. Die Flags für den Compiler, die Rusterpret
+  geprüft hat, erreichen cargo als `CARGO_ENCODED_RUSTFLAGS`, sodass eine nach der Prüfung geänderte
+  Konfiguration keine anderen Flags bringt, und der Wrapper von Rusterpret startet kein anderes
+  Programm als den Compiler seiner Toolchain. Eine Konfigurationsdatei oder ein `Cargo.lock`, das
+  eine benannte Pipe oder größer als 16 MiB ist, wird ebenfalls mit 501 beantwortet, ebenso eine
+  Verzeichnisquelle, deren Pakete etwas enthalten, das keine Datei ist. Seit 0.1.22 wird auch die
+  `Cargo.toml` einer lokalen Bibliothek von mehr als 16 MiB mit 501 beantwortet; 0.1.19 bis 0.1.21
+  lasen sie und sahen keine Änderung darin.
 - Die Standardbibliothek wird mit cargo im Cache-Ordner vorbereitet, und cargo liest jede
   `.cargo/config.toml` in einem Ordner darüber, auch `~/.cargo/config.toml`, wenn der Cache an
   seinem üblichen Ort liegt. Seit 0.1.19 erreicht nichts, was eine solche Konfiguration setzt, die

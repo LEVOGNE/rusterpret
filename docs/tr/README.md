@@ -840,8 +840,8 @@ script'i yokken, yalnızca `[build-dependencies]` altında adlandırdığı bir 
 etkili değildir ve `cargo run`'ın bıraktığı gibi ona dokunulmaz. 0.1.21'den beri yalnızca başka bir
 hedef için adlandırılan bir kütüphaneye, örneğin `[target.'cfg(windows)'.dependencies]` altındakine,
 aynı biçimde dokunulmaz; 0.1.19 ve 0.1.20 böyle bir proje için 500 yanıtını veriyordu. Bir
-manifestte mutlak, bir başkasında göreli yolla adlandırılan bir kütüphane 501 ve nedeniyle
-yanıtlanır.
+manifestte mutlak, bir başkasında göreli yolla adlandırılan bir kütüphane, 0.1.36'dan beri cargo'nun
+kabul ettiği gibi tek bir pakettir; önceden 501 yanıtını veriyordu.
 
 0.1.22'den beri sayfanın `Cargo.toml` dosyası kendi paketinin yanında bir workspace'in üyelerini
 adlandırabilir: `members`, `crates/*` gibi bir kalıpla da; `exclude`; ve `[workspace.package]`,
@@ -855,7 +855,7 @@ olup olmadığını söyleyemez. Bu yüzden alışılmış `members = ["crates/*
 verir; arayüzle de arayüz olmadan da çalışan `members = ["crates/[a-z]*"]` yaz ya da üyeleri tek tek
 adlandır.
 
-501 ile yanıt verenler, henüz desteklenmiyor: kökünde paket olmayan ya da `default-members` tablosu sayfayı dışarıda bırakan veya onun yanında bir üyeyi adlandıran bir workspace, 16 MiB'den büyük bir yerel kütüphane `Cargo.toml` dosyası, büyük ve küçük harfi ya da bir harfin iki Unicode biçimini birbirinden ayırmayan bir dosya sisteminde (APFS) adı klasöründeki gibi yazılmamış bir üye ya da kütüphane, sunulan klasörün içindeki
+501 ile yanıt verenler, henüz desteklenmiyor: kökünde paket olmayan ya da `default-members` tablosu sayfayı dışarıda bırakan bir workspace, sayfanın yanında birinin ikili hedefi olduğu ve `cargo run` komutunun da aralarında seçim yapamadığı `default-members` (0.1.36'dan beri sayfanın yanındaki diğer üyeler `cargo run` nasıl derliyorsa öyle derlenir ve feature'ları sayfanınkilerle birleşir), 16 MiB'den büyük bir yerel kütüphane `Cargo.toml` dosyası, büyük ve küçük harfi ya da bir harfin iki Unicode biçimini birbirinden ayırmayan bir dosya sisteminde (APFS) adı klasöründeki gibi yazılmamış bir üye ya da kütüphane, sunulan klasörün içindeki
 bir bağlantı üzerinden ulaşılan bir kütüphane, programlar için arayüz açıkken mutlak bir yolla
 adlandırılan bir kütüphane ve daha önce olduğu gibi build script'i olan ya da prosedürel makro olan
 bir kütüphane, çünkü cargo ya da derleyici onların kodunu native olarak çalıştırırdı. Doğrudan ya da
@@ -1080,7 +1080,7 @@ Altı yanıt başlığı bunu görünür kılar:
 | Desteklenen bölümün dışında kalan geçerli Rust | 501 | konum ve yapı |
 | Analiz süreci başarısız oldu (derleyici panic'i, abort, sürecin öldürülmesi) | 503 | ne olduğu. Sonraki istek yeni bir analiz süreci başlatır |
 | cargo'nun kendisinin okuyamadığı bir cargo dosyası: bir yapılandırmanın ya da `Cargo.lock`'un yerinde bir klasör, bir sözdizimi hatası, okuma hakkı olmayan bir dosya | 500 | yol ve cargo'nun gerekçesi, `cargo run` nasıl başarısız oluyorsa öyle |
-| Rusterpret'in bilerek kabul etmediği bir cargo dosyası: adlandırılmış bir boru ya da başka bir özel dosya, 16 MiB'den büyük bir dosya, bir yapılandırmada `include` ya da `paths`, dosya olmayan bir şey içeren bir dizin kaynağı | 501 | dosya ya da ayar ve gerekçe |
+| Rusterpret'in bilerek kabul etmediği bir cargo dosyası: adlandırılmış bir boru ya da başka bir özel dosya, 16 MiB'den büyük bir dosya, bir yapılandırmada `paths`, bir yapılandırmanın `include` ile aldığı ve boru olan ya da 16 MiB'den büyük bir dosya, bu türden 64'ten fazla dosya, arayüzün arkasında sunulan klasörün içinde ya da içine `include`, `resolver.lockfile-path` ve `build.build-dir`, dosya olmayan bir şey içeren bir dizin kaynağı | 501 | dosya ya da ayar ve gerekçe |
 | Önbellek klasörünün üstündeki bir cargo yapılandırması standart kütüphanenin hazırlanmasını engelliyor | 501 | dosya ya da anahtar ve çıkış yolu, bilinen sınırlara bakın. Sonraki istek onu yeniden hazırlar |
 | Bir cargo çağrısı `--cargo-limit` değerinden uzun sürdü | 503 | sınır. Sonraki istek yeniden hazırlar |
 | Başka bir süreç standart kütüphanenin hazırlığını `--cargo-limit` değerinden uzun tuttu (0.1.32'den beri) | 503 | sınır. Sonraki istek yeniden dener ve öteki sürecin hazırladığı kütüphaneyi alır |
@@ -1988,9 +1988,36 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
   cargo ise içinden yazar), yazma hakkı olmayan bir dosya da olduğu gibi bırakılır (500, yerelde
   olduğu gibi). Rusterpret yazarken paket kilidi tutmaz: `Cargo.lock` dosyasını aynı anda kaydeden
   bir düzenleyici değişikliğini kaybedebilir.
-- Bir cargo yapılandırmasındaki `include`, cargo onu yerel olarak kabul etse de 501 ile
-  yanıtlanır: cargo adı verilen dosyaları Rusterpret onlara bakmadan önce okurdu. Adlandırılmış bir
-  boru olan ya da 16 MiB'den büyük bir yapılandırma dosyası veya `Cargo.lock` da 501 ile
+- Projenin, `[profile.dev.package.<name>]` ya da `[profile.release.package.<name>]` ile
+  sayfadakinden başka bir `overflow-checks` ayarlanan bir paketi 0.1.36'dan beri 501 ile
+  yanıtlanır: `Iterator::sum` ve `pow` gibi standart kütüphane fonksiyonları onları çağıran paketin
+  denetimlerini alır ve Rusterpret onlara sayfanın ayarını verir. Pakete sayfanın ayarını ver.
+  0.1.36'dan önce bu fonksiyonlar her sayfada denetleniyordu; bu yüzden `overflow-checks = false` ya
+  da `opt-level = 1` olan bir sayfa, `cargo run` komutunun değeri sarmaladığı yerde 500 yanıtını
+  veriyordu.
+- 0.1.36'dan beri bir cargo yapılandırmasındaki `include`, cargo onu nasıl kabul ediyorsa öyle
+  kabul edilir, iç içe ve `optional` ile de: Rusterpret, cargo çalışmadan önce dosyaları izler,
+  onları gözetler ve bir yapılandırma için geçerli her kural onlarda da geçerlidir. 501 ile
+  reddedilenler: adlandırılmış bir boru olan ya da 16 MiB'den büyük, içine alınan bir dosya, 64'ten
+  fazla içine alınan dosya ve programlar için arayüz açıkken sunulan klasörün bir yapılandırmasındaki
+  her `include` ile onun içindeki içine alınan her dosya: arayüzün arkasındaki bir program böyle bir
+  dosyayı Rusterpret'in denetimiyle cargo'nun okuması arasında değiştirebilirdi. Arayüzün arkasında
+  yalnızca cargo home'un yapılandırması sunulan klasörün dışındaki dosyaları içine alabilir.
+  İçine almaların bir döngüsü, cargo'nun bittiği gibi 500 ile biter.
+- Programlar için arayüz açıkken noktayla başlayan bir ad ondan gizlenir; 0.1.36'dan beri noktası
+  bir boşluğun, yok sayılabilir bir karakterin ya da birleştirici bir işaretin arkasında duran veya
+  başka genişlikte bir nokta olan bir ad da. Bir ad için birden çok yazılışı bir sayan bir dosya
+  sisteminde (macOS'te APFS) `.Cargo/config.toml` cargo'nun kendi yapılandırmasıdır. Orada cargo
+  yapılandırmasının arayüzün arkasındaki korunması bir çalıştırmayla değil, yalnızca bu ad kuralıyla
+  gösterilir: on altı yazılışın testi, yazılışların farklı adlar olduğu Linux'ta çalıştı ve bir
+  Mac'te çalıştırılmadı.
+- 0.1.36'dan beri bir cargo yapılandırmasındaki `resolver.lockfile-path` ve `build.build-dir` 501
+  ile yanıtlanır ve cargo'nun her çağrısı Rusterpret'in ona verdiği lockfile'ı ve derleme klasörünü
+  alır. Önceden cargo, böyle bir ayarın adlandırdığı yerde bir lockfile ya da derleme klasörü
+  okuyup yazıyordu, sunulan klasörün dışında da ve programlar için arayüz açıkken de. Rusterpret'in
+  denetlediği derleyici bayrakları cargo'ya `CARGO_ENCODED_RUSTFLAGS` olarak ulaşır; böylece
+  denetimden sonra değiştirilen bir yapılandırma başka bayraklar getirmez ve Rusterpret'in wrapper'ı
+  kendi toolchain'inin derleyicisinden başka hiçbir program başlatmaz. Adlandırılmış bir boru olan ya da 16 MiB'den büyük bir yapılandırma dosyası veya `Cargo.lock` da 501 ile
   yanıtlanır; paketleri dosya olmayan bir şey içeren bir dizin kaynağı da öyle. 0.1.22'den beri
   16 MiB'den büyük bir yerel kütüphane `Cargo.toml` dosyası da 501 ile yanıtlanır; 0.1.19 ile 0.1.21
   onu okuyor ve içindeki bir değişikliği görmüyordu.

@@ -11,6 +11,62 @@ Las mediciones van en [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.36 (2026-12-23)
+
+La 0.1.36 trata de la fidelidad a cargo y de las propias llamadas de cargo. Una revisión de cada clave de la configuración de cargo frente a lo que Rusterpret anula encontró dos ajustes con los que cargo leía y escribía fuera de la carpeta servida, también detrás de la interfaz para programas; ahora se rechazan y se anulan. Una página que respondía con la 0.1.35 responde igual, salvo donde la 0.1.35 respondía 500 para la aritmética de la biblioteca estándar sin comprobaciones de desbordamiento, o 501 para una configuración que incorpora otros archivos.
+
+### Seguridad: las claves de la configuración de cargo
+
+Un ayudante del hilo de desarrollo contrastó cada clave de la referencia de configuración del cargo fijado con las anulaciones de Rusterpret, leído en el código fuente de cargo y mostrado con sondas nativas y con el servidor real (`research/2026-12-23-cargo-keys/`). La red sigue cerrada en las cinco llamadas de cargo. Encontrado y cambiado:
+
+- **`resolver.lockfile-path` y `build.build-dir`** hacían que cargo leyera y escribiera un lockfile o una carpeta de compilación donde ellos lo indicaban, también fuera de la carpeta servida y también mientras la interfaz para programas estaba activa; para ello no había que sustituir nada. Esto existe desde la 0.1.17, cuando Rusterpret empezó a llamar a cargo en la carpeta servida, con la toolchain que acepta ambas claves; se mostró sobre la 0.1.35 y no se comprobó en cada versión intermedia. Ahora ambas claves se rechazan con 501, y cada llamada de cargo salvo `config get` recibe con `--config` la carpeta de compilación y el lockfile que le da Rusterpret.
+- **Los flags para el compilador** que Rusterpret comprobó llegan a cargo como `CARGO_ENCODED_RUSTFLAGS`, de modo que una configuración cambiada entre la comprobación y la siguiente llamada de cargo no trae otros flags. Se eligen como los elige cargo, leído en `target_info.rs` del cargo fijado: `target.<triple>` y cada `target.'cfg(..)'` que se cumple, unidos, las tablas de `cfg` en el orden de sus claves, `build.rustflags` solo donde eso no da nada, y los `cfg` evaluados con los flags de la primera ronda. Una comparación con `cargo run` en doce formas lo sostiene. Sin la interfaz el camino antiguo se queda donde el propio servidor tiene flags en su entorno, que cargo prefiere a cualquier archivo.
+- **El wrapper de Rusterpret no inicia ningún programa en lugar del compilador** salvo el compilador de su toolchain, comparado por la ruta canónica, e inicia esa ruta; antes, un workspace wrapper nombrado en una configuración sustituida tras la comprobación se ejecutaba cuando cargo preguntaba al compilador por sus objetivos.
+- **`unstable.advanced-env`** se desactiva; terminaba cargo con un desbordamiento de pila.
+- **Detrás de la interfaz se rechaza una configuración de la carpeta servida alcanzada por un enlace o con un segundo nombre.** Un segundo ayudante probó cada vía que tiene un programa detrás de la interfaz para escribir lo que lee cargo (`research/2026-12-23-api-writes/`): `.cargo` y todo lo que hay debajo siguen cerrados a la interfaz, a MCP y a las páginas, pero un enlace o un enlace duro que el operador puso hacia una configuración la hacía escribible con su otro nombre.
+- **Un nombre oculto a la interfaz es cada nombre que empieza por un punto, también detrás de caracteres que un sistema de archivos puede dejar fuera de una comparación** (de anchura cero y otros caracteres ignorables, marcas combinantes, espacios en blanco) **y con un punto de otra anchura.** Una regla (`Dot::leads`) vale para la interfaz, para MCP, para las páginas, para la entrega de archivos y para los patrones de los miembros; una prueba escribe, mueve y lee dieciséis grafías de `.cargo` detrás de la interfaz. En un sistema de archivos que toma varias grafías por una sola, `.Cargo/config.toml` es la propia configuración de cargo: allí la regla es lo único que se interpone. Un cambio de comportamiento: un nombre como ` .notes` o uno con una marca combinante antes de su punto era visible hasta la 0.1.35 y ahora está oculto, detrás de la interfaz y, como todo nombre con un punto, para la entrega de archivos también sin ella (404). Un nombre que no empieza por un punto después de esos caracteres queda como antes.
+- **Las rutas que Rusterpret da a cargo con `--config` se entrecomillan como las acepta TOML.** La anulación del lockfile de esta versión, y desde la 0.1.19 la carpeta de las fuentes para la preparación de la biblioteca estándar, se entrecomillaban en la forma de Rust, que escribe una letra combinante como un escape que TOML rechaza: una carpeta servida con una letra así en su ruta habría respondido 500. Encontrado en el Mac de la comprobación, antes de la publicación.
+- Abierto, como primer punto de la 0.1.37: una variable bajo `[env]` escrita en una configuración entre la comprobación y la siguiente llamada de cargo llega a los procesos que cargo inicia en esa misma ejecución. Sin un enlace del operador, un archivo así está fuera del alcance de un programa detrás de la interfaz.
+
+### `include` en una configuración de cargo
+
+`include` es estable en el cargo fijado, así que ahora se toma como lo toma cargo, como lista, como tablas, con `optional` y anidado: Rusterpret sigue los archivos incluidos antes de que cargo se ejecute, los vigila, y cada regla para una configuración vale también en ellos, mostrado para trece reglas en tres ubicaciones. Una tubería o un archivo de más de 16 MiB, más de 64 archivos incluidos y, detrás de la interfaz, cada `include` de una configuración en la carpeta servida o hacia ella se rechazan con 501; un ciclo termina con 500, como termina cargo.
+
+### Fidelidad a cargo
+
+- **Una biblioteca local nombrada por una ruta absoluta y por una relativa** es un solo paquete, como lo toma cargo; la 0.1.35 respondía 501. Las copias para cargo la nombran por su lugar en la copia (C9).
+- **Una biblioteca local con un workspace propio** no era un rechazo de Rusterpret: responde como `cargo run`, también cuando nombra miembros, y dentro del workspace de la página ambos terminan con el error de cargo (C9).
+- **Los `default-members` junto a la página** se compilan como los compila `cargo run`, y sus features se unen con las de la página, para el resolver 1, 2 y 3; la 0.1.35 respondía 501. Un miembro por defecto con un binario sigue en 501, porque `cargo run` no puede elegir entonces (C2).
+- **Comprobaciones de desbordamiento en la biblioteca estándar:** las funciones que toman las comprobaciones de desbordamiento del crate que las llama (`Iterator::sum`, `product`, `pow`, `abs`, `next_power_of_two`, `next_multiple_of`) se comprobaban siempre en el intérprete, desde la 0.0.3. Una página con `overflow-checks = false`, `debug-assertions = false`, `opt-level = 1` o `-C overflow-checks=off` respondía 500 donde `cargo run` da la vuelta: `[i32::MAX, 1].iter().sum::<i32>()` es `-2147483648` y `3u8.pow(6)` es `217`. Ahora siguen el ajuste de la página (C8). Un paquete con otras comprobaciones de desbordamiento que la página se rechaza con 501 hasta que el ajuste se tome por función en la 0.1.37.
+- **Un nombre en otra forma de una letra o con otras mayúsculas y minúsculas** en un sistema de archivos que toma ambas por una (APFS) se acepta donde el sistema de archivos da la misma carpeta (C4). Todavía no se ha ejecutado en un Mac; hasta entonces, el README mantiene el 501.
+
+### Aún no admitido en la 0.1.36
+
+- Lo que lista la 0.1.35, salvo las dos formas de una biblioteca local, los miembros por defecto junto a la página e `include`.
+- Nuevo: un paquete con otras comprobaciones de desbordamiento que la página, `resolver.lockfile-path` y `build.build-dir`, detrás de la interfaz `include` en la carpeta servida o hacia ella, y una configuración de la carpeta servida con un segundo nombre.
+
+### Pruebas
+
+@TESTS@
+
+### Medido
+
+@MEASURED@
+
+### Verificación de la 0.1.36
+
+@FULL@
+
+@REVIEW@
+
+@MAC@
+
+### Errores cometidos en la 0.1.36 y lo que enseñaron
+
+- **La primera forma de elegir los flags de las tablas de objetivos se escribió de memoria y estaba mal dos veces:** una lista vacía en `target.<triple>` no recurría a `build.rustflags`, y los `cfg` de las tablas se evaluaban sin los flags de la primera ronda. Leer `target_info.rs` del cargo fijado encontró ambos fallos antes que una prueba. Una regla de cargo que Rusterpret reconstruye se lee en el código fuente del cargo fijado, como las interfaces del compilador.
+- **`build.rustc-workspace-wrapper=""` en cada llamada parecía la anulación sencilla,** pero entonces cargo no guarda ningún `.rustc_info.json` y pregunta de nuevo al compilador en cada llamada; una prueba de la 0.1.20 se puso en rojo. La comprobación pasó al wrapper, que compara el compilador por su ruta canónica.
+- **Una prueba de carrera siguió en verde bajo una mutación que debía ponerla en rojo,** porque la configuración sustituida también movía el lockfile, así que cargo terminaba en `--frozen` antes de compilar nada. Una sustitución por prueba, y una mutación para cada una, mostró lo que sostiene cada prueba.
+
 ## 0.1.35 (2026-12-23)
 
 La 0.1.35 trata del uso de Rusterpret por personas y por programas: un comando que libera la carpeta de caché, opciones en cualquier orden, enteros de 128 bits como parámetros, los hallazgos de un 501 como datos y un servidor que sobrevive a que se elimine su biblioteca. Una página que respondía con la 0.1.34 responde igual.
