@@ -34521,6 +34521,67 @@ fn the_kinds_of_tests_switched_off_are_read_by_the_tests_alone_and_counted_by_ki
 }
 
 #[test]
+fn the_test_control_ends_the_processes_of_an_area_it_stops_and_no_others() {
+    if !Ground::runs("the test", &["process-control"]) {
+        return;
+    }
+    let root = env!("CARGO_MANIFEST_DIR");
+    let folder = Tangle::project("control-group", "", None).directory;
+    let pids = folder.join("pids");
+    let mut beside = Command::new("sleep")
+        .arg("300")
+        .spawn()
+        .expect("a process beside");
+    let script = format!(
+        "import sys\nsys.path.insert(0, {root:?})\nfrom testctl import Group\nsink = open({:?}, 'w')\ngroup = Group(['sh', '-c', 'sleep 300 & echo $! > pids; echo $$ >> pids; sleep 300'], {:?}, None, sink)\ncode, emptied = group.finished(1)\nprint(code, emptied)\n",
+        folder.join("log").display().to_string(),
+        folder.display().to_string()
+    );
+    let began = Instant::now();
+    let output = Command::new("python3")
+        .args(["-I", "-c", &script])
+        .output()
+        .expect("python3 must run");
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout).trim(),
+        "None True",
+        "an area over its limit has no exit code, and its group is empty afterwards\n{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(
+        began.elapsed() < Duration::from_secs(20),
+        "it took {:?}",
+        began.elapsed()
+    );
+    let alive = |pid: &str| {
+        Command::new("kill")
+            .args(["-0", pid])
+            .stderr(Stdio::null())
+            .status()
+            .is_ok_and(|status| status.success())
+    };
+    let listed = fs::read_to_string(&pids).expect("the processes of the area");
+    let started: Vec<&str> = listed.lines().collect();
+    assert_eq!(
+        started.len(),
+        2,
+        "the area started a shell and a child: {listed}"
+    );
+    for pid in started {
+        assert!(
+            !alive(pid),
+            "the process {pid} of the stopped area still runs"
+        );
+    }
+    assert!(
+        alive(&beside.id().to_string()),
+        "a process outside the group of the area was ended"
+    );
+    beside.kill().expect("the process beside ended by the test");
+    let _ = beside.wait();
+}
+
+#[test]
 fn the_ground_the_tests_stand_on_is_shown_and_not_assumed() {
     let needs = [
         Ground::LINK,

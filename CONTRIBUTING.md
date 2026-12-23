@@ -285,8 +285,9 @@ All areas depend on the same state: a hash over `src/`, `tests/`, `examples/`, `
 
 | Profile | When | What | Budget |
 | --- | --- | --- | --- |
-| `quick` | after every finished change | `format`, `lint`, `fuzz-format`, `fuzz-lint`, `guest-format`, `guest-lint`, `acceptance`, `playground-page` where Node is installed, and `mcp-client` where the reference client is installed. Unchanged, valid results are reused | 5 minutes |
-| `quick --force` | before merging and before a release | the same areas, nothing reused | 5 minutes |
+| `quick` | after every finished change | `format`, `lint`, `fuzz-format`, `fuzz-lint`, `guest-format`, `guest-lint`, `acceptance`, `playground-page` where Node is installed, and `mcp-client` where the reference client is installed. Unchanged, valid results are reused | from the measurement, 5 to 15 minutes |
+| `quick --force` | before merging and before a release | the same areas, nothing reused | from the measurement, 5 to 15 minutes |
+| `quick --only <parts of names>` | while a change is being made | the areas of `quick`, but of `acceptance` only the tests whose name holds one of the parts, separated by commas. The report calls it `partial` with the number of tests run and left out, the area stays due, and it is never a proof for a candidate or a release | as `quick` |
 | `nightly` | at night | on an isolated copy: only what is due (changed, failed, older than the maximum age), and always `random-deep` with a new seed and the four fuzz areas | 90 minutes |
 | `full` | weekly and before every release | on an isolated copy: everything, nothing reused | 60 minutes |
 
@@ -296,6 +297,24 @@ index are touched. It checks the snapshot out as a git worktree in `.teststatus/
 An edit made during a long run does not reach it. If the working tree is clean, the result belongs to
 the commit. If it is not, the report says so and the result belongs to no commit. `quick` runs in the
 working tree, where the change is.
+
+**The budget of `quick` follows a measurement** (coordinator, 2026-12-23). The suite had grown to
+467 tests that take 207 to 290 s on the quiet machine, so the fixed 300 s ended five runs in three
+days that had not failed. The budget is twice the time `acceptance` took in its last passed run
+that began at a load of 4 or less (`calm_duration_seconds` in the status), at least 300 s and at
+most 900 s; a run under load does not raise it. Beyond 900 s the report says that the suite is too
+long for `quick`, which is then work on the suite and no abort. Every report names the budget and
+the load at its start, and says so when the load was above 4.
+
+**An area runs in a process group of its own, and `testctl.py` ends that group and no other**
+(coordinator, 2026-12-23). When an area reaches its limit or `testctl.py` is ended by a signal, the
+group gets `SIGTERM` and after 5 s `SIGKILL`, and the area is reported with what is left if the
+group is not empty then. The group is the one `testctl.py` made for the area, known by its number
+and never by a name: other agents run programs of the same name on this machine. Before
+0.1.37 an area that was stopped at the budget left its test program running, which went on
+through the whole suite as an orphan and loaded the machine for the next run
+(`the_test_control_ends_the_processes_of_an_area_it_stops_and_no_others`; with a `Group` that
+sends no signal the test does not end).
 
 The benchmark and the measurement of memory belong to no profile. They run separately on a quiet
 machine and their results go to `BENCHMARKS.md`:
