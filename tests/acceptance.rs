@@ -21049,6 +21049,157 @@ fn a_configuration_of_cargo_that_takes_in_a_pipe_is_refused_before_cargo_reads_i
 }
 
 #[test]
+fn a_configuration_that_moves_the_lockfile_or_the_build_folder_of_cargo_is_refused_and_nothing_is_written_outside()
+ {
+    for (case, placement) in [("direct", false), ("included", true)] {
+        for (way, options) in Fold::BOTH {
+            if placement && way == "interface" {
+                continue;
+            }
+            let name = format!("outward-{case}-{way}");
+            let project = Tangle::project(&name, "\n[dependencies]\na = { path = \"a\" }\n", None);
+            let outside = project.directory.join("outside");
+            let setting = format!(
+                "[resolver]\nlockfile-path = {:?}\n\n[build]\nbuild-dir = {:?}\n",
+                outside.join("Cargo.lock").display().to_string(),
+                outside.join("build").display().to_string()
+            );
+            match placement {
+                true => {
+                    Live::put(
+                        &project.site.join(".cargo/config.toml"),
+                        b"include = [\"extra.toml\"]\n",
+                    );
+                    Live::put(&project.site.join(".cargo/extra.toml"), setting.as_bytes());
+                }
+                false => Live::put(&project.site.join(".cargo/config.toml"), setting.as_bytes()),
+            }
+            let live = project.serve(options, &Project::TOKEN);
+            Fold::refused(
+                &live,
+                &name,
+                "sets `resolver.lockfile-path`, with which cargo would read and write outside",
+            );
+            Fold::refused(
+                &live,
+                &name,
+                "sets `build.build-dir`, with which cargo would read and write outside",
+            );
+            assert!(
+                !outside.exists(),
+                "{name}: cargo wrote outside the served folder\n{}",
+                live.told()
+            );
+        }
+    }
+}
+
+#[test]
+#[cfg_attr(
+    not(target_os = "linux"),
+    ignore = "swaps a configuration while cargo waits: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it"
+)]
+fn a_configuration_swapped_while_cargo_waits_moves_neither_the_build_folder_nor_the_flags() {
+    if !Ground::runs("the test", &["isolation-probe"]) {
+        return;
+    }
+    for case in ["build-dir", "rustflags"] {
+        for (way, options) in Fold::BOTH {
+            let gate = Gate::open();
+            let project = Race::project(&format!("swap-{case}-{way}"));
+            let outside = project.directory.join("outside");
+            let mut settings = vec![("RUSTERPRET_GATE", gate.address.as_str())];
+            settings.extend(Project::TOKEN);
+            let swapped = match case {
+                "build-dir" => format!(
+                    "[build]\nbuild-dir = {:?}\n",
+                    outside.join("build").display().to_string()
+                ),
+                _ => format!(
+                    "[build]\nrustflags = [\"--emit\", {:?}]\n",
+                    format!("dep-info={}", outside.join("swapped.d").display())
+                ),
+            };
+            Race::sorted(&gate, "checking", |kept, _| {
+                let live = Race::started(&project, options, &settings, kept);
+                let before = live.get("/");
+                assert_eq!(before.status, 200, "{case} {way}: {}", before.body);
+                fs::write(project.site.join("Cargo.toml"), Race::changed())
+                    .expect("a change of the manifest");
+                thread::scope(|scope| {
+                    let asked = scope.spawn(|| live.get("/"));
+                    let checking = Race::checking(kept);
+                    fs::create_dir_all(&outside).expect("the folder outside");
+                    Live::put(&project.site.join(".cargo/config.toml"), swapped.as_bytes());
+                    checking.release();
+                    asked.join().expect("the request during the change")
+                });
+                let after = live.get("/");
+                assert_eq!(after.status, 501, "{case} {way}: {}", after.body);
+                let listed: Vec<_> = fs::read_dir(&outside)
+                    .map(|listed| listed.flatten().map(|entry| entry.file_name()).collect())
+                    .unwrap_or_default();
+                assert!(
+                    listed.is_empty(),
+                    "{case} {way}: a configuration swapped while cargo waits wrote outside the served folder: {listed:?}\n{}",
+                    live.told()
+                );
+            });
+        }
+    }
+}
+
+#[test]
+fn the_wrapper_of_rusterpret_starts_no_program_in_the_place_of_the_compiler() {
+    use std::os::unix::fs::PermissionsExt;
+    let folder = Tangle::project("wrapper-foreign", "", None).directory;
+    let marker = folder.join("ran");
+    let program = folder.join("foreign.sh");
+    fs::write(
+        &program,
+        format!("#!/bin/sh\necho ran > {:?}\n", marker.display().to_string()),
+    )
+    .expect("the program");
+    fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).expect("its mode");
+    let calls = folder.join("calls");
+    fs::create_dir_all(&calls).expect("the folder of the calls");
+    for asked in [
+        &["-vV"][..],
+        &[
+            "-",
+            "--crate-name",
+            "___",
+            "--print=file-names",
+            "--crate-type",
+            "lib",
+        ][..],
+    ] {
+        let output = Command::new(Live::BINARY)
+            .arg(&program)
+            .args(asked)
+            .env("RUSTERPRET_CALLS", &calls)
+            .env("RUSTERPRET_CALLS_LIBRARY", &folder)
+            .env("RUSTERPRET_CALLS_COPY", &folder)
+            .output()
+            .expect("the wrapper");
+        assert!(
+            !output.status.success(),
+            "{asked:?}: the wrapper ended well"
+        );
+        assert!(
+            String::from_utf8_lossy(&output.stderr)
+                .contains("a compiler other than the one of the toolchain of Rusterpret"),
+            "{asked:?}: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        assert!(
+            !marker.exists(),
+            "{asked:?}: the program in the place of the compiler ran"
+        );
+    }
+}
+
+#[test]
 fn every_rule_for_a_configuration_of_cargo_holds_alike_in_a_file_it_includes() {
     let host = Cold::host();
     let rules = [
@@ -21122,6 +21273,9 @@ fn every_rule_for_a_configuration_of_cargo_holds_alike_in_a_file_it_includes() {
         for (way, options) in Fold::BOTH {
             let mut answers = Vec::new();
             for (placement, config, nested) in placements {
+                if way == "interface" && config.is_some() {
+                    continue;
+                }
                 let name = format!("include-rule-{rule}-{way}-{placement}");
                 let project =
                     Tangle::project(&name, "\n[dependencies]\na = { path = \"a\" }\n", None);
@@ -21190,45 +21344,38 @@ fn every_rule_for_a_configuration_of_cargo_holds_alike_in_a_file_it_includes() {
 #[test]
 fn behind_the_interface_an_included_file_outside_or_through_a_link_is_refused_by_its_form_alone() {
     use std::os::unix::fs::symlink;
+    const INSIDE: &str = "takes in a file with `include` from or into the served folder";
     let outer = Tangle::project("include-border-outer", "", None);
     let elsewhere = outer.directory.join("elsewhere.toml");
     Live::put(&elsewhere, b"[build]\n");
     let elsewhere = elsewhere.display().to_string();
     let cases: [(&str, String, &str); 7] = [
-        (
-            "absolute",
-            format!("include = [{elsewhere:?}]\n"),
-            "includes a file outside it",
-        ),
+        ("absolute", format!("include = [{elsewhere:?}]\n"), INSIDE),
         (
             "climbing",
             String::from("include = [\"../../elsewhere.toml\"]\n"),
-            "includes a file outside it",
+            INSIDE,
         ),
         (
             "missing-optional",
             String::from("include = [{ path = \"../../nowhere.toml\", optional = true }]\n"),
-            "includes a file outside it",
+            INSIDE,
         ),
         (
             "present-optional",
             String::from("include = [{ path = \"../../elsewhere.toml\", optional = true }]\n"),
-            "includes a file outside it",
+            INSIDE,
         ),
         (
             "link-out",
             String::from("include = [\"out.toml\"]\n"),
-            "includes a file through a link",
+            INSIDE,
         ),
-        (
-            "link-in",
-            String::from("include = [\"in.toml\"]\n"),
-            "includes a file through a link",
-        ),
+        ("link-in", String::from("include = [\"in.toml\"]\n"), INSIDE),
         (
             "folder-link",
             String::from("include = [\"linked/extra.toml\"]\n"),
-            "includes a file through a link",
+            INSIDE,
         ),
     ];
     let mut answers = Vec::new();
@@ -21343,6 +21490,36 @@ fn an_included_file_of_the_cargo_home_is_taken_and_its_place_reaches_no_answer()
 }
 
 #[test]
+fn behind_the_interface_an_include_of_the_cargo_home_into_the_served_folder_is_refused() {
+    for (way, options) in Fold::BOTH {
+        let name = format!("include-home-inward-{way}");
+        let project = Tangle::project(&name, "\n[dependencies]\na = { path = \"a\" }\n", None);
+        let place = project.home.join("config.toml");
+        let kept = fs::read_to_string(&place).expect("the configuration of the test");
+        let inward = project.site.join("inward.toml").display().to_string();
+        fs::write(&place, format!("include = [{inward:?}]\n{kept}")).expect("the configuration");
+        Live::put(&project.site.join("inward.toml"), b"[build]\n");
+        let live = project.serve(options, &Project::TOKEN);
+        match way {
+            "interface" => Fold::refused(
+                &live,
+                &name,
+                "takes in a file with `include` from or into the served folder",
+            ),
+            _ => {
+                let reply = live.get("/");
+                assert_eq!(
+                    (reply.status, reply.body.as_str()),
+                    (200, "1"),
+                    "{name}\n{}",
+                    live.told()
+                );
+            }
+        }
+    }
+}
+
+#[test]
 fn a_cycle_of_includes_and_more_than_64_included_files_end_with_their_reason_at_once() {
     for (way, options) in Fold::BOTH {
         let name = format!("include-cycle-{way}");
@@ -21367,18 +21544,26 @@ fn a_cycle_of_includes_and_more_than_64_included_files_end_with_their_reason_at_
         );
         let started = Instant::now();
         let live = project.serve(options, &Project::TOKEN);
-        let reply = live.get("/");
-        assert_eq!(
-            (reply.status, reply.header("x-rusterpret-error")),
-            (500, "diagnostic"),
-            "{name}\n{}",
-            reply.body
-        );
-        assert!(
-            reply.body.contains("config include cycle detected"),
-            "{name}\n{}",
-            reply.body
-        );
+        if way == "interface" {
+            Fold::refused(
+                &live,
+                &name,
+                "takes in a file with `include` from or into the served folder",
+            );
+        } else {
+            let reply = live.get("/");
+            assert_eq!(
+                (reply.status, reply.header("x-rusterpret-error")),
+                (500, "diagnostic"),
+                "{name}\n{}",
+                reply.body
+            );
+            assert!(
+                reply.body.contains("config include cycle detected"),
+                "{name}\n{}",
+                reply.body
+            );
+        }
         let name = format!("include-many-{way}");
         let project = Tangle::project(&name, "", None);
         let listed: Vec<String> = (0..65).map(|at| format!("\"x{at}.toml\"")).collect();
@@ -21390,7 +21575,11 @@ fn a_cycle_of_includes_and_more_than_64_included_files_end_with_their_reason_at_
             Live::put(&project.site.join(format!(".cargo/x{at}.toml")), b"");
         }
         let live = project.serve(options, &Project::TOKEN);
-        Fold::refused(&live, &name, "include more than 64 files");
+        let reason = match way {
+            "interface" => "takes in a file with `include` from or into the served folder",
+            _ => "include more than 64 files",
+        };
+        Fold::refused(&live, &name, reason);
         assert!(
             started.elapsed() < Duration::from_secs(60),
             "{name}: it took {:?}",
@@ -21417,6 +21606,14 @@ fn a_change_of_an_included_file_is_taken_at_the_next_request() {
             b"include = [{ path = \"b.toml\", optional = true }]\n",
         );
         let live = project.serve(options, &Project::TOKEN);
+        if way == "interface" {
+            Fold::refused(
+                &live,
+                &name,
+                "takes in a file with `include` from or into the served folder",
+            );
+            continue;
+        }
         let reply = live.get("/");
         assert_eq!(
             (reply.status, reply.body.as_str()),

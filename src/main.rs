@@ -12711,6 +12711,9 @@ impl Shim {
             return self.refuse("a call without a compiler");
         }
         let rustc = words.remove(0);
+        if Path::new(&rustc) != Path::new(Library::TOOLCHAIN).join("bin/rustc") {
+            return self.refuse("a compiler other than the one of the toolchain of Rusterpret");
+        }
         if words == [Self::VERSION] {
             let error = Command::new(&rustc).arg(Self::VERSION).exec();
             eprintln!("rusterpret: the compiler could not be started: {error}");
@@ -14821,6 +14824,120 @@ enum Piece {
     Sign(u8),
 }
 
+struct Predicate;
+
+impl Predicate {
+    fn target() -> Vec<(String, Option<String>)> {
+        static TOLD: std::sync::OnceLock<Vec<(String, Option<String>)>> =
+            std::sync::OnceLock::new();
+        TOLD.get_or_init(|| {
+            let output = Command::new(Path::new(Library::TOOLCHAIN).join("bin/rustc"))
+                .args(["--print", "cfg", "--target", &Library::target()])
+                .output();
+            let text = output
+                .map(|output| String::from_utf8_lossy(&output.stdout).into_owned())
+                .unwrap_or_default();
+            text.lines()
+                .map(|line| match line.split_once('=') {
+                    Some((name, value)) => {
+                        (name.to_owned(), Some(value.trim_matches('"').to_owned()))
+                    }
+                    None => (line.to_owned(), None),
+                })
+                .collect()
+        })
+        .clone()
+    }
+
+    fn holds(key: &str, known: &[(String, Option<String>)]) -> bool {
+        let Some(inner) = key
+            .trim()
+            .strip_prefix("cfg(")
+            .and_then(|rest| rest.strip_suffix(')'))
+        else {
+            return false;
+        };
+        let tokens = Self::tokens(inner);
+        let mut at = 0;
+        let held = Self::expression(&tokens, &mut at, known);
+        held.filter(|_| at == tokens.len()).unwrap_or(false)
+    }
+
+    fn tokens(text: &str) -> Vec<String> {
+        let mut tokens = Vec::new();
+        let mut letters = text.chars().peekable();
+        while let Some(letter) = letters.next() {
+            match letter {
+                '(' | ')' | ',' | '=' => tokens.push(letter.to_string()),
+                '"' => {
+                    let mut quoted = String::from('"');
+                    for inner in letters.by_ref() {
+                        if inner == '"' {
+                            break;
+                        }
+                        quoted.push(inner);
+                    }
+                    tokens.push(quoted);
+                }
+                letter if letter.is_whitespace() => {}
+                letter => {
+                    let mut name = String::from(letter);
+                    while let Some(next) = letters.peek() {
+                        if next.is_alphanumeric() || *next == '_' {
+                            name.push(*next);
+                            letters.next();
+                        } else {
+                            break;
+                        }
+                    }
+                    tokens.push(name);
+                }
+            }
+        }
+        tokens
+    }
+
+    fn expression(
+        tokens: &[String],
+        at: &mut usize,
+        known: &[(String, Option<String>)],
+    ) -> Option<bool> {
+        let name = tokens.get(*at)?.clone();
+        *at += 1;
+        if tokens.get(*at).map(String::as_str) == Some("(") {
+            *at += 1;
+            let mut held = Vec::new();
+            while tokens.get(*at).map(String::as_str) != Some(")") {
+                held.push(Self::expression(tokens, at, known)?);
+                if tokens.get(*at).map(String::as_str) == Some(",") {
+                    *at += 1;
+                }
+            }
+            *at += 1;
+            return match name.as_str() {
+                "all" => Some(held.iter().all(|one| *one)),
+                "any" => Some(held.iter().any(|one| *one)),
+                "not" if held.len() == 1 => Some(!held[0]),
+                _ => None,
+            };
+        }
+        if tokens.get(*at).map(String::as_str) == Some("=") {
+            let value = tokens.get(*at + 1)?.strip_prefix('"')?.to_owned();
+            *at += 2;
+            return Some(
+                known
+                    .iter()
+                    .any(|(known, given)| *known == name && given.as_deref() == Some(&value)),
+            );
+        }
+        Some(
+            known
+                .iter()
+                .any(|(known, given)| *known == name && given.is_none()),
+        )
+    }
+}
+
 type Trail = Result<(Scratch, Vec<PathBuf>, Vec<(PathBuf, bool)>), (Trouble, String)>;
 
 struct Scratch(PathBuf);
@@ -15541,6 +15658,7 @@ struct Crates {
     owned: Mutex<Vec<PathBuf>>,
     noticed: Mutex<Noticed>,
     unwrapped: Mutex<bool>,
+    rustflags: Mutex<Option<String>>,
     plain: Arc<Built>,
     yard: Mutex<Yard>,
     ready: Condvar,
@@ -15622,6 +15740,8 @@ impl Crates {
     const LIMIT: u64 = 600;
     const UNREADABLE: &'static str = "a Cargo.toml or a configuration of cargo above the served folder or in the cargo home is not a regular file, and cargo would wait at it or read what is no file";
     const TAKEN: [&'static str; 3] = ["patch", "replace", "paths"];
+    const OUTWARD: [(&'static str, &'static str); 2] =
+        [("resolver", "lockfile-path"), ("build", "build-dir")];
     const SHELL: &'static str = "/bin/sh";
     const GUARD: &'static str = "exec 3<&0; \"$@\" </dev/null 3<&- & cargo=$!; (while read -r line; do :; done <&3; kill -KILL 0) >/dev/null 2>&1 & guard=$!; exec 3<&-; wait \"$cargo\"; ended=$?; kill -KILL \"$guard\" 2>/dev/null; exit \"$ended\"";
     const MEMBER: &'static str = "believes it's in a workspace";
@@ -15633,11 +15753,11 @@ impl Crates {
     const OUTER_CONFIGURATION: &'static str = "a configuration of cargo outside the served folder";
     const OUTER_INCLUDED: &'static str =
         "a file that a configuration of cargo outside the served folder includes";
-    const INCLUDED_OUTSIDE: &'static str = "a configuration of cargo in the served folder includes a file outside it, which the interface for programs does not reach";
-    const INCLUDED_LINKED: &'static str = "a configuration of cargo in the served folder includes a file through a link, which the interface for programs does not follow";
+    const INCLUDED_INSIDE: &'static str = "a configuration of cargo takes in a file with `include` from or into the served folder, which is not supported while the interface for programs is on: a program behind the interface could change such a file between the check of Rusterpret and the reading of cargo";
     const ALLOWED: [&'static str; 1] = ["-Zallow-features="];
     const OPTIONS: [&'static str; 2] = ["-Zallow-features=unstable-options", "-Zunstable-options"];
-    const SWITCHED: [&'static str; 13] = [
+    const SWITCHED: [&'static str; 14] = [
+        "unstable.advanced-env=false",
         "unstable.codegen-backend=false",
         "unstable.profile-rustflags=false",
         "unstable.host-config=false",
@@ -15702,6 +15822,7 @@ impl Crates {
             owned: Mutex::default(),
             noticed: Mutex::default(),
             unwrapped: Mutex::default(),
+            rustflags: Mutex::default(),
             plain: Arc::new(Built::plain()),
             yard: Mutex::default(),
             ready: Condvar::new(),
@@ -15930,17 +16051,11 @@ impl Crates {
                     .collect();
                 named.dedup();
                 for name in named {
-                    let written = Path::new(name);
-                    let target = match self.bare && own {
-                        true => match Self::confined(root, base, written) {
-                            Ok(target) => target,
-                            Err(finding) => {
-                                say(&mut reach.findings, String::from(finding));
-                                continue;
-                            }
-                        },
-                        false => base.join(written),
-                    };
+                    let target = base.join(name);
+                    if self.bare && (own || within(&target).is_some()) {
+                        say(&mut reach.findings, String::from(Self::INCLUDED_INSIDE));
+                        continue;
+                    }
                     if seen.contains(&target) {
                         say(
                             &mut reach.cycle,
@@ -15990,37 +16105,6 @@ impl Crates {
             }
         }
         reach
-    }
-
-    fn confined(root: &Path, base: &Path, written: &Path) -> Result<PathBuf, &'static str> {
-        let Ok(start) = base.strip_prefix(root) else {
-            return Err(Self::INCLUDED_OUTSIDE);
-        };
-        let mut parts: Vec<std::ffi::OsString> = Vec::new();
-        for part in start.components().chain(written.components()) {
-            match part {
-                std::path::Component::Normal(name) => parts.push(name.to_os_string()),
-                std::path::Component::CurDir => {}
-                std::path::Component::ParentDir => {
-                    if parts.pop().is_none() {
-                        return Err(Self::INCLUDED_OUTSIDE);
-                    }
-                }
-                _ => return Err(Self::INCLUDED_OUTSIDE),
-            }
-        }
-        let mut target = root.to_path_buf();
-        for part in &parts {
-            target.push(part);
-            match fs::symlink_metadata(&target) {
-                Ok(found) if found.is_symlink() => return Err(Self::INCLUDED_LINKED),
-                Ok(_) => {}
-                Err(_) => break,
-            }
-        }
-        let mut whole = root.to_path_buf();
-        whole.extend(&parts);
-        Ok(whole)
     }
 
     fn mentioned(bytes: &[u8]) -> bool {
@@ -16638,6 +16722,26 @@ impl Crates {
         }
         let untargeted = place.join(Self::UNTARGETED);
         fs::create_dir_all(&untargeted)?;
+        let manifest = arguments
+            .iter()
+            .position(|argument| *argument == "--manifest-path")
+            .and_then(|at| arguments.get(at + 1))
+            .map(PathBuf::from)
+            .unwrap_or_else(|| root.join(Self::MANIFEST));
+        let lockfile = manifest
+            .parent()
+            .unwrap_or(root)
+            .join(Self::LOCK)
+            .display()
+            .to_string();
+        let placed = place.display().to_string();
+        let pinned = match arguments.first() == Some(&"config") {
+            true => Vec::new(),
+            false => vec![
+                format!("build.build-dir={placed:?}"),
+                format!("resolver.lockfile-path={lockfile:?}"),
+            ],
+        };
         let linker = format!(
             "CARGO_TARGET_{}_LINKER",
             Library::HOST.to_uppercase().replace(['-', '.'], "_")
@@ -16648,10 +16752,19 @@ impl Crates {
             .args(
                 Self::SWITCHED
                     .iter()
+                    .copied()
+                    .chain(pinned.iter().map(String::as_str))
                     .flat_map(|setting| ["--config", setting]),
             )
             .args(arguments)
             .env(linker, Self::UNLINKED)
+            .envs(
+                self.rustflags
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .clone()
+                    .map(|flags| ("CARGO_ENCODED_RUSTFLAGS", flags)),
+            )
             .env("RUSTC", toolchain.join("bin/rustc"))
             .env("RUST_TARGET_PATH", &untargeted)
             .env("CARGO_TARGET_DIR", place)
@@ -16720,6 +16833,37 @@ impl Crates {
             Some(Json::Null) | None => false,
             Some(_) => true,
         }
+    }
+
+    fn effective(&self, settings: &Json) -> Option<String> {
+        let given = std::env::vars_os().any(|(name, _)| {
+            name.to_str().is_some_and(|name| {
+                Self::FLAGS.contains(&name)
+                    || (name.starts_with("CARGO_TARGET_") && name.ends_with("_RUSTFLAGS"))
+            })
+        });
+        if !self.bare && given {
+            return None;
+        }
+        let target = Library::target();
+        let tables = settings.get("target").and_then(Json::members);
+        let mut found = false;
+        let mut flags = Vec::new();
+        for (key, table) in tables.unwrap_or_default() {
+            let applies = *key == target || Predicate::holds(key, &Predicate::target());
+            if let Some(value) = table.get("rustflags").filter(|_| applies) {
+                found = true;
+                flags.extend(Self::words(Some(value)));
+            }
+        }
+        if !found {
+            flags = Self::words(
+                settings
+                    .get("build")
+                    .and_then(|build| build.get("rustflags")),
+            );
+        }
+        Some(flags.join("\u{1f}"))
     }
 
     fn words(value: Option<&Json>) -> Vec<String> {
@@ -16842,6 +16986,18 @@ impl Crates {
         }
         if Self::elsewhere(build.and_then(|build| build.get("target"))) {
             findings.push(aimed(Self::CONFIGURATION, "build.target"));
+        }
+        for (table, key) in Self::OUTWARD {
+            let set = settings
+                .get(table)
+                .and_then(|found| found.get(key))
+                .is_some_and(|value| !matches!(value, Json::Null));
+            if set {
+                findings.push(format!(
+                    "{} sets `{table}.{key}`, with which cargo would read and write outside the folders Rusterpret gives it",
+                    Self::CONFIGURATION
+                ));
+            }
         }
         for table in Self::TAKEN {
             if settings.get(table).is_some() {
@@ -17891,6 +18047,10 @@ impl Crates {
         if !flagged.is_empty() {
             return failed(Trouble::Unsupported, Self::refusal(&flagged));
         }
+        *self
+            .rustflags
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner) = self.effective(&settings);
         let _calls = Scratch(self.calls(&place, serial));
         if self.bare
             && let Err((trouble, report)) = Self::configured(&settings)
