@@ -65,3 +65,16 @@ Delta 914b3d64 (what an interrupted prune left, .rusterpret-removing-<pid>-<name
   can use a folder of that name).
   Whole suite: 440 passed, 1 failed (documents_and_installer_stay_in_step), 9 ignored.
   Verdict for 914b3d64: release once documents_and_installer_stay_in_step is green.
+
+Delta 169a0373 (the line about libraries of other versions is printed after the address)
+  order35.py (delta4/order.txt), a cache with two folders of other versions, a cold start, without and with --api:
+  914b3d64 prints "other versions", "preparing", "serving", the address; 169a0373 prints "preparing", "serving", the
+  address, then "other versions". The text of the line is the same. in-use is held by the server while it prepares,
+  before ready exists, in both. prune35.py and remnant35.py again on 169a0373: as before.
+  Whole suite: 440 passed, 1 failed, 9 ignored. documents_and_installer_stay_in_step is green now. The one failure is
+  a_file_lock_ends_a_request_at_its_limit_and_a_lock_the_page_holds_itself_is_reported, at its limit
+  `started.elapsed() < 1 s` for a request that prepares a page first; the machine was loaded by other threads (load
+  about 20, three other rusterpret processes at 100 %). Alone it passed 6 of 6 on 169a0373 and 6 of 6 on 914b3d64; the
+  delta does not touch that path. A limit that fails under load, not a finding of this candidate; the limit of 1 s
+  includes the first preparation of the page.
+  Verdict for 169a0373: release.
