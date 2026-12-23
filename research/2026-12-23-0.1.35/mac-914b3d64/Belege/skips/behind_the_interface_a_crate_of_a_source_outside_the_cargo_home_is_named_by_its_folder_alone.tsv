@@ -1,0 +1,1 @@
+behind_the_interface_a_crate_of_a_source_outside_the_cargo_home_is_named_by_its_folder_alone	isolation-probe	the test not run: its kind isolation-probe is switched off by RUSTERPRET_TEST_SKIP
