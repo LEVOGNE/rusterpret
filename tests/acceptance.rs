@@ -6757,6 +6757,7 @@ fn http_edges_are_answered() {
         .as_bytes(),
     );
     assert_eq!((post.status, post.header("allow")), (405, "GET"));
+    let split = Ground::runs("the line that splits a header", &["isolation-probe"]);
     for raw in [
         &b"\r\n\r\n"[..],
         b"GET\r\n\r\n",
@@ -6774,6 +6775,9 @@ fn http_edges_are_answered() {
         b"GET /run?x=7 HTTP/1.9\r\n\r\n",
         b" /run?x=7 HTTP/1.1\r\n\r\n",
     ] {
+        if !split && raw.windows(10).any(|part| part == b"X-Injected") {
+            continue;
+        }
         assert_eq!(
             live.send(raw).status,
             400,
@@ -16096,6 +16100,9 @@ fn while_the_interface_is_on_a_setting_of_unstable_that_is_not_true_or_false_is_
 
 #[test]
 fn a_preparation_is_kept_under_the_mark_of_the_bytes_cargo_read() {
+    if !Ground::runs("the test", &["fs-race"]) {
+        return;
+    }
     let without = "[package]\nname = \"crate-page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n";
     let locked = "version = 4\n\n[[package]]\nname = \"crate-page\"\nversion = \"0.1.0\"\n";
     let gate = Gate::open();
@@ -16425,6 +16432,9 @@ fn while_the_interface_is_on_a_cache_folder_below_a_first_name_with_a_dot_serves
 
 #[test]
 fn while_the_interface_is_on_the_start_decides_by_where_the_cache_folder_resolves() {
+    if !Ground::runs("the test", &["fs-links"]) {
+        return;
+    }
     let project = Project::copied("crate-cache-resolved");
     let site = &project.site;
     let outside = project.directory.join("outside");
@@ -21372,6 +21382,177 @@ fn a_served_folder_named_with_a_combining_letter_a_quote_and_a_backslash_is_prep
 }
 
 #[test]
+fn a_switch_of_cargo_that_ends_it_with_a_stack_overflow_is_switched_off() {
+    if !Ground::runs("the test", &["compiler-redirect"]) {
+        return;
+    }
+    for (way, options) in Fold::BOTH {
+        let name = format!("advanced-env-{way}");
+        let project = Tangle::project(&name, "\n[dependencies]\na = { path = \"a\" }\n", None);
+        Live::put(
+            &project.site.join(".cargo/config.toml"),
+            b"[unstable]\nadvanced-env = true\n",
+        );
+        let live = project.serve(options, &Project::TOKEN);
+        let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.body.as_str()),
+            (200, "1"),
+            "{name}\n{}",
+            live.told()
+        );
+    }
+}
+
+#[test]
+fn a_build_folder_or_a_lockfile_named_in_the_environment_of_the_server_is_refused() {
+    if !Ground::runs("the test", &["isolation-probe"]) {
+        return;
+    }
+    for variable in ["CARGO_BUILD_BUILD_DIR", "CARGO_RESOLVER_LOCKFILE_PATH"] {
+        for (way, options) in Fold::BOTH {
+            let name = format!("outward-environment-{}-{way}", variable.to_lowercase());
+            let project = Tangle::project(&name, "\n[dependencies]\na = { path = \"a\" }\n", None);
+            let outside = project.directory.join("outside");
+            let value = match variable {
+                "CARGO_BUILD_BUILD_DIR" => outside.join("build"),
+                _ => outside.join("Cargo.lock"),
+            };
+            let value = value.display().to_string();
+            let mut settings = Project::TOKEN.to_vec();
+            settings.push((variable, value.as_str()));
+            let live = project.serve(options, &settings);
+            let reason = match way {
+                "interface" => "a setting of cargo in the environment of the server",
+                _ => {
+                    "with which cargo would read and write outside the folders Rusterpret gives it"
+                }
+            };
+            Fold::refused(&live, &name, reason);
+            Fold::refused(&live, &name, reason);
+            assert!(
+                !outside.exists(),
+                "{name}: cargo wrote outside\n{}",
+                live.told()
+            );
+        }
+    }
+}
+
+#[test]
+fn twenty_one_pages_of_one_server_follow_the_overflow_checks_of_the_profile_as_it_changes() {
+    let page = |at: i32| {
+        format!(
+            "pub fn run() -> String {{\n    let big = std::hint::black_box(i32::MAX - {at});\n    let sum: i32 = [big, {at} + 1].iter().sum();\n    format!(\"{{sum}} {{}}\", std::hint::black_box(3u8).pow(6))\n}}\n"
+        )
+    };
+    let checked = Tangle::PAGE.to_owned();
+    let unchecked = format!("{}\n[profile.dev]\noverflow-checks = false\n", Tangle::PAGE);
+    for (way, options) in Fold::BOTH {
+        let name = format!("overflow-pages-{way}");
+        let project = Tangle::project(&name, "", None);
+        Live::put(&project.site.join("Cargo.toml"), checked.as_bytes());
+        Live::put(&project.site.join("index.rs"), page(0).as_bytes());
+        for at in 1..21 {
+            Live::put(&project.site.join(format!("p{at}.rs")), page(at).as_bytes());
+        }
+        let address = |at: i32| match at {
+            0 => String::from("/"),
+            at => format!("/p{at}"),
+        };
+        let live = project.serve(options, &Project::TOKEN);
+        for round in 0..3 {
+            let on = round != 1;
+            let manifest = if on { &checked } else { &unchecked };
+            Live::put(&project.site.join("Cargo.toml"), manifest.as_bytes());
+            for at in 0..21 {
+                let reply = live.get(&address(at));
+                match on {
+                    true => {
+                        assert_eq!(
+                            reply.status, 500,
+                            "{name} round {round} page {at}: {}",
+                            reply.body
+                        );
+                        assert!(
+                            reply.body.contains("attempt to add with overflow"),
+                            "{name} round {round} page {at}: {}",
+                            reply.body
+                        );
+                    }
+                    false => assert_eq!(
+                        (reply.status, reply.body.as_str()),
+                        (200, "-2147483648 217"),
+                        "{name} round {round} page {at}\n{}",
+                        live.told()
+                    ),
+                }
+            }
+        }
+    }
+}
+
+#[test]
+#[cfg_attr(
+    not(target_os = "linux"),
+    ignore = "gives a configuration a second name while cargo waits: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it"
+)]
+fn a_second_name_given_to_a_configuration_while_cargo_waits_is_refused_at_the_next_request() {
+    if !Ground::runs(
+        "the test",
+        &["isolation-probe", "fs-hard-links", "fs-links"],
+    ) {
+        return;
+    }
+    use std::os::unix::fs::symlink;
+    for case in ["hard-link", "folder-link"] {
+        let gate = Gate::open();
+        let project = Race::project(&format!("second-name-race-{case}"));
+        Live::put(&project.site.join("real/config.toml"), b"[build]\n");
+        if case == "hard-link" {
+            Live::put(&project.site.join(".cargo/config.toml"), b"[build]\n");
+        }
+        let mut settings = vec![("RUSTERPRET_GATE", gate.address.as_str())];
+        settings.extend(Project::TOKEN);
+        Race::sorted(&gate, "checking", |kept, _| {
+            let live = Race::started(&project, &["--api"], &settings, kept);
+            let before = live.get("/");
+            assert_eq!(before.status, 200, "{case}: {}", before.body);
+            fs::write(project.site.join("Cargo.toml"), Race::changed())
+                .expect("a change of the manifest");
+            thread::scope(|scope| {
+                let asked = scope.spawn(|| live.get("/"));
+                let checking = Race::checking(kept);
+                match case {
+                    "hard-link" => fs::hard_link(
+                        project.site.join(".cargo/config.toml"),
+                        project.site.join("second.toml"),
+                    )
+                    .expect("the second name"),
+                    _ => symlink("real", project.site.join(".cargo")).expect("the link"),
+                }
+                checking.release();
+                asked.join().expect("the request during the change")
+            });
+            let after = live.get("/");
+            assert_eq!(
+                (after.status, after.header("x-rusterpret-error")),
+                (501, "unsupported"),
+                "{case}: {}",
+                after.body
+            );
+            assert!(
+                after
+                    .body
+                    .contains("is reached through a link or has a second name"),
+                "{case}: {}",
+                after.body
+            );
+        });
+    }
+}
+
+#[test]
 fn every_rule_for_a_configuration_of_cargo_holds_alike_in_a_file_it_includes() {
     if !Ground::runs("the test", &["compiler-redirect"]) {
         return;
@@ -21771,7 +21952,17 @@ fn behind_the_interface_a_configuration_with_a_second_name_in_the_served_folder_
 
 #[test]
 fn behind_the_interface_no_spelling_of_the_folder_of_the_configuration_of_cargo_is_written() {
+    if !Ground::runs("the test", &["isolation-probe"]) {
+        return;
+    }
     let spellings = [
+        "\u{1bca0}.cargo",
+        "\u{fff9}.cargo",
+        "\u{600}.cargo",
+        "\u{483}.cargo",
+        "\u{591}.cargo",
+        "\u{3099}.cargo",
+        "\u{e0001}\u{200b} \u{301}.cargo",
         ".cargo",
         ".Cargo",
         ".CARGO",
@@ -23416,6 +23607,9 @@ fn a_lockfile_is_written_only_where_cargo_run_writes_it_and_never_before_a_refus
     }
     fs::set_permissions(&closed.site, fs::Permissions::from_mode(0o755)).expect("the mode");
 
+    if !Ground::runs("the lockfile that is a link", &["fs-links"]) {
+        return;
+    }
     for (case, options, settings) in [
         ("plain", &[][..], &[][..]),
         ("interface", &["--api"][..], &Project::TOKEN[..]),

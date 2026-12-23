@@ -1,0 +1,1 @@
+behind_the_interface_an_include_of_the_cargo_home_into_the_served_folder_is_refused	isolation-probe	the test not run: its kind isolation-probe is switched off by RUSTERPRET_TEST_SKIP

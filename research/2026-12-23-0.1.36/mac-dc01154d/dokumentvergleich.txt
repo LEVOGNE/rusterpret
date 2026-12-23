@@ -1,0 +1,10 @@
+docs/de/README.md: Codeblöcke 44/44 (gleich: False), Überschriften [1, 22, 11]/[1, 22, 11], Tabellenzeilen 170/170.
+docs/es/README.md: Codeblöcke 44/44 (gleich: False), Überschriften [1, 22, 11]/[1, 22, 11], Tabellenzeilen 170/170.
+docs/fr/README.md: Codeblöcke 44/44 (gleich: False), Überschriften [1, 22, 11]/[1, 22, 11], Tabellenzeilen 170/170.
+docs/tr/README.md: Codeblöcke 44/44 (gleich: False), Überschriften [1, 22, 11]/[1, 22, 11], Tabellenzeilen 170/170.
+docs/ar/README.md: Codeblöcke 44/44 (gleich: False), Überschriften [1, 22, 11]/[1, 22, 11], Tabellenzeilen 170/170.
+docs/de/CHANGELOG.md: Codeblöcke 11/11 (gleich: True), Überschriften [1, 39, 437]/[1, 40, 442], Tabellenzeilen 147/147.
+docs/es/CHANGELOG.md: Codeblöcke 11/11 (gleich: True), Überschriften [1, 39, 437]/[1, 40, 442], Tabellenzeilen 147/147.
+docs/fr/CHANGELOG.md: Codeblöcke 11/11 (gleich: True), Überschriften [1, 39, 437]/[1, 40, 442], Tabellenzeilen 147/147.
+docs/tr/CHANGELOG.md: Codeblöcke 11/11 (gleich: True), Überschriften [1, 39, 437]/[1, 40, 442], Tabellenzeilen 147/147.
+docs/ar/CHANGELOG.md: Codeblöcke 11/11 (gleich: True), Überschriften [1, 39, 437]/[1, 40, 442], Tabellenzeilen 147/147.

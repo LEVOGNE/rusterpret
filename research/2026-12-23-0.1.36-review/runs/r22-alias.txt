@@ -1,0 +1,42 @@
+   a page writes and reads alias/config.toml: rusterpret: runtime error in `run`: the program reached the file "alias/config.toml", which the interface for programs may not read: while that interf
+a link in the site to .cargo
+   first run: true false false false 2147483647 2
+   read alias/config.toml: 403 {"error":{"kind":"denied","message":"alias/config.toml is not a file this server may touch"}}
+   write: 403 {"error":{"kind":"denied","message":"alias/config.toml is not a file this server may touch"}}
+   the configuration on disk changed: False
+   run after: true false false false 2147483647 2
+   a page writes and reads self/.cargo/config.toml: rusterpret: runtime error in `run`: the program reached the file "self/.cargo/config.toml", which the interface for programs may not read: while that 
+a link in the site to the site itself
+   first run: true false false false 2147483647 2
+   read self/.cargo/config.toml: 403 {"error":{"kind":"denied","message":"self/.cargo/config.toml is not a file this server may touch"}}
+   write: 403 {"error":{"kind":"denied","message":"self/.cargo/config.toml is not a file this server may touch"}}
+   the configuration on disk changed: False
+   run after: true false false false 2147483647 2
+   a page writes and reads up/site/.cargo/config.toml: rusterpret: runtime error in `run`: the program reached the file "up/site/.cargo/config.toml", which the interface for programs may not read: while th
+a link to the parent folder
+   first run: true false false false 2147483647 2
+   read up/site/.cargo/config.toml: 403 {"error":{"kind":"denied","message":"up/site/.cargo/config.toml is not a file this server may touch"}}
+   write: 403 {"error":{"kind":"denied","message":"up/site/.cargo/config.toml is not a file this server may touch"}}
+   the configuration on disk changed: False
+   run after: true false false false 2147483647 2
+   a page writes and reads sub/c/config.toml: rusterpret: runtime error in `run`: the program reached the file "sub/c/config.toml", which the interface for programs may not read: while that interf
+a link in a subfolder to ../.cargo
+   first run: true false false false 2147483647 2
+   read sub/c/config.toml: 403 {"error":{"kind":"denied","message":"sub/c/config.toml is not a file this server may touch"}}
+   write: 403 {"error":{"kind":"denied","message":"sub/c/config.toml is not a file this server may touch"}}
+   the configuration on disk changed: False
+   run after: true false false false 2147483647 2
+   a page writes and reads conf.toml: rusterpret: runtime error in `run`: the program reached the file "conf.toml", which the interface for programs may not read: while that interface is o
+a link to the configuration file itself
+   first run: true false false false 2147483647 2
+   read conf.toml: 403 {"error":{"kind":"denied","message":"conf.toml is not a file this server may touch"}}
+   write: 403 {"error":{"kind":"denied","message":"conf.toml is not a file this server may touch"}}
+   the configuration on disk changed: False
+   run after: true false false false 2147483647 2
+   a page writes and reads .cargo/config.toml: rusterpret: runtime error in `run`: the program reached the file ".cargo/config.toml", which the interface for programs may not read: while that inter
+no link, the dotted path itself
+   first run: true false false false 2147483647 2
+   read .cargo/config.toml: 403 {"error":{"kind":"denied","message":".cargo/config.toml is not a file this server may touch"}}
+   write: 403 {"error":{"kind":"denied","message":".cargo/config.toml is not a file this server may touch"}}
+   the configuration on disk changed: False
+   run after: true false false false 2147483647 2

@@ -1,0 +1,10 @@
+   Compiling rusterpret v0.1.36 (<Pruefordner>/src)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.08s
+     Running tests/acceptance.rs (<Pruefordner>/build/debug/build/rusterpret/bb62a43b68cc5986/out/acceptance-bb62a43b68cc5986)
+
+running 1 test
+test mac_fixed_port_preflight ... parent=9760 child=9761
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 472 filtered out; finished in 8.31s
+

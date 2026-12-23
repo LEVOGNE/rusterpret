@@ -1,0 +1,38 @@
+#!/opt/homebrew/bin/python3
+import os,sys,re,subprocess
+from pathlib import Path
+d=Path(__file__).parent.resolve()
+e=d/'evidence'
+binary=Path(sys.argv[1]).resolve(); args=sys.argv[2:]
+env=dict(os.environ,DYLD_INSERT_LIBRARIES=str(d/'ports.dylib'))
+if not (binary.is_relative_to(d/'build/debug') and re.fullmatch('acceptance-[0-9a-f]{16}',binary.name) and args==['--show-output']):
+ os.execve(binary,[str(binary),*args],env)
+def names(extra):
+ return re.findall(r'^(.*): test$',subprocess.check_output([binary,*extra,'--list'],env=env,text=True),re.M)
+allnames=names([]); ignored=set(names(['--ignored'])); assert len(set(allnames))==len(allnames)
+(e/'liste').write_text('\n'.join(allnames))
+single=dict(x.split() for x in (e/'einzel').read_text().splitlines())
+gaps={
+'behind_the_interface_no_spelling_of_the_folder_of_the_configuration_of_cargo_is_written':'isolation-probe fehlt vor den Schreibprüfungen. case-folding wird erst am Ende protokolliert und sperrt keinen Zweig',
+'http_edges_are_answered':'isolation-probe fehlt am Zweig zur Trennung von HTTP-Kopfzeilen',
+'a_preparation_is_kept_under_the_mark_of_the_bytes_cargo_read':'fs-race fehlt am Wechsel von Manifest und Lockdatei während der Prüfung',
+'a_lockfile_is_written_only_where_cargo_run_writes_it_and_never_before_a_refusal':'fs-links fehlt am Schreibtest mit Zweitnamen einer Lockdatei',
+'while_the_interface_is_on_the_start_decides_by_where_the_cache_folder_resolves':'fs-links fehlt beim Cache-Schreibziel mit alternativer Pfadauflösung',
+}
+failed=False
+for n in sorted(allnames,key=lambda n:n!='the_prepared_library_holds_no_path_of_the_toolchain'):
+ skip=e/'skips'/(n+'.tsv')
+ reason=''
+ if n in ignored: mode='übersprungen'; status='ignoriert'
+ elif n in gaps: mode='übersprungen';status='ausgelassen';reason=gaps[n]
+ else:
+  if n in single: mode='übernommen'; code=int(single[n])
+  else:
+   mode='ausgeführt'
+   p=subprocess.run([binary,'--exact',n,*args],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,env=dict(env,RUSTERPRET_TEST_SKIPS=str(skip)))
+   (e/'raw'/(n+'.log')).write_bytes(p.stdout);code=p.returncode
+  s=skip.read_text() if skip.exists() else ''
+  status='fehlgeschlagen' if code or '1 passed; 0 failed' not in (e/'raw'/(n+'.log')).read_text(errors='replace') else 'ausgelassen' if '\tthe test not run' in s or '\tthe test was not run' in s else 'teilweise' if s else 'voll'
+  failed |= status=='fehlgeschlagen'
+ with (e/'inventar.tsv').open('a') as f: print(n,mode,status,reason,sep='\t',file=f)
+sys.exit(int(failed))

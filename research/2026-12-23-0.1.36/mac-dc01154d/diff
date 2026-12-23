@@ -1,0 +1,11 @@
+ CHANGELOG.md                             |  40 +++++++
+ CONTRIBUTING.md                          |  25 ++++-
+ Cargo.lock                               |   2 +-
+ Cargo.toml                               |   2 +-
+ README.md                                |  36 +++---
+ claude-plugin/.claude-plugin/plugin.json |   2 +-
+ install.sh                               |   2 +-
+ server.json                              |   4 +-
+ src/main.rs                              | 132 ++++++++++++++++++----
+ tests/acceptance.rs                      | 185 +++++++++++++++++++++++++------
+ 10 files changed, 354 insertions(+), 76 deletions(-)

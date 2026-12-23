@@ -1,0 +1,21 @@
+   Compiling rusterpret v0.1.36 (<Pruefordner>/src)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.21s
+     Running tests/acceptance.rs (<Pruefordner>/build/debug/build/rusterpret/bb62a43b68cc5986/out/acceptance-bb62a43b68cc5986)
+
+running 1 test
+test a_member_or_a_library_named_in_another_form_of_a_letter_answers_as_cargo_run_where_the_file_system_takes_the_two_for_one ... C4 fold-form-composed-member-plain folded=true cargo=Some(0) stdout="1" http=200 body="1"
+C4 fold-form-composed-member-interface folded=true cargo=Some(0) stdout="1" http=200 body="1"
+C4 fold-form-composed-path-plain folded=true cargo=Some(0) stdout="1 1" http=200 body="1 1"
+C4 fold-form-composed-path-interface folded=true cargo=Some(0) stdout="1 1" http=200 body="1 1"
+C4 fold-form-parted-member-plain folded=true cargo=Some(0) stdout="1" http=200 body="1"
+C4 fold-form-parted-member-interface folded=true cargo=Some(0) stdout="1" http=200 body="1"
+C4 fold-form-parted-path-plain folded=true cargo=Some(0) stdout="1 1" http=200 body="1 1"
+C4 fold-form-parted-path-interface folded=true cargo=Some(0) stdout="1 1" http=200 body="1 1"
+C4 fold-form-case-member-plain folded=true cargo=Some(0) stdout="1" http=200 body="1"
+C4 fold-form-case-member-interface folded=true cargo=Some(0) stdout="1" http=200 body="1"
+C4 fold-form-case-path-plain folded=true cargo=Some(0) stdout="1 1" http=200 body="1 1"
+C4 fold-form-case-path-interface folded=true cargo=Some(0) stdout="1 1" http=200 body="1 1"
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 471 filtered out; finished in 19.77s
+

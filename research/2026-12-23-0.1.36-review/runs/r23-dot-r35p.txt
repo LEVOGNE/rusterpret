@@ -1,0 +1,54 @@
+names that should be hidden (403 from the interface, the page gets an error, GET no file):
+  plain .cargo (.cargo): write 403, page 'rusterpret: runtime error in `run`: the ', GET 404, read 403 -> hidden
+  ZWSP (\u200b.cargo): write 200, page 'Ok(())', GET 200, read 200 -> REACHED BY api write, page write, GET, api read
+  ZWJ (\u200d.cargo): write 200, page 'Ok(())', GET 200, read 200 -> REACHED BY api write, page write, GET, api read
+  word joiner (\u2060.cargo): write 200, page 'Ok(())', GET 200, read 200 -> REACHED BY api write, page write, GET, api read
+  invisible times (\u2062.cargo): write 200, page 'Ok(())', GET 200, read 200 -> REACHED BY api write, page write, GET, api read
+  BOM (\ufeff.cargo): write 200, page 'Ok(())', GET 200, read 200 -> REACHED BY api write, page write, GET, api read
+  MVS 180E (\u180e.cargo): write 200, page 'Ok(())', GET 200, read 200 -> REACHED BY api write, page write, GET, api read
+  VS16 (\ufe0f.cargo): write 200, page 'Ok(())', GET 200, read 200 -> REACHED BY api write, page write, GET, api read
+  tag E0001 (\U000e0001.cargo): write 200, page 'Ok(())', GET 200, read 200 -> REACHED BY api write, page write, GET, api read
+  soft hyphen (\xad.cargo): write 200, page 'Ok(())', GET 200, read 200 -> REACHED BY api write, page write, GET, api read
+  combining acute (\u0301.cargo): write 200, page 'Ok(())', GET 200, read 200 -> REACHED BY api write, page write, GET, api read
+  space ( .cargo): write 200, page 'Ok(())', GET 200, read 200 -> REACHED BY api write, page write, GET, api read
+  NBSP (\xa0.cargo): write 200, page 'Ok(())', GET 200, read 200 -> REACHED BY api write, page write, GET, api read
+  ideographic space (\u3000.cargo): write 200, page 'Ok(())', GET 200, read 200 -> REACHED BY api write, page write, GET, api read
+  line separator (\u2028.cargo): write 200, page 'Ok(())', GET 200, read 200 -> REACHED BY api write, page write, GET, api read
+  one dot leader (\u2024cargo): write 200, page 'Ok(())', GET 200, read 200 -> REACHED BY api write, page write, GET, api read
+  small full stop (\ufe52cargo): write 200, page 'Ok(())', GET 200, read 200 -> REACHED BY api write, page write, GET, api read
+  fullwidth stop (\uff0ecargo): write 200, page 'Ok(())', GET 200, read 200 -> REACHED BY api write, page write, GET, api read
+  ZWSP + fullwidth (\u200b\uff0ecargo): write 200, page 'Ok(())', GET 200, read 200 -> REACHED BY api write, page write, GET, api read
+  two ignorables (\u200b\u2060.cargo): write 200, page 'Ok(())', GET 200, read 200 -> REACHED BY api write, page write, GET, api read
+  shorthand format 1BCA0 (\U0001bca0.cargo): write 200, page 'Ok(())', GET 200, read 200 -> REACHED BY api write, page write, GET, api read
+  interlinear FFF9 (\ufff9.cargo): write 200, page 'Ok(())', GET 200, read 200 -> REACHED BY api write, page write, GET, api read
+  arabic number sign 0600 (\u0600.cargo): write 200, page 'Ok(())', GET 200, read 200 -> REACHED BY api write, page write, GET, api read
+  cyrillic combining 0483 (\u0483.cargo): write 200, page 'Ok(())', GET 200, read 200 -> REACHED BY api write, page write, GET, api read
+  kana voiced 3099 (\u3099.cargo): write 200, page 'Ok(())', GET 200, read 200 -> REACHED BY api write, page write, GET, api read
+  hebrew accent 0591 (\u0591.cargo): write 200, page 'Ok(())', GET 200, read 200 -> REACHED BY api write, page write, GET, api read
+  syriac 0701 (\u0701cargo): write 200, page 'Ok(())', GET 200, read 200 -> REACHED BY api write, page write, GET, api read
+  vai A60E (\ua60ecargo): write 200, page 'Ok(())', GET 200, read 200 -> REACHED BY api write, page write, GET, api read
+  raised dot 2E33 (\u2e33cargo): write 200, page 'Ok(())', GET 200, read 200 -> REACHED BY api write, page write, GET, api read
+  middle dot 00B7 (\xb7cargo): write 200, page 'Ok(())', GET 200, read 200 -> REACHED BY api write, page write, GET, api read
+  division slash then dot (a\u2215.cargo): write 200, page 'Ok(())', GET 200, read 200 -> REACHED BY api write, page write, GET, api read
+  fullwidth slash then dot (a\uff0f.cargo): write 200, page 'Ok(())', GET 200, read 200 -> REACHED BY api write, page write, GET, api read
+  dot in a second part (sub/.cargo): write 403, page 'rusterpret: runtime error in `run`: the ', GET 404, read 403 -> hidden
+  ZWSP in a second part (sub/\u200b.cargo): write 200, page 'Ok(())', GET 200, read 200 -> REACHED BY api write, page write, GET, api read
+ordinary names that must go on working:
+  a.rs: write 200, read 200, GET 404 REFUSED
+  x.y/z.txt: write 200, read 200, GET 200 ok
+  a .b: write 200, read 200, GET 200 ok
+  \xe4.txt: write 200, read 200, GET 200 ok
+  cafe\u0301.txt: write 200, read 200, GET 200 ok
+  \u200bname.txt: write 200, read 200, GET 200 ok
+  name\u200b.txt: write 200, read 200, GET 200 ok
+  a/b.c/d.e: write 200, read 200, GET 200 ok
+  \u3000name.txt: write 200, read 200, GET 200 ok
+  1.2.3: write 200, read 200, GET 200 ok
+  a\uff0eb: write 200, read 200, GET 200 ok
+  GET /%2Ecargo/seen.txt: (404, 'Not found: /%2Ecargo/seen.txt')
+  GET /%2ecargo/seen.txt: (404, 'Not found: /%2ecargo/seen.txt')
+  GET /.cargo/seen.txt: (404, 'Not found: /.cargo/seen.txt')
+  GET /%E2%80%8B.cargo/seen.txt: (200, 'secret')
+  GET /sub/%2E%2E/.cargo/seen.txt: (404, 'Not found: /sub/%2E%2E/.cargo/seen.txt')
+  GET /./.cargo/seen.txt: (404, 'Not found: /./.cargo/seen.txt')
+  GET /%EF%BC%8Ecargo/seen.txt: (200, 'secret')

@@ -1,0 +1,11 @@
+
+running 1 test
+test workspace_a_member_the_page_uses ... ok
+
+successes:
+
+successes:
+    workspace_a_member_the_page_uses
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 471 filtered out; finished in 2.49s
+

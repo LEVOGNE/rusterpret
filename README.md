@@ -831,7 +831,7 @@ start with a dot, which the interface does not reach, and no answer may tell a p
 a name is there. So the usual `members = ["crates/*"]` answers 501 while the interface is on; write
 `members = ["crates/[a-z]*"]`, which runs with and without it, or name the members one by one.
 
-What answers 501, not supported yet: a workspace without a package at its root or with `default-members` that leave the page out, `default-members` beside the page of which one has a binary, which `cargo run` cannot choose between either (since 0.1.36 other members beside the page are built as `cargo run` builds them and unite their features with those of the page), a `Cargo.toml` of a local library of more than 16 MiB, on a file system that does not tell upper and lower case or the two Unicode forms of a letter apart (APFS) a member or a library whose name is not written as its folder is, a library reached through a link
+What answers 501, not supported yet: a workspace without a package at its root or with `default-members` that leave the page out, `default-members` beside the page of which one has a binary, which `cargo run` cannot choose between either (since 0.1.36 other members beside the page are built as `cargo run` builds them and unite their features with those of the page), a `Cargo.toml` of a local library of more than 16 MiB, a library reached through a link
 inside the served folder, a library named by an absolute path while the interface for programs is
 on, and, as before, a library with a build script or one that is a procedural macro, because cargo
 or the compiler would run their code natively. A path that leads out of the served folder, directly
@@ -1950,14 +1950,18 @@ English.
   program behind the interface could change such a file between the check of Rusterpret and the
   reading of cargo. Behind the interface only the configuration of the cargo home may include files
   outside the served folder. A cycle of includes ends with 500, as cargo ends.
+- On a file system that does not tell upper and lower case or the two Unicode forms of a letter
+  apart (APFS), a member or a local library whose name is written in another form than its folder
+  is taken since 0.1.36, as cargo takes it; before, it answered 501.
 - While the interface for programs is on, a name that begins with a dot is hidden from it, and
-  since 0.1.36 also a name whose dot stands behind white space, an ignorable character or a
-  combining mark, or is a dot of another width. On a file system that takes several spellings
+  since 0.1.36 also a name whose dot stands behind white space, an ignorable character, a format
+  character or a combining mark, or is a dot of another width. On a file system that takes several spellings
   for one name (APFS on macOS), `.Cargo/config.toml` is the configuration of cargo itself. There
   the protection of the configuration of cargo behind the interface is shown by this rule of
-  names alone and not by a run: the test of the sixteen spellings ran on Linux, where the
+  names alone and not by a run: the test of the 23 spellings ran on Linux, where the
   spellings are different names, and was not run on a Mac.
-- Since 0.1.36 `resolver.lockfile-path` and `build.build-dir` in a configuration of cargo are
+- Since 0.1.36 `resolver.lockfile-path` and `build.build-dir` in a configuration of cargo, and
+  `CARGO_RESOLVER_LOCKFILE_PATH` and `CARGO_BUILD_BUILD_DIR` in the environment of the server, are
   answered with 501, and every call of cargo gets the lockfile and the build folder Rusterpret gives
   it. Before, cargo read and wrote a lockfile or a build folder where such a setting named it, also
   outside the served folder and also while the interface for programs was on. The flags for the

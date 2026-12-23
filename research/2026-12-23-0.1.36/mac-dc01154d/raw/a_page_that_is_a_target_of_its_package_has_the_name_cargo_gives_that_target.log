@@ -1,0 +1,11 @@
+
+running 1 test
+test a_page_that_is_a_target_of_its_package_has_the_name_cargo_gives_that_target ... ok
+
+successes:
+
+successes:
+    a_page_that_is_a_target_of_its_package_has_the_name_cargo_gives_that_target
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 471 filtered out; finished in 15.11s
+

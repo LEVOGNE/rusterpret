@@ -1,0 +1,11 @@
+
+running 1 test
+test a_build_std_of_the_configuration_is_stopped_by_cargo_before_anything_is_built ... ok
+
+successes:
+
+successes:
+    a_build_std_of_the_configuration_is_stopped_by_cargo_before_anything_is_built
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 471 filtered out; finished in 0.46s
+
