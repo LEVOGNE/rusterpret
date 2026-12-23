@@ -11187,6 +11187,7 @@ impl Frontend {
             seed.seal.mark ^= 1;
         }
         let mut workbench = Workbench::new(library);
+        let _tenancy = Path::new(library).parent().and_then(Tenancy::taken);
         let mut checked = Checked::default();
         loop {
             let Ok(job) = Packet::receive::<Job>(io::stdin().lock()) else {
@@ -11721,17 +11722,62 @@ struct Workbench {
     crafted: HashMap<String, Crafted>,
     seed: u64,
     turns: u64,
+    held: Option<fs::File>,
 }
 
 impl Workbench {
     const FOLDER: &'static str = "locals";
 
+    const HELD: &'static str = "lock";
+
     fn new(library: &str) -> Workbench {
+        let folder = Self::of(Path::new(library), std::process::id());
+        let held = folder.parent().and_then(|locals| {
+            fs::create_dir_all(locals).ok()?;
+            Self::swept(locals);
+            let file = fs::File::create(folder.with_extension(Self::HELD)).ok()?;
+            file.try_lock().ok()?;
+            Some(file)
+        });
         Workbench {
-            folder: Self::of(Path::new(library), std::process::id()),
+            folder,
             crafted: HashMap::new(),
             seed: RandomState::new().hash_one((std::process::id(), SystemTime::now())),
             turns: 0,
+            held,
+        }
+    }
+
+    fn swept(locals: &Path) {
+        for entry in fs::read_dir(locals).into_iter().flatten().flatten() {
+            let named = entry.file_name();
+            let Some(number) = named.to_str() else {
+                continue;
+            };
+            let (number, alone) = match number.strip_suffix(".lock") {
+                Some(number) => (number, true),
+                None => (number, false),
+            };
+            let numbered = !number.is_empty() && number.bytes().all(|digit| digit.is_ascii_digit());
+            let folder = locals.join(number);
+            let kind = fs::symlink_metadata(&folder);
+            let fitting = match alone {
+                true => kind.is_err(),
+                false => kind.is_ok_and(|found| found.is_dir()),
+            };
+            if !numbered || !fitting {
+                continue;
+            }
+            let lock = folder.with_extension(Self::HELD);
+            let Ok(file) = fs::OpenOptions::new().read(true).write(true).open(&lock) else {
+                continue;
+            };
+            if file.try_lock().is_ok() {
+                if !alone {
+                    let _ = fs::remove_dir_all(&folder);
+                }
+                let _ = fs::remove_file(&lock);
+            }
         }
     }
 
@@ -12082,6 +12128,9 @@ impl Drop for Workbench {
     fn drop(&mut self) {
         if !self.folder.as_os_str().is_empty() {
             let _ = fs::remove_dir_all(&self.folder);
+            if self.held.take().is_some() {
+                let _ = fs::remove_file(self.folder.with_extension(Self::HELD));
+            }
         }
     }
 }
@@ -12937,6 +12986,7 @@ struct Pool {
     idle: Vec<Worker>,
     alive: usize,
     started: u64,
+    stale: u64,
 }
 
 #[derive(Default)]
@@ -13050,7 +13100,10 @@ impl Workers {
                 pool.idle.swap(position, last);
             }
             while let Some(mut worker) = pool.idle.pop() {
-                if (worker.closing || worker.alive()) && worker.given == given {
+                if (worker.closing || worker.alive())
+                    && worker.given == given
+                    && worker.serial > pool.stale
+                {
                     return Ok(Some(worker));
                 }
                 self.holdings
@@ -13092,6 +13145,11 @@ impl Workers {
         let mut pool = self.pool.lock().unwrap_or_else(PoisonError::into_inner);
         pool.idle.push(worker);
         self.freed.notify_one();
+    }
+
+    fn renew(&self) {
+        let mut pool = self.pool.lock().unwrap_or_else(PoisonError::into_inner);
+        pool.stale = pool.started;
     }
 
     fn lose(&self) {
@@ -13566,6 +13624,7 @@ struct Larder {
     journal: Arc<Journal>,
     shelved: Arc<(Mutex<Shelved>, Condvar)>,
     placed: bool,
+    tenancy: Mutex<Option<fs::File>>,
 }
 
 impl Larder {
@@ -13583,10 +13642,43 @@ impl Larder {
         ))
     }
 
+    fn occupy(&self) {
+        let Some(cache) = &self.cache else {
+            return;
+        };
+        let (folder, _, _) = Library::places(cache, self.placed);
+        let mut held = self.tenancy.lock().unwrap_or_else(PoisonError::into_inner);
+        if !held
+            .as_ref()
+            .is_some_and(|file| Tenancy::current(file, &folder))
+        {
+            *held = Tenancy::taken(&folder);
+        }
+    }
+
+    fn vanished(&self, outcome: &Outcome) -> bool {
+        let Some(cache) = &self.cache else {
+            return false;
+        };
+        matches!(
+            outcome,
+            Outcome::Rejected(Trouble::Diagnostic | Trouble::Compiler, _)
+        ) && !Library::places(cache, self.placed).2.is_file()
+    }
+
+    fn restock(&self) {
+        let (shelved, _) = &*self.shelved;
+        let mut held = shelved.lock().unwrap_or_else(PoisonError::into_inner);
+        if matches!(held.stocking, Stocking::Ready) {
+            held.stocking = Stocking::Idle;
+        }
+    }
+
     fn first(&self) -> Result<(), (Trouble, String)> {
         let Some(cache) = &self.cache else {
             return Ok(());
         };
+        self.occupy();
         Library::prepare(cache, &self.journal, self.limit, self.placed).map_err(
             |(trouble, report)| (trouble, Self::told(self.placed, &self.journal, report)),
         )?;
@@ -13681,6 +13773,299 @@ impl Larder {
     }
 }
 
+struct Tenancy;
+
+impl Tenancy {
+    const FILE: &'static str = "in-use";
+    const TRIES: usize = 8;
+
+    fn same(file: &fs::File, path: &Path) -> bool {
+        use std::os::unix::fs::MetadataExt;
+        match (file.metadata(), fs::symlink_metadata(path)) {
+            (Ok(held), Ok(named)) => held.ino() == named.ino() && held.dev() == named.dev(),
+            _ => false,
+        }
+    }
+
+    fn current(file: &fs::File, folder: &Path) -> bool {
+        Self::same(file, &folder.join(Self::FILE))
+    }
+
+    fn taken(folder: &Path) -> Option<fs::File> {
+        fs::create_dir_all(folder).ok()?;
+        let path = folder.join(Self::FILE);
+        for _ in 0..Self::TRIES {
+            let file = fs::OpenOptions::new()
+                .create(true)
+                .truncate(false)
+                .read(true)
+                .write(true)
+                .open(&path)
+                .ok()?;
+            file.lock_shared().ok()?;
+            if Self::same(&file, &path) {
+                return Some(file);
+            }
+        }
+        None
+    }
+}
+
+struct Shelf {
+    name: String,
+    folder: PathBuf,
+    version: (u64, u64, u64),
+    bytes: u64,
+}
+
+impl Shelf {
+    fn read(entry: &fs::DirEntry) -> Option<Shelf> {
+        let name = entry.file_name().into_string().ok()?;
+        let mut parts = name.splitn(3, '-');
+        let numbers: Vec<u64> = parts
+            .next()?
+            .split('.')
+            .map(|part| {
+                (!part.is_empty() && part.bytes().all(|digit| digit.is_ascii_digit()))
+                    .then(|| part.parse().ok())
+                    .flatten()
+            })
+            .collect::<Option<Vec<u64>>>()?;
+        let recipe = parts.next()?;
+        let rest = parts.next()?;
+        if numbers.len() != 3
+            || recipe.is_empty()
+            || !recipe.bytes().all(|digit| digit.is_ascii_digit())
+            || rest.is_empty()
+        {
+            return None;
+        }
+        let folder = entry.path();
+        let kind = fs::symlink_metadata(&folder).ok()?;
+        let marked = [Pantry::READY, Pantry::LOCK].iter().any(|marker| {
+            fs::symlink_metadata(folder.join(marker)).is_ok_and(|found| found.is_file())
+        });
+        (kind.is_dir() && marked).then(|| Shelf {
+            bytes: Self::weighed(&folder),
+            name,
+            folder,
+            version: (numbers[0], numbers[1], numbers[2]),
+        })
+    }
+
+    fn weighed(folder: &Path) -> u64 {
+        let mut bytes = 0;
+        let mut ahead = vec![folder.to_path_buf()];
+        while let Some(next) = ahead.pop() {
+            for entry in fs::read_dir(&next).into_iter().flatten().flatten() {
+                match entry.metadata() {
+                    Ok(found) if found.is_dir() => ahead.push(entry.path()),
+                    Ok(found) => bytes += found.len(),
+                    Err(_) => {}
+                }
+            }
+        }
+        bytes
+    }
+
+    fn shown(&self) -> String {
+        format!("{} ({} MB)", self.name, self.bytes.div_ceil(1_000_000))
+    }
+
+    fn own(&self) -> bool {
+        format!("{}.{}.{}", self.version.0, self.version.1, self.version.2)
+            == env!("CARGO_PKG_VERSION")
+    }
+
+    fn early(&self) -> bool {
+        self.version < Pantry::FIRST
+    }
+
+    fn held(&self, name: &str) -> Result<Option<fs::File>, String> {
+        let file = match fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(self.folder.join(name))
+        {
+            Ok(file) => file,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
+            Err(error) => return Err(format!("its file {name} cannot be opened: {error}")),
+        };
+        match file.try_lock() {
+            Ok(()) => Ok(Some(file)),
+            Err(fs::TryLockError::WouldBlock) => Err(String::from(match name {
+                Pantry::LOCK => "a start of that version prepares its library",
+                _ => "a server of that version uses it",
+            })),
+            Err(fs::TryLockError::Error(error)) => Err(format!(
+                "its file {name} cannot be locked here, so it is not known whether a server uses it: {error}"
+            )),
+        }
+    }
+}
+
+struct Pantry {
+    cache: PathBuf,
+}
+
+impl Pantry {
+    const FIRST: (u64, u64, u64) = (0, 1, 35);
+    const READY: &'static str = "ready";
+    const LOCK: &'static str = "lock";
+    const EARLY: &'static str = "a server of a version before 0.1.35 does not show that it runs; `--all` removes it, and a server of that version that still runs takes no change of a page after it until it is restarted";
+    const USAGE: &'static str = "usage: rusterpret cache\n       rusterpret cache prune [--all] [--dry-run]\n\n`cache` lists the prepared libraries in the cache folder. `cache prune` removes those of other versions that no server uses and no start prepares; the library of this version stays. A server of a version before 0.1.35 does not show that it runs, so its folder is removed only with `--all`, and such a server that still runs takes no change of a page after it until it is restarted. `--dry-run` shows what would be removed and removes nothing.";
+
+    fn run(rest: &[&str]) -> ExitCode {
+        let (prune, all, dry) = match rest {
+            [] => (false, false, false),
+            ["prune", flags @ ..] => {
+                let known = flags
+                    .iter()
+                    .all(|flag| ["--all", "--dry-run"].contains(flag));
+                if !known || flags.len() > 2 || (flags.len() == 2 && flags[0] == flags[1]) {
+                    eprintln!("{}", Self::USAGE);
+                    return ExitCode::from(2);
+                }
+                (true, flags.contains(&"--all"), flags.contains(&"--dry-run"))
+            }
+            _ => {
+                eprintln!("{}", Self::USAGE);
+                return ExitCode::from(2);
+            }
+        };
+        let Some(cache) = Library::home() else {
+            eprintln!("rusterpret: no cache folder: set HOME or RUSTERPRET_CACHE");
+            return ExitCode::FAILURE;
+        };
+        let pantry = Pantry { cache };
+        match prune {
+            false => pantry.listed(),
+            true => pantry.pruned(all, dry),
+        }
+    }
+
+    fn shelves(&self) -> Vec<Shelf> {
+        let mut shelves: Vec<Shelf> = fs::read_dir(&self.cache)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .filter_map(|entry| Shelf::read(&entry))
+            .collect();
+        shelves.sort_by(|one, other| one.name.cmp(&other.name));
+        shelves
+    }
+
+    fn state(shelf: &Shelf) -> String {
+        if shelf.own() {
+            return String::from("this version");
+        }
+        if shelf.early() {
+            return String::from(Self::EARLY);
+        }
+        match (shelf.held(Self::LOCK), shelf.held(Tenancy::FILE)) {
+            (Ok(_), Ok(_)) => String::from("no server uses it"),
+            (Err(reason), _) | (_, Err(reason)) => reason,
+        }
+    }
+
+    fn listed(&self) -> ExitCode {
+        println!("cache folder {}", self.cache.display());
+        let shelves = self.shelves();
+        if shelves.is_empty() {
+            println!("no prepared library");
+        }
+        for shelf in &shelves {
+            println!("{}: {}", shelf.shown(), Self::state(shelf));
+        }
+        ExitCode::SUCCESS
+    }
+
+    fn pruned(&self, all: bool, dry: bool) -> ExitCode {
+        let mut failed = false;
+        let mut freed = 0;
+        for shelf in self.shelves() {
+            if shelf.own() {
+                println!("kept {}: this version", shelf.shown());
+                continue;
+            }
+            if shelf.early() && !all {
+                println!("kept {}: {}", shelf.shown(), Self::EARLY);
+                continue;
+            }
+            let held = shelf
+                .held(Self::LOCK)
+                .and_then(|lock| Ok((lock, shelf.held(Tenancy::FILE)?)));
+            let held = match held {
+                Ok(held) => held,
+                Err(reason) => {
+                    println!("kept {}: {reason}", shelf.shown());
+                    continue;
+                }
+            };
+            let early = match shelf.early() {
+                true => {
+                    "; a server of that version that still runs takes no change of a page until it is restarted"
+                }
+                false => "",
+            };
+            if dry {
+                println!("would remove {}{early}", shelf.shown());
+                freed += shelf.bytes;
+                continue;
+            }
+            match fs::remove_dir_all(&shelf.folder) {
+                Ok(()) => {
+                    println!("removed {}{early}", shelf.shown());
+                    freed += shelf.bytes;
+                }
+                Err(error) if error.kind() == io::ErrorKind::NotFound => {
+                    println!("gone {}: another process removed it", shelf.name);
+                }
+                Err(error) => {
+                    failed = true;
+                    println!("not removed {}: {error}", shelf.shown());
+                }
+            }
+            drop(held);
+        }
+        println!(
+            "{} {} MB",
+            match dry {
+                true => "would free",
+                false => "freed",
+            },
+            freed.div_ceil(1_000_000)
+        );
+        match failed {
+            true => ExitCode::FAILURE,
+            false => ExitCode::SUCCESS,
+        }
+    }
+
+    fn told(cache: &Path) -> Option<String> {
+        let pantry = Pantry {
+            cache: cache.to_path_buf(),
+        };
+        let others: Vec<Shelf> = pantry
+            .shelves()
+            .into_iter()
+            .filter(|shelf| !shelf.own())
+            .collect();
+        let bytes: u64 = others.iter().map(|shelf| shelf.bytes).sum();
+        (!others.is_empty()).then(|| {
+            format!(
+                "rusterpret: {} prepared {} of other versions take {} MB in the cache folder; `rusterpret cache` lists them, and `rusterpret cache prune` removes those no server uses",
+                others.len(),
+                match others.len() {
+                    1 => "library",
+                    _ => "libraries",
+                },
+                bytes.div_ceil(1_000_000)
+            )
+        })
+    }
+}
+
 struct Workshop {
     shelf: Mutex<HashMap<PathBuf, Arc<Mutex<Slot>>>>,
     workers: Workers,
@@ -13692,6 +14077,40 @@ struct Workshop {
 impl Workshop {
     fn analysed(&self, job: Job) -> (Outcome, Vec<Seen>, Notices) {
         self.workers.analyse(job)
+    }
+
+    fn examined(
+        &self,
+        path: &str,
+        source: &str,
+        root: &Path,
+        built: Arc<Built>,
+    ) -> ((Outcome, Vec<Seen>, Notices), Arc<Built>) {
+        let found = self.analysed(self.job(path, source, root, &built));
+        if !self.stock.vanished(&found.0) {
+            return (found, built);
+        }
+        self.journal.note(
+            "rusterpret: the prepared standard library is gone from the cache folder, so it is prepared again",
+        );
+        self.workers.renew();
+        self.crates.forget();
+        self.stock.restock();
+        let built = match self.built() {
+            Ok(built) => built,
+            Err((trouble, report)) => {
+                return (
+                    (
+                        Outcome::Rejected(trouble, report),
+                        Vec::new(),
+                        Notices::default(),
+                    ),
+                    built,
+                );
+            }
+        };
+        self.stock.occupy();
+        (self.analysed(self.job(path, source, root, &built)), built)
     }
 
     fn built(&self) -> Result<Arc<Built>, (Trouble, String)> {
@@ -13836,8 +14255,8 @@ impl Workshop {
             pending: &pending,
         };
         let started = Instant::now();
-        let (outcome, sources, notices) =
-            self.analysed(self.job(&page.name, &pending.source, &page.root, &built));
+        let ((outcome, sources, notices), _) =
+            self.examined(&page.name, &pending.source, &page.root, built);
         let state = match &outcome {
             Outcome::Ready(program) => format!(
                 "ready, {} library functions kept, {} translated, {} sent",
@@ -15459,6 +15878,11 @@ impl Crates {
 
     fn mark(&self) -> Option<u64> {
         self.inputs().map(|inputs| inputs.mark)
+    }
+
+    fn forget(&self) {
+        let mut yard = self.yard.lock().unwrap_or_else(PoisonError::into_inner);
+        yard.built = None;
     }
 
     fn current(self: &Arc<Self>, deadline: Instant) -> Result<Arc<Built>, ()> {
@@ -18586,6 +19010,7 @@ impl Fuzz {
                         journal: Arc::clone(&journal),
                         shelved: Larder::stocked(true),
                         placed: true,
+                        tenancy: Mutex::default(),
                     },
                     journal: Arc::clone(&journal),
                 },
@@ -20269,10 +20694,10 @@ impl Control<'_> {
         let started = Instant::now();
         let (outcome, notices) = match server.workshop.built() {
             Ok(built) => {
-                let job = server
-                    .workshop
-                    .job(name, source, server.site.folder(), &built);
-                let (outcome, _, notices) = server.workshop.analysed(job);
+                let ((outcome, _, notices), _) =
+                    server
+                        .workshop
+                        .examined(name, source, server.site.folder(), built);
                 (outcome, notices)
             }
             Err((trouble, report)) => (Outcome::Rejected(trouble, report), Notices::default()),
@@ -22458,6 +22883,7 @@ impl Playground {
             }
         };
         let limit = Duration::from_secs(Crates::LIMIT);
+        let _tenancy = Tenancy::taken(&Library::places(&cache, true).0);
         if let Err((_, report)) = Library::prepare(&cache, &journal, limit, true) {
             eprint!("{report}");
             return ExitCode::FAILURE;
@@ -23799,7 +24225,7 @@ struct Cli;
 impl Cli {
     const VERSION: [&'static str; 2] = ["--version", "-V"];
     const API: &'static str = "--api";
-    const USAGE: &'static str = "usage: rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--cargo-limit <seconds>] [--lock-limit <seconds>] [--api [--host <name>]]\n       rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api] [--host <name>]] [--analysis-limit <seconds>] [--cargo-limit <seconds>] [--lock-limit <seconds>]\n       rusterpret playground [--port <port>] [--preview-port <port> | --one-address] [--sessions <number>] [--idle <seconds>] [--lifetime <seconds>] [--call-limit <seconds>] [--host <name>] [--machine <program> --kernel <file> --image <file> [--memory <MiB>] [--processors <number>]]\n       rusterpret --version | -V";
+    const USAGE: &'static str = "usage: rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--cargo-limit <seconds>] [--lock-limit <seconds>] [--api [--host <name>]]\n       rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api] [--host <name>]] [--analysis-limit <seconds>] [--cargo-limit <seconds>] [--lock-limit <seconds>]\n       rusterpret playground [--port <port>] [--preview-port <port> | --one-address] [--sessions <number>] [--idle <seconds>] [--lifetime <seconds>] [--call-limit <seconds>] [--host <name>] [--machine <program> --kernel <file> --image <file> [--memory <MiB>] [--processors <number>]]\n       rusterpret cache [prune [--all] [--dry-run]]\n       rusterpret --version | -V";
 
     fn options(rest: &[&str], served: bool) -> Option<Options> {
         let mut options = Options {
@@ -23901,6 +24327,9 @@ impl Cli {
         if let ["playground", rest @ ..] = arguments.as_slice() {
             return Playground::run(rest);
         }
+        if let ["cache", rest @ ..] = arguments.as_slice() {
+            return Pantry::run(rest);
+        }
         let (served, rest) = match arguments.as_slice() {
             ["serve", rest @ ..] => (true, rest),
             ["mcp", rest @ ..] => (false, rest),
@@ -23943,6 +24372,9 @@ impl Cli {
             }
         };
         let (_, library, _) = Library::places(&cache, guarded);
+        if let Some(told) = Pantry::told(&cache) {
+            journal.note(told);
+        }
         let stock = Larder {
             cache: Some(cache),
             limit: options.cargo,
@@ -23950,6 +24382,7 @@ impl Cli {
             journal: Arc::clone(&journal),
             shelved: Larder::stocked(false),
             placed: guarded,
+            tenancy: Mutex::default(),
         };
         let stocked = match stock.first() {
             Ok(()) => true,

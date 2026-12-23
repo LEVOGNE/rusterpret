@@ -11527,6 +11527,268 @@ fn what_a_page_asks_beyond_this_version_comes_as_data_beside_the_text() {
 }
 
 #[test]
+fn the_cache_command_lists_and_prunes_only_folders_it_made_of_other_versions() {
+    use std::os::unix::fs::symlink;
+    let base = Live::directory("cache-prune");
+    let cache = base.join("cache");
+    let outside = base.join("outside").join("0.1.20-2-out");
+    Live::put(&outside.join("ready"), b"");
+    Live::put(&outside.join("precious"), b"kept");
+    let own = format!("{}-2-nightly-own", env!("CARGO_PKG_VERSION"));
+    let shelves = [
+        "0.1.33-2-nightly-early",
+        "0.1.36-2-nightly-free",
+        "0.1.37-2-nightly-used",
+        "0.1.38-2-nightly-preparing",
+        own.as_str(),
+    ];
+    let laid = |name: &str| {
+        let folder = cache.join(name);
+        Live::put(&folder.join("library/lib.rlib"), &vec![0; 2_000_000]);
+        Live::put(&folder.join("ready"), b"");
+        Live::put(&folder.join("lock"), b"");
+        Live::put(&folder.join("in-use"), b"");
+    };
+    for name in shelves {
+        laid(name);
+    }
+    fs::create_dir_all(&cache).expect("the cache");
+    symlink(&outside, cache.join("0.1.21-2-linked")).expect("a link out");
+    Live::put(
+        &cache.join("0.1.39-2-similar/data"),
+        b"not made by rusterpret",
+    );
+    Live::put(&cache.join("notes-0.1.30/data"), b"not made by rusterpret");
+    let used = fs::File::open(cache.join("0.1.37-2-nightly-used/in-use")).expect("in-use");
+    used.lock_shared().expect("a server of that version");
+    let preparing = fs::File::open(cache.join("0.1.38-2-nightly-preparing/lock")).expect("lock");
+    preparing.lock().expect("a start of that version");
+    let asked = |arguments: &[&str]| {
+        let output = Command::new(Live::BINARY)
+            .args(arguments)
+            .env("RUSTERPRET_CACHE", &cache)
+            .stdin(Stdio::null())
+            .output()
+            .expect("rusterpret runs");
+        (
+            output.status.code(),
+            String::from_utf8_lossy(&output.stdout).into_owned(),
+        )
+    };
+    let left = || -> Vec<String> {
+        let mut names: Vec<String> = fs::read_dir(&cache)
+            .expect("the cache")
+            .flatten()
+            .map(|entry| entry.file_name().to_string_lossy().into_owned())
+            .collect();
+        names.sort();
+        names
+    };
+    let before = left();
+    let (code, listed) = asked(&["cache"]);
+    assert_eq!(code, Some(0), "{listed}");
+    for (name, state) in [
+        (
+            "0.1.33-2-nightly-early (2 MB)",
+            "a server of a version before 0.1.35 does not show that it runs",
+        ),
+        ("0.1.36-2-nightly-free (2 MB)", "no server uses it"),
+        (
+            "0.1.37-2-nightly-used (2 MB)",
+            "a server of that version uses it",
+        ),
+        (
+            "0.1.38-2-nightly-preparing (2 MB)",
+            "a start of that version prepares its library",
+        ),
+        (&format!("{own} (2 MB)"), "this version"),
+    ] {
+        assert!(
+            listed.contains(&format!("{name}: {state}")),
+            "{name}: {listed}"
+        );
+    }
+    assert!(
+        !listed.contains("linked") && !listed.contains("similar") && !listed.contains("notes"),
+        "{listed}"
+    );
+    let (code, dry) = asked(&["cache", "prune", "--dry-run"]);
+    assert_eq!(code, Some(0), "{dry}");
+    assert!(
+        dry.contains("would remove 0.1.36-2-nightly-free (2 MB)\n"),
+        "{dry}"
+    );
+    assert_eq!(dry.matches("would remove").count(), 1, "{dry}");
+    assert_eq!(left(), before, "a dry run removes nothing");
+    let (code, pruned) = asked(&["cache", "prune"]);
+    assert_eq!(code, Some(0), "{pruned}");
+    assert!(
+        pruned.contains("removed 0.1.36-2-nightly-free (2 MB)\n"),
+        "{pruned}"
+    );
+    assert!(
+        pruned.contains("kept 0.1.33-2-nightly-early (2 MB): a server of a version before 0.1.35"),
+        "{pruned}"
+    );
+    let (code, all) = asked(&["cache", "prune", "--all"]);
+    assert_eq!(code, Some(0), "{all}");
+    assert!(
+        all.contains("removed 0.1.33-2-nightly-early (2 MB); a server of that version that still runs takes no change of a page until it is restarted"),
+        "{all}"
+    );
+    assert!(
+        all.contains("kept 0.1.37-2-nightly-used (2 MB): a server of that version uses it"),
+        "{all}"
+    );
+    assert!(
+        all.contains(
+            "kept 0.1.38-2-nightly-preparing (2 MB): a start of that version prepares its library"
+        ),
+        "{all}"
+    );
+    assert!(
+        all.contains(&format!("kept {own} (2 MB): this version")),
+        "{all}"
+    );
+    assert_eq!(
+        left(),
+        [
+            "0.1.21-2-linked",
+            "0.1.37-2-nightly-used",
+            "0.1.38-2-nightly-preparing",
+            "0.1.39-2-similar",
+            own.as_str(),
+            "notes-0.1.30",
+        ]
+        .map(String::from)
+        .into_iter()
+        .collect::<std::collections::BTreeSet<String>>()
+        .into_iter()
+        .collect::<Vec<String>>()
+    );
+    assert_eq!(
+        fs::read(outside.join("precious")).expect("the folder behind the link"),
+        b"kept"
+    );
+    drop((used, preparing));
+    let many: Vec<String> = (40..60)
+        .map(|minor| format!("0.1.{minor}-2-nightly-many"))
+        .collect();
+    for name in &many {
+        laid(name);
+    }
+    let (one, other) = thread::scope(|scope| {
+        let one = scope.spawn(|| asked(&["cache", "prune", "--all"]));
+        let other = scope.spawn(|| asked(&["cache", "prune", "--all"]));
+        (one.join().expect("one"), other.join().expect("other"))
+    });
+    assert_eq!(
+        (one.0, other.0),
+        (Some(0), Some(0)),
+        "{}\n{}",
+        one.1,
+        other.1
+    );
+    let rest = left();
+    assert!(
+        many.iter().all(|name| !rest.contains(name)),
+        "two prunes at once remove every free folder between them\n{}\n{}\n{rest:?}",
+        one.1,
+        other.1
+    );
+    for arguments in [
+        &["cache", "clean"][..],
+        &["cache", "prune", "--all", "--all"][..],
+        &["cache", "--dry-run"][..],
+    ] {
+        let (code, _) = asked(arguments);
+        assert_eq!(code, Some(2), "{arguments:?}");
+    }
+}
+
+#[test]
+fn a_running_server_holds_its_library_and_its_analysis_processes_their_folders() {
+    let (cache, folder) = Live::lent_kinds("cache-held", false, &[false]);
+    Live::put(
+        &cache.join("0.1.20-2-nightly-old/library/lib.rlib"),
+        &vec![0; 2_000_000],
+    );
+    Live::put(&cache.join("0.1.20-2-nightly-old/ready"), b"");
+    let locals = folder.join("locals");
+    Live::put(
+        &locals.join("999991/stale.rmeta"),
+        b"left by a process that ended",
+    );
+    Live::put(&locals.join("999991.lock"), b"");
+    Live::put(
+        &locals.join("999992/held.rmeta"),
+        b"of a process that lives",
+    );
+    Live::put(&locals.join("999992.lock"), b"");
+    Live::put(
+        &locals.join("999993/kept.rmeta"),
+        b"without a lock of its own",
+    );
+    Live::put(&locals.join("999994.lock"), b"");
+    let living = fs::File::open(locals.join("999992.lock")).expect("the lock");
+    living
+        .lock()
+        .expect("held by the test as by a living process");
+    let live = Live::kept("cache-held-server", Live::DOUBLED, &cache);
+    let reply = live.run(21);
+    assert_eq!(reply.status, 200, "{}", reply.body);
+    let told = live.told();
+    assert!(
+        told.contains("rusterpret: 1 prepared library of other versions take 2 MB in the cache folder; `rusterpret cache` lists them"),
+        "{told}"
+    );
+    let in_use = fs::File::open(folder.join("in-use")).expect("in-use of this version");
+    assert!(
+        matches!(in_use.try_lock(), Err(fs::TryLockError::WouldBlock)),
+        "a running server holds its library"
+    );
+    assert!(!locals.join("999991").exists() && !locals.join("999991.lock").exists());
+    assert!(
+        !locals.join("999994.lock").exists(),
+        "a lock without a folder goes"
+    );
+    assert!(
+        locals.join("999992/held.rmeta").exists(),
+        "the folder of a living process stays"
+    );
+    assert!(
+        locals.join("999993/kept.rmeta").exists(),
+        "a folder without its lock stays"
+    );
+    let held: Vec<String> = fs::read_dir(&locals)
+        .expect("locals")
+        .flatten()
+        .map(|entry| entry.file_name().to_string_lossy().into_owned())
+        .filter(|name| name.ends_with(".lock") && name != "999992.lock")
+        .collect();
+    assert!(
+        !held.is_empty(),
+        "the analysis process holds a lock of its own"
+    );
+    for name in &held {
+        let file = fs::File::open(locals.join(name)).expect("the lock");
+        assert!(
+            matches!(file.try_lock(), Err(fs::TryLockError::WouldBlock)),
+            "{name}"
+        );
+    }
+    drop(live);
+    let freed = (0..100).any(|_| {
+        thread::sleep(Duration::from_millis(50));
+        in_use.try_lock().is_ok()
+    });
+    assert!(
+        freed,
+        "the library is free once the server and its processes ended"
+    );
+}
+
+#[test]
 fn an_option_and_its_value_may_be_one_argument() {
     let mut pipe = Pipe::started(
         "joined-option",
@@ -21521,6 +21783,52 @@ fn a_configuration_of_cargo_that_cargo_cannot_read_answers_like_native_rust_and_
             (200, "1"),
             "{case} {place}: the same server after the repair\n{}",
             live.told()
+        );
+    }
+}
+
+#[test]
+#[ignore = "cold start: prepares the standard library once, run with `cargo test --test acceptance cold_start -- --ignored --test-threads 1`"]
+fn cold_start_of_a_library_removed_while_the_server_runs_prepares_it_again_at_the_next_change() {
+    for (way, options) in [("plain", &[][..]), ("interface", &["--api"][..])] {
+        let cold = Cold::new(&format!("cold-start-gone-{way}"));
+        let live = cold.served(options);
+        let first = live.get("/");
+        assert_eq!((first.status, first.body.as_str()), (200, "42"), "{way}");
+        fs::remove_dir_all(cold.folder(way == "interface")).expect("the library removed");
+        let unchanged = live.get("/");
+        assert_eq!(
+            (unchanged.status, unchanged.body.as_str()),
+            (200, "42"),
+            "{way}"
+        );
+        Live::put(
+            &cold.site.join("index.rs"),
+            b"pub fn run() -> i32 {\n    43\n}\n",
+        );
+        let changed = live.get("/");
+        assert_eq!(
+            (changed.status, changed.body.as_str()),
+            (200, "43"),
+            "{way}: the next change prepares the library again and answers as native Rust\n{}",
+            live.told()
+        );
+        Live::put(
+            &cold.site.join("index.rs"),
+            b"pub fn run() -> i32 {\n    44\n}\n",
+        );
+        let again = live.get("/");
+        assert_eq!((again.status, again.body.as_str()), (200, "44"), "{way}");
+        let told = live.told();
+        assert_eq!(
+            (
+                told.matches("the prepared standard library is gone from the cache folder")
+                    .count(),
+                told.matches("preparing the standard library for interpretation")
+                    .count()
+            ),
+            (1, 2),
+            "{way}: {told}"
         );
     }
 }
