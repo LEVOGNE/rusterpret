@@ -1,0 +1,12 @@
+research/2026-12-23-0.1.35/mac-048300ae/belege/acceptance-vor-cachepfad-korrektur.log:5: trailing whitespace.
++assertion `left == right` failed: 
+research/2026-12-23-0.1.35/mac-048300ae/belege/acceptance-vor-cachepfad-korrektur.log:17: new blank line at EOF.
+research/2026-12-23-0.1.35/mac-048300ae/belege/acceptance.log:7: new blank line at EOF.
+research/2026-12-23-0.1.35/mac-048300ae/belege/delta-produktion-test.patch:6: trailing whitespace.
++ 
+research/2026-12-23-0.1.35/mac-048300ae/belege/delta-produktion-test.patch:8: trailing whitespace.
++ 
+research/2026-12-23-0.1.35/mac-4051a772/belege/cache-1.log:7: new blank line at EOF.
+research/2026-12-23-0.1.35/mac-4051a772/belege/cache-2.log:7: new blank line at EOF.
+research/2026-12-23-0.1.35/mac-4051a772/belege/cache-3.log:7: new blank line at EOF.
+research/2026-12-23-0.1.35/mac-4051a772/belege/server.log:6: new blank line at EOF.

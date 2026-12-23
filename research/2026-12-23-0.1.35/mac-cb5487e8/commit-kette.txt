@@ -1,0 +1,2 @@
+cb5487e85320c21c3b0c5372a5eb18a21086ff62 The output of prune in the README of five languages shows the message of 048300a (found on the Mac)
+2e1029af13ff3702c74e40761e6fd37a5e9dbf00 The archives of the two checks of the deltas on a Mac

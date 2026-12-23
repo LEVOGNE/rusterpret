@@ -1,0 +1,65 @@
+diff --git a/docs/ar/README.md b/docs/ar/README.md
+index aa8cac5..b6d1dfc 100644
+--- a/docs/ar/README.md
++++ b/docs/ar/README.md
+@@ -883,7 +883,7 @@ rusterpret cache [prune [--all] [--dry-run]]
+ ```console
+ $ rusterpret cache prune --dry-run
+ would remove 0.1.33-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB)
+-kept 0.1.34-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): a server of that version uses it
++kept 0.1.34-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): another process holds its file in-use: a server of that version, or another prune
+ kept 0.1.35-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): this version
+ would free 106 MB
+ ```
+diff --git a/docs/de/README.md b/docs/de/README.md
+index 88fa385..fc884b4 100644
+--- a/docs/de/README.md
++++ b/docs/de/README.md
+@@ -1746,7 +1746,7 @@ kein Start vorbereitet:
+ ```console
+ $ rusterpret cache prune --dry-run
+ would remove 0.1.33-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB)
+-kept 0.1.34-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): a server of that version uses it
++kept 0.1.34-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): another process holds its file in-use: a server of that version, or another prune
+ kept 0.1.35-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): this version
+ would free 106 MB
+ ```
+diff --git a/docs/es/README.md b/docs/es/README.md
+index d9f6f0c..d6e2ba0 100644
+--- a/docs/es/README.md
++++ b/docs/es/README.md
+@@ -1705,7 +1705,7 @@ versiones que ningún servidor usa y ningún arranque prepara:
+ ```console
+ $ rusterpret cache prune --dry-run
+ would remove 0.1.33-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB)
+-kept 0.1.34-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): a server of that version uses it
++kept 0.1.34-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): another process holds its file in-use: a server of that version, or another prune
+ kept 0.1.35-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): this version
+ would free 106 MB
+ ```
+diff --git a/docs/fr/README.md b/docs/fr/README.md
+index ebe094e..f3d3223 100644
+--- a/docs/fr/README.md
++++ b/docs/fr/README.md
+@@ -1734,7 +1734,7 @@ qu'aucun démarrage ne prépare :
+ ```console
+ $ rusterpret cache prune --dry-run
+ would remove 0.1.33-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB)
+-kept 0.1.34-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): a server of that version uses it
++kept 0.1.34-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): another process holds its file in-use: a server of that version, or another prune
+ kept 0.1.35-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): this version
+ would free 106 MB
+ ```
+diff --git a/docs/tr/README.md b/docs/tr/README.md
+index 7a31364..7f376a8 100644
+--- a/docs/tr/README.md
++++ b/docs/tr/README.md
+@@ -1681,7 +1681,7 @@ başlatmanın hazırlamadığı diğer sürümlerin klasörlerini kaldırır:
+ ```console
+ $ rusterpret cache prune --dry-run
+ would remove 0.1.33-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB)
+-kept 0.1.34-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): a server of that version uses it
++kept 0.1.34-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): another process holds its file in-use: a server of that version, or another prune
+ kept 0.1.35-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): this version
+ would free 106 MB
+ ```
