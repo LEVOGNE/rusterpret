@@ -1652,7 +1652,8 @@ and keeps it when the file system does not lock. A server of a version before 0.
 lock, so its folder is kept and listed with that reason. `--all` removes it as well; a server of
 that version that still runs then takes no change of a page until it is restarted. `--dry-run`
 shows what would be removed and removes nothing. A folder it removes is first renamed to a hidden
-name and then removed, so a second `prune` at the same time finds it gone. `RUSTERPRET_CACHE` names
+name and then removed, so a second `prune` at the same time finds it gone; such a hidden folder
+that a `prune` left when it ended hard is listed by `cache` and removed by the next `prune`. `RUSTERPRET_CACHE` names
 the folder it works in: a folder there whose name and files follow the scheme is taken for one of
 Rusterpret, so name no folder that holds anything else. The interface for programs has no such operation:
 a program removes nothing in the cache folder of the user who runs the server.

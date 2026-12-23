@@ -13961,6 +13961,7 @@ impl Pantry {
     const LIBRARY: &'static str = "library";
     const GONE: &'static str = "gone";
     const ASIDE: &'static str = "rusterpret-removing";
+    const REMNANT: &'static str = "left by a prune that was interrupted";
     const EARLY: &'static str = "a server of a version before 0.1.35 does not show that it runs; `--all` removes it, and a server of that version that still runs takes no change of a page after it until it is restarted";
     const USAGE: &'static str = "usage: rusterpret cache\n       rusterpret cache prune [--all] [--dry-run]\n\n`cache` lists the prepared libraries in the cache folder. `cache prune` removes those of other versions that no server uses and no start prepares; the library of this version stays. A server of a version before 0.1.35 does not show that it runs, so its folder is removed only with `--all`, and such a server that still runs takes no change of a page after it until it is restarted. `--dry-run` shows what would be removed and removes nothing.";
 
@@ -14004,6 +14005,31 @@ impl Pantry {
         shelves
     }
 
+    fn remnants(&self) -> Vec<Shelf> {
+        let start = format!(".{}-", Self::ASIDE);
+        let mut found: Vec<Shelf> = fs::read_dir(&self.cache)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .filter_map(|entry| {
+                let name = entry.file_name().into_string().ok()?;
+                let (number, rest) = name.strip_prefix(&start)?.split_once('-')?;
+                let numbered =
+                    !number.is_empty() && number.bytes().all(|digit| digit.is_ascii_digit());
+                let folder = entry.path();
+                let real = fs::symlink_metadata(&folder).is_ok_and(|found| found.is_dir());
+                (numbered && !rest.is_empty() && real).then(|| Shelf {
+                    bytes: Shelf::weighed(&folder),
+                    name,
+                    folder,
+                    version: (0, 0, 0),
+                })
+            })
+            .collect();
+        found.sort_by(|one, other| one.name.cmp(&other.name));
+        found
+    }
+
     fn state(shelf: &Shelf) -> String {
         if shelf.own() {
             return String::from("this version");
@@ -14028,6 +14054,9 @@ impl Pantry {
         }
         for shelf in &shelves {
             println!("{}: {}", shelf.shown(), Self::state(shelf));
+        }
+        for remnant in self.remnants() {
+            println!("{}: {}", remnant.shown(), Self::REMNANT);
         }
         ExitCode::SUCCESS
     }
@@ -14088,6 +14117,34 @@ impl Pantry {
                 Err(error) => {
                     failed = true;
                     println!("not removed {}: {error}", shelf.shown());
+                }
+            }
+            drop(held);
+        }
+        for remnant in self.remnants() {
+            let held = remnant
+                .held(Self::LOCK, false)
+                .and_then(|lock| Ok((lock, remnant.held(Tenancy::FILE, false)?)));
+            if let Err(reason) = held {
+                println!("kept {}: {}; {reason}", remnant.shown(), Self::REMNANT);
+                continue;
+            }
+            if dry {
+                println!("would remove {}: {}", remnant.shown(), Self::REMNANT);
+                freed += remnant.bytes;
+                continue;
+            }
+            match fs::remove_dir_all(&remnant.folder) {
+                Ok(()) => {
+                    println!("removed {}: {}", remnant.shown(), Self::REMNANT);
+                    freed += remnant.bytes;
+                }
+                Err(error) if error.kind() == io::ErrorKind::NotFound => {
+                    println!("gone {}: another process removed it", remnant.name);
+                }
+                Err(error) => {
+                    failed = true;
+                    println!("not removed {}: {error}", remnant.shown());
                 }
             }
             drop(held);

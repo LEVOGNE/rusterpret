@@ -11727,6 +11727,91 @@ fn the_cache_command_lists_and_prunes_only_folders_it_made_of_other_versions() {
         one.1,
         other.1
     );
+    let bare = cache.join("0.1.80-2-nightly-bare");
+    Live::put(&bare.join("library/lib.rlib"), &vec![0; 100_000]);
+    Live::put(&bare.join("ready"), b"");
+    let state = || -> Vec<(String, u64, SystemTime)> {
+        let mut found = Vec::new();
+        let mut ahead = vec![bare.clone()];
+        while let Some(next) = ahead.pop() {
+            let data = fs::symlink_metadata(&next).expect("an entry");
+            found.push((
+                next.display().to_string(),
+                data.len(),
+                data.modified().expect("time"),
+            ));
+            if data.is_dir() {
+                ahead.extend(
+                    fs::read_dir(&next)
+                        .expect("a folder")
+                        .flatten()
+                        .map(|entry| entry.path()),
+                );
+            }
+        }
+        found.sort();
+        found
+    };
+    let before = state();
+    for arguments in [
+        &["cache"][..],
+        &["cache", "prune", "--dry-run"][..],
+        &["cache", "prune", "--all", "--dry-run"][..],
+    ] {
+        let (code, said) = asked(arguments);
+        assert_eq!(code, Some(0), "{arguments:?}: {said}");
+        assert_eq!(
+            state(),
+            before,
+            "{arguments:?} changes nothing in the cache folder"
+        );
+    }
+    let (_, said) = asked(&["cache", "prune"]);
+    assert!(said.contains("removed 0.1.80-2-nightly-bare"), "{said}");
+    let remnant = cache.join(".rusterpret-removing-4242-0.1.81-2-nightly-left");
+    Live::put(&remnant.join("library/lib.rlib"), &vec![0; 1_000_000]);
+    Live::put(&remnant.join("lock"), b"");
+    let living = cache.join(".rusterpret-removing-4243-0.1.82-2-nightly-held");
+    Live::put(&living.join("library/lib.rlib"), &vec![0; 1_000_000]);
+    Live::put(&living.join("in-use"), b"");
+    let holder = fs::File::open(living.join("in-use")).expect("in-use");
+    holder.lock().expect("held by a living prune");
+    symlink(
+        &outside,
+        cache.join(".rusterpret-removing-4244-0.1.83-2-linked"),
+    )
+    .expect("a link");
+    let (_, listed) = asked(&["cache"]);
+    assert!(
+        listed.contains(".rusterpret-removing-4242-0.1.81-2-nightly-left (1 MB): left by a prune that was interrupted"),
+        "{listed}"
+    );
+    assert!(!listed.contains("4244"), "{listed}");
+    let (_, dry) = asked(&["cache", "prune", "--dry-run"]);
+    assert!(
+        dry.contains("would remove .rusterpret-removing-4242-0.1.81-2-nightly-left (1 MB)")
+            && remnant.is_dir(),
+        "{dry}"
+    );
+    let (code, pruned) = asked(&["cache", "prune"]);
+    assert_eq!(code, Some(0), "{pruned}");
+    assert!(
+        pruned.contains("removed .rusterpret-removing-4242-0.1.81-2-nightly-left (1 MB)")
+            && !remnant.exists(),
+        "{pruned}"
+    );
+    assert!(
+        pruned.contains("kept .rusterpret-removing-4243-0.1.82-2-nightly-held (1 MB): left by a prune that was interrupted; another process holds its file in-use")
+            && living.is_dir(),
+        "{pruned}"
+    );
+    assert!(
+        cache
+            .join(".rusterpret-removing-4244-0.1.83-2-linked")
+            .exists()
+            && outside.join("precious").exists()
+    );
+    drop(holder);
     if Ground::stands("named pipes", &[Ground::PIPE]) {
         let piped = cache.join("0.1.70-2-nightly-piped");
         Live::put(&piped.join("ready"), b"");
@@ -11738,47 +11823,6 @@ fn the_cache_command_lists_and_prunes_only_folders_it_made_of_other_versions() {
         let linked = cache.join("0.1.71-2-nightly-linked");
         Live::put(&linked.join("ready"), b"");
         symlink(piped.join("in-use"), linked.join("lock")).expect("a link to the pipe");
-        let bare = cache.join("0.1.80-2-nightly-bare");
-        Live::put(&bare.join("library/lib.rlib"), &vec![0; 100_000]);
-        Live::put(&bare.join("ready"), b"");
-        let state = || -> Vec<(String, u64, SystemTime)> {
-            let mut found = Vec::new();
-            let mut ahead = vec![bare.clone()];
-            while let Some(next) = ahead.pop() {
-                let data = fs::symlink_metadata(&next).expect("an entry");
-                found.push((
-                    next.display().to_string(),
-                    data.len(),
-                    data.modified().expect("time"),
-                ));
-                if data.is_dir() {
-                    ahead.extend(
-                        fs::read_dir(&next)
-                            .expect("a folder")
-                            .flatten()
-                            .map(|entry| entry.path()),
-                    );
-                }
-            }
-            found.sort();
-            found
-        };
-        let before = state();
-        for arguments in [
-            &["cache"][..],
-            &["cache", "prune", "--dry-run"][..],
-            &["cache", "prune", "--all", "--dry-run"][..],
-        ] {
-            let (code, said) = asked(arguments);
-            assert_eq!(code, Some(0), "{arguments:?}: {said}");
-            assert_eq!(
-                state(),
-                before,
-                "{arguments:?} changes nothing in the cache folder"
-            );
-        }
-        let (_, said) = asked(&["cache", "prune"]);
-        assert!(said.contains("removed 0.1.80-2-nightly-bare"), "{said}");
         for arguments in [
             &["cache"][..],
             &["cache", "prune", "--dry-run"][..],
@@ -20817,6 +20861,7 @@ fn a_configuration_of_cargo_that_takes_in_other_files_is_refused_before_cargo_re
     if !Ground::stands("the test", &[Ground::PIPE]) {
         return;
     }
+    Live::stocked();
     let control = Local::project("include-control");
     Live::put(
         &control.site.join(".cargo/config.toml"),
@@ -21013,6 +21058,7 @@ fn a_directory_source_with_what_is_no_file_is_refused_before_cargo_reads_it() {
     if !Ground::stands("the test", &[Ground::PIPE]) {
         return;
     }
+    Live::stocked();
     for (case, file) in [
         ("manifest", "strsim-0.11.1/Cargo.toml"),
         ("checksums", "strsim-0.11.1/.cargo-checksum.json"),
