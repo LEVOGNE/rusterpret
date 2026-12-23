@@ -16,7 +16,7 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ### The cache folder: `rusterpret cache` and `rusterpret cache prune`
 
-Every version prepares a standard library of about 106 MB in the cache folder and leaves those of other versions; since 0.1.29 up to two per version. Rusterpret removed none of them (C1 of the inventory). Now:
+Every version prepares a standard library of about 100 MB (106 million bytes) in the cache folder and leaves those of other versions; since 0.1.29 up to two per version. Rusterpret removed none of them (C1 of the inventory). Now:
 
 - **`rusterpret cache`** lists the folders Rusterpret made there, with version, size and state: this version, no server uses it, a server of that version uses it, a start of that version prepares its library, or a version before 0.1.35, whose servers do not show that they run.
 - **`rusterpret cache prune`** removes the folders of other versions that no server uses and no start prepares, one line per folder and the sum at the end; `--dry-run` shows the same and removes nothing. It touches only folders of the cache folder whose name follows the scheme Rusterpret gives them and which hold its file `ready` or `lock`, follows no link, and never touches the folder of the version that runs it.

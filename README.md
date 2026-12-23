@@ -1629,7 +1629,7 @@ the memory of one machine in MiB from 128 to 65536, by default 1024, and `--proc
 of processors from 1 to 32, by default 1. These options have never started a real machine, see
 [What keeps a session apart, and what does not](#what-keeps-a-session-apart-and-what-does-not).
 
-`cache` lists the prepared standard libraries in the cache folder, each about 106 MB, with the
+`cache` lists the prepared standard libraries in the cache folder, each about 100 MB as above, with the
 version that made it and whether it is in use. Every version prepares its own and leaves the
 others; since 0.1.35 the start of a server names how many there are and how much their libraries
 take, without what else such a folder holds, which `cache` adds up.
@@ -1643,7 +1643,8 @@ kept 0.1.35-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): this version
 would free 106 MB
 ```
 
-It touches only folders of the cache folder whose name and files are those Rusterpret makes,
+It counts sizes in millions of bytes, so a library shows as 106 MB there. It touches only folders of
+the cache folder whose name and files are those Rusterpret makes,
 follows no link, and leaves the library of the version that runs it. Since 0.1.35 every server and
 every analysis process holds a shared lock on the file `in-use` of the library it uses, and a start
 that prepares one holds `lock`; `prune` removes a folder only when it gets both for itself at once,
