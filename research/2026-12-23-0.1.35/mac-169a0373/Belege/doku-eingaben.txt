@@ -1,0 +1,23 @@
+README.md: bytegleich.
+CHANGELOG.md: Codeblöcke, Überschriftenzahlen, Tabellenzeilen und Platzhalterbefund gleich.
+BENCHMARKS.md: bytegleich.
+docs/ar/README.md: bytegleich.
+docs/ar/CHANGELOG.md: bytegleich.
+docs/ar/BENCHMARKS.md: bytegleich.
+docs/de/README.md: bytegleich.
+docs/de/CHANGELOG.md: bytegleich.
+docs/de/BENCHMARKS.md: bytegleich.
+docs/es/README.md: bytegleich.
+docs/es/CHANGELOG.md: bytegleich.
+docs/es/BENCHMARKS.md: bytegleich.
+docs/fr/README.md: bytegleich.
+docs/fr/CHANGELOG.md: bytegleich.
+docs/fr/BENCHMARKS.md: bytegleich.
+docs/tr/README.md: bytegleich.
+docs/tr/CHANGELOG.md: bytegleich.
+docs/tr/BENCHMARKS.md: bytegleich.
+CONTRIBUTING.md: bytegleich.
+install.sh: bytegleich.
+rust-toolchain.toml: bytegleich.
+Cargo.toml: bytegleich.
+Dokumententest und Auswertungslogik: bytegleich.

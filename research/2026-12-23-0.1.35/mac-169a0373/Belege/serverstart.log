@@ -1,0 +1,10 @@
+fixture=0.1.20-2-nightly-old marker=ready library_bytes=2000000
+parent_pid=10647 child_pid=10686
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret 0.1.35 serving <Pruefordner>/direkt-site
+http://127.0.0.1:25201/
+rusterpret: the cache folder holds 1 prepared library of other versions, 2 MB for the libraries alone; `rusterpret cache` lists them with what else they hold, and `rusterpret cache prune` removes those no server uses
+prepared index.rs version 1 in 333 ms (ready, 1079 library functions kept, 0 translated, 1079 sent)
+GET / -> 200 OK X-Rusterpret-Steps=479 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+HTTP-Kontrolle: HTTP/1.1 200 OK, Antwort 7
+Serverende: exit status: 0

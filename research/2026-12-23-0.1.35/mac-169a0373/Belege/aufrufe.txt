@@ -1,0 +1,17 @@
+Gemeinsame Einstellungen
+  RUSTUP_TOOLCHAIN=nightly-2026-11-14
+  CARGO_TARGET_DIR=<Pruefordner>/build
+  CARGO_TARGET_AARCH64_APPLE_DARWIN_RUNNER=<Pruefordner>/runner
+  RUSTERPRET_TEST_SKIP=isolation-probe,guest-network
+  RUST_TEST_THREADS=1
+  Eigenes absolutes Original-Skipziel pro Einzeltest
+  Kein CARGO_BUILD_TARGET und keine RUSTERPRET_TARGET-Vorgabe
+  Privates RUSTERPRET_CACHE für den direkten Start
+  Originaltests benutzen CARGO_TARGET_TMPDIR unter dem privaten Cargo-Zielverzeichnis
+
+cargo build --locked --bin rusterpret
+cargo test --locked --test acceptance --no-run
+cargo run --locked --offline --quiet --manifest-path <Pruefordner>/probe/Cargo.toml -- native 'macOS probe'
+cargo run --locked --offline --quiet --manifest-path <Pruefordner>/probe/Cargo.toml -- server <Pruefordner> 25200
+cargo test --locked --test acceptance the_output_of_the_server_keeps_the_text_and_order_of_0_1_26_when_the_analysis_answers_before_its_end -- --exact --nocapture
+cargo test --locked --test acceptance a_running_server_holds_its_library_and_its_analysis_processes_their_folders -- --exact

@@ -1,0 +1,37 @@
+diff --git a/src/main.rs b/src/main.rs
+index a66396b..2eb61e9 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -24493,9 +24493,7 @@ impl Cli {
+             }
+         };
+         let (_, library, _) = Library::places(&cache, guarded);
+-        if let Some(told) = Pantry::told(&cache) {
+-            journal.note(told);
+-        }
++        let shelves = cache.clone();
+         let stock = Larder {
+             cache: Some(cache),
+             limit: options.cargo,
+@@ -24557,6 +24555,9 @@ impl Cli {
+             hosts,
+         });
+         server.announce();
++        if let Some(told) = Pantry::told(&shelves) {
++            server.journal.note(told);
++        }
+         match listener {
+             Some(listener) if served => {
+                 Tether::hold();
+diff --git a/tests/acceptance.rs b/tests/acceptance.rs
+index 6db4715..8f6daa8 100644
+--- a/tests/acceptance.rs
++++ b/tests/acceptance.rs
+@@ -17534,6 +17534,7 @@ fn the_output_of_the_server_keeps_the_text_and_order_of_0_1_26_when_the_analysis
+     let shown: Vec<String> = told
+         .lines()
+         .skip(started)
++        .filter(|line| !line.starts_with("rusterpret: the cache folder holds "))
+         .map(|line| match line.split_once(" X-Rusterpret-Steps=") {
+             Some((head, rest)) => {
+                 format!("{head} {}", rest.split_once(' ').map_or("", |cut| cut.1))

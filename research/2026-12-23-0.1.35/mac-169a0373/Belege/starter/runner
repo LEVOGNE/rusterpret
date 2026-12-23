@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+AZ5_NACHLAUF_BASE=${0%/*}
+export AZ5_NACHLAUF_BINDS="$AZ5_NACHLAUF_BASE/belege/binds.log"
+export DYLD_INSERT_LIBRARIES="$AZ5_NACHLAUF_BASE/ports.dylib"
+exec "$@"
