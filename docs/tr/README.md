@@ -1742,21 +1742,24 @@ olarak gerekeni kurar. `cargo install --path .` ise `rusterpret` komutunu çalı
 Bu tablonun komutları, 0.1.34 için, yayımlanmasından önce `b995b12` kodu üzerinde Linux test
 makinesinde çalıştı (`research/2026-12-22-0.1.34/readme-table/`); derleme, kurulum, paket ve ilk
 başlatma satırları, programı aynı olan `9980ad0` üzerinde, son dört satır ise `7a8e228` üzerinde
-`testctl.py full` komutuyla ve sürümün ölçümüyle çalıştı. 0.1.33'e kadar bu cümle her yeni sürümü
-anıyordu, oysa değişiklik günlüğü bu komutların son çalıştırılışını 0.1.22 için kaydeder. O makine
-8787 portunu başka işler için boş tutar, bu yüzden her `serve` ve port verilen her `mcp` orada başka
-bir portla çalıştı ve her `curl` o porta istek gönderdi:
+`testctl.py full` komutuyla ve sürümün ölçümüyle çalıştı. 0.1.35 için derleme, kurulum, paket ve ilk
+başlatma satırları onun etiketinin kodu üzerinde yeniden, `testctl.py full` ise `169a037` üzerinde
+çalıştı; diğer satırlar onun için yeniden çalıştırılmadı ve `rusterpret cache` komutları [Komut
+satırı](#komut-satırı) bölümünde gösterilir. 0.1.33'e kadar bu cümle her yeni sürümü anıyordu, oysa
+değişiklik günlüğü bu komutların son çalıştırılışını 0.1.22 için kaydeder. O makine 8787 portunu
+başka işler için boş tutar, bu yüzden her `serve` ve port verilen her `mcp` orada başka bir portla
+çalıştı ve her `curl` o porta istek gönderdi:
 
 | Komut | Sonuç |
 | --- | --- |
 | çalışma kopyasında `rustup toolchain install` | `nightly-2026-11-14` toolchain'ini `rust-toolchain.toml` dosyasındaki bileşenlerle kurar |
-| `cargo build --release` | temiz bir target dizininden 0.9 yükte 11.59 s, 0.1.17 için ölçüldü ve o zamandan beri yeniden ölçülmedi; 0.1.34'ün son koduyla 2,717,992 baytlık çalıştırılabilir dosya |
+| `cargo build --release` | temiz bir target dizininden 0.9 yükte 11.59 s, 0.1.17 için ölçüldü ve o zamandan beri yeniden ölçülmedi; 0.1.35'in son koduyla 2,795,872 baytlık çalıştırılabilir dosya |
 | `cargo run --release -- serve ./examples/calculator.rs` | `127.0.0.1` üzerinde hizmet verir ve `16` yanıtını verir |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | aynısı, cargo olmadan |
 | `cargo install --path . --root <directory>`, ardından `rusterpret serve ./examples/calculator.rs` | kurulan komut `127.0.0.1` üzerinde hizmet verir ve `16` yanıtını verir |
 | `cargo package`, ardından çalışma kopyasının dışında `cargo +nightly-2026-11-14 install --path <packaged crate> --root <directory>` | crate, yayımlandığı hâliyle kurulur ve hizmet verir |
 | aynı kurulum, stable toolchain ile | yukarıda anlatıldığı gibi başarısız olur |
-| kurulan komutun boş bir önbellek klasörüyle ilk başlatılışı | standart kütüphaneyi 101 MB yer tutacak şekilde hazırlar, sonra hizmet verir: 0.1.24'ün ölçümünde 14.8 ila 19.2 s içinde, bu tablonun çalıştırılmasında ise 14.9 s içinde |
+| kurulan komutun boş bir önbellek klasörüyle ilk başlatılışı | standart kütüphaneyi 101 MB yer tutacak şekilde hazırlar, sonra hizmet verir: 0.1.24'ün ölçümünde 14.8 ila 19.2 s içinde, 0.1.35 için ise sistem dosyalarını denetlerken bir kez 31.8 s, sonra 14.7 ve 15.2 s içinde; sırayla çalıştırılan 0.1.34 ise 14.8 ve 15.1 s içinde |
 | `rusterpret serve hello.rs`, ardından `curl http://127.0.0.1:8787/` | `42`, `6 * 7` ifadesi `6 * 8` yapıldıktan sonra `48` |
 | `examples/calculator.rs` ile `curl http://127.0.0.1:8787/` | `16`, `let x = 8;` satırı `let x = 9;` yapıldıktan sonra `18` |
 | `run(x: i32)` ile `curl 'http://127.0.0.1:8787/?x=7'`, `?x=-1`, `x` olmadan ve `?x=2000000000` ile | `14`, `0`, 400 durum koduyla eksik parametreyle ilgili cümle ve 500 durum koduyla taşma mesajı |

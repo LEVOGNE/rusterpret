@@ -46,6 +46,80 @@ mit einem älteren Programm laufen, stellt vor jedem Lauf den Zustand des Page C
 andere Prozesse verbrauchen, und führt die übrigen Messungen eines Abschnitts aus. `CONTRIBUTING.md`
 beschreibt seine Phasen.
 
+## 0.1.35
+
+Gemessen am 2026-12-23 auf der unter 0.0.3 beschriebenen Linux-Maschine, mit derselben Toolchain wie
+0.1.34. Was sich geändert hat: der Befehl `cache`, eine Sperre `in-use`, die jeder Server- und
+Analyseprozess hält, eine Zeile über die Bibliotheken anderer Versionen nach der Adresse und eine
+zweite Analyse, wenn die Bibliothek fehlt. **Das ist nicht die vollständige Messung der Version.**
+Die tägliche Prüfung des Systems über seine Dateien (`aide`) lief ab 03:33 stundenlang mit Last auf
+der Platte, deshalb liefen die Phasen von `measure.py` nicht auf dem Code des Tags. Was hier steht,
+wie der Koordinator entschieden hat:
+
+- die Phase `benchmarks` und `crates` von `measure.py` gegen 0.1.34, wie von crates.io installiert,
+  von 02:57 bis 03:23, vor `aide`, auf dem Build von `6dbfb71`; der Weg einer Anfrage hat sich
+  seitdem nicht geändert, der Start schon (`research/2026-12-23-0.1.35/measurement-6dbfb71/`);
+- der Start, im Wechsel mit 0.1.34 auf dem Code des Tags gemessen, je 60 Starts, während `aide` lief
+  (`research/2026-12-23-0.1.35/start/`).
+
+Die vollständige Messung folgt nach der Veröffentlichung.
+
+| Umgebung | Wert |
+| --- | --- |
+| Maschine | AMD Ryzen 9 3950X, 16 Kerne, 32 Threads, 60 GiB Arbeitsspeicher |
+| Platte der gemessenen Ordner | WDC WD30EFRX, eine Festplatte von 3 TB, die sich dreht, mit ext4 (`noatime`) |
+| System | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, läuft seit dem Neustart vom 2026-12-10 um 05:31 |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Build | Profil `release` mit den Vorgaben von cargo; Binärdatei von 2,795,872 Bytes auf dem Code des Tags |
+| Verglichen mit | `rusterpret` 0.1.34, wie es von crates.io installiert wird, 2,718,136 Bytes |
+| Last | in der Phase `benchmarks` erreichten alle 17 Wartezeiten auf eine Last unter 0.9 sie, andere Prozesse nutzten während eines Laufs 0.10 bis 0.12 Prozessoren; die Starts im Wechsel liefen bei einer Last von 2.3 bis 2.4, während `aide` lief, für beide Programme gleich |
+
+### Anfragen in 0.1.35
+
+Drei Läufe des Benchmarks je Programm im Wechsel, ohne die Schnittstelle, auf `6dbfb71`; der
+niedrigste und der höchste Median und p95 der drei Läufe, in Millisekunden. Die Zeile des Starts ist
+hier ausgelassen, siehe unten.
+
+| Messung | Messwerte | 0.1.34 Median | 0.1.34 p95 | 0.1.35 Median | 0.1.35 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Erste Anfrage eines frischen Prozesses | 20 | 35.317 bis 36.434 | 37.439 bis 53.234 | 35.808 bis 36.207 | 43.733 bis 50.666 |
+| Anfrage auf eine wiederverwendete Version, 7 Zeilen | 5,000 | 0.167 bis 0.169 | 0.204 bis 0.241 | 0.148 bis 0.188 | 0.167 bis 0.224 |
+| Anfrage nach einer Änderung, 7 Zeilen | 300 | 6.183 bis 6.185 | 8.484 bis 9.045 | 6.153 bis 6.192 | 6.838 bis 8.687 |
+| Anfrage nach einer Änderung, 59 Zeilen | 300 | 7.787 bis 7.900 | 10.408 bis 10.742 | 7.806 bis 7.922 | 8.264 bis 10.991 |
+| Anfrage nach einer Änderung, Typfehler | 300 | 10.413 bis 10.612 | 11.019 bis 14.625 | 10.596 bis 10.651 | 11.016 bis 14.749 |
+| Anfrage nach einer Änderung, 196 Zeilen | 300 | 35.316 bis 35.776 | 44.566 bis 49.141 | 35.805 bis 37.762 | 49.237 bis 50.450 |
+| Anfrage nach einer Änderung an einem Modul, 101 Zeilen | 300 | 24.507 bis 24.934 | 33.022 bis 34.286 | 24.543 bis 24.754 | 32.877 bis 34.390 |
+| Anfrage fib(27), interpretiert | 30 | 31.895 bis 32.140 | 33.120 bis 33.788 | 31.094 bis 31.774 | 32.634 bis 42.595 |
+| Anfrage, vom Schrittlimit gestoppt | 10 | 469.032 bis 486.033 | 495.650 bis 502.575 | 477.896 bis 485.999 | 486.603 bis 497.005 |
+| Formular, das einen Vorgang speichert (`sync_all`) | 300 | 77.869 bis 78.055 | 78.989 bis 79.093 | 77.629 bis 78.074 | 78.998 bis 79.034 |
+| Formular für einen Vorgang, der schon gespeichert ist | 300 | 0.436 bis 0.456 | 0.759 bis 0.778 | 0.407 bis 0.432 | 0.587 bis 0.766 |
+
+- **Die Mediane überlappen mit 0.1.34 in jeder Zeile bis auf eine,** die Anfrage nach einer Änderung
+  des Programms von 196 Zeilen: 35.805 bis 37.762 ms neben 35.316 bis 35.776 ms, der niedrigste
+  Median 0.03 ms über dem höchsten von 0.1.34. Auch ihr p95 liegt höher, 49.237 bis 50.450 neben
+  44.566 bis 49.141 ms. Auf diesem Weg hat sich nichts geändert; eine Zeile eines Laufs wird hier
+  nicht weiter eingegrenzt.
+- **Die elf Beispielprogramme** gehen dieselben Schritte, und jeder Median überlappt.
+- **Die Phase `crates`:** Die Anfrage nach einer Änderung der Seite dauert 6.86 bis 6.97 ms im
+  Median, nach einer Änderung von `Cargo.toml` 115.5 bis 116.9 ms, eine unveränderte Anfrage 0.43
+  bis 0.51 ms.
+
+### Der Start in 0.1.35
+
+Die Zeit vom Start des Prozesses, bis die Adresse ausgegeben ist, 60 Starts jedes Programms im
+Wechsel auf derselben Seite, in Millisekunden, auf dem Code des Tags:
+
+| Cache-Ordner | 0.1.34 Median / p95 / niedrigster | 0.1.35 Median / p95 / niedrigster |
+| --- | --- | --- |
+| benutzt: diese Version und 0.1.34 mit den Abhängigkeiten vieler Projekte | 7.59 / 8.30 / 6.23 | 7.61 / 8.39 / 6.48 |
+| ein Ordner einer anderen Version | 7.63 / 8.27 / 6.41 | 7.61 / 8.17 / 6.76 |
+| jede Version allein | 7.49 / 8.22 / 6.87 | 7.51 / 8.25 / 6.87 |
+
+- **Der Start ist so schnell wie mit 0.1.34.** Mit der Zeile über andere Versionen vor der Adresse
+  war er es nicht: 8.68 / 9.20 / 7.77 ms im benutzten Cache-Ordner und 8.04 / 8.59 / 7.23 ms allein,
+  und mit den ganzen Ordnern anderer Versionen zusammengezählt 1,002 bis 1,005 ms in der Phase
+  `benchmarks`. Der Port ist in jedem Fall gleich früh offen, 7.55 bis 7.64 ms im Median.
+
 ## 0.1.34
 
 Gemessen am 2026-12-22 auf der unter 0.0.3 beschriebenen Linux-Maschine, mit derselben Toolchain wie

@@ -47,6 +47,82 @@ avec un programme plus ancien, fixe l'état du cache de pages avant chaque exéc
 qu'utilisent les autres processus, et fait les autres mesures d'une section. `CONTRIBUTING.md`
 décrit ses phases.
 
+## 0.1.35
+
+Mesuré le 2026-12-23 sur la machine Linux décrite sous 0.0.3, avec la même toolchain que la 0.1.34.
+Ce qui a changé : la commande `cache`, un verrou `in-use` que tient chaque processus de serveur et
+d'analyse, une ligne sur les bibliothèques des autres versions après l'adresse, et une seconde
+analyse quand la bibliothèque n'est plus là. **Ce n'est pas la mesure complète de la version.** La
+vérification quotidienne que le système fait de ses fichiers (`aide`) a tourné à partir de 03:33
+pendant des heures en chargeant le disque, si bien que les phases de `measure.py` n'ont pas tourné
+sur le code du tag. Ce qui figure ici, comme l'a décidé le coordinateur :
+
+- la phase `benchmarks` et `crates` de `measure.py` contre la 0.1.34 telle qu'installée depuis
+  crates.io, de 02:57 à 03:23, avant `aide`, sur la compilation de `6dbfb71` ; le chemin d'une
+  requête n'a pas changé depuis, le démarrage si
+  (`research/2026-12-23-0.1.35/measurement-6dbfb71/`) ;
+- le démarrage, mesuré à tour de rôle avec la 0.1.34 sur le code du tag, 60 démarrages chacun,
+  pendant que `aide` tournait (`research/2026-12-23-0.1.35/start/`).
+
+La mesure complète suit après la publication.
+
+| Environnement | Valeur |
+| --- | --- |
+| Machine | AMD Ryzen 9 3950X, 16 cœurs, 32 threads, 60 GiB de mémoire |
+| Disque des dossiers mesurés | WDC WD30EFRX, un disque dur rotatif de 3 TB, avec ext4 (`noatime`) |
+| Système | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, en marche depuis le redémarrage du 2026-12-10 à 05:31 |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Compilation | profil `release` avec les valeurs par défaut de cargo ; binaire de 2,795,872 octets sur le code du tag |
+| Comparé avec | `rusterpret` 0.1.34 tel qu'installé depuis crates.io, 2,718,136 octets |
+| Charge | dans la phase `benchmarks`, les 17 attentes d'une charge inférieure à 0.9 l'ont toutes atteinte, d'autres processus ont utilisé 0.10 à 0.12 processeur pendant une exécution ; les démarrages à tour de rôle ont tourné sous une charge de 2.3 à 2.4 pendant que `aide` tournait, la même pour les deux programmes |
+
+### Requêtes dans la 0.1.35
+
+Trois exécutions du benchmark par programme à tour de rôle, sans l'interface, sur `6dbfb71` ; la
+médiane et le p95 les plus bas et les plus hauts des trois exécutions, en millisecondes. La ligne du
+démarrage est laissée de côté ici, voir plus bas.
+
+| Mesure | Échantillons | Médiane 0.1.34 | 0.1.34 p95 | Médiane 0.1.35 | 0.1.35 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| première requête d'un processus neuf | 20 | 35.317 à 36.434 | 37.439 à 53.234 | 35.808 à 36.207 | 43.733 à 50.666 |
+| requête sur une version réutilisée, 7 lignes | 5,000 | 0.167 à 0.169 | 0.204 à 0.241 | 0.148 à 0.188 | 0.167 à 0.224 |
+| requête après une modification, 7 lignes | 300 | 6.183 à 6.185 | 8.484 à 9.045 | 6.153 à 6.192 | 6.838 à 8.687 |
+| requête après une modification, 59 lignes | 300 | 7.787 à 7.900 | 10.408 à 10.742 | 7.806 à 7.922 | 8.264 à 10.991 |
+| requête après une modification, erreur de type | 300 | 10.413 à 10.612 | 11.019 à 14.625 | 10.596 à 10.651 | 11.016 à 14.749 |
+| requête après une modification, 196 lignes | 300 | 35.316 à 35.776 | 44.566 à 49.141 | 35.805 à 37.762 | 49.237 à 50.450 |
+| requête après une modification d'un module, 101 lignes | 300 | 24.507 à 24.934 | 33.022 à 34.286 | 24.543 à 24.754 | 32.877 à 34.390 |
+| requête fib(27) interprétée | 30 | 31.895 à 32.140 | 33.120 à 33.788 | 31.094 à 31.774 | 32.634 à 42.595 |
+| requête arrêtée par la limite de pas | 10 | 469.032 à 486.033 | 495.650 à 502.575 | 477.896 à 485.999 | 486.603 à 497.005 |
+| formulaire qui stocke une affaire (`sync_all`) | 300 | 77.869 à 78.055 | 78.989 à 79.093 | 77.629 à 78.074 | 78.998 à 79.034 |
+| formulaire pour une affaire déjà stockée | 300 | 0.436 à 0.456 | 0.759 à 0.778 | 0.407 à 0.432 | 0.587 à 0.766 |
+
+- **Les médianes se recouvrent avec la 0.1.34 dans chaque ligne sauf une,** la requête après une
+  modification du programme de 196 lignes : 35.805 à 37.762 ms à côté de 35.316 à 35.776 ms, la
+  médiane la plus basse 0.03 ms au-dessus de la plus haute de la 0.1.34. Son p95 est lui aussi plus
+  haut, 49.237 à 50.450 à côté de 44.566 à 49.141 ms. Rien n'a changé sur ce chemin ; une ligne
+  d'une exécution n'est pas cernée davantage ici.
+- **Les onze programmes d'exemple** font les mêmes pas, et chaque médiane se recouvre.
+- **La phase `crates` :** la requête après une modification de la page prend 6.86 à 6.97 ms en
+  médiane, après une modification de `Cargo.toml` 115.5 à 116.9 ms, une requête inchangée 0.43 à
+  0.51 ms.
+
+### Le démarrage dans la 0.1.35
+
+Le temps entre le démarrage du processus et l'affichage de l'adresse, 60 démarrages de chaque
+programme à tour de rôle sur la même page, en millisecondes, sur le code du tag :
+
+| Dossier de cache | Médiane / p95 / plus bas 0.1.34 | Médiane / p95 / plus bas 0.1.35 |
+| --- | --- | --- |
+| utilisé : cette version et la 0.1.34 avec les dépendances de nombreux projets | 7.59 / 8.30 / 6.23 | 7.61 / 8.39 / 6.48 |
+| un dossier d'une autre version | 7.63 / 8.27 / 6.41 | 7.61 / 8.17 / 6.76 |
+| chaque version seule | 7.49 / 8.22 / 6.87 | 7.51 / 8.25 / 6.87 |
+
+- **Le démarrage est aussi rapide qu'avec la 0.1.34.** Avec la ligne sur les autres versions avant
+  l'adresse, il ne l'était pas : 8.68 / 9.20 / 7.77 ms dans le dossier de cache utilisé et 8.04 /
+  8.59 / 7.23 ms seule, et en additionnant les dossiers entiers des autres versions, 1,002 à 1,005
+  ms dans la phase `benchmarks`. Le port est ouvert aussi tôt dans tous les cas, 7.55 à 7.64 ms en
+  médiane.
+
 ## 0.1.34
 
 Mesuré le 2026-12-22 sur la machine Linux décrite sous 0.0.3, avec la même toolchain que la 0.1.33.

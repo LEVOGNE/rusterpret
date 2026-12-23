@@ -45,6 +45,80 @@ programa karşı çalıştırır, her çalıştırmadan önce sayfa önbelleğin
 süreçlerin kullandığını sayar ve bir bölümün diğer ölçümlerini yapar. `CONTRIBUTING.md` aşamalarını
 anlatır.
 
+## 0.1.35
+
+2026-12-23'te, 0.0.3 altında anlatılan Linux makinesinde, 0.1.34 ile aynı toolchain'le ölçüldü.
+Değişen: `cache` komutu, her sunucu ve analiz sürecinin tuttuğu bir `in-use` kilidi, adresten sonra
+diğer sürümlerin kütüphaneleriyle ilgili bir satır ve kütüphane yokken ikinci bir analiz. **Bu,
+sürümün tam ölçümü değildir.** Sistemin dosyalarını her gün denetlemesi (`aide`) 03:33'ten itibaren
+saatlerce diske yük bindirerek çalıştı, bu yüzden `measure.py` aşamaları etiketin kodu üzerinde
+çalıştırılmadı. Koordinatörün kararıyla burada yer alanlar:
+
+- `aide` çalışmadan önce, 02:57'den 03:23'e kadar, `6dbfb71` derlemesi üzerinde, crates.io'dan
+  kurulduğu haliyle 0.1.34'e karşı `measure.py` betiğinin `benchmarks` ve `crates` aşaması; bir
+  isteğin yolu o zamandan beri değişmedi, başlatma değişti
+  (`research/2026-12-23-0.1.35/measurement-6dbfb71/`);
+- `aide` çalışırken etiketin kodu üzerinde 0.1.34 ile sırayla, her biri için 60 başlatmayla ölçülen
+  başlatma (`research/2026-12-23-0.1.35/start/`).
+
+Tam ölçüm, yayımlamanın ardından gelir.
+
+| Ortam | Değer |
+| --- | --- |
+| Makine | AMD Ryzen 9 3950X, 16 çekirdek, 32 thread, 60 GiB bellek |
+| Ölçülen klasörlerin diski | WDC WD30EFRX, dönen 3 TB'lık bir sabit disk, ext4 (`noatime`) ile |
+| Sistem | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, 2026-12-10 05:31'deki yeniden başlatmadan beri çalışıyor |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Derleme | cargo varsayılanlarıyla `release` profili; etiketin kodu üzerinde 2,795,872 baytlık ikili dosya |
+| Karşılaştırılan | crates.io'dan kurulduğu haliyle `rusterpret` 0.1.34, 2,718,136 bayt |
+| Yük | `benchmarks` aşamasında 0.9'un altında bir yük için 17 beklemenin tümü ona ulaştı, başka süreçler bir çalıştırma sırasında 0.10 ila 0.12 işlemci kullandı; sıralı başlatmalar `aide` çalışırken 2.3 ila 2.4 yükte çalıştı, iki program için de aynı |
+
+### 0.1.35'te istekler
+
+Program başına sırayla benchmark'ın üç çalıştırması, arayüz olmadan, `6dbfb71` üzerinde; üç
+çalıştırmanın en düşük ve en yüksek medyanı ve p95 değeri, milisaniye. Başlatma satırı burada
+dışarıda bırakıldı, aşağıya bakın.
+
+| Ölçüm | Örnek sayısı | 0.1.34 medyan | 0.1.34 p95 | 0.1.35 medyan | 0.1.35 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| yeni bir sürecin ilk isteği | 20 | 35.317 ila 36.434 | 37.439 ila 53.234 | 35.808 ila 36.207 | 43.733 ila 50.666 |
+| yeniden kullanılan bir sürümde istek, 7 satır | 5,000 | 0.167 ila 0.169 | 0.204 ila 0.241 | 0.148 ila 0.188 | 0.167 ila 0.224 |
+| düzenlemeden sonraki istek, 7 satır | 300 | 6.183 ila 6.185 | 8.484 ila 9.045 | 6.153 ila 6.192 | 6.838 ila 8.687 |
+| düzenlemeden sonraki istek, 59 satır | 300 | 7.787 ila 7.900 | 10.408 ila 10.742 | 7.806 ila 7.922 | 8.264 ila 10.991 |
+| düzenlemeden sonraki istek, tip hatası | 300 | 10.413 ila 10.612 | 11.019 ila 14.625 | 10.596 ila 10.651 | 11.016 ila 14.749 |
+| düzenlemeden sonraki istek, 196 satır | 300 | 35.316 ila 35.776 | 44.566 ila 49.141 | 35.805 ila 37.762 | 49.237 ila 50.450 |
+| bir modülün düzenlenmesinden sonraki istek, 101 satır | 300 | 24.507 ila 24.934 | 33.022 ila 34.286 | 24.543 ila 24.754 | 32.877 ila 34.390 |
+| fib(27) isteği, yorumlanmış | 30 | 31.895 ila 32.140 | 33.120 ila 33.788 | 31.094 ila 31.774 | 32.634 ila 42.595 |
+| adım sınırının durdurduğu istek | 10 | 469.032 ila 486.033 | 495.650 ila 502.575 | 477.896 ila 485.999 | 486.603 ila 497.005 |
+| bir kaydı saklayan form (`sync_all`) | 300 | 77.869 ila 78.055 | 78.989 ila 79.093 | 77.629 ila 78.074 | 78.998 ila 79.034 |
+| zaten saklanmış bir kayıt için form | 300 | 0.436 ila 0.456 | 0.759 ila 0.778 | 0.407 ila 0.432 | 0.587 ila 0.766 |
+
+- **Medyanlar, biri dışında her satırda 0.1.34 ile örtüşür;** bu satır 196 satırlık programın
+  düzenlenmesinden sonraki istektir: 35.805 ila 37.762 ms'ye karşı 35.316 ila 35.776 ms, en düşük
+  medyan 0.03 ms ile 0.1.34'ün en yükseğinin üzerinde. p95 değeri de daha yüksektir, 49.237 ila
+  50.450'ye karşı 44.566 ila 49.141 ms. O yolda hiçbir şey değişmedi; bir çalıştırmanın tek bir
+  satırı burada daha fazla daraltılmadı.
+- **On bir örnek program** aynı adımları atar ve her medyan örtüşür.
+- **`crates` aşaması:** sayfanın bir değişikliğinden sonraki istek medyanda 6.86 ila 6.97 ms,
+  `Cargo.toml` dosyasının bir değişikliğinden sonra 115.5 ila 116.9 ms, değişmemiş bir istek 0.43
+  ila 0.51 ms sürer.
+
+### 0.1.35'te başlatma
+
+Sürecin başlatılmasından adresin yazdırılmasına kadar geçen süre, aynı sayfada her programın sırayla
+60 başlatması, milisaniye, etiketin kodu üzerinde:
+
+| Önbellek klasörü | 0.1.34 medyan / p95 / en düşük | 0.1.35 medyan / p95 / en düşük |
+| --- | --- | --- |
+| kullanılmış: bu sürüm ve birçok projenin bağımlılıklarıyla 0.1.34 | 7.59 / 8.30 / 6.23 | 7.61 / 8.39 / 6.48 |
+| başka bir sürümün bir klasörü | 7.63 / 8.27 / 6.41 | 7.61 / 8.17 / 6.76 |
+| her sürüm tek başına | 7.49 / 8.22 / 6.87 | 7.51 / 8.25 / 6.87 |
+
+- **Başlatma, 0.1.34'teki kadar hızlıdır.** Diğer sürümlerle ilgili satır adresten önce gelirken
+  öyle değildi: kullanılmış önbellek klasöründe 8.68 / 9.20 / 7.77 ms ve tek başına 8.04 / 8.59 /
+  7.23 ms; diğer sürümlerin klasörlerinin tamamı toplanırken de `benchmarks` aşamasında 1,002 ila
+  1,005 ms. Port her durumda aynı erkenlikte açıktır, medyanda 7.55 ila 7.64 ms.
+
 ## 0.1.34
 
 2026-12-22'de, 0.0.3 altında anlatılan Linux makinesinde, 0.1.33 ile aynı toolchain'le ölçüldü.

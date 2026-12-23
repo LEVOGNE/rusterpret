@@ -1799,21 +1799,25 @@ Les commandes de ce tableau ont été exécutées sur la machine de test Linux p
 code de `b995b12`, avant sa publication (`research/2026-12-22-0.1.34/readme-table/`) ; les lignes de
 la compilation, de l'installation, du paquet et du premier démarrage ont tourné sur `9980ad0`, dont
 le programme est le même, et les quatre dernières lignes avec `testctl.py full` sur `7a8e228` et
-avec la mesure de la version. Jusqu'à la 0.1.33, cette phrase nommait chaque nouvelle version, alors
-que le journal des modifications consigne la dernière exécution de ces commandes pour la 0.1.22.
-Cette machine garde le port 8787 libre pour d'autres travaux, chaque `serve` et chaque `mcp` avec un
-port y ont donc été lancés avec un autre port, et chaque `curl` a interrogé ce port :
+avec la mesure de la version. Pour la 0.1.35, les lignes de la compilation, de l'installation, du
+paquet et du premier démarrage ont tourné de nouveau sur le code de son tag, et `testctl.py full`
+sur `169a037` ; les autres lignes n'ont pas été relancées pour elle, et les commandes de
+`rusterpret cache` figurent sous [Ligne de commande](#ligne-de-commande). Jusqu'à la 0.1.33, cette
+phrase nommait chaque nouvelle version, alors que le journal des modifications consigne la dernière
+exécution de ces commandes pour la 0.1.22. Cette machine garde le port 8787 libre pour d'autres
+travaux, chaque `serve` et chaque `mcp` avec un port y ont donc été lancés avec un autre port, et
+chaque `curl` a interrogé ce port :
 
 | Commande | Résultat |
 | --- | --- |
 | `rustup toolchain install` dans la copie de travail | installe `nightly-2026-11-14` avec les composants de `rust-toolchain.toml` |
-| `cargo build --release` | 11.59 s depuis un répertoire cible vide sous une charge de 0.9, mesuré pour la 0.1.17 et pas de nouveau depuis ; binaire de 2,717,992 octets avec le code final de la 0.1.34 |
+| `cargo build --release` | 11.59 s depuis un répertoire cible vide sous une charge de 0.9, mesuré pour la 0.1.17 et pas de nouveau depuis ; binaire de 2,795,872 octets avec le code final de la 0.1.35 |
 | `cargo run --release -- serve ./examples/calculator.rs` | sert sur `127.0.0.1` et répond `16` |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | idem, sans cargo |
 | `cargo install --path . --root <directory>`, puis `rusterpret serve ./examples/calculator.rs` | la commande installée sert sur `127.0.0.1` et répond `16` |
 | `cargo package`, puis hors de la copie de travail `cargo +nightly-2026-11-14 install --path <packaged crate> --root <directory>` | la crate telle qu'elle est publiée s'installe et sert |
 | la même installation avec la toolchain stable | échoue comme décrit plus haut |
-| le premier démarrage de la commande installée avec un dossier de cache vide | prépare la bibliothèque standard dans 101 MB, puis sert : en 14.8 à 19.2 s dans la mesure de la 0.1.24, et en 14.9 s lors de l'exécution de ce tableau |
+| le premier démarrage de la commande installée avec un dossier de cache vide | prépare la bibliothèque standard dans 101 MB, puis sert : en 14.8 à 19.2 s dans la mesure de la 0.1.24, et pour la 0.1.35 en 31.8 s une fois pendant que le système vérifiait ses fichiers, puis en 14.7 et 15.2 s, à côté de 14.8 et 15.1 s avec la 0.1.34 à tour de rôle |
 | `rusterpret serve hello.rs`, puis `curl http://127.0.0.1:8787/` | `42`, puis `48` après avoir remplacé `6 * 7` par `6 * 8` |
 | `curl http://127.0.0.1:8787/` avec `examples/calculator.rs` | `16`, puis `18` après avoir remplacé `let x = 8;` par `let x = 9;` |
 | `curl 'http://127.0.0.1:8787/?x=7'`, `?x=-1`, sans `x` et avec `?x=2000000000`, avec `run(x: i32)` | `14`, `0`, la phrase sur le paramètre manquant avec le statut 400, et le message de dépassement de capacité avec le statut 500 |
