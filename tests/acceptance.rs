@@ -11603,11 +11603,11 @@ fn the_cache_command_lists_and_prunes_only_folders_it_made_of_other_versions() {
         ("0.1.36-2-nightly-free (2 MB)", "no server uses it"),
         (
             "0.1.37-2-nightly-used (2 MB)",
-            "a server of that version uses it",
+            "another process holds its file in-use: a server of that version, or another prune",
         ),
         (
             "0.1.38-2-nightly-preparing (2 MB)",
-            "a start of that version prepares its library",
+            "another process holds its lock: a start of that version that prepares it, or another prune",
         ),
         (&format!("{own} (2 MB)"), "this version"),
     ] {
@@ -11645,12 +11645,12 @@ fn the_cache_command_lists_and_prunes_only_folders_it_made_of_other_versions() {
         "{all}"
     );
     assert!(
-        all.contains("kept 0.1.37-2-nightly-used (2 MB): a server of that version uses it"),
+        all.contains("kept 0.1.37-2-nightly-used (2 MB): another process holds its file in-use: a server of that version, or another prune"),
         "{all}"
     );
     assert!(
         all.contains(
-            "kept 0.1.38-2-nightly-preparing (2 MB): a start of that version prepares its library"
+            "kept 0.1.38-2-nightly-preparing (2 MB): another process holds its lock: a start of that version that prepares it, or another prune"
         ),
         "{all}"
     );
@@ -11738,6 +11738,47 @@ fn the_cache_command_lists_and_prunes_only_folders_it_made_of_other_versions() {
         let linked = cache.join("0.1.71-2-nightly-linked");
         Live::put(&linked.join("ready"), b"");
         symlink(piped.join("in-use"), linked.join("lock")).expect("a link to the pipe");
+        let bare = cache.join("0.1.80-2-nightly-bare");
+        Live::put(&bare.join("library/lib.rlib"), &vec![0; 100_000]);
+        Live::put(&bare.join("ready"), b"");
+        let state = || -> Vec<(String, u64, SystemTime)> {
+            let mut found = Vec::new();
+            let mut ahead = vec![bare.clone()];
+            while let Some(next) = ahead.pop() {
+                let data = fs::symlink_metadata(&next).expect("an entry");
+                found.push((
+                    next.display().to_string(),
+                    data.len(),
+                    data.modified().expect("time"),
+                ));
+                if data.is_dir() {
+                    ahead.extend(
+                        fs::read_dir(&next)
+                            .expect("a folder")
+                            .flatten()
+                            .map(|entry| entry.path()),
+                    );
+                }
+            }
+            found.sort();
+            found
+        };
+        let before = state();
+        for arguments in [
+            &["cache"][..],
+            &["cache", "prune", "--dry-run"][..],
+            &["cache", "prune", "--all", "--dry-run"][..],
+        ] {
+            let (code, said) = asked(arguments);
+            assert_eq!(code, Some(0), "{arguments:?}: {said}");
+            assert_eq!(
+                state(),
+                before,
+                "{arguments:?} changes nothing in the cache folder"
+            );
+        }
+        let (_, said) = asked(&["cache", "prune"]);
+        assert!(said.contains("removed 0.1.80-2-nightly-bare"), "{said}");
         for arguments in [
             &["cache"][..],
             &["cache", "prune", "--dry-run"][..],

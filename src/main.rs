@@ -13936,8 +13936,12 @@ impl Shelf {
         match file.try_lock() {
             Ok(()) => Ok(Some(file)),
             Err(fs::TryLockError::WouldBlock) => Err(String::from(match name {
-                Pantry::LOCK => "a start of that version prepares its library",
-                _ => "a server of that version uses it",
+                Pantry::LOCK => {
+                    "another process holds its lock: a start of that version that prepares it, or another prune"
+                }
+                _ => {
+                    "another process holds its file in-use: a server of that version, or another prune"
+                }
             })),
             Err(fs::TryLockError::Error(error)) => Err(format!(
                 "its file {name} cannot be locked here, so it is not known whether a server uses it: {error}"
@@ -14041,8 +14045,8 @@ impl Pantry {
                 continue;
             }
             let held = shelf
-                .held(Self::LOCK, true)
-                .and_then(|lock| Ok((lock, shelf.held(Tenancy::FILE, true)?)));
+                .held(Self::LOCK, !dry)
+                .and_then(|lock| Ok((lock, shelf.held(Tenancy::FILE, !dry)?)));
             let held = match held {
                 Ok(held) => held,
                 Err(reason) if reason == Self::GONE => {
