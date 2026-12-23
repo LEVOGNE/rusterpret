@@ -1,0 +1,15 @@
+--- tag/tests/acceptance.rs	2026-12-23 00:59:27
++++ pre/tests/acceptance.rs	2026-12-23 01:00:58
+@@ -34973,4 +34973,12 @@
+             );
+         }
+     }
++}
++#[test]
++fn mac_fixed_port_preflight() {
++    let parent = TcpListener::bind("127.0.0.1:29058").unwrap();
++    let live=Live::folder_with("preflight", &[("index.rs","pub fn run() -> i32 { 1 }")], &["--port","29059"]);
++    assert_eq!(live.address,"127.0.0.1:29059");
++    println!("parent={} child={}", std::process::id(), live.child.id());
++    drop((live,parent));
+ }

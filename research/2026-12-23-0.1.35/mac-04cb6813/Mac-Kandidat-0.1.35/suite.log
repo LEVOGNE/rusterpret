@@ -1,0 +1,13 @@
+   Compiling rusterpret v0.1.35 (<Prüfordner>/src)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.31s
+     Running unittests src/main.rs (<Prüfordner>/suite-build/debug/build/rusterpret/aa82554ab676e068/out/rusterpret-aa82554ab676e068)
+
+running 0 tests
+
+successes:
+
+successes:
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/acceptance.rs (<Prüfordner>/suite-build/debug/build/rusterpret/80f0bcdd9f7058c6/out/acceptance-80f0bcdd9f7058c6)

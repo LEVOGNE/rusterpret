@@ -1,0 +1,107 @@
+3211:fn behind_the_interface_a_page_learns_nothing_from_a_guessed_path_of_the_toolchain() {
+3212-    if !Ground::runs("the test", &["isolation-probe"]) {
+3213-        return;
+3214-    }
+--
+3398:fn a_page_that_sets_a_variable_of_the_environment_is_refused_and_the_server_keeps_its_own() {
+3399-    if !Ground::runs("the test", &["isolation-probe"]) {
+3400-        return;
+3401-    }
+--
+32959:fn a_page_behind_the_interface_reads_no_place_of_a_crate_from_a_panic_it_caught() {
+32960-    if !Ground::runs("the test", &["isolation-probe"]) {
+32961-        return;
+32962-    }
+--
+33112:fn behind_the_interface_a_page_and_a_local_library_read_no_place_outside_the_served_folder() {
+33113-    if !Ground::runs("the test", &["isolation-probe"]) {
+33114-        return;
+33115-    }
+--
+35417:fn behind_the_interface_a_right_guess_in_a_local_library_comes_back_as_a_wrong_one_does() {
+35418-    if !Ground::runs("the test", &["isolation-probe"]) {
+35419-        return;
+35420-    }
+--
+35544:fn behind_the_interface_a_right_guess_of_a_path_comes_back_as_a_wrong_one_does() {
+35545-    if !Ground::runs("the test", &["isolation-probe"]) {
+35546-        return;
+35547-    }
+11057:    if Ground::runs("the proof of the list", &["isolation-probe", "duration"]) {
+9950-#[cfg_attr(
+9951-    not(target_os = "linux"),
+9952:    ignore = "tries the border of the served folder or of a session on purpose, with a path, a link or a pipe outside it: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it"
+9953-)]
+9954-fn a_page_reads_nothing_outside_the_served_folder_while_the_interface_is_on() {
+--
+13373-#[cfg_attr(
+13374-    not(target_os = "linux"),
+13375:    ignore = "tries the border of the served folder or of a session on purpose, with a path, a link or a pipe outside it: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it"
+13376-)]
+13377-fn a_page_of_a_visitor_reaches_nothing_outside_its_session() {
+--
+14313-#[cfg_attr(
+14314-    not(target_os = "linux"),
+14315:    ignore = "tries the border of the served folder or of a session on purpose, with a path, a link or a pipe outside it: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it"
+14316-)]
+14317-fn a_path_dependency_outside_the_served_folder_is_refused_before_cargo_checks_anything() {
+--
+15918-#[cfg_attr(
+15919-    not(target_os = "linux"),
+15920:    ignore = "tries the border of the served folder or of a session on purpose, with a path, a link or a pipe outside it: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it"
+15921-)]
+15922-fn a_path_of_a_target_in_the_manifest_writes_nothing_outside_the_copy() {
+--
+16758-#[cfg_attr(
+16759-    not(target_os = "linux"),
+16760:    ignore = "tries the border of the served folder or of a session on purpose, with a path, a link or a pipe outside it: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it"
+16761-)]
+16762-fn while_the_interface_is_on_a_refusal_names_no_package_of_a_path_outside_the_served_folder() {
+--
+16843-#[cfg_attr(
+16844-    not(target_os = "linux"),
+16845:    ignore = "tries the border of the served folder or of a session on purpose, with a path, a link or a pipe outside it: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it"
+16846-)]
+16847-fn while_the_interface_is_on_a_message_of_cargo_quoting_a_file_outside_reaches_neither_the_answer_nor_the_log()
+--
+20271-#[cfg_attr(
+20272-    not(target_os = "linux"),
+20273:    ignore = "tries the border of the served folder or of a session on purpose, with a path, a link or a pipe outside it: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it"
+20274-)]
+20275-fn a_link_to_a_library_outside_is_refused_before_cargo_reads_its_manifest() {
+--
+22882-#[cfg_attr(
+22883-    not(target_os = "linux"),
+22884:    ignore = "tries the border of the served folder or of a session on purpose, with a path, a link or a pipe outside it: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it"
+22885-)]
+22886-fn paths_in_a_configuration_of_cargo_is_refused_before_cargo_reads_the_place_it_names() {
+--
+24645-#[cfg_attr(
+24646-    not(target_os = "linux"),
+24647:    ignore = "tries the border of the served folder or of a session on purpose, with a path, a link or a pipe outside it: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it"
+24648-)]
+24649-fn a_library_target_of_the_page_s_package_outside_its_folder_is_refused_and_nothing_is_written() {
+--
+27887-#[cfg_attr(
+27888-    not(target_os = "linux"),
+27889:    ignore = "tries the border of the served folder or of a session on purpose, with a path, a link or a pipe outside it: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it"
+27890-)]
+27891-fn a_library_named_for_another_target_passes_the_checks_of_one_that_is_built() {
+--
+33898-#[cfg_attr(
+33899-    not(target_os = "linux"),
+33900:    ignore = "tries the border of the served folder or of a session on purpose, with a path, a link or a pipe outside it: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it"
+33901-)]
+33902-fn behind_the_interface_the_compiler_reads_no_file_itself_that_the_loader_did_not_give_it() {
+--
+34227-#[cfg_attr(
+34228-    not(target_os = "linux"),
+34229:    ignore = "tries the border of the served folder or of a session on purpose, with a path, a link or a pipe outside it: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it"
+34230-)]
+34231-fn behind_the_interface_a_local_library_shows_no_line_of_a_file_the_loader_did_not_give_it() {
+--
+34380-#[cfg_attr(
+34381-    not(target_os = "linux"),
+34382:    ignore = "tries the border of the served folder or of a session on purpose, with a path, a link or a pipe outside it: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it"
+34383-)]
+34384-fn behind_the_interface_a_crate_is_compiled_from_the_files_of_its_folder_alone() {

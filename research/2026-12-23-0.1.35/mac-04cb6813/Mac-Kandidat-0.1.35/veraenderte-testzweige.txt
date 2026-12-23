@@ -1,0 +1,16 @@
+@@ -423,0 +424,8 @@ impl Veiled {
+@@ -1598 +1606 @@ fn rust_outside_the_scope_is_reported() {
+@@ -11255,0 +11264,624 @@ fn registry_entry_and_plugin_stay_in_step() {
++fn the_folder_may_stand_before_between_or_after_the_options() {
++fn a_parameter_of_128_bits_is_read_as_native_rust_parses_it() {
++fn what_a_page_asks_beyond_this_version_comes_as_data_beside_the_text() {
++fn the_cache_command_lists_and_prunes_only_folders_it_made_of_other_versions() {
++fn a_running_server_holds_its_library_and_its_analysis_processes_their_folders() {
++fn two_servers_on_one_cache_sweep_only_the_folders_of_processes_that_ended() {
+@@ -17336,0 +17969,10 @@ fn the_rule_of_the_parameters_says_exactly_what_the_entry_point_takes() {
+@@ -17345,2 +17986,0 @@ fn the_rule_of_the_parameters_says_exactly_what_the_entry_point_takes() {
+@@ -17387 +18027 @@ fn the_rule_of_the_parameters_says_exactly_what_the_entry_point_takes() {
+@@ -17424 +18064 @@ fn the_rule_of_the_parameters_says_exactly_what_the_entry_point_takes() {
+@@ -19950,2 +20590,2 @@ fn a_page_that_takes_in_a_named_pipe_or_a_socket_is_refused_at_once() {
+@@ -21246,0 +21887,46 @@ fn a_configuration_of_cargo_that_cargo_cannot_read_answers_like_native_rust_and_
++fn cold_start_of_a_library_removed_while_the_server_runs_prepares_it_again_at_the_next_change() {

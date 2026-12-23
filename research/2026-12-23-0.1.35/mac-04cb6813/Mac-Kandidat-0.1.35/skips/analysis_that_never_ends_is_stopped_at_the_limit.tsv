@@ -1,0 +1,1 @@
+analysis_that_never_ends_is_stopped_at_the_limit	limit-time	the test not run: its kind limit-time is switched off by RUSTERPRET_TEST_SKIP

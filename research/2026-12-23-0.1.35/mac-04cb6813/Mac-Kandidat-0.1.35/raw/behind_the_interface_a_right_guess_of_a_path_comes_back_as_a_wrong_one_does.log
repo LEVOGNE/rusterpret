@@ -1,0 +1,15 @@
+
+running 1 test
+test behind_the_interface_a_right_guess_of_a_path_comes_back_as_a_wrong_one_does ... ok
+
+successes:
+
+---- behind_the_interface_a_right_guess_of_a_path_comes_back_as_a_wrong_one_does stdout ----
+behind_the_interface_a_right_guess_of_a_path_comes_back_as_a_wrong_one_does: isolation-probe: the test not run: its kind isolation-probe is switched off by RUSTERPRET_TEST_SKIP
+
+
+successes:
+    behind_the_interface_a_right_guess_of_a_path_comes_back_as_a_wrong_one_does
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 449 filtered out; finished in 0.00s
+

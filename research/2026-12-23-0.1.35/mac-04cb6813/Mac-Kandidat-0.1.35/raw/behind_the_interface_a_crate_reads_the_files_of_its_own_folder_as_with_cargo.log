@@ -1,0 +1,15 @@
+
+running 1 test
+test behind_the_interface_a_crate_reads_the_files_of_its_own_folder_as_with_cargo ... ok
+
+successes:
+
+---- behind_the_interface_a_crate_reads_the_files_of_its_own_folder_as_with_cargo stdout ----
+behind_the_interface_a_crate_reads_the_files_of_its_own_folder_as_with_cargo: isolation-probe: the test not run: its kind isolation-probe is switched off by RUSTERPRET_TEST_SKIP
+
+
+successes:
+    behind_the_interface_a_crate_reads_the_files_of_its_own_folder_as_with_cargo
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 449 filtered out; finished in 0.00s
+
