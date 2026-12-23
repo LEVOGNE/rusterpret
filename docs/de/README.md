@@ -1736,12 +1736,12 @@ Programm Firecracker, der Kernel des Gastes und das Abbild mit der Laufzeit, auf
 eine echte Maschine gestartet, siehe
 [Was eine Sitzung abgrenzt und was nicht](#was-eine-sitzung-abgrenzt-und-was-nicht).
 
-`cache` listet die vorbereiteten Standardbibliotheken im Cache-Ordner auf, jede etwa 106 MB groß,
-mit der Version, die sie angelegt hat, und ob sie in Gebrauch ist. Jede Version bereitet ihre eigene
-vor und lässt die anderen liegen; seit 0.1.35 nennt der Start eines Servers, wie viele es sind und
-wie viel Platz ihre Bibliotheken belegen, ohne das, was ein solcher Ordner sonst enthält; das zählt
-`cache` zusammen. `cache prune` entfernt die Ordner anderer Versionen, die kein Server nutzt und
-kein Start vorbereitet:
+`cache` listet die vorbereiteten Standardbibliotheken im Cache-Ordner auf, jede etwa 100 MB groß wie
+oben, mit der Version, die sie angelegt hat, und ob sie in Gebrauch ist. Jede Version bereitet ihre
+eigene vor und lässt die anderen liegen; seit 0.1.35 nennt der Start eines Servers, wie viele es
+sind und wie viel Platz ihre Bibliotheken belegen, ohne das, was ein solcher Ordner sonst enthält;
+das zählt `cache` zusammen. `cache prune` entfernt die Ordner anderer Versionen, die kein Server
+nutzt und kein Start vorbereitet:
 
 ```console
 $ rusterpret cache prune --dry-run
@@ -1751,16 +1751,23 @@ kept 0.1.35-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): this version
 would free 106 MB
 ```
 
-Es berührt nur Ordner des Cache-Ordners, deren Name und Dateien die sind, die Rusterpret anlegt,
-folgt keinem Link und lässt die Bibliothek der Version stehen, die es ausführt. Seit 0.1.35 hält
-jeder Server und jeder Analyseprozess eine gemeinsame Sperre auf die Datei `in-use` der Bibliothek,
-die er nutzt, und ein Start, der eine vorbereitet, hält `lock`; `prune` entfernt einen Ordner nur,
-wenn es beide zugleich für sich allein bekommt, und behält ihn, wenn das Dateisystem nicht sperrt.
-Ein Server einer Version vor 0.1.35 hält keine solche Sperre, deshalb wird sein Ordner behalten und
-mit diesem Grund aufgeführt. `--all` entfernt ihn ebenfalls; ein Server dieser Version, der noch
-läuft, übernimmt dann keine Änderung einer Seite mehr, bis er neu gestartet wird. `--dry-run` zeigt,
-was entfernt würde, und entfernt nichts. Die Schnittstelle für Programme hat keine solche Operation:
-Ein Programm entfernt nichts im Cache-Ordner des Benutzers, der den Server ausführt.
+Es zählt Größen in Millionen Bytes, deshalb erscheint eine Bibliothek dort mit 106 MB. Es berührt
+nur Ordner des Cache-Ordners, deren Name und Dateien die sind, die Rusterpret anlegt, folgt keinem
+Link und lässt die Bibliothek der Version stehen, die es ausführt. Seit 0.1.35 hält jeder Server und
+jeder Analyseprozess eine gemeinsame Sperre auf die Datei `in-use` der Bibliothek, die er nutzt, und
+ein Start, der eine vorbereitet, hält `lock`; `prune` entfernt einen Ordner nur, wenn es beide
+zugleich für sich allein bekommt, und behält ihn, wenn das Dateisystem nicht sperrt. Ein Server
+einer Version vor 0.1.35 hält keine solche Sperre, deshalb wird sein Ordner behalten und mit diesem
+Grund aufgeführt. `--all` entfernt ihn ebenfalls; ein Server dieser Version, der noch läuft,
+übernimmt dann keine Änderung einer Seite mehr, bis er neu gestartet wird. `--dry-run` zeigt, was
+entfernt würde, und entfernt nichts. Ein Ordner, den es entfernt, wird zuerst in einen versteckten
+Namen umbenannt und dann entfernt, sodass ein zweites `prune` zur selben Zeit ihn nicht mehr
+vorfindet; einen solchen versteckten Ordner, den ein `prune` zurückließ, als es hart endete, führt
+`cache` auf, und das nächste `prune` entfernt ihn. `RUSTERPRET_CACHE` nennt den Ordner, in dem es
+arbeitet: Ein Ordner dort, dessen Name und Dateien dem Schema folgen, wird für einen von Rusterpret
+gehalten; nenne deshalb keinen Ordner, der etwas anderes enthält. Die Schnittstelle für Programme
+hat keine solche Operation: Ein Programm entfernt nichts im Cache-Ordner des Benutzers, der den
+Server ausführt.
 
 Ein Server ab 0.1.35, dessen Bibliothek entfernt wird, während er läuft, bereitet sie bei der
 nächsten Änderung einer Seite erneut vor, die dann einmal etwa 15 Sekunden dauert; eine Seite, die

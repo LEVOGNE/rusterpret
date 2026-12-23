@@ -1696,11 +1696,11 @@ Firecracker, el kernel del invitado y la imagen con el entorno de ejecución, en
 su número de procesadores de 1 a 32, 1 por defecto. Estas opciones nunca han iniciado una máquina
 real, consulta [Qué separa una sesión y qué no](#qué-separa-una-sesión-y-qué-no).
 
-`cache` lista las bibliotecas estándar preparadas en la carpeta de caché, de unos 106 MB cada una,
-con la versión que la creó y si está en uso. Cada versión prepara la suya y deja las demás; desde la
-0.1.35 el arranque de un servidor indica cuántas hay y cuánto ocupan sus bibliotecas, sin lo demás
-que contiene una carpeta así, que suma `cache`. `cache prune` elimina las carpetas de otras
-versiones que ningún servidor usa y ningún arranque prepara:
+`cache` lista las bibliotecas estándar preparadas en la carpeta de caché, de unos 100 MB cada una,
+como arriba, con la versión que la creó y si está en uso. Cada versión prepara la suya y deja las
+demás; desde la 0.1.35 el arranque de un servidor indica cuántas hay y cuánto ocupan sus
+bibliotecas, sin lo demás que contiene una carpeta así, que suma `cache`. `cache prune` elimina las
+carpetas de otras versiones que ningún servidor usa y ningún arranque prepara:
 
 ```console
 $ rusterpret cache prune --dry-run
@@ -1710,16 +1710,22 @@ kept 0.1.35-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): this version
 would free 106 MB
 ```
 
-Solo toca carpetas de la carpeta de caché cuyo nombre y archivos son los que crea Rusterpret, no
-sigue ningún enlace y deja la biblioteca de la versión que lo ejecuta. Desde la 0.1.35 cada servidor
-y cada proceso de análisis mantiene un bloqueo compartido sobre el archivo `in-use` de la biblioteca
-que usa, y un arranque que prepara una mantiene `lock`; `prune` elimina una carpeta solo cuando
-obtiene ambos para sí a la vez, y la conserva cuando el sistema de archivos no bloquea. Un servidor
-de una versión anterior a la 0.1.35 no mantiene ese bloqueo, así que su carpeta se conserva y se
-lista con ese motivo. `--all` la elimina también; un servidor de esa versión que siga en marcha no
-recoge entonces ningún cambio de una página hasta que se reinicie. `--dry-run` muestra lo que se
-eliminaría y no elimina nada. La interfaz para programas no tiene esa operación: un programa no
-elimina nada en la carpeta de caché del usuario que ejecuta el servidor.
+Cuenta los tamaños en millones de bytes, así que una biblioteca aparece allí con 106 MB. Solo toca
+carpetas de la carpeta de caché cuyo nombre y archivos son los que crea Rusterpret, no sigue ningún
+enlace y deja la biblioteca de la versión que lo ejecuta. Desde la 0.1.35 cada servidor y cada
+proceso de análisis mantiene un bloqueo compartido sobre el archivo `in-use` de la biblioteca que
+usa, y un arranque que prepara una mantiene `lock`; `prune` elimina una carpeta solo cuando obtiene
+ambos para sí a la vez, y la conserva cuando el sistema de archivos no bloquea. Un servidor de una
+versión anterior a la 0.1.35 no mantiene ese bloqueo, así que su carpeta se conserva y se lista con
+ese motivo. `--all` la elimina también; un servidor de esa versión que siga en marcha no recoge
+entonces ningún cambio de una página hasta que se reinicie. `--dry-run` muestra lo que se eliminaría
+y no elimina nada. Una carpeta que elimina se renombra primero a un nombre oculto y después se
+elimina, así que un segundo `prune` al mismo tiempo ya no la encuentra; una carpeta oculta así, que
+dejó un `prune` al terminar abruptamente, la lista `cache` y la elimina el siguiente `prune`.
+`RUSTERPRET_CACHE` indica la carpeta en la que trabaja: una carpeta allí cuyo nombre y archivos
+siguen el esquema se toma por una de Rusterpret, así que no indiques ninguna carpeta que contenga
+otra cosa. La interfaz para programas no tiene esa operación: un programa no elimina nada en la
+carpeta de caché del usuario que ejecuta el servidor.
 
 Un servidor de la 0.1.35 o posterior cuya biblioteca se elimina mientras está en marcha la vuelve a
 preparar en el siguiente cambio de una página, que entonces tarda una vez unos 15 segundos; una

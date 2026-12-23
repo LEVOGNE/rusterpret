@@ -1724,12 +1724,12 @@ avec KVM. `--memory` est la mémoire d'une machine en MiB, de 128 à 65536, 1024
 de vraie machine, voir
 [Ce qui sépare une session et ce qui ne la sépare pas](#ce-qui-sépare-une-session-et-ce-qui-ne-la-sépare-pas).
 
-`cache` liste les bibliothèques standard préparées dans le dossier de cache, d'environ 106 MB
-chacune, avec la version qui l'a créée et si elle est utilisée. Chaque version prépare la sienne et
-laisse les autres ; depuis la 0.1.35, le démarrage d'un serveur indique combien il y en a et la
-place que prennent leurs bibliothèques, sans le reste de ce que contient un tel dossier, que `cache`
-additionne. `cache prune` supprime les dossiers des autres versions qu'aucun serveur n'utilise et
-qu'aucun démarrage ne prépare :
+`cache` liste les bibliothèques standard préparées dans le dossier de cache, d'environ 100 MB
+chacune comme plus haut, avec la version qui l'a créée et si elle est utilisée. Chaque version
+prépare la sienne et laisse les autres ; depuis la 0.1.35, le démarrage d'un serveur indique combien
+il y en a et la place que prennent leurs bibliothèques, sans le reste de ce que contient un tel
+dossier, que `cache` additionne. `cache prune` supprime les dossiers des autres versions qu'aucun
+serveur n'utilise et qu'aucun démarrage ne prépare :
 
 ```console
 $ rusterpret cache prune --dry-run
@@ -1739,7 +1739,8 @@ kept 0.1.35-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): this version
 would free 106 MB
 ```
 
-Il ne touche que des dossiers du dossier de cache dont le nom et les fichiers sont ceux que crée
+Il compte les tailles en millions d'octets, une bibliothèque y apparaît donc avec 106 MB. Il ne
+touche que des dossiers du dossier de cache dont le nom et les fichiers sont ceux que crée
 Rusterpret, ne suit aucun lien et laisse la bibliothèque de la version qui l'exécute. Depuis la
 0.1.35, chaque serveur et chaque processus d'analyse tient un verrou partagé sur le fichier `in-use`
 de la bibliothèque qu'il utilise, et un démarrage qui en prépare une tient `lock` ; `prune` ne
@@ -1747,9 +1748,14 @@ supprime un dossier que lorsqu'il obtient les deux à la fois pour lui seul, et 
 système de fichiers ne verrouille pas. Un serveur d'une version antérieure à la 0.1.35 ne tient pas
 un tel verrou, son dossier est donc gardé et listé avec ce motif. `--all` le supprime aussi ; un
 serveur de cette version encore en marche ne prend alors plus en compte aucune modification d'une
-page jusqu'à son redémarrage. `--dry-run` montre ce qui serait supprimé et ne supprime rien.
-L'interface pour les programmes n'a pas une telle opération : un programme ne supprime rien dans le
-dossier de cache de l'utilisateur qui exécute le serveur.
+page jusqu'à son redémarrage. `--dry-run` montre ce qui serait supprimé et ne supprime rien. Un
+dossier qu'il supprime est d'abord renommé en un nom caché puis supprimé, de sorte qu'un second
+`prune` au même moment ne le trouve plus ; un tel dossier caché, laissé par un `prune` qui s'est
+arrêté brutalement, est listé par `cache` et supprimé par le `prune` suivant. `RUSTERPRET_CACHE`
+désigne le dossier dans lequel il travaille : un dossier qui s'y trouve et dont le nom et les
+fichiers suivent le schéma est pris pour un dossier de Rusterpret, ne désignez donc aucun dossier
+qui contient autre chose. L'interface pour les programmes n'a pas une telle opération : un programme
+ne supprime rien dans le dossier de cache de l'utilisateur qui exécute le serveur.
 
 Un serveur de la 0.1.35 ou ultérieure dont la bibliothèque est supprimée pendant qu'il tourne la
 prépare de nouveau à la modification suivante d'une page, qui prend alors une fois environ 15

@@ -1671,10 +1671,10 @@ işlemci sayısıdır, 1 ile 32 arasında, varsayılanı 1. Bu seçenekler hiçb
 başlatmadı; bkz.
 [Bir oturumu neyin ayırdığı, neyin ayırmadığı](#bir-oturumu-neyin-ayırdığı-neyin-ayırmadığı).
 
-`cache`, önbellek klasöründeki hazırlanmış standart kütüphaneleri, her biri yaklaşık 106 MB, onları
-hazırlayan sürümle ve kullanımda olup olmadıklarıyla birlikte listeler. Her sürüm kendi
-kütüphanesini hazırlar ve diğerlerini bırakır; 0.1.35'ten beri bir sunucunun başlatılması kaç tane
-olduğunu ve kütüphanelerinin ne kadar yer kapladığını söyler, böyle bir klasörün içerdiği diğer
+`cache`, önbellek klasöründeki hazırlanmış standart kütüphaneleri, her biri yukarıdaki gibi yaklaşık
+100 MB, onları hazırlayan sürümle ve kullanımda olup olmadıklarıyla birlikte listeler. Her sürüm
+kendi kütüphanesini hazırlar ve diğerlerini bırakır; 0.1.35'ten beri bir sunucunun başlatılması kaç
+tane olduğunu ve kütüphanelerinin ne kadar yer kapladığını söyler, böyle bir klasörün içerdiği diğer
 şeyler olmadan; onları `cache` toplar. `cache prune`, hiçbir sunucunun kullanmadığı ve hiçbir
 başlatmanın hazırlamadığı diğer sürümlerin klasörlerini kaldırır:
 
@@ -1686,17 +1686,22 @@ kept 0.1.35-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): this version
 would free 106 MB
 ```
 
-Yalnızca önbellek klasöründe adı ve dosyaları Rusterpret'in oluşturduğu gibi olan klasörlere
-dokunur, hiçbir bağlantıyı izlemez ve kendisini çalıştıran sürümün kütüphanesini bırakır. 0.1.35'ten
-beri her sunucu ve her analiz süreci kullandığı kütüphanenin `in-use` dosyası üzerinde paylaşımlı
-bir kilit tutar; bir kütüphane hazırlayan başlatma da `lock` dosyasını tutar. `prune` bir klasörü
-yalnızca ikisini aynı anda yalnızca kendisi için alabildiğinde kaldırır ve dosya sistemi
-kilitlemiyorsa klasörü bırakır. 0.1.35'ten önceki bir sürümün sunucusu böyle bir kilit tutmaz; bu
-yüzden klasörü bırakılır ve bu gerekçeyle listelenir. `--all` onu da kaldırır; o sürümün hâlâ
-çalışan bir sunucusu bundan sonra yeniden başlatılana kadar bir sayfanın hiçbir değişikliğini almaz.
-`--dry-run` neyin kaldırılacağını gösterir ve hiçbir şeyi kaldırmaz. Programlar için arayüzün böyle
-bir işlemi yoktur: bir program, sunucuyu çalıştıran kullanıcının önbellek klasöründe hiçbir şeyi
-kaldırmaz.
+Boyutları milyon bayt olarak sayar; bu yüzden bir kütüphane orada 106 MB olarak görünür. Yalnızca
+önbellek klasöründe adı ve dosyaları Rusterpret'in oluşturduğu gibi olan klasörlere dokunur, hiçbir
+bağlantıyı izlemez ve kendisini çalıştıran sürümün kütüphanesini bırakır. 0.1.35'ten beri her sunucu
+ve her analiz süreci kullandığı kütüphanenin `in-use` dosyası üzerinde paylaşımlı bir kilit tutar;
+bir kütüphane hazırlayan başlatma da `lock` dosyasını tutar. `prune` bir klasörü yalnızca ikisini
+aynı anda yalnızca kendisi için alabildiğinde kaldırır ve dosya sistemi kilitlemiyorsa klasörü
+bırakır. 0.1.35'ten önceki bir sürümün sunucusu böyle bir kilit tutmaz; bu yüzden klasörü bırakılır
+ve bu gerekçeyle listelenir. `--all` onu da kaldırır; o sürümün hâlâ çalışan bir sunucusu bundan
+sonra yeniden başlatılana kadar bir sayfanın hiçbir değişikliğini almaz. `--dry-run` neyin
+kaldırılacağını gösterir ve hiçbir şeyi kaldırmaz. Kaldırdığı bir klasör önce gizli bir adla yeniden
+adlandırılır, sonra kaldırılır; böylece aynı anda çalışan ikinci bir `prune` onu artık bulamaz. Bir
+`prune` sert biçimde sona erdiğinde geride bıraktığı böyle gizli bir klasörü `cache` listeler ve bir
+sonraki `prune` kaldırır. `RUSTERPRET_CACHE` üzerinde çalıştığı klasörü belirtir: orada adı ve
+dosyaları şemaya uyan bir klasör Rusterpret'e ait sayılır; bu yüzden başka bir şey içeren bir klasör
+belirtme. Programlar için arayüzün böyle bir işlemi yoktur: bir program, sunucuyu çalıştıran
+kullanıcının önbellek klasöründe hiçbir şeyi kaldırmaz.
 
 0.1.35 veya sonraki bir sürümün sunucusu, çalışırken kütüphanesi kaldırılırsa onu bir sayfanın bir
 sonraki değişikliğinde yeniden hazırlar; bu değişiklik o zaman bir kez yaklaşık 15 saniye sürer.
