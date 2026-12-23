@@ -16210,7 +16210,7 @@ impl Crates {
             if from.is_empty() || from == to {
                 continue;
             }
-            for quote in [b'"', b'\''] {
+            for quote in *b"\"'" {
                 let mut written = Vec::with_capacity(moved.len());
                 let mut at = 0;
                 while at < moved.len() {
