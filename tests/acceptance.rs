@@ -11683,13 +11683,36 @@ fn the_cache_command_lists_and_prunes_only_folders_it_made_of_other_versions() {
         .map(|minor| format!("0.1.{minor}-2-nightly-many"))
         .collect();
     for name in &many {
-        laid(name);
+        Live::put(
+            &cache.join(name).join("library/lib.rlib"),
+            &vec![0; 300_000],
+        );
+        Live::put(&cache.join(name).join("ready"), b"");
     }
-    let (one, other) = thread::scope(|scope| {
-        let one = scope.spawn(|| asked(&["cache", "prune", "--all"]));
-        let other = scope.spawn(|| asked(&["cache", "prune", "--all"]));
-        (one.join().expect("one"), other.join().expect("other"))
+    let runs: Vec<(Option<i32>, String)> = thread::scope(|scope| {
+        let started: Vec<_> = (0..4)
+            .map(|_| scope.spawn(|| asked(&["cache", "prune", "--all"])))
+            .collect();
+        started
+            .into_iter()
+            .map(|run| run.join().expect("a prune"))
+            .collect()
     });
+    for name in &many {
+        let removed: usize = runs
+            .iter()
+            .map(|(_, said)| {
+                said.lines()
+                    .filter(|line| line.starts_with(&format!("removed {name} ")))
+                    .count()
+            })
+            .sum();
+        assert_eq!(
+            removed, 1,
+            "{name}: four prunes at once remove it once and say so once\n{runs:?}"
+        );
+    }
+    let (one, other) = (runs[0].clone(), runs[1].clone());
     assert_eq!(
         (one.0, other.0),
         (Some(0), Some(0)),
@@ -11704,6 +11727,39 @@ fn the_cache_command_lists_and_prunes_only_folders_it_made_of_other_versions() {
         one.1,
         other.1
     );
+    if Ground::stands("named pipes", &[Ground::PIPE]) {
+        let piped = cache.join("0.1.70-2-nightly-piped");
+        Live::put(&piped.join("ready"), b"");
+        let made = Command::new("mkfifo")
+            .arg(piped.join("in-use"))
+            .status()
+            .expect("mkfifo must run");
+        assert!(made.success());
+        let linked = cache.join("0.1.71-2-nightly-linked");
+        Live::put(&linked.join("ready"), b"");
+        symlink(piped.join("in-use"), linked.join("lock")).expect("a link to the pipe");
+        for arguments in [
+            &["cache"][..],
+            &["cache", "prune", "--dry-run"][..],
+            &["cache", "prune"][..],
+        ] {
+            let began = Instant::now();
+            let (code, said) = asked(arguments);
+            assert!(
+                began.elapsed() < Duration::from_secs(10),
+                "{arguments:?} waits at a pipe"
+            );
+            assert_eq!(code, Some(0), "{arguments:?}: {said}");
+            assert!(
+                !said.contains("removed 0.1.70") && !said.contains("removed 0.1.71"),
+                "{said}"
+            );
+        }
+        assert!(
+            piped.is_dir() && linked.is_dir(),
+            "a folder whose lock is no regular file stays"
+        );
+    }
     for arguments in [
         &["cache", "clean"][..],
         &["cache", "prune", "--all", "--all"][..],

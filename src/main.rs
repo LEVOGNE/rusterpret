@@ -11783,10 +11783,16 @@ impl Workbench {
                 continue;
             }
             let lock = folder.with_extension(Self::HELD);
-            let Ok(file) = fs::OpenOptions::new().read(true).open(&lock) else {
+            let Ok(file) = ({
+                use std::os::unix::fs::OpenOptionsExt;
+                fs::OpenOptions::new()
+                    .read(true)
+                    .custom_flags(Platform::HOST.nofollow | Platform::HOST.nonblock)
+                    .open(&lock)
+            }) else {
                 continue;
             };
-            if file.try_lock().is_ok() {
+            if file.metadata().is_ok_and(|found| found.is_file()) && file.try_lock().is_ok() {
                 if !alone {
                     let _ = fs::remove_dir_all(&folder);
                 }
@@ -13907,15 +13913,26 @@ impl Shelf {
         self.version < Pantry::FIRST
     }
 
-    fn held(&self, name: &str) -> Result<Option<fs::File>, String> {
-        let file = match fs::OpenOptions::new()
+    fn held(&self, name: &str, made: bool) -> Result<Option<fs::File>, String> {
+        use std::os::unix::fs::OpenOptionsExt;
+        let mut options = fs::OpenOptions::new();
+        options
             .read(true)
-            .open(self.folder.join(name))
-        {
+            .custom_flags(Platform::HOST.nofollow | Platform::HOST.nonblock);
+        if made {
+            options.write(true).create(true).truncate(false);
+        }
+        let file = match options.open(self.folder.join(name)) {
             Ok(file) => file,
-            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
+            Err(error) if error.kind() == io::ErrorKind::NotFound && !made => return Ok(None),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {
+                return Err(String::from(Pantry::GONE));
+            }
             Err(error) => return Err(format!("its file {name} cannot be opened: {error}")),
         };
+        if !file.metadata().is_ok_and(|found| found.is_file()) {
+            return Err(format!("its file {name} is no regular file"));
+        }
         match file.try_lock() {
             Ok(()) => Ok(Some(file)),
             Err(fs::TryLockError::WouldBlock) => Err(String::from(match name {
@@ -13938,6 +13955,8 @@ impl Pantry {
     const READY: &'static str = "ready";
     const LOCK: &'static str = "lock";
     const LIBRARY: &'static str = "library";
+    const GONE: &'static str = "gone";
+    const ASIDE: &'static str = "rusterpret-removing";
     const EARLY: &'static str = "a server of a version before 0.1.35 does not show that it runs; `--all` removes it, and a server of that version that still runs takes no change of a page after it until it is restarted";
     const USAGE: &'static str = "usage: rusterpret cache\n       rusterpret cache prune [--all] [--dry-run]\n\n`cache` lists the prepared libraries in the cache folder. `cache prune` removes those of other versions that no server uses and no start prepares; the library of this version stays. A server of a version before 0.1.35 does not show that it runs, so its folder is removed only with `--all`, and such a server that still runs takes no change of a page after it until it is restarted. `--dry-run` shows what would be removed and removes nothing.";
 
@@ -13988,7 +14007,10 @@ impl Pantry {
         if shelf.early() {
             return String::from(Self::EARLY);
         }
-        match (shelf.held(Self::LOCK), shelf.held(Tenancy::FILE)) {
+        match (
+            shelf.held(Self::LOCK, false),
+            shelf.held(Tenancy::FILE, false),
+        ) {
             (Ok(_), Ok(_)) => String::from("no server uses it"),
             (Err(reason), _) | (_, Err(reason)) => reason,
         }
@@ -14019,10 +14041,14 @@ impl Pantry {
                 continue;
             }
             let held = shelf
-                .held(Self::LOCK)
-                .and_then(|lock| Ok((lock, shelf.held(Tenancy::FILE)?)));
+                .held(Self::LOCK, true)
+                .and_then(|lock| Ok((lock, shelf.held(Tenancy::FILE, true)?)));
             let held = match held {
                 Ok(held) => held,
+                Err(reason) if reason == Self::GONE => {
+                    println!("gone {}: another process removed it", shelf.name);
+                    continue;
+                }
                 Err(reason) => {
                     println!("kept {}: {reason}", shelf.shown());
                     continue;
@@ -14039,7 +14065,15 @@ impl Pantry {
                 freed += shelf.bytes;
                 continue;
             }
-            match fs::remove_dir_all(&shelf.folder) {
+            let aside = self.cache.join(format!(
+                ".{}-{}-{}",
+                Self::ASIDE,
+                std::process::id(),
+                shelf.name
+            ));
+            let removed =
+                fs::rename(&shelf.folder, &aside).and_then(|()| fs::remove_dir_all(&aside));
+            match removed {
                 Ok(()) => {
                     println!("removed {}{early}", shelf.shown());
                     freed += shelf.bytes;

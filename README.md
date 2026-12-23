@@ -1651,7 +1651,10 @@ that prepares one holds `lock`; `prune` removes a folder only when it gets both 
 and keeps it when the file system does not lock. A server of a version before 0.1.35 holds no such
 lock, so its folder is kept and listed with that reason. `--all` removes it as well; a server of
 that version that still runs then takes no change of a page until it is restarted. `--dry-run`
-shows what would be removed and removes nothing. The interface for programs has no such operation:
+shows what would be removed and removes nothing. A folder it removes is first renamed to a hidden
+name and then removed, so a second `prune` at the same time finds it gone. `RUSTERPRET_CACHE` names
+the folder it works in: a folder there whose name and files follow the scheme is taken for one of
+Rusterpret, so name no folder that holds anything else. The interface for programs has no such operation:
 a program removes nothing in the cache folder of the user who runs the server.
 
 A server of 0.1.35 or later whose library is removed while it runs prepares it again at the next
