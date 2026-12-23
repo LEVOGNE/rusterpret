@@ -11417,7 +11417,7 @@ fn a_parameter_of_128_bits_is_read_as_native_rust_parses_it() {
             &format!("{{\"page\":\"/\",\"arguments\":{arguments}}}"),
         );
         assert!(
-            ran.body.contains(&format!("\"status\":200"))
+            ran.body.contains("\"status\":200")
                 && ran.body.contains(&format!("\"body\":\"{expected}\"")),
             "{arguments}: {}",
             ran.body
