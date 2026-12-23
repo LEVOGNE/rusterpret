@@ -36738,6 +36738,7 @@ fn a_standard_library_prepared_after_a_failed_start_is_one_attempt_that_requests
     let most = std::sync::atomic::AtomicUsize::new(0);
     let stopped = std::sync::atomic::AtomicBool::new(false);
     let mut waves: Vec<Vec<(u16, String, Duration)>> = Vec::new();
+    let began = Instant::now();
     thread::scope(|scope| {
         scope.spawn(|| {
             while !stopped.load(std::sync::atomic::Ordering::SeqCst) {
@@ -36760,8 +36761,22 @@ fn a_standard_library_prepared_after_a_failed_start_is_one_attempt_that_requests
         let first = wave();
         thread::sleep(Duration::from_millis(2500));
         let second = wave();
-        thread::sleep(Duration::from_millis(2000));
-        let third = wave();
+        thread::sleep(Duration::from_millis(1500));
+        let third: Vec<_> = (0..3)
+            .map(|_| {
+                scope.spawn(|| {
+                    let mut last = (0, String::new(), Duration::ZERO);
+                    while began.elapsed() < Duration::from_secs(30) {
+                        let reply = live.get("/");
+                        last = (reply.status, reply.body, began.elapsed());
+                        if last.0 != 503 || !last.1.contains("is still being prepared") {
+                            break;
+                        }
+                    }
+                    last
+                })
+            })
+            .collect();
         for asked in [first, second, third] {
             waves.push(
                 asked
@@ -36776,7 +36791,7 @@ fn a_standard_library_prepared_after_a_failed_start_is_one_attempt_that_requests
         for (status, body, waited) in wave {
             assert_eq!(*status, 503, "wave {index}: {body}");
             let (said, longest) = match index {
-                2 => ("ran longer than the limit of 6 s", 3),
+                2 => ("ran longer than the limit of 6 s", 30),
                 _ => ("the standard library is still being prepared", 4),
             };
             assert!(

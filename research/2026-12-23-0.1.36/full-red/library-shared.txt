@@ -1,0 +1,31 @@
+failures:
+
+---- a_standard_library_prepared_after_a_failed_start_is_one_attempt_that_requests_share stdout ----
+
+thread 'a_standard_library_prepared_after_a_failed_start_is_one_attempt_that_requests_share' (3942341) panicked at tests/acceptance.rs:36782:13:
+wave 2 waited 2.001229956s: rusterpret: the standard library is still being prepared, and this request waited for it for the limit of 2 s. Its preparation goes on, ask again. The limit is set with --analysis-limit <seconds>
+
+the log of the server at 127.0.0.1:46103:
+rusterpret: cannot prepare the standard library: a call of cargo ran longer than the limit of 6 s and was ended. The limit is set with --cargo-limit <seconds>
+rusterpret: the server starts without the standard library, and every page answers with this reason until it is prepared
+rusterpret 0.1.36 serving <tmp>/wtf36/.teststatus/deep/target/tmp/rusterpret-3895834-library-shared/site
+http://127.0.0.1:46103/
+GET / -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+GET / -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+GET / -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+GET / -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+GET / -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+GET / -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+GET / -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+GET / -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+GET / -> 503 Service Unavailable X-Rusterpret-Error=compiler X-Rusterpret-Error-Kind=compiler X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+its standard error:
+
+
+
+failures:
+    a_standard_library_prepared_after_a_failed_start_is_one_attempt_that_requests_share
+
+test result: FAILED. 464 passed; 1 failed; 9 ignored; 0 measured; 2 filtered out; finished in 346.22s
+
+error: test failed, to rerun pass `--test acceptance`
