@@ -1,0 +1,7 @@
+3bf24a85 Rusterpret 0.1.34
+v0.1.34
+until the address is printed: .037406593 s
+A-101 A-103 
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 435 passed; 0 failed; 8 ignored; 0 measured; 0 filtered out; finished in 203.34s
+cargo test: 214.498804519 s

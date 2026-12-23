@@ -1,0 +1,5 @@
+without the folder: 791 bytes, sha256 96e71ef5c22c70d4
+with the folder:    791 bytes, sha256 96e71ef5c22c70d4 same
+['    --> <toolchain>/lib/rustlib/src/rust/library/core/src/option.rs:1013:18', '1013 |     pub const fn unwrap(self) -> T {']
+an argument with the byte FF [] -> exit 2 | stdout 0 bytes | rusterpret: the argument /nowhere/site� is not valid UTF-8, and Rusterpret takes only folders, files and options named in UTF-8
+an argument with the byte FF [b'--api'] -> exit 2 | stdout 0 bytes | rusterpret: the argument /nowhere/site� is not valid UTF-8, and Rusterpret takes only folders, files and options named in UTF-8
