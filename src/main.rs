@@ -11187,7 +11187,7 @@ impl Frontend {
             seed.seal.mark ^= 1;
         }
         let mut workbench = Workbench::new(library);
-        let _tenancy = Path::new(library).parent().and_then(Tenancy::taken);
+        let _tenancy = Path::new(library).parent().and_then(Tenancy::joined);
         let mut checked = Checked::default();
         loop {
             let Ok(job) = Packet::receive::<Job>(io::stdin().lock()) else {
@@ -11732,22 +11732,33 @@ impl Workbench {
     const PENDING: &'static str = "lock-pending";
 
     fn new(library: &str) -> Workbench {
-        let folder = Self::of(Path::new(library), std::process::id());
-        let held = folder.parent().and_then(|locals| {
-            fs::create_dir_all(locals).ok()?;
-            Self::swept(locals);
-            let pending = folder.with_extension(Self::PENDING);
-            let file = fs::File::create(&pending).ok()?;
-            file.try_lock().ok()?;
-            fs::rename(&pending, folder.with_extension(Self::HELD)).ok()?;
-            Some(file)
-        });
         Workbench {
-            folder,
+            folder: Self::of(Path::new(library), std::process::id()),
             crafted: HashMap::new(),
             seed: RandomState::new().hash_one((std::process::id(), SystemTime::now())),
             turns: 0,
-            held,
+            held: None,
+        }
+    }
+
+    fn opened(&mut self) -> io::Result<()> {
+        if self.held.is_some() {
+            return Ok(());
+        }
+        let locals = self.folder.parent().unwrap_or(&self.folder);
+        match fs::create_dir(locals) {
+            Err(error) if error.kind() != io::ErrorKind::AlreadyExists => return Err(error),
+            _ => {}
+        }
+        Self::swept(locals);
+        let pending = self.folder.with_extension(Self::PENDING);
+        let file = fs::File::create(&pending)?;
+        file.try_lock().map_err(io::Error::other)?;
+        fs::rename(&pending, self.folder.with_extension(Self::HELD))?;
+        self.held = Some(file);
+        match fs::create_dir(&self.folder) {
+            Err(error) if error.kind() != io::ErrorKind::AlreadyExists => Err(error),
+            _ => Ok(()),
         }
     }
 
@@ -11862,7 +11873,7 @@ impl Workbench {
         }
         let apart = earlier.is_some_and(|earlier| earlier.apart);
         let mark = self.mark();
-        if let Err(error) = fs::create_dir_all(&self.folder) {
+        if let Err(error) = self.opened() {
             let report = format!(
                 "rusterpret: the folder for the local library {} cannot be made: {error}",
                 local.path
@@ -13792,6 +13803,13 @@ impl Tenancy {
 
     fn current(file: &fs::File, folder: &Path) -> bool {
         Self::same(file, &folder.join(Self::FILE))
+    }
+
+    fn joined(folder: &Path) -> Option<fs::File> {
+        let path = folder.join(Self::FILE);
+        let file = fs::File::open(&path).ok()?;
+        file.lock_shared().ok()?;
+        Self::same(&file, &path).then_some(file)
     }
 
     fn taken(folder: &Path) -> Option<fs::File> {

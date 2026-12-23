@@ -11745,9 +11745,16 @@ fn a_running_server_holds_its_library_and_its_analysis_processes_their_folders()
     living
         .lock()
         .expect("held by the test as by a living process");
-    let live = Live::kept("cache-held-server", Live::DOUBLED, &cache);
-    let reply = live.run(21);
-    assert_eq!(reply.status, 200, "{}", reply.body);
+    let shown = cache.display().to_string();
+    let project = Local::project("cache-held-server");
+    let live = project.serve(&[], &[("RUSTERPRET_CACHE", shown.as_str())]);
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.body.as_str()),
+        (200, "1"),
+        "{}",
+        reply.body
+    );
     let told = live.told();
     assert!(
         told.contains("rusterpret: 1 prepared library of other versions take 2 MB in the cache folder; `rusterpret cache` lists them"),
@@ -11838,22 +11845,28 @@ fn two_servers_on_one_cache_sweep_only_the_folders_of_processes_that_ended() {
         names.sort();
         names
     };
-    let first = Live::kept("cache-two-first", Live::DOUBLED, &cache);
-    assert_eq!(first.run(21).status, 200);
+    let shown = cache.display().to_string();
+    let served = |name: &str| {
+        let project = Local::project(name);
+        let live = project.serve(&[], &[("RUSTERPRET_CACHE", shown.as_str())]);
+        (project, live)
+    };
+    let (_one, first) = served("cache-two-first");
+    assert_eq!(first.get("/").status, 200);
     let after_first = numbered();
-    let second = Live::kept("cache-two-second", Live::DOUBLED, &cache);
-    assert_eq!(second.run(21).status, 200);
+    let (_two, second) = served("cache-two-second");
+    assert_eq!(second.get("/").status, 200);
     let both = numbered();
     assert!(
         after_first.iter().all(|name| both.contains(name)) && both.len() > after_first.len(),
         "a second server sweeps none of the folders of the first, which lives: {after_first:?} {both:?}"
     );
-    assert_eq!(first.run(21).status, 200, "the first server still answers");
+    assert_eq!(first.get("/").status, 200, "the first server still answers");
     drop(first);
-    let third = Live::kept("cache-two-third", Live::DOUBLED, &cache);
-    assert_eq!(third.run(21).status, 200);
+    let (_three, third) = served("cache-two-third");
+    assert_eq!(third.get("/").status, 200);
     assert_eq!(
-        second.run(21).status,
+        second.get("/").status,
         200,
         "the second server still answers"
     );
