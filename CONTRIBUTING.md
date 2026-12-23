@@ -3609,6 +3609,14 @@ in six languages.
   - Nothing of 0.1.24 was measured on a Mac. The candidate ran there once before the publication
     (changelog, "Verification of 0.1.24"); eight of the ten new tests of the places were left out
     by the rules of the machine of the check, because their pages read a place on purpose.
+- **Left open by 0.1.35:**
+  - **The full measurement of the release** did not run on the code of the tag, because the
+    daily check of the system's files loaded the disk; it follows after the publication.
+  - **`prune` on a file system without locks** keeps every folder, which was read and not run.
+  - **A rename onto an empty folder** of the same hidden name replaces it; nothing is lost, and no
+    test holds it.
+  - **The line about other versions** is counted in the main thread before the first connection
+    is taken; on a slow file system or with very many versions the first request waits for it.
 - **Left open by 0.1.34:**
   - **A toolchain inside the served folder** was not tried with the interface (P7), and two rules of
     the remap of a session that match at once, a project's own `--remap-path-prefix` beyond its 501
