@@ -220,7 +220,7 @@ adlandırıldı ve testler hiçbiri başarısız olmadan ve hiçbiri elle dışa
 Yayımlandıktan sonra crates.io'dan `--locked` ile kurulan 0.1.29 da orada çalıştı: aynı süreçte bir
 sayfa ve değişikliği, arayüzle bir başlatmadan sonra birincinin yanında ikinci hazırlanmış kütüphane
 ve etiketin testleri, hiçbiri başarısız olmadan ve hiçbiri elle dışarıda bırakılmadan.
-0.1.30 ile 0.1.34 arası sürümler yayımlanmadan önce orada çalıştı, crates.io'dan `--locked` ile
+0.1.30 ile 0.1.35 arası sürümler yayımlanmadan önce orada çalıştı, crates.io'dan `--locked` ile
 kurulmuş hâlleriyle de yayımlandıktan sonra; her etiketin testleri hiçbiri başarısız olmadan ve
 hiçbiri elle dışarıda bırakılmadan geçti. 0.1.33 için paketinin bir hedefi olan bir sayfa, arayüzle
 ve arayüz olmadan dört durumda, `cargo run` komutunun o hedefe verdiği adla yanıt verdi; tek bir

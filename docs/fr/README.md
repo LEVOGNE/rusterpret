@@ -231,7 +231,7 @@ sans aucun test laissé de côté à la main. Après sa publication, la 0.1.29 i
 avec `--locked` y a tourné aussi : une page et son changement dans le même processus, la seconde
 bibliothèque préparée à côté de la première après un démarrage avec l'interface, et les tests de
 l'étiquette sans aucun échec et sans aucun test laissé de côté à la main.
-Les versions 0.1.30 à 0.1.34 y ont tourné avant leur publication et, installées depuis crates.io
+Les versions 0.1.30 à 0.1.35 y ont tourné avant leur publication et, installées depuis crates.io
 avec `--locked`, après celle-ci, et les tests de chaque étiquette sont passés sans aucun échec et
 sans aucun test laissé de côté à la main. Pour la 0.1.33, une page qui est une cible de son paquet a
 répondu avec le nom que `cargo run` donne à cette cible, dans quatre cas avec et sans l'interface,

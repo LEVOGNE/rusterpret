@@ -225,7 +225,7 @@ fallo y sin ninguna omitida a mano. Después de su publicación también corrió
 instalada desde crates.io con `--locked`: una página y su cambio en el mismo proceso, la segunda
 biblioteca preparada junto a la primera después de un arranque con la interfaz, y las pruebas de la
 etiqueta sin ningún fallo y sin ninguna omitida a mano.
-Las versiones 0.1.30 a 0.1.34 corrieron allí antes de su publicación y, instaladas desde crates.io
+Las versiones 0.1.30 a 0.1.35 corrieron allí antes de su publicación y, instaladas desde crates.io
 con `--locked`, después de ella, y las pruebas de cada etiqueta pasaron sin ningún fallo y sin
 ninguna omitida a mano. En la 0.1.33 una página que es un objetivo de su paquete respondió con el
 nombre que `cargo run` da a ese objetivo, en cuatro casos con y sin la interfaz, y un archivo suelto
