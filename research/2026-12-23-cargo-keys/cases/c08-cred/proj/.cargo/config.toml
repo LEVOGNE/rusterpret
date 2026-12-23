@@ -1,0 +1,7 @@
+[registry]
+global-credential-providers = ["$WORK/keys-036/bin/mark-cred", "alias1"]
+credential-provider = ["$WORK/keys-036/bin/mark-cred"]
+[registries.crates-io]
+credential-provider = ["$WORK/keys-036/bin/mark-cred"]
+[credential-alias]
+alias1 = ["$WORK/keys-036/bin/mark-cred"]

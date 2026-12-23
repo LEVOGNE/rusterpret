@@ -43,6 +43,80 @@ turnos contra un programa más antiguo, fija el estado de la caché de páginas 
 cuenta lo que usan los demás procesos y hace las demás mediciones de una sección. `CONTRIBUTING.md`
 describe sus fases.
 
+## 0.1.36
+
+Medido el 2026-12-23 en la máquina Linux descrita en la 0.0.3, con la misma toolchain que la 0.1.35.
+Lo que cambió en el camino de una petición: nada debería cambiar; las llamadas de cargo llevan más
+anulaciones y los flags comprobados, la regla de los nombres ocultos lee una tabla, y las
+comprobaciones de desbordamiento de la biblioteca estándar siguen a la página. **Esta medición no
+corrió en una máquina en reposo, y no es la medición completa de la versión.** La comprobación
+diaria que el sistema hace de sus archivos (`aide`) corrió desde las 03:34 y cargó el disco: la
+presión de entrada y salida que informa el kernel (`/proc/pressure/io`) fue del 33 al 50 por ciento
+y del 90 por ciento al final, y ninguna de las 16 esperas a una carga por debajo de 0.9 la alcanzó.
+Las fases `benchmarks`, `starts` y `crates` de `measure.py` corrieron contra la 0.1.35 tal como se
+instala desde crates.io, de 12:36 a 13:15, sobre la compilación de `bbd8773e`, cuyo programa es el
+de la etiqueta (`research/2026-12-23-0.1.36/measurement/`). Los dos programas corrieron por turnos,
+así que el disco pesó sobre ambos por igual: **las medianas se pueden comparar, el p95 y los valores
+más altos no.** La medición completa de la 0.1.35 y de la 0.1.36 sigue en una ventana de la tarde
+sin `aide`.
+
+| Entorno | Valor |
+| --- | --- |
+| Máquina | AMD Ryzen 9 3950X, 16 núcleos, 32 hilos, 60 GiB de memoria |
+| Disco de las carpetas medidas | WDC WD30EFRX, un disco duro de 3 TB que gira, con ext4 (`noatime`) |
+| Sistema | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, en marcha desde el reinicio del 2026-12-10 a las 05:31 |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Compilación | perfil `release` con los valores por defecto de cargo, binario de 2,875,832 bytes, la compilación del commit `bbd8773e` |
+| Comparado con | `rusterpret` 0.1.35 tal como se instala desde crates.io, 2,796,608 bytes |
+| Límites | 100,000,000 de pasos, 1,000 llamadas anidadas, una pila de 4 MiB y un heap de 64 MiB por petición |
+| Carga | ninguna de las 16 esperas a una carga por debajo de 0.9 la alcanzó, la carga era de 1.55 a 6.95 cuando empezaba una ejecución; otros procesos usaron 0.13 a 0.90 procesadores durante una ejecución del benchmark y 0.70 a 2.27 durante una de `crates`; no se repitió ninguna ejecución |
+| Reloj del procesador | regulador `schedutil` con `acpi-cpufreq`: el procesador baja su frecuencia de reloj cuando no tiene nada que hacer |
+
+### Peticiones en la 0.1.36
+
+Tres ejecuciones del benchmark por programa por turnos, sin la interfaz, con la biblioteca quitada
+de la caché de páginas antes de cada ejecución. La mediana y el p95 más bajos y más altos de las
+tres ejecuciones, milisegundos.
+
+| Medición | Muestras | 0.1.35 mediana | 0.1.35 p95 | 0.1.36 mediana | 0.1.36 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| arranque del proceso hasta que el puerto está abierto | 20 | 7.202 a 7.444 | 7.980 a 8.381 | 7.043 a 7.573 | 8.112 a 10.036 |
+| primera petición de un proceso nuevo | 20 | 37.002 a 39.542 | 48.318 a 52.061 | 35.817 a 38.213 | 51.747 a 61.092 |
+| petición sobre una versión reutilizada, 7 líneas | 5,000 | 0.147 a 0.209 | 0.180 a 0.253 | 0.148 a 0.165 | 0.187 a 0.226 |
+| petición después de una edición, 7 líneas | 300 | 6.282 a 6.339 | 8.214 a 9.060 | 6.003 a 6.363 | 8.175 a 10.012 |
+| petición después de una edición, 59 líneas | 300 | 7.941 a 7.974 | 8.961 a 11.712 | 7.938 a 8.062 | 9.030 a 34.231 |
+| petición después de una edición, error de tipos | 300 | 10.484 a 10.710 | 13.714 a 14.785 | 9.962 a 10.636 | 11.056 a 44.530 |
+| petición después de una edición, 196 líneas | 300 | 35.897 a 37.926 | 48.367 a 116.833 | 35.075 a 36.395 | 46.690 a 51.749 |
+| petición después de una edición de un módulo, 101 líneas | 300 | 24.704 a 25.029 | 32.938 a 34.573 | 24.229 a 24.825 | 32.785 a 34.680 |
+| petición fib(27) interpretada | 30 | 31.690 a 32.252 | 32.831 a 34.761 | 31.920 a 32.178 | 33.454 a 34.775 |
+| petición detenida por el límite de pasos | 10 | 485.179 a 491.650 | 499.208 a 503.501 | 490.350 a 496.424 | 499.143 a 505.397 |
+| formulario que guarda un expediente (`sync_all`) | 300 | 144.611 a 189.219 | 167.538 a 884.718 | 144.717 a 189.014 | 166.969 a 244.713 |
+| formulario para un expediente que ya está guardado | 300 | 0.426 a 0.434 | 0.497 a 0.565 | 0.425 a 0.441 | 0.599 a 0.748 |
+
+- **Las medianas de cada fila se solapan con las de la 0.1.35.** Ninguna fila queda más alta con la
+  0.1.36.
+- **El disco se nota en ambos programas por igual:** el formulario que guarda un expediente tarda
+  144.611 a 189.219 ms y 144.717 a 189.014 ms de mediana, donde la 0.1.34 y la 0.1.33 tardaban 78 ms
+  en la máquina en reposo, y el p95 de varias filas se extiende hasta un múltiplo de su mediana.
+- **Los once programas de ejemplo** dan los mismos pasos con ambos programas. Las medianas de ocho
+  se solapan, y tres quedan más bajas con la 0.1.36: `integers.rs` con 8.508 a 8.560 ms junto a
+  8.611 a 8.937 ms, `collections.rs` con 1.024 a 1.029 ms junto a 1.033 a 1.075 ms, y `details.rs`
+  con 0.809 a 0.810 ms junto a 0.824 a 0.864 ms. Las peticiones que solo interpretan se mueven unos
+  pocos por ciento entre compilaciones (M5 del inventario), así que esto no es una ganancia de la
+  0.1.36.
+- **El primer arranque con una carpeta de caché vacía** tardó 15.12 a 17.80 s con la 0.1.35 y 15.12
+  a 17.83 s con la 0.1.36, tres arranques de cada uno por turnos, 104,914,179 bytes en la carpeta de
+  caché.
+
+### Una página de un proyecto en la 0.1.36
+
+- **La fase `crates`, una ejecución de tres:** la petición tras un cambio de la página tarda 7.15 ms
+  de mediana, tras un cambio de `Cargo.toml` 120.20 ms; los arranques posteriores preparan las
+  dependencias en 115 ms, una petición sin cambios tarda 0.48 ms. Otros procesos usaron 0.83
+  procesadores durante esa ejecución. Las otras dos ejecuciones sufrieron más perturbaciones, con
+  0.70 y 2.27 procesadores usados por otros y arranques posteriores de 336 ms y 1.5 s de mediana, y
+  no se citan; las tres están en la carpeta de la medición.
+
 ## 0.1.35
 
 Medido el 2026-12-23 en la máquina Linux descrita en la 0.0.3, con la misma toolchain que la 0.1.34.

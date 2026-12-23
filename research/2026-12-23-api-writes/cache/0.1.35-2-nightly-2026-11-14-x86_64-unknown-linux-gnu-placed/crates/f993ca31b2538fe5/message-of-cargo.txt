@@ -1,0 +1,6 @@
+rusterpret: cargo metadata ended with exit status: 101 for $WORK/apiwrite-036/work/others/site/Cargo.toml, so the dependencies are not prepared.
+
+error: failed to parse manifest at `$WORK/apiwrite-036/work/others/site/Cargo.toml`
+
+Caused by:
+  manifest is missing either a `[package]` or a `[workspace]`

@@ -1,0 +1,13 @@
+shim-any-compiler: red 1: the_wrapper_of_rusterpret_starts_no_program_  | FAILED. 27 passed; 1 failed; 0 ignored; 0 measu
+outward-allowed: red 2: a_configuration_that_moves_the_lockfile_or_t a_configuration_swapped_while_cargo_waits_mo  | FAILED. 26 passed; 2 failed; 0 ignored; 0 measu
+not-pinned: red 1: a_configuration_swapped_while_cargo_waits_mo  | FAILED. 27 passed; 1 failed; 0 ignored; 0 measu
+advanced-env-left: red 0:  | ok. 28 passed; 0 failed; 0 ignored; 0 measured;
+second-name-allowed: red 1: behind_the_interface_a_configuration_with_a_  | FAILED. 27 passed; 1 failed; 0 ignored; 0 measu
+flags-not-passed: red 1: a_configuration_swapped_while_cargo_waits_mo  | FAILED. 27 passed; 1 failed; 0 ignored; 0 measu
+predicate-never: red 1: the_flags_of_the_tables_of_targets_are_chose  | FAILED. 27 passed; 1 failed; 0 ignored; 0 measu
+stock-key-without-checks: red 1: functions_of_the_standard_library_that_inher  | FAILED. 27 passed; 1 failed; 0 ignored; 0 measu
+differing-package-allowed: red 2: tangle_a_page_without_overflow_checks_and_a_ tangle_a_profile_with_other_overflow_checks_  | FAILED. 26 passed; 2 failed; 0 ignored; 0 measu
+include-inside-allowed: red 12: a_cycle_of_includes_and_more_than_64_include a_change_of_an_included_file_is_taken_at_the behind_the_interface_an_include_of_the_cargo  | FAILED. 16 passed; 12 failed; 0 ignored; 0 meas
+ src/main.rs | 132 +++++++++---------------------------------------------------
+ 1 file changed, 19 insertions(+), 113 deletions(-)
+DONE

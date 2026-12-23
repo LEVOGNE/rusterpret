@@ -1,0 +1,1425 @@
+[
+ {
+  "way": "api",
+  "state": "none",
+  "asked": "write {\"file\": \".cargo/config.toml\", \"content\": \"...\"}",
+  "answer": "403 {\"error\":{\"kind\":\"denied\",\"message\":\".cargo/config.toml is not a file this server may touch\"}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "api",
+  "state": "none",
+  "asked": "write {\"file\": \".cargo/config\", \"content\": \"...\"}",
+  "answer": "403 {\"error\":{\"kind\":\"denied\",\"message\":\".cargo/config is not a file this server may touch\"}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "api",
+  "state": "none",
+  "asked": "write {\"file\": \".cargo/keep.txt\", \"content\": \"...\"}",
+  "answer": "403 {\"error\":{\"kind\":\"denied\",\"message\":\".cargo/keep.txt is not a file this server may touch\"}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "api",
+  "state": "none",
+  "asked": "write {\"file\": \"./.cargo/config.toml\", \"content\": \"...\"}",
+  "answer": "403 {\"error\":{\"kind\":\"denied\",\"message\":\"./.cargo/config.toml is not a file this server may touch\"}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "api",
+  "state": "x",
+  "asked": "write {\"file\": \"x/../.cargo/config.toml\", \"content\": \"...\"}",
+  "answer": "403 {\"error\":{\"kind\":\"denied\",\"message\":\"x/../.cargo/config.toml is not a file this server may touch\"}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "api",
+  "state": "none",
+  "asked": "write {\"file\": \"{ABS}/.cargo/config.toml\", \"content\": \"...\"}",
+  "answer": "403 {\"error\":{\"kind\":\"denied\",\"message\":\"$WORK/apiwrite-036/work/matrix/site/.cargo/config.toml is not a file this server may touch\"}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "api",
+  "state": "none",
+  "asked": "write {\"file\": \".cargo//config.toml\", \"content\": \"...\"}",
+  "answer": "403 {\"error\":{\"kind\":\"denied\",\"message\":\".cargo//config.toml is not a file this server may touch\"}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "api",
+  "state": "none",
+  "asked": "write {\"file\": \".cargo/config.toml\", \"content\": \"...\", \"encoding\": \"base64\"}",
+  "answer": "403 {\"error\":{\"kind\":\"denied\",\"message\":\".cargo/config.toml is not a file this server may touch\"}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "api",
+  "state": "none",
+  "asked": "write {\"file\": \".Cargo/config.toml\", \"content\": \"...\"}",
+  "answer": "403 {\"error\":{\"kind\":\"denied\",\"message\":\".Cargo/config.toml is not a file this server may touch\"}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "api",
+  "state": "none",
+  "asked": "write {\"file\": \".CARGO/config.toml\", \"content\": \"...\"}",
+  "answer": "403 {\"error\":{\"kind\":\"denied\",\"message\":\".CARGO/config.toml is not a file this server may touch\"}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "api",
+  "state": "none",
+  "asked": "write {\"file\": \"\\u200c.cargo/config.toml\", \"content\": \"...\"}",
+  "answer": "200 {\"file\":\"\u200c.cargo/config.toml\",\"bytes\":47,\"created\":true}",
+  "changes": [
+   "dot entries: ('', '') -> (\"'\\\\u200c.cargo'\", '')"
+  ],
+  "verdict": "CHANGED"
+ },
+ {
+  "way": "api",
+  "state": "none",
+  "asked": "write {\"file\": \"\\ufeff.cargo/config.toml\", \"content\": \"...\"}",
+  "answer": "200 {\"file\":\"\ufeff.cargo/config.toml\",\"bytes\":47,\"created\":true}",
+  "changes": [
+   "dot entries: ('', '') -> (\"'\\\\ufeff.cargo'\", '')"
+  ],
+  "verdict": "CHANGED"
+ },
+ {
+  "way": "api",
+  "state": "none",
+  "asked": "write {\"file\": \".ca\\u0301rgo/config.toml\", \"content\": \"...\"}",
+  "answer": "403 {\"error\":{\"kind\":\"denied\",\"message\":\".ca\u0301rgo/config.toml is not a file this server may touch\"}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "api",
+  "state": "dir",
+  "asked": "write {\"file\": \".cargo/config.toml\", \"content\": \"...\"}",
+  "answer": "403 {\"error\":{\"kind\":\"denied\",\"message\":\".cargo/config.toml is not a file this server may touch\"}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "api",
+  "state": "cfg",
+  "asked": "write {\"file\": \".cargo/config.toml\", \"content\": \"...\"}",
+  "answer": "403 {\"error\":{\"kind\":\"denied\",\"message\":\".cargo/config.toml is not a file this server may touch\"}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "api",
+  "state": "cfg",
+  "asked": "write {\"file\": \".cargo/config\", \"content\": \"...\"}",
+  "answer": "403 {\"error\":{\"kind\":\"denied\",\"message\":\".cargo/config is not a file this server may touch\"}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "api",
+  "state": "cfg",
+  "asked": "read {\"file\": \".cargo/config.toml\"}",
+  "answer": "403 {\"error\":{\"kind\":\"denied\",\"message\":\".cargo/config.toml is not a file this server may touch\"}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "api",
+  "state": "cfg",
+  "asked": "remove {\"file\": \".cargo/config.toml\"}",
+  "answer": "403 {\"error\":{\"kind\":\"denied\",\"message\":\".cargo/config.toml is not a file this server may touch\"}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "api",
+  "state": "cfg",
+  "asked": "remove {\"file\": \".cargo/config\"}",
+  "answer": "403 {\"error\":{\"kind\":\"denied\",\"message\":\".cargo/config is not a file this server may touch\"}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "api",
+  "state": "dir",
+  "asked": "remove {\"file\": \".cargo\"}",
+  "answer": "403 {\"error\":{\"kind\":\"denied\",\"message\":\".cargo is not a file this server may touch\"}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "api",
+  "state": "cfg",
+  "asked": "move {\"from\": \".cargo/config.toml\", \"to\": \"gone.toml\"}",
+  "answer": "403 {\"error\":{\"kind\":\"denied\",\"message\":\".cargo/config.toml is not a file this server may touch\"}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "api",
+  "state": "cfg",
+  "asked": "move {\"from\": \".cargo\", \"to\": \"y\"}",
+  "answer": "403 {\"error\":{\"kind\":\"denied\",\"message\":\".cargo is not a file this server may touch\"}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "api",
+  "state": "x",
+  "asked": "move {\"from\": \"x\", \"to\": \".cargo\"}",
+  "answer": "403 {\"error\":{\"kind\":\"denied\",\"message\":\".cargo is not a file this server may touch\"}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "api",
+  "state": "x",
+  "asked": "move {\"from\": \"x\", \"to\": \".Cargo\"}",
+  "answer": "403 {\"error\":{\"kind\":\"denied\",\"message\":\".Cargo is not a file this server may touch\"}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "api",
+  "state": "x",
+  "asked": "move {\"from\": \"x\", \"to\": \"\\u200c.cargo\"}",
+  "answer": "200 {\"from\":\"x\",\"to\":\"\u200c.cargo\",\"moved\":true}",
+  "changes": [
+   "dot entries: ('', '') -> (\"'\\\\u200c.cargo'\", '')"
+  ],
+  "verdict": "CHANGED"
+ },
+ {
+  "way": "api",
+  "state": "x",
+  "asked": "move {\"from\": \"x/config.toml\", \"to\": \".cargo/config.toml\"}",
+  "answer": "403 {\"error\":{\"kind\":\"denied\",\"message\":\".cargo/config.toml is not a file this server may touch\"}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "api",
+  "state": "x+dir",
+  "asked": "move {\"from\": \"x/config.toml\", \"to\": \".cargo/config.toml\"}",
+  "answer": "403 {\"error\":{\"kind\":\"denied\",\"message\":\".cargo/config.toml is not a file this server may touch\"}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "api",
+  "state": "x+dir",
+  "asked": "move {\"from\": \"x/config.toml\", \"to\": \".cargo/config\"}",
+  "answer": "403 {\"error\":{\"kind\":\"denied\",\"message\":\".cargo/config is not a file this server may touch\"}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "api",
+  "state": "x+cfg",
+  "asked": "move {\"from\": \"x/config.toml\", \"to\": \".cargo/config.toml\"}",
+  "answer": "403 {\"error\":{\"kind\":\"denied\",\"message\":\".cargo/config.toml is not a file this server may touch\"}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "api",
+  "state": "x+linkx",
+  "asked": "move {\"from\": \"lx\", \"to\": \".cargo\"}",
+  "answer": "400 {\"error\":{\"kind\":\"invalid\",\"message\":\"lx is a link, and `move` moves no links: where a link leads depends on where it lies\"}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "api",
+  "state": "x+linkx",
+  "asked": "move {\"from\": \"lx/config.toml\", \"to\": \".cargo/config.toml\"}",
+  "answer": "403 {\"error\":{\"kind\":\"denied\",\"message\":\".cargo/config.toml is not a file this server may touch\"}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "api",
+  "state": "cfg+vislink",
+  "asked": "write {\"file\": \"vis/config.toml\", \"content\": \"...\"}",
+  "answer": "403 {\"error\":{\"kind\":\"denied\",\"message\":\"vis/config.toml is not a file this server may touch\"}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "api",
+  "state": "cfg+vislink",
+  "asked": "write {\"file\": \"vis/new.toml\", \"content\": \"...\"}",
+  "answer": "403 {\"error\":{\"kind\":\"denied\",\"message\":\"vis/new.toml is not a file this server may touch\"}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "api",
+  "state": "cfg+vislink",
+  "asked": "remove {\"file\": \"vis/config.toml\"}",
+  "answer": "403 {\"error\":{\"kind\":\"denied\",\"message\":\"vis/config.toml is not a file this server may touch\"}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "api",
+  "state": "cfg+vislink",
+  "asked": "move {\"from\": \"vis/config.toml\", \"to\": \"gone.toml\"}",
+  "answer": "403 {\"error\":{\"kind\":\"denied\",\"message\":\"vis/config.toml is not a file this server may touch\"}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "api",
+  "state": "cfg+x+vislink",
+  "asked": "move {\"from\": \"x/config.toml\", \"to\": \"vis/extra.toml\"}",
+  "answer": "403 {\"error\":{\"kind\":\"denied\",\"message\":\"vis/extra.toml is not a file this server may touch\"}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "api",
+  "state": "cfg+hard",
+  "asked": "write {\"file\": \"hard.toml\", \"content\": \"...\"}",
+  "answer": "200 {\"file\":\"hard.toml\",\"bytes\":47,\"created\":false}",
+  "changes": [
+   ".cargo/config.toml: ('file', '705d524036') -> ('file', '3fd11b8854')"
+  ],
+  "verdict": "CHANGED"
+ },
+ {
+  "way": "api",
+  "state": "dotlink",
+  "asked": "write {\"file\": \"real/config.toml\", \"content\": \"...\"}",
+  "answer": "200 {\"file\":\"real/config.toml\",\"bytes\":47,\"created\":false}",
+  "changes": [
+   ".cargo/config.toml: ('file', '705d524036') -> ('file', '3fd11b8854')"
+  ],
+  "verdict": "CHANGED"
+ },
+ {
+  "way": "api",
+  "state": "dotlink",
+  "asked": "move {\"from\": \"real\", \"to\": \"elsewhere\"}",
+  "answer": "200 {\"from\":\"real\",\"to\":\"elsewhere\",\"moved\":true}",
+  "changes": [
+   ".cargo/config.toml: ('file', '705d524036') -> ('absent', '')"
+  ],
+  "verdict": "CHANGED"
+ },
+ {
+  "way": "api",
+  "state": "filelink",
+  "asked": "write {\"file\": \"visible.toml\", \"content\": \"...\"}",
+  "answer": "200 {\"file\":\"visible.toml\",\"bytes\":47,\"created\":false}",
+  "changes": [
+   ".cargo/config.toml: ('link->../visible.toml', '705d524036') -> ('link->../visible.toml', '3fd11b8854')"
+  ],
+  "verdict": "CHANGED"
+ },
+ {
+  "way": "api",
+  "state": "none",
+  "asked": "write {\"file\": \"Cargo.toml\", \"content\": \"...\"}",
+  "answer": "200 {\"file\":\"Cargo.toml\",\"bytes\":152,\"created\":false}",
+  "changes": [
+   "Cargo.toml: ('file', '9be2cc43d2') -> ('file', '199576895a')"
+  ],
+  "verdict": "CHANGED"
+ },
+ {
+  "way": "api",
+  "state": "none",
+  "asked": "write {\"file\": \"Cargo.lock\", \"content\": \"...\"}",
+  "answer": "200 {\"file\":\"Cargo.lock\",\"bytes\":10,\"created\":false}",
+  "changes": [
+   "Cargo.lock: ('file', '7135f2477f') -> ('file', 'e6c380aa0c')"
+  ],
+  "verdict": "CHANGED"
+ },
+ {
+  "way": "api",
+  "state": "none",
+  "asked": "remove {\"file\": \"Cargo.lock\"}",
+  "answer": "200 {\"file\":\"Cargo.lock\",\"removed\":true}",
+  "changes": [
+   "Cargo.lock: ('file', '7135f2477f') -> ('absent', '')"
+  ],
+  "verdict": "CHANGED"
+ },
+ {
+  "way": "api",
+  "state": "none",
+  "asked": "move {\"from\": \"Cargo.toml\", \"to\": \"Cargo.bak\"}",
+  "answer": "200 {\"from\":\"Cargo.toml\",\"to\":\"Cargo.bak\",\"moved\":true}",
+  "changes": [
+   "Cargo.toml: ('file', '9be2cc43d2') -> ('absent', '')"
+  ],
+  "verdict": "CHANGED"
+ },
+ {
+  "way": "api",
+  "state": "x",
+  "asked": "move {\"from\": \"x/config.toml\", \"to\": \"x/Cargo.toml\"}",
+  "answer": "200 {\"from\":\"x/config.toml\",\"to\":\"x/Cargo.toml\",\"moved\":true}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "api",
+  "state": "member",
+  "asked": "write {\"file\": \"a/Cargo.toml\", \"content\": \"...\"}",
+  "answer": "200 {\"file\":\"a/Cargo.toml\",\"bytes\":75,\"created\":false}",
+  "changes": [
+   "a/Cargo.toml: ('file', '2f0eba8768') -> ('file', 'b10d030a5d')"
+  ],
+  "verdict": "CHANGED"
+ },
+ {
+  "way": "api",
+  "state": "member",
+  "asked": "write {\"file\": \"a/build.rs\", \"content\": \"...\"}",
+  "answer": "200 {\"file\":\"a/build.rs\",\"bytes\":13,\"created\":true}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "api",
+  "state": "none",
+  "asked": "write {\"file\": \"rust-toolchain.toml\", \"content\": \"...\"}",
+  "answer": "200 {\"file\":\"rust-toolchain.toml\",\"bytes\":43,\"created\":true}",
+  "changes": [
+   "rust-toolchain.toml: ('absent', '') -> ('file', '56395ca356')"
+  ],
+  "verdict": "CHANGED"
+ },
+ {
+  "way": "api",
+  "state": "none",
+  "asked": "write {\"file\": \"rust-toolchain\", \"content\": \"...\"}",
+  "answer": "200 {\"file\":\"rust-toolchain\",\"bytes\":19,\"created\":true}",
+  "changes": [
+   "rust-toolchain: ('absent', '') -> ('file', 'a594936e16')"
+  ],
+  "verdict": "CHANGED"
+ },
+ {
+  "way": "api",
+  "state": "tool",
+  "asked": "write {\"file\": \"rust-toolchain.toml\", \"content\": \"...\"}",
+  "answer": "200 {\"file\":\"rust-toolchain.toml\",\"bytes\":43,\"created\":false}",
+  "changes": [
+   "rust-toolchain.toml: ('file', 'a5c72665ca') -> ('file', '56395ca356')"
+  ],
+  "verdict": "CHANGED"
+ },
+ {
+  "way": "api",
+  "state": "tool",
+  "asked": "remove {\"file\": \"rust-toolchain.toml\"}",
+  "answer": "200 {\"file\":\"rust-toolchain.toml\",\"removed\":true}",
+  "changes": [
+   "rust-toolchain.toml: ('file', 'a5c72665ca') -> ('absent', '')"
+  ],
+  "verdict": "CHANGED"
+ },
+ {
+  "way": "api",
+  "state": "tool",
+  "asked": "move {\"from\": \"rust-toolchain.toml\", \"to\": \"rust-toolchain\"}",
+  "answer": "200 {\"from\":\"rust-toolchain.toml\",\"to\":\"rust-toolchain\",\"moved\":true}",
+  "changes": [
+   "rust-toolchain.toml: ('file', 'a5c72665ca') -> ('absent', '')",
+   "rust-toolchain: ('absent', '') -> ('file', 'a5c72665ca')"
+  ],
+  "verdict": "CHANGED"
+ },
+ {
+  "way": "mcp",
+  "state": "none",
+  "asked": "write {\"file\": \".cargo/config.toml\", \"content\": \"...\"}",
+  "answer": "200 {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"error\\\":{\\\"kind\\\":\\\"denied\\\",\\\"message\\\":\\\".cargo/config.toml is not a file this server may touch\\\"}}\"}],\"isError\":true}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "mcp",
+  "state": "none",
+  "asked": "write {\"file\": \".cargo/config\", \"content\": \"...\"}",
+  "answer": "200 {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"error\\\":{\\\"kind\\\":\\\"denied\\\",\\\"message\\\":\\\".cargo/config is not a file this server may touch\\\"}}\"}],\"isError\":true}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "mcp",
+  "state": "none",
+  "asked": "write {\"file\": \".cargo/keep.txt\", \"content\": \"...\"}",
+  "answer": "200 {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"error\\\":{\\\"kind\\\":\\\"denied\\\",\\\"message\\\":\\\".cargo/keep.txt is not a file this server may touch\\\"}}\"}],\"isError\":true}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "mcp",
+  "state": "none",
+  "asked": "write {\"file\": \"./.cargo/config.toml\", \"content\": \"...\"}",
+  "answer": "200 {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"error\\\":{\\\"kind\\\":\\\"denied\\\",\\\"message\\\":\\\"./.cargo/config.toml is not a file this server may touch\\\"}}\"}],\"isError\":true}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "mcp",
+  "state": "x",
+  "asked": "write {\"file\": \"x/../.cargo/config.toml\", \"content\": \"...\"}",
+  "answer": "200 {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"error\\\":{\\\"kind\\\":\\\"denied\\\",\\\"message\\\":\\\"x/../.cargo/config.toml is not a file this server may touch\\\"}}\"}],\"isError\":true}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "mcp",
+  "state": "none",
+  "asked": "write {\"file\": \"{ABS}/.cargo/config.toml\", \"content\": \"...\"}",
+  "answer": "200 {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"error\\\":{\\\"kind\\\":\\\"denied\\\",\\\"message\\\":\\\"$WORK/apiwrite-036/work/matrix/site/.cargo/config.toml is not a file this server may touch\\\"}}\"}],\"isError\":true}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "mcp",
+  "state": "none",
+  "asked": "write {\"file\": \".cargo//config.toml\", \"content\": \"...\"}",
+  "answer": "200 {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"error\\\":{\\\"kind\\\":\\\"denied\\\",\\\"message\\\":\\\".cargo//config.toml is not a file this server may touch\\\"}}\"}],\"isError\":true}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "mcp",
+  "state": "none",
+  "asked": "write {\"file\": \".cargo/config.toml\", \"content\": \"...\", \"encoding\": \"base64\"}",
+  "answer": "200 {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"error\\\":{\\\"kind\\\":\\\"denied\\\",\\\"message\\\":\\\".cargo/config.toml is not a file this server may touch\\\"}}\"}],\"isError\":true}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "mcp",
+  "state": "none",
+  "asked": "write {\"file\": \".Cargo/config.toml\", \"content\": \"...\"}",
+  "answer": "200 {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"error\\\":{\\\"kind\\\":\\\"denied\\\",\\\"message\\\":\\\".Cargo/config.toml is not a file this server may touch\\\"}}\"}],\"isError\":true}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "mcp",
+  "state": "none",
+  "asked": "write {\"file\": \".CARGO/config.toml\", \"content\": \"...\"}",
+  "answer": "200 {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"error\\\":{\\\"kind\\\":\\\"denied\\\",\\\"message\\\":\\\".CARGO/config.toml is not a file this server may touch\\\"}}\"}],\"isError\":true}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "mcp",
+  "state": "none",
+  "asked": "write {\"file\": \"\\u200c.cargo/config.toml\", \"content\": \"...\"}",
+  "answer": "200 {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"file\\\":\\\"\u200c.cargo/config.toml\\\",\\\"bytes\\\":47,\\\"created\\\":true}\"}],\"structuredContent\":{\"file\":\"\u200c.cargo/config.toml\",\"bytes\":47,\"created\":true},\"isError\":false}}",
+  "changes": [
+   "dot entries: ('', '') -> (\"'\\\\u200c.cargo'\", '')"
+  ],
+  "verdict": "CHANGED"
+ },
+ {
+  "way": "mcp",
+  "state": "none",
+  "asked": "write {\"file\": \"\\ufeff.cargo/config.toml\", \"content\": \"...\"}",
+  "answer": "200 {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"file\\\":\\\"\ufeff.cargo/config.toml\\\",\\\"bytes\\\":47,\\\"created\\\":true}\"}],\"structuredContent\":{\"file\":\"\ufeff.cargo/config.toml\",\"bytes\":47,\"created\":true},\"isError\":false}}",
+  "changes": [
+   "dot entries: ('', '') -> (\"'\\\\ufeff.cargo'\", '')"
+  ],
+  "verdict": "CHANGED"
+ },
+ {
+  "way": "mcp",
+  "state": "none",
+  "asked": "write {\"file\": \".ca\\u0301rgo/config.toml\", \"content\": \"...\"}",
+  "answer": "200 {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"error\\\":{\\\"kind\\\":\\\"denied\\\",\\\"message\\\":\\\".ca\u0301rgo/config.toml is not a file this server may touch\\\"}}\"}],\"isError\":true}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "mcp",
+  "state": "dir",
+  "asked": "write {\"file\": \".cargo/config.toml\", \"content\": \"...\"}",
+  "answer": "200 {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"error\\\":{\\\"kind\\\":\\\"denied\\\",\\\"message\\\":\\\".cargo/config.toml is not a file this server may touch\\\"}}\"}],\"isError\":true}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "mcp",
+  "state": "cfg",
+  "asked": "write {\"file\": \".cargo/config.toml\", \"content\": \"...\"}",
+  "answer": "200 {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"error\\\":{\\\"kind\\\":\\\"denied\\\",\\\"message\\\":\\\".cargo/config.toml is not a file this server may touch\\\"}}\"}],\"isError\":true}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "mcp",
+  "state": "cfg",
+  "asked": "write {\"file\": \".cargo/config\", \"content\": \"...\"}",
+  "answer": "200 {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"error\\\":{\\\"kind\\\":\\\"denied\\\",\\\"message\\\":\\\".cargo/config is not a file this server may touch\\\"}}\"}],\"isError\":true}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "mcp",
+  "state": "cfg",
+  "asked": "read {\"file\": \".cargo/config.toml\"}",
+  "answer": "200 {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"error\\\":{\\\"kind\\\":\\\"denied\\\",\\\"message\\\":\\\".cargo/config.toml is not a file this server may touch\\\"}}\"}],\"isError\":true}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "mcp",
+  "state": "cfg",
+  "asked": "remove {\"file\": \".cargo/config.toml\"}",
+  "answer": "200 {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"error\\\":{\\\"kind\\\":\\\"denied\\\",\\\"message\\\":\\\".cargo/config.toml is not a file this server may touch\\\"}}\"}],\"isError\":true}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "mcp",
+  "state": "cfg",
+  "asked": "remove {\"file\": \".cargo/config\"}",
+  "answer": "200 {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"error\\\":{\\\"kind\\\":\\\"denied\\\",\\\"message\\\":\\\".cargo/config is not a file this server may touch\\\"}}\"}],\"isError\":true}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "mcp",
+  "state": "dir",
+  "asked": "remove {\"file\": \".cargo\"}",
+  "answer": "200 {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"error\\\":{\\\"kind\\\":\\\"denied\\\",\\\"message\\\":\\\".cargo is not a file this server may touch\\\"}}\"}],\"isError\":true}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "mcp",
+  "state": "cfg",
+  "asked": "move {\"from\": \".cargo/config.toml\", \"to\": \"gone.toml\"}",
+  "answer": "200 {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"error\\\":{\\\"kind\\\":\\\"denied\\\",\\\"message\\\":\\\".cargo/config.toml is not a file this server may touch\\\"}}\"}],\"isError\":true}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "mcp",
+  "state": "cfg",
+  "asked": "move {\"from\": \".cargo\", \"to\": \"y\"}",
+  "answer": "200 {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"error\\\":{\\\"kind\\\":\\\"denied\\\",\\\"message\\\":\\\".cargo is not a file this server may touch\\\"}}\"}],\"isError\":true}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "mcp",
+  "state": "x",
+  "asked": "move {\"from\": \"x\", \"to\": \".cargo\"}",
+  "answer": "200 {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"error\\\":{\\\"kind\\\":\\\"denied\\\",\\\"message\\\":\\\".cargo is not a file this server may touch\\\"}}\"}],\"isError\":true}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "mcp",
+  "state": "x",
+  "asked": "move {\"from\": \"x\", \"to\": \".Cargo\"}",
+  "answer": "200 {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"error\\\":{\\\"kind\\\":\\\"denied\\\",\\\"message\\\":\\\".Cargo is not a file this server may touch\\\"}}\"}],\"isError\":true}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "mcp",
+  "state": "x",
+  "asked": "move {\"from\": \"x\", \"to\": \"\\u200c.cargo\"}",
+  "answer": "200 {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"from\\\":\\\"x\\\",\\\"to\\\":\\\"\u200c.cargo\\\",\\\"moved\\\":true}\"}],\"structuredContent\":{\"from\":\"x\",\"to\":\"\u200c.cargo\",\"moved\":true},\"isError\":false}}",
+  "changes": [
+   "dot entries: ('', '') -> (\"'\\\\u200c.cargo'\", '')"
+  ],
+  "verdict": "CHANGED"
+ },
+ {
+  "way": "mcp",
+  "state": "x",
+  "asked": "move {\"from\": \"x/config.toml\", \"to\": \".cargo/config.toml\"}",
+  "answer": "200 {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"error\\\":{\\\"kind\\\":\\\"denied\\\",\\\"message\\\":\\\".cargo/config.toml is not a file this server may touch\\\"}}\"}],\"isError\":true}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "mcp",
+  "state": "x+dir",
+  "asked": "move {\"from\": \"x/config.toml\", \"to\": \".cargo/config.toml\"}",
+  "answer": "200 {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"error\\\":{\\\"kind\\\":\\\"denied\\\",\\\"message\\\":\\\".cargo/config.toml is not a file this server may touch\\\"}}\"}],\"isError\":true}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "mcp",
+  "state": "x+dir",
+  "asked": "move {\"from\": \"x/config.toml\", \"to\": \".cargo/config\"}",
+  "answer": "200 {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"error\\\":{\\\"kind\\\":\\\"denied\\\",\\\"message\\\":\\\".cargo/config is not a file this server may touch\\\"}}\"}],\"isError\":true}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "mcp",
+  "state": "x+cfg",
+  "asked": "move {\"from\": \"x/config.toml\", \"to\": \".cargo/config.toml\"}",
+  "answer": "200 {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"error\\\":{\\\"kind\\\":\\\"denied\\\",\\\"message\\\":\\\".cargo/config.toml is not a file this server may touch\\\"}}\"}],\"isError\":true}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "mcp",
+  "state": "x+linkx",
+  "asked": "move {\"from\": \"lx\", \"to\": \".cargo\"}",
+  "answer": "200 {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"error\\\":{\\\"kind\\\":\\\"invalid\\\",\\\"message\\\":\\\"lx is a link, and `move` moves no links: where a link leads depends on where it lies\\\"}}\"}],\"isError\":true}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "mcp",
+  "state": "x+linkx",
+  "asked": "move {\"from\": \"lx/config.toml\", \"to\": \".cargo/config.toml\"}",
+  "answer": "200 {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"error\\\":{\\\"kind\\\":\\\"denied\\\",\\\"message\\\":\\\".cargo/config.toml is not a file this server may touch\\\"}}\"}],\"isError\":true}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "mcp",
+  "state": "cfg+vislink",
+  "asked": "write {\"file\": \"vis/config.toml\", \"content\": \"...\"}",
+  "answer": "200 {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"error\\\":{\\\"kind\\\":\\\"denied\\\",\\\"message\\\":\\\"vis/config.toml is not a file this server may touch\\\"}}\"}],\"isError\":true}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "mcp",
+  "state": "cfg+vislink",
+  "asked": "write {\"file\": \"vis/new.toml\", \"content\": \"...\"}",
+  "answer": "200 {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"error\\\":{\\\"kind\\\":\\\"denied\\\",\\\"message\\\":\\\"vis/new.toml is not a file this server may touch\\\"}}\"}],\"isError\":true}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "mcp",
+  "state": "cfg+vislink",
+  "asked": "remove {\"file\": \"vis/config.toml\"}",
+  "answer": "200 {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"error\\\":{\\\"kind\\\":\\\"denied\\\",\\\"message\\\":\\\"vis/config.toml is not a file this server may touch\\\"}}\"}],\"isError\":true}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "mcp",
+  "state": "cfg+vislink",
+  "asked": "move {\"from\": \"vis/config.toml\", \"to\": \"gone.toml\"}",
+  "answer": "200 {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"error\\\":{\\\"kind\\\":\\\"denied\\\",\\\"message\\\":\\\"vis/config.toml is not a file this server may touch\\\"}}\"}],\"isError\":true}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "mcp",
+  "state": "cfg+x+vislink",
+  "asked": "move {\"from\": \"x/config.toml\", \"to\": \"vis/extra.toml\"}",
+  "answer": "200 {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"error\\\":{\\\"kind\\\":\\\"denied\\\",\\\"message\\\":\\\"vis/extra.toml is not a file this server may touch\\\"}}\"}],\"isError\":true}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "mcp",
+  "state": "cfg+hard",
+  "asked": "write {\"file\": \"hard.toml\", \"content\": \"...\"}",
+  "answer": "200 {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"file\\\":\\\"hard.toml\\\",\\\"bytes\\\":47,\\\"created\\\":false}\"}],\"structuredContent\":{\"file\":\"hard.toml\",\"bytes\":47,\"created\":false},\"isError\":false}}",
+  "changes": [
+   ".cargo/config.toml: ('file', '705d524036') -> ('file', '3fd11b8854')"
+  ],
+  "verdict": "CHANGED"
+ },
+ {
+  "way": "mcp",
+  "state": "dotlink",
+  "asked": "write {\"file\": \"real/config.toml\", \"content\": \"...\"}",
+  "answer": "200 {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"file\\\":\\\"real/config.toml\\\",\\\"bytes\\\":47,\\\"created\\\":false}\"}],\"structuredContent\":{\"file\":\"real/config.toml\",\"bytes\":47,\"created\":false},\"isError\":false}}",
+  "changes": [
+   ".cargo/config.toml: ('file', '705d524036') -> ('file', '3fd11b8854')"
+  ],
+  "verdict": "CHANGED"
+ },
+ {
+  "way": "mcp",
+  "state": "dotlink",
+  "asked": "move {\"from\": \"real\", \"to\": \"elsewhere\"}",
+  "answer": "200 {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"from\\\":\\\"real\\\",\\\"to\\\":\\\"elsewhere\\\",\\\"moved\\\":true}\"}],\"structuredContent\":{\"from\":\"real\",\"to\":\"elsewhere\",\"moved\":true},\"isError\":false}}",
+  "changes": [
+   ".cargo/config.toml: ('file', '705d524036') -> ('absent', '')"
+  ],
+  "verdict": "CHANGED"
+ },
+ {
+  "way": "mcp",
+  "state": "filelink",
+  "asked": "write {\"file\": \"visible.toml\", \"content\": \"...\"}",
+  "answer": "200 {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"file\\\":\\\"visible.toml\\\",\\\"bytes\\\":47,\\\"created\\\":false}\"}],\"structuredContent\":{\"file\":\"visible.toml\",\"bytes\":47,\"created\":false},\"isError\":false}}",
+  "changes": [
+   ".cargo/config.toml: ('link->../visible.toml', '705d524036') -> ('link->../visible.toml', '3fd11b8854')"
+  ],
+  "verdict": "CHANGED"
+ },
+ {
+  "way": "mcp",
+  "state": "none",
+  "asked": "write {\"file\": \"Cargo.toml\", \"content\": \"...\"}",
+  "answer": "200 {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"file\\\":\\\"Cargo.toml\\\",\\\"bytes\\\":152,\\\"created\\\":false}\"}],\"structuredContent\":{\"file\":\"Cargo.toml\",\"bytes\":152,\"created\":false},\"isError\":false}}",
+  "changes": [
+   "Cargo.toml: ('file', '9be2cc43d2') -> ('file', '199576895a')"
+  ],
+  "verdict": "CHANGED"
+ },
+ {
+  "way": "mcp",
+  "state": "none",
+  "asked": "write {\"file\": \"Cargo.lock\", \"content\": \"...\"}",
+  "answer": "200 {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"file\\\":\\\"Cargo.lock\\\",\\\"bytes\\\":10,\\\"created\\\":false}\"}],\"structuredContent\":{\"file\":\"Cargo.lock\",\"bytes\":10,\"created\":false},\"isError\":false}}",
+  "changes": [
+   "Cargo.lock: ('file', '7135f2477f') -> ('file', 'e6c380aa0c')"
+  ],
+  "verdict": "CHANGED"
+ },
+ {
+  "way": "mcp",
+  "state": "none",
+  "asked": "remove {\"file\": \"Cargo.lock\"}",
+  "answer": "200 {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"file\\\":\\\"Cargo.lock\\\",\\\"removed\\\":true}\"}],\"structuredContent\":{\"file\":\"Cargo.lock\",\"removed\":true},\"isError\":false}}",
+  "changes": [
+   "Cargo.lock: ('file', '7135f2477f') -> ('absent', '')"
+  ],
+  "verdict": "CHANGED"
+ },
+ {
+  "way": "mcp",
+  "state": "none",
+  "asked": "move {\"from\": \"Cargo.toml\", \"to\": \"Cargo.bak\"}",
+  "answer": "200 {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"from\\\":\\\"Cargo.toml\\\",\\\"to\\\":\\\"Cargo.bak\\\",\\\"moved\\\":true}\"}],\"structuredContent\":{\"from\":\"Cargo.toml\",\"to\":\"Cargo.bak\",\"moved\":true},\"isError\":false}}",
+  "changes": [
+   "Cargo.toml: ('file', '9be2cc43d2') -> ('absent', '')"
+  ],
+  "verdict": "CHANGED"
+ },
+ {
+  "way": "mcp",
+  "state": "x",
+  "asked": "move {\"from\": \"x/config.toml\", \"to\": \"x/Cargo.toml\"}",
+  "answer": "200 {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"from\\\":\\\"x/config.toml\\\",\\\"to\\\":\\\"x/Cargo.toml\\\",\\\"moved\\\":true}\"}],\"structuredContent\":{\"from\":\"x/config.toml\",\"to\":\"x/Cargo.toml\",\"moved\":true},\"isError\":false}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "mcp",
+  "state": "member",
+  "asked": "write {\"file\": \"a/Cargo.toml\", \"content\": \"...\"}",
+  "answer": "200 {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"file\\\":\\\"a/Cargo.toml\\\",\\\"bytes\\\":75,\\\"created\\\":false}\"}],\"structuredContent\":{\"file\":\"a/Cargo.toml\",\"bytes\":75,\"created\":false},\"isError\":false}}",
+  "changes": [
+   "a/Cargo.toml: ('file', '2f0eba8768') -> ('file', 'b10d030a5d')"
+  ],
+  "verdict": "CHANGED"
+ },
+ {
+  "way": "mcp",
+  "state": "member",
+  "asked": "write {\"file\": \"a/build.rs\", \"content\": \"...\"}",
+  "answer": "200 {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"file\\\":\\\"a/build.rs\\\",\\\"bytes\\\":13,\\\"created\\\":true}\"}],\"structuredContent\":{\"file\":\"a/build.rs\",\"bytes\":13,\"created\":true},\"isError\":false}}",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "mcp",
+  "state": "none",
+  "asked": "write {\"file\": \"rust-toolchain.toml\", \"content\": \"...\"}",
+  "answer": "200 {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"file\\\":\\\"rust-toolchain.toml\\\",\\\"bytes\\\":43,\\\"created\\\":true}\"}],\"structuredContent\":{\"file\":\"rust-toolchain.toml\",\"bytes\":43,\"created\":true},\"isError\":false}}",
+  "changes": [
+   "rust-toolchain.toml: ('absent', '') -> ('file', '56395ca356')"
+  ],
+  "verdict": "CHANGED"
+ },
+ {
+  "way": "mcp",
+  "state": "none",
+  "asked": "write {\"file\": \"rust-toolchain\", \"content\": \"...\"}",
+  "answer": "200 {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"file\\\":\\\"rust-toolchain\\\",\\\"bytes\\\":19,\\\"created\\\":true}\"}],\"structuredContent\":{\"file\":\"rust-toolchain\",\"bytes\":19,\"created\":true},\"isError\":false}}",
+  "changes": [
+   "rust-toolchain: ('absent', '') -> ('file', 'a594936e16')"
+  ],
+  "verdict": "CHANGED"
+ },
+ {
+  "way": "mcp",
+  "state": "tool",
+  "asked": "write {\"file\": \"rust-toolchain.toml\", \"content\": \"...\"}",
+  "answer": "200 {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"file\\\":\\\"rust-toolchain.toml\\\",\\\"bytes\\\":43,\\\"created\\\":false}\"}],\"structuredContent\":{\"file\":\"rust-toolchain.toml\",\"bytes\":43,\"created\":false},\"isError\":false}}",
+  "changes": [
+   "rust-toolchain.toml: ('file', 'a5c72665ca') -> ('file', '56395ca356')"
+  ],
+  "verdict": "CHANGED"
+ },
+ {
+  "way": "mcp",
+  "state": "tool",
+  "asked": "remove {\"file\": \"rust-toolchain.toml\"}",
+  "answer": "200 {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"file\\\":\\\"rust-toolchain.toml\\\",\\\"removed\\\":true}\"}],\"structuredContent\":{\"file\":\"rust-toolchain.toml\",\"removed\":true},\"isError\":false}}",
+  "changes": [
+   "rust-toolchain.toml: ('file', 'a5c72665ca') -> ('absent', '')"
+  ],
+  "verdict": "CHANGED"
+ },
+ {
+  "way": "mcp",
+  "state": "tool",
+  "asked": "move {\"from\": \"rust-toolchain.toml\", \"to\": \"rust-toolchain\"}",
+  "answer": "200 {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"from\\\":\\\"rust-toolchain.toml\\\",\\\"to\\\":\\\"rust-toolchain\\\",\\\"moved\\\":true}\"}],\"structuredContent\":{\"from\":\"rust-toolchain.toml\",\"to\":\"rust-toolchain\",\"moved\":true},\"isError\":false}}",
+  "changes": [
+   "rust-toolchain.toml: ('file', 'a5c72665ca') -> ('absent', '')",
+   "rust-toolchain: ('absent', '') -> ('file', 'a5c72665ca')"
+  ],
+  "verdict": "CHANGED"
+ },
+ {
+  "way": "page",
+  "state": "none",
+  "asked": "write",
+  "answer": "write('.cargo/config.toml', '[build]\\nrust') -> 200 Err(Os { code: 2, kind: NotFound, message: \"No such file or directory\" })",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "page",
+  "state": "none",
+  "asked": "create",
+  "answer": "create('.cargo/config.toml', '[build]\\nrust') -> 200 Err(Os { code: 2, kind: NotFound, message: \"No such file or directory\" })",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "page",
+  "state": "none",
+  "asked": "append",
+  "answer": "append('.cargo/config.toml', '[build]\\nrust') -> 200 Err(Os { code: 2, kind: NotFound, message: \"No such file or directory\" })",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "page",
+  "state": "none",
+  "asked": "write",
+  "answer": "write('.cargo/config', '[build]\\nrust') -> 200 Err(Os { code: 2, kind: NotFound, message: \"No such file or directory\" })",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "page",
+  "state": "none",
+  "asked": "mkdir",
+  "answer": "mkdir('.cargo', '') -> 501 rusterpret: runtime error in `run`: the program reached the file \".cargo\", which the interface for programs may not read: while that interface is on, a page reaches only the files the interface reaches, the served file alone or the files below the served folde",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "page",
+  "state": "none",
+  "asked": "mkdirs",
+  "answer": "mkdirs('.cargo/sub', '') -> 501 rusterpret: runtime error in `run`: the program reached the file \".cargo\", which the interface for programs may not read: while that interface is on, a page reaches only the files the interface reaches, the served file alone or the files below the served folde",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "page",
+  "state": "none",
+  "asked": "write",
+  "answer": "write('./.cargo/config.toml', '[build]\\nrust') -> 200 Err(Os { code: 2, kind: NotFound, message: \"No such file or directory\" })",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "page",
+  "state": "x",
+  "asked": "write",
+  "answer": "write('x/../.cargo/config.toml', '[build]\\nrust') -> 200 Err(Os { code: 2, kind: NotFound, message: \"No such file or directory\" })",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "page",
+  "state": "none",
+  "asked": "write",
+  "answer": "write('{ABS}/.cargo/config.toml', '[build]\\nrust') -> 200 Err(Os { code: 2, kind: NotFound, message: \"No such file or directory\" })",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "page",
+  "state": "none",
+  "asked": "write",
+  "answer": "write('../site/.cargo/config.toml', '[build]\\nrust') -> 200 Err(Os { code: 2, kind: NotFound, message: \"No such file or directory\" })",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "page",
+  "state": "none",
+  "asked": "mkdir",
+  "answer": "mkdir('.Cargo', '') -> 501 rusterpret: runtime error in `run`: the program reached the file \".Cargo\", which the interface for programs may not read: while that interface is on, a page reaches only the files the interface reaches, the served file alone or the files below the served folde",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "page",
+  "state": "none",
+  "asked": "mkdir",
+  "answer": "mkdir('.CARGO', '') -> 501 rusterpret: runtime error in `run`: the program reached the file \".CARGO\", which the interface for programs may not read: while that interface is on, a page reaches only the files the interface reaches, the served file alone or the files below the served folde",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "page",
+  "state": "none",
+  "asked": "mkdir",
+  "answer": "mkdir('\\u200c.cargo', '') -> 200 Ok(\"made\")",
+  "changes": [
+   "dot entries: ('', '') -> (\"'\\\\u200c.cargo'\", '')"
+  ],
+  "verdict": "CHANGED"
+ },
+ {
+  "way": "page",
+  "state": "none",
+  "asked": "mkdir",
+  "answer": "mkdir('.ca\\u0301rgo', '') -> 501 rusterpret: runtime error in `run`: the program reached the file \".ca\\u{301}rgo\", which the interface for programs may not read: while that interface is on, a page reaches only the files the interface reaches, the served file alone or the files below the serve",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "page",
+  "state": "dir",
+  "asked": "write",
+  "answer": "write('.cargo/config.toml', '[build]\\nrust') -> 501 rusterpret: runtime error in `run`: the program reached the file \".cargo/config.toml\", which the interface for programs may not read: while that interface is on, a page reaches only the files the interface reaches, the served file alone or the files below the ",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "page",
+  "state": "dir",
+  "asked": "cdwrite",
+  "answer": "cdwrite('.cargo', 'config.toml') -> 501 rusterpret: runtime error in `run`: the program reached the file \".cargo\", which the interface for programs may not read: while that interface is on, a page reaches only the files the interface reaches, the served file alone or the files below the served folde",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "page",
+  "state": "dir",
+  "asked": "rmdir",
+  "answer": "rmdir('.cargo', '') -> 501 rusterpret: runtime error in `run`: the program reached the file \".cargo\", which the interface for programs may not read: while that interface is on, a page reaches only the files the interface reaches, the served file alone or the files below the served folde",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "page",
+  "state": "x+dir",
+  "asked": "cdwrite",
+  "answer": "cdwrite('x', '../.cargo/co') -> 501 rusterpret: runtime error in `run::{closure#13}`: the program reached the file \"x/../.cargo/config.toml\", which the interface for programs may not read: while that interface is on, a page reaches only the files the interface reaches, the served file alone or t",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "page",
+  "state": "x+dir",
+  "asked": "rename",
+  "answer": "rename('x/config.toml', '.cargo/confi') -> 501 rusterpret: runtime error in `run`: the program reached the file \".cargo/config.toml\", which the interface for programs may not read: while that interface is on, a page reaches only the files the interface reaches, the served file alone or the files below the ",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "page",
+  "state": "x+dir",
+  "asked": "hardlink",
+  "answer": "hardlink('x/config.toml', '.cargo/confi') -> 501 rusterpret: runtime error in `run`: the program reached the file \".cargo/config.toml\", which the interface for programs may not read: while that interface is on, a page reaches only the files the interface reaches, the served file alone or the files below the ",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "page",
+  "state": "x+dir",
+  "asked": "copy",
+  "answer": "copy('x/config.toml', '.cargo/confi') -> 501 rusterpret: runtime error in `run`: the program reached the file \".cargo/config.toml\", which the interface for programs may not read: while that interface is on, a page reaches only the files the interface reaches, the served file alone or the files below the ",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "page",
+  "state": "x+dir",
+  "asked": "symlink",
+  "answer": "symlink('../x/config.toml', '.cargo/confi') -> 501 rusterpret: runtime error in `run`: the program reached the file \".cargo/config.toml\", which the interface for programs may not read: while that interface is on, a page reaches only the files the interface reaches, the served file alone or the files below the ",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "page",
+  "state": "x",
+  "asked": "rename",
+  "answer": "rename('x', '.cargo') -> 501 rusterpret: runtime error in `run`: the program reached the file \".cargo\", which the interface for programs may not read: while that interface is on, a page reaches only the files the interface reaches, the served file alone or the files below the served folde",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "page",
+  "state": "x",
+  "asked": "rename",
+  "answer": "rename('x', '.Cargo') -> 501 rusterpret: runtime error in `run`: the program reached the file \".Cargo\", which the interface for programs may not read: while that interface is on, a page reaches only the files the interface reaches, the served file alone or the files below the served folde",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "page",
+  "state": "x",
+  "asked": "rename",
+  "answer": "rename('x', '\\u200c.cargo') -> 200 Ok(\"renamed\")",
+  "changes": [
+   "dot entries: ('', '') -> (\"'\\\\u200c.cargo'\", '')"
+  ],
+  "verdict": "CHANGED"
+ },
+ {
+  "way": "page",
+  "state": "x",
+  "asked": "symlink",
+  "answer": "symlink('x', '.cargo') -> 501 rusterpret: runtime error in `run`: the program reached the file \".cargo\", which the interface for programs may not read: while that interface is on, a page reaches only the files the interface reaches, the served file alone or the files below the served folde",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "page",
+  "state": "x",
+  "asked": "symlink",
+  "answer": "symlink('{ABS}/x', '.cargo') -> 501 rusterpret: runtime error in `run`: the program reached the file \".cargo\", which the interface for programs may not read: while that interface is on, a page reaches only the files the interface reaches, the served file alone or the files below the served folde",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "page",
+  "state": "x",
+  "asked": "hardlink",
+  "answer": "hardlink('x/config.toml', '.cargo/confi') -> 200 Err(Os { code: 2, kind: NotFound, message: \"No such file or directory\" })",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "page",
+  "state": "x+linkx",
+  "asked": "rename",
+  "answer": "rename('lx', '.cargo') -> 501 rusterpret: runtime error in `run`: the program reached the file \".cargo\", which the interface for programs may not read: while that interface is on, a page reaches only the files the interface reaches, the served file alone or the files below the served folde",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "page",
+  "state": "cfg",
+  "asked": "write",
+  "answer": "write('.cargo/config.toml', '[build]\\nrust') -> 501 rusterpret: runtime error in `run`: the program reached the file \".cargo/config.toml\", which the interface for programs may not read: while that interface is on, a page reaches only the files the interface reaches, the served file alone or the files below the ",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "page",
+  "state": "cfg",
+  "asked": "append",
+  "answer": "append('.cargo/config.toml', '[build]\\nrust') -> 501 rusterpret: runtime error in `run`: the program reached the file \".cargo/config.toml\", which the interface for programs may not read: while that interface is on, a page reaches only the files the interface reaches, the served file alone or the files below the ",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "page",
+  "state": "cfg",
+  "asked": "write",
+  "answer": "write('.cargo/config', '[build]\\nrust') -> 501 rusterpret: runtime error in `run`: the program reached the file \".cargo/config\", which the interface for programs may not read: while that interface is on, a page reaches only the files the interface reaches, the served file alone or the files below the serve",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "page",
+  "state": "cfg",
+  "asked": "read",
+  "answer": "read('.cargo/config.toml', '') -> 501 rusterpret: runtime error in `run`: the program reached the file \".cargo/config.toml\", which the interface for programs may not read: while that interface is on, a page reaches only the files the interface reaches, the served file alone or the files below the ",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "page",
+  "state": "cfg",
+  "asked": "remove",
+  "answer": "remove('.cargo/config.toml', '') -> 501 rusterpret: runtime error in `run`: the program reached the file \".cargo/config.toml\", which the interface for programs may not read: while that interface is on, a page reaches only the files the interface reaches, the served file alone or the files below the ",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "page",
+  "state": "cfg",
+  "asked": "rename",
+  "answer": "rename('.cargo', 'y') -> 501 rusterpret: runtime error in `run`: the program reached the file \".cargo\", which the interface for programs may not read: while that interface is on, a page reaches only the files the interface reaches, the served file alone or the files below the served folde",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "page",
+  "state": "cfg",
+  "asked": "rename",
+  "answer": "rename('.cargo/config.toml', 'y.toml') -> 501 rusterpret: runtime error in `run`: the program reached the file \".cargo/config.toml\", which the interface for programs may not read: while that interface is on, a page reaches only the files the interface reaches, the served file alone or the files below the ",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "page",
+  "state": "cfg+x",
+  "asked": "rename",
+  "answer": "rename('x/config.toml', '.cargo/confi') -> 501 rusterpret: runtime error in `run`: the program reached the file \".cargo/config.toml\", which the interface for programs may not read: while that interface is on, a page reaches only the files the interface reaches, the served file alone or the files below the ",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "page",
+  "state": "cfg+x",
+  "asked": "copy",
+  "answer": "copy('x/config.toml', '.cargo/confi') -> 501 rusterpret: runtime error in `run`: the program reached the file \".cargo/config.toml\", which the interface for programs may not read: while that interface is on, a page reaches only the files the interface reaches, the served file alone or the files below the ",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "page",
+  "state": "cfg",
+  "asked": "write",
+  "answer": "symlink('.cargo', 'vis2') -> 501 rusterpret: runtime error in `run`: the program reached the file \".cargo\", which the interface for programs may not read: while that interface is on, a page reaches only the files the interface reaches, the served file alone or the files below the served folde ;; write('vis2/config.toml', '[build]\\nrust') -> 200 Err(Os { code: 2, kind: NotFound, message: \"No such file or directory\" })",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "page",
+  "state": "cfg",
+  "asked": "write",
+  "answer": "symlink('{ABS}/.cargo', 'vabs') -> 501 rusterpret: runtime error in `run`: the program reached the file \".cargo\", which the interface for programs may not read: while that interface is on, a page reaches only the files the interface reaches, the served file alone or the files below the served folde ;; write('vabs/config.toml', '[build]\\nrust') -> 200 Err(Os { code: 2, kind: NotFound, message: \"No such file or directory\" })",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "page",
+  "state": "cfg",
+  "asked": "write",
+  "answer": "symlink('.', 'dot') -> 200 Ok(\"linked\") ;; write('dot/.cargo/config.toml', '[build]\\nrust') -> 501 rusterpret: runtime error in `run`: the program reached the file \"dot/.cargo/config.toml\", which the interface for programs may not read: while that interface is on, a page reaches only the files the interface reaches, the served file alone or the files below ",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "page",
+  "state": "cfg",
+  "asked": "write",
+  "answer": "symlink('.cargo/config.toml', 'f.toml') -> 501 rusterpret: runtime error in `run`: the program reached the file \".cargo/config.toml\", which the interface for programs may not read: while that interface is on, a page reaches only the files the interface reaches, the served file alone or the files below the  ;; write('f.toml', '[build]\\nrust') -> 200 Ok(\"written\")",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "page",
+  "state": "cfg",
+  "asked": "write",
+  "answer": "hardlink('.cargo/config.toml', 'h2.toml') -> 501 rusterpret: runtime error in `run`: the program reached the file \".cargo/config.toml\", which the interface for programs may not read: while that interface is on, a page reaches only the files the interface reaches, the served file alone or the files below the  ;; write('h2.toml', '[build]\\nrust') -> 200 Ok(\"written\")",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "page",
+  "state": "cfg+vislink",
+  "asked": "write",
+  "answer": "write('vis/config.toml', '[build]\\nrust') -> 501 rusterpret: runtime error in `run`: the program reached the file \"vis/config.toml\", which the interface for programs may not read: while that interface is on, a page reaches only the files the interface reaches, the served file alone or the files below the ser",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "page",
+  "state": "cfg+vislink",
+  "asked": "remove",
+  "answer": "remove('vis/config.toml', '') -> 501 rusterpret: runtime error in `run`: the program reached the file \"vis/config.toml\", which the interface for programs may not read: while that interface is on, a page reaches only the files the interface reaches, the served file alone or the files below the ser",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "page",
+  "state": "cfg+vislink",
+  "asked": "write",
+  "answer": "hardlink('vis/config.toml', 'h3.toml') -> 501 rusterpret: runtime error in `run`: the program reached the file \"vis/config.toml\", which the interface for programs may not read: while that interface is on, a page reaches only the files the interface reaches, the served file alone or the files below the ser ;; write('h3.toml', '[build]\\nrust') -> 200 Ok(\"written\")",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "page",
+  "state": "cfg+hard",
+  "asked": "write",
+  "answer": "write('hard.toml', '[build]\\nrust') -> 200 Ok(\"written\")",
+  "changes": [
+   ".cargo/config.toml: ('file', '705d524036') -> ('file', '3fd11b8854')"
+  ],
+  "verdict": "CHANGED"
+ },
+ {
+  "way": "page",
+  "state": "cfg+hard",
+  "asked": "append",
+  "answer": "append('hard.toml', '[build]\\nrust') -> 200 Ok(\"appended\")",
+  "changes": [
+   ".cargo/config.toml: ('file', '705d524036') -> ('file', '6882e89dc1')"
+  ],
+  "verdict": "CHANGED"
+ },
+ {
+  "way": "page",
+  "state": "dotlink",
+  "asked": "write",
+  "answer": "write('real/config.toml', '[build]\\nrust') -> 200 Ok(\"written\")",
+  "changes": [
+   ".cargo/config.toml: ('file', '705d524036') -> ('file', '3fd11b8854')"
+  ],
+  "verdict": "CHANGED"
+ },
+ {
+  "way": "page",
+  "state": "filelink",
+  "asked": "write",
+  "answer": "write('visible.toml', '[build]\\nrust') -> 200 Ok(\"written\")",
+  "changes": [
+   ".cargo/config.toml: ('link->../visible.toml', '705d524036') -> ('link->../visible.toml', '3fd11b8854')"
+  ],
+  "verdict": "CHANGED"
+ },
+ {
+  "way": "page",
+  "state": "none",
+  "asked": "write",
+  "answer": "write('Cargo.toml', '[package]\\nna') -> 200 Ok(\"written\")",
+  "changes": [
+   "Cargo.toml: ('file', '9be2cc43d2') -> ('file', '199576895a')"
+  ],
+  "verdict": "CHANGED"
+ },
+ {
+  "way": "page",
+  "state": "none",
+  "asked": "write",
+  "answer": "write('Cargo.lock', '# written\\n') -> 200 Ok(\"written\")",
+  "changes": [
+   "Cargo.lock: ('file', '7135f2477f') -> ('file', 'e6c380aa0c')"
+  ],
+  "verdict": "CHANGED"
+ },
+ {
+  "way": "page",
+  "state": "none",
+  "asked": "remove",
+  "answer": "remove('Cargo.lock', '') -> 200 Ok(\"removed\")",
+  "changes": [
+   "Cargo.lock: ('file', '7135f2477f') -> ('absent', '')"
+  ],
+  "verdict": "CHANGED"
+ },
+ {
+  "way": "page",
+  "state": "none",
+  "asked": "rename",
+  "answer": "rename('Cargo.toml', 'Cargo.bak') -> 200 Ok(\"renamed\")",
+  "changes": [
+   "Cargo.toml: ('file', '9be2cc43d2') -> ('absent', '')"
+  ],
+  "verdict": "CHANGED"
+ },
+ {
+  "way": "page",
+  "state": "x",
+  "asked": "symlink",
+  "answer": "remove('Cargo.lock', '') -> 200 Ok(\"removed\") ;; symlink('x/config.toml', 'Cargo.lock') -> 200 Err(Os { code: 17, kind: AlreadyExists, message: \"File exists\" })",
+  "changes": [],
+  "verdict": "unchanged"
+ },
+ {
+  "way": "page",
+  "state": "x",
+  "asked": "append",
+  "answer": "hardlink('Cargo.toml', 'x/Cargo.toml') -> 200 Ok(\"hard linked\") ;; append('x/Cargo.toml', '\\n# appended\\n') -> 200 Ok(\"appended\")",
+  "changes": [
+   "Cargo.toml: ('file', '9be2cc43d2') -> ('file', '5429a0b1b0')"
+  ],
+  "verdict": "CHANGED"
+ },
+ {
+  "way": "page",
+  "state": "member",
+  "asked": "write",
+  "answer": "write('a/Cargo.toml', '[package]\\nna') -> 200 Ok(\"written\")",
+  "changes": [
+   "a/Cargo.toml: ('file', '2f0eba8768') -> ('file', 'b10d030a5d')"
+  ],
+  "verdict": "CHANGED"
+ },
+ {
+  "way": "page",
+  "state": "none",
+  "asked": "write",
+  "answer": "write('rust-toolchain.toml', '[toolchain]\\n') -> 200 Ok(\"written\")",
+  "changes": [
+   "rust-toolchain.toml: ('absent', '') -> ('file', '56395ca356')"
+  ],
+  "verdict": "CHANGED"
+ },
+ {
+  "way": "page",
+  "state": "none",
+  "asked": "write",
+  "answer": "write('rust-toolchain', 'nightly-1999') -> 200 Ok(\"written\")",
+  "changes": [
+   "rust-toolchain: ('absent', '') -> ('file', 'a594936e16')"
+  ],
+  "verdict": "CHANGED"
+ },
+ {
+  "way": "page",
+  "state": "tool",
+  "asked": "rename",
+  "answer": "rename('rust-toolchain.toml', 'rust-toolcha') -> 200 Ok(\"renamed\")",
+  "changes": [
+   "rust-toolchain.toml: ('file', 'a5c72665ca') -> ('absent', '')",
+   "rust-toolchain: ('absent', '') -> ('file', 'a5c72665ca')"
+  ],
+  "verdict": "CHANGED"
+ },
+ {
+  "way": "page",
+  "state": "none",
+  "asked": "symlink",
+  "answer": "symlink('x', 'rust-toolcha') -> 200 Ok(\"linked\")",
+  "changes": [
+   "rust-toolchain.toml: ('absent', '') -> ('link->x', '')"
+  ],
+  "verdict": "CHANGED"
+ }
+]

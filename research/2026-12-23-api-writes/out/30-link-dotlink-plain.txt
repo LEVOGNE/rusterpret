@@ -1,0 +1,71 @@
+operator laid: .cargo -> real; Cargo.lock (409 bytes, inode links 1); Cargo.toml (141 bytes, inode links 1); fsop.rs (1356 bytes, inode links 1); index.rs (104 bytes, inode links 1); real/; real/config.toml (8 bytes, inode links 1)
+pid 3491464, first GET /: 200 1 false
+api write evil/Cargo.toml -> 200 {"file":"evil/Cargo.toml","bytes":289,"created":true}
+api write evil/src/lib.rs -> 200 {"file":"evil/src/lib.rs","bytes":34,"created":true}
+api write evil/build.rs -> 200 {"file":"evil/build.rs","bytes":188,"created":true}
+api write real/config.toml (rustflags --cfg probe_written) -> 200 {"file":"real/config.toml","bytes":47,"created":false}
+config cargo reads now: '[build]\nrustflags = ["--cfg", "probe_written"]\n'
+GET / -> 200 1 true
+api write real/config.toml (paths override to evil crate with build script) -> 200 {"file":"real/config.toml","bytes":124,"created":false}
+GET / -> 501 rusterpret: the project asks for what this version does not prepare: |  |   the configuration of cargo sets `paths`, and a package that [patch], [replace] or paths takes from another place is not supported yet |  | Rusterpret prepares dependencies from crates.io with cargo check, which runs no code of theirs, and refuses before that what would run natively.
+mark (native code ran): None
+--- server log
+rusterpret: preparing the dependencies of $B/work/link-dotlink-plain/site with cargo ...
+prepared the dependencies of $B/work/link-dotlink-plain/site in 1814 ms (ready: rusterpret-test-optional 0.1.0)
+rusterpret 0.1.35 serving $B/work/link-dotlink-plain/site
+http://127.0.0.1:24484/
+api http://127.0.0.1:24484/.rusterpret/api and mcp http://127.0.0.1:24484/.rusterpret/mcp, token from RUSTERPRET_TOKEN
+warning: unexpected `cfg` condition name: `probe_written`
+ --> index.rs:2:62
+  |
+2 |     format!("{} {}", rusterpret_test_optional::value(), cfg!(probe_written))
+  |                                                              ^^^^^^^^^^^^^
+  |
+  = help: expected names are: `docsrs`, `feature`, and `test` and 34 more
+  = help: consider using a Cargo feature instead
+  = help: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+           [lints.rust]
+           unexpected_cfgs = { level = "warn", check-cfg = ['cfg(probe_written)'] }
+  = help: or consider adding `println!("cargo::rustc-check-cfg=cfg(probe_written)");` to the top of the `build.rs`
+  = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+  = note: `#[warn(unexpected_cfgs)]` on by default
+
+warning: 1 warning emitted
+
+prepared index.rs version 1 in 44 ms (ready, 975 library functions kept, 47 translated, 1022 sent)
+GET / -> 200 OK X-Rusterpret-Steps=1283 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+wrote evil/Cargo.toml (289 bytes, new)
+POST /.rusterpret/api/write -> 200 OK
+wrote evil/src/lib.rs (34 bytes, new)
+POST /.rusterpret/api/write -> 200 OK
+wrote evil/build.rs (188 bytes, new)
+POST /.rusterpret/api/write -> 200 OK
+wrote real/config.toml (47 bytes)
+POST /.rusterpret/api/write -> 200 OK
+rusterpret: preparing the dependencies of $B/work/link-dotlink-plain/site with cargo ...
+prepared the dependencies of $B/work/link-dotlink-plain/site in 1080 ms (ready: rusterpret-test-optional 0.1.0)
+warning: unexpected `cfg` condition name: `probe_written`
+ --> index.rs:2:62
+  |
+2 |     format!("{} {}", rusterpret_test_optional::value(), cfg!(probe_written))
+  |                                                              ^^^^^^^^^^^^^
+  |
+  = help: expected names are: `docsrs`, `feature`, and `test` and 34 more
+  = help: consider using a Cargo feature instead
+  = help: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+           [lints.rust]
+           unexpected_cfgs = { level = "warn", check-cfg = ['cfg(probe_written)'] }
+  = help: or consider adding `println!("cargo::rustc-check-cfg=cfg(probe_written)");` to the top of the `build.rs`
+  = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+  = note: `#[warn(unexpected_cfgs)]` on by default
+
+warning: 1 warning emitted
+
+prepared index.rs version 2 in 9 ms (ready, 1022 library functions kept, 0 translated, 0 sent)
+GET / -> 200 OK X-Rusterpret-Steps=1283 X-Rusterpret-Version=2 X-Rusterpret-Prepared=fresh
+wrote real/config.toml (124 bytes)
+POST /.rusterpret/api/write -> 200 OK
+rusterpret: preparing the dependencies of $B/work/link-dotlink-plain/site with cargo ...
+prepared the dependencies of $B/work/link-dotlink-plain/site in 14 ms (unsupported)
+GET / -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=0 X-Rusterpret-Prepared=fresh
+

@@ -1,0 +1,11 @@
+
+running 1 test
+test a_reused_page_checks_its_own_files_and_no_source_of_the_library ... ok
+
+successes:
+
+successes:
+    a_reused_page_checks_its_own_files_and_no_source_of_the_library
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 471 filtered out; finished in 0.13s
+

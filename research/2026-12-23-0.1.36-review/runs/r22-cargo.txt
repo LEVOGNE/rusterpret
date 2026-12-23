@@ -1,0 +1,128 @@
+no setting
+   cargo run: ['false false false false 2147483647 2', 'panic: attempt to add with overflow']
+   plain:     ['false false false false 2147483647 2', 'panic: attempt to add with overflow'] same as cargo run
+   --api:     ['false false false false 2147483647 2', 'panic: attempt to add with overflow']
+build.rustflags
+   cargo run: ['true false false false 2147483647 2', 'panic: attempt to add with overflow']
+   plain:     ['true false false false 2147483647 2', 'panic: attempt to add with overflow'] same as cargo run
+   --api:     ['true false false false 2147483647 2', 'panic: attempt to add with overflow']
+build.rustflags as one string
+   cargo run: ['true true false false 2147483647 2', 'panic: attempt to add with overflow']
+   plain:     ['true true false false 2147483647 2', 'panic: attempt to add with overflow'] same as cargo run
+   --api:     ['true true false false 2147483647 2', 'panic: attempt to add with overflow']
+target.<triple> beside build
+   cargo run: ['false true false false 2147483647 2', 'panic: attempt to add with overflow']
+   plain:     ['false true false false 2147483647 2', 'panic: attempt to add with overflow'] same as cargo run
+   --api:     ['false true false false 2147483647 2', 'panic: attempt to add with overflow']
+cfg(unix) beside build
+   cargo run: ['false false true false 2147483647 2', 'panic: attempt to add with overflow']
+   plain:     ['false false true false 2147483647 2', 'panic: attempt to add with overflow'] same as cargo run
+   --api:     ['false false true false 2147483647 2', 'panic: attempt to add with overflow']
+cfg(not(unix)) beside build
+   cargo run: ['true false false false 2147483647 2', 'panic: attempt to add with overflow']
+   plain:     ['true false false false 2147483647 2', 'panic: attempt to add with overflow'] same as cargo run
+   --api:     ['true false false false 2147483647 2', 'panic: attempt to add with overflow']
+all and any with values
+   cargo run: ['false false true true 2147483647 2', 'panic: attempt to add with overflow']
+   plain:     ['false false true true 2147483647 2', 'panic: attempt to add with overflow'] same as cargo run
+   --api:     ['false false true true 2147483647 2', 'panic: attempt to add with overflow']
+triple and cfg together
+   cargo run: ['false true true false 2147483647 2', 'panic: attempt to add with overflow']
+   plain:     ['false true true false 2147483647 2', 'panic: attempt to add with overflow'] same as cargo run
+   --api:     ['false true true false 2147483647 2', 'panic: attempt to add with overflow']
+cfg that depends on a flag
+   cargo run: ['false true false false 2147483647 2', 'panic: attempt to add with overflow']
+   plain:     ['false true false false 2147483647 2', 'panic: attempt to add with overflow'] same as cargo run
+   --api:     ['false true false false 2147483647 2', 'panic: attempt to add with overflow']
+cfg(true) and cfg(false)
+   cargo run: ['false false true false 2147483647 2', 'panic: attempt to add with overflow']
+   plain:     ['false false true false 2147483647 2', 'panic: attempt to add with overflow'] same as cargo run
+   --api:     ['false false true false 2147483647 2', 'panic: attempt to add with overflow']
+odd spacing and nesting
+   cargo run: ['false false false true 2147483647 2', 'panic: attempt to add with overflow']
+   plain:     ['false false false true 2147483647 2', 'panic: attempt to add with overflow'] same as cargo run
+   --api:     ['false false false true 2147483647 2', 'panic: attempt to add with overflow']
+cfg with a name of a key and value form
+   cargo run: ['false false true false 2147483647 2', 'panic: attempt to add with overflow']
+   plain:     ['false false true false 2147483647 2', 'panic: attempt to add with overflow'] same as cargo run
+   --api:     ['false false true false 2147483647 2', 'panic: attempt to add with overflow']
+env RUSTFLAGS
+   cargo run: ['false true false false 2147483647 2', 'panic: attempt to add with overflow']
+   plain:     ['false true false false 2147483647 2', 'panic: attempt to add with overflow'] same as cargo run
+   --api:     ['501: rusterpret: the project asks for what this version does not prepare: a setting of cargo in the environment of the server, which a project behind the interface does not get Rusterpret prepares dependencies from crates.io with cargo check, which runs no cod', '501: rusterpret: the project asks for what this version does not prepare: a setting of cargo in the environment of the server, which a project behind the interface does not get Rusterpret prepares dependencies from crates.io with cargo check, which runs no cod']
+env CARGO_BUILD_RUSTFLAGS over the configuration
+   cargo run: ['true false true false 2147483647 2', 'panic: attempt to add with overflow']
+   plain:     ['true false true false 2147483647 2', 'panic: attempt to add with overflow'] same as cargo run
+   --api:     ['501: rusterpret: the project asks for what this version does not prepare: a setting of cargo in the environment of the server, which a project behind the interface does not get Rusterpret prepares dependencies from crates.io with cargo check, which runs no cod', '501: rusterpret: the project asks for what this version does not prepare: a setting of cargo in the environment of the server, which a project behind the interface does not get Rusterpret prepares dependencies from crates.io with cargo check, which runs no cod']
+env CARGO_ENCODED_RUSTFLAGS
+   cargo run: ['false false false true 2147483647 2', 'panic: attempt to add with overflow']
+   plain:     ['false false false true 2147483647 2', 'panic: attempt to add with overflow'] same as cargo run
+   --api:     ['501: rusterpret: the project asks for what this version does not prepare: a setting of cargo in the environment of the server, which a project behind the interface does not get Rusterpret prepares dependencies from crates.io with cargo check, which runs no cod', '501: rusterpret: the project asks for what this version does not prepare: a setting of cargo in the environment of the server, which a project behind the interface does not get Rusterpret prepares dependencies from crates.io with cargo check, which runs no cod']
+env CARGO_TARGET_<triple>_RUSTFLAGS
+   cargo run: ['false true false false 2147483647 2', 'panic: attempt to add with overflow']
+   plain:     ['false true false false 2147483647 2', 'panic: attempt to add with overflow'] same as cargo run
+   --api:     ['501: rusterpret: the project asks for what this version does not prepare: a setting of cargo in the environment of the server, which a project behind the interface does not get Rusterpret prepares dependencies from crates.io with cargo check, which runs no cod', '501: rusterpret: the project asks for what this version does not prepare: a setting of cargo in the environment of the server, which a project behind the interface does not get Rusterpret prepares dependencies from crates.io with cargo check, which runs no cod']
+resolver.lockfile-path
+   cargo run: ['(not compared)']
+   plain:     ['501: rusterpret: the project asks for what this version does not prepare: the configuration of cargo sets `resolver.lockfile-path`, with which cargo would read and write outside the folders Rusterpret gives it Rusterpret prepares dependencies from crates.io wi', '501: rusterpret: the project asks for what this version does not prepare: the configuration of cargo sets `resolver.lockfile-path`, with which cargo would read and write outside the folders Rusterpret gives it Rusterpret prepares dependencies from crates.io wi'] 
+   --api:     ['501: rusterpret: the project asks for what this version does not prepare: the configuration of cargo sets `resolver.lockfile-path`, with which cargo would read and write outside the folders Rusterpret gives it Rusterpret prepares dependencies from crates.io wi', '501: rusterpret: the project asks for what this version does not prepare: the configuration of cargo sets `resolver.lockfile-path`, with which cargo would read and write outside the folders Rusterpret gives it Rusterpret prepares dependencies from crates.io wi']
+build.build-dir
+   cargo run: ['(not compared)']
+   plain:     ['501: rusterpret: the project asks for what this version does not prepare: the configuration of cargo sets `build.build-dir`, with which cargo would read and write outside the folders Rusterpret gives it Rusterpret prepares dependencies from crates.io with carg', '501: rusterpret: the project asks for what this version does not prepare: the configuration of cargo sets `build.build-dir`, with which cargo would read and write outside the folders Rusterpret gives it Rusterpret prepares dependencies from crates.io with carg'] 
+   --api:     ['501: rusterpret: the project asks for what this version does not prepare: the configuration of cargo sets `build.build-dir`, with which cargo would read and write outside the folders Rusterpret gives it Rusterpret prepares dependencies from crates.io with carg', '501: rusterpret: the project asks for what this version does not prepare: the configuration of cargo sets `build.build-dir`, with which cargo would read and write outside the folders Rusterpret gives it Rusterpret prepares dependencies from crates.io with carg']
+env CARGO_BUILD_BUILD_DIR
+   cargo run: ['(not compared)']
+   plain:     ['false false false false 2147483647 2', 'panic: attempt to add with overflow'] 
+   --api:     ['501: rusterpret: the project asks for what this version does not prepare: a setting of cargo in the environment of the server, which a project behind the interface does not get Rusterpret prepares dependencies from crates.io with cargo check, which runs no cod', '501: rusterpret: the project asks for what this version does not prepare: a setting of cargo in the environment of the server, which a project behind the interface does not get Rusterpret prepares dependencies from crates.io with cargo check, which runs no cod']
+env CARGO_RESOLVER_LOCKFILE_PATH
+   cargo run: ['(not compared)']
+   plain:     ['false false false false 2147483647 2', 'panic: attempt to add with overflow'] 
+   --api:     ['501: rusterpret: the project asks for what this version does not prepare: a setting of cargo in the environment of the server, which a project behind the interface does not get Rusterpret prepares dependencies from crates.io with cargo check, which runs no cod', '501: rusterpret: the project asks for what this version does not prepare: a setting of cargo in the environment of the server, which a project behind the interface does not get Rusterpret prepares dependencies from crates.io with cargo check, which runs no cod']
+unstable.advanced-env with a table by env
+   cargo run: ['(not compared)']
+   plain:     ['true false false false 2147483647 2', 'panic: attempt to add with overflow'] 
+   --api:     ['501: rusterpret: the project asks for what this version does not prepare: a setting of cargo in the environment of the server, which a project behind the interface does not get Rusterpret prepares dependencies from crates.io with cargo check, which runs no cod', '501: rusterpret: the project asks for what this version does not prepare: a setting of cargo in the environment of the server, which a project behind the interface does not get Rusterpret prepares dependencies from crates.io with cargo check, which runs no cod']
+profile.dev overflow-checks off
+   cargo run: ['false false false false 2147483647 2', 'false false false false -2 3']
+   plain:     ['false false false false 2147483647 2', 'false false false false -2 3'] same as cargo run
+   --api:     ['false false false false 2147483647 2', 'false false false false -2 3']
+overflow-checks off for the local library only
+   cargo run: ['(not compared)']
+   plain:     ['501: rusterpret: the project asks for what this version does not prepare: the crate `mylib` is compiled with overflow-checks off and the page with overflow-checks on: functions of the standard library that inherit the checks of the package that calls them, suc', '501: rusterpret: the project asks for what this version does not prepare: the crate `mylib` is compiled with overflow-checks off and the page with overflow-checks on: functions of the standard library that inherit the checks of the package that calls them, suc'] 
+   --api:     ['501: rusterpret: the project asks for what this version does not prepare: the crate `mylib` is compiled with overflow-checks off and the page with overflow-checks on: functions of the standard library that inherit the checks of the package that calls them, suc', '501: rusterpret: the project asks for what this version does not prepare: the crate `mylib` is compiled with overflow-checks off and the page with overflow-checks on: functions of the standard library that inherit the checks of the package that calls them, suc']
+overflow-checks off for the crate only
+   cargo run: ['(not compared)']
+   plain:     ['501: rusterpret: the project asks for what this version does not prepare: the crate `rusterpret_test_faulty` is compiled with overflow-checks off and the page with overflow-checks on: functions of the standard library that inherit the checks of the package tha', '501: rusterpret: the project asks for what this version does not prepare: the crate `rusterpret_test_faulty` is compiled with overflow-checks off and the page with overflow-checks on: functions of the standard library that inherit the checks of the package tha'] 
+   --api:     ['501: rusterpret: the project asks for what this version does not prepare: the crate `rusterpret_test_faulty` is compiled with overflow-checks off and the page with overflow-checks on: functions of the standard library that inherit the checks of the package tha', '501: rusterpret: the project asks for what this version does not prepare: the crate `rusterpret_test_faulty` is compiled with overflow-checks off and the page with overflow-checks on: functions of the standard library that inherit the checks of the package tha']
+default-members with a library member
+   cargo run: ['false false false false 2147483647 2', 'panic: attempt to add with overflow']
+   plain:     ['false false false false 2147483647 2', 'panic: attempt to add with overflow'] same as cargo run
+   --api:     ['false false false false 2147483647 2', 'panic: attempt to add with overflow']
+default-members with a binary member
+   cargo run: ['cargo fails: error: `cargo run` could not determine which binary to run. Use the `--bin` option to specify a binary, or the', 'cargo fails: error: `cargo run` could not determine which binary to run. Use the `--bin` option to specify a binary, or the']
+   plain:     ['501: rusterpret: the project asks for what this version does not prepare: Cargo.toml names default-members beside the package at its root, and one of them has a binary, so cargo run in this folder cannot tell which binary to run. Leave that member out of defau', '501: rusterpret: the project asks for what this version does not prepare: Cargo.toml names default-members beside the package at its root, and one of them has a binary, so cargo run in this folder cannot tell which binary to run. Leave that member out of defau'] DIFFERENT FROM cargo run
+   --api:     ['501: rusterpret: the project asks for what this version does not prepare: Cargo.toml names default-members beside the package at its root, and one of them has a binary, so cargo run in this folder cannot tell which binary to run. Leave that member out of defau', '501: rusterpret: the project asks for what this version does not prepare: Cargo.toml names default-members beside the package at its root, and one of them has a binary, so cargo run in this folder cannot tell which binary to run. Leave that member out of defau']
+a configuration in the folder of the local library
+   cargo run: ['false false false false 2147483647 2', 'panic: attempt to add with overflow']
+   plain:     ['false false false false 2147483647 2', 'panic: attempt to add with overflow'] same as cargo run
+   --api:     ['false false false false 2147483647 2', 'panic: attempt to add with overflow']
+include of a file beside
+   cargo run: ['true false false false 2147483647 2', 'panic: attempt to add with overflow']
+   plain:     ['true false false false 2147483647 2', 'panic: attempt to add with overflow'] same as cargo run
+   --api:     ['501: rusterpret: the project asks for what this version does not prepare: a configuration of cargo takes in a file with `include` from or into the served folder, which is not supported while the interface for programs is on: a program behind the interface coul', '501: rusterpret: the project asks for what this version does not prepare: a configuration of cargo takes in a file with `include` from or into the served folder, which is not supported while the interface for programs is on: a program behind the interface coul']
+include as a table with path
+   cargo run: ['false true false false 2147483647 2', 'panic: attempt to add with overflow']
+   plain:     ['false true false false 2147483647 2', 'panic: attempt to add with overflow'] same as cargo run
+   --api:     ['501: rusterpret: the project asks for what this version does not prepare: a configuration of cargo takes in a file with `include` from or into the served folder, which is not supported while the interface for programs is on: a program behind the interface coul', '501: rusterpret: the project asks for what this version does not prepare: a configuration of cargo takes in a file with `include` from or into the served folder, which is not supported while the interface for programs is on: a program behind the interface coul']
+configuration with a hard link
+   cargo run: ['true false false false 2147483647 2', 'panic: attempt to add with overflow']
+   plain:     ['true false false false 2147483647 2', 'panic: attempt to add with overflow'] same as cargo run
+   --api:     ['501: rusterpret: the project asks for what this version does not prepare: W/c29-new-api/site/.cargo/config.toml is reached through a link or has a second name, which is not supported whi', '501: rusterpret: the project asks for what this version does not prepare: W/c29-new-api/site/.cargo/config.toml is reached through a link or has a second name, which is not supported whi', 'PATH IN THE ANSWER']
+.cargo is a link to a folder of the site
+   cargo run: ['true false false false 2147483647 2', 'panic: attempt to add with overflow']
+   plain:     ['true false false false 2147483647 2', 'panic: attempt to add with overflow'] same as cargo run
+   --api:     ['501: rusterpret: the project asks for what this version does not prepare: W/c30-new-api/site/.cargo/config.toml is reached through a link or has a second name, which is not supported whi', '501: rusterpret: the project asks for what this version does not prepare: W/c30-new-api/site/.cargo/config.toml is reached through a link or has a second name, which is not supported whi', 'PATH IN THE ANSWER']
+local library by an absolute and a relative path
+   cargo run: ['false false false false 2147483647 2', 'panic: attempt to add with overflow']
+   plain:     ['false false false false 2147483647 2', 'panic: attempt to add with overflow'] same as cargo run
+   --api:     ['501: rusterpret: the project asks for what this version does not prepare: a local library is named by an absolute path, and while the interface for programs is on only local libraries named by a path relative to the manifest that names them are prepared Ruster', '501: rusterpret: the project asks for what this version does not prepare: a local library is named by an absolute path, and while the interface for programs is on only local libraries named by a path relative to the manifest that names them are prepared Ruster']

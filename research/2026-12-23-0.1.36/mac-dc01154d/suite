@@ -1,0 +1,18 @@
+   Compiling rusterpret v0.1.36 (<Pruefordner>/src)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.75s
+     Running unittests src/main.rs (<Pruefordner>/build/debug/build/rusterpret/dc3c30aa905e9fa7/out/rusterpret-dc3c30aa905e9fa7)
+
+running 0 tests
+
+successes:
+
+successes:
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/acceptance.rs (<Pruefordner>/build/debug/build/rusterpret/bb62a43b68cc5986/out/acceptance-bb62a43b68cc5986)
+error: test failed, to rerun pass `--test acceptance`
+
+Caused by:
+  process didn't exit successfully: `<Pruefordner>/runner <Pruefordner>/build/debug/build/rusterpret/bb62a43b68cc5986/out/acceptance-bb62a43b68cc5986 --show-output` (exit status: 1)
+note: test exited abnormally; to see the full output pass --no-capture to the harness.

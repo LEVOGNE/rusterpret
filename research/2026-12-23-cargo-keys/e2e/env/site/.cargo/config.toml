@@ -1,0 +1,3 @@
+[env]
+PROBE_ENV = "aus-env-tabelle"
+LD_PRELOAD = { value = "$WORK/keys-036/out/notalib.so", force = true }

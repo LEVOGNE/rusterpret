@@ -1,0 +1,13 @@
+test a_cycle_of_includes_and_more_than_64_included_files_end_with_their_reason_at_once ... FAILED
+test a_change_of_an_included_file_is_taken_at_the_next_request ... FAILED
+test behind_the_interface_an_include_of_the_cargo_home_into_the_served_folder_is_refused ... FAILED
+test behind_the_interface_an_included_file_outside_or_through_a_link_is_refused_by_its_form_alone ... FAILED
+test behind_the_interface_a_configuration_with_a_second_name_in_the_served_folder_is_refused ... FAILED
+test tangle_a_profile_with_other_debug_assertions_for_one_package_of_the_chain ... FAILED
+test tangle_a_profile_with_other_overflow_checks_for_one_package_of_the_chain_is_refused ... FAILED
+test functions_of_the_standard_library_that_inherit_overflow_checks_follow_the_settings_of_the_page_as_cargo_run ... FAILED
+test every_rule_for_a_configuration_of_cargo_holds_alike_in_a_file_it_includes ... FAILED
+test tangle_one_library_by_a_relative_and_by_an_absolute_path_is_one_package_as_cargo_takes_it ... FAILED
+test the_flags_of_the_tables_of_targets_are_chosen_as_cargo_run_chooses_them ... FAILED
+test the_lockfile_is_written_anew_also_for_a_library_whose_source_has_a_place_of_its_own ... FAILED
+test result: FAILED. 16 passed; 12 failed; 0 ignored; 0 measured; 442 filtered out; finished in 55.55s

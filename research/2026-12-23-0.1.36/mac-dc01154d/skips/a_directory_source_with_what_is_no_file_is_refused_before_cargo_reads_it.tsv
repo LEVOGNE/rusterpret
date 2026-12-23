@@ -1,0 +1,1 @@
+a_directory_source_with_what_is_no_file_is_refused_before_cargo_reads_it	compiler-redirect	the test not run: its kind compiler-redirect is switched off by RUSTERPRET_TEST_SKIP

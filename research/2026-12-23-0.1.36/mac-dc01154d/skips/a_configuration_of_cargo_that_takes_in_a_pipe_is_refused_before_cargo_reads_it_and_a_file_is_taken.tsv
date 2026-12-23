@@ -1,0 +1,1 @@
+a_configuration_of_cargo_that_takes_in_a_pipe_is_refused_before_cargo_reads_it_and_a_file_is_taken	fifo	the test not run: its kind fifo is switched off by RUSTERPRET_TEST_SKIP

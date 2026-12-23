@@ -1,0 +1,2 @@
+test the_flags_of_the_tables_of_targets_are_chosen_as_cargo_run_chooses_them ... FAILED
+test result: FAILED. 27 passed; 1 failed; 0 ignored; 0 measured; 442 filtered out; finished in 100.60s

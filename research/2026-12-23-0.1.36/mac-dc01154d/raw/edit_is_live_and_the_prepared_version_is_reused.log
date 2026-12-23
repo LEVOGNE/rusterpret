@@ -1,0 +1,162 @@
+
+running 1 test
+test edit_is_live_and_the_prepared_version_is_reused ... ok
+
+successes:
+
+---- edit_is_live_and_the_prepared_version_is_reused stdout ----
+
+thread 'edit_is_live_and_the_prepared_version_is_reused' (9196714) panicked at tests/acceptance.rs:1229:29:
+attempt to add with overflow
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'edit_is_live_and_the_prepared_version_is_reused' (9196714) panicked at tests/programs/tripled.rs:2:5:
+attempt to multiply with overflow
+
+thread 'edit_is_live_and_the_prepared_version_is_reused' (9196714) panicked at tests/programs/tripled.rs:2:5:
+attempt to multiply with overflow
+
+thread 'edit_is_live_and_the_prepared_version_is_reused' (9196714) panicked at tests/programs/tripled.rs:2:5:
+attempt to multiply with overflow
+
+thread 'edit_is_live_and_the_prepared_version_is_reused' (9196714) panicked at tests/programs/tripled.rs:2:5:
+attempt to multiply with overflow
+
+thread 'edit_is_live_and_the_prepared_version_is_reused' (9196714) panicked at tests/programs/tripled.rs:2:5:
+attempt to multiply with overflow
+
+thread 'edit_is_live_and_the_prepared_version_is_reused' (9196714) panicked at tests/programs/tripled.rs:2:5:
+attempt to multiply with overflow
+
+thread 'edit_is_live_and_the_prepared_version_is_reused' (9196714) panicked at tests/programs/tripled.rs:2:5:
+attempt to multiply with overflow
+
+thread 'edit_is_live_and_the_prepared_version_is_reused' (9196714) panicked at tests/programs/tripled.rs:2:5:
+attempt to multiply with overflow
+
+thread 'edit_is_live_and_the_prepared_version_is_reused' (9196714) panicked at tests/programs/tripled.rs:2:5:
+attempt to multiply with overflow
+
+thread 'edit_is_live_and_the_prepared_version_is_reused' (9196714) panicked at tests/programs/tripled.rs:2:5:
+attempt to multiply with overflow
+
+thread 'edit_is_live_and_the_prepared_version_is_reused' (9196714) panicked at tests/programs/tripled.rs:2:5:
+attempt to multiply with overflow
+
+thread 'edit_is_live_and_the_prepared_version_is_reused' (9196714) panicked at tests/programs/tripled.rs:2:5:
+attempt to multiply with overflow
+
+thread 'edit_is_live_and_the_prepared_version_is_reused' (9196714) panicked at tests/programs/tripled.rs:2:5:
+attempt to multiply with overflow
+
+thread 'edit_is_live_and_the_prepared_version_is_reused' (9196714) panicked at tests/programs/tripled.rs:2:5:
+attempt to multiply with overflow
+
+thread 'edit_is_live_and_the_prepared_version_is_reused' (9196714) panicked at tests/programs/tripled.rs:2:5:
+attempt to multiply with overflow
+
+thread 'edit_is_live_and_the_prepared_version_is_reused' (9196714) panicked at tests/programs/tripled.rs:2:5:
+attempt to multiply with overflow
+
+thread 'edit_is_live_and_the_prepared_version_is_reused' (9196714) panicked at tests/programs/tripled.rs:2:5:
+attempt to multiply with overflow
+
+thread 'edit_is_live_and_the_prepared_version_is_reused' (9196714) panicked at tests/programs/tripled.rs:2:5:
+attempt to multiply with overflow
+
+thread 'edit_is_live_and_the_prepared_version_is_reused' (9196714) panicked at tests/programs/tripled.rs:2:5:
+attempt to multiply with overflow
+
+thread 'edit_is_live_and_the_prepared_version_is_reused' (9196714) panicked at tests/programs/tripled.rs:2:5:
+attempt to multiply with overflow
+
+thread 'edit_is_live_and_the_prepared_version_is_reused' (9196714) panicked at tests/programs/tripled.rs:2:5:
+attempt to multiply with overflow
+
+thread 'edit_is_live_and_the_prepared_version_is_reused' (9196714) panicked at tests/programs/tripled.rs:2:5:
+attempt to multiply with overflow
+
+thread 'edit_is_live_and_the_prepared_version_is_reused' (9196714) panicked at tests/programs/tripled.rs:2:5:
+attempt to multiply with overflow
+
+thread 'edit_is_live_and_the_prepared_version_is_reused' (9196714) panicked at tests/programs/tripled.rs:2:5:
+attempt to multiply with overflow
+
+thread 'edit_is_live_and_the_prepared_version_is_reused' (9196714) panicked at tests/programs/tripled.rs:2:5:
+attempt to multiply with overflow
+
+thread 'edit_is_live_and_the_prepared_version_is_reused' (9196714) panicked at tests/programs/tripled.rs:2:5:
+attempt to multiply with overflow
+
+thread 'edit_is_live_and_the_prepared_version_is_reused' (9196714) panicked at tests/programs/tripled.rs:2:5:
+attempt to multiply with overflow
+
+thread 'edit_is_live_and_the_prepared_version_is_reused' (9196714) panicked at tests/programs/tripled.rs:2:5:
+attempt to multiply with overflow
+
+thread 'edit_is_live_and_the_prepared_version_is_reused' (9196714) panicked at tests/programs/tripled.rs:2:5:
+attempt to multiply with overflow
+
+thread 'edit_is_live_and_the_prepared_version_is_reused' (9196714) panicked at tests/programs/tripled.rs:2:5:
+attempt to multiply with overflow
+
+thread 'edit_is_live_and_the_prepared_version_is_reused' (9196714) panicked at tests/programs/tripled.rs:2:5:
+attempt to multiply with overflow
+
+thread 'edit_is_live_and_the_prepared_version_is_reused' (9196714) panicked at tests/programs/tripled.rs:2:5:
+attempt to multiply with overflow
+
+thread 'edit_is_live_and_the_prepared_version_is_reused' (9196714) panicked at tests/programs/tripled.rs:2:5:
+attempt to multiply with overflow
+
+thread 'edit_is_live_and_the_prepared_version_is_reused' (9196714) panicked at tests/programs/tripled.rs:2:5:
+attempt to multiply with overflow
+
+thread 'edit_is_live_and_the_prepared_version_is_reused' (9196714) panicked at tests/programs/tripled.rs:2:5:
+attempt to multiply with overflow
+
+thread 'edit_is_live_and_the_prepared_version_is_reused' (9196714) panicked at tests/programs/tripled.rs:2:5:
+attempt to multiply with overflow
+
+thread 'edit_is_live_and_the_prepared_version_is_reused' (9196714) panicked at tests/programs/tripled.rs:2:5:
+attempt to multiply with overflow
+
+thread 'edit_is_live_and_the_prepared_version_is_reused' (9196714) panicked at tests/programs/tripled.rs:2:5:
+attempt to multiply with overflow
+
+thread 'edit_is_live_and_the_prepared_version_is_reused' (9196714) panicked at tests/programs/tripled.rs:2:5:
+attempt to multiply with overflow
+
+thread 'edit_is_live_and_the_prepared_version_is_reused' (9196714) panicked at tests/programs/tripled.rs:2:5:
+attempt to multiply with overflow
+
+thread 'edit_is_live_and_the_prepared_version_is_reused' (9196714) panicked at tests/programs/tripled.rs:2:5:
+attempt to multiply with overflow
+
+thread 'edit_is_live_and_the_prepared_version_is_reused' (9196714) panicked at tests/programs/tripled.rs:2:5:
+attempt to multiply with overflow
+
+thread 'edit_is_live_and_the_prepared_version_is_reused' (9196714) panicked at tests/programs/tripled.rs:2:5:
+attempt to multiply with overflow
+
+thread 'edit_is_live_and_the_prepared_version_is_reused' (9196714) panicked at tests/programs/tripled.rs:2:5:
+attempt to multiply with overflow
+
+thread 'edit_is_live_and_the_prepared_version_is_reused' (9196714) panicked at tests/programs/tripled.rs:2:5:
+attempt to multiply with overflow
+
+thread 'edit_is_live_and_the_prepared_version_is_reused' (9196714) panicked at tests/programs/tripled.rs:2:5:
+attempt to multiply with overflow
+
+thread 'edit_is_live_and_the_prepared_version_is_reused' (9196714) panicked at tests/programs/tripled.rs:2:5:
+attempt to multiply with overflow
+
+thread 'edit_is_live_and_the_prepared_version_is_reused' (9196714) panicked at tests/programs/tripled.rs:2:5:
+attempt to multiply with overflow
+
+
+successes:
+    edit_is_live_and_the_prepared_version_is_reused
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 471 filtered out; finished in 0.22s
+

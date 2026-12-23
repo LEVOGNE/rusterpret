@@ -1,0 +1,30 @@
+pid 3418437
+GET / -> 200 1 (15.7 s)
+fsop read index.rs -> 200 Ok("pub fn run() -> i32 {\n    rusterpret_test_optional::value()\n}\n") (0.0 s)
+fsop write .cargo/config.toml -> 200 Err(Os { code: 2, kind: NotFound, message: "No such file or directory" }) {'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': "default-src 'self'; frame-ancestors 'none'", 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'Connection': 'close', 'Content-Length': '73', 'X-Rusterpret-Steps': '5106', 'X-Rusterpret-Version': '1', 'X-Rusterpret-Prepared': 'reused'}
+api write .cargo/config.toml -> 403 {"error":{"kind":"denied","message":".cargo/config.toml is not a file this server may touch"}}
+mcp write .cargo/config.toml -> 200 {"jsonrpc":"2.0","id":2,"result":{"content":[{"type":"text","text":"{\"error\":{\"kind\":\"denied\",\"message\":\".cargo/config.toml is not a file this server may touch\"}}"}],"isError":true}}
+mcp write note.txt -> 200 {"jsonrpc":"2.0","id":2,"result":{"content":[{"type":"text","text":"{\"file\":\"note.txt\",\"bytes\":2,\"created\":true}"}],"structuredContent":{"file":"note.txt","bytes":2,"created":true},"isError":false}}
+Cargo.lock (409 bytes, inode links 1)
+Cargo.toml (141 bytes, inode links 1)
+fsop.rs (1356 bytes, inode links 1)
+index.rs (62 bytes, inode links 1)
+note.txt (2 bytes, inode links 1)
+mark: None
+--- log
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret: preparing the dependencies of $WORK/apiwrite-036/work/smoke/site with cargo ...
+prepared the dependencies of $WORK/apiwrite-036/work/smoke/site in 212 ms (ready: rusterpret-test-optional 0.1.0)
+rusterpret 0.1.35 serving $WORK/apiwrite-036/work/smoke/site
+http://127.0.0.1:24480/
+api http://127.0.0.1:24480/.rusterpret/api and mcp http://127.0.0.1:24480/.rusterpret/mcp, token from RUSTERPRET_TOKEN
+prepared index.rs version 1 in 135 ms (ready, 975 library functions kept, 2 translated, 977 sent)
+GET / -> 200 OK X-Rusterpret-Steps=443 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+prepared fsop.rs version 1 in 38 ms (ready, 975 library functions kept, 253 translated, 253 sent)
+GET /fsop?op=read&a=index.rs&b= -> 200 OK X-Rusterpret-Steps=6899 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+GET /fsop?op=write&a=.cargo%2Fconfig.toml&b=%5Bbuild%5D%0A -> 200 OK X-Rusterpret-Steps=5106 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+POST /.rusterpret/api/write -> 403 Forbidden
+POST /.rusterpret/mcp -> 200 OK
+wrote note.txt (2 bytes, new)
+POST /.rusterpret/mcp -> 200 OK
+

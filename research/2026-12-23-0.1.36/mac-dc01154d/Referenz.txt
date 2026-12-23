@@ -1,0 +1,5 @@
+Teamarchiv 01a2a21b-8a5d-72fd-b85f-615e08c9acc2
+Dateiname Mac-Kandidat-0.1.36-c5eb895a.tar.gz
+292066 Byte
+SHA-256 971a3975e89af4b468c5831c1c8a7dc843af3dcaac90a115987bd5a1eb7b476d
+Die SHA256SUMS des Referenzarchivs wurde nach dem Entpacken geprüft.

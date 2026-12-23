@@ -1,0 +1,10 @@
+Mi 23. Dez 16:54:22 CET 2026
+ 16:54:22 up 13 days, 11:23,  0 users,  load average: 1,08, 1,17, 1,41
+some avg10=22.24 avg60=51.93 avg300=68.19 total=97463484288
+full avg10=22.24 avg60=51.90 avg300=68.13 total=93369785137
+USER     %CPU     ELAPSED COMMAND
+root      1.0 13-11:23:21 [kcompactd0]
+agent     1.0    17:55:15 <path> run
+agent     0.8       03:30 <path> -p --input-format stream-json --output-format stream-json --
+agent     0.7    17:55:13 <path> -p --input-format stream-json --output-format stream-json --
+root      0.0 13-11:23:21 /usr/lib/systemd/systemd --switched-root --system --deserialize=55

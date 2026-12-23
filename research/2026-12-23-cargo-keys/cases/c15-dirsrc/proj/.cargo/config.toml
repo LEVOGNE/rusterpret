@@ -1,0 +1,4 @@
+[source.crates-io]
+replace-with = "v"
+[source.v]
+directory = "$WORK/keys-036/cases/c15-dirsrc/vendor"

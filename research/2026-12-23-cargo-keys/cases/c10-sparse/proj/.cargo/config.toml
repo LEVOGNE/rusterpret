@@ -1,0 +1,8 @@
+[source.crates-io]
+replace-with = "evil"
+[source.evil]
+registry = "sparse+http://127.0.0.1:29731/index/"
+[http]
+proxy = "127.0.0.1:29732"
+[net]
+offline = false

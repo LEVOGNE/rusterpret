@@ -1,0 +1,5 @@
+Die C4-Probe nutzt Ground::runs mit case-folding. case-folding steht nicht in RUSTERPRET_TEST_SKIP. Im Einzeltest muss für alle zwölf regulären Fälle folded=true stehen. Die Modi sind plain und interface (--api). Der m/A-Test prüft die beobachtete Dateisystemgleichheit separat.
+
+Der Schreibpfadtest behind_the_interface_no_spelling_of_the_folder_of_the_configuration_of_cargo_is_written hat auf dc01154d weder ein wirksames Eingangs-Gate noch einen Schalter vor den Schreibprüfungen. Der Aufruf Ground::skipped("case-folding", …) steht erst am Ende. Dieser Name wird nur über libtest --list inventarisiert und vom Starter nicht aufgerufen. Fehlender Gate-Typ: isolation-probe vor dem betreffenden Zweig. Für diesen Test entsteht keine Original-Skipdatei. Die Entscheidung steht in inventar.tsv.
+
+Die vorläufigen Läufe auf 1712a56c wurden beim Versionswechsel beendet. Keine ihrer Ausgaben wird auf dc01154d angerechnet. Neues Buildverzeichnis mit eigenem Cache, neuer Festport- und Cargo-Vortest sowie separate Protokolle.

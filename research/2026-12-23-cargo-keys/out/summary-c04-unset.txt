@@ -1,0 +1,10 @@
+c04-wsw          unset A-config   exit=0   rustc-starts=0  inet=[] fremd=[]
+      
+c04-wsw          unset C-relock   exit=0   rustc-starts=4  inet=[] fremd=[4 K/bin/mark-wswrapper,]
+           Locking 1 package to highest Rust 1.102.0-nightly compatible version~
+c04-wsw          unset B-metadata exit=0   rustc-starts=4  inet=[] fremd=[4 K/bin/mark-wswrapper,]
+      
+c04-wsw          unset D-units    exit=0   rustc-starts=4  inet=[] fremd=[4 K/bin/mark-wswrapper,]
+      
+c04-wsw          unset E-check    exit=0   rustc-starts=6  inet=[] fremd=[5 K/bin/mark-wswrapper,]
+          Checking adler2 v2.0.1~    Checking probe v0.1.0 (K/out/c04-wsw-unset/E-check-copy)~    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.39s~

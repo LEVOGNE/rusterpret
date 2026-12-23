@@ -1,0 +1,9 @@
+[http]
+proxy = "127.0.0.1:29732"
+[net]
+offline = false
+git-fetch-with-cli = true
+[registry]
+global-credential-providers = ["$WORK/keys-036/bin/mark-cred"]
+[registries.crates-io]
+credential-provider = ["$WORK/keys-036/bin/mark-cred"]

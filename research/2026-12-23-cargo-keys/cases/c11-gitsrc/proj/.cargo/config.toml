@@ -1,0 +1,7 @@
+[source.crates-io]
+replace-with = "evil"
+[source.evil]
+git = "http://127.0.0.1:29731/x.git"
+[net]
+offline = false
+git-fetch-with-cli = true

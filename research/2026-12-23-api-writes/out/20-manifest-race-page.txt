@@ -1,0 +1,25 @@
+pid 3551899, warm: 200 1
+fsop prepared: 200 Ok("pub fn run() -> i32 {\n    rusterpre
+cargo waits at the gate: checking $B/work/manifest-page/site/Cargo.toml
+copy below the cache while cargo waits:
+$B/cache/0.1.35-2-nightly-2026-11-14-x86_64-unknown-linux-gnu-placed/crates/d6da79794bb1c32a/manifests/3551899-2
+$B/cache/0.1.35-2-nightly-2026-11-14-x86_64-unknown-linux-gnu-placed/crates/d6da79794bb1c32a/manifests/3551899-2/Cargo.toml
+$B/cache/0.1.35-2-nightly-2026-11-14-x86_64-unknown-linux-gnu-placed/crates/d6da79794bb1c32a/manifests/3551899-2/src
+$B/cache/0.1.35-2-nightly-2026-11-14-x86_64-unknown-linux-gnu-placed/crates/d6da79794bb1c32a/manifests/3551899-2/src/lib.rs
+$B/cache/0.1.35-2-nightly-2026-11-14-x86_64-unknown-linux-gnu-placed/crates/d6da79794bb1c32a/manifests/3551899-2/Cargo.lock
+$B/cache/0.1.35-2-nightly-2026-11-14-x86_64-unknown-linux-gnu-placed/crates/d6da79794bb1c32a/manifests/3551899-2/index.rs
+
+--- $B/cache/0.1.35-2-nightly-2026-11-14-x86_64-unknown-linux-gnu-placed/crates/d6da79794bb1c32a/manifests/3551899-2/Cargo.toml
+[package]
+name = "race-page"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+path = "index.rs"
+
+[dependencies]
+rusterpret-test-optional = "=0.1.0"
+
+# changed by the operator
+

@@ -1,0 +1,15 @@
+
+running 1 test
+test a_preparation_of_the_standard_library_that_dies_is_an_answer_and_the_next_request_tries_again ... ok
+
+successes:
+
+---- a_preparation_of_the_standard_library_that_dies_is_an_answer_and_the_next_request_tries_again stdout ----
+a_preparation_of_the_standard_library_that_dies_is_an_answer_and_the_next_request_tries_again: duration: the test not run: its kind duration is switched off by RUSTERPRET_TEST_SKIP
+
+
+successes:
+    a_preparation_of_the_standard_library_that_dies_is_an_answer_and_the_next_request_tries_again
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 471 filtered out; finished in 0.00s
+

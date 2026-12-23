@@ -1,0 +1,3 @@
+[resolver]
+lockfile-path = "$WORK/keys-036/cases/c18-lockpath/elsewhere/Cargo.lock"
+incompatible-rust-versions = "allow"

@@ -1,0 +1,7 @@
+[registry]
+default = "evil"
+[registries.evil]
+index = "sparse+http://127.0.0.1:29731/index/"
+credential-provider = ["$WORK/keys-036/bin/mark-cred"]
+[registries.crates-io]
+protocol = "git"

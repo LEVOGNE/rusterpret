@@ -2719,7 +2719,7 @@ impl Files {
             Some(None) => reach.place.strip_prefix(&self.folder).is_ok_and(|inner| {
                 inner
                     .iter()
-                    .all(|part| !part.as_encoded_bytes().starts_with(b"."))
+                    .all(|part| !Dot::leads(part.as_encoded_bytes()))
             }),
             Some(Some(only)) => {
                 let own = reach.folder.symlink_metadata(&reach.name);
@@ -6906,7 +6906,11 @@ impl<'tcx> Lowering<'tcx> {
         } else {
             ""
         };
-        let key = format!("{}{declared}", self.tcx.symbol_name(instance).name);
+        let checks = match self.tcx.sess.overflow_checks() {
+            true => "",
+            false => " unchecked",
+        };
+        let key = format!("{}{declared}{checks}", self.tcx.symbol_name(instance).name);
         if let Some(index) = self.stock.indices.get(&key) {
             return Some(*index);
         }
@@ -8374,7 +8378,10 @@ impl<'a, 'tcx> Scope<'a, 'tcx> {
             mir::Operand::Copy(place) | mir::Operand::Move(place) => self.place(*place, span),
             mir::Operand::Constant(constant) => self.constant(constant, span),
             mir::Operand::RuntimeChecks(check) => {
-                let on = matches!(check, mir::RuntimeChecks::OverflowChecks);
+                let on = match check {
+                    mir::RuntimeChecks::UbChecks => false,
+                    other => other.value(self.owner.tcx.sess),
+                };
                 let slot = self.owner.scalar(&[u8::from(on)]);
                 let layout = self.layout(self.owner.tcx.types.bool, span)?;
                 Some((Spot::Slot(slot), layout))
@@ -9215,6 +9222,13 @@ impl<'a, 'tcx> Scope<'a, 'tcx> {
                     ..info
                 };
                 return self.call(func, args, *destination, *target, info);
+            }
+            mir::TerminatorKind::Assert { msg, target, .. }
+                if msg.is_optional_overflow_check() && !self.owner.tcx.sess.overflow_checks() =>
+            {
+                self.emit(Op::Jump {
+                    target: target.as_u32(),
+                })
             }
             mir::TerminatorKind::Assert {
                 cond,
@@ -12697,6 +12711,13 @@ impl Shim {
             return self.refuse("a call without a compiler");
         }
         let rustc = words.remove(0);
+        let own = fs::canonicalize(Path::new(Library::TOOLCHAIN).join("bin/rustc"));
+        let rustc = match (own, fs::canonicalize(&rustc)) {
+            (Ok(own), Ok(named)) if own == named => own,
+            _ => {
+                return self.refuse("a compiler other than the one of the toolchain of Rusterpret");
+            }
+        };
         if words == [Self::VERSION] {
             let error = Command::new(&rustc).arg(Self::VERSION).exec();
             eprintln!("rusterpret: the compiler could not be started: {error}");
@@ -14528,6 +14549,14 @@ struct Running {
     process: Option<ChildStdin>,
 }
 
+#[derive(Default)]
+struct Included {
+    files: Vec<PathBuf>,
+    findings: Vec<String>,
+    unread: Vec<String>,
+    cycle: Vec<String>,
+}
+
 #[derive(Default, Clone)]
 struct Noticed {
     held: Vec<PathBuf>,
@@ -14799,6 +14828,549 @@ enum Piece {
     Sign(u8),
 }
 
+struct Dot;
+
+impl Dot {
+    const DOTS: [char; 4] = ['.', '\u{2024}', '\u{fe52}', '\u{ff0e}'];
+    const SKIPPED: [(u32, u32); 346] = [
+        (0x00ad, 0x00ad),
+        (0x0300, 0x036f),
+        (0x0483, 0x0489),
+        (0x0591, 0x05bd),
+        (0x05bf, 0x05bf),
+        (0x05c1, 0x05c2),
+        (0x05c4, 0x05c5),
+        (0x05c7, 0x05c9),
+        (0x0600, 0x0605),
+        (0x0610, 0x061a),
+        (0x061c, 0x061c),
+        (0x064b, 0x065f),
+        (0x0670, 0x0670),
+        (0x06d6, 0x06dd),
+        (0x06df, 0x06e4),
+        (0x06e7, 0x06e8),
+        (0x06ea, 0x06ed),
+        (0x070f, 0x070f),
+        (0x0711, 0x0711),
+        (0x0730, 0x074a),
+        (0x07a6, 0x07b0),
+        (0x07eb, 0x07f3),
+        (0x07fd, 0x07fd),
+        (0x0816, 0x0819),
+        (0x081b, 0x0823),
+        (0x0825, 0x0827),
+        (0x0829, 0x082d),
+        (0x0859, 0x085b),
+        (0x0890, 0x0891),
+        (0x0897, 0x089f),
+        (0x08ca, 0x0903),
+        (0x093a, 0x093c),
+        (0x093e, 0x094f),
+        (0x0951, 0x0957),
+        (0x0962, 0x0963),
+        (0x0981, 0x0983),
+        (0x09bc, 0x09bc),
+        (0x09be, 0x09c4),
+        (0x09c7, 0x09c8),
+        (0x09cb, 0x09cd),
+        (0x09d7, 0x09d7),
+        (0x09e2, 0x09e3),
+        (0x09fe, 0x09fe),
+        (0x0a01, 0x0a03),
+        (0x0a3c, 0x0a3c),
+        (0x0a3e, 0x0a42),
+        (0x0a47, 0x0a48),
+        (0x0a4b, 0x0a4d),
+        (0x0a51, 0x0a51),
+        (0x0a70, 0x0a71),
+        (0x0a75, 0x0a75),
+        (0x0a81, 0x0a83),
+        (0x0abc, 0x0abc),
+        (0x0abe, 0x0ac5),
+        (0x0ac7, 0x0ac9),
+        (0x0acb, 0x0acd),
+        (0x0ae2, 0x0ae3),
+        (0x0afa, 0x0aff),
+        (0x0b01, 0x0b03),
+        (0x0b3c, 0x0b3c),
+        (0x0b3e, 0x0b44),
+        (0x0b47, 0x0b48),
+        (0x0b4b, 0x0b4d),
+        (0x0b53, 0x0b57),
+        (0x0b62, 0x0b63),
+        (0x0b82, 0x0b82),
+        (0x0bbe, 0x0bc2),
+        (0x0bc6, 0x0bc8),
+        (0x0bca, 0x0bcd),
+        (0x0bd7, 0x0bd7),
+        (0x0c00, 0x0c04),
+        (0x0c3c, 0x0c3c),
+        (0x0c3e, 0x0c44),
+        (0x0c46, 0x0c48),
+        (0x0c4a, 0x0c4d),
+        (0x0c55, 0x0c56),
+        (0x0c62, 0x0c63),
+        (0x0c81, 0x0c83),
+        (0x0cbc, 0x0cbc),
+        (0x0cbe, 0x0cc4),
+        (0x0cc6, 0x0cc8),
+        (0x0cca, 0x0ccd),
+        (0x0cd5, 0x0cd6),
+        (0x0ce2, 0x0ce3),
+        (0x0cf3, 0x0cf3),
+        (0x0d00, 0x0d03),
+        (0x0d3b, 0x0d3c),
+        (0x0d3e, 0x0d44),
+        (0x0d46, 0x0d48),
+        (0x0d4a, 0x0d4d),
+        (0x0d57, 0x0d57),
+        (0x0d62, 0x0d63),
+        (0x0d81, 0x0d83),
+        (0x0dca, 0x0dca),
+        (0x0dcf, 0x0dd4),
+        (0x0dd6, 0x0dd6),
+        (0x0dd8, 0x0ddf),
+        (0x0df2, 0x0df3),
+        (0x0e31, 0x0e31),
+        (0x0e34, 0x0e3a),
+        (0x0e47, 0x0e4e),
+        (0x0eb1, 0x0eb1),
+        (0x0eb4, 0x0ebc),
+        (0x0ec8, 0x0ece),
+        (0x0f18, 0x0f19),
+        (0x0f35, 0x0f35),
+        (0x0f37, 0x0f37),
+        (0x0f39, 0x0f39),
+        (0x0f3e, 0x0f3f),
+        (0x0f71, 0x0f84),
+        (0x0f86, 0x0f87),
+        (0x0f8d, 0x0f97),
+        (0x0f99, 0x0fbc),
+        (0x0fc6, 0x0fc6),
+        (0x102b, 0x103e),
+        (0x1056, 0x1059),
+        (0x105e, 0x1060),
+        (0x1062, 0x1064),
+        (0x1067, 0x106d),
+        (0x1071, 0x1074),
+        (0x1082, 0x108d),
+        (0x108f, 0x108f),
+        (0x109a, 0x109d),
+        (0x115f, 0x1160),
+        (0x135d, 0x135f),
+        (0x1712, 0x1715),
+        (0x1732, 0x1734),
+        (0x1752, 0x1753),
+        (0x1772, 0x1773),
+        (0x17b4, 0x17d3),
+        (0x17dd, 0x17dd),
+        (0x180b, 0x180f),
+        (0x1885, 0x1886),
+        (0x18a9, 0x18a9),
+        (0x1920, 0x192b),
+        (0x1930, 0x193b),
+        (0x1a17, 0x1a1b),
+        (0x1a55, 0x1a5e),
+        (0x1a60, 0x1a7c),
+        (0x1a7f, 0x1a7f),
+        (0x1ab0, 0x1af0),
+        (0x1b00, 0x1b04),
+        (0x1b34, 0x1b44),
+        (0x1b6b, 0x1b73),
+        (0x1b80, 0x1b82),
+        (0x1ba1, 0x1bad),
+        (0x1be6, 0x1bf3),
+        (0x1c24, 0x1c37),
+        (0x1cd0, 0x1cd2),
+        (0x1cd4, 0x1ce8),
+        (0x1ced, 0x1ced),
+        (0x1cf4, 0x1cf4),
+        (0x1cf7, 0x1cf9),
+        (0x1dc0, 0x1dff),
+        (0x200b, 0x200f),
+        (0x202a, 0x202e),
+        (0x2060, 0x206f),
+        (0x20d0, 0x20f0),
+        (0x2cef, 0x2cf1),
+        (0x2d7f, 0x2d7f),
+        (0x2de0, 0x2dff),
+        (0x302a, 0x302f),
+        (0x3099, 0x309a),
+        (0x3164, 0x3164),
+        (0xa66f, 0xa672),
+        (0xa674, 0xa67d),
+        (0xa69e, 0xa69f),
+        (0xa6f0, 0xa6f1),
+        (0xa802, 0xa802),
+        (0xa806, 0xa806),
+        (0xa80b, 0xa80b),
+        (0xa823, 0xa827),
+        (0xa82c, 0xa82c),
+        (0xa880, 0xa881),
+        (0xa8b4, 0xa8c5),
+        (0xa8e0, 0xa8f1),
+        (0xa8ff, 0xa8ff),
+        (0xa926, 0xa92d),
+        (0xa947, 0xa953),
+        (0xa980, 0xa983),
+        (0xa9b3, 0xa9c0),
+        (0xa9e5, 0xa9e5),
+        (0xaa29, 0xaa36),
+        (0xaa43, 0xaa43),
+        (0xaa4c, 0xaa4d),
+        (0xaa7b, 0xaa7d),
+        (0xaab0, 0xaab0),
+        (0xaab2, 0xaab4),
+        (0xaab7, 0xaab8),
+        (0xaabe, 0xaabf),
+        (0xaac1, 0xaac1),
+        (0xaaeb, 0xaaef),
+        (0xaaf5, 0xaaf6),
+        (0xabe3, 0xabea),
+        (0xabec, 0xabed),
+        (0xfb1e, 0xfb1e),
+        (0xfe00, 0xfe0f),
+        (0xfe20, 0xfe2f),
+        (0xfeff, 0xfeff),
+        (0xffa0, 0xffa0),
+        (0xfff0, 0xfffb),
+        (0x101fd, 0x101fd),
+        (0x102e0, 0x102e0),
+        (0x10376, 0x1037a),
+        (0x10a01, 0x10a03),
+        (0x10a05, 0x10a06),
+        (0x10a0c, 0x10a0f),
+        (0x10a38, 0x10a3a),
+        (0x10a3f, 0x10a3f),
+        (0x10ae5, 0x10ae6),
+        (0x10d24, 0x10d27),
+        (0x10d69, 0x10d6d),
+        (0x10eab, 0x10eac),
+        (0x10ecb, 0x10ecf),
+        (0x10ef0, 0x10eff),
+        (0x10f46, 0x10f50),
+        (0x10f82, 0x10f85),
+        (0x11000, 0x11002),
+        (0x11038, 0x11046),
+        (0x11070, 0x11070),
+        (0x11073, 0x11074),
+        (0x1107f, 0x11082),
+        (0x110b0, 0x110ba),
+        (0x110bd, 0x110bd),
+        (0x110c2, 0x110c2),
+        (0x110cd, 0x110cd),
+        (0x11100, 0x11102),
+        (0x11127, 0x11134),
+        (0x11145, 0x11146),
+        (0x11173, 0x11173),
+        (0x11180, 0x11182),
+        (0x111b3, 0x111c0),
+        (0x111c9, 0x111cc),
+        (0x111ce, 0x111cf),
+        (0x1122c, 0x11237),
+        (0x1123e, 0x1123e),
+        (0x11241, 0x11241),
+        (0x112df, 0x112ea),
+        (0x11300, 0x11303),
+        (0x1133b, 0x1133c),
+        (0x1133e, 0x11344),
+        (0x11347, 0x11348),
+        (0x1134b, 0x1134d),
+        (0x11357, 0x11357),
+        (0x11362, 0x11363),
+        (0x11366, 0x1136c),
+        (0x11370, 0x11374),
+        (0x113b8, 0x113c0),
+        (0x113c2, 0x113c2),
+        (0x113c5, 0x113c5),
+        (0x113c7, 0x113ca),
+        (0x113cc, 0x113d0),
+        (0x113d2, 0x113d2),
+        (0x113e1, 0x113e2),
+        (0x11435, 0x11446),
+        (0x1145e, 0x1145e),
+        (0x114b0, 0x114c3),
+        (0x115af, 0x115b5),
+        (0x115b8, 0x115c0),
+        (0x115dc, 0x115dd),
+        (0x11630, 0x11640),
+        (0x116ab, 0x116b7),
+        (0x1171d, 0x1172b),
+        (0x1182c, 0x1183a),
+        (0x11930, 0x11935),
+        (0x11937, 0x11938),
+        (0x1193b, 0x1193e),
+        (0x11940, 0x11940),
+        (0x11942, 0x11943),
+        (0x119d1, 0x119d7),
+        (0x119da, 0x119e0),
+        (0x119e4, 0x119e4),
+        (0x11a01, 0x11a0a),
+        (0x11a33, 0x11a39),
+        (0x11a3b, 0x11a3e),
+        (0x11a47, 0x11a47),
+        (0x11a51, 0x11a5b),
+        (0x11a8a, 0x11a99),
+        (0x11b60, 0x11b67),
+        (0x11c2f, 0x11c36),
+        (0x11c38, 0x11c3f),
+        (0x11c92, 0x11ca7),
+        (0x11ca9, 0x11cb6),
+        (0x11d31, 0x11d36),
+        (0x11d3a, 0x11d3a),
+        (0x11d3c, 0x11d3d),
+        (0x11d3f, 0x11d45),
+        (0x11d47, 0x11d47),
+        (0x11d8a, 0x11d8e),
+        (0x11d90, 0x11d91),
+        (0x11d93, 0x11d97),
+        (0x11df0, 0x11df0),
+        (0x11ef3, 0x11ef6),
+        (0x11f00, 0x11f01),
+        (0x11f03, 0x11f03),
+        (0x11f34, 0x11f3a),
+        (0x11f3e, 0x11f42),
+        (0x11f5a, 0x11f5a),
+        (0x13430, 0x13440),
+        (0x13447, 0x13455),
+        (0x1611e, 0x1612f),
+        (0x16af0, 0x16af4),
+        (0x16b30, 0x16b36),
+        (0x16f4f, 0x16f4f),
+        (0x16f51, 0x16f87),
+        (0x16f8f, 0x16f92),
+        (0x16fe4, 0x16fe4),
+        (0x16ff0, 0x16ff1),
+        (0x1bc9d, 0x1bc9e),
+        (0x1bca0, 0x1bca3),
+        (0x1cf00, 0x1cf2d),
+        (0x1cf30, 0x1cf46),
+        (0x1d127, 0x1d128),
+        (0x1d165, 0x1d169),
+        (0x1d16d, 0x1d182),
+        (0x1d185, 0x1d18b),
+        (0x1d1aa, 0x1d1ad),
+        (0x1d242, 0x1d244),
+        (0x1d250, 0x1d252),
+        (0x1d25b, 0x1d25c),
+        (0x1d25f, 0x1d25f),
+        (0x1d280, 0x1d281),
+        (0x1da00, 0x1da36),
+        (0x1da3b, 0x1da6c),
+        (0x1da75, 0x1da75),
+        (0x1da84, 0x1da84),
+        (0x1da9b, 0x1da9f),
+        (0x1daa1, 0x1daaf),
+        (0x1e000, 0x1e006),
+        (0x1e008, 0x1e018),
+        (0x1e01b, 0x1e021),
+        (0x1e023, 0x1e024),
+        (0x1e026, 0x1e02a),
+        (0x1e08f, 0x1e08f),
+        (0x1e130, 0x1e136),
+        (0x1e2ae, 0x1e2ae),
+        (0x1e2ec, 0x1e2ef),
+        (0x1e4ec, 0x1e4ef),
+        (0x1e5ee, 0x1e5ef),
+        (0x1e6e3, 0x1e6e3),
+        (0x1e6e6, 0x1e6e6),
+        (0x1e6ee, 0x1e6ef),
+        (0x1e6f5, 0x1e6f5),
+        (0x1e8d0, 0x1e8d6),
+        (0x1e944, 0x1e94a),
+        (0xe0000, 0xe0fff),
+    ];
+
+    fn leads(name: &[u8]) -> bool {
+        let () = Self::SORTED;
+        if name.first() == Some(&b'.') {
+            return true;
+        }
+        let text = String::from_utf8_lossy(name);
+        let first = text.chars().find(|letter| {
+            !letter.is_whitespace() && !letter.is_control() && !Self::skipped(*letter)
+        });
+        first.is_some_and(|letter| Self::DOTS.contains(&letter))
+    }
+
+    fn skipped(letter: char) -> bool {
+        let code = letter as u32;
+        Self::SKIPPED
+            .binary_search_by(|(from, to)| match (code < *from, code > *to) {
+                (true, _) => std::cmp::Ordering::Greater,
+                (_, true) => std::cmp::Ordering::Less,
+                _ => std::cmp::Ordering::Equal,
+            })
+            .is_ok()
+    }
+
+    const SORTED: () = {
+        let mut at = 1;
+        while at < Self::SKIPPED.len() {
+            assert!(
+                Self::SKIPPED[at - 1].1 < Self::SKIPPED[at].0
+                    && Self::SKIPPED[at].0 <= Self::SKIPPED[at].1,
+                "Dot::SKIPPED is searched in halves and must be sorted without overlap"
+            );
+            at += 1;
+        }
+    };
+}
+
+struct Predicate;
+
+impl Predicate {
+    fn told(flags: &[String]) -> Vec<(String, Option<String>)> {
+        let output = Command::new(Path::new(Library::TOOLCHAIN).join("bin/rustc"))
+            .args(["--print", "cfg", "--target", &Library::target()])
+            .args(flags)
+            .output();
+        let text = output
+            .map(|output| String::from_utf8_lossy(&output.stdout).into_owned())
+            .unwrap_or_default();
+        text.lines()
+            .map(|line| match line.split_once('=') {
+                Some((name, value)) => (name.to_owned(), Some(value.trim_matches('"').to_owned())),
+                None => (line.to_owned(), None),
+            })
+            .collect()
+    }
+
+    fn holds(key: &str, known: &[(String, Option<String>)]) -> bool {
+        let Some(inner) = key
+            .strip_prefix("cfg(")
+            .and_then(|rest| rest.strip_suffix(')'))
+        else {
+            return false;
+        };
+        let Some(tokens) = Self::tokens(inner) else {
+            return false;
+        };
+        let mut at = 0;
+        let held = Self::expression(&tokens, &mut at, known);
+        held.filter(|_| at == tokens.len()).unwrap_or(false)
+    }
+
+    fn tokens(text: &str) -> Option<Vec<(bool, String)>> {
+        let mut tokens = Vec::new();
+        let mut letters = text.chars().peekable();
+        while let Some(letter) = letters.next() {
+            match letter {
+                '(' | ')' | ',' | '=' => tokens.push((false, letter.to_string())),
+                '"' => {
+                    let mut quoted = String::from('"');
+                    let mut closed = false;
+                    for inner in letters.by_ref() {
+                        if inner == '"' {
+                            closed = true;
+                            break;
+                        }
+                        quoted.push(inner);
+                    }
+                    if !closed {
+                        return None;
+                    }
+                    tokens.push((false, quoted));
+                }
+                letter if letter.is_whitespace() => {}
+                letter if letter.is_alphabetic() || letter == '_' => {
+                    let mut name = String::from(letter);
+                    let mut raw = false;
+                    if letter == 'r' && letters.peek() == Some(&'#') {
+                        letters.next();
+                        raw = true;
+                        name.clear();
+                        match letters.next() {
+                            Some(start) if start.is_alphabetic() || start == '_' => {
+                                name.push(start)
+                            }
+                            _ => return None,
+                        }
+                    }
+                    while let Some(next) = letters.peek() {
+                        if next.is_alphanumeric() || *next == '_' {
+                            name.push(*next);
+                            letters.next();
+                        } else {
+                            break;
+                        }
+                    }
+                    tokens.push((raw, name));
+                }
+                _ => return None,
+            }
+        }
+        Some(tokens)
+    }
+
+    fn sign(tokens: &[(bool, String)], at: usize, sign: &str) -> bool {
+        tokens
+            .get(at)
+            .is_some_and(|(raw, text)| !*raw && text == sign)
+    }
+
+    fn expression(
+        tokens: &[(bool, String)],
+        at: &mut usize,
+        known: &[(String, Option<String>)],
+    ) -> Option<bool> {
+        let (raw, name) = tokens.get(*at)?.clone();
+        if name.starts_with('"') || ["(", ")", ",", "="].contains(&name.as_str()) && !raw {
+            return None;
+        }
+        *at += 1;
+        let listed = !raw && (name == "all" || name == "any");
+        if listed {
+            if !Self::sign(tokens, *at, "(") {
+                return None;
+            }
+            *at += 1;
+            let mut held = Vec::new();
+            while !Self::sign(tokens, *at, ")") {
+                held.push(Self::expression(tokens, at, known)?);
+                if Self::sign(tokens, *at, ",") {
+                    *at += 1;
+                } else if !Self::sign(tokens, *at, ")") {
+                    return None;
+                }
+            }
+            *at += 1;
+            return Some(match name.as_str() {
+                "all" => held.iter().all(|one| *one),
+                _ => held.iter().any(|one| *one),
+            });
+        }
+        if !raw && name == "not" {
+            if !Self::sign(tokens, *at, "(") {
+                return None;
+            }
+            *at += 1;
+            let held = Self::expression(tokens, at, known)?;
+            if !Self::sign(tokens, *at, ")") {
+                return None;
+            }
+            *at += 1;
+            return Some(!held);
+        }
+        if Self::sign(tokens, *at, "=") {
+            let value = tokens.get(*at + 1)?.1.strip_prefix('"')?.to_owned();
+            *at += 2;
+            return Some(
+                known
+                    .iter()
+                    .any(|(known, given)| *known == name && given.as_deref() == Some(&value)),
+            );
+        }
+        Some(match name.as_str() {
+            "true" => true,
+            "false" => false,
+            _ => known
+                .iter()
+                .any(|(known, given)| *known == name && given.is_none()),
+        })
+    }
+}
+
 type Trail = Result<(Scratch, Vec<PathBuf>, Vec<(PathBuf, bool)>), (Trouble, String)>;
 
 struct Scratch(PathBuf);
@@ -14852,6 +15424,7 @@ struct Own {
 
 struct Graph {
     direct: Vec<(String, String)>,
+    beside: Vec<String>,
     shipped: Vec<String>,
     packages: Vec<String>,
     owned: Vec<Own>,
@@ -14875,7 +15448,7 @@ impl Graph {
     const ANONYMOUS: &'static str = "a local library";
     const VIRTUAL: &'static str = "Cargo.toml has no [package], and a workspace without a package at its root is not supported yet";
     const ASIDE: &'static str = "Cargo.toml names default-members without the package at its root, so cargo run and cargo build in this folder do not take the page. Add \".\" to default-members, or leave default-members out; natively the page is reached with cargo run -p";
-    const RIVAL: &'static str = "Cargo.toml names default-members beside the package at its root, so cargo run in this folder builds them as well, unites their features with those of the page, and cannot tell which binary to run when one of them has a binary. Leave only \".\" in default-members, or leave default-members out; natively the page alone is reached with cargo run -p";
+    const RIVAL: &'static str = "Cargo.toml names default-members beside the package at its root, and one of them has a binary, so cargo run in this folder cannot tell which binary to run. Leave that member out of default-members; natively the page alone is reached with cargo run -p";
     const DEEP: &'static str = "Cargo.toml names members of the workspace by a pattern with `**`, which is not supported yet. Name the folders by a pattern for one level, as in crates/*";
     const MANY: &'static str = "a pattern for the members of the workspace meets more than 256 folders, or folders with more than 4096 entries are read for it, which is more than this version takes";
     const OPEN: &'static str = "a pattern for the members of the workspace has a part that begins with `*`, `?` or a set that holds the dot, so it would meet names that start with a dot, which the interface for programs does not reach. While the interface is on, begin the part with a letter or with a set without the dot, as in crates/[a-z]*, or name the members one by one";
@@ -14915,9 +15488,7 @@ impl Graph {
             .strip_prefix(&grounds.0)
             .or_else(|_| place.strip_prefix(&grounds.1))
             .unwrap_or(place);
-        inner
-            .iter()
-            .any(|part| part.as_encoded_bytes().starts_with(b"."))
+        inner.iter().any(|part| Dot::leads(part.as_encoded_bytes()))
     }
 
     fn tidy(named: &str) -> String {
@@ -15015,7 +15586,7 @@ impl Graph {
             if part.contains("**") {
                 return Err(String::from(Self::DEEP));
             }
-            if bare && part.starts_with('.') {
+            if bare && Dot::leads(part.as_bytes()) {
                 return Err(String::from(Self::DOTTED));
             }
             if bare && Self::open(&part.chars().collect::<Vec<char>>()) {
@@ -15072,10 +15643,14 @@ impl Graph {
         let (real, ground) = (fs::canonicalize(path).ok()?, fs::canonicalize(root).ok()?);
         let written = lexical.strip_prefix(&base).ok()?;
         let resolved = real.strip_prefix(&ground).ok()?;
-        (written != resolved).then(|| match Crates::strayed(&ground, written) {
-            Some(_) => Self::LINKED,
-            None => Self::RENAMED,
-        })
+        if written == resolved {
+            return None;
+        }
+        match Crates::strayed(&ground, written) {
+            Some(_) => Some(Self::LINKED),
+            None if Crates::alike(&ground, written) => None,
+            None => Some(Self::RENAMED),
+        }
     }
 
     fn plain(path: &Path) -> bool {
@@ -15246,19 +15821,34 @@ impl Graph {
         )
     }
 
-    fn chosen(metadata: &Json, top: &str) -> Option<String> {
+    fn chosen(metadata: &Json, top: &str) -> Result<Vec<String>, String> {
         let defaults: Vec<String> = Self::items(Some(metadata), "workspace_default_members")
             .iter()
             .map(|member| Self::text(Some(member)))
             .collect();
         if defaults.is_empty() {
-            return None;
+            return Ok(Vec::new());
         }
         if !defaults.iter().any(|member| member == top) {
-            return Some(String::from(Self::ASIDE));
+            return Err(String::from(Self::ASIDE));
         }
-        let beside = defaults.iter().any(|member| member != top);
-        beside.then(|| String::from(Self::RIVAL))
+        let beside: Vec<String> = defaults
+            .into_iter()
+            .filter(|member| member != top)
+            .collect();
+        let packages = Self::items(Some(metadata), "packages");
+        let running = beside.iter().any(|member| {
+            packages
+                .iter()
+                .filter(|package| Self::text(package.get("id")) == *member)
+                .flat_map(|package| Self::items(Some(package), "targets"))
+                .flat_map(|target| Self::items(Some(target), "kind"))
+                .any(|kind| kind.as_text() == Some("bin"))
+        });
+        match running {
+            true => Err(String::from(Self::RIVAL)),
+            false => Ok(beside),
+        }
     }
 
     fn read(metadata: &Json, root: &Path, served: &Path, bare: bool) -> Result<Graph, Vec<String>> {
@@ -15280,9 +15870,7 @@ impl Graph {
             return Err(vec![String::from(Self::VIRTUAL)]);
         };
         let top_id = Self::text(top.get("id"));
-        if let Some(finding) = Self::chosen(metadata, &top_id) {
-            return Err(vec![finding]);
-        }
+        let beside = Self::chosen(metadata, &top_id).map_err(|finding| vec![finding])?;
         let nodes = Self::items(metadata.get("resolve"), "nodes");
         let node = |id: &str| nodes.iter().find(|node| Self::text(node.get("id")) == id);
         let mut reached = vec![top_id.clone()];
@@ -15484,6 +16072,7 @@ impl Graph {
             .collect();
         Ok(Graph {
             direct,
+            beside,
             shipped,
             packages: named,
             owned,
@@ -15504,6 +16093,7 @@ struct Crates {
     owned: Mutex<Vec<PathBuf>>,
     noticed: Mutex<Noticed>,
     unwrapped: Mutex<bool>,
+    rustflags: Mutex<Option<String>>,
     plain: Arc<Built>,
     yard: Mutex<Yard>,
     ready: Condvar,
@@ -15585,6 +16175,10 @@ impl Crates {
     const LIMIT: u64 = 600;
     const UNREADABLE: &'static str = "a Cargo.toml or a configuration of cargo above the served folder or in the cargo home is not a regular file, and cargo would wait at it or read what is no file";
     const TAKEN: [&'static str; 3] = ["patch", "replace", "paths"];
+    const OUTWARD_NAMES: [&'static str; 2] =
+        ["CARGO_BUILD_BUILD_DIR", "CARGO_RESOLVER_LOCKFILE_PATH"];
+    const OUTWARD: [(&'static str, &'static str); 2] =
+        [("resolver", "lockfile-path"), ("build", "build-dir")];
     const SHELL: &'static str = "/bin/sh";
     const GUARD: &'static str = "exec 3<&0; \"$@\" </dev/null 3<&- & cargo=$!; (while read -r line; do :; done <&3; kill -KILL 0) >/dev/null 2>&1 & guard=$!; exec 3<&-; wait \"$cargo\"; ended=$?; kill -KILL \"$guard\" 2>/dev/null; exit \"$ended\"";
     const MEMBER: &'static str = "believes it's in a workspace";
@@ -15592,9 +16186,15 @@ impl Crates {
     const UNREAD: [&'static str; 2] = ["failed to read `", "for workspace member `"];
     const SERVER: &'static str = "the environment of the server";
     const CONFIGURATION: &'static str = "the configuration of cargo";
+    const INCLUDED: usize = 64;
+    const OUTER_CONFIGURATION: &'static str = "a configuration of cargo outside the served folder";
+    const OUTER_INCLUDED: &'static str =
+        "a file that a configuration of cargo outside the served folder includes";
+    const INCLUDED_INSIDE: &'static str = "a configuration of cargo takes in a file with `include` from or into the served folder, which is not supported while the interface for programs is on: a program behind the interface could change such a file between the check of Rusterpret and the reading of cargo";
     const ALLOWED: [&'static str; 1] = ["-Zallow-features="];
     const OPTIONS: [&'static str; 2] = ["-Zallow-features=unstable-options", "-Zunstable-options"];
-    const SWITCHED: [&'static str; 13] = [
+    const SWITCHED: [&'static str; 14] = [
+        "unstable.advanced-env=false",
         "unstable.codegen-backend=false",
         "unstable.profile-rustflags=false",
         "unstable.host-config=false",
@@ -15659,6 +16259,7 @@ impl Crates {
             owned: Mutex::default(),
             noticed: Mutex::default(),
             unwrapped: Mutex::default(),
+            rustflags: Mutex::default(),
             plain: Arc::new(Built::plain()),
             yard: Mutex::default(),
             ready: Condvar::new(),
@@ -15843,40 +16444,160 @@ impl Crates {
         findings
     }
 
-    fn included(&self, root: &Path, unread: bool) -> Vec<String> {
+    fn reached(&self, root: &Path, seeds: &[(PathBuf, Vec<u8>)]) -> Included {
         let ground = fs::canonicalize(root).unwrap_or_else(|_| root.to_path_buf());
-        let mut findings = Vec::new();
-        for path in &self.watched {
-            let Ok(bytes) = Self::regular(path) else {
-                continue;
-            };
-            let Some(named) = Manifest::names(&bytes, &[&["include"]]).into_iter().next() else {
-                continue;
-            };
-            let inside = path.starts_with(root) || path.starts_with(&ground);
-            let place = match self.bare && !inside {
-                true => String::from("a configuration of cargo outside the served folder"),
-                false => path.display().to_string(),
-            };
-            if (named == Manifest::UNREAD) != unread {
-                continue;
-            }
-            let finding = match unread {
-                true => format!(
-                    "{place} is written in a form in which this version cannot tell whether it has `include`, which is not supported yet"
-                ),
-                false => format!(
-                    "{place} names `include`, and a configuration that takes in other files is not supported yet: cargo would read them before Rusterpret has looked at them"
-                ),
-            };
+        let within = |path: &Path| {
+            path.strip_prefix(root)
+                .or_else(|_| path.strip_prefix(&ground))
+                .ok()
+                .map(Path::to_path_buf)
+        };
+        let mut reach = Included::default();
+        let say = |findings: &mut Vec<String>, finding: String| {
             if !findings.contains(&finding) {
                 findings.push(finding);
+            }
+        };
+        for (seed, bytes) in seeds {
+            let mut seen: Vec<PathBuf> = vec![seed.clone()];
+            let mut open = vec![(seed.clone(), bytes.clone(), within(seed).is_some())];
+            while let Some((path, bytes, own)) = open.pop() {
+                let shown = match self.bare && within(&path).is_none() {
+                    true => String::from(Self::OUTER_CONFIGURATION),
+                    false => path.display().to_string(),
+                };
+                let Some(paths) = Manifest::read(&bytes, true) else {
+                    say(
+                        &mut reach.unread,
+                        format!(
+                            "{shown} is written in a form in which this version cannot tell whether it has `include`, which is not supported yet"
+                        ),
+                    );
+                    continue;
+                };
+                let base = path.parent().unwrap_or(Path::new(""));
+                let mut named: Vec<&String> = paths
+                    .iter()
+                    .filter(|key| key.first().is_some_and(|first| first == "include"))
+                    .filter_map(|key| match key.len() {
+                        2 => key.get(1),
+                        3 if key[1] == Manifest::ITEM || key[1] == "path" => key.get(2),
+                        _ => None,
+                    })
+                    .filter(|name| name.ends_with(".toml"))
+                    .collect();
+                named.dedup();
+                for name in named {
+                    let target = base.join(name);
+                    let real = fs::canonicalize(&target).ok().or_else(|| {
+                        let folder = fs::canonicalize(target.parent()?).ok()?;
+                        Some(folder.join(target.file_name()?))
+                    });
+                    let inward = within(&target).is_some()
+                        || real.as_deref().is_some_and(|real| within(real).is_some());
+                    if self.bare && (own || inward) {
+                        say(&mut reach.findings, String::from(Self::INCLUDED_INSIDE));
+                        continue;
+                    }
+                    if seen.contains(&target) {
+                        say(
+                            &mut reach.cycle,
+                            format!(
+                                "{shown} includes a file that this configuration of cargo already includes, and cargo ends with `config include cycle detected`"
+                            ),
+                        );
+                        continue;
+                    }
+                    if reach.files.len() >= Self::INCLUDED {
+                        say(
+                            &mut reach.findings,
+                            format!(
+                                "the configurations of cargo include more than {} files, the most Rusterpret follows",
+                                Self::INCLUDED
+                            ),
+                        );
+                        break;
+                    }
+                    seen.push(target.clone());
+                    reach.files.push(target.clone());
+                    let place = match self.bare && within(&target).is_none() {
+                        true => String::from(Self::OUTER_INCLUDED),
+                        false => target.display().to_string(),
+                    };
+                    match Self::regular(&target) {
+                        Ok(bytes) => {
+                            let inner = own || within(&target).is_some();
+                            open.push((target, bytes, inner));
+                        }
+                        Err(_) if Self::heavy(&target) => say(
+                            &mut reach.findings,
+                            format!(
+                                "{place} is larger than {} MiB, the most Rusterpret reads of a file of cargo",
+                                Self::LARGEST / (1024 * 1024)
+                            ),
+                        ),
+                        Err(_) if Self::special(&target) => say(
+                            &mut reach.findings,
+                            format!(
+                                "{place} is not a regular file, and cargo would wait at it or read what is no file"
+                            ),
+                        ),
+                        Err(_) => {}
+                    }
+                }
+            }
+        }
+        reach
+    }
+
+    fn linked_configurations(&self, root: &Path) -> Vec<String> {
+        use std::os::unix::fs::MetadataExt;
+        let mut findings = Vec::new();
+        for path in self.watched.iter().filter(|path| path.starts_with(root)) {
+            let folder = path.parent().map(fs::symlink_metadata);
+            let folded = folder.is_some_and(|found| found.is_ok_and(|found| found.is_symlink()));
+            let file = fs::symlink_metadata(path);
+            let linked = file
+                .as_ref()
+                .is_ok_and(|found| found.is_symlink() || (found.is_file() && found.nlink() > 1));
+            if folded || linked {
+                let finding = format!(
+                    "{} is reached through a link or has a second name, which is not supported while the interface for programs is on: a program behind the interface could write it through the other name",
+                    path.display()
+                );
+                if !findings.contains(&finding) {
+                    findings.push(finding);
+                }
             }
         }
         findings
     }
 
-    fn sourced(&self, settings: &Json, root: &Path) -> Vec<String> {
+    fn quoted_text(text: &str) -> String {
+        let mut quoted = String::from('"');
+        for letter in text.chars() {
+            match letter {
+                '"' | '\\' => {
+                    quoted.push('\\');
+                    quoted.push(letter);
+                }
+                letter if (letter as u32) < 0x20 || letter as u32 == 0x7f => {
+                    let _ = write!(quoted, "\\u{:04x}", letter as u32);
+                }
+                letter => quoted.push(letter),
+            }
+        }
+        quoted.push('"');
+        quoted
+    }
+
+    fn mentioned(bytes: &[u8]) -> bool {
+        [&b"include"[..], b"\\u", b"\\U"]
+            .iter()
+            .any(|word| bytes.windows(word.len()).any(|window| window == *word))
+    }
+
+    fn sourced(&self, settings: &Json, root: &Path, included: &[PathBuf]) -> Vec<String> {
         let ground = fs::canonicalize(root).unwrap_or_else(|_| root.to_path_buf());
         let sources = settings.get("source").and_then(Json::members);
         let mut findings = Vec::new();
@@ -15890,6 +16611,7 @@ impl Crates {
                 false => self
                     .watched
                     .iter()
+                    .chain(included)
                     .filter_map(|file| file.parent().and_then(Path::parent))
                     .map(|base| base.join(named))
                     .collect(),
@@ -15944,9 +16666,33 @@ impl Crates {
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .clone();
+        let mut seeds = Vec::new();
         for path in &self.watched {
             path.hash(&mut hasher);
-            Self::sorted(path, &mut hasher);
+            if let (_, Some(bytes)) = Self::sorted(path, &mut hasher) {
+                seeds.push((path.clone(), bytes));
+            }
+        }
+        if self.bare {
+            use std::os::unix::fs::MetadataExt;
+            for path in self.watched.iter().filter(|path| path.starts_with(root)) {
+                let named = |path: &Path| {
+                    fs::symlink_metadata(path)
+                        .ok()
+                        .map(|found| (found.is_symlink(), found.nlink()))
+                };
+                named(path).hash(&mut hasher);
+                path.parent()
+                    .and_then(named)
+                    .map(|found| found.0)
+                    .hash(&mut hasher);
+            }
+        }
+        if seeds.iter().any(|(_, bytes)| Self::mentioned(bytes)) {
+            for path in self.reached(root, &seeds).files {
+                path.hash(&mut hasher);
+                Self::sorted(&path, &mut hasher);
+            }
         }
         for path in &owned {
             path.hash(&mut hasher);
@@ -16124,12 +16870,12 @@ impl Crates {
         place: &Path,
         copied: &str,
         shown: &str,
-        page: &str,
+        (page, beside): (&str, &[String]),
         serial: u64,
     ) -> Result<Observed, (Trouble, String)> {
         let target = Library::target();
         let folder = place.display().to_string();
-        let asked = [
+        let mut asked = vec![
             "check",
             "--frozen",
             "--message-format=json",
@@ -16143,6 +16889,9 @@ impl Crates {
             "-p",
             page,
         ];
+        for id in beside {
+            asked.extend(["-p", id.as_str()]);
+        }
         let records = self.calls(place, serial).join(Shim::RECORDS);
         let _ = fs::remove_dir_all(&records);
         Gate::pass("checking", shown);
@@ -16197,6 +16946,42 @@ impl Crates {
             .filter_map(|bytes| Packet(bytes).open().ok())
             .collect();
         Ok(Observed { artifacts, records })
+    }
+
+    fn moved(&self, bytes: &[u8], spellings: &[&Path], inner: &Path) -> Vec<u8> {
+        if self.bare {
+            return bytes.to_vec();
+        }
+        let mut moved = bytes.to_vec();
+        let to = inner.as_os_str().as_encoded_bytes();
+        for spelling in spellings {
+            let from = spelling.as_os_str().as_encoded_bytes();
+            if from.is_empty() || from == to {
+                continue;
+            }
+            for quote in *b"\"'" {
+                let mut written = Vec::with_capacity(moved.len());
+                let mut at = 0;
+                while at < moved.len() {
+                    let rest = &moved[at..];
+                    let fits = rest.first() == Some(&quote)
+                        && rest[1..].starts_with(from)
+                        && rest
+                            .get(1 + from.len())
+                            .is_some_and(|next| *next == b'/' || *next == quote);
+                    if fits {
+                        written.push(quote);
+                        written.extend_from_slice(to);
+                        at += 1 + from.len();
+                    } else {
+                        written.push(moved[at]);
+                        at += 1;
+                    }
+                }
+                moved = written;
+            }
+        }
+        moved
     }
 
     fn copy(&self, place: &Path, serial: u64) -> PathBuf {
@@ -16436,6 +17221,26 @@ impl Crates {
         }
         let untargeted = place.join(Self::UNTARGETED);
         fs::create_dir_all(&untargeted)?;
+        let manifest = arguments
+            .iter()
+            .position(|argument| *argument == "--manifest-path")
+            .and_then(|at| arguments.get(at + 1))
+            .map(PathBuf::from)
+            .unwrap_or_else(|| root.join(Self::MANIFEST));
+        let lockfile = manifest
+            .parent()
+            .unwrap_or(root)
+            .join(Self::LOCK)
+            .display()
+            .to_string();
+        let placed = place.display().to_string();
+        let pinned = match arguments.first() == Some(&"config") {
+            true => Vec::new(),
+            false => vec![
+                format!("build.build-dir={}", Self::quoted_text(&placed)),
+                format!("resolver.lockfile-path={}", Self::quoted_text(&lockfile)),
+            ],
+        };
         let linker = format!(
             "CARGO_TARGET_{}_LINKER",
             Library::HOST.to_uppercase().replace(['-', '.'], "_")
@@ -16446,10 +17251,19 @@ impl Crates {
             .args(
                 Self::SWITCHED
                     .iter()
+                    .copied()
+                    .chain(pinned.iter().map(String::as_str))
                     .flat_map(|setting| ["--config", setting]),
             )
             .args(arguments)
             .env(linker, Self::UNLINKED)
+            .envs(
+                self.rustflags
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .clone()
+                    .map(|flags| ("CARGO_ENCODED_RUSTFLAGS", flags)),
+            )
             .env("RUSTC", toolchain.join("bin/rustc"))
             .env("RUST_TARGET_PATH", &untargeted)
             .env("CARGO_TARGET_DIR", place)
@@ -16518,6 +17332,55 @@ impl Crates {
             Some(Json::Null) | None => false,
             Some(_) => true,
         }
+    }
+
+    fn effective(&self, settings: &Json) -> Option<String> {
+        let given = std::env::vars_os().any(|(name, _)| {
+            name.to_str().is_some_and(|name| {
+                Self::FLAGS.contains(&name)
+                    || (name.starts_with("CARGO_TARGET_") && name.ends_with("_RUSTFLAGS"))
+            })
+        });
+        if !self.bare && given {
+            return None;
+        }
+        let target = Library::target();
+        let mut tables: Vec<(&String, &Json)> = settings
+            .get("target")
+            .and_then(Json::members)
+            .unwrap_or_default()
+            .iter()
+            .filter_map(|(key, table)| Some((key, table.get("rustflags")?)))
+            .collect();
+        tables.sort_by(|one, other| one.0.cmp(other.0));
+        let built = Self::words(
+            settings
+                .get("build")
+                .and_then(|build| build.get("rustflags")),
+        );
+        let chosen = |known: Option<&[(String, Option<String>)]>| {
+            let mut flags: Vec<String> = tables
+                .iter()
+                .filter(|(key, _)| **key == target)
+                .flat_map(|(_, value)| Self::words(Some(value)))
+                .collect();
+            if let Some(known) = known {
+                for (key, value) in &tables {
+                    if Predicate::holds(key, known) {
+                        flags.extend(Self::words(Some(value)));
+                    }
+                }
+            }
+            match flags.is_empty() {
+                true => built.clone(),
+                false => flags,
+            }
+        };
+        let mut flags = chosen(None);
+        if tables.iter().any(|(key, _)| key.starts_with("cfg(")) {
+            flags = chosen(Some(&Predicate::told(&flags)));
+        }
+        Some(flags.join("\u{1f}"))
     }
 
     fn words(value: Option<&Json>) -> Vec<String> {
@@ -16628,6 +17491,12 @@ impl Crates {
                     findings.push(flags(Self::SERVER, name, &flag));
                 }
             }
+            if Self::OUTWARD_NAMES.contains(&name.as_str()) {
+                findings.push(format!(
+                    "{} sets {name}, with which cargo would read and write outside the folders Rusterpret gives it",
+                    Self::SERVER
+                ));
+            }
             if name == Self::AIMED && *value != Library::target() {
                 findings.push(aimed(Self::SERVER, name));
             }
@@ -16640,6 +17509,18 @@ impl Crates {
         }
         if Self::elsewhere(build.and_then(|build| build.get("target"))) {
             findings.push(aimed(Self::CONFIGURATION, "build.target"));
+        }
+        for (table, key) in Self::OUTWARD {
+            let set = settings
+                .get(table)
+                .and_then(|found| found.get(key))
+                .is_some_and(|value| !matches!(value, Json::Null));
+            if set {
+                findings.push(format!(
+                    "{} sets `{table}.{key}`, with which cargo would read and write outside the folders Rusterpret gives it",
+                    Self::CONFIGURATION
+                ));
+            }
         }
         for table in Self::TAKEN {
             if settings.get(table).is_some() {
@@ -16693,6 +17574,7 @@ impl Crates {
         let target = Library::target();
         let mut owned: Vec<&str> = graph.owned.iter().map(|own| own.id.as_str()).collect();
         owned.push(top);
+        owned.extend(graph.beside.iter().map(String::as_str));
         let mut asked = vec![
             "check",
             "--frozen",
@@ -16705,7 +17587,7 @@ impl Crates {
             "-p",
             top,
         ];
-        for (_, id) in &graph.direct {
+        for id in graph.direct.iter().map(|(_, id)| id).chain(&graph.beside) {
             asked.extend(["-p", id.as_str()]);
         }
         let output = self
@@ -16733,9 +17615,42 @@ impl Crates {
             return Err((Trouble::Compiler, report));
         };
         let mut findings = Vec::new();
-        for unit in Graph::items(Some(&plan), "units") {
+        let checking = |unit: &Json| {
+            unit.get("profile")
+                .and_then(|profile| profile.get("overflow_checks"))
+                .and_then(|value| match value {
+                    Json::Flag(on) => Some(*on),
+                    _ => None,
+                })
+        };
+        let units = Graph::items(Some(&plan), "units");
+        let paged = units
+            .iter()
+            .find(|unit| Graph::text(unit.get("pkg_id")) == top)
+            .and_then(checking);
+        for unit in units {
             let id = Graph::text(unit.get("pkg_id"));
-            let (source, named) = id.split_once('#').unwrap_or((id.as_str(), id.as_str()));
+            let (_, named) = id.split_once('#').unwrap_or((id.as_str(), id.as_str()));
+            let state = |on: bool| match on {
+                true => "on",
+                false => "off",
+            };
+            if let (Some(page), Some(own)) = (paged, checking(unit))
+                && page != own
+                && id != top
+            {
+                let crate_name =
+                    Graph::text(unit.get("target").and_then(|target| target.get("name")));
+                let finding = format!(
+                    "the crate `{crate_name}` is compiled with overflow-checks {} and the page with overflow-checks {}: functions of the standard library that inherit the checks of the package that calls them, such as Iterator::sum and pow, would follow the page here and the package natively. Give the package and the page the same setting",
+                    state(own),
+                    state(page)
+                );
+                if !findings.contains(&finding) {
+                    findings.push(finding);
+                }
+            }
+            let source = id.split_once('#').map_or(id.as_str(), |(source, _)| source);
             let kinds = Graph::items(unit.get("target"), "kind");
             let mut found = Vec::new();
             if source.starts_with("path+") && !owned.contains(&id.as_str()) {
@@ -16946,6 +17861,36 @@ impl Crates {
             })
     }
 
+    fn alike(ground: &Path, inner: &Path) -> bool {
+        use std::os::unix::fs::MetadataExt;
+        let mut reached = ground.to_path_buf();
+        for part in inner {
+            let Ok(written) = fs::symlink_metadata(reached.join(part)) else {
+                return false;
+            };
+            if !written.is_dir() {
+                return false;
+            }
+            let mut listed = match fs::read_dir(&reached) {
+                Ok(listed) => listed.flatten().take(Graph::READ + 1).collect::<Vec<_>>(),
+                Err(_) => return false,
+            };
+            if listed.len() > Graph::READ {
+                return false;
+            }
+            let same = listed.drain(..).find(|entry| {
+                entry.metadata().is_ok_and(|found| {
+                    found.is_dir() && found.dev() == written.dev() && found.ino() == written.ino()
+                })
+            });
+            let Some(same) = same else {
+                return false;
+            };
+            reached.push(same.file_name());
+        }
+        true
+    }
+
     fn strayed(ground: &Path, inner: &Path) -> Option<String> {
         let mut reached = ground.to_path_buf();
         for part in inner {
@@ -16986,8 +17931,9 @@ impl Crates {
     }
 
     fn taken(
+        &self,
         scratch: &Scratch,
-        ground: &Path,
+        (ground, root, inner): (&Path, &Path, &Path),
         named: &Path,
         findings: &mut Vec<String>,
     ) -> io::Result<bool> {
@@ -17021,11 +17967,12 @@ impl Crates {
         }
         let kept = fs::canonicalize(ground.join(named))
             .is_ok_and(|real| real.strip_prefix(ground).is_ok_and(|real| real == named));
-        if !kept {
+        if !kept && !Self::alike(ground, named) {
             findings.push(String::from(Graph::RENAMED));
             return Ok(false);
         }
         let stand_in = named.join(Self::STAND_IN);
+        let bytes = self.moved(&bytes, &[ground, root], inner);
         scratch.lay(&[
             (file.as_path(), bytes.as_slice()),
             (stand_in.as_path(), &[]),
@@ -17066,6 +18013,10 @@ impl Crates {
             ])
             .map_err(unwritten)?;
         let inner = fs::canonicalize(&scratch.0).map_err(unwritten)?;
+        let moved = self.moved(&inputs.manifest, &[&ground, root], &inner);
+        scratch
+            .lay(&[(Path::new(Self::MANIFEST), moved.as_slice())])
+            .map_err(unwritten)?;
         let copy = inner.display().to_string();
         let target = Library::target();
         let mut folders = vec![PathBuf::new()];
@@ -17132,7 +18083,10 @@ impl Crates {
                     findings.push(String::from(Graph::DOTTED));
                     continue;
                 }
-                if Self::taken(&scratch, &ground, &folder, &mut findings).map_err(unwritten)? {
+                if self
+                    .taken(&scratch, (&ground, root, &inner), &folder, &mut findings)
+                    .map_err(unwritten)?
+                {
                     noticed.held.extend([
                         real.clone(),
                         real.join(Self::SOURCES),
@@ -17263,7 +18217,10 @@ impl Crates {
                     findings.push(String::from(Graph::DOTTED));
                     continue;
                 }
-                if Self::taken(&scratch, &ground, named, &mut findings).map_err(unwritten)? {
+                if self
+                    .taken(&scratch, (&ground, root, &inner), named, &mut findings)
+                    .map_err(unwritten)?
+                {
                     folders.push(named.to_path_buf());
                 } else {
                     noticed
@@ -17313,7 +18270,7 @@ impl Crates {
             let finding = Graph::items(Some(&told), "packages")
                 .iter()
                 .find(|package| Path::new(&Graph::text(package.get("manifest_path"))) == manifest)
-                .and_then(|package| Graph::chosen(&told, &Graph::text(package.get("id"))));
+                .and_then(|package| Graph::chosen(&told, &Graph::text(package.get("id"))).err());
             if let Some(finding) = finding {
                 return Err((Trouble::Unsupported, Self::refusal(&[finding])));
             }
@@ -17583,12 +18540,27 @@ impl Crates {
         let failed = |trouble: Trouble, report: String| Built::failed(mark, trouble, report);
         let manifest = root.join(Self::MANIFEST);
         let shown = manifest.display().to_string();
+        let seeds: Vec<(PathBuf, Vec<u8>)> = self
+            .watched
+            .iter()
+            .filter_map(|path| Some((path.clone(), Self::regular(path).ok()?)))
+            .collect();
+        let reach = self.reached(root, &seeds);
         let mut odd = self.odd(root);
+        if self.bare {
+            odd.extend(self.linked_configurations(root));
+        }
         if odd.is_empty() {
-            odd = self.included(root, false);
+            odd = reach.findings.clone();
         }
         if !odd.is_empty() {
             return failed(Trouble::Unsupported, Self::refusal(&odd));
+        }
+        if !reach.cycle.is_empty() {
+            return failed(
+                Trouble::Diagnostic,
+                format!("rusterpret: {}. {}\n", reach.cycle.join(".\n"), Self::AGAIN),
+            );
         }
         if inputs.sort == Self::UNREAD_FILE {
             return failed(
@@ -17621,16 +18593,20 @@ impl Crates {
             .and_then(|build| build.get("rustc-workspace-wrapper"))
             .is_some_and(|wrapper| !matches!(wrapper, Json::Null));
         self.unwrap(!named && std::env::var_os(Self::UNWRAPPED).is_none());
-        let mut flagged = self.included(root, true);
+        let mut flagged = reach.unread.clone();
         if flagged.is_empty() {
             flagged = self.flagged(&settings);
         }
         if flagged.is_empty() {
-            flagged = self.sourced(&settings, root);
+            flagged = self.sourced(&settings, root, &reach.files);
         }
         if !flagged.is_empty() {
             return failed(Trouble::Unsupported, Self::refusal(&flagged));
         }
+        *self
+            .rustflags
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner) = self.effective(&settings);
         let _calls = Scratch(self.calls(&place, serial));
         if self.bare
             && let Err((trouble, report)) = Self::configured(&settings)
@@ -17782,6 +18758,21 @@ impl Crates {
                 );
             }
         };
+        let rewritten = files
+            .iter()
+            .filter(|(path, _)| path.file_name() == Some(std::ffi::OsStr::new(Self::MANIFEST)))
+            .map(|(path, bytes)| (path.clone(), self.moved(bytes, &[&ground, root], &inner)))
+            .collect::<Vec<(PathBuf, Vec<u8>)>>();
+        let relaid: Vec<(&Path, &[u8])> = rewritten
+            .iter()
+            .map(|(path, bytes)| (path.as_path(), bytes.as_slice()))
+            .collect();
+        if let Err(error) = scratch.lay(&relaid) {
+            return failed(
+                Trouble::Compiler,
+                format!("rusterpret: the copy of {shown} for cargo cannot be written: {error}"),
+            );
+        }
         let copied = inner.join(Self::MANIFEST);
         let metadata = match self.metadata(root, &place, &copied, serial) {
             Ok(metadata) => metadata,
@@ -17823,7 +18814,14 @@ impl Crates {
         let own: Vec<&str> = std::iter::once(page.id.as_str())
             .chain(graph.owned.iter().map(|own| own.id.as_str()))
             .collect();
-        let mut checked = match self.checked(root, &place, &copied, &shown, &page.id, serial) {
+        let mut checked = match self.checked(
+            root,
+            &place,
+            &copied,
+            &shown,
+            (&page.id, &graph.beside),
+            serial,
+        ) {
             Ok(checked) => checked,
             Err((trouble, report)) => return failed(trouble, report),
         };
@@ -17832,7 +18830,14 @@ impl Crates {
             .all(|places| places.iter().any(|folder| checked.recorded(folder)))
         {
             checked.cleared(&own, &place);
-            checked = match self.checked(root, &place, &copied, &shown, &page.id, serial) {
+            checked = match self.checked(
+                root,
+                &place,
+                &copied,
+                &shown,
+                (&page.id, &graph.beside),
+                serial,
+            ) {
                 Ok(checked) => checked,
                 Err((trouble, report)) => return failed(trouble, report),
             };
@@ -18025,11 +19030,44 @@ impl Observed {
     const UNITS: &'static str = "build";
     const OUTPUT: &'static str = "out";
 
-    fn of(&self, folder: &Path) -> impl Iterator<Item = &Record> {
+    fn of(&self, folder: &Path) -> std::vec::IntoIter<&Record> {
+        use std::os::unix::fs::MetadataExt;
         let wanted = format!("{}={}", Taken::PLACED, folder.display());
-        self.records
+        let exact: Vec<&Record> = self
+            .records
             .iter()
-            .filter(move |record| record.environment.contains(&wanted))
+            .filter(|record| record.environment.contains(&wanted))
+            .collect();
+        if !exact.is_empty() {
+            return exact.into_iter();
+        }
+        let start = format!("{}=", Taken::PLACED);
+        let real = |path: &Path| path.parent().and_then(|above| fs::canonicalize(above).ok());
+        let own = fs::metadata(folder)
+            .ok()
+            .map(|found| (found.dev(), found.ino()));
+        let above = real(folder);
+        let respelled: Vec<&Record> = self
+            .records
+            .iter()
+            .filter(|record| {
+                record
+                    .environment
+                    .iter()
+                    .filter_map(|entry| entry.strip_prefix(&start))
+                    .any(|placed| {
+                        let spelled = Path::new(placed);
+                        own.is_some()
+                            && real(spelled) == above
+                            && fs::symlink_metadata(spelled)
+                                .ok()
+                                .filter(fs::Metadata::is_dir)
+                                .map(|found| (found.dev(), found.ino()))
+                                == own
+                    })
+            })
+            .collect();
+        respelled.into_iter()
     }
 
     fn recorded(&self, folder: &Path) -> bool {
@@ -18298,7 +19336,7 @@ impl Site {
         let segments: Vec<&str> = decoded.split('/').filter(|part| !part.is_empty()).collect();
         if segments
             .iter()
-            .any(|part| part.starts_with('.') || part.contains(['\\', '\0']))
+            .any(|part| Dot::leads(part.as_bytes()) || part.contains(['\\', '\0']))
         {
             return missing();
         }
@@ -18389,7 +19427,7 @@ impl Site {
         let segments: Vec<&str> = file.split('/').collect();
         let plain = segments.iter().all(|part| {
             !part.is_empty()
-                && !part.starts_with('.')
+                && !Dot::leads(part.as_bytes())
                 && !part
                     .chars()
                     .any(|character| character.is_control() || character == '\\')
@@ -18413,7 +19451,7 @@ impl Site {
         let rest = path.strip_prefix(existing).unwrap_or(Path::new(""));
         real.strip_prefix(reach).is_ok_and(|inner| {
             inner.components().chain(rest.components()).all(|component| {
-                matches!(component, std::path::Component::Normal(part) if !part.to_string_lossy().starts_with('.'))
+                matches!(component, std::path::Component::Normal(part) if !Dot::leads(part.as_encoded_bytes()))
             })
         })
     }
@@ -18429,7 +19467,7 @@ impl Site {
         let file = fs::canonicalize(self.root.join(relative)).ok()?;
         let reached = file.strip_prefix(&self.root).ok()?;
         let visible = reached.components().all(
-            |component| matches!(component, std::path::Component::Normal(part) if !part.to_string_lossy().starts_with('.')),
+            |component| matches!(component, std::path::Component::Normal(part) if !Dot::leads(part.as_encoded_bytes())),
         );
         (visible && file.is_file() && self.spelled(relative, reached)).then_some(file)
     }
@@ -20501,7 +21539,7 @@ impl Control<'_> {
                 else {
                     continue;
                 };
-                if name.starts_with('.') {
+                if Dot::leads(name.as_bytes()) {
                     continue;
                 }
                 let segments = [folder.as_slice(), &[name]].concat();
@@ -20813,7 +21851,7 @@ impl Control<'_> {
 
     fn evaluate(&self, source: &str, request: &Request, name: &str) -> Result<Json, Refusal> {
         let plain = name.ends_with(".rs")
-            && !name.starts_with('.')
+            && !Dot::leads(name.as_bytes())
             && !name
                 .chars()
                 .any(|character| character.is_control() || matches!(character, '/' | '\\'));
@@ -23731,7 +24769,7 @@ impl Library {
     fn open(path: &Path, served: &Path) -> Option<std::ffi::OsString> {
         let first = path.strip_prefix(served).ok()?.components().next()?;
         let name = first.as_os_str();
-        (!name.as_encoded_bytes().starts_with(b".")).then(|| name.to_owned())
+        (!Dot::leads(name.as_encoded_bytes())).then(|| name.to_owned())
     }
 
     fn passage(home: &Path, served: &Path) -> Passage {
@@ -24264,9 +25302,9 @@ impl Library {
                 ))
                 .arg("--config")
                 .arg(format!(
-                    "source.{}.directory={:?}",
+                    "source.{}.directory={}",
                     Self::SOURCE,
-                    sources.join("vendor").display().to_string()
+                    Crates::quoted_text(&sources.join("vendor").display().to_string())
                 ))
                 .args(switched.iter().flat_map(|setting| ["--config", setting]));
             command

@@ -1,0 +1,4 @@
+[resolver]
+lockfile-path = "@K@/e2e/static-aussen/Cargo.lock"
+[build]
+build-dir = "@K@/e2e/static-aussen/build"

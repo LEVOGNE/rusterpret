@@ -112,13 +112,13 @@ If you prefer to type it yourself, these are the two commands the script runs on
 
 ```console
 $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools --component rust-src
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.35
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.36
 ```
 
-`rusterpret --version` or `-V` prints the installed version, such as `rusterpret 0.1.35`; up to
+`rusterpret --version` or `-V` prints the installed version, such as `rusterpret 0.1.36`; up to
 0.1.17 it printed the usage instead.
 
-Rusterpret 0.1.35 is tested on Linux on x86_64. Its tests also run with the standard library of
+Rusterpret 0.1.36 is tested on Linux on x86_64. Its tests also run with the standard library of
 macOS on Apple Silicon, interpreted on Linux. On a MacBook with Apple M5 Max and macOS 27.0.1 the
 agent "Rusterpret Debugger" installed 0.1.7 with the installer of this README, taken from the tag
 `v0.1.7`, served the first page and its change, and ran the tests: two of them failed. 0.1.8 changes
@@ -235,7 +235,7 @@ Start Rusterpret with it:
 
 ```console
 $ rusterpret serve hello.rs
-rusterpret 0.1.35 serving hello.rs
+rusterpret 0.1.36 serving hello.rs
 http://127.0.0.1:8787/
 ```
 
@@ -657,7 +657,7 @@ $ cd research/2026-12-04-first-crate/project
 $ rusterpret serve
 rusterpret: preparing the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project with cargo ...
 prepared the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project in 336 ms (ready: strsim 0.11.1)
-rusterpret 0.1.35 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
+rusterpret 0.1.36 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
 http://127.0.0.1:8787/
 $ curl http://127.0.0.1:8787/
 1
@@ -716,7 +716,7 @@ configuration is not used.
 
 **Whom this trusts.** Without the interface for programs, Rusterpret prepares the dependencies on
 the same trust as your own `cargo build`: with your environment and your configuration of cargo,
-which can still set `[patch]`, `[source]`, `paths`, `include` and `build-dir` for the preparation.
+which can still set `[patch]`, `[source]`, `paths` and `include` for the preparation.
 Without the interface, a name from `[env]` reaches a page or a library that asks for it with `env!`
 or `option_env!`, as natively. A name that begins with `RUSTERPRET_` is reserved for
 Rusterpret: since 0.1.27 a configuration that sets one under `[env]`, with or without `force`, is
@@ -818,7 +818,7 @@ only under `[build-dependencies]` while the project has no build script, does no
 and is left alone, as `cargo run` leaves it. Since 0.1.21 a library named only for another target,
 such as one under `[target.'cfg(windows)'.dependencies]`, is left alone in the same way, where
 0.1.19 and 0.1.20 answered 500 for the project. A library named by an absolute path in one manifest
-and by a relative path in another answers 501 with the reason.
+and by a relative path in another is one package since 0.1.36, as cargo takes it; before, it answered 501.
 
 Since 0.1.22 the `Cargo.toml` of the page may name members of a workspace beside its package:
 `members`, also by a pattern such as `crates/*`, `exclude`, and what `[workspace.package]`,
@@ -831,7 +831,7 @@ start with a dot, which the interface does not reach, and no answer may tell a p
 a name is there. So the usual `members = ["crates/*"]` answers 501 while the interface is on; write
 `members = ["crates/[a-z]*"]`, which runs with and without it, or name the members one by one.
 
-What answers 501, not supported yet: a workspace without a package at its root or with `default-members` that leave the page out or name a member beside it, a `Cargo.toml` of a local library of more than 16 MiB, on a file system that does not tell upper and lower case or the two Unicode forms of a letter apart (APFS) a member or a library whose name is not written as its folder is, a library reached through a link
+What answers 501, not supported yet: a workspace without a package at its root or with `default-members` that leave the page out, `default-members` beside the page of which one has a binary, which `cargo run` cannot choose between either (since 0.1.36 other members beside the page are built as `cargo run` builds them and unite their features with those of the page), a `Cargo.toml` of a local library of more than 16 MiB, a library reached through a link
 inside the served folder, a library named by an absolute path while the interface for programs is
 on, and, as before, a library with a build script or one that is a procedural macro, because cargo
 or the compiler would run their code natively. A path that leads out of the served folder, directly
@@ -869,7 +869,7 @@ ordinary Rust. Every request runs code that has passed the real parser, the real
 real borrow checker. And the distance between an idea and a visible result shrinks to a save and a
 reload. A visitor needs nothing but a browser.
 
-This is version 0.1.35. 0.0.1 was the first complete path from a real `.rs` file to an answer in the
+This is version 0.1.36. 0.0.1 was the first complete path from a real `.rs` file to an answer in the
 browser, for a deliberately tiny part of the language. 0.0.2 made that path correct and reliable.
 0.0.3 ran ordinary Rust for the first time: your own data types, modules and the standard library.
 0.1.0 was the first version with a proven milestone: its arithmetic was compared with native Rust on
@@ -915,11 +915,11 @@ such as a function in `.init_array`, assembly, a fixed symbol name or a native l
 toolchain does not name. It is still a development tool for one
 machine, and the list of what it cannot run yet is further down.
 
-## What 0.1.35 can run
+## What 0.1.36 can run
 
-Rusterpret 0.1.35 interprets ordinary Rust. A page is one `.rs` file with the modules it declares.
+Rusterpret 0.1.36 interprets ordinary Rust. A page is one `.rs` file with the modules it declares.
 
-| Area | Supported in 0.1.35 |
+| Area | Supported in 0.1.36 |
 | --- | --- |
 | Types | all integer types, `f32`, `f64`, `bool`, `char`, tuples, arrays, slices, `&str`, references, raw pointers, function pointers made from functions and from closures |
 | Your own types | structs, enums with data, unions, `impl` blocks, traits with default methods, associated types and constants, generics, trait objects (`dyn`), operator overloading, `Drop` |
@@ -1049,8 +1049,8 @@ Six response headers make this visible:
 | Valid Rust outside the supported part | 501 | position and construct |
 | The analysis process failed (compiler panic, abort, killed) | 503 | what happened. The next request starts a new analysis process |
 | A file of cargo that cargo itself cannot read: a folder in the place of a configuration or of `Cargo.lock`, a syntax error, a file without the right to read it | 500 | the path and cargo's reason, as `cargo run` fails |
-| A file of cargo that Rusterpret does not take on purpose: a named pipe or another special file, a file larger than 16 MiB, `include` or `paths` in a configuration, a directory source with what is no file | 501 | the file or the setting and the reason |
-| A configuration of cargo above the cache folder keeps the standard library from being prepared | 501 | the file or the key and the way out, see [Known limits](#known-limits-of-0126). The next request prepares it again |
+| A file of cargo that Rusterpret does not take on purpose: a named pipe or another special file, a file larger than 16 MiB, `paths` in a configuration, a file a configuration takes in with `include` that is a pipe or larger than 16 MiB, more than 64 such files, behind the interface `include` in or into the served folder, `resolver.lockfile-path` and `build.build-dir`, a directory source with what is no file | 501 | the file or the setting and the reason |
+| A configuration of cargo above the cache folder keeps the standard library from being prepared | 501 | the file or the key and the way out, see [Known limits](#known-limits-of-0136). The next request prepares it again |
 | A call of cargo ran longer than `--cargo-limit` | 503 | the limit. The next request prepares again |
 | Another process has held the preparation of the standard library for longer than `--cargo-limit` (since 0.1.32) | 503 | the limit. The next request tries again and takes the library the other process prepared |
 | The standard library is still being prepared after a start without it, and the request waited `--analysis-limit` (since 0.1.32) | 503 | the limit. The preparation goes on, and the requests share it |
@@ -1310,7 +1310,7 @@ The API is off until you switch it on:
 
 ```console
 $ RUSTERPRET_TOKEN=my-secret rusterpret serve ./site --api
-rusterpret 0.1.35 serving /home/you/site
+rusterpret 0.1.36 serving /home/you/site
 http://127.0.0.1:8787/
 api http://127.0.0.1:8787/.rusterpret/api and mcp http://127.0.0.1:8787/.rusterpret/mcp, token from RUSTERPRET_TOKEN
 ```
@@ -1490,7 +1490,7 @@ for `serve`.
 
 ```console
 $ rusterpret playground
-rusterpret 0.1.35 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
+rusterpret 0.1.36 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
 http://127.0.0.1:8787/
 previews at http://127.0.0.1:41873/.rusterpret/preview/
 isolation: none. Every session is a process of this user, so this is for development only
@@ -1539,7 +1539,7 @@ The session and the key of a preview are 32 hexadecimal digits each and are shor
 
 Read this before you show a playground to anybody else.
 
-In 0.1.35 **the operating system keeps nothing apart**. Every session is a process of the user who
+In 0.1.36 **the operating system keeps nothing apart**. Every session is a process of the user who
 started the playground, with the rights of that user. What holds a page inside its session is
 Rusterpret itself, with the checks of [the
 interface](#what-a-page-can-read-while-the-interface-is-on): a page is compiled only from the files
@@ -1562,7 +1562,7 @@ session is a virtual machine of its own, started by Firecracker without a networ
 read-only image of the runtime and with its folder in memory. The Linux test machine cannot start
 virtual machines, so only the start was checked, against a stand-in for Firecracker. Whether the
 machine boots, what it costs and whether it holds is open, see
-[Known limits](#known-limits-of-0126).
+[Known limits](#known-limits-of-0136).
 
 ## Command line
 
@@ -1639,7 +1639,7 @@ take, without what else such a folder holds, which `cache` adds up.
 $ rusterpret cache prune --dry-run
 would remove 0.1.33-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB)
 kept 0.1.34-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): another process holds its file in-use: a server of that version, or another prune
-kept 0.1.35-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): this version
+kept 0.1.36-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): this version
 would free 106 MB
 ```
 
@@ -1674,7 +1674,7 @@ The installer takes care of this. The details:
 | Disk space | 1.0 GB for the toolchain on macOS, 1.5 GB on Linux, and 100 MB for the prepared standard library, 200 MB when both the server without the interface and the interface for programs are used (since 0.1.29) |
 | Cache folder | `~/.cache/rusterpret` on Linux, `~/Library/Caches/rusterpret` on macOS, or the folder named in `RUSTERPRET_CACHE` |
 | Linker | the system linker: on macOS from the Command Line Tools of Xcode (`xcode-select --install`), on Linux a C compiler `cc` (on Debian and Ubuntu from `build-essential`) |
-| Tested platform | 0.0.2 to 0.1.35: Ubuntu 26.04 on x86_64 (`x86_64-unknown-linux-gnu`). Since 0.1.7 the tests also run there with the standard library of `aarch64-apple-darwin`, interpreted on Linux. 0.1.7 to 0.1.11, the code of 0.1.12 and of 0.1.13 before their publication, and the section for assistants of 0.1.14 before it was joined with the playground: checked by hand on macOS 27.0.1 on Apple M5 Max (`aarch64-apple-darwin`). 0.0.1: macOS 27 on Apple Silicon |
+| Tested platform | 0.0.2 to 0.1.36: Ubuntu 26.04 on x86_64 (`x86_64-unknown-linux-gnu`). Since 0.1.7 the tests also run there with the standard library of `aarch64-apple-darwin`, interpreted on Linux. 0.1.7 to 0.1.11, the code of 0.1.12 and of 0.1.13 before their publication, and the section for assistants of 0.1.14 before it was joined with the playground: checked by hand on macOS 27.0.1 on Apple M5 Max (`aarch64-apple-darwin`). 0.0.1: macOS 27 on Apple Silicon |
 
 The built program finds the compiler libraries of that toolchain through an rpath set by `build.rs`,
 so the toolchain must stay installed. Your normal Rust toolchain is not changed. A stable toolchain
@@ -1805,7 +1805,7 @@ This README, the changelog and the benchmarks are maintained in six languages: E
 Spanish, French, Turkish and Arabic. The program's own messages and the compiler's diagnostics are
 English.
 
-## Known limits of 0.1.35
+## Known limits of 0.1.36
 
 - While the interface is on, a crate is compiled from the files of its own folder alone, so a
   crate that includes a file outside it does not compile there, and a page or a local library
@@ -1936,8 +1936,39 @@ English.
   replaced (501, where cargo writes through it), and one without the right to write is left as it
   is (500, as natively). Rusterpret holds no lock of the package while it writes: an editor that
   saves `Cargo.lock` in the same instant can lose its change.
-- `include` in a configuration of cargo is answered with 501, though cargo takes it natively: cargo
-  would read the files it names before Rusterpret has looked at them. A configuration file or a
+- A package of the project with another `overflow-checks` than the page, set with
+  `[profile.dev.package.<name>]` or `[profile.release.package.<name>]`, is answered with 501 since
+  0.1.36: functions of the standard library such as `Iterator::sum` and `pow` take the checks of
+  the package that calls them, and Rusterpret gives them the setting of the page. Give the package
+  the setting of the page. Before 0.1.36 these functions were checked in every page, so a page
+  with `overflow-checks = false` or `opt-level = 1` answered 500 where `cargo run` wraps.
+- Since 0.1.36 `include` in a configuration of cargo is taken as cargo takes it, also nested and with
+  `optional`: Rusterpret follows the files before cargo runs, watches them, and every rule for a
+  configuration holds in them as well. Refused with 501 are an included file that is a named pipe or
+  larger than 16 MiB, more than 64 included files, and, while the interface for programs is on,
+  every `include` in a configuration of the served folder and every included file inside it: a
+  program behind the interface could change such a file between the check of Rusterpret and the
+  reading of cargo. Behind the interface only the configuration of the cargo home may include files
+  outside the served folder. A cycle of includes ends with 500, as cargo ends.
+- On a file system that does not tell upper and lower case or the two Unicode forms of a letter
+  apart (APFS), a member or a local library whose name is written in another form than its folder
+  is taken since 0.1.36, as cargo takes it; before, it answered 501.
+- While the interface for programs is on, a name that begins with a dot is hidden from it, and
+  since 0.1.36 also a name whose dot stands behind white space, an ignorable character, a format
+  character or a combining mark, or is a dot of another width. On a file system that takes
+  several spellings for one name (APFS on macOS), `.Cargo/config.toml` is the configuration of
+  cargo itself. There
+  the protection of the configuration of cargo behind the interface is shown by this rule of
+  names alone and not by a run: the test of the 23 spellings ran on Linux, where the
+  spellings are different names, and was not run on a Mac.
+- Since 0.1.36 `resolver.lockfile-path` and `build.build-dir` in a configuration of cargo, and
+  `CARGO_RESOLVER_LOCKFILE_PATH` and `CARGO_BUILD_BUILD_DIR` in the environment of the server, are
+  answered with 501, and every call of cargo gets the lockfile and the build folder Rusterpret gives
+  it. Before, cargo read and wrote a lockfile or a build folder where such a setting named it, also
+  outside the served folder and also while the interface for programs was on. The flags for the
+  compiler that Rusterpret checked reach cargo as `CARGO_ENCODED_RUSTFLAGS`, so a configuration
+  changed after the check does not bring other flags, and the wrapper of Rusterpret starts no
+  program other than the compiler of its toolchain. A configuration file or a
   `Cargo.lock` that is a named pipe or larger than 16 MiB is answered with 501 as well, and so is a
   directory source whose packages hold what is no file. Since 0.1.22 the `Cargo.toml` of a local
   library of more than 16 MiB is answered with 501 too; 0.1.19 to 0.1.21 read it and did not see

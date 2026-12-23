@@ -47,6 +47,82 @@ avec un programme plus ancien, fixe l'état du cache de pages avant chaque exéc
 qu'utilisent les autres processus, et fait les autres mesures d'une section. `CONTRIBUTING.md`
 décrit ses phases.
 
+## 0.1.36
+
+Mesuré le 2026-12-23 sur la machine Linux décrite sous 0.0.3, avec la même toolchain que la 0.1.35.
+Ce qui a changé sur le chemin d'une requête : rien n'est censé changer ; les appels de cargo portent
+plus de surcharges et les flags vérifiés, la règle des noms cachés lit une table, et les
+vérifications des dépassements de la bibliothèque standard suivent la page. **Cette mesure n'a pas
+tourné sur une machine calme, et ce n'est pas la mesure complète de la version.** La vérification
+quotidienne que le système fait de ses fichiers (`aide`) tournait depuis 03:34 et chargeait le
+disque : la pression d'entrée et de sortie que signale le noyau (`/proc/pressure/io`) était de 33 à
+50 pour cent et de 90 pour cent à sa fin, et aucune des 16 attentes d'une charge inférieure à 0.9 ne
+l'a atteinte. Les phases `benchmarks`, `starts` et `crates` de `measure.py` ont tourné contre la
+0.1.35 telle qu'installée depuis crates.io, de 12:36 à 13:15, sur la compilation de `bbd8773e`, dont
+le programme est celui du tag (`research/2026-12-23-0.1.36/measurement/`). Les deux programmes ont
+tourné à tour de rôle, si bien que le disque a pesé sur les deux de la même façon : **les médianes
+peuvent être comparées, les p95 et les valeurs les plus hautes ne le peuvent pas.** La mesure
+complète de la 0.1.35 et de la 0.1.36 suit dans une fenêtre du soir sans `aide`.
+
+| Environnement | Valeur |
+| --- | --- |
+| Machine | AMD Ryzen 9 3950X, 16 cœurs, 32 threads, 60 GiB de mémoire |
+| Disque des dossiers mesurés | WDC WD30EFRX, un disque dur rotatif de 3 TB, avec ext4 (`noatime`) |
+| Système | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, en marche depuis le redémarrage du 2026-12-10 à 05:31 |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Compilation | profil `release` avec les valeurs par défaut de cargo, binaire de 2,875,832 octets, la compilation du commit `bbd8773e` |
+| Comparé avec | `rusterpret` 0.1.35 tel qu'installé depuis crates.io, 2,796,608 octets |
+| Limites | 100,000,000 pas, 1,000 appels imbriqués, une pile de 4 MiB et un tas de 64 MiB par requête |
+| Charge | aucune des 16 attentes d'une charge inférieure à 0.9 ne l'a atteinte, la charge était de 1.55 à 6.95 au début d'une exécution ; d'autres processus ont utilisé 0.13 à 0.90 processeur pendant une exécution du benchmark et 0.70 à 2.27 pendant une de `crates` ; aucune exécution n'a été répétée |
+| Fréquence du processeur | gouverneur `schedutil` avec `acpi-cpufreq` : le processeur abaisse sa fréquence quand il n'a rien à faire |
+
+### Requêtes dans la 0.1.36
+
+Trois exécutions du benchmark par programme à tour de rôle, sans l'interface, la bibliothèque
+retirée du cache de pages avant chaque exécution. La médiane et le p95 les plus bas et les plus
+hauts des trois exécutions, en millisecondes.
+
+| Mesure | Échantillons | Médiane 0.1.35 | 0.1.35 p95 | Médiane 0.1.36 | 0.1.36 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| du démarrage du processus à l'ouverture du port | 20 | 7.202 à 7.444 | 7.980 à 8.381 | 7.043 à 7.573 | 8.112 à 10.036 |
+| première requête d'un processus neuf | 20 | 37.002 à 39.542 | 48.318 à 52.061 | 35.817 à 38.213 | 51.747 à 61.092 |
+| requête sur une version réutilisée, 7 lignes | 5,000 | 0.147 à 0.209 | 0.180 à 0.253 | 0.148 à 0.165 | 0.187 à 0.226 |
+| requête après une modification, 7 lignes | 300 | 6.282 à 6.339 | 8.214 à 9.060 | 6.003 à 6.363 | 8.175 à 10.012 |
+| requête après une modification, 59 lignes | 300 | 7.941 à 7.974 | 8.961 à 11.712 | 7.938 à 8.062 | 9.030 à 34.231 |
+| requête après une modification, erreur de type | 300 | 10.484 à 10.710 | 13.714 à 14.785 | 9.962 à 10.636 | 11.056 à 44.530 |
+| requête après une modification, 196 lignes | 300 | 35.897 à 37.926 | 48.367 à 116.833 | 35.075 à 36.395 | 46.690 à 51.749 |
+| requête après une modification d'un module, 101 lignes | 300 | 24.704 à 25.029 | 32.938 à 34.573 | 24.229 à 24.825 | 32.785 à 34.680 |
+| requête fib(27) interprétée | 30 | 31.690 à 32.252 | 32.831 à 34.761 | 31.920 à 32.178 | 33.454 à 34.775 |
+| requête arrêtée par la limite de pas | 10 | 485.179 à 491.650 | 499.208 à 503.501 | 490.350 à 496.424 | 499.143 à 505.397 |
+| formulaire qui stocke une affaire (`sync_all`) | 300 | 144.611 à 189.219 | 167.538 à 884.718 | 144.717 à 189.014 | 166.969 à 244.713 |
+| formulaire pour une affaire déjà stockée | 300 | 0.426 à 0.434 | 0.497 à 0.565 | 0.425 à 0.441 | 0.599 à 0.748 |
+
+- **Les médianes de chaque ligne chevauchent celles de la 0.1.35.** Aucune ligne n'est plus haute
+  avec la 0.1.36.
+- **Le disque se voit dans les deux programmes de la même façon :** le formulaire qui stocke une
+  affaire prend 144.611 à 189.219 ms et 144.717 à 189.014 ms en médiane, là où la 0.1.34 et la
+  0.1.33 prenaient 78 ms sur la machine calme, et les p95 de plusieurs lignes s'étalent sur un
+  multiple de leur médiane.
+- **Les onze programmes d'exemple** font les mêmes pas avec les deux programmes. Les médianes de
+  huit se recouvrent, et trois sont plus basses avec la 0.1.36 : `integers.rs` avec 8.508 à 8.560 ms
+  à côté de 8.611 à 8.937 ms, `collections.rs` avec 1.024 à 1.029 ms à côté de 1.033 à 1.075 ms, et
+  `details.rs` avec 0.809 à 0.810 ms à côté de 0.824 à 0.864 ms. Les requêtes qui ne font
+  qu'interpréter bougent de quelques pour cent d'une compilation à l'autre (M5 de l'inventaire), ce
+  n'est donc pas un gain de la 0.1.36.
+- **Le premier démarrage avec un dossier de cache vide** a pris 15.12 à 17.80 s avec la 0.1.35 et
+  15.12 à 17.83 s avec la 0.1.36, trois démarrages chacun à tour de rôle, 104,914,179 octets dans le
+  dossier de cache.
+
+### Une page d'un projet dans la 0.1.36
+
+- **La phase `crates`, une exécution sur trois :** la requête après une modification de la page
+  prend 7.15 ms en médiane, après une modification de `Cargo.toml` 120.20 ms ; les démarrages
+  suivants préparent les dépendances en 115 ms, une requête inchangée prend 0.48 ms. D'autres
+  processus ont utilisé 0.83 processeur pendant cette exécution. Les deux autres exécutions ont été
+  davantage perturbées, avec 0.70 et 2.27 processeurs utilisés par d'autres et des démarrages
+  suivants de 336 ms et 1.5 s en médiane, et ne sont pas citées ; les trois se trouvent dans le
+  dossier de la mesure.
+
 ## 0.1.35
 
 Mesuré le 2026-12-23 sur la machine Linux décrite sous 0.0.3, avec la même toolchain que la 0.1.34.

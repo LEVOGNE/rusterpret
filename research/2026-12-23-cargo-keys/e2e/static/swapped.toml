@@ -1,0 +1,4 @@
+[resolver]
+lockfile-path = "$WORK/keys-036/e2e/static-aussen/Cargo.lock"
+[build]
+build-dir = "$WORK/keys-036/e2e/static-aussen/build"
