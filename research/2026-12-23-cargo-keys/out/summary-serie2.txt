@@ -1,0 +1,70 @@
+c10-sparse       empty A-config   exit=0   rustc-starts=0  inet=[] fremd=[]
+      
+c10-sparse       empty C-relock   exit=101 rustc-starts=4  inet=[] fremd=[]
+      error: no matching package named `adler2` found~location searched: `evil` index (which is replacing registry `crates-io`)~required by package `probe v0.1.0 (K/out/c10-sparse-empty/C-relock-copy)`~
+c10-sparse       empty B-metadata exit=101 rustc-starts=4  inet=[] fremd=[]
+      error: no matching package named `adler2` found~location searched: `evil` index (which is replacing registry `crates-io`)~required by package `probe v0.1.0 (K/out/c10-sparse-empty/B-metadata-copy)`~
+c10-sparse       empty D-units    exit=101 rustc-starts=4  inet=[] fremd=[]
+      error: no matching package named `adler2` found~location searched: `evil` index (which is replacing registry `crates-io`)~required by package `probe v0.1.0 (K/out/c10-sparse-empty/D-units-copy)`~
+c10-sparse       empty E-check    exit=101 rustc-starts=4  inet=[] fremd=[]
+      error: no matching package named `adler2` found~location searched: `evil` index (which is replacing registry `crates-io`)~required by package `probe v0.1.0 (K/out/c10-sparse-empty/E-check-copy)`~
+c11-gitsrc       empty A-config   exit=0   rustc-starts=0  inet=[] fremd=[]
+      
+c11-gitsrc       empty C-relock   exit=101 rustc-starts=4  inet=[] fremd=[]
+      error: failed to get `adler2` as a dependency of package `probe v0.1.0 (K/out/c11-gitsrc-empty/C-relock-copy)`~Caused by:~  failed to load source for dependency `adler2`~
+c11-gitsrc       empty B-metadata exit=101 rustc-starts=4  inet=[] fremd=[]
+      error: failed to get `adler2` as a dependency of package `probe v0.1.0 (K/out/c11-gitsrc-empty/B-metadata-copy)`~Caused by:~  failed to load source for dependency `adler2`~
+c11-gitsrc       empty D-units    exit=101 rustc-starts=4  inet=[] fremd=[]
+      error: failed to get `adler2` as a dependency of package `probe v0.1.0 (K/out/c11-gitsrc-empty/D-units-copy)`~Caused by:~  failed to load source for dependency `adler2`~
+c11-gitsrc       empty E-check    exit=101 rustc-starts=4  inet=[] fremd=[]
+      error: failed to get `adler2` as a dependency of package `probe v0.1.0 (K/out/c11-gitsrc-empty/E-check-copy)`~Caused by:~  failed to load source for dependency `adler2`~
+c12-registry     empty A-config   exit=0   rustc-starts=0  inet=[] fremd=[]
+      
+c12-registry     empty C-relock   exit=101 rustc-starts=0  inet=[] fremd=[]
+      error: failed to parse manifest at `K/out/c12-registry-empty/C-relock-copy/Cargo.toml`~Caused by:~  the `registry.index` config value is no longer supported~
+c12-registry     empty B-metadata exit=101 rustc-starts=0  inet=[] fremd=[]
+      error: failed to parse manifest at `K/out/c12-registry-empty/B-metadata-copy/Cargo.toml`~Caused by:~  the `registry.index` config value is no longer supported~
+c12-registry     empty D-units    exit=101 rustc-starts=0  inet=[] fremd=[]
+      error: failed to parse manifest at `K/out/c12-registry-empty/D-units-copy/Cargo.toml`~Caused by:~  the `registry.index` config value is no longer supported~
+c12-registry     empty E-check    exit=101 rustc-starts=0  inet=[] fremd=[]
+      error: failed to parse manifest at `K/out/c12-registry-empty/E-check-copy/Cargo.toml`~Caused by:~  the `registry.index` config value is no longer supported~
+c13-paths        empty A-config   exit=0   rustc-starts=0  inet=[] fremd=[]
+      
+c13-paths        empty C-relock   exit=101 rustc-starts=6  inet=[] fremd=[]
+           Locking 1 package to highest Rust 1.102.0-nightly compatible version~error: duplicate key~  --> ../evil/Cargo.toml:21:1~
+c13-paths        empty B-metadata exit=101 rustc-starts=4  inet=[] fremd=[]
+      error: duplicate key~  --> ../evil/Cargo.toml:21:1~   |~
+c13-paths        empty D-units    exit=101 rustc-starts=4  inet=[] fremd=[]
+      error: duplicate key~  --> ../evil/Cargo.toml:21:1~   |~
+c13-paths        empty E-check    exit=101 rustc-starts=4  inet=[] fremd=[]
+      error: duplicate key~  --> ../evil/Cargo.toml:21:1~   |~
+c14-patch        empty A-config   exit=0   rustc-starts=0  inet=[] fremd=[]
+      
+c14-patch        empty C-relock   exit=101 rustc-starts=4  inet=[] fremd=[]
+      error: duplicate key~  --> ../evil/Cargo.toml:21:1~   |~
+c14-patch        empty B-metadata exit=101 rustc-starts=4  inet=[] fremd=[]
+      error: duplicate key~  --> ../evil/Cargo.toml:21:1~   |~
+c14-patch        empty D-units    exit=101 rustc-starts=4  inet=[] fremd=[]
+      error: duplicate key~  --> ../evil/Cargo.toml:21:1~   |~
+c14-patch        empty E-check    exit=101 rustc-starts=4  inet=[] fremd=[]
+      error: duplicate key~  --> ../evil/Cargo.toml:21:1~   |~
+c15-dirsrc       empty A-config   exit=0   rustc-starts=0  inet=[] fremd=[]
+      
+c15-dirsrc       empty C-relock   exit=101 rustc-starts=4  inet=[] fremd=[]
+      error: duplicate key~  --> ../vendor/adler2/Cargo.toml:21:1~   |~
+c15-dirsrc       empty B-metadata exit=101 rustc-starts=4  inet=[] fremd=[]
+      error: duplicate key~  --> ../vendor/adler2/Cargo.toml:21:1~   |~
+c15-dirsrc       empty D-units    exit=101 rustc-starts=4  inet=[] fremd=[]
+      error: duplicate key~  --> ../vendor/adler2/Cargo.toml:21:1~   |~
+c15-dirsrc       empty E-check    exit=101 rustc-starts=4  inet=[] fremd=[]
+      error: duplicate key~  --> ../vendor/adler2/Cargo.toml:21:1~   |~
+c23-fehlt        empty A-config   exit=0   rustc-starts=0  inet=[] fremd=[]
+      
+c23-fehlt        empty C-relock   exit=101 rustc-starts=7  inet=[] fremd=[]
+           Locking 1 package to highest Rust 1.102.0-nightly compatible version~error: failed to download `adler2 v2.0.1`~Caused by:~
+c23-fehlt        empty B-metadata exit=101 rustc-starts=5  inet=[] fremd=[]
+      error: failed to download `adler2 v2.0.1`~Caused by:~  attempting to make an HTTP request, but --frozen was specified~
+c23-fehlt        empty D-units    exit=101 rustc-starts=5  inet=[] fremd=[]
+      error: failed to download `adler2 v2.0.1`~Caused by:~  attempting to make an HTTP request, but --frozen was specified~
+c23-fehlt        empty E-check    exit=101 rustc-starts=5  inet=[] fremd=[]
+      error: failed to download `adler2 v2.0.1`~Caused by:~  attempting to make an HTTP request, but --frozen was specified~

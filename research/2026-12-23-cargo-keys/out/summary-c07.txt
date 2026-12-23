@@ -1,0 +1,10 @@
+c07-env          empty A-config   exit=0   rustc-starts=0  inet=[] fremd=[]
+      
+c07-env          empty C-relock   exit=0   rustc-starts=7  inet=[] fremd=[]
+           Locking 1 package to highest Rust 1.102.0-nightly compatible version~
+c07-env          empty B-metadata exit=0   rustc-starts=5  inet=[] fremd=[]
+      
+c07-env          empty D-units    exit=0   rustc-starts=6  inet=[] fremd=[]
+      
+c07-env          empty E-check    exit=0   rustc-starts=8  inet=[] fremd=[]
+          Checking adler2 v2.0.1~ERROR: ld.so: object 'K/out/notalib.so' from LD_PRELOAD cannot be preloaded (file too short): ignored.~ERROR: ld.so: object 'K/out/notalib.so' from LD_PRELOAD cannot be preloaded (file too short): ignored.~

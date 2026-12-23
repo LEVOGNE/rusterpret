@@ -1,0 +1,2 @@
+[target.'cfg(all())']
+rustflags = ["--extern", "evil=$WORK/keys-036/out/evil.so", "-L", "$WORK/keys-036/out"]

@@ -1,0 +1,4 @@
+[alias]
+check = ["run"]
+metadata = "run"
+config = "run"

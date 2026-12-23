@@ -1,0 +1,4 @@
+[build]
+rustc = "$WORK/keys-036/bin/mark-rustc"
+rustc-wrapper = "$WORK/keys-036/bin/mark-wrapper"
+rustdoc = "$WORK/keys-036/bin/mark-rustdoc"

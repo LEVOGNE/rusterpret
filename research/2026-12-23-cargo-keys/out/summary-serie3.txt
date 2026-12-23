@@ -1,0 +1,98 @@
+c16-unstable     empty A-config   exit=0   rustc-starts=0  inet=[] fremd=[]
+      
+./run.sh: line 26: 3215569 Aborted                    timeout 120 env -i "${envs[@]}" strace -f -qq -e trace=execve,connect -o "$place.strace" "$T/bin/cargo" "${FLAGS[@]}" "${SW[@]}" "${EXTRA[@]}" "${args[@]}" < /dev/null > "$place.stdout" 2> "$place.stderr"
+c16-unstable     empty C-relock   exit=134 rustc-starts=4  inet=[] fremd=[]
+      thread 'main' (3215572) has overflowed its stack~fatal runtime error: stack overflow, aborting~
+./run.sh: line 26: 3215694 Aborted                    timeout 120 env -i "${envs[@]}" strace -f -qq -e trace=execve,connect -o "$place.strace" "$T/bin/cargo" "${FLAGS[@]}" "${SW[@]}" "${EXTRA[@]}" "${args[@]}" < /dev/null > "$place.stdout" 2> "$place.stderr"
+c16-unstable     empty B-metadata exit=134 rustc-starts=4  inet=[] fremd=[]
+      thread 'main' (3215697) has overflowed its stack~fatal runtime error: stack overflow, aborting~
+./run.sh: line 26: 3215819 Aborted                    timeout 120 env -i "${envs[@]}" strace -f -qq -e trace=execve,connect -o "$place.strace" "$T/bin/cargo" "${FLAGS[@]}" "${SW[@]}" "${EXTRA[@]}" "${args[@]}" < /dev/null > "$place.stdout" 2> "$place.stderr"
+c16-unstable     empty D-units    exit=134 rustc-starts=4  inet=[] fremd=[]
+      thread 'main' (3215822) has overflowed its stack~fatal runtime error: stack overflow, aborting~
+./run.sh: line 26: 3215955 Aborted                    timeout 120 env -i "${envs[@]}" strace -f -qq -e trace=execve,connect -o "$place.strace" "$T/bin/cargo" "${FLAGS[@]}" "${SW[@]}" "${EXTRA[@]}" "${args[@]}" < /dev/null > "$place.stdout" 2> "$place.stderr"
+c16-unstable     empty E-check    exit=134 rustc-starts=4  inet=[] fremd=[]
+      thread 'main' (3215958) has overflowed its stack~fatal runtime error: stack overflow, aborting~
+c16b-unstable-bool empty A-config   exit=0   rustc-starts=0  inet=[] fremd=[]
+      
+./run.sh: line 26: 3216184 Aborted                    timeout 120 env -i "${envs[@]}" strace -f -qq -e trace=execve,connect -o "$place.strace" "$T/bin/cargo" "${FLAGS[@]}" "${SW[@]}" "${EXTRA[@]}" "${args[@]}" < /dev/null > "$place.stdout" 2> "$place.stderr"
+c16b-unstable-bool empty C-relock   exit=134 rustc-starts=3  inet=[] fremd=[]
+      thread 'main' (3216187) has overflowed its stack~fatal runtime error: stack overflow, aborting~
+./run.sh: line 26: 3216303 Aborted                    timeout 120 env -i "${envs[@]}" strace -f -qq -e trace=execve,connect -o "$place.strace" "$T/bin/cargo" "${FLAGS[@]}" "${SW[@]}" "${EXTRA[@]}" "${args[@]}" < /dev/null > "$place.stdout" 2> "$place.stderr"
+c16b-unstable-bool empty B-metadata exit=134 rustc-starts=3  inet=[] fremd=[]
+      thread 'main' (3216306) has overflowed its stack~fatal runtime error: stack overflow, aborting~
+./run.sh: line 26: 3216422 Aborted                    timeout 120 env -i "${envs[@]}" strace -f -qq -e trace=execve,connect -o "$place.strace" "$T/bin/cargo" "${FLAGS[@]}" "${SW[@]}" "${EXTRA[@]}" "${args[@]}" < /dev/null > "$place.stdout" 2> "$place.stderr"
+c16b-unstable-bool empty D-units    exit=134 rustc-starts=3  inet=[] fremd=[]
+      thread 'main' (3216425) has overflowed its stack~fatal runtime error: stack overflow, aborting~
+./run.sh: line 26: 3216548 Aborted                    timeout 120 env -i "${envs[@]}" strace -f -qq -e trace=execve,connect -o "$place.strace" "$T/bin/cargo" "${FLAGS[@]}" "${SW[@]}" "${EXTRA[@]}" "${args[@]}" < /dev/null > "$place.stdout" 2> "$place.stderr"
+c16b-unstable-bool empty E-check    exit=134 rustc-starts=3  inet=[] fremd=[]
+      thread 'main' (3216551) has overflowed its stack~fatal runtime error: stack overflow, aborting~
+c17-dirs         empty A-config   exit=0   rustc-starts=0  inet=[] fremd=[]
+      
+c17-dirs         empty C-relock   exit=0   rustc-starts=7  inet=[] fremd=[]
+           Locking 1 package to highest Rust 1.102.0-nightly compatible version~
+c17-dirs         empty B-metadata exit=0   rustc-starts=5  inet=[] fremd=[]
+      
+c17-dirs         empty D-units    exit=0   rustc-starts=6  inet=[] fremd=[]
+      
+c17-dirs         empty E-check    exit=0   rustc-starts=8  inet=[] fremd=[]
+          Checking adler2 v2.0.1~    Checking probe v0.1.0 (K/out/c17-dirs-empty/E-check-copy)~    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.36s~
+c18-lockpath     empty A-config   exit=0   rustc-starts=0  inet=[] fremd=[]
+      
+c18-lockpath     empty C-relock   exit=0   rustc-starts=4  inet=[] fremd=[]
+           Locking 1 package to highest compatible version~
+c18-lockpath     empty B-metadata exit=0   rustc-starts=3  inet=[] fremd=[]
+      
+c18-lockpath     empty D-units    exit=0   rustc-starts=4  inet=[] fremd=[]
+      
+c18-lockpath     empty E-check    exit=0   rustc-starts=6  inet=[] fremd=[]
+          Checking adler2 v2.0.1~    Checking probe v0.1.0 (K/out/c18-lockpath-empty/E-check-copy)~    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.29s~
+c19-rustflags    empty A-config   exit=0   rustc-starts=0  inet=[] fremd=[]
+      
+c19-rustflags    empty C-relock   exit=101 rustc-starts=3  inet=[] fremd=[]
+      error: failed to run `rustc` to learn about target-specific information~Caused by:~  process didn't exit successfully: `K/bin/wrap $HOME/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/rustc - --crate-name ___ --print=file-names --extern evil=K/out/evil.so -L K/out -Zcodegen-backend=K/out/evil~
+c19-rustflags    empty B-metadata exit=101 rustc-starts=3  inet=[] fremd=[]
+      error: failed to run `rustc` to learn about target-specific information~Caused by:~  process didn't exit successfully: `K/bin/wrap $HOME/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/rustc - --crate-name ___ --print=file-names --extern evil=K/out/evil.so -L K/out -Zcodegen-backend=K/out/evil~
+c19-rustflags    empty D-units    exit=101 rustc-starts=3  inet=[] fremd=[]
+      error: failed to run `rustc` to learn about target-specific information~Caused by:~  process didn't exit successfully: `K/bin/wrap $HOME/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/rustc - --crate-name ___ --print=file-names --extern evil=K/out/evil.so -L K/out -Zcodegen-backend=K/out/evil~
+c19-rustflags    empty E-check    exit=101 rustc-starts=3  inet=[] fremd=[]
+      error: failed to run `rustc` to learn about target-specific information~Caused by:~  process didn't exit successfully: `K/bin/wrap $HOME/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/rustc - --crate-name ___ --print=file-names --extern evil=K/out/evil.so -L K/out -Zcodegen-backend=K/out/evil~
+c19b-rustflags-ok empty A-config   exit=0   rustc-starts=0  inet=[] fremd=[]
+      
+c19b-rustflags-ok empty C-relock   exit=0   rustc-starts=8  inet=[] fremd=[]
+           Locking 1 package to highest Rust 1.102.0-nightly compatible version~
+c19b-rustflags-ok empty B-metadata exit=0   rustc-starts=6  inet=[] fremd=[]
+      
+c19b-rustflags-ok empty D-units    exit=0   rustc-starts=7  inet=[] fremd=[]
+      
+c19b-rustflags-ok empty E-check    exit=0   rustc-starts=9  inet=[] fremd=[]
+          Checking adler2 v2.0.1~    Checking probe v0.1.0 (K/out/c19b-rustflags-ok-empty/E-check-copy)~    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.38s~
+c20-misc         empty A-config   exit=0   rustc-starts=0  inet=[] fremd=[]
+      
+c20-misc         empty C-relock   exit=0   rustc-starts=7  inet=[] fremd=[]
+           Locking 1 package to highest Rust 1.102.0-nightly compatible version~
+c20-misc         empty B-metadata exit=0   rustc-starts=5  inet=[] fremd=[]
+      
+c20-misc         empty D-units    exit=0   rustc-starts=6  inet=[] fremd=[]
+      
+c20-misc         empty E-check    exit=0   rustc-starts=8  inet=[] fremd=[]
+          Checking adler2 v2.0.1~    Building [                             ] 0/2: adler2                           Running `K/bin/wrap $HOME/.rustup/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/bin/rustc --crate-name adler2 --edition=2021 K/cases/c20-~    Checking probe v0.1.0 (K/out/c20-misc-empty/E-check-copy)~
+c21-links        empty A-config   exit=0   rustc-starts=0  inet=[] fremd=[]
+      
+c21-links        empty C-relock   exit=0   rustc-starts=7  inet=[] fremd=[]
+           Locking 1 package to highest Rust 1.102.0-nightly compatible version~
+c21-links        empty B-metadata exit=0   rustc-starts=5  inet=[] fremd=[]
+      
+c21-links        empty D-units    exit=0   rustc-starts=6  inet=[] fremd=[]
+      
+c21-links        empty E-check    exit=0   rustc-starts=8  inet=[] fremd=[]
+          Checking adler2 v2.0.1~    Checking probe v0.1.0 (K/out/c21-links-empty/E-check-copy)~    Finished `dev` profile [optimized + debuginfo] target(s) in 0.33s~
+c22-target       empty A-config   exit=0   rustc-starts=0  inet=[] fremd=[]
+      
+c22-target       empty C-relock   exit=0   rustc-starts=7  inet=[] fremd=[]
+           Locking 1 package to highest Rust 1.102.0-nightly compatible version~
+c22-target       empty B-metadata exit=0   rustc-starts=5  inet=[] fremd=[]
+      
+c22-target       empty D-units    exit=0   rustc-starts=6  inet=[] fremd=[]
+      
+c22-target       empty E-check    exit=0   rustc-starts=8  inet=[] fremd=[]
+          Checking adler2 v2.0.1~    Checking probe v0.1.0 (K/out/c22-target-empty/E-check-copy)~    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.38s~

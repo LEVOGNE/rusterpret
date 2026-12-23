@@ -1,0 +1,2 @@
+[unstable]
+binary-dep-depinfo = true

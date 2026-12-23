@@ -1,0 +1,40 @@
+c12-registry     empty A-config   exit=0   rustc-starts=0  inet=[] fremd=[]
+      
+c12-registry     empty C-relock   exit=101 rustc-starts=4  inet=[] fremd=[]
+      error: no matching package named `adler2` found~location searched: crates.io index~required by package `probe v0.1.0 (K/out/c12-registry-empty/C-relock-copy)`~
+c12-registry     empty B-metadata exit=101 rustc-starts=4  inet=[] fremd=[]
+      error: no matching package named `adler2` found~location searched: crates.io index~required by package `probe v0.1.0 (K/out/c12-registry-empty/B-metadata-copy)`~
+c12-registry     empty D-units    exit=101 rustc-starts=4  inet=[] fremd=[]
+      error: no matching package named `adler2` found~location searched: crates.io index~required by package `probe v0.1.0 (K/out/c12-registry-empty/D-units-copy)`~
+c12-registry     empty E-check    exit=101 rustc-starts=4  inet=[] fremd=[]
+      error: no matching package named `adler2` found~location searched: crates.io index~required by package `probe v0.1.0 (K/out/c12-registry-empty/E-check-copy)`~
+c13-paths        empty A-config   exit=0   rustc-starts=0  inet=[] fremd=[]
+      
+c13-paths        empty C-relock   exit=0   rustc-starts=7  inet=[] fremd=[]
+           Locking 1 package to highest Rust 1.102.0-nightly compatible version~
+c13-paths        empty B-metadata exit=0   rustc-starts=5  inet=[] fremd=[]
+      
+c13-paths        empty D-units    exit=0   rustc-starts=6  inet=[] fremd=[]
+      
+c13-paths        empty E-check    exit=101 rustc-starts=7  inet=[] fremd=[]
+         Compiling adler2 v2.0.1 (K/cases/c13-paths/evil)~error: could not compile `adler2` (build script) due to 1 previous error~
+c14-patch        empty A-config   exit=0   rustc-starts=0  inet=[] fremd=[]
+      
+c14-patch        empty C-relock   exit=0   rustc-starts=7  inet=[] fremd=[]
+           Locking 1 package to highest Rust 1.102.0-nightly compatible version~
+c14-patch        empty B-metadata exit=101 rustc-starts=4  inet=[] fremd=[]
+      error: cannot update the lock file K/out/c14-patch-empty/B-metadata-copy/Cargo.lock because --frozen was passed to prevent this~help: to generate the lock file without accessing the network, remove the --frozen flag and use --offline instead.~
+c14-patch        empty D-units    exit=101 rustc-starts=4  inet=[] fremd=[]
+      error: cannot update the lock file K/out/c14-patch-empty/D-units-copy/Cargo.lock because --frozen was passed to prevent this~help: to generate the lock file without accessing the network, remove the --frozen flag and use --offline instead.~
+c14-patch        empty E-check    exit=101 rustc-starts=4  inet=[] fremd=[]
+      error: cannot update the lock file K/out/c14-patch-empty/E-check-copy/Cargo.lock because --frozen was passed to prevent this~help: to generate the lock file without accessing the network, remove the --frozen flag and use --offline instead.~
+c15-dirsrc       empty A-config   exit=0   rustc-starts=0  inet=[] fremd=[]
+      
+c15-dirsrc       empty C-relock   exit=0   rustc-starts=7  inet=[] fremd=[]
+           Locking 1 package to highest Rust 1.102.0-nightly compatible version~
+c15-dirsrc       empty B-metadata exit=0   rustc-starts=5  inet=[] fremd=[]
+      
+c15-dirsrc       empty D-units    exit=0   rustc-starts=6  inet=[] fremd=[]
+      
+c15-dirsrc       empty E-check    exit=101 rustc-starts=7  inet=[] fremd=[]
+         Compiling adler2 v2.0.1~error: could not compile `adler2` (build script) due to 1 previous error~

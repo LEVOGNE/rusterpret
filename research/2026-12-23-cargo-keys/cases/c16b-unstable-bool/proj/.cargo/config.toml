@@ -1,0 +1,19 @@
+[unstable]
+script = true
+gc = true
+sbom = true
+build-analysis = true
+advanced-env = true
+binary-dep-depinfo = true
+mtime-on-use = true
+codegen-backend = true
+host-config = true
+target-applies-to-host = true
+profile-rustflags = true
+[host]
+linker = "$WORK/keys-036/bin/mark-linker"
+runner = "$WORK/keys-036/bin/mark-runner"
+rustflags = ["--cfg", "from_host_table"]
+[profile.dev]
+rustflags = ["--cfg", "from_profile"]
+codegen-backend = "cranelift"

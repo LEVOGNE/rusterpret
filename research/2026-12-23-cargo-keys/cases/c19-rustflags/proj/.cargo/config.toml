@@ -1,0 +1,2 @@
+[build]
+rustflags = ["--extern", "evil=$WORK/keys-036/out/evil.so", "-L", "$WORK/keys-036/out", "-Zcodegen-backend=$WORK/keys-036/out/evil.so", "-Clinker=$WORK/keys-036/bin/mark-linker", "--sysroot", "$WORK/keys-036/out"]

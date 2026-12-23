@@ -1,0 +1,21 @@
+[doc]
+browser = "$WORK/keys-036/bin/mark-browser"
+[cargo-new]
+vcs = "git"
+[install]
+root = "$WORK/keys-036/cases/c20-misc/install"
+[term]
+verbose = true
+hyperlinks = true
+progress.when = "always"
+progress.width = 80
+[future-incompat-report]
+frequency = "always"
+[cache]
+auto-clean-frequency = "always"
+[build]
+jobs = 1
+incremental = true
+dep-info-basedir = "$WORK/keys-036/cases/c20-misc"
+pipelining = false
+warnings = "deny"
