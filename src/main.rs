@@ -11729,14 +11729,17 @@ impl Workbench {
     const FOLDER: &'static str = "locals";
 
     const HELD: &'static str = "lock";
+    const PENDING: &'static str = "lock-pending";
 
     fn new(library: &str) -> Workbench {
         let folder = Self::of(Path::new(library), std::process::id());
         let held = folder.parent().and_then(|locals| {
             fs::create_dir_all(locals).ok()?;
             Self::swept(locals);
-            let file = fs::File::create(folder.with_extension(Self::HELD)).ok()?;
+            let pending = folder.with_extension(Self::PENDING);
+            let file = fs::File::create(&pending).ok()?;
             file.try_lock().ok()?;
+            fs::rename(&pending, folder.with_extension(Self::HELD)).ok()?;
             Some(file)
         });
         Workbench {
@@ -11769,7 +11772,7 @@ impl Workbench {
                 continue;
             }
             let lock = folder.with_extension(Self::HELD);
-            let Ok(file) = fs::OpenOptions::new().read(true).write(true).open(&lock) else {
+            let Ok(file) = fs::OpenOptions::new().read(true).open(&lock) else {
                 continue;
             };
             if file.try_lock().is_ok() {
@@ -13858,10 +13861,12 @@ impl Shelf {
         let mut ahead = vec![folder.to_path_buf()];
         while let Some(next) = ahead.pop() {
             for entry in fs::read_dir(&next).into_iter().flatten().flatten() {
-                match entry.metadata() {
-                    Ok(found) if found.is_dir() => ahead.push(entry.path()),
-                    Ok(found) => bytes += found.len(),
-                    Err(_) => {}
+                match entry.file_type() {
+                    Ok(kind) if kind.is_dir() => ahead.push(entry.path()),
+                    Ok(kind) if kind.is_file() => {
+                        bytes += fs::symlink_metadata(entry.path()).map_or(0, |found| found.len());
+                    }
+                    _ => {}
                 }
             }
         }
@@ -13884,7 +13889,6 @@ impl Shelf {
     fn held(&self, name: &str) -> Result<Option<fs::File>, String> {
         let file = match fs::OpenOptions::new()
             .read(true)
-            .write(true)
             .open(self.folder.join(name))
         {
             Ok(file) => file,

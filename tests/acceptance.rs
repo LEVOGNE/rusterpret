@@ -11709,11 +11709,14 @@ fn the_cache_command_lists_and_prunes_only_folders_it_made_of_other_versions() {
 #[test]
 fn a_running_server_holds_its_library_and_its_analysis_processes_their_folders() {
     let (cache, folder) = Live::lent_kinds("cache-held", false, &[false]);
-    Live::put(
-        &cache.join("0.1.20-2-nightly-old/library/lib.rlib"),
-        &vec![0; 2_000_000],
-    );
-    Live::put(&cache.join("0.1.20-2-nightly-old/ready"), b"");
+    let old = cache.join("0.1.20-2-nightly-old");
+    Live::put(&old.join("library/lib.rlib"), &vec![0; 2_000_000]);
+    Live::put(&old.join("ready"), b"");
+    std::os::unix::fs::symlink(&cache, old.join("library/up")).expect("a link to a folder above");
+    std::os::unix::fs::symlink(&folder, old.join("library/beside")).expect("a link beside");
+    let written = fs::metadata(&old)
+        .and_then(|found| found.modified())
+        .expect("the time of the old folder");
     let locals = folder.join("locals");
     Live::put(
         &locals.join("999991/stale.rmeta"),
@@ -11741,6 +11744,30 @@ fn a_running_server_holds_its_library_and_its_analysis_processes_their_folders()
     assert!(
         told.contains("rusterpret: 1 prepared library of other versions take 2 MB in the cache folder; `rusterpret cache` lists them"),
         "{told}"
+    );
+    assert!(
+        !old.join("in-use").exists(),
+        "nothing is written into the folder of an older version"
+    );
+    assert_eq!(
+        fs::metadata(&old)
+            .and_then(|found| found.modified())
+            .expect("the time"),
+        written
+    );
+    let listed = Command::new(Live::BINARY)
+        .arg("cache")
+        .env("RUSTERPRET_CACHE", &cache)
+        .output()
+        .expect("rusterpret cache");
+    assert!(
+        String::from_utf8_lossy(&listed.stdout).contains("0.1.20-2-nightly-old (2 MB)"),
+        "links in a folder are not counted and not followed: {}",
+        String::from_utf8_lossy(&listed.stdout)
+    );
+    assert!(
+        !old.join("in-use").exists() && !old.join("lock").exists(),
+        "listing writes nothing"
     );
     let in_use = fs::File::open(folder.join("in-use")).expect("in-use of this version");
     assert!(
@@ -11785,6 +11812,55 @@ fn a_running_server_holds_its_library_and_its_analysis_processes_their_folders()
     assert!(
         freed,
         "the library is free once the server and its processes ended"
+    );
+}
+
+#[test]
+fn two_servers_on_one_cache_sweep_only_the_folders_of_processes_that_ended() {
+    let (cache, folder) = Live::lent_kinds("cache-two", false, &[false]);
+    let locals = folder.join("locals");
+    let numbered = || -> Vec<String> {
+        let mut names: Vec<String> = fs::read_dir(&locals)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .map(|entry| entry.file_name().to_string_lossy().into_owned())
+            .filter(|name| name.ends_with(".lock"))
+            .collect();
+        names.sort();
+        names
+    };
+    let first = Live::kept("cache-two-first", Live::DOUBLED, &cache);
+    assert_eq!(first.run(21).status, 200);
+    let after_first = numbered();
+    let second = Live::kept("cache-two-second", Live::DOUBLED, &cache);
+    assert_eq!(second.run(21).status, 200);
+    let both = numbered();
+    assert!(
+        after_first.iter().all(|name| both.contains(name)) && both.len() > after_first.len(),
+        "a second server sweeps none of the folders of the first, which lives: {after_first:?} {both:?}"
+    );
+    assert_eq!(first.run(21).status, 200, "the first server still answers");
+    drop(first);
+    let third = Live::kept("cache-two-third", Live::DOUBLED, &cache);
+    assert_eq!(third.run(21).status, 200);
+    assert_eq!(
+        second.run(21).status,
+        200,
+        "the second server still answers"
+    );
+    let left = numbered();
+    assert!(
+        after_first.iter().all(|name| !left.contains(name)),
+        "the folders of the processes of the first server, which ended, are swept: {after_first:?} {left:?}"
+    );
+    let second_only: Vec<&String> = both
+        .iter()
+        .filter(|name| !after_first.contains(name))
+        .collect();
+    assert!(
+        second_only.iter().all(|name| left.contains(name)),
+        "the folders of the living second server stay: {second_only:?} {left:?}"
     );
 }
 
