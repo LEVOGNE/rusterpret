@@ -39,3 +39,15 @@ Notes, not findings
   With four prunes a folder another prune is removing is reported "kept: a start of that version prepares its
   library": the text names the wrong holder. A prune killed between the rename and the removal leaves a hidden
   .rusterpret-removing-... folder nothing clears (the developer names it). macOS: the debugger.
+
+Delta 048300ae (--dry-run creates nothing; the texts of a held lock name another prune as well)
+  dry35.py (delta2/dry.txt): four folders (ready alone, lock alone, 0.1.34, this version); after `cache`,
+  `prune --dry-run`, `prune --all --dry-run` and `prune --dry-run --all` every entry has the same mode, size, time of
+  change and inode, and the folders the same time of change. With 4051a772 the three dry runs changed the folders
+  (the finding of the Mac confirmed here). `prune --all` afterwards removes all but this version.
+  prune35.py again (delta2/prune.txt): everything as before; four prunes over 30 folders: 30 removed, 89 gone, none
+  kept, none failed; the texts of a held lock read "another process holds its file in-use: a server of that version,
+  or another prune" and "another process holds its lock: a start of that version that prepares it, or another prune".
+  Whole suite: 440 passed, 1 failed (documents_and_installer_stay_in_step: the code blocks of docs/de/README.md differ
+  from README.md, the translations of the README change are missing), 9 ignored.
+  Verdict for 048300ae: release once documents_and_installer_stay_in_step is green.
