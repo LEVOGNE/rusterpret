@@ -231,7 +231,7 @@ liefen ohne Fehlschlag und ohne einen von Hand ausgelassenen Test. Nach seiner V
 auch 0.1.29, von crates.io mit `--locked` installiert, dort: eine Seite und ihre Änderung im selben
 Prozess, die zweite vorbereitete Bibliothek neben der ersten nach einem Start mit der Schnittstelle,
 und die Tests des Tags ohne Fehlschlag und ohne einen von Hand ausgelassenen Test.
-0.1.30 bis 0.1.33 liefen dort vor ihrer Veröffentlichung und, von crates.io mit `--locked`
+0.1.30 bis 0.1.34 liefen dort vor ihrer Veröffentlichung und, von crates.io mit `--locked`
 installiert, danach, und die Tests jedes Tags liefen ohne Fehlschlag und ohne einen von Hand
 ausgelassenen Test. Für 0.1.33 antwortete eine Seite, die ein Ziel ihres Pakets ist, mit dem Namen,
 den `cargo run` diesem Ziel gibt, in vier Fällen mit und ohne Schnittstelle, und eine einzelne Datei
