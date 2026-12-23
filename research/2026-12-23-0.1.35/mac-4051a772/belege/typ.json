@@ -1,0 +1,31 @@
+[
+  {
+    "args": [],
+    "ms": 32.34,
+    "code": 0,
+    "stdout": "cache folder <Prüfordner>/fixture/typ\n0.1.70-2-x (0 MB): its file lock is no regular file\n0.1.71-2-x (0 MB): its file lock cannot be opened: Too many levels of symbolic links (os error 62)\n",
+    "stderr": "",
+    "unchanged": true
+  },
+  {
+    "args": [
+      "prune",
+      "--dry-run"
+    ],
+    "ms": 30.32,
+    "code": 0,
+    "stdout": "kept 0.1.70-2-x (0 MB): its file lock is no regular file\nkept 0.1.71-2-x (0 MB): its file lock cannot be opened: Too many levels of symbolic links (os error 62)\nwould free 0 MB\n",
+    "stderr": "",
+    "unchanged": true
+  },
+  {
+    "args": [
+      "prune"
+    ],
+    "ms": 30.49,
+    "code": 0,
+    "stdout": "kept 0.1.70-2-x (0 MB): its file lock is no regular file\nkept 0.1.71-2-x (0 MB): its file lock cannot be opened: Too many levels of symbolic links (os error 62)\nfreed 0 MB\n",
+    "stderr": "",
+    "unchanged": true
+  }
+]

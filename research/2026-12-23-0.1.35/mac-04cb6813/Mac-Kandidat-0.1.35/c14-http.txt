@@ -1,0 +1,8 @@
+GET / 501 rusterpret: index.rs is valid Rust, but it goes beyond what this version can run.
+
+Not supported yet:
+  line 2, column 14: inline assembly (`asm!`) in `run` of the page, which the compiler assembles also where it is never called
+
+Version 0.1.35 interprets one source file per page. The entry point is `pub fn run` with parameters of integer types up to 128 bits, `bool`, `&str` or `Option<&str>`, returning an integer, `String`, `&'static str` or a struct with the fields `status: u16`, `location: Option<String>` and `body: String`. Its parameters are taken from the address by name. An integer is sent as plain text, text as HTML. `pub fn post` answers a form sent with POST.
+
+API HTTP 200 status 501 findings [{'message': 'inline assembly (`asm!`) in `run` of the page, which the compiler assembles also where it is never called', 'line': 2, 'column': 14}]

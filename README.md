@@ -112,13 +112,13 @@ If you prefer to type it yourself, these are the two commands the script runs on
 
 ```console
 $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools --component rust-src
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.34
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.35
 ```
 
-`rusterpret --version` or `-V` prints the installed version, such as `rusterpret 0.1.34`; up to
+`rusterpret --version` or `-V` prints the installed version, such as `rusterpret 0.1.35`; up to
 0.1.17 it printed the usage instead.
 
-Rusterpret 0.1.34 is tested on Linux on x86_64. Its tests also run with the standard library of
+Rusterpret 0.1.35 is tested on Linux on x86_64. Its tests also run with the standard library of
 macOS on Apple Silicon, interpreted on Linux. On a MacBook with Apple M5 Max and macOS 27.0.1 the
 agent "Rusterpret Debugger" installed 0.1.7 with the installer of this README, taken from the tag
 `v0.1.7`, served the first page and its change, and ran the tests: two of them failed. 0.1.8 changes
@@ -235,7 +235,7 @@ Start Rusterpret with it:
 
 ```console
 $ rusterpret serve hello.rs
-rusterpret 0.1.34 serving hello.rs
+rusterpret 0.1.35 serving hello.rs
 http://127.0.0.1:8787/
 ```
 
@@ -288,7 +288,7 @@ Parameter x is missing: `run` takes `x: i32`. Example: /?x=7
 
 `/run` is a second name for `/`, so `/run?x=7` works as well.
 
-Parameters are found by their names. `run` may take several, of any integer type up to 64 bits, of
+Parameters are found by their names. `run` may take several, of any integer type up to 128 bits, of
 `bool`, of `&str` and of `Option<&str>`, which is `None` when the value is missing:
 
 ```rust
@@ -657,7 +657,7 @@ $ cd research/2026-12-04-first-crate/project
 $ rusterpret serve
 rusterpret: preparing the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project with cargo ...
 prepared the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project in 336 ms (ready: strsim 0.11.1)
-rusterpret 0.1.34 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
+rusterpret 0.1.35 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
 http://127.0.0.1:8787/
 $ curl http://127.0.0.1:8787/
 1
@@ -869,7 +869,7 @@ ordinary Rust. Every request runs code that has passed the real parser, the real
 real borrow checker. And the distance between an idea and a visible result shrinks to a save and a
 reload. A visitor needs nothing but a browser.
 
-This is version 0.1.34. 0.0.1 was the first complete path from a real `.rs` file to an answer in the
+This is version 0.1.35. 0.0.1 was the first complete path from a real `.rs` file to an answer in the
 browser, for a deliberately tiny part of the language. 0.0.2 made that path correct and reliable.
 0.0.3 ran ordinary Rust for the first time: your own data types, modules and the standard library.
 0.1.0 was the first version with a proven milestone: its arithmetic was compared with native Rust on
@@ -915,11 +915,11 @@ such as a function in `.init_array`, assembly, a fixed symbol name or a native l
 toolchain does not name. It is still a development tool for one
 machine, and the list of what it cannot run yet is further down.
 
-## What 0.1.34 can run
+## What 0.1.35 can run
 
-Rusterpret 0.1.34 interprets ordinary Rust. A page is one `.rs` file with the modules it declares.
+Rusterpret 0.1.35 interprets ordinary Rust. A page is one `.rs` file with the modules it declares.
 
-| Area | Supported in 0.1.34 |
+| Area | Supported in 0.1.35 |
 | --- | --- |
 | Types | all integer types, `f32`, `f64`, `bool`, `char`, tuples, arrays, slices, `&str`, references, raw pointers, function pointers made from functions and from closures |
 | Your own types | structs, enums with data, unions, `impl` blocks, traits with default methods, associated types and constants, generics, trait objects (`dyn`), operator overloading, `Drop` |
@@ -931,7 +931,7 @@ Rusterpret 0.1.34 interprets ordinary Rust. A page is one `.rs` file with the mo
 | Unsafe code | raw pointers, `transmute`, unions, `Box::into_raw`, 22 functions of `std::arch::x86_64` for SSE2. Undefined behaviour is not detected |
 | Several files | `mod name;` next to the page, nested module folders (`outer.rs` with `outer/inner.rs`, or `tree/mod.rs`), `include_str!` |
 | Libraries | the dependencies that a `Cargo.toml` and a `Cargo.lock` in the served folder name, from crates.io and already in the cargo home, without build scripts and procedural macros, see [A library from crates.io](#a-library-from-cratesio), and your own libraries below that folder, see [Your own libraries](#your-own-libraries). Run with `strsim` 0.11.1 and with local libraries of the editions 2021 and 2024. Refused with 501: a local library reached through a link, a workspace with members, `panic = "abort"` in the profile; `[lints]` in a `Cargo.toml`, flags for the compiler, `[patch]` and `[replace]`; `#![feature]` in a crate from crates.io gives `E0725`; the crate `libc`, and with it every crate that uses it, is refused for its build script |
-| Entry point | `pub fn run`, with parameters of integer types up to 64 bits, `bool`, `&str` or `Option<&str>`, returning an integer, `String`, `&'static str` or a page answer, a struct with `status`, `location` and `body`. `pub fn post` for a form, with the same rules |
+| Entry point | `pub fn run`, with parameters of integer types up to 128 bits, `bool`, `&str` or `Option<&str>`, returning an integer, `String`, `&'static str` or a page answer, a struct with `status`, `location` and `body`. `pub fn post` for a form, with the same rules |
 | Results | an integer as plain text, text as HTML, a page answer with its own status and `Location` |
 
 Results, text and panic messages are compared in the tests with the same files compiled natively.
@@ -949,7 +949,7 @@ $ curl http://127.0.0.1:8787/
 rusterpret: runtime error in `run`: the program reached a call to the foreign function `libc::unix::chown`, which is not supported yet
 ```
 
-Not supported yet: parameters of 128-bit integer types, files outside the served folder, the owner
+Not supported yet: files outside the served folder, the owner
 of a file, the environment, processes and sockets, threads, `async` closures, crates with a build
 script or a procedural macro, workspaces without a package at their root, crates from git or from another registry than
 crates.io, foreign functions, inline assembly, vector operations beyond the ones the library uses
@@ -1310,7 +1310,7 @@ The API is off until you switch it on:
 
 ```console
 $ RUSTERPRET_TOKEN=my-secret rusterpret serve ./site --api
-rusterpret 0.1.34 serving /home/you/site
+rusterpret 0.1.35 serving /home/you/site
 http://127.0.0.1:8787/
 api http://127.0.0.1:8787/.rusterpret/api and mcp http://127.0.0.1:8787/.rusterpret/mcp, token from RUSTERPRET_TOKEN
 ```
@@ -1490,7 +1490,7 @@ for `serve`.
 
 ```console
 $ rusterpret playground
-rusterpret 0.1.34 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
+rusterpret 0.1.35 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
 http://127.0.0.1:8787/
 previews at http://127.0.0.1:41873/.rusterpret/preview/
 isolation: none. Every session is a process of this user, so this is for development only
@@ -1539,7 +1539,7 @@ The session and the key of a preview are 32 hexadecimal digits each and are shor
 
 Read this before you show a playground to anybody else.
 
-In 0.1.34 **the operating system keeps nothing apart**. Every session is a process of the user who
+In 0.1.35 **the operating system keeps nothing apart**. Every session is a process of the user who
 started the playground, with the rights of that user. What holds a page inside its session is
 Rusterpret itself, with the checks of [the
 interface](#what-a-page-can-read-while-the-interface-is-on): a page is compiled only from the files
@@ -1570,9 +1570,11 @@ machine boots, what it costs and whether it holds is open, see
 rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--cargo-limit <seconds>] [--lock-limit <seconds>] [--api [--host <name>]]
 rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api] [--host <name>]] [--analysis-limit <seconds>] [--cargo-limit <seconds>] [--lock-limit <seconds>]
 rusterpret playground [--port <port>] [--preview-port <port> | --one-address] [--sessions <number>] [--idle <seconds>] [--lifetime <seconds>] [--call-limit <seconds>] [--host <name>] [--machine <program> --kernel <file> --image <file> [--memory <MiB>] [--processors <number>]]
+rusterpret cache [prune [--all] [--dry-run]]
 ```
 
-Without a folder or file the current folder is served.
+Without a folder or file the current folder is served. Since 0.1.35 the folder or file may stand
+before, between or after the options: `rusterpret serve --api ./site --port 0` serves `./site`.
 
 An option and its value may also be one argument with `=` between them: `--port=8787` means
 `--port 8787`. An option without a value takes none this way either, so `--api=true` ends with the
@@ -1627,6 +1629,39 @@ the memory of one machine in MiB from 128 to 65536, by default 1024, and `--proc
 of processors from 1 to 32, by default 1. These options have never started a real machine, see
 [What keeps a session apart, and what does not](#what-keeps-a-session-apart-and-what-does-not).
 
+`cache` lists the prepared standard libraries in the cache folder, each about 100 MB as above, with the
+version that made it and whether it is in use. Every version prepares its own and leaves the
+others; since 0.1.35 the start of a server names how many there are and how much their libraries
+take, without what else such a folder holds, which `cache` adds up.
+`cache prune` removes the folders of other versions that no server uses and no start prepares:
+
+```console
+$ rusterpret cache prune --dry-run
+would remove 0.1.33-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB)
+kept 0.1.34-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): another process holds its file in-use: a server of that version, or another prune
+kept 0.1.35-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): this version
+would free 106 MB
+```
+
+It counts sizes in millions of bytes, so a library shows as 106 MB there. It touches only folders of
+the cache folder whose name and files are those Rusterpret makes,
+follows no link, and leaves the library of the version that runs it. Since 0.1.35 every server and
+every analysis process holds a shared lock on the file `in-use` of the library it uses, and a start
+that prepares one holds `lock`; `prune` removes a folder only when it gets both for itself at once,
+and keeps it when the file system does not lock. A server of a version before 0.1.35 holds no such
+lock, so its folder is kept and listed with that reason. `--all` removes it as well; a server of
+that version that still runs then takes no change of a page until it is restarted. `--dry-run`
+shows what would be removed and removes nothing. A folder it removes is first renamed to a hidden
+name and then removed, so a second `prune` at the same time finds it gone; such a hidden folder
+that a `prune` left when it ended hard is listed by `cache` and removed by the next `prune`. `RUSTERPRET_CACHE` names
+the folder it works in: a folder there whose name and files follow the scheme is taken for one of
+Rusterpret, so name no folder that holds anything else. The interface for programs has no such operation:
+a program removes nothing in the cache folder of the user who runs the server.
+
+A server of 0.1.35 or later whose library is removed while it runs prepares it again at the next
+change of a page, which then takes about 15 seconds once; a page that did not change answers as
+before.
+
 ## Requirements in detail
 
 Rusterpret uses compiler internals, so it needs one exact nightly toolchain with three extra components.
@@ -1639,7 +1674,7 @@ The installer takes care of this. The details:
 | Disk space | 1.0 GB for the toolchain on macOS, 1.5 GB on Linux, and 100 MB for the prepared standard library, 200 MB when both the server without the interface and the interface for programs are used (since 0.1.29) |
 | Cache folder | `~/.cache/rusterpret` on Linux, `~/Library/Caches/rusterpret` on macOS, or the folder named in `RUSTERPRET_CACHE` |
 | Linker | the system linker: on macOS from the Command Line Tools of Xcode (`xcode-select --install`), on Linux a C compiler `cc` (on Debian and Ubuntu from `build-essential`) |
-| Tested platform | 0.0.2 to 0.1.34: Ubuntu 26.04 on x86_64 (`x86_64-unknown-linux-gnu`). Since 0.1.7 the tests also run there with the standard library of `aarch64-apple-darwin`, interpreted on Linux. 0.1.7 to 0.1.11, the code of 0.1.12 and of 0.1.13 before their publication, and the section for assistants of 0.1.14 before it was joined with the playground: checked by hand on macOS 27.0.1 on Apple M5 Max (`aarch64-apple-darwin`). 0.0.1: macOS 27 on Apple Silicon |
+| Tested platform | 0.0.2 to 0.1.35: Ubuntu 26.04 on x86_64 (`x86_64-unknown-linux-gnu`). Since 0.1.7 the tests also run there with the standard library of `aarch64-apple-darwin`, interpreted on Linux. 0.1.7 to 0.1.11, the code of 0.1.12 and of 0.1.13 before their publication, and the section for assistants of 0.1.14 before it was joined with the playground: checked by hand on macOS 27.0.1 on Apple M5 Max (`aarch64-apple-darwin`). 0.0.1: macOS 27 on Apple Silicon |
 
 The built program finds the compiler libraries of that toolchain through an rpath set by `build.rs`,
 so the toolchain must stay installed. Your normal Rust toolchain is not changed. A stable toolchain
@@ -1662,7 +1697,10 @@ is needed. `cargo install --path .` installs the `rusterpret` command from the c
 The commands of this table ran on the Linux test machine for 0.1.34 on the code of `b995b12`, before
 it was published (`research/2026-12-22-0.1.34/readme-table/`); the rows of the build, the
 installation, the package and the first start ran on `9980ad0`, whose program is the same, and the
-last four rows with `testctl.py full` on `7a8e228` and with the measurement of the version. Up to 0.1.33 this sentence named each new
+last four rows with `testctl.py full` on `7a8e228` and with the measurement of the version. For
+0.1.35 the rows of the build, the installation, the package and the first start ran again on the
+code of its tag, and `testctl.py full` on `169a037`; the other rows were not run again for it, and
+the commands of `rusterpret cache` are shown in [Command line](#command-line). Up to 0.1.33 this sentence named each new
 version, while the changelog records the last run of these commands for 0.1.22. That machine keeps
 the port 8787 free for other work, so every `serve` and every `mcp` with a port ran there with
 another port, and every `curl` asked that port:
@@ -1670,13 +1708,13 @@ another port, and every `curl` asked that port:
 | Command | Result |
 | --- | --- |
 | `rustup toolchain install` in the checkout | installs `nightly-2026-11-14` with the components from `rust-toolchain.toml` |
-| `cargo build --release` | 11.59 s from a clean target directory at a load of 0.9, measured for 0.1.17 and not again since; binary of 2,717,992 bytes on the final code of 0.1.34 |
+| `cargo build --release` | 11.59 s from a clean target directory at a load of 0.9, measured for 0.1.17 and not again since; binary of 2,795,872 bytes on the final code of 0.1.35 |
 | `cargo run --release -- serve ./examples/calculator.rs` | serves on `127.0.0.1` and answers `16` |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | same, without cargo |
 | `cargo install --path . --root <directory>`, then `rusterpret serve ./examples/calculator.rs` | installed command serves on `127.0.0.1` and answers `16` |
 | `cargo package`, then outside the checkout `cargo +nightly-2026-11-14 install --path <packaged crate> --root <directory>` | the crate as it is published installs and serves |
 | the same install with the stable toolchain | fails as described above |
-| the first start of the installed command with an empty cache folder | prepares the standard library into 101 MB, then serves: in 14.8 to 19.2 s in the measurement of 0.1.24, and in 14.9 s in the run of this table |
+| the first start of the installed command with an empty cache folder | prepares the standard library into 101 MB, then serves: in 14.8 to 19.2 s in the measurement of 0.1.24, and for 0.1.35 in 31.8 s once while the system checked its files and then in 14.7 and 15.2 s, beside 14.8 and 15.1 s with 0.1.34 in turn |
 | `rusterpret serve hello.rs`, then `curl http://127.0.0.1:8787/` | `42`, and `48` after changing `6 * 7` to `6 * 8` |
 | `curl http://127.0.0.1:8787/` with `examples/calculator.rs` | `16`, and `18` after changing `let x = 8;` to `let x = 9;` |
 | `curl 'http://127.0.0.1:8787/?x=7'`, `?x=-1`, without `x` and with `?x=2000000000`, with `run(x: i32)` | `14`, `0`, the sentence about the missing parameter with status 400, and the overflow message with status 500 |
@@ -1767,7 +1805,7 @@ This README, the changelog and the benchmarks are maintained in six languages: E
 Spanish, French, Turkish and Arabic. The program's own messages and the compiler's diagnostics are
 English.
 
-## Known limits of 0.1.34
+## Known limits of 0.1.35
 
 - While the interface is on, a crate is compiled from the files of its own folder alone, so a
   crate that includes a file outside it does not compile there, and a page or a local library
@@ -1795,8 +1833,10 @@ English.
   `rustc` writes `String`, and a long type in full, where `rustc` writes it to a file. The text of
   the diagnostics of one preparation ends after 128 KiB, as JSON counts it, with a line that says
   how much was left out.
-- A parameter of `run` or `post` of a 128-bit integer type, or of type `&mut str`, ends the request
-  with 501.
+- A parameter of `run` or `post` of type `&mut str` ends the request with 501. Integers of 128 bits
+  are parameters since 0.1.35.
+- The cache folder keeps the libraries of earlier versions until `rusterpret cache prune` removes
+  them; nothing removes them by itself.
 - The page of a project and its local libraries are compiled by Rusterpret, not by cargo, with the
   settings cargo gives them in its own calls of the compiler. Of the flags for the compiler ten are
   taken, see [Your own libraries](#your-own-libraries); a project that sets another one is answered

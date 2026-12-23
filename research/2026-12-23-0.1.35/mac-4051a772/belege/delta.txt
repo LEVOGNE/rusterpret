@@ -1,0 +1,6 @@
+ README.md           |  5 +++-
+ src/main.rs         | 56 ++++++++++++++++++++++++++++++++++++---------
+ tests/acceptance.rs | 66 +++++++++++++++++++++++++++++++++++++++++++++++++----
+ 3 files changed, 110 insertions(+), 17 deletions(-)
+04cb68130a1311e7e8dad878b0b17d271a1318db
+4051a7722270ba732b77694b5a035399b5ae6d4b

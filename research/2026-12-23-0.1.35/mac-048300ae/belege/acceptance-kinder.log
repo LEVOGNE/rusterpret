@@ -1,0 +1,175 @@
+Cache-Pfad geprüft: <privat>/target/tmp/rusterpret-47946-cache-prune/cache | cache
+Exit 0 | 129.0 ms
+stdout:
+cache folder <privat>/target/tmp/rusterpret-47946-cache-prune/cache
+0.1.33-2-nightly-early (2 MB): a server of a version before 0.1.35 does not show that it runs; `--all` removes it, and a server of that version that still runs takes no change of a page after it until it is restarted
+0.1.35-2-nightly-own (2 MB): this version
+0.1.36-2-nightly-free (2 MB): no server uses it
+0.1.37-2-nightly-used (2 MB): another process holds its file in-use: a server of that version, or another prune
+0.1.38-2-nightly-preparing (2 MB): another process holds its lock: a start of that version that prepares it, or another prune
+stderr:
+Cache-Pfad geprüft: <privat>/target/tmp/rusterpret-47946-cache-prune/cache | cache prune --dry-run
+Exit 0 | 19.3 ms
+stdout:
+kept 0.1.33-2-nightly-early (2 MB): a server of a version before 0.1.35 does not show that it runs; `--all` removes it, and a server of that version that still runs takes no change of a page after it until it is restarted
+kept 0.1.35-2-nightly-own (2 MB): this version
+would remove 0.1.36-2-nightly-free (2 MB)
+kept 0.1.37-2-nightly-used (2 MB): another process holds its file in-use: a server of that version, or another prune
+kept 0.1.38-2-nightly-preparing (2 MB): another process holds its lock: a start of that version that prepares it, or another prune
+would free 2 MB
+stderr:
+Cache-Pfad geprüft: <privat>/target/tmp/rusterpret-47946-cache-prune/cache | cache prune
+Exit 0 | 18.3 ms
+stdout:
+kept 0.1.33-2-nightly-early (2 MB): a server of a version before 0.1.35 does not show that it runs; `--all` removes it, and a server of that version that still runs takes no change of a page after it until it is restarted
+kept 0.1.35-2-nightly-own (2 MB): this version
+removed 0.1.36-2-nightly-free (2 MB)
+kept 0.1.37-2-nightly-used (2 MB): another process holds its file in-use: a server of that version, or another prune
+kept 0.1.38-2-nightly-preparing (2 MB): another process holds its lock: a start of that version that prepares it, or another prune
+freed 2 MB
+stderr:
+Cache-Pfad geprüft: <privat>/target/tmp/rusterpret-47946-cache-prune/cache | cache prune --all
+Exit 0 | 17.9 ms
+stdout:
+removed 0.1.33-2-nightly-early (2 MB); a server of that version that still runs takes no change of a page until it is restarted
+kept 0.1.35-2-nightly-own (2 MB): this version
+kept 0.1.37-2-nightly-used (2 MB): another process holds its file in-use: a server of that version, or another prune
+kept 0.1.38-2-nightly-preparing (2 MB): another process holds its lock: a start of that version that prepares it, or another prune
+freed 2 MB
+stderr:
+Cache-Pfad geprüft: <privat>/target/tmp/rusterpret-47946-cache-prune/cache | cache prune --all
+Exit 0 | 29.0 ms
+stdout:
+kept 0.1.35-2-nightly-own (2 MB): this version
+gone 0.1.37-2-nightly-used: another process removed it
+kept 0.1.38-2-nightly-preparing (2 MB): another process holds its lock: a start of that version that prepares it, or another prune
+kept 0.1.40-2-nightly-many (1 MB): another process holds its lock: a start of that version that prepares it, or another prune
+removed 0.1.41-2-nightly-many (1 MB)
+gone 0.1.42-2-nightly-many: another process removed it
+gone 0.1.43-2-nightly-many: another process removed it
+kept 0.1.44-2-nightly-many (1 MB): another process holds its lock: a start of that version that prepares it, or another prune
+removed 0.1.45-2-nightly-many (1 MB)
+gone 0.1.46-2-nightly-many: another process removed it
+kept 0.1.47-2-nightly-many (1 MB): another process holds its lock: a start of that version that prepares it, or another prune
+kept 0.1.48-2-nightly-many (1 MB): another process holds its lock: a start of that version that prepares it, or another prune
+removed 0.1.49-2-nightly-many (1 MB)
+gone 0.1.50-2-nightly-many: another process removed it
+kept 0.1.51-2-nightly-many (1 MB): another process holds its lock: a start of that version that prepares it, or another prune
+kept 0.1.52-2-nightly-many (1 MB): another process holds its lock: a start of that version that prepares it, or another prune
+removed 0.1.53-2-nightly-many (1 MB)
+gone 0.1.54-2-nightly-many: another process removed it
+gone 0.1.55-2-nightly-many: another process removed it
+kept 0.1.56-2-nightly-many (1 MB): another process holds its lock: a start of that version that prepares it, or another prune
+removed 0.1.57-2-nightly-many (1 MB)
+gone 0.1.58-2-nightly-many: another process removed it
+gone 0.1.59-2-nightly-many: another process removed it
+freed 2 MB
+stderr:
+Cache-Pfad geprüft: <privat>/target/tmp/rusterpret-47946-cache-prune/cache | cache prune --all
+Exit 0 | 29.2 ms
+stdout:
+kept 0.1.35-2-nightly-own (2 MB): this version
+removed 0.1.37-2-nightly-used (2 MB)
+gone 0.1.38-2-nightly-preparing: another process removed it
+gone 0.1.40-2-nightly-many: another process removed it
+gone 0.1.41-2-nightly-many: another process removed it
+removed 0.1.42-2-nightly-many (1 MB)
+gone 0.1.43-2-nightly-many: another process removed it
+gone 0.1.44-2-nightly-many: another process removed it
+gone 0.1.45-2-nightly-many: another process removed it
+removed 0.1.46-2-nightly-many (1 MB)
+gone 0.1.47-2-nightly-many: another process removed it
+gone 0.1.48-2-nightly-many: another process removed it
+gone 0.1.49-2-nightly-many: another process removed it
+removed 0.1.50-2-nightly-many (1 MB)
+gone 0.1.51-2-nightly-many: another process removed it
+gone 0.1.52-2-nightly-many: another process removed it
+gone 0.1.53-2-nightly-many: another process removed it
+removed 0.1.54-2-nightly-many (1 MB)
+gone 0.1.55-2-nightly-many: another process removed it
+kept 0.1.56-2-nightly-many (1 MB): another process holds its lock: a start of that version that prepares it, or another prune
+kept 0.1.57-2-nightly-many (1 MB): another process holds its lock: a start of that version that prepares it, or another prune
+removed 0.1.58-2-nightly-many (1 MB)
+gone 0.1.59-2-nightly-many: another process removed it
+freed 4 MB
+stderr:
+Cache-Pfad geprüft: <privat>/target/tmp/rusterpret-47946-cache-prune/cache | cache prune --all
+Exit 0 | 29.5 ms
+stdout:
+kept 0.1.35-2-nightly-own (2 MB): this version
+gone 0.1.37-2-nightly-used: another process removed it
+gone 0.1.38-2-nightly-preparing: another process removed it
+removed 0.1.40-2-nightly-many (1 MB)
+gone 0.1.41-2-nightly-many: another process removed it
+gone 0.1.42-2-nightly-many: another process removed it
+kept 0.1.43-2-nightly-many (1 MB): another process holds its lock: a start of that version that prepares it, or another prune
+removed 0.1.44-2-nightly-many (1 MB)
+gone 0.1.45-2-nightly-many: another process removed it
+gone 0.1.46-2-nightly-many: another process removed it
+kept 0.1.47-2-nightly-many (1 MB): another process holds its lock: a start of that version that prepares it, or another prune
+removed 0.1.48-2-nightly-many (1 MB)
+gone 0.1.49-2-nightly-many: another process removed it
+gone 0.1.50-2-nightly-many: another process removed it
+removed 0.1.51-2-nightly-many (1 MB)
+gone 0.1.52-2-nightly-many: another process removed it
+gone 0.1.53-2-nightly-many: another process removed it
+gone 0.1.54-2-nightly-many: another process removed it
+removed 0.1.55-2-nightly-many (1 MB)
+gone 0.1.56-2-nightly-many: another process removed it
+gone 0.1.57-2-nightly-many: another process removed it
+gone 0.1.58-2-nightly-many: another process removed it
+removed 0.1.59-2-nightly-many (1 MB)
+freed 2 MB
+stderr:
+Cache-Pfad geprüft: <privat>/target/tmp/rusterpret-47946-cache-prune/cache | cache prune --all
+Exit 0 | 28.9 ms
+stdout:
+kept 0.1.35-2-nightly-own (2 MB): this version
+kept 0.1.37-2-nightly-used (2 MB): another process holds its lock: a start of that version that prepares it, or another prune
+removed 0.1.38-2-nightly-preparing (2 MB)
+gone 0.1.40-2-nightly-many: another process removed it
+gone 0.1.41-2-nightly-many: another process removed it
+kept 0.1.42-2-nightly-many (1 MB): another process holds its lock: a start of that version that prepares it, or another prune
+removed 0.1.43-2-nightly-many (1 MB)
+gone 0.1.44-2-nightly-many: another process removed it
+gone 0.1.45-2-nightly-many: another process removed it
+gone 0.1.46-2-nightly-many: another process removed it
+removed 0.1.47-2-nightly-many (1 MB)
+gone 0.1.48-2-nightly-many: another process removed it
+gone 0.1.49-2-nightly-many: another process removed it
+gone 0.1.50-2-nightly-many: another process removed it
+kept 0.1.51-2-nightly-many (1 MB): another process holds its lock: a start of that version that prepares it, or another prune
+removed 0.1.52-2-nightly-many (1 MB)
+gone 0.1.53-2-nightly-many: another process removed it
+gone 0.1.54-2-nightly-many: another process removed it
+gone 0.1.55-2-nightly-many: another process removed it
+removed 0.1.56-2-nightly-many (1 MB)
+gone 0.1.57-2-nightly-many: another process removed it
+gone 0.1.58-2-nightly-many: another process removed it
+gone 0.1.59-2-nightly-many: another process removed it
+freed 4 MB
+stderr:
+Cache-Pfad geprüft: <privat>/target/tmp/rusterpret-47946-cache-prune/cache | cache clean
+Exit 2 | 17.8 ms
+stdout:
+stderr:
+usage: rusterpret cache
+       rusterpret cache prune [--all] [--dry-run]
+
+`cache` lists the prepared libraries in the cache folder. `cache prune` removes those of other versions that no server uses and no start prepares; the library of this version stays. A server of a version before 0.1.35 does not show that it runs, so its folder is removed only with `--all`, and such a server that still runs takes no change of a page after it until it is restarted. `--dry-run` shows what would be removed and removes nothing.
+Cache-Pfad geprüft: <privat>/target/tmp/rusterpret-47946-cache-prune/cache | cache prune --all --all
+Exit 2 | 18.2 ms
+stdout:
+stderr:
+usage: rusterpret cache
+       rusterpret cache prune [--all] [--dry-run]
+
+`cache` lists the prepared libraries in the cache folder. `cache prune` removes those of other versions that no server uses and no start prepares; the library of this version stays. A server of a version before 0.1.35 does not show that it runs, so its folder is removed only with `--all`, and such a server that still runs takes no change of a page after it until it is restarted. `--dry-run` shows what would be removed and removes nothing.
+Cache-Pfad geprüft: <privat>/target/tmp/rusterpret-47946-cache-prune/cache | cache --dry-run
+Exit 2 | 17.7 ms
+stdout:
+stderr:
+usage: rusterpret cache
+       rusterpret cache prune [--all] [--dry-run]
+
+`cache` lists the prepared libraries in the cache folder. `cache prune` removes those of other versions that no server uses and no start prepares; the library of this version stays. A server of a version before 0.1.35 does not show that it runs, so its folder is removed only with `--all`, and such a server that still runs takes no change of a page after it until it is restarted. `--dry-run` shows what would be removed and removes nothing.

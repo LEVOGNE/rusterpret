@@ -1,0 +1,5 @@
+ CHANGELOG.md        |   2 +-
+ README.md           |   3 +-
+ src/main.rs         |  57 +++++++++++++++++++++++
+ tests/acceptance.rs | 128 +++++++++++++++++++++++++++++++++++-----------------
+ 4 files changed, 147 insertions(+), 43 deletions(-)

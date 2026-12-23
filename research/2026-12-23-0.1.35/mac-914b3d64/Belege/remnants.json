@@ -1,0 +1,293 @@
+{
+  "before": {
+    "cache": [
+      16832,
+      192,
+      1797998090760443090,
+      null
+    ],
+    "cache/.rusterpret-removing-49777-bare": [
+      16877,
+      96,
+      1797998090760172215,
+      null
+    ],
+    "cache/.rusterpret-removing-49777-bare/data": [
+      33188,
+      4,
+      1797998090760191716,
+      "62617265"
+    ],
+    "cache/.rusterpret-removing-49777-busy": [
+      16877,
+      128,
+      1797998090760404465,
+      null
+    ],
+    "cache/.rusterpret-removing-49777-busy/data": [
+      33188,
+      4,
+      1797998090760336091,
+      "62757379"
+    ],
+    "cache/.rusterpret-removing-49777-busy/in-use": [
+      33188,
+      0,
+      1797998090760403465,
+      ""
+    ],
+    "cache/.rusterpret-removing-49777-free": [
+      16877,
+      128,
+      1797998090760370590,
+      null
+    ],
+    "cache/.rusterpret-removing-49777-free/data": [
+      33188,
+      4,
+      1797998090760266632,
+      "66726565"
+    ],
+    "cache/.rusterpret-removing-49777-free/lock": [
+      33188,
+      0,
+      1797998090760366549,
+      ""
+    ],
+    "cache/.rusterpret-removing-49777-link": [
+      41453,
+      89,
+      1797998090760433299,
+      "<Fixture>/outside"
+    ],
+    "outside": [
+      16877,
+      96,
+      1797998090760057382,
+      null
+    ],
+    "outside/marker": [
+      33188,
+      14,
+      1797998090760091966,
+      "6b6f6e74726f6c6c652d3931340a"
+    ]
+  },
+  "runs": [
+    {
+      "args": [],
+      "exit": 0,
+      "out": "cache folder <Cache>\nno prepared library\n.rusterpret-removing-49777-bare (1 MB): left by a prune that was interrupted\n.rusterpret-removing-49777-busy (1 MB): left by a prune that was interrupted\n.rusterpret-removing-49777-free (1 MB): left by a prune that was interrupted\n",
+      "err": "",
+      "inventory": {
+        "cache": [
+          16832,
+          192,
+          1797998090760443090,
+          null
+        ],
+        "cache/.rusterpret-removing-49777-bare": [
+          16877,
+          96,
+          1797998090760172215,
+          null
+        ],
+        "cache/.rusterpret-removing-49777-bare/data": [
+          33188,
+          4,
+          1797998090760191716,
+          "62617265"
+        ],
+        "cache/.rusterpret-removing-49777-busy": [
+          16877,
+          128,
+          1797998090760404465,
+          null
+        ],
+        "cache/.rusterpret-removing-49777-busy/data": [
+          33188,
+          4,
+          1797998090760336091,
+          "62757379"
+        ],
+        "cache/.rusterpret-removing-49777-busy/in-use": [
+          33188,
+          0,
+          1797998090760403465,
+          ""
+        ],
+        "cache/.rusterpret-removing-49777-free": [
+          16877,
+          128,
+          1797998090760370590,
+          null
+        ],
+        "cache/.rusterpret-removing-49777-free/data": [
+          33188,
+          4,
+          1797998090760266632,
+          "66726565"
+        ],
+        "cache/.rusterpret-removing-49777-free/lock": [
+          33188,
+          0,
+          1797998090760366549,
+          ""
+        ],
+        "cache/.rusterpret-removing-49777-link": [
+          41453,
+          89,
+          1797998090760433299,
+          "<Fixture>/outside"
+        ],
+        "outside": [
+          16877,
+          96,
+          1797998090760057382,
+          null
+        ],
+        "outside/marker": [
+          33188,
+          14,
+          1797998090760091966,
+          "6b6f6e74726f6c6c652d3931340a"
+        ]
+      }
+    },
+    {
+      "args": [
+        "prune",
+        "--dry-run"
+      ],
+      "exit": 0,
+      "out": "would remove .rusterpret-removing-49777-bare (1 MB): left by a prune that was interrupted\nkept .rusterpret-removing-49777-busy (1 MB): left by a prune that was interrupted; another process holds its file in-use: a server of that version, or another prune\nwould remove .rusterpret-removing-49777-free (1 MB): left by a prune that was interrupted\nwould free 1 MB\n",
+      "err": "",
+      "inventory": {
+        "cache": [
+          16832,
+          192,
+          1797998090760443090,
+          null
+        ],
+        "cache/.rusterpret-removing-49777-bare": [
+          16877,
+          96,
+          1797998090760172215,
+          null
+        ],
+        "cache/.rusterpret-removing-49777-bare/data": [
+          33188,
+          4,
+          1797998090760191716,
+          "62617265"
+        ],
+        "cache/.rusterpret-removing-49777-busy": [
+          16877,
+          128,
+          1797998090760404465,
+          null
+        ],
+        "cache/.rusterpret-removing-49777-busy/data": [
+          33188,
+          4,
+          1797998090760336091,
+          "62757379"
+        ],
+        "cache/.rusterpret-removing-49777-busy/in-use": [
+          33188,
+          0,
+          1797998090760403465,
+          ""
+        ],
+        "cache/.rusterpret-removing-49777-free": [
+          16877,
+          128,
+          1797998090760370590,
+          null
+        ],
+        "cache/.rusterpret-removing-49777-free/data": [
+          33188,
+          4,
+          1797998090760266632,
+          "66726565"
+        ],
+        "cache/.rusterpret-removing-49777-free/lock": [
+          33188,
+          0,
+          1797998090760366549,
+          ""
+        ],
+        "cache/.rusterpret-removing-49777-link": [
+          41453,
+          89,
+          1797998090760433299,
+          "<Fixture>/outside"
+        ],
+        "outside": [
+          16877,
+          96,
+          1797998090760057382,
+          null
+        ],
+        "outside/marker": [
+          33188,
+          14,
+          1797998090760091966,
+          "6b6f6e74726f6c6c652d3931340a"
+        ]
+      }
+    },
+    {
+      "args": [
+        "prune"
+      ],
+      "exit": 0,
+      "out": "removed .rusterpret-removing-49777-bare (1 MB): left by a prune that was interrupted\nkept .rusterpret-removing-49777-busy (1 MB): left by a prune that was interrupted; another process holds its file in-use: a server of that version, or another prune\nremoved .rusterpret-removing-49777-free (1 MB): left by a prune that was interrupted\nfreed 1 MB\n",
+      "err": "",
+      "inventory": {
+        "cache": [
+          16832,
+          128,
+          1797998091031656892,
+          null
+        ],
+        "cache/.rusterpret-removing-49777-busy": [
+          16877,
+          128,
+          1797998090760404465,
+          null
+        ],
+        "cache/.rusterpret-removing-49777-busy/data": [
+          33188,
+          4,
+          1797998090760336091,
+          "62757379"
+        ],
+        "cache/.rusterpret-removing-49777-busy/in-use": [
+          33188,
+          0,
+          1797998090760403465,
+          ""
+        ],
+        "cache/.rusterpret-removing-49777-link": [
+          41453,
+          89,
+          1797998090760433299,
+          "<Fixture>/outside"
+        ],
+        "outside": [
+          16877,
+          96,
+          1797998090760057382,
+          null
+        ],
+        "outside/marker": [
+          33188,
+          14,
+          1797998090760091966,
+          "6b6f6e74726f6c6c652d3931340a"
+        ]
+      }
+    }
+  ]
+}

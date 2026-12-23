@@ -1,0 +1,4 @@
+darwin-169a macOS probe
+Soll-Ausgabe=darwin-169a macOS probe
+Soll-Exit=17
+Ist-Exit=17

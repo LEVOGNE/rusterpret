@@ -1,0 +1,112 @@
+{
+  "exit_codes": [
+    0,
+    0,
+    0,
+    0
+  ],
+  "gesamt": {
+    "gone": 34,
+    "kept": 16,
+    "removed": 20
+  },
+  "kept_gruende": {
+    "another process holds its lock: a start of that version that prepares it, or another prune": 16
+  },
+  "ohne_meldung": 10,
+  "pro_name": {
+    "0.1.100-2-mac-048300ae-parallel": {
+      "gone": 1,
+      "removed": 1
+    },
+    "0.1.101-2-mac-048300ae-parallel": {
+      "kept": 1,
+      "removed": 1
+    },
+    "0.1.102-2-mac-048300ae-parallel": {
+      "gone": 1,
+      "removed": 1
+    },
+    "0.1.103-2-mac-048300ae-parallel": {
+      "gone": 1,
+      "kept": 1,
+      "removed": 1
+    },
+    "0.1.104-2-mac-048300ae-parallel": {
+      "gone": 2,
+      "removed": 1
+    },
+    "0.1.105-2-mac-048300ae-parallel": {
+      "gone": 2,
+      "removed": 1
+    },
+    "0.1.106-2-mac-048300ae-parallel": {
+      "gone": 1,
+      "kept": 1,
+      "removed": 1
+    },
+    "0.1.107-2-mac-048300ae-parallel": {
+      "gone": 2,
+      "kept": 1,
+      "removed": 1
+    },
+    "0.1.108-2-mac-048300ae-parallel": {
+      "gone": 3,
+      "removed": 1
+    },
+    "0.1.109-2-mac-048300ae-parallel": {
+      "gone": 1,
+      "kept": 2,
+      "removed": 1
+    },
+    "0.1.110-2-mac-048300ae-parallel": {
+      "gone": 1,
+      "kept": 2,
+      "removed": 1
+    },
+    "0.1.111-2-mac-048300ae-parallel": {
+      "gone": 2,
+      "kept": 1,
+      "removed": 1
+    },
+    "0.1.112-2-mac-048300ae-parallel": {
+      "gone": 3,
+      "removed": 1
+    },
+    "0.1.113-2-mac-048300ae-parallel": {
+      "gone": 2,
+      "kept": 1,
+      "removed": 1
+    },
+    "0.1.114-2-mac-048300ae-parallel": {
+      "gone": 1,
+      "kept": 2,
+      "removed": 1
+    },
+    "0.1.115-2-mac-048300ae-parallel": {
+      "gone": 2,
+      "kept": 1,
+      "removed": 1
+    },
+    "0.1.116-2-mac-048300ae-parallel": {
+      "gone": 3,
+      "removed": 1
+    },
+    "0.1.117-2-mac-048300ae-parallel": {
+      "gone": 2,
+      "kept": 1,
+      "removed": 1
+    },
+    "0.1.118-2-mac-048300ae-parallel": {
+      "gone": 2,
+      "kept": 1,
+      "removed": 1
+    },
+    "0.1.119-2-mac-048300ae-parallel": {
+      "gone": 2,
+      "kept": 1,
+      "removed": 1
+    }
+  },
+  "rest": []
+}

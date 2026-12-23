@@ -1,0 +1,5 @@
+Cache geprüft: cache-fifo-048300ae | cache prune --dry-run | Exit 0 | 17.0 ms
+stdout:
+kept 0.1.95-2-mac-048300ae-in-use-fifo (0 MB): its file in-use is no regular file
+would free 0 MB
+stderr:

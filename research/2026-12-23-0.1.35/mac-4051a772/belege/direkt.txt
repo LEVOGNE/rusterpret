@@ -1,0 +1,3 @@
+removed 0.1.48-2-x (0 MB)
+freed 0 MB
+Exit 0. Vorher nur ready, danach Cache leer.

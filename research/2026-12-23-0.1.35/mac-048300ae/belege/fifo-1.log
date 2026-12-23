@@ -1,0 +1,5 @@
+Cache geprüft: cache-fifo-048300ae | cache | Exit 0 | 17.7 ms
+stdout:
+cache folder <privat>/cli-fixtures/cache-fifo-048300ae
+0.1.95-2-mac-048300ae-in-use-fifo (0 MB): its file in-use is no regular file
+stderr:

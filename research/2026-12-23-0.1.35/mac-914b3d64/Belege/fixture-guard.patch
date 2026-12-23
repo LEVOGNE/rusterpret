@@ -1,0 +1,42 @@
+diff --git a/tests/acceptance.rs b/tests/acceptance.rs
+index 6db4715..8b84d97 100644
+--- a/tests/acceptance.rs
++++ b/tests/acceptance.rs
+@@ -11571,7 +11571,13 @@ fn the_cache_command_lists_and_prunes_only_folders_it_made_of_other_versions() {
+     used.lock_shared().expect("a server of that version");
+     let preparing = fs::File::open(cache.join("0.1.38-2-nightly-preparing/lock")).expect("lock");
+     preparing.lock().expect("a start of that version");
++    use std::os::unix::fs::MetadataExt;
++    let identity = fs::metadata(&cache).unwrap();
+     let asked = |arguments: &[&str]| {
++        assert_eq!(cache.canonicalize().unwrap(), cache);
++        assert!(cache.starts_with(env!("CARGO_TARGET_TMPDIR")));
++        let now=fs::metadata(&cache).unwrap();
++        assert_eq!((now.dev(),now.ino()),(identity.dev(),identity.ino()));
+         let output = Command::new(Live::BINARY)
+             .args(arguments)
+             .env("RUSTERPRET_CACHE", &cache)
+@@ -22032,9 +22038,23 @@ fn a_configuration_of_cargo_that_cargo_cannot_read_answers_like_native_rust_and_
+ fn cold_start_of_a_library_removed_while_the_server_runs_prepares_it_again_at_the_next_change() {
+     for (way, options) in [("plain", &[][..]), ("interface", &["--api"][..])] {
+         let cold = Cold::new(&format!("cold-start-gone-{way}"));
++        fs::create_dir_all(cold.cache.parent().unwrap()).unwrap();
++        fs::create_dir(&cold.cache).unwrap();
++        let cache_id=fs::metadata(&cold.cache).unwrap();
+         let live = cold.served(options);
+         let first = live.get("/");
+         assert_eq!((first.status, first.body.as_str()), (200, "42"), "{way}");
++        use std::os::unix::fs::MetadataExt;
++        let lib=cold.folder(way=="interface");
++        let lib_id=fs::metadata(&lib).unwrap();
++        assert_eq!(lib.canonicalize().unwrap(),lib);
++        assert_eq!(lib.parent().unwrap(),cold.cache);
++        assert!(cold.cache.starts_with(env!("CARGO_TARGET_TMPDIR")));
++        assert!(lib.join("ready").is_file());
++        let current=fs::metadata(&cold.cache).unwrap();
++        assert_eq!((cache_id.dev(),cache_id.ino()),(current.dev(),current.ino()));
++        let current=fs::metadata(&lib).unwrap();
++        assert_eq!((lib_id.dev(),lib_id.ino()),(current.dev(),current.ino()));
+         fs::remove_dir_all(cold.folder(way == "interface")).expect("the library removed");
+         let unchanged = live.get("/");
+         assert_eq!(

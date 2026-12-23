@@ -1,0 +1,5 @@
+Cache geprüft: cache-ready-048300ae | cache prune --all --dry-run | Exit 0 | 18.9 ms
+stdout:
+would remove 0.1.90-2-mac-048300ae-ready (1 MB)
+would free 1 MB
+stderr:

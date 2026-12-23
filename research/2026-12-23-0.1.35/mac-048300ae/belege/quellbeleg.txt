@@ -1,0 +1,275 @@
+#[test]
+fn the_cache_command_lists_and_prunes_only_folders_it_made_of_other_versions() {
+    use std::os::unix::fs::symlink;
+    let base = Live::directory("cache-prune");
+    let cache = base.join("cache");
+    let outside = base.join("outside").join("0.1.20-2-out");
+    Live::put(&outside.join("ready"), b"");
+    Live::put(&outside.join("precious"), b"kept");
+    let own = format!("{}-2-nightly-own", env!("CARGO_PKG_VERSION"));
+    let shelves = [
+        "0.1.33-2-nightly-early",
+        "0.1.36-2-nightly-free",
+        "0.1.37-2-nightly-used",
+        "0.1.38-2-nightly-preparing",
+        own.as_str(),
+    ];
+    let laid = |name: &str| {
+        let folder = cache.join(name);
+        Live::put(&folder.join("library/lib.rlib"), &vec![0; 2_000_000]);
+        Live::put(&folder.join("ready"), b"");
+        Live::put(&folder.join("lock"), b"");
+        Live::put(&folder.join("in-use"), b"");
+    };
+    for name in shelves {
+        laid(name);
+    }
+    fs::create_dir_all(&cache).expect("the cache");
+    symlink(&outside, cache.join("0.1.21-2-linked")).expect("a link out");
+    Live::put(
+        &cache.join("0.1.39-2-similar/data"),
+        b"not made by rusterpret",
+    );
+    Live::put(&cache.join("notes-0.1.30/data"), b"not made by rusterpret");
+    let used = fs::File::open(cache.join("0.1.37-2-nightly-used/in-use")).expect("in-use");
+    used.lock_shared().expect("a server of that version");
+    let preparing = fs::File::open(cache.join("0.1.38-2-nightly-preparing/lock")).expect("lock");
+    preparing.lock().expect("a start of that version");
+    let asked = |arguments: &[&str]| {
+        let output = Command::new(Live::BINARY)
+            .args(arguments)
+            .env("RUSTERPRET_CACHE", &cache)
+            .stdin(Stdio::null())
+            .output()
+            .expect("rusterpret runs");
+        (
+            output.status.code(),
+            String::from_utf8_lossy(&output.stdout).into_owned(),
+        )
+    };
+    let left = || -> Vec<String> {
+        let mut names: Vec<String> = fs::read_dir(&cache)
+            .expect("the cache")
+            .flatten()
+            .map(|entry| entry.file_name().to_string_lossy().into_owned())
+            .collect();
+        names.sort();
+        names
+    };
+    let before = left();
+    let (code, listed) = asked(&["cache"]);
+    assert_eq!(code, Some(0), "{listed}");
+    for (name, state) in [
+        (
+            "0.1.33-2-nightly-early (2 MB)",
+            "a server of a version before 0.1.35 does not show that it runs",
+        ),
+        ("0.1.36-2-nightly-free (2 MB)", "no server uses it"),
+        (
+            "0.1.37-2-nightly-used (2 MB)",
+            "another process holds its file in-use: a server of that version, or another prune",
+        ),
+        (
+            "0.1.38-2-nightly-preparing (2 MB)",
+            "another process holds its lock: a start of that version that prepares it, or another prune",
+        ),
+        (&format!("{own} (2 MB)"), "this version"),
+    ] {
+        assert!(
+            listed.contains(&format!("{name}: {state}")),
+            "{name}: {listed}"
+        );
+    }
+    assert!(
+        !listed.contains("linked") && !listed.contains("similar") && !listed.contains("notes"),
+        "{listed}"
+    );
+    let (code, dry) = asked(&["cache", "prune", "--dry-run"]);
+    assert_eq!(code, Some(0), "{dry}");
+    assert!(
+        dry.contains("would remove 0.1.36-2-nightly-free (2 MB)\n"),
+        "{dry}"
+    );
+    assert_eq!(dry.matches("would remove").count(), 1, "{dry}");
+    assert_eq!(left(), before, "a dry run removes nothing");
+    let (code, pruned) = asked(&["cache", "prune"]);
+    assert_eq!(code, Some(0), "{pruned}");
+    assert!(
+        pruned.contains("removed 0.1.36-2-nightly-free (2 MB)\n"),
+        "{pruned}"
+    );
+    assert!(
+        pruned.contains("kept 0.1.33-2-nightly-early (2 MB): a server of a version before 0.1.35"),
+        "{pruned}"
+    );
+    let (code, all) = asked(&["cache", "prune", "--all"]);
+    assert_eq!(code, Some(0), "{all}");
+    assert!(
+        all.contains("removed 0.1.33-2-nightly-early (2 MB); a server of that version that still runs takes no change of a page until it is restarted"),
+        "{all}"
+    );
+    assert!(
+        all.contains("kept 0.1.37-2-nightly-used (2 MB): another process holds its file in-use: a server of that version, or another prune"),
+        "{all}"
+    );
+    assert!(
+        all.contains(
+            "kept 0.1.38-2-nightly-preparing (2 MB): another process holds its lock: a start of that version that prepares it, or another prune"
+        ),
+        "{all}"
+    );
+    assert!(
+        all.contains(&format!("kept {own} (2 MB): this version")),
+        "{all}"
+    );
+    assert_eq!(
+        left(),
+        [
+            "0.1.21-2-linked",
+            "0.1.37-2-nightly-used",
+            "0.1.38-2-nightly-preparing",
+            "0.1.39-2-similar",
+            own.as_str(),
+            "notes-0.1.30",
+        ]
+        .map(String::from)
+        .into_iter()
+        .collect::<std::collections::BTreeSet<String>>()
+        .into_iter()
+        .collect::<Vec<String>>()
+    );
+    assert_eq!(
+        fs::read(outside.join("precious")).expect("the folder behind the link"),
+        b"kept"
+    );
+    drop((used, preparing));
+    let many: Vec<String> = (40..60)
+        .map(|minor| format!("0.1.{minor}-2-nightly-many"))
+        .collect();
+    for name in &many {
+        Live::put(
+            &cache.join(name).join("library/lib.rlib"),
+            &vec![0; 300_000],
+        );
+        Live::put(&cache.join(name).join("ready"), b"");
+    }
+    let runs: Vec<(Option<i32>, String)> = thread::scope(|scope| {
+        let started: Vec<_> = (0..4)
+            .map(|_| scope.spawn(|| asked(&["cache", "prune", "--all"])))
+            .collect();
+        started
+            .into_iter()
+            .map(|run| run.join().expect("a prune"))
+            .collect()
+    });
+    for name in &many {
+        let removed: usize = runs
+            .iter()
+            .map(|(_, said)| {
+                said.lines()
+                    .filter(|line| line.starts_with(&format!("removed {name} ")))
+                    .count()
+            })
+            .sum();
+        assert_eq!(
+            removed, 1,
+            "{name}: four prunes at once remove it once and say so once\n{runs:?}"
+        );
+    }
+    let (one, other) = (runs[0].clone(), runs[1].clone());
+    assert_eq!(
+        (one.0, other.0),
+        (Some(0), Some(0)),
+        "{}\n{}",
+        one.1,
+        other.1
+    );
+    let rest = left();
+    assert!(
+        many.iter().all(|name| !rest.contains(name)),
+        "two prunes at once remove every free folder between them\n{}\n{}\n{rest:?}",
+        one.1,
+        other.1
+    );
+    if Ground::stands("named pipes", &[Ground::PIPE]) {
+        let piped = cache.join("0.1.70-2-nightly-piped");
+        Live::put(&piped.join("ready"), b"");
+        let made = Command::new("mkfifo")
+            .arg(piped.join("in-use"))
+            .status()
+            .expect("mkfifo must run");
+        assert!(made.success());
+        let linked = cache.join("0.1.71-2-nightly-linked");
+        Live::put(&linked.join("ready"), b"");
+        symlink(piped.join("in-use"), linked.join("lock")).expect("a link to the pipe");
+        let bare = cache.join("0.1.80-2-nightly-bare");
+        Live::put(&bare.join("library/lib.rlib"), &vec![0; 100_000]);
+        Live::put(&bare.join("ready"), b"");
+        let state = || -> Vec<(String, u64, SystemTime)> {
+            let mut found = Vec::new();
+            let mut ahead = vec![bare.clone()];
+            while let Some(next) = ahead.pop() {
+                let data = fs::symlink_metadata(&next).expect("an entry");
+                found.push((
+                    next.display().to_string(),
+                    data.len(),
+                    data.modified().expect("time"),
+                ));
+                if data.is_dir() {
+                    ahead.extend(
+                        fs::read_dir(&next)
+                            .expect("a folder")
+                            .flatten()
+                            .map(|entry| entry.path()),
+                    );
+                }
+            }
+            found.sort();
+            found
+        };
+        let before = state();
+        for arguments in [
+            &["cache"][..],
+            &["cache", "prune", "--dry-run"][..],
+            &["cache", "prune", "--all", "--dry-run"][..],
+        ] {
+            let (code, said) = asked(arguments);
+            assert_eq!(code, Some(0), "{arguments:?}: {said}");
+            assert_eq!(
+                state(),
+                before,
+                "{arguments:?} changes nothing in the cache folder"
+            );
+        }
+        let (_, said) = asked(&["cache", "prune"]);
+        assert!(said.contains("removed 0.1.80-2-nightly-bare"), "{said}");
+        for arguments in [
+            &["cache"][..],
+            &["cache", "prune", "--dry-run"][..],
+            &["cache", "prune"][..],
+        ] {
+            let began = Instant::now();
+            let (code, said) = asked(arguments);
+            assert!(
+                began.elapsed() < Duration::from_secs(10),
+                "{arguments:?} waits at a pipe"
+            );
+            assert_eq!(code, Some(0), "{arguments:?}: {said}");
+            assert!(
+                !said.contains("removed 0.1.70") && !said.contains("removed 0.1.71"),
+                "{said}"
+            );
+            return ExitCode::SUCCESS;
+        }
+        if let ["playground", rest @ ..] = arguments.as_slice() {
+            return Playground::run(rest);
+        }
+        if let ["cache", rest @ ..] = arguments.as_slice() {
+            return Pantry::run(rest);
+        }
+        let (served, rest) = match arguments.as_slice() {
+            ["serve", rest @ ..] => (true, rest),
+            ["mcp", rest @ ..] => (false, rest),
+            rest => (true, rest),
+        };
+        let Some(options) = Self::options(rest, served) else {

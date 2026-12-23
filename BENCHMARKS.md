@@ -41,6 +41,79 @@ against an older program, sets the state of the page cache before every run, cou
 processes use, and makes the other measurements of a section. `CONTRIBUTING.md` describes its
 phases.
 
+## 0.1.35
+
+Measured on 2026-12-23 on the Linux machine described under 0.0.3, with the same toolchain as
+0.1.34. What changed: the command `cache`, a lock `in-use` that every server and analysis process
+holds, a line about the libraries of other versions after the address, and a second analysis when
+the library is gone. **This is not the full measurement of the release.** The system's daily check
+of its files (`aide`) ran from 03:33 for hours with load on the disk, so the phases of `measure.py`
+were not run on the code of the tag. What stands here, as the coordinator decided:
+
+- the phase `benchmarks` and `crates` of `measure.py` against 0.1.34 as installed from crates.io,
+  from 02:57 to 03:23, before `aide`, on the build of `6dbfb71`; the way of a request has not
+  changed since, the start has (`research/2026-12-23-0.1.35/measurement-6dbfb71/`);
+- the start, measured in turn with 0.1.34 on the code of the tag, 60 starts each, while `aide` ran
+  (`research/2026-12-23-0.1.35/start/`).
+
+The full measurement follows after the publication.
+
+| Environment | Value |
+| --- | --- |
+| Machine | AMD Ryzen 9 3950X, 16 cores, 32 threads, 60 GiB of memory |
+| Disk of the measured folders | WDC WD30EFRX, a hard disk of 3 TB that turns, with ext4 (`noatime`) |
+| System | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, running since the restart of 2026-12-10 at 05:31 |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Build | `release` profile with cargo defaults; binary of 2,795,872 bytes on the code of the tag |
+| Compared with | `rusterpret` 0.1.34 as installed from crates.io, 2,718,136 bytes |
+| Load | in the phase `benchmarks` all 17 waits for a load below 0.9 reached it, other processes used 0.10 to 0.12 processors during a run; the starts in turn ran at a load of 2.3 to 2.4 while `aide` ran, the same for both programs |
+
+### Requests in 0.1.35
+
+Three runs of the benchmark per program in turn, without the interface, on `6dbfb71`; the lowest
+and the highest median and p95 of the three runs, milliseconds. The row of the start is left out
+here, see below.
+
+| Measurement | Samples | 0.1.34 median | 0.1.34 p95 | 0.1.35 median | 0.1.35 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| first request of a fresh process | 20 | 35.317 to 36.434 | 37.439 to 53.234 | 35.808 to 36.207 | 43.733 to 50.666 |
+| request on a reused version, 7 lines | 5,000 | 0.167 to 0.169 | 0.204 to 0.241 | 0.148 to 0.188 | 0.167 to 0.224 |
+| request after an edit, 7 lines | 300 | 6.183 to 6.185 | 8.484 to 9.045 | 6.153 to 6.192 | 6.838 to 8.687 |
+| request after an edit, 59 lines | 300 | 7.787 to 7.900 | 10.408 to 10.742 | 7.806 to 7.922 | 8.264 to 10.991 |
+| request after an edit, type error | 300 | 10.413 to 10.612 | 11.019 to 14.625 | 10.596 to 10.651 | 11.016 to 14.749 |
+| request after an edit, 196 lines | 300 | 35.316 to 35.776 | 44.566 to 49.141 | 35.805 to 37.762 | 49.237 to 50.450 |
+| request after an edit of a module, 101 lines | 300 | 24.507 to 24.934 | 33.022 to 34.286 | 24.543 to 24.754 | 32.877 to 34.390 |
+| request fib(27) interpreted | 30 | 31.895 to 32.140 | 33.120 to 33.788 | 31.094 to 31.774 | 32.634 to 42.595 |
+| request stopped by the step limit | 10 | 469.032 to 486.033 | 495.650 to 502.575 | 477.896 to 485.999 | 486.603 to 497.005 |
+| form that stores a case (`sync_all`) | 300 | 77.869 to 78.055 | 78.989 to 79.093 | 77.629 to 78.074 | 78.998 to 79.034 |
+| form for a case that is stored already | 300 | 0.436 to 0.456 | 0.759 to 0.778 | 0.407 to 0.432 | 0.587 to 0.766 |
+
+- **The medians overlap with 0.1.34 in every row but three.** Higher with 0.1.35 is the request
+  after an edit of the program of 196 lines: 35.805 to 37.762 ms beside 35.316 to 35.776 ms, the
+  lowest median 0.03 ms above the highest of 0.1.34, and its p95 with 49.237 to 50.450 beside
+  44.566 to 49.141 ms. Lower are fib(27) interpreted, 31.094 to 31.774 beside 31.895 to 32.140 ms,
+  and the form for a case that is stored already, 0.407 to 0.432 beside 0.436 to 0.456 ms. Nothing
+  changed on these ways; the rows are not separated further here.
+- **The eleven example programs** take the same steps, and every median overlaps.
+- **The phase `crates`:** the request after a change of the page takes 6.86 to 6.97 ms in median,
+  after a change of `Cargo.toml` 115.5 to 116.9 ms, an unchanged request 0.43 to 0.51 ms.
+
+### The start in 0.1.35
+
+The time from the start of the process until the address is printed, 60 starts of each program in
+turn on the same page, milliseconds, on the code of the tag:
+
+| Cache folder | 0.1.34 median / p95 / lowest | 0.1.35 median / p95 / lowest |
+| --- | --- | --- |
+| used: this version and 0.1.34 with the dependencies of many projects | 7.59 / 8.30 / 6.23 | 7.61 / 8.39 / 6.48 |
+| one folder of another version | 7.63 / 8.27 / 6.41 | 7.61 / 8.17 / 6.76 |
+| each version alone | 7.49 / 8.22 / 6.87 | 7.51 / 8.25 / 6.87 |
+
+- **The start is as fast as with 0.1.34.** With the line about other versions before the
+  address it was not: 8.68 / 9.20 / 7.77 ms in the used cache folder and 8.04 / 8.59 / 7.23 ms
+  alone, and with the whole folders of other versions added up, 1,002 to 1,005 ms in the phase
+  `benchmarks`. The port is open as early in every case, 7.54 to 7.64 ms in median.
+
 ## 0.1.34
 
 Measured on 2026-12-22 on the Linux machine described under 0.0.3, with the same toolchain as

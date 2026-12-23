@@ -1,0 +1,5 @@
+cache : exit 0; unchanged: True; cache folder B/cache | 0.1.34-2-old (1 MB): a server of a version before 0.1.35 does not show that it runs; `--all` removes it, and a server of that version that still runs takes no change of a page after it until it is restarted 
+cache prune --dry-run: exit 0; unchanged: True; kept 0.1.34-2-old (1 MB): a server of a version before 0.1.35 does not show that it runs; `--all` removes it, and a server of that version that still runs takes no change of a page after it until it is restarted | kept 0.1.35-2-ow
+cache prune --all --dry-run: exit 0; unchanged: True; would remove 0.1.34-2-old (1 MB); a server of that version that still runs takes no change of a page until it is restarted | kept 0.1.35-2-own (1 MB): this version | would remove 0.1.36-2-lock (1 MB) | would remove 0.1.36-2-ready 
+cache prune --dry-run --all: exit 0; unchanged: True; would remove 0.1.34-2-old (1 MB); a server of that version that still runs takes no change of a page until it is restarted | kept 0.1.35-2-own (1 MB): this version | would remove 0.1.36-2-lock (1 MB) | would remove 0.1.36-2-ready 
+prune --all: 0 ['0.1.35-2-own']

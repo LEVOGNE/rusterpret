@@ -288,7 +288,7 @@ macro_rules! wire {
 
 macro_rules! entry_rule {
     () => {
-        "with parameters of integer types up to 64 bits, `bool`, `&str` or `Option<&str>`, returning an integer, `String`, `&'static str` or a struct with the fields `status: u16`, `location: Option<String>` and `body: String`"
+        "with parameters of integer types up to 128 bits, `bool`, `&str` or `Option<&str>`, returning an integer, `String`, `&'static str` or a struct with the fields `status: u16`, `location: Option<String>` and `body: String`"
     };
 }
 
@@ -300,7 +300,7 @@ macro_rules! diagnostics_schema {
 
 macro_rules! error_schema {
     () => {
-        r#""error":{"type":"object","description":"Why the page gave no answer of its own, as data: an error while it ran, an operation that is not supported yet, the diagnostic of the compiler, or a failure of the analysis. Missing when the page answered, and for an error of the interpreter itself, which only the body names. The body and the header X-Rusterpret-Error say the same as text.","properties":{"version":{"type":"integer","description":"The prepared state of the page the error belongs to, as in `diagnostics`. Missing for `evaluate`."},"class":{"type":"string","enum":["diagnostic","unsupported","runtime","compiler"],"description":"The value of the header X-Rusterpret-Error: diagnostic (the page does not compile, status 500), unsupported (valid Rust outside the supported part, 501), runtime (the page failed while it ran, 500), compiler (the analysis failed or reached its limit, 503)."},"kind":{"type":"string","enum":["panic","overflow","division","index","unwrap_none","expect_none","unwrap_err","stack","steps","memory","lock","abort","exit","access","unsupported","outside","hidden","response","diagnostic","compiler"],"description":"What happened, also in the header X-Rusterpret-Error-Kind. A later version may name more kinds; a client that meets one it does not know may treat it as panic. The kind follows the way the standard library took, not the intent in the source: map[key] for a missing key of a HashMap, an index into a VecDeque and a capacity that overflows are expect_none, because the library calls expect there. For a panic the kind names the function of the standard library that raised it, not the text of the message: panic (panic!, assert!, unreachable! and every other way), overflow (arithmetic with overflow checks, pow and the strict_ methods), division (division or remainder by zero), index (an index or a range outside a slice or a str), unwrap_none (Option::unwrap on None), expect_none (Option::expect on None), unwrap_err (unwrap or expect on a Result of the other variant). Limits of a request: stack (the limit of nested calls or of the stack), steps, memory, lock (a wait for a file lock that reached its limit). Ends: abort (the program aborted, among them a panic while another one unwinds), exit (the page called std::process::exit), access (a read or write outside the memory of the request). Borders: unsupported, outside (a file outside the served folder), hidden (a file the interface may not read). response (the page returned a status or a location a response cannot carry), and for a page that was not run: diagnostic, unsupported, compiler."},"status":{"type":"integer","description":"The HTTP status of the answer."},"message":{"type":"string","description":"The message without its place: for a panic the text native Rust prints after the line `panicked at`. For a diagnostic the message of the first error; all of them are in `diagnostics`. At most 4096 bytes of JSON, then cut, ending with the number of bytes left out."},"function":{"type":"string","description":"The function the error is blamed on, as the body names it: the innermost function of the page in the chain of calls."},"location":{"type":"object","description":"The place of the error: for a panic the place native Rust names, otherwise where the innermost function of the page or of a local library stood. Missing when the place is not known for sure: for a panic that is passed on with resume_unwind, and where the machine stopped inside a function without a call. `file` is relative to the served folder; a file outside it is named with a placeholder as in `diagnostics`.","properties":{"file":{"type":"string"},"line":{"type":"integer","description":"From 1."},"column":{"type":"integer","description":"From 1."}},"required":["file","line","column"],"additionalProperties":false},"trace":{"type":"array","description":"The chain of calls when the error happened, the innermost first, without the functions of the standard library that raise a panic. A function of the page or of a local library comes with the place where it stood: the call it was in. A function of the standard library or of a dependency comes with its name only. At most 32 entries, a name of at most 256 bytes: of a longer chain the innermost 24 and the outermost 8, which end with the entry point.","items":{"type":"object","properties":{"function":{"type":"string"},"file":{"type":"string"},"line":{"type":"integer"},"column":{"type":"integer"}},"required":["function"],"additionalProperties":false}},"truncated":{"type":"boolean","description":"True when `trace` leaves out calls: those between its 24th and its 25th entry."},"omitted":{"type":"integer","description":"How many calls `trace` leaves out there."}},"required":["class","kind","status","message","trace","truncated","omitted"],"additionalProperties":false}"#
+        r#""error":{"type":"object","description":"Why the page gave no answer of its own, as data: an error while it ran, an operation that is not supported yet, the diagnostic of the compiler, or a failure of the analysis. Missing when the page answered, and for an error of the interpreter itself, which only the body names. The body and the header X-Rusterpret-Error say the same as text.","properties":{"version":{"type":"integer","description":"The prepared state of the page the error belongs to, as in `diagnostics`. Missing for `evaluate`."},"class":{"type":"string","enum":["diagnostic","unsupported","runtime","compiler"],"description":"The value of the header X-Rusterpret-Error: diagnostic (the page does not compile, status 500), unsupported (valid Rust outside the supported part, 501), runtime (the page failed while it ran, 500), compiler (the analysis failed or reached its limit, 503)."},"kind":{"type":"string","enum":["panic","overflow","division","index","unwrap_none","expect_none","unwrap_err","stack","steps","memory","lock","abort","exit","access","unsupported","outside","hidden","response","diagnostic","compiler"],"description":"What happened, also in the header X-Rusterpret-Error-Kind. A later version may name more kinds; a client that meets one it does not know may treat it as panic. The kind follows the way the standard library took, not the intent in the source: map[key] for a missing key of a HashMap, an index into a VecDeque and a capacity that overflows are expect_none, because the library calls expect there. For a panic the kind names the function of the standard library that raised it, not the text of the message: panic (panic!, assert!, unreachable! and every other way), overflow (arithmetic with overflow checks, pow and the strict_ methods), division (division or remainder by zero), index (an index or a range outside a slice or a str), unwrap_none (Option::unwrap on None), expect_none (Option::expect on None), unwrap_err (unwrap or expect on a Result of the other variant). Limits of a request: stack (the limit of nested calls or of the stack), steps, memory, lock (a wait for a file lock that reached its limit). Ends: abort (the program aborted, among them a panic while another one unwinds), exit (the page called std::process::exit), access (a read or write outside the memory of the request). Borders: unsupported, outside (a file outside the served folder), hidden (a file the interface may not read). response (the page returned a status or a location a response cannot carry), and for a page that was not run: diagnostic, unsupported, compiler."},"status":{"type":"integer","description":"The HTTP status of the answer."},"message":{"type":"string","description":"The message without its place: for a panic the text native Rust prints after the line `panicked at`. For a diagnostic the message of the first error; all of them are in `diagnostics`. At most 4096 bytes of JSON, then cut, ending with the number of bytes left out."},"function":{"type":"string","description":"The function the error is blamed on, as the body names it: the innermost function of the page in the chain of calls."},"location":{"type":"object","description":"The place of the error: for a panic the place native Rust names, otherwise where the innermost function of the page or of a local library stood. Missing when the place is not known for sure: for a panic that is passed on with resume_unwind, and where the machine stopped inside a function without a call. `file` is relative to the served folder; a file outside it is named with a placeholder as in `diagnostics`.","properties":{"file":{"type":"string"},"line":{"type":"integer","description":"From 1."},"column":{"type":"integer","description":"From 1."}},"required":["file","line","column"],"additionalProperties":false},"trace":{"type":"array","description":"The chain of calls when the error happened, the innermost first, without the functions of the standard library that raise a panic. A function of the page or of a local library comes with the place where it stood: the call it was in. A function of the standard library or of a dependency comes with its name only. At most 32 entries, a name of at most 256 bytes: of a longer chain the innermost 24 and the outermost 8, which end with the entry point.","items":{"type":"object","properties":{"function":{"type":"string"},"file":{"type":"string"},"line":{"type":"integer"},"column":{"type":"integer"}},"required":["function"],"additionalProperties":false}},"truncated":{"type":"boolean","description":"True when `trace` leaves out calls: those between its 24th and its 25th entry."},"omitted":{"type":"integer","description":"How many calls `trace` leaves out there."},"findings":{"type":"array","description":"Since 0.1.35, for the class unsupported when the analysis found what this version cannot run: each thing the body lists under `Not supported yet`, in its order. `line` and `column` are the place the body names with it, in the page or in a file it takes in; the body does not name the file either. Missing for every other error and for a refusal that comes without such a list.","items":{"type":"object","properties":{"message":{"type":"string"},"line":{"type":"integer","description":"From 1."},"column":{"type":"integer","description":"From 1."}},"required":["message"],"additionalProperties":false}}},"required":["class","kind","status","message","trace","truncated","omitted"],"additionalProperties":false}"#
     };
 }
 
@@ -1046,6 +1046,8 @@ enum Shape {
 wire!(enum Shape { 0 => Integer { size, signed }, 1 => Flag, 2 => Text, 3 => MaybeText { at, width, none } });
 
 impl Shape {
+    const WIDE: u8 = 16;
+
     fn bounds(size: u8, signed: bool) -> (i128, i128) {
         let bits = 8 * u32::from(size);
         if signed {
@@ -1055,11 +1057,29 @@ impl Shape {
         }
     }
 
+    fn range(size: u8, signed: bool) -> (String, String) {
+        match (size == Self::WIDE, signed) {
+            (true, true) => (i128::MIN.to_string(), i128::MAX.to_string()),
+            (true, false) => (u128::MIN.to_string(), u128::MAX.to_string()),
+            (false, _) => {
+                let (low, high) = Self::bounds(size, signed);
+                (low.to_string(), high.to_string())
+            }
+        }
+    }
+
     fn parse(self, text: &str) -> Option<Input> {
         match self {
             Shape::Integer { size, signed } => {
                 if !signed && text.starts_with('-') {
                     return None;
+                }
+                if size == Self::WIDE {
+                    let bytes = match signed {
+                        true => text.parse::<i128>().ok()?.to_le_bytes(),
+                        false => text.parse::<u128>().ok()?.to_le_bytes(),
+                    };
+                    return Some(Input::Bytes(bytes.to_vec()));
                 }
                 let number = text.parse::<i128>().ok()?;
                 let (low, high) = Self::bounds(size, signed);
@@ -1092,7 +1112,7 @@ impl Shape {
     fn expectation(self, shown: &str) -> String {
         match self {
             Shape::Integer { size, signed } => {
-                let (low, high) = Self::bounds(size, signed);
+                let (low, high) = Self::range(size, signed);
                 format!("must be an integer in the {shown} range ({low} to {high})")
             }
             Shape::Flag => String::from("must be `true` or `false`"),
@@ -1597,6 +1617,7 @@ struct Mistake {
     function: String,
     place: Option<(String, u32, u32)>,
     trace: Trace,
+    findings: Vec<Finding>,
 }
 
 impl Mistake {
@@ -1616,6 +1637,7 @@ impl Mistake {
                 .map(|(file, line, column)| (file.to_owned(), line, column)),
             function: failure.function,
             trace: failure.stood.trace,
+            findings: Vec::new(),
         })
     }
 
@@ -1627,6 +1649,7 @@ impl Mistake {
             function: entry.name.clone(),
             place: None,
             trace: Trace::default(),
+            findings: Vec::new(),
         }
     }
 
@@ -1651,6 +1674,10 @@ impl Mistake {
                     )
                 }),
             trace: Trace::default(),
+            findings: match trouble {
+                Trouble::Unsupported => notices.beyond.clone(),
+                _ => Vec::new(),
+            },
         }
     }
 
@@ -1708,6 +1735,22 @@ impl Mistake {
             ),
             (String::from("omitted"), Json::whole(self.trace.omitted)),
         ]);
+        if !self.findings.is_empty() {
+            let found = self.findings.iter().map(|finding| {
+                let mut members = vec![(
+                    String::from("message"),
+                    Json::text(Notices::cut(shown(&finding.text))),
+                )];
+                if let Some((line, column)) = finding.position {
+                    members.extend([
+                        (String::from("line"), Json::whole(line)),
+                        (String::from("column"), Json::whole(column)),
+                    ]);
+                }
+                Json::Object(members)
+            });
+            members.push((String::from("findings"), Json::List(found.collect())));
+        }
         Json::Object(members)
     }
 }
@@ -5921,6 +5964,8 @@ struct Finding {
     text: String,
 }
 
+wire!(struct Finding { position, text });
+
 impl fmt::Display for Finding {
     fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self.position {
@@ -6210,7 +6255,7 @@ struct Lowering<'tcx> {
 
 impl<'tcx> Lowering<'tcx> {
     const ENTRY: &'static str = entry_rule!();
-    const WIDEST: u64 = 8;
+    const WIDEST: u64 = 16;
     const RUN: &'static str = "run";
     const POST: &'static str = "post";
     const IDENTITY: &'static [&'static str] = &["thread", "current", "current_id"];
@@ -10239,9 +10284,10 @@ struct Notices {
     truncated: bool,
     omitted: usize,
     spent: usize,
+    beyond: Vec<Finding>,
 }
 
-wire!(struct Notices { items, truncated, omitted, spent });
+wire!(struct Notices { items, truncated, omitted, spent, beyond });
 
 impl Notices {
     const LIMIT: usize = 1_000;
@@ -11141,6 +11187,7 @@ impl Frontend {
             seed.seal.mark ^= 1;
         }
         let mut workbench = Workbench::new(library);
+        let _tenancy = Path::new(library).parent().and_then(Tenancy::joined);
         let mut checked = Checked::default();
         loop {
             let Ok(job) = Packet::receive::<Job>(io::stdin().lock()) else {
@@ -11361,7 +11408,12 @@ impl Frontend {
                     .map(|seen| seen.path.clone()),
             )
             .map(|named| Self::shown(&job.root, &named))
-            .collect();
+            .fold(Vec::new(), |mut named, one| {
+                if !named.contains(&one) {
+                    named.push(one);
+                }
+                named
+            });
         let outcome = match (compiled, frontend.lowered) {
             _ if !special.is_empty() => Outcome::Rejected(
                 Trouble::Unsupported,
@@ -11382,7 +11434,9 @@ impl Frontend {
                 Outcome::Ready(Box::new(program))
             }
             (Ok(Ok(())), Some(Err(findings))) => {
-                Outcome::Rejected(Trouble::Unsupported, Self::unsupported(path, &findings))
+                let report = Self::unsupported(path, &findings);
+                notices.beyond = findings;
+                Outcome::Rejected(Trouble::Unsupported, report)
             }
             (Ok(Ok(())), None) => Outcome::Rejected(
                 Trouble::Compiler,
@@ -11413,7 +11467,19 @@ impl Frontend {
     fn shown(root: &str, named: &str) -> String {
         let named = Path::new(named);
         match named.strip_prefix(root) {
-            Ok(inside) => inside.display().to_string(),
+            Ok(inside) => {
+                let mut plain = PathBuf::new();
+                for part in inside.components() {
+                    match part {
+                        std::path::Component::ParentDir if plain.file_name().is_some() => {
+                            plain.pop();
+                        }
+                        std::path::Component::CurDir => {}
+                        other => plain.push(other),
+                    }
+                }
+                plain.display().to_string()
+            }
             Err(_) => named
                 .file_name()
                 .map(|name| name.to_string_lossy().into_owned())
@@ -11656,10 +11722,14 @@ struct Workbench {
     crafted: HashMap<String, Crafted>,
     seed: u64,
     turns: u64,
+    held: Option<fs::File>,
 }
 
 impl Workbench {
     const FOLDER: &'static str = "locals";
+
+    const HELD: &'static str = "lock";
+    const PENDING: &'static str = "lock-pending";
 
     fn new(library: &str) -> Workbench {
         Workbench {
@@ -11667,6 +11737,67 @@ impl Workbench {
             crafted: HashMap::new(),
             seed: RandomState::new().hash_one((std::process::id(), SystemTime::now())),
             turns: 0,
+            held: None,
+        }
+    }
+
+    fn opened(&mut self) -> io::Result<()> {
+        if self.held.is_some() {
+            return Ok(());
+        }
+        let locals = self.folder.parent().unwrap_or(&self.folder);
+        match fs::create_dir(locals) {
+            Err(error) if error.kind() != io::ErrorKind::AlreadyExists => return Err(error),
+            _ => {}
+        }
+        Self::swept(locals);
+        let pending = self.folder.with_extension(Self::PENDING);
+        let file = fs::File::create(&pending)?;
+        file.try_lock().map_err(io::Error::other)?;
+        fs::rename(&pending, self.folder.with_extension(Self::HELD))?;
+        self.held = Some(file);
+        match fs::create_dir(&self.folder) {
+            Err(error) if error.kind() != io::ErrorKind::AlreadyExists => Err(error),
+            _ => Ok(()),
+        }
+    }
+
+    fn swept(locals: &Path) {
+        for entry in fs::read_dir(locals).into_iter().flatten().flatten() {
+            let named = entry.file_name();
+            let Some(number) = named.to_str() else {
+                continue;
+            };
+            let (number, alone) = match number.strip_suffix(".lock") {
+                Some(number) => (number, true),
+                None => (number, false),
+            };
+            let numbered = !number.is_empty() && number.bytes().all(|digit| digit.is_ascii_digit());
+            let folder = locals.join(number);
+            let kind = fs::symlink_metadata(&folder);
+            let fitting = match alone {
+                true => kind.is_err(),
+                false => kind.is_ok_and(|found| found.is_dir()),
+            };
+            if !numbered || !fitting {
+                continue;
+            }
+            let lock = folder.with_extension(Self::HELD);
+            let Ok(file) = ({
+                use std::os::unix::fs::OpenOptionsExt;
+                fs::OpenOptions::new()
+                    .read(true)
+                    .custom_flags(Platform::HOST.nofollow | Platform::HOST.nonblock)
+                    .open(&lock)
+            }) else {
+                continue;
+            };
+            if file.metadata().is_ok_and(|found| found.is_file()) && file.try_lock().is_ok() {
+                if !alone {
+                    let _ = fs::remove_dir_all(&folder);
+                }
+                let _ = fs::remove_file(&lock);
+            }
         }
     }
 
@@ -11748,7 +11879,7 @@ impl Workbench {
         }
         let apart = earlier.is_some_and(|earlier| earlier.apart);
         let mark = self.mark();
-        if let Err(error) = fs::create_dir_all(&self.folder) {
+        if let Err(error) = self.opened() {
             let report = format!(
                 "rusterpret: the folder for the local library {} cannot be made: {error}",
                 local.path
@@ -12017,6 +12148,9 @@ impl Drop for Workbench {
     fn drop(&mut self) {
         if !self.folder.as_os_str().is_empty() {
             let _ = fs::remove_dir_all(&self.folder);
+            if self.held.take().is_some() {
+                let _ = fs::remove_file(self.folder.with_extension(Self::HELD));
+            }
         }
     }
 }
@@ -12872,6 +13006,7 @@ struct Pool {
     idle: Vec<Worker>,
     alive: usize,
     started: u64,
+    stale: u64,
 }
 
 #[derive(Default)]
@@ -12985,7 +13120,10 @@ impl Workers {
                 pool.idle.swap(position, last);
             }
             while let Some(mut worker) = pool.idle.pop() {
-                if (worker.closing || worker.alive()) && worker.given == given {
+                if (worker.closing || worker.alive())
+                    && worker.given == given
+                    && worker.serial > pool.stale
+                {
                     return Ok(Some(worker));
                 }
                 self.holdings
@@ -13027,6 +13165,11 @@ impl Workers {
         let mut pool = self.pool.lock().unwrap_or_else(PoisonError::into_inner);
         pool.idle.push(worker);
         self.freed.notify_one();
+    }
+
+    fn renew(&self) {
+        let mut pool = self.pool.lock().unwrap_or_else(PoisonError::into_inner);
+        pool.stale = pool.started;
     }
 
     fn lose(&self) {
@@ -13501,6 +13644,7 @@ struct Larder {
     journal: Arc<Journal>,
     shelved: Arc<(Mutex<Shelved>, Condvar)>,
     placed: bool,
+    tenancy: Mutex<Option<fs::File>>,
 }
 
 impl Larder {
@@ -13518,10 +13662,43 @@ impl Larder {
         ))
     }
 
+    fn occupy(&self) {
+        let Some(cache) = &self.cache else {
+            return;
+        };
+        let (folder, _, _) = Library::places(cache, self.placed);
+        let mut held = self.tenancy.lock().unwrap_or_else(PoisonError::into_inner);
+        if !held
+            .as_ref()
+            .is_some_and(|file| Tenancy::current(file, &folder))
+        {
+            *held = Tenancy::taken(&folder);
+        }
+    }
+
+    fn vanished(&self, outcome: &Outcome) -> bool {
+        let Some(cache) = &self.cache else {
+            return false;
+        };
+        matches!(
+            outcome,
+            Outcome::Rejected(Trouble::Diagnostic | Trouble::Compiler, _)
+        ) && !Library::places(cache, self.placed).2.is_file()
+    }
+
+    fn restock(&self) {
+        let (shelved, _) = &*self.shelved;
+        let mut held = shelved.lock().unwrap_or_else(PoisonError::into_inner);
+        if matches!(held.stocking, Stocking::Ready) {
+            held.stocking = Stocking::Idle;
+        }
+    }
+
     fn first(&self) -> Result<(), (Trouble, String)> {
         let Some(cache) = &self.cache else {
             return Ok(());
         };
+        self.occupy();
         Library::prepare(cache, &self.journal, self.limit, self.placed).map_err(
             |(trouble, report)| (trouble, Self::told(self.placed, &self.journal, report)),
         )?;
@@ -13616,6 +13793,411 @@ impl Larder {
     }
 }
 
+struct Tenancy;
+
+impl Tenancy {
+    const FILE: &'static str = "in-use";
+    const TRIES: usize = 8;
+
+    fn same(file: &fs::File, path: &Path) -> bool {
+        use std::os::unix::fs::MetadataExt;
+        match (file.metadata(), fs::symlink_metadata(path)) {
+            (Ok(held), Ok(named)) => held.ino() == named.ino() && held.dev() == named.dev(),
+            _ => false,
+        }
+    }
+
+    fn current(file: &fs::File, folder: &Path) -> bool {
+        Self::same(file, &folder.join(Self::FILE))
+    }
+
+    fn joined(folder: &Path) -> Option<fs::File> {
+        let path = folder.join(Self::FILE);
+        let file = fs::File::open(&path).ok()?;
+        file.lock_shared().ok()?;
+        Self::same(&file, &path).then_some(file)
+    }
+
+    fn taken(folder: &Path) -> Option<fs::File> {
+        fs::create_dir_all(folder).ok()?;
+        let path = folder.join(Self::FILE);
+        for _ in 0..Self::TRIES {
+            let file = fs::OpenOptions::new()
+                .create(true)
+                .truncate(false)
+                .read(true)
+                .write(true)
+                .open(&path)
+                .ok()?;
+            file.lock_shared().ok()?;
+            if Self::same(&file, &path) {
+                return Some(file);
+            }
+        }
+        None
+    }
+}
+
+struct Shelf {
+    name: String,
+    folder: PathBuf,
+    version: (u64, u64, u64),
+    bytes: u64,
+}
+
+impl Shelf {
+    fn read(entry: &fs::DirEntry, whole: bool) -> Option<Shelf> {
+        let name = entry.file_name().into_string().ok()?;
+        let mut parts = name.splitn(3, '-');
+        let numbers: Vec<u64> = parts
+            .next()?
+            .split('.')
+            .map(|part| {
+                (!part.is_empty() && part.bytes().all(|digit| digit.is_ascii_digit()))
+                    .then(|| part.parse().ok())
+                    .flatten()
+            })
+            .collect::<Option<Vec<u64>>>()?;
+        let recipe = parts.next()?;
+        let rest = parts.next()?;
+        if numbers.len() != 3
+            || recipe.is_empty()
+            || !recipe.bytes().all(|digit| digit.is_ascii_digit())
+            || rest.is_empty()
+        {
+            return None;
+        }
+        let folder = entry.path();
+        let kind = fs::symlink_metadata(&folder).ok()?;
+        let marked = [Pantry::READY, Pantry::LOCK].iter().any(|marker| {
+            fs::symlink_metadata(folder.join(marker)).is_ok_and(|found| found.is_file())
+        });
+        (kind.is_dir() && marked).then(|| Shelf {
+            bytes: match whole {
+                true => Self::weighed(&folder),
+                false => Self::weighed(&folder.join(Pantry::LIBRARY)),
+            },
+            name,
+            folder,
+            version: (numbers[0], numbers[1], numbers[2]),
+        })
+    }
+
+    fn weighed(folder: &Path) -> u64 {
+        let mut bytes = 0;
+        let mut ahead = vec![folder.to_path_buf()];
+        while let Some(next) = ahead.pop() {
+            for entry in fs::read_dir(&next).into_iter().flatten().flatten() {
+                match entry.file_type() {
+                    Ok(kind) if kind.is_dir() => ahead.push(entry.path()),
+                    Ok(kind) if kind.is_file() => {
+                        bytes += fs::symlink_metadata(entry.path()).map_or(0, |found| found.len());
+                    }
+                    _ => {}
+                }
+            }
+        }
+        bytes
+    }
+
+    fn shown(&self) -> String {
+        format!("{} ({} MB)", self.name, self.bytes.div_ceil(1_000_000))
+    }
+
+    fn own(&self) -> bool {
+        format!("{}.{}.{}", self.version.0, self.version.1, self.version.2)
+            == env!("CARGO_PKG_VERSION")
+    }
+
+    fn early(&self) -> bool {
+        self.version < Pantry::FIRST
+    }
+
+    fn held(&self, name: &str, made: bool) -> Result<Option<fs::File>, String> {
+        use std::os::unix::fs::OpenOptionsExt;
+        let mut options = fs::OpenOptions::new();
+        options
+            .read(true)
+            .custom_flags(Platform::HOST.nofollow | Platform::HOST.nonblock);
+        if made {
+            options.write(true).create(true).truncate(false);
+        }
+        let file = match options.open(self.folder.join(name)) {
+            Ok(file) => file,
+            Err(error) if error.kind() == io::ErrorKind::NotFound && !made => return Ok(None),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {
+                return Err(String::from(Pantry::GONE));
+            }
+            Err(error) => return Err(format!("its file {name} cannot be opened: {error}")),
+        };
+        if !file.metadata().is_ok_and(|found| found.is_file()) {
+            return Err(format!("its file {name} is no regular file"));
+        }
+        match file.try_lock() {
+            Ok(()) => Ok(Some(file)),
+            Err(fs::TryLockError::WouldBlock) => Err(String::from(match name {
+                Pantry::LOCK => {
+                    "another process holds its lock: a start of that version that prepares it, or another prune"
+                }
+                _ => {
+                    "another process holds its file in-use: a server of that version, or another prune"
+                }
+            })),
+            Err(fs::TryLockError::Error(error)) => Err(format!(
+                "its file {name} cannot be locked here, so it is not known whether a server uses it: {error}"
+            )),
+        }
+    }
+}
+
+struct Pantry {
+    cache: PathBuf,
+}
+
+impl Pantry {
+    const FIRST: (u64, u64, u64) = (0, 1, 35);
+    const READY: &'static str = "ready";
+    const LOCK: &'static str = "lock";
+    const LIBRARY: &'static str = "library";
+    const GONE: &'static str = "gone";
+    const ASIDE: &'static str = "rusterpret-removing";
+    const REMNANT: &'static str = "left by a prune that was interrupted";
+    const EARLY: &'static str = "a server of a version before 0.1.35 does not show that it runs; `--all` removes it, and a server of that version that still runs takes no change of a page after it until it is restarted";
+    const USAGE: &'static str = "usage: rusterpret cache\n       rusterpret cache prune [--all] [--dry-run]\n\n`cache` lists the prepared libraries in the cache folder. `cache prune` removes those of other versions that no server uses and no start prepares; the library of this version stays. A server of a version before 0.1.35 does not show that it runs, so its folder is removed only with `--all`, and such a server that still runs takes no change of a page after it until it is restarted. `--dry-run` shows what would be removed and removes nothing.";
+
+    fn run(rest: &[&str]) -> ExitCode {
+        let (prune, all, dry) = match rest {
+            [] => (false, false, false),
+            ["prune", flags @ ..] => {
+                let known = flags
+                    .iter()
+                    .all(|flag| ["--all", "--dry-run"].contains(flag));
+                if !known || flags.len() > 2 || (flags.len() == 2 && flags[0] == flags[1]) {
+                    eprintln!("{}", Self::USAGE);
+                    return ExitCode::from(2);
+                }
+                (true, flags.contains(&"--all"), flags.contains(&"--dry-run"))
+            }
+            _ => {
+                eprintln!("{}", Self::USAGE);
+                return ExitCode::from(2);
+            }
+        };
+        let Some(cache) = Library::home() else {
+            eprintln!("rusterpret: no cache folder: set HOME or RUSTERPRET_CACHE");
+            return ExitCode::FAILURE;
+        };
+        let pantry = Pantry { cache };
+        match prune {
+            false => pantry.listed(),
+            true => pantry.pruned(all, dry),
+        }
+    }
+
+    fn shelves(&self, whole: bool) -> Vec<Shelf> {
+        let mut shelves: Vec<Shelf> = fs::read_dir(&self.cache)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .filter_map(|entry| Shelf::read(&entry, whole))
+            .collect();
+        shelves.sort_by(|one, other| one.name.cmp(&other.name));
+        shelves
+    }
+
+    fn remnants(&self) -> Vec<Shelf> {
+        let start = format!(".{}-", Self::ASIDE);
+        let mut found: Vec<Shelf> = fs::read_dir(&self.cache)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .filter_map(|entry| {
+                let name = entry.file_name().into_string().ok()?;
+                let (number, rest) = name.strip_prefix(&start)?.split_once('-')?;
+                let numbered =
+                    !number.is_empty() && number.bytes().all(|digit| digit.is_ascii_digit());
+                let folder = entry.path();
+                let real = fs::symlink_metadata(&folder).is_ok_and(|found| found.is_dir());
+                (numbered && !rest.is_empty() && real).then(|| Shelf {
+                    bytes: Shelf::weighed(&folder),
+                    name,
+                    folder,
+                    version: (0, 0, 0),
+                })
+            })
+            .collect();
+        found.sort_by(|one, other| one.name.cmp(&other.name));
+        found
+    }
+
+    fn state(shelf: &Shelf) -> String {
+        if shelf.own() {
+            return String::from("this version");
+        }
+        if shelf.early() {
+            return String::from(Self::EARLY);
+        }
+        match (
+            shelf.held(Self::LOCK, false),
+            shelf.held(Tenancy::FILE, false),
+        ) {
+            (Ok(_), Ok(_)) => String::from("no server uses it"),
+            (Err(reason), _) | (_, Err(reason)) => reason,
+        }
+    }
+
+    fn listed(&self) -> ExitCode {
+        println!("cache folder {}", self.cache.display());
+        let shelves = self.shelves(true);
+        if shelves.is_empty() {
+            println!("no prepared library");
+        }
+        for shelf in &shelves {
+            println!("{}: {}", shelf.shown(), Self::state(shelf));
+        }
+        for remnant in self.remnants() {
+            println!("{}: {}", remnant.shown(), Self::REMNANT);
+        }
+        ExitCode::SUCCESS
+    }
+
+    fn pruned(&self, all: bool, dry: bool) -> ExitCode {
+        let mut failed = false;
+        let mut freed = 0;
+        for shelf in self.shelves(true) {
+            if shelf.own() {
+                println!("kept {}: this version", shelf.shown());
+                continue;
+            }
+            if shelf.early() && !all {
+                println!("kept {}: {}", shelf.shown(), Self::EARLY);
+                continue;
+            }
+            let held = shelf
+                .held(Self::LOCK, !dry)
+                .and_then(|lock| Ok((lock, shelf.held(Tenancy::FILE, !dry)?)));
+            let held = match held {
+                Ok(held) => held,
+                Err(reason) if reason == Self::GONE => {
+                    println!("gone {}: another process removed it", shelf.name);
+                    continue;
+                }
+                Err(reason) => {
+                    println!("kept {}: {reason}", shelf.shown());
+                    continue;
+                }
+            };
+            let early = match shelf.early() {
+                true => {
+                    "; a server of that version that still runs takes no change of a page until it is restarted"
+                }
+                false => "",
+            };
+            if dry {
+                println!("would remove {}{early}", shelf.shown());
+                freed += shelf.bytes;
+                continue;
+            }
+            let aside = self.cache.join(format!(
+                ".{}-{}-{}",
+                Self::ASIDE,
+                std::process::id(),
+                shelf.name
+            ));
+            let removed =
+                fs::rename(&shelf.folder, &aside).and_then(|()| fs::remove_dir_all(&aside));
+            match removed {
+                Ok(()) => {
+                    println!("removed {}{early}", shelf.shown());
+                    freed += shelf.bytes;
+                }
+                Err(error) if error.kind() == io::ErrorKind::NotFound => {
+                    println!("gone {}: another process removed it", shelf.name);
+                }
+                Err(error) => {
+                    failed = true;
+                    println!("not removed {}: {error}", shelf.shown());
+                }
+            }
+            drop(held);
+        }
+        for remnant in self.remnants() {
+            let held = remnant
+                .held(Self::LOCK, false)
+                .and_then(|lock| Ok((lock, remnant.held(Tenancy::FILE, false)?)));
+            if let Err(reason) = held {
+                println!("kept {}: {}; {reason}", remnant.shown(), Self::REMNANT);
+                continue;
+            }
+            if dry {
+                println!("would remove {}: {}", remnant.shown(), Self::REMNANT);
+                freed += remnant.bytes;
+                continue;
+            }
+            let start = format!(".{}-", Self::ASIDE);
+            let rest = remnant
+                .name
+                .strip_prefix(&start)
+                .and_then(|named| named.split_once('-'))
+                .map_or("", |(_, rest)| rest);
+            let aside = self
+                .cache
+                .join(format!("{start}{}-{rest}", std::process::id()));
+            let removed =
+                fs::rename(&remnant.folder, &aside).and_then(|()| fs::remove_dir_all(&aside));
+            match removed {
+                Ok(()) => {
+                    println!("removed {}: {}", remnant.shown(), Self::REMNANT);
+                    freed += remnant.bytes;
+                }
+                Err(error) if error.kind() == io::ErrorKind::NotFound => {
+                    println!("gone {}: another process removed it", remnant.name);
+                }
+                Err(error) => {
+                    failed = true;
+                    println!("not removed {}: {error}", remnant.shown());
+                }
+            }
+            drop(held);
+        }
+        println!(
+            "{} {} MB",
+            match dry {
+                true => "would free",
+                false => "freed",
+            },
+            freed.div_ceil(1_000_000)
+        );
+        match failed {
+            true => ExitCode::FAILURE,
+            false => ExitCode::SUCCESS,
+        }
+    }
+
+    fn told(cache: &Path) -> Option<String> {
+        let pantry = Pantry {
+            cache: cache.to_path_buf(),
+        };
+        let others: Vec<Shelf> = pantry
+            .shelves(false)
+            .into_iter()
+            .filter(|shelf| !shelf.own())
+            .collect();
+        let bytes: u64 = others.iter().map(|shelf| shelf.bytes).sum();
+        (!others.is_empty()).then(|| {
+            format!(
+                "rusterpret: the cache folder holds {} prepared {} of other versions, {} MB for the libraries alone; `rusterpret cache` lists them with what else they hold, and `rusterpret cache prune` removes those no server uses",
+                others.len(),
+                match others.len() {
+                    1 => "library",
+                    _ => "libraries",
+                },
+                bytes.div_ceil(1_000_000)
+            )
+        })
+    }
+}
+
 struct Workshop {
     shelf: Mutex<HashMap<PathBuf, Arc<Mutex<Slot>>>>,
     workers: Workers,
@@ -13627,6 +14209,40 @@ struct Workshop {
 impl Workshop {
     fn analysed(&self, job: Job) -> (Outcome, Vec<Seen>, Notices) {
         self.workers.analyse(job)
+    }
+
+    fn examined(
+        &self,
+        path: &str,
+        source: &str,
+        root: &Path,
+        built: Arc<Built>,
+    ) -> ((Outcome, Vec<Seen>, Notices), Arc<Built>) {
+        let found = self.analysed(self.job(path, source, root, &built));
+        if !self.stock.vanished(&found.0) {
+            return (found, built);
+        }
+        self.journal.note(
+            "rusterpret: the prepared standard library is gone from the cache folder, so it is prepared again",
+        );
+        self.workers.renew();
+        self.crates.forget();
+        self.stock.restock();
+        let built = match self.built() {
+            Ok(built) => built,
+            Err((trouble, report)) => {
+                return (
+                    (
+                        Outcome::Rejected(trouble, report),
+                        Vec::new(),
+                        Notices::default(),
+                    ),
+                    built,
+                );
+            }
+        };
+        self.stock.occupy();
+        (self.analysed(self.job(path, source, root, &built)), built)
     }
 
     fn built(&self) -> Result<Arc<Built>, (Trouble, String)> {
@@ -13771,8 +14387,8 @@ impl Workshop {
             pending: &pending,
         };
         let started = Instant::now();
-        let (outcome, sources, notices) =
-            self.analysed(self.job(&page.name, &pending.source, &page.root, &built));
+        let ((outcome, sources, notices), _) =
+            self.examined(&page.name, &pending.source, &page.root, built);
         let state = match &outcome {
             Outcome::Ready(program) => format!(
                 "ready, {} library functions kept, {} translated, {} sent",
@@ -15394,6 +16010,11 @@ impl Crates {
 
     fn mark(&self) -> Option<u64> {
         self.inputs().map(|inputs| inputs.mark)
+    }
+
+    fn forget(&self) {
+        let mut yard = self.yard.lock().unwrap_or_else(PoisonError::into_inner);
+        yard.built = None;
     }
 
     fn current(self: &Arc<Self>, deadline: Instant) -> Result<Arc<Built>, ()> {
@@ -18521,6 +19142,7 @@ impl Fuzz {
                         journal: Arc::clone(&journal),
                         shelved: Larder::stocked(true),
                         placed: true,
+                        tenancy: Mutex::default(),
                     },
                     journal: Arc::clone(&journal),
                 },
@@ -18661,6 +19283,34 @@ impl Fuzz {
         Self::agrees::<u32>(&text, 4, false);
         Self::agrees::<i64>(&text, 8, true);
         Self::agrees::<u64>(&text, 8, false);
+        let wide = Self::bytes(
+            Shape::Integer {
+                size: Shape::WIDE,
+                signed: true,
+            }
+            .parse(&text),
+        );
+        assert_eq!(
+            wide,
+            text.parse::<i128>()
+                .ok()
+                .map(|value| value.to_le_bytes().to_vec()),
+            "{text:?} as i128"
+        );
+        let wide = Self::bytes(
+            Shape::Integer {
+                size: Shape::WIDE,
+                signed: false,
+            }
+            .parse(&text),
+        );
+        assert_eq!(
+            wide,
+            text.parse::<u128>()
+                .ok()
+                .map(|value| value.to_le_bytes().to_vec()),
+            "{text:?} as u128"
+        );
         let flag = Self::bytes(Shape::Flag.parse(&text));
         let expected = text.parse::<bool>().ok().map(|value| vec![u8::from(value)]);
         assert_eq!(flag, expected, "{text:?} as bool");
@@ -20176,10 +20826,10 @@ impl Control<'_> {
         let started = Instant::now();
         let (outcome, notices) = match server.workshop.built() {
             Ok(built) => {
-                let job = server
-                    .workshop
-                    .job(name, source, server.site.folder(), &built);
-                let (outcome, _, notices) = server.workshop.analysed(job);
+                let ((outcome, _, notices), _) =
+                    server
+                        .workshop
+                        .examined(name, source, server.site.folder(), built);
                 (outcome, notices)
             }
             Err((trouble, report)) => (Outcome::Rejected(trouble, report), Notices::default()),
@@ -22365,6 +23015,7 @@ impl Playground {
             }
         };
         let limit = Duration::from_secs(Crates::LIMIT);
+        let _tenancy = Tenancy::taken(&Library::places(&cache, true).0);
         if let Err((_, report)) = Library::prepare(&cache, &journal, limit, true) {
             eprint!("{report}");
             return ExitCode::FAILURE;
@@ -23698,13 +24349,15 @@ struct Options {
     cargo: Duration,
     api: bool,
     hosts: Vec<String>,
+    target: Option<String>,
 }
 
 struct Cli;
 
 impl Cli {
     const VERSION: [&'static str; 2] = ["--version", "-V"];
-    const USAGE: &'static str = "usage: rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--cargo-limit <seconds>] [--lock-limit <seconds>] [--api [--host <name>]]\n       rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api] [--host <name>]] [--analysis-limit <seconds>] [--cargo-limit <seconds>] [--lock-limit <seconds>]\n       rusterpret playground [--port <port>] [--preview-port <port> | --one-address] [--sessions <number>] [--idle <seconds>] [--lifetime <seconds>] [--call-limit <seconds>] [--host <name>] [--machine <program> --kernel <file> --image <file> [--memory <MiB>] [--processors <number>]]\n       rusterpret --version | -V";
+    const API: &'static str = "--api";
+    const USAGE: &'static str = "usage: rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--cargo-limit <seconds>] [--lock-limit <seconds>] [--api [--host <name>]]\n       rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api] [--host <name>]] [--analysis-limit <seconds>] [--cargo-limit <seconds>] [--lock-limit <seconds>]\n       rusterpret playground [--port <port>] [--preview-port <port> | --one-address] [--sessions <number>] [--idle <seconds>] [--lifetime <seconds>] [--call-limit <seconds>] [--host <name>] [--machine <program> --kernel <file> --image <file> [--memory <MiB>] [--processors <number>]]\n       rusterpret cache [prune [--all] [--dry-run]]\n       rusterpret --version | -V";
 
     fn options(rest: &[&str], served: bool) -> Option<Options> {
         let mut options = Options {
@@ -23714,11 +24367,12 @@ impl Cli {
             cargo: Duration::from_secs(Crates::LIMIT),
             api: false,
             hosts: Vec::new(),
+            target: None,
         };
         let mut rest = rest.iter();
         while let Some(name) = rest.next() {
             match *name {
-                "--api" => options.api = true,
+                Self::API => options.api = true,
                 "--host" => {
                     let host = rest.next().filter(|host| {
                         !host.is_empty() && host.chars().all(|sign| sign.is_ascii_graphic())
@@ -23739,6 +24393,9 @@ impl Cli {
                         _ => options.patience = limit,
                     }
                 }
+                target if !target.starts_with("--") && options.target.is_none() => {
+                    options.target = Some(target.to_owned());
+                }
                 _ => return None,
             }
         }
@@ -23752,7 +24409,7 @@ impl Cli {
         arguments
             .into_iter()
             .flat_map(|argument| match argument.split_once('=') {
-                Some((name, value)) if argument.starts_with("--") => {
+                Some((name, value)) if argument.starts_with("--") && name != Self::API => {
                     vec![name.to_owned(), value.to_owned()]
                 }
                 _ => vec![argument],
@@ -23802,19 +24459,19 @@ impl Cli {
         if let ["playground", rest @ ..] = arguments.as_slice() {
             return Playground::run(rest);
         }
+        if let ["cache", rest @ ..] = arguments.as_slice() {
+            return Pantry::run(rest);
+        }
         let (served, rest) = match arguments.as_slice() {
             ["serve", rest @ ..] => (true, rest),
             ["mcp", rest @ ..] => (false, rest),
             rest => (true, rest),
         };
-        let (target, rest) = match rest {
-            [first, rest @ ..] if !first.starts_with("--") => (*first, rest),
-            rest => (".", rest),
-        };
         let Some(options) = Self::options(rest, served) else {
             eprintln!("{}", Self::USAGE);
             return ExitCode::from(2);
         };
+        let target = options.target.as_deref().unwrap_or(".");
         let Some(site) = Site::open(target) else {
             eprintln!("rusterpret: {target} is neither a folder nor a readable .rs file");
             return ExitCode::from(2);
@@ -23847,6 +24504,7 @@ impl Cli {
             }
         };
         let (_, library, _) = Library::places(&cache, guarded);
+        let shelves = cache.clone();
         let stock = Larder {
             cache: Some(cache),
             limit: options.cargo,
@@ -23854,6 +24512,7 @@ impl Cli {
             journal: Arc::clone(&journal),
             shelved: Larder::stocked(false),
             placed: guarded,
+            tenancy: Mutex::default(),
         };
         let stocked = match stock.first() {
             Ok(()) => true,
@@ -23907,6 +24566,9 @@ impl Cli {
             hosts,
         });
         server.announce();
+        if let Some(told) = Pantry::told(&shelves) {
+            server.journal.note(told);
+        }
         match listener {
             Some(listener) if served => {
                 Tether::hold();

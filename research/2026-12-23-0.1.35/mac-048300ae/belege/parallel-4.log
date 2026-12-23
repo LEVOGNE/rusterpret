@@ -1,0 +1,21 @@
+Cache geprüft: cache-parallel-048300ae | cache prune --all | Exit 0 | 26.1 ms
+stdout:
+gone 0.1.103-2-mac-048300ae-parallel: another process removed it
+gone 0.1.104-2-mac-048300ae-parallel: another process removed it
+removed 0.1.105-2-mac-048300ae-parallel (1 MB)
+gone 0.1.106-2-mac-048300ae-parallel: another process removed it
+kept 0.1.107-2-mac-048300ae-parallel (1 MB): another process holds its lock: a start of that version that prepares it, or another prune
+removed 0.1.108-2-mac-048300ae-parallel (1 MB)
+gone 0.1.109-2-mac-048300ae-parallel: another process removed it
+kept 0.1.110-2-mac-048300ae-parallel (1 MB): another process holds its lock: a start of that version that prepares it, or another prune
+kept 0.1.111-2-mac-048300ae-parallel (1 MB): another process holds its lock: a start of that version that prepares it, or another prune
+removed 0.1.112-2-mac-048300ae-parallel (1 MB)
+gone 0.1.113-2-mac-048300ae-parallel: another process removed it
+kept 0.1.114-2-mac-048300ae-parallel (1 MB): another process holds its lock: a start of that version that prepares it, or another prune
+kept 0.1.115-2-mac-048300ae-parallel (1 MB): another process holds its lock: a start of that version that prepares it, or another prune
+removed 0.1.116-2-mac-048300ae-parallel (1 MB)
+gone 0.1.117-2-mac-048300ae-parallel: another process removed it
+gone 0.1.118-2-mac-048300ae-parallel: another process removed it
+kept 0.1.119-2-mac-048300ae-parallel (1 MB): another process holds its lock: a start of that version that prepares it, or another prune
+freed 2 MB
+stderr:

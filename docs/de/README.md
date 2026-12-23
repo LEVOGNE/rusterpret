@@ -117,13 +117,13 @@ da ist:
 
 ```console
 $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools --component rust-src
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.34
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.35
 ```
 
-`rusterpret --version` oder `-V` gibt die installierte Version aus, etwa `rusterpret 0.1.34`; bis
+`rusterpret --version` oder `-V` gibt die installierte Version aus, etwa `rusterpret 0.1.35`; bis
 0.1.17 gab es stattdessen die Aufrufhilfe aus.
 
-Rusterpret 0.1.34 ist unter Linux auf x86_64 getestet. Seine Tests laufen auch mit der
+Rusterpret 0.1.35 ist unter Linux auf x86_64 getestet. Seine Tests laufen auch mit der
 Standardbibliothek von macOS auf Apple Silicon, unter Linux interpretiert. Auf einem MacBook mit
 Apple M5 Max und macOS 27.0.1 hat der Agent „Rusterpret Debugger“ 0.1.7 mit dem Installer dieses
 README installiert, genommen vom Tag `v0.1.7`, die erste Seite und ihre Änderung ausgeliefert und
@@ -253,7 +253,7 @@ Starte Rusterpret damit:
 
 ```console
 $ rusterpret serve hello.rs
-rusterpret 0.1.34 serving hello.rs
+rusterpret 0.1.35 serving hello.rs
 http://127.0.0.1:8787/
 ```
 
@@ -307,7 +307,7 @@ Parameter x is missing: `run` takes `x: i32`. Example: /?x=7
 `/run` ist ein zweiter Name für `/`, also funktioniert auch `/run?x=7`.
 
 Parameter werden über ihre Namen gefunden. `run` darf mehrere annehmen, von jedem Ganzzahltyp bis
-64 Bit, von `bool`, von `&str` und von `Option<&str>`, das `None` ist, wenn der Wert fehlt:
+128 Bit, von `bool`, von `&str` und von `Option<&str>`, das `None` ist, wenn der Wert fehlt:
 
 ```rust
 pub fn run(name: &str, times: u8, loud: bool) -> String {
@@ -693,7 +693,7 @@ $ cd research/2026-12-04-first-crate/project
 $ rusterpret serve
 rusterpret: preparing the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project with cargo ...
 prepared the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project in 336 ms (ready: strsim 0.11.1)
-rusterpret 0.1.34 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
+rusterpret 0.1.35 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
 http://127.0.0.1:8787/
 $ curl http://127.0.0.1:8787/
 1
@@ -922,7 +922,7 @@ Typprüfung und den echten Borrow-Checker durchlaufen hat. Und der Weg von einer
 Ergebnis schrumpft auf einmal Speichern und einmal Neuladen. Ein Besucher braucht nichts als einen
 Browser.
 
-Das ist Version 0.1.34. 0.0.1 war der erste vollständige Weg von einer echten `.rs`-Datei zu einer
+Das ist Version 0.1.35. 0.0.1 war der erste vollständige Weg von einer echten `.rs`-Datei zu einer
 Antwort im Browser, für einen bewusst winzigen Teil der Sprache. 0.0.2 machte diesen Weg korrekt und
 verlässlich. 0.0.3 führte zum ersten Mal gewöhnliches Rust aus: deine eigenen Datentypen, Module und
 die Standardbibliothek. 0.1.0 war die erste Version mit einem belegten Meilenstein: Ihre Arithmetik
@@ -975,12 +975,12 @@ Symbolnamen oder eine native Bibliothek, die die Toolchain nicht nennt. Es ist w
 Entwicklungswerkzeug für eine einzelne Maschine, und die Liste dessen, was es noch nicht ausführen
 kann, steht weiter unten.
 
-## Was 0.1.34 ausführen kann
+## Was 0.1.35 ausführen kann
 
-Rusterpret 0.1.34 interpretiert gewöhnliches Rust. Eine Seite ist eine `.rs`-Datei mit den Modulen,
+Rusterpret 0.1.35 interpretiert gewöhnliches Rust. Eine Seite ist eine `.rs`-Datei mit den Modulen,
 die sie deklariert.
 
-| Bereich | In 0.1.34 unterstützt |
+| Bereich | In 0.1.35 unterstützt |
 | --- | --- |
 | Typen | alle Ganzzahltypen, `f32`, `f64`, `bool`, `char`, Tupel, Arrays, Slices, `&str`, Referenzen, rohe Zeiger, Funktionszeiger aus Funktionen und aus Closures |
 | Eigene Typen | Structs, Enums mit Daten, Unions, `impl`-Blöcke, Traits mit Standardmethoden, assoziierte Typen und Konstanten, Generics, Trait-Objekte (`dyn`), Operatorüberladung, `Drop` |
@@ -992,7 +992,7 @@ die sie deklariert.
 | Unsafe-Code | rohe Zeiger, `transmute`, Unions, `Box::into_raw`, 22 Funktionen aus `std::arch::x86_64` für SSE2. Undefiniertes Verhalten wird nicht erkannt |
 | Mehrere Dateien | `mod name;` neben der Seite, verschachtelte Modulordner (`outer.rs` mit `outer/inner.rs` oder `tree/mod.rs`), `include_str!` |
 | Bibliotheken | die Abhängigkeiten, die eine `Cargo.toml` und eine `Cargo.lock` im ausgelieferten Ordner nennen, von crates.io und schon im Cargo-Home, ohne Build-Skripte und prozedurale Makros, siehe [Eine Bibliothek von crates.io](#eine-bibliothek-von-cratesio), und deine eigenen Bibliotheken unterhalb dieses Ordners, siehe [Eigene Bibliotheken](#eigene-bibliotheken). Ausgeführt mit `strsim` 0.11.1 und mit lokalen Bibliotheken der Editionen 2021 und 2024. Mit 501 abgelehnt: eine lokale Bibliothek, die über einen Link erreicht wird, ein Workspace mit Mitgliedern, `panic = "abort"` im Profil; `[lints]` in einer `Cargo.toml`, Flags für den Compiler, `[patch]` und `[replace]`; `#![feature]` in einer Crate von crates.io gibt `E0725`; die Crate `libc` und mit ihr jede Crate, die sie nutzt, wird wegen ihres Build-Skripts abgelehnt |
-| Einstiegspunkt | `pub fn run`, mit Parametern von Ganzzahltypen bis 64 Bit, `bool`, `&str` oder `Option<&str>`, mit Rückgabe einer Ganzzahl, `String`, `&'static str` oder einer Seitenantwort, also eines Structs mit `status`, `location` und `body`. `pub fn post` für ein Formular, mit denselben Regeln |
+| Einstiegspunkt | `pub fn run`, mit Parametern von Ganzzahltypen bis 128 Bit, `bool`, `&str` oder `Option<&str>`, mit Rückgabe einer Ganzzahl, `String`, `&'static str` oder einer Seitenantwort, also eines Structs mit `status`, `location` und `body`. `pub fn post` für ein Formular, mit denselben Regeln |
 | Ergebnisse | eine Ganzzahl als reiner Text, Text als HTML, eine Seitenantwort mit eigenem Status und `Location` |
 
 Ergebnisse, Text und Panic-Meldungen werden in den Tests mit denselben, nativ kompilierten Dateien
@@ -1011,7 +1011,7 @@ $ curl http://127.0.0.1:8787/
 rusterpret: runtime error in `run`: the program reached a call to the foreign function `libc::unix::chown`, which is not supported yet
 ```
 
-Noch nicht unterstützt: Parameter von 128-Bit-Ganzzahltypen, Dateien außerhalb des ausgelieferten
+Noch nicht unterstützt: Dateien außerhalb des ausgelieferten
 Ordners, der Eigentümer einer Datei, die Umgebung, Prozesse und Sockets, Threads, `async`-Closures,
 Crates mit einem Build-Skript oder einem prozeduralen Makro, Workspaces ohne Paket an ihrer Wurzel, Crates aus
 git oder aus einer anderen Registry als crates.io, fremde Funktionen, Inline-Assembler,
@@ -1393,7 +1393,7 @@ Die API ist aus, bis du sie einschaltest:
 
 ```console
 $ RUSTERPRET_TOKEN=my-secret rusterpret serve ./site --api
-rusterpret 0.1.34 serving /home/you/site
+rusterpret 0.1.35 serving /home/you/site
 http://127.0.0.1:8787/
 api http://127.0.0.1:8787/.rusterpret/api and mcp http://127.0.0.1:8787/.rusterpret/mcp, token from RUSTERPRET_TOKEN
 ```
@@ -1586,7 +1586,7 @@ wie bei `serve`.
 
 ```console
 $ rusterpret playground
-rusterpret 0.1.34 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
+rusterpret 0.1.35 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
 http://127.0.0.1:8787/
 previews at http://127.0.0.1:41873/.rusterpret/preview/
 isolation: none. Every session is a process of this user, so this is for development only
@@ -1638,7 +1638,7 @@ Die Sitzung und der Schlüssel einer Vorschau sind je 32 Hexadezimalziffern und 
 
 Lies das, bevor du einen Playground jemand anderem zeigst.
 
-In 0.1.34 **grenzt das Betriebssystem nichts ab**. Jede Sitzung ist ein Prozess des Benutzers, der
+In 0.1.35 **grenzt das Betriebssystem nichts ab**. Jede Sitzung ist ein Prozess des Benutzers, der
 den Playground gestartet hat, mit dessen Rechten. Was eine Seite in ihrer Sitzung hält, ist
 Rusterpret selbst, mit den Prüfungen
 [der Schnittstelle](#was-eine-seite-lesen-kann-solange-die-schnittstelle-eingeschaltet-ist): Eine
@@ -1671,9 +1671,12 @@ sie hält, ist offen, siehe [Bekannte Grenzen](#bekannte-grenzen-von-0126).
 rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--cargo-limit <seconds>] [--lock-limit <seconds>] [--api [--host <name>]]
 rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api] [--host <name>]] [--analysis-limit <seconds>] [--cargo-limit <seconds>] [--lock-limit <seconds>]
 rusterpret playground [--port <port>] [--preview-port <port> | --one-address] [--sessions <number>] [--idle <seconds>] [--lifetime <seconds>] [--call-limit <seconds>] [--host <name>] [--machine <program> --kernel <file> --image <file> [--memory <MiB>] [--processors <number>]]
+rusterpret cache [prune [--all] [--dry-run]]
 ```
 
-Ohne Ordner oder Datei wird der aktuelle Ordner ausgeliefert.
+Ohne Ordner oder Datei wird der aktuelle Ordner ausgeliefert. Seit 0.1.35 darf der Ordner oder die
+Datei vor, zwischen oder nach den Optionen stehen: `rusterpret serve --api ./site --port 0` liefert
+`./site` aus.
 
 Eine Option und ihr Wert dürfen auch ein Argument mit `=` dazwischen sein: `--port=8787` bedeutet
 `--port 8787`. Eine Option ohne Wert nimmt auch so keinen an, `--api=true` endet also mit der
@@ -1733,6 +1736,43 @@ Programm Firecracker, der Kernel des Gastes und das Abbild mit der Laufzeit, auf
 eine echte Maschine gestartet, siehe
 [Was eine Sitzung abgrenzt und was nicht](#was-eine-sitzung-abgrenzt-und-was-nicht).
 
+`cache` listet die vorbereiteten Standardbibliotheken im Cache-Ordner auf, jede etwa 100 MB groß wie
+oben, mit der Version, die sie angelegt hat, und ob sie in Gebrauch ist. Jede Version bereitet ihre
+eigene vor und lässt die anderen liegen; seit 0.1.35 nennt der Start eines Servers, wie viele es
+sind und wie viel Platz ihre Bibliotheken belegen, ohne das, was ein solcher Ordner sonst enthält;
+das zählt `cache` zusammen. `cache prune` entfernt die Ordner anderer Versionen, die kein Server
+nutzt und kein Start vorbereitet:
+
+```console
+$ rusterpret cache prune --dry-run
+would remove 0.1.33-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB)
+kept 0.1.34-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): another process holds its file in-use: a server of that version, or another prune
+kept 0.1.35-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): this version
+would free 106 MB
+```
+
+Es zählt Größen in Millionen Bytes, deshalb erscheint eine Bibliothek dort mit 106 MB. Es berührt
+nur Ordner des Cache-Ordners, deren Name und Dateien die sind, die Rusterpret anlegt, folgt keinem
+Link und lässt die Bibliothek der Version stehen, die es ausführt. Seit 0.1.35 hält jeder Server und
+jeder Analyseprozess eine gemeinsame Sperre auf die Datei `in-use` der Bibliothek, die er nutzt, und
+ein Start, der eine vorbereitet, hält `lock`; `prune` entfernt einen Ordner nur, wenn es beide
+zugleich für sich allein bekommt, und behält ihn, wenn das Dateisystem nicht sperrt. Ein Server
+einer Version vor 0.1.35 hält keine solche Sperre, deshalb wird sein Ordner behalten und mit diesem
+Grund aufgeführt. `--all` entfernt ihn ebenfalls; ein Server dieser Version, der noch läuft,
+übernimmt dann keine Änderung einer Seite mehr, bis er neu gestartet wird. `--dry-run` zeigt, was
+entfernt würde, und entfernt nichts. Ein Ordner, den es entfernt, wird zuerst in einen versteckten
+Namen umbenannt und dann entfernt, sodass ein zweites `prune` zur selben Zeit ihn nicht mehr
+vorfindet; einen solchen versteckten Ordner, den ein `prune` zurückließ, als es hart endete, führt
+`cache` auf, und das nächste `prune` entfernt ihn. `RUSTERPRET_CACHE` nennt den Ordner, in dem es
+arbeitet: Ein Ordner dort, dessen Name und Dateien dem Schema folgen, wird für einen von Rusterpret
+gehalten; nenne deshalb keinen Ordner, der etwas anderes enthält. Die Schnittstelle für Programme
+hat keine solche Operation: Ein Programm entfernt nichts im Cache-Ordner des Benutzers, der den
+Server ausführt.
+
+Ein Server ab 0.1.35, dessen Bibliothek entfernt wird, während er läuft, bereitet sie bei der
+nächsten Änderung einer Seite erneut vor, die dann einmal etwa 15 Sekunden dauert; eine Seite, die
+sich nicht geändert hat, antwortet wie zuvor.
+
 ## Voraussetzungen im Detail
 
 Rusterpret nutzt Interna des Compilers und braucht deshalb genau eine bestimmte Nightly-Toolchain mit drei
@@ -1745,7 +1785,7 @@ zusätzlichen Komponenten. Der Installer kümmert sich darum. Die Einzelheiten:
 | Speicherplatz | 1.0 GB für die Toolchain unter macOS, 1.5 GB unter Linux, und 100 MB für die vorbereitete Standardbibliothek, 200 MB, wenn sowohl der Server ohne die Schnittstelle als auch die Schnittstelle für Programme genutzt werden (seit 0.1.29) |
 | Cache-Ordner | `~/.cache/rusterpret` unter Linux, `~/Library/Caches/rusterpret` unter macOS oder der in `RUSTERPRET_CACHE` genannte Ordner |
 | Linker | der Linker des Systems: unter macOS aus den Command Line Tools von Xcode (`xcode-select --install`), unter Linux ein C-Compiler `cc` (unter Debian und Ubuntu aus `build-essential`) |
-| Getestete Plattform | 0.0.2 bis 0.1.34: Ubuntu 26.04 auf x86_64 (`x86_64-unknown-linux-gnu`). Seit 0.1.7 laufen die Tests dort auch mit der Standardbibliothek von `aarch64-apple-darwin`, unter Linux interpretiert. 0.1.7 bis 0.1.11, der Code von 0.1.12 und von 0.1.13 vor ihrer Veröffentlichung und der Abschnitt für Assistenten von 0.1.14 vor seiner Zusammenführung mit dem Playground: von Hand geprüft unter macOS 27.0.1 auf Apple M5 Max (`aarch64-apple-darwin`). 0.0.1: macOS 27 auf Apple Silicon |
+| Getestete Plattform | 0.0.2 bis 0.1.35: Ubuntu 26.04 auf x86_64 (`x86_64-unknown-linux-gnu`). Seit 0.1.7 laufen die Tests dort auch mit der Standardbibliothek von `aarch64-apple-darwin`, unter Linux interpretiert. 0.1.7 bis 0.1.11, der Code von 0.1.12 und von 0.1.13 vor ihrer Veröffentlichung und der Abschnitt für Assistenten von 0.1.14 vor seiner Zusammenführung mit dem Playground: von Hand geprüft unter macOS 27.0.1 auf Apple M5 Max (`aarch64-apple-darwin`). 0.0.1: macOS 27 auf Apple Silicon |
 
 Das gebaute Programm findet die Compiler-Bibliotheken dieser Toolchain über einen rpath, den `build.rs`
 setzt. Die Toolchain muss deshalb installiert bleiben. Deine normale Rust-Toolchain wird nicht
@@ -1770,21 +1810,24 @@ Die Befehle dieser Tabelle liefen auf der Linux-Testmaschine für 0.1.34 auf dem
 bevor die Version veröffentlicht wurde (`research/2026-12-22-0.1.34/readme-table/`); die Zeilen des
 Builds, der Installation, des Pakets und des ersten Starts liefen auf `9980ad0`, dessen Programm
 dasselbe ist, und die letzten vier Zeilen mit `testctl.py full` auf `7a8e228` und mit der Messung
-der Version. Bis 0.1.33 nannte dieser Satz jede neue Version, während der Changelog den letzten Lauf
-dieser Befehle für 0.1.22 festhält. Diese Maschine hält den Port 8787 für andere Arbeit frei,
-deshalb liefen jedes `serve` und jedes `mcp` mit einem Port dort mit einem anderen Port, und jedes
-`curl` fragte diesen Port ab:
+der Version. Für 0.1.35 liefen die Zeilen des Builds, der Installation, des Pakets und des ersten
+Starts erneut auf dem Code seines Tags und `testctl.py full` auf `169a037`; die übrigen Zeilen
+liefen dafür nicht erneut, und die Befehle von `rusterpret cache` stehen unter
+[Kommandozeile](#kommandozeile). Bis 0.1.33 nannte dieser Satz jede neue Version, während der
+Changelog den letzten Lauf dieser Befehle für 0.1.22 festhält. Diese Maschine hält den Port 8787 für
+andere Arbeit frei, deshalb liefen jedes `serve` und jedes `mcp` mit einem Port dort mit einem
+anderen Port, und jedes `curl` fragte diesen Port ab:
 
 | Befehl | Ergebnis |
 | --- | --- |
 | `rustup toolchain install` im Checkout | installiert `nightly-2026-11-14` mit den Komponenten aus `rust-toolchain.toml` |
-| `cargo build --release` | 11.59 s bei leerem Target-Verzeichnis bei einer Last von 0.9, gemessen für 0.1.17 und seitdem nicht erneut; Binärdatei von 2,717,992 Bytes mit dem endgültigen Code von 0.1.34 |
+| `cargo build --release` | 11.59 s bei leerem Target-Verzeichnis bei einer Last von 0.9, gemessen für 0.1.17 und seitdem nicht erneut; Binärdatei von 2,795,872 Bytes mit dem endgültigen Code von 0.1.35 |
 | `cargo run --release -- serve ./examples/calculator.rs` | Server läuft auf `127.0.0.1` und antwortet `16` |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | dasselbe, ohne cargo |
 | `cargo install --path . --root <directory>`, danach `rusterpret serve ./examples/calculator.rs` | der installierte Befehl läuft als Server auf `127.0.0.1` und antwortet `16` |
 | `cargo package`, danach außerhalb des Checkouts `cargo +nightly-2026-11-14 install --path <packaged crate> --root <directory>` | das Crate lässt sich so, wie es veröffentlicht wird, installieren und läuft als Server |
 | dieselbe Installation mit der Stable-Toolchain | scheitert wie oben beschrieben |
-| der erste Start des installierten Befehls mit leerem Cache-Ordner | bereitet die Standardbibliothek in 101 MB vor und läuft dann als Server: in 14.8 bis 19.2 s in der Messung von 0.1.24 und in 14.9 s im Lauf dieser Tabelle |
+| der erste Start des installierten Befehls mit leerem Cache-Ordner | bereitet die Standardbibliothek in 101 MB vor und läuft dann als Server: in 14.8 bis 19.2 s in der Messung von 0.1.24 und für 0.1.35 einmal in 31.8 s, während das System seine Dateien prüfte, und dann in 14.7 und 15.2 s, neben 14.8 und 15.1 s mit 0.1.34 im Wechsel |
 | `rusterpret serve hello.rs`, danach `curl http://127.0.0.1:8787/` | `42`, und `48` nach der Änderung von `6 * 7` in `6 * 8` |
 | `curl http://127.0.0.1:8787/` mit `examples/calculator.rs` | `16`, und `18` nach der Änderung von `let x = 8;` in `let x = 9;` |
 | `curl 'http://127.0.0.1:8787/?x=7'`, `?x=-1`, ohne `x` und mit `?x=2000000000`, mit `run(x: i32)` | `14`, `0`, der Satz über den fehlenden Parameter mit Status 400 und die Überlaufmeldung mit Status 500 |
@@ -1875,7 +1918,7 @@ Dieses README, das Changelog und die Benchmarks werden in sechs Sprachen gepfleg
 Spanisch, Französisch, Türkisch und Arabisch. Die Meldungen des Programms selbst und die Diagnosen des
 Compilers sind englisch.
 
-## Bekannte Grenzen von 0.1.34
+## Bekannte Grenzen von 0.1.35
 
 - Solange die Schnittstelle eingeschaltet ist, wird ein Crate allein aus den Dateien seines eigenen
   Ordners kompiliert, ein Crate, das eine Datei außerhalb davon einbindet, kompiliert dort also
@@ -1904,8 +1947,10 @@ Compilers sind englisch.
   `String` schreibt, und einen langen Typ ganz, wo `rustc` ihn in eine Datei schreibt. Der Text der
   Diagnosen einer Vorbereitung endet nach 128 KiB, wie JSON sie zählt, mit einer Zeile, die sagt, wie
   viel weggelassen wurde.
-- Ein Parameter von `run` oder `post` eines 128-Bit-Ganzzahltyps oder vom Typ `&mut str` beendet die
-  Anfrage mit 501.
+- Ein Parameter von `run` oder `post` vom Typ `&mut str` beendet die Anfrage mit 501. Ganzzahlen
+  von 128 Bit sind seit 0.1.35 als Parameter möglich.
+- Der Cache-Ordner behält die Bibliotheken früherer Versionen, bis `rusterpret cache prune` sie
+  entfernt; nichts entfernt sie von selbst.
 - Die Seite eines Projekts und ihre lokalen Bibliotheken übersetzt Rusterpret, nicht cargo, mit den
   Einstellungen, die cargo ihnen in seinen eigenen Aufrufen des Compilers gibt. Von den Flags für
   den Compiler werden zehn übernommen, siehe [Eigene Bibliotheken](#eigene-bibliotheken); ein

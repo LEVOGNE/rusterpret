@@ -1,0 +1,26 @@
+ProductName:		macOS
+ProductVersion:		27.3
+BuildVersion:		26C62
+arm64
+048300ae5903b962f773b990d1ba564b2f27f00a
+4051a7722270ba732b77694b5a035399b5ae6d4b
+4cb58ce9b8d89e451011952d05ba46cf4cdaee550f8f060211ebfd722b528b40  ../diff-vollstaendig.patch
+[toolchain]
+channel = "nightly-2026-11-14"
+profile = "minimal"
+components = ["rustc-dev", "llvm-tools", "rust-src", "rustfmt", "clippy"]
+rustc 1.102.0-nightly (5f4effd57 2026-11-13)
+binary: rustc
+commit-hash: 5f4effd579500175af844241eb179e756190f1e7
+commit-date: 2026-11-13
+host: aarch64-apple-darwin
+release: 1.102.0-nightly
+LLVM version: 23.1.5
+cargo 1.102.0-nightly (ede6cefea 2026-11-11)
+target/debug/rusterpret:                                                        Mach-O 64-bit executable arm64
+target/debug/build/rusterpret/80f0bcdd9f7058c6/out/acceptance-80f0bcdd9f7058c6: Mach-O 64-bit executable arm64
+
+Build: cargo +nightly-2026-11-14 test --locked --test acceptance --no-run
+Testbinary: the_cache_command_lists_and_prunes_only_folders_it_made_of_other_versions --exact --nocapture
+RUSTERPRET_TEST_SKIP=fifo
+Kanonischer Checkout-Status: sauber

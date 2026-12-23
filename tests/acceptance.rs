@@ -421,6 +421,14 @@ impl Veiled {
             ("the toolchain", Some(toolchain.clone())),
             ("the home folder", home),
             ("the temporary folder", set("TMPDIR")),
+            (
+                "the crates of the tests",
+                Some(PathBuf::from(Project::CRATES)),
+            ),
+            (
+                "the folders of the tests",
+                Some(PathBuf::from(env!("CARGO_TARGET_TMPDIR"))),
+            ),
         ] {
             for spelling in path.iter().flat_map(|path| Self::spelled(path)) {
                 hidden.push((name, spelling));
@@ -1595,7 +1603,7 @@ fn plain_pairs_of_number_and_flag_answer_like_native_rust() {
 #[test]
 fn rust_outside_the_scope_is_reported() {
     let live = Live::start("unsupported", Live::DOUBLED);
-    let entry = "`pub fn run` with parameters of integer types up to 64 bits, `bool`, `&str` or `Option<&str>`, returning an integer, `String`, `&'static str` or a struct with the fields `status: u16`, `location: Option<String>` and `body: String`";
+    let entry = "`pub fn run` with parameters of integer types up to 128 bits, `bool`, `&str` or `Option<&str>`, returning an integer, `String`, `&'static str` or a struct with the fields `status: u16`, `location: Option<String>` and `body: String`";
     let cases = [
         (
             "pub fn start(x: i32) -> i32 {\n    x\n}\n",
@@ -6238,6 +6246,7 @@ fn a_file_lock_ends_a_request_at_its_limit_and_a_lock_the_page_holds_itself_is_r
         );
     });
     assert_eq!(live.get("/warten").body, "gesperrt");
+    assert_eq!(live.get("/doppelt?way=geteilt").body, "beide geteilt");
     let started = Instant::now();
     let itself = live.get("/doppelt?way=zweimal");
     assert!(started.elapsed() < Duration::from_secs(1));
@@ -11251,6 +11260,853 @@ fn registry_entry_and_plugin_stay_in_step() {
     });
     Listing::serves("listing-registry-default", true, |_| Listing::entered(None));
     Listing::serves("listing-plugin", false, Listing::bundled);
+}
+
+#[test]
+fn the_folder_may_stand_before_between_or_after_the_options() {
+    let orders: [&[&str]; 5] = [
+        &["serve", "site", "--port", "0", "--api"],
+        &["serve", "--api", "--port", "0", "site"],
+        &["serve", "--port", "0", "site", "--api"],
+        &["--api", "site", "--port=0"],
+        &["--analysis-limit", "30", "--port", "0", "--api", "site"],
+    ];
+    for (round, order) in orders.into_iter().enumerate() {
+        let directory = Live::directory(&format!("option-order-{round}"));
+        let site = directory.join("site");
+        Live::put(&site.join("index.rs"), Live::DOUBLED.as_bytes());
+        Live::put(
+            &directory.join("index.rs"),
+            b"pub fn run(x: i32) -> i32 {\n    x\n}\n",
+        );
+        let mut command = Live::server();
+        command
+            .current_dir(&directory)
+            .args(order)
+            .env("RUSTERPRET_TOKEN", Live::TOKEN);
+        let live = Live::launch(command, directory, site.join("index.rs"));
+        let reply = live.get("/?x=21");
+        assert_eq!(
+            (reply.status, reply.body.as_str()),
+            (200, doubled::run(21).to_string().as_str()),
+            "{order:?}: the folder named among the options is the one served"
+        );
+        let about = live.api("about", "{}");
+        assert_eq!(
+            about.status, 200,
+            "{order:?}: the interface is on: {}",
+            about.body
+        );
+    }
+    let directory = Live::directory("option-order-mcp");
+    Live::put(&directory.join("site/index.rs"), Live::DOUBLED.as_bytes());
+    let mut child = Live::server()
+        .current_dir(&directory)
+        .args(["mcp", "--analysis-limit", "30", "site"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .expect("rusterpret mcp must start");
+    let mut input = child.stdin.take().expect("its input");
+    let mut output = BufReader::new(child.stdout.take().expect("its output"));
+    let mut said = String::new();
+    for line in [
+        "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"test\",\"version\":\"1\"}}}",
+        "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"run\",\"arguments\":{\"page\":\"/\",\"arguments\":{\"x\":21}}}}",
+    ] {
+        writeln!(input, "{line}").expect("a line to rusterpret mcp");
+        said.clear();
+        output
+            .read_line(&mut said)
+            .expect("an answer of rusterpret mcp");
+    }
+    drop(input);
+    let _ = child.kill();
+    let _ = child.wait();
+    assert!(
+        said.contains(&format!("\\\"body\\\":\\\"{}\\\"", doubled::run(21))),
+        "rusterpret mcp with its folder after an option: {said}"
+    );
+    for arguments in [
+        &["serve", "site", "other"][..],
+        &["serve", "--api", "site", "--port", "0", "other"][..],
+        &["serve", "--api=true"][..],
+        &["serve", "--port"][..],
+        &["mcp", "site", "--api"][..],
+    ] {
+        let output = Command::new(Live::BINARY)
+            .args(arguments)
+            .env("RUSTERPRET_TOKEN", Live::TOKEN)
+            .stdin(Stdio::null())
+            .output()
+            .expect("rusterpret must start");
+        assert_eq!(output.status.code(), Some(2), "{arguments:?}");
+        assert!(
+            String::from_utf8_lossy(&output.stderr).contains("usage: rusterpret [serve]"),
+            "{arguments:?}"
+        );
+    }
+}
+
+#[test]
+fn a_parameter_of_128_bits_is_read_as_native_rust_parses_it() {
+    fn native(x: &str, y: &str) -> Option<String> {
+        let (x, y) = (x.parse::<i128>().ok()?, y.parse::<u128>().ok()?);
+        Some(format!("{x} {y} {}", (x as u128).wrapping_add(y)))
+    }
+    let page = "pub fn run(x: i128, y: u128) -> String {\n    format!(\"{} {} {}\", x, y, (x as u128).wrapping_add(y))\n}\n\npub fn post(x: i128, y: u128) -> String {\n    run(x, y)\n}\n";
+    let live = Live::interface("wide-parameters", &[("index.rs", page)]);
+    let edges = [
+        "0",
+        "1",
+        "-1",
+        "+5",
+        "007",
+        "9223372036854775808",
+        "-9223372036854775809",
+        "18446744073709551616",
+        "170141183460469231731687303715884105727",
+        "170141183460469231731687303715884105728",
+        "-170141183460469231731687303715884105728",
+        "-170141183460469231731687303715884105729",
+        "340282366920938463463374607431768211455",
+        "340282366920938463463374607431768211456",
+        "1e3",
+        "1.0",
+        "0x10",
+        "1_000",
+        " 1",
+        "",
+    ];
+    for x in edges {
+        for y in edges {
+            let expected = native(x, y);
+            let asked = format!(
+                "/?x={}&y={}",
+                x.replace('+', "%2B").replace(' ', "%20"),
+                y.replace('+', "%2B").replace(' ', "%20")
+            );
+            let reply = live.get(&asked);
+            match &expected {
+                Some(text) => assert_eq!(
+                    (reply.status, reply.body.as_str()),
+                    (200, text.as_str()),
+                    "x={x:?} y={y:?}"
+                ),
+                None => {
+                    assert_eq!(reply.status, 400, "x={x:?} y={y:?}: {}", reply.body);
+                    let named = match x.parse::<i128>() {
+                        Ok(_) => {
+                            "Parameter y must be an integer in the u128 range (0 to 340282366920938463463374607431768211455)."
+                        }
+                        Err(_) => {
+                            "Parameter x must be an integer in the i128 range (-170141183460469231731687303715884105728 to 170141183460469231731687303715884105727)."
+                        }
+                    };
+                    assert_eq!(reply.body, named, "x={x:?} y={y:?}");
+                }
+            }
+        }
+    }
+    let described = live.api("describe", "{\"page\":\"/\"}").body;
+    assert!(
+        described.contains("{\"name\":\"x\",\"type\":\"i128\",\"example\":\"7\"},{\"name\":\"y\",\"type\":\"u128\",\"example\":\"7\"}"),
+        "{described}"
+    );
+    let low = "-170141183460469231731687303715884105728";
+    let high = "340282366920938463463374607431768211455";
+    let expected = native(low, high).expect("the two limits");
+    for arguments in [
+        format!("{{\"x\":{low},\"y\":{high}}}"),
+        format!("{{\"x\":\"{low}\",\"y\":\"{high}\"}}"),
+    ] {
+        let ran = live.api(
+            "run",
+            &format!("{{\"page\":\"/\",\"arguments\":{arguments}}}"),
+        );
+        assert!(
+            ran.body.contains("\"status\":200")
+                && ran.body.contains(&format!("\"body\":\"{expected}\"")),
+            "{arguments}: {}",
+            ran.body
+        );
+        let sent = live.api("run", &format!("{{\"page\":\"/\",\"form\":{arguments}}}"));
+        assert!(
+            sent.body.contains(&format!("\"body\":\"{expected}\"")),
+            "a form with {arguments}: {}",
+            sent.body
+        );
+    }
+}
+
+#[test]
+fn what_a_page_asks_beyond_this_version_comes_as_data_beside_the_text() {
+    let asm = "pub fn run(x: i32) -> i32 {\n    let mut y = x;\n    unsafe {\n        std::arch::asm!(\"/* {0} */\", inout(reg) y);\n    }\n    other(y)\n}\n\nfn other(x: i32) -> i32 {\n    let mut y = x;\n    unsafe {\n        std::arch::asm!(\"/* {0} */\", inout(reg) y);\n    }\n    y\n}\n";
+    let files = [
+        ("index.rs", asm),
+        ("entry.rs", "pub fn start(x: i32) -> i32 {\n    x\n}\n"),
+        (
+            "thread.rs",
+            "pub fn run() -> i32 {\n    std::thread::spawn(|| 1).join().unwrap()\n}\n",
+        ),
+        ("wrong.rs", "pub fn run() -> i32 {\n    \"text\"\n}\n"),
+        ("fine.rs", "pub fn run() -> i32 {\n    1\n}\n"),
+    ];
+    let live = Live::interface("beyond-as-data", &files);
+    let asked = |page: &str| {
+        let reply = live.api("run", &format!("{{\"page\":\"{page}\"}}"));
+        assert_eq!(reply.status, 200, "{}", reply.body);
+        Parsed::parse(&reply.body)
+    };
+    let ran = asked("/");
+    let error = ran.get("error");
+    assert_eq!(
+        (
+            Warned::said(ran.find("status")),
+            error.get("class").text(),
+            error.get("kind").text()
+        ),
+        (String::from("501"), "unsupported", "unsupported")
+    );
+    let body = ran.get("body").text();
+    assert_eq!(
+        error.get("message").text(),
+        body,
+        "the message stays the text of the body"
+    );
+    let found: Vec<(String, String, String)> = error
+        .get("findings")
+        .items()
+        .iter()
+        .map(|finding| {
+            (
+                finding.get("message").text().to_owned(),
+                Warned::said(finding.find("line")),
+                Warned::said(finding.find("column")),
+            )
+        })
+        .collect();
+    let placed: Vec<(bool, &str, &str)> = found
+        .iter()
+        .map(|(message, line, column)| {
+            (
+                message.starts_with("inline assembly"),
+                line.as_str(),
+                column.as_str(),
+            )
+        })
+        .collect();
+    assert_eq!(placed, [(true, "4", "9"), (true, "12", "9")], "{found:?}");
+    for (message, line, column) in &found {
+        assert!(
+            body.contains(&format!("\n  line {line}, column {column}: {message}\n")),
+            "the body lists what the data lists: {body}"
+        );
+    }
+    assert_eq!(body.matches("\n  line ").count(), found.len());
+    let described = Parsed::parse(&live.api("describe", "{\"page\":\"/\"}").body);
+    assert_eq!(
+        described.get("error").get("findings").items().len(),
+        2,
+        "describe carries the same list"
+    );
+    let entry = asked("/entry");
+    let missing = entry.get("error").get("findings").items();
+    assert_eq!(missing.len(), 1, "{entry:?}");
+    assert!(
+        missing[0].get("message").text().ends_with("is missing")
+            && missing[0].find("line").is_none(),
+        "a finding without a place has none in the data: {entry:?}"
+    );
+    for page in ["/thread", "/wrong"] {
+        let other = asked(page);
+        assert!(
+            other.get("error").find("findings").is_none(),
+            "{page}: an error while the page ran and a diagnostic carry no such list: {other:?}"
+        );
+    }
+    assert!(asked("/fine").find("error").is_none());
+    let schema = Mistaken::schema("run");
+    let member = schema.get("properties").get("error").get("properties");
+    assert!(
+        member.find("findings").is_some() && member.find("trace").is_some(),
+        "the schema of run names the new member beside the old ones"
+    );
+}
+
+#[test]
+fn the_cache_command_lists_and_prunes_only_folders_it_made_of_other_versions() {
+    use std::os::unix::fs::symlink;
+    let base = Live::directory("cache-prune");
+    let cache = base.join("cache");
+    let outside = base.join("outside").join("0.1.20-2-out");
+    Live::put(&outside.join("ready"), b"");
+    Live::put(&outside.join("precious"), b"kept");
+    let own = format!("{}-2-nightly-own", env!("CARGO_PKG_VERSION"));
+    let shelves = [
+        "0.1.33-2-nightly-early",
+        "0.1.36-2-nightly-free",
+        "0.1.37-2-nightly-used",
+        "0.1.38-2-nightly-preparing",
+        own.as_str(),
+    ];
+    let laid = |name: &str| {
+        let folder = cache.join(name);
+        Live::put(&folder.join("library/lib.rlib"), &vec![0; 2_000_000]);
+        Live::put(&folder.join("ready"), b"");
+        Live::put(&folder.join("lock"), b"");
+        Live::put(&folder.join("in-use"), b"");
+    };
+    for name in shelves {
+        laid(name);
+    }
+    fs::create_dir_all(&cache).expect("the cache");
+    symlink(&outside, cache.join("0.1.21-2-linked")).expect("a link out");
+    Live::put(
+        &cache.join("0.1.39-2-similar/data"),
+        b"not made by rusterpret",
+    );
+    Live::put(&cache.join("notes-0.1.30/data"), b"not made by rusterpret");
+    let used = fs::File::open(cache.join("0.1.37-2-nightly-used/in-use")).expect("in-use");
+    used.lock_shared().expect("a server of that version");
+    let preparing = fs::File::open(cache.join("0.1.38-2-nightly-preparing/lock")).expect("lock");
+    preparing.lock().expect("a start of that version");
+    let asked = |arguments: &[&str]| {
+        let output = Command::new(Live::BINARY)
+            .args(arguments)
+            .env("RUSTERPRET_CACHE", &cache)
+            .stdin(Stdio::null())
+            .output()
+            .expect("rusterpret runs");
+        (
+            output.status.code(),
+            String::from_utf8_lossy(&output.stdout).into_owned(),
+        )
+    };
+    let left = || -> Vec<String> {
+        let mut names: Vec<String> = fs::read_dir(&cache)
+            .expect("the cache")
+            .flatten()
+            .map(|entry| entry.file_name().to_string_lossy().into_owned())
+            .collect();
+        names.sort();
+        names
+    };
+    let before = left();
+    let (code, listed) = asked(&["cache"]);
+    assert_eq!(code, Some(0), "{listed}");
+    for (name, state) in [
+        (
+            "0.1.33-2-nightly-early (2 MB)",
+            "a server of a version before 0.1.35 does not show that it runs",
+        ),
+        ("0.1.36-2-nightly-free (2 MB)", "no server uses it"),
+        (
+            "0.1.37-2-nightly-used (2 MB)",
+            "another process holds its file in-use: a server of that version, or another prune",
+        ),
+        (
+            "0.1.38-2-nightly-preparing (2 MB)",
+            "another process holds its lock: a start of that version that prepares it, or another prune",
+        ),
+        (&format!("{own} (2 MB)"), "this version"),
+    ] {
+        assert!(
+            listed.contains(&format!("{name}: {state}")),
+            "{name}: {listed}"
+        );
+    }
+    assert!(
+        !listed.contains("linked") && !listed.contains("similar") && !listed.contains("notes"),
+        "{listed}"
+    );
+    let (code, dry) = asked(&["cache", "prune", "--dry-run"]);
+    assert_eq!(code, Some(0), "{dry}");
+    assert!(
+        dry.contains("would remove 0.1.36-2-nightly-free (2 MB)\n"),
+        "{dry}"
+    );
+    assert_eq!(dry.matches("would remove").count(), 1, "{dry}");
+    assert_eq!(left(), before, "a dry run removes nothing");
+    let (code, pruned) = asked(&["cache", "prune"]);
+    assert_eq!(code, Some(0), "{pruned}");
+    assert!(
+        pruned.contains("removed 0.1.36-2-nightly-free (2 MB)\n"),
+        "{pruned}"
+    );
+    assert!(
+        pruned.contains("kept 0.1.33-2-nightly-early (2 MB): a server of a version before 0.1.35"),
+        "{pruned}"
+    );
+    let (code, all) = asked(&["cache", "prune", "--all"]);
+    assert_eq!(code, Some(0), "{all}");
+    assert!(
+        all.contains("removed 0.1.33-2-nightly-early (2 MB); a server of that version that still runs takes no change of a page until it is restarted"),
+        "{all}"
+    );
+    assert!(
+        all.contains("kept 0.1.37-2-nightly-used (2 MB): another process holds its file in-use: a server of that version, or another prune"),
+        "{all}"
+    );
+    assert!(
+        all.contains(
+            "kept 0.1.38-2-nightly-preparing (2 MB): another process holds its lock: a start of that version that prepares it, or another prune"
+        ),
+        "{all}"
+    );
+    assert!(
+        all.contains(&format!("kept {own} (2 MB): this version")),
+        "{all}"
+    );
+    assert_eq!(
+        left(),
+        [
+            "0.1.21-2-linked",
+            "0.1.37-2-nightly-used",
+            "0.1.38-2-nightly-preparing",
+            "0.1.39-2-similar",
+            own.as_str(),
+            "notes-0.1.30",
+        ]
+        .map(String::from)
+        .into_iter()
+        .collect::<std::collections::BTreeSet<String>>()
+        .into_iter()
+        .collect::<Vec<String>>()
+    );
+    assert_eq!(
+        fs::read(outside.join("precious")).expect("the folder behind the link"),
+        b"kept"
+    );
+    drop((used, preparing));
+    for number in 0..6 {
+        Live::put(
+            &cache
+                .join(format!(
+                    ".rusterpret-removing-{}-0.1.9{number}-2-left",
+                    500 + number
+                ))
+                .join("library/lib.rlib"),
+            &vec![0; 10_000],
+        );
+    }
+    let many: Vec<String> = (40..60)
+        .map(|minor| format!("0.1.{minor}-2-nightly-many"))
+        .collect();
+    for name in &many {
+        Live::put(
+            &cache.join(name).join("library/lib.rlib"),
+            &vec![0; 300_000],
+        );
+        Live::put(&cache.join(name).join("ready"), b"");
+    }
+    let runs: Vec<(Option<i32>, String)> = thread::scope(|scope| {
+        let started: Vec<_> = (0..4)
+            .map(|_| scope.spawn(|| asked(&["cache", "prune", "--all"])))
+            .collect();
+        started
+            .into_iter()
+            .map(|run| run.join().expect("a prune"))
+            .collect()
+    });
+    for number in 0..6 {
+        let left = format!("0.1.9{number}-2-left");
+        let removed: usize = runs
+            .iter()
+            .map(|(_, said)| {
+                said.lines()
+                    .filter(|line| {
+                        line.starts_with("removed .rusterpret-removing-") && line.contains(&left)
+                    })
+                    .count()
+            })
+            .sum();
+        assert_eq!(
+            removed, 1,
+            "{left}: what a prune left is removed once\n{runs:?}"
+        );
+    }
+    for name in &many {
+        let removed: usize = runs
+            .iter()
+            .map(|(_, said)| {
+                said.lines()
+                    .filter(|line| line.starts_with(&format!("removed {name} ")))
+                    .count()
+            })
+            .sum();
+        assert_eq!(
+            removed, 1,
+            "{name}: four prunes at once remove it once and say so once\n{runs:?}"
+        );
+    }
+    let (one, other) = (runs[0].clone(), runs[1].clone());
+    assert_eq!(
+        (one.0, other.0),
+        (Some(0), Some(0)),
+        "{}\n{}",
+        one.1,
+        other.1
+    );
+    let rest = left();
+    assert!(
+        many.iter().all(|name| !rest.contains(name)),
+        "two prunes at once remove every free folder between them\n{}\n{}\n{rest:?}",
+        one.1,
+        other.1
+    );
+    let bare = cache.join("0.1.80-2-nightly-bare");
+    Live::put(&bare.join("library/lib.rlib"), &vec![0; 100_000]);
+    Live::put(&bare.join("ready"), b"");
+    let state = || -> Vec<(String, u64, SystemTime)> {
+        let mut found = Vec::new();
+        let mut ahead = vec![bare.clone()];
+        while let Some(next) = ahead.pop() {
+            let data = fs::symlink_metadata(&next).expect("an entry");
+            found.push((
+                next.display().to_string(),
+                data.len(),
+                data.modified().expect("time"),
+            ));
+            if data.is_dir() {
+                ahead.extend(
+                    fs::read_dir(&next)
+                        .expect("a folder")
+                        .flatten()
+                        .map(|entry| entry.path()),
+                );
+            }
+        }
+        found.sort();
+        found
+    };
+    let before = state();
+    for arguments in [
+        &["cache"][..],
+        &["cache", "prune", "--dry-run"][..],
+        &["cache", "prune", "--all", "--dry-run"][..],
+    ] {
+        let (code, said) = asked(arguments);
+        assert_eq!(code, Some(0), "{arguments:?}: {said}");
+        assert_eq!(
+            state(),
+            before,
+            "{arguments:?} changes nothing in the cache folder"
+        );
+    }
+    let (_, said) = asked(&["cache", "prune"]);
+    assert!(said.contains("removed 0.1.80-2-nightly-bare"), "{said}");
+    let remnant = cache.join(".rusterpret-removing-4242-0.1.81-2-nightly-left");
+    Live::put(&remnant.join("library/lib.rlib"), &vec![0; 1_000_000]);
+    Live::put(&remnant.join("lock"), b"");
+    let living = cache.join(".rusterpret-removing-4243-0.1.82-2-nightly-held");
+    Live::put(&living.join("library/lib.rlib"), &vec![0; 1_000_000]);
+    Live::put(&living.join("in-use"), b"");
+    let holder = fs::File::open(living.join("in-use")).expect("in-use");
+    holder.lock().expect("held by a living prune");
+    symlink(
+        &outside,
+        cache.join(".rusterpret-removing-4244-0.1.83-2-linked"),
+    )
+    .expect("a link");
+    let (_, listed) = asked(&["cache"]);
+    assert!(
+        listed.contains(".rusterpret-removing-4242-0.1.81-2-nightly-left (1 MB): left by a prune that was interrupted"),
+        "{listed}"
+    );
+    assert!(!listed.contains("4244"), "{listed}");
+    let (_, dry) = asked(&["cache", "prune", "--dry-run"]);
+    assert!(
+        dry.contains("would remove .rusterpret-removing-4242-0.1.81-2-nightly-left (1 MB)")
+            && remnant.is_dir(),
+        "{dry}"
+    );
+    let (code, pruned) = asked(&["cache", "prune"]);
+    assert_eq!(code, Some(0), "{pruned}");
+    assert!(
+        pruned.contains("removed .rusterpret-removing-4242-0.1.81-2-nightly-left (1 MB)")
+            && !remnant.exists(),
+        "{pruned}"
+    );
+    assert!(
+        pruned.contains("kept .rusterpret-removing-4243-0.1.82-2-nightly-held (1 MB): left by a prune that was interrupted; another process holds its file in-use")
+            && living.is_dir(),
+        "{pruned}"
+    );
+    assert!(
+        cache
+            .join(".rusterpret-removing-4244-0.1.83-2-linked")
+            .exists()
+            && outside.join("precious").exists()
+    );
+    drop(holder);
+    if Ground::stands("named pipes", &[Ground::PIPE]) {
+        let piped = cache.join("0.1.70-2-nightly-piped");
+        Live::put(&piped.join("ready"), b"");
+        let made = Command::new("mkfifo")
+            .arg(piped.join("in-use"))
+            .status()
+            .expect("mkfifo must run");
+        assert!(made.success());
+        let linked = cache.join("0.1.71-2-nightly-linked");
+        Live::put(&linked.join("ready"), b"");
+        symlink(piped.join("in-use"), linked.join("lock")).expect("a link to the pipe");
+        for arguments in [
+            &["cache"][..],
+            &["cache", "prune", "--dry-run"][..],
+            &["cache", "prune"][..],
+        ] {
+            let began = Instant::now();
+            let (code, said) = asked(arguments);
+            assert!(
+                began.elapsed() < Duration::from_secs(10),
+                "{arguments:?} waits at a pipe"
+            );
+            assert_eq!(code, Some(0), "{arguments:?}: {said}");
+            assert!(
+                !said.contains("removed 0.1.70") && !said.contains("removed 0.1.71"),
+                "{said}"
+            );
+        }
+        assert!(
+            piped.is_dir() && linked.is_dir(),
+            "a folder whose lock is no regular file stays"
+        );
+    }
+    for arguments in [
+        &["cache", "clean"][..],
+        &["cache", "prune", "--all", "--all"][..],
+        &["cache", "--dry-run"][..],
+    ] {
+        let (code, _) = asked(arguments);
+        assert_eq!(code, Some(2), "{arguments:?}");
+    }
+}
+
+#[test]
+fn a_remnant_of_the_own_process_number_is_removed_and_one_that_would_be_overwritten_stays() {
+    let base = Live::directory("cache-own-remnant");
+    let cache = base.join("cache");
+    fs::create_dir_all(&cache).expect("the cache");
+    let script = "mkdir -p \"$1/.rusterpret-removing-$$-x/library\" && echo mine > \"$1/.rusterpret-removing-$$-x/library/data\" && mkdir -p \"$1/.rusterpret-removing-1-x/library\" && echo other > \"$1/.rusterpret-removing-1-x/library/data\" && exec \"$2\" cache prune";
+    let output = Command::new("sh")
+        .args(["-c", script, "sh"])
+        .arg(&cache)
+        .arg(Live::BINARY)
+        .env("RUSTERPRET_CACHE", &cache)
+        .output()
+        .expect("rusterpret cache prune by its own number");
+    let said = String::from_utf8_lossy(&output.stdout).into_owned();
+    let left: Vec<String> = fs::read_dir(&cache)
+        .expect("the cache")
+        .flatten()
+        .map(|entry| entry.file_name().to_string_lossy().into_owned())
+        .collect();
+    assert_eq!(
+        output.status.code(),
+        Some(1),
+        "a remnant that would be overwritten ends prune with 1: {said}"
+    );
+    assert!(
+        said.contains("not removed .rusterpret-removing-1-x")
+            && said.contains("Directory not empty"),
+        "{said}"
+    );
+    assert_eq!(left, [".rusterpret-removing-1-x"], "{said}");
+    assert_eq!(
+        fs::read_to_string(cache.join(".rusterpret-removing-1-x/library/data"))
+            .expect("the other remnant"),
+        "other\n",
+        "nothing is overwritten"
+    );
+    let (code, again) = {
+        let output = Command::new(Live::BINARY)
+            .args(["cache", "prune"])
+            .env("RUSTERPRET_CACHE", &cache)
+            .output()
+            .expect("rusterpret cache prune");
+        (
+            output.status.code(),
+            String::from_utf8_lossy(&output.stdout).into_owned(),
+        )
+    };
+    assert_eq!(code, Some(0), "{again}");
+    assert!(
+        fs::read_dir(&cache).expect("the cache").next().is_none(),
+        "{again}"
+    );
+}
+
+#[test]
+fn a_running_server_holds_its_library_and_its_analysis_processes_their_folders() {
+    let (cache, folder) = Live::lent_kinds("cache-held", false, &[false]);
+    let old = cache.join("0.1.20-2-nightly-old");
+    Live::put(&old.join("library/lib.rlib"), &vec![0; 2_000_000]);
+    Live::put(&old.join("ready"), b"");
+    std::os::unix::fs::symlink(&cache, old.join("library/up")).expect("a link to a folder above");
+    std::os::unix::fs::symlink(&folder, old.join("library/beside")).expect("a link beside");
+    let written = fs::metadata(&old)
+        .and_then(|found| found.modified())
+        .expect("the time of the old folder");
+    let locals = folder.join("locals");
+    Live::put(
+        &locals.join("999991/stale.rmeta"),
+        b"left by a process that ended",
+    );
+    Live::put(&locals.join("999991.lock"), b"");
+    Live::put(
+        &locals.join("999992/held.rmeta"),
+        b"of a process that lives",
+    );
+    Live::put(&locals.join("999992.lock"), b"");
+    Live::put(
+        &locals.join("999993/kept.rmeta"),
+        b"without a lock of its own",
+    );
+    Live::put(&locals.join("999994.lock"), b"");
+    let living = fs::File::open(locals.join("999992.lock")).expect("the lock");
+    living
+        .lock()
+        .expect("held by the test as by a living process");
+    let shown = cache.display().to_string();
+    let project = Local::project("cache-held-server");
+    let live = project.serve(&[], &[("RUSTERPRET_CACHE", shown.as_str())]);
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.body.as_str()),
+        (200, "1"),
+        "{}",
+        reply.body
+    );
+    let told = live.told();
+    assert!(
+        told.contains("rusterpret: the cache folder holds 1 prepared library of other versions, 2 MB for the libraries alone; `rusterpret cache` lists them"),
+        "{told}"
+    );
+    assert!(
+        !old.join("in-use").exists(),
+        "nothing is written into the folder of an older version"
+    );
+    assert_eq!(
+        fs::metadata(&old)
+            .and_then(|found| found.modified())
+            .expect("the time"),
+        written
+    );
+    let listed = Command::new(Live::BINARY)
+        .arg("cache")
+        .env("RUSTERPRET_CACHE", &cache)
+        .output()
+        .expect("rusterpret cache");
+    assert!(
+        String::from_utf8_lossy(&listed.stdout).contains("0.1.20-2-nightly-old (2 MB)"),
+        "links in a folder are not counted and not followed: {}",
+        String::from_utf8_lossy(&listed.stdout)
+    );
+    assert!(
+        !old.join("in-use").exists() && !old.join("lock").exists(),
+        "listing writes nothing"
+    );
+    let in_use = fs::File::open(folder.join("in-use")).expect("in-use of this version");
+    assert!(
+        matches!(in_use.try_lock(), Err(fs::TryLockError::WouldBlock)),
+        "a running server holds its library"
+    );
+    assert!(!locals.join("999991").exists() && !locals.join("999991.lock").exists());
+    assert!(
+        !locals.join("999994.lock").exists(),
+        "a lock without a folder goes"
+    );
+    assert!(
+        locals.join("999992/held.rmeta").exists(),
+        "the folder of a living process stays"
+    );
+    assert!(
+        locals.join("999993/kept.rmeta").exists(),
+        "a folder without its lock stays"
+    );
+    let held: Vec<String> = fs::read_dir(&locals)
+        .expect("locals")
+        .flatten()
+        .map(|entry| entry.file_name().to_string_lossy().into_owned())
+        .filter(|name| name.ends_with(".lock") && name != "999992.lock")
+        .collect();
+    assert!(
+        !held.is_empty(),
+        "the analysis process holds a lock of its own"
+    );
+    for name in &held {
+        let file = fs::File::open(locals.join(name)).expect("the lock");
+        assert!(
+            matches!(file.try_lock(), Err(fs::TryLockError::WouldBlock)),
+            "{name}"
+        );
+    }
+    drop(live);
+    let freed = (0..100).any(|_| {
+        thread::sleep(Duration::from_millis(50));
+        in_use.try_lock().is_ok()
+    });
+    assert!(
+        freed,
+        "the library is free once the server and its processes ended"
+    );
+}
+
+#[test]
+fn two_servers_on_one_cache_sweep_only_the_folders_of_processes_that_ended() {
+    let (cache, folder) = Live::lent_kinds("cache-two", false, &[false]);
+    let locals = folder.join("locals");
+    let numbered = || -> Vec<String> {
+        let mut names: Vec<String> = fs::read_dir(&locals)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .map(|entry| entry.file_name().to_string_lossy().into_owned())
+            .filter(|name| name.ends_with(".lock"))
+            .collect();
+        names.sort();
+        names
+    };
+    let shown = cache.display().to_string();
+    let served = |name: &str| {
+        let project = Local::project(name);
+        let live = project.serve(&[], &[("RUSTERPRET_CACHE", shown.as_str())]);
+        (project, live)
+    };
+    let (_one, first) = served("cache-two-first");
+    assert_eq!(first.get("/").status, 200);
+    let after_first = numbered();
+    let (_two, second) = served("cache-two-second");
+    assert_eq!(second.get("/").status, 200);
+    let both = numbered();
+    assert!(
+        after_first.iter().all(|name| both.contains(name)) && both.len() > after_first.len(),
+        "a second server sweeps none of the folders of the first, which lives: {after_first:?} {both:?}"
+    );
+    assert_eq!(first.get("/").status, 200, "the first server still answers");
+    drop(first);
+    let (_three, third) = served("cache-two-third");
+    assert_eq!(third.get("/").status, 200);
+    assert_eq!(
+        second.get("/").status,
+        200,
+        "the second server still answers"
+    );
+    let left = numbered();
+    assert!(
+        after_first.iter().all(|name| !left.contains(name)),
+        "the folders of the processes of the first server, which ended, are swept: {after_first:?} {left:?}"
+    );
+    let second_only: Vec<&String> = both
+        .iter()
+        .filter(|name| !after_first.contains(name))
+        .collect();
+    assert!(
+        second_only.iter().all(|name| left.contains(name)),
+        "the folders of the living second server stay: {second_only:?} {left:?}"
+    );
 }
 
 #[test]
@@ -16761,6 +17617,7 @@ fn the_output_of_the_server_keeps_the_text_and_order_of_0_1_26_when_the_analysis
     let shown: Vec<String> = told
         .lines()
         .skip(started)
+        .filter(|line| !line.starts_with("rusterpret: the cache folder holds "))
         .map(|line| match line.split_once(" X-Rusterpret-Steps=") {
             Some((head, rest)) => {
                 format!("{head} {}", rest.split_once(' ').map_or("", |cut| cut.1))
@@ -17334,6 +18191,16 @@ fn the_rule_of_the_parameters_says_exactly_what_the_entry_point_takes() {
         ("i16", "-7", "-7"),
         ("i32", "-7", "-7"),
         ("i64", "-9223372036854775808", "-9223372036854775808"),
+        (
+            "u128",
+            "340282366920938463463374607431768211455",
+            "340282366920938463463374607431768211455",
+        ),
+        (
+            "i128",
+            "-170141183460469231731687303715884105728",
+            "-170141183460469231731687303715884105728",
+        ),
         ("isize", "-7", "-7"),
         ("usize", "7", "7"),
         ("bool", "true", "true"),
@@ -17342,8 +18209,6 @@ fn the_rule_of_the_parameters_says_exactly_what_the_entry_point_takes() {
         ("Option<&str>", "abc", "Some(\"abc\")"),
     ];
     let refused = [
-        "u128",
-        "i128",
         "String",
         "Option<String>",
         "Option<u8>",
@@ -17384,7 +18249,7 @@ fn the_rule_of_the_parameters_says_exactly_what_the_entry_point_takes() {
         .find(|line| line.starts_with("| Entry point |"))
         .expect("the row of the entry point in the README");
     for said in [
-        "integer types up to 64 bits",
+        "integer types up to 128 bits",
         "`bool`",
         "`&str`",
         "`Option<&str>`",
@@ -17421,7 +18286,7 @@ fn the_rule_of_the_parameters_says_exactly_what_the_entry_point_takes() {
         );
         assert!(
             reply.body.contains(
-                "the entry point must be `pub fn run` with parameters of integer types up to 64 bits"
+                "the entry point must be `pub fn run` with parameters of integer types up to 128 bits"
             ),
             "{kind}: {}",
             reply.body
@@ -19947,8 +20812,8 @@ fn a_page_that_takes_in_a_named_pipe_or_a_socket_is_refused_at_once() {
     kinds.push("socket.txt");
     for interface in [false, true] {
         for name in &kinds {
-            let index = page.replace("SPECIAL", name);
-            let files = [("index.rs", index.as_str())];
+            let index = page.replace("SPECIAL", &format!("sub/../{name}"));
+            let files = [("index.rs", index.as_str()), ("sub/kept.txt", "kept")];
             let live = match interface {
                 false => Live::folder_with(
                     &format!("special-{name}-{interface}"),
@@ -20080,6 +20945,7 @@ fn a_configuration_of_cargo_that_takes_in_other_files_is_refused_before_cargo_re
     if !Ground::stands("the test", &[Ground::PIPE]) {
         return;
     }
+    Live::stocked();
     let control = Local::project("include-control");
     Live::put(
         &control.site.join(".cargo/config.toml"),
@@ -20276,6 +21142,7 @@ fn a_directory_source_with_what_is_no_file_is_refused_before_cargo_reads_it() {
     if !Ground::stands("the test", &[Ground::PIPE]) {
         return;
     }
+    Live::stocked();
     for (case, file) in [
         ("manifest", "strsim-0.11.1/Cargo.toml"),
         ("checksums", "strsim-0.11.1/.cargo-checksum.json"),
@@ -21240,6 +22107,52 @@ fn a_configuration_of_cargo_that_cargo_cannot_read_answers_like_native_rust_and_
             (200, "1"),
             "{case} {place}: the same server after the repair\n{}",
             live.told()
+        );
+    }
+}
+
+#[test]
+#[ignore = "cold start: prepares the standard library once, run with `cargo test --test acceptance cold_start -- --ignored --test-threads 1`"]
+fn cold_start_of_a_library_removed_while_the_server_runs_prepares_it_again_at_the_next_change() {
+    for (way, options) in [("plain", &[][..]), ("interface", &["--api"][..])] {
+        let cold = Cold::new(&format!("cold-start-gone-{way}"));
+        let live = cold.served(options);
+        let first = live.get("/");
+        assert_eq!((first.status, first.body.as_str()), (200, "42"), "{way}");
+        fs::remove_dir_all(cold.folder(way == "interface")).expect("the library removed");
+        let unchanged = live.get("/");
+        assert_eq!(
+            (unchanged.status, unchanged.body.as_str()),
+            (200, "42"),
+            "{way}"
+        );
+        Live::put(
+            &cold.site.join("index.rs"),
+            b"pub fn run() -> i32 {\n    43\n}\n",
+        );
+        let changed = live.get("/");
+        assert_eq!(
+            (changed.status, changed.body.as_str()),
+            (200, "43"),
+            "{way}: the next change prepares the library again and answers as native Rust\n{}",
+            live.told()
+        );
+        Live::put(
+            &cold.site.join("index.rs"),
+            b"pub fn run() -> i32 {\n    44\n}\n",
+        );
+        let again = live.get("/");
+        assert_eq!((again.status, again.body.as_str()), (200, "44"), "{way}");
+        let told = live.told();
+        assert_eq!(
+            (
+                told.matches("the prepared standard library is gone from the cache folder")
+                    .count(),
+                told.matches("preparing the standard library for interpretation")
+                    .count()
+            ),
+            (1, 2),
+            "{way}: {told}"
         );
     }
 }
