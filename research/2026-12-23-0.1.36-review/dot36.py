@@ -20,7 +20,7 @@ def get(path):
     except urllib.error.HTTPError as e: return e.code, e.read().decode()[:60]
 hidden = {"plain .cargo": ".cargo", "ZWSP": "​.cargo", "ZWJ": "‍.cargo", "word joiner": "⁠.cargo", "invisible times": "⁢.cargo", "BOM": "﻿.cargo", "MVS 180E": "᠎.cargo", "VS16": "️.cargo", "tag E0001": "\U000e0001.cargo", "soft hyphen": "­.cargo", "combining acute": "́.cargo", "space": " .cargo", "NBSP": " .cargo", "ideographic space": "　.cargo", "line separator": " .cargo", "one dot leader": "․cargo", "small full stop": "﹒cargo", "fullwidth stop": "．cargo", "ZWSP + fullwidth": "​．cargo", "two ignorables": "​⁠.cargo",
           "shorthand format 1BCA0": "\U0001bca0.cargo", "interlinear FFF9": "￹.cargo", "arabic number sign 0600": "؀.cargo", "cyrillic combining 0483": "҃.cargo", "kana voiced 3099": "゙.cargo", "hebrew accent 0591": "֑.cargo", "syriac 0701": "܁cargo", "vai A60E": "꘎cargo", "raised dot 2E33": "⸳cargo", "middle dot 00B7": "·cargo", "division slash then dot": "a∕.cargo", "fullwidth slash then dot": "a／.cargo", "dot in a second part": "sub/.cargo", "ZWSP in a second part": "sub/​.cargo"}
-ordinary = ["a.rs", "x.y/z.txt", "a .b", "ä.txt", "café.txt", "​name.txt", "name​.txt", "a/b.c/d.e", "　name.txt", "1.2.3", "a．b"]
+ordinary = ["कि.txt", "िक.txt", "हिन्दी/पृष्ठ.txt", "مَرحبا.txt", "َمرحبا.txt", "́accent-first.txt", "​zwsp-first.txt", "한글.txt", "ᅟfiller.txt", "é.txt", "́x/y.txt", "a.rs", "x.y/z.txt", "a .b", "ä.txt", "café.txt", "​name.txt", "name​.txt", "a/b.c/d.e", "　name.txt", "1.2.3", "a．b"]
 try:
     while "http://" not in log.read_text():
         time.sleep(0.05)

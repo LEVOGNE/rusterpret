@@ -65,3 +65,24 @@ Notes, not findings
     system drops any of them is for the Mac to say.
   - Not run: the swap of a link or hard link in the window before check, pages with different overflow settings in
     one server, a bind mount, the timing. macOS: the debugger.
+
+Delta bbd8773e (code c116fe3c: Dot::SKIPPED generated from Unicode 18.0.0, a test for unstable.advanced-env, the two
+names of the environment refused also without --api, link state and nlink of a configuration in the input hash)
+  The table: UnicodeData.txt and DerivedCoreProperties.txt fetched by me from unicode.org/Public/18.0.0/ucd have the
+  SHA-256 sums SOURCE.md names; my own run of ranges.py prints the 346 ranges of src/main.rs line for line. The ranges
+  are sorted, apart and each from <= to. Checked against Python's unicodedata (Unicode 16.0.0, not 18): no code point
+  of Mn, Mc, Me or Cf is missing; four entries have another category (U+115F, U+1160, U+3164, U+FFA0, Lo: the
+  default ignorable fillers). char::UNICODE_VERSION of the pinned toolchain is (18, 0, 0).
+  dot36.py (delta/dot.txt), --api: 28 spellings of .cargo hidden (six more than dc01154d: U+1BCA0, U+FFF9, U+0600,
+  U+0483, U+0591, U+3099); still reached, by design: letters that only look like a dot (U+0701, U+A60E, U+2E33,
+  U+00B7) and a dot after a slash-like letter. Ordinary names go on working, among them Devanagari and Arabic names
+  with vowel signs, also one that begins with a vowel sign or a combining accent, one that begins with ZWSP, Hangul,
+  a Hangul filler first, and a folder that begins with a combining accent.
+  hash36.py (delta/hash.txt), a project with a crate, a local library and a configuration, without and with --api,
+  dc01154d against bbd8773e: 7 requests, 6 saves of the page, 3 saves of the library and a touch of the configuration:
+  "prepared the dependencies" once in every arm, the same number of prepared pages (10). The hash takes link state and
+  nlink only behind --api (read in the code).
+  Mutations, each red in its test: the table emptied; nlink out of the hash; the switch unstable.advanced-env=false
+  left out; the 501 for the two names of the environment off.
+  Whole suite: 466 passed, 1 failed (documents_and_installer_stay_in_step), 9 ignored (load about 40 from other threads).
+  Verdict for bbd8773e: release once documents_and_installer_stay_in_step is green.
