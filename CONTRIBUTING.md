@@ -342,6 +342,18 @@ free, waiting up to 2 seconds for a server it stopped to release it, and a serve
 it prints its address is reported with its exit code and the last lines of its standard output and
 standard error.
 
+**The window for a measurement on the Linux machine is the evening, 19:00 to 01:00** (coordinator,
+2026-12-23). The system's daily check of its files (`aide`, the timer `dailyaidecheck`) begins
+between 03:34 and 04:50 and loads the disk until it ends; by the times of its log it ended at 04:20
+on 2026-12-19, 05:27 on the 20th, 08:19 on the 21st, 10:13 on the 22nd, and on the 23rd it still
+ran at 13:40. Its load does not show in the processors other processes use, only in the load
+average and in `/proc/pressure/io`, so a measurement beside it is marked as one and its p95 are not
+compared (0.1.35, 0.1.36). The routine of the team runs at 01:30 and the deep run of AIRust at
+06:00; the mark in `RUSTERPRET_MEASURE_MARKS` keeps the runs of AIRust from starting. Before a
+measurement: `systemctl list-timers dailyaidecheck.timer`, no process `aide`, and
+`/proc/pressure/io` near zero. A full measurement that could not run before a tag is made up in
+the first such window and written as an addendum.
+
 | Phase | What it does | Time on the Linux machine |
 | --- | --- | --- |
 | `benchmarks` | the benchmark three times against the older program and three times against the new one, in turn, with the libraries dropped from the page cache before every run | 15 minutes |
