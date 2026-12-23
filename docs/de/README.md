@@ -231,7 +231,7 @@ liefen ohne Fehlschlag und ohne einen von Hand ausgelassenen Test. Nach seiner V
 auch 0.1.29, von crates.io mit `--locked` installiert, dort: eine Seite und ihre Änderung im selben
 Prozess, die zweite vorbereitete Bibliothek neben der ersten nach einem Start mit der Schnittstelle,
 und die Tests des Tags ohne Fehlschlag und ohne einen von Hand ausgelassenen Test.
-0.1.30 bis 0.1.34 liefen dort vor ihrer Veröffentlichung und, von crates.io mit `--locked`
+0.1.30 bis 0.1.35 liefen dort vor ihrer Veröffentlichung und, von crates.io mit `--locked`
 installiert, danach, und die Tests jedes Tags liefen ohne Fehlschlag und ohne einen von Hand
 ausgelassenen Test. Für 0.1.33 antwortete eine Seite, die ein Ziel ihres Pakets ist, mit dem Namen,
 den `cargo run` diesem Ziel gibt, in vier Fällen mit und ohne Schnittstelle, und eine einzelne Datei
@@ -756,7 +756,7 @@ Konfiguration wird nicht verwendet.
 
 **Wem das vertraut.** Ohne die Schnittstelle für Programme bereitet Rusterpret die Abhängigkeiten
 mit demselben Vertrauen vor wie dein eigenes `cargo build`: mit deiner Umgebung und deiner
-Konfiguration von cargo, die weiterhin `[patch]`, `[source]`, `paths`, `include` und `build-dir` für
+Konfiguration von cargo, die weiterhin `[patch]`, `[source]`, `paths` und `include` für
 die Vorbereitung setzen kann. Ohne die Schnittstelle erreicht ein Name aus `[env]` eine Seite oder
 eine Bibliothek, die mit `env!` oder `option_env!` danach fragt, wie nativ. Ein Name, der mit `RUSTERPRET_` beginnt, ist
 für Rusterpret reserviert: Seit 0.1.27 bekommt eine Konfiguration, die einen solchen unter `[env]`

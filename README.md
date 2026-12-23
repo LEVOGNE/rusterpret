@@ -716,7 +716,7 @@ configuration is not used.
 
 **Whom this trusts.** Without the interface for programs, Rusterpret prepares the dependencies on
 the same trust as your own `cargo build`: with your environment and your configuration of cargo,
-which can still set `[patch]`, `[source]`, `paths`, `include` and `build-dir` for the preparation.
+which can still set `[patch]`, `[source]`, `paths` and `include` for the preparation.
 Without the interface, a name from `[env]` reaches a page or a library that asks for it with `env!`
 or `option_env!`, as natively. A name that begins with `RUSTERPRET_` is reserved for
 Rusterpret: since 0.1.27 a configuration that sets one under `[env]`, with or without `force`, is

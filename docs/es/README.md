@@ -225,7 +225,7 @@ fallo y sin ninguna omitida a mano. Después de su publicación también corrió
 instalada desde crates.io con `--locked`: una página y su cambio en el mismo proceso, la segunda
 biblioteca preparada junto a la primera después de un arranque con la interfaz, y las pruebas de la
 etiqueta sin ningún fallo y sin ninguna omitida a mano.
-Las versiones 0.1.30 a 0.1.34 corrieron allí antes de su publicación y, instaladas desde crates.io
+Las versiones 0.1.30 a 0.1.35 corrieron allí antes de su publicación y, instaladas desde crates.io
 con `--locked`, después de ella, y las pruebas de cada etiqueta pasaron sin ningún fallo y sin
 ninguna omitida a mano. En la 0.1.33 una página que es un objetivo de su paquete respondió con el
 nombre que `cargo run` da a ese objetivo, en cuatro casos con y sin la interfaz, y un archivo suelto
@@ -741,7 +741,7 @@ configuración.
 
 **En quién confía esto.** Sin la interfaz para programas, Rusterpret prepara las dependencias con la
 misma confianza que tu propio `cargo build`: con tu entorno y tu configuración de cargo, que todavía
-puede fijar `[patch]`, `[source]`, `paths`, `include` y `build-dir` para la preparación. Sin la
+puede fijar `[patch]`, `[source]`, `paths` e `include` para la preparación. Sin la
 interfaz, un nombre de `[env]` llega a una página o a una biblioteca que pregunta por él con `env!`
 u `option_env!`, como de forma nativa. Un nombre que empieza por `RUSTERPRET_` está reservado para
 Rusterpret: desde la 0.1.27 una configuración que fija uno bajo `[env]`, con o sin `force`, recibe

@@ -220,7 +220,7 @@ adlandırıldı ve testler hiçbiri başarısız olmadan ve hiçbiri elle dışa
 Yayımlandıktan sonra crates.io'dan `--locked` ile kurulan 0.1.29 da orada çalıştı: aynı süreçte bir
 sayfa ve değişikliği, arayüzle bir başlatmadan sonra birincinin yanında ikinci hazırlanmış kütüphane
 ve etiketin testleri, hiçbiri başarısız olmadan ve hiçbiri elle dışarıda bırakılmadan.
-0.1.30 ile 0.1.34 arası sürümler yayımlanmadan önce orada çalıştı, crates.io'dan `--locked` ile
+0.1.30 ile 0.1.35 arası sürümler yayımlanmadan önce orada çalıştı, crates.io'dan `--locked` ile
 kurulmuş hâlleriyle de yayımlandıktan sonra; her etiketin testleri hiçbiri başarısız olmadan ve
 hiçbiri elle dışarıda bırakılmadan geçti. 0.1.33 için paketinin bir hedefi olan bir sayfa, arayüzle
 ve arayüz olmadan dört durumda, `cargo run` komutunun o hedefe verdiği adla yanıt verdi; tek bir
@@ -736,7 +736,7 @@ kullanılmaz.
 
 **Bu neye güvenir.** Programlar için arayüz kapalıyken Rusterpret bağımlılıkları kendi `cargo build`
 komutunla aynı güvenle hazırlar: senin ortamınla ve hazırlık için hâlâ `[patch]`, `[source]`,
-`paths`, `include` ve `build-dir` ayarlayabilen cargo yapılandırmanla. Arayüz kapalıyken `[env]`
+`paths` ve `include` ayarlayabilen cargo yapılandırmanla. Arayüz kapalıyken `[env]`
 içindeki bir ad, onu `env!` ya da `option_env!` ile soran bir sayfaya ya da kütüphaneye, yerelde
 olduğu gibi ulaşır. `RUSTERPRET_` ile başlayan bir ad Rusterpret'e ayrılmıştır: 0.1.27'den beri
 `[env]` altında böyle bir ad ayarlayan bir yapılandırma, `force` olsun olmasın, arayüz açıkken de
