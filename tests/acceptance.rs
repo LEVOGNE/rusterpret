@@ -25100,6 +25100,104 @@ impl Profiled {
 }
 
 #[test]
+fn functions_of_the_standard_library_that_inherit_overflow_checks_follow_the_settings_of_the_page_as_cargo_run()
+ {
+    let index = "pub fn run() -> String {\n    let big = std::hint::black_box(i32::MAX);\n    let sum: i32 = [big, a::value()].iter().sum();\n    let product: i32 = [big, 2].iter().product();\n    let power = std::hint::black_box(3u8).pow(6);\n    format!(\"{} {sum} {product} {power}\", cfg!(debug_assertions))\n}\n";
+    let dependencies = "\n[dependencies]\na = { path = \"a\" }\n";
+    let cases: [(&str, &str, Option<&str>); 6] = [
+        ("default", "", None),
+        (
+            "profile",
+            "\n[profile.dev]\noverflow-checks = false\n",
+            None,
+        ),
+        (
+            "assertions",
+            "\n[profile.dev]\ndebug-assertions = false\n",
+            None,
+        ),
+        ("optimized", "\n[profile.dev]\nopt-level = 1\n", None),
+        (
+            "flags",
+            "",
+            Some("[build]\nrustflags = [\"-C\", \"overflow-checks=off\"]\n"),
+        ),
+        (
+            "assertions-on",
+            "\n[profile.dev]\nopt-level = 1\ndebug-assertions = true\n",
+            None,
+        ),
+    ];
+    for (case, profile, config) in cases {
+        for (way, options) in Fold::BOTH {
+            let name = format!("inherited-{case}-{way}");
+            let manifest = format!("{dependencies}{profile}");
+            let twin = Tangle::project(&format!("{name}-native"), &manifest, None);
+            let project = Tangle::project(&name, &manifest, None);
+            for laid in [&twin, &project] {
+                Live::put(&laid.site.join("index.rs"), index.as_bytes());
+                Live::put(&laid.site.join("src/main.rs"), Tangle::MAIN.as_bytes());
+                if let Some(config) = config {
+                    Live::put(&laid.site.join(".cargo/config.toml"), config.as_bytes());
+                }
+            }
+            let native = Fold::run(&twin);
+            let live = project.serve(options, &Project::TOKEN);
+            let reply = live.get("/");
+            match native.status.success() {
+                true => assert_eq!(
+                    (reply.status, reply.body.as_str()),
+                    (200, String::from_utf8_lossy(&native.stdout).trim()),
+                    "{name}\n{}",
+                    live.told()
+                ),
+                false => {
+                    let said = String::from_utf8_lossy(&native.stderr);
+                    assert!(
+                        said.contains("attempt to add with overflow"),
+                        "{name}: {said}"
+                    );
+                    assert_eq!(
+                        (reply.status, reply.header("x-rusterpret-error")),
+                        (500, "runtime"),
+                        "{name}\n{}",
+                        reply.body
+                    );
+                    assert!(
+                        reply.body.contains("attempt to add with overflow"),
+                        "{name}\n{}",
+                        reply.body
+                    );
+                }
+            }
+            if case == "default" {
+                for laid in [&twin, &project] {
+                    let unchecked = format!(
+                        "{}{dependencies}\n[profile.dev]\noverflow-checks = false\n",
+                        Tangle::PAGE
+                    );
+                    Live::put(&laid.site.join("Cargo.toml"), unchecked.as_bytes());
+                }
+                let native = Fold::run(&twin);
+                let reply = live.get("/");
+                assert_eq!(
+                    (reply.status, reply.body.as_str()),
+                    (200, String::from_utf8_lossy(&native.stdout).trim()),
+                    "{name}: the profile changes while the server runs\n{}",
+                    live.told()
+                );
+                for laid in [&twin, &project] {
+                    let checked = format!("{}{dependencies}", Tangle::PAGE);
+                    Live::put(&laid.site.join("Cargo.toml"), checked.as_bytes());
+                }
+                let reply = live.get("/");
+                assert_eq!(reply.status, 500, "{name}: and back\n{}", reply.body);
+            }
+        }
+    }
+}
+
+#[test]
 fn the_page_takes_overflow_checks_and_debug_assertions_from_its_profile_as_cargo_run() {
     for (name, profile, page, expected) in [
         (

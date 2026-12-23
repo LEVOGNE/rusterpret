@@ -6906,7 +6906,11 @@ impl<'tcx> Lowering<'tcx> {
         } else {
             ""
         };
-        let key = format!("{}{declared}", self.tcx.symbol_name(instance).name);
+        let checks = match self.tcx.sess.overflow_checks() {
+            true => "",
+            false => " unchecked",
+        };
+        let key = format!("{}{declared}{checks}", self.tcx.symbol_name(instance).name);
         if let Some(index) = self.stock.indices.get(&key) {
             return Some(*index);
         }
@@ -8374,7 +8378,10 @@ impl<'a, 'tcx> Scope<'a, 'tcx> {
             mir::Operand::Copy(place) | mir::Operand::Move(place) => self.place(*place, span),
             mir::Operand::Constant(constant) => self.constant(constant, span),
             mir::Operand::RuntimeChecks(check) => {
-                let on = matches!(check, mir::RuntimeChecks::OverflowChecks);
+                let on = match check {
+                    mir::RuntimeChecks::UbChecks => false,
+                    other => other.value(self.owner.tcx.sess),
+                };
                 let slot = self.owner.scalar(&[u8::from(on)]);
                 let layout = self.layout(self.owner.tcx.types.bool, span)?;
                 Some((Spot::Slot(slot), layout))
@@ -9215,6 +9222,13 @@ impl<'a, 'tcx> Scope<'a, 'tcx> {
                     ..info
                 };
                 return self.call(func, args, *destination, *target, info);
+            }
+            mir::TerminatorKind::Assert { msg, target, .. }
+                if msg.is_optional_overflow_check() && !self.owner.tcx.sess.overflow_checks() =>
+            {
+                self.emit(Op::Jump {
+                    target: target.as_u32(),
+                })
             }
             mir::TerminatorKind::Assert {
                 cond,
