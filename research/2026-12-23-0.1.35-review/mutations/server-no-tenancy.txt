@@ -1,0 +1,2 @@
+test a_running_server_holds_its_library_and_its_analysis_processes_their_folders ... FAILED
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 447 filtered out; finished in 4.29s

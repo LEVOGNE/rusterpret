@@ -1,0 +1,80 @@
+Independent review of 0.1.35, candidate 04cb6813, then delta 4051a772, against the published 0.1.34 (v0.1.34).
+Debug builds, towerserver, 2026-12-23 04:05-06:10 CET; the folder of marks was empty before every run (load 18-24
+from other threads); ports 29020-29039, own caches. The code was not changed.
+
+Verdict: release 4051a772. F10 and F11 (found on 04cb6813) are corrected and checked.
+
+F10 (04cb6813) a missing lock file counted as free: four `cache prune` at once over 30 folders each reported "removed"
+  for all 30 and "freed 9 MB"; a prune that came second removed without holding a lock. 4051a772: open with create
+  while removing, a folder whose locks are held is renamed aside first; three runs of four prunes over 30 folders: every
+  folder "removed" exactly once, the others "gone" or "kept", none "not removed", nothing left.
+F11 (04cb6813) `cache`, `cache prune` and `cache prune --dry-run` hung when in-use was a named pipe or lock a link to
+  one (each stopped after 10 s). 4051a772: "kept ... is no regular file" or "cannot be opened: Too many levels of
+  symbolic links", all at once.
+
+Shown at run time (prune35.py, runs/prune*.txt; the same on both commits but for F10 and F11)
+  Names: 0.1.36-2-a, 00.001.036-2-a and "0.1.36-2-a b" removed; kept: an empty rest, a recipe that is not digits, no
+  rest, four or two numbers, a "v" before, a double dash, this version (also written 0.01.35), 0.1.34 without --all.
+  Links: an entry that is a link kept and its target untouched; a link inside a folder and `library` as a link: the
+  folder removed, the targets untouched; `ready` as a link to a file is no marker; a cache folder that is itself a link
+  works on the real folder and leaves the link. A folder without ready or lock is kept, lock alone is a marker.
+  Locks: in-use held shared (a running server) keeps the folder; lock held exclusively (a start that prepares) keeps it.
+  --dry-run in both orders removes nothing; doubled, unknown or glued options end with 2 and remove nothing.
+  RUSTERPRET_CACHE on a folder of the user: a folder 1.0.0-1-backup with a file lock is removed (follows from the
+  rules; the README of 4051a772 names it).
+  H7 (heal35.py), without and with --api: the folder of the library removed by hand while the server runs, the page
+  saved: the next request 200 after 16-17 s with "the prepared standard library is gone from the cache folder, so it is
+  prepared again", the next one at once.
+  C13: i128 and u128 at their limits, one beyond, a negative u128, "+5" (as str::parse) and 0x10 (400): as native.
+  Whole suite: 04cb6813 441 passed, 0 failed, 9 ignored; 4051a772 441 passed, 0 failed, 9 ignored; the cache tests of
+  4051a772 three times green; cold_start_of_a_library_removed_while_the_server_runs... (ignored by default) green.
+
+Mutations on 04cb6813 (mutate35.py; the cache tests with the test cache copied in)
+  in-use ignored, own version not kept, links taken, early versions without --all, lock ignored: each red in
+  the_cache_command_lists_and_prunes_only_folders_it_made_of_other_versions. The server takes no in-use: red in
+  a_running_server_holds_its_library_and_its_analysis_processes_their_folders. Sweep ignores the lock: red in two.
+  No heal (H7): green in the default suite, red in the ignored cold_start test.
+
+Notes, not findings
+  With four prunes a folder another prune is removing is reported "kept: a start of that version prepares its
+  library": the text names the wrong holder. A prune killed between the rename and the removal leaves a hidden
+  .rusterpret-removing-... folder nothing clears (the developer names it). macOS: the debugger.
+
+Delta 048300ae (--dry-run creates nothing; the texts of a held lock name another prune as well)
+  dry35.py (delta2/dry.txt): four folders (ready alone, lock alone, 0.1.34, this version); after `cache`,
+  `prune --dry-run`, `prune --all --dry-run` and `prune --dry-run --all` every entry has the same mode, size, time of
+  change and inode, and the folders the same time of change. With 4051a772 the three dry runs changed the folders
+  (the finding of the Mac confirmed here). `prune --all` afterwards removes all but this version.
+  prune35.py again (delta2/prune.txt): everything as before; four prunes over 30 folders: 30 removed, 89 gone, none
+  kept, none failed; the texts of a held lock read "another process holds its file in-use: a server of that version,
+  or another prune" and "another process holds its lock: a start of that version that prepares it, or another prune".
+  Whole suite: 440 passed, 1 failed (documents_and_installer_stay_in_step: the code blocks of docs/de/README.md differ
+  from README.md, the translations of the README change are missing), 9 ignored.
+  Verdict for 048300ae: release once documents_and_installer_stay_in_step is green.
+
+Delta 914b3d64 (what an interrupted prune left, .rusterpret-removing-<pid>-<name>, is listed and removed)
+  remnant35.py (delta3/remnant.txt). Listed and removed: real folders directly in the cache folder named
+  .rusterpret-removing-<digits>-<rest>, also one whose rest names this version, and one with a link inside (the target
+  untouched). Kept: a pid that is not digits, an empty rest, no pid, the name without the leading dot or without the
+  dash, a file of that name, a link of that name (its target untouched), one whose in-use another process holds, one
+  whose in-use is a named pipe, one whose lock is a link, and a folder of that name one level deeper. `cache` and
+  `prune --dry-run` leave every mode, size and time unchanged.
+  Four prunes at once over 12 remnants and 12 folders, three runs: all exits 0, nothing left, none "not removed".
+  Note, not blocking: the lines "removed" add up to 58-60 for 24 folders: a remnant without lock files is free for
+  every prune at once, so several report it removed and count its bytes (F10 again, for remnants only; nothing else
+  can use a folder of that name).
+  Whole suite: 440 passed, 1 failed (documents_and_installer_stay_in_step), 9 ignored.
+  Verdict for 914b3d64: release once documents_and_installer_stay_in_step is green.
+
+Delta 169a0373 (the line about libraries of other versions is printed after the address)
+  order35.py (delta4/order.txt), a cache with two folders of other versions, a cold start, without and with --api:
+  914b3d64 prints "other versions", "preparing", "serving", the address; 169a0373 prints "preparing", "serving", the
+  address, then "other versions". The text of the line is the same. in-use is held by the server while it prepares,
+  before ready exists, in both. prune35.py and remnant35.py again on 169a0373: as before.
+  Whole suite: 440 passed, 1 failed, 9 ignored. documents_and_installer_stay_in_step is green now. The one failure is
+  a_file_lock_ends_a_request_at_its_limit_and_a_lock_the_page_holds_itself_is_reported, at its limit
+  `started.elapsed() < 1 s` for a request that prepares a page first; the machine was loaded by other threads (load
+  about 20, three other rusterpret processes at 100 %). Alone it passed 6 of 6 on 169a0373 and 6 of 6 on 914b3d64; the
+  delta does not touch that path. A limit that fails under load, not a finding of this candidate; the limit of 1 s
+  includes the first preparation of the page.
+  Verdict for 169a0373: release.

@@ -11680,6 +11680,17 @@ fn the_cache_command_lists_and_prunes_only_folders_it_made_of_other_versions() {
         b"kept"
     );
     drop((used, preparing));
+    for number in 0..6 {
+        Live::put(
+            &cache
+                .join(format!(
+                    ".rusterpret-removing-{}-0.1.9{number}-2-left",
+                    500 + number
+                ))
+                .join("library/lib.rlib"),
+            &vec![0; 10_000],
+        );
+    }
     let many: Vec<String> = (40..60)
         .map(|minor| format!("0.1.{minor}-2-nightly-many"))
         .collect();
@@ -11699,6 +11710,23 @@ fn the_cache_command_lists_and_prunes_only_folders_it_made_of_other_versions() {
             .map(|run| run.join().expect("a prune"))
             .collect()
     });
+    for number in 0..6 {
+        let left = format!("0.1.9{number}-2-left");
+        let removed: usize = runs
+            .iter()
+            .map(|(_, said)| {
+                said.lines()
+                    .filter(|line| {
+                        line.starts_with("removed .rusterpret-removing-") && line.contains(&left)
+                    })
+                    .count()
+            })
+            .sum();
+        assert_eq!(
+            removed, 1,
+            "{left}: what a prune left is removed once\n{runs:?}"
+        );
+    }
     for name in &many {
         let removed: usize = runs
             .iter()

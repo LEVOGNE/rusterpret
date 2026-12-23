@@ -1,0 +1,3 @@
+test a_running_server_holds_its_library_and_its_analysis_processes_their_folders ... FAILED
+test two_servers_on_one_cache_sweep_only_the_folders_of_processes_that_ended ... FAILED
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 447 filtered out; finished in 2.80s

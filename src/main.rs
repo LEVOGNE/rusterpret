@@ -14134,7 +14134,18 @@ impl Pantry {
                 freed += remnant.bytes;
                 continue;
             }
-            match fs::remove_dir_all(&remnant.folder) {
+            let start = format!(".{}-", Self::ASIDE);
+            let rest = remnant
+                .name
+                .strip_prefix(&start)
+                .and_then(|named| named.split_once('-'))
+                .map_or("", |(_, rest)| rest);
+            let aside = self
+                .cache
+                .join(format!("{start}{}-{rest}", std::process::id()));
+            let removed =
+                fs::rename(&remnant.folder, &aside).and_then(|()| fs::remove_dir_all(&aside));
+            match removed {
                 Ok(()) => {
                     println!("removed {}: {}", remnant.shown(), Self::REMNANT);
                     freed += remnant.bytes;
