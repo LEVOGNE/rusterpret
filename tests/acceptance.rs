@@ -28109,7 +28109,7 @@ fn tangle_a_denied_lint_from_a_configuration_is_capped_for_a_crate_and_holds_for
 }
 
 #[test]
-fn tangle_a_profile_for_one_package_of_the_chain() {
+fn tangle_a_profile_with_other_overflow_checks_for_one_package_of_the_chain_is_refused() {
     Tangle {
         name: "21",
         files: &[
@@ -28124,6 +28124,52 @@ fn tangle_a_profile_for_one_package_of_the_chain() {
         ],
         changes: &[
             ("c/src/lib.rs", "pub fn checked() -> bool {\n    cfg!(debug_assertions)\n}\n\npub fn added(value: i32) -> i32 {\n    std::hint::black_box(value) + std::hint::black_box(2)\n}\n"),
+        ],
+        settings: &[],
+        ways: &[("plain", Some("is compiled with overflow-checks off and the page with overflow-checks on")), ("interface", Some("is compiled with overflow-checks off and the page with overflow-checks on"))],
+        apple: &[],
+    }
+    .held();
+}
+
+#[test]
+fn tangle_a_page_without_overflow_checks_and_a_library_with_them_is_refused() {
+    Tangle {
+        name: "21c",
+        files: &[
+            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n\n[dependencies]\na = { path = \"a\" }\n\n[profile.dev]\noverflow-checks = false\n\n[profile.dev.package.a]\noverflow-checks = true\n"),
+            ("index.rs", "pub fn run() -> String {\n    format!(\"{}\", a::value())\n}\n"),
+            ("src/main.rs", "fn main() {\n    println!(\"{}\", page::run());\n}\n"),
+            ("rust-toolchain.toml", "[toolchain]\nchannel = \"nightly-2026-11-14\"\n"),
+            ("a/Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n"),
+            ("a/src/lib.rs", "pub fn value() -> i32 {\n    [std::hint::black_box(i32::MAX), -1].iter().sum()\n}\n"),
+        ],
+        changes: &[
+            ("a/src/lib.rs", "pub fn value() -> i32 {\n    [std::hint::black_box(i32::MAX), -2].iter().sum()\n}\n"),
+        ],
+        settings: &[],
+        ways: &[("plain", Some("is compiled with overflow-checks on and the page with overflow-checks off")), ("interface", Some("is compiled with overflow-checks on and the page with overflow-checks off"))],
+        apple: &[],
+    }
+    .held();
+}
+
+#[test]
+fn tangle_a_profile_with_other_debug_assertions_for_one_package_of_the_chain() {
+    Tangle {
+        name: "21b",
+        files: &[
+            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n\n[dependencies]\na = { path = \"a\" }\nc = { path = \"c\" }\n\n[profile.dev.package.c]\ndebug-assertions = false\n"),
+            ("index.rs", "pub fn run() -> String {\n    format!(\"{} {} {} {}\", cfg!(debug_assertions), a::checked(), c::checked(), c::added(i32::MAX))\n}\n"),
+            ("src/main.rs", "fn main() {\n    println!(\"{}\", page::run());\n}\n"),
+            ("rust-toolchain.toml", "[toolchain]\nchannel = \"nightly-2026-11-14\"\n"),
+            ("a/Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n"),
+            ("a/src/lib.rs", "pub fn checked() -> bool {\n    cfg!(debug_assertions)\n}\n"),
+            ("c/Cargo.toml", "[package]\nname = \"c\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n"),
+            ("c/src/lib.rs", "pub fn checked() -> bool {\n    cfg!(debug_assertions)\n}\n\npub fn added(value: i32) -> i32 {\n    std::hint::black_box(value).wrapping_add(std::hint::black_box(1))\n}\n"),
+        ],
+        changes: &[
+            ("c/src/lib.rs", "pub fn checked() -> bool {\n    cfg!(debug_assertions)\n}\n\npub fn added(value: i32) -> i32 {\n    std::hint::black_box(value).wrapping_add(std::hint::black_box(2))\n}\n"),
         ],
         settings: &[],
         ways: &[("plain", None), ("interface", None)],
@@ -29777,12 +29823,12 @@ fn workspace_the_profile_of_one_member_and_the_lints_of_another() {
     Tangle {
         name: "w49",
         files: &[
-            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n\n[workspace]\nmembers = [\"a\", \"b\"]\n\n[workspace.lints.rust]\nunused_variables = \"deny\"\n\n[dependencies]\na = { path = \"a\" }\nb = { path = \"b\" }\n\n[profile.dev.package.a]\noverflow-checks = false\n"),
+            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n\n[workspace]\nmembers = [\"a\", \"b\"]\n\n[workspace.lints.rust]\nunused_variables = \"deny\"\n\n[dependencies]\na = { path = \"a\" }\nb = { path = \"b\" }\n\n[profile.dev.package.a]\ndebug-assertions = false\n"),
             ("index.rs", "pub fn run() -> String {\n    format!(\"{} {}\", a::value(), b::value())\n}\n"),
             ("src/main.rs", "fn main() {\n    println!(\"{}\", page::run());\n}\n"),
             ("rust-toolchain.toml", "[toolchain]\nchannel = \"nightly-2026-11-14\"\n"),
             ("a/Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n"),
-            ("a/src/lib.rs", "pub fn value() -> i32 {\n    let big = std::hint::black_box(i32::MAX);\n    (big + 1 == i32::MIN) as i32\n}\n"),
+            ("a/src/lib.rs", "pub fn value() -> i32 {\n    (!cfg!(debug_assertions)) as i32\n}\n"),
             ("b/Cargo.toml", "[package]\nname = \"b\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n\n[lints]\nworkspace = true\n"),
             ("b/src/lib.rs", "pub fn value() -> i32 {\n    1\n}\n"),
         ],

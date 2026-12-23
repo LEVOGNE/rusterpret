@@ -16936,9 +16936,42 @@ impl Crates {
             return Err((Trouble::Compiler, report));
         };
         let mut findings = Vec::new();
-        for unit in Graph::items(Some(&plan), "units") {
+        let checking = |unit: &Json| {
+            unit.get("profile")
+                .and_then(|profile| profile.get("overflow_checks"))
+                .and_then(|value| match value {
+                    Json::Flag(on) => Some(*on),
+                    _ => None,
+                })
+        };
+        let units = Graph::items(Some(&plan), "units");
+        let paged = units
+            .iter()
+            .find(|unit| Graph::text(unit.get("pkg_id")) == top)
+            .and_then(checking);
+        for unit in units {
             let id = Graph::text(unit.get("pkg_id"));
-            let (source, named) = id.split_once('#').unwrap_or((id.as_str(), id.as_str()));
+            let (_, named) = id.split_once('#').unwrap_or((id.as_str(), id.as_str()));
+            let state = |on: bool| match on {
+                true => "on",
+                false => "off",
+            };
+            if let (Some(page), Some(own)) = (paged, checking(unit))
+                && page != own
+                && id != top
+            {
+                let crate_name =
+                    Graph::text(unit.get("target").and_then(|target| target.get("name")));
+                let finding = format!(
+                    "the crate `{crate_name}` is compiled with overflow-checks {} and the page with overflow-checks {}: functions of the standard library that inherit the checks of the package that calls them, such as Iterator::sum and pow, would follow the page here and the package natively. Give the package and the page the same setting",
+                    state(own),
+                    state(page)
+                );
+                if !findings.contains(&finding) {
+                    findings.push(finding);
+                }
+            }
+            let source = id.split_once('#').map_or(id.as_str(), |(source, _)| source);
             let kinds = Graph::items(unit.get("target"), "kind");
             let mut found = Vec::new();
             if source.starts_with("path+") && !owned.contains(&id.as_str()) {
