@@ -16184,6 +16184,24 @@ impl Crates {
         findings
     }
 
+    fn quoted_text(text: &str) -> String {
+        let mut quoted = String::from('"');
+        for letter in text.chars() {
+            match letter {
+                '"' | '\\' => {
+                    quoted.push('\\');
+                    quoted.push(letter);
+                }
+                letter if (letter as u32) < 0x20 || letter as u32 == 0x7f => {
+                    let _ = write!(quoted, "\\u{:04x}", letter as u32);
+                }
+                letter => quoted.push(letter),
+            }
+        }
+        quoted.push('"');
+        quoted
+    }
+
     fn mentioned(bytes: &[u8]) -> bool {
         [&b"include"[..], b"\\u", b"\\U"]
             .iter()
@@ -16815,8 +16833,8 @@ impl Crates {
         let pinned = match arguments.first() == Some(&"config") {
             true => Vec::new(),
             false => vec![
-                format!("build.build-dir={placed:?}"),
-                format!("resolver.lockfile-path={lockfile:?}"),
+                format!("build.build-dir={}", Self::quoted_text(&placed)),
+                format!("resolver.lockfile-path={}", Self::quoted_text(&lockfile)),
             ],
         };
         let linker = format!(
@@ -18602,11 +18620,44 @@ impl Observed {
     const UNITS: &'static str = "build";
     const OUTPUT: &'static str = "out";
 
-    fn of(&self, folder: &Path) -> impl Iterator<Item = &Record> {
+    fn of(&self, folder: &Path) -> std::vec::IntoIter<&Record> {
+        use std::os::unix::fs::MetadataExt;
         let wanted = format!("{}={}", Taken::PLACED, folder.display());
-        self.records
+        let exact: Vec<&Record> = self
+            .records
             .iter()
-            .filter(move |record| record.environment.contains(&wanted))
+            .filter(|record| record.environment.contains(&wanted))
+            .collect();
+        if !exact.is_empty() {
+            return exact.into_iter();
+        }
+        let start = format!("{}=", Taken::PLACED);
+        let real = |path: &Path| path.parent().and_then(|above| fs::canonicalize(above).ok());
+        let own = fs::metadata(folder)
+            .ok()
+            .map(|found| (found.dev(), found.ino()));
+        let above = real(folder);
+        let respelled: Vec<&Record> = self
+            .records
+            .iter()
+            .filter(|record| {
+                record
+                    .environment
+                    .iter()
+                    .filter_map(|entry| entry.strip_prefix(&start))
+                    .any(|placed| {
+                        let spelled = Path::new(placed);
+                        own.is_some()
+                            && real(spelled) == above
+                            && fs::symlink_metadata(spelled)
+                                .ok()
+                                .filter(fs::Metadata::is_dir)
+                                .map(|found| (found.dev(), found.ino()))
+                                == own
+                    })
+            })
+            .collect();
+        respelled.into_iter()
     }
 
     fn recorded(&self, folder: &Path) -> bool {
@@ -24841,9 +24892,9 @@ impl Library {
                 ))
                 .arg("--config")
                 .arg(format!(
-                    "source.{}.directory={:?}",
+                    "source.{}.directory={}",
                     Self::SOURCE,
-                    sources.join("vendor").display().to_string()
+                    Crates::quoted_text(&sources.join("vendor").display().to_string())
                 ))
                 .args(switched.iter().flat_map(|setting| ["--config", setting]));
             command

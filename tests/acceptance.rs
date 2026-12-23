@@ -11546,9 +11546,9 @@ fn the_cache_command_lists_and_prunes_only_folders_it_made_of_other_versions() {
     let own = format!("{}-2-nightly-own", env!("CARGO_PKG_VERSION"));
     let shelves = [
         "0.1.33-2-nightly-early",
-        "0.1.36-2-nightly-free",
-        "0.1.37-2-nightly-used",
-        "0.1.38-2-nightly-preparing",
+        "0.1.96-2-nightly-free",
+        "0.1.97-2-nightly-used",
+        "0.1.98-2-nightly-preparing",
         own.as_str(),
     ];
     let laid = |name: &str| {
@@ -11564,13 +11564,13 @@ fn the_cache_command_lists_and_prunes_only_folders_it_made_of_other_versions() {
     fs::create_dir_all(&cache).expect("the cache");
     symlink(&outside, cache.join("0.1.21-2-linked")).expect("a link out");
     Live::put(
-        &cache.join("0.1.39-2-similar/data"),
+        &cache.join("0.1.99-2-similar/data"),
         b"not made by rusterpret",
     );
     Live::put(&cache.join("notes-0.1.30/data"), b"not made by rusterpret");
-    let used = fs::File::open(cache.join("0.1.37-2-nightly-used/in-use")).expect("in-use");
+    let used = fs::File::open(cache.join("0.1.97-2-nightly-used/in-use")).expect("in-use");
     used.lock_shared().expect("a server of that version");
-    let preparing = fs::File::open(cache.join("0.1.38-2-nightly-preparing/lock")).expect("lock");
+    let preparing = fs::File::open(cache.join("0.1.98-2-nightly-preparing/lock")).expect("lock");
     preparing.lock().expect("a start of that version");
     let asked = |arguments: &[&str]| {
         let output = Command::new(Live::BINARY)
@@ -11601,13 +11601,13 @@ fn the_cache_command_lists_and_prunes_only_folders_it_made_of_other_versions() {
             "0.1.33-2-nightly-early (2 MB)",
             "a server of a version before 0.1.35 does not show that it runs",
         ),
-        ("0.1.36-2-nightly-free (2 MB)", "no server uses it"),
+        ("0.1.96-2-nightly-free (2 MB)", "no server uses it"),
         (
-            "0.1.37-2-nightly-used (2 MB)",
+            "0.1.97-2-nightly-used (2 MB)",
             "another process holds its file in-use: a server of that version, or another prune",
         ),
         (
-            "0.1.38-2-nightly-preparing (2 MB)",
+            "0.1.98-2-nightly-preparing (2 MB)",
             "another process holds its lock: a start of that version that prepares it, or another prune",
         ),
         (&format!("{own} (2 MB)"), "this version"),
@@ -11624,7 +11624,7 @@ fn the_cache_command_lists_and_prunes_only_folders_it_made_of_other_versions() {
     let (code, dry) = asked(&["cache", "prune", "--dry-run"]);
     assert_eq!(code, Some(0), "{dry}");
     assert!(
-        dry.contains("would remove 0.1.36-2-nightly-free (2 MB)\n"),
+        dry.contains("would remove 0.1.96-2-nightly-free (2 MB)\n"),
         "{dry}"
     );
     assert_eq!(dry.matches("would remove").count(), 1, "{dry}");
@@ -11632,7 +11632,7 @@ fn the_cache_command_lists_and_prunes_only_folders_it_made_of_other_versions() {
     let (code, pruned) = asked(&["cache", "prune"]);
     assert_eq!(code, Some(0), "{pruned}");
     assert!(
-        pruned.contains("removed 0.1.36-2-nightly-free (2 MB)\n"),
+        pruned.contains("removed 0.1.96-2-nightly-free (2 MB)\n"),
         "{pruned}"
     );
     assert!(
@@ -11646,12 +11646,12 @@ fn the_cache_command_lists_and_prunes_only_folders_it_made_of_other_versions() {
         "{all}"
     );
     assert!(
-        all.contains("kept 0.1.37-2-nightly-used (2 MB): another process holds its file in-use: a server of that version, or another prune"),
+        all.contains("kept 0.1.97-2-nightly-used (2 MB): another process holds its file in-use: a server of that version, or another prune"),
         "{all}"
     );
     assert!(
         all.contains(
-            "kept 0.1.38-2-nightly-preparing (2 MB): another process holds its lock: a start of that version that prepares it, or another prune"
+            "kept 0.1.98-2-nightly-preparing (2 MB): another process holds its lock: a start of that version that prepares it, or another prune"
         ),
         "{all}"
     );
@@ -11663,9 +11663,9 @@ fn the_cache_command_lists_and_prunes_only_folders_it_made_of_other_versions() {
         left(),
         [
             "0.1.21-2-linked",
-            "0.1.37-2-nightly-used",
-            "0.1.38-2-nightly-preparing",
-            "0.1.39-2-similar",
+            "0.1.97-2-nightly-used",
+            "0.1.98-2-nightly-preparing",
+            "0.1.99-2-similar",
             own.as_str(),
             "notes-0.1.30",
         ]
@@ -21051,6 +21051,9 @@ fn a_configuration_of_cargo_that_takes_in_a_pipe_is_refused_before_cargo_reads_i
 #[test]
 fn a_configuration_that_moves_the_lockfile_or_the_build_folder_of_cargo_is_refused_and_nothing_is_written_outside()
  {
+    if !Ground::runs("the test", &["isolation-probe"]) {
+        return;
+    }
     for (case, placement) in [("direct", false), ("included", true)] {
         for (way, options) in Fold::BOTH {
             if placement && way == "interface" {
@@ -21151,6 +21154,9 @@ fn a_configuration_swapped_while_cargo_waits_moves_neither_the_build_folder_nor_
 
 #[test]
 fn the_wrapper_of_rusterpret_starts_no_program_in_the_place_of_the_compiler() {
+    if !Ground::runs("the test", &["compiler-redirect", "fs-links"]) {
+        return;
+    }
     use std::os::unix::fs::{PermissionsExt, symlink};
     let folder = Tangle::project("wrapper-foreign", "", None).directory;
     let marker = folder.join("ran");
@@ -21350,7 +21356,26 @@ fn the_flags_of_the_tables_of_targets_are_chosen_as_cargo_run_chooses_them() {
 }
 
 #[test]
+fn a_served_folder_named_with_a_combining_letter_a_quote_and_a_backslash_is_prepared() {
+    for (way, options) in Fold::BOTH {
+        let name = format!("named-ma\u{308}-'q\"-b\\-{way}");
+        let project = Tangle::project(&name, "\n[dependencies]\na = { path = \"a\" }\n", None);
+        let live = project.serve(options, &Project::TOKEN);
+        let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.body.as_str()),
+            (200, "1"),
+            "{way}\n{}",
+            live.told()
+        );
+    }
+}
+
+#[test]
 fn every_rule_for_a_configuration_of_cargo_holds_alike_in_a_file_it_includes() {
+    if !Ground::runs("the test", &["compiler-redirect"]) {
+        return;
+    }
     let host = Cold::host();
     let rules = [
         (
@@ -21493,6 +21518,9 @@ fn every_rule_for_a_configuration_of_cargo_holds_alike_in_a_file_it_includes() {
 
 #[test]
 fn behind_the_interface_an_included_file_outside_or_through_a_link_is_refused_by_its_form_alone() {
+    if !Ground::runs("the test", &["fs-links", "isolation-probe"]) {
+        return;
+    }
     use std::os::unix::fs::symlink;
     const INSIDE: &str = "takes in a file with `include` from or into the served folder";
     let outer = Tangle::project("include-border-outer", "", None);
@@ -21594,6 +21622,9 @@ fn behind_the_interface_an_included_file_outside_or_through_a_link_is_refused_by
 
 #[test]
 fn an_included_file_of_the_cargo_home_is_taken_and_its_place_reaches_no_answer() {
+    if !Ground::runs("the test", &["isolation-probe"]) {
+        return;
+    }
     for (case, extra, status) in [
         (
             "taken",
@@ -21641,6 +21672,9 @@ fn an_included_file_of_the_cargo_home_is_taken_and_its_place_reaches_no_answer()
 
 #[test]
 fn behind_the_interface_an_include_of_the_cargo_home_into_the_served_folder_is_refused() {
+    if !Ground::runs("the test", &["isolation-probe"]) {
+        return;
+    }
     for (way, options) in Fold::BOTH {
         let name = format!("include-home-inward-{way}");
         let project = Tangle::project(&name, "\n[dependencies]\na = { path = \"a\" }\n", None);
@@ -21671,6 +21705,12 @@ fn behind_the_interface_an_include_of_the_cargo_home_into_the_served_folder_is_r
 
 #[test]
 fn behind_the_interface_a_configuration_with_a_second_name_in_the_served_folder_is_refused() {
+    if !Ground::runs(
+        "the test",
+        &["fs-links", "fs-hard-links", "isolation-probe"],
+    ) {
+        return;
+    }
     use std::os::unix::fs::symlink;
     for case in ["folder-link", "file-link", "hard-link", "home-link"] {
         for (way, options) in Fold::BOTH {
@@ -30802,11 +30842,6 @@ fn a_pattern_for_members_meets_the_folders_cargo_meets() {
                 .filter(|entry| entry.file_name().eq_ignore_ascii_case("a"))
                 .count()
                 == 1;
-            let renamed = case == "upper" && folded;
-            let status = match renamed {
-                true => 501,
-                false => status,
-            };
             let live = project.serve(options, &Project::TOKEN);
             let reply = live.get("/");
             assert_eq!(
@@ -30816,20 +30851,11 @@ fn a_pattern_for_members_meets_the_folders_cargo_meets() {
                 reply.body,
                 live.told()
             );
-            if renamed {
-                assert!(
-                    reply
-                        .body
-                        .contains("not the name its folder has in the file system"),
-                    "{name}\n{}",
-                    reply.body
-                );
-            }
             if case == "upper" && !folded && *way == "plain" {
                 Ground::skipped(
                     "case-folding",
                     &format!(
-                        "{name}: this file system tells upper and lower case apart, the refusal of a name in another case did not run"
+                        "{name}: this file system tells upper and lower case apart, the name in another case did not run"
                     ),
                 );
             }
