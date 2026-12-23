@@ -1046,6 +1046,8 @@ enum Shape {
 wire!(enum Shape { 0 => Integer { size, signed }, 1 => Flag, 2 => Text, 3 => MaybeText { at, width, none } });
 
 impl Shape {
+    const WIDE: u8 = 16;
+
     fn bounds(size: u8, signed: bool) -> (i128, i128) {
         let bits = 8 * u32::from(size);
         if signed {
@@ -1055,11 +1057,29 @@ impl Shape {
         }
     }
 
+    fn range(size: u8, signed: bool) -> (String, String) {
+        match (size == Self::WIDE, signed) {
+            (true, true) => (i128::MIN.to_string(), i128::MAX.to_string()),
+            (true, false) => (u128::MIN.to_string(), u128::MAX.to_string()),
+            (false, _) => {
+                let (low, high) = Self::bounds(size, signed);
+                (low.to_string(), high.to_string())
+            }
+        }
+    }
+
     fn parse(self, text: &str) -> Option<Input> {
         match self {
             Shape::Integer { size, signed } => {
                 if !signed && text.starts_with('-') {
                     return None;
+                }
+                if size == Self::WIDE {
+                    let bytes = match signed {
+                        true => text.parse::<i128>().ok()?.to_le_bytes(),
+                        false => text.parse::<u128>().ok()?.to_le_bytes(),
+                    };
+                    return Some(Input::Bytes(bytes.to_vec()));
                 }
                 let number = text.parse::<i128>().ok()?;
                 let (low, high) = Self::bounds(size, signed);
@@ -1092,7 +1112,7 @@ impl Shape {
     fn expectation(self, shown: &str) -> String {
         match self {
             Shape::Integer { size, signed } => {
-                let (low, high) = Self::bounds(size, signed);
+                let (low, high) = Self::range(size, signed);
                 format!("must be an integer in the {shown} range ({low} to {high})")
             }
             Shape::Flag => String::from("must be `true` or `false`"),
@@ -6210,7 +6230,7 @@ struct Lowering<'tcx> {
 
 impl<'tcx> Lowering<'tcx> {
     const ENTRY: &'static str = entry_rule!();
-    const WIDEST: u64 = 8;
+    const WIDEST: u64 = 16;
     const RUN: &'static str = "run";
     const POST: &'static str = "post";
     const IDENTITY: &'static [&'static str] = &["thread", "current", "current_id"];
@@ -18661,6 +18681,34 @@ impl Fuzz {
         Self::agrees::<u32>(&text, 4, false);
         Self::agrees::<i64>(&text, 8, true);
         Self::agrees::<u64>(&text, 8, false);
+        let wide = Self::bytes(
+            Shape::Integer {
+                size: Shape::WIDE,
+                signed: true,
+            }
+            .parse(&text),
+        );
+        assert_eq!(
+            wide,
+            text.parse::<i128>()
+                .ok()
+                .map(|value| value.to_le_bytes().to_vec()),
+            "{text:?} as i128"
+        );
+        let wide = Self::bytes(
+            Shape::Integer {
+                size: Shape::WIDE,
+                signed: false,
+            }
+            .parse(&text),
+        );
+        assert_eq!(
+            wide,
+            text.parse::<u128>()
+                .ok()
+                .map(|value| value.to_le_bytes().to_vec()),
+            "{text:?} as u128"
+        );
         let flag = Self::bytes(Shape::Flag.parse(&text));
         let expected = text.parse::<bool>().ok().map(|value| vec![u8::from(value)]);
         assert_eq!(flag, expected, "{text:?} as bool");

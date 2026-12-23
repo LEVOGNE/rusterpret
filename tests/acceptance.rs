@@ -11341,6 +11341,97 @@ fn the_folder_may_stand_before_between_or_after_the_options() {
 }
 
 #[test]
+fn a_parameter_of_128_bits_is_read_as_native_rust_parses_it() {
+    fn native(x: &str, y: &str) -> Option<String> {
+        let (x, y) = (x.parse::<i128>().ok()?, y.parse::<u128>().ok()?);
+        Some(format!("{x} {y} {}", (x as u128).wrapping_add(y)))
+    }
+    let page = "pub fn run(x: i128, y: u128) -> String {\n    format!(\"{} {} {}\", x, y, (x as u128).wrapping_add(y))\n}\n\npub fn post(x: i128, y: u128) -> String {\n    run(x, y)\n}\n";
+    let live = Live::interface("wide-parameters", &[("index.rs", page)]);
+    let edges = [
+        "0",
+        "1",
+        "-1",
+        "+5",
+        "007",
+        "9223372036854775808",
+        "-9223372036854775809",
+        "18446744073709551616",
+        "170141183460469231731687303715884105727",
+        "170141183460469231731687303715884105728",
+        "-170141183460469231731687303715884105728",
+        "-170141183460469231731687303715884105729",
+        "340282366920938463463374607431768211455",
+        "340282366920938463463374607431768211456",
+        "1e3",
+        "1.0",
+        "0x10",
+        "1_000",
+        " 1",
+        "",
+    ];
+    for x in edges {
+        for y in edges {
+            let expected = native(x, y);
+            let asked = format!(
+                "/?x={}&y={}",
+                x.replace('+', "%2B").replace(' ', "%20"),
+                y.replace('+', "%2B").replace(' ', "%20")
+            );
+            let reply = live.get(&asked);
+            match &expected {
+                Some(text) => assert_eq!(
+                    (reply.status, reply.body.as_str()),
+                    (200, text.as_str()),
+                    "x={x:?} y={y:?}"
+                ),
+                None => {
+                    assert_eq!(reply.status, 400, "x={x:?} y={y:?}: {}", reply.body);
+                    let named = match x.parse::<i128>() {
+                        Ok(_) => {
+                            "Parameter y must be an integer in the u128 range (0 to 340282366920938463463374607431768211455)."
+                        }
+                        Err(_) => {
+                            "Parameter x must be an integer in the i128 range (-170141183460469231731687303715884105728 to 170141183460469231731687303715884105727)."
+                        }
+                    };
+                    assert_eq!(reply.body, named, "x={x:?} y={y:?}");
+                }
+            }
+        }
+    }
+    let described = live.api("describe", "{\"page\":\"/\"}").body;
+    assert!(
+        described.contains("{\"name\":\"x\",\"type\":\"i128\",\"example\":\"7\"},{\"name\":\"y\",\"type\":\"u128\",\"example\":\"7\"}"),
+        "{described}"
+    );
+    let low = "-170141183460469231731687303715884105728";
+    let high = "340282366920938463463374607431768211455";
+    let expected = native(low, high).expect("the two limits");
+    for arguments in [
+        format!("{{\"x\":{low},\"y\":{high}}}"),
+        format!("{{\"x\":\"{low}\",\"y\":\"{high}\"}}"),
+    ] {
+        let ran = live.api(
+            "run",
+            &format!("{{\"page\":\"/\",\"arguments\":{arguments}}}"),
+        );
+        assert!(
+            ran.body.contains(&format!("\"status\":200"))
+                && ran.body.contains(&format!("\"body\":\"{expected}\"")),
+            "{arguments}: {}",
+            ran.body
+        );
+        let sent = live.api("run", &format!("{{\"page\":\"/\",\"form\":{arguments}}}"));
+        assert!(
+            sent.body.contains(&format!("\"body\":\"{expected}\"")),
+            "a form with {arguments}: {}",
+            sent.body
+        );
+    }
+}
+
+#[test]
 fn an_option_and_its_value_may_be_one_argument() {
     let mut pipe = Pipe::started(
         "joined-option",

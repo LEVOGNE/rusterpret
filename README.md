@@ -949,7 +949,7 @@ $ curl http://127.0.0.1:8787/
 rusterpret: runtime error in `run`: the program reached a call to the foreign function `libc::unix::chown`, which is not supported yet
 ```
 
-Not supported yet: parameters of 128-bit integer types, files outside the served folder, the owner
+Not supported yet: files outside the served folder, the owner
 of a file, the environment, processes and sockets, threads, `async` closures, crates with a build
 script or a procedural macro, workspaces without a package at their root, crates from git or from another registry than
 crates.io, foreign functions, inline assembly, vector operations beyond the ones the library uses
@@ -1795,8 +1795,8 @@ English.
   `rustc` writes `String`, and a long type in full, where `rustc` writes it to a file. The text of
   the diagnostics of one preparation ends after 128 KiB, as JSON counts it, with a line that says
   how much was left out.
-- A parameter of `run` or `post` of a 128-bit integer type, or of type `&mut str`, ends the request
-  with 501.
+- A parameter of `run` or `post` of type `&mut str` ends the request with 501. Integers of 128 bits
+  are parameters since 0.1.35.
 - The page of a project and its local libraries are compiled by Rusterpret, not by cargo, with the
   settings cargo gives them in its own calls of the compiler. Of the flags for the compiler ten are
   taken, see [Your own libraries](#your-own-libraries); a project that sets another one is answered
