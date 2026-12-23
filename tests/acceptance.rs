@@ -6246,6 +6246,7 @@ fn a_file_lock_ends_a_request_at_its_limit_and_a_lock_the_page_holds_itself_is_r
         );
     });
     assert_eq!(live.get("/warten").body, "gesperrt");
+    assert_eq!(live.get("/doppelt?way=geteilt").body, "beide geteilt");
     let started = Instant::now();
     let itself = live.get("/doppelt?way=zweimal");
     assert!(started.elapsed() < Duration::from_secs(1));
