@@ -12711,9 +12711,13 @@ impl Shim {
             return self.refuse("a call without a compiler");
         }
         let rustc = words.remove(0);
-        if Path::new(&rustc) != Path::new(Library::TOOLCHAIN).join("bin/rustc") {
-            return self.refuse("a compiler other than the one of the toolchain of Rusterpret");
-        }
+        let own = fs::canonicalize(Path::new(Library::TOOLCHAIN).join("bin/rustc"));
+        let rustc = match (own, fs::canonicalize(&rustc)) {
+            (Ok(own), Ok(named)) if own == named => own,
+            _ => {
+                return self.refuse("a compiler other than the one of the toolchain of Rusterpret");
+            }
+        };
         if words == [Self::VERSION] {
             let error = Command::new(&rustc).arg(Self::VERSION).exec();
             eprintln!("rusterpret: the compiler could not be started: {error}");
@@ -14827,61 +14831,73 @@ enum Piece {
 struct Predicate;
 
 impl Predicate {
-    fn target() -> Vec<(String, Option<String>)> {
-        static TOLD: std::sync::OnceLock<Vec<(String, Option<String>)>> =
-            std::sync::OnceLock::new();
-        TOLD.get_or_init(|| {
-            let output = Command::new(Path::new(Library::TOOLCHAIN).join("bin/rustc"))
-                .args(["--print", "cfg", "--target", &Library::target()])
-                .output();
-            let text = output
-                .map(|output| String::from_utf8_lossy(&output.stdout).into_owned())
-                .unwrap_or_default();
-            text.lines()
-                .map(|line| match line.split_once('=') {
-                    Some((name, value)) => {
-                        (name.to_owned(), Some(value.trim_matches('"').to_owned()))
-                    }
-                    None => (line.to_owned(), None),
-                })
-                .collect()
-        })
-        .clone()
+    fn told(flags: &[String]) -> Vec<(String, Option<String>)> {
+        let output = Command::new(Path::new(Library::TOOLCHAIN).join("bin/rustc"))
+            .args(["--print", "cfg", "--target", &Library::target()])
+            .args(flags)
+            .output();
+        let text = output
+            .map(|output| String::from_utf8_lossy(&output.stdout).into_owned())
+            .unwrap_or_default();
+        text.lines()
+            .map(|line| match line.split_once('=') {
+                Some((name, value)) => (name.to_owned(), Some(value.trim_matches('"').to_owned())),
+                None => (line.to_owned(), None),
+            })
+            .collect()
     }
 
     fn holds(key: &str, known: &[(String, Option<String>)]) -> bool {
         let Some(inner) = key
-            .trim()
             .strip_prefix("cfg(")
             .and_then(|rest| rest.strip_suffix(')'))
         else {
             return false;
         };
-        let tokens = Self::tokens(inner);
+        let Some(tokens) = Self::tokens(inner) else {
+            return false;
+        };
         let mut at = 0;
         let held = Self::expression(&tokens, &mut at, known);
         held.filter(|_| at == tokens.len()).unwrap_or(false)
     }
 
-    fn tokens(text: &str) -> Vec<String> {
+    fn tokens(text: &str) -> Option<Vec<(bool, String)>> {
         let mut tokens = Vec::new();
         let mut letters = text.chars().peekable();
         while let Some(letter) = letters.next() {
             match letter {
-                '(' | ')' | ',' | '=' => tokens.push(letter.to_string()),
+                '(' | ')' | ',' | '=' => tokens.push((false, letter.to_string())),
                 '"' => {
                     let mut quoted = String::from('"');
+                    let mut closed = false;
                     for inner in letters.by_ref() {
                         if inner == '"' {
+                            closed = true;
                             break;
                         }
                         quoted.push(inner);
                     }
-                    tokens.push(quoted);
+                    if !closed {
+                        return None;
+                    }
+                    tokens.push((false, quoted));
                 }
                 letter if letter.is_whitespace() => {}
-                letter => {
+                letter if letter.is_alphabetic() || letter == '_' => {
                     let mut name = String::from(letter);
+                    let mut raw = false;
+                    if letter == 'r' && letters.peek() == Some(&'#') {
+                        letters.next();
+                        raw = true;
+                        name.clear();
+                        match letters.next() {
+                            Some(start) if start.is_alphabetic() || start == '_' => {
+                                name.push(start)
+                            }
+                            _ => return None,
+                        }
+                    }
                     while let Some(next) = letters.peek() {
                         if next.is_alphanumeric() || *next == '_' {
                             name.push(*next);
@@ -14890,39 +14906,65 @@ impl Predicate {
                             break;
                         }
                     }
-                    tokens.push(name);
+                    tokens.push((raw, name));
                 }
+                _ => return None,
             }
         }
+        Some(tokens)
+    }
+
+    fn sign(tokens: &[(bool, String)], at: usize, sign: &str) -> bool {
         tokens
+            .get(at)
+            .is_some_and(|(raw, text)| !*raw && text == sign)
     }
 
     fn expression(
-        tokens: &[String],
+        tokens: &[(bool, String)],
         at: &mut usize,
         known: &[(String, Option<String>)],
     ) -> Option<bool> {
-        let name = tokens.get(*at)?.clone();
+        let (raw, name) = tokens.get(*at)?.clone();
+        if name.starts_with('"') || ["(", ")", ",", "="].contains(&name.as_str()) && !raw {
+            return None;
+        }
         *at += 1;
-        if tokens.get(*at).map(String::as_str) == Some("(") {
+        let listed = !raw && (name == "all" || name == "any");
+        if listed {
+            if !Self::sign(tokens, *at, "(") {
+                return None;
+            }
             *at += 1;
             let mut held = Vec::new();
-            while tokens.get(*at).map(String::as_str) != Some(")") {
+            while !Self::sign(tokens, *at, ")") {
                 held.push(Self::expression(tokens, at, known)?);
-                if tokens.get(*at).map(String::as_str) == Some(",") {
+                if Self::sign(tokens, *at, ",") {
                     *at += 1;
+                } else if !Self::sign(tokens, *at, ")") {
+                    return None;
                 }
             }
             *at += 1;
-            return match name.as_str() {
-                "all" => Some(held.iter().all(|one| *one)),
-                "any" => Some(held.iter().any(|one| *one)),
-                "not" if held.len() == 1 => Some(!held[0]),
-                _ => None,
-            };
+            return Some(match name.as_str() {
+                "all" => held.iter().all(|one| *one),
+                _ => held.iter().any(|one| *one),
+            });
         }
-        if tokens.get(*at).map(String::as_str) == Some("=") {
-            let value = tokens.get(*at + 1)?.strip_prefix('"')?.to_owned();
+        if !raw && name == "not" {
+            if !Self::sign(tokens, *at, "(") {
+                return None;
+            }
+            *at += 1;
+            let held = Self::expression(tokens, at, known)?;
+            if !Self::sign(tokens, *at, ")") {
+                return None;
+            }
+            *at += 1;
+            return Some(!held);
+        }
+        if Self::sign(tokens, *at, "=") {
+            let value = tokens.get(*at + 1)?.1.strip_prefix('"')?.to_owned();
             *at += 2;
             return Some(
                 known
@@ -14930,11 +14972,13 @@ impl Predicate {
                     .any(|(known, given)| *known == name && given.as_deref() == Some(&value)),
             );
         }
-        Some(
-            known
+        Some(match name.as_str() {
+            "true" => true,
+            "false" => false,
+            _ => known
                 .iter()
                 .any(|(known, given)| *known == name && given.is_none()),
-        )
+        })
     }
 }
 
@@ -16846,22 +16890,40 @@ impl Crates {
             return None;
         }
         let target = Library::target();
-        let tables = settings.get("target").and_then(Json::members);
-        let mut found = false;
-        let mut flags = Vec::new();
-        for (key, table) in tables.unwrap_or_default() {
-            let applies = *key == target || Predicate::holds(key, &Predicate::target());
-            if let Some(value) = table.get("rustflags").filter(|_| applies) {
-                found = true;
-                flags.extend(Self::words(Some(value)));
+        let mut tables: Vec<(&String, &Json)> = settings
+            .get("target")
+            .and_then(Json::members)
+            .unwrap_or_default()
+            .iter()
+            .filter_map(|(key, table)| Some((key, table.get("rustflags")?)))
+            .collect();
+        tables.sort_by(|one, other| one.0.cmp(other.0));
+        let built = Self::words(
+            settings
+                .get("build")
+                .and_then(|build| build.get("rustflags")),
+        );
+        let chosen = |known: Option<&[(String, Option<String>)]>| {
+            let mut flags: Vec<String> = tables
+                .iter()
+                .filter(|(key, _)| **key == target)
+                .flat_map(|(_, value)| Self::words(Some(value)))
+                .collect();
+            if let Some(known) = known {
+                for (key, value) in &tables {
+                    if Predicate::holds(key, known) {
+                        flags.extend(Self::words(Some(value)));
+                    }
+                }
             }
-        }
-        if !found {
-            flags = Self::words(
-                settings
-                    .get("build")
-                    .and_then(|build| build.get("rustflags")),
-            );
+            match flags.is_empty() {
+                true => built.clone(),
+                false => flags,
+            }
+        };
+        let mut flags = chosen(None);
+        if tables.iter().any(|(key, _)| key.starts_with("cfg(")) {
+            flags = chosen(Some(&Predicate::told(&flags)));
         }
         Some(flags.join("\u{1f}"))
     }

@@ -21151,7 +21151,7 @@ fn a_configuration_swapped_while_cargo_waits_moves_neither_the_build_folder_nor_
 
 #[test]
 fn the_wrapper_of_rusterpret_starts_no_program_in_the_place_of_the_compiler() {
-    use std::os::unix::fs::PermissionsExt;
+    use std::os::unix::fs::{PermissionsExt, symlink};
     let folder = Tangle::project("wrapper-foreign", "", None).directory;
     let marker = folder.join("ran");
     let program = folder.join("foreign.sh");
@@ -21161,10 +21161,21 @@ fn the_wrapper_of_rusterpret_starts_no_program_in_the_place_of_the_compiler() {
     )
     .expect("the program");
     fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).expect("its mode");
+    let told = Command::new("rustc")
+        .args(["--print", "sysroot"])
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .output()
+        .expect("the sysroot");
+    let sysroot = PathBuf::from(String::from_utf8_lossy(&told.stdout).trim());
+    let real = sysroot.join("bin/rustc");
+    let linked = folder.join("rustc");
+    symlink(&real, &linked).expect("a link named rustc");
+    let copied = folder.join("copied-rustc");
+    fs::copy(&real, &copied).expect("a copy of the compiler");
     let calls = folder.join("calls");
     fs::create_dir_all(&calls).expect("the folder of the calls");
-    for asked in [
-        &["-vV"][..],
+    let asked: [&[&str]; 2] = [
+        &["-vV"],
         &[
             "-",
             "--crate-name",
@@ -21172,30 +21183,169 @@ fn the_wrapper_of_rusterpret_starts_no_program_in_the_place_of_the_compiler() {
             "--print=file-names",
             "--crate-type",
             "lib",
-        ][..],
+        ],
+    ];
+    for (case, compiler, runs) in [
+        ("foreign", program.clone(), false),
+        ("copied", copied.clone(), false),
+        ("relative", PathBuf::from("foreign.sh"), false),
+        ("dotted", sysroot.join("bin/../bin/rustc"), true),
+        ("linked", linked.clone(), true),
     ] {
-        let output = Command::new(Live::BINARY)
-            .arg(&program)
-            .args(asked)
-            .env("RUSTERPRET_CALLS", &calls)
-            .env("RUSTERPRET_CALLS_LIBRARY", &folder)
-            .env("RUSTERPRET_CALLS_COPY", &folder)
-            .output()
-            .expect("the wrapper");
-        assert!(
-            !output.status.success(),
-            "{asked:?}: the wrapper ended well"
-        );
-        assert!(
-            String::from_utf8_lossy(&output.stderr)
-                .contains("a compiler other than the one of the toolchain of Rusterpret"),
-            "{asked:?}: {}",
-            String::from_utf8_lossy(&output.stderr)
-        );
-        assert!(
-            !marker.exists(),
-            "{asked:?}: the program in the place of the compiler ran"
-        );
+        for arguments in asked {
+            let output = Command::new(Live::BINARY)
+                .arg(&compiler)
+                .args(arguments)
+                .current_dir(&folder)
+                .env("RUSTERPRET_CALLS", &calls)
+                .env("RUSTERPRET_CALLS_LIBRARY", &folder)
+                .env("RUSTERPRET_CALLS_COPY", &folder)
+                .output()
+                .expect("the wrapper");
+            let said = String::from_utf8_lossy(&output.stderr);
+            let refused =
+                said.contains("a compiler other than the one of the toolchain of Rusterpret");
+            assert_eq!(!refused, runs, "{case} {arguments:?}: {said}");
+            if arguments == ["-vV"] && runs {
+                assert!(output.status.success(), "{case}: {said}");
+            }
+            if !runs {
+                assert!(
+                    !output.status.success(),
+                    "{case} {arguments:?}: the wrapper ended well"
+                );
+            }
+            assert!(
+                !marker.exists(),
+                "{case} {arguments:?}: the program in the place of the compiler ran"
+            );
+        }
+    }
+}
+
+#[test]
+fn the_flags_of_the_tables_of_targets_are_chosen_as_cargo_run_chooses_them() {
+    let host = Cold::host();
+    let index = "pub fn run() -> String {\n    format!(\"{} {} {} {} {}\", cfg!(a), cfg!(b), cfg!(c), cfg!(d), cfg!(e))\n}\n";
+    let flags = |name: &str| format!("rustflags = [\"--cfg\", \"{name}\"]\n");
+    let cases: Vec<(&str, String)> = vec![
+        (
+            "triple",
+            format!("[target.{host}]\n{}\n[build]\n{}", flags("a"), flags("b")),
+        ),
+        (
+            "triple-and-cfg",
+            format!(
+                "[target.{host}]\n{}\n[target.'cfg(unix)']\n{}",
+                flags("a"),
+                flags("c")
+            ),
+        ),
+        (
+            "os",
+            format!(
+                "[target.'cfg(target_os = \"linux\")']\n{}\n[target.'cfg(target_os = \"macos\")']\n{}",
+                flags("c"),
+                flags("d")
+            ),
+        ),
+        (
+            "nested",
+            format!(
+                "[target.'cfg(all(unix, not(windows), any(windows, target_pointer_width = \"64\")))']\n{}\n[target.'cfg(not(unix))']\n{}",
+                flags("c"),
+                flags("d")
+            ),
+        ),
+        (
+            "unknown",
+            format!(
+                "[target.'cfg(feature = \"x\")']\n{}\n[target.'cfg(foo)']\n{}\n[build]\n{}",
+                flags("c"),
+                flags("d"),
+                flags("b")
+            ),
+        ),
+        (
+            "broken",
+            format!(
+                "[target.'cfg(all(unix)']\n{}\n[target.'cfg(unix,)']\n{}\n[build]\n{}",
+                flags("c"),
+                flags("d"),
+                flags("b")
+            ),
+        ),
+        (
+            "several",
+            format!(
+                "[target.'cfg(unix)']\n{}\n[target.'cfg(all())']\n{}\n[target.'cfg(any(unix, windows))']\n{}",
+                flags("c"),
+                flags("d"),
+                flags("e")
+            ),
+        ),
+        (
+            "empty-triple",
+            format!(
+                "[target.{host}]\nrustflags = []\n\n[target.'cfg(unix)']\n{}\n[build]\n{}",
+                flags("c"),
+                flags("b")
+            ),
+        ),
+        (
+            "empty-only",
+            format!("[target.{host}]\nrustflags = []\n\n[build]\n{}", flags("b")),
+        ),
+        (
+            "from-build",
+            format!("[build]\n{}\n[target.'cfg(b)']\n{}", flags("b"), flags("d")),
+        ),
+        (
+            "literals",
+            format!(
+                "[target.'cfg(true)']\n{}\n[target.'cfg(false)']\n{}\n[target.'cfg(r#unix)']\n{}",
+                flags("c"),
+                flags("d"),
+                flags("e")
+            ),
+        ),
+        (
+            "trailing",
+            format!(
+                "[target.'cfg(any(unix,))']\n{}\n[target.'cfg(all(unix,windows,))']\n{}",
+                flags("c"),
+                flags("d")
+            ),
+        ),
+    ];
+    for (case, config) in &cases {
+        for (way, options) in Fold::BOTH {
+            let name = format!("target-flags-{case}-{way}");
+            let twin = Tangle::project(
+                &format!("{name}-native"),
+                "\n[dependencies]\na = { path = \"a\" }\n",
+                None,
+            );
+            let project = Tangle::project(&name, "\n[dependencies]\na = { path = \"a\" }\n", None);
+            for laid in [&twin, &project] {
+                Live::put(&laid.site.join("index.rs"), index.as_bytes());
+                Live::put(&laid.site.join(".cargo/config.toml"), config.as_bytes());
+            }
+            let native = Fold::run(&twin);
+            assert!(
+                native.status.success(),
+                "{name}: {}",
+                String::from_utf8_lossy(&native.stderr)
+            );
+            let live = project.serve(options, &Project::TOKEN);
+            let reply = live.get("/");
+            assert_eq!(
+                (reply.status, reply.body.as_str()),
+                (200, String::from_utf8_lossy(&native.stdout).trim()),
+                "{name}\n{config}\n{}",
+                live.told()
+            );
+        }
     }
 }
 
