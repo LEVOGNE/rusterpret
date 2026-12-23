@@ -113,13 +113,13 @@ Kendin yazmayı tercih edersen, Rust kurulduktan sonra betiğin çalıştırdı�
 
 ```console
 $ rustup toolchain install nightly-2026-11-14 --profile minimal --component rustc-dev --component llvm-tools --component rust-src
-$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.34
+$ rustup run nightly-2026-11-14 cargo install rusterpret@0.1.35
 ```
 
-`rusterpret --version` veya `-V` kurulu sürümü yazdırır, örneğin `rusterpret 0.1.34`; 0.1.17'ye
+`rusterpret --version` veya `-V` kurulu sürümü yazdırır, örneğin `rusterpret 0.1.35`; 0.1.17'ye
 kadar bunun yerine kullanım yardımını yazdırıyordu.
 
-Rusterpret 0.1.34, x86_64 üzerinde Linux'ta test edilmiştir. Testleri ayrıca Apple Silicon
+Rusterpret 0.1.35, x86_64 üzerinde Linux'ta test edilmiştir. Testleri ayrıca Apple Silicon
 üzerindeki macOS'in standart kütüphanesiyle, Linux'ta yorumlanarak çalışır. "Rusterpret Debugger"
 ajanı, Apple M5 Max'li ve macOS 27.0.1 yüklü bir MacBook'ta 0.1.7'yi bu README'nin `v0.1.7`
 etiketinden alınan kurulum betiğiyle kurdu, ilk sayfayı ve değişikliğini sundu ve testleri
@@ -241,7 +241,7 @@ Rusterpret'ı bu dosyayla başlat:
 
 ```console
 $ rusterpret serve hello.rs
-rusterpret 0.1.34 serving hello.rs
+rusterpret 0.1.35 serving hello.rs
 http://127.0.0.1:8787/
 ```
 
@@ -294,7 +294,7 @@ Parameter x is missing: `run` takes `x: i32`. Example: /?x=7
 
 `/run`, `/` için ikinci bir addır. Bu yüzden `/run?x=7` de çalışır.
 
-Parametreler adlarıyla bulunur. `run`, 64 bite kadar herhangi bir tamsayı tipinde, `bool` tipinde,
+Parametreler adlarıyla bulunur. `run`, 128 bite kadar herhangi bir tamsayı tipinde, `bool` tipinde,
 `&str` tipinde ve değer eksik olduğunda `None` olan `Option<&str>` tipinde birden çok parametre
 alabilir:
 
@@ -676,7 +676,7 @@ $ cd research/2026-12-04-first-crate/project
 $ rusterpret serve
 rusterpret: preparing the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project with cargo ...
 prepared the dependencies of /home/you/rusterpret/research/2026-12-04-first-crate/project in 336 ms (ready: strsim 0.11.1)
-rusterpret 0.1.34 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
+rusterpret 0.1.35 serving /home/you/rusterpret/research/2026-12-04-first-crate/project
 http://127.0.0.1:8787/
 $ curl http://127.0.0.1:8787/
 1
@@ -894,7 +894,7 @@ Rust yazmaya devam edersin. Her istek gerçek ayrıştırıcıdan, gerçek tip d
 borrow checker'dan geçmiş kodu çalıştırır. Bir fikir ile görünür bir sonuç arasındaki mesafe de bir
 kaydetmeye ve bir yenilemeye iner. Ziyaretçinin tarayıcıdan başka hiçbir şeye ihtiyacı yoktur.
 
-Bu, 0.1.34 sürümüdür. 0.0.1, dilin bilerek çok küçük tutulmuş bir bölümü için, gerçek bir `.rs`
+Bu, 0.1.35 sürümüdür. 0.0.1, dilin bilerek çok küçük tutulmuş bir bölümü için, gerçek bir `.rs`
 dosyasından tarayıcıdaki bir yanıta giden ilk eksiksiz yoldu. 0.0.2 bu yolu doğru ve güvenilir
 kıldı. 0.0.3 ilk kez sıradan Rust'ı çalıştırdı: kendi veri tiplerini, modülleri ve standart
 kütüphaneyi. 0.1.0, kanıtlanmış bir kilometre taşına sahip ilk sürümdü: aritmetiği native Rust ile
@@ -944,12 +944,12 @@ fonksiyonların dışında çalıştırdıklarını reddeder; örneğin `.init_a
 assembly'yi, sabit bir sembol adını ya da araç zincirinin adlandırmadığı native bir kütüphaneyi.
 Hâlâ tek bir makine için bir geliştirme aracıdır ve henüz çalıştıramadıklarının listesi aşağıdadır.
 
-## 0.1.34 neleri çalıştırabilir
+## 0.1.35 neleri çalıştırabilir
 
-Rusterpret 0.1.34 sıradan Rust'ı yorumlar. Bir sayfa, bildirdiği modüllerle birlikte tek bir `.rs`
+Rusterpret 0.1.35 sıradan Rust'ı yorumlar. Bir sayfa, bildirdiği modüllerle birlikte tek bir `.rs`
 dosyasıdır.
 
-| Alan | 0.1.34'te desteklenenler |
+| Alan | 0.1.35'te desteklenenler |
 | --- | --- |
 | Tipler | tüm tamsayı tipleri, `f32`, `f64`, `bool`, `char`, tuple'lar, diziler, slice'lar, `&str`, referanslar, ham işaretçiler, fonksiyonlardan ve closure'lardan yapılan fonksiyon işaretçileri |
 | Kendi tiplerin | struct'lar, veri taşıyan enum'lar, union'lar, `impl` blokları, varsayılan metotları olan trait'ler, ilişkili tipler ve sabitler, generic'ler, trait nesneleri (`dyn`), operatör aşırı yükleme, `Drop` |
@@ -961,7 +961,7 @@ dosyasıdır.
 | Unsafe kod | ham işaretçiler, `transmute`, union'lar, `Box::into_raw`, `std::arch::x86_64` içinden SSE2 için 22 fonksiyon. Tanımsız davranış algılanmaz |
 | Birden çok dosya | sayfanın yanında `mod name;`, iç içe modül klasörleri (`outer/inner.rs` ile birlikte `outer.rs` ya da `tree/mod.rs`), `include_str!` |
 | Kütüphaneler | sunulan klasördeki bir `Cargo.toml` ve bir `Cargo.lock` dosyasının adını verdiği, crates.io'dan gelen ve cargo klasöründe zaten bulunan bağımlılıklar; build script'leri ve prosedürel makroları olmadan, bkz. [crates.io'dan bir kütüphane](#cratesiodan-bir-kütüphane), ve o klasörün altındaki kendi kütüphanelerin, bkz. [Kendi kütüphanelerin](#kendi-kütüphanelerin). `strsim` 0.11.1 ile ve 2021 ve 2024 edition'larından yerel kütüphanelerle çalıştırıldı. 501 ile reddedilenler: bir link üzerinden ulaşılan yerel bir kütüphane, üyeleri olan bir workspace, profildeki `panic = "abort"`; bir `Cargo.toml` içindeki `[lints]`, derleyici bayrakları, `[patch]` ve `[replace]`; crates.io'dan bir crate'te `#![feature]` `E0725` verir; `libc` crate'i ve onu kullanan her crate, build script'i yüzünden reddedilir |
-| Giriş noktası | 64 bite kadar tamsayı tiplerinde, `bool`, `&str` veya `Option<&str>` tipinde parametreler alan ve bir tamsayı, `String`, `&'static str` ya da bir sayfa yanıtı, yani `status`, `location` ve `body` alanlarını içeren bir struct döndüren `pub fn run`. Bir form için aynı kurallarla `pub fn post` |
+| Giriş noktası | 128 bite kadar tamsayı tiplerinde, `bool`, `&str` veya `Option<&str>` tipinde parametreler alan ve bir tamsayı, `String`, `&'static str` ya da bir sayfa yanıtı, yani `status`, `location` ve `body` alanlarını içeren bir struct döndüren `pub fn run`. Bir form için aynı kurallarla `pub fn post` |
 | Sonuçlar | bir tamsayı düz metin olarak, metin HTML olarak, bir sayfa yanıtı kendi durum kodu ve `Location` başlığıyla |
 
 Sonuçlar, metin ve panic mesajları, testlerde native olarak derlenmiş aynı dosyalarla karşılaştırılır.
@@ -980,7 +980,7 @@ $ curl http://127.0.0.1:8787/
 rusterpret: runtime error in `run`: the program reached a call to the foreign function `libc::unix::chown`, which is not supported yet
 ```
 
-Henüz desteklenmeyenler: 128 bit tamsayı tiplerinde parametreler, sunulan klasörün dışındaki
+Henüz desteklenmeyenler: sunulan klasörün dışındaki
 dosyalar, bir dosyanın sahibi, ortam, süreçler ve soketler, thread'ler, `async` closure'lar, build
 script'i ya da prosedürel makrosu olan crate'ler, kökünde paket olmayan workspace'ler, git'ten ya da
 crates.io dışındaki bir registry'den gelen crate'ler, yabancı fonksiyonlar, satır içi assembly,
@@ -1346,7 +1346,7 @@ API, sen açana kadar kapalıdır:
 
 ```console
 $ RUSTERPRET_TOKEN=my-secret rusterpret serve ./site --api
-rusterpret 0.1.34 serving /home/you/site
+rusterpret 0.1.35 serving /home/you/site
 http://127.0.0.1:8787/
 api http://127.0.0.1:8787/.rusterpret/api and mcp http://127.0.0.1:8787/.rusterpret/mcp, token from RUSTERPRET_TOKEN
 ```
@@ -1527,7 +1527,7 @@ verdiği yanıt. **Save** dosyayı yazar ve önizlemeyi yeniden yükler; derlenm
 
 ```console
 $ rusterpret playground
-rusterpret 0.1.34 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
+rusterpret 0.1.35 playground, at most 8 sessions, each ends after 600 s without use, after 3600 s at the latest and when a call to it takes longer than 120 s, kept in /tmp/rusterpret-playground-8787
 http://127.0.0.1:8787/
 previews at http://127.0.0.1:41873/.rusterpret/preview/
 isolation: none. Every session is a process of this user, so this is for development only
@@ -1577,7 +1577,7 @@ kısaltılmıştır.
 
 Bir playground'u başka birine göstermeden önce bunu oku.
 
-0.1.34 sürümünde **işletim sistemi hiçbir şeyi ayırmaz**. Her oturum, playground'u başlatan
+0.1.35 sürümünde **işletim sistemi hiçbir şeyi ayırmaz**. Her oturum, playground'u başlatan
 kullanıcının bir sürecidir ve o kullanıcının haklarına sahiptir. Bir sayfayı oturumunun içinde
 tutan, Rusterpret'ın kendisidir; bunu
 [arayüzün](#arayüz-açıkken-bir-sayfa-neleri-okuyabilir) denetimleriyle yapar: bir sayfa yalnızca
@@ -1608,9 +1608,12 @@ denetlendi. Makinenin açılıp açılmadığı, neye mal olduğu ve dayanıp da
 rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--cargo-limit <seconds>] [--lock-limit <seconds>] [--api [--host <name>]]
 rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api] [--host <name>]] [--analysis-limit <seconds>] [--cargo-limit <seconds>] [--lock-limit <seconds>]
 rusterpret playground [--port <port>] [--preview-port <port> | --one-address] [--sessions <number>] [--idle <seconds>] [--lifetime <seconds>] [--call-limit <seconds>] [--host <name>] [--machine <program> --kernel <file> --image <file> [--memory <MiB>] [--processors <number>]]
+rusterpret cache [prune [--all] [--dry-run]]
 ```
 
-Klasör veya dosya verilmezse geçerli klasör sunulur.
+Klasör veya dosya verilmezse geçerli klasör sunulur. 0.1.35'ten beri klasör veya dosya seçeneklerden
+önce, aralarında veya sonra yer alabilir: `rusterpret serve --api ./site --port 0`, `./site`
+klasörünü sunar.
 
 Bir seçenek ile değeri, aralarında `=` olan tek bir argüman olarak da yazılabilir: `--port=8787`,
 `--port 8787` demektir. Değer almayan bir seçenek bu yolla da değer almaz; `--api=true` kullanım
@@ -1668,6 +1671,37 @@ işlemci sayısıdır, 1 ile 32 arasında, varsayılanı 1. Bu seçenekler hiçb
 başlatmadı; bkz.
 [Bir oturumu neyin ayırdığı, neyin ayırmadığı](#bir-oturumu-neyin-ayırdığı-neyin-ayırmadığı).
 
+`cache`, önbellek klasöründeki hazırlanmış standart kütüphaneleri, her biri yaklaşık 106 MB, onları
+hazırlayan sürümle ve kullanımda olup olmadıklarıyla birlikte listeler. Her sürüm kendi
+kütüphanesini hazırlar ve diğerlerini bırakır; 0.1.35'ten beri bir sunucunun başlatılması kaç tane
+olduğunu ve kütüphanelerinin ne kadar yer kapladığını söyler, böyle bir klasörün içerdiği diğer
+şeyler olmadan; onları `cache` toplar. `cache prune`, hiçbir sunucunun kullanmadığı ve hiçbir
+başlatmanın hazırlamadığı diğer sürümlerin klasörlerini kaldırır:
+
+```console
+$ rusterpret cache prune --dry-run
+would remove 0.1.33-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB)
+kept 0.1.34-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): a server of that version uses it
+kept 0.1.35-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (106 MB): this version
+would free 106 MB
+```
+
+Yalnızca önbellek klasöründe adı ve dosyaları Rusterpret'in oluşturduğu gibi olan klasörlere
+dokunur, hiçbir bağlantıyı izlemez ve kendisini çalıştıran sürümün kütüphanesini bırakır. 0.1.35'ten
+beri her sunucu ve her analiz süreci kullandığı kütüphanenin `in-use` dosyası üzerinde paylaşımlı
+bir kilit tutar; bir kütüphane hazırlayan başlatma da `lock` dosyasını tutar. `prune` bir klasörü
+yalnızca ikisini aynı anda yalnızca kendisi için alabildiğinde kaldırır ve dosya sistemi
+kilitlemiyorsa klasörü bırakır. 0.1.35'ten önceki bir sürümün sunucusu böyle bir kilit tutmaz; bu
+yüzden klasörü bırakılır ve bu gerekçeyle listelenir. `--all` onu da kaldırır; o sürümün hâlâ
+çalışan bir sunucusu bundan sonra yeniden başlatılana kadar bir sayfanın hiçbir değişikliğini almaz.
+`--dry-run` neyin kaldırılacağını gösterir ve hiçbir şeyi kaldırmaz. Programlar için arayüzün böyle
+bir işlemi yoktur: bir program, sunucuyu çalıştıran kullanıcının önbellek klasöründe hiçbir şeyi
+kaldırmaz.
+
+0.1.35 veya sonraki bir sürümün sunucusu, çalışırken kütüphanesi kaldırılırsa onu bir sayfanın bir
+sonraki değişikliğinde yeniden hazırlar; bu değişiklik o zaman bir kez yaklaşık 15 saniye sürer.
+Değişmemiş bir sayfa önceki gibi yanıt verir.
+
 ## Ayrıntılı gereksinimler
 
 Rusterpret derleyicinin iç yapısını kullanır, bu yüzden üç ek bileşen içeren, tam olarak belirli tek
@@ -1680,7 +1714,7 @@ bir nightly toolchain'e ihtiyaç duyar. Kurulum betiği bunu halleder. Ayrıntı
 | Disk alanı | toolchain için macOS'te 1.0 GB, Linux'ta 1.5 GB, hazırlanmış standart kütüphane için de 100 MB, hem arayüzsüz sunucu hem de programlar için arayüz kullanıldığında 200 MB (0.1.29'dan beri) |
 | Önbellek klasörü | Linux'ta `~/.cache/rusterpret`, macOS'te `~/Library/Caches/rusterpret` ya da `RUSTERPRET_CACHE` içinde belirtilen klasör |
 | Bağlayıcı | sistemin bağlayıcısı: macOS'te Xcode Command Line Tools içinden (`xcode-select --install`), Linux'ta bir C derleyicisi olan `cc` (Debian ve Ubuntu'da `build-essential` paketinden) |
-| Test edilen platform | 0.0.2 ila 0.1.34: x86_64 üzerinde Ubuntu 26.04 (`x86_64-unknown-linux-gnu`). 0.1.7'den beri testler orada ayrıca `aarch64-apple-darwin` standart kütüphanesiyle, Linux'ta yorumlanarak çalışır. 0.1.7 ila 0.1.11, yayımlanmadan önce 0.1.12'nin ve 0.1.13'ün kodu ve playground'la birleştirilmeden önce 0.1.14'ün asistanlar için bölümü: Apple M5 Max üzerinde macOS 27.0.1'de elle denetlendi (`aarch64-apple-darwin`). 0.0.1: Apple Silicon üzerinde macOS 27 |
+| Test edilen platform | 0.0.2 ila 0.1.35: x86_64 üzerinde Ubuntu 26.04 (`x86_64-unknown-linux-gnu`). 0.1.7'den beri testler orada ayrıca `aarch64-apple-darwin` standart kütüphanesiyle, Linux'ta yorumlanarak çalışır. 0.1.7 ila 0.1.11, yayımlanmadan önce 0.1.12'nin ve 0.1.13'ün kodu ve playground'la birleştirilmeden önce 0.1.14'ün asistanlar için bölümü: Apple M5 Max üzerinde macOS 27.0.1'de elle denetlendi (`aarch64-apple-darwin`). 0.0.1: Apple Silicon üzerinde macOS 27 |
 
 Derlenen program, bu toolchain'in derleyici kütüphanelerini `build.rs` tarafından ayarlanan bir rpath
 üzerinden bulur. Bu yüzden toolchain kurulu kalmalıdır. Normal Rust toolchain'in değişmez. Stable bir
@@ -1809,7 +1843,7 @@ Bu README, değişiklik günlüğü ve benchmark'lar altı dilde tutulur: İngil
 Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tanılama mesajları
 İngilizcedir.
 
-## 0.1.34 sürümünün bilinen sınırları
+## 0.1.35 sürümünün bilinen sınırları
 
 - Arayüz açıkken bir crate yalnızca kendi klasörünün dosyalarından derlenir; bu yüzden onun
   dışındaki bir dosyayı içine alan bir crate orada derlenmez, bir sayfa ya da yerel bir kütüphane de
@@ -1836,8 +1870,10 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
   Rusterpret `std::string::String` yazar ve `rustc`'nin bir dosyaya yazdığı uzun bir tipi tam olarak
   yazar. Bir hazırlamanın tanılama mesajlarının metni, JSON'un saydığı biçimde 128 KiB'tan sonra, ne
   kadarının atlandığını söyleyen bir satırla biter.
-- `run` ya da `post` fonksiyonunun 128 bit tamsayı tipinde ya da `&mut str` tipinde bir parametresi
-  isteği 501 ile sonlandırır.
+- `run` ya da `post` fonksiyonunun `&mut str` tipinde bir parametresi isteği 501 ile sonlandırır.
+  128 bitlik tamsayılar 0.1.35'ten beri parametre olabilir.
+- Önbellek klasörü önceki sürümlerin kütüphanelerini, `rusterpret cache prune` onları kaldırana
+  kadar tutar; hiçbir şey onları kendiliğinden kaldırmaz.
 - Bir projenin sayfasını ve yerel kütüphanelerini cargo değil Rusterpret derler; cargo'nun kendi
   derleyici çağrılarında onlara verdiği ayarlarla. Derleyici bayraklarından onu alınır, bkz. [Kendi
   kütüphanelerin](#kendi-kütüphanelerin); başka bir bayrak ayarlayan bir proje onu adlandıran bir

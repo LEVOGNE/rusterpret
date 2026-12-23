@@ -10,6 +10,74 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
+## 0.1.35 (@DATE@)
+
+0.1.35, Rusterpret'in insanlar ve programlar tarafından kullanılmasıyla ilgilidir: önbellek klasörünü boşaltan bir komut, herhangi bir sırada seçenekler, parametre olarak 128 bitlik tamsayılar, bir 501'in bulguları veri olarak ve kütüphanesinin kaldırılmasından sağ çıkan bir sunucu. 0.1.34 ile yanıt veren bir sayfa aynı yanıtı verir.
+
+### Önbellek klasörü: `rusterpret cache` ve `rusterpret cache prune`
+
+Her sürüm önbellek klasöründe yaklaşık 106 MB'lık bir standart kütüphane hazırlar ve diğer sürümlerinkini bırakır; 0.1.29'dan beri sürüm başına ikiye kadar. Rusterpret bunların hiçbirini kaldırmıyordu (envanterin C1'i). Şimdi:
+
+- **`rusterpret cache`**, Rusterpret'in orada oluşturduğu klasörleri sürüm, boyut ve durumla listeler: bu sürüm, hiçbir sunucu kullanmıyor, o sürümün bir sunucusu kullanıyor, o sürümün bir başlatması kütüphanesini hazırlıyor ya da sunucuları çalıştıklarını göstermeyen, 0.1.35'ten önceki bir sürüm.
+- **`rusterpret cache prune`**, hiçbir sunucunun kullanmadığı ve hiçbir başlatmanın hazırlamadığı diğer sürümlerin klasörlerini kaldırır; klasör başına bir satır ve sonda toplam yazar. `--dry-run` aynısını gösterir ve hiçbir şeyi kaldırmaz. Yalnızca önbellek klasöründe adı Rusterpret'in verdiği şemaya uyan ve `ready` ya da `lock` dosyasını içeren klasörlere dokunur, hiçbir bağlantıyı izlemez ve kendisini çalıştıran sürümün klasörüne asla dokunmaz.
+- **Bir klasörün kullanımda olduğu nasıl anlaşılır:** 0.1.35'ten beri her sunucu, her analiz süreci ve playground, kullandıkları kütüphanenin `in-use` dosyası üzerinde paylaşımlı bir kilit tutar; bir kütüphane hazırlayan başlatma da önceden olduğu gibi `lock` dosyasını tutar. `prune` bir klasörü yalnızca ikisini aynı anda yalnızca kendisi için alabildiğinde kaldırır, kaldırırken onları tutar ve dosya sistemi kilitlemiyorsa klasörü bırakır. 0.1.35'ten önceki bir sürümün sunucusu böyle bir kilit tutmaz; bu yüzden klasörü bırakılır ve bu gerekçeyle listelenir. `--all` onu da kaldırır ve o sürümün hâlâ çalışan bir sunucusu bundan sonra yeniden başlatılana kadar bir sayfanın hiçbir değişikliğini almaz. Yardım ve çıktı bunu söyler.
+- **Arayüzün arkasında değil:** programlar için arayüzün böyle bir işlemi yoktur. Bir program, sunucuyu çalıştıran kullanıcının önbellek klasöründe hiçbir şeyi kaldırmaz.
+- **Başlatmada** bir sunucu, varsa, diğer sürümlerin kaç kütüphanesi olduğunu ve `library` klasörlerinin kaç MB yer kapladığını yol içermeyen tek bir satırda söyler. Böyle bir klasörün geri kalanı, aralarında projelerin bağımlılıkları da olmak üzere, on binlerce dosya içerebilir; ilk ölçümde bunu toplamak her başlatmada bir saniye sürdü, bu yüzden onu yalnızca `cache` toplar.
+- **Bilinen bir etki:** `cache` ve `prune` bir klasörün iki kilidini bir an için alır; o ana denk gelen bir başlatma 50 ms bekler ve başka bir süreci beklediğini bir kez söyler.
+
+### Doğruluk: çalışan bir sunucunun altından kaldırılan bir kütüphane (H7)
+
+Kurulduğu haliyle 0.1.34'te, çalışırken kütüphanesi kaldırılan bir sunucu, değişmemiş bir sayfaya önceki gibi, bir sayfanın her değişikliğine ise yeniden başlatılana kadar 500 `can't find crate for std` ile yanıt veriyordu; `prune --all` bunu daha eski bir sürümün sunucusu için yol açardı. 0.1.35'in bir sunucusu, bir analiz bir tanılama ya da bir arızayla bittiğinde, yalnızca o zaman, kütüphanesinin `ready` dosyasına bakar; dosya yoksa analiz süreçleri değiştirilir, bağımlılıklar ve kütüphane yeniden hazırlanır ve sayfa bir kez daha analiz edilir. Sonraki değişiklik bir kez yaklaşık 15 saniye sürer ve yerel Rust gibi yanıt verir; arayüzün arkasında yol içermeden.
+
+### Biten analiz süreçlerinden kalanlar (C19)
+
+Her analiz süreci, klasörünün yanındaki `locals/<process>.lock` üzerinde bir kilit tutar; kilit başka bir adla alınır ve tutulur tutulmaz yeniden adlandırılır, böylece hiçbir zaman serbest görünmez. Yeni bir analiz süreci, kilidi serbest olan süreçlerin klasörlerini ve kilit dosyalarını kaldırır; kilidi tutulan ya da kendi kilidi olmayan bir klasör kalır. Reddedilen bir başlatmanın boş klasörleri önceden olduğu gibi kalır.
+
+### Herhangi bir sırada seçenekler (C12)
+
+Klasör veya dosya seçeneklerden önce, aralarında veya sonra yer alabilir: `rusterpret serve --api ./site --port 0` ve `rusterpret mcp --analysis-limit 30 ./site`, `./site` klasörünü sunar; 0.1.34 ise kullanım yardımını yazdırıp 2 çıkış koduyla bitiyordu. İki klasör, `--api=true` ve değeri olmayan bir seçenek hâlâ böyle biter.
+
+### Parametre olarak 128 bitlik tamsayılar (C13)
+
+`run` ve `post`, `i128` ve `u128` tiplerini parametre olarak alır; bunlar adresten, bir formdan ve arayüzün argümanlarından, sayı ya da metin olarak, yerel Rust'ın `parse` fonksiyonunun okuduğu gibi okunur: test, sınırlarda ve sınırların ötesinde 400 değer çiftini karşılaştırır. 0.1.34'e kadar böyle bir sayfa 501 ile yanıt veriyordu. Giriş noktasının kuralı artık "128 bite kadar tamsayı tipleri" der.
+
+### Bir 501'in bulguları veri olarak (C14)
+
+Analiz bu sürümün çalıştıramadığı bir şey bulduğunda, `run`, `get`, `evaluate` ve `describe` yanıtı, gövdedeki `Not supported yet` altındaki listeyi ayrıca `error.findings` içinde taşır: her biri `message` ile ve gövdenin adlandırdığı yerde `line` ve `column` ile. `error` içinde var olan her üye, aynı türlerle olduğu gibi kalır ve `message` hâlâ gövdenin metnidir; 0.1.23'ün bir istemcisi yanıtı önceki gibi okur. Bir bulgunun dosyası, gövdenin de adlandırmadığı gibi, adlandırılmaz.
+
+### Reddedilen bir dosyanın tek bir yazılışı (C6)
+
+Adlandırılmış bir pipe, bir soket ya da bir aygıt olan ve bir sayfanın `sub/../pipe` gibi `..` içeren bir yolla dahil ettiği bir dosya, retteki adıyla bir kez ve sade biçimde, `pipe` olarak anılır; önceden `sub/../pipe` ve `include_str!` için `sub/../pipe, pipe` olarak anılıyordu.
+
+### 0.1.35'te henüz desteklenmeyenler
+
+- 0.1.34'ün listeledikleri, 128 bit tamsayı tiplerindeki parametreler hariç.
+
+### Testler
+
+- @TESTS@
+
+### Ölçülenler
+
+@MEASURED@
+
+### 0.1.35'in doğrulanması
+
+@FULL@
+
+@REVIEW@
+
+@MAC@
+
+### 0.1.35'teki hatalar ve öğrettikleri
+
+- **Checkout'un nerede durduğuna bağlı bir kanıt.** Zamanlanmış `nightly` çalıştırmasının ilk gecesi, yayımlanmış 0.1.34 üzerinde, kendileri bir yol yazan testlerin bekçisini kırmızı buldu: on bir testinden ikisi bir yolun geri geldiğine dair kanıt almadı. Bir test, böyle bir yol yazmış sayılıyordu yalnızca yazdığı yol ev klasörünün ya da geçici klasörün altındaysa; önceki her çalıştırmanın checkout'u oradaydı, zamanlanmış çalıştırmanınki değildi. Testler `tests/crates` yolunu ve `target/tmp` altındaki kendi klasörlerinin yolunu yazar; ikisi de artık bekçinin arayüzün arkasındaki her yanıtı okuduğu yerlerdir ve bekçi, başka yerde bir ev klasörü ve geçici klasörle geçer. Bir bekçi bir kez, yazıldığı ortama benzemeyen bir ortamda çalıştırılır.
+
+- **Okunmuş ama çalıştırılmamış bir şüphe.** Koordinatör, boyutların sayımının bağlantıları izlediğini ve döngüye girebileceğini okudu; `DirEntry::metadata` Unix'te hiçbir bağlantıyı izlemez ve eski satır bir bağlantı döngüsüyle testi geçti. Sayım artık girdinin türünü sorar ve test kalır. Standart kütüphanenin bir çağrısı hakkındaki bir şüphe, bulgu diye anılmadan önce çalıştırılır.
+- **Yeni bir klasörde ölçülen bir maliyet.** Başlatmadaki satır diğer sürümlerin klasörlerini topluyordu; yeni bir önbellek klasöründe bu yaklaşık 70 dosya ve bir milisaniyeden azdır, ölçülen de buydu; ama projeler sunmuş bir klasör onların bağımlılıklarını içerir ve testlerin önbellek klasöründe 30,000 ile 40,000 dosya her başlatmada bir saniyeye mal oluyordu. İlk ölçüm bunu gösterdi: port açılana kadar 6.9 ile 7.0 ms'nin yanında 1,002 ile 1,005 ms. Satır artık yalnızca kütüphaneleri toplar. Bir maliyet, kullanılmış bir klasörde ölçülür.
+- **İhtiyaç duymadığını oluşturan bir analiz süreci.** Kilidini `locals` içinde alıyor ve başlarken `create_dir_all` ile `in-use` dosyasına katılıyordu; böylece sunucusu biterken başlayan bir süreç, kütüphanenin klasörünü onu silen bir `rm -rf` sırasında yeniden oluşturuyordu; `measure.py`'nin `starts` aşaması buna rastladı. Artık `in-use` dosyasına yalnızca sunucu onu oluşturmuşsa katılır ve kilidini yalnızca kendi klasörünü oluşturduğunda, `create_dir` ile alır.
+- **Hiçbir şeyi tutmayan bir kilit.** C1'in planı "tutulan kilidi olmayan klasörler" diyordu, ama hiçbir sunucu çalışırken bir kilit tutmuyordu; `lock` yalnızca bir kütüphane hazırlanırken tutuluyordu. 0.1.34 ile yapılan yoklama, üzerine bir şey kurulmadan önce bunu gösterdi ve onunla birlikte H7'yi.
+
 ## 0.1.34 (2026-12-23)
 
 0.1.34, 0.1.x için önerilen envanterin son yanlış sonucunu, W9'u, ve yeni bir denetimin bulduğu bir sonucu, W11'i kapatır, ayrıca yalnızca okunmuş kanıtları teste dönüştürür. 0.1.33 ile yanıt veren bir sayfa aynı yanıtı verir.

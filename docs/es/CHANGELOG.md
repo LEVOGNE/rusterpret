@@ -11,6 +11,74 @@ Las mediciones van en [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.35 (@DATE@)
+
+La 0.1.35 trata del uso de Rusterpret por personas y por programas: un comando que libera la carpeta de caché, opciones en cualquier orden, enteros de 128 bits como parámetros, los hallazgos de un 501 como datos y un servidor que sobrevive a que se elimine su biblioteca. Una página que respondía con la 0.1.34 responde igual.
+
+### La carpeta de caché: `rusterpret cache` y `rusterpret cache prune`
+
+Cada versión prepara en la carpeta de caché una biblioteca estándar de unos 106 MB y deja las de otras versiones; desde la 0.1.29, hasta dos por versión. Rusterpret no eliminaba ninguna (C1 del inventario). Ahora:
+
+- **`rusterpret cache`** lista las carpetas que Rusterpret creó allí, con versión, tamaño y estado: esta versión, ningún servidor la usa, la usa un servidor de esa versión, un arranque de esa versión prepara su biblioteca, o una versión anterior a la 0.1.35, cuyos servidores no muestran que están en marcha.
+- **`rusterpret cache prune`** elimina las carpetas de otras versiones que ningún servidor usa y ningún arranque prepara, una línea por carpeta y la suma al final; `--dry-run` muestra lo mismo y no elimina nada. Solo toca carpetas de la carpeta de caché cuyo nombre sigue el esquema que Rusterpret les da y que contienen su archivo `ready` o `lock`, no sigue ningún enlace y nunca toca la carpeta de la versión que lo ejecuta.
+- **Cómo se sabe que una carpeta está en uso:** desde la 0.1.35 cada servidor, cada proceso de análisis y el playground mantienen un bloqueo compartido sobre el archivo `in-use` de la biblioteca que usan, y un arranque que prepara una mantiene `lock` como antes. `prune` elimina una carpeta solo cuando obtiene ambos para sí a la vez, los mantiene mientras la elimina y la conserva cuando el sistema de archivos no bloquea. Un servidor de una versión anterior a la 0.1.35 no mantiene ese bloqueo, así que su carpeta se conserva y se lista con ese motivo; `--all` la elimina también, y un servidor de esa versión que siga en marcha no recoge entonces ningún cambio de una página hasta que se reinicie. La ayuda y la salida lo dicen.
+- **No detrás de la interfaz:** la interfaz para programas no tiene esa operación. Un programa no elimina nada en la carpeta de caché del usuario que ejecuta el servidor.
+- **Al arrancar**, un servidor indica en una línea sin ruta cuántas bibliotecas de otras versiones hay y cuántos MB ocupan sus carpetas `library`, cuando las hay. El resto de una carpeta así, entre ello las dependencias de proyectos, puede contener decenas de miles de archivos; sumarlo costó un segundo en cada arranque en la primera medición, así que solo `cache` lo suma.
+- **Un efecto conocido:** `cache` y `prune` toman los dos bloqueos de una carpeta durante un instante; un arranque que coincide con ese instante espera 50 ms y dice una vez que espera a otro proceso.
+
+### Corrección: una biblioteca eliminada bajo un servidor en marcha (H7)
+
+Con la 0.1.34 tal como se instala, un servidor cuya biblioteca se eliminaba mientras estaba en marcha respondía a una página sin cambios como antes y a cada cambio de una página con 500 `can't find crate for std` hasta que se reiniciaba; `prune --all` lo habría causado en un servidor de una versión anterior. Un servidor de la 0.1.35 busca el archivo `ready` de su biblioteca cuando un análisis termina con un diagnóstico o un fallo, y solo entonces; si ha desaparecido, se sustituyen los procesos de análisis, se preparan de nuevo las dependencias y la biblioteca y se analiza la página una vez más. El siguiente cambio tarda una vez unos 15 segundos y responde como Rust nativo; detrás de la interfaz, sin ruta.
+
+### Restos de procesos de análisis terminados (C19)
+
+Cada proceso de análisis mantiene un bloqueo sobre `locals/<process>.lock` junto a su carpeta, tomado con otro nombre y renombrado en cuanto se mantiene, de modo que nunca se ve libre. Un nuevo proceso de análisis elimina las carpetas y los archivos de bloqueo de procesos cuyo bloqueo está libre; una carpeta cuyo bloqueo se mantiene, o que no tiene bloqueo propio, se queda. Las carpetas vacías de un arranque rechazado se quedan como antes.
+
+### Opciones en cualquier orden (C12)
+
+La carpeta o el archivo pueden ir antes, entre o después de las opciones: `rusterpret serve --api ./site --port 0` y `rusterpret mcp --analysis-limit 30 ./site` sirven `./site`, donde la 0.1.34 mostraba la ayuda de uso y terminaba con el código de salida 2. Dos carpetas, `--api=true` y una opción sin su valor siguen terminando así.
+
+### Enteros de 128 bits como parámetros (C13)
+
+`run` y `post` aceptan `i128` y `u128` como parámetros, leídos de la dirección, de un formulario y de los argumentos de la interfaz, como número o como texto, tal como los lee `parse` de Rust nativo: la prueba compara 400 pares de valores en los límites y más allá. Hasta la 0.1.34 una página así respondía 501. La regla del punto de entrada dice ahora «tipos enteros de hasta 128 bits».
+
+### Los hallazgos de un 501 como datos (C14)
+
+Cuando el análisis encuentra lo que esta versión no puede ejecutar, la respuesta de `run`, `get`, `evaluate` y `describe` lleva también la lista del cuerpo bajo `Not supported yet` en `error.findings`: cada hallazgo con `message` y, donde el cuerpo los nombra, `line` y `column`. Cada miembro de `error` que existía sigue como estaba, con los mismos tipos, y `message` sigue siendo el texto del cuerpo; un cliente de la 0.1.23 lee la respuesta como antes. El archivo de un hallazgo no se nombra, igual que el cuerpo no lo nombra.
+
+### Una sola forma de escribir un archivo rechazado (C6)
+
+Un archivo que es una tubería con nombre, un socket o un dispositivo y que una página incorpora por una ruta con `..`, como `sub/../pipe`, se nombra una vez y de forma simple en el rechazo, `pipe`, donde se nombraba `sub/../pipe` y, para `include_str!`, `sub/../pipe, pipe`.
+
+### Aún no admitido en la 0.1.35
+
+- Lo que lista la 0.1.34, salvo los parámetros de tipos enteros de 128 bits.
+
+### Pruebas
+
+- @TESTS@
+
+### Medido
+
+@MEASURED@
+
+### Verificación de la 0.1.35
+
+@FULL@
+
+@REVIEW@
+
+@MAC@
+
+### Errores cometidos en la 0.1.35 y lo que enseñaron
+
+- **Una demostración que dependía de dónde está el checkout.** La primera noche de la ejecución programada de `nightly`, sobre la 0.1.34 publicada, encontró en rojo el guardián de las pruebas que escriben ellas mismas una ruta: dos de sus once pruebas no obtuvieron la demostración de que volvía una ruta. Una prueba contaba como que había escrito una ruta así solo cuando la ruta que escribía estaba bajo la carpeta personal o la carpeta temporal, y todas las ejecuciones anteriores tenían su checkout allí; la ejecución programada, no. Las pruebas escriben la ruta de `tests/crates` y de sus propias carpetas bajo `target/tmp`; ambas son ahora lugares para los que el guardián lee cada respuesta detrás de la interfaz, y el guardián pasa con una carpeta personal y una carpeta temporal en otro sitio. Un guardián se ejecuta una vez en un entorno distinto de aquel en el que se escribió.
+
+- **Una sospecha leída y no ejecutada.** El coordinador leyó que el recuento de los tamaños seguía enlaces y podía entrar en un bucle; `DirEntry::metadata` no sigue ningún enlace en Unix, y la línea antigua pasó la prueba con un ciclo de enlaces. El recuento pregunta ahora el tipo de la entrada, y la prueba se queda. Una sospecha sobre una llamada de la biblioteca estándar se ejecuta antes de llamarla hallazgo.
+- **Un coste medido en una carpeta recién creada.** La línea del arranque sumaba las carpetas de otras versiones; en una carpeta de caché recién creada son unos 70 archivos y menos de un milisegundo, que es lo que se midió, pero una carpeta que ha servido proyectos contiene sus dependencias, y en la carpeta de caché de las pruebas de 30,000 a 40,000 archivos costaban un segundo en cada arranque. La primera medición lo mostró, de 1,002 a 1,005 ms frente a 6.9 a 7.0 ms hasta que el puerto está abierto. La línea suma ahora solo las bibliotecas. Un coste se mide en una carpeta que se ha usado.
+- **Un proceso de análisis que creaba lo que no necesitaba.** Tomaba su bloqueo en `locals` y se unía a `in-use` al arrancar, con `create_dir_all`, de modo que un proceso que arrancaba mientras su servidor terminaba volvía a crear la carpeta de la biblioteca bajo un `rm -rf` de ella; la fase `starts` de `measure.py` se topó con ello. Ahora se une a `in-use` solo cuando el servidor lo creó y toma su bloqueo solo cuando crea su propia carpeta, con `create_dir`.
+- **Un bloqueo que no retenía nada.** El plan de C1 decía «carpetas sin un bloqueo mantenido», pero ningún servidor mantenía un bloqueo mientras estaba en marcha; `lock` solo se mantenía mientras se preparaba una biblioteca. El sondeo con la 0.1.34 lo mostró antes de construir nada sobre ello, y con él H7.
+
 ## 0.1.34 (2026-12-23)
 
 La 0.1.34 cierra el último resultado erróneo del inventario propuesto para la 0.1.x, W9, y uno que encontró una nueva comprobación, W11, y convierte en pruebas las demostraciones que solo se habían leído. Una página que respondía con la 0.1.33 responde igual.

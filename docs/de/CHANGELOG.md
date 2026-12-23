@@ -10,6 +10,74 @@ Messwerte gehören in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.35 (@DATE@)
+
+In 0.1.35 geht es darum, wie Menschen und Programme Rusterpret benutzen: ein Befehl, der den Cache-Ordner freiräumt, Optionen in beliebiger Reihenfolge, Ganzzahlen von 128 Bit als Parameter, die Befunde einer 501 als Daten und ein Server, der das Entfernen seiner Bibliothek übersteht. Eine Seite, die mit 0.1.34 antwortete, antwortet gleich.
+
+### Der Cache-Ordner: `rusterpret cache` und `rusterpret cache prune`
+
+Jede Version bereitet im Cache-Ordner eine Standardbibliothek von etwa 106 MB vor und lässt die anderer Versionen liegen; seit 0.1.29 bis zu zwei je Version. Rusterpret entfernte keine davon (C1 der Bestandsaufnahme). Jetzt:
+
+- **`rusterpret cache`** listet die Ordner auf, die Rusterpret dort angelegt hat, mit Version, Größe und Zustand: diese Version, kein Server nutzt sie, ein Server dieser Version nutzt sie, ein Start dieser Version bereitet seine Bibliothek vor, oder eine Version vor 0.1.35, deren Server nicht zeigen, dass sie laufen.
+- **`rusterpret cache prune`** entfernt die Ordner anderer Versionen, die kein Server nutzt und kein Start vorbereitet, eine Zeile je Ordner und die Summe am Ende; `--dry-run` zeigt dasselbe und entfernt nichts. Es berührt nur Ordner des Cache-Ordners, deren Name dem Schema folgt, nach dem Rusterpret sie benennt, und die seine Datei `ready` oder `lock` enthalten, folgt keinem Link und berührt nie den Ordner der Version, die es ausführt.
+- **Woran ein Ordner in Gebrauch erkannt wird:** Seit 0.1.35 halten jeder Server, jeder Analyseprozess und der Playground eine gemeinsame Sperre auf die Datei `in-use` der Bibliothek, die sie nutzen, und ein Start, der eine vorbereitet, hält wie bisher `lock`. `prune` entfernt einen Ordner nur, wenn es beide zugleich für sich allein bekommt, hält sie, während es ihn entfernt, und behält ihn, wenn das Dateisystem nicht sperrt. Ein Server einer Version vor 0.1.35 hält keine solche Sperre, deshalb wird sein Ordner behalten und mit diesem Grund aufgeführt; `--all` entfernt ihn ebenfalls, und ein Server dieser Version, der noch läuft, übernimmt dann keine Änderung einer Seite mehr, bis er neu gestartet wird. Hilfe und Ausgabe sagen das.
+- **Nicht hinter der Schnittstelle:** Die Schnittstelle für Programme hat keine solche Operation. Ein Programm entfernt nichts im Cache-Ordner des Benutzers, der den Server ausführt.
+- **Beim Start** nennt ein Server in einer Zeile ohne Pfad, wie viele Bibliotheken anderer Versionen es gibt und wie viele MB ihre Ordner `library` belegen, wenn es welche gibt. Der Rest eines solchen Ordners, darunter die Abhängigkeiten von Projekten, kann Zehntausende Dateien enthalten; ihn zusammenzuzählen kostete in der ersten Messung bei jedem Start eine Sekunde, deshalb zählt ihn nur `cache` zusammen.
+- **Eine bekannte Wirkung:** `cache` und `prune` nehmen die beiden Sperren eines Ordners für einen Augenblick; ein Start, der diesen Augenblick trifft, wartet 50 ms und sagt einmal, dass er auf einen anderen Prozess wartet.
+
+### Korrektheit: eine Bibliothek, die unter einem laufenden Server entfernt wird (H7)
+
+Mit 0.1.34, wie installiert, antwortete ein Server, dessen Bibliothek entfernt wurde, während er lief, auf eine unveränderte Seite wie zuvor und auf jede Änderung einer Seite mit 500 `can't find crate for std`, bis er neu gestartet wurde; `prune --all` hätte das für einen Server einer früheren Version bewirkt. Ein Server von 0.1.35 sieht nach der Datei `ready` seiner Bibliothek, wenn eine Analyse mit einer Diagnose oder einem Ausfall endet, und nur dann; ist sie weg, werden die Analyseprozesse ersetzt, die Abhängigkeiten und die Bibliothek erneut vorbereitet und die Seite noch einmal analysiert. Die nächste Änderung dauert einmal etwa 15 Sekunden und antwortet wie natives Rust; hinter der Schnittstelle ohne Pfad.
+
+### Überreste beendeter Analyseprozesse (C19)
+
+Jeder Analyseprozess hält eine Sperre auf `locals/<process>.lock` neben seinem Ordner, unter einem anderen Namen genommen und umbenannt, sobald sie gehalten wird, sodass sie nie sichtbar frei ist. Ein neuer Analyseprozess entfernt die Ordner und Sperrdateien von Prozessen, deren Sperre frei ist; ein Ordner, dessen Sperre gehalten wird oder der keine eigene Sperrdatei hat, bleibt. Die leeren Ordner eines abgelehnten Starts bleiben wie bisher.
+
+### Optionen in beliebiger Reihenfolge (C12)
+
+Der Ordner oder die Datei darf vor, zwischen oder nach den Optionen stehen: `rusterpret serve --api ./site --port 0` und `rusterpret mcp --analysis-limit 30 ./site` liefern `./site` aus, wo 0.1.34 die Aufrufhilfe ausgab und mit Exit-Code 2 endete. Zwei Ordner, `--api=true` und eine Option ohne ihren Wert enden weiterhin so.
+
+### Ganzzahlen von 128 Bit als Parameter (C13)
+
+`run` und `post` nehmen `i128` und `u128` als Parameter, gelesen aus der Adresse, einem Formular und den Argumenten der Schnittstelle, als Zahl oder als Text, so wie `parse` von nativem Rust sie liest: Der Test vergleicht 400 Wertepaare an und jenseits der Grenzen. Bis 0.1.34 antwortete eine solche Seite mit 501. Die Regel des Einstiegspunkts sagt jetzt „Ganzzahltypen bis 128 Bit“.
+
+### Die Befunde einer 501 als Daten (C14)
+
+Findet die Analyse, was diese Version nicht ausführen kann, trägt die Antwort von `run`, `get`, `evaluate` und `describe` die Liste des Bodys unter `Not supported yet` zusätzlich in `error.findings`: jeder Befund mit `message` und, wo der Body sie nennt, `line` und `column`. Jedes Mitglied von `error`, das es gab, bleibt, wie es war, mit denselben Arten, und `message` ist weiterhin der Text des Bodys; ein Client von 0.1.23 liest die Antwort wie bisher. Die Datei eines Befunds wird nicht genannt, wie auch der Body sie nicht nennt.
+
+### Eine Schreibweise einer abgelehnten Datei (C6)
+
+Eine Datei, die eine benannte Pipe, ein Socket oder ein Gerät ist und die eine Seite über einen Pfad mit `..` einbindet, etwa `sub/../pipe`, wird in der Ablehnung einmal und schlicht genannt, `pipe`, wo sie `sub/../pipe` und, für `include_str!`, `sub/../pipe, pipe` hieß.
+
+### In 0.1.35 noch nicht unterstützt
+
+- Was 0.1.34 aufführt, außer Parametern von 128-Bit-Ganzzahltypen.
+
+### Tests
+
+- @TESTS@
+
+### Gemessen
+
+@MEASURED@
+
+### Überprüfung von 0.1.35
+
+@FULL@
+
+@REVIEW@
+
+@MAC@
+
+### Fehler in 0.1.35 und was sie gelehrt haben
+
+- **Ein Nachweis, der davon abhing, wo der Checkout liegt.** Die erste Nacht des geplanten `nightly`-Laufs fand auf dem veröffentlichten 0.1.34 den Wächter der Tests rot, die selbst einen Pfad schreiben: Zwei seiner elf Tests bekamen keinen Nachweis, dass ein Pfad zurückkam. Ein Test galt als einer, der einen solchen Pfad geschrieben hat, nur wenn der geschriebene Pfad unter dem Home-Ordner oder dem temporären Ordner lag, und jeder Lauf davor hatte seinen Checkout dort; der geplante Lauf nicht. Die Tests schreiben den Pfad von `tests/crates` und ihrer eigenen Ordner unter `target/tmp`; beide sind jetzt Orte, für die der Wächter jede Antwort hinter der Schnittstelle liest, und der Wächter besteht mit einem Home-Ordner und einem temporären Ordner anderswo. Ein Wächter wird einmal in einer Umgebung ausgeführt, die nicht der gleicht, in der er geschrieben wurde.
+
+- **Ein Verdacht, gelesen und nicht ausgeführt.** Der Koordinator las, dass die Zählung der Größen Links folgte und sich im Kreis drehen könnte; `DirEntry::metadata` folgt unter Unix keinem Link, und die alte Zeile bestand den Test mit einem Kreis von Links. Die Zählung fragt jetzt nach der Art des Eintrags, und der Test bleibt. Ein Verdacht über einen Aufruf der Standardbibliothek wird ausgeführt, bevor er ein Befund heißt.
+- **Ein Preis, an einem frischen Ordner gemessen.** Die Zeile beim Start zählte die Ordner anderer Versionen zusammen; in einem frischen Cache-Ordner sind das etwa 70 Dateien und weniger als eine Millisekunde, was gemessen wurde, aber ein Ordner, der Projekte ausgeliefert hat, enthält ihre Abhängigkeiten, und im Cache-Ordner der Tests kosteten 30,000 bis 40,000 Dateien bei jedem Start eine Sekunde. Die erste Messung zeigte es, 1,002 bis 1,005 ms neben 6.9 bis 7.0 ms, bis der Port offen ist. Die Zeile zählt jetzt allein die Bibliotheken zusammen. Ein Preis wird an einem Ordner gemessen, der benutzt wurde.
+- **Ein Analyseprozess, der anlegte, was er nicht brauchte.** Er nahm seine Sperre in `locals` und trat `in-use` bei seinem Start bei, mit `create_dir_all`, sodass ein Prozess, der startete, während sein Server endete, den Ordner der Bibliothek unter einem `rm -rf` desselben wieder anlegte; die Phase `starts` von `measure.py` traf darauf. Er tritt `in-use` jetzt nur bei, wenn der Server es angelegt hat, und nimmt seine Sperre nur, wenn er seinen eigenen Ordner anlegt, mit `create_dir`.
+- **Eine Sperre, die nichts hielt.** Der Plan von C1 sagte „Ordner ohne gehaltene Sperre“, aber kein Server hielt eine Sperre, während er lief; `lock` wurde nur gehalten, während eine Bibliothek vorbereitet wurde. Die Probe mit 0.1.34 zeigte es, bevor etwas darauf gebaut wurde, und mit ihr H7.
+
 ## 0.1.34 (2026-12-23)
 
 0.1.34 schließt das letzte falsche Ergebnis der für 0.1.x vorgeschlagenen Bestandsaufnahme, W9, und eines, das eine neue Prüfung fand, W11, und macht aus Nachweisen, die nur gelesen wurden, Tests. Eine Seite, die mit 0.1.33 antwortete, antwortet gleich.

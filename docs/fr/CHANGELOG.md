@@ -11,6 +11,74 @@ Les mesures ont leur place dans [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.35 (@DATE@)
+
+La 0.1.35 porte sur l'usage de Rusterpret par les personnes et par les programmes : une commande qui libère le dossier de cache, des options dans n'importe quel ordre, des entiers de 128 bits comme paramètres, les constats d'un 501 sous forme de données et un serveur qui survit à la suppression de sa bibliothèque. Une page qui répondait avec la 0.1.34 répond de même.
+
+### Le dossier de cache : `rusterpret cache` et `rusterpret cache prune`
+
+Chaque version prépare dans le dossier de cache une bibliothèque standard d'environ 106 MB et laisse celles des autres versions ; depuis la 0.1.29, jusqu'à deux par version. Rusterpret n'en supprimait aucune (C1 de l'inventaire). Désormais :
+
+- **`rusterpret cache`** liste les dossiers que Rusterpret y a créés, avec la version, la taille et l'état : cette version, aucun serveur ne l'utilise, un serveur de cette version l'utilise, un démarrage de cette version prépare sa bibliothèque, ou une version antérieure à la 0.1.35, dont les serveurs ne montrent pas qu'ils tournent.
+- **`rusterpret cache prune`** supprime les dossiers des autres versions qu'aucun serveur n'utilise et qu'aucun démarrage ne prépare, une ligne par dossier et la somme à la fin ; `--dry-run` montre la même chose et ne supprime rien. Il ne touche que des dossiers du dossier de cache dont le nom suit le schéma que Rusterpret leur donne et qui contiennent son fichier `ready` ou `lock`, ne suit aucun lien et ne touche jamais le dossier de la version qui l'exécute.
+- **Comment on sait qu'un dossier est utilisé :** depuis la 0.1.35, chaque serveur, chaque processus d'analyse et le playground tiennent un verrou partagé sur le fichier `in-use` de la bibliothèque qu'ils utilisent, et un démarrage qui en prépare une tient `lock` comme avant. `prune` ne supprime un dossier que lorsqu'il obtient les deux à la fois pour lui seul, les tient pendant qu'il le supprime et le garde lorsque le système de fichiers ne verrouille pas. Un serveur d'une version antérieure à la 0.1.35 ne tient pas un tel verrou, son dossier est donc gardé et listé avec ce motif ; `--all` le supprime aussi, et un serveur de cette version encore en marche ne prend alors plus en compte aucune modification d'une page jusqu'à son redémarrage. L'aide et la sortie le disent.
+- **Pas derrière l'interface :** l'interface pour les programmes n'a pas une telle opération. Un programme ne supprime rien dans le dossier de cache de l'utilisateur qui exécute le serveur.
+- **Au démarrage**, un serveur indique en une ligne sans chemin combien de bibliothèques d'autres versions il y a et combien de MB prennent leurs dossiers `library`, lorsqu'il y en a. Le reste d'un tel dossier, dont les dépendances de projets, peut contenir des dizaines de milliers de fichiers ; l'additionner coûtait une seconde à chaque démarrage lors de la première mesure, c'est donc seulement `cache` qui l'additionne.
+- **Un effet connu :** `cache` et `prune` prennent les deux verrous d'un dossier pendant un instant ; un démarrage qui tombe sur cet instant attend 50 ms et dit une fois qu'il attend un autre processus.
+
+### Exactitude : une bibliothèque supprimée sous un serveur en marche (H7)
+
+Avec la 0.1.34 telle qu'installée, un serveur dont la bibliothèque était supprimée pendant qu'il tournait répondait à une page inchangée comme avant et à chaque modification d'une page par 500 `can't find crate for std` jusqu'à son redémarrage ; `prune --all` l'aurait provoqué pour un serveur d'une version antérieure. Un serveur de la 0.1.35 cherche le fichier `ready` de sa bibliothèque lorsqu'une analyse se termine par un diagnostic ou une défaillance, et seulement alors ; s'il a disparu, les processus d'analyse sont remplacés, les dépendances et la bibliothèque sont préparées de nouveau et la page est analysée une fois de plus. La modification suivante prend une fois environ 15 secondes et répond comme Rust natif ; derrière l'interface, sans chemin.
+
+### Les restes de processus d'analyse terminés (C19)
+
+Chaque processus d'analyse tient un verrou sur `locals/<process>.lock` à côté de son dossier, pris sous un autre nom et renommé dès qu'il est tenu, de sorte qu'il n'apparaît jamais libre. Un nouveau processus d'analyse supprime les dossiers et les fichiers de verrou des processus dont le verrou est libre ; un dossier dont le verrou est tenu, ou qui n'a pas de verrou à lui, reste. Les dossiers vides d'un démarrage refusé restent comme avant.
+
+### Des options dans n'importe quel ordre (C12)
+
+Le dossier ou le fichier peut se trouver avant, entre ou après les options : `rusterpret serve --api ./site --port 0` et `rusterpret mcp --analysis-limit 30 ./site` servent `./site`, là où la 0.1.34 affichait l'aide d'utilisation et se terminait avec le code de sortie 2. Deux dossiers, `--api=true` et une option sans sa valeur se terminent toujours ainsi.
+
+### Des entiers de 128 bits comme paramètres (C13)
+
+`run` et `post` acceptent `i128` et `u128` comme paramètres, lus depuis l'adresse, un formulaire et les arguments de l'interface, comme nombre ou comme texte, tels que `parse` de Rust natif les lit : le test compare 400 paires de valeurs aux limites et au-delà. Jusqu'à la 0.1.34, une telle page répondait 501. La règle du point d'entrée dit désormais « types entiers jusqu'à 128 bits ».
+
+### Les constats d'un 501 sous forme de données (C14)
+
+Lorsque l'analyse trouve ce que cette version ne sait pas exécuter, la réponse de `run`, `get`, `evaluate` et `describe` porte aussi la liste du corps sous `Not supported yet` dans `error.findings` : chacun avec `message` et, là où le corps les nomme, `line` et `column`. Chaque membre de `error` qui existait reste tel qu'il était, avec les mêmes genres, et `message` est toujours le texte du corps ; un client de la 0.1.23 lit la réponse comme avant. Le fichier d'un constat n'est pas nommé, comme le corps ne le nomme pas.
+
+### Une seule écriture d'un fichier refusé (C6)
+
+Un fichier qui est un tube nommé, un socket ou un périphérique et qu'une page intègre par un chemin contenant `..`, comme `sub/../pipe`, est nommé une fois et simplement dans le refus, `pipe`, là où il était nommé `sub/../pipe` et, pour `include_str!`, `sub/../pipe, pipe`.
+
+### Pas encore pris en charge dans la 0.1.35
+
+- Ce que liste la 0.1.34, sauf les paramètres de types entiers de 128 bits.
+
+### Tests
+
+- @TESTS@
+
+### Mesuré
+
+@MEASURED@
+
+### Vérification de la 0.1.35
+
+@FULL@
+
+@REVIEW@
+
+@MAC@
+
+### Erreurs de la 0.1.35 et leurs enseignements
+
+- **Une preuve qui dépendait de l'endroit où se trouve le checkout.** La première nuit de l'exécution planifiée de `nightly`, sur la 0.1.34 publiée, a trouvé rouge le gardien des tests qui écrivent eux-mêmes un chemin : deux de ses onze tests n'ont obtenu aucune preuve qu'un chemin revenait. Un test ne comptait comme ayant écrit un tel chemin que lorsque le chemin qu'il écrivait se trouvait sous le dossier personnel ou le dossier temporaire, et toutes les exécutions précédentes avaient leur checkout là ; l'exécution planifiée, non. Les tests écrivent le chemin de `tests/crates` et de leurs propres dossiers sous `target/tmp` ; les deux sont désormais des endroits pour lesquels le gardien lit chaque réponse derrière l'interface, et le gardien passe avec un dossier personnel et un dossier temporaire ailleurs. Un gardien s'exécute une fois dans un environnement différent de celui où il a été écrit.
+
+- **Un soupçon lu et non exécuté.** Le coordinateur a lu que le comptage des tailles suivait les liens et pouvait boucler ; `DirEntry::metadata` ne suit aucun lien sous Unix, et l'ancienne ligne a passé le test avec un cycle de liens. Le comptage demande désormais le genre de l'entrée, et le test reste. Un soupçon sur un appel de la bibliothèque standard s'exécute avant d'être appelé un constat.
+- **Un coût mesuré sur un dossier neuf.** La ligne du démarrage additionnait les dossiers des autres versions ; sur un dossier de cache neuf, cela fait environ 70 fichiers et moins d'une milliseconde, ce qui a été mesuré, mais un dossier qui a servi des projets contient leurs dépendances, et dans le dossier de cache des tests, 30,000 à 40,000 fichiers coûtaient une seconde à chaque démarrage. La première mesure l'a montré, 1,002 à 1,005 ms à côté de 6.9 à 7.0 ms jusqu'à l'ouverture du port. La ligne n'additionne plus que les bibliothèques. Un coût se mesure sur un dossier qui a servi.
+- **Un processus d'analyse qui créait ce dont il n'avait pas besoin.** Il prenait son verrou dans `locals` et rejoignait `in-use` à son démarrage, avec `create_dir_all`, de sorte qu'un processus qui démarrait pendant que son serveur se terminait recréait le dossier de la bibliothèque sous un `rm -rf` de celui-ci ; la phase `starts` de `measure.py` l'a rencontré. Il ne rejoint désormais `in-use` que si le serveur l'a créé et ne prend son verrou que lorsqu'il crée son propre dossier, avec `create_dir`.
+- **Un verrou qui ne tenait rien.** Le plan de C1 disait « dossiers sans verrou tenu », mais aucun serveur ne tenait de verrou pendant qu'il tournait ; `lock` n'était tenu que pendant la préparation d'une bibliothèque. L'essai avec la 0.1.34 l'a montré avant que quoi que ce soit ne soit construit dessus, et avec lui H7.
+
 ## 0.1.34 (2026-12-23)
 
 La 0.1.34 ferme le dernier résultat faux de l'inventaire proposé pour la 0.1.x, W9, et un qu'une nouvelle vérification a trouvé, W11, et transforme en tests des preuves qui n'avaient été que lues. Une page qui répondait avec la 0.1.33 répond de même.
