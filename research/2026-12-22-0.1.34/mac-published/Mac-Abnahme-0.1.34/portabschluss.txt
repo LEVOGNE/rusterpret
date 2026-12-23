@@ -1,0 +1,1 @@
+Alle 40 TCP-Listener auf 127.0.0.1 und ::1, Ports 25620–25639, zugleich erfolgreich geöffnet und anschließend geschlossen.

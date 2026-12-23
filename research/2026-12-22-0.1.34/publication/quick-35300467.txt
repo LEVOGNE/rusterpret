@@ -22,3 +22,4 @@ skipped    miri            not applicable: no unsafe in src/, checked in this ru
 skipped    loom            not applicable: no atomics and no UnsafeCell in src/, checked in this run
 schedule   nightly         not set up: no automatic run is recorded
 schedule   full            not set up: no automatic run is recorded
+test result: ok. 435 passed; 0 failed; 8 ignored; 0 measured; 0 filtered out; finished in 175.44s

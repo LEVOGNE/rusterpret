@@ -1,0 +1,369 @@
+
+running 1 test
+test ordinary_rust_answers_like_native_rust ... ok
+
+successes:
+
+---- ordinary_rust_answers_like_native_rust stdout ----
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/numbers.rs:51:20:
+attempt to divide by zero
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/numbers.rs:53:19:
+attempt to negate with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/numbers.rs:42:23:
+attempt to subtract with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/numbers.rs:51:20:
+attempt to divide by zero
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/collections.rs:116:25:
+index out of bounds: the len is 5 but the index is 6
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/collections.rs:116:25:
+index out of bounds: the len is 4 but the index is 6
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/collections.rs:116:25:
+index out of bounds: the len is 3 but the index is 3
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/collections.rs:116:25:
+index out of bounds: the len is 2 but the index is 3
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/collections.rs:116:25:
+index out of bounds: the len is 0 but the index is 0
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/collections.rs:116:25:
+index out of bounds: the len is 5 but the index is 6
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/collections.rs:116:25:
+index out of bounds: the len is 4 but the index is 6
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/collections.rs:116:25:
+index out of bounds: the len is 3 but the index is 3
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/collections.rs:116:25:
+index out of bounds: the len is 2 but the index is 3
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/collections.rs:116:25:
+index out of bounds: the len is 0 but the index is 0
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/collections.rs:116:25:
+index out of bounds: the len is 2 but the index is 3
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/collections.rs:116:25:
+index out of bounds: the len is 3 but the index is 3
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/collections.rs:116:25:
+index out of bounds: the len is 4 but the index is 6
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/collections.rs:116:25:
+index out of bounds: the len is 5 but the index is 6
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/collections.rs:116:25:
+index out of bounds: the len is 0 but the index is 0
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/collections.rs:116:25:
+index out of bounds: the len is 2 but the index is 3
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/collections.rs:116:25:
+index out of bounds: the len is 3 but the index is 3
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/collections.rs:116:25:
+index out of bounds: the len is 4 but the index is 6
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/collections.rs:116:25:
+index out of bounds: the len is 5 but the index is 6
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/collections.rs:116:25:
+index out of bounds: the len is 5 but the index is 6
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/collections.rs:116:25:
+index out of bounds: the len is 2 but the index is 3
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/collections.rs:116:25:
+index out of bounds: the len is 4 but the index is 6
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/collections.rs:116:25:
+index out of bounds: the len is 2 but the index is 3
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/collections.rs:116:25:
+index out of bounds: the len is 4 but the index is 6
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/collections.rs:116:25:
+index out of bounds: the len is 0 but the index is 0
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/collections.rs:116:25:
+index out of bounds: the len is 5 but the index is 6
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/collections.rs:116:25:
+index out of bounds: the len is 0 but the index is 0
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/collections.rs:116:25:
+index out of bounds: the len is 5 but the index is 6
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/collections.rs:116:25:
+index out of bounds: the len is 0 but the index is 0
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/collections.rs:116:25:
+index out of bounds: the len is 2 but the index is 3
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/collections.rs:116:25:
+index out of bounds: the len is 3 but the index is 3
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/collections.rs:116:25:
+index out of bounds: the len is 0 but the index is 0
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/collections.rs:116:25:
+index out of bounds: the len is 2 but the index is 3
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/abstractions.rs:192:25:
+attempt to negate with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/system.rs:81:21:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/system.rs:81:21:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/system.rs:81:21:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/system.rs:81:21:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/system.rs:81:21:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/system.rs:81:21:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/system.rs:81:21:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/system.rs:81:21:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/system.rs:81:21:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/system.rs:81:21:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/system.rs:81:21:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/system.rs:81:21:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/system.rs:81:21:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/system.rs:81:21:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/system.rs:81:21:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/system.rs:81:21:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/system.rs:81:21:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/system.rs:81:21:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/system.rs:81:21:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/system.rs:81:21:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/system.rs:81:21:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/system.rs:81:21:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/system.rs:81:21:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/system.rs:81:21:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/system.rs:81:21:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/system.rs:81:21:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/system.rs:81:21:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/system.rs:81:21:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/system.rs:81:21:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/system.rs:81:21:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/system.rs:81:21:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/waiting.rs:22:5:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/waiting.rs:22:5:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/waiting.rs:22:5:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/waiting.rs:22:5:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/waiting.rs:22:5:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/waiting.rs:22:5:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/waiting.rs:22:5:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/waiting.rs:22:5:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/waiting.rs:22:5:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/waiting.rs:22:5:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/waiting.rs:22:5:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/waiting.rs:22:5:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/waiting.rs:22:5:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/waiting.rs:22:5:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/waiting.rs:22:5:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/waiting.rs:22:5:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/waiting.rs:22:5:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at <Benutzerordner>/.rustup/toolchains/nightly-2026-11-14-aarch64-apple-darwin/lib/rustlib/src/rust/library/core/src/iter/traits/accum.rs:206:1:
+attempt to add with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/waiting.rs:22:5:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at <Benutzerordner>/.rustup/toolchains/nightly-2026-11-14-aarch64-apple-darwin/lib/rustlib/src/rust/library/core/src/iter/traits/accum.rs:206:1:
+attempt to add with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/waiting.rs:22:5:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/waiting.rs:22:5:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/waiting.rs:22:5:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/waiting.rs:22:5:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/waiting.rs:22:5:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/waiting.rs:22:5:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/waiting.rs:22:5:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/waiting.rs:22:5:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/waiting.rs:22:5:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/waiting.rs:22:5:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at <Benutzerordner>/.rustup/toolchains/nightly-2026-11-14-aarch64-apple-darwin/lib/rustlib/src/rust/library/core/src/iter/traits/accum.rs:206:1:
+attempt to add with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/waiting.rs:22:5:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/waiting.rs:22:5:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/waiting.rs:22:5:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at <Benutzerordner>/.rustup/toolchains/nightly-2026-11-14-aarch64-apple-darwin/lib/rustlib/src/rust/library/core/src/iter/traits/accum.rs:206:1:
+attempt to add with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/waiting.rs:22:5:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/waiting.rs:22:5:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at <Benutzerordner>/.rustup/toolchains/nightly-2026-11-14-aarch64-apple-darwin/lib/rustlib/src/rust/library/core/src/iter/traits/accum.rs:206:1:
+attempt to add with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/waiting.rs:22:5:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/waiting.rs:22:5:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/waiting.rs:22:5:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/waiting.rs:22:5:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/waiting.rs:22:5:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/waiting.rs:22:5:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/waiting.rs:22:5:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/waiting.rs:22:5:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/waiting.rs:22:5:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/waiting.rs:22:5:
+attempt to multiply with overflow
+
+thread 'ordinary_rust_answers_like_native_rust' (7450545) panicked at tests/programs/waiting.rs:22:5:
+attempt to multiply with overflow
+
+
+successes:
+    ordinary_rust_answers_like_native_rust
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 442 filtered out; finished in 4.14s
+

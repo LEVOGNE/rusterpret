@@ -1,0 +1,23 @@
+3202-#[test]
+3203:fn behind_the_interface_a_page_learns_nothing_from_a_guessed_path_of_the_toolchain() {
+3204-    if !Ground::runs("the test", &["isolation-probe"]) {
+3205-        return;
+3206-    }
+--
+3389-#[test]
+3390:fn a_page_that_sets_a_variable_of_the_environment_is_refused_and_the_server_keeps_its_own() {
+3391-    if !Ground::runs("the test", &["isolation-probe"]) {
+3392-        return;
+3393-    }
+--
+34710-#[test]
+34711:fn behind_the_interface_a_right_guess_in_a_local_library_comes_back_as_a_wrong_one_does() {
+34712-    if !Ground::runs("the test", &["isolation-probe"]) {
+34713-        return;
+34714-    }
+--
+34837-#[test]
+34838:fn behind_the_interface_a_right_guess_of_a_path_comes_back_as_a_wrong_one_does() {
+34839-    if !Ground::runs("the test", &["isolation-probe"]) {
+34840-        return;
+34841-    }

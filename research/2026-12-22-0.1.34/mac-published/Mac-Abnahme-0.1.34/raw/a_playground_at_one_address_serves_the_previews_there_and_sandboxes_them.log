@@ -1,0 +1,15 @@
+
+running 1 test
+test a_playground_at_one_address_serves_the_previews_there_and_sandboxes_them ... ok
+
+successes:
+
+---- a_playground_at_one_address_serves_the_previews_there_and_sandboxes_them stdout ----
+a_playground_at_one_address_serves_the_previews_there_and_sandboxes_them: isolation-probe: the test not run: its kind isolation-probe is switched off by RUSTERPRET_TEST_SKIP
+
+
+successes:
+    a_playground_at_one_address_serves_the_previews_there_and_sandboxes_them
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 442 filtered out; finished in 0.00s
+
