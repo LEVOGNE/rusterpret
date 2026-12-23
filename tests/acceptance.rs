@@ -26898,7 +26898,10 @@ impl Tangle {
                 let first = said
                     .lines()
                     .find(|line| line.starts_with("error") && !line.contains('/'));
-                if let Some(first) = first {
+                let hidden = reply
+                    .body
+                    .contains("the message of cargo is shown neither here");
+                if let Some(first) = first.filter(|_| !hidden) {
                     assert!(
                         reply.body.contains(first),
                         "{label}: {first} is not in the answer\n{}",
@@ -27366,6 +27369,107 @@ fn tangle_one_library_by_a_relative_and_by_an_absolute_path_is_one_package_as_ca
         ],
         settings: &[],
         ways: &[("plain", None), ("interface", Some("is named by an absolute path, and while the interface for programs is on"))],
+        apple: &[],
+    }
+    .held();
+}
+
+#[test]
+fn tangle_a_library_with_a_workspace_of_its_own_that_names_members() {
+    Tangle {
+        name: "41",
+        files: &[
+            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n\n[dependencies]\na = { path = \"a\" }\n"),
+            ("index.rs", "pub fn run() -> String {\n    format!(\"{}\", a::value())\n}\n"),
+            ("src/main.rs", "fn main() {\n    println!(\"{}\", page::run());\n}\n"),
+            ("rust-toolchain.toml", "[toolchain]\nchannel = \"nightly-2026-11-14\"\n"),
+            ("a/Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[workspace]\nmembers = [\"inner\"]\n"),
+            ("a/src/lib.rs", "pub fn value() -> i32 {\n    1\n}\n"),
+            ("a/inner/Cargo.toml", "[package]\nname = \"inner\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n"),
+            ("a/inner/src/lib.rs", "pub fn other() -> i32 {\n    5\n}\n"),
+        ],
+        changes: &[
+            ("a/src/lib.rs", "pub fn value() -> i32 {\n    2\n}\n"),
+            ("a/inner/src/lib.rs", "pub fn other() -> i32 {\n    6\n}\n"),
+        ],
+        settings: &[],
+        ways: &[("plain", None), ("interface", None)],
+        apple: &[],
+    }
+    .held();
+}
+
+#[test]
+fn tangle_a_library_with_a_workspace_of_its_own_and_a_member_of_it_both_for_the_page() {
+    Tangle {
+        name: "42",
+        files: &[
+            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n\n[dependencies]\na = { path = \"a\" }\ninner = { path = \"a/inner\" }\n"),
+            ("index.rs", "pub fn run() -> String {\n    format!(\"{}\", a::value() + inner::other())\n}\n"),
+            ("src/main.rs", "fn main() {\n    println!(\"{}\", page::run());\n}\n"),
+            ("rust-toolchain.toml", "[toolchain]\nchannel = \"nightly-2026-11-14\"\n"),
+            ("a/Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[workspace]\nmembers = [\"inner\"]\n"),
+            ("a/src/lib.rs", "pub fn value() -> i32 {\n    1\n}\n"),
+            ("a/inner/Cargo.toml", "[package]\nname = \"inner\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n"),
+            ("a/inner/src/lib.rs", "pub fn other() -> i32 {\n    5\n}\n"),
+        ],
+        changes: &[
+            ("a/src/lib.rs", "pub fn value() -> i32 {\n    2\n}\n"),
+            ("a/inner/src/lib.rs", "pub fn other() -> i32 {\n    6\n}\n"),
+        ],
+        settings: &[],
+        ways: &[("plain", None), ("interface", None)],
+        apple: &[],
+    }
+    .held();
+}
+
+#[test]
+fn tangle_a_library_with_a_workspace_of_its_own_left_out_of_the_workspace_of_the_page() {
+    Tangle {
+        name: "43",
+        files: &[
+            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[workspace]\nexclude = [\"a\"]\n\n[dependencies]\na = { path = \"a\" }\n"),
+            ("index.rs", "pub fn run() -> String {\n    format!(\"{}\", a::value())\n}\n"),
+            ("src/main.rs", "fn main() {\n    println!(\"{}\", page::run());\n}\n"),
+            ("rust-toolchain.toml", "[toolchain]\nchannel = \"nightly-2026-11-14\"\n"),
+            ("a/Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[workspace]\nmembers = [\"inner\"]\n"),
+            ("a/src/lib.rs", "pub fn value() -> i32 {\n    1\n}\n"),
+            ("a/inner/Cargo.toml", "[package]\nname = \"inner\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n"),
+            ("a/inner/src/lib.rs", "pub fn other() -> i32 {\n    5\n}\n"),
+        ],
+        changes: &[
+            ("a/src/lib.rs", "pub fn value() -> i32 {\n    2\n}\n"),
+            ("a/inner/src/lib.rs", "pub fn other() -> i32 {\n    6\n}\n"),
+        ],
+        settings: &[],
+        ways: &[("plain", None), ("interface", None)],
+        apple: &[],
+    }
+    .held();
+}
+
+#[test]
+fn tangle_a_library_with_a_workspace_of_its_own_inside_the_workspace_of_the_page_fails_as_cargo_fails()
+ {
+    Tangle {
+        name: "44",
+        files: &[
+            ("Cargo.toml", "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[workspace]\n\n[dependencies]\na = { path = \"a\" }\n"),
+            ("index.rs", "pub fn run() -> String {\n    format!(\"{}\", a::value())\n}\n"),
+            ("src/main.rs", "fn main() {\n    println!(\"{}\", page::run());\n}\n"),
+            ("rust-toolchain.toml", "[toolchain]\nchannel = \"nightly-2026-11-14\"\n"),
+            ("a/Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[workspace]\nmembers = [\"inner\"]\n"),
+            ("a/src/lib.rs", "pub fn value() -> i32 {\n    1\n}\n"),
+            ("a/inner/Cargo.toml", "[package]\nname = \"inner\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n"),
+            ("a/inner/src/lib.rs", "pub fn other() -> i32 {\n    5\n}\n"),
+        ],
+        changes: &[
+            ("a/src/lib.rs", "pub fn value() -> i32 {\n    2\n}\n"),
+            ("a/inner/src/lib.rs", "pub fn other() -> i32 {\n    6\n}\n"),
+        ],
+        settings: &[],
+        ways: &[("plain", None), ("interface", None)],
         apple: &[],
     }
     .held();
@@ -29815,7 +29919,7 @@ fn a_member_whose_source_arrives_after_its_manifest_runs_at_the_next_request() {
 }
 
 #[test]
-fn default_members_beside_the_root_are_refused_because_cargo_run_builds_them_and_unites_their_features()
+fn default_members_beside_the_root_unite_their_features_as_cargo_run_and_one_with_a_binary_is_refused()
  {
     let shared = format!("{}\n[features]\nloud = []\n", Tangle::library("a"));
     let value = "pub fn value() -> i32 {\n    if cfg!(feature = \"loud\") { 100 } else { 1 }\n}\n";
@@ -29846,14 +29950,16 @@ fn default_members_beside_the_root_are_refused_because_cargo_run_builds_them_and
                 "{name}: natively the feature of the default member reaches the page"
             );
             let live = project.serve(options, &Project::TOKEN);
-            let reason = "names default-members beside the package at its root";
-            Fold::refused(&live, &name, reason);
-            Fold::refused(&live, &name, reason);
-            assert!(
-                !project.site.join("Cargo.lock").exists(),
-                "{name}: a refusal wrote a lockfile\n{}",
-                live.told()
-            );
+            for _ in 0..2 {
+                let reply = live.get("/");
+                assert_eq!(
+                    (reply.status, reply.body.as_str()),
+                    (200, "100"),
+                    "{name}: the feature of the default member reaches the page\n{}",
+                    live.told()
+                );
+            }
+            Fold::same(&twin, &project, &name);
             for laid in [&twin, &project] {
                 let manifest = format!("{}{alone}", Tangle::PAGE);
                 Live::put(&laid.site.join("Cargo.toml"), manifest.as_bytes());
@@ -29872,6 +29978,25 @@ fn default_members_beside_the_root_are_refused_because_cargo_run_builds_them_and
                 live.told()
             );
             Fold::same(&twin, &project, &name);
+            for laid in [&twin, &project] {
+                let manifest = format!("{}{beside}", Tangle::PAGE);
+                Live::put(&laid.site.join("Cargo.toml"), manifest.as_bytes());
+                Live::put(
+                    &laid.site.join("u/src/main.rs"),
+                    Tangle::MAIN.replace("page::run()", "1").as_bytes(),
+                );
+            }
+            let native = Fold::run(&twin);
+            assert!(
+                !native.status.success()
+                    && String::from_utf8_lossy(&native.stderr)
+                        .contains("could not determine which binary to run"),
+                "{name}: natively cargo run cannot tell which binary to run\n{}",
+                String::from_utf8_lossy(&native.stderr)
+            );
+            let reason = "names default-members beside the package at its root, and one of them has a binary";
+            Fold::refused(&live, &name, reason);
+            Fold::refused(&live, &name, reason);
         }
     }
 }

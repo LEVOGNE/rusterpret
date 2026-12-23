@@ -14852,6 +14852,7 @@ struct Own {
 
 struct Graph {
     direct: Vec<(String, String)>,
+    beside: Vec<String>,
     shipped: Vec<String>,
     packages: Vec<String>,
     owned: Vec<Own>,
@@ -14875,7 +14876,7 @@ impl Graph {
     const ANONYMOUS: &'static str = "a local library";
     const VIRTUAL: &'static str = "Cargo.toml has no [package], and a workspace without a package at its root is not supported yet";
     const ASIDE: &'static str = "Cargo.toml names default-members without the package at its root, so cargo run and cargo build in this folder do not take the page. Add \".\" to default-members, or leave default-members out; natively the page is reached with cargo run -p";
-    const RIVAL: &'static str = "Cargo.toml names default-members beside the package at its root, so cargo run in this folder builds them as well, unites their features with those of the page, and cannot tell which binary to run when one of them has a binary. Leave only \".\" in default-members, or leave default-members out; natively the page alone is reached with cargo run -p";
+    const RIVAL: &'static str = "Cargo.toml names default-members beside the package at its root, and one of them has a binary, so cargo run in this folder cannot tell which binary to run. Leave that member out of default-members; natively the page alone is reached with cargo run -p";
     const DEEP: &'static str = "Cargo.toml names members of the workspace by a pattern with `**`, which is not supported yet. Name the folders by a pattern for one level, as in crates/*";
     const MANY: &'static str = "a pattern for the members of the workspace meets more than 256 folders, or folders with more than 4096 entries are read for it, which is more than this version takes";
     const OPEN: &'static str = "a pattern for the members of the workspace has a part that begins with `*`, `?` or a set that holds the dot, so it would meet names that start with a dot, which the interface for programs does not reach. While the interface is on, begin the part with a letter or with a set without the dot, as in crates/[a-z]*, or name the members one by one";
@@ -15246,19 +15247,34 @@ impl Graph {
         )
     }
 
-    fn chosen(metadata: &Json, top: &str) -> Option<String> {
+    fn chosen(metadata: &Json, top: &str) -> Result<Vec<String>, String> {
         let defaults: Vec<String> = Self::items(Some(metadata), "workspace_default_members")
             .iter()
             .map(|member| Self::text(Some(member)))
             .collect();
         if defaults.is_empty() {
-            return None;
+            return Ok(Vec::new());
         }
         if !defaults.iter().any(|member| member == top) {
-            return Some(String::from(Self::ASIDE));
+            return Err(String::from(Self::ASIDE));
         }
-        let beside = defaults.iter().any(|member| member != top);
-        beside.then(|| String::from(Self::RIVAL))
+        let beside: Vec<String> = defaults
+            .into_iter()
+            .filter(|member| member != top)
+            .collect();
+        let packages = Self::items(Some(metadata), "packages");
+        let running = beside.iter().any(|member| {
+            packages
+                .iter()
+                .filter(|package| Self::text(package.get("id")) == *member)
+                .flat_map(|package| Self::items(Some(package), "targets"))
+                .flat_map(|target| Self::items(Some(target), "kind"))
+                .any(|kind| kind.as_text() == Some("bin"))
+        });
+        match running {
+            true => Err(String::from(Self::RIVAL)),
+            false => Ok(beside),
+        }
     }
 
     fn read(metadata: &Json, root: &Path, served: &Path, bare: bool) -> Result<Graph, Vec<String>> {
@@ -15280,9 +15296,7 @@ impl Graph {
             return Err(vec![String::from(Self::VIRTUAL)]);
         };
         let top_id = Self::text(top.get("id"));
-        if let Some(finding) = Self::chosen(metadata, &top_id) {
-            return Err(vec![finding]);
-        }
+        let beside = Self::chosen(metadata, &top_id).map_err(|finding| vec![finding])?;
         let nodes = Self::items(metadata.get("resolve"), "nodes");
         let node = |id: &str| nodes.iter().find(|node| Self::text(node.get("id")) == id);
         let mut reached = vec![top_id.clone()];
@@ -15484,6 +15498,7 @@ impl Graph {
             .collect();
         Ok(Graph {
             direct,
+            beside,
             shipped,
             packages: named,
             owned,
@@ -16124,12 +16139,12 @@ impl Crates {
         place: &Path,
         copied: &str,
         shown: &str,
-        page: &str,
+        (page, beside): (&str, &[String]),
         serial: u64,
     ) -> Result<Observed, (Trouble, String)> {
         let target = Library::target();
         let folder = place.display().to_string();
-        let asked = [
+        let mut asked = vec![
             "check",
             "--frozen",
             "--message-format=json",
@@ -16143,6 +16158,9 @@ impl Crates {
             "-p",
             page,
         ];
+        for id in beside {
+            asked.extend(["-p", id.as_str()]);
+        }
         let records = self.calls(place, serial).join(Shim::RECORDS);
         let _ = fs::remove_dir_all(&records);
         Gate::pass("checking", shown);
@@ -16729,6 +16747,7 @@ impl Crates {
         let target = Library::target();
         let mut owned: Vec<&str> = graph.owned.iter().map(|own| own.id.as_str()).collect();
         owned.push(top);
+        owned.extend(graph.beside.iter().map(String::as_str));
         let mut asked = vec![
             "check",
             "--frozen",
@@ -16741,7 +16760,7 @@ impl Crates {
             "-p",
             top,
         ];
-        for (_, id) in &graph.direct {
+        for id in graph.direct.iter().map(|(_, id)| id).chain(&graph.beside) {
             asked.extend(["-p", id.as_str()]);
         }
         let output = self
@@ -17361,7 +17380,7 @@ impl Crates {
             let finding = Graph::items(Some(&told), "packages")
                 .iter()
                 .find(|package| Path::new(&Graph::text(package.get("manifest_path"))) == manifest)
-                .and_then(|package| Graph::chosen(&told, &Graph::text(package.get("id"))));
+                .and_then(|package| Graph::chosen(&told, &Graph::text(package.get("id"))).err());
             if let Some(finding) = finding {
                 return Err((Trouble::Unsupported, Self::refusal(&[finding])));
             }
@@ -17886,7 +17905,14 @@ impl Crates {
         let own: Vec<&str> = std::iter::once(page.id.as_str())
             .chain(graph.owned.iter().map(|own| own.id.as_str()))
             .collect();
-        let mut checked = match self.checked(root, &place, &copied, &shown, &page.id, serial) {
+        let mut checked = match self.checked(
+            root,
+            &place,
+            &copied,
+            &shown,
+            (&page.id, &graph.beside),
+            serial,
+        ) {
             Ok(checked) => checked,
             Err((trouble, report)) => return failed(trouble, report),
         };
@@ -17895,7 +17921,14 @@ impl Crates {
             .all(|places| places.iter().any(|folder| checked.recorded(folder)))
         {
             checked.cleared(&own, &place);
-            checked = match self.checked(root, &place, &copied, &shown, &page.id, serial) {
+            checked = match self.checked(
+                root,
+                &place,
+                &copied,
+                &shown,
+                (&page.id, &graph.beside),
+                serial,
+            ) {
                 Ok(checked) => checked,
                 Err((trouble, report)) => return failed(trouble, report),
             };
