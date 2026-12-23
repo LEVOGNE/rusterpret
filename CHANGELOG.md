@@ -71,6 +71,8 @@ A file that is a named pipe, a socket or a device and that a page takes in by a 
 
 ### Mistakes and what they taught in 0.1.35
 
+- **A proof that depended on where the checkout lies.** The first night of the scheduled `nightly` run, on the published 0.1.34, found the guard of the tests that write a path themselves red: two of its eleven tests got no proof that a path came back. A test counted as having written such a path only when the path it wrote lay below the home folder or the temporary folder, and every run before had its checkout there; the scheduled run had not. The tests write the path of `tests/crates` and of their own folders below `target/tmp`; both are now places the guard reads every answer behind the interface for, and the guard passes with a home folder and a temporary folder elsewhere. A guard is run once in an environment unlike the one it was written in.
+
 - **A suspicion read and not run.** The coordinator read that the count of the sizes followed links and could loop; `DirEntry::metadata` follows no link on Unix, and the old line passed the test with a cycle of links. The count now asks the kind of the entry, and the test stays. A suspicion about a call of the standard library is run before it is called a finding.
 - **A lock that held nothing.** The plan of C1 said "folders without a held lock", but no server held a lock while it ran; `lock` was held only while a library was prepared. The probe with 0.1.34 showed it before anything was built on it, and with it H7.
 

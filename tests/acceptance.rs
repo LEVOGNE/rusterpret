@@ -421,6 +421,14 @@ impl Veiled {
             ("the toolchain", Some(toolchain.clone())),
             ("the home folder", home),
             ("the temporary folder", set("TMPDIR")),
+            (
+                "the crates of the tests",
+                Some(PathBuf::from(Project::CRATES)),
+            ),
+            (
+                "the folders of the tests",
+                Some(PathBuf::from(env!("CARGO_TARGET_TMPDIR"))),
+            ),
         ] {
             for spelling in path.iter().flat_map(|path| Self::spelled(path)) {
                 hidden.push((name, spelling));
