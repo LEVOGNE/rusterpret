@@ -4339,8 +4339,6 @@ in six languages.
 - **A name with a dot left by a hard link when the server ends.** When the server is killed between
   the two links of `Files::hard_link`, its name `.rusterpret-link-…` stays in the folder; a link
   with `..` is never among them, because the source was checked before. Read, not checked.
-- **Parameters of 128-bit integer types.** `run` and `post` take integers up to 64 bits; a page
-  with a `u128` or `i128` parameter answers 501, also natively valid. Returning them works.
 - **What 0.1.16 leaves open around the diagnostics as data.** What the browser shows of a
   warning is not decided. The findings of a page that compiles but goes beyond what the interpreter
   runs (501, with line and column) are text only, not data. Rusterpret names types in a diagnostic

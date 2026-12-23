@@ -1595,7 +1595,7 @@ fn plain_pairs_of_number_and_flag_answer_like_native_rust() {
 #[test]
 fn rust_outside_the_scope_is_reported() {
     let live = Live::start("unsupported", Live::DOUBLED);
-    let entry = "`pub fn run` with parameters of integer types up to 64 bits, `bool`, `&str` or `Option<&str>`, returning an integer, `String`, `&'static str` or a struct with the fields `status: u16`, `location: Option<String>` and `body: String`";
+    let entry = "`pub fn run` with parameters of integer types up to 128 bits, `bool`, `&str` or `Option<&str>`, returning an integer, `String`, `&'static str` or a struct with the fields `status: u16`, `location: Option<String>` and `body: String`";
     let cases = [
         (
             "pub fn start(x: i32) -> i32 {\n    x\n}\n",
@@ -11432,6 +11432,101 @@ fn a_parameter_of_128_bits_is_read_as_native_rust_parses_it() {
 }
 
 #[test]
+fn what_a_page_asks_beyond_this_version_comes_as_data_beside_the_text() {
+    let asm = "pub fn run(x: i32) -> i32 {\n    let mut y = x;\n    unsafe {\n        std::arch::asm!(\"/* {0} */\", inout(reg) y);\n    }\n    other(y)\n}\n\nfn other(x: i32) -> i32 {\n    let mut y = x;\n    unsafe {\n        std::arch::asm!(\"/* {0} */\", inout(reg) y);\n    }\n    y\n}\n";
+    let files = [
+        ("index.rs", asm),
+        ("entry.rs", "pub fn start(x: i32) -> i32 {\n    x\n}\n"),
+        (
+            "thread.rs",
+            "pub fn run() -> i32 {\n    std::thread::spawn(|| 1).join().unwrap()\n}\n",
+        ),
+        ("wrong.rs", "pub fn run() -> i32 {\n    \"text\"\n}\n"),
+        ("fine.rs", "pub fn run() -> i32 {\n    1\n}\n"),
+    ];
+    let live = Live::interface("beyond-as-data", &files);
+    let asked = |page: &str| {
+        let reply = live.api("run", &format!("{{\"page\":\"{page}\"}}"));
+        assert_eq!(reply.status, 200, "{}", reply.body);
+        Parsed::parse(&reply.body)
+    };
+    let ran = asked("/");
+    let error = ran.get("error");
+    assert_eq!(
+        (
+            Warned::said(ran.find("status")),
+            error.get("class").text(),
+            error.get("kind").text()
+        ),
+        (String::from("501"), "unsupported", "unsupported")
+    );
+    let body = ran.get("body").text();
+    assert_eq!(
+        error.get("message").text(),
+        body,
+        "the message stays the text of the body"
+    );
+    let found: Vec<(String, String, String)> = error
+        .get("findings")
+        .items()
+        .iter()
+        .map(|finding| {
+            (
+                finding.get("message").text().to_owned(),
+                Warned::said(finding.find("line")),
+                Warned::said(finding.find("column")),
+            )
+        })
+        .collect();
+    let placed: Vec<(bool, &str, &str)> = found
+        .iter()
+        .map(|(message, line, column)| {
+            (
+                message.starts_with("inline assembly"),
+                line.as_str(),
+                column.as_str(),
+            )
+        })
+        .collect();
+    assert_eq!(placed, [(true, "4", "9"), (true, "12", "9")], "{found:?}");
+    for (message, line, column) in &found {
+        assert!(
+            body.contains(&format!("\n  line {line}, column {column}: {message}\n")),
+            "the body lists what the data lists: {body}"
+        );
+    }
+    assert_eq!(body.matches("\n  line ").count(), found.len());
+    let described = Parsed::parse(&live.api("describe", "{\"page\":\"/\"}").body);
+    assert_eq!(
+        described.get("error").get("findings").items().len(),
+        2,
+        "describe carries the same list"
+    );
+    let entry = asked("/entry");
+    let missing = entry.get("error").get("findings").items();
+    assert_eq!(missing.len(), 1, "{entry:?}");
+    assert!(
+        missing[0].get("message").text().ends_with("is missing")
+            && missing[0].find("line").is_none(),
+        "a finding without a place has none in the data: {entry:?}"
+    );
+    for page in ["/thread", "/wrong"] {
+        let other = asked(page);
+        assert!(
+            other.get("error").find("findings").is_none(),
+            "{page}: an error while the page ran and a diagnostic carry no such list: {other:?}"
+        );
+    }
+    assert!(asked("/fine").find("error").is_none());
+    let schema = Mistaken::schema("run");
+    let member = schema.get("properties").get("error").get("properties");
+    assert!(
+        member.find("findings").is_some() && member.find("trace").is_some(),
+        "the schema of run names the new member beside the old ones"
+    );
+}
+
+#[test]
 fn an_option_and_its_value_may_be_one_argument() {
     let mut pipe = Pipe::started(
         "joined-option",
@@ -17562,7 +17657,7 @@ fn the_rule_of_the_parameters_says_exactly_what_the_entry_point_takes() {
         .find(|line| line.starts_with("| Entry point |"))
         .expect("the row of the entry point in the README");
     for said in [
-        "integer types up to 64 bits",
+        "integer types up to 128 bits",
         "`bool`",
         "`&str`",
         "`Option<&str>`",
@@ -17599,7 +17694,7 @@ fn the_rule_of_the_parameters_says_exactly_what_the_entry_point_takes() {
         );
         assert!(
             reply.body.contains(
-                "the entry point must be `pub fn run` with parameters of integer types up to 64 bits"
+                "the entry point must be `pub fn run` with parameters of integer types up to 128 bits"
             ),
             "{kind}: {}",
             reply.body

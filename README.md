@@ -288,7 +288,7 @@ Parameter x is missing: `run` takes `x: i32`. Example: /?x=7
 
 `/run` is a second name for `/`, so `/run?x=7` works as well.
 
-Parameters are found by their names. `run` may take several, of any integer type up to 64 bits, of
+Parameters are found by their names. `run` may take several, of any integer type up to 128 bits, of
 `bool`, of `&str` and of `Option<&str>`, which is `None` when the value is missing:
 
 ```rust
@@ -931,7 +931,7 @@ Rusterpret 0.1.34 interprets ordinary Rust. A page is one `.rs` file with the mo
 | Unsafe code | raw pointers, `transmute`, unions, `Box::into_raw`, 22 functions of `std::arch::x86_64` for SSE2. Undefined behaviour is not detected |
 | Several files | `mod name;` next to the page, nested module folders (`outer.rs` with `outer/inner.rs`, or `tree/mod.rs`), `include_str!` |
 | Libraries | the dependencies that a `Cargo.toml` and a `Cargo.lock` in the served folder name, from crates.io and already in the cargo home, without build scripts and procedural macros, see [A library from crates.io](#a-library-from-cratesio), and your own libraries below that folder, see [Your own libraries](#your-own-libraries). Run with `strsim` 0.11.1 and with local libraries of the editions 2021 and 2024. Refused with 501: a local library reached through a link, a workspace with members, `panic = "abort"` in the profile; `[lints]` in a `Cargo.toml`, flags for the compiler, `[patch]` and `[replace]`; `#![feature]` in a crate from crates.io gives `E0725`; the crate `libc`, and with it every crate that uses it, is refused for its build script |
-| Entry point | `pub fn run`, with parameters of integer types up to 64 bits, `bool`, `&str` or `Option<&str>`, returning an integer, `String`, `&'static str` or a page answer, a struct with `status`, `location` and `body`. `pub fn post` for a form, with the same rules |
+| Entry point | `pub fn run`, with parameters of integer types up to 128 bits, `bool`, `&str` or `Option<&str>`, returning an integer, `String`, `&'static str` or a page answer, a struct with `status`, `location` and `body`. `pub fn post` for a form, with the same rules |
 | Results | an integer as plain text, text as HTML, a page answer with its own status and `Location` |
 
 Results, text and panic messages are compared in the tests with the same files compiled natively.
