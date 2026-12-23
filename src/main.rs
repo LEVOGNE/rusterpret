@@ -14528,6 +14528,14 @@ struct Running {
     process: Option<ChildStdin>,
 }
 
+#[derive(Default)]
+struct Included {
+    files: Vec<PathBuf>,
+    findings: Vec<String>,
+    unread: Vec<String>,
+    cycle: Vec<String>,
+}
+
 #[derive(Default, Clone)]
 struct Noticed {
     held: Vec<PathBuf>,
@@ -15607,6 +15615,12 @@ impl Crates {
     const UNREAD: [&'static str; 2] = ["failed to read `", "for workspace member `"];
     const SERVER: &'static str = "the environment of the server";
     const CONFIGURATION: &'static str = "the configuration of cargo";
+    const INCLUDED: usize = 64;
+    const OUTER_CONFIGURATION: &'static str = "a configuration of cargo outside the served folder";
+    const OUTER_INCLUDED: &'static str =
+        "a file that a configuration of cargo outside the served folder includes";
+    const INCLUDED_OUTSIDE: &'static str = "a configuration of cargo in the served folder includes a file outside it, which the interface for programs does not reach";
+    const INCLUDED_LINKED: &'static str = "a configuration of cargo in the served folder includes a file through a link, which the interface for programs does not follow";
     const ALLOWED: [&'static str; 1] = ["-Zallow-features="];
     const OPTIONS: [&'static str; 2] = ["-Zallow-features=unstable-options", "-Zunstable-options"];
     const SWITCHED: [&'static str; 13] = [
@@ -15858,40 +15872,150 @@ impl Crates {
         findings
     }
 
-    fn included(&self, root: &Path, unread: bool) -> Vec<String> {
+    fn reached(&self, root: &Path, seeds: &[(PathBuf, Vec<u8>)]) -> Included {
         let ground = fs::canonicalize(root).unwrap_or_else(|_| root.to_path_buf());
-        let mut findings = Vec::new();
-        for path in &self.watched {
-            let Ok(bytes) = Self::regular(path) else {
-                continue;
-            };
-            let Some(named) = Manifest::names(&bytes, &[&["include"]]).into_iter().next() else {
-                continue;
-            };
-            let inside = path.starts_with(root) || path.starts_with(&ground);
-            let place = match self.bare && !inside {
-                true => String::from("a configuration of cargo outside the served folder"),
-                false => path.display().to_string(),
-            };
-            if (named == Manifest::UNREAD) != unread {
-                continue;
-            }
-            let finding = match unread {
-                true => format!(
-                    "{place} is written in a form in which this version cannot tell whether it has `include`, which is not supported yet"
-                ),
-                false => format!(
-                    "{place} names `include`, and a configuration that takes in other files is not supported yet: cargo would read them before Rusterpret has looked at them"
-                ),
-            };
+        let within = |path: &Path| {
+            path.strip_prefix(root)
+                .or_else(|_| path.strip_prefix(&ground))
+                .ok()
+                .map(Path::to_path_buf)
+        };
+        let mut reach = Included::default();
+        let say = |findings: &mut Vec<String>, finding: String| {
             if !findings.contains(&finding) {
                 findings.push(finding);
             }
+        };
+        for (seed, bytes) in seeds {
+            let mut seen: Vec<PathBuf> = vec![seed.clone()];
+            let mut open = vec![(seed.clone(), bytes.clone(), within(seed).is_some())];
+            while let Some((path, bytes, own)) = open.pop() {
+                let shown = match self.bare && within(&path).is_none() {
+                    true => String::from(Self::OUTER_CONFIGURATION),
+                    false => path.display().to_string(),
+                };
+                let Some(paths) = Manifest::read(&bytes, true) else {
+                    say(
+                        &mut reach.unread,
+                        format!(
+                            "{shown} is written in a form in which this version cannot tell whether it has `include`, which is not supported yet"
+                        ),
+                    );
+                    continue;
+                };
+                let base = path.parent().unwrap_or(Path::new(""));
+                let mut named: Vec<&String> = paths
+                    .iter()
+                    .filter(|key| key.first().is_some_and(|first| first == "include"))
+                    .filter_map(|key| match key.len() {
+                        2 => key.get(1),
+                        3 if key[1] == Manifest::ITEM || key[1] == "path" => key.get(2),
+                        _ => None,
+                    })
+                    .filter(|name| name.ends_with(".toml"))
+                    .collect();
+                named.dedup();
+                for name in named {
+                    let written = Path::new(name);
+                    let target = match self.bare && own {
+                        true => match Self::confined(root, base, written) {
+                            Ok(target) => target,
+                            Err(finding) => {
+                                say(&mut reach.findings, String::from(finding));
+                                continue;
+                            }
+                        },
+                        false => base.join(written),
+                    };
+                    if seen.contains(&target) {
+                        say(
+                            &mut reach.cycle,
+                            format!(
+                                "{shown} includes a file that this configuration of cargo already includes, and cargo ends with `config include cycle detected`"
+                            ),
+                        );
+                        continue;
+                    }
+                    if reach.files.len() >= Self::INCLUDED {
+                        say(
+                            &mut reach.findings,
+                            format!(
+                                "the configurations of cargo include more than {} files, the most Rusterpret follows",
+                                Self::INCLUDED
+                            ),
+                        );
+                        break;
+                    }
+                    seen.push(target.clone());
+                    reach.files.push(target.clone());
+                    let place = match self.bare && within(&target).is_none() {
+                        true => String::from(Self::OUTER_INCLUDED),
+                        false => target.display().to_string(),
+                    };
+                    match Self::regular(&target) {
+                        Ok(bytes) => {
+                            let inner = own || within(&target).is_some();
+                            open.push((target, bytes, inner));
+                        }
+                        Err(_) if Self::heavy(&target) => say(
+                            &mut reach.findings,
+                            format!(
+                                "{place} is larger than {} MiB, the most Rusterpret reads of a file of cargo",
+                                Self::LARGEST / (1024 * 1024)
+                            ),
+                        ),
+                        Err(_) if Self::special(&target) => say(
+                            &mut reach.findings,
+                            format!(
+                                "{place} is not a regular file, and cargo would wait at it or read what is no file"
+                            ),
+                        ),
+                        Err(_) => {}
+                    }
+                }
+            }
         }
-        findings
+        reach
     }
 
-    fn sourced(&self, settings: &Json, root: &Path) -> Vec<String> {
+    fn confined(root: &Path, base: &Path, written: &Path) -> Result<PathBuf, &'static str> {
+        let Ok(start) = base.strip_prefix(root) else {
+            return Err(Self::INCLUDED_OUTSIDE);
+        };
+        let mut parts: Vec<std::ffi::OsString> = Vec::new();
+        for part in start.components().chain(written.components()) {
+            match part {
+                std::path::Component::Normal(name) => parts.push(name.to_os_string()),
+                std::path::Component::CurDir => {}
+                std::path::Component::ParentDir => {
+                    if parts.pop().is_none() {
+                        return Err(Self::INCLUDED_OUTSIDE);
+                    }
+                }
+                _ => return Err(Self::INCLUDED_OUTSIDE),
+            }
+        }
+        let mut target = root.to_path_buf();
+        for part in &parts {
+            target.push(part);
+            match fs::symlink_metadata(&target) {
+                Ok(found) if found.is_symlink() => return Err(Self::INCLUDED_LINKED),
+                Ok(_) => {}
+                Err(_) => break,
+            }
+        }
+        let mut whole = root.to_path_buf();
+        whole.extend(&parts);
+        Ok(whole)
+    }
+
+    fn mentioned(bytes: &[u8]) -> bool {
+        [&b"include"[..], b"\\u", b"\\U"]
+            .iter()
+            .any(|word| bytes.windows(word.len()).any(|window| window == *word))
+    }
+
+    fn sourced(&self, settings: &Json, root: &Path, included: &[PathBuf]) -> Vec<String> {
         let ground = fs::canonicalize(root).unwrap_or_else(|_| root.to_path_buf());
         let sources = settings.get("source").and_then(Json::members);
         let mut findings = Vec::new();
@@ -15905,6 +16029,7 @@ impl Crates {
                 false => self
                     .watched
                     .iter()
+                    .chain(included)
                     .filter_map(|file| file.parent().and_then(Path::parent))
                     .map(|base| base.join(named))
                     .collect(),
@@ -15959,9 +16084,18 @@ impl Crates {
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .clone();
+        let mut seeds = Vec::new();
         for path in &self.watched {
             path.hash(&mut hasher);
-            Self::sorted(path, &mut hasher);
+            if let (_, Some(bytes)) = Self::sorted(path, &mut hasher) {
+                seeds.push((path.clone(), bytes));
+            }
+        }
+        if seeds.iter().any(|(_, bytes)| Self::mentioned(bytes)) {
+            for path in self.reached(root, &seeds).files {
+                path.hash(&mut hasher);
+                Self::sorted(&path, &mut hasher);
+            }
         }
         for path in &owned {
             path.hash(&mut hasher);
@@ -17650,12 +17784,24 @@ impl Crates {
         let failed = |trouble: Trouble, report: String| Built::failed(mark, trouble, report);
         let manifest = root.join(Self::MANIFEST);
         let shown = manifest.display().to_string();
+        let seeds: Vec<(PathBuf, Vec<u8>)> = self
+            .watched
+            .iter()
+            .filter_map(|path| Some((path.clone(), Self::regular(path).ok()?)))
+            .collect();
+        let reach = self.reached(root, &seeds);
         let mut odd = self.odd(root);
         if odd.is_empty() {
-            odd = self.included(root, false);
+            odd = reach.findings.clone();
         }
         if !odd.is_empty() {
             return failed(Trouble::Unsupported, Self::refusal(&odd));
+        }
+        if !reach.cycle.is_empty() {
+            return failed(
+                Trouble::Diagnostic,
+                format!("rusterpret: {}. {}\n", reach.cycle.join(".\n"), Self::AGAIN),
+            );
         }
         if inputs.sort == Self::UNREAD_FILE {
             return failed(
@@ -17688,12 +17834,12 @@ impl Crates {
             .and_then(|build| build.get("rustc-workspace-wrapper"))
             .is_some_and(|wrapper| !matches!(wrapper, Json::Null));
         self.unwrap(!named && std::env::var_os(Self::UNWRAPPED).is_none());
-        let mut flagged = self.included(root, true);
+        let mut flagged = reach.unread.clone();
         if flagged.is_empty() {
             flagged = self.flagged(&settings);
         }
         if flagged.is_empty() {
-            flagged = self.sourced(&settings, root);
+            flagged = self.sourced(&settings, root, &reach.files);
         }
         if !flagged.is_empty() {
             return failed(Trouble::Unsupported, Self::refusal(&flagged));

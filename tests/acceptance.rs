@@ -15321,45 +15321,56 @@ fn a_setting_of_rusterpret_written_under_env_while_cargo_waits_reaches_none_of_i
     if !Ground::runs("the test", &["isolation-probe"]) {
         return;
     }
-    let gate = Gate::open();
-    let project = Race::project("env-race");
-    let settings = [("RUSTERPRET_GATE", gate.address.as_str())];
-    Race::sorted(&gate, "checking", |kept, told| {
-        let live = Race::started(&project, &[], &settings, kept);
-        let before = live.get("/");
-        assert_eq!(before.status, 200, "{}", before.body);
-        fs::write(project.site.join("Cargo.toml"), Race::changed())
-            .expect("a change of the manifest");
-        let reply = thread::scope(|scope| {
-            let asked = scope.spawn(|| live.get("/"));
-            let checking = Race::checking(kept);
-            Live::put(
-                &project.site.join("index.rs"),
-                b"pub fn run() -> i32 {\n    rusterpret_test_optional::value() + 0\n}\n",
-            );
+    for (case, written) in [
+        ("direct", ".cargo/config.toml"),
+        ("included", ".cargo/sub/extra.toml"),
+    ] {
+        let gate = Gate::open();
+        let project = Race::project(&format!("env-race-{case}"));
+        if case == "included" {
             Live::put(
                 &project.site.join(".cargo/config.toml"),
-                b"[env]\nRUSTERPRET_GATE_READS = \"1\"\nRUSTERPRET_GATE_STARTS = \"1\"\nRUSTERPRET_GATE_FIXED = \"1\"\nRUSTERPRET_GATE_ANSWERS = \"1\"\nRUSTERPRET_GATE_SEEDS = \"1\"\nRUSTERPRET_TARGET = \"aarch64-apple-darwin\"\n",
-            );
-            checking.release();
-            asked.join().expect("the request during the change")
-        });
-        let passed: Vec<String> = told.try_iter().collect();
-        assert_eq!(reply.status, 501, "{}", reply.body);
-        assert!(
-            reply
-                .body
-                .contains("`RUSTERPRET_GATE_READS` under `[env]`, a name reserved for Rusterpret"),
-            "{}",
-            reply.body
-        );
-        for kind in ["read ", "start ", "answered ", "seed "] {
-            assert!(
-                passed.iter().all(|name| !name.starts_with(kind)),
-                "a name of Rusterpret set under [env] while cargo waits reaches no process: {passed:?}"
+                b"include = [{ path = \"sub/extra.toml\", optional = true }]\n",
             );
         }
-    });
+        let settings = [("RUSTERPRET_GATE", gate.address.as_str())];
+        Race::sorted(&gate, "checking", |kept, told| {
+            let live = Race::started(&project, &[], &settings, kept);
+            let before = live.get("/");
+            assert_eq!(before.status, 200, "{}", before.body);
+            fs::write(project.site.join("Cargo.toml"), Race::changed())
+                .expect("a change of the manifest");
+            let reply = thread::scope(|scope| {
+                let asked = scope.spawn(|| live.get("/"));
+                let checking = Race::checking(kept);
+                Live::put(
+                    &project.site.join("index.rs"),
+                    b"pub fn run() -> i32 {\n    rusterpret_test_optional::value() + 0\n}\n",
+                );
+                Live::put(
+                &project.site.join(written),
+                b"[env]\nRUSTERPRET_GATE_READS = \"1\"\nRUSTERPRET_GATE_STARTS = \"1\"\nRUSTERPRET_GATE_FIXED = \"1\"\nRUSTERPRET_GATE_ANSWERS = \"1\"\nRUSTERPRET_GATE_SEEDS = \"1\"\nRUSTERPRET_TARGET = \"aarch64-apple-darwin\"\n",
+            );
+                checking.release();
+                asked.join().expect("the request during the change")
+            });
+            let passed: Vec<String> = told.try_iter().collect();
+            assert_eq!(reply.status, 501, "{case}: {}", reply.body);
+            assert!(
+                reply.body.contains(
+                    "`RUSTERPRET_GATE_READS` under `[env]`, a name reserved for Rusterpret"
+                ),
+                "{}",
+                reply.body
+            );
+            for kind in ["read ", "start ", "answered ", "seed "] {
+                assert!(
+                    passed.iter().all(|name| !name.starts_with(kind)),
+                    "{case}: a name of Rusterpret set under [env] while cargo waits reaches no process: {passed:?}"
+                );
+            }
+        });
+    }
 }
 
 #[test]
@@ -20941,22 +20952,12 @@ fn a_cargo_that_hangs_ends_at_its_own_limit_and_the_next_request_prepares_again(
 }
 
 #[test]
-fn a_configuration_of_cargo_that_takes_in_other_files_is_refused_before_cargo_reads_them() {
+fn a_configuration_of_cargo_that_takes_in_a_pipe_is_refused_before_cargo_reads_it_and_a_file_is_taken()
+ {
     if !Ground::stands("the test", &[Ground::PIPE]) {
         return;
     }
     Live::stocked();
-    let control = Local::project("include-control");
-    Live::put(
-        &control.site.join(".cargo/config.toml"),
-        b"include = [\"extra.toml\"]\n",
-    );
-    Live::put(&control.site.join(".cargo/extra.toml"), b"[build]\n");
-    assert_eq!(
-        control.native(),
-        "1",
-        "the control: cargo itself takes the included file"
-    );
     for (case, config, included, home) in [
         (
             "inside",
@@ -20978,7 +20979,7 @@ fn a_configuration_of_cargo_that_takes_in_other_files_is_refused_before_cargo_re
         ),
         (
             "quoted",
-            "\"include\" = \"extra.toml\"\n",
+            "\"include\" = [\"extra.toml\"]\n",
             "site/.cargo/extra.toml",
             false,
         ),
@@ -21005,9 +21006,31 @@ fn a_configuration_of_cargo_that_takes_in_other_files_is_refused_before_cargo_re
                 "pipe" => Orphan::pipe(&named),
                 _ => Live::put(&named, b"[build]\n"),
             }
+            if kind == "file" {
+                assert_eq!(
+                    project.native(),
+                    "1",
+                    "{case}: the control, cargo itself takes the included file"
+                );
+            }
             let started = Instant::now();
             let live = orphan.serve(&project, &["--analysis-limit", "30"], &[]);
-            Flagged::refused(&live, &format!("{case} {kind}"), "names `include`");
+            match kind {
+                "pipe" => Flagged::refused(
+                    &live,
+                    &format!("{case} {kind}"),
+                    "is not a regular file, and cargo would wait at it",
+                ),
+                _ => {
+                    let reply = live.get("/");
+                    assert_eq!(
+                        (reply.status, reply.body.as_str()),
+                        (200, "1"),
+                        "{case} {kind}: the included file is taken as cargo run takes it\n{}",
+                        live.told()
+                    );
+                }
+            }
             assert!(
                 started.elapsed() < Duration::from_secs(20),
                 "{case} {kind}: cargo waited at the included file"
@@ -21022,6 +21045,404 @@ fn a_configuration_of_cargo_that_takes_in_other_files_is_refused_before_cargo_re
                 );
             }
         }
+    }
+}
+
+#[test]
+fn every_rule_for_a_configuration_of_cargo_holds_alike_in_a_file_it_includes() {
+    let host = Cold::host();
+    let rules = [
+        (
+            "reserved",
+            String::from("[env]\nRUSTERPRET_PROBE = \"1\"\n"),
+        ),
+        ("env", String::from("[env]\nPROBE_VALUE = \"7\"\n")),
+        (
+            "flags",
+            String::from("[build]\nrustflags = [\"--cfg\", \"probe\"]\n"),
+        ),
+        (
+            "unaccepted",
+            String::from("[build]\nrustflags = [\"--emit\", \"asm\"]\n"),
+        ),
+        (
+            "target",
+            String::from("[build]\ntarget = \"wasm32-unknown-unknown\"\n"),
+        ),
+        (
+            "patch",
+            String::from("[patch.crates-io]\nlibc = { path = \"nowhere\" }\n"),
+        ),
+        ("paths", String::from("paths = [\"nowhere\"]\n")),
+        (
+            "wrapper",
+            String::from(
+                "[build]\nrustc-wrapper = \"/bin/false\"\nrustc-workspace-wrapper = \"/bin/false\"\n",
+            ),
+        ),
+        (
+            "linker",
+            format!(
+                "[target.{host}]\nlinker = \"/bin/false\"\nrustflags = [\"--cfg\", \"probe\"]\n"
+            ),
+        ),
+        (
+            "registry",
+            String::from("[registries.mine]\nindex = \"sparse+https://example.invalid/index/\"\n"),
+        ),
+        (
+            "net",
+            String::from(
+                "[net]\noffline = false\nretry = 0\n\n[http]\nproxy = \"http://127.0.0.1:9\"\n",
+            ),
+        ),
+        (
+            "source",
+            String::from(
+                "[source.crates-io]\nreplace-with = \"elsewhere\"\n\n[source.elsewhere]\ndirectory = \"/nonexistent/rusterpret-vendor\"\n",
+            ),
+        ),
+        (
+            "unstable",
+            String::from("[unstable]\nbuild-std = [\"core\"]\n"),
+        ),
+    ];
+    let index = "pub fn run() -> String {\n    format!(\"{} {}\", a::value(), cfg!(probe))\n}\n";
+    let placements = [
+        ("direct", None, None),
+        ("include", Some("include = [\"extra.toml\"]\n"), None),
+        (
+            "nested",
+            Some("[[include]]\npath = \"sub/a.toml\"\noptional = true\n"),
+            Some("include = [\"../extra.toml\"]\n"),
+        ),
+    ];
+    let mut seen = Vec::new();
+    for (rule, setting) in &rules {
+        for (way, options) in Fold::BOTH {
+            let mut answers = Vec::new();
+            for (placement, config, nested) in placements {
+                let name = format!("include-rule-{rule}-{way}-{placement}");
+                let project =
+                    Tangle::project(&name, "\n[dependencies]\na = { path = \"a\" }\n", None);
+                Live::put(&project.site.join("index.rs"), index.as_bytes());
+                match config {
+                    None => Live::put(&project.site.join(".cargo/config.toml"), setting.as_bytes()),
+                    Some(config) => {
+                        Live::put(&project.site.join(".cargo/config.toml"), config.as_bytes());
+                        Live::put(&project.site.join(".cargo/extra.toml"), setting.as_bytes());
+                    }
+                }
+                if let Some(nested) = nested {
+                    Live::put(&project.site.join(".cargo/sub/a.toml"), nested.as_bytes());
+                }
+                let live = project.serve(options, &Project::TOKEN);
+                let reply = live.get("/");
+                let site = project.site.display().to_string();
+                let body = match reply.status {
+                    501 => reply.body.replace(&site, "<site>"),
+                    _ if reply.status == 200 => reply.body.clone(),
+                    _ => String::new(),
+                };
+                answers.push((
+                    placement,
+                    (
+                        reply.status,
+                        reply.header("x-rusterpret-error").to_owned(),
+                        body,
+                    ),
+                ));
+            }
+            for (placement, answer) in &answers[1..] {
+                assert_eq!(
+                    &answers[0].1, answer,
+                    "{rule} {way}: the setting in a file that is included ({placement}) answers as the setting in the configuration itself"
+                );
+            }
+            seen.push(format!(
+                "{rule} {way}: {} {}",
+                answers[0].1.0, answers[0].1.1
+            ));
+        }
+    }
+    let seen = seen.join("\n");
+    for (case, status) in [
+        ("reserved plain", 501),
+        ("reserved interface", 501),
+        ("env interface", 501),
+        ("flags plain", 200),
+        ("flags interface", 200),
+        ("unaccepted plain", 501),
+        ("target plain", 501),
+        ("patch plain", 501),
+        ("patch interface", 501),
+        ("paths plain", 501),
+        ("paths interface", 501),
+        ("unstable interface", 501),
+    ] {
+        assert!(
+            seen.contains(&format!("{case}: {status} ")),
+            "{case} is expected to answer {status}\n{seen}"
+        );
+    }
+}
+
+#[test]
+fn behind_the_interface_an_included_file_outside_or_through_a_link_is_refused_by_its_form_alone() {
+    use std::os::unix::fs::symlink;
+    let outer = Tangle::project("include-border-outer", "", None);
+    let elsewhere = outer.directory.join("elsewhere.toml");
+    Live::put(&elsewhere, b"[build]\n");
+    let elsewhere = elsewhere.display().to_string();
+    let cases: [(&str, String, &str); 7] = [
+        (
+            "absolute",
+            format!("include = [{elsewhere:?}]\n"),
+            "includes a file outside it",
+        ),
+        (
+            "climbing",
+            String::from("include = [\"../../elsewhere.toml\"]\n"),
+            "includes a file outside it",
+        ),
+        (
+            "missing-optional",
+            String::from("include = [{ path = \"../../nowhere.toml\", optional = true }]\n"),
+            "includes a file outside it",
+        ),
+        (
+            "present-optional",
+            String::from("include = [{ path = \"../../elsewhere.toml\", optional = true }]\n"),
+            "includes a file outside it",
+        ),
+        (
+            "link-out",
+            String::from("include = [\"out.toml\"]\n"),
+            "includes a file through a link",
+        ),
+        (
+            "link-in",
+            String::from("include = [\"in.toml\"]\n"),
+            "includes a file through a link",
+        ),
+        (
+            "folder-link",
+            String::from("include = [\"linked/extra.toml\"]\n"),
+            "includes a file through a link",
+        ),
+    ];
+    let mut answers = Vec::new();
+    for (case, config, reason) in &cases {
+        for (way, options) in Fold::BOTH {
+            let name = format!("include-border-{case}-{way}");
+            let project = Tangle::project(&name, "\n[dependencies]\na = { path = \"a\" }\n", None);
+            Live::put(&project.directory.join("elsewhere.toml"), b"[build]\n");
+            Live::put(&project.site.join("inner.toml"), b"[build]\n");
+            Live::put(&project.site.join(".cargo/config.toml"), config.as_bytes());
+            symlink(
+                project.directory.join("elsewhere.toml"),
+                project.site.join(".cargo/out.toml"),
+            )
+            .expect("a link out");
+            symlink("../inner.toml", project.site.join(".cargo/in.toml")).expect("a link in");
+            fs::create_dir_all(project.site.join("real")).expect("a folder");
+            Live::put(&project.site.join("real/extra.toml"), b"[build]\n");
+            symlink("../real", project.site.join(".cargo/linked")).expect("a link to a folder");
+            let live = project.serve(options, &Project::TOKEN);
+            match way {
+                "interface" => {
+                    Fold::refused(&live, &name, reason);
+                    let reply = live.get("/");
+                    answers.push((case.to_string(), reply.body.clone()));
+                    assert!(
+                        !reply
+                            .body
+                            .contains(&project.directory.display().to_string()),
+                        "{name}: the answer names a place outside\n{}",
+                        reply.body
+                    );
+                }
+                _ => {
+                    let reply = live.get("/");
+                    let native = Fold::run(&project);
+                    let expected = match native.status.success() {
+                        true => 200,
+                        false => 500,
+                    };
+                    assert_eq!(
+                        reply.status,
+                        expected,
+                        "{name}: without the interface the include answers as cargo run\n{}\n{}",
+                        reply.body,
+                        String::from_utf8_lossy(&native.stderr)
+                    );
+                }
+            }
+        }
+    }
+    let alike = |one: &str, other: &str| {
+        let find = |case: &str| {
+            answers
+                .iter()
+                .find(|(named, _)| named == case)
+                .map(|(_, body)| body.clone())
+                .unwrap_or_default()
+        };
+        assert_eq!(find(one), find(other), "{one} and {other} answer alike");
+    };
+    alike("missing-optional", "present-optional");
+    alike("absolute", "climbing");
+    alike("link-out", "link-in");
+}
+
+#[test]
+fn an_included_file_of_the_cargo_home_is_taken_and_its_place_reaches_no_answer() {
+    for (case, extra, status) in [
+        (
+            "taken",
+            "[build]\nrustflags = [\"--cfg\", \"probe\"]\n",
+            200,
+        ),
+        ("reserved", "[env]\nRUSTERPRET_PROBE = \"1\"\n", 501),
+    ] {
+        for (way, options) in Fold::BOTH {
+            let name = format!("include-home-{case}-{way}");
+            let project = Tangle::project(&name, "\n[dependencies]\na = { path = \"a\" }\n", None);
+            Live::put(
+                &project.site.join("index.rs"),
+                b"pub fn run() -> String {\n    format!(\"{} {}\", a::value(), cfg!(probe))\n}\n",
+            );
+            let place = project.home.join("config.toml");
+            let kept = fs::read_to_string(&place).expect("the configuration of the test");
+            fs::write(&place, format!("include = [\"home-extra.toml\"]\n{kept}"))
+                .expect("the configuration");
+            Live::put(&project.home.join("home-extra.toml"), extra.as_bytes());
+            let live = project.serve(options, &Project::TOKEN);
+            let reply = live.get("/");
+            assert_eq!(
+                reply.status,
+                status,
+                "{name}\n{}\n{}",
+                reply.body,
+                live.told()
+            );
+            if status == 200 {
+                assert_eq!(reply.body, "1 true", "{name}");
+            }
+            if way == "interface" {
+                let home = project.home.display().to_string();
+                assert!(!reply.body.contains(&home), "{name}: {}", reply.body);
+                assert!(
+                    !live.told().contains("home-extra.toml"),
+                    "{name}: the log names the included file of the cargo home\n{}",
+                    live.told()
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn a_cycle_of_includes_and_more_than_64_included_files_end_with_their_reason_at_once() {
+    for (way, options) in Fold::BOTH {
+        let name = format!("include-cycle-{way}");
+        let project = Tangle::project(&name, "", None);
+        Live::put(
+            &project.site.join(".cargo/config.toml"),
+            b"include = [\"a.toml\"]\n",
+        );
+        Live::put(
+            &project.site.join(".cargo/a.toml"),
+            b"include = [\"b.toml\"]\n",
+        );
+        Live::put(
+            &project.site.join(".cargo/b.toml"),
+            b"include = [\"a.toml\"]\n",
+        );
+        let native = Fold::run(&project);
+        assert!(
+            String::from_utf8_lossy(&native.stderr).contains("cycle detected"),
+            "{name}: natively cargo ends with a cycle\n{}",
+            String::from_utf8_lossy(&native.stderr)
+        );
+        let started = Instant::now();
+        let live = project.serve(options, &Project::TOKEN);
+        let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error")),
+            (500, "diagnostic"),
+            "{name}\n{}",
+            reply.body
+        );
+        assert!(
+            reply.body.contains("config include cycle detected"),
+            "{name}\n{}",
+            reply.body
+        );
+        let name = format!("include-many-{way}");
+        let project = Tangle::project(&name, "", None);
+        let listed: Vec<String> = (0..65).map(|at| format!("\"x{at}.toml\"")).collect();
+        Live::put(
+            &project.site.join(".cargo/config.toml"),
+            format!("include = [{}]\n", listed.join(", ")).as_bytes(),
+        );
+        for at in 0..65 {
+            Live::put(&project.site.join(format!(".cargo/x{at}.toml")), b"");
+        }
+        let live = project.serve(options, &Project::TOKEN);
+        Fold::refused(&live, &name, "include more than 64 files");
+        assert!(
+            started.elapsed() < Duration::from_secs(60),
+            "{name}: it took {:?}",
+            started.elapsed()
+        );
+    }
+}
+
+#[test]
+fn a_change_of_an_included_file_is_taken_at_the_next_request() {
+    for (way, options) in Fold::BOTH {
+        let name = format!("include-change-{way}");
+        let project = Tangle::project(&name, "\n[dependencies]\na = { path = \"a\" }\n", None);
+        Live::put(
+            &project.site.join("index.rs"),
+            b"pub fn run() -> String {\n    format!(\"{} {}\", a::value(), cfg!(probe))\n}\n",
+        );
+        Live::put(
+            &project.site.join(".cargo/config.toml"),
+            b"include = [\"sub/a.toml\"]\n",
+        );
+        Live::put(
+            &project.site.join(".cargo/sub/a.toml"),
+            b"include = [{ path = \"b.toml\", optional = true }]\n",
+        );
+        let live = project.serve(options, &Project::TOKEN);
+        let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.body.as_str()),
+            (200, "1 false"),
+            "{name}\n{}",
+            live.told()
+        );
+        Live::put(
+            &project.site.join(".cargo/sub/b.toml"),
+            b"[build]\nrustflags = [\"--cfg\", \"probe\"]\n",
+        );
+        let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.body.as_str()),
+            (200, "1 true"),
+            "{name}: a file that did not exist and is included now\n{}",
+            live.told()
+        );
+        Live::put(&project.site.join(".cargo/sub/b.toml"), b"[build]\n");
+        let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.body.as_str()),
+            (200, "1 false"),
+            "{name}\n{}",
+            live.told()
+        );
     }
 }
 

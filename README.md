@@ -831,7 +831,7 @@ start with a dot, which the interface does not reach, and no answer may tell a p
 a name is there. So the usual `members = ["crates/*"]` answers 501 while the interface is on; write
 `members = ["crates/[a-z]*"]`, which runs with and without it, or name the members one by one.
 
-What answers 501, not supported yet: a workspace without a package at its root or with `default-members` that leave the page out or name a member beside it, a `Cargo.toml` of a local library of more than 16 MiB, on a file system that does not tell upper and lower case or the two Unicode forms of a letter apart (APFS) a member or a library whose name is not written as its folder is, a library reached through a link
+What answers 501, not supported yet: a workspace without a package at its root or with `default-members` that leave the page out, `default-members` beside the page of which one has a binary, which `cargo run` cannot choose between either (since 0.1.36 other members beside the page are built as `cargo run` builds them and unite their features with those of the page), a `Cargo.toml` of a local library of more than 16 MiB, on a file system that does not tell upper and lower case or the two Unicode forms of a letter apart (APFS) a member or a library whose name is not written as its folder is, a library reached through a link
 inside the served folder, a library named by an absolute path while the interface for programs is
 on, and, as before, a library with a build script or one that is a procedural macro, because cargo
 or the compiler would run their code natively. A path that leads out of the served folder, directly
@@ -1049,7 +1049,7 @@ Six response headers make this visible:
 | Valid Rust outside the supported part | 501 | position and construct |
 | The analysis process failed (compiler panic, abort, killed) | 503 | what happened. The next request starts a new analysis process |
 | A file of cargo that cargo itself cannot read: a folder in the place of a configuration or of `Cargo.lock`, a syntax error, a file without the right to read it | 500 | the path and cargo's reason, as `cargo run` fails |
-| A file of cargo that Rusterpret does not take on purpose: a named pipe or another special file, a file larger than 16 MiB, `include` or `paths` in a configuration, a directory source with what is no file | 501 | the file or the setting and the reason |
+| A file of cargo that Rusterpret does not take on purpose: a named pipe or another special file, a file larger than 16 MiB, `paths` in a configuration, a file a configuration takes in with `include` that is a pipe or larger than 16 MiB, more than 64 such files, behind the interface such a file outside the served folder or reached through a link, a directory source with what is no file | 501 | the file or the setting and the reason |
 | A configuration of cargo above the cache folder keeps the standard library from being prepared | 501 | the file or the key and the way out, see [Known limits](#known-limits-of-0126). The next request prepares it again |
 | A call of cargo ran longer than `--cargo-limit` | 503 | the limit. The next request prepares again |
 | Another process has held the preparation of the standard library for longer than `--cargo-limit` (since 0.1.32) | 503 | the limit. The next request tries again and takes the library the other process prepared |
@@ -1936,8 +1936,13 @@ English.
   replaced (501, where cargo writes through it), and one without the right to write is left as it
   is (500, as natively). Rusterpret holds no lock of the package while it writes: an editor that
   saves `Cargo.lock` in the same instant can lose its change.
-- `include` in a configuration of cargo is answered with 501, though cargo takes it natively: cargo
-  would read the files it names before Rusterpret has looked at them. A configuration file or a
+- Since 0.1.36 `include` in a configuration of cargo is taken as cargo takes it, also nested and with
+  `optional`: Rusterpret follows the files before cargo runs, watches them, and every rule for a
+  configuration holds in them as well. Refused with 501 are an included file that is a named pipe or
+  larger than 16 MiB, more than 64 included files, and, while the interface for programs is on, a
+  file that a configuration in the served folder includes from outside it or through a link; this
+  is decided by the written path alone, so the answer does not tell whether such a file exists. A
+  cycle of includes ends with 500, as cargo ends. A configuration file or a
   `Cargo.lock` that is a named pipe or larger than 16 MiB is answered with 501 as well, and so is a
   directory source whose packages hold what is no file. Since 0.1.22 the `Cargo.toml` of a local
   library of more than 16 MiB is answered with 501 too; 0.1.19 to 0.1.21 read it and did not see
