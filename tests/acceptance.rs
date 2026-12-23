@@ -20125,8 +20125,8 @@ fn a_page_that_takes_in_a_named_pipe_or_a_socket_is_refused_at_once() {
     kinds.push("socket.txt");
     for interface in [false, true] {
         for name in &kinds {
-            let index = page.replace("SPECIAL", name);
-            let files = [("index.rs", index.as_str())];
+            let index = page.replace("SPECIAL", &format!("sub/../{name}"));
+            let files = [("index.rs", index.as_str()), ("sub/kept.txt", "kept")];
             let live = match interface {
                 false => Live::folder_with(
                     &format!("special-{name}-{interface}"),

@@ -11381,7 +11381,12 @@ impl Frontend {
                     .map(|seen| seen.path.clone()),
             )
             .map(|named| Self::shown(&job.root, &named))
-            .collect();
+            .fold(Vec::new(), |mut named, one| {
+                if !named.contains(&one) {
+                    named.push(one);
+                }
+                named
+            });
         let outcome = match (compiled, frontend.lowered) {
             _ if !special.is_empty() => Outcome::Rejected(
                 Trouble::Unsupported,
@@ -11433,7 +11438,19 @@ impl Frontend {
     fn shown(root: &str, named: &str) -> String {
         let named = Path::new(named);
         match named.strip_prefix(root) {
-            Ok(inside) => inside.display().to_string(),
+            Ok(inside) => {
+                let mut plain = PathBuf::new();
+                for part in inside.components() {
+                    match part {
+                        std::path::Component::ParentDir if plain.file_name().is_some() => {
+                            plain.pop();
+                        }
+                        std::path::Component::CurDir => {}
+                        other => plain.push(other),
+                    }
+                }
+                plain.display().to_string()
+            }
             Err(_) => named
                 .file_name()
                 .map(|name| name.to_string_lossy().into_owned())
