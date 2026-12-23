@@ -44,6 +44,22 @@ A helper of the developing thread held every key of the configuration reference 
 - What 0.1.35 lists, but the two forms of a local library, default members beside the page, and `include`.
 - New: a package with other overflow checks than the page, `resolver.lockfile-path` and `build.build-dir`, behind the interface `include` in or into the served folder and a configuration of the served folder with a second name.
 
+### Tests
+
+@TESTS@
+
+### Measured
+
+@MEASURED@
+
+### Verification of 0.1.36
+
+@FULL@
+
+@REVIEW@
+
+@MAC@
+
 ### Mistakes and what they taught in 0.1.36
 
 - **The first way to choose the flags of the tables of targets was written from memory and was wrong twice:** an empty list at `target.<triple>` did not fall back to `build.rustflags`, and the `cfg` of the tables were evaluated without the flags of the first round. Reading `target_info.rs` of the pinned cargo found both before a test did. A rule of cargo that Rusterpret rebuilds is read in the source of the pinned cargo, as the interfaces of the compiler are.
