@@ -343,7 +343,8 @@ it prints its address is reported with its exit code and the last lines of its s
 standard error.
 
 **The window for a measurement on the Linux machine is the evening, 19:00 to 01:00** (coordinator,
-2026-12-23). The system's daily check of its files (`aide`, the timer `dailyaidecheck`) begins
+2026-12-23). It holds only when the daily check of the system has ended: while `aide` still runs
+at 19:00, the measurement waits and is not called quiet. The system's daily check of its files (`aide`, the timer `dailyaidecheck`) begins
 between 03:34 and 04:50 and loads the disk until it ends; by the times of its log it ended at 04:20
 on 2026-12-19, 05:27 on the 20th, 08:19 on the 21st, 10:13 on the 22nd, and on the 23rd it still
 ran at 13:40. Its load does not show in the processors other processes use, only in the load

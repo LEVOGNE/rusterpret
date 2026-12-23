@@ -36766,11 +36766,15 @@ fn a_standard_library_prepared_after_a_failed_start_is_one_attempt_that_requests
             .map(|_| {
                 scope.spawn(|| {
                     let mut last = (0, String::new(), Duration::ZERO);
-                    while began.elapsed() < Duration::from_secs(30) {
+                    while began.elapsed() < Duration::from_secs(16) {
                         let reply = live.get("/");
-                        last = (reply.status, reply.body, began.elapsed());
-                        if last.0 != 503 || !last.1.contains("is still being prepared") {
-                            break;
+                        let ended = reply.body.contains("ran longer than the limit of 6 s");
+                        let waiting = reply.body.contains("is still being prepared");
+                        if reply.status != 503 || !(ended || waiting) {
+                            return (reply.status, reply.body, began.elapsed());
+                        }
+                        if ended {
+                            last = (reply.status, reply.body, began.elapsed());
                         }
                     }
                     last
@@ -36805,20 +36809,28 @@ fn a_standard_library_prepared_after_a_failed_start_is_one_attempt_that_requests
         1,
         "nine requests in three waves over the limit of a request share one cargo"
     );
-    let pending = thread::scope(|scope| {
-        let asked = scope.spawn(|| live.get("/").status);
-        let deadline = Instant::now() + Duration::from_secs(5);
-        while Cold::cargos(server) == 0 && Instant::now() < deadline {
-            thread::sleep(Duration::from_millis(50));
+    let mut went_on = false;
+    for _ in 0..4 {
+        let pending = thread::scope(|scope| {
+            let asked = scope.spawn(|| live.get("/"));
+            let deadline = Instant::now() + Duration::from_secs(5);
+            while Cold::cargos(server) == 0 && Instant::now() < deadline {
+                thread::sleep(Duration::from_millis(50));
+            }
+            asked.join().expect("a request")
+        });
+        assert_eq!(pending.status, 503);
+        if pending.body.contains("is still being prepared") {
+            assert_eq!(
+                Cold::cargos(server),
+                1,
+                "the attempt goes on after its request left"
+            );
+            went_on = true;
+            break;
         }
-        asked.join().expect("a request")
-    });
-    assert_eq!(pending, 503);
-    assert_eq!(
-        Cold::cargos(server),
-        1,
-        "the attempt goes on after its request left"
-    );
+    }
+    assert!(went_on, "no request left an attempt that was still running");
     drop(live);
     let deadline = Instant::now() + Duration::from_secs(5);
     while Cold::cargos(server) > 0 && Instant::now() < deadline {
