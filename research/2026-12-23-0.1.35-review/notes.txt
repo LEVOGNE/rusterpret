@@ -51,3 +51,17 @@ Delta 048300ae (--dry-run creates nothing; the texts of a held lock name another
   Whole suite: 440 passed, 1 failed (documents_and_installer_stay_in_step: the code blocks of docs/de/README.md differ
   from README.md, the translations of the README change are missing), 9 ignored.
   Verdict for 048300ae: release once documents_and_installer_stay_in_step is green.
+
+Delta 914b3d64 (what an interrupted prune left, .rusterpret-removing-<pid>-<name>, is listed and removed)
+  remnant35.py (delta3/remnant.txt). Listed and removed: real folders directly in the cache folder named
+  .rusterpret-removing-<digits>-<rest>, also one whose rest names this version, and one with a link inside (the target
+  untouched). Kept: a pid that is not digits, an empty rest, no pid, the name without the leading dot or without the
+  dash, a file of that name, a link of that name (its target untouched), one whose in-use another process holds, one
+  whose in-use is a named pipe, one whose lock is a link, and a folder of that name one level deeper. `cache` and
+  `prune --dry-run` leave every mode, size and time unchanged.
+  Four prunes at once over 12 remnants and 12 folders, three runs: all exits 0, nothing left, none "not removed".
+  Note, not blocking: the lines "removed" add up to 58-60 for 24 folders: a remnant without lock files is free for
+  every prune at once, so several report it removed and count its bytes (F10 again, for remnants only; nothing else
+  can use a folder of that name).
+  Whole suite: 440 passed, 1 failed (documents_and_installer_stay_in_step), 9 ignored.
+  Verdict for 914b3d64: release once documents_and_installer_stay_in_step is green.

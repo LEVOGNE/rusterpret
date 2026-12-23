@@ -1,0 +1,33 @@
+cache : exit 0; unchanged True
+   cache folder B/cache
+   no prepared library
+   .rusterpret-removing-10-fifo (1 MB): left by a prune that was interrupted
+   .rusterpret-removing-11-locklink (1 MB): left by a prune that was interrupted
+   .rusterpret-removing-123-0.1.36-2-a (1 MB): left by a prune that was interrupted
+   .rusterpret-removing-123-x (1 MB): left by a prune that was interrupted
+   .rusterpret-removing-7-innerlink (1 MB): left by a prune that was interrupted
+   .rusterpret-removing-8-held (1 MB): left by a prune that was interrupted
+   .rusterpret-removing-9-0.1.35-2-own (1 MB): left by a prune that was interrupted
+cache prune --dry-run: exit 0; unchanged True
+   kept .rusterpret-removing-10-fifo (1 MB): left by a prune that was interrupted; its file in-use is no regular file
+   kept .rusterpret-removing-11-locklink (1 MB): left by a prune that was interrupted; its file lock cannot be opened: Too many levels of symbolic links (os error 40)
+   would remove .rusterpret-removing-123-0.1.36-2-a (1 MB): left by a prune that was interrupted
+   would remove .rusterpret-removing-123-x (1 MB): left by a prune that was interrupted
+   would remove .rusterpret-removing-7-innerlink (1 MB): left by a prune that was interrupted
+   kept .rusterpret-removing-8-held (1 MB): left by a prune that was interrupted; another process holds its file in-use: a server of that version, or another prune
+   would remove .rusterpret-removing-9-0.1.35-2-own (1 MB): left by a prune that was interrupted
+   would free 1 MB
+cache prune: exit 0
+   kept .rusterpret-removing-10-fifo (1 MB): left by a prune that was interrupted; its file in-use is no regular file
+   kept .rusterpret-removing-11-locklink (1 MB): left by a prune that was interrupted; its file lock cannot be opened: Too many levels of symbolic links (os error 40)
+   removed .rusterpret-removing-123-0.1.36-2-a (1 MB): left by a prune that was interrupted
+   removed .rusterpret-removing-123-x (1 MB): left by a prune that was interrupted
+   removed .rusterpret-removing-7-innerlink (1 MB): left by a prune that was interrupted
+   kept .rusterpret-removing-8-held (1 MB): left by a prune that was interrupted; another process holds its file in-use: a server of that version, or another prune
+   removed .rusterpret-removing-9-0.1.35-2-own (1 MB): left by a prune that was interrupted
+   freed 1 MB
+left: ['.rusterpret-removing--0.1.36-2-a', '.rusterpret-removing-10-fifo', '.rusterpret-removing-11-locklink', '.rusterpret-removing-123-', '.rusterpret-removing-5-file', '.rusterpret-removing-6-link', '.rusterpret-removing-8-held', '.rusterpret-removing-abc-0.1.36-2-a', '.rusterpret-removing123-x', 'deeper', 'rusterpret-removing-123-0.1.36-2-a']
+removed as expected: True | kept as expected: all | outside untouched: True | nested untouched: True
+run 0: exits [0, 0, 0, 0]; removed 58, gone 37, kept 0, not removed []; left []
+run 1: exits [0, 0, 0, 0]; removed 60, gone 31, kept 4, not removed []; left []
+run 2: exits [0, 0, 0, 0]; removed 60, gone 33, kept 5, not removed []; left []
