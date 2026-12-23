@@ -25198,6 +25198,55 @@ fn functions_of_the_standard_library_that_inherit_overflow_checks_follow_the_set
 }
 
 #[test]
+fn arithmetic_of_the_standard_library_answers_as_cargo_run_with_overflow_checks_on_and_off() {
+    let index = "use std::alloc::Layout;\nuse std::hint::black_box;\nuse std::num::NonZero;\nuse std::ptr::NonNull;\nuse std::time::Duration;\n\npub fn run(case: i32) -> String {\n    match case {\n        0 => format!(\"{:?}\", unsafe { Layout::from_size_align_unchecked(black_box(8), black_box(4)) }),\n        1 => format!(\"{}\", unsafe { char::from_u32_unchecked(black_box(0x41)) }),\n        2 => {\n            let from = [1u8, 2, 3];\n            let mut to = [0u8; 3];\n            unsafe { std::ptr::copy(from.as_ptr(), to.as_mut_ptr(), black_box(0)) };\n            unsafe { std::ptr::copy_nonoverlapping(from.as_ptr(), to.as_mut_ptr(), black_box(2)) };\n            format!(\"{to:?}\")\n        }\n        3 => format!(\"{:?}\", unsafe { std::slice::from_raw_parts(NonNull::<u32>::dangling().as_ptr(), black_box(0)) }),\n        4 => format!(\"{}\", unsafe { NonZero::new_unchecked(black_box(5u32)) }),\n        5 => format!(\"{}\", unsafe { *[1, 2, 3].get_unchecked(black_box(2)) }),\n        6 => format!(\"{}\", unsafe { black_box(7u32).unchecked_add(black_box(8)) }),\n        7 => format!(\"{:?}\", Duration::from_secs(black_box(u64::MAX)).checked_add(Duration::from_secs(1))),\n        8 => format!(\"{:?}\", Duration::from_secs(black_box(u64::MAX)) + Duration::from_secs(1)),\n        9 => format!(\"{}\", black_box(usize::MAX).next_power_of_two()),\n        10 => format!(\"{}\", black_box(i32::MIN).abs()),\n        11 => format!(\"{:?}\", (black_box(usize::MAX - 1)..).take(5).size_hint()),\n        12 => format!(\"{:?}\", (0..black_box(usize::MAX)).chain(0..black_box(10)).size_hint()),\n        13 => format!(\"{}\", (black_box(i32::MAX - 2)..=i32::MAX).count()),\n        14 => format!(\"{}\", black_box(u8::MAX).wrapping_add(1) as u32 + black_box(200u8).count_ones()),\n        15 => format!(\"{:?}\", black_box(i64::MIN).checked_div(-1)),\n        16 => format!(\"{}\", black_box(-7i32).rem_euclid(3) + black_box(i32::MIN).wrapping_abs()),\n        17 => format!(\"{}\", black_box(10u64).isqrt() + black_box(u64::MAX).ilog2() as u64),\n        18 => format!(\"{:?}\", black_box(5usize).checked_next_multiple_of(4)),\n        19 => format!(\"{}\", black_box(usize::MAX).next_multiple_of(4)),\n        20 => format!(\"{}\", [black_box(u64::MAX), 1].iter().fold(0u64, |a, b| a.wrapping_add(*b))),\n        21 => format!(\"{:?}\", \"abc\".repeat(black_box(2)).len().checked_mul(usize::MAX)),\n        22 => format!(\"{}\", black_box(i32::MIN) / black_box(-1)),\n        23 => format!(\"{}\", black_box(1u32) << black_box(33)),\n        _ => String::from(\"none\"),\n    }\n}\n";
+    let main = "fn main() {\n    std::panic::set_hook(Box::new(|_| {}));\n    for case in 0..24 {\n        match std::panic::catch_unwind(|| page::run(case)) {\n            Ok(value) => println!(\"{value}\"),\n            Err(payload) => {\n                let said = payload\n                    .downcast_ref::<&str>()\n                    .map(|text| text.to_string())\n                    .or_else(|| payload.downcast_ref::<String>().cloned())\n                    .unwrap_or_default();\n                println!(\"panic: {said}\");\n            }\n        }\n    }\n}\n";
+    for (case, profile) in [
+        ("on", ""),
+        ("off", "\n[profile.dev]\noverflow-checks = false\n"),
+    ] {
+        for (way, options) in Fold::BOTH {
+            let name = format!("std-arithmetic-{case}-{way}");
+            let twin = Tangle::project(&format!("{name}-native"), profile, None);
+            let project = Tangle::project(&name, profile, None);
+            for laid in [&twin, &project] {
+                Live::put(&laid.site.join("index.rs"), index.as_bytes());
+                Live::put(&laid.site.join("src/main.rs"), main.as_bytes());
+            }
+            let native = Fold::run(&twin);
+            let told = String::from_utf8_lossy(&native.stdout).into_owned();
+            let lines: Vec<&str> = told.lines().collect();
+            assert_eq!(lines.len(), 24, "{name}: natively\n{told}");
+            let live = project.serve(options, &Project::TOKEN);
+            for (at, expected) in lines.iter().enumerate() {
+                let reply = live.get(&format!("/?case={at}"));
+                match expected.strip_prefix("panic: ") {
+                    None => assert_eq!(
+                        (reply.status, reply.body.as_str()),
+                        (200, *expected),
+                        "{name} case {at}\n{}",
+                        live.told()
+                    ),
+                    Some(said) => {
+                        assert_eq!(
+                            (reply.status, reply.header("x-rusterpret-error")),
+                            (500, "runtime"),
+                            "{name} case {at}: natively {said}\n{}",
+                            reply.body
+                        );
+                        assert!(
+                            reply.body.contains(said),
+                            "{name} case {at}: {said}\n{}",
+                            reply.body
+                        );
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
 fn the_page_takes_overflow_checks_and_debug_assertions_from_its_profile_as_cargo_run() {
     for (name, profile, page, expected) in [
         (
