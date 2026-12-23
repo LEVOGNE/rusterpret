@@ -36732,8 +36732,25 @@ fn a_standard_library_prepared_after_a_failed_start_is_one_attempt_that_requests
     );
     let pipe = cold.folder(false).join("cargo/config.toml");
     Orphan::pipe(&pipe);
-    let live = cold.served(&["--cargo-limit", "6", "--analysis-limit", "2"]);
+    let gate = Gate::open();
+    let scrap = cold.base.join("run");
+    fs::create_dir_all(&scrap).expect("a folder for the run");
+    let mut command = Live::server();
+    command
+        .current_dir(&cold.base)
+        .arg("serve")
+        .arg(&cold.site)
+        .args(["--port", "0", "--cargo-limit", "6", "--analysis-limit", "2"])
+        .env("HOME", &cold.home)
+        .env("CARGO_HOME", cold.base.join("cargo-home"))
+        .env("RUSTERPRET_TOKEN", Live::TOKEN)
+        .env("RUSTERPRET_GATE", &gate.address)
+        .env("RUSTERPRET_GATE_LARDER", "1")
+        .env("RUSTERPRET_CACHE", &cold.cache);
+    let live = Live::attach(command, scrap, cold.site.join("index.rs"));
     let server = live.child.id();
+    let attempts = std::sync::atomic::AtomicUsize::new(0);
+    let early = std::sync::atomic::AtomicUsize::new(0);
     assert_eq!(Cold::cargos(server), 0, "the cargo of the start has ended");
     let most = std::sync::atomic::AtomicUsize::new(0);
     let stopped = std::sync::atomic::AtomicBool::new(false);
@@ -36744,6 +36761,15 @@ fn a_standard_library_prepared_after_a_failed_start_is_one_attempt_that_requests
             while !stopped.load(std::sync::atomic::Ordering::SeqCst) {
                 most.fetch_max(Cold::cargos(server), std::sync::atomic::Ordering::SeqCst);
                 thread::sleep(Duration::from_millis(100));
+            }
+        });
+        scope.spawn(|| {
+            while !stopped.load(std::sync::atomic::Ordering::SeqCst) {
+                if let Some(held) = gate.within(Duration::from_millis(50)) {
+                    assert_eq!(held.page, "stocking the standard library");
+                    attempts.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                    held.release();
+                }
             }
         });
         let wave = || {
@@ -36762,6 +36788,10 @@ fn a_standard_library_prepared_after_a_failed_start_is_one_attempt_that_requests
         thread::sleep(Duration::from_millis(2500));
         let second = wave();
         thread::sleep(Duration::from_millis(1500));
+        early.store(
+            attempts.load(std::sync::atomic::Ordering::SeqCst),
+            std::sync::atomic::Ordering::SeqCst,
+        );
         let third: Vec<_> = (0..3)
             .map(|_| {
                 scope.spawn(|| {
@@ -36809,15 +36839,27 @@ fn a_standard_library_prepared_after_a_failed_start_is_one_attempt_that_requests
         1,
         "nine requests in three waves over the limit of a request share one cargo"
     );
+    assert_eq!(
+        early.load(std::sync::atomic::Ordering::SeqCst),
+        1,
+        "six requests in two waves, before the limit of cargo, began one attempt"
+    );
+    let rounds = attempts.load(std::sync::atomic::Ordering::SeqCst);
+    assert!(
+        (1..=3).contains(&rounds),
+        "the requests of sixteen seconds began {rounds} attempts, and one follows another only after 6 s"
+    );
     let mut went_on = false;
     for _ in 0..4 {
-        let pending = thread::scope(|scope| {
-            let asked = scope.spawn(|| live.get("/"));
-            let deadline = Instant::now() + Duration::from_secs(5);
-            while Cold::cargos(server) == 0 && Instant::now() < deadline {
-                thread::sleep(Duration::from_millis(50));
-            }
-            asked.join().expect("a request")
+        let pending = gate.waved(|| {
+            thread::scope(|scope| {
+                let asked = scope.spawn(|| live.get("/"));
+                let deadline = Instant::now() + Duration::from_secs(5);
+                while Cold::cargos(server) == 0 && Instant::now() < deadline {
+                    thread::sleep(Duration::from_millis(50));
+                }
+                asked.join().expect("a request")
+            })
         });
         assert_eq!(pending.status, 503);
         if pending.body.contains("is still being prepared") {
