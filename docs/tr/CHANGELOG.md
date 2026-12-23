@@ -52,7 +52,11 @@ Geliştirme thread'inin bir yardımcısı, sabitlenmiş cargo'nun yapılandırma
 
 ### Ölçülenler
 
-@MEASURED@
+**Sakin bir makinede değil ve sürümün tam ölçümü değil:** sistemin dosyalarını her gün denetlemesi (`aide`) 03:34'ten beri diske yük bindirdi ve 0.9'un altında bir yük için 16 beklemenin hiçbiri ona ulaşmadı. `measure.py` betiğinin `benchmarks`, `starts` ve `crates` aşamaları, kurulduğu haliyle 0.1.35'e karşı sırayla, `bbd8773e` derlemesi üzerinde çalıştı (`BENCHMARKS.md`, `research/2026-12-23-0.1.36/measurement/`).
+
+- **Her isteğin medyanı 0.1.35 ile örtüşür** ve hiçbiri daha yüksek değildir: yeni bir sürecin ilk isteği 35.817 ila 38.213 ms sürer, 37.002 ila 39.542 ms'nin yanında; 196 satırlık bir düzenlemeden sonraki istek 35.075 ila 36.395 ms, 35.897 ila 37.926 ms'nin yanında; fib(27) 31.920 ila 32.178 ms, 31.690 ila 32.252 ms'nin yanında. p95 ve en yüksek değerler diskin yükü altında karşılaştırılamaz.
+- **Boş bir önbellek klasörüyle ilk başlatma** 15.12 ila 17.83 s sürer, 15.12 ila 17.80 s'nin yanında.
+- 0.1.35'in ve 0.1.36'nın tam ölçümü, `aide` olmayan bir akşam penceresinde gelir.
 
 ### 0.1.36'nın doğrulanması
 

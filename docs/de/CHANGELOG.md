@@ -52,7 +52,11 @@ Ein Helfer des entwickelnden Threads hielt jeden Schlüssel der Konfigurationsre
 
 ### Gemessen
 
-@MEASURED@
+**Nicht auf einer ruhigen Maschine und nicht die vollständige Messung der Version:** Die tägliche Prüfung des Systems über seine Dateien (`aide`) belastete die Platte seit 03:34, und keine der 16 Wartezeiten auf eine Last unter 0.9 erreichte sie. Die Phasen `benchmarks`, `starts` und `crates` von `measure.py` liefen im Wechsel gegen 0.1.35, wie installiert, auf dem Build von `bbd8773e` (`BENCHMARKS.md`, `research/2026-12-23-0.1.36/measurement/`).
+
+- **Der Median jeder Anfrage überlappt mit 0.1.35,** und keiner liegt höher: Die erste Anfrage eines frischen Prozesses dauert 35.817 bis 38.213 ms neben 37.002 bis 39.542 ms, die Anfrage nach einer Änderung von 196 Zeilen 35.075 bis 36.395 ms neben 35.897 bis 37.926 ms, fib(27) 31.920 bis 32.178 ms neben 31.690 bis 32.252 ms. Die p95 und die höchsten Werte lassen sich unter der Last auf der Platte nicht vergleichen.
+- **Der erste Start mit einem leeren Cache-Ordner** dauert 15.12 bis 17.83 s neben 15.12 bis 17.80 s.
+- Die vollständige Messung von 0.1.35 und von 0.1.36 folgt in einem Fenster am Abend ohne `aide`.
 
 ### Überprüfung von 0.1.36
 

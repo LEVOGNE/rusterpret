@@ -53,7 +53,11 @@ Un auxiliaire du fil de développement a confronté chaque clé de la référenc
 
 ### Mesuré
 
-@MEASURED@
+**Pas sur une machine calme, et pas la mesure complète de la version :** la vérification quotidienne que le système fait de ses fichiers (`aide`) chargeait le disque depuis 03:34, et aucune des 16 attentes d'une charge inférieure à 0.9 ne l'a atteinte. Les phases `benchmarks`, `starts` et `crates` de `measure.py` ont tourné à tour de rôle contre la 0.1.35 telle qu'installée, sur la compilation de `bbd8773e` (`BENCHMARKS.md`, `research/2026-12-23-0.1.36/measurement/`).
+
+- **La médiane de chaque requête chevauche la 0.1.35,** et aucune n'est plus haute : la première requête d'un processus neuf prend 35.817 à 38.213 ms à côté de 37.002 à 39.542 ms, la requête après une modification de 196 lignes 35.075 à 36.395 ms à côté de 35.897 à 37.926 ms, fib(27) 31.920 à 32.178 ms à côté de 31.690 à 32.252 ms. Les p95 et les valeurs les plus hautes ne peuvent pas être comparés sous la charge du disque.
+- **Le premier démarrage avec un dossier de cache vide** prend 15.12 à 17.83 s à côté de 15.12 à 17.80 s.
+- La mesure complète de la 0.1.35 et de la 0.1.36 suit dans une fenêtre du soir sans `aide`.
 
 ### Vérification de la 0.1.36
 

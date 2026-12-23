@@ -53,7 +53,11 @@ Un ayudante del hilo de desarrollo contrastó cada clave de la referencia de con
 
 ### Medido
 
-@MEASURED@
+**No en una máquina en reposo, y no es la medición completa de la versión:** la comprobación diaria que el sistema hace de sus archivos (`aide`) cargó el disco desde las 03:34, y ninguna de las 16 esperas a una carga por debajo de 0.9 la alcanzó. Las fases `benchmarks`, `starts` y `crates` de `measure.py` corrieron por turnos contra la 0.1.35 tal como se instala, sobre la compilación de `bbd8773e` (`BENCHMARKS.md`, `research/2026-12-23-0.1.36/measurement/`).
+
+- **La mediana de cada petición se solapa con la 0.1.35,** y ninguna queda más alta: la primera petición de un proceso nuevo tarda 35.817 a 38.213 ms frente a 37.002 a 39.542 ms, la petición después de una edición de 196 líneas 35.075 a 36.395 ms frente a 35.897 a 37.926 ms, fib(27) 31.920 a 32.178 ms frente a 31.690 a 32.252 ms. El p95 y los valores más altos no se pueden comparar bajo la carga del disco.
+- **El primer arranque con una carpeta de caché vacía** tarda 15.12 a 17.83 s frente a 15.12 a 17.80 s.
+- La medición completa de la 0.1.35 y de la 0.1.36 sigue en una ventana de la tarde sin `aide`.
 
 ### Verificación de la 0.1.36
 

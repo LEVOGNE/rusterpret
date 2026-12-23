@@ -45,6 +45,77 @@ programa karşı çalıştırır, her çalıştırmadan önce sayfa önbelleğin
 süreçlerin kullandığını sayar ve bir bölümün diğer ölçümlerini yapar. `CONTRIBUTING.md` aşamalarını
 anlatır.
 
+## 0.1.36
+
+2026-12-23'te, 0.0.3 altında anlatılan Linux makinesinde, 0.1.35 ile aynı toolchain'le ölçüldü. Bir
+isteğin yolunda değişen: hiçbir şeyin değişmesi amaçlanmıyor; cargo çağrıları daha fazla geçersiz
+kılma ve denetlenen bayrakları taşır, gizlenen adların kuralı bir tablo okur ve standart
+kütüphanenin taşma denetimleri sayfayı izler. **Bu ölçüm sakin bir makinede çalışmadı ve sürümün tam
+ölçümü değildir.** Sistemin dosyalarını her gün denetlemesi (`aide`) 03:34'ten beri çalıştı ve diske
+yük bindirdi: çekirdeğin bildirdiği girdi ve çıktı baskısı (`/proc/pressure/io`) yüzde 33 ila 50,
+sonunda yüzde 90'dı ve 0.9'un altında bir yük için 16 beklemenin hiçbiri ona ulaşmadı. `measure.py`
+betiğinin `benchmarks`, `starts` ve `crates` aşamaları, crates.io'dan kurulduğu haliyle 0.1.35'e
+karşı, 12:36'dan 13:15'e kadar, programı etiketin programı olan `bbd8773e` derlemesi üzerinde
+çalıştı (`research/2026-12-23-0.1.36/measurement/`). İki program sırayla çalıştı, bu yüzden disk
+ikisine de aynı şekilde yük bindirdi: **medyanlar karşılaştırılabilir, p95 ve en yüksek değerler
+karşılaştırılamaz.** 0.1.35'in ve 0.1.36'nın tam ölçümü, `aide` olmayan bir akşam penceresinde
+gelir.
+
+| Ortam | Değer |
+| --- | --- |
+| Makine | AMD Ryzen 9 3950X, 16 çekirdek, 32 thread, 60 GiB bellek |
+| Ölçülen klasörlerin diski | WDC WD30EFRX, dönen 3 TB'lık bir sabit disk, ext4 (`noatime`) ile |
+| Sistem | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, 2026-12-10 05:31'deki yeniden başlatmadan beri çalışıyor |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Derleme | cargo varsayılanlarıyla `release` profili, 2,875,832 baytlık ikili dosya, `bbd8773e` commit'inin derlemesi |
+| Karşılaştırılan | crates.io'dan kurulduğu haliyle `rusterpret` 0.1.35, 2,796,608 bayt |
+| Sınırlar | istek başına 100,000,000 adım, 1,000 iç içe çağrı, 4 MiB'lık bir yığın ve 64 MiB'lık bir heap |
+| Yük | 0.9'un altında bir yük için 16 beklemenin hiçbiri ona ulaşmadı, bir çalıştırma başladığında yük 1.55 ila 6.95 idi; başka süreçler benchmark'ın bir çalıştırması sırasında 0.13 ila 0.90 işlemci, `crates` aşamasının bir çalıştırması sırasında 0.70 ila 2.27 işlemci kullandı; hiçbir çalıştırma tekrarlanmadı |
+| İşlemci saat hızı | `acpi-cpufreq` ile `schedutil` governor'ı: işlemci, yapacak işi olmadığında saat hızını düşürür |
+
+### 0.1.36'da istekler
+
+Program başına sırayla benchmark'ın üç çalıştırması, arayüz olmadan, kütüphane her çalıştırmadan
+önce sayfa önbelleğinden atıldı. Üç çalıştırmanın en düşük ve en yüksek medyanı ve p95 değeri,
+milisaniye.
+
+| Ölçüm | Örnek sayısı | 0.1.35 medyan | 0.1.35 p95 | 0.1.36 medyan | 0.1.36 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| süreç başlangıcından portun açılmasına kadar | 20 | 7.202 ila 7.444 | 7.980 ila 8.381 | 7.043 ila 7.573 | 8.112 ila 10.036 |
+| yeni bir sürecin ilk isteği | 20 | 37.002 ila 39.542 | 48.318 ila 52.061 | 35.817 ila 38.213 | 51.747 ila 61.092 |
+| yeniden kullanılan bir sürümde istek, 7 satır | 5,000 | 0.147 ila 0.209 | 0.180 ila 0.253 | 0.148 ila 0.165 | 0.187 ila 0.226 |
+| düzenlemeden sonraki istek, 7 satır | 300 | 6.282 ila 6.339 | 8.214 ila 9.060 | 6.003 ila 6.363 | 8.175 ila 10.012 |
+| düzenlemeden sonraki istek, 59 satır | 300 | 7.941 ila 7.974 | 8.961 ila 11.712 | 7.938 ila 8.062 | 9.030 ila 34.231 |
+| düzenlemeden sonraki istek, tip hatası | 300 | 10.484 ila 10.710 | 13.714 ila 14.785 | 9.962 ila 10.636 | 11.056 ila 44.530 |
+| düzenlemeden sonraki istek, 196 satır | 300 | 35.897 ila 37.926 | 48.367 ila 116.833 | 35.075 ila 36.395 | 46.690 ila 51.749 |
+| bir modülün düzenlenmesinden sonraki istek, 101 satır | 300 | 24.704 ila 25.029 | 32.938 ila 34.573 | 24.229 ila 24.825 | 32.785 ila 34.680 |
+| fib(27) isteği, yorumlanmış | 30 | 31.690 ila 32.252 | 32.831 ila 34.761 | 31.920 ila 32.178 | 33.454 ila 34.775 |
+| adım sınırının durdurduğu istek | 10 | 485.179 ila 491.650 | 499.208 ila 503.501 | 490.350 ila 496.424 | 499.143 ila 505.397 |
+| bir kaydı saklayan form (`sync_all`) | 300 | 144.611 ila 189.219 | 167.538 ila 884.718 | 144.717 ila 189.014 | 166.969 ila 244.713 |
+| zaten saklanmış bir kayıt için form | 300 | 0.426 ila 0.434 | 0.497 ila 0.565 | 0.425 ila 0.441 | 0.599 ila 0.748 |
+
+- **Her satırın medyanları 0.1.35'inkilerle örtüşür.** 0.1.36 ile hiçbir satır daha yüksek
+  değildir.
+- **Disk iki programda da aynı şekilde görünür:** bir kaydı saklayan form medyanda 144.611 ila
+  189.219 ms ve 144.717 ila 189.014 ms sürer; 0.1.34 ve 0.1.33 sakin makinede 78 ms sürmüştü; birkaç
+  satırın p95 değeri de medyanlarının birkaç katına yayıldı.
+- **On bir örnek program** iki programla da aynı adımları atar. Sekizinin medyanları örtüşür, üçü
+  0.1.36 ile daha düşüktür: `integers.rs` 8.508 ila 8.560 ms ile 8.611 ila 8.937 ms'nin yanında,
+  `collections.rs` 1.024 ila 1.029 ms ile 1.033 ila 1.075 ms'nin yanında ve `details.rs` 0.809 ila
+  0.810 ms ile 0.824 ila 0.864 ms'nin yanında. Yalnızca yorumlayan istekler derlemeden derlemeye
+  yüzde birkaç kayar (envanterin M5 maddesi); bu yüzden bu, 0.1.36'nın bir kazancı değildir.
+- **Boş bir önbellek klasörüyle ilk başlatma** 0.1.35 ile 15.12 ila 17.80 s, 0.1.36 ile 15.12 ila
+  17.83 s sürdü; her biri için sırayla üçer başlatma, önbellek klasöründe 104,914,179 bayt.
+
+### 0.1.36'da bir projenin sayfası
+
+- **`crates` aşaması, üç çalıştırmadan biri:** sayfanın bir değişikliğinden sonraki istek medyanda
+  7.15 ms, `Cargo.toml` dosyasının bir değişikliğinden sonra 120.20 ms sürer; sonraki başlatmalar
+  bağımlılıkları 115 ms'de hazırlar, değişmemiş bir istek 0.48 ms sürer. Başka süreçler o çalıştırma
+  sırasında 0.83 işlemci kullandı. Diğer iki çalıştırma, başkalarının kullandığı 0.70 ve 2.27
+  işlemciyle ve medyanda 336 ms ve 1.5 s süren sonraki başlatmalarla daha fazla bozuldu ve burada
+  aktarılmaz; üçü de ölçümün klasöründedir.
+
 ## 0.1.35
 
 2026-12-23'te, 0.0.3 altında anlatılan Linux makinesinde, 0.1.34 ile aynı toolchain'le ölçüldü.
