@@ -3611,6 +3611,27 @@ in six languages.
   - Nothing of 0.1.24 was measured on a Mac. The candidate ran there once before the publication
     (changelog, "Verification of 0.1.24"); eight of the ten new tests of the places were left out
     by the rules of the machine of the check, because their pages read a place on purpose.
+- **Left open by 0.1.36:**
+  - **A variable under `[env]` written into a configuration between `config get` and the next
+    call of cargo** reaches the processes cargo starts in that one run. A program behind the
+    interface cannot write a configuration of cargo (`research/2026-12-23-api-writes/`), and one
+    with a second name is refused behind it since 0.1.36. To close it, cargo must read no live
+    configuration after the check: a snapshot of the checked table for every later call. First
+    item of 0.1.37 (coordinator, 2026-12-23).
+  - **The overflow checks per function:** a function of the standard library that takes the
+    checks of the crate that calls it gets those of the page; a package with other checks is
+    refused with 501 until the setting is taken per instance. Second item of 0.1.37.
+  - **`Cargo.toml`, `Cargo.lock` and `rust-toolchain(.toml)` stay writable behind the
+    interface, on purpose:** writing them is what a program does with a project. What cargo
+    reads of them goes through the copy in the cache, made before a later write could reach it,
+    and the wrapper refuses every call that makes more than metadata; `rust-toolchain` has no
+    effect, the toolchain is fixed when Rusterpret is built. Shown by the races of the helper
+    with a crate with a build script (`research/2026-12-23-api-writes/`, `out/20-*`, `out/21-*`).
+  - **`members = ["crates/*"]` behind the interface** stays 501 (C5): two calls of cargo still
+    read the manifest of the served folder, where cargo's glob meets names with a dot, and a
+    folder with a dot below `crates/` would make the lockfile differ from that of `cargo run`.
+    The 501 has a way out (`crates/[a-z]*`, or the members one by one); moved to a later series
+    (coordinator, 2026-12-23).
 - **Left open by 0.1.35:**
   - **The full measurement of the release** did not run on the code of the tag, because the
     daily check of the system's files loaded the disk; it follows after the publication.
