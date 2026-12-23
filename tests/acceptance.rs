@@ -21355,6 +21355,14 @@ fn the_flags_of_the_tables_of_targets_are_chosen_as_cargo_run_chooses_them() {
             );
             let live = project.serve(options, &Project::TOKEN);
             let reply = live.get("/");
+            if Foreign::apple() && reply.status == 501 {
+                assert!(
+                    reply.body.contains("another target than this machine"),
+                    "{name}\n{}",
+                    reply.body
+                );
+                continue;
+            }
             assert_eq!(
                 (reply.status, reply.body.as_str()),
                 (200, String::from_utf8_lossy(&native.stdout).trim()),
