@@ -34582,6 +34582,29 @@ fn the_test_control_ends_the_processes_of_an_area_it_stops_and_no_others() {
 }
 
 #[test]
+fn the_budget_of_quick_follows_the_last_calm_run_and_only_quick() {
+    let root = env!("CARGO_MANIFEST_DIR");
+    let script = format!(
+        "import sys\nsys.path.insert(0, {root:?})\nfrom testctl import TestControl\nfor profile, calm in [('quick', None), ('quick', 100), ('quick', 221.3), ('quick', 600), ('full', 600), ('nightly', 221.3)]:\n    control = TestControl.__new__(TestControl)\n    control.profile = profile\n    control.status = {{'areas': {{'acceptance': {{'calm_duration_seconds': calm}} if calm else {{}}}}}}\n    print(profile, calm, round(control.budget(), 1))\n"
+    );
+    let output = Command::new("python3")
+        .args(["-I", "-c", &script])
+        .output()
+        .expect("python3 must run");
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout),
+        "quick None 300\nquick 100 300\nquick 221.3 442.6\nquick 600 900\nfull 600 3600\nnightly 221.3 5400\n",
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let control = fs::read_to_string(Path::new(root).join("testctl.py")).expect("the test control");
+    assert!(
+        control.contains("if self.load_at_start <= self.CALM:\n                updated[\"calm_duration_seconds\"] = duration"),
+        "only a run that began at a calm load is a measure for the budget"
+    );
+}
+
+#[test]
 fn the_ground_the_tests_stand_on_is_shown_and_not_assumed() {
     let needs = [
         Ground::LINK,
