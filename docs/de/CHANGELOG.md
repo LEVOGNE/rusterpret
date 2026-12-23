@@ -57,6 +57,7 @@ Ein Helfer des entwickelnden Threads hielt jeden Schlüssel der Konfigurationsre
 - **Der Median jeder Anfrage überlappt mit 0.1.35,** und keiner liegt höher: Die erste Anfrage eines frischen Prozesses dauert 35.817 bis 38.213 ms neben 37.002 bis 39.542 ms, die Anfrage nach einer Änderung von 196 Zeilen 35.075 bis 36.395 ms neben 35.897 bis 37.926 ms, fib(27) 31.920 bis 32.178 ms neben 31.690 bis 32.252 ms. Die p95 und die höchsten Werte lassen sich unter der Last auf der Platte nicht vergleichen.
 - **Der erste Start mit einem leeren Cache-Ordner** dauert 15.12 bis 17.83 s neben 15.12 bis 17.80 s.
 - Die vollständige Messung von 0.1.35 und von 0.1.36 folgt in einem Fenster am Abend ohne `aide`.
+- Ergänzt am 2026-12-23: Die vollständige Messung lief an jenem Abend auf der ruhigen Maschine, von 20:15 bis 21:56, jede Phase von `measure.py` gegen 0.1.35, wie installiert, auf dem Build des Tags; alle 34 Wartezeiten auf eine Last unter 0.9 erreichten sie (`BENCHMARKS.md`, `research/2026-12-23-0.1.36/measurement-full/`). Die Mediane aller Anfragen überlappen mit 0.1.35 bis auf einen, der niedriger liegt: die Anfrage nach einer Änderung von 7 Zeilen mit 6.114 bis 6.263 ms neben 6.289 bis 6.325 ms; von den elf Beispielprogrammen liegt `collections.rs` höher, 1.062 bis 1.080 ms neben 1.034 bis 1.040 ms, und `waiting.rs` niedriger. Der erste Start mit einem leeren Cache-Ordner dauert 14.87 bis 14.91 s neben 14.87 bis 15.00 s, eine Vorbereitung von 196 Zeilen 35.2 bis 35.4 ms im Median, und nach 100,000 Vorbereitungen von vier Clients halten die Analyseprozesse 339.5 MiB anonymen Speicher.
 
 ### Überprüfung von 0.1.36
 
@@ -144,6 +145,7 @@ Eine Datei, die eine benannte Pipe, ein Socket oder ein Gerät ist und die eine 
 
 - **Der Median jeder Anfrage überlappt mit 0.1.34** bis auf drei, auf Wegen, die sich nicht geändert haben: Die Anfrage nach einer Änderung des Programms von 196 Zeilen liegt höher, 35.805 bis 37.762 ms neben 35.316 bis 35.776 ms, und fib(27), interpretiert, sowie das Formular für einen Vorgang, der schon gespeichert ist, liegen niedriger.
 - **Der Start ist so schnell wie mit 0.1.34,** 7.51 bis 7.61 ms neben 7.49 bis 7.63 ms bis zur Adresse in drei Zuständen des Cache-Ordners, sobald die Zeile über andere Versionen nach der Adresse kommt.
+- Ergänzt am 2026-12-23: Die vollständige Messung lief am Abend desselben Tages auf der ruhigen Maschine, von 21:57 bis 23:52, jede Phase von `measure.py` gegen 0.1.34, wie installiert; alle 36 Wartezeiten auf eine Last unter 0.9 erreichten sie (`BENCHMARKS.md`, `research/2026-12-23-0.1.35/measurement-full/`). Die Mediane aller Anfragen überlappen mit 0.1.34 bis auf zwei, die niedriger liegen: fib(27) mit 30.454 bis 31.091 ms neben 31.370 bis 32.299 ms und die Anfrage, vom Schrittlimit gestoppt, mit 466.326 bis 474.515 ms neben 485.772 bis 490.188 ms. Die Anfrage nach einer Änderung von 196 Zeilen, die vor dem Tag höher lag, überlappt: 35.520 bis 35.708 ms neben 35.338 bis 35.862 ms. Nach 100,000 Vorbereitungen von vier Clients halten die Analyseprozesse 361.8 MiB anonymen Speicher, zwei der vier etwa 20 MiB mehr als die anderen.
 
 ### Überprüfung von 0.1.35
 

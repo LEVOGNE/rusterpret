@@ -57,6 +57,7 @@ Geliştirme thread'inin bir yardımcısı, sabitlenmiş cargo'nun yapılandırma
 - **Her isteğin medyanı 0.1.35 ile örtüşür** ve hiçbiri daha yüksek değildir: yeni bir sürecin ilk isteği 35.817 ila 38.213 ms sürer, 37.002 ila 39.542 ms'nin yanında; 196 satırlık bir düzenlemeden sonraki istek 35.075 ila 36.395 ms, 35.897 ila 37.926 ms'nin yanında; fib(27) 31.920 ila 32.178 ms, 31.690 ila 32.252 ms'nin yanında. p95 ve en yüksek değerler diskin yükü altında karşılaştırılamaz.
 - **Boş bir önbellek klasörüyle ilk başlatma** 15.12 ila 17.83 s sürer, 15.12 ila 17.80 s'nin yanında.
 - 0.1.35'in ve 0.1.36'nın tam ölçümü, `aide` olmayan bir akşam penceresinde gelir.
+- 2026-12-23'te eklendi: tam ölçüm o akşam sakin makinede, 20:15'ten 21:56'ya kadar çalıştı; `measure.py` betiğinin her aşaması kurulduğu haliyle 0.1.35'e karşı, etiketin derlemesi üzerinde; 0.9'un altında bir yük için 34 beklemenin tümü ona ulaştı (`BENCHMARKS.md`, `research/2026-12-23-0.1.36/measurement-full/`). Tüm isteklerin medyanları, daha düşük olan biri dışında, 0.1.35 ile örtüşür: 7 satırlık bir düzenlemeden sonraki istek, 6.114 ila 6.263 ms ile 6.289 ila 6.325 ms'nin yanında; on bir örnek programdan `collections.rs` daha yüksektir, 1.062 ila 1.080 ms ile 1.034 ila 1.040 ms'nin yanında, `waiting.rs` ise daha düşüktür. Boş bir önbellek klasörüyle ilk başlatma 14.87 ila 14.91 s sürer, 14.87 ila 15.00 s'nin yanında; 196 satırlık bir hazırlık medyanda 35.2 ila 35.4 ms sürer ve dört istemcinin 100,000 hazırlığından sonra analiz süreçleri 339.5 MiB anonim bellek tutar.
 
 ### 0.1.36'nın doğrulanması
 
@@ -144,6 +145,7 @@ Adlandırılmış bir pipe, bir soket ya da bir aygıt olan ve bir sayfanın `su
 
 - **Her isteğin medyanı 0.1.34 ile örtüşür;** istisnası, değişmeyen yollarda, üç istektir: 196 satırlık programın düzenlenmesinden sonraki istek daha yüksektir, 35.805 ila 37.762 ms'ye karşı 35.316 ila 35.776 ms; yorumlanmış fib(27) isteği ve zaten saklanmış bir kayıt için form ise daha düşüktür.
 - **Başlatma, 0.1.34'teki kadar hızlıdır:** diğer sürümlerle ilgili satır adresten sonra geldiğinden beri, önbellek klasörünün üç durumunda adrese kadar 7.51 ila 7.61 ms'ye karşı 7.49 ila 7.63 ms.
+- 2026-12-23'te eklendi: tam ölçüm aynı günün akşamı sakin makinede, 21:57'den 23:52'ye kadar çalıştı; `measure.py` betiğinin her aşaması kurulduğu haliyle 0.1.34'e karşı; 0.9'un altında bir yük için 36 beklemenin tümü ona ulaştı (`BENCHMARKS.md`, `research/2026-12-23-0.1.35/measurement-full/`). Tüm isteklerin medyanları, daha düşük olan ikisi dışında, 0.1.34 ile örtüşür: fib(27) 30.454 ila 31.091 ms ile 31.370 ila 32.299 ms'nin yanında ve adım sınırının durdurduğu istek 466.326 ila 474.515 ms ile 485.772 ila 490.188 ms'nin yanında. Etiketten önce daha yüksek olan 196 satırlık bir düzenlemeden sonraki istek örtüşür: 35.520 ila 35.708 ms ile 35.338 ila 35.862 ms'nin yanında. Dört istemcinin 100,000 hazırlığından sonra analiz süreçleri 361.8 MiB anonim bellek tutar, dördünden ikisi diğerlerinden yaklaşık 20 MiB fazla.
 
 ### 0.1.35'in doğrulanması
 
