@@ -10,6 +10,70 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.35 (@DATE@)
+
+0.1.35 is about the use of Rusterpret by people and by programs: a command that frees the cache folder, options in any order, integers of 128 bits as parameters, the findings of a 501 as data, and a server that survives the removal of its library. A page that answered with 0.1.34 answers the same.
+
+### The cache folder: `rusterpret cache` and `rusterpret cache prune`
+
+Every version prepares a standard library of about 106 MB in the cache folder and leaves those of other versions; since 0.1.29 up to two per version. Rusterpret removed none of them (C1 of the inventory). Now:
+
+- **`rusterpret cache`** lists the folders Rusterpret made there, with version, size and state: this version, no server uses it, a server of that version uses it, a start of that version prepares its library, or a version before 0.1.35, whose servers do not show that they run.
+- **`rusterpret cache prune`** removes the folders of other versions that no server uses and no start prepares, one line per folder and the sum at the end; `--dry-run` shows the same and removes nothing. It touches only folders of the cache folder whose name follows the scheme Rusterpret gives them and which hold its file `ready` or `lock`, follows no link, and never touches the folder of the version that runs it.
+- **How a folder in use is known:** since 0.1.35 every server, every analysis process and the playground hold a shared lock on the file `in-use` of the library they use, and a start that prepares one holds `lock` as before. `prune` removes a folder only when it gets both for itself at once, holds them while it removes it, and keeps it when the file system does not lock. A server of a version before 0.1.35 holds no such lock, so its folder is kept and listed with that reason; `--all` removes it as well, and a server of that version that still runs then takes no change of a page until it is restarted. Help and output say so.
+- **Not behind the interface:** the interface for programs has no such operation. A program removes nothing in the cache folder of the user who runs the server.
+- **At the start** a server names, in one line without a path, how many libraries of other versions there are and how many MB they take, when there are any.
+- **A known effect:** `cache` and `prune` take the two locks of a folder for an instant; a start that meets that instant waits 50 ms and says once that it waits for another process.
+
+### Correctness: a library removed under a running server (H7)
+
+With 0.1.34 as installed, a server whose library was removed while it ran answered an unchanged page as before and every change of a page with 500 `can't find crate for std` until it was restarted; `prune --all` would have caused that for a server of an earlier version. A server of 0.1.35 looks for the file `ready` of its library when an analysis ends with a diagnostic or a failure, and only then; when it is gone, the analysis processes are replaced, the dependencies and the library are prepared again and the page is analysed once more. The next change takes about 15 seconds once and answers as native Rust; behind the interface without a path.
+
+### Leftovers of ended analysis processes (C19)
+
+Every analysis process holds a lock on `locals/<process>.lock` beside its folder, taken under another name and renamed once it is held, so it is never free in sight. A new analysis process removes the folders and locks of processes whose lock is free; a folder whose lock is held, or that has no lock of its own, stays. The empty folders of a refused start stay as before.
+
+### Options in any order (C12)
+
+The folder or file may stand before, between or after the options: `rusterpret serve --api ./site --port 0` and `rusterpret mcp --analysis-limit 30 ./site` serve `./site`, where 0.1.34 printed the usage and ended with exit code 2. Two folders, `--api=true` and an option without its value still end so.
+
+### Integers of 128 bits as parameters (C13)
+
+`run` and `post` take `i128` and `u128` as parameters, read from the address, a form and the arguments of the interface, as a number or as text, as `parse` of native Rust reads them: the test compares 400 pairs of values at and beyond the limits. Until 0.1.34 such a page answered 501. The rule of the entry point now says "integer types up to 128 bits".
+
+### The findings of a 501 as data (C14)
+
+When the analysis finds what this version cannot run, the answer of `run`, `get`, `evaluate` and `describe` carries the list of the body under `Not supported yet` in `error.findings` as well: each with `message` and, where the body names one, `line` and `column`. Every member of `error` that was there stays as it was, with the same kinds, and `message` is still the text of the body; a client of 0.1.23 reads the answer as before. The file of a finding is not named, as the body does not name it.
+
+### One spelling of a refused file (C6)
+
+A file that is a named pipe, a socket or a device and that a page takes in by a path with `..`, such as `sub/../pipe`, is named once and plainly in the refusal, `pipe`, where it was named `sub/../pipe` and, for `include_str!`, `sub/../pipe, pipe`.
+
+### Not supported yet in 0.1.35
+
+- What 0.1.34 lists, but parameters of 128-bit integer types.
+
+### Tests
+
+- @TESTS@
+
+### Measured
+
+@MEASURED@
+
+### Verification of 0.1.35
+
+@FULL@
+
+@REVIEW@
+
+@MAC@
+
+### Mistakes and what they taught in 0.1.35
+
+- **A suspicion read and not run.** The coordinator read that the count of the sizes followed links and could loop; `DirEntry::metadata` follows no link on Unix, and the old line passed the test with a cycle of links. The count now asks the kind of the entry, and the test stays. A suspicion about a call of the standard library is run before it is called a finding.
+- **A lock that held nothing.** The plan of C1 said "folders without a held lock", but no server held a lock while it ran; `lock` was held only while a library was prepared. The probe with 0.1.34 showed it before anything was built on it, and with it H7.
+
 ## 0.1.34 (2026-12-23)
 
 0.1.34 closes the last wrong result of the inventory proposed for 0.1.x, W9, and one that a new check found, W11, and turns proofs that were only read into tests. A page that answered with 0.1.33 answers the same.
