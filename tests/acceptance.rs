@@ -34913,6 +34913,63 @@ fn the_budget_of_quick_follows_the_last_calm_run_and_only_quick() {
 }
 
 #[test]
+fn a_prune_leaves_the_folder_another_prune_is_removing() {
+    let directory = Tangle::project("prune-working", "", None).directory;
+    let cache = directory.join("cache");
+    let own = std::process::id();
+    let aside = cache.join(format!(".rusterpret-removing-{own}-0.1.90-2-left"));
+    Live::put(&aside.join("library/lib.rlib"), &vec![0; 10_000]);
+    let working = cache.join(format!(".rusterpret-pruning-{own}.lock"));
+    let held = fs::File::create(&working).expect("the lock of a prune at work");
+    held.lock().expect("the lock held by the test");
+    let asked = || {
+        let output = Command::new(Live::BINARY)
+            .args(["cache", "prune", "--all"])
+            .env("RUSTERPRET_CACHE", &cache)
+            .output()
+            .expect("the command");
+        (
+            output.status.code(),
+            String::from_utf8_lossy(&output.stdout).into_owned(),
+        )
+    };
+    for _ in 0..2 {
+        let (code, said) = asked();
+        assert_eq!(code, Some(0), "{said}");
+        assert!(
+            said.contains("another prune is removing it") && !said.contains("\nremoved "),
+            "{said}"
+        );
+        assert!(
+            aside.join("library/lib.rlib").is_file(),
+            "the folder a prune at work holds was taken from it\n{said}"
+        );
+        assert!(
+            working.is_file(),
+            "the lock of a prune at work was removed\n{said}"
+        );
+    }
+    drop(held);
+    let (code, said) = asked();
+    assert_eq!(code, Some(0), "{said}");
+    assert!(
+        said.contains("left by a prune that was interrupted"),
+        "{said}"
+    );
+    assert!(!aside.exists(), "{said}");
+    let left: Vec<_> = fs::read_dir(&cache)
+        .expect("the cache folder")
+        .flatten()
+        .map(|entry| entry.file_name())
+        .collect();
+    assert_eq!(
+        left,
+        Vec::<std::ffi::OsString>::new(),
+        "the locks of prunes that ended are gone"
+    );
+}
+
+#[test]
 fn the_ground_the_tests_stand_on_is_shown_and_not_assumed() {
     let needs = [
         Ground::LINK,

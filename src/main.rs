@@ -13983,6 +13983,7 @@ impl Pantry {
     const GONE: &'static str = "gone";
     const ASIDE: &'static str = "rusterpret-removing";
     const REMNANT: &'static str = "left by a prune that was interrupted";
+    const WORKING: &'static str = "rusterpret-pruning";
     const EARLY: &'static str = "a server of a version before 0.1.35 does not show that it runs; `--all` removes it, and a server of that version that still runs takes no change of a page after it until it is restarted";
     const USAGE: &'static str = "usage: rusterpret cache\n       rusterpret cache prune [--all] [--dry-run]\n\n`cache` lists the prepared libraries in the cache folder. `cache prune` removes those of other versions that no server uses and no start prepares; the library of this version stays. A server of a version before 0.1.35 does not show that it runs, so its folder is removed only with `--all`, and such a server that still runs takes no change of a page after it until it is restarted. `--dry-run` shows what would be removed and removes nothing.";
 
@@ -14082,9 +14083,35 @@ impl Pantry {
         ExitCode::SUCCESS
     }
 
+    fn working(&self, number: &str) -> PathBuf {
+        self.cache.join(format!(".{}-{number}.lock", Self::WORKING))
+    }
+
+    fn busy(&self, number: &str) -> bool {
+        use std::os::unix::fs::OpenOptionsExt;
+        if number == std::process::id().to_string() {
+            return false;
+        }
+        let opened = fs::OpenOptions::new()
+            .read(true)
+            .custom_flags(Platform::HOST.nofollow | Platform::HOST.nonblock)
+            .open(self.working(number));
+        match opened {
+            Ok(file) => matches!(file.try_lock(), Err(fs::TryLockError::WouldBlock)),
+            Err(_) => false,
+        }
+    }
+
     fn pruned(&self, all: bool, dry: bool) -> ExitCode {
         let mut failed = false;
         let mut freed = 0;
+        let own = self.working(&std::process::id().to_string());
+        let working = match dry {
+            true => None,
+            false => fs::File::create(&own)
+                .ok()
+                .filter(|file| file.try_lock().is_ok()),
+        };
         for shelf in self.shelves(true) {
             if shelf.own() {
                 println!("kept {}: this version", shelf.shown());
@@ -14143,6 +14170,16 @@ impl Pantry {
             drop(held);
         }
         for remnant in self.remnants() {
+            let start = format!(".{}-", Self::ASIDE);
+            let number = remnant
+                .name
+                .strip_prefix(&start)
+                .and_then(|named| named.split_once('-'))
+                .map_or("", |(number, _)| number);
+            if self.busy(number) {
+                println!("left {}: another prune is removing it", remnant.shown());
+                continue;
+            }
             let held = remnant
                 .held(Self::LOCK, false)
                 .and_then(|lock| Ok((lock, remnant.held(Tenancy::FILE, false)?)));
@@ -14181,6 +14218,19 @@ impl Pantry {
             }
             drop(held);
         }
+        if working.is_some() {
+            let start = format!(".{}-", Self::WORKING);
+            for entry in fs::read_dir(&self.cache).into_iter().flatten().flatten() {
+                let name = entry.file_name();
+                let number = name
+                    .to_str()
+                    .and_then(|name| name.strip_prefix(&start)?.strip_suffix(".lock"));
+                if let Some(number) = number.filter(|number| !self.busy(number)) {
+                    let _ = fs::remove_file(self.working(number));
+                }
+            }
+        }
+        drop(working);
         println!(
             "{} {} MB",
             match dry {
