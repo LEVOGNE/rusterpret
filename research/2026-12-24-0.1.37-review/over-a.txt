@@ -1,0 +1,53 @@
+DIFFERENT control: both on
+   cargo run: panic panic panic panic panic panic panic panic panic panic panic panic panic panic panic panic
+   served:    no start: rusterpret: cannot serve on 127.0.0.1:29022: Address already in use (os error 98)
+
+DIFFERENT control: package.l off in the manifest
+   cargo run: panic 44 44 panic 44 44 panic 44 44 panic 64 panic 44 44 -128 2
+   served:    no start: rusterpret: cannot serve on 127.0.0.1:29022: Address already in use (os error 98)
+
+DIFFERENT package.l off in .cargo/config.toml
+   cargo run: panic 44 44 panic 44 44 panic 44 44 panic 64 panic 44 44 -128 2
+   served:    no start: rusterpret: cannot serve on 127.0.0.1:29022: Address already in use (os error 98)
+
+DIFFERENT package."l@0.1.0" off in the manifest
+   cargo run: panic 44 44 panic 44 44 panic 44 44 panic 64 panic 44 44 -128 2
+   served:    no start: rusterpret: cannot serve on 127.0.0.1:29022: Address already in use (os error 98)
+
+DIFFERENT package."*" off in the manifest
+   cargo run: panic 44 44 panic 44 44 panic 44 44 panic 64 panic 44 44 -128 2
+   served:    no start: rusterpret: cannot serve on 127.0.0.1:29022: Address already in use (os error 98)
+
+SAME      env CARGO_PROFILE_DEV_PACKAGE_L_OVERFLOW_CHECKS=false
+   cargo run: panic panic panic panic panic panic panic panic panic panic panic panic panic panic panic panic
+   served:    panic | panic | panic | panic | panic | panic | panic | panic | panic | panic | panic | panic | panic | panic | panic | panic
+SAME      env CARGO_PROFILE_DEV_OVERFLOW_CHECKS=false
+   cargo run: 44 44 44 64 44 44 44 44 44 44 64 64 44 44 -128 2
+   served:    44 | 44 | 44 | 64 | 44 | 44 | 44 | 44 | 44 | 44 | 64 | 64 | 44 | 44 | -128 | 2
+SAME      rustflags -C overflow-checks=off in config
+   cargo run: 44 44 44 64 44 44 44 44 44 44 64 64 44 44 -128 2
+   served:    44 | 44 | 44 | 64 | 44 | 44 | 44 | 44 | 44 | 44 | 64 | 64 | 44 | 44 | -128 | 2
+SAME      rustflags -C debug-assertions=off in config
+   cargo run: 44 44 44 64 44 44 44 44 44 44 64 64 44 44 -128 2
+   served:    44 | 44 | 44 | 64 | 44 | 44 | 44 | 44 | 44 | 44 | 64 | 64 | 44 | 44 | -128 | 2
+SAME      RUSTFLAGS -Cdebug-assertions=off
+   cargo run: 44 44 44 64 44 44 44 44 44 44 64 64 44 44 -128 2
+   served:    44 | 44 | 44 | 64 | 44 | 44 | 44 | 44 | 44 | 44 | 64 | 64 | 44 | 44 | -128 | 2
+SAME      package.l debug-assertions off, overflow unset
+   cargo run: panic panic panic panic panic panic panic panic panic panic panic panic panic panic panic panic
+   served:    panic | panic | panic | panic | panic | panic | panic | panic | panic | panic | panic | panic | panic | panic | panic | panic
+SAME      dev debug-assertions off, overflow unset
+   cargo run: panic panic panic panic panic panic panic panic panic panic panic panic panic panic panic panic
+   served:    panic | panic | panic | panic | panic | panic | panic | panic | panic | panic | panic | panic | panic | panic | panic | panic
+SAME      dev overflow off, package.l debug-assertions on
+   cargo run: 44 44 44 64 44 44 44 44 44 44 64 64 44 44 -128 2
+   served:    44 | 44 | 44 | 64 | 44 | 44 | 44 | 44 | 44 | 44 | 64 | 64 | 44 | 44 | -128 | 2
+SAME      dev opt-level 3 only
+   cargo run: panic panic panic panic panic panic panic panic panic panic panic panic panic panic panic panic
+   served:    panic | panic | panic | panic | panic | panic | panic | panic | panic | panic | panic | panic | panic | panic | panic | panic
+SAME      package.l opt-level 3, overflow equal
+   cargo run: panic panic panic panic panic panic panic panic panic panic panic panic panic panic panic panic
+   served:    panic | panic | panic | panic | panic | panic | panic | panic | panic | panic | panic | panic | panic | panic | panic | panic
+SAME      dev opt 1, overflow off, package.l opt 0
+   cargo run: 44 44 44 64 44 44 44 44 44 44 64 64 44 44 -128 2
+   served:    44 | 44 | 44 | 64 | 44 | 44 | 44 | 44 | 44 | 44 | 64 | 64 | 44 | 44 | -128 | 2

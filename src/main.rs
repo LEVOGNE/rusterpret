@@ -11067,12 +11067,14 @@ impl Gate {
     const SETTING: &'static str = "RUSTERPRET_GATE";
     const READS: &'static str = "RUSTERPRET_GATE_READS";
     const STARTS: &'static str = "RUSTERPRET_GATE_STARTS";
+    const SNAPSHOT: &'static str = "RUSTERPRET_GATE_SNAPSHOT";
     const ANSWERS: &'static str = "RUSTERPRET_GATE_ANSWERS";
     const SEEDS: &'static str = "RUSTERPRET_GATE_SEEDS";
     const STOCK: &'static str = "RUSTERPRET_GATE_STOCK";
     const TARGET: &'static str = "RUSTERPRET_TARGET";
     const LARDER: &'static str = "RUSTERPRET_GATE_LARDER";
-    const HOOKS: [&'static str; 9] = [
+    const HOOKS: [&'static str; 10] = [
+        Self::SNAPSHOT,
         Self::LARDER,
         Self::TARGET,
         Self::SETTING,
@@ -11109,6 +11111,18 @@ impl Gate {
     fn start(path: &Path) {
         if Self::on(Self::STARTS).is_some() {
             Self::pass("start", &path.display().to_string());
+        }
+    }
+
+    fn snapshot(path: &Path) {
+        if Self::on(Self::SNAPSHOT).is_some() {
+            Self::pass("snapshot", &path.display().to_string());
+        }
+    }
+
+    fn unsnapshotted(path: &Path) {
+        if Self::on(Self::SNAPSHOT).is_some() {
+            Self::pass("after-snapshot", &path.display().to_string());
         }
     }
 
@@ -12521,6 +12535,8 @@ impl Shim {
     const BARE: &'static str = "RUSTERPRET_CALLS_BARE";
     const COPY: &'static str = "RUSTERPRET_CALLS_COPY";
     const OWNED: &'static str = "RUSTERPRET_CALLS_OWNED";
+    const STOOD: &'static str = "RUSTERPRET_CALLS_STOOD";
+    const STANDING: &'static str = "PWD";
     const OWN: &'static str = "RUSTERPRET_CALLS";
     const BASE: &'static str = "base";
     const RECORDS: &'static str = "records";
@@ -12629,7 +12645,19 @@ impl Shim {
     fn record(&self, crate_name: &str, arguments: &[String]) -> io::Result<()> {
         let base = self.base();
         let mut environment = Vec::new();
+        let stood = std::env::var_os(Self::STOOD).filter(|stood| !stood.is_empty());
+        let apart = self.folder.join(Frozen::APART);
+        let shelled = |value: &OsString| {
+            let value = Path::new(value);
+            value == apart
+                || fs::canonicalize(value)
+                    .is_ok_and(|real| fs::canonicalize(&apart).is_ok_and(|other| other == real))
+        };
         for (name, value) in std::env::vars_os() {
+            let value = match &stood {
+                Some(stood) if name == Self::STANDING && shelled(&value) => stood.clone(),
+                _ => value,
+            };
             let marks = (
                 Self::mark(name.as_encoded_bytes()),
                 Self::mark(value.as_encoded_bytes()),
@@ -13983,6 +14011,7 @@ impl Pantry {
     const GONE: &'static str = "gone";
     const ASIDE: &'static str = "rusterpret-removing";
     const REMNANT: &'static str = "left by a prune that was interrupted";
+    const WORKING: &'static str = "rusterpret-pruning";
     const EARLY: &'static str = "a server of a version before 0.1.35 does not show that it runs; `--all` removes it, and a server of that version that still runs takes no change of a page after it until it is restarted";
     const USAGE: &'static str = "usage: rusterpret cache\n       rusterpret cache prune [--all] [--dry-run]\n\n`cache` lists the prepared libraries in the cache folder. `cache prune` removes those of other versions that no server uses and no start prepares; the library of this version stays. A server of a version before 0.1.35 does not show that it runs, so its folder is removed only with `--all`, and such a server that still runs takes no change of a page after it until it is restarted. `--dry-run` shows what would be removed and removes nothing.";
 
@@ -14082,9 +14111,35 @@ impl Pantry {
         ExitCode::SUCCESS
     }
 
+    fn working(&self, number: &str) -> PathBuf {
+        self.cache.join(format!(".{}-{number}.lock", Self::WORKING))
+    }
+
+    fn busy(&self, number: &str) -> bool {
+        use std::os::unix::fs::OpenOptionsExt;
+        if number == std::process::id().to_string() {
+            return false;
+        }
+        let opened = fs::OpenOptions::new()
+            .read(true)
+            .custom_flags(Platform::HOST.nofollow | Platform::HOST.nonblock)
+            .open(self.working(number));
+        match opened {
+            Ok(file) => matches!(file.try_lock(), Err(fs::TryLockError::WouldBlock)),
+            Err(_) => false,
+        }
+    }
+
     fn pruned(&self, all: bool, dry: bool) -> ExitCode {
         let mut failed = false;
         let mut freed = 0;
+        let own = self.working(&std::process::id().to_string());
+        let working = match dry {
+            true => None,
+            false => fs::File::create(&own)
+                .ok()
+                .filter(|file| file.try_lock().is_ok()),
+        };
         for shelf in self.shelves(true) {
             if shelf.own() {
                 println!("kept {}: this version", shelf.shown());
@@ -14143,6 +14198,16 @@ impl Pantry {
             drop(held);
         }
         for remnant in self.remnants() {
+            let start = format!(".{}-", Self::ASIDE);
+            let number = remnant
+                .name
+                .strip_prefix(&start)
+                .and_then(|named| named.split_once('-'))
+                .map_or("", |(number, _)| number);
+            if self.busy(number) {
+                println!("left {}: another prune is removing it", remnant.shown());
+                continue;
+            }
             let held = remnant
                 .held(Self::LOCK, false)
                 .and_then(|lock| Ok((lock, remnant.held(Tenancy::FILE, false)?)));
@@ -14181,6 +14246,19 @@ impl Pantry {
             }
             drop(held);
         }
+        if working.is_some() {
+            let start = format!(".{}-", Self::WORKING);
+            for entry in fs::read_dir(&self.cache).into_iter().flatten().flatten() {
+                let name = entry.file_name();
+                let number = name
+                    .to_str()
+                    .and_then(|name| name.strip_prefix(&start)?.strip_suffix(".lock"));
+                if let Some(number) = number.filter(|number| !self.busy(number)) {
+                    let _ = fs::remove_file(self.working(number));
+                }
+            }
+        }
+        drop(working);
         println!(
             "{} {} MB",
             match dry {
@@ -15217,6 +15295,239 @@ impl Dot {
     };
 }
 
+struct Frozen;
+
+impl Frozen {
+    const FILE: &'static str = "snapshot.toml";
+    const APART: &'static str = "apart";
+    const ORIGINS: &'static str = "--show-origin";
+    const PLACED: [&'static str; 4] = [
+        "build.dep-info-basedir",
+        "build.target-dir",
+        "http.cainfo",
+        "install.root",
+    ];
+    const SOURCED: [&'static str; 2] = [".directory", ".local-registry"];
+
+    fn key(line: &str) -> Option<(&str, &str)> {
+        let (mut quote, mut escaped) = (None, false);
+        for (at, letter) in line.char_indices() {
+            match (quote, letter) {
+                (Some('"'), _) if escaped => escaped = false,
+                (Some('"'), '\\') => escaped = true,
+                (Some(open), close) if open == close => quote = None,
+                (Some(_), _) => {}
+                (None, '"' | '\'') => quote = Some(letter),
+                (None, ' ') if line[at..].starts_with(" = ") => {
+                    return Some((&line[..at], &line[at + 3..]));
+                }
+                (None, _) => {}
+            }
+        }
+        None
+    }
+
+    fn value(rest: &str) -> Option<(&str, &str)> {
+        let end = match rest.chars().next()? {
+            '"' => {
+                let mut escaped = false;
+                let mut end = None;
+                for (at, letter) in rest.char_indices().skip(1) {
+                    match letter {
+                        _ if escaped => escaped = false,
+                        '\\' => escaped = true,
+                        '"' => {
+                            end = Some(at + 1);
+                            break;
+                        }
+                        _ => {}
+                    }
+                }
+                end?
+            }
+            '\'' => rest[1..].find('\'')? + 2,
+            _ => rest.find([' ', ',']).unwrap_or(rest.len()),
+        };
+        Some((&rest[..end], &rest[end..]))
+    }
+
+    fn origin(rest: &str) -> Option<Option<&str>> {
+        match rest.trim_start_matches(',') {
+            "" => Some(None),
+            noted => noted.strip_prefix(" # ").map(Some),
+        }
+    }
+
+    fn text(literal: &str) -> Option<String> {
+        if let Some(inner) = literal
+            .strip_prefix('\'')
+            .and_then(|rest| rest.strip_suffix('\''))
+        {
+            return Some(inner.to_owned());
+        }
+        let inner = literal.strip_prefix('"')?.strip_suffix('"')?;
+        let mut text = String::new();
+        let mut letters = inner.chars();
+        while let Some(letter) = letters.next() {
+            if letter != '\\' {
+                text.push(letter);
+                continue;
+            }
+            match letters.next()? {
+                'n' => text.push('\n'),
+                't' => text.push('\t'),
+                'r' => text.push('\r'),
+                'b' => text.push('\u{8}'),
+                'f' => text.push('\u{c}'),
+                'e' => text.push('\u{1b}'),
+                sign @ ('u' | 'U') => {
+                    let digits = if sign == 'u' { 4 } else { 8 };
+                    let hex: String = letters.by_ref().take(digits).collect();
+                    text.push(char::from_u32(u32::from_str_radix(&hex, 16).ok()?)?);
+                }
+                other => text.push(other),
+            }
+        }
+        Some(text)
+    }
+
+    fn base(origin: Option<&str>) -> Option<PathBuf> {
+        let file = Path::new(origin?);
+        match file.is_absolute() {
+            true => Some(file.parent()?.parent()?.to_path_buf()),
+            false => None,
+        }
+    }
+
+    fn placed(key: &str) -> bool {
+        Self::PLACED.contains(&key)
+            || (key.starts_with("source.") && Self::SOURCED.iter().any(|end| key.ends_with(end)))
+    }
+
+    fn named(key: &str) -> String {
+        let plain: String = key
+            .chars()
+            .filter(|letter| !matches!(letter, '"' | '\''))
+            .map(|letter| match letter {
+                '.' | '-' => '_',
+                other => other.to_ascii_uppercase(),
+            })
+            .collect();
+        format!("CARGO_{plain}")
+    }
+
+    fn of(shown: &str, given: &dyn Fn(&str) -> bool) -> Result<(String, Vec<String>), String> {
+        let unread = |line: &str| {
+            format!(
+                "the configuration of cargo holds a line this version cannot take into its snapshot: {line}"
+            )
+        };
+        let mut entries: Vec<(String, Vec<String>, bool, Option<String>)> = Vec::new();
+        let mut open = false;
+        for line in shown.lines() {
+            if line.starts_with('#') || line.trim().is_empty() {
+                continue;
+            }
+            if open {
+                if line.trim() == "]" {
+                    open = false;
+                    continue;
+                }
+                let (item, rest) = Self::value(line.trim_start()).ok_or_else(|| unread(line))?;
+                let origin = Self::origin(rest).ok_or_else(|| unread(line))?;
+                let entry = entries.last_mut().ok_or_else(|| unread(line))?;
+                entry.1.push(item.to_owned());
+                if entry.3.is_none() {
+                    entry.3 = origin.map(str::to_owned);
+                }
+                continue;
+            }
+            let (key, rest) = Self::key(line).ok_or_else(|| unread(line))?;
+            if rest == "[" {
+                open = true;
+                entries.push((key.to_owned(), Vec::new(), true, None));
+                continue;
+            }
+            if let Some(after) = rest.strip_prefix("[]") {
+                let origin = Self::origin(after).ok_or_else(|| unread(line))?;
+                entries.push((key.to_owned(), Vec::new(), true, origin.map(str::to_owned)));
+                continue;
+            }
+            if rest.starts_with(['[', '{']) {
+                return Err(unread(line));
+            }
+            let (value, rest) = Self::value(rest).ok_or_else(|| unread(line))?;
+            let origin = Self::origin(rest).ok_or_else(|| unread(line))?;
+            entries.push((
+                key.to_owned(),
+                vec![value.to_owned()],
+                false,
+                origin.map(str::to_owned),
+            ));
+        }
+        if open {
+            return Err(unread("a list that does not end"));
+        }
+        let relative: Vec<(String, Option<PathBuf>)> = entries
+            .iter()
+            .filter(|(key, values, _, _)| {
+                key.starts_with("env.") && key.ends_with(".relative") && values == &["true"]
+            })
+            .map(|(key, _, _, _)| {
+                let name = key.trim_end_matches(".relative").to_owned();
+                let valued = format!("{name}.value");
+                let origin = entries
+                    .iter()
+                    .find(|(other, _, _, _)| *other == valued)
+                    .and_then(|(_, _, _, origin)| origin.as_deref());
+                (name, Self::base(origin))
+            })
+            .collect();
+        let mut text = String::new();
+        for (key, values, listed, origin) in &entries {
+            let set = given(&Self::named(key));
+            if set && *listed {
+                return Err(format!(
+                    "the environment of the server and a configuration of cargo both set the list `{key}`, which cargo joins and this version does not yet"
+                ));
+            }
+            if set {
+                continue;
+            }
+            let moved = relative.iter().find(|(name, _)| {
+                key.strip_prefix(name.as_str())
+                    .is_some_and(|rest| rest == ".value" || rest == ".relative")
+            });
+            let base = match moved {
+                Some((_, base)) => base.clone(),
+                None => Self::base(origin.as_deref()).filter(|_| Self::placed(key)),
+            };
+            if *listed {
+                let _ = writeln!(text, "{key} = [{}]", values.join(", "));
+                continue;
+            }
+            let value = &values[0];
+            let written = match (moved, base) {
+                (Some(_), Some(_)) if key.ends_with(".relative") => String::from("false"),
+                (_, Some(base)) => {
+                    let path = Self::text(value).ok_or_else(|| unread(key))?;
+                    Crates::quoted_text(&base.join(path).display().to_string())
+                }
+                _ => value.clone(),
+            };
+            let _ = writeln!(text, "{key} = {written}");
+        }
+        let mut origins: Vec<String> = entries
+            .iter()
+            .filter(|(key, _, _, _)| !given(&Self::named(key)))
+            .filter_map(|(_, _, _, origin)| origin.clone())
+            .collect();
+        origins.sort();
+        origins.dedup();
+        Ok((text, origins))
+    }
+}
+
 struct Predicate;
 
 impl Predicate {
@@ -16083,6 +16394,7 @@ impl Graph {
 
 struct Crates {
     root: Option<PathBuf>,
+    given: PathBuf,
     session: bool,
     bare: bool,
     library: PathBuf,
@@ -16091,6 +16403,7 @@ struct Crates {
     above: Vec<PathBuf>,
     limit: Duration,
     owned: Mutex<Vec<PathBuf>>,
+    claimed: Mutex<HashMap<PathBuf, fs::File>>,
     noticed: Mutex<Noticed>,
     unwrapped: Mutex<bool>,
     rustflags: Mutex<Option<String>>,
@@ -16190,7 +16503,9 @@ impl Crates {
     const OUTER_CONFIGURATION: &'static str = "a configuration of cargo outside the served folder";
     const OUTER_INCLUDED: &'static str =
         "a file that a configuration of cargo outside the served folder includes";
-    const INCLUDED_INSIDE: &'static str = "a configuration of cargo takes in a file with `include` from or into the served folder, which is not supported while the interface for programs is on: a program behind the interface could change such a file between the check of Rusterpret and the reading of cargo";
+    const INCLUDED_INSIDE: &'static str = "a configuration of cargo in the served folder takes in a file outside it with `include`, which is not supported while the interface for programs is on";
+    const INCLUDED_FORM: &'static str = "a file of the configuration of cargo in the served folder is reached through a link, has a second name or is no regular file, which is not supported while the interface for programs is on";
+    const UNCHECKED: &'static str = "cargo read a configuration file that Rusterpret did not check before, which can happen when a file changes while the dependencies are prepared; the next request prepares them again";
     const ALLOWED: [&'static str; 1] = ["-Zallow-features="];
     const OPTIONS: [&'static str; 2] = ["-Zallow-features=unstable-options", "-Zunstable-options"];
     const SWITCHED: [&'static str; 14] = [
@@ -16218,7 +16533,7 @@ impl Crates {
     const PLAYGROUND: &'static str = "rusterpret: a Cargo.toml is not supported in a session of the playground. A session prepares no dependencies, because cargo would run on the machine of the playground. A project with dependencies runs with rusterpret serve on your own machine.";
 
     fn new(
-        root: Option<PathBuf>,
+        (root, given): (Option<PathBuf>, PathBuf),
         library: PathBuf,
         bare: bool,
         limit: Duration,
@@ -16243,12 +16558,23 @@ impl Crates {
                     .flat_map(Path::ancestors)
                     .map(|folder| folder.join(Self::MANIFEST)),
             );
+            above.extend(
+                library
+                    .parent()
+                    .into_iter()
+                    .flat_map(Path::ancestors)
+                    .flat_map(|folder| {
+                        [".cargo/config.toml", ".cargo/config"].map(|name| folder.join(name))
+                    })
+                    .filter(|path| !watched.contains(path)),
+            );
         }
         if !home.as_os_str().is_empty() {
             watched.extend([home.join("config.toml"), home.join("config")]);
         }
         Arc::new(Crates {
             root,
+            given,
             session: std::env::var_os(Self::SESSION).is_some_and(|value| !value.is_empty()),
             bare,
             library,
@@ -16257,6 +16583,7 @@ impl Crates {
             above,
             limit,
             owned: Mutex::default(),
+            claimed: Mutex::default(),
             noticed: Mutex::default(),
             unwrapped: Mutex::default(),
             rustflags: Mutex::default(),
@@ -16444,9 +16771,43 @@ impl Crates {
         findings
     }
 
+    fn lexical(path: &Path) -> PathBuf {
+        use std::path::Component;
+        let mut plain = PathBuf::new();
+        for part in path.components() {
+            match part {
+                Component::CurDir => {}
+                Component::ParentDir => match plain.components().next_back() {
+                    Some(Component::Normal(_)) => {
+                        plain.pop();
+                    }
+                    Some(Component::RootDir | Component::Prefix(_)) => {}
+                    _ => plain.push(Component::ParentDir),
+                },
+                other => plain.push(other),
+            }
+        }
+        plain
+    }
+
+    fn lone(target: &Path) -> bool {
+        use std::os::unix::fs::MetadataExt;
+        let plain = Self::lexical(target);
+        let Ok(kind) = fs::symlink_metadata(&plain) else {
+            return plain
+                .parent()
+                .and_then(|folder| fs::canonicalize(folder).ok())
+                .is_some_and(|folder| Some(folder.as_path()) == plain.parent());
+        };
+        kind.is_file()
+            && kind.nlink() == 1
+            && fs::canonicalize(&plain).is_ok_and(|real| real == plain)
+    }
+
     fn reached(&self, root: &Path, seeds: &[(PathBuf, Vec<u8>)]) -> Included {
         let ground = fs::canonicalize(root).unwrap_or_else(|_| root.to_path_buf());
         let within = |path: &Path| {
+            let path = Self::lexical(path);
             path.strip_prefix(root)
                 .or_else(|_| path.strip_prefix(&ground))
                 .ok()
@@ -16488,15 +16849,19 @@ impl Crates {
                     .collect();
                 named.dedup();
                 for name in named {
-                    let target = base.join(name);
+                    let target = Self::lexical(&base.join(name));
                     let real = fs::canonicalize(&target).ok().or_else(|| {
                         let folder = fs::canonicalize(target.parent()?).ok()?;
                         Some(folder.join(target.file_name()?))
                     });
                     let inward = within(&target).is_some()
                         || real.as_deref().is_some_and(|real| within(real).is_some());
-                    if self.bare && (own || inward) {
+                    if self.bare && own && !inward {
                         say(&mut reach.findings, String::from(Self::INCLUDED_INSIDE));
+                        continue;
+                    }
+                    if self.bare && inward && !Self::lone(&target) {
+                        say(&mut reach.findings, String::from(Self::INCLUDED_FORM));
                         continue;
                     }
                     if seen.contains(&target) {
@@ -16990,6 +17355,68 @@ impl Crates {
             .join(format!("{}-{serial}", std::process::id()))
     }
 
+    fn reserved(&self, folder: &Path) -> io::Result<()> {
+        use std::os::unix::fs::OpenOptionsExt;
+        let mut claimed = self.claimed.lock().unwrap_or_else(PoisonError::into_inner);
+        if claimed.contains_key(folder) {
+            return Ok(());
+        }
+        fs::create_dir_all(folder)?;
+        let own = std::process::id().to_string();
+        for entry in fs::read_dir(folder).into_iter().flatten().flatten() {
+            let named = entry.file_name();
+            let Some((number, pending)) = named.to_str().and_then(|name| {
+                name.strip_suffix(".lock")
+                    .map(|number| (number, false))
+                    .or_else(|| {
+                        name.strip_suffix(".lock-pending")
+                            .map(|number| (number, true))
+                    })
+            }) else {
+                continue;
+            };
+            if number == own || !number.bytes().all(|digit| digit.is_ascii_digit()) {
+                continue;
+            }
+            let opened = fs::OpenOptions::new()
+                .read(true)
+                .custom_flags(Platform::HOST.nofollow | Platform::HOST.nonblock)
+                .open(entry.path());
+            let Ok(file) = opened else {
+                continue;
+            };
+            if !file.metadata().is_ok_and(|found| found.is_file()) || file.try_lock().is_err() {
+                continue;
+            }
+            if pending {
+                let _ = fs::remove_file(entry.path());
+                continue;
+            }
+            let runs = format!("{number}-");
+            for run in fs::read_dir(folder).into_iter().flatten().flatten() {
+                let ended = run.file_name().to_str().is_some_and(|name| {
+                    name.strip_prefix(&runs)
+                        .is_some_and(|serial| serial.bytes().all(|digit| digit.is_ascii_digit()))
+                });
+                if ended && run.file_type().is_ok_and(|kind| kind.is_dir()) {
+                    let _ = fs::remove_dir_all(run.path());
+                }
+            }
+            let _ = fs::remove_file(entry.path());
+        }
+        let pending = folder.join(format!("{own}.lock-pending"));
+        let _ = fs::remove_file(&pending);
+        let file = fs::OpenOptions::new()
+            .create_new(true)
+            .write(true)
+            .custom_flags(Platform::HOST.nofollow | Platform::HOST.nonblock)
+            .open(&pending)?;
+        file.try_lock().map_err(io::Error::other)?;
+        fs::rename(&pending, folder.join(format!("{own}.lock")))?;
+        claimed.insert(folder.to_path_buf(), file);
+        Ok(())
+    }
+
     fn calls(&self, place: &Path, serial: u64) -> PathBuf {
         place
             .join(Self::CALLS)
@@ -17181,6 +17608,7 @@ impl Crates {
             command.env("CARGO_HOME", &self.home);
         }
         let (calls, exe) = (self.calls(place, serial), std::env::current_exe()?);
+        self.reserved(&place.join(Self::CALLS))?;
         fs::create_dir_all(&calls)?;
         fs::write(calls.join(Shim::EMPTY), "")?;
         command
@@ -17191,7 +17619,8 @@ impl Crates {
             .env(Shim::LIBRARY, &self.library)
             .env(Shim::BARE, "")
             .env(Shim::HOMES, "")
-            .env(Shim::OWNED, "");
+            .env(Shim::OWNED, "")
+            .env(Shim::STOOD, "");
         for hook in Gate::HOOKS {
             command.env(hook, std::env::var_os(hook).unwrap_or_default());
         }
@@ -17234,6 +17663,13 @@ impl Crates {
             .display()
             .to_string();
         let placed = place.display().to_string();
+        let snapshot = calls.join(Frozen::FILE).display().to_string();
+        let apart = calls.join(Frozen::APART);
+        let alive = arguments.contains(&Frozen::ORIGINS) || !apart.is_dir();
+        let (folder, frozen): (&Path, &[&str]) = match alive {
+            true => (root, &[]),
+            false => (apart.as_path(), &["--config", snapshot.as_str()]),
+        };
         let pinned = match arguments.first() == Some(&"config") {
             true => Vec::new(),
             false => vec![
@@ -17245,9 +17681,18 @@ impl Crates {
             "CARGO_TARGET_{}_LINKER",
             Library::HOST.to_uppercase().replace(['-', '.'], "_")
         );
+        let stood = match (alive, self.root.as_deref() == Some(root)) {
+            (true, _) => OsString::new(),
+            (false, true) => self.given.clone().into_os_string(),
+            (false, false) => fs::canonicalize(root)
+                .unwrap_or_else(|_| root.to_path_buf())
+                .into_os_string(),
+        };
         command
-            .current_dir(root)
+            .current_dir(folder)
+            .env(Shim::STOOD, stood)
             .args(flags)
+            .args(frozen)
             .args(
                 Self::SWITCHED
                     .iter()
@@ -17294,6 +17739,121 @@ impl Crates {
         });
         self.owns(serial, |running| running.process = None);
         output
+    }
+
+    fn unchecked(&self, root: &Path, origins: &[String], included: &[PathBuf]) -> Option<String> {
+        use std::os::unix::fs::MetadataExt;
+        let real = |path: &Path| {
+            let plain = Self::lexical(path);
+            fs::canonicalize(&plain).unwrap_or(plain)
+        };
+        let home = match self.home.as_os_str().is_empty() {
+            true => Self::home(),
+            false => self.home.clone(),
+        };
+        let known: Vec<PathBuf> = self
+            .watched
+            .iter()
+            .chain(included)
+            .cloned()
+            .chain([home.join("config.toml"), home.join("config")])
+            .map(|path| real(&path))
+            .collect();
+        let ground = real(root);
+        for origin in origins
+            .iter()
+            .map(Path::new)
+            .filter(|origin| origin.is_absolute())
+        {
+            let found = real(origin);
+            if !known.contains(&found) {
+                return Some(String::from(Self::UNCHECKED));
+            }
+            if found.starts_with(&ground) || Self::lexical(origin).starts_with(&ground) {
+                let lone = fs::symlink_metadata(origin)
+                    .is_ok_and(|kind| kind.is_file() && kind.nlink() == 1)
+                    && found == Self::lexical(origin);
+                if !lone {
+                    return Some(String::from(Self::INCLUDED_FORM));
+                }
+            }
+        }
+        None
+    }
+
+    fn frozen(
+        &self,
+        root: &Path,
+        place: &Path,
+        serial: u64,
+        included: &[PathBuf],
+    ) -> Result<(), (Trouble, String)> {
+        use std::os::unix::fs::OpenOptionsExt;
+        let asked = ["config", "get", Frozen::ORIGINS];
+        Gate::snapshot(root);
+        let unwritten = |error: io::Error| {
+            let report = format!(
+                "rusterpret: the snapshot of the configuration of cargo cannot be written: {error}"
+            );
+            (Trouble::Compiler, report)
+        };
+        let output = self
+            .cargo(root, place, &Self::OPTIONS, &asked, serial)
+            .map_err(unwritten)?;
+        if !output.status.success() {
+            let shown = root.display().to_string();
+            return Err((
+                Trouble::Diagnostic,
+                self.failure("config get", &shown, place, "", &output),
+            ));
+        }
+        let bare = self.bare;
+        let given = move |name: &str| !bare && std::env::var_os(name).is_some();
+        let (text, origins) = Frozen::of(&String::from_utf8_lossy(&output.stdout), &given)
+            .map_err(|finding| (Trouble::Unsupported, Self::refusal(&[finding])))?;
+        if self.bare
+            && let Some(finding) = self.unchecked(root, &origins, included)
+        {
+            return Err((Trouble::Unsupported, Self::refusal(&[finding])));
+        }
+        let calls = self.calls(place, serial);
+        let apart = calls.join(Frozen::APART);
+        let mut file = fs::OpenOptions::new()
+            .write(true)
+            .create(true)
+            .truncate(true)
+            .mode(0o600)
+            .open(calls.join(Frozen::FILE))
+            .map_err(unwritten)?;
+        file.write_all(text.as_bytes()).map_err(unwritten)?;
+        fs::create_dir_all(&apart).map_err(unwritten)?;
+        let real = |path: &Path| {
+            let folder = path
+                .parent()
+                .and_then(|folder| fs::canonicalize(folder).ok());
+            folder.zip(path.file_name().map(OsString::from))
+        };
+        let known: Vec<_> = self.watched.iter().filter_map(|path| real(path)).collect();
+        let stray = apart
+            .ancestors()
+            .flat_map(|folder| {
+                [".cargo/config.toml", ".cargo/config"].map(|name| folder.join(name))
+            })
+            .filter(|path| fs::symlink_metadata(path).is_ok())
+            .find(|path| real(path).is_none_or(|found| !known.contains(&found)));
+        match stray {
+            None => Ok(()),
+            Some(path) => {
+                let named = match self.bare {
+                    true => String::from("a configuration of cargo above the cache folder"),
+                    false => path.display().to_string(),
+                };
+                let finding = format!(
+                    "{named} lies above the cache folder and not above the project: cargo runs in the cache folder and would take it for this project, where cargo run does not. Set RUSTERPRET_CACHE to a folder without it above"
+                );
+                Err((Trouble::Unsupported, Self::refusal(&[finding])))
+            }
+        }
     }
 
     fn table(&self, root: &Path, place: &Path, serial: u64) -> Result<Json, (Trouble, String)> {
@@ -18584,6 +19144,10 @@ impl Crates {
         }
         let place = self.place(root);
         self.unwrap(false);
+        let _calls = Scratch(self.calls(&place, serial));
+        if let Err((trouble, report)) = self.frozen(root, &place, serial, &reach.files) {
+            return failed(trouble, report);
+        }
         let settings = match self.table(root, &place, serial) {
             Ok(settings) => settings,
             Err((trouble, report)) => return failed(trouble, report),
@@ -18607,7 +19171,6 @@ impl Crates {
             .rustflags
             .lock()
             .unwrap_or_else(PoisonError::into_inner) = self.effective(&settings);
-        let _calls = Scratch(self.calls(&place, serial));
         if self.bare
             && let Err((trouble, report)) = Self::configured(&settings)
         {
@@ -18842,6 +19405,8 @@ impl Crates {
                 Err((trouble, report)) => return failed(trouble, report),
             };
         }
+        let _ = fs::remove_file(self.calls(&place, serial).join(Frozen::FILE));
+        Gate::unsnapshotted(root);
         let mut sources = Vec::new();
         for own in &graph.owned {
             let Some(origin) = real
@@ -19288,21 +19853,63 @@ impl Page {
 struct Site {
     root: PathBuf,
     single: Option<String>,
+    given: PathBuf,
 }
 
 impl Site {
     fn open(target: &str) -> Option<Site> {
         let path = Path::new(target);
         let root = fs::canonicalize(path).ok()?;
+        let given = Self::logical(path, &root);
         if root.is_dir() {
-            return Some(Site { root, single: None });
+            return Some(Site {
+                root,
+                single: None,
+                given,
+            });
         }
         (root.is_file() && path.extension().is_some_and(|extension| extension == "rs")).then(|| {
             Site {
                 root,
                 single: Some(target.to_owned()),
+                given,
             }
         })
+    }
+
+    fn logical(path: &Path, root: &Path) -> PathBuf {
+        use std::os::unix::fs::MetadataExt;
+        let same = |one: &Path, other: &Path| {
+            let mark = |path: &Path| {
+                fs::metadata(path)
+                    .ok()
+                    .map(|found| (found.dev(), found.ino()))
+            };
+            mark(one).is_some() && mark(one) == mark(other)
+        };
+        let here = std::env::var_os("PWD")
+            .map(PathBuf::from)
+            .filter(|here| here.is_absolute() && same(here, Path::new(".")))
+            .or_else(|| std::env::current_dir().ok());
+        let joined = match (path.is_absolute(), here) {
+            (true, _) => path.to_path_buf(),
+            (false, Some(here)) => here.join(path),
+            (false, None) => return root.to_path_buf(),
+        };
+        let mut logical = PathBuf::new();
+        for part in joined.components() {
+            match part {
+                std::path::Component::CurDir => {}
+                std::path::Component::ParentDir => {
+                    logical.pop();
+                }
+                other => logical.push(other),
+            }
+        }
+        match same(&logical, root) {
+            true => logical,
+            false => root.to_path_buf(),
+        }
     }
 
     fn label(&self) -> String {
@@ -20159,7 +20766,7 @@ impl Fuzz {
                 workshop: Workshop {
                     shelf: Mutex::default(),
                     crates: Crates::new(
-                        None,
+                        (None, PathBuf::new()),
                         PathBuf::new(),
                         true,
                         Duration::from_secs(Crates::LIMIT),
@@ -25571,7 +26178,10 @@ impl Cli {
             String::new()
         };
         let crates = Crates::new(
-            site.single.is_none().then(|| site.root.clone()),
+            (
+                site.single.is_none().then(|| site.root.clone()),
+                site.given.clone(),
+            ),
             library.clone(),
             !within.is_empty(),
             options.cargo,

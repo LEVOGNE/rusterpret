@@ -4,6 +4,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import time
@@ -211,6 +212,72 @@ class Switches:
         return kinds
 
 
+class Group:
+    GRACE = 5
+    running = None
+
+    def __init__(self, command, folder, environment, sink):
+        self.process = subprocess.Popen(
+            command,
+            cwd=folder,
+            env=environment,
+            stdout=sink,
+            stderr=subprocess.STDOUT,
+            start_new_session=True,
+        )
+        self.number = self.process.pid
+        Group.running = self
+
+    def alive(self):
+        try:
+            os.killpg(self.number, 0)
+        except ProcessLookupError:
+            return False
+        except PermissionError:
+            return True
+        return True
+
+    def send(self, sign):
+        try:
+            os.killpg(self.number, sign)
+        except (ProcessLookupError, PermissionError):
+            pass
+
+    def end(self):
+        self.send(signal.SIGTERM)
+        deadline = time.monotonic() + self.GRACE
+        while self.alive() and time.monotonic() < deadline:
+            self.process.poll()
+            time.sleep(0.05)
+        self.send(signal.SIGKILL)
+        deadline = time.monotonic() + self.GRACE
+        while self.alive() and time.monotonic() < deadline:
+            self.process.poll()
+            time.sleep(0.05)
+        self.process.wait()
+        return not self.alive()
+
+    def finished(self, limit):
+        try:
+            code = self.process.wait(timeout=limit)
+        except subprocess.TimeoutExpired:
+            code = None
+        emptied = self.end()
+        Group.running = None
+        return code, emptied
+
+    @classmethod
+    def interrupted(cls, sign, frame):
+        if cls.running:
+            cls.running.end()
+        raise SystemExit(128 + sign)
+
+    @classmethod
+    def guard(cls):
+        for sign in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+            signal.signal(sign, cls.interrupted)
+
+
 class Outcome:
     def __init__(self, group, area, detail):
         self.group = group
@@ -307,6 +374,9 @@ class TestControl:
         "BENCHMARKS.md",
     )
     BUDGETS = {"quick": 300, "nightly": 5400, "full": 3600}
+    MEASURED = "acceptance"
+    LONGEST = 900
+    CALM = 4.0
     ISOLATED = ("nightly", "full")
     SCHEDULES = {"nightly": 1, "full": 7}
     ALWAYS = ("quick", "nightly", "full")
@@ -365,7 +435,9 @@ class TestControl:
         ),
     )
 
-    def __init__(self, profile, force, scheduled):
+    def __init__(self, profile, force, scheduled, only=()):
+        self.only = tuple(only)
+        self.load_at_start = os.getloadavg()[0]
         self.profile = profile
         self.force = force or profile == "full"
         self.scheduled = scheduled
@@ -377,6 +449,7 @@ class TestControl:
         self.switched = Switches.named()
         self.state = self.state_hash()
         self.status = self.load()
+        self.granted = self.budget()
 
     @classmethod
     def main(cls):
@@ -384,7 +457,12 @@ class TestControl:
         parser.add_argument("profile", choices=sorted(cls.BUDGETS))
         parser.add_argument("--force", action="store_true")
         parser.add_argument("--scheduled", action="store_true")
+        parser.add_argument("--only", default="")
         arguments = parser.parse_args()
+        only = [part for part in arguments.only.split(",") if part]
+        if only and arguments.profile != "quick":
+            print("nothing started: --only belongs to the profile quick")
+            return 2
         try:
             Switches.named()
         except ValueError as error:
@@ -394,8 +472,9 @@ class TestControl:
         if not cls.acquire():
             print("another test run holds .teststatus/lock, nothing started")
             return 2
+        Group.guard()
         try:
-            return cls(arguments.profile, arguments.force, arguments.scheduled).run()
+            return cls(arguments.profile, arguments.force, arguments.scheduled, only).run()
         except RuntimeError as error:
             print(f"incomplete {arguments.profile}: the isolated copy could not be prepared: {error}")
             return 1
@@ -472,8 +551,28 @@ class TestControl:
             return self.candidate.label()
         return f"commit {self.commit() or 'uncommitted working copy'}"
 
+    def calm(self):
+        return self.status["areas"].get(self.MEASURED, {}).get("calm_duration_seconds")
+
+    def budget(self):
+        fixed = self.BUDGETS[self.profile]
+        calm = self.calm()
+        if self.profile != "quick" or not calm:
+            return fixed
+        return max(fixed, min(self.LONGEST, 2 * calm))
+
     def remaining(self):
-        return self.BUDGETS[self.profile] - (time.monotonic() - self.started)
+        return self.granted - (time.monotonic() - self.started)
+
+    def narrowed(self, area, command):
+        if not self.only or area.name != self.MEASURED:
+            return command
+        return [*command, *([] if "--" in command else ["--"]), *self.only]
+
+    def counted(self, log):
+        passed = sum(int(found) for found in re.findall(r"^test result: \w+\. (\d+) passed", log, re.M))
+        left = sum(int(found) for found in re.findall(r"(\d+) filtered out", log))
+        return passed, left
 
     def reusable(self, area, entry):
         if self.force or area.varying or not entry:
@@ -483,7 +582,8 @@ class TestControl:
 
     def execute(self, area, entry):
         configuration = area.configuration()
-        command = area.arguments(self)
+        command = self.narrowed(area, area.arguments(self))
+        part = bool(self.only) and area.name == self.MEASURED
         environment = dict(os.environ, **area.environment(configuration))
         moment = self.now()
         self.LOGS.mkdir(exist_ok=True)
@@ -493,20 +593,21 @@ class TestControl:
         began = time.monotonic()
         limit = max(1, min(area.timeout, self.remaining()))
         with log.open("w") as sink:
-            try:
-                code = subprocess.run(
-                    command,
-                    cwd=self.base / area.folder,
-                    env=environment,
-                    stdout=sink,
-                    stderr=subprocess.STDOUT,
-                    timeout=limit,
-                ).returncode
-                result = "passed" if code == 0 else f"failed (exit {code})"
-            except subprocess.TimeoutExpired:
-                result = f"aborted after {limit:.0f} s"
+            group = Group(command, self.base / area.folder, environment, sink)
+            code, emptied = group.finished(limit)
+        result = "passed" if code == 0 else f"failed (exit {code})"
+        if code is None:
+            result = f"aborted after {limit:.0f} s"
+        if not emptied:
+            result = f"{result}, and processes of its group {group.number} are left"
         duration = round(time.monotonic() - began, 1)
         passed = result == "passed"
+        if part:
+            ran, left = self.counted(log.read_text(errors="replace"))
+            named = ",".join(self.only)
+            detail = f"{result}, {ran} tests run and {left} left out by --only {named}, {duration} s, {log.relative_to(self.ROOT)}; the area stays due, and this is no proof for a candidate or a release"
+            self.outcomes.append(Outcome("partial" if passed else "incomplete", area.name, detail))
+            return
         updated = dict(entry or {})
         updated.update(
             last_attempt=moment.isoformat(),
@@ -517,12 +618,15 @@ class TestControl:
             configuration=configuration,
             tools=self.tools,
             duration_seconds=duration,
+            load_at_start=round(self.load_at_start, 2),
             result=result,
             log=str(log.relative_to(self.ROOT)),
             next_due=(moment + timedelta(days=area.max_age_days)).isoformat() if passed else moment.isoformat(),
         )
         if passed:
             updated["last_success"] = moment.isoformat()
+            if self.load_at_start <= self.CALM:
+                updated["calm_duration_seconds"] = duration
         account = area.account(updated, configuration, log.read_text(errors="replace"), passed)
         self.status["areas"][area.name] = updated
         self.save()
@@ -586,7 +690,12 @@ class TestControl:
         self.save()
         switched = f", {Switches.VARIABLE}={','.join(self.switched)}" if self.switched else ""
         print(f"profile {self.profile}, state {self.state[:12]}, {self.tested()}{switched}")
-        for group in ("executed", "reused", "skipped", "schedule", "incomplete"):
+        loaded = ", above 4: an abort at the budget under this load says nothing about the code" if self.load_at_start > self.CALM else ""
+        print(f"budget {self.granted:.0f} s, load at the start {self.load_at_start:.2f}{loaded}")
+        calm = self.calm()
+        if self.profile == "quick" and calm and 2 * calm > self.LONGEST:
+            self.outcomes.append(Outcome("incomplete", self.MEASURED, f"the suite is too long for quick: it took {calm} s on the quiet machine, and quick gives it at most {self.LONGEST} s"))
+        for group in ("executed", "partial", "reused", "skipped", "schedule", "incomplete"):
             for outcome in self.outcomes:
                 if outcome.group == group:
                     print(outcome.line())

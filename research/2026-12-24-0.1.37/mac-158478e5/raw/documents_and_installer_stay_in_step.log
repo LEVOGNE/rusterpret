@@ -1,0 +1,4 @@
+running 1 test
+test documents_and_installer_stay_in_step ... FAILED
+CHANGELOG.md: a placeholder was left in the text
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 490 filtered out; finished in 0.03s

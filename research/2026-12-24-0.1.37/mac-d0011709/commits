@@ -1,0 +1,8 @@
+d0011709 F12 to F15, stage three and the review of the first part of 0.1.37 in the documents, in English
+90b1cd45 Stage three: include in the served folder behind the interface, checked by its form and on the origins of the snapshot
+916d8358 The budget test holds every profile to its budget; the mutation that applies the calm budget to every profile changes no budget
+1f01d8ac F13: the snapshot is removed after the last call of cargo, and the next start removes the runs of a killed server; its mode is tested
+e113cdee F14, F15: PWD of a page is the folder as the server was given it, and a forced PWD of [env] stays
+745ba550 F12: a relative value under [env] takes the folder of the file that sets its value, as cargo
+a0959216 The check of the first part of 0.1.37 on a Mac; the two tests it could not leave out get the gate isolation-probe
+9f811f35 0.1.37 in five languages: PWD, the 501 for other overflow checks, what the measurement found

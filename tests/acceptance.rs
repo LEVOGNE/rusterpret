@@ -11158,9 +11158,18 @@ fn the_repository_holds_no_build_folder_no_names_that_differ_by_case_and_no_larg
     assert!(names.len() > 100, "{}", names.len());
     let built: Vec<&String> = names
         .iter()
-        .filter(|name| name.starts_with("target/") || name.starts_with("target-"))
+        .filter(|name| {
+            name.starts_with("target/")
+                || name.starts_with("target-")
+                || name.split('/').any(|part| part == "__pycache__")
+                || name.ends_with(".pyc")
+        })
         .collect();
-    assert_eq!(built, Vec::<&String>::new(), "a build folder is committed");
+    assert_eq!(
+        built,
+        Vec::<&String>::new(),
+        "a build folder or the bytecode of a script is committed"
+    );
     let mut folded: std::collections::HashMap<String, &String> = std::collections::HashMap::new();
     for name in &names {
         let mut prefix = String::new();
@@ -14376,7 +14385,7 @@ fn a_project_cannot_hand_the_settings_of_rusterpret_to_its_processes() {
     if !Ground::runs("the test", &["isolation-probe"]) {
         return;
     }
-    const NAMED: [(&str, &str); 9] = [
+    const NAMED: [(&str, &str); 11] = [
         ("RUSTERPRET_GATE_READS", "1"),
         ("RUSTERPRET_GATE_STARTS", "1"),
         ("RUSTERPRET_GATE_FIXED", "1"),
@@ -14386,6 +14395,8 @@ fn a_project_cannot_hand_the_settings_of_rusterpret_to_its_processes() {
         ("RUSTERPRET_TARGET", "aarch64-apple-darwin"),
         ("RUSTERPRET_CALLS_BARE", "1"),
         ("RUSTERPRET_CALLS_HOMES", "/"),
+        ("RUSTERPRET_CALLS_STOOD", "/"),
+        ("RUSTERPRET_GATE_SNAPSHOT", "1"),
     ];
     let gate = Gate::open();
     for interface in [false, true] {
@@ -21561,6 +21572,616 @@ fn a_second_name_given_to_a_configuration_while_cargo_waits_is_refused_at_the_ne
 }
 
 #[test]
+fn flags_and_variables_of_a_configuration_in_the_project_above_it_and_in_the_cargo_home_answer_as_cargo_run()
+ {
+    let index = "pub fn run() -> String {\n    format!(\n        \"{} {} {} {} {}\",\n        a::value(),\n        cfg!(placed),\n        env!(\"PLAIN\"),\n        env!(\"REL\"),\n        option_env!(\"FORCED\").unwrap_or(\"-\")\n    )\n}\n";
+    let setting = "[build]\nrustflags = [\"--cfg\", \"placed\"]\n\n[env]\nPLAIN = \"a b\"\nREL = { value = \"data/x\", relative = true }\nFORCED = { value = \"f\", force = true }\n";
+    for place in ["project", "above", "home"] {
+        for (way, options) in Fold::BOTH {
+            let name = format!("snapshot-place-{place}-{way}");
+            let twin = Tangle::project(
+                &format!("{name}-native"),
+                "\n[dependencies]\na = { path = \"a\" }\n",
+                None,
+            );
+            let project = Tangle::project(&name, "\n[dependencies]\na = { path = \"a\" }\n", None);
+            for laid in [&twin, &project] {
+                Live::put(&laid.site.join("index.rs"), index.as_bytes());
+                match place {
+                    "project" => {
+                        Live::put(&laid.site.join(".cargo/config.toml"), setting.as_bytes())
+                    }
+                    "above" => Live::put(
+                        &laid.directory.join(".cargo/config.toml"),
+                        setting.as_bytes(),
+                    ),
+                    _ => {
+                        let file = laid.home.join("config.toml");
+                        let kept =
+                            fs::read_to_string(&file).expect("the configuration of the test");
+                        fs::write(&file, format!("{kept}\n{setting}")).expect("the configuration");
+                    }
+                }
+            }
+            let native = Fold::run(&twin);
+            assert!(
+                native.status.success(),
+                "{name}: {}",
+                String::from_utf8_lossy(&native.stderr)
+            );
+            let expected = String::from_utf8_lossy(&native.stdout)
+                .trim()
+                .replace(&twin.directory.display().to_string(), "<dir>");
+            let live = project.serve(options, &Project::TOKEN);
+            let reply = live.get("/");
+            match way {
+                "interface" => Fold::refused(&live, &name, "sets `[env]`"),
+                _ => assert_eq!(
+                    (
+                        reply.status,
+                        reply
+                            .body
+                            .replace(&project.directory.display().to_string(), "<dir>")
+                    ),
+                    (200, expected),
+                    "{name}\n{}",
+                    live.told()
+                ),
+            }
+        }
+    }
+}
+
+#[test]
+fn a_change_of_the_manifest_keeps_the_analysis_running_and_the_folder_a_page_reads_as_its_own() {
+    let index = "pub fn run() -> String {\n    format!(\"{} {}\", a::value(), option_env!(\"PWD\").unwrap_or(\"-\"))\n}\n";
+    let project = Tangle::project(
+        "snapshot-stood",
+        "\n[dependencies]\na = { path = \"a\" }\n",
+        None,
+    );
+    Live::put(&project.site.join("index.rs"), index.as_bytes());
+    let live = project.serve(&[], &Project::TOKEN);
+    let below = || {
+        let listed = Command::new("pgrep")
+            .args(["-P", &live.child.id().to_string()])
+            .output()
+            .expect("pgrep lists the processes below the server");
+        String::from_utf8_lossy(&listed.stdout).trim().to_owned()
+    };
+    let stands = fs::canonicalize(&project.site).expect("the folder of the project");
+    let expected = format!("1 {}", stands.display());
+    let first = live.get("/");
+    assert_eq!(
+        (first.status, first.body),
+        (200, expected.clone()),
+        "{}",
+        live.told()
+    );
+    let before = below();
+    assert!(!before.is_empty(), "the analysis runs below the server");
+    let manifest = fs::read_to_string(project.site.join("Cargo.toml")).expect("the manifest");
+    for mark in 0..2 {
+        Live::put(
+            &project.site.join("Cargo.toml"),
+            format!("{manifest}\n# {mark}\n").as_bytes(),
+        );
+        let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.body),
+            (200, expected.clone()),
+            "{}",
+            live.told()
+        );
+        assert_eq!(
+            below(),
+            before,
+            "change {mark}: the analysis is not started anew"
+        );
+    }
+}
+
+#[test]
+fn no_variable_a_page_can_ask_for_names_the_folder_cargo_runs_in() {
+    let names = [
+        "PWD",
+        "OLDPWD",
+        "_",
+        "CARGO",
+        "CARGO_MANIFEST_DIR",
+        "CARGO_MANIFEST_PATH",
+        "CARGO_RUSTC_CURRENT_DIR",
+        "CARGO_TARGET_TMPDIR",
+        "CARGO_TARGET_DIR",
+        "CARGO_HOME",
+        "OUT_DIR",
+        "TMPDIR",
+        "RUSTERPRET_CALLS",
+        "RUSTERPRET_CALLS_STOOD",
+        "RUSTERPRET_CALLS_COPY",
+    ];
+    let page = |asked: &[&str]| {
+        let lines: Vec<String> = asked
+            .iter()
+            .map(|name| format!("        option_env!(\"{name}\").unwrap_or(\"-\"),\n"))
+            .collect();
+        format!(
+            "pub fn run() -> String {{\n    [\n{}    ]\n    .join(\"\\n\")\n}}\n",
+            lines.concat()
+        )
+    };
+    let clear = |name: &str, asked: &str, value: &str| {
+        assert!(
+            !value.contains("/calls/") && !value.contains("/apart"),
+            "{name}: {asked} names the folder of a call of cargo: {value}"
+        );
+    };
+    for (way, options) in Fold::BOTH {
+        if way == "interface"
+            && !Ground::runs("the part behind the interface", &["isolation-probe"])
+        {
+            continue;
+        }
+        let name = format!("snapshot-asked-{way}");
+        let project = Tangle::project(&name, "\n[dependencies]\na = { path = \"a\" }\n", None);
+        Live::put(&project.site.join("index.rs"), page(&names).as_bytes());
+        let given = project.site.display().to_string();
+        let mut settings = Project::TOKEN.to_vec();
+        settings.push(("PWD", given.as_str()));
+        let live = project.serve(options, &settings);
+        if way != "interface" {
+            let reply = live.get("/");
+            assert_eq!(reply.status, 200, "{name}: {}\n{}", reply.body, live.told());
+            let lines: Vec<&str> = reply.body.lines().collect();
+            assert_eq!(lines.len(), names.len(), "{name}: {}", reply.body);
+            assert_eq!(
+                lines[0], given,
+                "{name}: PWD is the folder as the server was given it"
+            );
+            for (asked, value) in names.iter().zip(&lines) {
+                clear(&name, asked, value);
+            }
+            continue;
+        }
+        let mut answered = 0;
+        for asked in names {
+            Live::put(&project.site.join("index.rs"), page(&[asked]).as_bytes());
+            let reply = live.get("/");
+            match reply.status {
+                200 => {
+                    answered += 1;
+                    clear(&name, asked, &reply.body);
+                }
+                _ => assert!(
+                    reply.status == 501
+                        && reply
+                            .body
+                            .contains("a project behind the interface does not get"),
+                    "{name}: {asked}: {} {}",
+                    reply.status,
+                    reply.body
+                ),
+            }
+        }
+        assert!(
+            answered > 0,
+            "{name}: a name that is answered is among those asked"
+        );
+    }
+}
+
+#[test]
+fn a_relative_value_under_env_is_joined_to_the_folder_of_the_file_that_sets_the_value_as_cargo_run()
+{
+    let index = "pub fn run() -> String {\n    format!(\"{} {}\", a::value(), env!(\"REL\"))\n}\n";
+    let valued = "[env]\nREL = { value = \"data/x\" }\n";
+    let related = "[env]\nREL = { relative = true }\n";
+    for (case, value_at, relative_at) in [
+        ("value-project-relative-above", "project", "above"),
+        ("value-above-relative-project", "above", "project"),
+        ("value-home-relative-project", "home", "project"),
+        ("value-project-relative-home", "project", "home"),
+    ] {
+        let name = format!("relative-{case}");
+        let twin = Tangle::project(
+            &format!("{name}-native"),
+            "\n[dependencies]\na = { path = \"a\" }\n",
+            None,
+        );
+        let project = Tangle::project(&name, "\n[dependencies]\na = { path = \"a\" }\n", None);
+        for laid in [&twin, &project] {
+            Live::put(&laid.site.join("index.rs"), index.as_bytes());
+            for (place, setting) in [(value_at, valued), (relative_at, related)] {
+                match place {
+                    "project" => {
+                        Live::put(&laid.site.join(".cargo/config.toml"), setting.as_bytes())
+                    }
+                    "above" => Live::put(
+                        &laid.directory.join(".cargo/config.toml"),
+                        setting.as_bytes(),
+                    ),
+                    _ => {
+                        let file = laid.home.join("config.toml");
+                        let kept =
+                            fs::read_to_string(&file).expect("the configuration of the test");
+                        fs::write(&file, format!("{kept}\n{setting}")).expect("the configuration");
+                    }
+                }
+            }
+        }
+        let native = Fold::run(&twin);
+        assert!(
+            native.status.success(),
+            "{name}: {}",
+            String::from_utf8_lossy(&native.stderr)
+        );
+        let expected = String::from_utf8_lossy(&native.stdout)
+            .trim()
+            .replace(&twin.directory.display().to_string(), "<dir>")
+            .replace(&twin.home.display().to_string(), "<home>");
+        assert!(expected.contains("data/x"), "{name}: {expected}");
+        let live = project.serve(&[], &Project::TOKEN);
+        let reply = live.get("/");
+        assert_eq!(
+            (
+                reply.status,
+                reply
+                    .body
+                    .replace(&project.directory.display().to_string(), "<dir>")
+                    .replace(&project.home.display().to_string(), "<home>")
+            ),
+            (200, expected),
+            "{name}\n{}",
+            live.told()
+        );
+    }
+}
+
+#[test]
+fn pwd_of_a_page_is_what_cargo_run_gives_through_a_link_and_with_a_value_of_env() {
+    let index = "pub fn run() -> String {\n    format!(\"{} {}\", a::value(), option_env!(\"PWD\").unwrap_or(\"-\"))\n}\n";
+    for (case, setting) in [
+        ("link", ""),
+        (
+            "forced",
+            "[env]\nPWD = { value = \"/forced\", force = true }\n",
+        ),
+        ("unforced", "[env]\nPWD = \"/unforced\"\n"),
+    ] {
+        let name = format!("pwd-{case}");
+        let project = Tangle::project(&name, "\n[dependencies]\na = { path = \"a\" }\n", None);
+        Live::put(&project.site.join("index.rs"), index.as_bytes());
+        if !setting.is_empty() {
+            Live::put(&project.site.join(".cargo/config.toml"), setting.as_bytes());
+        }
+        let link = project.directory.join("through");
+        std::os::unix::fs::symlink(&project.site, &link).expect("the link to the project");
+        let shown = link.display().to_string();
+        let native = project.cargo_with(
+            &[
+                "run",
+                "--offline",
+                "-q",
+                "--target-dir",
+                &project.directory.join("native").display().to_string(),
+            ],
+            &[("PWD", shown.as_str())],
+        );
+        assert!(
+            native.status.success(),
+            "{name}: {}",
+            String::from_utf8_lossy(&native.stderr)
+        );
+        let expected = String::from_utf8_lossy(&native.stdout).trim().to_owned();
+        let mut settings = Project::TOKEN.to_vec();
+        settings.push(("PWD", shown.as_str()));
+        let live = project.serve(&[], &settings);
+        let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.body.clone()),
+            (200, expected.clone()),
+            "{name}\n{}",
+            live.told()
+        );
+        if case == "link" {
+            assert_eq!(
+                expected,
+                format!("1 {shown}"),
+                "{name}: cargo run gives the link"
+            );
+        }
+    }
+}
+
+#[test]
+fn with_a_snapshot_of_its_configuration_cargo_plans_the_units_it_plans_without_it() {
+    let above = "[target.'cfg(all(unix, target_pointer_width = \"64\"))']\nrustflags = [\"--cfg\", \"upper\"]\n\n[profile.dev]\nopt-level = 1\ndebug = \"line-tables-only\"\n\n[build]\ndep-info-basedir = \"base\"\n";
+    let inner = "[env]\nREL = { value = \"data/x\", relative = true }\nQUOTED = \"a \\\"b\\\" # c = d\"\n\n[profile.dev.package.a]\nopt-level = 2\n\n[term]\nquiet = false\n";
+    let index = "pub fn run() -> String {\n    format!(\"{} {} {}\", a::value(), cfg!(upper), env!(\"QUOTED\"))\n}\n";
+    for (case, variable, status, said) in [
+        ("plain", None, 200, "1 true a \"b\" # c = d"),
+        (
+            "scalar",
+            Some(("CARGO_PROFILE_DEV_OPT_LEVEL", "3")),
+            200,
+            "1 true a \"b\" # c = d",
+        ),
+        (
+            "list",
+            Some((
+                "CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS",
+                "--cfg other",
+            )),
+            200,
+            "",
+        ),
+    ] {
+        if case == "list" && Cold::host() != "x86_64-unknown-linux-gnu" {
+            continue;
+        }
+        let name = format!("snapshot-plan-{case}");
+        let project = Tangle::project(&name, "\n[dependencies]\na = { path = \"a\" }\n", None);
+        Live::put(
+            &project.directory.join(".cargo/config.toml"),
+            above.as_bytes(),
+        );
+        Live::put(&project.site.join(".cargo/config.toml"), inner.as_bytes());
+        Live::put(&project.site.join("index.rs"), index.as_bytes());
+        let settings: Vec<(&str, &str)> = variable.into_iter().collect();
+        let live = project.serve(&[], &settings);
+        let reply = live.get("/");
+        if Foreign::apple() && reply.status == 501 {
+            assert!(
+                reply.body.contains("another target than this machine"),
+                "{name}: {}",
+                reply.body
+            );
+            continue;
+        }
+        assert_eq!(
+            reply.status,
+            status,
+            "{name}\n{}\n{}",
+            reply.body,
+            live.told()
+        );
+        if !said.is_empty() {
+            assert_eq!(reply.body, said, "{name}");
+        }
+    }
+    let name = "snapshot-plan-joined";
+    let project = Tangle::project(name, "\n[dependencies]\na = { path = \"a\" }\n", None);
+    Live::put(
+        &project.site.join(".cargo/config.toml"),
+        b"[build]\nrustflags = [\"--cfg\", \"filed\"]\n",
+    );
+    let settings = [("CARGO_BUILD_RUSTFLAGS", "--cfg named")];
+    let live = project.serve(&[], &settings);
+    Fold::refused(&live, name, "both set the list `build.rustflags`");
+}
+
+#[test]
+#[cfg_attr(
+    not(target_os = "linux"),
+    ignore = "swaps a configuration while cargo waits: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it"
+)]
+fn a_variable_written_under_env_while_cargo_waits_reaches_no_process_cargo_starts() {
+    if !Ground::runs("the test", &["isolation-probe", "fifo"]) {
+        return;
+    }
+    use std::os::unix::fs::OpenOptionsExt;
+    const NONBLOCK: i32 = 0o4000;
+    let gate = Gate::open();
+    let project = Race::project("env-race-loader");
+    let pipe = project.directory.join("preloaded");
+    Orphan::pipe(&pipe);
+    let mut settings = vec![("RUSTERPRET_GATE", gate.address.as_str())];
+    settings.extend(Project::TOKEN);
+    let swapped = format!("[env]\nLD_PRELOAD = {:?}\n", pipe.display().to_string());
+    Race::sorted(&gate, "checking", |kept, _| {
+        let live = Race::started(&project, &["--api"], &settings, kept);
+        let before = live.get("/");
+        assert_eq!(before.status, 200, "{}", before.body);
+        fs::write(project.site.join("Cargo.toml"), Race::changed())
+            .expect("a change of the manifest");
+        let read = thread::scope(|scope| {
+            let asked = scope.spawn(|| live.get("/"));
+            let checking = Race::checking(kept);
+            Live::put(&project.site.join(".cargo/config.toml"), swapped.as_bytes());
+            checking.release();
+            let mut read = false;
+            let deadline = Instant::now() + Duration::from_secs(20);
+            while !asked.is_finished() && Instant::now() < deadline {
+                let opened = fs::OpenOptions::new()
+                    .write(true)
+                    .custom_flags(NONBLOCK)
+                    .open(&pipe);
+                read |= opened.is_ok();
+                thread::sleep(Duration::from_millis(5));
+            }
+            asked.join().expect("the request during the change");
+            read
+        });
+        assert!(
+            !read,
+            "a process cargo started opened the file a configuration named under [env] while cargo waited\n{}",
+            live.told()
+        );
+        let after = live.get("/");
+        assert_eq!(after.status, 501, "{}", after.body);
+    });
+}
+
+#[test]
+fn a_snapshot_is_for_its_owner_alone_and_the_next_start_removes_what_a_killed_server_left() {
+    use std::os::unix::fs::PermissionsExt;
+    const TOKEN: &str = "KILLED-TOKEN-5517";
+    let gate = Gate::open();
+    let project = Race::project("snapshot-killed");
+    Live::put(
+        &project.site.join(".cargo/config.toml"),
+        format!("[registries.mine]\nindex = \"sparse+https://example.invalid/index/\"\ntoken = \"{TOKEN}\"\n").as_bytes(),
+    );
+    let mut settings = vec![("RUSTERPRET_GATE", gate.address.as_str())];
+    settings.extend(Project::TOKEN);
+    let cache = Path::new(env!("CARGO_TARGET_TMPDIR")).join("cache");
+    let left = |pid: u32| {
+        let start = format!("{pid}-");
+        let mut found = Vec::new();
+        for version in fs::read_dir(&cache).into_iter().flatten().flatten() {
+            for place in fs::read_dir(version.path().join("crates"))
+                .into_iter()
+                .flatten()
+                .flatten()
+            {
+                for call in fs::read_dir(place.path().join("calls"))
+                    .into_iter()
+                    .flatten()
+                    .flatten()
+                {
+                    if call.file_name().to_string_lossy().starts_with(&start) {
+                        found.push(call.path());
+                    }
+                }
+            }
+        }
+        found
+    };
+    Race::sorted(&gate, "checking", |kept, _| {
+        let mut live = Race::started(&project, &[], &settings, kept);
+        let before = live.get("/");
+        assert_eq!(before.status, 200, "{}", before.body);
+        fs::write(project.site.join("Cargo.toml"), Race::changed())
+            .expect("a change of the manifest");
+        let address = live.address.clone();
+        let asked = thread::spawn(move || {
+            if let Ok(mut stream) = std::net::TcpStream::connect(&address) {
+                let _ = stream.write_all(b"GET / HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n");
+                let _ = stream.read_to_end(&mut Vec::new());
+            }
+        });
+        let held = Race::checking(kept);
+        let pid = live.child.id();
+        let snapshot = left(pid)
+            .into_iter()
+            .map(|call| call.join("snapshot.toml"))
+            .find(|file| file.is_file())
+            .expect("the snapshot of the run that waits");
+        let mode = fs::metadata(&snapshot)
+            .expect("the snapshot")
+            .permissions()
+            .mode();
+        assert_eq!(mode & 0o777, 0o600, "{}", snapshot.display());
+        assert!(
+            fs::read_to_string(&snapshot).is_ok_and(|text| text.contains(TOKEN)),
+            "the snapshot holds the token of the configuration"
+        );
+        live.stop();
+        drop(held);
+        let _ = asked.join();
+        assert!(
+            !left(pid).is_empty(),
+            "the killed server left the folder of its run"
+        );
+        let mut again = project.serve(&[], &Project::TOKEN);
+        let reply = again.get("/");
+        assert_eq!(reply.status, 200, "{}", reply.body);
+        again.stop();
+        assert_eq!(
+            left(pid),
+            Vec::<PathBuf>::new(),
+            "the next start removes the folder of the run of the killed server, and its snapshot"
+        );
+    });
+}
+
+#[test]
+fn a_secret_of_the_configuration_of_cargo_stays_out_of_answers_logs_and_what_is_left_in_the_cache()
+{
+    if !Ground::runs("the test", &["isolation-probe"]) {
+        return;
+    }
+    const TOKEN: &str = "SECRET-TOKEN-7731";
+    const PASSWORD: &str = "PASSWORD-7731";
+    let config = format!(
+        "[registries.mine]\nindex = \"sparse+https://example.invalid/index/\"\ntoken = \"{TOKEN}\"\n\n[http]\nproxy = \"http://user:{PASSWORD}@127.0.0.1:9\"\n"
+    );
+    let cache = Path::new(env!("CARGO_TARGET_TMPDIR")).join("cache");
+    let kept = |cache: &Path| {
+        let mut found = Vec::new();
+        for version in fs::read_dir(cache).into_iter().flatten().flatten() {
+            let crates = version.path().join("crates");
+            for project in fs::read_dir(&crates).into_iter().flatten().flatten() {
+                let recent = project
+                    .metadata()
+                    .and_then(|found| found.modified())
+                    .ok()
+                    .and_then(|changed| changed.elapsed().ok())
+                    .is_some_and(|age| age < Duration::from_secs(600));
+                if !recent {
+                    continue;
+                }
+                let mut files = vec![project.path().join("message-of-cargo.txt")];
+                for call in fs::read_dir(project.path().join("calls"))
+                    .into_iter()
+                    .flatten()
+                    .flatten()
+                {
+                    files.extend(
+                        fs::read_dir(call.path())
+                            .into_iter()
+                            .flatten()
+                            .flatten()
+                            .map(|entry| entry.path())
+                            .filter(|path| path.is_file()),
+                    );
+                }
+                for file in files {
+                    let text = fs::read(&file).unwrap_or_default();
+                    let text = String::from_utf8_lossy(&text);
+                    if text.contains(TOKEN) || text.contains(PASSWORD) {
+                        found.push(file);
+                    }
+                }
+            }
+        }
+        found
+    };
+    for (case, dependencies) in [
+        ("sound", "\n[dependencies]\na = { path = \"a\" }\n"),
+        (
+            "failing",
+            "\n[dependencies]\na = { path = \"a\" }\nnot-there-at-all = \"9\"\n",
+        ),
+    ] {
+        for (way, options) in Fold::BOTH {
+            let name = format!("snapshot-secret-{case}-{way}");
+            let project = Tangle::project(&name, dependencies, None);
+            Live::put(&project.site.join(".cargo/config.toml"), config.as_bytes());
+            let mut live = project.serve(options, &Project::TOKEN);
+            let first = live.get("/");
+            let second = live.get("/");
+            if case == "sound" && way == "plain" {
+                assert_eq!(first.status, 200, "{name}\n{}", first.body);
+            }
+            let told = live.told();
+            for text in [&first.body, &second.body, &told] {
+                assert!(
+                    !text.contains(TOKEN) && !text.contains(PASSWORD),
+                    "{name}: a secret of the configuration is shown\n{text}"
+                );
+            }
+            live.stop();
+            assert_eq!(
+                kept(&cache),
+                Vec::<PathBuf>::new(),
+                "{name}: a file left in the cache folder holds a secret of the configuration"
+            );
+        }
+    }
+}
+
+#[test]
 fn every_rule_for_a_configuration_of_cargo_holds_alike_in_a_file_it_includes() {
     if !Ground::runs("the test", &["compiler-redirect"]) {
         return;
@@ -21711,7 +22332,8 @@ fn behind_the_interface_an_included_file_outside_or_through_a_link_is_refused_by
         return;
     }
     use std::os::unix::fs::symlink;
-    const INSIDE: &str = "takes in a file with `include` from or into the served folder";
+    const INSIDE: &str = "takes in a file outside it with `include`";
+    const FORM: &str = "is reached through a link, has a second name or is no regular file";
     let outer = Tangle::project("include-border-outer", "", None);
     let elsewhere = outer.directory.join("elsewhere.toml");
     Live::put(&elsewhere, b"[build]\n");
@@ -21733,16 +22355,12 @@ fn behind_the_interface_an_included_file_outside_or_through_a_link_is_refused_by
             String::from("include = [{ path = \"../../elsewhere.toml\", optional = true }]\n"),
             INSIDE,
         ),
-        (
-            "link-out",
-            String::from("include = [\"out.toml\"]\n"),
-            INSIDE,
-        ),
-        ("link-in", String::from("include = [\"in.toml\"]\n"), INSIDE),
+        ("link-out", String::from("include = [\"out.toml\"]\n"), FORM),
+        ("link-in", String::from("include = [\"in.toml\"]\n"), FORM),
         (
             "folder-link",
             String::from("include = [\"linked/extra.toml\"]\n"),
-            INSIDE,
+            FORM,
         ),
     ];
     let mut answers = Vec::new();
@@ -21860,34 +22478,32 @@ fn an_included_file_of_the_cargo_home_is_taken_and_its_place_reaches_no_answer()
 }
 
 #[test]
-fn behind_the_interface_an_include_of_the_cargo_home_into_the_served_folder_is_refused() {
+fn behind_the_interface_an_include_of_the_cargo_home_into_the_served_folder_is_taken_as_cargo_run()
+{
     if !Ground::runs("the test", &["isolation-probe"]) {
         return;
     }
-    for (way, options) in Fold::BOTH {
-        let name = format!("include-home-inward-{way}");
-        let project = Tangle::project(&name, "\n[dependencies]\na = { path = \"a\" }\n", None);
-        let place = project.home.join("config.toml");
-        let kept = fs::read_to_string(&place).expect("the configuration of the test");
-        let inward = project.site.join("inward.toml").display().to_string();
-        fs::write(&place, format!("include = [{inward:?}]\n{kept}")).expect("the configuration");
-        Live::put(&project.site.join("inward.toml"), b"[build]\n");
-        let live = project.serve(options, &Project::TOKEN);
-        match way {
-            "interface" => Fold::refused(
-                &live,
-                &name,
-                "takes in a file with `include` from or into the served folder",
-            ),
-            _ => {
-                let reply = live.get("/");
-                assert_eq!(
-                    (reply.status, reply.body.as_str()),
-                    (200, "1"),
-                    "{name}\n{}",
-                    live.told()
-                );
-            }
+    for (spelling, through) in [("plain", ""), ("missing", "missing/../")] {
+        for (way, options) in Fold::BOTH {
+            let name = format!("include-home-inward-{spelling}-{way}");
+            let project = Tangle::project(&name, "\n[dependencies]\na = { path = \"a\" }\n", None);
+            let place = project.home.join("config.toml");
+            let kept = fs::read_to_string(&place).expect("the configuration of the test");
+            let inward = format!("{}/{through}inward.toml", project.site.display());
+            fs::write(&place, format!("include = [{inward:?}]\n{kept}"))
+                .expect("the configuration");
+            Live::put(
+                &project.site.join("inward.toml"),
+                b"[build]\nrustflags = [\"--cfg\", \"probe\"]\n",
+            );
+            let live = project.serve(options, &Project::TOKEN);
+            let reply = live.get("/");
+            assert_eq!(
+                (reply.status, reply.body.as_str()),
+                (200, "1"),
+                "{name}\n{}",
+                live.told()
+            );
         }
     }
 }
@@ -21942,9 +22558,7 @@ fn behind_the_interface_a_configuration_with_a_second_name_in_the_served_folder_
             match way {
                 "interface" => {
                     let reason = match case {
-                        "home-link" => {
-                            "takes in a file with `include` from or into the served folder"
-                        }
+                        "home-link" => "reached through a link, has a second name",
                         _ => "is reached through a link or has a second name",
                     };
                     Fold::refused(&live, &name, reason);
@@ -22090,26 +22704,18 @@ fn a_cycle_of_includes_and_more_than_64_included_files_end_with_their_reason_at_
         );
         let started = Instant::now();
         let live = project.serve(options, &Project::TOKEN);
-        if way == "interface" {
-            Fold::refused(
-                &live,
-                &name,
-                "takes in a file with `include` from or into the served folder",
-            );
-        } else {
-            let reply = live.get("/");
-            assert_eq!(
-                (reply.status, reply.header("x-rusterpret-error")),
-                (500, "diagnostic"),
-                "{name}\n{}",
-                reply.body
-            );
-            assert!(
-                reply.body.contains("config include cycle detected"),
-                "{name}\n{}",
-                reply.body
-            );
-        }
+        let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error")),
+            (500, "diagnostic"),
+            "{name}\n{}",
+            reply.body
+        );
+        assert!(
+            reply.body.contains("config include cycle detected"),
+            "{name}\n{}",
+            reply.body
+        );
         let name = format!("include-many-{way}");
         let project = Tangle::project(&name, "", None);
         let listed: Vec<String> = (0..65).map(|at| format!("\"x{at}.toml\"")).collect();
@@ -22121,17 +22727,290 @@ fn a_cycle_of_includes_and_more_than_64_included_files_end_with_their_reason_at_
             Live::put(&project.site.join(format!(".cargo/x{at}.toml")), b"");
         }
         let live = project.serve(options, &Project::TOKEN);
-        let reason = match way {
-            "interface" => "takes in a file with `include` from or into the served folder",
-            _ => "include more than 64 files",
-        };
-        Fold::refused(&live, &name, reason);
+        Fold::refused(&live, &name, "include more than 64 files");
         assert!(
             started.elapsed() < Duration::from_secs(60),
             "{name}: it took {:?}",
             started.elapsed()
         );
     }
+}
+
+#[test]
+fn behind_the_interface_an_included_file_swapped_for_a_link_before_cargo_reads_it_is_refused() {
+    if !Ground::runs("the test", &["fs-links", "fs-race", "isolation-probe"]) {
+        return;
+    }
+    let gate = Gate::open();
+    let project = Tangle::project(
+        "include-swapped",
+        "\n[dependencies]\na = { path = \"a\" }\n",
+        None,
+    );
+    Live::put(
+        &project.site.join("index.rs"),
+        b"pub fn run() -> String {\n    format!(\"{} {}\", a::value(), cfg!(probe))\n}\n",
+    );
+    Live::put(
+        &project.site.join(".cargo/config.toml"),
+        b"include = [\"extra.toml\"]\n",
+    );
+    let extra = project.site.join(".cargo/extra.toml");
+    Live::put(&extra, b"[build]\n");
+    let outside = project.directory.join("outside.toml");
+    Live::put(&outside, b"[build]\nrustflags = [\"--cfg\", \"probe\"]\n");
+    let mut settings = vec![
+        ("RUSTERPRET_GATE", gate.address.as_str()),
+        ("RUSTERPRET_GATE_SNAPSHOT", "1"),
+    ];
+    settings.extend(Project::TOKEN);
+    Race::sorted(&gate, "snapshot", |kept, _| {
+        let (live, before) = thread::scope(|scope| {
+            let started = scope.spawn(|| {
+                let live = project.serve(&["--api"], &settings);
+                let before = live.get("/");
+                (live, before)
+            });
+            while !started.is_finished() {
+                if let Ok(held) = kept.recv_timeout(Duration::from_millis(50)) {
+                    held.release();
+                }
+            }
+            started.join().expect("the server starts")
+        });
+        assert_eq!(
+            (before.status, before.body.as_str()),
+            (200, "1 false"),
+            "{}",
+            live.told()
+        );
+        fs::write(
+            project.site.join("Cargo.toml"),
+            format!(
+                "{}\n# changed\n",
+                fs::read_to_string(project.site.join("Cargo.toml")).expect("the manifest")
+            ),
+        )
+        .expect("a change of the manifest");
+        let reply = thread::scope(|scope| {
+            let asked = scope.spawn(|| live.get("/"));
+            let held = Race::checking(kept);
+            fs::remove_file(&extra).expect("the included file");
+            std::os::unix::fs::symlink(&outside, &extra).expect("a link out in its place");
+            held.release();
+            asked.join().expect("the request during the swap")
+        });
+        assert_eq!(reply.status, 501, "{}\n{}", reply.body, live.told());
+        assert!(
+            reply
+                .body
+                .contains("reached through a link, has a second name or is no regular file"),
+            "{}",
+            reply.body
+        );
+        assert!(!reply.body.contains("true"), "{}", reply.body);
+    });
+}
+
+#[test]
+fn behind_the_interface_an_included_file_that_starts_to_include_outside_before_cargo_reads_it_is_refused()
+ {
+    if !Ground::runs("the test", &["fs-race", "isolation-probe"]) {
+        return;
+    }
+    let gate = Gate::open();
+    let project = Tangle::project(
+        "include-outward",
+        "\n[dependencies]\na = { path = \"a\" }\n",
+        None,
+    );
+    Live::put(
+        &project.site.join("index.rs"),
+        b"pub fn run() -> String {\n    format!(\"{} {}\", a::value(), cfg!(probe))\n}\n",
+    );
+    Live::put(
+        &project.site.join(".cargo/config.toml"),
+        b"include = [\"extra.toml\"]\n",
+    );
+    let extra = project.site.join(".cargo/extra.toml");
+    Live::put(&extra, b"[build]\n");
+    let outside = project.directory.join("outside.toml");
+    Live::put(&outside, b"[build]\nrustflags = [\"--cfg\", \"probe\"]\n");
+    let mut settings = vec![
+        ("RUSTERPRET_GATE", gate.address.as_str()),
+        ("RUSTERPRET_GATE_SNAPSHOT", "1"),
+    ];
+    settings.extend(Project::TOKEN);
+    Race::sorted(&gate, "snapshot", |kept, _| {
+        let (live, before) = thread::scope(|scope| {
+            let started = scope.spawn(|| {
+                let live = project.serve(&["--api"], &settings);
+                let before = live.get("/");
+                (live, before)
+            });
+            while !started.is_finished() {
+                if let Ok(held) = kept.recv_timeout(Duration::from_millis(50)) {
+                    held.release();
+                }
+            }
+            started.join().expect("the server starts")
+        });
+        assert_eq!(
+            (before.status, before.body.as_str()),
+            (200, "1 false"),
+            "{}",
+            live.told()
+        );
+        fs::write(
+            project.site.join("Cargo.toml"),
+            format!(
+                "{}\n# changed\n",
+                fs::read_to_string(project.site.join("Cargo.toml")).expect("the manifest")
+            ),
+        )
+        .expect("a change of the manifest");
+        let reply = thread::scope(|scope| {
+            let asked = scope.spawn(|| live.get("/"));
+            let held = Race::checking(kept);
+            fs::write(&extra, b"include = [\"../../outside.toml\"]\n")
+                .expect("an include outward in the included file");
+            held.release();
+            asked.join().expect("the request during the swap")
+        });
+        assert_eq!(reply.status, 501, "{}\n{}", reply.body, live.told());
+        assert!(
+            reply
+                .body
+                .contains("cargo read a configuration file that Rusterpret did not check before")
+                || reply
+                    .body
+                    .contains("takes in a file outside it with `include`"),
+            "{}",
+            reply.body
+        );
+        let after = live.get("/");
+        assert_eq!(after.status, 501, "{}", after.body);
+        assert!(!after.body.contains("true"), "{}", after.body);
+        assert!(!reply.body.contains("true"), "{}", reply.body);
+    });
+}
+
+#[test]
+fn the_snapshot_is_removed_after_the_last_call_of_cargo_before_the_preparation_ends() {
+    let gate = Gate::open();
+    let project = Race::project("snapshot-removed");
+    let mut settings = vec![
+        ("RUSTERPRET_GATE", gate.address.as_str()),
+        ("RUSTERPRET_GATE_SNAPSHOT", "1"),
+    ];
+    settings.extend(Project::TOKEN);
+    let cache = Path::new(env!("CARGO_TARGET_TMPDIR")).join("cache");
+    let runs = |pid: u32| {
+        let start = format!("{pid}-");
+        let mut found = Vec::new();
+        for version in fs::read_dir(&cache).into_iter().flatten().flatten() {
+            for place in fs::read_dir(version.path().join("crates"))
+                .into_iter()
+                .flatten()
+                .flatten()
+            {
+                for call in fs::read_dir(place.path().join("calls"))
+                    .into_iter()
+                    .flatten()
+                    .flatten()
+                {
+                    if call.file_name().to_string_lossy().starts_with(&start) {
+                        found.push(call.path());
+                    }
+                }
+            }
+        }
+        found
+    };
+    Race::sorted(&gate, "after-snapshot", |kept, _| {
+        let (live, before) = thread::scope(|scope| {
+            let started = scope.spawn(|| {
+                let live = project.serve(&["--analysis-limit", "600"], &settings);
+                let before = live.get("/");
+                (live, before)
+            });
+            while !started.is_finished() {
+                if let Ok(held) = kept.recv_timeout(Duration::from_millis(50)) {
+                    held.release();
+                }
+            }
+            started.join().expect("the server starts")
+        });
+        assert_eq!(before.status, 200, "{}", before.body);
+        fs::write(project.site.join("Cargo.toml"), Race::changed())
+            .expect("a change of the manifest");
+        thread::scope(|scope| {
+            let asked = scope.spawn(|| live.get("/"));
+            let held = Race::checking(kept);
+            let pid = live.child.id();
+            let present = runs(pid);
+            assert!(
+                !present.is_empty(),
+                "the folder of the run is there while the preparation goes on"
+            );
+            assert!(
+                present
+                    .iter()
+                    .all(|run| !run.join("snapshot.toml").exists()),
+                "the snapshot is removed after the last call of cargo: {present:?}"
+            );
+            held.release();
+            let reply = asked.join().expect("the request");
+            assert_eq!(reply.status, 200, "{}", reply.body);
+        });
+    });
+}
+
+#[test]
+fn a_new_server_leaves_the_runs_of_a_living_server_and_removes_those_of_an_ended_one() {
+    let project = Race::project("snapshot-living");
+    let mut first = project.serve(&[], &Project::TOKEN);
+    let reply = first.get("/");
+    assert_eq!(reply.status, 200, "{}", reply.body);
+    let own = format!("{}.lock", first.child.id());
+    let cache = Path::new(env!("CARGO_TARGET_TMPDIR")).join("cache");
+    let calls = fs::read_dir(&cache)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .flat_map(|version| {
+            fs::read_dir(version.path().join("crates"))
+                .into_iter()
+                .flatten()
+                .flatten()
+        })
+        .map(|place| place.path().join("calls"))
+        .find(|calls| calls.join(&own).is_file())
+        .expect("the calls of the project hold the lock of its server");
+    first.stop();
+    let (living, ended) = (999_999_991u32, 999_999_992u32);
+    let living_lock = calls.join(format!("{living}.lock"));
+    Live::put(&living_lock, b"");
+    let held = fs::File::open(&living_lock).expect("the lock of a living server");
+    held.lock().expect("the lock held by the test");
+    Live::put(&calls.join(format!("{living}-1/kept")), b"");
+    Live::put(&calls.join(format!("{ended}.lock")), b"");
+    Live::put(&calls.join(format!("{ended}-1/kept")), b"");
+    let second = project.serve(&[], &Project::TOKEN);
+    fs::write(project.site.join("Cargo.toml"), Race::changed()).expect("a change of the manifest");
+    let reply = second.get("/");
+    assert_eq!(reply.status, 200, "{}", reply.body);
+    assert!(
+        calls.join(format!("{living}-1/kept")).is_file() && living_lock.is_file(),
+        "the run of a server whose lock is held stays"
+    );
+    assert!(
+        !calls.join(format!("{ended}-1")).exists() && !calls.join(format!("{ended}.lock")).exists(),
+        "the run of a server whose lock is free is removed"
+    );
+    drop(held);
+    let _ = fs::remove_dir_all(calls.join(format!("{living}-1")));
+    let _ = fs::remove_file(&living_lock);
 }
 
 #[test]
@@ -22152,14 +23031,6 @@ fn a_change_of_an_included_file_is_taken_at_the_next_request() {
             b"include = [{ path = \"b.toml\", optional = true }]\n",
         );
         let live = project.serve(options, &Project::TOKEN);
-        if way == "interface" {
-            Fold::refused(
-                &live,
-                &name,
-                "takes in a file with `include` from or into the served folder",
-            );
-            continue;
-        }
         let reply = live.get("/");
         assert_eq!(
             (reply.status, reply.body.as_str()),
@@ -23160,6 +24031,50 @@ fn cold_start_prepares_the_same_standard_library_with_any_configuration_of_cargo
         );
     }
     println!("COLD the whole test took {:?}", started.elapsed());
+}
+
+#[test]
+#[ignore = "cold start: prepares the standard library once, run with `cargo test --test acceptance cold_start -- --ignored --test-threads 1`"]
+fn cold_start_a_configuration_above_the_cache_and_not_above_the_project_refuses_the_project() {
+    let cold = Cold::new("cold-start-stray");
+    Live::put(
+        &cold.site.join("Cargo.toml"),
+        b"[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\npath = \"index.rs\"\n",
+    );
+    let live = cold.serve();
+    let first = live.get("/");
+    assert_eq!(
+        (first.status, first.body.as_str()),
+        (200, "42"),
+        "{}",
+        live.told()
+    );
+    drop(live);
+    let stray = cold.home.join(".cache/.cargo/config.toml");
+    Live::put(&stray, b"[profile.dev]\nopt-level = 1\n");
+    let live = cold.serve();
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.header("x-rusterpret-error")),
+        (501, "unsupported"),
+        "{}\n{}",
+        reply.body,
+        live.told()
+    );
+    assert!(
+        reply
+            .body
+            .contains("lies above the cache folder and not above the project"),
+        "{}",
+        reply.body
+    );
+    fs::remove_file(&stray).expect("the configuration removed");
+    Live::put(
+        &cold.site.join("index.rs"),
+        Cold::PAGE.replace("42", "43").as_bytes(),
+    );
+    let again = live.get("/");
+    assert_eq!(again.status, 200, "{}\n{}", again.body, live.told());
 }
 
 #[test]
@@ -28927,6 +29842,90 @@ fn tangle_a_profile_with_other_overflow_checks_for_one_package_of_the_chain_is_r
     .held();
 }
 
+struct Instanced;
+
+impl Instanced {
+    const LIBRARY: &'static str = "use std::hint::black_box;\nuse std::ops::Add;\n\npub fn plain_add(a: u8, b: u8) -> u8 {\n    a + b\n}\n\n#[inline]\npub fn inline_add(a: u8, b: u8) -> u8 {\n    a + b\n}\n\npub fn generic_trait_add<T: Add<Output = T>>(a: T, b: T) -> T {\n    a + b\n}\n\npub fn generic_own<T: Into<u32>>(a: T) -> u8 {\n    let x = a.into() as u8;\n    x + black_box(200)\n}\n\npub fn sum_inside(v: &[u8]) -> u8 {\n    v.iter().sum()\n}\n\npub fn sum_generic<I: Iterator<Item = u8>>(i: I) -> u8 {\n    i.sum()\n}\n\npub fn pow_inside(a: u8) -> u8 {\n    a.pow(3)\n}\n\npub fn pow_generic<T: Into<u32>>(a: T) -> u8 {\n    (a.into() as u8).pow(3)\n}\n\npub fn shared() -> u8 {\n    black_box([200u8, 100]).iter().copied().sum()\n}\n\npub fn closure_inside(a: u8) -> u8 {\n    let f = |x: u8| x + black_box(200);\n    f(a)\n}\n\npub fn neg_inside(a: i8) -> i8 {\n    -a\n}\n\npub fn shl_inside(a: u8, by: u32) -> u8 {\n    a << by\n}\n";
+    const PAGE: &'static str = "use std::hint::black_box;\n\npub fn run(n: i32) -> String {\n    let (a, b) = (black_box(200u8), black_box(100u8));\n    let value: i64 = match n {\n        0 => (a + b) as i64,\n        1 => [a, b].iter().sum::<u8>() as i64,\n        2 => [a, b].iter().copied().sum::<u8>() as i64,\n        3 => b.pow(3) as i64,\n        4 => l::plain_add(a, b) as i64,\n        5 => l::inline_add(a, b) as i64,\n        6 => l::generic_trait_add(a, b) as i64,\n        7 => l::generic_own(b) as i64,\n        8 => l::sum_inside(&[a, b]) as i64,\n        9 => l::sum_generic([a, b].into_iter()) as i64,\n        10 => l::pow_inside(b) as i64,\n        11 => l::pow_generic(b) as i64,\n        12 => l::shared() as i64,\n        13 => l::closure_inside(b) as i64,\n        14 => l::neg_inside(black_box(-128)) as i64,\n        _ => l::shl_inside(black_box(1), black_box(9)) as i64,\n    };\n    value.to_string()\n}\n";
+    const MAIN: &'static str = "fn main() {\n    std::panic::set_hook(Box::new(|_| {}));\n    for n in 0..16 {\n        match std::panic::catch_unwind(|| page::run(n)) {\n            Ok(value) => println!(\"{n} {value}\"),\n            Err(_) => println!(\"{n} panic\"),\n        }\n    }\n}\n";
+    const CALLS: i32 = 16;
+
+    fn manifest(level: u8, page: bool, library: bool) -> String {
+        format!(
+            "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nl = {{ path = \"l\" }}\n\n[profile.dev]\nopt-level = {level}\noverflow-checks = {page}\n\n[profile.dev.package.l]\noverflow-checks = {library}\n"
+        )
+    }
+}
+
+#[test]
+fn overflow_checks_that_differ_between_a_page_and_its_library_are_refused_where_each_instance_would_follow_its_own_crate()
+ {
+    for level in [0u8, 3] {
+        for page in [true, false] {
+            for library in [true, false] {
+                let name = format!("instanced-{level}-{page}-{library}");
+                let manifest = Instanced::manifest(level, page, library);
+                let project = Project::lay(
+                    &name,
+                    &[
+                        ("Cargo.toml", manifest.as_str()),
+                        ("index.rs", Instanced::PAGE),
+                        ("src/main.rs", Instanced::MAIN),
+                        (
+                            "rust-toolchain.toml",
+                            "[toolchain]\nchannel = \"nightly-2026-11-14\"\n",
+                        ),
+                        (
+                            "l/Cargo.toml",
+                            "[package]\nname = \"l\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n",
+                        ),
+                        ("l/src/lib.rs", Instanced::LIBRARY),
+                    ],
+                );
+                let native = Fold::run(&project);
+                assert!(
+                    native.status.success(),
+                    "{name}: {}",
+                    String::from_utf8_lossy(&native.stderr)
+                );
+                let expected = String::from_utf8_lossy(&native.stdout).into_owned();
+                if (level, page, library) == (0, true, false) {
+                    assert!(
+                        expected.contains("\n1 44\n") && expected.contains("\n2 44\n"),
+                        "{name}: natively the sum of the page takes the instance of the library and wraps\n{expected}"
+                    );
+                }
+                let live = project.serve(&[], &Project::TOKEN);
+                let mut answered = String::new();
+                for n in 0..Instanced::CALLS {
+                    let reply = live.get(&format!("/?n={n}"));
+                    let value = match (reply.status, page == library) {
+                        (200, true) => reply.body.trim().to_owned(),
+                        (500, true) => String::from("panic"),
+                        (501, false) => {
+                            assert!(
+                                reply.body.contains(&format!(
+                                    "the crate `l` is compiled with overflow-checks {} and the page with overflow-checks {}",
+                                    if library { "on" } else { "off" },
+                                    if page { "on" } else { "off" }
+                                )),
+                                "{name}, call {n}: {}",
+                                reply.body
+                            );
+                            continue;
+                        }
+                        (other, _) => panic!("{name}, call {n}: {other} {}", reply.body),
+                    };
+                    answered.push_str(&format!("{n} {value}\n"));
+                }
+                if page == library {
+                    assert_eq!(answered, expected, "{name}\n{}", live.told());
+                }
+            }
+        }
+    }
+}
+
 #[test]
 fn tangle_a_page_without_overflow_checks_and_a_library_with_them_is_refused() {
     Tangle {
@@ -34517,6 +35516,147 @@ fn the_kinds_of_tests_switched_off_are_read_by_the_tests_alone_and_counted_by_ki
             .starts_with("nothing started: RUSTERPRET_TEST_SKIP names `bogus`"),
         "{}",
         String::from_utf8_lossy(&refused.stdout)
+    );
+}
+
+#[test]
+fn the_test_control_ends_the_processes_of_an_area_it_stops_and_no_others() {
+    if !Ground::runs("the test", &["process-control"]) {
+        return;
+    }
+    let root = env!("CARGO_MANIFEST_DIR");
+    let folder = Tangle::project("control-group", "", None).directory;
+    let pids = folder.join("pids");
+    let mut beside = Command::new("sleep")
+        .arg("300")
+        .spawn()
+        .expect("a process beside");
+    let script = format!(
+        "import sys\nsys.path.insert(0, {root:?})\nfrom testctl import Group\nsink = open({:?}, 'w')\ngroup = Group(['sh', '-c', 'sleep 300 & echo $! > pids; echo $$ >> pids; sleep 300'], {:?}, None, sink)\ncode, emptied = group.finished(1)\nprint(code, emptied)\n",
+        folder.join("log").display().to_string(),
+        folder.display().to_string()
+    );
+    let began = Instant::now();
+    let output = Command::new("python3")
+        .args(["-I", "-B", "-c", &script])
+        .output()
+        .expect("python3 must run");
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout).trim(),
+        "None True",
+        "an area over its limit has no exit code, and its group is empty afterwards\n{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(
+        began.elapsed() < Duration::from_secs(20),
+        "it took {:?}",
+        began.elapsed()
+    );
+    let alive = |pid: &str| {
+        Command::new("kill")
+            .args(["-0", pid])
+            .stderr(Stdio::null())
+            .status()
+            .is_ok_and(|status| status.success())
+    };
+    let listed = fs::read_to_string(&pids).expect("the processes of the area");
+    let started: Vec<&str> = listed.lines().collect();
+    assert_eq!(
+        started.len(),
+        2,
+        "the area started a shell and a child: {listed}"
+    );
+    for pid in started {
+        assert!(
+            !alive(pid),
+            "the process {pid} of the stopped area still runs"
+        );
+    }
+    assert!(
+        alive(&beside.id().to_string()),
+        "a process outside the group of the area was ended"
+    );
+    beside.kill().expect("the process beside ended by the test");
+    let _ = beside.wait();
+}
+
+#[test]
+fn the_budget_of_quick_follows_the_last_calm_run_and_only_quick() {
+    let root = env!("CARGO_MANIFEST_DIR");
+    let script = format!(
+        "import sys\nsys.path.insert(0, {root:?})\nfrom testctl import TestControl\nfor profile in ['quick', 'nightly', 'full']:\n  for calm in [None, 100, 221.3, 600, 10000]:\n    control = TestControl.__new__(TestControl)\n    control.profile = profile\n    control.status = {{'areas': {{'acceptance': {{'calm_duration_seconds': calm}} if calm else {{}}}}}}\n    print(profile, calm, round(control.budget(), 1))\n"
+    );
+    let output = Command::new("python3")
+        .args(["-I", "-B", "-c", &script])
+        .output()
+        .expect("python3 must run");
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout),
+        "quick None 300\nquick 100 300\nquick 221.3 442.6\nquick 600 900\nquick 10000 900\nnightly None 5400\nnightly 100 5400\nnightly 221.3 5400\nnightly 600 5400\nnightly 10000 5400\nfull None 3600\nfull 100 3600\nfull 221.3 3600\nfull 600 3600\nfull 10000 3600\n",
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let control = fs::read_to_string(Path::new(root).join("testctl.py")).expect("the test control");
+    assert!(
+        control.contains("if self.load_at_start <= self.CALM:\n                updated[\"calm_duration_seconds\"] = duration"),
+        "only a run that began at a calm load is a measure for the budget"
+    );
+}
+
+#[test]
+fn a_prune_leaves_the_folder_another_prune_is_removing() {
+    let directory = Tangle::project("prune-working", "", None).directory;
+    let cache = directory.join("cache");
+    let own = std::process::id();
+    let aside = cache.join(format!(".rusterpret-removing-{own}-0.1.90-2-left"));
+    Live::put(&aside.join("library/lib.rlib"), &vec![0; 10_000]);
+    let working = cache.join(format!(".rusterpret-pruning-{own}.lock"));
+    let held = fs::File::create(&working).expect("the lock of a prune at work");
+    held.lock().expect("the lock held by the test");
+    let asked = || {
+        let output = Command::new(Live::BINARY)
+            .args(["cache", "prune", "--all"])
+            .env("RUSTERPRET_CACHE", &cache)
+            .output()
+            .expect("the command");
+        (
+            output.status.code(),
+            String::from_utf8_lossy(&output.stdout).into_owned(),
+        )
+    };
+    for _ in 0..2 {
+        let (code, said) = asked();
+        assert_eq!(code, Some(0), "{said}");
+        assert!(
+            said.contains("another prune is removing it") && !said.contains("\nremoved "),
+            "{said}"
+        );
+        assert!(
+            aside.join("library/lib.rlib").is_file(),
+            "the folder a prune at work holds was taken from it\n{said}"
+        );
+        assert!(
+            working.is_file(),
+            "the lock of a prune at work was removed\n{said}"
+        );
+    }
+    drop(held);
+    let (code, said) = asked();
+    assert_eq!(code, Some(0), "{said}");
+    assert!(
+        said.contains("left by a prune that was interrupted"),
+        "{said}"
+    );
+    assert!(!aside.exists(), "{said}");
+    let left: Vec<_> = fs::read_dir(&cache)
+        .expect("the cache folder")
+        .flatten()
+        .map(|entry| entry.file_name())
+        .collect();
+    assert_eq!(
+        left,
+        Vec::<std::ffi::OsString>::new(),
+        "the locks of prunes that ended are gone"
     );
 }
 

@@ -1,0 +1,136 @@
+== opt-level 0, page overflow-checks true, library overflow-checks true
+page a + b: panic
+page sum of a slice: panic
+page sum of copied, as the library has it: panic
+page pow: panic
+library plain_add: panic
+library inline_add: panic
+library generic_trait_add::<u8>: panic
+library generic_own::<u8>: panic
+library sum_inside: panic
+library sum_generic of the page: panic
+library pow_inside: panic
+library pow_generic::<u8>: panic
+library shared: panic
+library closure_inside: panic
+library neg_inside: panic
+library shl_inside: panic
+== opt-level 0, page overflow-checks true, library overflow-checks false
+page a + b: panic
+page sum of a slice: 44
+page sum of copied, as the library has it: 44
+page pow: panic
+library plain_add: 44
+library inline_add: 44
+library generic_trait_add::<u8>: panic
+library generic_own::<u8>: 44
+library sum_inside: 44
+library sum_generic of the page: panic
+library pow_inside: 64
+library pow_generic::<u8>: panic
+library shared: 44
+library closure_inside: 44
+library neg_inside: -128
+library shl_inside: 2
+== opt-level 0, page overflow-checks false, library overflow-checks true
+page a + b: 44
+page sum of a slice: panic
+page sum of copied, as the library has it: panic
+page pow: 64
+library plain_add: panic
+library inline_add: 44
+library generic_trait_add::<u8>: 44
+library generic_own::<u8>: 44
+library sum_inside: panic
+library sum_generic of the page: 44
+library pow_inside: panic
+library pow_generic::<u8>: 64
+library shared: panic
+library closure_inside: panic
+library neg_inside: panic
+library shl_inside: panic
+== opt-level 0, page overflow-checks false, library overflow-checks false
+page a + b: 44
+page sum of a slice: 44
+page sum of copied, as the library has it: 44
+page pow: 64
+library plain_add: 44
+library inline_add: 44
+library generic_trait_add::<u8>: 44
+library generic_own::<u8>: 44
+library sum_inside: 44
+library sum_generic of the page: 44
+library pow_inside: 64
+library pow_generic::<u8>: 64
+library shared: 44
+library closure_inside: 44
+library neg_inside: -128
+library shl_inside: 2
+== opt-level 3, page overflow-checks true, library overflow-checks true
+page a + b: panic
+page sum of a slice: panic
+page sum of copied, as the library has it: panic
+page pow: panic
+library plain_add: panic
+library inline_add: panic
+library generic_trait_add::<u8>: panic
+library generic_own::<u8>: panic
+library sum_inside: panic
+library sum_generic of the page: panic
+library pow_inside: panic
+library pow_generic::<u8>: panic
+library shared: panic
+library closure_inside: panic
+library neg_inside: panic
+library shl_inside: panic
+== opt-level 3, page overflow-checks true, library overflow-checks false
+page a + b: panic
+page sum of a slice: panic
+page sum of copied, as the library has it: panic
+page pow: panic
+library plain_add: 44
+library inline_add: 44
+library generic_trait_add::<u8>: panic
+library generic_own::<u8>: 44
+library sum_inside: 44
+library sum_generic of the page: panic
+library pow_inside: 64
+library pow_generic::<u8>: panic
+library shared: 44
+library closure_inside: 44
+library neg_inside: -128
+library shl_inside: 2
+== opt-level 3, page overflow-checks false, library overflow-checks true
+page a + b: 44
+page sum of a slice: 44
+page sum of copied, as the library has it: 44
+page pow: 64
+library plain_add: panic
+library inline_add: 44
+library generic_trait_add::<u8>: 44
+library generic_own::<u8>: 44
+library sum_inside: panic
+library sum_generic of the page: 44
+library pow_inside: panic
+library pow_generic::<u8>: 64
+library shared: panic
+library closure_inside: panic
+library neg_inside: panic
+library shl_inside: panic
+== opt-level 3, page overflow-checks false, library overflow-checks false
+page a + b: 44
+page sum of a slice: 44
+page sum of copied, as the library has it: 44
+page pow: 64
+library plain_add: 44
+library inline_add: 44
+library generic_trait_add::<u8>: 44
+library generic_own::<u8>: 44
+library sum_inside: 44
+library sum_generic of the page: 44
+library pow_inside: 64
+library pow_generic::<u8>: 64
+library shared: 44
+library closure_inside: 44
+library neg_inside: -128
+library shl_inside: 2

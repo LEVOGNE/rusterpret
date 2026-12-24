@@ -1,0 +1,13 @@
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test a_cycle_of_includes_and_more_than_64_included_files_end_with_their_reason_at_once ... FAILED
+test a_configuration_swapped_while_cargo_waits_moves_neither_the_build_folder_nor_the_flags ... FAILED
+test a_session_ends_at_its_longest_lifetime ... FAILED
+test tangle_a_profile_with_other_debug_assertions_for_one_package_of_the_chain ... ok
+test the_page_takes_overflow_checks_and_debug_assertions_from_its_profile_as_cargo_run ... ok
+thread 'a_cycle_of_includes_and_more_than_64_included_files_end_with_their_reason_at_once' (3135196) panicked at tests/acceptance.rs:22723:9:
+include-many-plain: it took 97.889024274s
+thread 'a_configuration_swapped_while_cargo_waits_moves_neither_the_build_folder_nor_the_flags' (3135190) panicked at tests/acceptance.rs:15259:14:
+cargo must wait at the gate before it checks: Timeout
+thread 'a_session_ends_at_its_longest_lifetime' (3177812) panicked at tests/acceptance.rs:13095:5:
+the session ended 3.679888503s after it was asked for and 3.666689761s after it opened
+test result: FAILED. 481 passed; 3 failed; 10 ignored; 0 measured; 0 filtered out; finished in 478.26s

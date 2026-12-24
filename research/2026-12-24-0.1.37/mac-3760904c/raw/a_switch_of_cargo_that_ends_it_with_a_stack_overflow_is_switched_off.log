@@ -1,0 +1,3 @@
+running 1 test
+test a_switch_of_cargo_that_ends_it_with_a_stack_overflow_is_switched_off ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 493 filtered out; finished in 0.00s

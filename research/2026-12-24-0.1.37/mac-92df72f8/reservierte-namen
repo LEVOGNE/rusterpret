@@ -1,0 +1,4 @@
+12524:    const STOOD: &'static str = "RUSTERPRET_CALLS_STOOD";
+16424:    const RESERVED: &'static str = "RUSTERPRET_";
+17804:            if name.starts_with(Self::RESERVED) {
+17806:                    "a configuration of cargo sets `{name}` under `[env]`, a name reserved for Rusterpret"

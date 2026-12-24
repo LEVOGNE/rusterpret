@@ -1,0 +1,7 @@
+test tangle_a_profile_with_other_debug_assertions_for_one_package_of_the_chain ... ok
+test with_a_snapshot_of_its_configuration_cargo_plans_the_units_it_plans_without_it ... FAILED
+test the_page_takes_overflow_checks_and_debug_assertions_from_its_profile_as_cargo_run ... ok
+thread 'with_a_snapshot_of_its_configuration_cargo_plans_the_units_it_plans_without_it' (3516185) panicked at tests/acceptance.rs:21933:9:
+assertion `left == right` failed: snapshot-plan-plain
+  the configuration of cargo sets target.cfg(all(unix, target_pointer_width = "64")).rustflags, and Rusterpret prepares for aarch64-apple-darwin, another target than this machine: cargo run would choose the flags of a target by this machine
+test result: FAILED. 481 passed; 1 failed; 10 ignored; 0 measured; 2 filtered out; finished in 314.71s

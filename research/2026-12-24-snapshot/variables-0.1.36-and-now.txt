@@ -1,0 +1,49 @@
+crates old {'___': 2, 'strsim': 1, 'a': 1, 'crate_page': 1} new {'___': 2, 'strsim': 1, 'a': 1, 'crate_page': 1}
+___ PWD 
+   old: $WORK/cost/e-X 
+   new: $WORK/wtm37/target/tmp/cache/V-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/HASH/calls/RUN/apart
+___ RUSTERPRET_CALLS_COPY 
+   old: $WORK/wtm37/target/tmp/cache/V-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/HASH/manifests/<pid>-1 
+   new: $WORK/wtm37/target/tmp/cache/V-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/HASH/manifests/<pid>-1
+___ RUSTERPRET_CALLS_STOOD 
+   old: None 
+   new: $WORK/cost/e-X
+a CARGO_MANIFEST_DIR 
+   old: $WORK/wtm37/target/tmp/cache/V-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/HASH/manifests/<pid>-1/a 
+   new: $WORK/wtm37/target/tmp/cache/V-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/HASH/manifests/<pid>-1/a
+a CARGO_MANIFEST_PATH 
+   old: $WORK/wtm37/target/tmp/cache/V-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/HASH/manifests/<pid>-1/a/Cargo.toml 
+   new: $WORK/wtm37/target/tmp/cache/V-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/HASH/manifests/<pid>-1/a/Cargo.toml
+a PWD 
+   old: $WORK/cost/e-X 
+   new: $WORK/wtm37/target/tmp/cache/V-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/HASH/calls/RUN/apart
+a RUSTERPRET_CALLS_COPY 
+   old: $WORK/wtm37/target/tmp/cache/V-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/HASH/manifests/<pid>-1 
+   new: $WORK/wtm37/target/tmp/cache/V-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/HASH/manifests/<pid>-1
+a RUSTERPRET_CALLS_STOOD 
+   old: None 
+   new: $WORK/cost/e-X
+crate_page CARGO_MANIFEST_DIR 
+   old: $WORK/wtm37/target/tmp/cache/V-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/HASH/manifests/<pid>-1 
+   new: $WORK/wtm37/target/tmp/cache/V-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/HASH/manifests/<pid>-1
+crate_page CARGO_MANIFEST_PATH 
+   old: $WORK/wtm37/target/tmp/cache/V-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/HASH/manifests/<pid>-1/Cargo.toml 
+   new: $WORK/wtm37/target/tmp/cache/V-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/HASH/manifests/<pid>-1/Cargo.toml
+crate_page PWD 
+   old: $WORK/cost/e-X 
+   new: $WORK/wtm37/target/tmp/cache/V-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/HASH/calls/RUN/apart
+crate_page RUSTERPRET_CALLS_COPY 
+   old: $WORK/wtm37/target/tmp/cache/V-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/HASH/manifests/<pid>-1 
+   new: $WORK/wtm37/target/tmp/cache/V-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/HASH/manifests/<pid>-1
+crate_page RUSTERPRET_CALLS_STOOD 
+   old: None 
+   new: $WORK/cost/e-X
+strsim PWD 
+   old: $WORK/cost/e-X 
+   new: $WORK/wtm37/target/tmp/cache/V-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/HASH/calls/RUN/apart
+strsim RUSTERPRET_CALLS_COPY 
+   old: $WORK/wtm37/target/tmp/cache/V-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/HASH/manifests/<pid>-1 
+   new: $WORK/wtm37/target/tmp/cache/V-2-nightly-2026-11-14-x86_64-unknown-linux-gnu/crates/HASH/manifests/<pid>-1
+strsim RUSTERPRET_CALLS_STOOD 
+   old: None 
+   new: $WORK/cost/e-X

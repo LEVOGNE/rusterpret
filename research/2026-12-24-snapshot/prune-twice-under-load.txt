@@ -1,0 +1,18 @@
+..........
+failures:
+
+---- the_cache_command_lists_and_prunes_only_folders_it_made_of_other_versions stdout ----
+
+thread 'the_cache_command_lists_and_prunes_only_folders_it_made_of_other_versions' (2494747) panicked at tests/acceptance.rs:11738:9:
+assertion `left == right` failed: 0.1.90-2-left: what a prune left is removed once
+[(Some(0), "kept 0.1.36-2-nightly-own (2 MB): this version\ngone 0.1.40-2-nightly-many: another process removed it\ngone 0.1.41-2-nightly-many: another process removed it\ngone 0.1.42-2-nightly-many: another process removed it\nremoved 0.1.43-2-nightly-many (1 MB)\ngone 0.1.44-2-nightly-many: another process removed it\ngone 0.1.45-2-nightly-many: another process removed it\ngone 0.1.46-2-nightly-many: another process removed it\ngone 0.1.47-2-nightly-many: another process removed it\ngone 0.1.48-2-nightly-many: another process removed it\ngone 0.1.49-2-nightly-many: another process removed it\ngone 0.1.50-2-nightly-many: another process removed it\ngone 0.1.51-2-nightly-many: another process removed it\ngone 0.1.52-2-nightly-many: another process removed it\ngone 0.1.53-2-nightly-many: another process removed it\ngone 0.1.54-2-nightly-many: another process removed it\ngone 0.1.55-2-nightly-many: another process removed it\ngone 0.1.56-2-nightly-many: another process removed it\ngone 0.1.57-2-nightly-many: another process removed it\ngone 0.1.58-2-nightly-many: another process removed it\ngone 0.1.59-2-nightly-many: another process removed it\ngone 0.1.97-2-nightly-used: another process removed it\ngone 0.1.98-2-nightly-preparing: another process removed it\nremoved .rusterpret-removing-2495274-0.1.90-2-left (0 MB): left by a prune that was interrupted\nremoved .rusterpret-removing-501-0.1.91-2-left (1 MB): left by a prune that was interrupted\ngone .rusterpret-removing-502-0.1.92-2-left: another process removed it\nremoved .rusterpret-removing-503-0.1.93-2-left (1 MB): left by a prune that was interrupted\ngone .rusterpret-removing-504-0.1.94-2-left: another process removed it\ngone .rusterpret-removing-505-0.1.95-2-left: another process removed it\nfreed 1 MB\n"), (Some(0), "kept 0.1.36-2-nightly-own (2 MB): this version\ngone 0.1.40-2-nightly-many: another process removed it\ngone 0.1.41-2-nightly-many: another process removed it\ngone 0.1.42-2-nightly-many: another process removed it\nkept 0.1.43-2-nightly-many (1 MB): another process holds its lock: a start of that version that prepares it, or another prune\nremoved 0.1.44-2-nightly-many (1 MB)\ngone 0.1.45-2-nightly-many: another process removed it\nkept 0.1.46-2-nightly-many (1 MB): another process holds its lock: a start of that version that prepares it, or another prune\nremoved 0.1.47-2-nightly-many (1 MB)\nkept 0.1.48-2-nightly-many (1 MB): another process holds its lock: a start of that version that prepares it, or another prune\nremoved 0.1.49-2-nightly-many (1 MB)\nkept 0.1.50-2-nightly-many (1 MB): another process holds its lock: a start of that version that prepares it, or another prune\nremoved 0.1.51-2-nightly-many (1 MB)\nremoved 0.1.52-2-nightly-many (1 MB)\nremoved 0.1.53-2-nightly-many (1 MB)\nremoved 0.1.54-2-nightly-many (1 MB)\ngone 0.1.55-2-nightly-many: another process removed it\ngone 0.1.56-2-nightly-many: another process removed it\ngone 0.1.57-2-nightly-many: anothe
+  left: 2
+ right: 1
+
+
+failures:
+    the_cache_command_lists_and_prunes_only_folders_it_made_of_other_versions
+
+test result: FAILED. 472 passed; 1 failed; 10 ignored; 0 measured; 0 filtered out; finished in 598.14s
+
+error: test failed, to rerun pass `--test acceptance`

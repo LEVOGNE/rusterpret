@@ -1,0 +1,11 @@
+
+running 1 test
+test a_remnant_of_the_own_process_number_is_removed_and_one_that_would_be_overwritten_stays ... ok
+
+successes:
+
+successes:
+    a_remnant_of_the_own_process_number_is_removed_and_one_that_would_be_overwritten_stays
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 490 filtered out; finished in 0.04s
+
