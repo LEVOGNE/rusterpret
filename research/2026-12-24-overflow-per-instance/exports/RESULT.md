@@ -39,3 +39,33 @@ which differ between sessions for closures; each was a fault of the probe, not o
 
 Not run: `serde_core`, whose build script sets `OUT_DIR` (the probe does not run build scripts);
 another target than x86_64-unknown-linux-gnu; a crate that two libraries both share.
+
+## Without replacing a query: `--emit=mir` (second round, 2026-12-24)
+
+Condition of the coordinator: why does rustc not compute these lists in a check build, and does
+the analysis compute the same as a real build? The pinned source answers the first part:
+`reachable_non_generics_provider` and `exported_generic_symbols_provider_local` return nothing
+when `!tcx.sess.opts.output_types.should_codegen()`, and `should_codegen` is true for
+`OutputType::Mir` (`rustc_session/src/config.rs:958`). The check is a shortcut for builds that
+produce no code; `reachable_non_generics_helper` exists "without the should codegen check so Miri
+can access it". A check build that also asks for `--emit=mir` therefore runs rustc's own providers,
+and rustc writes the lists into the metadata itself; no query is replaced.
+
+`compare2.py <project> <page> <crates>` builds the project twice, `cargo build` and `cargo check`
+with `RUSTFLAGS=--emit=mir`, and reads from a session of the page the list each metadata holds.
+Symbol names are compared without the hashes of the crates (`Cs…_`), because cargo gives a check
+and a build different `-C metadata`.
+
+| crate | real build | check with `--emit=mir` | both |
+| --- | ---: | ---: | ---: |
+| `l` of this folder, opt-level 0 | 17 | 17 | 17 |
+| strsim | 267 | 267 | 267 |
+| smallvec | 7 | 7 | 7 |
+| memchr | 74 | 74 | 74 |
+| itoa | 21 | 21 | 21 |
+| serde_json | 556 | 556 | 556 |
+| serde_core (with a build script) | 74 | 74 | 74 |
+
+So the build takes the route of rustc itself: when a package has other overflow checks than the
+page, the preparation asks cargo for `--emit=mir` as well, and the analysis reads
+`exported_generic_symbols` and `is_reachable_non_generic` from the metadata as rustc does.
