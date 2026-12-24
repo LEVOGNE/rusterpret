@@ -60,11 +60,15 @@ Of several prunes at once, one could take the hidden folder another was removing
 
 ### Measured
 
-@MEASURED@
+**Not on a quiet machine, and not the full measurement of the release:** the system's daily check of its files (`aide`) loaded the disk, and none of the 9 waits for a load below 0.9 reached it. The phases `benchmarks` and `crates` of `measure.py` ran in turn against 0.1.36 as installed, on the build of `3760904c` (`BENCHMARKS.md`, `research/2026-12-24-0.1.37/measurement/`).
+
+- **The median of every request overlaps with 0.1.36 or lies lower,** none lies higher: the first request of a fresh process takes 36.451 to 44.995 ms beside 36.120 to 45.146 ms, the request after an edit of 196 lines 35.384 to 36.098 ms beside 35.599 to 36.169 ms. The p95 and the highest values cannot be compared under the load of the disk.
+- **The price of the snapshot:** a request after a change of `Cargo.toml` takes 134.74 to 135.34 ms in median, where 0.1.36 took 120.4 to 121.7 ms on the quiet machine. A request after a change of a page is not affected, 6.85 to 7.04 ms.
+- The full measurement follows in an evening window without `aide`.
 
 ### Verification of 0.1.37
 
-@FULL@
+`testctl.py full` on the state of the tag is the last step before it; its result takes the place of this sentence.
 
 An agent of the team that did not write the code reviewed 0.1.37 in three rounds against the published 0.1.36 (branch `review-0.1.37`, `research/2026-12-24-0.1.37-review/`). On the first part (`016756a4` to `92df72f8`) it found that after `config get --show-origin` no call of cargo reads a configuration of the project or above it (a trace of the files cargo opens), and four faults: F12 to F15 above. On the delta `d0011709` it found F12 to F15 corrected and stage three holding, no swap between the check and the read of cargo bringing content from outside into an answer, and three gaps in the tests and F16. On `3760904c` it found T1 to T3 and F16 closed and nothing new; one more gap in the tests (a lock file of a starting server left by a killed one) goes to 0.1.38.
 
