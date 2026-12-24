@@ -1,0 +1,9 @@
+baseline: SURVIVED
+flag-without-value-missed: KILLED by overflow_checks_that_differ_beside_crates_rustflags_and_opt_levels_answer_as_cargo_run_or_are_refused
+debug-assertions-of-the-flags-ignored: KILLED by overflow_checks_that_differ_beside_crates_rustflags_and_opt_levels_answer_as_cargo_run_or_are_refused
+flags-beat-a-named-overflow-setting: KILLED by overflow_checks_that_differ_beside_crates_rustflags_and_opt_levels_answer_as_cargo_run_or_are_refused
+first-flag-wins: SURVIVED
+y-and-true-read-as-off: SURVIVED
+one-word-form-missed: KILLED by overflow_checks_that_differ_beside_crates_rustflags_and_opt_levels_answer_as_cargo_run_or_are_refused
+key-without-fingerprint: KILLED by a_running_server_follows_a_change_between_two_states_with_other_overflow_checks
+no-cast-and-no-constant-is-a-check: SURVIVED
