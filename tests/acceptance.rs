@@ -29605,7 +29605,7 @@ fn tangle_a_denied_lint_from_a_configuration_is_capped_for_a_crate_and_holds_for
 }
 
 #[test]
-fn tangle_a_profile_with_other_overflow_checks_for_one_package_of_the_chain_is_refused() {
+fn tangle_a_profile_with_other_overflow_checks_for_one_package_of_the_chain_answers_as_cargo_run() {
     Tangle {
         name: "21",
         files: &[
@@ -29622,7 +29622,7 @@ fn tangle_a_profile_with_other_overflow_checks_for_one_package_of_the_chain_is_r
             ("c/src/lib.rs", "pub fn checked() -> bool {\n    cfg!(debug_assertions)\n}\n\npub fn added(value: i32) -> i32 {\n    std::hint::black_box(value) + std::hint::black_box(2)\n}\n"),
         ],
         settings: &[],
-        ways: &[("plain", Some("is compiled with overflow-checks off and the page with overflow-checks on")), ("interface", Some("is compiled with overflow-checks off and the page with overflow-checks on"))],
+        ways: &[("plain", None), ("interface", None)],
         apple: &[],
     }
     .held();
@@ -29641,6 +29641,107 @@ impl Instanced {
             "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nl = {{ path = \"l\" }}\n\n[profile.dev]\nopt-level = {level}\noverflow-checks = {page}\n\n[profile.dev.package.l]\noverflow-checks = {library}\n"
         )
     }
+}
+
+#[test]
+fn a_running_server_follows_the_overflow_checks_of_a_library_when_they_change_and_change_back() {
+    let laid = |name: &str, library: bool| {
+        Project::lay(
+            name,
+            &[
+                ("Cargo.toml", Instanced::manifest(0, true, library).as_str()),
+                ("index.rs", Instanced::PAGE),
+                ("src/main.rs", Instanced::MAIN),
+                (
+                    "rust-toolchain.toml",
+                    "[toolchain]\nchannel = \"nightly-2026-11-14\"\n",
+                ),
+                (
+                    "l/Cargo.toml",
+                    "[package]\nname = \"l\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n",
+                ),
+                ("l/src/lib.rs", Instanced::LIBRARY),
+            ],
+        )
+    };
+    let project = laid("instanced-switch", true);
+    let live = project.serve(&[], &Project::TOKEN);
+    for (step, library) in [true, false, true].into_iter().enumerate() {
+        let twin = laid(&format!("instanced-switch-native-{step}"), library);
+        let native = Fold::run(&twin);
+        assert!(
+            native.status.success(),
+            "{}",
+            String::from_utf8_lossy(&native.stderr)
+        );
+        let expected = String::from_utf8_lossy(&native.stdout).into_owned();
+        fs::write(
+            project.site.join("Cargo.toml"),
+            Instanced::manifest(0, true, library),
+        )
+        .expect("the manifest of the step");
+        let mut answered = String::new();
+        for n in 0..Instanced::CALLS {
+            let reply = live.get(&format!("/?n={n}"));
+            let value = match reply.status {
+                200 => reply.body.trim().to_owned(),
+                500 => String::from("panic"),
+                other => panic!("step {step}, call {n}: {other} {}", reply.body),
+            };
+            answered.push_str(&format!("{n} {value}\n"));
+        }
+        assert_eq!(
+            answered,
+            expected,
+            "step {step}, library checks {library}\n{}",
+            live.told()
+        );
+    }
+}
+
+#[test]
+fn an_instance_two_libraries_share_with_other_overflow_checks_is_refused() {
+    let library = |name: &str| {
+        format!("pub fn {name}(values: &[u8]) -> u8 {{\n    values.iter().sum()\n}}\n")
+    };
+    let (one, two) = (library("first"), library("second"));
+    let project = Project::lay(
+        "instanced-two",
+        &[
+            (
+                "Cargo.toml",
+                "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nla = { path = \"la\" }\nlb = { path = \"lb\" }\n\n[profile.dev]\nopt-level = 0\noverflow-checks = true\n\n[profile.dev.package.la]\noverflow-checks = false\n",
+            ),
+            (
+                "index.rs",
+                "pub fn run() -> String {\n    let values = [std::hint::black_box(200u8), 100];\n    format!(\"{} {} {}\", la::first(&[1]), lb::second(&[1]), values.iter().sum::<u8>())\n}\n",
+            ),
+            (
+                "rust-toolchain.toml",
+                "[toolchain]\nchannel = \"nightly-2026-11-14\"\n",
+            ),
+            (
+                "la/Cargo.toml",
+                "[package]\nname = \"la\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n",
+            ),
+            ("la/src/lib.rs", one.as_str()),
+            (
+                "lb/Cargo.toml",
+                "[package]\nname = \"lb\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n",
+            ),
+            ("lb/src/lib.rs", two.as_str()),
+        ],
+    );
+    let live = project.serve(&[], &Project::TOKEN);
+    let reply = live.get("/");
+    assert_eq!(reply.status, 501, "{}\n{}", reply.body, live.told());
+    assert!(
+        reply.body.contains(
+            "two libraries share an instance of a generic function with other overflow checks"
+        ),
+        "{}",
+        reply.body
+    );
 }
 
 #[test]
@@ -29702,7 +29803,7 @@ fn overflow_checks_of_a_page_and_its_library_follow_each_instance_as_cargo_run()
 }
 
 #[test]
-fn tangle_a_page_without_overflow_checks_and_a_library_with_them_is_refused() {
+fn tangle_a_page_without_overflow_checks_and_a_library_with_them_answers_as_cargo_run() {
     Tangle {
         name: "21c",
         files: &[
@@ -29717,7 +29818,7 @@ fn tangle_a_page_without_overflow_checks_and_a_library_with_them_is_refused() {
             ("a/src/lib.rs", "pub fn value() -> i32 {\n    [std::hint::black_box(i32::MAX), -2].iter().sum()\n}\n"),
         ],
         settings: &[],
-        ways: &[("plain", Some("is compiled with overflow-checks on and the page with overflow-checks off")), ("interface", Some("is compiled with overflow-checks on and the page with overflow-checks off"))],
+        ways: &[("plain", None), ("interface", None)],
         apple: &[],
     }
     .held();
