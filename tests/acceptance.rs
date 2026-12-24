@@ -21722,14 +21722,19 @@ fn no_variable_a_page_can_ask_for_names_the_folder_cargo_runs_in() {
         let name = format!("snapshot-asked-{way}");
         let project = Tangle::project(&name, "\n[dependencies]\na = { path = \"a\" }\n", None);
         Live::put(&project.site.join("index.rs"), page(&names).as_bytes());
-        let live = project.serve(options, &Project::TOKEN);
+        let given = project.site.display().to_string();
+        let mut settings = Project::TOKEN.to_vec();
+        settings.push(("PWD", given.as_str()));
+        let live = project.serve(options, &settings);
         if way != "interface" {
             let reply = live.get("/");
             assert_eq!(reply.status, 200, "{name}: {}\n{}", reply.body, live.told());
             let lines: Vec<&str> = reply.body.lines().collect();
             assert_eq!(lines.len(), names.len(), "{name}: {}", reply.body);
-            let stands = fs::canonicalize(&project.site).expect("the folder of the project");
-            assert_eq!(lines[0], stands.display().to_string(), "{name}: PWD");
+            assert_eq!(
+                lines[0], given,
+                "{name}: PWD is the folder as the server was given it"
+            );
             for (asked, value) in names.iter().zip(&lines) {
                 clear(&name, asked, value);
             }
@@ -21826,6 +21831,62 @@ fn a_relative_value_under_env_is_joined_to_the_folder_of_the_file_that_sets_the_
             "{name}\n{}",
             live.told()
         );
+    }
+}
+
+#[test]
+fn pwd_of_a_page_is_what_cargo_run_gives_through_a_link_and_with_a_value_of_env() {
+    let index = "pub fn run() -> String {\n    format!(\"{} {}\", a::value(), option_env!(\"PWD\").unwrap_or(\"-\"))\n}\n";
+    for (case, setting) in [
+        ("link", ""),
+        (
+            "forced",
+            "[env]\nPWD = { value = \"/forced\", force = true }\n",
+        ),
+        ("unforced", "[env]\nPWD = \"/unforced\"\n"),
+    ] {
+        let name = format!("pwd-{case}");
+        let project = Tangle::project(&name, "\n[dependencies]\na = { path = \"a\" }\n", None);
+        Live::put(&project.site.join("index.rs"), index.as_bytes());
+        if !setting.is_empty() {
+            Live::put(&project.site.join(".cargo/config.toml"), setting.as_bytes());
+        }
+        let link = project.directory.join("through");
+        std::os::unix::fs::symlink(&project.site, &link).expect("the link to the project");
+        let shown = link.display().to_string();
+        let native = project.cargo_with(
+            &[
+                "run",
+                "--offline",
+                "-q",
+                "--target-dir",
+                &project.directory.join("native").display().to_string(),
+            ],
+            &[("PWD", shown.as_str())],
+        );
+        assert!(
+            native.status.success(),
+            "{name}: {}",
+            String::from_utf8_lossy(&native.stderr)
+        );
+        let expected = String::from_utf8_lossy(&native.stdout).trim().to_owned();
+        let mut settings = Project::TOKEN.to_vec();
+        settings.push(("PWD", shown.as_str()));
+        let live = project.serve(&[], &settings);
+        let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.body.clone()),
+            (200, expected.clone()),
+            "{name}\n{}",
+            live.told()
+        );
+        if case == "link" {
+            assert_eq!(
+                expected,
+                format!("1 {shown}"),
+                "{name}: cargo run gives the link"
+            );
+        }
     }
 }
 

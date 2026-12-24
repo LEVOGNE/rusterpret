@@ -12632,9 +12632,16 @@ impl Shim {
         let base = self.base();
         let mut environment = Vec::new();
         let stood = std::env::var_os(Self::STOOD).filter(|stood| !stood.is_empty());
+        let apart = self.folder.join(Frozen::APART);
+        let shelled = |value: &OsString| {
+            let value = Path::new(value);
+            value == apart
+                || fs::canonicalize(value)
+                    .is_ok_and(|real| fs::canonicalize(&apart).is_ok_and(|other| other == real))
+        };
         for (name, value) in std::env::vars_os() {
             let value = match &stood {
-                Some(stood) if name == Self::STANDING => stood.clone(),
+                Some(stood) if name == Self::STANDING && shelled(&value) => stood.clone(),
                 _ => value,
             };
             let marks = (
@@ -16366,6 +16373,7 @@ impl Graph {
 
 struct Crates {
     root: Option<PathBuf>,
+    given: PathBuf,
     session: bool,
     bare: bool,
     library: PathBuf,
@@ -16501,7 +16509,7 @@ impl Crates {
     const PLAYGROUND: &'static str = "rusterpret: a Cargo.toml is not supported in a session of the playground. A session prepares no dependencies, because cargo would run on the machine of the playground. A project with dependencies runs with rusterpret serve on your own machine.";
 
     fn new(
-        root: Option<PathBuf>,
+        (root, given): (Option<PathBuf>, PathBuf),
         library: PathBuf,
         bare: bool,
         limit: Duration,
@@ -16542,6 +16550,7 @@ impl Crates {
         }
         Arc::new(Crates {
             root,
+            given,
             session: std::env::var_os(Self::SESSION).is_some_and(|value| !value.is_empty()),
             bare,
             library,
@@ -17546,9 +17555,10 @@ impl Crates {
             "CARGO_TARGET_{}_LINKER",
             Library::HOST.to_uppercase().replace(['-', '.'], "_")
         );
-        let stood = match alive {
-            true => OsString::new(),
-            false => fs::canonicalize(root)
+        let stood = match (alive, self.root.as_deref() == Some(root)) {
+            (true, _) => OsString::new(),
+            (false, true) => self.given.clone().into_os_string(),
+            (false, false) => fs::canonicalize(root)
                 .unwrap_or_else(|_| root.to_path_buf())
                 .into_os_string(),
         };
@@ -19663,21 +19673,63 @@ impl Page {
 struct Site {
     root: PathBuf,
     single: Option<String>,
+    given: PathBuf,
 }
 
 impl Site {
     fn open(target: &str) -> Option<Site> {
         let path = Path::new(target);
         let root = fs::canonicalize(path).ok()?;
+        let given = Self::logical(path, &root);
         if root.is_dir() {
-            return Some(Site { root, single: None });
+            return Some(Site {
+                root,
+                single: None,
+                given,
+            });
         }
         (root.is_file() && path.extension().is_some_and(|extension| extension == "rs")).then(|| {
             Site {
                 root,
                 single: Some(target.to_owned()),
+                given,
             }
         })
+    }
+
+    fn logical(path: &Path, root: &Path) -> PathBuf {
+        use std::os::unix::fs::MetadataExt;
+        let same = |one: &Path, other: &Path| {
+            let mark = |path: &Path| {
+                fs::metadata(path)
+                    .ok()
+                    .map(|found| (found.dev(), found.ino()))
+            };
+            mark(one).is_some() && mark(one) == mark(other)
+        };
+        let here = std::env::var_os("PWD")
+            .map(PathBuf::from)
+            .filter(|here| here.is_absolute() && same(here, Path::new(".")))
+            .or_else(|| std::env::current_dir().ok());
+        let joined = match (path.is_absolute(), here) {
+            (true, _) => path.to_path_buf(),
+            (false, Some(here)) => here.join(path),
+            (false, None) => return root.to_path_buf(),
+        };
+        let mut logical = PathBuf::new();
+        for part in joined.components() {
+            match part {
+                std::path::Component::CurDir => {}
+                std::path::Component::ParentDir => {
+                    logical.pop();
+                }
+                other => logical.push(other),
+            }
+        }
+        match same(&logical, root) {
+            true => logical,
+            false => root.to_path_buf(),
+        }
     }
 
     fn label(&self) -> String {
@@ -20534,7 +20586,7 @@ impl Fuzz {
                 workshop: Workshop {
                     shelf: Mutex::default(),
                     crates: Crates::new(
-                        None,
+                        (None, PathBuf::new()),
                         PathBuf::new(),
                         true,
                         Duration::from_secs(Crates::LIMIT),
@@ -25946,7 +25998,10 @@ impl Cli {
             String::new()
         };
         let crates = Crates::new(
-            site.single.is_none().then(|| site.root.clone()),
+            (
+                site.single.is_none().then(|| site.root.clone()),
+                site.given.clone(),
+            ),
             library.clone(),
             !within.is_empty(),
             options.cargo,
