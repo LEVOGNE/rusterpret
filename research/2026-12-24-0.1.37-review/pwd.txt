@@ -1,0 +1,22 @@
+[env] PWD forced
+   cargo run: /forced|P|falsefalsefalse
+   r36       SAME: /forced|P|falsefalsefalse
+   r37       DIFF: B/up/site|P|falsefalsefalse
+[env] PWD relative and forced
+   cargo run: B/up/site/sub|P|falsefalsefalse
+   r36       SAME: B/up/site/sub|P|falsefalsefalse
+   r37       DIFF: B/up/site|P|falsefalsefalse
+[env] PWD not forced
+   cargo run: T|P|falsefalsefalse
+   r36       DIFF: B/up/site|P|falsefalsefalse
+   r37       DIFF: B/up/site|P|falsefalsefalse
+[env] OLDPWD forced
+   cargo run: T|/old|falsefalsefalse
+   r36       DIFF: B/up/site|/old|falsefalsefalse
+   r37       DIFF: B/up/site|/old|falsefalsefalse
+no setting
+   cargo run: T|P|falsefalsefalse
+   r36       DIFF: B/up/site|P|falsefalsefalse
+   r37       DIFF: B/up/site|P|falsefalsefalse
+
+[exited with code 0]

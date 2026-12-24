@@ -1,0 +1,14 @@
+strings without the multi-line one
+   cargo run: -|a # b, c ] [|lit\\x # y|-|dotted|tab	here|ä😀| lead and trail ||x = y|falsefalsefalse
+   r36       SAME: -|a # b, c ] [|lit\\x # y|-|dotted|tab	here|ä😀| lead and trail ||x = y|falsefalsefalse
+   r37       SAME: -|a # b, c ] [|lit\\x # y|-|dotted|tab	here|ä😀| lead and trail ||x = y|falsefalsefalse
+a newline written as an escape
+   cargo run: -|-|-|two
+lines|-|-|-|-|-|-|falsefalsefalse
+   r36       SAME: -|-|-|two
+lines|-|-|-|-|-|-|falsefalsefalse
+   r37       DIFF: 501: rusterpret: the project asks for what this version does not prepare: the configuration of cargo holds a line this version cannot take into its snapshot: env.D = """ Rusterpret prepares dependencies from crates.io with cargo check, which runs no code of theirs, and refuses before that what would run 
+relative in the project with a dotted name
+   cargo run: B/up/site/rel2|-|-|-|B/up/site/rel|-|-|-|-|-|falsefalsefalse
+   r36       SAME: B/up/site/rel2|-|-|-|B/up/site/rel|-|-|-|-|-|falsefalsefalse
+   r37       SAME: B/up/site/rel2|-|-|-|B/up/site/rel|-|-|-|-|-|falsefalsefalse

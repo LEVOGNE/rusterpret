@@ -1,0 +1,18 @@
+== no-session
+test the_budget_of_quick_follows_the_last_calm_run_and_only_quick ... ok
+test the_test_control_ends_the_processes_of_an_area_it_stops_and_no_others has been running for over 60 seconds
+test the_test_control_ends_the_processes_of_an_area_it_stops_and_no_others ... FAILED
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 485 filtered out; finished in 300.05s
+== kill-only-leader
+test the_budget_of_quick_follows_the_last_calm_run_and_only_quick ... ok
+test the_test_control_ends_the_processes_of_an_area_it_stops_and_no_others ... FAILED
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 485 filtered out; finished in 11.06s
+== budget-3x
+test the_budget_of_quick_follows_the_last_calm_run_and_only_quick ... FAILED
+test the_test_control_ends_the_processes_of_an_area_it_stops_and_no_others ... ok
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 485 filtered out; finished in 1.15s
+== budget-all-profiles
+test the_budget_of_quick_follows_the_last_calm_run_and_only_quick ... ok
+test the_test_control_ends_the_processes_of_an_area_it_stops_and_no_others ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 485 filtered out; finished in 1.15s
+
