@@ -58,8 +58,8 @@ programa es el de la etiqueta (`research/2026-12-24-0.1.37/measurement/`). Los d
 corrieron por turnos, así que el disco pesó sobre ambos por igual: **las medianas se pueden
 comparar, el p95 y los valores más altos no.** Durante la primera ejecución del programa más antiguo
 corrieron en la misma máquina, durante unos minutos, las pruebas de otra rama; otros procesos usaron
-0.16 procesadores en esa ejecución. La medición completa sigue en una ventana de la tarde sin
-`aide`.
+0.16 procesadores en esa ejecución. La medición completa, tomada esa misma tarde sin `aide`, es la
+última parte de esta sección.
 
 | Entorno | Valor |
 | --- | --- |
@@ -121,6 +121,78 @@ tres ejecuciones, milisegundos.
   la instantánea volvía a iniciar el proceso de análisis en cada cambio de `Cargo.toml`, 170 ms en
   lugar de 120 ms; la causa y la corrección están en la 0.1.37 del registro de cambios y en
   `research/2026-12-24-snapshot/pwd-and-the-analysis.md`.
+
+### La medición completa de la 0.1.37, añadida el 2026-12-24
+
+Medida en la ventana de la tarde, de 20:55 a 22:43, después de que la comprobación diaria del
+sistema hubiera cargado el disco desde la mañana hasta la tarde. Cada fase de `measure.py` corrió
+contra la 0.1.36 tal como se instala desde crates.io, sobre la compilación release de `3760904c`,
+cuyo programa es el de la etiqueta, un binario de 2,951,976 bytes
+(`research/2026-12-24-0.1.37/measurement-full/`). 32 de las 35 esperas a una carga por debajo de 0.9
+la alcanzaron; las tres que no la alcanzaron fueron antes de la segunda y la tercera ejecución de
+`endurance` (carga 1.26 y 3.46) y antes de la primera ejecución de `interface` (carga 2.15), y otros
+procesos usaron 0.02 a 0.40 procesadores durante una ejecución. La presión de entrada y salida que
+informa el kernel, leída cada 30 s durante toda la ejecución, fue del 2.8 por ciento de los últimos
+10 s en la mediana, del 65 por ciento en el p95 y del 81.6 por ciento como máximo; fue más alta
+durante cinco minutos después de la primera ejecución de `endurance`, mientras la segunda esperaba.
+La primera pasada terminó a las 21:14 en la fase `written`: el proceso de análisis de un servidor de
+la 0.1.37 que acababa de terminarse con KILL escribió su semilla en la carpeta de caché que se
+estaba eliminando. Sus tres ejecuciones del benchmark se conservaron y las demás fases se
+repitieron; la causa es un hallazgo para la 0.1.38 (véase el registro de cambios). La mediana y el
+p95 más bajos y más altos de tres ejecuciones por turnos, milisegundos; estas cifras sustituyen a
+las de arriba, que se tomaron bajo la carga del disco.
+
+| Medición | Muestras | 0.1.36 mediana | 0.1.36 p95 | 0.1.37 mediana | 0.1.37 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| arranque del proceso hasta que el puerto está abierto | 20 | 6.928 a 7.174 | 8.019 a 10.885 | 7.410 a 7.529 | 10.661 a 11.400 |
+| primera petición de un proceso nuevo | 20 | 36.594 a 38.299 | 47.690 a 56.919 | 37.163 a 48.687 | 54.498 a 60.175 |
+| petición sobre una versión reutilizada, 7 líneas | 5,000 | 0.149 a 0.192 | 0.188 a 0.244 | 0.148 a 0.179 | 0.193 a 0.249 |
+| petición después de una edición, 7 líneas | 300 | 6.118 a 6.216 | 6.807 a 9.192 | 6.174 a 6.353 | 6.711 a 10.064 |
+| petición después de una edición, 59 líneas | 300 | 7.803 a 7.942 | 8.471 a 9.156 | 7.713 a 7.969 | 8.237 a 22.775 |
+| petición después de una edición, error de tipos | 300 | 10.449 a 10.528 | 11.339 a 14.120 | 10.244 a 10.587 | 14.156 a 26.989 |
+| petición después de una edición, 196 líneas | 300 | 35.471 a 35.738 | 45.541 a 48.441 | 35.253 a 35.651 | 46.940 a 48.627 |
+| petición después de una edición de un módulo, 101 líneas | 300 | 24.593 a 24.770 | 33.307 a 33.936 | 24.492 a 24.638 | 33.110 a 34.033 |
+| petición fib(27) interpretada | 30 | 36.626 a 37.695 | 37.548 a 38.658 | 31.155 a 31.647 | 32.896 a 40.685 |
+| petición detenida por el límite de pasos | 10 | 568.137 a 580.722 | 574.692 a 590.688 | 476.503 a 484.981 | 486.623 a 504.963 |
+| formulario que guarda un expediente (`sync_all`) | 300 | 67.886 a 78.123 | 78.884 a 80.250 | 67.864 a 78.121 | 78.920 a 79.050 |
+| formulario para un expediente que ya está guardado | 300 | 0.413 a 0.436 | 0.747 a 0.765 | 0.406 a 0.438 | 0.678 a 0.768 |
+
+- **Las medianas de nueve filas se solapan con las de la 0.1.36.** El arranque del proceso queda más
+  alto con la 0.1.37, 7.410 a 7.529 ms junto a 6.928 a 7.174 ms; en la medición de la mañana quedaba
+  más bajo, 7.212 a 7.435 ms junto a 7.554 a 7.817 ms, así que las dos juntas no muestran ninguna
+  diferencia entre los programas.
+- **fib(27) y la petición detenida por el límite de pasos quedan más bajas con la 0.1.37,** 31.155 a
+  31.647 ms junto a 36.626 a 37.695 ms y 476.503 a 484.981 ms junto a 568.137 a 580.722 ms. No es
+  una ganancia de la 0.1.37: la misma 0.1.36 instalada tardó 31.471 a 31.710 ms y 481.791 a 488.226
+  ms por la mañana, y su compilación de la etiqueta 31.609 a 32.701 ms y 477.603 a 489.563 ms el
+  2026-12-23. Esa tarde las tres ejecuciones de la 0.1.36 instalada fueron más lentas en las
+  peticiones que solo interpretan; no se afirma ninguna causa.
+- **De los once programas de ejemplo, dos quedan fuera,** ambos más bajos con la 0.1.37 y con los
+  mismos pasos: `doubled.rs` con 0.148 a 0.149 ms junto a 0.160 a 0.195 ms, y `numbers.rs` con 0.442
+  a 0.449 ms junto a 0.452 a 0.490 ms (M5 del inventario).
+- **El primer arranque con una carpeta de caché vacía** tarda 14.59 a 15.02 s con la 0.1.37 y 14.31
+  a 15.22 s con la 0.1.36, tres arranques de cada una por turnos.
+- **`endurance`, tres ejecuciones:** una preparación de 196 líneas tarda 35.0 a 35.5 ms en la
+  mediana con un cliente y 35.6 a 35.7 ms con cuatro clientes sobre cuatro páginas en una máquina en
+  reposo, y 97.8 a 99.9 ms mientras cada procesador está ocupado. Tras 5,001 preparaciones de un
+  cliente el proceso de análisis retiene 62.6 a 81.8 MiB de memoria anónima; en una de las tres
+  ejecuciones son unos 20 MiB más que en las otras (M1 del inventario).
+- **24 páginas, cada una pedida una vez y editada dos veces, con la interfaz:** el servidor retiene
+  al final 43.5 MiB de memoria anónima con ambos programas, el proceso de análisis 127.8 MiB con la
+  0.1.37 y 131.7 MiB con la 0.1.36.
+- **La ejecución larga de `measure.py`, cuatro clientes sobre cuatro páginas,** 100,000
+  preparaciones con la 0.1.37 y 20,000 con la 0.1.36: tras 20,000 los procesos de análisis retienen
+  304.6 MiB de memoria anónima donde la 0.1.36 retiene 315.5 MiB, y 383.2 MiB tras 100,000, donde la
+  0.1.36 retenía 339.5 MiB el 2026-12-23. En esta ejecución tres de los cuatro procesos de análisis
+  de la 0.1.37 retenían al final unos 20 MiB más que el cuarto, el escalón de M1 del inventario.
+- **El playground, tres ejecuciones de 15 sesiones:** un guardado hasta que la vista previa lo
+  muestra tarda 22.0 a 22.2 ms en la mediana, donde la 0.1.36 tardaba 20.9 a 21.1 ms el 2026-12-23;
+  los dos procesos de una sesión retienen 148.1 a 163.5 MiB tras 200 guardados.
+- **Un proyecto con un crate, tres ejecuciones:** el primer arranque prepara las dependencias en 386
+  a 430 ms, los arranques posteriores en 123 a 124 ms, donde la 0.1.36 tardaba 111 a 117 ms; la
+  petición tras un cambio de la página tarda 6.73 a 6.97 ms en la mediana, tras un cambio de
+  `Cargo.toml` 132.1 a 133.2 ms, donde la 0.1.36 tardaba 120.4 a 121.7 ms: el precio de la
+  instantánea, como por la mañana.
 
 ## 0.1.36
 

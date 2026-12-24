@@ -62,7 +62,8 @@ und `crates` von `measure.py` liefen gegen 0.1.36, wie von crates.io installiert
 Platte auf beiden gleich lastete: **Die Mediane lassen sich vergleichen, die p95 und die höchsten
 Werte nicht.** Während des ersten Laufs des älteren Programms liefen einige Minuten lang die Tests
 eines anderen Zweigs auf derselben Maschine; andere Prozesse nutzten in diesem Lauf 0.16
-Prozessoren. Die vollständige Messung folgt in einem Fenster am Abend ohne `aide`.
+Prozessoren. Die vollständige Messung, am selben Abend ohne `aide` aufgenommen, ist der letzte Teil
+dieses Abschnitts.
 
 | Umgebung | Wert |
 | --- | --- |
@@ -125,6 +126,78 @@ Millisekunden.
   jeder Änderung von `Cargo.toml` den Analyseprozess neu startete, 170 ms statt 120 ms; Ursache und
   Korrektur stehen unter 0.1.37 im Changelog und in
   `research/2026-12-24-snapshot/pwd-and-the-analysis.md`.
+
+### Die vollständige Messung von 0.1.37, ergänzt am 2026-12-24
+
+Gemessen im Fenster am Abend, von 20:55 bis 22:43, nachdem die tägliche Prüfung des Systems die
+Platte vom Morgen bis in den Abend belastet hatte. Jede Phase von `measure.py` lief gegen 0.1.36,
+wie von crates.io installiert, auf dem Release-Build von `3760904c`, dessen Programm das des Tags
+ist, einer Binärdatei von 2,951,976 Bytes (`research/2026-12-24-0.1.37/measurement-full/`). 32 der
+35 Wartezeiten auf eine Last unter 0.9 erreichten sie; die drei, die sie nicht erreichten, lagen vor
+dem zweiten und dritten Lauf von `endurance` (Last 1.26 und 3.46) und vor dem ersten Lauf von
+`interface` (Last 2.15), und andere Prozesse nutzten während eines Laufs 0.02 bis 0.40 Prozessoren.
+Der Druck von Ein- und Ausgabe, den der Kernel meldet, alle 30 s über den ganzen Lauf gelesen, lag
+im Median bei 2.8 Prozent der letzten 10 s, beim p95 bei 65 Prozent und höchstens bei 81.6 Prozent;
+am höchsten war er fünf Minuten lang nach dem ersten Lauf von `endurance`, während der zweite
+wartete. Der erste Durchgang endete um 21:14 in der Phase `written`: Der Analyseprozess eines
+Servers von 0.1.37, der gerade mit KILL beendet worden war, schrieb seinen Grundstock in den
+Cache-Ordner, der gerade entfernt wurde. Die drei Läufe des Benchmarks aus diesem Durchgang wurden
+behalten und die anderen Phasen erneut ausgeführt; die Ursache ist ein Befund für 0.1.38 (siehe den
+Changelog). Der niedrigste und der höchste Median und p95 von drei Läufen im Wechsel, in
+Millisekunden; diese Zahlen ersetzen die obigen, die unter der Last auf der Platte aufgenommen
+wurden.
+
+| Messung | Messwerte | 0.1.36 Median | 0.1.36 p95 | 0.1.37 Median | 0.1.37 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Prozessstart, bis der Port offen ist | 20 | 6.928 bis 7.174 | 8.019 bis 10.885 | 7.410 bis 7.529 | 10.661 bis 11.400 |
+| Erste Anfrage eines frischen Prozesses | 20 | 36.594 bis 38.299 | 47.690 bis 56.919 | 37.163 bis 48.687 | 54.498 bis 60.175 |
+| Anfrage auf eine wiederverwendete Version, 7 Zeilen | 5,000 | 0.149 bis 0.192 | 0.188 bis 0.244 | 0.148 bis 0.179 | 0.193 bis 0.249 |
+| Anfrage nach einer Änderung, 7 Zeilen | 300 | 6.118 bis 6.216 | 6.807 bis 9.192 | 6.174 bis 6.353 | 6.711 bis 10.064 |
+| Anfrage nach einer Änderung, 59 Zeilen | 300 | 7.803 bis 7.942 | 8.471 bis 9.156 | 7.713 bis 7.969 | 8.237 bis 22.775 |
+| Anfrage nach einer Änderung, Typfehler | 300 | 10.449 bis 10.528 | 11.339 bis 14.120 | 10.244 bis 10.587 | 14.156 bis 26.989 |
+| Anfrage nach einer Änderung, 196 Zeilen | 300 | 35.471 bis 35.738 | 45.541 bis 48.441 | 35.253 bis 35.651 | 46.940 bis 48.627 |
+| Anfrage nach einer Änderung an einem Modul, 101 Zeilen | 300 | 24.593 bis 24.770 | 33.307 bis 33.936 | 24.492 bis 24.638 | 33.110 bis 34.033 |
+| Anfrage fib(27), interpretiert | 30 | 36.626 bis 37.695 | 37.548 bis 38.658 | 31.155 bis 31.647 | 32.896 bis 40.685 |
+| Anfrage, vom Schrittlimit gestoppt | 10 | 568.137 bis 580.722 | 574.692 bis 590.688 | 476.503 bis 484.981 | 486.623 bis 504.963 |
+| Formular, das einen Vorgang speichert (`sync_all`) | 300 | 67.886 bis 78.123 | 78.884 bis 80.250 | 67.864 bis 78.121 | 78.920 bis 79.050 |
+| Formular für einen Vorgang, der schon gespeichert ist | 300 | 0.413 bis 0.436 | 0.747 bis 0.765 | 0.406 bis 0.438 | 0.678 bis 0.768 |
+
+- **Die Mediane von neun Zeilen überlappen mit denen von 0.1.36.** Der Prozessstart liegt mit 0.1.37
+  höher, 7.410 bis 7.529 ms neben 6.928 bis 7.174 ms; in der Messung am Morgen lag er niedriger,
+  7.212 bis 7.435 ms neben 7.554 bis 7.817 ms, sodass beide zusammen keinen Unterschied der
+  Programme zeigen.
+- **fib(27) und die vom Schrittlimit gestoppte Anfrage liegen mit 0.1.37 niedriger,** 31.155 bis
+  31.647 ms neben 36.626 bis 37.695 ms und 476.503 bis 484.981 ms neben 568.137 bis 580.722 ms. Das
+  ist kein Gewinn von 0.1.37: Dasselbe installierte 0.1.36 brauchte am Morgen 31.471 bis 31.710 ms
+  und 481.791 bis 488.226 ms, und sein Build des Tags 31.609 bis 32.701 ms und 477.603 bis 489.563
+  ms am 2026-12-23. An diesem Abend waren alle drei Läufe des installierten 0.1.36 bei den Anfragen
+  langsamer, die nur interpretieren; eine Ursache wird nicht behauptet.
+- **Von den elf Beispielprogrammen liegen zwei außerhalb,** beide mit 0.1.37 niedriger und mit
+  denselben Schritten: `doubled.rs` mit 0.148 bis 0.149 ms neben 0.160 bis 0.195 ms und `numbers.rs`
+  mit 0.442 bis 0.449 ms neben 0.452 bis 0.490 ms (M5 der Bestandsaufnahme).
+- **Der erste Start mit einem leeren Cache-Ordner** dauert 14.59 bis 15.02 s mit 0.1.37 und 14.31
+  bis 15.22 s mit 0.1.36, je drei Starts im Wechsel.
+- **`endurance`, drei Läufe:** Eine Vorbereitung von 196 Zeilen dauert im Median 35.0 bis 35.5 ms
+  mit einem Client und 35.6 bis 35.7 ms mit vier Clients auf vier Seiten auf einer ruhigen Maschine,
+  und 97.8 bis 99.9 ms, während jeder Prozessor beschäftigt ist. Nach 5,001 Vorbereitungen eines
+  Clients hält der Analyseprozess 62.6 bis 81.8 MiB anonymen Speicher; in einem der drei Läufe sind
+  es etwa 20 MiB mehr als in den anderen (M1 der Bestandsaufnahme).
+- **24 Seiten, jede einmal angefragt und zweimal geändert, mit der Schnittstelle:** Der Server hält
+  am Ende mit beiden Programmen 43.5 MiB anonymen Speicher, der Analyseprozess 127.8 MiB mit 0.1.37
+  und 131.7 MiB mit 0.1.36.
+- **Der lange Lauf von `measure.py`, vier Clients auf vier Seiten,** 100,000 Vorbereitungen mit
+  0.1.37 und 20,000 mit 0.1.36: Nach 20,000 halten die Analyseprozesse 304.6 MiB anonymen Speicher,
+  wo 0.1.36 315.5 MiB hält, und 383.2 MiB nach 100,000, wo 0.1.36 339.5 MiB hielt, am 2026-12-23. In
+  diesem Lauf hielten drei der vier Analyseprozesse von 0.1.37 am Ende etwa 20 MiB mehr als der
+  vierte, der Sprung aus M1 der Bestandsaufnahme.
+- **Der Playground, drei Läufe mit 15 Sitzungen:** Ein Speichern, bis die Vorschau es zeigt, dauert
+  im Median 22.0 bis 22.2 ms, wo 0.1.36 20.9 bis 21.1 ms brauchte, am 2026-12-23; beide Prozesse
+  einer Sitzung halten 148.1 bis 163.5 MiB nach 200 Speichervorgängen.
+- **Ein Projekt mit einem Crate, drei Läufe:** Der erste Start bereitet die Abhängigkeiten in 386
+  bis 430 ms vor, spätere Starts in 123 bis 124 ms, wo 0.1.36 111 bis 117 ms brauchte; die Anfrage
+  nach einer Änderung der Seite dauert im Median 6.73 bis 6.97 ms, nach einer Änderung von
+  `Cargo.toml` 132.1 bis 133.2 ms, wo 0.1.36 120.4 bis 121.7 ms brauchte: der Preis des
+  Schnappschusses, wie am Morgen.
 
 ## 0.1.36
 

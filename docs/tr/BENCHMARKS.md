@@ -59,8 +59,8 @@ programı etiketin programı olan `3760904c` release derlemesi üzerinde çalı�
 (`research/2026-12-24-0.1.37/measurement/`). İki program sırayla çalıştı, bu yüzden disk ikisine de
 aynı şekilde yük bindirdi: **medyanlar karşılaştırılabilir, p95 ve en yüksek değerler
 karşılaştırılamaz.** Eski programın ilk çalıştırması sırasında aynı makinede birkaç dakika boyunca
-başka bir dalın testleri çalıştı; başka süreçler o çalıştırmada 0.16 işlemci kullandı. Tam ölçüm,
-`aide` olmayan bir akşam penceresinde gelir.
+başka bir dalın testleri çalıştı; başka süreçler o çalıştırmada 0.16 işlemci kullandı. Aynı akşam
+`aide` olmadan alınan tam ölçüm, bu bölümün son kısmıdır.
 
 | Ortam | Değer |
 | --- | --- |
@@ -121,6 +121,75 @@ milisaniye.
   dosyasının her değişikliğinde analiz sürecini yeniden başlattığını buldu, 120 ms yerine 170 ms;
   neden ve düzeltme, değişiklik günlüğünde 0.1.37 altında ve
   `research/2026-12-24-snapshot/pwd-and-the-analysis.md` içindedir.
+
+### 0.1.37'nin tam ölçümü, 2026-12-24'te eklendi
+
+Akşam penceresinde, 20:55'ten 22:43'e kadar, sistemin her gün denetlenmesi diske sabahtan akşama
+kadar yük bindirdikten sonra ölçüldü. `measure.py` betiğinin her aşaması, crates.io'dan kurulduğu
+haliyle 0.1.36'ya karşı, programı etiketin programı olan `3760904c` release derlemesi üzerinde,
+2,951,976 baytlık bir ikili dosyayla çalıştı (`research/2026-12-24-0.1.37/measurement-full/`).
+0.9'un altında bir yük için 35 beklemenin 32'si ona ulaştı; ulaşmayan üçü `endurance` aşamasının
+ikinci ve üçüncü çalıştırmasından önce (yük 1.26 ve 3.46) ve `interface` aşamasının ilk
+çalıştırmasından önceydi (yük 2.15), ve başka süreçler bir çalıştırma sırasında 0.02 ila 0.40
+işlemci kullandı. Çekirdeğin bildirdiği girdi ve çıktı baskısı, tüm çalıştırma boyunca her 30 s'de
+bir okundu: medyanda son 10 s'nin yüzde 2.8'i, p95'te yüzde 65 ve en fazla yüzde 81.6 idi; en yüksek
+değerinde, `endurance` aşamasının ilk çalıştırmasından sonra, ikincisi beklerken beş dakika kaldı.
+İlk geçiş 21:14'te `written` aşamasında sona erdi: az önce KILL ile sonlandırılmış bir 0.1.37
+sunucusunun analiz süreci, tohumunu kaldırılmakta olan önbellek klasörüne yazdı. Bu geçişin
+benchmark'ının üç çalıştırması korundu ve diğer aşamalar yeniden çalıştırıldı; neden, 0.1.38 için
+bir bulgudur (değişiklik günlüğüne bakın). Sırayla üç çalıştırmanın en düşük ve en yüksek medyanı ve
+p95 değeri, milisaniye; bu sayılar, diskin yükü altında alınan yukarıdakilerin yerini alır.
+
+| Ölçüm | Örnek sayısı | 0.1.36 medyan | 0.1.36 p95 | 0.1.37 medyan | 0.1.37 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| süreç başlangıcından portun açılmasına kadar | 20 | 6.928 ila 7.174 | 8.019 ila 10.885 | 7.410 ila 7.529 | 10.661 ila 11.400 |
+| yeni bir sürecin ilk isteği | 20 | 36.594 ila 38.299 | 47.690 ila 56.919 | 37.163 ila 48.687 | 54.498 ila 60.175 |
+| yeniden kullanılan bir sürümde istek, 7 satır | 5,000 | 0.149 ila 0.192 | 0.188 ila 0.244 | 0.148 ila 0.179 | 0.193 ila 0.249 |
+| düzenlemeden sonraki istek, 7 satır | 300 | 6.118 ila 6.216 | 6.807 ila 9.192 | 6.174 ila 6.353 | 6.711 ila 10.064 |
+| düzenlemeden sonraki istek, 59 satır | 300 | 7.803 ila 7.942 | 8.471 ila 9.156 | 7.713 ila 7.969 | 8.237 ila 22.775 |
+| düzenlemeden sonraki istek, tip hatası | 300 | 10.449 ila 10.528 | 11.339 ila 14.120 | 10.244 ila 10.587 | 14.156 ila 26.989 |
+| düzenlemeden sonraki istek, 196 satır | 300 | 35.471 ila 35.738 | 45.541 ila 48.441 | 35.253 ila 35.651 | 46.940 ila 48.627 |
+| bir modülün düzenlenmesinden sonraki istek, 101 satır | 300 | 24.593 ila 24.770 | 33.307 ila 33.936 | 24.492 ila 24.638 | 33.110 ila 34.033 |
+| fib(27) isteği, yorumlanmış | 30 | 36.626 ila 37.695 | 37.548 ila 38.658 | 31.155 ila 31.647 | 32.896 ila 40.685 |
+| adım sınırının durdurduğu istek | 10 | 568.137 ila 580.722 | 574.692 ila 590.688 | 476.503 ila 484.981 | 486.623 ila 504.963 |
+| bir kaydı saklayan form (`sync_all`) | 300 | 67.886 ila 78.123 | 78.884 ila 80.250 | 67.864 ila 78.121 | 78.920 ila 79.050 |
+| zaten saklanmış bir kayıt için form | 300 | 0.413 ila 0.436 | 0.747 ila 0.765 | 0.406 ila 0.438 | 0.678 ila 0.768 |
+
+- **Dokuz satırın medyanları 0.1.36'nınkilerle örtüşür.** Süreç başlangıcı 0.1.37 ile daha
+  yüksektir, 7.410 ila 7.529 ms ile 6.928 ila 7.174 ms'nin yanında; sabahki ölçümde daha düşüktü,
+  7.212 ila 7.435 ms ile 7.554 ila 7.817 ms'nin yanında, dolayısıyla ikisi birlikte programlar
+  arasında bir fark göstermez.
+- **fib(27) ve adım sınırının durdurduğu istek 0.1.37 ile daha düşüktür,** 31.155 ila 31.647 ms ile
+  36.626 ila 37.695 ms'nin yanında ve 476.503 ila 484.981 ms ile 568.137 ila 580.722 ms'nin yanında.
+  Bu, 0.1.37'nin bir kazancı değildir: kurulu aynı 0.1.36 sabah 31.471 ila 31.710 ms ve 481.791 ila
+  488.226 ms sürmüştü, etiketin derlemesi ise 31.609 ila 32.701 ms ve 477.603 ila 489.563 ms,
+  2026-12-23'te. Bu akşam kurulu 0.1.36'nın üç çalıştırmasının tümü yalnızca yorumlayan isteklerde
+  daha yavaştı; bir neden ileri sürülmüyor.
+- **On bir örnek programdan ikisi dışarıda kalır,** ikisi de 0.1.37 ile daha düşük ve aynı
+  adımlarla: `doubled.rs` 0.148 ila 0.149 ms ile 0.160 ila 0.195 ms'nin yanında, `numbers.rs` 0.442
+  ila 0.449 ms ile 0.452 ila 0.490 ms'nin yanında (envanterin M5 maddesi).
+- **Boş bir önbellek klasörüyle ilk başlatma** 0.1.37 ile 14.59 ila 15.02 s, 0.1.36 ile 14.31 ila
+  15.22 s sürer; her biri için sırayla üçer başlatma.
+- **`endurance`, üç çalıştırma:** 196 satırlık bir hazırlık medyanda bir istemciyle 35.0 ila 35.5
+  ms, sakin bir makinede dört sayfada dört istemciyle 35.6 ila 35.7 ms ve her işlemci meşgulken 97.8
+  ila 99.9 ms sürer. Bir istemcinin 5,001 hazırlığından sonra analiz süreci 62.6 ila 81.8 MiB anonim
+  bellek tutar; üç çalıştırmadan birinde bu, diğerlerinden yaklaşık 20 MiB fazladır (envanterin M1
+  maddesi).
+- **Her biri bir kez istenen ve iki kez düzenlenen 24 sayfa, arayüzle:** sunucu sonunda iki
+  programla da 43.5 MiB anonim bellek tutar, analiz süreci 0.1.37 ile 127.8 MiB, 0.1.36 ile 131.7
+  MiB.
+- **`measure.py` betiğinin uzun çalıştırması, dört sayfada dört istemci,** 0.1.37 ile 100,000 ve
+  0.1.36 ile 20,000 hazırlık: 20,000'den sonra analiz süreçleri 304.6 MiB anonim bellek tutar,
+  0.1.36 ise 315.5 MiB, ve 100,000'den sonra 383.2 MiB; 0.1.36 ise 339.5 MiB tutmuştu,
+  2026-12-23'te. Bu çalıştırmada 0.1.37'nin dört analiz sürecinden üçü sonunda dördüncüsünden
+  yaklaşık 20 MiB fazla tutuyordu; bu, envanterin M1 maddesindeki basamaktır.
+- **Playground, 15 oturumluk üç çalıştırma:** bir kaydetmeden önizlemenin onu göstermesine kadar
+  medyanda 22.0 ila 22.2 ms sürer, 0.1.36 ise 20.9 ila 21.1 ms sürmüştü, 2026-12-23'te; bir oturumun
+  iki süreci 200 kaydetmeden sonra 148.1 ila 163.5 MiB tutar.
+- **Bir crate'li bir proje, üç çalıştırma:** ilk başlatma bağımlılıkları 386 ila 430 ms'de hazırlar,
+  sonraki başlatmalar 123 ila 124 ms'de, 0.1.36 ise 111 ila 117 ms'de; sayfanın bir değişikliğinden
+  sonraki istek medyanda 6.73 ila 6.97 ms, `Cargo.toml` değişikliğinden sonra 132.1 ila 133.2 ms
+  sürer, 0.1.36 ise 120.4 ila 121.7 ms sürmüştü: sabahki gibi, anlık görüntünün bedeli.
 
 ## 0.1.36
 
