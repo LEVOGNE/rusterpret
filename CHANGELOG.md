@@ -34,6 +34,10 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 - What 0.1.37 lists, but a package with other `overflow-checks` than the page.
 - New: an instance with a check of overflow two libraries share with other overflow checks; different overflow checks beside different opt-levels, or while the page is analysed for another target.
 
+### Left open by 0.1.38
+
+- The random comparison draws no threads, no `OnceLock` or other lazy statics, no `format!` in the code of a library, no registry crate with drawn content (its one registry crate is the vendored `rusterpret-test-summed`) and no foreign target. For overflow checks per instance in such code, only the fixed tests named above speak, and none of them has threads, lazy statics or a foreign target.
+
 ### Tests
 
 @TESTS@

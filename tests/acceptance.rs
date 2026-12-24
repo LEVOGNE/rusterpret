@@ -30383,7 +30383,7 @@ impl Drawn {
         let call_below = below
             .map(|lower| format!("{lower}::g_{lower}(black_box(100u8))"))
             .unwrap_or_else(|| String::from("0"));
-        match random.below(16) {
+        match random.below(17) {
             0 => (
                 format!("pub fn {name}(a: u8, b: u8) -> u8 {{\n    a + b\n}}\n"),
                 format!("{own}::{name}(black_box(200u8), black_box(100u8)) as i64"),
@@ -30458,6 +30458,12 @@ impl Drawn {
                 ),
                 format!("{own}::{name}(black_box(200u8), black_box(100u8)) as i64"),
             ),
+            15 => (
+                format!(
+                    "pub fn {name}(v: &[u8]) -> u8 {{\n    <u8 as std::iter::Sum>::sum(v.iter().copied())\n}}\n"
+                ),
+                format!("{own}::{name}(&[black_box(200u8), 100]) as i64"),
+            ),
             _ => (
                 format!(
                     "pub fn {name}() -> u8 {{\n    ({call_below} as u8).wrapping_add(black_box(0))\n}}\n"
@@ -30486,6 +30492,39 @@ impl Drawn {
             text.push_str("debug-assertions = false\n");
         }
         text
+    }
+
+    fn flipped(
+        random: &mut Random,
+        last: &(String, String),
+        packages: &[&str],
+    ) -> (String, String) {
+        let count = packages.len() as u64;
+        let first = random.below(count) as usize;
+        let on = random.below(2) == 0;
+        let mut profiles = Self::checked(&last.0, packages[first], on);
+        if count > 1 {
+            let second = (first + 1 + random.below(count - 1) as usize) % packages.len();
+            profiles = Self::checked(&profiles, packages[second], !on);
+        }
+        (profiles, last.1.clone())
+    }
+
+    fn checked(profiles: &str, package: &str, on: bool) -> String {
+        let line = format!("overflow-checks = {on}\n");
+        let head = format!("\n[profile.dev.package.{package}]\n");
+        match profiles.split_once(&head) {
+            Some((before, after)) => {
+                let (body, rest) = after.split_at(after.find("\n[").unwrap_or(after.len()));
+                let kept: String = body
+                    .lines()
+                    .filter(|kept| !kept.starts_with("overflow-checks"))
+                    .map(|kept| format!("{kept}\n"))
+                    .collect();
+                format!("{before}{head}{kept}{line}{rest}")
+            }
+            None => format!("{profiles}{head}{line}"),
+        }
     }
 
     fn state(random: &mut Random, packages: &[&str]) -> (String, String) {
@@ -30559,6 +30598,9 @@ fn deep_random_overflow_checks_per_instance_answer_as_cargo_run_or_are_refused()
         calls.push(String::from(
             "[black_box(200u8), 100].iter().sum::<u8>() as i64",
         ));
+        calls.push(String::from(
+            "[black_box(200u8), 100].iter().copied().sum::<u8>() as i64",
+        ));
         calls.push(String::from("(black_box(200u8) + black_box(100u8)) as i64"));
         if crate_used {
             calls.push(String::from(
@@ -30617,9 +30659,14 @@ fn deep_random_overflow_checks_per_instance_answer_as_cargo_run_or_are_refused()
             ));
         }
         let states = 1 + random.below(3);
-        let drawn: Vec<(String, String)> = (0..states)
-            .map(|_| Drawn::state(&mut random, &packages))
-            .collect();
+        let mut drawn: Vec<(String, String)> = Vec::new();
+        for _ in 0..states {
+            let next = match drawn.last() {
+                Some(last) if random.below(2) == 0 => Drawn::flipped(&mut random, last, &packages),
+                _ => Drawn::state(&mut random, &packages),
+            };
+            drawn.push(next);
+        }
         let name = format!("deep38-{seed}-{case}");
         let laid = |label: &str, state: &(String, String)| {
             let mut all: Vec<(String, String)> = files.clone();
