@@ -35707,6 +35707,29 @@ fn the_test_control_ends_the_processes_of_an_area_it_stops_and_no_others() {
 }
 
 #[test]
+fn the_tests_new_or_changed_since_the_last_tag_are_found_by_name_and_body() {
+    let root = env!("CARGO_MANIFEST_DIR");
+    let script = format!(
+        "import sys\nsys.path.insert(0, {root:?})\nfrom testctl import Changed\nbefore = Changed.bodies('#[test]\\nfn kept() {{\\n    one();\\n}}\\n\\n#[test]\\n#[ignore]\\nfn changed() {{\\n    two();\\n}}\\n')\nnow = Changed.bodies('#[test]\\nfn kept() {{\\n    one();\\n}}\\n\\n#[test]\\n#[ignore]\\nfn changed() {{\\n    three();\\n}}\\n\\n#[test]\\nfn added() {{\\n}}\\n')\nprint(sorted(name for name, body in now.items() if before.get(name) != body))\n"
+    );
+    let output = Command::new("python3")
+        .args(["-I", "-B", "-c", &script])
+        .output()
+        .expect("python3 must run");
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout),
+        "['added', 'changed']\n",
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let control = fs::read_to_string(Path::new(root).join("testctl.py")).expect("the test control");
+    assert!(
+        control.contains("an early warning, never a proof for foreign-target"),
+        "the area foreign-new is reported as a warning and never as a proof"
+    );
+}
+
+#[test]
 fn the_budget_of_quick_follows_the_last_calm_run_and_only_quick() {
     let root = env!("CARGO_MANIFEST_DIR");
     let script = format!(

@@ -114,6 +114,43 @@ class Foreign(Area):
         return f", the standard library of {configuration['target']} interpreted on this host; {apart}"
 
 
+class Changed(Foreign):
+    early = True
+    TESTS = Path("tests/acceptance.rs")
+    HEAD = re.compile(r"^#\[test\]\n(?:#\[[^\n]*\]\n)*fn ([a-z0-9_]+)\(", re.M)
+
+    def __init__(self, name, profiles):
+        Area.__init__(self, name, [], profiles, timeout=900)
+
+    @classmethod
+    def bodies(cls, text):
+        found = {}
+        heads = list(cls.HEAD.finditer(text))
+        for at, head in enumerate(heads):
+            end = heads[at + 1].start() if at + 1 < len(heads) else len(text)
+            found[head.group(1)] = text[head.start():end]
+        return found
+
+    @staticmethod
+    def tag(root):
+        done = subprocess.run(["git", "describe", "--tags", "--abbrev=0", "--match", "v*"], cwd=root, capture_output=True, text=True)
+        return done.stdout.strip() if done.returncode == 0 else ""
+
+    def chosen(self, root):
+        tag = self.tag(root)
+        if not tag:
+            return tag, []
+        earlier = subprocess.run(["git", "show", f"{tag}:{self.TESTS}"], cwd=root, capture_output=True, text=True)
+        before = self.bodies(earlier.stdout) if earlier.returncode == 0 else {}
+        now = self.bodies((Path(root) / self.TESTS).read_text())
+        apart = {test for test, _ in self.APART}
+        return tag, sorted(name for name, body in now.items() if before.get(name) != body and name not in apart)
+
+    def arguments(self, control):
+        _, names = self.chosen(control.base)
+        return ["cargo", "test", "--test", "acceptance", "--", "--exact", *names] if names else []
+
+
 class Seeded(Area):
     varying = True
     ROUNDS = 20000
@@ -425,6 +462,7 @@ class TestControl:
         Page("playground-page", ALWAYS),
         Reference("mcp-client", ALWAYS),
         Foreign("foreign-target", DEEP),
+        Changed("foreign-new", ("quick",)),
         Seeded(
             "random-deep",
             ["cargo", "test", "--test", "acceptance", "--", "like_native_rust", "random_requests"],
@@ -610,6 +648,12 @@ class TestControl:
     def execute(self, area, entry):
         configuration = area.configuration()
         command = self.narrowed(area, area.arguments(self))
+        early = getattr(area, "early", False)
+        if early and not command:
+            tag, _ = area.chosen(self.base)
+            since = f"since {tag}" if tag else "because no tag is known"
+            self.outcomes.append(Outcome("skipped", area.name, f"no test is new or changed {since}"))
+            return
         part = bool(self.only) and area.name == self.MEASURED
         environment = dict(os.environ, **area.environment(configuration))
         moment = self.now()
@@ -629,6 +673,12 @@ class TestControl:
             result = f"{result}, and processes of its group {group.number} are left"
         duration = round(time.monotonic() - began, 1)
         passed = result == "passed"
+        if early:
+            ran, _ = self.counted(log.read_text(errors="replace"))
+            tag, _ = area.chosen(self.base)
+            detail = f"{result}, {ran} tests new or changed since {tag} run under {configuration['target']}, {duration} s, {log.relative_to(self.ROOT)}; an early warning, never a proof for foreign-target, which full runs"
+            self.outcomes.append(Outcome("partial" if passed else "incomplete", area.name, detail))
+            return
         if part:
             ran, left = self.counted(log.read_text(errors="replace"))
             named = ",".join(self.only)

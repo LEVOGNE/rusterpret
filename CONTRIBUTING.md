@@ -322,7 +322,15 @@ the load, and the pressure is read before it starts.
 **New tests of a version run once under the foreign target before `full`.** Twice a test that sets
 a table of targets passed on the host and was red only in the area `foreign-target` of `full`, where
 Rusterpret rightly refuses such a table for another machine (before 0.1.36 and in 0.1.37). Before
-`full`, the tests a version adds run once with `RUSTERPRET_TARGET=aarch64-apple-darwin`.
+`full`, the tests a version adds run once with `RUSTERPRET_TARGET=aarch64-apple-darwin`. `quick` does
+this in the area `foreign-new` (coordinator, 2026-12-24): it takes the tests whose name is new or
+whose text differs from the last tag (`git describe --tags`), found by name and body in
+`tests/acceptance.rs`, never by a time of a file, and runs them under that target. It is an early
+warning and is reported as a part: it is never a proof for `foreign-target`, which `full` runs.
+
+A run that does not start because the disk is under pressure ends with exit code 2 and the line
+`nothing started: the disk is under pressure …`; a schedule reports it as a case of its own and not
+as a failure.
 
 **An area runs in a process group of its own, and `testctl.py` ends that group and no other**
 (coordinator, 2026-12-23). When an area reaches its limit or `testctl.py` is ended by a signal, the
