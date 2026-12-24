@@ -1,0 +1,3 @@
+running 1 test
+test diagnostics_of_any_size_stay_within_their_limits_through_every_way ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 496 filtered out; finished in 4.60s

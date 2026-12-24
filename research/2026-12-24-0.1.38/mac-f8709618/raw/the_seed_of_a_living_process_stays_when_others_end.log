@@ -1,0 +1,5 @@
+running 1 test
+test the_seed_of_a_living_process_stays_when_others_end ... ok
+thread 'the_seed_of_a_living_process_stays_when_others_end' (17232999) panicked at <Prüfordner>/observed/tests/programs/collections.rs:116:25:
+thread 'the_seed_of_a_living_process_stays_when_others_end' (17232999) panicked at <Prüfordner>/observed/tests/programs/collections.rs:116:25:
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 496 filtered out; finished in 4.07s

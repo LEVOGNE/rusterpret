@@ -1,0 +1,15 @@
+
+running 1 test
+test the_process_number_is_the_server_and_no_output_is_a_terminal ... ok
+
+successes:
+
+---- the_process_number_is_the_server_and_no_output_is_a_terminal stdout ----
+the_process_number_is_the_server_and_no_output_is_a_terminal: process-control: the test not run: its kind process-control is switched off by RUSTERPRET_TEST_SKIP
+
+
+successes:
+    the_process_number_is_the_server_and_no_output_is_a_terminal
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 501 filtered out; finished in 0.00s
+

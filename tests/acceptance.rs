@@ -30059,8 +30059,13 @@ fn overflow_checks_that_differ_beside_crates_rustflags_and_opt_levels_answer_as_
         ("strings-strsim-off", 0, off("strsim"), String::new(), None),
         ("profile-off-flag-on", 0, off("rusterpret-test-summed"), flags("overflow-checks=on"), None),
         ("page-off-profile-on-flag-off", 0, format!("overflow-checks = false\n{}", "\n[profile.dev.package.rusterpret-test-summed]\noverflow-checks = true\n"), flags("overflow-checks=off"), None),
+        ("flag-without-value", 0, "\n[profile.dev.package.rusterpret-test-summed]\noverflow-checks = false\n\n[profile.dev.package.l]\noverflow-checks = false\n\n[profile.dev.package.strsim]\noverflow-checks = false\n".to_owned(), "[build]\nrustflags = [\"-C\", \"overflow-checks\"]\n".to_owned(), None),
+        ("flag-joined-without-value", 0, "\n[profile.dev.package.rusterpret-test-summed]\noverflow-checks = false\n\n[profile.dev.package.l]\noverflow-checks = false\n\n[profile.dev.package.strsim]\noverflow-checks = false\n".to_owned(), "[build]\nrustflags = [\"-Coverflow-checks\"]\n".to_owned(), None),
+        ("flag-long-without-value", 0, "\n[profile.dev.package.rusterpret-test-summed]\noverflow-checks = false\n\n[profile.dev.package.l]\noverflow-checks = false\n\n[profile.dev.package.strsim]\noverflow-checks = false\n".to_owned(), "[build]\nrustflags = [\"--codegen\", \"overflow-checks\"]\n".to_owned(), None),
+        ("flag-long-joined", 0, "\n[profile.dev.package.rusterpret-test-summed]\noverflow-checks = false\n\n[profile.dev.package.l]\noverflow-checks = false\n\n[profile.dev.package.strsim]\noverflow-checks = false\n".to_owned(), "[build]\nrustflags = [\"--codegen=overflow-checks=yes\"]\n".to_owned(), None),
         ("cfg-named-like-the-flag", 0, off("rusterpret-test-summed"), "[build]\nrustflags = [\"--cfg\", \"feature=\\\"overflow-checks\\\"\"]\n".to_owned(), None),
-        ("debug-assertions-flag", 0, off("rusterpret-test-summed"), flags("debug-assertions=off"), Some("set debug-assertions")),
+        ("debug-assertions-flag", 0, off("rusterpret-test-summed"), flags("debug-assertions=off"), None),
+        ("all-on-but-debug-assertions-off-in-the-flags", 1, "overflow-checks = true\n\n[profile.dev.package.l]\nopt-level = 1\noverflow-checks = true\ndebug-assertions = false\n".to_owned(), flags("debug-assertions=off"), None),
         ("other-opt-level", 3, "\n[profile.dev.package.rusterpret-test-summed]\nopt-level = 0\noverflow-checks = false\n".to_owned(), String::new(), Some("another opt-level than a crate beside it")),
     ];
     let mut differ = Vec::new();
@@ -30189,7 +30194,7 @@ fn a_running_server_follows_a_change_between_two_states_with_other_overflow_chec
                 ("Cargo.toml", manifest.as_str()),
                 (
                     "index.rs",
-                    "use std::hint::black_box;\n\npub fn run() -> String {\n    let total: u8 = [black_box(200u8), 100].iter().copied().sum();\n    format!(\"{} {} {}\", l::one(), m::total(&[1]), total)\n}\n",
+                    "use std::hint::black_box;\n\npub fn run() -> String {\n    let total: u8 = black_box([200u8, 100]).iter().copied().sum::<u8>();\n    format!(\"{} {} {}\", l::one(), std::panic::catch_unwind(m::inner).map_or(0, |value| value), total)\n}\n",
                 ),
                 (
                     "src/main.rs",
@@ -30210,13 +30215,13 @@ fn a_running_server_follows_a_change_between_two_states_with_other_overflow_chec
                 ),
                 (
                     "m/src/lib.rs",
-                    "pub fn total(values: &[u8]) -> u8 {\n    values.iter().copied().sum()\n}\n",
+                    "use std::hint::black_box;\n\npub fn inner() -> u8 {\n    <u8 as std::iter::Sum>::sum(black_box([200u8, 100]).iter().copied())\n}\n",
                 ),
             ],
         )
     };
     let first = "\n[profile.dev.package.m]\noverflow-checks = false\n";
-    let second = "\n[profile.dev.package.l]\noverflow-checks = false\n\n[profile.dev.package.m]\noverflow-checks = true\n";
+    let second = "\n[profile.dev.package.l]\noverflow-checks = false\n";
     let project = laid("instanced-stale", first);
     let live = project.serve(&[], &Project::TOKEN);
     for (step, profiles) in [first, second, first, second].into_iter().enumerate() {
@@ -30239,6 +30244,95 @@ fn a_running_server_follows_a_change_between_two_states_with_other_overflow_chec
             answered,
             String::from_utf8_lossy(&native.stdout).trim(),
             "step {step}\n{}",
+            live.told()
+        );
+    }
+}
+
+#[test]
+fn an_instance_two_libraries_share_whose_vtable_has_a_check_answers_as_cargo_run_or_is_refused() {
+    let shared = "use std::hint::black_box;\n\npub trait Shown {\n    fn shown(&self) -> u8;\n}\n\npub struct Wrapped<T>(pub T);\n\nimpl<T: Into<u8> + Copy> Shown for Wrapped<T> {\n    fn shown(&self) -> u8 {\n        self.0.into() + black_box(200)\n    }\n}\n\npub fn dynamic<T: Into<u8> + Copy + 'static>(t: T) -> Box<dyn Shown> {\n    Box::new(Wrapped(t))\n}\n";
+    let user = "use std::hint::black_box;\n\npub fn use_it() -> u8 {\n    m::dynamic(black_box(1u8)).shown().wrapping_sub(200)\n}\n";
+    for (case, profile) in [
+        (
+            "a-off",
+            "\n[profile.dev.package.a]\noverflow-checks = false\n",
+        ),
+        (
+            "b-off",
+            "\n[profile.dev.package.b]\noverflow-checks = false\n",
+        ),
+    ] {
+        let name = format!("instanced-dyn-{case}");
+        let manifest = format!(
+            "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\na = {{ path = \"a\" }}\nb = {{ path = \"b\" }}\nm = {{ path = \"m\" }}\n{profile}"
+        );
+        let user_manifest = |own: &str| {
+            format!(
+                "[package]\nname = \"{own}\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[dependencies]\nm = {{ path = \"../m\" }}\n"
+            )
+        };
+        let (a, b) = (user_manifest("a"), user_manifest("b"));
+        let project = Project::lay(
+            &name,
+            &[
+                ("Cargo.toml", manifest.as_str()),
+                (
+                    "index.rs",
+                    "use std::hint::black_box;\n\npub fn run() -> String {\n    format!(\"{} {} {}\", a::use_it(), b::use_it(), m::dynamic(black_box(100u8)).shown())\n}\n",
+                ),
+                (
+                    "src/main.rs",
+                    "fn main() {\n    std::panic::set_hook(Box::new(|_| {}));\n    match std::panic::catch_unwind(page::run) {\n        Ok(value) => println!(\"{value}\"),\n        Err(_) => println!(\"panic\"),\n    }\n}\n",
+                ),
+                (
+                    "rust-toolchain.toml",
+                    "[toolchain]\nchannel = \"nightly-2026-11-14\"\n",
+                ),
+                (
+                    "m/Cargo.toml",
+                    "[package]\nname = \"m\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n",
+                ),
+                ("m/src/lib.rs", shared),
+                ("a/Cargo.toml", a.as_str()),
+                ("a/src/lib.rs", user),
+                ("b/Cargo.toml", b.as_str()),
+                ("b/src/lib.rs", user),
+            ],
+        );
+        let live = project.serve(&[], &Project::TOKEN);
+        let reply = live.get("/");
+        if reply.status == 501 {
+            let reason = match Foreign::elsewhere() {
+                true => "while the page is analysed for another target",
+                false => {
+                    "two libraries share an instance of a generic function with other overflow checks"
+                }
+            };
+            assert!(reply.body.contains(reason), "{name}: {}", reply.body);
+            continue;
+        }
+        assert!(
+            !Foreign::elsewhere(),
+            "{name}: {} {}",
+            reply.status,
+            reply.body
+        );
+        let native = Fold::run(&project);
+        assert!(
+            native.status.success(),
+            "{}",
+            String::from_utf8_lossy(&native.stderr)
+        );
+        let answered = match reply.status {
+            200 => reply.body.trim().to_owned(),
+            500 => String::from("panic"),
+            other => panic!("{name}: {other} {}", reply.body),
+        };
+        assert_eq!(
+            answered,
+            String::from_utf8_lossy(&native.stdout).trim(),
+            "{name}\n{}",
             live.told()
         );
     }
@@ -30272,6 +30366,409 @@ fn a_running_server_follows_the_overflow_checks_of_a_crate_when_they_change_and_
         let answered = Mixed::answered(&live, &format!("step {step}"));
         assert_eq!(answered, expected, "step {step}\n{}", live.told());
     }
+}
+
+struct Drawn;
+
+impl Drawn {
+    const REASONS: [&'static str; 5] = [
+        "two libraries share an instance of a generic function with other overflow checks",
+        "another opt-level than a crate beside it",
+        "set debug-assertions",
+        "while the page is analysed for another target",
+        "is compiled with overflow-checks",
+    ];
+
+    fn form(random: &mut Random, name: &str, own: &str, below: Option<&str>) -> (String, String) {
+        let call_below = below
+            .map(|lower| format!("{lower}::g_{lower}(black_box(100u8))"))
+            .unwrap_or_else(|| String::from("0"));
+        match random.below(17) {
+            0 => (
+                format!("pub fn {name}(a: u8, b: u8) -> u8 {{\n    a + b\n}}\n"),
+                format!("{own}::{name}(black_box(200u8), black_box(100u8)) as i64"),
+            ),
+            1 => (
+                format!(
+                    "pub fn {name}<T: Into<u32>>(a: T, b: u8) -> u8 {{\n    (a.into() as u8) + b\n}}\n"
+                ),
+                format!("{own}::{name}(black_box(200u8), black_box(100u8)) as i64"),
+            ),
+            2 => (
+                format!("#[inline]\npub fn {name}(a: u8, b: u8) -> u8 {{\n    a + b\n}}\n"),
+                format!("{own}::{name}(black_box(200u8), black_box(100u8)) as i64"),
+            ),
+            3 => (
+                format!(
+                    "#[inline(never)]\npub fn {name}<T: Into<u32>>(a: T) -> u8 {{\n    (a.into() as u8) + black_box(200)\n}}\n\npub fn {name}_used() -> u8 {{\n    {name}(1u8)\n}}\n"
+                ),
+                format!("{own}::{name}(black_box(100u8)) as i64"),
+            ),
+            4 => (
+                format!("pub fn {name}(v: &[u8]) -> u8 {{\n    v.iter().sum()\n}}\n"),
+                format!("{own}::{name}(&[black_box(200u8), 100]) as i64"),
+            ),
+            5 => (
+                format!("pub fn {name}(v: &[u8]) -> u8 {{\n    v.iter().copied().product()\n}}\n"),
+                format!("{own}::{name}(&[black_box(20u8), 20]) as i64"),
+            ),
+            6 => (
+                format!("pub fn {name}(a: u8) -> u8 {{\n    a.pow(3)\n}}\n"),
+                format!("{own}::{name}(black_box(100u8)) as i64"),
+            ),
+            7 => (
+                format!("pub fn {name}(a: i8) -> i8 {{\n    a.abs()\n}}\n"),
+                format!("{own}::{name}(black_box(-128i8)) as i64"),
+            ),
+            8 => (
+                format!("pub fn {name}(a: i8) -> i8 {{\n    -a\n}}\n"),
+                format!("{own}::{name}(black_box(-128i8)) as i64"),
+            ),
+            9 => (
+                format!(
+                    "pub fn {name}(a: u8, b: u8) -> u8 {{\n    let add = |x: u8| x + b;\n    add(a)\n}}\n"
+                ),
+                format!("{own}::{name}(black_box(200u8), black_box(100u8)) as i64"),
+            ),
+            10 => (
+                format!(
+                    "pub fn {name}<F: Fn(u8) -> u8>(f: F, a: u8) -> u8 {{\n    f(a) + black_box(1)\n}}\n"
+                ),
+                format!("{own}::{name}(|x| x + black_box(100), black_box(200u8)) as i64"),
+            ),
+            11 => (
+                format!(
+                    "pub trait T{name} {{\n    fn get(&self) -> u8;\n    fn added(&self) -> u8 {{\n        self.get() + black_box(200)\n    }}\n}}\n\npub struct S{name}(pub u8);\n\nimpl T{name} for S{name} {{\n    fn get(&self) -> u8 {{\n        self.0\n    }}\n}}\n\npub fn {name}(a: u8) -> Box<dyn T{name}> {{\n    Box::new(S{name}(a))\n}}\n"
+                ),
+                format!("{own}::{name}(black_box(100u8)).added() as i64"),
+            ),
+            12 => (
+                format!("pub fn {name}() -> fn(u8, u8) -> u8 {{\n    |a, b| a + b\n}}\n"),
+                format!("{own}::{name}()(black_box(200u8), black_box(100u8)) as i64"),
+            ),
+            13 => (
+                format!(
+                    "pub struct D{name}(pub u8);\n\nimpl Drop for D{name} {{\n    fn drop(&mut self) {{\n        black_box(self.0 + black_box(200));\n    }}\n}}\n\npub fn {name}(a: u8) -> u8 {{\n    let kept = D{name}(a);\n    kept.0\n}}\n"
+                ),
+                format!("{own}::{name}(black_box(100u8)) as i64"),
+            ),
+            14 => (
+                format!(
+                    "pub fn {name}(a: u8, b: u8) -> u8 {{\n    a.wrapping_add(b).wrapping_add(a.checked_add(b).unwrap_or(7))\n}}\n"
+                ),
+                format!("{own}::{name}(black_box(200u8), black_box(100u8)) as i64"),
+            ),
+            15 => (
+                format!(
+                    "pub fn {name}(v: &[u8]) -> u8 {{\n    <u8 as std::iter::Sum>::sum(v.iter().copied())\n}}\n"
+                ),
+                format!("{own}::{name}(&[black_box(200u8), 100]) as i64"),
+            ),
+            _ => (
+                format!(
+                    "pub fn {name}() -> u8 {{\n    ({call_below} as u8).wrapping_add(black_box(0))\n}}\n"
+                ),
+                format!("{own}::{name}() as i64"),
+            ),
+        }
+    }
+
+    fn profile(random: &mut Random, level: &str, mixed: bool) -> String {
+        let mut text = String::new();
+        if mixed {
+            text.push_str(&format!(
+                "opt-level = {}\n",
+                ["0", "1", "2", "3"][random.below(4) as usize]
+            ));
+        } else {
+            text.push_str(&format!("opt-level = {level}\n"));
+        }
+        match random.below(3) {
+            0 => text.push_str("overflow-checks = false\n"),
+            1 => text.push_str("overflow-checks = true\n"),
+            _ => {}
+        }
+        if random.below(5) == 0 {
+            text.push_str("debug-assertions = false\n");
+        }
+        text
+    }
+
+    fn flipped(
+        random: &mut Random,
+        last: &(String, String),
+        packages: &[&str],
+    ) -> (String, String) {
+        let count = packages.len() as u64;
+        let first = random.below(count) as usize;
+        let on = random.below(2) == 0;
+        let mut profiles = Self::checked(&last.0, packages[first], on);
+        if count > 1 {
+            let second = (first + 1 + random.below(count - 1) as usize) % packages.len();
+            profiles = Self::checked(&profiles, packages[second], !on);
+        }
+        (profiles, last.1.clone())
+    }
+
+    fn checked(profiles: &str, package: &str, on: bool) -> String {
+        let line = format!("overflow-checks = {on}\n");
+        let head = format!("\n[profile.dev.package.{package}]\n");
+        match profiles.split_once(&head) {
+            Some((before, after)) => {
+                let (body, rest) = after.split_at(after.find("\n[").unwrap_or(after.len()));
+                let kept: String = body
+                    .lines()
+                    .filter(|kept| !kept.starts_with("overflow-checks"))
+                    .map(|kept| format!("{kept}\n"))
+                    .collect();
+                format!("{before}{head}{kept}{line}{rest}")
+            }
+            None => format!("{profiles}{head}{line}"),
+        }
+    }
+
+    fn state(random: &mut Random, packages: &[&str]) -> (String, String) {
+        let level = ["0", "1", "2", "3"][random.below(4) as usize];
+        let mixed = random.below(4) == 0;
+        let mut profiles = format!("\n[profile.dev]\n{}", Self::profile(random, level, false));
+        for package in packages {
+            if random.below(2) == 0 {
+                profiles.push_str(&format!(
+                    "\n[profile.dev.package.{package}]\n{}",
+                    Self::profile(random, level, mixed)
+                ));
+            }
+        }
+        let flags = match random.below(8) {
+            0 => "[build]\nrustflags = [\"-C\", \"overflow-checks=on\"]\n",
+            1 => "[build]\nrustflags = [\"-C\", \"overflow-checks=off\"]\n",
+            2 => "[build]\nrustflags = [\"-Coverflow-checks\"]\n",
+            3 => "[build]\nrustflags = [\"-C\", \"debug-assertions=off\"]\n",
+            4 => "[build]\nrustflags = [\"--cfg\", \"feature=\\\"overflow-checks\\\"\"]\n",
+            5 => "[build]\nrustflags = [\"--cfg\", \"noise\"]\n",
+            _ => "",
+        };
+        (profiles, flags.to_owned())
+    }
+}
+
+#[test]
+#[ignore]
+fn deep_random_overflow_checks_per_instance_answer_as_cargo_run_or_are_refused() {
+    let seed = Random::setting("RUSTERPRET_SEED", 20_261_224);
+    let cases = Random::setting("RUSTERPRET_CASES", 40);
+    let budget = Duration::from_secs(Random::setting("RUSTERPRET_BUDGET", 3_000));
+    let stops = std::env::var_os("RUSTERPRET_STOP_AT_THIRD").is_some();
+    let started = Instant::now();
+    let mut random = Random(seed);
+    let mut thirds = Vec::new();
+    let mut first: Option<u64> = None;
+    let (mut compared, mut refused, mut done) = (0u64, 0u64, 0u64);
+    for case in 0..cases {
+        if first.is_none() && !thirds.is_empty() {
+            first = Some(case);
+        }
+        if started.elapsed() > budget || (stops && first.is_some()) {
+            break;
+        }
+        let two = random.below(2) == 0;
+        let crate_used = random.below(3) != 0;
+        let mut libraries = vec![("l", Vec::<String>::new(), Vec::<String>::new())];
+        if two {
+            libraries.push(("k", Vec::new(), Vec::new()));
+        }
+        for (own, defined, calls) in libraries.iter_mut() {
+            let below = match (*own, two) {
+                ("k", true) if random.below(2) == 0 => Some("l"),
+                _ => None,
+            };
+            for index in 0..(2 + random.below(4)) {
+                let (text, call) = Drawn::form(&mut random, &format!("f{index}"), own, below);
+                defined.push(text);
+                calls.push(call);
+            }
+            defined.push(format!(
+                "pub fn g_{own}(a: u8) -> u8 {{\n    a + black_box(200)\n}}\n"
+            ));
+        }
+        let mut calls: Vec<String> = libraries
+            .iter()
+            .flat_map(|(_, _, calls)| calls.clone())
+            .collect();
+        calls.push(String::from(
+            "[black_box(200u8), 100].iter().sum::<u8>() as i64",
+        ));
+        calls.push(String::from(
+            "[black_box(200u8), 100].iter().copied().sum::<u8>() as i64",
+        ));
+        calls.push(String::from("(black_box(200u8) + black_box(100u8)) as i64"));
+        if crate_used {
+            calls.push(String::from(
+                "rusterpret_test_summed::summed(&[black_box(200u8), 100]) as i64",
+            ));
+            calls.push(String::from(
+                "rusterpret_test_summed::added(black_box(100u8)) as i64",
+            ));
+        }
+        let arms: String = calls
+            .iter()
+            .enumerate()
+            .map(|(n, call)| format!("        {n} => {call},\n"))
+            .collect();
+        let page = format!(
+            "use std::hint::black_box;\n\npub fn run(n: i32) -> String {{\n    let value: i64 = match n {{\n{arms}        _ => 0,\n    }};\n    value.to_string()\n}}\n"
+        );
+        let main = format!(
+            "fn main() {{\n    std::panic::set_hook(Box::new(|_| {{}}));\n    for n in 0..{} {{\n        match std::panic::catch_unwind(|| page::run(n)) {{\n            Ok(value) => println!(\"{{n}} {{value}}\"),\n            Err(_) => println!(\"{{n}} panic\"),\n        }}\n    }}\n}}\n",
+            calls.len()
+        );
+        let mut packages: Vec<&str> = libraries.iter().map(|(own, _, _)| *own).collect();
+        if crate_used {
+            packages.push("rusterpret-test-summed");
+        }
+        let manifest = |profiles: &str| {
+            let mut dependencies: String = libraries
+                .iter()
+                .map(|(own, _, _)| format!("{own} = {{ path = \"{own}\" }}\n"))
+                .collect();
+            if crate_used {
+                dependencies.push_str("rusterpret-test-summed = \"=0.1.0\"\n");
+            }
+            format!(
+                "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\n{dependencies}{profiles}"
+            )
+        };
+        let mut files: Vec<(String, String)> = vec![
+            (String::from("index.rs"), page),
+            (String::from("src/main.rs"), main),
+            (
+                String::from("rust-toolchain.toml"),
+                String::from("[toolchain]\nchannel = \"nightly-2026-11-14\"\n"),
+            ),
+        ];
+        for (own, defined, _) in &libraries {
+            let below = if *own == "k" && defined.iter().any(|text| text.contains("l::g_l")) {
+                "l = { path = \"../l\" }\n"
+            } else {
+                ""
+            };
+            files.push((format!("{own}/Cargo.toml"), format!("[package]\nname = \"{own}\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[dependencies]\n{below}")));
+            files.push((
+                format!("{own}/src/lib.rs"),
+                format!("use std::hint::black_box;\n\n{}", defined.join("\n")),
+            ));
+        }
+        let states = 1 + random.below(3);
+        let mut drawn: Vec<(String, String)> = Vec::new();
+        for _ in 0..states {
+            let next = match drawn.last() {
+                Some(last) if random.below(2) == 0 => Drawn::flipped(&mut random, last, &packages),
+                _ => Drawn::state(&mut random, &packages),
+            };
+            drawn.push(next);
+        }
+        let name = format!("deep38-{seed}-{case}");
+        let laid = |label: &str, state: &(String, String)| {
+            let mut all: Vec<(String, String)> = files.clone();
+            all.push((String::from("Cargo.toml"), manifest(&state.0)));
+            if !state.1.is_empty() {
+                all.push((String::from(".cargo/config.toml"), state.1.clone()));
+            }
+            let borrowed: Vec<(&str, &str)> = all
+                .iter()
+                .map(|(path, text)| (path.as_str(), text.as_str()))
+                .collect();
+            let project = Project::lay(label, &borrowed);
+            project.locked();
+            project
+        };
+        let project = laid(&name, &drawn[0]);
+        let twin = laid(&format!("{name}-native"), &drawn[0]);
+        let live = project.serve(&[], &Project::TOKEN);
+        for (step, state) in drawn.iter().enumerate() {
+            for target in [&project, &twin] {
+                fs::write(target.site.join("Cargo.toml"), manifest(&state.0))
+                    .expect("the manifest of the state");
+                let config = target.site.join(".cargo/config.toml");
+                match state.1.is_empty() {
+                    true => {
+                        let _ = fs::remove_file(&config);
+                    }
+                    false => Live::put(&config, state.1.as_bytes()),
+                }
+            }
+            let label = format!("{name} state {step}");
+            let first = live.get("/?n=0");
+            done += 1;
+            if first.status == 501 {
+                if Drawn::REASONS
+                    .iter()
+                    .any(|reason| first.body.contains(reason))
+                {
+                    refused += 1;
+                    continue;
+                }
+                thirds.push(format!(
+                    "{label}: 501 without a known reason: {}",
+                    first.body
+                ));
+                continue;
+            }
+            let native = Fold::run(&twin);
+            if !native.status.success() {
+                thirds.push(format!(
+                    "{label}: cargo run failed: {}",
+                    String::from_utf8_lossy(&native.stderr)
+                ));
+                continue;
+            }
+            let expected = String::from_utf8_lossy(&native.stdout).into_owned();
+            let mut answered = String::new();
+            for n in 0..calls.len() {
+                let reply = live.get(&format!("/?n={n}"));
+                let value = match reply.status {
+                    200 => reply.body.trim().to_owned(),
+                    500 => String::from("panic"),
+                    other => format!(
+                        "status {other}: {}",
+                        reply.body.lines().next().unwrap_or("")
+                    ),
+                };
+                answered.push_str(&format!("{n} {value}\n"));
+            }
+            compared += 1;
+            if answered != expected {
+                let kept = Path::new(env!("CARGO_TARGET_TMPDIR"))
+                    .join("deep38-thirds")
+                    .join(format!("{seed}-{case}-{step}"));
+                let _ = fs::create_dir_all(&kept);
+                for (path, text) in &files {
+                    Live::put(&kept.join(path), text.as_bytes());
+                }
+                Live::put(&kept.join("Cargo.toml"), manifest(&state.0).as_bytes());
+                if !state.1.is_empty() {
+                    Live::put(&kept.join(".cargo/config.toml"), state.1.as_bytes());
+                }
+                thirds.push(format!(
+                    "{label}: a third state, kept in {}\nnative\n{expected}interpreted\n{answered}",
+                    kept.display()
+                ));
+            }
+        }
+    }
+    if first.is_none() && !thirds.is_empty() {
+        first = Some(cases);
+    }
+    let found = first.map_or(String::new(), |cases| {
+        format!(", the first after {cases} cases")
+    });
+    eprintln!(
+        "deep38: seed {seed}, {done} states of {} cases in {:?}: {compared} compared with cargo run, {refused} refused with a known reason, {} in a third state{found}",
+        cases,
+        started.elapsed(),
+        thirds.len()
+    );
+    assert!(thirds.is_empty(), "seed {seed}:\n{}", thirds.join("\n"));
 }
 
 #[test]

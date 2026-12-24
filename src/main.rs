@@ -18517,7 +18517,24 @@ impl Crates {
     const PROFILED: char = '\u{1f}';
     const SHARING: [&'static str; 4] = ["0", "1", "s", "z"];
 
+    fn checking(unit: &Json, forced: Option<bool>) -> Option<bool> {
+        let profile = unit.get("profile")?;
+        let flag = |name: &str| match profile.get(name) {
+            Some(Json::Flag(on)) => Some(*on),
+            _ => None,
+        };
+        let (checks, asserts) = (flag("overflow_checks")?, flag("debug_assertions")?);
+        Some(match checks != asserts {
+            true => checks,
+            false => forced.unwrap_or(asserts),
+        })
+    }
+
     fn profile(unit: &Json) -> Option<String> {
+        Self::profiled(unit, None)
+    }
+
+    fn profiled(unit: &Json, forced: Option<bool>) -> Option<String> {
         let kinds = Graph::items(unit.get("target"), "kind");
         let built = kinds
             .iter()
@@ -18527,10 +18544,7 @@ impl Crates {
             return None;
         }
         let profile = unit.get("profile")?;
-        let checks = match profile.get("overflow_checks")? {
-            Json::Flag(on) => *on,
-            _ => return None,
-        };
+        let checks = Self::checking(unit, forced)?;
         let level = match profile.get("opt_level")? {
             Json::Text(level) => level.clone(),
             Json::Number(level) => level.to_string(),
@@ -18579,14 +18593,34 @@ impl Crates {
             names.dedup();
             names.join(",")
         };
-        let checks = |unit: &Json| {
-            unit.get("profile")
-                .and_then(|profile| profile.get("overflow_checks"))
-                .and_then(|value| match value {
-                    Json::Flag(on) => Some(*on),
-                    _ => None,
-                })
+        let words: Vec<&str> = flags.unwrap_or_default().split('\u{1f}').collect();
+        let valued = |name: &str| {
+            let mut found: Option<bool> = None;
+            for (at, word) in words.iter().enumerate() {
+                let value = word
+                    .strip_prefix("-C")
+                    .filter(|rest| !rest.is_empty())
+                    .or_else(|| word.strip_prefix("--codegen="))
+                    .or_else(|| match *word == "-C" || *word == "--codegen" {
+                        true => words.get(at + 1).copied(),
+                        false => None,
+                    });
+                let Some(value) = value else {
+                    continue;
+                };
+                if value == name {
+                    found = Some(true);
+                } else if let Some(state) = value.strip_prefix(&format!("{name}=")) {
+                    found = Some(matches!(state, "on" | "yes" | "y" | "true"));
+                }
+            }
+            found
         };
+        if valued("overflow-checks").is_some() {
+            return Ok(Vec::new());
+        }
+        let forced = valued("debug-assertions");
+        let checks = |unit: &Json| Self::checking(unit, forced);
         let paged = units
             .iter()
             .find(|unit| Graph::text(unit.get("pkg_id")) == top)
@@ -18597,25 +18631,6 @@ impl Crates {
             .all(|unit| checks(unit) == paged);
         if uniform {
             return Ok(Vec::new());
-        }
-        let words: Vec<&str> = flags.unwrap_or_default().split('\u{1f}').collect();
-        let flagged = |name: &str| {
-            words.iter().enumerate().any(|(at, word)| {
-                let set = |value: &str| value.starts_with(&format!("{name}="));
-                word.strip_prefix("-C")
-                    .is_some_and(|rest| !rest.is_empty() && set(rest))
-                    || word.strip_prefix("--codegen=").is_some_and(set)
-                    || ((*word == "-C" || *word == "--codegen")
-                        && words.get(at + 1).is_some_and(|next| set(next)))
-            })
-        };
-        if flagged("overflow-checks") {
-            return Ok(Vec::new());
-        }
-        if flagged("debug-assertions") {
-            return Err(String::from(
-                "a package of the project has other overflow checks than the page while the flags of the compiler set debug-assertions, which this version does not follow per instance yet",
-            ));
         }
         let level = |unit: &Json| {
             unit.get("profile")
@@ -18641,7 +18656,7 @@ impl Crates {
             .enumerate()
             .filter(|(_, unit)| Graph::text(unit.get("pkg_id")) != top)
             .filter_map(|(at, unit)| {
-                Self::profile(unit)
+                Self::profiled(unit, forced)
                     .map(|profile| format!("{profile}{}{}", Self::PROFILED, below(at)))
             })
             .collect();

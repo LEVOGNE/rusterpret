@@ -1,0 +1,15 @@
+
+running 1 test
+test behind_the_interface_an_included_file_swapped_for_a_link_before_cargo_reads_it_is_refused ... ok
+
+successes:
+
+---- behind_the_interface_an_included_file_swapped_for_a_link_before_cargo_reads_it_is_refused stdout ----
+behind_the_interface_an_included_file_swapped_for_a_link_before_cargo_reads_it_is_refused: fs-links: the test not run: its kind fs-links is switched off by RUSTERPRET_TEST_SKIP
+
+
+successes:
+    behind_the_interface_an_included_file_swapped_for_a_link_before_cargo_reads_it_is_refused
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 501 filtered out; finished in 0.00s
+

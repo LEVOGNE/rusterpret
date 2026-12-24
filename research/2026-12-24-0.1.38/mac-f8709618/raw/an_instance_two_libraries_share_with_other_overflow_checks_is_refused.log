@@ -1,0 +1,4 @@
+running 1 test
+test an_instance_two_libraries_share_with_other_overflow_checks_is_refused ... ok
+OBS SHARED 501 "rusterpret: index.rs is valid Rust, but it goes beyond what this version can run.\n\nNot supported yet:\n  two libraries share an instance of a generic function with other overflow checks, and which of them the page would take is not followed yet\n\nVersion 0.1.37 interprets one source file per page. The entry point is `pub fn run` with parameters of integer types up to 128 bits, `bool`, `&str` or `Option<&str>`, returning an integer, `String`, `&'static str` or a struct with the fields `status: u16`, `location: Option<String>` and `body: String`. Its parameters are taken from the address by name. An integer is sent as plain text, text as HTML. `pub fn post` answers a form sent with POST.\n"
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 496 filtered out; finished in 0.82s

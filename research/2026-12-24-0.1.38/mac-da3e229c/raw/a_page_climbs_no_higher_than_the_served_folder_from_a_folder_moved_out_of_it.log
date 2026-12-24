@@ -1,0 +1,15 @@
+
+running 1 test
+test a_page_climbs_no_higher_than_the_served_folder_from_a_folder_moved_out_of_it ... ok
+
+successes:
+
+---- a_page_climbs_no_higher_than_the_served_folder_from_a_folder_moved_out_of_it stdout ----
+a_page_climbs_no_higher_than_the_served_folder_from_a_folder_moved_out_of_it: fs-race: the test not run: its kind fs-race is switched off by RUSTERPRET_TEST_SKIP
+
+
+successes:
+    a_page_climbs_no_higher_than_the_served_folder_from_a_folder_moved_out_of_it
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 501 filtered out; finished in 0.00s
+

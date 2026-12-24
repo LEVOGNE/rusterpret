@@ -1,0 +1,6 @@
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret 0.1.37 serving <Prüfordner>/fixed-site
+http://127.0.0.1:20639/
+rusterpret: the cache folder holds 2 prepared libraries of other versions, 197 MB for the libraries alone; `rusterpret cache` lists them with what else they hold, and `rusterpret cache prune` removes those no server uses
+55010 requested=20638 actual=20638 result=0
+55068 requested=20639 actual=20639 result=0

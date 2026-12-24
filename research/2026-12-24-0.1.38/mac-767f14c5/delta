@@ -1,0 +1,7 @@
+ src/main.rs                                        | 185 +++++++++++++++++++-
+ testctl.py                                         |  23 ++-
+ tests/acceptance.rs                                | 191 ++++++++++++++++++++-
+ .../.cargo-checksum.json                           |   1 +
+ .../crates/rusterpret-test-summed-0.1.0/Cargo.toml |   7 +
+ .../crates/rusterpret-test-summed-0.1.0/src/lib.rs |   9 +
+ 6 files changed, 401 insertions(+), 15 deletions(-)
