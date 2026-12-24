@@ -22002,6 +22002,92 @@ fn a_variable_written_under_env_while_cargo_waits_reaches_no_process_cargo_start
 }
 
 #[test]
+fn a_snapshot_is_for_its_owner_alone_and_the_next_start_removes_what_a_killed_server_left() {
+    if !Ground::runs("the test", &["isolation-probe", "process-control"]) {
+        return;
+    }
+    use std::os::unix::fs::PermissionsExt;
+    const TOKEN: &str = "KILLED-TOKEN-5517";
+    let gate = Gate::open();
+    let project = Race::project("snapshot-killed");
+    Live::put(
+        &project.site.join(".cargo/config.toml"),
+        format!("[registries.mine]\nindex = \"sparse+https://example.invalid/index/\"\ntoken = \"{TOKEN}\"\n").as_bytes(),
+    );
+    let mut settings = vec![("RUSTERPRET_GATE", gate.address.as_str())];
+    settings.extend(Project::TOKEN);
+    let cache = Path::new(env!("CARGO_TARGET_TMPDIR")).join("cache");
+    let left = |pid: u32| {
+        let start = format!("{pid}-");
+        let mut found = Vec::new();
+        for version in fs::read_dir(&cache).into_iter().flatten().flatten() {
+            for place in fs::read_dir(version.path().join("crates"))
+                .into_iter()
+                .flatten()
+                .flatten()
+            {
+                for call in fs::read_dir(place.path().join("calls"))
+                    .into_iter()
+                    .flatten()
+                    .flatten()
+                {
+                    if call.file_name().to_string_lossy().starts_with(&start) {
+                        found.push(call.path());
+                    }
+                }
+            }
+        }
+        found
+    };
+    Race::sorted(&gate, "checking", |kept, _| {
+        let mut live = Race::started(&project, &[], &settings, kept);
+        let before = live.get("/");
+        assert_eq!(before.status, 200, "{}", before.body);
+        fs::write(project.site.join("Cargo.toml"), Race::changed())
+            .expect("a change of the manifest");
+        let address = live.address.clone();
+        let asked = thread::spawn(move || {
+            if let Ok(mut stream) = std::net::TcpStream::connect(&address) {
+                let _ = stream.write_all(b"GET / HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n");
+                let _ = stream.read_to_end(&mut Vec::new());
+            }
+        });
+        let held = Race::checking(kept);
+        let pid = live.child.id();
+        let snapshot = left(pid)
+            .into_iter()
+            .map(|call| call.join("snapshot.toml"))
+            .find(|file| file.is_file())
+            .expect("the snapshot of the run that waits");
+        let mode = fs::metadata(&snapshot)
+            .expect("the snapshot")
+            .permissions()
+            .mode();
+        assert_eq!(mode & 0o777, 0o600, "{}", snapshot.display());
+        assert!(
+            fs::read_to_string(&snapshot).is_ok_and(|text| text.contains(TOKEN)),
+            "the snapshot holds the token of the configuration"
+        );
+        live.stop();
+        drop(held);
+        let _ = asked.join();
+        assert!(
+            !left(pid).is_empty(),
+            "the killed server left the folder of its run"
+        );
+        let mut again = project.serve(&[], &Project::TOKEN);
+        let reply = again.get("/");
+        assert_eq!(reply.status, 200, "{}", reply.body);
+        again.stop();
+        assert_eq!(
+            left(pid),
+            Vec::<PathBuf>::new(),
+            "the next start removes the folder of the run of the killed server, and its snapshot"
+        );
+    });
+}
+
+#[test]
 fn a_secret_of_the_configuration_of_cargo_stays_out_of_answers_logs_and_what_is_left_in_the_cache()
 {
     if !Ground::runs("the test", &["isolation-probe"]) {

@@ -16382,6 +16382,7 @@ struct Crates {
     above: Vec<PathBuf>,
     limit: Duration,
     owned: Mutex<Vec<PathBuf>>,
+    claimed: Mutex<HashMap<PathBuf, fs::File>>,
     noticed: Mutex<Noticed>,
     unwrapped: Mutex<bool>,
     rustflags: Mutex<Option<String>>,
@@ -16559,6 +16560,7 @@ impl Crates {
             above,
             limit,
             owned: Mutex::default(),
+            claimed: Mutex::default(),
             noticed: Mutex::default(),
             unwrapped: Mutex::default(),
             rustflags: Mutex::default(),
@@ -17292,6 +17294,54 @@ impl Crates {
             .join(format!("{}-{serial}", std::process::id()))
     }
 
+    fn reserved(&self, folder: &Path) -> io::Result<()> {
+        use std::os::unix::fs::OpenOptionsExt;
+        let mut claimed = self.claimed.lock().unwrap_or_else(PoisonError::into_inner);
+        if claimed.contains_key(folder) {
+            return Ok(());
+        }
+        fs::create_dir_all(folder)?;
+        let own = std::process::id().to_string();
+        for entry in fs::read_dir(folder).into_iter().flatten().flatten() {
+            let named = entry.file_name();
+            let Some(number) = named.to_str().and_then(|name| name.strip_suffix(".lock")) else {
+                continue;
+            };
+            if number == own || !number.bytes().all(|digit| digit.is_ascii_digit()) {
+                continue;
+            }
+            let opened = fs::OpenOptions::new()
+                .read(true)
+                .custom_flags(Platform::HOST.nofollow | Platform::HOST.nonblock)
+                .open(entry.path());
+            let Ok(file) = opened else {
+                continue;
+            };
+            if !file.metadata().is_ok_and(|found| found.is_file()) || file.try_lock().is_err() {
+                continue;
+            }
+            let runs = format!("{number}-");
+            for run in fs::read_dir(folder).into_iter().flatten().flatten() {
+                let ended = run.file_name().to_str().is_some_and(|name| {
+                    name.strip_prefix(&runs)
+                        .is_some_and(|serial| serial.bytes().all(|digit| digit.is_ascii_digit()))
+                });
+                if ended && run.file_type().is_ok_and(|kind| kind.is_dir()) {
+                    let _ = fs::remove_dir_all(run.path());
+                }
+            }
+            let _ = fs::remove_file(entry.path());
+        }
+        let file = fs::OpenOptions::new()
+            .create(true)
+            .truncate(false)
+            .write(true)
+            .open(folder.join(format!("{own}.lock")))?;
+        file.try_lock().map_err(io::Error::other)?;
+        claimed.insert(folder.to_path_buf(), file);
+        Ok(())
+    }
+
     fn calls(&self, place: &Path, serial: u64) -> PathBuf {
         place
             .join(Self::CALLS)
@@ -17483,6 +17533,7 @@ impl Crates {
             command.env("CARGO_HOME", &self.home);
         }
         let (calls, exe) = (self.calls(place, serial), std::env::current_exe()?);
+        self.reserved(&place.join(Self::CALLS))?;
         fs::create_dir_all(&calls)?;
         fs::write(calls.join(Shim::EMPTY), "")?;
         command
@@ -19227,6 +19278,7 @@ impl Crates {
                 Err((trouble, report)) => return failed(trouble, report),
             };
         }
+        let _ = fs::remove_file(self.calls(&place, serial).join(Frozen::FILE));
         let mut sources = Vec::new();
         for own in &graph.owned {
             let Some(origin) = real
