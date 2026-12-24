@@ -1,0 +1,78 @@
+control: nothing swapped
+   before: 200 - false 1
+   during: 200 - false 1
+   next:   200 - false 1
+   nothing from outside
+swapped for a link to valid TOML outside
+   before: 200 - false 1
+   during: 501 rusterpret: the project asks for what this version does not prepare: a file of the configuration of cargo in the served folder is reached through a link, has a second name or is no regular file, which is not supported while the interface for programs is on
+   next:   501 rusterpret: the project asks for what this version does not prepare: a file of the configuration of cargo in the served folder is reached through a link, has a second name or is no regular file, which is not supported while the interface for programs is on
+   nothing from outside
+swapped for a link to a file outside that is no TOML
+   before: 200 - false 1
+   during: 501 rusterpret: the project asks for what this version does not prepare: a file of the configuration of cargo in the served folder is reached through a link, has a second name or is no regular file, which is not supported while the interface for programs is on
+   next:   501 rusterpret: the project asks for what this version does not prepare: a file of the configuration of cargo in the served folder is reached through a link, has a second name or is no regular file, which is not supported while the interface for programs is on
+   nothing from outside
+link to non-TOML outside, swapped back once cargo failed
+   before: 200 - false 1
+   during: 200 - false 1
+   next:   200 - false 1
+   nothing from outside
+config.toml itself swapped for a link to a non-TOML file
+   before: 200 - false 1
+   during: 501 rusterpret: the project asks for what this version does not prepare: B/site/.cargo/config.toml is reached through a link or has a second name, which is not supported while the inter
+   next:   501 rusterpret: the project asks for what this version does not prepare: B/site/.cargo/config.toml is reached through a link or has a second name, which is not supported while the inter
+   nothing from outside
+config.toml itself swapped for a link to TOML outside
+   before: 200 - false 1
+   during: 501 rusterpret: the project asks for what this version does not prepare: B/site/.cargo/config.toml is reached through a link or has a second name, which is not supported while the inter
+   next:   501 rusterpret: the project asks for what this version does not prepare: B/site/.cargo/config.toml is reached through a link or has a second name, which is not supported while the inter
+   nothing from outside
+swapped for a hard link to the outside file
+   before: 200 - false 1
+   during: 501 rusterpret: the project asks for what this version does not prepare: a file of the configuration of cargo in the served folder is reached through a link, has a second name or is no regular file, which is not supported while the interface for programs is on
+   next:   501 rusterpret: the project asks for what this version does not prepare: a file of the configuration of cargo in the served folder is reached through a link, has a second name or is no regular file, which is not supported while the interface for programs is on
+   nothing from outside
+hard link, outside name removed after cargo read
+   before: 200 - false 1
+   during: 501 rusterpret: the project asks for what this version does not prepare: a file of the configuration of cargo in the served folder is reached through a link, has a second name or is no regular file, which is not supported while the interface for programs is on
+   next:   200 - true 1
+   nothing from outside
+optional include missing at the check, appears as a link
+   before: 200 - false 1
+   during: 501 rusterpret: the project asks for what this version does not prepare: a file of the configuration of cargo in the served folder is reached through a link, has a second name or is no regular file, which is not supported while the interface for programs is on
+   next:   501 rusterpret: the project asks for what this version does not prepare: a file of the configuration of cargo in the served folder is reached through a link, has a second name or is no regular file, which is not supported while the interface for programs is on
+   nothing from outside
+optional include missing at the check, appears as a file
+   before: 200 - false 1
+   during: 200 - true 1
+   next:   200 - true 1
+   nothing from outside
+content swapped for a wrapper
+   before: 200 - false 1
+   during: 200 - false 1
+   next:   200 - false 1
+   nothing from outside
+content swapped for a linker of the host
+   before: 200 - false 1
+   during: 200 - false 1
+   next:   200 - false 1
+   nothing from outside
+content swapped for an include going out with ..
+   before: 200 - false 1
+   during: 501 rusterpret: the project asks for what this version does not prepare: a configuration of cargo in the served folder takes in a file outside it with `include`, which is not supported while the interface for programs is on Rusterpret prepares dependencies fro
+   next:   501 rusterpret: the project asks for what this version does not prepare: a configuration of cargo in the served folder takes in a file outside it with `include`, which is not supported while the interface for programs is on Rusterpret prepares dependencies fro
+   nothing from outside
+home includes a file inside, which includes outside with ..: probe error TimeoutError(['dependencies T/r37c/inc/i14/site', 'dependencies T/r37c/inc/i14/site'])
+home includes a file inside, control
+   before: 200 - false 1
+   during: 200 - false 1
+   next:   200 - false 1
+   nothing from outside
+include through ./x/../ inside
+   before: 200 - false 1
+   during: 200 - false 1
+   next:   200 - false 1
+   nothing from outside
+include through a linked folder inside
+   before: 501 rusterpret: the project asks for what this version does not prepare: a file of the configuration of cargo in the served folder is reached through a link, has a second name or is no regular file, which is not supported while the interface for programs is on

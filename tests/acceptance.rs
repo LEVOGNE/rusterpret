@@ -22475,22 +22475,28 @@ fn behind_the_interface_an_include_of_the_cargo_home_into_the_served_folder_is_t
     if !Ground::runs("the test", &["isolation-probe"]) {
         return;
     }
-    for (way, options) in Fold::BOTH {
-        let name = format!("include-home-inward-{way}");
-        let project = Tangle::project(&name, "\n[dependencies]\na = { path = \"a\" }\n", None);
-        let place = project.home.join("config.toml");
-        let kept = fs::read_to_string(&place).expect("the configuration of the test");
-        let inward = project.site.join("inward.toml").display().to_string();
-        fs::write(&place, format!("include = [{inward:?}]\n{kept}")).expect("the configuration");
-        Live::put(&project.site.join("inward.toml"), b"[build]\n");
-        let live = project.serve(options, &Project::TOKEN);
-        let reply = live.get("/");
-        assert_eq!(
-            (reply.status, reply.body.as_str()),
-            (200, "1"),
-            "{name}\n{}",
-            live.told()
-        );
+    for (spelling, through) in [("plain", ""), ("missing", "missing/../")] {
+        for (way, options) in Fold::BOTH {
+            let name = format!("include-home-inward-{spelling}-{way}");
+            let project = Tangle::project(&name, "\n[dependencies]\na = { path = \"a\" }\n", None);
+            let place = project.home.join("config.toml");
+            let kept = fs::read_to_string(&place).expect("the configuration of the test");
+            let inward = format!("{}/{through}inward.toml", project.site.display());
+            fs::write(&place, format!("include = [{inward:?}]\n{kept}"))
+                .expect("the configuration");
+            Live::put(
+                &project.site.join("inward.toml"),
+                b"[build]\nrustflags = [\"--cfg\", \"probe\"]\n",
+            );
+            let live = project.serve(options, &Project::TOKEN);
+            let reply = live.get("/");
+            assert_eq!(
+                (reply.status, reply.body.as_str()),
+                (200, "1"),
+                "{name}\n{}",
+                live.told()
+            );
+        }
     }
 }
 
@@ -22796,6 +22802,207 @@ fn behind_the_interface_an_included_file_swapped_for_a_link_before_cargo_reads_i
         );
         assert!(!reply.body.contains("true"), "{}", reply.body);
     });
+}
+
+#[test]
+fn behind_the_interface_an_included_file_that_starts_to_include_outside_before_cargo_reads_it_is_refused()
+ {
+    if !Ground::runs("the test", &["fs-race", "isolation-probe"]) {
+        return;
+    }
+    let gate = Gate::open();
+    let project = Tangle::project(
+        "include-outward",
+        "\n[dependencies]\na = { path = \"a\" }\n",
+        None,
+    );
+    Live::put(
+        &project.site.join("index.rs"),
+        b"pub fn run() -> String {\n    format!(\"{} {}\", a::value(), cfg!(probe))\n}\n",
+    );
+    Live::put(
+        &project.site.join(".cargo/config.toml"),
+        b"include = [\"extra.toml\"]\n",
+    );
+    let extra = project.site.join(".cargo/extra.toml");
+    Live::put(&extra, b"[build]\n");
+    let outside = project.directory.join("outside.toml");
+    Live::put(&outside, b"[build]\nrustflags = [\"--cfg\", \"probe\"]\n");
+    let mut settings = vec![
+        ("RUSTERPRET_GATE", gate.address.as_str()),
+        ("RUSTERPRET_GATE_SNAPSHOT", "1"),
+    ];
+    settings.extend(Project::TOKEN);
+    Race::sorted(&gate, "snapshot", |kept, _| {
+        let (live, before) = thread::scope(|scope| {
+            let started = scope.spawn(|| {
+                let live = project.serve(&["--api"], &settings);
+                let before = live.get("/");
+                (live, before)
+            });
+            while !started.is_finished() {
+                if let Ok(held) = kept.recv_timeout(Duration::from_millis(50)) {
+                    held.release();
+                }
+            }
+            started.join().expect("the server starts")
+        });
+        assert_eq!(
+            (before.status, before.body.as_str()),
+            (200, "1 false"),
+            "{}",
+            live.told()
+        );
+        fs::write(
+            project.site.join("Cargo.toml"),
+            format!(
+                "{}\n# changed\n",
+                fs::read_to_string(project.site.join("Cargo.toml")).expect("the manifest")
+            ),
+        )
+        .expect("a change of the manifest");
+        let reply = thread::scope(|scope| {
+            let asked = scope.spawn(|| live.get("/"));
+            let held = Race::checking(kept);
+            fs::write(&extra, b"include = [\"../../outside.toml\"]\n")
+                .expect("an include outward in the included file");
+            held.release();
+            asked.join().expect("the request during the swap")
+        });
+        assert_eq!(reply.status, 501, "{}\n{}", reply.body, live.told());
+        assert!(
+            reply
+                .body
+                .contains("cargo read a configuration file that Rusterpret did not check before")
+                || reply
+                    .body
+                    .contains("takes in a file outside it with `include`"),
+            "{}",
+            reply.body
+        );
+        let after = live.get("/");
+        assert_eq!(after.status, 501, "{}", after.body);
+        assert!(!after.body.contains("true"), "{}", after.body);
+        assert!(!reply.body.contains("true"), "{}", reply.body);
+    });
+}
+
+#[test]
+fn the_snapshot_is_removed_after_the_last_call_of_cargo_before_the_preparation_ends() {
+    let gate = Gate::open();
+    let project = Race::project("snapshot-removed");
+    let mut settings = vec![
+        ("RUSTERPRET_GATE", gate.address.as_str()),
+        ("RUSTERPRET_GATE_SNAPSHOT", "1"),
+    ];
+    settings.extend(Project::TOKEN);
+    let cache = Path::new(env!("CARGO_TARGET_TMPDIR")).join("cache");
+    let runs = |pid: u32| {
+        let start = format!("{pid}-");
+        let mut found = Vec::new();
+        for version in fs::read_dir(&cache).into_iter().flatten().flatten() {
+            for place in fs::read_dir(version.path().join("crates"))
+                .into_iter()
+                .flatten()
+                .flatten()
+            {
+                for call in fs::read_dir(place.path().join("calls"))
+                    .into_iter()
+                    .flatten()
+                    .flatten()
+                {
+                    if call.file_name().to_string_lossy().starts_with(&start) {
+                        found.push(call.path());
+                    }
+                }
+            }
+        }
+        found
+    };
+    Race::sorted(&gate, "after-snapshot", |kept, _| {
+        let (live, before) = thread::scope(|scope| {
+            let started = scope.spawn(|| {
+                let live = project.serve(&[], &settings);
+                let before = live.get("/");
+                (live, before)
+            });
+            while !started.is_finished() {
+                if let Ok(held) = kept.recv_timeout(Duration::from_millis(50)) {
+                    held.release();
+                }
+            }
+            started.join().expect("the server starts")
+        });
+        assert_eq!(before.status, 200, "{}", before.body);
+        fs::write(project.site.join("Cargo.toml"), Race::changed())
+            .expect("a change of the manifest");
+        thread::scope(|scope| {
+            let asked = scope.spawn(|| live.get("/"));
+            let held = Race::checking(kept);
+            let pid = live.child.id();
+            let present = runs(pid);
+            assert!(
+                !present.is_empty(),
+                "the folder of the run is there while the preparation goes on"
+            );
+            assert!(
+                present
+                    .iter()
+                    .all(|run| !run.join("snapshot.toml").exists()),
+                "the snapshot is removed after the last call of cargo: {present:?}"
+            );
+            held.release();
+            let reply = asked.join().expect("the request");
+            assert_eq!(reply.status, 200, "{}", reply.body);
+        });
+    });
+}
+
+#[test]
+fn a_new_server_leaves_the_runs_of_a_living_server_and_removes_those_of_an_ended_one() {
+    let project = Race::project("snapshot-living");
+    let mut first = project.serve(&[], &Project::TOKEN);
+    let reply = first.get("/");
+    assert_eq!(reply.status, 200, "{}", reply.body);
+    let own = format!("{}.lock", first.child.id());
+    let cache = Path::new(env!("CARGO_TARGET_TMPDIR")).join("cache");
+    let calls = fs::read_dir(&cache)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .flat_map(|version| {
+            fs::read_dir(version.path().join("crates"))
+                .into_iter()
+                .flatten()
+                .flatten()
+        })
+        .map(|place| place.path().join("calls"))
+        .find(|calls| calls.join(&own).is_file())
+        .expect("the calls of the project hold the lock of its server");
+    first.stop();
+    let (living, ended) = (999_999_991u32, 999_999_992u32);
+    let living_lock = calls.join(format!("{living}.lock"));
+    Live::put(&living_lock, b"");
+    let held = fs::File::open(&living_lock).expect("the lock of a living server");
+    held.lock().expect("the lock held by the test");
+    Live::put(&calls.join(format!("{living}-1/kept")), b"");
+    Live::put(&calls.join(format!("{ended}.lock")), b"");
+    Live::put(&calls.join(format!("{ended}-1/kept")), b"");
+    let second = project.serve(&[], &Project::TOKEN);
+    fs::write(project.site.join("Cargo.toml"), Race::changed()).expect("a change of the manifest");
+    let reply = second.get("/");
+    assert_eq!(reply.status, 200, "{}", reply.body);
+    assert!(
+        calls.join(format!("{living}-1/kept")).is_file() && living_lock.is_file(),
+        "the run of a server whose lock is held stays"
+    );
+    assert!(
+        !calls.join(format!("{ended}-1")).exists() && !calls.join(format!("{ended}.lock")).exists(),
+        "the run of a server whose lock is free is removed"
+    );
+    drop(held);
+    let _ = fs::remove_dir_all(calls.join(format!("{living}-1")));
+    let _ = fs::remove_file(&living_lock);
 }
 
 #[test]
