@@ -1,0 +1,20 @@
+---- the_snapshot_is_removed_after_the_last_call_of_cargo_before_the_preparation_ends stdout ----
+
+thread 'the_snapshot_is_removed_after_the_last_call_of_cargo_before_the_preparation_ends' (664924) panicked at tests/acceptance.rs:22964:13:
+assertion `left == right` failed: 
+  left: 0
+ right: 200
+the log of the server at 127.0.0.1:39041:
+rusterpret: preparing the dependencies of $TMPDIR/wt36/target/tmp/rusterpret-498280-snapshot-removed/site with cargo ...
+prepared the dependencies of $TMPDIR/wt36/target/tmp/rusterpret-498280-snapshot-removed/site in 2777 ms (ready: rusterpret-test-optional 0.1.0)
+rusterpret 0.1.37 serving $TMPDIR/wt36/target/tmp/rusterpret-498280-snapshot-removed/site
+http://127.0.0.1:39041/
+rusterpret: the cache folder holds 6 prepared libraries of other versions, 616 MB for the libraries alone; `rusterpret cache` lists them with what else they hold, and `rusterpret cache prune` removes those no server uses
+prepared index.rs version 1 in 507 ms (ready, 975 library functions kept, 2 translated, 977 sent)
+GET / -> 200 OK X-Rusterpret-Steps=443 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+rusterpret: preparing the dependencies of $TMPDIR/wt36/target/tmp/rusterpret-498280-snapshot-removed/site with cargo ...
+its standard error:
+
+
+
+failures:

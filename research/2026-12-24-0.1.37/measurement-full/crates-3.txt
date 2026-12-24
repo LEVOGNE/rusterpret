@@ -1,0 +1,9 @@
+| what | count | median ms | p95 ms | highest ms |
+| --- | ---: | ---: | ---: | ---: |
+| first start on the project, until the address is printed | 1 | 406.47 | 406.47 | 406.47 |
+| its preparation of the dependencies, as logged | 1 | 396.00 | 396.00 | 396.00 |
+| later starts on the same project | 4 | 137.72 | 138.13 | 138.13 |
+| their preparation of the dependencies, as logged | 4 | 124.00 | 124.00 | 124.00 |
+| an unchanged request | 2000 | 0.52 | 0.57 | 39.97 |
+| save and GET, the first request after a change of the page | 200 | 6.97 | 9.36 | 21.74 |
+| save and GET, the first request after a change of Cargo.toml | 20 | 132.14 | 137.65 | 154.14 |

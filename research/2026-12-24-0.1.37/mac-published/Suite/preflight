@@ -1,0 +1,10 @@
+   Compiling rusterpret v0.1.37 (<Prüfordner>/src)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.69s
+     Running tests/macchecks.rs (<Prüfordner>/build/debug/build/rusterpret/ccd629250c18975b/out/macchecks-ccd629250c18975b)
+
+running 1 test
+test mac_fixed_port_preflight ... parent=44542 child=44543
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 494 filtered out; finished in 9.89s
+
