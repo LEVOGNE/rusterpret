@@ -14385,7 +14385,7 @@ fn a_project_cannot_hand_the_settings_of_rusterpret_to_its_processes() {
     if !Ground::runs("the test", &["isolation-probe"]) {
         return;
     }
-    const NAMED: [(&str, &str); 9] = [
+    const NAMED: [(&str, &str); 10] = [
         ("RUSTERPRET_GATE_READS", "1"),
         ("RUSTERPRET_GATE_STARTS", "1"),
         ("RUSTERPRET_GATE_FIXED", "1"),
@@ -14395,6 +14395,7 @@ fn a_project_cannot_hand_the_settings_of_rusterpret_to_its_processes() {
         ("RUSTERPRET_TARGET", "aarch64-apple-darwin"),
         ("RUSTERPRET_CALLS_BARE", "1"),
         ("RUSTERPRET_CALLS_HOMES", "/"),
+        ("RUSTERPRET_CALLS_STOOD", "/"),
     ];
     let gate = Gate::open();
     for interface in [false, true] {
@@ -21675,6 +21676,85 @@ fn a_change_of_the_manifest_keeps_the_analysis_running_and_the_folder_a_page_rea
             below(),
             before,
             "change {mark}: the analysis is not started anew"
+        );
+    }
+}
+
+#[test]
+fn no_variable_a_page_can_ask_for_names_the_folder_cargo_runs_in() {
+    let names = [
+        "PWD",
+        "OLDPWD",
+        "_",
+        "CARGO",
+        "CARGO_MANIFEST_DIR",
+        "CARGO_MANIFEST_PATH",
+        "CARGO_RUSTC_CURRENT_DIR",
+        "CARGO_TARGET_TMPDIR",
+        "CARGO_TARGET_DIR",
+        "CARGO_HOME",
+        "OUT_DIR",
+        "TMPDIR",
+        "RUSTERPRET_CALLS",
+        "RUSTERPRET_CALLS_STOOD",
+        "RUSTERPRET_CALLS_COPY",
+    ];
+    let page = |asked: &[&str]| {
+        let lines: Vec<String> = asked
+            .iter()
+            .map(|name| format!("        option_env!(\"{name}\").unwrap_or(\"-\"),\n"))
+            .collect();
+        format!(
+            "pub fn run() -> String {{\n    [\n{}    ]\n    .join(\"\\n\")\n}}\n",
+            lines.concat()
+        )
+    };
+    let clear = |name: &str, asked: &str, value: &str| {
+        assert!(
+            !value.contains("/calls/") && !value.contains("/apart"),
+            "{name}: {asked} names the folder of a call of cargo: {value}"
+        );
+    };
+    for (way, options) in Fold::BOTH {
+        let name = format!("snapshot-asked-{way}");
+        let project = Tangle::project(&name, "\n[dependencies]\na = { path = \"a\" }\n", None);
+        Live::put(&project.site.join("index.rs"), page(&names).as_bytes());
+        let live = project.serve(options, &Project::TOKEN);
+        if way != "interface" {
+            let reply = live.get("/");
+            assert_eq!(reply.status, 200, "{name}: {}\n{}", reply.body, live.told());
+            let lines: Vec<&str> = reply.body.lines().collect();
+            assert_eq!(lines.len(), names.len(), "{name}: {}", reply.body);
+            let stands = fs::canonicalize(&project.site).expect("the folder of the project");
+            assert_eq!(lines[0], stands.display().to_string(), "{name}: PWD");
+            for (asked, value) in names.iter().zip(&lines) {
+                clear(&name, asked, value);
+            }
+            continue;
+        }
+        let mut answered = 0;
+        for asked in names {
+            Live::put(&project.site.join("index.rs"), page(&[asked]).as_bytes());
+            let reply = live.get("/");
+            match reply.status {
+                200 => {
+                    answered += 1;
+                    clear(&name, asked, &reply.body);
+                }
+                _ => assert!(
+                    reply.status == 501
+                        && reply
+                            .body
+                            .contains("a project behind the interface does not get"),
+                    "{name}: {asked}: {} {}",
+                    reply.status,
+                    reply.body
+                ),
+            }
+        }
+        assert!(
+            answered > 0,
+            "{name}: a name that is answered is among those asked"
         );
     }
 }

@@ -38,3 +38,28 @@ analysis process in the whole run, as for 0.1.36. What stays is the one more cal
 
 Test: `a_change_of_the_manifest_keeps_the_analysis_running_and_the_folder_a_page_reads_as_its_own`
 (red on `ce1d965d` with the path of the cache in the answer).
+
+## Every variable at the calls of the compiler, 0.1.36 beside `3b294ae0`
+
+Question of the coordinator: which other variables depend on the folder cargo now runs in.
+`variables.py <program> <old|new> <port>` serves a project with a page, a local library `a` and
+the crate `strsim` under `strace -f -v -s 20000 -e trace=execve`; `variables-compared.py` takes the
+whole environment at each start of Rusterpret as the compiler of cargo (`--crate-name`), per crate,
+and prints every variable whose value differs between the two versions, with the folders of the
+two runs, the versions and the numbers of the runs made alike. The output is
+`variables-0.1.36-and-now.txt` (`$WORK` is the folder of the developing agent):
+
+- `PWD`: the project in 0.1.36, `calls/<run>/apart` now, at all four kinds of call (the query of
+  the target `___`, `strsim`, `a`, the page). This is the finding; `Shim::record` writes the
+  project in its place.
+- `RUSTERPRET_CALLS_STOOD`: new, the project; a name of Rusterpret, never recorded for a page.
+- `RUSTERPRET_CALLS_COPY`, `CARGO_MANIFEST_DIR`, `CARGO_MANIFEST_PATH` of the page and of `a`:
+  listed only because the copy of the manifests carries the number of the server process
+  (`manifests/<pid>-1`), in both versions alike; a page gets the project for them, as before.
+- Nothing else differs: `OLDPWD`, `_`, `CARGO`, `CARGO_HOME`, `OUT_DIR`, `CARGO_TARGET_TMPDIR`
+  and every `CARGO_*` of the package are the same in both.
+
+Tests: `no_variable_a_page_can_ask_for_names_the_folder_cargo_runs_in` (fifteen names, plain and
+behind the interface, where the guard of the tests reads every answer; red without the correction)
+and `RUSTERPRET_CALLS_STOOD` among the reserved names of
+`a_project_cannot_hand_the_settings_of_rusterpret_to_its_processes`.
