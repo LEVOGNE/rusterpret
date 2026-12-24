@@ -118,6 +118,7 @@ class Changed(Foreign):
     early = True
     TESTS = Path("tests/acceptance.rs")
     HEAD = re.compile(r"^#\[test\]\n(?:#\[[^\n]*\]\n)*fn ([a-z0-9_]+)\(", re.M)
+    ITEM = re.compile(r"^(?:#\[[^\n]*\]\n)*(?:struct|enum|impl|const|static|fn|trait) ([A-Za-z0-9_]+)", re.M)
 
     def __init__(self, name, profiles):
         Area.__init__(self, name, [], profiles, timeout=900)
@@ -131,6 +132,18 @@ class Changed(Foreign):
             found[head.group(1)] = text[head.start():end]
         return found
 
+    @classmethod
+    def helpers(cls, text):
+        found = {}
+        items = [item for item in cls.ITEM.finditer(text) if not text[max(0, item.start() - 8):item.start()].endswith("#[test]\n")]
+        heads = sorted(list(cls.ITEM.finditer(text)), key=lambda item: item.start())
+        starts = [head.start() for head in heads]
+        for item in items:
+            at = starts.index(item.start())
+            end = starts[at + 1] if at + 1 < len(starts) else len(text)
+            found.setdefault(item.group(1), []).append(text[item.start():end])
+        return found
+
     @staticmethod
     def tag(root):
         done = subprocess.run(["git", "describe", "--tags", "--abbrev=0", "--match", "v*"], cwd=root, capture_output=True, text=True)
@@ -141,10 +154,14 @@ class Changed(Foreign):
         if not tag:
             return tag, []
         earlier = subprocess.run(["git", "show", f"{tag}:{self.TESTS}"], cwd=root, capture_output=True, text=True)
-        before = self.bodies(earlier.stdout) if earlier.returncode == 0 else {}
-        now = self.bodies((Path(root) / self.TESTS).read_text())
+        old = earlier.stdout if earlier.returncode == 0 else ""
+        text = (Path(root) / self.TESTS).read_text()
+        before, now = self.bodies(old), self.bodies(text)
+        previous, present = self.helpers(old), self.helpers(text)
+        changed = {name for name, parts in present.items() if previous.get(name) != parts and name not in now}
         apart = {test for test, _ in self.APART}
-        return tag, sorted(name for name, body in now.items() if before.get(name) != body and name not in apart)
+        used = lambda body: any(re.search(rf"\b{re.escape(name)}\b", body) for name in changed)
+        return tag, sorted(name for name, body in now.items() if (before.get(name) != body or used(body)) and name not in apart)
 
     def arguments(self, control):
         _, names = self.chosen(control.base)

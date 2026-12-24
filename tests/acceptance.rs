@@ -4491,6 +4491,12 @@ impl Foreign {
         (122, 69),
     ];
 
+    fn elsewhere() -> bool {
+        std::env::var("RUSTERPRET_TARGET")
+            .ok()
+            .is_some_and(|target| !target.is_empty() && target != env!("RUSTERPRET_HOST"))
+    }
+
     fn apple() -> bool {
         std::env::var("RUSTERPRET_TARGET")
             .ok()
@@ -29839,7 +29845,7 @@ fn tangle_a_profile_with_other_overflow_checks_for_one_package_of_the_chain_answ
             ("c/src/lib.rs", "pub fn checked() -> bool {\n    cfg!(debug_assertions)\n}\n\npub fn added(value: i32) -> i32 {\n    std::hint::black_box(value) + std::hint::black_box(2)\n}\n"),
         ],
         settings: &[],
-        ways: match Foreign::apple() {
+        ways: match Foreign::elsewhere() {
             true => &[("plain", Some("while the page is analysed for another target")), ("interface", Some("while the page is analysed for another target"))],
             false => &[("plain", None), ("interface", None)],
         },
@@ -29900,7 +29906,7 @@ fn a_running_server_follows_the_overflow_checks_of_a_library_when_they_change_an
             Instanced::manifest(0, true, library),
         )
         .expect("the manifest of the step");
-        if Foreign::apple() && !library {
+        if Foreign::elsewhere() && !library {
             let reply = live.get("/?n=0");
             assert!(
                 reply.status == 501
@@ -29970,13 +29976,148 @@ fn an_instance_two_libraries_share_with_other_overflow_checks_is_refused() {
     assert!(
         (reply.body.contains(
             "two libraries share an instance of a generic function with other overflow checks"
-        ) || (Foreign::apple()
+        ) || (Foreign::elsewhere()
             && reply
                 .body
                 .contains("while the page is analysed for another target"))),
         "{}",
         reply.body
     );
+}
+
+struct Mixed;
+
+impl Mixed {
+    const PAGE: &'static str = "use std::hint::black_box;\n\npub fn run(n: i32) -> String {\n    let (a, b) = (black_box(200u8), black_box(100u8));\n    let value: i64 = match n {\n        0 => [a, b].iter().sum::<u8>() as i64,\n        1 => rusterpret_test_summed::summed(&[a, b]) as i64,\n        2 => rusterpret_test_summed::added(b) as i64,\n        3 => l::never_add(b) as i64,\n        4 => l::uses() as i64,\n        5 => {\n            let text: String = \"abc\".chars().rev().collect();\n            text.len() as i64 + strsim::hamming(&text, \"cba\").unwrap_or(9) as i64\n        }\n        _ => (a + b) as i64,\n    };\n    value.to_string()\n}\n";
+    const MAIN: &'static str = "fn main() {\n    std::panic::set_hook(Box::new(|_| {}));\n    for n in 0..7 {\n        match std::panic::catch_unwind(|| page::run(n)) {\n            Ok(value) => println!(\"{n} {value}\"),\n            Err(_) => println!(\"{n} panic\"),\n        }\n    }\n}\n";
+    const LIBRARY: &'static str = "use std::hint::black_box;\n\n#[inline(never)]\npub fn never_add<T: Into<u32>>(value: T) -> u8 {\n    (value.into() as u8) + black_box(200)\n}\n\npub fn uses() -> u8 {\n    never_add(100u8)\n}\n";
+    const CALLS: i32 = 7;
+
+    fn manifest(level: u8, profiles: &str) -> String {
+        format!(
+            "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nl = {{ path = \"l\" }}\nrusterpret-test-summed = \"=0.1.0\"\nstrsim = \"=0.11.1\"\n\n[profile.dev]\nopt-level = {level}\n{profiles}"
+        )
+    }
+
+    fn laid(name: &str, manifest: &str, configuration: &str) -> Project {
+        let mut files = vec![
+            ("Cargo.toml", manifest),
+            ("index.rs", Self::PAGE),
+            ("src/main.rs", Self::MAIN),
+            (
+                "rust-toolchain.toml",
+                "[toolchain]\nchannel = \"nightly-2026-11-14\"\n",
+            ),
+            (
+                "l/Cargo.toml",
+                "[package]\nname = \"l\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n",
+            ),
+            ("l/src/lib.rs", Self::LIBRARY),
+        ];
+        if !configuration.is_empty() {
+            files.push((".cargo/config.toml", configuration));
+        }
+        let project = Project::lay(name, &files);
+        project.locked();
+        project
+    }
+
+    fn native(project: &Project) -> String {
+        let native = Fold::run(project);
+        assert!(
+            native.status.success(),
+            "{}",
+            String::from_utf8_lossy(&native.stderr)
+        );
+        String::from_utf8_lossy(&native.stdout).into_owned()
+    }
+
+    fn answered(live: &Live, name: &str) -> String {
+        let mut answered = String::new();
+        for n in 0..Self::CALLS {
+            let reply = live.get(&format!("/?n={n}"));
+            let value = match reply.status {
+                200 => reply.body.trim().to_owned(),
+                500 => String::from("panic"),
+                other => panic!("{name}, call {n}: {other} {}", reply.body),
+            };
+            answered.push_str(&format!("{n} {value}\n"));
+        }
+        answered
+    }
+}
+
+#[test]
+fn overflow_checks_that_differ_beside_crates_rustflags_and_opt_levels_answer_as_cargo_run_or_are_refused()
+ {
+    let off =
+        |package: &str| format!("\n[profile.dev.package.{package}]\noverflow-checks = false\n");
+    let flags = |flag: &str| format!("[build]\nrustflags = [\"-C\", \"{flag}\"]\n");
+    let cases: Vec<(&str, u8, String, String, Option<&str>)> = vec![
+        ("crate-off", 0, off("rusterpret-test-summed"), String::new(), None),
+        ("library-never-on", 3, "overflow-checks = false\n\n[profile.dev.package.l]\noverflow-checks = true\n".to_owned(), String::new(), None),
+        ("strings-strsim-off", 0, off("strsim"), String::new(), None),
+        ("profile-off-flag-on", 0, off("rusterpret-test-summed"), flags("overflow-checks=on"), None),
+        ("page-off-profile-on-flag-off", 0, format!("overflow-checks = false\n{}", "\n[profile.dev.package.rusterpret-test-summed]\noverflow-checks = true\n"), flags("overflow-checks=off"), None),
+        ("debug-assertions-flag", 0, off("rusterpret-test-summed"), flags("debug-assertions=off"), Some("set debug-assertions")),
+        ("other-opt-level", 3, "\n[profile.dev.package.rusterpret-test-summed]\nopt-level = 0\noverflow-checks = false\n".to_owned(), String::new(), Some("another opt-level than a crate beside it")),
+    ];
+    let mut differ = Vec::new();
+    for (case, level, profiles, configuration, refused) in cases {
+        let name = format!("mixed-{case}");
+        let project = Mixed::laid(&name, &Mixed::manifest(level, &profiles), &configuration);
+        let live = project.serve(&[], &Project::TOKEN);
+        if let Some(reason) = refused.filter(|_| !Foreign::elsewhere()) {
+            let reply = live.get("/?n=0");
+            assert!(
+                reply.status == 501 && reply.body.contains(reason),
+                "{name}: {} {}",
+                reply.status,
+                reply.body
+            );
+            continue;
+        }
+        if Foreign::elsewhere() && refused.is_none() && !configuration.contains("overflow-checks") {
+            let reply = live.get("/?n=0");
+            assert_eq!(reply.status, 501, "{name}: {}", reply.body);
+            continue;
+        }
+        if Foreign::elsewhere() {
+            continue;
+        }
+        let expected = Mixed::native(&project);
+        let answered = Mixed::answered(&live, &name);
+        if answered != expected {
+            differ.push(format!("{name}\nnative\n{expected}interpreted\n{answered}"));
+        }
+    }
+    assert!(differ.is_empty(), "{}", differ.join("\n"));
+}
+
+#[test]
+fn a_running_server_follows_the_overflow_checks_of_a_crate_when_they_change_and_change_back() {
+    if Foreign::elsewhere() {
+        return;
+    }
+    let off = "\n[profile.dev.package.rusterpret-test-summed]\noverflow-checks = false\n";
+    let project = Mixed::laid("mixed-switch", &Mixed::manifest(0, ""), "");
+    let live = project.serve(&[], &Project::TOKEN);
+    let page_off = "overflow-checks = false\n\n[profile.dev.package.rusterpret-test-summed]\noverflow-checks = true\n";
+    for (step, profiles) in ["", off, "", page_off].into_iter().enumerate() {
+        let twin = Mixed::laid(
+            &format!("mixed-switch-native-{step}"),
+            &Mixed::manifest(0, profiles),
+            "",
+        );
+        let expected = Mixed::native(&twin);
+        fs::write(
+            project.site.join("Cargo.toml"),
+            Mixed::manifest(0, profiles),
+        )
+        .expect("the manifest of the step");
+        let answered = Mixed::answered(&live, &format!("step {step}"));
+        assert_eq!(answered, expected, "step {step}\n{}", live.told());
+    }
 }
 
 #[test]
@@ -30018,7 +30159,7 @@ fn overflow_checks_of_a_page_and_its_library_follow_each_instance_as_cargo_run()
                     );
                 }
                 let live = project.serve(&[], &Project::TOKEN);
-                if Foreign::apple() && page != library {
+                if Foreign::elsewhere() && page != library {
                     let reply = live.get("/?n=0");
                     assert!(
                         reply.status == 501
@@ -30065,7 +30206,7 @@ fn tangle_a_page_without_overflow_checks_and_a_library_with_them_answers_as_carg
             ("a/src/lib.rs", "pub fn value() -> i32 {\n    [std::hint::black_box(i32::MAX), -2].iter().sum()\n}\n"),
         ],
         settings: &[],
-        ways: match Foreign::apple() {
+        ways: match Foreign::elsewhere() {
             true => &[("plain", Some("while the page is analysed for another target")), ("interface", Some("while the page is analysed for another target"))],
             false => &[("plain", None), ("interface", None)],
         },
@@ -35707,6 +35848,33 @@ fn the_test_control_ends_the_processes_of_an_area_it_stops_and_no_others() {
 }
 
 #[test]
+fn the_test_control_reads_the_pressure_of_the_disk_and_full_waits_above_its_limit() {
+    let root = env!("CARGO_MANIFEST_DIR");
+    let folder = Tangle::project("pressure-read", "", None).directory;
+    let file = folder.join("io");
+    let script = format!(
+        "import sys\nfrom pathlib import Path\nsys.path.insert(0, {root:?})\nfrom testctl import Pressure\nPressure.FILE = Path({:?})\nfor text in ['some avg10=79.12 avg60=60.00 avg300=50.00 total=1\\nfull avg10=1.00 avg60=1.00 avg300=1.00 total=1\\n', 'some avg10=25.00 avg60=1 avg300=1 total=1\\n', 'some avg10=25.01 avg60=1 avg300=1 total=1\\n', 'nothing here\\n']:\n    Pressure.FILE.write_text(text)\n    value = Pressure.now()\n    print(value, Pressure.heavy(value), Pressure.shown(value))\nPressure.FILE = Path({:?})\nvalue = Pressure.now()\nprint(value, Pressure.heavy(value), Pressure.shown(value))\n",
+        file.display().to_string(),
+        folder.join("missing").display().to_string()
+    );
+    let output = Command::new("python3")
+        .args(["-I", "-B", "-c", &script])
+        .output()
+        .expect("python3 must run");
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout),
+        "79.12 True 79.12 percent\n25.0 False 25.00 percent\n25.01 True 25.01 percent\nNone False not reported by this system\nNone False not reported by this system\n",
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let control = fs::read_to_string(Path::new(root).join("testctl.py")).expect("the test control");
+    assert!(
+        control.contains("if arguments.profile == \"full\" and Pressure.heavy(pressure):"),
+        "full does not start while the disk is under pressure"
+    );
+}
+
+#[test]
 fn the_tests_new_or_changed_since_the_last_tag_are_found_by_name_and_body() {
     let root = env!("CARGO_MANIFEST_DIR");
     let script = format!(
@@ -35720,6 +35888,19 @@ fn the_tests_new_or_changed_since_the_last_tag_are_found_by_name_and_body() {
         String::from_utf8_lossy(&output.stdout),
         "['added', 'changed']\n",
         "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let helped = format!(
+        "import sys\nsys.path.insert(0, {root:?})\nfrom testctl import Changed\nold = 'struct Helper;\\n\\nimpl Helper {{\\n    fn one() {{}}\\n}}\\n\\n#[test]\\nfn uses() {{\\n    Helper::one();\\n}}\\n\\n#[test]\\nfn alone() {{\\n}}\\n'\nnew = old.replace('fn one() {{}}', 'fn one() {{ two(); }}')\nprevious, present = Changed.helpers(old), Changed.helpers(new)\nprint(sorted(name for name, parts in present.items() if previous.get(name) != parts))\n"
+    );
+    let output = Command::new("python3")
+        .args(["-I", "-B", "-c", &helped])
+        .output()
+        .expect("python3 must run");
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout),
+        "['Helper']\n",
+        "a test is chosen too when a helper it names changes: {}",
         String::from_utf8_lossy(&output.stderr)
     );
     let control = fs::read_to_string(Path::new(root).join("testctl.py")).expect("the test control");
