@@ -1,0 +1,20 @@
+m off in the profile, rustflags -C overflow-checks=on: REFUSED 501: rusterpret: index.rs is valid Rust, but it goes beyond what this version can run. Not supported yet: two libraries share an instance of a generic function with other overflow checks, and which of them the page would take is not followed yet
+m on, page off in the profile, rustflags -C overflow-checks=off: REFUSED 501: rusterpret: index.rs is valid Rust, but it goes beyond what this version can run. Not supported yet: two libraries share an instance of a generic function with other overflow checks, and which of them the page would take is not followed yet
+m off in the profile, rustflags -C opt-level=3: REFUSED 501: rusterpret: the project asks for what this version does not prepare: the configuration of cargo sets build.rustflags with -C opt-level, and this flag for the compiler is not applied yet: cargo run compiles the page and its libraries with it
+opt 3 and m off in the profile, rustflags -C opt-level=0: REFUSED 501: rusterpret: the project asks for what this version does not prepare: the configuration of cargo sets build.rustflags with -C opt-level, and this flag for the compiler is not applied yet: cargo run compiles the page and its libraries with it
+m off in the profile, rustflags -C debug-assertions=off: REFUSED 501: rusterpret: index.rs is valid Rust, but it goes beyond what this version can run. Not supported yet: two libraries share an instance of a generic function with other overflow checks, and which of them the page would take is not followed yet
+m debug-assertions off (overflow follows), page default: 65 of 65 as cargo run
+page opt 2, m opt 0 and off: 59 of 65 as cargo run
+   DIFFERENT call 2 `[a, b].iter().copied().sum::<u8>() as i64`: cargo run panic, served 44
+   DIFFERENT call 7 `m::generic(a, b) as i64`: cargo run panic, served 44
+   DIFFERENT call 30 `[a, b].iter().product::<u8>() as i64`: cargo run panic, served 32
+   DIFFERENT call 51 `l::generic_in_l(b) as i64`: cargo run panic, served 44
+   DIFFERENT call 52 `l::generic_in_l(black_box(100u16)) as i64`: cargo run panic, served 44
+   DIFFERENT call 62 `{ let f: fn(u8, u8) -> u8 = m::generic::<u8>; f(a, b) as i64 }`: cargo run panic, served 44
+page opt 3, m opt 1 and off: 59 of 65 as cargo run
+   DIFFERENT call 2 `[a, b].iter().copied().sum::<u8>() as i64`: cargo run panic, served 44
+   DIFFERENT call 7 `m::generic(a, b) as i64`: cargo run panic, served 44
+   DIFFERENT call 30 `[a, b].iter().product::<u8>() as i64`: cargo run panic, served 32
+   DIFFERENT call 51 `l::generic_in_l(b) as i64`: cargo run panic, served 44
+   DIFFERENT call 52 `l::generic_in_l(black_box(100u16)) as i64`: cargo run panic, served 44
+   DIFFERENT call 62 `{ let f: fn(u8, u8) -> u8 = m::generic::<u8>; f(a, b) as i64 }`: cargo run panic, served 44

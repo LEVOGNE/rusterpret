@@ -1,0 +1,47 @@
+uniform: 65 of 65 as cargo run
+l off: REFUSED 501: rusterpret: index.rs is valid Rust, but it goes beyond what this version can run. Not supported yet: two libraries share an instance of a generic function with other overflow checks, and which of them the page would take is not followed yet
+   cargo run: panic 44 panic panic panic panic 44 panic panic panic panic panic panic 205 panic panic panic panic panic panic 44 panic panic 44 panic panic panic panic panic panic panic -1 44 44 panic panic panic panic 44 panic 44 44 44 panic 44 44 44 44 44 44 panic panic panic panic panic panic panic 44 -128 panic panic panic panic panic panic
+m off: REFUSED 501: rusterpret: index.rs is valid Rust, but it goes beyond what this version can run. Not supported yet: two libraries share an instance of a generic function with other overflow checks, and which of them the page would take is not followed yet
+   cargo run: panic panic 44 panic 44 44 panic 44 panic panic 44 44 44 205 44 44 44 44 44 44 44 44 panic 44 64 0 panic -128 panic 32 32 -1 44 44 44 44 44 44 44 44 panic panic panic 44 44 44 44 panic 44 44 44 44 44 panic panic panic panic 44 -128 panic panic 44 44 panic panic
+registry crate off: REFUSED 501: rusterpret: index.rs is valid Rust, but it goes beyond what this version can run. Not supported yet: two libraries share an instance of a generic function with other overflow checks, and which of them the page would take is not followed yet
+   cargo run: panic 44 panic panic panic panic panic panic panic panic panic panic panic 205 panic panic panic panic panic panic panic panic panic panic panic panic panic panic panic panic panic -1 44 panic panic panic panic panic panic panic panic panic panic panic panic panic panic panic panic panic panic panic panic 44 panic 44 panic panic -128 panic panic panic panic panic panic
+l and m off: REFUSED 501: rusterpret: index.rs is valid Rust, but it goes beyond what this version can run. Not supported yet: two libraries share an instance of a generic function with other overflow checks, and which of them the page would take is not followed yet
+   cargo run: panic 44 44 panic 44 44 44 44 panic panic 44 44 44 205 44 44 44 44 44 44 44 44 panic 44 64 0 panic -128 panic 32 32 -1 44 44 44 44 44 44 44 44 44 44 44 44 44 44 44 44 44 44 44 44 44 panic panic panic panic 44 -128 panic panic 44 44 panic panic
+page off, all others on: 65 of 65 as cargo run
+page off, l on: REFUSED 501: rusterpret: index.rs is valid Rust, but it goes beyond what this version can run. Not supported yet: two libraries share an instance of a generic function with other overflow checks, and which of them the page would take is not followed yet
+   cargo run: 44 panic 44 64 44 44 panic 44 164 44 44 44 44 205 44 44 44 44 44 44 44 44 44 44 64 0 0 -128 -128 32 32 -1 44 44 44 44 44 44 44 44 panic panic panic 44 44 44 44 panic 44 44 44 44 44 44 44 44 44 44 -128 -128 2 44 44 44 44
+page off, m on: REFUSED 501: rusterpret: index.rs is valid Rust, but it goes beyond what this version can run. Not supported yet: two libraries share an instance of a generic function with other overflow checks, and which of them the page would take is not followed yet
+   cargo run: 44 44 panic 64 panic 44 44 panic 164 44 panic panic panic 205 panic 44 44 44 panic panic 44 panic 44 44 panic panic 0 panic -128 panic panic -1 44 44 44 panic panic panic 44 panic 44 44 44 panic 44 44 44 44 44 44 panic panic panic 44 44 44 44 44 -128 -128 2 panic panic 44 44
+page off, registry crate on: REFUSED 501: rusterpret: index.rs is valid Rust, but it goes beyond what this version can run. Not supported yet: two libraries share an instance of a generic function with other overflow checks, and which of them the page would take is not followed yet
+   cargo run: 44 44 44 64 44 44 44 44 164 44 44 44 44 205 44 44 44 44 44 44 44 44 44 44 64 0 0 -128 -128 32 32 -1 44 44 44 44 44 44 44 44 44 44 44 44 44 44 44 44 44 44 44 44 44 panic 44 panic 44 44 -128 -128 2 44 44 44 44
+opt 1, m off: 65 of 65 as cargo run
+opt 1, l off: REFUSED 501: rusterpret: index.rs is valid Rust, but it goes beyond what this version can run. Not supported yet: two libraries share an instance of a generic function with other overflow checks, and which of them the page would take is not followed yet
+   cargo run: panic panic panic panic panic panic 44 panic panic panic panic panic panic 205 panic panic panic panic panic panic panic panic panic panic panic panic panic panic panic panic panic -1 44 44 panic panic panic panic 44 panic 44 44 44 panic 44 44 44 44 44 44 panic panic panic panic panic panic panic panic -128 panic panic panic panic panic panic
+opt 2, m off: 65 of 65 as cargo run
+opt 3, m off: 65 of 65 as cargo run
+opt 3, l off: 65 of 65 as cargo run
+opt "s", m off: 65 of 65 as cargo run
+page opt 0, m opt 3 and off: 65 of 65 as cargo run
+page opt 3, m opt 0 and off: 59 of 65 as cargo run
+   DIFFERENT call 2 `[a, b].iter().copied().sum::<u8>() as i64`: cargo run panic, served 44
+   DIFFERENT call 7 `m::generic(a, b) as i64`: cargo run panic, served 44
+   DIFFERENT call 30 `[a, b].iter().product::<u8>() as i64`: cargo run panic, served 32
+   DIFFERENT call 51 `l::generic_in_l(b) as i64`: cargo run panic, served 44
+   DIFFERENT call 52 `l::generic_in_l(black_box(100u16)) as i64`: cargo run panic, served 44
+   DIFFERENT call 62 `{ let f: fn(u8, u8) -> u8 = m::generic::<u8>; f(a, b) as i64 }`: cargo run panic, served 44
+page opt 3 and off, m opt 0 and on, l opt 1 and on: 54 of 65 as cargo run
+   DIFFERENT call 1 `[a, b].iter().sum::<u8>() as i64`: cargo run 44, served panic
+   DIFFERENT call 2 `[a, b].iter().copied().sum::<u8>() as i64`: cargo run 44, served panic
+   DIFFERENT call 7 `m::generic(a, b) as i64`: cargo run 44, served panic
+   DIFFERENT call 18 `m::Own(b).dflt() as i64`: cargo run 44, served panic
+   DIFFERENT call 19 `m::through(&m::Own(b)) as i64`: cargo run 44, served panic
+   DIFFERENT call 30 `[a, b].iter().product::<u8>() as i64`: cargo run 32, served panic
+   DIFFERENT call 33 `m::Holder(b).tripled() as i64`: cargo run 44, served panic
+   DIFFERENT call 46 `l::Mine(b).dflt() as i64`: cargo run 44, served panic
+   DIFFERENT call 51 `l::generic_in_l(b) as i64`: cargo run 44, served panic
+   DIFFERENT call 52 `l::generic_in_l(black_box(100u16)) as i64`: cargo run 44, served panic
+   DIFFERENT call 62 `{ let f: fn(u8, u8) -> u8 = m::generic::<u8>; f(a, b) as i64 }`: cargo run 44, served panic
+page opt 0, l opt 3 and off, m opt 0: 65 of 65 as cargo run
+uniform but opt levels differ: 65 of 65 as cargo run
+all off uniform: 65 of 65 as cargo run
+total 828 of 845
