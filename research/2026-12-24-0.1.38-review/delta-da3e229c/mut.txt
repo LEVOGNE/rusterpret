@@ -1,0 +1,8 @@
+baseline: SURVIVED
+key-without-fingerprint: SURVIVED
+unsize-not-a-check: SURVIVED
+reify-not-a-check: SURVIVED
+constant-not-a-check: SURVIVED
+flag-in-two-words-missed: KILLED by overflow_checks_that_differ_beside_crates_rustflags_and_opt_levels_answer_as_cargo_run_or_are_refused
+flag-in-one-word-missed: SURVIVED
+any-word-with-the-name: SURVIVED

@@ -12,3 +12,5 @@ page-shares-by-its-session: SURVIVED
 every-shared-instance-refused: KILLED by a_running_server_follows_the_overflow_checks_of_a_crate_when_they_change_and_change_back, overflow_checks_that_differ_beside_crates_rustflags_and_opt_levels_answer_as_cargo_run_or_are_refused
 search-skips-calls: KILLED by an_instance_two_libraries_share_with_other_overflow_checks_is_refused
 search-skips-runtime-checks: SURVIVED
+search-skips-drops: SURVIVED
+search-takes-virtual-as-quiet: SURVIVED

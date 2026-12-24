@@ -1,0 +1,12 @@
+deps off, CARGO_ENCODED_RUSTFLAGS -C overflow-checks=on: 65 of 65 as cargo run
+deps off, config -Coverflow-checks=on in one word: 65 of 65 as cargo run
+deps off, config -C overflow-checks without a value: 22 of 65 as cargo run  WRONG e.g. call 1 `[a, b].iter().sum::<u8>() as i64`: cargo run panic, served 44
+deps off, config -Coverflow-checks without a value in one word: 22 of 65 as cargo run  WRONG e.g. call 1 `[a, b].iter().sum::<u8>() as i64`: cargo run panic, served 44
+deps off, config --codegen=overflow-checks=on: 65 of 65 as cargo run
+deps off, config --codegen overflow-checks=on: 65 of 65 as cargo run
+deps off, config --codegen overflow-checks without a value: 22 of 65 as cargo run  WRONG e.g. call 1 `[a, b].iter().sum::<u8>() as i64`: cargo run panic, served 44
+deps off, config -C overflow-checks=yes: 65 of 65 as cargo run
+deps off, config -C debug-assertions without a value: 65 of 65 as cargo run
+page off deps on, config -C overflow-checks=no: 65 of 65 as cargo run
+deps off, a cfg whose value is the word overflow-checks: 65 of 65 as cargo run
+deps off, a cfg whose value is the word debug-assertions: 65 of 65 as cargo run

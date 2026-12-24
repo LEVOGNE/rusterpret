@@ -1,0 +1,30 @@
+`{ let f: Box<dyn Fn(u8) -> u8> = Box::new(m::imp(100u8)); f(black_box(200)) }`: uniform | cargo run: panic 3 3 | served:    panic | 501:start of a thread, which is not supported yet | 501:start of a thread, which is not supported yet | ok 501 501
+`{ let f: Box<dyn Fn(u8) -> u8> = Box::new(m::imp(100u8)); f(black_box(200)) }`: a off | cargo run: 44 3 3 | served:    501:… | 501:… | 501:this version can run. Not supported yet: two lib
+`{ let f: Box<dyn Fn(u8) -> u8> = Box::new(m::imp(100u8)); f(black_box(200)) }`: b off | cargo run: 44 3 3 | served:    501:… | 501:… | 501:this version can run. Not supported yet: two lib
+`m::imp(100u8)(black_box(200))`: uniform | cargo run: panic 3 3 | served:    panic | 501:start of a thread, which is not supported yet | 501:start of a thread, which is not supported yet | ok 501 501
+`m::imp(100u8)(black_box(200))`: a off | cargo run: 44 3 3 | served:    501:… | 501:… | 501:… | 501 501 501
+`m::imp(100u8)(black_box(200))`: b off | cargo run: 44 3 3 | served:    501:… | 501:… | 501:… | 501 501 501
+`m::dropper(100u8)`: uniform | cargo run: panic 3 3 | served:    panic | 501:start of a thread, which is not supported yet | 501:start of a thread, which is not supported yet | ok 501 501
+`m::dropper(100u8)`: a off | cargo run: 44 3 3 | served:    501:… | 501:… | 501:… | 501 501 501
+`m::dropper(100u8)`: b off | cargo run: 44 3 3 | served:    501:… | 501:… | 501:… | 501 501 501
+`{ let t = m::eat(7u8, Box::new(m::Loud(100u8))); t }`: uniform | cargo run: panic 3 3 | served:    panic | 501:start of a thread, which is not supported yet | 501:start of a thread, which is not supported yet | ok 501 501
+`{ let t = m::eat(7u8, Box::new(m::Loud(100u8))); t }`: a off | cargo run: 7 3 3 | served:    501:… | 501:… | 501:… | 501 501 501
+`{ let t = m::eat(7u8, Box::new(m::Loud(100u8))); t }`: b off | cargo run: 7 3 3 | served:    501:… | 501:… | 501:… | 501 501 501
+`m::mapped(&[100u8])`: uniform | cargo run: panic 3 3 | served:    panic | 501:start of a thread, which is not supported yet | 501:start of a thread, which is not supported yet | ok 501 501
+`m::mapped(&[100u8])`: a off | cargo run: 44 3 3 | served:    501:… | 501:… | 501:… | 501 501 501
+`m::mapped(&[100u8])`: b off | cargo run: 44 3 3 | served:    501:… | 501:… | 501:… | 501 501 501
+`m::caught(100u8)`: uniform | cargo run: -1 3 3 | served:    -1 | 501:start of a thread, which is not supported yet | 501:start of a thread, which is not supported yet | ok 501 501
+`m::caught(100u8)`: a off | cargo run: 44 3 3 | served:    501:… | 501:… | 501:… | 501 501 501
+`m::caught(100u8)`: b off | cargo run: 44 3 3 | served:    501:… | 501:… | 501:… | 501 501 501
+`m::konst(100u8)`: uniform | cargo run: panic 3 3 | served:    panic | 501:start of a thread, which is not supported yet | 501:start of a thread, which is not supported yet | ok 501 501
+`m::konst(100u8)`: a off | cargo run: 44 3 3 | served:    501:… | 501:… | 501:… | 501 501 501
+`m::konst(100u8)`: b off | cargo run: 44 3 3 | served:    501:… | 501:… | 501:… | 501 501 501
+`m::tracked(100u8)`: uniform | cargo run: panic 3 3 | served:    panic | 501:start of a thread, which is not supported yet | 501:start of a thread, which is not supported yet | ok 501 501
+`m::tracked(100u8)`: a off | cargo run: 44 3 3 | served:    501:… | 501:… | 501:… | 501 501 501
+`m::tracked(100u8)`: b off | cargo run: 44 3 3 | served:    501:… | 501:… | 501:… | 501 501 501
+`m::through_tracked(100u8)`: uniform | cargo run: panic 3 3 | served:    panic | 501:start of a thread, which is not supported yet | 501:start of a thread, which is not supported yet | ok 501 501
+`m::through_tracked(100u8)`: a off | cargo run: 44 3 3 | served:    501:… | 501:… | 501:… | 501 501 501
+`m::through_tracked(100u8)`: b off | cargo run: 44 3 3 | served:    501:… | 501:… | 501:… | 501 501 501
+`m::sorted(&mut [100u8, 101])`: uniform | cargo run: panic 3 3 | served:    panic | 501:start of a thread, which is not supported yet | 501:start of a thread, which is not supported yet | ok 501 501
+`m::sorted(&mut [100u8, 101])`: a off | cargo run: 100 3 3 | served:    501:… | 501:… | 501:… | 501 501 501
+`m::sorted(&mut [100u8, 101])`: b off | cargo run: 100 3 3 | served:    501:… | 501:… | 501:… | 501 501 501
