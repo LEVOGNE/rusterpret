@@ -15452,9 +15452,14 @@ impl Frozen {
             .filter(|(key, values, _, _)| {
                 key.starts_with("env.") && key.ends_with(".relative") && values == &["true"]
             })
-            .map(|(key, _, _, origin)| {
+            .map(|(key, _, _, _)| {
                 let name = key.trim_end_matches(".relative").to_owned();
-                (name, Self::base(origin.as_deref()))
+                let valued = format!("{name}.value");
+                let origin = entries
+                    .iter()
+                    .find(|(other, _, _, _)| *other == valued)
+                    .and_then(|(_, _, _, origin)| origin.as_deref());
+                (name, Self::base(origin))
             })
             .collect();
         let mut text = String::new();

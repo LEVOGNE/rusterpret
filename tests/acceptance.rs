@@ -21763,6 +21763,73 @@ fn no_variable_a_page_can_ask_for_names_the_folder_cargo_runs_in() {
 }
 
 #[test]
+fn a_relative_value_under_env_is_joined_to_the_folder_of_the_file_that_sets_the_value_as_cargo_run()
+{
+    let index = "pub fn run() -> String {\n    format!(\"{} {}\", a::value(), env!(\"REL\"))\n}\n";
+    let valued = "[env]\nREL = { value = \"data/x\" }\n";
+    let related = "[env]\nREL = { relative = true }\n";
+    for (case, value_at, relative_at) in [
+        ("value-project-relative-above", "project", "above"),
+        ("value-above-relative-project", "above", "project"),
+        ("value-home-relative-project", "home", "project"),
+        ("value-project-relative-home", "project", "home"),
+    ] {
+        let name = format!("relative-{case}");
+        let twin = Tangle::project(
+            &format!("{name}-native"),
+            "\n[dependencies]\na = { path = \"a\" }\n",
+            None,
+        );
+        let project = Tangle::project(&name, "\n[dependencies]\na = { path = \"a\" }\n", None);
+        for laid in [&twin, &project] {
+            Live::put(&laid.site.join("index.rs"), index.as_bytes());
+            for (place, setting) in [(value_at, valued), (relative_at, related)] {
+                match place {
+                    "project" => {
+                        Live::put(&laid.site.join(".cargo/config.toml"), setting.as_bytes())
+                    }
+                    "above" => Live::put(
+                        &laid.directory.join(".cargo/config.toml"),
+                        setting.as_bytes(),
+                    ),
+                    _ => {
+                        let file = laid.home.join("config.toml");
+                        let kept =
+                            fs::read_to_string(&file).expect("the configuration of the test");
+                        fs::write(&file, format!("{kept}\n{setting}")).expect("the configuration");
+                    }
+                }
+            }
+        }
+        let native = Fold::run(&twin);
+        assert!(
+            native.status.success(),
+            "{name}: {}",
+            String::from_utf8_lossy(&native.stderr)
+        );
+        let expected = String::from_utf8_lossy(&native.stdout)
+            .trim()
+            .replace(&twin.directory.display().to_string(), "<dir>")
+            .replace(&twin.home.display().to_string(), "<home>");
+        assert!(expected.contains("data/x"), "{name}: {expected}");
+        let live = project.serve(&[], &Project::TOKEN);
+        let reply = live.get("/");
+        assert_eq!(
+            (
+                reply.status,
+                reply
+                    .body
+                    .replace(&project.directory.display().to_string(), "<dir>")
+                    .replace(&project.home.display().to_string(), "<home>")
+            ),
+            (200, expected),
+            "{name}\n{}",
+            live.told()
+        );
+    }
+}
+
+#[test]
 fn with_a_snapshot_of_its_configuration_cargo_plans_the_units_it_plans_without_it() {
     let above = "[target.'cfg(all(unix, target_pointer_width = \"64\"))']\nrustflags = [\"--cfg\", \"upper\"]\n\n[profile.dev]\nopt-level = 1\ndebug = \"line-tables-only\"\n\n[build]\ndep-info-basedir = \"base\"\n";
     let inner = "[env]\nREL = { value = \"data/x\", relative = true }\nQUOTED = \"a \\\"b\\\" # c = d\"\n\n[profile.dev.package.a]\nopt-level = 2\n\n[term]\nquiet = false\n";
