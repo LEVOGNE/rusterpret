@@ -11067,12 +11067,14 @@ impl Gate {
     const SETTING: &'static str = "RUSTERPRET_GATE";
     const READS: &'static str = "RUSTERPRET_GATE_READS";
     const STARTS: &'static str = "RUSTERPRET_GATE_STARTS";
+    const SNAPSHOT: &'static str = "RUSTERPRET_GATE_SNAPSHOT";
     const ANSWERS: &'static str = "RUSTERPRET_GATE_ANSWERS";
     const SEEDS: &'static str = "RUSTERPRET_GATE_SEEDS";
     const STOCK: &'static str = "RUSTERPRET_GATE_STOCK";
     const TARGET: &'static str = "RUSTERPRET_TARGET";
     const LARDER: &'static str = "RUSTERPRET_GATE_LARDER";
-    const HOOKS: [&'static str; 9] = [
+    const HOOKS: [&'static str; 10] = [
+        Self::SNAPSHOT,
         Self::LARDER,
         Self::TARGET,
         Self::SETTING,
@@ -11109,6 +11111,12 @@ impl Gate {
     fn start(path: &Path) {
         if Self::on(Self::STARTS).is_some() {
             Self::pass("start", &path.display().to_string());
+        }
+    }
+
+    fn snapshot(path: &Path) {
+        if Self::on(Self::SNAPSHOT).is_some() {
+            Self::pass("snapshot", &path.display().to_string());
         }
     }
 
@@ -15402,7 +15410,7 @@ impl Frozen {
         format!("CARGO_{plain}")
     }
 
-    fn of(shown: &str, given: &dyn Fn(&str) -> bool) -> Result<String, String> {
+    fn of(shown: &str, given: &dyn Fn(&str) -> bool) -> Result<(String, Vec<String>), String> {
         let unread = |line: &str| {
             format!(
                 "the configuration of cargo holds a line this version cannot take into its snapshot: {line}"
@@ -15503,7 +15511,14 @@ impl Frozen {
             };
             let _ = writeln!(text, "{key} = {written}");
         }
-        Ok(text)
+        let mut origins: Vec<String> = entries
+            .iter()
+            .filter(|(key, _, _, _)| !given(&Self::named(key)))
+            .filter_map(|(_, _, _, origin)| origin.clone())
+            .collect();
+        origins.sort();
+        origins.dedup();
+        Ok((text, origins))
     }
 }
 
@@ -16482,7 +16497,9 @@ impl Crates {
     const OUTER_CONFIGURATION: &'static str = "a configuration of cargo outside the served folder";
     const OUTER_INCLUDED: &'static str =
         "a file that a configuration of cargo outside the served folder includes";
-    const INCLUDED_INSIDE: &'static str = "a configuration of cargo takes in a file with `include` from or into the served folder, which is not supported while the interface for programs is on: a program behind the interface could change such a file between the check of Rusterpret and the reading of cargo";
+    const INCLUDED_INSIDE: &'static str = "a configuration of cargo in the served folder takes in a file outside it with `include`, which is not supported while the interface for programs is on";
+    const INCLUDED_FORM: &'static str = "a file of the configuration of cargo in the served folder is reached through a link, has a second name or is no regular file, which is not supported while the interface for programs is on";
+    const UNCHECKED: &'static str = "cargo read a configuration file that Rusterpret did not check before, which can happen when a file changes while the dependencies are prepared; the next request prepares them again";
     const ALLOWED: [&'static str; 1] = ["-Zallow-features="];
     const OPTIONS: [&'static str; 2] = ["-Zallow-features=unstable-options", "-Zunstable-options"];
     const SWITCHED: [&'static str; 14] = [
@@ -16748,9 +16765,38 @@ impl Crates {
         findings
     }
 
+    fn lexical(path: &Path) -> PathBuf {
+        let mut plain = PathBuf::new();
+        for part in path.components() {
+            match part {
+                std::path::Component::CurDir => {}
+                std::path::Component::ParentDir => {
+                    plain.pop();
+                }
+                other => plain.push(other),
+            }
+        }
+        plain
+    }
+
+    fn lone(target: &Path) -> bool {
+        use std::os::unix::fs::MetadataExt;
+        let plain = Self::lexical(target);
+        let Ok(kind) = fs::symlink_metadata(&plain) else {
+            return plain
+                .parent()
+                .and_then(|folder| fs::canonicalize(folder).ok())
+                .is_some_and(|folder| Some(folder.as_path()) == plain.parent());
+        };
+        kind.is_file()
+            && kind.nlink() == 1
+            && fs::canonicalize(&plain).is_ok_and(|real| real == plain)
+    }
+
     fn reached(&self, root: &Path, seeds: &[(PathBuf, Vec<u8>)]) -> Included {
         let ground = fs::canonicalize(root).unwrap_or_else(|_| root.to_path_buf());
         let within = |path: &Path| {
+            let path = Self::lexical(path);
             path.strip_prefix(root)
                 .or_else(|_| path.strip_prefix(&ground))
                 .ok()
@@ -16799,8 +16845,12 @@ impl Crates {
                     });
                     let inward = within(&target).is_some()
                         || real.as_deref().is_some_and(|real| within(real).is_some());
-                    if self.bare && (own || inward) {
+                    if self.bare && own && !inward {
                         say(&mut reach.findings, String::from(Self::INCLUDED_INSIDE));
+                        continue;
+                    }
+                    if self.bare && inward && !Self::lone(&target) {
+                        say(&mut reach.findings, String::from(Self::INCLUDED_FORM));
                         continue;
                     }
                     if seen.contains(&target) {
@@ -17666,9 +17716,53 @@ impl Crates {
         output
     }
 
-    fn frozen(&self, root: &Path, place: &Path, serial: u64) -> Result<(), (Trouble, String)> {
+    fn unchecked(&self, root: &Path, origins: &[String], included: &[PathBuf]) -> Option<String> {
+        use std::os::unix::fs::MetadataExt;
+        let real = |path: &Path| fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+        let home = match self.home.as_os_str().is_empty() {
+            true => Self::home(),
+            false => self.home.clone(),
+        };
+        let known: Vec<PathBuf> = self
+            .watched
+            .iter()
+            .chain(included)
+            .cloned()
+            .chain([home.join("config.toml"), home.join("config")])
+            .map(|path| real(&path))
+            .collect();
+        let ground = real(root);
+        for origin in origins
+            .iter()
+            .map(Path::new)
+            .filter(|origin| origin.is_absolute())
+        {
+            let found = real(origin);
+            if !known.contains(&found) {
+                return Some(String::from(Self::UNCHECKED));
+            }
+            if found.starts_with(&ground) || Self::lexical(origin).starts_with(&ground) {
+                let lone = fs::symlink_metadata(origin)
+                    .is_ok_and(|kind| kind.is_file() && kind.nlink() == 1)
+                    && found == Self::lexical(origin);
+                if !lone {
+                    return Some(String::from(Self::INCLUDED_FORM));
+                }
+            }
+        }
+        None
+    }
+
+    fn frozen(
+        &self,
+        root: &Path,
+        place: &Path,
+        serial: u64,
+        included: &[PathBuf],
+    ) -> Result<(), (Trouble, String)> {
         use std::os::unix::fs::OpenOptionsExt;
         let asked = ["config", "get", Frozen::ORIGINS];
+        Gate::snapshot(root);
         let unwritten = |error: io::Error| {
             let report = format!(
                 "rusterpret: the snapshot of the configuration of cargo cannot be written: {error}"
@@ -17687,8 +17781,13 @@ impl Crates {
         }
         let bare = self.bare;
         let given = move |name: &str| !bare && std::env::var_os(name).is_some();
-        let text = Frozen::of(&String::from_utf8_lossy(&output.stdout), &given)
+        let (text, origins) = Frozen::of(&String::from_utf8_lossy(&output.stdout), &given)
             .map_err(|finding| (Trouble::Unsupported, Self::refusal(&[finding])))?;
+        if self.bare
+            && let Some(finding) = self.unchecked(root, &origins, included)
+        {
+            return Err((Trouble::Unsupported, Self::refusal(&[finding])));
+        }
         let calls = self.calls(place, serial);
         let apart = calls.join(Frozen::APART);
         let mut file = fs::OpenOptions::new()
@@ -19018,7 +19117,7 @@ impl Crates {
         let place = self.place(root);
         self.unwrap(false);
         let _calls = Scratch(self.calls(&place, serial));
-        if let Err((trouble, report)) = self.frozen(root, &place, serial) {
+        if let Err((trouble, report)) = self.frozen(root, &place, serial, &reach.files) {
             return failed(trouble, report);
         }
         let settings = match self.table(root, &place, serial) {

@@ -22324,7 +22324,8 @@ fn behind_the_interface_an_included_file_outside_or_through_a_link_is_refused_by
         return;
     }
     use std::os::unix::fs::symlink;
-    const INSIDE: &str = "takes in a file with `include` from or into the served folder";
+    const INSIDE: &str = "takes in a file outside it with `include`";
+    const FORM: &str = "is reached through a link, has a second name or is no regular file";
     let outer = Tangle::project("include-border-outer", "", None);
     let elsewhere = outer.directory.join("elsewhere.toml");
     Live::put(&elsewhere, b"[build]\n");
@@ -22346,16 +22347,12 @@ fn behind_the_interface_an_included_file_outside_or_through_a_link_is_refused_by
             String::from("include = [{ path = \"../../elsewhere.toml\", optional = true }]\n"),
             INSIDE,
         ),
-        (
-            "link-out",
-            String::from("include = [\"out.toml\"]\n"),
-            INSIDE,
-        ),
-        ("link-in", String::from("include = [\"in.toml\"]\n"), INSIDE),
+        ("link-out", String::from("include = [\"out.toml\"]\n"), FORM),
+        ("link-in", String::from("include = [\"in.toml\"]\n"), FORM),
         (
             "folder-link",
             String::from("include = [\"linked/extra.toml\"]\n"),
-            INSIDE,
+            FORM,
         ),
     ];
     let mut answers = Vec::new();
@@ -22473,7 +22470,8 @@ fn an_included_file_of_the_cargo_home_is_taken_and_its_place_reaches_no_answer()
 }
 
 #[test]
-fn behind_the_interface_an_include_of_the_cargo_home_into_the_served_folder_is_refused() {
+fn behind_the_interface_an_include_of_the_cargo_home_into_the_served_folder_is_taken_as_cargo_run()
+{
     if !Ground::runs("the test", &["isolation-probe"]) {
         return;
     }
@@ -22486,22 +22484,13 @@ fn behind_the_interface_an_include_of_the_cargo_home_into_the_served_folder_is_r
         fs::write(&place, format!("include = [{inward:?}]\n{kept}")).expect("the configuration");
         Live::put(&project.site.join("inward.toml"), b"[build]\n");
         let live = project.serve(options, &Project::TOKEN);
-        match way {
-            "interface" => Fold::refused(
-                &live,
-                &name,
-                "takes in a file with `include` from or into the served folder",
-            ),
-            _ => {
-                let reply = live.get("/");
-                assert_eq!(
-                    (reply.status, reply.body.as_str()),
-                    (200, "1"),
-                    "{name}\n{}",
-                    live.told()
-                );
-            }
-        }
+        let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.body.as_str()),
+            (200, "1"),
+            "{name}\n{}",
+            live.told()
+        );
     }
 }
 
@@ -22555,9 +22544,7 @@ fn behind_the_interface_a_configuration_with_a_second_name_in_the_served_folder_
             match way {
                 "interface" => {
                     let reason = match case {
-                        "home-link" => {
-                            "takes in a file with `include` from or into the served folder"
-                        }
+                        "home-link" => "reached through a link, has a second name",
                         _ => "is reached through a link or has a second name",
                     };
                     Fold::refused(&live, &name, reason);
@@ -22703,26 +22690,18 @@ fn a_cycle_of_includes_and_more_than_64_included_files_end_with_their_reason_at_
         );
         let started = Instant::now();
         let live = project.serve(options, &Project::TOKEN);
-        if way == "interface" {
-            Fold::refused(
-                &live,
-                &name,
-                "takes in a file with `include` from or into the served folder",
-            );
-        } else {
-            let reply = live.get("/");
-            assert_eq!(
-                (reply.status, reply.header("x-rusterpret-error")),
-                (500, "diagnostic"),
-                "{name}\n{}",
-                reply.body
-            );
-            assert!(
-                reply.body.contains("config include cycle detected"),
-                "{name}\n{}",
-                reply.body
-            );
-        }
+        let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.header("x-rusterpret-error")),
+            (500, "diagnostic"),
+            "{name}\n{}",
+            reply.body
+        );
+        assert!(
+            reply.body.contains("config include cycle detected"),
+            "{name}\n{}",
+            reply.body
+        );
         let name = format!("include-many-{way}");
         let project = Tangle::project(&name, "", None);
         let listed: Vec<String> = (0..65).map(|at| format!("\"x{at}.toml\"")).collect();
@@ -22734,17 +22713,89 @@ fn a_cycle_of_includes_and_more_than_64_included_files_end_with_their_reason_at_
             Live::put(&project.site.join(format!(".cargo/x{at}.toml")), b"");
         }
         let live = project.serve(options, &Project::TOKEN);
-        let reason = match way {
-            "interface" => "takes in a file with `include` from or into the served folder",
-            _ => "include more than 64 files",
-        };
-        Fold::refused(&live, &name, reason);
+        Fold::refused(&live, &name, "include more than 64 files");
         assert!(
             started.elapsed() < Duration::from_secs(60),
             "{name}: it took {:?}",
             started.elapsed()
         );
     }
+}
+
+#[test]
+fn behind_the_interface_an_included_file_swapped_for_a_link_before_cargo_reads_it_is_refused() {
+    if !Ground::runs("the test", &["fs-links", "fs-race", "isolation-probe"]) {
+        return;
+    }
+    let gate = Gate::open();
+    let project = Tangle::project(
+        "include-swapped",
+        "\n[dependencies]\na = { path = \"a\" }\n",
+        None,
+    );
+    Live::put(
+        &project.site.join("index.rs"),
+        b"pub fn run() -> String {\n    format!(\"{} {}\", a::value(), cfg!(probe))\n}\n",
+    );
+    Live::put(
+        &project.site.join(".cargo/config.toml"),
+        b"include = [\"extra.toml\"]\n",
+    );
+    let extra = project.site.join(".cargo/extra.toml");
+    Live::put(&extra, b"[build]\n");
+    let outside = project.directory.join("outside.toml");
+    Live::put(&outside, b"[build]\nrustflags = [\"--cfg\", \"probe\"]\n");
+    let mut settings = vec![
+        ("RUSTERPRET_GATE", gate.address.as_str()),
+        ("RUSTERPRET_GATE_SNAPSHOT", "1"),
+    ];
+    settings.extend(Project::TOKEN);
+    Race::sorted(&gate, "snapshot", |kept, _| {
+        let (live, before) = thread::scope(|scope| {
+            let started = scope.spawn(|| {
+                let live = project.serve(&["--api"], &settings);
+                let before = live.get("/");
+                (live, before)
+            });
+            while !started.is_finished() {
+                if let Ok(held) = kept.recv_timeout(Duration::from_millis(50)) {
+                    held.release();
+                }
+            }
+            started.join().expect("the server starts")
+        });
+        assert_eq!(
+            (before.status, before.body.as_str()),
+            (200, "1 false"),
+            "{}",
+            live.told()
+        );
+        fs::write(
+            project.site.join("Cargo.toml"),
+            format!(
+                "{}\n# changed\n",
+                fs::read_to_string(project.site.join("Cargo.toml")).expect("the manifest")
+            ),
+        )
+        .expect("a change of the manifest");
+        let reply = thread::scope(|scope| {
+            let asked = scope.spawn(|| live.get("/"));
+            let held = Race::checking(kept);
+            fs::remove_file(&extra).expect("the included file");
+            std::os::unix::fs::symlink(&outside, &extra).expect("a link out in its place");
+            held.release();
+            asked.join().expect("the request during the swap")
+        });
+        assert_eq!(reply.status, 501, "{}\n{}", reply.body, live.told());
+        assert!(
+            reply
+                .body
+                .contains("reached through a link, has a second name or is no regular file"),
+            "{}",
+            reply.body
+        );
+        assert!(!reply.body.contains("true"), "{}", reply.body);
+    });
 }
 
 #[test]
@@ -22765,14 +22816,6 @@ fn a_change_of_an_included_file_is_taken_at_the_next_request() {
             b"include = [{ path = \"b.toml\", optional = true }]\n",
         );
         let live = project.serve(options, &Project::TOKEN);
-        if way == "interface" {
-            Fold::refused(
-                &live,
-                &name,
-                "takes in a file with `include` from or into the served folder",
-            );
-            continue;
-        }
         let reply = live.get("/");
         assert_eq!(
             (reply.status, reply.body.as_str()),
