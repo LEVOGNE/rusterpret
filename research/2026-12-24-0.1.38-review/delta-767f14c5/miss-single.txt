@@ -1,0 +1,16 @@
+only `m::mk(100u8)(black_box(200))`: a off	   cargo run: 44 8 8	   served:    501:this version can run. Not supported yet: two libraries s | 501:this version can run. Not supported yet: two libraries s | 501:this version can run. Not supported yet: two libraries s	   501 501 501
+only `m::mk(100u8)(black_box(200))`: b off	   cargo run: 44 8 8	   served:    501:this version can run. Not supported yet: two libraries s | 501:this version can run. Not supported yet: two libraries s | 501:this version can run. Not supported yet: two libraries s	   501 501 501
+only `m::mk(100u8)(black_box(200))`: page off, a on	   cargo run: 44 8 8	   served:    501:this version can run. Not supported yet: two libraries s | 501:this version can run. Not supported yet: two libraries s | 501:this version can run. Not supported yet: two libraries s	   501 501 501
+only `m::mk(100u8)(black_box(200))`: page off, b on	   cargo run: 44 8 8	   served:    501:this version can run. Not supported yet: two libraries s | 501:this version can run. Not supported yet: two libraries s | 501:this version can run. Not supported yet: two libraries s	   501 501 501
+only `m::fp::<u8>()(black_box(100))`: a off	   cargo run: 44 8 8	   served:    44 | 8 | 8	   ok ok ok
+only `m::fp::<u8>()(black_box(100))`: b off	   cargo run: 44 8 8	   served:    44 | 8 | 8	   ok ok ok
+only `m::fp::<u8>()(black_box(100))`: page off, a on	   cargo run: 44 8 8	   served:    44 | 8 | 8	   ok ok ok
+only `m::fp::<u8>()(black_box(100))`: page off, b on	   cargo run: 44 8 8	   served:    44 | 8 | 8	   ok ok ok
+only `m::dynamic(100u8).shown()`: a off	   cargo run: 44 8 8	   served:    panic | 8 | 8	   WRONG ok ok
+only `m::dynamic(100u8).shown()`: b off	   cargo run: 44 8 8	   served:    44 | 8 | 8	   ok ok ok
+only `m::dynamic(100u8).shown()`: page off, a on	   cargo run: 44 8 8	   served:    44 | 8 | 8	   ok ok ok
+only `m::dynamic(100u8).shown()`: page off, b on	   cargo run: 44 8 8	   served:    44 | 8 | 8	   ok ok ok
+only `m::quiet(black_box(7u8)).0`: a off	   cargo run: 7 8 8	   served:    7 | 8 | 8	   ok ok ok
+only `m::quiet(black_box(7u8)).0`: b off	   cargo run: 7 8 8	   served:    7 | 8 | 8	   ok ok ok
+only `m::quiet(black_box(7u8)).0`: page off, a on	   cargo run: 7 8 8	   served:    7 | 8 | 8	   ok ok ok
+only `m::quiet(black_box(7u8)).0`: page off, b on	   cargo run: 7 8 8	   served:    7 | 8 | 8	   ok ok ok

@@ -1,0 +1,18 @@
+deps off, RUSTFLAGS=-C overflow-checks=on: 65 of 65 as cargo run
+page off deps on, RUSTFLAGS=-Coverflow-checks=off: 65 of 65 as cargo run
+deps off, CARGO_ENCODED_RUSTFLAGS -C overflow-checks=on: 65 of 65 as cargo run
+deps off, config -Coverflow-checks=on in one word: 65 of 65 as cargo run
+deps off, config -C overflow-checks without a value: 65 of 65 as cargo run
+deps off, config on then off: 65 of 65 as cargo run
+deps off, config off then on: 65 of 65 as cargo run
+deps off, config on, RUSTFLAGS off: 65 of 65 as cargo run
+deps off, config on, RUSTFLAGS only a cfg: 65 of 65 as cargo run
+deps off, target.<triple>.rustflags on: 65 of 65 as cargo run
+deps off, target.'cfg(unix)'.rustflags on: 65 of 65 as cargo run
+deps off, target.'cfg(windows)'.rustflags on (does not apply): 65 of 65 as cargo run
+deps off, a cfg whose value is the word overflow-checks: 45 of 65 as cargo run  WRONG e.g. call 1 `[a, b].iter().sum::<u8>() as i64`: cargo run 44, served panic
+deps off, a cfg whose value is the word debug-assertions: REFUSED  not prepare: a package of the project has other overflow checks than the page while the flags of the compiler set debug-assertions, which this version does not follow per instance yet 
+deps off, profile.dev.rustflags on: native e feature.
+  See https://doc.rust-lang.org/nightly/cargo/reference/unstable.html#profile-rustflags-option for more information about the status of this feature. | served 500: rusterpret: cargo metadata ended with exit status: 101 for T/r38b/flags/g14/site/Cargo.toml,
+deps off, config -C debug-assertions=off: REFUSED  not prepare: a package of the project has other overflow checks than the page while the flags of the compiler set debug-assertions, which this version does not follow per instance yet 
+uniform, config -C overflow-checks=off: 65 of 65 as cargo run
