@@ -2062,6 +2062,8 @@ están en inglés.
   sustitución
   (`behind_the_interface_an_included_file_swapped_for_a_link_before_cargo_reads_it_is_refused`)
   se ejecutó en Linux y no se ejecutó en macOS: el agente que comprueba en el Mac la rechazó.
+  Lo mismo vale para la prueba de un archivo incorporado que en esa ventana empieza a incorporar
+  un archivo de fuera (`behind_the_interface_an_included_file_that_starts_to_include_outside_before_cargo_reads_it_is_refused`).
 - Desde la 0.1.36 `resolver.lockfile-path` y `build.build-dir` en una configuración de cargo, y
   `CARGO_RESOLVER_LOCKFILE_PATH` y `CARGO_BUILD_BUILD_DIR` en el entorno del servidor, se
   responden con 501, y cada llamada de cargo recibe el lockfile y la carpeta de compilación que le

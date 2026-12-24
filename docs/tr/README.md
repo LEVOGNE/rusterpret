@@ -2032,6 +2032,8 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
   testi
   (`behind_the_interface_an_included_file_swapped_for_a_link_before_cargo_reads_it_is_refused`)
   Linux'ta çalıştı ve macOS'te çalıştırılmadı: Mac'teki denetleyen ajan onu reddetti.
+  Aynısı, bu aralıkta dışarıdaki bir dosyayı içine almaya başlayan içine alınmış bir dosyanın
+  testi için de geçerlidir (`behind_the_interface_an_included_file_that_starts_to_include_outside_before_cargo_reads_it_is_refused`).
 - 0.1.36'dan beri bir cargo yapılandırmasındaki `resolver.lockfile-path` ve `build.build-dir` ile
   sunucunun ortamındaki `CARGO_RESOLVER_LOCKFILE_PATH` ve `CARGO_BUILD_BUILD_DIR` 501 ile
   yanıtlanır ve cargo'nun her çağrısı Rusterpret'in ona verdiği lockfile'ı ve derleme klasörünü

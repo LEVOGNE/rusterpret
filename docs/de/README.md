@@ -2114,6 +2114,8 @@ Compilers sind englisch.
   (`behind_the_interface_an_included_file_swapped_for_a_link_before_cargo_reads_it_is_refused`)
   lief unter Linux und wurde nicht unter macOS ausgeführt: Der prüfende Agent auf dem Mac lehnte
   ihn ab.
+  Dasselbe gilt für den Test einer eingebundenen Datei, die in diesem Fenster beginnt, eine Datei
+  außerhalb einzubinden (`behind_the_interface_an_included_file_that_starts_to_include_outside_before_cargo_reads_it_is_refused`).
 - Seit 0.1.36 werden `resolver.lockfile-path` und `build.build-dir` in einer Konfiguration von cargo
   und `CARGO_RESOLVER_LOCKFILE_PATH` und `CARGO_BUILD_BUILD_DIR` in der Umgebung des Servers mit 501
   beantwortet, und jeder Aufruf von cargo bekommt das Lockfile und den Build-Ordner, die

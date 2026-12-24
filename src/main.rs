@@ -16772,13 +16772,18 @@ impl Crates {
     }
 
     fn lexical(path: &Path) -> PathBuf {
+        use std::path::Component;
         let mut plain = PathBuf::new();
         for part in path.components() {
             match part {
-                std::path::Component::CurDir => {}
-                std::path::Component::ParentDir => {
-                    plain.pop();
-                }
+                Component::CurDir => {}
+                Component::ParentDir => match plain.components().next_back() {
+                    Some(Component::Normal(_)) => {
+                        plain.pop();
+                    }
+                    Some(Component::RootDir | Component::Prefix(_)) => {}
+                    _ => plain.push(Component::ParentDir),
+                },
                 other => plain.push(other),
             }
         }
