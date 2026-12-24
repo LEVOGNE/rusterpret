@@ -21742,6 +21742,89 @@ fn a_variable_written_under_env_while_cargo_waits_reaches_no_process_cargo_start
 }
 
 #[test]
+fn a_secret_of_the_configuration_of_cargo_stays_out_of_answers_logs_and_what_is_left_in_the_cache()
+{
+    const TOKEN: &str = "SECRET-TOKEN-7731";
+    const PASSWORD: &str = "PASSWORD-7731";
+    let config = format!(
+        "[registries.mine]\nindex = \"sparse+https://example.invalid/index/\"\ntoken = \"{TOKEN}\"\n\n[http]\nproxy = \"http://user:{PASSWORD}@127.0.0.1:9\"\n"
+    );
+    let cache = Path::new(env!("CARGO_TARGET_TMPDIR")).join("cache");
+    let kept = |cache: &Path| {
+        let mut found = Vec::new();
+        for version in fs::read_dir(cache).into_iter().flatten().flatten() {
+            let crates = version.path().join("crates");
+            for project in fs::read_dir(&crates).into_iter().flatten().flatten() {
+                let recent = project
+                    .metadata()
+                    .and_then(|found| found.modified())
+                    .ok()
+                    .and_then(|changed| changed.elapsed().ok())
+                    .is_some_and(|age| age < Duration::from_secs(600));
+                if !recent {
+                    continue;
+                }
+                let mut files = vec![project.path().join("message-of-cargo.txt")];
+                for call in fs::read_dir(project.path().join("calls"))
+                    .into_iter()
+                    .flatten()
+                    .flatten()
+                {
+                    files.extend(
+                        fs::read_dir(call.path())
+                            .into_iter()
+                            .flatten()
+                            .flatten()
+                            .map(|entry| entry.path())
+                            .filter(|path| path.is_file()),
+                    );
+                }
+                for file in files {
+                    let text = fs::read(&file).unwrap_or_default();
+                    let text = String::from_utf8_lossy(&text);
+                    if text.contains(TOKEN) || text.contains(PASSWORD) {
+                        found.push(file);
+                    }
+                }
+            }
+        }
+        found
+    };
+    for (case, dependencies) in [
+        ("sound", "\n[dependencies]\na = { path = \"a\" }\n"),
+        (
+            "failing",
+            "\n[dependencies]\na = { path = \"a\" }\nnot-there-at-all = \"9\"\n",
+        ),
+    ] {
+        for (way, options) in Fold::BOTH {
+            let name = format!("snapshot-secret-{case}-{way}");
+            let project = Tangle::project(&name, dependencies, None);
+            Live::put(&project.site.join(".cargo/config.toml"), config.as_bytes());
+            let mut live = project.serve(options, &Project::TOKEN);
+            let first = live.get("/");
+            let second = live.get("/");
+            if case == "sound" && way == "plain" {
+                assert_eq!(first.status, 200, "{name}\n{}", first.body);
+            }
+            let told = live.told();
+            for text in [&first.body, &second.body, &told] {
+                assert!(
+                    !text.contains(TOKEN) && !text.contains(PASSWORD),
+                    "{name}: a secret of the configuration is shown\n{text}"
+                );
+            }
+            live.stop();
+            assert_eq!(
+                kept(&cache),
+                Vec::<PathBuf>::new(),
+                "{name}: a file left in the cache folder holds a secret of the configuration"
+            );
+        }
+    }
+}
+
+#[test]
 fn every_rule_for_a_configuration_of_cargo_holds_alike_in_a_file_it_includes() {
     if !Ground::runs("the test", &["compiler-redirect"]) {
         return;
@@ -23341,6 +23424,50 @@ fn cold_start_prepares_the_same_standard_library_with_any_configuration_of_cargo
         );
     }
     println!("COLD the whole test took {:?}", started.elapsed());
+}
+
+#[test]
+#[ignore = "cold start: prepares the standard library once, run with `cargo test --test acceptance cold_start -- --ignored --test-threads 1`"]
+fn cold_start_a_configuration_above_the_cache_and_not_above_the_project_refuses_the_project() {
+    let cold = Cold::new("cold-start-stray");
+    Live::put(
+        &cold.site.join("Cargo.toml"),
+        b"[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\npath = \"index.rs\"\n",
+    );
+    let live = cold.serve();
+    let first = live.get("/");
+    assert_eq!(
+        (first.status, first.body.as_str()),
+        (200, "42"),
+        "{}",
+        live.told()
+    );
+    drop(live);
+    let stray = cold.home.join(".cache/.cargo/config.toml");
+    Live::put(&stray, b"[profile.dev]\nopt-level = 1\n");
+    let live = cold.serve();
+    let reply = live.get("/");
+    assert_eq!(
+        (reply.status, reply.header("x-rusterpret-error")),
+        (501, "unsupported"),
+        "{}\n{}",
+        reply.body,
+        live.told()
+    );
+    assert!(
+        reply
+            .body
+            .contains("lies above the cache folder and not above the project"),
+        "{}",
+        reply.body
+    );
+    fs::remove_file(&stray).expect("the configuration removed");
+    Live::put(
+        &cold.site.join("index.rs"),
+        Cold::PAGE.replace("42", "43").as_bytes(),
+    );
+    let again = live.get("/");
+    assert_eq!(again.status, 200, "{}\n{}", again.body, live.told());
 }
 
 #[test]

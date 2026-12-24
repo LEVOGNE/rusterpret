@@ -16464,6 +16464,16 @@ impl Crates {
                     .flat_map(Path::ancestors)
                     .map(|folder| folder.join(Self::MANIFEST)),
             );
+            above.extend(
+                library
+                    .parent()
+                    .into_iter()
+                    .flat_map(Path::ancestors)
+                    .flat_map(|folder| {
+                        [".cargo/config.toml", ".cargo/config"].map(|name| folder.join(name))
+                    })
+                    .filter(|path| !watched.contains(path)),
+            );
         }
         if !home.as_os_str().is_empty() {
             watched.extend([home.join("config.toml"), home.join("config")]);
@@ -17558,7 +17568,34 @@ impl Crates {
             .open(calls.join(Frozen::FILE))
             .map_err(unwritten)?;
         file.write_all(text.as_bytes()).map_err(unwritten)?;
-        fs::create_dir_all(&apart).map_err(unwritten)
+        fs::create_dir_all(&apart).map_err(unwritten)?;
+        let real = |path: &Path| {
+            let folder = path
+                .parent()
+                .and_then(|folder| fs::canonicalize(folder).ok());
+            folder.zip(path.file_name().map(OsString::from))
+        };
+        let known: Vec<_> = self.watched.iter().filter_map(|path| real(path)).collect();
+        let stray = apart
+            .ancestors()
+            .flat_map(|folder| {
+                [".cargo/config.toml", ".cargo/config"].map(|name| folder.join(name))
+            })
+            .filter(|path| fs::symlink_metadata(path).is_ok())
+            .find(|path| real(path).is_none_or(|found| !known.contains(&found)));
+        match stray {
+            None => Ok(()),
+            Some(path) => {
+                let named = match self.bare {
+                    true => String::from("a configuration of cargo above the cache folder"),
+                    false => path.display().to_string(),
+                };
+                let finding = format!(
+                    "{named} lies above the cache folder and not above the project: cargo runs in the cache folder and would take it for this project, where cargo run does not. Set RUSTERPRET_CACHE to a folder without it above"
+                );
+                Err((Trouble::Unsupported, Self::refusal(&[finding])))
+            }
+        }
     }
 
     fn table(&self, root: &Path, place: &Path, serial: u64) -> Result<Json, (Trouble, String)> {
