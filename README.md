@@ -1947,15 +1947,17 @@ English.
 - Since 0.1.36 `include` in a configuration of cargo is taken as cargo takes it, also nested and with
   `optional`: Rusterpret follows the files before cargo runs, watches them, and every rule for a
   configuration holds in them as well. Refused with 501 are an included file that is a named pipe or
-  larger than 16 MiB, more than 64 included files, and, while the interface for programs is on,
-  every `include` in a configuration of the served folder and every included file inside it: a
-  program behind the interface could change such a file between the check of Rusterpret and the
-  reading of cargo. Behind the interface only the configuration of the cargo home may include files
-  outside the served folder. A cycle of includes ends with 500, as cargo ends.
+  larger than 16 MiB, more than 64 included files, and, while the interface for programs is on, an
+  included file outside the served folder from a configuration in it and an included file in it
+  that is reached through a link or has a second name. In 0.1.36 every `include` in or into the
+  served folder was refused behind the interface; since 0.1.37 the snapshot below lets it in. A
+  cycle of includes ends with 500, as cargo ends.
 - Since 0.1.37 cargo reads the configuration of a project once: Rusterpret takes what
   `cargo config get` gives into a snapshot, checks the snapshot, and runs every later call of
   cargo with it in an empty folder of its own, so a configuration changed after the check reaches
-  no call. Three things follow. A configuration of cargo above the cache folder that is not above
+  no call. Four things follow. A value of the configuration that holds a line break is answered
+  with 501, because the snapshot cannot tell it apart; 0.1.36 answered as `cargo run`. A
+  configuration of cargo above the cache folder that is not above
   the project is answered with 501, because cargo would take it there; set `RUSTERPRET_CACHE` to
   another folder. A list such as `build.rustflags` that both a configuration and the environment
   of the server set is answered with 501, where cargo joins the two. And the configuration of the
