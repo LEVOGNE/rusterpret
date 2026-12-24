@@ -30059,6 +30059,7 @@ fn overflow_checks_that_differ_beside_crates_rustflags_and_opt_levels_answer_as_
         ("strings-strsim-off", 0, off("strsim"), String::new(), None),
         ("profile-off-flag-on", 0, off("rusterpret-test-summed"), flags("overflow-checks=on"), None),
         ("page-off-profile-on-flag-off", 0, format!("overflow-checks = false\n{}", "\n[profile.dev.package.rusterpret-test-summed]\noverflow-checks = true\n"), flags("overflow-checks=off"), None),
+        ("cfg-named-like-the-flag", 0, off("rusterpret-test-summed"), "[build]\nrustflags = [\"--cfg\", \"feature=\\\"overflow-checks\\\"\"]\n".to_owned(), None),
         ("debug-assertions-flag", 0, off("rusterpret-test-summed"), flags("debug-assertions=off"), Some("set debug-assertions")),
         ("other-opt-level", 3, "\n[profile.dev.package.rusterpret-test-summed]\nopt-level = 0\noverflow-checks = false\n".to_owned(), String::new(), Some("another opt-level than a crate beside it")),
     ];
@@ -30095,6 +30096,155 @@ fn overflow_checks_that_differ_beside_crates_rustflags_and_opt_levels_answer_as_
 }
 
 #[test]
+fn an_instance_two_libraries_share_that_reaches_a_method_through_a_vtable_answers_as_cargo_run_or_is_refused()
+ {
+    let page = "use std::hint::black_box;\n\npub fn run() -> String {\n    format!(\"{} {} {}\", l::made(), m::made(), g::boxed(black_box(100u8)).shown())\n}\n";
+    let shown = "use std::hint::black_box;\n\npub trait Shown {\n    fn shown(&self) -> u8;\n}\n\npub struct Held<T>(pub T);\n\nimpl<T: Into<u32> + Copy> Shown for Held<T> {\n    fn shown(&self) -> u8 {\n        (self.0.into() as u8) + black_box(200)\n    }\n}\n\npub fn boxed<T: Into<u32> + Copy + 'static>(value: T) -> Box<dyn Shown> {\n    Box::new(Held(value))\n}\n";
+    let user = "pub fn made() -> u8 {\n    g::boxed(1u8).shown()\n}\n";
+    let project = Project::lay(
+        "instanced-vtable",
+        &[
+            (
+                "Cargo.toml",
+                "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\ng = { path = \"g\" }\nl = { path = \"l\" }\nm = { path = \"m\" }\n\n[profile.dev]\nopt-level = 0\n\n[profile.dev.package.m]\noverflow-checks = false\n",
+            ),
+            ("index.rs", page),
+            (
+                "src/main.rs",
+                "fn main() {\n    std::panic::set_hook(Box::new(|_| {}));\n    match std::panic::catch_unwind(page::run) {\n        Ok(value) => println!(\"{value}\"),\n        Err(_) => println!(\"panic\"),\n    }\n}\n",
+            ),
+            (
+                "rust-toolchain.toml",
+                "[toolchain]\nchannel = \"nightly-2026-11-14\"\n",
+            ),
+            (
+                "m/Cargo.toml",
+                "[package]\nname = \"m\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[dependencies]\ng = { path = \"../g\" }\n",
+            ),
+            (
+                "g/Cargo.toml",
+                "[package]\nname = \"g\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n",
+            ),
+            ("g/src/lib.rs", shown),
+            ("m/src/lib.rs", user),
+            (
+                "l/Cargo.toml",
+                "[package]\nname = \"l\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[dependencies]\ng = { path = \"../g\" }\n",
+            ),
+            ("l/src/lib.rs", user),
+        ],
+    );
+    let live = project.serve(&[], &Project::TOKEN);
+    let reply = live.get("/");
+    if reply.status == 501 {
+        let reason = match Foreign::elsewhere() {
+            true => "while the page is analysed for another target",
+            false => {
+                "two libraries share an instance of a generic function with other overflow checks"
+            }
+        };
+        assert!(
+            reply.body.contains(reason),
+            "{}\n{}",
+            reply.body,
+            live.told()
+        );
+        return;
+    }
+    assert!(!Foreign::elsewhere(), "{} {}", reply.status, reply.body);
+    let native = Fold::run(&project);
+    assert!(
+        native.status.success(),
+        "{}",
+        String::from_utf8_lossy(&native.stderr)
+    );
+    let answered = match reply.status {
+        200 => reply.body.trim().to_owned(),
+        500 => String::from("panic"),
+        other => panic!("{other} {}", reply.body),
+    };
+    assert_eq!(
+        answered,
+        String::from_utf8_lossy(&native.stdout).trim(),
+        "{}",
+        live.told()
+    );
+}
+
+#[test]
+fn a_running_server_follows_a_change_between_two_states_with_other_overflow_checks() {
+    if Foreign::elsewhere() {
+        return;
+    }
+    let manifest = |profiles: &str| {
+        format!(
+            "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nl = {{ path = \"l\" }}\nm = {{ path = \"m\" }}\n\n[profile.dev]\nopt-level = 0\n{profiles}"
+        )
+    };
+    let laid = |name: &str, profiles: &str| {
+        let manifest = manifest(profiles);
+        Project::lay(
+            name,
+            &[
+                ("Cargo.toml", manifest.as_str()),
+                (
+                    "index.rs",
+                    "use std::hint::black_box;\n\npub fn run() -> String {\n    let total: u8 = [black_box(200u8), 100].iter().copied().sum();\n    format!(\"{} {} {}\", l::one(), m::total(&[1]), total)\n}\n",
+                ),
+                (
+                    "src/main.rs",
+                    "fn main() {\n    std::panic::set_hook(Box::new(|_| {}));\n    match std::panic::catch_unwind(page::run) {\n        Ok(value) => println!(\"{value}\"),\n        Err(_) => println!(\"panic\"),\n    }\n}\n",
+                ),
+                (
+                    "rust-toolchain.toml",
+                    "[toolchain]\nchannel = \"nightly-2026-11-14\"\n",
+                ),
+                (
+                    "l/Cargo.toml",
+                    "[package]\nname = \"l\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n",
+                ),
+                ("l/src/lib.rs", "pub fn one() -> u8 {\n    1\n}\n"),
+                (
+                    "m/Cargo.toml",
+                    "[package]\nname = \"m\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n",
+                ),
+                (
+                    "m/src/lib.rs",
+                    "pub fn total(values: &[u8]) -> u8 {\n    values.iter().copied().sum()\n}\n",
+                ),
+            ],
+        )
+    };
+    let first = "\n[profile.dev.package.m]\noverflow-checks = false\n";
+    let second = "\n[profile.dev.package.l]\noverflow-checks = false\n\n[profile.dev.package.m]\noverflow-checks = true\n";
+    let project = laid("instanced-stale", first);
+    let live = project.serve(&[], &Project::TOKEN);
+    for (step, profiles) in [first, second, first, second].into_iter().enumerate() {
+        let twin = laid(&format!("instanced-stale-native-{step}"), profiles);
+        let native = Fold::run(&twin);
+        assert!(
+            native.status.success(),
+            "{}",
+            String::from_utf8_lossy(&native.stderr)
+        );
+        fs::write(project.site.join("Cargo.toml"), manifest(profiles))
+            .expect("the manifest of the step");
+        let reply = live.get("/");
+        let answered = match reply.status {
+            200 => reply.body.trim().to_owned(),
+            500 => String::from("panic"),
+            other => panic!("step {step}: {other} {}", reply.body),
+        };
+        assert_eq!(
+            answered,
+            String::from_utf8_lossy(&native.stdout).trim(),
+            "step {step}\n{}",
+            live.told()
+        );
+    }
+}
+
+#[test]
 fn a_running_server_follows_the_overflow_checks_of_a_crate_when_they_change_and_change_back() {
     if Foreign::elsewhere() {
         return;
@@ -30103,7 +30253,11 @@ fn a_running_server_follows_the_overflow_checks_of_a_crate_when_they_change_and_
     let project = Mixed::laid("mixed-switch", &Mixed::manifest(0, ""), "");
     let live = project.serve(&[], &Project::TOKEN);
     let page_off = "overflow-checks = false\n\n[profile.dev.package.rusterpret-test-summed]\noverflow-checks = true\n";
-    for (step, profiles) in ["", off, "", page_off].into_iter().enumerate() {
+    let library_off = "\n[profile.dev.package.l]\noverflow-checks = false\n";
+    for (step, profiles) in ["", off, "", page_off, off, library_off]
+        .into_iter()
+        .enumerate()
+    {
         let twin = Mixed::laid(
             &format!("mixed-switch-native-{step}"),
             &Mixed::manifest(0, profiles),
