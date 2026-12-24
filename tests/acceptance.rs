@@ -30504,6 +30504,96 @@ fn an_instance_two_libraries_share_whose_vtable_has_a_check_answers_as_cargo_run
 }
 
 #[test]
+fn an_instance_two_libraries_share_that_hands_out_a_function_pointer_with_a_check_answers_as_cargo_run_or_is_refused()
+ {
+    let shared = "use std::hint::black_box;\n\npub fn pointer<T: Into<u8> + Copy>() -> fn(T) -> u8 {\n    |t| t.into() + black_box(200)\n}\n";
+    let user = "use std::hint::black_box;\n\npub fn use_it() -> u8 {\n    m::pointer::<u8>()(black_box(1)).wrapping_sub(200)\n}\n";
+    for (case, profile) in [
+        (
+            "a-off",
+            "\n[profile.dev.package.a]\noverflow-checks = false\n",
+        ),
+        (
+            "b-off",
+            "\n[profile.dev.package.b]\noverflow-checks = false\n",
+        ),
+    ] {
+        let name = format!("instanced-pointer-{case}");
+        let manifest = format!(
+            "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\na = {{ path = \"a\" }}\nb = {{ path = \"b\" }}\nm = {{ path = \"m\" }}\n{profile}"
+        );
+        let user_manifest = |own: &str| {
+            format!(
+                "[package]\nname = \"{own}\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[dependencies]\nm = {{ path = \"../m\" }}\n"
+            )
+        };
+        let (a, b) = (user_manifest("a"), user_manifest("b"));
+        let project = Project::lay(
+            &name,
+            &[
+                ("Cargo.toml", manifest.as_str()),
+                (
+                    "index.rs",
+                    "use std::hint::black_box;\n\npub fn run() -> String {\n    format!(\"{} {} {}\", a::use_it(), b::use_it(), m::pointer::<u8>()(black_box(100)))\n}\n",
+                ),
+                (
+                    "src/main.rs",
+                    "fn main() {\n    std::panic::set_hook(Box::new(|_| {}));\n    match std::panic::catch_unwind(page::run) {\n        Ok(value) => println!(\"{value}\"),\n        Err(_) => println!(\"panic\"),\n    }\n}\n",
+                ),
+                (
+                    "rust-toolchain.toml",
+                    "[toolchain]\nchannel = \"nightly-2026-11-14\"\n",
+                ),
+                (
+                    "m/Cargo.toml",
+                    "[package]\nname = \"m\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n",
+                ),
+                ("m/src/lib.rs", shared),
+                ("a/Cargo.toml", a.as_str()),
+                ("a/src/lib.rs", user),
+                ("b/Cargo.toml", b.as_str()),
+                ("b/src/lib.rs", user),
+            ],
+        );
+        let live = project.serve(&[], &Project::TOKEN);
+        let reply = live.get("/");
+        if reply.status == 501 {
+            let reason = match Foreign::elsewhere() {
+                true => "while the page is analysed for another target",
+                false => {
+                    "two libraries share an instance of a generic function with other overflow checks"
+                }
+            };
+            assert!(reply.body.contains(reason), "{name}: {}", reply.body);
+            continue;
+        }
+        assert!(
+            !Foreign::elsewhere(),
+            "{name}: {} {}",
+            reply.status,
+            reply.body
+        );
+        let native = Fold::run(&project);
+        assert!(
+            native.status.success(),
+            "{}",
+            String::from_utf8_lossy(&native.stderr)
+        );
+        let answered = match reply.status {
+            200 => reply.body.trim().to_owned(),
+            500 => String::from("panic"),
+            other => panic!("{name}: {other} {}", reply.body),
+        };
+        assert_eq!(
+            answered,
+            String::from_utf8_lossy(&native.stdout).trim(),
+            "{name}\n{}",
+            live.told()
+        );
+    }
+}
+
+#[test]
 fn a_running_server_follows_the_overflow_checks_of_a_crate_when_they_change_and_change_back() {
     if Foreign::elsewhere() {
         return;
@@ -30762,13 +30852,15 @@ fn deep_random_overflow_checks_per_instance_answer_as_cargo_run_or_are_refused()
                 "pub fn g_{own}(a: u8) -> u8 {{\n    a + black_box(200)\n}}\n"
             ));
             defined.push(format!(
-                "pub fn h_{own}<T: Into<u8> + Copy + 'static>(t: T) -> Box<dyn Fn() -> u8> {{\n    Box::new(move || t.into() + black_box(200))\n}}\n\npub fn h_{own}_used() -> u8 {{\n    h_{own}(black_box(1u8))()\n}}\n"
+                "pub fn h_{own}<T: Into<u8> + Copy>() -> fn(T) -> u8 {{\n    |t| t.into() + black_box(200)\n}}\n\npub fn h_{own}_used() -> u8 {{\n    h_{own}::<u8>()(black_box(1))\n}}\n"
             ));
             if let Some(lower) = below {
                 defined.push(format!(
-                    "pub fn h_{own}_below() -> u8 {{\n    {lower}::h_{lower}(black_box(1u8))()\n}}\n"
+                    "pub fn h_{own}_below() -> u8 {{\n    {lower}::h_{lower}::<u8>()(black_box(1))\n}}\n"
                 ));
-                calls.push(format!("{lower}::h_{lower}(black_box(100u8))() as i64"));
+                calls.push(format!(
+                    "{lower}::h_{lower}::<u8>()(black_box(100u8)) as i64"
+                ));
             }
         }
         let mut calls: Vec<String> = libraries
