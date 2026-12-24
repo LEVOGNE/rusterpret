@@ -30519,12 +30519,17 @@ fn deep_random_overflow_checks_per_instance_answer_as_cargo_run_or_are_refused()
     let seed = Random::setting("RUSTERPRET_SEED", 20_261_224);
     let cases = Random::setting("RUSTERPRET_CASES", 40);
     let budget = Duration::from_secs(Random::setting("RUSTERPRET_BUDGET", 3_000));
+    let stops = std::env::var_os("RUSTERPRET_STOP_AT_THIRD").is_some();
     let started = Instant::now();
     let mut random = Random(seed);
     let mut thirds = Vec::new();
+    let mut first: Option<u64> = None;
     let (mut compared, mut refused, mut done) = (0u64, 0u64, 0u64);
     for case in 0..cases {
-        if started.elapsed() > budget {
+        if first.is_none() && !thirds.is_empty() {
+            first = Some(case);
+        }
+        if started.elapsed() > budget || (stops && first.is_some()) {
             break;
         }
         let two = random.below(2) == 0;
@@ -30704,8 +30709,14 @@ fn deep_random_overflow_checks_per_instance_answer_as_cargo_run_or_are_refused()
             }
         }
     }
+    if first.is_none() && !thirds.is_empty() {
+        first = Some(cases);
+    }
+    let found = first.map_or(String::new(), |cases| {
+        format!(", the first after {cases} cases")
+    });
     eprintln!(
-        "deep38: seed {seed}, {done} states of {} cases in {:?}: {compared} compared with cargo run, {refused} refused with a known reason, {} in a third state",
+        "deep38: seed {seed}, {done} states of {} cases in {:?}: {compared} compared with cargo run, {refused} refused with a known reason, {} in a third state{found}",
         cases,
         started.elapsed(),
         thirds.len()
