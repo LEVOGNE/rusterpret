@@ -10,6 +10,56 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.37 (@DATE@)
+
+0.1.37 closes the window 0.1.36 left open: cargo reads the configuration of a project once, and what Rusterpret checked is what holds for every call after it. It also corrects `cache prune` of 0.1.35 and 0.1.36, and the test control. A page that answered with 0.1.36 answers the same, but in the three cases named under "Not supported yet".
+
+### Security: cargo reads the configuration once
+
+Up to 0.1.36 every call of cargo read the configuration files of the project anew, so a file changed between the check of Rusterpret and a later call was taken unchecked. That was shown on the code of 0.1.36: with a variable written under `[env]` while cargo waited to check, a process cargo started opened the file the variable named, in four runs of four. Now:
+
+- **A snapshot.** Rusterpret asks `cargo config get --show-origin` once, writes what it gives into a file of its own, and runs every later call of cargo, also the one whose answer it checks, in an empty folder of its own with that file as `--config`. From there cargo finds no configuration of the project; the unit graph, the metadata and the lockfile were the same alive and with the snapshot in a native probe (`research/2026-12-24-snapshot/`) and over every project of the tests.
+- **Relative values keep their place.** A value such as `[env]` with `relative = true`, `build.dep-info-basedir` or `source.<name>.directory` belongs to the folder above the folder of the file that sets it; the snapshot holds it as an absolute path. A page that prints such values answers as `cargo run` with the configuration in the project, in a folder above it and in the cargo home.
+- **The environment of the server keeps its rank.** `--config` outranks the environment, so a key the environment of the server sets is left out of the snapshot. For a list that both set, which cargo joins, the answer is 501.
+- **The snapshot holds what the configuration holds, also a token or a password.** It is written with mode 0600 into the folder of the run and removed with it; a test holds that neither appears in an answer, in the log or in a file left in the cache folder.
+- **What stays as it was:** the configuration of the cargo home is read by cargo itself at every call, and behind the interface `include` in the served folder stays 501 until a review of this version is done.
+
+### `cache prune`: a folder another prune is removing (0.1.35, 0.1.36)
+
+Of several prunes at once, one could take the hidden folder another was removing at that moment: `remove_dir_all` deletes the two lock files of a folder in any order, and once they were gone a second prune made them anew and got them. Nothing wrong was removed, but one folder was counted twice, and the first prune could find its folder gone. A run of the tests under load showed it. Now every prune holds a lock on a file of its own in the cache folder while it works, and a folder with the number of a prune whose lock is held is left to it (`left ...: another prune is removing it`).
+
+### The test control
+
+- An area that is stopped at its limit, or when `testctl.py` itself is ended, has its process group ended, the one `testctl.py` made for it and no other. Before, the test program of a stopped area ran on as an orphan through the whole suite.
+- The budget of `quick` follows the last run of the suite that began on a calm machine, twice its time, between 300 and 900 s; the suite had outgrown the fixed 300 s. `quick --only <names>` runs a part of the suite and is reported as a part, never as a proof.
+
+### Not supported yet in 0.1.37
+
+- What 0.1.36 lists.
+- New: a configuration of cargo above the cache folder that is not above the project, and a list that a configuration and the environment of the server both set.
+
+### Tests
+
+@TESTS@
+
+### Measured
+
+@MEASURED@
+
+### Verification of 0.1.37
+
+@FULL@
+
+@REVIEW@
+
+@MAC@
+
+### Mistakes and what they taught in 0.1.37
+
+- **A file of bytecode was committed with `git add -A`,** left by a new test that imported `testctl.py`; the guard of the repository did not know such files and found a second one from 0.1.27 once it did. What `git status --short` lists is read before every commit, not only before a release, and tests call Python with `-B`.
+- **The first instrument for the snapshot was blind where it mattered:** the unit graph does not change with flags that go through the environment or with `[env]`, and a mutation of the flags in the snapshot stayed green. The comparison with `cargo run` of pages that print them came with the second step.
+- **A red test under load was a real race, not a slow machine.** The line of the second prune named the number of a running process, which was the cause in one line. A red run is read before it is repeated.
+
 ## 0.1.36 (2026-12-23)
 
 0.1.36 is about fidelity to cargo and about the calls of cargo themselves. A review of every key of the configuration of cargo against what Rusterpret overrules found two settings with which cargo read and wrote outside the served folder, also behind the interface for programs; they are refused and overruled now. A page that answered with 0.1.35 answers the same, but where 0.1.35 answered 500 for the arithmetic of the standard library without overflow checks, or 501 for a configuration that takes in other files.

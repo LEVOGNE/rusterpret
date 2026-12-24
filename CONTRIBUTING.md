@@ -119,6 +119,7 @@ $ cargo test
 | `research/2026-12-23-unicode/` | where the table `Dot::SKIPPED` comes from: `ranges.py`, which makes it from `UnicodeData.txt` and `DerivedCoreProperties.txt` of Unicode 18.0.0, and `SOURCE.md` with the address and the SHA-256 of both files |
 | `research/2026-12-23-0.1.36-review/` | the independent review of the candidate of 0.1.36, `c5eb895a` with its delta `dc01154d`, by another thread: its notes, the scripts of its probes (the flags beside `cargo run`, links to the configuration, names of folders that try to inject a setting, spellings of `.cargo`, the answers without `Cargo.toml` against 0.1.35), their output in `runs/` and its mutations; the paths of the machine are replaced by `<tmp>` |
 | `research/2026-12-23-0.1.36/` | the check of 0.1.36 on a Mac by the agent "Rusterpret Debugger": `mac-dc01154d/` with its report (German), the twelve cases of a name in another form beside `cargo run`, the inventory of the suite and the files of the tests left out; one file over 1 MiB is named in `LEFT-OUT.txt` |
+| `research/2026-12-24-snapshot/` | the work before the snapshot of the configuration of cargo in 0.1.37: `NOTES.md` with the two native probes, `probe.py` and its output `probe.txt` (the unit graph, the metadata and the lockfile alive and with the snapshot, a folder above, the cargo home, the rank of the environment), and the record of a remnant that two prunes at once removed twice, with its cause and correction |
 | `research/2026-12-17-0.1.22/` | the checks behind 0.1.22: in `matrix/` the script that lays projects with a workspace beside `cargo run`, its runs with the installed 0.1.21 and with one refusal switched off, and the script that wrote the tests `workspace_*` from it; `mutations.txt` with the mutations and the script that makes them; `members.py`, which measures a workspace of five members and one of 205 beside the same libraries as path dependencies, and its output; in `measurement/` the raw output of the measurement against 0.1.21 as installed; in `mac-8886800/` the extract of the run on a Mac before the publication and in `mac-v0.1.22/` the one of the check of the published version there; `heavy.py` and `heavy.txt`, a path dependency with a manifest of 18 MB whose feature changes, with 0.1.18 to 0.1.21 as installed and with the corrected code |
 | `research/2026-12-17-0.1.20/` | the checks behind 0.1.20: `mutations.txt` with the 17 mutations and their tests; `cargo-source.txt` with what was read in the source of cargo for the lists of variables; `environment-0.1.19.txt` and `cargo-limit-installed-0.1.19.txt` with runs of the installed 0.1.19; the three runs on cargo's `.rustc_info.json` (`rustc-info-*.txt`); in `full/` the reports of `testctl.py full`: on `41f3794` and on `cf2e7b1`, which failed, and on `4ba1b91` and on `d66810a`, which passed; `cold-start-limit-under-load.txt` with the rounds of the test of the limit under load, `log-read-before-it-arrived.txt` and `newer-state-under-foreign-load.txt` with the output of the two tests that failed once in `quick`; in `measurement/` the raw output of the measurement against 0.1.19 as installed, on `c094e85`, with its report and the two passes of both programs in turn; in `readme/` the scripts that ran the commands of the table "What was actually run" on `d66810a` and their output; in `mac-0.1.19/`, `mac-66ee3a1/`, `mac-a379021/` and `mac-0.1.20/` extracts of the runs of the agent "Rusterpret Debugger" on a Mac, without the files that name a home folder; in `publication/` the installation as a user after the publication, with its scripts and raw output |
 | `research/2026-12-16-0.1.18/` | the raw output of the measurement of 0.1.18 against 0.1.17 as installed in `measurement/`: the pass of `measure.py` on the commit `4f539ea` with its report, the phase `crates` with both programs in turn at 19:00 in `crates-quiet-19-00/` and with three programs under the build of another agent in `crates-three-19-05/`, and the copy of `side.py` with the threshold of the load at 2.0; in `readme/` the scripts that ran the commands of the table "What was actually run" on `058c277` and their output |
@@ -3647,13 +3648,42 @@ in six languages.
   - Nothing of 0.1.24 was measured on a Mac. The candidate ran there once before the publication
     (changelog, "Verification of 0.1.24"); eight of the ten new tests of the places were left out
     by the rules of the machine of the check, because their pages read a place on purpose.
+- **Left open by 0.1.37:**
+  - **A list that a configuration of cargo and the environment of the server both set** is
+    answered with 501 (a convenience): cargo joins the two, the snapshot would take the place of
+    the files and outrank the environment. To lift it, the joining is rebuilt for each such key and
+    shown beside `cargo run`; `rustflags` and `rustdocflags` under `build`, `target` and `host` are
+    the lists cargo reads so, and the rule holds for every key `config get` shows as a list.
+  - **A configuration of cargo above the cache folder that is not above the project** is answered
+    with 501: every call of cargo after `config get` runs below the cache folder, where cargo
+    would take that file for the project.
+  - **The configuration of the cargo home is read alive** by every call of cargo, beside the
+    snapshot; it is the operator's, and no program behind the interface reaches it.
+  - **`include` in the served folder behind the interface** stays 501 until the review of the
+    snapshot is done (coordinator, 2026-12-24); it is the third step.
+  - **An error of cargo about a value of the configuration quotes that value,** as it did with the
+    files; a secret that is itself the wrong value would be in `message-of-cargo.txt`.
+- **0.1.37, what was decided on the way:**
+  - **The snapshot is what is checked.** `Crates::frozen` writes it from `cargo config get
+    --show-origin` (`Frozen::of`), and `Crates::cargo` runs every call but that one in
+    `calls/<run>/apart` with `--config calls/<run>/snapshot.toml` before the overrides of 0.1.36, so
+    `cargo config get --format json`, whose answer the rules read, reads the snapshot already. A
+    line `Frozen::of` cannot read is a finding with the line, never a line left out.
+  - **A relative value is resolved by the folder above the folder of its file,** also for the
+    cargo home, where that is the folder above the cargo home; the first probe took the cargo home
+    and differed from cargo.
+  - **A hook of the tests for the first step** (`RUSTERPRET_GATE_SNAPSHOT`, a second unit graph with
+    the snapshot, compared) existed for one day and was removed with the second step.
+  - **The window is shown with a named pipe:** `[env] LD_PRELOAD = <pipe>` written while cargo
+    waits; the test tries to open the pipe for writing without waiting, which succeeds only while a
+    process has it open for reading (`a_variable_written_under_env_while_cargo_waits_reaches_no_process_cargo_starts`).
 - **Left open by 0.1.36:**
   - **A variable under `[env]` written into a configuration between `config get` and the next
     call of cargo** reaches the processes cargo starts in that one run. A program behind the
     interface cannot write a configuration of cargo (`research/2026-12-23-api-writes/`), and one
     with a second name is refused behind it since 0.1.36. To close it, cargo must read no live
     configuration after the check: a snapshot of the checked table for every later call. First
-    item of 0.1.37 (coordinator, 2026-12-23).
+    item of 0.1.37 (coordinator, 2026-12-23). **Closed in 0.1.37** by the snapshot.
     The plan the coordinator took on 2026-12-23: the calls after `config get` get a private, empty
     working folder below the cache, so cargo finds no configuration of the project, and one file
     `--config <snapshot>` made from `cargo config get --show-origin`, with every relative path made
