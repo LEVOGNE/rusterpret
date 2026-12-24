@@ -21930,6 +21930,14 @@ fn with_a_snapshot_of_its_configuration_cargo_plans_the_units_it_plans_without_i
         let settings: Vec<(&str, &str)> = variable.into_iter().collect();
         let live = project.serve(&[], &settings);
         let reply = live.get("/");
+        if Foreign::apple() && reply.status == 501 {
+            assert!(
+                reply.body.contains("another target than this machine"),
+                "{name}: {}",
+                reply.body
+            );
+            continue;
+        }
         assert_eq!(
             reply.status,
             status,

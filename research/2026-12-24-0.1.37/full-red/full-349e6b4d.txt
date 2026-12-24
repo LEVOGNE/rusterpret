@@ -1,0 +1,31 @@
+Do 24. Dez 07:48:14 CET 2026
+1.05 1.11 1.28 2/550 3133836
+some avg10=77.12 avg60=86.72 avg300=79.28 total=110014529565
+profile full, state dc3d40ace645, isolated copy of commit 349e6b4ddfa024ecdb168f9c9d106facf20886d1
+budget 3600 s, load at the start 1.12
+executed   format          passed, 2.2 s, .teststatus/logs/format-20261224T065005Z.log
+executed   lint            passed, 24.0 s, .teststatus/logs/lint-20261224T065007Z.log
+executed   fuzz-format     passed, 1.3 s, .teststatus/logs/fuzz-format-20261224T065031Z.log
+executed   fuzz-lint       passed, 8.4 s, .teststatus/logs/fuzz-lint-20261224T065033Z.log
+executed   guest-format    passed, 0.1 s, .teststatus/logs/guest-format-20261224T065041Z.log
+executed   guest-lint      passed, 3.0 s, .teststatus/logs/guest-lint-20261224T065041Z.log
+executed   playground-page passed, 8.7 s, .teststatus/logs/playground-page-20261224T065856Z.log, Node v24.20.0
+executed   mcp-client      passed, 9.0 s, .teststatus/logs/mcp-client-20261224T065905Z.log, TypeScript SDK 1.32.2
+executed   random-deep     passed, 1127.4 s, .teststatus/logs/random-deep-20261224T070428Z.log, seed 1798095868, 40000 rounds in total, nothing found in budget
+executed   fuzz-request    passed, 185.6 s, .teststatus/logs/fuzz-request-20261224T072316Z.log, 20314748 inputs in 181 s, 35547845 inputs in total, nothing found in budget
+executed   fuzz-json       passed, 183.0 s, .teststatus/logs/fuzz-json-20261224T072622Z.log, 17569373 inputs in 181 s, 17569373 inputs in total, nothing found in budget
+executed   fuzz-message    passed, 192.9 s, .teststatus/logs/fuzz-message-20261224T072924Z.log, 1655051 inputs in 181 s, 1655051 inputs in total, nothing found in budget
+executed   fuzz-inputs     passed, 183.0 s, .teststatus/logs/fuzz-inputs-20261224T073237Z.log, 23418102 inputs in 181 s, 23418102 inputs in total, nothing found in budget
+executed   cold-start      passed, 660.5 s, .teststatus/logs/cold-start-20261224T073540Z.log
+executed   package         passed, 12.0 s, .teststatus/logs/package-20261224T074641Z.log
+skipped    acceptance      case-folding (not available here): 8 parts of 3 tests
+skipped    acceptance      in all: 8 parts of 3 tests in 1 kinds
+skipped    foreign-target  case-folding (not available here): 8 parts of 3 tests
+skipped    foreign-target  in all: 8 parts of 3 tests in 1 kinds
+skipped    miri            not applicable: no unsafe in src/, checked in this run; Miri is not installed
+skipped    loom            not applicable: no atomics and no UnsafeCell in src/, checked in this run
+schedule   nightly         not set up: no automatic run is recorded
+schedule   full            not set up: no automatic run is recorded
+incomplete acceptance      failed (exit 101), 490.0 s, .teststatus/logs/acceptance-20261224T065044Z.log, 8 parts of tests not run, listed in .teststatus/logs/acceptance-20261224T065044Z.skips
+incomplete foreign-target  failed (exit 101), 314.8 s, .teststatus/logs/foreign-target-20261224T065914Z.log, the standard library of aarch64-apple-darwin interpreted on this host; searches_in_text_and_vectors_of_the_processor_answer_like_native_rust left out: compares vector code of x86_64 with native x86_64; the_arguments_of_a_local_library_are_those_cargo_check_gives_the_same_unit left out: compares with `cargo check -v` for the target, and the toolchain of the host has no standard library of that target, 8 parts of tests not run, listed in .teststatus/logs/foreign-target-20261224T065914Z.skips
+exit 1
