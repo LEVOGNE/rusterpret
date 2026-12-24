@@ -1,0 +1,15 @@
+Art	Skipzeilen	verschiedene Tests
+compiler-redirect	13	13
+device-files	1	1
+duration	6	6
+fifo	18	18
+fs-hard-links	0	0
+fs-links	10	10
+fs-race	11	11
+guest-network	1	1
+isolation-probe	51	51
+limit-memory	2	2
+limit-time	3	3
+native-hooks	1	1
+platform-proc	5	3
+process-control	5	5

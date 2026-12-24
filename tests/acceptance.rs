@@ -21682,6 +21682,9 @@ fn a_change_of_the_manifest_keeps_the_analysis_running_and_the_folder_a_page_rea
 
 #[test]
 fn no_variable_a_page_can_ask_for_names_the_folder_cargo_runs_in() {
+    if !Ground::runs("the test", &["isolation-probe"]) {
+        return;
+    }
     let names = [
         "PWD",
         "OLDPWD",
@@ -21873,6 +21876,9 @@ fn a_variable_written_under_env_while_cargo_waits_reaches_no_process_cargo_start
 #[test]
 fn a_secret_of_the_configuration_of_cargo_stays_out_of_answers_logs_and_what_is_left_in_the_cache()
 {
+    if !Ground::runs("the test", &["isolation-probe"]) {
+        return;
+    }
     const TOKEN: &str = "SECRET-TOKEN-7731";
     const PASSWORD: &str = "PASSWORD-7731";
     let config = format!(

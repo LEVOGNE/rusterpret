@@ -1,0 +1,1 @@
+a_lockfile_is_written_only_where_cargo_run_writes_it_and_never_before_a_refusal	fs-links	the lockfile that is a link not run: its kind fs-links is switched off by RUSTERPRET_TEST_SKIP

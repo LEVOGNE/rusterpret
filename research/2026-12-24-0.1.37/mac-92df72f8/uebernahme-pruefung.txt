@@ -1,0 +1,1 @@
+Nach Entfernen der beiden im Wechsel-Diff benannten Testfunktionen sind beide Dateien tests/acceptance.rs bytegleich. Die gemeinsamen Helfer sind identisch. Keine Übernahme liest eines der geänderten Dokumente oder die geänderten Testquellen. Die Liste der geänderten Dateien und die Git-Objekt-IDs liegen bei.

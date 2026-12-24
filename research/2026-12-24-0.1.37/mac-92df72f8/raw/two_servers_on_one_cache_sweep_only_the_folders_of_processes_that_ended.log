@@ -1,0 +1,11 @@
+
+running 1 test
+test two_servers_on_one_cache_sweep_only_the_folders_of_processes_that_ended ... ok
+
+successes:
+
+successes:
+    two_servers_on_one_cache_sweep_only_the_folders_of_processes_that_ended
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 486 filtered out; finished in 1.43s
+
