@@ -14385,7 +14385,7 @@ fn a_project_cannot_hand_the_settings_of_rusterpret_to_its_processes() {
     if !Ground::runs("the test", &["isolation-probe"]) {
         return;
     }
-    const NAMED: [(&str, &str); 10] = [
+    const NAMED: [(&str, &str); 11] = [
         ("RUSTERPRET_GATE_READS", "1"),
         ("RUSTERPRET_GATE_STARTS", "1"),
         ("RUSTERPRET_GATE_FIXED", "1"),
@@ -14396,6 +14396,7 @@ fn a_project_cannot_hand_the_settings_of_rusterpret_to_its_processes() {
         ("RUSTERPRET_CALLS_BARE", "1"),
         ("RUSTERPRET_CALLS_HOMES", "/"),
         ("RUSTERPRET_CALLS_STOOD", "/"),
+        ("RUSTERPRET_GATE_SNAPSHOT", "1"),
     ];
     let gate = Gate::open();
     for interface in [false, true] {
