@@ -1,0 +1,15 @@
+SAME      control: both on
+   cargo run: panic panic panic panic panic panic panic panic panic panic panic panic panic panic panic panic
+   served:    panic | panic | panic | panic | panic | panic | panic | panic | panic | panic | panic | panic | panic | panic | panic | panic
+REFUSED   control: package.l off in the manifest
+   cargo run: panic 44 44 panic 44 44 panic 44 44 panic 64 panic 44 44 -128 2
+   served:    501: rusterpret: the project asks for what this version does not prepare: the crate `l` is compiled with overflow-checks off and the page with overflow-checks on: fu
+REFUSED   package.l off in .cargo/config.toml
+   cargo run: panic 44 44 panic 44 44 panic 44 44 panic 64 panic 44 44 -128 2
+   served:    501: rusterpret: the project asks for what this version does not prepare: the crate `l` is compiled with overflow-checks off and the page with overflow-checks on: fu
+REFUSED   package."l@0.1.0" off in the manifest
+   cargo run: panic 44 44 panic 44 44 panic 44 44 panic 64 panic 44 44 -128 2
+   served:    501: rusterpret: the project asks for what this version does not prepare: the crate `l` is compiled with overflow-checks off and the page with overflow-checks on: fu
+REFUSED   package."*" off in the manifest
+   cargo run: panic 44 44 panic 44 44 panic 44 44 panic 64 panic 44 44 -128 2
+   served:    501: rusterpret: the project asks for what this version does not prepare: the crate `l` is compiled with overflow-checks off and the page with overflow-checks on: fu
