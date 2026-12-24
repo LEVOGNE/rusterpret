@@ -1,0 +1,11 @@
+    Updating crates.io index
+ Downloading crates ...
+  Downloaded rusterpret v0.1.36
+  Installing rusterpret v0.1.36
+    Updating crates.io index
+    Updating crates.io index
+   Compiling rusterpret v0.1.36
+    Finished `release` profile [optimized] target(s) in 19.88s
+  Installing <Prüfordner>/update/root/bin/rusterpret
+   Installed package `rusterpret v0.1.36` (executable `rusterpret`)
+warning: be sure to add `<Prüfordner>/update/root/bin` to your PATH to be able to run the installed binaries

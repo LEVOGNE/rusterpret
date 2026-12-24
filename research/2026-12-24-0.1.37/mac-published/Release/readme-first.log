@@ -1,0 +1,9 @@
+Rusterpret 0.1.37: installing the Rust toolchain nightly-2026-11-14 (1.0 to 1.5 GB on disk) ...
+info: syncing channel updates for nightly-2026-11-14-aarch64-apple-darwin
+info: latest update on 2026-11-14 for version 1.102.0-nightly (5f4effd57 2026-11-13)
+info: downloading 6 components
+
+  nightly-2026-11-14-aarch64-apple-darwin installed - rustc 1.102.0-nightly (5f4effd57 2026-11-13)
+
+info: default toolchain set to nightly-2026-11-14-aarch64-apple-darwin
+error: rustup is not installed at '<Prüfordner>/readme/cargo'

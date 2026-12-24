@@ -1,0 +1,32 @@
+Rusterpret 0.1.37: installing the Rust toolchain nightly-2026-11-14 (1.0 to 1.5 GB on disk) ...
+info: syncing channel updates for nightly-2026-11-14-aarch64-apple-darwin
+info: latest update on 2026-11-14 for version 1.102.0-nightly (5f4effd57 2026-11-13)
+info: downloading 6 components
+
+  nightly-2026-11-14-aarch64-apple-darwin installed - rustc 1.102.0-nightly (5f4effd57 2026-11-13)
+
+info: default toolchain set to nightly-2026-11-14-aarch64-apple-darwin
+info: checking for self-update (current version: 1.29.3)
+info: downloading self-update (new version: 1.29.4)
+Rusterpret 0.1.37: building the rusterpret command ...
+    Updating crates.io index
+ Downloading crates ...
+  Downloaded rusterpret v0.1.37
+  Installing rusterpret v0.1.37
+    Updating crates.io index
+    Updating crates.io index
+   Compiling rusterpret v0.1.37
+    Finished `release` profile [optimized] target(s) in 18.36s
+  Installing <Prüfordner>/readme/root/bin/rusterpret
+   Installed package `rusterpret v0.1.37` (executable `rusterpret`)
+warning: be sure to add `<Prüfordner>/readme/root/bin` to your PATH to be able to run the installed binaries
+
+Rusterpret 0.1.37 is installed. Try it:
+
+    echo 'pub fn run() -> i32 { 6 * 7 }' > hello.rs
+    rusterpret serve hello.rs
+
+Then open http://127.0.0.1:8787/ in your browser.
+The first start prepares the standard library once, which takes about 15 seconds.
+
+The rusterpret command is not on your PATH yet. Open a new terminal, or add ~/.cargo/bin to PATH.

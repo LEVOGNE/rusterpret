@@ -1,0 +1,5 @@
+   Compiling nativeprobe v0.1.0 (<Prüfordner>/native)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.08s
+     Running `<Prüfordner>/runner <Prüfordner>/build/debug/nativeprobe abc`
+probe abc
+exit=17

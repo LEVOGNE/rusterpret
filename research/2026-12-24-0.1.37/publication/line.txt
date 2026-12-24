@@ -1,0 +1,10 @@
+installer exit 0: 18.543426832 s
+    Finished `release` profile [optimized] target(s) in 17.66s
+   Installed package `rusterpret v0.1.37` (executable `rusterpret`)
+Rusterpret 0.1.37 is installed. Try it:
+2952240 bytes
+until the address is printed: 15.473885215 s
+rusterpret 0.1.37 serving <work>/user/hello.rs
+answer: 42
+after the edit: 48
+101M	cache/0.1.37-2-nightly-2026-11-14-x86_64-unknown-linux-gnu

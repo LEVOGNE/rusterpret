@@ -1,0 +1,5 @@
+running 1 test
+test two_analysis_processes_with_different_seeds_keep_them_apart ... ok
+thread 'two_analysis_processes_with_different_seeds_keep_them_apart' (19360261) panicked at tests/programs/collections.rs:116:25:
+thread 'two_analysis_processes_with_different_seeds_keep_them_apart' (19360261) panicked at tests/programs/collections.rs:116:25:
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 493 filtered out; finished in 3.29s
