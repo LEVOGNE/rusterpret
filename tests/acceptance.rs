@@ -35724,7 +35724,7 @@ fn the_budget_of_quick_follows_the_last_calm_run_and_only_quick() {
     );
     let control = fs::read_to_string(Path::new(root).join("testctl.py")).expect("the test control");
     assert!(
-        control.contains("if self.load_at_start <= self.CALM:\n                updated[\"calm_duration_seconds\"] = duration"),
+        control.contains("if self.load_at_start <= self.CALM and not Pressure.heavy(self.pressure_at_start):\n                updated[\"calm_duration_seconds\"] = duration"),
         "only a run that began at a calm load is a measure for the budget"
     );
 }

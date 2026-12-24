@@ -310,6 +310,20 @@ most 900 s; a run under load does not raise it. Beyond 900 s the report says tha
 long for `quick`, which is then work on the suite and no abort. Every report names the budget and
 the load at its start, and says so when the load was above 4.
 
+**`full` waits for a quiet disk** (coordinator, 2026-12-24). The load of the processors does not
+show a disk under pressure: on 2026-12-24 a run of `full` began at a load of 1.12 while the daily
+check of the system (`aide`) held the disk, with 77 to 94 percent of the last 10 s in
+`/proc/pressure/io` (`some avg10`), and three tests of time were red; the same tests passed the day
+before at 0.08 and at 22 percent falling. So `full` does not start above 25 percent and says why,
+every report names the pressure at its start next to the load, and a run under that pressure is no
+measure for the budget of `quick`. The same holds for a measurement by hand: `measure.py` waits for
+the load, and the pressure is read before it starts.
+
+**New tests of a version run once under the foreign target before `full`.** Twice a test that sets
+a table of targets passed on the host and was red only in the area `foreign-target` of `full`, where
+Rusterpret rightly refuses such a table for another machine (before 0.1.36 and in 0.1.37). Before
+`full`, the tests a version adds run once with `RUSTERPRET_TARGET=aarch64-apple-darwin`.
+
 **An area runs in a process group of its own, and `testctl.py` ends that group and no other**
 (coordinator, 2026-12-23). When an area reaches its limit or `testctl.py` is ended by a signal, the
 group gets `SIGTERM` and after 5 s `SIGKILL`, and the area is reported with what is left if the

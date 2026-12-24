@@ -351,6 +351,28 @@ class Candidate:
         return f"isolated copy of the working tree with uncommitted changes (tree {self.tree[:12]}), no commit"
 
 
+class Pressure:
+    FILE = Path("/proc/pressure/io")
+    LIMIT = 25.0
+
+    @classmethod
+    def now(cls):
+        try:
+            first = cls.FILE.read_text().splitlines()[0]
+        except (OSError, IndexError):
+            return None
+        found = re.search(r"avg10=([0-9.]+)", first)
+        return float(found.group(1)) if found else None
+
+    @classmethod
+    def heavy(cls, value):
+        return value is not None and value > cls.LIMIT
+
+    @classmethod
+    def shown(cls, value):
+        return "not reported by this system" if value is None else f"{value:.2f} percent"
+
+
 class TestControl:
     ROOT = Path(__file__).resolve().parent
     STORE = ROOT / ".teststatus"
@@ -438,6 +460,7 @@ class TestControl:
     def __init__(self, profile, force, scheduled, only=()):
         self.only = tuple(only)
         self.load_at_start = os.getloadavg()[0]
+        self.pressure_at_start = Pressure.now()
         self.profile = profile
         self.force = force or profile == "full"
         self.scheduled = scheduled
@@ -467,6 +490,10 @@ class TestControl:
             Switches.named()
         except ValueError as error:
             print(f"nothing started: {error}")
+            return 2
+        pressure = Pressure.now()
+        if arguments.profile == "full" and Pressure.heavy(pressure):
+            print(f"nothing started: the disk is under pressure ({Pressure.shown(pressure)} of the last 10 s in {Pressure.FILE}, above {Pressure.LIMIT:.0f}), and tests of time fail under it whatever the code; full waits for a quiet disk")
             return 2
         cls.STORE.mkdir(exist_ok=True)
         if not cls.acquire():
@@ -619,13 +646,14 @@ class TestControl:
             tools=self.tools,
             duration_seconds=duration,
             load_at_start=round(self.load_at_start, 2),
+            pressure_at_start=self.pressure_at_start,
             result=result,
             log=str(log.relative_to(self.ROOT)),
             next_due=(moment + timedelta(days=area.max_age_days)).isoformat() if passed else moment.isoformat(),
         )
         if passed:
             updated["last_success"] = moment.isoformat()
-            if self.load_at_start <= self.CALM:
+            if self.load_at_start <= self.CALM and not Pressure.heavy(self.pressure_at_start):
                 updated["calm_duration_seconds"] = duration
         account = area.account(updated, configuration, log.read_text(errors="replace"), passed)
         self.status["areas"][area.name] = updated
@@ -691,7 +719,9 @@ class TestControl:
         switched = f", {Switches.VARIABLE}={','.join(self.switched)}" if self.switched else ""
         print(f"profile {self.profile}, state {self.state[:12]}, {self.tested()}{switched}")
         loaded = ", above 4: an abort at the budget under this load says nothing about the code" if self.load_at_start > self.CALM else ""
+        pressed = f", above {Pressure.LIMIT:.0f}: a red test of time under this pressure says nothing about the code" if Pressure.heavy(self.pressure_at_start) else ""
         print(f"budget {self.granted:.0f} s, load at the start {self.load_at_start:.2f}{loaded}")
+        print(f"pressure of the disk at the start {Pressure.shown(self.pressure_at_start)}{pressed}")
         calm = self.calm()
         if self.profile == "quick" and calm and 2 * calm > self.LONGEST:
             self.outcomes.append(Outcome("incomplete", self.MEASURED, f"the suite is too long for quick: it took {calm} s on the quiet machine, and quick gives it at most {self.LONGEST} s"))
