@@ -21570,6 +21570,67 @@ fn a_second_name_given_to_a_configuration_while_cargo_waits_is_refused_at_the_ne
 }
 
 #[test]
+fn flags_and_variables_of_a_configuration_in_the_project_above_it_and_in_the_cargo_home_answer_as_cargo_run()
+ {
+    let index = "pub fn run() -> String {\n    format!(\n        \"{} {} {} {} {}\",\n        a::value(),\n        cfg!(placed),\n        env!(\"PLAIN\"),\n        env!(\"REL\"),\n        option_env!(\"FORCED\").unwrap_or(\"-\")\n    )\n}\n";
+    let setting = "[build]\nrustflags = [\"--cfg\", \"placed\"]\n\n[env]\nPLAIN = \"a b\"\nREL = { value = \"data/x\", relative = true }\nFORCED = { value = \"f\", force = true }\n";
+    for place in ["project", "above", "home"] {
+        for (way, options) in Fold::BOTH {
+            let name = format!("snapshot-place-{place}-{way}");
+            let twin = Tangle::project(
+                &format!("{name}-native"),
+                "\n[dependencies]\na = { path = \"a\" }\n",
+                None,
+            );
+            let project = Tangle::project(&name, "\n[dependencies]\na = { path = \"a\" }\n", None);
+            for laid in [&twin, &project] {
+                Live::put(&laid.site.join("index.rs"), index.as_bytes());
+                match place {
+                    "project" => {
+                        Live::put(&laid.site.join(".cargo/config.toml"), setting.as_bytes())
+                    }
+                    "above" => Live::put(
+                        &laid.directory.join(".cargo/config.toml"),
+                        setting.as_bytes(),
+                    ),
+                    _ => {
+                        let file = laid.home.join("config.toml");
+                        let kept =
+                            fs::read_to_string(&file).expect("the configuration of the test");
+                        fs::write(&file, format!("{kept}\n{setting}")).expect("the configuration");
+                    }
+                }
+            }
+            let native = Fold::run(&twin);
+            assert!(
+                native.status.success(),
+                "{name}: {}",
+                String::from_utf8_lossy(&native.stderr)
+            );
+            let expected = String::from_utf8_lossy(&native.stdout)
+                .trim()
+                .replace(&twin.directory.display().to_string(), "<dir>");
+            let live = project.serve(options, &Project::TOKEN);
+            let reply = live.get("/");
+            match way {
+                "interface" => Fold::refused(&live, &name, "sets `[env]`"),
+                _ => assert_eq!(
+                    (
+                        reply.status,
+                        reply
+                            .body
+                            .replace(&project.directory.display().to_string(), "<dir>")
+                    ),
+                    (200, expected),
+                    "{name}\n{}",
+                    live.told()
+                ),
+            }
+        }
+    }
+}
+
+#[test]
 fn with_a_snapshot_of_its_configuration_cargo_plans_the_units_it_plans_without_it() {
     let above = "[target.'cfg(all(unix, target_pointer_width = \"64\"))']\nrustflags = [\"--cfg\", \"upper\"]\n\n[profile.dev]\nopt-level = 1\ndebug = \"line-tables-only\"\n\n[build]\ndep-info-basedir = \"base\"\n";
     let inner = "[env]\nREL = { value = \"data/x\", relative = true }\nQUOTED = \"a \\\"b\\\" # c = d\"\n\n[profile.dev.package.a]\nopt-level = 2\n\n[term]\nquiet = false\n";
