@@ -18601,7 +18601,7 @@ impl Crates {
         let words: Vec<&str> = flags.unwrap_or_default().split('\u{1f}').collect();
         let flagged = |name: &str| {
             words.iter().enumerate().any(|(at, word)| {
-                let set = |value: &str| value.starts_with(&format!("{name}="));
+                let set = |value: &str| value == name || value.starts_with(&format!("{name}="));
                 word.strip_prefix("-C")
                     .is_some_and(|rest| !rest.is_empty() && set(rest))
                     || word.strip_prefix("--codegen=").is_some_and(set)
