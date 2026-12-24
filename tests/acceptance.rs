@@ -22930,7 +22930,7 @@ fn the_snapshot_is_removed_after_the_last_call_of_cargo_before_the_preparation_e
     Race::sorted(&gate, "after-snapshot", |kept, _| {
         let (live, before) = thread::scope(|scope| {
             let started = scope.spawn(|| {
-                let live = project.serve(&[], &settings);
+                let live = project.serve(&["--analysis-limit", "600"], &settings);
                 let before = live.get("/");
                 (live, before)
             });
