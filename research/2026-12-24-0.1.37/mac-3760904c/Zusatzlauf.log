@@ -1,0 +1,9 @@
+running 3 tests
+test ordinary_f16 ... plain HTTP 200 "1" Cargo "1"
+interface HTTP 200 "1" Cargo "1"
+ok
+test ordinary_relative ... relative ../site/../cargo-home matched registry location
+ok
+test ordinary_rust_answers_like_native_rust ... 
+ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 494 filtered out; finished in 14.10s

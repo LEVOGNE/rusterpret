@@ -32,6 +32,7 @@
 - **F13:** الخادم الذي قُتل بـ ‎`kill -9`‎ أثناء التحضير كان يترك ‎`snapshot.toml`‎ مع رمز الإعداد في مجلد الذاكرة المخبئية، وأيضا بعد البدء التالي؛ انظر أعلاه.
 - **F14:** حين تُقدَّم الصفحة عبر رابط كانت تقرأ المجلد المحلول بوصفه ‎`PWD`‎، حيث يعطي ‎`cargo run`‎ الرابط.
 - **F15:** كان ‎`PWD`‎ الذي يفرضه ‎`[env]`‎ يُستبدل بمجلد المشروع.
+- **F16، وُجد في الجولة الثانية:** خلف الواجهة كان ‎`include`‎ من الـ cargo home إلى المجلد المقدَّم عبر مسار يمرّ بمجلد مفقود (‎`missing/..`‎) يُرفض نهائيا، بحجّة ملف تغيّر. يجعل cargo مثل هذا المسار مستويا قبل أن يقرأه (‎`paths::normalize_path`‎ في cargo المثبَّت)، وكذلك يفعل Rusterpret الآن (‎`behind_the_interface_an_include_of_the_cargo_home_into_the_served_folder_is_taken_as_cargo_run`‎). وطلبت الجولة الثانية أيضا ثلاثة اختبارات، وهي موجودة الآن (‎`behind_the_interface_an_included_file_that_starts_to_include_outside_before_cargo_reads_it_is_refused`‎، ‎`the_snapshot_is_removed_after_the_last_call_of_cargo_before_the_preparation_ends`‎، ‎`a_new_server_leaves_the_runs_of_a_living_server_and_removes_those_of_an_ended_one`‎)، وصار قفل الخادم يُؤخذ على ملف باسم آخر، يُفتح من غير اتباع رابط ومن غير انتظار، ثم فقط يُعاد تسميته إلى مكانه.
 - **تغيّر في السلوك:** قيمة من إعداد cargo فيها فاصل أسطر يُجاب عنها بـ 501 (‎`holds a line this version cannot take into its snapshot`‎)؛ وكان 0.1.36 يجيب كما يجيب ‎`cargo run`‎.
 
 ### ‎`cache prune`‎: مجلد يزيله prune آخر (0.1.35، 0.1.36)

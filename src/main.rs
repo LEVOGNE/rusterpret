@@ -11324,6 +11324,12 @@ impl Gate {
         }
     }
 
+    fn unsnapshotted(path: &Path) {
+        if Self::on(Self::SNAPSHOT).is_some() {
+            Self::pass("after-snapshot", &path.display().to_string());
+        }
+    }
+
     fn answered(path: &str) {
         if Self::on(Self::ANSWERS).is_some() {
             Self::pass("answered", path);
@@ -16999,13 +17005,18 @@ impl Crates {
     }
 
     fn lexical(path: &Path) -> PathBuf {
+        use std::path::Component;
         let mut plain = PathBuf::new();
         for part in path.components() {
             match part {
-                std::path::Component::CurDir => {}
-                std::path::Component::ParentDir => {
-                    plain.pop();
-                }
+                Component::CurDir => {}
+                Component::ParentDir => match plain.components().next_back() {
+                    Some(Component::Normal(_)) => {
+                        plain.pop();
+                    }
+                    Some(Component::RootDir | Component::Prefix(_)) => {}
+                    _ => plain.push(Component::ParentDir),
+                },
                 other => plain.push(other),
             }
         }
@@ -17071,7 +17082,7 @@ impl Crates {
                     .collect();
                 named.dedup();
                 for name in named {
-                    let target = base.join(name);
+                    let target = Self::lexical(&base.join(name));
                     let real = fs::canonicalize(&target).ok().or_else(|| {
                         let folder = fs::canonicalize(target.parent()?).ok()?;
                         Some(folder.join(target.file_name()?))
@@ -17587,7 +17598,14 @@ impl Crates {
         let own = std::process::id().to_string();
         for entry in fs::read_dir(folder).into_iter().flatten().flatten() {
             let named = entry.file_name();
-            let Some(number) = named.to_str().and_then(|name| name.strip_suffix(".lock")) else {
+            let Some((number, pending)) = named.to_str().and_then(|name| {
+                name.strip_suffix(".lock")
+                    .map(|number| (number, false))
+                    .or_else(|| {
+                        name.strip_suffix(".lock-pending")
+                            .map(|number| (number, true))
+                    })
+            }) else {
                 continue;
             };
             if number == own || !number.bytes().all(|digit| digit.is_ascii_digit()) {
@@ -17603,6 +17621,10 @@ impl Crates {
             if !file.metadata().is_ok_and(|found| found.is_file()) || file.try_lock().is_err() {
                 continue;
             }
+            if pending {
+                let _ = fs::remove_file(entry.path());
+                continue;
+            }
             let runs = format!("{number}-");
             for run in fs::read_dir(folder).into_iter().flatten().flatten() {
                 let ended = run.file_name().to_str().is_some_and(|name| {
@@ -17615,12 +17637,15 @@ impl Crates {
             }
             let _ = fs::remove_file(entry.path());
         }
+        let pending = folder.join(format!("{own}.lock-pending"));
+        let _ = fs::remove_file(&pending);
         let file = fs::OpenOptions::new()
-            .create(true)
-            .truncate(false)
+            .create_new(true)
             .write(true)
-            .open(folder.join(format!("{own}.lock")))?;
+            .custom_flags(Platform::HOST.nofollow | Platform::HOST.nonblock)
+            .open(&pending)?;
         file.try_lock().map_err(io::Error::other)?;
+        fs::rename(&pending, folder.join(format!("{own}.lock")))?;
         claimed.insert(folder.to_path_buf(), file);
         Ok(())
     }
@@ -17956,7 +17981,10 @@ impl Crates {
 
     fn unchecked(&self, root: &Path, origins: &[String], included: &[PathBuf]) -> Option<String> {
         use std::os::unix::fs::MetadataExt;
-        let real = |path: &Path| fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+        let real = |path: &Path| {
+            let plain = Self::lexical(path);
+            fs::canonicalize(&plain).unwrap_or(plain)
+        };
         let home = match self.home.as_os_str().is_empty() {
             true => Self::home(),
             false => self.home.clone(),
@@ -19714,6 +19742,7 @@ impl Crates {
             };
         }
         let _ = fs::remove_file(self.calls(&place, serial).join(Frozen::FILE));
+        Gate::unsnapshotted(root);
         let mut sources = Vec::new();
         for own in &graph.owned {
             let Some(origin) = real

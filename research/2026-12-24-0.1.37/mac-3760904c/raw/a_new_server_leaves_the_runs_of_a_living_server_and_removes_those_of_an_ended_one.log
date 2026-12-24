@@ -1,0 +1,3 @@
+running 1 test
+test a_new_server_leaves_the_runs_of_a_living_server_and_removes_those_of_an_ended_one ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 493 filtered out; finished in 0.90s

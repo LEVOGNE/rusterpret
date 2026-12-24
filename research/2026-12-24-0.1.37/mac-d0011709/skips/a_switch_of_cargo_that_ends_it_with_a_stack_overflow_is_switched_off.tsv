@@ -1,0 +1,1 @@
+a_switch_of_cargo_that_ends_it_with_a_stack_overflow_is_switched_off	compiler-redirect	the test not run: its kind compiler-redirect is switched off by RUSTERPRET_TEST_SKIP

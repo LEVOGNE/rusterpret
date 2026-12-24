@@ -1,0 +1,1 @@
+a_hard_link_of_a_link_with_parent_is_never_made_while_a_page_moves_its_name	fs-race	the test not run: its kind fs-race is switched off by RUSTERPRET_TEST_SKIP

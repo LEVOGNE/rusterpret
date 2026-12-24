@@ -1,0 +1,15 @@
+
+running 1 test
+test behind_the_interface_no_spelling_of_the_folder_of_the_configuration_of_cargo_is_written ... ok
+
+successes:
+
+---- behind_the_interface_no_spelling_of_the_folder_of_the_configuration_of_cargo_is_written stdout ----
+behind_the_interface_no_spelling_of_the_folder_of_the_configuration_of_cargo_is_written: isolation-probe: the test not run: its kind isolation-probe is switched off by RUSTERPRET_TEST_SKIP
+
+
+successes:
+    behind_the_interface_no_spelling_of_the_folder_of_the_configuration_of_cargo_is_written
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 490 filtered out; finished in 0.00s
+

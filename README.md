@@ -1977,6 +1977,8 @@ English.
   configuration swapped for a link before cargo reads it is refused. The test of that swap
   (`behind_the_interface_an_included_file_swapped_for_a_link_before_cargo_reads_it_is_refused`)
   ran on Linux and was not run on macOS: the checking agent on the Mac declined it.
+  The same holds for the test of an included file that starts to include a file outside in
+  that window (`behind_the_interface_an_included_file_that_starts_to_include_outside_before_cargo_reads_it_is_refused`).
 - Since 0.1.36 `resolver.lockfile-path` and `build.build-dir` in a configuration of cargo, and
   `CARGO_RESOLVER_LOCKFILE_PATH` and `CARGO_BUILD_BUILD_DIR` in the environment of the server, are
   answered with 501, and every call of cargo gets the lockfile and the build folder Rusterpret gives

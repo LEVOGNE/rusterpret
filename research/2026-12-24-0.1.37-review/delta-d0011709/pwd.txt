@@ -1,0 +1,67 @@
+in the link, PWD the link
+   cargo run in B/lnk: B/lnk
+   r36  plain: B/lnk
+   r37  plain: B/lnk
+[api] in the link, PWD the link
+   cargo run in B/lnk: B/lnk
+   r36  plain: B/lnk
+   r37  plain: B/lnk
+   r37  --api: 501 rusterpret: index.rs is valid Rust, but it goes beyond what this version can run. Not supported yet: a question with `env!` or `option_env!` for PWD, which carg
+through a chain of links
+   cargo run in B/chain: B/chain
+   r36  plain: B/chain
+   r37  plain: B/chain
+from the parent, argument lnk, PWD the parent
+   cargo run in B/lnk: B/lnk
+   r36  plain: B/real/site
+   r37  plain: B/lnk
+from the parent, argument ./lnk/../lnk
+   cargo run in B/lnk: B/lnk
+   r36  plain: no start: rusterpret: ./lnk/../lnk is neither a folder nor a readable .rs file
+
+   r37  plain: no start: rusterpret: ./lnk/../lnk is neither a folder nor a readable .rs file
+
+from other, argument ../lnk
+   cargo run in B/lnk: B/lnk
+   r36  plain: B/real/site
+   r37  plain: B/lnk
+argument with doubled slashes
+   cargo run in B/lnk: B/lnk
+   r36  plain: B/real/site
+   r37  plain: B/lnk
+argument a/tob/.. (lexically a, physically the site)
+   cargo run in -: (no shell reaches it so)
+   r36  plain: B/real/site
+   r37  plain: B/real/site
+argument lnk/b/.. (lexically lnk, physically the site)
+   cargo run in B/lnk: B/lnk
+   r36  plain: B/real/site
+   r37  plain: B/lnk
+PWD names another folder than the working folder
+   cargo run in -: (no shell reaches it so)
+   r36  plain: B/real/site
+   r37  plain: B/real/site
+PWD relative
+   cargo run in -: (no shell reaches it so)
+   r36  plain: B/real/site
+   r37  plain: B/real/site
+no PWD at all
+   cargo run in -: (no shell reaches it so)
+   r36  plain: B/real/site
+   r37  plain: B/real/site
+PWD with .. naming the site
+   cargo run in -: (no shell reaches it so)
+   r36  plain: B/other/../lnk
+   r37  plain: B/lnk
+[env] PWD forced, through the link
+   cargo run in B/lnk: /forced
+   r36  plain: /forced
+   r37  plain: /forced
+[env] PWD not forced, through the link
+   cargo run in B/lnk: B/lnk
+   r36  plain: B/lnk
+   r37  plain: B/lnk
+[env] PWD forced to the folder of the site
+   cargo run in B/lnk: B/real/site/.
+   r36  plain: B/real/site/.
+   r37  plain: B/real/site/.
