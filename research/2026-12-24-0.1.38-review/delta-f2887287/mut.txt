@@ -1,0 +1,8 @@
+baseline: SURVIVED
+first-flag-wins: KILLED by overflow_checks_that_differ_beside_crates_rustflags_and_opt_levels_answer_as_cargo_run_or_are_refused
+y-and-true-read-as-off: KILLED by overflow_checks_that_differ_beside_crates_rustflags_and_opt_levels_answer_as_cargo_run_or_are_refused
+no-check-before-the-store: SURVIVED
+no-check-after-the-seed-hook: SURVIVED
+never-orphaned: KILLED by an_analysis_process_whose_server_was_killed_ends_before_it_writes_its_seed
+reify-not-a-check: SURVIVED
+unsize-not-a-check: SURVIVED
