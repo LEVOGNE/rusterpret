@@ -16,7 +16,7 @@ extern crate rustc_middle;
 extern crate rustc_span;
 extern crate rustc_structures;
 
-use std::collections::{HashMap, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::ffi::OsString;
 use std::fmt::{self, Write as _};
 use std::fs;
@@ -6228,8 +6228,25 @@ enum Mode {
     Loose,
 }
 
+struct Optional {
+    found: bool,
+}
+
+impl<'tcx> mir::visit::Visitor<'tcx> for Optional {
+    fn visit_operand(&mut self, operand: &mir::Operand<'tcx>, location: mir::Location) {
+        if matches!(
+            operand,
+            mir::Operand::RuntimeChecks(mir::RuntimeChecks::OverflowChecks)
+        ) {
+            self.found = true;
+        }
+        self.super_operand(operand, location);
+    }
+}
+
 struct Makers<'tcx> {
     uniform: bool,
+    reached: HashMap<Instance<'tcx>, bool>,
     settings: HashMap<CrateNum, (bool, bool, Vec<CrateNum>)>,
     split: bool,
     exported: Option<HashMap<(DefId, ty::GenericArgs<'tcx>), Vec<CrateNum>>>,
@@ -6263,6 +6280,7 @@ impl<'tcx> Makers<'tcx> {
             uniform,
             settings,
             split: false,
+            reached: HashMap::new(),
             exported: None,
         }
     }
@@ -6278,7 +6296,11 @@ impl<'tcx> Makers<'tcx> {
 
     fn shares(&self, tcx: TyCtxt<'tcx>, maker: CrateNum) -> bool {
         match maker == LOCAL_CRATE {
-            true => tcx.sess.opts.share_generics(),
+            true => self
+                .settings
+                .values()
+                .next()
+                .map_or_else(|| tcx.sess.opts.share_generics(), |(_, shares, _)| *shares),
             false => self
                 .settings
                 .get(&maker)
@@ -6326,6 +6348,104 @@ impl<'tcx> Makers<'tcx> {
             exported
         });
         exported.get(&key).cloned().unwrap_or_default()
+    }
+
+    const SEARCHED: usize = 20_000;
+
+    fn overflowing(&mut self, tcx: TyCtxt<'tcx>, root: Instance<'tcx>) -> bool {
+        if let Some(known) = self.reached.get(&root) {
+            return *known;
+        }
+        let env = ty::TypingEnv::fully_monomorphized();
+        let mut seen: HashSet<Instance<'tcx>> = HashSet::new();
+        let mut open = vec![root];
+        let mut found = false;
+        while let Some(instance) = open.pop() {
+            if found || seen.len() > Self::SEARCHED {
+                found = true;
+                break;
+            }
+            if !seen.insert(instance) || self.reached.get(&instance) == Some(&false) {
+                continue;
+            }
+            if self.reached.get(&instance) == Some(&true) {
+                found = true;
+                continue;
+            }
+            let definition = instance.def_id();
+            match instance.def {
+                ty::InstanceKind::Intrinsic(_) | ty::InstanceKind::LlvmIntrinsic(_) => continue,
+                ty::InstanceKind::Item(_) if tcx.is_foreign_item(definition) => continue,
+                ty::InstanceKind::Virtual(..) => {
+                    found = true;
+                    continue;
+                }
+                ty::InstanceKind::Item(_)
+                    if !tcx.is_mir_available(definition)
+                        && !matches!(tcx.def_kind(definition), DefKind::Ctor(..)) =>
+                {
+                    found = true;
+                    continue;
+                }
+                _ => {}
+            }
+            let body = tcx.instance_mir(instance.def);
+            let mut optional = Optional { found: false };
+            mir::visit::Visitor::visit_body(&mut optional, body);
+            if optional.found {
+                found = true;
+                continue;
+            }
+            for block in body.basic_blocks.iter() {
+                let Some(terminator) = &block.terminator else {
+                    continue;
+                };
+                match &terminator.kind {
+                    mir::TerminatorKind::Assert { msg, .. } if msg.is_optional_overflow_check() => {
+                        found = true;
+                    }
+                    mir::TerminatorKind::Call { func, .. }
+                    | mir::TerminatorKind::TailCall { func, .. } => {
+                        let callee = instance.instantiate_mir_and_normalize_erasing_regions(
+                            tcx,
+                            env,
+                            ty::EarlyBinder::bind(tcx, func.ty(&body.local_decls, tcx)),
+                        );
+                        let ty::FnDef(called, arguments) = *callee.kind() else {
+                            found = true;
+                            continue;
+                        };
+                        let Some(arguments) = arguments.no_bound_vars() else {
+                            found = true;
+                            continue;
+                        };
+                        match Instance::try_resolve(tcx, env, called, arguments) {
+                            Ok(Some(next)) => {
+                                let generic = next.args.non_erasable_generics().next().is_some();
+                                let linked = !generic
+                                    && !next.def.requires_inline(tcx)
+                                    && !tcx.cross_crate_inlinable(next.def_id());
+                                if !linked {
+                                    open.push(next);
+                                }
+                            }
+                            _ => found = true,
+                        }
+                    }
+                    mir::TerminatorKind::Drop { place, .. } => {
+                        let dropped = instance.instantiate_mir_and_normalize_erasing_regions(
+                            tcx,
+                            env,
+                            ty::EarlyBinder::bind(tcx, place.ty(&body.local_decls, tcx).ty),
+                        );
+                        open.push(Instance::resolve_drop_glue(tcx, dropped));
+                    }
+                    _ => {}
+                }
+            }
+        }
+        self.reached.insert(root, found);
+        found
     }
 
     fn maker(&mut self, tcx: TyCtxt<'tcx>, caller: CrateNum, instance: Instance<'tcx>) -> CrateNum {
@@ -6383,7 +6503,7 @@ impl<'tcx> Makers<'tcx> {
             .iter()
             .map(|exporter| self.checks(tcx, *exporter))
             .collect();
-        if settings.windows(2).any(|pair| pair[0] != pair[1]) {
+        if settings.windows(2).any(|pair| pair[0] != pair[1]) && self.overflowing(tcx, instance) {
             self.split = true;
         }
         reached
@@ -18389,7 +18509,7 @@ impl Crates {
         Some(format!("{crate_name}{parted}{checks}{parted}{shares}"))
     }
 
-    fn profiles(plan: &Json, top: &str) -> Vec<String> {
+    fn profiles(plan: &Json, top: &str, flags: Option<&str>) -> Result<Vec<String>, String> {
         let units = Graph::items(Some(plan), "units");
         let below = |at: usize| {
             let mut reached = vec![false; units.len()];
@@ -18442,7 +18562,40 @@ impl Crates {
             .filter(|unit| Self::profile(unit).is_some())
             .all(|unit| checks(unit) == paged);
         if uniform {
-            return Vec::new();
+            return Ok(Vec::new());
+        }
+        let flagged = |name: &str| {
+            flags
+                .unwrap_or_default()
+                .split('\u{1f}')
+                .any(|word| word.contains(name))
+        };
+        if flagged("overflow-checks") {
+            return Ok(Vec::new());
+        }
+        if flagged("debug-assertions") {
+            return Err(String::from(
+                "a package of the project has other overflow checks than the page while the flags of the compiler set debug-assertions, which this version does not follow per instance yet",
+            ));
+        }
+        let level = |unit: &Json| {
+            unit.get("profile")
+                .and_then(|profile| profile.get("opt_level"))
+                .map(|level| match level {
+                    Json::Text(level) => level.clone(),
+                    Json::Number(level) => level.to_string(),
+                    _ => String::new(),
+                })
+        };
+        let levels: Vec<Option<String>> = units
+            .iter()
+            .filter(|unit| Self::profile(unit).is_some())
+            .map(level)
+            .collect();
+        if levels.windows(2).any(|pair| pair[0] != pair[1]) {
+            return Err(String::from(
+                "a package of the project has other overflow checks than the page and another opt-level than a crate beside it, which this version does not follow per instance yet: give every package the opt-level of the page",
+            ));
         }
         let mut profiles: Vec<String> = units
             .iter()
@@ -18455,7 +18608,7 @@ impl Crates {
             .collect();
         profiles.sort();
         profiles.dedup();
-        profiles
+        Ok(profiles)
     }
 
     fn units(
@@ -19691,7 +19844,25 @@ impl Crates {
         }
         let copied = copied.display().to_string();
         let profiles = match self.units(root, &place, &copied, &graph, &page.id, serial) {
-            Ok(plan) => Self::profiles(&plan, &page.id),
+            Ok(plan) => {
+                let flags = self
+                    .rustflags
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .clone()
+                    .or_else(|| std::env::var("CARGO_ENCODED_RUSTFLAGS").ok())
+                    .or_else(|| {
+                        std::env::var("RUSTFLAGS").ok().map(|flags| {
+                            flags.split_whitespace().collect::<Vec<_>>().join("\u{1f}")
+                        })
+                    });
+                match Self::profiles(&plan, &page.id, flags.as_deref()) {
+                    Ok(profiles) => profiles,
+                    Err(finding) => {
+                        return failed(Trouble::Unsupported, Self::refusal(&[finding]));
+                    }
+                }
+            }
             Err((trouble, report)) => return failed(trouble, report),
         };
         let shared = !profiles.is_empty();
