@@ -30789,7 +30789,7 @@ impl Drawn {
     }
 
     fn state(random: &mut Random, packages: &[&str]) -> (String, String) {
-        let level = ["0", "1", "2", "3"][random.below(4) as usize];
+        let level = ["0", "1", "0", "1", "2", "3"][random.below(6) as usize];
         let mixed = random.below(4) == 0;
         let mut profiles = format!("\n[profile.dev]\n{}", Self::profile(random, level, false));
         for package in packages {
@@ -30832,7 +30832,7 @@ fn deep_random_overflow_checks_per_instance_answer_as_cargo_run_or_are_refused()
         if started.elapsed() > budget || (stops && first.is_some()) {
             break;
         }
-        let two = random.below(2) == 0;
+        let two = random.below(3) != 0;
         let crate_used = random.below(3) != 0;
         let mut libraries = vec![("l", Vec::<String>::new(), Vec::<String>::new())];
         if two {
@@ -30840,7 +30840,7 @@ fn deep_random_overflow_checks_per_instance_answer_as_cargo_run_or_are_refused()
         }
         for (own, defined, calls) in libraries.iter_mut() {
             let below = match (*own, two) {
-                ("k", true) if random.below(2) == 0 => Some("l"),
+                ("k", true) if random.below(4) != 0 => Some("l"),
                 _ => None,
             };
             for index in 0..(2 + random.below(4)) {
@@ -30851,17 +30851,16 @@ fn deep_random_overflow_checks_per_instance_answer_as_cargo_run_or_are_refused()
             defined.push(format!(
                 "pub fn g_{own}(a: u8) -> u8 {{\n    a + black_box(200)\n}}\n"
             ));
-            defined.push(format!(
-                "pub fn h_{own}<T: Into<u8> + Copy>() -> fn(T) -> u8 {{\n    |t| t.into() + black_box(200)\n}}\n\npub fn h_{own}_used() -> u8 {{\n    h_{own}::<u8>()(black_box(1))\n}}\n"
-            ));
-            if let Some(lower) = below {
+            if two {
                 defined.push(format!(
-                    "pub fn h_{own}_below() -> u8 {{\n    {lower}::h_{lower}::<u8>()(black_box(1))\n}}\n"
-                ));
-                calls.push(format!(
-                    "{lower}::h_{lower}::<u8>()(black_box(100u8)) as i64"
+                    "pub fn h_{own}() -> u8 {{\n    m::pointer::<u8>()(black_box(1))\n}}\n"
                 ));
             }
+        }
+        if two {
+            libraries[1]
+                .2
+                .push(String::from("m::pointer::<u8>()(black_box(100u8)) as i64"));
         }
         let mut calls: Vec<String> = libraries
             .iter()
@@ -30895,6 +30894,9 @@ fn deep_random_overflow_checks_per_instance_answer_as_cargo_run_or_are_refused()
             calls.len()
         );
         let mut packages: Vec<&str> = libraries.iter().map(|(own, _, _)| *own).collect();
+        if two {
+            packages.push("m");
+        }
         if crate_used {
             packages.push("rusterpret-test-summed");
         }
@@ -30903,6 +30905,9 @@ fn deep_random_overflow_checks_per_instance_answer_as_cargo_run_or_are_refused()
                 .iter()
                 .map(|(own, _, _)| format!("{own} = {{ path = \"{own}\" }}\n"))
                 .collect();
+            if two {
+                dependencies.push_str("m = { path = \"m\" }\n");
+            }
             if crate_used {
                 dependencies.push_str("rusterpret-test-summed = \"=0.1.0\"\n");
             }
@@ -30919,16 +30924,25 @@ fn deep_random_overflow_checks_per_instance_answer_as_cargo_run_or_are_refused()
             ),
         ];
         for (own, defined, _) in &libraries {
-            let below = if *own == "k" && defined.iter().any(|text| text.contains("l::")) {
-                "l = { path = \"../l\" }\n"
-            } else {
-                ""
-            };
+            let mut below = String::from(
+                if *own == "k" && defined.iter().any(|text| text.contains("l::")) {
+                    "l = { path = \"../l\" }\n"
+                } else {
+                    ""
+                },
+            );
+            if two {
+                below.push_str("m = { path = \"../m\" }\n");
+            }
             files.push((format!("{own}/Cargo.toml"), format!("[package]\nname = \"{own}\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[dependencies]\n{below}")));
             files.push((
                 format!("{own}/src/lib.rs"),
                 format!("use std::hint::black_box;\n\n{}", defined.join("\n")),
             ));
+        }
+        if two {
+            files.push((String::from("m/Cargo.toml"), String::from("[package]\nname = \"m\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n")));
+            files.push((String::from("m/src/lib.rs"), String::from("use std::hint::black_box;\n\npub fn pointer<T: Into<u8> + Copy>() -> fn(T) -> u8 {\n    |t| t.into() + black_box(200)\n}\n")));
         }
         let states = 1 + random.below(3);
         let mut drawn: Vec<(String, String)> = Vec::new();
