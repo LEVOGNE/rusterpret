@@ -1,0 +1,4 @@
+6:        if case == "list" && Cold::host() != "x86_64-unknown-linux-gnu" {
+7:            continue;
+31:    let name = "snapshot-plan-joined";
+39:    Fold::refused(&live, name, "both set the list `build.rustflags`");

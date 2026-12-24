@@ -1,0 +1,36 @@
+include beside, relative env inside
+   cargo run: B/up/site/rel|from include|-|-|-|-|-|-|-|-|falsefalsefalse
+   r36       SAME: B/up/site/rel|from include|-|-|-|-|-|-|-|-|falsefalsefalse
+   r37       SAME: B/up/site/rel|from include|-|-|-|-|-|-|-|-|falsefalsefalse
+include deeper, relative env inside
+   cargo run: B/up/site/.cargo/deep/rel|-|-|-|-|-|-|-|-|-|falsefalsefalse
+   r36       SAME: B/up/site/.cargo/deep/rel|-|-|-|-|-|-|-|-|-|falsefalsefalse
+   r37       SAME: B/up/site/.cargo/deep/rel|-|-|-|-|-|-|-|-|-|falsefalsefalse
+include optional and missing
+   cargo run: -|x|-|-|-|-|-|-|-|-|falsefalsefalse
+   r36       SAME: -|x|-|-|-|-|-|-|-|-|falsefalsefalse
+   r37       SAME: -|x|-|-|-|-|-|-|-|-|falsefalsefalse
+reserved: STOOD under env
+   cargo run: -|-|-|-|-|-|-|-|-|-|falsefalsefalse
+   r36       DIFF: 501: rusterpret: the project asks for what this version does not prepare: a configuration of cargo sets `RUSTERPRET_CALLS_STOOD` under `[env]`, a name reserved for Rusterpret Rusterpret prepares dependencies from crates.io with cargo check, which runs no code of theirs, and refuses before that what would
+   r37       DIFF: 501: rusterpret: the project asks for what this version does not prepare: a configuration of cargo sets `RUSTERPRET_CALLS_STOOD` under `[env]`, a name reserved for Rusterpret Rusterpret prepares dependencies from crates.io with cargo check, which runs no code of theirs, and refuses before that what would
+reserved: STOOD with an escape in the key
+   cargo run: -|-|-|-|-|-|-|-|-|-|falsefalsefalse
+   r36       DIFF: 501: rusterpret: the project asks for what this version does not prepare: a configuration of cargo sets `RUSTERPRET_CALLS_STOOD` under `[env]`, a name reserved for Rusterpret Rusterpret prepares dependencies from crates.io with cargo check, which runs no code of theirs, and refuses before that what would
+   r37       DIFF: 501: rusterpret: the project asks for what this version does not prepare: a configuration of cargo sets `RUSTERPRET_CALLS_STOOD` under `[env]`, a name reserved for Rusterpret Rusterpret prepares dependencies from crates.io with cargo check, which runs no code of theirs, and refuses before that what would
+reserved: STOOD as dotted value key
+   cargo run: -|-|-|-|-|-|-|-|-|-|falsefalsefalse
+   r36       DIFF: 501: rusterpret: the project asks for what this version does not prepare: a configuration of cargo sets `RUSTERPRET_CALLS_STOOD` under `[env]`, a name reserved for Rusterpret Rusterpret prepares dependencies from crates.io with cargo check, which runs no code of theirs, and refuses before that what would
+   r37       DIFF: 501: rusterpret: the project asks for what this version does not prepare: a configuration of cargo sets `RUSTERPRET_CALLS_STOOD` under `[env]`, a name reserved for Rusterpret Rusterpret prepares dependencies from crates.io with cargo check, which runs no code of theirs, and refuses before that what would
+reserved: STOOD in the home
+   cargo run: -|-|-|-|-|-|-|-|-|-|falsefalsefalse
+   r36       DIFF: 501: rusterpret: the project asks for what this version does not prepare: a configuration of cargo sets `RUSTERPRET_CALLS_STOOD` under `[env]`, a name reserved for Rusterpret Rusterpret prepares dependencies from crates.io with cargo check, which runs no code of theirs, and refuses before that what would
+   r37       DIFF: 501: rusterpret: the project asks for what this version does not prepare: a configuration of cargo sets `RUSTERPRET_CALLS_STOOD` under `[env]`, a name reserved for Rusterpret Rusterpret prepares dependencies from crates.io with cargo check, which runs no code of theirs, and refuses before that what would
+STOOD in the server environment
+   cargo run: plain|-|-|-|-|-|-|-|-|-|falsefalsefalse
+   r36       SAME: plain|-|-|-|-|-|-|-|-|-|falsefalsefalse
+   r37       SAME: plain|-|-|-|-|-|-|-|-|-|falsefalsefalse
+PWD in the server environment and [env] PWD forced
+   cargo run: -|-|-|-|-|-|-|-|-|-|falsefalsefalse
+   r36       SAME: -|-|-|-|-|-|-|-|-|-|falsefalsefalse
+   r37       SAME: -|-|-|-|-|-|-|-|-|-|falsefalsefalse

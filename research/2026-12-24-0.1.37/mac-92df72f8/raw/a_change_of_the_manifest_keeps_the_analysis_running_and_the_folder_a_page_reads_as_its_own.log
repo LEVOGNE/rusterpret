@@ -1,0 +1,11 @@
+
+running 1 test
+test a_change_of_the_manifest_keeps_the_analysis_running_and_the_folder_a_page_reads_as_its_own ... ok
+
+successes:
+
+successes:
+    a_change_of_the_manifest_keeps_the_analysis_running_and_the_folder_a_page_reads_as_its_own
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 484 filtered out; finished in 1.04s
+

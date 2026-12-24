@@ -1,0 +1,50 @@
+relative value from the project, relative = true from the home
+   cargo run: B/up/site/p|-|-|-|-|-|-|-|-|-|falsefalsefalse
+   r36       SAME: B/up/site/p|-|-|-|-|-|-|-|-|-|falsefalsefalse
+   r37       DIFF: B/p|-|-|-|-|-|-|-|-|-|falsefalsefalse
+relative = true from the project, value from the home only
+   cargo run: B/h|-|-|-|-|-|-|-|-|-|falsefalsefalse
+   r36       SAME: B/h|-|-|-|-|-|-|-|-|-|falsefalsefalse
+   r37       DIFF: B/up/site/h|-|-|-|-|-|-|-|-|-|falsefalsefalse
+relative in the project above
+   cargo run: B/up/sub/x|-|-|-|-|-|-|-|-|-|falsefalsefalse
+   r36       SAME: B/up/sub/x|-|-|-|-|-|-|-|-|-|falsefalsefalse
+   r37       SAME: B/up/sub/x|-|-|-|-|-|-|-|-|-|falsefalsefalse
+relative in the home
+   cargo run: B/sub|-|-|-|-|-|-|-|-|-|falsefalsefalse
+   r36       SAME: B/sub|-|-|-|-|-|-|-|-|-|falsefalsefalse
+   r37       SAME: B/sub|-|-|-|-|-|-|-|-|-|falsefalsefalse
+strings
+   cargo run: -|a # b, c ] [|lit\\x # y|two
+lines|dotted|tab	here|ä😀| lead and trail ||x = y|falsefalsefalse
+   r36       SAME: -|a # b, c ] [|lit\\x # y|two
+lines|dotted|tab	here|ä😀| lead and trail ||x = y|falsefalsefalse
+   r37       DIFF: 501: rusterpret: the project asks for what this version does not prepare: the configuration of cargo holds a line this version cannot take into its snapshot: env.D = """ Rusterpret prepares dependencies from crates.io with cargo check, which runs no code of theirs, and refuses before that what would run 
+force over the server
+   cargo run: -|conf|server|-|-|-|-|-|-|-|falsefalsefalse
+   r36       SAME: -|conf|server|-|-|-|-|-|-|-|falsefalsefalse
+   r37       SAME: -|conf|server|-|-|-|-|-|-|-|falsefalsefalse
+list in the home: cap-lints
+   cargo run: -|-|-|-|-|-|-|-|-|-|truefalsefalse
+   r36       SAME: -|-|-|-|-|-|-|-|-|-|truefalsefalse
+   r37       SAME: -|-|-|-|-|-|-|-|-|-|truefalsefalse
+list in the home and the project
+   cargo run: -|-|-|-|-|-|-|-|-|-|truetruefalse
+   r36       SAME: -|-|-|-|-|-|-|-|-|-|truetruefalse
+   r37       SAME: -|-|-|-|-|-|-|-|-|-|truetruefalse
+target list in the home: cap-lints
+   cargo run: -|-|-|-|-|-|-|-|-|-|falsefalsefalse
+   r36       SAME: -|-|-|-|-|-|-|-|-|-|falsefalsefalse
+   r37       SAME: -|-|-|-|-|-|-|-|-|-|falsefalsefalse
+rustflags as one string in the home
+   cargo run: -|-|-|-|-|-|-|-|-|-|falsefalsetrue
+   r36       SAME: -|-|-|-|-|-|-|-|-|-|falsefalsetrue
+   r37       SAME: -|-|-|-|-|-|-|-|-|-|falsefalsetrue
+quoted table key
+   cargo run: quoted|literal-key|-|-|-|-|-|-|-|-|falsefalsefalse
+   r36       SAME: quoted|literal-key|-|-|-|-|-|-|-|-|falsefalsefalse
+   r37       SAME: quoted|literal-key|-|-|-|-|-|-|-|-|falsefalsefalse
+env in the server for a scalar key
+   cargo run: x|-|-|-|-|-|-|-|-|-|falsefalsefalse
+   r36       SAME: x|-|-|-|-|-|-|-|-|-|falsefalsefalse
+   r37       SAME: x|-|-|-|-|-|-|-|-|-|falsefalsefalse
