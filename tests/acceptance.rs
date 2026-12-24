@@ -22472,9 +22472,6 @@ fn an_included_file_of_the_cargo_home_is_taken_and_its_place_reaches_no_answer()
 #[test]
 fn behind_the_interface_an_include_of_the_cargo_home_into_the_served_folder_is_taken_as_cargo_run()
 {
-    if !Ground::runs("the test", &["isolation-probe"]) {
-        return;
-    }
     for (spelling, through) in [("plain", ""), ("missing", "missing/../")] {
         for (way, options) in Fold::BOTH {
             let name = format!("include-home-inward-{spelling}-{way}");
@@ -22988,6 +22985,8 @@ fn a_new_server_leaves_the_runs_of_a_living_server_and_removes_those_of_an_ended
     Live::put(&calls.join(format!("{living}-1/kept")), b"");
     Live::put(&calls.join(format!("{ended}.lock")), b"");
     Live::put(&calls.join(format!("{ended}-1/kept")), b"");
+    let pending = calls.join(format!("{ended}.lock-pending"));
+    Live::put(&pending, b"");
     let second = project.serve(&[], &Project::TOKEN);
     fs::write(project.site.join("Cargo.toml"), Race::changed()).expect("a change of the manifest");
     let reply = second.get("/");
@@ -22999,6 +22998,10 @@ fn a_new_server_leaves_the_runs_of_a_living_server_and_removes_those_of_an_ended
     assert!(
         !calls.join(format!("{ended}-1")).exists() && !calls.join(format!("{ended}.lock")).exists(),
         "the run of a server whose lock is free is removed"
+    );
+    assert!(
+        !pending.exists(),
+        "the lock a killed server had not yet renamed into place is removed"
     );
     drop(held);
     let _ = fs::remove_dir_all(calls.join(format!("{living}-1")));
@@ -34960,6 +34963,18 @@ fn an_error_in_a_local_library_and_in_a_crate_of_a_registry_names_the_place_carg
             );
         }
     }
+    let relative = Mistaken::project("mistaken-crates-relative");
+    let mut set = Project::TOKEN.to_vec();
+    set.push(("CARGO_HOME", "../site/../cargo-home"));
+    let beside = relative.serve(&["--api"], &set);
+    let raw = beside
+        .api("run", r#"{"page":"/","arguments":{"x":2}}"#)
+        .body;
+    assert!(
+        raw.contains("<cargo-home>/vendor/") && !raw.contains(&relative.home.display().to_string()),
+        "a cargo home that is set by a relative path is named by the compiler with its whole path, and that is replaced too: {raw}"
+    );
+    drop(beside);
     if !Ground::runs(
         "the parts that print and read the place of a crate in the cargo home",
         &["isolation-probe"],
@@ -35073,18 +35088,6 @@ fn an_error_in_a_local_library_and_in_a_crate_of_a_registry_names_the_place_carg
         )),
         "{thrown:?}"
     );
-    let relative = Mistaken::project("mistaken-crates-relative");
-    let mut set = Project::TOKEN.to_vec();
-    set.push(("CARGO_HOME", "../site/../cargo-home"));
-    let beside = relative.serve(&["--api"], &set);
-    let raw = beside
-        .api("run", r#"{"page":"/","arguments":{"x":2}}"#)
-        .body;
-    assert!(
-        raw.contains("<cargo-home>/vendor/") && !raw.contains(&relative.home.display().to_string()),
-        "a cargo home that is set by a relative path is named by the compiler with its whole path, and that is replaced too: {raw}"
-    );
-    drop(beside);
     let mut spaced = Mistaken::project("mistaken-crates-spaced");
     let named = spaced.directory.join("cargo home \u{e4}");
     fs::rename(&spaced.home, &named)
