@@ -11072,8 +11072,7 @@ impl Gate {
     const STOCK: &'static str = "RUSTERPRET_GATE_STOCK";
     const TARGET: &'static str = "RUSTERPRET_TARGET";
     const LARDER: &'static str = "RUSTERPRET_GATE_LARDER";
-    const HOOKS: [&'static str; 10] = [
-        Self::FROZEN,
+    const HOOKS: [&'static str; 9] = [
         Self::LARDER,
         Self::TARGET,
         Self::SETTING,
@@ -11085,7 +11084,6 @@ impl Gate {
         Self::STOCK,
     ];
     const FIXED: &'static str = "RUSTERPRET_GATE_FIXED";
-    const FROZEN: &'static str = "RUSTERPRET_GATE_SNAPSHOT";
     const NAMED: &'static str = "fixed";
 
     fn on(name: &str) -> Option<OsString> {
@@ -15224,6 +15222,7 @@ struct Frozen;
 impl Frozen {
     const FILE: &'static str = "snapshot.toml";
     const APART: &'static str = "apart";
+    const ORIGINS: &'static str = "--show-origin";
     const PLACED: [&'static str; 4] = [
         "build.dep-info-basedir",
         "build.target-dir",
@@ -17457,9 +17456,11 @@ impl Crates {
             .to_string();
         let placed = place.display().to_string();
         let snapshot = calls.join(Frozen::FILE).display().to_string();
-        let frozen: &[&str] = match root == calls.join(Frozen::APART) {
-            true => &["--config", snapshot.as_str()],
-            false => &[],
+        let apart = calls.join(Frozen::APART);
+        let alive = arguments.contains(&Frozen::ORIGINS) || !apart.is_dir();
+        let (folder, frozen): (&Path, &[&str]) = match alive {
+            true => (root, &[]),
+            false => (apart.as_path(), &["--config", snapshot.as_str()]),
         };
         let pinned = match arguments.first() == Some(&"config") {
             true => Vec::new(),
@@ -17473,7 +17474,7 @@ impl Crates {
             Library::HOST.to_uppercase().replace(['-', '.'], "_")
         );
         command
-            .current_dir(root)
+            .current_dir(folder)
             .args(flags)
             .args(frozen)
             .args(
@@ -17524,9 +17525,9 @@ impl Crates {
         output
     }
 
-    fn frozen(&self, root: &Path, place: &Path, serial: u64) -> Result<PathBuf, (Trouble, String)> {
+    fn frozen(&self, root: &Path, place: &Path, serial: u64) -> Result<(), (Trouble, String)> {
         use std::os::unix::fs::OpenOptionsExt;
-        let asked = ["config", "get", "--show-origin"];
+        let asked = ["config", "get", Frozen::ORIGINS];
         let unwritten = |error: io::Error| {
             let report = format!(
                 "rusterpret: the snapshot of the configuration of cargo cannot be written: {error}"
@@ -17549,7 +17550,6 @@ impl Crates {
             .map_err(|finding| (Trouble::Unsupported, Self::refusal(&[finding])))?;
         let calls = self.calls(place, serial);
         let apart = calls.join(Frozen::APART);
-        fs::create_dir_all(&apart).map_err(unwritten)?;
         let mut file = fs::OpenOptions::new()
             .write(true)
             .create(true)
@@ -17558,7 +17558,7 @@ impl Crates {
             .open(calls.join(Frozen::FILE))
             .map_err(unwritten)?;
         file.write_all(text.as_bytes()).map_err(unwritten)?;
-        Ok(apart)
+        fs::create_dir_all(&apart).map_err(unwritten)
     }
 
     fn table(&self, root: &Path, place: &Path, serial: u64) -> Result<Json, (Trouble, String)> {
@@ -17861,22 +17861,6 @@ impl Crates {
                 let report = format!("rusterpret: cargo cannot be started: {error}");
                 (Trouble::Compiler, report)
             })?;
-        if Gate::on(Gate::FROZEN).is_some() && output.status.success() {
-            let apart = self.frozen(root, place, serial)?;
-            let again = self
-                .cargo(&apart, place, &Self::OPTIONS, &asked, serial)
-                .map_err(|error| {
-                    let report = format!("rusterpret: cargo cannot be started: {error}");
-                    (Trouble::Compiler, report)
-                })?;
-            if again.stdout != output.stdout {
-                let report = format!(
-                    "rusterpret: with the snapshot of its configuration cargo plans other units than without it.\n{}\n",
-                    String::from_utf8_lossy(&again.stderr)
-                );
-                return Err((Trouble::Compiler, report));
-            }
-        }
         if let Some(refusal) = self.refused(place, serial) {
             return Err(refusal);
         }
@@ -18865,6 +18849,10 @@ impl Crates {
         }
         let place = self.place(root);
         self.unwrap(false);
+        let _calls = Scratch(self.calls(&place, serial));
+        if let Err((trouble, report)) = self.frozen(root, &place, serial) {
+            return failed(trouble, report);
+        }
         let settings = match self.table(root, &place, serial) {
             Ok(settings) => settings,
             Err((trouble, report)) => return failed(trouble, report),
@@ -18888,7 +18876,6 @@ impl Crates {
             .rustflags
             .lock()
             .unwrap_or_else(PoisonError::into_inner) = self.effective(&settings);
-        let _calls = Scratch(self.calls(&place, serial));
         if self.bare
             && let Err((trouble, report)) = Self::configured(&settings)
         {

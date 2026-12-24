@@ -14385,8 +14385,7 @@ fn a_project_cannot_hand_the_settings_of_rusterpret_to_its_processes() {
     if !Ground::runs("the test", &["isolation-probe"]) {
         return;
     }
-    const NAMED: [(&str, &str); 10] = [
-        ("RUSTERPRET_GATE_SNAPSHOT", "1"),
+    const NAMED: [(&str, &str); 9] = [
         ("RUSTERPRET_GATE_READS", "1"),
         ("RUSTERPRET_GATE_STARTS", "1"),
         ("RUSTERPRET_GATE_FIXED", "1"),
@@ -21604,8 +21603,7 @@ fn with_a_snapshot_of_its_configuration_cargo_plans_the_units_it_plans_without_i
         );
         Live::put(&project.site.join(".cargo/config.toml"), inner.as_bytes());
         Live::put(&project.site.join("index.rs"), index.as_bytes());
-        let mut settings = vec![("RUSTERPRET_GATE_SNAPSHOT", "1")];
-        settings.extend(variable);
+        let settings: Vec<(&str, &str)> = variable.into_iter().collect();
         let live = project.serve(&[], &settings);
         let reply = live.get("/");
         assert_eq!(
@@ -21625,10 +21623,7 @@ fn with_a_snapshot_of_its_configuration_cargo_plans_the_units_it_plans_without_i
         &project.site.join(".cargo/config.toml"),
         b"[build]\nrustflags = [\"--cfg\", \"filed\"]\n",
     );
-    let settings = [
-        ("RUSTERPRET_GATE_SNAPSHOT", "1"),
-        ("CARGO_BUILD_RUSTFLAGS", "--cfg named"),
-    ];
+    let settings = [("CARGO_BUILD_RUSTFLAGS", "--cfg named")];
     let live = project.serve(&[], &settings);
     Fold::refused(&live, name, "both set the list `build.rustflags`");
 }
