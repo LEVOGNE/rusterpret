@@ -21683,9 +21683,6 @@ fn a_change_of_the_manifest_keeps_the_analysis_running_and_the_folder_a_page_rea
 
 #[test]
 fn no_variable_a_page_can_ask_for_names_the_folder_cargo_runs_in() {
-    if !Ground::runs("the test", &["isolation-probe"]) {
-        return;
-    }
     let names = [
         "PWD",
         "OLDPWD",
@@ -21720,6 +21717,11 @@ fn no_variable_a_page_can_ask_for_names_the_folder_cargo_runs_in() {
         );
     };
     for (way, options) in Fold::BOTH {
+        if way == "interface"
+            && !Ground::runs("the part behind the interface", &["isolation-probe"])
+        {
+            continue;
+        }
         let name = format!("snapshot-asked-{way}");
         let project = Tangle::project(&name, "\n[dependencies]\na = { path = \"a\" }\n", None);
         Live::put(&project.site.join("index.rs"), page(&names).as_bytes());
@@ -22004,9 +22006,6 @@ fn a_variable_written_under_env_while_cargo_waits_reaches_no_process_cargo_start
 
 #[test]
 fn a_snapshot_is_for_its_owner_alone_and_the_next_start_removes_what_a_killed_server_left() {
-    if !Ground::runs("the test", &["isolation-probe", "process-control"]) {
-        return;
-    }
     use std::os::unix::fs::PermissionsExt;
     const TOKEN: &str = "KILLED-TOKEN-5517";
     let gate = Gate::open();
