@@ -10,7 +10,7 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
-## 0.1.37 (@DATE@)
+## 0.1.37 (2026-12-24)
 
 0.1.37 closes the window 0.1.36 left open: cargo reads the configuration of a project once, and what Rusterpret checked is what holds for every call after it. It also corrects `cache prune` of 0.1.35 and 0.1.36, and the test control. A page that answered with 0.1.36 answers the same, but in the three cases named under "Not supported yet"; behind the interface, `include` in the served folder works again.
 
@@ -54,7 +54,9 @@ Of several prunes at once, one could take the hidden folder another was removing
 
 ### Tests
 
-@TESTS@
+- The suite has 494 tests where 0.1.36 had 476. New are, among others: the plan of cargo without and with the snapshot, flags and variables of a configuration in three places beside `cargo run`, the variable written under `[env]` while cargo waits, the secret of a configuration in no answer, log or file left behind, the snapshot of a killed server removed at the next start and removed after the last call of cargo, the runs of a living server left alone, a relative value under `[env]` from two files in four placements, `PWD` through a link and forced by `[env]`, fifteen variables a page can ask for, the analysis that keeps running after a change of the manifest, `include` behind the interface by its form and swapped twice in the window, an include of the cargo home through a missing folder, overflow checks of a page and its library in eight settings, a prune beside another, and the test control ending its process groups and choosing its budget.
+- Mutations, each built and run against its test and red: the snapshot not passed, cargo run in the project with the snapshot, keys the environment sets kept in the snapshot, the base of a relative value taken from `relative`, `PWD` resolved, `PWD` always replaced, no removal of the runs of a killed server, the snapshot left until the end of the run, the runs of a living server removed too, the mode of the snapshot opened, the check of the origins of the snapshot left out or letting an unknown file pass, an included path not made plain, the lock of another prune ignored, the refusal of other overflow checks left out, the analysis process started at each change of the manifest. Two mutations change nothing that can be seen and are named as such: the calm budget for every profile of the test control (the fixed budgets of `nightly` and `full` lie above the most of `quick`), and a second count of names in the check of an included file, which the check of the origins makes again.
+- Five tests are new with the check on a Mac in mind: the variables without the interface and the killed server run without a switch, and only the part that tries a border on purpose keeps one.
 
 ### Measured
 
@@ -64,9 +66,9 @@ Of several prunes at once, one could take the hidden folder another was removing
 
 @FULL@
 
-@REVIEW@
+An agent of the team that did not write the code reviewed 0.1.37 in three rounds against the published 0.1.36 (branch `review-0.1.37`, `research/2026-12-24-0.1.37-review/`). On the first part (`016756a4` to `92df72f8`) it found that after `config get --show-origin` no call of cargo reads a configuration of the project or above it (a trace of the files cargo opens), and four faults: F12 to F15 above. On the delta `d0011709` it found F12 to F15 corrected and stage three holding, no swap between the check and the read of cargo bringing content from outside into an answer, and three gaps in the tests and F16. On `3760904c` it found T1 to T3 and F16 closed and nothing new; one more gap in the tests (a lock file of a starting server left by a killed one) goes to 0.1.38.
 
-@MAC@
+On a Mac with Apple Silicon (macOS 27.3) the agent "Rusterpret Debugger" checked `92df72f8`, `d0011709`, `158478e5` and `3760904c` (`research/2026-12-24-0.1.37/`). The overflow test answered as on Linux in all eight settings, including the instance of `Iterator::sum` the page takes from its library at opt-level 0; `PWD` under `/var/tmp` and through a link of its own answered as `cargo run`; F12 in four placements, F13 with a killed server, the variables without the interface and the removal of the runs of a server answered as on Linux. The test of an include of the cargo home through a missing folder (F16) and the relative cargo home of the test of the places of an error are left out there by the switch `isolation-probe` as a whole, and were shown by runs of the checking agent on fixtures of its own. The two tests of a swap in the window (P29, P30) were declined there and have run on Linux only. On `3760904c` the suite ran fresh with 330 of 494 cases passed in full, 14 in part, 115 left out by their switches, 34 ignored, and the test of the documents red at the placeholders of this changelog only.
 
 ### Mistakes and what they taught in 0.1.37
 
