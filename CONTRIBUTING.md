@@ -328,6 +328,14 @@ whose text differs from the last tag (`git describe --tags`), found by name and 
 `tests/acceptance.rs`, never by a time of a file, and runs them under that target. It is an early
 warning and is reported as a part: it is never a proof for `foreign-target`, which `full` runs.
 
+**A random comparison guards the overflow checks per instance** (coordinator, 2026-12-24). The area
+`random-instances` of `nightly` and `full` runs the ignored test
+`deep_random_overflow_checks_per_instance_answer_as_cargo_run_or_are_refused` with a new seed and 500
+cases: random projects of a page, local libraries and a registry crate, random profiles and flags,
+two or three states in one running server. Every state answers as `cargo run` or is refused with a
+known reason; a third state fails the run, keeps its project under `target/tmp/deep38-thirds/` and
+becomes a fixed case (`research/2026-12-24-overflow-per-instance/random/`).
+
 A run that does not start because the disk is under pressure ends with exit code 2 and the line
 `nothing started: the disk is under pressure …`; a schedule reports it as a case of its own and not
 as a failure.

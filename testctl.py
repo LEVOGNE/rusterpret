@@ -185,6 +185,17 @@ class Seeded(Area):
         return f", seed {configuration['seed']}, {entry['cumulative_rounds']} rounds in total, {verdict}"
 
 
+class Sampled(Seeded):
+    CASES = 500
+    ROUNDS = CASES
+
+    def configuration(self):
+        return {"profile": "dev", "seed": int(time.time()), "rounds": self.CASES}
+
+    def environment(self, configuration):
+        return {"RUSTERPRET_SEED": str(configuration["seed"]), "RUSTERPRET_CASES": str(configuration["rounds"]), "RUSTERPRET_BUDGET": str(self.timeout - 300)}
+
+
 class Fuzzing(Area):
     varying = True
     SECONDS = 180
@@ -483,6 +494,12 @@ class TestControl:
         Seeded(
             "random-deep",
             ["cargo", "test", "--test", "acceptance", "--", "like_native_rust", "random_requests"],
+            DEEP,
+            timeout=2700,
+        ),
+        Sampled(
+            "random-instances",
+            ["cargo", "test", "--test", "acceptance", "deep_random_overflow_checks", "--", "--ignored", "--nocapture"],
             DEEP,
             timeout=2700,
         ),
