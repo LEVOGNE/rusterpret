@@ -30739,7 +30739,7 @@ impl Drawn {
         if mixed {
             text.push_str(&format!(
                 "opt-level = {}\n",
-                ["0", "1", "2", "3"][random.below(4) as usize]
+                ["0", "1", "0", "1", "2", "3"][random.below(6) as usize]
             ));
         } else {
             text.push_str(&format!("opt-level = {level}\n"));
@@ -30789,8 +30789,11 @@ impl Drawn {
     }
 
     fn state(random: &mut Random, packages: &[&str]) -> (String, String) {
-        let level = ["0", "1", "0", "1", "2", "3"][random.below(6) as usize];
-        let mixed = random.below(4) == 0;
+        let mixed = random.below(2) == 0;
+        let level = match mixed {
+            true => ["2", "3"][random.below(2) as usize],
+            false => ["0", "1", "0", "1", "2", "3"][random.below(6) as usize],
+        };
         let mut profiles = format!("\n[profile.dev]\n{}", Self::profile(random, level, false));
         for package in packages {
             if random.below(2) == 0 {

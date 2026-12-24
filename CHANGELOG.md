@@ -41,7 +41,7 @@ An analysis process prepares its seed when it starts: a small program through th
 
 - What 0.1.37 lists, but a package with other `overflow-checks` than the page.
 - New: an instance with a check of overflow two libraries share with other overflow checks; different overflow checks beside different opt-levels, or while the page is analysed for another target.
-- **What that means in practice:** 0.1.38 runs a project whose packages have different overflow checks where no instance with a check is exported by two crates of different settings; the cases that run are compared with `cargo run`. With ordinary code of the standard library in two libraries (`format!`, `Vec<Box<dyn Fn>>`, `sort`, `HashMap`, `dyn Error`, `Rc<dyn Any>`) such an instance is common, and as soon as one of the two libraries has other checks the answer stays 501 with this reason. Following which of the exporters rustc takes for the page would need a probe of its own and is not planned for 0.1.38.
+- **What that means in practice:** 0.1.38 runs a project whose packages have different overflow checks where no instance with a check is exported by two crates of different settings; the cases that run are compared with `cargo run`. With ordinary code of the standard library in two libraries (`format!`, `Vec<Box<dyn Fn>>`, `sort`, `HashMap`, `dyn Error`, `Rc<dyn Any>`) such an instance is common, and as soon as one of the two libraries has other checks the answer stays 501 with this reason. In practice 0.1.38 carries only when all dependencies have one setting among themselves, which the page may differ from. Following which of the exporters rustc takes for the page would need a probe of its own and is not planned for 0.1.38.
 
 ### Left open by 0.1.38
 

@@ -1945,7 +1945,9 @@ English.
   different settings both export, which ordinary code of the standard library in two libraries
   (`format!`, `sort`, `HashMap`, boxed closures) often is, as soon as one of the two has other
   checks; different overflow checks beside different opt-levels; and such a project analysed for
-  another target. Giving every package the setting of the page always runs. From 0.1.36 to 0.1.37
+  another target. In practice this carries only when all dependencies have one setting among
+  themselves, which the page may differ from; giving every package the setting of the page always
+  runs. From 0.1.36 to 0.1.37
   every such project was answered with 501, and before 0.1.36 the functions of the standard
   library were checked in every page.
 - Since 0.1.36 `include` in a configuration of cargo is taken as cargo takes it, also nested and with
