@@ -11,7 +11,7 @@ Las mediciones van en [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
-## 0.1.37 (@DATE@)
+## 0.1.37 (2026-12-24)
 
 La 0.1.37 cierra la ventana que la 0.1.36 dejó abierta: cargo lee la configuración de un proyecto una sola vez, y lo que Rusterpret comprobó es lo que vale para cada llamada posterior. Corrige además `cache prune` de la 0.1.35 y de la 0.1.36, y el control de las pruebas. Una página que respondía con la 0.1.36 responde igual, salvo en los tres casos nombrados en «Aún no admitido»; detrás de la interfaz, `include` en la carpeta servida vuelve a funcionar.
 
@@ -55,19 +55,25 @@ De varios prunes a la vez, uno podía tomar la carpeta oculta que otro estaba el
 
 ### Pruebas
 
-@TESTS@
+- La suite tiene 494 pruebas donde la 0.1.36 tenía 476. Nuevas son, entre otras: el plan de cargo sin y con la instantánea, flags y variables de una configuración en tres lugares junto a `cargo run`, la variable escrita bajo `[env]` mientras cargo espera, el secreto de una configuración en ninguna respuesta, registro ni archivo que quede, la instantánea de un servidor matado eliminada en el siguiente arranque y eliminada tras la última llamada de cargo, las ejecuciones de un servidor vivo dejadas en paz, un valor relativo bajo `[env]` desde dos archivos en cuatro ubicaciones, `PWD` a través de un enlace e impuesto por `[env]`, quince variables que una página puede pedir, el análisis que sigue en marcha tras un cambio del manifiesto, `include` detrás de la interfaz por su forma y sustituido dos veces en la ventana, un include del cargo home a través de una carpeta que falta, las comprobaciones de desbordamiento de una página y de su biblioteca en ocho ajustes, un prune junto a otro, y el control de las pruebas que termina sus grupos de procesos y elige su presupuesto.
+- Mutaciones, cada una compilada y ejecutada contra su prueba y en rojo: la instantánea no pasada, cargo ejecutado en el proyecto con la instantánea, claves que fija el entorno conservadas en la instantánea, la base de un valor relativo tomada de `relative`, `PWD` resuelto, `PWD` siempre sustituido, ninguna eliminación de las ejecuciones de un servidor matado, la instantánea dejada hasta el final de la ejecución, las ejecuciones de un servidor vivo también eliminadas, el modo de la instantánea abierto, la comprobación de los orígenes de la instantánea omitida o dejando pasar un archivo desconocido, una ruta incorporada no dejada llana, el bloqueo de otro prune ignorado, el rechazo de otras comprobaciones de desbordamiento omitido, el proceso de análisis iniciado en cada cambio del manifiesto. Dos mutaciones no cambian nada que se pueda ver y se nombran como tales: el presupuesto de la máquina en reposo para cada perfil del control de las pruebas (los presupuestos fijos de `nightly` y `full` están por encima del máximo de `quick`), y un segundo recuento de nombres en la comprobación de un archivo incorporado, que la comprobación de los orígenes vuelve a hacer.
+- Cinco pruebas son nuevas pensando en la comprobación en un Mac: las variables sin la interfaz y el servidor matado se ejecutan sin interruptor, y solo la parte que prueba a propósito un límite conserva uno.
 
 ### Medido
 
-@MEASURED@
+**No en una máquina en reposo, y no es la medición completa de la versión:** la comprobación diaria que el sistema hace de sus archivos (`aide`) cargó el disco, y ninguna de las 9 esperas a una carga por debajo de 0.9 la alcanzó. Las fases `benchmarks` y `crates` de `measure.py` corrieron por turnos contra la 0.1.36 tal como se instala, sobre la compilación de `3760904c` (`BENCHMARKS.md`, `research/2026-12-24-0.1.37/measurement/`).
+
+- **La mediana de cada petición se solapa con la 0.1.36 o queda más baja,** ninguna queda más alta: la primera petición de un proceso nuevo tarda 36.451 a 44.995 ms frente a 36.120 a 45.146 ms, la petición después de una edición de 196 líneas 35.384 a 36.098 ms frente a 35.599 a 36.169 ms. El p95 y los valores más altos no se pueden comparar bajo la carga del disco.
+- **El precio de la instantánea:** una petición tras un cambio de `Cargo.toml` tarda 134.74 a 135.34 ms de mediana, donde la 0.1.36 tardaba 120.4 a 121.7 ms en la máquina en reposo. Una petición tras un cambio de una página no se ve afectada, 6.85 a 7.04 ms.
+- La medición completa sigue en una ventana de la tarde sin `aide`.
 
 ### Verificación de la 0.1.37
 
-@FULL@
+`testctl.py full` sobre el estado de la etiqueta es el último paso antes de ella; su resultado ocupará el lugar de esta frase.
 
-@REVIEW@
+Un agente del equipo que no escribió el código revisó la 0.1.37 en tres rondas frente a la 0.1.36 publicada (rama `review-0.1.37`, `research/2026-12-24-0.1.37-review/`). Sobre la primera parte (`016756a4` a `92df72f8`) encontró que después de `config get --show-origin` ninguna llamada de cargo lee una configuración del proyecto ni de una carpeta por encima de él (un rastro de los archivos que abre cargo), y cuatro fallos: F12 a F15, arriba. Sobre el delta `d0011709` encontró F12 a F15 corregidos y la tercera etapa en pie, ninguna sustitución entre la comprobación y la lectura de cargo que trajera a una respuesta contenido de fuera, y tres huecos en las pruebas y F16. Sobre `3760904c` encontró T1 a T3 y F16 cerrados y nada nuevo; un hueco más en las pruebas (un archivo de bloqueo de un servidor que arranca, dejado por uno matado) pasa a la 0.1.38.
 
-@MAC@
+En un Mac con Apple Silicon (macOS 27.3) el agente «Rusterpret Debugger» comprobó `92df72f8`, `d0011709`, `158478e5` y `3760904c` (`research/2026-12-24-0.1.37/`). La prueba de desbordamiento respondió como en Linux en los ocho ajustes, incluida la instancia de `Iterator::sum` que la página toma de su biblioteca con opt-level 0; `PWD` bajo `/var/tmp` y a través de un enlace propio respondió como `cargo run`; F12 en cuatro ubicaciones, F13 con un servidor matado, las variables sin la interfaz y la eliminación de las ejecuciones de un servidor respondieron como en Linux. La prueba de un include del cargo home a través de una carpeta que falta (F16) y el cargo home relativo de la prueba de los lugares de un error quedan fuera allí, como un todo, por el interruptor `isolation-probe`, y se mostraron con ejecuciones del agente comprobador sobre fixtures propios. Las dos pruebas de una sustitución en la ventana (P29, P30) se rechazaron allí y solo se han ejecutado en Linux. Sobre `3760904c` la suite corrió de nuevo con 330 de 494 casos superados por completo, 14 en parte, 115 dejados fuera por sus interruptores, 34 ignorados, y la prueba de los documentos en rojo solo por los marcadores de posición de este registro de cambios.
 
 ### Errores cometidos en la 0.1.37 y lo que enseñaron
 

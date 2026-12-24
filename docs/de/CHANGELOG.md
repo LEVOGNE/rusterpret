@@ -10,7 +10,7 @@ Messwerte gehören in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
-## 0.1.37 (@DATE@)
+## 0.1.37 (2026-12-24)
 
 0.1.37 schließt das Fenster, das 0.1.36 offen ließ: cargo liest die Konfiguration eines Projekts einmal, und was Rusterpret geprüft hat, gilt für jeden Aufruf danach. Außerdem korrigiert es `cache prune` von 0.1.35 und 0.1.36 sowie die Teststeuerung. Eine Seite, die mit 0.1.36 antwortete, antwortet gleich, außer in den drei Fällen, die unter „Noch nicht unterstützt“ genannt sind; hinter der Schnittstelle funktioniert `include` im ausgelieferten Ordner wieder.
 
@@ -54,19 +54,25 @@ Von mehreren gleichzeitigen prunes konnte eines den versteckten Ordner nehmen, d
 
 ### Tests
 
-@TESTS@
+- Die Suite hat 494 Tests, wo 0.1.36 476 hatte. Neu sind unter anderem: der Plan von cargo ohne und mit dem Schnappschuss, Flags und Variablen einer Konfiguration an drei Stellen neben `cargo run`, die Variable, die unter `[env]` geschrieben wird, während cargo wartet, das Geheimnis einer Konfiguration in keiner Antwort, keinem Log und keiner zurückgelassenen Datei, der Schnappschuss eines hart beendeten Servers, beim nächsten Start entfernt, und nach dem letzten Aufruf von cargo entfernt, die Läufe eines lebenden Servers, die unberührt bleiben, ein relativer Wert unter `[env]` aus zwei Dateien in vier Anordnungen, `PWD` über einen Link und von `[env]` erzwungen, fünfzehn Variablen, die eine Seite abfragen kann, die Analyse, die nach einer Änderung des Manifests weiterläuft, `include` hinter der Schnittstelle nach seiner Form und zweimal im Fenster getauscht, ein Include des Cargo-Home über einen fehlenden Ordner, Überlaufprüfungen einer Seite und ihrer Bibliothek in acht Einstellungen, ein prune neben einem anderen und die Teststeuerung, die ihre Prozessgruppen beendet und ihr Budget wählt.
+- Mutationen, jede gebaut und gegen ihren Test ausgeführt und rot: der Schnappschuss nicht übergeben, cargo im Projekt mit dem Schnappschuss ausgeführt, Schlüssel, die die Umgebung setzt, im Schnappschuss behalten, die Basis eines relativen Werts aus `relative` genommen, `PWD` aufgelöst, `PWD` immer ersetzt, keine Entfernung der Läufe eines hart beendeten Servers, der Schnappschuss bis zum Ende des Laufs belassen, die Läufe eines lebenden Servers ebenfalls entfernt, der Modus des Schnappschusses geöffnet, die Prüfung der Herkunftsangaben des Schnappschusses ausgelassen oder so, dass sie eine unbekannte Datei durchlässt, ein eingebundener Pfad nicht eben gemacht, die Sperre eines anderen prune ignoriert, die Ablehnung anderer Überlaufprüfungen ausgelassen, der Analyseprozess bei jeder Änderung des Manifests gestartet. Zwei Mutationen ändern nichts, was sich sehen lässt, und werden als solche genannt: das ruhige Budget für jedes Profil der Teststeuerung (die festen Budgets von `nightly` und `full` liegen über dem Höchstwert von `quick`) und eine zweite Zählung der Namen in der Prüfung einer eingebundenen Datei, die die Prüfung der Herkunftsangaben noch einmal vornimmt.
+- Fünf Tests sind mit Blick auf die Prüfung auf einem Mac neu: Die Variablen ohne die Schnittstelle und der hart beendete Server laufen ohne Schalter, und nur der Teil, der absichtlich eine Grenze ausprobiert, behält einen.
 
 ### Gemessen
 
-@MEASURED@
+**Nicht auf einer ruhigen Maschine und nicht die vollständige Messung der Version:** Die tägliche Prüfung des Systems über seine Dateien (`aide`) belastete die Platte, und keine der 9 Wartezeiten auf eine Last unter 0.9 erreichte sie. Die Phasen `benchmarks` und `crates` von `measure.py` liefen im Wechsel gegen 0.1.36, wie installiert, auf dem Build von `3760904c` (`BENCHMARKS.md`, `research/2026-12-24-0.1.37/measurement/`).
+
+- **Der Median jeder Anfrage überlappt mit 0.1.36 oder liegt niedriger,** keiner liegt höher: Die erste Anfrage eines frischen Prozesses dauert 36.451 bis 44.995 ms neben 36.120 bis 45.146 ms, die Anfrage nach einer Änderung von 196 Zeilen 35.384 bis 36.098 ms neben 35.599 bis 36.169 ms. Die p95 und die höchsten Werte lassen sich unter der Last auf der Platte nicht vergleichen.
+- **Der Preis des Schnappschusses:** Eine Anfrage nach einer Änderung von `Cargo.toml` dauert 134.74 bis 135.34 ms im Median, wo 0.1.36 auf der ruhigen Maschine 120.4 bis 121.7 ms brauchte. Eine Anfrage nach einer Änderung einer Seite ist nicht betroffen, 6.85 bis 7.04 ms.
+- Die vollständige Messung folgt in einem Fenster am Abend ohne `aide`.
 
 ### Überprüfung von 0.1.37
 
-@FULL@
+`testctl.py full` auf dem Stand des Tags ist der letzte Schritt davor; sein Ergebnis tritt an die Stelle dieses Satzes.
 
-@REVIEW@
+Ein Agent des Teams, der den Code nicht geschrieben hat, prüfte 0.1.37 in drei Runden neben dem veröffentlichten 0.1.36 (Zweig `review-0.1.37`, `research/2026-12-24-0.1.37-review/`). Im ersten Teil (`016756a4` bis `92df72f8`) fand er, dass nach `config get --show-origin` kein Aufruf von cargo eine Konfiguration des Projekts oder darüber liest (eine Aufzeichnung der Dateien, die cargo öffnet), und vier Fehler: F12 bis F15 oben. Im Delta `d0011709` fand er F12 bis F15 korrigiert und Stufe drei haltbar, keinen Tausch zwischen der Prüfung und dem Lesen durch cargo, der Inhalt von außen in eine Antwort bringt, sowie drei Lücken in den Tests und F16. Auf `3760904c` fand er T1 bis T3 und F16 geschlossen und nichts Neues; eine weitere Lücke in den Tests (eine Sperrdatei eines startenden Servers, die ein hart beendeter zurücklässt) geht an 0.1.38.
 
-@MAC@
+Auf einem Mac mit Apple Silicon (macOS 27.3) prüfte der Agent „Rusterpret Debugger“ `92df72f8`, `d0011709`, `158478e5` und `3760904c` (`research/2026-12-24-0.1.37/`). Der Test der Überlaufprüfungen antwortete in allen acht Einstellungen wie unter Linux, auch für die Instanz von `Iterator::sum`, die die Seite bei opt-level 0 aus ihrer Bibliothek übernimmt; `PWD` unter `/var/tmp` und über einen eigenen Link antwortete wie `cargo run`; F12 in vier Anordnungen, F13 mit einem hart beendeten Server, die Variablen ohne die Schnittstelle und die Entfernung der Läufe eines Servers antworteten wie unter Linux. Der Test eines Include des Cargo-Home über einen fehlenden Ordner (F16) und das relative Cargo-Home des Tests der Orte eines Fehlers werden dort durch den Schalter `isolation-probe` als Ganzes ausgelassen und wurden durch Läufe des prüfenden Agenten an eigenen Fixtures gezeigt. Die beiden Tests eines Tauschs im Fenster (P29, P30) wurden dort abgelehnt und liefen nur unter Linux. Auf `3760904c` lief die Suite frisch mit 330 von 494 Fällen ganz bestanden, 14 teilweise, 115 durch ihre Schalter ausgelassen, 34 ignoriert, und der Test der Dokumente war allein an den Platzhaltern dieses Changelogs rot.
 
 ### Fehler in 0.1.37 und was sie gelehrt haben
 

@@ -45,6 +45,83 @@ programa karşı çalıştırır, her çalıştırmadan önce sayfa önbelleğin
 süreçlerin kullandığını sayar ve bir bölümün diğer ölçümlerini yapar. `CONTRIBUTING.md` aşamalarını
 anlatır.
 
+## 0.1.37
+
+2026-12-24'te, 0.0.3 altında anlatılan Linux makinesinde, 0.1.36 ile aynı toolchain'le ölçüldü. Bir
+isteğin yolunda değişen: manifestin ya da bir cargo yapılandırmasının değişikliğinden sonraki bir
+istek `cargo config get --show-origin` komutuna bir kez daha sorar ve anlık görüntüyü yazar; bir
+sayfanın değişikliğinden sonraki bir istek bunu yapmaz. **Bu ölçüm sakin bir makinede çalışmadı ve
+sürümün tam ölçümü değildir.** Sistemin dosyalarını her gün denetlemesi (`aide`) çalıştı ve diske
+yük bindirdi (çekirdeğin bildirdiği girdi ve çıktı baskısı sonunda yüzde 58 ila 65'ti) ve 0.9'un
+altında bir yük için 9 beklemenin hiçbiri ona ulaşmadı. `measure.py` betiğinin `benchmarks` ve
+`crates` aşamaları, crates.io'dan kurulduğu haliyle 0.1.36'ya karşı, 05:54'ten 06:22'ye kadar,
+programı etiketin programı olan `3760904c` release derlemesi üzerinde çalıştı
+(`research/2026-12-24-0.1.37/measurement/`). İki program sırayla çalıştı, bu yüzden disk ikisine de
+aynı şekilde yük bindirdi: **medyanlar karşılaştırılabilir, p95 ve en yüksek değerler
+karşılaştırılamaz.** Eski programın ilk çalıştırması sırasında aynı makinede birkaç dakika boyunca
+başka bir dalın testleri çalıştı; başka süreçler o çalıştırmada 0.16 işlemci kullandı. Tam ölçüm,
+`aide` olmayan bir akşam penceresinde gelir.
+
+| Ortam | Değer |
+| --- | --- |
+| Makine | AMD Ryzen 9 3950X, 16 çekirdek, 32 thread, 60 GiB bellek |
+| Ölçülen klasörlerin diski | WDC WD30EFRX, dönen 3 TB'lık bir sabit disk, ext4 (`noatime`) ile |
+| Sistem | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, 2026-12-10 05:31'deki yeniden başlatmadan beri çalışıyor |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Derleme | cargo varsayılanlarıyla `release` profili, 2,951,976 baytlık ikili dosya, `3760904c` commit'inin derlemesi |
+| Karşılaştırılan | crates.io'dan kurulduğu haliyle `rusterpret` 0.1.36, 2,875,848 bayt |
+| Sınırlar | istek başına 100,000,000 adım, 1,000 iç içe çağrı, 4 MiB'lık bir yığın ve 64 MiB'lık bir heap |
+| Yük | 0.9'un altında bir yük için 9 beklemenin hiçbiri ona ulaşmadı, bir çalıştırma başladığında yük 1.29 ila 1.87 idi; başka süreçler bir çalıştırma sırasında 0.05 ila 0.23 işlemci kullandı; hiçbir çalıştırma tekrarlanmadı |
+| İşlemci saat hızı | `acpi-cpufreq` ile `schedutil` governor'ı: işlemci, yapacak işi olmadığında saat hızını düşürür |
+
+### 0.1.37'de istekler
+
+Program başına sırayla benchmark'ın üç çalıştırması, arayüz olmadan, kütüphane her çalıştırmadan
+önce sayfa önbelleğinden atıldı. Üç çalıştırmanın en düşük ve en yüksek medyanı ve p95 değeri,
+milisaniye.
+
+| Ölçüm | Örnek sayısı | 0.1.36 medyan | 0.1.36 p95 | 0.1.37 medyan | 0.1.37 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| süreç başlangıcından portun açılmasına kadar | 20 | 7.554 ila 7.817 | 8.394 ila 10.052 | 7.212 ila 7.435 | 7.981 ila 11.035 |
+| yeni bir sürecin ilk isteği | 20 | 36.120 ila 45.146 | 48.248 ila 60.048 | 36.451 ila 44.995 | 49.482 ila 60.851 |
+| yeniden kullanılan bir sürümde istek, 7 satır | 5,000 | 0.168 ila 0.199 | 0.199 ila 0.243 | 0.149 ila 0.164 | 0.183 ila 0.228 |
+| düzenlemeden sonraki istek, 7 satır | 300 | 6.181 ila 6.259 | 8.504 ila 9.287 | 6.177 ila 6.280 | 8.741 ila 9.406 |
+| düzenlemeden sonraki istek, 59 satır | 300 | 7.812 ila 7.928 | 8.576 ila 10.919 | 7.821 ila 8.056 | 8.799 ila 9.943 |
+| düzenlemeden sonraki istek, tip hatası | 300 | 10.492 ila 10.553 | 14.803 ila 16.040 | 10.336 ila 10.534 | 13.489 ila 15.456 |
+| düzenlemeden sonraki istek, 196 satır | 300 | 35.599 ila 36.169 | 44.948 ila 55.345 | 35.384 ila 36.098 | 47.123 ila 49.515 |
+| bir modülün düzenlenmesinden sonraki istek, 101 satır | 300 | 24.602 ila 24.823 | 33.863 ila 35.314 | 24.665 ila 24.767 | 32.685 ila 35.317 |
+| fib(27) isteği, yorumlanmış | 30 | 31.471 ila 31.710 | 32.802 ila 34.769 | 30.843 ila 31.467 | 32.255 ila 32.595 |
+| adım sınırının durdurduğu istek | 10 | 481.791 ila 488.226 | 491.775 ila 496.542 | 471.717 ila 484.402 | 485.967 ila 491.291 |
+| bir kaydı saklayan form (`sync_all`) | 300 | 122.540 ila 177.658 | 144.855 ila 268.522 | 122.607 ila 166.506 | 135.039 ila 211.573 |
+| zaten saklanmış bir kayıt için form | 300 | 0.409 ila 0.427 | 0.689 ila 0.718 | 0.409 ila 0.440 | 0.681 ila 0.803 |
+
+- **Dokuz satırın medyanları 0.1.36'nınkilerle örtüşür, üçü 0.1.37 ile daha düşüktür:** süreç
+  başlangıcı, 7.212 ila 7.435 ms ile 7.554 ila 7.817 ms'nin yanında; yeniden kullanılan bir sürümde
+  istek, 0.149 ila 0.164 ms ile 0.168 ila 0.199 ms'nin yanında; ve fib(27), 30.843 ila 31.467 ms ile
+  31.471 ila 31.710 ms'nin yanında. Hiçbir satır daha yüksek değildir. Yalnızca yorumlayan istekler
+  derlemeden derlemeye yüzde birkaç kayar (envanterin M5 maddesi); bu yüzden bu, 0.1.37'nin bir
+  kazancı değildir.
+- **Disk iki programda da aynı şekilde görünür:** bir kaydı saklayan form medyanda 122.540 ila
+  177.658 ms ve 122.607 ila 166.506 ms sürer; sakin makinede 77 ila 78 ms sürmüştü.
+- **On bir örnek programdan ikisi dışarıda kalır,** aynı adımlarla: `abstractions.rs` 0.1.37 ile
+  daha yüksektir, 0.381 ila 0.409 ms ile 0.375 ila 0.379 ms'nin yanında, `math.rs` ise daha
+  düşüktür, 3.103 ila 3.183 ms ile 3.192 ila 3.224 ms'nin yanında. Testin sürecinde, Rusterpret'in
+  hiçbir kodunu çalıştırmayan native fib(27) de daha yüksektir, 0.547 ila 0.552 ms ile 0.521 ila
+  0.545 ms'nin yanında.
+- **İkili dosya 0.1.36'nınkinden 76,128 bayt daha büyüktür;** hiçbir neden öne sürülmez.
+
+### 0.1.37'de bir projenin sayfası
+
+- **`crates` aşaması, yeni programın üç çalıştırması:** `Cargo.toml` dosyasının bir değişikliğinden
+  sonraki istek medyanda 134.74 ila 135.34 ms sürer; 0.1.36 sakin makinede 120.4 ila 121.7 ms
+  sürmüştü; bu, anlık görüntünün bedelidir, cargo'nun bir çağrısı daha. Sonraki başlatmalar
+  bağımlılıkları 129 ila 200 ms'de hazırlar (iki çalıştırmada 129 ms, birinde 200 ms), sayfanın bir
+  değişikliğinden sonraki istek 6.85 ila 7.04 ms, değişmemiş bir istek 0.42 ila 0.50 ms sürer.
+- **Yolda, herhangi bir sürümden önce,** ölçüm, anlık görüntünün ilk yapımının `Cargo.toml`
+  dosyasının her değişikliğinde analiz sürecini yeniden başlattığını buldu, 120 ms yerine 170 ms;
+  neden ve düzeltme, değişiklik günlüğünde 0.1.37 altında ve
+  `research/2026-12-24-snapshot/pwd-and-the-analysis.md` içindedir.
+
 ## 0.1.36
 
 2026-12-23'te, 0.0.3 altında anlatılan Linux makinesinde, 0.1.35 ile aynı toolchain'le ölçüldü. Bir
