@@ -2097,6 +2097,8 @@ compilateur sont en anglais.
   la configuration échangé contre un lien avant que cargo le lise est refusé. Le test de cet échange
   (`behind_the_interface_an_included_file_swapped_for_a_link_before_cargo_reads_it_is_refused`)
   a tourné sous Linux et n'a pas tourné sous macOS : l'agent de vérification sur le Mac l'a refusé.
+  Il en va de même du test d'un fichier intégré qui commence dans cette fenêtre à intégrer un
+  fichier extérieur (`behind_the_interface_an_included_file_that_starts_to_include_outside_before_cargo_reads_it_is_refused`).
 - Depuis la 0.1.36, `resolver.lockfile-path` et `build.build-dir` dans une configuration de cargo,
   et `CARGO_RESOLVER_LOCKFILE_PATH` et `CARGO_BUILD_BUILD_DIR` dans l'environnement du serveur,
   reçoivent 501, et chaque appel de cargo reçoit le lockfile et le dossier de build que Rusterpret
