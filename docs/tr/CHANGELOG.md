@@ -22,6 +22,7 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 - **Göreli değerler yerlerini korur.** `relative = true` ile `[env]`, `build.dep-info-basedir` ya da `source.<name>.directory` gibi bir değer, onu ayarlayan dosyanın klasörünün üstündeki klasöre aittir; anlık görüntü onu mutlak bir yol olarak tutar. Böyle değerleri yazdıran bir sayfa, yapılandırma projede, onun üstündeki bir klasörde ve cargo home'da iken `cargo run` gibi yanıt verir.
 - **Sunucunun ortamı önceliğini korur.** `--config` ortamdan önce gelir; bu yüzden sunucunun ortamının ayarladığı bir anahtar anlık görüntünün dışında bırakılır. İkisinin de ayarladığı ve cargo'nun birleştirdiği bir liste için yanıt 501'dir.
 - **Anlık görüntü, yapılandırmanın tuttuğunu tutar; bir token ya da parola da.** 0600 kipiyle çalıştırmanın klasörüne yazılır ve onunla birlikte kaldırılır; bir test, ikisinin de bir yanıtta, günlükte ya da önbellek klasöründe bırakılan bir dosyada görünmediğini güvenceye alır.
+- **cargo'ya sorulan klasör, bir sayfa için proje olarak kalır.** cargo artık önbelleğin bir klasöründe çalışıyor ve onu başlatan kabuk `PWD` değişkenini bu klasöre ayarlıyor. Anlık görüntünün ilk yapımı bunu sayfaya iletiyordu: `option_env!("PWD")` önbellekten bir yolla yanıt veriyordu ve yol her hazırlıkta değiştiği için `Cargo.toml` dosyasındaki her değişiklik analiz sürecini yeniden başlatıyordu, yaklaşık 50 ms. Bir sayfa orada yine 0.1.36'daki gibi projenin klasörünü okur ve analiz çalışmaya devam eder (`a_change_of_the_manifest_keeps_the_analysis_running_and_the_folder_a_page_reads_as_its_own`). Ardından derleyici çağrılarındaki her değişken 0.1.36 ile karşılaştırıldı: başka hiçbiri yeni klasöre bağlı değil (`no_variable_a_page_can_ask_for_names_the_folder_cargo_runs_in`). Ölçüm sayesinde, herhangi bir sürümden önce bulundu.
 - **Olduğu gibi kalanlar:** cargo home'un yapılandırmasını cargo her çağrıda kendisi okur ve arayüzün arkasında sunulan klasördeki `include`, bu sürümün bir incelemesi yapılana kadar 501 kalır.
 
 ### `cache prune`: başka bir prune'un kaldırmakta olduğu bir klasör (0.1.35, 0.1.36)
@@ -37,6 +38,7 @@ Aynı anda çalışan birkaç prune'dan biri, başka birinin o anda kaldırmakta
 
 - 0.1.36'nın listeledikleri.
 - Yeni: önbellek klasörünün üstünde olup projenin üstünde olmayan bir cargo yapılandırması ve hem bir yapılandırmanın hem de sunucunun ortamının ayarladığı bir liste.
+- Hâlâ: sayfadan farklı `overflow-checks` ayarına sahip bir paket (0.1.36'dan beri 501). Yeni bir test, böyle her durumun reddedildiğini ve hiçbirinin sessizce farklı yanıt vermediğini güvence altına alır; sayfanın yerelde kütüphanenin ürettiği bir `Iterator::sum` örneğini alıp kütüphaneyi izlediği yerde de. Örnek başına denetimler 0.1.38'in ilk maddesidir.
 
 ### Testler
 
@@ -58,6 +60,7 @@ Aynı anda çalışan birkaç prune'dan biri, başka birinin o anda kaldırmakta
 
 - **`git add -A` ile bir bayt kodu dosyası commit'lendi;** onu `testctl.py` dosyasını içe aktaran yeni bir test bırakmıştı. Deponun bekçisi böyle dosyaları tanımıyordu ve tanıdığında 0.1.27'den kalan ikinci bir dosya buldu. `git status --short` komutunun listelediği yalnızca bir sürümden önce değil, her commit'ten önce okunur ve testler Python'u `-B` ile çağırır.
 - **Anlık görüntü için ilk araç, önemli olduğu yerde kördü:** birim grafiği, ortam üzerinden giden bayraklarla ya da `[env]` ile değişmez ve anlık görüntüdeki bayrakların bir mutasyonu yeşil kaldı. Onları yazdıran sayfaların `cargo run` ile karşılaştırılması ikinci adımla geldi.
+- **Ölçüm, hiçbir testin sormadığını buldu:** `Cargo.toml` değişikliğinden sonraki bir istek, 0.1.36'daki 120 ms'ye karşılık 170 ms sürdü. Nedeni cargo'nun bir fazla çağrısı değil, cargo'nun çalıştığı yeni klasörü adlandıran ve sayfaya ulaşan bir kabuk değişkeni olan `PWD` idi. Bir ölçümdeki maliyet, bir bedel olarak yazılmadan önce nedenine kadar izlenir (`strace`, çağrılar ve ortamları yan yana).
 - **Yük altında kırmızı bir test yavaş bir makine değil, gerçek bir yarıştı.** İkinci prune'un satırı çalışan bir sürecin numarasını adlandırıyordu; neden tek bir satırdaydı. Kırmızı bir çalıştırma tekrarlanmadan önce okunur.
 
 ## 0.1.36 (2026-12-23)

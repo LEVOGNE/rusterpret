@@ -22,6 +22,7 @@ Bis 0.1.36 las jeder Aufruf von cargo die Konfigurationsdateien des Projekts neu
 - **Relative Werte behalten ihren Ort.** Ein Wert wie `[env]` mit `relative = true`, `build.dep-info-basedir` oder `source.<name>.directory` gehört zu dem Ordner über dem Ordner der Datei, die ihn setzt; der Schnappschuss hält ihn als absoluten Pfad. Eine Seite, die solche Werte ausgibt, antwortet wie `cargo run`, mit der Konfiguration im Projekt, in einem Ordner darüber und im Cargo-Home.
 - **Die Umgebung des Servers behält ihren Rang.** `--config` hat Vorrang vor der Umgebung, deshalb bleibt ein Schlüssel, den die Umgebung des Servers setzt, aus dem Schnappschuss heraus. Für eine Liste, die beide setzen und die cargo verbindet, ist die Antwort 501.
 - **Der Schnappschuss hält, was die Konfiguration hält, auch ein Token oder ein Passwort.** Er wird mit dem Modus 0600 in den Ordner des Laufs geschrieben und mit ihm entfernt; ein Test hält fest, dass keines von beiden in einer Antwort, im Log oder in einer Datei erscheint, die im Cache-Ordner zurückbleibt.
+- **Der Ordner, in dem cargo gefragt wird, bleibt für eine Seite das Projekt.** Cargo läuft jetzt in einem Ordner des Caches, und die Shell, die es startet, setzt `PWD` darauf. Der erste Bau des Schnappschusses gab das an die Seite weiter: `option_env!("PWD")` antwortete mit einem Pfad des Caches, und weil sich der Pfad mit jeder Vorbereitung ändert, startete jede Änderung von `Cargo.toml` den Analyseprozess neu, etwa 50 ms. Eine Seite liest dort wieder den Ordner des Projekts, wie in 0.1.36, und die Analyse läuft weiter (`a_change_of_the_manifest_keeps_the_analysis_running_and_the_folder_a_page_reads_as_its_own`). Danach wurde jede Variable an den Aufrufen des Compilers mit 0.1.36 verglichen: Keine andere hängt vom neuen Ordner ab (`no_variable_a_page_can_ask_for_names_the_folder_cargo_runs_in`). Gefunden durch die Messung, vor jedem Release.
 - **Was bleibt, wie es war:** Die Konfiguration des Cargo-Home liest cargo bei jedem Aufruf selbst, und hinter der Schnittstelle bleibt `include` im ausgelieferten Ordner bei 501, bis ein Review dieser Version abgeschlossen ist.
 
 ### `cache prune`: ein Ordner, den ein anderes prune entfernt (0.1.35, 0.1.36)
@@ -37,6 +38,7 @@ Von mehreren gleichzeitigen prunes konnte eines den versteckten Ordner nehmen, d
 
 - Was 0.1.36 aufführt.
 - Neu: eine Konfiguration von cargo über dem Cache-Ordner, die nicht über dem Projekt liegt, und eine Liste, die eine Konfiguration und die Umgebung des Servers beide setzen.
+- Weiterhin: ein Paket mit anderen `overflow-checks` als die Seite (501 seit 0.1.36). Ein neuer Test hält fest, dass jeder solche Fall abgelehnt wird und keiner still anders antwortet, auch dort, wo die Seite nativ eine Instanz von `Iterator::sum` übernimmt, die die Bibliothek erzeugt hat, und der Bibliothek folgt; die Prüfungen je Instanz sind der erste Punkt von 0.1.38.
 
 ### Tests
 
@@ -58,6 +60,7 @@ Von mehreren gleichzeitigen prunes konnte eines den versteckten Ordner nehmen, d
 
 - **Eine Datei mit Bytecode wurde mit `git add -A` committet,** zurückgelassen von einem neuen Test, der `testctl.py` importierte; der Wächter des Repositorys kannte solche Dateien nicht und fand, sobald er sie kannte, eine zweite aus 0.1.27. Was `git status --short` auflistet, wird vor jedem Commit gelesen, nicht nur vor einem Release, und Tests rufen Python mit `-B` auf.
 - **Das erste Instrument für den Schnappschuss war gerade dort blind, wo es darauf ankam:** Der Plan der Einheiten ändert sich nicht mit Flags, die über die Umgebung gehen, oder mit `[env]`, und eine Mutation der Flags im Schnappschuss blieb grün. Der Vergleich mit `cargo run` an Seiten, die sie ausgeben, kam mit dem zweiten Schritt.
+- **Die Messung fand, was kein Test fragte:** Eine Anfrage nach einer Änderung von `Cargo.toml` dauerte 170 ms neben 120 ms in 0.1.36. Die Ursache war nicht der eine zusätzliche Aufruf von cargo, sondern eine Variable der Shell, `PWD`, die den neuen Ordner nannte, in dem cargo läuft, und die Seite erreichte. Kosten in einer Messung werden bis zu ihrer Ursache verfolgt (`strace`, die Aufrufe und ihre Umgebung nebeneinander), bevor sie als Preis aufgeschrieben werden.
 - **Ein roter Test unter Last war ein echter Wettlauf, keine langsame Maschine.** Die Zeile des zweiten prune nannte die Nummer eines laufenden Prozesses, und darin stand die Ursache in einer Zeile. Ein roter Lauf wird gelesen, bevor er wiederholt wird.
 
 ## 0.1.36 (2026-12-23)

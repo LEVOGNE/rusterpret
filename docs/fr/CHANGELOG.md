@@ -23,6 +23,7 @@ Jusqu'à la 0.1.36, chaque appel de cargo relisait les fichiers de configuration
 - **Les valeurs relatives gardent leur place.** Une valeur comme `[env]` avec `relative = true`, `build.dep-info-basedir` ou `source.<name>.directory` appartient au dossier au-dessus du dossier du fichier qui la fixe ; l'instantané la garde sous forme de chemin absolu. Une page qui affiche de telles valeurs répond comme `cargo run` avec la configuration dans le projet, dans un dossier au-dessus de lui et dans le cargo home.
 - **L'environnement du serveur garde son rang.** `--config` l'emporte sur l'environnement, donc une clé que l'environnement du serveur fixe est laissée hors de l'instantané. Pour une liste que les deux fixent, et que cargo réunit, la réponse est 501.
 - **L'instantané contient ce que contient la configuration, aussi un jeton ou un mot de passe.** Il est écrit avec le mode 0600 dans le dossier de l'exécution et supprimé avec lui ; un test tient qu'aucun des deux n'apparaît dans une réponse, dans le journal ou dans un fichier laissé dans le dossier de cache.
+- **Le dossier dans lequel cargo est interrogé reste le projet pour une page.** Cargo s'exécute désormais dans un dossier du cache, et le shell qui le lance y fixe `PWD`. La première version de l'instantané le transmettait à la page : `option_env!("PWD")` répondait par un chemin du cache et, comme ce chemin change à chaque préparation, chaque modification de `Cargo.toml` relançait le processus d'analyse, environ 50 ms. Une page y lit de nouveau le dossier du projet, comme dans la 0.1.36, et l'analyse continue de tourner (`a_change_of_the_manifest_keeps_the_analysis_running_and_the_folder_a_page_reads_as_its_own`). Chaque variable aux appels du compilateur a ensuite été comparée à la 0.1.36 : aucune autre ne dépend du nouveau dossier (`no_variable_a_page_can_ask_for_names_the_folder_cargo_runs_in`). Trouvé par la mesure, avant toute publication.
 - **Ce qui reste comme avant :** la configuration du cargo home est lue par cargo lui-même à chaque appel, et derrière l'interface `include` dans le dossier servi reste 501 jusqu'à ce qu'une revue de cette version soit faite.
 
 ### `cache prune` : un dossier qu'un autre prune est en train de supprimer (0.1.35, 0.1.36)
@@ -38,6 +39,7 @@ De plusieurs prunes simultanés, l'un pouvait prendre le dossier caché qu'un au
 
 - Ce que liste la 0.1.36.
 - Nouveau : une configuration de cargo au-dessus du dossier de cache qui n'est pas au-dessus du projet, et une liste que fixent à la fois une configuration et l'environnement du serveur.
+- Toujours : un paquet avec d'autres `overflow-checks` que la page (501 depuis la 0.1.36). Un nouveau test garantit que chacun de ces cas est refusé et qu'aucun ne répond autrement en silence, y compris là où, en natif, la page reprend une instance d'`Iterator::sum` créée par la bibliothèque et suit la bibliothèque ; les vérifications par instance sont le premier point de la 0.1.38.
 
 ### Tests
 
@@ -59,6 +61,7 @@ De plusieurs prunes simultanés, l'un pouvait prendre le dossier caché qu'un au
 
 - **Un fichier de bytecode a été committé avec `git add -A`,** laissé par un nouveau test qui importait `testctl.py` ; le gardien du dépôt ne connaissait pas de tels fichiers et en a trouvé un second de la 0.1.27 dès qu'il les a connus. Ce que liste `git status --short` est lu avant chaque commit, pas seulement avant une release, et les tests appellent Python avec `-B`.
 - **Le premier instrument pour l'instantané était aveugle là où cela comptait :** le graphe des unités ne change pas avec des flags qui passent par l'environnement ni avec `[env]`, et une mutation des flags dans l'instantané est restée verte. La comparaison avec `cargo run` de pages qui les affichent est venue avec la deuxième étape.
+- **La mesure a trouvé ce qu'aucun test ne demandait :** une requête après une modification de `Cargo.toml` prenait 170 ms contre 120 ms dans la 0.1.36. La cause n'était pas l'appel supplémentaire de cargo, mais une variable du shell, `PWD`, qui nommait le nouveau dossier où s'exécute cargo et atteignait la page. Un coût dans une mesure est suivi jusqu'à sa cause (`strace`, les appels et leur environnement côte à côte) avant d'être noté comme un prix.
 - **Un test rouge sous charge était une vraie course, pas une machine lente.** La ligne du second prune nommait le numéro d'un processus en cours, ce qui était la cause en une ligne. Une exécution rouge se lit avant d'être répétée.
 
 ## 0.1.36 (2026-12-23)
