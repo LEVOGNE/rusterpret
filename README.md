@@ -1971,6 +1971,10 @@ English.
   the protection of the configuration of cargo behind the interface is shown by this rule of
   names alone and not by a run: the test of the 23 spellings ran on Linux, where the
   spellings are different names, and was not run on a Mac.
+- Since 0.1.37 `include` in the served folder is taken behind the interface, and a file of the
+  configuration swapped for a link before cargo reads it is refused. The test of that swap
+  (`behind_the_interface_an_included_file_swapped_for_a_link_before_cargo_reads_it_is_refused`)
+  ran on Linux and was not run on macOS: the checking agent on the Mac declined it.
 - Since 0.1.36 `resolver.lockfile-path` and `build.build-dir` in a configuration of cargo, and
   `CARGO_RESOLVER_LOCKFILE_PATH` and `CARGO_BUILD_BUILD_DIR` in the environment of the server, are
   answered with 501, and every call of cargo gets the lockfile and the build folder Rusterpret gives
