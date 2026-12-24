@@ -1,0 +1,120 @@
+panics u8 iter().sum
+panics u8 iter().copied().sum
+panics u8 iter().cloned().sum
+panics u8 array into_iter().sum
+panics u8 vec into_iter().sum
+panics u8 iter().product
+panics u8 iter().copied().product
+panics u8 range inclusive sum
+panics u8 rev sum
+panics u8 option sum
+panics u16 iter().sum
+panics u16 iter().copied().sum
+panics u16 iter().cloned().sum
+panics u16 array into_iter().sum
+panics u16 vec into_iter().sum
+panics u16 iter().product
+panics u16 iter().copied().product
+panics u16 range inclusive sum
+panics u16 rev sum
+panics u16 option sum
+panics u32 iter().sum
+panics u32 iter().copied().sum
+panics u32 iter().cloned().sum
+panics u32 array into_iter().sum
+panics u32 vec into_iter().sum
+panics u32 iter().product
+panics u32 iter().copied().product
+panics u32 range inclusive sum
+panics u32 rev sum
+panics u32 option sum
+panics u64 iter().sum
+panics u64 iter().copied().sum
+panics u64 iter().cloned().sum
+panics u64 array into_iter().sum
+panics u64 vec into_iter().sum
+panics u64 iter().product
+panics u64 iter().copied().product
+panics u64 range inclusive sum
+panics u64 rev sum
+panics u64 option sum
+panics u128 iter().sum
+panics u128 iter().copied().sum
+panics u128 iter().cloned().sum
+panics u128 array into_iter().sum
+panics u128 vec into_iter().sum
+panics u128 iter().product
+panics u128 iter().copied().product
+panics u128 range inclusive sum
+panics u128 rev sum
+panics u128 option sum
+panics usize iter().sum
+panics usize iter().copied().sum
+panics usize iter().cloned().sum
+panics usize array into_iter().sum
+panics usize vec into_iter().sum
+panics usize iter().product
+panics usize iter().copied().product
+panics usize range inclusive sum
+panics usize rev sum
+panics usize option sum
+panics i8 iter().sum
+panics i8 iter().copied().sum
+panics i8 iter().cloned().sum
+panics i8 array into_iter().sum
+panics i8 vec into_iter().sum
+panics i8 iter().product
+panics i8 iter().copied().product
+panics i8 range inclusive sum
+panics i8 rev sum
+panics i8 option sum
+panics i16 iter().sum
+panics i16 iter().copied().sum
+panics i16 iter().cloned().sum
+panics i16 array into_iter().sum
+panics i16 vec into_iter().sum
+panics i16 iter().product
+panics i16 iter().copied().product
+panics i16 range inclusive sum
+panics i16 rev sum
+panics i16 option sum
+panics i32 iter().sum
+panics i32 iter().copied().sum
+panics i32 iter().cloned().sum
+panics i32 array into_iter().sum
+panics i32 vec into_iter().sum
+panics i32 iter().product
+panics i32 iter().copied().product
+panics i32 range inclusive sum
+panics i32 rev sum
+panics i32 option sum
+panics i64 iter().sum
+panics i64 iter().copied().sum
+panics i64 iter().cloned().sum
+panics i64 array into_iter().sum
+panics i64 vec into_iter().sum
+panics i64 iter().product
+panics i64 iter().copied().product
+panics i64 range inclusive sum
+panics i64 rev sum
+panics i64 option sum
+panics i128 iter().sum
+panics i128 iter().copied().sum
+panics i128 iter().cloned().sum
+panics i128 array into_iter().sum
+panics i128 vec into_iter().sum
+panics i128 iter().product
+panics i128 iter().copied().product
+panics i128 range inclusive sum
+panics i128 rev sum
+panics i128 option sum
+panics isize iter().sum
+panics isize iter().copied().sum
+panics isize iter().cloned().sum
+panics isize array into_iter().sum
+panics isize vec into_iter().sum
+panics isize iter().product
+panics isize iter().copied().product
+panics isize range inclusive sum
+panics isize rev sum
+panics isize option sum
