@@ -6234,18 +6234,45 @@ struct Optional {
 
 impl<'tcx> mir::visit::Visitor<'tcx> for Optional {
     fn visit_operand(&mut self, operand: &mir::Operand<'tcx>, location: mir::Location) {
-        if matches!(
-            operand,
-            mir::Operand::RuntimeChecks(mir::RuntimeChecks::OverflowChecks)
-        ) {
-            self.found = true;
+        match operand {
+            mir::Operand::RuntimeChecks(mir::RuntimeChecks::OverflowChecks) => self.found = true,
+            mir::Operand::Constant(constant) => {
+                let ty = constant.const_.ty();
+                let hidden = ty.walk().any(|part| {
+                    part.as_type()
+                        .is_some_and(|part| matches!(part.kind(), ty::FnPtr(..) | ty::Dynamic(..)))
+                });
+                if hidden {
+                    self.found = true;
+                }
+            }
+            _ => {}
         }
         self.super_operand(operand, location);
+    }
+
+    fn visit_rvalue(&mut self, rvalue: &mir::Rvalue<'tcx>, location: mir::Location) {
+        if let mir::Rvalue::Cast(mir::CastKind::PointerCoercion(coercion, _), _, target) = rvalue {
+            let dynamic = target.walk().any(|part| {
+                part.as_type()
+                    .is_some_and(|part| matches!(part.kind(), ty::Dynamic(..)))
+            });
+            let pointed = matches!(
+                coercion,
+                ty::adjustment::PointerCoercion::ReifyFnPointer(_)
+                    | ty::adjustment::PointerCoercion::ClosureFnPointer(_)
+            );
+            if pointed || (dynamic && matches!(coercion, ty::adjustment::PointerCoercion::Unsize)) {
+                self.found = true;
+            }
+        }
+        self.super_rvalue(rvalue, location);
     }
 }
 
 struct Makers<'tcx> {
     uniform: bool,
+    mark: u64,
     reached: HashMap<Instance<'tcx>, bool>,
     settings: HashMap<CrateNum, (bool, bool, Vec<CrateNum>)>,
     split: bool,
@@ -6276,8 +6303,11 @@ impl<'tcx> Makers<'tcx> {
         }
         let own = tcx.sess.overflow_checks();
         let uniform = settings.values().all(|(checks, _, _)| *checks == own);
+        let mut hasher = DefaultHasher::new();
+        profiles.hash(&mut hasher);
         Makers {
             uniform,
+            mark: hasher.finish(),
             settings,
             split: false,
             reached: HashMap::new(),
@@ -7222,7 +7252,11 @@ impl<'tcx> Lowering<'tcx> {
         };
         let made = match self.makers.uniform {
             true => String::new(),
-            false => format!(" made by {}", self.tcx.crate_name(maker)),
+            false => format!(
+                " made by {} under {:016x}",
+                self.tcx.crate_name(maker),
+                self.makers.mark
+            ),
         };
         let key = format!(
             "{}{declared}{checks}{made}",
@@ -18564,11 +18598,16 @@ impl Crates {
         if uniform {
             return Ok(Vec::new());
         }
+        let words: Vec<&str> = flags.unwrap_or_default().split('\u{1f}').collect();
         let flagged = |name: &str| {
-            flags
-                .unwrap_or_default()
-                .split('\u{1f}')
-                .any(|word| word.contains(name))
+            words.iter().enumerate().any(|(at, word)| {
+                let set = |value: &str| value.starts_with(&format!("{name}="));
+                word.strip_prefix("-C")
+                    .is_some_and(|rest| !rest.is_empty() && set(rest))
+                    || word.strip_prefix("--codegen=").is_some_and(set)
+                    || ((*word == "-C" || *word == "--codegen")
+                        && words.get(at + 1).is_some_and(|next| set(next)))
+            })
         };
         if flagged("overflow-checks") {
             return Ok(Vec::new());
