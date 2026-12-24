@@ -46,6 +46,86 @@ mit einem älteren Programm laufen, stellt vor jedem Lauf den Zustand des Page C
 andere Prozesse verbrauchen, und führt die übrigen Messungen eines Abschnitts aus. `CONTRIBUTING.md`
 beschreibt seine Phasen.
 
+## 0.1.37
+
+Gemessen am 2026-12-24 auf der unter 0.0.3 beschriebenen Linux-Maschine, mit derselben Toolchain wie
+0.1.36. Was sich auf dem Weg einer Anfrage geändert hat: Eine Anfrage nach einer Änderung des
+Manifests oder einer Konfiguration von cargo fragt `cargo config get --show-origin` einmal mehr und
+schreibt den Schnappschuss; eine Anfrage nach einer Änderung einer Seite tut das nicht. **Diese
+Messung lief nicht auf einer ruhigen Maschine, und sie ist nicht die vollständige Messung der
+Version.** Die tägliche Prüfung des Systems über seine Dateien (`aide`) lief und belastete die
+Platte (der Druck von Ein- und Ausgabe, den der Kernel meldet, lag zum Schluss bei 58 bis 65
+Prozent), und keine der 9 Wartezeiten auf eine Last unter 0.9 erreichte sie. Die Phasen `benchmarks`
+und `crates` von `measure.py` liefen gegen 0.1.36, wie von crates.io installiert, von 05:54 bis
+06:22, auf dem Release-Build von `3760904c`, dessen Programm das des Tags ist
+(`research/2026-12-24-0.1.37/measurement/`). Die beiden Programme liefen im Wechsel, sodass die
+Platte auf beiden gleich lastete: **Die Mediane lassen sich vergleichen, die p95 und die höchsten
+Werte nicht.** Während des ersten Laufs des älteren Programms liefen einige Minuten lang die Tests
+eines anderen Zweigs auf derselben Maschine; andere Prozesse nutzten in diesem Lauf 0.16
+Prozessoren. Die vollständige Messung folgt in einem Fenster am Abend ohne `aide`.
+
+| Umgebung | Wert |
+| --- | --- |
+| Maschine | AMD Ryzen 9 3950X, 16 Kerne, 32 Threads, 60 GiB Arbeitsspeicher |
+| Platte der gemessenen Ordner | WDC WD30EFRX, eine Festplatte von 3 TB, die sich dreht, mit ext4 (`noatime`) |
+| System | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, läuft seit dem Neustart vom 2026-12-10 um 05:31 |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Build | Profil `release` mit den Vorgaben von cargo, Binärdatei von 2,951,976 Bytes, der Build des Commits `3760904c` |
+| Verglichen mit | `rusterpret` 0.1.36, wie es von crates.io installiert wird, 2,875,848 Bytes |
+| Limits | 100,000,000 Schritte, 1,000 verschachtelte Aufrufe, ein Stack von 4 MiB und ein Heap von 64 MiB pro Anfrage |
+| Last | keine der 9 Wartezeiten auf eine Last unter 0.9 erreichte sie, die Last lag bei 1.29 bis 1.87, als ein Lauf begann; andere Prozesse nutzten während eines Laufs 0.05 bis 0.23 Prozessoren; kein Lauf wurde wiederholt |
+| Prozessortakt | Governor `schedutil` mit `acpi-cpufreq`: Der Prozessor senkt seinen Takt, wenn er nichts zu tun hat |
+
+### Anfragen in 0.1.37
+
+Drei Läufe des Benchmarks je Programm im Wechsel, ohne die Schnittstelle, die Bibliothek vor jedem
+Lauf aus dem Seitencache entfernt. Der niedrigste und der höchste Median und p95 der drei Läufe, in
+Millisekunden.
+
+| Messung | Messwerte | 0.1.36 Median | 0.1.36 p95 | 0.1.37 Median | 0.1.37 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Prozessstart, bis der Port offen ist | 20 | 7.554 bis 7.817 | 8.394 bis 10.052 | 7.212 bis 7.435 | 7.981 bis 11.035 |
+| Erste Anfrage eines frischen Prozesses | 20 | 36.120 bis 45.146 | 48.248 bis 60.048 | 36.451 bis 44.995 | 49.482 bis 60.851 |
+| Anfrage auf eine wiederverwendete Version, 7 Zeilen | 5,000 | 0.168 bis 0.199 | 0.199 bis 0.243 | 0.149 bis 0.164 | 0.183 bis 0.228 |
+| Anfrage nach einer Änderung, 7 Zeilen | 300 | 6.181 bis 6.259 | 8.504 bis 9.287 | 6.177 bis 6.280 | 8.741 bis 9.406 |
+| Anfrage nach einer Änderung, 59 Zeilen | 300 | 7.812 bis 7.928 | 8.576 bis 10.919 | 7.821 bis 8.056 | 8.799 bis 9.943 |
+| Anfrage nach einer Änderung, Typfehler | 300 | 10.492 bis 10.553 | 14.803 bis 16.040 | 10.336 bis 10.534 | 13.489 bis 15.456 |
+| Anfrage nach einer Änderung, 196 Zeilen | 300 | 35.599 bis 36.169 | 44.948 bis 55.345 | 35.384 bis 36.098 | 47.123 bis 49.515 |
+| Anfrage nach einer Änderung an einem Modul, 101 Zeilen | 300 | 24.602 bis 24.823 | 33.863 bis 35.314 | 24.665 bis 24.767 | 32.685 bis 35.317 |
+| Anfrage fib(27), interpretiert | 30 | 31.471 bis 31.710 | 32.802 bis 34.769 | 30.843 bis 31.467 | 32.255 bis 32.595 |
+| Anfrage, vom Schrittlimit gestoppt | 10 | 481.791 bis 488.226 | 491.775 bis 496.542 | 471.717 bis 484.402 | 485.967 bis 491.291 |
+| Formular, das einen Vorgang speichert (`sync_all`) | 300 | 122.540 bis 177.658 | 144.855 bis 268.522 | 122.607 bis 166.506 | 135.039 bis 211.573 |
+| Formular für einen Vorgang, der schon gespeichert ist | 300 | 0.409 bis 0.427 | 0.689 bis 0.718 | 0.409 bis 0.440 | 0.681 bis 0.803 |
+
+- **Die Mediane von neun Zeilen überlappen mit denen von 0.1.36, und drei liegen mit 0.1.37
+  niedriger:** der Prozessstart, 7.212 bis 7.435 ms neben 7.554 bis 7.817 ms, die Anfrage auf eine
+  wiederverwendete Version, 0.149 bis 0.164 ms neben 0.168 bis 0.199 ms, und fib(27), 30.843 bis
+  31.467 ms neben 31.471 bis 31.710 ms. Keine Zeile liegt höher. Anfragen, die nur interpretieren,
+  verschieben sich zwischen Builds um einige Prozent (M5 der Bestandsaufnahme), deshalb ist das kein
+  Gewinn von 0.1.37.
+- **Die Platte zeigt sich in beiden Programmen gleich:** Das Formular, das einen Vorgang speichert,
+  braucht 122.540 bis 177.658 ms und 122.607 bis 166.506 ms im Median, wo es auf der ruhigen
+  Maschine 77 bis 78 ms brauchte.
+- **Von den elf Beispielprogrammen liegen zwei außerhalb,** mit denselben Schritten:
+  `abstractions.rs` liegt mit 0.1.37 höher, 0.381 bis 0.409 ms neben 0.375 bis 0.379 ms, und
+  `math.rs` niedriger, 3.103 bis 3.183 ms neben 3.192 bis 3.224 ms. Natives fib(27) im Prozess des
+  Tests, der keinen Code von Rusterpret ausführt, liegt ebenfalls höher, 0.547 bis 0.552 ms neben
+  0.521 bis 0.545 ms.
+- **Die Binärdatei ist 76,128 Bytes größer** als die von 0.1.36; eine Ursache wird nicht behauptet.
+
+### Eine Seite eines Projekts in 0.1.37
+
+- **Die Phase `crates`, drei Läufe des neuen Programms:** Die Anfrage nach einer Änderung von
+  `Cargo.toml` dauert 134.74 bis 135.34 ms im Median, wo 0.1.36 auf der ruhigen Maschine 120.4 bis
+  121.7 ms brauchte; das ist der Preis des Schnappschusses, ein Aufruf von cargo mehr. Spätere
+  Starts bereiten die Abhängigkeiten in 129 bis 200 ms vor (in zwei Läufen 129 ms, in einem 200 ms),
+  die Anfrage nach einer Änderung der Seite dauert 6.85 bis 7.04 ms, eine unveränderte Anfrage 0.42
+  bis 0.50 ms.
+- **Unterwegs, vor jedem Release,** fand die Messung, dass der erste Bau des Schnappschusses bei
+  jeder Änderung von `Cargo.toml` den Analyseprozess neu startete, 170 ms statt 120 ms; Ursache und
+  Korrektur stehen unter 0.1.37 im Changelog und in
+  `research/2026-12-24-snapshot/pwd-and-the-analysis.md`.
+
 ## 0.1.36
 
 Gemessen am 2026-12-23 auf der unter 0.0.3 beschriebenen Linux-Maschine, mit derselben Toolchain wie

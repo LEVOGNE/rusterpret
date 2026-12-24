@@ -10,7 +10,7 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
-## 0.1.37 (@DATE@)
+## 0.1.37 (2026-12-24)
 
 0.1.37, 0.1.36'nın açık bıraktığı pencereyi kapatır: cargo bir projenin yapılandırmasını bir kez okur ve Rusterpret'in denetlediği şey, ondan sonraki her çağrı için geçerli olandır. Ayrıca 0.1.35 ve 0.1.36'nın `cache prune` komutunu ve test denetimini düzeltir. 0.1.36 ile yanıt veren bir sayfa aynı yanıtı verir; yalnızca "Henüz desteklenmeyenler" altında adı geçen üç durum farklıdır; arayüzün arkasında, sunulan klasördeki `include` yeniden çalışır.
 
@@ -54,19 +54,25 @@ Aynı anda çalışan birkaç prune'dan biri, başka birinin o anda kaldırmakta
 
 ### Testler
 
-@TESTS@
+- Paket, 0.1.36'nın 476 testine karşılık 494 test içerir. Yeni olanlar arasında şunlar var: anlık görüntü olmadan ve anlık görüntüyle cargo'nun planı, `cargo run` yanında üç yerde bir yapılandırmanın bayrakları ve değişkenleri, cargo beklerken `[env]` altına yazılan değişken, bir yapılandırmanın gizli bilgisinin hiçbir yanıtta, günlükte ya da bırakılan dosyada görünmemesi, sonlandırılmış bir sunucunun anlık görüntüsünün sonraki başlatmada kaldırılması ve cargo'nun son çağrısından sonra kaldırılması, hâlâ çalışan bir sunucunun çalıştırmalarına dokunulmaması, iki dosyadan gelen `[env]` altındaki göreli bir değer dört yerleşimde, bir bağlantı üzerinden ve `[env]` ile zorlanan `PWD`, bir sayfanın isteyebileceği on beş değişken, manifestin bir değişikliğinden sonra çalışmaya devam eden analiz, arayüzün arkasında biçimiyle ve pencerede iki kez değiştirilen `include`, cargo home'un eksik bir klasörden geçen bir include'u, bir sayfanın ve kütüphanesinin sekiz ayarda taşma denetimleri, başka birinin yanında bir prune ve süreç gruplarını sonlandıran ve bütçesini seçen test denetimi.
+- Mutasyonlar, her biri derlenip kendi testine karşı çalıştırıldı ve kırmızıydı: verilmeyen anlık görüntü, anlık görüntüyle projede çalıştırılan cargo, ortamın ayarladığı anahtarların anlık görüntüde tutulması, göreli bir değerin temelinin `relative` değerinden alınması, `PWD` değişkeninin çözümlenmesi, `PWD` değişkeninin her zaman değiştirilmesi, sonlandırılmış bir sunucunun çalıştırmalarının kaldırılmaması, anlık görüntünün çalıştırmanın sonuna kadar bırakılması, hâlâ çalışan bir sunucunun çalıştırmalarının da kaldırılması, anlık görüntünün kipinin açılması, anlık görüntünün kaynaklarının denetiminin dışarıda bırakılması ya da bilinmeyen bir dosyayı geçirmesi, düzleştirilmeyen dahil edilmiş bir yol, başka bir prune'un kilidinin yok sayılması, başka taşma denetimlerinin reddinin dışarıda bırakılması, manifestin her değişikliğinde başlatılan analiz süreci. İki mutasyon görülebilecek hiçbir şeyi değiştirmez ve böyle adlandırılır: test denetiminin her profili için sakin bütçe (`nightly` ve `full` sabit bütçeleri `quick` bütçesinin en fazlasının üstündedir) ve dahil edilen bir dosyanın denetiminde adların ikinci bir sayımı; bunu kaynakların denetimi yeniden yapar.
+- Beş test, bir Mac'teki denetim düşünülerek yenidir: arayüz olmadan değişkenler ve sonlandırılmış sunucu bir anahtar olmadan çalışır ve yalnızca bir sınırı bilerek deneyen bölüm bir anahtarı korur.
 
 ### Ölçülenler
 
-@MEASURED@
+**Sakin bir makinede değil ve sürümün tam ölçümü değil:** sistemin dosyalarını her gün denetlemesi (`aide`) diske yük bindirdi ve 0.9'un altında bir yük için 9 beklemenin hiçbiri ona ulaşmadı. `measure.py` betiğinin `benchmarks` ve `crates` aşamaları, kurulduğu haliyle 0.1.36'ya karşı sırayla, `3760904c` derlemesi üzerinde çalıştı (`BENCHMARKS.md`, `research/2026-12-24-0.1.37/measurement/`).
+
+- **Her isteğin medyanı 0.1.36 ile örtüşür ya da daha düşüktür,** hiçbiri daha yüksek değildir: yeni bir sürecin ilk isteği 36.451 ila 44.995 ms sürer, 36.120 ila 45.146 ms'nin yanında; 196 satırlık bir düzenlemeden sonraki istek 35.384 ila 36.098 ms, 35.599 ila 36.169 ms'nin yanında. p95 ve en yüksek değerler diskin yükü altında karşılaştırılamaz.
+- **Anlık görüntünün bedeli:** `Cargo.toml` değişikliğinden sonraki bir istek medyanda 134.74 ila 135.34 ms sürer; 0.1.36 sakin makinede 120.4 ila 121.7 ms sürmüştü. Bir sayfanın değişikliğinden sonraki bir istek etkilenmez, 6.85 ila 7.04 ms.
+- Tam ölçüm, `aide` olmayan bir akşam penceresinde gelir.
 
 ### 0.1.37'nin doğrulanması
 
-@FULL@
+`testctl.py full`, etiketin durumu üzerinde, ondan önceki son adımdır; sonucu bu cümlenin yerini alır.
 
-@REVIEW@
+Ekipten kodu yazmamış bir ajan, 0.1.37'yi yayımlanmış 0.1.36'nın yanında üç turda inceledi (`review-0.1.37` dalı, `research/2026-12-24-0.1.37-review/`). İlk bölümde (`016756a4` ile `92df72f8` arası) `config get --show-origin` sonrasında cargo'nun hiçbir çağrısının projenin ya da onun üstündeki bir yapılandırmayı okumadığını (cargo'nun açtığı dosyaların bir izi) ve dört hata buldu: yukarıdaki F12 ile F15 arası. `d0011709` deltasında F12 ile F15 arasının düzeltildiğini ve üçüncü aşamanın tuttuğunu, denetim ile cargo'nun okuması arasındaki hiçbir değiştirmenin bir yanıta dışarıdan içerik getirmediğini, ayrıca testlerde üç boşluğu ve F16'yı buldu. `3760904c` üzerinde T1 ile T3 arasının ve F16'nın kapandığını ve yeni hiçbir şey olmadığını buldu; testlerde bir boşluk daha (başlayan bir sunucunun, sonlandırılmış bir sunucunun bıraktığı kilit dosyası) 0.1.38'e gider.
 
-@MAC@
+Apple Silicon'lu bir Mac'te (macOS 27.3) "Rusterpret Debugger" ajanı `92df72f8`, `d0011709`, `158478e5` ve `3760904c` adaylarını denetledi (`research/2026-12-24-0.1.37/`). Taşma testi sekiz ayarın hepsinde Linux'taki gibi yanıt verdi, sayfanın kütüphanesinden opt-level 0'da aldığı `Iterator::sum` örneği de dahil; `/var/tmp` altında ve kendine ait bir bağlantı üzerinden `PWD`, `cargo run` gibi yanıt verdi; dört yerleşimde F12, sonlandırılmış bir sunucuyla F13, arayüz olmadan değişkenler ve bir sunucunun çalıştırmalarının kaldırılması Linux'taki gibi yanıt verdi. Orada, cargo home'un eksik bir klasörden geçen bir include'unun testi (F16) ve hatanın yerleri testinin göreli cargo home'u `isolation-probe` anahtarıyla bütün olarak dışarıda bırakılır; bunlar denetleyen ajanın kendi hazırladığı test projeleri üzerindeki çalıştırmalarıyla gösterildi. Pencerede bir değiştirmenin iki testi (P29, P30) orada reddedildi ve yalnızca Linux'ta çalıştı. `3760904c` üzerinde takım yeniden çalıştı: 494 durumdan 330'u tamamen geçti, 14'ü kısmen, 115'i anahtarları nedeniyle dışarıda bırakıldı, 34'ü yok sayıldı ve belgelerin testi yalnızca bu değişiklik günlüğünün yer tutucularında kırmızıydı.
 
 ### 0.1.37'deki hatalar ve öğrettikleri
 

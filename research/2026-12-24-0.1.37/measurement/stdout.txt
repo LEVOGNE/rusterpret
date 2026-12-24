@@ -1,0 +1,97 @@
+05:54:44 load 2.54 $WORK/pub036/inst-line/bin/rusterpret is version 0.1.36, started in 0.07 s
+05:54:44 load 2.54 $WORK/wtm37/target/release/rusterpret is version 0.1.37, started in 0.01 s
+05:54:44 load 2.54 benchmark-older-1 attempt 1: waiting up to 300 s for a load average below 0.90, now 2.54
+05:59:44 load 1.29 benchmark-older-1 attempt 1: waited 300 s, load 1.29, threshold 0.90 not reached, measuring anyway
+05:59:45 load 1.29 dropped 100 library files from the page cache
+05:59:45 load 1.29 start benchmark-older-1 attempt 1
+06:02:11 load 3.02 end benchmark-older-1 exit 0, other processes used 0.16 processors on average
+06:02:11 load 3.02 kept benchmark-older-1 with 0.16 processors used by other processes
+06:02:11 load 3.02 benchmark-1 attempt 1: waiting up to 60 s for a load average below 0.90, now 3.02
+06:03:11 load 1.87 benchmark-1 attempt 1: waited 60 s, load 1.87, threshold 0.90 not reached, measuring anyway
+06:03:12 load 1.87 dropped 100 library files from the page cache
+06:03:12 load 1.87 start benchmark-1 attempt 1
+06:05:31 load 2.56 end benchmark-1 exit 0, other processes used 0.15 processors on average
+06:05:31 load 2.56 kept benchmark-1 with 0.15 processors used by other processes
+06:05:31 load 2.56 benchmark-older-2 attempt 1: waiting up to 60 s for a load average below 0.90, now 2.56
+06:06:31 load 1.62 benchmark-older-2 attempt 1: waited 60 s, load 1.62, threshold 0.90 not reached, measuring anyway
+06:06:31 load 1.62 dropped 100 library files from the page cache
+06:06:31 load 1.62 start benchmark-older-2 attempt 1
+06:09:03 load 2.34 end benchmark-older-2 exit 0, other processes used 0.20 processors on average
+06:09:03 load 2.34 kept benchmark-older-2 with 0.20 processors used by other processes
+06:09:03 load 2.34 benchmark-2 attempt 1: waiting up to 60 s for a load average below 0.90, now 2.34
+06:10:03 load 1.64 benchmark-2 attempt 1: waited 60 s, load 1.64, threshold 0.90 not reached, measuring anyway
+06:10:03 load 1.64 dropped 100 library files from the page cache
+06:10:03 load 1.64 start benchmark-2 attempt 1
+06:12:31 load 2.50 end benchmark-2 exit 0, other processes used 0.23 processors on average
+06:12:31 load 2.50 kept benchmark-2 with 0.23 processors used by other processes
+06:12:31 load 2.50 benchmark-older-3 attempt 1: waiting up to 60 s for a load average below 0.90, now 2.50
+06:13:31 load 1.65 benchmark-older-3 attempt 1: waited 60 s, load 1.65, threshold 0.90 not reached, measuring anyway
+06:13:31 load 1.65 dropped 100 library files from the page cache
+06:13:31 load 1.65 start benchmark-older-3 attempt 1
+06:15:43 load 2.47 end benchmark-older-3 exit 0, other processes used 0.17 processors on average
+06:15:43 load 2.47 kept benchmark-older-3 with 0.17 processors used by other processes
+06:15:43 load 2.47 benchmark-3 attempt 1: waiting up to 60 s for a load average below 0.90, now 2.47
+06:16:43 load 1.58 benchmark-3 attempt 1: waited 60 s, load 1.58, threshold 0.90 not reached, measuring anyway
+06:16:44 load 1.58 dropped 100 library files from the page cache
+06:16:44 load 1.58 start benchmark-3 attempt 1
+06:18:56 load 2.31 end benchmark-3 exit 0, other processes used 0.15 processors on average
+06:18:56 load 2.31 kept benchmark-3 with 0.15 processors used by other processes
+06:18:56 load 2.31 crates-1: waiting up to 60 s for a load average below 0.90, now 2.31
+06:19:56 load 1.58 crates-1: waited 60 s, load 1.58, threshold 0.90 not reached, measuring anyway
+06:19:56 load 1.58 start crates-1
+06:20:03 load 1.69 end crates-1, other processes used 0.17 processors on average
+06:20:03 load 1.69 crates-2: waiting up to 60 s for a load average below 0.90, now 1.69
+06:21:03 load 1.36 crates-2: waited 60 s, load 1.36, threshold 0.90 not reached, measuring anyway
+06:21:03 load 1.36 start crates-2
+06:21:09 load 1.53 end crates-2, other processes used 0.05 processors on average
+06:21:09 load 1.53 crates-3: waiting up to 60 s for a load average below 0.90, now 1.53
+06:22:09 load 1.34 crates-3: waited 60 s, load 1.34, threshold 0.90 not reached, measuring anyway
+06:22:09 load 1.34 start crates-3
+06:22:16 load 1.40 end crates-3, other processes used 0.05 processors on average
+
+waits for a quiet machine (9 waits, threshold 0.90)
+| waits | threshold reached | not reached | waited in all s | longest wait s |
+| ---: | ---: | ---: | ---: | ---: |
+| 9 | 0 | 9 | 780 | 300 |
+not reached: benchmark-older-1 attempt 1 at 2026-12-24 05:59:44, waited 300 s, load 1.29
+not reached: benchmark-1 attempt 1 at 2026-12-24 06:03:11, waited 60 s, load 1.87
+not reached: benchmark-older-2 attempt 1 at 2026-12-24 06:06:31, waited 60 s, load 1.62
+not reached: benchmark-2 attempt 1 at 2026-12-24 06:10:03, waited 60 s, load 1.64
+not reached: benchmark-older-3 attempt 1 at 2026-12-24 06:13:31, waited 60 s, load 1.65
+not reached: benchmark-3 attempt 1 at 2026-12-24 06:16:43, waited 60 s, load 1.58
+not reached: crates-1 at 2026-12-24 06:19:56, waited 60 s, load 1.58
+not reached: crates-2 at 2026-12-24 06:21:03, waited 60 s, load 1.36
+not reached: crates-3 at 2026-12-24 06:22:09, waited 60 s, load 1.34
+
+the older program against this one, libraries dropped (3 and 3 runs)
+| measurement | samples | first median | first p95 | second median | second p95 | second max |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| process start until the port is open | 20 | 7.554 to 7.817 | 8.394 to 10.052 | 7.212 to 7.435 | 7.981 to 11.035 | 8.091 to 12.561 |
+| first request of a fresh process (includes first preparation) | 20 | 36.120 to 45.146 | 48.248 to 60.048 | 36.451 to 44.995 | 49.482 to 60.851 | 1600.749 to 1800.870 |
+| request on a reused version, 7-line program, x=7 | 5000 | 0.168 to 0.199 | 0.199 to 0.243 | 0.149 to 0.164 | 0.183 to 0.228 | 0.350 to 0.453 |
+| request after an edit, 7-line program | 300 | 6.181 to 6.259 | 8.504 to 9.287 | 6.177 to 6.280 | 8.741 to 9.406 | 95.621 to 213.009 |
+| request after an edit, 59-line program | 300 | 7.812 to 7.928 | 8.576 to 10.919 | 7.821 to 8.056 | 8.799 to 9.943 | 12.106 to 12.593 |
+| request after an edit, type error (diagnostic) | 300 | 10.492 to 10.553 | 14.803 to 16.040 | 10.336 to 10.534 | 13.489 to 15.456 | 101.896 to 238.330 |
+| request fib(27) interpreted | 30 | 31.471 to 31.710 | 32.802 to 34.769 | 30.843 to 31.467 | 32.255 to 32.595 | 32.465 to 33.416 |
+| fib(27) native Rust, same file, in process, after 300 ms of warming | 300 | 0.521 to 0.545 | 0.530 to 0.551 | 0.547 to 0.552 | 0.561 to 0.570 | 0.578 to 0.585 |
+| request stopped by the step limit (100,000,000 steps) | 10 | 481.791 to 488.226 | 491.775 to 496.542 | 471.717 to 484.402 | 485.967 to 491.291 | 485.967 to 491.291 |
+| request after an edit, 196-line program | 300 | 35.599 to 36.169 | 44.948 to 55.345 | 35.384 to 36.098 | 47.123 to 49.515 | 85.086 to 241.280 |
+| request after an edit of a module, page and module of 101 lines | 300 | 24.602 to 24.823 | 33.863 to 35.314 | 24.665 to 24.767 | 32.685 to 35.317 | 256.378 to 396.796 |
+| form that stores a case: lock, new file, sync_all, rename (examples/ablage) | 300 | 122.540 to 177.658 | 144.855 to 268.522 | 122.607 to 166.506 | 135.039 to 211.573 | 355.682 to 532.715 |
+| form for a case that is stored already: lock and read | 300 | 0.409 to 0.427 | 0.689 to 0.718 | 0.409 to 0.440 | 0.681 to 0.803 | 1.056 to 1.183 |
+| list read from the store (examples/ablage) | 300 | 0.371 to 0.387 | 0.397 to 0.447 | 0.382 to 0.399 | 0.429 to 0.459 | 0.703 to 0.718 |
+
+| program | lines | first steps | second steps | first median | second median | second p95 | native median us |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| doubled.rs | 7 | 447 | 447 | 0.162 to 0.194 | 0.165 to 0.198 | 0.187 to 0.248 | 0.04 |
+| numbers.rs | 72 | 35693 | 35693 | 0.446 to 0.486 | 0.447 to 0.480 | 0.519 to 0.718 | 1.84 to 1.96 |
+| shapes.rs | 169 | 26525 | 26525 | 0.363 to 0.406 | 0.368 to 0.412 | 0.458 to 0.610 | 1.59 to 1.67 |
+| collections.rs | 127 | 130905 | 130905 | 1.003 to 1.042 | 1.003 to 1.049 | 1.081 to 1.178 | 5.40 to 5.53 |
+| abstractions.rs | 196 | 25672 | 25672 | 0.375 to 0.379 | 0.381 to 0.409 | 0.477 to 0.632 | 1.32 to 1.38 |
+| system.rs | 101 | 39692 to 39879 | 39767 to 39915 | 0.479 to 0.487 | 0.466 to 0.486 | 0.536 to 0.587 | 1.30 to 1.32 |
+| waiting.rs | 49 | 4980 | 4980 | 0.226 to 0.255 | 0.224 to 0.247 | 0.250 to 0.354 | 0.33 to 0.34 |
+| details.rs | 212 | 83337 | 83337 | 0.792 to 0.823 | 0.789 to 0.839 | 0.843 to 0.989 | 4.40 to 4.74 |
+| math.rs | 189 | 392548 | 392548 | 3.192 to 3.224 | 3.103 to 3.183 | 3.681 to 3.962 | 24.59 to 26.45 |
+| integers.rs | 214 | 1148961 | 1148961 | 8.329 to 8.405 | 8.317 to 8.344 | 9.440 to 9.678 | 78.64 to 88.32 |
+| vorgaenge.rs with records.rs | 101 | 9957 | 9957 | 0.320 to 0.381 | 0.335 to 0.340 | 0.366 to 0.554 | 0.51 to 0.54 |
+exit 0

@@ -34,7 +34,7 @@ The independent review of the first part of 0.1.37 found four faults. F12, F14 a
 - **F13:** a server killed with `kill -9` while it prepared left `snapshot.toml` with the token of the configuration in the cache folder, also after the next start; see above.
 - **F14:** served through a link, a page read the resolved folder as `PWD`, where `cargo run` gives the link.
 - **F15:** a `PWD` forced by `[env]` was replaced by the folder of the project.
-- **F16, found in the second round:** behind the interface, an include of the cargo home into the served folder by a path through a missing folder (`missing/..`) was refused for good, with the reason of a file that changed. cargo makes such a path plain before it reads it (`paths::normalize_path` in the pinned cargo), and so does Rusterpret now (`behind_the_interface_an_include_of_the_cargo_home_into_the_served_folder_is_taken_as_cargo_run`). The second round also asked for three tests, which are there (`behind_the_interface_an_included_file_that_starts_to_include_outside_before_cargo_reads_it_is_refused`, `the_snapshot_is_removed_after_the_last_call_of_cargo_before_the_preparation_ends`, `a_new_server_leaves_the_runs_of_a_living_server_and_removes_those_of_an_ended_one`), and the lock of a server is now taken on a file of another name, opened without following a link and without waiting, and only then renamed into place.
+- **F16, found in the second round:** behind the interface, an `include` of the cargo home into the served folder by a path through a missing folder (`missing/..`) was refused for good, with the reason of a file that changed. cargo makes such a path plain before it reads it (`paths::normalize_path` in the pinned cargo), and so does Rusterpret now (`behind_the_interface_an_include_of_the_cargo_home_into_the_served_folder_is_taken_as_cargo_run`). The second round also asked for three tests, which are there (`behind_the_interface_an_included_file_that_starts_to_include_outside_before_cargo_reads_it_is_refused`, `the_snapshot_is_removed_after_the_last_call_of_cargo_before_the_preparation_ends`, `a_new_server_leaves_the_runs_of_a_living_server_and_removes_those_of_an_ended_one`), and the lock of a server is now taken on a file of another name, opened without following a link and without waiting, and only then renamed into place.
 - **A change of behaviour:** a value of the configuration of cargo that holds a line break is answered with 501 (`holds a line this version cannot take into its snapshot`); 0.1.36 answered as `cargo run`.
 
 ### `cache prune`: a folder another prune is removing (0.1.35, 0.1.36)
@@ -60,11 +60,15 @@ Of several prunes at once, one could take the hidden folder another was removing
 
 ### Measured
 
-@MEASURED@
+**Not on a quiet machine, and not the full measurement of the release:** the system's daily check of its files (`aide`) loaded the disk, and none of the 9 waits for a load below 0.9 reached it. The phases `benchmarks` and `crates` of `measure.py` ran in turn against 0.1.36 as installed, on the build of `3760904c` (`BENCHMARKS.md`, `research/2026-12-24-0.1.37/measurement/`).
+
+- **The median of every request overlaps with 0.1.36 or lies lower,** none lies higher: the first request of a fresh process takes 36.451 to 44.995 ms beside 36.120 to 45.146 ms, the request after an edit of 196 lines 35.384 to 36.098 ms beside 35.599 to 36.169 ms. The p95 and the highest values cannot be compared under the load of the disk.
+- **The price of the snapshot:** a request after a change of `Cargo.toml` takes 134.74 to 135.34 ms in median, where 0.1.36 took 120.4 to 121.7 ms on the quiet machine. A request after a change of a page is not affected, 6.85 to 7.04 ms.
+- The full measurement follows in an evening window without `aide`.
 
 ### Verification of 0.1.37
 
-@FULL@
+`testctl.py full` on the state of the tag is the last step before it; its result takes the place of this sentence.
 
 An agent of the team that did not write the code reviewed 0.1.37 in three rounds against the published 0.1.36 (branch `review-0.1.37`, `research/2026-12-24-0.1.37-review/`). On the first part (`016756a4` to `92df72f8`) it found that after `config get --show-origin` no call of cargo reads a configuration of the project or above it (a trace of the files cargo opens), and four faults: F12 to F15 above. On the delta `d0011709` it found F12 to F15 corrected and stage three holding, no swap between the check and the read of cargo bringing content from outside into an answer, and three gaps in the tests and F16. On `3760904c` it found T1 to T3 and F16 closed and nothing new; one more gap in the tests (a lock file of a starting server left by a killed one) goes to 0.1.38.
 
