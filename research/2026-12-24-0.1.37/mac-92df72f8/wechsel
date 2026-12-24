@@ -1,0 +1,7 @@
+M	CHANGELOG.md
+M	CONTRIBUTING.md
+M	research/2026-12-24-snapshot/pwd-and-the-analysis.md
+A	research/2026-12-24-snapshot/variables-0.1.36-and-now.txt
+A	research/2026-12-24-snapshot/variables-compared.py
+A	research/2026-12-24-snapshot/variables.py
+M	tests/acceptance.rs

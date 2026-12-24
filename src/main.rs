@@ -11067,12 +11067,14 @@ impl Gate {
     const SETTING: &'static str = "RUSTERPRET_GATE";
     const READS: &'static str = "RUSTERPRET_GATE_READS";
     const STARTS: &'static str = "RUSTERPRET_GATE_STARTS";
+    const SNAPSHOT: &'static str = "RUSTERPRET_GATE_SNAPSHOT";
     const ANSWERS: &'static str = "RUSTERPRET_GATE_ANSWERS";
     const SEEDS: &'static str = "RUSTERPRET_GATE_SEEDS";
     const STOCK: &'static str = "RUSTERPRET_GATE_STOCK";
     const TARGET: &'static str = "RUSTERPRET_TARGET";
     const LARDER: &'static str = "RUSTERPRET_GATE_LARDER";
-    const HOOKS: [&'static str; 9] = [
+    const HOOKS: [&'static str; 10] = [
+        Self::SNAPSHOT,
         Self::LARDER,
         Self::TARGET,
         Self::SETTING,
@@ -11109,6 +11111,12 @@ impl Gate {
     fn start(path: &Path) {
         if Self::on(Self::STARTS).is_some() {
             Self::pass("start", &path.display().to_string());
+        }
+    }
+
+    fn snapshot(path: &Path) {
+        if Self::on(Self::SNAPSHOT).is_some() {
+            Self::pass("snapshot", &path.display().to_string());
         }
     }
 
@@ -12632,9 +12640,16 @@ impl Shim {
         let base = self.base();
         let mut environment = Vec::new();
         let stood = std::env::var_os(Self::STOOD).filter(|stood| !stood.is_empty());
+        let apart = self.folder.join(Frozen::APART);
+        let shelled = |value: &OsString| {
+            let value = Path::new(value);
+            value == apart
+                || fs::canonicalize(value)
+                    .is_ok_and(|real| fs::canonicalize(&apart).is_ok_and(|other| other == real))
+        };
         for (name, value) in std::env::vars_os() {
             let value = match &stood {
-                Some(stood) if name == Self::STANDING => stood.clone(),
+                Some(stood) if name == Self::STANDING && shelled(&value) => stood.clone(),
                 _ => value,
             };
             let marks = (
@@ -15395,7 +15410,7 @@ impl Frozen {
         format!("CARGO_{plain}")
     }
 
-    fn of(shown: &str, given: &dyn Fn(&str) -> bool) -> Result<String, String> {
+    fn of(shown: &str, given: &dyn Fn(&str) -> bool) -> Result<(String, Vec<String>), String> {
         let unread = |line: &str| {
             format!(
                 "the configuration of cargo holds a line this version cannot take into its snapshot: {line}"
@@ -15452,9 +15467,14 @@ impl Frozen {
             .filter(|(key, values, _, _)| {
                 key.starts_with("env.") && key.ends_with(".relative") && values == &["true"]
             })
-            .map(|(key, _, _, origin)| {
+            .map(|(key, _, _, _)| {
                 let name = key.trim_end_matches(".relative").to_owned();
-                (name, Self::base(origin.as_deref()))
+                let valued = format!("{name}.value");
+                let origin = entries
+                    .iter()
+                    .find(|(other, _, _, _)| *other == valued)
+                    .and_then(|(_, _, _, origin)| origin.as_deref());
+                (name, Self::base(origin))
             })
             .collect();
         let mut text = String::new();
@@ -15491,7 +15511,14 @@ impl Frozen {
             };
             let _ = writeln!(text, "{key} = {written}");
         }
-        Ok(text)
+        let mut origins: Vec<String> = entries
+            .iter()
+            .filter(|(key, _, _, _)| !given(&Self::named(key)))
+            .filter_map(|(_, _, _, origin)| origin.clone())
+            .collect();
+        origins.sort();
+        origins.dedup();
+        Ok((text, origins))
     }
 }
 
@@ -16361,6 +16388,7 @@ impl Graph {
 
 struct Crates {
     root: Option<PathBuf>,
+    given: PathBuf,
     session: bool,
     bare: bool,
     library: PathBuf,
@@ -16369,6 +16397,7 @@ struct Crates {
     above: Vec<PathBuf>,
     limit: Duration,
     owned: Mutex<Vec<PathBuf>>,
+    claimed: Mutex<HashMap<PathBuf, fs::File>>,
     noticed: Mutex<Noticed>,
     unwrapped: Mutex<bool>,
     rustflags: Mutex<Option<String>>,
@@ -16468,7 +16497,9 @@ impl Crates {
     const OUTER_CONFIGURATION: &'static str = "a configuration of cargo outside the served folder";
     const OUTER_INCLUDED: &'static str =
         "a file that a configuration of cargo outside the served folder includes";
-    const INCLUDED_INSIDE: &'static str = "a configuration of cargo takes in a file with `include` from or into the served folder, which is not supported while the interface for programs is on: a program behind the interface could change such a file between the check of Rusterpret and the reading of cargo";
+    const INCLUDED_INSIDE: &'static str = "a configuration of cargo in the served folder takes in a file outside it with `include`, which is not supported while the interface for programs is on";
+    const INCLUDED_FORM: &'static str = "a file of the configuration of cargo in the served folder is reached through a link, has a second name or is no regular file, which is not supported while the interface for programs is on";
+    const UNCHECKED: &'static str = "cargo read a configuration file that Rusterpret did not check before, which can happen when a file changes while the dependencies are prepared; the next request prepares them again";
     const ALLOWED: [&'static str; 1] = ["-Zallow-features="];
     const OPTIONS: [&'static str; 2] = ["-Zallow-features=unstable-options", "-Zunstable-options"];
     const SWITCHED: [&'static str; 14] = [
@@ -16496,7 +16527,7 @@ impl Crates {
     const PLAYGROUND: &'static str = "rusterpret: a Cargo.toml is not supported in a session of the playground. A session prepares no dependencies, because cargo would run on the machine of the playground. A project with dependencies runs with rusterpret serve on your own machine.";
 
     fn new(
-        root: Option<PathBuf>,
+        (root, given): (Option<PathBuf>, PathBuf),
         library: PathBuf,
         bare: bool,
         limit: Duration,
@@ -16537,6 +16568,7 @@ impl Crates {
         }
         Arc::new(Crates {
             root,
+            given,
             session: std::env::var_os(Self::SESSION).is_some_and(|value| !value.is_empty()),
             bare,
             library,
@@ -16545,6 +16577,7 @@ impl Crates {
             above,
             limit,
             owned: Mutex::default(),
+            claimed: Mutex::default(),
             noticed: Mutex::default(),
             unwrapped: Mutex::default(),
             rustflags: Mutex::default(),
@@ -16732,9 +16765,38 @@ impl Crates {
         findings
     }
 
+    fn lexical(path: &Path) -> PathBuf {
+        let mut plain = PathBuf::new();
+        for part in path.components() {
+            match part {
+                std::path::Component::CurDir => {}
+                std::path::Component::ParentDir => {
+                    plain.pop();
+                }
+                other => plain.push(other),
+            }
+        }
+        plain
+    }
+
+    fn lone(target: &Path) -> bool {
+        use std::os::unix::fs::MetadataExt;
+        let plain = Self::lexical(target);
+        let Ok(kind) = fs::symlink_metadata(&plain) else {
+            return plain
+                .parent()
+                .and_then(|folder| fs::canonicalize(folder).ok())
+                .is_some_and(|folder| Some(folder.as_path()) == plain.parent());
+        };
+        kind.is_file()
+            && kind.nlink() == 1
+            && fs::canonicalize(&plain).is_ok_and(|real| real == plain)
+    }
+
     fn reached(&self, root: &Path, seeds: &[(PathBuf, Vec<u8>)]) -> Included {
         let ground = fs::canonicalize(root).unwrap_or_else(|_| root.to_path_buf());
         let within = |path: &Path| {
+            let path = Self::lexical(path);
             path.strip_prefix(root)
                 .or_else(|_| path.strip_prefix(&ground))
                 .ok()
@@ -16783,8 +16845,12 @@ impl Crates {
                     });
                     let inward = within(&target).is_some()
                         || real.as_deref().is_some_and(|real| within(real).is_some());
-                    if self.bare && (own || inward) {
+                    if self.bare && own && !inward {
                         say(&mut reach.findings, String::from(Self::INCLUDED_INSIDE));
+                        continue;
+                    }
+                    if self.bare && inward && !Self::lone(&target) {
+                        say(&mut reach.findings, String::from(Self::INCLUDED_FORM));
                         continue;
                     }
                     if seen.contains(&target) {
@@ -17278,6 +17344,54 @@ impl Crates {
             .join(format!("{}-{serial}", std::process::id()))
     }
 
+    fn reserved(&self, folder: &Path) -> io::Result<()> {
+        use std::os::unix::fs::OpenOptionsExt;
+        let mut claimed = self.claimed.lock().unwrap_or_else(PoisonError::into_inner);
+        if claimed.contains_key(folder) {
+            return Ok(());
+        }
+        fs::create_dir_all(folder)?;
+        let own = std::process::id().to_string();
+        for entry in fs::read_dir(folder).into_iter().flatten().flatten() {
+            let named = entry.file_name();
+            let Some(number) = named.to_str().and_then(|name| name.strip_suffix(".lock")) else {
+                continue;
+            };
+            if number == own || !number.bytes().all(|digit| digit.is_ascii_digit()) {
+                continue;
+            }
+            let opened = fs::OpenOptions::new()
+                .read(true)
+                .custom_flags(Platform::HOST.nofollow | Platform::HOST.nonblock)
+                .open(entry.path());
+            let Ok(file) = opened else {
+                continue;
+            };
+            if !file.metadata().is_ok_and(|found| found.is_file()) || file.try_lock().is_err() {
+                continue;
+            }
+            let runs = format!("{number}-");
+            for run in fs::read_dir(folder).into_iter().flatten().flatten() {
+                let ended = run.file_name().to_str().is_some_and(|name| {
+                    name.strip_prefix(&runs)
+                        .is_some_and(|serial| serial.bytes().all(|digit| digit.is_ascii_digit()))
+                });
+                if ended && run.file_type().is_ok_and(|kind| kind.is_dir()) {
+                    let _ = fs::remove_dir_all(run.path());
+                }
+            }
+            let _ = fs::remove_file(entry.path());
+        }
+        let file = fs::OpenOptions::new()
+            .create(true)
+            .truncate(false)
+            .write(true)
+            .open(folder.join(format!("{own}.lock")))?;
+        file.try_lock().map_err(io::Error::other)?;
+        claimed.insert(folder.to_path_buf(), file);
+        Ok(())
+    }
+
     fn calls(&self, place: &Path, serial: u64) -> PathBuf {
         place
             .join(Self::CALLS)
@@ -17469,6 +17583,7 @@ impl Crates {
             command.env("CARGO_HOME", &self.home);
         }
         let (calls, exe) = (self.calls(place, serial), std::env::current_exe()?);
+        self.reserved(&place.join(Self::CALLS))?;
         fs::create_dir_all(&calls)?;
         fs::write(calls.join(Shim::EMPTY), "")?;
         command
@@ -17541,9 +17656,10 @@ impl Crates {
             "CARGO_TARGET_{}_LINKER",
             Library::HOST.to_uppercase().replace(['-', '.'], "_")
         );
-        let stood = match alive {
-            true => OsString::new(),
-            false => fs::canonicalize(root)
+        let stood = match (alive, self.root.as_deref() == Some(root)) {
+            (true, _) => OsString::new(),
+            (false, true) => self.given.clone().into_os_string(),
+            (false, false) => fs::canonicalize(root)
                 .unwrap_or_else(|_| root.to_path_buf())
                 .into_os_string(),
         };
@@ -17600,9 +17716,53 @@ impl Crates {
         output
     }
 
-    fn frozen(&self, root: &Path, place: &Path, serial: u64) -> Result<(), (Trouble, String)> {
+    fn unchecked(&self, root: &Path, origins: &[String], included: &[PathBuf]) -> Option<String> {
+        use std::os::unix::fs::MetadataExt;
+        let real = |path: &Path| fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+        let home = match self.home.as_os_str().is_empty() {
+            true => Self::home(),
+            false => self.home.clone(),
+        };
+        let known: Vec<PathBuf> = self
+            .watched
+            .iter()
+            .chain(included)
+            .cloned()
+            .chain([home.join("config.toml"), home.join("config")])
+            .map(|path| real(&path))
+            .collect();
+        let ground = real(root);
+        for origin in origins
+            .iter()
+            .map(Path::new)
+            .filter(|origin| origin.is_absolute())
+        {
+            let found = real(origin);
+            if !known.contains(&found) {
+                return Some(String::from(Self::UNCHECKED));
+            }
+            if found.starts_with(&ground) || Self::lexical(origin).starts_with(&ground) {
+                let lone = fs::symlink_metadata(origin)
+                    .is_ok_and(|kind| kind.is_file() && kind.nlink() == 1)
+                    && found == Self::lexical(origin);
+                if !lone {
+                    return Some(String::from(Self::INCLUDED_FORM));
+                }
+            }
+        }
+        None
+    }
+
+    fn frozen(
+        &self,
+        root: &Path,
+        place: &Path,
+        serial: u64,
+        included: &[PathBuf],
+    ) -> Result<(), (Trouble, String)> {
         use std::os::unix::fs::OpenOptionsExt;
         let asked = ["config", "get", Frozen::ORIGINS];
+        Gate::snapshot(root);
         let unwritten = |error: io::Error| {
             let report = format!(
                 "rusterpret: the snapshot of the configuration of cargo cannot be written: {error}"
@@ -17621,8 +17781,13 @@ impl Crates {
         }
         let bare = self.bare;
         let given = move |name: &str| !bare && std::env::var_os(name).is_some();
-        let text = Frozen::of(&String::from_utf8_lossy(&output.stdout), &given)
+        let (text, origins) = Frozen::of(&String::from_utf8_lossy(&output.stdout), &given)
             .map_err(|finding| (Trouble::Unsupported, Self::refusal(&[finding])))?;
+        if self.bare
+            && let Some(finding) = self.unchecked(root, &origins, included)
+        {
+            return Err((Trouble::Unsupported, Self::refusal(&[finding])));
+        }
         let calls = self.calls(place, serial);
         let apart = calls.join(Frozen::APART);
         let mut file = fs::OpenOptions::new()
@@ -18952,7 +19117,7 @@ impl Crates {
         let place = self.place(root);
         self.unwrap(false);
         let _calls = Scratch(self.calls(&place, serial));
-        if let Err((trouble, report)) = self.frozen(root, &place, serial) {
+        if let Err((trouble, report)) = self.frozen(root, &place, serial, &reach.files) {
             return failed(trouble, report);
         }
         let settings = match self.table(root, &place, serial) {
@@ -19212,6 +19377,7 @@ impl Crates {
                 Err((trouble, report)) => return failed(trouble, report),
             };
         }
+        let _ = fs::remove_file(self.calls(&place, serial).join(Frozen::FILE));
         let mut sources = Vec::new();
         for own in &graph.owned {
             let Some(origin) = real
@@ -19658,21 +19824,63 @@ impl Page {
 struct Site {
     root: PathBuf,
     single: Option<String>,
+    given: PathBuf,
 }
 
 impl Site {
     fn open(target: &str) -> Option<Site> {
         let path = Path::new(target);
         let root = fs::canonicalize(path).ok()?;
+        let given = Self::logical(path, &root);
         if root.is_dir() {
-            return Some(Site { root, single: None });
+            return Some(Site {
+                root,
+                single: None,
+                given,
+            });
         }
         (root.is_file() && path.extension().is_some_and(|extension| extension == "rs")).then(|| {
             Site {
                 root,
                 single: Some(target.to_owned()),
+                given,
             }
         })
+    }
+
+    fn logical(path: &Path, root: &Path) -> PathBuf {
+        use std::os::unix::fs::MetadataExt;
+        let same = |one: &Path, other: &Path| {
+            let mark = |path: &Path| {
+                fs::metadata(path)
+                    .ok()
+                    .map(|found| (found.dev(), found.ino()))
+            };
+            mark(one).is_some() && mark(one) == mark(other)
+        };
+        let here = std::env::var_os("PWD")
+            .map(PathBuf::from)
+            .filter(|here| here.is_absolute() && same(here, Path::new(".")))
+            .or_else(|| std::env::current_dir().ok());
+        let joined = match (path.is_absolute(), here) {
+            (true, _) => path.to_path_buf(),
+            (false, Some(here)) => here.join(path),
+            (false, None) => return root.to_path_buf(),
+        };
+        let mut logical = PathBuf::new();
+        for part in joined.components() {
+            match part {
+                std::path::Component::CurDir => {}
+                std::path::Component::ParentDir => {
+                    logical.pop();
+                }
+                other => logical.push(other),
+            }
+        }
+        match same(&logical, root) {
+            true => logical,
+            false => root.to_path_buf(),
+        }
     }
 
     fn label(&self) -> String {
@@ -20529,7 +20737,7 @@ impl Fuzz {
                 workshop: Workshop {
                     shelf: Mutex::default(),
                     crates: Crates::new(
-                        None,
+                        (None, PathBuf::new()),
                         PathBuf::new(),
                         true,
                         Duration::from_secs(Crates::LIMIT),
@@ -25941,7 +26149,10 @@ impl Cli {
             String::new()
         };
         let crates = Crates::new(
-            site.single.is_none().then(|| site.root.clone()),
+            (
+                site.single.is_none().then(|| site.root.clone()),
+                site.given.clone(),
+            ),
             library.clone(),
             !within.is_empty(),
             options.cargo,

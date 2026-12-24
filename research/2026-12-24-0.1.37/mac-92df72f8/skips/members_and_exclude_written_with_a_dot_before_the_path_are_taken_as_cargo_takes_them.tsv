@@ -1,0 +1,1 @@
+members_and_exclude_written_with_a_dot_before_the_path_are_taken_as_cargo_takes_them	fifo	the test not run: its kind fifo is switched off by RUSTERPRET_TEST_SKIP

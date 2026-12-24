@@ -1,0 +1,15 @@
+M	CHANGELOG.md
+M	CONTRIBUTING.md
+A	research/2026-12-24-overflow-per-instance/NOTES.md
+A	research/2026-12-24-overflow-per-instance/mutation-without-the-refusal.txt
+A	research/2026-12-24-overflow-per-instance/native.txt
+A	research/2026-12-24-overflow-per-instance/project/l/Cargo.toml
+A	research/2026-12-24-overflow-per-instance/project/l/src/lib.rs
+A	research/2026-12-24-overflow-per-instance/project/run.sh
+A	research/2026-12-24-overflow-per-instance/project/src/main.rs
+A	research/2026-12-24-overflow-per-instance/std-opt-level-0.txt
+A	research/2026-12-24-overflow-per-instance/std-opt-level-3.txt
+A	research/2026-12-24-overflow-per-instance/std/Cargo.toml
+A	research/2026-12-24-overflow-per-instance/std/src/main.rs
+A	research/2026-12-24-overflow-per-instance/table.md
+M	tests/acceptance.rs
