@@ -11072,7 +11072,8 @@ impl Gate {
     const STOCK: &'static str = "RUSTERPRET_GATE_STOCK";
     const TARGET: &'static str = "RUSTERPRET_TARGET";
     const LARDER: &'static str = "RUSTERPRET_GATE_LARDER";
-    const HOOKS: [&'static str; 9] = [
+    const HOOKS: [&'static str; 10] = [
+        Self::FROZEN,
         Self::LARDER,
         Self::TARGET,
         Self::SETTING,
@@ -11084,6 +11085,7 @@ impl Gate {
         Self::STOCK,
     ];
     const FIXED: &'static str = "RUSTERPRET_GATE_FIXED";
+    const FROZEN: &'static str = "RUSTERPRET_GATE_SNAPSHOT";
     const NAMED: &'static str = "fixed";
 
     fn on(name: &str) -> Option<OsString> {
@@ -15217,6 +15219,226 @@ impl Dot {
     };
 }
 
+struct Frozen;
+
+impl Frozen {
+    const FILE: &'static str = "snapshot.toml";
+    const APART: &'static str = "apart";
+    const PLACED: [&'static str; 4] = [
+        "build.dep-info-basedir",
+        "build.target-dir",
+        "http.cainfo",
+        "install.root",
+    ];
+    const SOURCED: [&'static str; 2] = [".directory", ".local-registry"];
+
+    fn key(line: &str) -> Option<(&str, &str)> {
+        let (mut quote, mut escaped) = (None, false);
+        for (at, letter) in line.char_indices() {
+            match (quote, letter) {
+                (Some('"'), _) if escaped => escaped = false,
+                (Some('"'), '\\') => escaped = true,
+                (Some(open), close) if open == close => quote = None,
+                (Some(_), _) => {}
+                (None, '"' | '\'') => quote = Some(letter),
+                (None, ' ') if line[at..].starts_with(" = ") => {
+                    return Some((&line[..at], &line[at + 3..]));
+                }
+                (None, _) => {}
+            }
+        }
+        None
+    }
+
+    fn value(rest: &str) -> Option<(&str, &str)> {
+        let end = match rest.chars().next()? {
+            '"' => {
+                let mut escaped = false;
+                let mut end = None;
+                for (at, letter) in rest.char_indices().skip(1) {
+                    match letter {
+                        _ if escaped => escaped = false,
+                        '\\' => escaped = true,
+                        '"' => {
+                            end = Some(at + 1);
+                            break;
+                        }
+                        _ => {}
+                    }
+                }
+                end?
+            }
+            '\'' => rest[1..].find('\'')? + 2,
+            _ => rest.find([' ', ',']).unwrap_or(rest.len()),
+        };
+        Some((&rest[..end], &rest[end..]))
+    }
+
+    fn origin(rest: &str) -> Option<Option<&str>> {
+        match rest.trim_start_matches(',') {
+            "" => Some(None),
+            noted => noted.strip_prefix(" # ").map(Some),
+        }
+    }
+
+    fn text(literal: &str) -> Option<String> {
+        if let Some(inner) = literal
+            .strip_prefix('\'')
+            .and_then(|rest| rest.strip_suffix('\''))
+        {
+            return Some(inner.to_owned());
+        }
+        let inner = literal.strip_prefix('"')?.strip_suffix('"')?;
+        let mut text = String::new();
+        let mut letters = inner.chars();
+        while let Some(letter) = letters.next() {
+            if letter != '\\' {
+                text.push(letter);
+                continue;
+            }
+            match letters.next()? {
+                'n' => text.push('\n'),
+                't' => text.push('\t'),
+                'r' => text.push('\r'),
+                'b' => text.push('\u{8}'),
+                'f' => text.push('\u{c}'),
+                'e' => text.push('\u{1b}'),
+                sign @ ('u' | 'U') => {
+                    let digits = if sign == 'u' { 4 } else { 8 };
+                    let hex: String = letters.by_ref().take(digits).collect();
+                    text.push(char::from_u32(u32::from_str_radix(&hex, 16).ok()?)?);
+                }
+                other => text.push(other),
+            }
+        }
+        Some(text)
+    }
+
+    fn base(origin: Option<&str>) -> Option<PathBuf> {
+        let file = Path::new(origin?);
+        match file.is_absolute() {
+            true => Some(file.parent()?.parent()?.to_path_buf()),
+            false => None,
+        }
+    }
+
+    fn placed(key: &str) -> bool {
+        Self::PLACED.contains(&key)
+            || (key.starts_with("source.") && Self::SOURCED.iter().any(|end| key.ends_with(end)))
+    }
+
+    fn named(key: &str) -> String {
+        let plain: String = key
+            .chars()
+            .filter(|letter| !matches!(letter, '"' | '\''))
+            .map(|letter| match letter {
+                '.' | '-' => '_',
+                other => other.to_ascii_uppercase(),
+            })
+            .collect();
+        format!("CARGO_{plain}")
+    }
+
+    fn of(shown: &str, given: &dyn Fn(&str) -> bool) -> Result<String, String> {
+        let unread = |line: &str| {
+            format!(
+                "the configuration of cargo holds a line this version cannot take into its snapshot: {line}"
+            )
+        };
+        let mut entries: Vec<(String, Vec<String>, bool, Option<String>)> = Vec::new();
+        let mut open = false;
+        for line in shown.lines() {
+            if line.starts_with('#') || line.trim().is_empty() {
+                continue;
+            }
+            if open {
+                if line.trim() == "]" {
+                    open = false;
+                    continue;
+                }
+                let (item, rest) = Self::value(line.trim_start()).ok_or_else(|| unread(line))?;
+                let origin = Self::origin(rest).ok_or_else(|| unread(line))?;
+                let entry = entries.last_mut().ok_or_else(|| unread(line))?;
+                entry.1.push(item.to_owned());
+                if entry.3.is_none() {
+                    entry.3 = origin.map(str::to_owned);
+                }
+                continue;
+            }
+            let (key, rest) = Self::key(line).ok_or_else(|| unread(line))?;
+            if rest == "[" {
+                open = true;
+                entries.push((key.to_owned(), Vec::new(), true, None));
+                continue;
+            }
+            if let Some(after) = rest.strip_prefix("[]") {
+                let origin = Self::origin(after).ok_or_else(|| unread(line))?;
+                entries.push((key.to_owned(), Vec::new(), true, origin.map(str::to_owned)));
+                continue;
+            }
+            if rest.starts_with(['[', '{']) {
+                return Err(unread(line));
+            }
+            let (value, rest) = Self::value(rest).ok_or_else(|| unread(line))?;
+            let origin = Self::origin(rest).ok_or_else(|| unread(line))?;
+            entries.push((
+                key.to_owned(),
+                vec![value.to_owned()],
+                false,
+                origin.map(str::to_owned),
+            ));
+        }
+        if open {
+            return Err(unread("a list that does not end"));
+        }
+        let relative: Vec<(String, Option<PathBuf>)> = entries
+            .iter()
+            .filter(|(key, values, _, _)| {
+                key.starts_with("env.") && key.ends_with(".relative") && values == &["true"]
+            })
+            .map(|(key, _, _, origin)| {
+                let name = key.trim_end_matches(".relative").to_owned();
+                (name, Self::base(origin.as_deref()))
+            })
+            .collect();
+        let mut text = String::new();
+        for (key, values, listed, origin) in &entries {
+            let set = given(&Self::named(key));
+            if set && *listed {
+                return Err(format!(
+                    "the environment of the server and a configuration of cargo both set the list `{key}`, which cargo joins and this version does not yet"
+                ));
+            }
+            if set {
+                continue;
+            }
+            let moved = relative.iter().find(|(name, _)| {
+                key.strip_prefix(name.as_str())
+                    .is_some_and(|rest| rest == ".value" || rest == ".relative")
+            });
+            let base = match moved {
+                Some((_, base)) => base.clone(),
+                None => Self::base(origin.as_deref()).filter(|_| Self::placed(key)),
+            };
+            if *listed {
+                let _ = writeln!(text, "{key} = [{}]", values.join(", "));
+                continue;
+            }
+            let value = &values[0];
+            let written = match (moved, base) {
+                (Some(_), Some(_)) if key.ends_with(".relative") => String::from("false"),
+                (_, Some(base)) => {
+                    let path = Self::text(value).ok_or_else(|| unread(key))?;
+                    Crates::quoted_text(&base.join(path).display().to_string())
+                }
+                _ => value.clone(),
+            };
+            let _ = writeln!(text, "{key} = {written}");
+        }
+        Ok(text)
+    }
+}
+
 struct Predicate;
 
 impl Predicate {
@@ -17234,6 +17456,11 @@ impl Crates {
             .display()
             .to_string();
         let placed = place.display().to_string();
+        let snapshot = calls.join(Frozen::FILE).display().to_string();
+        let frozen: &[&str] = match root == calls.join(Frozen::APART) {
+            true => &["--config", snapshot.as_str()],
+            false => &[],
+        };
         let pinned = match arguments.first() == Some(&"config") {
             true => Vec::new(),
             false => vec![
@@ -17248,6 +17475,7 @@ impl Crates {
         command
             .current_dir(root)
             .args(flags)
+            .args(frozen)
             .args(
                 Self::SWITCHED
                     .iter()
@@ -17294,6 +17522,43 @@ impl Crates {
         });
         self.owns(serial, |running| running.process = None);
         output
+    }
+
+    fn frozen(&self, root: &Path, place: &Path, serial: u64) -> Result<PathBuf, (Trouble, String)> {
+        use std::os::unix::fs::OpenOptionsExt;
+        let asked = ["config", "get", "--show-origin"];
+        let unwritten = |error: io::Error| {
+            let report = format!(
+                "rusterpret: the snapshot of the configuration of cargo cannot be written: {error}"
+            );
+            (Trouble::Compiler, report)
+        };
+        let output = self
+            .cargo(root, place, &Self::OPTIONS, &asked, serial)
+            .map_err(unwritten)?;
+        if !output.status.success() {
+            let shown = root.display().to_string();
+            return Err((
+                Trouble::Diagnostic,
+                self.failure("config get", &shown, place, "", &output),
+            ));
+        }
+        let bare = self.bare;
+        let given = move |name: &str| !bare && std::env::var_os(name).is_some();
+        let text = Frozen::of(&String::from_utf8_lossy(&output.stdout), &given)
+            .map_err(|finding| (Trouble::Unsupported, Self::refusal(&[finding])))?;
+        let calls = self.calls(place, serial);
+        let apart = calls.join(Frozen::APART);
+        fs::create_dir_all(&apart).map_err(unwritten)?;
+        let mut file = fs::OpenOptions::new()
+            .write(true)
+            .create(true)
+            .truncate(true)
+            .mode(0o600)
+            .open(calls.join(Frozen::FILE))
+            .map_err(unwritten)?;
+        file.write_all(text.as_bytes()).map_err(unwritten)?;
+        Ok(apart)
     }
 
     fn table(&self, root: &Path, place: &Path, serial: u64) -> Result<Json, (Trouble, String)> {
@@ -17596,6 +17861,22 @@ impl Crates {
                 let report = format!("rusterpret: cargo cannot be started: {error}");
                 (Trouble::Compiler, report)
             })?;
+        if Gate::on(Gate::FROZEN).is_some() && output.status.success() {
+            let apart = self.frozen(root, place, serial)?;
+            let again = self
+                .cargo(&apart, place, &Self::OPTIONS, &asked, serial)
+                .map_err(|error| {
+                    let report = format!("rusterpret: cargo cannot be started: {error}");
+                    (Trouble::Compiler, report)
+                })?;
+            if again.stdout != output.stdout {
+                let report = format!(
+                    "rusterpret: with the snapshot of its configuration cargo plans other units than without it.\n{}\n",
+                    String::from_utf8_lossy(&again.stderr)
+                );
+                return Err((Trouble::Compiler, report));
+            }
+        }
         if let Some(refusal) = self.refused(place, serial) {
             return Err(refusal);
         }

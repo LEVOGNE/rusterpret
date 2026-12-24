@@ -21561,6 +21561,69 @@ fn a_second_name_given_to_a_configuration_while_cargo_waits_is_refused_at_the_ne
 }
 
 #[test]
+fn with_a_snapshot_of_its_configuration_cargo_plans_the_units_it_plans_without_it() {
+    let above = "[target.'cfg(all(unix, target_pointer_width = \"64\"))']\nrustflags = [\"--cfg\", \"upper\"]\n\n[profile.dev]\nopt-level = 1\ndebug = \"line-tables-only\"\n\n[build]\ndep-info-basedir = \"base\"\n";
+    let inner = "[env]\nREL = { value = \"data/x\", relative = true }\nQUOTED = \"a \\\"b\\\" # c = d\"\n\n[profile.dev.package.a]\nopt-level = 2\n\n[term]\nquiet = false\n";
+    let index = "pub fn run() -> String {\n    format!(\"{} {} {}\", a::value(), cfg!(upper), env!(\"QUOTED\"))\n}\n";
+    for (case, variable, status, said) in [
+        ("plain", None, 200, "1 true a \"b\" # c = d"),
+        (
+            "scalar",
+            Some(("CARGO_PROFILE_DEV_OPT_LEVEL", "3")),
+            200,
+            "1 true a \"b\" # c = d",
+        ),
+        (
+            "list",
+            Some((
+                "CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS",
+                "--cfg other",
+            )),
+            200,
+            "",
+        ),
+    ] {
+        if case == "list" && Cold::host() != "x86_64-unknown-linux-gnu" {
+            continue;
+        }
+        let name = format!("snapshot-plan-{case}");
+        let project = Tangle::project(&name, "\n[dependencies]\na = { path = \"a\" }\n", None);
+        Live::put(
+            &project.directory.join(".cargo/config.toml"),
+            above.as_bytes(),
+        );
+        Live::put(&project.site.join(".cargo/config.toml"), inner.as_bytes());
+        Live::put(&project.site.join("index.rs"), index.as_bytes());
+        let mut settings = vec![("RUSTERPRET_GATE_SNAPSHOT", "1")];
+        settings.extend(variable);
+        let live = project.serve(&[], &settings);
+        let reply = live.get("/");
+        assert_eq!(
+            reply.status,
+            status,
+            "{name}\n{}\n{}",
+            reply.body,
+            live.told()
+        );
+        if !said.is_empty() {
+            assert_eq!(reply.body, said, "{name}");
+        }
+    }
+    let name = "snapshot-plan-joined";
+    let project = Tangle::project(name, "\n[dependencies]\na = { path = \"a\" }\n", None);
+    Live::put(
+        &project.site.join(".cargo/config.toml"),
+        b"[build]\nrustflags = [\"--cfg\", \"filed\"]\n",
+    );
+    let settings = [
+        ("RUSTERPRET_GATE_SNAPSHOT", "1"),
+        ("CARGO_BUILD_RUSTFLAGS", "--cfg named"),
+    ];
+    let live = project.serve(&[], &settings);
+    Fold::refused(&live, name, "both set the list `build.rustflags`");
+}
+
+#[test]
 fn every_rule_for_a_configuration_of_cargo_holds_alike_in_a_file_it_includes() {
     if !Ground::runs("the test", &["compiler-redirect"]) {
         return;
