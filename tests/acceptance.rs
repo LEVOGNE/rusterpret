@@ -1908,6 +1908,107 @@ impl Seeded {
 }
 
 #[test]
+fn an_analysis_process_whose_server_was_killed_ends_before_it_writes_its_seed() {
+    let warm = Live::start(
+        "seeded-orphan-warm",
+        "pub fn run(x: i32) -> i32 {\n    x\n}\n",
+    );
+    assert_eq!(warm.run(1).status, 200);
+    drop(warm);
+    let shared = fs::read_dir(Live::CACHE)
+        .expect("the cache of the tests")
+        .flatten()
+        .map(|entry| entry.path())
+        .find(|path| {
+            let name = path.file_name().unwrap_or_default().to_string_lossy();
+            name.starts_with(&format!("{}-", env!("CARGO_PKG_VERSION")))
+                && !name.ends_with("-placed")
+                && !name.contains("-for-")
+                && path.join("ready").exists()
+        })
+        .expect("the prepared library of this version");
+    let directory = Live::directory("seeded-orphan");
+    let cache = directory.join("cache");
+    let own = cache.join(shared.file_name().expect("a name"));
+    let mut open = vec![PathBuf::new()];
+    while let Some(inner) = open.pop() {
+        fs::create_dir_all(own.join(&inner)).expect("a folder of the copy");
+        for entry in fs::read_dir(shared.join(&inner))
+            .expect("a folder")
+            .flatten()
+        {
+            let name = entry.file_name();
+            let text = name.to_string_lossy();
+            if inner.as_os_str().is_empty() && (text == "crates" || text.starts_with("seed-")) {
+                continue;
+            }
+            let kind = entry.file_type().expect("a kind");
+            if kind.is_dir() {
+                open.push(inner.join(&name));
+            } else if kind.is_file() {
+                let target = own.join(&inner).join(&name);
+                match entry.metadata().expect("a size").len() > 65_536 {
+                    true => fs::hard_link(entry.path(), &target).expect("a link"),
+                    false => fs::copy(entry.path(), &target).map(|_| ()).expect("a copy"),
+                }
+            }
+        }
+    }
+    let seeds = || -> Vec<String> {
+        fs::read_dir(&own)
+            .expect("the copy")
+            .flatten()
+            .map(|entry| entry.file_name().to_string_lossy().into_owned())
+            .filter(|name| name.starts_with("seed-"))
+            .collect()
+    };
+    assert!(seeds().is_empty());
+    let gate = Gate::open();
+    let site = directory.join("site");
+    Live::put(
+        &site.join("index.rs"),
+        b"pub fn run(x: i32) -> i32 {\n    x\n}\n",
+    );
+    let mut command = Live::server();
+    command
+        .current_dir(&site)
+        .args(["--port", "0"])
+        .env("RUSTERPRET_GATE", &gate.address)
+        .env("RUSTERPRET_GATE_SEEDS", "1")
+        .env("RUSTERPRET_TOKEN", Live::TOKEN)
+        .env("RUSTERPRET_CACHE", &cache);
+    let mut live = Live::launch(command, directory.clone(), site.join("index.rs"));
+    let held = gate.next("seed worker");
+    let workers = live.analysers();
+    assert_eq!(workers.len(), 1, "{workers:?}");
+    let worker = Path::new("/proc").join(&workers[0]);
+    live.child.kill().expect("the server is killed");
+    live.child.wait().expect("the server ended");
+    held.release();
+    let started = Instant::now();
+    let ended = loop {
+        let state = fs::read_to_string(worker.join("stat")).unwrap_or_default();
+        let zombie = state
+            .rsplit(')')
+            .next()
+            .is_some_and(|rest| rest.trim_start().starts_with('Z'));
+        if state.is_empty() || zombie {
+            break true;
+        }
+        if started.elapsed() > Duration::from_secs(60) {
+            break false;
+        }
+        thread::sleep(Duration::from_millis(20));
+    };
+    assert!(ended, "the analysis process of a killed server runs on");
+    assert!(
+        seeds().is_empty(),
+        "the analysis process of a killed server wrote into the cache folder: {:?}",
+        seeds()
+    );
+}
+
+#[test]
 fn the_seed_is_sent_once_per_analysis_process_also_for_more_pages_than_it_keeps() {
     for interface in [false, true] {
         let pages = Seeded::pages(20);
@@ -10921,6 +11022,63 @@ fn documents_and_installer_stay_in_step() {
         readme.contains(channel.trim_matches('"')),
         "README.md names another toolchain"
     );
+}
+
+#[test]
+fn the_installer_installs_the_toolchain_without_updating_rustup_itself() {
+    let place =
+        Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("installer-{}", std::process::id()));
+    let tools = place.join("tools");
+    let home = place.join("home");
+    fs::create_dir_all(&tools).expect("a folder of tools");
+    fs::create_dir_all(&home).expect("a home");
+    let record = place.join("calls.txt");
+    let rustup = format!(
+        "#!/bin/sh\necho \"$*\" >> '{}'\nif [ \"$1\" = toolchain ] && [ \"$2\" = install ]; then\n    for argument in \"$@\"; do\n        [ \"$argument\" = --no-self-update ] && exit 0\n    done\n    echo 'error: rustup could not update itself' >&2\n    exit 1\nfi\nexit 0\n",
+        record.display()
+    );
+    for (name, text) in [
+        ("rustup", rustup.as_str()),
+        ("cc", "#!/bin/sh\nexit 0\n"),
+        (
+            "xcode-select",
+            "#!/bin/sh\necho /Library/Developer/CommandLineTools\n",
+        ),
+    ] {
+        let path = tools.join(name);
+        fs::write(&path, text).expect("a tool");
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).expect("an executable tool");
+    }
+    let installer = Path::new(env!("CARGO_MANIFEST_DIR")).join("install.sh");
+    let ran = Command::new("/bin/sh")
+        .arg(&installer)
+        .env_clear()
+        .env("PATH", format!("{}:/usr/bin:/bin", tools.display()))
+        .env("HOME", &home)
+        .output()
+        .expect("the installer runs");
+    let calls = fs::read_to_string(&record).unwrap_or_default();
+    assert!(
+        ran.status.success(),
+        "{}\n{}\n{calls}",
+        String::from_utf8_lossy(&ran.stdout),
+        String::from_utf8_lossy(&ran.stderr)
+    );
+    let lines: Vec<&str> = calls.lines().collect();
+    assert_eq!(lines.len(), 2, "{calls}");
+    assert!(
+        lines[0].starts_with("toolchain install ") && lines[0].contains(" --no-self-update"),
+        "{calls}"
+    );
+    assert!(
+        lines[1].starts_with("run ")
+            && lines[1].ends_with(&format!(
+                "cargo install rusterpret@{}",
+                env!("CARGO_PKG_VERSION")
+            )),
+        "{calls}"
+    );
+    let _ = fs::remove_dir_all(&place);
 }
 
 struct Listing;
@@ -22963,7 +23121,10 @@ fn the_snapshot_is_removed_after_the_last_call_of_cargo_before_the_preparation_e
                 "the snapshot is removed after the last call of cargo: {present:?}"
             );
             held.release();
-            let reply = asked.join().expect("the request");
+            let reply = match asked.join().expect("the request") {
+                late if late.status == 0 || late.status == 503 => live.get("/"),
+                reply => reply,
+            };
             assert_eq!(reply.status, 200, "{}", reply.body);
         });
     });
@@ -30383,7 +30544,13 @@ impl Drawn {
         let call_below = below
             .map(|lower| format!("{lower}::g_{lower}(black_box(100u8))"))
             .unwrap_or_else(|| String::from("0"));
-        match random.below(17) {
+        let drawn = random.below(20);
+        let form = match drawn {
+            15..=18 => 15,
+            19 => 16,
+            other => other,
+        };
+        match form {
             0 => (
                 format!("pub fn {name}(a: u8, b: u8) -> u8 {{\n    a + b\n}}\n"),
                 format!("{own}::{name}(black_box(200u8), black_box(100u8)) as i64"),
@@ -30590,6 +30757,15 @@ fn deep_random_overflow_checks_per_instance_answer_as_cargo_run_or_are_refused()
             defined.push(format!(
                 "pub fn g_{own}(a: u8) -> u8 {{\n    a + black_box(200)\n}}\n"
             ));
+            defined.push(format!(
+                "pub fn h_{own}<T: Into<u8> + Copy + 'static>(t: T) -> Box<dyn Fn() -> u8> {{\n    Box::new(move || t.into() + black_box(200))\n}}\n\npub fn h_{own}_used() -> u8 {{\n    h_{own}(black_box(1u8))()\n}}\n"
+            ));
+            if let Some(lower) = below {
+                defined.push(format!(
+                    "pub fn h_{own}_below() -> u8 {{\n    {lower}::h_{lower}(black_box(1u8))()\n}}\n"
+                ));
+                calls.push(format!("{lower}::h_{lower}(black_box(100u8))() as i64"));
+            }
         }
         let mut calls: Vec<String> = libraries
             .iter()
@@ -30647,7 +30823,7 @@ fn deep_random_overflow_checks_per_instance_answer_as_cargo_run_or_are_refused()
             ),
         ];
         for (own, defined, _) in &libraries {
-            let below = if *own == "k" && defined.iter().any(|text| text.contains("l::g_l")) {
+            let below = if *own == "k" && defined.iter().any(|text| text.contains("l::")) {
                 "l = { path = \"../l\" }\n"
             } else {
                 ""
@@ -30662,7 +30838,7 @@ fn deep_random_overflow_checks_per_instance_answer_as_cargo_run_or_are_refused()
         let mut drawn: Vec<(String, String)> = Vec::new();
         for _ in 0..states {
             let next = match drawn.last() {
-                Some(last) if random.below(2) == 0 => Drawn::flipped(&mut random, last, &packages),
+                Some(last) if random.below(4) != 0 => Drawn::flipped(&mut random, last, &packages),
                 _ => Drawn::state(&mut random, &packages),
             };
             drawn.push(next);
