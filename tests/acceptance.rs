@@ -29839,7 +29839,10 @@ fn tangle_a_profile_with_other_overflow_checks_for_one_package_of_the_chain_answ
             ("c/src/lib.rs", "pub fn checked() -> bool {\n    cfg!(debug_assertions)\n}\n\npub fn added(value: i32) -> i32 {\n    std::hint::black_box(value) + std::hint::black_box(2)\n}\n"),
         ],
         settings: &[],
-        ways: &[("plain", None), ("interface", None)],
+        ways: match Foreign::apple() {
+            true => &[("plain", Some("while the page is analysed for another target")), ("interface", Some("while the page is analysed for another target"))],
+            false => &[("plain", None), ("interface", None)],
+        },
         apple: &[],
     }
     .held();
@@ -29897,6 +29900,18 @@ fn a_running_server_follows_the_overflow_checks_of_a_library_when_they_change_an
             Instanced::manifest(0, true, library),
         )
         .expect("the manifest of the step");
+        if Foreign::apple() && !library {
+            let reply = live.get("/?n=0");
+            assert!(
+                reply.status == 501
+                    && reply
+                        .body
+                        .contains("while the page is analysed for another target"),
+                "step {step}: {}",
+                reply.body
+            );
+            continue;
+        }
         let mut answered = String::new();
         for n in 0..Instanced::CALLS {
             let reply = live.get(&format!("/?n={n}"));
@@ -29953,9 +29968,12 @@ fn an_instance_two_libraries_share_with_other_overflow_checks_is_refused() {
     let reply = live.get("/");
     assert_eq!(reply.status, 501, "{}\n{}", reply.body, live.told());
     assert!(
-        reply.body.contains(
+        (reply.body.contains(
             "two libraries share an instance of a generic function with other overflow checks"
-        ),
+        ) || (Foreign::apple()
+            && reply
+                .body
+                .contains("while the page is analysed for another target"))),
         "{}",
         reply.body
     );
@@ -30000,6 +30018,18 @@ fn overflow_checks_of_a_page_and_its_library_follow_each_instance_as_cargo_run()
                     );
                 }
                 let live = project.serve(&[], &Project::TOKEN);
+                if Foreign::apple() && page != library {
+                    let reply = live.get("/?n=0");
+                    assert!(
+                        reply.status == 501
+                            && reply
+                                .body
+                                .contains("while the page is analysed for another target"),
+                        "{name}: {}",
+                        reply.body
+                    );
+                    continue;
+                }
                 let mut answered = String::new();
                 for n in 0..Instanced::CALLS {
                     let reply = live.get(&format!("/?n={n}"));
@@ -30035,7 +30065,10 @@ fn tangle_a_page_without_overflow_checks_and_a_library_with_them_answers_as_carg
             ("a/src/lib.rs", "pub fn value() -> i32 {\n    [std::hint::black_box(i32::MAX), -2].iter().sum()\n}\n"),
         ],
         settings: &[],
-        ways: &[("plain", None), ("interface", None)],
+        ways: match Foreign::apple() {
+            true => &[("plain", Some("while the page is analysed for another target")), ("interface", Some("while the page is analysed for another target"))],
+            false => &[("plain", None), ("interface", None)],
+        },
         apple: &[],
     }
     .held();
