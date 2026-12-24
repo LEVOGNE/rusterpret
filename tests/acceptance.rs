@@ -35326,7 +35326,7 @@ fn the_test_control_ends_the_processes_of_an_area_it_stops_and_no_others() {
 fn the_budget_of_quick_follows_the_last_calm_run_and_only_quick() {
     let root = env!("CARGO_MANIFEST_DIR");
     let script = format!(
-        "import sys\nsys.path.insert(0, {root:?})\nfrom testctl import TestControl\nfor profile, calm in [('quick', None), ('quick', 100), ('quick', 221.3), ('quick', 600), ('full', 600), ('nightly', 221.3)]:\n    control = TestControl.__new__(TestControl)\n    control.profile = profile\n    control.status = {{'areas': {{'acceptance': {{'calm_duration_seconds': calm}} if calm else {{}}}}}}\n    print(profile, calm, round(control.budget(), 1))\n"
+        "import sys\nsys.path.insert(0, {root:?})\nfrom testctl import TestControl\nfor profile in ['quick', 'nightly', 'full']:\n  for calm in [None, 100, 221.3, 600, 10000]:\n    control = TestControl.__new__(TestControl)\n    control.profile = profile\n    control.status = {{'areas': {{'acceptance': {{'calm_duration_seconds': calm}} if calm else {{}}}}}}\n    print(profile, calm, round(control.budget(), 1))\n"
     );
     let output = Command::new("python3")
         .args(["-I", "-B", "-c", &script])
@@ -35334,7 +35334,7 @@ fn the_budget_of_quick_follows_the_last_calm_run_and_only_quick() {
         .expect("python3 must run");
     assert_eq!(
         String::from_utf8_lossy(&output.stdout),
-        "quick None 300\nquick 100 300\nquick 221.3 442.6\nquick 600 900\nfull 600 3600\nnightly 221.3 5400\n",
+        "quick None 300\nquick 100 300\nquick 221.3 442.6\nquick 600 900\nquick 10000 900\nnightly None 5400\nnightly 100 5400\nnightly 221.3 5400\nnightly 600 5400\nnightly 10000 5400\nfull None 3600\nfull 100 3600\nfull 221.3 3600\nfull 600 3600\nfull 10000 3600\n",
         "{}",
         String::from_utf8_lossy(&output.stderr)
     );
