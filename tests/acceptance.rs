@@ -34602,7 +34602,7 @@ fn the_test_control_ends_the_processes_of_an_area_it_stops_and_no_others() {
     );
     let began = Instant::now();
     let output = Command::new("python3")
-        .args(["-I", "-c", &script])
+        .args(["-I", "-B", "-c", &script])
         .output()
         .expect("python3 must run");
     assert_eq!(
@@ -34651,7 +34651,7 @@ fn the_budget_of_quick_follows_the_last_calm_run_and_only_quick() {
         "import sys\nsys.path.insert(0, {root:?})\nfrom testctl import TestControl\nfor profile, calm in [('quick', None), ('quick', 100), ('quick', 221.3), ('quick', 600), ('full', 600), ('nightly', 221.3)]:\n    control = TestControl.__new__(TestControl)\n    control.profile = profile\n    control.status = {{'areas': {{'acceptance': {{'calm_duration_seconds': calm}} if calm else {{}}}}}}\n    print(profile, calm, round(control.budget(), 1))\n"
     );
     let output = Command::new("python3")
-        .args(["-I", "-c", &script])
+        .args(["-I", "-B", "-c", &script])
         .output()
         .expect("python3 must run");
     assert_eq!(
