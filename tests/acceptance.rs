@@ -11158,9 +11158,18 @@ fn the_repository_holds_no_build_folder_no_names_that_differ_by_case_and_no_larg
     assert!(names.len() > 100, "{}", names.len());
     let built: Vec<&String> = names
         .iter()
-        .filter(|name| name.starts_with("target/") || name.starts_with("target-"))
+        .filter(|name| {
+            name.starts_with("target/")
+                || name.starts_with("target-")
+                || name.split('/').any(|part| part == "__pycache__")
+                || name.ends_with(".pyc")
+        })
         .collect();
-    assert_eq!(built, Vec::<&String>::new(), "a build folder is committed");
+    assert_eq!(
+        built,
+        Vec::<&String>::new(),
+        "a build folder or the bytecode of a script is committed"
+    );
     let mut folded: std::collections::HashMap<String, &String> = std::collections::HashMap::new();
     for name in &names {
         let mut prefix = String::new();
