@@ -14385,7 +14385,8 @@ fn a_project_cannot_hand_the_settings_of_rusterpret_to_its_processes() {
     if !Ground::runs("the test", &["isolation-probe"]) {
         return;
     }
-    const NAMED: [(&str, &str); 9] = [
+    const NAMED: [(&str, &str); 10] = [
+        ("RUSTERPRET_GATE_SNAPSHOT", "1"),
         ("RUSTERPRET_GATE_READS", "1"),
         ("RUSTERPRET_GATE_STARTS", "1"),
         ("RUSTERPRET_GATE_FIXED", "1"),
