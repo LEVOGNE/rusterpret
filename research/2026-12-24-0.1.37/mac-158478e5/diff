@@ -1,0 +1,15 @@
+ CHANGELOG.md         |  2 +-
+ CONTRIBUTING.md      |  1 +
+ README.md            | 18 ++++++++++++------
+ docs/ar/CHANGELOG.md | 21 ++++++++++++++++-----
+ docs/ar/README.md    |  7 ++++---
+ docs/de/CHANGELOG.md | 21 ++++++++++++++++-----
+ docs/de/README.md    | 23 +++++++++++++++--------
+ docs/es/CHANGELOG.md | 21 ++++++++++++++++-----
+ docs/es/README.md    | 19 +++++++++++++------
+ docs/fr/CHANGELOG.md | 21 ++++++++++++++++-----
+ docs/fr/README.md    | 20 +++++++++++++-------
+ docs/tr/CHANGELOG.md | 21 ++++++++++++++++-----
+ docs/tr/README.md    | 19 +++++++++++++------
+ tests/acceptance.rs  | 14 +++++++-------
+ 14 files changed, 159 insertions(+), 69 deletions(-)

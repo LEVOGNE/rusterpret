@@ -1,0 +1,11 @@
+
+running 1 test
+test a_library_that_takes_back_a_module_named_by_path_an_included_file_or_a_missing_file_answers_like_native_rust ... ok
+
+successes:
+
+successes:
+    a_library_that_takes_back_a_module_named_by_path_an_included_file_or_a_missing_file_answers_like_native_rust
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 490 filtered out; finished in 6.18s
+

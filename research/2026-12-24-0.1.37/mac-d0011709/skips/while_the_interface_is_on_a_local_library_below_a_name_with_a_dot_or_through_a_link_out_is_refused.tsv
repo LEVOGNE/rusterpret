@@ -1,0 +1,1 @@
+while_the_interface_is_on_a_local_library_below_a_name_with_a_dot_or_through_a_link_out_is_refused	fs-links	the test not run: its kind fs-links is switched off by RUSTERPRET_TEST_SKIP
