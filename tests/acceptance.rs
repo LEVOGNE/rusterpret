@@ -21690,6 +21690,58 @@ fn with_a_snapshot_of_its_configuration_cargo_plans_the_units_it_plans_without_i
 }
 
 #[test]
+#[cfg_attr(
+    not(target_os = "linux"),
+    ignore = "swaps a configuration while cargo waits: run on Linux, and never on a Mac, where the machine of the check does not allow it; `-- --ignored` runs it"
+)]
+fn a_variable_written_under_env_while_cargo_waits_reaches_no_process_cargo_starts() {
+    if !Ground::runs("the test", &["isolation-probe", "fifo"]) {
+        return;
+    }
+    use std::os::unix::fs::OpenOptionsExt;
+    const NONBLOCK: i32 = 0o4000;
+    let gate = Gate::open();
+    let project = Race::project("env-race-loader");
+    let pipe = project.directory.join("preloaded");
+    Orphan::pipe(&pipe);
+    let mut settings = vec![("RUSTERPRET_GATE", gate.address.as_str())];
+    settings.extend(Project::TOKEN);
+    let swapped = format!("[env]\nLD_PRELOAD = {:?}\n", pipe.display().to_string());
+    Race::sorted(&gate, "checking", |kept, _| {
+        let live = Race::started(&project, &["--api"], &settings, kept);
+        let before = live.get("/");
+        assert_eq!(before.status, 200, "{}", before.body);
+        fs::write(project.site.join("Cargo.toml"), Race::changed())
+            .expect("a change of the manifest");
+        let read = thread::scope(|scope| {
+            let asked = scope.spawn(|| live.get("/"));
+            let checking = Race::checking(kept);
+            Live::put(&project.site.join(".cargo/config.toml"), swapped.as_bytes());
+            checking.release();
+            let mut read = false;
+            let deadline = Instant::now() + Duration::from_secs(20);
+            while !asked.is_finished() && Instant::now() < deadline {
+                let opened = fs::OpenOptions::new()
+                    .write(true)
+                    .custom_flags(NONBLOCK)
+                    .open(&pipe);
+                read |= opened.is_ok();
+                thread::sleep(Duration::from_millis(5));
+            }
+            asked.join().expect("the request during the change");
+            read
+        });
+        assert!(
+            !read,
+            "a process cargo started opened the file a configuration named under [env] while cargo waited\n{}",
+            live.told()
+        );
+        let after = live.get("/");
+        assert_eq!(after.status, 501, "{}", after.body);
+    });
+}
+
+#[test]
 fn every_rule_for_a_configuration_of_cargo_holds_alike_in_a_file_it_includes() {
     if !Ground::runs("the test", &["compiler-redirect"]) {
         return;
