@@ -52,7 +52,7 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 ### Mistakes and what they taught in 0.1.38
 
 - **The review found two wrong answers without a message, before any release:** a page at opt-level 2 or 3 beside a library at opt-level 0 or 1 with other overflow checks took the library's instance where natively it makes its own (F17), because the opt-level of the page did not reach the rule; and `-C overflow-checks` among the flags of the compiler set every crate alike while the rule followed the profile (F18). The table of the first candidate changed the opt-level of all packages together. A rule that depends on a setting of each package is compared with that setting varied for each package alone, and what was not compared stays refused.
-- **Four tests expected the refusal of another target on a Mac, where the target is the machine's own.** The check asked whether the target is one of Apple, not whether it is another than the host; the test of the documents now has `Foreign::elsewhere` for this.
+- **Four tests expected the refusal of another target on a Mac, where the target is the machine's own.** The check asked whether the target is one of Apple, not whether it is another than the host; the tests now ask `Foreign::elsewhere`. The area `foreign-new` could not have shown it, because it runs the foreign target on Linux; it now also takes the tests whose helpers changed.
 - **A rebuilt effect of a flag missed a part of it.** The first build gave a local library two flags of rustc instead of `-C incremental`; the pinned source showed that incremental also changes the instantiation of drop glue. A flag of cargo is given as it is, not rebuilt from its effects.
 
 ## 0.1.37 (2026-12-24)
