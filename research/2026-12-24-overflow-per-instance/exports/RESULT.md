@@ -69,3 +69,26 @@ and a build different `-C metadata`.
 So the build takes the route of rustc itself: when a package has other overflow checks than the
 page, the preparation asks cargo for `--emit=mir` as well, and the analysis reads
 `exported_generic_symbols` and `is_reachable_non_generic` from the metadata as rustc does.
+
+## Local libraries: `-C incremental` as cargo gives it (third round, 2026-12-24)
+
+cargo builds a local library with `-C incremental`; Rusterpret compiles it again in the analysis
+process. The pinned source shows what incremental changes there: `cross_crate_inlinable` returns
+false (`cross_crate_inline.rs:85`), the MIR inliner stays off at `mir-opt-level` 2
+(`inline.rs:57`), drop glue at an optimization above 0 is instantiated by
+`opt_incr_drop_glue_mode` instead of as a local copy (`mono.rs:180`), and attributes of parameters
+for the ABI are not deduced (`deduce_param_attrs.rs:183`, `ty/mod.rs:2380`, encoder 2013); the
+rest concerns the partition into codegen units and hashing. A first attempt rebuilt the first two
+with `-Zcross-crate-inline-threshold=never -Zinline-mir=no`; it missed the third. So the analysis
+now gives the local library `-C incremental` itself, into a folder of the analysis process, when
+cargo gave it and the project has packages with other overflow checks.
+
+`mircmp.py <opt-level>` compiles the library `l` of this folder with the arguments the analysis
+process used (taken from a run of the server) and with those of `cargo build -v`, both with
+`--emit=mir`, and compares the MIR and the lists of shared instances read from both metadata:
+
+| opt-level | MIR | shared instances, Rusterpret / native / both |
+| ---: | --- | --- |
+| 0 | byte for byte the same | 17 / 17 / 17 |
+| 1 | byte for byte the same | 4 / 4 / 4 |
+| 3 | byte for byte the same | 0 / 0 / 0 |

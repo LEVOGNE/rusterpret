@@ -11960,6 +11960,7 @@ struct Workbench {
 
 impl Workbench {
     const FOLDER: &'static str = "locals";
+    const KEPT: &'static str = "incremental";
 
     const HELD: &'static str = "lock";
     const PENDING: &'static str = "lock-pending";
@@ -12120,7 +12121,15 @@ impl Workbench {
             return Err(Unbuilt::new(Trouble::Compiler, report, Vec::new(), false));
         }
         let mut arguments = vec![String::from("rusterpret")];
-        arguments.extend(given.iter().cloned());
+        let kept = self.folder.join(Self::KEPT);
+        arguments.extend(
+            given
+                .iter()
+                .map(|argument| match argument == Taken::INCREMENTAL {
+                    true => format!("{}={}", Taken::INCREMENTAL, kept.display()),
+                    false => argument.clone(),
+                }),
+        );
         arguments.extend([
             local.source.clone(),
             String::from("-C"),
@@ -19968,8 +19977,7 @@ struct Taken {
 
 impl Taken {
     const PLACED: &'static str = "CARGO_MANIFEST_DIR";
-    const INCREMENTAL: [&'static str; 2] =
-        ["-Zcross-crate-inline-threshold=never", "-Zinline-mir=no"];
+    const INCREMENTAL: &'static str = "-Cincremental";
     const ABORTING: &'static str =
         "the settings of the compiler ask for panic = \"abort\", which is not supported yet";
     const PROFILED: [&'static str; 3] = ["opt-level", "debug-assertions", "overflow-checks"];
@@ -20108,7 +20116,7 @@ impl Taken {
         if shared {
             arguments.push(String::from(Shim::LISTED));
             if self.incremental {
-                arguments.extend(Self::INCREMENTAL.map(String::from));
+                arguments.push(String::from(Self::INCREMENTAL));
             }
         }
         arguments
