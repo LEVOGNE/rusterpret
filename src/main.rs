@@ -12521,6 +12521,8 @@ impl Shim {
     const BARE: &'static str = "RUSTERPRET_CALLS_BARE";
     const COPY: &'static str = "RUSTERPRET_CALLS_COPY";
     const OWNED: &'static str = "RUSTERPRET_CALLS_OWNED";
+    const STOOD: &'static str = "RUSTERPRET_CALLS_STOOD";
+    const STANDING: &'static str = "PWD";
     const OWN: &'static str = "RUSTERPRET_CALLS";
     const BASE: &'static str = "base";
     const RECORDS: &'static str = "records";
@@ -12629,7 +12631,12 @@ impl Shim {
     fn record(&self, crate_name: &str, arguments: &[String]) -> io::Result<()> {
         let base = self.base();
         let mut environment = Vec::new();
+        let stood = std::env::var_os(Self::STOOD).filter(|stood| !stood.is_empty());
         for (name, value) in std::env::vars_os() {
+            let value = match &stood {
+                Some(stood) if name == Self::STANDING => stood.clone(),
+                _ => value,
+            };
             let marks = (
                 Self::mark(name.as_encoded_bytes()),
                 Self::mark(value.as_encoded_bytes()),
@@ -17472,7 +17479,8 @@ impl Crates {
             .env(Shim::LIBRARY, &self.library)
             .env(Shim::BARE, "")
             .env(Shim::HOMES, "")
-            .env(Shim::OWNED, "");
+            .env(Shim::OWNED, "")
+            .env(Shim::STOOD, "");
         for hook in Gate::HOOKS {
             command.env(hook, std::env::var_os(hook).unwrap_or_default());
         }
@@ -17533,8 +17541,15 @@ impl Crates {
             "CARGO_TARGET_{}_LINKER",
             Library::HOST.to_uppercase().replace(['-', '.'], "_")
         );
+        let stood = match alive {
+            true => OsString::new(),
+            false => fs::canonicalize(root)
+                .unwrap_or_else(|_| root.to_path_buf())
+                .into_os_string(),
+        };
         command
             .current_dir(folder)
+            .env(Shim::STOOD, stood)
             .args(flags)
             .args(frozen)
             .args(

@@ -21631,6 +21631,55 @@ fn flags_and_variables_of_a_configuration_in_the_project_above_it_and_in_the_car
 }
 
 #[test]
+fn a_change_of_the_manifest_keeps_the_analysis_running_and_the_folder_a_page_reads_as_its_own() {
+    let index = "pub fn run() -> String {\n    format!(\"{} {}\", a::value(), option_env!(\"PWD\").unwrap_or(\"-\"))\n}\n";
+    let project = Tangle::project(
+        "snapshot-stood",
+        "\n[dependencies]\na = { path = \"a\" }\n",
+        None,
+    );
+    Live::put(&project.site.join("index.rs"), index.as_bytes());
+    let live = project.serve(&[], &Project::TOKEN);
+    let below = || {
+        let listed = Command::new("pgrep")
+            .args(["-P", &live.child.id().to_string()])
+            .output()
+            .expect("pgrep lists the processes below the server");
+        String::from_utf8_lossy(&listed.stdout).trim().to_owned()
+    };
+    let stands = fs::canonicalize(&project.site).expect("the folder of the project");
+    let expected = format!("1 {}", stands.display());
+    let first = live.get("/");
+    assert_eq!(
+        (first.status, first.body),
+        (200, expected.clone()),
+        "{}",
+        live.told()
+    );
+    let before = below();
+    assert!(!before.is_empty(), "the analysis runs below the server");
+    let manifest = fs::read_to_string(project.site.join("Cargo.toml")).expect("the manifest");
+    for mark in 0..2 {
+        Live::put(
+            &project.site.join("Cargo.toml"),
+            format!("{manifest}\n# {mark}\n").as_bytes(),
+        );
+        let reply = live.get("/");
+        assert_eq!(
+            (reply.status, reply.body),
+            (200, expected.clone()),
+            "{}",
+            live.told()
+        );
+        assert_eq!(
+            below(),
+            before,
+            "change {mark}: the analysis is not started anew"
+        );
+    }
+}
+
+#[test]
 fn with_a_snapshot_of_its_configuration_cargo_plans_the_units_it_plans_without_it() {
     let above = "[target.'cfg(all(unix, target_pointer_width = \"64\"))']\nrustflags = [\"--cfg\", \"upper\"]\n\n[profile.dev]\nopt-level = 1\ndebug = \"line-tables-only\"\n\n[build]\ndep-info-basedir = \"base\"\n";
     let inner = "[env]\nREL = { value = \"data/x\", relative = true }\nQUOTED = \"a \\\"b\\\" # c = d\"\n\n[profile.dev.package.a]\nopt-level = 2\n\n[term]\nquiet = false\n";

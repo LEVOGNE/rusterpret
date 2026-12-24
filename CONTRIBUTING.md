@@ -442,10 +442,16 @@ within the budget. It does not mean the code is correct.
 | Loom | not applicable, checked in every run | `testctl.py` searches `src/` for atomics and `UnsafeCell`. The coordination uses only `Mutex`, `Condvar` and a channel. It is tested with real requests and an analysis stopped at the gate, not with a model |
 | Other platforms | checked by hand only | one Linux machine runs the tests. macOS is checked by hand on a Mac of the owner, see [Checking a Mac by hand](#checking-a-mac-by-hand). Three tests run on Linux only and are ignored on a Mac with their reason: the one of assembly, naked functions and fixed symbol names, whose cases write the sections of ELF, and the two of a session behind a machine, which names its socket through `/proc/self/fd`. Since 0.1.23 fifteen more are ignored outside Linux, each with its reason in the attribute: they try the border of the served folder or of a session on purpose with a path, a link or a pipe outside it (`a_link_to_a_library_outside_is_refused_before_cargo_reads_its_manifest`, `paths_in_a_configuration_of_cargo_is_refused_before_cargo_reads_the_place_it_names`, `a_page_reads_nothing_outside_the_served_folder_while_the_interface_is_on`, `a_library_named_for_another_target_passes_the_checks_of_one_that_is_built`, `a_page_of_a_visitor_reaches_nothing_outside_its_session`, `a_path_dependency_outside_the_served_folder_is_refused_before_cargo_checks_anything`, `while_the_interface_is_on_a_refusal_names_no_package_of_a_path_outside_the_served_folder`, `while_the_interface_is_on_a_message_of_cargo_quoting_a_file_outside_reaches_neither_the_answer_nor_the_log`, `a_library_target_of_the_page_s_package_outside_its_folder_is_refused_and_nothing_is_written`, `a_path_of_a_target_in_the_manifest_writes_nothing_outside_the_copy`), route the run of the compiler or of cargo on purpose (`cargo_check_with_the_linker_rusterpret_gives_cargo_runs_no_build_script`, `a_codegen_backend_or_rustflags_that_a_configuration_of_cargo_unlocks_are_refused`, `a_dependency_from_git_named_by_an_escaped_key_reaches_no_network`), or swap a manifest while cargo waits (`a_manifest_written_by_the_interface_while_cargo_waits_to_check_is_not_what_cargo_checks`, `a_manifest_written_by_a_running_page_while_cargo_waits_to_check_is_not_what_cargo_checks`). Since 0.1.25 two more are ignored outside Linux for the first of these reasons (`behind_the_interface_the_compiler_reads_no_file_itself_that_the_loader_did_not_give_it`, `behind_the_interface_a_local_library_shows_no_line_of_a_file_the_loader_did_not_give_it`), and since 0.1.26 a third (`behind_the_interface_a_crate_is_compiled_from_the_files_of_its_folder_alone`). The machine of the check on a Mac does not allow these, so they have never run there; nothing in them is known to depend on Linux, and `cargo test -- --ignored` runs them on a machine that allows it. Three more of the list of the checking agent are tests of the cold start, which every run ignores unless it asks for them (`cold_start_ends_a_cargo_that_hangs_at_its_limit_and_the_next_request_prepares_again`, `cold_start_takes_no_package_of_the_standard_library_from_a_folder_a_configuration_names`, `cold_start_with_the_cache_below_the_served_folder_runs_no_program_of_a_configuration_a_page_left_there`). Windows is open |
 
-No schedule is active, neither CI nor a local timer. `nightly` and `full` only run when someone starts
-them. Every run reports the state of the schedule: `not set up`, `active` or `stale`. Only a run that
-was started with `--scheduled` counts for it, and a schedule is active after the first such run, not
-when it is written down. The tests change no project files.
+A schedule is active for `nightly` since 2026-12-24: the routine "Rusterpret: nightly-Tests" of the
+coordinating agent starts `testctl.py nightly --scheduled` on `main` from Monday to Saturday at
+01:30. Its first run, on 2026-12-23, was red, by a guard test of the repository; its second, on
+2026-12-24 from 01:30 to 02:31 on `26836989`, ended green with nothing taken over and nothing
+incomplete, and reported `schedule nightly active`. For `full` nothing is active yet: the routine
+"Rusterpret: full wöchentlich" runs for the first time on Sunday, 2026-12-27, at 01:30, and until
+that run `full` reports `not set up`. There is no CI, and macOS has no automatic run. Every run
+reports the state of the schedule: `not set up`, `active` or `stale`. Only a run that was started
+with `--scheduled` counts for it, and a schedule is active after the first such run, not when it is
+written down. The tests change no project files.
 
 ### Checking a Mac by hand
 
@@ -3127,7 +3133,8 @@ What is missing as proof before a series can be called done, in the words of the
   with `measure.py`; whether the MacBook stands for the Mac Studio is the owner's decision.
 - **The tests that never ran on macOS** (P3, P4), the border of the playground (P16), Windows
   (P24), and no assistant on Linux (P18).
-- **No schedule is active** for `nightly` and `full` (P6).
+- **No schedule is active** for `full` before its first automatic run on 2026-12-27; `nightly` has
+  one since 2026-12-24 (P6).
 - **The entry of the MCP Registry** lists 0.1.16 and 0.1.21 only (P26); the step is the
   coordinator's and waits for the owner.
 - **The proof of the series 0.2.x itself** (P23): the catalogue of partial moves, reborrows,
@@ -3154,7 +3161,8 @@ followed on the same code. All three items are done with 0.1.0.
    20,004 with four. Three runs found no growth without bound. The tables are in `BENCHMARKS.md`.
 3. **The test plan against the roadmap.** Done: deep runs on an isolated copy, a check in every run
    that Miri and Loom still have nothing to check, coverage-guided fuzzing of the HTTP parser, and
-   the state of the schedule reported. Still missing: a schedule. It is in the open work.
+   the state of the schedule reported, and since 2026-12-24 a schedule for `nightly`. Still missing:
+   the first automatic run of `full`. It is in the open work.
 
 State on 2026-11-28: when the roadmap arrived, a new interpreter core with new capabilities of the
 language was already in progress in the working tree, numbered 0.0.3 in its manifest. It kept that
@@ -3240,7 +3248,7 @@ open on purpose, "later" for a later series.
 | P3 | Not checked on macOS: a link out of the served folder behind which a folder named `<toolchain>` lies or not (F6 of 0.1.29), a module file that is a named pipe without the interface (F4 of 0.1.28), and the test of modules that are pipes, sockets or devices as a whole | 0.1.28 and 0.1.29, "Verification"; "Left open by 0.1.28" | on Linux `a_module_that_is_a_named_pipe_a_socket_or_a_device_is_refused_at_once`; left out on the Mac by its kind | 0.1.x: a run on a Mac that allows the kind |
 | P4 | Never run on macOS: the border of the served folder, the routing of the compiler and of cargo, the swap of a manifest while cargo waits (21 tests ignored outside Linux, see "Not run"), the tests that swap a folder while a call runs (four of 0.1.11, three of 0.1.12), the four reads of the reviewer of 0.1.24 and the rule for absolute paths | 0.1.11, 0.1.12, 0.1.23 to 0.1.26; "Not run" | the tests exist and are ignored or left out there | 0.1.x: `cargo test -- --ignored` on a Mac whose rules allow them, or the owner's check by hand |
 | P5 | The layout of the registry of crates.io in the cargo home was run once by hand (`research/2026-12-20-0.1.24/registry.txt`) and has no test: the tests use directory sources. Sources from git and from another registry are refused and were never checked beyond the refusal | 0.1.24 and 0.1.26, "Verification"; "Left open by 0.1.24" | `a_dependency_from_git_that_the_cargo_home_already_holds_is_refused_by_its_source`, `a_dependency_from_another_registry_reaches_no_network` (the refusals) | **closed in 0.1.34:** `a_crate_in_the_layout_of_the_registry_in_the_cargo_home_answers_and_is_named_by_its_placeholder` lays the index cache, the archive and the unpacked source of crates.io in the cargo home without a network and holds the answer and the place `<cargo-home>/registry/src/index.crates.io-…`; git and other registries later |
-| P6 | No schedule is active for `nightly` and `full`, neither CI nor a timer, and macOS has no automatic run at all | since 0.1.0 ("The first work order", item 3); "Not run" | every run reports `not set up` | 0.1.x: it was the open rest of the hardening of 0.0.x |
+| P6 | No schedule is active for `nightly` and `full`, neither CI nor a timer, and macOS has no automatic run at all | since 0.1.0 ("The first work order", item 3); "Not run" | every run reports the state of the schedule | **closed in 0.1.37 for `nightly`:** the routine "Rusterpret: nightly-Tests" (Monday to Saturday, 01:30) ran `nightly --scheduled` on 2026-12-23 (red, a guard test) and on 2026-12-24 (01:30 to 02:31 on `26836989`, green, nothing taken over, nothing incomplete, `schedule nightly active`). Open: `full` reports `not set up` until the first run of the routine "Rusterpret: full wöchentlich" on Sunday, 2026-12-27, 01:30; no CI, no automatic run on macOS |
 | P7 | A toolchain or a cargo home inside the served folder was never tried with the interface; two mutations stay green for it (the order of the placeholders, the placeholder `<outside>` for an absolute file the analysis does not know) | 0.1.24, "Not supported yet" and `research/2026-12-20-0.1.24/mutations.txt` | no test | **half closed in 0.1.34:** a cargo home inside the served folder is refused as a folder of the project with 501 (`a_cargo_home_inside_the_served_folder_is_refused_as_a_folder_of_the_project`); a toolchain inside the served folder stays open on purpose, because a test would serve a folder above the toolchain of the machine, which a server may write into. The two mutations stay green |
 | P8 | Not checked by anyone behind the interface: paths that are not UTF-8, a file exchanged while the compiler runs, hard links in the folder of a crate, a toolchain behind a link on Linux (the Mac checked a second name), and a real internal error of the compiler inside Rusterpret | 0.1.24, 0.1.26 and 0.1.29, "Verification" | `behind_the_interface_a_cargo_home_named_through_a_link_answers_as_one_named_directly` holds the cargo home only | **in part in 0.1.34:** a served folder and a cargo home named in bytes that are not UTF-8 were tried; the folder found W11, the cargo home fails as `cargo run` fails there. On purpose: a file exchanged while the compiler runs, hard links in the folder of a crate (they are files of that folder), a toolchain behind a link on Linux (its path is fixed when Rusterpret is built), and the internal error |
 | P9 | Time as a way to tell a right guess of a path from a wrong one was never measured, neither for the cargo home and the cache folder (L1) nor for the toolchain, whose guess is refused like every absolute path since 0.1.29. If a difference shows, it is a leak behind the interface | 0.1.24, "Verification"; "Left open by 0.1.24"; no later version measured it | no test | **measured in 0.1.31** (`research/2026-12-22-0.1.31/timing/`): 1,000 pairs each for the cache folder, the cargo home and the toolchain, as a text and as a file, through `evaluate`; the medians of a right and a wrong guess differ by -0.021 to +0.013 ms at 4.7 to 5.1 ms, without a direction. A smaller difference is not excluded |
@@ -3672,6 +3680,14 @@ in six languages.
   - **A relative value is resolved by the folder above the folder of its file,** also for the
     cargo home, where that is the folder above the cargo home; the first probe took the cargo home
     and differed from cargo.
+  - **The page keeps `PWD` of the project.** The shell that starts cargo sets `PWD` to the folder
+    it runs in, since the snapshot `calls/<run>/apart`; the record of the calls of the compiler
+    (`Shim::record`) took that as a variable cargo gives the page, so a page read a path of the
+    cache and every preparation asked for a new analysis process (`Workers::take` compares the
+    variables). `Crates::cargo` hands the project folder as `RUSTERPRET_CALLS_STOOD`, and the
+    record writes it in the place of `PWD`. Found by the measurement of 2026-12-24 (170 ms beside
+    120 ms after a change of `Cargo.toml`), traced with `strace` to the one variable that differed
+    between two starts of the analysis process.
   - **A hook of the tests for the first step** (`RUSTERPRET_GATE_SNAPSHOT`, a second unit graph with
     the snapshot, compared) existed for one day and was removed with the second step.
   - **The window is shown with a named pipe:** `[env] LD_PRELOAD = <pipe>` written while cargo
@@ -4534,7 +4550,7 @@ in six languages.
   interpret the standard library of macOS on Linux: that runs the code of the library for macOS,
   but neither the server nor the interpreter on macOS.
 - Decide what to do about Windows. The tests for a killed analysis process use `pkill` and signals.
-- Set up a schedule for `nightly` and `full`, or CI.
+- The first automatic run of `full` (2026-12-27); CI and an automatic run on macOS.
 - Decide whether the program's own messages should follow the six languages of the documents.
 - Every `.rs` file of a folder is a page, a module file too. Decide whether module files should be
   hidden from addresses.
