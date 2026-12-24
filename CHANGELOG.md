@@ -10,6 +10,48 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.38 (@DATE@)
+
+0.1.38 takes the overflow checks of each package as cargo builds them. Up to 0.1.37 a project whose page and a package of its graph had different `overflow-checks` was refused with 501; now each function follows the crate whose code runs it, as in the program cargo builds. A project whose packages all have the setting of the page answers as before and pays nothing for it.
+
+### Overflow checks per instance
+
+- **The crate that makes the code of a function decides.** rustc puts a check of an operation into the MIR of a function when the crate that defines it was compiled with checks, or the function takes them from its caller (`#[rustc_inherit_overflow_checks]`, `intrinsics::overflow_checks()`), and the check runs when the crate that generates the code of that instance has checks. That crate is the defining one for a function that is neither generic nor inlinable; for a generic or inlinable one it is the crate whose code asks for it, unless that crate shares generics and a crate below exports the same instance, whose code is then used. Rusterpret follows this rule for every function it translates (`research/2026-12-24-overflow-per-instance/`).
+- **The facts come from rustc itself.** Which functions a crate exports and which instances it shares rustc writes only when it generates code; a check build leaves them out. `OutputType::Mir` counts as code generation in the pinned compiler, so for a project whose packages differ the wrapper adds `--emit=mir=/dev/null` to each call of the compiler cargo makes for the target, and the analysis compiles its local libraries with it too. A comparison with a real build gave the same lists for a library of the probe at opt-level 0, 1 and 3 and for strsim, smallvec, memchr, itoa, serde_json and serde_core. Nothing of this is passed in `CARGO_ENCODED_RUSTFLAGS`, no MIR file is written, and the build folder of such a project is one of its own (`<cache>/…/shared`), so the two ways never mix.
+- **A local library gets `-C incremental` as cargo gives it.** Incremental changes which small functions are inlinable across crates, whether the MIR inliner runs and how drop glue is instantiated; the analysis compiles the library with it into a folder of its own, and the MIR of the library is byte for byte the one of a real build at opt-level 0, 1 and 3.
+- **Still refused with 501:** an instance two libraries share with different overflow checks, where the choice of the page is not followed yet, and a project whose packages differ while the page is analysed for another target.
+- **Tests:** a page and its library in twelve settings (opt-level 0, 1 and 3, the page and the library each with and without checks), 17 calls each beside `cargo run`, among them a generic `Drop` of the library: 204 of 204 alike; a running server that goes from alike to different settings and back; the instance shared by two libraries. The two tests of 0.1.36 that held the refusal now compare with `cargo run`.
+
+### The test control
+
+- `full` does not start while the disk is under pressure: above 25 percent of the last 10 s in `/proc/pressure/io` it ends with exit code 2 and says why, and every report names the pressure at its start next to the load. On 2026-12-24 a run of `full` began at a load of 1.12 while the daily check of the system held the disk at 77 to 94 percent, and three tests of time were red.
+- The area `foreign-new` of `quick` runs the tests that are new or changed since the last tag once under the foreign target, as an early warning; it never counts for `foreign-target`, which `full` runs.
+
+### Not supported yet in 0.1.38
+
+- What 0.1.37 lists, but a package with other `overflow-checks` than the page.
+- New: an instance two libraries share with other overflow checks, and different overflow checks while the page is analysed for another target.
+
+### Tests
+
+@TESTS@
+
+### Measured
+
+@MEASURED@
+
+### Verification of 0.1.38
+
+@FULL@
+
+@REVIEW@
+
+@MAC@
+
+### Mistakes and what they taught in 0.1.38
+
+- **A rebuilt effect of a flag missed a part of it.** The first build gave a local library two flags of rustc instead of `-C incremental`; the pinned source showed that incremental also changes the instantiation of drop glue. A flag of cargo is given as it is, not rebuilt from its effects.
+
 ## 0.1.37 (2026-12-24)
 
 0.1.37 closes the window 0.1.36 left open: cargo reads the configuration of a project once, and what Rusterpret checked is what holds for every call after it. It also corrects `cache prune` of 0.1.35 and 0.1.36, and the test control. A page that answered with 0.1.36 answers the same, but in the three cases named under "Not supported yet"; behind the interface, `include` in the served folder works again.
