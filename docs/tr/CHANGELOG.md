@@ -10,6 +10,56 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
+## 0.1.37 (@DATE@)
+
+0.1.37, 0.1.36'nın açık bıraktığı pencereyi kapatır: cargo bir projenin yapılandırmasını bir kez okur ve Rusterpret'in denetlediği şey, ondan sonraki her çağrı için geçerli olandır. Ayrıca 0.1.35 ve 0.1.36'nın `cache prune` komutunu ve test denetimini düzeltir. 0.1.36 ile yanıt veren bir sayfa aynı yanıtı verir; yalnızca "Henüz desteklenmeyenler" altında adı geçen iki durum farklıdır.
+
+### Güvenlik: cargo yapılandırmayı bir kez okur
+
+0.1.36'ya kadar cargo'nun her çağrısı projenin yapılandırma dosyalarını yeniden okuyordu; bu yüzden Rusterpret'in denetimiyle sonraki bir çağrı arasında değiştirilen bir dosya denetlenmeden alınıyordu. Bu, 0.1.36'nın kodu üzerinde gösterildi: cargo denetlenmeyi beklerken `[env]` altına yazılan bir değişkenle, cargo'nun başlattığı bir süreç değişkenin adlandırdığı dosyayı dört çalıştırmanın dördünde açtı. Şimdi:
+
+- **Bir anlık görüntü.** Rusterpret `cargo config get --show-origin` komutuna bir kez sorar, verdiğini kendine ait bir dosyaya yazar ve cargo'nun sonraki her çağrısını, yanıtını denetlediği çağrı da dahil, kendine ait boş bir klasörde, o dosyayı `--config` olarak vererek çalıştırır. cargo oradan projenin hiçbir yapılandırmasını bulmaz; birim grafiği, metadata ve lockfile, native bir denemede (`research/2026-12-24-snapshot/`) ve testlerin her projesinde, anlık görüntüyle ve onsuz aynıydı.
+- **Göreli değerler yerlerini korur.** `relative = true` ile `[env]`, `build.dep-info-basedir` ya da `source.<name>.directory` gibi bir değer, onu ayarlayan dosyanın klasörünün üstündeki klasöre aittir; anlık görüntü onu mutlak bir yol olarak tutar. Böyle değerleri yazdıran bir sayfa, yapılandırma projede, onun üstündeki bir klasörde ve cargo home'da iken `cargo run` gibi yanıt verir.
+- **Sunucunun ortamı önceliğini korur.** `--config` ortamdan önce gelir; bu yüzden sunucunun ortamının ayarladığı bir anahtar anlık görüntünün dışında bırakılır. İkisinin de ayarladığı ve cargo'nun birleştirdiği bir liste için yanıt 501'dir.
+- **Anlık görüntü, yapılandırmanın tuttuğunu tutar; bir token ya da parola da.** 0600 kipiyle çalıştırmanın klasörüne yazılır ve onunla birlikte kaldırılır; bir test, ikisinin de bir yanıtta, günlükte ya da önbellek klasöründe bırakılan bir dosyada görünmediğini güvenceye alır.
+- **Olduğu gibi kalanlar:** cargo home'un yapılandırmasını cargo her çağrıda kendisi okur ve arayüzün arkasında sunulan klasördeki `include`, bu sürümün bir incelemesi yapılana kadar 501 kalır.
+
+### `cache prune`: başka bir prune'un kaldırmakta olduğu bir klasör (0.1.35, 0.1.36)
+
+Aynı anda çalışan birkaç prune'dan biri, başka birinin o anda kaldırmakta olduğu gizli klasörü alabiliyordu: `remove_dir_all` bir klasörün iki kilit dosyasını herhangi bir sırada siler ve onlar gidince ikinci bir prune onları yeniden oluşturup alıyordu. Yanlış hiçbir şey kaldırılmadı, ama bir klasör iki kez sayıldı ve ilk prune klasörünü gitmiş bulabiliyordu. Testlerin yük altındaki bir çalıştırması bunu gösterdi. Artık her prune çalışırken önbellek klasöründe kendine ait bir dosya üzerinde bir kilit tutar ve kilidi tutulan bir prune'un numarasını taşıyan bir klasör ona bırakılır (`left ...: another prune is removing it`).
+
+### Test denetimi
+
+- Sınırında ya da `testctl.py` kendisi sonlandırıldığında durdurulan bir alanın süreç grubu sonlandırılır; `testctl.py` komutunun onun için oluşturduğu grup, başkası değil. Önceden durdurulan bir alanın test programı, takımın tamamı boyunca öksüz bir süreç olarak çalışmaya devam ediyordu.
+- `quick` bütçesi, takımın sakin bir makinede başlayan son çalıştırmasını izler: onun süresinin iki katı, 300 ile 900 s arasında; takım sabit 300 s'yi aşmıştı. `quick --only <names>` takımın bir bölümünü çalıştırır ve asla bir kanıt olarak değil, bir bölüm olarak bildirilir.
+
+### 0.1.37'de henüz desteklenmeyenler
+
+- 0.1.36'nın listeledikleri.
+- Yeni: önbellek klasörünün üstünde olup projenin üstünde olmayan bir cargo yapılandırması ve hem bir yapılandırmanın hem de sunucunun ortamının ayarladığı bir liste.
+
+### Testler
+
+@TESTS@
+
+### Ölçülenler
+
+@MEASURED@
+
+### 0.1.37'nin doğrulanması
+
+@FULL@
+
+@REVIEW@
+
+@MAC@
+
+### 0.1.37'deki hatalar ve öğrettikleri
+
+- **`git add -A` ile bir bayt kodu dosyası commit'lendi;** onu `testctl.py` dosyasını içe aktaran yeni bir test bırakmıştı. Deponun bekçisi böyle dosyaları tanımıyordu ve tanıdığında 0.1.27'den kalan ikinci bir dosya buldu. `git status --short` komutunun listelediği yalnızca bir sürümden önce değil, her commit'ten önce okunur ve testler Python'u `-B` ile çağırır.
+- **Anlık görüntü için ilk araç, önemli olduğu yerde kördü:** birim grafiği, ortam üzerinden giden bayraklarla ya da `[env]` ile değişmez ve anlık görüntüdeki bayrakların bir mutasyonu yeşil kaldı. Onları yazdıran sayfaların `cargo run` ile karşılaştırılması ikinci adımla geldi.
+- **Yük altında kırmızı bir test yavaş bir makine değil, gerçek bir yarıştı.** İkinci prune'un satırı çalışan bir sürecin numarasını adlandırıyordu; neden tek bir satırdaydı. Kırmızı bir çalıştırma tekrarlanmadan önce okunur.
+
 ## 0.1.36 (2026-12-23)
 
 0.1.36, cargo'ya sadakat ve cargo çağrılarının kendisiyle ilgilidir. cargo yapılandırmasının her anahtarını Rusterpret'in geçersiz kıldıklarıyla karşılaştıran bir inceleme, cargo'nun sunulan klasörün dışında okuyup yazdığı iki ayar buldu, programlar için arayüzün arkasında da; bunlar artık reddedilir ve geçersiz kılınır. 0.1.35 ile yanıt veren bir sayfa aynı yanıtı verir; yalnızca 0.1.35'in taşma denetimleri olmadan standart kütüphanenin aritmetiği için 500, başka dosyaları içine alan bir yapılandırma için 501 yanıtını verdiği yerler farklıdır.

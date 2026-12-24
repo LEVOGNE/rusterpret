@@ -12,13 +12,13 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ## 0.1.37 (@DATE@)
 
-0.1.37 closes the window 0.1.36 left open: cargo reads the configuration of a project once, and what Rusterpret checked is what holds for every call after it. It also corrects `cache prune` of 0.1.35 and 0.1.36, and the test control. A page that answered with 0.1.36 answers the same, but in the three cases named under "Not supported yet".
+0.1.37 closes the window 0.1.36 left open: cargo reads the configuration of a project once, and what Rusterpret checked is what holds for every call after it. It also corrects `cache prune` of 0.1.35 and 0.1.36, and the test control. A page that answered with 0.1.36 answers the same, but in the two cases named under "Not supported yet".
 
 ### Security: cargo reads the configuration once
 
 Up to 0.1.36 every call of cargo read the configuration files of the project anew, so a file changed between the check of Rusterpret and a later call was taken unchecked. That was shown on the code of 0.1.36: with a variable written under `[env]` while cargo waited to check, a process cargo started opened the file the variable named, in four runs of four. Now:
 
-- **A snapshot.** Rusterpret asks `cargo config get --show-origin` once, writes what it gives into a file of its own, and runs every later call of cargo, also the one whose answer it checks, in an empty folder of its own with that file as `--config`. From there cargo finds no configuration of the project; the unit graph, the metadata and the lockfile were the same alive and with the snapshot in a native probe (`research/2026-12-24-snapshot/`) and over every project of the tests.
+- **A snapshot.** Rusterpret asks `cargo config get --show-origin` once, writes what it gives into a file of its own, and runs every later call of cargo, also the one whose answer it checks, in an empty folder of its own with that file as `--config`. From there cargo finds no configuration of the project; the unit graph, the metadata and the lockfile were the same without and with the snapshot in a native probe (`research/2026-12-24-snapshot/`) and over every project of the tests.
 - **Relative values keep their place.** A value such as `[env]` with `relative = true`, `build.dep-info-basedir` or `source.<name>.directory` belongs to the folder above the folder of the file that sets it; the snapshot holds it as an absolute path. A page that prints such values answers as `cargo run` with the configuration in the project, in a folder above it and in the cargo home.
 - **The environment of the server keeps its rank.** `--config` outranks the environment, so a key the environment of the server sets is left out of the snapshot. For a list that both set, which cargo joins, the answer is 501.
 - **The snapshot holds what the configuration holds, also a token or a password.** It is written with mode 0600 into the folder of the run and removed with it; a test holds that neither appears in an answer, in the log or in a file left in the cache folder.

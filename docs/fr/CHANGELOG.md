@@ -11,6 +11,56 @@ Les mesures ont leur place dans [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.37 (@DATE@)
+
+La 0.1.37 ferme la fenêtre que la 0.1.36 laissait ouverte : cargo lit la configuration d'un projet une seule fois, et ce que Rusterpret a vérifié est ce qui vaut pour chaque appel qui suit. Elle corrige aussi `cache prune` de la 0.1.35 et de la 0.1.36, ainsi que le pilotage des tests. Une page qui répondait avec la 0.1.36 répond de même, sauf dans les deux cas nommés sous « Pas encore pris en charge ».
+
+### Sécurité : cargo lit la configuration une seule fois
+
+Jusqu'à la 0.1.36, chaque appel de cargo relisait les fichiers de configuration du projet, de sorte qu'un fichier modifié entre la vérification de Rusterpret et un appel ultérieur était pris sans vérification. Cela a été montré sur le code de la 0.1.36 : avec une variable écrite sous `[env]` pendant que cargo attendait la vérification, un processus démarré par cargo a ouvert le fichier que la variable nommait, dans quatre exécutions sur quatre. Désormais :
+
+- **Un instantané.** Rusterpret demande `cargo config get --show-origin` une seule fois, écrit ce qu'il donne dans un fichier à lui, et exécute chaque appel ultérieur de cargo, aussi celui dont il vérifie la réponse, dans un dossier vide à lui avec ce fichier comme `--config`. De là, cargo ne trouve aucune configuration du projet ; le graphe des unités, les métadonnées et le lockfile étaient identiques avec la configuration en place et avec l'instantané dans une sonde native (`research/2026-12-24-snapshot/`) et sur chaque projet des tests.
+- **Les valeurs relatives gardent leur place.** Une valeur comme `[env]` avec `relative = true`, `build.dep-info-basedir` ou `source.<name>.directory` appartient au dossier au-dessus du dossier du fichier qui la fixe ; l'instantané la garde sous forme de chemin absolu. Une page qui affiche de telles valeurs répond comme `cargo run` avec la configuration dans le projet, dans un dossier au-dessus de lui et dans le cargo home.
+- **L'environnement du serveur garde son rang.** `--config` l'emporte sur l'environnement, donc une clé que l'environnement du serveur fixe est laissée hors de l'instantané. Pour une liste que les deux fixent, et que cargo réunit, la réponse est 501.
+- **L'instantané contient ce que contient la configuration, aussi un jeton ou un mot de passe.** Il est écrit avec le mode 0600 dans le dossier de l'exécution et supprimé avec lui ; un test tient qu'aucun des deux n'apparaît dans une réponse, dans le journal ou dans un fichier laissé dans le dossier de cache.
+- **Ce qui reste comme avant :** la configuration du cargo home est lue par cargo lui-même à chaque appel, et derrière l'interface `include` dans le dossier servi reste 501 jusqu'à ce qu'une revue de cette version soit faite.
+
+### `cache prune` : un dossier qu'un autre prune est en train de supprimer (0.1.35, 0.1.36)
+
+De plusieurs prunes simultanés, l'un pouvait prendre le dossier caché qu'un autre supprimait à ce moment-là : `remove_dir_all` supprime les deux fichiers de verrou d'un dossier dans n'importe quel ordre, et une fois qu'ils avaient disparu, un second prune les recréait et les obtenait. Rien de faux n'a été supprimé, mais un dossier était compté deux fois, et le premier prune pouvait trouver son dossier disparu. Une exécution des tests sous charge l'a montré. Désormais, chaque prune tient un verrou sur un fichier à lui dans le dossier de cache pendant qu'il travaille, et un dossier portant le numéro d'un prune dont le verrou est tenu lui est laissé (`left ...: another prune is removing it`).
+
+### Le pilotage des tests
+
+- Une partie arrêtée à sa limite, ou lorsque `testctl.py` lui-même est terminé, voit son groupe de processus terminé, celui que `testctl.py` a créé pour elle et aucun autre. Auparavant, le programme de test d'une partie arrêtée continuait à tourner comme orphelin pendant toute la suite.
+- Le budget de `quick` suit la dernière exécution de la suite qui a commencé sur une machine calme, deux fois son temps, entre 300 et 900 s ; la suite avait dépassé les 300 s fixes. `quick --only <names>` exécute une partie de la suite et est signalé comme une partie, jamais comme une preuve.
+
+### Pas encore pris en charge dans la 0.1.37
+
+- Ce que liste la 0.1.36.
+- Nouveau : une configuration de cargo au-dessus du dossier de cache qui n'est pas au-dessus du projet, et une liste que fixent à la fois une configuration et l'environnement du serveur.
+
+### Tests
+
+@TESTS@
+
+### Mesuré
+
+@MEASURED@
+
+### Vérification de la 0.1.37
+
+@FULL@
+
+@REVIEW@
+
+@MAC@
+
+### Erreurs de la 0.1.37 et leurs enseignements
+
+- **Un fichier de bytecode a été committé avec `git add -A`,** laissé par un nouveau test qui importait `testctl.py` ; le gardien du dépôt ne connaissait pas de tels fichiers et en a trouvé un second de la 0.1.27 dès qu'il les a connus. Ce que liste `git status --short` est lu avant chaque commit, pas seulement avant une release, et les tests appellent Python avec `-B`.
+- **Le premier instrument pour l'instantané était aveugle là où cela comptait :** le graphe des unités ne change pas avec des flags qui passent par l'environnement ni avec `[env]`, et une mutation des flags dans l'instantané est restée verte. La comparaison avec `cargo run` de pages qui les affichent est venue avec la deuxième étape.
+- **Un test rouge sous charge était une vraie course, pas une machine lente.** La ligne du second prune nommait le numéro d'un processus en cours, ce qui était la cause en une ligne. Une exécution rouge se lit avant d'être répétée.
+
 ## 0.1.36 (2026-12-23)
 
 La 0.1.36 porte sur la fidélité à cargo et sur les appels de cargo eux-mêmes. Une revue de chaque clé de la configuration de cargo par rapport à ce que Rusterpret supplante a trouvé deux réglages avec lesquels cargo lisait et écrivait hors du dossier servi, aussi derrière l'interface pour les programmes ; ils sont désormais refusés et supplantés. Une page qui répondait avec la 0.1.35 répond de même, sauf là où la 0.1.35 répondait 500 pour l'arithmétique de la bibliothèque standard sans vérification des dépassements, ou 501 pour une configuration qui intègre d'autres fichiers.

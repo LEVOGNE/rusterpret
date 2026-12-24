@@ -11,6 +11,56 @@ Las mediciones van en [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.37 (@DATE@)
+
+La 0.1.37 cierra la ventana que la 0.1.36 dejó abierta: cargo lee la configuración de un proyecto una sola vez, y lo que Rusterpret comprobó es lo que vale para cada llamada posterior. Corrige además `cache prune` de la 0.1.35 y de la 0.1.36, y el control de las pruebas. Una página que respondía con la 0.1.36 responde igual, salvo en los dos casos nombrados en «Aún no admitido».
+
+### Seguridad: cargo lee la configuración una sola vez
+
+Hasta la 0.1.36 cada llamada de cargo leía de nuevo los archivos de configuración del proyecto, así que un archivo cambiado entre la comprobación de Rusterpret y una llamada posterior se tomaba sin comprobar. Se mostró sobre el código de la 0.1.36: con una variable escrita bajo `[env]` mientras cargo esperaba a la comprobación, un proceso que cargo inició abrió el archivo que nombraba la variable, en cuatro ejecuciones de cuatro. Ahora:
+
+- **Una instantánea.** Rusterpret pregunta una sola vez a `cargo config get --show-origin`, escribe lo que devuelve en un archivo propio y ejecuta cada llamada posterior de cargo, también aquella cuya respuesta comprueba, en una carpeta vacía propia con ese archivo como `--config`. Desde allí cargo no encuentra ninguna configuración del proyecto; el grafo de unidades, los metadatos y el lockfile fueron iguales sin y con la instantánea en una sonda nativa (`research/2026-12-24-snapshot/`) y en cada proyecto de las pruebas.
+- **Los valores relativos conservan su lugar.** Un valor como `[env]` con `relative = true`, `build.dep-info-basedir` o `source.<name>.directory` pertenece a la carpeta situada encima de la carpeta del archivo que lo fija; la instantánea lo guarda como ruta absoluta. Una página que imprime tales valores responde como `cargo run` con la configuración en el proyecto, en una carpeta por encima de él y en el cargo home.
+- **El entorno del servidor conserva su rango.** `--config` tiene prioridad sobre el entorno, así que una clave que fija el entorno del servidor se deja fuera de la instantánea. Para una lista que fijan ambos, y que cargo une, la respuesta es 501.
+- **La instantánea guarda lo que guarda la configuración, también un token o una contraseña.** Se escribe con el modo 0600 en la carpeta de la ejecución y se elimina con ella; una prueba sostiene que ninguno de los dos aparece en una respuesta, en el registro ni en un archivo que quede en la carpeta de caché.
+- **Lo que queda como estaba:** la configuración del cargo home la lee el propio cargo en cada llamada, y detrás de la interfaz `include` en la carpeta servida sigue en 501 hasta que se haga una revisión de esta versión.
+
+### `cache prune`: una carpeta que otro prune está eliminando (0.1.35, 0.1.36)
+
+De varios prunes a la vez, uno podía tomar la carpeta oculta que otro estaba eliminando en ese momento: `remove_dir_all` borra los dos archivos de bloqueo de una carpeta en cualquier orden, y una vez desaparecidos, un segundo prune los creaba de nuevo y los obtenía. No se eliminó nada indebido, pero una carpeta se contaba dos veces, y el primer prune podía encontrar su carpeta desaparecida. Lo mostró una ejecución de las pruebas bajo carga. Ahora cada prune mantiene, mientras trabaja, un bloqueo sobre un archivo propio en la carpeta de caché, y una carpeta con el número de un prune cuyo bloqueo está tomado se le deja a él (`left ...: another prune is removing it`).
+
+### El control de las pruebas
+
+- Un área que se detiene en su límite, o cuando termina el propio `testctl.py`, ve terminado su grupo de procesos, el que `testctl.py` creó para ella y ningún otro. Antes, el programa de pruebas de un área detenida seguía corriendo como huérfano durante toda la suite.
+- El presupuesto de `quick` sigue a la última ejecución de la suite que empezó en una máquina en reposo, el doble de su tiempo, entre 300 y 900 s; la suite había superado los 300 s fijos. `quick --only <names>` ejecuta una parte de la suite y se informa como una parte, nunca como una prueba de corrección.
+
+### Aún no admitido en la 0.1.37
+
+- Lo que lista la 0.1.36.
+- Nuevo: una configuración de cargo por encima de la carpeta de caché que no está por encima del proyecto, y una lista que fijan tanto una configuración como el entorno del servidor.
+
+### Pruebas
+
+@TESTS@
+
+### Medido
+
+@MEASURED@
+
+### Verificación de la 0.1.37
+
+@FULL@
+
+@REVIEW@
+
+@MAC@
+
+### Errores cometidos en la 0.1.37 y lo que enseñaron
+
+- **Un archivo de bytecode se incorporó con `git add -A`,** dejado por una prueba nueva que importaba `testctl.py`; la guardia del repositorio no conocía esos archivos y, cuando los conoció, encontró un segundo de la 0.1.27. Lo que lista `git status --short` se lee antes de cada commit, no solo antes de un release, y las pruebas llaman a Python con `-B`.
+- **El primer instrumento para la instantánea estaba ciego donde importaba:** el grafo de unidades no cambia con flags que pasan por el entorno ni con `[env]`, y una mutación de los flags en la instantánea siguió en verde. La comparación con `cargo run` de páginas que los imprimen llegó con el segundo paso.
+- **Una prueba en rojo bajo carga era una carrera real, no una máquina lenta.** La línea del segundo prune nombraba el número de un proceso en marcha, y ahí estaba la causa en una sola línea. Una ejecución en rojo se lee antes de repetirla.
+
 ## 0.1.36 (2026-12-23)
 
 La 0.1.36 trata de la fidelidad a cargo y de las propias llamadas de cargo. Una revisión de cada clave de la configuración de cargo frente a lo que Rusterpret anula encontró dos ajustes con los que cargo leía y escribía fuera de la carpeta servida, también detrás de la interfaz para programas; ahora se rechazan y se anulan. Una página que respondía con la 0.1.35 responde igual, salvo donde la 0.1.35 respondía 500 para la aritmética de la biblioteca estándar sin comprobaciones de desbordamiento, o 501 para una configuración que incorpora otros archivos.

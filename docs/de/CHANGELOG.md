@@ -10,6 +10,56 @@ Messwerte gehören in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.37 (@DATE@)
+
+0.1.37 schließt das Fenster, das 0.1.36 offen ließ: cargo liest die Konfiguration eines Projekts einmal, und was Rusterpret geprüft hat, gilt für jeden Aufruf danach. Außerdem korrigiert es `cache prune` von 0.1.35 und 0.1.36 sowie die Teststeuerung. Eine Seite, die mit 0.1.36 antwortete, antwortet gleich, außer in den zwei Fällen, die unter „Noch nicht unterstützt“ genannt sind.
+
+### Sicherheit: cargo liest die Konfiguration einmal
+
+Bis 0.1.36 las jeder Aufruf von cargo die Konfigurationsdateien des Projekts neu, sodass eine Datei, die zwischen der Prüfung von Rusterpret und einem späteren Aufruf geändert wurde, ungeprüft genommen wurde. Das wurde am Code von 0.1.36 gezeigt: Mit einer Variablen, die unter `[env]` geschrieben wurde, während cargo auf die Prüfung wartete, öffnete ein Prozess, den cargo startete, die Datei, die die Variable nannte, in vier von vier Läufen. Jetzt:
+
+- **Ein Schnappschuss.** Rusterpret fragt `cargo config get --show-origin` einmal, schreibt, was es liefert, in eine eigene Datei und führt jeden späteren Aufruf von cargo, auch den, dessen Antwort es prüft, in einem eigenen leeren Ordner mit dieser Datei als `--config` aus. Von dort findet cargo keine Konfiguration des Projekts; der Plan der Einheiten, die Metadaten und das Lockfile waren mit der laufend gelesenen Konfiguration und mit dem Schnappschuss gleich, in einer nativen Probe (`research/2026-12-24-snapshot/`) und über jedes Projekt der Tests.
+- **Relative Werte behalten ihren Ort.** Ein Wert wie `[env]` mit `relative = true`, `build.dep-info-basedir` oder `source.<name>.directory` gehört zu dem Ordner über dem Ordner der Datei, die ihn setzt; der Schnappschuss hält ihn als absoluten Pfad. Eine Seite, die solche Werte ausgibt, antwortet wie `cargo run`, mit der Konfiguration im Projekt, in einem Ordner darüber und im Cargo-Home.
+- **Die Umgebung des Servers behält ihren Rang.** `--config` hat Vorrang vor der Umgebung, deshalb bleibt ein Schlüssel, den die Umgebung des Servers setzt, aus dem Schnappschuss heraus. Für eine Liste, die beide setzen und die cargo verbindet, ist die Antwort 501.
+- **Der Schnappschuss hält, was die Konfiguration hält, auch ein Token oder ein Passwort.** Er wird mit dem Modus 0600 in den Ordner des Laufs geschrieben und mit ihm entfernt; ein Test hält fest, dass keines von beiden in einer Antwort, im Log oder in einer Datei erscheint, die im Cache-Ordner zurückbleibt.
+- **Was bleibt, wie es war:** Die Konfiguration des Cargo-Home liest cargo bei jedem Aufruf selbst, und hinter der Schnittstelle bleibt `include` im ausgelieferten Ordner bei 501, bis ein Review dieser Version abgeschlossen ist.
+
+### `cache prune`: ein Ordner, den ein anderes prune entfernt (0.1.35, 0.1.36)
+
+Von mehreren gleichzeitigen prunes konnte eines den versteckten Ordner nehmen, den ein anderes gerade entfernte: `remove_dir_all` löscht die beiden Sperrdateien eines Ordners in beliebiger Reihenfolge, und sobald sie weg waren, legte ein zweites prune sie neu an und bekam sie. Nichts Falsches wurde entfernt, aber ein Ordner wurde doppelt gezählt, und das erste prune konnte seinen Ordner verschwunden vorfinden. Ein Lauf der Tests unter Last zeigte es. Jetzt hält jedes prune, während es arbeitet, eine Sperre auf eine eigene Datei im Cache-Ordner, und einen Ordner mit der Nummer eines prune, dessen Sperre gehalten wird, überlässt es diesem (`left ...: another prune is removing it`).
+
+### Die Teststeuerung
+
+- Wird ein Bereich an seiner Grenze angehalten oder `testctl.py` selbst beendet, wird seine Prozessgruppe beendet, die, die `testctl.py` für ihn angelegt hat, und keine andere. Vorher lief das Testprogramm eines angehaltenen Bereichs als Waise durch die ganze Suite weiter.
+- Das Budget von `quick` richtet sich nach dem letzten Lauf der Suite, der auf einer ruhigen Maschine begann: das Doppelte seiner Zeit, zwischen 300 und 900 s; die Suite war den festen 300 s entwachsen. `quick --only <names>` führt einen Teil der Suite aus und wird als Teil berichtet, nie als Nachweis.
+
+### In 0.1.37 noch nicht unterstützt
+
+- Was 0.1.36 aufführt.
+- Neu: eine Konfiguration von cargo über dem Cache-Ordner, die nicht über dem Projekt liegt, und eine Liste, die eine Konfiguration und die Umgebung des Servers beide setzen.
+
+### Tests
+
+@TESTS@
+
+### Gemessen
+
+@MEASURED@
+
+### Überprüfung von 0.1.37
+
+@FULL@
+
+@REVIEW@
+
+@MAC@
+
+### Fehler in 0.1.37 und was sie gelehrt haben
+
+- **Eine Datei mit Bytecode wurde mit `git add -A` committet,** zurückgelassen von einem neuen Test, der `testctl.py` importierte; der Wächter des Repositorys kannte solche Dateien nicht und fand, sobald er sie kannte, eine zweite aus 0.1.27. Was `git status --short` auflistet, wird vor jedem Commit gelesen, nicht nur vor einem Release, und Tests rufen Python mit `-B` auf.
+- **Das erste Instrument für den Schnappschuss war gerade dort blind, wo es darauf ankam:** Der Plan der Einheiten ändert sich nicht mit Flags, die über die Umgebung gehen, oder mit `[env]`, und eine Mutation der Flags im Schnappschuss blieb grün. Der Vergleich mit `cargo run` an Seiten, die sie ausgeben, kam mit dem zweiten Schritt.
+- **Ein roter Test unter Last war ein echter Wettlauf, keine langsame Maschine.** Die Zeile des zweiten prune nannte die Nummer eines laufenden Prozesses, und darin stand die Ursache in einer Zeile. Ein roter Lauf wird gelesen, bevor er wiederholt wird.
+
 ## 0.1.36 (2026-12-23)
 
 In 0.1.36 geht es um die Treue zu cargo und um die Aufrufe von cargo selbst. Eine Durchsicht jedes Schlüssels der Konfiguration von cargo gegen das, was Rusterpret überstimmt, fand zwei Einstellungen, mit denen cargo außerhalb des ausgelieferten Ordners las und schrieb, auch hinter der Schnittstelle für Programme; sie werden jetzt abgelehnt und überstimmt. Eine Seite, die mit 0.1.35 antwortete, antwortet gleich, außer wo 0.1.35 für die Arithmetik der Standardbibliothek ohne Überlaufprüfungen mit 500 antwortete oder für eine Konfiguration, die andere Dateien einbindet, mit 501.
