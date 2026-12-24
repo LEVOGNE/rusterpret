@@ -6159,6 +6159,7 @@ impl Stock {
     }
 
     fn store(&self, file: &Path) {
+        Lineage::end_if_orphaned();
         let Some(folder) = file.parent() else {
             return;
         };
@@ -11524,6 +11525,31 @@ impl Gate {
     }
 }
 
+struct Lineage;
+
+impl Lineage {
+    fn parent() -> &'static std::sync::OnceLock<u32> {
+        static PARENT: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
+        &PARENT
+    }
+
+    fn note() {
+        let _ = Self::parent().set(std::os::unix::process::parent_id());
+    }
+
+    fn orphaned() -> bool {
+        Self::parent()
+            .get()
+            .is_some_and(|parent| *parent != std::os::unix::process::parent_id())
+    }
+
+    fn end_if_orphaned() {
+        if Self::orphaned() {
+            std::process::exit(0);
+        }
+    }
+}
+
 struct Frontend {
     path: String,
     given: String,
@@ -11559,6 +11585,7 @@ impl Frontend {
     const APART: &'static str = "apart";
 
     fn work(library: &str, veiled: Option<(&str, &str)>) -> ExitCode {
+        Lineage::note();
         let mut shelf: HashMap<String, (u64, Stock)> = HashMap::new();
         let mut turn = 0u64;
         let seeded = |other: bool| match veiled {
@@ -11569,6 +11596,7 @@ impl Frontend {
             None => Stock::seeded(library, Vec::new(), other),
         };
         let told = Gate::seeding();
+        Lineage::end_if_orphaned();
         let mut seed = seeded(told == "other");
         if told == "forge" {
             seed.seal.mark ^= 1;

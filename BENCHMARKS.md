@@ -55,8 +55,8 @@ and it is not the full measurement of the release.** The system's daily check of
 (`research/2026-12-24-0.1.37/measurement/`). The two programs ran in turn, so the disk weighed on
 both alike: **the medians can be compared, the p95 and the highest values cannot.** During the
 first run of the older program the tests of another branch ran on the same machine for a few
-minutes; other processes used 0.16 processors in that run. The full measurement follows in an
-evening window without `aide`.
+minutes; other processes used 0.16 processors in that run. The full measurement, taken the same
+evening without `aide`, is the last part of this section.
 
 | Environment | Value |
 | --- | --- |
@@ -115,6 +115,75 @@ milliseconds.
   started the analysis process anew at each change of `Cargo.toml`, 170 ms instead of 120 ms; the
   cause and the correction are under 0.1.37 in the changelog and in
   `research/2026-12-24-snapshot/pwd-and-the-analysis.md`.
+
+### The full measurement of 0.1.37, added on 2026-12-24
+
+Measured in the evening window, from 20:55 to 22:43, after the daily check of the system had
+loaded the disk from the morning into the evening. Every phase of `measure.py` ran against 0.1.36
+as installed from crates.io, on the release build of `3760904c`, whose program is the one of the
+tag, a binary of 2,951,976 bytes (`research/2026-12-24-0.1.37/measurement-full/`). 32 of the 35
+waits for a load below 0.9 reached it; the three that did not were before the second and third
+run of `endurance` (load 1.26 and 3.46) and before the first run of `interface` (load 2.15), and
+other processes used 0.02 to 0.40 processors during a run. The pressure of input and output the
+kernel reports, read every 30 s through the whole run, was 2.8 percent of the last 10 s in median,
+65 percent at the p95 and 81.6 percent at most; it was highest for five minutes after the first
+run of `endurance`, while the second waited. The first pass ended at 21:14 in the phase
+`written`: the analysis process of a server of 0.1.37 that had just been ended with KILL wrote
+its seed into the cache folder that was being removed. Its three runs of the benchmark were kept
+and the other phases run again; the cause is a finding for 0.1.38 (see the changelog). The lowest
+and the highest median and p95 of three runs in turn, milliseconds; these numbers replace the
+ones above, which were taken under the load of the disk.
+
+| Measurement | Samples | 0.1.36 median | 0.1.36 p95 | 0.1.37 median | 0.1.37 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| process start until the port is open | 20 | 6.928 to 7.174 | 8.019 to 10.885 | 7.410 to 7.529 | 10.661 to 11.400 |
+| first request of a fresh process | 20 | 36.594 to 38.299 | 47.690 to 56.919 | 37.163 to 48.687 | 54.498 to 60.175 |
+| request on a reused version, 7 lines | 5,000 | 0.149 to 0.192 | 0.188 to 0.244 | 0.148 to 0.179 | 0.193 to 0.249 |
+| request after an edit, 7 lines | 300 | 6.118 to 6.216 | 6.807 to 9.192 | 6.174 to 6.353 | 6.711 to 10.064 |
+| request after an edit, 59 lines | 300 | 7.803 to 7.942 | 8.471 to 9.156 | 7.713 to 7.969 | 8.237 to 22.775 |
+| request after an edit, type error | 300 | 10.449 to 10.528 | 11.339 to 14.120 | 10.244 to 10.587 | 14.156 to 26.989 |
+| request after an edit, 196 lines | 300 | 35.471 to 35.738 | 45.541 to 48.441 | 35.253 to 35.651 | 46.940 to 48.627 |
+| request after an edit of a module, 101 lines | 300 | 24.593 to 24.770 | 33.307 to 33.936 | 24.492 to 24.638 | 33.110 to 34.033 |
+| request fib(27) interpreted | 30 | 36.626 to 37.695 | 37.548 to 38.658 | 31.155 to 31.647 | 32.896 to 40.685 |
+| request stopped by the step limit | 10 | 568.137 to 580.722 | 574.692 to 590.688 | 476.503 to 484.981 | 486.623 to 504.963 |
+| form that stores a case (`sync_all`) | 300 | 67.886 to 78.123 | 78.884 to 80.250 | 67.864 to 78.121 | 78.920 to 79.050 |
+| form for a case that is stored already | 300 | 0.413 to 0.436 | 0.747 to 0.765 | 0.406 to 0.438 | 0.678 to 0.768 |
+
+- **The medians of nine rows overlap with those of 0.1.36.** The process start lies higher with
+  0.1.37, 7.410 to 7.529 ms beside 6.928 to 7.174 ms; in the measurement of the morning it lay
+  lower, 7.212 to 7.435 ms beside 7.554 to 7.817 ms, so the two together show no difference of
+  the programs.
+- **fib(27) and the request stopped by the step limit lie lower with 0.1.37,** 31.155 to 31.647 ms
+  beside 36.626 to 37.695 ms and 476.503 to 484.981 ms beside 568.137 to 580.722 ms. That is not a
+  gain of 0.1.37: the same installed 0.1.36 took 31.471 to 31.710 ms and 481.791 to 488.226 ms in
+  the morning, and its build of the tag 31.609 to 32.701 ms and 477.603 to 489.563 ms on
+  2026-12-23. In this evening all three runs of the installed 0.1.36 were slower in the requests
+  that only interpret; no cause is claimed.
+- **Of the eleven example programs two lie outside,** both lower with 0.1.37 and with the same
+  steps: `doubled.rs` with 0.148 to 0.149 ms beside 0.160 to 0.195 ms, and `numbers.rs` with 0.442
+  to 0.449 ms beside 0.452 to 0.490 ms (M5 of the inventory).
+- **The first start with an empty cache folder** takes 14.59 to 15.02 s with 0.1.37 and 14.31 to
+  15.22 s with 0.1.36, three starts each in turn.
+- **`endurance`, three runs:** a preparation of 196 lines takes 35.0 to 35.5 ms in median with one
+  client and 35.6 to 35.7 ms with four clients on four pages on a quiet machine, and 97.8 to
+  99.9 ms while every processor is busy. After 5,001 preparations of one client the analysis
+  process holds 62.6 to 81.8 MiB of anonymous memory; in one of the three runs it is about 20 MiB
+  more than in the others (M1 of the inventory).
+- **24 pages, each asked once and edited twice, with the interface:** the server holds 43.5 MiB of
+  anonymous memory at the end with both programs, the analysis process 127.8 MiB with 0.1.37 and
+  131.7 MiB with 0.1.36.
+- **The long run of `measure.py`, four clients on four pages,** 100,000 preparations with 0.1.37
+  and 20,000 with 0.1.36: after 20,000 the analysis processes hold 304.6 MiB of anonymous memory
+  where 0.1.36 holds 315.5 MiB, and 383.2 MiB after 100,000, where 0.1.36 held 339.5 MiB on
+  2026-12-23. In this run three of the four analysis processes of 0.1.37 held about 20 MiB more
+  than the fourth at the end, the step of M1 of the inventory.
+- **The playground, three runs of 15 sessions:** a save until the preview shows it takes 22.0 to
+  22.2 ms in median, where 0.1.36 took 20.9 to 21.1 ms on 2026-12-23; both processes of a session
+  hold 148.1 to 163.5 MiB after 200 saves.
+- **A project with a crate, three runs:** the first start prepares the dependencies in 386 to 430
+  ms, later starts in 123 to 124 ms, where 0.1.36 took 111 to 117 ms; the request after a change of
+  the page takes 6.73 to 6.97 ms in median, after a change of `Cargo.toml` 132.1 to 133.2 ms, where
+  0.1.36 took 120.4 to 121.7 ms: the price of the snapshot, as in the morning.
 
 ## 0.1.36
 

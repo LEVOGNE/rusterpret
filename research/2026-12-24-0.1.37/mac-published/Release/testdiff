@@ -1,0 +1,16 @@
+diff --git a/tests/acceptance.rs b/tests/acceptance.rs
+index 322baede..ed7de264 100644
+--- a/tests/acceptance.rs
++++ b/tests/acceptance.rs
+@@ -21932,0 +21933,8 @@ fn with_a_snapshot_of_its_configuration_cargo_plans_the_units_it_plans_without_i
++        if Foreign::apple() && reply.status == 501 {
++            assert!(
++                reply.body.contains("another target than this machine"),
++                "{name}: {}",
++                reply.body
++            );
++            continue;
++        }
+@@ -22925 +22933 @@ fn the_snapshot_is_removed_after_the_last_call_of_cargo_before_the_preparation_e
+-                let live = project.serve(&[], &settings);
++                let live = project.serve(&["--analysis-limit", "600"], &settings);

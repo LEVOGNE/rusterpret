@@ -1,0 +1,6 @@
+running 1 test
+test the_tests_that_write_a_path_outside_themselves_are_named_and_every_other_answer_is_read ... ok
+thread 'the_tests_that_write_a_path_outside_themselves_are_named_and_every_other_answer_is_read' (19353697) panicked at tests/acceptance.rs:489:17:
+thread 'the_tests_that_write_a_path_outside_themselves_are_named_and_every_other_answer_is_read' (19353697) panicked at tests/acceptance.rs:489:17:
+thread 'the_tests_that_write_a_path_outside_themselves_are_named_and_every_other_answer_is_read' (19353697) panicked at tests/acceptance.rs:489:17:
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 493 filtered out; finished in 0.81s

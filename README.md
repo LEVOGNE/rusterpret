@@ -1939,11 +1939,15 @@ English.
   is (500, as natively). Rusterpret holds no lock of the package while it writes: an editor that
   saves `Cargo.lock` in the same instant can lose its change.
 - A package of the project with another `overflow-checks` than the page, set with
-  `[profile.dev.package.<name>]` or `[profile.release.package.<name>]`, is answered with 501 since
-  0.1.36: functions of the standard library such as `Iterator::sum` and `pow` take the checks of
-  the package that calls them, and Rusterpret gives them the setting of the page. Give the package
-  the setting of the page. Before 0.1.36 these functions were checked in every page, so a page
-  with `overflow-checks = false` or `opt-level = 1` answered 500 where `cargo run` wraps.
+  `[profile.dev.package.<name>]` or `[profile.release.package.<name>]`, runs since 0.1.38: each
+  function follows the crate whose code runs it, as in the program cargo builds, compared with
+  `cargo run`. Still answered with 501: an instance with a check of overflow that two crates of
+  different settings both export, which ordinary code of the standard library in two libraries
+  (`format!`, `sort`, `HashMap`, boxed closures) often is, as soon as one of the two has other
+  checks; different overflow checks beside different opt-levels; and such a project analysed for
+  another target. Giving every package the setting of the page always runs. From 0.1.36 to 0.1.37
+  every such project was answered with 501, and before 0.1.36 the functions of the standard
+  library were checked in every page.
 - Since 0.1.36 `include` in a configuration of cargo is taken as cargo takes it, also nested and with
   `optional`: Rusterpret follows the files before cargo runs, watches them, and every rule for a
   configuration holds in them as well. Refused with 501 are an included file that is a named pipe or

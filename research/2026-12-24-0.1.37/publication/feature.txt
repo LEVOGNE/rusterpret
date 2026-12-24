@@ -1,0 +1,7 @@
+A project with `[env] GREETING = "hello from the configuration"` in `.cargo/config.toml` and the page
+`pub fn run() -> String { option_env!("GREETING").unwrap_or("none").to_string() }`, served by the
+installed 0.1.37 (`<work>/inst-line/bin/rusterpret serve . --port 29736`, cache folder `<work>/cache`):
+
+first: hello from the configuration
+after a change of the configuration: changed while the server runs
+snapshot files left in the cache folder: 0

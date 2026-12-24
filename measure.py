@@ -7,6 +7,7 @@ import os
 import platform
 import re
 import shutil
+import signal
 import socket
 import statistics
 import subprocess
@@ -173,7 +174,8 @@ class Launched:
         Port.free(port)
         self.binary = binary
         self.process = subprocess.Popen(
-            command, env=environment, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
+            command, env=environment, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+            start_new_session=True,
         )
         self.said = Tail(self.process.stdout, record)
         self.errors = Tail(self.process.stderr, record)
@@ -194,6 +196,19 @@ class Launched:
 
     def drain(self):
         threading.Thread(target=self.said.run, daemon=True).start()
+
+    def ended(self, limit=30):
+        until = time.monotonic() + limit
+        while time.monotonic() < until:
+            try:
+                os.killpg(self.process.pid, 0)
+            except ProcessLookupError:
+                return
+            time.sleep(0.05)
+        try:
+            os.killpg(self.process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
 
 
 class Pressure:
@@ -287,6 +302,7 @@ class Server:
     def close(self):
         self.process.kill()
         self.process.wait()
+        self.launched.ended()
 
 
 class Interface:
