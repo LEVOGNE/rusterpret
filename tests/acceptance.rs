@@ -30226,6 +30226,10 @@ fn overflow_checks_that_differ_beside_crates_rustflags_and_opt_levels_answer_as_
         ("flag-long-joined", 0, "\n[profile.dev.package.rusterpret-test-summed]\noverflow-checks = false\n\n[profile.dev.package.l]\noverflow-checks = false\n\n[profile.dev.package.strsim]\noverflow-checks = false\n".to_owned(), "[build]\nrustflags = [\"--codegen=overflow-checks=yes\"]\n".to_owned(), None),
         ("cfg-named-like-the-flag", 0, off("rusterpret-test-summed"), "[build]\nrustflags = [\"--cfg\", \"feature=\\\"overflow-checks\\\"\"]\n".to_owned(), None),
         ("debug-assertions-flag", 0, off("rusterpret-test-summed"), flags("debug-assertions=off"), None),
+        ("debug-assertions-flag-y", 0, off("rusterpret-test-summed"), flags("debug-assertions=y"), None),
+        ("debug-assertions-flag-true", 0, off("rusterpret-test-summed"), flags("debug-assertions=true"), None),
+        ("two-debug-assertions-flags-the-last-wins", 0, off("rusterpret-test-summed"), "[build]\nrustflags = [\"-C\", \"debug-assertions=on\", \"-C\", \"debug-assertions=off\"]\n".to_owned(), None),
+        ("two-debug-assertions-flags-the-last-wins-on", 0, off("rusterpret-test-summed"), "[build]\nrustflags = [\"-C\", \"debug-assertions=off\", \"-C\", \"debug-assertions=on\"]\n".to_owned(), None),
         ("all-on-but-debug-assertions-off-in-the-flags", 1, "overflow-checks = true\n\n[profile.dev.package.l]\nopt-level = 1\noverflow-checks = true\ndebug-assertions = false\n".to_owned(), flags("debug-assertions=off"), None),
         ("other-opt-level", 3, "\n[profile.dev.package.rusterpret-test-summed]\nopt-level = 0\noverflow-checks = false\n".to_owned(), String::new(), Some("another opt-level than a crate beside it")),
     ];
