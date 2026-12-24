@@ -1,0 +1,41 @@
+# Can Rusterpret know which instances a library shares? (probe, 2026-12-24)
+
+Question of the coordinator before building: the page takes an instance of a generic function
+from a library that made it (share-generics), and follows the overflow checks of that library.
+rustc writes the list of these instances (`exported_generic_symbols`) only when it generates
+code; `cargo check` leaves it empty, and so does the list of functions a library exports that are
+not generic (`reachable_non_generics`), on which the collection of rustc starts. Does running the
+collection of rustc in a session without code generation give the same list?
+
+`probe/` is a driver of the pinned compiler. It sets the query `reachable_non_generics` to
+`rustc_codegen_ssa::back::symbol_export::reachable_non_generics_helper` (the same function
+without the check for code generation), runs `collect_and_partition_mono_items` after the
+analysis of a crate compiled with `--emit=metadata`, and applies the filter of
+`exported_generic_symbols_provider_local` (external linkage, share-generics or
+`#[inline(never)]`, generic arguments, instantiable downstream, drop glue). With
+`PROBE_EXTERN=<crate>` it instead prints the list rustc wrote into the metadata of that crate in a
+real build, read from a session of the page. `compare.py <project> <crate> <page>` builds the
+project with `cargo build -v`, runs both with the arguments cargo gave, and compares the symbol
+names without the instantiating crate at their end (two crates that both make an instance give it
+their own suffix; the page names it after one of them).
+
+| project, crate | opt-level | rustc writes | predicted | both |
+| --- | ---: | ---: | ---: | ---: |
+| the page and library `l` of this folder | 0 | 17 | 17 | 17 |
+| the same | 1 | 4 | 4 | 4 |
+| the same | 3 | 0 | 0 | 0 |
+| `real/`: strsim 0.11.1 | 0 | 267 | 267 | 267 |
+| smallvec 1.16 | 0 | 7 | 7 | 7 |
+| memchr 2.8 | 0 | 74 | 74 | 74 |
+| itoa 1.0 | 0 | 21 | 21 | 21 |
+| serde_json 1.0 | 0 | 556 | 556 | 556 |
+| strsim, smallvec, memchr, itoa, serde_json | 1 | 56, 3, 7, 2, 184 | the same | the same |
+| strsim, smallvec, memchr, itoa, serde_json | 3 | 1, 0, 1, 0, 5 | the same | the same |
+
+The rows of opt-level 3 hold the instances of `#[inline(never)]` functions, which rustc shares
+without share-generics. Earlier rounds of the probe differed by these, by closures that are not
+reachable from outside (the filter "instantiable downstream"), and by comparing printed names,
+which differ between sessions for closures; each was a fault of the probe, not of the collection.
+
+Not run: `serde_core`, whose build script sets `OUT_DIR` (the probe does not run build scripts);
+another target than x86_64-unknown-linux-gnu; a crate that two libraries both share.
