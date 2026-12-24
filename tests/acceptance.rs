@@ -30189,7 +30189,7 @@ fn a_running_server_follows_a_change_between_two_states_with_other_overflow_chec
                 ("Cargo.toml", manifest.as_str()),
                 (
                     "index.rs",
-                    "use std::hint::black_box;\n\npub fn run() -> String {\n    let total: u8 = [black_box(200u8), 100].iter().copied().sum();\n    format!(\"{} {} {}\", l::one(), m::total(&[1]), total)\n}\n",
+                    "use std::hint::black_box;\n\npub fn run() -> String {\n    let total: u8 = black_box([200u8, 100]).iter().copied().sum::<u8>();\n    format!(\"{} {} {}\", l::one(), std::panic::catch_unwind(m::inner).map_or(0, |value| value), total)\n}\n",
                 ),
                 (
                     "src/main.rs",
@@ -30210,13 +30210,13 @@ fn a_running_server_follows_a_change_between_two_states_with_other_overflow_chec
                 ),
                 (
                     "m/src/lib.rs",
-                    "pub fn total(values: &[u8]) -> u8 {\n    values.iter().copied().sum()\n}\n",
+                    "use std::hint::black_box;\n\npub fn inner() -> u8 {\n    <u8 as std::iter::Sum>::sum(black_box([200u8, 100]).iter().copied())\n}\n",
                 ),
             ],
         )
     };
     let first = "\n[profile.dev.package.m]\noverflow-checks = false\n";
-    let second = "\n[profile.dev.package.l]\noverflow-checks = false\n\n[profile.dev.package.m]\noverflow-checks = true\n";
+    let second = "\n[profile.dev.package.l]\noverflow-checks = false\n";
     let project = laid("instanced-stale", first);
     let live = project.serve(&[], &Project::TOKEN);
     for (step, profiles) in [first, second, first, second].into_iter().enumerate() {
@@ -30239,6 +30239,95 @@ fn a_running_server_follows_a_change_between_two_states_with_other_overflow_chec
             answered,
             String::from_utf8_lossy(&native.stdout).trim(),
             "step {step}\n{}",
+            live.told()
+        );
+    }
+}
+
+#[test]
+fn an_instance_two_libraries_share_whose_vtable_has_a_check_answers_as_cargo_run_or_is_refused() {
+    let shared = "use std::hint::black_box;\n\npub trait Shown {\n    fn shown(&self) -> u8;\n}\n\npub struct Wrapped<T>(pub T);\n\nimpl<T: Into<u8> + Copy> Shown for Wrapped<T> {\n    fn shown(&self) -> u8 {\n        self.0.into() + black_box(200)\n    }\n}\n\npub fn dynamic<T: Into<u8> + Copy + 'static>(t: T) -> Box<dyn Shown> {\n    Box::new(Wrapped(t))\n}\n";
+    let user = "use std::hint::black_box;\n\npub fn use_it() -> u8 {\n    m::dynamic(black_box(1u8)).shown().wrapping_sub(200)\n}\n";
+    for (case, profile) in [
+        (
+            "a-off",
+            "\n[profile.dev.package.a]\noverflow-checks = false\n",
+        ),
+        (
+            "b-off",
+            "\n[profile.dev.package.b]\noverflow-checks = false\n",
+        ),
+    ] {
+        let name = format!("instanced-dyn-{case}");
+        let manifest = format!(
+            "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\na = {{ path = \"a\" }}\nb = {{ path = \"b\" }}\nm = {{ path = \"m\" }}\n{profile}"
+        );
+        let user_manifest = |own: &str| {
+            format!(
+                "[package]\nname = \"{own}\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[dependencies]\nm = {{ path = \"../m\" }}\n"
+            )
+        };
+        let (a, b) = (user_manifest("a"), user_manifest("b"));
+        let project = Project::lay(
+            &name,
+            &[
+                ("Cargo.toml", manifest.as_str()),
+                (
+                    "index.rs",
+                    "use std::hint::black_box;\n\npub fn run() -> String {\n    format!(\"{} {} {}\", a::use_it(), b::use_it(), m::dynamic(black_box(100u8)).shown())\n}\n",
+                ),
+                (
+                    "src/main.rs",
+                    "fn main() {\n    std::panic::set_hook(Box::new(|_| {}));\n    match std::panic::catch_unwind(page::run) {\n        Ok(value) => println!(\"{value}\"),\n        Err(_) => println!(\"panic\"),\n    }\n}\n",
+                ),
+                (
+                    "rust-toolchain.toml",
+                    "[toolchain]\nchannel = \"nightly-2026-11-14\"\n",
+                ),
+                (
+                    "m/Cargo.toml",
+                    "[package]\nname = \"m\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n",
+                ),
+                ("m/src/lib.rs", shared),
+                ("a/Cargo.toml", a.as_str()),
+                ("a/src/lib.rs", user),
+                ("b/Cargo.toml", b.as_str()),
+                ("b/src/lib.rs", user),
+            ],
+        );
+        let live = project.serve(&[], &Project::TOKEN);
+        let reply = live.get("/");
+        if reply.status == 501 {
+            let reason = match Foreign::elsewhere() {
+                true => "while the page is analysed for another target",
+                false => {
+                    "two libraries share an instance of a generic function with other overflow checks"
+                }
+            };
+            assert!(reply.body.contains(reason), "{name}: {}", reply.body);
+            continue;
+        }
+        assert!(
+            !Foreign::elsewhere(),
+            "{name}: {} {}",
+            reply.status,
+            reply.body
+        );
+        let native = Fold::run(&project);
+        assert!(
+            native.status.success(),
+            "{}",
+            String::from_utf8_lossy(&native.stderr)
+        );
+        let answered = match reply.status {
+            200 => reply.body.trim().to_owned(),
+            500 => String::from("panic"),
+            other => panic!("{name}: {other} {}", reply.body),
+        };
+        assert_eq!(
+            answered,
+            String::from_utf8_lossy(&native.stdout).trim(),
+            "{name}\n{}",
             live.told()
         );
     }
