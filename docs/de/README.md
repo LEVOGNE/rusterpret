@@ -1114,7 +1114,7 @@ Sechs Antwort-Header machen das sichtbar:
 | Gültiges Rust außerhalb des unterstützten Teils | 501 | Position und Konstrukt |
 | Der Analyseprozess ist ausgefallen (Compiler-Panic, Abbruch, von außen beendet) | 503 | was passiert ist. Die nächste Anfrage startet einen neuen Analyseprozess |
 | Eine Datei von cargo, die cargo selbst nicht lesen kann: ein Ordner an der Stelle einer Konfiguration oder von `Cargo.lock`, ein Syntaxfehler, eine Datei ohne Leserecht | 500 | der Pfad und cargos Grund, so wie `cargo run` scheitert |
-| Eine Datei von cargo, die Rusterpret bewusst nicht annimmt: eine benannte Pipe oder eine andere Sonderdatei, eine Datei über 16 MiB, `paths` in einer Konfiguration, eine Datei, die eine Konfiguration mit `include` einbindet und die eine Pipe oder größer als 16 MiB ist, mehr als 64 solcher Dateien, hinter der Schnittstelle `include` im oder in den ausgelieferten Ordner, `resolver.lockfile-path` und `build.build-dir`, eine Verzeichnisquelle mit etwas, das keine Datei ist | 501 | die Datei oder die Einstellung und der Grund |
+| Eine Datei von cargo, die Rusterpret bewusst nicht annimmt: eine benannte Pipe oder eine andere Sonderdatei, eine Datei über 16 MiB, `paths` in einer Konfiguration, eine Datei, die eine Konfiguration mit `include` einbindet und die eine Pipe oder größer als 16 MiB ist, mehr als 64 solcher Dateien, hinter der Schnittstelle eine eingebundene Datei außerhalb des ausgelieferten Ordners aus einer Konfiguration darin und eine eingebundene Datei darin, die über einen Link erreicht wird oder einen zweiten Namen hat, ein Wert einer Konfiguration, der einen Zeilenumbruch enthält, `resolver.lockfile-path` und `build.build-dir`, eine Verzeichnisquelle mit etwas, das keine Datei ist | 501 | die Datei oder die Einstellung und der Grund |
 | Eine Konfiguration von cargo über dem Cache-Ordner verhindert die Vorbereitung der Standardbibliothek | 501 | die Datei oder der Schlüssel und der Ausweg, siehe [Bekannte Grenzen](#bekannte-grenzen-von-0137). Die nächste Anfrage bereitet sie erneut vor |
 | Ein Aufruf von cargo lief länger als `--cargo-limit` | 503 | die Frist. Die nächste Anfrage bereitet erneut vor |
 | Ein anderer Prozess hält die Vorbereitung der Standardbibliothek länger als `--cargo-limit` (seit 0.1.32) | 503 | die Frist. Die nächste Anfrage versucht es erneut und nimmt die Bibliothek, die der andere Prozess vorbereitet hat |
@@ -2080,16 +2080,17 @@ Compilers sind englisch.
   verschachtelt und mit `optional`: Rusterpret folgt den Dateien, bevor cargo läuft, beobachtet sie,
   und jede Regel für eine Konfiguration gilt auch in ihnen. Mit 501 abgelehnt werden eine
   eingebundene Datei, die eine benannte Pipe oder größer als 16 MiB ist, mehr als 64 eingebundene
-  Dateien und, solange die Schnittstelle für Programme eingeschaltet ist, jedes `include` in einer
-  Konfiguration des ausgelieferten Ordners und jede eingebundene Datei darin: Ein Programm hinter
-  der Schnittstelle könnte eine solche Datei zwischen der Prüfung durch Rusterpret und dem Lesen
-  durch cargo ändern. Hinter der Schnittstelle darf nur die Konfiguration des Cargo-Home Dateien
-  außerhalb des ausgelieferten Ordners einbinden. Ein Kreis von Einbindungen endet mit 500, wie
-  cargo endet.
+  Dateien und, solange die Schnittstelle für Programme eingeschaltet ist, eine eingebundene Datei
+  außerhalb des ausgelieferten Ordners aus einer Konfiguration darin und eine eingebundene Datei
+  darin, die über einen Link erreicht wird oder einen zweiten Namen hat. In 0.1.36 wurde hinter der
+  Schnittstelle jedes `include` in oder in den ausgelieferten Ordner abgelehnt; seit 0.1.37 lässt
+  der Schnappschuss unten es zu. Ein Kreis von Einbindungen endet mit 500, wie cargo endet.
 - Seit 0.1.37 liest cargo die Konfiguration eines Projekts einmal: Rusterpret nimmt, was
   `cargo config get` liefert, in einen Schnappschuss, prüft den Schnappschuss und führt jeden
   späteren Aufruf von cargo damit in einem eigenen leeren Ordner aus, sodass eine nach der Prüfung
-  geänderte Konfiguration keinen Aufruf erreicht. Daraus folgen drei Dinge. Eine Konfiguration von
+  geänderte Konfiguration keinen Aufruf erreicht. Daraus folgen vier Dinge. Ein Wert der
+  Konfiguration mit einem Zeilenumbruch wird mit 501 beantwortet, weil der Schnappschuss ihn nicht
+  unterscheiden kann; 0.1.36 antwortete wie `cargo run`. Eine Konfiguration von
   cargo über dem Cache-Ordner, die nicht über dem Projekt liegt, wird mit 501 beantwortet, weil
   cargo sie dort nehmen würde; setze `RUSTERPRET_CACHE` auf einen anderen Ordner. Eine Liste wie
   `build.rustflags`, die sowohl eine Konfiguration als auch die Umgebung des Servers setzen, wird mit
@@ -2107,6 +2108,12 @@ Compilers sind englisch.
   Schutz der Konfiguration von cargo hinter der Schnittstelle allein durch diese Regel der Namen
   gezeigt und nicht durch einen Lauf: Der Test der 23 Schreibweisen lief unter Linux, wo die
   Schreibweisen verschiedene Namen sind, und wurde nicht auf einem Mac ausgeführt.
+- Seit 0.1.37 wird `include` im ausgelieferten Ordner hinter der Schnittstelle angenommen, und eine
+  Datei der Konfiguration, die gegen einen Link getauscht wird, bevor cargo sie liest, wird
+  abgelehnt. Der Test dieses Tauschs
+  (`behind_the_interface_an_included_file_swapped_for_a_link_before_cargo_reads_it_is_refused`)
+  lief unter Linux und wurde nicht unter macOS ausgeführt: Der prüfende Agent auf dem Mac lehnte
+  ihn ab.
 - Seit 0.1.36 werden `resolver.lockfile-path` und `build.build-dir` in einer Konfiguration von cargo
   und `CARGO_RESOLVER_LOCKFILE_PATH` und `CARGO_BUILD_BUILD_DIR` in der Umgebung des Servers mit 501
   beantwortet, und jeder Aufruf von cargo bekommt das Lockfile und den Build-Ordner, die

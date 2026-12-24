@@ -1,0 +1,1 @@
+every_rule_for_a_configuration_of_cargo_holds_alike_in_a_file_it_includes	compiler-redirect	the test not run: its kind compiler-redirect is switched off by RUSTERPRET_TEST_SKIP

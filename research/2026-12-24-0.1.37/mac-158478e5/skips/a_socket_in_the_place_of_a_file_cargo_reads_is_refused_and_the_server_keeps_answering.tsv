@@ -1,0 +1,1 @@
+a_socket_in_the_place_of_a_file_cargo_reads_is_refused_and_the_server_keeps_answering	platform-proc	the test not run: its kind platform-proc is switched off by RUSTERPRET_TEST_SKIP

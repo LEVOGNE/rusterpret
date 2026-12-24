@@ -1080,7 +1080,7 @@ Altı yanıt başlığı bunu görünür kılar:
 | Desteklenen bölümün dışında kalan geçerli Rust | 501 | konum ve yapı |
 | Analiz süreci başarısız oldu (derleyici panic'i, abort, sürecin öldürülmesi) | 503 | ne olduğu. Sonraki istek yeni bir analiz süreci başlatır |
 | cargo'nun kendisinin okuyamadığı bir cargo dosyası: bir yapılandırmanın ya da `Cargo.lock`'un yerinde bir klasör, bir sözdizimi hatası, okuma hakkı olmayan bir dosya | 500 | yol ve cargo'nun gerekçesi, `cargo run` nasıl başarısız oluyorsa öyle |
-| Rusterpret'in bilerek kabul etmediği bir cargo dosyası: adlandırılmış bir boru ya da başka bir özel dosya, 16 MiB'den büyük bir dosya, bir yapılandırmada `paths`, bir yapılandırmanın `include` ile aldığı ve boru olan ya da 16 MiB'den büyük bir dosya, bu türden 64'ten fazla dosya, arayüzün arkasında sunulan klasörün içinde ya da içine `include`, `resolver.lockfile-path` ve `build.build-dir`, dosya olmayan bir şey içeren bir dizin kaynağı | 501 | dosya ya da ayar ve gerekçe |
+| Rusterpret'in bilerek kabul etmediği bir cargo dosyası: adlandırılmış bir boru ya da başka bir özel dosya, 16 MiB'den büyük bir dosya, bir yapılandırmada `paths`, bir yapılandırmanın `include` ile aldığı ve boru olan ya da 16 MiB'den büyük bir dosya, bu türden 64'ten fazla dosya, arayüzün arkasında, sunulan klasördeki bir yapılandırmanın dahil ettiği ve sunulan klasörün dışında kalan bir dosya ile orada dahil edilen ve bir bağlantı üzerinden ulaşılan ya da ikinci bir adı olan bir dosya, bir yapılandırmanın satır sonu içeren bir değeri, `resolver.lockfile-path` ve `build.build-dir`, dosya olmayan bir şey içeren bir dizin kaynağı | 501 | dosya ya da ayar ve gerekçe |
 | Önbellek klasörünün üstündeki bir cargo yapılandırması standart kütüphanenin hazırlanmasını engelliyor | 501 | dosya ya da anahtar ve çıkış yolu, bilinen sınırlara bakın. Sonraki istek onu yeniden hazırlar |
 | Bir cargo çağrısı `--cargo-limit` değerinden uzun sürdü | 503 | sınır. Sonraki istek yeniden hazırlar |
 | Başka bir süreç standart kütüphanenin hazırlığını `--cargo-limit` değerinden uzun tuttu (0.1.32'den beri) | 503 | sınır. Sonraki istek yeniden dener ve öteki sürecin hazırladığı kütüphaneyi alır |
@@ -2001,15 +2001,17 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
   kabul edilir, iç içe ve `optional` ile de: Rusterpret, cargo çalışmadan önce dosyaları izler,
   onları gözetler ve bir yapılandırma için geçerli her kural onlarda da geçerlidir. 501 ile
   reddedilenler: adlandırılmış bir boru olan ya da 16 MiB'den büyük, içine alınan bir dosya, 64'ten
-  fazla içine alınan dosya ve programlar için arayüz açıkken sunulan klasörün bir yapılandırmasındaki
-  her `include` ile onun içindeki içine alınan her dosya: arayüzün arkasındaki bir program böyle bir
-  dosyayı Rusterpret'in denetimiyle cargo'nun okuması arasında değiştirebilirdi. Arayüzün arkasında
-  yalnızca cargo home'un yapılandırması sunulan klasörün dışındaki dosyaları içine alabilir.
+  fazla içine alınan dosya ve programlar için arayüz açıkken, sunulan klasördeki bir yapılandırmanın
+  klasör dışından içine aldığı bir dosya ile klasör içinde bir bağlantı üzerinden ulaşılan ya da
+  ikinci bir adı olan içine alınan bir dosya. 0.1.36'da arayüzün arkasında sunulan klasördeki ya da
+  ona yönelen her `include` reddediliyordu; 0.1.37'den beri aşağıdaki anlık görüntü buna izin verir.
   İçine almaların bir döngüsü, cargo'nun bittiği gibi 500 ile biter.
 - 0.1.37'den beri cargo bir projenin yapılandırmasını bir kez okur: Rusterpret
   `cargo config get` komutunun verdiğini bir anlık görüntüye alır, anlık görüntüyü denetler ve
   sonraki her cargo çağrısını onunla, kendine ait boş bir klasörde çalıştırır; böylece denetimden
-  sonra değiştirilen bir yapılandırma hiçbir çağrıya ulaşmaz. Bundan üç şey çıkar. Önbellek
+  sonra değiştirilen bir yapılandırma hiçbir çağrıya ulaşmaz. Bundan dört şey çıkar. Satır sonu
+  içeren bir yapılandırma değeri 501 ile yanıtlanır, çünkü anlık görüntü onu ayırt edemez; 0.1.36
+  `cargo run` gibi yanıt veriyordu. Önbellek
   klasörünün üstünde olup projenin üstünde olmayan bir cargo yapılandırması 501 ile yanıtlanır,
   çünkü cargo onu orada alırdı; `RUSTERPRET_CACHE` değişkenini başka bir klasöre ayarla. Hem bir
   yapılandırmanın hem de sunucunun ortamının ayarladığı `build.rustflags` gibi bir liste, cargo'nun
@@ -2025,6 +2027,11 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
   yapılandırmasının arayüzün arkasındaki korunması bir çalıştırmayla değil, yalnızca bu ad kuralıyla
   gösterilir: 23 yazılışın testi, yazılışların farklı adlar olduğu Linux'ta çalıştı ve bir
   Mac'te çalıştırılmadı.
+- 0.1.37'den beri sunulan klasördeki `include` arayüzün arkasında kabul edilir ve cargo onu
+  okumadan önce bir bağlantıyla değiştirilen bir yapılandırma dosyası reddedilir. Bu değiştirmenin
+  testi
+  (`behind_the_interface_an_included_file_swapped_for_a_link_before_cargo_reads_it_is_refused`)
+  Linux'ta çalıştı ve macOS'te çalıştırılmadı: Mac'teki denetleyen ajan onu reddetti.
 - 0.1.36'dan beri bir cargo yapılandırmasındaki `resolver.lockfile-path` ve `build.build-dir` ile
   sunucunun ortamındaki `CARGO_RESOLVER_LOCKFILE_PATH` ve `CARGO_BUILD_BUILD_DIR` 501 ile
   yanıtlanır ve cargo'nun her çağrısı Rusterpret'in ona verdiği lockfile'ı ve derleme klasörünü

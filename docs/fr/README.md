@@ -1110,7 +1110,7 @@ Six en-têtes de réponse rendent cela visible :
 | Rust valide hors de la partie prise en charge | 501 | position et construction |
 | Le processus d'analyse a échoué (panique du compilateur, arrêt brutal, processus tué) | 503 | ce qui s'est passé. La requête suivante lance un nouveau processus d'analyse |
 | Un fichier de cargo que cargo lui-même ne peut pas lire : un dossier à la place d'une configuration ou de `Cargo.lock`, une erreur de syntaxe, un fichier sans droit de lecture | 500 | le chemin et la raison de cargo, comme `cargo run` échoue |
-| Un fichier de cargo que Rusterpret ne prend pas à dessein : un tube nommé ou un autre fichier spécial, un fichier de plus de 16 MiB, `paths` dans une configuration, un fichier qu'une configuration intègre avec `include` et qui est un tube ou dépasse 16 MiB, plus de 64 tels fichiers, derrière l'interface `include` dans le dossier servi ou vers lui, `resolver.lockfile-path` et `build.build-dir`, une source de répertoire contenant ce qui n'est pas un fichier | 501 | le fichier ou le réglage et la raison |
+| Un fichier de cargo que Rusterpret ne prend pas à dessein : un tube nommé ou un autre fichier spécial, un fichier de plus de 16 MiB, `paths` dans une configuration, un fichier qu'une configuration intègre avec `include` et qui est un tube ou dépasse 16 MiB, plus de 64 tels fichiers, derrière l'interface un fichier intégré hors du dossier servi depuis une configuration qui s'y trouve et un fichier intégré qui s'y trouve et qui est atteint par un lien ou a un second nom, une valeur d'une configuration qui contient un saut de ligne, `resolver.lockfile-path` et `build.build-dir`, une source de répertoire contenant ce qui n'est pas un fichier | 501 | le fichier ou le réglage et la raison |
 | Une configuration de cargo au-dessus du dossier de cache empêche de préparer la bibliothèque standard | 501 | le fichier ou la clé et l'issue, voir les limites connues. La requête suivante la prépare de nouveau |
 | Un appel de cargo a duré plus longtemps que `--cargo-limit` | 503 | la limite. La requête suivante prépare de nouveau |
 | Un autre processus a tenu la préparation de la bibliothèque standard plus longtemps que `--cargo-limit` (depuis la 0.1.32) | 503 | la limite. La requête suivante réessaie et prend la bibliothèque que l'autre processus a préparée |
@@ -2065,15 +2065,17 @@ compilateur sont en anglais.
   imbriqué et avec `optional` : Rusterpret suit les fichiers avant que cargo tourne, les surveille,
   et chaque règle pour une configuration vaut aussi pour eux. Sont refusés avec 501 un fichier
   inclus qui est un tube nommé ou qui dépasse 16 MiB, plus de 64 fichiers inclus et, tant que
-  l'interface pour les programmes est activée, chaque `include` dans une configuration du dossier
-  servi et chaque fichier inclus qui s'y trouve : un programme derrière l'interface pourrait
-  modifier un tel fichier entre la vérification de Rusterpret et la lecture de cargo. Derrière
-  l'interface, seule la configuration du cargo home peut inclure des fichiers hors du dossier servi.
-  Un cycle d'inclusions se termine par 500, comme cargo se termine.
+  l'interface pour les programmes est activée, un fichier inclus hors du dossier servi depuis une
+  configuration qui s'y trouve et un fichier inclus qui s'y trouve et qu'on atteint par un lien ou
+  qui a un second nom. Dans la 0.1.36, derrière l'interface, chaque `include` dans le dossier servi
+  ou vers lui était refusé ; depuis la 0.1.37, l'instantané décrit ci-dessous le laisse passer. Un
+  cycle d'inclusions se termine par 500, comme cargo se termine.
 - Depuis la 0.1.37, cargo lit la configuration d'un projet une seule fois : Rusterpret prend ce que
   donne `cargo config get` dans un instantané, vérifie l'instantané et exécute avec lui chaque appel
   ultérieur de cargo dans un dossier vide à lui, de sorte qu'une configuration modifiée après la
-  vérification n'atteint aucun appel. Il en découle trois choses. Une configuration de cargo
+  vérification n'atteint aucun appel. Il en découle quatre choses. Une valeur de la configuration
+  qui contient un saut de ligne reçoit la réponse 501, parce que l'instantané ne peut pas la
+  distinguer ; la 0.1.36 répondait comme `cargo run`. Une configuration de cargo
   au-dessus du dossier de cache qui n'est pas au-dessus du projet reçoit la réponse 501, parce que
   cargo la prendrait là ; fixez `RUSTERPRET_CACHE` à un autre dossier. Une liste comme
   `build.rustflags` que fixent à la fois une configuration et l'environnement du serveur reçoit la
@@ -2091,6 +2093,10 @@ compilateur sont en anglais.
   configuration de cargo derrière l'interface est montrée par cette seule règle des noms et non par
   une exécution : le test des 23 graphies a tourné sous Linux, où les graphies sont des noms
   différents, et n'a pas tourné sur un Mac.
+- Depuis la 0.1.37, `include` dans le dossier servi est pris derrière l'interface, et un fichier de
+  la configuration échangé contre un lien avant que cargo le lise est refusé. Le test de cet échange
+  (`behind_the_interface_an_included_file_swapped_for_a_link_before_cargo_reads_it_is_refused`)
+  a tourné sous Linux et n'a pas tourné sous macOS : l'agent de vérification sur le Mac l'a refusé.
 - Depuis la 0.1.36, `resolver.lockfile-path` et `build.build-dir` dans une configuration de cargo,
   et `CARGO_RESOLVER_LOCKFILE_PATH` et `CARGO_BUILD_BUILD_DIR` dans l'environnement du serveur,
   reçoivent 501, et chaque appel de cargo reçoit le lockfile et le dossier de build que Rusterpret
