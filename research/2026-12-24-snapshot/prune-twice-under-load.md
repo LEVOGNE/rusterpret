@@ -16,6 +16,11 @@ first (`removed .rusterpret-removing-2495274-0.1.90-2-left (0 MB)`), which shows
 Nothing wrong is removed: both prunes meant to remove that folder. What is wrong is the report,
 one folder counted twice, and the first prune can meet a folder that is gone under it.
 
-Not yet changed. Ways: remove the two lock files last, which narrows the window and does not close
-it; or one lock of the cache folder for the part of a prune that removes remnants, so that a
-second prune leaves the remnants to the first.
+Changed in `02cf9086`, the way the coordinator named: every prune holds a lock on a file
+`.rusterpret-pruning-<its process>.lock` in the cache folder while it works and removes it at its
+end, and a folder with the number of a prune whose lock is held is left to it and reported as
+`left ...: another prune is removing it`. A number alone would not do, the system gives a number
+to another process later. `a_prune_leaves_the_folder_another_prune_is_removing` holds such a lock
+and such a folder under the number of the test: two prunes leave it, and after the lock is given
+back the next one removes it and the lock file. Without the check the test is red in every run.
+The test of four prunes at once passed 15 times in turn and in a run of the whole suite.
