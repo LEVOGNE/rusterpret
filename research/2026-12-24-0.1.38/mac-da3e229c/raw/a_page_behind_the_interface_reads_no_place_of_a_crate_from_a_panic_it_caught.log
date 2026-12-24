@@ -1,0 +1,15 @@
+
+running 1 test
+test a_page_behind_the_interface_reads_no_place_of_a_crate_from_a_panic_it_caught ... ok
+
+successes:
+
+---- a_page_behind_the_interface_reads_no_place_of_a_crate_from_a_panic_it_caught stdout ----
+a_page_behind_the_interface_reads_no_place_of_a_crate_from_a_panic_it_caught: isolation-probe: the test not run: its kind isolation-probe is switched off by RUSTERPRET_TEST_SKIP
+
+
+successes:
+    a_page_behind_the_interface_reads_no_place_of_a_crate_from_a_panic_it_caught
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 501 filtered out; finished in 0.00s
+

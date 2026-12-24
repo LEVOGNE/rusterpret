@@ -1,0 +1,11 @@
+
+running 1 test
+test a_change_of_one_function_of_a_local_library_runs_through_the_interface_over_the_api_and_both_ways_of_mcp ... ok
+
+successes:
+
+successes:
+    a_change_of_one_function_of_a_local_library_runs_through_the_interface_over_the_api_and_both_ways_of_mcp
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 501 filtered out; finished in 2.34s
+

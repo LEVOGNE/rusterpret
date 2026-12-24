@@ -1,0 +1,20 @@
+
+running 1 test
+test behind_the_interface_a_standard_library_that_cannot_be_prepared_is_refused_without_a_place ... ok
+
+successes:
+
+---- behind_the_interface_a_standard_library_that_cannot_be_prepared_is_refused_without_a_place stdout ----
+cold-refused-configuration: 501 rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it. While the interface for programs is on, what stands in the way is named only in the output of the server, because it names files outside the served folder. The next request prepares the standard library again.
+
+cold-refused-unread: 501 rusterpret: the standard library is not prepared, because a configuration of cargo above the folder of the cache would change it. While the interface for programs is on, what stands in the way is named only in the output of the server, because it names files outside the served folder. The next request prepares the standard library again.
+
+cold-refused-shut: 503 rusterpret: cannot prepare the standard library. While the interface for programs is on, what stands in the way is named only in the output of the server, because it names files outside the served folder. The next request prepares the standard library again.
+
+
+
+successes:
+    behind_the_interface_a_standard_library_that_cannot_be_prepared_is_refused_without_a_place
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 499 filtered out; finished in 0.11s
+

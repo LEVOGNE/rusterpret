@@ -1,0 +1,18 @@
+
+running 1 test
+test a_process_that_changes_its_seed_sends_everything_and_is_never_asked_again ... ok
+
+successes:
+
+---- a_process_that_changes_its_seed_sends_everything_and_is_never_asked_again stdout ----
+
+thread 'a_process_that_changes_its_seed_sends_everything_and_is_never_asked_again' (18039422) panicked at tests/programs/collections.rs:116:25:
+index out of bounds: the len is 2 but the index is 3
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+successes:
+    a_process_that_changes_its_seed_sends_everything_and_is_never_asked_again
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 501 filtered out; finished in 2.50s
+

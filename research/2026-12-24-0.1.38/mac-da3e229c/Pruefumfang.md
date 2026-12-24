@@ -1,0 +1,7 @@
+# Prüfumfang vor dem Lauf
+
+Der Vergleich 767f14c5..da3e229c über src und tests betrifft src/main.rs und tests/acceptance.rs. Im Mischprofiltest kommt eine gewöhnliche Cargo-Konfiguration mit einem cfg-Feature hinzu. Der neue Vtable-Test verwendet lokale Bibliotheken und prüft eine Antwort. Der neue Test zum Profilwechsel überschreibt das Manifest einer eigenen Fixture zwischen abgeschlossenen Aufrufen. Der bestehende Registry-Wechseltest führt zwei weitere gewöhnliche Manifestzustände aus. Keiner dieser geänderten Testkörper enthält eine Sicherheitsumgehungsprobe.
+
+Die beiden bestehenden Include-Rennfälle rufen Ground::runs vor dem Aufbau der Fixture auf. Der T1-Fall kehrt bei fs-race zurück. Beim Include-Linktausch greift bereits fs-links. Die Belege für die tatsächlich genommenen Rücksprünge stehen in Skipzeilen.tsv. Der Inhalt der ausgelassenen Zweige wurde nicht geprüft.
+
+Cargo verwendete den Buildordner und den RUSTERPRET_CACHE dieses Threads. RUSTERPRET_TARGET und CARGO_BUILD_TARGET waren ungesetzt. Befehl für die Suite war cargo test --locked -- --show-output. Der Starter führte jeden aktiven Originaltest einmal einzeln aus und gab verschachtelte native Programme an Cargo zurück. Es gab keinen Handfilter. Die Datei raw enthält auch die libtest-Ergebnisse von Tests, die nach einem wirksamen Gate sofort zurückkehrten. Inventar.tsv berücksichtigt diese Rücksprünge. Der Hostvergleich im Teilfall list der Cargo-Konfigurationskopie ist direkt im Testkörper implementiert und erzeugt keine Skipzeile.

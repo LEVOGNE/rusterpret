@@ -1,0 +1,32 @@
+#!/opt/homebrew/bin/python3
+import os,sys,re,subprocess
+from pathlib import Path
+d=Path(__file__).parent.resolve()
+e=d/'evidence'
+binary=Path(sys.argv[1]).resolve(); args=sys.argv[2:]
+env=dict(os.environ,DYLD_INSERT_LIBRARIES=str(d/'ports.dylib'))
+if binary.name=="page" and "mixed-" in str(binary) and binary.is_relative_to(d/"build/tmp"):
+ p=subprocess.run([binary,*args],stdout=subprocess.PIPE,env=env)
+ with (e/"mixed-native").open("a") as f: print(str(binary),p.returncode,repr(p.stdout.decode()),file=f)
+ sys.stdout.buffer.write(p.stdout)
+ sys.exit(p.returncode)
+if not (binary.is_relative_to(d/'build/debug') and re.fullmatch('acceptance-[0-9a-f]{16}',binary.name) and args==['--show-output']):
+ os.execve(binary,[str(binary),*args],env)
+def names(extra):
+ return re.findall(r'^(.*): test$',subprocess.check_output([binary,*extra,'--list'],env=env,text=True),re.M)
+allnames=names([]); ignored=set(names(['--ignored'])); assert len(set(allnames))==len(allnames)
+(e/'liste').write_text('\n'.join(allnames))
+failed=False
+for n in sorted(allnames,key=lambda n:-1 if n.startswith(('a_new_server_leaves_the_runs','the_snapshot_is_removed_after_the_last_call')) else 0 if n.startswith('overflow_checks_that_differ_between_') else 1 if n.startswith(('a_snapshot_is_for_its_owner','no_variable_a_page_can','documents_and_installer')) else 2):
+ skip=e/'skips'/(n+'.tsv')
+ reason=''
+ if n in ignored: mode='übersprungen'; status='ignoriert'
+ else:
+  mode="ausgeführt"
+  p=subprocess.run([binary,'--exact',n,*args],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,env=dict(env,RUSTERPRET_TEST_SKIPS=str(skip)))
+  (e/'raw'/(n+'.log')).write_bytes(p.stdout);code=p.returncode
+  s=skip.read_text() if skip.exists() else ''
+  status='fehlgeschlagen' if code or '1 passed; 0 failed' not in (e/'raw'/(n+'.log')).read_text(errors='replace') else 'ausgelassen' if '\tthe test not run' in s or '\tthe test was not run' in s else 'teilweise' if s else 'voll'
+  failed |= status=='fehlgeschlagen'
+ with (e/'inventar.tsv').open('a') as f: print(n,mode,status,reason,sep='\t',file=f)
+sys.exit(int(failed))

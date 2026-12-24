@@ -1,0 +1,3 @@
+running 1 test
+test a_cargo_that_hangs_ends_with_the_server_that_started_it_also_with_programs_of_its_path_that_lie ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 496 filtered out; finished in 0.00s
