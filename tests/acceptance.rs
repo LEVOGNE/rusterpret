@@ -29380,8 +29380,8 @@ impl Instanced {
 }
 
 #[test]
-fn overflow_checks_that_differ_between_a_page_and_its_library_are_refused_where_each_instance_would_follow_its_own_crate()
- {
+fn overflow_checks_of_a_page_and_its_library_follow_each_instance_as_cargo_run() {
+    let mut differ = Vec::new();
     for level in [0u8, 3] {
         for page in [true, false] {
             for library in [true, false] {
@@ -29421,31 +29421,20 @@ fn overflow_checks_that_differ_between_a_page_and_its_library_are_refused_where_
                 let mut answered = String::new();
                 for n in 0..Instanced::CALLS {
                     let reply = live.get(&format!("/?n={n}"));
-                    let value = match (reply.status, page == library) {
-                        (200, true) => reply.body.trim().to_owned(),
-                        (500, true) => String::from("panic"),
-                        (501, false) => {
-                            assert!(
-                                reply.body.contains(&format!(
-                                    "the crate `l` is compiled with overflow-checks {} and the page with overflow-checks {}",
-                                    if library { "on" } else { "off" },
-                                    if page { "on" } else { "off" }
-                                )),
-                                "{name}, call {n}: {}",
-                                reply.body
-                            );
-                            continue;
-                        }
-                        (other, _) => panic!("{name}, call {n}: {other} {}", reply.body),
+                    let value = match reply.status {
+                        200 => reply.body.trim().to_owned(),
+                        500 => String::from("panic"),
+                        other => panic!("{name}, call {n}: {other} {}", reply.body),
                     };
                     answered.push_str(&format!("{n} {value}\n"));
                 }
-                if page == library {
-                    assert_eq!(answered, expected, "{name}\n{}", live.told());
+                if answered != expected {
+                    differ.push(format!("{name}\nnative\n{expected}interpreted\n{answered}"));
                 }
             }
         }
     }
+    assert!(differ.is_empty(), "{}", differ.join("\n"));
 }
 
 #[test]
