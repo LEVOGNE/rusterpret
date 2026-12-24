@@ -29364,6 +29364,90 @@ fn tangle_a_profile_with_other_overflow_checks_for_one_package_of_the_chain_is_r
     .held();
 }
 
+struct Instanced;
+
+impl Instanced {
+    const LIBRARY: &'static str = "use std::hint::black_box;\nuse std::ops::Add;\n\npub fn plain_add(a: u8, b: u8) -> u8 {\n    a + b\n}\n\n#[inline]\npub fn inline_add(a: u8, b: u8) -> u8 {\n    a + b\n}\n\npub fn generic_trait_add<T: Add<Output = T>>(a: T, b: T) -> T {\n    a + b\n}\n\npub fn generic_own<T: Into<u32>>(a: T) -> u8 {\n    let x = a.into() as u8;\n    x + black_box(200)\n}\n\npub fn sum_inside(v: &[u8]) -> u8 {\n    v.iter().sum()\n}\n\npub fn sum_generic<I: Iterator<Item = u8>>(i: I) -> u8 {\n    i.sum()\n}\n\npub fn pow_inside(a: u8) -> u8 {\n    a.pow(3)\n}\n\npub fn pow_generic<T: Into<u32>>(a: T) -> u8 {\n    (a.into() as u8).pow(3)\n}\n\npub fn shared() -> u8 {\n    black_box([200u8, 100]).iter().copied().sum()\n}\n\npub fn closure_inside(a: u8) -> u8 {\n    let f = |x: u8| x + black_box(200);\n    f(a)\n}\n\npub fn neg_inside(a: i8) -> i8 {\n    -a\n}\n\npub fn shl_inside(a: u8, by: u32) -> u8 {\n    a << by\n}\n";
+    const PAGE: &'static str = "use std::hint::black_box;\n\npub fn run(n: i32) -> String {\n    let (a, b) = (black_box(200u8), black_box(100u8));\n    let value: i64 = match n {\n        0 => (a + b) as i64,\n        1 => [a, b].iter().sum::<u8>() as i64,\n        2 => [a, b].iter().copied().sum::<u8>() as i64,\n        3 => b.pow(3) as i64,\n        4 => l::plain_add(a, b) as i64,\n        5 => l::inline_add(a, b) as i64,\n        6 => l::generic_trait_add(a, b) as i64,\n        7 => l::generic_own(b) as i64,\n        8 => l::sum_inside(&[a, b]) as i64,\n        9 => l::sum_generic([a, b].into_iter()) as i64,\n        10 => l::pow_inside(b) as i64,\n        11 => l::pow_generic(b) as i64,\n        12 => l::shared() as i64,\n        13 => l::closure_inside(b) as i64,\n        14 => l::neg_inside(black_box(-128)) as i64,\n        _ => l::shl_inside(black_box(1), black_box(9)) as i64,\n    };\n    value.to_string()\n}\n";
+    const MAIN: &'static str = "fn main() {\n    std::panic::set_hook(Box::new(|_| {}));\n    for n in 0..16 {\n        match std::panic::catch_unwind(|| page::run(n)) {\n            Ok(value) => println!(\"{n} {value}\"),\n            Err(_) => println!(\"{n} panic\"),\n        }\n    }\n}\n";
+    const CALLS: i32 = 16;
+
+    fn manifest(level: u8, page: bool, library: bool) -> String {
+        format!(
+            "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nl = {{ path = \"l\" }}\n\n[profile.dev]\nopt-level = {level}\noverflow-checks = {page}\n\n[profile.dev.package.l]\noverflow-checks = {library}\n"
+        )
+    }
+}
+
+#[test]
+fn overflow_checks_that_differ_between_a_page_and_its_library_are_refused_where_each_instance_would_follow_its_own_crate()
+ {
+    for level in [0u8, 3] {
+        for page in [true, false] {
+            for library in [true, false] {
+                let name = format!("instanced-{level}-{page}-{library}");
+                let manifest = Instanced::manifest(level, page, library);
+                let project = Project::lay(
+                    &name,
+                    &[
+                        ("Cargo.toml", manifest.as_str()),
+                        ("index.rs", Instanced::PAGE),
+                        ("src/main.rs", Instanced::MAIN),
+                        (
+                            "rust-toolchain.toml",
+                            "[toolchain]\nchannel = \"nightly-2026-11-14\"\n",
+                        ),
+                        (
+                            "l/Cargo.toml",
+                            "[package]\nname = \"l\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n",
+                        ),
+                        ("l/src/lib.rs", Instanced::LIBRARY),
+                    ],
+                );
+                let native = Fold::run(&project);
+                assert!(
+                    native.status.success(),
+                    "{name}: {}",
+                    String::from_utf8_lossy(&native.stderr)
+                );
+                let expected = String::from_utf8_lossy(&native.stdout).into_owned();
+                if (level, page, library) == (0, true, false) {
+                    assert!(
+                        expected.contains("\n1 44\n") && expected.contains("\n2 44\n"),
+                        "{name}: natively the sum of the page takes the instance of the library and wraps\n{expected}"
+                    );
+                }
+                let live = project.serve(&[], &Project::TOKEN);
+                let mut answered = String::new();
+                for n in 0..Instanced::CALLS {
+                    let reply = live.get(&format!("/?n={n}"));
+                    let value = match (reply.status, page == library) {
+                        (200, true) => reply.body.trim().to_owned(),
+                        (500, true) => String::from("panic"),
+                        (501, false) => {
+                            assert!(
+                                reply.body.contains(&format!(
+                                    "the crate `l` is compiled with overflow-checks {} and the page with overflow-checks {}",
+                                    if library { "on" } else { "off" },
+                                    if page { "on" } else { "off" }
+                                )),
+                                "{name}, call {n}: {}",
+                                reply.body
+                            );
+                            continue;
+                        }
+                        (other, _) => panic!("{name}, call {n}: {other} {}", reply.body),
+                    };
+                    answered.push_str(&format!("{n} {value}\n"));
+                }
+                if page == library {
+                    assert_eq!(answered, expected, "{name}\n{}", live.told());
+                }
+            }
+        }
+    }
+}
+
 #[test]
 fn tangle_a_page_without_overflow_checks_and_a_library_with_them_is_refused() {
     Tangle {

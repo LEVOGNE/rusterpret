@@ -61,3 +61,22 @@ whose code is then used.
 - Limit known before building: `upstream_monomorphization` is asked from the page; from inside a
   library it would be asked from that library, which sees fewer crates. Where they differ is part
   of the test.
+
+## Without the 501 of 0.1.36 (a mutation, 2026-12-24)
+
+Decision of the coordinator of 2026-12-24: the checks per instance are the first item of 0.1.38;
+0.1.37 shows that the 501 covers every case. The test
+`overflow_checks_that_differ_between_a_page_and_its_library_are_refused_where_each_instance_would_follow_its_own_crate`
+lays the project above in the eight settings and asks the 16 calls: where page and library agree,
+each answer is that of `cargo run`; where they differ, each is 501. With the refusal taken out of
+`Crates::units` for one run, the four columns that differ answer wrongly in silence:
+
+| opt-level, page, library | calls that differ from `cargo run` (native, interpreted) |
+| --- | --- |
+| 0, on, off | 1, 2 (the sum the page takes from the library: 44, panic), 8, 12 (44, panic), 10 (64, panic) |
+| 0, off, on | 1, 2, 4, 8, 12, 13 (panic, 44), 10 (panic, 64), 14 (panic, -128), 15 (panic, 2) |
+| 3, on, off | 8, 12 (44, panic), 10 (64, panic) |
+| 3, off, on | 4, 8, 12, 13 (panic, 44), 10 (panic, 64), 14 (panic, -128), 15 (panic, 2) |
+
+The four columns that agree answered as `cargo run` in this run as well. Output:
+`mutation-without-the-refusal.txt`.

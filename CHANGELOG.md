@@ -38,6 +38,7 @@ Of several prunes at once, one could take the hidden folder another was removing
 
 - What 0.1.36 lists.
 - New: a configuration of cargo above the cache folder that is not above the project, and a list that a configuration and the environment of the server both set.
+- Still: a package with other `overflow-checks` than the page (501 since 0.1.36). A new test holds that every such case is refused and none answers differently in silence, also where natively the page takes an instance of `Iterator::sum` that the library made and follows the library; the checks per instance are the first item of 0.1.38.
 
 ### Tests
 
