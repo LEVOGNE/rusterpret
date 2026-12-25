@@ -50,3 +50,13 @@ program `cargo run` builds: the crate name and the `-C metadata` of the call `ca
 A way to read it without building: one call of `cargo build` whose compiler is the wrapper, which
 writes down the arguments and compiles nothing. Open until it is decided and compared with
 `cargo run`.
+
+## The probe of that way (2026-12-25)
+
+`wrap.sh` as `RUSTC_WRAPPER` passes the questions of cargo to the compiler (`-vV`, `--print`, the
+crate `___`) and for every other call writes down the crate name and the value of `-C metadata` and
+ends with 0, without starting the compiler. `cargo build --offline` on `probe/` with it ended with 0
+in 0.12 s ("Finished"), wrote only fingerprints and locks into its target folder, and the marks it
+wrote down are those of the real build above, byte for byte: m 9166f193d808ea26, a
+8f040e5379bd1c77, b 4a670cd00380b282. A fresh target folder is needed each time, or cargo takes the
+units for built.
