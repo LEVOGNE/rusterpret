@@ -79,7 +79,7 @@ With the fault F20 put back, eight starts of the test of the function pointer: `
 the wrapper writes down in a call that compiles nothing; `probe.txt` is its output.
 
 - **(a) Build scripts and procedural macros.** With a local library that has a `build.rs`, the call
-  ends with 101 after two units: the "compile" of the build script produced no program, cargo cannot
+  ends with 101 after the units that could start before it (two in one run, four in another): the "compile" of the build script produced no program, cargo cannot
   start it ("No such file or directory"), and the script did not run (it would have written a file).
   The units behind it are not reached, so their marks are missing; such a project is refused before
   any call of cargo today (C10). With a local procedural macro the call ends with 0, every unit is
