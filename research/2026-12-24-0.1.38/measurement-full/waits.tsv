@@ -1,0 +1,35 @@
+time	purpose	threshold	longest wait s	waited s	load	reached
+2026-12-25 16:30:30	benchmark-older-1 attempt 1	0.90	300	0	0.17	yes
+2026-12-25 16:32:41	benchmark-1 attempt 1	0.90	300	15	0.84	yes
+2026-12-25 16:34:59	benchmark-older-2 attempt 1	0.90	300	20	0.84	yes
+2026-12-25 16:37:11	benchmark-2 attempt 1	0.90	300	15	0.89	yes
+2026-12-25 16:39:42	benchmark-older-3 attempt 1	0.90	300	35	0.83	yes
+2026-12-25 16:42:10	benchmark-3 attempt 1	0.90	300	30	0.86	yes
+2026-12-25 16:44:38	written-1 attempt 1	0.90	300	30	0.83	yes
+2026-12-25 16:47:27	written-2 attempt 1	0.90	300	40	0.88	yes
+2026-12-25 16:50:07	written-3 attempt 1	0.90	300	30	0.85	yes
+2026-12-25 16:52:39	older-written-1 attempt 1	0.90	300	25	0.86	yes
+2026-12-25 16:55:16	older-written-2 attempt 1	0.90	300	30	0.86	yes
+2026-12-25 16:57:50	older-written-3 attempt 1	0.90	300	25	0.87	yes
+2026-12-25 17:02:13	reread-1 attempt 1	0.90	300	135	0.88	yes
+2026-12-25 17:04:29	reread-2 attempt 1	0.90	300	20	0.88	yes
+2026-12-25 17:06:44	reread-3 attempt 1	0.90	300	20	0.89	yes
+2026-12-25 17:09:04	first start older run 1	0.90	300	25	0.85	yes
+2026-12-25 17:09:44	first start newer run 1	0.90	300	25	0.89	yes
+2026-12-25 17:10:13	first start older run 2	0.90	300	15	0.83	yes
+2026-12-25 17:10:33	first start newer run 2	0.90	300	5	0.87	yes
+2026-12-25 17:10:52	first start older run 3	0.90	300	5	0.90	yes
+2026-12-25 17:11:17	first start newer run 3	0.90	300	10	0.84	yes
+2026-12-25 17:12:41	clean release build	0.90	300	70	0.89	yes
+2026-12-25 17:14:00	endurance-1 attempt 1	0.90	300	0	0.56	yes
+2026-12-25 17:23:44	endurance-2 attempt 1	0.90	300	120	0.84	yes
+2026-12-25 17:33:19	endurance-3 attempt 1	0.90	300	110	0.87	yes
+2026-12-25 18:02:01	interface-1	0.90	300	110	0.89	yes
+2026-12-25 18:03:28	interface-2	0.90	300	30	0.83	yes
+2026-12-25 18:04:23	interface-3	0.90	300	15	0.85	yes
+2026-12-25 18:05:24	playground-1	0.90	300	20	0.84	yes
+2026-12-25 18:05:43	playground-2	0.90	300	5	0.88	yes
+2026-12-25 18:06:08	playground-3	0.90	300	10	0.84	yes
+2026-12-25 18:06:22	crates-1	0.90	300	0	0.87	yes
+2026-12-25 18:06:28	crates-2	0.90	300	0	0.88	yes
+2026-12-25 18:06:34	crates-3	0.90	300	0	0.89	yes

@@ -82,6 +82,7 @@ On a quiet machine, after a restart had ended the daily check of the system: all
 - **A project whose packages share the settings of the page** pays nothing for the checks per instance: a request after a change of the page takes 6.92 to 6.95 ms in median, after a change of `Cargo.toml` 127.8 to 128.7 ms, where 0.1.37 took 132.1 to 133.2 ms on the evening of 2026-12-24.
 - **Not measured:** a project whose packages differ, which 0.1.37 refused; its price is open (M12 of the inventory).
 - The binary is 83,864 bytes larger than that of 0.1.37.
+- Added on 2026-12-25: the full measurement ran that afternoon on the quiet machine, from 16:30 to 18:06, every phase of `measure.py` against 0.1.37 as installed, on the build of `e5876431`; all 34 waits for a load below 0.9 reached it, and the pressure on the disk was 0.1 percent of the last 10 s in median (`BENCHMARKS.md`, `research/2026-12-24-0.1.38/measurement-full/`). The medians of eleven of twelve requests overlap with 0.1.37; the request after an edit of 59 lines lies higher by 0.01 ms between the ranges, where the two overlapped in the morning. After 20,000 preparations of four clients the analysis processes hold 345.5 MiB where 0.1.37 holds 303.8 MiB, and 358.4 MiB after 100,000, where 0.1.37 held 383.2 MiB the day before: the memory of an analysis process moves in steps of about 19 MiB, at another moment in every run, and one run each does not show a difference of the programs (M1 of the inventory).
 
 ### Verification of 0.1.38
 
