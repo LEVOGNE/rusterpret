@@ -17,7 +17,7 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 ### The release build is one unit
 
 - **What was measured.** The measurement of 0.1.39 against 0.1.38 as installed showed two requests higher by 1 percent at most, and its repetition showed two others (M13 of the inventory). With both programs built the same way, as release builds of their checkouts, the difference was larger and clear: fib(27) took 31.998 ms with 0.1.39 and 31.279 ms with 0.1.38, the median of 15 rounds in turn, 2.3 percent more, and the request ended by the step limit 482.641 ms beside 475.868 ms; the whole phase `benchmarks`, build against build, showed 3.9 and 2.5 percent without overlap (`research/2026-12-25-0.1.40/interpreter-speed/`).
-- **The cause.** Between 0.1.38 and 0.1.39 only the preparation of the dependencies changed (`Crates`, `Makers`, `Shim`, `Gate`). Rusterpret is one crate, and a release build with the defaults of cargo cuts it into 16 units that are optimised apart; what stands in which unit, and so what the loop of the interpreter gets inlined, moves with every function added anywhere. Shown by one arm: both versions built as one unit took 31.336 and 31.374 ms for fib(27) and 472.456 and 472.154 ms at the step limit, the same. Which function had moved was not looked for.
+- **The cause.** Between 0.1.38 and 0.1.39 only the preparation of the dependencies changed (`Crates`, `Makers`, `Shim`, `Gate`). Rusterpret is one crate, and a release build with the defaults of cargo cuts it into 16 units that are optimised apart; what stands in which unit, and so what the loop of the interpreter gets inlined, moves with every function added anywhere. Shown by a second pair of builds: built as one unit, 0.1.38 and 0.1.39 took 31.336 and 31.374 ms for fib(27) and 472.456 and 472.154 ms at the step limit, the same. Which function had moved was not looked for.
 - **The correction.** `Cargo.toml` sets `codegen-units = 1` for the release profile, which `cargo install` uses as well, and a test holds the line. The candidate took 31.390 ms beside 31.352 ms of 0.1.38 in 15 more rounds.
 - **The price.** The build of the program takes 23.5 s where it took 16.9 s, from an empty target directory on the machine of the measurements, and an installation with `cargo install --locked --path` 24.2 to 24.4 s where it took 17.1 to 17.5 s, three times each in turn: 7 s or 41 percent more for everyone who installs. The program has 2,705,688 bytes where it had 3,081,352, and two builds of the same source in two folders gave the same bytes.
 
@@ -35,6 +35,7 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 - `the_release_build_is_one_unit_so_that_new_code_does_not_move_the_interpreter` reads the profile in `Cargo.toml`.
 - `the_measurement_counts_the_processes_it_started_itself_as_its_own`: a process started through the measurement, and one it starts in a group of its own, are not among the others, a process in a foreign session is; put back, the fault makes it red.
 - `the_measurement_says_whether_the_two_programs_are_built_alike`.
+- **A test was red with the number of this version:** the test of the cache command laid folders named `0.1.40` to `0.1.59` as folders of other versions, and with 0.1.40 the first of them was the running one and was kept. They are named `0.0.40` to `0.0.59` now. The same test names four folders `0.1.96` to `0.1.99`; that is left as it is and written down here.
 
 ### Measured
 
@@ -44,7 +45,7 @@ The full measurement, build against build, against 0.1.38 and against 0.1.39, ru
 
 `testctl.py full` on the state of the tag is the last step before it; its result takes the place of this sentence.
 
-No line of the program differs from 0.1.39, so the candidate went to no review of its own (coordinator, 2026-12-25). The check on a Mac follows on the tag and is added here when it is in.
+No line of the program differs from 0.1.39, so the candidate went to no review of its own (coordinator, 2026-12-25). Nothing of it ran on macOS: the agent on the Mac was not available from the evening of 2026-12-25 on, so neither the last delta and the tag of 0.1.39 nor 0.1.40 were run there, and the time of the build and the speed of the interpreter with one unit are not checked on `aarch64-apple-darwin` (P31 of the inventory). The run is added here when it is in.
 
 ### Mistakes and what they taught in 0.1.40
 

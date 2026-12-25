@@ -212,8 +212,8 @@ milliseconds.
   their checkouts, 0.1.39 took 31.998 ms for fib(27) where 0.1.38 took 31.279 ms, the median of 15
   rounds in turn, and 482.641 ms beside 475.868 ms at the step limit. No line of the interpreter
   differs between the two; the new code of the preparation had moved how the compiler cuts the
-  program into the 16 units of a release build. Built as one unit the two took 31.374 and
-  31.336 ms. 0.1.40 is built as one unit (see there). The numbers of the table above compare the
+  program into the 16 units of a release build. Built as one unit, 0.1.39 and 0.1.38 took
+  31.374 and 31.336 ms. 0.1.40 is built as one unit (see there). The numbers of the table above compare the
   build of the checkout of 0.1.39 with 0.1.38 as installed, two builds that differ, which is why
   they showed less (`research/2026-12-25-0.1.40/interpreter-speed/`).
 - **Of the eleven example programs two lie lower and none higher,** with the same steps:
