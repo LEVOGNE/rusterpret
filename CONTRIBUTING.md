@@ -2362,8 +2362,12 @@ and a fixed case as well.
    working tree is described in them.
 2. If the interpreter, the preparation or the request path changed, `measure.py` has run its phases
    against the previous version as installed from crates.io, on the final code, and every number
-   the documents quote agrees with its report. What became slower was looked at once more for a
-   correction that fits into the same version.
+   the documents quote agrees with its report. The phase `benchmarks` has also run build against
+   build, the release build of the checkout of the previous tag as the older program, because a
+   measurement against an installed program has the difference of the two builds in every number
+   (0.1.39: a loss of 2 percent showed as 1 percent at most). The log of `measure.py` says which
+   of the two a run was. What became slower was looked at once more for a correction that fits
+   into the same version.
 3. `version` in `Cargo.toml`, `version` and `toolchain` in `install.sh`, and the install commands in
    the README agree with `rust-toolchain.toml`. The test checks this. The `version` in
    `server.json` moves along, at the top and in the package; the test

@@ -10,6 +10,48 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.40 (2026-12-26)
+
+0.1.40 gives the interpreter the speed of 0.1.38 back. 0.1.39 ran code that only interprets about 2 percent slower, though no line of the interpreter had changed: the new code of the preparation had moved how the compiler cuts the program into the units of a release build. The release build is one unit now. Nothing a page answers changes.
+
+### The release build is one unit
+
+- **What was measured.** The measurement of 0.1.39 against 0.1.38 as installed showed two requests higher by 1 percent at most, and its repetition showed two others (M13 of the inventory). With both programs built the same way, as release builds of their checkouts, the difference was larger and clear: fib(27) took 31.998 ms with 0.1.39 and 31.279 ms with 0.1.38, the median of 15 rounds in turn, 2.3 percent more, and the request ended by the step limit 482.641 ms beside 475.868 ms; the whole phase `benchmarks`, build against build, showed 3.9 and 2.5 percent without overlap (`research/2026-12-25-0.1.40/interpreter-speed/`).
+- **The cause.** Between 0.1.38 and 0.1.39 only the preparation of the dependencies changed (`Crates`, `Makers`, `Shim`, `Gate`). Rusterpret is one crate, and a release build with the defaults of cargo cuts it into 16 units that are optimised apart; what stands in which unit, and so what the loop of the interpreter gets inlined, moves with every function added anywhere. Shown by one arm: both versions built as one unit took 31.336 and 31.374 ms for fib(27) and 472.456 and 472.154 ms at the step limit, the same. Which function had moved was not looked for.
+- **The correction.** `Cargo.toml` sets `codegen-units = 1` for the release profile, which `cargo install` uses as well, and a test holds the line. The candidate took 31.390 ms beside 31.352 ms of 0.1.38 in 15 more rounds.
+- **The price.** The build of the program takes 23.5 s where it took 16.9 s, from an empty target directory on the machine of the measurements, so an installation takes about 7 s longer. The program has 2,705,688 bytes where it had 3,081,352, and two builds of the same source in two folders gave the same bytes.
+
+### The measurement
+
+- **`measure.py` counted its own servers as other processes** in the phases `interface`, `playground`, `crates` and `instances`: 0.95 to 1.02 processors in the first two and 0.31 to 0.46 in the other two, where nothing else ran (M14 of the inventory). It left out the session of the measurement alone, and since 0.1.38 every server it starts has a session of its own. The sessions of what it started are left out as well now: the same phases count 0.02 to 0.13 processors. The bound on the load of others was worthless in those phases of the measurements of 0.1.38 and 0.1.39; their times are not touched by it. Without `/proc`, on macOS, an analysis process is still counted as another.
+- **It says whether the two programs are built alike.** A measurement against the installed previous version has a difference of the two builds in every number beside a difference of the code. The release procedure now asks for the measurement build against build as well, and the log of `measure.py` names which of the two a run was.
+
+### Not supported yet in 0.1.40
+
+- What 0.1.39 lists; nothing was added to the language or to the library in this version.
+
+### Tests
+
+- `the_release_build_is_one_unit_so_that_new_code_does_not_move_the_interpreter` reads the profile in `Cargo.toml`.
+- `the_measurement_counts_the_processes_it_started_itself_as_its_own`: a process started through the measurement, and one it starts in a group of its own, are not among the others, a process in a foreign session is; put back, the fault makes it red.
+- `the_measurement_says_whether_the_two_programs_are_built_alike`.
+
+### Measured
+
+The full measurement, build against build, against 0.1.38 and against 0.1.39, runs before the tag; its numbers take the place of this sentence.
+
+### Verification of 0.1.40
+
+`testctl.py full` on the state of the tag is the last step before it; its result takes the place of this sentence.
+
+No line of the program differs from 0.1.39, so the candidate went to no review of its own (coordinator, 2026-12-25). The check on a Mac follows on the tag and is added here when it is in.
+
+### Mistakes and what they taught in 0.1.40
+
+- **Two programs built in two ways were compared, and the difference of the builds was read as nothing.** Every release was measured as a release build of the checkout against the previous version as `cargo install` had built it. For 0.1.39 that comparison hid most of a loss of 2 percent: installed against checkout showed 1 percent at most, in other rows from run to run, and it was written down as a deviation that was not looked into. Build against build showed it at once. The measurement of a release runs build against build as well.
+- **"No line of the interpreter changed" was no reason to expect the same speed.** In a single crate cut into units by the compiler, code added in one place moves the optimisation of another. The build is one unit, and the test names why.
+- **A bound was trusted that could not hold.** The count of what other processes used read 1 processor for two phases since 0.1.38, and the reports of two versions quoted its numbers, among them 0.45 processors for a phase in which nothing else ran. It was seen when the full measurement of 0.1.38 was read line by line. A number that guards a measurement is looked at in every phase.
+
 ## 0.1.39 (2026-12-25)
 
 0.1.39 takes the copy of a shared function that the program of `cargo run` takes. 0.1.38 refused a project in which two crates with different overflow checks both export an instance that holds a check, because it did not know which of them rustc takes; now it asks cargo for the names the crates have in that program and takes the same one. A project whose packages all have the setting of the page answers as before.

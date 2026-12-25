@@ -108,6 +108,14 @@ milliseconds.
   7.071 ms. In both measurements the two requests that only interpret lean higher with 0.1.39, by
   1 percent at most; whether that is the program is open and is narrowed down in the next version
   (M13).
+- **Added on 2026-12-26, the cause:** with both programs built the same way, as release builds of
+  their checkouts, 0.1.39 took 31.998 ms for fib(27) where 0.1.38 took 31.279 ms, the median of 15
+  rounds in turn, and 482.641 ms beside 475.868 ms at the step limit. No line of the interpreter
+  differs between the two; the new code of the preparation had moved how the compiler cuts the
+  program into the 16 units of a release build. Built as one unit the two took 31.374 and
+  31.336 ms. 0.1.40 is built as one unit (see there). The numbers of the table above compare the
+  build of the checkout of 0.1.39 with 0.1.38 as installed, two builds that differ, which is why
+  they showed less (`research/2026-12-25-0.1.40/interpreter-speed/`).
 - **Of the eleven example programs two lie lower and none higher,** with the same steps:
   `abstractions.rs`, 0.377 to 0.381 ms beside 0.383 to 0.392 ms, and `math.rs`, 3.196 to 3.244 ms
   beside 3.259 to 3.310 ms.
