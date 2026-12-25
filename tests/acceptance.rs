@@ -30288,51 +30288,223 @@ fn a_running_server_follows_the_overflow_checks_of_a_library_when_they_change_an
 }
 
 #[test]
-fn an_instance_two_libraries_share_with_other_overflow_checks_is_refused() {
+fn the_marks_read_for_the_choice_of_a_shared_instance_are_those_of_cargo_build_in_the_project() {
+    if Foreign::elsewhere() {
+        return;
+    }
+    let package = |name: &str, more: &str| {
+        format!(
+            "[package]\nname = \"{name}\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n{more}"
+        )
+    };
+    let top = |dependencies: &str, more: &str| {
+        format!(
+            "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nla = {{ path = \"la\" }}\n{dependencies}\n[profile.dev.package.la]\noverflow-checks = false\n{more}"
+        )
+    };
+    let cases: [(&str, String, &str, &str, &str); 5] = [
+        ("plain", top("lb = { path = \"lb\" }\n", ""), "", "", "lb"),
+        (
+            "feature",
+            top("lb = { path = \"lb\", features = [\"extra\"] }\n", ""),
+            "",
+            "",
+            "lb",
+        ),
+        (
+            "registry",
+            top(
+                "lb = { path = \"lb\" }\nstrsim = \"=0.11.1\"\n",
+                "\n[profile.dev.package.strsim]\nopt-level = 0\n",
+            ),
+            "",
+            "",
+            "lb",
+        ),
+        (
+            "flags",
+            top("lb = { path = \"lb\" }\n", ""),
+            "\n[build]\nrustflags = [\"--cfg\", \"noise\"]\n",
+            "",
+            "lb",
+        ),
+        (
+            "outside",
+            top("lb = { path = \"../lb\" }\n", ""),
+            "",
+            "../",
+            "lb",
+        ),
+    ];
+    for (case, manifest, configuration, outside, second) in cases {
+        let name = format!("marks-{case}");
+        let la = package("la", "");
+        let lb = package(second, "\n[features]\nextra = []\n");
+        let second_manifest = format!("{outside}{second}/Cargo.toml");
+        let second_source = format!("{outside}{second}/src/lib.rs");
+        let project = Project::lay(
+            &name,
+            &[
+                ("Cargo.toml", manifest.as_str()),
+                (
+                    "index.rs",
+                    "pub fn run() -> u8 {\n    la::one() + lb::two()\n}\n",
+                ),
+                (
+                    "src/main.rs",
+                    "fn main() {\n    println!(\"{}\", page::run());\n}\n",
+                ),
+                (
+                    "rust-toolchain.toml",
+                    "[toolchain]\nchannel = \"nightly-2026-11-14\"\n",
+                ),
+                ("la/Cargo.toml", la.as_str()),
+                ("la/src/lib.rs", "pub fn one() -> u8 {\n    1\n}\n"),
+                (second_manifest.as_str(), lb.as_str()),
+                (second_source.as_str(), "pub fn two() -> u8 {\n    2\n}\n"),
+            ],
+        );
+        if !configuration.is_empty() {
+            let config = project.home.join("config.toml");
+            let held = fs::read_to_string(&config).expect("the configuration of the home");
+            Live::put(&config, format!("{held}{configuration}").as_bytes());
+        }
+        project.locked();
+        let target = project.directory.join("native").display().to_string();
+        let native = project.cargo(&["build", "-v", "--offline", "--target-dir", &target]);
+        let told = String::from_utf8_lossy(&native.stderr).into_owned();
+        assert!(native.status.success(), "{name}: {told}");
+        let mut expected: Vec<String> = told
+            .lines()
+            .filter(|line| line.contains("--crate-type lib"))
+            .filter_map(|line| {
+                let crate_name = line.split("--crate-name ").nth(1)?.split(' ').next()?;
+                let mark = line.split("-C metadata=").nth(1)?.split(' ').next()?;
+                (crate_name != "page").then(|| format!("{crate_name}={mark}"))
+            })
+            .collect();
+        expected.sort();
+        expected.dedup();
+        assert!(expected.len() >= 2, "{name}: {told}");
+        let gate = Gate::open();
+        let mut settings = vec![
+            ("RUSTERPRET_GATE", gate.address.as_str()),
+            ("RUSTERPRET_GATE_MARKS", "1"),
+        ];
+        settings.extend(Project::TOKEN);
+        let read = Race::sorted(&gate, "marks", |kept, _| {
+            thread::scope(|scope| {
+                let asked = scope.spawn(|| {
+                    let live = project.serve(&[], &settings);
+                    let reply = live.get("/");
+                    (reply.status, reply.body)
+                });
+                let mut read = None;
+                while !asked.is_finished() {
+                    if let Ok(held) = kept.recv_timeout(Duration::from_millis(50)) {
+                        read.get_or_insert(held.page.clone());
+                        held.release();
+                    }
+                }
+                let (status, body) = asked.join().expect("the request");
+                if case == "outside" {
+                    assert!(
+                        status == 501 && body.contains("leads outside the served folder"),
+                        "{name}: {status} {body}"
+                    );
+                    return Some(String::new());
+                }
+                assert_eq!(status, 200, "{name}: {body}");
+                assert_eq!(body.trim(), "3", "{name}");
+                read
+            })
+        });
+        let read = read.unwrap_or_else(|| panic!("{name}: no marks reached the gate"));
+        if case == "outside" {
+            continue;
+        }
+        let mut read: Vec<&str> = read
+            .strip_prefix("marks ")
+            .unwrap_or(&read)
+            .split(' ')
+            .collect();
+        read.sort();
+        assert_eq!(read, expected, "{name}");
+    }
+}
+
+#[test]
+fn an_instance_two_libraries_share_with_other_overflow_checks_answers_as_cargo_run() {
     let library = |name: &str| {
         format!("pub fn {name}(values: &[u8]) -> u8 {{\n    values.iter().sum()\n}}\n")
     };
     let (one, two) = (library("first"), library("second"));
-    let project = Project::lay(
-        "instanced-two",
-        &[
-            (
-                "Cargo.toml",
-                "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nla = { path = \"la\" }\nlb = { path = \"lb\" }\n\n[profile.dev]\nopt-level = 0\noverflow-checks = true\n\n[profile.dev.package.la]\noverflow-checks = false\n",
-            ),
-            (
-                "index.rs",
-                "pub fn run() -> String {\n    let values = [std::hint::black_box(200u8), 100];\n    format!(\"{} {} {}\", la::first(&[1]), lb::second(&[1]), values.iter().sum::<u8>())\n}\n",
-            ),
-            (
-                "rust-toolchain.toml",
-                "[toolchain]\nchannel = \"nightly-2026-11-14\"\n",
-            ),
-            (
-                "la/Cargo.toml",
-                "[package]\nname = \"la\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n",
-            ),
-            ("la/src/lib.rs", one.as_str()),
-            (
-                "lb/Cargo.toml",
-                "[package]\nname = \"lb\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n",
-            ),
-            ("lb/src/lib.rs", two.as_str()),
-        ],
-    );
-    let live = project.serve(&[], &Project::TOKEN);
-    let reply = live.get("/");
-    assert_eq!(reply.status, 501, "{}\n{}", reply.body, live.told());
-    assert!(
-        (reply.body.contains(
-            "two libraries share an instance of a generic function with other overflow checks"
-        ) || (Foreign::elsewhere()
-            && reply
-                .body
-                .contains("while the page is analysed for another target"))),
-        "{}",
-        reply.body
-    );
+    for off in ["la", "lb"] {
+        let manifest = format!(
+            "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nla = {{ path = \"la\" }}\nlb = {{ path = \"lb\" }}\n\n[profile.dev]\nopt-level = 0\noverflow-checks = true\n\n[profile.dev.package.{off}]\noverflow-checks = false\n"
+        );
+        let name = format!("instanced-two-{off}-off");
+        let project = Project::lay(
+            &name,
+            &[
+                ("Cargo.toml", manifest.as_str()),
+                (
+                    "index.rs",
+                    "pub fn run() -> String {\n    let values = [std::hint::black_box(200u8), 100];\n    format!(\"{} {} {}\", la::first(&[1]), lb::second(&[1]), values.iter().sum::<u8>())\n}\n",
+                ),
+                (
+                    "src/main.rs",
+                    "fn main() {\n    std::panic::set_hook(Box::new(|_| {}));\n    match std::panic::catch_unwind(page::run) {\n        Ok(value) => println!(\"{value}\"),\n        Err(_) => println!(\"panic\"),\n    }\n}\n",
+                ),
+                (
+                    "rust-toolchain.toml",
+                    "[toolchain]\nchannel = \"nightly-2026-11-14\"\n",
+                ),
+                (
+                    "la/Cargo.toml",
+                    "[package]\nname = \"la\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n",
+                ),
+                ("la/src/lib.rs", one.as_str()),
+                (
+                    "lb/Cargo.toml",
+                    "[package]\nname = \"lb\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n",
+                ),
+                ("lb/src/lib.rs", two.as_str()),
+            ],
+        );
+        let live = project.serve(&[], &Project::TOKEN);
+        let reply = live.get("/");
+        if Foreign::elsewhere() {
+            assert!(
+                reply.status == 501
+                    && reply
+                        .body
+                        .contains("while the page is analysed for another target"),
+                "{name}: {} {}",
+                reply.status,
+                reply.body
+            );
+            continue;
+        }
+        let native = Fold::run(&project);
+        assert!(
+            native.status.success(),
+            "{}",
+            String::from_utf8_lossy(&native.stderr)
+        );
+        let answered = match reply.status {
+            200 => reply.body.trim().to_owned(),
+            500 => String::from("panic"),
+            other => panic!("{name}: {other} {}\n{}", reply.body, live.told()),
+        };
+        eprintln!("PICK {name} {answered}");
+        assert_eq!(
+            answered,
+            String::from_utf8_lossy(&native.stdout).trim(),
+            "{name}\n{}",
+            live.told()
+        );
+    }
 }
 
 struct Mixed;
