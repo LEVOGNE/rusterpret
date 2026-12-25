@@ -1,0 +1,2 @@
+36690:    fn runs(part: &str, kinds: &[&'static str]) -> bool {
+36860:    fn stands(part: &str, needs: &[&'static str]) -> bool {

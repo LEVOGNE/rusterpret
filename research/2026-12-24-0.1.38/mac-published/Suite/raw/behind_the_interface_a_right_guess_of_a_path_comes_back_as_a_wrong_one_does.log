@@ -1,0 +1,3 @@
+running 1 test
+test behind_the_interface_a_right_guess_of_a_path_comes_back_as_a_wrong_one_does ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 506 filtered out; finished in 0.00s

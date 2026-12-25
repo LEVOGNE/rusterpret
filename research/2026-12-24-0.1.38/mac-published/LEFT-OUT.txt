@@ -1,0 +1,1 @@
+./Bericht.md: names a private path or the owner

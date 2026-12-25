@@ -1,0 +1,163 @@
+HEAD:tests/acceptance.rs:1480:    if !Ground::runs("the test", &["duration"]) {
+HEAD:tests/acceptance.rs:2330:    if !Ground::runs("the test", &["isolation-probe"]) {
+HEAD:tests/acceptance.rs:3313:    if !Ground::runs("the test", &["isolation-probe"]) {
+HEAD:tests/acceptance.rs:3500:    if !Ground::runs("the test", &["isolation-probe"]) {
+HEAD:tests/acceptance.rs:3650:    if !Ground::runs(
+HEAD:tests/acceptance.rs:3680:    if !Ground::stands("the links", &[Ground::LINK]) {
+HEAD:tests/acceptance.rs:3854:    if !Ground::stands("the test", &[Ground::LINK]) {
+HEAD:tests/acceptance.rs:3904:    if !Ground::stands("the test", &[Ground::PIPE]) {
+HEAD:tests/acceptance.rs:4354:    if !Ground::runs("the test", &["allocator-symbols"]) {
+HEAD:tests/acceptance.rs:4369:    if !Ground::runs("the test", &["process-control"]) {
+HEAD:tests/acceptance.rs:4668:    if !Ground::runs("the test", &["fifo", "isolation-probe"]) {
+HEAD:tests/acceptance.rs:4671:    if !Ground::stands("the test", &[Ground::LINK, Ground::HARD, Ground::PIPE]) {
+HEAD:tests/acceptance.rs:5240:    if !Ground::runs("the test", &["fs-race", "isolation-probe"]) {
+HEAD:tests/acceptance.rs:5243:    if !Ground::stands("the test", &[Ground::LINK, Ground::SWAP]) {
+HEAD:tests/acceptance.rs:5283:    if !Ground::runs("the test", &["fs-race", "isolation-probe"]) {
+HEAD:tests/acceptance.rs:5286:    if !Ground::stands("the test", &[Ground::LINK, Ground::SWAP]) {
+HEAD:tests/acceptance.rs:5451:    if !Ground::runs("the test", &["fs-race", "isolation-probe"]) {
+HEAD:tests/acceptance.rs:5454:    if !Ground::stands("the test", &[Ground::LINK, Ground::SWAP]) {
+HEAD:tests/acceptance.rs:5548:    if !Ground::runs("the test", &["fs-race", "isolation-probe"]) {
+HEAD:tests/acceptance.rs:5551:    if !Ground::stands("the test", &[Ground::SWAP]) {
+HEAD:tests/acceptance.rs:5894:    if !Ground::runs("the test", &["fs-race", "isolation-probe"]) {
+HEAD:tests/acceptance.rs:5897:    if !Ground::stands("the test", &[Ground::LINK, Ground::SWAP]) {
+HEAD:tests/acceptance.rs:6124:    if !Ground::runs("the test", &["fs-race", "isolation-probe"]) {
+HEAD:tests/acceptance.rs:6127:    if !Ground::stands("the test", &[Ground::LINK, Ground::SWAP]) {
+HEAD:tests/acceptance.rs:6206:    if !Ground::runs("the test", &["isolation-probe"]) {
+HEAD:tests/acceptance.rs:6209:    if !Ground::stands("the test", &[Ground::LINK, Ground::SWAP]) {
+HEAD:tests/acceptance.rs:6377:    if !Ground::runs("the test", &["isolation-probe"]) {
+HEAD:tests/acceptance.rs:6765:    if !Ground::runs(
+HEAD:tests/acceptance.rs:6867:    let split = Ground::runs("the line that splits a header", &["isolation-probe"]);
+HEAD:tests/acceptance.rs:6934:    if !Ground::runs("the test", &["duration"]) {
+HEAD:tests/acceptance.rs:7247:    if !Ground::runs("the test", &["limit-time", "process-control"]) {
+HEAD:tests/acceptance.rs:7588:    if !Ground::runs("the test", &["isolation-probe"]) {
+HEAD:tests/acceptance.rs:8357:    if !Ground::runs("the test", &["isolation-probe"]) {
+HEAD:tests/acceptance.rs:8760:    if !Ground::runs("the test", &["isolation-probe"]) {
+HEAD:tests/acceptance.rs:8897:    if !Ground::runs("the test", &["isolation-probe"]) {
+HEAD:tests/acceptance.rs:9155:    if !Ground::runs("the test", &["isolation-probe"]) {
+HEAD:tests/acceptance.rs:9947:    if !Ground::runs("the test", &["process-control"]) {
+HEAD:tests/acceptance.rs:10332:    if !Ground::runs("the test", &["fs-links"]) {
+HEAD:tests/acceptance.rs:11226:    if Ground::runs("the proof of the list", &["isolation-probe", "duration"]) {
+HEAD:tests/acceptance.rs:12021:    if Ground::stands("named pipes", &[Ground::PIPE]) {
+HEAD:tests/acceptance.rs:12391:    if !Ground::runs("the test", &["guest-network"]) {
+HEAD:tests/acceptance.rs:12471:    if !Ground::runs("the test", &["isolation-probe"]) {
+HEAD:tests/acceptance.rs:12700:    if !Ground::runs("the test", &["process-control"]) {
+HEAD:tests/acceptance.rs:13299:    if !Ground::runs("the test", &["isolation-probe"]) {
+HEAD:tests/acceptance.rs:13389:    if !Ground::runs("the test", &["isolation-probe"]) {
+HEAD:tests/acceptance.rs:14549:    if !Ground::runs("the test", &["isolation-probe"]) {
+HEAD:tests/acceptance.rs:15240:    if !Ground::runs(
+HEAD:tests/acceptance.rs:15307:    if Ground::runs(
+HEAD:tests/acceptance.rs:15629:    if !Ground::runs("the test", &["isolation-probe"]) {
+HEAD:tests/acceptance.rs:16170:    if !Ground::runs("the test", &["compiler-redirect"]) {
+HEAD:tests/acceptance.rs:16213:    if !Ground::runs("the test", &["compiler-redirect"]) {
+HEAD:tests/acceptance.rs:16292:    if !Ground::runs("the test", &["compiler-redirect"]) {
+HEAD:tests/acceptance.rs:16407:    if !Ground::runs("the test", &["fs-race"]) {
+HEAD:tests/acceptance.rs:16677:    if !Ground::runs("the test", &["isolation-probe"]) {
+HEAD:tests/acceptance.rs:16739:    if !Ground::runs("the test", &["fs-links"]) {
+HEAD:tests/acceptance.rs:16797:    if !Ground::runs(
+HEAD:tests/acceptance.rs:16872:    if !Ground::runs("the test", &["fs-permissions", "isolation-probe"]) {
+HEAD:tests/acceptance.rs:16958:    if !Ground::runs("the test", &["fs-race", "isolation-probe"]) {
+HEAD:tests/acceptance.rs:16961:    if !Ground::stands("the test", &[Ground::LINK, Ground::SWAP]) {
+HEAD:tests/acceptance.rs:17031:    if !Ground::runs("the test", &["fs-permissions"]) {
+HEAD:tests/acceptance.rs:17057:    if !Ground::runs("the test", &["isolation-probe"]) {
+HEAD:tests/acceptance.rs:17060:    if !Ground::stands("the test", &[Ground::LINK]) {
+HEAD:tests/acceptance.rs:17130:    if !Ground::runs("the test", &["fs-race", "isolation-probe"]) {
+HEAD:tests/acceptance.rs:17133:    if !Ground::stands("the test", &[Ground::LINK]) {
+HEAD:tests/acceptance.rs:18235:    if !Ground::runs("the test", &["isolation-probe"]) {
+HEAD:tests/acceptance.rs:18238:    if !Ground::stands("the test", &[Ground::LINK]) {
+HEAD:tests/acceptance.rs:18412:    if !Ground::runs("the test", &["fs-links", "isolation-probe"]) {
+HEAD:tests/acceptance.rs:18415:    if !Ground::stands("the test", &[Ground::LINK, Ground::HARD]) {
+HEAD:tests/acceptance.rs:18790:    if !Ground::runs("the test", &["isolation-probe"]) {
+HEAD:tests/acceptance.rs:18853:    if !Ground::runs("the test", &["fs-race", "isolation-probe"]) {
+HEAD:tests/acceptance.rs:18856:    if !Ground::stands("the test", &[Ground::LINK, Ground::HARD]) {
+HEAD:tests/acceptance.rs:19117:    if !Ground::runs("the test", &["isolation-probe"]) {
+HEAD:tests/acceptance.rs:19120:    if !Ground::stands("the test", &[Ground::LINK, Ground::HARD]) {
+HEAD:tests/acceptance.rs:19826:    if !Ground::runs("the test", &["fs-links", "isolation-probe"]) {
+HEAD:tests/acceptance.rs:19829:    if !Ground::stands("the test", &[Ground::LINK]) {
+HEAD:tests/acceptance.rs:20145:    if !Ground::runs("the test", &["isolation-probe"]) {
+HEAD:tests/acceptance.rs:20256:    if !Ground::runs("the test", &["isolation-probe"]) {
+HEAD:tests/acceptance.rs:20939:    if !Ground::stands("the test", &[Ground::PIPE, Ground::SWAP]) {
+HEAD:tests/acceptance.rs:20997:    if Ground::runs("the devices", &["device-files"]) {
+HEAD:tests/acceptance.rs:21006:    if Ground::stands("a named pipe", &[Ground::PIPE]) {
+HEAD:tests/acceptance.rs:21134:    if Ground::stands("a named pipe", &[Ground::PIPE]) {
+HEAD:tests/acceptance.rs:21203:    if !Ground::runs("the test", &["fifo", "limit-time", "process-control"]) {
+HEAD:tests/acceptance.rs:21206:    if !Ground::stands("the test", &[Ground::PIPE]) {
+HEAD:tests/acceptance.rs:21271:    if !Ground::stands("the test", &[Ground::PIPE]) {
+HEAD:tests/acceptance.rs:21368:    if !Ground::runs("the test", &["isolation-probe"]) {
+HEAD:tests/acceptance.rs:21420:    if !Ground::runs("the test", &["isolation-probe"]) {
+HEAD:tests/acceptance.rs:21471:    if !Ground::runs("the test", &["compiler-redirect", "fs-links"]) {
+HEAD:tests/acceptance.rs:21698:    if !Ground::runs("the test", &["compiler-redirect"]) {
+HEAD:tests/acceptance.rs:21721:    if !Ground::runs("the test", &["isolation-probe"]) {
+HEAD:tests/acceptance.rs:21813:    if !Ground::runs(
+HEAD:tests/acceptance.rs:22014:            && !Ground::runs("the part behind the interface", &["isolation-probe"])
+HEAD:tests/acceptance.rs:22262:    if !Ground::runs("the test", &["isolation-probe", "fifo"]) {
+HEAD:tests/acceptance.rs:22394:    if !Ground::runs("the test", &["isolation-probe"]) {
+HEAD:tests/acceptance.rs:22479:    if !Ground::runs("the test", &["compiler-redirect"]) {
+HEAD:tests/acceptance.rs:22624:    if !Ground::runs("the test", &["fs-links", "isolation-probe"]) {
+HEAD:tests/acceptance.rs:22725:    if !Ground::runs("the test", &["isolation-probe"]) {
+HEAD:tests/acceptance.rs:22803:    if !Ground::runs(
+HEAD:tests/acceptance.rs:22867:    if !Ground::runs("the test", &["isolation-probe"]) {
+HEAD:tests/acceptance.rs:23031:    if !Ground::runs("the test", &["fs-links", "fs-race", "isolation-probe"]) {
+HEAD:tests/acceptance.rs:23108:    if !Ground::runs("the test", &["fs-race", "isolation-probe"]) {
+HEAD:tests/acceptance.rs:23502:    if !Ground::runs("the test", &["compiler-redirect", "fifo"]) {
+HEAD:tests/acceptance.rs:23505:    if !Ground::stands("the test", &[Ground::PIPE]) {
+HEAD:tests/acceptance.rs:23611:    if !Ground::runs("the test", &["fifo"]) {
+HEAD:tests/acceptance.rs:23614:    if !Ground::stands("the test", &[Ground::LINK, Ground::PIPE]) {
+HEAD:tests/acceptance.rs:24059:    if !Ground::stands("the test", &[Ground::LINK, Ground::PIPE]) {
+HEAD:tests/acceptance.rs:24861:    if !Ground::runs("the lockfile that is a link", &["fs-links"]) {
+HEAD:tests/acceptance.rs:25546:    if !Ground::runs(
+HEAD:tests/acceptance.rs:25552:    if !Ground::stands("the test", &[Ground::PIPE, Ground::WATCH]) {
+HEAD:tests/acceptance.rs:25613:    if !Ground::stands("the test", &[Ground::PIPE, Ground::WATCH]) {
+HEAD:tests/acceptance.rs:25639:    if !Ground::runs("the test", &["fifo", "process-control"]) {
+HEAD:tests/acceptance.rs:25642:    if !Ground::stands("the test", &[Ground::PIPE, Ground::WATCH]) {
+HEAD:tests/acceptance.rs:25724:    if !Ground::runs("the test", &["platform-proc"]) {
+HEAD:tests/acceptance.rs:25789:    if !Ground::runs("the test", &["isolation-probe"]) {
+HEAD:tests/acceptance.rs:25888:    if !Ground::runs("the test", &["fs-links"]) {
+HEAD:tests/acceptance.rs:26132:    if !Ground::runs("the test", &["compiler-redirect"]) {
+HEAD:tests/acceptance.rs:26423:        if !Ground::stands("the case of another target", &[Ground::ELSEWHERE]) {
+HEAD:tests/acceptance.rs:26514:    if !Ground::stands("the case of another target", &[Ground::ELSEWHERE]) {
+HEAD:tests/acceptance.rs:26758:    if !Ground::runs("the test", &["isolation-probe"]) {
+HEAD:tests/acceptance.rs:26869:    if !Ground::runs("the test", &["compiler-redirect"]) {
+HEAD:tests/acceptance.rs:27024:    if !Ground::runs("the test", &["compiler-redirect"]) {
+HEAD:tests/acceptance.rs:27320:    if !Ground::runs("the test", &["compiler-redirect"]) {
+HEAD:tests/acceptance.rs:27884:    if !Ground::runs("the test", &["compiler-redirect"]) {
+HEAD:tests/acceptance.rs:28164:    if !Ground::runs("the test", &["isolation-probe"]) {
+HEAD:tests/acceptance.rs:28605:    if !Ground::runs("the test", &["native-hooks", "platform-elf"]) {
+HEAD:tests/acceptance.rs:29168:    if !Ground::runs("the test", &["allocator-symbols"]) {
+HEAD:tests/acceptance.rs:29207:    if !Ground::runs("the test", &["allocator-symbols"]) {
+HEAD:tests/acceptance.rs:33173:    if !Ground::runs("the test", &["fifo"]) {
+HEAD:tests/acceptance.rs:33379:    if !Ground::runs("the test", &["isolation-probe"]) {
+HEAD:tests/acceptance.rs:33587:    if !Ground::runs("the test", &["fifo"]) {
+HEAD:tests/acceptance.rs:33822:    if !Ground::runs("the test", &["fifo", "fs-links"]) {
+HEAD:tests/acceptance.rs:33905:    if !Ground::runs("the test", &["limit-time"]) {
+HEAD:tests/acceptance.rs:33979:    if !Ground::runs("the test", &["fifo"]) {
+HEAD:tests/acceptance.rs:34069:    if !Ground::runs("the test", &["isolation-probe"]) {
+HEAD:tests/acceptance.rs:34113:    if !Ground::runs("the test", &["fifo", "isolation-probe"]) {
+HEAD:tests/acceptance.rs:34303:    if !Ground::runs("the test", &["fs-race", "isolation-probe"]) {
+HEAD:tests/acceptance.rs:34352:    if !Ground::runs("the test", &["case-folding"]) {
+HEAD:tests/acceptance.rs:34808:    if !Ground::runs("the test", &["limit-time"]) {
+HEAD:tests/acceptance.rs:34902:    if !Ground::runs("the test", &["limit-memory", "limit-time"]) {
+HEAD:tests/acceptance.rs:35515:    let named = Ground::runs(
+HEAD:tests/acceptance.rs:35639:    if !Ground::runs("the test", &["duration"]) {
+HEAD:tests/acceptance.rs:35863:    if !Ground::stands("the test", &[Ground::PIPE]) {
+HEAD:tests/acceptance.rs:35931:    if !Ground::stands("the test", &[Ground::PIPE]) {
+HEAD:tests/acceptance.rs:36310:    if !Ground::runs(
+HEAD:tests/acceptance.rs:36455:    if Ground::stands("the cargo home behind a link", &[Ground::LINK]) {
+HEAD:tests/acceptance.rs:36492:    if !Ground::runs("the test", &["platform-proc", "process-control"]) {
+HEAD:tests/acceptance.rs:36904:        .split("Ground::runs(")
+HEAD:tests/acceptance.rs:36941:    if !Ground::runs("the test", &["process-control"]) {
+HEAD:tests/acceptance.rs:37208:    if !Ground::runs("the test", &["process-control"]) {
+HEAD:tests/acceptance.rs:37276:    if !Ground::runs("the test", &["isolation-probe"]) {
+HEAD:tests/acceptance.rs:37429:    if !Ground::runs("the test", &["isolation-probe"]) {
+HEAD:tests/acceptance.rs:37520:    if !Ground::runs("the test", &["isolation-probe"]) {
+HEAD:tests/acceptance.rs:37560:    if !Ground::runs("the test", &["isolation-probe"]) {
+HEAD:tests/acceptance.rs:37673:    if !Ground::runs("the test", &["isolation-probe"]) {
+HEAD:tests/acceptance.rs:37712:    if !Ground::runs("the test", &["isolation-probe"]) {
+HEAD:tests/acceptance.rs:37866:    if !Ground::runs("the test", &["fs-links"]) {
+HEAD:tests/acceptance.rs:37905:    if !Ground::runs("the test", &["isolation-probe"]) {
+HEAD:tests/acceptance.rs:38470:    if !Ground::runs("the test", &["isolation-probe"]) {
+HEAD:tests/acceptance.rs:38823:    if !Ground::runs("the test", &["isolation-probe"]) {
+HEAD:tests/acceptance.rs:39219:    if !Ground::runs("the test", &["duration"]) {
+HEAD:tests/acceptance.rs:39290:    if !Ground::runs("the test", &["duration"]) {
+HEAD:tests/acceptance.rs:39345:    if !Ground::runs("the test", &["duration", "fifo"]) {
+HEAD:tests/acceptance.rs:39801:    if !Ground::runs("the test", &["isolation-probe"]) {
+HEAD:tests/acceptance.rs:39928:    if !Ground::runs("the test", &["isolation-probe"]) {

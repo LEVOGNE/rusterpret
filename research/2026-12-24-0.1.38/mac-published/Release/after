@@ -1,0 +1,14 @@
+rustup 1.29.3 (edbc831ce 2026-11-02)
+stable-aarch64-apple-darwin (default)
+nightly-aarch64-apple-darwin
+nightly-2026-11-14-aarch64-apple-darwin (active)
+1.89.0-aarch64-apple-darwin
+1.92.0-aarch64-apple-darwin
+cargo-aarch64-apple-darwin
+clippy-aarch64-apple-darwin
+llvm-tools-aarch64-apple-darwin
+rust-src
+rust-std-aarch64-apple-darwin
+rustc-aarch64-apple-darwin
+rustc-dev-aarch64-apple-darwin
+rustfmt-aarch64-apple-darwin

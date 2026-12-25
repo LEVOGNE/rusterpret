@@ -1,0 +1,14 @@
+[package]
+name="page"
+version="0.1.0"
+edition="2024"
+[[bin]]
+name="page"
+path="main.rs"
+[dependencies]
+l={ path="l" }
+[profile.dev]
+opt-level=0
+overflow-checks=true
+[profile.dev.package.l]
+overflow-checks=false

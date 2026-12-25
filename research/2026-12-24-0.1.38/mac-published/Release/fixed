@@ -1,0 +1,5 @@
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret 0.1.38 serving <Prüfordner>/fixed-site
+http://127.0.0.1:23259/
+92538 requested=23258 actual=23258 result=0
+92541 requested=23259 actual=23259 result=0

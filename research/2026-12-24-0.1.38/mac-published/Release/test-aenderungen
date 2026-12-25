@@ -1,0 +1,17 @@
+@@ -15349,0 +15350,129 @@ fn while_the_interface_is_on_a_place_in_the_standard_library_is_named_with_a_pla
+@@ -23091 +23220 @@ fn the_snapshot_is_removed_after_the_last_call_of_cargo_before_the_preparation_e
+@@ -23107,0 +23237,2 @@ fn the_snapshot_is_removed_after_the_last_call_of_cargo_before_the_preparation_e
+@@ -23110,0 +23242 @@ fn the_snapshot_is_removed_after_the_last_call_of_cargo_before_the_preparation_e
+@@ -23124,3 +23256,20 @@ fn the_snapshot_is_removed_after_the_last_call_of_cargo_before_the_preparation_e
+@@ -23128 +23277,10 @@ fn the_snapshot_is_removed_after_the_last_call_of_cargo_before_the_preparation_e
+@@ -30251 +30409,12 @@ fn overflow_checks_that_differ_beside_crates_rustflags_and_opt_levels_answer_as_
+@@ -30253 +30422,17 @@ fn overflow_checks_that_differ_beside_crates_rustflags_and_opt_levels_answer_as_
+@@ -30641 +30826 @@ impl Drawn {
+@@ -30643,2 +30828,2 @@ impl Drawn {
+@@ -30742 +30927 @@ impl Drawn {
+@@ -30764,2 +30949,5 @@ impl Drawn {
+@@ -30773,0 +30962,19 @@ impl Drawn {
+@@ -30791,3 +30998,5 @@ impl Drawn {
+@@ -30947 +31156,5 @@ fn deep_random_overflow_checks_per_instance_answer_as_cargo_run_or_are_refused()
+@@ -30952 +31165 @@ fn deep_random_overflow_checks_per_instance_answer_as_cargo_run_or_are_refused()
+@@ -36862 +37075 @@ fn the_budget_of_quick_follows_the_last_calm_run_and_only_quick() {

@@ -1,0 +1,11 @@
+f72ad60bd7b05dcc3fb759d967f9692cce6ec4ce
+77e9784afb20f3fa0259d9e406a9d30f42edeaad
+f28872870f8e06b362d477f456417b1b977cd9d6
+rustc 1.102.0-nightly (5f4effd57 2026-11-13)
+binary: rustc
+commit-hash: 5f4effd579500175af844241eb179e756190f1e7
+commit-date: 2026-11-13
+host: aarch64-apple-darwin
+release: 1.102.0-nightly
+LLVM version: 23.1.5
+/Applications/Xcode.app/Contents/Developer
