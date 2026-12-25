@@ -6539,7 +6539,12 @@ impl<'tcx> Makers<'tcx> {
         }
         reached
             .into_iter()
-            .min_by_key(|exporter| tcx.stable_crate_id(*exporter))
+            .min_by_key(|exporter| {
+                (
+                    tcx.crate_name(*exporter).to_string(),
+                    tcx.stable_crate_id(*exporter),
+                )
+            })
             .unwrap_or(caller)
     }
 }

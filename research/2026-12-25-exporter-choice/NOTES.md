@@ -60,3 +60,15 @@ in 0.12 s ("Finished"), wrote only fingerprints and locks into its target folder
 wrote down are those of the real build above, byte for byte: m 9166f193d808ea26, a
 8f040e5379bd1c77, b 4a670cd00380b282. A fresh target folder is needed each time, or cargo takes the
 units for built.
+
+## Stage one in 0.1.39: the order by the crate name
+
+The mark of a local library stays new for every compile: since 0.1.17 it keeps a symbol name from
+ever standing for two contents ("A new name for every compile" in `CONTRIBUTING.md`, after a finding
+of the review of that version), so it cannot be derived from the package. What changes is the order
+`Makers::maker` takes the exporter by: the crate name first, the `StableCrateId` only between two
+crates of one name. The order of rustc is not known to the analysis either way (see above), and the
+rule of the 501 for a shared instance with a check stays as it is.
+
+With the fault F20 put back, eight starts of the test of the function pointer: `a-off` passed and
+`b-off` failed with the same message in all eight, where the answer changed between starts before.
