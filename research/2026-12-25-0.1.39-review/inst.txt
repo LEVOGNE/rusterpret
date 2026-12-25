@@ -1,0 +1,22 @@
+uniform: 65 of 65 as cargo run
+l off: 65 of 65 as cargo run
+m off: 65 of 65 as cargo run
+registry crate off: 65 of 65 as cargo run
+l and m off: 65 of 65 as cargo run
+page off, all others on: 65 of 65 as cargo run
+page off, l on: 65 of 65 as cargo run
+page off, m on: 65 of 65 as cargo run
+page off, registry crate on: 65 of 65 as cargo run
+opt 1, m off: 65 of 65 as cargo run
+opt 1, l off: 65 of 65 as cargo run
+opt 2, m off: 65 of 65 as cargo run
+opt 3, m off: 65 of 65 as cargo run
+opt 3, l off: 65 of 65 as cargo run
+opt "s", m off: 65 of 65 as cargo run
+page opt 0, m opt 3 and off: REFUSED 501: rusterpret: the project asks for what this version does not prepare: a package of the project has other overflow checks than the page and another opt-level than a crate beside it, which this version does not follow per instance yet: give ev
+page opt 3, m opt 0 and off: REFUSED 501: rusterpret: the project asks for what this version does not prepare: a package of the project has other overflow checks than the page and another opt-level than a crate beside it, which this version does not follow per instance yet: give ev
+page opt 3 and off, m opt 0 and on, l opt 1 and on: REFUSED 501: rusterpret: the project asks for what this version does not prepare: a package of the project has other overflow checks than the page and another opt-level than a crate beside it, which this version does not follow per instance yet: give ev
+page opt 0, l opt 3 and off, m opt 0: REFUSED 501: rusterpret: the project asks for what this version does not prepare: a package of the project has other overflow checks than the page and another opt-level than a crate beside it, which this version does not follow per instance yet: give ev
+uniform but opt levels differ: 65 of 65 as cargo run
+all off uniform: 65 of 65 as cargo run
+total 1105 of 1105

@@ -1,0 +1,2 @@
+differing (a off): preparation at five later starts in ms, {'0.1.38': [218, 361, 390, 502, 1196], 'candidate': [344, 351, 352, 458, 1506]}
+uniform: preparation at five later starts in ms, {'0.1.38': [228, 229, 261, 280, 345], 'candidate': [231, 237, 276, 374, 783]}

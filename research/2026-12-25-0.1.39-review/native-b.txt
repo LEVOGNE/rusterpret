@@ -1,0 +1,7 @@
+warm start, answers ['44', '8', '8'] programs started: {'r39b': 11, 'sh': 11, 'cargo': 8, 'rustc': 2, 'cargo build': 1, 'rustc (print or version)': 5, 'r39b --worker': 2}
+m as ["rlib", "cdylib"], a off: cargo run ['panic', '8', '8']; served ['panic']; same
+m as ["rlib", "cdylib"], b off: cargo run ['44', '8', '8']; served ['44']; same
+m as ["rlib", "dylib"], a off: cargo run ['44', '8', '8']; served ['44']; same
+m as ["rlib", "dylib"], b off: cargo run ['panic', '8', '8']; served ['panic']; same
+m as ["lib", "staticlib"], a off: cargo run ['panic', '8', '8']; served ['panic']; same
+m as ["lib", "staticlib"], b off: cargo run ['44', '8', '8']; served ['44']; same

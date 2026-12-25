@@ -1,0 +1,22 @@
+a off first; cold start: 44 as cargo run
+a off first; second start: 44 as cargo run
+a off first; manifest changed, nothing compiled: 44 as cargo run
+a off first; b off instead: 44 as cargo run
+a off first; back: 44 as cargo run
+a off first; a turns a feature of m on: panic as cargo run
+a off first; another feature instead: panic as cargo run
+a off first; opt-level 1 for all: 44 as cargo run
+a off first; all back: 44 as cargo run
+a off first; after cache prune --all (kept 0.1.38-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (1): 44 as cargo run
+   lines in marks-seen before the prune: 19
+b off first; cold start: 44 as cargo run
+b off first; second start: 44 as cargo run
+b off first; manifest changed, nothing compiled: 44 as cargo run
+b off first; a off instead: 44 as cargo run
+b off first; back: 44 as cargo run
+b off first; a turns a feature of m on: 44 as cargo run
+b off first; another feature instead: 44 as cargo run
+b off first; opt-level 1 for all: panic as cargo run
+b off first; all back: 44 as cargo run
+b off first; after cache prune --all (kept 0.1.38-2-nightly-2026-11-14-x86_64-unknown-linux-gnu (1): 44 as cargo run
+   lines in marks-seen before the prune: 19
