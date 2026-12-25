@@ -31636,10 +31636,11 @@ impl Drawn {
                 ));
             }
         }
-        let flags = match random.below(8) {
+        let flags = match random.below(10) {
             0 => "[build]\nrustflags = [\"-C\", \"overflow-checks=on\"]\n",
             1 => "[build]\nrustflags = [\"-C\", \"overflow-checks=off\"]\n",
-            2 => "[build]\nrustflags = [\"-Coverflow-checks\"]\n",
+            2 | 6 => "[build]\nrustflags = [\"-Coverflow-checks\"]\n",
+            7 => "[build]\nrustflags = [\"-C\", \"overflow-checks\"]\n",
             3 => "[build]\nrustflags = [\"-C\", \"debug-assertions=off\"]\n",
             4 => "[build]\nrustflags = [\"--cfg\", \"feature=\\\"overflow-checks\\\"\"]\n",
             5 => "[build]\nrustflags = [\"--cfg\", \"noise\"]\n",
