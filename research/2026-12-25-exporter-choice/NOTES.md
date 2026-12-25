@@ -1,0 +1,52 @@
+# Why the choice between two exporters changed between starts (2026-12-25, for 0.1.39)
+
+The review of 0.1.38 found that on `767f14c5` the same project answered `44` at one start and a
+panic at the next (N1, C23 of the inventory). 0.1.38 refuses every such project with 501, so no
+answer changes; this is the cause, shown on `c51e6f62` with the rule for function pointers taken out
+(the fault F20 put back) and the test
+`an_instance_two_libraries_share_that_hands_out_a_function_pointer_with_a_check_answers_as_cargo_run_or_is_refused`
+printing its answers.
+
+## The cause
+
+rustc takes, of the crates that export an instance, the one with the lowest `StableCrateId`
+(`upstream_monomorphizations_provider` in `rustc_codegen_ssa/src/back/symbol_export.rs` of the pinned
+compiler), and `Makers::maker` does the same (`min_by_key(stable_crate_id)`). A `StableCrateId` is a
+hash of the crate name and of the values of `-C metadata`. The analysis compiles each local library
+with `-C metadata=<mark>`, and `Workbench::mark` makes the mark from a random number of the analysis
+process and a counter. So the order of the two libraries is drawn anew in every analysis process.
+
+## The proof
+
+Eight starts each, the two placements of the test (`a` without checks, `b` without checks):
+
+| mark | answers |
+| --- | --- |
+| random, as shipped | `a-off`: 5 times `1 1 44`, 3 times a panic; `b-off`, where it was reached: 2 times `1 1 44`, 2 times a panic |
+| fixed (`RUSTERPRET_GATE_FIXED`, the mark `fixed` for every library) | `a-off`: 8 times `1 1 44`; `b-off`: 8 times a panic |
+
+With one mark for all, the order follows the crate names alone and is the same at every start.
+`cargo run` answers `1 1 44` in both placements, so the fixed order is the same at every start and
+still not the one of cargo.
+
+## What cargo gives natively
+
+`probe/` is a page with the libraries `a`, `b` and `m`. `cargo build -v`:
+
+| crate | `-C metadata`, `cargo build` | the same project in another folder | `cargo check` |
+| --- | --- | --- | --- |
+| m | 9166f193d808ea26 | 9166f193d808ea26 | 045098ed78164e4c |
+| a | 8f040e5379bd1c77 | 8f040e5379bd1c77 | 8604b8aafcb3c439 |
+| b | 4a670cd00380b282 | 4a670cd00380b282 | 7572af63486c6d6f |
+
+The mark of cargo does not depend on the place of the project, and it differs between `cargo check`,
+which Rusterpret calls, and `cargo build`, which `cargo run` uses. The pinned cargo has no
+`--build-plan` (`error: unexpected argument '--build-plan' found`).
+
+## What follows
+
+To take the exporter rustc takes, the analysis needs the `StableCrateId` each crate has in the
+program `cargo run` builds: the crate name and the `-C metadata` of the call `cargo build` makes.
+A way to read it without building: one call of `cargo build` whose compiler is the wrapper, which
+writes down the arguments and compiles nothing. Open until it is decided and compared with
+`cargo run`.
