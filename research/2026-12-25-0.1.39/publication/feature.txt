@@ -1,0 +1,25 @@
+== rusterpret 0.1.39, beside rusterpret 0.1.38
+== overflow-checks = true for the page and the other library, false for la
+cargo run: panic
+0.1.39, start 1: 500 rusterpret: runtime error in `run`: panicked at <rustup>/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/core
+0.1.39, start 2: 500 rusterpret: runtime error in `run`: panicked at <rustup>/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/core
+0.1.39, start 3: 500 rusterpret: runtime error in `run`: panicked at <rustup>/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/core
+0.1.38: 501 rusterpret: index.rs is valid Rust, but it goes beyond what this version can run.  Not supported yet:   two libraries share an instance of a generic function wi
+== overflow-checks = true for the page and the other library, false for lb
+cargo run: panic
+0.1.39, start 1: 500 rusterpret: runtime error in `run`: panicked at <rustup>/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/core
+0.1.39, start 2: 500 rusterpret: runtime error in `run`: panicked at <rustup>/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/core
+0.1.39, start 3: 500 rusterpret: runtime error in `run`: panicked at <rustup>/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/core
+0.1.38: 501 rusterpret: index.rs is valid Rust, but it goes beyond what this version can run.  Not supported yet:   two libraries share an instance of a generic function wi
+== overflow-checks = false for the page and the other library, true for la
+cargo run: panic
+0.1.39, start 1: 500 rusterpret: runtime error in `run`: panicked at <rustup>/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/core
+0.1.39, start 2: 500 rusterpret: runtime error in `run`: panicked at <rustup>/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/core
+0.1.39, start 3: 500 rusterpret: runtime error in `run`: panicked at <rustup>/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/core
+0.1.38: 501 rusterpret: index.rs is valid Rust, but it goes beyond what this version can run.  Not supported yet:   two libraries share an instance of a generic function wi
+== overflow-checks = false for the page and the other library, true for lb
+cargo run: panic
+0.1.39, start 1: 500 rusterpret: runtime error in `run`: panicked at <rustup>/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/core
+0.1.39, start 2: 500 rusterpret: runtime error in `run`: panicked at <rustup>/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/core
+0.1.39, start 3: 500 rusterpret: runtime error in `run`: panicked at <rustup>/toolchains/nightly-2026-11-14-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/core
+0.1.38: 501 rusterpret: index.rs is valid Rust, but it goes beyond what this version can run.  Not supported yet:   two libraries share an instance of a generic function wi
