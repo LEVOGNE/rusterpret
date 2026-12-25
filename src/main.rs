@@ -12987,6 +12987,8 @@ impl Setting {
     }
 }
 
+type Marks = HashMap<String, Vec<Vec<String>>>;
+
 struct Shim {
     folder: PathBuf,
     copy: PathBuf,
@@ -18807,8 +18809,8 @@ impl Crates {
         Ok(profiles)
     }
 
-    fn noted(file: &Path) -> HashMap<String, Vec<Vec<String>>> {
-        let mut noted: HashMap<String, Vec<Vec<String>>> = HashMap::new();
+    fn noted(file: &Path) -> Marks {
+        let mut noted: Marks = HashMap::new();
         for line in fs::read_to_string(file).unwrap_or_default().lines() {
             let parts: Vec<&str> = line.split(Shim::PARTED).collect();
             let [name, kinds, marks] = parts[..] else {
@@ -18840,8 +18842,7 @@ impl Crates {
         graph: &Graph,
         top: &str,
         serial: u64,
-        profiles: Vec<String>,
-    ) -> Result<Vec<String>, (Trouble, String)> {
+    ) -> Result<[Marks; 2], (Trouble, String)> {
         let refusal = |finding: String| (Trouble::Unsupported, Self::refusal(&[finding]));
         if std::env::var_os("RUSTC_FORCE_RUSTC_VERSION").is_some() {
             return Err(refusal(String::from(
@@ -18879,6 +18880,14 @@ impl Crates {
                 "a package of the project has other overflow checks than the page, and cargo did not name every crate of the program it would build, so which copy of a shared function that program takes is not known",
             )));
         }
+        Ok([native, seen])
+    }
+
+    fn carried(
+        profiles: Vec<String>,
+        [native, seen]: [Marks; 2],
+    ) -> Result<Vec<String>, (Trouble, String)> {
+        let refusal = |finding: String| (Trouble::Unsupported, Self::refusal(&[finding]));
         let listing = Shim::LISTING.to_string();
         let mut told = Vec::new();
         let mut marked = Vec::new();
@@ -20206,10 +20215,13 @@ impl Crates {
             };
         }
         let profiles = match shared {
-            true => match self.marked(root, &place, &copied, &graph, &page.id, serial, profiles) {
-                Ok(profiles) => profiles,
-                Err((trouble, report)) => return failed(trouble, report),
-            },
+            true => {
+                let marks = self.marked(root, &place, &copied, &graph, &page.id, serial);
+                match marks.and_then(|marks| Self::carried(profiles, marks)) {
+                    Ok(profiles) => profiles,
+                    Err((trouble, report)) => return failed(trouble, report),
+                }
+            }
             false => profiles,
         };
         let _ = fs::remove_file(self.calls(&place, serial).join(Frozen::FILE));

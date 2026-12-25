@@ -101,3 +101,57 @@ the wrapper writes down in a call that compiles nothing; `probe.txt` is its outp
 - **(e) The price:** 0.07 to 0.08 s for the call on this project of four packages.
 - **(f) `cargo build --unit-graph`** names no mark: a unit has `dependencies`, `features`, `mode`,
   `pkg_id`, `platform`, `profile` and `target`.
+
+## Stage two as built (2026-12-25)
+
+For a project whose packages differ, after the calls of `cargo check` and before the snapshot is
+removed, `Crates::marked` calls `cargo build --frozen --lib -p <the packages of the check>` through
+`Crates::cargo`, as every other call: the snapshot as `--config`, the empty folder, the wrapper. The
+call has no `--target`, as `cargo run` has none, and a build folder of its own inside the folder of
+the run. The wrapper, asked for the marks (`RUSTERPRET_CALLS_MARKS`), passes the questions of cargo
+(`--print`, `-vV`) to the compiler of the toolchain and for every other call writes the crate name,
+the crate types and every value of `-C metadata` into a file and ends with 0. In the calls of
+`cargo check` the wrapper writes the same line into a second file and goes on, so the marks of the
+crates cargo compiled for the analysis are known too.
+
+Each entry of the profiles the analysis gets then carries both lists. `Makers::of` computes
+`StableCrateId::new(name, false, marks, sess.cfg_version)` for the marks of `cargo build` and checks
+the formula against the compiler for every such crate: with the marks of the call of `cargo check`
+for a crate cargo compiled, or with the mark in the name of its file for a local library, the
+formula must give `tcx.stable_crate_id`. `Makers::maker` takes the exporter with the lowest of the
+identities of `cargo build` where the exporters reached have other overflow checks and the instance
+holds a check; where an identity is missing or the formula was not confirmed for every crate, it
+refuses as before (501). A missing mark, a crate named twice with other marks, an exit code other
+than 0 of the call and `RUSTC_FORCE_RUSTC_VERSION` in the environment are refused with 501 before
+the analysis.
+
+What the tests show (`tests/acceptance.rs`):
+
+- `the_marks_read_for_the_choice_of_a_shared_instance_are_those_of_cargo_build_in_the_project`: the
+  marks read on the copy of the project are those of `cargo build -v` in the project itself, for a
+  plain project, a feature of a library, a crate of the registry with a profile of its own and a flag
+  of the compiler in the configuration of the cargo home; the files of the served folder are the
+  same before and after; a library outside the served folder is refused before, as always.
+- `the_wrapper_asked_for_the_marks_writes_a_note_and_starts_no_compiler`: a source that cannot be
+  compiled (`compile_error!`) "compiles" with exit code 0 as a library, a procedural macro and a
+  program, writes nothing into its output folder and one line each into the file; without the
+  question the same call runs the compiler and fails; a question of cargo is still answered by the
+  compiler.
+- The four tests `an_instance_two_libraries_share_*` answer as `cargo run` in every placement and no
+  longer accept a 501 on the host.
+
+Mutations (`mutations.py`), each red:
+
+| mutation | red |
+| --- | --- |
+| the exporter by the crate name where the identity was asked | three of the four tests of shared instances |
+| the identity computed as for a program (`is_exe`) | all four: the formula is not confirmed, the answer is 501, not another value |
+| the marks read with `--target` | three of them and the test of the marks |
+| the marks of `cargo check` in the place of those of `cargo build` | three of them and the test of the marks |
+| the wrapper going on to the compiler | all six |
+| only the first value of `-C metadata` written | the test of the wrapper |
+
+The random comparison, seed 3, 150 cases, 312 states: 270 compared with `cargo run` and 42 refused
+on `main` (`df0ec786`); 285 compared and 27 refused with stage two; no third state in either.
+With the exporter taken by the crate name where the identity was asked, the random comparison
+found a third state after 31, 20 and 11 cases (seeds 3, 1 and 2).
