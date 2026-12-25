@@ -46,6 +46,105 @@ mit einem älteren Programm laufen, stellt vor jedem Lauf den Zustand des Page C
 andere Prozesse verbrauchen, und führt die übrigen Messungen eines Abschnitts aus. `CONTRIBUTING.md`
 beschreibt seine Phasen.
 
+## 0.1.39
+
+Gemessen am 2026-12-25 auf der unter 0.0.3 beschriebenen Linux-Maschine, mit derselben Toolchain wie
+0.1.38, auf einer ruhigen Maschine, direkt nach `testctl.py full`: Alle 12 Wartezeiten auf eine Last
+unter 0.9 erreichten sie, die längste nach 35 s, und andere Prozesse nutzten während eines Laufs 0.03
+bis 0.45 Prozessoren. Der Druck von Ein- und Ausgabe, den der Kernel meldet, alle 30 s gelesen, lag
+im Median bei 0.9 Prozent der letzten 10 s und höchstens bei 55.6 Prozent, in Momenten, in denen ein
+Lauf die Bibliothek las, die er aus dem Seitencache entfernt hatte. Was sich auf dem Weg einer
+Anfrage geändert hat: nichts für ein Projekt, dessen Pakete die Überlaufprüfungen der Seite teilen;
+bei einem, dessen Pakete sich unterscheiden, wird cargo einmal je Vorbereitung der Abhängigkeiten
+nach der Identität gefragt, die es jedem Crate in einem Build gibt, und startet dafür keinen
+Compiler. Die Phasen `benchmarks`, `crates` und `instances` von `measure.py` liefen gegen 0.1.38, wie
+von crates.io installiert, von 15:50 bis 16:07, auf dem Release-Build von `4dfd9470`, dessen Programm
+das des Tags ist. Die Phasen `crates` und `instances` messen allein das neue Programm, deshalb liefen
+sie von 16:10 bis 16:11 noch einmal auf dem Release-Build von `e5876431`, dem Programm von 0.1.38
+(`research/2026-12-25-0.1.39/measurement/`, dort `older-0.1.38-build/`).
+
+| Umgebung | Wert |
+| --- | --- |
+| Maschine | AMD Ryzen 9 3950X, 16 Kerne, 32 Threads, 60 GiB Arbeitsspeicher |
+| Platte der gemessenen Ordner | WDC WD30EFRX, eine Festplatte von 3 TB, die sich dreht, mit ext4 (`noatime`) |
+| System | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, läuft seit dem Neustart vom 2026-12-25 um 05:31 |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Build | Profil `release` mit den Vorgaben von cargo, Binärdatei von 3,081,352 Bytes, der Build des Commits `4dfd9470` |
+| Verglichen mit | `rusterpret` 0.1.38, wie es von crates.io installiert wird, 3,036,296 Bytes |
+| Limits | 100,000,000 Schritte, 1,000 verschachtelte Aufrufe, ein Stack von 4 MiB und ein Heap von 64 MiB pro Anfrage |
+| Last | alle 12 Wartezeiten auf eine Last unter 0.9 erreichten sie; andere Prozesse nutzten während eines Laufs 0.03 bis 0.45 Prozessoren; kein Lauf wurde wiederholt |
+| Prozessortakt | Governor `schedutil` mit `acpi-cpufreq`: Der Prozessor senkt seinen Takt, wenn er nichts zu tun hat |
+
+### Anfragen in 0.1.39
+
+Drei Läufe des Benchmarks je Programm im Wechsel, ohne die Schnittstelle, die Bibliothek vor jedem
+Lauf aus dem Seitencache entfernt. Der niedrigste und der höchste Median und p95 der drei Läufe, in
+Millisekunden.
+
+| Messung | Messwerte | 0.1.38 Median | 0.1.38 p95 | 0.1.39 Median | 0.1.39 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Prozessstart, bis der Port offen ist | 20 | 7.127 bis 7.586 | 7.726 bis 10.107 | 7.029 bis 7.614 | 7.871 bis 10.873 |
+| Erste Anfrage eines frischen Prozesses | 20 | 37.561 bis 38.710 | 40.800 bis 60.001 | 37.694 bis 39.608 | 51.813 bis 62.215 |
+| Anfrage auf eine wiederverwendete Version, 7 Zeilen | 5,000 | 0.160 bis 0.163 | 0.194 bis 0.223 | 0.149 bis 0.181 | 0.177 bis 0.230 |
+| Anfrage nach einer Änderung, 7 Zeilen | 300 | 6.284 bis 6.349 | 7.318 bis 8.985 | 6.179 bis 6.246 | 8.392 bis 9.215 |
+| Anfrage nach einer Änderung, 59 Zeilen | 300 | 7.790 bis 8.033 | 8.583 bis 9.089 | 7.934 bis 7.973 | 9.000 bis 10.945 |
+| Anfrage nach einer Änderung, Typfehler | 300 | 10.397 bis 10.475 | 11.384 bis 14.649 | 10.381 bis 10.471 | 11.826 bis 15.251 |
+| Anfrage nach einer Änderung, 196 Zeilen | 300 | 35.289 bis 35.610 | 43.203 bis 47.128 | 35.655 bis 36.062 | 45.438 bis 48.703 |
+| Anfrage nach einer Änderung an einem Modul, 101 Zeilen | 300 | 24.771 bis 24.943 | 33.921 bis 34.040 | 24.786 bis 24.819 | 33.597 bis 34.239 |
+| Anfrage fib(27), interpretiert | 30 | 31.762 bis 31.955 | 32.996 bis 33.581 | 31.993 bis 32.148 | 32.905 bis 38.998 |
+| Anfrage, vom Schrittlimit gestoppt | 10 | 479.142 bis 485.841 | 489.443 bis 500.221 | 481.632 bis 494.895 | 500.155 bis 523.376 |
+| Formular, das einen Vorgang speichert (`sync_all`) | 300 | 77.749 bis 78.125 | 78.873 bis 78.996 | 67.697 bis 78.084 | 78.898 bis 79.050 |
+| Formular für einen Vorgang, der schon gespeichert ist | 300 | 0.425 bis 0.438 | 0.739 bis 0.778 | 0.421 bis 0.436 | 0.754 bis 0.770 |
+
+- **Die Mediane von neun Zeilen überlappen mit denen von 0.1.38, einer liegt mit 0.1.39 niedriger
+  und zwei liegen höher.** Niedriger: die Anfrage nach einer Änderung von 7 Zeilen, 6.179 bis 6.246 ms
+  neben 6.284 bis 6.349 ms. Höher: die Anfrage nach einer Änderung von 196 Zeilen, 35.655 bis
+  36.062 ms neben 35.289 bis 35.610 ms, und fib(27), 31.993 bis 32.148 ms neben 31.762 bis
+  31.955 ms, 0.04 bis 0.77 ms und 0.04 bis 0.39 ms mehr. Keinem davon wurde nachgegangen. Beide sind
+  kleiner als das, was dasselbe Programm zwischen zwei Messungen eines Tages schwankt: Der Build von
+  0.1.38 brauchte in diesen beiden Zeilen am Morgen 35.376 bis 35.884 ms und 30.232 bis 31.088 ms (M5
+  der Bestandsaufnahme). Natives fib(27) im Prozess des Tests überlappt, 0.535 bis 0.547 ms neben
+  0.523 bis 0.556 ms.
+- **Von den elf Beispielprogrammen liegen zwei niedriger und keines höher,** mit denselben
+  Schritten: `abstractions.rs`, 0.377 bis 0.381 ms neben 0.383 bis 0.392 ms, und `math.rs`, 3.196
+  bis 3.244 ms neben 3.259 bis 3.310 ms.
+- **Die Binärdatei ist 45,056 Bytes größer** als die des installierten 0.1.38.
+
+### Eine Seite eines Projekts in 0.1.39
+
+Je drei Läufe, in Millisekunden; ein Start wird gemessen, bis die Adresse ausgegeben ist, der
+niedrigste und der höchste Wert der drei Läufe. „0.1.38“ ist der Release-Build von `e5876431`, drei
+Minuten nach 0.1.39 mit demselben `measure.py` gemessen.
+
+| Messung | Messwerte | 0.1.38 | 0.1.39 |
+| --- | ---: | ---: | ---: |
+| Pakete teilen die Prüfungen der Seite (`crates`): erster Start | 1 | 405.16 bis 1,675.66 | 421.49 bis 450.17 |
+| Spätere Starts, Median | 4 | 131.63 bis 133.90 | 132.63 bis 134.36 |
+| Eine unveränderte Anfrage, Median | 2,000 | 0.42 bis 0.44 | 0.42 bis 0.51 |
+| Anfrage nach einer Änderung der Seite, Median | 200 | 6.83 bis 6.99 | 6.77 bis 6.92 |
+| Anfrage nach einer Änderung von `Cargo.toml`, Median | 20 | 131.50 bis 132.50 | 131.34 bis 132.71 |
+| Ein Paket mit anderen Überlaufprüfungen (`instances`): erster Start | 1 | 587.78 bis 602.33 | 701.35 bis 723.14 |
+| Spätere Starts, Median | 4 | 129.74 bis 131.28 | 244.17 bis 245.90 |
+| Eine unveränderte Anfrage, Median | 2,000 | 0.43 bis 0.44 | 0.42 bis 0.55 |
+| Anfrage nach einer Änderung der Seite, Median | 200 | 6.86 bis 6.92 | 6.75 bis 6.96 |
+| Anfrage nach einer Änderung von `Cargo.toml`, Median | 20 | 130.24 bis 131.21 | 243.12 bis 244.29 |
+
+- **Ein Projekt, dessen Pakete die Prüfungen der Seite teilen, zahlt nichts** für die Wahl des
+  Exporteurs: Jede Zeile überlappt. Der erste der drei ersten Starts von 0.1.38 dauerte 1,675.66 ms,
+  die anderen beiden 405.16 und 429.34 ms; dem wurde nicht nachgegangen.
+- **Ein Projekt, in dem ein Paket andere Überlaufprüfungen hat, zahlt etwa 113 ms je Vorbereitung
+  der Abhängigkeiten** für den Aufruf, der cargo nach den Identitäten fragt: Spätere Starts dauern
+  244.17 bis 245.90 ms neben 129.74 bis 131.28 ms, die Anfrage nach einer Änderung von `Cargo.toml`
+  243.12 bis 244.29 ms neben 130.24 bis 131.21 ms, der erste Start 701.35 bis 723.14 ms neben 587.78
+  bis 602.33 ms. Eine Anfrage nach einer Änderung der Seite und eine unveränderte Anfrage zahlen
+  nichts. Das ist die Zahl, nach der M12 der Bestandsaufnahme fragte: Das Programm ist
+  `examples/crates` mit `[profile.dev.package.strsim] overflow-checks = false`, eine Abhängigkeit;
+  ein Projekt mit mehr Paketen wurde nicht gemessen.
+- **Mit einem nativen Build wurde hier nichts verglichen:** 0.1.38 wählte den Exporteur einer
+  geteilten Instanz anders als 0.1.39, die beiden Programme leisten in der zweiten Hälfte der Tabelle
+  also nicht dieselbe Arbeit, und 0.1.38 beantwortete eine geteilte Instanz von Start zu Start
+  unterschiedlich.
+
 ## 0.1.38
 
 Gemessen am 2026-12-25 auf der unter 0.0.3 beschriebenen Linux-Maschine, mit derselben Toolchain wie
