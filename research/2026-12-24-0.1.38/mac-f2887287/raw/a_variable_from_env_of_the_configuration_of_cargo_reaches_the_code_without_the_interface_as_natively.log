@@ -1,0 +1,15 @@
+
+running 1 test
+test a_variable_from_env_of_the_configuration_of_cargo_reaches_the_code_without_the_interface_as_natively ... ok
+
+successes:
+
+---- a_variable_from_env_of_the_configuration_of_cargo_reaches_the_code_without_the_interface_as_natively stdout ----
+a_variable_from_env_of_the_configuration_of_cargo_reaches_the_code_without_the_interface_as_natively: compiler-redirect: the test not run: its kind compiler-redirect is switched off by RUSTERPRET_TEST_SKIP
+
+
+successes:
+    a_variable_from_env_of_the_configuration_of_cargo_reaches_the_code_without_the_interface_as_natively
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 506 filtered out; finished in 0.00s
+

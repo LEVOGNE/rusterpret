@@ -1,0 +1,11 @@
+
+running 1 test
+test tangle_destructors_of_two_libraries_write_to_a_static_of_a_third ... ok
+
+successes:
+
+successes:
+    tangle_destructors_of_two_libraries_write_to_a_static_of_a_third
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 506 filtered out; finished in 2.78s
+

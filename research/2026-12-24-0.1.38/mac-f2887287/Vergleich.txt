@@ -1,0 +1,19 @@
+instanced-pointer-a-off 3 [501, 501, 501] {None}
+instanced-pointer-b-off 3 [501, 501, 501] {None}
+mixed-all-on-but-debug-assertions-off-in-the-flags 7 [200, 200, 200, 500, 500, 200, 200] {True}
+mixed-cfg-named-like-the-flag 7 [200, 200, 200, 500, 500, 200, 500] {True}
+mixed-crate-off 7 [200, 200, 200, 500, 500, 200, 500] {True}
+mixed-debug-assertions-flag 7 [200, 200, 200, 200, 200, 200, 200] {True}
+mixed-debug-assertions-flag-true 7 [200, 200, 200, 500, 500, 200, 500] {True}
+mixed-debug-assertions-flag-y 7 [200, 200, 200, 500, 500, 200, 500] {True}
+mixed-flag-joined-without-value 7 [500, 500, 500, 500, 500, 200, 500] {True}
+mixed-flag-long-joined 7 [500, 500, 500, 500, 500, 200, 500] {True}
+mixed-flag-long-without-value 7 [500, 500, 500, 500, 500, 200, 500] {True}
+mixed-flag-without-value 7 [500, 500, 500, 500, 500, 200, 500] {True}
+mixed-library-never-on 7 [200, 200, 200, 500, 500, 200, 200] {True}
+mixed-other-opt-level 1 [501] {None}
+mixed-page-off-profile-on-flag-off 7 [200, 200, 200, 200, 200, 200, 200] {True}
+mixed-profile-off-flag-on 7 [500, 500, 500, 500, 500, 200, 500] {True}
+mixed-strings-strsim-off 7 [500, 500, 500, 500, 500, 200, 500] {True}
+mixed-two-debug-assertions-flags-the-last-wins 7 [200, 200, 200, 200, 200, 200, 200] {True}
+mixed-two-debug-assertions-flags-the-last-wins-on 7 [200, 200, 200, 500, 500, 200, 500] {True}

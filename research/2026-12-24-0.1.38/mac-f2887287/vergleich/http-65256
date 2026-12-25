@@ -1,0 +1,98 @@
+<Prüfordner>/build/tmp/rusterpret-64548-mixed-debug-assertions-flag-y/site 65256
+HTTP/1.1 200 OK
+Content-Type: text/html; charset=utf-8
+Content-Security-Policy: default-src 'self'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 2
+X-Rusterpret-Steps: 867
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: fresh
+
+44<Prüfordner>/build/tmp/rusterpret-64548-mixed-debug-assertions-flag-y/site 65256
+HTTP/1.1 200 OK
+Content-Type: text/html; charset=utf-8
+Content-Security-Policy: default-src 'self'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 2
+X-Rusterpret-Steps: 869
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+44<Prüfordner>/build/tmp/rusterpret-64548-mixed-debug-assertions-flag-y/site 65256
+HTTP/1.1 200 OK
+Content-Type: text/html; charset=utf-8
+Content-Security-Policy: default-src 'self'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 2
+X-Rusterpret-Steps: 763
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+44<Prüfordner>/build/tmp/rusterpret-64548-mixed-debug-assertions-flag-y/site 65256
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 94
+X-Rusterpret-Error: runtime
+X-Rusterpret-Error-Kind: overflow
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at l/src/lib.rs:5:5:
+attempt to add with overflow<Prüfordner>/build/tmp/rusterpret-64548-mixed-debug-assertions-flag-y/site 65256
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 94
+X-Rusterpret-Error: runtime
+X-Rusterpret-Error-Kind: overflow
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at l/src/lib.rs:5:5:
+attempt to add with overflow<Prüfordner>/build/tmp/rusterpret-64548-mixed-debug-assertions-flag-y/site 65256
+HTTP/1.1 200 OK
+Content-Type: text/html; charset=utf-8
+Content-Security-Policy: default-src 'self'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 1
+X-Rusterpret-Steps: 2053
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+3<Prüfordner>/build/tmp/rusterpret-64548-mixed-debug-assertions-flag-y/site 65256
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 92
+X-Rusterpret-Error: runtime
+X-Rusterpret-Error-Kind: overflow
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at index.rs:15:14:
+attempt to add with overflow
