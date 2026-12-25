@@ -22,6 +22,11 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 - **Found before any release, by the questions of the coordinator on the first build:** the call first named the packages of the calls of `cargo check`, which gives a member of the workspace its default features where the page asks for none, and with them another mark than `cargo run` gives; and the marks of `cargo check` were noted only while cargo compiled, so a change of the manifest that compiled nothing answered 501 where the request before had answered. Both are corrected and held by tests.
 - **Still refused with 501:** different overflow checks beside different opt-levels, such a project analysed for another target, and an exporter whose identity is not known, such as a crate of the standard library beside a crate of the project.
 
+### Not supported yet in 0.1.39
+
+- What 0.1.38 lists, but an instance with a check of overflow that two crates with other overflow checks both export.
+- Still, where packages have other overflow checks than the page: different opt-levels beside them, another target, two versions of one crate or two crates of one name among the packages, and a function that a crate of the standard library and a crate of the project both export with different settings.
+
 ### The tests and the test control
 
 - **The test of the removed snapshot got no answer in three runs of the whole suite** of 0.1.37 and 0.1.38. The cause was the test: while it held the preparation, it searched the whole cache folder of the tests, which in a tree of many runs took 92 to 307 s on a disk that had not read it lately. It now finds the folder of its server first. The explanation given with 0.1.37, a preparation slowed by the load of the run, was wrong (`research/2026-12-25-snapshot-test/`).
