@@ -819,6 +819,13 @@ class Measurement:
         for binary in (self.older, self.NEWER):
             with Server(binary, self.EXAMPLE, self.port, self.CACHE) as server:
                 self.note(f"{binary} is version {server.version}, started in {server.taken:.2f} s")
+        self.note(self.alike(self.older))
+
+    @staticmethod
+    def alike(older):
+        if Path(older).parts[-3:] == ("target", "release", "rusterpret"):
+            return "built alike: both programs are release builds of a checkout"
+        return "not built alike: the older program is an installed one, so a difference of the two builds is in every number beside a difference of the code"
 
     def settle(self, purpose):
         patience = self.PATIENCE if self.calm else self.LATER

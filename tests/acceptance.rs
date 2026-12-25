@@ -11367,6 +11367,24 @@ fn the_repository_holds_no_build_folder_no_names_that_differ_by_case_and_no_larg
 }
 
 #[test]
+fn the_measurement_says_whether_the_two_programs_are_built_alike() {
+    let root = env!("CARGO_MANIFEST_DIR");
+    let script = format!(
+        "import sys\nsys.path.insert(0, {root:?})\nfrom measure import Measurement\nfor older in ['/work/older/target/release/rusterpret', '/work/installed/bin/rusterpret']:\n    print(Measurement.alike(older).split(':')[0])\n"
+    );
+    let output = Command::new("python3")
+        .args(["-I", "-B", "-c", &script])
+        .output()
+        .expect("python3 must run");
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout),
+        "built alike\nnot built alike\n",
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
+
+#[test]
 fn the_release_build_is_one_unit_so_that_new_code_does_not_move_the_interpreter() {
     let manifest = fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml"))
         .expect("Cargo.toml must be readable");
