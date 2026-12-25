@@ -10,7 +10,7 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
-## 0.1.39 (in work)
+## 0.1.39 (2026-12-25)
 
 0.1.39 takes the copy of a shared function that the program of `cargo run` takes. 0.1.38 refused a project in which two crates with different overflow checks both export an instance that holds a check, because it did not know which of them rustc takes; now it asks cargo for the names the crates have in that program and takes the same one. A project whose packages all have the setting of the page answers as before.
 
@@ -52,6 +52,18 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
   | new: the call for the marks with every member | 64 four times | 13 four times | 66 four times | 16 four times | 21 four times | 66 | 1 in 36.0 |
 
   Every one of the 110 runs found its fault, the latest after 82 cases, where 0.1.38 needed up to 147 for F17 (now 21 at most). Taking the worst value of the weakest fault as its rate, 1 in 82 cases, a night of 500 cases misses such a fault with a probability of (1 − 1/82)^500 ≈ 0.2 percent. A run with one seed now gives the same number each time for all but F17, where it gave different ones in 0.1.38: the choice of the exporter no longer changes between starts. Raw output: `research/2026-12-25-exporter-choice/generator-check.txt`.
+
+### Measured
+
+The measurement against 0.1.38 as installed runs after `testctl.py full`; its numbers take the place of this sentence.
+
+### Verification of 0.1.39
+
+`testctl.py full` on the state of the tag is the last step before it; its result takes the place of this sentence.
+
+An agent of the team that did not write the code reviewed 0.1.39 in three rounds against the published 0.1.38, as a check of a call of a foreign tool (branch `review-0.1.39`, `research/2026-12-25-0.1.39-review/` there). On `927262e5` it found no fault: the new call of `cargo build` starts cargo, the wrapper and, for the questions of cargo, the compiler, and nothing else, also with a build script, a procedural macro, a linker, a runner and variables of the configuration in the project (read with `strace`); the marks are those of `cargo run -v` in every placement it laid, among them nine for the packages chosen; the answers those of `cargo run` in 1105 of 1105 calls of its table; the same answer in 20 of 20 states over starts, changes and a prune; nothing written outside the folder of the run, no network, and no path or mark in a refusal. It named six guards no test held (T13). On `26f4cd73` it found four of them held by a test each, and contradicted the statement that the other two were without effect; on `587f47ef` it had no objection. Not run by it: `[patch]` and a dependency from git, which end with 501 before the choice of an exporter and so say nothing about the marks, and another target.
+
+On a Mac with Apple Silicon (macOS 27.3) the agent "Rusterpret Debugger" checked `927262e5` natively on `aarch64-apple-darwin` (`research/2026-12-25-0.1.39/`): the tests of the marks, of the wrapper and of the second start passed, the test of the marks three times with eight placements each; the four tests of a shared instance answered as `cargo run` in 21 fresh starts over seven profiles, so the choice is the same at every start there too; the random comparison with 100 cases of seed 3 gave 201 of 217 states as `cargo run` and 16 refused; the suite ran fresh with 348 of 511 cases passed in full, 14 in part, 114 left out by their switches, 35 ignored and none red. Its run on the last delta is added when it is in.
 
 ### Mistakes and what they taught in 0.1.39
 
