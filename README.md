@@ -1702,7 +1702,9 @@ installation, the package and the first start ran on `9980ad0`, whose program is
 last four rows with `testctl.py full` on `7a8e228` and with the measurement of the version. For
 0.1.35 the rows of the build, the installation, the package and the first start ran again on the
 code of its tag, and `testctl.py full` on `169a037`; the other rows were not run again for it, and
-the commands of `rusterpret cache` are shown in [Command line](#command-line). Up to 0.1.33 this sentence named each new
+the commands of `rusterpret cache` are shown in [Command line](#command-line). For 0.1.40, whose
+release build is one unit, the rows of the build, the installation, the package and the first
+start ran again on `c674ffa8`, the first start in 14.9 s. Up to 0.1.33 this sentence named each new
 version, while the changelog records the last run of these commands for 0.1.22. That machine keeps
 the port 8787 free for other work, so every `serve` and every `mcp` with a port ran there with
 another port, and every `curl` asked that port:

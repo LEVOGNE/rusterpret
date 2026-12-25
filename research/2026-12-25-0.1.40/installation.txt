@@ -1,0 +1,18 @@
+round 1, old (4dfd9470): cargo install --locked --path, an empty target directory: exit 0 in 17.054302116 s, Finished `release` profile [optimized] target(s) in 17.01s
+  3081352 bytes
+round 1, new (c674ffa8): cargo install --locked --path, an empty target directory: exit 0 in 24.150825601 s, Finished `release` profile [optimized] target(s) in 24.11s
+  2705688 bytes
+round 2, old (4dfd9470): cargo install --locked --path, an empty target directory: exit 0 in 17.101710815 s, Finished `release` profile [optimized] target(s) in 17.06s
+  3081352 bytes
+round 2, new (c674ffa8): cargo install --locked --path, an empty target directory: exit 0 in 24.410508165 s, Finished `release` profile [optimized] target(s) in 24.37s
+  2705688 bytes
+round 3, old (4dfd9470): cargo install --locked --path, an empty target directory: exit 0 in 17.500415249 s, Finished `release` profile [optimized] target(s) in 17.46s
+  3081352 bytes
+round 3, new (c674ffa8): cargo install --locked --path, an empty target directory: exit 0 in 24.444257827 s, Finished `release` profile [optimized] target(s) in 24.40s
+  2705688 bytes
+== the package of the new program, installed outside the checkout
+exit 0 in 11.823621529 s, Finished `dev` profile [unoptimized + debuginfo] target(s) in 11.76s
+cargo +nightly-2026-11-14 install --path <packaged crate>: exit 0 in 24.479340879 s, Finished `release` profile [optimized] target(s) in 24.25s
+the same with the stable toolchain: exit 101 in 11.010069007 s, ; error[E0463]: ca
+first start with an empty cache folder, until the address is printed: 14.934527251 s; rusterpret 0.1.40; answer: 16
+101M	cache/0.1.40-2-nightly-2026-11-14-x86_64-unknown-linux-gnu

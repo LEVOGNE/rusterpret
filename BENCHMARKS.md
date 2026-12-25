@@ -41,6 +41,106 @@ against an older program, sets the state of the page cache before every run, cou
 processes use, and makes the other measurements of a section. `CONTRIBUTING.md` describes its
 phases.
 
+## 0.1.40
+
+Measured on 2026-12-25 and 2026-12-26 on the Linux machine described under 0.0.3, with the same
+toolchain as 0.1.39, on a quiet machine. What changed: no line of the program; its release build
+is one unit (`codegen-units = 1`) where it was cut into 16. For the first time the two programs of
+a measurement are built the same way: every phase of `measure.py` ran on the release build of
+`c674ffa8`, whose program is the one of the tag, against the release build of the checkout of
+0.1.38 (`e5876431`), from 21:04 to 22:38: all 37 waits for a load below 0.9 reached it, the longest
+after 115 s, and other processes used 0.01 to 0.04 processors during a run, counted in every phase
+now (see the changelog). The pressure of input and output the kernel reports, read every 30 s, was
+0.1 percent of the last 10 s in median, 38.9 percent at the p95 and 71.9 percent at most. The same
+against the release build of 0.1.39 runs before the tag; its numbers take the place of this
+sentence (`research/2026-12-25-0.1.40/`).
+
+| Environment | Value |
+| --- | --- |
+| Machine | AMD Ryzen 9 3950X, 16 cores, 32 threads, 60 GiB of memory |
+| Disk of the measured folders | WDC WD30EFRX, a hard disk of 3 TB that turns, with ext4 (`noatime`) |
+| System | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, running since the restart of 2026-12-25 at 05:31 |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Build | `release` profile with `codegen-units = 1`, binary of 2,705,688 bytes, the build of the commit `c674ffa8` |
+| Compared with | the release build of the checkout of 0.1.38 (`e5876431`), cargo defaults, 3,036,104 bytes |
+| Limits | 100,000,000 steps, 1,000 nested calls, a stack of 4 MiB and a heap of 64 MiB per request |
+| Load | all 37 waits for a load below 0.9 reached it; other processes used 0.01 to 0.04 processors during a run; no run was repeated |
+| Processor clock | governor `schedutil` with `acpi-cpufreq`: the processor lowers its clock when it has nothing to do |
+
+### Requests in 0.1.40
+
+Three runs of the benchmark per program in turn, without the interface, the library dropped from
+the page cache before every run. The lowest and the highest median and p95 of the three runs,
+milliseconds.
+
+| Measurement | Samples | 0.1.38 median | 0.1.38 p95 | 0.1.40 median | 0.1.40 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| process start until the port is open | 20 | 6.955 to 7.089 | 7.686 to 11.188 | 7.049 to 7.577 | 8.001 to 9.904 |
+| first request of a fresh process | 20 | 36.181 to 43.890 | 51.057 to 61.108 | 35.597 to 44.195 | 50.947 to 55.521 |
+| request on a reused version, 7 lines | 5,000 | 0.160 to 0.184 | 0.209 to 0.239 | 0.190 to 0.197 | 0.227 to 0.234 |
+| request after an edit, 7 lines | 300 | 6.171 to 6.234 | 6.761 to 9.340 | 6.080 to 6.322 | 7.052 to 9.504 |
+| request after an edit, 59 lines | 300 | 7.810 to 8.056 | 9.233 to 10.997 | 7.909 to 7.914 | 8.829 to 19.594 |
+| request after an edit, type error | 300 | 10.374 to 10.582 | 11.533 to 12.017 | 10.464 to 10.625 | 11.568 to 13.794 |
+| request after an edit, 196 lines | 300 | 35.543 to 36.896 | 45.275 to 50.656 | 35.370 to 35.937 | 43.212 to 48.640 |
+| request after an edit of a module, 101 lines | 300 | 24.566 to 25.006 | 32.645 to 34.363 | 24.746 to 24.852 | 26.301 to 34.802 |
+| request fib(27) interpreted | 30 | 31.138 to 32.143 | 32.538 to 42.855 | 31.251 to 31.602 | 32.593 to 32.647 |
+| request stopped by the step limit | 10 | 476.649 to 487.668 | 489.447 to 519.144 | 476.515 to 482.145 | 484.635 to 494.499 |
+| form that stores a case (`sync_all`) | 300 | 78.093 to 78.177 | 78.975 to 89.184 | 78.085 to 78.101 | 79.206 to 89.947 |
+| form for a case that is stored already | 300 | 0.408 to 0.438 | 0.640 to 0.777 | 0.415 to 0.436 | 0.659 to 0.716 |
+
+- **The medians of eleven rows overlap with those of 0.1.38,** among them fib(27), 31.251 to
+  31.602 ms beside 31.138 to 32.143 ms, and the request stopped by the step limit, 476.515 to
+  482.145 ms beside 476.649 to 487.668 ms: the two rows in which 0.1.39 lay 3.9 and 2.5 percent
+  higher, build against build.
+- **One row lies higher: the request on a reused version of 7 lines,** 0.190 to 0.197 ms beside
+  0.160 to 0.184 ms. Of the eleven example programs two lie higher, `shapes.rs` with 0.372 to
+  0.396 ms beside 0.346 to 0.369 ms and `integers.rs` with 8.563 to 8.638 ms beside 8.331 to
+  8.476 ms, and the list read from the store, 0.392 to 0.404 ms beside 0.373 to 0.390 ms. Looked
+  into with 15 rounds in turn per program, the three builds one after another in every round, the
+  median of the rounds: the page of 7 lines 0.345 ms with 0.1.38, 0.344 ms with 0.1.39 and
+  0.345 ms with 0.1.40; `shapes.rs` 0.538, 0.539 and 0.540 ms; `math.rs` 3.406, 3.372 and
+  3.400 ms; `integers.rs` 8.723, 8.772 and 8.857 ms. So three of the four are the same, and
+  `integers.rs` is 1.5 percent slower built as one unit than 0.1.38 and 1.0 percent slower than
+  0.1.39, inside the spread of its rounds (8.648 to 9.116, 8.678 to 8.925 and 8.735 to 9.475 ms).
+  One unit gives fib(27) and the step limit the speed of 0.1.38 back and does not make every
+  program faster (`interpreter-speed/rounds-7-pages.txt`).
+- **The first start with an empty cache folder** takes 14.49 to 14.79 s with 0.1.40 and 14.69 to
+  14.85 s with 0.1.38, three starts each in turn.
+- **`endurance`, three runs:** a preparation of 196 lines takes 35.3 to 35.6 ms in median with one
+  client and 35.5 to 35.7 ms with four clients on four pages on a quiet machine, and 97.9 to
+  101.7 ms while every processor is busy.
+- **24 pages, each asked once and edited twice, with the interface:** the server holds 43.5 MiB of
+  anonymous memory at the end with both programs, the analysis process 135.1 MiB with 0.1.40 and
+  135.7 MiB with 0.1.38.
+- **The long run of `measure.py`, four clients on four pages,** 100,000 preparations with 0.1.40
+  and 20,000 with 0.1.38: after 100,000 the four analysis processes of 0.1.40 hold 75.0, 73.4,
+  73.5 and 93.2 MiB of anonymous memory, 343.5 MiB together; after 20,000 those of 0.1.38 hold
+  92.9, 73.9, 73.0 and 93.1 MiB, 361.0 MiB together (M1 of the inventory: the steps of about
+  19 MiB come at another moment in every run).
+- **The playground, three runs of 15 sessions:** a save until the preview shows it takes 20.8 to
+  21.1 ms in median; both processes of a session hold 148.0 to 162.5 MiB after 200 saves.
+
+### A page of a project in 0.1.40
+
+- **A project whose packages share the checks of the page, three runs:** the first start prepares
+  the dependencies in 425 to 429 ms, later starts in 125 to 128 ms; the request after a change of
+  the page takes 6.86 to 6.96 ms in median, after a change of `Cargo.toml` 131.8 to 132.2 ms.
+- **A project in which one package has other overflow checks, three runs:** the first start takes
+  707.99 to 805.61 ms until the address is printed, later starts 243.77 to 249.33 ms in median, the
+  request after a change of the page 6.82 to 6.97 ms, after a change of `Cargo.toml` 245.94 to
+  246.79 ms: as with 0.1.39.
+
+### The build and the installation in 0.1.40
+
+- **The build of the program** takes 23.5 s from an empty target directory where the build of
+  0.1.39 took 16.9 s, one run each on the quiet machine.
+- **An installation** with `cargo install --locked --path` into an empty directory, with an empty
+  target directory, three times each in turn: 24.2 to 24.4 s with 0.1.40 and 17.1 to 17.5 s with
+  0.1.39, 7 s or 41 percent more. The crate as packaged installs in 24.5 s outside the checkout,
+  and its first start with an empty cache folder prints the address after 14.9 s
+  (`research/2026-12-25-0.1.40/installation.txt`). The one-line installer downloads the crate
+  before the same build; its time with 0.1.40 is in the changelog, under the publication.
+
 ## 0.1.39
 
 Measured on 2026-12-25 on the Linux machine described under 0.0.3, with the same toolchain as
