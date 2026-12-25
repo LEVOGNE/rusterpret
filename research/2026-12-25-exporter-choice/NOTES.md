@@ -194,10 +194,22 @@ each red with its mutation and green without:
 | `crate-named-twice-taken` | `a_crate_cargo_names_twice_in_the_program_is_refused_where_an_instance_would_be_chosen`: two versions of one crate, the layout of the review |
 | `forced-version-allowed` | `a_forced_version_text_of_the_compiler_is_refused_where_an_instance_would_be_chosen` |
 
-Two change nothing a test can see, and are named as such:
+After the word of the review on the two others:
 
-- `stage-one-undone`: since stage two the order by the crate name decides only between exporters
-  whose settings are alike or whose instance holds no check, where every choice gives the same
-  answer; where the choice matters, the identity of `cargo build` decides or the answer is 501.
-- `build-folder-not-removed-before`: the folder lies in the folder of a run, which has a new number
-  for every preparation, and is removed after the call, so it is never there before one.
+- `build-folder-not-removed-before` is not without effect: the folder of a run is `calls/<process>-<number>`
+  and the number begins anew in every server, so after a server ended with KILL and a process number
+  used again, the build folder of the dead server can lie in the place of the new one; cargo would
+  take its units for built, the wrapper would not be asked, and the answer would be a 501 that is
+  not needed (never a wrong answer). The test
+  `what_an_ended_server_left_in_the_place_of_the_build_folder_of_the_call_for_the_marks_is_removed_first`
+  plants something in that place at the hook before the call and expects an answer; without the
+  removal it is red (501). What stands there is removed whether it is a folder or a file.
+- `stage-one-undone` has no test and is not without effect either: the name of the crate taken is
+  part of the key of the kept functions, so without the order by name a kept function is found less
+  often; and where `Makers::overflowing` should miss a check, the order by name decides an answer
+  after all, and keeps it the same at every start. For the answers of every case known it changes
+  nothing, which is why no test kills it.
+
+The tests of `[patch]` and of a dependency from git do not reach the choice of an exporter: they
+show that such a project ends with 501 before it, which is the reason they are not probed with it,
+not a proof about the marks.

@@ -30561,6 +30561,48 @@ fn a_call_for_the_marks_that_fails_is_refused_and_no_instance_is_chosen() {
 }
 
 #[test]
+fn what_an_ended_server_left_in_the_place_of_the_build_folder_of_the_call_for_the_marks_is_removed_first()
+ {
+    if Foreign::elsewhere() {
+        return;
+    }
+    let project = Chosen::laid("chosen-leftover", "", "", &[]);
+    let gate = Gate::open();
+    let mut settings = vec![
+        ("RUSTERPRET_GATE", gate.address.as_str()),
+        ("RUSTERPRET_GATE_MARKS", "1"),
+    ];
+    settings.extend(Project::TOKEN);
+    Race::sorted(&gate, "marking", |kept, _| {
+        thread::scope(|scope| {
+            let asked = scope.spawn(|| {
+                let live = project.serve(&[], &settings);
+                let reply = live.get("/");
+                (reply.status, reply.body)
+            });
+            let mut planted = 0;
+            while !asked.is_finished() {
+                if let Ok(held) = kept.recv_timeout(Duration::from_millis(50)) {
+                    let calls = held
+                        .page
+                        .strip_prefix("marking ")
+                        .and_then(|rest| rest.split(' ').next())
+                        .expect("the folder of the run")
+                        .to_owned();
+                    fs::write(Path::new(&calls).join("marks.built"), "left behind\n")
+                        .expect("something in the place of the build folder");
+                    planted += 1;
+                    held.release();
+                }
+            }
+            let (status, body) = asked.join().expect("the request");
+            assert!(planted > 0, "the call for the marks was not reached");
+            assert!(matches!(status, 200 | 500), "{status} {body}");
+        });
+    });
+}
+
+#[test]
 fn a_crate_cargo_names_twice_in_the_program_is_refused_where_an_instance_would_be_chosen() {
     if Foreign::elsewhere() {
         return;

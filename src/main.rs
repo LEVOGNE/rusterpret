@@ -18202,7 +18202,10 @@ impl Crates {
             command.env(Shim::SEEN, place.join(Self::SHARED).join(Shim::NOTED));
         }
         if dry {
-            let _ = fs::remove_dir_all(marked.with_extension("built"));
+            let built = marked.with_extension("built");
+            if fs::remove_dir_all(&built).is_err() {
+                let _ = fs::remove_file(&built);
+            }
             let _ = fs::remove_file(&marked);
             command.env(Shim::MARKS, &marked).env(Shim::SEEN, "");
         }
