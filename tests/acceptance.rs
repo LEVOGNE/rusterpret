@@ -30765,13 +30765,32 @@ impl Drawn {
             0 => random.below(count) as usize,
             _ => 0,
         };
-        let on = random.below(2) == 0;
+        let on = !Self::checking(&last.0, packages[first]);
         let mut profiles = Self::checked(&last.0, packages[first], on);
         if count > 1 {
             let second = (first + 1 + random.below(count - 1) as usize) % packages.len();
             profiles = Self::checked(&profiles, packages[second], !on);
         }
         (profiles, last.1.clone())
+    }
+
+    fn checking(profiles: &str, package: &str) -> bool {
+        let head = format!("\n[profile.dev.package.{package}]\n");
+        let own = profiles.split_once(&head).and_then(|(_, after)| {
+            let body = &after[..after.find("\n[").unwrap_or(after.len())];
+            body.lines()
+                .find_map(|line| line.strip_prefix("overflow-checks = "))
+                .map(|value| value == "true")
+        });
+        let page = profiles
+            .split_once("\n[profile.dev]\n")
+            .and_then(|(_, after)| {
+                let body = &after[..after.find("\n[").unwrap_or(after.len())];
+                body.lines()
+                    .find_map(|line| line.strip_prefix("overflow-checks = "))
+                    .map(|value| value == "true")
+            });
+        own.or(page).unwrap_or(true)
     }
 
     fn checked(profiles: &str, package: &str, on: bool) -> String {

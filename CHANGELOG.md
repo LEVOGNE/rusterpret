@@ -49,7 +49,9 @@ An analysis process prepares its seed when it starts: a small program through th
 
 ### Tests
 
-@TESTS@
+- The suite has 507 tests where 0.1.37 had 494. New are, among others: a page and its library in twelve settings with 17 calls each beside `cargo run`; the mixed test with 17 placements of profiles, flags of the compiler and opt-levels (crate off, library never on, strings with strsim off, `-C overflow-checks` both ways and in four more spellings, three of them without a value, `--cfg` named like the flag, `-C debug-assertions` alone, with `y` and `true` and twice in both orders, all on but debug-assertions off in the flags, another opt-level); a running server that follows the checks of a library and of a crate when they change and change back, and one that goes between two differing states (F19); the three instances two libraries share, through a vtable, with a vtable that holds a check and handing out a function pointer (F20); the analysis process of a killed server; the installer without updating rustup; the test control reading the pressure of the disk and finding the tests new since the last tag; and the random comparison of overflow checks per instance (ignored; `random-instances` of `nightly` and `full`).
+- Mutations, each built and run against its tests and red: every one of F17 to F22 and the case of seed 11 put back into the program, both checks of a lost parent removed, the installer without `--no-self-update`, the first of two flags taken instead of the last, `y` and `true` read as off, and the fingerprint of the profiles left out of the key of the kept stock. Named as such: each of the two checks of a lost parent alone can be removed with the test green, because the other catches it; a gap in the rule for vtables and function pointers is red in three of four runs only, because the choice between two exporters it then reaches changes between starts (C23).
+- **The random comparison against the faults it has to find:** @MATRIX@
 
 ### Measured
 
