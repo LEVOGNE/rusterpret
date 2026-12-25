@@ -104,6 +104,15 @@ tres ejecuciones, milisegundos.
   a 35.884 ms y 30.232 a 31.088 ms en estas dos filas por la mañana. fib(27) nativo en el proceso de
   la prueba se solapa, 0.535 a 0.547 ms en las ejecuciones de la 0.1.39 junto a 0.523 a 0.556 ms en
   las de la 0.1.38.
+- **Repetida de 18:08 a 18:22, solo la fase `benchmarks`,** las 6 esperas alcanzadas, otros
+  procesos a 0.03 a 0.04 procesadores (`repeated/` en la carpeta de la medición): la petición tras
+  una edición de 196 líneas se solapa, 35.483 a 35.874 ms junto a 35.446 a 35.643 ms, y fib(27) se
+  solapa en 0.05 ms, 31.783 a 32.417 ms junto a 31.140 a 31.830 ms. Dos filas que se solapaban en
+  la primera medición quedan más altas en esta: la petición detenida por el límite de pasos,
+  486.584 a 486.645 ms junto a 472.075 a 484.745 ms, y el arranque del proceso, 7.282 a 7.464 ms
+  junto a 6.969 a 7.071 ms. En ambas mediciones las dos peticiones que solo interpretan tienden a
+  quedar más altas con la 0.1.39, como mucho un 1 por ciento; si eso se debe al programa está
+  abierto y se acota en la próxima versión (M13).
 - **De los once programas de ejemplo, dos quedan más bajos y ninguno más alto,** con los mismos
   pasos: `abstractions.rs`, 0.377 a 0.381 ms junto a 0.383 a 0.392 ms, y `math.rs`, 3.196 a 3.244
   ms junto a 3.259 a 3.310 ms.

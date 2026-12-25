@@ -105,6 +105,15 @@ milisaniye.
   sabah 35.376 ila 35.884 ms ve 30.232 ila 31.088 ms sürmüştü. Testin sürecindeki native fib(27)
   örtüşür, 0.1.39'un çalıştırmalarında 0.535 ila 0.547 ms ile 0.1.38'inkilerde 0.523 ila 0.556
   ms'nin yanında.
+- **18:08'den 18:22'ye kadar tekrarlandı, yalnızca `benchmarks` aşaması,** 6 beklemenin tümü
+  ulaştı, başka süreçler 0.03 ila 0.04 işlemci kullandı (ölçümün klasöründe `repeated/`):
+  196 satırlık bir düzenlemeden sonraki istek örtüşür, 35.483 ila 35.874 ms ile 35.446 ila 35.643
+  ms'nin yanında, ve fib(27) 0.05 ms ile örtüşür, 31.783 ila 32.417 ms ile 31.140 ila 31.830 ms'nin
+  yanında. İlk ölçümde örtüşen iki satır bu ölçümde daha yüksektir: adım sınırının durdurduğu
+  istek, 486.584 ila 486.645 ms ile 472.075 ila 484.745 ms'nin yanında, ve süreç başlangıcı, 7.282
+  ila 7.464 ms ile 6.969 ila 7.071 ms'nin yanında. Her iki ölçümde de yalnızca yorumlayan iki istek
+  0.1.39 ile daha yükseğe eğilim gösterir, en fazla yüzde 1; bunun programdan kaynaklanıp
+  kaynaklanmadığı açıktır ve bir sonraki sürümde daraltılır (M13).
 - **On bir örnek programdan ikisi daha düşüktür ve hiçbiri daha yüksek değildir,** aynı adımlarla:
   `abstractions.rs`, 0.377 ila 0.381 ms ile 0.383 ila 0.392 ms'nin yanında, ve `math.rs`, 3.196 ila
   3.244 ms ile 3.259 ila 3.310 ms'nin yanında.

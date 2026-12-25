@@ -108,6 +108,15 @@ hauts des trois exécutions, en millisecondes.
   compilation de la 0.1.38 a pris 35.376 à 35.884 ms et 30.232 à 31.088 ms dans ces deux lignes le
   matin. Le fib(27) natif dans le processus du test se chevauche, 0.535 à 0.547 ms dans les passages
   de la 0.1.39 à côté de 0.523 à 0.556 ms dans ceux de la 0.1.38.
+- **Répétée de 18:08 à 18:22, la phase `benchmarks` seule,** les 6 attentes atteintes, d'autres
+  processus à 0.03 à 0.04 processeur (`repeated/` dans le dossier de la mesure) : la requête après
+  une modification de 196 lignes se chevauche, 35.483 à 35.874 ms à côté de 35.446 à 35.643 ms, et
+  fib(27) se chevauche de 0.05 ms, 31.783 à 32.417 ms à côté de 31.140 à 31.830 ms. Deux lignes qui
+  se chevauchaient dans la première mesure sont plus hautes dans celle-ci : la requête arrêtée par la
+  limite de pas, 486.584 à 486.645 ms à côté de 472.075 à 484.745 ms, et le démarrage du processus,
+  7.282 à 7.464 ms à côté de 6.969 à 7.071 ms. Dans les deux mesures, les deux requêtes qui ne font
+  qu'interpréter penchent vers le haut avec la 0.1.39, de 1 pour cent au plus ; savoir si c'est le
+  programme reste ouvert et sera circonscrit dans la prochaine version (M13).
 - **Des onze programmes d'exemple, deux sont plus bas et aucun n'est plus haut,** avec les mêmes pas
   : `abstractions.rs`, 0.377 à 0.381 ms à côté de 0.383 à 0.392 ms, et `math.rs`, 3.196 à 3.244 ms à
   côté de 3.259 à 3.310 ms.

@@ -106,6 +106,15 @@ Millisekunden.
   beiden Zeilen am Morgen 35.376 bis 35.884 ms und 30.232 bis 31.088 ms. Natives fib(27) im Prozess
   des Tests überlappt, 0.535 bis 0.547 ms in den Läufen von 0.1.39 neben 0.523 bis 0.556 ms in denen
   von 0.1.38.
+- **Wiederholt von 18:08 bis 18:22, die Phase `benchmarks` allein,** alle 6 Wartezeiten erreichten
+  sie, andere Prozesse nutzten 0.03 bis 0.04 Prozessoren (`repeated/` im Ordner der Messung): Die
+  Anfrage nach einer Änderung von 196 Zeilen überlappt, 35.483 bis 35.874 ms neben 35.446 bis
+  35.643 ms, und fib(27) überlappt um 0.05 ms, 31.783 bis 32.417 ms neben 31.140 bis 31.830 ms. Zwei
+  Zeilen, die in der ersten Messung überlappten, liegen in dieser höher: die vom Schrittlimit
+  gestoppte Anfrage, 486.584 bis 486.645 ms neben 472.075 bis 484.745 ms, und der Prozessstart,
+  7.282 bis 7.464 ms neben 6.969 bis 7.071 ms. In beiden Messungen neigen die zwei Anfragen, die nur
+  interpretieren, mit 0.1.39 nach oben, um höchstens 1 Prozent; ob das am Programm liegt, ist offen
+  und wird in der nächsten Version eingegrenzt (M13).
 - **Von den elf Beispielprogrammen liegen zwei niedriger und keines höher,** mit denselben
   Schritten: `abstractions.rs`, 0.377 bis 0.381 ms neben 0.383 bis 0.392 ms, und `math.rs`, 3.196
   bis 3.244 ms neben 3.259 bis 3.310 ms.
