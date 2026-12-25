@@ -17,7 +17,7 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 ### Release derlemesi tek bir birimdir
 
 - **Ölçülenler.** 0.1.39'un, kurulduğu haliyle 0.1.38'e karşı ölçümü iki isteği en fazla yüzde 1 daha yüksek gösterdi, tekrarı ise iki başka isteği (envanterin M13 maddesi). İki program aynı biçimde, checkout'larının release derlemeleri olarak derlendiğinde fark daha büyük ve açıktı: fib(27), 0.1.39 ile 31.998 ms ve 0.1.38 ile 31.279 ms sürdü, sırayla 15 turun medyanı, yüzde 2.3 daha fazla, ve adım sınırının sonlandırdığı istek 475.868 ms'nin yanında 482.641 ms; derlemeye karşı derleme, bütün `benchmarks` aşaması örtüşme olmadan yüzde 3.9 ve 2.5 gösterdi (`research/2026-12-25-0.1.40/interpreter-speed/`).
-- **Neden.** 0.1.38 ile 0.1.39 arasında yalnızca bağımlılıkların hazırlığı değişti (`Crates`, `Makers`, `Shim`, `Gate`). Rusterpret tek bir crate'tir ve cargo varsayılanlarıyla bir release derlemesi onu ayrı ayrı optimize edilen 16 birime böler; hangi birimde neyin durduğu, dolayısıyla yorumlayıcının döngüsüne neyin inline edildiği, herhangi bir yere eklenen her işlevle kayar. Tek bir kolla gösterildi: tek birim olarak derlenen iki sürüm fib(27) için 31.336 ve 31.374 ms, adım sınırında 472.456 ve 472.154 ms sürdü, yani aynı. Hangi işlevin kaydığı araştırılmadı.
+- **Neden.** 0.1.38 ile 0.1.39 arasında yalnızca bağımlılıkların hazırlığı değişti (`Crates`, `Makers`, `Shim`, `Gate`). Rusterpret tek bir crate'tir ve cargo varsayılanlarıyla bir release derlemesi onu ayrı ayrı optimize edilen 16 birime böler; hangi birimde neyin durduğu, dolayısıyla yorumlayıcının döngüsüne neyin inline edildiği, herhangi bir yere eklenen her işlevle kayar. İkinci bir derleme çiftiyle gösterildi: tek birim olarak derlendiğinde 0.1.38 ve 0.1.39 fib(27) için 31.336 ve 31.374 ms, adım sınırında 472.456 ve 472.154 ms sürdü, yani aynı. Hangi işlevin kaydığı araştırılmadı.
 - **Düzeltme.** `Cargo.toml`, `cargo install` komutunun da kullandığı release profili için `codegen-units = 1` ayarlar ve bir test bu satırı tutar. Aday, 15 tur daha boyunca 0.1.38'in 31.352 ms'sinin yanında 31.390 ms sürdü.
 - **Bedeli.** Programın derlemesi, ölçümlerin makinesinde boş bir target dizininden 16.9 s yerine 23.5 s sürer, `cargo install --locked --path` ile bir kurulum ise 17.1 ila 17.5 s yerine 24.2 ila 24.4 s, her biri sırayla üç kez: kuran herkes için 7 s ya da yüzde 41 daha fazla. Program 3,081,352 bayt yerine 2,705,688 bayttır ve aynı kaynağın iki klasördeki iki derlemesi aynı baytları verdi.
 
@@ -35,6 +35,7 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 - `the_release_build_is_one_unit_so_that_new_code_does_not_move_the_interpreter`, `Cargo.toml` içindeki profili okur.
 - `the_measurement_counts_the_processes_it_started_itself_as_its_own`: ölçüm üzerinden başlatılan bir süreç ve onun kendine ait bir grupta başlattığı bir süreç başkalarının arasında değildir, yabancı bir oturumdaki süreç ise öyledir; hata geri konulduğunda test kırmızı olur.
 - `the_measurement_says_whether_the_two_programs_are_built_alike`.
+- **Bir test bu sürümün numarasıyla kırmızıydı:** önbellek komutunun testi, `0.1.40` ile `0.1.59` arası adlı klasörleri başka sürümlerin klasörleri olarak koyuyordu ve 0.1.40 ile bunların ilki çalışan sürümün klasörüydü ve korundu. Artık `0.0.40` ile `0.0.59` arası adlarını taşırlar. Aynı test dört klasörü `0.1.96` ile `0.1.99` arası adlandırır; bu olduğu gibi bırakıldı ve burada yazıya geçirildi.
 
 ### Ölçülenler
 
@@ -44,7 +45,7 @@ Derlemeye karşı derleme, 0.1.38'e ve 0.1.39'a karşı tam ölçüm etiketten �
 
 Etiketin durumu üzerinde `testctl.py full`, etiketten önceki son adımdır; sonucu bu cümlenin yerini alır.
 
-Programın hiçbir satırı 0.1.39'dan farklı değildir, bu yüzden aday kendine ait bir incelemeye gitmedi (koordinatör, 2026-12-25). Bir Mac üzerindeki denetim etiketin ardından gelir ve geldiğinde buraya eklenir.
+Programın hiçbir satırı 0.1.39'dan farklı değildir, bu yüzden aday kendine ait bir incelemeye gitmedi (koordinatör, 2026-12-25). Hiçbir kısmı macOS'ta çalışmadı: Mac'teki ajan 2026-12-25 akşamından itibaren erişilebilir değildi, bu yüzden ne 0.1.39'un son deltası ve etiketi ne de 0.1.40 orada çalıştırıldı; programın derleme süresi ve tek birimle yorumlayıcının hızı `aarch64-apple-darwin` üzerinde denetlenmedi (envanterin P31 maddesi). Çalıştırma geldiğinde buraya eklenir.
 
 ### 0.1.40'taki hatalar ve öğrettikleri
 

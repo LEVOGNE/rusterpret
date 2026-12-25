@@ -18,7 +18,7 @@ La 0.1.40 rend à l'interpréteur la vitesse de la 0.1.38. La 0.1.39 exécutait 
 ### La compilation release est une seule unité
 
 - **Ce qui a été mesuré.** La mesure de la 0.1.39 face à la 0.1.38 telle qu'installée montrait deux requêtes plus hautes de 1 pour cent au plus, et sa répétition en montrait deux autres (M13 de l'inventaire). Avec les deux programmes compilés de la même façon, comme compilations release de leurs checkouts, la différence était plus grande et nette : fib(27) prenait 31.998 ms avec la 0.1.39 et 31.279 ms avec la 0.1.38, la médiane de 15 tours à tour de rôle, 2.3 pour cent de plus, et la requête terminée par la limite de pas 482.641 ms à côté de 475.868 ms ; toute la phase `benchmarks`, compilation contre compilation, montrait 3.9 et 2.5 pour cent sans chevauchement (`research/2026-12-25-0.1.40/interpreter-speed/`).
-- **La cause.** Entre la 0.1.38 et la 0.1.39, seule la préparation des dépendances a changé (`Crates`, `Makers`, `Shim`, `Gate`). Rusterpret est un seul crate, et une compilation release avec les valeurs par défaut de cargo le découpe en 16 unités optimisées séparément ; ce qui se trouve dans quelle unité, et donc ce qui est inliné dans la boucle de l'interpréteur, bouge avec chaque fonction ajoutée n'importe où. Montré par un seul bras : les deux versions compilées comme une seule unité ont pris 31.336 et 31.374 ms pour fib(27) et 472.456 et 472.154 ms à la limite de pas, la même chose. Quelle fonction avait bougé n'a pas été recherché.
+- **La cause.** Entre la 0.1.38 et la 0.1.39, seule la préparation des dépendances a changé (`Crates`, `Makers`, `Shim`, `Gate`). Rusterpret est un seul crate, et une compilation release avec les valeurs par défaut de cargo le découpe en 16 unités optimisées séparément ; ce qui se trouve dans quelle unité, et donc ce qui est inliné dans la boucle de l'interpréteur, bouge avec chaque fonction ajoutée n'importe où. Montré par une deuxième paire de compilations : compilées comme une seule unité, la 0.1.38 et la 0.1.39 ont pris 31.336 et 31.374 ms pour fib(27) et 472.456 et 472.154 ms à la limite de pas, la même chose. Quelle fonction avait bougé n'a pas été recherché.
 - **La correction.** `Cargo.toml` fixe `codegen-units = 1` pour le profil release, que `cargo install` utilise aussi, et un test tient la ligne. Le candidat a pris 31.390 ms à côté de 31.352 ms pour la 0.1.38 en 15 tours de plus.
 - **Le prix.** La compilation du programme prend 23.5 s là où elle prenait 16.9 s, depuis un répertoire cible vide sur la machine des mesures, et une installation avec `cargo install --locked --path` 24.2 à 24.4 s là où elle prenait 17.1 à 17.5 s, trois fois chacune à tour de rôle : 7 s ou 41 pour cent de plus pour quiconque installe. Le programme fait 2,705,688 octets là où il en faisait 3,081,352, et deux compilations de la même source dans deux dossiers ont donné les mêmes octets.
 
@@ -36,6 +36,7 @@ La 0.1.40 rend à l'interpréteur la vitesse de la 0.1.38. La 0.1.39 exécutait 
 - `the_release_build_is_one_unit_so_that_new_code_does_not_move_the_interpreter` lit le profil dans `Cargo.toml`.
 - `the_measurement_counts_the_processes_it_started_itself_as_its_own` : un processus démarré par la mesure, et un qu'elle démarre dans un groupe propre, ne sont pas parmi les autres, un processus dans une session étrangère l'est ; remise en place, la faute le rend rouge.
 - `the_measurement_says_whether_the_two_programs_are_built_alike`.
+- **Un test était rouge avec le numéro de cette version :** le test de la commande de cache créait des dossiers nommés `0.1.40` à `0.1.59` comme dossiers d'autres versions, et avec la 0.1.40 le premier d'entre eux était celui en cours d'exécution et était conservé. Ils s'appellent désormais `0.0.40` à `0.0.59`. Le même test nomme quatre dossiers `0.1.96` à `0.1.99` ; cela est laissé tel quel et noté ici.
 
 ### Mesuré
 
@@ -45,7 +46,7 @@ La mesure complète, compilation contre compilation, face à la 0.1.38 et face �
 
 `testctl.py full` sur l'état du tag est la dernière étape avant lui ; son résultat prendra la place de cette phrase.
 
-Aucune ligne du programme ne diffère de la 0.1.39, le candidat n'est donc passé par aucune revue propre (coordinateur, 2026-12-25). La vérification sur un Mac suit sur le tag et sera ajoutée ici quand elle sera là.
+Aucune ligne du programme ne diffère de la 0.1.39, le candidat n'est donc passé par aucune revue propre (coordinateur, 2026-12-25). Rien n'en a tourné sur macOS : l'agent sur le Mac n'était plus disponible à partir du soir du 2026-12-25, de sorte que ni le dernier delta et le tag de la 0.1.39 ni la 0.1.40 n'y ont été exécutés, et le temps de la compilation et la vitesse de l'interpréteur avec une seule unité ne sont pas vérifiés sur `aarch64-apple-darwin` (P31 de l'inventaire). L'exécution sera ajoutée ici quand elle sera là.
 
 ### Erreurs de la 0.1.40 et leurs enseignements
 

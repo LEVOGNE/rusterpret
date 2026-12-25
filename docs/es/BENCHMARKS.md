@@ -222,7 +222,7 @@ tres ejecuciones, milisegundos.
   tardó 31.279 ms, la mediana de 15 rondas por turnos, y 482.641 ms junto a 475.868 ms en el límite
   de pasos. Ninguna línea del intérprete difiere entre las dos; el código nuevo de la preparación
   había movido cómo el compilador divide el programa en las 16 unidades de una compilación release.
-  Compiladas como una sola unidad, las dos tardaron 31.374 y 31.336 ms. La 0.1.40 se compila como
+  Compiladas como una sola unidad, la 0.1.39 y la 0.1.38 tardaron 31.374 y 31.336 ms. La 0.1.40 se compila como
   una sola unidad (véase allí). Los números de la tabla de arriba comparan la compilación del
   checkout de la 0.1.39 con la 0.1.38 tal como se instala, dos compilaciones que difieren, y por eso
   mostraban menos (`research/2026-12-25-0.1.40/interpreter-speed/`).

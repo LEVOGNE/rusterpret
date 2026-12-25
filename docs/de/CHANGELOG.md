@@ -17,7 +17,7 @@ Messwerte gehören in [`BENCHMARKS.md`](BENCHMARKS.md).
 ### Der Release-Build ist eine Einheit
 
 - **Was gemessen wurde.** Die Messung von 0.1.39 gegen 0.1.38, wie installiert, zeigte zwei Anfragen um höchstens 1 Prozent höher, und ihre Wiederholung zeigte zwei andere (M13 der Bestandsaufnahme). Mit beiden Programmen auf dieselbe Weise gebaut, als Release-Builds ihrer Checkouts, war der Unterschied größer und eindeutig: fib(27) dauerte 31.998 ms mit 0.1.39 und 31.279 ms mit 0.1.38, der Median von 15 Runden im Wechsel, 2.3 Prozent mehr, und die vom Schrittlimit beendete Anfrage 482.641 ms neben 475.868 ms; die ganze Phase `benchmarks`, Build gegen Build, zeigte 3.9 und 2.5 Prozent ohne Überlappung (`research/2026-12-25-0.1.40/interpreter-speed/`).
-- **Die Ursache.** Zwischen 0.1.38 und 0.1.39 änderte sich nur die Vorbereitung der Abhängigkeiten (`Crates`, `Makers`, `Shim`, `Gate`). Rusterpret ist ein Crate, und ein Release-Build mit den Vorgaben von cargo teilt es in 16 Einheiten, die getrennt optimiert werden; was in welcher Einheit steht und damit, was in die Schleife des Interpreters eingebettet wird, verschiebt sich mit jeder Funktion, die irgendwo hinzukommt. Gezeigt mit einem Gegenversuch: Beide Versionen, als eine Einheit gebaut, brauchten 31.336 und 31.374 ms für fib(27) und 472.456 und 472.154 ms am Schrittlimit, also dasselbe. Welche Funktion sich verschoben hatte, wurde nicht gesucht.
+- **Die Ursache.** Zwischen 0.1.38 und 0.1.39 änderte sich nur die Vorbereitung der Abhängigkeiten (`Crates`, `Makers`, `Shim`, `Gate`). Rusterpret ist ein Crate, und ein Release-Build mit den Vorgaben von cargo teilt es in 16 Einheiten, die getrennt optimiert werden; was in welcher Einheit steht und damit, was in die Schleife des Interpreters eingebettet wird, verschiebt sich mit jeder Funktion, die irgendwo hinzukommt. Gezeigt mit einem zweiten Paar von Builds: Als eine Einheit gebaut brauchten 0.1.38 und 0.1.39 31.336 und 31.374 ms für fib(27) und 472.456 und 472.154 ms am Schrittlimit, also dasselbe. Welche Funktion sich verschoben hatte, wurde nicht gesucht.
 - **Die Korrektur.** `Cargo.toml` setzt `codegen-units = 1` für das Release-Profil, das auch `cargo install` verwendet, und ein Test hält die Zeile fest. Der Kandidat brauchte in 15 weiteren Runden 31.390 ms neben 31.352 ms von 0.1.38.
 - **Der Preis.** Der Build des Programms dauert 23.5 s, wo er 16.9 s dauerte, bei leerem Target-Verzeichnis auf der Maschine der Messungen, und eine Installation mit `cargo install --locked --path` 24.2 bis 24.4 s, wo sie 17.1 bis 17.5 s dauerte, je dreimal im Wechsel: 7 s oder 41 Prozent mehr für jeden, der installiert. Das Programm hat 2,705,688 Bytes, wo es 3,081,352 hatte, und zwei Builds derselben Quellen in zwei Ordnern ergaben dieselben Bytes.
 
@@ -35,6 +35,7 @@ Messwerte gehören in [`BENCHMARKS.md`](BENCHMARKS.md).
 - `the_release_build_is_one_unit_so_that_new_code_does_not_move_the_interpreter` liest das Profil in `Cargo.toml`.
 - `the_measurement_counts_the_processes_it_started_itself_as_its_own`: Ein über die Messung gestarteter Prozess und einer, den sie in einer eigenen Gruppe startet, sind nicht unter den anderen, ein Prozess in einer fremden Sitzung schon; mit dem zurückgesetzten Fehler wird der Test rot.
 - `the_measurement_says_whether_the_two_programs_are_built_alike`.
+- **Ein Test war mit der Nummer dieser Version rot:** Der Test des Cache-Befehls legte Ordner mit den Namen `0.1.40` bis `0.1.59` als Ordner anderer Versionen an, und mit 0.1.40 war der erste davon der laufende und wurde behalten. Sie heißen jetzt `0.0.40` bis `0.0.59`. Derselbe Test benennt vier Ordner `0.1.96` bis `0.1.99`; das bleibt so und ist hier festgehalten.
 
 ### Gemessen
 
@@ -44,7 +45,7 @@ Die vollständige Messung, Build gegen Build, gegen 0.1.38 und gegen 0.1.39, lä
 
 `testctl.py full` auf dem Stand des Tags ist der letzte Schritt davor; sein Ergebnis tritt an die Stelle dieses Satzes.
 
-Keine Zeile des Programms unterscheidet sich von 0.1.39, daher ging der Kandidat in kein eigenes Review (Koordinator, 2026-12-25). Die Prüfung auf einem Mac folgt auf dem Tag und wird hier ergänzt, wenn sie vorliegt.
+Keine Zeile des Programms unterscheidet sich von 0.1.39, daher ging der Kandidat in kein eigenes Review (Koordinator, 2026-12-25). Nichts davon lief unter macOS: Der Agent auf dem Mac war ab dem Abend des 2026-12-25 nicht erreichbar, daher liefen dort weder das letzte Delta und der Tag von 0.1.39 noch 0.1.40, und die Zeit des Builds und die Geschwindigkeit des Interpreters mit einer Einheit sind auf `aarch64-apple-darwin` nicht geprüft (P31 der Bestandsaufnahme). Der Lauf wird hier ergänzt, wenn er vorliegt.
 
 ### Fehler in 0.1.40 und was sie gelehrt haben
 

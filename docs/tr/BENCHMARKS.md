@@ -219,8 +219,8 @@ milisaniye.
   olarak derlendiğinde, 0.1.39 fib(27) için 31.998 ms sürdü, 0.1.38 ise 31.279 ms, sırayla 15
   turun medyanı, ve adım sınırında 475.868 ms'nin yanında 482.641 ms. Yorumlayıcının hiçbir satırı
   ikisi arasında farklı değildir; hazırlığın yeni kodu, derleyicinin programı bir release
-  derlemesinin 16 birimine nasıl böldüğünü kaydırmıştı. Tek birim olarak derlendiğinde ikisi 31.374
-  ve 31.336 ms sürdü. 0.1.40 tek birim olarak derlenir (oraya bakın). Yukarıdaki tablonun sayıları,
+  derlemesinin 16 birimine nasıl böldüğünü kaydırmıştı. Tek birim olarak derlendiğinde 0.1.39 ve
+  0.1.38 31.374 ve 31.336 ms sürdü. 0.1.40 tek birim olarak derlenir (oraya bakın). Yukarıdaki tablonun sayıları,
   0.1.39'un checkout'unun derlemesini kurulduğu haliyle 0.1.38 ile karşılaştırır, yani farklı olan
   iki derlemeyi; bu yüzden daha az gösterdiler (`research/2026-12-25-0.1.40/interpreter-speed/`).
 - **On bir örnek programdan ikisi daha düşüktür ve hiçbiri daha yüksek değildir,** aynı adımlarla:

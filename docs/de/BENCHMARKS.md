@@ -222,7 +222,7 @@ Millisekunden.
   brauchte, der Median von 15 Runden im Wechsel, und am Schrittlimit 482.641 ms neben 475.868 ms.
   Keine Zeile des Interpreters unterscheidet sich zwischen den beiden; der neue Code der Vorbereitung
   hatte verschoben, wie der Compiler das Programm in die 16 Einheiten eines Release-Builds teilt. Als
-  eine Einheit gebaut brauchten die beiden 31.374 und 31.336 ms. 0.1.40 wird als eine Einheit gebaut
+  eine Einheit gebaut brauchten 0.1.39 und 0.1.38 31.374 und 31.336 ms. 0.1.40 wird als eine Einheit gebaut
   (siehe dort). Die Zahlen der Tabelle oben vergleichen den Build des Checkouts von 0.1.39 mit 0.1.38,
   wie installiert, zwei Builds, die sich unterscheiden, weshalb sie weniger zeigten
   (`research/2026-12-25-0.1.40/interpreter-speed/`).

@@ -227,8 +227,8 @@ hauts des trois exécutions, en millisecondes.
   a pris 31.279 ms, la médiane de 15 tours à tour de rôle, et 482.641 ms à côté de 475.868 ms à la
   limite de pas. Aucune ligne de l'interpréteur ne diffère entre les deux ; le nouveau code de la
   préparation avait déplacé la façon dont le compilateur découpe le programme en 16 unités d'une
-  compilation release. Compilées comme une seule unité, les deux ont pris 31.374 et 31.336 ms. La
-  0.1.40 est compilée comme une seule unité (voir là). Les chiffres du tableau ci-dessus comparent
+  compilation release. Compilées comme une seule unité, la 0.1.39 et la 0.1.38 ont pris
+  31.374 et 31.336 ms. La 0.1.40 est compilée comme une seule unité (voir là). Les chiffres du tableau ci-dessus comparent
   la compilation du checkout de la 0.1.39 avec la 0.1.38 telle qu'installée, deux compilations qui
   diffèrent, c'est pourquoi ils montraient moins (`research/2026-12-25-0.1.40/interpreter-speed/`).
 - **Des onze programmes d'exemple, deux sont plus bas et aucun n'est plus haut,** avec les mêmes pas

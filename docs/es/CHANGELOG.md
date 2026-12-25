@@ -18,7 +18,7 @@ La 0.1.40 devuelve al intérprete la velocidad de la 0.1.38. La 0.1.39 ejecutaba
 ### La compilación release es una sola unidad
 
 - **Qué se midió.** La medición de la 0.1.39 frente a la 0.1.38 tal como se instala mostró dos peticiones más altas, como mucho un 1 por ciento, y su repetición mostró otras dos (M13 del inventario). Con ambos programas compilados de la misma manera, como compilaciones release de sus checkouts, la diferencia fue mayor y clara: fib(27) tardó 31.998 ms con la 0.1.39 y 31.279 ms con la 0.1.38, la mediana de 15 rondas por turnos, un 2.3 por ciento más, y la petición terminada por el límite de pasos 482.641 ms junto a 475.868 ms; toda la fase `benchmarks`, compilación contra compilación, mostró un 3.9 y un 2.5 por ciento sin solapamiento (`research/2026-12-25-0.1.40/interpreter-speed/`).
-- **La causa.** Entre la 0.1.38 y la 0.1.39 solo cambió la preparación de las dependencias (`Crates`, `Makers`, `Shim`, `Gate`). Rusterpret es un solo crate, y una compilación release con los valores por defecto de cargo lo divide en 16 unidades que se optimizan por separado; qué está en qué unidad, y por tanto qué se inserta en línea en el bucle del intérprete, se mueve con cada función añadida en cualquier lugar. Mostrado con un brazo: ambas versiones compiladas como una sola unidad tardaron 31.336 y 31.374 ms para fib(27) y 472.456 y 472.154 ms en el límite de pasos, lo mismo. No se buscó qué función se había movido.
+- **La causa.** Entre la 0.1.38 y la 0.1.39 solo cambió la preparación de las dependencias (`Crates`, `Makers`, `Shim`, `Gate`). Rusterpret es un solo crate, y una compilación release con los valores por defecto de cargo lo divide en 16 unidades que se optimizan por separado; qué está en qué unidad, y por tanto qué se inserta en línea en el bucle del intérprete, se mueve con cada función añadida en cualquier lugar. Mostrado con un segundo par de compilaciones: compiladas como una sola unidad, la 0.1.38 y la 0.1.39 tardaron 31.336 y 31.374 ms para fib(27) y 472.456 y 472.154 ms en el límite de pasos, lo mismo. No se buscó qué función se había movido.
 - **La corrección.** `Cargo.toml` fija `codegen-units = 1` para el perfil release, que también usa `cargo install`, y una prueba mantiene la línea. El candidato tardó 31.390 ms junto a 31.352 ms de la 0.1.38 en 15 rondas más.
 - **El precio.** La compilación del programa tarda 23.5 s donde tardaba 16.9 s, desde un directorio target vacío en la máquina de las mediciones, y una instalación con `cargo install --locked --path` 24.2 a 24.4 s donde tardaba 17.1 a 17.5 s, tres veces cada una por turnos: 7 s o un 41 por ciento más para todo el que instala. El programa tiene 2,705,688 bytes donde tenía 3,081,352, y dos compilaciones de la misma fuente en dos carpetas dieron los mismos bytes.
 
@@ -36,6 +36,7 @@ La 0.1.40 devuelve al intérprete la velocidad de la 0.1.38. La 0.1.39 ejecutaba
 - `the_release_build_is_one_unit_so_that_new_code_does_not_move_the_interpreter` lee el perfil en `Cargo.toml`.
 - `the_measurement_counts_the_processes_it_started_itself_as_its_own`: un proceso arrancado a través de la medición, y uno que este arranca en un grupo propio, no están entre los demás; uno en una sesión ajena sí; con el fallo devuelto, la prueba se pone en rojo.
 - `the_measurement_says_whether_the_two_programs_are_built_alike`.
+- **Una prueba estaba en rojo con el número de esta versión:** la prueba del comando de caché creaba carpetas llamadas `0.1.40` a `0.1.59` como carpetas de otras versiones, y con la 0.1.40 la primera de ellas era la que estaba en marcha y se conservaba. Ahora se llaman `0.0.40` a `0.0.59`. La misma prueba nombra cuatro carpetas `0.1.96` a `0.1.99`; eso se deja como está y se anota aquí.
 
 ### Medido
 
@@ -45,7 +46,7 @@ La medición completa, compilación contra compilación, frente a la 0.1.38 y fr
 
 `testctl.py full` sobre el estado de la etiqueta es el último paso antes de ella; su resultado ocupa el lugar de esta frase.
 
-Ninguna línea del programa difiere de la 0.1.39, así que el candidato no pasó por una revisión propia (coordinador, 2026-12-25). La comprobación en un Mac sigue sobre la etiqueta y se añade aquí cuando esté.
+Ninguna línea del programa difiere de la 0.1.39, así que el candidato no pasó por una revisión propia (coordinador, 2026-12-25). Nada de ello se ejecutó en macOS: el agente del Mac no estuvo disponible desde la tarde del 2026-12-25, así que allí no se ejecutaron ni el último delta y la etiqueta de la 0.1.39 ni la 0.1.40, y el tiempo de la compilación y la velocidad del intérprete con una sola unidad no están comprobados en `aarch64-apple-darwin` (P31 del inventario). La ejecución se añade aquí cuando llegue.
 
 ### Errores cometidos en la 0.1.40 y lo que enseñaron
 
