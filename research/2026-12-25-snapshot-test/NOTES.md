@@ -30,3 +30,21 @@ The test now takes the folder of its server after the first request, before it h
 the folders of its own version, and lists only that folder while it holds. With the cache of the
 tree of 0.1.37 linked in its place it passed in 16 s (15 s of them the first preparation of the
 library of 0.1.38 there); with the snapshot left in place it is red.
+
+## What the program reads in such a cache (2026-12-25)
+
+Asked by the coordinator: does the start of a server grow with the folders of other projects?
+`startcache.py` starts the installed command on a one-line page with a given cache folder, reads the
+time until the address and until the first answer, and then times `rusterpret cache`.
+
+| cache folder | address after | first answer after | `rusterpret cache` |
+| --- | ---: | ---: | ---: |
+| 0.1.38, the cache of the tests of the tree of 0.1.35, unread since the restart, with the library of 0.1.38 copied in | 0.010 s | 0.120 s | 243.0 s |
+| the same again | 0.011 s | 0.048 s | 1.0 s |
+| 0.1.38, a cache with its library alone | 0.011 s | 0.042 s | 0.011 s |
+| 0.1.37, the cache of `full` of 0.1.37 (8 versions, 9,031 folders of projects), read an hour before | 0.011 s | 1.652 s | 388.2 s |
+| 0.1.37, a cache with its library alone | 0.011 s | 1.220 s | 0.265 s |
+
+The start does not grow with the cache; `rusterpret cache`, which adds up every folder, does (C27).
+The first run of `testctl.py quick` with the prune of the cache of the tests, in the tree of 0.1.37:
+`freed 2271 MB, 1231.9 s`.

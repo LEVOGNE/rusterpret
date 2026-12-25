@@ -37029,6 +37029,62 @@ fn the_test_control_ends_the_processes_of_an_area_it_stops_and_no_others() {
 }
 
 #[test]
+fn the_test_control_prunes_the_cache_folder_of_the_tests_and_a_failure_is_a_warning() {
+    let root = env!("CARGO_MANIFEST_DIR");
+    let folder = Tangle::project("control-prune", "", None).directory;
+    let base = folder.join("base");
+    let binary = base.join("target/debug/rusterpret");
+    let witness = folder.join("asked.txt");
+    let script = format!(
+        "import sys\nfrom pathlib import Path\nsys.path.insert(0, {root:?})\nfrom testctl import Cache\nCache.BUILD = ['true']\nbase = Path({:?})\nlog = Path({:?})\nprint(Cache(base).pruned(log, 'log').line())\n(base / 'target' / 'tmp' / 'cache').mkdir(parents=True)\nprint(Cache(base).pruned(log, 'log').line())\nstub = Path({:?})\nstub.parent.mkdir(parents=True)\nfor code in (0, 3):\n    stub.write_text('#!/bin/sh\\necho \"$RUSTERPRET_CACHE $*\" >> {}\\necho removed one\\necho the sum of it\\nexit ' + str(code) + '\\n')\n    stub.chmod(0o755)\n    line = Cache(base).pruned(log, 'log').line()\n    print(line.split(',')[0])\n",
+        base.display().to_string(),
+        folder.join("prune.log").display().to_string(),
+        binary.display().to_string(),
+        witness.display()
+    );
+    let output = Command::new("python3")
+        .args(["-I", "-B", "-c", &script])
+        .output()
+        .expect("python3 must run");
+    let told = String::from_utf8_lossy(&output.stdout).into_owned();
+    let lines: Vec<&str> = told.lines().collect();
+    assert_eq!(
+        lines.len(),
+        4,
+        "{told}\n{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(
+        lines[0].starts_with("skipped") && lines[0].contains("not there yet"),
+        "{told}"
+    );
+    assert!(
+        lines[1].starts_with("skipped")
+            && lines[1].contains("warning: the program could not be built"),
+        "{told}"
+    );
+    assert!(
+        lines[2].starts_with("executed") && lines[2].ends_with("the sum of it"),
+        "{told}"
+    );
+    assert!(
+        lines[3].starts_with("skipped")
+            && lines[3].contains("warning: `rusterpret cache prune --all` ended with 3"),
+        "{told}"
+    );
+    assert!(!told.contains("incomplete"), "{told}");
+    let asked = fs::read_to_string(&witness).expect("the stub was asked");
+    let cache = base.join("target/tmp/cache");
+    assert_eq!(
+        asked,
+        format!(
+            "{0} cache prune --all\n{0} cache prune --all\n",
+            cache.display()
+        )
+    );
+}
+
+#[test]
 fn the_test_control_reads_the_pressure_of_the_disk_and_full_waits_above_its_limit() {
     let root = env!("CARGO_MANIFEST_DIR");
     let folder = Tangle::project("pressure-read", "", None).directory;

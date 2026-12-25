@@ -343,6 +343,36 @@ class Group:
             signal.signal(sign, cls.interrupted)
 
 
+class Cache:
+    LIMIT = 3600
+    BUILD = ["cargo", "build", "--quiet"]
+
+    def __init__(self, base):
+        self.base = base
+        self.folder = base / "target" / "tmp" / "cache"
+        self.binary = base / "target" / "debug" / "rusterpret"
+
+    def pruned(self, log, shown):
+        if not self.folder.is_dir():
+            return Outcome("skipped", "cache-prune", "the cache folder of the tests is not there yet")
+        built = subprocess.run(self.BUILD, cwd=self.base, capture_output=True, text=True)
+        if built.returncode != 0 or not self.binary.is_file():
+            return Outcome("skipped", "cache-prune", "warning: the program could not be built, so the cache folder of the tests was not pruned")
+        began = time.monotonic()
+        try:
+            ran = subprocess.run([str(self.binary), "cache", "prune", "--all"], capture_output=True, text=True, timeout=self.LIMIT,
+                                 env=dict(os.environ, RUSTERPRET_CACHE=str(self.folder)))
+        except subprocess.TimeoutExpired:
+            return Outcome("skipped", "cache-prune", f"warning: pruning the cache folder of the tests took longer than {self.LIMIT} s and was ended")
+        log.write_text(ran.stdout + ran.stderr)
+        lines = [line for line in ran.stdout.splitlines() if line.strip()]
+        last = lines[-1] if lines else "no output"
+        taken = time.monotonic() - began
+        if ran.returncode != 0:
+            return Outcome("skipped", "cache-prune", f"warning: `rusterpret cache prune --all` ended with {ran.returncode}: {last}")
+        return Outcome("executed", "cache-prune", f"{last}, {taken:.1f} s, outside the budget, {shown}")
+
+
 class Outcome:
     def __init__(self, group, area, detail):
         self.group = group
@@ -783,6 +813,11 @@ class TestControl:
             self.outcomes.append(Outcome("schedule", profile, detail))
 
     def run(self):
+        self.LOGS.mkdir(exist_ok=True)
+        if not self.only:
+            log = self.LOGS / f"cache-prune-{self.now().strftime('%Y%m%dT%H%M%SZ')}.log"
+            self.outcomes.append(Cache(self.base).pruned(log, log.relative_to(self.ROOT)))
+            self.started = time.monotonic()
         for area in self.AREAS:
             entry = self.status["areas"].get(area.name)
             if self.profile not in area.profiles:
