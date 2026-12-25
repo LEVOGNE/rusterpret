@@ -11903,7 +11903,7 @@ fn the_cache_command_lists_and_prunes_only_folders_it_made_of_other_versions() {
         );
     }
     let many: Vec<String> = (40..60)
-        .map(|minor| format!("0.1.{minor}-2-nightly-many"))
+        .map(|minor| format!("0.0.{minor}-2-nightly-many"))
         .collect();
     for name in &many {
         Live::put(
