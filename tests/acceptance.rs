@@ -14549,7 +14549,10 @@ fn a_project_cannot_hand_the_settings_of_rusterpret_to_its_processes() {
     if !Ground::runs("the test", &["isolation-probe"]) {
         return;
     }
-    const NAMED: [(&str, &str); 11] = [
+    const NAMED: [(&str, &str); 14] = [
+        ("RUSTERPRET_GATE_MARKS", "1"),
+        ("RUSTERPRET_CALLS_MARKS", "/tmp/marks"),
+        ("RUSTERPRET_CALLS_SEEN", "/tmp/seen"),
         ("RUSTERPRET_GATE_READS", "1"),
         ("RUSTERPRET_GATE_STARTS", "1"),
         ("RUSTERPRET_GATE_FIXED", "1"),
@@ -30288,6 +30291,93 @@ fn a_running_server_follows_the_overflow_checks_of_a_library_when_they_change_an
 }
 
 #[test]
+fn the_wrapper_asked_for_the_marks_writes_a_note_and_starts_no_compiler() {
+    let folder = Tangle::project("wrapper-marks", "", None).directory;
+    let told = Command::new("rustc")
+        .args(["--print", "sysroot"])
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .output()
+        .expect("the sysroot");
+    let real = PathBuf::from(String::from_utf8_lossy(&told.stdout).trim()).join("bin/rustc");
+    let calls = folder.join("calls");
+    fs::create_dir_all(&calls).expect("the folder of the calls");
+    let source = folder.join("probe.rs");
+    fs::write(&source, "compile_error!(\"the compiler ran\");\n").expect("the source");
+    let out = folder.join("out");
+    let asked = |kind: &str, emitted: &str, marks: Option<&Path>| {
+        let mut command = Command::new(Live::BINARY);
+        command
+            .arg(&real)
+            .args(["--crate-name", "probe", "--edition=2024"])
+            .arg(&source)
+            .args(["--crate-type", kind, emitted])
+            .args(["-C", "metadata=abc", "-Cmetadata=def", "--out-dir"])
+            .arg(&out)
+            .current_dir(&folder)
+            .env("RUSTERPRET_CALLS", &calls)
+            .env("RUSTERPRET_CALLS_LIBRARY", &folder)
+            .env("RUSTERPRET_CALLS_COPY", &folder);
+        if let Some(marks) = marks {
+            command.env("RUSTERPRET_CALLS_MARKS", marks);
+        }
+        command.output().expect("the wrapper")
+    };
+    let control = asked("lib", "--emit=dep-info,metadata", None);
+    assert!(
+        !control.status.success()
+            && String::from_utf8_lossy(&control.stderr).contains("the compiler ran"),
+        "without the question for the marks the compiler runs: {}",
+        String::from_utf8_lossy(&control.stderr)
+    );
+    let _ = fs::remove_dir_all(&out);
+    let marks = folder.join("marks");
+    for kind in ["lib", "proc-macro", "bin"] {
+        let output = asked(kind, "--emit=dep-info,metadata,link", Some(&marks));
+        let said = String::from_utf8_lossy(&output.stderr);
+        assert!(output.status.success(), "{kind}: {said}");
+        assert!(!said.contains("the compiler ran"), "{kind}: {said}");
+        assert!(
+            !out.exists(),
+            "{kind}: the call wrote into its output folder"
+        );
+    }
+    assert_eq!(
+        fs::read_to_string(&marks).expect("the notes"),
+        "probe\u{1f}lib\u{1f}abc\u{1e}def\nprobe\u{1f}proc-macro\u{1f}abc\u{1e}def\nprobe\u{1f}bin\u{1f}abc\u{1e}def\n"
+    );
+    let printed = Command::new(Live::BINARY)
+        .arg(&real)
+        .args([
+            "-",
+            "--crate-name",
+            "___",
+            "--print=file-names",
+            "--crate-type",
+            "lib",
+        ])
+        .current_dir(&folder)
+        .env("RUSTERPRET_CALLS", &calls)
+        .env("RUSTERPRET_CALLS_LIBRARY", &folder)
+        .env("RUSTERPRET_CALLS_COPY", &folder)
+        .env("RUSTERPRET_CALLS_MARKS", &marks)
+        .stdin(Stdio::null())
+        .output()
+        .expect("the wrapper");
+    assert!(
+        printed.status.success() && String::from_utf8_lossy(&printed.stdout).contains("lib___"),
+        "a question of cargo is still passed to the compiler: {}",
+        String::from_utf8_lossy(&printed.stderr)
+    );
+    assert_eq!(
+        fs::read_to_string(&marks)
+            .expect("the notes")
+            .lines()
+            .count(),
+        3
+    );
+}
+
+#[test]
 fn the_marks_read_for_the_choice_of_a_shared_instance_are_those_of_cargo_build_in_the_project() {
     if Foreign::elsewhere() {
         return;
@@ -30386,6 +30476,21 @@ fn the_marks_read_for_the_choice_of_a_shared_instance_are_those_of_cargo_build_i
         expected.sort();
         expected.dedup();
         assert!(expected.len() >= 2, "{name}: {told}");
+        let listed = || -> Vec<String> {
+            let mut found = Vec::new();
+            let mut open = vec![project.site.clone()];
+            while let Some(folder) = open.pop() {
+                for entry in fs::read_dir(&folder).into_iter().flatten().flatten() {
+                    match entry.file_type().is_ok_and(|kind| kind.is_dir()) {
+                        true => open.push(entry.path()),
+                        false => found.push(entry.path().display().to_string()),
+                    }
+                }
+            }
+            found.sort();
+            found
+        };
+        let before = listed();
         let gate = Gate::open();
         let mut settings = vec![
             ("RUSTERPRET_GATE", gate.address.as_str()),
@@ -30397,7 +30502,7 @@ fn the_marks_read_for_the_choice_of_a_shared_instance_are_those_of_cargo_build_i
                 let asked = scope.spawn(|| {
                     let live = project.serve(&[], &settings);
                     let reply = live.get("/");
-                    (reply.status, reply.body)
+                    (reply.status, reply.body, listed())
                 });
                 let mut read = None;
                 while !asked.is_finished() {
@@ -30406,7 +30511,8 @@ fn the_marks_read_for_the_choice_of_a_shared_instance_are_those_of_cargo_build_i
                         held.release();
                     }
                 }
-                let (status, body) = asked.join().expect("the request");
+                let (status, body, after) = asked.join().expect("the request");
+                assert_eq!(after, before, "{name}: the files of the served folder");
                 if case == "outside" {
                     assert!(
                         status == 501 && body.contains("leads outside the served folder"),
@@ -30654,8 +30760,7 @@ fn overflow_checks_that_differ_beside_crates_rustflags_and_opt_levels_answer_as_
 }
 
 #[test]
-fn an_instance_two_libraries_share_that_reaches_a_method_through_a_vtable_answers_as_cargo_run_or_is_refused()
- {
+fn an_instance_two_libraries_share_that_reaches_a_method_through_a_vtable_answers_as_cargo_run() {
     let page = "use std::hint::black_box;\n\npub fn run() -> String {\n    format!(\"{} {} {}\", l::made(), m::made(), g::boxed(black_box(100u8)).shown())\n}\n";
     let shown = "use std::hint::black_box;\n\npub trait Shown {\n    fn shown(&self) -> u8;\n}\n\npub struct Held<T>(pub T);\n\nimpl<T: Into<u32> + Copy> Shown for Held<T> {\n    fn shown(&self) -> u8 {\n        (self.0.into() as u8) + black_box(200)\n    }\n}\n\npub fn boxed<T: Into<u32> + Copy + 'static>(value: T) -> Box<dyn Shown> {\n    Box::new(Held(value))\n}\n";
     let user = "pub fn made() -> u8 {\n    g::boxed(1u8).shown()\n}\n";
@@ -30694,13 +30799,8 @@ fn an_instance_two_libraries_share_that_reaches_a_method_through_a_vtable_answer
     );
     let live = project.serve(&[], &Project::TOKEN);
     let reply = live.get("/");
-    if reply.status == 501 {
-        let reason = match Foreign::elsewhere() {
-            true => "while the page is analysed for another target",
-            false => {
-                "two libraries share an instance of a generic function with other overflow checks"
-            }
-        };
+    if reply.status == 501 && Foreign::elsewhere() {
+        let reason = "while the page is analysed for another target";
         assert!(
             reply.body.contains(reason),
             "{}\n{}",
@@ -30803,7 +30903,7 @@ fn a_running_server_follows_a_change_between_two_states_with_other_overflow_chec
 }
 
 #[test]
-fn an_instance_two_libraries_share_whose_vtable_has_a_check_answers_as_cargo_run_or_is_refused() {
+fn an_instance_two_libraries_share_whose_vtable_has_a_check_answers_as_cargo_run() {
     let shared = "use std::hint::black_box;\n\npub trait Shown {\n    fn shown(&self) -> u8;\n}\n\npub struct Wrapped<T>(pub T);\n\nimpl<T: Into<u8> + Copy> Shown for Wrapped<T> {\n    fn shown(&self) -> u8 {\n        self.0.into() + black_box(200)\n    }\n}\n\npub fn dynamic<T: Into<u8> + Copy + 'static>(t: T) -> Box<dyn Shown> {\n    Box::new(Wrapped(t))\n}\n";
     let user = "use std::hint::black_box;\n\npub fn use_it() -> u8 {\n    m::dynamic(black_box(1u8)).shown().wrapping_sub(200)\n}\n";
     for (case, profile) in [
@@ -30855,13 +30955,8 @@ fn an_instance_two_libraries_share_whose_vtable_has_a_check_answers_as_cargo_run
         );
         let live = project.serve(&[], &Project::TOKEN);
         let reply = live.get("/");
-        if reply.status == 501 {
-            let reason = match Foreign::elsewhere() {
-                true => "while the page is analysed for another target",
-                false => {
-                    "two libraries share an instance of a generic function with other overflow checks"
-                }
-            };
+        if reply.status == 501 && Foreign::elsewhere() {
+            let reason = "while the page is analysed for another target";
             assert!(reply.body.contains(reason), "{name}: {}", reply.body);
             continue;
         }
@@ -30892,7 +30987,7 @@ fn an_instance_two_libraries_share_whose_vtable_has_a_check_answers_as_cargo_run
 }
 
 #[test]
-fn an_instance_two_libraries_share_that_hands_out_a_function_pointer_with_a_check_answers_as_cargo_run_or_is_refused()
+fn an_instance_two_libraries_share_that_hands_out_a_function_pointer_with_a_check_answers_as_cargo_run()
  {
     let shared = "use std::hint::black_box;\n\npub fn pointer<T: Into<u8> + Copy>() -> fn(T) -> u8 {\n    |t| t.into() + black_box(200)\n}\n";
     let user = "use std::hint::black_box;\n\npub fn use_it() -> u8 {\n    m::pointer::<u8>()(black_box(1)).wrapping_sub(200)\n}\n";
@@ -30945,13 +31040,8 @@ fn an_instance_two_libraries_share_that_hands_out_a_function_pointer_with_a_chec
         );
         let live = project.serve(&[], &Project::TOKEN);
         let reply = live.get("/");
-        if reply.status == 501 {
-            let reason = match Foreign::elsewhere() {
-                true => "while the page is analysed for another target",
-                false => {
-                    "two libraries share an instance of a generic function with other overflow checks"
-                }
-            };
+        if reply.status == 501 && Foreign::elsewhere() {
+            let reason = "while the page is analysed for another target";
             assert!(reply.body.contains(reason), "{name}: {}", reply.body);
             continue;
         }
