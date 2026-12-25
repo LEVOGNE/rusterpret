@@ -159,8 +159,8 @@ numbers stand beside the ones above, which were taken on a quiet machine as well
 - **The long run of `measure.py`, four clients on four pages,** 100,000 preparations with 0.1.38
   and 20,000 with 0.1.37: after 20,000 the analysis processes hold 345.5 MiB of anonymous memory
   where 0.1.37 holds 303.8 MiB, and 358.4 MiB after 100,000, where 0.1.37 held 383.2 MiB on
-  2026-12-24. The anonymous memory of an analysis process moves in steps of about 19 MiB, near
-  53, 73 and 92 MiB: after 20,000 the four of 0.1.37 stood at 73.2, 72.8, 59.8 and 72.4 MiB and
+  2026-12-24. The anonymous memory of an analysis process moves in steps of about 19 MiB, most
+  readings near 53, 73 and 92 MiB and single ones between two steps: after 20,000 the four of 0.1.37 stood at 73.2, 72.8, 59.8 and 72.4 MiB and
   the four of 0.1.38 at 72.8, 83.2, 73.9 and 92.1 MiB, one of them at 91.8 MiB from the first
   reading on; after 100,000 those of 0.1.38 stood at 73.2, 92.5, 74.1 and 92.5 MiB. One run each
   does not show whether 0.1.38 reaches a step sooner: with 0.1.37 three of four stood at the
