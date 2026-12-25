@@ -1,0 +1,10 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<Prüfordner>/build/debug/build/rusterpret/a3792f1b5b1e16e2/out/acceptance-a3792f1b5b1e16e2)
+
+running 1 test
+test deep_random_overflow_checks_per_instance_answer_as_cargo_run_or_are_refused has been running for over 60 seconds
+deep38: seed 20261224, 209 states of 100 cases in 213.672441834s: 193 compared with cargo run, 16 refused with a known reason, 0 in a third state
+test deep_random_overflow_checks_per_instance_answer_as_cargo_run_or_are_refused ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 503 filtered out; finished in 213.67s
+

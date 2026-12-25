@@ -1,0 +1,20 @@
+<Prüfordner>/build/tmp/rusterpret-50748-instanced-pointer-b-off/site 50820
+HTTP/1.1 501 Not Implemented
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 693
+X-Rusterpret-Error: unsupported
+X-Rusterpret-Error-Kind: unsupported
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: fresh
+
+rusterpret: index.rs is valid Rust, but it goes beyond what this version can run.
+
+Not supported yet:
+  two libraries share an instance of a generic function with other overflow checks, and which of them the page would take is not followed yet
+
+Version 0.1.37 interprets one source file per page. The entry point is `pub fn run` with parameters of integer types up to 128 bits, `bool`, `&str` or `Option<&str>`, returning an integer, `String`, `&'static str` or a struct with the fields `status: u16`, `location: Option<String>` and `body: String`. Its parameters are taken from the address by name. An integer is sent as plain text, text as HTML. `pub fn post` answers a form sent with POST.

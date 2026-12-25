@@ -1,0 +1,23 @@
+failures:
+
+---- overflow_checks_that_differ_beside_crates_rustflags_and_opt_levels_answer_as_cargo_run_or_are_refused stdout ----
+
+thread 'overflow_checks_that_differ_beside_crates_rustflags_and_opt_levels_answer_as_cargo_run_or_are_refused' (1261008) panicked at tests/acceptance.rs:30411:13:
+assertion `left == right` failed: mixed-debug-assertions-flag: 44
+  left: 200
+ right: 501
+the log of the server at 127.0.0.1:39477:
+rusterpret: preparing the dependencies of $TMPDIR/wt38/.teststatus/deep/target/tmp/rusterpret-1171747-mixed-debug-assertions-flag/site with cargo ...
+prepared the dependencies of $TMPDIR/wt38/.teststatus/deep/target/tmp/rusterpret-1171747-mixed-debug-assertions-flag/site in 825 ms (ready: rusterpret-test-summed 0.1.0, strsim 0.11.1)
+rusterpret 0.1.38 serving $TMPDIR/wt38/.teststatus/deep/target/tmp/rusterpret-1171747-mixed-debug-assertions-flag/site
+http://127.0.0.1:39477/
+prepared index.rs version 1 in 694 ms (ready, 1079 library functions kept, 1059 translated, 2138 sent)
+GET /?n=0 -> 200 OK X-Rusterpret-Steps=867 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+its standard error:
+
+
+
+failures:
+    overflow_checks_that_differ_beside_crates_rustflags_and_opt_levels_answer_as_cargo_run_or_are_refused
+
+test result: FAILED. 493 passed; 1 failed; 11 ignored; 0 measured; 2 filtered out; finished in 175.66s

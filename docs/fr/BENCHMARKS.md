@@ -47,6 +47,75 @@ avec un programme plus ancien, fixe l'état du cache de pages avant chaque exéc
 qu'utilisent les autres processus, et fait les autres mesures d'une section. `CONTRIBUTING.md`
 décrit ses phases.
 
+## 0.1.38
+
+Mesuré le 2026-12-25 sur la machine Linux décrite sous 0.0.3, avec la même toolchain que la 0.1.37,
+sur une machine calme : un redémarrage à 05:31 avait mis fin à la vérification quotidienne du
+système, les 9 attentes d'une charge inférieure à 0.9 l'ont toutes atteinte, la plus longue après 30
+s, et d'autres processus ont utilisé 0.03 à 0.45 processeur pendant une exécution. La pression
+d'entrée et de sortie que signale le noyau, lue toutes les 30 s, était de 2.1 pour cent des 10
+dernières secondes en médiane et de 42.2 pour cent au plus, à des moments où une exécution lisait la
+bibliothèque qu'elle avait retirée du cache de pages. Ce qui a changé sur le chemin d'une requête :
+rien pour un projet dont les paquets partagent les vérifications des dépassements de la page ; pour
+un projet dont les paquets diffèrent, le compilateur est interrogé sur les instances que chaque
+crate exporte. Les phases `benchmarks` et `crates` de `measure.py` ont tourné contre la 0.1.37 telle
+qu'installée depuis crates.io, de 08:40 à 08:54, sur la compilation release de `e5876431`, dont le
+programme est celui du tag (`research/2026-12-24-0.1.38/measurement/`).
+
+| Environnement | Valeur |
+| --- | --- |
+| Machine | AMD Ryzen 9 3950X, 16 cœurs, 32 threads, 60 GiB de mémoire |
+| Disque des dossiers mesurés | WDC WD30EFRX, un disque dur rotatif de 3 TB, avec ext4 (`noatime`) |
+| Système | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, en marche depuis le redémarrage du 2026-12-25 à 05:31 |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Compilation | profil `release` avec les valeurs par défaut de cargo, binaire de 3,036,104 octets, la compilation du commit `e5876431` |
+| Comparé avec | `rusterpret` 0.1.37 tel qu'installé depuis crates.io, 2,952,240 octets |
+| Limites | 100,000,000 pas, 1,000 appels imbriqués, une pile de 4 MiB et un tas de 64 MiB par requête |
+| Charge | les 9 attentes d'une charge inférieure à 0.9 l'ont toutes atteinte ; d'autres processus ont utilisé 0.03 à 0.45 processeur pendant une exécution ; aucune exécution n'a été répétée |
+| Fréquence du processeur | gouverneur `schedutil` avec `acpi-cpufreq` : le processeur abaisse sa fréquence quand il n'a rien à faire |
+
+### Requêtes dans la 0.1.38
+
+Trois exécutions du benchmark par programme à tour de rôle, sans l'interface, la bibliothèque
+retirée du cache de pages avant chaque exécution. La médiane et le p95 les plus bas et les plus
+hauts des trois exécutions, en millisecondes.
+
+| Mesure | Échantillons | Médiane 0.1.37 | 0.1.37 p95 | Médiane 0.1.38 | 0.1.38 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| du démarrage du processus à l'ouverture du port | 20 | 6.752 à 7.336 | 10.373 à 11.021 | 7.122 à 7.142 | 7.766 à 9.073 |
+| première requête d'un processus neuf | 20 | 35.607 à 37.700 | 46.288 à 51.981 | 37.050 à 49.078 | 58.654 à 59.400 |
+| requête sur une version réutilisée, 7 lignes | 5,000 | 0.146 à 0.169 | 0.182 à 0.230 | 0.161 à 0.189 | 0.203 à 0.241 |
+| requête après une modification, 7 lignes | 300 | 6.129 à 6.334 | 7.866 à 20.316 | 6.134 à 6.300 | 8.635 à 9.441 |
+| requête après une modification, 59 lignes | 300 | 7.880 à 7.996 | 8.789 à 11.268 | 7.867 à 7.975 | 9.022 à 11.609 |
+| requête après une modification, erreur de type | 300 | 10.423 à 10.568 | 11.734 à 25.377 | 10.391 à 10.432 | 11.078 à 14.910 |
+| requête après une modification, 196 lignes | 300 | 35.474 à 35.578 | 45.376 à 46.983 | 35.376 à 35.884 | 44.233 à 49.116 |
+| requête après une modification d'un module, 101 lignes | 300 | 24.765 à 24.943 | 33.476 à 34.668 | 24.664 à 24.818 | 31.752 à 33.239 |
+| requête fib(27) interprétée | 30 | 31.199 à 31.603 | 32.820 à 37.698 | 30.232 à 31.088 | 31.599 à 32.729 |
+| requête arrêtée par la limite de pas | 10 | 468.910 à 487.772 | 494.761 à 498.330 | 475.254 à 480.590 | 482.513 à 487.034 |
+| formulaire qui stocke une affaire (`sync_all`) | 300 | 67.107 à 67.132 | 78.274 à 78.911 | 67.122 à 67.154 | 78.471 à 78.576 |
+| formulaire pour une affaire déjà stockée | 300 | 0.398 à 0.442 | 0.758 à 0.809 | 0.438 à 0.441 | 0.759 à 0.795 |
+
+- **Les médianes de onze lignes chevauchent celles de la 0.1.37, et une est plus basse avec la
+  0.1.38 :** fib(27), 30.232 à 31.088 ms à côté de 31.199 à 31.603 ms. Le fib(27) natif dans le
+  processus du test, qui n'exécute aucun code de Rusterpret, est plus haut dans les mêmes
+  exécutions, 0.662 à 0.669 ms à côté de 0.633 à 0.649 ms, ce n'est donc pas un gain de la 0.1.38
+  (M5 de l'inventaire). Aucune ligne n'est plus haute.
+- **Des onze programmes d'exemple, aucun ne sort du lot,** avec les mêmes pas.
+- **Le binaire est plus grand de 83,864 octets** que celui de la 0.1.37 ; l'analyse des instances
+  que chaque crate exporte est du code nouveau, aucune autre cause n'est avancée.
+
+### Une page d'un projet dans la 0.1.38
+
+- **La phase `crates`, trois exécutions du nouveau programme,** un projet dont les paquets partagent
+  les réglages de la page : le premier démarrage prépare les dépendances en 383 à 611 ms, les
+  démarrages suivants en 121 à 124 ms ; la requête après une modification de la page prend 6.92 à
+  6.95 ms en médiane, après une modification de `Cargo.toml` 127.8 à 128.7 ms, là où la 0.1.37
+  prenait 132.1 à 133.2 ms le soir du 2026-12-24 ; une requête inchangée 0.44 à 0.54 ms.
+- **Un projet dont les paquets ont d'autres vérifications des dépassements** n'a pas été mesuré : un
+  tel projet était refusé avec 501 jusqu'à la 0.1.37, il n'y a donc rien à comparer, et son prix, le
+  compilateur interrogé sur les instances que chaque crate exporte dans un dossier de compilation
+  propre, reste ouvert (M12 de l'inventaire).
+
 ## 0.1.37
 
 Mesuré le 2026-12-24 sur la machine Linux décrite sous 0.0.3, avec la même toolchain que la 0.1.36.

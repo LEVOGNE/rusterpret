@@ -1,0 +1,7 @@
+running 1 test
+test documents_and_installer_stay_in_step ... FAILED
+thread 'documents_and_installer_stay_in_step' (16865457) panicked at <Prüfordner>/observed/tests/acceptance.rs:10855:13:
+assertion `left == right` failed: docs/de/CHANGELOG.md: headings differ from CHANGELOG.md
+  left: [1, 41, 455]
+ right: [1, 42, 462]
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 496 filtered out; finished in 0.01s

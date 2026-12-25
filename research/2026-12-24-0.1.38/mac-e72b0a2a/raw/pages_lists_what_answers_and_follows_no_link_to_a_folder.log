@@ -1,0 +1,15 @@
+
+running 1 test
+test pages_lists_what_answers_and_follows_no_link_to_a_folder ... ok
+
+successes:
+
+---- pages_lists_what_answers_and_follows_no_link_to_a_folder stdout ----
+pages_lists_what_answers_and_follows_no_link_to_a_folder: fs-links: the test not run: its kind fs-links is switched off by RUSTERPRET_TEST_SKIP
+
+
+successes:
+    pages_lists_what_answers_and_follows_no_link_to_a_folder
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 503 filtered out; finished in 0.00s
+

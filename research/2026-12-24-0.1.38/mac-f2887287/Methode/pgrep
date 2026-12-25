@@ -1,0 +1,27 @@
+#!/opt/homebrew/bin/python3
+import os,subprocess,sys,select,time
+from pathlib import Path
+p=subprocess.run(['/usr/bin/pgrep',*sys.argv[1:]],capture_output=True)
+root=Path(os.environ['TMPDIR'])
+if p.returncode==0 and len(sys.argv)==3 and sys.argv[1]=='-P':
+ parent=int(sys.argv[2]); kids=[int(x) for x in p.stdout.split()]
+ with (root/'out/orphan').open('a') as f:
+  for pid in [parent,*kids]:
+   print(subprocess.check_output(['/bin/ps','-p',str(pid),'-o','pid=,ppid=,command='],text=True).strip(),file=f)
+ if len(kids)==1:
+  proj=root/'build/tmp'/f'rusterpret-{os.getppid()}-seeded-orphan'
+  caches=list((proj/'cache').glob('*/ready'))
+  if len(caches)==1:
+   cache=caches[0].parent
+   if os.fork()==0:
+    for fd in [0,1,2]: os.dup2(os.open('/dev/null',os.O_RDWR),fd)
+    with (root/'out/orphan').open('a',buffering=1) as f:
+     q=select.kqueue(); pid=kids[0]
+     try:
+      q.control([select.kevent(pid,filter=select.KQ_FILTER_PROC,flags=select.KQ_EV_ADD,fflags=select.KQ_NOTE_EXIT)],0,0)
+      print('worker',pid,'before',cache.is_dir(),sorted(x.name for x in cache.glob('seed-*')),file=f)
+      ev=q.control([],1,60)
+      print('worker',pid,'NOTE_EXIT',bool(ev),'cache-present',cache.is_dir(),'seed files',sorted(x.name for x in cache.glob('seed-*')),file=f)
+     except OSError as exc: print(exc,file=f)
+    os._exit(0)
+sys.stdout.buffer.write(p.stdout);sys.exit(p.returncode)

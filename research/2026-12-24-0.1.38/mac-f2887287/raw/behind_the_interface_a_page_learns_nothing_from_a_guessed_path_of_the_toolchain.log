@@ -1,0 +1,15 @@
+
+running 1 test
+test behind_the_interface_a_page_learns_nothing_from_a_guessed_path_of_the_toolchain ... ok
+
+successes:
+
+---- behind_the_interface_a_page_learns_nothing_from_a_guessed_path_of_the_toolchain stdout ----
+behind_the_interface_a_page_learns_nothing_from_a_guessed_path_of_the_toolchain: isolation-probe: the test not run: its kind isolation-probe is switched off by RUSTERPRET_TEST_SKIP
+
+
+successes:
+    behind_the_interface_a_page_learns_nothing_from_a_guessed_path_of_the_toolchain
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 506 filtered out; finished in 0.00s
+

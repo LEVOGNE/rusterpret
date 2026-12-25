@@ -1,0 +1,357 @@
+diff --git a/testctl.py b/testctl.py
+index ae448608..55b63ec2 100644
+--- a/testctl.py
++++ b/testctl.py
+@@ -116,0 +117,37 @@ class Foreign(Area):
++class Changed(Foreign):
++    early = True
++    TESTS = Path("tests/acceptance.rs")
++    HEAD = re.compile(r"^#\[test\]\n(?:#\[[^\n]*\]\n)*fn ([a-z0-9_]+)\(", re.M)
++
++    def __init__(self, name, profiles):
++        Area.__init__(self, name, [], profiles, timeout=900)
++
++    @classmethod
++    def bodies(cls, text):
++        found = {}
++        heads = list(cls.HEAD.finditer(text))
++        for at, head in enumerate(heads):
++            end = heads[at + 1].start() if at + 1 < len(heads) else len(text)
++            found[head.group(1)] = text[head.start():end]
++        return found
++
++    @staticmethod
++    def tag(root):
++        done = subprocess.run(["git", "describe", "--tags", "--abbrev=0", "--match", "v*"], cwd=root, capture_output=True, text=True)
++        return done.stdout.strip() if done.returncode == 0 else ""
++
++    def chosen(self, root):
++        tag = self.tag(root)
++        if not tag:
++            return tag, []
++        earlier = subprocess.run(["git", "show", f"{tag}:{self.TESTS}"], cwd=root, capture_output=True, text=True)
++        before = self.bodies(earlier.stdout) if earlier.returncode == 0 else {}
++        now = self.bodies((Path(root) / self.TESTS).read_text())
++        apart = {test for test, _ in self.APART}
++        return tag, sorted(name for name, body in now.items() if before.get(name) != body and name not in apart)
++
++    def arguments(self, control):
++        _, names = self.chosen(control.base)
++        return ["cargo", "test", "--test", "acceptance", "--", "--exact", *names] if names else []
++
++
+@@ -353,0 +391,22 @@ class Candidate:
++class Pressure:
++    FILE = Path("/proc/pressure/io")
++    LIMIT = 25.0
++
++    @classmethod
++    def now(cls):
++        try:
++            first = cls.FILE.read_text().splitlines()[0]
++        except (OSError, IndexError):
++            return None
++        found = re.search(r"avg10=([0-9.]+)", first)
++        return float(found.group(1)) if found else None
++
++    @classmethod
++    def heavy(cls, value):
++        return value is not None and value > cls.LIMIT
++
++    @classmethod
++    def shown(cls, value):
++        return "not reported by this system" if value is None else f"{value:.2f} percent"
++
++
+@@ -405,0 +465 @@ class TestControl:
++        Changed("foreign-new", ("quick",)),
+@@ -440,0 +501 @@ class TestControl:
++        self.pressure_at_start = Pressure.now()
+@@ -470,0 +532,4 @@ class TestControl:
++        pressure = Pressure.now()
++        if arguments.profile == "full" and Pressure.heavy(pressure):
++            print(f"nothing started: the disk is under pressure ({Pressure.shown(pressure)} of the last 10 s in {Pressure.FILE}, above {Pressure.LIMIT:.0f}), and tests of time fail under it whatever the code; full waits for a quiet disk")
++            return 2
+@@ -585,0 +651,6 @@ class TestControl:
++        early = getattr(area, "early", False)
++        if early and not command:
++            tag, _ = area.chosen(self.base)
++            since = f"since {tag}" if tag else "because no tag is known"
++            self.outcomes.append(Outcome("skipped", area.name, f"no test is new or changed {since}"))
++            return
+@@ -604,0 +676,6 @@ class TestControl:
++        if early:
++            ran, _ = self.counted(log.read_text(errors="replace"))
++            tag, _ = area.chosen(self.base)
++            detail = f"{result}, {ran} tests new or changed since {tag} run under {configuration['target']}, {duration} s, {log.relative_to(self.ROOT)}; an early warning, never a proof for foreign-target, which full runs"
++            self.outcomes.append(Outcome("partial" if passed else "incomplete", area.name, detail))
++            return
+@@ -621,0 +699 @@ class TestControl:
++            pressure_at_start=self.pressure_at_start,
+@@ -628 +706 @@ class TestControl:
+-            if self.load_at_start <= self.CALM:
++            if self.load_at_start <= self.CALM and not Pressure.heavy(self.pressure_at_start):
+@@ -693,0 +772 @@ class TestControl:
++        pressed = f", above {Pressure.LIMIT:.0f}: a red test of time under this pressure says nothing about the code" if Pressure.heavy(self.pressure_at_start) else ""
+@@ -694,0 +774 @@ class TestControl:
++        print(f"pressure of the disk at the start {Pressure.shown(self.pressure_at_start)}{pressed}")
+diff --git a/tests/acceptance.rs b/tests/acceptance.rs
+index 60116dc8..f962d047 100644
+--- a/tests/acceptance.rs
++++ b/tests/acceptance.rs
+@@ -22483,3 +22482,0 @@ fn behind_the_interface_an_include_of_the_cargo_home_into_the_served_folder_is_t
+-    if !Ground::runs("the test", &["isolation-probe"]) {
+-        return;
+-    }
+@@ -22998,0 +22996,2 @@ fn a_new_server_leaves_the_runs_of_a_living_server_and_removes_those_of_an_ended
++    let pending = calls.join(format!("{ended}.lock-pending"));
++    Live::put(&pending, b"");
+@@ -23010,0 +23010,4 @@ fn a_new_server_leaves_the_runs_of_a_living_server_and_removes_those_of_an_ended
++    assert!(
++        !pending.exists(),
++        "the lock a killed server had not yet renamed into place is removed"
++    );
+@@ -29822 +29825 @@ fn tangle_a_denied_lint_from_a_configuration_is_capped_for_a_crate_and_holds_for
+-fn tangle_a_profile_with_other_overflow_checks_for_one_package_of_the_chain_is_refused() {
++fn tangle_a_profile_with_other_overflow_checks_for_one_package_of_the_chain_answers_as_cargo_run() {
+@@ -29839 +29842,4 @@ fn tangle_a_profile_with_other_overflow_checks_for_one_package_of_the_chain_is_r
+-        ways: &[("plain", Some("is compiled with overflow-checks off and the page with overflow-checks on")), ("interface", Some("is compiled with overflow-checks off and the page with overflow-checks on"))],
++        ways: match Foreign::apple() {
++            true => &[("plain", Some("while the page is analysed for another target")), ("interface", Some("while the page is analysed for another target"))],
++            false => &[("plain", None), ("interface", None)],
++        },
+@@ -29848,4 +29854,4 @@ impl Instanced {
+-    const LIBRARY: &'static str = "use std::hint::black_box;\nuse std::ops::Add;\n\npub fn plain_add(a: u8, b: u8) -> u8 {\n    a + b\n}\n\n#[inline]\npub fn inline_add(a: u8, b: u8) -> u8 {\n    a + b\n}\n\npub fn generic_trait_add<T: Add<Output = T>>(a: T, b: T) -> T {\n    a + b\n}\n\npub fn generic_own<T: Into<u32>>(a: T) -> u8 {\n    let x = a.into() as u8;\n    x + black_box(200)\n}\n\npub fn sum_inside(v: &[u8]) -> u8 {\n    v.iter().sum()\n}\n\npub fn sum_generic<I: Iterator<Item = u8>>(i: I) -> u8 {\n    i.sum()\n}\n\npub fn pow_inside(a: u8) -> u8 {\n    a.pow(3)\n}\n\npub fn pow_generic<T: Into<u32>>(a: T) -> u8 {\n    (a.into() as u8).pow(3)\n}\n\npub fn shared() -> u8 {\n    black_box([200u8, 100]).iter().copied().sum()\n}\n\npub fn closure_inside(a: u8) -> u8 {\n    let f = |x: u8| x + black_box(200);\n    f(a)\n}\n\npub fn neg_inside(a: i8) -> i8 {\n    -a\n}\n\npub fn shl_inside(a: u8, by: u32) -> u8 {\n    a << by\n}\n";
+-    const PAGE: &'static str = "use std::hint::black_box;\n\npub fn run(n: i32) -> String {\n    let (a, b) = (black_box(200u8), black_box(100u8));\n    let value: i64 = match n {\n        0 => (a + b) as i64,\n        1 => [a, b].iter().sum::<u8>() as i64,\n        2 => [a, b].iter().copied().sum::<u8>() as i64,\n        3 => b.pow(3) as i64,\n        4 => l::plain_add(a, b) as i64,\n        5 => l::inline_add(a, b) as i64,\n        6 => l::generic_trait_add(a, b) as i64,\n        7 => l::generic_own(b) as i64,\n        8 => l::sum_inside(&[a, b]) as i64,\n        9 => l::sum_generic([a, b].into_iter()) as i64,\n        10 => l::pow_inside(b) as i64,\n        11 => l::pow_generic(b) as i64,\n        12 => l::shared() as i64,\n        13 => l::closure_inside(b) as i64,\n        14 => l::neg_inside(black_box(-128)) as i64,\n        _ => l::shl_inside(black_box(1), black_box(9)) as i64,\n    };\n    value.to_string()\n}\n";
+-    const MAIN: &'static str = "fn main() {\n    std::panic::set_hook(Box::new(|_| {}));\n    for n in 0..16 {\n        match std::panic::catch_unwind(|| page::run(n)) {\n            Ok(value) => println!(\"{n} {value}\"),\n            Err(_) => println!(\"{n} panic\"),\n        }\n    }\n}\n";
+-    const CALLS: i32 = 16;
++    const LIBRARY: &'static str = "use std::hint::black_box;\nuse std::ops::Add;\n\npub fn plain_add(a: u8, b: u8) -> u8 {\n    a + b\n}\n\n#[inline]\npub fn inline_add(a: u8, b: u8) -> u8 {\n    a + b\n}\n\npub fn generic_trait_add<T: Add<Output = T>>(a: T, b: T) -> T {\n    a + b\n}\n\npub fn generic_own<T: Into<u32>>(a: T) -> u8 {\n    let x = a.into() as u8;\n    x + black_box(200)\n}\n\npub fn sum_inside(v: &[u8]) -> u8 {\n    v.iter().sum()\n}\n\npub fn sum_generic<I: Iterator<Item = u8>>(i: I) -> u8 {\n    i.sum()\n}\n\npub fn pow_inside(a: u8) -> u8 {\n    a.pow(3)\n}\n\npub fn pow_generic<T: Into<u32>>(a: T) -> u8 {\n    (a.into() as u8).pow(3)\n}\n\npub fn shared() -> u8 {\n    black_box([200u8, 100]).iter().copied().sum()\n}\n\npub fn closure_inside(a: u8) -> u8 {\n    let f = |x: u8| x + black_box(200);\n    f(a)\n}\n\npub fn neg_inside(a: i8) -> i8 {\n    -a\n}\n\npub fn shl_inside(a: u8, by: u32) -> u8 {\n    a << by\n}\n\n\npub struct Guard<T>(pub T, pub u8);\n\nimpl<T> Drop for Guard<T> {\n    fn drop(&mut self) {\n        black_box(self.1 + black_box(200));\n    }\n}\n\npub fn guarded() {\n    let _kept = Guard(1u8, black_box(100));\n}\n";
++    const PAGE: &'static str = "use std::hint::black_box;\n\npub fn run(n: i32) -> String {\n    let (a, b) = (black_box(200u8), black_box(100u8));\n    let value: i64 = match n {\n        0 => (a + b) as i64,\n        1 => [a, b].iter().sum::<u8>() as i64,\n        2 => [a, b].iter().copied().sum::<u8>() as i64,\n        3 => b.pow(3) as i64,\n        4 => l::plain_add(a, b) as i64,\n        5 => l::inline_add(a, b) as i64,\n        6 => l::generic_trait_add(a, b) as i64,\n        7 => l::generic_own(b) as i64,\n        8 => l::sum_inside(&[a, b]) as i64,\n        9 => l::sum_generic([a, b].into_iter()) as i64,\n        10 => l::pow_inside(b) as i64,\n        11 => l::pow_generic(b) as i64,\n        12 => l::shared() as i64,\n        13 => l::closure_inside(b) as i64,\n        14 => l::neg_inside(black_box(-128)) as i64,\n        15 => l::shl_inside(black_box(1), black_box(9)) as i64,\n        _ => {\n            let _dropped = l::Guard(0u8, black_box(100));\n            0\n        }\n    };\n    value.to_string()\n}\n";
++    const MAIN: &'static str = "fn main() {\n    std::panic::set_hook(Box::new(|_| {}));\n    for n in 0..17 {\n        match std::panic::catch_unwind(|| page::run(n)) {\n            Ok(value) => println!(\"{n} {value}\"),\n            Err(_) => println!(\"{n} panic\"),\n        }\n    }\n}\n";
++    const CALLS: i32 = 17;
+@@ -29861,3 +29867,119 @@ impl Instanced {
+-fn overflow_checks_that_differ_between_a_page_and_its_library_are_refused_where_each_instance_would_follow_its_own_crate()
+- {
+-    for level in [0u8, 3] {
++fn a_running_server_follows_the_overflow_checks_of_a_library_when_they_change_and_change_back() {
++    let laid = |name: &str, library: bool| {
++        Project::lay(
++            name,
++            &[
++                ("Cargo.toml", Instanced::manifest(0, true, library).as_str()),
++                ("index.rs", Instanced::PAGE),
++                ("src/main.rs", Instanced::MAIN),
++                (
++                    "rust-toolchain.toml",
++                    "[toolchain]\nchannel = \"nightly-2026-11-14\"\n",
++                ),
++                (
++                    "l/Cargo.toml",
++                    "[package]\nname = \"l\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n",
++                ),
++                ("l/src/lib.rs", Instanced::LIBRARY),
++            ],
++        )
++    };
++    let project = laid("instanced-switch", true);
++    let live = project.serve(&[], &Project::TOKEN);
++    for (step, library) in [true, false, true].into_iter().enumerate() {
++        let twin = laid(&format!("instanced-switch-native-{step}"), library);
++        let native = Fold::run(&twin);
++        assert!(
++            native.status.success(),
++            "{}",
++            String::from_utf8_lossy(&native.stderr)
++        );
++        let expected = String::from_utf8_lossy(&native.stdout).into_owned();
++        fs::write(
++            project.site.join("Cargo.toml"),
++            Instanced::manifest(0, true, library),
++        )
++        .expect("the manifest of the step");
++        if Foreign::apple() && !library {
++            let reply = live.get("/?n=0");
++            assert!(
++                reply.status == 501
++                    && reply
++                        .body
++                        .contains("while the page is analysed for another target"),
++                "step {step}: {}",
++                reply.body
++            );
++            continue;
++        }
++        let mut answered = String::new();
++        for n in 0..Instanced::CALLS {
++            let reply = live.get(&format!("/?n={n}"));
++            let value = match reply.status {
++                200 => reply.body.trim().to_owned(),
++                500 => String::from("panic"),
++                other => panic!("step {step}, call {n}: {other} {}", reply.body),
++            };
++            answered.push_str(&format!("{n} {value}\n"));
++        }
++        assert_eq!(
++            answered,
++            expected,
++            "step {step}, library checks {library}\n{}",
++            live.told()
++        );
++    }
++}
++
++#[test]
++fn an_instance_two_libraries_share_with_other_overflow_checks_is_refused() {
++    let library = |name: &str| {
++        format!("pub fn {name}(values: &[u8]) -> u8 {{\n    values.iter().sum()\n}}\n")
++    };
++    let (one, two) = (library("first"), library("second"));
++    let project = Project::lay(
++        "instanced-two",
++        &[
++            (
++                "Cargo.toml",
++                "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nla = { path = \"la\" }\nlb = { path = \"lb\" }\n\n[profile.dev]\nopt-level = 0\noverflow-checks = true\n\n[profile.dev.package.la]\noverflow-checks = false\n",
++            ),
++            (
++                "index.rs",
++                "pub fn run() -> String {\n    let values = [std::hint::black_box(200u8), 100];\n    format!(\"{} {} {}\", la::first(&[1]), lb::second(&[1]), values.iter().sum::<u8>())\n}\n",
++            ),
++            (
++                "rust-toolchain.toml",
++                "[toolchain]\nchannel = \"nightly-2026-11-14\"\n",
++            ),
++            (
++                "la/Cargo.toml",
++                "[package]\nname = \"la\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n",
++            ),
++            ("la/src/lib.rs", one.as_str()),
++            (
++                "lb/Cargo.toml",
++                "[package]\nname = \"lb\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n",
++            ),
++            ("lb/src/lib.rs", two.as_str()),
++        ],
++    );
++    let live = project.serve(&[], &Project::TOKEN);
++    let reply = live.get("/");
++    assert_eq!(reply.status, 501, "{}\n{}", reply.body, live.told());
++    assert!(
++        (reply.body.contains(
++            "two libraries share an instance of a generic function with other overflow checks"
++        ) || (Foreign::apple()
++            && reply
++                .body
++                .contains("while the page is analysed for another target"))),
++        "{}",
++        reply.body
++    );
++}
++
++#[test]
++fn overflow_checks_of_a_page_and_its_library_follow_each_instance_as_cargo_run() {
++    let mut differ = Vec::new();
++    for level in [0u8, 1, 3] {
+@@ -29898,0 +30021,12 @@ fn overflow_checks_that_differ_between_a_page_and_its_library_are_refused_where_
++                if Foreign::apple() && page != library {
++                    let reply = live.get("/?n=0");
++                    assert!(
++                        reply.status == 501
++                            && reply
++                                .body
++                                .contains("while the page is analysed for another target"),
++                        "{name}: {}",
++                        reply.body
++                    );
++                    continue;
++                }
+@@ -29902,16 +30036,4 @@ fn overflow_checks_that_differ_between_a_page_and_its_library_are_refused_where_
+-                    let value = match (reply.status, page == library) {
+-                        (200, true) => reply.body.trim().to_owned(),
+-                        (500, true) => String::from("panic"),
+-                        (501, false) => {
+-                            assert!(
+-                                reply.body.contains(&format!(
+-                                    "the crate `l` is compiled with overflow-checks {} and the page with overflow-checks {}",
+-                                    if library { "on" } else { "off" },
+-                                    if page { "on" } else { "off" }
+-                                )),
+-                                "{name}, call {n}: {}",
+-                                reply.body
+-                            );
+-                            continue;
+-                        }
+-                        (other, _) => panic!("{name}, call {n}: {other} {}", reply.body),
++                    let value = match reply.status {
++                        200 => reply.body.trim().to_owned(),
++                        500 => String::from("panic"),
++                        other => panic!("{name}, call {n}: {other} {}", reply.body),
+@@ -29921,2 +30043,2 @@ fn overflow_checks_that_differ_between_a_page_and_its_library_are_refused_where_
+-                if page == library {
+-                    assert_eq!(answered, expected, "{name}\n{}", live.told());
++                if answered != expected {
++                    differ.push(format!("{name}\nnative\n{expected}interpreted\n{answered}"));
+@@ -29926,0 +30049 @@ fn overflow_checks_that_differ_between_a_page_and_its_library_are_refused_where_
++    assert!(differ.is_empty(), "{}", differ.join("\n"));
+@@ -29930 +30053 @@ fn overflow_checks_that_differ_between_a_page_and_its_library_are_refused_where_
+-fn tangle_a_page_without_overflow_checks_and_a_library_with_them_is_refused() {
++fn tangle_a_page_without_overflow_checks_and_a_library_with_them_answers_as_cargo_run() {
+@@ -29945 +30068,4 @@ fn tangle_a_page_without_overflow_checks_and_a_library_with_them_is_refused() {
+-        ways: &[("plain", Some("is compiled with overflow-checks on and the page with overflow-checks off")), ("interface", Some("is compiled with overflow-checks on and the page with overflow-checks off"))],
++        ways: match Foreign::apple() {
++            true => &[("plain", Some("while the page is analysed for another target")), ("interface", Some("while the page is analysed for another target"))],
++            false => &[("plain", None), ("interface", None)],
++        },
+@@ -34880,0 +35007,12 @@ fn an_error_in_a_local_library_and_in_a_crate_of_a_registry_names_the_place_carg
++    let relative = Mistaken::project("mistaken-crates-relative");
++    let mut set = Project::TOKEN.to_vec();
++    set.push(("CARGO_HOME", "../site/../cargo-home"));
++    let beside = relative.serve(&["--api"], &set);
++    let raw = beside
++        .api("run", r#"{"page":"/","arguments":{"x":2}}"#)
++        .body;
++    assert!(
++        raw.contains("<cargo-home>/vendor/") && !raw.contains(&relative.home.display().to_string()),
++        "a cargo home that is set by a relative path is named by the compiler with its whole path, and that is replaced too: {raw}"
++    );
++    drop(beside);
+@@ -34994,12 +35131,0 @@ fn an_error_in_a_local_library_and_in_a_crate_of_a_registry_names_the_place_carg
+-    let relative = Mistaken::project("mistaken-crates-relative");
+-    let mut set = Project::TOKEN.to_vec();
+-    set.push(("CARGO_HOME", "../site/../cargo-home"));
+-    let beside = relative.serve(&["--api"], &set);
+-    let raw = beside
+-        .api("run", r#"{"page":"/","arguments":{"x":2}}"#)
+-        .body;
+-    assert!(
+-        raw.contains("<cargo-home>/vendor/") && !raw.contains(&relative.home.display().to_string()),
+-        "a cargo home that is set by a relative path is named by the compiler with its whole path, and that is replaced too: {raw}"
+-    );
+-    drop(beside);
+@@ -35582,0 +35709,23 @@ fn the_test_control_ends_the_processes_of_an_area_it_stops_and_no_others() {
++#[test]
++fn the_tests_new_or_changed_since_the_last_tag_are_found_by_name_and_body() {
++    let root = env!("CARGO_MANIFEST_DIR");
++    let script = format!(
++        "import sys\nsys.path.insert(0, {root:?})\nfrom testctl import Changed\nbefore = Changed.bodies('#[test]\\nfn kept() {{\\n    one();\\n}}\\n\\n#[test]\\n#[ignore]\\nfn changed() {{\\n    two();\\n}}\\n')\nnow = Changed.bodies('#[test]\\nfn kept() {{\\n    one();\\n}}\\n\\n#[test]\\n#[ignore]\\nfn changed() {{\\n    three();\\n}}\\n\\n#[test]\\nfn added() {{\\n}}\\n')\nprint(sorted(name for name, body in now.items() if before.get(name) != body))\n"
++    );
++    let output = Command::new("python3")
++        .args(["-I", "-B", "-c", &script])
++        .output()
++        .expect("python3 must run");
++    assert_eq!(
++        String::from_utf8_lossy(&output.stdout),
++        "['added', 'changed']\n",
++        "{}",
++        String::from_utf8_lossy(&output.stderr)
++    );
++    let control = fs::read_to_string(Path::new(root).join("testctl.py")).expect("the test control");
++    assert!(
++        control.contains("an early warning, never a proof for foreign-target"),
++        "the area foreign-new is reported as a warning and never as a proof"
++    );
++}
++
+@@ -35601 +35750 @@ fn the_budget_of_quick_follows_the_last_calm_run_and_only_quick() {
+-        control.contains("if self.load_at_start <= self.CALM:\n                updated[\"calm_duration_seconds\"] = duration"),
++        control.contains("if self.load_at_start <= self.CALM and not Pressure.heavy(self.pressure_at_start):\n                updated[\"calm_duration_seconds\"] = duration"),

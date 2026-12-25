@@ -16,7 +16,7 @@ extern crate rustc_middle;
 extern crate rustc_span;
 extern crate rustc_structures;
 
-use std::collections::{HashMap, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::ffi::OsString;
 use std::fmt::{self, Write as _};
 use std::fs;
@@ -6120,6 +6120,7 @@ impl Stock {
                 environment: Vec::new(),
                 base: Seal::default(),
                 told: false,
+                profiles: Vec::new(),
             },
             library,
             &mut seed,
@@ -6158,6 +6159,7 @@ impl Stock {
     }
 
     fn store(&self, file: &Path) {
+        Lineage::end_if_orphaned();
         let Some(folder) = file.parent() else {
             return;
         };
@@ -6227,8 +6229,325 @@ enum Mode {
     Loose,
 }
 
+struct Optional {
+    found: bool,
+}
+
+impl<'tcx> mir::visit::Visitor<'tcx> for Optional {
+    fn visit_operand(&mut self, operand: &mir::Operand<'tcx>, location: mir::Location) {
+        match operand {
+            mir::Operand::RuntimeChecks(mir::RuntimeChecks::OverflowChecks) => self.found = true,
+            mir::Operand::Constant(constant) => {
+                let ty = constant.const_.ty();
+                let hidden = ty.walk().any(|part| {
+                    part.as_type()
+                        .is_some_and(|part| matches!(part.kind(), ty::FnPtr(..) | ty::Dynamic(..)))
+                });
+                if hidden {
+                    self.found = true;
+                }
+            }
+            _ => {}
+        }
+        self.super_operand(operand, location);
+    }
+
+    fn visit_rvalue(&mut self, rvalue: &mir::Rvalue<'tcx>, location: mir::Location) {
+        if let mir::Rvalue::Cast(mir::CastKind::PointerCoercion(coercion, _), _, target) = rvalue {
+            let dynamic = target.walk().any(|part| {
+                part.as_type()
+                    .is_some_and(|part| matches!(part.kind(), ty::Dynamic(..)))
+            });
+            let pointed = matches!(
+                coercion,
+                ty::adjustment::PointerCoercion::ReifyFnPointer(_)
+                    | ty::adjustment::PointerCoercion::ClosureFnPointer(_)
+            );
+            if pointed || (dynamic && matches!(coercion, ty::adjustment::PointerCoercion::Unsize)) {
+                self.found = true;
+            }
+        }
+        self.super_rvalue(rvalue, location);
+    }
+}
+
+struct Makers<'tcx> {
+    uniform: bool,
+    mark: u64,
+    reached: HashMap<Instance<'tcx>, bool>,
+    settings: HashMap<CrateNum, (bool, bool, Vec<CrateNum>)>,
+    split: bool,
+    exported: Option<HashMap<(DefId, ty::GenericArgs<'tcx>), Vec<CrateNum>>>,
+}
+
+impl<'tcx> Makers<'tcx> {
+    fn of(tcx: TyCtxt<'tcx>, profiles: &[String]) -> Makers<'tcx> {
+        let named: HashMap<String, CrateNum> = tcx
+            .crates(())
+            .iter()
+            .map(|krate| (tcx.crate_name(*krate).to_string(), *krate))
+            .collect();
+        let mut settings = HashMap::new();
+        for profile in profiles {
+            let parts: Vec<&str> = profile.split(Crates::PROFILED).collect();
+            let [name, checks, shares, below] = parts[..] else {
+                continue;
+            };
+            let Some(krate) = named.get(name) else {
+                continue;
+            };
+            let below = below
+                .split(',')
+                .filter_map(|name| named.get(name).copied())
+                .collect();
+            settings.insert(*krate, (checks == "true", shares == "true", below));
+        }
+        let own = tcx.sess.overflow_checks();
+        let uniform = settings.values().all(|(checks, _, _)| *checks == own);
+        let mut hasher = DefaultHasher::new();
+        profiles.hash(&mut hasher);
+        Makers {
+            uniform,
+            mark: hasher.finish(),
+            settings,
+            split: false,
+            reached: HashMap::new(),
+            exported: None,
+        }
+    }
+
+    fn checks(&self, tcx: TyCtxt<'tcx>, maker: CrateNum) -> bool {
+        if self.uniform || maker == LOCAL_CRATE {
+            return tcx.sess.overflow_checks();
+        }
+        self.settings
+            .get(&maker)
+            .is_some_and(|(checks, _, _)| *checks)
+    }
+
+    fn shares(&self, tcx: TyCtxt<'tcx>, maker: CrateNum) -> bool {
+        match maker == LOCAL_CRATE {
+            true => self
+                .settings
+                .values()
+                .next()
+                .map_or_else(|| tcx.sess.opts.share_generics(), |(_, shares, _)| *shares),
+            false => self
+                .settings
+                .get(&maker)
+                .is_some_and(|(_, shares, _)| *shares),
+        }
+    }
+
+    fn reaches(&self, maker: CrateNum, other: CrateNum) -> bool {
+        match (maker == LOCAL_CRATE, self.settings.get(&maker)) {
+            (true, _) => true,
+            (false, Some((_, _, below))) => {
+                below.contains(&other) || !self.settings.contains_key(&other)
+            }
+            (false, None) => !self.settings.contains_key(&other),
+        }
+    }
+
+    fn exporters(
+        &mut self,
+        tcx: TyCtxt<'tcx>,
+        key: (DefId, ty::GenericArgs<'tcx>),
+    ) -> Vec<CrateNum> {
+        let exported = self.exported.get_or_insert_with(|| {
+            let mut exported: HashMap<(DefId, ty::GenericArgs<'tcx>), Vec<CrateNum>> =
+                HashMap::new();
+            let glue = tcx.lang_items().drop_glue_fn();
+            for krate in tcx.crates(()) {
+                for (symbol, _) in tcx.exported_generic_symbols(*krate) {
+                    let key = match *symbol {
+                        rustc_middle::middle::exported_symbols::ExportedSymbol::Generic(
+                            definition,
+                            arguments,
+                        ) => (definition, arguments),
+                        rustc_middle::middle::exported_symbols::ExportedSymbol::DropGlue(ty) => {
+                            match glue {
+                                Some(glue) => (glue, tcx.mk_args(&[ty.into()])),
+                                None => continue,
+                            }
+                        }
+                        _ => continue,
+                    };
+                    exported.entry(key).or_default().push(*krate);
+                }
+            }
+            exported
+        });
+        exported.get(&key).cloned().unwrap_or_default()
+    }
+
+    const SEARCHED: usize = 20_000;
+
+    fn overflowing(&mut self, tcx: TyCtxt<'tcx>, root: Instance<'tcx>) -> bool {
+        if let Some(known) = self.reached.get(&root) {
+            return *known;
+        }
+        let env = ty::TypingEnv::fully_monomorphized();
+        let mut seen: HashSet<Instance<'tcx>> = HashSet::new();
+        let mut open = vec![root];
+        let mut found = false;
+        while let Some(instance) = open.pop() {
+            if found || seen.len() > Self::SEARCHED {
+                found = true;
+                break;
+            }
+            if !seen.insert(instance) || self.reached.get(&instance) == Some(&false) {
+                continue;
+            }
+            if self.reached.get(&instance) == Some(&true) {
+                found = true;
+                continue;
+            }
+            let definition = instance.def_id();
+            match instance.def {
+                ty::InstanceKind::Intrinsic(_) | ty::InstanceKind::LlvmIntrinsic(_) => continue,
+                ty::InstanceKind::Item(_) if tcx.is_foreign_item(definition) => continue,
+                ty::InstanceKind::Virtual(..) => {
+                    found = true;
+                    continue;
+                }
+                ty::InstanceKind::Item(_)
+                    if !tcx.is_mir_available(definition)
+                        && !matches!(tcx.def_kind(definition), DefKind::Ctor(..)) =>
+                {
+                    found = true;
+                    continue;
+                }
+                _ => {}
+            }
+            let body = tcx.instance_mir(instance.def);
+            let mut optional = Optional { found: false };
+            mir::visit::Visitor::visit_body(&mut optional, body);
+            if optional.found {
+                found = true;
+                continue;
+            }
+            for block in body.basic_blocks.iter() {
+                let Some(terminator) = &block.terminator else {
+                    continue;
+                };
+                match &terminator.kind {
+                    mir::TerminatorKind::Assert { msg, .. } if msg.is_optional_overflow_check() => {
+                        found = true;
+                    }
+                    mir::TerminatorKind::Call { func, .. }
+                    | mir::TerminatorKind::TailCall { func, .. } => {
+                        let callee = instance.instantiate_mir_and_normalize_erasing_regions(
+                            tcx,
+                            env,
+                            ty::EarlyBinder::bind(tcx, func.ty(&body.local_decls, tcx)),
+                        );
+                        let ty::FnDef(called, arguments) = *callee.kind() else {
+                            found = true;
+                            continue;
+                        };
+                        let Some(arguments) = arguments.no_bound_vars() else {
+                            found = true;
+                            continue;
+                        };
+                        match Instance::try_resolve(tcx, env, called, arguments) {
+                            Ok(Some(next)) => {
+                                let generic = next.args.non_erasable_generics().next().is_some();
+                                let linked = !generic
+                                    && !next.def.requires_inline(tcx)
+                                    && !tcx.cross_crate_inlinable(next.def_id());
+                                if !linked {
+                                    open.push(next);
+                                }
+                            }
+                            _ => found = true,
+                        }
+                    }
+                    mir::TerminatorKind::Drop { place, .. } => {
+                        let dropped = instance.instantiate_mir_and_normalize_erasing_regions(
+                            tcx,
+                            env,
+                            ty::EarlyBinder::bind(tcx, place.ty(&body.local_decls, tcx).ty),
+                        );
+                        open.push(Instance::resolve_drop_glue(tcx, dropped));
+                    }
+                    _ => {}
+                }
+            }
+        }
+        self.reached.insert(root, found);
+        found
+    }
+
+    fn maker(&mut self, tcx: TyCtxt<'tcx>, caller: CrateNum, instance: Instance<'tcx>) -> CrateNum {
+        if self.uniform {
+            return LOCAL_CRATE;
+        }
+        let Some(definition) = instance.def.def_id_if_not_guaranteed_local_codegen() else {
+            return caller;
+        };
+        if tcx.is_foreign_item(definition) {
+            return definition.krate;
+        }
+        if definition.krate == caller {
+            return caller;
+        }
+        let generic = instance.args.non_erasable_generics().next().is_some();
+        let linked = match self.settings.contains_key(&definition.krate) {
+            true => tcx.is_reachable_non_generic(definition),
+            false => {
+                !generic
+                    && !instance.def.requires_inline(tcx)
+                    && !tcx.cross_crate_inlinable(definition)
+            }
+        };
+        if !generic && linked {
+            return definition.krate;
+        }
+        let never = tcx.def_kind(definition).has_codegen_attrs()
+            && tcx.codegen_fn_attrs(definition).inline == rustc_attr_ir::InlineAttr::Never;
+        if !self.shares(tcx, caller) && !never {
+            return caller;
+        }
+        if !generic {
+            return caller;
+        }
+        let key = match instance.def {
+            ty::InstanceKind::Item(item) => (item, instance.args),
+            ty::InstanceKind::Shim(ty::ShimKind::DropGlue(_, Some(_))) => {
+                match tcx.lang_items().drop_glue_fn() {
+                    Some(glue) => (glue, instance.args),
+                    None => return caller,
+                }
+            }
+            _ => return caller,
+        };
+        let exporters = self.exporters(tcx, key);
+        if exporters.contains(&caller) {
+            return caller;
+        }
+        let reached: Vec<CrateNum> = exporters
+            .into_iter()
+            .filter(|exporter| self.reaches(caller, *exporter))
+            .collect();
+        let settings: Vec<bool> = reached
+            .iter()
+            .map(|exporter| self.checks(tcx, *exporter))
+            .collect();
+        if settings.windows(2).any(|pair| pair[0] != pair[1]) && self.overflowing(tcx, instance) {
+            self.split = true;
+        }
+        reached
+            .into_iter()
+            .min_by_key(|exporter| tcx.stable_crate_id(*exporter))
+            .unwrap_or(caller)
+    }
+}
+
 struct Lowering<'tcx> {
     tcx: TyCtxt<'tcx>,
+    makers: Makers<'tcx>,
+    making: CrateNum,
     env: ty::TypingEnv<'tcx>,
     findings: Vec<Finding>,
     stock: Stock,
@@ -6240,8 +6559,8 @@ struct Lowering<'tcx> {
     start: usize,
     ground: u32,
     functions: Vec<Option<Function>>,
-    indices: HashMap<Instance<'tcx>, u32>,
-    queue: VecDeque<(Instance<'tcx>, u32)>,
+    indices: HashMap<(Instance<'tcx>, CrateNum), u32>,
+    queue: VecDeque<(Instance<'tcx>, CrateNum, u32)>,
     image: Vec<u8>,
     pool: HashMap<Vec<u8>, u32>,
     allocations: HashMap<AllocId, u64>,
@@ -6278,6 +6597,7 @@ impl<'tcx> Lowering<'tcx> {
         tcx: TyCtxt<'tcx>,
         stock: &mut Stock,
         checked: &mut Checked,
+        profiles: &[String],
     ) -> Result<Program, Vec<Finding>> {
         let loaded = Self::loaded(tcx, checked);
         if !loaded.is_empty() {
@@ -6285,7 +6605,7 @@ impl<'tcx> Lowering<'tcx> {
         }
         let allocating = Self::holders(tcx, |krate| tcx.has_global_allocator(krate));
         let Some(&holder) = allocating.first() else {
-            return Self::passes(tcx, stock);
+            return Self::passes(tcx, stock, profiles);
         };
         let ready = rustc_ast::expand::allocator::ALLOCATOR_METHODS
             .iter()
@@ -6321,7 +6641,7 @@ impl<'tcx> Lowering<'tcx> {
             veil: stock.veil.clone(),
             ..Stock::default()
         };
-        Self::passes(tcx, &mut own).map(|program| Program {
+        Self::passes(tcx, &mut own, profiles).map(|program| Program {
             stocked: 0,
             ..program
         })
@@ -6577,7 +6897,11 @@ impl<'tcx> Lowering<'tcx> {
         found
     }
 
-    fn passes(tcx: TyCtxt<'tcx>, stock: &mut Stock) -> Result<Program, Vec<Finding>> {
+    fn passes(
+        tcx: TyCtxt<'tcx>,
+        stock: &mut Stock,
+        profiles: &[String],
+    ) -> Result<Program, Vec<Finding>> {
         let crates: HashMap<u64, u128> = tcx
             .crates(())
             .iter()
@@ -6608,7 +6932,7 @@ impl<'tcx> Lowering<'tcx> {
         let mut outcome = Err(Vec::new());
         for mode in plan {
             let mark = stock.mark();
-            let mut lowering = Lowering::open(tcx, std::mem::take(stock), mode);
+            let mut lowering = Lowering::open(tcx, std::mem::take(stock), mode, profiles);
             outcome = lowering.pass();
             let (missed, tainted) = (lowering.missed, lowering.tainted);
             *stock = lowering.stock;
@@ -6634,7 +6958,12 @@ impl<'tcx> Lowering<'tcx> {
         })
     }
 
-    fn open(tcx: TyCtxt<'tcx>, mut stock: Stock, mode: Mode) -> Lowering<'tcx> {
+    fn open(
+        tcx: TyCtxt<'tcx>,
+        mut stock: Stock,
+        mode: Mode,
+        profiles: &[String],
+    ) -> Lowering<'tcx> {
         if stock.image.is_empty() {
             stock.image = vec![0; 16];
         }
@@ -6651,6 +6980,8 @@ impl<'tcx> Lowering<'tcx> {
             .collect();
         Lowering {
             tcx,
+            makers: Makers::of(tcx, profiles),
+            making: LOCAL_CRATE,
             env: ty::TypingEnv::fully_monomorphized(),
             findings: Vec::new(),
             mode,
@@ -6768,18 +7099,28 @@ impl<'tcx> Lowering<'tcx> {
         let Some(around) = known.or_else(|| self.around()) else {
             return Err(std::mem::take(&mut self.findings));
         };
-        while let Some((instance, index)) = self.queue.pop_front() {
+        while let Some((instance, maker, index)) = self.queue.pop_front() {
             if self.missed {
                 break;
             }
             self.stocking = index < self.base;
+            self.making = maker;
             let function = self.build(instance);
+            self.making = LOCAL_CRATE;
             if self.stocking {
                 self.stock.functions[index as usize] = function;
             } else {
                 self.functions[(index - self.base) as usize] = Some(function);
             }
             self.stocking = false;
+        }
+        if self.makers.split {
+            self.findings.push(Finding {
+                position: None,
+                text: String::from(
+                    "two libraries share an instance of a generic function with other overflow checks, and which of them the page would take is not followed yet",
+                ),
+            });
         }
         if self.missed || self.mode == Mode::Fill {
             return Err(std::mem::take(&mut self.findings));
@@ -6897,7 +7238,7 @@ impl<'tcx> Lowering<'tcx> {
                 .all(|constant| matches!(constant.kind(), ty::ConstKind::Value(_)))
     }
 
-    fn kept(&mut self, instance: Instance<'tcx>) -> Option<u32> {
+    fn kept(&mut self, instance: Instance<'tcx>, maker: CrateNum) -> Option<u32> {
         if !self.pure(instance) {
             return None;
         }
@@ -6906,11 +7247,22 @@ impl<'tcx> Lowering<'tcx> {
         } else {
             ""
         };
-        let checks = match self.tcx.sess.overflow_checks() {
+        let checks = match self.makers.checks(self.tcx, maker) {
             true => "",
             false => " unchecked",
         };
-        let key = format!("{}{declared}{checks}", self.tcx.symbol_name(instance).name);
+        let made = match self.makers.uniform {
+            true => String::new(),
+            false => format!(
+                " made by {} under {:016x}",
+                self.tcx.crate_name(maker),
+                self.makers.mark
+            ),
+        };
+        let key = format!(
+            "{}{declared}{checks}{made}",
+            self.tcx.symbol_name(instance).name
+        );
         if let Some(index) = self.stock.indices.get(&key) {
             return Some(*index);
         }
@@ -6932,7 +7284,7 @@ impl<'tcx> Lowering<'tcx> {
                     origin: None,
                 });
                 self.stock.indices.insert(key, index);
-                self.queue.push_back((instance, index));
+                self.queue.push_back((instance, maker, index));
                 Some(index)
             }
             Mode::Strict => {
@@ -7372,26 +7724,31 @@ impl<'tcx> Lowering<'tcx> {
     }
 
     fn function(&mut self, instance: Instance<'tcx>) -> u32 {
-        if let Some(index) = self.indices.get(&instance) {
+        let maker = self.makers.maker(self.tcx, self.making, instance);
+        if let Some(index) = self.indices.get(&(instance, maker)) {
             return *index;
         }
         if let Some(defined) = self.linked(instance) {
             let index = self.function(defined);
-            self.indices.insert(instance, index);
+            self.indices.insert((instance, maker), index);
             return index;
         }
-        let index = match self.kept(instance) {
+        let index = match self.kept(instance, maker) {
             Some(index) => index,
             None => {
                 self.tainted |= self.stocking;
                 let index = self.base + self.functions.len() as u32;
                 self.functions.push(None);
-                self.queue.push_back((instance, index));
+                self.queue.push_back((instance, maker, index));
                 index
             }
         };
-        self.indices.insert(instance, index);
+        self.indices.insert((instance, maker), index);
         index
+    }
+
+    fn checks(&self) -> bool {
+        self.makers.checks(self.tcx, self.making)
     }
 
     fn reserve(&mut self, size: usize, align: usize) -> usize {
@@ -8380,6 +8737,7 @@ impl<'a, 'tcx> Scope<'a, 'tcx> {
             mir::Operand::RuntimeChecks(check) => {
                 let on = match check {
                     mir::RuntimeChecks::UbChecks => false,
+                    mir::RuntimeChecks::OverflowChecks => self.owner.checks(),
                     other => other.value(self.owner.tcx.sess),
                 };
                 let slot = self.owner.scalar(&[u8::from(on)]);
@@ -9224,7 +9582,7 @@ impl<'a, 'tcx> Scope<'a, 'tcx> {
                 return self.call(func, args, *destination, *target, info);
             }
             mir::TerminatorKind::Assert { msg, target, .. }
-                if msg.is_optional_overflow_check() && !self.owner.tcx.sess.overflow_checks() =>
+                if msg.is_optional_overflow_check() && !self.owner.checks() =>
             {
                 self.emit(Op::Jump {
                     target: target.as_u32(),
@@ -11025,9 +11383,10 @@ struct Job {
     base: Seal,
     told: bool,
     name: String,
+    profiles: Vec<String>,
 }
 
-wire!(struct Job { name, path, source, root, within, held, edition, options, shipped, homes, locals, environment, base, told });
+wire!(struct Job { name, path, source, root, within, held, edition, options, shipped, homes, locals, environment, base, told, profiles });
 
 impl Job {
     const EDITION: &'static str = "2024";
@@ -11166,6 +11525,31 @@ impl Gate {
     }
 }
 
+struct Lineage;
+
+impl Lineage {
+    fn parent() -> &'static std::sync::OnceLock<u32> {
+        static PARENT: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
+        &PARENT
+    }
+
+    fn note() {
+        let _ = Self::parent().set(std::os::unix::process::parent_id());
+    }
+
+    fn orphaned() -> bool {
+        Self::parent()
+            .get()
+            .is_some_and(|parent| *parent != std::os::unix::process::parent_id())
+    }
+
+    fn end_if_orphaned() {
+        if Self::orphaned() {
+            std::process::exit(0);
+        }
+    }
+}
+
 struct Frontend {
     path: String,
     given: String,
@@ -11185,6 +11569,7 @@ struct Frontend {
     early: Option<Vec<Seen>>,
     answered: bool,
     told: bool,
+    profiles: Vec<String>,
 }
 
 impl Frontend {
@@ -11200,6 +11585,7 @@ impl Frontend {
     const APART: &'static str = "apart";
 
     fn work(library: &str, veiled: Option<(&str, &str)>) -> ExitCode {
+        Lineage::note();
         let mut shelf: HashMap<String, (u64, Stock)> = HashMap::new();
         let mut turn = 0u64;
         let seeded = |other: bool| match veiled {
@@ -11210,6 +11596,7 @@ impl Frontend {
             None => Stock::seeded(library, Vec::new(), other),
         };
         let told = Gate::seeding();
+        Lineage::end_if_orphaned();
         let mut seed = seeded(told == "other");
         if told == "forge" {
             seed.seal.mark ^= 1;
@@ -11367,6 +11754,7 @@ impl Frontend {
             early: early.then(|| crafted.clone()),
             answered: false,
             told: job.told,
+            profiles: job.profiles.clone(),
         };
         let target = Library::target();
         let edition = format!("--edition={}", job.edition);
@@ -11618,7 +12006,12 @@ impl Callbacks for Frontend {
             }
             return Compilation::Stop;
         }
-        self.lowered = Some(Lowering::program(tcx, &mut self.stock, &mut self.checked));
+        self.lowered = Some(Lowering::program(
+            tcx,
+            &mut self.stock,
+            &mut self.checked,
+            &self.profiles,
+        ));
         self.answer(tcx);
         Compilation::Stop
     }
@@ -11755,6 +12148,7 @@ struct Workbench {
 
 impl Workbench {
     const FOLDER: &'static str = "locals";
+    const KEPT: &'static str = "incremental";
 
     const HELD: &'static str = "lock";
     const PENDING: &'static str = "lock-pending";
@@ -11915,7 +12309,15 @@ impl Workbench {
             return Err(Unbuilt::new(Trouble::Compiler, report, Vec::new(), false));
         }
         let mut arguments = vec![String::from("rusterpret")];
-        arguments.extend(given.iter().cloned());
+        let kept = self.folder.join(Self::KEPT);
+        arguments.extend(
+            given
+                .iter()
+                .map(|argument| match argument == Taken::INCREMENTAL {
+                    true => format!("{}={}", Taken::INCREMENTAL, kept.display()),
+                    false => argument.clone(),
+                }),
+        );
         arguments.extend([
             local.source.clone(),
             String::from("-C"),
@@ -12527,6 +12929,7 @@ struct Shim {
     owned: Vec<PathBuf>,
     library: OsString,
     bare: bool,
+    shared: bool,
 }
 
 impl Shim {
@@ -12536,6 +12939,8 @@ impl Shim {
     const COPY: &'static str = "RUSTERPRET_CALLS_COPY";
     const OWNED: &'static str = "RUSTERPRET_CALLS_OWNED";
     const STOOD: &'static str = "RUSTERPRET_CALLS_STOOD";
+    const SHARED: &'static str = "RUSTERPRET_CALLS_SHARED";
+    const LISTED: &'static str = "--emit=mir=/dev/null";
     const STANDING: &'static str = "PWD";
     const OWN: &'static str = "RUSTERPRET_CALLS";
     const BASE: &'static str = "base";
@@ -12568,6 +12973,7 @@ impl Shim {
                 .unwrap_or_default(),
             library,
             bare: Gate::on(Self::BARE).is_some(),
+            shared: Gate::on(Self::SHARED).is_some(),
         })
     }
 
@@ -12829,6 +13235,9 @@ impl Shim {
         command.args(&arguments);
         if !values("--target").is_empty() {
             command.args(Self::OURS).arg("--sysroot").arg(&self.library);
+            if self.shared && !asking {
+                command.arg(Self::LISTED);
+            }
         }
         if enclosed && self.veil(&mut command).is_none() {
             return self.refuse("a folder of a package that is not UTF-8");
@@ -14382,6 +14791,7 @@ impl Workshop {
             environment: built.environment.clone(),
             base: Seal::default(),
             told: false,
+            profiles: built.profiles.clone(),
             name: built
                 .named
                 .iter()
@@ -14527,6 +14937,7 @@ struct Built {
     environment: Vec<String>,
     written: Vec<String>,
     trouble: Option<(Trouble, String)>,
+    profiles: Vec<String>,
 }
 
 impl Built {
@@ -14545,6 +14956,7 @@ impl Built {
             environment: Vec::new(),
             written: Vec::new(),
             trouble: None,
+            profiles: Vec::new(),
         }
     }
 
@@ -16404,6 +16816,7 @@ struct Crates {
     limit: Duration,
     owned: Mutex<Vec<PathBuf>>,
     claimed: Mutex<HashMap<PathBuf, fs::File>>,
+    shared: Mutex<bool>,
     noticed: Mutex<Noticed>,
     unwrapped: Mutex<bool>,
     rustflags: Mutex<Option<String>>,
@@ -16425,6 +16838,7 @@ impl Crates {
     const UNWRAPPED: &'static str = "RUSTC_WORKSPACE_WRAPPER";
     const COPIES: &'static str = "manifests";
     const CALLS: &'static str = "calls";
+    const SHARED: &'static str = "shared";
     const DROPPED: [&'static str; 3] = [
         "CARGO_BUILD_RUSTC_WRAPPER",
         "CARGO_BUILD_RUSTC_WORKSPACE_WRAPPER",
@@ -16584,6 +16998,7 @@ impl Crates {
             limit,
             owned: Mutex::default(),
             claimed: Mutex::default(),
+            shared: Mutex::default(),
             noticed: Mutex::default(),
             unwrapped: Mutex::default(),
             rustflags: Mutex::default(),
@@ -17662,7 +18077,11 @@ impl Crates {
             .join(Self::LOCK)
             .display()
             .to_string();
-        let placed = place.display().to_string();
+        let shared = *self.shared.lock().unwrap_or_else(PoisonError::into_inner);
+        let placed = match shared {
+            true => place.join(Self::SHARED).display().to_string(),
+            false => place.display().to_string(),
+        };
         let snapshot = calls.join(Frozen::FILE).display().to_string();
         let apart = calls.join(Frozen::APART);
         let alive = arguments.contains(&Frozen::ORIGINS) || !apart.is_dir();
@@ -17691,6 +18110,7 @@ impl Crates {
         command
             .current_dir(folder)
             .env(Shim::STOOD, stood)
+            .env(Shim::SHARED, if shared { "1" } else { "" })
             .args(flags)
             .args(frozen)
             .args(
@@ -18122,6 +18542,157 @@ impl Crates {
         }
     }
 
+    const PROFILED: char = '\u{1f}';
+    const SHARING: [&'static str; 4] = ["0", "1", "s", "z"];
+
+    fn checking(unit: &Json, forced: Option<bool>) -> Option<bool> {
+        let profile = unit.get("profile")?;
+        let flag = |name: &str| match profile.get(name) {
+            Some(Json::Flag(on)) => Some(*on),
+            _ => None,
+        };
+        let (checks, asserts) = (flag("overflow_checks")?, flag("debug_assertions")?);
+        Some(match checks != asserts {
+            true => checks,
+            false => forced.unwrap_or(asserts),
+        })
+    }
+
+    fn profile(unit: &Json) -> Option<String> {
+        Self::profiled(unit, None)
+    }
+
+    fn profiled(unit: &Json, forced: Option<bool>) -> Option<String> {
+        let kinds = Graph::items(unit.get("target"), "kind");
+        let built = kinds
+            .iter()
+            .filter_map(Json::as_text)
+            .any(|kind| kind == "custom-build" || kind == "proc-macro");
+        if built {
+            return None;
+        }
+        let profile = unit.get("profile")?;
+        let checks = Self::checking(unit, forced)?;
+        let level = match profile.get("opt_level")? {
+            Json::Text(level) => level.clone(),
+            Json::Number(level) => level.to_string(),
+            _ => return None,
+        };
+        let crate_name =
+            Graph::text(unit.get("target").and_then(|target| target.get("name"))).replace('-', "_");
+        let shares = Self::SHARING.contains(&level.as_str());
+        let parted = Self::PROFILED;
+        Some(format!("{crate_name}{parted}{checks}{parted}{shares}"))
+    }
+
+    fn profiles(plan: &Json, top: &str, flags: Option<&str>) -> Result<Vec<String>, String> {
+        let units = Graph::items(Some(plan), "units");
+        let below = |at: usize| {
+            let mut reached = vec![false; units.len()];
+            let mut open = vec![at];
+            while let Some(next) = open.pop() {
+                for dependency in Graph::items(Some(&units[next]), "dependencies") {
+                    let index = match dependency.get("index") {
+                        Some(Json::Number(index)) => index.parse::<usize>().ok(),
+                        _ => None,
+                    };
+                    if let Some(index) = index.filter(|index| *index < units.len())
+                        && !reached[index]
+                    {
+                        reached[index] = true;
+                        open.push(index);
+                    }
+                }
+            }
+            let mut names: Vec<String> = reached
+                .iter()
+                .enumerate()
+                .filter(|(_, reached)| **reached)
+                .map(|(index, _)| {
+                    Graph::text(
+                        units[index]
+                            .get("target")
+                            .and_then(|target| target.get("name")),
+                    )
+                    .replace('-', "_")
+                })
+                .collect();
+            names.sort();
+            names.dedup();
+            names.join(",")
+        };
+        let words: Vec<&str> = flags.unwrap_or_default().split('\u{1f}').collect();
+        let valued = |name: &str| {
+            let mut found: Option<bool> = None;
+            for (at, word) in words.iter().enumerate() {
+                let value = word
+                    .strip_prefix("-C")
+                    .filter(|rest| !rest.is_empty())
+                    .or_else(|| word.strip_prefix("--codegen="))
+                    .or_else(|| match *word == "-C" || *word == "--codegen" {
+                        true => words.get(at + 1).copied(),
+                        false => None,
+                    });
+                let Some(value) = value else {
+                    continue;
+                };
+                if value == name {
+                    found = Some(true);
+                } else if let Some(state) = value.strip_prefix(&format!("{name}=")) {
+                    found = Some(matches!(state, "on" | "yes" | "y" | "true"));
+                }
+            }
+            found
+        };
+        if valued("overflow-checks").is_some() {
+            return Ok(Vec::new());
+        }
+        let forced = valued("debug-assertions");
+        let checks = |unit: &Json| Self::checking(unit, forced);
+        let paged = units
+            .iter()
+            .find(|unit| Graph::text(unit.get("pkg_id")) == top)
+            .and_then(checks);
+        let uniform = units
+            .iter()
+            .filter(|unit| Self::profile(unit).is_some())
+            .all(|unit| checks(unit) == paged);
+        if uniform {
+            return Ok(Vec::new());
+        }
+        let level = |unit: &Json| {
+            unit.get("profile")
+                .and_then(|profile| profile.get("opt_level"))
+                .map(|level| match level {
+                    Json::Text(level) => level.clone(),
+                    Json::Number(level) => level.to_string(),
+                    _ => String::new(),
+                })
+        };
+        let levels: Vec<Option<String>> = units
+            .iter()
+            .filter(|unit| Self::profile(unit).is_some())
+            .map(level)
+            .collect();
+        if levels.windows(2).any(|pair| pair[0] != pair[1]) {
+            return Err(String::from(
+                "a package of the project has other overflow checks than the page and another opt-level than a crate beside it, which this version does not follow per instance yet: give every package the opt-level of the page",
+            ));
+        }
+        let mut profiles: Vec<String> = units
+            .iter()
+            .enumerate()
+            .filter(|(_, unit)| Graph::text(unit.get("pkg_id")) != top)
+            .filter_map(|(at, unit)| {
+                Self::profiled(unit, forced)
+                    .map(|profile| format!("{profile}{}{}", Self::PROFILED, below(at)))
+            })
+            .collect();
+        profiles.sort();
+        profiles.dedup();
+        Ok(profiles)
+    }
+
     fn units(
         &self,
         root: &Path,
@@ -18175,41 +18746,34 @@ impl Crates {
             return Err((Trouble::Compiler, report));
         };
         let mut findings = Vec::new();
-        let checking = |unit: &Json| {
-            unit.get("profile")
-                .and_then(|profile| profile.get("overflow_checks"))
-                .and_then(|value| match value {
-                    Json::Flag(on) => Some(*on),
-                    _ => None,
-                })
-        };
         let units = Graph::items(Some(&plan), "units");
-        let paged = units
-            .iter()
-            .find(|unit| Graph::text(unit.get("pkg_id")) == top)
-            .and_then(checking);
+        let mut seen: Vec<(String, String)> = Vec::new();
+        for unit in units {
+            let id = Graph::text(unit.get("pkg_id"));
+            if id == top {
+                continue;
+            }
+            let Some(profile) = Self::profile(unit) else {
+                continue;
+            };
+            let (crate_name, _) = profile.split_once(Self::PROFILED).unwrap_or_default();
+            let crate_name = crate_name.to_owned();
+            match seen.iter().find(|(known, _)| *known == crate_name) {
+                Some((_, other)) if *other != profile => {
+                    let finding = format!(
+                        "two packages of the graph build a crate named `{crate_name}` with other overflow checks or another optimization: the interpreter tells crates apart by their name for these settings. Give both the same settings"
+                    );
+                    if !findings.contains(&finding) {
+                        findings.push(finding);
+                    }
+                }
+                Some(_) => {}
+                None => seen.push((crate_name, profile)),
+            }
+        }
         for unit in units {
             let id = Graph::text(unit.get("pkg_id"));
             let (_, named) = id.split_once('#').unwrap_or((id.as_str(), id.as_str()));
-            let state = |on: bool| match on {
-                true => "on",
-                false => "off",
-            };
-            if let (Some(page), Some(own)) = (paged, checking(unit))
-                && page != own
-                && id != top
-            {
-                let crate_name =
-                    Graph::text(unit.get("target").and_then(|target| target.get("name")));
-                let finding = format!(
-                    "the crate `{crate_name}` is compiled with overflow-checks {} and the page with overflow-checks {}: functions of the standard library that inherit the checks of the package that calls them, such as Iterator::sum and pow, would follow the page here and the package natively. Give the package and the page the same setting",
-                    state(own),
-                    state(page)
-                );
-                if !findings.contains(&finding) {
-                    findings.push(finding);
-                }
-            }
             let source = id.split_once('#').map_or(id.as_str(), |(source, _)| source);
             let kinds = Graph::items(unit.get("target"), "kind");
             let mut found = Vec::new();
@@ -19361,11 +19925,36 @@ impl Crates {
             );
         }
         let copied = copied.display().to_string();
-        let plan = match self.units(root, &place, &copied, &graph, &page.id, serial) {
-            Ok(plan) => plan,
+        let profiles = match self.units(root, &place, &copied, &graph, &page.id, serial) {
+            Ok(plan) => {
+                let flags = self
+                    .rustflags
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .clone()
+                    .or_else(|| std::env::var("CARGO_ENCODED_RUSTFLAGS").ok())
+                    .or_else(|| {
+                        std::env::var("RUSTFLAGS").ok().map(|flags| {
+                            flags.split_whitespace().collect::<Vec<_>>().join("\u{1f}")
+                        })
+                    });
+                match Self::profiles(&plan, &page.id, flags.as_deref()) {
+                    Ok(profiles) => profiles,
+                    Err(finding) => {
+                        return failed(Trouble::Unsupported, Self::refusal(&[finding]));
+                    }
+                }
+            }
             Err((trouble, report)) => return failed(trouble, report),
         };
-        drop(plan);
+        let shared = !profiles.is_empty();
+        if shared && Library::target() != Library::HOST {
+            let finding = String::from(
+                "a package of the project has other overflow checks than the page while the page is analysed for another target, which this version does not follow per instance yet",
+            );
+            return failed(Trouble::Unsupported, Self::refusal(&[finding]));
+        }
+        *self.shared.lock().unwrap_or_else(PoisonError::into_inner) = shared;
         let folders: Vec<[PathBuf; 2]> = std::iter::once([inner.clone(), inner.clone()])
             .chain(
                 graph
@@ -19469,7 +20058,7 @@ impl Crates {
                     path: own.relative.display().to_string(),
                     source: source.clone(),
                     crate_name: taken.crate_name.clone(),
-                    arguments: taken.crafted(),
+                    arguments: taken.crafted(shared),
                     uses: taken.uses,
                     environment: taken.environment,
                 }),
@@ -19528,6 +20117,7 @@ impl Crates {
             environment,
             written: Vec::new(),
             trouble: None,
+            profiles,
         }
     }
 
@@ -19664,10 +20254,12 @@ struct Taken {
     uses: Vec<Use>,
     environment: Vec<String>,
     library: String,
+    incremental: bool,
 }
 
 impl Taken {
     const PLACED: &'static str = "CARGO_MANIFEST_DIR";
+    const INCREMENTAL: &'static str = "-Cincremental";
     const ABORTING: &'static str =
         "the settings of the compiler ask for panic = \"abort\", which is not supported yet";
     const PROFILED: [&'static str; 3] = ["opt-level", "debug-assertions", "overflow-checks"];
@@ -19697,6 +20289,10 @@ impl Taken {
                 .map(|entry| Self::moved(entry, moved))
                 .collect(),
             library: library.display().to_string(),
+            incremental: record
+                .arguments
+                .iter()
+                .any(|word| word.starts_with("incremental=") || word.starts_with("-Cincremental=")),
         };
         for setting in read {
             let value = setting.value.clone().unwrap_or_default();
@@ -19775,7 +20371,7 @@ impl Taken {
         options
     }
 
-    fn crafted(&self) -> Vec<String> {
+    fn crafted(&self, shared: bool) -> Vec<String> {
         let mut arguments = vec![
             String::from("--crate-name"),
             self.crate_name.clone(),
@@ -19799,6 +20395,12 @@ impl Taken {
             ]
             .map(String::from),
         );
+        if shared {
+            arguments.push(String::from(Shim::LISTED));
+            if self.incremental {
+                arguments.push(String::from(Self::INCREMENTAL));
+            }
+        }
         arguments
     }
 }

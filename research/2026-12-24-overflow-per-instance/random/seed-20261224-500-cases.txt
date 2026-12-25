@@ -1,0 +1,2 @@
+deep38: seed 20261224, 1006 states of 500 cases in 1270.732242704s: 959 compared with cargo run, 47 refused with a known reason, 0 in a third state
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 503 filtered out; finished in 1270.73s

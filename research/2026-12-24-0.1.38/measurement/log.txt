@@ -1,0 +1,50 @@
+08:40:43 load 0.22 <tmp>/pub037/inst-line/bin/rusterpret is version 0.1.37, started in 0.07 s
+08:40:44 load 0.22 <tmp>/wtm38/target/release/rusterpret is version 0.1.38, started in 0.06 s
+08:40:44 load 0.22 benchmark-older-1 attempt 1: waiting up to 300 s for a load average below 0.90, now 0.22
+08:40:44 load 0.22 benchmark-older-1 attempt 1: waited 0 s, load 0.22, threshold 0.90 reached
+08:40:44 load 0.36 dropped 100 library files from the page cache
+08:40:44 load 0.36 start benchmark-older-1 attempt 1
+08:42:39 load 1.20 end benchmark-older-1 exit 0, other processes used 0.04 processors on average
+08:42:39 load 1.20 kept benchmark-older-1 with 0.04 processors used by other processes
+08:42:39 load 1.20 benchmark-1 attempt 1: waiting up to 300 s for a load average below 0.90, now 1.20
+08:42:59 load 0.86 benchmark-1 attempt 1: waited 20 s, load 0.86, threshold 0.90 reached
+08:42:59 load 0.86 dropped 100 library files from the page cache
+08:42:59 load 0.86 start benchmark-1 attempt 1
+08:44:55 load 1.22 end benchmark-1 exit 0, other processes used 0.03 processors on average
+08:44:55 load 1.22 kept benchmark-1 with 0.03 processors used by other processes
+08:44:55 load 1.22 benchmark-older-2 attempt 1: waiting up to 300 s for a load average below 0.90, now 1.22
+08:45:15 load 0.87 benchmark-older-2 attempt 1: waited 20 s, load 0.87, threshold 0.90 reached
+08:45:15 load 0.87 dropped 100 library files from the page cache
+08:45:15 load 0.87 start benchmark-older-2 attempt 1
+08:47:10 load 1.35 end benchmark-older-2 exit 0, other processes used 0.03 processors on average
+08:47:10 load 1.35 kept benchmark-older-2 with 0.03 processors used by other processes
+08:47:10 load 1.35 benchmark-2 attempt 1: waiting up to 300 s for a load average below 0.90, now 1.35
+08:47:35 load 0.89 benchmark-2 attempt 1: waited 25 s, load 0.89, threshold 0.90 reached
+08:47:35 load 0.89 dropped 100 library files from the page cache
+08:47:35 load 0.89 start benchmark-2 attempt 1
+08:49:30 load 1.15 end benchmark-2 exit 0, other processes used 0.03 processors on average
+08:49:30 load 1.15 kept benchmark-2 with 0.03 processors used by other processes
+08:49:30 load 1.15 benchmark-older-3 attempt 1: waiting up to 300 s for a load average below 0.90, now 1.15
+08:49:45 load 0.89 benchmark-older-3 attempt 1: waited 15 s, load 0.89, threshold 0.90 reached
+08:49:45 load 0.89 dropped 100 library files from the page cache
+08:49:45 load 0.89 start benchmark-older-3 attempt 1
+08:51:39 load 1.30 end benchmark-older-3 exit 0, other processes used 0.04 processors on average
+08:51:39 load 1.30 kept benchmark-older-3 with 0.04 processors used by other processes
+08:51:39 load 1.30 benchmark-3 attempt 1: waiting up to 300 s for a load average below 0.90, now 1.30
+08:52:09 load 0.86 benchmark-3 attempt 1: waited 30 s, load 0.86, threshold 0.90 reached
+08:52:09 load 0.86 dropped 100 library files from the page cache
+08:52:09 load 0.86 start benchmark-3 attempt 1
+08:54:04 load 1.21 end benchmark-3 exit 0, other processes used 0.03 processors on average
+08:54:04 load 1.21 kept benchmark-3 with 0.03 processors used by other processes
+08:54:04 load 1.21 crates-1: waiting up to 300 s for a load average below 0.90, now 1.21
+08:54:29 load 0.86 crates-1: waited 25 s, load 0.86, threshold 0.90 reached
+08:54:29 load 0.86 start crates-1
+08:54:35 load 0.87 end crates-1, other processes used 0.45 processors on average
+08:54:35 load 0.87 crates-2: waiting up to 300 s for a load average below 0.90, now 0.87
+08:54:35 load 0.87 crates-2: waited 0 s, load 0.87, threshold 0.90 reached
+08:54:35 load 0.87 start crates-2
+08:54:41 load 0.88 end crates-2, other processes used 0.42 processors on average
+08:54:41 load 0.88 crates-3: waiting up to 300 s for a load average below 0.90, now 0.88
+08:54:41 load 0.88 crates-3: waited 0 s, load 0.88, threshold 0.90 reached
+08:54:41 load 0.88 start crates-3
+08:54:47 load 0.89 end crates-3, other processes used 0.43 processors on average

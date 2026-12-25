@@ -1,0 +1,11 @@
+
+running 1 test
+test a_folder_with_the_name_of_a_module_file_beside_its_mod_rs_is_e0761_in_a_page_and_in_a_library ... ok
+
+successes:
+
+successes:
+    a_folder_with_the_name_of_a_module_file_beside_its_mod_rs_is_e0761_in_a_page_and_in_a_library
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 506 filtered out; finished in 2.01s
+

@@ -1,0 +1,7 @@
+#!/opt/homebrew/bin/python3
+import os,sys
+from pathlib import Path
+args=sys.argv[1:]
+if 'tests/acceptance.rs' in args and '--crate-name' in args and args[args.index('--crate-name')+1]=='acceptance':
+ args[args.index('tests/acceptance.rs')]=str(Path(__file__).parent/'observed/tests/acceptance.rs')
+os.execv(args[0],args)

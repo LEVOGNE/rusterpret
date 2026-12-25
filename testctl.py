@@ -114,6 +114,60 @@ class Foreign(Area):
         return f", the standard library of {configuration['target']} interpreted on this host; {apart}"
 
 
+class Changed(Foreign):
+    early = True
+    TESTS = Path("tests/acceptance.rs")
+    HEAD = re.compile(r"^#\[test\]\n(?:#\[[^\n]*\]\n)*fn ([a-z0-9_]+)\(", re.M)
+    ITEM = re.compile(r"^(?:#\[[^\n]*\]\n)*(?:struct|enum|impl|const|static|fn|trait) ([A-Za-z0-9_]+)", re.M)
+
+    def __init__(self, name, profiles):
+        Area.__init__(self, name, [], profiles, timeout=900)
+
+    @classmethod
+    def bodies(cls, text):
+        found = {}
+        heads = list(cls.HEAD.finditer(text))
+        for at, head in enumerate(heads):
+            end = heads[at + 1].start() if at + 1 < len(heads) else len(text)
+            found[head.group(1)] = text[head.start():end]
+        return found
+
+    @classmethod
+    def helpers(cls, text):
+        found = {}
+        items = [item for item in cls.ITEM.finditer(text) if not text[max(0, item.start() - 8):item.start()].endswith("#[test]\n")]
+        heads = sorted(list(cls.ITEM.finditer(text)), key=lambda item: item.start())
+        starts = [head.start() for head in heads]
+        for item in items:
+            at = starts.index(item.start())
+            end = starts[at + 1] if at + 1 < len(starts) else len(text)
+            found.setdefault(item.group(1), []).append(text[item.start():end])
+        return found
+
+    @staticmethod
+    def tag(root):
+        done = subprocess.run(["git", "describe", "--tags", "--abbrev=0", "--match", "v*"], cwd=root, capture_output=True, text=True)
+        return done.stdout.strip() if done.returncode == 0 else ""
+
+    def chosen(self, root):
+        tag = self.tag(root)
+        if not tag:
+            return tag, []
+        earlier = subprocess.run(["git", "show", f"{tag}:{self.TESTS}"], cwd=root, capture_output=True, text=True)
+        old = earlier.stdout if earlier.returncode == 0 else ""
+        text = (Path(root) / self.TESTS).read_text()
+        before, now = self.bodies(old), self.bodies(text)
+        previous, present = self.helpers(old), self.helpers(text)
+        changed = {name for name, parts in present.items() if previous.get(name) != parts and name not in now}
+        apart = {test for test, _ in self.APART}
+        used = lambda body: any(re.search(rf"\b{re.escape(name)}\b", body) for name in changed)
+        return tag, sorted(name for name, body in now.items() if (before.get(name) != body or used(body)) and name not in apart)
+
+    def arguments(self, control):
+        _, names = self.chosen(control.base)
+        return ["cargo", "test", "--test", "acceptance", "--", "--exact", *names] if names else []
+
+
 class Seeded(Area):
     varying = True
     ROUNDS = 20000
@@ -129,6 +183,17 @@ class Seeded(Area):
         entry["cumulative_rounds"] = entry.get("cumulative_rounds", 0) + (self.ROUNDS if passed else 0)
         verdict = "nothing found in budget" if passed else "failure to reproduce with this seed"
         return f", seed {configuration['seed']}, {entry['cumulative_rounds']} rounds in total, {verdict}"
+
+
+class Sampled(Seeded):
+    CASES = 500
+    ROUNDS = CASES
+
+    def configuration(self):
+        return {"profile": "dev", "seed": int(time.time()), "rounds": self.CASES}
+
+    def environment(self, configuration):
+        return {"RUSTERPRET_SEED": str(configuration["seed"]), "RUSTERPRET_CASES": str(configuration["rounds"]), "RUSTERPRET_BUDGET": str(self.timeout - 300)}
 
 
 class Fuzzing(Area):
@@ -351,6 +416,28 @@ class Candidate:
         return f"isolated copy of the working tree with uncommitted changes (tree {self.tree[:12]}), no commit"
 
 
+class Pressure:
+    FILE = Path("/proc/pressure/io")
+    LIMIT = 25.0
+
+    @classmethod
+    def now(cls):
+        try:
+            first = cls.FILE.read_text().splitlines()[0]
+        except (OSError, IndexError):
+            return None
+        found = re.search(r"avg10=([0-9.]+)", first)
+        return float(found.group(1)) if found else None
+
+    @classmethod
+    def heavy(cls, value):
+        return value is not None and value > cls.LIMIT
+
+    @classmethod
+    def shown(cls, value):
+        return "not reported by this system" if value is None else f"{value:.2f} percent"
+
+
 class TestControl:
     ROOT = Path(__file__).resolve().parent
     STORE = ROOT / ".teststatus"
@@ -373,7 +460,7 @@ class TestControl:
         "CHANGELOG.md",
         "BENCHMARKS.md",
     )
-    BUDGETS = {"quick": 300, "nightly": 5400, "full": 3600}
+    BUDGETS = {"quick": 300, "nightly": 5400, "full": 5400}
     MEASURED = "acceptance"
     LONGEST = 900
     CALM = 4.0
@@ -403,9 +490,16 @@ class TestControl:
         Page("playground-page", ALWAYS),
         Reference("mcp-client", ALWAYS),
         Foreign("foreign-target", DEEP),
+        Changed("foreign-new", ("quick",)),
         Seeded(
             "random-deep",
             ["cargo", "test", "--test", "acceptance", "--", "like_native_rust", "random_requests"],
+            DEEP,
+            timeout=2700,
+        ),
+        Sampled(
+            "random-instances",
+            ["cargo", "test", "--test", "acceptance", "deep_random_overflow_checks", "--", "--ignored", "--nocapture"],
             DEEP,
             timeout=2700,
         ),
@@ -438,6 +532,7 @@ class TestControl:
     def __init__(self, profile, force, scheduled, only=()):
         self.only = tuple(only)
         self.load_at_start = os.getloadavg()[0]
+        self.pressure_at_start = Pressure.now()
         self.profile = profile
         self.force = force or profile == "full"
         self.scheduled = scheduled
@@ -467,6 +562,10 @@ class TestControl:
             Switches.named()
         except ValueError as error:
             print(f"nothing started: {error}")
+            return 2
+        pressure = Pressure.now()
+        if arguments.profile == "full" and Pressure.heavy(pressure):
+            print(f"nothing started: the disk is under pressure ({Pressure.shown(pressure)} of the last 10 s in {Pressure.FILE}, above {Pressure.LIMIT:.0f}), and tests of time fail under it whatever the code; full waits for a quiet disk")
             return 2
         cls.STORE.mkdir(exist_ok=True)
         if not cls.acquire():
@@ -583,6 +682,12 @@ class TestControl:
     def execute(self, area, entry):
         configuration = area.configuration()
         command = self.narrowed(area, area.arguments(self))
+        early = getattr(area, "early", False)
+        if early and not command:
+            tag, _ = area.chosen(self.base)
+            since = f"since {tag}" if tag else "because no tag is known"
+            self.outcomes.append(Outcome("skipped", area.name, f"no test is new or changed {since}"))
+            return
         part = bool(self.only) and area.name == self.MEASURED
         environment = dict(os.environ, **area.environment(configuration))
         moment = self.now()
@@ -602,6 +707,12 @@ class TestControl:
             result = f"{result}, and processes of its group {group.number} are left"
         duration = round(time.monotonic() - began, 1)
         passed = result == "passed"
+        if early:
+            ran, _ = self.counted(log.read_text(errors="replace"))
+            tag, _ = area.chosen(self.base)
+            detail = f"{result}, {ran} tests new or changed since {tag} run under {configuration['target']}, {duration} s, {log.relative_to(self.ROOT)}; an early warning, never a proof for foreign-target, which full runs"
+            self.outcomes.append(Outcome("partial" if passed else "incomplete", area.name, detail))
+            return
         if part:
             ran, left = self.counted(log.read_text(errors="replace"))
             named = ",".join(self.only)
@@ -619,13 +730,14 @@ class TestControl:
             tools=self.tools,
             duration_seconds=duration,
             load_at_start=round(self.load_at_start, 2),
+            pressure_at_start=self.pressure_at_start,
             result=result,
             log=str(log.relative_to(self.ROOT)),
             next_due=(moment + timedelta(days=area.max_age_days)).isoformat() if passed else moment.isoformat(),
         )
         if passed:
             updated["last_success"] = moment.isoformat()
-            if self.load_at_start <= self.CALM:
+            if self.load_at_start <= self.CALM and not Pressure.heavy(self.pressure_at_start):
                 updated["calm_duration_seconds"] = duration
         account = area.account(updated, configuration, log.read_text(errors="replace"), passed)
         self.status["areas"][area.name] = updated
@@ -691,7 +803,9 @@ class TestControl:
         switched = f", {Switches.VARIABLE}={','.join(self.switched)}" if self.switched else ""
         print(f"profile {self.profile}, state {self.state[:12]}, {self.tested()}{switched}")
         loaded = ", above 4: an abort at the budget under this load says nothing about the code" if self.load_at_start > self.CALM else ""
+        pressed = f", above {Pressure.LIMIT:.0f}: a red test of time under this pressure says nothing about the code" if Pressure.heavy(self.pressure_at_start) else ""
         print(f"budget {self.granted:.0f} s, load at the start {self.load_at_start:.2f}{loaded}")
+        print(f"pressure of the disk at the start {Pressure.shown(self.pressure_at_start)}{pressed}")
         calm = self.calm()
         if self.profile == "quick" and calm and 2 * calm > self.LONGEST:
             self.outcomes.append(Outcome("incomplete", self.MEASURED, f"the suite is too long for quick: it took {calm} s on the quiet machine, and quick gives it at most {self.LONGEST} s"))

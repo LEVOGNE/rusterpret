@@ -41,6 +41,72 @@ against an older program, sets the state of the page cache before every run, cou
 processes use, and makes the other measurements of a section. `CONTRIBUTING.md` describes its
 phases.
 
+## 0.1.38
+
+Measured on 2026-12-25 on the Linux machine described under 0.0.3, with the same toolchain as
+0.1.37, on a quiet machine: a restart at 05:31 had ended the daily check of the system, all 9 waits
+for a load below 0.9 reached it, the longest after 30 s, and other processes used 0.03 to 0.45
+processors during a run. The pressure of input and output the kernel reports, read every 30 s, was
+2.1 percent of the last 10 s in median and 42.2 percent at most, in moments when a run read the
+library it had dropped from the page cache. What changed on the way of a request: nothing for a
+project whose packages share the overflow checks of the page; for one whose packages differ, the
+compiler is asked for the instances each crate exports. The phases `benchmarks` and `crates` of
+`measure.py` ran against 0.1.37 as installed from crates.io, from 08:40 to 08:54, on the release
+build of `e5876431`, whose program is the one of the tag (`research/2026-12-24-0.1.38/measurement/`).
+
+| Environment | Value |
+| --- | --- |
+| Machine | AMD Ryzen 9 3950X, 16 cores, 32 threads, 60 GiB of memory |
+| Disk of the measured folders | WDC WD30EFRX, a hard disk of 3 TB that turns, with ext4 (`noatime`) |
+| System | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, running since the restart of 2026-12-25 at 05:31 |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Build | `release` profile with cargo defaults, binary of 3,036,104 bytes, the build of the commit `e5876431` |
+| Compared with | `rusterpret` 0.1.37 as installed from crates.io, 2,952,240 bytes |
+| Limits | 100,000,000 steps, 1,000 nested calls, a stack of 4 MiB and a heap of 64 MiB per request |
+| Load | all 9 waits for a load below 0.9 reached it; other processes used 0.03 to 0.45 processors during a run; no run was repeated |
+| Processor clock | governor `schedutil` with `acpi-cpufreq`: the processor lowers its clock when it has nothing to do |
+
+### Requests in 0.1.38
+
+Three runs of the benchmark per program in turn, without the interface, the library dropped from
+the page cache before every run. The lowest and the highest median and p95 of the three runs,
+milliseconds.
+
+| Measurement | Samples | 0.1.37 median | 0.1.37 p95 | 0.1.38 median | 0.1.38 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| process start until the port is open | 20 | 6.752 to 7.336 | 10.373 to 11.021 | 7.122 to 7.142 | 7.766 to 9.073 |
+| first request of a fresh process | 20 | 35.607 to 37.700 | 46.288 to 51.981 | 37.050 to 49.078 | 58.654 to 59.400 |
+| request on a reused version, 7 lines | 5,000 | 0.146 to 0.169 | 0.182 to 0.230 | 0.161 to 0.189 | 0.203 to 0.241 |
+| request after an edit, 7 lines | 300 | 6.129 to 6.334 | 7.866 to 20.316 | 6.134 to 6.300 | 8.635 to 9.441 |
+| request after an edit, 59 lines | 300 | 7.880 to 7.996 | 8.789 to 11.268 | 7.867 to 7.975 | 9.022 to 11.609 |
+| request after an edit, type error | 300 | 10.423 to 10.568 | 11.734 to 25.377 | 10.391 to 10.432 | 11.078 to 14.910 |
+| request after an edit, 196 lines | 300 | 35.474 to 35.578 | 45.376 to 46.983 | 35.376 to 35.884 | 44.233 to 49.116 |
+| request after an edit of a module, 101 lines | 300 | 24.765 to 24.943 | 33.476 to 34.668 | 24.664 to 24.818 | 31.752 to 33.239 |
+| request fib(27) interpreted | 30 | 31.199 to 31.603 | 32.820 to 37.698 | 30.232 to 31.088 | 31.599 to 32.729 |
+| request stopped by the step limit | 10 | 468.910 to 487.772 | 494.761 to 498.330 | 475.254 to 480.590 | 482.513 to 487.034 |
+| form that stores a case (`sync_all`) | 300 | 67.107 to 67.132 | 78.274 to 78.911 | 67.122 to 67.154 | 78.471 to 78.576 |
+| form for a case that is stored already | 300 | 0.398 to 0.442 | 0.758 to 0.809 | 0.438 to 0.441 | 0.759 to 0.795 |
+
+- **The medians of eleven rows overlap with those of 0.1.37, and one lies lower with 0.1.38:**
+  fib(27), 30.232 to 31.088 ms beside 31.199 to 31.603 ms. Native fib(27) in the process of the
+  test, which runs no code of Rusterpret, lies higher in the same runs, 0.662 to 0.669 ms beside
+  0.633 to 0.649 ms, so this is no gain of 0.1.38 (M5 of the inventory). No row lies higher.
+- **Of the eleven example programs none lies outside,** with the same steps.
+- **The binary is 83,864 bytes larger** than that of 0.1.37; the analysis of the instances each crate
+  exports is new code, no other cause is claimed.
+
+### A page of a project in 0.1.38
+
+- **The phase `crates`, three runs of the new program,** a project whose packages share the
+  settings of the page: the first start prepares the dependencies in 383 to 611 ms, later starts in
+  121 to 124 ms; the request after a change of the page takes 6.92 to 6.95 ms in median, after a
+  change of `Cargo.toml` 127.8 to 128.7 ms, where 0.1.37 took 132.1 to 133.2 ms on the evening of
+  2026-12-24; an unchanged request 0.44 to 0.54 ms.
+- **A project whose packages have other overflow checks** was not measured: such a project was
+  refused with 501 up to 0.1.37, so there is nothing to compare with, and its price, the compiler
+  asked for the instances each crate exports in a build folder of its own, is open (M12 of the
+  inventory).
+
 ## 0.1.37
 
 Measured on 2026-12-24 on the Linux machine described under 0.0.3, with the same toolchain as

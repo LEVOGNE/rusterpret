@@ -1,0 +1,11 @@
+
+running 1 test
+test a_local_library_with_a_build_script_is_refused_before_cargo_checks_anything ... ok
+
+successes:
+
+successes:
+    a_local_library_with_a_build_script_is_refused_before_cargo_checks_anything
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 506 filtered out; finished in 0.58s
+

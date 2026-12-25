@@ -1,0 +1,15 @@
+
+running 1 test
+test an_included_file_of_the_cargo_home_is_taken_and_its_place_reaches_no_answer ... ok
+
+successes:
+
+---- an_included_file_of_the_cargo_home_is_taken_and_its_place_reaches_no_answer stdout ----
+an_included_file_of_the_cargo_home_is_taken_and_its_place_reaches_no_answer: isolation-probe: the test not run: its kind isolation-probe is switched off by RUSTERPRET_TEST_SKIP
+
+
+successes:
+    an_included_file_of_the_cargo_home_is_taken_and_its_place_reaches_no_answer
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 506 filtered out; finished in 0.00s
+

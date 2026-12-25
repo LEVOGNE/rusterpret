@@ -1,0 +1,15 @@
+
+running 1 test
+test no_variable_a_page_can_ask_for_names_the_folder_cargo_runs_in ... ok
+
+successes:
+
+---- no_variable_a_page_can_ask_for_names_the_folder_cargo_runs_in stdout ----
+no_variable_a_page_can_ask_for_names_the_folder_cargo_runs_in: isolation-probe: the part behind the interface not run: its kind isolation-probe is switched off by RUSTERPRET_TEST_SKIP
+
+
+successes:
+    no_variable_a_page_can_ask_for_names_the_folder_cargo_runs_in
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 503 filtered out; finished in 0.58s
+

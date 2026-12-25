@@ -46,6 +46,75 @@ mit einem älteren Programm laufen, stellt vor jedem Lauf den Zustand des Page C
 andere Prozesse verbrauchen, und führt die übrigen Messungen eines Abschnitts aus. `CONTRIBUTING.md`
 beschreibt seine Phasen.
 
+## 0.1.38
+
+Gemessen am 2026-12-25 auf der unter 0.0.3 beschriebenen Linux-Maschine, mit derselben Toolchain wie
+0.1.37, auf einer ruhigen Maschine: Ein Neustart um 05:31 hatte die tägliche Prüfung des Systems
+beendet, alle 9 Wartezeiten auf eine Last unter 0.9 erreichten sie, die längste nach 30 s, und
+andere Prozesse nutzten während eines Laufs 0.03 bis 0.45 Prozessoren. Der Druck von Ein- und
+Ausgabe, den der Kernel meldet, alle 30 s gelesen, lag im Median bei 2.1 Prozent der letzten 10 s
+und höchstens bei 42.2 Prozent, in Momenten, in denen ein Lauf die Bibliothek las, die er aus dem
+Seitencache entfernt hatte. Was sich auf dem Weg einer Anfrage geändert hat: nichts für ein Projekt,
+dessen Pakete die Überlaufprüfungen der Seite teilen; bei einem, dessen Pakete sich unterscheiden,
+wird der Compiler nach den Instanzen gefragt, die jedes Crate exportiert. Die Phasen `benchmarks`
+und `crates` von `measure.py` liefen gegen 0.1.37, wie von crates.io installiert, von 08:40 bis
+08:54, auf dem Release-Build von `e5876431`, dessen Programm das des Tags ist
+(`research/2026-12-24-0.1.38/measurement/`).
+
+| Umgebung | Wert |
+| --- | --- |
+| Maschine | AMD Ryzen 9 3950X, 16 Kerne, 32 Threads, 60 GiB Arbeitsspeicher |
+| Platte der gemessenen Ordner | WDC WD30EFRX, eine Festplatte von 3 TB, die sich dreht, mit ext4 (`noatime`) |
+| System | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, läuft seit dem Neustart vom 2026-12-25 um 05:31 |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Build | Profil `release` mit den Vorgaben von cargo, Binärdatei von 3,036,104 Bytes, der Build des Commits `e5876431` |
+| Verglichen mit | `rusterpret` 0.1.37, wie es von crates.io installiert wird, 2,952,240 Bytes |
+| Limits | 100,000,000 Schritte, 1,000 verschachtelte Aufrufe, ein Stack von 4 MiB und ein Heap von 64 MiB pro Anfrage |
+| Last | alle 9 Wartezeiten auf eine Last unter 0.9 erreichten sie; andere Prozesse nutzten während eines Laufs 0.03 bis 0.45 Prozessoren; kein Lauf wurde wiederholt |
+| Prozessortakt | Governor `schedutil` mit `acpi-cpufreq`: Der Prozessor senkt seinen Takt, wenn er nichts zu tun hat |
+
+### Anfragen in 0.1.38
+
+Drei Läufe des Benchmarks je Programm im Wechsel, ohne die Schnittstelle, die Bibliothek vor jedem
+Lauf aus dem Seitencache entfernt. Der niedrigste und der höchste Median und p95 der drei Läufe, in
+Millisekunden.
+
+| Messung | Messwerte | 0.1.37 Median | 0.1.37 p95 | 0.1.38 Median | 0.1.38 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Prozessstart, bis der Port offen ist | 20 | 6.752 bis 7.336 | 10.373 bis 11.021 | 7.122 bis 7.142 | 7.766 bis 9.073 |
+| Erste Anfrage eines frischen Prozesses | 20 | 35.607 bis 37.700 | 46.288 bis 51.981 | 37.050 bis 49.078 | 58.654 bis 59.400 |
+| Anfrage auf eine wiederverwendete Version, 7 Zeilen | 5,000 | 0.146 bis 0.169 | 0.182 bis 0.230 | 0.161 bis 0.189 | 0.203 bis 0.241 |
+| Anfrage nach einer Änderung, 7 Zeilen | 300 | 6.129 bis 6.334 | 7.866 bis 20.316 | 6.134 bis 6.300 | 8.635 bis 9.441 |
+| Anfrage nach einer Änderung, 59 Zeilen | 300 | 7.880 bis 7.996 | 8.789 bis 11.268 | 7.867 bis 7.975 | 9.022 bis 11.609 |
+| Anfrage nach einer Änderung, Typfehler | 300 | 10.423 bis 10.568 | 11.734 bis 25.377 | 10.391 bis 10.432 | 11.078 bis 14.910 |
+| Anfrage nach einer Änderung, 196 Zeilen | 300 | 35.474 bis 35.578 | 45.376 bis 46.983 | 35.376 bis 35.884 | 44.233 bis 49.116 |
+| Anfrage nach einer Änderung an einem Modul, 101 Zeilen | 300 | 24.765 bis 24.943 | 33.476 bis 34.668 | 24.664 bis 24.818 | 31.752 bis 33.239 |
+| Anfrage fib(27), interpretiert | 30 | 31.199 bis 31.603 | 32.820 bis 37.698 | 30.232 bis 31.088 | 31.599 bis 32.729 |
+| Anfrage, vom Schrittlimit gestoppt | 10 | 468.910 bis 487.772 | 494.761 bis 498.330 | 475.254 bis 480.590 | 482.513 bis 487.034 |
+| Formular, das einen Vorgang speichert (`sync_all`) | 300 | 67.107 bis 67.132 | 78.274 bis 78.911 | 67.122 bis 67.154 | 78.471 bis 78.576 |
+| Formular für einen Vorgang, der schon gespeichert ist | 300 | 0.398 bis 0.442 | 0.758 bis 0.809 | 0.438 bis 0.441 | 0.759 bis 0.795 |
+
+- **Die Mediane von elf Zeilen überlappen mit denen von 0.1.37, und eine liegt mit 0.1.38
+  niedriger:** fib(27), 30.232 bis 31.088 ms neben 31.199 bis 31.603 ms. Natives fib(27) im Prozess
+  des Tests, der keinen Code von Rusterpret ausführt, liegt in denselben Läufen höher, 0.662 bis
+  0.669 ms neben 0.633 bis 0.649 ms, deshalb ist das kein Gewinn von 0.1.38 (M5 der
+  Bestandsaufnahme). Keine Zeile liegt höher.
+- **Von den elf Beispielprogrammen liegt keines außerhalb,** mit denselben Schritten.
+- **Die Binärdatei ist 83,864 Bytes größer** als die von 0.1.37; die Analyse der Instanzen, die
+  jedes Crate exportiert, ist neuer Code, eine andere Ursache wird nicht behauptet.
+
+### Eine Seite eines Projekts in 0.1.38
+
+- **Die Phase `crates`, drei Läufe des neuen Programms,** ein Projekt, dessen Pakete die
+  Einstellungen der Seite teilen: Der erste Start bereitet die Abhängigkeiten in 383 bis 611 ms vor,
+  spätere Starts in 121 bis 124 ms; die Anfrage nach einer Änderung der Seite dauert 6.92 bis 6.95
+  ms im Median, nach einer Änderung von `Cargo.toml` 127.8 bis 128.7 ms, wo 0.1.37 132.1 bis 133.2
+  ms am Abend des 2026-12-24 brauchte; eine unveränderte Anfrage 0.44 bis 0.54 ms.
+- **Ein Projekt, dessen Pakete andere Überlaufprüfungen haben,** wurde nicht gemessen: Ein solches
+  Projekt wurde bis 0.1.37 mit 501 abgelehnt, es gibt also nichts zum Vergleichen, und sein Preis,
+  der Compiler, in einem eigenen Build-Ordner nach den Instanzen gefragt, die jedes Crate
+  exportiert, ist offen (M12 der Bestandsaufnahme).
+
 ## 0.1.37
 
 Gemessen am 2026-12-24 auf der unter 0.0.3 beschriebenen Linux-Maschine, mit derselben Toolchain wie

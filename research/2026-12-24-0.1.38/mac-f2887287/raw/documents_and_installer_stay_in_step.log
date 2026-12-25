@@ -1,0 +1,24 @@
+
+running 1 test
+test documents_and_installer_stay_in_step ... FAILED
+
+successes:
+
+successes:
+
+failures:
+
+---- documents_and_installer_stay_in_step stdout ----
+
+thread 'documents_and_installer_stay_in_step' (19578590) panicked at tests/acceptance.rs:10962:13:
+assertion `left == right` failed: docs/de/CHANGELOG.md: headings differ from CHANGELOG.md
+  left: [1, 41, 455]
+ right: [1, 42, 466]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    documents_and_installer_stay_in_step
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 506 filtered out; finished in 0.01s
+

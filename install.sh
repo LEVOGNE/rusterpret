@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-version="0.1.37"
+version="0.1.38"
 toolchain="nightly-2026-11-14"
 path_before="$PATH"
 PATH="$PATH:${CARGO_HOME:-$HOME/.cargo}/bin"
@@ -44,7 +44,7 @@ if ! command -v rustup >/dev/null 2>&1; then
 fi
 
 echo "Rusterpret $version: installing the Rust toolchain $toolchain (1.0 to 1.5 GB on disk) ..."
-rustup toolchain install "$toolchain" --profile minimal --component rustc-dev --component llvm-tools --component rust-src
+rustup toolchain install "$toolchain" --no-self-update --profile minimal --component rustc-dev --component llvm-tools --component rust-src
 
 echo "Rusterpret $version: building the rusterpret command ..."
 rustup run "$toolchain" cargo install "rusterpret@$version" "$@"
