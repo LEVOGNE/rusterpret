@@ -1747,7 +1747,9 @@ başlatma satırları, programı aynı olan `9980ad0` üzerinde, son dört satı
 `testctl.py full` komutuyla ve sürümün ölçümüyle çalıştı. 0.1.35 için derleme, kurulum, paket ve ilk
 başlatma satırları onun etiketinin kodu üzerinde yeniden, `testctl.py full` ise `169a037` üzerinde
 çalıştı; diğer satırlar onun için yeniden çalıştırılmadı ve `rusterpret cache` komutları [Komut
-satırı](#komut-satırı) bölümünde gösterilir. 0.1.33'e kadar bu cümle her yeni sürümü anıyordu, oysa
+satırı](#komut-satırı) bölümünde gösterilir. Release derlemesi tek bir birim olan 0.1.40 için
+derleme, kurulum, paket ve ilk başlatma satırları `c674ffa8` üzerinde yeniden çalıştı, ilk başlatma
+14.9 s içinde. 0.1.33'e kadar bu cümle her yeni sürümü anıyordu, oysa
 değişiklik günlüğü bu komutların son çalıştırılışını 0.1.22 için kaydeder. O makine 8787 portunu
 başka işler için boş tutar, bu yüzden her `serve` ve port verilen her `mcp` orada başka bir portla
 çalıştı ve her `curl` o porta istek gönderdi:
@@ -1755,7 +1757,7 @@ başka işler için boş tutar, bu yüzden her `serve` ve port verilen her `mcp`
 | Komut | Sonuç |
 | --- | --- |
 | çalışma kopyasında `rustup toolchain install` | `nightly-2026-11-14` toolchain'ini `rust-toolchain.toml` dosyasındaki bileşenlerle kurar |
-| `cargo build --release` | temiz bir target dizininden 0.9 yükte 11.59 s, 0.1.17 için ölçüldü ve o zamandan beri yeniden ölçülmedi; 0.1.35'in son koduyla 2,795,872 baytlık çalıştırılabilir dosya |
+| `cargo build --release` | temiz bir target dizininden 23.5 s, release derlemesi tek bir birim olan 0.1.40 için ölçüldü; 16 birime bölünen 0.1.39 için 16.9 s; 2,705,688 baytlık çalıştırılabilir dosya |
 | `cargo run --release -- serve ./examples/calculator.rs` | `127.0.0.1` üzerinde hizmet verir ve `16` yanıtını verir |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | aynısı, cargo olmadan |
 | `cargo install --path . --root <directory>`, ardından `rusterpret serve ./examples/calculator.rs` | kurulan komut `127.0.0.1` üzerinde hizmet verir ve `16` yanıtını verir |

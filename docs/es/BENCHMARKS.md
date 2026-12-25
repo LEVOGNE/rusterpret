@@ -43,6 +43,110 @@ turnos contra un programa más antiguo, fija el estado de la caché de páginas 
 cuenta lo que usan los demás procesos y hace las demás mediciones de una sección. `CONTRIBUTING.md`
 describe sus fases.
 
+## 0.1.40
+
+Medido el 2026-12-25 y el 2026-12-26 en la máquina Linux descrita en la 0.0.3, con la misma
+toolchain que la 0.1.39, en una máquina en reposo. Lo que cambió: ninguna línea del programa; su
+compilación release es una sola unidad (`codegen-units = 1`) donde estaba dividida en 16. Por
+primera vez los dos programas de una medición están compilados de la misma manera: cada fase de
+`measure.py` corrió sobre la compilación release de `c674ffa8`, cuyo programa es el de la etiqueta,
+frente a la compilación release del checkout de la 0.1.38 (`e5876431`), de 21:04 a 22:38: las 37
+esperas a una carga por debajo de 0.9 la alcanzaron, la más larga tras 115 s, y otros procesos
+usaron 0.01 a 0.04 procesadores durante una ejecución, contado ahora en cada fase (véase el registro
+de cambios). La presión de entrada y salida que informa el kernel, leída cada 30 s, fue del 0.1 por
+ciento de los últimos 10 s de mediana, del 38.9 por ciento en el p95 y del 71.9 por ciento como
+máximo. Lo mismo frente a la compilación release de la 0.1.39 corre antes de la etiqueta; sus
+números ocupan el lugar de esta frase (`research/2026-12-25-0.1.40/`).
+
+| Entorno | Valor |
+| --- | --- |
+| Máquina | AMD Ryzen 9 3950X, 16 núcleos, 32 hilos, 60 GiB de memoria |
+| Disco de las carpetas medidas | WDC WD30EFRX, un disco duro de 3 TB que gira, con ext4 (`noatime`) |
+| Sistema | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, en marcha desde el reinicio del 2026-12-25 a las 05:31 |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Compilación | perfil `release` con `codegen-units = 1`, binario de 2,705,688 bytes, la compilación del commit `c674ffa8` |
+| Comparado con | la compilación release del checkout de la 0.1.38 (`e5876431`), valores por defecto de cargo, 3,036,104 bytes |
+| Límites | 100,000,000 de pasos, 1,000 llamadas anidadas, una pila de 4 MiB y un heap de 64 MiB por petición |
+| Carga | las 37 esperas a una carga por debajo de 0.9 la alcanzaron; otros procesos usaron 0.01 a 0.04 procesadores durante una ejecución; no se repitió ninguna ejecución |
+| Reloj del procesador | regulador `schedutil` con `acpi-cpufreq`: el procesador baja su frecuencia de reloj cuando no tiene nada que hacer |
+
+### Peticiones en la 0.1.40
+
+Tres ejecuciones del benchmark por programa por turnos, sin la interfaz, con la biblioteca quitada
+de la caché de páginas antes de cada ejecución. La mediana y el p95 más bajos y más altos de las
+tres ejecuciones, milisegundos.
+
+| Medición | Muestras | 0.1.38 mediana | 0.1.38 p95 | 0.1.40 mediana | 0.1.40 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| arranque del proceso hasta que el puerto está abierto | 20 | 6.955 a 7.089 | 7.686 a 11.188 | 7.049 a 7.577 | 8.001 a 9.904 |
+| primera petición de un proceso nuevo | 20 | 36.181 a 43.890 | 51.057 a 61.108 | 35.597 a 44.195 | 50.947 a 55.521 |
+| petición sobre una versión reutilizada, 7 líneas | 5,000 | 0.160 a 0.184 | 0.209 a 0.239 | 0.190 a 0.197 | 0.227 a 0.234 |
+| petición después de una edición, 7 líneas | 300 | 6.171 a 6.234 | 6.761 a 9.340 | 6.080 a 6.322 | 7.052 a 9.504 |
+| petición después de una edición, 59 líneas | 300 | 7.810 a 8.056 | 9.233 a 10.997 | 7.909 a 7.914 | 8.829 a 19.594 |
+| petición después de una edición, error de tipos | 300 | 10.374 a 10.582 | 11.533 a 12.017 | 10.464 a 10.625 | 11.568 a 13.794 |
+| petición después de una edición, 196 líneas | 300 | 35.543 a 36.896 | 45.275 a 50.656 | 35.370 a 35.937 | 43.212 a 48.640 |
+| petición después de una edición de un módulo, 101 líneas | 300 | 24.566 a 25.006 | 32.645 a 34.363 | 24.746 a 24.852 | 26.301 a 34.802 |
+| petición fib(27) interpretada | 30 | 31.138 a 32.143 | 32.538 a 42.855 | 31.251 a 31.602 | 32.593 a 32.647 |
+| petición detenida por el límite de pasos | 10 | 476.649 a 487.668 | 489.447 a 519.144 | 476.515 a 482.145 | 484.635 a 494.499 |
+| formulario que guarda un expediente (`sync_all`) | 300 | 78.093 a 78.177 | 78.975 a 89.184 | 78.085 a 78.101 | 79.206 a 89.947 |
+| formulario para un expediente que ya está guardado | 300 | 0.408 a 0.438 | 0.640 a 0.777 | 0.415 a 0.436 | 0.659 a 0.716 |
+
+- **Las medianas de once filas se solapan con las de la 0.1.38,** entre ellas fib(27), 31.251 a
+  31.602 ms junto a 31.138 a 32.143 ms, y la petición detenida por el límite de pasos, 476.515 a
+  482.145 ms junto a 476.649 a 487.668 ms: las dos filas en las que la 0.1.39 quedaba un 3.9 y un
+  2.5 por ciento más alta, compilación contra compilación.
+- **Una fila queda más alta: la petición sobre una versión reutilizada de 7 líneas,** 0.190 a 0.197
+  ms junto a 0.160 a 0.184 ms. De los once programas de ejemplo dos quedan más altos, `shapes.rs`
+  con 0.372 a 0.396 ms junto a 0.346 a 0.369 ms e `integers.rs` con 8.563 a 8.638 ms junto a 8.331 a
+  8.476 ms, y la lista leída del almacén, 0.392 a 0.404 ms junto a 0.373 a 0.390 ms. Investigado con
+  15 rondas por turnos por programa, las tres compilaciones una tras otra en cada ronda, la mediana
+  de las rondas: la página de 7 líneas 0.345 ms con la 0.1.38, 0.344 ms con la 0.1.39 y 0.345 ms con
+  la 0.1.40; `shapes.rs` 0.538, 0.539 y 0.540 ms; `math.rs` 3.406, 3.372 y 3.400 ms; `integers.rs`
+  8.723, 8.772 y 8.857 ms. Así que tres de los cuatro son iguales, e `integers.rs` es un 1.5 por
+  ciento más lento compilado como una sola unidad que la 0.1.38 y un 1.0 por ciento más lento que la
+  0.1.39, dentro de la dispersión de sus rondas (8.648 a 9.116, 8.678 a 8.925 y 8.735 a 9.475 ms).
+  Una sola unidad devuelve a fib(27) y al límite de pasos la velocidad de la 0.1.38 y no hace más
+  rápido cada programa (`interpreter-speed/rounds-7-pages.txt`).
+- **El primer arranque con una carpeta de caché vacía** tarda 14.49 a 14.79 s con la 0.1.40 y 14.69
+  a 14.85 s con la 0.1.38, tres arranques cada una por turnos.
+- **`endurance`, tres ejecuciones:** una preparación de 196 líneas tarda 35.3 a 35.6 ms de mediana
+  con un cliente y 35.5 a 35.7 ms con cuatro clientes en cuatro páginas en una máquina en reposo, y
+  97.9 a 101.7 ms mientras todos los procesadores están ocupados.
+- **24 páginas, cada una pedida una vez y editada dos veces, con la interfaz:** el servidor retiene
+  43.5 MiB de memoria anónima al final con ambos programas, el proceso de análisis 135.1 MiB con la
+  0.1.40 y 135.7 MiB con la 0.1.38.
+- **La ejecución larga de `measure.py`, cuatro clientes en cuatro páginas,** 100,000 preparaciones
+  con la 0.1.40 y 20,000 con la 0.1.38: tras 100,000 los cuatro procesos de análisis de la 0.1.40
+  retienen 75.0, 73.4, 73.5 y 93.2 MiB de memoria anónima, 343.5 MiB en total; tras 20,000 los de la
+  0.1.38 retienen 92.9, 73.9, 73.0 y 93.1 MiB, 361.0 MiB en total (M1 del inventario: los escalones
+  de unos 19 MiB llegan en otro momento en cada ejecución).
+- **El playground, tres ejecuciones de 15 sesiones:** un guardado hasta que la vista previa lo
+  muestra tarda 20.8 a 21.1 ms de mediana; ambos procesos de una sesión retienen 148.0 a 162.5 MiB
+  tras 200 guardados.
+
+### Una página de un proyecto en la 0.1.40
+
+- **Un proyecto cuyos paquetes comparten las comprobaciones de la página, tres ejecuciones:** el
+  primer arranque prepara las dependencias en 425 a 429 ms, los arranques posteriores en 125 a 128
+  ms; la petición tras un cambio de la página tarda 6.86 a 6.96 ms de mediana, tras un cambio de
+  `Cargo.toml` 131.8 a 132.2 ms.
+- **Un proyecto en el que un paquete tiene otras comprobaciones de desbordamiento, tres
+  ejecuciones:** el primer arranque tarda 707.99 a 805.61 ms hasta que se imprime la dirección, los
+  arranques posteriores 243.77 a 249.33 ms de mediana, la petición tras un cambio de la página 6.82
+  a 6.97 ms, tras un cambio de `Cargo.toml` 245.94 a 246.79 ms: como con la 0.1.39.
+
+### La compilación y la instalación en la 0.1.40
+
+- **La compilación del programa** tarda 23.5 s desde un directorio target vacío donde la compilación
+  de la 0.1.39 tardaba 16.9 s, una ejecución cada una en la máquina en reposo.
+- **Una instalación** con `cargo install --locked --path` en un directorio vacío, con un directorio
+  target vacío, tres veces cada una por turnos: 24.2 a 24.4 s con la 0.1.40 y 17.1 a 17.5 s con la
+  0.1.39, 7 s o un 41 por ciento más. El crate tal como se empaqueta se instala en 24.5 s fuera del
+  checkout, y su primer arranque con una carpeta de caché vacía imprime la dirección tras 14.9 s
+  (`research/2026-12-25-0.1.40/installation.txt`). El instalador de una línea descarga el crate
+  antes de la misma compilación; su tiempo con la 0.1.40 está en el registro de cambios, en la
+  publicación.
+
 ## 0.1.39
 
 Medido el 2026-12-25 en la máquina Linux descrita en la 0.0.3, con la misma toolchain que la 0.1.38,
@@ -113,6 +217,15 @@ tres ejecuciones, milisegundos.
   junto a 6.969 a 7.071 ms. En ambas mediciones las dos peticiones que solo interpretan tienden a
   quedar más altas con la 0.1.39, como mucho un 1 por ciento; si eso se debe al programa está
   abierto y se acota en la próxima versión (M13).
+- **Añadido el 2026-12-26, la causa:** con ambos programas compilados de la misma manera, como
+  compilaciones release de sus checkouts, la 0.1.39 tardó 31.998 ms para fib(27) donde la 0.1.38
+  tardó 31.279 ms, la mediana de 15 rondas por turnos, y 482.641 ms junto a 475.868 ms en el límite
+  de pasos. Ninguna línea del intérprete difiere entre las dos; el código nuevo de la preparación
+  había movido cómo el compilador divide el programa en las 16 unidades de una compilación release.
+  Compiladas como una sola unidad, las dos tardaron 31.374 y 31.336 ms. La 0.1.40 se compila como
+  una sola unidad (véase allí). Los números de la tabla de arriba comparan la compilación del
+  checkout de la 0.1.39 con la 0.1.38 tal como se instala, dos compilaciones que difieren, y por eso
+  mostraban menos (`research/2026-12-25-0.1.40/interpreter-speed/`).
 - **De los once programas de ejemplo, dos quedan más bajos y ninguno más alto,** con los mismos
   pasos: `abstractions.rs`, 0.377 a 0.381 ms junto a 0.383 a 0.392 ms, y `math.rs`, 3.196 a 3.244
   ms junto a 3.259 a 3.310 ms.

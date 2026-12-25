@@ -1804,8 +1804,10 @@ le programme est le même, et les quatre dernières lignes avec `testctl.py full
 avec la mesure de la version. Pour la 0.1.35, les lignes de la compilation, de l'installation, du
 paquet et du premier démarrage ont tourné de nouveau sur le code de son tag, et `testctl.py full`
 sur `169a037` ; les autres lignes n'ont pas été relancées pour elle, et les commandes de
-`rusterpret cache` figurent sous [Ligne de commande](#ligne-de-commande). Jusqu'à la 0.1.33, cette
-phrase nommait chaque nouvelle version, alors que le journal des modifications consigne la dernière
+`rusterpret cache` figurent sous [Ligne de commande](#ligne-de-commande). Pour la 0.1.40, dont la
+compilation release est une seule unité, les lignes de la compilation, de l'installation, du paquet
+et du premier démarrage ont tourné de nouveau sur `c674ffa8`, le premier démarrage en 14.9 s.
+Jusqu'à la 0.1.33, cette phrase nommait chaque nouvelle version, alors que le journal des modifications consigne la dernière
 exécution de ces commandes pour la 0.1.22. Cette machine garde le port 8787 libre pour d'autres
 travaux, chaque `serve` et chaque `mcp` avec un port y ont donc été lancés avec un autre port, et
 chaque `curl` a interrogé ce port :
@@ -1813,7 +1815,7 @@ chaque `curl` a interrogé ce port :
 | Commande | Résultat |
 | --- | --- |
 | `rustup toolchain install` dans la copie de travail | installe `nightly-2026-11-14` avec les composants de `rust-toolchain.toml` |
-| `cargo build --release` | 11.59 s depuis un répertoire cible vide sous une charge de 0.9, mesuré pour la 0.1.17 et pas de nouveau depuis ; binaire de 2,795,872 octets avec le code final de la 0.1.35 |
+| `cargo build --release` | 23.5 s depuis un répertoire cible vide, mesuré pour la 0.1.40, dont la compilation release est une seule unité ; 16.9 s pour la 0.1.39, découpée en 16 unités ; binaire de 2,705,688 octets |
 | `cargo run --release -- serve ./examples/calculator.rs` | sert sur `127.0.0.1` et répond `16` |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | idem, sans cargo |
 | `cargo install --path . --root <directory>`, puis `rusterpret serve ./examples/calculator.rs` | la commande installée sert sur `127.0.0.1` et répond `16` |

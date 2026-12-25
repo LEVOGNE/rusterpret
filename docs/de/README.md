@@ -1815,7 +1815,9 @@ dasselbe ist, und die letzten vier Zeilen mit `testctl.py full` auf `7a8e228` un
 der Version. Für 0.1.35 liefen die Zeilen des Builds, der Installation, des Pakets und des ersten
 Starts erneut auf dem Code seines Tags und `testctl.py full` auf `169a037`; die übrigen Zeilen
 liefen dafür nicht erneut, und die Befehle von `rusterpret cache` stehen unter
-[Kommandozeile](#kommandozeile). Bis 0.1.33 nannte dieser Satz jede neue Version, während der
+[Kommandozeile](#kommandozeile). Für 0.1.40, dessen Release-Build eine Einheit ist, liefen die
+Zeilen des Builds, der Installation, des Pakets und des ersten Starts erneut auf `c674ffa8`, der
+erste Start in 14.9 s. Bis 0.1.33 nannte dieser Satz jede neue Version, während der
 Changelog den letzten Lauf dieser Befehle für 0.1.22 festhält. Diese Maschine hält den Port 8787 für
 andere Arbeit frei, deshalb liefen jedes `serve` und jedes `mcp` mit einem Port dort mit einem
 anderen Port, und jedes `curl` fragte diesen Port ab:
@@ -1823,7 +1825,7 @@ anderen Port, und jedes `curl` fragte diesen Port ab:
 | Befehl | Ergebnis |
 | --- | --- |
 | `rustup toolchain install` im Checkout | installiert `nightly-2026-11-14` mit den Komponenten aus `rust-toolchain.toml` |
-| `cargo build --release` | 11.59 s bei leerem Target-Verzeichnis bei einer Last von 0.9, gemessen für 0.1.17 und seitdem nicht erneut; Binärdatei von 2,795,872 Bytes mit dem endgültigen Code von 0.1.35 |
+| `cargo build --release` | 23.5 s bei leerem Target-Verzeichnis, gemessen für 0.1.40, dessen Release-Build eine Einheit ist; 16.9 s für 0.1.39, in 16 Einheiten geteilt; Binärdatei von 2,705,688 Bytes |
 | `cargo run --release -- serve ./examples/calculator.rs` | Server läuft auf `127.0.0.1` und antwortet `16` |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | dasselbe, ohne cargo |
 | `cargo install --path . --root <directory>`, danach `rusterpret serve ./examples/calculator.rs` | der installierte Befehl läuft als Server auf `127.0.0.1` und antwortet `16` |

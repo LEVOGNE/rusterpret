@@ -10,6 +10,48 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
+## 0.1.40 (2026-12-26)
+
+0.1.40, yorumlayıcıya 0.1.38'in hızını geri verir. 0.1.39, yalnızca yorumlayan kodu yaklaşık yüzde 2 daha yavaş çalıştırıyordu, oysa yorumlayıcının hiçbir satırı değişmemişti: hazırlığın yeni kodu, derleyicinin programı bir release derlemesinin birimlerine nasıl böldüğünü kaydırmıştı. Release derlemesi artık tek bir birimdir. Bir sayfanın verdiği yanıtlarda hiçbir şey değişmez.
+
+### Release derlemesi tek bir birimdir
+
+- **Ölçülenler.** 0.1.39'un, kurulduğu haliyle 0.1.38'e karşı ölçümü iki isteği en fazla yüzde 1 daha yüksek gösterdi, tekrarı ise iki başka isteği (envanterin M13 maddesi). İki program aynı biçimde, checkout'larının release derlemeleri olarak derlendiğinde fark daha büyük ve açıktı: fib(27), 0.1.39 ile 31.998 ms ve 0.1.38 ile 31.279 ms sürdü, sırayla 15 turun medyanı, yüzde 2.3 daha fazla, ve adım sınırının sonlandırdığı istek 475.868 ms'nin yanında 482.641 ms; derlemeye karşı derleme, bütün `benchmarks` aşaması örtüşme olmadan yüzde 3.9 ve 2.5 gösterdi (`research/2026-12-25-0.1.40/interpreter-speed/`).
+- **Neden.** 0.1.38 ile 0.1.39 arasında yalnızca bağımlılıkların hazırlığı değişti (`Crates`, `Makers`, `Shim`, `Gate`). Rusterpret tek bir crate'tir ve cargo varsayılanlarıyla bir release derlemesi onu ayrı ayrı optimize edilen 16 birime böler; hangi birimde neyin durduğu, dolayısıyla yorumlayıcının döngüsüne neyin inline edildiği, herhangi bir yere eklenen her işlevle kayar. Tek bir kolla gösterildi: tek birim olarak derlenen iki sürüm fib(27) için 31.336 ve 31.374 ms, adım sınırında 472.456 ve 472.154 ms sürdü, yani aynı. Hangi işlevin kaydığı araştırılmadı.
+- **Düzeltme.** `Cargo.toml`, `cargo install` komutunun da kullandığı release profili için `codegen-units = 1` ayarlar ve bir test bu satırı tutar. Aday, 15 tur daha boyunca 0.1.38'in 31.352 ms'sinin yanında 31.390 ms sürdü.
+- **Bedeli.** Programın derlemesi, ölçümlerin makinesinde boş bir target dizininden 16.9 s yerine 23.5 s sürer, `cargo install --locked --path` ile bir kurulum ise 17.1 ila 17.5 s yerine 24.2 ila 24.4 s, her biri sırayla üç kez: kuran herkes için 7 s ya da yüzde 41 daha fazla. Program 3,081,352 bayt yerine 2,705,688 bayttır ve aynı kaynağın iki klasördeki iki derlemesi aynı baytları verdi.
+
+### Ölçüm
+
+- **`measure.py`, `interface`, `playground`, `crates` ve `instances` aşamalarında kendi sunucularını başka süreçler olarak saydı:** başka hiçbir şeyin çalışmadığı yerde ilk ikisinde 0.95 ila 1.02 işlemci, diğer ikisinde 0.31 ila 0.46 işlemci (envanterin M14 maddesi). Yalnızca ölçümün oturumunu dışarıda bırakıyordu ve 0.1.38'den beri başlattığı her sunucunun kendine ait bir oturumu var. Artık başlattıklarının oturumları da dışarıda bırakılır: aynı aşamalar 0.02 ila 0.13 işlemci sayar. 0.1.38 ve 0.1.39 ölçümlerinin o aşamalarında başkalarının yüküne ilişkin sınır değersizdi; sürelerine bu dokunmaz. `/proc` olmadan, macOS'ta, bir analiz süreci hâlâ başka bir süreç olarak sayılır.
+- **İki programın aynı biçimde derlenip derlenmediğini söyler.** Kurulu önceki sürüme karşı bir ölçümün her sayısında, kod farkının yanında iki derlemenin farkı da vardır. Release yöntemi artık ölçümü derlemeye karşı derleme olarak da ister ve `measure.py` günlüğü bir çalıştırmanın ikisinden hangisi olduğunu adlandırır.
+
+### 0.1.40'ta henüz desteklenmeyenler
+
+- 0.1.39'un listeledikleri; bu sürümde dile ya da kütüphaneye hiçbir şey eklenmedi.
+
+### Testler
+
+- `the_release_build_is_one_unit_so_that_new_code_does_not_move_the_interpreter`, `Cargo.toml` içindeki profili okur.
+- `the_measurement_counts_the_processes_it_started_itself_as_its_own`: ölçüm üzerinden başlatılan bir süreç ve onun kendine ait bir grupta başlattığı bir süreç başkalarının arasında değildir, yabancı bir oturumdaki süreç ise öyledir; hata geri konulduğunda test kırmızı olur.
+- `the_measurement_says_whether_the_two_programs_are_built_alike`.
+
+### Ölçülenler
+
+Derlemeye karşı derleme, 0.1.38'e ve 0.1.39'a karşı tam ölçüm etiketten önce çalışır; sayıları bu cümlenin yerini alır.
+
+### 0.1.40'ın doğrulanması
+
+Etiketin durumu üzerinde `testctl.py full`, etiketten önceki son adımdır; sonucu bu cümlenin yerini alır.
+
+Programın hiçbir satırı 0.1.39'dan farklı değildir, bu yüzden aday kendine ait bir incelemeye gitmedi (koordinatör, 2026-12-25). Bir Mac üzerindeki denetim etiketin ardından gelir ve geldiğinde buraya eklenir.
+
+### 0.1.40'taki hatalar ve öğrettikleri
+
+- **İki farklı biçimde derlenmiş iki program karşılaştırıldı ve derlemelerin farkı hiç yokmuş gibi okundu.** Her sürüm, checkout'un release derlemesi olarak, `cargo install` komutunun derlediği haliyle önceki sürüme karşı ölçüldü. 0.1.39 için bu karşılaştırma yüzde 2'lik bir kaybın çoğunu gizledi: checkout'a karşı kurulu sürüm en fazla yüzde 1 gösterdi, çalıştırmadan çalıştırmaya başka satırlarda, ve bu, incelenmeyen bir sapma olarak yazıldı. Derlemeye karşı derleme bunu hemen gösterdi. Bir sürümün ölçümü artık derlemeye karşı derleme olarak da çalışır.
+- **"Yorumlayıcının hiçbir satırı değişmedi" aynı hızı beklemek için bir gerekçe değildi.** Derleyicinin birimlere böldüğü tek bir crate'te, bir yere eklenen kod başka bir yerin optimizasyonunu kaydırır. Derleme tek bir birimdir ve test nedenini adlandırır.
+- **Tutamayacak bir sınıra güvenildi.** Başka süreçlerin kullandığının sayımı 0.1.38'den beri iki aşama için 1 işlemci okuyordu ve iki sürümün raporları sayılarını aktardı, aralarında başka hiçbir şeyin çalışmadığı bir aşama için 0.45 işlemci. Bu, 0.1.38'in tam ölçümü satır satır okunduğunda görüldü. Bir ölçümü koruyan bir sayıya her aşamada bakılır.
+
 ## 0.1.39 (2026-12-25)
 
 0.1.39, paylaşılan bir işlevin `cargo run` programının aldığı kopyasını alır. 0.1.38, farklı taşma denetimlerine sahip iki crate'in, denetim içeren bir örneği birlikte dışa aktardığı bir projeyi reddediyordu, çünkü rustc'nin bunlardan hangisini aldığını bilmiyordu; artık cargo'ya crate'lerin o programda taşıdığı adları sorar ve aynısını alır. Bütün paketleri sayfanın ayarına sahip bir proje önceki gibi yanıt verir.

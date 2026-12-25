@@ -1774,15 +1774,17 @@ programa es el mismo, y las cuatro últimas filas con `testctl.py full` sobre `7
 medición de la versión. Para la 0.1.35 las filas de la compilación, la instalación, el paquete y el
 primer arranque se ejecutaron de nuevo sobre el código de su etiqueta, y `testctl.py full` sobre
 `169a037`; las demás filas no se ejecutaron de nuevo para ella, y los comandos de `rusterpret cache`
-se muestran en [Línea de comandos](#línea-de-comandos). Hasta la 0.1.33 esta frase nombraba cada
-nueva versión, mientras que el registro de cambios recoge la última ejecución de estos comandos para
+se muestran en [Línea de comandos](#línea-de-comandos). Para la 0.1.40, cuya compilación release
+es una sola unidad, las filas de la compilación, la instalación, el paquete y el primer arranque se
+ejecutaron de nuevo sobre `c674ffa8`, el primer arranque en 14.9 s. Hasta la 0.1.33 esta frase
+nombraba cada nueva versión, mientras que el registro de cambios recoge la última ejecución de estos comandos para
 la 0.1.22. Esa máquina mantiene libre el puerto 8787 para otros trabajos, así que cada `serve` y
 cada `mcp` con puerto se ejecutaron allí con otro puerto, y cada `curl` consultó ese puerto:
 
 | Comando | Resultado |
 | --- | --- |
 | `rustup toolchain install` en la copia de trabajo | instala `nightly-2026-11-14` con los componentes de `rust-toolchain.toml` |
-| `cargo build --release` | 11.59 s desde un directorio target limpio con una carga de 0.9, medido para la 0.1.17 y no de nuevo desde entonces; binario de 2,795,872 bytes con el código final de la 0.1.35 |
+| `cargo build --release` | 23.5 s desde un directorio target limpio, medido para la 0.1.40, cuya compilación release es una sola unidad; 16.9 s para la 0.1.39, dividida en 16 unidades; binario de 2,705,688 bytes |
 | `cargo run --release -- serve ./examples/calculator.rs` | sirve en `127.0.0.1` y responde `16` |
 | `./target/release/rusterpret serve ./examples/calculator.rs` | lo mismo, sin cargo |
 | `cargo install --path . --root <directory>` y después `rusterpret serve ./examples/calculator.rs` | el comando instalado sirve en `127.0.0.1` y responde `16` |

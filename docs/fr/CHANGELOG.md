@@ -11,6 +11,48 @@ Les mesures ont leur place dans [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.40 (2026-12-26)
+
+La 0.1.40 rend à l'interpréteur la vitesse de la 0.1.38. La 0.1.39 exécutait le code qui ne fait qu'interpréter environ 2 pour cent plus lentement, alors qu'aucune ligne de l'interpréteur n'avait changé : le nouveau code de la préparation avait déplacé la façon dont le compilateur découpe le programme en unités d'une compilation release. La compilation release est désormais une seule unité. Rien de ce que répond une page ne change.
+
+### La compilation release est une seule unité
+
+- **Ce qui a été mesuré.** La mesure de la 0.1.39 face à la 0.1.38 telle qu'installée montrait deux requêtes plus hautes de 1 pour cent au plus, et sa répétition en montrait deux autres (M13 de l'inventaire). Avec les deux programmes compilés de la même façon, comme compilations release de leurs checkouts, la différence était plus grande et nette : fib(27) prenait 31.998 ms avec la 0.1.39 et 31.279 ms avec la 0.1.38, la médiane de 15 tours à tour de rôle, 2.3 pour cent de plus, et la requête terminée par la limite de pas 482.641 ms à côté de 475.868 ms ; toute la phase `benchmarks`, compilation contre compilation, montrait 3.9 et 2.5 pour cent sans chevauchement (`research/2026-12-25-0.1.40/interpreter-speed/`).
+- **La cause.** Entre la 0.1.38 et la 0.1.39, seule la préparation des dépendances a changé (`Crates`, `Makers`, `Shim`, `Gate`). Rusterpret est un seul crate, et une compilation release avec les valeurs par défaut de cargo le découpe en 16 unités optimisées séparément ; ce qui se trouve dans quelle unité, et donc ce qui est inliné dans la boucle de l'interpréteur, bouge avec chaque fonction ajoutée n'importe où. Montré par un seul bras : les deux versions compilées comme une seule unité ont pris 31.336 et 31.374 ms pour fib(27) et 472.456 et 472.154 ms à la limite de pas, la même chose. Quelle fonction avait bougé n'a pas été recherché.
+- **La correction.** `Cargo.toml` fixe `codegen-units = 1` pour le profil release, que `cargo install` utilise aussi, et un test tient la ligne. Le candidat a pris 31.390 ms à côté de 31.352 ms pour la 0.1.38 en 15 tours de plus.
+- **Le prix.** La compilation du programme prend 23.5 s là où elle prenait 16.9 s, depuis un répertoire cible vide sur la machine des mesures, et une installation avec `cargo install --locked --path` 24.2 à 24.4 s là où elle prenait 17.1 à 17.5 s, trois fois chacune à tour de rôle : 7 s ou 41 pour cent de plus pour quiconque installe. Le programme fait 2,705,688 octets là où il en faisait 3,081,352, et deux compilations de la même source dans deux dossiers ont donné les mêmes octets.
+
+### La mesure
+
+- **`measure.py` comptait ses propres serveurs comme d'autres processus** dans les phases `interface`, `playground`, `crates` et `instances` : 0.95 à 1.02 processeur dans les deux premières et 0.31 à 0.46 dans les deux autres, alors que rien d'autre ne tournait (M14 de l'inventaire). Il ne laissait de côté que la session de la mesure, et depuis la 0.1.38 chaque serveur qu'il démarre a une session propre. Les sessions de ce qu'il a démarré sont désormais laissées de côté aussi : les mêmes phases comptent 0.02 à 0.13 processeur. La borne sur la charge des autres ne valait rien dans ces phases des mesures de la 0.1.38 et de la 0.1.39 ; leurs temps n'en sont pas touchés. Sans `/proc`, sur macOS, un processus d'analyse est toujours compté comme un autre.
+- **Elle dit si les deux programmes sont compilés de la même façon.** Une mesure face à la version précédente installée porte une différence des deux compilations dans chaque chiffre à côté d'une différence du code. La procédure de release demande désormais aussi la mesure compilation contre compilation, et le journal de `measure.py` indique de laquelle des deux sortes était une exécution.
+
+### Pas encore pris en charge dans la 0.1.40
+
+- Ce que liste la 0.1.39 ; rien n'a été ajouté au langage ni à la bibliothèque dans cette version.
+
+### Tests
+
+- `the_release_build_is_one_unit_so_that_new_code_does_not_move_the_interpreter` lit le profil dans `Cargo.toml`.
+- `the_measurement_counts_the_processes_it_started_itself_as_its_own` : un processus démarré par la mesure, et un qu'elle démarre dans un groupe propre, ne sont pas parmi les autres, un processus dans une session étrangère l'est ; remise en place, la faute le rend rouge.
+- `the_measurement_says_whether_the_two_programs_are_built_alike`.
+
+### Mesuré
+
+La mesure complète, compilation contre compilation, face à la 0.1.38 et face à la 0.1.39, tourne avant le tag ; ses chiffres prendront la place de cette phrase.
+
+### Vérification de la 0.1.40
+
+`testctl.py full` sur l'état du tag est la dernière étape avant lui ; son résultat prendra la place de cette phrase.
+
+Aucune ligne du programme ne diffère de la 0.1.39, le candidat n'est donc passé par aucune revue propre (coordinateur, 2026-12-25). La vérification sur un Mac suit sur le tag et sera ajoutée ici quand elle sera là.
+
+### Erreurs de la 0.1.40 et leurs enseignements
+
+- **Deux programmes compilés de deux façons ont été comparés, et la différence des compilations a été lue comme rien.** Chaque release était mesurée comme une compilation release du checkout face à la version précédente telle que `cargo install` l'avait compilée. Pour la 0.1.39, cette comparaison a caché la plus grande partie d'une perte de 2 pour cent : installée contre checkout montrait 1 pour cent au plus, dans d'autres lignes d'une exécution à l'autre, et cela a été noté comme un écart qui n'a pas été examiné. Compilation contre compilation l'a montré aussitôt. La mesure d'une release tourne aussi compilation contre compilation.
+- **« Aucune ligne de l'interpréteur n'a changé » n'était pas une raison d'attendre la même vitesse.** Dans un seul crate découpé en unités par le compilateur, du code ajouté à un endroit déplace l'optimisation d'un autre. La compilation est une seule unité, et le test dit pourquoi.
+- **On s'est fié à une borne qui ne pouvait pas tenir.** Le compte de ce qu'utilisaient les autres processus indiquait 1 processeur pour deux phases depuis la 0.1.38, et les rapports de deux versions ont cité ses chiffres, dont 0.45 processeur pour une phase dans laquelle rien d'autre ne tournait. Cela a été vu quand la mesure complète de la 0.1.38 a été lue ligne par ligne. Un chiffre qui garde une mesure est regardé dans chaque phase.
+
 ## 0.1.39 (2026-12-25)
 
 La 0.1.39 prend la copie d'une fonction partagée que prend le programme de `cargo run`. La 0.1.38 refusait un projet dans lequel deux crates avec des vérifications des dépassements différentes exportent tous deux une instance qui contient une vérification, car elle ne savait pas lequel des deux rustc prend ; désormais elle demande à cargo les noms que les crates ont dans ce programme et prend le même. Un projet dont tous les paquets ont le réglage de la page répond comme avant.
