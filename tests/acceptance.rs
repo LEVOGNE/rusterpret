@@ -15547,6 +15547,13 @@ impl Race {
         })
     }
 
+    fn current(folder: &fs::DirEntry) -> bool {
+        folder
+            .file_name()
+            .to_string_lossy()
+            .starts_with(concat!(env!("CARGO_PKG_VERSION"), "-"))
+    }
+
     fn checking(kept: &Receiver<Held>) -> Held {
         kept.recv_timeout(Gate::PATIENCE)
             .expect("cargo must wait at the gate before it checks")
@@ -22321,7 +22328,12 @@ fn a_snapshot_is_for_its_owner_alone_and_the_next_start_removes_what_a_killed_se
     let left = |pid: u32| {
         let start = format!("{pid}-");
         let mut found = Vec::new();
-        for version in fs::read_dir(&cache).into_iter().flatten().flatten() {
+        for version in fs::read_dir(&cache)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .filter(Race::current)
+        {
             for place in fs::read_dir(version.path().join("crates"))
                 .into_iter()
                 .flatten()
@@ -22402,7 +22414,12 @@ fn a_secret_of_the_configuration_of_cargo_stays_out_of_answers_logs_and_what_is_
     let cache = Path::new(env!("CARGO_TARGET_TMPDIR")).join("cache");
     let kept = |cache: &Path| {
         let mut found = Vec::new();
-        for version in fs::read_dir(cache).into_iter().flatten().flatten() {
+        for version in fs::read_dir(cache)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .filter(Race::current)
+        {
             let crates = version.path().join("crates");
             for project in fs::read_dir(&crates).into_iter().flatten().flatten() {
                 let recent = project
@@ -23195,23 +23212,34 @@ fn the_snapshot_is_removed_after_the_last_call_of_cargo_before_the_preparation_e
     ];
     settings.extend(Project::TOKEN);
     let cache = Path::new(env!("CARGO_TARGET_TMPDIR")).join("cache");
-    let runs = |pid: u32| {
-        let start = format!("{pid}-");
+    let places = |pid: u32| -> Vec<PathBuf> {
+        let lock = format!("{pid}.lock");
+        let version = format!("{}-", env!("CARGO_PKG_VERSION"));
         let mut found = Vec::new();
-        for version in fs::read_dir(&cache).into_iter().flatten().flatten() {
-            for place in fs::read_dir(version.path().join("crates"))
+        for folder in fs::read_dir(&cache).into_iter().flatten().flatten() {
+            if !folder.file_name().to_string_lossy().starts_with(&version) {
+                continue;
+            }
+            for place in fs::read_dir(folder.path().join("crates"))
                 .into_iter()
                 .flatten()
                 .flatten()
             {
-                for call in fs::read_dir(place.path().join("calls"))
-                    .into_iter()
-                    .flatten()
-                    .flatten()
-                {
-                    if call.file_name().to_string_lossy().starts_with(&start) {
-                        found.push(call.path());
-                    }
+                let calls = place.path().join("calls");
+                if calls.join(&lock).exists() {
+                    found.push(calls);
+                }
+            }
+        }
+        found
+    };
+    let runs = |pid: u32, places: &[PathBuf]| {
+        let start = format!("{pid}-");
+        let mut found = Vec::new();
+        for calls in places {
+            for call in fs::read_dir(calls).into_iter().flatten().flatten() {
+                if call.file_name().to_string_lossy().starts_with(&start) {
+                    found.push(call.path());
                 }
             }
         }
@@ -23234,14 +23262,16 @@ fn the_snapshot_is_removed_after_the_last_call_of_cargo_before_the_preparation_e
         assert_eq!(before.status, 200, "{}", before.body);
         fs::write(project.site.join("Cargo.toml"), Race::changed())
             .expect("a change of the manifest");
+        let pid = live.child.id();
+        let places = places(pid);
+        assert_eq!(places.len(), 1, "the place of the server: {places:?}");
         while told.try_recv().is_ok() {}
         let asked_at = Instant::now();
         thread::scope(|scope| {
             let asked = scope.spawn(|| live.get("/"));
             let held = Race::checking(kept);
             let mut seen = vec![format!("{:?} {}", asked_at.elapsed(), held.page)];
-            let pid = live.child.id();
-            let present = runs(pid);
+            let present = runs(pid, &places);
             assert!(
                 !present.is_empty(),
                 "the folder of the run is there while the preparation goes on"
@@ -23300,6 +23330,7 @@ fn a_new_server_leaves_the_runs_of_a_living_server_and_removes_those_of_an_ended
         .into_iter()
         .flatten()
         .flatten()
+        .filter(Race::current)
         .flat_map(|version| {
             fs::read_dir(version.path().join("crates"))
                 .into_iter()
