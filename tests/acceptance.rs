@@ -11367,6 +11367,22 @@ fn the_repository_holds_no_build_folder_no_names_that_differ_by_case_and_no_larg
 }
 
 #[test]
+fn the_release_build_is_one_unit_so_that_new_code_does_not_move_the_interpreter() {
+    let manifest = fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml"))
+        .expect("Cargo.toml must be readable");
+    let profile = manifest
+        .split("\n[")
+        .find_map(|section| section.strip_prefix("profile.release]"))
+        .expect("Cargo.toml has [profile.release]");
+    assert!(
+        profile
+            .lines()
+            .any(|line| line.trim() == "codegen-units = 1"),
+        "{profile}"
+    );
+}
+
+#[test]
 fn registry_entry_and_plugin_stay_in_step() {
     let version = env!("CARGO_PKG_VERSION");
     let package = env!("CARGO_PKG_NAME");

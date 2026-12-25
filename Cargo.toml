@@ -31,3 +31,6 @@ include = [
     "!/docs/demo.gif",
     "!.DS_Store",
 ]
+
+[profile.release]
+codegen-units = 1
