@@ -30449,6 +30449,226 @@ fn a_shared_instance_answers_the_same_at_a_second_start_and_after_a_change_that_
     drop(first);
 }
 
+struct Chosen;
+
+impl Chosen {
+    const PAGE: &'static str = "pub fn run() -> String {\n    let values = [std::hint::black_box(200u8), 100];\n    format!(\"{} {} {}\", la::first(&[1]), lb::second(&[1]), values.iter().sum::<u8>())\n}\n";
+    const TOOLCHAIN: &'static str = "[toolchain]\nchannel = \"nightly-2026-11-14\"\n";
+
+    fn manifest(more: &str) -> String {
+        format!(
+            "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nla = {{ path = \"la\" }}\nlb = {{ path = \"lb\" }}\n{more}\n[profile.dev]\nopt-level = 0\n\n[profile.dev.package.la]\noverflow-checks = false\n"
+        )
+    }
+
+    fn library(
+        name: &str,
+        function: &str,
+        dependencies: &str,
+        body: &str,
+    ) -> [(String, String); 2] {
+        [
+            (
+                format!("{name}/Cargo.toml"),
+                format!(
+                    "[package]\nname = \"{name}\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[dependencies]\n{dependencies}"
+                ),
+            ),
+            (
+                format!("{name}/src/lib.rs"),
+                format!("pub fn {function}(values: &[u8]) -> u8 {{\n    {body}\n}}\n"),
+            ),
+        ]
+    }
+
+    fn laid(name: &str, more: &str, dependencies: &str, extra: &[(&str, &str)]) -> Project {
+        let manifest = Self::manifest(more);
+        let libraries: Vec<(String, String)> =
+            Self::library("la", "first", dependencies, "values.iter().sum()")
+                .into_iter()
+                .chain(Self::library(
+                    "lb",
+                    "second",
+                    &dependencies.replace("../m\"", "../m2\""),
+                    "values.iter().sum()",
+                ))
+                .collect();
+        let mut files: Vec<(&str, &str)> = vec![
+            ("Cargo.toml", manifest.as_str()),
+            ("index.rs", Self::PAGE),
+            ("rust-toolchain.toml", Self::TOOLCHAIN),
+        ];
+        files.extend(
+            libraries
+                .iter()
+                .map(|(path, text)| (path.as_str(), text.as_str())),
+        );
+        files.extend(extra.iter().copied());
+        let project = Project::lay(name, &files);
+        project.locked();
+        project
+    }
+
+    fn refused(reply: &Reply, reason: &str, case: &str) {
+        assert!(
+            reply.status == 501 && reply.body.contains(reason),
+            "{case}: {} {}",
+            reply.status,
+            reply.body
+        );
+    }
+}
+
+#[test]
+fn a_call_for_the_marks_that_fails_is_refused_and_no_instance_is_chosen() {
+    if Foreign::elsewhere() {
+        return;
+    }
+    let project = Chosen::laid("chosen-failed", "", "", &[]);
+    let gate = Gate::open();
+    let mut settings = vec![
+        ("RUSTERPRET_GATE", gate.address.as_str()),
+        ("RUSTERPRET_GATE_MARKS", "1"),
+    ];
+    settings.extend(Project::TOKEN);
+    Race::sorted(&gate, "marking", |kept, _| {
+        thread::scope(|scope| {
+            let asked = scope.spawn(|| {
+                let live = project.serve(&[], &settings);
+                let reply = live.get("/");
+                (reply.status, reply.body)
+            });
+            let mut spoiled = 0;
+            while !asked.is_finished() {
+                if let Ok(held) = kept.recv_timeout(Duration::from_millis(50)) {
+                    let copied = held.page.rsplit(' ').next().expect("the copy").to_owned();
+                    assert!(copied.ends_with("Cargo.toml"), "{}", held.page);
+                    fs::write(&copied, "this is no manifest\n").expect("the copy spoiled");
+                    spoiled += 1;
+                    held.release();
+                }
+            }
+            let (status, body) = asked.join().expect("the request");
+            assert!(spoiled > 0, "the call for the marks was not reached");
+            assert!(
+                status == 501
+                    && body
+                        .contains("cargo did not name every crate of the program it would build"),
+                "{status} {body}"
+            );
+        });
+    });
+}
+
+#[test]
+fn a_crate_cargo_names_twice_in_the_program_is_refused_where_an_instance_would_be_chosen() {
+    if Foreign::elsewhere() {
+        return;
+    }
+    let inner = |version: &str| {
+        format!(
+            "[package]\nname = \"m\"\nversion = \"{version}\"\nedition = \"2024\"\npublish = false\n"
+        )
+    };
+    let (one, two) = (inner("0.1.0"), inner("0.2.0"));
+    let source = "pub fn zero() -> u8 {\n    0\n}\n";
+    let project = Chosen::laid(
+        "chosen-twice",
+        "",
+        "m = { path = \"../m\" }\n",
+        &[
+            ("m/Cargo.toml", one.as_str()),
+            ("m/src/lib.rs", source),
+            ("m2/Cargo.toml", two.as_str()),
+            ("m2/src/lib.rs", source),
+        ],
+    );
+    let live = project.serve(&[], &Project::TOKEN);
+    Chosen::refused(
+        &live.get("/"),
+        "cargo names the crate `m` not at all or more than once",
+        "two versions of one crate",
+    );
+}
+
+#[test]
+fn a_forced_version_text_of_the_compiler_is_refused_where_an_instance_would_be_chosen() {
+    if Foreign::elsewhere() {
+        return;
+    }
+    let project = Chosen::laid("chosen-forced", "", "", &[]);
+    let mut settings = vec![("RUSTC_FORCE_RUSTC_VERSION", "1.0.0-forced")];
+    settings.extend(Project::TOKEN);
+    let live = project.serve(&[], &settings);
+    Chosen::refused(
+        &live.get("/"),
+        "RUSTC_FORCE_RUSTC_VERSION is set",
+        "a forced version",
+    );
+}
+
+#[test]
+fn an_identity_the_compiler_does_not_confirm_is_refused_and_no_instance_is_chosen() {
+    if Foreign::elsewhere() {
+        return;
+    }
+    let project = Chosen::laid(
+        "chosen-unconfirmed",
+        "rusterpret-test-summed = \"=0.1.0\"\n",
+        "",
+        &[],
+    );
+    fs::write(
+        project.site.join("index.rs"),
+        Chosen::PAGE.replace(
+            "la::first(&[1])",
+            "la::first(&[1]) + rusterpret_test_summed::summed(&[0])",
+        ),
+    )
+    .expect("a page that uses the crate");
+    let first = project.serve(&[], &Project::TOKEN);
+    let reply = first.get("/");
+    assert!(
+        matches!(reply.status, 200 | 500),
+        "{} {}",
+        reply.status,
+        reply.body
+    );
+    let lock = format!("{}.lock", first.child.id());
+    let place = fs::read_dir(Live::CACHE)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter(Race::current)
+        .flat_map(|version| {
+            fs::read_dir(version.path().join("crates"))
+                .into_iter()
+                .flatten()
+                .flatten()
+        })
+        .map(|place| place.path())
+        .find(|place| place.join("calls").join(&lock).is_file())
+        .expect("the place of the project in the cache");
+    let noted = place.join("shared/marks-seen");
+    assert!(
+        fs::read_to_string(&noted).is_ok_and(|text| text.contains("rusterpret_test_summed")),
+        "the marks of the calls of cargo check are noted in {}",
+        noted.display()
+    );
+    fs::remove_file(&noted).expect("the notes removed");
+    let manifest = fs::read_to_string(project.site.join("Cargo.toml")).expect("the manifest");
+    fs::write(
+        project.site.join("Cargo.toml"),
+        format!("{manifest}\n# a comment\n"),
+    )
+    .expect("a change of the manifest that compiles nothing");
+    Chosen::refused(
+        &first.get("/"),
+        "two libraries share an instance of a generic function with other overflow checks",
+        "the notes of the marks removed",
+    );
+}
+
 #[test]
 fn the_marks_read_for_the_choice_of_a_shared_instance_are_those_of_cargo_build_in_the_project() {
     if Foreign::elsewhere() {

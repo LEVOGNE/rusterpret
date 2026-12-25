@@ -11540,6 +11540,12 @@ impl Gate {
         }
     }
 
+    fn marking(calls: &Path, copied: &str) {
+        if Self::on(Self::MARKS).is_some() {
+            Self::pass("marking", &format!("{} {copied}", calls.display()));
+        }
+    }
+
     fn marked(told: &str) {
         if Self::on(Self::MARKS).is_some() {
             Self::pass("marks", told);
@@ -18855,6 +18861,7 @@ impl Crates {
                 "a package of the project has other overflow checks than the page while RUSTC_FORCE_RUSTC_VERSION is set, which changes the name the compiler gives a crate",
             )));
         }
+        Gate::marking(&self.calls(place, serial), copied);
         let asked = [Self::DRY, "--frozen", "--lib", "--manifest-path", copied];
         let output = self
             .cargo(root, place, &Self::OPTIONS, &asked, serial)
