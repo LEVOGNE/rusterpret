@@ -10,6 +10,23 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.39 (in work)
+
+0.1.39 takes the copy of a shared function that the program of `cargo run` takes. 0.1.38 refused a project in which two crates with different overflow checks both export an instance that holds a check, because it did not know which of them rustc takes; now it asks cargo for the names the crates have in that program and takes the same one. A project whose packages all have the setting of the page answers as before.
+
+### The exporter rustc takes
+
+- **Why the choice changed between starts.** rustc takes, of the crates that export an instance, the one with the lowest identity (`StableCrateId`, a hash of the crate name and of `-C metadata`). The analysis compiles a local library with a mark that is new at every compile, so that a symbol name never stands for two contents (0.1.17), and that mark went into the identity: the order of two libraries was drawn anew in every analysis process. The review of 0.1.38 saw the answer change between starts on a state before the refusal; 0.1.38 itself refused every such project. Shown with eight starts each: with the mark as shipped the answer changed, with one mark for all it was the same eight times, and still not the one of `cargo run` (`research/2026-12-25-exporter-choice/`).
+- **The names of the program of `cargo run`.** The mark cargo gives a crate does not depend on the place of the project, and it differs between `cargo check`, which Rusterpret calls, and `cargo build`. For a project whose packages differ, Rusterpret now calls `cargo build` once more, with the snapshot and the wrapper as every call, without `--target` and without naming a package, as `cargo run` chooses; in that call the wrapper passes the questions of cargo to the compiler and for every other call writes down the crate name and the values of `-C metadata` and ends, starting nothing. No program, no build script and no macro is compiled or run by it, and it writes into the folder of its run alone.
+- **The identity is the compiler's own.** The analysis computes it with `StableCrateId::new` of the pinned compiler from those marks, and confirms the formula for every crate against the identity the compiler gives the crate it loaded, with the marks of the call that compiled it. Where that is not confirmed, a mark is missing, a crate is named twice, the call ends with an error or `RUSTC_FORCE_RUSTC_VERSION` is set, the answer is 501 as in 0.1.38.
+- **Found before any release, by the questions of the coordinator on the first build:** the call first named the packages of the calls of `cargo check`, which gives a member of the workspace its default features where the page asks for none, and with them another mark than `cargo run` gives; and the marks of `cargo check` were noted only while cargo compiled, so a change of the manifest that compiled nothing answered 501 where the request before had answered. Both are corrected and held by tests.
+- **Still refused with 501:** different overflow checks beside different opt-levels, such a project analysed for another target, and an exporter whose identity is not known, such as a crate of the standard library beside a crate of the project.
+
+### The tests and the test control
+
+- **The test of the removed snapshot got no answer in three runs of the whole suite** of 0.1.37 and 0.1.38. The cause was the test: while it held the preparation, it searched the whole cache folder of the tests, which in a tree of many runs took 92 to 307 s on a disk that had not read it lately. It now finds the folder of its server first. The explanation given with 0.1.37, a preparation slowed by the load of the run, was wrong (`research/2026-12-25-snapshot-test/`).
+- `testctl.py` prunes the cache folder of the tests of its tree before a run, with `rusterpret cache prune --all`, outside the budget; a prune that fails is a warning.
+
 ## 0.1.38 (2026-12-25)
 
 0.1.38 takes the overflow checks of each package as cargo builds them. Up to 0.1.37 a project whose page and a package of its graph had different `overflow-checks` was refused with 501; now each function follows the crate whose code runs it, as in the program cargo builds. A project whose packages all have the setting of the page answers as before and pays nothing for it.
