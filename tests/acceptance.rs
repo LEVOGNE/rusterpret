@@ -31450,6 +31450,7 @@ fn deep_random_overflow_checks_per_instance_answer_as_cargo_run_or_are_refused()
         }
         let two = random.below(3) != 0;
         let crate_used = random.below(3) != 0;
+        let featured = random.below(2) == 0;
         let mut libraries = vec![("l", Vec::<String>::new(), Vec::<String>::new())];
         if two {
             libraries.push(("k", Vec::new(), Vec::new()));
@@ -31517,9 +31518,23 @@ fn deep_random_overflow_checks_per_instance_answer_as_cargo_run_or_are_refused()
             packages.push("rusterpret-test-summed");
         }
         let manifest = |profiles: &str| {
+            let members = match featured {
+                true => {
+                    let named: Vec<String> = libraries
+                        .iter()
+                        .map(|(own, _, _)| format!("\"{own}\""))
+                        .chain(two.then(|| String::from("\"m\"")))
+                        .collect();
+                    format!("\n[workspace]\nmembers = [{}]\n", named.join(", "))
+                }
+                false => String::new(),
+            };
             let mut dependencies: String = libraries
                 .iter()
-                .map(|(own, _, _)| format!("{own} = {{ path = \"{own}\" }}\n"))
+                .map(|(own, _, _)| match featured {
+                    true => format!("{own} = {{ path = \"{own}\", default-features = false }}\n"),
+                    false => format!("{own} = {{ path = \"{own}\" }}\n"),
+                })
                 .collect();
             if two {
                 dependencies.push_str("m = { path = \"m\" }\n");
@@ -31528,7 +31543,7 @@ fn deep_random_overflow_checks_per_instance_answer_as_cargo_run_or_are_refused()
                 dependencies.push_str("rusterpret-test-summed = \"=0.1.0\"\n");
             }
             format!(
-                "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\n{dependencies}{profiles}"
+                "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\n{dependencies}{members}{profiles}"
             )
         };
         let mut files: Vec<(String, String)> = vec![
@@ -31550,7 +31565,7 @@ fn deep_random_overflow_checks_per_instance_answer_as_cargo_run_or_are_refused()
             if two {
                 below.push_str("m = { path = \"../m\" }\n");
             }
-            files.push((format!("{own}/Cargo.toml"), format!("[package]\nname = \"{own}\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[dependencies]\n{below}")));
+            files.push((format!("{own}/Cargo.toml"), format!("[package]\nname = \"{own}\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[features]\ndefault = [\"extra\"]\nextra = []\n\n[dependencies]\n{below}")));
             files.push((
                 format!("{own}/src/lib.rs"),
                 format!("use std::hint::black_box;\n\n{}", defined.join("\n")),
