@@ -181,3 +181,23 @@ found a third state after 31, 20 and 11 cases (seeds 3, 1 and 2).
   test of the reserved names (`a_project_cannot_hand_the_settings_of_rusterpret_to_its_processes`),
   and `Crates::cargo` sets both itself at every call, so a value in the environment of the server
   does not reach the wrapper.
+
+## The guards without a test (T13 of the review, 2026-12-25)
+
+The review of `927262e5` found no fault and six mutations that no test killed. Four have a test now,
+each red with its mutation and green without:
+
+| mutation of the review | test |
+| --- | --- |
+| `formula-never-checked` | `an_identity_the_compiler_does_not_confirm_is_refused_and_no_instance_is_chosen`: the notes of the marks of `cargo check` removed, then a change of the manifest that compiles nothing |
+| `failed-call-taken` | `a_call_for_the_marks_that_fails_is_refused_and_no_instance_is_chosen`: the copy of the manifest spoiled at a hook of the tests before the call (`marking`, new, with `RUSTERPRET_GATE_MARKS`) |
+| `crate-named-twice-taken` | `a_crate_cargo_names_twice_in_the_program_is_refused_where_an_instance_would_be_chosen`: two versions of one crate, the layout of the review |
+| `forced-version-allowed` | `a_forced_version_text_of_the_compiler_is_refused_where_an_instance_would_be_chosen` |
+
+Two change nothing a test can see, and are named as such:
+
+- `stage-one-undone`: since stage two the order by the crate name decides only between exporters
+  whose settings are alike or whose instance holds no check, where every choice gives the same
+  answer; where the choice matters, the identity of `cargo build` decides or the answer is 501.
+- `build-folder-not-removed-before`: the folder lies in the folder of a run, which has a new number
+  for every preparation, and is removed after the call, so it is never there before one.
