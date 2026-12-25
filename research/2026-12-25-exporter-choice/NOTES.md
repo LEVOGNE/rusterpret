@@ -155,3 +155,29 @@ The random comparison, seed 3, 150 cases, 312 states: 270 compared with `cargo r
 on `main` (`df0ec786`); 285 compared and 27 refused with stage two; no third state in either.
 With the exporter taken by the crate name where the identity was asked, the random comparison
 found a third state after 31, 20 and 11 cases (seeds 3, 1 and 2).
+
+## Four questions of the coordinator on the first build of stage two (2026-12-25)
+
+- **F-A, the packages of the call.** The first build asked `cargo build` with the list of `-p` of the
+  calls of `cargo check`. With the libraries as members of the workspace and
+  `default-features = false` at the page, cargo then gives a member its default features, and the
+  mark read differed from the one of `cargo build` in the project (`lb=b41a0cb63858e05a` beside
+  `lb=5473861d4278fbdf`); the order of two crates could have tipped without a 501. The call now names
+  no package, so cargo chooses as `cargo run` does. The test of the marks has the placement twice,
+  with the resolver of the edition and with resolver 1, and one with `default-features = false`
+  outside a workspace. The installed 0.1.38 answers that project as `cargo run` (2, not 20): the
+  fault was in the new call alone.
+- **F-B, the same answer over starts.** The marks of `cargo check` were written into the folder of
+  the run, and a call of cargo that compiles nothing writes none: after a change of the manifest
+  that compiled nothing the same project answered 501 where the first request had answered. They
+  are now kept in a file in the build folder of such a project and die with it; every set of marks
+  noted there may confirm the formula. Test:
+  `a_shared_instance_answers_the_same_at_a_second_start_and_after_a_change_that_compiles_nothing`,
+  red before.
+- **F-C, the build folder of the call** is removed before the call as well as after it. It lies in
+  the folder of the run, which only this server writes.
+- **F-D, what reaches the compiler:** in the call for the marks only the questions of cargo
+  (`--print`, `-vV`); the test of the wrapper holds both sides. The two new variables are in the
+  test of the reserved names (`a_project_cannot_hand_the_settings_of_rusterpret_to_its_processes`),
+  and `Crates::cargo` sets both itself at every call, so a value in the environment of the server
+  does not reach the wrapper.

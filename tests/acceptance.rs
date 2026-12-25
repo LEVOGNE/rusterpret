@@ -30378,6 +30378,78 @@ fn the_wrapper_asked_for_the_marks_writes_a_note_and_starts_no_compiler() {
 }
 
 #[test]
+fn a_shared_instance_answers_the_same_at_a_second_start_and_after_a_change_that_compiles_nothing() {
+    if Foreign::elsewhere() {
+        return;
+    }
+    let manifest = "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nla = { path = \"la\" }\nlb = { path = \"lb\" }\nrusterpret-test-summed = \"=0.1.0\"\n\n[profile.dev]\nopt-level = 0\n\n[profile.dev.package.la]\noverflow-checks = false\n";
+    let library = |name: &str| {
+        format!("pub fn {name}(values: &[u8]) -> u8 {{\n    values.iter().sum()\n}}\n")
+    };
+    let (one, two) = (library("first"), library("second"));
+    let inner = "[package]\nname = \"NAME\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[dependencies]\nrusterpret-test-summed = \"=0.1.0\"\n";
+    let (la, lb) = (inner.replace("NAME", "la"), inner.replace("NAME", "lb"));
+    let project = Project::lay(
+        "instanced-again",
+        &[
+            ("Cargo.toml", manifest),
+            (
+                "index.rs",
+                "pub fn run() -> String {\n    let values = [std::hint::black_box(200u8), 100];\n    format!(\"{} {} {} {}\", la::first(&[1]), lb::second(&[1]), rusterpret_test_summed::summed(&[1]), values.iter().sum::<u8>())\n}\n",
+            ),
+            (
+                "src/main.rs",
+                "fn main() {\n    std::panic::set_hook(Box::new(|_| {}));\n    match std::panic::catch_unwind(page::run) {\n        Ok(value) => println!(\"{value}\"),\n        Err(_) => println!(\"panic\"),\n    }\n}\n",
+            ),
+            (
+                "rust-toolchain.toml",
+                "[toolchain]\nchannel = \"nightly-2026-11-14\"\n",
+            ),
+            ("la/Cargo.toml", la.as_str()),
+            ("la/src/lib.rs", one.as_str()),
+            ("lb/Cargo.toml", lb.as_str()),
+            ("lb/src/lib.rs", two.as_str()),
+        ],
+    );
+    project.locked();
+    let native = Fold::run(&project);
+    assert!(
+        native.status.success(),
+        "{}",
+        String::from_utf8_lossy(&native.stderr)
+    );
+    let expected = String::from_utf8_lossy(&native.stdout).trim().to_owned();
+    let asked = |live: &Live, step: &str| {
+        let reply = live.get("/");
+        let answered = match reply.status {
+            200 => reply.body.trim().to_owned(),
+            500 => String::from("panic"),
+            other => panic!("{step}: {other} {}\n{}", reply.body, live.told()),
+        };
+        assert_eq!(answered, expected, "{step}\n{}", live.told());
+    };
+    let first = project.serve(&[], &Project::TOKEN);
+    asked(&first, "the first start");
+    fs::write(
+        project.site.join("Cargo.toml"),
+        format!("{manifest}\n# a comment\n"),
+    )
+    .expect("a change of the manifest");
+    asked(
+        &first,
+        "after a change of the manifest that compiles nothing",
+    );
+    let pid = first.child.id();
+    let mut first = first;
+    first.child.kill().expect("the first server is ended");
+    first.child.wait().expect("the first server ended");
+    let second = project.serve(&[], &Project::TOKEN);
+    assert_ne!(second.child.id(), pid);
+    asked(&second, "the second start");
+    drop(first);
+}
+
+#[test]
 fn the_marks_read_for_the_choice_of_a_shared_instance_are_those_of_cargo_build_in_the_project() {
     if Foreign::elsewhere() {
         return;
@@ -30392,7 +30464,34 @@ fn the_marks_read_for_the_choice_of_a_shared_instance_are_those_of_cargo_build_i
             "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\nla = {{ path = \"la\" }}\n{dependencies}\n[profile.dev.package.la]\noverflow-checks = false\n{more}"
         )
     };
-    let cases: [(&str, String, &str, &str, &str); 5] = [
+    let cases: [(&str, String, &str, &str, &str); 8] = [
+        (
+            "member-no-default",
+            top(
+                "lb = { path = \"lb\", default-features = false }\n",
+                "\n[workspace]\nmembers = [\"la\", \"lb\"]\n",
+            ),
+            "",
+            "",
+            "lb",
+        ),
+        (
+            "member-resolver-1",
+            top(
+                "lb = { path = \"lb\", default-features = false }\n",
+                "\n[workspace]\nmembers = [\"la\", \"lb\"]\nresolver = \"1\"\n",
+            ),
+            "",
+            "",
+            "lb",
+        ),
+        (
+            "no-default",
+            top("lb = { path = \"lb\", default-features = false }\n", ""),
+            "",
+            "",
+            "lb",
+        ),
         ("plain", top("lb = { path = \"lb\" }\n", ""), "", "", "lb"),
         (
             "feature",
@@ -30429,7 +30528,7 @@ fn the_marks_read_for_the_choice_of_a_shared_instance_are_those_of_cargo_build_i
     for (case, manifest, configuration, outside, second) in cases {
         let name = format!("marks-{case}");
         let la = package("la", "");
-        let lb = package(second, "\n[features]\nextra = []\n");
+        let lb = package(second, "\n[features]\ndefault = [\"extra\"]\nextra = []\n");
         let second_manifest = format!("{outside}{second}/Cargo.toml");
         let second_source = format!("{outside}{second}/src/lib.rs");
         let project = Project::lay(
@@ -31293,9 +31392,24 @@ impl Drawn {
             true => ["2", "3"][random.below(2) as usize],
             false => ["0", "1", "0", "1", "2", "3"][random.below(6) as usize],
         };
-        let mut profiles = format!("\n[profile.dev]\n{}", Self::profile(random, level, false));
-        for package in packages {
-            if random.below(2) == 0 {
+        let own = Self::profile(random, level, false);
+        let checked = match own.contains("overflow-checks = ") {
+            true => own.contains("overflow-checks = true"),
+            false => !own.contains("debug-assertions = false"),
+        };
+        let mut profiles = format!("\n[profile.dev]\n{own}");
+        let lower = match mixed {
+            true => random.below(packages.len() as u64) as usize,
+            false => packages.len(),
+        };
+        for (at, package) in packages.iter().enumerate() {
+            if at == lower {
+                profiles.push_str(&format!(
+                    "\n[profile.dev.package.{package}]\nopt-level = {}\noverflow-checks = {}\n",
+                    random.below(2),
+                    !checked
+                ));
+            } else if random.below(2) == 0 {
                 profiles.push_str(&format!(
                     "\n[profile.dev.package.{package}]\n{}",
                     Self::profile(random, level, mixed)

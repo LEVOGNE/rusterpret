@@ -6329,8 +6329,11 @@ impl<'tcx> Makers<'tcx> {
                             .and_then(|stem| stem.strip_prefix(&start))
                             .is_some_and(|mark| identity(vec![mark.to_owned()]) == actual)
                     });
-                    let seen = listed(seen);
-                    proved &= filed || (!seen.is_empty() && identity(seen) == actual);
+                    let seen = seen
+                        .split(Shim::CHOICE)
+                        .map(listed)
+                        .any(|seen| !seen.is_empty() && identity(seen) == actual);
+                    proved &= filed || seen;
                     native.insert(*krate, identity(listed(own)));
                 }
                 None => proved = false,
@@ -13004,7 +13007,8 @@ impl Shim {
     const MARKS: &'static str = "RUSTERPRET_CALLS_MARKS";
     const SEEN: &'static str = "RUSTERPRET_CALLS_SEEN";
     const MARKED: &'static str = "marks";
-    const NOTED: &'static str = "seen";
+    const NOTED: &'static str = "marks-seen";
+    const CHOICE: char = '\u{1d}';
     const PARTED: char = '\u{1f}';
     const LISTING: char = '\u{1e}';
     const SETTING: &'static str = "RUSTERPRET_CALLS";
@@ -18138,7 +18142,7 @@ impl Crates {
             .env(Shim::OWNED, "")
             .env(Shim::STOOD, "")
             .env(Shim::MARKS, "")
-            .env(Shim::SEEN, calls.join(Shim::NOTED));
+            .env(Shim::SEEN, "");
         for hook in Gate::HOOKS {
             command.env(hook, std::env::var_os(hook).unwrap_or_default());
         }
@@ -18188,7 +18192,11 @@ impl Crates {
             (false, true) => place.join(Self::SHARED).display().to_string(),
             (false, false) => place.display().to_string(),
         };
+        if shared && !dry {
+            command.env(Shim::SEEN, place.join(Self::SHARED).join(Shim::NOTED));
+        }
         if dry {
+            let _ = fs::remove_dir_all(marked.with_extension("built"));
             let _ = fs::remove_file(&marked);
             command.env(Shim::MARKS, &marked).env(Shim::SEEN, "");
         }
@@ -18839,8 +18847,6 @@ impl Crates {
         root: &Path,
         place: &Path,
         copied: &str,
-        graph: &Graph,
-        top: &str,
         serial: u64,
     ) -> Result<[Marks; 2], (Trouble, String)> {
         let refusal = |finding: String| (Trouble::Unsupported, Self::refusal(&[finding]));
@@ -18849,18 +18855,7 @@ impl Crates {
                 "a package of the project has other overflow checks than the page while RUSTC_FORCE_RUSTC_VERSION is set, which changes the name the compiler gives a crate",
             )));
         }
-        let mut asked = vec![
-            Self::DRY,
-            "--frozen",
-            "--lib",
-            "--manifest-path",
-            copied,
-            "-p",
-            top,
-        ];
-        for id in graph.direct.iter().map(|(_, id)| id).chain(&graph.beside) {
-            asked.extend(["-p", id.as_str()]);
-        }
+        let asked = [Self::DRY, "--frozen", "--lib", "--manifest-path", copied];
         let output = self
             .cargo(root, place, &Self::OPTIONS, &asked, serial)
             .map_err(|error| {
@@ -18872,7 +18867,26 @@ impl Crates {
         }
         let calls = self.calls(place, serial);
         let native = Self::noted(&calls.join(Shim::MARKED));
-        let seen = Self::noted(&calls.join(Shim::NOTED));
+        let noted = place.join(Self::SHARED).join(Shim::NOTED);
+        let seen = Self::noted(&noted);
+        let mut lines: Vec<String> = fs::read_to_string(&noted)
+            .unwrap_or_default()
+            .lines()
+            .map(str::to_owned)
+            .collect();
+        let count = lines.len();
+        lines.sort();
+        lines.dedup();
+        if lines.len() < count {
+            let draft = noted.with_extension(std::process::id().to_string());
+            let text: String = lines.iter().map(|line| format!("{line}\n")).collect();
+            if fs::write(&draft, text)
+                .and_then(|()| fs::rename(&draft, &noted))
+                .is_err()
+            {
+                let _ = fs::remove_file(&draft);
+            }
+        }
         let _ = fs::remove_file(calls.join(Shim::MARKED));
         let _ = fs::remove_dir_all(calls.join(Shim::MARKED).with_extension("built"));
         if !output.status.success() {
@@ -18898,10 +18912,13 @@ impl Crates {
                     "a package of the project has other overflow checks than the page, and cargo names the crate `{name}` not at all or more than once in the program it would build, so which copy of a shared function that program takes is not known"
                 )));
             };
-            let known = match seen.get(name).map(Vec::as_slice) {
-                Some([known]) => known.join(&listing),
-                _ => String::new(),
-            };
+            let known: Vec<String> = seen
+                .get(name)
+                .into_iter()
+                .flatten()
+                .map(|known| known.join(&listing))
+                .collect();
+            let known = known.join(&Shim::CHOICE.to_string());
             told.push(format!("{name}={}", own.join(",")));
             marked.push(format!(
                 "{profile}{parted}{}{parted}{known}",
@@ -20216,7 +20233,7 @@ impl Crates {
         }
         let profiles = match shared {
             true => {
-                let marks = self.marked(root, &place, &copied, &graph, &page.id, serial);
+                let marks = self.marked(root, &place, &copied, serial);
                 match marks.and_then(|marks| Self::carried(profiles, marks)) {
                     Ok(profiles) => profiles,
                     Err((trouble, report)) => return failed(trouble, report),
