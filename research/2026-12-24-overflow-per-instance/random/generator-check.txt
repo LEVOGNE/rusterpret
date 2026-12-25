@@ -36,3 +36,49 @@ F21	2	exit 101	18 s	 seed 2, 14 states of 150 cases in 15.918016189s: 13 compare
 F17	2	exit 101	48 s	 seed 2, 14 states of 150 cases in 45.918525262s: 13 compared with cargo run, 1 refused with a known reason, 1 in a third state, the first after 6 cases
 F19	2	exit 101	622 s	 seed 2, 146 states of 150 cases in 616.701440638s: 119 compared with cargo run, 27 refused with a known reason, 1 in a third state, the first after 62 cases
 F20	2	exit 101	189 s	 seed 2, 31 states of 150 cases in 181.307858052s: 26 compared with cargo run, 5 refused with a known reason, 1 in a third state, the first after 13 cases
+# Three more runs of F17, F19 and F20 for each seed (rep1 to rep3), same program and tests
+rep1 F17	20261224	exit 101	300 s	 seed 20261224, 232 states of 150 cases in 297.904892339s: 211 compared with cargo run, 21 refused with a known reason, 1 in a third state, the first after 110 cases
+rep1 F19	20261224	exit 101	129 s	 seed 20261224, 108 states of 150 cases in 126.283396698s: 97 compared with cargo run, 11 refused with a known reason, 1 in a third state, the first after 50 cases
+rep1 F20	20261224	exit 101	54 s	 seed 20261224, 39 states of 150 cases in 51.073894373s: 37 compared with cargo run, 2 refused with a known reason, 1 in a third state, the first after 17 cases
+rep1 F17	20261225	exit 101	193 s	 seed 20261225, 151 states of 150 cases in 191.031909648s: 136 compared with cargo run, 15 refused with a known reason, 1 in a third state, the first after 66 cases
+rep1 F19	20261225	exit 101	100 s	 seed 20261225, 73 states of 150 cases in 97.001240413s: 63 compared with cargo run, 10 refused with a known reason, 1 in a third state, the first after 33 cases
+rep1 F20	20261225	exit 101	55 s	 seed 20261225, 37 states of 150 cases in 51.767195515s: 32 compared with cargo run, 5 refused with a known reason, 1 in a third state, the first after 17 cases
+rep1 F17	20261226	exit 101	206 s	 seed 20261226, 158 states of 150 cases in 203.631486714s: 136 compared with cargo run, 22 refused with a known reason, 1 in a third state, the first after 71 cases
+rep1 F19	20261226	exit 101	15 s	 seed 20261226, 8 states of 150 cases in 11.935308437s: 8 compared with cargo run, 0 refused with a known reason, 1 in a third state, the first after 5 cases
+rep1 F20	20261226	exit 101	51 s	 seed 20261226, 37 states of 150 cases in 48.392936321s: 36 compared with cargo run, 1 refused with a known reason, 1 in a third state, the first after 18 cases
+rep1 F17	1	exit 101	105 s	 seed 1, 80 states of 150 cases in 102.983855504s: 77 compared with cargo run, 3 refused with a known reason, 1 in a third state, the first after 38 cases
+rep1 F19	1	exit 101	50 s	 seed 1, 39 states of 150 cases in 47.112488535s: 37 compared with cargo run, 2 refused with a known reason, 1 in a third state, the first after 18 cases
+rep1 F20	1	exit 101	14 s	 seed 1, 8 states of 150 cases in 11.154140804s: 8 compared with cargo run, 0 refused with a known reason, 1 in a third state, the first after 4 cases
+rep1 F17	2	exit 101	302 s	 seed 2, 236 states of 150 cases in 299.8802678s: 207 compared with cargo run, 29 refused with a known reason, 1 in a third state, the first after 107 cases
+rep1 F19	2	exit 101	39 s	 seed 2, 31 states of 150 cases in 35.88571281s: 24 compared with cargo run, 7 refused with a known reason, 1 in a third state, the first after 13 cases
+rep1 F20	2	exit 101	14 s	 seed 2, 9 states of 150 cases in 11.182509401s: 9 compared with cargo run, 0 refused with a known reason, 1 in a third state, the first after 4 cases
+rep2 F17	20261224	exit 101	59 s	 seed 20261224, 45 states of 150 cases in 57.382912768s: 39 compared with cargo run, 6 refused with a known reason, 1 in a third state, the first after 20 cases
+rep2 F19	20261224	exit 101	138 s	 seed 20261224, 108 states of 150 cases in 135.416178595s: 97 compared with cargo run, 11 refused with a known reason, 1 in a third state, the first after 50 cases
+rep2 F20	20261224	exit 101	52 s	 seed 20261224, 39 states of 150 cases in 48.958077637s: 37 compared with cargo run, 2 refused with a known reason, 1 in a third state, the first after 17 cases
+rep2 F17	20261225	exit 101	187 s	 seed 20261225, 151 states of 150 cases in 184.132568174s: 136 compared with cargo run, 15 refused with a known reason, 1 in a third state, the first after 66 cases
+rep2 F19	20261225	exit 101	89 s	 seed 20261225, 73 states of 150 cases in 85.787249768s: 63 compared with cargo run, 10 refused with a known reason, 1 in a third state, the first after 33 cases
+rep2 F20	20261225	exit 101	50 s	 seed 20261225, 37 states of 150 cases in 47.178084928s: 32 compared with cargo run, 5 refused with a known reason, 1 in a third state, the first after 17 cases
+rep2 F17	20261226	exit 101	72 s	 seed 20261226, 54 states of 150 cases in 69.440037895s: 50 compared with cargo run, 4 refused with a known reason, 1 in a third state, the first after 26 cases
+rep2 F19	20261226	exit 101	17 s	 seed 20261226, 8 states of 150 cases in 13.927825111s: 8 compared with cargo run, 0 refused with a known reason, 1 in a third state, the first after 5 cases
+rep2 F20	20261226	exit 101	52 s	 seed 20261226, 37 states of 150 cases in 49.259676347s: 36 compared with cargo run, 1 refused with a known reason, 2 in a third state, the first after 18 cases
+rep2 F17	1	exit 101	420 s	 seed 1, 318 states of 150 cases in 417.998273041s: 288 compared with cargo run, 30 refused with a known reason, 1 in a third state, the first after 147 cases
+rep2 F19	1	exit 101	53 s	 seed 1, 39 states of 150 cases in 49.282658429s: 37 compared with cargo run, 2 refused with a known reason, 1 in a third state, the first after 18 cases
+rep2 F20	1	exit 101	145 s	 seed 1, 109 states of 150 cases in 141.466726108s: 105 compared with cargo run, 4 refused with a known reason, 2 in a third state, the first after 51 cases
+rep2 F17	2	exit 101	201 s	 seed 2, 166 states of 150 cases in 198.947510145s: 142 compared with cargo run, 24 refused with a known reason, 1 in a third state, the first after 71 cases
+rep2 F19	2	exit 101	37 s	 seed 2, 31 states of 150 cases in 34.245397079s: 24 compared with cargo run, 7 refused with a known reason, 1 in a third state, the first after 13 cases
+rep2 F20	2	exit 101	14 s	 seed 2, 9 states of 150 cases in 10.854611798s: 9 compared with cargo run, 0 refused with a known reason, 1 in a third state, the first after 4 cases
+rep3 F17	20261224	exit 101	200 s	 seed 20261224, 149 states of 150 cases in 197.922095506s: 136 compared with cargo run, 13 refused with a known reason, 1 in a third state, the first after 70 cases
+rep3 F19	20261224	exit 101	53 s	 seed 20261224, 39 states of 150 cases in 50.028410805s: 33 compared with cargo run, 6 refused with a known reason, 1 in a third state, the first after 17 cases
+rep3 F20	20261224	exit 101	39 s	 seed 20261224, 29 states of 150 cases in 36.52580534s: 27 compared with cargo run, 2 refused with a known reason, 1 in a third state, the first after 12 cases
+rep3 F17	20261225	exit 101	161 s	 seed 20261225, 121 states of 150 cases in 158.404983894s: 110 compared with cargo run, 11 refused with a known reason, 1 in a third state, the first after 53 cases
+rep3 F19	20261225	exit 101	98 s	 seed 20261225, 73 states of 150 cases in 95.122053192s: 63 compared with cargo run, 10 refused with a known reason, 1 in a third state, the first after 33 cases
+rep3 F20	20261225	exit 101	28 s	 seed 20261225, 20 states of 150 cases in 24.93530155s: 17 compared with cargo run, 3 refused with a known reason, 1 in a third state, the first after 9 cases
+rep3 F17	20261226	exit 101	39 s	 seed 20261226, 28 states of 150 cases in 37.239204121s: 28 compared with cargo run, 0 refused with a known reason, 1 in a third state, the first after 14 cases
+rep3 F19	20261226	exit 101	14 s	 seed 20261226, 8 states of 150 cases in 10.90406438s: 8 compared with cargo run, 0 refused with a known reason, 1 in a third state, the first after 5 cases
+rep3 F20	20261226	exit 101	50 s	 seed 20261226, 37 states of 150 cases in 47.346693105s: 36 compared with cargo run, 1 refused with a known reason, 1 in a third state, the first after 18 cases
+rep3 F17	1	exit 101	395 s	 seed 1, 318 states of 150 cases in 392.609098202s: 288 compared with cargo run, 30 refused with a known reason, 1 in a third state, the first after 147 cases
+rep3 F19	1	exit 101	48 s	 seed 1, 39 states of 150 cases in 44.740978353s: 37 compared with cargo run, 2 refused with a known reason, 1 in a third state, the first after 18 cases
+rep3 F20	1	exit 101	56 s	 seed 1, 44 states of 150 cases in 52.936136742s: 43 compared with cargo run, 1 refused with a known reason, 1 in a third state, the first after 20 cases
+rep3 F17	2	exit 101	193 s	 seed 2, 166 states of 150 cases in 190.767346829s: 142 compared with cargo run, 24 refused with a known reason, 1 in a third state, the first after 71 cases
+rep3 F19	2	exit 101	172 s	 seed 2, 146 states of 150 cases in 168.557812543s: 119 compared with cargo run, 27 refused with a known reason, 1 in a third state, the first after 62 cases
+rep3 F20	2	exit 101	14 s	 seed 2, 9 states of 150 cases in 11.352389496s: 9 compared with cargo run, 0 refused with a known reason, 1 in a third state, the first after 4 cases
