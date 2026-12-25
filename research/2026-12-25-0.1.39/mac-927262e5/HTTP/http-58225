@@ -1,0 +1,230 @@
+<Pruefordner>/build/tmp/rusterpret-44964-deep38-3-94/site 58225
+HTTP/1.1 501 Not Implemented
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 427
+X-Rusterpret-Error: unsupported
+X-Rusterpret-Error-Kind: unsupported
+X-Rusterpret-Version: 0
+X-Rusterpret-Prepared: fresh
+
+rusterpret: the project asks for what this version does not prepare:
+
+  a package of the project has other overflow checks than the page and another opt-level than a crate beside it, which this version does not follow per instance yet: give every package the opt-level of the page
+
+Rusterpret prepares dependencies from crates.io with cargo check, which runs no code of theirs, and refuses before that what would run natively.
+<Pruefordner>/build/tmp/rusterpret-44964-deep38-3-94/site 58225
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 216
+X-Rusterpret-Error: runtime
+X-Rusterpret-Error-Kind: overflow
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: fresh
+
+rusterpret: runtime error in `run`: panicked at <Home>/.rustup/toolchains/nightly-2026-11-14-aarch64-apple-darwin/lib/rustlib/src/rust/library/core/src/iter/traits/accum.rs:206:1:
+attempt to add with overflow<Pruefordner>/build/tmp/rusterpret-44964-deep38-3-94/site 58225
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 216
+X-Rusterpret-Error: runtime
+X-Rusterpret-Error-Kind: overflow
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at <Home>/.rustup/toolchains/nightly-2026-11-14-aarch64-apple-darwin/lib/rustlib/src/rust/library/core/src/iter/traits/accum.rs:206:1:
+attempt to add with overflow<Pruefordner>/build/tmp/rusterpret-44964-deep38-3-94/site 58225
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 221
+X-Rusterpret-Error: runtime
+X-Rusterpret-Error-Kind: overflow
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at <Home>/.rustup/toolchains/nightly-2026-11-14-aarch64-apple-darwin/lib/rustlib/src/rust/library/core/src/iter/traits/accum.rs:206:1:
+attempt to multiply with overflow<Pruefordner>/build/tmp/rusterpret-44964-deep38-3-94/site 58225
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 95
+X-Rusterpret-Error: runtime
+X-Rusterpret-Error-Kind: overflow
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at l/src/lib.rs:12:5:
+attempt to add with overflow<Pruefordner>/build/tmp/rusterpret-44964-deep38-3-94/site 58225
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 96
+X-Rusterpret-Error: runtime
+X-Rusterpret-Error-Kind: overflow
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at l/src/lib.rs:19:19:
+attempt to add with overflow<Pruefordner>/build/tmp/rusterpret-44964-deep38-3-94/site 58225
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 94
+X-Rusterpret-Error: runtime
+X-Rusterpret-Error-Kind: overflow
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at k/src/lib.rs:5:5:
+attempt to add with overflow<Pruefordner>/build/tmp/rusterpret-44964-deep38-3-94/site 58225
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 96
+X-Rusterpret-Error: runtime
+X-Rusterpret-Error-Kind: overflow
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at k/src/lib.rs:13:12:
+attempt to add with overflow<Pruefordner>/build/tmp/rusterpret-44964-deep38-3-94/site 58225
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 95
+X-Rusterpret-Error: runtime
+X-Rusterpret-Error-Kind: overflow
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at k/src/lib.rs:17:5:
+attempt to add with overflow<Pruefordner>/build/tmp/rusterpret-44964-deep38-3-94/site 58225
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 221
+X-Rusterpret-Error: runtime
+X-Rusterpret-Error-Kind: overflow
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at <Home>/.rustup/toolchains/nightly-2026-11-14-aarch64-apple-darwin/lib/rustlib/src/rust/library/core/src/iter/traits/accum.rs:206:1:
+attempt to multiply with overflow<Pruefordner>/build/tmp/rusterpret-44964-deep38-3-94/site 58225
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 95
+X-Rusterpret-Error: runtime
+X-Rusterpret-Error-Kind: overflow
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at k/src/lib.rs:26:5:
+attempt to add with overflow<Pruefordner>/build/tmp/rusterpret-44964-deep38-3-94/site 58225
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 94
+X-Rusterpret-Error: runtime
+X-Rusterpret-Error-Kind: overflow
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at m/src/lib.rs:4:9:
+attempt to add with overflow<Pruefordner>/build/tmp/rusterpret-44964-deep38-3-94/site 58225
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 216
+X-Rusterpret-Error: runtime
+X-Rusterpret-Error-Kind: overflow
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at <Home>/.rustup/toolchains/nightly-2026-11-14-aarch64-apple-darwin/lib/rustlib/src/rust/library/core/src/iter/traits/accum.rs:206:1:
+attempt to add with overflow<Pruefordner>/build/tmp/rusterpret-44964-deep38-3-94/site 58225
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 216
+X-Rusterpret-Error: runtime
+X-Rusterpret-Error-Kind: overflow
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at <Home>/.rustup/toolchains/nightly-2026-11-14-aarch64-apple-darwin/lib/rustlib/src/rust/library/core/src/iter/traits/accum.rs:206:1:
+attempt to add with overflow<Pruefordner>/build/tmp/rusterpret-44964-deep38-3-94/site 58225
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 92
+X-Rusterpret-Error: runtime
+X-Rusterpret-Error-Kind: overflow
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at index.rs:17:15:
+attempt to add with overflow

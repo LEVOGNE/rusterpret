@@ -1,0 +1,74 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<Prüfordner>/build/debug/build/rusterpret/17c165187bfac2cf/out/acceptance-17c165187bfac2cf)
+
+running 4 tests
+test an_instance_two_libraries_share_that_hands_out_a_function_pointer_with_a_check_answers_as_cargo_run ... ok
+test an_instance_two_libraries_share_that_reaches_a_method_through_a_vtable_answers_as_cargo_run ... ok
+test an_instance_two_libraries_share_whose_vtable_has_a_check_answers_as_cargo_run ... ok
+test an_instance_two_libraries_share_with_other_overflow_checks_answers_as_cargo_run ... ok
+
+successes:
+
+---- an_instance_two_libraries_share_with_other_overflow_checks_answers_as_cargo_run stdout ----
+PICK instanced-two-la-off panic
+PICK instanced-two-lb-off 1 1 44
+
+
+successes:
+    an_instance_two_libraries_share_that_hands_out_a_function_pointer_with_a_check_answers_as_cargo_run
+    an_instance_two_libraries_share_that_reaches_a_method_through_a_vtable_answers_as_cargo_run
+    an_instance_two_libraries_share_whose_vtable_has_a_check_answers_as_cargo_run
+    an_instance_two_libraries_share_with_other_overflow_checks_answers_as_cargo_run
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 507 filtered out; finished in 18.33s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<Prüfordner>/build/debug/build/rusterpret/17c165187bfac2cf/out/acceptance-17c165187bfac2cf)
+
+running 1 test
+test the_marks_read_for_the_choice_of_a_shared_instance_are_those_of_cargo_build_in_the_project ... ok
+
+successes:
+
+successes:
+    the_marks_read_for_the_choice_of_a_shared_instance_are_those_of_cargo_build_in_the_project
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 510 filtered out; finished in 8.42s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<Prüfordner>/build/debug/build/rusterpret/17c165187bfac2cf/out/acceptance-17c165187bfac2cf)
+
+running 4 tests
+test an_instance_two_libraries_share_that_hands_out_a_function_pointer_with_a_check_answers_as_cargo_run ... ok
+test an_instance_two_libraries_share_that_reaches_a_method_through_a_vtable_answers_as_cargo_run ... ok
+test an_instance_two_libraries_share_whose_vtable_has_a_check_answers_as_cargo_run ... ok
+test an_instance_two_libraries_share_with_other_overflow_checks_answers_as_cargo_run ... ok
+
+successes:
+
+---- an_instance_two_libraries_share_with_other_overflow_checks_answers_as_cargo_run stdout ----
+PICK instanced-two-la-off panic
+PICK instanced-two-lb-off 1 1 44
+
+
+successes:
+    an_instance_two_libraries_share_that_hands_out_a_function_pointer_with_a_check_answers_as_cargo_run
+    an_instance_two_libraries_share_that_reaches_a_method_through_a_vtable_answers_as_cargo_run
+    an_instance_two_libraries_share_whose_vtable_has_a_check_answers_as_cargo_run
+    an_instance_two_libraries_share_with_other_overflow_checks_answers_as_cargo_run
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 507 filtered out; finished in 10.93s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (<Prüfordner>/build/debug/build/rusterpret/17c165187bfac2cf/out/acceptance-17c165187bfac2cf)
+
+running 1 test
+test the_marks_read_for_the_choice_of_a_shared_instance_are_those_of_cargo_build_in_the_project ... ok
+
+successes:
+
+successes:
+    the_marks_read_for_the_choice_of_a_shared_instance_are_those_of_cargo_build_in_the_project
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 510 filtered out; finished in 8.41s
+

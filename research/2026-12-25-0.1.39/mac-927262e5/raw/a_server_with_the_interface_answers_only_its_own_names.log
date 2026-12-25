@@ -1,0 +1,15 @@
+
+running 1 test
+test a_server_with_the_interface_answers_only_its_own_names ... ok
+
+successes:
+
+---- a_server_with_the_interface_answers_only_its_own_names stdout ----
+a_server_with_the_interface_answers_only_its_own_names: isolation-probe: the test not run: its kind isolation-probe is switched off by RUSTERPRET_TEST_SKIP
+
+
+successes:
+    a_server_with_the_interface_answers_only_its_own_names
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 510 filtered out; finished in 0.00s
+

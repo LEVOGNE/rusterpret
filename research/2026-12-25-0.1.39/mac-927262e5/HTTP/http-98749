@@ -1,0 +1,104 @@
+<Pruefordner>/build/tmp/rusterpret-98188-mixed-flag-long-joined/site 98749
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 216
+X-Rusterpret-Error: runtime
+X-Rusterpret-Error-Kind: overflow
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: fresh
+
+rusterpret: runtime error in `run`: panicked at <Home>/.rustup/toolchains/nightly-2026-11-14-aarch64-apple-darwin/lib/rustlib/src/rust/library/core/src/iter/traits/accum.rs:206:1:
+attempt to add with overflow<Pruefordner>/build/tmp/rusterpret-98188-mixed-flag-long-joined/site 98749
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 216
+X-Rusterpret-Error: runtime
+X-Rusterpret-Error-Kind: overflow
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at <Home>/.rustup/toolchains/nightly-2026-11-14-aarch64-apple-darwin/lib/rustlib/src/rust/library/core/src/iter/traits/accum.rs:206:1:
+attempt to add with overflow<Pruefordner>/build/tmp/rusterpret-98188-mixed-flag-long-joined/site 98749
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 203
+X-Rusterpret-Error: runtime
+X-Rusterpret-Error-Kind: overflow
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at <Pruefordner>/repo/tests/crates/rusterpret-test-summed-0.1.0/src/lib.rs:8:5:
+attempt to add with overflow<Pruefordner>/build/tmp/rusterpret-98188-mixed-flag-long-joined/site 98749
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 94
+X-Rusterpret-Error: runtime
+X-Rusterpret-Error-Kind: overflow
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at l/src/lib.rs:5:5:
+attempt to add with overflow<Pruefordner>/build/tmp/rusterpret-98188-mixed-flag-long-joined/site 98749
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 94
+X-Rusterpret-Error: runtime
+X-Rusterpret-Error-Kind: overflow
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at l/src/lib.rs:5:5:
+attempt to add with overflow<Pruefordner>/build/tmp/rusterpret-98188-mixed-flag-long-joined/site 98749
+HTTP/1.1 200 OK
+Content-Type: text/html; charset=utf-8
+Content-Security-Policy: default-src 'self'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 1
+X-Rusterpret-Steps: 2053
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+3<Pruefordner>/build/tmp/rusterpret-98188-mixed-flag-long-joined/site 98749
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 92
+X-Rusterpret-Error: runtime
+X-Rusterpret-Error-Kind: overflow
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+rusterpret: runtime error in `run`: panicked at index.rs:15:14:
+attempt to add with overflow
