@@ -1,0 +1,13 @@
+base: real exit 0, 5 units; dry exit 0, 5 units in 0.07 s; SAME
+feature: real exit 0, 5 units; dry exit 0, 5 units in 0.07 s; SAME
+profile: real exit 0, 5 units; dry exit 0, 5 units in 0.07 s; SAME
+rustflags: real exit 0, 5 units; dry exit 0, 5 units in 0.07 s; SAME
+registry: real exit 0, 6 units; dry exit 0, 6 units in 0.08 s; SAME
+release: real exit 0, 5 units; dry exit 0, 5 units in 0.08 s; SAME
+target-host: real exit 0, 5 units; dry exit 0, 5 units in 0.09 s; SAME
+elsewhere/deep/base: real exit 0, 5 units; dry exit 0, 5 units in 0.07 s; SAME
+two places: SAME
+build script: dry exit 101, units ['a lib', 'b lib', 'build_script_build bin', 'm lib'], the script ran: False
+     ['', 'Caused by:', '  No such file or directory (os error 2)', 'warning: build failed, waiting for other jobs to finish...']
+proc macro: dry exit 0, units ['a lib', 'b lib', 'm lib', 'p proc-macro', 'page bin', 'page lib'], the macro ran: False
+unit graph names a mark: False | keys of a unit: ['dependencies', 'features', 'mode', 'pkg_id', 'platform', 'profile', 'target']
