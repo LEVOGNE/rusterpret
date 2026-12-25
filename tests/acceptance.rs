@@ -15347,6 +15347,135 @@ fn while_the_interface_is_on_a_place_in_the_standard_library_is_named_with_a_pla
     }
 }
 
+struct Stuck;
+
+impl Stuck {
+    fn children(pid: u32) -> Vec<u32> {
+        fs::read_dir(format!("/proc/{pid}/task"))
+            .into_iter()
+            .flatten()
+            .flatten()
+            .flat_map(|task| {
+                fs::read_to_string(task.path().join("children"))
+                    .unwrap_or_default()
+                    .split_whitespace()
+                    .filter_map(|child| child.parse().ok())
+                    .collect::<Vec<u32>>()
+            })
+            .collect()
+    }
+
+    fn described(pid: u32) -> String {
+        let read =
+            |name: &str| fs::read_to_string(format!("/proc/{pid}/{name}")).unwrap_or_default();
+        let state = read("stat")
+            .rsplit(')')
+            .next()
+            .and_then(|rest| rest.split_whitespace().next().map(str::to_owned))
+            .unwrap_or_default();
+        let command = read("cmdline").replace('\0', " ");
+        let command: String = command.chars().take(160).collect();
+        let cwd = fs::read_link(format!("/proc/{pid}/cwd"))
+            .map(|path| path.display().to_string())
+            .unwrap_or_default();
+        format!("{pid} {state} wchan={} cwd={cwd} {command}", read("wchan"))
+    }
+
+    fn tree(pid: u32, depth: usize, out: &mut Vec<String>) {
+        out.push(format!("{}{}", "  ".repeat(depth), Self::described(pid)));
+        for child in Self::children(pid) {
+            Self::tree(child, depth + 1, out);
+        }
+    }
+
+    fn report(server: u32) -> String {
+        let mut out = vec![String::from("the processes of the server:")];
+        Self::tree(server, 1, &mut out);
+        out.push(String::from(
+            "the servers of the other tests of this process:",
+        ));
+        for child in Self::children(std::process::id()) {
+            if child != server {
+                out.push(format!("  {}", Self::described(child)));
+            }
+        }
+        out.push(String::from(
+            "the locks of the system that a living process holds:",
+        ));
+        for line in fs::read_to_string("/proc/locks")
+            .unwrap_or_default()
+            .lines()
+        {
+            let alive = line
+                .split_whitespace()
+                .nth(4)
+                .is_some_and(|pid| Path::new("/proc").join(pid).exists());
+            out.push(format!(
+                "  {line}{}",
+                if alive { "" } else { " (its process is gone)" }
+            ));
+        }
+        out.push(String::from(
+            "the lock files of this version in the cache of the tests:",
+        ));
+        let held: Vec<(u64, String)> = fs::read_to_string("/proc/locks")
+            .unwrap_or_default()
+            .lines()
+            .filter_map(|line| {
+                let parts: Vec<&str> = line.split_whitespace().collect();
+                let inode = parts.get(5)?.rsplit(':').next()?.parse().ok()?;
+                Some((inode, format!("{} {}", parts.get(3)?, parts.get(4)?)))
+            })
+            .collect();
+        let version = format!("{}-", env!("CARGO_PKG_VERSION"));
+        for folder in fs::read_dir(Live::CACHE).into_iter().flatten().flatten() {
+            if !folder.file_name().to_string_lossy().starts_with(&version) {
+                continue;
+            }
+            let mut files: Vec<PathBuf> = ["lock", "in-use"]
+                .iter()
+                .map(|name| folder.path().join(name))
+                .collect();
+            for place in fs::read_dir(folder.path().join("crates"))
+                .into_iter()
+                .flatten()
+                .flatten()
+            {
+                files.extend(
+                    fs::read_dir(place.path().join("calls"))
+                        .into_iter()
+                        .flatten()
+                        .flatten()
+                        .map(|entry| entry.path()),
+                );
+            }
+            files.extend(
+                fs::read_dir(folder.path().join("locals"))
+                    .into_iter()
+                    .flatten()
+                    .flatten()
+                    .map(|entry| entry.path()),
+            );
+            for file in files.iter().filter(|file| {
+                let name = file.file_name().unwrap_or_default().to_string_lossy();
+                name.ends_with(".lock") || name == "lock" || name == "in-use"
+            }) {
+                use std::os::unix::fs::MetadataExt;
+                let Ok(data) = fs::metadata(file) else {
+                    continue;
+                };
+                let holders: Vec<&str> = held
+                    .iter()
+                    .filter(|(inode, _)| *inode == data.ino())
+                    .map(|(_, holder)| holder.as_str())
+                    .collect();
+                out.push(format!("  {} held by {holders:?}", file.display()));
+            }
+        }
+        out.join("\n")
+    }
+}
+
 struct Race;
 
 struct Stopper<'a>(&'a std::sync::atomic::AtomicBool);
@@ -23088,7 +23217,7 @@ fn the_snapshot_is_removed_after_the_last_call_of_cargo_before_the_preparation_e
         }
         found
     };
-    Race::sorted(&gate, "after-snapshot", |kept, _| {
+    Race::sorted(&gate, "after-snapshot", |kept, told| {
         let (live, before) = thread::scope(|scope| {
             let started = scope.spawn(|| {
                 let live = project.serve(&["--analysis-limit", "600"], &settings);
@@ -23105,9 +23234,12 @@ fn the_snapshot_is_removed_after_the_last_call_of_cargo_before_the_preparation_e
         assert_eq!(before.status, 200, "{}", before.body);
         fs::write(project.site.join("Cargo.toml"), Race::changed())
             .expect("a change of the manifest");
+        while told.try_recv().is_ok() {}
+        let asked_at = Instant::now();
         thread::scope(|scope| {
             let asked = scope.spawn(|| live.get("/"));
             let held = Race::checking(kept);
+            let mut seen = vec![format!("{:?} {}", asked_at.elapsed(), held.page)];
             let pid = live.child.id();
             let present = runs(pid);
             assert!(
@@ -23121,11 +23253,37 @@ fn the_snapshot_is_removed_after_the_last_call_of_cargo_before_the_preparation_e
                 "the snapshot is removed after the last call of cargo: {present:?}"
             );
             held.release();
-            let reply = match asked.join().expect("the request") {
-                late if late.status == 0 || late.status == 503 => live.get("/"),
-                reply => reply,
+            let mut stuck: Option<String> = None;
+            while !asked.is_finished() {
+                if stuck.is_none() && asked_at.elapsed() > Duration::from_secs(20) {
+                    stuck = Some(Stuck::report(pid));
+                }
+                if let Ok(more) = kept.recv_timeout(Duration::from_millis(50)) {
+                    seen.push(format!(
+                        "{:?} {} (released as well)",
+                        asked_at.elapsed(),
+                        more.page
+                    ));
+                    more.release();
+                }
+            }
+            let first = asked.join().expect("the request");
+            let answered = asked_at.elapsed();
+            let status = first.status;
+            let reply = match status {
+                0 | 503 => live.get("/"),
+                _ => first,
             };
-            assert_eq!(reply.status, 200, "{}", reply.body);
+            seen.extend(told.try_iter().map(|name| format!("passed {name}")));
+            assert_eq!(
+                reply.status,
+                200,
+                "{}\nthe first answer: {} after {answered:?}\nthe gate: {seen:?}\n{}\n{}",
+                reply.body,
+                status,
+                live.told(),
+                stuck.unwrap_or_default()
+            );
         });
     });
 }

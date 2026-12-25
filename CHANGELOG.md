@@ -51,7 +51,19 @@ An analysis process prepares its seed when it starts: a small program through th
 
 - The suite has 507 tests where 0.1.37 had 494. New are, among others: a page and its library in twelve settings with 17 calls each beside `cargo run`; the mixed test with 17 placements of profiles, flags of the compiler and opt-levels (crate off, library never on, strings with strsim off, `-C overflow-checks` both ways and in four more spellings, three of them without a value, `--cfg` named like the flag, `-C debug-assertions` alone, with `y` and `true` and twice in both orders, all on but debug-assertions off in the flags, another opt-level); a running server that follows the checks of a library and of a crate when they change and change back, and one that goes between two differing states (F19); the three instances two libraries share, through a vtable, with a vtable that holds a check and handing out a function pointer (F20); the analysis process of a killed server; the installer without updating rustup; the test control reading the pressure of the disk and finding the tests new since the last tag; and the random comparison of overflow checks per instance (ignored; `random-instances` of `nightly` and `full`).
 - Mutations, each built and run against its tests and red: every one of F17 to F22 and the case of seed 11 put back into the program, both checks of a lost parent removed, the installer without `--no-self-update`, the first of two flags taken instead of the last, `y` and `true` read as off, and the fingerprint of the profiles left out of the key of the kept stock. Named as such: each of the two checks of a lost parent alone can be removed with the test green, because the other catches it; a gap in the rule for vtables and function pointers is red in three of four runs only, because the choice between two exporters it then reaches changes between starts (C23).
-- **The random comparison against the faults it has to find:** @MATRIX@
+- **The random comparison against the faults it has to find:** each of the seven faults was put back into the program alone and the random comparison run with a fixed seed until its first third state, at most 150 cases, for the seeds 20261224, 20261225, 20261226, 1 and 2 (the last two are those of the review). The cases until the first third state, and the worst of the five:
+
+  | Fault | 20261224 | 20261225 | 20261226 | 1 | 2 | worst | margin to 150 |
+  | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+  | F17, other opt-levels without the 501 | 70 | 137 | 26 | 38 | 6 | 137 | 13 |
+  | F18, the profile instead of `-C overflow-checks` | 19 | 5 | 6 | 5 | 1 | 19 | 131 |
+  | F19, the kept stock without the fingerprint | 17 | 33 | 5 | 18 | 62 | 62 | 88 |
+  | F20, no rule for vtables and function pointers | 12 | 17 | 18 | 4 | 13 | 18 | 132 |
+  | F21, `--cfg` read as the flag | 2 | 2 | 9 | 10 | 6 | 10 | 140 |
+  | F22, the flag without a value not read | 42 | 5 | 25 | 12 | 4 | 42 | 108 |
+  | the case of seed 11, `-C debug-assertions` not followed | 21 | 26 | 27 | 33 | 7 | 33 | 117 |
+
+  F17 is the weakest, with 137 cases and a margin of 13. Taking its worst value as the rate, 1 in 137 cases, a night of 500 cases misses such a fault with a probability of (1 − 1/137)^500 ≈ 2.6 percent; with its mean, 1 in 55, about 0.01 percent. The first is the basis. The kit that reached this: a library `m` both others use that hands out a function pointer with a check, `Sum` of the standard library called directly over `copied` in a library and the same sum in the page, a mixed case decided once per case (one in three) with the page at opt-level 2 or 3 and its packages mostly at 0 or 1, two or three states for an unmixed case, and a following state that turns the checks of the first library and of one more package the other way. A gap in the rule for vtables and function pointers is found by chance at each start, because the choice of the exporter it then reaches changes between starts (C23). Raw output: `research/2026-12-24-overflow-per-instance/random/generator-check.txt`.
 
 ### Measured
 

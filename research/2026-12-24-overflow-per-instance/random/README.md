@@ -38,3 +38,15 @@ every package without that difference had no checks; the unit graph said on for 
 now a fixed case of `overflow_checks_that_differ_beside_crates_rustflags_and_opt_levels_answer_as_cargo_run_or_are_refused`.
 
 `seed-20261224-500-cases.txt` is the line of the run of 500 cases.
+
+## Against the faults it has to find (2026-12-25)
+
+Condition of the coordinator: each of the seven faults found before the release (F17 to F22 and the
+case of seed 11) is put back into the program alone, and the random comparison has to find it within
+150 cases for five seeds (20261224, 20261225, 20261226, and 1 and 2 of the review).
+`generator-check.py` builds each fault into a separate worktree and runs the test with
+`RUSTERPRET_STOP_AT_THIRD`; `generator-check.txt` is its output. With the first kit it found F19 in
+none of 500 cases and F20 in none of 150; each gap led to a form or a weight, and every change of a
+weight was run again against all seven, because a weight that helped one fault cost another (mixed
+states every second draw found F17 and lost F19). The table and the probability of a missed fault are
+in the changelog under the tests of 0.1.38.
