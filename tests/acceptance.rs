@@ -30638,10 +30638,10 @@ impl Drawn {
         let call_below = below
             .map(|lower| format!("{lower}::g_{lower}(black_box(100u8))"))
             .unwrap_or_else(|| String::from("0"));
-        let drawn = random.below(20);
+        let drawn = random.below(22);
         let form = match drawn {
-            15..=18 => 15,
-            19 => 16,
+            15..=20 => 15,
+            21 => 16,
             other => other,
         };
         match form {
@@ -30761,7 +30761,10 @@ impl Drawn {
         packages: &[&str],
     ) -> (String, String) {
         let count = packages.len() as u64;
-        let first = random.below(count) as usize;
+        let first = match random.below(3) {
+            0 => random.below(count) as usize,
+            _ => 0,
+        };
         let on = random.below(2) == 0;
         let mut profiles = Self::checked(&last.0, packages[first], on);
         if count > 1 {
@@ -30788,8 +30791,7 @@ impl Drawn {
         }
     }
 
-    fn state(random: &mut Random, packages: &[&str]) -> (String, String) {
-        let mixed = random.below(2) == 0;
+    fn state(random: &mut Random, packages: &[&str], mixed: bool) -> (String, String) {
         let level = match mixed {
             true => ["2", "3"][random.below(2) as usize],
             false => ["0", "1", "0", "1", "2", "3"][random.below(6) as usize],
@@ -30947,12 +30949,16 @@ fn deep_random_overflow_checks_per_instance_answer_as_cargo_run_or_are_refused()
             files.push((String::from("m/Cargo.toml"), String::from("[package]\nname = \"m\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n")));
             files.push((String::from("m/src/lib.rs"), String::from("use std::hint::black_box;\n\npub fn pointer<T: Into<u8> + Copy>() -> fn(T) -> u8 {\n    |t| t.into() + black_box(200)\n}\n")));
         }
-        let states = 1 + random.below(3);
+        let mixed = random.below(3) == 0;
+        let states = match mixed {
+            true => 1 + random.below(2),
+            false => 2 + random.below(2),
+        };
         let mut drawn: Vec<(String, String)> = Vec::new();
         for _ in 0..states {
             let next = match drawn.last() {
                 Some(last) if random.below(4) != 0 => Drawn::flipped(&mut random, last, &packages),
-                _ => Drawn::state(&mut random, &packages),
+                _ => Drawn::state(&mut random, &packages, mixed),
             };
             drawn.push(next);
         }
