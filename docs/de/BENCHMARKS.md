@@ -115,6 +115,75 @@ Millisekunden.
   der Compiler, in einem eigenen Build-Ordner nach den Instanzen gefragt, die jedes Crate
   exportiert, ist offen (M12 der Bestandsaufnahme).
 
+### Die vollständige Messung von 0.1.38, ergänzt am 2026-12-25
+
+Gemessen von 16:30 bis 18:06 auf der ruhigen Maschine. Jede Phase von `measure.py` lief gegen
+0.1.37, wie von crates.io installiert, auf dem Release-Build von `e5876431`, dessen Programm das des
+Tags ist, einer Binärdatei von 3,036,104 Bytes (`research/2026-12-24-0.1.38/measurement-full/`).
+Alle 34 Wartezeiten auf eine Last unter 0.9 erreichten sie, die längste nach 135 s. Andere Prozesse
+nutzten während eines Laufs der Phasen bis `long` und von `crates` 0.03 bis 0.46 Prozessoren. In
+den drei Läufen von `interface` und von `playground` zählte `measure.py` 0.95 bis 1.02 Prozessoren
+als von anderen genutzt; beide Phasen wurden von 18:23 bis 18:27 erneut ausgeführt, mit derselben
+Zählung, 0.96 bis 1.01, während die Liste der Prozesse keine andere Arbeit zeigte, sodass die
+Zählung eine der Messung ist und nicht eines anderen Programms. Warum sie so zählt, wurde nicht
+untersucht (`repeated/`). Der Druck von Ein- und Ausgabe, den der Kernel meldet, alle 30 s über den
+ganzen Lauf gelesen, lag im Median bei 0.1 Prozent der letzten 10 s, beim p95 bei 43.5 Prozent und
+höchstens bei 77.5 Prozent, in Momenten, in denen ein Lauf die Bibliothek las, die er aus dem
+Seitencache entfernt hatte. Der niedrigste und der höchste Median und p95 von drei Läufen im
+Wechsel, in Millisekunden; diese Zahlen stehen neben den obigen, die ebenfalls auf einer ruhigen
+Maschine aufgenommen wurden.
+
+| Messung | Messwerte | 0.1.37 Median | 0.1.37 p95 | 0.1.38 Median | 0.1.38 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Prozessstart, bis der Port offen ist | 20 | 7.329 bis 7.532 | 7.885 bis 11.029 | 7.033 bis 7.534 | 8.212 bis 10.548 |
+| Erste Anfrage eines frischen Prozesses | 20 | 37.635 bis 37.808 | 50.510 bis 56.503 | 37.178 bis 44.109 | 51.383 bis 60.904 |
+| Anfrage auf eine wiederverwendete Version, 7 Zeilen | 5,000 | 0.176 bis 0.187 | 0.232 bis 0.245 | 0.170 bis 0.198 | 0.220 bis 0.254 |
+| Anfrage nach einer Änderung, 7 Zeilen | 300 | 6.171 bis 6.256 | 7.843 bis 9.345 | 6.227 bis 6.358 | 9.396 bis 9.657 |
+| Anfrage nach einer Änderung, 59 Zeilen | 300 | 7.803 bis 7.954 | 9.885 bis 11.166 | 7.964 bis 7.976 | 11.416 bis 11.576 |
+| Anfrage nach einer Änderung, Typfehler | 300 | 10.446 bis 10.585 | 11.508 bis 14.637 | 10.412 bis 10.612 | 11.478 bis 14.798 |
+| Anfrage nach einer Änderung, 196 Zeilen | 300 | 35.674 bis 35.928 | 45.602 bis 47.815 | 35.700 bis 35.996 | 46.077 bis 48.457 |
+| Anfrage nach einer Änderung an einem Modul, 101 Zeilen | 300 | 24.748 bis 25.040 | 33.849 bis 34.213 | 24.873 bis 25.100 | 32.985 bis 35.054 |
+| Anfrage fib(27), interpretiert | 30 | 30.852 bis 33.396 | 32.373 bis 38.930 | 31.188 bis 31.475 | 32.391 bis 33.357 |
+| Anfrage, vom Schrittlimit gestoppt | 10 | 479.547 bis 510.676 | 488.802 bis 532.450 | 478.779 bis 479.909 | 486.494 bis 495.580 |
+| Formular, das einen Vorgang speichert (`sync_all`) | 300 | 77.940 bis 78.142 | 78.890 bis 79.084 | 78.014 bis 78.185 | 78.903 bis 79.126 |
+| Formular für einen Vorgang, der schon gespeichert ist | 300 | 0.433 bis 0.439 | 0.756 bis 0.781 | 0.408 bis 0.435 | 0.616 bis 0.754 |
+
+- **Die Mediane von elf Zeilen überlappen mit denen von 0.1.37.** Die Anfrage nach einer Änderung
+  von 59 Zeilen liegt mit 0.1.38 höher, 7.964 bis 7.976 ms neben 7.803 bis 7.954 ms; in der Messung
+  am Morgen überlappten beide, 7.867 bis 7.975 ms neben 7.880 bis 7.996 ms, sodass beide zusammen
+  keinen Unterschied der Programme zeigen. fib(27), das am Morgen mit 0.1.38 niedriger lag,
+  überlappt hier.
+- **Von den elf Beispielprogrammen liegen zwei außerhalb,** beide mit 0.1.38 höher:
+  `abstractions.rs` mit 0.380 bis 0.384 ms neben 0.373 bis 0.379 ms, mit denselben Schritten, und
+  `system.rs` mit 0.488 bis 0.524 ms neben 0.476 bis 0.485 ms, dessen Schritte von Lauf zu Lauf
+  abweichen. Am Morgen lag keines außerhalb (M5 der Bestandsaufnahme).
+- **Der erste Start mit einem leeren Cache-Ordner** dauert 14.12 bis 14.63 s mit 0.1.38 und 14.37
+  bis 14.56 s mit 0.1.37, je drei Starts im Wechsel.
+- **`endurance`, drei Läufe:** Eine Vorbereitung von 196 Zeilen dauert im Median 35.3 bis 35.5 ms
+  mit einem Client und 35.7 ms mit vier Clients auf vier Seiten auf einer ruhigen Maschine, und 98.4
+  bis 101.7 ms, während jeder Prozessor beschäftigt ist. Nach 5,001 Vorbereitungen eines Clients
+  hält der Analyseprozess 62.6 bis 63.6 MiB anonymen Speicher.
+- **24 Seiten, jede einmal angefragt und zweimal geändert, mit der Schnittstelle:** Der Server hält
+  am Ende mit beiden Programmen 43.5 MiB anonymen Speicher, der Analyseprozess 131.3 MiB mit 0.1.38
+  und 130.7 MiB mit 0.1.37.
+- **Der lange Lauf von `measure.py`, vier Clients auf vier Seiten,** 100,000 Vorbereitungen mit
+  0.1.38 und 20,000 mit 0.1.37: Nach 20,000 halten die Analyseprozesse 345.5 MiB anonymen Speicher,
+  wo 0.1.37 303.8 MiB hält, und 358.4 MiB nach 100,000, wo 0.1.37 am 2026-12-24 383.2 MiB hielt. Der
+  anonyme Speicher eines Analyseprozesses bewegt sich in Stufen von etwa 19 MiB, die meisten
+  Ablesungen nahe 53, 73 und 92 MiB und einzelne zwischen zwei Stufen: Nach 20,000 standen die vier von 0.1.37 bei 73.2, 72.8, 59.8 und 72.4 MiB und die vier von
+  0.1.38 bei 72.8, 83.2, 73.9 und 92.1 MiB, einer davon ab der ersten Ablesung bei 91.8 MiB; nach
+  100,000 standen die von 0.1.38 bei 73.2, 92.5, 74.1 und 92.5 MiB. Je ein Lauf zeigt nicht, ob
+  0.1.38 eine Stufe früher erreicht: Mit 0.1.37 standen am 2026-12-24 nach 100,000 drei von vier auf
+  der höchsten Stufe (M1 der Bestandsaufnahme).
+- **Der Playground, drei Läufe mit 15 Sitzungen:** Ein Speichern, bis die Vorschau es zeigt, dauert
+  im Median 20.8 bis 20.9 ms, wo 0.1.37 am 2026-12-24 22.0 bis 22.2 ms brauchte; beide Prozesse
+  einer Sitzung halten 147.6 bis 163.1 MiB nach 200 Speichervorgängen. Erneut ausgeführt: 20.8 bis
+  20.9 ms und 148.0 bis 162.3 MiB.
+- **Ein Projekt mit einem Crate, drei Läufe:** Der erste Start bereitet die Abhängigkeiten in 422
+  bis 450 ms vor, spätere Starts in 124 bis 125 ms, wo 0.1.37 123 bis 124 ms brauchte; die Anfrage
+  nach einer Änderung der Seite dauert im Median 6.87 bis 6.93 ms, nach einer Änderung von
+  `Cargo.toml` 131.0 bis 132.1 ms, wo 0.1.37 132.1 bis 133.2 ms brauchte.
+
 ## 0.1.37
 
 Gemessen am 2026-12-24 auf der unter 0.0.3 beschriebenen Linux-Maschine, mit derselben Toolchain wie

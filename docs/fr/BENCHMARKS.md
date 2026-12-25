@@ -116,6 +116,78 @@ hauts des trois exécutions, en millisecondes.
   compilateur interrogé sur les instances que chaque crate exporte dans un dossier de compilation
   propre, reste ouvert (M12 de l'inventaire).
 
+### La mesure complète de la 0.1.38, ajoutée le 2026-12-25
+
+Mesuré de 16:30 à 18:06 sur la machine calme. Chaque phase de `measure.py` a tourné contre la
+0.1.37 telle qu'installée depuis crates.io, sur la compilation release de `e5876431`, dont le
+programme est celui du tag, un binaire de 3,036,104 octets
+(`research/2026-12-24-0.1.38/measurement-full/`). Les 34 attentes d'une charge inférieure à 0.9
+l'ont toutes atteinte, la plus longue après 135 s. D'autres processus ont utilisé 0.03 à 0.46
+processeur pendant une exécution des phases jusqu'à `long` et de `crates`. Dans les trois
+exécutions de `interface` et de `playground`, `measure.py` a compté 0.95 à 1.02 processeur comme
+utilisé par d'autres ; les deux phases ont été relancées de 18:23 à 18:27 avec le même compte, 0.96
+à 1.01, alors que la liste des processus ne montrait aucun autre travail, si bien que ce compte
+vient de la mesure et non d'un autre programme. Pourquoi elle compte ainsi n'a pas été examiné
+(`repeated/`). La pression d'entrée et de sortie que signale le noyau, lue toutes les 30 s pendant
+toute l'exécution, était de 0.1 pour cent des 10 dernières s en médiane, de 43.5 pour cent au p95 et
+de 77.5 pour cent au plus, dans des moments où une exécution lisait la bibliothèque qu'elle avait
+retirée du cache de pages. La médiane et le p95 les plus bas et les plus hauts de trois exécutions à
+tour de rôle, en millisecondes ; ces chiffres s'ajoutent à ceux plus haut, qui ont eux aussi été
+pris sur une machine calme.
+
+| Mesure | Échantillons | Médiane 0.1.37 | 0.1.37 p95 | Médiane 0.1.38 | 0.1.38 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| du démarrage du processus à l'ouverture du port | 20 | 7.329 à 7.532 | 7.885 à 11.029 | 7.033 à 7.534 | 8.212 à 10.548 |
+| première requête d'un processus neuf | 20 | 37.635 à 37.808 | 50.510 à 56.503 | 37.178 à 44.109 | 51.383 à 60.904 |
+| requête sur une version réutilisée, 7 lignes | 5,000 | 0.176 à 0.187 | 0.232 à 0.245 | 0.170 à 0.198 | 0.220 à 0.254 |
+| requête après une modification, 7 lignes | 300 | 6.171 à 6.256 | 7.843 à 9.345 | 6.227 à 6.358 | 9.396 à 9.657 |
+| requête après une modification, 59 lignes | 300 | 7.803 à 7.954 | 9.885 à 11.166 | 7.964 à 7.976 | 11.416 à 11.576 |
+| requête après une modification, erreur de type | 300 | 10.446 à 10.585 | 11.508 à 14.637 | 10.412 à 10.612 | 11.478 à 14.798 |
+| requête après une modification, 196 lignes | 300 | 35.674 à 35.928 | 45.602 à 47.815 | 35.700 à 35.996 | 46.077 à 48.457 |
+| requête après une modification d'un module, 101 lignes | 300 | 24.748 à 25.040 | 33.849 à 34.213 | 24.873 à 25.100 | 32.985 à 35.054 |
+| requête fib(27) interprétée | 30 | 30.852 à 33.396 | 32.373 à 38.930 | 31.188 à 31.475 | 32.391 à 33.357 |
+| requête arrêtée par la limite de pas | 10 | 479.547 à 510.676 | 488.802 à 532.450 | 478.779 à 479.909 | 486.494 à 495.580 |
+| formulaire qui stocke une affaire (`sync_all`) | 300 | 77.940 à 78.142 | 78.890 à 79.084 | 78.014 à 78.185 | 78.903 à 79.126 |
+| formulaire pour une affaire déjà stockée | 300 | 0.433 à 0.439 | 0.756 à 0.781 | 0.408 à 0.435 | 0.616 à 0.754 |
+
+- **Les médianes de onze lignes chevauchent celles de la 0.1.37.** La requête après une
+  modification de 59 lignes est plus haute avec la 0.1.38, 7.964 à 7.976 ms à côté de 7.803 à 7.954
+  ms ; dans la mesure du matin, les deux se chevauchaient, 7.867 à 7.975 ms à côté de 7.880 à 7.996
+  ms, si bien que les deux ensemble ne montrent aucune différence entre les programmes. fib(27), qui
+  était plus bas avec la 0.1.38 le matin, se chevauche ici.
+- **Des onze programmes d'exemple, deux se trouvent hors des plages,** tous deux plus hauts avec la
+  0.1.38 : `abstractions.rs` avec 0.380 à 0.384 ms à côté de 0.373 à 0.379 ms, avec les mêmes pas,
+  et `system.rs` avec 0.488 à 0.524 ms à côté de 0.476 à 0.485 ms, dont les pas diffèrent d'une
+  exécution à l'autre. Le matin, aucun ne se trouvait hors des plages (M5 de l'inventaire).
+- **Le premier démarrage avec un dossier de cache vide** prend 14.12 à 14.63 s avec la 0.1.38 et
+  14.37 à 14.56 s avec la 0.1.37, trois démarrages chacun à tour de rôle.
+- **`endurance`, trois exécutions :** une préparation de 196 lignes prend 35.3 à 35.5 ms en médiane
+  avec un client et 35.7 ms avec quatre clients sur quatre pages sur une machine au repos, et 98.4 à
+  101.7 ms pendant que chaque processeur est occupé. Après 5,001 préparations d'un client, le
+  processus d'analyse tient 62.6 à 63.6 MiB de mémoire anonyme.
+- **24 pages, chacune demandée une fois et modifiée deux fois, avec l'interface :** le serveur tient
+  à la fin 43.5 MiB de mémoire anonyme avec les deux programmes, le processus d'analyse 131.3 MiB
+  avec la 0.1.38 et 130.7 MiB avec la 0.1.37.
+- **La longue exécution de `measure.py`, quatre clients sur quatre pages,** 100,000 préparations
+  avec la 0.1.38 et 20,000 avec la 0.1.37 : après 20,000 les processus d'analyse tiennent 345.5 MiB
+  de mémoire anonyme là où la 0.1.37 tient 303.8 MiB, et 358.4 MiB après 100,000, là où la 0.1.37
+  tenait 383.2 MiB le 2026-12-24. La mémoire anonyme d'un processus d'analyse évolue par marches
+  d'environ 19 MiB, la plupart des lectures vers 53, 73 et 92 MiB et quelques-unes entre deux
+  marches : après 20,000 les quatre de la 0.1.37 se trouvaient à
+  73.2, 72.8, 59.8 et 72.4 MiB et les quatre de la 0.1.38 à 72.8, 83.2, 73.9 et 92.1 MiB, l'un
+  d'eux à 91.8 MiB dès la première lecture ; après 100,000 ceux de la 0.1.38 se trouvaient à 73.2,
+  92.5, 74.1 et 92.5 MiB. Une exécution chacune ne montre pas si la 0.1.38 atteint une marche plus
+  tôt : avec la 0.1.37, trois des quatre se trouvaient à la marche la plus haute après 100,000 le
+  2026-12-24 (M1 de l'inventaire).
+- **Le playground, trois exécutions de 15 sessions :** un enregistrement jusqu'à ce que l'aperçu le
+  montre prend 20.8 à 20.9 ms en médiane, là où la 0.1.37 prenait 22.0 à 22.2 ms le 2026-12-24 ; les
+  deux processus d'une session tiennent 147.6 à 163.1 MiB après 200 enregistrements. Relancé : 20.8
+  à 20.9 ms et 148.0 à 162.3 MiB.
+- **Un projet avec un crate, trois exécutions :** le premier démarrage prépare les dépendances en
+  422 à 450 ms, les démarrages suivants en 124 à 125 ms, là où la 0.1.37 prenait 123 à 124 ms ; la
+  requête après une modification de la page prend 6.87 à 6.93 ms en médiane, après une modification
+  de `Cargo.toml` 131.0 à 132.1 ms, là où la 0.1.37 prenait 132.1 à 133.2 ms.
+
 ## 0.1.37
 
 Mesuré le 2026-12-24 sur la machine Linux décrite sous 0.0.3, avec la même toolchain que la 0.1.36.

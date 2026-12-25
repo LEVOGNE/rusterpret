@@ -82,6 +82,7 @@ Sakin bir makinede, bir yeniden başlatma sistemin günlük denetimini bitirdikt
 - **Paketleri sayfanın ayarlarını paylaşan bir proje** örnek başına denetimler için hiçbir bedel ödemez: sayfanın bir değişikliğinden sonraki istek medyanda 6.92 ila 6.95 ms, `Cargo.toml` değişikliğinden sonra 127.8 ila 128.7 ms sürer; 0.1.37 ise 132.1 ila 133.2 ms sürmüştü, 2026-12-24 akşamı.
 - **Ölçülmeyen:** paketleri farklı olan ve 0.1.37'nin reddettiği bir proje; bedeli açıktır (envanterin M12 maddesi).
 - İkili dosya 0.1.37'ninkinden 83,864 bayt daha büyüktür.
+- 2026-12-25'te eklendi: tam ölçüm o öğleden sonra sakin makinede, 16:30'dan 18:06'ya kadar çalıştı; `measure.py` betiğinin her aşaması kurulduğu haliyle 0.1.37'ye karşı, `e5876431` derlemesi üzerinde; 0.9'un altında bir yük için 34 beklemenin tümü ona ulaştı ve diskteki baskı medyanda son 10 s'nin yüzde 0.1'iydi (`BENCHMARKS.md`, `research/2026-12-24-0.1.38/measurement-full/`). On iki isteğin on birinin medyanları 0.1.37 ile örtüşür; 59 satırlık bir düzenlemeden sonraki istek aralıklar arasında 0.01 ms daha yüksektir, sabah ise ikisi örtüşüyordu. Dört istemcinin 20,000 hazırlığından sonra analiz süreçleri 345.5 MiB tutar, 0.1.37 ise 303.8 MiB, ve 100,000'den sonra 358.4 MiB; 0.1.37 ise bir gün önce 383.2 MiB tutmuştu: bir analiz sürecinin belleği yaklaşık 19 MiB'lık basamaklarla, her çalıştırmada başka bir anda hareket eder ve her biri için birer çalıştırma programlar arasında bir fark göstermez (envanterin M1 maddesi).
 
 ### 0.1.38'in doğrulanması
 
