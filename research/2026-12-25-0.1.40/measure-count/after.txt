@@ -1,0 +1,9 @@
+20:19:35 load 1.32 end interface-1, other processes used 0.03 processors on average; pressure on the disk during the run of 57 s: some process waited for it 548 ms (some), all processes at once 544 ms (full)
+20:20:41 load 1.08 end interface-2, other processes used 0.03 processors on average; pressure on the disk during the run of 41 s: some process waited for it 32 ms (some), all processes at once 31 ms (full)
+20:21:38 load 1.22 end interface-3, other processes used 0.08 processors on average; pressure on the disk during the run of 41 s: some process waited for it 113 ms (some), all processes at once 110 ms (full)
+20:22:12 load 0.97 end playground-1, other processes used 0.03 processors on average
+20:22:32 load 1.06 end playground-2, other processes used 0.13 processors on average
+20:22:57 load 0.92 end playground-3, other processes used 0.03 processors on average
+20:23:08 load 0.85 end crates-1, other processes used 0.03 processors on average
+20:23:15 load 0.87 end crates-2, other processes used 0.02 processors on average
+20:23:21 load 0.88 end crates-3, other processes used 0.05 processors on average

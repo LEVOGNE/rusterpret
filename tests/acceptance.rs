@@ -37766,6 +37766,24 @@ fn the_test_control_reads_the_pressure_of_the_disk_and_full_waits_above_its_limi
 }
 
 #[test]
+fn the_measurement_counts_the_processes_it_started_itself_as_its_own() {
+    let root = env!("CARGO_MANIFEST_DIR");
+    let script = format!(
+        "import os, subprocess, sys\nfrom pathlib import Path\nsys.path.insert(0, {root:?})\nfrom measure import Launched, Others\nchild = \"import subprocess, time\\nprint(subprocess.Popen(['sleep', '20'], process_group=0).pid, flush=True)\\ntime.sleep(20)\\n\"\nown = Launched('python3', ['python3', '-I', '-c', child], dict(os.environ), 0)\ngrand = own.line().strip()\nforeign = subprocess.Popen(['sleep', '20'], start_new_session=True)\nseen = Others(os.getsid(0)).scan()\ndeep = str(grand in seen) if Path('/proc/self/stat').exists() else 'by group'\nprint(str(own.process.pid) in seen, deep, str(foreign.pid) in seen)\nos.kill(int(grand), 9)\nown.process.kill()\nown.process.wait()\nown.ended()\nforeign.kill()\nforeign.wait()\nprint(own.process.pid in Others.OWN)\n"
+    );
+    let output = Command::new("python3")
+        .args(["-I", "-B", "-c", &script])
+        .output()
+        .expect("python3 must run");
+    let told = String::from_utf8_lossy(&output.stdout).into_owned();
+    assert!(
+        told == "False False True\nFalse\n" || told == "False by group True\nFalse\n",
+        "{told}\n{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
+
+#[test]
 fn the_tests_new_or_changed_since_the_last_tag_are_found_by_name_and_body() {
     let root = env!("CARGO_MANIFEST_DIR");
     let script = format!(
