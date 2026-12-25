@@ -32,6 +32,13 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 - **The test of the removed snapshot got no answer in three runs of the whole suite** of 0.1.37 and 0.1.38. The cause was the test: while it held the preparation, it searched the whole cache folder of the tests, which in a tree of many runs took 92 to 307 s on a disk that had not read it lately. It now finds the folder of its server first. The explanation given with 0.1.37, a preparation slowed by the load of the run, was wrong (`research/2026-12-25-snapshot-test/`).
 - `testctl.py` prunes the cache folder of the tests of its tree before a run, with `rusterpret cache prune --all`, outside the budget; a prune that fails is a warning.
 
+### Mistakes and what they taught in 0.1.39
+
+- **An explanation was taken for shown that was only possible.** The red test of the removed snapshot was explained with a slow preparation, and the proof was a hold of 35 s made on purpose, which gave the same 503. That showed that a long hold gives a 503, not what had held. The cause was found when the whole red picture was looked at again: the log ended before the preparation, three times alike, and a load alone does not make 2 s into 60. A cause counts as found when the fault is made again from it alone, here the old test in the old tree, red at the first try.
+- **The first build of the new call of cargo chose its packages differently from `cargo run`,** and the tests of that build did not see it, because they had no workspace with a feature left out. The question came from the coordinator, not from a test. A call that stands for another call is compared with it over what cargo decides by the packages chosen: members, features, default members.
+- **Two guards were called without effect that had one.** The review named a way in which each of them decides: the folder of a run can be met again after a process number is used again, and the order by name is in the key of the kept functions. "No test can see it" was a statement about the tests at hand, not about the program.
+- **Times in the reports were written from memory for hours** and ran up to two and a half hours ahead of the clock. The clock is read before a time is written.
+
 ## 0.1.38 (2026-12-25)
 
 0.1.38 takes the overflow checks of each package as cargo builds them. Up to 0.1.37 a project whose page and a package of its graph had different `overflow-checks` was refused with 501; now each function follows the crate whose code runs it, as in the program cargo builds. A project whose packages all have the setting of the page answers as before and pays nothing for it.
