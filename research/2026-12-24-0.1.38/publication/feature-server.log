@@ -1,0 +1,21 @@
+rusterpret: preparing the dependencies of <work>/feature with cargo ...
+prepared the dependencies of <work>/feature in 303 ms (ready, no dependencies)
+rusterpret 0.1.38 serving <work>/feature
+http://127.0.0.1:29736/
+prepared index.rs version 1 in 134 ms (ready, 975 library functions kept, 1013 translated, 1988 sent)
+GET /?n=0 -> 200 OK X-Rusterpret-Steps=649 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+
+thread 'main' (428375) panicked at index.rs:6:14:
+attempt to add with overflow
+GET /?n=1 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=overflow X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+rusterpret: preparing the dependencies of <work>/feature with cargo ...
+prepared the dependencies of <work>/feature in 157 ms (ready, no dependencies)
+prepared index.rs version 2 in 31 ms (ready, 1988 library functions kept, 11 translated, 11 sent)
+
+thread 'main' (428375) panicked at l/src/lib.rs:4:5:
+attempt to add with overflow
+GET /?n=0 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=overflow X-Rusterpret-Version=2 X-Rusterpret-Prepared=fresh
+
+thread 'main' (428375) panicked at index.rs:6:14:
+attempt to add with overflow
+GET /?n=1 -> 500 Internal Server Error X-Rusterpret-Error=runtime X-Rusterpret-Error-Kind=overflow X-Rusterpret-Version=2 X-Rusterpret-Prepared=reused

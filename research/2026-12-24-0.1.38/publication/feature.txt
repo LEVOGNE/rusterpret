@@ -1,0 +1,9 @@
+A project with a page and a local library `l`, `[profile.dev.package.l] overflow-checks = false`;
+`run(0)` is `l::added(100)`, which adds 200 as `u8` in the library, `run(1)` adds 200 and 100 as
+`u8` in the page. Served by the installed 0.1.38 (`<work>/inst-line/bin/rusterpret serve . --port
+29736`), beside `cargo run` of the same folder, and by the installed 0.1.37.
+
+cargo run: 0 44 | 1 panic (exit 0)
+installed 0.1.38: 0 -> 200 44 | 1 -> 500 rusterpret: runtime error in `run`: panicked at index.rs:6:14:
+after the library got its checks back, same server: 0 -> 500 rusterpret: runtime error in `run`: panicked at l/src/lib.rs:4:5: | 1 -> 500 rusterpret: runtime error in `run`: panicked at index.rs:6:14:
+installed 0.1.37: 501, "the crate `l` is compiled with overflow-checks off and the page with overflow-checks on: ..."
