@@ -2064,7 +2064,10 @@ compilateur sont en anglais.
   pour une autre cible ; deux versions d'un même crate, ou deux crates de même nom, parmi les
   paquets ; une fonction qu'un crate de la bibliothèque standard et un crate du projet exportent
   tous deux avec des réglages différents ; et un cas où cargo ne nomme pas chaque crate de ce
-  programme. Donner à chaque paquet le réglage de la page fonctionne toujours. De la 0.1.36 à la
+  programme. Donner à chaque paquet le réglage de la page fonctionne toujours. Un tel projet paie
+  pour cette question : environ 113 ms de plus pour chaque préparation des dépendances, au démarrage
+  et après une modification de `Cargo.toml`, mesuré pour la 0.1.39 avec une dépendance
+  (`BENCHMARKS.md`) ; une modification d'une page ne paie rien. De la 0.1.36 à la
   0.1.37, chaque projet de ce genre recevait 501, et avant la 0.1.36 les fonctions de la
   bibliothèque standard étaient vérifiées dans chaque page.
 - Depuis la 0.1.36, `include` dans une configuration de cargo est pris comme cargo le prend, aussi

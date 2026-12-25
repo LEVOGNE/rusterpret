@@ -99,10 +99,11 @@ milisaniye.
   yüksektir.** Daha düşük: 7 satırlık bir düzenlemeden sonraki istek, 6.179 ila 6.246 ms ile 6.284
   ila 6.349 ms'nin yanında. Daha yüksek: 196 satırlık bir düzenlemeden sonraki istek, 35.655 ila
   36.062 ms ile 35.289 ila 35.610 ms'nin yanında, ve fib(27), 31.993 ila 32.148 ms ile 31.762 ila
-  31.955 ms'nin yanında; 0.04 ila 0.77 ms ve 0.04 ila 0.39 ms daha fazla. Hiçbiri incelenmedi. İkisi
-  de aynı programın bir gün içindeki iki ölçüm arasında oynadığından daha küçüktür: 0.1.38'in
-  derlemesi bu iki satırda sabah 35.376 ila 35.884 ms ve 30.232 ila 31.088 ms sürmüştü (envanterin
-  M5 maddesi). Testin sürecindeki native fib(27) örtüşür, 0.535 ila 0.547 ms ile 0.523 ila 0.556
+  31.955 ms'nin yanında; 0.04 ila 0.77 ms ve 0.04 ila 0.39 ms daha fazla, yaklaşık yüzde 1 ve 0.7.
+  Hiçbiri incelenmedi ve nedeni açıktır (envanterin M13 maddesi). Bir açıklama olarak değil, yalnızca
+  büyüklük için, çünkü iki program aynı zaman aralığında çalıştı: 0.1.38'in derlemesi bu iki satırda
+  sabah 35.376 ila 35.884 ms ve 30.232 ila 31.088 ms sürmüştü. Testin sürecindeki native fib(27)
+  örtüşür, 0.1.39'un çalıştırmalarında 0.535 ila 0.547 ms ile 0.1.38'inkilerde 0.523 ila 0.556
   ms'nin yanında.
 - **On bir örnek programdan ikisi daha düşüktür ve hiçbiri daha yüksek değildir,** aynı adımlarla:
   `abstractions.rs`, 0.377 ila 0.381 ms ile 0.383 ila 0.392 ms'nin yanında, ve `math.rs`, 3.196 ila
@@ -139,9 +140,9 @@ sonra aynı `measure.py` ile ölçüldü.
   istek hiçbir bedel ödemez. Bu, envanterin M12 maddesinin istediği sayıdır: program,
   `[profile.dev.package.strsim] overflow-checks = false` ile `examples/crates`'tir, tek bir
   bağımlılık; daha fazla paketi olan bir proje ölçülmedi.
-- **Burada native bir derlemeyle hiçbir şey karşılaştırılmadı:** 0.1.38, paylaşılan bir örneğin
-  dışa aktaranını 0.1.39'dan başka türlü seçiyordu, bu yüzden iki program tablonun ikinci yarısında
-  aynı işi yapmaz ve 0.1.38 paylaşılan bir örneğe başlatmadan başlatmaya farklı yanıt veriyordu.
+- **İki program tablonun ikinci yarısında aynı işi yapmaz:** 0.1.38, paylaşılan bir örneğin dışa
+  aktaranını 0.1.39'dan başka türlü seçiyordu ve böyle bir örneğe başlatmadan başlatmaya farklı
+  yanıt veriyordu. Fark, aynı işte bir hız kaybı değil, çağrının bedelidir.
 
 ## 0.1.38
 

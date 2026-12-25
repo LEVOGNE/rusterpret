@@ -2080,7 +2080,9 @@ Compilers sind englisch.
   gleichen Namens unter den Paketen; eine Funktion, die ein Crate der Standardbibliothek und ein
   Crate des Projekts beide mit verschiedenen Einstellungen exportieren; und ein Fall, in dem cargo
   nicht jedes Crate dieses Programms nennt. Gibt man jedem Paket die Einstellung der Seite, läuft es
-  immer. Von 0.1.36 bis 0.1.37 wurde jedes solche Projekt mit 501 beantwortet, und vor 0.1.36 wurden
+  immer. Ein solches Projekt zahlt für diese Frage: etwa 113 ms mehr für jede Vorbereitung der
+  Abhängigkeiten, bei einem Start und nach einer Änderung von `Cargo.toml`, gemessen für 0.1.39 mit
+  einer Abhängigkeit (`BENCHMARKS.md`); eine Änderung einer Seite zahlt nichts. Von 0.1.36 bis 0.1.37 wurde jedes solche Projekt mit 501 beantwortet, und vor 0.1.36 wurden
   die Funktionen der Standardbibliothek in jeder Seite geprüft.
 - Seit 0.1.36 wird `include` in einer Konfiguration von cargo so genommen, wie cargo es nimmt, auch
   verschachtelt und mit `optional`: Rusterpret folgt den Dateien, bevor cargo läuft, beobachtet sie,

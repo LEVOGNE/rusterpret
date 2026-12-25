@@ -100,11 +100,12 @@ Millisekunden.
   und zwei liegen höher.** Niedriger: die Anfrage nach einer Änderung von 7 Zeilen, 6.179 bis 6.246 ms
   neben 6.284 bis 6.349 ms. Höher: die Anfrage nach einer Änderung von 196 Zeilen, 35.655 bis
   36.062 ms neben 35.289 bis 35.610 ms, und fib(27), 31.993 bis 32.148 ms neben 31.762 bis
-  31.955 ms, 0.04 bis 0.77 ms und 0.04 bis 0.39 ms mehr. Keinem davon wurde nachgegangen. Beide sind
-  kleiner als das, was dasselbe Programm zwischen zwei Messungen eines Tages schwankt: Der Build von
-  0.1.38 brauchte in diesen beiden Zeilen am Morgen 35.376 bis 35.884 ms und 30.232 bis 31.088 ms (M5
-  der Bestandsaufnahme). Natives fib(27) im Prozess des Tests überlappt, 0.535 bis 0.547 ms neben
-  0.523 bis 0.556 ms.
+  31.955 ms, 0.04 bis 0.77 ms und 0.04 bis 0.39 ms mehr, etwa 1 und 0.7 Prozent. Keinem davon wurde
+  nachgegangen, und die Ursache ist offen (M13 der Bestandsaufnahme). Nur für die Größe, nicht als
+  Erklärung, da beide Programme im selben Fenster liefen: Der Build von 0.1.38 brauchte in diesen
+  beiden Zeilen am Morgen 35.376 bis 35.884 ms und 30.232 bis 31.088 ms. Natives fib(27) im Prozess
+  des Tests überlappt, 0.535 bis 0.547 ms in den Läufen von 0.1.39 neben 0.523 bis 0.556 ms in denen
+  von 0.1.38.
 - **Von den elf Beispielprogrammen liegen zwei niedriger und keines höher,** mit denselben
   Schritten: `abstractions.rs`, 0.377 bis 0.381 ms neben 0.383 bis 0.392 ms, und `math.rs`, 3.196
   bis 3.244 ms neben 3.259 bis 3.310 ms.
@@ -140,10 +141,10 @@ Minuten nach 0.1.39 mit demselben `measure.py` gemessen.
   nichts. Das ist die Zahl, nach der M12 der Bestandsaufnahme fragte: Das Programm ist
   `examples/crates` mit `[profile.dev.package.strsim] overflow-checks = false`, eine Abhängigkeit;
   ein Projekt mit mehr Paketen wurde nicht gemessen.
-- **Mit einem nativen Build wurde hier nichts verglichen:** 0.1.38 wählte den Exporteur einer
-  geteilten Instanz anders als 0.1.39, die beiden Programme leisten in der zweiten Hälfte der Tabelle
-  also nicht dieselbe Arbeit, und 0.1.38 beantwortete eine geteilte Instanz von Start zu Start
-  unterschiedlich.
+- **Die beiden Programme leisten in der zweiten Hälfte der Tabelle nicht dieselbe Arbeit:** 0.1.38
+  wählte den Exporteur einer geteilten Instanz anders als 0.1.39 und beantwortete eine solche Instanz
+  von Start zu Start unterschiedlich. Der Unterschied ist der Preis des Aufrufs, kein Verlust an
+  Geschwindigkeit bei derselben Arbeit.
 
 ## 0.1.38
 

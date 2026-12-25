@@ -102,11 +102,12 @@ hauts des trois exécutions, en millisecondes.
   plus hautes avec la 0.1.39.** Plus basse : la requête après une modification de 7 lignes, 6.179 à
   6.246 ms à côté de 6.284 à 6.349 ms. Plus hautes : la requête après une modification de 196
   lignes, 35.655 à 36.062 ms à côté de 35.289 à 35.610 ms, et fib(27), 31.993 à 32.148 ms à côté de
-  31.762 à 31.955 ms, 0.04 à 0.77 ms et 0.04 à 0.39 ms de plus. Aucune des deux n'a été examinée.
-  Les deux sont plus petites que ce que le même programme bouge entre deux mesures d'une journée :
-  la compilation de la 0.1.38 a pris 35.376 à 35.884 ms et 30.232 à 31.088 ms dans ces deux lignes
-  le matin (M5 de l'inventaire). Le fib(27) natif dans le processus du test se chevauche, 0.535 à
-  0.547 ms à côté de 0.523 à 0.556 ms.
+  31.762 à 31.955 ms, 0.04 à 0.77 ms et 0.04 à 0.39 ms de plus, environ 1 et 0.7 pour cent. Aucune
+  des deux n'a été examinée, et la cause est ouverte (M13 de l'inventaire). Pour l'ordre de grandeur
+  seulement, non comme explication, puisque les deux programmes ont tourné dans la même fenêtre : la
+  compilation de la 0.1.38 a pris 35.376 à 35.884 ms et 30.232 à 31.088 ms dans ces deux lignes le
+  matin. Le fib(27) natif dans le processus du test se chevauche, 0.535 à 0.547 ms dans les passages
+  de la 0.1.39 à côté de 0.523 à 0.556 ms dans ceux de la 0.1.38.
 - **Des onze programmes d'exemple, deux sont plus bas et aucun n'est plus haut,** avec les mêmes pas
   : `abstractions.rs`, 0.377 à 0.381 ms à côté de 0.383 à 0.392 ms, et `math.rs`, 3.196 à 3.244 ms à
   côté de 3.259 à 3.310 ms.
@@ -142,10 +143,10 @@ compilation release de `e5876431`, mesurée trois minutes après la 0.1.39 avec 
   une requête inchangée ne paient rien. C'est le chiffre que demandait M12 de l'inventaire : le
   programme est `examples/crates` avec `[profile.dev.package.strsim] overflow-checks = false`, une
   dépendance ; un projet avec plus de paquets n'a pas été mesuré.
-- **Rien n'a été comparé ici avec une compilation native :** la 0.1.38 choisissait l'exportateur
-  d'une instance partagée autrement que la 0.1.39, si bien que les deux programmes ne font pas le
-  même travail dans la seconde moitié du tableau, et la 0.1.38 répondait à une instance partagée
-  différemment d'un démarrage à l'autre.
+- **Les deux programmes ne font pas le même travail dans la seconde moitié du tableau :** la 0.1.38
+  choisissait l'exportateur d'une instance partagée autrement que la 0.1.39 et répondait à une telle
+  instance différemment d'un démarrage à l'autre. La différence est le prix de l'appel, non une perte
+  de vitesse dans le même travail.
 
 ## 0.1.38
 

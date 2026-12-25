@@ -2030,7 +2030,10 @@ están en inglés.
   analizado para otro objetivo; dos versiones de un crate, o dos crates con el mismo nombre, entre
   los paquetes; una función que exportan a la vez un crate de la biblioteca estándar y un crate del
   proyecto con ajustes distintos; y un caso en el que cargo no nombra todos los crates de ese
-  programa. Dar a cada paquete el ajuste de la página funciona siempre. De la 0.1.36 a la 0.1.37
+  programa. Dar a cada paquete el ajuste de la página funciona siempre. Un proyecto así paga por
+  esa pregunta: unos 113 ms más por cada preparación de las dependencias, en un arranque y tras un
+  cambio de `Cargo.toml`, medido para la 0.1.39 con una dependencia (`BENCHMARKS.md`); un cambio de
+  una página no paga nada. De la 0.1.36 a la 0.1.37
   cada proyecto así se respondía con 501, y antes de la 0.1.36 las funciones de la biblioteca
   estándar se comprobaban en cada página.
 - Desde la 0.1.36 `include` en una configuración de cargo se toma como lo toma cargo, también

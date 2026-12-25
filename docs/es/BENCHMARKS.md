@@ -98,10 +98,12 @@ tres ejecuciones, milisegundos.
   más altas con la 0.1.39.** Más baja: la petición tras una edición de 7 líneas, 6.179 a 6.246 ms
   junto a 6.284 a 6.349 ms. Más altas: la petición tras una edición de 196 líneas, 35.655 a 36.062
   ms junto a 35.289 a 35.610 ms, y fib(27), 31.993 a 32.148 ms junto a 31.762 a 31.955 ms, 0.04 a
-  0.77 ms y 0.04 a 0.39 ms más. Ninguna de las dos se investigó. Ambas son menores que lo que el
-  mismo programa varía entre dos mediciones de un día: la compilación de la 0.1.38 tardó 35.376 a
-  35.884 ms y 30.232 a 31.088 ms en estas dos filas por la mañana (M5 del inventario). fib(27)
-  nativo en el proceso de la prueba se solapa, 0.535 a 0.547 ms junto a 0.523 a 0.556 ms.
+  0.77 ms y 0.04 a 0.39 ms más, alrededor de un 1 y un 0.7 por ciento. Ninguna de las dos se
+  investigó, y la causa está abierta (M13 del inventario). Solo para el tamaño, no como explicación,
+  ya que ambos programas se ejecutaron en la misma ventana: la compilación de la 0.1.38 tardó 35.376
+  a 35.884 ms y 30.232 a 31.088 ms en estas dos filas por la mañana. fib(27) nativo en el proceso de
+  la prueba se solapa, 0.535 a 0.547 ms en las ejecuciones de la 0.1.39 junto a 0.523 a 0.556 ms en
+  las de la 0.1.38.
 - **De los once programas de ejemplo, dos quedan más bajos y ninguno más alto,** con los mismos
   pasos: `abstractions.rs`, 0.377 a 0.381 ms junto a 0.383 a 0.392 ms, y `math.rs`, 3.196 a 3.244
   ms junto a 3.259 a 3.310 ms.
@@ -137,10 +139,10 @@ valor más bajo y el más alto de las tres ejecuciones. «0.1.38» es la compila
   y una petición sin cambios no pagan nada. Este es el número que pedía M12 del inventario: el
   programa es `examples/crates` con `[profile.dev.package.strsim] overflow-checks = false`, una
   dependencia; no se midió un proyecto con más paquetes.
-- **Aquí no se comparó nada frente a una compilación nativa:** la 0.1.38 elegía el exportador de
-  una instancia compartida de otra manera que la 0.1.39, así que los dos programas no hacen el
-  mismo trabajo en la segunda mitad de la tabla, y la 0.1.38 respondía a una instancia compartida
-  de forma distinta de un arranque a otro.
+- **Los dos programas no hacen el mismo trabajo en la segunda mitad de la tabla:** la 0.1.38
+  elegía el exportador de una instancia compartida de otra manera que la 0.1.39 y respondía a una
+  instancia así de forma distinta de un arranque a otro. La diferencia es el precio de la llamada,
+  no una pérdida de velocidad en el mismo trabajo.
 
 ## 0.1.38
 

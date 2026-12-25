@@ -2000,7 +2000,10 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
   edilmesi; paketler arasında bir crate'in iki sürümü ya da aynı adı taşıyan iki crate; standart
   kütüphanenin bir crate'inin ve projenin bir crate'inin farklı ayarlarla birlikte dışa aktardığı
   bir fonksiyon; ve cargo'nun o programın her crate'ini adlandırmadığı bir durum. Her pakete
-  sayfanın ayarını vermek her zaman çalışır. 0.1.36'dan 0.1.37'ye kadar bu tür her proje 501 ile
+  sayfanın ayarını vermek her zaman çalışır. Böyle bir proje bu sorunun bedelini öder:
+  bağımlılıkların her hazırlığında, bir başlatmada ve `Cargo.toml` değişikliğinden sonra, yaklaşık
+  113 ms daha fazla; 0.1.39 için tek bir bağımlılıkla ölçüldü (`BENCHMARKS.md`). Bir sayfanın
+  değişikliği hiçbir bedel ödemez. 0.1.36'dan 0.1.37'ye kadar bu tür her proje 501 ile
   yanıtlanıyordu, 0.1.36'dan önce ise standart kütüphanenin fonksiyonları her sayfada
   denetleniyordu.
 - 0.1.36'dan beri bir cargo yapılandırmasındaki `include`, cargo onu nasıl kabul ediyorsa öyle
