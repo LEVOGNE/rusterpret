@@ -1,0 +1,7 @@
+time	purpose	threshold	longest wait s	waited s	load	reached
+2026-12-25 16:10:01	crates-1	0.90	300	0	0.13	yes
+2026-12-25 16:10:08	crates-2	0.90	300	0	0.20	yes
+2026-12-25 16:10:14	crates-3	0.90	300	0	0.32	yes
+2026-12-25 16:10:20	instances-1	0.90	300	0	0.38	yes
+2026-12-25 16:10:26	instances-2	0.90	300	0	0.43	yes
+2026-12-25 16:10:33	instances-3	0.90	300	0	0.47	yes

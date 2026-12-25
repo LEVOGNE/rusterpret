@@ -41,6 +41,102 @@ against an older program, sets the state of the page cache before every run, cou
 processes use, and makes the other measurements of a section. `CONTRIBUTING.md` describes its
 phases.
 
+## 0.1.39
+
+Measured on 2026-12-25 on the Linux machine described under 0.0.3, with the same toolchain as
+0.1.38, on a quiet machine, right after `testctl.py full`: all 12 waits for a load below 0.9 reached
+it, the longest after 35 s, and other processes used 0.03 to 0.45 processors during a run. The
+pressure of input and output the kernel reports, read every 30 s, was 0.9 percent of the last 10 s
+in median and 55.6 percent at most, in moments when a run read the library it had dropped from the
+page cache. What changed on the way of a request: nothing for a project whose packages share the
+overflow checks of the page; for one whose packages differ, cargo is asked once per preparation of
+the dependencies for the identity it gives each crate in a build, and starts no compiler for it. The
+phases `benchmarks`, `crates` and `instances` of `measure.py` ran against 0.1.38 as installed from
+crates.io, from 15:50 to 16:07, on the release build of `4dfd9470`, whose program is the one of the
+tag. The phases `crates` and `instances` measure the new program alone, so they ran once more from
+16:10 to 16:11 on the release build of `e5876431`, the program of 0.1.38
+(`research/2026-12-25-0.1.39/measurement/`, there `older-0.1.38-build/`).
+
+| Environment | Value |
+| --- | --- |
+| Machine | AMD Ryzen 9 3950X, 16 cores, 32 threads, 60 GiB of memory |
+| Disk of the measured folders | WDC WD30EFRX, a hard disk of 3 TB that turns, with ext4 (`noatime`) |
+| System | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, running since the restart of 2026-12-25 at 05:31 |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Build | `release` profile with cargo defaults, binary of 3,081,352 bytes, the build of the commit `4dfd9470` |
+| Compared with | `rusterpret` 0.1.38 as installed from crates.io, 3,036,296 bytes |
+| Limits | 100,000,000 steps, 1,000 nested calls, a stack of 4 MiB and a heap of 64 MiB per request |
+| Load | all 12 waits for a load below 0.9 reached it; other processes used 0.03 to 0.45 processors during a run; no run was repeated |
+| Processor clock | governor `schedutil` with `acpi-cpufreq`: the processor lowers its clock when it has nothing to do |
+
+### Requests in 0.1.39
+
+Three runs of the benchmark per program in turn, without the interface, the library dropped from
+the page cache before every run. The lowest and the highest median and p95 of the three runs,
+milliseconds.
+
+| Measurement | Samples | 0.1.38 median | 0.1.38 p95 | 0.1.39 median | 0.1.39 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| process start until the port is open | 20 | 7.127 to 7.586 | 7.726 to 10.107 | 7.029 to 7.614 | 7.871 to 10.873 |
+| first request of a fresh process | 20 | 37.561 to 38.710 | 40.800 to 60.001 | 37.694 to 39.608 | 51.813 to 62.215 |
+| request on a reused version, 7 lines | 5,000 | 0.160 to 0.163 | 0.194 to 0.223 | 0.149 to 0.181 | 0.177 to 0.230 |
+| request after an edit, 7 lines | 300 | 6.284 to 6.349 | 7.318 to 8.985 | 6.179 to 6.246 | 8.392 to 9.215 |
+| request after an edit, 59 lines | 300 | 7.790 to 8.033 | 8.583 to 9.089 | 7.934 to 7.973 | 9.000 to 10.945 |
+| request after an edit, type error | 300 | 10.397 to 10.475 | 11.384 to 14.649 | 10.381 to 10.471 | 11.826 to 15.251 |
+| request after an edit, 196 lines | 300 | 35.289 to 35.610 | 43.203 to 47.128 | 35.655 to 36.062 | 45.438 to 48.703 |
+| request after an edit of a module, 101 lines | 300 | 24.771 to 24.943 | 33.921 to 34.040 | 24.786 to 24.819 | 33.597 to 34.239 |
+| request fib(27) interpreted | 30 | 31.762 to 31.955 | 32.996 to 33.581 | 31.993 to 32.148 | 32.905 to 38.998 |
+| request stopped by the step limit | 10 | 479.142 to 485.841 | 489.443 to 500.221 | 481.632 to 494.895 | 500.155 to 523.376 |
+| form that stores a case (`sync_all`) | 300 | 77.749 to 78.125 | 78.873 to 78.996 | 67.697 to 78.084 | 78.898 to 79.050 |
+| form for a case that is stored already | 300 | 0.425 to 0.438 | 0.739 to 0.778 | 0.421 to 0.436 | 0.754 to 0.770 |
+
+- **The medians of nine rows overlap with those of 0.1.38, one lies lower and two lie higher with
+  0.1.39.** Lower: the request after an edit of 7 lines, 6.179 to 6.246 ms beside 6.284 to 6.349 ms.
+  Higher: the request after an edit of 196 lines, 35.655 to 36.062 ms beside 35.289 to 35.610 ms,
+  and fib(27), 31.993 to 32.148 ms beside 31.762 to 31.955 ms, 0.04 to 0.77 ms and 0.04 to 0.39 ms
+  more. Neither was looked into. Both are smaller than what the same program moves between two
+  measurements of a day: the build of 0.1.38 took 35.376 to 35.884 ms and 30.232 to 31.088 ms in
+  these two rows in the morning (M5 of the inventory). Native fib(27) in the process of the test
+  overlaps, 0.535 to 0.547 ms beside 0.523 to 0.556 ms.
+- **Of the eleven example programs two lie lower and none higher,** with the same steps:
+  `abstractions.rs`, 0.377 to 0.381 ms beside 0.383 to 0.392 ms, and `math.rs`, 3.196 to 3.244 ms
+  beside 3.259 to 3.310 ms.
+- **The binary is 45,056 bytes larger** than that of 0.1.38 as installed.
+
+### A page of a project in 0.1.39
+
+Three runs each, milliseconds; a start is measured until the address is printed, the lowest and the
+highest value of the three runs. "0.1.38" is the release build of `e5876431`, measured three
+minutes after 0.1.39 with the same `measure.py`.
+
+| Measurement | Samples | 0.1.38 | 0.1.39 |
+| --- | ---: | ---: | ---: |
+| packages share the checks of the page (`crates`): first start | 1 | 405.16 to 1,675.66 | 421.49 to 450.17 |
+| later starts, median | 4 | 131.63 to 133.90 | 132.63 to 134.36 |
+| an unchanged request, median | 2,000 | 0.42 to 0.44 | 0.42 to 0.51 |
+| request after a change of the page, median | 200 | 6.83 to 6.99 | 6.77 to 6.92 |
+| request after a change of `Cargo.toml`, median | 20 | 131.50 to 132.50 | 131.34 to 132.71 |
+| one package with other overflow checks (`instances`): first start | 1 | 587.78 to 602.33 | 701.35 to 723.14 |
+| later starts, median | 4 | 129.74 to 131.28 | 244.17 to 245.90 |
+| an unchanged request, median | 2,000 | 0.43 to 0.44 | 0.42 to 0.55 |
+| request after a change of the page, median | 200 | 6.86 to 6.92 | 6.75 to 6.96 |
+| request after a change of `Cargo.toml`, median | 20 | 130.24 to 131.21 | 243.12 to 244.29 |
+
+- **A project whose packages share the checks of the page pays nothing** for the choice of the
+  exporter: every row overlaps. The first of the three first starts of 0.1.38 took 1,675.66 ms, the
+  other two 405.16 and 429.34 ms; it was not looked into.
+- **A project in which one package has other overflow checks pays about 113 ms per preparation of
+  the dependencies** for the call that asks cargo for the identities: later starts take 244.17 to
+  245.90 ms beside 129.74 to 131.28 ms, the request after a change of `Cargo.toml` 243.12 to
+  244.29 ms beside 130.24 to 131.21 ms, the first start 701.35 to 723.14 ms beside 587.78 to
+  602.33 ms. A request after a change of the page and an unchanged request pay nothing. This is the
+  number M12 of the inventory asked for: the program is `examples/crates` with
+  `[profile.dev.package.strsim] overflow-checks = false`, one dependency; a project with more
+  packages was not measured.
+- **Against a native build nothing was compared here:** 0.1.38 chose the exporter of a shared
+  instance otherwise than 0.1.39, so the two programs do not do the same work in the second half of
+  the table, and 0.1.38 answered a shared instance differently from start to start.
+
 ## 0.1.38
 
 Measured on 2026-12-25 on the Linux machine described under 0.0.3, with the same toolchain as

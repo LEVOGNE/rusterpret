@@ -1,0 +1,13 @@
+time	purpose	threshold	longest wait s	waited s	load	reached
+2026-12-25 15:52:53	benchmark-older-1 attempt 1	0.90	300	35	0.85	yes
+2026-12-25 15:55:10	benchmark-1 attempt 1	0.90	300	20	0.88	yes
+2026-12-25 15:57:27	benchmark-older-2 attempt 1	0.90	300	20	0.87	yes
+2026-12-25 15:59:53	benchmark-2 attempt 1	0.90	300	30	0.84	yes
+2026-12-25 16:02:11	benchmark-older-3 attempt 1	0.90	300	20	0.86	yes
+2026-12-25 16:04:33	benchmark-3 attempt 1	0.90	300	25	0.90	yes
+2026-12-25 16:06:51	crates-1	0.90	300	20	0.89	yes
+2026-12-25 16:07:02	crates-2	0.90	300	5	0.83	yes
+2026-12-25 16:07:13	crates-3	0.90	300	5	0.85	yes
+2026-12-25 16:07:19	instances-1	0.90	300	0	0.87	yes
+2026-12-25 16:07:29	instances-2	0.90	300	0	0.88	yes
+2026-12-25 16:07:43	instances-3	0.90	300	5	0.83	yes
