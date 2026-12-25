@@ -94,10 +94,11 @@ milliseconds.
   0.1.39.** Lower: the request after an edit of 7 lines, 6.179 to 6.246 ms beside 6.284 to 6.349 ms.
   Higher: the request after an edit of 196 lines, 35.655 to 36.062 ms beside 35.289 to 35.610 ms,
   and fib(27), 31.993 to 32.148 ms beside 31.762 to 31.955 ms, 0.04 to 0.77 ms and 0.04 to 0.39 ms
-  more. Neither was looked into. Both are smaller than what the same program moves between two
-  measurements of a day: the build of 0.1.38 took 35.376 to 35.884 ms and 30.232 to 31.088 ms in
-  these two rows in the morning (M5 of the inventory). Native fib(27) in the process of the test
-  overlaps, 0.535 to 0.547 ms beside 0.523 to 0.556 ms.
+  more, about 1 and 0.7 percent. Neither was looked into, and the cause is open (M13 of the
+  inventory). For the size alone, not as an explanation, since both programs ran in the same
+  window: the build of 0.1.38 took 35.376 to 35.884 ms and 30.232 to 31.088 ms in these two rows in
+  the morning. Native fib(27) in the process of the test
+  overlaps, 0.535 to 0.547 ms in the runs of 0.1.39 beside 0.523 to 0.556 ms in those of 0.1.38.
 - **Of the eleven example programs two lie lower and none higher,** with the same steps:
   `abstractions.rs`, 0.377 to 0.381 ms beside 0.383 to 0.392 ms, and `math.rs`, 3.196 to 3.244 ms
   beside 3.259 to 3.310 ms.
@@ -133,9 +134,9 @@ minutes after 0.1.39 with the same `measure.py`.
   number M12 of the inventory asked for: the program is `examples/crates` with
   `[profile.dev.package.strsim] overflow-checks = false`, one dependency; a project with more
   packages was not measured.
-- **Against a native build nothing was compared here:** 0.1.38 chose the exporter of a shared
-  instance otherwise than 0.1.39, so the two programs do not do the same work in the second half of
-  the table, and 0.1.38 answered a shared instance differently from start to start.
+- **The two programs do not do the same work in the second half of the table:** 0.1.38 chose the
+  exporter of a shared instance otherwise than 0.1.39 and answered such an instance differently from
+  start to start. The difference is the price of the call, not a loss of speed in the same work.
 
 ## 0.1.38
 

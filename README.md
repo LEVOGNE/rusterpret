@@ -1947,7 +1947,10 @@ English.
   opt-levels; such a project analysed for another target; two versions of one crate, or two crates
   of one name, among the packages; a function that a crate of the standard library and a crate of
   the project both export with different settings; and a case in which cargo does not name every
-  crate of that program. Giving every package the setting of the page always runs. From 0.1.36 to
+  crate of that program. Giving every package the setting of the page always runs. Such a project
+  pays for that question: about 113 ms more for every preparation of the dependencies, at a start
+  and after a change of `Cargo.toml`, measured for 0.1.39 with one dependency (`BENCHMARKS.md`); a
+  change of a page pays nothing. From 0.1.36 to
   0.1.37 every such project was answered with 501, and before 0.1.36 the functions of the standard
   library were checked in every page.
 - Since 0.1.36 `include` in a configuration of cargo is taken as cargo takes it, also nested and with
