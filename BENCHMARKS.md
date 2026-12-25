@@ -99,6 +99,15 @@ milliseconds.
   window: the build of 0.1.38 took 35.376 to 35.884 ms and 30.232 to 31.088 ms in these two rows in
   the morning. Native fib(27) in the process of the test
   overlaps, 0.535 to 0.547 ms in the runs of 0.1.39 beside 0.523 to 0.556 ms in those of 0.1.38.
+- **Repeated from 18:08 to 18:22, the phase `benchmarks` alone,** all 6 waits reached, other
+  processes at 0.03 to 0.04 processors (`repeated/` in the folder of the measurement): the request
+  after an edit of 196 lines overlaps, 35.483 to 35.874 ms beside 35.446 to 35.643 ms, and fib(27)
+  overlaps by 0.05 ms, 31.783 to 32.417 ms beside 31.140 to 31.830 ms. Two rows that overlapped in
+  the first measurement lie higher in this one: the request stopped by the step limit, 486.584 to
+  486.645 ms beside 472.075 to 484.745 ms, and the process start, 7.282 to 7.464 ms beside 6.969 to
+  7.071 ms. In both measurements the two requests that only interpret lean higher with 0.1.39, by
+  1 percent at most; whether that is the program is open and is narrowed down in the next version
+  (M13).
 - **Of the eleven example programs two lie lower and none higher,** with the same steps:
   `abstractions.rs`, 0.377 to 0.381 ms beside 0.383 to 0.392 ms, and `math.rs`, 3.196 to 3.244 ms
   beside 3.259 to 3.310 ms.
