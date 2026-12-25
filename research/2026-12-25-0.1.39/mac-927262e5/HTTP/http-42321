@@ -1,0 +1,14 @@
+<Pruefordner>/build/tmp/rusterpret-41817-instanced-dyn-a-off/site 42321
+HTTP/1.1 200 OK
+Content-Type: text/html; charset=utf-8
+Content-Security-Policy: default-src 'self'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 6
+X-Rusterpret-Steps: 2127
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: fresh
+
+1 1 44

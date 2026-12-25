@@ -1,0 +1,15 @@
+[package]
+name = "page"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+path = "index.rs"
+
+[dependencies]
+a = { path = "a" }
+b = { path = "b" }
+m = { path = "m" }
+
+[profile.dev.package.a]
+overflow-checks = false

@@ -1,0 +1,27 @@
+Projekt <Prüfordner>/build/tmp/rusterpret-44964-deep38-3-48/site
+Cargo.toml
+[package]
+name = "page"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+path = "index.rs"
+
+[dependencies]
+l = { path = "l" }
+k = { path = "k" }
+m = { path = "m" }
+
+[profile.dev]
+opt-level = 3
+overflow-checks = false
+debug-assertions = false
+
+[profile.dev.package.m]
+opt-level = 1
+overflow-checks = true
+.cargo/config.toml
+[build]
+rustflags = ["--cfg", "noise"]

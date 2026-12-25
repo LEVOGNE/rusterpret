@@ -1,0 +1,10 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/acceptance.rs (target/debug/build/rusterpret/f274df335124d402/out/acceptance-f274df335124d402)
+
+running 1 test
+test deep_random_overflow_checks_per_instance_answer_as_cargo_run_or_are_refused ... deep38: seed 20261226, 1074 states of 500 cases in 1396.966719937s: 974 compared with cargo run, 100 refused with a known reason, 0 in a third state
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 515 filtered out; finished in 1396.97s
+
+exit 0

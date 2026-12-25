@@ -1,0 +1,3 @@
+{"pid": 44755, "profil_ohne_pruefung": "a", "cargo": "182 182 14\n", "http": 200, "antwort": "182 182 14", "gleich": true}
+{"pid": 44755, "profil_ohne_pruefung": "b", "cargo": "panic\n", "http": 500, "antwort": "rusterpret: runtime error in `run`: panicked at m/src/lib.rs:1:59:\nattempt to add with overflow", "gleich": true}
+{"pid": 44755, "profil_ohne_pruefung": "a", "cargo": "182 182 14\n", "http": 200, "antwort": "182 182 14", "gleich": true}

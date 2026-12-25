@@ -1,0 +1,11 @@
+
+running 1 test
+test the_snapshot_is_removed_after_the_last_call_of_cargo_before_the_preparation_ends ... ok
+
+successes:
+
+successes:
+    the_snapshot_is_removed_after_the_last_call_of_cargo_before_the_preparation_ends
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 510 filtered out; finished in 0.63s
+

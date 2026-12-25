@@ -1,0 +1,26 @@
+16:10:01 load 0.13 /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/pub037/inst-line/bin/rusterpret is version 0.1.37, started in 0.06 s
+16:10:01 load 0.13 /srv/az5-runner/.az5-runner/tmp/da9d85efa0b34edeb22d8c5eaec4aa9e/wtm38/target/release/rusterpret is version 0.1.38, started in 0.06 s
+16:10:01 load 0.13 crates-1: waiting up to 300 s for a load average below 0.90, now 0.13
+16:10:01 load 0.13 crates-1: waited 0 s, load 0.13, threshold 0.90 reached
+16:10:01 load 0.13 start crates-1
+16:10:08 load 0.20 end crates-1, other processes used 0.36 processors on average
+16:10:08 load 0.20 crates-2: waiting up to 300 s for a load average below 0.90, now 0.20
+16:10:08 load 0.20 crates-2: waited 0 s, load 0.20, threshold 0.90 reached
+16:10:08 load 0.20 start crates-2
+16:10:14 load 0.32 end crates-2, other processes used 0.43 processors on average
+16:10:14 load 0.32 crates-3: waiting up to 300 s for a load average below 0.90, now 0.32
+16:10:14 load 0.32 crates-3: waited 0 s, load 0.32, threshold 0.90 reached
+16:10:14 load 0.32 start crates-3
+16:10:20 load 0.38 end crates-3, other processes used 0.45 processors on average
+16:10:20 load 0.38 instances-1: waiting up to 300 s for a load average below 0.90, now 0.38
+16:10:20 load 0.38 instances-1: waited 0 s, load 0.38, threshold 0.90 reached
+16:10:20 load 0.38 start instances-1
+16:10:26 load 0.43 end instances-1, other processes used 0.46 processors on average
+16:10:26 load 0.43 instances-2: waiting up to 300 s for a load average below 0.90, now 0.43
+16:10:26 load 0.43 instances-2: waited 0 s, load 0.43, threshold 0.90 reached
+16:10:26 load 0.43 start instances-2
+16:10:33 load 0.47 end instances-2, other processes used 0.46 processors on average
+16:10:33 load 0.47 instances-3: waiting up to 300 s for a load average below 0.90, now 0.47
+16:10:33 load 0.47 instances-3: waited 0 s, load 0.47, threshold 0.90 reached
+16:10:33 load 0.47 start instances-3
+16:10:39 load 0.52 end instances-3, other processes used 0.47 processors on average

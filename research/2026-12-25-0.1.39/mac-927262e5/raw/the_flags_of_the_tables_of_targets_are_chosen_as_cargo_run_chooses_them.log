@@ -1,0 +1,11 @@
+
+running 1 test
+test the_flags_of_the_tables_of_targets_are_chosen_as_cargo_run_chooses_them ... ok
+
+successes:
+
+successes:
+    the_flags_of_the_tables_of_targets_are_chosen_as_cargo_run_chooses_them
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 510 filtered out; finished in 24.31s
+

@@ -1,0 +1,45 @@
+Projekt <Prüfordner>/build/tmp/rusterpret-44964-deep38-3-35/site
+Cargo.toml
+[package]
+name = "page"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+path = "index.rs"
+
+[dependencies]
+l = { path = "l" }
+rusterpret-test-summed = "=0.1.0"
+
+[profile.dev]
+opt-level = 2
+
+[profile.dev.package.l]
+opt-level = 1
+overflow-checks = false
+.cargo/config.toml
+[build]
+rustflags = ["--cfg", "noise"]
+Projekt <Prüfordner>/build/tmp/rusterpret-44964-deep38-3-35/site
+Cargo.toml
+[package]
+name = "page"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+path = "index.rs"
+
+[dependencies]
+l = { path = "l" }
+rusterpret-test-summed = "=0.1.0"
+
+[profile.dev]
+opt-level = 3
+
+[profile.dev.package.rusterpret-test-summed]
+opt-level = 1
+overflow-checks = false

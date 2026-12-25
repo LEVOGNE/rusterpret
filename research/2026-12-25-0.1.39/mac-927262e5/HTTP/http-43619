@@ -1,0 +1,16 @@
+<Pruefordner>/build/tmp/rusterpret-43362-instanced-vtable/site 43619
+HTTP/1.1 500 Internal Server Error
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 95
+X-Rusterpret-Error: runtime
+X-Rusterpret-Error-Kind: overflow
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: fresh
+
+rusterpret: runtime error in `run`: panicked at g/src/lib.rs:11:9:
+attempt to add with overflow

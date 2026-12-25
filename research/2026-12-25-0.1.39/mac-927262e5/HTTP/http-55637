@@ -1,0 +1,202 @@
+<Pruefordner>/build/tmp/rusterpret-44964-deep38-3-73/site 55637
+HTTP/1.1 501 Not Implemented
+Content-Type: text/plain; charset=utf-8
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 427
+X-Rusterpret-Error: unsupported
+X-Rusterpret-Error-Kind: unsupported
+X-Rusterpret-Version: 0
+X-Rusterpret-Prepared: fresh
+
+rusterpret: the project asks for what this version does not prepare:
+
+  a package of the project has other overflow checks than the page and another opt-level than a crate beside it, which this version does not follow per instance yet: give every package the opt-level of the page
+
+Rusterpret prepares dependencies from crates.io with cargo check, which runs no code of theirs, and refuses before that what would run natively.
+<Pruefordner>/build/tmp/rusterpret-44964-deep38-3-73/site 55637
+HTTP/1.1 200 OK
+Content-Type: text/html; charset=utf-8
+Content-Security-Policy: default-src 'self'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 2
+X-Rusterpret-Steps: 875
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: fresh
+
+44<Pruefordner>/build/tmp/rusterpret-44964-deep38-3-73/site 55637
+HTTP/1.1 200 OK
+Content-Type: text/html; charset=utf-8
+Content-Security-Policy: default-src 'self'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 2
+X-Rusterpret-Steps: 875
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+44<Pruefordner>/build/tmp/rusterpret-44964-deep38-3-73/site 55637
+HTTP/1.1 200 OK
+Content-Type: text/html; charset=utf-8
+Content-Security-Policy: default-src 'self'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 2
+X-Rusterpret-Steps: 804
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+64<Pruefordner>/build/tmp/rusterpret-44964-deep38-3-73/site 55637
+HTTP/1.1 200 OK
+Content-Type: text/html; charset=utf-8
+Content-Security-Policy: default-src 'self'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 2
+X-Rusterpret-Steps: 767
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+45<Pruefordner>/build/tmp/rusterpret-44964-deep38-3-73/site 55637
+HTTP/1.1 200 OK
+Content-Type: text/html; charset=utf-8
+Content-Security-Policy: default-src 'self'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 2
+X-Rusterpret-Steps: 875
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+44<Pruefordner>/build/tmp/rusterpret-44964-deep38-3-73/site 55637
+HTTP/1.1 200 OK
+Content-Type: text/html; charset=utf-8
+Content-Security-Policy: default-src 'self'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 2
+X-Rusterpret-Steps: 804
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+64<Pruefordner>/build/tmp/rusterpret-44964-deep38-3-73/site 55637
+HTTP/1.1 200 OK
+Content-Type: text/html; charset=utf-8
+Content-Security-Policy: default-src 'self'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 2
+X-Rusterpret-Steps: 767
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+45<Pruefordner>/build/tmp/rusterpret-44964-deep38-3-73/site 55637
+HTTP/1.1 200 OK
+Content-Type: text/html; charset=utf-8
+Content-Security-Policy: default-src 'self'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 2
+X-Rusterpret-Steps: 761
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+44<Pruefordner>/build/tmp/rusterpret-44964-deep38-3-73/site 55637
+HTTP/1.1 200 OK
+Content-Type: text/html; charset=utf-8
+Content-Security-Policy: default-src 'self'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 2
+X-Rusterpret-Steps: 766
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+44<Pruefordner>/build/tmp/rusterpret-44964-deep38-3-73/site 55637
+HTTP/1.1 200 OK
+Content-Type: text/html; charset=utf-8
+Content-Security-Policy: default-src 'self'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 2
+X-Rusterpret-Steps: 859
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+44<Pruefordner>/build/tmp/rusterpret-44964-deep38-3-73/site 55637
+HTTP/1.1 200 OK
+Content-Type: text/html; charset=utf-8
+Content-Security-Policy: default-src 'self'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 2
+X-Rusterpret-Steps: 875
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+44<Pruefordner>/build/tmp/rusterpret-44964-deep38-3-73/site 55637
+HTTP/1.1 200 OK
+Content-Type: text/html; charset=utf-8
+Content-Security-Policy: default-src 'self'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 2
+X-Rusterpret-Steps: 753
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+44<Pruefordner>/build/tmp/rusterpret-44964-deep38-3-73/site 55637
+HTTP/1.1 200 OK
+Content-Type: text/html; charset=utf-8
+Content-Security-Policy: default-src 'self'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 2
+X-Rusterpret-Steps: 851
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+44<Pruefordner>/build/tmp/rusterpret-44964-deep38-3-73/site 55637
+HTTP/1.1 200 OK
+Content-Type: text/html; charset=utf-8
+Content-Security-Policy: default-src 'self'; frame-ancestors 'none'
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Connection: close
+Content-Length: 2
+X-Rusterpret-Steps: 753
+X-Rusterpret-Version: 1
+X-Rusterpret-Prepared: reused
+
+44

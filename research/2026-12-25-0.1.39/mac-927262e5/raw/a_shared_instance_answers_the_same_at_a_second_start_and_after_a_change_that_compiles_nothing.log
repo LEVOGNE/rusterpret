@@ -1,0 +1,11 @@
+
+running 1 test
+test a_shared_instance_answers_the_same_at_a_second_start_and_after_a_change_that_compiles_nothing ... ok
+
+successes:
+
+successes:
+    a_shared_instance_answers_the_same_at_a_second_start_and_after_a_change_that_compiles_nothing
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 510 filtered out; finished in 2.72s
+

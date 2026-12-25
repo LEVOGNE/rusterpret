@@ -714,7 +714,7 @@ class Measurement:
     NEWER = ROOT / "target/release/rusterpret"
     EXAMPLE = ROOT / "examples/calculator.rs"
     PROGRAMS = ("numbers", "shapes", "collections", "abstractions", "system", "waiting", "details", "math", "integers")
-    PHASES = ("benchmarks", "written", "older_written", "reread", "starts", "pause", "endurance", "pages", "long", "interface", "playground", "crates", "install", "report")
+    PHASES = ("benchmarks", "written", "older_written", "reread", "starts", "pause", "endurance", "pages", "long", "interface", "playground", "crates", "instances", "install", "report")
     PROJECT = ROOT / "research/2026-12-04-first-crate/project"
     VENDORED = ROOT / "tests/crates"
     PROJECT_FILES = ("Cargo.toml", "Cargo.lock", "index.rs", "src/main.rs")
@@ -1397,6 +1397,13 @@ class Measurement:
             if not (self.results / f"crates-{run}.txt").exists():
                 self.crated(f"crates-{run}")
 
+    DIFFERING = "\n[profile.dev.package.strsim]\noverflow-checks = false\n"
+
+    def instances(self):
+        for run in self.runs:
+            if not (self.results / f"instances-{run}.txt").exists():
+                self.crated(f"instances-{run}", self.DIFFERING)
+
     def project(self, name):
         folder = self.results / f"project-{name}"
         home = self.results / f"cargo-home-{name}"
@@ -1428,10 +1435,11 @@ class Measurement:
         high = ordered[round((len(ordered) - 1) * 0.95)]
         return f"| {what} | {len(ordered)} | {middle:.2f} | {high:.2f} | {ordered[-1]:.2f} |"
 
-    def crated(self, name):
+    def crated(self, name, more=""):
         pages = {1: (self.PROJECT / "index.rs").read_text(), 3: (self.PROJECT / "index-two.rs").read_text()}
-        manifest = (self.PROJECT / "Cargo.toml").read_text()
+        manifest = (self.PROJECT / "Cargo.toml").read_text() + more
         folder, home = self.project(name)
+        (folder / "Cargo.toml").write_text(manifest)
         environment = dict(os.environ, CARGO_HOME=str(home))
         self.settle(name)
         self.note(f"start {name}")

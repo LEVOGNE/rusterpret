@@ -6278,6 +6278,8 @@ struct Makers<'tcx> {
     settings: HashMap<CrateNum, (bool, bool, Vec<CrateNum>)>,
     split: bool,
     exported: Option<HashMap<(DefId, ty::GenericArgs<'tcx>), Vec<CrateNum>>>,
+    native: HashMap<CrateNum, rustc_span::def_id::StableCrateId>,
+    proved: bool,
 }
 
 impl<'tcx> Makers<'tcx> {
@@ -6288,14 +6290,54 @@ impl<'tcx> Makers<'tcx> {
             .map(|krate| (tcx.crate_name(*krate).to_string(), *krate))
             .collect();
         let mut settings = HashMap::new();
+        let mut native = HashMap::new();
+        let mut proved = true;
+        let listed = |marks: &str| -> Vec<String> {
+            marks
+                .split(Shim::LISTING)
+                .filter(|mark| !mark.is_empty())
+                .map(str::to_owned)
+                .collect()
+        };
         for profile in profiles {
             let parts: Vec<&str> = profile.split(Crates::PROFILED).collect();
-            let [name, checks, shares, below] = parts[..] else {
-                continue;
+            let (name, checks, shares, below, marks) = match parts[..] {
+                [name, checks, shares, below] => (name, checks, shares, below, None),
+                [name, checks, shares, below, own, seen] => {
+                    (name, checks, shares, below, Some((own, seen)))
+                }
+                _ => continue,
             };
             let Some(krate) = named.get(name) else {
                 continue;
             };
+            match marks {
+                Some((own, seen)) => {
+                    let identity = |marks: Vec<String>| {
+                        rustc_span::def_id::StableCrateId::new(
+                            tcx.crate_name(*krate),
+                            false,
+                            marks,
+                            tcx.sess.cfg_version,
+                        )
+                    };
+                    let actual = tcx.stable_crate_id(*krate);
+                    let start = format!("lib{name}-");
+                    let filed = tcx.used_crate_source(*krate).paths().any(|path| {
+                        path.file_stem()
+                            .and_then(|stem| stem.to_str())
+                            .and_then(|stem| stem.strip_prefix(&start))
+                            .is_some_and(|mark| identity(vec![mark.to_owned()]) == actual)
+                    });
+                    let seen = seen
+                        .split(Shim::CHOICE)
+                        .map(listed)
+                        .any(|seen| !seen.is_empty() && identity(seen) == actual);
+                    proved &= filed || seen;
+                    native.insert(*krate, identity(listed(own)));
+                }
+                None => proved = false,
+            }
             let below = below
                 .split(',')
                 .filter_map(|name| named.get(name).copied())
@@ -6313,6 +6355,8 @@ impl<'tcx> Makers<'tcx> {
             split: false,
             reached: HashMap::new(),
             exported: None,
+            native,
+            proved,
         }
     }
 
@@ -6535,11 +6579,26 @@ impl<'tcx> Makers<'tcx> {
             .map(|exporter| self.checks(tcx, *exporter))
             .collect();
         if settings.windows(2).any(|pair| pair[0] != pair[1]) && self.overflowing(tcx, instance) {
-            self.split = true;
+            let known: Option<Vec<(rustc_span::def_id::StableCrateId, CrateNum)>> = reached
+                .iter()
+                .map(|exporter| self.native.get(exporter).map(|id| (*id, *exporter)))
+                .collect();
+            match known
+                .filter(|_| self.proved)
+                .and_then(|known| known.into_iter().min())
+            {
+                Some((_, taken)) => return taken,
+                None => self.split = true,
+            }
         }
         reached
             .into_iter()
-            .min_by_key(|exporter| tcx.stable_crate_id(*exporter))
+            .min_by_key(|exporter| {
+                (
+                    tcx.crate_name(*exporter).to_string(),
+                    tcx.stable_crate_id(*exporter),
+                )
+            })
             .unwrap_or(caller)
     }
 }
@@ -11432,7 +11491,9 @@ impl Gate {
     const STOCK: &'static str = "RUSTERPRET_GATE_STOCK";
     const TARGET: &'static str = "RUSTERPRET_TARGET";
     const LARDER: &'static str = "RUSTERPRET_GATE_LARDER";
-    const HOOKS: [&'static str; 10] = [
+    const MARKS: &'static str = "RUSTERPRET_GATE_MARKS";
+    const HOOKS: [&'static str; 11] = [
+        Self::MARKS,
         Self::SNAPSHOT,
         Self::LARDER,
         Self::TARGET,
@@ -11476,6 +11537,18 @@ impl Gate {
     fn snapshot(path: &Path) {
         if Self::on(Self::SNAPSHOT).is_some() {
             Self::pass("snapshot", &path.display().to_string());
+        }
+    }
+
+    fn marking(calls: &Path, copied: &str) {
+        if Self::on(Self::MARKS).is_some() {
+            Self::pass("marking", &format!("{} {copied}", calls.display()));
+        }
+    }
+
+    fn marked(told: &str) {
+        if Self::on(Self::MARKS).is_some() {
+            Self::pass("marks", told);
         }
     }
 
@@ -12923,6 +12996,8 @@ impl Setting {
     }
 }
 
+type Marks = HashMap<String, Vec<Vec<String>>>;
+
 struct Shim {
     folder: PathBuf,
     copy: PathBuf,
@@ -12930,9 +13005,18 @@ struct Shim {
     library: OsString,
     bare: bool,
     shared: bool,
+    marks: Option<PathBuf>,
+    seen: Option<PathBuf>,
 }
 
 impl Shim {
+    const MARKS: &'static str = "RUSTERPRET_CALLS_MARKS";
+    const SEEN: &'static str = "RUSTERPRET_CALLS_SEEN";
+    const MARKED: &'static str = "marks";
+    const NOTED: &'static str = "marks-seen";
+    const CHOICE: char = '\u{1d}';
+    const PARTED: char = '\u{1f}';
+    const LISTING: char = '\u{1e}';
     const SETTING: &'static str = "RUSTERPRET_CALLS";
     const LIBRARY: &'static str = "RUSTERPRET_CALLS_LIBRARY";
     const BARE: &'static str = "RUSTERPRET_CALLS_BARE";
@@ -12974,6 +13058,8 @@ impl Shim {
             library,
             bare: Gate::on(Self::BARE).is_some(),
             shared: Gate::on(Self::SHARED).is_some(),
+            marks: Gate::on(Self::MARKS).map(PathBuf::from),
+            seen: Gate::on(Self::SEEN).map(PathBuf::from),
         })
     }
 
@@ -13176,6 +13262,30 @@ impl Shim {
                 .collect::<Vec<String>>()
         };
         let asking = !values("--print").is_empty();
+        if !asking && let Some(file) = self.marks.as_ref().or(self.seen.as_ref()) {
+            let marks: Vec<String> = values("--codegen")
+                .iter()
+                .filter_map(|value| value.strip_prefix("metadata=").map(str::to_owned))
+                .collect();
+            let line = format!(
+                "{}{parted}{}{parted}{}\n",
+                values("--crate-name").pop().unwrap_or_default(),
+                values("--crate-type").join(","),
+                marks.join(&Self::LISTING.to_string()),
+                parted = Self::PARTED
+            );
+            let noted = fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(file)
+                .and_then(|mut file| file.write_all(line.as_bytes()));
+            if noted.is_err() {
+                return self.refuse("a note of the call that could not be written");
+            }
+            if self.marks.is_some() {
+                return ExitCode::SUCCESS;
+            }
+        }
         if let Some(setting) = settings
             .iter()
             .find(|setting| setting.standing(asking) == Standing::Refused)
@@ -16839,6 +16949,7 @@ impl Crates {
     const COPIES: &'static str = "manifests";
     const CALLS: &'static str = "calls";
     const SHARED: &'static str = "shared";
+    const DRY: &'static str = "build";
     const DROPPED: [&'static str; 3] = [
         "CARGO_BUILD_RUSTC_WRAPPER",
         "CARGO_BUILD_RUSTC_WORKSPACE_WRAPPER",
@@ -18035,7 +18146,9 @@ impl Crates {
             .env(Shim::BARE, "")
             .env(Shim::HOMES, "")
             .env(Shim::OWNED, "")
-            .env(Shim::STOOD, "");
+            .env(Shim::STOOD, "")
+            .env(Shim::MARKS, "")
+            .env(Shim::SEEN, "");
         for hook in Gate::HOOKS {
             command.env(hook, std::env::var_os(hook).unwrap_or_default());
         }
@@ -18078,10 +18191,24 @@ impl Crates {
             .display()
             .to_string();
         let shared = *self.shared.lock().unwrap_or_else(PoisonError::into_inner);
-        let placed = match shared {
-            true => place.join(Self::SHARED).display().to_string(),
-            false => place.display().to_string(),
+        let dry = arguments.first() == Some(&Self::DRY);
+        let marked = calls.join(Shim::MARKED);
+        let placed = match (dry, shared) {
+            (true, _) => marked.with_extension("built").display().to_string(),
+            (false, true) => place.join(Self::SHARED).display().to_string(),
+            (false, false) => place.display().to_string(),
         };
+        if shared && !dry {
+            command.env(Shim::SEEN, place.join(Self::SHARED).join(Shim::NOTED));
+        }
+        if dry {
+            let built = marked.with_extension("built");
+            if fs::remove_dir_all(&built).is_err() {
+                let _ = fs::remove_file(&built);
+            }
+            let _ = fs::remove_file(&marked);
+            command.env(Shim::MARKS, &marked).env(Shim::SEEN, "");
+        }
         let snapshot = calls.join(Frozen::FILE).display().to_string();
         let apart = calls.join(Frozen::APART);
         let alive = arguments.contains(&Frozen::ORIGINS) || !apart.is_dir();
@@ -18131,7 +18258,13 @@ impl Crates {
             )
             .env("RUSTC", toolchain.join("bin/rustc"))
             .env("RUST_TARGET_PATH", &untargeted)
-            .env("CARGO_TARGET_DIR", place)
+            .env(
+                "CARGO_TARGET_DIR",
+                match dry {
+                    true => PathBuf::from(&placed),
+                    false => place.to_path_buf(),
+                },
+            )
             .process_group(0)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
@@ -18691,6 +18824,120 @@ impl Crates {
         profiles.sort();
         profiles.dedup();
         Ok(profiles)
+    }
+
+    fn noted(file: &Path) -> Marks {
+        let mut noted: Marks = HashMap::new();
+        for line in fs::read_to_string(file).unwrap_or_default().lines() {
+            let parts: Vec<&str> = line.split(Shim::PARTED).collect();
+            let [name, kinds, marks] = parts[..] else {
+                continue;
+            };
+            if !kinds.split(',').any(|kind| kind == "lib" || kind == "rlib") {
+                continue;
+            }
+            let mut marks: Vec<String> = marks
+                .split(Shim::LISTING)
+                .filter(|mark| !mark.is_empty())
+                .map(str::to_owned)
+                .collect();
+            marks.sort();
+            marks.dedup();
+            let known = noted.entry(name.to_owned()).or_default();
+            if !known.contains(&marks) {
+                known.push(marks);
+            }
+        }
+        noted
+    }
+
+    fn marked(
+        &self,
+        root: &Path,
+        place: &Path,
+        copied: &str,
+        serial: u64,
+    ) -> Result<[Marks; 2], (Trouble, String)> {
+        let refusal = |finding: String| (Trouble::Unsupported, Self::refusal(&[finding]));
+        if std::env::var_os("RUSTC_FORCE_RUSTC_VERSION").is_some() {
+            return Err(refusal(String::from(
+                "a package of the project has other overflow checks than the page while RUSTC_FORCE_RUSTC_VERSION is set, which changes the name the compiler gives a crate",
+            )));
+        }
+        Gate::marking(&self.calls(place, serial), copied);
+        let asked = [Self::DRY, "--frozen", "--lib", "--manifest-path", copied];
+        let output = self
+            .cargo(root, place, &Self::OPTIONS, &asked, serial)
+            .map_err(|error| {
+                let report = format!("rusterpret: cargo cannot be started: {error}");
+                (Trouble::Compiler, report)
+            })?;
+        if let Some(refusal) = self.refused(place, serial) {
+            return Err(refusal);
+        }
+        let calls = self.calls(place, serial);
+        let native = Self::noted(&calls.join(Shim::MARKED));
+        let noted = place.join(Self::SHARED).join(Shim::NOTED);
+        let seen = Self::noted(&noted);
+        let mut lines: Vec<String> = fs::read_to_string(&noted)
+            .unwrap_or_default()
+            .lines()
+            .map(str::to_owned)
+            .collect();
+        let count = lines.len();
+        lines.sort();
+        lines.dedup();
+        if lines.len() < count {
+            let draft = noted.with_extension(std::process::id().to_string());
+            let text: String = lines.iter().map(|line| format!("{line}\n")).collect();
+            if fs::write(&draft, text)
+                .and_then(|()| fs::rename(&draft, &noted))
+                .is_err()
+            {
+                let _ = fs::remove_file(&draft);
+            }
+        }
+        let _ = fs::remove_file(calls.join(Shim::MARKED));
+        let _ = fs::remove_dir_all(calls.join(Shim::MARKED).with_extension("built"));
+        if !output.status.success() {
+            return Err(refusal(String::from(
+                "a package of the project has other overflow checks than the page, and cargo did not name every crate of the program it would build, so which copy of a shared function that program takes is not known",
+            )));
+        }
+        Ok([native, seen])
+    }
+
+    fn carried(
+        profiles: Vec<String>,
+        [native, seen]: [Marks; 2],
+    ) -> Result<Vec<String>, (Trouble, String)> {
+        let refusal = |finding: String| (Trouble::Unsupported, Self::refusal(&[finding]));
+        let listing = Shim::LISTING.to_string();
+        let mut told = Vec::new();
+        let mut marked = Vec::new();
+        for profile in profiles {
+            let name = profile.split(Self::PROFILED).next().unwrap_or_default();
+            let [own] = native.get(name).map(Vec::as_slice).unwrap_or_default() else {
+                return Err(refusal(format!(
+                    "a package of the project has other overflow checks than the page, and cargo names the crate `{name}` not at all or more than once in the program it would build, so which copy of a shared function that program takes is not known"
+                )));
+            };
+            let known: Vec<String> = seen
+                .get(name)
+                .into_iter()
+                .flatten()
+                .map(|known| known.join(&listing))
+                .collect();
+            let known = known.join(&Shim::CHOICE.to_string());
+            told.push(format!("{name}={}", own.join(",")));
+            marked.push(format!(
+                "{profile}{parted}{}{parted}{known}",
+                own.join(&listing),
+                parted = Self::PROFILED
+            ));
+        }
+        Gate::marked(&told.join(" "));
+        Ok(marked)
     }
 
     fn units(
@@ -19994,6 +20241,16 @@ impl Crates {
                 Err((trouble, report)) => return failed(trouble, report),
             };
         }
+        let profiles = match shared {
+            true => {
+                let marks = self.marked(root, &place, &copied, serial);
+                match marks.and_then(|marks| Self::carried(profiles, marks)) {
+                    Ok(profiles) => profiles,
+                    Err((trouble, report)) => return failed(trouble, report),
+                }
+            }
+            false => profiles,
+        };
         let _ = fs::remove_file(self.calls(&place, serial).join(Frozen::FILE));
         Gate::unsnapshotted(root);
         let mut sources = Vec::new();

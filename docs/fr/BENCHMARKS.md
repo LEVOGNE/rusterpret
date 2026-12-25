@@ -47,6 +47,116 @@ avec un programme plus ancien, fixe l'état du cache de pages avant chaque exéc
 qu'utilisent les autres processus, et fait les autres mesures d'une section. `CONTRIBUTING.md`
 décrit ses phases.
 
+## 0.1.39
+
+Mesuré le 2026-12-25 sur la machine Linux décrite sous 0.0.3, avec la même toolchain que la 0.1.38,
+sur une machine calme, juste après `testctl.py full` : les 12 attentes d'une charge inférieure à 0.9
+l'ont toutes atteinte, la plus longue après 35 s, et d'autres processus ont utilisé 0.03 à 0.45
+processeur pendant une exécution. La pression d'entrée et de sortie que signale le noyau, lue toutes
+les 30 s, était de 0.9 pour cent des 10 dernières secondes en médiane et de 55.6 pour cent au plus,
+à des moments où une exécution lisait la bibliothèque qu'elle avait retirée du cache de pages. Ce
+qui a changé sur le chemin d'une requête : rien pour un projet dont les paquets partagent les
+vérifications des dépassements de la page ; pour un projet dont les paquets diffèrent, cargo est
+interrogé une fois par préparation des dépendances sur l'identité qu'il donne à chaque crate dans
+une compilation, et ne démarre aucun compilateur pour cela. Les phases `benchmarks`, `crates` et
+`instances` de `measure.py` ont tourné contre la 0.1.38 telle qu'installée depuis crates.io, de
+15:50 à 16:07, sur la compilation release de `4dfd9470`, dont le programme est celui du tag. Les
+phases `crates` et `instances` ne mesurent que le nouveau programme, elles ont donc tourné une fois
+de plus de 16:10 à 16:11 sur la compilation release de `e5876431`, le programme de la 0.1.38
+(`research/2026-12-25-0.1.39/measurement/`, là `older-0.1.38-build/`).
+
+| Environnement | Valeur |
+| --- | --- |
+| Machine | AMD Ryzen 9 3950X, 16 cœurs, 32 threads, 60 GiB de mémoire |
+| Disque des dossiers mesurés | WDC WD30EFRX, un disque dur rotatif de 3 TB, avec ext4 (`noatime`) |
+| Système | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, en marche depuis le redémarrage du 2026-12-25 à 05:31 |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Compilation | profil `release` avec les valeurs par défaut de cargo, binaire de 3,081,352 octets, la compilation du commit `4dfd9470` |
+| Comparé avec | `rusterpret` 0.1.38 tel qu'installé depuis crates.io, 3,036,296 octets |
+| Limites | 100,000,000 pas, 1,000 appels imbriqués, une pile de 4 MiB et un tas de 64 MiB par requête |
+| Charge | les 12 attentes d'une charge inférieure à 0.9 l'ont toutes atteinte ; d'autres processus ont utilisé 0.03 à 0.45 processeur pendant une exécution ; aucune exécution n'a été répétée |
+| Fréquence du processeur | gouverneur `schedutil` avec `acpi-cpufreq` : le processeur abaisse sa fréquence quand il n'a rien à faire |
+
+### Requêtes dans la 0.1.39
+
+Trois exécutions du benchmark par programme à tour de rôle, sans l'interface, la bibliothèque
+retirée du cache de pages avant chaque exécution. La médiane et le p95 les plus bas et les plus
+hauts des trois exécutions, en millisecondes.
+
+| Mesure | Échantillons | Médiane 0.1.38 | 0.1.38 p95 | Médiane 0.1.39 | 0.1.39 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| du démarrage du processus à l'ouverture du port | 20 | 7.127 à 7.586 | 7.726 à 10.107 | 7.029 à 7.614 | 7.871 à 10.873 |
+| première requête d'un processus neuf | 20 | 37.561 à 38.710 | 40.800 à 60.001 | 37.694 à 39.608 | 51.813 à 62.215 |
+| requête sur une version réutilisée, 7 lignes | 5,000 | 0.160 à 0.163 | 0.194 à 0.223 | 0.149 à 0.181 | 0.177 à 0.230 |
+| requête après une modification, 7 lignes | 300 | 6.284 à 6.349 | 7.318 à 8.985 | 6.179 à 6.246 | 8.392 à 9.215 |
+| requête après une modification, 59 lignes | 300 | 7.790 à 8.033 | 8.583 à 9.089 | 7.934 à 7.973 | 9.000 à 10.945 |
+| requête après une modification, erreur de type | 300 | 10.397 à 10.475 | 11.384 à 14.649 | 10.381 à 10.471 | 11.826 à 15.251 |
+| requête après une modification, 196 lignes | 300 | 35.289 à 35.610 | 43.203 à 47.128 | 35.655 à 36.062 | 45.438 à 48.703 |
+| requête après une modification d'un module, 101 lignes | 300 | 24.771 à 24.943 | 33.921 à 34.040 | 24.786 à 24.819 | 33.597 à 34.239 |
+| requête fib(27) interprétée | 30 | 31.762 à 31.955 | 32.996 à 33.581 | 31.993 à 32.148 | 32.905 à 38.998 |
+| requête arrêtée par la limite de pas | 10 | 479.142 à 485.841 | 489.443 à 500.221 | 481.632 à 494.895 | 500.155 à 523.376 |
+| formulaire qui stocke une affaire (`sync_all`) | 300 | 77.749 à 78.125 | 78.873 à 78.996 | 67.697 à 78.084 | 78.898 à 79.050 |
+| formulaire pour une affaire déjà stockée | 300 | 0.425 à 0.438 | 0.739 à 0.778 | 0.421 à 0.436 | 0.754 à 0.770 |
+
+- **Les médianes de neuf lignes chevauchent celles de la 0.1.38, une est plus basse et deux sont
+  plus hautes avec la 0.1.39.** Plus basse : la requête après une modification de 7 lignes, 6.179 à
+  6.246 ms à côté de 6.284 à 6.349 ms. Plus hautes : la requête après une modification de 196
+  lignes, 35.655 à 36.062 ms à côté de 35.289 à 35.610 ms, et fib(27), 31.993 à 32.148 ms à côté de
+  31.762 à 31.955 ms, 0.04 à 0.77 ms et 0.04 à 0.39 ms de plus, environ 1 et 0.7 pour cent. Aucune
+  des deux n'a été examinée, et la cause est ouverte (M13 de l'inventaire). Pour l'ordre de grandeur
+  seulement, non comme explication, puisque les deux programmes ont tourné dans la même fenêtre : la
+  compilation de la 0.1.38 a pris 35.376 à 35.884 ms et 30.232 à 31.088 ms dans ces deux lignes le
+  matin. Le fib(27) natif dans le processus du test se chevauche, 0.535 à 0.547 ms dans les passages
+  de la 0.1.39 à côté de 0.523 à 0.556 ms dans ceux de la 0.1.38.
+- **Répétée de 18:08 à 18:22, la phase `benchmarks` seule,** les 6 attentes atteintes, d'autres
+  processus à 0.03 à 0.04 processeur (`repeated/` dans le dossier de la mesure) : la requête après
+  une modification de 196 lignes se chevauche, 35.483 à 35.874 ms à côté de 35.446 à 35.643 ms, et
+  fib(27) se chevauche de 0.05 ms, 31.783 à 32.417 ms à côté de 31.140 à 31.830 ms. Deux lignes qui
+  se chevauchaient dans la première mesure sont plus hautes dans celle-ci : la requête arrêtée par la
+  limite de pas, 486.584 à 486.645 ms à côté de 472.075 à 484.745 ms, et le démarrage du processus,
+  7.282 à 7.464 ms à côté de 6.969 à 7.071 ms. Dans les deux mesures, les deux requêtes qui ne font
+  qu'interpréter penchent vers le haut avec la 0.1.39, de 1 pour cent au plus ; savoir si c'est le
+  programme reste ouvert et sera circonscrit dans la prochaine version (M13).
+- **Des onze programmes d'exemple, deux sont plus bas et aucun n'est plus haut,** avec les mêmes pas
+  : `abstractions.rs`, 0.377 à 0.381 ms à côté de 0.383 à 0.392 ms, et `math.rs`, 3.196 à 3.244 ms à
+  côté de 3.259 à 3.310 ms.
+- **Le binaire est plus grand de 45,056 octets** que celui de la 0.1.38 telle qu'installée.
+
+### Une page d'un projet dans la 0.1.39
+
+Trois exécutions chacune, en millisecondes ; un démarrage est mesuré jusqu'à l'affichage de
+l'adresse, la valeur la plus basse et la plus haute des trois exécutions. « 0.1.38 » est la
+compilation release de `e5876431`, mesurée trois minutes après la 0.1.39 avec le même `measure.py`.
+
+| Mesure | Échantillons | 0.1.38 | 0.1.39 |
+| --- | ---: | ---: | ---: |
+| les paquets partagent les vérifications de la page (`crates`) : premier démarrage | 1 | 405.16 à 1,675.66 | 421.49 à 450.17 |
+| démarrages suivants, médiane | 4 | 131.63 à 133.90 | 132.63 à 134.36 |
+| une requête inchangée, médiane | 2,000 | 0.42 à 0.44 | 0.42 à 0.51 |
+| requête après une modification de la page, médiane | 200 | 6.83 à 6.99 | 6.77 à 6.92 |
+| requête après une modification de `Cargo.toml`, médiane | 20 | 131.50 à 132.50 | 131.34 à 132.71 |
+| un paquet avec d'autres vérifications des dépassements (`instances`) : premier démarrage | 1 | 587.78 à 602.33 | 701.35 à 723.14 |
+| démarrages suivants, médiane | 4 | 129.74 à 131.28 | 244.17 à 245.90 |
+| une requête inchangée, médiane | 2,000 | 0.43 à 0.44 | 0.42 à 0.55 |
+| requête après une modification de la page, médiane | 200 | 6.86 à 6.92 | 6.75 à 6.96 |
+| requête après une modification de `Cargo.toml`, médiane | 20 | 130.24 à 131.21 | 243.12 à 244.29 |
+
+- **Un projet dont les paquets partagent les vérifications de la page ne paie rien** pour le choix
+  de l'exportateur : chaque ligne se chevauche. Le premier des trois premiers démarrages de la
+  0.1.38 a pris 1,675.66 ms, les deux autres 405.16 et 429.34 ms ; cela n'a pas été examiné.
+- **Un projet dans lequel un paquet a d'autres vérifications des dépassements paie environ 113 ms
+  par préparation des dépendances** pour l'appel qui demande les identités à cargo : les démarrages
+  suivants prennent 244.17 à 245.90 ms à côté de 129.74 à 131.28 ms, la requête après une
+  modification de `Cargo.toml` 243.12 à 244.29 ms à côté de 130.24 à 131.21 ms, le premier démarrage
+  701.35 à 723.14 ms à côté de 587.78 à 602.33 ms. Une requête après une modification de la page et
+  une requête inchangée ne paient rien. C'est le chiffre que demandait M12 de l'inventaire : le
+  programme est `examples/crates` avec `[profile.dev.package.strsim] overflow-checks = false`, une
+  dépendance ; un projet avec plus de paquets n'a pas été mesuré.
+- **Les deux programmes ne font pas le même travail dans la seconde moitié du tableau :** la 0.1.38
+  choisissait l'exportateur d'une instance partagée autrement que la 0.1.39 et répondait à une telle
+  instance différemment d'un démarrage à l'autre. La différence est le prix de l'appel, non une perte
+  de vitesse dans le même travail.
+
 ## 0.1.38
 
 Mesuré le 2026-12-25 sur la machine Linux décrite sous 0.0.3, avec la même toolchain que la 0.1.37,

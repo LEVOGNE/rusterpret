@@ -45,6 +45,114 @@ programa karşı çalıştırır, her çalıştırmadan önce sayfa önbelleğin
 süreçlerin kullandığını sayar ve bir bölümün diğer ölçümlerini yapar. `CONTRIBUTING.md` aşamalarını
 anlatır.
 
+## 0.1.39
+
+2026-12-25'te, 0.0.3 altında anlatılan Linux makinesinde, 0.1.38 ile aynı toolchain'le, sakin bir
+makinede, `testctl.py full`'dan hemen sonra ölçüldü: 0.9'un altında bir yük için 12 beklemenin
+tümü ona ulaştı, en uzunu 35 s sonra, ve başka süreçler bir çalıştırma sırasında 0.03 ila 0.45
+işlemci kullandı. Çekirdeğin bildirdiği girdi ve çıktı baskısı her 30 s'de bir okundu: medyanda son
+10 s'nin yüzde 0.9'u ve en fazla yüzde 55.6 idi; bu, bir çalıştırmanın sayfa önbelleğinden attığı
+kütüphaneyi okuduğu anlardaydı. Bir isteğin yolunda değişen: paketleri sayfanın taşma denetimlerini
+paylaşan bir proje için hiçbir şey; paketleri farklı olan bir proje için bağımlılıkların her
+hazırlığında cargo'ya bir kez, bir derlemede her crate'e verdiği kimlik sorulur ve cargo bunun için
+hiçbir derleyici başlatmaz. `measure.py` betiğinin `benchmarks`, `crates` ve `instances` aşamaları,
+crates.io'dan kurulduğu haliyle 0.1.38'e karşı, 15:50'den 16:07'ye kadar, programı etiketin programı
+olan `4dfd9470` release derlemesi üzerinde çalıştı. `crates` ve `instances` aşamaları yalnızca yeni
+programı ölçer, bu yüzden 16:10'dan 16:11'e kadar 0.1.38'in programı olan `e5876431` release
+derlemesi üzerinde bir kez daha çalıştılar (`research/2026-12-25-0.1.39/measurement/`, orada
+`older-0.1.38-build/`).
+
+| Ortam | Değer |
+| --- | --- |
+| Makine | AMD Ryzen 9 3950X, 16 çekirdek, 32 thread, 60 GiB bellek |
+| Ölçülen klasörlerin diski | WDC WD30EFRX, dönen 3 TB'lık bir sabit disk, ext4 (`noatime`) ile |
+| Sistem | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, 2026-12-25 05:31'deki yeniden başlatmadan beri çalışıyor |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Derleme | cargo varsayılanlarıyla `release` profili, 3,081,352 baytlık ikili dosya, `4dfd9470` commit'inin derlemesi |
+| Karşılaştırılan | crates.io'dan kurulduğu haliyle `rusterpret` 0.1.38, 3,036,296 bayt |
+| Sınırlar | istek başına 100,000,000 adım, 1,000 iç içe çağrı, 4 MiB'lık bir yığın ve 64 MiB'lık bir heap |
+| Yük | 12 beklemenin tümü 0.9'un altında bir yüke ulaştı; başka süreçler bir çalıştırma sırasında 0.03 ila 0.45 işlemci kullandı; hiçbir çalıştırma tekrarlanmadı |
+| İşlemci saat hızı | `acpi-cpufreq` ile `schedutil` governor'ı: işlemci, yapacak işi olmadığında saat hızını düşürür |
+
+### 0.1.39'da istekler
+
+Program başına sırayla benchmark'ın üç çalıştırması, arayüz olmadan, kütüphane her çalıştırmadan
+önce sayfa önbelleğinden atıldı. Üç çalıştırmanın en düşük ve en yüksek medyanı ve p95 değeri,
+milisaniye.
+
+| Ölçüm | Örnek sayısı | 0.1.38 medyan | 0.1.38 p95 | 0.1.39 medyan | 0.1.39 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| süreç başlangıcından portun açılmasına kadar | 20 | 7.127 ila 7.586 | 7.726 ila 10.107 | 7.029 ila 7.614 | 7.871 ila 10.873 |
+| yeni bir sürecin ilk isteği | 20 | 37.561 ila 38.710 | 40.800 ila 60.001 | 37.694 ila 39.608 | 51.813 ila 62.215 |
+| yeniden kullanılan bir sürümde istek, 7 satır | 5,000 | 0.160 ila 0.163 | 0.194 ila 0.223 | 0.149 ila 0.181 | 0.177 ila 0.230 |
+| düzenlemeden sonraki istek, 7 satır | 300 | 6.284 ila 6.349 | 7.318 ila 8.985 | 6.179 ila 6.246 | 8.392 ila 9.215 |
+| düzenlemeden sonraki istek, 59 satır | 300 | 7.790 ila 8.033 | 8.583 ila 9.089 | 7.934 ila 7.973 | 9.000 ila 10.945 |
+| düzenlemeden sonraki istek, tip hatası | 300 | 10.397 ila 10.475 | 11.384 ila 14.649 | 10.381 ila 10.471 | 11.826 ila 15.251 |
+| düzenlemeden sonraki istek, 196 satır | 300 | 35.289 ila 35.610 | 43.203 ila 47.128 | 35.655 ila 36.062 | 45.438 ila 48.703 |
+| bir modülün düzenlenmesinden sonraki istek, 101 satır | 300 | 24.771 ila 24.943 | 33.921 ila 34.040 | 24.786 ila 24.819 | 33.597 ila 34.239 |
+| fib(27) isteği, yorumlanmış | 30 | 31.762 ila 31.955 | 32.996 ila 33.581 | 31.993 ila 32.148 | 32.905 ila 38.998 |
+| adım sınırının durdurduğu istek | 10 | 479.142 ila 485.841 | 489.443 ila 500.221 | 481.632 ila 494.895 | 500.155 ila 523.376 |
+| bir kaydı saklayan form (`sync_all`) | 300 | 77.749 ila 78.125 | 78.873 ila 78.996 | 67.697 ila 78.084 | 78.898 ila 79.050 |
+| zaten saklanmış bir kayıt için form | 300 | 0.425 ila 0.438 | 0.739 ila 0.778 | 0.421 ila 0.436 | 0.754 ila 0.770 |
+
+- **Dokuz satırın medyanları 0.1.38'inkilerle örtüşür, 0.1.39 ile biri daha düşük ve ikisi daha
+  yüksektir.** Daha düşük: 7 satırlık bir düzenlemeden sonraki istek, 6.179 ila 6.246 ms ile 6.284
+  ila 6.349 ms'nin yanında. Daha yüksek: 196 satırlık bir düzenlemeden sonraki istek, 35.655 ila
+  36.062 ms ile 35.289 ila 35.610 ms'nin yanında, ve fib(27), 31.993 ila 32.148 ms ile 31.762 ila
+  31.955 ms'nin yanında; 0.04 ila 0.77 ms ve 0.04 ila 0.39 ms daha fazla, yaklaşık yüzde 1 ve 0.7.
+  Hiçbiri incelenmedi ve nedeni açıktır (envanterin M13 maddesi). Bir açıklama olarak değil, yalnızca
+  büyüklük için, çünkü iki program aynı zaman aralığında çalıştı: 0.1.38'in derlemesi bu iki satırda
+  sabah 35.376 ila 35.884 ms ve 30.232 ila 31.088 ms sürmüştü. Testin sürecindeki native fib(27)
+  örtüşür, 0.1.39'un çalıştırmalarında 0.535 ila 0.547 ms ile 0.1.38'inkilerde 0.523 ila 0.556
+  ms'nin yanında.
+- **18:08'den 18:22'ye kadar tekrarlandı, yalnızca `benchmarks` aşaması,** 6 beklemenin tümü
+  ulaştı, başka süreçler 0.03 ila 0.04 işlemci kullandı (ölçümün klasöründe `repeated/`):
+  196 satırlık bir düzenlemeden sonraki istek örtüşür, 35.483 ila 35.874 ms ile 35.446 ila 35.643
+  ms'nin yanında, ve fib(27) 0.05 ms ile örtüşür, 31.783 ila 32.417 ms ile 31.140 ila 31.830 ms'nin
+  yanında. İlk ölçümde örtüşen iki satır bu ölçümde daha yüksektir: adım sınırının durdurduğu
+  istek, 486.584 ila 486.645 ms ile 472.075 ila 484.745 ms'nin yanında, ve süreç başlangıcı, 7.282
+  ila 7.464 ms ile 6.969 ila 7.071 ms'nin yanında. Her iki ölçümde de yalnızca yorumlayan iki istek
+  0.1.39 ile daha yükseğe eğilim gösterir, en fazla yüzde 1; bunun programdan kaynaklanıp
+  kaynaklanmadığı açıktır ve bir sonraki sürümde daraltılır (M13).
+- **On bir örnek programdan ikisi daha düşüktür ve hiçbiri daha yüksek değildir,** aynı adımlarla:
+  `abstractions.rs`, 0.377 ila 0.381 ms ile 0.383 ila 0.392 ms'nin yanında, ve `math.rs`, 3.196 ila
+  3.244 ms ile 3.259 ila 3.310 ms'nin yanında.
+- **İkili dosya, kurulduğu haliyle 0.1.38'inkinden 45,056 bayt daha büyüktür.**
+
+### 0.1.39'da bir projenin sayfası
+
+Her biri üç çalıştırma, milisaniye; bir başlatma adres yazdırılana kadar ölçülür, üç çalıştırmanın
+en düşük ve en yüksek değeri. "0.1.38", `e5876431` release derlemesidir ve 0.1.39'dan üç dakika
+sonra aynı `measure.py` ile ölçüldü.
+
+| Ölçüm | Örnek sayısı | 0.1.38 | 0.1.39 |
+| --- | ---: | ---: | ---: |
+| paketler sayfanın denetimlerini paylaşır (`crates`): ilk başlatma | 1 | 405.16 ila 1,675.66 | 421.49 ila 450.17 |
+| sonraki başlatmalar, medyan | 4 | 131.63 ila 133.90 | 132.63 ila 134.36 |
+| değişmemiş bir istek, medyan | 2,000 | 0.42 ila 0.44 | 0.42 ila 0.51 |
+| sayfanın bir değişikliğinden sonraki istek, medyan | 200 | 6.83 ila 6.99 | 6.77 ila 6.92 |
+| `Cargo.toml` değişikliğinden sonraki istek, medyan | 20 | 131.50 ila 132.50 | 131.34 ila 132.71 |
+| başka taşma denetimlerine sahip bir paket (`instances`): ilk başlatma | 1 | 587.78 ila 602.33 | 701.35 ila 723.14 |
+| sonraki başlatmalar, medyan | 4 | 129.74 ila 131.28 | 244.17 ila 245.90 |
+| değişmemiş bir istek, medyan | 2,000 | 0.43 ila 0.44 | 0.42 ila 0.55 |
+| sayfanın bir değişikliğinden sonraki istek, medyan | 200 | 6.86 ila 6.92 | 6.75 ila 6.96 |
+| `Cargo.toml` değişikliğinden sonraki istek, medyan | 20 | 130.24 ila 131.21 | 243.12 ila 244.29 |
+
+- **Paketleri sayfanın denetimlerini paylaşan bir proje,** dışa aktaranın seçimi için hiçbir bedel
+  ödemez: her satır örtüşür. 0.1.38'in üç ilk başlatmasından ilki 1,675.66 ms sürdü, diğer ikisi
+  405.16 ve 429.34 ms; bu incelenmedi.
+- **Bir paketin başka taşma denetimlerine sahip olduğu bir proje, bağımlılıkların her hazırlığında
+  yaklaşık 113 ms öder;** bu, cargo'ya kimlikleri soran çağrının bedelidir: sonraki başlatmalar
+  129.74 ila 131.28 ms'nin yanında 244.17 ila 245.90 ms, `Cargo.toml` değişikliğinden sonraki istek
+  130.24 ila 131.21 ms'nin yanında 243.12 ila 244.29 ms, ilk başlatma 587.78 ila 602.33 ms'nin
+  yanında 701.35 ila 723.14 ms sürer. Sayfanın bir değişikliğinden sonraki istek ve değişmemiş bir
+  istek hiçbir bedel ödemez. Bu, envanterin M12 maddesinin istediği sayıdır: program,
+  `[profile.dev.package.strsim] overflow-checks = false` ile `examples/crates`'tir, tek bir
+  bağımlılık; daha fazla paketi olan bir proje ölçülmedi.
+- **İki program tablonun ikinci yarısında aynı işi yapmaz:** 0.1.38, paylaşılan bir örneğin dışa
+  aktaranını 0.1.39'dan başka türlü seçiyordu ve böyle bir örneğe başlatmadan başlatmaya farklı
+  yanıt veriyordu. Fark, aynı işte bir hız kaybı değil, çağrının bedelidir.
+
 ## 0.1.38
 
 2026-12-25'te, 0.0.3 altında anlatılan Linux makinesinde, 0.1.37 ile aynı toolchain'le, sakin bir
