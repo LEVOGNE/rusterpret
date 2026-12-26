@@ -32,7 +32,11 @@ The measurement of the installed candidate against 0.1.41 as installed runs befo
 
 ### Verification of 0.1.42
 
-`testctl.py full`, the word of the review and the run on a Mac are the steps before the tag; their results take the place of this sentence.
+**Every area of `testctl.py full` passed on `55c3be90`, on an isolated copy, and the first half hour of it ran while the disk was under pressure:** the daily check of the system (`aide`) still loaded the disk, 54 percent of the last 10 s at the start, and ended at about 14:40; `testctl.py full` starts nothing above 25 percent, so the areas ran through the profile `nightly` with `--force`, which has the same areas, with `testctl.py` unchanged, as for 0.1.41. That commit has the program and the tests of the tag and differs from it in the documents alone. Executed: the pruning of the cache folder of the tests (1,211 MB in 642 s, outside the budget), format and lint of the program, of the fuzz package and of the guest, the 532 tests with 11 ignored, the page of the playground, the reference client with the TypeScript SDK 1.32.2 over both transports, the tests with the standard library of `aarch64-apple-darwin`, of which two are left out as before, the deep random run with the seed 1798292048 over 20,000 rounds, the random comparison of overflow checks per instance with the seed 1798293156 over 500 cases (1,078 states: 992 as `cargo run`, 86 refused with a known reason, none in a third state), 181 s of fuzzing for each of the four targets, in each nothing found in the budget, the cold start, and the package. Taken over from an earlier run: nothing. Skipped: eight parts of three tests of the kind `case-folding`, and Miri and Loom, which have nothing to check. Incomplete: nothing. No test was red. It began at 14:09 and ended at 15:34 and took 4,448 s of its budget of 5,400 s. Before it, `testctl.py quick` was red once on `1d1cea35` by the test of the documents alone, whose translations were not in yet.
+
+An agent of the team that did not write the code read the two deltas of the program, `53256034` and `6e00004e`, and found nothing: on Linux nothing changes, the limit reaches an analysis process by one way alone and cannot be lost silently there, and the field of `about` and the behaviour hang on the same two values. It read and did not build or run.
+
+The run on a Mac is the step before the tag; its result takes the place of this sentence.
 
 ### What the documents say about macOS
 
