@@ -80,6 +80,11 @@ passage points to one, and the raw files not at all).
 Since 0.1.40 the build is one unit, and since 0.1.41 a release is measured with both programs as
 installed.
 
+## 0.1.41
+
+The first measurement with both programs as a user installs them. Its numbers take the place of
+this sentence before the tag.
+
 ## 0.1.40
 
 **Corrected after the publication:** the numbers of this section compare builds of checkouts.

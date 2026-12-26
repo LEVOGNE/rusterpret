@@ -11732,6 +11732,34 @@ fn a_library_named_for_the_loader_under_env_of_a_project_is_loaded_into_no_proce
 }
 
 #[test]
+fn closed_standard_streams_answer_like_native_rust() {
+    let source = "use std::io::Write;\nuse std::os::fd::FromRawFd;\n\nunsafe extern \"C\" {\n    fn close(stream: i32) -> i32;\n    fn isatty(stream: i32) -> i32;\n    fn fcntl(stream: i32, command: i32, argument: i32) -> i32;\n    fn read(stream: i32, into: *mut u8, count: usize) -> isize;\n    fn write(stream: i32, from: *const u8, count: usize) -> isize;\n}\n\nfn code() -> i32 {\n    std::io::Error::last_os_error().raw_os_error().unwrap_or(0)\n}\n\npub fn run(x: i32) -> String {\n    match x {\n        0 => {\n            let first = unsafe { close(1) };\n            let second = unsafe { close(1) };\n            format!(\"{first} {second} {}\", code())\n        }\n        1 => {\n            unsafe { close(1) };\n            let flags = unsafe { fcntl(1, 1, 0) };\n            format!(\"{flags} {}\", code())\n        }\n        2 => {\n            unsafe { close(1) };\n            let terminal = unsafe { isatty(1) };\n            format!(\"{terminal} {}\", code())\n        }\n        3 => {\n            unsafe { close(0) };\n            let mut bytes = [0u8; 4];\n            let count = unsafe { read(0, bytes.as_mut_ptr(), 4) };\n            format!(\"{count} {}\", code())\n        }\n        4 => {\n            unsafe { close(0) };\n            let count = unsafe { write(0, [7u8].as_ptr(), 1) };\n            format!(\"{count} {}\", code())\n        }\n        5 => {\n            println!(\"before the close\");\n            drop(unsafe { std::fs::File::from_raw_fd(1) });\n            println!(\"after the close\");\n            let flushed = std::io::stdout().flush().is_ok();\n            format!(\"{flushed}\")\n        }\n        6 => {\n            unsafe { close(2) };\n            eprintln!(\"after the close of the errors\");\n            let count = unsafe { write(2, [7u8].as_ptr(), 1) };\n            format!(\"{count} {}\", code())\n        }\n        7 => {\n            unsafe { close(1) };\n            unsafe { close(2) };\n            let first = unsafe { close(2) };\n            let flags = unsafe { fcntl(2, 1, 0) };\n            format!(\"{first} {flags} {}\", code())\n        }\n        _ => String::new(),\n    }\n}\n";
+    let live = Live::folder(
+        "closed-like-native",
+        &[("index.rs", Live::DOUBLED), ("streams.rs", source)],
+    );
+    let work = live.directory.join("native");
+    let main = "\nfn main() {\n    let x: i32 = std::env::args().nth(1).and_then(|text| text.parse().ok()).unwrap_or(0);\n    let told = run(x);\n    std::fs::write(\"told.txt\", told).expect(\"the answer\");\n}\n";
+    let binary = Process::built("streams.rs", source, main, &work);
+    for x in 0..=7 {
+        let native = Command::new(&binary)
+            .arg(x.to_string())
+            .current_dir(&work)
+            .stdin(Stdio::null())
+            .output()
+            .expect("the native program must run");
+        assert!(native.status.success(), "x={x}");
+        let told = fs::read_to_string(work.join("told.txt")).expect("the native answer");
+        let reply = live.get(&format!("/streams?x={x}"));
+        assert_eq!(
+            (reply.status, reply.body.as_str()),
+            (200, told.as_str()),
+            "x={x}"
+        );
+    }
+}
+
+#[test]
 fn the_release_build_is_one_unit_so_that_new_code_does_not_move_the_interpreter() {
     let manifest = fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml"))
         .expect("Cargo.toml must be readable");

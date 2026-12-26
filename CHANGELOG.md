@@ -10,9 +10,11 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
-## 0.1.41 (not published yet)
+## 0.1.41 (2026-12-26)
 
-0.1.41 closes two of the wrong results the inventory kept for later, and it changes how a release is measured after the mistake of 0.1.40. It is not tagged before it has run on a Mac or the coordinator decides otherwise (P31 of the inventory).
+**A correction of security, for everyone who serves a project they did not write themselves: update.** From 0.1.16 to 0.1.40 a project could have a library loaded into the compiler and into Rusterpret's own processes through its configuration of cargo, without the interface for programs (the first section below). Until you have updated, serve without `--api` only projects whose configuration of cargo you know.
+
+Beside it 0.1.41 closes two of the wrong results the inventory kept for later, adds a limit of memory for an analysis as an option, and changes how a release is measured after the mistake of 0.1.40, whose claim about 0.1.39 is corrected in the section of 0.1.40 below.
 
 ### Security: a variable of a loader under `[env]` of a project (0.1.16 to 0.1.40)
 
@@ -53,6 +55,7 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 - `what_stands_in_the_buffer_of_standard_output_is_logged_when_the_interpreter_stops_a_page`: three limits and a page stopped while it prints; without the change it is red.
 - `the_closing_after_a_stop_is_bounded_where_code_of_the_page_runs_in_it`.
+- `closed_standard_streams_answer_like_native_rust` builds the page natively and compares eight cases with it.
 - `a_page_that_closes_standard_output_prints_nothing_more_and_ends_as_natively`, `a_file_opened_after_standard_output_was_closed_is_refused_where_natively_it_takes_its_number` and `a_closed_standard_stream_answers_calls_on_it_as_the_native_program` (a second close, `fcntl`, `isatty` and a read, with the numbers the native program printed).
 - The test of a lock that ends a request at its limit also holds that what the page had printed is logged after that stop.
 - `a_limit_of_memory_bounds_an_analysis_process_and_the_server_keeps_serving`, `a_limit_of_memory_the_system_refuses_ends_the_start_and_no_server_runs_without_it` (Linux), `the_limit_of_memory_of_an_analysis_is_shown_through_the_interface`, and five wrong values of the option among the bad invocations, one of them `4096; id`.
@@ -67,7 +70,11 @@ The measurement of the installed candidate against 0.1.40 as installed runs befo
 
 ### Verification of 0.1.41
 
-`testctl.py full`, the review and the check on a Mac are open; their results take the place of this sentence.
+`testctl.py full` on the state of the tag is the last step before it; its result takes the place of this sentence.
+
+An agent of the team that did not write the code reviewed 0.1.41 in rounds against the published 0.1.40 (branch `review-0.1.41`, `research/2026-12-26-0.1.41-review/` there). On the first candidate `a9636f71` it found that `fcntl` and `isatty` answered for a closed standard stream as for an open one (F23), corrected; on `82918200` it checked the new option as a call of a foreign tool, with six faults put in, all found; on `1e395f69` it found no wrong answer, and in 54 cases of standard streams against the native program 29 answered as natively, 25 were refused and none was a third result, where 0.1.40 had 14. It found the variable of the loader under `[env]`, older than the candidate (P1), three faults its mutations could put in unseen (T14), a test without a bound of time (T15) and a misleading sentence (N2); all four are worked in. Its word on the last delta takes the place of this sentence.
+
+Nothing of 0.1.41 ran on macOS: the agent on the Mac was not available from the evening of 2026-12-25 on. Neither the last delta and the tag of 0.1.39 nor 0.1.40 nor 0.1.41 were run there; the refusal of `DYLD_*` under `[env]` has run as a name only, and the limit of memory is not enforced there (P31 of the inventory). The coordinator decided on 2026-12-26 that a correction of security does not wait for it. The run is added here when it is in.
 
 ## 0.1.40 (2026-12-26)
 
