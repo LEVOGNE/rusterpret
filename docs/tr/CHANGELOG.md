@@ -10,6 +10,34 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
+## 0.1.42 (2026-12-26)
+
+0.1.42, 0.1.41'in söyleyip yapmadığı bir şeyi düzeltir: macOS'ta yeni `--analysis-memory` seçeneği verildiğinde sunucu başlangıcında sona eriyordu. Programın başka hiçbir şeyi değişmez, Linux'ta ise hiçbir şey.
+
+### macOS'ta `--analysis-memory` (0.1.41'de yanlış)
+
+- **Yanlış olan.** 0.1.41, macOS'un `--analysis-memory` seçeneğini kabul ettiğini, uygulamadığını ve bunu başlangıçta söylediğini söylüyordu. Bir Mac'te sunucu başlangıcında çıkış kodu 2 ile ve kabuğun "ulimit: virtual memory: cannot modify limit: Invalid argument" sözleriyle sona erdi: macOS'ta ayarlanacak bir adres alanı sınırı yoktur, başlangıçtaki yoklama başarısız oldu ve söz verilen satıra hiç ulaşılmadı. Yayımlanmış 0.1.41'in bir Mac'teki denetimiyle bulundu; orada test paketinin bir testi bu yüzden kırmızıydı. Hiçbir yanlış yanıt verilmedi; seçenek orada hiç kullanılamıyordu.
+- **Düzeltme.** macOS'ta ne yoklama ne de analiz sürecinin etrafındaki kabuk vardır: seçenek kabul edilir, başlangıç bir satırla bir analiz sürecinin orada sınırlanmadığını söyler ve ulaşılmış olabilecek bir sınıra dair cümle bir yanıta eklenmez. Linux'ta hiçbir şey değişmez.
+- **Sınırın geçerli olup olmadığı veri olarak söylenir.** Arayüzün `about` çağrısı `analysis_memory_mib` değerinin yanında `analysis_memory_enforced` değerini gösterir: Linux'ta true, macOS'ta false, seçenek olmadan null; böylece Rusterpret'i yöneten bir program bir sayıyı bir sınır sanmaz.
+- **Onu yazan tarafından çalıştırılmadı:** macOS yolu Linux makinesinde derlenemez ve çalıştırılamaz; test orada ne beklediğini adlandırır ve Mac onu çalıştırır. Çalıştırma, etiketten önce bu cümlenin yerini alır.
+
+### Testler
+
+- `a_limit_of_memory_bounds_an_analysis_process_and_the_server_keeps_serving`, macOS'ta başlangıcın satırını ve ulaşılan bir sınıra dair hiçbir cümle beklemez; `the_limit_of_memory_of_an_analysis_is_shown_through_the_interface`, `analysis_memory_enforced` değerini bekler.
+- `what_a_page_printed_is_logged_when_the_interface_stops_it_at_a_hidden_file`: 0.1.41'in, bir sayfanın yazdırdıkları için testi olmayan tek durdurması.
+
+### Ölçülenler
+
+Kurulu adayın kurulu haliyle 0.1.41'e karşı ölçümü etiketten önce çalışır; sayıları bu cümlenin yerini alır.
+
+### 0.1.42'nin doğrulanması
+
+`testctl.py full`, incelemenin sözü ve bir Mac'teki çalıştırma etiketten önceki adımlardır; sonuçları bu cümlenin yerini alır.
+
+### 0.1.42'deki hatalar ve öğrettikleri
+
+- **Bir platform hakkında bir cümle, orada bir çalıştırma olmadan yazıldı.** 0.1.41, macOS'un `--analysis-memory` ile ne yaptığını altı dilde ve release notlarında söyledi; oradaki kabuğun uygulanmayan bir sınır ayarladığı inancından yola çıkarak. Mac etiket günü erişilebilir değildi ve etiket, testler için "macOS'ta çalıştırılmadı" ifadesiyle ve bu cümleyle, sanki biliniyormuş gibi çıktı. İlk başlatmada yanlıştı. Bir platform hakkında bir cümle o platformda bir çalıştırmadan sonra yazılır ya da "orada çalıştırılmadı" der; yeni bir seçenek, etiketten önce README'nin adlandırdığı her platformda çalışır. Release yöntemi artık bunu söyler.
+
 ## 0.1.41 (2026-12-26)
 
 **Bir güvenlik düzeltmesi, kendi yazmadığı bir projeyi sunan herkes için: güncelleyin.** 0.1.16'dan 0.1.40'a kadar bir proje, cargo yapılandırması üzerinden, programlar için arayüz olmadan, derleyiciye ve Rusterpret'in kendi süreçlerine bir kütüphane yükletebiliyordu (aşağıdaki ilk bölüm). Güncelleyene kadar `--api` olmadan yalnızca cargo yapılandırmasını bildiğiniz projeleri sunun.
@@ -40,7 +68,7 @@ Bunun yanında 0.1.41, envanterin sonraya bıraktığı yanlış sonuçlardan ik
 - **Sınırın bir süreci tanı olmadan sonlandırdığı yerde** yanıt, sona eren bir analiz sürecinin 503'üdür, sınırına ulaşmış olabileceği cümlesiyle; sonraki isteğe yeni bir süreç yanıt verir. Cümle yalnızca sürecin bir sinyalle sonlandırıldığı yerde durur; başlatılamayan bir analiz süreci onsuz yanıtlanır (incelemenin N2 maddesi).
 - **Sistem sınırı reddederse sunucu başlamaz** ve nedenini 2 çıkış koduyla söyler: bir sınırın istendiği yerde hiçbir analiz sınırsız çalışmaz.
 - **Arayüz üzerinden** `about`, `analysis_memory_mib` değerini, sayıyı ya da null'u gösterir.
-- **Yapmadığı:** varsayılan değildir; kullanılan belleği değil adres alanını sınırlar; bağımlılıklar için cargo çağrıları ve standart kütüphanenin hazırlığı sınırlanmaz; macOS seçeneği kabul eder ama uygulamaz ve başlangıç bunu söyler. **Yayından sonra düzeltildi: bu yanlıştır.** macOS'ta 0.1.41, seçenek verildiğinde başlangıcında çıkış kodu 2 ile, kabuğun "ulimit: virtual memory: cannot modify limit: Invalid argument" sözleriyle sona erer; macOS'ta ayarlanacak bir adres alanı sınırı yoktur. Yayımlanmış 0.1.41'in bir Mac'teki denetimiyle bulundu; sonraki sürüm bunu düzeltir.
+- **Yapmadığı:** varsayılan değildir; kullanılan belleği değil adres alanını sınırlar; bağımlılıklar için cargo çağrıları ve standart kütüphanenin hazırlığı sınırlanmaz; macOS seçeneği kabul eder ama uygulamaz ve başlangıç bunu söyler. **Yayından sonra düzeltildi: bu yanlıştır.** macOS'ta 0.1.41, seçenek verildiğinde başlangıcında çıkış kodu 2 ile, kabuğun "ulimit: virtual memory: cannot modify limit: Invalid argument" sözleriyle sona erer; macOS'ta ayarlanacak bir adres alanı sınırı yoktur. Yayımlanmış 0.1.41'in bir Mac'teki denetimiyle bulundu; 0.1.42 bunu düzeltir.
 
 ### Bir release'in ölçümü
 

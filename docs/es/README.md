@@ -1678,11 +1678,11 @@ proceso nuevo. Si el sistema rechaza el límite, el servidor no arranca (código
 de la interfaz lo muestra como `analysis_memory_mib`. Tres cosas que no hace: limita el espacio de
 direcciones, que es más que la memoria en uso, así que un límite por debajo de unos 2048 puede
 detener un análisis corriente; no limita las llamadas de cargo para las dependencias de un
-proyecto, ni la preparación de la biblioteca estándar; y en macOS la opción no se puede usar en la
-0.1.41: esta frase decía que macOS la acepta y dice en una línea que no limita nada, pero macOS no
-tiene ningún límite de espacio de direcciones que fijar, y el servidor termina en su arranque con
-código de salida 2 cuando se da la opción. Encontrado en un Mac después de la publicación; la
-próxima versión lo corrige.
+proyecto, ni la preparación de la biblioteca estándar; y en macOS, que no tiene ningún límite de
+espacio de direcciones que fijar, la opción se acepta y no limita nada, lo que el arranque dice en
+una línea y `about` de la interfaz como `analysis_memory_enforced`. En la 0.1.41 eso se prometió y
+no era así: en macOS el servidor terminaba en su arranque con código de salida 2 cuando se daba la
+opción (corregido en la 0.1.42).
 
 `--cargo-limit` es el tiempo que puede durar una llamada de cargo, para las dependencias de un
 proyecto y para la biblioteca estándar, en segundos enteros de 1 a 3600. El valor por defecto

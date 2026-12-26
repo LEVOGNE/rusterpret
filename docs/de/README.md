@@ -1715,11 +1715,11 @@ Lehnt das System die Grenze ab, startet der Server nicht (Exit-Code 2). `about` 
 zeigt sie als `analysis_memory_mib`. Drei Dinge tut sie nicht: Sie begrenzt den Adressraum, der
 mehr ist als der genutzte Speicher, sodass eine Grenze unter etwa 2048 eine gewöhnliche Analyse
 stoppen kann; sie begrenzt weder die Aufrufe von cargo für die Abhängigkeiten eines Projekts noch
-die Vorbereitung der Standardbibliothek; und unter macOS ist die Option in 0.1.41 nicht nutzbar:
-Dieser Satz sagte, dass macOS sie annimmt und in einer Zeile sagt, dass sie nichts begrenzt, aber
-macOS hat keine Grenze des Adressraums, die sich setzen ließe, und der Server endet bei seinem Start
-mit Exit-Code 2, wenn die Option angegeben ist. Auf einem Mac nach der Veröffentlichung gefunden;
-die nächste Version korrigiert es.
+die Vorbereitung der Standardbibliothek; und unter macOS, das keine Grenze des Adressraums hat,
+die sich setzen ließe, wird die Option angenommen und begrenzt nichts, was der Start in einer Zeile
+sagt und `about` der Schnittstelle als `analysis_memory_enforced`. In 0.1.41 war das versprochen
+und nicht so: Unter macOS endete der Server bei seinem Start mit Exit-Code 2, wenn die Option
+angegeben war (korrigiert in 0.1.42).
 
 `--cargo-limit` ist die Zeit, die ein Aufruf von cargo dauern darf, für die Abhängigkeiten eines
 Projekts und für die Standardbibliothek, in ganzen Sekunden von 1 bis 3600. Der Standardwert

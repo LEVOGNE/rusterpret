@@ -86,6 +86,11 @@ leyeron).
 Desde la 0.1.40 la compilación es una sola unidad, y desde la 0.1.41 un release se mide con ambos
 programas tal como se instalan.
 
+## 0.1.42
+
+La medición del candidato instalado frente a la 0.1.41 tal como se instala se ejecuta antes de la
+etiqueta; sus cifras ocupan el lugar de esta frase.
+
 ## 0.1.41
 
 **No en una máquina en reposo, y no la medición completa del release.** La comprobación diaria del

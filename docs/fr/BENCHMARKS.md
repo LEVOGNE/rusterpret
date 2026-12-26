@@ -90,6 +90,11 @@ du tout).
 Depuis la 0.1.40, la compilation est une seule unité, et depuis la 0.1.41, une release est mesurée
 avec les deux programmes tels qu'installés.
 
+## 0.1.42
+
+La mesure du candidat installé face à la 0.1.41 telle qu'installée tourne avant le tag ; ses
+chiffres prennent la place de cette phrase.
+
 ## 0.1.41
 
 **Pas sur une machine calme, et pas la mesure complète de la release.** La vérification quotidienne

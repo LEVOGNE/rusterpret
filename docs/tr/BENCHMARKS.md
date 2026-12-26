@@ -83,6 +83,11 @@ okundu, ham dosyalar ise hiç okunmadı).
 0.1.40'tan beri derleme tek bir birimdir ve 0.1.41'den beri bir release, iki programı da kurulduğu
 haliyle ölçülür.
 
+## 0.1.42
+
+Kurulu adayın kurulu haliyle 0.1.41'e karşı ölçümü etiketten önce çalışır; sayıları bu cümlenin
+yerini alır.
+
 ## 0.1.41
 
 **Sakin bir makinede değil ve release'in tam ölçümü değil.** Sistemin günlük denetimi (`aide`) diski

@@ -10,6 +10,34 @@ Messwerte gehören in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.42 (2026-12-26)
+
+0.1.42 korrigiert eine Sache, die 0.1.41 sagte und nicht tat: Unter macOS endete der Server bei seinem Start, wenn die neue Option `--analysis-memory` angegeben war. Sonst ändert sich nichts am Programm, und unter Linux gar nichts.
+
+### `--analysis-memory` unter macOS (falsch in 0.1.41)
+
+- **Was falsch war.** 0.1.41 sagte, dass macOS `--analysis-memory` annimmt, nicht durchsetzt und das beim Start sagt. Auf einem Mac endete der Server bei seinem Start mit Exit-Code 2 und den Worten der Shell "ulimit: virtual memory: cannot modify limit: Invalid argument": macOS hat keine Grenze des Adressraums, die sich setzen ließe, die Probe beim Start schlug fehl, und die versprochene Zeile wurde nie erreicht. Gefunden durch die Prüfung des veröffentlichten 0.1.41 auf einem Mac, wo ein Test der Suite deswegen rot war. Nichts Falsches wurde geantwortet; die Option war dort überhaupt nicht nutzbar.
+- **Die Korrektur.** Unter macOS gibt es weder die Probe noch die Shell um den Analyseprozess: Die Option wird angenommen, der Start sagt in einer Zeile, dass ein Analyseprozess dort nicht begrenzt wird, und der Satz über eine Grenze, die erreicht worden sein kann, wird keiner Antwort hinzugefügt. Unter Linux ändert sich nichts.
+- **Ob die Grenze hält, wird als Daten gesagt.** `about` der Schnittstelle zeigt `analysis_memory_enforced` neben `analysis_memory_mib`: true unter Linux, false unter macOS, null ohne die Option, damit ein Programm, das Rusterpret steuert, eine Zahl nicht für eine Grenze hält.
+- **Nicht ausgeführt von dem, der es schrieb:** Der Weg von macOS lässt sich auf der Linux-Maschine weder bauen noch ausführen; der Test nennt, was er dort erwartet, und der Mac führt ihn aus. Der Lauf tritt vor dem Tag an die Stelle dieses Satzes.
+
+### Tests
+
+- `a_limit_of_memory_bounds_an_analysis_process_and_the_server_keeps_serving` erwartet unter macOS die Zeile des Starts und keinen Satz über eine Grenze, die erreicht wurde; `the_limit_of_memory_of_an_analysis_is_shown_through_the_interface` erwartet `analysis_memory_enforced`.
+- `what_a_page_printed_is_logged_when_the_interface_stops_it_at_a_hidden_file`: der eine Stopp von 0.1.41, der keinen Test dafür hatte, was eine Seite ausgegeben hatte.
+
+### Gemessen
+
+Die Messung des installierten Kandidaten gegen das installierte 0.1.41 läuft vor dem Tag; ihre Zahlen treten an die Stelle dieses Satzes.
+
+### Überprüfung von 0.1.42
+
+`testctl.py full`, das Urteil des Reviews und der Lauf auf einem Mac sind die Schritte vor dem Tag; ihre Ergebnisse treten an die Stelle dieses Satzes.
+
+### Fehler in 0.1.42 und was sie gelehrt haben
+
+- **Ein Satz über eine Plattform wurde ohne einen Lauf auf ihr geschrieben.** 0.1.41 sagte, was macOS mit `--analysis-memory` tut, in sechs Sprachen und in den Notizen des Release, aus der Annahme, dass die Shell dort eine Grenze setzt, die nicht durchgesetzt wird. Der Mac war am Tag des Tags nicht verfügbar, und der Tag ging mit „nicht unter macOS ausgeführt“ für die Tests hinaus und mit diesem Satz, als wäre er bekannt. Er war beim ersten Start falsch. Ein Satz über eine Plattform wird nach einem Lauf auf dieser Plattform geschrieben, oder er sagt „dort nicht ausgeführt“; eine neue Option läuft vor dem Tag auf jeder Plattform, die die README nennt. Das Release-Verfahren sagt das jetzt.
+
 ## 0.1.41 (2026-12-26)
 
 **Eine Sicherheitskorrektur, für alle, die ein Projekt ausliefern, das sie nicht selbst geschrieben haben: aktualisieren.** Von 0.1.16 bis 0.1.40 konnte ein Projekt über seine Konfiguration von cargo eine Bibliothek in den Compiler und in Rusterprets eigene Prozesse laden lassen, ohne die Schnittstelle für Programme (der erste Abschnitt unten). Bis du aktualisiert hast, liefere ohne `--api` nur Projekte aus, deren Konfiguration von cargo du kennst.
@@ -40,7 +68,7 @@ Daneben schließt 0.1.41 zwei der falschen Ergebnisse, die die Bestandsaufnahme 
 - **Wo die Grenze einen Prozess ohne Diagnose beendet,** ist die Antwort die 503 eines beendeten Analyseprozesses, mit dem Satz, dass er seine Grenze erreicht haben kann; ein neuer Prozess bedient die nächste Anfrage. Der Satz steht nur, wo der Prozess durch ein Signal beendet wurde; ein Analyseprozess, der nicht gestartet werden konnte, bekommt die Antwort ohne ihn (N2 des Reviews).
 - **Lehnt das System die Grenze ab, startet der Server nicht** und sagt warum, mit Exit-Code 2: Keine Analyse läuft unbegrenzt, wo eine Grenze verlangt wurde.
 - **Über die Schnittstelle** zeigt `about` `analysis_memory_mib`, die Zahl oder null.
-- **Was sie nicht tut:** Sie ist kein Standard; sie begrenzt den Adressraum, nicht den genutzten Speicher; die Aufrufe von cargo für Abhängigkeiten und die Vorbereitung der Standardbibliothek sind nicht begrenzt; macOS nimmt die Option an und setzt sie nicht durch, und der Start sagt das. **Nach der Veröffentlichung berichtigt: Das ist falsch.** Unter macOS endet 0.1.41 bei seinem Start mit Exit-Code 2, wenn die Option angegeben ist, mit den Worten der Shell "ulimit: virtual memory: cannot modify limit: Invalid argument"; macOS hat keine Grenze des Adressraums, die sich setzen ließe. Gefunden durch die Prüfung des veröffentlichten 0.1.41 auf einem Mac; die nächste Version korrigiert es.
+- **Was sie nicht tut:** Sie ist kein Standard; sie begrenzt den Adressraum, nicht den genutzten Speicher; die Aufrufe von cargo für Abhängigkeiten und die Vorbereitung der Standardbibliothek sind nicht begrenzt; macOS nimmt die Option an und setzt sie nicht durch, und der Start sagt das. **Nach der Veröffentlichung berichtigt: Das ist falsch.** Unter macOS endet 0.1.41 bei seinem Start mit Exit-Code 2, wenn die Option angegeben ist, mit den Worten der Shell "ulimit: virtual memory: cannot modify limit: Invalid argument"; macOS hat keine Grenze des Adressraums, die sich setzen ließe. Gefunden durch die Prüfung des veröffentlichten 0.1.41 auf einem Mac; 0.1.42 korrigiert es.
 
 ### Die Messung eines Release
 

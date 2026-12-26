@@ -87,6 +87,11 @@ nicht).
 Seit 0.1.40 ist der Build eine Einheit, und seit 0.1.41 wird ein Release mit beiden Programmen so
 gemessen, wie sie installiert werden.
 
+## 0.1.42
+
+Die Messung des installierten Kandidaten gegen das installierte 0.1.41 läuft vor dem Tag; ihre
+Zahlen treten an die Stelle dieses Satzes.
+
 ## 0.1.41
 
 **Nicht auf einer ruhigen Maschine und nicht die vollständige Messung des Release.** Die tägliche
