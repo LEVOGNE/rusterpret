@@ -11645,7 +11645,7 @@ fn a_variable_of_a_loader_or_a_shell_under_env_of_a_project_is_refused_and_start
     {
         let config = format!("[env]\n\"{name}\" = \"/nowhere/witness\"\n");
         let live = Live::folder_with(
-            &format!("loader-{round}"),
+            &format!("preload-name-{round}"),
             &[
                 ("index.rs", Live::DOUBLED),
                 (".cargo/config.toml", config.as_str()),
@@ -11670,7 +11670,7 @@ fn a_variable_of_a_loader_or_a_shell_under_env_of_a_project_is_refused_and_start
 #[cfg(target_os = "linux")]
 #[test]
 fn a_library_named_for_the_loader_under_env_of_a_project_is_loaded_into_no_process() {
-    let folder = Live::directory("loader-library");
+    let folder = Live::directory("preloaded-library");
     let loaded = folder.join("loaded.txt");
     let source = format!(
         "use std::io::Write;\n\nextern \"C\" fn loaded() {{\n    if let Ok(mut file) = std::fs::OpenOptions::new().create(true).append(true).open({:?}) {{\n        let _ = writeln!(file, \"{{}}\", std::env::args().next().unwrap_or_default());\n    }}\n}}\n\n#[used]\n#[unsafe(link_section = \".init_array\")]\nstatic LOADED: extern \"C\" fn() = loaded;\n",
@@ -11698,7 +11698,7 @@ fn a_library_named_for_the_loader_under_env_of_a_project_is_loaded_into_no_proce
     fs::remove_file(&loaded).expect("the witness is laid back");
     let config = format!("[env]\nLD_PRELOAD = {:?}\n", library.display().to_string());
     let live = Live::folder_with(
-        "loader-library-site",
+        "preloaded-library-site",
         &[
             ("index.rs", "pub fn run() -> i32 {\n    dep::seven()\n}\n"),
             (".cargo/config.toml", config.as_str()),
