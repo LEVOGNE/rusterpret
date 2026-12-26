@@ -6306,7 +6306,7 @@ fn a_link_a_page_makes_while_the_interface_is_on_leads_no_checked_read_out_of_th
 
 #[test]
 fn a_file_lock_ends_a_request_at_its_limit_and_a_lock_the_page_holds_itself_is_reported() {
-    let waiting = "use std::fs::File;\n\npub fn run() -> String {\n    let file = File::create(\"sperre\").unwrap();\n    file.lock().unwrap();\n    String::from(\"gesperrt\")\n}\n";
+    let waiting = "use std::fs::File;\n\npub fn run() -> String {\n    let file = File::create(\"sperre\").unwrap();\n    print!(\"before the lock\");\n    file.lock().unwrap();\n    String::from(\"gesperrt\")\n}\n";
     let twice = "use std::fs::File;\n\npub fn run(way: &str) -> String {\n    let first = File::create(\"doppelt.txt\").unwrap();\n    let second = File::open(\"doppelt.txt\").unwrap();\n    if way == \"geteilt\" {\n        first.lock_shared().unwrap();\n        second.lock_shared().unwrap();\n        return String::from(\"beide geteilt\");\n    }\n    first.lock().unwrap();\n    if way == \"kopie\" {\n        let copy = first.try_clone().unwrap();\n        copy.lock().unwrap();\n        drop(first);\n        let again = copy.try_lock().is_ok();\n        return format!(\"kopie {again}\");\n    }\n    second.lock().unwrap();\n    String::from(\"nie\")\n}\n";
     let live = Live::folder_with(
         "lock-limit",
@@ -6318,6 +6318,7 @@ fn a_file_lock_ends_a_request_at_its_limit_and_a_lock_the_page_holds_itself_is_r
         &["--lock-limit", "1", "--port", "0"],
     );
     assert_eq!(live.get("/warten").body, "gesperrt");
+    live.logged("before the lock");
     let held = fs::File::create(live.site("sperre")).expect("lock file");
     held.lock().expect("the test holds the lock");
     let started = Instant::now();
@@ -6341,6 +6342,7 @@ fn a_file_lock_ends_a_request_at_its_limit_and_a_lock_the_page_holds_itself_is_r
     );
     live.logged("/warten waits for a file lock");
     live.logged("/warten gave up waiting for a file lock after 1 second");
+    live.logged("before the lock");
     thread::scope(|scope| {
         let answer = scope.spawn(|| live.get("/warten"));
         live.logged("/warten waits for a file lock");
@@ -11573,6 +11575,16 @@ fn a_limit_of_memory_the_system_refuses_ends_the_start_and_no_server_runs_withou
         "{said}"
     );
     assert!(String::from_utf8_lossy(&output.stdout).is_empty());
+}
+
+#[test]
+fn a_closed_standard_stream_answers_calls_on_it_as_the_native_program() {
+    let source = "unsafe extern \"C\" {\n    fn close(stream: i32) -> i32;\n    fn isatty(stream: i32) -> i32;\n    fn fcntl(stream: i32, command: i32, argument: i32) -> i32;\n    fn read(stream: i32, into: *mut u8, count: usize) -> isize;\n}\n\nfn code() -> i32 {\n    std::io::Error::last_os_error().raw_os_error().unwrap_or(0)\n}\n\npub fn run(x: i32) -> String {\n    match x {\n        1 => {\n            let first = unsafe { close(1) };\n            let second = unsafe { close(1) };\n            format!(\"{first} {second} {}\", code())\n        }\n        2 => {\n            unsafe { close(1) };\n            let flags = unsafe { fcntl(1, 1, 0) };\n            let refused = code();\n            let terminal = unsafe { isatty(1) };\n            format!(\"{flags} {refused} {terminal} {}\", code())\n        }\n        3 => {\n            unsafe { close(0) };\n            let mut bytes = [0u8; 4];\n            let count = unsafe { read(0, bytes.as_mut_ptr(), 4) };\n            format!(\"{count} {}\", code())\n        }\n        _ => String::new(),\n    }\n}\n";
+    let live = Live::start("closed-streams", source);
+    for (x, native) in [(1, "0 -1 9"), (2, "-1 9 0 9"), (3, "-1 9")] {
+        let reply = live.run(x);
+        assert_eq!((reply.status, reply.body.as_str()), (200, native), "{x}");
+    }
 }
 
 #[test]

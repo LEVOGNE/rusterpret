@@ -1906,7 +1906,11 @@ English.
 - When the interpreter stops a page itself, at a limit or at something it cannot run, the output
   that still stood in the buffer of standard output is written to the log since 0.1.41; up to
   0.1.40 it was lost after the last line feed. It is still lost when the page is stopped while it
-  prints, inside a `Display` of its own for example, because standard output is locked then.
+  prints, inside a `Display` of its own for example, because standard output is locked then. For
+  this the closing of the standard library runs after the stop, with an allowance of 1,000,000
+  steps. A global allocator of the page can run in it when the buffer is freed, and what it does
+  there happens: it can write a file in the served folder or print a second message. The answer
+  stays the one of the stop.
 - The MCP server sends no notifications. A client learns of a changed file when it asks again.
   It was checked with the official TypeScript client for MCP, and on a Mac with Codex CLI 0.174.0
   and Claude Code 2.1.336 (0.1.14); no assistant has driven it on Linux.

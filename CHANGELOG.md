@@ -17,13 +17,13 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 ### What a stopped page had printed
 
 - **The buffer of standard output is written out when the interpreter stops a page** (W6): at the limit of steps, of the stack, of the depth or of memory, at something it cannot run and at a refusal of the interface. Up to 0.1.40 what a page had printed after its last line feed was lost then. The interpreter now runs the closing of the standard library (`std::rt::cleanup`) after the stop, on a fresh stack and with an allowance of 1,000,000 steps, and takes what it writes; the steps and the message of the answer stay those of the stop.
-- **What can run in that allowance:** the closing itself, and code of the page where the closing reaches it. Shown for a global allocator of the page, which frees the buffer: with a `dealloc` that never ends the buffer is in the log, the allowance runs out, and the answer is the one of the stop, after the same time.
+- **What can run in that allowance:** the closing itself, and code of the page where the closing reaches it. Shown for a global allocator of the page, which frees the buffer: with a `dealloc` that never ends the buffer is in the log, the allowance runs out, and the answer is the one of the stop, after the same time. What such an allocator does in the allowance happens: the review had one write a file in the served folder and one panic, which put a second message into the log beside the one of the stop. No panic hook of the page ran, and nothing hung.
 - **Still lost:** what stood in the buffer of a page that was stopped while it printed, inside a `Display` of its own for example. Standard output is locked then, and the closing takes the lock only if it is free, as natively.
 
 ### A page that closes a standard stream
 
-- **`close` of the descriptors 0, 1 and 2 succeeds once** (W8) and answers "bad file descriptor" the second time. What a page prints to a closed standard output or error is answered with that error, which the standard library swallows, and a read from a closed standard input as well. Compared with the native program: the line before the close is printed, nothing after it, the flush succeeds, the answer is the same. 0.1.40 printed the line after the close.
-- **A descriptor opened or copied after such a close is refused with 501.** Natively it gets the free number 0, 1 or 2, and what the page prints afterwards goes to that file: the native program left `into the file 4` in the file. Giving the number out in that way is not built, and an answer that swallows the text would be a third result.
+- **`close` of the descriptors 0, 1 and 2 succeeds once** (W8) and answers "bad file descriptor" the second time. What a page prints to a closed standard output or error is answered with that error, which the standard library swallows, and a read from a closed standard input as well. Compared with the native program: the line before the close is printed, nothing after it, the flush succeeds, the answer is the same. 0.1.40 printed the line after the close. `fcntl` and `isatty` on a closed standard stream answer "bad file descriptor" as well (F23 of the review, found on the first candidate: they answered as for an open one).
+- **A descriptor opened or copied after such a close is refused with 501.** Natively it gets the free number 0, 1 or 2, and what the page prints afterwards goes to that file: the native program left `into the file 4` in the file. Giving the number out in that way is not built, and an answer that swallows the text would be a third result. Two more cases the review found, older than this version, are refused with 501 now instead of answering otherwise than natively: a copy of an open standard stream (`try_clone` of standard output gave "bad file descriptor"), and a write to the standard input.
 
 ### A limit of memory for an analysis
 
@@ -46,7 +46,8 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 - `what_stands_in_the_buffer_of_standard_output_is_logged_when_the_interpreter_stops_a_page`: three limits and a page stopped while it prints; without the change it is red.
 - `the_closing_after_a_stop_is_bounded_where_code_of_the_page_runs_in_it`.
-- `a_page_that_closes_standard_output_prints_nothing_more_and_ends_as_natively` and `a_file_opened_after_standard_output_was_closed_is_refused_where_natively_it_takes_its_number`.
+- `a_page_that_closes_standard_output_prints_nothing_more_and_ends_as_natively`, `a_file_opened_after_standard_output_was_closed_is_refused_where_natively_it_takes_its_number` and `a_closed_standard_stream_answers_calls_on_it_as_the_native_program` (a second close, `fcntl`, `isatty` and a read, with the numbers the native program printed).
+- The test of a lock that ends a request at its limit also holds that what the page had printed is logged after that stop.
 - `a_limit_of_memory_bounds_an_analysis_process_and_the_server_keeps_serving`, `a_limit_of_memory_the_system_refuses_ends_the_start_and_no_server_runs_without_it` (Linux), `the_limit_of_memory_of_an_analysis_is_shown_through_the_interface`, and five wrong values of the option among the bad invocations, one of them `4096; id`.
 - `the_measurement_says_whether_the_two_programs_are_built_alike` knows the four pairs of an installed program and a build of a checkout.
 

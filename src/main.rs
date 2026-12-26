@@ -1812,6 +1812,7 @@ enum Mishap {
     Unbound(PathBuf),
     Climbing(String),
     Renumbered(usize),
+    Standard(i32),
 }
 
 impl From<i32> for Mishap {
@@ -2765,6 +2766,13 @@ impl Files {
         self.described
     }
 
+    fn shut(&self, stream: i32) -> bool {
+        usize::try_from(stream)
+            .ok()
+            .and_then(|standard| self.shut.get(standard))
+            .is_some_and(|shut| *shut)
+    }
+
     fn renumbered(&self, lowest: i32) -> Result<(), Mishap> {
         let taken = (0..self.shut.len()).find(|standard| {
             self.shut[*standard] && i32::try_from(*standard).is_ok_and(|number| number >= lowest)
@@ -3110,7 +3118,11 @@ impl Files {
     fn control(&mut self, stream: i32, command: i32, argument: i32) -> Option<Result<u64, Mishap>> {
         let standard = (0..Self::FIRST).contains(&stream);
         let (duplicate, full_sync) = (self.platform.duplicate, self.platform.full_sync);
+        if self.shut(stream) {
+            return Some(Err(Mishap::Code(Self::BAD)));
+        }
         match command {
+            _ if command == duplicate && standard => Some(Err(Mishap::Standard(stream))),
             Self::FLAGS if standard => Some(Ok(0)),
             Self::SET_FLAGS if standard => Some(Ok(0)),
             Self::FLAGS => Some(
@@ -3896,11 +3908,8 @@ impl<'p> Machine<'p> {
     const CLOSING: u64 = 1_000_000;
 
     fn closing(&mut self) {
-        let (counted, allowed) = (self.steps, self.limits.steps);
-        self.limits.steps = counted.saturating_add(Self::CLOSING);
+        self.limits.steps = self.steps.saturating_add(Self::CLOSING);
         let _ = self.call(self.program.around[Program::CLOSER], &[]);
-        self.limits.steps = allowed;
-        self.steps = counted;
     }
 
     fn part(&mut self) -> Result<(), Fault> {
@@ -4591,6 +4600,9 @@ impl<'p> Machine<'p> {
             Err(Mishap::Climbing(target)) => Err(Fault::Unsupported(format!(
                 "a link to {target:?} with `..` in its target (a link a page makes leads down from its folder or names a place from the root, so that no move of the link or of a folder above it turns it out of the served folder)"
             ))),
+            Err(Mishap::Standard(stream)) => Err(Fault::Unsupported(format!(
+                "a copy of the standard stream {stream} or a write to the standard input"
+            ))),
             Err(Mishap::Renumbered(standard)) => Err(Fault::Unsupported(format!(
                 "a descriptor opened after the standard stream {standard} was closed (natively it gets the number {standard}, and what is printed afterwards goes to it)"
             ))),
@@ -4861,6 +4873,13 @@ impl<'p> Machine<'p> {
             Host::Write => {
                 let (stream, address) = (word(self, 0)? as u32, word(self, 1)?);
                 let length = word(self, 2)? as usize;
+                if stream == 0 {
+                    let refused = match self.files.shut(0) {
+                        true => Mishap::Code(Files::BAD),
+                        false => Mishap::Standard(0),
+                    };
+                    return self.counted(target, Err(refused));
+                }
                 if !matches!(stream, 1 | 2) {
                     let at = Self::place(address);
                     self.bytes(at, length)?;
@@ -4998,7 +5017,13 @@ impl<'p> Machine<'p> {
                 )?;
                 self.write(target, 4, 0)
             }
-            Host::Terminal => self.write(target, 4, 0),
+            Host::Terminal => {
+                let stream = word(self, 0)? as u32 as i32;
+                if self.files.shut(stream) {
+                    return self.answered(target, 4, Err(Mishap::Code(Files::BAD)), 0);
+                }
+                self.write(target, 4, 0)
+            }
             Host::Exit => Err(Fault::Exit(word(self, 0)? as u32 as i32)),
             Host::ErrorPlace => {
                 let place = self.error_place()?;
