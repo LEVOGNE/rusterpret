@@ -1,0 +1,22 @@
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret 0.1.42 serving <fixtures>/copies-api/api
+http://127.0.0.1:29221/
+api http://127.0.0.1:29221/.rusterpret/api and mcp http://127.0.0.1:29221/.rusterpret/mcp, token from RUSTERPRET_TOKEN
+prepared copies.rs version 1 in 61 ms (ready, 1079 library functions kept, 99 translated, 1178 sent)
+GET /copies?case=new -> 200 OK X-Rusterpret-Steps=2302 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+GET /copies?case=kept -> 200 OK X-Rusterpret-Steps=2337 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /copies?case=tool -> 200 OK X-Rusterpret-Steps=2308 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /copies?case=over -> 200 OK X-Rusterpret-Steps=3057 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /copies?case=shut -> 200 OK X-Rusterpret-Steps=4826 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /copies?case=from-link -> 200 OK X-Rusterpret-Steps=2387 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /copies?case=to-link -> 200 OK X-Rusterpret-Steps=3170 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /copies?case=to-loose -> 200 OK X-Rusterpret-Steps=3421 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /copies?case=folder -> 200 OK X-Rusterpret-Steps=3365 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /copies?case=into -> 200 OK X-Rusterpret-Steps=4717 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /copies?case=same -> 200 OK X-Rusterpret-Steps=3106 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /copies?case=missing -> 200 OK X-Rusterpret-Steps=3849 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /copies?case=nowhere -> 200 OK X-Rusterpret-Steps=4357 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /copies?case=empty -> 200 OK X-Rusterpret-Steps=2453 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /copies?case=large -> 200 OK X-Rusterpret-Steps=51915 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /copies?case=carried -> 200 OK X-Rusterpret-Steps=2457 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /copies?case=marked -> 200 OK X-Rusterpret-Steps=3224 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused

@@ -1,0 +1,18 @@
+reach
+copy_acceptance
+original
+Traceback (most recent call last):
+  File "<work>/run.py", line 468, in <module>
+    task()
+    ~~~~^^
+  File "<work>/run.py", line 320, in original
+    p.mkdir()
+    ~~~~~~~^^
+  File "<python-lib>/pathlib/__init__.py", line 1210, in mkdir
+    os.mkdir(self, mode)
+    ~~~~~~~~^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '<fixtures>/archive1/native/data/mode640'
+
+extended
+unicode_names
+Fehler in original

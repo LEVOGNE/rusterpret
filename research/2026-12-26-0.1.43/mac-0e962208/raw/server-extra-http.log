@@ -1,0 +1,35 @@
+rusterpret 0.1.42 serving <fixtures>/extra-http/http
+http://127.0.0.1:28220/
+prepared compare.rs version 1 in 39 ms (ready, 1079 library functions kept, 339 translated, 1418 sent)
+GET /compare?op=read&id=32-read -> 200 OK X-Rusterpret-Steps=7273 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+GET /compare?op=metadata&id=32-metadata -> 200 OK X-Rusterpret-Steps=4003 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /compare?op=read_dir&id=32-read_dir -> 200 OK X-Rusterpret-Steps=6421 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /compare?op=symlink_metadata&id=32-symlink_metadata -> 200 OK X-Rusterpret-Steps=3258 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /compare?op=read_link&id=32-read_link -> 200 OK X-Rusterpret-Steps=4717 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /compare?op=open_write&id=32-open_write -> 200 OK X-Rusterpret-Steps=3510 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /compare?op=fs_write&id=32-fs_write -> 200 OK X-Rusterpret-Steps=3532 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /compare?op=read&id=33-read -> 200 OK X-Rusterpret-Steps=5020 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /compare?op=metadata&id=33-metadata -> 200 OK X-Rusterpret-Steps=4936 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /compare?op=read_dir&id=33-read_dir -> 200 OK X-Rusterpret-Steps=4797 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /compare?op=symlink_metadata&id=33-symlink_metadata -> 200 OK X-Rusterpret-Steps=3258 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /compare?op=read_link&id=33-read_link -> 200 OK X-Rusterpret-Steps=4717 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /compare?op=open_write&id=33-open_write -> 200 OK X-Rusterpret-Steps=5132 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /compare?op=fs_write&id=33-fs_write -> 200 OK X-Rusterpret-Steps=5163 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /compare?op=read&id=40-read -> 200 OK X-Rusterpret-Steps=5020 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /compare?op=metadata&id=40-metadata -> 200 OK X-Rusterpret-Steps=4936 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /compare?op=read_dir&id=40-read_dir -> 200 OK X-Rusterpret-Steps=4797 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /compare?op=symlink_metadata&id=40-symlink_metadata -> 200 OK X-Rusterpret-Steps=3258 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /compare?op=read_link&id=40-read_link -> 200 OK X-Rusterpret-Steps=4717 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /compare?op=open_write&id=40-open_write -> 200 OK X-Rusterpret-Steps=5132 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /compare?op=fs_write&id=40-fs_write -> 200 OK X-Rusterpret-Steps=5163 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /compare?op=read&id=double-read -> 200 OK X-Rusterpret-Steps=5523 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /compare?op=metadata&id=double-metadata -> 200 OK X-Rusterpret-Steps=5439 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /compare?op=read_dir&id=double-read_dir -> 200 OK X-Rusterpret-Steps=5463 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /compare?op=symlink_metadata&id=double-symlink_metadata -> 200 OK X-Rusterpret-Steps=3852 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /compare?op=read_link&id=double-read_link -> 200 OK X-Rusterpret-Steps=5311 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /compare?op=open_write&id=double-open_write -> 200 OK X-Rusterpret-Steps=5635 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /compare?op=fs_write&id=double-fs_write -> 200 OK X-Rusterpret-Steps=5666 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /compare?op=open_create&id=33-open_create -> 200 OK X-Rusterpret-Steps=5132 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /compare?op=copy&id=copy-hidden -> 200 OK X-Rusterpret-Steps=3543 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /compare?op=copy&id=copy-acl -> 200 OK X-Rusterpret-Steps=3789 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /compare?op=copy&id=copy-resource -> 200 OK X-Rusterpret-Steps=3591 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused

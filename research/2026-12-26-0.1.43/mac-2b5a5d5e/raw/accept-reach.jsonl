@@ -1,0 +1,21 @@
+{"case": ".daten/missing/inner.txt", "expected": "Err(NotFound)", "http": {"request": "/reach?path=.daten%2Fmissing%2Finner.txt&text=innen", "status": 200, "body": "Err(NotFound)", "prepared": "fresh", "error": null}, "verdict": "gleich"}
+{"case": ".daten/inner.txt", "expected": "Ok(\"\")", "http": {"request": "/reach?path=.daten%2Finner.txt&text=innen", "status": 200, "body": "Ok(\"\")", "prepared": "reused", "error": null}, "verdict": "gleich"}
+{"case": ".daten/inward", "expected": "Ok(\"\")", "http": {"request": "/reach?path=.daten%2Finward&text=durch", "status": 200, "body": "Ok(\"\")", "prepared": "reused", "error": null}, "verdict": "gleich"}
+{"case": "write through internal link", "expected": "durch", "actual": "durch", "verdict": "gleich"}
+{"case": ".daten/../.daten/inner.txt", "expected": "Ok(\"innen\")", "http": {"request": "/reach?path=.daten%2F..%2F.daten%2Finner.txt", "status": 200, "body": "Ok(\"innen\")", "prepared": "reused", "error": null}, "verdict": "gleich"}
+{"case": "<fixtures>/accept-reach/http/.daten/absolute.txt", "expected": "Ok(\"\")", "http": {"request": "/reach?path=%3Cwork%3E%2Ffixtures-main%2Faccept-reach%2Fhttp%2F.daten%2Fabsolute.txt&text=ganz", "status": 200, "body": "Ok(\"\")", "prepared": "reused", "error": null}, "verdict": "gleich"}
+{"case": ".daten/absolute.txt", "expected": "Ok(\"ganz\")", "http": {"request": "/reach?path=.daten%2Fabsolute.txt", "status": 200, "body": "Ok(\"ganz\")", "prepared": "reused", "error": null}, "verdict": "gleich"}
+{"case": "listing", "expected": "6", "http": {"request": "/listing", "status": 200, "body": "6", "prepared": "fresh", "error": null}, "verdict": "gleich"}
+{"case": "here", "expected": "Ok(\"<fixtures>/accept-reach/http\")", "http": {"request": "/ways?way=here&path=", "status": 200, "body": "Ok(\"<fixtures>/accept-reach/http\")", "prepared": "fresh", "error": null}, "verdict": "gleich"}
+{"case": "real", "expected": "Ok(\"<fixtures>/accept-reach/http/inner\")", "http": {"request": "/ways?way=real&path=inner%2F.%2Fdeeper%2F..", "status": 200, "body": "Ok(\"<fixtures>/accept-reach/http/inner\")", "prepared": "reused", "error": null}, "verdict": "gleich"}
+{"case": "make", "expected": "Ok(\"\")", "http": {"request": "/ways?way=make&path=inward&other=inner", "status": 200, "body": "Ok(\"\")", "prepared": "reused", "error": null}, "verdict": "gleich"}
+{"case": "list", "expected": "Ok(\"2\")", "http": {"request": "/ways?way=list&path=inward", "status": 200, "body": "Ok(\"2\")", "prepared": "reused", "error": null}, "verdict": "gleich"}
+{"case": "link", "expected": "Ok(\"inner\")", "http": {"request": "/ways?way=link&path=inward", "status": 200, "body": "Ok(\"inner\")", "prepared": "reused", "error": null}, "verdict": "gleich"}
+{"case": "kind", "expected": "Ok(\"true\")", "http": {"request": "/ways?way=kind&path=inward", "status": 200, "body": "Ok(\"true\")", "prepared": "reused", "error": null}, "verdict": "gleich"}
+{"case": "kind", "expected": "Ok(\"true\")", "http": {"request": "/ways?way=kind&path=.daten%2Finward", "status": 200, "body": "Ok(\"true\")", "prepared": "reused", "error": null}, "verdict": "gleich"}
+{"case": "hard", "expected": "Ok(\"\")", "http": {"request": "/ways?way=hard&path=inner%2Fx.txt&other=inner%2Fy.txt", "status": 200, "body": "Ok(\"\")", "prepared": "reused", "error": null}, "verdict": "gleich"}
+{"case": "copy", "expected": "Ok(\"5\")", "http": {"request": "/ways?way=copy&path=inner%2Fx.txt&other=inner%2Fz.txt", "status": 200, "body": "Ok(\"5\")", "prepared": "reused", "error": null}, "verdict": "gleich"}
+{"case": "mode", "expected": "Ok(\"\")", "http": {"request": "/ways?way=mode&path=inner%2Fz.txt", "status": 200, "body": "Ok(\"\")", "prepared": "reused", "error": null}, "verdict": "gleich"}
+{"case": "hard link content", "expected": "innen", "actual": "innen", "verdict": "gleich"}
+{"case": "copied content", "expected": "innen", "actual": "innen", "verdict": "gleich"}
+{"case": "changed permissions", "expected": "0o600", "actual": "0o600", "verdict": "gleich"}

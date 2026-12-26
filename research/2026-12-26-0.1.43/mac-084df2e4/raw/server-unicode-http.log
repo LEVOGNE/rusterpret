@@ -1,0 +1,9 @@
+rusterpret 0.1.43 serving <fixtures>/unicode-http/http
+http://127.0.0.1:26800/
+prepared unicode.rs version 1 in 38 ms (ready, 1079 library functions kept, 94 translated, 1173 sent)
+GET /unicode?case=dot -> 200 OK X-Rusterpret-Steps=4287 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+GET /unicode?case=lower -> 200 OK X-Rusterpret-Steps=4448 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /unicode?case=directory -> 200 OK X-Rusterpret-Steps=4609 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /unicode?case=japanese -> 200 OK X-Rusterpret-Steps=4557 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /unicode?case=marked -> 200 OK X-Rusterpret-Steps=4514 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /unicode?case=control -> 200 OK X-Rusterpret-Steps=4582 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused

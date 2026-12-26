@@ -1,0 +1,10 @@
+testroot_device 16777233
+/ 16777233 writable False same_device True
+/System/Volumes/VM 16777229 writable False same_device False
+/System/Volumes/Preboot 16777234 writable False same_device False
+/System/Volumes/Update 16777230 writable False same_device False
+/System/Volumes/xarts 16777223 writable False same_device False
+/System/Volumes/iSCPreboot 16777224 writable False same_device False
+/System/Volumes/Hardware 16777222 writable False same_device False
+/System/Volumes/Data 16777233 writable False same_device True
+/Volumes/Recovery 16777231 writable False same_device False

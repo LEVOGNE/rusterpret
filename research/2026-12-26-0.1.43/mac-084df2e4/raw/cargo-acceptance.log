@@ -1,0 +1,16 @@
+RUSTERPRET_TEST_SKIP=copy-staging,fifo,isolation-probe,fs-race
+cargo test --release --locked --test acceptance -- a_copy_of_a_file_is a_path_over_many_links files_answer_like_native_rust a_page_reaches_files_only_inside_its_folder a_name_outside_ascii
+   Compiling rusterpret v0.1.43 (<work>/repo)
+    Finished `release` profile [optimized] target(s) in 38.76s
+     Running tests/acceptance.rs (<work>/target/release/build/rusterpret/880605f63958471d/out/acceptance-880605f63958471d)
+
+running 5 tests
+test a_copy_of_a_file_is_what_the_native_program_makes_of_it ... ok
+test a_name_outside_ascii_is_reached_as_natively ... ok
+test a_page_reaches_files_only_inside_its_folder ... ok
+test a_path_over_many_links_or_of_many_bytes_ends_where_the_system_of_the_target_ends_it ... ok
+test files_answer_like_native_rust ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 529 filtered out; finished in 18.09s
+
+cargo exit 0

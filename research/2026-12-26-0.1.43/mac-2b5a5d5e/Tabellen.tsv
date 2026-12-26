@@ -1,0 +1,74 @@
+Gruppe	Fall	HTTP	Vergleich	Nativ	HTTP-Body
+copies-http	new	200	gleich	Ok(12)	Ok(12)
+copies-http	kept	200	gleich	Ok(11)	Ok(11)
+copies-http	tool	200	gleich	Ok(10)	Ok(10)
+copies-http	over	200	gleich	Ok(12)	Ok(12)
+copies-http	shut	200	gleich	Err((PermissionDenied, Some(13)))	Err((PermissionDenied, Some(13)))
+copies-http	from-link	200	gleich	Ok(12)	Ok(12)
+copies-http	to-link	200	gleich	Ok(12)	Ok(12)
+copies-http	to-loose	200	gleich	Ok(12)	Ok(12)
+copies-http	folder	200	gleich	Err((InvalidInput, None))	Err((InvalidInput, None))
+copies-http	into	200	gleich	Err((IsADirectory, Some(21)))	Err((IsADirectory, Some(21)))
+copies-http	same	200	gleich	Ok(0)	Ok(0)
+copies-http	missing	200	gleich	Err((NotFound, Some(2)))	Err((NotFound, Some(2)))
+copies-http	nowhere	200	gleich	Err((NotFound, Some(2)))	Err((NotFound, Some(2)))
+copies-http	empty	200	gleich	Ok(0)	Ok(0)
+copies-http	large	200	gleich	Ok(3145733)	Ok(3145733)
+copies-http	carried	200	gleich	Ok(8)	Ok(8)
+copies-http	marked	200	gleich	Ok(8)	Ok(8)
+copies-api	new	200	gleich	Ok(12)	Ok(12)
+copies-api	kept	200	gleich	Ok(11)	Ok(11)
+copies-api	tool	200	gleich	Ok(10)	Ok(10)
+copies-api	over	200	gleich	Ok(12)	Ok(12)
+copies-api	shut	200	gleich	Err((PermissionDenied, Some(13)))	Err((PermissionDenied, Some(13)))
+copies-api	from-link	200	gleich	Ok(12)	Ok(12)
+copies-api	to-link	200	gleich	Ok(12)	Ok(12)
+copies-api	to-loose	200	gleich	Ok(12)	Ok(12)
+copies-api	folder	200	gleich	Err((InvalidInput, None))	Err((InvalidInput, None))
+copies-api	into	200	gleich	Err((IsADirectory, Some(21)))	Err((IsADirectory, Some(21)))
+copies-api	same	200	gleich	Ok(0)	Ok(0)
+copies-api	missing	200	gleich	Err((NotFound, Some(2)))	Err((NotFound, Some(2)))
+copies-api	nowhere	200	gleich	Err((NotFound, Some(2)))	Err((NotFound, Some(2)))
+copies-api	empty	200	gleich	Ok(0)	Ok(0)
+copies-api	large	200	gleich	Ok(3145733)	Ok(3145733)
+copies-api	carried	200	gleich	Ok(8)	Ok(8)
+copies-api	marked	200	gleich	Ok(8)	Ok(8)
+b11-archive1	mode640	200	gleich	Ok(8)	Ok(8)
+b11-archive1	mode755	200	gleich	Ok(8)	Ok(8)
+b11-archive1	mtime	200	gleich	Ok(8)	Ok(8)
+b11-archive1	sourceattr	200	gleich	Ok(8)	Ok(8)
+b11-archive1	targetattr	200	gleich	Ok(8)	Ok(8)
+b11-archive2	hidden	200	gleich	Ok(12)	Ok(12)
+b11-archive2	acl	200	gleich	Ok(12)	Ok(12)
+b11-archive2	resource	200	gleich	Ok(12)	Ok(12)
+accept-reach	.daten/missing/inner.txt	200	gleich	Err(NotFound)	Err(NotFound)
+accept-reach	.daten/inner.txt	200	gleich	Ok("")	Ok("")
+accept-reach	.daten/inward	200	gleich	Ok("")	Ok("")
+accept-reach	write through internal link		gleich	durch	durch
+accept-reach	.daten/../.daten/inner.txt	200	gleich	Ok("innen")	Ok("innen")
+accept-reach	<fixtures>/accept-reach/http/.daten/absolute.txt	200	gleich	Ok("")	Ok("")
+accept-reach	.daten/absolute.txt	200	gleich	Ok("ganz")	Ok("ganz")
+accept-reach	listing	200	gleich	6	6
+accept-reach	here	200	gleich	Ok("<fixtures>/accept-reach/http")	Ok("<fixtures>/accept-reach/http")
+accept-reach	real	200	gleich	Ok("<fixtures>/accept-reach/http/inner")	Ok("<fixtures>/accept-reach/http/inner")
+accept-reach	make	200	gleich	Ok("")	Ok("")
+accept-reach	list	200	gleich	Ok("2")	Ok("2")
+accept-reach	link	200	gleich	Ok("inner")	Ok("inner")
+accept-reach	kind	200	gleich	Ok("true")	Ok("true")
+accept-reach	kind	200	gleich	Ok("true")	Ok("true")
+accept-reach	hard	200	gleich	Ok("")	Ok("")
+accept-reach	copy	200	gleich	Ok("5")	Ok("5")
+accept-reach	mode	200	gleich	Ok("")	Ok("")
+accept-reach	hard link content		gleich	innen	innen
+accept-reach	copied content		gleich	innen	innen
+accept-reach	changed permissions		gleich	0o600	0o600
+unicode-http	.résumé	501	abweichend	Ok("ordinary content: dot\n")	rusterpret: runtime error in `run`: the program reached ".résumé", which is or could be the folder Rusterpret copies a file through on macOS (its name begins with `.rusterpret-copy-`), which is not supported yet
+unicode-http	übersicht.txt	501	abweichend	Ok("ordinary content: lower\n")	rusterpret: runtime error in `run`: the program reached "übersicht.txt", which is or could be the folder Rusterpret copies a file through on macOS (its name begins with `.rusterpret-copy-`), which is not supported yet
+unicode-http	Ärger/ordinary.txt	501	abweichend	Ok("ordinary content: directory\n")	rusterpret: runtime error in `run`: the program reached "Ärger/ordinary.txt", which is or could be the folder Rusterpret copies a file through on macOS (its name begins with `.rusterpret-copy-`), which is not supported yet
+unicode-http	日本.txt	501	abweichend	Ok("ordinary content: japanese\n")	rusterpret: runtime error in `run`: the program reached "日本.txt", which is or could be the folder Rusterpret copies a file through on macOS (its name begins with `.rusterpret-copy-`), which is not supported yet
+unicode-http	uebersicht.txt	200	gleich	Ok("ordinary content: control\n")	Ok("ordinary content: control\n")
+unicode-api	.résumé	501	abweichend	Ok("ordinary content: dot\n")	rusterpret: runtime error in `run`: the program reached ".résumé", which is or could be the folder Rusterpret copies a file through on macOS (its name begins with `.rusterpret-copy-`), which is not supported yet
+unicode-api	übersicht.txt	501	abweichend	Ok("ordinary content: lower\n")	rusterpret: runtime error in `run`: the program reached "übersicht.txt", which is or could be the folder Rusterpret copies a file through on macOS (its name begins with `.rusterpret-copy-`), which is not supported yet
+unicode-api	Ärger/ordinary.txt	501	abweichend	Ok("ordinary content: directory\n")	rusterpret: runtime error in `run`: the program reached "Ärger/ordinary.txt", which is or could be the folder Rusterpret copies a file through on macOS (its name begins with `.rusterpret-copy-`), which is not supported yet
+unicode-api	日本.txt	501	abweichend	Ok("ordinary content: japanese\n")	rusterpret: runtime error in `run`: the program reached "日本.txt", which is or could be the folder Rusterpret copies a file through on macOS (its name begins with `.rusterpret-copy-`), which is not supported yet
+unicode-api	uebersicht.txt	200	gleich	Ok("ordinary content: control\n")	Ok("ordinary content: control\n")

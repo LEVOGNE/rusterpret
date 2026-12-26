@@ -1,0 +1,14 @@
+2b5a5d5e83c0ff6bf4606ee08fd27e5b82a2d418
+Fetched remote dev-0.1.43 tip at start: 52616f85a1ad039bfd49db26748fc94377f22718
+2b5a5d5e83c0ff6bf4606ee08fd27e5b82a2d418
+Checkout porcelain follows (empty means clean)
+ProductName:		macOS
+ProductVersion:		27.3
+BuildVersion:		26C62
+Darwin arm64
+[toolchain]
+channel = "nightly-2026-11-14"
+profile = "minimal"
+components = ["rustc-dev", "llvm-tools", "rust-src", "rustfmt", "clippy"]
+rusterpret 0.1.42
+b5568bdf7488213a27ddc1992f7dbe1461829f834f1014b2e52e03d0f3b91212  <work>/target/release/rusterpret

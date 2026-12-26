@@ -1,0 +1,34 @@
+4631:fn a_path_over_many_links_or_of_many_bytes_ends_where_the_system_of_the_target_ends_it() {
+4934:fn a_copy_of_a_file_is_what_the_native_program_makes_of_it() {
+4995:fn no_page_reaches_the_folder_a_copy_is_made_through_under_any_name() {
+5092:fn files_answer_like_native_rust() {
+5128:fn a_page_reaches_files_only_inside_its_folder() {
+fn a_page_reaches_files_only_inside_its_folder() {
+    if !Ground::runs("the test", &["fifo", "isolation-probe"]) {
+        return;
+    }
+    if !Ground::stands("the test", &[Ground::LINK, Ground::HARD, Ground::PIPE]) {
+        return;
+    }
+    let source = "use std::fs;\n\npub fn run(path: &str, text: Option<&str>) -> String {\n    let result = match text {\n        Some(text) => fs::write(path, text).map(|()| String::new()),\n        None => fs::read_to_string(path),\n    };\n    format!(\"{:?}\", result.map_err(|error| error.kind()))\n}\n";
+    fn runs(part: &str, kinds: &[&'static str]) -> bool {
+        match kinds.iter().find(|kind| Self::off(kind)) {
+            Some(kind) => {
+                Self::skipped(
+                    kind,
+                    &format!(
+                        "{part} not run: its kind {kind} is switched off by {}",
+                        Self::SWITCH
+                    ),
+                );
+                false
+            }
+            None => true,
+        }
+    }
+
+    fn tried(need: &str, work: &Path) -> Result<(), String> {
+<work>/run.py:252:struct Copies;
+tests/acceptance.rs:4743:struct Copies;
+tests/acceptance.rs:4772:    const CASES: [&'static str; 17] = [
+tests/acceptance.rs:4968:        let named = live.get("/copies?case=named");

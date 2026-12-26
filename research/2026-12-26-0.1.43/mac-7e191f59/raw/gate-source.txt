@@ -1,0 +1,74 @@
+4968:        let probed = Ground::runs("the probe of the reserved name", &["copy-staging"]);
+4999:fn no_page_reaches_the_folder_a_copy_is_made_through_under_any_name() {
+5014:    if !Foreign::apple() || !Ground::runs("the test", &["copy-staging"]) {
+5196:fn a_page_reaches_files_only_inside_its_folder() {
+38352:    fn off(kind: &str) -> bool {
+38363:    fn runs(part: &str, kinds: &[&'static str]) -> bool {
+38508:    fn skipped(kind: &str, line: &str) {
+        }
+        assert_eq!(Copies::state(&site), Copies::state(&folder));
+        let probed = Ground::runs("the probe of the reserved name", &["copy-staging"]);
+        let named = match probed {
+            true => live.get("/copies?case=named"),
+            false => continue,
+        };
+        match Foreign::apple() {
+    const REFUSED: &str = "which is or could be the folder Rusterpret copies a file through on macOS (its name begins with `.rusterpret-copy-`)";
+    if !Foreign::apple() || !Ground::runs("the test", &["copy-staging"]) {
+        return;
+    }
+    let gate = Gate::open();
+    let live = Live::watched(
+        "copy-folder",
+fn a_page_reaches_files_only_inside_its_folder() {
+    if !Ground::runs("the test", &["fifo", "isolation-probe"]) {
+        return;
+    }
+    if !Ground::stands("the test", &[Ground::LINK, Ground::HARD, Ground::PIPE]) {
+        return;
+    }
+    fn off(kind: &str) -> bool {
+        assert!(
+            Self::KINDS.contains(&kind),
+            "`{kind}` is no kind of Ground::KINDS"
+        );
+        let text = std::env::var(Self::SWITCH).unwrap_or_default();
+        Self::parsed(&text)
+            .unwrap_or_else(|reason| panic!("{reason}"))
+            .contains(&kind)
+    }
+
+    fn runs(part: &str, kinds: &[&'static str]) -> bool {
+        match kinds.iter().find(|kind| Self::off(kind)) {
+            Some(kind) => {
+                Self::skipped(
+                    kind,
+                    &format!(
+                        "{part} not run: its kind {kind} is switched off by {}",
+                        Self::SWITCH
+                    ),
+                );
+                false
+            }
+            None => true,
+        }
+    }
+    fn skipped(kind: &str, line: &str) {
+        assert!(
+            Self::KINDS.contains(&kind),
+            "`{kind}` is no kind of Ground::KINDS"
+        );
+        let named = std::thread::current().name().unwrap_or("a test").to_owned();
+        eprintln!("{named}: {kind}: {line}");
+        let file = std::env::var_os(Self::SKIPS)
+            .map(PathBuf::from)
+            .unwrap_or_else(|| {
+                PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
+                    .join(format!("skipped-{}.txt", std::process::id()))
+            });
+        let written = fs::File::options()
+            .create(true)
+            .append(true)
+            .open(&file)
+            .and_then(|mut list| list.write_all(format!("{named}\t{kind}\t{line}\n").as_bytes()));
+        assert!(

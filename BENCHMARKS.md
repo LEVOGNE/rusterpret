@@ -80,6 +80,84 @@ passage points to one, and the raw files not at all).
 Since 0.1.40 the build is one unit, and since 0.1.41 a release is measured with both programs as
 installed.
 
+## 0.1.43
+
+Measured on 2026-12-26 on the Linux machine described under 0.0.3, with the same toolchain. **Not
+the full measurement of a release:** 0.1.43 corrects two wrong answers, and the coordinator decided
+that it does not wait for `measure.py`, whose phases follow and are added below. What stands here
+are rounds in turn of installed programs, and the trial behind the threshold the release procedure
+has from this version on.
+
+### The installed programs in turn in 0.1.43
+
+15 rounds, each program started in turn, the median of 30 requests fib(27) and of 5 requests ended
+by the step limit per round; the median of the rounds, milliseconds. Twice, the second time in
+reverse order, from 21:18 to 21:27, at a load of 1.1 to 1.2. 0.1.40 to 0.1.42 as installed from
+crates.io, 0.1.43 from its packaged crate of `084df2e4`, installed outside the checkout (2,732,376
+bytes) (`research/2026-12-26-0.1.43/rounds/`).
+
+| Program | fib(27), first run | fib(27), reversed | step limit, first run | step limit, reversed |
+| --- | ---: | ---: | ---: | ---: |
+| 0.1.40 | 31.619 | 31.647 | 477.877 | 480.983 |
+| 0.1.41 | 31.908 | 31.997 | 485.836 | 484.701 |
+| 0.1.42 | 31.919 | 31.936 | 483.655 | 482.837 |
+| 0.1.43 | 31.737 | 32.028 | 483.645 | 485.103 |
+
+- **0.1.43 beside 0.1.42:** fib(27) 0.6 percent lower and 0.3 percent higher, the step limit the
+  same and 0.5 percent higher. Beside the fixed version 0.1.40: fib(27) 0.4 and 1.2 percent
+  higher, the step limit 1.2 and 0.9 percent higher. All below the threshold of 4 percent: no
+  difference this measurement can tell.
+- **The 3 percent of 0.1.42 are not here.** The full measurement of 0.1.42 showed fib(27) about 3
+  percent above 0.1.41, and the rounds of that afternoon 1 to 2.5 percent. In these rounds the two
+  take 31.908 and 31.919 ms, then 31.997 and 31.936 ms. The programs are the same files as then.
+- **One state of the program earlier,** before the last correction of the review, from 20:58 to
+  21:07: 31.931, 31.986, 32.033 and 31.858 ms for the four versions, then 31.625, 31.977, 31.991
+  and 31.937 ms (`research/2026-12-26-0.1.43/rounds/before-f25/`).
+
+### One function without meaning (M16)
+
+The question was how far the speed of one interpreter moves when code is added beside it. Eleven
+programs were built from the source of 0.1.42 with `cargo install --locked --path`, one after the
+other from the same folder: the source unchanged, and ten times the source with one function added
+that nothing needs, a small one (one expression) or a large one (a loop with five arms that format
+text), at one of five places of the file (in front of the interpreter, in front of the processes of
+the analysis, in front of the preparation of crates, in front of the command line, at the end),
+called once at the start of the program. The unchanged program has the bytes of the installed
+0.1.42 from its packaged crate, and built twice it had the same bytes. It ran as two of the twelve
+programs of a round. 15 rounds in turn, twice, the second time in reverse order, from 19:52 to
+20:21, at a load of 1.1; fib(27), the median of the rounds, milliseconds
+(`research/2026-12-26-0.1.43/one-function/`).
+
+| Program | first run | reversed |
+| --- | ---: | ---: |
+| unchanged | 32.126 | 32.376 |
+| unchanged, the same file again | 32.589 | 32.071 |
+| small, in front of the interpreter | 31.426 | 31.464 |
+| large, in front of the interpreter | 31.497 | 31.558 |
+| small, in front of the processes of the analysis | 31.835 | 31.757 |
+| large, in front of the processes of the analysis | 32.033 | 31.959 |
+| small, in front of the preparation of crates | 31.785 | 31.810 |
+| large, in front of the preparation of crates | 32.094 | 32.065 |
+| small, in front of the command line | 31.865 | 31.897 |
+| large, in front of the command line | 32.032 | 32.027 |
+| small, at the end | 31.804 | 31.814 |
+| large, at the end | 32.060 | 31.939 |
+
+- **One program beside itself:** the two starts of the same file lie 1.4 percent apart in the first
+  run and 1.0 percent in the second, and one of them moves by 1.6 percent between the runs.
+- **One function moves the interpreter by about 2 percent:** with the function in front of the
+  interpreter, small or large, fib(27) takes 31.4 to 31.6 ms in both runs, beside 32.1 to 32.6 ms
+  of the unchanged program. The order of the programs in a round does not make it: the reversed
+  run shows the same.
+- **The whole spread** of the eleven programs is 31.426 to 32.589 ms, 3.7 percent of the lowest.
+- **The threshold.** From 0.1.43 on, for a row whose time is the time of the interpreter, a
+  difference between two versions counts as a loss or a gain only above 4 percent, in rounds in
+  turn of installed programs, repeated once in reverse order. The rounds also run against one
+  fixed version, 0.1.40 as installed, with the same threshold for the distance to it. The rule
+  says what this measurement cannot tell apart; it does not say that nothing is there below it.
+- **Not looked for:** which property of the machine code moves the time. The arms for it, the
+  alignment of the loop and of functions and the order of the functions, are open (M16).
+
 ## 0.1.42
 
 Measured on 2026-12-26 on the Linux machine described under 0.0.3, with the same toolchain, from

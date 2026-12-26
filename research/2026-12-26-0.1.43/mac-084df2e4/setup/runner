@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+: "${MAC43_BIND_LIB:?}"
+: "${MAC43_BIND_LOG:?}"
+export DYLD_INSERT_LIBRARIES="$MAC43_BIND_LIB"
+exec "$@"

@@ -1,0 +1,27 @@
+diff --git a/src/main.rs b/src/main.rs
+index 195138ab..5a04f45a 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -3673,7 +3673,7 @@ impl Files {
+                 .iter()
+                 .any(|(first, last)| (*first..=*last).contains(&letter))
+             {
+-                return true;
++                continue;
+             }
+             let mut plain = [0; 4];
+             let folded = match Self::FOLDED.iter().find(|(from, _)| *from == letter) {
+diff --git a/tests/acceptance.rs b/tests/acceptance.rs
+index e36c9b42..403abccb 100644
+--- a/tests/acceptance.rs
++++ b/tests/acceptance.rs
+@@ -5117,7 +5117,8 @@ pub fn run(name: &str) -> String {
+     format!("{written:?} {read:?} {copied:?} {listed:?}")
+ }
+ "#;
+-    const NAMES: [(&str, &str); 9] = [
++    const NAMES: [(&str, &str); 10] = [
++        ("%E2%80%8Fmarked.txt", "\u{200f}marked.txt"),
+         ("%C3%BCbersicht.txt", "übersicht.txt"),
+         ("%C3%84rger.txt", "Ärger.txt"),
+         ("%E6%97%A5%E6%9C%AC.txt", "日本.txt"),

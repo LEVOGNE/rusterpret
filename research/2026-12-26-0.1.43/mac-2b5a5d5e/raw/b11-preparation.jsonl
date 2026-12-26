@@ -1,0 +1,34 @@
+{"section": "copies-http", "mode": "native", "feature": "base", "command": "[PosixPath('<fixtures>/source/copies-setup')]", "exit": 0, "stdout": "", "stderr": ""}
+{"section": "copies-http", "mode": "native", "feature": "source xattr", "command": "['xattr', '-w', 'com.example.kept', 'of the source', 'carried.txt']", "exit": 0, "stdout": "", "stderr": ""}
+{"section": "copies-http", "mode": "native", "feature": "target xattr", "command": "['xattr', '-w', 'com.example.own', 'of the target', 'marked.txt']", "exit": 0, "stdout": "", "stderr": ""}
+{"section": "copies-http", "mode": "native", "feature": "hidden", "command": "['chflags', 'hidden', 'carried.txt']", "exit": 0, "stdout": "", "stderr": ""}
+{"section": "copies-http", "mode": "native", "feature": "ACL", "command": "['chmod', '+a', 'everyone deny delete', 'carried.txt']", "exit": 0, "stdout": "", "stderr": ""}
+{"section": "copies-http", "mode": "native", "feature": "resource fork", "command": "[PosixPath('<fixtures>/source/copies-setup'), 'fork']", "exit": 0, "stdout": "", "stderr": ""}
+{"section": "copies-http", "mode": "http", "feature": "base", "command": "[PosixPath('<fixtures>/source/copies-setup')]", "exit": 0, "stdout": "", "stderr": ""}
+{"section": "copies-http", "mode": "http", "feature": "source xattr", "command": "['xattr', '-w', 'com.example.kept', 'of the source', 'carried.txt']", "exit": 0, "stdout": "", "stderr": ""}
+{"section": "copies-http", "mode": "http", "feature": "target xattr", "command": "['xattr', '-w', 'com.example.own', 'of the target', 'marked.txt']", "exit": 0, "stdout": "", "stderr": ""}
+{"section": "copies-http", "mode": "http", "feature": "hidden", "command": "['chflags', 'hidden', 'carried.txt']", "exit": 0, "stdout": "", "stderr": ""}
+{"section": "copies-http", "mode": "http", "feature": "ACL", "command": "['chmod', '+a', 'everyone deny delete', 'carried.txt']", "exit": 0, "stdout": "", "stderr": ""}
+{"section": "copies-http", "mode": "http", "feature": "resource fork", "command": "[PosixPath('<fixtures>/source/copies-setup'), 'fork']", "exit": 0, "stdout": "", "stderr": ""}
+{"section": "copies-api", "mode": "native", "feature": "base", "command": "[PosixPath('<fixtures>/source/copies-setup')]", "exit": 0, "stdout": "", "stderr": ""}
+{"section": "copies-api", "mode": "native", "feature": "source xattr", "command": "['xattr', '-w', 'com.example.kept', 'of the source', 'carried.txt']", "exit": 0, "stdout": "", "stderr": ""}
+{"section": "copies-api", "mode": "native", "feature": "target xattr", "command": "['xattr', '-w', 'com.example.own', 'of the target', 'marked.txt']", "exit": 0, "stdout": "", "stderr": ""}
+{"section": "copies-api", "mode": "native", "feature": "hidden", "command": "['chflags', 'hidden', 'carried.txt']", "exit": 0, "stdout": "", "stderr": ""}
+{"section": "copies-api", "mode": "native", "feature": "ACL", "command": "['chmod', '+a', 'everyone deny delete', 'carried.txt']", "exit": 0, "stdout": "", "stderr": ""}
+{"section": "copies-api", "mode": "native", "feature": "resource fork", "command": "[PosixPath('<fixtures>/source/copies-setup'), 'fork']", "exit": 0, "stdout": "", "stderr": ""}
+{"section": "copies-api", "mode": "api", "feature": "base", "command": "[PosixPath('<fixtures>/source/copies-setup')]", "exit": 0, "stdout": "", "stderr": ""}
+{"section": "copies-api", "mode": "api", "feature": "source xattr", "command": "['xattr', '-w', 'com.example.kept', 'of the source', 'carried.txt']", "exit": 0, "stdout": "", "stderr": ""}
+{"section": "copies-api", "mode": "api", "feature": "target xattr", "command": "['xattr', '-w', 'com.example.own', 'of the target', 'marked.txt']", "exit": 0, "stdout": "", "stderr": ""}
+{"section": "copies-api", "mode": "api", "feature": "hidden", "command": "['chflags', 'hidden', 'carried.txt']", "exit": 0, "stdout": "", "stderr": ""}
+{"section": "copies-api", "mode": "api", "feature": "ACL", "command": "['chmod', '+a', 'everyone deny delete', 'carried.txt']", "exit": 0, "stdout": "", "stderr": ""}
+{"section": "copies-api", "mode": "api", "feature": "resource fork", "command": "[PosixPath('<fixtures>/source/copies-setup'), 'fork']", "exit": 0, "stdout": "", "stderr": ""}
+{"section": "extra-http", "mode": "native", "feature": "hidden", "command": "['chflags', 'hidden', 'source.bin']", "exit": 0, "stdout": "", "stderr": ""}
+{"section": "extra-http", "mode": "http", "feature": "hidden", "command": "['chflags', 'hidden', 'source.bin']", "exit": 0, "stdout": "", "stderr": ""}
+{"section": "extra-http", "mode": "native", "feature": "acl", "command": "['chmod', '+a', 'everyone allow read', 'source.bin']", "exit": 0, "stdout": "", "stderr": ""}
+{"section": "extra-http", "mode": "http", "feature": "acl", "command": "['chmod', '+a', 'everyone allow read', 'source.bin']", "exit": 0, "stdout": "", "stderr": ""}
+{"section": "extra-http", "mode": "native", "feature": "resource", "command": "['xattr', '-wx', 'com.apple.ResourceFork', '525352432d50524f424500ff', 'source.bin']", "exit": 0, "stdout": "", "stderr": ""}
+{"section": "extra-http", "mode": "http", "feature": "resource", "command": "['xattr', '-wx', 'com.apple.ResourceFork', '525352432d50524f424500ff', 'source.bin']", "exit": 0, "stdout": "", "stderr": ""}
+{"section": "archive1", "mode": "native", "feature": "sourceattr", "command": "['xattr', '-w', 'org.rusterpret.source', 'source-value', 'src']", "exit": 0, "stdout": "", "stderr": ""}
+{"section": "archive1", "mode": "native", "feature": "targetattr", "command": "['xattr', '-w', 'org.rusterpret.target', 'target-value', 'dst']", "exit": 0, "stdout": "", "stderr": ""}
+{"section": "archive1", "mode": "http", "feature": "sourceattr", "command": "['xattr', '-w', 'org.rusterpret.source', 'source-value', 'src']", "exit": 0, "stdout": "", "stderr": ""}
+{"section": "archive1", "mode": "http", "feature": "targetattr", "command": "['xattr', '-w', 'org.rusterpret.target', 'target-value', 'dst']", "exit": 0, "stdout": "", "stderr": ""}

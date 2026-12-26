@@ -1,0 +1,11 @@
+rusterpret 0.1.42 serving <fixtures>/archive2-realpath/http
+http://127.0.0.1:28220/
+prepared lookup.rs version 1 in 26 ms (ready, 1079 library functions kept, 35 translated, 1114 sent)
+GET /lookup?n=33 -> 200 OK X-Rusterpret-Steps=16697 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+GET /lookup?n=34 -> 200 OK X-Rusterpret-Steps=3737 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /lookup?n=35 -> 200 OK X-Rusterpret-Steps=3737 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /lookup?n=36 -> 200 OK X-Rusterpret-Steps=3737 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /lookup?n=37 -> 200 OK X-Rusterpret-Steps=3737 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /lookup?n=38 -> 200 OK X-Rusterpret-Steps=3737 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /lookup?n=39 -> 200 OK X-Rusterpret-Steps=3737 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /lookup?n=40 -> 200 OK X-Rusterpret-Steps=3737 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused

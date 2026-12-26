@@ -1,0 +1,120 @@
+{"phase": "vorher", "port": 28220, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "vorher", "port": 28221, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "vorher", "port": 28222, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "vorher", "port": 28223, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "vorher", "port": 28224, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "vorher", "port": 28225, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "vorher", "port": 28226, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "vorher", "port": 28227, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "vorher", "port": 28228, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "vorher", "port": 28229, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "vorher", "port": 28230, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "vorher", "port": 28231, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "vorher", "port": 28232, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "vorher", "port": 28233, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "vorher", "port": 28234, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "vorher", "port": 28235, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "vorher", "port": 28236, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "vorher", "port": 28237, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "vorher", "port": 28238, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "vorher", "port": 28239, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "nachher", "port": 28220, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "nachher", "port": 28221, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "nachher", "port": 28222, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "nachher", "port": 28223, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "nachher", "port": 28224, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "nachher", "port": 28225, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "nachher", "port": 28226, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "nachher", "port": 28227, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "nachher", "port": 28228, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "nachher", "port": 28229, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "nachher", "port": 28230, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "nachher", "port": 28231, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "nachher", "port": 28232, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "nachher", "port": 28233, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "nachher", "port": 28234, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "nachher", "port": 28235, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "nachher", "port": 28236, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "nachher", "port": 28237, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "nachher", "port": 28238, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "nachher", "port": 28239, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "vor Korrekturlauf", "port": 28220, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "vor Korrekturlauf", "port": 28221, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "vor Korrekturlauf", "port": 28222, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "vor Korrekturlauf", "port": 28223, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "vor Korrekturlauf", "port": 28224, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "vor Korrekturlauf", "port": 28225, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "vor Korrekturlauf", "port": 28226, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "vor Korrekturlauf", "port": 28227, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "vor Korrekturlauf", "port": 28228, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "vor Korrekturlauf", "port": 28229, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "vor Korrekturlauf", "port": 28230, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "vor Korrekturlauf", "port": 28231, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "vor Korrekturlauf", "port": 28232, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "vor Korrekturlauf", "port": 28233, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "vor Korrekturlauf", "port": 28234, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "vor Korrekturlauf", "port": 28235, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "vor Korrekturlauf", "port": 28236, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "vor Korrekturlauf", "port": 28237, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "vor Korrekturlauf", "port": 28238, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "vor Korrekturlauf", "port": 28239, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "nach Korrekturlauf", "port": 28220, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "nach Korrekturlauf", "port": 28221, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "nach Korrekturlauf", "port": 28222, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "nach Korrekturlauf", "port": 28223, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "nach Korrekturlauf", "port": 28224, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "nach Korrekturlauf", "port": 28225, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "nach Korrekturlauf", "port": 28226, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "nach Korrekturlauf", "port": 28227, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "nach Korrekturlauf", "port": 28228, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "nach Korrekturlauf", "port": 28229, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "nach Korrekturlauf", "port": 28230, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "nach Korrekturlauf", "port": 28231, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "nach Korrekturlauf", "port": 28232, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "nach Korrekturlauf", "port": 28233, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "nach Korrekturlauf", "port": 28234, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "nach Korrekturlauf", "port": 28235, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "nach Korrekturlauf", "port": 28236, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "nach Korrekturlauf", "port": 28237, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "nach Korrekturlauf", "port": 28238, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "nach Korrekturlauf", "port": 28239, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "vor create-Nachlauf", "port": 28220, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "vor create-Nachlauf", "port": 28221, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "vor create-Nachlauf", "port": 28222, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "vor create-Nachlauf", "port": 28223, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "vor create-Nachlauf", "port": 28224, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "vor create-Nachlauf", "port": 28225, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "vor create-Nachlauf", "port": 28226, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "vor create-Nachlauf", "port": 28227, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "vor create-Nachlauf", "port": 28228, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "vor create-Nachlauf", "port": 28229, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "vor create-Nachlauf", "port": 28230, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "vor create-Nachlauf", "port": 28231, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "vor create-Nachlauf", "port": 28232, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "vor create-Nachlauf", "port": 28233, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "vor create-Nachlauf", "port": 28234, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "vor create-Nachlauf", "port": 28235, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "vor create-Nachlauf", "port": 28236, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "vor create-Nachlauf", "port": 28237, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "vor create-Nachlauf", "port": 28238, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "vor create-Nachlauf", "port": 28239, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "nach create-Nachlauf", "port": 28220, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "nach create-Nachlauf", "port": 28221, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "nach create-Nachlauf", "port": 28222, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "nach create-Nachlauf", "port": 28223, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "nach create-Nachlauf", "port": 28224, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "nach create-Nachlauf", "port": 28225, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "nach create-Nachlauf", "port": 28226, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "nach create-Nachlauf", "port": 28227, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "nach create-Nachlauf", "port": 28228, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "nach create-Nachlauf", "port": 28229, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "nach create-Nachlauf", "port": 28230, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "nach create-Nachlauf", "port": 28231, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "nach create-Nachlauf", "port": 28232, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "nach create-Nachlauf", "port": 28233, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "nach create-Nachlauf", "port": 28234, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "nach create-Nachlauf", "port": 28235, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "nach create-Nachlauf", "port": 28236, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "nach create-Nachlauf", "port": 28237, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "nach create-Nachlauf", "port": 28238, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}
+{"phase": "nach create-Nachlauf", "port": 28239, "lsof_exit": 1, "listener": false, "loopback_bind": "frei", "stderr": ""}

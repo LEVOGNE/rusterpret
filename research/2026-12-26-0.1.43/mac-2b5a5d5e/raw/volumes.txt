@@ -1,0 +1,23 @@
+Filesystem     512-blocks       Used  Available Capacity  Mounted on
+/dev/disk3s1s1 3896808080   27033640 1568853496     2%    /
+/dev/disk3s6   3896808080    6291520 1568853496     1%    /System/Volumes/VM
+/dev/disk3s2   3896808080   20255200 1568853496     2%    /System/Volumes/Preboot
+/dev/disk3s4   3896808080     160080 1568853496     1%    /System/Volumes/Update
+/dev/disk1s2      1126400      12328    1085016     2%    /System/Volumes/xarts
+/dev/disk1s1      1126400      12200    1085016     2%    /System/Volumes/iSCPreboot
+/dev/disk1s3      1126400       7048    1085016     1%    /System/Volumes/Hardware
+/dev/disk3s5   3896808080 2269673728 1568853496    60%    /System/Volumes/Data
+/dev/disk3s3   3896808080    3955632 1568853496     1%    /Volumes/Recovery
+Filesystem     512-blocks       Used  Available Capacity  Mounted on
+/dev/disk3s5   3896808080 2269673744 1568853480    60%    /System/Volumes/Data
+/dev/disk3s5   3896808080 2269673744 1568853480    60%    /System/Volumes/Data
+/dev/disk3s5   3896808080 2269673744 1568853480    60%    /System/Volumes/Data
+/dev/disk3s1s1 3896808080   27033640 1568853480     2%    /
+/dev/disk3s3   3896808080    3955632 1568853480     1%    /Volumes/Recovery
+/Volumes/Macintosh HD write_access=no
+/Volumes/Recovery write_access=no
+16777233 /
+16777233 /
+16777233 /
+16777233 /
+16777231 /

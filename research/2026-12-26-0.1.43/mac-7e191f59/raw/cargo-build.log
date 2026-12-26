@@ -1,0 +1,3 @@
+   Compiling rusterpret v0.1.43 (<work>/src)
+    Finished `release` profile [optimized] target(s) in 40.83s
+  Executable tests/acceptance.rs (<work>/target/release/build/rusterpret/880605f63958471d/out/acceptance-880605f63958471d)

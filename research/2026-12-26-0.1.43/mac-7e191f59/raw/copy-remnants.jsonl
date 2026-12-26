@@ -1,0 +1,14 @@
+{"folder": "archive1/http", "found": [], "errors": []}
+{"folder": "archive1/native", "found": [], "errors": []}
+{"folder": "copies-api/api", "found": [], "errors": []}
+{"folder": "copies-api/native", "found": [], "errors": []}
+{"folder": "copies-http/http", "found": [], "errors": []}
+{"folder": "copies-http/native", "found": [], "errors": []}
+{"folder": "extra-http/http", "found": [], "errors": []}
+{"folder": "extra-http/native", "found": [], "errors": []}
+{"folder": "reserved-names/http", "found": [], "errors": []}
+{"folder": "reserved-names/native", "found": [], "errors": []}
+{"folder": "unicode-api/api", "found": [], "errors": []}
+{"folder": "unicode-api/native", "found": [], "errors": []}
+{"folder": "unicode-http/http", "found": [], "errors": []}
+{"folder": "unicode-http/native", "found": [], "errors": []}

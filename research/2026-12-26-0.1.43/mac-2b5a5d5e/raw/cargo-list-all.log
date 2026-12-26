@@ -1,0 +1,9 @@
+    Finished `release` profile [optimized] target(s) in 0.00s
+     Running tests/acceptance.rs (<work>/target/release/build/rusterpret/a5b6610f2fb967bd/out/acceptance-a5b6610f2fb967bd)
+a_copy_of_a_file_is_what_the_native_program_makes_of_it: test
+a_page_reaches_files_only_inside_its_folder: test
+a_path_over_many_links_or_of_many_bytes_ends_where_the_system_of_the_target_ends_it: test
+files_answer_like_native_rust: test
+no_page_reaches_the_folder_a_copy_is_made_through_under_any_name: test
+
+5 tests, 0 benchmarks

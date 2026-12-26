@@ -1,0 +1,5 @@
+rusterpret 0.1.42 serving <fixtures>/terminal-create/http
+http://127.0.0.1:28220/
+prepared create.rs version 1 in 35 ms (ready, 1079 library functions kept, 77 translated, 1156 sent)
+GET /create?n=32 -> 200 OK X-Rusterpret-Steps=2587 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+GET /create?n=33 -> 200 OK X-Rusterpret-Steps=4587 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused

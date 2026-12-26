@@ -1,0 +1,24 @@
+RUSTERPRET_TEST_SKIP=fifo,isolation-probe,fs-race
+cargo test --release --locked --test acceptance -- a_copy_of_a_file_is a_path_over_many_links files_answer_like_native_rust a_page_reaches_files_only_inside_its_folder no_page_reaches_the_folder --skip no_page_reaches_the_folder_a_copy_is_made_through_under_any_name --skip a_copy_of_a_file_is_what_the_native_program_makes_of_it --show-output 
+    Finished `release` profile [optimized] target(s) in 0.00s
+     Running tests/acceptance.rs (<work>/target/release/build/rusterpret/a5b6610f2fb967bd/out/acceptance-a5b6610f2fb967bd)
+
+running 3 tests
+test a_page_reaches_files_only_inside_its_folder ... ok
+test a_path_over_many_links_or_of_many_bytes_ends_where_the_system_of_the_target_ends_it ... ok
+test files_answer_like_native_rust ... ok
+
+successes:
+
+---- a_page_reaches_files_only_inside_its_folder stdout ----
+a_page_reaches_files_only_inside_its_folder: fifo: the test not run: its kind fifo is switched off by RUSTERPRET_TEST_SKIP
+
+
+successes:
+    a_page_reaches_files_only_inside_its_folder
+    a_path_over_many_links_or_of_many_bytes_ends_where_the_system_of_the_target_ends_it
+    files_answer_like_native_rust
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 530 filtered out; finished in 11.09s
+
+cargo exit 0

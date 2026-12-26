@@ -1,0 +1,8 @@
+rusterpret 0.1.42 serving <fixtures>/unicode-http/http
+http://127.0.0.1:29220/
+prepared unicode.rs version 1 in 30 ms (ready, 1079 library functions kept, 94 translated, 1173 sent)
+GET /unicode?case=dot -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+GET /unicode?case=lower -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /unicode?case=directory -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /unicode?case=japanese -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /unicode?case=control -> 200 OK X-Rusterpret-Steps=4571 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused

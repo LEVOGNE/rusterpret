@@ -1,0 +1,14 @@
+/dev/disk3s1s1 / device=16777233 write_search=False
+devfs /dev device=1566089283 write_search=False
+/dev/disk3s6 /System/Volumes/VM device=16777229 write_search=False
+/dev/disk3s2 /System/Volumes/Preboot device=16777234 write_search=False
+/dev/disk3s4 /System/Volumes/Update device=16777230 write_search=False
+/dev/disk1s2 /System/Volumes/xarts device=16777223 write_search=False
+/dev/disk1s1 /System/Volumes/iSCPreboot device=16777224 write_search=False
+/dev/disk1s3 /System/Volumes/Hardware device=16777222 write_search=False
+/dev/disk3s5 /System/Volumes/Data device=16777233 write_search=False
+map /System/Volumes/Data/home device=889192451 write_search=False
+/dev/disk3s3 /Volumes/Recovery device=16777231 write_search=False
+home device=16777233 write_search=True
+work device=16777233 write_search=True
+Macintosh HD device=16777233 write_search=False

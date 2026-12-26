@@ -1,0 +1,11 @@
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret 0.1.43 serving <fixtures>/unicode-api/api
+http://127.0.0.1:26801/
+api http://127.0.0.1:26801/.rusterpret/api and mcp http://127.0.0.1:26801/.rusterpret/mcp, token from RUSTERPRET_TOKEN
+prepared unicode.rs version 1 in 64 ms (ready, 1079 library functions kept, 94 translated, 1173 sent)
+GET /unicode?case=dot -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=hidden X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+GET /unicode?case=lower -> 200 OK X-Rusterpret-Steps=4448 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /unicode?case=directory -> 200 OK X-Rusterpret-Steps=4609 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /unicode?case=japanese -> 200 OK X-Rusterpret-Steps=4557 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /unicode?case=marked -> 200 OK X-Rusterpret-Steps=4514 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /unicode?case=control -> 200 OK X-Rusterpret-Steps=4582 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused

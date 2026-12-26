@@ -1,0 +1,22 @@
+rusterpret 0.1.42 serving <fixtures>/accept-reach/http
+http://127.0.0.1:28220/
+prepared reach.rs version 1 in 21 ms (ready, 1079 library functions kept, 102 translated, 1181 sent)
+GET /reach?path=.daten%2Fmissing%2Finner.txt&text=innen -> 200 OK X-Rusterpret-Steps=2565 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+GET /reach?path=.daten%2Finner.txt&text=innen -> 200 OK X-Rusterpret-Steps=2059 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /reach?path=.daten%2Finward&text=durch -> 200 OK X-Rusterpret-Steps=2113 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /reach?path=.daten%2F..%2F.daten%2Finner.txt -> 200 OK X-Rusterpret-Steps=3300 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /reach?path=%3Cfixtures%3E%2Faccept-reach%2Fhttp%2F.daten%2Fabsolute.txt&text=ganz -> 200 OK X-Rusterpret-Steps=2266 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /reach?path=.daten%2Fabsolute.txt -> 200 OK X-Rusterpret-Steps=3171 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+prepared listing.rs version 1 in 10 ms (ready, 1079 library functions kept, 46 translated, 46 sent)
+GET /listing -> 200 OK X-Rusterpret-Steps=2955 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+prepared ways.rs version 1 in 16 ms (ready, 1079 library functions kept, 212 translated, 212 sent)
+GET /ways?way=here&path= -> 200 OK X-Rusterpret-Steps=8294 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+GET /ways?way=real&path=inner%2F.%2Fdeeper%2F.. -> 200 OK X-Rusterpret-Steps=8608 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /ways?way=make&path=inward&other=inner -> 200 OK X-Rusterpret-Steps=2023 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /ways?way=list&path=inward -> 200 OK X-Rusterpret-Steps=3191 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /ways?way=link&path=inward -> 200 OK X-Rusterpret-Steps=2962 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /ways?way=kind&path=inward -> 200 OK X-Rusterpret-Steps=2391 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /ways?way=kind&path=.daten%2Finward -> 200 OK X-Rusterpret-Steps=2475 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /ways?way=hard&path=inner%2Fx.txt&other=inner%2Fy.txt -> 200 OK X-Rusterpret-Steps=2178 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /ways?way=copy&path=inner%2Fx.txt&other=inner%2Fz.txt -> 200 OK X-Rusterpret-Steps=2823 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /ways?way=mode&path=inner%2Fz.txt -> 200 OK X-Rusterpret-Steps=1983 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused

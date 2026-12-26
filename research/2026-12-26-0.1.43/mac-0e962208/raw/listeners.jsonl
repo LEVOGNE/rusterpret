@@ -1,0 +1,11 @@
+{"label": "accept-links", "api": false, "addresses": ["127.0.0.1:28220"], "exit": 0}
+{"label": "accept-files", "api": false, "addresses": ["127.0.0.1:28220"], "exit": 0}
+{"label": "accept-reach", "api": false, "addresses": ["127.0.0.1:28220"], "exit": 0}
+{"label": "copies-http", "api": false, "addresses": ["127.0.0.1:28220"], "exit": 0}
+{"label": "copies-api", "api": true, "addresses": ["127.0.0.1:28221"], "exit": 0}
+{"label": "archive1", "api": false, "addresses": ["127.0.0.1:28220"], "exit": 0}
+{"label": "archive2-realpath", "api": false, "addresses": ["127.0.0.1:28220"], "exit": 0}
+{"label": "extra-http", "api": false, "addresses": ["127.0.0.1:28220"], "exit": 0}
+{"label": "extra-api", "api": true, "addresses": ["127.0.0.1:28221"], "exit": 0}
+{"label": "accept-reach", "api": false, "addresses": ["127.0.0.1:28220"], "exit": 0}
+{"label": "terminal-create", "api": false, "addresses": ["127.0.0.1:28220"], "exit": 0}

@@ -1837,15 +1837,20 @@ English.
 
 ## Known limits of 0.1.43
 
-- **On macOS two answers differ from the native program without a word,** found on a Mac on
-  2026-12-26 and to be corrected in the next version. A path that leads over more than 32 symbolic
-  links is followed, up to 40, where macOS answers "too many levels of symbolic links" after 32, and
-  after 33 for `fs::canonicalize`. And `fs::copy` copies the bytes, the permissions and the times of
-  a file, but not its extended attributes, its flags and its resource fork, which the native program
-  copies; a target that exists keeps attributes of its own, which natively it loses. Until then, do
-  not copy files that carry such attributes through Rusterpret on macOS. On Linux both are as
-  natively, run with chains of 39 to 42 links and with an extended attribute
-  (`research/2026-12-26-0.1.43/`).
+- **On macOS `fs::copy` is made by the system itself since 0.1.43, through a folder of its own,** so
+  that the extended attributes, the flags and the resource fork of a file come along as natively.
+  What follows from the way it is built: a page on macOS cannot use a name that begins with
+  `.rusterpret-copy-`, in any case of its letters (501). If the server is killed in the middle of a
+  copy, a folder of that name stays in the folder of the target; a page sees it in a listing and
+  cannot name or remove it, `fs::remove_dir_all` of the folder above ends with 501, and you remove
+  it by hand, because Rusterpret never does. Do not let two servers of different versions serve the
+  same folder on macOS: a server of 0.1.42 or older does not keep its pages out of that folder. The
+  interpreter does not compare the owner of the folder it made; it checks that the folder is the one
+  it opened and is empty. Where the file system names no file by its identity or takes no hard link,
+  a copy is answered with 501. That no page reaches the folder of a copy under any name was run on
+  Linux with the standard library of macOS interpreted, and not on macOS; a copy from one volume to
+  another was not run on macOS either. A path over more than 32 symbolic links, or of 1,024 bytes
+  and more, ends on macOS as natively since 0.1.43 (run on a Mac).
 - While the interface is on, a crate is compiled from the files of its own folder alone, so a
   crate that includes a file outside it does not compile there, and a page or a local library
   takes in a file by a relative path or by the placeholder of a crate, not by an absolute path. A

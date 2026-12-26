@@ -1,0 +1,7 @@
+Unicode 16.0.0, Python 3.14.4
+code points above ASCII whose NFD and full case folding consist of letters of '.rusterpret-copy-' alone:
+U+00DF LATIN SMALL LETTER SHARP S -> ss
+U+017F LATIN SMALL LETTER LONG S -> s
+U+1E9E LATIN CAPITAL LETTER SHARP S -> ss
+U+FB05 LATIN SMALL LIGATURE LONG S T -> st
+U+FB06 LATIN SMALL LIGATURE ST -> st
