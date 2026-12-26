@@ -10,13 +10,33 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
-## 0.1.42 (not published yet)
+## 0.1.42 (2026-12-26)
+
+0.1.42 corrects one thing 0.1.41 said and did not do: on macOS the server ended at its start when the new option `--analysis-memory` was given. Nothing else of the program changes, and on Linux nothing at all.
 
 ### `--analysis-memory` on macOS (wrong in 0.1.41)
 
 - **What was wrong.** 0.1.41 said that macOS takes `--analysis-memory`, does not enforce it, and says so at the start. On a Mac the server ended at its start with exit 2 and the words of the shell, "ulimit: virtual memory: cannot modify limit: Invalid argument": macOS has no limit of address space to set, the probe at the start failed, and the line that was promised was never reached. Found by the check of the published 0.1.41 on a Mac, where one test of the suite was red for it. Nothing wrong was answered; the option could not be used there at all.
 - **The correction.** On macOS there is neither the probe nor the shell around the analysis process: the option is taken, the start says in a line that an analysis process is not bounded there, and the sentence about a limit that may have been reached is not added to an answer. On Linux nothing changes.
-- **Not run by the one who wrote it:** the way of macOS cannot be built or run on the Linux machine; the test names what it expects there, and the Mac runs it.
+- **Whether the limit holds is told as data.** `about` of the interface shows `analysis_memory_enforced` beside `analysis_memory_mib`: true on Linux, false on macOS, null without the option, so that a program that drives Rusterpret does not take a number for a bound.
+- **Not run by the one who wrote it:** the way of macOS cannot be built or run on the Linux machine; the test names what it expects there, and the Mac runs it. The run takes the place of this sentence before the tag.
+
+### Tests
+
+- `a_limit_of_memory_bounds_an_analysis_process_and_the_server_keeps_serving` expects on macOS the line of the start and no sentence about a limit that was reached; `the_limit_of_memory_of_an_analysis_is_shown_through_the_interface` expects `analysis_memory_enforced`.
+- `what_a_page_printed_is_logged_when_the_interface_stops_it_at_a_hidden_file`: the one stop of 0.1.41 that had no test for what a page had printed.
+
+### Measured
+
+The measurement of the installed candidate against 0.1.41 as installed runs before the tag; its numbers take the place of this sentence.
+
+### Verification of 0.1.42
+
+`testctl.py full`, the word of the review and the run on a Mac are the steps before the tag; their results take the place of this sentence.
+
+### Mistakes and what they taught in 0.1.42
+
+- **A sentence about a platform was written without a run on it.** 0.1.41 said what macOS does with `--analysis-memory`, in six languages and in the notes of the release, from the belief that the shell there sets a limit that is not enforced. The Mac was not available on the day of the tag, and the tag went out with "not run on macOS" for the tests and with this sentence as if it were known. It was wrong at the first start. A sentence about a platform is written after a run on that platform, or it says "not run there"; a new option runs on every platform the README names before the tag. The release procedure says so now.
 
 ## 0.1.41 (2026-12-26)
 

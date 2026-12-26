@@ -80,6 +80,11 @@ passage points to one, and the raw files not at all).
 Since 0.1.40 the build is one unit, and since 0.1.41 a release is measured with both programs as
 installed.
 
+## 0.1.42
+
+The measurement of the installed candidate against 0.1.41 as installed runs before the tag; its
+numbers take the place of this sentence.
+
 ## 0.1.41
 
 **Not on a quiet machine, and not the full measurement of the release.** The daily check of the

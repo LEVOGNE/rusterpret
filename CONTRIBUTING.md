@@ -2376,6 +2376,10 @@ and a fixed case as well.
    program users installed. Since 0.1.40 the build is one unit and the same in every folder but
    for the paths in it. What became slower was looked at once more, on the installed programs,
    for a correction that fits into the same version.
+   Nothing the documents say about a platform is written from reading: a sentence about macOS
+   comes from a run on a Mac, or it says that it was not run there. A new option, a new way of
+   starting a process and a new call of the system run on every platform the README names before
+   the tag (0.1.41 said that macOS takes `--analysis-memory`; there the server ended at its start).
 3. `version` in `Cargo.toml`, `version` and `toolchain` in `install.sh`, and the install commands in
    the README agree with `rust-toolchain.toml`. The test checks this. The `version` in
    `server.json` moves along, at the top and in the package; the test
