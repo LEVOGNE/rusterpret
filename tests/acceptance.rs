@@ -11545,6 +11545,16 @@ fn the_limit_of_memory_of_an_analysis_is_shown_through_the_interface() {
                 || about.contains(&format!("\"analysis_memory_mib\":{expected}")),
             "{about}"
         );
+        let enforced = match expected {
+            "null" => "null",
+            _ if cfg!(target_os = "macos") => "false",
+            _ => "true",
+        };
+        assert!(
+            about.contains(&format!("\\\"analysis_memory_enforced\\\":{enforced}"))
+                || about.contains(&format!("\"analysis_memory_enforced\":{enforced}")),
+            "{about}"
+        );
     }
 }
 

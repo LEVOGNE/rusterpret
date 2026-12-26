@@ -22866,7 +22866,7 @@ impl Control<'_> {
             title: "About this server",
             summary: "Version, toolchain, what is served, the limits of a request and the names of all operations.",
             input: r#"{"type":"object","properties":{},"additionalProperties":false}"#,
-            output: r#"{"type":"object","properties":{"name":{"type":"string"},"version":{"type":"string"},"toolchain":{"type":"string"},"host":{"type":"string"},"serving":{"type":"string","description":"The served folder or file."},"mode":{"type":"string","enum":["file","folder"]},"address":{"type":["string","null"],"description":"Where a browser reaches the site, or null when this server does not listen."},"limits":{"type":"object","properties":{"steps":{"type":"integer"},"calls":{"type":"integer"},"stack_bytes":{"type":"integer"},"heap_bytes":{"type":"integer"}},"required":["steps","calls","stack_bytes","heap_bytes"],"additionalProperties":false},"analysis_limit_seconds":{"type":"integer"},"analysis_memory_mib":{"type":["integer","null"],"description":"The most address space an analysis process gets, in MiB, as given with `--analysis-memory`; null without it."},"prepared_pages":{"type":"integer","description":"Pages whose prepared program the server holds in memory."},"operations":{"type":"array","items":{"type":"string"}}},"required":["name","version","toolchain","host","serving","mode","address","limits","analysis_limit_seconds","prepared_pages","operations"],"additionalProperties":false}"#,
+            output: r#"{"type":"object","properties":{"name":{"type":"string"},"version":{"type":"string"},"toolchain":{"type":"string"},"host":{"type":"string"},"serving":{"type":"string","description":"The served folder or file."},"mode":{"type":"string","enum":["file","folder"]},"address":{"type":["string","null"],"description":"Where a browser reaches the site, or null when this server does not listen."},"limits":{"type":"object","properties":{"steps":{"type":"integer"},"calls":{"type":"integer"},"stack_bytes":{"type":"integer"},"heap_bytes":{"type":"integer"}},"required":["steps","calls","stack_bytes","heap_bytes"],"additionalProperties":false},"analysis_limit_seconds":{"type":"integer"},"analysis_memory_mib":{"type":["integer","null"],"description":"The most address space an analysis process gets, in MiB, as given with `--analysis-memory`; null without it. Whether the system holds it is in `analysis_memory_enforced`."},"analysis_memory_enforced":{"type":["boolean","null"],"description":"Whether the limit of `--analysis-memory` bounds an analysis process on this system: true on Linux, false on macOS, which has no limit of address space to set, so the value is taken and bounds nothing; null without the option."},"prepared_pages":{"type":"integer","description":"Pages whose prepared program the server holds in memory."},"operations":{"type":"array","items":{"type":"string"}}},"required":["name","version","toolchain","host","serving","mode","address","limits","analysis_limit_seconds","prepared_pages","operations"],"additionalProperties":false}"#,
             changes: false,
             runs: false,
         },
@@ -23096,6 +23096,14 @@ impl Control<'_> {
                     .workers
                     .memory
                     .map_or(Json::Null, Json::whole),
+            ),
+            (
+                "analysis_memory_enforced",
+                server
+                    .workshop
+                    .workers
+                    .memory
+                    .map_or(Json::Null, |_| Json::Flag(Workers::ENFORCED)),
             ),
             ("prepared_pages", Json::whole(server.workshop.held())),
             ("operations", Json::List(names)),
