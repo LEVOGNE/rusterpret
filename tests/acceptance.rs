@@ -11783,6 +11783,25 @@ fn closed_standard_streams_answer_like_native_rust() {
 }
 
 #[test]
+fn what_a_page_printed_is_logged_when_the_interface_stops_it_at_a_hidden_file() {
+    let live = Live::interface(
+        "hidden-output",
+        &[
+            (
+                "index.rs",
+                "pub fn run() -> usize {\n    print!(\"before the hidden file\");\n    std::fs::read_to_string(\".kept/secret.txt\").map(|text| text.len()).unwrap_or(0)\n}\n",
+            ),
+            (".kept/secret.txt", "GEHEIM"),
+        ],
+    );
+    let reply = live.get("/");
+    assert_eq!(reply.status, 501, "{}", reply.body);
+    assert_eq!(reply.header("x-rusterpret-error-kind"), "hidden");
+    assert!(!reply.body.contains("GEHEIM"), "{}", reply.body);
+    live.logged("before the hidden file");
+}
+
+#[test]
 fn the_release_build_is_one_unit_so_that_new_code_does_not_move_the_interpreter() {
     let manifest = fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml"))
         .expect("Cargo.toml must be readable");
