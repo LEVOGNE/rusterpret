@@ -720,7 +720,10 @@ which can still set `[patch]`, `[source]`, `paths` and `include` for the prepara
 Without the interface, a name from `[env]` reaches a page or a library that asks for it with `env!`
 or `option_env!`, as natively. A name that begins with `RUSTERPRET_` is reserved for
 Rusterpret: since 0.1.27 a configuration that sets one under `[env]`, with or without `force`, is
-answered with 501 and that name, with and without the interface. While the interface is on, a project is answered with 501 as soon as
+answered with 501 and that name, with and without the interface. Since 0.1.41 the same holds for a variable that the loader of programs or a shell reads at a
+start (`LD_*`, `DYLD_*`, `BASH_ENV`, `ENV`, `BASH_FUNC_*`, `SHELLOPTS`, `BASHOPTS`, `PS4`, `IFS`): the
+project is answered with 501, with the interface and without. From 0.1.16 to 0.1.40 `LD_PRELOAD`
+under `[env]` loaded the library it names into the compiler and into the processes of Rusterpret. While the interface is on, a project is answered with 501 as soon as
 a configuration of cargo that holds for it sets `[env]`, whatever the page asks for, and the answer
 names no name, no value and no file. While the interface is on, it guards against what a program
 that drives it or a page can write, which is the files without a dot in the served folder: they can

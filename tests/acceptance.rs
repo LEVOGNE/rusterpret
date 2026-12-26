@@ -11564,8 +11564,21 @@ fn a_limit_of_memory_the_system_refuses_ends_the_start_and_no_server_runs_withou
         ])
         .current_dir(&folder)
         .env("RUSTERPRET_CACHE", folder.join("cache"))
-        .output()
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
         .expect("the shell must run");
+    let mut started = output;
+    let deadline = Instant::now() + Gate::PATIENCE;
+    while started.try_wait().expect("the start").is_none() {
+        if Instant::now() > deadline {
+            started.kill().expect("the server that started is ended");
+            let _ = started.wait();
+            panic!("a server started although the system refused the limit");
+        }
+        thread::sleep(Duration::from_millis(20));
+    }
+    let output = started.wait_with_output().expect("the output of the start");
     let said = String::from_utf8_lossy(&output.stderr);
     assert_eq!(output.status.code(), Some(2), "{said}");
     assert!(
@@ -11585,6 +11598,137 @@ fn a_closed_standard_stream_answers_calls_on_it_as_the_native_program() {
         let reply = live.run(x);
         assert_eq!((reply.status, reply.body.as_str()), (200, native), "{x}");
     }
+}
+
+#[test]
+fn what_is_not_built_for_a_standard_stream_is_refused_and_the_rest_is_as_natively() {
+    let source = "use std::os::fd::AsFd;\n\nunsafe extern \"C\" {\n    fn close(stream: i32) -> i32;\n    fn isatty(stream: i32) -> i32;\n    fn write(stream: i32, from: *const u8, count: usize) -> isize;\n}\n\nfn code() -> i32 {\n    std::io::Error::last_os_error().raw_os_error().unwrap_or(0)\n}\n\npub fn run(x: i32) -> String {\n    match x {\n        1 => {\n            unsafe { close(1) };\n            let terminal = unsafe { isatty(1) };\n            format!(\"{terminal} {}\", code())\n        }\n        2 => {\n            unsafe { close(0) };\n            let count = unsafe { write(0, [7u8].as_ptr(), 1) };\n            format!(\"{count} {}\", code())\n        }\n        3 => {\n            let count = unsafe { write(0, [7u8].as_ptr(), 0) };\n            format!(\"{count}\")\n        }\n        4 => {\n            let copy = std::io::stdout().as_fd().try_clone_to_owned();\n            format!(\"{}\", copy.is_ok())\n        }\n        _ => String::new(),\n    }\n}\n";
+    let live = Live::start("streams-refused", source);
+    for (x, native) in [(1, "0 9"), (2, "-1 9")] {
+        let reply = live.run(x);
+        assert_eq!((reply.status, reply.body.as_str()), (200, native), "{x}");
+    }
+    for (x, stream) in [(3, 0), (4, 1)] {
+        let reply = live.run(x);
+        assert_eq!(reply.status, 501, "{x}: {}", reply.body);
+        assert!(
+            reply.body.contains(&format!(
+                "a copy of the standard stream {stream} or a write to the standard input"
+            )),
+            "{x}: {}",
+            reply.body
+        );
+    }
+}
+
+#[test]
+fn a_variable_of_a_loader_or_a_shell_under_env_of_a_project_is_refused_and_starts_nothing() {
+    let sentence = |name: &str| {
+        format!(
+            "a configuration of cargo sets `{name}` under `[env]`, a variable the loader of programs or a shell reads when a program starts"
+        )
+    };
+    for (round, name) in [
+        "LD_PRELOAD",
+        "LD_AUDIT",
+        "LD_LIBRARY_PATH",
+        "DYLD_INSERT_LIBRARIES",
+        "BASH_ENV",
+        "ENV",
+        "BASH_FUNC_ulimit%%",
+        "SHELLOPTS",
+        "PS4",
+        "IFS",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let config = format!("[env]\n\"{name}\" = \"/nowhere/witness\"\n");
+        let live = Live::folder_with(
+            &format!("loader-{round}"),
+            &[
+                ("index.rs", Live::DOUBLED),
+                (".cargo/config.toml", config.as_str()),
+                (
+                    "Cargo.toml",
+                    "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n",
+                ),
+                ("src/main.rs", "fn main() {}\n"),
+            ],
+            &["--port", "0"],
+        );
+        let reply = live.get("/?x=7");
+        assert_eq!(reply.status, 501, "{name}: {}", reply.body);
+        assert!(
+            reply.body.contains(&sentence(name)),
+            "{name}: {}",
+            reply.body
+        );
+    }
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_library_named_for_the_loader_under_env_of_a_project_is_loaded_into_no_process() {
+    let folder = Live::directory("loader-library");
+    let loaded = folder.join("loaded.txt");
+    let source = format!(
+        "use std::io::Write;\n\nextern \"C\" fn loaded() {{\n    if let Ok(mut file) = std::fs::OpenOptions::new().create(true).append(true).open({:?}) {{\n        let _ = writeln!(file, \"{{}}\", std::env::args().next().unwrap_or_default());\n    }}\n}}\n\n#[used]\n#[unsafe(link_section = \".init_array\")]\nstatic LOADED: extern \"C\" fn() = loaded;\n",
+        loaded.display().to_string()
+    );
+    fs::write(folder.join("witness.rs"), source).expect("the source of the witness");
+    let library = folder.join("libwitness.so");
+    let built = Command::new("rustc")
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .args(["--edition", "2024", "--crate-type", "cdylib", "-o"])
+        .arg(&library)
+        .arg(folder.join("witness.rs"))
+        .output()
+        .expect("rustc must run");
+    assert!(
+        built.status.success(),
+        "{}",
+        String::from_utf8_lossy(&built.stderr)
+    );
+    let probe = Command::new("/bin/true")
+        .env("LD_PRELOAD", &library)
+        .status()
+        .expect("a program must start");
+    assert!(probe.success() && loaded.exists(), "the witness works");
+    fs::remove_file(&loaded).expect("the witness is laid back");
+    let config = format!("[env]\nLD_PRELOAD = {:?}\n", library.display().to_string());
+    let live = Live::folder_with(
+        "loader-library-site",
+        &[
+            ("index.rs", "pub fn run() -> i32 {\n    dep::seven()\n}\n"),
+            (".cargo/config.toml", config.as_str()),
+            (
+                "Cargo.toml",
+                "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n\n[dependencies]\ndep = { path = \"dep\" }\n",
+            ),
+            ("src/main.rs", "fn main() {}\n"),
+            (
+                "dep/Cargo.toml",
+                "[package]\nname = \"dep\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n",
+            ),
+            ("dep/src/lib.rs", "pub fn seven() -> i32 {\n    7\n}\n"),
+        ],
+        &["--port", "0"],
+    );
+    let reply = live.get("/");
+    assert_eq!(reply.status, 501, "{}", reply.body);
+    assert!(
+        reply
+            .body
+            .contains("a configuration of cargo sets `LD_PRELOAD` under `[env]`"),
+        "{}",
+        reply.body
+    );
+    assert!(
+        !loaded.exists(),
+        "the witness was loaded into: {}",
+        fs::read_to_string(&loaded).unwrap_or_default()
+    );
 }
 
 #[test]

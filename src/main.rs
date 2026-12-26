@@ -12777,8 +12777,16 @@ impl Environment {
             .map(|(_, value)| value)
     }
 
+    const LOADERS: [&'static str; 3] = ["LD_", "DYLD_", "BASH_FUNC_"];
+    const STARTED: [&'static str; 6] = ["BASH_ENV", "ENV", "SHELLOPTS", "BASHOPTS", "PS4", "IFS"];
+
+    fn loading(name: &str) -> bool {
+        Self::LOADERS.iter().any(|loader| name.starts_with(loader)) || Self::STARTED.contains(&name)
+    }
+
     fn handed(given: &[String]) -> impl Iterator<Item = (&str, &str)> {
-        Self::pairs(given).filter(|(name, _)| !Self::PLUMBING.contains(name))
+        Self::pairs(given)
+            .filter(|(name, _)| !Self::PLUMBING.contains(name) && !Self::loading(name))
     }
 
     fn strayed(tcx: TyCtxt<'_>, own: &[String], other: &[String]) -> Option<String> {
@@ -13796,8 +13804,9 @@ impl Workers {
         }
     }
 
-    fn reached(&self) -> String {
-        self.memory.map_or_else(String::new, |memory| {
+    fn reached(&self, end: &str) -> String {
+        let bound = self.memory.filter(|_| end.starts_with("signal"));
+        bound.map_or_else(String::new, |memory| {
             format!(
                 " It may have reached its limit of {memory} MiB of address space (`{}`).",
                 Self::MEMORY
@@ -14068,7 +14077,7 @@ impl Workers {
                     format!(
                         "rusterpret: the analysis process ended while analysing {} ({end}).{} A new analysis process serves the next request.",
                         job.path,
-                        self.reached()
+                        self.reached(&end)
                     )
                 })
             }
@@ -18695,6 +18704,11 @@ impl Crates {
             if name.starts_with(Self::RESERVED) {
                 findings.push(format!(
                     "a configuration of cargo sets `{name}` under `[env]`, a name reserved for Rusterpret"
+                ));
+            }
+            if Environment::loading(name) {
+                findings.push(format!(
+                    "a configuration of cargo sets `{name}` under `[env]`, a variable the loader of programs or a shell reads when a program starts: natively the compiler and the program start with it, and Rusterpret starts no process with such a variable of a project"
                 ));
             }
         }
