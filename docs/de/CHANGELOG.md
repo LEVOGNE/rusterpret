@@ -10,6 +10,55 @@ Messwerte gehören in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.40 (2026-12-26)
+
+0.1.40 gibt dem Interpreter die Geschwindigkeit von 0.1.38 zurück. 0.1.39 führte Code, der nur interpretiert, etwa 2 Prozent langsamer aus, obwohl sich keine Zeile des Interpreters geändert hatte: Der neue Code der Vorbereitung hatte verschoben, wie der Compiler das Programm in die Einheiten eines Release-Builds teilt. Der Release-Build ist jetzt eine Einheit. An dem, was eine Seite antwortet, ändert sich nichts.
+
+### Der Release-Build ist eine Einheit
+
+- **Was gemessen wurde.** Die Messung von 0.1.39 gegen 0.1.38, wie installiert, zeigte zwei Anfragen um höchstens 1 Prozent höher, und ihre Wiederholung zeigte zwei andere (M13 der Bestandsaufnahme). Mit beiden Programmen auf dieselbe Weise gebaut, als Release-Builds ihrer Checkouts, war der Unterschied größer und eindeutig: fib(27) dauerte 31.998 ms mit 0.1.39 und 31.279 ms mit 0.1.38, der Median von 15 Runden im Wechsel, 2.3 Prozent mehr, und die vom Schrittlimit beendete Anfrage 482.641 ms neben 475.868 ms; die ganze Phase `benchmarks`, Build gegen Build, zeigte 3.9 und 2.5 Prozent ohne Überlappung (`research/2026-12-25-0.1.40/interpreter-speed/`).
+- **Die Ursache.** Zwischen 0.1.38 und 0.1.39 änderte sich nur die Vorbereitung der Abhängigkeiten (`Crates`, `Makers`, `Shim`, `Gate`). Rusterpret ist ein Crate, und ein Release-Build mit den Vorgaben von cargo teilt es in 16 Einheiten, die getrennt optimiert werden; was in welcher Einheit steht und damit, was in die Schleife des Interpreters eingebettet wird, verschiebt sich mit jeder Funktion, die irgendwo hinzukommt. Gezeigt mit einem zweiten Paar von Builds: Als eine Einheit gebaut brauchten 0.1.38 und 0.1.39 31.336 und 31.374 ms für fib(27) und 472.456 und 472.154 ms am Schrittlimit, also dasselbe. Welche Funktion sich verschoben hatte, wurde nicht gesucht.
+- **Die Korrektur.** `Cargo.toml` setzt `codegen-units = 1` für das Release-Profil, das auch `cargo install` verwendet, und ein Test hält die Zeile fest. Der Kandidat brauchte in 15 weiteren Runden 31.390 ms neben 31.352 ms von 0.1.38.
+- **Der Preis.** Der Build des Programms dauert 23.5 s, wo er 16.9 s dauerte, bei leerem Target-Verzeichnis auf der Maschine der Messungen, und eine Installation mit `cargo install --locked --path` 24.2 bis 24.4 s, wo sie 17.1 bis 17.5 s dauerte, je dreimal im Wechsel: 7 s oder 41 Prozent mehr für jeden, der installiert. Das Programm hat 2,705,688 Bytes, wo es 3,081,352 hatte, und zwei Builds derselben Quellen in zwei Ordnern ergaben dieselben Bytes.
+
+### Die Messung
+
+- **`measure.py` zählte seine eigenen Server als andere Prozesse** in den Phasen `interface`, `playground`, `crates` und `instances`: 0.95 bis 1.02 Prozessoren in den ersten beiden und 0.31 bis 0.46 in den anderen beiden, wo nichts anderes lief (M14 der Bestandsaufnahme). Es ließ allein die Sitzung der Messung aus, und seit 0.1.38 hat jeder Server, den es startet, eine eigene Sitzung. Jetzt werden auch die Sitzungen dessen ausgelassen, was es gestartet hat: Dieselben Phasen zählen 0.02 bis 0.13 Prozessoren. Die Grenze für die Last anderer war in diesen Phasen der Messungen von 0.1.38 und 0.1.39 wertlos; ihre Zeiten berührt das nicht. Ohne `/proc`, auf macOS, wird ein Analyseprozess weiterhin als anderer gezählt.
+- **Sie sagt, ob die beiden Programme gleich gebaut sind.** Eine Messung gegen die installierte Vorversion hat in jeder Zahl neben einem Unterschied des Codes einen Unterschied der beiden Builds. Das Release-Verfahren verlangt jetzt zusätzlich die Messung Build gegen Build, und das Protokoll von `measure.py` nennt, welche der beiden ein Lauf war.
+
+### In 0.1.40 noch nicht unterstützt
+
+- Was 0.1.39 aufführt; in dieser Version kam weder zur Sprache noch zur Bibliothek etwas hinzu.
+
+### Tests
+
+- `the_release_build_is_one_unit_so_that_new_code_does_not_move_the_interpreter` liest das Profil in `Cargo.toml`.
+- `the_measurement_counts_the_processes_it_started_itself_as_its_own`: Ein über die Messung gestarteter Prozess und einer, den sie in einer eigenen Gruppe startet, sind nicht unter den anderen, ein Prozess in einer fremden Sitzung schon; mit dem zurückgesetzten Fehler wird der Test rot.
+- `the_measurement_says_whether_the_two_programs_are_built_alike`.
+- **Ein Test war mit der Nummer dieser Version rot:** Der Test des Cache-Befehls legte Ordner mit den Namen `0.1.40` bis `0.1.59` als Ordner anderer Versionen an, und mit 0.1.40 war der erste davon der laufende und wurde behalten. Sie heißen jetzt `0.0.40` bis `0.0.59`. Die Ordner, die dieser Test und der Test eines Aufräumens, das auf ein anderes trifft, `0.1.90` bis `0.1.99` nannten, heißen `0.9.90` bis `0.9.99`, weil das Programm einen Ordner einer Version vor 0.1.35 anders behandelt.
+
+### Gemessen
+
+Jede Phase von `measure.py` lief zweimal auf der ruhigen Maschine, Build gegen Build: gegen den Release-Build von 0.1.38 von 21:04 bis 22:38 und gegen den von 0.1.39 von 00:25 bis 02:05, auf dem Build von `c674ffa8`, dessen Programm das des Tags ist. Alle 37 und alle 38 Wartezeiten auf eine Last unter 0.9 erreichten sie; andere Prozesse verbrauchten während der behaltenen Läufe 0.01 bis 0.04 Prozessoren, und in der zweiten Messung wurde ein Lauf von `reread` wiederholt, nachdem andere 1.41 Prozessoren verbraucht hatten (`BENCHMARKS.md`, `research/2026-12-25-0.1.40/`).
+
+- **Gegen 0.1.39 liegen drei Anfragen niedriger und keine höher:** fib(27) dauert 31.089 bis 31.117 ms neben 31.692 bis 32.241 ms, die vom Schrittlimit beendete Anfrage 472.841 bis 477.433 ms neben 486.391 bis 491.181 ms, die Anfrage nach einer Änderung von 196 Zeilen 35.720 bis 35.817 ms neben 35.883 bis 36.007 ms.
+- **Gegen 0.1.38 überlappen elf von zwölf Anfragen,** fib(27) und das Schrittlimit darunter. Die Anfrage auf einer wiederverwendeten Version von 7 Zeilen lag höher, 0.190 bis 0.197 ms neben 0.160 bis 0.184 ms; in 15 Runden im Wechsel erneut gefragt, dauerte sie mit jedem der drei Builds 0.345 ms.
+- **Eine Einheit macht nicht jedes Programm schneller:** In 15 Runden im Wechsel dauerte `integers.rs` 8.857 ms mit 0.1.40, 8.772 ms mit 0.1.39 und 8.723 ms mit 0.1.38, 1.0 und 1.5 Prozent mehr, innerhalb der Streuung seiner Runden; `math.rs` 3.400, 3.372 und 3.406 ms.
+- **Sonst bewegte sich nichts:** Die Änderungen, der Prozessstart, der erste Start mit leerem Cache-Ordner (14.49 bis 14.79 s neben 14.69 bis 14.85 s und 14.64 bis 14.83 s), `endurance`, die Seiten mit der Oberfläche, der Playground und ein Projekt mit einem Crate überlappen oder unterscheiden sich, wie zwei Läufe eines Programms es tun. Der anonyme Speicher des Servers und seiner vier Analyseprozesse nach 100,000 Vorbereitungen betrug 343.5 MiB in der ersten Messung und 393.4 MiB in der zweiten (M1 der Bestandsaufnahme).
+- **Eine Installation dauert 7 s länger,** 24.2 bis 24.4 s neben 17.1 bis 17.5 s, und das Programm ist 375,664 Bytes kleiner.
+
+### Überprüfung von 0.1.40
+
+`testctl.py full` lief auf `584e52be` durch, auf einer isolierten Kopie des Arbeitsbaums, deren Inhalt der dieses Commits war; er hat das Programm des Tags und unterscheidet sich von ihm in den Dokumenten und in den Namen der Ordner, die zwei Tests des Cache-Befehls anlegen, danach geändert (Koordinator, 2026-12-26) und in `testctl.py quick` auf dem endgültigen Stand erneut bestanden. Ausgeführt: das Aufräumen des Cache-Ordners der Tests, Format und Lint des Programms, des Fuzz-Pakets und des Gasts, die 519 Tests mit 11 ignorierten, die Seite des Playgrounds, der Referenzclient mit dem TypeScript SDK 1.32.2 über beide Transporte, die Tests mit der Standardbibliothek von `aarch64-apple-darwin`, von denen wie bisher zwei ausgelassen werden, der tiefe Zufallslauf mit dem Seed 1798237312 über 20,000 Runden, der zufällige Vergleich der Überlaufprüfungen je Instanz mit dem Seed 1798238427 über 500 Fälle (1,075 Stände: 965 wie `cargo run`, 110 mit einem bekannten Grund abgelehnt, keiner in einem dritten Stand), 181 s Fuzzing für jedes der vier Ziele, in jedem im Budget nichts gefunden, der Kaltstart und das Paket. Aus einem früheren Lauf übernommen: nichts. Übersprungen: acht Teile dreier Tests der Art `case-folding` sowie Miri und Loom, die nichts zu prüfen haben. Unvollständig: nichts. Er begann um 23:12 und endete um 00:22, bei einer Last von 0.48 und ohne Druck auf der Platte in den letzten 10 s, und brauchte 4,191 s seines Budgets von 5,400 s. Davor war `testctl.py quick` einmal rot auf `07ef340e`, durch den unter „Tests“ genannten Test des Cache-Befehls, und grün auf `1ecdd032`.
+
+Keine Zeile des Programms unterscheidet sich von 0.1.39, daher ging der Kandidat in kein eigenes Review (Koordinator, 2026-12-25). Nichts davon lief unter macOS: Der Agent auf dem Mac war ab dem Abend des 2026-12-25 nicht erreichbar, daher liefen dort weder das letzte Delta und der Tag von 0.1.39 noch 0.1.40, und die Zeit des Builds und die Geschwindigkeit des Interpreters mit einer Einheit sind auf `aarch64-apple-darwin` nicht geprüft (P31 der Bestandsaufnahme). Der Lauf wird hier ergänzt, wenn er vorliegt.
+
+### Fehler in 0.1.40 und was sie gelehrt haben
+
+- **Zwei auf zwei Arten gebaute Programme wurden verglichen, und der Unterschied der Builds wurde als nichts gelesen.** Jedes Release wurde als Release-Build des Checkouts gegen die Vorversion gemessen, wie `cargo install` sie gebaut hatte. Für 0.1.39 verdeckte dieser Vergleich den größten Teil eines Verlusts von 2 Prozent: Installiert gegen Checkout zeigte höchstens 1 Prozent, von Lauf zu Lauf in anderen Zeilen, und es wurde als Abweichung festgehalten, der nicht nachgegangen wurde. Build gegen Build zeigte es sofort. Die Messung eines Release läuft zusätzlich Build gegen Build.
+- **„Keine Zeile des Interpreters hat sich geändert“ war kein Grund, dieselbe Geschwindigkeit zu erwarten.** In einem einzelnen Crate, das der Compiler in Einheiten teilt, verschiebt Code, der an einer Stelle hinzukommt, die Optimierung einer anderen. Der Build ist eine Einheit, und der Test nennt den Grund.
+- **Einer Grenze wurde vertraut, die nicht halten konnte.** Die Zählung dessen, was andere Prozesse verbrauchten, zeigte seit 0.1.38 für zwei Phasen 1 Prozessor, und die Berichte zweier Versionen zitierten ihre Zahlen, darunter 0.45 Prozessoren für eine Phase, in der nichts anderes lief. Gesehen wurde es, als die vollständige Messung von 0.1.38 Zeile für Zeile gelesen wurde. Eine Zahl, die eine Messung absichert, wird in jeder Phase angesehen.
+
 ## 0.1.39 (2026-12-25)
 
 0.1.39 nimmt die Kopie einer geteilten Funktion, die das Programm von `cargo run` nimmt. 0.1.38 lehnte ein Projekt ab, in dem zwei Crates mit unterschiedlichen Überlaufprüfungen beide eine Instanz exportieren, die eine Prüfung enthält, weil es nicht wusste, welche davon rustc nimmt; jetzt fragt es cargo nach den Namen, die die Crates in diesem Programm haben, und nimmt dieselbe. Ein Projekt, dessen Pakete alle die Einstellung der Seite haben, antwortet wie bisher.

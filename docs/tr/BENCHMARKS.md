@@ -45,6 +45,140 @@ programa karşı çalıştırır, her çalıştırmadan önce sayfa önbelleğin
 süreçlerin kullandığını sayar ve bir bölümün diğer ölçümlerini yapar. `CONTRIBUTING.md` aşamalarını
 anlatır.
 
+## 0.1.40
+
+2026-12-25 ve 2026-12-26'da, 0.0.3 altında anlatılan Linux makinesinde, 0.1.39 ile aynı
+toolchain'le, sakin bir makinede ölçüldü. Değişen: programın hiçbir satırı; release derlemesi, 16
+birime bölündüğü yerde artık tek bir birimdir (`codegen-units = 1`). İlk kez bir ölçümün iki
+programı aynı biçimde derlendi: `measure.py` betiğinin her aşaması, programı etiketin programı olan
+`c674ffa8` release derlemesi üzerinde, 0.1.38'in checkout'unun (`e5876431`) release derlemesine
+karşı, 21:04'ten 22:38'e kadar çalıştı: 0.9'un altında bir yük için 37 beklemenin tümü ona ulaştı,
+en uzunu 115 s sonra, ve başka süreçler bir çalıştırma sırasında 0.01 ila 0.04 işlemci kullandı;
+bu artık her aşamada sayılır (değişiklik günlüğüne bakın). Çekirdeğin bildirdiği girdi ve çıktı
+baskısı her 30 s'de bir okundu: medyanda son 10 s'nin yüzde 0.1'i, p95'te yüzde 38.9 ve en fazla
+yüzde 71.9 idi. 0.1.39'un release derlemesine (`4dfd9470`, 3,081,352 bayt) karşı aynısı 00:25'ten
+02:05'e kadar çalıştı: 38 beklemenin tümü yüke ulaştı, en uzunu 185 s sonra; `reread` aşamasının bir
+çalıştırması tekrarlandı, çünkü başka süreçler onun sırasında 1.41 işlemci kullanmıştı, ve tutulan
+çalıştırmalar sırasında başka süreçler 0.02 ila 0.04 işlemci kullandı; baskı medyanda yüzde 0.1,
+p95'te yüzde 40.7 ve en fazla yüzde 68.9 idi (`research/2026-12-25-0.1.40/`).
+
+| Ortam | Değer |
+| --- | --- |
+| Makine | AMD Ryzen 9 3950X, 16 çekirdek, 32 thread, 60 GiB bellek |
+| Ölçülen klasörlerin diski | WDC WD30EFRX, dönen 3 TB'lık bir sabit disk, ext4 (`noatime`) ile |
+| Sistem | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, 2026-12-25 05:31'deki yeniden başlatmadan beri çalışıyor |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Derleme | `codegen-units = 1` ile `release` profili, 2,705,688 baytlık ikili dosya, `c674ffa8` commit'inin derlemesi |
+| Karşılaştırılan | 0.1.38'in (`e5876431`, 3,036,104 bayt) ve 0.1.39'un (`4dfd9470`, 3,081,352 bayt) checkout'larının release derlemeleri, cargo varsayılanları |
+| Sınırlar | istek başına 100,000,000 adım, 1,000 iç içe çağrı, 4 MiB'lık bir yığın ve 64 MiB'lık bir heap |
+| Yük | 37 ve 38 beklemenin tümü 0.9'un altında bir yüke ulaştı; tutulan çalıştırmalar sırasında başka süreçler 0.01 ila 0.04 işlemci kullandı; ikinci ölçümde `reread` aşamasının bir çalıştırması tekrarlandı |
+| İşlemci saat hızı | `acpi-cpufreq` ile `schedutil` governor'ı: işlemci, yapacak işi olmadığında saat hızını düşürür |
+
+### 0.1.40'ta istekler
+
+Program başına sırayla benchmark'ın üç çalıştırması, arayüz olmadan, kütüphane her çalıştırmadan
+önce sayfa önbelleğinden atıldı. Üç çalıştırmanın en düşük ve en yüksek medyanı ve p95 değeri,
+milisaniye.
+
+| Ölçüm | Örnek sayısı | 0.1.38 medyan | 0.1.38 p95 | 0.1.40 medyan | 0.1.40 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| süreç başlangıcından portun açılmasına kadar | 20 | 6.955 ila 7.089 | 7.686 ila 11.188 | 7.049 ila 7.577 | 8.001 ila 9.904 |
+| yeni bir sürecin ilk isteği | 20 | 36.181 ila 43.890 | 51.057 ila 61.108 | 35.597 ila 44.195 | 50.947 ila 55.521 |
+| yeniden kullanılan bir sürümde istek, 7 satır | 5,000 | 0.160 ila 0.184 | 0.209 ila 0.239 | 0.190 ila 0.197 | 0.227 ila 0.234 |
+| düzenlemeden sonraki istek, 7 satır | 300 | 6.171 ila 6.234 | 6.761 ila 9.340 | 6.080 ila 6.322 | 7.052 ila 9.504 |
+| düzenlemeden sonraki istek, 59 satır | 300 | 7.810 ila 8.056 | 9.233 ila 10.997 | 7.909 ila 7.914 | 8.829 ila 19.594 |
+| düzenlemeden sonraki istek, tip hatası | 300 | 10.374 ila 10.582 | 11.533 ila 12.017 | 10.464 ila 10.625 | 11.568 ila 13.794 |
+| düzenlemeden sonraki istek, 196 satır | 300 | 35.543 ila 36.896 | 45.275 ila 50.656 | 35.370 ila 35.937 | 43.212 ila 48.640 |
+| bir modülün düzenlenmesinden sonraki istek, 101 satır | 300 | 24.566 ila 25.006 | 32.645 ila 34.363 | 24.746 ila 24.852 | 26.301 ila 34.802 |
+| fib(27) isteği, yorumlanmış | 30 | 31.138 ila 32.143 | 32.538 ila 42.855 | 31.251 ila 31.602 | 32.593 ila 32.647 |
+| adım sınırının durdurduğu istek | 10 | 476.649 ila 487.668 | 489.447 ila 519.144 | 476.515 ila 482.145 | 484.635 ila 494.499 |
+| bir kaydı saklayan form (`sync_all`) | 300 | 78.093 ila 78.177 | 78.975 ila 89.184 | 78.085 ila 78.101 | 79.206 ila 89.947 |
+| zaten saklanmış bir kayıt için form | 300 | 0.408 ila 0.438 | 0.640 ila 0.777 | 0.415 ila 0.436 | 0.659 ila 0.716 |
+
+- **On bir satırın medyanları 0.1.38'inkilerle örtüşür,** aralarında fib(27), 31.138 ila 32.143
+  ms'nin yanında 31.251 ila 31.602 ms, ve adım sınırının durdurduğu istek, 476.649 ila 487.668 ms'nin
+  yanında 476.515 ila 482.145 ms: derlemeye karşı derleme, 0.1.39'un yüzde 3.9 ve 2.5 daha yüksek
+  olduğu iki satır.
+- **Bir satır daha yüksektir: 7 satırlık yeniden kullanılan bir sürümde istek,** 0.160 ila 0.184
+  ms'nin yanında 0.190 ila 0.197 ms. On bir örnek programdan ikisi daha yüksektir, `shapes.rs` 0.346
+  ila 0.369 ms'nin yanında 0.372 ila 0.396 ms ile ve `integers.rs` 8.331 ila 8.476 ms'nin yanında
+  8.563 ila 8.638 ms ile, ayrıca depodan okunan liste, 0.373 ila 0.390 ms'nin yanında 0.392 ila
+  0.404 ms. Program başına sırayla 15 turla incelendi, her turda üç derleme art arda, turların
+  medyanı: 7 satırlık sayfa 0.1.38 ile 0.345 ms, 0.1.39 ile 0.344 ms ve 0.1.40 ile 0.345 ms;
+  `shapes.rs` 0.538, 0.539 ve 0.540 ms; `math.rs` 3.406, 3.372 ve 3.400 ms; `integers.rs` 8.723,
+  8.772 ve 8.857 ms. Yani dördünden üçü aynıdır, ve `integers.rs` tek birim olarak derlendiğinde
+  0.1.38'den yüzde 1.5, 0.1.39'dan yüzde 1.0 daha yavaştır, turlarının yayılımı içinde (8.648 ila
+  9.116, 8.678 ila 8.925 ve 8.735 ila 9.475 ms). Tek birim, fib(27) ve adım sınırına 0.1.38'in
+  hızını geri verir ve her programı daha hızlı yapmaz (`interpreter-speed/rounds-7-pages.txt`).
+
+0.1.39'un release derlemesine karşı:
+
+| Ölçüm | Örnek sayısı | 0.1.39 medyan | 0.1.39 p95 | 0.1.40 medyan | 0.1.40 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| süreç başlangıcından portun açılmasına kadar | 20 | 7.019 ila 7.049 | 7.827 ila 7.840 | 7.042 ila 7.219 | 7.967 ila 8.006 |
+| yeni bir sürecin ilk isteği | 20 | 37.140 ila 39.416 | 47.076 ila 59.883 | 36.040 ila 46.635 | 49.816 ila 59.186 |
+| yeniden kullanılan bir sürümde istek, 7 satır | 5,000 | 0.163 ila 0.183 | 0.215 ila 0.227 | 0.159 ila 0.207 | 0.209 ila 0.262 |
+| düzenlemeden sonraki istek, 7 satır | 300 | 6.153 ila 6.313 | 7.138 ila 8.637 | 6.229 ila 6.333 | 6.976 ila 8.897 |
+| düzenlemeden sonraki istek, 59 satır | 300 | 7.936 ila 8.083 | 9.190 ila 11.022 | 7.912 ila 8.060 | 9.032 ila 11.495 |
+| düzenlemeden sonraki istek, tip hatası | 300 | 10.352 ila 10.613 | 11.123 ila 15.514 | 10.316 ila 10.501 | 11.000 ila 11.784 |
+| düzenlemeden sonraki istek, 196 satır | 300 | 35.883 ila 36.007 | 47.265 ila 49.326 | 35.720 ila 35.817 | 43.931 ila 49.109 |
+| bir modülün düzenlenmesinden sonraki istek, 101 satır | 300 | 24.629 ila 24.805 | 33.080 ila 33.883 | 24.552 ila 24.939 | 32.611 ila 34.918 |
+| fib(27) isteği, yorumlanmış | 30 | 31.692 ila 32.241 | 32.830 ila 36.758 | 31.089 ila 31.117 | 32.559 ila 32.773 |
+| adım sınırının durdurduğu istek | 10 | 486.391 ila 491.181 | 493.962 ila 506.474 | 472.841 ila 477.433 | 484.453 ila 490.227 |
+| bir kaydı saklayan form (`sync_all`) | 300 | 67.156 ila 78.110 | 78.979 ila 79.062 | 77.784 ila 78.124 | 78.990 ila 79.306 |
+| zaten saklanmış bir kayıt için form | 300 | 0.415 ila 0.457 | 0.743 ila 0.777 | 0.419 ila 0.443 | 0.524 ila 0.791 |
+
+- **0.1.40 ile üç satır daha düşüktür ve hiçbiri daha yüksek değildir:** fib(27), 31.692 ila 32.241
+  ms'nin yanında 31.089 ila 31.117 ms, adım sınırının durdurduğu istek, 486.391 ila 491.181 ms'nin
+  yanında 472.841 ila 477.433 ms, ve 196 satırlık bir düzenlemeden sonraki istek, 35.883 ila 36.007
+  ms'nin yanında 35.720 ila 35.817 ms. Bu, 0.1.39'un kaybının geri verilmesidir.
+- **On bir örnek programdan ikisi 0.1.39 ile olduğundan daha yüksektir:** adımları çalıştırmadan
+  çalıştırmaya değişen `system.rs`, 0.480 ila 0.487 ms'nin yanında 0.495 ila 0.519 ms ile, ve
+  `math.rs` 3.115 ila 3.219 ms'nin yanında 3.232 ila 3.250 ms ile; 0.1.38'e karşı `math.rs`
+  örtüşmüştü, ve sırayla 15 turda 0.1.39'un 3.372 ms'sinin yanında 3.400 ms sürdü, yüzde 0.8 daha
+  fazla.
+- **Boş bir önbellek klasörüyle ilk başlatma** 0.1.40 ile 14.49 ila 14.79 s, 0.1.38 ile 14.69 ila
+  14.85 s sürer; her biri için sırayla üçer başlatma; ikinci ölçümde 0.1.39 ile 14.64 ila 14.83
+  s'nin yanında 14.49 ila 14.79 s.
+- **`endurance`, üç çalıştırma:** 196 satırlık bir hazırlık medyanda bir istemciyle 35.3 ila 35.6
+  ms, sakin bir makinede dört sayfada dört istemciyle 35.5 ila 35.7 ms ve her işlemci meşgulken 97.9
+  ila 101.7 ms sürer.
+- **Her biri bir kez istenen ve iki kez düzenlenen 24 sayfa, arayüzle:** sunucu sonunda iki
+  programla da 43.5 MiB anonim bellek tutar, analiz süreci 0.1.40 ile 135.1 MiB, 0.1.38 ile 135.7
+  MiB.
+- **`measure.py` betiğinin uzun çalıştırması, dört sayfada dört istemci,** 0.1.40 ile 100,000 ve
+  0.1.38 ile 20,000 hazırlık: 100,000'den sonra 0.1.40'ın dört analiz süreci 75.0, 73.4, 73.5 ve
+  93.2 MiB anonim bellek tutar, sunucuyla birlikte 343.5 MiB; 20,000'den sonra 0.1.38'inkiler 92.9, 73.9, 73.0
+  ve 93.1 MiB tutar, sunucuyla birlikte 361.0 MiB. İkinci ölçümde 0.1.40'ınkiler 100,000'den sonra 92.4, 93.4,
+  92.2 ve 87.0 MiB tutar, sunucuyla birlikte 393.4 MiB, 0.1.39'unkiler ise 20,000'den sonra 72.7, 65.3, 57.0 ve
+  86.9 MiB: aynı program, iki çalıştırma arasında 50 MiB fark (envanterin M1 maddesi: yaklaşık 19
+  MiB'lık basamaklar her çalıştırmada başka bir anda gelir).
+- **Playground, 15 oturumluk üç çalıştırma:** bir kaydetmeden önizlemenin onu göstermesine kadar
+  medyanda 20.8 ila 21.1 ms, ikinci ölçümde 21.5 ila 21.7 ms sürer; bir oturumun iki süreci 200
+  kaydetmeden sonra 147.6 ila 162.6 MiB tutar.
+
+### 0.1.40'ta bir projenin sayfası
+
+- **Paketleri sayfanın denetimlerini paylaşan bir proje, üç çalıştırma:** ilk başlatma
+  bağımlılıkları 425 ila 429 ms'de hazırlar, sonraki başlatmalar 125 ila 128 ms'de; sayfanın bir
+  değişikliğinden sonraki istek medyanda 6.86 ila 6.96 ms, `Cargo.toml` değişikliğinden sonra 131.8
+  ila 132.2 ms sürer.
+- **Bir paketin başka taşma denetimlerine sahip olduğu bir proje, üç çalıştırma:** ilk başlatma
+  adres yazdırılana kadar 707.99 ila 805.61 ms sürer, sonraki başlatmalar medyanda 243.77 ila 249.33
+  ms, sayfanın bir değişikliğinden sonraki istek 6.82 ila 6.97 ms, `Cargo.toml` değişikliğinden
+  sonra 245.94 ila 246.79 ms: 0.1.39'daki gibi.
+
+### 0.1.40'ta derleme ve kurulum
+
+- **Programın derlemesi** boş bir target dizininden 23.5 s sürer, 0.1.39'un derlemesi ise 16.9 s
+  sürmüştü; sakin makinede her biri için birer çalıştırma.
+- **Bir kurulum,** `cargo install --locked --path` ile boş bir dizine, boş bir target dizinle, her
+  biri sırayla üç kez: 0.1.40 ile 24.2 ila 24.4 s ve 0.1.39 ile 17.1 ila 17.5 s, 7 s ya da yüzde 41
+  daha fazla. Paketlendiği haliyle crate checkout'un dışında 24.5 s'de kurulur ve boş bir önbellek
+  klasörüyle ilk başlatması adresi 14.9 s sonra yazdırır
+  (`research/2026-12-25-0.1.40/installation.txt`). Tek satırlık kurucu, aynı derlemeden önce
+  crate'i indirir; 0.1.40 ile süresi değişiklik günlüğünde, yayının altında yer alır.
+
 ## 0.1.39
 
 2026-12-25'te, 0.0.3 altında anlatılan Linux makinesinde, 0.1.38 ile aynı toolchain'le, sakin bir
@@ -114,6 +248,14 @@ milisaniye.
   ila 7.464 ms ile 6.969 ila 7.071 ms'nin yanında. Her iki ölçümde de yalnızca yorumlayan iki istek
   0.1.39 ile daha yükseğe eğilim gösterir, en fazla yüzde 1; bunun programdan kaynaklanıp
   kaynaklanmadığı açıktır ve bir sonraki sürümde daraltılır (M13).
+- **2026-12-26'da eklendi, neden:** iki program aynı biçimde, checkout'larının release derlemeleri
+  olarak derlendiğinde, 0.1.39 fib(27) için 31.998 ms sürdü, 0.1.38 ise 31.279 ms, sırayla 15
+  turun medyanı, ve adım sınırında 475.868 ms'nin yanında 482.641 ms. Yorumlayıcının hiçbir satırı
+  ikisi arasında farklı değildir; hazırlığın yeni kodu, derleyicinin programı bir release
+  derlemesinin 16 birimine nasıl böldüğünü kaydırmıştı. Tek birim olarak derlendiğinde 0.1.39 ve
+  0.1.38 31.374 ve 31.336 ms sürdü. 0.1.40 tek birim olarak derlenir (oraya bakın). Yukarıdaki tablonun sayıları,
+  0.1.39'un checkout'unun derlemesini kurulduğu haliyle 0.1.38 ile karşılaştırır, yani farklı olan
+  iki derlemeyi; bu yüzden daha az gösterdiler (`research/2026-12-25-0.1.40/interpreter-speed/`).
 - **On bir örnek programdan ikisi daha düşüktür ve hiçbiri daha yüksek değildir,** aynı adımlarla:
   `abstractions.rs`, 0.377 ila 0.381 ms ile 0.383 ila 0.392 ms'nin yanında, ve `math.rs`, 3.196 ila
   3.244 ms ile 3.259 ila 3.310 ms'nin yanında.

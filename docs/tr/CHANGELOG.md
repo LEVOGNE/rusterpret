@@ -10,6 +10,55 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
+## 0.1.40 (2026-12-26)
+
+0.1.40, yorumlayıcıya 0.1.38'in hızını geri verir. 0.1.39, yalnızca yorumlayan kodu yaklaşık yüzde 2 daha yavaş çalıştırıyordu, oysa yorumlayıcının hiçbir satırı değişmemişti: hazırlığın yeni kodu, derleyicinin programı bir release derlemesinin birimlerine nasıl böldüğünü kaydırmıştı. Release derlemesi artık tek bir birimdir. Bir sayfanın verdiği yanıtlarda hiçbir şey değişmez.
+
+### Release derlemesi tek bir birimdir
+
+- **Ölçülenler.** 0.1.39'un, kurulduğu haliyle 0.1.38'e karşı ölçümü iki isteği en fazla yüzde 1 daha yüksek gösterdi, tekrarı ise iki başka isteği (envanterin M13 maddesi). İki program aynı biçimde, checkout'larının release derlemeleri olarak derlendiğinde fark daha büyük ve açıktı: fib(27), 0.1.39 ile 31.998 ms ve 0.1.38 ile 31.279 ms sürdü, sırayla 15 turun medyanı, yüzde 2.3 daha fazla, ve adım sınırının sonlandırdığı istek 475.868 ms'nin yanında 482.641 ms; derlemeye karşı derleme, bütün `benchmarks` aşaması örtüşme olmadan yüzde 3.9 ve 2.5 gösterdi (`research/2026-12-25-0.1.40/interpreter-speed/`).
+- **Neden.** 0.1.38 ile 0.1.39 arasında yalnızca bağımlılıkların hazırlığı değişti (`Crates`, `Makers`, `Shim`, `Gate`). Rusterpret tek bir crate'tir ve cargo varsayılanlarıyla bir release derlemesi onu ayrı ayrı optimize edilen 16 birime böler; hangi birimde neyin durduğu, dolayısıyla yorumlayıcının döngüsüne neyin inline edildiği, herhangi bir yere eklenen her işlevle kayar. İkinci bir derleme çiftiyle gösterildi: tek birim olarak derlendiğinde 0.1.38 ve 0.1.39 fib(27) için 31.336 ve 31.374 ms, adım sınırında 472.456 ve 472.154 ms sürdü, yani aynı. Hangi işlevin kaydığı araştırılmadı.
+- **Düzeltme.** `Cargo.toml`, `cargo install` komutunun da kullandığı release profili için `codegen-units = 1` ayarlar ve bir test bu satırı tutar. Aday, 15 tur daha boyunca 0.1.38'in 31.352 ms'sinin yanında 31.390 ms sürdü.
+- **Bedeli.** Programın derlemesi, ölçümlerin makinesinde boş bir target dizininden 16.9 s yerine 23.5 s sürer, `cargo install --locked --path` ile bir kurulum ise 17.1 ila 17.5 s yerine 24.2 ila 24.4 s, her biri sırayla üç kez: kuran herkes için 7 s ya da yüzde 41 daha fazla. Program 3,081,352 bayt yerine 2,705,688 bayttır ve aynı kaynağın iki klasördeki iki derlemesi aynı baytları verdi.
+
+### Ölçüm
+
+- **`measure.py`, `interface`, `playground`, `crates` ve `instances` aşamalarında kendi sunucularını başka süreçler olarak saydı:** başka hiçbir şeyin çalışmadığı yerde ilk ikisinde 0.95 ila 1.02 işlemci, diğer ikisinde 0.31 ila 0.46 işlemci (envanterin M14 maddesi). Yalnızca ölçümün oturumunu dışarıda bırakıyordu ve 0.1.38'den beri başlattığı her sunucunun kendine ait bir oturumu var. Artık başlattıklarının oturumları da dışarıda bırakılır: aynı aşamalar 0.02 ila 0.13 işlemci sayar. 0.1.38 ve 0.1.39 ölçümlerinin o aşamalarında başkalarının yüküne ilişkin sınır değersizdi; sürelerine bu dokunmaz. `/proc` olmadan, macOS'ta, bir analiz süreci hâlâ başka bir süreç olarak sayılır.
+- **İki programın aynı biçimde derlenip derlenmediğini söyler.** Kurulu önceki sürüme karşı bir ölçümün her sayısında, kod farkının yanında iki derlemenin farkı da vardır. Release yöntemi artık ölçümü derlemeye karşı derleme olarak da ister ve `measure.py` günlüğü bir çalıştırmanın ikisinden hangisi olduğunu adlandırır.
+
+### 0.1.40'ta henüz desteklenmeyenler
+
+- 0.1.39'un listeledikleri; bu sürümde dile ya da kütüphaneye hiçbir şey eklenmedi.
+
+### Testler
+
+- `the_release_build_is_one_unit_so_that_new_code_does_not_move_the_interpreter`, `Cargo.toml` içindeki profili okur.
+- `the_measurement_counts_the_processes_it_started_itself_as_its_own`: ölçüm üzerinden başlatılan bir süreç ve onun kendine ait bir grupta başlattığı bir süreç başkalarının arasında değildir, yabancı bir oturumdaki süreç ise öyledir; hata geri konulduğunda test kırmızı olur.
+- `the_measurement_says_whether_the_two_programs_are_built_alike`.
+- **Bir test bu sürümün numarasıyla kırmızıydı:** önbellek komutunun testi, `0.1.40` ile `0.1.59` arası adlı klasörleri başka sürümlerin klasörleri olarak koyuyordu ve 0.1.40 ile bunların ilki çalışan sürümün klasörüydü ve korundu. Artık `0.0.40` ile `0.0.59` arası adlarını taşırlar. Bu testin ve başka bir prune ile karşılaşan bir prune'un testinin `0.1.90` ile `0.1.99` arası adlandırdığı klasörler artık `0.9.90` ile `0.9.99` arası adlarını taşır, çünkü program 0.1.35'ten önceki bir sürümün klasörünü başka bir biçimde ele alır.
+
+### Ölçülenler
+
+`measure.py` betiğinin her aşaması sakin makinede iki kez, derlemeye karşı derleme olarak çalıştı: 21:04'ten 22:38'e kadar 0.1.38'in release derlemesine karşı ve 00:25'ten 02:05'e kadar 0.1.39'unkine karşı, programı etiketin programı olan `c674ffa8` derlemesi üzerinde. 0.9'un altında bir yük için 37 ve 38 beklemenin tümü ona ulaştı; tutulan çalıştırmalar sırasında başka süreçler 0.01 ila 0.04 işlemci kullandı ve ikinci ölçümde `reread` aşamasının bir çalıştırması, başkaları 1.41 işlemci kullandıktan sonra tekrarlandı (`BENCHMARKS.md`, `research/2026-12-25-0.1.40/`).
+
+- **0.1.39'a karşı üç istek daha düşüktür ve hiçbiri daha yüksek değildir:** fib(27) 31.692 ila 32.241 ms'nin yanında 31.089 ila 31.117 ms, adım sınırının durdurduğu istek 486.391 ila 491.181 ms'nin yanında 472.841 ila 477.433 ms, 196 satırlık bir düzenlemeden sonraki istek 35.883 ila 36.007 ms'nin yanında 35.720 ila 35.817 ms sürer.
+- **0.1.38'e karşı on iki isteğin on biri örtüşür,** aralarında fib(27) ve adım sınırı. 7 satırlık yeniden kullanılan bir sürüm üzerindeki istek daha yüksekti, 0.160 ila 0.184 ms'nin yanında 0.190 ila 0.197 ms; sırayla 15 turda yeniden sorulduğunda üç derlemenin her biriyle 0.345 ms sürdü.
+- **Tek birim her programı hızlandırmaz:** sırayla 15 turda `integers.rs` 0.1.40 ile 8.857 ms, 0.1.39 ile 8.772 ms ve 0.1.38 ile 8.723 ms sürdü, yüzde 1.0 ve 1.5 daha fazla, turlarının yayılımı içinde; `math.rs` 3.400, 3.372 ve 3.406 ms.
+- **Başka hiçbir şey kıpırdamadı:** düzenlemeler, süreç başlatma, boş bir önbellek klasörüyle ilk başlatma (14.69 ila 14.85 s ve 14.64 ila 14.83 s'nin yanında 14.49 ila 14.79 s), `endurance`, arayüzlü sayfalar, playground ve crate içeren bir proje, tek bir programın iki çalıştırmasının yaptığı gibi örtüşür ya da ayrılır. 100,000 hazırlıktan sonra sunucunun ve dört analiz sürecinin anonim belleği ilk ölçümde 343.5 MiB, ikincisinde 393.4 MiB idi (envanterin M1 maddesi).
+- **Bir kurulum 7 s daha uzun sürer,** 17.1 ila 17.5 s'nin yanında 24.2 ila 24.4 s, ve program 375,664 bayt daha küçüktür.
+
+### 0.1.40'ın doğrulanması
+
+`testctl.py full`, çalışma ağacının yalıtılmış bir kopyasında `584e52be` üzerinde geçti; kopyanın içeriği bu commit'inkiydi. Bu commit etiketin programını içerir ve ondan belgelerde ve önbellek komutunun iki testinin koyduğu klasörlerin adlarında ayrılır; bunlar sonradan değiştirildi (koordinatör, 2026-12-26) ve son durum üzerinde `testctl.py quick` içinde yeniden geçti. Çalıştırılanlar: testlerin önbellek klasörünün budanması, programın, fuzz paketinin ve konuğun format ve lint denetimi, 11'i yok sayılan 519 test, playground sayfası, iki taşıma üzerinden TypeScript SDK 1.32.2 ile referans istemci, ikisi önceden olduğu gibi dışarıda bırakılan `aarch64-apple-darwin` standart kütüphanesiyle testler, 1798237312 tohumuyla 20,000 turluk derin rastgele çalıştırma, 1798238427 tohumuyla 500 vakalık örnek başına taşma denetimlerinin rastgele karşılaştırması (1,075 durum: 965'i `cargo run` gibi, 110'u bilinen bir gerekçeyle reddedildi, hiçbiri üçüncü bir durumda değil), dört hedefin her biri için 181 s fuzzing (hiçbirinde bütçe içinde bir şey bulunmadı), soğuk başlatma ve paket. Önceki bir çalıştırmadan devralınan: hiçbir şey. Atlananlar: `case-folding` türündeki üç testin sekiz bölümü ve denetleyecek bir şeyi olmayan Miri ile Loom. Eksik kalan: hiçbir şey. 23:12'de başladı ve 00:22'de bitti; 0.48 yükte ve son 10 s içinde disk hiçbir basınç altında değilken, ve 5,400 s'lik bütçesinin 4,191 s'sini kullandı. Ondan önce `testctl.py quick`, `07ef340e` üzerinde bir kez, "Testler" altında adı geçen önbellek komutunun testi yüzünden kırmızıydı ve `1ecdd032` üzerinde yeşildi.
+
+Programın hiçbir satırı 0.1.39'dan farklı değildir, bu yüzden aday kendine ait bir incelemeye gitmedi (koordinatör, 2026-12-25). Hiçbir kısmı macOS'ta çalışmadı: Mac'teki ajan 2026-12-25 akşamından itibaren erişilebilir değildi, bu yüzden ne 0.1.39'un son deltası ve etiketi ne de 0.1.40 orada çalıştırıldı; programın derleme süresi ve tek birimle yorumlayıcının hızı `aarch64-apple-darwin` üzerinde denetlenmedi (envanterin P31 maddesi). Çalıştırma geldiğinde buraya eklenir.
+
+### 0.1.40'taki hatalar ve öğrettikleri
+
+- **İki farklı biçimde derlenmiş iki program karşılaştırıldı ve derlemelerin farkı hiç yokmuş gibi okundu.** Her sürüm, checkout'un release derlemesi olarak, `cargo install` komutunun derlediği haliyle önceki sürüme karşı ölçüldü. 0.1.39 için bu karşılaştırma yüzde 2'lik bir kaybın çoğunu gizledi: checkout'a karşı kurulu sürüm en fazla yüzde 1 gösterdi, çalıştırmadan çalıştırmaya başka satırlarda, ve bu, incelenmeyen bir sapma olarak yazıldı. Derlemeye karşı derleme bunu hemen gösterdi. Bir sürümün ölçümü artık derlemeye karşı derleme olarak da çalışır.
+- **"Yorumlayıcının hiçbir satırı değişmedi" aynı hızı beklemek için bir gerekçe değildi.** Derleyicinin birimlere böldüğü tek bir crate'te, bir yere eklenen kod başka bir yerin optimizasyonunu kaydırır. Derleme tek bir birimdir ve test nedenini adlandırır.
+- **Tutamayacak bir sınıra güvenildi.** Başka süreçlerin kullandığının sayımı 0.1.38'den beri iki aşama için 1 işlemci okuyordu ve iki sürümün raporları sayılarını aktardı, aralarında başka hiçbir şeyin çalışmadığı bir aşama için 0.45 işlemci. Bu, 0.1.38'in tam ölçümü satır satır okunduğunda görüldü. Bir ölçümü koruyan bir sayıya her aşamada bakılır.
+
 ## 0.1.39 (2026-12-25)
 
 0.1.39, paylaşılan bir işlevin `cargo run` programının aldığı kopyasını alır. 0.1.38, farklı taşma denetimlerine sahip iki crate'in, denetim içeren bir örneği birlikte dışa aktardığı bir projeyi reddediyordu, çünkü rustc'nin bunlardan hangisini aldığını bilmiyordu; artık cargo'ya crate'lerin o programda taşıdığı adları sorar ve aynısını alır. Bütün paketleri sayfanın ayarına sahip bir proje önceki gibi yanıt verir.

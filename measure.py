@@ -66,6 +66,8 @@ class Marks:
 
 
 class Others(threading.Thread):
+    OWN = set()
+
     def __init__(self, session):
         super().__init__(daemon=True)
         self.session = session
@@ -81,12 +83,15 @@ class Others(threading.Thread):
             total = total * 60 + float(part)
         return total + int(days or 0) * 86400
 
+    def own(self, session):
+        return session == self.session or session in self.OWN
+
     def listed(self):
         found = {}
         output = subprocess.run(["ps", "-A", "-o", "pid=,pgid=,time="], capture_output=True, text=True).stdout
         for line in output.splitlines():
             parts = line.split()
-            if len(parts) == 3 and int(parts[1]) != self.session:
+            if len(parts) == 3 and not self.own(int(parts[1])):
                 found[parts[0]] = round(self.clock_seconds(parts[2]) * os.sysconf("SC_CLK_TCK"))
         return found
 
@@ -100,7 +105,7 @@ class Others(threading.Thread):
                     fields = Path(entry.path, "stat").read_text().rsplit(")", 1)[1].split()
                 except (OSError, IndexError):
                     continue
-                if int(fields[3]) != self.session:
+                if not self.own(int(fields[3])):
                     found[entry.name] = int(fields[11]) + int(fields[12])
         return found
 
@@ -177,6 +182,7 @@ class Launched:
             command, env=environment, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
             start_new_session=True,
         )
+        Others.OWN.add(self.process.pid)
         self.said = Tail(self.process.stdout, record)
         self.errors = Tail(self.process.stderr, record)
         self.errors.start()
@@ -203,12 +209,14 @@ class Launched:
             try:
                 os.killpg(self.process.pid, 0)
             except ProcessLookupError:
+                Others.OWN.discard(self.process.pid)
                 return
             time.sleep(0.05)
         try:
             os.killpg(self.process.pid, signal.SIGKILL)
         except ProcessLookupError:
             pass
+        Others.OWN.discard(self.process.pid)
 
 
 class Pressure:
@@ -811,6 +819,13 @@ class Measurement:
         for binary in (self.older, self.NEWER):
             with Server(binary, self.EXAMPLE, self.port, self.CACHE) as server:
                 self.note(f"{binary} is version {server.version}, started in {server.taken:.2f} s")
+        self.note(self.alike(self.older))
+
+    @staticmethod
+    def alike(older):
+        if Path(older).parts[-3:] == ("target", "release", "rusterpret"):
+            return "built alike: both programs are release builds of a checkout"
+        return "not built alike: the older program is an installed one, so a difference of the two builds is in every number beside a difference of the code"
 
     def settle(self, purpose):
         patience = self.PATIENCE if self.calm else self.LATER

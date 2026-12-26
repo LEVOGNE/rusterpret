@@ -1,0 +1,3 @@
+load 1.00, 3 rounds in turn, median of 30 requests fib(27) and of 5 requests ended by the step limit, ms
+a038	fib(27) 31.452 to 31.901	step limit (500) 477.010 to 483.866
+b039	fib(27) 32.175 to 32.508	step limit (500) 484.229 to 493.472

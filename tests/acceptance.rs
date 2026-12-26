@@ -11367,6 +11367,40 @@ fn the_repository_holds_no_build_folder_no_names_that_differ_by_case_and_no_larg
 }
 
 #[test]
+fn the_measurement_says_whether_the_two_programs_are_built_alike() {
+    let root = env!("CARGO_MANIFEST_DIR");
+    let script = format!(
+        "import sys\nsys.path.insert(0, {root:?})\nfrom measure import Measurement\nfor older in ['/work/older/target/release/rusterpret', '/work/installed/bin/rusterpret']:\n    print(Measurement.alike(older).split(':')[0])\n"
+    );
+    let output = Command::new("python3")
+        .args(["-I", "-B", "-c", &script])
+        .output()
+        .expect("python3 must run");
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout),
+        "built alike\nnot built alike\n",
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
+
+#[test]
+fn the_release_build_is_one_unit_so_that_new_code_does_not_move_the_interpreter() {
+    let manifest = fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml"))
+        .expect("Cargo.toml must be readable");
+    let profile = manifest
+        .split("\n[")
+        .find_map(|section| section.strip_prefix("profile.release]"))
+        .expect("Cargo.toml has [profile.release]");
+    assert!(
+        profile
+            .lines()
+            .any(|line| line.trim() == "codegen-units = 1"),
+        "{profile}"
+    );
+}
+
+#[test]
 fn registry_entry_and_plugin_stay_in_step() {
     let version = env!("CARGO_PKG_VERSION");
     let package = env!("CARGO_PKG_NAME");
@@ -11723,9 +11757,9 @@ fn the_cache_command_lists_and_prunes_only_folders_it_made_of_other_versions() {
     let own = format!("{}-2-nightly-own", env!("CARGO_PKG_VERSION"));
     let shelves = [
         "0.1.33-2-nightly-early",
-        "0.1.96-2-nightly-free",
-        "0.1.97-2-nightly-used",
-        "0.1.98-2-nightly-preparing",
+        "0.9.96-2-nightly-free",
+        "0.9.97-2-nightly-used",
+        "0.9.98-2-nightly-preparing",
         own.as_str(),
     ];
     let laid = |name: &str| {
@@ -11741,13 +11775,13 @@ fn the_cache_command_lists_and_prunes_only_folders_it_made_of_other_versions() {
     fs::create_dir_all(&cache).expect("the cache");
     symlink(&outside, cache.join("0.1.21-2-linked")).expect("a link out");
     Live::put(
-        &cache.join("0.1.99-2-similar/data"),
+        &cache.join("0.9.99-2-similar/data"),
         b"not made by rusterpret",
     );
     Live::put(&cache.join("notes-0.1.30/data"), b"not made by rusterpret");
-    let used = fs::File::open(cache.join("0.1.97-2-nightly-used/in-use")).expect("in-use");
+    let used = fs::File::open(cache.join("0.9.97-2-nightly-used/in-use")).expect("in-use");
     used.lock_shared().expect("a server of that version");
-    let preparing = fs::File::open(cache.join("0.1.98-2-nightly-preparing/lock")).expect("lock");
+    let preparing = fs::File::open(cache.join("0.9.98-2-nightly-preparing/lock")).expect("lock");
     preparing.lock().expect("a start of that version");
     let asked = |arguments: &[&str]| {
         let output = Command::new(Live::BINARY)
@@ -11778,13 +11812,13 @@ fn the_cache_command_lists_and_prunes_only_folders_it_made_of_other_versions() {
             "0.1.33-2-nightly-early (2 MB)",
             "a server of a version before 0.1.35 does not show that it runs",
         ),
-        ("0.1.96-2-nightly-free (2 MB)", "no server uses it"),
+        ("0.9.96-2-nightly-free (2 MB)", "no server uses it"),
         (
-            "0.1.97-2-nightly-used (2 MB)",
+            "0.9.97-2-nightly-used (2 MB)",
             "another process holds its file in-use: a server of that version, or another prune",
         ),
         (
-            "0.1.98-2-nightly-preparing (2 MB)",
+            "0.9.98-2-nightly-preparing (2 MB)",
             "another process holds its lock: a start of that version that prepares it, or another prune",
         ),
         (&format!("{own} (2 MB)"), "this version"),
@@ -11801,7 +11835,7 @@ fn the_cache_command_lists_and_prunes_only_folders_it_made_of_other_versions() {
     let (code, dry) = asked(&["cache", "prune", "--dry-run"]);
     assert_eq!(code, Some(0), "{dry}");
     assert!(
-        dry.contains("would remove 0.1.96-2-nightly-free (2 MB)\n"),
+        dry.contains("would remove 0.9.96-2-nightly-free (2 MB)\n"),
         "{dry}"
     );
     assert_eq!(dry.matches("would remove").count(), 1, "{dry}");
@@ -11809,7 +11843,7 @@ fn the_cache_command_lists_and_prunes_only_folders_it_made_of_other_versions() {
     let (code, pruned) = asked(&["cache", "prune"]);
     assert_eq!(code, Some(0), "{pruned}");
     assert!(
-        pruned.contains("removed 0.1.96-2-nightly-free (2 MB)\n"),
+        pruned.contains("removed 0.9.96-2-nightly-free (2 MB)\n"),
         "{pruned}"
     );
     assert!(
@@ -11823,12 +11857,12 @@ fn the_cache_command_lists_and_prunes_only_folders_it_made_of_other_versions() {
         "{all}"
     );
     assert!(
-        all.contains("kept 0.1.97-2-nightly-used (2 MB): another process holds its file in-use: a server of that version, or another prune"),
+        all.contains("kept 0.9.97-2-nightly-used (2 MB): another process holds its file in-use: a server of that version, or another prune"),
         "{all}"
     );
     assert!(
         all.contains(
-            "kept 0.1.98-2-nightly-preparing (2 MB): another process holds its lock: a start of that version that prepares it, or another prune"
+            "kept 0.9.98-2-nightly-preparing (2 MB): another process holds its lock: a start of that version that prepares it, or another prune"
         ),
         "{all}"
     );
@@ -11840,9 +11874,9 @@ fn the_cache_command_lists_and_prunes_only_folders_it_made_of_other_versions() {
         left(),
         [
             "0.1.21-2-linked",
-            "0.1.97-2-nightly-used",
-            "0.1.98-2-nightly-preparing",
-            "0.1.99-2-similar",
+            "0.9.97-2-nightly-used",
+            "0.9.98-2-nightly-preparing",
+            "0.9.99-2-similar",
             own.as_str(),
             "notes-0.1.30",
         ]
@@ -11861,7 +11895,7 @@ fn the_cache_command_lists_and_prunes_only_folders_it_made_of_other_versions() {
         Live::put(
             &cache
                 .join(format!(
-                    ".rusterpret-removing-{}-0.1.9{number}-2-left",
+                    ".rusterpret-removing-{}-0.9.9{number}-2-left",
                     500 + number
                 ))
                 .join("library/lib.rlib"),
@@ -11869,7 +11903,7 @@ fn the_cache_command_lists_and_prunes_only_folders_it_made_of_other_versions() {
         );
     }
     let many: Vec<String> = (40..60)
-        .map(|minor| format!("0.1.{minor}-2-nightly-many"))
+        .map(|minor| format!("0.0.{minor}-2-nightly-many"))
         .collect();
     for name in &many {
         Live::put(
@@ -11888,7 +11922,7 @@ fn the_cache_command_lists_and_prunes_only_folders_it_made_of_other_versions() {
             .collect()
     });
     for number in 0..6 {
-        let left = format!("0.1.9{number}-2-left");
+        let left = format!("0.9.9{number}-2-left");
         let removed: usize = runs
             .iter()
             .map(|(_, said)| {
@@ -37766,6 +37800,24 @@ fn the_test_control_reads_the_pressure_of_the_disk_and_full_waits_above_its_limi
 }
 
 #[test]
+fn the_measurement_counts_the_processes_it_started_itself_as_its_own() {
+    let root = env!("CARGO_MANIFEST_DIR");
+    let script = format!(
+        "import os, subprocess, sys\nfrom pathlib import Path\nsys.path.insert(0, {root:?})\nfrom measure import Launched, Others\nchild = \"import subprocess, time\\nprint(subprocess.Popen(['sleep', '20'], process_group=0).pid, flush=True)\\ntime.sleep(20)\\n\"\nown = Launched('python3', ['python3', '-I', '-c', child], dict(os.environ), 0)\ngrand = own.line().strip()\nforeign = subprocess.Popen(['sleep', '20'], start_new_session=True)\nseen = Others(os.getsid(0)).scan()\ndeep = str(grand in seen) if Path('/proc/self/stat').exists() else 'by group'\nprint(str(own.process.pid) in seen, deep, str(foreign.pid) in seen)\nos.kill(int(grand), 9)\nown.process.kill()\nown.process.wait()\nown.ended()\nforeign.kill()\nforeign.wait()\nprint(own.process.pid in Others.OWN)\n"
+    );
+    let output = Command::new("python3")
+        .args(["-I", "-B", "-c", &script])
+        .output()
+        .expect("python3 must run");
+    let told = String::from_utf8_lossy(&output.stdout).into_owned();
+    assert!(
+        told == "False False True\nFalse\n" || told == "False by group True\nFalse\n",
+        "{told}\n{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
+
+#[test]
 fn the_tests_new_or_changed_since_the_last_tag_are_found_by_name_and_body() {
     let root = env!("CARGO_MANIFEST_DIR");
     let script = format!(
@@ -37829,7 +37881,7 @@ fn a_prune_leaves_the_folder_another_prune_is_removing() {
     let directory = Tangle::project("prune-working", "", None).directory;
     let cache = directory.join("cache");
     let own = std::process::id();
-    let aside = cache.join(format!(".rusterpret-removing-{own}-0.1.90-2-left"));
+    let aside = cache.join(format!(".rusterpret-removing-{own}-0.9.90-2-left"));
     Live::put(&aside.join("library/lib.rlib"), &vec![0; 10_000]);
     let working = cache.join(format!(".rusterpret-pruning-{own}.lock"));
     let held = fs::File::create(&working).expect("the lock of a prune at work");

@@ -1,6 +1,6 @@
 [package]
 name = "rusterpret"
-version = "0.1.39"
+version = "0.1.40"
 description = "A Rust interpreter and development server that reloads Rust code on request."
 edition = "2024"
 license = "MIT OR Apache-2.0"
@@ -31,3 +31,6 @@ include = [
     "!/docs/demo.gif",
     "!.DS_Store",
 ]
+
+[profile.release]
+codegen-units = 1
