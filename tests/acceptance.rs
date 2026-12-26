@@ -4740,6 +4740,257 @@ pub fn run(way: &str, count: &str) -> String {
     }
 }
 
+struct Copies;
+
+impl Copies {
+    const PAGE: &'static str = r#"use std::fs;
+
+pub fn run(case: &str) -> String {
+    let copied = match case {
+        "new" => fs::copy("plain.txt", "made-new.txt"),
+        "kept" => fs::copy("modes.txt", "made-modes.txt"),
+        "tool" => fs::copy("tool.sh", "made-tool.sh"),
+        "over" => fs::copy("plain.txt", "there.txt"),
+        "shut" => fs::copy("plain.txt", "shut.txt"),
+        "from-link" => fs::copy("link-to-plain", "made-from-link.txt"),
+        "to-link" => fs::copy("plain.txt", "link-to-there"),
+        "to-loose" => fs::copy("plain.txt", "link-to-nothing"),
+        "folder" => fs::copy("folder", "made-folder"),
+        "into" => fs::copy("plain.txt", "folder"),
+        "same" => fs::copy("same.txt", "same.txt"),
+        "missing" => fs::copy("absent.txt", "made-absent.txt"),
+        "nowhere" => fs::copy("plain.txt", "absent/made.txt"),
+        "empty" => fs::copy("empty.txt", "made-empty.txt"),
+        "large" => fs::copy("large.bin", "made-large.bin"),
+        "carried" => fs::copy("carried.txt", "made-carried.txt"),
+        "marked" => fs::copy("carried.txt", "marked.txt"),
+        _ => fs::copy("plain.txt", ".rusterpret-copy-named"),
+    };
+    format!("{:?}", copied.map_err(|error| (error.kind(), error.raw_os_error())))
+}
+"#;
+    const CASES: [&'static str; 17] = [
+        "new",
+        "kept",
+        "tool",
+        "over",
+        "shut",
+        "from-link",
+        "to-link",
+        "to-loose",
+        "folder",
+        "into",
+        "same",
+        "missing",
+        "nowhere",
+        "empty",
+        "large",
+        "carried",
+        "marked",
+    ];
+    const OLD: u64 = 1_500_000_000;
+
+    fn laid(place: &Path) {
+        fs::create_dir_all(place.join("folder")).expect("a folder");
+        let files: [(&str, &[u8], u32); 10] = [
+            ("plain.txt", b"plain bytes\n", 0o644),
+            ("modes.txt", b"with modes\n", 0o640),
+            ("tool.sh", b"#!/bin/sh\n", 0o755),
+            ("there.txt", b"what was there before, and longer\n", 0o600),
+            ("shut.txt", b"shut\n", 0o444),
+            ("same.txt", b"the same file\n", 0o644),
+            ("empty.txt", b"", 0o644),
+            ("carried.txt", b"carried\n", 0o644),
+            ("marked.txt", b"marked before\n", 0o644),
+            ("large.bin", &[7u8; 3 * 1024 * 1024 + 5], 0o600),
+        ];
+        for (name, bytes, mode) in files {
+            let path = place.join(name);
+            fs::write(&path, bytes).expect("a file of the table");
+            fs::set_permissions(&path, fs::Permissions::from_mode(mode)).expect("its mode");
+            let old = SystemTime::UNIX_EPOCH + Duration::from_secs(Self::OLD);
+            fs::File::options()
+                .write(mode & 0o200 != 0)
+                .read(true)
+                .open(&path)
+                .and_then(|file| file.set_modified(old))
+                .or_else(|_| Self::aged(&path))
+                .expect("its time");
+        }
+        for (name, target) in [
+            ("link-to-plain", "plain.txt"),
+            ("link-to-there", "there.txt"),
+            ("link-to-nothing", "nothing.txt"),
+        ] {
+            std::os::unix::fs::symlink(target, place.join(name)).expect("a link of the table");
+        }
+        if cfg!(target_os = "macos") {
+            Self::dressed(place);
+        }
+    }
+
+    fn aged(path: &Path) -> std::io::Result<()> {
+        let stamp = Command::new("touch")
+            .args(["-t", "201707140240.00"])
+            .arg(path)
+            .status()?;
+        match stamp.success() {
+            true => Ok(()),
+            false => Err(std::io::Error::other("touch failed")),
+        }
+    }
+
+    fn dressed(place: &Path) {
+        let ran = |program: &str, arguments: &[&str]| {
+            let done = Command::new(program)
+                .args(arguments)
+                .current_dir(place)
+                .output()
+                .expect("a tool of macOS must run");
+            assert!(
+                done.status.success(),
+                "{program} {arguments:?}: {}",
+                String::from_utf8_lossy(&done.stderr)
+            );
+        };
+        ran(
+            "xattr",
+            &["-w", "com.example.kept", "of the source", "carried.txt"],
+        );
+        ran(
+            "xattr",
+            &["-w", "com.example.own", "of the target", "marked.txt"],
+        );
+        ran("chflags", &["hidden", "carried.txt"]);
+        ran("chmod", &["+a", "everyone deny delete", "carried.txt"]);
+        fs::write(
+            place.join("carried.txt/..namedfork/rsrc"),
+            b"a resource fork",
+        )
+        .expect("a resource fork");
+    }
+
+    fn state(place: &Path) -> Vec<String> {
+        use std::os::unix::fs::MetadataExt;
+        let mut names: Vec<String> = fs::read_dir(place)
+            .expect("the folder of the table")
+            .filter_map(|entry| entry.ok())
+            .map(|entry| entry.file_name().to_string_lossy().into_owned())
+            .filter(|name| !name.ends_with(".rs"))
+            .collect();
+        names.sort();
+        let mut told = Vec::new();
+        for name in names {
+            let path = place.join(&name);
+            let data = fs::symlink_metadata(&path).expect("an entry of the table");
+            let content = match data.is_file() {
+                true => fs::read(&path)
+                    .map(|bytes| {
+                        format!(
+                            "{} bytes, sum {}",
+                            bytes.len(),
+                            bytes.iter().fold(0u64, |sum, byte| sum
+                                .wrapping_mul(31)
+                                .wrapping_add(u64::from(*byte)))
+                        )
+                    })
+                    .unwrap_or_else(|error| format!("{:?}", error.kind())),
+                false => String::from("no file"),
+            };
+            let mut line = format!(
+                "{name}: mode {:o}, links {}, old {}, {content}",
+                data.mode(),
+                data.nlink(),
+                data.mtime() as u64 == Self::OLD
+            );
+            if cfg!(target_os = "macos") && data.is_file() {
+                for (program, arguments) in [("xattr", vec!["-l"]), ("ls", vec!["-lOe"])] {
+                    let shown = Command::new(program)
+                        .args(arguments)
+                        .arg(&name)
+                        .current_dir(place)
+                        .output()
+                        .expect("a tool of macOS must run");
+                    let text = String::from_utf8_lossy(&shown.stdout);
+                    let kept: Vec<&str> = text
+                        .lines()
+                        .map(|shown| match program {
+                            "ls" => shown.split_whitespace().nth(4).unwrap_or(shown),
+                            _ => shown,
+                        })
+                        .collect();
+                    line.push_str(&format!(", {program} {kept:?}"));
+                }
+                let fork = fs::read(path.join("..namedfork/rsrc")).map(|bytes| bytes.len());
+                line.push_str(&format!(", fork {fork:?}"));
+            }
+            told.push(line);
+        }
+        told
+    }
+}
+
+#[test]
+fn a_copy_of_a_file_is_what_the_native_program_makes_of_it() {
+    for (name, options) in [
+        ("copies", &["--port", "0"][..]),
+        ("copies-interface", &["--port", "0", "--api"][..]),
+    ] {
+        let live = Live::folder_with(
+            name,
+            &[("index.rs", Live::DOUBLED), ("copies.rs", Copies::PAGE)],
+            options,
+        );
+        let work = live.directory.join("native");
+        let main = "\nfn main() {\n    print!(\"{}\", run(&std::env::args().nth(1).unwrap_or_default()));\n}\n";
+        let binary = Process::built("copies.rs", Copies::PAGE, main, &work);
+        let folder = work.join("folder");
+        let site = live.site("");
+        for place in [&folder, &site] {
+            Copies::laid(place);
+        }
+        for case in Copies::CASES {
+            let native = Command::new(&binary)
+                .arg(case)
+                .current_dir(&folder)
+                .output()
+                .expect("the native program must run");
+            assert!(native.status.success(), "{case}");
+            let reply = live.get(&format!("/copies?case={case}"));
+            assert_eq!(reply.status, 200, "{case}: {}", reply.body);
+            assert_eq!(
+                reply.body,
+                Foreign::expected(&String::from_utf8_lossy(&native.stdout)),
+                "{case}"
+            );
+        }
+        assert_eq!(Copies::state(&site), Copies::state(&folder));
+        let named = live.get("/copies?case=named");
+        match Foreign::apple() {
+            true => {
+                assert_eq!(named.status, 501, "{}", named.body);
+                assert!(
+                    named.body.contains(
+                        "which begins like the folder Rusterpret copies a file through on macOS (`.rusterpret-copy-`)"
+                    ),
+                    "{}",
+                    named.body
+                );
+                assert!(!site.join(".rusterpret-copy-named").exists());
+            }
+            false if options.contains(&"--api") => assert_eq!(named.status, 501, "{}", named.body),
+            false => assert_eq!((named.status, named.body.as_str()), (200, "Ok(12)")),
+        }
+        let left: Vec<String> = Copies::state(&site)
+            .into_iter()
+            .filter(|line| {
+                line.starts_with(".rusterpret-copy-") && !line.starts_with(".rusterpret-copy-named")
+            })
+            .collect();
+        assert!(left.is_empty(), "{left:?}");
+    }
+}
+
 #[test]
 fn files_answer_like_native_rust() {
     let live = Live::folder(

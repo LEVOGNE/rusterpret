@@ -1813,6 +1813,8 @@ enum Mishap {
     Climbing(String),
     Renumbered(usize),
     Standard(i32),
+    Reserved(String),
+    Uncopied(String, String),
 }
 
 impl From<i32> for Mishap {
@@ -2224,6 +2226,13 @@ impl<'f> Walk<'f> {
         part: std::ffi::OsString,
     ) -> Result<Way, Mishap> {
         let last = self.parts.is_empty();
+        if self.files.platform.apple
+            && part
+                .as_encoded_bytes()
+                .starts_with(Files::COPYING.as_bytes())
+        {
+            return Err(Mishap::Reserved(self.shown.clone()));
+        }
         match part.as_encoded_bytes() {
             b"." if last => Ok(Way::Reached(Reach::at(folder, within, part))),
             b"." => Ok(Way::Inside(folder, within)),
@@ -2378,6 +2387,9 @@ impl Files {
     const BAD: i32 = 9;
     const EXISTS: i32 = 17;
     const STAGED: &'static str = ".rusterpret-link-";
+    const COPYING: &'static str = ".rusterpret-copy-";
+    const COPIED: &'static str = "copy";
+    const OWN: u32 = 0o700;
     const NO_FOLDER: i32 = 20;
     const IS_FOLDER: i32 = 21;
     const LOOP: i32 = if cfg!(target_vendor = "apple") {
@@ -3602,6 +3614,72 @@ impl Files {
             .set_modified(data.modified()?))
     }
 
+    fn held(file: &fs::File) -> Option<PathBuf> {
+        use std::os::fd::AsRawFd;
+        let own = Self::identity(&file.metadata().ok()?);
+        [
+            format!("{}{}", Self::BY_DESCRIPTOR, file.as_raw_fd()),
+            format!("{}{}/{}", Self::BY_IDENTITY, own.0, own.1),
+        ]
+        .into_iter()
+        .map(PathBuf::from)
+        .find(|way| fs::metadata(way).is_ok_and(|data| Self::identity(&data) == own))
+    }
+
+    fn unbound(&self, opened: &Opened) -> Mishap {
+        Mishap::Unbound(opened.place.clone())
+    }
+
+    fn cloned(&self, source: &Opened, reach: &Reach) -> Result<u64, Mishap> {
+        use std::os::unix::fs::PermissionsExt;
+        reach.slashed_new()?;
+        if reach.folder.symlink_metadata(&reach.name).is_ok() {
+            return Err(Mishap::Code(Self::EXISTS));
+        }
+        let original = Self::held(&source.file).ok_or_else(|| self.unbound(source))?;
+        let made = reach.beside(&reach.name)?;
+        let name = format!(
+            "{}{:016x}{:016x}",
+            Self::COPYING,
+            RandomState::new().hash_one(std::process::id()),
+            RandomState::new().hash_one(SystemTime::now())
+        );
+        reach.folder.create_dir(&name).map_err(Self::failed)?;
+        let copied = reach
+            .folder
+            .open_dir_with(&name, &Self::searched())
+            .map_err(Self::failed)
+            .and_then(|stage| {
+                let unbound = || Mishap::Unbound(reach.within.join(&reach.name));
+                let own = Self::beside(&stage, std::ffi::OsStr::new(".")).ok_or_else(unbound)?;
+                fs::set_permissions(own, fs::Permissions::from_mode(Self::OWN))
+                    .map_err(Self::failed)?;
+                let staged =
+                    Self::beside(&stage, std::ffi::OsStr::new(Self::COPIED)).ok_or_else(unbound)?;
+                let copied = fs::copy(&original, &staged).map_err(Self::failed);
+                let placed = copied.and_then(|count| match fs::hard_link(&staged, &made) {
+                    Ok(()) => Ok(count),
+                    Err(error) if Self::code(&error) == Self::EXISTS => {
+                        Err(Mishap::Code(Self::EXISTS))
+                    }
+                    Err(error) => Err(Mishap::Uncopied(
+                        self.shown(&reach.within.join(&reach.name)),
+                        format!("a hard link to it failed ({error})"),
+                    )),
+                });
+                let _ = stage.remove_file(Self::COPIED);
+                placed
+            });
+        if let Err(error) = reach.folder.remove_dir(&name) {
+            self.journal.note(format!(
+                "rusterpret: {} was left behind by a copy of {} and could not be removed: {error}",
+                self.shown(&reach.within.join(&name)),
+                self.address
+            ));
+        }
+        copied
+    }
+
     fn clone_file(&self, from: i32, at: i32, path: &[u8]) -> Result<u64, Mishap> {
         use std::os::unix::fs::{FileExt, OpenOptionsExt, PermissionsExt};
         let source = self.opened(from)?;
@@ -3610,6 +3688,9 @@ impl Files {
             return Err(Mishap::Code(Platform::HOST.unsupported));
         }
         let reach = self.named(at, path)?;
+        if self.platform.apple {
+            return self.cloned(source, &reach);
+        }
         let mode = data.permissions().mode() & Self::CLONED;
         let mut options = fs::OpenOptions::new();
         options.write(true).create_new(true).mode(mode);
@@ -3642,6 +3723,14 @@ impl Files {
         use std::os::unix::fs::PermissionsExt;
         let (source, sink) = (self.opened(from)?, self.opened(to)?);
         let data = source.file.metadata().map_err(Self::failed)?;
+        let whole = flags == Self::COPY_KNOWN
+            && data.is_file()
+            && sink.file.metadata().is_ok_and(|other| other.is_file());
+        if self.platform.apple && whole {
+            let original = Self::held(&source.file).ok_or_else(|| self.unbound(source))?;
+            let target = Self::held(&sink.file).ok_or_else(|| self.unbound(sink))?;
+            return fs::copy(original, target).map_err(Self::failed);
+        }
         let mut copied = 0;
         if flags & Self::COPY_DATA != 0 && data.is_file() {
             copied = Self::pumped(&source.file, &sink.file, u64::MAX)?;
@@ -4622,6 +4711,13 @@ impl<'p> Machine<'p> {
             ))),
             Err(Mishap::Standard(stream)) => Err(Fault::Unsupported(format!(
                 "a copy of the standard stream {stream} or a write to the standard input"
+            ))),
+            Err(Mishap::Reserved(shown)) => Err(Fault::Unsupported(format!(
+                "the name {shown:?}, which begins like the folder Rusterpret copies a file through on macOS (`{}`)",
+                Files::COPYING
+            ))),
+            Err(Mishap::Uncopied(shown, reason)) => Err(Fault::Unsupported(format!(
+                "`fs::copy` to {shown:?} on macOS, where the copy the system made could not be put in its place: {reason}"
             ))),
             Err(Mishap::Renumbered(standard)) => Err(Fault::Unsupported(format!(
                 "a descriptor opened after the standard stream {standard} was closed (natively it gets the number {standard}, and what is printed afterwards goes to it)"
