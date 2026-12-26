@@ -4971,7 +4971,7 @@ fn a_copy_of_a_file_is_what_the_native_program_makes_of_it() {
                 assert_eq!(named.status, 501, "{}", named.body);
                 assert!(
                     named.body.contains(
-                        "which begins like the folder Rusterpret copies a file through on macOS (`.rusterpret-copy-`)"
+                        "which is or could be the folder Rusterpret copies a file through on macOS (its name begins with `.rusterpret-copy-`)"
                     ),
                     "{}",
                     named.body
@@ -4989,6 +4989,103 @@ fn a_copy_of_a_file_is_what_the_native_program_makes_of_it() {
             .collect();
         assert!(left.is_empty(), "{left:?}");
     }
+}
+
+#[test]
+fn no_page_reaches_the_folder_a_copy_is_made_through_under_any_name() {
+    const ENTER: &str = r#"use std::fs;
+
+pub fn run(way: &str, path: &str) -> String {
+    let told = match way {
+        "write" => fs::write(path, "planted").map(|()| String::new()),
+        "link" => std::os::unix::fs::symlink("/etc/hostname", path).map(|()| String::new()),
+        "remove" => fs::remove_dir(path).map(|()| String::new()),
+        "list" => fs::read_dir(path).map(|entries| entries.count().to_string()),
+        _ => fs::rename(path, "taken").map(|()| String::new()),
+    };
+    format!("{:?}", told.map_err(|error| error.kind()))
+}
+"#;
+    const REFUSED: &str = "which is or could be the folder Rusterpret copies a file through on macOS (its name begins with `.rusterpret-copy-`)";
+    if !Foreign::apple() {
+        return;
+    }
+    let gate = Gate::open();
+    let live = Live::watched(
+        "copy-folder",
+        &[
+            ("index.rs", Live::DOUBLED),
+            ("copies.rs", Copies::PAGE),
+            ("enter.rs", ENTER),
+        ],
+        &gate,
+        &["--port", "0"],
+        &[],
+    );
+    let site = live.site("");
+    fs::write(site.join("plain.txt"), "plain bytes\n").expect("the file to copy");
+    thread::scope(|scope| {
+        let copied = scope.spawn(|| live.get("/copies?case=new"));
+        let held = loop {
+            let held = gate.any();
+            match held.page.starts_with("copying ") {
+                true => break held,
+                false => held.release(),
+            }
+        };
+        let staged: Vec<String> = fs::read_dir(&site)
+            .expect("the served folder")
+            .filter_map(|entry| entry.ok())
+            .map(|entry| entry.file_name().to_string_lossy().into_owned())
+            .filter(|name| name.starts_with(".rusterpret-copy-"))
+            .collect();
+        assert_eq!(staged.len(), 1, "{staged:?}");
+        let made = fs::metadata(site.join(&staged[0])).expect("the folder of the copy");
+        assert_eq!(made.permissions().mode() & 0o777, 0o700);
+        fs::rename(site.join(&staged[0]), site.join("moved"))
+            .expect("the folder under another name");
+        for (way, path) in [
+            ("write", "moved/copy"),
+            ("link", "moved/copy"),
+            ("list", "moved"),
+            ("remove", "moved"),
+            ("rename", "moved"),
+            ("write", ".Rusterpret-Copy-x/copy"),
+            ("write", ".ru%C5%BFterpret-copy-x"),
+            ("list", ".RUSTERPRET-COPY-"),
+        ] {
+            let reply = gate.waved(|| live.get(&format!("/enter?way={way}&path={path}")));
+            assert_eq!(reply.status, 501, "{way} {path}: {}", reply.body);
+            assert!(reply.body.contains(REFUSED), "{way} {path}: {}", reply.body);
+        }
+        assert!(site.join("moved").is_dir());
+        assert!(
+            fs::read_dir(site.join("moved"))
+                .expect("the folder")
+                .next()
+                .is_none()
+        );
+        fs::rename(site.join("moved"), site.join(&staged[0]))
+            .expect("the folder under its name again");
+        held.release();
+        let reply = gate.waved(|| copied.join().expect("the request that copies"));
+        assert_eq!((reply.status, reply.body.as_str()), (200, "Ok(12)"));
+    });
+    assert_eq!(
+        fs::read(site.join("made-new.txt")).expect("the copy"),
+        b"plain bytes\n"
+    );
+    let left: Vec<String> = fs::read_dir(&site)
+        .expect("the served folder")
+        .filter_map(|entry| entry.ok())
+        .map(|entry| entry.file_name().to_string_lossy().into_owned())
+        .filter(|name| name.starts_with(".rusterpret-copy-") || name == "moved" || name == "taken")
+        .collect();
+    assert!(left.is_empty(), "{left:?}");
+    let other = gate.waved(|| live.get("/enter?way=write&path=.r%C3%A9sum%C3%A9"));
+    assert_eq!(other.status, 501, "{}", other.body);
+    let plain = gate.waved(|| live.get("/enter?way=write&path=.rest"));
+    assert_eq!((plain.status, plain.body.as_str()), (200, "Ok(\"\")"));
 }
 
 #[test]

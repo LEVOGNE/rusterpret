@@ -2227,9 +2227,7 @@ impl<'f> Walk<'f> {
     ) -> Result<Way, Mishap> {
         let last = self.parts.is_empty();
         if self.files.platform.apple
-            && part
-                .as_encoded_bytes()
-                .starts_with(Files::COPYING.as_bytes())
+            && (Files::reserved(part.as_encoded_bytes()) || Files::staging(&folder))
         {
             return Err(Mishap::Reserved(self.shown.clone()));
         }
@@ -2331,6 +2329,11 @@ impl<'f> Walk<'f> {
             return Err(Mishap::Outside(self.shown));
         }
         let found = reach.folder.symlink_metadata(&reach.name);
+        if self.files.platform.apple
+            && (Files::staging(&reach.folder) || found.as_ref().is_ok_and(Files::staged))
+        {
+            return Err(Mishap::Reserved(self.shown));
+        }
         if self.follow
             && self.slash
             && !self.loose
@@ -3614,6 +3617,37 @@ impl Files {
             .set_modified(data.modified()?))
     }
 
+    fn copying() -> &'static Mutex<HashSet<(u64, u64)>> {
+        static NOW: std::sync::OnceLock<Mutex<HashSet<(u64, u64)>>> = std::sync::OnceLock::new();
+        NOW.get_or_init(Mutex::default)
+    }
+
+    fn staged(data: &fs::Metadata) -> bool {
+        let now = Self::copying()
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        !now.is_empty() && now.contains(&Self::identity(data))
+    }
+
+    fn staging(folder: &fs::Dir) -> bool {
+        let none = Self::copying()
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .is_empty();
+        !none && folder.self_metadata().is_ok_and(|data| Self::staged(&data))
+    }
+
+    fn reserved(part: &[u8]) -> bool {
+        for (index, letter) in Self::COPYING.bytes().enumerate() {
+            match part.get(index) {
+                Some(found) if found.eq_ignore_ascii_case(&letter) => {}
+                Some(found) => return !found.is_ascii(),
+                None => return false,
+            }
+        }
+        true
+    }
+
     fn held(file: &fs::File) -> Option<PathBuf> {
         use std::os::fd::AsRawFd;
         let own = Self::identity(&file.metadata().ok()?);
@@ -3645,17 +3679,37 @@ impl Files {
             RandomState::new().hash_one(SystemTime::now())
         );
         reach.folder.create_dir(&name).map_err(Self::failed)?;
+        let shown = self.shown(&reach.within.join(&reach.name));
+        let changed = || {
+            Mishap::Uncopied(
+                shown.clone(),
+                String::from("the folder made for the copy was changed by another program"),
+            )
+        };
+        let mut kept = None;
         let copied = reach
             .folder
             .open_dir_with(&name, &Self::searched())
             .map_err(Self::failed)
             .and_then(|stage| {
+                let own = Self::identity(&stage.self_metadata().map_err(Self::failed)?);
+                Self::copying()
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .insert(own);
+                kept = Some(own);
                 let unbound = || Mishap::Unbound(reach.within.join(&reach.name));
-                let own = Self::beside(&stage, std::ffi::OsStr::new(".")).ok_or_else(unbound)?;
-                fs::set_permissions(own, fs::Permissions::from_mode(Self::OWN))
+                let inside = Self::beside(&stage, std::ffi::OsStr::new(".")).ok_or_else(unbound)?;
+                let named = reach.folder.symlink_metadata(&name).map_err(Self::failed)?;
+                let empty = fs::read_dir(&inside).is_ok_and(|mut entries| entries.next().is_none());
+                if !named.is_dir() || Self::identity(&named) != own || !empty {
+                    return Err(changed());
+                }
+                fs::set_permissions(&inside, fs::Permissions::from_mode(Self::OWN))
                     .map_err(Self::failed)?;
                 let staged =
                     Self::beside(&stage, std::ffi::OsStr::new(Self::COPIED)).ok_or_else(unbound)?;
+                Gate::pass("copying", &shown);
                 let copied = fs::copy(&original, &staged).map_err(Self::failed);
                 let placed = copied.and_then(|count| match fs::hard_link(&staged, &made) {
                     Ok(()) => Ok(count),
@@ -3663,14 +3717,23 @@ impl Files {
                         Err(Mishap::Code(Self::EXISTS))
                     }
                     Err(error) => Err(Mishap::Uncopied(
-                        self.shown(&reach.within.join(&reach.name)),
+                        shown.clone(),
                         format!("a hard link to it failed ({error})"),
                     )),
                 });
                 let _ = stage.remove_file(Self::COPIED);
+                let _ = fs::remove_dir(&inside);
                 placed
             });
-        if let Err(error) = reach.folder.remove_dir(&name) {
+        if let Some(own) = kept {
+            Self::copying()
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .remove(&own);
+        }
+        if reach.folder.symlink_metadata(&name).is_ok()
+            && let Err(error) = reach.folder.remove_dir(&name)
+        {
             self.journal.note(format!(
                 "rusterpret: {} was left behind by a copy of {} and could not be removed: {error}",
                 self.shown(&reach.within.join(&name)),
@@ -3727,6 +3790,7 @@ impl Files {
             && data.is_file()
             && sink.file.metadata().is_ok_and(|other| other.is_file());
         if self.platform.apple && whole {
+            self.pair(from, to)?;
             let original = Self::held(&source.file).ok_or_else(|| self.unbound(source))?;
             let target = Self::held(&sink.file).ok_or_else(|| self.unbound(sink))?;
             return fs::copy(original, target).map_err(Self::failed);
@@ -4713,7 +4777,7 @@ impl<'p> Machine<'p> {
                 "a copy of the standard stream {stream} or a write to the standard input"
             ))),
             Err(Mishap::Reserved(shown)) => Err(Fault::Unsupported(format!(
-                "the name {shown:?}, which begins like the folder Rusterpret copies a file through on macOS (`{}`)",
+                "{shown:?}, which is or could be the folder Rusterpret copies a file through on macOS (its name begins with `{}`)",
                 Files::COPYING
             ))),
             Err(Mishap::Uncopied(shown, reason)) => Err(Fault::Unsupported(format!(
