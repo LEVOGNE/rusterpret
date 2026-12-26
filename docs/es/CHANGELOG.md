@@ -66,6 +66,7 @@ No es la medición completa de un release: la 0.1.43 corrige dos respuestas err�
 - **La petición detenida por el límite de pasos:** 477.877 y 480.983 ms con la 0.1.40, 485.836 y 484.701 ms con la 0.1.41, 483.655 y 482.837 ms con la 0.1.42, 483.645 y 485.103 ms con la 0.1.43.
 - **Las mismas rondas un estado del programa antes** (antes de la corrección de F25) dieron 31.931 y 31.625 ms, 31.986 y 31.977 ms, 32.033 y 31.991 ms, 31.858 y 31.937 ms para las cuatro versiones.
 - Lo que cambió en el camino de una petición: el recorrido de una ruta lee dos números de la tabla del destino en lugar de una constante, y para un destino de Apple pregunta si una carpeta es la carpeta de una copia. No medido por separado.
+- **Añadido el 2026-12-27, la medición completa en una máquina en reposo:** cada fase de `measure.py`, de 23:04 a 00:39, con la 0.1.42 y la 0.1.43 tal como se instalan desde crates.io; las 37 esperas a una carga por debajo de 0.9 la alcanzaron (`BENCHMARKS.md`, `research/2026-12-26-0.1.43/measurement-full/`). Diez de doce peticiones se solapan, dos quedan más bajas y ninguna más alta. fib(27) tarda 31.696 a 31.764 ms junto a 31.549 a 32.250 ms, la petición detenida por el límite de pasos 477.198 a 486.877 ms junto a 484.081 a 491.646 ms. Un programa de ejemplo, `math.rs`, queda un 1.6 por ciento más alto, por debajo del umbral. El primer arranque con una carpeta de caché vacía, `endurance`, las páginas con la interfaz, el playground y un proyecto con un crate quedan como con la 0.1.42.
 
 ### Verificación de la 0.1.43
 

@@ -65,6 +65,7 @@ Nicht die vollständige Messung eines Release: 0.1.43 korrigiert zwei falsche An
 - **Die vom Schrittlimit gestoppte Anfrage:** 477.877 und 480.983 ms mit 0.1.40, 485.836 und 484.701 ms mit 0.1.41, 483.655 und 482.837 ms mit 0.1.42, 483.645 und 485.103 ms mit 0.1.43.
 - **Dieselben Runden einen Stand des Programms früher** (vor der Korrektur von F25) ergaben 31.931 und 31.625 ms, 31.986 und 31.977 ms, 32.033 und 31.991 ms, 31.858 und 31.937 ms für die vier Versionen.
 - Was sich auf dem Weg einer Anfrage geändert hat: Das Abgehen eines Pfads liest zwei Zahlen aus der Tabelle des Ziels statt einer Konstante, und für ein Ziel von Apple fragt es, ob ein Ordner der Ordner einer Kopie ist. Nicht getrennt gemessen.
+- **Am 2026-12-27 ergänzt, die vollständige Messung auf einer ruhigen Maschine:** jede Phase von `measure.py`, von 23:04 bis 00:39, mit 0.1.42 und 0.1.43, wie von crates.io installiert; alle 37 Wartezeiten auf eine Last unter 0.9 erreichten sie (`BENCHMARKS.md`, `research/2026-12-26-0.1.43/measurement-full/`). Zehn von zwölf Anfragen überlappen, zwei liegen niedriger und keine höher. fib(27) dauert 31.696 bis 31.764 ms neben 31.549 bis 32.250 ms, die vom Schrittlimit gestoppte Anfrage 477.198 bis 486.877 ms neben 484.081 bis 491.646 ms. Ein Beispielprogramm, `math.rs`, liegt 1.6 Prozent höher, unter der Schwelle. Der erste Start mit einem leeren Cache-Ordner, `endurance`, die Seiten mit der Schnittstelle, der Playground und ein Projekt mit einem Crate sind wie mit 0.1.42.
 
 ### Überprüfung von 0.1.43
 

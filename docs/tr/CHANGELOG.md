@@ -65,6 +65,7 @@ Bir release'in tam ölçümü değil: 0.1.43 iki yanlış yanıtı düzeltir ve 
 - **Adım sınırının durdurduğu istek:** 0.1.40 ile 477.877 ve 480.983 ms, 0.1.41 ile 485.836 ve 484.701 ms, 0.1.42 ile 483.655 ve 482.837 ms, 0.1.43 ile 483.645 ve 485.103 ms.
 - **Programın bir önceki durumunda aynı turlar** (F25'in düzeltmesinden önce) dört sürüm için 31.931 ve 31.625 ms, 31.986 ve 31.977 ms, 32.033 ve 31.991 ms, 31.858 ve 31.937 ms verdi.
 - Bir isteğin yolunda değişen: bir yolun yürünmesi tek bir sabit yerine hedefin tablosundan iki sayı okur ve bir Apple hedefi için bir klasörün bir kopyanın klasörü olup olmadığını sorar. Ayrıca ölçülmedi.
+- **2026-12-27'de eklendi, sakin bir makinede tam ölçüm:** `measure.py` betiğinin her aşaması, 23:04'ten 00:39'a kadar, crates.io'dan kuruldukları haliyle 0.1.42 ve 0.1.43 ile; 0.9'un altında bir yük için 37 beklemenin hepsi ona ulaştı (`BENCHMARKS.md`, `research/2026-12-26-0.1.43/measurement-full/`). On iki isteğin onu örtüşür, ikisi daha düşüktür ve hiçbiri daha yüksek değildir. fib(27) 31.549 ila 32.250 ms'nin yanında 31.696 ila 31.764 ms sürer, adım sınırının durdurduğu istek 484.081 ila 491.646 ms'nin yanında 477.198 ila 486.877 ms. Bir örnek program, `math.rs`, yüzde 1.6 daha yüksektir, eşiğin altında. Boş bir önbellek klasörüyle ilk başlatma, `endurance`, arayüzlü sayfalar, playground ve bir crate'li bir proje 0.1.42'deki gibidir.
 
 ### 0.1.43'ün doğrulanması
 

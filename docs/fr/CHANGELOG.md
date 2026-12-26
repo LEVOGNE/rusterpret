@@ -66,6 +66,7 @@ Pas la mesure complète d'une release : la 0.1.43 corrige deux réponses fausses
 - **La requête arrêtée par la limite de pas :** 477.877 et 480.983 ms avec la 0.1.40, 485.836 et 484.701 ms avec la 0.1.41, 483.655 et 482.837 ms avec la 0.1.42, 483.645 et 485.103 ms avec la 0.1.43.
 - **Les mêmes tours, un état du programme plus tôt** (avant la correction de F25), ont donné 31.931 et 31.625 ms, 31.986 et 31.977 ms, 32.033 et 31.991 ms, 31.858 et 31.937 ms pour les quatre versions.
 - Ce qui a changé sur le chemin d'une requête : le parcours d'un chemin lit deux nombres dans la table de la cible au lieu d'une constante, et pour une cible d'Apple il demande si un dossier est le dossier d'une copie. Non mesuré à part.
+- **Ajouté le 2026-12-27, la mesure complète sur une machine calme :** chaque phase de `measure.py`, de 23:04 à 00:39, avec la 0.1.42 et la 0.1.43 telles qu'installées depuis crates.io ; les 37 attentes d'une charge inférieure à 0.9 l'ont toutes atteinte (`BENCHMARKS.md`, `research/2026-12-26-0.1.43/measurement-full/`). Dix requêtes sur douze se chevauchent, deux sont plus basses et aucune plus haute. fib(27) prend 31.696 à 31.764 ms à côté de 31.549 à 32.250 ms, la requête arrêtée par la limite de pas 477.198 à 486.877 ms à côté de 484.081 à 491.646 ms. Un programme d'exemple, `math.rs`, se trouve 1.6 pour cent plus haut, sous le seuil. Le premier démarrage avec un dossier de cache vide, `endurance`, les pages avec l'interface, le playground et un projet avec un crate sont comme avec la 0.1.42.
 
 ### Vérification de la 0.1.43
 

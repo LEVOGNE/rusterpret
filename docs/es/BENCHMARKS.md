@@ -168,6 +168,66 @@ rondas, milisegundos (`research/2026-12-26-0.1.43/one-function/`).
 - **No buscado:** qué propiedad del código máquina mueve el tiempo. Las vías para averiguarlo, la
   alineación del bucle y de las funciones y el orden de las funciones, siguen abiertas (M16).
 
+### La medición completa de la 0.1.43, añadida el 2026-12-27
+
+Medida de 23:04 del 2026-12-26 a 00:39 en una máquina en reposo, después de la publicación. Cada fase
+de `measure.py` corrió con ambos programas tal como se instalan desde crates.io, la 0.1.42 con
+2,713,472 bytes y la 0.1.43 con 2,732,456 bytes; el registro dice «built alike»
+(`research/2026-12-26-0.1.43/measurement-full/`). Las 37 esperas a una carga por debajo de 0.9 la
+alcanzaron, la más larga tras 125 s, y otros procesos usaron 0.02 a 0.06 procesadores durante una
+ejecución. La presión de entrada y salida que informa el kernel, leída cada 30 s durante toda la
+ejecución, fue del 0.1 por ciento de los últimos 10 s de mediana, del 32.5 por ciento en el p95 y del
+67.6 por ciento como máximo. La mediana y el p95 más bajos y más altos de tres ejecuciones por
+turnos, milisegundos.
+
+| Medición | Muestras | 0.1.42 mediana | 0.1.42 p95 | 0.1.43 mediana | 0.1.43 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| arranque del proceso hasta que el puerto está abierto | 20 | 7.440 a 7.734 | 7.844 a 9.228 | 7.261 a 7.405 | 8.131 a 10.013 |
+| primera petición de un proceso nuevo | 20 | 36.762 a 43.773 | 55.036 a 59.571 | 36.113 a 38.825 | 45.850 a 53.892 |
+| petición sobre una versión reutilizada, 7 líneas | 5,000 | 0.182 a 0.190 | 0.240 a 0.254 | 0.161 a 0.199 | 0.202 a 0.239 |
+| petición después de una edición, 7 líneas | 300 | 6.239 a 6.281 | 8.779 a 9.139 | 6.167 a 6.279 | 7.710 a 9.616 |
+| petición después de una edición, 59 líneas | 300 | 7.925 a 8.017 | 10.648 a 11.719 | 7.951 a 8.020 | 9.214 a 11.012 |
+| petición después de una edición, error de tipos | 300 | 10.395 a 10.568 | 11.598 a 14.906 | 10.399 a 10.516 | 12.537 a 15.151 |
+| petición después de una edición, 196 líneas | 300 | 35.620 a 36.155 | 45.862 a 48.930 | 35.727 a 36.115 | 45.803 a 50.111 |
+| petición después de una edición de un módulo, 101 líneas | 300 | 24.802 a 24.908 | 33.791 a 34.264 | 24.771 a 24.868 | 32.709 a 33.838 |
+| petición fib(27) interpretada | 30 | 31.549 a 32.250 | 33.128 a 34.580 | 31.696 a 31.764 | 32.655 a 33.166 |
+| petición detenida por el límite de pasos | 10 | 484.081 a 491.646 | 496.290 a 505.831 | 477.198 a 486.877 | 486.261 a 507.262 |
+| formulario que guarda un expediente (`sync_all`) | 300 | 66.984 a 67.043 | 78.158 a 78.186 | 66.993 a 67.096 | 78.152 a 100.675 |
+| formulario para un expediente que ya está guardado | 300 | 0.424 a 0.460 | 0.528 a 0.769 | 0.414 a 0.422 | 0.705 a 0.735 |
+
+- **Las medianas de diez filas se solapan con las de la 0.1.42, dos quedan más bajas y ninguna más
+  alta:** el arranque del proceso, 7.261 a 7.405 ms junto a 7.440 a 7.734 ms, y el formulario para un
+  expediente que ya está guardado, 0.414 a 0.422 ms junto a 0.424 a 0.460 ms. Nada en la 0.1.43 se
+  cambió para ninguno de los dos, y ninguno se toma por una ganancia.
+- **Las filas del intérprete se solapan:** fib(27) tarda 31.696 a 31.764 ms junto a 31.549 a 32.250
+  ms, la petición detenida por el límite de pasos 477.198 a 486.877 ms junto a 484.081 a 491.646 ms.
+  Coincide con las rondas por turnos de arriba.
+- **De los once programas de ejemplo uno queda fuera,** `math.rs` con 3.267 a 3.315 ms junto a 3.215
+  a 3.252 ms, un 1.6 por ciento más alto con los mismos pasos: por debajo del umbral del 4 por
+  ciento, nombrado y no leído como una pérdida.
+- **El primer arranque con una carpeta de caché vacía** tarda 14.29 a 14.96 s con la 0.1.43 y 14.61
+  a 14.74 s con la 0.1.42, tres arranques de cada una por turnos.
+- **`endurance`, tres ejecuciones:** una preparación de 196 líneas tarda 35.4 a 35.6 ms de mediana
+  con un cliente y 35.5 a 35.7 ms con cuatro clientes en cuatro páginas en una máquina en reposo, y
+  100.9 a 101.6 ms mientras todos los procesadores están ocupados. Tras 5,001 preparaciones de un
+  cliente el proceso de análisis retiene 62.2 a 62.7 MiB de memoria anónima.
+- **24 páginas, cada una pedida una vez y editada dos veces, con la interfaz:** el servidor retiene
+  43.5 MiB de memoria anónima al final con ambos programas, el proceso de análisis 132.2 MiB con la
+  0.1.43 y 135.1 MiB con la 0.1.42.
+- **La ejecución larga de `measure.py`, cuatro clientes en cuatro páginas,** 100,000 preparaciones
+  con la 0.1.43 y 20,000 con la 0.1.42: tras 20,000 los procesos de análisis retienen 338.9 MiB de
+  memoria anónima donde la 0.1.42 retiene 319.7 MiB, y 353.3 MiB tras 100,000. Uno de los cuatro de
+  la 0.1.43 estuvo en el escalón más alto de unos 93 MiB desde 20,000, los demás cerca de 73 MiB,
+  como los cuatro de la 0.1.42 (M1 del inventario).
+- **El playground, tres ejecuciones de 15 sesiones:** un guardado hasta que la vista previa lo
+  muestra tarda 20.9 a 21.1 ms de mediana; ambos procesos de una sesión retienen 147.3 a 147.9 MiB
+  tras 200 guardados.
+- **Un proyecto con un crate, tres ejecuciones:** el primer arranque prepara las dependencias en 392
+  a 412 ms, los arranques posteriores tardan 125 a 129 ms; la petición tras un cambio de la página
+  tarda 6.82 a 6.92 ms de mediana, tras un cambio de `Cargo.toml` 131.7 a 133.4 ms. Con un paquete de
+  otras comprobaciones de desbordamiento los arranques posteriores tardan 248.48 a 248.94 ms y la
+  petición tras un cambio de `Cargo.toml` 246.29 a 248.21 ms.
+
 ### La 0.1.43 en un Mac, añadida el 2026-12-26
 
 Ejecuciones sueltas de la 0.1.43 publicada en un Mac con Apple Silicon (macOS 27.3,
