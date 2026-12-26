@@ -49,6 +49,13 @@ décrit ses phases.
 
 ## 0.1.40
 
+**Corrigé après la publication :** les chiffres de cette section comparent des compilations de
+checkouts. Les programmes installés, interrogés ensuite en 15 tours à tour de rôle, ont pris
+32.185 ms (0.1.38), 31.485 ms (0.1.39) et 31.758 ms (0.1.40) pour fib(27) : avec 16 unités, chaque
+compilation tombe quelque part dans un intervalle d'environ 2.5 pour cent, et la perte nommée
+ci-dessous était une perte de la compilation du checkout de la 0.1.39, non du programme que les
+utilisateurs ont installé (changelog, « Publication de la 0.1.40 »).
+
 Mesuré le 2026-12-25 et le 2026-12-26 sur la machine Linux décrite sous 0.0.3, avec la même
 toolchain que la 0.1.39, sur une machine calme. Ce qui a changé : aucune ligne du programme ; sa
 compilation release est une seule unité (`codegen-units = 1`) là où elle était découpée en 16. Pour
@@ -257,6 +264,10 @@ hauts des trois exécutions, en millisecondes.
   7.282 à 7.464 ms à côté de 6.969 à 7.071 ms. Dans les deux mesures, les deux requêtes qui ne font
   qu'interpréter penchent vers le haut avec la 0.1.39, de 1 pour cent au plus ; savoir si c'est le
   programme reste ouvert et sera circonscrit dans la prochaine version (M13).
+- **Corrigé le 2026-12-26, après la publication de la 0.1.40 :** ce qui suit vaut pour les deux
+  compilations des checkouts. Telle qu'installée depuis crates.io, la 0.1.39 a pris 31.485 ms pour
+  fib(27) et la 0.1.38 32.185 ms, la médiane de 15 tours à tour de rôle : la 0.1.39 installée
+  n'était pas plus lente (changelog de la 0.1.40, « Publication »).
 - **Ajouté le 2026-12-26, la cause :** avec les deux programmes compilés de la même façon, comme
   compilations release de leurs checkouts, la 0.1.39 a pris 31.998 ms pour fib(27) là où la 0.1.38
   a pris 31.279 ms, la médiane de 15 tours à tour de rôle, et 482.641 ms à côté de 475.868 ms à la

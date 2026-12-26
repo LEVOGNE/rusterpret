@@ -48,6 +48,13 @@ beschreibt seine Phasen.
 
 ## 0.1.40
 
+**Nach der Veröffentlichung berichtigt:** Die Zahlen dieses Abschnitts vergleichen Builds von
+Checkouts. Die installierten Programme, danach in 15 Runden im Wechsel gefragt, brauchten 32.185 ms
+(0.1.38), 31.485 ms (0.1.39) und 31.758 ms (0.1.40) für fib(27): Mit 16 Einheiten landet jeder Build
+irgendwo innerhalb von etwa 2.5 Prozent, und der unten genannte Verlust war einer des Builds des
+Checkouts von 0.1.39, nicht des Programms, das Nutzer installiert haben (Changelog, „Veröffentlichung
+von 0.1.40“).
+
 Gemessen am 2026-12-25 und 2026-12-26 auf der unter 0.0.3 beschriebenen Linux-Maschine, mit derselben
 Toolchain wie 0.1.39, auf einer ruhigen Maschine. Was sich geändert hat: keine Zeile des Programms;
 sein Release-Build ist eine Einheit (`codegen-units = 1`), wo er in 16 geteilt wurde. Zum ersten Mal
@@ -250,6 +257,10 @@ Millisekunden.
   7.282 bis 7.464 ms neben 6.969 bis 7.071 ms. In beiden Messungen neigen die zwei Anfragen, die nur
   interpretieren, mit 0.1.39 nach oben, um höchstens 1 Prozent; ob das am Programm liegt, ist offen
   und wird in der nächsten Version eingegrenzt (M13).
+- **Berichtigt am 2026-12-26, nach der Veröffentlichung von 0.1.40:** Was folgt, gilt für die beiden
+  Builds der Checkouts. Wie von crates.io installiert, brauchte 0.1.39 für fib(27) 31.485 ms und 0.1.38
+  32.185 ms, der Median von 15 Runden im Wechsel: Das installierte 0.1.39 war nicht langsamer (Changelog
+  von 0.1.40, „Veröffentlichung“).
 - **Ergänzt am 2026-12-26, die Ursache:** Mit beiden Programmen auf dieselbe Weise gebaut, als
   Release-Builds ihrer Checkouts, brauchte 0.1.39 für fib(27) 31.998 ms, wo 0.1.38 31.279 ms
   brauchte, der Median von 15 Runden im Wechsel, und am Schrittlimit 482.641 ms neben 475.868 ms.

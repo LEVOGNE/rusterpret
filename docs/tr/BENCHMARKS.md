@@ -47,6 +47,12 @@ anlatır.
 
 ## 0.1.40
 
+**Yayından sonra düzeltildi:** bu bölümün sayıları checkout derlemelerini karşılaştırır. Ardından
+sırayla 15 turda sorulan kurulu programlar fib(27) için 32.185 ms (0.1.38), 31.485 ms (0.1.39) ve
+31.758 ms (0.1.40) sürdü: 16 birimle her derleme yaklaşık yüzde 2.5'lik bir aralık içinde bir yere
+düşer ve aşağıda adı geçen kayıp, kullanıcıların kurduğu programın değil, 0.1.39'un checkout
+derlemesinin kaybıydı (değişiklik günlüğü, "0.1.40'ın yayını").
+
 2026-12-25 ve 2026-12-26'da, 0.0.3 altında anlatılan Linux makinesinde, 0.1.39 ile aynı
 toolchain'le, sakin bir makinede ölçüldü. Değişen: programın hiçbir satırı; release derlemesi, 16
 birime bölündüğü yerde artık tek bir birimdir (`codegen-units = 1`). İlk kez bir ölçümün iki
@@ -248,6 +254,10 @@ milisaniye.
   ila 7.464 ms ile 6.969 ila 7.071 ms'nin yanında. Her iki ölçümde de yalnızca yorumlayan iki istek
   0.1.39 ile daha yükseğe eğilim gösterir, en fazla yüzde 1; bunun programdan kaynaklanıp
   kaynaklanmadığı açıktır ve bir sonraki sürümde daraltılır (M13).
+- **2026-12-26'da, 0.1.40'ın yayınından sonra düzeltildi:** aşağıdaki, checkout'ların iki
+  derlemesi için geçerlidir. crates.io'dan kurulduğu haliyle 0.1.39 fib(27) için 31.485 ms sürdü,
+  0.1.38 ise 32.185 ms, sırayla 15 turun medyanı: kurulu 0.1.39 daha yavaş değildi (0.1.40'ın
+  değişiklik günlüğü, "Yayın").
 - **2026-12-26'da eklendi, neden:** iki program aynı biçimde, checkout'larının release derlemeleri
   olarak derlendiğinde, 0.1.39 fib(27) için 31.998 ms sürdü, 0.1.38 ise 31.279 ms, sırayla 15
   turun medyanı, ve adım sınırında 475.868 ms'nin yanında 482.641 ms. Yorumlayıcının hiçbir satırı
