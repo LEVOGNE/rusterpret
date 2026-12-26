@@ -27146,7 +27146,7 @@ impl Cli {
                 );
                 return ExitCode::from(2);
             }
-            journal.note(&Workers::promised(memory));
+            journal.note(Workers::promised(memory));
         }
         let guarded = options.api || !served;
         let cache = match Library::settled(guarded.then(|| site.folder())) {
