@@ -82,8 +82,65 @@ installed.
 
 ## 0.1.41
 
-The first measurement with both programs as a user installs them. Its numbers take the place of
-this sentence before the tag.
+**Not on a quiet machine, and not the full measurement of the release.** The daily check of the
+system (`aide`) loaded the disk from 04:24 on 2026-12-26 into the afternoon: none of the 12 waits
+for a load below 0.9 reached it, and the pressure of input and output the kernel reports, read
+every 30 s, was 67.6 percent of the last 10 s in median, 91.5 percent at the p95 and 94.5 percent
+at most. 0.1.41 corrects a fault of security, and the coordinator decided that it does not wait
+for a quiet disk. What stands here are the phases `benchmarks`, `crates` and `instances` of
+`measure.py`, from 12:07 to 12:40; other processes used 0.02 to 0.08 processors during a run. The
+full measurement follows on a quiet disk and is added below.
+
+It is the first measurement with both programs as a user installs them: 0.1.40 from crates.io
+(2,705,784 bytes) and 0.1.41 from its packaged crate, installed outside the checkout (2,712,704
+bytes); the log names both with the first digits of their hashes and says "built alike"
+(`research/2026-12-26-0.1.41/measurement-under-pressure/`). What changed on the way of a request:
+the closing of the standard library runs after a page was stopped at a limit; the rest is refusals
+before a preparation and an option that is off.
+
+### Requests in 0.1.41
+
+Three runs of the benchmark per program in turn, without the interface, the library dropped from
+the page cache before every run. The lowest and the highest median and p95 of the three runs,
+milliseconds, under the pressure named above.
+
+| Measurement | Samples | 0.1.40 median | 0.1.40 p95 | 0.1.41 median | 0.1.41 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| process start until the port is open | 20 | 6.917 to 6.997 | 7.660 to 11.367 | 6.957 to 7.094 | 7.827 to 10.442 |
+| first request of a fresh process | 20 | 36.049 to 37.556 | 48.926 to 50.612 | 35.254 to 35.891 | 37.749 to 59.295 |
+| request on a reused version, 7 lines | 5,000 | 0.147 to 0.198 | 0.181 to 0.223 | 0.169 to 0.182 | 0.221 to 0.246 |
+| request after an edit, 7 lines | 300 | 6.229 to 6.305 | 8.925 to 9.374 | 6.146 to 6.223 | 7.192 to 9.218 |
+| request after an edit, 59 lines | 300 | 7.851 to 8.020 | 8.775 to 10.376 | 7.905 to 8.104 | 8.935 to 11.254 |
+| request after an edit, type error | 300 | 10.390 to 10.648 | 13.710 to 14.866 | 10.472 to 10.543 | 12.977 to 15.384 |
+| request after an edit, 196 lines | 300 | 35.588 to 35.919 | 46.752 to 48.629 | 35.513 to 35.815 | 47.568 to 49.943 |
+| request after an edit of a module, 101 lines | 300 | 24.710 to 25.016 | 32.897 to 81.562 | 24.758 to 24.919 | 34.300 to 34.659 |
+| request fib(27) interpreted | 30 | 31.258 to 31.627 | 32.412 to 33.679 | 31.302 to 31.817 | 33.108 to 34.488 |
+| request stopped by the step limit | 10 | 482.519 to 491.702 | 494.629 to 534.813 | 472.963 to 491.730 | 492.743 to 500.573 |
+| form that stores a case (`sync_all`) | 300 | 167.165 to 211.928 | 199.733 to 268.426 | 133.283 to 233.704 | 156.012 to 437.192 |
+| form for a case that is stored already | 300 | 0.402 to 0.441 | 0.762 to 0.806 | 0.413 to 0.446 | 0.545 to 0.771 |
+
+- **The medians of ten rows overlap with those of 0.1.40, two lie lower and none higher:** the
+  first request of a fresh process, 35.254 to 35.891 ms beside 36.049 to 37.556 ms, and the request
+  after an edit of 7 lines, 6.146 to 6.223 ms beside 6.229 to 6.305 ms. Under this pressure neither
+  is taken for a gain.
+- **The form that stores a case shows the disk:** 133 to 234 ms with 0.1.41 and 167 to 212 ms with
+  0.1.40, where both take 78 ms on a quiet disk. It waits for `sync_all`.
+- **Of the eleven example programs one lies higher,** `collections.rs` with 1.036 to 1.080 ms beside
+  1.021 to 1.028 ms, with the same steps; not looked into.
+
+### A page of a project in 0.1.41
+
+- **A project whose packages share the checks of the page, three runs:** later starts take 132.70
+  to 133.91 ms in median, the request after a change of the page 6.76 to 6.94 ms, after a change of
+  `Cargo.toml` 132.18 to 137.93 ms; the first start took 673 to 1,485 ms until the address was
+  printed, on the loaded disk.
+- **A project in which one package has other overflow checks, three runs:** later starts take
+  246.08 to 250.55 ms in median, the request after a change of `Cargo.toml` 244.83 to 246.76 ms: as
+  with 0.1.39 and 0.1.40.
+- **The limit of memory of an analysis** (`--analysis-memory 4096`): the start of the server until
+  the first answer of a page took 41.47 ms in median with it and 40.23 ms without, 20 starts in
+  turn on the build of the checkout, while the review ran its suite on the machine (a load of 5 to
+  6). Not repeated on a quiet machine yet (`research/2026-12-26-0.1.41/analysis-memory/`).
 
 ## 0.1.40
 
