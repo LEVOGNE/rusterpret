@@ -284,6 +284,13 @@ milisaniye.
   klasörüyle ilk başlatması adresi 14.9 s sonra yazdırır
   (`research/2026-12-25-0.1.40/installation.txt`). Tek satırlık kurucu, aynı derlemeden önce
   crate'i indirir; 0.1.40 ile süresi değişiklik günlüğünde, yayının altında yer alır.
+- **2026-12-26'da eklendi, bir Mac'te** (M5 Max, `aarch64-apple-darwin`, şebeke elektriğiyle,
+  makinede başka işler varken ve karşılaştırma için sakin bir çalıştırma olmadan;
+  `research/2026-12-25-0.1.40/mac-published/`): `cargo install --locked`, her biri dört eşli
+  kurulum, indirmeler sıcakken, medyanda 0.1.39 ile 11.326 s ve 0.1.40 ile 15.477 s sürdü, 4.157 s
+  ya da yüzde 36.7 daha fazla. fib(27), kurulu iki programın her birine 120 istek, medyanda 0.1.39
+  ile 21.637 ms ve 0.1.40 ile 20.668 ms, p95'te 22.945 ve 21.909 ms sürdü: tek birimle yüzde 4.1
+  daha az.
 
 ## 0.1.39
 
