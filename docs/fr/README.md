@@ -755,8 +755,9 @@ votre configuration de cargo, qui peut encore fixer `[patch]`, `[source]`, `path
 pour la préparation. Sans l'interface, un nom de `[env]` atteint une page ou une
 bibliothèque qui le demande avec `env!` ou `option_env!`, comme nativement. Un nom qui commence par
 `RUSTERPRET_` est réservé à Rusterpret : depuis la 0.1.27, une configuration qui en définit un sous
-`[env]`, avec ou sans `force`, reçoit un 501 avec ce nom, avec et sans l'interface. Depuis la 0.1.41, il en va de même pour une variable que le chargeur de programmes ou un shell lit à un
-démarrage (`LD_*`, `DYLD_*`, `BASH_ENV`, `ENV`, `BASH_FUNC_*`, `SHELLOPTS`, `BASHOPTS`, `PS4`, `IFS`) : le
+`[env]`, avec ou sans `force`, reçoit un 501 avec ce nom, avec et sans l'interface. Depuis la 0.1.41, il en va de même pour une variable par laquelle le chargeur de programmes, la bibliothèque C ou un
+shell charge du code dans un programme (`LD_*`, `DYLD_*`, `GCONV_PATH`, `GETCONF_DIR`, `BASH_ENV`, `ENV`,
+`BASH_FUNC_*`, `SHELLOPTS`, `BASHOPTS`, `PS4`, `IFS`) : le
 projet reçoit un 501, avec l'interface et sans. De la 0.1.16 à la 0.1.40, `LD_PRELOAD`
 sous `[env]` chargeait la bibliothèque qu'il nomme dans le compilateur et dans les processus de Rusterpret. Tant que l'interface est
 active, un projet reçoit un 501 dès qu'une configuration de cargo qui vaut pour lui définit `[env]`,

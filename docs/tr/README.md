@@ -740,9 +740,10 @@ komutunla aynı güvenle hazırlar: senin ortamınla ve hazırlık için hâlâ 
 içindeki bir ad, onu `env!` ya da `option_env!` ile soran bir sayfaya ya da kütüphaneye, yerelde
 olduğu gibi ulaşır. `RUSTERPRET_` ile başlayan bir ad Rusterpret'e ayrılmıştır: 0.1.27'den beri
 `[env]` altında böyle bir ad ayarlayan bir yapılandırma, `force` olsun olmasın, arayüz açıkken de
-kapalıyken de bu adla birlikte 501 alır. 0.1.41'den beri aynısı, programların yükleyicisinin ya da
-bir kabuğun başlatmada okuduğu bir değişken için de geçerlidir (`LD_*`, `DYLD_*`, `BASH_ENV`, `ENV`,
-`BASH_FUNC_*`, `SHELLOPTS`, `BASHOPTS`, `PS4`, `IFS`): proje, arayüz açıkken de kapalıyken de 501
+kapalıyken de bu adla birlikte 501 alır. 0.1.41'den beri aynısı, programların yükleyicisinin, C
+kütüphanesinin ya da bir kabuğun bir programa kod yüklediği bir değişken için de geçerlidir (`LD_*`,
+`DYLD_*`, `GCONV_PATH`, `GETCONF_DIR`, `BASH_ENV`, `ENV`, `BASH_FUNC_*`, `SHELLOPTS`, `BASHOPTS`,
+`PS4`, `IFS`): proje, arayüz açıkken de kapalıyken de 501
 alır. 0.1.16'dan 0.1.40'a kadar `[env]` altındaki `LD_PRELOAD`, adını verdiği kütüphaneyi derleyiciye
 ve Rusterpret'in süreçlerine yüklüyordu. Arayüz açıkken ise, proje için geçerli bir cargo yapılandırması `[env]`
 ayarladığı anda, sayfa ne sorarsa sorsun proje 501 alır; yanıt hiçbir adı, hiçbir değeri ve hiçbir

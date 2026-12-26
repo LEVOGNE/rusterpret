@@ -745,9 +745,9 @@ puede fijar `[patch]`, `[source]`, `paths` e `include` para la preparación. Sin
 interfaz, un nombre de `[env]` llega a una página o a una biblioteca que pregunta por él con `env!`
 u `option_env!`, como de forma nativa. Un nombre que empieza por `RUSTERPRET_` está reservado para
 Rusterpret: desde la 0.1.27 una configuración que fija uno bajo `[env]`, con o sin `force`, recibe
-un 501 con ese nombre, con y sin la interfaz. Desde la 0.1.41 vale lo mismo para una variable que
-el cargador de programas o una shell leen en un arranque (`LD_*`, `DYLD_*`, `BASH_ENV`, `ENV`,
-`BASH_FUNC_*`, `SHELLOPTS`, `BASHOPTS`, `PS4`, `IFS`): el proyecto recibe un 501, con la interfaz y
+un 501 con ese nombre, con y sin la interfaz. Desde la 0.1.41 vale lo mismo para una variable con la que
+el cargador de programas, la biblioteca de C o una shell cargan código en un programa (`LD_*`, `DYLD_*`,
+`GCONV_PATH`, `GETCONF_DIR`, `BASH_ENV`, `ENV`, `BASH_FUNC_*`, `SHELLOPTS`, `BASHOPTS`, `PS4`, `IFS`): el proyecto recibe un 501, con la interfaz y
 sin ella. De la 0.1.16 a la 0.1.40 `LD_PRELOAD` bajo `[env]` cargaba la biblioteca que nombra en el
 compilador y en los procesos de Rusterpret. Mientras la interfaz está activa, un proyecto recibe un 501
 en cuanto una configuración de cargo que vale para él fija `[env]`, pregunte la página por lo que

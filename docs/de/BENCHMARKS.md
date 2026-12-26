@@ -75,7 +75,7 @@ nicht).
   die Anfrage nach einer Änderung einer kleinen Seite in 0.1.17, 1.1 bis 1.9 Prozent, „der Prüfung der
   Seite bei jeder Vorbereitung“ zugeschrieben; und die 2.3 Prozent von 0.1.39, dem neuen Code der
   Vorbereitung zugeschrieben im Abschnitt von 0.1.39 unten, in der Bestandsaufnahme und in den Fehlern
-  von 0.1.40, wo die Berichtigung neben dem Satz steht. Ohne Ursache und ohne Zweifel stehen fib(27)
+  von 0.1.40, wo die Berichtigung neben dem Satz steht. Ohne Ursache und ohne Vorbehalt stehen fib(27)
   und das Schrittlimit von 0.1.35, 3.3 und 3.6 Prozent niedriger, acht Zeilen von 0.1.24, die
   „schneller waren und denen nicht nachgegangen wurde“, und fib(27) von 0.1.30, 2.6 Prozent niedriger.
 - **37 sind offen:** größer, als ein Build erklärt, und nie erklärt. Die größte zwischen zwei

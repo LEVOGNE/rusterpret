@@ -72,7 +72,7 @@ okundu, ham dosyalar ise hiç okunmadı).
   yüzde 3.7'nin yanında; 0.1.17'de küçük bir sayfanın değişikliğinden sonraki istek, yüzde 1.1 ila
   1.9, "her hazırlıkta sayfanın denetimine" verilmişti; ve 0.1.39'un yüzde 2.3'ü, aşağıdaki 0.1.39
   bölümünde, envanterde ve 0.1.40'ın hatalarında hazırlığın yeni koduna verilmişti, orada düzeltme
-  cümlenin yanında durur. Nedensiz ve kuşkusuz duranlar: 0.1.35'in fib(27) ve adım sınırı, yüzde
+  cümlenin yanında durur. Nedensiz ve çekincesiz duranlar: 0.1.35'in fib(27) ve adım sınırı, yüzde
   3.3 ve 3.6 daha düşük, 0.1.24'ün "daha hızlı olan ve incelenmeyen" sekiz satırı, ve 0.1.30'un
   fib(27)'si, yüzde 2.6 daha düşük.
 - **37'si açıktır:** bir derlemenin açıklayabileceğinden daha büyük ve hiç açıklanmamış. İki kurulu

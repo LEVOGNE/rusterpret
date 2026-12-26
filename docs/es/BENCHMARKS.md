@@ -74,7 +74,7 @@ leyeron).
   pequeña en la 0.1.17, un 1.1 a 1.9 por ciento, atribuida a «la comprobación de la página en cada
   preparación»; y el 2.3 por ciento de la 0.1.39, atribuido al código nuevo de la preparación en la
   sección de la 0.1.39 de abajo, en el inventario y en los errores de la 0.1.40, donde la corrección
-  está junto a la frase. Sin causa y sin duda quedan fib(27) y el límite de pasos de la 0.1.35, un
+  está junto a la frase. Sin causa y sin reserva quedan fib(27) y el límite de pasos de la 0.1.35, un
   3.3 y un 3.6 por ciento más bajos, ocho filas de la 0.1.24 que «eran más rápidas y no se
   investigaron», y fib(27) de la 0.1.30, un 2.6 por ciento más bajo.
 - **37 están abiertos:** mayores de lo que explica una compilación y nunca explicados. El mayor

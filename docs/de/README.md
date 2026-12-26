@@ -760,9 +760,9 @@ Konfiguration von cargo, die weiterhin `[patch]`, `[source]`, `paths` und `inclu
 die Vorbereitung setzen kann. Ohne die Schnittstelle erreicht ein Name aus `[env]` eine Seite oder
 eine Bibliothek, die mit `env!` oder `option_env!` danach fragt, wie nativ. Ein Name, der mit `RUSTERPRET_` beginnt, ist
 für Rusterpret reserviert: Seit 0.1.27 bekommt eine Konfiguration, die einen solchen unter `[env]`
-setzt, mit oder ohne `force`, eine 501 mit diesem Namen, mit und ohne Schnittstelle. Seit 0.1.41 gilt dasselbe für eine Variable, die der
-Lader von Programmen oder eine Shell bei einem Start liest (`LD_*`, `DYLD_*`, `BASH_ENV`, `ENV`,
-`BASH_FUNC_*`, `SHELLOPTS`, `BASHOPTS`, `PS4`, `IFS`): Das Projekt bekommt eine 501, mit der
+setzt, mit oder ohne `force`, eine 501 mit diesem Namen, mit und ohne Schnittstelle. Seit 0.1.41 gilt dasselbe für eine Variable, über die der
+Lader von Programmen, die C-Bibliothek oder eine Shell Code in ein Programm lädt (`LD_*`, `DYLD_*`,
+`GCONV_PATH`, `GETCONF_DIR`, `BASH_ENV`, `ENV`, `BASH_FUNC_*`, `SHELLOPTS`, `BASHOPTS`, `PS4`, `IFS`): Das Projekt bekommt eine 501, mit der
 Schnittstelle und ohne. Von 0.1.16 bis 0.1.40 lud `LD_PRELOAD` unter `[env]` die Bibliothek, die es
 nennt, in den Compiler und in die Prozesse von Rusterpret. Solange die
 Schnittstelle eingeschaltet ist, bekommt ein Projekt eine 501, sobald eine Konfiguration von cargo,
