@@ -11486,7 +11486,7 @@ fn a_limit_of_memory_bounds_an_analysis_process_and_the_server_keeps_serving() {
         &["--analysis-memory", "4096", "--port", "0"],
     );
     let promised = if cfg!(target_os = "macos") {
-        "`--analysis-memory 4096` is taken, and macOS does not enforce this limit"
+        "`--analysis-memory 4096` is taken, and macOS has no limit of address space to set"
     } else {
         "an analysis process gets at most 4096 MiB of address space (`--analysis-memory`)"
     };
@@ -11517,13 +11517,10 @@ fn a_limit_of_memory_bounds_an_analysis_process_and_the_server_keeps_serving() {
         reply.join().expect("request")
     });
     assert_eq!(ended.status, 503, "{}", ended.body);
-    assert!(
-        ended.body.contains(
-            "It may have reached its limit of 4096 MiB of address space (`--analysis-memory`). A new analysis process serves the next request."
-        ),
-        "{}",
-        ended.body
+    let hinted = ended.body.contains(
+        "It may have reached its limit of 4096 MiB of address space (`--analysis-memory`). A new analysis process serves the next request.",
     );
+    assert_eq!(hinted, cfg!(target_os = "linux"), "{}", ended.body);
     let again = live.through(&gate, "/ok?x=4", "ok.rs");
     assert_eq!((again.status, again.body.as_str()), (200, "12"));
 }

@@ -13800,9 +13800,9 @@ impl Workers {
     }
 
     fn promised(memory: u64) -> String {
-        if cfg!(target_os = "macos") {
+        if !Self::ENFORCED {
             format!(
-                "rusterpret: `{} {memory}` is taken, and macOS does not enforce this limit: an analysis process is not bounded here",
+                "rusterpret: `{} {memory}` is taken, and macOS has no limit of address space to set: an analysis process is not bounded here",
                 Self::MEMORY
             )
         } else {
@@ -13813,8 +13813,14 @@ impl Workers {
         }
     }
 
+    const ENFORCED: bool = !cfg!(target_os = "macos");
+
+    fn bound(&self) -> Option<u64> {
+        self.memory.filter(|_| Self::ENFORCED)
+    }
+
     fn reached(&self, end: &str) -> String {
-        let bound = self.memory.filter(|_| end.starts_with("signal"));
+        let bound = self.bound().filter(|_| end.starts_with("signal"));
         bound.map_or_else(String::new, |memory| {
             format!(
                 " It may have reached its limit of {memory} MiB of address space (`{}`).",
@@ -13873,7 +13879,7 @@ impl Workers {
                     &self.library,
                     Path::new(&self.within),
                     &Crates::home(),
-                    (serial, self.memory),
+                    (serial, self.bound()),
                     given,
                 )
                 .map(Some)
@@ -27187,7 +27193,10 @@ impl Cli {
         });
         let journal = Arc::new(Journal::new(served));
         if let Some(memory) = options.memory {
-            if let Err(reason) = Workers::bounded(memory) {
+            if let Some(reason) = Workers::ENFORCED
+                .then(|| Workers::bounded(memory).err())
+                .flatten()
+            {
                 eprintln!(
                     "rusterpret: the limit of memory of an analysis process (`{} {memory}`) cannot be set, and the server does not start without it: {reason}",
                     Workers::MEMORY

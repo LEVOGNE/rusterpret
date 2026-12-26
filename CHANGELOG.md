@@ -10,6 +10,14 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.42 (not published yet)
+
+### `--analysis-memory` on macOS (wrong in 0.1.41)
+
+- **What was wrong.** 0.1.41 said that macOS takes `--analysis-memory`, does not enforce it, and says so at the start. On a Mac the server ended at its start with exit 2 and the words of the shell, "ulimit: virtual memory: cannot modify limit: Invalid argument": macOS has no limit of address space to set, the probe at the start failed, and the line that was promised was never reached. Found by the check of the published 0.1.41 on a Mac, where one test of the suite was red for it. Nothing wrong was answered; the option could not be used there at all.
+- **The correction.** On macOS there is neither the probe nor the shell around the analysis process: the option is taken, the start says in a line that an analysis process is not bounded there, and the sentence about a limit that may have been reached is not added to an answer. On Linux nothing changes.
+- **Not run by the one who wrote it:** the way of macOS cannot be built or run on the Linux machine; the test names what it expects there, and the Mac runs it.
+
 ## 0.1.41 (2026-12-26)
 
 **A correction of security, for everyone who serves a project they did not write themselves: update.** From 0.1.16 to 0.1.40 a project could have a library loaded into the compiler and into Rusterpret's own processes through its configuration of cargo, without the interface for programs (the first section below). Until you have updated, serve without `--api` only projects whose configuration of cargo you know.
@@ -40,7 +48,7 @@ Beside it 0.1.41 closes two of the wrong results the inventory kept for later, a
 - **Where the limit ends a process without a diagnostic,** the answer is the 503 of an analysis process that ended, with the sentence that it may have reached its limit; a new process serves the next request. The sentence stands only where the process was ended by a signal; an analysis process that could not be started is answered without it (N2 of the review).
 - **If the system refuses the limit, the server does not start** and says why, with exit 2: no analysis runs unbounded where a bound was asked for.
 - **Through the interface** `about` shows `analysis_memory_mib`, the number or null.
-- **What it does not do:** it is no default; it bounds address space, not memory in use; the calls of cargo for dependencies and the preparation of the standard library are not bounded; macOS takes the option and does not enforce it, and the start says so.
+- **What it does not do:** it is no default; it bounds address space, not memory in use; the calls of cargo for dependencies and the preparation of the standard library are not bounded; macOS takes the option and does not enforce it, and the start says so. (Corrected after the publication: on macOS 0.1.41 ends at its start with exit 2 when the option is given; see 0.1.42.)
 
 ### The measurement of a release
 
