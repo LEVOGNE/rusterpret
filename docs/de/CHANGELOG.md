@@ -155,7 +155,7 @@ Abgesehen von cargos eigenem Speicher heruntergeladener Crates wurde auf der Mas
 
 ### Tests
 
-- `the_release_build_is_one_unit_so_that_new_code_does_not_move_the_interpreter` liest das Profil in `Cargo.toml`.
+- `the_release_build_is_one_unit_so_that_a_build_is_the_same_in_every_folder` liest das Profil in `Cargo.toml`.
 - `the_measurement_counts_the_processes_it_started_itself_as_its_own`: Ein über die Messung gestarteter Prozess und einer, den sie in einer eigenen Gruppe startet, sind nicht unter den anderen, ein Prozess in einer fremden Sitzung schon; mit dem zurückgesetzten Fehler wird der Test rot.
 - `the_measurement_says_whether_the_two_programs_are_built_alike`.
 - **Ein Test war mit der Nummer dieser Version rot:** Der Test des Cache-Befehls legte Ordner mit den Namen `0.1.40` bis `0.1.59` als Ordner anderer Versionen an, und mit 0.1.40 war der erste davon der laufende und wurde behalten. Sie heißen jetzt `0.0.40` bis `0.0.59`. Die Ordner, die dieser Test und der Test eines Aufräumens, das auf ein anderes trifft, `0.1.90` bis `0.1.99` nannten, heißen `0.9.90` bis `0.9.99`, weil das Programm einen Ordner einer Version vor 0.1.35 anders behandelt.

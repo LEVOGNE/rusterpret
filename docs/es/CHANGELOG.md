@@ -156,7 +156,7 @@ La 0.1.40 devuelve al intérprete la velocidad de la 0.1.38. La 0.1.39 ejecutaba
 
 ### Pruebas
 
-- `the_release_build_is_one_unit_so_that_new_code_does_not_move_the_interpreter` lee el perfil en `Cargo.toml`.
+- `the_release_build_is_one_unit_so_that_a_build_is_the_same_in_every_folder` lee el perfil en `Cargo.toml`.
 - `the_measurement_counts_the_processes_it_started_itself_as_its_own`: un proceso arrancado a través de la medición, y uno que este arranca en un grupo propio, no están entre los demás; uno en una sesión ajena sí; con el fallo devuelto, la prueba se pone en rojo.
 - `the_measurement_says_whether_the_two_programs_are_built_alike`.
 - **Una prueba estaba en rojo con el número de esta versión:** la prueba del comando de caché creaba carpetas llamadas `0.1.40` a `0.1.59` como carpetas de otras versiones, y con la 0.1.40 la primera de ellas era la que estaba en marcha y se conservaba. Ahora se llaman `0.0.40` a `0.0.59`. Las carpetas que esta prueba y la prueba de un prune que se encuentra con otro llamaban `0.1.90` a `0.1.99` se llaman `0.9.90` a `0.9.99`, porque el programa trata de otra manera una carpeta de una versión anterior a la 0.1.35.

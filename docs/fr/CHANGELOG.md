@@ -156,7 +156,7 @@ La 0.1.40 rend à l'interpréteur la vitesse de la 0.1.38. La 0.1.39 exécutait 
 
 ### Tests
 
-- `the_release_build_is_one_unit_so_that_new_code_does_not_move_the_interpreter` lit le profil dans `Cargo.toml`.
+- `the_release_build_is_one_unit_so_that_a_build_is_the_same_in_every_folder` lit le profil dans `Cargo.toml`.
 - `the_measurement_counts_the_processes_it_started_itself_as_its_own` : un processus démarré par la mesure, et un qu'elle démarre dans un groupe propre, ne sont pas parmi les autres, un processus dans une session étrangère l'est ; remise en place, la faute le rend rouge.
 - `the_measurement_says_whether_the_two_programs_are_built_alike`.
 - **Un test était rouge avec le numéro de cette version :** le test de la commande de cache créait des dossiers nommés `0.1.40` à `0.1.59` comme dossiers d'autres versions, et avec la 0.1.40 le premier d'entre eux était celui en cours d'exécution et était conservé. Ils s'appellent désormais `0.0.40` à `0.0.59`. Les dossiers que ce test et le test d'un élagage qui en rencontre un autre nommaient `0.1.90` à `0.1.99` s'appellent `0.9.90` à `0.9.99`, car le programme traite autrement un dossier d'une version antérieure à la 0.1.35.

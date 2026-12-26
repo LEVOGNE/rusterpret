@@ -155,7 +155,7 @@ cargo'nun indirilen crate'ler için kendi deposu dışında, makinede bu denetim
 
 ### Testler
 
-- `the_release_build_is_one_unit_so_that_new_code_does_not_move_the_interpreter`, `Cargo.toml` içindeki profili okur.
+- `the_release_build_is_one_unit_so_that_a_build_is_the_same_in_every_folder`, `Cargo.toml` içindeki profili okur.
 - `the_measurement_counts_the_processes_it_started_itself_as_its_own`: ölçüm üzerinden başlatılan bir süreç ve onun kendine ait bir grupta başlattığı bir süreç başkalarının arasında değildir, yabancı bir oturumdaki süreç ise öyledir; hata geri konulduğunda test kırmızı olur.
 - `the_measurement_says_whether_the_two_programs_are_built_alike`.
 - **Bir test bu sürümün numarasıyla kırmızıydı:** önbellek komutunun testi, `0.1.40` ile `0.1.59` arası adlı klasörleri başka sürümlerin klasörleri olarak koyuyordu ve 0.1.40 ile bunların ilki çalışan sürümün klasörüydü ve korundu. Artık `0.0.40` ile `0.0.59` arası adlarını taşırlar. Bu testin ve başka bir prune ile karşılaşan bir prune'un testinin `0.1.90` ile `0.1.99` arası adlandırdığı klasörler artık `0.9.90` ile `0.9.99` arası adlarını taşır, çünkü program 0.1.35'ten önceki bir sürümün klasörünü başka bir biçimde ele alır.

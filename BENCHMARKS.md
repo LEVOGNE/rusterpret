@@ -134,8 +134,7 @@ milliseconds.
   the interpreter became 1 to 2.5 percent slower with each of the two versions whose changes lie
   elsewhere. One unit made the build the same in every folder, as the two builds of 0.1.42 show;
   it did not keep the speed of the interpreter apart from code added elsewhere, which 0.1.40 said
-  it would. The cause was not looked for; where the loop of the interpreter comes to lie in the
-  program is the first thing to look at (M16 of the inventory).
+  it would. The cause was not looked for (M16 of the inventory).
 - **The request stopped by the step limit overlaps,** 485.802 to 496.059 ms beside 477.383 to
   493.654 ms, and in the rounds in turn it took 478.736, 476.336 and 481.956 ms, then 474.455,
   477.209 and 485.617 ms: it leans the same way, by less.

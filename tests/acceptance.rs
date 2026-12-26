@@ -11809,7 +11809,7 @@ fn what_a_page_printed_is_logged_when_the_interface_stops_it_at_a_hidden_file() 
 }
 
 #[test]
-fn the_release_build_is_one_unit_so_that_new_code_does_not_move_the_interpreter() {
+fn the_release_build_is_one_unit_so_that_a_build_is_the_same_in_every_folder() {
     let manifest = fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml"))
         .expect("Cargo.toml must be readable");
     let profile = manifest

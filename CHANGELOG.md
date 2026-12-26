@@ -31,7 +31,7 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 On a quiet machine, an hour after the daily check of the system had ended: every phase of `measure.py`, from 15:39 to 17:18, with both programs as a user installs them, 0.1.41 from crates.io and 0.1.42 from its packaged crate; all 37 waits for a load below 0.9 reached it (`BENCHMARKS.md`, `research/2026-12-26-0.1.42/measurement/`). It is the first full measurement of two installed programs.
 
 - **fib(27) lies about 3 percent higher with 0.1.42,** 32.400 to 32.751 ms beside 31.123 to 31.776 ms, though no line of the interpreter changed. Asked again with the installed programs in turn, 15 rounds, twice: 31.563, 31.887 and 32.679 ms with 0.1.40, 0.1.41 and 0.1.42, then 31.451, 31.773 and 32.122 ms. The interpreter became 1 to 2.5 percent slower with each of two versions whose changes lie elsewhere.
-- **So 0.1.40 claimed too much a second time.** One unit makes the build the same in every folder: the installed 0.1.42 and the build of its checkout took 32.122 and 32.120 ms. It does not keep the speed of the interpreter apart from code added elsewhere, which the changelog of 0.1.40 and the name of its test say. The cause was not looked for (M16 of the inventory).
+- **So 0.1.40 claimed too much a second time.** One unit makes the build the same in every folder: the installed 0.1.42 and the build of its checkout took 32.122 and 32.120 ms. It does not keep the speed of the interpreter apart from code added elsewhere. The changelog of 0.1.40 said that it does, and that sentence is taken back: what holds of one unit is that a build is the same in every folder, and nothing more. The test of 0.1.40 that carried the claim in its name is renamed, `the_release_build_is_one_unit_so_that_a_build_is_the_same_in_every_folder`, here and where the changelog of 0.1.40 names it. The cause was not looked for (M16 of the inventory).
 - **Eleven of twelve requests overlap or lie lower;** the request stopped by the step limit overlaps and leans the same way as fib(27) in the rounds in turn. The first start with an empty cache folder, `endurance`, the pages with the interface, the playground and a project with a crate are as with 0.1.41.
 
 ### Verification of 0.1.42
@@ -152,6 +152,7 @@ Apart from cargo's own store of downloaded crates, nothing outside the directori
 - **The cause.** Between 0.1.38 and 0.1.39 only the preparation of the dependencies changed (`Crates`, `Makers`, `Shim`, `Gate`). Rusterpret is one crate, and a release build with the defaults of cargo cuts it into 16 units that are optimised apart; what stands in which unit, and so what the loop of the interpreter gets inlined, moves with every function added anywhere. Shown by a second pair of builds: built as one unit, 0.1.38 and 0.1.39 took 31.336 and 31.374 ms for fib(27) and 472.456 and 472.154 ms at the step limit, the same. Which function had moved was not looked for.
 - **The correction.** `Cargo.toml` sets `codegen-units = 1` for the release profile, which `cargo install` uses as well, and a test holds the line. The candidate took 31.390 ms beside 31.352 ms of 0.1.38 in 15 more rounds.
 - **The price.** The build of the program takes 23.5 s where it took 16.9 s, from an empty target directory on the machine of the measurements, and an installation with `cargo install --locked --path` 24.2 to 24.4 s where it took 17.1 to 17.5 s, three times each in turn: 7 s or 41 percent more for everyone who installs. The program has 2,705,688 bytes where it had 3,081,352, and two builds of the same source in two folders gave the same bytes.
+- **Taken back in 0.1.42:** one unit does not keep code added elsewhere from moving the speed of the interpreter. With the installed programs in turn the interpreter was 1 to 2.5 percent slower with 0.1.41 and again with 0.1.42, neither of which changed a line of it. What holds of one unit is that a build is the same in every folder.
 
 ### The measurement
 
@@ -164,7 +165,7 @@ Apart from cargo's own store of downloaded crates, nothing outside the directori
 
 ### Tests
 
-- `the_release_build_is_one_unit_so_that_new_code_does_not_move_the_interpreter` reads the profile in `Cargo.toml`.
+- `the_release_build_is_one_unit_so_that_a_build_is_the_same_in_every_folder` reads the profile in `Cargo.toml`.
 - `the_measurement_counts_the_processes_it_started_itself_as_its_own`: a process started through the measurement, and one it starts in a group of its own, are not among the others, a process in a foreign session is; put back, the fault makes it red.
 - `the_measurement_says_whether_the_two_programs_are_built_alike`.
 - **A test was red with the number of this version:** the test of the cache command laid folders named `0.1.40` to `0.1.59` as folders of other versions, and with 0.1.40 the first of them was the running one and was kept. They are named `0.0.40` to `0.0.59` now. The folders this test and the test of a prune that meets another named `0.1.90` to `0.1.99` are named `0.9.90` to `0.9.99`, because the program treats a folder of a version before 0.1.35 in another way.
