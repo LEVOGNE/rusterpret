@@ -11370,7 +11370,7 @@ fn the_repository_holds_no_build_folder_no_names_that_differ_by_case_and_no_larg
 fn the_measurement_says_whether_the_two_programs_are_built_alike() {
     let root = env!("CARGO_MANIFEST_DIR");
     let script = format!(
-        "import sys\nsys.path.insert(0, {root:?})\nfrom measure import Measurement\nfor older in ['/work/older/target/release/rusterpret', '/work/installed/bin/rusterpret']:\n    print(Measurement.alike(older).split(':')[0])\n"
+        "import sys\nsys.path.insert(0, {root:?})\nfrom measure import Measurement\nbuild, installed = '/work/target/release/rusterpret', '/work/installed/bin/rusterpret'\nfor older, newer in [(build, build), (installed, installed), (installed, build), (build, installed)]:\n    print(Measurement.alike(older, newer).split(',')[0])\n"
     );
     let output = Command::new("python3")
         .args(["-I", "-B", "-c", &script])
@@ -11378,7 +11378,7 @@ fn the_measurement_says_whether_the_two_programs_are_built_alike() {
         .expect("python3 must run");
     assert_eq!(
         String::from_utf8_lossy(&output.stdout),
-        "built alike\nnot built alike\n",
+        "built alike: both programs are release builds of a checkout\nbuilt alike: both programs are installed ones\nnot built alike: one program is an installed one and the other the build of a checkout\nnot built alike: one program is an installed one and the other the build of a checkout\n",
         "{}",
         String::from_utf8_lossy(&output.stderr)
     );

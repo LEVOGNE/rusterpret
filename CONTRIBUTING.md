@@ -2363,12 +2363,18 @@ and a fixed case as well.
    working tree is described in them.
 2. If the interpreter, the preparation or the request path changed, `measure.py` has run its phases
    against the previous version as installed from crates.io, on the final code, and every number
-   the documents quote agrees with its report. The phase `benchmarks` has also run build against
-   build, the release build of the checkout of the previous tag as the older program, because a
-   measurement against an installed program has the difference of the two builds in every number
-   (0.1.39: a loss of 2 percent showed as 1 percent at most). The log of `measure.py` says which
-   of the two a run was. What became slower was looked at once more for a correction that fits
-   into the same version.
+   the documents quote agrees with its report. Both programs of that measurement are installed
+   ones: the candidate is packaged (`cargo package --target-dir target/verify`), and the packaged
+   crate is installed with `cargo install --locked --path` into a folder outside the checkout, as
+   the previous version is installed from crates.io; `measure.py` gets it with `--newer`. Its log
+   says for each program its size and the first digits of its hash, and whether the two are built
+   alike; a run in which one program is the build of a checkout is not the measurement of a
+   release. The reason is 0.1.39 and 0.1.40: up to 0.1.39 the same source was cut into the 16
+   units of a release build in another way in every folder, each build landed somewhere within
+   about 2.5 percent, and a loss was named that belonged to one build of a checkout and not to the
+   program users installed. Since 0.1.40 the build is one unit and the same in every folder but
+   for the paths in it. What became slower was looked at once more, on the installed programs,
+   for a correction that fits into the same version.
 3. `version` in `Cargo.toml`, `version` and `toolchain` in `install.sh`, and the install commands in
    the README agree with `rust-toolchain.toml`. The test checks this. The `version` in
    `server.json` moves along, at the top and in the package; the test
