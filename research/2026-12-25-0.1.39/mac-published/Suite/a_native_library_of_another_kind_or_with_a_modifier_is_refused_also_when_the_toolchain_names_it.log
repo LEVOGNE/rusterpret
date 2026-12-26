@@ -1,0 +1,11 @@
+
+running 1 test
+test a_native_library_of_another_kind_or_with_a_modifier_is_refused_also_when_the_toolchain_names_it ... ok
+
+successes:
+
+successes:
+    a_native_library_of_another_kind_or_with_a_modifier_is_refused_also_when_the_toolchain_names_it
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 515 filtered out; finished in 3.95s
+

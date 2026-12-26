@@ -1,0 +1,276 @@
+fn a_call_for_the_marks_that_fails_is_refused_and_no_instance_is_chosen() {
+    if Foreign::elsewhere() {
+        return;
+    }
+    let project = Chosen::laid("chosen-failed", "", "", &[]);
+    let gate = Gate::open();
+    let mut settings = vec![
+        ("RUSTERPRET_GATE", gate.address.as_str()),
+        ("RUSTERPRET_GATE_MARKS", "1"),
+    ];
+    settings.extend(Project::TOKEN);
+    Race::sorted(&gate, "marking", |kept, _| {
+        thread::scope(|scope| {
+            let asked = scope.spawn(|| {
+                let live = project.serve(&[], &settings);
+                let reply = live.get("/");
+                (reply.status, reply.body)
+            });
+            let mut spoiled = 0;
+            while !asked.is_finished() {
+                if let Ok(held) = kept.recv_timeout(Duration::from_millis(50)) {
+                    let copied = held.page.rsplit(' ').next().expect("the copy").to_owned();
+                    assert!(copied.ends_with("Cargo.toml"), "{}", held.page);
+                    fs::write(&copied, "this is no manifest\n").expect("the copy spoiled");
+                    spoiled += 1;
+                    held.release();
+                }
+            }
+            let (status, body) = asked.join().expect("the request");
+            assert!(spoiled > 0, "the call for the marks was not reached");
+            assert!(
+                status == 501
+                    && body
+                        .contains("cargo did not name every crate of the program it would build"),
+                "{status} {body}"
+            );
+        });
+    });
+}
+
+fn a_crate_cargo_names_twice_in_the_program_is_refused_where_an_instance_would_be_chosen() {
+    if Foreign::elsewhere() {
+        return;
+    }
+    let inner = |version: &str| {
+        format!(
+            "[package]\nname = \"m\"\nversion = \"{version}\"\nedition = \"2024\"\npublish = false\n"
+        )
+    };
+    let (one, two) = (inner("0.1.0"), inner("0.2.0"));
+    let source = "pub fn zero() -> u8 {\n    0\n}\n";
+    let project = Chosen::laid(
+        "chosen-twice",
+        "",
+        "m = { path = \"../m\" }\n",
+        &[
+            ("m/Cargo.toml", one.as_str()),
+            ("m/src/lib.rs", source),
+            ("m2/Cargo.toml", two.as_str()),
+            ("m2/src/lib.rs", source),
+        ],
+    );
+    let live = project.serve(&[], &Project::TOKEN);
+    Chosen::refused(
+        &live.get("/"),
+        "cargo names the crate `m` not at all or more than once",
+        "two versions of one crate",
+    );
+}
+
+fn a_forced_version_text_of_the_compiler_is_refused_where_an_instance_would_be_chosen() {
+    if Foreign::elsewhere() {
+        return;
+    }
+    let project = Chosen::laid("chosen-forced", "", "", &[]);
+    let mut settings = vec![("RUSTC_FORCE_RUSTC_VERSION", "1.0.0-forced")];
+    settings.extend(Project::TOKEN);
+    let live = project.serve(&[], &settings);
+    Chosen::refused(
+        &live.get("/"),
+        "RUSTC_FORCE_RUSTC_VERSION is set",
+        "a forced version",
+    );
+}
+
+fn an_identity_the_compiler_does_not_confirm_is_refused_and_no_instance_is_chosen() {
+    if Foreign::elsewhere() {
+        return;
+    }
+    let project = Chosen::laid(
+        "chosen-unconfirmed",
+        "rusterpret-test-summed = \"=0.1.0\"\n",
+        "",
+        &[],
+    );
+    fs::write(
+        project.site.join("index.rs"),
+        Chosen::PAGE.replace(
+            "la::first(&[1])",
+            "la::first(&[1]) + rusterpret_test_summed::summed(&[0])",
+        ),
+    )
+    .expect("a page that uses the crate");
+    let first = project.serve(&[], &Project::TOKEN);
+    let reply = first.get("/");
+    assert!(
+        matches!(reply.status, 200 | 500),
+        "{} {}",
+        reply.status,
+        reply.body
+    );
+    let lock = format!("{}.lock", first.child.id());
+    let place = fs::read_dir(Live::CACHE)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter(Race::current)
+        .flat_map(|version| {
+            fs::read_dir(version.path().join("crates"))
+                .into_iter()
+                .flatten()
+                .flatten()
+        })
+        .map(|place| place.path())
+        .find(|place| place.join("calls").join(&lock).is_file())
+        .expect("the place of the project in the cache");
+    let noted = place.join("shared/marks-seen");
+    assert!(
+        fs::read_to_string(&noted).is_ok_and(|text| text.contains("rusterpret_test_summed")),
+        "the marks of the calls of cargo check are noted in {}",
+        noted.display()
+    );
+    fs::remove_file(&noted).expect("the notes removed");
+    let manifest = fs::read_to_string(project.site.join("Cargo.toml")).expect("the manifest");
+    fs::write(
+        project.site.join("Cargo.toml"),
+        format!("{manifest}\n# a comment\n"),
+    )
+    .expect("a change of the manifest that compiles nothing");
+    Chosen::refused(
+        &first.get("/"),
+        "two libraries share an instance of a generic function with other overflow checks",
+        "the notes of the marks removed",
+    );
+}
+
+fn documents_and_installer_stay_in_step() {
+    for name in Document::NAMES {
+        let original = Document::read(name).shape();
+        for language in Document::LANGUAGES {
+            let path = format!("docs/{language}/{name}");
+            let translated = Document::read(&path).shape();
+            assert_eq!(
+                translated.0, original.0,
+                "{path}: code blocks differ from {name}"
+            );
+            assert_eq!(
+                translated.1, original.1,
+                "{path}: headings differ from {name}"
+            );
+            assert_eq!(
+                translated.2, original.2,
+                "{path}: table rows differ from {name}"
+            );
+        }
+    }
+    let translated = Document::LANGUAGES.iter().flat_map(|language| {
+        Document::NAMES
+            .iter()
+            .map(move |name| format!("docs/{language}/{name}"))
+    });
+    let written = Document::NAMES
+        .iter()
+        .map(|name| name.to_string())
+        .chain([String::from("CONTRIBUTING.md")])
+        .chain(translated);
+    for path in written {
+        let text = Document::read(&path).0;
+        let left = text
+            .split("{{")
+            .skip(1)
+            .any(|rest| rest.starts_with(|first: char| first.is_ascii_uppercase()));
+        assert!(
+            !left,
+            "{path}: a placeholder for a number was left in the text"
+        );
+        let between: Vec<&str> = text.split('@').collect();
+        let marked = between.iter().skip(1).rev().skip(1).any(|word| {
+            !word.is_empty()
+                && word
+                    .chars()
+                    .all(|letter| letter.is_ascii_uppercase() || letter == '_')
+        });
+        assert!(!marked, "{path}: a placeholder was left in the text");
+    }
+    let version = env!("CARGO_PKG_VERSION");
+    let pinned = Document::read("rust-toolchain.toml").0;
+    let channel = pinned
+        .lines()
+        .find_map(|line| line.strip_prefix("channel = "))
+        .expect("channel in rust-toolchain.toml");
+    let installer = Document::read("install.sh").0;
+    assert!(
+        installer.contains(&format!("version=\"{version}\"")),
+        "install.sh names another version"
+    );
+    assert!(
+        installer.contains(&format!("toolchain={channel}")),
+        "install.sh names another toolchain"
+    );
+    let readme = Document::read("README.md").0;
+    assert!(
+        readme.contains(&format!("rusterpret@{version}")),
+        "README.md names another version"
+    );
+    assert!(
+        readme.contains(channel.trim_matches('"')),
+        "README.md names another toolchain"
+    );
+}
+
+fn the_installer_installs_the_toolchain_without_updating_rustup_itself() {
+    let place =
+        Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("installer-{}", std::process::id()));
+    let tools = place.join("tools");
+    let home = place.join("home");
+    fs::create_dir_all(&tools).expect("a folder of tools");
+    fs::create_dir_all(&home).expect("a home");
+    let record = place.join("calls.txt");
+    let rustup = format!(
+        "#!/bin/sh\necho \"$*\" >> '{}'\nif [ \"$1\" = toolchain ] && [ \"$2\" = install ]; then\n    for argument in \"$@\"; do\n        [ \"$argument\" = --no-self-update ] && exit 0\n    done\n    echo 'error: rustup could not update itself' >&2\n    exit 1\nfi\nexit 0\n",
+        record.display()
+    );
+    for (name, text) in [
+        ("rustup", rustup.as_str()),
+        ("cc", "#!/bin/sh\nexit 0\n"),
+        (
+            "xcode-select",
+            "#!/bin/sh\necho /Library/Developer/CommandLineTools\n",
+        ),
+    ] {
+        let path = tools.join(name);
+        fs::write(&path, text).expect("a tool");
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).expect("an executable tool");
+    }
+    let installer = Path::new(env!("CARGO_MANIFEST_DIR")).join("install.sh");
+    let ran = Command::new("/bin/sh")
+        .arg(&installer)
+        .env_clear()
+        .env("PATH", format!("{}:/usr/bin:/bin", tools.display()))
+        .env("HOME", &home)
+        .output()
+        .expect("the installer runs");
+    let calls = fs::read_to_string(&record).unwrap_or_default();
+    assert!(
+        ran.status.success(),
+        "{}\n{}\n{calls}",
+        String::from_utf8_lossy(&ran.stdout),
+        String::from_utf8_lossy(&ran.stderr)
+    );
+    let lines: Vec<&str> = calls.lines().collect();
+    assert_eq!(lines.len(), 2, "{calls}");
+    assert!(
+        lines[0].starts_with("toolchain install ") && lines[0].contains(" --no-self-update"),
+        "{calls}"
+    );
+    assert!(
+        lines[1].starts_with("run ")
+            && lines[1].ends_with(&format!(
+                "cargo install rusterpret@{}",
+                env!("CARGO_PKG_VERSION")
+            )),
+        "{calls}"
+    );
+    let _ = fs::remove_dir_all(&place);
+}

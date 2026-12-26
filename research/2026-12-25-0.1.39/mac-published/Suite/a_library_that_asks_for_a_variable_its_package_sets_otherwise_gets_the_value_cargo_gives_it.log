@@ -1,0 +1,11 @@
+
+running 1 test
+test a_library_that_asks_for_a_variable_its_package_sets_otherwise_gets_the_value_cargo_gives_it ... ok
+
+successes:
+
+successes:
+    a_library_that_asks_for_a_variable_its_package_sets_otherwise_gets_the_value_cargo_gives_it
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 515 filtered out; finished in 0.87s
+

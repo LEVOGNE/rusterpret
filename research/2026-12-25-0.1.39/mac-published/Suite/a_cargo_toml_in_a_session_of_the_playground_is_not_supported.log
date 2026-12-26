@@ -1,0 +1,11 @@
+
+running 1 test
+test a_cargo_toml_in_a_session_of_the_playground_is_not_supported ... ok
+
+successes:
+
+successes:
+    a_cargo_toml_in_a_session_of_the_playground_is_not_supported
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 515 filtered out; finished in 0.15s
+

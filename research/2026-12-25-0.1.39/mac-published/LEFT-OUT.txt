@@ -1,0 +1,4 @@
+Files of the archive macOS-v0.1.39.tar.gz (SHA-256 9d9920fc87377ab7c78d5a6b7f0047f3cf60f38e96d2212a0ef4bf045be8f48b) that are not in this folder, and why:
+Bericht.md: names a path or a name of the machine
+Suite/panics_are_caught_and_destructors_run_like_native_rust.log: 6713108 bytes, over 1 MiB
+raw/origin: names a path or a name of the machine

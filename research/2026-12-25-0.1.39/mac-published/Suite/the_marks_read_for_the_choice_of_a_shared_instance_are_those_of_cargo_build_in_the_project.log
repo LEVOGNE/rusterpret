@@ -1,0 +1,11 @@
+
+running 1 test
+test the_marks_read_for_the_choice_of_a_shared_instance_are_those_of_cargo_build_in_the_project ... ok
+
+successes:
+
+successes:
+    the_marks_read_for_the_choice_of_a_shared_instance_are_those_of_cargo_build_in_the_project
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 515 filtered out; finished in 8.30s
+

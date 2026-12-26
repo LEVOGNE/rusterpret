@@ -1,0 +1,11 @@
+
+running 1 test
+test a_page_without_a_cargo_toml_sees_no_variable_of_cargo_as_with_rustc_alone ... ok
+
+successes:
+
+successes:
+    a_page_without_a_cargo_toml_sees_no_variable_of_cargo_as_with_rustc_alone
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 515 filtered out; finished in 0.10s
+
