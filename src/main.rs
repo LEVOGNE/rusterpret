@@ -2364,6 +2364,19 @@ impl<'f> Walk<'f> {
     }
 }
 
+struct Staging(Option<(u64, u64)>);
+
+impl Drop for Staging {
+    fn drop(&mut self) {
+        if let Some(own) = self.0 {
+            Files::copying()
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .remove(&own);
+        }
+    }
+}
+
 struct Files {
     platform: Platform,
     folder: PathBuf,
@@ -2393,6 +2406,19 @@ impl Files {
     const COPYING: &'static str = ".rusterpret-copy-";
     const COPIED: &'static str = "copy";
     const OWN: u32 = 0o700;
+    const FOLDED: [(char, &'static str); 5] = [
+        ('\u{df}', "ss"),
+        ('\u{17f}', "s"),
+        ('\u{1e9e}', "ss"),
+        ('\u{fb05}', "st"),
+        ('\u{fb06}', "st"),
+    ];
+    const IGNORED: [(char, char); 4] = [
+        ('\u{200c}', '\u{200f}'),
+        ('\u{202a}', '\u{202e}'),
+        ('\u{206a}', '\u{206f}'),
+        ('\u{feff}', '\u{feff}'),
+    ];
     const NO_FOLDER: i32 = 20;
     const IS_FOLDER: i32 = 21;
     const LOOP: i32 = if cfg!(target_vendor = "apple") {
@@ -3638,14 +3664,29 @@ impl Files {
     }
 
     fn reserved(part: &[u8]) -> bool {
-        for (index, letter) in Self::COPYING.bytes().enumerate() {
-            match part.get(index) {
-                Some(found) if found.eq_ignore_ascii_case(&letter) => {}
-                Some(found) => return !found.is_ascii(),
-                None => return false,
+        let mut rest = Self::COPYING;
+        for letter in String::from_utf8_lossy(part).chars() {
+            if rest.is_empty() {
+                break;
             }
+            if Self::IGNORED
+                .iter()
+                .any(|(first, last)| (*first..=*last).contains(&letter))
+            {
+                return true;
+            }
+            let mut plain = [0; 4];
+            let folded = match Self::FOLDED.iter().find(|(from, _)| *from == letter) {
+                Some((_, folded)) => folded,
+                None => &*letter.encode_utf8(&mut plain),
+            };
+            let taken = rest.get(..folded.len());
+            if !taken.is_some_and(|taken| taken.eq_ignore_ascii_case(folded)) {
+                return false;
+            }
+            rest = &rest[folded.len()..];
         }
-        true
+        rest.is_empty()
     }
 
     fn held(file: &fs::File) -> Option<PathBuf> {
@@ -3686,7 +3727,7 @@ impl Files {
                 String::from("the folder made for the copy was changed by another program"),
             )
         };
-        let mut kept = None;
+        let mut kept = Staging(None);
         let copied = reach
             .folder
             .open_dir_with(&name, &Self::searched())
@@ -3697,7 +3738,7 @@ impl Files {
                     .lock()
                     .unwrap_or_else(PoisonError::into_inner)
                     .insert(own);
-                kept = Some(own);
+                kept.0 = Some(own);
                 let unbound = || Mishap::Unbound(reach.within.join(&reach.name));
                 let inside = Self::beside(&stage, std::ffi::OsStr::new(".")).ok_or_else(unbound)?;
                 let named = reach.folder.symlink_metadata(&name).map_err(Self::failed)?;
@@ -3722,18 +3763,11 @@ impl Files {
                     )),
                 });
                 let _ = stage.remove_file(Self::COPIED);
-                let _ = fs::remove_dir(&inside);
                 placed
             });
-        if let Some(own) = kept {
-            Self::copying()
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner)
-                .remove(&own);
-        }
-        if reach.folder.symlink_metadata(&name).is_ok()
-            && let Err(error) = reach.folder.remove_dir(&name)
-        {
+        let removed = reach.folder.remove_dir(&name);
+        drop(kept);
+        if let Err(error) = removed {
             self.journal.note(format!(
                 "rusterpret: {} was left behind by a copy of {} and could not be removed: {error}",
                 self.shown(&reach.within.join(&name)),

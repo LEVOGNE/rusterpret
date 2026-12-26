@@ -4965,7 +4965,11 @@ fn a_copy_of_a_file_is_what_the_native_program_makes_of_it() {
             );
         }
         assert_eq!(Copies::state(&site), Copies::state(&folder));
-        let named = live.get("/copies?case=named");
+        let probed = Ground::runs("the probe of the reserved name", &["copy-staging"]);
+        let named = match probed {
+            true => live.get("/copies?case=named"),
+            false => continue,
+        };
         match Foreign::apple() {
             true => {
                 assert_eq!(named.status, 501, "{}", named.body);
@@ -5007,7 +5011,7 @@ pub fn run(way: &str, path: &str) -> String {
 }
 "#;
     const REFUSED: &str = "which is or could be the folder Rusterpret copies a file through on macOS (its name begins with `.rusterpret-copy-`)";
-    if !Foreign::apple() {
+    if !Foreign::apple() || !Ground::runs("the test", &["copy-staging"]) {
         return;
     }
     let gate = Gate::open();
@@ -5052,6 +5056,8 @@ pub fn run(way: &str, path: &str) -> String {
             ("rename", "moved"),
             ("write", ".Rusterpret-Copy-x/copy"),
             ("write", ".ru%C5%BFterpret-copy-x"),
+            ("write", ".ru%EF%AC%86erpret-copy-x"),
+            ("write", ".rus%E2%80%8Dterpret-copy-x"),
             ("list", ".RUSTERPRET-COPY-"),
         ] {
             let reply = gate.waved(|| live.get(&format!("/enter?way={way}&path={path}")));
@@ -5082,10 +5088,72 @@ pub fn run(way: &str, path: &str) -> String {
         .filter(|name| name.starts_with(".rusterpret-copy-") || name == "moved" || name == "taken")
         .collect();
     assert!(left.is_empty(), "{left:?}");
-    let other = gate.waved(|| live.get("/enter?way=write&path=.r%C3%A9sum%C3%A9"));
-    assert_eq!(other.status, 501, "{}", other.body);
-    let plain = gate.waved(|| live.get("/enter?way=write&path=.rest"));
-    assert_eq!((plain.status, plain.body.as_str()), (200, "Ok(\"\")"));
+    for name in [
+        ".r%C3%A9sum%C3%A9",
+        ".rest",
+        ".rusterpret-copied",
+        "%C5%BF.txt",
+    ] {
+        let plain = gate.waved(|| live.get(&format!("/enter?way=write&path={name}")));
+        assert_eq!(
+            (plain.status, plain.body.as_str()),
+            (200, "Ok(\"\")"),
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn a_name_outside_ascii_is_reached_as_natively() {
+    const PAGE: &str = r#"use std::fs;
+
+pub fn run(name: &str) -> String {
+    let written = fs::write(name, name.as_bytes()).map_err(|error| error.kind());
+    let read = fs::read_to_string(name).map_err(|error| error.kind());
+    let copied = fs::copy(name, format!("{name}.copy")).map_err(|error| error.kind());
+    let listed = fs::read_dir(".").map(|entries| {
+        entries.filter_map(|entry| entry.ok()).filter(|entry| entry.file_name().to_string_lossy() == name).count()
+    }).map_err(|error| error.kind());
+    format!("{written:?} {read:?} {copied:?} {listed:?}")
+}
+"#;
+    const NAMES: [(&str, &str); 9] = [
+        ("%C3%BCbersicht.txt", "übersicht.txt"),
+        ("%C3%84rger.txt", "Ärger.txt"),
+        ("%E6%97%A5%E6%9C%AC.txt", "日本.txt"),
+        (".r%C3%A9sum%C3%A9", ".résumé"),
+        (".%C3%BC", ".ü"),
+        ("%C5%BF.txt", "ſ.txt"),
+        ("%C3%9F.txt", "ß.txt"),
+        (".rest", ".rest"),
+        (".rusterpret-copied", ".rusterpret-copied"),
+    ];
+    let live = Live::folder("names", &[("index.rs", Live::DOUBLED), ("names.rs", PAGE)]);
+    let work = live.directory.join("native");
+    let main = "\nfn main() {\n    print!(\"{}\", run(&std::env::args().nth(1).unwrap_or_default()));\n}\n";
+    let binary = Process::built("names.rs", PAGE, main, &work);
+    let folder = work.join("folder");
+    fs::create_dir_all(&folder).expect("the folder of the native program");
+    for (asked, name) in NAMES {
+        let native = Command::new(&binary)
+            .arg(name)
+            .current_dir(&folder)
+            .output()
+            .expect("the native program must run");
+        assert!(native.status.success(), "{name}");
+        let reply = live.get(&format!("/names?name={asked}"));
+        assert_eq!(reply.status, 200, "{name}: {}", reply.body);
+        assert_eq!(
+            reply.body,
+            String::from_utf8_lossy(&native.stdout),
+            "{name}"
+        );
+        assert_eq!(
+            fs::read(live.site(name)).expect("the file of the page"),
+            fs::read(folder.join(name)).expect("the file of the native program"),
+            "{name}"
+        );
+    }
 }
 
 #[test]
@@ -38231,10 +38299,11 @@ impl Ground {
     const FOREIGN: &'static str = "wasm32-unknown-unknown";
     const SKIPS: &'static str = "RUSTERPRET_TEST_SKIPS";
     const SWITCH: &'static str = "RUSTERPRET_TEST_SKIP";
-    const KINDS: [&'static str; 19] = [
+    const KINDS: [&'static str; 20] = [
         "allocator-symbols",
         "case-folding",
         "compiler-redirect",
+        "copy-staging",
         "device-files",
         "duration",
         "fifo",

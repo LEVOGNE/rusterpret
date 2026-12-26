@@ -241,6 +241,7 @@ class Switches:
         "allocator-symbols",
         "case-folding",
         "compiler-redirect",
+        "copy-staging",
         "device-files",
         "duration",
         "fifo",
