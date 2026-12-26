@@ -2338,6 +2338,7 @@ struct Files {
     working: Option<(fs::Dir, PathBuf)>,
     walled: Option<Option<PathBuf>>,
     open: Vec<Option<Opened>>,
+    shut: [bool; 3],
     listings: Vec<Listing>,
     held: Vec<(u64, bool)>,
     described: u64,
@@ -2420,6 +2421,7 @@ impl Files {
             working: None,
             walled,
             open: Vec::new(),
+            shut: [false; 3],
             listings: Vec::new(),
             held: Vec::new(),
             described: 0,
@@ -2847,6 +2849,16 @@ impl Files {
     }
 
     fn close(&mut self, stream: i32) -> Result<u64, Mishap> {
+        if let Some(shut) = usize::try_from(stream)
+            .ok()
+            .and_then(|standard| self.shut.get_mut(standard))
+        {
+            if *shut {
+                return Err(Mishap::Code(Self::BAD));
+            }
+            *shut = true;
+            return Ok(0);
+        }
         let description = self.opened(stream)?.description;
         self.open[Self::slot(stream)?] = None;
         let shared = self.open.iter().flatten();
@@ -4842,6 +4854,9 @@ impl<'p> Machine<'p> {
                         .write(stream as i32, &self.memory[at..at + length]);
                     return self.counted(target, answer);
                 }
+                if self.files.shut[stream as usize] {
+                    return self.counted(target, Err(Mishap::Code(Files::BAD)));
+                }
                 if length > 0 {
                     let bytes = self.bytes(Self::place(address), length)?.to_vec();
                     if !self.hushed(stream, &bytes) {
@@ -4987,6 +5002,9 @@ impl<'p> Machine<'p> {
             Host::Read => {
                 let (stream, address) = (word(self, 0)? as u32 as i32, word(self, 1)?);
                 let length = word(self, 2)? as usize;
+                if stream == 0 && self.files.shut[0] {
+                    return self.counted(target, Err(Mishap::Code(Files::BAD)));
+                }
                 if stream == 0 {
                     return Err(Fault::Unsupported(String::from(
                         "reading the standard input",

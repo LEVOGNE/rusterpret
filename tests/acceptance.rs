@@ -11408,6 +11408,22 @@ fn what_stands_in_the_buffer_of_standard_output_is_logged_when_the_interpreter_s
 }
 
 #[test]
+fn a_page_that_closes_standard_output_prints_nothing_more_and_ends_as_natively() {
+    let source = "use std::io::Write;\nuse std::os::fd::FromRawFd;\n\npub fn run(x: i32) -> i32 {\n    println!(\"before the close\");\n    drop(unsafe { std::fs::File::from_raw_fd(1) });\n    println!(\"after the close\");\n    let flushed = std::io::stdout().flush().is_ok();\n    eprintln!(\"flushed {flushed}\");\n    x + i32::from(flushed)\n}\n";
+    let live = Live::start("closed-output", source);
+    let reply = live.run(4);
+    assert_eq!((reply.status, reply.body.as_str()), (200, "5"));
+    live.logged("before the close");
+    assert_eq!(
+        live.logged_by("after the close", Instant::now() + Duration::from_secs(3)),
+        None
+    );
+    let again = live.run(6);
+    assert_eq!((again.status, again.body.as_str()), (200, "7"));
+    live.logged("before the close");
+}
+
+#[test]
 fn the_release_build_is_one_unit_so_that_new_code_does_not_move_the_interpreter() {
     let manifest = fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml"))
         .expect("Cargo.toml must be readable");
