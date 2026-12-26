@@ -1,0 +1,2 @@
+aligned-control: 2855120 bytes, text 2424089, sha256 622b5aa405553bb8, built in 24 s, RUSTFLAGS=-C llvm-args=-align-all-functions=6 -C llvm-args=-align-loops=64
+aligned-small-before-machine: 2855528 bytes, text 2424417, sha256 596b3bd49f719da1, built in 23 s, RUSTFLAGS=-C llvm-args=-align-all-functions=6 -C llvm-args=-align-loops=64
