@@ -7486,6 +7486,11 @@ fn command_line_rejects_bad_invocations() {
         &["serve", "x.rs", "--analysis-limit", "0"],
         &["serve", "x.rs", "--analysis-limit", "3601"],
         &["serve", "x.rs", "--analysis-limit", "soon"],
+        &["serve", "x.rs", "--analysis-memory"],
+        &["serve", "x.rs", "--analysis-memory", "1023"],
+        &["serve", "x.rs", "--analysis-memory", "1048577"],
+        &["serve", "x.rs", "--analysis-memory", "much"],
+        &["serve", "x.rs", "--analysis-memory", "4096; id"],
         &["serve", "x.rs", "--lock-limit"],
         &["serve", "x.rs", "--lock-limit", "0"],
         &["serve", "x.rs", "--lock-limit", "3601"],
@@ -11461,6 +11466,113 @@ fn a_file_opened_after_standard_output_was_closed_is_refused_where_natively_it_t
         reply.body
     );
     live.logged("before");
+}
+
+#[test]
+fn a_limit_of_memory_bounds_an_analysis_process_and_the_server_keeps_serving() {
+    let gate = Gate::open();
+    let live = Live::behind(
+        "memory-bound",
+        &[
+            ("ok.rs", "pub fn run(x: i32) -> i32 {\n    x * 2\n}\n"),
+            (
+                "big.rs",
+                "static BIG: [u64; 1 << 31] = [7; 1 << 31];\n\npub fn run(x: i32) -> u64 {\n    BIG[x as usize]\n}\n",
+            ),
+        ],
+        &gate,
+        &["--analysis-memory", "4096", "--port", "0"],
+    );
+    let promised = if cfg!(target_os = "macos") {
+        "`--analysis-memory 4096` is taken, and macOS does not enforce this limit"
+    } else {
+        "an analysis process gets at most 4096 MiB of address space (`--analysis-memory`)"
+    };
+    let served = live.through(&gate, "/ok?x=4", "ok.rs");
+    assert!(live.told().contains(promised), "{}", live.told());
+    assert_eq!((served.status, served.body.as_str()), (200, "8"));
+    #[cfg(target_os = "linux")]
+    {
+        let refused = live.get("/big?x=3");
+        assert_eq!(refused.status, 500, "{}", refused.body);
+        assert_eq!(refused.header("x-rusterpret-error-kind"), "diagnostic");
+        assert!(
+            refused
+                .body
+                .contains("tried to allocate more memory than available to compiler"),
+            "{}",
+            refused.body
+        );
+    }
+    fs::write(
+        live.site("ok.rs"),
+        "pub fn run(x: i32) -> i32 {\n    x * 3\n}\n",
+    )
+    .expect("edit");
+    let ended = thread::scope(|scope| {
+        let reply = scope.spawn(|| live.get("/ok?x=4"));
+        gate.next("ok.rs").answer("abort");
+        reply.join().expect("request")
+    });
+    assert_eq!(ended.status, 503, "{}", ended.body);
+    assert!(
+        ended.body.contains(
+            "It may have reached its limit of 4096 MiB of address space (`--analysis-memory`). A new analysis process serves the next request."
+        ),
+        "{}",
+        ended.body
+    );
+    let again = live.through(&gate, "/ok?x=4", "ok.rs");
+    assert_eq!((again.status, again.body.as_str()), (200, "12"));
+}
+
+#[test]
+fn the_limit_of_memory_of_an_analysis_is_shown_through_the_interface() {
+    if !Ground::runs("the test", &["process-control"]) {
+        return;
+    }
+    for (name, options, expected) in [
+        (
+            "mcp-memory-set",
+            &["--port", "0", "--api", "--analysis-memory", "2048"][..],
+            "2048",
+        ),
+        ("mcp-memory-unset", &["--port", "0", "--api"][..], "null"),
+    ] {
+        let mut pipe = Pipe::started(name, &[("index.rs", Live::DOUBLED)], "", options);
+        let about = pipe.ask(&Wire::call(1, "about", "{}", false));
+        assert!(
+            about.contains(&format!("\\\"analysis_memory_mib\\\":{expected}"))
+                || about.contains(&format!("\"analysis_memory_mib\":{expected}")),
+            "{about}"
+        );
+    }
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_limit_of_memory_the_system_refuses_ends_the_start_and_no_server_runs_without_it() {
+    let folder = Tangle::project("memory-refused", "", None).directory;
+    fs::write(folder.join("x.rs"), "pub fn run() -> i32 {\n    1\n}\n").expect("a page");
+    let output = Command::new("/bin/sh")
+        .args([
+            "-c",
+            "ulimit -v 3000000 && exec \"$0\" serve x.rs --port 0 --analysis-memory 4096",
+            Live::BINARY,
+        ])
+        .current_dir(&folder)
+        .env("RUSTERPRET_CACHE", folder.join("cache"))
+        .output()
+        .expect("the shell must run");
+    let said = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(output.status.code(), Some(2), "{said}");
+    assert!(
+        said.contains(
+            "the limit of memory of an analysis process (`--analysis-memory 4096`) cannot be set, and the server does not start without it"
+        ),
+        "{said}"
+    );
+    assert!(String::from_utf8_lossy(&output.stdout).is_empty());
 }
 
 #[test]

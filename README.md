@@ -1567,8 +1567,8 @@ machine boots, what it costs and whether it holds is open, see
 ## Command line
 
 ```
-rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--cargo-limit <seconds>] [--lock-limit <seconds>] [--api [--host <name>]]
-rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api] [--host <name>]] [--analysis-limit <seconds>] [--cargo-limit <seconds>] [--lock-limit <seconds>]
+rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--analysis-memory <MiB>] [--cargo-limit <seconds>] [--lock-limit <seconds>] [--api [--host <name>]]
+rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api] [--host <name>]] [--analysis-limit <seconds>] [--analysis-memory <MiB>] [--cargo-limit <seconds>] [--lock-limit <seconds>]
 rusterpret playground [--port <port>] [--preview-port <port> | --one-address] [--sessions <number>] [--idle <seconds>] [--lifetime <seconds>] [--call-limit <seconds>] [--host <name>] [--machine <program> --kernel <file> --image <file> [--memory <MiB>] [--processors <number>]]
 rusterpret cache [prune [--all] [--dry-run]]
 ```
@@ -1595,6 +1595,20 @@ usage and exit code 2.
 `--analysis-limit` is the time one preparation may take, the wait for a free analysis process
 included, in whole seconds from 1 to 3600. The default is 30. Since 0.1.32 it is also the longest
 a request waits for the standard library when a server that started without it prepares it.
+
+`--analysis-memory` (since 0.1.41) is the most address space one analysis process of a page gets,
+in MiB from 1024 to 1048576. Without it there is no such limit, as before: source that makes the
+compiler build something huge takes what the system gives until the limit of time. With it the
+analysis process is started through `/bin/sh` with `ulimit -v`; the number is checked as a number
+and handed over as an argument, never as text of the shell. Source the limit stops is answered as
+the compiler answers it, with its diagnostic where it has one ("tried to allocate more memory than
+available to compiler") and otherwise with 503 and the sentence that the analysis process ended
+and may have reached its limit; the next request is served by a new process. If the system
+refuses the limit, the server does not start (exit 2). `about` of the interface shows it as
+`analysis_memory_mib`. Three things it does not do: it bounds address space, which is more than
+the memory in use, so a limit below about 2048 can stop an ordinary analysis; it does not bound
+the calls of cargo for the dependencies of a project, nor the preparation of the standard library;
+and macOS takes the option and does not enforce it, which the start says in a line.
 
 `--cargo-limit` is the time one call of cargo may take, for the dependencies of a project and for
 the standard library, in whole seconds from 1 to 3600. The default is 600. After it the call is

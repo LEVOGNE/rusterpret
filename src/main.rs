@@ -13528,14 +13528,25 @@ impl Worker {
         library: &Path,
         within: &Path,
         home: &Path,
-        serial: u64,
+        (serial, memory): (u64, Option<u64>),
         given: &[String],
     ) -> io::Result<Worker> {
         let bare = !within.as_os_str().is_empty();
         if cfg!(fuzzing) {
             return Err(io::Error::other("no analysis while fuzzing"));
         }
-        let mut command = Command::new(std::env::current_exe()?);
+        let own = std::env::current_exe()?;
+        let mut command = match memory {
+            None => Command::new(own),
+            Some(memory) => {
+                let mut command = Command::new(Workers::SHELL);
+                command
+                    .args(["-c", Workers::BOUNDED, Workers::SHELL])
+                    .arg(Workers::blocks(memory))
+                    .arg(own);
+                command
+            }
+        };
         if bare {
             command.env_clear();
         }
@@ -13709,6 +13720,7 @@ impl Holdings {
 struct Workers {
     library: PathBuf,
     patience: Duration,
+    memory: Option<u64>,
     within: String,
     pool: Mutex<Pool>,
     freed: Condvar,
@@ -13720,6 +13732,57 @@ impl Workers {
     const PATIENCE: u64 = 30;
     const LONGEST: u64 = 3600;
     const SETTING: &'static str = "--analysis-limit";
+    const MEMORY: &'static str = "--analysis-memory";
+    const SHELL: &'static str = "/bin/sh";
+    const BOUNDED: &'static str = "ulimit -v \"$1\" && shift && exec \"$@\"";
+    const PROBED: &'static str = "ulimit -v \"$1\"";
+    const LEAST: u64 = 1024;
+    const MOST: u64 = 1024 * 1024;
+
+    fn bounded(memory: u64) -> Result<(), String> {
+        let probed = Command::new(Self::SHELL)
+            .args(["-c", Self::PROBED, Self::SHELL, &Self::blocks(memory)])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::piped())
+            .output();
+        match probed {
+            Ok(output) if output.status.success() => Ok(()),
+            Ok(output) => Err(format!(
+                "`{}` refused it: {}",
+                Self::SHELL,
+                String::from_utf8_lossy(&output.stderr).trim()
+            )),
+            Err(error) => Err(format!("`{}` could not be started: {error}", Self::SHELL)),
+        }
+    }
+
+    fn promised(memory: u64) -> String {
+        if cfg!(target_os = "macos") {
+            format!(
+                "rusterpret: `{} {memory}` is taken, and macOS does not enforce this limit: an analysis process is not bounded here",
+                Self::MEMORY
+            )
+        } else {
+            format!(
+                "rusterpret: an analysis process gets at most {memory} MiB of address space (`{}`)",
+                Self::MEMORY
+            )
+        }
+    }
+
+    fn reached(&self) -> String {
+        self.memory.map_or_else(String::new, |memory| {
+            format!(
+                " It may have reached its limit of {memory} MiB of address space (`{}`).",
+                Self::MEMORY
+            )
+        })
+    }
+
+    fn blocks(memory: u64) -> String {
+        (memory * 1024).to_string()
+    }
 
     fn warm(&self) {
         if let Ok(Some(worker)) = self.take(Instant::now() + self.patience, None, &[]) {
@@ -13767,7 +13830,7 @@ impl Workers {
                     &self.library,
                     Path::new(&self.within),
                     &Crates::home(),
-                    serial,
+                    (serial, self.memory),
                     given,
                 )
                 .map(Some)
@@ -13978,8 +14041,9 @@ impl Workers {
                     )
                 } else {
                     format!(
-                        "rusterpret: the analysis process ended while analysing {} ({end}). A new analysis process serves the next request.",
-                        job.path
+                        "rusterpret: the analysis process ended while analysing {} ({end}).{} A new analysis process serves the next request.",
+                        job.path,
+                        self.reached()
                     )
                 })
             }
@@ -21690,6 +21754,7 @@ impl Fuzz {
                     workers: Workers {
                         library: PathBuf::new(),
                         patience: Duration::from_secs(1),
+                        memory: None,
                         within: site.root.display().to_string(),
                         pool: Mutex::default(),
                         freed: Condvar::new(),
@@ -22747,7 +22812,7 @@ impl Control<'_> {
             title: "About this server",
             summary: "Version, toolchain, what is served, the limits of a request and the names of all operations.",
             input: r#"{"type":"object","properties":{},"additionalProperties":false}"#,
-            output: r#"{"type":"object","properties":{"name":{"type":"string"},"version":{"type":"string"},"toolchain":{"type":"string"},"host":{"type":"string"},"serving":{"type":"string","description":"The served folder or file."},"mode":{"type":"string","enum":["file","folder"]},"address":{"type":["string","null"],"description":"Where a browser reaches the site, or null when this server does not listen."},"limits":{"type":"object","properties":{"steps":{"type":"integer"},"calls":{"type":"integer"},"stack_bytes":{"type":"integer"},"heap_bytes":{"type":"integer"}},"required":["steps","calls","stack_bytes","heap_bytes"],"additionalProperties":false},"analysis_limit_seconds":{"type":"integer"},"prepared_pages":{"type":"integer","description":"Pages whose prepared program the server holds in memory."},"operations":{"type":"array","items":{"type":"string"}}},"required":["name","version","toolchain","host","serving","mode","address","limits","analysis_limit_seconds","prepared_pages","operations"],"additionalProperties":false}"#,
+            output: r#"{"type":"object","properties":{"name":{"type":"string"},"version":{"type":"string"},"toolchain":{"type":"string"},"host":{"type":"string"},"serving":{"type":"string","description":"The served folder or file."},"mode":{"type":"string","enum":["file","folder"]},"address":{"type":["string","null"],"description":"Where a browser reaches the site, or null when this server does not listen."},"limits":{"type":"object","properties":{"steps":{"type":"integer"},"calls":{"type":"integer"},"stack_bytes":{"type":"integer"},"heap_bytes":{"type":"integer"}},"required":["steps","calls","stack_bytes","heap_bytes"],"additionalProperties":false},"analysis_limit_seconds":{"type":"integer"},"analysis_memory_mib":{"type":["integer","null"],"description":"The most address space an analysis process gets, in MiB, as given with `--analysis-memory`; null without it."},"prepared_pages":{"type":"integer","description":"Pages whose prepared program the server holds in memory."},"operations":{"type":"array","items":{"type":"string"}}},"required":["name","version","toolchain","host","serving","mode","address","limits","analysis_limit_seconds","prepared_pages","operations"],"additionalProperties":false}"#,
             changes: false,
             runs: false,
         },
@@ -22969,6 +23034,14 @@ impl Control<'_> {
             (
                 "analysis_limit_seconds",
                 Json::whole(server.workshop.workers.patience.as_secs()),
+            ),
+            (
+                "analysis_memory_mib",
+                server
+                    .workshop
+                    .workers
+                    .memory
+                    .map_or(Json::Null, Json::whole),
             ),
             ("prepared_pages", Json::whole(server.workshop.held())),
             ("operations", Json::List(names)),
@@ -26905,6 +26978,7 @@ impl Library {
 struct Options {
     port: Option<u16>,
     patience: Duration,
+    memory: Option<u64>,
     lock: Duration,
     cargo: Duration,
     api: bool,
@@ -26917,12 +26991,13 @@ struct Cli;
 impl Cli {
     const VERSION: [&'static str; 2] = ["--version", "-V"];
     const API: &'static str = "--api";
-    const USAGE: &'static str = "usage: rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--cargo-limit <seconds>] [--lock-limit <seconds>] [--api [--host <name>]]\n       rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api] [--host <name>]] [--analysis-limit <seconds>] [--cargo-limit <seconds>] [--lock-limit <seconds>]\n       rusterpret playground [--port <port>] [--preview-port <port> | --one-address] [--sessions <number>] [--idle <seconds>] [--lifetime <seconds>] [--call-limit <seconds>] [--host <name>] [--machine <program> --kernel <file> --image <file> [--memory <MiB>] [--processors <number>]]\n       rusterpret cache [prune [--all] [--dry-run]]\n       rusterpret --version | -V";
+    const USAGE: &'static str = "usage: rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--analysis-memory <MiB>] [--cargo-limit <seconds>] [--lock-limit <seconds>] [--api [--host <name>]]\n       rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api] [--host <name>]] [--analysis-limit <seconds>] [--analysis-memory <MiB>] [--cargo-limit <seconds>] [--lock-limit <seconds>]\n       rusterpret playground [--port <port>] [--preview-port <port> | --one-address] [--sessions <number>] [--idle <seconds>] [--lifetime <seconds>] [--call-limit <seconds>] [--host <name>] [--machine <program> --kernel <file> --image <file> [--memory <MiB>] [--processors <number>]]\n       rusterpret cache [prune [--all] [--dry-run]]\n       rusterpret --version | -V";
 
     fn options(rest: &[&str], served: bool) -> Option<Options> {
         let mut options = Options {
             port: served.then_some(Server::PORT),
             patience: Duration::from_secs(Workers::PATIENCE),
+            memory: None,
             lock: Limits::DEFAULT.lock,
             cargo: Duration::from_secs(Crates::LIMIT),
             api: false,
@@ -26940,6 +27015,14 @@ impl Cli {
                     options.hosts.push((*host).to_owned());
                 }
                 "--port" => options.port = Some(rest.next()?.parse().ok()?),
+                Workers::MEMORY => {
+                    let memory = rest
+                        .next()?
+                        .parse()
+                        .ok()
+                        .filter(|memory| (Workers::LEAST..=Workers::MOST).contains(memory))?;
+                    options.memory = Some(memory);
+                }
                 name if [Workers::SETTING, Limits::LOCK, Crates::SETTING].contains(&name) => {
                     let seconds = rest
                         .next()?
@@ -27055,6 +27138,16 @@ impl Cli {
             hosts
         });
         let journal = Arc::new(Journal::new(served));
+        if let Some(memory) = options.memory {
+            if let Err(reason) = Workers::bounded(memory) {
+                eprintln!(
+                    "rusterpret: the limit of memory of an analysis process (`{} {memory}`) cannot be set, and the server does not start without it: {reason}",
+                    Workers::MEMORY
+                );
+                return ExitCode::from(2);
+            }
+            journal.note(&Workers::promised(memory));
+        }
         let guarded = options.api || !served;
         let cache = match Library::settled(guarded.then(|| site.folder())) {
             Ok(cache) => cache,
@@ -27114,6 +27207,7 @@ impl Cli {
                 workers: Workers {
                     library,
                     patience: options.patience,
+                    memory: options.memory,
                     within,
                     pool: Mutex::default(),
                     freed: Condvar::new(),

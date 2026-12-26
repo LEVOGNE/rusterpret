@@ -25,6 +25,14 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 - **`close` of the descriptors 0, 1 and 2 succeeds once** (W8) and answers "bad file descriptor" the second time. What a page prints to a closed standard output or error is answered with that error, which the standard library swallows, and a read from a closed standard input as well. Compared with the native program: the line before the close is printed, nothing after it, the flush succeeds, the answer is the same. 0.1.40 printed the line after the close.
 - **A descriptor opened or copied after such a close is refused with 501.** Natively it gets the free number 0, 1 or 2, and what the page prints afterwards goes to that file: the native program left `into the file 4` in the file. Giving the number out in that way is not built, and an answer that swallows the text would be a third result.
 
+### A limit of memory for an analysis
+
+- **`--analysis-memory <MiB>`, off by default** (H5): an analysis had a limit of time and none of memory, and source that makes the compiler build something huge took what the system gave. With the option an analysis process of a page is started through `/bin/sh` with `ulimit -v`, from 1024 to 1048576 MiB of address space. The text of the shell is fixed, the number is checked and handed over as an argument, and the shell is named by its path. With 4096, a static of 16 GiB is answered with the diagnostic of the compiler ("tried to allocate more memory than available to compiler") in 12 ms, and the next page is served.
+- **Where the limit ends a process without a diagnostic,** the answer is the 503 of an analysis process that ended, with the sentence that it may have reached its limit; a new process serves the next request.
+- **If the system refuses the limit, the server does not start** and says why, with exit 2: no analysis runs unbounded where a bound was asked for.
+- **Through the interface** `about` shows `analysis_memory_mib`, the number or null.
+- **What it does not do:** it is no default; it bounds address space, not memory in use; the calls of cargo for dependencies and the preparation of the standard library are not bounded; macOS takes the option and does not enforce it, and the start says so.
+
 ### The measurement of a release
 
 - **Both programs of a measurement are installed ones.** The candidate is packaged and the package installed outside the checkout, as the previous version is installed from crates.io; `measure.py` takes it with `--newer`, logs the size and the first digits of the hash of both programs, and says whether they are built alike. The release procedure asks for this in place of "build against build", which 0.1.40 had introduced a day earlier and which measured two programs no user has.
@@ -39,6 +47,7 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 - `what_stands_in_the_buffer_of_standard_output_is_logged_when_the_interpreter_stops_a_page`: three limits and a page stopped while it prints; without the change it is red.
 - `the_closing_after_a_stop_is_bounded_where_code_of_the_page_runs_in_it`.
 - `a_page_that_closes_standard_output_prints_nothing_more_and_ends_as_natively` and `a_file_opened_after_standard_output_was_closed_is_refused_where_natively_it_takes_its_number`.
+- `a_limit_of_memory_bounds_an_analysis_process_and_the_server_keeps_serving`, `a_limit_of_memory_the_system_refuses_ends_the_start_and_no_server_runs_without_it` (Linux), `the_limit_of_memory_of_an_analysis_is_shown_through_the_interface`, and five wrong values of the option among the bad invocations, one of them `4096; id`.
 - `the_measurement_says_whether_the_two_programs_are_built_alike` knows the four pairs of an installed program and a build of a checkout.
 
 ### Measured
