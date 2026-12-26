@@ -10,6 +10,45 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.41 (not published yet)
+
+0.1.41 closes two of the wrong results the inventory kept for later, and it changes how a release is measured after the mistake of 0.1.40. It is not tagged before it has run on a Mac or the coordinator decides otherwise (P31 of the inventory).
+
+### What a stopped page had printed
+
+- **The buffer of standard output is written out when the interpreter stops a page** (W6): at the limit of steps, of the stack, of the depth or of memory, at something it cannot run and at a refusal of the interface. Up to 0.1.40 what a page had printed after its last line feed was lost then. The interpreter now runs the closing of the standard library (`std::rt::cleanup`) after the stop, on a fresh stack and with an allowance of 1,000,000 steps, and takes what it writes; the steps and the message of the answer stay those of the stop.
+- **What can run in that allowance:** the closing itself, and code of the page where the closing reaches it. Shown for a global allocator of the page, which frees the buffer: with a `dealloc` that never ends the buffer is in the log, the allowance runs out, and the answer is the one of the stop, after the same time.
+- **Still lost:** what stood in the buffer of a page that was stopped while it printed, inside a `Display` of its own for example. Standard output is locked then, and the closing takes the lock only if it is free, as natively.
+
+### A page that closes a standard stream
+
+- **`close` of the descriptors 0, 1 and 2 succeeds once** (W8) and answers "bad file descriptor" the second time. What a page prints to a closed standard output or error is answered with that error, which the standard library swallows, and a read from a closed standard input as well. Compared with the native program: the line before the close is printed, nothing after it, the flush succeeds, the answer is the same. 0.1.40 printed the line after the close.
+- **A descriptor opened or copied after such a close is refused with 501.** Natively it gets the free number 0, 1 or 2, and what the page prints afterwards goes to that file: the native program left `into the file 4` in the file. Giving the number out in that way is not built, and an answer that swallows the text would be a third result.
+
+### The measurement of a release
+
+- **Both programs of a measurement are installed ones.** The candidate is packaged and the package installed outside the checkout, as the previous version is installed from crates.io; `measure.py` takes it with `--newer`, logs the size and the first digits of the hash of both programs, and says whether they are built alike. The release procedure asks for this in place of "build against build", which 0.1.40 had introduced a day earlier and which measured two programs no user has.
+- **What a difference of up to 2.5 percent in the older sections is worth** stands in `BENCHMARKS.md` now: 140 passages that name a gain, a loss or a price were read, 46 stand, 57 are of the size the cut of a build gives, 27 of those without saying so, and 37 are open (`research/2026-12-26-0.1.41/retrospective.md`). No old number was changed.
+
+### Not supported yet in 0.1.41
+
+- What 0.1.40 lists, and: a descriptor opened or copied after a standard stream was closed.
+
+### Tests
+
+- `what_stands_in_the_buffer_of_standard_output_is_logged_when_the_interpreter_stops_a_page`: three limits and a page stopped while it prints; without the change it is red.
+- `the_closing_after_a_stop_is_bounded_where_code_of_the_page_runs_in_it`.
+- `a_page_that_closes_standard_output_prints_nothing_more_and_ends_as_natively` and `a_file_opened_after_standard_output_was_closed_is_refused_where_natively_it_takes_its_number`.
+- `the_measurement_says_whether_the_two_programs_are_built_alike` knows the four pairs of an installed program and a build of a checkout.
+
+### Measured
+
+The measurement of the installed candidate against 0.1.40 as installed runs before the tag; its numbers take the place of this sentence.
+
+### Verification of 0.1.41
+
+`testctl.py full`, the review and the check on a Mac are open; their results take the place of this sentence.
+
 ## 0.1.40 (2026-12-26)
 
 0.1.40 gives the interpreter the speed of 0.1.38 back. 0.1.39 ran code that only interprets about 2 percent slower, though no line of the interpreter had changed: the new code of the preparation had moved how the compiler cuts the program into the units of a release build. The release build is one unit now. Nothing a page answers changes.
