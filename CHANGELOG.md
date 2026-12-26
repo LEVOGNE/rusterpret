@@ -28,7 +28,11 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ### Measured
 
-The measurement of the installed candidate against 0.1.41 as installed runs before the tag; its numbers take the place of this sentence.
+On a quiet machine, an hour after the daily check of the system had ended: every phase of `measure.py`, from 15:39 to 17:18, with both programs as a user installs them, 0.1.41 from crates.io and 0.1.42 from its packaged crate; all 37 waits for a load below 0.9 reached it (`BENCHMARKS.md`, `research/2026-12-26-0.1.42/measurement/`). It is the first full measurement of two installed programs.
+
+- **fib(27) lies about 3 percent higher with 0.1.42,** 32.400 to 32.751 ms beside 31.123 to 31.776 ms, though no line of the interpreter changed. Asked again with the installed programs in turn, 15 rounds, twice: 31.563, 31.887 and 32.679 ms with 0.1.40, 0.1.41 and 0.1.42, then 31.451, 31.773 and 32.122 ms. The interpreter became 1 to 2.5 percent slower with each of two versions whose changes lie elsewhere.
+- **So 0.1.40 claimed too much a second time.** One unit makes the build the same in every folder: the installed 0.1.42 and the build of its checkout took 32.122 and 32.120 ms. It does not keep the speed of the interpreter apart from code added elsewhere, which the changelog of 0.1.40 and the name of its test say. The cause was not looked for (M16 of the inventory).
+- **Eleven of twelve requests overlap or lie lower;** the request stopped by the step limit overlaps and leans the same way as fib(27) in the rounds in turn. The first start with an empty cache folder, `endurance`, the pages with the interface, the playground and a project with a crate are as with 0.1.41.
 
 ### Verification of 0.1.42
 
@@ -45,6 +49,7 @@ The run on a Mac is the step before the tag; its result takes the place of this 
 
 ### Mistakes and what they taught in 0.1.42
 
+- **The same claim was wrong twice.** 0.1.40 said that 0.1.39 was slower, which was one build; it said too that one unit keeps new code from moving the interpreter, and the first measurement of installed programs shows the interpreter slower by 1 to 2.5 percent in each of the two versions since, with nothing changed in it. What was shown for one unit was that two builds are the same; the sentence that went beyond it was a hope. A measure is claimed for what its measurement compared, and no further.
 - **A sentence about a platform was written without a run on it.** 0.1.41 said what macOS does with `--analysis-memory`, in six languages and in the notes of the release, from the belief that the shell there sets a limit that is not enforced. The Mac was not available on the day of the tag, and the tag went out with "not run on macOS" for the tests and with this sentence as if it were known. It was wrong at the first start. A sentence about a platform is written after a run on that platform, or it says "not run there"; a new option runs on every platform the README names before the tag. The release procedure says so now.
 
 ## 0.1.41 (2026-12-26)
