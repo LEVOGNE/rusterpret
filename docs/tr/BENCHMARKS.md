@@ -172,6 +172,25 @@ milisaniye.
   adres yazdırılana kadar 703.50 ila 735.94 ms sürer, sonraki başlatmalar medyanda 245.98 ila 249.25
   ms, `Cargo.toml` değişikliğinden sonraki istek 245.05 ila 247.57 ms.
 
+### Bir Mac'te 0.1.42, 2026-12-26'da eklendi
+
+Yayımlanan 0.1.42'nin Apple Silicon'lu bir Mac'te (macOS 27.3, `aarch64-apple-darwin`) tek tek
+çalıştırmaları; "Rusterpret Debugger" ajanı tarafından etiketin kabulünde alındı, `measure.py` ile
+değil ve sakin olduğu bilinen bir makinede değil: kurulumların bazıları bir testin derlemesiyle
+çakıştı (`research/2026-12-26-0.1.42/mac-v0.1.42/`).
+
+| Ne | Saniye |
+| --- | ---: |
+| etiketin kurucusu, boş bir yere | 17.080 |
+| `cargo install rusterpret@0.1.42 --locked` | 17.056 |
+| README'deki tek satır | 18.650 |
+| `cargo install --locked` ile 0.1.41'den güncelleme | 15.540 |
+| boş bir önbellek klasörüyle ilk başlatma, adres yazdırılana kadar | 7.455 |
+| aynı başlatma, ilk yanıt tamamlanana kadar | 7.594 |
+
+0.1.41'in boş bir önbellek klasörüyle ilk başlatması orada adres yazdırılana kadar 7.484 s sürdü,
+o da tek bir başlatma.
+
 ## 0.1.41
 
 **Sakin bir makinede değil ve release'in tam ölçümü değil.** Sistemin günlük denetimi (`aide`) diski
@@ -231,8 +250,80 @@ milisaniye, yukarıda adı geçen baskı altında.
   246.76 ms sürer: 0.1.39 ve 0.1.40'taki gibi.
 - **Bir analizin bellek sınırı** (`--analysis-memory 4096`): sunucunun başlatılmasından bir sayfanın
   ilk yanıtına kadar onunla medyanda 41.47 ms, onsuz 40.23 ms sürdü; checkout derlemesi üzerinde
-  sırayla 20 başlatma, inceleme makinede takımını çalıştırırken (5 ila 6'lık bir yük). Henüz sakin
-  bir makinede tekrarlanmadı (`research/2026-12-26-0.1.41/analysis-memory/`).
+  sırayla 20 başlatma, inceleme makinede takımını çalıştırırken (5 ila 6'lık bir yük). Aşağıdaki tam
+  ölçümde sakin bir makinede tekrarlandı (`research/2026-12-26-0.1.41/analysis-memory/`).
+
+### 0.1.41'in tam ölçümü, 2026-12-26'da eklendi
+
+Sakin makinede, 0.1.42'nin ölçümünden sonra 17:32'den 19:15'e kadar ölçüldü. `measure.py` betiğinin
+her aşaması, crates.io'dan kuruldukları haliyle iki programla çalıştı: 2,705,784 baytlık 0.1.40 ve
+2,712,784 baytlık 0.1.41; günlük "built alike" der
+(`research/2026-12-26-0.1.41/measurement-full/`). 0.9'un altında bir yük için 37 beklemenin 34'ü
+ona ulaştı. Ulaşmayan üçünün her biri, ölçümün kendisinin her işlemciyi meşgul tutmuş bir aşamasının
+ardından geldi: `endurance` aşamasının ikinci ve üçüncü çalıştırması 1.16 ve 1.81'lik bir yükte,
+`interface` aşamasının ilk çalıştırması uzun çalıştırmadan sonra 2.02'de başladı. Başka süreçler bir
+çalıştırma sırasında 0.02 ila 0.13 işlemci kullandı. Çekirdeğin bildirdiği girdi ve çıktı baskısı,
+tüm çalıştırma boyunca her 30 s'de bir okundu: medyanda son 10 s'nin yüzde 0.2'si, p95'te yüzde 53.6
+ve en fazla yüzde 70.2 idi. Sırayla üç çalıştırmanın en düşük ve en yüksek medyanı ve p95 değeri,
+milisaniye; bir karşılaştırma için bu sayılar, baskı altında alınmış olan yukarıdakilerin yerini
+alır.
+
+| Ölçüm | Örnek sayısı | 0.1.40 medyan | 0.1.40 p95 | 0.1.41 medyan | 0.1.41 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| süreç başlangıcından portun açılmasına kadar | 20 | 6.969 ila 7.285 | 7.711 ila 11.144 | 6.867 ila 7.103 | 7.636 ila 9.402 |
+| yeni bir sürecin ilk isteği | 20 | 36.399 ila 38.035 | 53.353 ila 61.046 | 35.968 ila 37.815 | 52.196 ila 53.458 |
+| yeniden kullanılan bir sürümde istek, 7 satır | 5,000 | 0.148 ila 0.159 | 0.183 ila 0.224 | 0.171 ila 0.209 | 0.225 ila 0.250 |
+| düzenlemeden sonraki istek, 7 satır | 300 | 6.208 ila 6.281 | 7.045 ila 9.018 | 6.250 ila 6.358 | 8.758 ila 9.268 |
+| düzenlemeden sonraki istek, 59 satır | 300 | 7.816 ila 8.042 | 8.941 ila 11.622 | 7.932 ila 8.034 | 8.963 ila 11.137 |
+| düzenlemeden sonraki istek, tip hatası | 300 | 10.401 ila 10.522 | 14.464 ila 16.102 | 10.415 ila 10.555 | 11.620 ila 15.281 |
+| düzenlemeden sonraki istek, 196 satır | 300 | 35.716 ila 36.236 | 45.387 ila 49.581 | 35.406 ila 36.746 | 44.068 ila 50.033 |
+| bir modülün düzenlenmesinden sonraki istek, 101 satır | 300 | 24.640 ila 24.861 | 33.356 ila 33.851 | 24.686 ila 24.908 | 33.240 ila 33.709 |
+| fib(27) isteği, yorumlanmış | 30 | 31.234 ila 31.744 | 32.498 ila 33.248 | 31.099 ila 31.846 | 32.641 ila 34.058 |
+| adım sınırının durdurduğu istek | 10 | 471.059 ila 482.168 | 487.590 ila 499.204 | 483.371 ila 489.046 | 491.090 ila 502.126 |
+| bir kaydı saklayan form (`sync_all`) | 300 | 78.121 ila 89.461 | 78.983 ila 101.140 | 78.106 ila 211.394 | 79.029 ila 245.138 |
+| zaten saklanmış bir kayıt için form | 300 | 0.415 ila 0.440 | 0.681 ila 0.772 | 0.425 ila 0.448 | 0.700 ila 0.766 |
+
+- **On satırın medyanları 0.1.40'ınkilerle örtüşür, ikisi daha yüksektir.** Adım sınırının
+  durdurduğu istek 471.059 ila 482.168 ms'nin yanında 483.371 ila 489.046 ms sürer, yaklaşık yüzde
+  1.5 daha fazla; fib(27) örtüşür. 0.1.42'nin sırayla turları 0.1.41'in yorumlayıcısını 0.1.40'ınkinden
+  yaklaşık yüzde 1 daha yavaş gösterir (envanterin M16 maddesi), ve bu satır da aynı yöne eğilir.
+- **Yeniden kullanılan bir sürümde istek, programlar arasında bir fark göstermez:** burada 0.1.41
+  ile daha yüksektir, 0.148 ila 0.159 ms'nin yanında 0.171 ila 0.209 ms, oysa aynı çalıştırmaların
+  örnekler tablosunda sorulan aynı 7 satırlık program ters yönde durur, 0.172 ila 0.198 ms'nin
+  yanında 0.1.41 ile 0.148 ila 0.172 ms. 0.1.42'nin ölçümünde aynı kurulu 0.1.41, 0.147 ila 0.197
+  ms sürdü. Satır çalıştırmadan çalıştırmaya iki düzey arasında hareket eder (envanterin M5 maddesi).
+- **Bir kaydı saklayan form, her programın bir çalıştırmasında diski gösterir:** 0.1.41'in ikinci
+  çalıştırmasında 211.394 ms ve 0.1.40'ın üçüncüsünde 89.461 ms'lik bir medyan; diğer çalıştırmalar
+  ise 78.1 ms sürer. `sync_all` için bekler.
+- **On bir örnek programdan üçü dışarıda kalır:** `collections.rs` ve `math.rs` 0.1.41 ile daha
+  düşük, 1.043 ila 1.075 ms'nin yanında 1.030 ila 1.037 ms ve 3.279 ila 3.300 ms'nin yanında 3.234
+  ila 3.246 ms, ve `integers.rs` daha yüksek, 8.499 ila 8.542 ms'nin yanında 8.624 ila 9.245 ms, her
+  biri aynı adımlarla (envanterin M5 maddesi).
+- **Boş bir önbellek klasörüyle ilk başlatma** 0.1.41 ile 14.70 ila 14.81 s, 0.1.40 ile 14.30 ila
+  14.92 s sürer; her biri için sırayla üçer başlatma.
+- **`endurance`, üç çalıştırma:** 196 satırlık bir hazırlık medyanda bir istemciyle 35.3 ila 35.7
+  ms, sakin bir makinede dört sayfada dört istemciyle 35.6 ila 35.7 ms ve her işlemci meşgulken 99.1
+  ila 101.7 ms sürer. Bir istemcinin 5,001 hazırlığından sonra analiz süreci 61.9 ila 63.9 MiB
+  anonim bellek tutar.
+- **Her biri bir kez istenen ve iki kez düzenlenen 24 sayfa, arayüzle:** sunucu sonunda iki
+  programla da 43.5 MiB anonim bellek tutar, analiz süreci 0.1.41 ile 134.9 MiB, 0.1.40 ile 132.3
+  MiB.
+- **`measure.py` betiğinin uzun çalıştırması, dört sayfada dört istemci,** 0.1.41 ile 100,000 ve
+  0.1.40 ile 20,000 hazırlık: 20,000'den sonra analiz süreçleri 321.1 MiB anonim bellek tutar,
+  0.1.40 ise 331.9 MiB, ve 100,000'den sonra 364.1 MiB (envanterin M1 maddesi).
+- **Playground, 15 oturumluk üç çalıştırma:** bir kaydetmeden önizlemenin onu göstermesine kadar
+  medyanda 21.8 ila 21.9 ms sürer; bir oturumun iki süreci 200 kaydetmeden sonra 148.3 ila 163.3 MiB
+  tutar.
+- **Bir crate'li bir proje, üç çalıştırma:** ilk başlatma bağımlılıkları 398 ila 431 ms'de hazırlar,
+  sonraki başlatmalar 123 ila 125 ms sürer; sayfanın bir değişikliğinden sonraki istek medyanda 6.80
+  ila 6.91 ms, `Cargo.toml` değişikliğinden sonra 132.6 ila 133.6 ms sürer. Başka taşma
+  denetimlerine sahip bir paketle sonraki başlatmalar 246.32 ila 255.71 ms, `Cargo.toml`
+  değişikliğinden sonraki istek 244.51 ila 246.90 ms sürer.
+- **Sakin bir makinede bir analizin bellek sınırı** (`--analysis-memory 4096`): sunucunun
+  başlatılmasından bir sayfanın ilk yanıtına kadar onunla medyanda 42.69 ms, onsuz 41.42 ms sürdü;
+  Linux'taki yolu 0.1.41'inki olan kurulu 0.1.42 ile sırayla 20 başlatma
+  (`research/2026-12-26-0.1.41/analysis-memory/price-quiet.txt`). Bir sunucunun her başlatılmasında
+  yaklaşık 1.3 ms, yük altındaki gibi.
 
 ## 0.1.40
 

@@ -184,6 +184,25 @@ hauts des trois exécutions, en millisecondes.
   suivants 245.98 à 249.25 ms en médiane, la requête après une modification de `Cargo.toml` 245.05
   à 247.57 ms.
 
+### La 0.1.42 sur un Mac, ajoutée le 2026-12-26
+
+Des exécutions isolées de la 0.1.42 publiée sur un Mac avec Apple Silicon (macOS 27.3,
+`aarch64-apple-darwin`), faites par l'agent « Rusterpret Debugger » lors de la réception du tag, non
+par `measure.py` et non sur une machine connue pour être calme : certaines des installations ont
+chevauché la compilation d'un test (`research/2026-12-26-0.1.42/mac-v0.1.42/`).
+
+| Quoi | Secondes |
+| --- | ---: |
+| installateur du tag, dans un emplacement vide | 17.080 |
+| `cargo install rusterpret@0.1.42 --locked` | 17.056 |
+| l'installeur en une ligne du README | 18.650 |
+| mise à jour depuis la 0.1.41 avec `cargo install --locked` | 15.540 |
+| premier démarrage avec un dossier de cache vide, jusqu'à l'affichage de l'adresse | 7.455 |
+| le même démarrage, jusqu'à ce que la première réponse soit complète | 7.594 |
+
+Le premier démarrage de la 0.1.41 avec un dossier de cache vide y a pris 7.484 s jusqu'à l'affichage
+de l'adresse, un seul démarrage lui aussi.
+
 ## 0.1.41
 
 **Pas sur une machine calme, et pas la mesure complète de la release.** La vérification quotidienne
@@ -245,8 +264,84 @@ hauts des trois exécutions, en millisecondes, sous la pression nommée ci-dessu
 - **La limite de mémoire d'une analyse** (`--analysis-memory 4096`) : le démarrage du serveur
   jusqu'à la première réponse d'une page a pris 41.47 ms en médiane avec elle et 40.23 ms sans, 20
   démarrages à tour de rôle sur la compilation du checkout, pendant que la revue exécutait sa suite
-  sur la machine (une charge de 5 à 6). Pas encore répété sur une machine calme
-  (`research/2026-12-26-0.1.41/analysis-memory/`).
+  sur la machine (une charge de 5 à 6). Répété sur une machine calme dans la mesure complète
+  ci-dessous (`research/2026-12-26-0.1.41/analysis-memory/`).
+
+### La mesure complète de la 0.1.41, ajoutée le 2026-12-26
+
+Mesuré de 17:32 à 19:15 sur la machine calme, après la mesure de la 0.1.42. Chaque phase de
+`measure.py` a tourné avec les deux programmes tels qu'installés depuis crates.io, la 0.1.40 avec
+2,705,784 octets et la 0.1.41 avec 2,712,784 octets ; le journal dit « built alike »
+(`research/2026-12-26-0.1.41/measurement-full/`). 34 des 37 attentes d'une charge inférieure à 0.9
+l'ont atteinte. Les trois qui ne l'ont pas atteinte suivaient chacune une phase de la mesure
+elle-même qui avait occupé chaque processeur : la deuxième et la troisième exécution de `endurance`
+ont commencé à une charge de 1.16 et 1.81, la première exécution de `interface` à 2.02 après la
+longue exécution. D'autres processus ont utilisé 0.02 à 0.13 processeur pendant une exécution. La
+pression d'entrée et de sortie que signale le noyau, lue toutes les 30 s pendant toute l'exécution,
+était de 0.2 pour cent des 10 dernières s en médiane, de 53.6 pour cent au p95 et de 70.2 pour cent
+au plus. La médiane et le p95 les plus bas et les plus hauts de trois exécutions à tour de rôle, en
+millisecondes ; ces chiffres remplacent ceux plus haut pour une comparaison, qui ont été pris sous
+pression.
+
+| Mesure | Échantillons | Médiane 0.1.40 | 0.1.40 p95 | Médiane 0.1.41 | 0.1.41 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| du démarrage du processus à l'ouverture du port | 20 | 6.969 à 7.285 | 7.711 à 11.144 | 6.867 à 7.103 | 7.636 à 9.402 |
+| première requête d'un processus neuf | 20 | 36.399 à 38.035 | 53.353 à 61.046 | 35.968 à 37.815 | 52.196 à 53.458 |
+| requête sur une version réutilisée, 7 lignes | 5,000 | 0.148 à 0.159 | 0.183 à 0.224 | 0.171 à 0.209 | 0.225 à 0.250 |
+| requête après une modification, 7 lignes | 300 | 6.208 à 6.281 | 7.045 à 9.018 | 6.250 à 6.358 | 8.758 à 9.268 |
+| requête après une modification, 59 lignes | 300 | 7.816 à 8.042 | 8.941 à 11.622 | 7.932 à 8.034 | 8.963 à 11.137 |
+| requête après une modification, erreur de type | 300 | 10.401 à 10.522 | 14.464 à 16.102 | 10.415 à 10.555 | 11.620 à 15.281 |
+| requête après une modification, 196 lignes | 300 | 35.716 à 36.236 | 45.387 à 49.581 | 35.406 à 36.746 | 44.068 à 50.033 |
+| requête après une modification d'un module, 101 lignes | 300 | 24.640 à 24.861 | 33.356 à 33.851 | 24.686 à 24.908 | 33.240 à 33.709 |
+| requête fib(27) interprétée | 30 | 31.234 à 31.744 | 32.498 à 33.248 | 31.099 à 31.846 | 32.641 à 34.058 |
+| requête arrêtée par la limite de pas | 10 | 471.059 à 482.168 | 487.590 à 499.204 | 483.371 à 489.046 | 491.090 à 502.126 |
+| formulaire qui stocke une affaire (`sync_all`) | 300 | 78.121 à 89.461 | 78.983 à 101.140 | 78.106 à 211.394 | 79.029 à 245.138 |
+| formulaire pour une affaire déjà stockée | 300 | 0.415 à 0.440 | 0.681 à 0.772 | 0.425 à 0.448 | 0.700 à 0.766 |
+
+- **Les médianes de dix lignes chevauchent celles de la 0.1.40, deux sont plus hautes.** La requête
+  arrêtée par la limite de pas prend 483.371 à 489.046 ms à côté de 471.059 à 482.168 ms, environ
+  1.5 pour cent de plus ; fib(27) se chevauche. Les tours à tour de rôle de la 0.1.42 montrent
+  l'interpréteur de la 0.1.41 plus lent d'environ 1 pour cent que celui de la 0.1.40 (M16 de
+  l'inventaire), et cette ligne penche dans le même sens.
+- **La requête sur une version réutilisée ne montre aucune différence entre les programmes :** elle
+  est ici plus haute avec la 0.1.41, 0.171 à 0.209 ms à côté de 0.148 à 0.159 ms, et le même
+  programme de 7 lignes, demandé dans le tableau des exemples des mêmes exécutions, se trouve dans
+  l'autre sens, 0.148 à 0.172 ms avec la 0.1.41 à côté de 0.172 à 0.198 ms. Dans la mesure de la
+  0.1.42, la même 0.1.41 installée a pris 0.147 à 0.197 ms. La ligne passe d'un niveau à l'autre
+  d'une exécution à l'autre (M5 de l'inventaire).
+- **Le formulaire qui stocke une affaire montre le disque dans une exécution de chaque programme :**
+  une médiane de 211.394 ms dans la deuxième exécution de la 0.1.41 et de 89.461 ms dans la
+  troisième de la 0.1.40, là où les autres exécutions prennent 78.1 ms. Il attend `sync_all`.
+- **Des onze programmes d'exemple, trois se trouvent hors des plages :** `collections.rs` et
+  `math.rs` plus bas avec la 0.1.41, 1.030 à 1.037 ms à côté de 1.043 à 1.075 ms et 3.234 à 3.246 ms
+  à côté de 3.279 à 3.300 ms, et `integers.rs` plus haut, 8.624 à 9.245 ms à côté de 8.499 à 8.542
+  ms, chacun avec les mêmes pas (M5 de l'inventaire).
+- **Le premier démarrage avec un dossier de cache vide** prend 14.70 à 14.81 s avec la 0.1.41 et
+  14.30 à 14.92 s avec la 0.1.40, trois démarrages chacun à tour de rôle.
+- **`endurance`, trois exécutions :** une préparation de 196 lignes prend 35.3 à 35.7 ms en médiane
+  avec un client et 35.6 à 35.7 ms avec quatre clients sur quatre pages sur une machine au repos, et
+  99.1 à 101.7 ms pendant que chaque processeur est occupé. Après 5,001 préparations d'un client, le
+  processus d'analyse tient 61.9 à 63.9 MiB de mémoire anonyme.
+- **24 pages, chacune demandée une fois et modifiée deux fois, avec l'interface :** le serveur tient
+  à la fin 43.5 MiB de mémoire anonyme avec les deux programmes, le processus d'analyse 134.9 MiB
+  avec la 0.1.41 et 132.3 MiB avec la 0.1.40.
+- **La longue exécution de `measure.py`, quatre clients sur quatre pages,** 100,000 préparations
+  avec la 0.1.41 et 20,000 avec la 0.1.40 : après 20,000 les processus d'analyse tiennent 321.1 MiB
+  de mémoire anonyme là où la 0.1.40 tient 331.9 MiB, et 364.1 MiB après 100,000 (M1 de
+  l'inventaire).
+- **Le playground, trois exécutions de 15 sessions :** un enregistrement jusqu'à ce que l'aperçu le
+  montre prend 21.8 à 21.9 ms en médiane ; les deux processus d'une session tiennent 148.3 à 163.3
+  MiB après 200 enregistrements.
+- **Un projet avec un crate, trois exécutions :** le premier démarrage prépare les dépendances en
+  398 à 431 ms, les démarrages suivants prennent 123 à 125 ms ; la requête après une modification de
+  la page prend 6.80 à 6.91 ms en médiane, après une modification de `Cargo.toml` 132.6 à 133.6 ms.
+  Avec un paquet qui a d'autres vérifications des dépassements, les démarrages suivants prennent
+  246.32 à 255.71 ms et la requête après une modification de `Cargo.toml` 244.51 à 246.90 ms.
+- **La limite de mémoire d'une analyse sur une machine calme** (`--analysis-memory 4096`) : le
+  démarrage du serveur jusqu'à la première réponse d'une page a pris 42.69 ms en médiane avec elle
+  et 41.42 ms sans, 20 démarrages à tour de rôle avec la 0.1.42 installée, dont le chemin sous Linux
+  est celui de la 0.1.41 (`research/2026-12-26-0.1.41/analysis-memory/price-quiet.txt`). Environ 1.3
+  ms par démarrage d'un serveur, comme sous charge.
 
 ## 0.1.40
 

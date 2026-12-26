@@ -178,6 +178,25 @@ Millisekunden.
   dauert 703.50 bis 735.94 ms, bis die Adresse ausgegeben ist, spätere Starts im Median 245.98 bis
   249.25 ms, die Anfrage nach einer Änderung von `Cargo.toml` 245.05 bis 247.57 ms.
 
+### 0.1.42 auf einem Mac, ergänzt am 2026-12-26
+
+Einzelne Läufe des veröffentlichten 0.1.42 auf einem Mac mit Apple Silicon (macOS 27.3,
+`aarch64-apple-darwin`), aufgenommen vom Agenten „Rusterpret Debugger“ bei der Abnahme des Tags,
+nicht mit `measure.py` und nicht auf einer Maschine, die als ruhig bekannt ist: Einige der
+Installationen überlappten mit dem Build eines Tests (`research/2026-12-26-0.1.42/mac-v0.1.42/`).
+
+| Was | Sekunden |
+| --- | ---: |
+| Installer des Tags, in einen leeren Ort | 17.080 |
+| `cargo install rusterpret@0.1.42 --locked` | 17.056 |
+| die eine Zeile der README | 18.650 |
+| Update von 0.1.41 mit `cargo install --locked` | 15.540 |
+| erster Start mit einem leeren Cache-Ordner, bis die Adresse ausgegeben ist | 7.455 |
+| derselbe Start, bis die erste Antwort vollständig ist | 7.594 |
+
+Der erste Start von 0.1.41 mit einem leeren Cache-Ordner dauerte dort 7.484 s, bis die Adresse
+ausgegeben war, ebenfalls ein einzelner Start.
+
 ## 0.1.41
 
 **Nicht auf einer ruhigen Maschine und nicht die vollständige Messung des Release.** Die tägliche
@@ -239,8 +258,82 @@ Millisekunden, unter dem oben genannten Druck.
 - **Die Grenze des Speichers einer Analyse** (`--analysis-memory 4096`): Der Start des Servers bis
   zur ersten Antwort einer Seite dauerte im Median 41.47 ms mit ihr und 40.23 ms ohne sie, 20 Starts
   im Wechsel auf dem Build des Checkouts, während das Review seine Suite auf der Maschine ausführte
-  (eine Last von 5 bis 6). Noch nicht auf einer ruhigen Maschine wiederholt
+  (eine Last von 5 bis 6). Auf einer ruhigen Maschine in der vollständigen Messung unten wiederholt
   (`research/2026-12-26-0.1.41/analysis-memory/`).
+
+### Die vollständige Messung von 0.1.41, ergänzt am 2026-12-26
+
+Gemessen von 17:32 bis 19:15 auf der ruhigen Maschine, nach der Messung von 0.1.42. Jede Phase von
+`measure.py` lief mit beiden Programmen, wie von crates.io installiert, 0.1.40 mit 2,705,784 Bytes
+und 0.1.41 mit 2,712,784 Bytes; das Protokoll sagt „built alike“
+(`research/2026-12-26-0.1.41/measurement-full/`). 34 von 37 Wartezeiten auf eine Last unter 0.9
+erreichten sie. Die drei, bei denen das nicht gelang, folgten jeweils auf eine Phase der Messung
+selbst, die jeden Prozessor beschäftigt hatte: Der zweite und der dritte Lauf von `endurance`
+begannen bei einer Last von 1.16 und 1.81, der erste Lauf von `interface` nach dem langen Lauf bei
+2.02. Andere Prozesse nutzten während eines Laufs 0.02 bis 0.13 Prozessoren. Der Druck von Ein- und
+Ausgabe, den der Kernel meldet, alle 30 s über den ganzen Lauf gelesen, lag im Median bei 0.2
+Prozent der letzten 10 s, beim p95 bei 53.6 Prozent und höchstens bei 70.2 Prozent. Der niedrigste
+und der höchste Median und p95 von drei Läufen im Wechsel, in Millisekunden; diese Zahlen ersetzen
+für einen Vergleich die obigen, die unter Druck aufgenommen wurden.
+
+| Messung | Messwerte | 0.1.40 Median | 0.1.40 p95 | 0.1.41 Median | 0.1.41 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Prozessstart, bis der Port offen ist | 20 | 6.969 bis 7.285 | 7.711 bis 11.144 | 6.867 bis 7.103 | 7.636 bis 9.402 |
+| Erste Anfrage eines frischen Prozesses | 20 | 36.399 bis 38.035 | 53.353 bis 61.046 | 35.968 bis 37.815 | 52.196 bis 53.458 |
+| Anfrage auf eine wiederverwendete Version, 7 Zeilen | 5,000 | 0.148 bis 0.159 | 0.183 bis 0.224 | 0.171 bis 0.209 | 0.225 bis 0.250 |
+| Anfrage nach einer Änderung, 7 Zeilen | 300 | 6.208 bis 6.281 | 7.045 bis 9.018 | 6.250 bis 6.358 | 8.758 bis 9.268 |
+| Anfrage nach einer Änderung, 59 Zeilen | 300 | 7.816 bis 8.042 | 8.941 bis 11.622 | 7.932 bis 8.034 | 8.963 bis 11.137 |
+| Anfrage nach einer Änderung, Typfehler | 300 | 10.401 bis 10.522 | 14.464 bis 16.102 | 10.415 bis 10.555 | 11.620 bis 15.281 |
+| Anfrage nach einer Änderung, 196 Zeilen | 300 | 35.716 bis 36.236 | 45.387 bis 49.581 | 35.406 bis 36.746 | 44.068 bis 50.033 |
+| Anfrage nach einer Änderung an einem Modul, 101 Zeilen | 300 | 24.640 bis 24.861 | 33.356 bis 33.851 | 24.686 bis 24.908 | 33.240 bis 33.709 |
+| Anfrage fib(27), interpretiert | 30 | 31.234 bis 31.744 | 32.498 bis 33.248 | 31.099 bis 31.846 | 32.641 bis 34.058 |
+| Anfrage, vom Schrittlimit gestoppt | 10 | 471.059 bis 482.168 | 487.590 bis 499.204 | 483.371 bis 489.046 | 491.090 bis 502.126 |
+| Formular, das einen Vorgang speichert (`sync_all`) | 300 | 78.121 bis 89.461 | 78.983 bis 101.140 | 78.106 bis 211.394 | 79.029 bis 245.138 |
+| Formular für einen Vorgang, der schon gespeichert ist | 300 | 0.415 bis 0.440 | 0.681 bis 0.772 | 0.425 bis 0.448 | 0.700 bis 0.766 |
+
+- **Die Mediane von zehn Zeilen überlappen mit denen von 0.1.40, zwei liegen höher.** Die vom
+  Schrittlimit gestoppte Anfrage dauert 483.371 bis 489.046 ms neben 471.059 bis 482.168 ms, etwa
+  1.5 Prozent mehr; fib(27) überlappt. Die Runden im Wechsel von 0.1.42 zeigen den Interpreter von
+  0.1.41 etwa 1 Prozent langsamer als den von 0.1.40 (M16 der Bestandsaufnahme), und diese Zeile
+  neigt sich in dieselbe Richtung.
+- **Die Anfrage auf eine wiederverwendete Version zeigt keinen Unterschied der Programme:** Sie
+  liegt hier mit 0.1.41 höher, 0.171 bis 0.209 ms neben 0.148 bis 0.159 ms, und dasselbe Programm
+  von 7 Zeilen, in der Tabelle der Beispiele derselben Läufe gefragt, liegt umgekehrt, 0.148 bis
+  0.172 ms mit 0.1.41 neben 0.172 bis 0.198 ms. In der Messung von 0.1.42 brauchte dasselbe
+  installierte 0.1.41 0.147 bis 0.197 ms. Die Zeile bewegt sich von Lauf zu Lauf zwischen zwei
+  Stufen (M5 der Bestandsaufnahme).
+- **Das Formular, das einen Vorgang speichert, zeigt die Platte in einem Lauf jedes Programms:**
+  ein Median von 211.394 ms im zweiten Lauf von 0.1.41 und von 89.461 ms im dritten von 0.1.40, wo
+  die anderen Läufe 78.1 ms brauchen. Es wartet auf `sync_all`.
+- **Von den elf Beispielprogrammen liegen drei außerhalb:** `collections.rs` und `math.rs` mit
+  0.1.41 niedriger, 1.030 bis 1.037 ms neben 1.043 bis 1.075 ms und 3.234 bis 3.246 ms neben 3.279
+  bis 3.300 ms, und `integers.rs` höher, 8.624 bis 9.245 ms neben 8.499 bis 8.542 ms, jeweils mit
+  denselben Schritten (M5 der Bestandsaufnahme).
+- **Der erste Start mit einem leeren Cache-Ordner** dauert 14.70 bis 14.81 s mit 0.1.41 und 14.30
+  bis 14.92 s mit 0.1.40, je drei Starts im Wechsel.
+- **`endurance`, drei Läufe:** Eine Vorbereitung von 196 Zeilen dauert im Median 35.3 bis 35.7 ms
+  mit einem Client und 35.6 bis 35.7 ms mit vier Clients auf vier Seiten auf einer ruhigen Maschine,
+  und 99.1 bis 101.7 ms, während jeder Prozessor beschäftigt ist. Nach 5,001 Vorbereitungen eines
+  Clients hält der Analyseprozess 61.9 bis 63.9 MiB anonymen Speicher.
+- **24 Seiten, jede einmal angefragt und zweimal geändert, mit der Schnittstelle:** Der Server hält
+  am Ende mit beiden Programmen 43.5 MiB anonymen Speicher, der Analyseprozess 134.9 MiB mit 0.1.41
+  und 132.3 MiB mit 0.1.40.
+- **Der lange Lauf von `measure.py`, vier Clients auf vier Seiten,** 100,000 Vorbereitungen mit
+  0.1.41 und 20,000 mit 0.1.40: Nach 20,000 halten die Analyseprozesse 321.1 MiB anonymen Speicher,
+  wo 0.1.40 331.9 MiB hält, und 364.1 MiB nach 100,000 (M1 der Bestandsaufnahme).
+- **Der Playground, drei Läufe mit 15 Sitzungen:** Ein Speichern, bis die Vorschau es zeigt, dauert
+  im Median 21.8 bis 21.9 ms; beide Prozesse einer Sitzung halten 148.3 bis 163.3 MiB nach 200
+  Speichervorgängen.
+- **Ein Projekt mit einem Crate, drei Läufe:** Der erste Start bereitet die Abhängigkeiten in 398
+  bis 431 ms vor, spätere Starts dauern 123 bis 125 ms; die Anfrage nach einer Änderung der Seite
+  dauert im Median 6.80 bis 6.91 ms, nach einer Änderung von `Cargo.toml` 132.6 bis 133.6 ms. Mit
+  einem Paket mit anderen Überlaufprüfungen dauern spätere Starts 246.32 bis 255.71 ms und die
+  Anfrage nach einer Änderung von `Cargo.toml` 244.51 bis 246.90 ms.
+- **Die Grenze des Speichers einer Analyse auf einer ruhigen Maschine** (`--analysis-memory 4096`):
+  Der Start des Servers bis zur ersten Antwort einer Seite dauerte im Median 42.69 ms mit ihr und
+  41.42 ms ohne sie, 20 Starts im Wechsel mit dem installierten 0.1.42, dessen Weg unter Linux der
+  von 0.1.41 ist (`research/2026-12-26-0.1.41/analysis-memory/price-quiet.txt`). Etwa 1.3 ms je
+  Start eines Servers, wie unter Last.
 
 ## 0.1.40
 
