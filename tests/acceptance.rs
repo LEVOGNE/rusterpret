@@ -4628,6 +4628,119 @@ impl Foreign {
 }
 
 #[test]
+fn a_path_over_many_links_or_of_many_bytes_ends_where_the_system_of_the_target_ends_it() {
+    const PAGE: &str = r#"use std::fs;
+
+pub fn run(way: &str, count: &str) -> String {
+    let chain = format!("chains/{count}/link-{count}");
+    let told = match way {
+        "read" => fs::read(&chain).map(|bytes| bytes.len().to_string()),
+        "data" => fs::metadata(&chain).map(|data| data.len().to_string()),
+        "real" => fs::canonicalize(&chain).map(|real| format!("{:?}", real.file_name())),
+        "open" => fs::OpenOptions::new().write(true).open(&chain).map(|_| String::new()),
+        "list" => fs::read_dir(format!("chains/{count}/dir-{count}")).map(|entries| entries.count().to_string()),
+        "through" => fs::read(format!("chains/{count}/dir-{count}/inner.txt")).map(|bytes| bytes.len().to_string()),
+        "twice" => fs::read(format!("chains/16/dir-16/back/chains/{count}/link-{count}")).map(|bytes| bytes.len().to_string()),
+        "first" => fs::symlink_metadata(&chain).map(|data| data.file_type().is_symlink().to_string()),
+        "body" => fs::read_link(&chain).map(|body| body.display().to_string()),
+        _ => {
+            let bytes: usize = count.parse().unwrap_or(0);
+            let mut path = String::new();
+            while path.len() + 12 <= bytes {
+                path.push_str("./");
+            }
+            if path.len() + 10 < bytes {
+                path.push('/');
+            }
+            path.push_str("target.txt");
+            assert_eq!(path.len(), bytes);
+            fs::read(&path).map(|found| found.len().to_string())
+        }
+    };
+    format!("{:?}", told.map_err(|error| (error.kind(), error.raw_os_error())))
+}
+"#;
+    const CHAINS: [usize; 9] = [16, 17, 31, 32, 33, 34, 40, 41, 42];
+    const WAYS: [&str; 9] = [
+        "read", "data", "real", "open", "list", "through", "twice", "first", "body",
+    ];
+    const LENGTHS: [usize; 6] = [1022, 1023, 1024, 4094, 4095, 4096];
+    let live = Live::folder("links", &[("index.rs", Live::DOUBLED), ("links.rs", PAGE)]);
+    let work = live.directory.join("native");
+    let main = "\nfn main() {\n    let mut given = std::env::args().skip(1);\n    let (way, count) = (given.next().unwrap_or_default(), given.next().unwrap_or_default());\n    print!(\"{}\", run(&way, &count));\n}\n";
+    let binary = Process::built("links.rs", PAGE, main, &work);
+    let folder = work.join("folder");
+    for place in [folder.clone(), live.site("")] {
+        fs::create_dir_all(place.join("real")).expect("the folder the chains of folders lead to");
+        fs::write(place.join("target.txt"), "x").expect("the file the chains lead to");
+        fs::write(place.join("real/inner.txt"), "in").expect("a file in that folder");
+        std::os::unix::fs::symlink("..", place.join("real/back")).expect("a link back to the top");
+        for count in CHAINS {
+            let chain = place.join(format!("chains/{count}"));
+            fs::create_dir_all(&chain).expect("the folder of a chain");
+            for (kind, end) in [("link", "../../target.txt"), ("dir", "../../real")] {
+                std::os::unix::fs::symlink(end, chain.join(format!("{kind}-1")))
+                    .expect("the first link of a chain");
+                for step in 2..=count {
+                    std::os::unix::fs::symlink(
+                        format!("{kind}-{}", step - 1),
+                        chain.join(format!("{kind}-{step}")),
+                    )
+                    .expect("a link of a chain");
+                }
+            }
+        }
+    }
+    let foreign = Foreign::elsewhere() && Foreign::apple();
+    let ended = |links: usize, most: usize, fine: &str| match links > most {
+        true => String::from("Err((FilesystemLoop, Some(62)))"),
+        false => format!("Ok({fine:?})"),
+    };
+    let mut cases: Vec<(&str, String)> = Vec::new();
+    for way in WAYS {
+        cases.extend(CHAINS.iter().map(|count| (way, count.to_string())));
+    }
+    cases.extend(LENGTHS.iter().map(|bytes| ("long", bytes.to_string())));
+    for (way, count) in cases {
+        let reply = live.get(&format!("/links?way={way}&count={count}"));
+        assert_eq!(reply.status, 200, "{way} {count}: {}", reply.body);
+        let number: usize = count.parse().expect("a number");
+        let expected = match foreign {
+            false => {
+                let native = Command::new(&binary)
+                    .args([way, count.as_str()])
+                    .current_dir(&folder)
+                    .output()
+                    .expect("the native program must run");
+                assert!(native.status.success(), "{way} {count}");
+                String::from_utf8_lossy(&native.stdout).into_owned()
+            }
+            true => match way {
+                "read" | "data" => ended(number, 32, "1"),
+                "open" => ended(number, 32, ""),
+                "real" => ended(number, 33, "Some(\"target.txt\")"),
+                "list" => ended(number, 32, "2"),
+                "through" => ended(number, 32, "2"),
+                "twice" => ended(number + 17, 32, "1"),
+                "first" => String::from("Ok(\"true\")"),
+                "body" => format!(
+                    "Ok({:?})",
+                    match number {
+                        1 => String::from("../../target.txt"),
+                        _ => format!("link-{}", number - 1),
+                    }
+                ),
+                _ => match number >= 1024 {
+                    true => String::from("Err((InvalidFilename, Some(63)))"),
+                    false => String::from("Ok(\"1\")"),
+                },
+            },
+        };
+        assert_eq!(reply.body, expected, "{way} {count}");
+    }
+}
+
+#[test]
 fn files_answer_like_native_rust() {
     let live = Live::folder(
         "files",

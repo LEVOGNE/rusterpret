@@ -1844,6 +1844,9 @@ struct Platform {
     entry: (usize, usize, usize, usize),
     unsupported: i32,
     instants: (i64, i64),
+    links: u32,
+    resolved: u32,
+    longest: usize,
 }
 
 impl Platform {
@@ -1869,6 +1872,9 @@ impl Platform {
         entry: (280, 18, 19, 256),
         unsupported: 95,
         instants: ((1 << 30) - 1, (1 << 30) - 2),
+        links: 40,
+        resolved: 40,
+        longest: 4096,
     };
     const LINUX_ARM: Platform = Platform {
         directory: 0o40000,
@@ -1897,6 +1903,9 @@ impl Platform {
         entry: (1048, 20, 21, 1024),
         unsupported: 45,
         instants: (-1, -2),
+        links: 32,
+        resolved: 33,
+        longest: 1024,
     };
     const HOST: Platform = if cfg!(target_vendor = "apple") {
         Self::APPLE
@@ -2118,6 +2127,7 @@ struct Walk<'f> {
     climbed: bool,
     slash: bool,
     links: u32,
+    most: u32,
     follow: bool,
     loose: bool,
     shown: String,
@@ -2134,10 +2144,18 @@ impl<'f> Walk<'f> {
             climbed: false,
             slash: path.ends_with(b"/"),
             links: 0,
+            most: files.platform.links,
             follow,
             loose: false,
             shown,
         }
+    }
+
+    fn resolving(mut self, whole: bool) -> Walk<'f> {
+        if whole {
+            self.most = self.files.platform.resolved;
+        }
+        self
     }
 
     fn loosened(mut self, loose: bool) -> Walk<'f> {
@@ -2254,7 +2272,7 @@ impl<'f> Walk<'f> {
         match folder.symlink_metadata(&part) {
             Ok(data) if data.is_symlink() => {
                 self.links += 1;
-                if self.links > Files::LINKS {
+                if self.links > self.most {
                     return Err(Mishap::Code(Files::LOOP));
                 }
                 let body = match Files::beside(&folder, &part) {
@@ -2319,6 +2337,7 @@ impl<'f> Walk<'f> {
                 self.shown.clone(),
             );
             check.links = self.links;
+            check.most = self.most;
             let folder = reach.folder.try_clone().map_err(Files::failed)?;
             match check.run(Way::Inside(folder, reach.within.clone())) {
                 Ok(_) => return Ok(reach),
@@ -2366,7 +2385,7 @@ impl Files {
     } else {
         40
     };
-    const LINKS: u32 = 40;
+    const TRIES: u32 = 40;
     const BLOCKED: i32 = if cfg!(target_vendor = "apple") {
         35
     } else {
@@ -2507,12 +2526,12 @@ impl Files {
         self.walked(at, path, follow, false)
     }
 
-    fn walked(&self, at: i32, path: &[u8], follow: bool, loose: bool) -> Result<Reach, Mishap> {
+    fn walked(&self, at: i32, path: &[u8], follow: bool, whole: bool) -> Result<Reach, Mishap> {
         use std::os::fd::OwnedFd;
         if path.is_empty() {
             return Err(Mishap::Code(Self::MISSING));
         }
-        if path.len() >= Self::LONGEST {
+        if path.len() >= self.platform.longest {
             return Err(Mishap::Code(Self::LONG));
         }
         let here = at == self.platform.here;
@@ -2533,7 +2552,8 @@ impl Files {
             _ => String::from_utf8_lossy(path).into_owned(),
         };
         let reach = Walk::new(self, path, follow, shown.clone())
-            .loosened(loose)
+            .resolving(whole)
+            .loosened(whole && Walk::LOOSE)
             .run(start)?;
         Gate::pass("checked", &shown);
         Ok(reach)
@@ -2683,15 +2703,15 @@ impl Files {
         at: i32,
         path: &[u8],
         follow: bool,
-        loose: bool,
+        whole: bool,
         act: impl Fn(&Reach) -> Result<T, Mishap>,
     ) -> Result<T, Mishap> {
         let mut tries = 0;
         loop {
-            let reach = self.walked(at, path, follow, loose)?;
+            let reach = self.walked(at, path, follow, whole)?;
             let result = act(&reach);
             tries += 1;
-            if result.is_ok() || !follow || tries > Self::LINKS || !reach.linked() {
+            if result.is_ok() || !follow || tries > Self::TRIES || !reach.linked() {
                 return result;
             }
         }
@@ -3371,7 +3391,7 @@ impl Files {
     fn real(&self, path: &[u8]) -> Result<Vec<u8>, Mishap> {
         use std::os::unix::ffi::OsStringExt;
         let here = self.platform.here;
-        let (place, own) = self.retried(here, path, true, Walk::LOOSE, |reach| {
+        let (place, own) = self.retried(here, path, true, true, |reach| {
             match reach.folder.symlink_metadata(&reach.name) {
                 Ok(data) if data.is_symlink() => Err(Mishap::Code(Self::LOOP)),
                 Ok(data) => Ok((reach.place.clone(), Self::identity(&data))),
