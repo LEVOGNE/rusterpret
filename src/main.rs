@@ -3778,6 +3778,19 @@ impl<'p> Machine<'p> {
             trace = machine.trace(0);
             outcome = Err(fault);
         }
+        if matches!(
+            outcome,
+            Err(Fault::Steps(_)
+                | Fault::Depth(_)
+                | Fault::Memory(_)
+                | Fault::Stack(_)
+                | Fault::Unsupported(_)
+                | Fault::Outside(_)
+                | Fault::Hidden(_)
+                | Fault::Waited(_))
+        ) {
+            machine.closing();
+        }
         arenas.give(std::mem::take(&mut machine.memory), machine.deepest, start);
         match (outcome, culprit) {
             (Ok(answer), _) => Ok(Run {
@@ -3854,6 +3867,16 @@ impl<'p> Machine<'p> {
         let shown = self.viewed(&view)?;
         self.call(unplaced, &[kept.to_le_bytes().to_vec()])?;
         Ok(shown)
+    }
+
+    const CLOSING: u64 = 1_000_000;
+
+    fn closing(&mut self) {
+        let (counted, allowed) = (self.steps, self.limits.steps);
+        self.limits.steps = counted.saturating_add(Self::CLOSING);
+        let _ = self.call(self.program.around[Program::CLOSER], &[]);
+        self.limits.steps = allowed;
+        self.steps = counted;
     }
 
     fn part(&mut self) -> Result<(), Fault> {

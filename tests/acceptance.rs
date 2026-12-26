@@ -11385,6 +11385,29 @@ fn the_measurement_says_whether_the_two_programs_are_built_alike() {
 }
 
 #[test]
+fn what_stands_in_the_buffer_of_standard_output_is_logged_when_the_interpreter_stops_a_page() {
+    let source = "use std::fmt;\n\nstruct Endless;\n\nimpl fmt::Display for Endless {\n    fn fmt(&self, _: &mut fmt::Formatter<'_>) -> fmt::Result {\n        let mut n = 0u64;\n        loop {\n            n = n.wrapping_add(1);\n            if n == u64::MAX {\n                return Ok(());\n            }\n        }\n    }\n}\n\nfn deep(n: u64) -> u64 {\n    1 + deep(n + 1)\n}\n\npub fn run(x: i32) -> u64 {\n    match x {\n        1 => {\n            print!(\"kept at the step limit\");\n            let mut n = 0u64;\n            loop {\n                n = n.wrapping_add(1);\n                if n == u64::MAX {\n                    return n;\n                }\n            }\n        }\n        2 => {\n            print!(\"kept at the limit of the stack\");\n            deep(0)\n        }\n        3 => {\n            print!(\"kept at the memory limit\");\n            let mut kept = Vec::new();\n            loop {\n                kept.push(vec![1u8; 1 << 20]);\n            }\n        }\n        4 => {\n            print!(\"held by the lock {}\", Endless);\n            0\n        }\n        _ => {\n            print!(\"an ordinary end\");\n            7\n        }\n    }\n}\n";
+    let live = Live::start("stopped-output", source);
+    for (x, kind, kept) in [
+        (1, "steps", "kept at the step limit"),
+        (2, "stack", "kept at the limit of the stack"),
+        (3, "memory", "kept at the memory limit"),
+    ] {
+        let reply = live.run(x);
+        assert_eq!(reply.status, 500, "{x}: {}", reply.body);
+        assert_eq!(reply.header("x-rusterpret-error-kind"), kind, "{x}");
+        assert!(!reply.body.contains(kept), "{x}: {}", reply.body);
+        live.logged(kept);
+    }
+    let held = live.run(4);
+    assert_eq!(held.status, 500, "{}", held.body);
+    assert_eq!(held.header("x-rusterpret-error-kind"), "steps");
+    let ended = live.run(0);
+    assert_eq!((ended.status, ended.body.as_str()), (200, "7"));
+    live.logged("an ordinary end");
+}
+
+#[test]
 fn the_release_build_is_one_unit_so_that_new_code_does_not_move_the_interpreter() {
     let manifest = fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml"))
         .expect("Cargo.toml must be readable");
