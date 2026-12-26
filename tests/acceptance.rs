@@ -11486,7 +11486,7 @@ fn a_limit_of_memory_bounds_an_analysis_process_and_the_server_keeps_serving() {
         &["--analysis-memory", "4096", "--port", "0"],
     );
     let promised = if cfg!(target_os = "macos") {
-        "`--analysis-memory 4096` is taken, and macOS does not enforce this limit"
+        "`--analysis-memory 4096` is taken, and macOS has no limit of address space to set"
     } else {
         "an analysis process gets at most 4096 MiB of address space (`--analysis-memory`)"
     };
@@ -11517,13 +11517,10 @@ fn a_limit_of_memory_bounds_an_analysis_process_and_the_server_keeps_serving() {
         reply.join().expect("request")
     });
     assert_eq!(ended.status, 503, "{}", ended.body);
-    assert!(
-        ended.body.contains(
-            "It may have reached its limit of 4096 MiB of address space (`--analysis-memory`). A new analysis process serves the next request."
-        ),
-        "{}",
-        ended.body
+    let hinted = ended.body.contains(
+        "It may have reached its limit of 4096 MiB of address space (`--analysis-memory`). A new analysis process serves the next request.",
     );
+    assert_eq!(hinted, cfg!(target_os = "linux"), "{}", ended.body);
     let again = live.through(&gate, "/ok?x=4", "ok.rs");
     assert_eq!((again.status, again.body.as_str()), (200, "12"));
 }
@@ -11546,6 +11543,16 @@ fn the_limit_of_memory_of_an_analysis_is_shown_through_the_interface() {
         assert!(
             about.contains(&format!("\\\"analysis_memory_mib\\\":{expected}"))
                 || about.contains(&format!("\"analysis_memory_mib\":{expected}")),
+            "{about}"
+        );
+        let enforced = match expected {
+            "null" => "null",
+            _ if cfg!(target_os = "macos") => "false",
+            _ => "true",
+        };
+        assert!(
+            about.contains(&format!("\\\"analysis_memory_enforced\\\":{enforced}"))
+                || about.contains(&format!("\"analysis_memory_enforced\":{enforced}")),
             "{about}"
         );
     }
@@ -11783,7 +11790,26 @@ fn closed_standard_streams_answer_like_native_rust() {
 }
 
 #[test]
-fn the_release_build_is_one_unit_so_that_new_code_does_not_move_the_interpreter() {
+fn what_a_page_printed_is_logged_when_the_interface_stops_it_at_a_hidden_file() {
+    let live = Live::interface(
+        "hidden-output",
+        &[
+            (
+                "index.rs",
+                "pub fn run() -> usize {\n    print!(\"before the hidden file\");\n    std::fs::read_to_string(\".kept/secret.txt\").map(|text| text.len()).unwrap_or(0)\n}\n",
+            ),
+            (".kept/secret.txt", "GEHEIM"),
+        ],
+    );
+    let reply = live.get("/");
+    assert_eq!(reply.status, 501, "{}", reply.body);
+    assert_eq!(reply.header("x-rusterpret-error-kind"), "hidden");
+    assert!(!reply.body.contains("GEHEIM"), "{}", reply.body);
+    live.logged("before the hidden file");
+}
+
+#[test]
+fn the_release_build_is_one_unit_so_that_a_build_is_the_same_in_every_folder() {
     let manifest = fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml"))
         .expect("Cargo.toml must be readable");
     let profile = manifest

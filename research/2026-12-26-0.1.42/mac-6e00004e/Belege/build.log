@@ -1,0 +1,4 @@
+   Compiling rusterpret v0.1.42 ([privat]/repo)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.37s
+  Executable unittests src/main.rs ([privat]/build/debug/build/rusterpret/64f490d72486f4ff/out/rusterpret-64f490d72486f4ff)
+  Executable tests/acceptance.rs ([privat]/build/debug/build/rusterpret/f5f215b373b9b701/out/acceptance-f5f215b373b9b701)

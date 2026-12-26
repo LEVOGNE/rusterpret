@@ -90,6 +90,100 @@ du tout).
 Depuis la 0.1.40, la compilation est une seule unité, et depuis la 0.1.41, une release est mesurée
 avec les deux programmes tels qu'installés.
 
+## 0.1.42
+
+Mesuré le 2026-12-26 sur la machine Linux décrite sous 0.0.3, avec la même toolchain, de 15:39 à
+17:18, sur une machine calme : la vérification quotidienne du système s'était terminée une heure
+plus tôt, les 37 attentes d'une charge inférieure à 0.9 l'ont toutes atteinte, la plus longue après
+120 s, et d'autres processus ont utilisé 0.01 à 0.05 processeur pendant une exécution. La pression
+d'entrée et de sortie que signale le noyau, lue toutes les 30 s, était de 0.1 pour cent des 10
+dernières secondes en médiane, de 43.4 pour cent au p95 et de 76.0 pour cent au plus. C'est la
+première mesure complète avec les deux programmes tels qu'un utilisateur les installe : chaque
+phase de `measure.py` a tourné avec la 0.1.41 depuis crates.io (2,712,784 octets) et la 0.1.42
+depuis sa crate empaquetée, installée hors du checkout (2,713,392 octets). Ce qui a changé sur le
+chemin d'une requête : rien ; le programme diffère de la 0.1.41 par un champ de `about` et par ce
+qu'il fait sur macOS (`research/2026-12-26-0.1.42/measurement/`).
+
+| Environnement | Valeur |
+| --- | --- |
+| Machine | AMD Ryzen 9 3950X, 16 cœurs, 32 threads, 60 GiB de mémoire |
+| Disque des dossiers mesurés | WDC WD30EFRX, un disque dur rotatif de 3 TB, avec ext4 (`noatime`) |
+| Système | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, en marche depuis le redémarrage du 2026-12-25 à 05:31 |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Compilation | profil `release` avec `codegen-units = 1`, installé depuis la crate empaquetée de `55c3be90`, 2,713,392 octets |
+| Comparé avec | `rusterpret` 0.1.41 tel qu'installé depuis crates.io, 2,712,784 octets |
+| Limites | 100,000,000 pas, 1,000 appels imbriqués, une pile de 4 MiB et un tas de 64 MiB par requête |
+| Charge | les 37 attentes d'une charge inférieure à 0.9 l'ont toutes atteinte ; d'autres processus ont utilisé 0.01 à 0.05 processeur pendant une exécution ; aucune exécution n'a été répétée |
+| Fréquence du processeur | gouverneur `schedutil` avec `acpi-cpufreq` : le processeur abaisse sa fréquence quand il n'a rien à faire |
+
+### Requêtes dans la 0.1.42
+
+Trois exécutions du benchmark par programme à tour de rôle, sans l'interface, la bibliothèque
+retirée du cache de pages avant chaque exécution. La médiane et le p95 les plus bas et les plus
+hauts des trois exécutions, en millisecondes.
+
+| Mesure | Échantillons | Médiane 0.1.41 | 0.1.41 p95 | Médiane 0.1.42 | 0.1.42 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| du démarrage du processus à l'ouverture du port | 20 | 7.063 à 7.211 | 8.012 à 11.171 | 7.008 à 7.579 | 10.160 à 10.706 |
+| première requête d'un processus neuf | 20 | 36.958 à 43.299 | 58.220 à 61.837 | 34.421 à 36.118 | 46.112 à 49.371 |
+| requête sur une version réutilisée, 7 lignes | 5,000 | 0.147 à 0.197 | 0.177 à 0.257 | 0.147 à 0.211 | 0.180 à 0.277 |
+| requête après une modification, 7 lignes | 300 | 6.119 à 6.278 | 7.072 à 9.016 | 6.165 à 6.304 | 8.214 à 8.867 |
+| requête après une modification, 59 lignes | 300 | 7.862 à 7.965 | 10.226 à 11.810 | 7.748 à 7.936 | 8.565 à 10.705 |
+| requête après une modification, erreur de type | 300 | 10.369 à 10.468 | 12.930 à 14.543 | 10.408 à 10.444 | 11.381 à 14.196 |
+| requête après une modification, 196 lignes | 300 | 35.498 à 35.687 | 45.312 à 47.789 | 35.496 à 35.578 | 44.973 à 47.931 |
+| requête après une modification d'un module, 101 lignes | 300 | 24.590 à 24.927 | 32.646 à 34.094 | 24.713 à 24.769 | 33.436 à 34.465 |
+| requête fib(27) interprétée | 30 | 31.123 à 31.776 | 32.700 à 32.940 | 32.400 à 32.751 | 33.493 à 34.334 |
+| requête arrêtée par la limite de pas | 10 | 477.383 à 493.654 | 493.527 à 506.611 | 485.802 à 496.059 | 504.489 à 508.129 |
+| formulaire qui stocke une affaire (`sync_all`) | 300 | 77.609 à 89.265 | 79.053 à 101.091 | 77.990 à 144.610 | 79.044 à 223.396 |
+| formulaire pour une affaire déjà stockée | 300 | 0.427 à 0.447 | 0.541 à 0.766 | 0.410 à 0.440 | 0.729 à 0.786 |
+
+- **fib(27) se trouve plus haut avec la 0.1.42, et aucune ligne de l'interpréteur n'a changé :**
+  32.400 à 32.751 ms à côté de 31.123 à 31.776 ms, environ 3 pour cent. Examiné une fois de plus
+  avec les programmes installés à tour de rôle, 15 tours, la médiane des tours, deux fois : 31.563
+  ms avec la 0.1.40, 31.887 ms avec la 0.1.41 et 32.679 ms avec la 0.1.42, et dans le deuxième
+  passage 31.451, 31.773 et 32.122 ms ; la compilation du checkout de la 0.1.42 a pris 32.120 ms
+  dans ce passage, la même chose que le programme installé. L'interpréteur est donc devenu 1 à 2.5
+  pour cent plus lent avec chacune des deux versions dont les changements se trouvent ailleurs. Une
+  seule unité a rendu la compilation la même dans chaque dossier, comme le montrent les deux
+  compilations de la 0.1.42 ; elle n'a pas tenu la vitesse de l'interpréteur à l'écart du code
+  ajouté ailleurs, ce que la 0.1.40 disait qu'elle ferait. La cause n'a pas été recherchée (M16 de
+  l'inventaire).
+- **La requête arrêtée par la limite de pas chevauche,** 485.802 à 496.059 ms à côté de 477.383 à
+  493.654 ms, et dans les tours à tour de rôle elle a pris 478.736, 476.336 et 481.956 ms, puis
+  474.455, 477.209 et 485.617 ms : elle penche dans le même sens, de moins.
+- **La première requête d'un processus neuf se trouve plus bas,** 34.421 à 36.118 ms à côté de
+  36.958 à 43.299 ms ; pas prise pour un gain. Les dix autres lignes chevauchent.
+- **Des onze programmes d'exemple, deux sont plus bas et un plus haut :** `doubled.rs` avec 0.148 à
+  0.162 ms à côté de 0.167 à 0.199 ms, `abstractions.rs` avec 0.375 à 0.386 ms à côté de 0.414 à
+  0.433 ms, et `details.rs` avec 0.836 à 0.857 ms à côté de 0.805 à 0.813 ms.
+- **Le premier démarrage avec un dossier de cache vide** prend 14.57 à 14.86 s avec la 0.1.42 et
+  14.73 à 14.83 s avec la 0.1.41, trois démarrages chacun à tour de rôle.
+- **`endurance`, trois exécutions :** une préparation de 196 lignes prend 35.3 à 35.7 ms en médiane
+  avec un client et 35.4 à 35.7 ms avec quatre clients sur quatre pages sur une machine au repos, et
+  98.6 à 100.9 ms pendant que chaque processeur est occupé.
+- **24 pages, chacune demandée une fois et modifiée deux fois, avec l'interface :** le serveur tient
+  à la fin 43.5 MiB de mémoire anonyme avec les deux programmes, le processus d'analyse 133.2 MiB
+  avec la 0.1.42 et 133.1 MiB avec la 0.1.41.
+- **La longue exécution de `measure.py`, quatre clients sur quatre pages,** 100,000 préparations
+  avec la 0.1.42 et 20,000 avec la 0.1.41 : après 100,000 les quatre processus d'analyse de la
+  0.1.42 tiennent 94.0, 75.4, 68.0 et 93.5 MiB de mémoire anonyme, 358.6 MiB avec le serveur ;
+  après 20,000 ceux de la 0.1.41 tiennent 72.3, 73.8, 73.4 et 72.4 MiB, 317.5 MiB avec le serveur
+  (M1 de l'inventaire).
+- **Le playground, trois exécutions de 15 sessions :** un enregistrement jusqu'à ce que l'aperçu le
+  montre prend 20.7 à 21.0 ms en médiane ; les deux processus d'une session tiennent 148.3 à 148.4
+  MiB après 200 enregistrements.
+
+### Une page d'un projet dans la 0.1.42
+
+- **Un projet dont les paquets partagent les vérifications de la page, trois exécutions :** le
+  premier démarrage prépare les dépendances en 436 à 458 ms, les démarrages suivants en 126 à 127
+  ms ; la requête après une modification de la page prend 6.78 à 6.93 ms en médiane, après une
+  modification de `Cargo.toml` 132.0 à 133.3 ms.
+- **Un projet dans lequel un paquet a d'autres vérifications des dépassements, trois exécutions :**
+  le premier démarrage prend 703.50 à 735.94 ms jusqu'à l'affichage de l'adresse, les démarrages
+  suivants 245.98 à 249.25 ms en médiane, la requête après une modification de `Cargo.toml` 245.05
+  à 247.57 ms.
+
 ## 0.1.41
 
 **Pas sur une machine calme, et pas la mesure complète de la release.** La vérification quotidienne

@@ -80,6 +80,93 @@ passage points to one, and the raw files not at all).
 Since 0.1.40 the build is one unit, and since 0.1.41 a release is measured with both programs as
 installed.
 
+## 0.1.42
+
+Measured on 2026-12-26 on the Linux machine described under 0.0.3, with the same toolchain, from
+15:39 to 17:18, on a quiet machine: the daily check of the system had ended an hour before, all 37
+waits for a load below 0.9 reached it, the longest after 120 s, and other processes used 0.01 to
+0.05 processors during a run. The pressure of input and output the kernel reports, read every
+30 s, was 0.1 percent of the last 10 s in median, 43.4 percent at the p95 and 76.0 percent at
+most. It is the first full measurement with both programs as a user installs them: every phase of
+`measure.py` ran with 0.1.41 from crates.io (2,712,784 bytes) and 0.1.42 from its packaged crate,
+installed outside the checkout (2,713,392 bytes). What changed on the way of a request: nothing;
+the program differs from 0.1.41 in a field of `about` and in what it does on macOS
+(`research/2026-12-26-0.1.42/measurement/`).
+
+| Environment | Value |
+| --- | --- |
+| Machine | AMD Ryzen 9 3950X, 16 cores, 32 threads, 60 GiB of memory |
+| Disk of the measured folders | WDC WD30EFRX, a hard disk of 3 TB that turns, with ext4 (`noatime`) |
+| System | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, running since the restart of 2026-12-25 at 05:31 |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Build | `release` profile with `codegen-units = 1`, installed from the packaged crate of `55c3be90`, 2,713,392 bytes |
+| Compared with | `rusterpret` 0.1.41 as installed from crates.io, 2,712,784 bytes |
+| Limits | 100,000,000 steps, 1,000 nested calls, a stack of 4 MiB and a heap of 64 MiB per request |
+| Load | all 37 waits for a load below 0.9 reached it; other processes used 0.01 to 0.05 processors during a run; no run was repeated |
+| Processor clock | governor `schedutil` with `acpi-cpufreq`: the processor lowers its clock when it has nothing to do |
+
+### Requests in 0.1.42
+
+Three runs of the benchmark per program in turn, without the interface, the library dropped from
+the page cache before every run. The lowest and the highest median and p95 of the three runs,
+milliseconds.
+
+| Measurement | Samples | 0.1.41 median | 0.1.41 p95 | 0.1.42 median | 0.1.42 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| process start until the port is open | 20 | 7.063 to 7.211 | 8.012 to 11.171 | 7.008 to 7.579 | 10.160 to 10.706 |
+| first request of a fresh process | 20 | 36.958 to 43.299 | 58.220 to 61.837 | 34.421 to 36.118 | 46.112 to 49.371 |
+| request on a reused version, 7 lines | 5,000 | 0.147 to 0.197 | 0.177 to 0.257 | 0.147 to 0.211 | 0.180 to 0.277 |
+| request after an edit, 7 lines | 300 | 6.119 to 6.278 | 7.072 to 9.016 | 6.165 to 6.304 | 8.214 to 8.867 |
+| request after an edit, 59 lines | 300 | 7.862 to 7.965 | 10.226 to 11.810 | 7.748 to 7.936 | 8.565 to 10.705 |
+| request after an edit, type error | 300 | 10.369 to 10.468 | 12.930 to 14.543 | 10.408 to 10.444 | 11.381 to 14.196 |
+| request after an edit, 196 lines | 300 | 35.498 to 35.687 | 45.312 to 47.789 | 35.496 to 35.578 | 44.973 to 47.931 |
+| request after an edit of a module, 101 lines | 300 | 24.590 to 24.927 | 32.646 to 34.094 | 24.713 to 24.769 | 33.436 to 34.465 |
+| request fib(27) interpreted | 30 | 31.123 to 31.776 | 32.700 to 32.940 | 32.400 to 32.751 | 33.493 to 34.334 |
+| request stopped by the step limit | 10 | 477.383 to 493.654 | 493.527 to 506.611 | 485.802 to 496.059 | 504.489 to 508.129 |
+| form that stores a case (`sync_all`) | 300 | 77.609 to 89.265 | 79.053 to 101.091 | 77.990 to 144.610 | 79.044 to 223.396 |
+| form for a case that is stored already | 300 | 0.427 to 0.447 | 0.541 to 0.766 | 0.410 to 0.440 | 0.729 to 0.786 |
+
+- **fib(27) lies higher with 0.1.42, and no line of the interpreter changed:** 32.400 to
+  32.751 ms beside 31.123 to 31.776 ms, about 3 percent. Looked at once more with the installed
+  programs in turn, 15 rounds, the median of the rounds, twice: 31.563 ms with 0.1.40, 31.887 ms
+  with 0.1.41 and 32.679 ms with 0.1.42, and in the second pass 31.451, 31.773 and 32.122 ms; the
+  build of the checkout of 0.1.42 took 32.120 ms in that pass, the same as the installed one. So
+  the interpreter became 1 to 2.5 percent slower with each of the two versions whose changes lie
+  elsewhere. One unit made the build the same in every folder, as the two builds of 0.1.42 show;
+  it did not keep the speed of the interpreter apart from code added elsewhere, which 0.1.40 said
+  it would. The cause was not looked for (M16 of the inventory).
+- **The request stopped by the step limit overlaps,** 485.802 to 496.059 ms beside 477.383 to
+  493.654 ms, and in the rounds in turn it took 478.736, 476.336 and 481.956 ms, then 474.455,
+  477.209 and 485.617 ms: it leans the same way, by less.
+- **The first request of a fresh process lies lower,** 34.421 to 36.118 ms beside 36.958 to
+  43.299 ms; not taken for a gain. The ten other rows overlap.
+- **Of the eleven example programs two lie lower and one higher:** `doubled.rs` with 0.148 to
+  0.162 ms beside 0.167 to 0.199 ms, `abstractions.rs` with 0.375 to 0.386 ms beside 0.414 to
+  0.433 ms, and `details.rs` with 0.836 to 0.857 ms beside 0.805 to 0.813 ms.
+- **The first start with an empty cache folder** takes 14.57 to 14.86 s with 0.1.42 and 14.73 to
+  14.83 s with 0.1.41, three starts each in turn.
+- **`endurance`, three runs:** a preparation of 196 lines takes 35.3 to 35.7 ms in median with one
+  client and 35.4 to 35.7 ms with four clients on four pages on a quiet machine, and 98.6 to
+  100.9 ms while every processor is busy.
+- **24 pages, each asked once and edited twice, with the interface:** the server holds 43.5 MiB of
+  anonymous memory at the end with both programs, the analysis process 133.2 MiB with 0.1.42 and
+  133.1 MiB with 0.1.41.
+- **The long run of `measure.py`, four clients on four pages,** 100,000 preparations with 0.1.42
+  and 20,000 with 0.1.41: after 100,000 the four analysis processes of 0.1.42 hold 94.0, 75.4, 68.0
+  and 93.5 MiB of anonymous memory, 358.6 MiB with the server; after 20,000 those of 0.1.41 hold
+  72.3, 73.8, 73.4 and 72.4 MiB, 317.5 MiB with the server (M1 of the inventory).
+- **The playground, three runs of 15 sessions:** a save until the preview shows it takes 20.7 to
+  21.0 ms in median; both processes of a session hold 148.3 to 148.4 MiB after 200 saves.
+
+### A page of a project in 0.1.42
+
+- **A project whose packages share the checks of the page, three runs:** the first start prepares
+  the dependencies in 436 to 458 ms, later starts in 126 to 127 ms; the request after a change of
+  the page takes 6.78 to 6.93 ms in median, after a change of `Cargo.toml` 132.0 to 133.3 ms.
+- **A project in which one package has other overflow checks, three runs:** the first start takes
+  703.50 to 735.94 ms until the address is printed, later starts 245.98 to 249.25 ms in median, the
+  request after a change of `Cargo.toml` 245.05 to 247.57 ms.
+
 ## 0.1.41
 
 **Not on a quiet machine, and not the full measurement of the release.** The daily check of the

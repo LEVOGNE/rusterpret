@@ -83,6 +83,95 @@ okundu, ham dosyalar ise hiç okunmadı).
 0.1.40'tan beri derleme tek bir birimdir ve 0.1.41'den beri bir release, iki programı da kurulduğu
 haliyle ölçülür.
 
+## 0.1.42
+
+2026-12-26'da, 0.0.3 altında anlatılan Linux makinesinde, aynı toolchain'le, 15:39'dan 17:18'e
+kadar, sakin bir makinede ölçüldü: sistemin günlük denetimi bir saat önce bitmişti, 0.9'un altında
+bir yük için 37 beklemenin tümü ona ulaştı, en uzunu 120 s sonra, ve başka süreçler bir çalıştırma
+sırasında 0.01 ila 0.05 işlemci kullandı. Çekirdeğin bildirdiği, her 30 s'de bir okunan girdi ve
+çıktı baskısı medyanda son 10 s'nin yüzde 0.1'i, p95'te yüzde 43.4 ve en fazla yüzde 76.0 idi. İki
+programın da bir kullanıcının kurduğu haliyle ilk tam ölçümüdür: `measure.py` betiğinin her aşaması
+crates.io'dan 0.1.41 (2,712,784 bayt) ve paketlenmiş crate'inden, checkout'un dışına kurulan 0.1.42
+(2,713,392 bayt) ile çalıştı. Bir isteğin yolunda değişen: hiçbir şey; program 0.1.41'den `about`
+içindeki bir alanda ve macOS'ta yaptığı şeyde ayrılır
+(`research/2026-12-26-0.1.42/measurement/`).
+
+| Ortam | Değer |
+| --- | --- |
+| Makine | AMD Ryzen 9 3950X, 16 çekirdek, 32 thread, 60 GiB bellek |
+| Ölçülen klasörlerin diski | WDC WD30EFRX, dönen 3 TB'lık bir sabit disk, ext4 (`noatime`) ile |
+| Sistem | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, 2026-12-25 05:31'deki yeniden başlatmadan beri çalışıyor |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Derleme | `codegen-units = 1` ile `release` profili, `55c3be90` commit'inin paketlenmiş crate'inden kuruldu, 2,713,392 bayt |
+| Karşılaştırılan | crates.io'dan kurulduğu haliyle `rusterpret` 0.1.41, 2,712,784 bayt |
+| Sınırlar | istek başına 100,000,000 adım, 1,000 iç içe çağrı, 4 MiB'lık bir yığın ve 64 MiB'lık bir heap |
+| Yük | 37 beklemenin tümü 0.9'un altında bir yüke ulaştı; başka süreçler bir çalıştırma sırasında 0.01 ila 0.05 işlemci kullandı; hiçbir çalıştırma tekrarlanmadı |
+| İşlemci saat hızı | `acpi-cpufreq` ile `schedutil` governor'ı: işlemci, yapacak işi olmadığında saat hızını düşürür |
+
+### 0.1.42'de istekler
+
+Program başına sırayla benchmark'ın üç çalıştırması, arayüz olmadan, kütüphane her çalıştırmadan
+önce sayfa önbelleğinden atıldı. Üç çalıştırmanın en düşük ve en yüksek medyanı ve p95 değeri,
+milisaniye.
+
+| Ölçüm | Örnek sayısı | 0.1.41 medyan | 0.1.41 p95 | 0.1.42 medyan | 0.1.42 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| süreç başlangıcından portun açılmasına kadar | 20 | 7.063 ila 7.211 | 8.012 ila 11.171 | 7.008 ila 7.579 | 10.160 ila 10.706 |
+| yeni bir sürecin ilk isteği | 20 | 36.958 ila 43.299 | 58.220 ila 61.837 | 34.421 ila 36.118 | 46.112 ila 49.371 |
+| yeniden kullanılan bir sürümde istek, 7 satır | 5,000 | 0.147 ila 0.197 | 0.177 ila 0.257 | 0.147 ila 0.211 | 0.180 ila 0.277 |
+| düzenlemeden sonraki istek, 7 satır | 300 | 6.119 ila 6.278 | 7.072 ila 9.016 | 6.165 ila 6.304 | 8.214 ila 8.867 |
+| düzenlemeden sonraki istek, 59 satır | 300 | 7.862 ila 7.965 | 10.226 ila 11.810 | 7.748 ila 7.936 | 8.565 ila 10.705 |
+| düzenlemeden sonraki istek, tip hatası | 300 | 10.369 ila 10.468 | 12.930 ila 14.543 | 10.408 ila 10.444 | 11.381 ila 14.196 |
+| düzenlemeden sonraki istek, 196 satır | 300 | 35.498 ila 35.687 | 45.312 ila 47.789 | 35.496 ila 35.578 | 44.973 ila 47.931 |
+| bir modülün düzenlenmesinden sonraki istek, 101 satır | 300 | 24.590 ila 24.927 | 32.646 ila 34.094 | 24.713 ila 24.769 | 33.436 ila 34.465 |
+| fib(27) isteği, yorumlanmış | 30 | 31.123 ila 31.776 | 32.700 ila 32.940 | 32.400 ila 32.751 | 33.493 ila 34.334 |
+| adım sınırının durdurduğu istek | 10 | 477.383 ila 493.654 | 493.527 ila 506.611 | 485.802 ila 496.059 | 504.489 ila 508.129 |
+| bir kaydı saklayan form (`sync_all`) | 300 | 77.609 ila 89.265 | 79.053 ila 101.091 | 77.990 ila 144.610 | 79.044 ila 223.396 |
+| zaten saklanmış bir kayıt için form | 300 | 0.427 ila 0.447 | 0.541 ila 0.766 | 0.410 ila 0.440 | 0.729 ila 0.786 |
+
+- **fib(27) 0.1.42 ile daha yüksektir ve yorumlayıcının hiçbir satırı değişmedi:** 31.123 ila
+  31.776 ms'nin yanında 32.400 ila 32.751 ms, yaklaşık yüzde 3. Kurulu programlarla sırayla bir kez
+  daha bakıldı, 15 tur, turların medyanı, iki kez: 0.1.40 ile 31.563 ms, 0.1.41 ile 31.887 ms ve
+  0.1.42 ile 32.679 ms, ikinci geçişte ise 31.451, 31.773 ve 32.122 ms; 0.1.42'nin checkout
+  derlemesi o geçişte 32.120 ms sürdü, kurulu olanla aynı. Yani yorumlayıcı, değişiklikleri başka
+  yerde olan iki sürümün her biriyle yüzde 1 ila 2.5 daha yavaşladı. Tek birim, 0.1.42'nin iki
+  derlemesinin gösterdiği gibi, derlemeyi her klasörde aynı yaptı; yorumlayıcının hızını başka
+  yerde eklenen koddan ayrı tutmadı, oysa 0.1.40 bunu yapacağını söylemişti. Neden araştırılmadı
+  (envanterin M16 maddesi).
+- **Adım sınırının durdurduğu istek örtüşür,** 477.383 ila 493.654 ms'nin yanında 485.802 ila
+  496.059 ms, ve sırayla turlarda 478.736, 476.336 ve 481.956 ms, ardından 474.455, 477.209 ve
+  485.617 ms sürdü: aynı yöne eğilir, daha az.
+- **Yeni bir sürecin ilk isteği daha düşüktür,** 36.958 ila 43.299 ms'nin yanında 34.421 ila
+  36.118 ms; bir kazanç sayılmaz. Diğer on satır örtüşür.
+- **On bir örnek programdan ikisi daha düşük, biri daha yüksektir:** `doubled.rs` 0.167 ila
+  0.199 ms'nin yanında 0.148 ila 0.162 ms ile, `abstractions.rs` 0.414 ila 0.433 ms'nin yanında
+  0.375 ila 0.386 ms ile ve `details.rs` 0.805 ila 0.813 ms'nin yanında 0.836 ila 0.857 ms ile.
+- **Boş bir önbellek klasörüyle ilk başlatma** 0.1.42 ile 14.57 ila 14.86 s, 0.1.41 ile 14.73 ila
+  14.83 s sürer; her biri için sırayla üçer başlatma.
+- **`endurance`, üç çalıştırma:** 196 satırlık bir hazırlık medyanda bir istemciyle 35.3 ila 35.7
+  ms, sakin bir makinede dört sayfada dört istemciyle 35.4 ila 35.7 ms ve her işlemci meşgulken 98.6
+  ila 100.9 ms sürer.
+- **Her biri bir kez istenen ve iki kez düzenlenen 24 sayfa, arayüzle:** sunucu sonunda iki
+  programla da 43.5 MiB anonim bellek tutar, analiz süreci 0.1.42 ile 133.2 MiB, 0.1.41 ile 133.1
+  MiB.
+- **`measure.py` betiğinin uzun çalıştırması, dört sayfada dört istemci,** 0.1.42 ile 100,000 ve
+  0.1.41 ile 20,000 hazırlık: 100,000'den sonra 0.1.42'nin dört analiz süreci 94.0, 75.4, 68.0 ve
+  93.5 MiB anonim bellek tutar, sunucuyla birlikte 358.6 MiB; 20,000'den sonra 0.1.41'inkiler 72.3,
+  73.8, 73.4 ve 72.4 MiB tutar, sunucuyla birlikte 317.5 MiB (envanterin M1 maddesi).
+- **Playground, 15 oturumluk üç çalıştırma:** bir kaydetmeden önizlemenin onu göstermesine kadar
+  medyanda 20.7 ila 21.0 ms sürer; bir oturumun iki süreci 200 kaydetmeden sonra 148.3 ila 148.4 MiB
+  tutar.
+
+### 0.1.42'de bir projenin sayfası
+
+- **Paketleri sayfanın denetimlerini paylaşan bir proje, üç çalıştırma:** ilk başlatma
+  bağımlılıkları 436 ila 458 ms'de hazırlar, sonraki başlatmalar 126 ila 127 ms'de; sayfanın bir
+  değişikliğinden sonraki istek medyanda 6.78 ila 6.93 ms, `Cargo.toml` değişikliğinden sonra 132.0
+  ila 133.3 ms sürer.
+- **Bir paketin başka taşma denetimlerine sahip olduğu bir proje, üç çalıştırma:** ilk başlatma
+  adres yazdırılana kadar 703.50 ila 735.94 ms sürer, sonraki başlatmalar medyanda 245.98 ila 249.25
+  ms, `Cargo.toml` değişikliğinden sonraki istek 245.05 ila 247.57 ms.
+
 ## 0.1.41
 
 **Sakin bir makinede değil ve release'in tam ölçümü değil.** Sistemin günlük denetimi (`aide`) diski

@@ -1,0 +1,17 @@
+Befehl: cargo install --locked --path . --root <INSTALL>
+  Installing rusterpret v0.1.42 (<PRUEFVERZEICHNIS>/checkout)
+warning: default toolchain implicitly overridden with `nightly-2026-11-14-aarch64-apple-darwin` by environment variable
+  |
+  = help: use `cargo +stable install` if you meant to use the stable toolchain
+  = note: rustup selects the toolchain based on the parent environment and not the environment of the package being installed
+    Finished `release` profile [optimized] target(s) in 0.02s
+  Installing <PRUEFVERZEICHNIS>/install/bin/rusterpret
+   Installed package `rusterpret v0.1.42 (<PRUEFVERZEICHNIS>/checkout)` (executable `rusterpret`)
+warning: be sure to add `<PRUEFVERZEICHNIS>/install/bin` to your PATH to be able to run the installed binaries
+real 0.03
+user 0.02
+sys 0.01
+Install-Exit: 0
+<PRUEFVERZEICHNIS>/install/bin/rusterpret: Mach-O 64-bit executable arm64
+rusterpret 0.1.42
+Versions-Exit: 0

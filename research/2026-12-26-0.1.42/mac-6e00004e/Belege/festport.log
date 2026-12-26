@@ -1,0 +1,5 @@
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret 0.1.42 serving [privat]/fixed-site
+http://127.0.0.1:20119/
+47989 requested=20118 actual=20118 result=0
+48016 requested=20119 actual=20119 result=0
