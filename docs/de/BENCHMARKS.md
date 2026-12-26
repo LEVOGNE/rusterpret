@@ -57,8 +57,12 @@ Checkouts von 0.1.38 (`e5876431`), von 21:04 bis 22:38: Alle 37 Wartezeiten auf 
 erreichten sie, die längste nach 115 s, und andere Prozesse nutzten während eines Laufs 0.01 bis 0.04
 Prozessoren, jetzt in jeder Phase gezählt (siehe den Changelog). Der Druck von Ein- und Ausgabe, den
 der Kernel meldet, alle 30 s gelesen, lag im Median bei 0.1 Prozent der letzten 10 s, beim p95 bei
-38.9 Prozent und höchstens bei 71.9 Prozent. Dasselbe gegen den Release-Build von 0.1.39 läuft vor
-dem Tag; seine Zahlen treten an die Stelle dieses Satzes (`research/2026-12-25-0.1.40/`).
+38.9 Prozent und höchstens bei 71.9 Prozent. Dasselbe gegen den Release-Build von 0.1.39
+(`4dfd9470`, 3,081,352 Bytes) lief von 00:25 bis 02:05: Alle 38 Wartezeiten erreichten die Last, die
+längste nach 185 s; ein Lauf der Phase `reread` wurde wiederholt, weil andere Prozesse während
+seiner 1.41 Prozessoren genutzt hatten, und andere Prozesse nutzten während der behaltenen Läufe
+0.02 bis 0.04 Prozessoren; der Druck lag im Median bei 0.1 Prozent, beim p95 bei 40.7 Prozent und
+höchstens bei 68.9 Prozent (`research/2026-12-25-0.1.40/`).
 
 | Umgebung | Wert |
 | --- | --- |
@@ -109,8 +113,34 @@ Millisekunden.
   langsamer als 0.1.39, innerhalb der Streuung seiner Runden (8.648 bis 9.116, 8.678 bis 8.925 und
   8.735 bis 9.475 ms). Eine Einheit gibt fib(27) und dem Schrittlimit die Geschwindigkeit von 0.1.38
   zurück und macht nicht jedes Programm schneller (`interpreter-speed/rounds-7-pages.txt`).
+Gegen den Release-Build von 0.1.39:
+
+| Messung | Messwerte | 0.1.39 Median | 0.1.39 p95 | 0.1.40 Median | 0.1.40 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Prozessstart, bis der Port offen ist | 20 | 7.019 bis 7.049 | 7.827 bis 7.840 | 7.042 bis 7.219 | 7.967 bis 8.006 |
+| Erste Anfrage eines frischen Prozesses | 20 | 37.140 bis 39.416 | 47.076 bis 59.883 | 36.040 bis 46.635 | 49.816 bis 59.186 |
+| Anfrage auf eine wiederverwendete Version, 7 Zeilen | 5,000 | 0.163 bis 0.183 | 0.215 bis 0.227 | 0.159 bis 0.207 | 0.209 bis 0.262 |
+| Anfrage nach einer Änderung, 7 Zeilen | 300 | 6.153 bis 6.313 | 7.138 bis 8.637 | 6.229 bis 6.333 | 6.976 bis 8.897 |
+| Anfrage nach einer Änderung, 59 Zeilen | 300 | 7.936 bis 8.083 | 9.190 bis 11.022 | 7.912 bis 8.060 | 9.032 bis 11.495 |
+| Anfrage nach einer Änderung, Typfehler | 300 | 10.352 bis 10.613 | 11.123 bis 15.514 | 10.316 bis 10.501 | 11.000 bis 11.784 |
+| Anfrage nach einer Änderung, 196 Zeilen | 300 | 35.883 bis 36.007 | 47.265 bis 49.326 | 35.720 bis 35.817 | 43.931 bis 49.109 |
+| Anfrage nach einer Änderung an einem Modul, 101 Zeilen | 300 | 24.629 bis 24.805 | 33.080 bis 33.883 | 24.552 bis 24.939 | 32.611 bis 34.918 |
+| Anfrage fib(27), interpretiert | 30 | 31.692 bis 32.241 | 32.830 bis 36.758 | 31.089 bis 31.117 | 32.559 bis 32.773 |
+| Anfrage, vom Schrittlimit gestoppt | 10 | 486.391 bis 491.181 | 493.962 bis 506.474 | 472.841 bis 477.433 | 484.453 bis 490.227 |
+| Formular, das einen Vorgang speichert (`sync_all`) | 300 | 67.156 bis 78.110 | 78.979 bis 79.062 | 77.784 bis 78.124 | 78.990 bis 79.306 |
+| Formular für einen Vorgang, der schon gespeichert ist | 300 | 0.415 bis 0.457 | 0.743 bis 0.777 | 0.419 bis 0.443 | 0.524 bis 0.791 |
+
+- **Drei Zeilen liegen mit 0.1.40 niedriger und keine höher:** fib(27), 31.089 bis 31.117 ms neben
+  31.692 bis 32.241 ms, die vom Schrittlimit gestoppte Anfrage, 472.841 bis 477.433 ms neben 486.391
+  bis 491.181 ms, und die Anfrage nach einer Änderung von 196 Zeilen, 35.720 bis 35.817 ms neben
+  35.883 bis 36.007 ms. Das ist der Verlust von 0.1.39, zurückgegeben.
+- **Von den elf Beispielprogrammen liegen zwei höher als mit 0.1.39:** `system.rs`, dessen Schritte
+  sich von Lauf zu Lauf unterscheiden, mit 0.495 bis 0.519 ms neben 0.480 bis 0.487 ms, und `math.rs`
+  mit 3.232 bis 3.250 ms neben 3.115 bis 3.219 ms; gegen 0.1.38 überlappte `math.rs`, und in den 15
+  Runden im Wechsel dauerte es 3.400 ms neben 3.372 ms von 0.1.39, 0.8 Prozent mehr.
 - **Der erste Start mit einem leeren Cache-Ordner** dauert 14.49 bis 14.79 s mit 0.1.40 und 14.69
-  bis 14.85 s mit 0.1.38, je drei Starts im Wechsel.
+  bis 14.85 s mit 0.1.38, je drei Starts im Wechsel; in der zweiten Messung 14.49 bis 14.79 s
+  neben 14.64 bis 14.83 s mit 0.1.39.
 - **`endurance`, drei Läufe:** Eine Vorbereitung von 196 Zeilen dauert im Median 35.3 bis 35.6 ms
   mit einem Client und 35.5 bis 35.7 ms mit vier Clients auf vier Seiten auf einer ruhigen Maschine,
   und 97.9 bis 101.7 ms, während jeder Prozessor beschäftigt ist.
@@ -120,11 +150,13 @@ Millisekunden.
 - **Der lange Lauf von `measure.py`, vier Clients auf vier Seiten,** 100,000 Vorbereitungen mit
   0.1.40 und 20,000 mit 0.1.38: Nach 100,000 halten die vier Analyseprozesse von 0.1.40 75.0, 73.4,
   73.5 und 93.2 MiB anonymen Speicher, zusammen 343.5 MiB; nach 20,000 halten die von 0.1.38 92.9,
-  73.9, 73.0 und 93.1 MiB, zusammen 361.0 MiB (M1 der Bestandsaufnahme: Die Stufen von etwa 19 MiB
-  kommen in jedem Lauf zu einem anderen Zeitpunkt).
+  73.9, 73.0 und 93.1 MiB, zusammen 361.0 MiB. In der zweiten Messung halten die von 0.1.40 nach
+  100,000 92.4, 93.4, 92.2 und 87.0 MiB, zusammen 393.4 MiB, und die von 0.1.39 nach 20,000 72.7,
+  65.3, 57.0 und 86.9 MiB: dasselbe Programm, 50 MiB auseinander zwischen zwei Läufen (M1 der
+  Bestandsaufnahme: Die Stufen von etwa 19 MiB kommen in jedem Lauf zu einem anderen Zeitpunkt).
 - **Der Playground, drei Läufe mit 15 Sitzungen:** Ein Speichern, bis die Vorschau es zeigt, dauert
-  im Median 20.8 bis 21.1 ms; beide Prozesse einer Sitzung halten 148.0 bis 162.5 MiB nach 200
-  Speichervorgängen.
+  im Median 20.8 bis 21.1 ms und in der zweiten Messung 21.5 bis 21.7 ms; beide Prozesse einer
+  Sitzung halten 147.6 bis 162.6 MiB nach 200 Speichervorgängen.
 
 ### Eine Seite eines Projekts in 0.1.40
 

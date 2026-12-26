@@ -60,7 +60,11 @@ d'autres processus ont utilisé 0.01 à 0.04 processeur pendant une exécution, 
 chaque phase (voir le journal des modifications). La pression d'entrée et de sortie que signale le
 noyau, lue toutes les 30 s, était de 0.1 pour cent des 10 dernières secondes en médiane, de 38.9
 pour cent au p95 et de 71.9 pour cent au plus. La même chose face à la compilation release de la
-0.1.39 tourne avant le tag ; ses chiffres prendront la place de cette phrase
+0.1.39 (`4dfd9470`, 3,081,352 octets) a tourné de 00:25 à 02:05 : les 38 attentes ont toutes
+atteint la charge, la plus longue après 185 s ; une exécution de la phase `reread` a été répétée,
+car d'autres processus avaient utilisé 1.41 processeur pendant celle-ci, et d'autres processus ont
+utilisé 0.02 à 0.04 processeur pendant les exécutions conservées ; la pression était de 0.1 pour
+cent en médiane, de 40.7 pour cent au p95 et de 68.9 pour cent au plus
 (`research/2026-12-25-0.1.40/`).
 
 | Environnement | Valeur |
@@ -112,8 +116,35 @@ hauts des trois exécutions, en millisecondes.
   et 1.0 pour cent plus lent que la 0.1.39, dans la dispersion de ses tours (8.648 à 9.116, 8.678 à
   8.925 et 8.735 à 9.475 ms). Une seule unité rend à fib(27) et à la limite de pas la vitesse de la
   0.1.38 et ne rend pas chaque programme plus rapide (`interpreter-speed/rounds-7-pages.txt`).
+Face à la compilation release de la 0.1.39 :
+
+| Mesure | Échantillons | Médiane 0.1.39 | 0.1.39 p95 | Médiane 0.1.40 | 0.1.40 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| du démarrage du processus à l'ouverture du port | 20 | 7.019 à 7.049 | 7.827 à 7.840 | 7.042 à 7.219 | 7.967 à 8.006 |
+| première requête d'un processus neuf | 20 | 37.140 à 39.416 | 47.076 à 59.883 | 36.040 à 46.635 | 49.816 à 59.186 |
+| requête sur une version réutilisée, 7 lignes | 5,000 | 0.163 à 0.183 | 0.215 à 0.227 | 0.159 à 0.207 | 0.209 à 0.262 |
+| requête après une modification, 7 lignes | 300 | 6.153 à 6.313 | 7.138 à 8.637 | 6.229 à 6.333 | 6.976 à 8.897 |
+| requête après une modification, 59 lignes | 300 | 7.936 à 8.083 | 9.190 à 11.022 | 7.912 à 8.060 | 9.032 à 11.495 |
+| requête après une modification, erreur de type | 300 | 10.352 à 10.613 | 11.123 à 15.514 | 10.316 à 10.501 | 11.000 à 11.784 |
+| requête après une modification, 196 lignes | 300 | 35.883 à 36.007 | 47.265 à 49.326 | 35.720 à 35.817 | 43.931 à 49.109 |
+| requête après une modification d'un module, 101 lignes | 300 | 24.629 à 24.805 | 33.080 à 33.883 | 24.552 à 24.939 | 32.611 à 34.918 |
+| requête fib(27) interprétée | 30 | 31.692 à 32.241 | 32.830 à 36.758 | 31.089 à 31.117 | 32.559 à 32.773 |
+| requête arrêtée par la limite de pas | 10 | 486.391 à 491.181 | 493.962 à 506.474 | 472.841 à 477.433 | 484.453 à 490.227 |
+| formulaire qui stocke une affaire (`sync_all`) | 300 | 67.156 à 78.110 | 78.979 à 79.062 | 77.784 à 78.124 | 78.990 à 79.306 |
+| formulaire pour une affaire déjà stockée | 300 | 0.415 à 0.457 | 0.743 à 0.777 | 0.419 à 0.443 | 0.524 à 0.791 |
+
+- **Trois lignes sont plus basses avec la 0.1.40 et aucune plus haute :** fib(27), 31.089 à 31.117
+  ms à côté de 31.692 à 32.241 ms, la requête arrêtée par la limite de pas, 472.841 à 477.433 ms à
+  côté de 486.391 à 491.181 ms, et la requête après une modification de 196 lignes, 35.720 à 35.817
+  ms à côté de 35.883 à 36.007 ms. C'est la perte de la 0.1.39, rendue.
+- **Des onze programmes d'exemple, deux sont plus hauts qu'avec la 0.1.39 :** `system.rs`, dont les
+  pas diffèrent d'une exécution à l'autre, avec 0.495 à 0.519 ms à côté de 0.480 à 0.487 ms, et
+  `math.rs` avec 3.232 à 3.250 ms à côté de 3.115 à 3.219 ms ; face à la 0.1.38, `math.rs` se
+  chevauchait, et dans les 15 tours à tour de rôle il a pris 3.400 ms à côté de 3.372 ms pour la
+  0.1.39, 0.8 pour cent de plus.
 - **Le premier démarrage avec un dossier de cache vide** prend 14.49 à 14.79 s avec la 0.1.40 et
-  14.69 à 14.85 s avec la 0.1.38, trois démarrages chacun à tour de rôle.
+  14.69 à 14.85 s avec la 0.1.38, trois démarrages chacun à tour de rôle ; dans la deuxième mesure
+  14.49 à 14.79 s à côté de 14.64 à 14.83 s avec la 0.1.39.
 - **`endurance`, trois exécutions :** une préparation de 196 lignes prend 35.3 à 35.6 ms en médiane
   avec un client et 35.5 à 35.7 ms avec quatre clients sur quatre pages sur une machine au repos, et
   97.9 à 101.7 ms pendant que chaque processeur est occupé.
@@ -123,11 +154,14 @@ hauts des trois exécutions, en millisecondes.
 - **La longue exécution de `measure.py`, quatre clients sur quatre pages,** 100,000 préparations
   avec la 0.1.40 et 20,000 avec la 0.1.38 : après 100,000 les quatre processus d'analyse de la
   0.1.40 tiennent 75.0, 73.4, 73.5 et 93.2 MiB de mémoire anonyme, 343.5 MiB ensemble ; après
-  20,000 ceux de la 0.1.38 tiennent 92.9, 73.9, 73.0 et 93.1 MiB, 361.0 MiB ensemble (M1 de
-  l'inventaire : les marches d'environ 19 MiB viennent à un autre moment dans chaque exécution).
+  20,000 ceux de la 0.1.38 tiennent 92.9, 73.9, 73.0 et 93.1 MiB, 361.0 MiB ensemble. Dans la
+  deuxième mesure, ceux de la 0.1.40 tiennent 92.4, 93.4, 92.2 et 87.0 MiB après 100,000, 393.4 MiB
+  ensemble, et ceux de la 0.1.39 72.7, 65.3, 57.0 et 86.9 MiB après 20,000 : le même programme, à
+  50 MiB d'écart entre deux exécutions (M1 de l'inventaire : les marches d'environ 19 MiB viennent à
+  un autre moment dans chaque exécution).
 - **Le playground, trois exécutions de 15 sessions :** un enregistrement jusqu'à ce que l'aperçu le
-  montre prend 20.8 à 21.1 ms en médiane ; les deux processus d'une session tiennent 148.0 à 162.5
-  MiB après 200 enregistrements.
+  montre prend 20.8 à 21.1 ms en médiane, et 21.5 à 21.7 ms dans la deuxième mesure ; les deux
+  processus d'une session tiennent 147.6 à 162.6 MiB après 200 enregistrements.
 
 ### Une page d'un projet dans la 0.1.40
 
