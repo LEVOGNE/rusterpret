@@ -1944,15 +1944,22 @@ compilateur sont en anglais.
 
 ## Limites connues de la 0.1.43
 
-- **Sous macOS, deux réponses diffèrent du programme natif sans un mot,** constaté sur un Mac le
-  2026-12-26 et à corriger dans la prochaine version. Un chemin qui passe par plus de 32 liens
-  symboliques est suivi, jusqu'à 40, là où macOS répond « trop de niveaux de liens symboliques »
-  après 32, et après 33 pour `fs::canonicalize`. Et `fs::copy` copie les octets, les permissions et
-  les dates d'un fichier, mais pas ses attributs étendus, ses flags ni sa resource fork, que le
-  programme natif copie ; une cible qui existe garde ses propres attributs, qu'elle perd en natif.
-  D'ici là, ne copiez pas par Rusterpret sous macOS des fichiers qui portent de tels attributs.
-  Sous Linux, les deux se comportent comme en natif, exécuté avec des chaînes de 39 à 42 liens et
-  avec un attribut étendu (`research/2026-12-26-0.1.43/`).
+- **Sous macOS, `fs::copy` est fait par le système lui-même depuis la 0.1.43, par un dossier à
+  lui,** afin que les attributs étendus, les flags et la resource fork d'un fichier suivent comme en
+  natif. Ce qui découle de la façon dont c'est construit : une page sous macOS ne peut pas utiliser
+  un nom qui commence par `.rusterpret-copy-`, avec ses lettres dans n'importe quelle casse (501).
+  Si le serveur est tué au milieu d'une copie, un dossier de ce nom reste dans le dossier de la
+  cible ; une page le voit dans un listage et ne peut ni le nommer ni le supprimer,
+  `fs::remove_dir_all` du dossier au-dessus se termine par 501, et vous le supprimez à la main,
+  parce que Rusterpret ne le fait jamais. Ne laissez pas deux serveurs de versions différentes
+  servir le même dossier sous macOS : un serveur de la 0.1.42 ou plus ancien ne tient pas ses pages
+  à l'écart de ce dossier. L'interpréteur ne compare pas le propriétaire du dossier qu'il a créé ;
+  il vérifie que le dossier est celui qu'il a ouvert et qu'il est vide. Là où le système de fichiers
+  ne nomme aucun fichier par son identité ou n'accepte aucun lien physique, une copie reçoit 501.
+  Qu'aucune page n'atteigne le dossier d'une copie sous aucun nom a été exécuté sous Linux avec la
+  bibliothèque standard de macOS interprétée, et non sous macOS ; une copie d'un volume à un autre
+  n'a pas non plus été exécutée sous macOS. Un chemin par plus de 32 liens symboliques, ou de 1,024
+  octets et plus, se termine sous macOS comme en natif depuis la 0.1.43 (exécuté sur un Mac).
 - Tant que l'interface est active, un crate est compilé à partir des seuls fichiers de son propre
   dossier, donc un crate qui inclut un fichier hors de celui-ci n'y compile pas, et une page ou une
   bibliothèque locale inclut un fichier par un chemin relatif ou par le substitut d'un crate, non

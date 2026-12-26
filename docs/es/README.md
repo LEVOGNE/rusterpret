@@ -1910,15 +1910,22 @@ están en inglés.
 
 ## Límites conocidos de la 0.1.43
 
-- **En macOS dos respuestas difieren del programa nativo sin aviso alguno,** halladas en un Mac el
-  2026-12-26 y pendientes de corregir en la próxima versión. Una ruta que pasa por más de 32 enlaces
-  simbólicos se sigue, hasta 40, donde macOS responde «demasiados niveles de enlaces simbólicos»
-  después de 32, y después de 33 para `fs::canonicalize`. Y `fs::copy` copia los bytes, los permisos
-  y las marcas de tiempo de un archivo, pero no sus atributos extendidos, sus flags ni su resource
-  fork, que el programa nativo copia; un destino que ya existe conserva atributos propios, que de
-  forma nativa pierde. Hasta entonces, no copies con Rusterpret en macOS archivos que lleven tales
-  atributos. En Linux ambos casos son como en el programa nativo, ejecutados con cadenas de 39 a 42
-  enlaces y con un atributo extendido (`research/2026-12-26-0.1.43/`).
+- **En macOS, desde la 0.1.43, `fs::copy` lo hace el propio sistema, a través de una carpeta
+  propia,** para que los atributos extendidos, los flags y el resource fork de un archivo se copien
+  como de forma nativa. Lo que se sigue de cómo está construido: una página en macOS no puede usar
+  un nombre que empiece por `.rusterpret-copy-`, con sus letras en cualquier combinación de
+  mayúsculas y minúsculas (501). Si el servidor se mata en medio de una copia, una carpeta con ese
+  nombre se queda en la carpeta del destino; una página la ve en un listado y no puede nombrarla ni
+  eliminarla, `fs::remove_dir_all` de la carpeta de arriba termina con 501, y la eliminas a mano,
+  porque Rusterpret nunca lo hace. No dejes que dos servidores de versiones distintas sirvan la
+  misma carpeta en macOS: un servidor de la 0.1.42 o anterior no mantiene sus páginas fuera de esa
+  carpeta. El intérprete no compara el propietario de la carpeta que creó; comprueba que la carpeta
+  es la que abrió y que está vacía. Donde el sistema de archivos no nombra ningún archivo por su
+  identidad o no admite un enlace duro, una copia recibe 501. Que ninguna página llega a la carpeta
+  de una copia bajo ningún nombre se ejecutó en Linux con la biblioteca estándar de macOS
+  interpretada, y no en macOS; tampoco se ejecutó en macOS una copia de un volumen a otro. Una ruta
+  que pasa por más de 32 enlaces simbólicos, o de 1,024 bytes o más, termina en macOS como de forma
+  nativa desde la 0.1.43 (ejecutado en un Mac).
 - Mientras la interfaz está activa, un crate se compila solo a partir de los archivos de su propia
   carpeta, así que un crate que incorpora un archivo fuera de ella no compila allí, y una página o
   una biblioteca local incorporan un archivo por una ruta relativa o por el marcador de un crate, no

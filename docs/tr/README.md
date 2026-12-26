@@ -1885,16 +1885,22 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
 
 ## 0.1.43 sürümünün bilinen sınırları
 
-- **macOS'te iki yanıt native programdan hiçbir uyarı vermeden farklıdır;** bunlar 2026-12-26'da bir
-  Mac'te bulundu ve bir sonraki sürümde düzeltilecek. 32'den fazla sembolik bağlantı üzerinden giden
-  bir yol 40'a kadar izlenir; macOS ise 32'den sonra, `fs::canonicalize` için de 33'ten sonra “too
-  many levels of symbolic links” yanıtını verir. Ayrıca `fs::copy` bir dosyanın baytlarını, izinlerini
-  ve zamanlarını kopyalar, ama native programın kopyaladığı genişletilmiş özniteliklerini,
-  bayraklarını ve kaynak çatalını (resource fork) kopyalamaz; var olan bir hedef kendi özniteliklerini
-  korur, native olarak ise onları kaybeder. O zamana kadar bu tür öznitelikler taşıyan dosyaları
-  macOS'te Rusterpret üzerinden kopyalama. Linux'ta ikisi de native olarak olduğu gibidir; bu, 39 ila
-  42 bağlantılık zincirlerle ve bir genişletilmiş öznitelikle çalıştırıldı
-  (`research/2026-12-26-0.1.43/`).
+- **macOS'te `fs::copy` 0.1.43'ten beri sistemin kendisi tarafından, kendine ait bir klasör
+  üzerinden yapılır;** böylece bir dosyanın genişletilmiş öznitelikleri, bayrakları ve kaynak çatalı
+  (resource fork) native olarak olduğu gibi gelir. Bunun inşa ediliş biçiminden çıkanlar: macOS'te
+  bir sayfa `.rusterpret-copy-` ile başlayan bir adı, harflerinin hiçbir büyük/küçük yazılışında
+  kullanamaz (501). Sunucu bir kopyanın ortasında öldürülürse hedefin klasöründe bu adda bir klasör
+  kalır; bir sayfa onu bir listede görür ama onu adlandıramaz ya da kaldıramaz, üstteki klasörün
+  `fs::remove_dir_all` çağrısı 501 ile sona erer, ve onu elle kaldırırsın, çünkü Rusterpret bunu
+  hiçbir zaman yapmaz. macOS'te farklı sürümlerden iki sunucunun aynı klasörü sunmasına izin verme:
+  0.1.42 ya da daha eski bir sunucu sayfalarını o klasörden uzak tutmaz. Yorumlayıcı oluşturduğu
+  klasörün sahibini karşılaştırmaz; klasörün açtığı klasör olduğunu ve boş olduğunu denetler. Dosya
+  sisteminin hiçbir dosyayı kimliğiyle adlandırmadığı ya da sabit bağlantı kabul etmediği yerde bir
+  kopya 501 ile yanıtlanır. Hiçbir sayfanın bir kopyanın klasörüne hiçbir adla ulaşmadığı, Linux'ta
+  yorumlanan macOS standart kütüphanesiyle çalıştırıldı, macOS'te değil; bir birimden başka bir
+  birime kopya da macOS'te çalıştırılmadı. 32'den fazla sembolik bağlantı üzerinden giden ya da 1,024
+  bayt ve daha uzun bir yol, 0.1.43'ten beri macOS'te native olarak olduğu gibi sona erer (bir Mac'te
+  çalıştırıldı).
 - Arayüz açıkken bir crate yalnızca kendi klasörünün dosyalarından derlenir; bu yüzden onun
   dışındaki bir dosyayı içine alan bir crate orada derlenmez, bir sayfa ya da yerel bir kütüphane de
   bir dosyayı mutlak bir yolla değil, göreli bir yolla ya da bir crate'in yer tutucusuyla içine

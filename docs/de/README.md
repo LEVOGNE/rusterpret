@@ -1952,15 +1952,23 @@ Compilers sind englisch.
 
 ## Bekannte Grenzen von 0.1.43
 
-- **Unter macOS weichen zwei Antworten ohne ein Wort vom nativen Programm ab,** gefunden auf einem
-  Mac am 2026-12-26 und in der nächsten Version zu korrigieren. Einem Pfad, der über mehr als 32
-  symbolische Links führt, wird bis zu 40 gefolgt, wo macOS nach 32, bei `fs::canonicalize` nach 33,
-  mit „zu viele Ebenen symbolischer Links“ antwortet. Und `fs::copy` kopiert die Bytes, die Rechte
-  und die Zeiten einer Datei, aber nicht ihre erweiterten Attribute, ihre Flags und ihren Resource
-  Fork, die das native Programm kopiert; ein Ziel, das schon existiert, behält eigene Attribute, die
-  es nativ verliert. Bis dahin Dateien, die solche Attribute tragen, unter macOS nicht über
-  Rusterpret kopieren. Unter Linux verhält sich beides wie nativ, ausgeführt mit Ketten von 39 bis
-  42 Links und mit einem erweiterten Attribut (`research/2026-12-26-0.1.43/`).
+- **Unter macOS macht seit 0.1.43 das System selbst `fs::copy`, über einen eigenen Ordner,** damit
+  die erweiterten Attribute, die Flags und der Resource Fork einer Datei wie nativ mitkommen. Was
+  aus der Bauweise folgt: Eine Seite unter macOS kann keinen Namen verwenden, der mit
+  `.rusterpret-copy-` beginnt, in beliebiger Groß- und Kleinschreibung seiner Buchstaben (501). Wird
+  der Server mitten in einer Kopie hart beendet, bleibt ein Ordner dieses Namens im Ordner des
+  Ziels; eine Seite sieht ihn in einer Auflistung und kann ihn weder benennen noch entfernen,
+  `fs::remove_dir_all` des Ordners darüber endet mit 501, und du entfernst ihn von Hand, weil
+  Rusterpret das nie tut. Lass unter macOS nicht zwei Server verschiedener Versionen denselben
+  Ordner ausliefern: Ein Server von 0.1.42 oder älter hält seine Seiten nicht von diesem Ordner
+  fern. Der Interpreter vergleicht nicht den Besitzer des Ordners, den er angelegt hat; er prüft,
+  dass der Ordner der ist, den er geöffnet hat, und dass er leer ist. Wo das Dateisystem keine Datei
+  nach ihrer Identität benennt oder keinen harten Link annimmt, wird eine Kopie mit 501 beantwortet.
+  Dass keine Seite den Ordner einer Kopie unter irgendeinem Namen erreicht, wurde unter Linux mit
+  der interpretierten Standardbibliothek von macOS ausgeführt und nicht unter macOS; eine Kopie von
+  einem Volume auf ein anderes wurde unter macOS ebenfalls nicht ausgeführt. Ein Pfad über mehr als
+  32 symbolische Links oder von 1,024 Bytes und mehr endet unter macOS seit 0.1.43 wie nativ (auf
+  einem Mac ausgeführt).
 - Solange die Schnittstelle eingeschaltet ist, wird ein Crate allein aus den Dateien seines eigenen
   Ordners kompiliert, ein Crate, das eine Datei außerhalb davon einbindet, kompiliert dort also
   nicht, und eine Seite oder eine lokale Bibliothek bindet eine Datei über einen relativen Pfad oder
