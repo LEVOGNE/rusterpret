@@ -1,0 +1,2 @@
+installer_exit=0
+rusterpret 0.1.42

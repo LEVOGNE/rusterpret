@@ -1,0 +1,8 @@
+== rusterpret 0.1.41
+about with --analysis-memory 2048: analysis_memory_mib 2048, analysis_memory_enforced absent
+about without the option: analysis_memory_mib null, analysis_memory_enforced absent
+serve --analysis-memory 4096: rusterpret: an analysis process gets at most 4096 MiB of address space (`--analysis-memory`) | page: 42 [200]
+== rusterpret 0.1.42
+about with --analysis-memory 2048: analysis_memory_mib 2048, analysis_memory_enforced true
+about without the option: analysis_memory_mib null, analysis_memory_enforced null
+serve --analysis-memory 4096: rusterpret: an analysis process gets at most 4096 MiB of address space (`--analysis-memory`) | page: 42 [200]

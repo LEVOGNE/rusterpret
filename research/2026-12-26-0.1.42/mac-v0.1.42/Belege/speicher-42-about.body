@@ -1,0 +1,32 @@
+{
+  "name": "rusterpret",
+  "version": "0.1.42",
+  "toolchain": "nightly-2026-11-14-aarch64-apple-darwin",
+  "host": "aarch64-apple-darwin",
+  "serving": "[Testseite]",
+  "address": "http://127.0.0.1:23540/",
+  "mode": "folder",
+  "limits": {
+    "steps": 100000000,
+    "calls": 1000,
+    "stack_bytes": 4194304,
+    "heap_bytes": 67108864
+  },
+  "analysis_limit_seconds": 30,
+  "analysis_memory_mib": 4096,
+  "analysis_memory_enforced": false,
+  "prepared_pages": 1,
+  "operations": [
+    "about",
+    "pages",
+    "describe",
+    "run",
+    "get",
+    "evaluate",
+    "read",
+    "write",
+    "move",
+    "remove",
+    "log"
+  ]
+}

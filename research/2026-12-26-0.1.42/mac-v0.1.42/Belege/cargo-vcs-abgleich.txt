@@ -1,0 +1,1 @@
+cargo install: .cargo_vcs_info.json bytegleich zum separaten Download

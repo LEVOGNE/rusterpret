@@ -1,0 +1,6 @@
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret 0.1.41 serving [Prüfordner]/site
+http://127.0.0.1:23540/
+api http://127.0.0.1:23540/.rusterpret/api and mcp http://127.0.0.1:23540/.rusterpret/mcp, token from RUSTERPRET_TOKEN
+prepared index.rs version 1 in 106 ms (ready, 1079 library functions kept, 1 translated, 1080 sent)
+GET / -> 200 OK X-Rusterpret-Steps=481 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh

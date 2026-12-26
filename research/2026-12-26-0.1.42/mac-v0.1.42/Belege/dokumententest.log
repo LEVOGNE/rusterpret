@@ -1,0 +1,9 @@
+   Compiling rusterpret v0.1.42 ([Prüfordner]/repo)
+    Finished `release` profile [optimized] target(s) in 39.04s
+     Running tests/acceptance.rs ([Prüfordner]/build-docs/release/build/rusterpret/a5b6610f2fb967bd/out/acceptance-a5b6610f2fb967bd)
+
+running 1 test
+test documents_and_installer_stay_in_step ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 529 filtered out; finished in 0.02s
+

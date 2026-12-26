@@ -1,0 +1,14 @@
+{"address_s": 7.484, "bind": ["p27161", "n127.0.0.1:23540"], "pid": 27161, "probe": "update-41"}
+{"bytes": 2, "full_since_launch_s": 7.609, "prepared": "fresh", "probe": "update-41", "request_s": 0.109, "status": 200, "version": "1"}
+{"files": 61, "probe": "update-41-cache"}
+{"files": 61, "probe": "update-42-cache-vor-start"}
+{"address_s": 7.427, "bind": ["p27531", "n127.0.0.1:23540"], "pid": 27531, "probe": "update-42"}
+{"bytes": 2, "full_since_launch_s": 7.55, "prepared": "fresh", "probe": "update-42", "request_s": 0.105, "status": 200, "version": "1"}
+{"address_s": 7.455, "bind": ["p27730", "n127.0.0.1:23540"], "pid": 27730, "probe": "kalt-42"}
+{"bytes": 2, "full_since_launch_s": 7.594, "prepared": "fresh", "probe": "kalt-42-seite", "request_s": 0.123, "status": 200, "version": "1"}
+{"bytes": 46, "full_since_launch_s": 7.915, "prepared": null, "probe": "kalt-42-edit", "request_s": 0.001, "status": 200, "version": null}
+{"bytes": 2, "full_since_launch_s": 7.923, "prepared": "fresh", "probe": "kalt-42-nach-edit", "request_s": 0.008, "status": 200, "version": "2"}
+{"bytegleich": true, "pid_nach_edit": 27730, "pid_vor_edit": 27730, "probe": "kalt-42-bytevergleich"}
+{"address_s": 0.022, "bind": ["p27974", "n127.0.0.1:23540"], "pid": 27974, "probe": "speicher-42"}
+{"bytes": 2, "full_since_launch_s": 0.048, "prepared": "fresh", "probe": "speicher-42", "request_s": 0.009, "status": 200, "version": "1"}
+{"bytes": 558, "full_since_launch_s": 0.048, "prepared": null, "probe": "speicher-42-about", "request_s": 0.0, "status": 200, "version": null}

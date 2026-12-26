@@ -1,0 +1,18 @@
+Darwin arm64
+27.3
+ae2426d6680fddc95c758a6c193dbdae9144838e
+ce7c1231b47676b876eca49b6191933d0a5ec1e7
+ae2426d6680fddc95c758a6c193dbdae9144838e
+736c11122b5c13e650082aedfc7e709ccecdc648
+736c11122b5c13e650082aedfc7e709ccecdc648
+658f319a3d119bbde4b340c151e91ceff371f1a8
+658f319a3d119bbde4b340c151e91ceff371f1a8
+src_tests_diff_exit=0
+M	CHANGELOG.md
+M	CONTRIBUTING.md
+M	docs/ar/CHANGELOG.md
+M	docs/de/CHANGELOG.md
+M	docs/es/CHANGELOG.md
+M	docs/fr/CHANGELOG.md
+M	docs/tr/CHANGELOG.md
+ 525 files changed, 13044 insertions(+)
