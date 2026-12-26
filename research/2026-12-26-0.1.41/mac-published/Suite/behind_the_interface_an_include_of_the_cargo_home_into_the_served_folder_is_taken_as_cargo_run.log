@@ -1,0 +1,11 @@
+
+running 1 test
+test behind_the_interface_an_include_of_the_cargo_home_into_the_served_folder_is_taken_as_cargo_run ... ok
+
+successes:
+
+successes:
+    behind_the_interface_an_include_of_the_cargo_home_into_the_served_folder_is_taken_as_cargo_run
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 528 filtered out; finished in 2.02s
+

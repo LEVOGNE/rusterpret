@@ -1,0 +1,88 @@
+Paar
+1
+Version
+0.1.39
+  Installing rusterpret v0.1.39
+   Compiling rusterpret v0.1.39
+    Finished `release` profile [optimized] target(s) in 11.83s
+  Installing <Messordner>/i0-39/bin/rusterpret
+   Installed package `rusterpret v0.1.39` (executable `rusterpret`)
+warning: be sure to add `<Messordner>/i0-39/bin` to your PATH to be able to run the installed binaries
+
+Paar
+1
+Version
+0.1.40
+  Installing rusterpret v0.1.40
+   Compiling rusterpret v0.1.40
+    Finished `release` profile [optimized] target(s) in 15.09s
+  Installing <Messordner>/i0-40/bin/rusterpret
+   Installed package `rusterpret v0.1.40` (executable `rusterpret`)
+warning: be sure to add `<Messordner>/i0-40/bin` to your PATH to be able to run the installed binaries
+
+Paar
+2
+Version
+0.1.39
+  Installing rusterpret v0.1.39
+   Compiling rusterpret v0.1.39
+    Finished `release` profile [optimized] target(s) in 11.24s
+  Installing <Messordner>/i1-39/bin/rusterpret
+   Installed package `rusterpret v0.1.39` (executable `rusterpret`)
+warning: be sure to add `<Messordner>/i1-39/bin` to your PATH to be able to run the installed binaries
+
+Paar
+2
+Version
+0.1.40
+  Installing rusterpret v0.1.40
+   Compiling rusterpret v0.1.40
+    Finished `release` profile [optimized] target(s) in 15.55s
+  Installing <Messordner>/i1-40/bin/rusterpret
+   Installed package `rusterpret v0.1.40` (executable `rusterpret`)
+warning: be sure to add `<Messordner>/i1-40/bin` to your PATH to be able to run the installed binaries
+
+Paar
+3
+Version
+0.1.39
+  Installing rusterpret v0.1.39
+   Compiling rusterpret v0.1.39
+    Finished `release` profile [optimized] target(s) in 11.33s
+  Installing <Messordner>/i2-39/bin/rusterpret
+   Installed package `rusterpret v0.1.39` (executable `rusterpret`)
+warning: be sure to add `<Messordner>/i2-39/bin` to your PATH to be able to run the installed binaries
+
+Paar
+3
+Version
+0.1.40
+  Installing rusterpret v0.1.40
+   Compiling rusterpret v0.1.40
+    Finished `release` profile [optimized] target(s) in 15.36s
+  Installing <Messordner>/i2-40/bin/rusterpret
+   Installed package `rusterpret v0.1.40` (executable `rusterpret`)
+warning: be sure to add `<Messordner>/i2-40/bin` to your PATH to be able to run the installed binaries
+
+Paar
+4
+Version
+0.1.39
+  Installing rusterpret v0.1.39
+   Compiling rusterpret v0.1.39
+    Finished `release` profile [optimized] target(s) in 11.28s
+  Installing <Messordner>/i3-39/bin/rusterpret
+   Installed package `rusterpret v0.1.39` (executable `rusterpret`)
+warning: be sure to add `<Messordner>/i3-39/bin` to your PATH to be able to run the installed binaries
+
+Paar
+4
+Version
+0.1.40
+  Installing rusterpret v0.1.40
+   Compiling rusterpret v0.1.40
+    Finished `release` profile [optimized] target(s) in 15.57s
+  Installing <Messordner>/i3-40/bin/rusterpret
+   Installed package `rusterpret v0.1.40` (executable `rusterpret`)
+warning: be sure to add `<Messordner>/i3-40/bin` to your PATH to be able to run the installed binaries
+

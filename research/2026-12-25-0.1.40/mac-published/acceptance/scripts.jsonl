@@ -1,0 +1,6 @@
+{"run": 0, "route": "tag", "ms": 16606.0433749808, "version": "rusterpret 0.1.40", "exit": 0}
+{"run": 1, "route": "main", "ms": 16828.07029201649, "version": "rusterpret 0.1.41", "exit": 0}
+{"run": 2, "route": "main", "ms": 16064.47558302898, "version": "rusterpret 0.1.41", "exit": 0}
+{"run": 3, "route": "tag", "ms": 15806.550957961008, "version": "rusterpret 0.1.40", "exit": 0}
+{"run": 4, "route": "tag", "ms": 15731.897499994375, "version": "rusterpret 0.1.40", "exit": 0}
+{"run": 5, "route": "main", "ms": 16070.886540983338, "version": "rusterpret 0.1.41", "exit": 0}

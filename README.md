@@ -1612,7 +1612,10 @@ refuses the limit, the server does not start (exit 2). `about` of the interface 
 `analysis_memory_mib`. Three things it does not do: it bounds address space, which is more than
 the memory in use, so a limit below about 2048 can stop an ordinary analysis; it does not bound
 the calls of cargo for the dependencies of a project, nor the preparation of the standard library;
-and macOS takes the option and does not enforce it, which the start says in a line.
+and on macOS the option cannot be used in 0.1.41: this sentence said that macOS takes it and
+says in a line that it bounds nothing, but macOS has no limit of address space to set, and the
+server ends at its start with exit 2 when the option is given. Found on a Mac after the
+publication; the next version corrects it.
 
 `--cargo-limit` is the time one call of cargo may take, for the dependencies of a project and for
 the standard library, in whole seconds from 1 to 3600. The default is 600. After it the call is

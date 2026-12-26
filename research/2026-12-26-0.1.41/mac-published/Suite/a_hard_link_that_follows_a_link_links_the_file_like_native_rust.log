@@ -1,0 +1,11 @@
+
+running 1 test
+test a_hard_link_that_follows_a_link_links_the_file_like_native_rust ... ok
+
+successes:
+
+successes:
+    a_hard_link_that_follows_a_link_links_the_file_like_native_rust
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 528 filtered out; finished in 0.31s
+

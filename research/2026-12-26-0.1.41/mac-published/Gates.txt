@@ -1,0 +1,1 @@
+fifo,isolation-probe,guest-network,compiler-redirect,limit-memory,device-files,fs-links,limit-time,process-control,native-hooks,fs-race,platform-proc,duration,fs-hard-links

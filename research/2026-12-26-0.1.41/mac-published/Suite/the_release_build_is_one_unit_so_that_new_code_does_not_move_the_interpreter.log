@@ -1,0 +1,11 @@
+
+running 1 test
+test the_release_build_is_one_unit_so_that_new_code_does_not_move_the_interpreter ... ok
+
+successes:
+
+successes:
+    the_release_build_is_one_unit_so_that_new_code_does_not_move_the_interpreter
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 528 filtered out; finished in 0.00s
+

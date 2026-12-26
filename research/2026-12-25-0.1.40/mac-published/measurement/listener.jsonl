@@ -1,0 +1,8 @@
+{"time": "2026-12-26T13:11:35.049012+01:00", "pair": 1, "release": 39, "endpoint": "127.0.0.1:20080", "count": 1, "fixture_sha256": "b10e54c8d2bfad0bb15cf35552f2bf78f532986cc831ee6c22703b9aff916964"}
+{"time": "2026-12-26T13:11:44.614791+01:00", "pair": 1, "release": 40, "endpoint": "127.0.0.1:20080", "count": 1, "fixture_sha256": "b10e54c8d2bfad0bb15cf35552f2bf78f532986cc831ee6c22703b9aff916964"}
+{"time": "2026-12-26T13:11:45.815883+01:00", "pair": 2, "release": 40, "endpoint": "127.0.0.1:20080", "count": 1, "fixture_sha256": "b10e54c8d2bfad0bb15cf35552f2bf78f532986cc831ee6c22703b9aff916964"}
+{"time": "2026-12-26T13:11:46.872940+01:00", "pair": 2, "release": 39, "endpoint": "127.0.0.1:20080", "count": 1, "fixture_sha256": "b10e54c8d2bfad0bb15cf35552f2bf78f532986cc831ee6c22703b9aff916964"}
+{"time": "2026-12-26T13:11:47.955369+01:00", "pair": 3, "release": 39, "endpoint": "127.0.0.1:20080", "count": 1, "fixture_sha256": "b10e54c8d2bfad0bb15cf35552f2bf78f532986cc831ee6c22703b9aff916964"}
+{"time": "2026-12-26T13:11:49.029634+01:00", "pair": 3, "release": 40, "endpoint": "127.0.0.1:20080", "count": 1, "fixture_sha256": "b10e54c8d2bfad0bb15cf35552f2bf78f532986cc831ee6c22703b9aff916964"}
+{"time": "2026-12-26T13:11:50.098031+01:00", "pair": 4, "release": 40, "endpoint": "127.0.0.1:20080", "count": 1, "fixture_sha256": "b10e54c8d2bfad0bb15cf35552f2bf78f532986cc831ee6c22703b9aff916964"}
+{"time": "2026-12-26T13:11:51.177341+01:00", "pair": 4, "release": 39, "endpoint": "127.0.0.1:20080", "count": 1, "fixture_sha256": "b10e54c8d2bfad0bb15cf35552f2bf78f532986cc831ee6c22703b9aff916964"}

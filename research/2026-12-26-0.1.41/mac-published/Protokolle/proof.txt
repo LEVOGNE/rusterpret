@@ -1,0 +1,8 @@
+   Compiling portproof v0.1.0 ([Prüfordner]/native)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.14s
+     Running `[Prüfordner]/runner [Prüfordner]/build/debug/portproof`
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret 0.1.41 serving [Prüfordner]/fixed-site
+http://127.0.0.1:27459/
+65647 requested=27458 actual=27458 result=0
+65667 requested=27459 actual=27459 result=0
