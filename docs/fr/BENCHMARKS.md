@@ -116,6 +116,7 @@ hauts des trois exécutions, en millisecondes.
   et 1.0 pour cent plus lent que la 0.1.39, dans la dispersion de ses tours (8.648 à 9.116, 8.678 à
   8.925 et 8.735 à 9.475 ms). Une seule unité rend à fib(27) et à la limite de pas la vitesse de la
   0.1.38 et ne rend pas chaque programme plus rapide (`interpreter-speed/rounds-7-pages.txt`).
+
 Face à la compilation release de la 0.1.39 :
 
 | Mesure | Échantillons | Médiane 0.1.39 | 0.1.39 p95 | Médiane 0.1.40 | 0.1.40 p95 |

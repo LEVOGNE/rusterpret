@@ -65,9 +65,9 @@ the p95 and 68.9 percent at most (`research/2026-12-25-0.1.40/`).
 | System | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, running since the restart of 2026-12-25 at 05:31 |
 | Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
 | Build | `release` profile with `codegen-units = 1`, binary of 2,705,688 bytes, the build of the commit `c674ffa8` |
-| Compared with | the release build of the checkout of 0.1.38 (`e5876431`), cargo defaults, 3,036,104 bytes |
+| Compared with | the release builds of the checkouts of 0.1.38 (`e5876431`, 3,036,104 bytes) and of 0.1.39 (`4dfd9470`, 3,081,352 bytes), cargo defaults |
 | Limits | 100,000,000 steps, 1,000 nested calls, a stack of 4 MiB and a heap of 64 MiB per request |
-| Load | all 37 waits for a load below 0.9 reached it; other processes used 0.01 to 0.04 processors during a run; no run was repeated |
+| Load | all 37 and all 38 waits for a load below 0.9 reached it; other processes used 0.01 to 0.04 processors during the runs that were kept; in the second measurement one run of `reread` was repeated |
 | Processor clock | governor `schedutil` with `acpi-cpufreq`: the processor lowers its clock when it has nothing to do |
 
 ### Requests in 0.1.40
@@ -107,6 +107,7 @@ milliseconds.
   0.1.39, inside the spread of its rounds (8.648 to 9.116, 8.678 to 8.925 and 8.735 to 9.475 ms).
   One unit gives fib(27) and the step limit the speed of 0.1.38 back and does not make every
   program faster (`interpreter-speed/rounds-7-pages.txt`).
+
 Against the release build of 0.1.39:
 
 | Measurement | Samples | 0.1.39 median | 0.1.39 p95 | 0.1.40 median | 0.1.40 p95 |
@@ -143,9 +144,9 @@ Against the release build of 0.1.39:
   135.7 MiB with 0.1.38.
 - **The long run of `measure.py`, four clients on four pages,** 100,000 preparations with 0.1.40
   and 20,000 with 0.1.38: after 100,000 the four analysis processes of 0.1.40 hold 75.0, 73.4,
-  73.5 and 93.2 MiB of anonymous memory, 343.5 MiB together; after 20,000 those of 0.1.38 hold
-  92.9, 73.9, 73.0 and 93.1 MiB, 361.0 MiB together. In the second measurement those of 0.1.40
-  hold 92.4, 93.4, 92.2 and 87.0 MiB after 100,000, 393.4 MiB together, and those of 0.1.39 72.7,
+  73.5 and 93.2 MiB of anonymous memory, 343.5 MiB with the server; after 20,000 those of 0.1.38
+  hold 92.9, 73.9, 73.0 and 93.1 MiB, 361.0 MiB with the server. In the second measurement those of 0.1.40
+  hold 92.4, 93.4, 92.2 and 87.0 MiB after 100,000, 393.4 MiB with the server, and those of 0.1.39 72.7,
   65.3, 57.0 and 86.9 MiB after 20,000: the same program, 50 MiB apart between two runs (M1 of the
   inventory: the steps of about 19 MiB come at another moment in every run).
 - **The playground, three runs of 15 sessions:** a save until the preview shows it takes 20.8 to

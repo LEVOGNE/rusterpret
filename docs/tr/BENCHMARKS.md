@@ -110,6 +110,7 @@ milisaniye.
   0.1.38'den yüzde 1.5, 0.1.39'dan yüzde 1.0 daha yavaştır, turlarının yayılımı içinde (8.648 ila
   9.116, 8.678 ila 8.925 ve 8.735 ila 9.475 ms). Tek birim, fib(27) ve adım sınırına 0.1.38'in
   hızını geri verir ve her programı daha hızlı yapmaz (`interpreter-speed/rounds-7-pages.txt`).
+
 0.1.39'un release derlemesine karşı:
 
 | Ölçüm | Örnek sayısı | 0.1.39 medyan | 0.1.39 p95 | 0.1.40 medyan | 0.1.40 p95 |

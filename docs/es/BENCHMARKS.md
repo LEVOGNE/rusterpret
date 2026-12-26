@@ -111,6 +111,7 @@ tres ejecuciones, milisegundos.
   0.1.39, dentro de la dispersión de sus rondas (8.648 a 9.116, 8.678 a 8.925 y 8.735 a 9.475 ms).
   Una sola unidad devuelve a fib(27) y al límite de pasos la velocidad de la 0.1.38 y no hace más
   rápido cada programa (`interpreter-speed/rounds-7-pages.txt`).
+
 Frente a la compilación release de la 0.1.39:
 
 | Medición | Muestras | 0.1.39 mediana | 0.1.39 p95 | 0.1.40 mediana | 0.1.40 p95 |

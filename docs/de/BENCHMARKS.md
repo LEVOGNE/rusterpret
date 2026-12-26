@@ -113,6 +113,7 @@ Millisekunden.
   langsamer als 0.1.39, innerhalb der Streuung seiner Runden (8.648 bis 9.116, 8.678 bis 8.925 und
   8.735 bis 9.475 ms). Eine Einheit gibt fib(27) und dem Schrittlimit die Geschwindigkeit von 0.1.38
   zurück und macht nicht jedes Programm schneller (`interpreter-speed/rounds-7-pages.txt`).
+
 Gegen den Release-Build von 0.1.39:
 
 | Messung | Messwerte | 0.1.39 Median | 0.1.39 p95 | 0.1.40 Median | 0.1.40 p95 |
