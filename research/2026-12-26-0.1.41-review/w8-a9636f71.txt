@@ -1,0 +1,45 @@
+SAME    close 1 twice: native `0/0 -1/9`, served `0/0 -1/9`
+SAME    close 2 twice, close 0 twice: native `0/0 -1/9 0/0 -1/9`, served `0/0 -1/9 0/0 -1/9`
+SAME    write to closed 1: native `-1/9`, served `-1/9`
+SAME    write of nothing to closed 1: native `-1/9`, served `-1/9`
+SAME    write to closed 2: native `-1/9`, served `-1/9`
+SAME    println and flush after close: native `Ok(())`, served `Ok(())`
+SAME    eprintln after close of 2: native `done`, served `done`
+SAME    read from closed 0: native `-1/9`, served `-1/9`
+SAME    stdin read_to_string after close of 0: native `Ok(0)`, served `Ok(0)`
+SAME    metadata of closed 1: native `Err(Some(9))`, served `Err(Some(9))`
+REFUSED dup of closed 1: native `-1/9`, served `501: rusterpret: runtime error in `run`: the program reached a call to the foreign function `dup`, which is not supported yet`
+REFUSED dup of 2 after close of 1: native `1`, served `501: rusterpret: runtime error in `run`: the program reached a call to the foreign function `dup`, which is not supported yet`
+REFUSED dup2 of 2 onto closed 1: native `1`, served `501: rusterpret: runtime error in `run`: the program reached a call to the foreign function `dup2`, which is not supported yet`
+REFUSED dup2 of 2 onto closed 1, then write to 1: native `1`, served `501: rusterpret: runtime error in `run`: the program reached a call to the foreign function `dup2`, which is not supported yet`
+REFUSED dup2 of closed 1 onto 5: native `-1/9`, served `501: rusterpret: runtime error in `run`: the program reached a call to the foreign function `dup2`, which is not supported yet`
+THIRD   fcntl F_GETFD on closed 1: native `-1/9`, served `0`
+REFUSED fcntl F_GETFL on closed 1: native `-1/9`, served `501: rusterpret: runtime error in `run`: the program reached the command 3 of the foreign function `fcntl`, which is not supported yet`
+REFUSED fcntl F_DUPFD from 2 with lowest 3 after close of 1: native `true`, served `501: rusterpret: runtime error in `run`: the program reached the command 0 of the foreign function `fcntl`, which is not supported yet`
+REFUSED fcntl F_DUPFD from 2 with lowest 0 after close of 1: native `1`, served `501: rusterpret: runtime error in `run`: the program reached the command 0 of the foreign function `fcntl`, which is not supported yet`
+REFUSED fcntl F_DUPFD from 2 with lowest 2 after close of 1: native `true`, served `501: rusterpret: runtime error in `run`: the program reached the command 0 of the foreign function `fcntl`, which is not supported yet`
+REFUSED fcntl F_DUPFD from 1 with lowest 2 after close of 2: native `2`, served `501: rusterpret: runtime error in `run`: the program reached the command 0 of the foreign function `fcntl`, which is not supported yet`
+THIRD   isatty of closed 1: native `0 9`, served `0 0`
+SAME    lseek on closed 1: native `-1/9`, served `-1/9`
+SAME    fsync on closed 1: native `-1/9`, served `-1/9`
+REFUSED create a file after close of 1: native `Ok(1)`, served `501: rusterpret: runtime error in `run`: the program reached a descriptor opened after the standard stream 1 was closed (natively it gets the number 1, and`
+REFUSED open a file after close of 0: native `Ok(0)`, served `501: rusterpret: runtime error in `run`: the program reached a descriptor opened after the standard stream 0 was closed (natively it gets the number 0, and`
+REFUSED open a file after close of 2: native `Ok(2)`, served `501: rusterpret: runtime error in `run`: the program reached a descriptor opened after the standard stream 2 was closed (natively it gets the number 2, and`
+REFUSED read_to_string after close of 1: native `Ok(true)`, served `501: rusterpret: runtime error in `run`: the program reached a descriptor opened after the standard stream 1 was closed (natively it gets the number 1, and`
+REFUSED fs::write after close of 1: native `Ok(())`, served `501: rusterpret: runtime error in `run`: the program reached a descriptor opened after the standard stream 1 was closed (natively it gets the number 1, and`
+SAME    metadata by path after close of 1: native `Ok(true)`, served `Ok(true)`
+REFUSED read_dir after close of 1: native `Ok(true)`, served `501: rusterpret: runtime error in `run`: the program reached a descriptor opened after the standard stream 1 was closed (natively it gets the number 1, and`
+REFUSED read_dir after close of 1, then println: native `Ok(true)`, served `501: rusterpret: runtime error in `run`: the program reached a descriptor opened after the standard stream 1 was closed (natively it gets the number 1, and`
+SAME    try_clone of stdout after its close: native `Err(Some(9))`, served `Err(Some(9))`
+THIRD   try_clone of stderr after close of 1: native `Ok(true)`, served `Err(Some(9))`
+THIRD   try_clone of stdout while open: native `Ok(true)`, served `Err(Some(9))`
+REFUSED open then close 1 then open again: native `true Ok(1)`, served `501: rusterpret: runtime error in `run`: the program reached a descriptor opened after the standard stream 1 was closed (natively it gets the number 1, and`
+REFUSED close a file, close 1, open: which number: native `Ok(false)`, served `501: rusterpret: runtime error in `run`: the program reached a descriptor opened after the standard stream 1 was closed (natively it gets the number 1, and`
+SAME    close of a number never opened: native `-1/9`, served `-1/9`
+SAME    close of -1: native `-1/9`, served `-1/9`
+THIRD   write to 0 while open: native `0`, served `-1`
+REFUSED /dev/fd/1 after close of 1: native `Err(Some(2))`, served `501: rusterpret: runtime error in `run`: the program reached the file "/dev/fd/1", which lies outside the served folder: a page reaches only files below it`
+REFUSED TcpListener after close of 1: native `Ok(1)`, served `501: rusterpret: runtime error in `run`: the program reached a call to the foreign function `libc::unix::socket`, which is not supported yet`
+SAME    panic after close of 2: native `exit 101 `, served `500: rusterpret: runtime error in `run`: panicked at index.rs:76:67: index out of bounds: the len is 0 but the index is 3`
+REFUSED close 1, dup2 2 onto 1, close 1 again, close 1 again: native `0/0 -1/9`, served `501: rusterpret: runtime error in `run`: the program reached a call to the foreign function `dup2`, which is not supported yet`
+{'same': 17, 'refused': 22, 'third': 5}

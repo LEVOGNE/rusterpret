@@ -1,0 +1,7 @@
+baseline: SURVIVED
+limit-not-applied: KILLED by a_limit_of_memory_bounds_an_analysis_process_and_the_server_keeps_serving
+start-without-the-probe: KILLED by a_limit_of_memory_the_system_refuses_ends_the_start_and_no_server_runs_without_it
+limit-a-thousand-times-wider: KILLED by a_limit_of_memory_bounds_an_analysis_process_and_the_server_keeps_serving
+hint-dropped: KILLED by a_limit_of_memory_bounds_an_analysis_process_and_the_server_keeps_serving
+about-without-the-limit: KILLED by the_limit_of_memory_of_an_analysis_is_shown_through_the_interface
+any-number-taken: KILLED by command_line_rejects_bad_invocations

@@ -1,0 +1,18 @@
+--analysis-memory 1024: page 200 2 - | big page 200 692 | children [('unner/tmp/7f3d8fcf01094c4fa22854356ba4fa', '1073741824')]
+--analysis-memory 2048: page 200 2 - | big page 200 692 | children [('unner/tmp/7f3d8fcf01094c4fa22854356ba4fa', '2147483648')]
+--analysis-memory 4096: page 200 2 - | big page 200 692 | children [('unner/tmp/7f3d8fcf01094c4fa22854356ba4fa', '4294967296')]
+--analysis-memory 8192: page 200 2 - | big page 200 692 | children [('unner/tmp/7f3d8fcf01094c4fa22854356ba4fa', '8589934592')]
+child of the server: exe r41b, limit read above; after kill -9 of it: answer 503 rusterpret: the analysis process ended while analysing index.rs (signal: 9 (SIGKILL)). It may have reached its limit of 8192 MiB of address space (`--analysis-memory`). A new analysis process serves the next request., new child [], first answer 200 2 -
+program in a path with a space and a line break: answer 200 2 -; child [('56ba4fa8a/r41/h5/gone/bin with', '8589934592')]
+the program gone before the next analysis process: answer 503 rusterpret: the analysis process ended while analysing index.rs (signal: 9 (SIGKILL)). It may have reached its limit of 8192 MiB of address space (`--analysis-memory`). A new analysis process serves the next request. after 0.0 s; server alive True
+the program back: 200 5 -
+[env] SHOWN, LD_PRELOAD, ENV, BASH_ENV, IFS, PATH in the project, without the option: answer 200 2 from-env; preload tried 1 times; started True
+[env] SHOWN, LD_PRELOAD, ENV, BASH_ENV, IFS, PATH in the project, with --analysis-memory 8192: answer 200 2 from-env; preload tried 2 times; started True
+a limit above the hard limit of the caller: exit 2; rusterpret: the limit of memory of an analysis process (`--analysis-memory 8192`) cannot be set, and the server does not start without it: `/bin/sh` refused it: /bin/sh: 1: ulimit: error setting limit (Operation not permitted)
+--analysis-memory '0': exit 2 usage: rusterpret [serve] [<folder> | <file.rs>] [--port <po
+--analysis-memory '1023': exit 2 usage: rusterpret [serve] [<folder> | <file.rs>] [--port <po
+--analysis-memory '1048577': exit 2 usage: rusterpret [serve] [<folder> | <file.rs>] [--port <po
+--analysis-memory '-1': exit 2 usage: rusterpret [serve] [<folder> | <file.rs>] [--port <po
+--analysis-memory '8192x': exit 2 usage: rusterpret [serve] [<folder> | <file.rs>] [--port <po
+--analysis-memory '': exit 2 usage: rusterpret [serve] [<folder> | <file.rs>] [--port <po
+behind the interface with 1024: about has analysis_memory_mib 1024; run of the big page: {"status":200,"content_type":"text/plain; charset=utf-8","headers":{"X-Rusterpret-Steps":"704731","X-Rusterpret-Version":"1","X-Rusterpret-Prepared":"fresh"},"body":"692","encoding":"utf-8","bytes":3,"truncated":false,"printed":"","printed_bytes":0,"diagnostics":{"version":1,"items":[],"truncated":false,"omitted":0}}; real path in it False

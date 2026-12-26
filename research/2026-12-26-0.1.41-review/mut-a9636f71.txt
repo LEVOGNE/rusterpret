@@ -1,0 +1,11 @@
+baseline: SURVIVED
+no-closing: KILLED by the_closing_after_a_stop_is_bounded_where_code_of_the_page_runs_in_it, what_stands_in_the_buffer_of_standard_output_is_logged_when_the_interpreter_stops_a_page
+closing-without-a-bound: KILLED by the_closing_after_a_stop_is_bounded_where_code_of_the_page_runs_in_it
+steps-of-the-closing-reported: SURVIVED
+no-closing-after-a-time-limit: SURVIVED
+no-closing-after-memory: KILLED by what_stands_in_the_buffer_of_standard_output_is_logged_when_the_interpreter_stops_a_page
+second-close-succeeds: SURVIVED
+write-to-a-closed-stream-printed: KILLED by a_page_that_closes_standard_output_prints_nothing_more_and_ends_as_natively
+read-of-closed-input-refused: SURVIVED
+open-after-a-close-allowed: KILLED by a_file_opened_after_standard_output_was_closed_is_refused_where_natively_it_takes_its_number
+copy-after-a-close-allowed: SURVIVED

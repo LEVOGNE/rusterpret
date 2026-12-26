@@ -1,0 +1,5 @@
+first: 200 2 -
+program gone, request 2: 503 rusterpret: the analysis process ended while analysing index.rs (signal: 9 (SIGKILL)). It may have reached its limit of 8192 MiB of address space (`--analysis-memory`). A new analysis process serves the next request. after 0.0 s; server alive True; children []
+program gone, request 3: 503 rusterpret: the analysis process ended while analysing index.rs (exit status: 127). It may have reached its limit of 8192 MiB of address space (`--analysis-memory`). A new analysis process serves the next request. after 0.0 s; server alive True; children []
+program back: 503 rusterpret: the analysis process ended while analysing index.rs (exit status: 127). It may have reached its limit of 8192 MiB of address space (`--analysis-memory`). A new analysis process serves the next request.
+['/bin/sh: 1: exec: T/r41/h5b/gone2/bin/rusterpret (deleted): not found', '/bin/sh: 1: exec: T/r41/h5b/gone2/bin/rusterpret (deleted): not found']

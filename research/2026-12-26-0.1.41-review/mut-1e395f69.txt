@@ -1,0 +1,8 @@
+baseline: SURVIVED
+second-close-succeeds: KILLED by a_closed_standard_stream_answers_calls_on_it_as_the_native_program
+read-of-closed-input-refused: KILLED by a_closed_standard_stream_answers_calls_on_it_as_the_native_program
+no-closing-after-a-time-limit: KILLED by a_file_lock_ends_a_request_at_its_limit_and_a_lock_the_page_holds_itself_is_reported
+control-on-a-closed-stream-answers: KILLED by a_closed_standard_stream_answers_calls_on_it_as_the_native_program
+copy-of-a-standard-stream-taken: SURVIVED
+terminal-question-on-a-closed-stream: SURVIVED
+write-to-the-input-answers-ebadf: SURVIVED

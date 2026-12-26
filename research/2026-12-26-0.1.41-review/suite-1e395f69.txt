@@ -1,0 +1,2 @@
+test documents_and_installer_stay_in_step ... FAILED
+test result: FAILED. 515 passed; 1 failed; 11 ignored; 0 measured; 0 filtered out; finished in 805.02s
