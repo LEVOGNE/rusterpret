@@ -92,8 +92,67 @@ avec les deux programmes tels qu'installés.
 
 ## 0.1.41
 
-La première mesure avec les deux programmes tels qu'un utilisateur les installe. Ses chiffres
-prennent la place de cette phrase avant le tag.
+**Pas sur une machine calme, et pas la mesure complète de la release.** La vérification quotidienne
+du système (`aide`) a chargé le disque de 04:24 le 2026-12-26 jusque dans l'après-midi : aucune des
+12 attentes d'une charge inférieure à 0.9 ne l'a atteinte, et la pression d'entrée et de sortie que
+signale le noyau, lue toutes les 30 s, était de 67.6 pour cent des 10 dernières secondes en
+médiane, de 91.5 pour cent au p95 et de 94.5 pour cent au plus. La 0.1.41 corrige une faute de
+sécurité, et le coordinateur a décidé qu'elle n'attend pas un disque calme. Ce qui figure ici, ce
+sont les phases `benchmarks`, `crates` et `instances` de `measure.py`, de 12:07 à 12:40 ; d'autres
+processus ont utilisé 0.02 à 0.08 processeur pendant une exécution. La mesure complète suit sur un
+disque calme et sera ajoutée ci-dessous.
+
+C'est la première mesure avec les deux programmes tels qu'un utilisateur les installe : la 0.1.40
+depuis crates.io (2,705,784 octets) et la 0.1.41 depuis sa crate empaquetée, installée hors du
+checkout (2,712,704 octets) ; le journal nomme les deux avec les premiers chiffres de leurs hashs et
+dit « built alike » (`research/2026-12-26-0.1.41/measurement-under-pressure/`). Ce qui a changé sur
+le chemin d'une requête : la fermeture de la bibliothèque standard s'exécute après qu'une page a été
+arrêtée à une limite ; le reste, ce sont des refus avant une préparation et une option désactivée.
+
+### Requêtes dans la 0.1.41
+
+Trois exécutions du benchmark par programme à tour de rôle, sans l'interface, la bibliothèque
+retirée du cache de pages avant chaque exécution. La médiane et le p95 les plus bas et les plus
+hauts des trois exécutions, en millisecondes, sous la pression nommée ci-dessus.
+
+| Mesure | Échantillons | Médiane 0.1.40 | 0.1.40 p95 | Médiane 0.1.41 | 0.1.41 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| du démarrage du processus à l'ouverture du port | 20 | 6.917 à 6.997 | 7.660 à 11.367 | 6.957 à 7.094 | 7.827 à 10.442 |
+| première requête d'un processus neuf | 20 | 36.049 à 37.556 | 48.926 à 50.612 | 35.254 à 35.891 | 37.749 à 59.295 |
+| requête sur une version réutilisée, 7 lignes | 5,000 | 0.147 à 0.198 | 0.181 à 0.223 | 0.169 à 0.182 | 0.221 à 0.246 |
+| requête après une modification, 7 lignes | 300 | 6.229 à 6.305 | 8.925 à 9.374 | 6.146 à 6.223 | 7.192 à 9.218 |
+| requête après une modification, 59 lignes | 300 | 7.851 à 8.020 | 8.775 à 10.376 | 7.905 à 8.104 | 8.935 à 11.254 |
+| requête après une modification, erreur de type | 300 | 10.390 à 10.648 | 13.710 à 14.866 | 10.472 à 10.543 | 12.977 à 15.384 |
+| requête après une modification, 196 lignes | 300 | 35.588 à 35.919 | 46.752 à 48.629 | 35.513 à 35.815 | 47.568 à 49.943 |
+| requête après une modification d'un module, 101 lignes | 300 | 24.710 à 25.016 | 32.897 à 81.562 | 24.758 à 24.919 | 34.300 à 34.659 |
+| requête fib(27) interprétée | 30 | 31.258 à 31.627 | 32.412 à 33.679 | 31.302 à 31.817 | 33.108 à 34.488 |
+| requête arrêtée par la limite de pas | 10 | 482.519 à 491.702 | 494.629 à 534.813 | 472.963 à 491.730 | 492.743 à 500.573 |
+| formulaire qui stocke une affaire (`sync_all`) | 300 | 167.165 à 211.928 | 199.733 à 268.426 | 133.283 à 233.704 | 156.012 à 437.192 |
+| formulaire pour une affaire déjà stockée | 300 | 0.402 à 0.441 | 0.762 à 0.806 | 0.413 à 0.446 | 0.545 à 0.771 |
+
+- **Les médianes de dix lignes chevauchent celles de la 0.1.40, deux sont plus basses et aucune
+  plus haute :** la première requête d'un processus neuf, 35.254 à 35.891 ms à côté de 36.049 à
+  37.556 ms, et la requête après une modification de 7 lignes, 6.146 à 6.223 ms à côté de 6.229 à
+  6.305 ms. Sous cette pression, aucune des deux n'est prise pour un gain.
+- **Le formulaire qui stocke une affaire montre le disque :** 133 à 234 ms avec la 0.1.41 et 167 à
+  212 ms avec la 0.1.40, là où les deux prennent 78 ms sur un disque calme. Il attend `sync_all`.
+- **Des onze programmes d'exemple, un est plus haut,** `collections.rs` avec 1.036 à 1.080 ms à
+  côté de 1.021 à 1.028 ms, avec les mêmes pas ; non examiné.
+
+### Une page d'un projet dans la 0.1.41
+
+- **Un projet dont les paquets partagent les vérifications de la page, trois exécutions :** les
+  démarrages suivants prennent 132.70 à 133.91 ms en médiane, la requête après une modification de
+  la page 6.76 à 6.94 ms, après une modification de `Cargo.toml` 132.18 à 137.93 ms ; le premier
+  démarrage a pris 673 à 1,485 ms jusqu'à l'affichage de l'adresse, sur le disque chargé.
+- **Un projet dans lequel un paquet a d'autres vérifications des dépassements, trois exécutions :**
+  les démarrages suivants prennent 246.08 à 250.55 ms en médiane, la requête après une modification
+  de `Cargo.toml` 244.83 à 246.76 ms : comme avec la 0.1.39 et la 0.1.40.
+- **La limite de mémoire d'une analyse** (`--analysis-memory 4096`) : le démarrage du serveur
+  jusqu'à la première réponse d'une page a pris 41.47 ms en médiane avec elle et 40.23 ms sans, 20
+  démarrages à tour de rôle sur la compilation du checkout, pendant que la revue exécutait sa suite
+  sur la machine (une charge de 5 à 6). Pas encore répété sur une machine calme
+  (`research/2026-12-26-0.1.41/analysis-memory/`).
 
 ## 0.1.40
 

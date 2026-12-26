@@ -85,8 +85,65 @@ haliyle ölçülür.
 
 ## 0.1.41
 
-İki programın da bir kullanıcının kurduğu haliyle ilk ölçümü. Sayıları etiketten önce bu cümlenin
-yerini alır.
+**Sakin bir makinede değil ve release'in tam ölçümü değil.** Sistemin günlük denetimi (`aide`) diski
+2026-12-26'da 04:24'ten öğleden sonraya kadar yükledi: 0.9'un altında bir yük için 12 beklemenin
+hiçbiri ona ulaşmadı ve çekirdeğin bildirdiği, her 30 s'de bir okunan girdi ve çıktı baskısı
+medyanda son 10 s'nin yüzde 67.6'sı, p95'te yüzde 91.5 ve en fazla yüzde 94.5 idi. 0.1.41 bir
+güvenlik hatasını düzeltir ve koordinatör onun sakin bir diski beklemeyeceğine karar verdi. Burada
+duranlar, `measure.py` betiğinin `benchmarks`, `crates` ve `instances` aşamalarıdır, 12:07'den
+12:40'a kadar; başka süreçler bir çalıştırma sırasında 0.02 ila 0.08 işlemci kullandı. Tam ölçüm
+sakin bir diskte izler ve aşağıya eklenir.
+
+İki programın da bir kullanıcının kurduğu haliyle ilk ölçümüdür: crates.io'dan 0.1.40 (2,705,784
+bayt) ve paketlenmiş crate'inden, checkout'un dışına kurulan 0.1.41 (2,712,704 bayt); günlük ikisini
+hash'lerinin ilk haneleriyle adlandırır ve "built alike" der
+(`research/2026-12-26-0.1.41/measurement-under-pressure/`). Bir isteğin yolunda değişen: standart
+kütüphanenin kapatılması, bir sayfa bir sınırda durdurulduktan sonra çalışır; geri kalanı, bir
+hazırlıktan önceki retler ve kapalı olan bir seçenektir.
+
+### 0.1.41'de istekler
+
+Program başına sırayla benchmark'ın üç çalıştırması, arayüz olmadan, kütüphane her çalıştırmadan
+önce sayfa önbelleğinden atıldı. Üç çalıştırmanın en düşük ve en yüksek medyanı ve p95 değeri,
+milisaniye, yukarıda adı geçen baskı altında.
+
+| Ölçüm | Örnek sayısı | 0.1.40 medyan | 0.1.40 p95 | 0.1.41 medyan | 0.1.41 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| süreç başlangıcından portun açılmasına kadar | 20 | 6.917 ila 6.997 | 7.660 ila 11.367 | 6.957 ila 7.094 | 7.827 ila 10.442 |
+| yeni bir sürecin ilk isteği | 20 | 36.049 ila 37.556 | 48.926 ila 50.612 | 35.254 ila 35.891 | 37.749 ila 59.295 |
+| yeniden kullanılan bir sürümde istek, 7 satır | 5,000 | 0.147 ila 0.198 | 0.181 ila 0.223 | 0.169 ila 0.182 | 0.221 ila 0.246 |
+| düzenlemeden sonraki istek, 7 satır | 300 | 6.229 ila 6.305 | 8.925 ila 9.374 | 6.146 ila 6.223 | 7.192 ila 9.218 |
+| düzenlemeden sonraki istek, 59 satır | 300 | 7.851 ila 8.020 | 8.775 ila 10.376 | 7.905 ila 8.104 | 8.935 ila 11.254 |
+| düzenlemeden sonraki istek, tip hatası | 300 | 10.390 ila 10.648 | 13.710 ila 14.866 | 10.472 ila 10.543 | 12.977 ila 15.384 |
+| düzenlemeden sonraki istek, 196 satır | 300 | 35.588 ila 35.919 | 46.752 ila 48.629 | 35.513 ila 35.815 | 47.568 ila 49.943 |
+| bir modülün düzenlenmesinden sonraki istek, 101 satır | 300 | 24.710 ila 25.016 | 32.897 ila 81.562 | 24.758 ila 24.919 | 34.300 ila 34.659 |
+| fib(27) isteği, yorumlanmış | 30 | 31.258 ila 31.627 | 32.412 ila 33.679 | 31.302 ila 31.817 | 33.108 ila 34.488 |
+| adım sınırının durdurduğu istek | 10 | 482.519 ila 491.702 | 494.629 ila 534.813 | 472.963 ila 491.730 | 492.743 ila 500.573 |
+| bir kaydı saklayan form (`sync_all`) | 300 | 167.165 ila 211.928 | 199.733 ila 268.426 | 133.283 ila 233.704 | 156.012 ila 437.192 |
+| zaten saklanmış bir kayıt için form | 300 | 0.402 ila 0.441 | 0.762 ila 0.806 | 0.413 ila 0.446 | 0.545 ila 0.771 |
+
+- **On satırın medyanları 0.1.40'ınkilerle örtüşür, ikisi daha düşüktür ve hiçbiri daha yüksek
+  değildir:** yeni bir sürecin ilk isteği, 36.049 ila 37.556 ms'nin yanında 35.254 ila 35.891 ms, ve
+  7 satırlık bir düzenlemeden sonraki istek, 6.229 ila 6.305 ms'nin yanında 6.146 ila 6.223 ms. Bu
+  baskı altında hiçbiri bir kazanç sayılmaz.
+- **Bir kaydı saklayan form diski gösterir:** 0.1.41 ile 133 ila 234 ms ve 0.1.40 ile 167 ila 212
+  ms; oysa ikisi de sakin bir diskte 78 ms sürer. `sync_all` için bekler.
+- **On bir örnek programdan biri daha yüksektir,** `collections.rs`, 1.021 ila 1.028 ms'nin yanında
+  1.036 ila 1.080 ms ile, aynı adımlarla; incelenmedi.
+
+### 0.1.41'de bir projenin sayfası
+
+- **Paketleri sayfanın denetimlerini paylaşan bir proje, üç çalıştırma:** sonraki başlatmalar
+  medyanda 132.70 ila 133.91 ms, sayfanın bir değişikliğinden sonraki istek 6.76 ila 6.94 ms,
+  `Cargo.toml` değişikliğinden sonra 132.18 ila 137.93 ms sürer; ilk başlatma, yüklü diskte, adres
+  yazdırılana kadar 673 ila 1,485 ms sürdü.
+- **Bir paketin başka taşma denetimlerine sahip olduğu bir proje, üç çalıştırma:** sonraki
+  başlatmalar medyanda 246.08 ila 250.55 ms, `Cargo.toml` değişikliğinden sonraki istek 244.83 ila
+  246.76 ms sürer: 0.1.39 ve 0.1.40'taki gibi.
+- **Bir analizin bellek sınırı** (`--analysis-memory 4096`): sunucunun başlatılmasından bir sayfanın
+  ilk yanıtına kadar onunla medyanda 41.47 ms, onsuz 40.23 ms sürdü; checkout derlemesi üzerinde
+  sırayla 20 başlatma, inceleme makinede takımını çalıştırırken (5 ila 6'lık bir yük). Henüz sakin
+  bir makinede tekrarlanmadı (`research/2026-12-26-0.1.41/analysis-memory/`).
 
 ## 0.1.40
 
