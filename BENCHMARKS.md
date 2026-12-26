@@ -43,6 +43,12 @@ phases.
 
 ## 0.1.40
 
+**Corrected after the publication:** the numbers of this section compare builds of checkouts.
+The installed programs, asked afterwards in 15 rounds in turn, took 32.185 ms (0.1.38), 31.485 ms
+(0.1.39) and 31.758 ms (0.1.40) for fib(27): with 16 units every build lands somewhere within
+about 2.5 percent, and the loss named below was one of the build of the checkout of 0.1.39, not
+of the program users installed (changelog, "Publication of 0.1.40").
+
 Measured on 2026-12-25 and 2026-12-26 on the Linux machine described under 0.0.3, with the same
 toolchain as 0.1.39, on a quiet machine. What changed: no line of the program; its release build
 is one unit (`codegen-units = 1`) where it was cut into 16. For the first time the two programs of
@@ -241,6 +247,10 @@ milliseconds.
   7.071 ms. In both measurements the two requests that only interpret lean higher with 0.1.39, by
   1 percent at most; whether that is the program is open and is narrowed down in the next version
   (M13).
+- **Corrected on 2026-12-26, after the publication of 0.1.40:** what follows holds for the two
+  builds of the checkouts. As installed from crates.io, 0.1.39 took 31.485 ms for fib(27) and 0.1.38
+  32.185 ms, the median of 15 rounds in turn: the installed 0.1.39 was not slower (changelog of
+  0.1.40, "Publication").
 - **Added on 2026-12-26, the cause:** with both programs built the same way, as release builds of
   their checkouts, 0.1.39 took 31.998 ms for fib(27) where 0.1.38 took 31.279 ms, the median of 15
   rounds in turn, and 482.641 ms beside 475.868 ms at the step limit. No line of the interpreter

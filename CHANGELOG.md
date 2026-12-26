@@ -14,6 +14,8 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 0.1.40 gives the interpreter the speed of 0.1.38 back. 0.1.39 ran code that only interprets about 2 percent slower, though no line of the interpreter had changed: the new code of the preparation had moved how the compiler cuts the program into the units of a release build. The release build is one unit now. Nothing a page answers changes.
 
+**Corrected after the publication:** the loss of about 2 percent was one of the build of the checkout of 0.1.39 that was measured; 0.1.39 as installed from crates.io was not slower than 0.1.38 as installed. See "Publication of 0.1.40".
+
 ### The release build is one unit
 
 - **What was measured.** The measurement of 0.1.39 against 0.1.38 as installed showed two requests higher by 1 percent at most, and its repetition showed two others (M13 of the inventory). With both programs built the same way, as release builds of their checkouts, the difference was larger and clear: fib(27) took 31.998 ms with 0.1.39 and 31.279 ms with 0.1.38, the median of 15 rounds in turn, 2.3 percent more, and the request ended by the step limit 482.641 ms beside 475.868 ms; the whole phase `benchmarks`, build against build, showed 3.9 and 2.5 percent without overlap (`research/2026-12-25-0.1.40/interpreter-speed/`).
