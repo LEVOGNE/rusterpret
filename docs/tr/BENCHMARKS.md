@@ -159,6 +159,22 @@ milisaniye (`research/2026-12-26-0.1.43/one-function/`).
 - **Aranmayan:** makine kodunun hangi özelliğinin zamanı kaydırdığı. Bunun kolları, döngünün ve
   işlevlerin hizalaması ve işlevlerin sırası, açıktır (M16).
 
+### Bir Mac'te 0.1.43, 2026-12-26'da eklendi
+
+Yayımlanan 0.1.43'ün Apple Silicon'lu bir Mac'te (macOS 27.3, `aarch64-apple-darwin`) tek tek
+çalıştırmaları; "Rusterpret Debugger" ajanı tarafından etiketin kabulünde alındı, `measure.py` ile
+değil ve sakin olduğu bilinen bir makinede değil: ilk iki kurulum bir süre yan yana çalıştı
+(`research/2026-12-26-0.1.43/mac-v0.1.43/`).
+
+| Ne | Saniye |
+| --- | ---: |
+| etiketin kurucusu, boş bir yere | 18.62 |
+| `cargo install rusterpret@0.1.43 --locked` | 18.62 |
+| README'deki tek satır | 18.14 |
+| `cargo install --locked` ile 0.1.42'den güncelleme | 17.63 |
+| boş bir önbellek klasörüyle ilk başlatma, adres yazdırılana kadar | 8.702 |
+| aynı başlatma, ilk yanıt tamamlanana kadar | 8.864 |
+
 ## 0.1.42
 
 2026-12-26'da, 0.0.3 altında anlatılan Linux makinesinde, aynı toolchain'le, 15:39'dan 17:18'e

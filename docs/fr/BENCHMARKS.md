@@ -171,6 +171,22 @@ médiane des tours, en millisecondes (`research/2026-12-26-0.1.43/one-function/`
 - **Non recherché :** quelle propriété du code machine fait bouger le temps. Les pistes pour cela,
   l'alignement de la boucle et des fonctions et l'ordre des fonctions, sont ouvertes (M16).
 
+### La 0.1.43 sur un Mac, ajoutée le 2026-12-26
+
+Des exécutions isolées de la 0.1.43 publiée sur un Mac avec Apple Silicon (macOS 27.3,
+`aarch64-apple-darwin`), faites par l'agent « Rusterpret Debugger » lors de la réception du tag, non
+par `measure.py` et non sur une machine connue pour être calme : les deux premières installations
+ont tourné côte à côte pendant un moment (`research/2026-12-26-0.1.43/mac-v0.1.43/`).
+
+| Quoi | Secondes |
+| --- | ---: |
+| installateur du tag, dans un emplacement vide | 18.62 |
+| `cargo install rusterpret@0.1.43 --locked` | 18.62 |
+| l'installeur en une ligne du README | 18.14 |
+| mise à jour depuis la 0.1.42 avec `cargo install --locked` | 17.63 |
+| premier démarrage avec un dossier de cache vide, jusqu'à l'affichage de l'adresse | 8.702 |
+| le même démarrage, jusqu'à ce que la première réponse soit complète | 8.864 |
+
 ## 0.1.42
 
 Mesuré le 2026-12-26 sur la machine Linux décrite sous 0.0.3, avec la même toolchain, de 15:39 à

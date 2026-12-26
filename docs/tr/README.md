@@ -1898,9 +1898,9 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
   sisteminin hiçbir dosyayı kimliğiyle adlandırmadığı ya da sabit bağlantı kabul etmediği yerde bir
   kopya 501 ile yanıtlanır. Hiçbir sayfanın bir kopyanın klasörüne hiçbir adla ulaşmadığı, Linux'ta
   yorumlanan macOS standart kütüphanesiyle çalıştırıldı, macOS'te değil; bir birimden başka bir
-  birime kopya da macOS'te çalıştırılmadı. 32'den fazla sembolik bağlantı üzerinden giden ya da 1,024
-  bayt ve daha uzun bir yol, 0.1.43'ten beri macOS'te native olarak olduğu gibi sona erer (bir Mac'te
-  çalıştırıldı).
+  birime kopya ise yayından sonra bir Mac'te çalıştırıldı ve native kopyanın verdiğini verir. 32'den
+  fazla sembolik bağlantı üzerinden giden ya da 1,024 bayt ve daha uzun bir yol, 0.1.43'ten beri
+  macOS'te native olarak olduğu gibi sona erer (bir Mac'te çalıştırıldı).
 - Arayüz açıkken bir crate yalnızca kendi klasörünün dosyalarından derlenir; bu yüzden onun
   dışındaki bir dosyayı içine alan bir crate orada derlenmez, bir sayfa ya da yerel bir kütüphane de
   bir dosyayı mutlak bir yolla değil, göreli bir yolla ya da bir crate'in yer tutucusuyla içine

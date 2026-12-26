@@ -1966,9 +1966,9 @@ Compilers sind englisch.
   nach ihrer Identität benennt oder keinen harten Link annimmt, wird eine Kopie mit 501 beantwortet.
   Dass keine Seite den Ordner einer Kopie unter irgendeinem Namen erreicht, wurde unter Linux mit
   der interpretierten Standardbibliothek von macOS ausgeführt und nicht unter macOS; eine Kopie von
-  einem Volume auf ein anderes wurde unter macOS ebenfalls nicht ausgeführt. Ein Pfad über mehr als
-  32 symbolische Links oder von 1,024 Bytes und mehr endet unter macOS seit 0.1.43 wie nativ (auf
-  einem Mac ausgeführt).
+  einem Volume auf ein anderes wurde nach der Veröffentlichung auf einem Mac ausgeführt und ergibt,
+  was die native Kopie ergibt. Ein Pfad über mehr als 32 symbolische Links oder von 1,024 Bytes und
+  mehr endet unter macOS seit 0.1.43 wie nativ (auf einem Mac ausgeführt).
 - Solange die Schnittstelle eingeschaltet ist, wird ein Crate allein aus den Dateien seines eigenen
   Ordners kompiliert, ein Crate, das eine Datei außerhalb davon einbindet, kompiliert dort also
   nicht, und eine Seite oder eine lokale Bibliothek bindet eine Datei über einen relativen Pfad oder

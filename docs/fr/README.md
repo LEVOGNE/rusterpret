@@ -1958,8 +1958,9 @@ compilateur sont en anglais.
   ne nomme aucun fichier par son identité ou n'accepte aucun lien physique, une copie reçoit 501.
   Qu'aucune page n'atteigne le dossier d'une copie sous aucun nom a été exécuté sous Linux avec la
   bibliothèque standard de macOS interprétée, et non sous macOS ; une copie d'un volume à un autre
-  n'a pas non plus été exécutée sous macOS. Un chemin par plus de 32 liens symboliques, ou de 1,024
-  octets et plus, se termine sous macOS comme en natif depuis la 0.1.43 (exécuté sur un Mac).
+  a été exécutée sur un Mac après la publication et donne ce que donne la copie native. Un chemin
+  par plus de 32 liens symboliques, ou de 1,024 octets et plus, se termine sous macOS comme en natif
+  depuis la 0.1.43 (exécuté sur un Mac).
 - Tant que l'interface est active, un crate est compilé à partir des seuls fichiers de son propre
   dossier, donc un crate qui inclut un fichier hors de celui-ci n'y compile pas, et une page ou une
   bibliothèque locale inclut un fichier par un chemin relatif ou par le substitut d'un crate, non

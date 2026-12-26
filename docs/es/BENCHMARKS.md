@@ -168,6 +168,22 @@ rondas, milisegundos (`research/2026-12-26-0.1.43/one-function/`).
 - **No buscado:** qué propiedad del código máquina mueve el tiempo. Las vías para averiguarlo, la
   alineación del bucle y de las funciones y el orden de las funciones, siguen abiertas (M16).
 
+### La 0.1.43 en un Mac, añadida el 2026-12-26
+
+Ejecuciones sueltas de la 0.1.43 publicada en un Mac con Apple Silicon (macOS 27.3,
+`aarch64-apple-darwin`), tomadas por el agente «Rusterpret Debugger» en la aceptación de la etiqueta,
+no por `measure.py` y no en una máquina de la que se sepa que estaba en reposo: las dos primeras
+instalaciones corrieron en paralelo durante un rato (`research/2026-12-26-0.1.43/mac-v0.1.43/`).
+
+| Qué | Segundos |
+| --- | ---: |
+| instalador de la etiqueta, en un lugar vacío | 18.62 |
+| `cargo install rusterpret@0.1.43 --locked` | 18.62 |
+| la línea única del README | 18.14 |
+| actualización desde la 0.1.42 con `cargo install --locked` | 17.63 |
+| primer arranque con una carpeta de caché vacía, hasta que se imprime la dirección | 8.702 |
+| el mismo arranque, hasta que la primera respuesta está completa | 8.864 |
+
 ## 0.1.42
 
 Medido el 2026-12-26 en la máquina Linux descrita en la 0.0.3, con la misma toolchain, de 15:39 a

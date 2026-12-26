@@ -1923,9 +1923,9 @@ están en inglés.
   es la que abrió y que está vacía. Donde el sistema de archivos no nombra ningún archivo por su
   identidad o no admite un enlace duro, una copia recibe 501. Que ninguna página llega a la carpeta
   de una copia bajo ningún nombre se ejecutó en Linux con la biblioteca estándar de macOS
-  interpretada, y no en macOS; tampoco se ejecutó en macOS una copia de un volumen a otro. Una ruta
-  que pasa por más de 32 enlaces simbólicos, o de 1,024 bytes o más, termina en macOS como de forma
-  nativa desde la 0.1.43 (ejecutado en un Mac).
+  interpretada, y no en macOS; una copia de un volumen a otro se ejecutó en un Mac después de la
+  publicación y da lo que da la copia nativa. Una ruta que pasa por más de 32 enlaces simbólicos, o
+  de 1,024 bytes o más, termina en macOS como de forma nativa desde la 0.1.43 (ejecutado en un Mac).
 - Mientras la interfaz está activa, un crate se compila solo a partir de los archivos de su propia
   carpeta, así que un crate que incorpora un archivo fuera de ella no compila allí, y una página o
   una biblioteca local incorporan un archivo por una ruta relativa o por el marcador de un crate, no

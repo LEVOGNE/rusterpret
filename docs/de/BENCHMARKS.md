@@ -171,6 +171,22 @@ Last von 1.1; fib(27), der Median der Runden, Millisekunden
   die Ausrichtung der Schleife und der Funktionen und die Reihenfolge der Funktionen, sind offen
   (M16).
 
+### 0.1.43 auf einem Mac, ergänzt am 2026-12-26
+
+Einzelne Läufe des veröffentlichten 0.1.43 auf einem Mac mit Apple Silicon (macOS 27.3,
+`aarch64-apple-darwin`), aufgenommen vom Agenten „Rusterpret Debugger“ bei der Abnahme des Tags,
+nicht mit `measure.py` und nicht auf einer Maschine, die als ruhig bekannt ist: Die ersten beiden
+Installationen liefen eine Zeit lang nebeneinander (`research/2026-12-26-0.1.43/mac-v0.1.43/`).
+
+| Was | Sekunden |
+| --- | ---: |
+| Installer des Tags, in einen leeren Ort | 18.62 |
+| `cargo install rusterpret@0.1.43 --locked` | 18.62 |
+| die eine Zeile der README | 18.14 |
+| Update von 0.1.42 mit `cargo install --locked` | 17.63 |
+| erster Start mit einem leeren Cache-Ordner, bis die Adresse ausgegeben ist | 8.702 |
+| derselbe Start, bis die erste Antwort vollständig ist | 8.864 |
+
 ## 0.1.42
 
 Gemessen am 2026-12-26 auf der unter 0.0.3 beschriebenen Linux-Maschine, mit derselben Toolchain,
