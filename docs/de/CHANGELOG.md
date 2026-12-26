@@ -10,6 +10,72 @@ Messwerte gehören in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.41 (2026-12-26)
+
+**Eine Sicherheitskorrektur, für alle, die ein Projekt ausliefern, das sie nicht selbst geschrieben haben: aktualisieren.** Von 0.1.16 bis 0.1.40 konnte ein Projekt über seine Konfiguration von cargo eine Bibliothek in den Compiler und in Rusterprets eigene Prozesse laden lassen, ohne die Schnittstelle für Programme (der erste Abschnitt unten). Bis du aktualisiert hast, liefere ohne `--api` nur Projekte aus, deren Konfiguration von cargo du kennst.
+
+Daneben schließt 0.1.41 zwei der falschen Ergebnisse, die die Bestandsaufnahme für später aufbewahrt hatte, fügt eine Grenze des Speichers für eine Analyse als Option hinzu und ändert nach dem Fehler von 0.1.40, dessen Aussage über 0.1.39 im Abschnitt von 0.1.40 unten berichtigt ist, wie ein Release gemessen wird.
+
+### Sicherheit: eine Variable eines Laders unter `[env]` eines Projekts (0.1.16 bis 0.1.40)
+
+- **Was falsch war.** Eine Konfiguration von cargo im Projekt kann Variablen für die Programme setzen, die cargo startet (`[env]`). Mit `LD_PRELOAD` dort wurde die Bibliothek, die es nennt, in den Compiler geladen, den cargo für die Abhängigkeiten startete, und in Rusterprets eigene Prozesse für sie, und seit 0.1.20, als die Analyse die Variablen von `[env]` bekam, auch in den Analyseprozess einer Seite: fremder nativer Code auf dem Weg einer Anfrage, ohne die Schnittstelle für Programme. Hinter der Schnittstelle wurde `[env]` bereits als Ganzes abgelehnt. Gefunden durch das Review von 0.1.41, das sah, wie der Lader versuchte, die Datei in den Analyseprozess zu laden.
+- **Seit wann, durch einen Lauf und nicht durch eine Vermutung.** Eine Bibliothek, die das Programm festhält, in das sie geladen wurde, unter `[env]` genannt, mit den Builds von 0.1.15, 0.1.16 und 0.1.17 und den installierten 0.1.25, 0.1.30, 0.1.35 und 0.1.40: 0.1.15 lud sie in nichts, jede spätere in `rustc` und in `rusterpret`, und jede beantwortete die Seite mit 200 (`research/2026-12-26-0.1.41/loader-variable/`). Die Versionen dazwischen liefen nicht.
+- **Die Korrektur.** Ein Projekt, dessen Konfiguration eine Variable setzt, die der Lader von Programmen oder eine Shell bei einem Start liest, bekommt eine 501 und einen Satz, der sie nennt, mit der Schnittstelle und ohne, bevor cargo irgendetwas kompiliert: `LD_*` (ld.so), `DYLD_*` (dyld) und für die Shell `BASH_ENV`, `ENV`, `BASH_FUNC_*`, `SHELLOPTS`, `BASHOPTS`, `PS4` und `IFS`. Die Variable stillschweigend wegzulassen, wurde nicht gewählt: `env!` einer Seite sähe dann einen anderen Wert als nativ. Als zweite Grenze werden diese Namen nie aus einer Konfiguration an einen Analyseprozess übergeben. Was der Nutzer in der Umgebung des Servers selbst setzt, bleibt, wie es ist: Das ist seine Maschine.
+- **Was es nicht ist.** Nativ lädt `cargo run` eines solchen Projekts dieselbe Bibliothek in denselben Compiler auf derselben Maschine: Das Projekt ist das eigene des Entwicklers. Die Korrektur hält die Regel dieses Projekts, dass kein fremder nativer Code auf dem Weg einer Anfrage läuft. Flags, die den Compiler Code laden lassen (`-Zcodegen-backend`, Plugins von LLVM), wurden bereits abgelehnt: Von den Flags einer Konfiguration werden nur acht Arten und zwei Einstellungen von `-C` übernommen. Eine Abhängigkeit, deren Vorbereitung nativ eigenen Code ausführen würde, wird abgelehnt, bevor cargo gebeten wird zu kompilieren, wie bisher.
+
+### Was eine gestoppte Seite ausgegeben hatte
+
+- **Der Puffer der Standardausgabe wird geschrieben, wenn der Interpreter eine Seite stoppt** (W6): am Limit der Schritte, des Stacks, der Tiefe oder des Speichers, an etwas, das er nicht ausführen kann, und bei einer Ablehnung der Schnittstelle. Bis 0.1.40 ging dann verloren, was eine Seite nach ihrem letzten Zeilenvorschub ausgegeben hatte. Der Interpreter führt jetzt das Schließen der Standardbibliothek (`std::rt::cleanup`) nach dem Stopp aus, auf einem frischen Stack und mit einem Kontingent von 1,000,000 Schritten, und nimmt, was es schreibt; die Schritte und die Meldung der Antwort bleiben die des Stopps.
+- **Was in diesem Kontingent laufen kann:** das Schließen selbst und Code der Seite, wo das Schließen ihn erreicht. Gezeigt für einen globalen Allokator der Seite, der den Puffer freigibt: Mit einem `dealloc`, das nie endet, steht der Puffer im Log, das Kontingent läuft ab, und die Antwort ist die des Stopps, nach derselben Zeit. Was ein solcher Allokator im Kontingent tut, geschieht: Das Review ließ einen eine Datei im ausgelieferten Ordner schreiben und einen in Panik geraten, was eine zweite Meldung neben die des Stopps ins Log brachte. Kein Panic-Hook der Seite lief, und nichts blieb hängen.
+- **Weiterhin verloren:** was im Puffer einer Seite stand, die gestoppt wurde, während sie ausgab, etwa in einem eigenen `Display`. Die Standardausgabe ist dann gesperrt, und das Schließen nimmt die Sperre nur, wenn sie frei ist, wie nativ.
+
+### Eine Seite, die einen Standardstrom schließt
+
+- **`close` der Deskriptoren 0, 1 und 2 gelingt einmal** (W8) und antwortet beim zweiten Mal „bad file descriptor“. Was eine Seite auf eine geschlossene Standardausgabe oder Standardfehlerausgabe ausgibt, bekommt diesen Fehler als Antwort, den die Standardbibliothek schluckt, und ebenso ein Lesen von einer geschlossenen Standardeingabe. Verglichen mit dem nativen Programm: Die Zeile vor dem Schließen wird ausgegeben, nichts danach, das Flush gelingt, die Antwort ist dieselbe. 0.1.40 gab die Zeile nach dem Schließen aus. `fcntl` und `isatty` auf einem geschlossenen Standardstrom antworten ebenfalls „bad file descriptor“ (F23 des Reviews, am ersten Kandidaten gefunden: Sie antworteten wie für einen offenen).
+- **Ein Deskriptor, der nach einem solchen Schließen geöffnet oder kopiert wird, wird mit 501 abgelehnt.** Nativ bekommt er die freie Nummer 0, 1 oder 2, und was die Seite danach ausgibt, geht in diese Datei: Das native Programm hinterließ `into the file 4` in der Datei. Die Nummer auf diese Weise zu vergeben, ist nicht gebaut, und eine Antwort, die den Text schluckt, wäre ein drittes Ergebnis. Zwei weitere Fälle, die das Review fand und die älter sind als diese Version, werden jetzt mit 501 abgelehnt, statt anders als nativ zu antworten: eine Kopie eines offenen Standardstroms (`try_clone` der Standardausgabe ergab „bad file descriptor“) und ein Schreiben auf die Standardeingabe.
+
+### Eine Grenze des Speichers für eine Analyse
+
+- **`--analysis-memory <MiB>`, standardmäßig aus** (H5): Eine Analyse hatte eine Grenze der Zeit und keine des Speichers, und Quelltext, der den Compiler etwas Riesiges bauen lässt, nahm sich, was das System hergab. Mit der Option wird ein Analyseprozess einer Seite über `/bin/sh` mit `ulimit -v` gestartet, mit 1024 bis 1048576 MiB Adressraum. Der Text der Shell ist fest, die Zahl wird geprüft und als Argument übergeben, und die Shell wird über ihren Pfad genannt. Mit 4096 bekommt ein Static von 16 GiB die Diagnose des Compilers („tried to allocate more memory than available to compiler“) in 12 ms, und die nächste Seite wird ausgeliefert.
+- **Wo die Grenze einen Prozess ohne Diagnose beendet,** ist die Antwort die 503 eines beendeten Analyseprozesses, mit dem Satz, dass er seine Grenze erreicht haben kann; ein neuer Prozess bedient die nächste Anfrage. Der Satz steht nur, wo der Prozess durch ein Signal beendet wurde; ein Analyseprozess, der nicht gestartet werden konnte, bekommt die Antwort ohne ihn (N2 des Reviews).
+- **Lehnt das System die Grenze ab, startet der Server nicht** und sagt warum, mit Exit-Code 2: Keine Analyse läuft unbegrenzt, wo eine Grenze verlangt wurde.
+- **Über die Schnittstelle** zeigt `about` `analysis_memory_mib`, die Zahl oder null.
+- **Was sie nicht tut:** Sie ist kein Standard; sie begrenzt den Adressraum, nicht den genutzten Speicher; die Aufrufe von cargo für Abhängigkeiten und die Vorbereitung der Standardbibliothek sind nicht begrenzt; macOS nimmt die Option an und setzt sie nicht durch, und der Start sagt das.
+
+### Die Messung eines Release
+
+- **Beide Programme einer Messung sind installierte.** Der Kandidat wird gepackt und das Paket außerhalb des Checkouts installiert, wie die Vorversion von crates.io installiert wird; `measure.py` nimmt es mit `--newer`, protokolliert die Größe und die ersten Stellen des Hashs beider Programme und sagt, ob sie gleich gebaut sind. Das Release-Verfahren verlangt das anstelle von „Build gegen Build“, das 0.1.40 einen Tag zuvor eingeführt hatte und das zwei Programme maß, die kein Nutzer hat.
+- **Was ein Unterschied von bis zu 2.5 Prozent in den älteren Abschnitten wert ist,** steht jetzt in `BENCHMARKS.md`: 140 Stellen, die einen Gewinn, einen Verlust oder einen Preis nennen, wurden gelesen, 46 stehen, 57 haben die Größe, die die Teilung eines Builds ergibt, 27 davon, ohne das zu sagen, und 37 sind offen (`research/2026-12-26-0.1.41/retrospective.md`). Keine alte Zahl wurde geändert.
+
+### In 0.1.41 noch nicht unterstützt
+
+- Was 0.1.40 aufführt, und: ein Deskriptor, der geöffnet oder kopiert wird, nachdem ein Standardstrom geschlossen wurde.
+
+### Tests
+
+- `what_stands_in_the_buffer_of_standard_output_is_logged_when_the_interpreter_stops_a_page`: drei Limits und eine Seite, die gestoppt wird, während sie ausgibt; ohne die Änderung ist er rot.
+- `the_closing_after_a_stop_is_bounded_where_code_of_the_page_runs_in_it`.
+- `closed_standard_streams_answer_like_native_rust` baut die Seite nativ und vergleicht acht Fälle damit.
+- `a_page_that_closes_standard_output_prints_nothing_more_and_ends_as_natively`, `a_file_opened_after_standard_output_was_closed_is_refused_where_natively_it_takes_its_number` und `a_closed_standard_stream_answers_calls_on_it_as_the_native_program` (ein zweites Schließen, `fcntl`, `isatty` und ein Lesen, mit den Zahlen, die das native Programm ausgab).
+- Der Test einer Sperre, die eine Anfrage an ihrem Limit beendet, hält auch fest, dass das, was die Seite ausgegeben hatte, nach diesem Stopp im Log steht.
+- `a_limit_of_memory_bounds_an_analysis_process_and_the_server_keeps_serving`, `a_limit_of_memory_the_system_refuses_ends_the_start_and_no_server_runs_without_it` (Linux), `the_limit_of_memory_of_an_analysis_is_shown_through_the_interface` und fünf falsche Werte der Option unter den fehlerhaften Aufrufen, einer davon `4096; id`.
+- `a_library_named_for_the_loader_under_env_of_a_project_is_loaded_into_no_process` (Linux) baut die Bibliothek, die festhält, wo sie geladen wurde, und hält fest, dass sie nirgends geladen wird; ohne die Ablehnung ist er rot. `a_variable_of_a_loader_or_a_shell_under_env_of_a_project_is_refused_and_starts_nothing` nennt zehn Variablen.
+- `what_is_not_built_for_a_standard_stream_is_refused_and_the_rest_is_as_natively`: die errno von `isatty` auf einem geschlossenen Strom, ein Schreiben auf eine geschlossene und auf eine offene Standardeingabe, eine Kopie der Standardausgabe.
+- Der Test einer Grenze, die das System ablehnt, hat eine Grenze der Zeit; ohne sie blieb er mit einem eingesetzten Fehler hängen (T15 des Reviews).
+- `the_measurement_says_whether_the_two_programs_are_built_alike` kennt die vier Paare aus einem installierten Programm und einem Build eines Checkouts.
+
+### Gemessen
+
+Die Messung des installierten Kandidaten gegen 0.1.40, wie installiert, läuft vor dem Tag; ihre Zahlen treten an die Stelle dieses Satzes.
+
+### Überprüfung von 0.1.41
+
+`testctl.py full` auf dem Stand des Tags ist der letzte Schritt davor; sein Ergebnis tritt an die Stelle dieses Satzes.
+
+Ein Agent des Teams, der den Code nicht geschrieben hat, prüfte 0.1.41 in Runden neben dem veröffentlichten 0.1.40 (Zweig `review-0.1.41`, dort `research/2026-12-26-0.1.41-review/`). Am ersten Kandidaten `a9636f71` fand er, dass `fcntl` und `isatty` für einen geschlossenen Standardstrom wie für einen offenen antworteten (F23), korrigiert; auf `82918200` prüfte er die neue Option als Aufruf eines fremden Werkzeugs, mit sechs eingesetzten Fehlern, alle gefunden; auf `1e395f69` fand er keine falsche Antwort, und in 54 Fällen von Standardströmen neben dem nativen Programm antworteten 29 wie nativ, 25 wurden abgelehnt und keiner war ein drittes Ergebnis, wo 0.1.40 14 hatte. Er fand die Variable des Laders unter `[env]`, älter als der Kandidat (P1), drei Fehler, die seine Mutationen unbemerkt einsetzen konnten (T14), einen Test ohne Grenze der Zeit (T15) und einen irreführenden Satz (N2); alle vier sind eingearbeitet. Sein Wort zum letzten Delta tritt an die Stelle dieses Satzes.
+
+Nichts von 0.1.41 lief unter macOS: Der Agent auf dem Mac war ab dem Abend des 2026-12-25 nicht erreichbar. Weder das letzte Delta und der Tag von 0.1.39 noch 0.1.40 noch 0.1.41 liefen dort; die Ablehnung von `DYLD_*` unter `[env]` lief nur als Name, und die Grenze des Speichers wird dort nicht durchgesetzt (P31 der Bestandsaufnahme). Der Koordinator entschied am 2026-12-26, dass eine Sicherheitskorrektur nicht darauf wartet. Der Lauf wird hier ergänzt, wenn er vorliegt.
+
 ## 0.1.40 (2026-12-26)
 
 0.1.40 gibt dem Interpreter die Geschwindigkeit von 0.1.38 zurück. 0.1.39 führte Code, der nur interpretiert, etwa 2 Prozent langsamer aus, obwohl sich keine Zeile des Interpreters geändert hatte: Der neue Code der Vorbereitung hatte verschoben, wie der Compiler das Programm in die Einheiten eines Release-Builds teilt. Der Release-Build ist jetzt eine Einheit. An dem, was eine Seite antwortet, ändert sich nichts.

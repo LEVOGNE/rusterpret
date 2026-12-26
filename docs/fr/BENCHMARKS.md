@@ -47,6 +47,54 @@ avec un programme plus ancien, fixe l'état du cache de pages avant chaque exéc
 qu'utilisent les autres processus, et fait les autres mesures d'une section. `CONTRIBUTING.md`
 décrit ses phases.
 
+## Ce que vaut une différence allant jusqu'à 2.5 pour cent dans les sections plus anciennes
+
+Ajouté le 2026-12-26, avec la 0.1.41. Jusqu'à la 0.1.39, la compilation release de Rusterpret était
+découpée en 16 unités, et le découpage dépendait du dossier de la compilation : la même source,
+compilée dans deux dossiers, exécutait le code qui ne fait qu'interpréter avec un écart allant
+jusqu'à environ 2.5 pour cent (0.1.40, « Publication » dans le changelog). Les sections ci-dessous
+ont toutes été mesurées avec de telles compilations, la plupart comme la compilation d'un checkout
+face à un programme installé depuis crates.io. Une différence de cette taille entre deux versions,
+dans une requête dont le temps est celui de l'interpréteur, n'est donc montrée par aucune d'elles
+comme une différence des programmes. Les anciens chiffres restent tels qu'ils ont été mesurés ; ce
+paragraphe dit comment les lire.
+
+Toutes les sections et l'inventaire ont été lus à la recherche des phrases qui nomment un gain, une
+perte ou un prix entre deux versions ou deux compilations : 140 passages
+(`research/2026-12-26-0.1.41/retrospective.md`, avec chaque passage, ses chiffres et la différence
+en pour cent ; les tableaux n'ont été lus que là où un passage y renvoie, et les fichiers bruts pas
+du tout).
+
+- **46 tiennent :** la différence est bien au-dessus de 2.5 pour cent ou ne dépend pas de la vitesse
+  de l'interpréteur. Parmi eux les 2.6 ms par préparation de la 0.1.23, environ 40 pour cent, avec
+  leur cause dans le code et disparus après la correction ; la réponse précoce de la 0.1.27, 7 à 8
+  pour cent, aussi avec les deux programmes compilés de la même façon et sur le Mac ; les 113 ms par
+  préparation des dépendances de la 0.1.39.
+- **57 sont de la taille que donne une compilation.** 30 d'entre eux le disent eux-mêmes (« suit la
+  compilation », « aucun gain »). 27 ne le disent pas ou nomment une cause dans le programme, et ne
+  sont pas montrés : avant tout `math.rs` dans la 0.1.6, où « l'autre moitié » d'une différence
+  était attribuée au code, 2.7 pour cent entre deux compilations, à côté de 3.7 pour cent entre deux
+  compilations de la même source dans le même tableau ; la requête après une modification d'une
+  petite page dans la 0.1.17, 1.1 à 1.9 pour cent, attribuée à « la vérification de la page à chaque
+  préparation » ; et les 2.3 pour cent de la 0.1.39, attribués au nouveau code de la préparation
+  dans la section de la 0.1.39 ci-dessous, dans l'inventaire et dans les erreurs de la 0.1.40, où la
+  correction figure à côté de la phrase. Sans cause et sans réserve figurent fib(27) et la limite de
+  pas de la 0.1.35, plus bas de 3.3 et 3.6 pour cent, huit lignes de la 0.1.24 qui « étaient plus
+  rapides et n'ont pas été examinées », et fib(27) de la 0.1.30, plus bas de 2.6 pour cent.
+- **37 sont ouverts :** plus grands que ce qu'explique une compilation et jamais expliqués. Le plus
+  grand entre deux versions installées est la limite de pas de la 0.1.23, qui est passée de 517 à
+  524 ms à 489 à 498 ms et y est restée. Le soir où la 0.1.36 installée a exécuté fib(27) en 36.6 à
+  37.7 ms, là où elle avait pris 31.5 à 31.7 ms le matin, ne relève pas non plus d'une compilation :
+  un seul binaire, 15 pour cent.
+
+Depuis la 0.1.40, la compilation est une seule unité, et depuis la 0.1.41, une release est mesurée
+avec les deux programmes tels qu'installés.
+
+## 0.1.41
+
+La première mesure avec les deux programmes tels qu'un utilisateur les installe. Ses chiffres
+prennent la place de cette phrase avant le tag.
+
 ## 0.1.40
 
 **Corrigé après la publication :** les chiffres de cette section comparent des compilations de

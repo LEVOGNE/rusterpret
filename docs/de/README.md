@@ -760,7 +760,11 @@ Konfiguration von cargo, die weiterhin `[patch]`, `[source]`, `paths` und `inclu
 die Vorbereitung setzen kann. Ohne die Schnittstelle erreicht ein Name aus `[env]` eine Seite oder
 eine Bibliothek, die mit `env!` oder `option_env!` danach fragt, wie nativ. Ein Name, der mit `RUSTERPRET_` beginnt, ist
 für Rusterpret reserviert: Seit 0.1.27 bekommt eine Konfiguration, die einen solchen unter `[env]`
-setzt, mit oder ohne `force`, eine 501 mit diesem Namen, mit und ohne Schnittstelle. Solange die
+setzt, mit oder ohne `force`, eine 501 mit diesem Namen, mit und ohne Schnittstelle. Seit 0.1.41 gilt dasselbe für eine Variable, die der
+Lader von Programmen oder eine Shell bei einem Start liest (`LD_*`, `DYLD_*`, `BASH_ENV`, `ENV`,
+`BASH_FUNC_*`, `SHELLOPTS`, `BASHOPTS`, `PS4`, `IFS`): Das Projekt bekommt eine 501, mit der
+Schnittstelle und ohne. Von 0.1.16 bis 0.1.40 lud `LD_PRELOAD` unter `[env]` die Bibliothek, die es
+nennt, in den Compiler und in die Prozesse von Rusterpret. Solange die
 Schnittstelle eingeschaltet ist, bekommt ein Projekt eine 501, sobald eine Konfiguration von cargo,
 die für es gilt, `[env]` setzt, gleich wonach die Seite fragt, und die Antwort nennt keinen Namen,
 keinen Wert und keine Datei. Solange die Schnittstelle eingeschaltet ist, schützt es gegen das, was
@@ -1668,8 +1672,8 @@ sie hält, ist offen, siehe [Bekannte Grenzen](#bekannte-grenzen-von-0139).
 ## Kommandozeile
 
 ```
-rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--cargo-limit <seconds>] [--lock-limit <seconds>] [--api [--host <name>]]
-rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api] [--host <name>]] [--analysis-limit <seconds>] [--cargo-limit <seconds>] [--lock-limit <seconds>]
+rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--analysis-memory <MiB>] [--cargo-limit <seconds>] [--lock-limit <seconds>] [--api [--host <name>]]
+rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api] [--host <name>]] [--analysis-limit <seconds>] [--analysis-memory <MiB>] [--cargo-limit <seconds>] [--lock-limit <seconds>]
 rusterpret playground [--port <port>] [--preview-port <port> | --one-address] [--sessions <number>] [--idle <seconds>] [--lifetime <seconds>] [--call-limit <seconds>] [--host <name>] [--machine <program> --kernel <file> --image <file> [--memory <MiB>] [--processors <number>]]
 rusterpret cache [prune [--all] [--dry-run]]
 ```
@@ -1698,6 +1702,21 @@ siehe [Wer sie erreichen kann](#wer-sie-erreichen-kann).
 Analyseprozess eingeschlossen, in ganzen Sekunden von 1 bis 3600. Der Standardwert ist 30. Seit
 0.1.32 ist das auch die längste Zeit, die eine Anfrage auf die Standardbibliothek wartet, wenn ein
 Server, der ohne sie gestartet ist, sie vorbereitet.
+
+`--analysis-memory` (seit 0.1.41) ist der größte Adressraum, den ein Analyseprozess einer Seite
+bekommt, in MiB von 1024 bis 1048576. Ohne die Option gibt es wie bisher keine solche Grenze: Quelltext,
+der den Compiler etwas Riesiges bauen lässt, nimmt sich, was das System hergibt, bis zur Grenze der
+Zeit. Mit ihr wird der Analyseprozess über `/bin/sh` mit `ulimit -v` gestartet; die Zahl wird als
+Zahl geprüft und als Argument übergeben, nie als Text der Shell. Quelltext, den die Grenze stoppt,
+bekommt die Antwort, die der Compiler gibt, mit seiner Diagnose, wo er eine hat („tried to allocate
+more memory than available to compiler“), und sonst eine 503 mit dem Satz, dass der Analyseprozess
+geendet hat und seine Grenze erreicht haben kann; die nächste Anfrage bedient ein neuer Prozess.
+Lehnt das System die Grenze ab, startet der Server nicht (Exit-Code 2). `about` der Schnittstelle
+zeigt sie als `analysis_memory_mib`. Drei Dinge tut sie nicht: Sie begrenzt den Adressraum, der
+mehr ist als der genutzte Speicher, sodass eine Grenze unter etwa 2048 eine gewöhnliche Analyse
+stoppen kann; sie begrenzt weder die Aufrufe von cargo für die Abhängigkeiten eines Projekts noch
+die Vorbereitung der Standardbibliothek; und macOS nimmt die Option an und setzt sie nicht durch,
+was der Start in einer Zeile sagt.
 
 `--cargo-limit` ist die Zeit, die ein Aufruf von cargo dauern darf, für die Abhängigkeiten eines
 Projekts und für die Standardbibliothek, in ganzen Sekunden von 1 bis 3600. Der Standardwert
@@ -2012,8 +2031,13 @@ Compilers sind englisch.
   neu vorbereitet.
 - Ein Thread pro Verbindung, kein Keep-Alive. Das ist ein Entwicklungsserver für eine einzelne Maschine.
 - Stoppt der Interpreter eine Seite selbst, an einem Limit oder an etwas, das er nicht ausführen kann,
-  geht die Ausgabe verloren, die noch im Puffer der Standardausgabe stand. Alles bis zum letzten
-  Zeilenvorschub steht im Log.
+  wird die Ausgabe, die noch im Puffer der Standardausgabe stand, seit 0.1.41 ins Log geschrieben; bis
+  0.1.40 ging sie nach dem letzten Zeilenvorschub verloren. Sie geht weiterhin verloren, wenn die
+  Seite gestoppt wird, während sie ausgibt, etwa in einem eigenen `Display`, weil die Standardausgabe
+  dann gesperrt ist. Dafür läuft das Schließen der Standardbibliothek nach dem Stopp, mit einem
+  Kontingent von 1,000,000 Schritten. Ein globaler Allokator der Seite kann darin laufen, wenn der
+  Puffer freigegeben wird, und was er dort tut, geschieht: Er kann eine Datei im ausgelieferten
+  Ordner schreiben oder eine zweite Meldung ausgeben. Die Antwort bleibt die des Stopps.
 - Der MCP-Server sendet keine Benachrichtigungen. Von einer geänderten Datei erfährt ein Client, wenn
   er erneut fragt. Geprüft wurde er mit dem offiziellen TypeScript-Client für MCP und auf einem Mac
   mit Codex CLI 0.174.0 und Claude Code 2.1.336 (0.1.14); unter Linux hat ihn kein Assistent

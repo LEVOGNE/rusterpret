@@ -46,6 +46,52 @@ mit einem älteren Programm laufen, stellt vor jedem Lauf den Zustand des Page C
 andere Prozesse verbrauchen, und führt die übrigen Messungen eines Abschnitts aus. `CONTRIBUTING.md`
 beschreibt seine Phasen.
 
+## Was ein Unterschied von bis zu 2.5 Prozent in den älteren Abschnitten wert ist
+
+Ergänzt am 2026-12-26, mit 0.1.41. Bis 0.1.39 wurde der Release-Build von Rusterpret in 16 Einheiten
+geteilt, und die Teilung hing vom Ordner des Builds ab: Dieselbe Quelle, in zwei Ordnern gebaut, führte
+Code, der nur interpretiert, bis zu etwa 2.5 Prozent verschieden schnell aus (0.1.40, „Veröffentlichung“
+im Changelog). Die Abschnitte unten wurden alle mit solchen Builds gemessen, die meisten als Build
+eines Checkouts gegen ein von crates.io installiertes Programm. Ein Unterschied dieser Größe zwischen
+zwei Versionen, bei einer Anfrage, deren Zeit die Zeit des Interpreters ist, ist also durch keinen von
+ihnen als Unterschied der Programme gezeigt. Die alten Zahlen bleiben, wie sie gemessen wurden; dieser
+Absatz sagt, wie sie zu lesen sind.
+
+Alle Abschnitte und die Bestandsaufnahme wurden nach Sätzen durchgesehen, die einen Gewinn, einen
+Verlust oder einen Preis zwischen zwei Versionen oder zwei Builds nennen: 140 Stellen
+(`research/2026-12-26-0.1.41/retrospective.md`, mit jeder Stelle, ihren Zahlen und dem Unterschied in
+Prozent; die Tabellen wurden nur gelesen, wo eine Stelle auf eine verweist, und die Rohdateien gar
+nicht).
+
+- **46 stehen:** Der Unterschied liegt weit über 2.5 Prozent oder hängt nicht an der Geschwindigkeit
+  des Interpreters. Darunter die 2.6 ms je Vorbereitung von 0.1.23, etwa 40 Prozent, mit ihrer Ursache
+  im Code und nach der Korrektur verschwunden; die frühe Antwort von 0.1.27, 7 bis 8 Prozent, auch mit
+  beiden Programmen auf dieselbe Weise gebaut und auf dem Mac; die 113 ms je Vorbereitung der
+  Abhängigkeiten von 0.1.39.
+- **57 haben die Größe, die ein Build ergibt.** 30 davon sagen das selbst („folgt dem Build“, „kein
+  Gewinn“). 27 stehen ohne das oder nennen eine Ursache im Programm und sind nicht gezeigt: allen voran
+  `math.rs` in 0.1.6, wo „die andere Hälfte“ eines Unterschieds dem Code zugeschrieben wurde, 2.7 Prozent
+  zwischen zwei Builds, neben 3.7 Prozent zwischen zwei Builds derselben Quelle in derselben Tabelle;
+  die Anfrage nach einer Änderung einer kleinen Seite in 0.1.17, 1.1 bis 1.9 Prozent, „der Prüfung der
+  Seite bei jeder Vorbereitung“ zugeschrieben; und die 2.3 Prozent von 0.1.39, dem neuen Code der
+  Vorbereitung zugeschrieben im Abschnitt von 0.1.39 unten, in der Bestandsaufnahme und in den Fehlern
+  von 0.1.40, wo die Berichtigung neben dem Satz steht. Ohne Ursache und ohne Zweifel stehen fib(27)
+  und das Schrittlimit von 0.1.35, 3.3 und 3.6 Prozent niedriger, acht Zeilen von 0.1.24, die
+  „schneller waren und denen nicht nachgegangen wurde“, und fib(27) von 0.1.30, 2.6 Prozent niedriger.
+- **37 sind offen:** größer, als ein Build erklärt, und nie erklärt. Die größte zwischen zwei
+  installierten Versionen ist das Schrittlimit von 0.1.23, das von 517 bis 524 ms auf 489 bis 498 ms
+  fiel und dort blieb. Der Abend, an dem das installierte 0.1.36 fib(27) in 36.6 bis 37.7 ms ausführte,
+  wo es am Morgen 31.5 bis 31.7 ms gebraucht hatte, ist auch keine Frage eines Builds: ein Programm,
+  15 Prozent.
+
+Seit 0.1.40 ist der Build eine Einheit, und seit 0.1.41 wird ein Release mit beiden Programmen so
+gemessen, wie sie installiert werden.
+
+## 0.1.41
+
+Die erste Messung mit beiden Programmen so, wie ein Nutzer sie installiert. Ihre Zahlen treten vor dem
+Tag an die Stelle dieses Satzes.
+
 ## 0.1.40
 
 **Nach der Veröffentlichung berichtigt:** Die Zahlen dieses Abschnitts vergleichen Builds von

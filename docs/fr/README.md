@@ -755,7 +755,10 @@ votre configuration de cargo, qui peut encore fixer `[patch]`, `[source]`, `path
 pour la préparation. Sans l'interface, un nom de `[env]` atteint une page ou une
 bibliothèque qui le demande avec `env!` ou `option_env!`, comme nativement. Un nom qui commence par
 `RUSTERPRET_` est réservé à Rusterpret : depuis la 0.1.27, une configuration qui en définit un sous
-`[env]`, avec ou sans `force`, reçoit un 501 avec ce nom, avec et sans l'interface. Tant que l'interface est
+`[env]`, avec ou sans `force`, reçoit un 501 avec ce nom, avec et sans l'interface. Depuis la 0.1.41, il en va de même pour une variable que le chargeur de programmes ou un shell lit à un
+démarrage (`LD_*`, `DYLD_*`, `BASH_ENV`, `ENV`, `BASH_FUNC_*`, `SHELLOPTS`, `BASHOPTS`, `PS4`, `IFS`) : le
+projet reçoit un 501, avec l'interface et sans. De la 0.1.16 à la 0.1.40, `LD_PRELOAD`
+sous `[env]` chargeait la bibliothèque qu'il nomme dans le compilateur et dans les processus de Rusterpret. Tant que l'interface est
 active, un projet reçoit un 501 dès qu'une configuration de cargo qui vaut pour lui définit `[env]`,
 quoi que demande la page, et la réponse ne nomme aucun nom, aucune valeur ni aucun fichier. Tant que
 l'interface est active, il protège contre ce que peut écrire un programme qui la pilote ou une page,
@@ -1659,8 +1662,8 @@ elle tient reste ouvert, voir [Limites connues](#limites-connues-de-la-0139).
 ## Ligne de commande
 
 ```
-rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--cargo-limit <seconds>] [--lock-limit <seconds>] [--api [--host <name>]]
-rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api] [--host <name>]] [--analysis-limit <seconds>] [--cargo-limit <seconds>] [--lock-limit <seconds>]
+rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--analysis-memory <MiB>] [--cargo-limit <seconds>] [--lock-limit <seconds>] [--api [--host <name>]]
+rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api] [--host <name>]] [--analysis-limit <seconds>] [--analysis-memory <MiB>] [--cargo-limit <seconds>] [--lock-limit <seconds>]
 rusterpret playground [--port <port>] [--preview-port <port> | --one-address] [--sessions <number>] [--idle <seconds>] [--lifetime <seconds>] [--call-limit <seconds>] [--host <name>] [--machine <program> --kernel <file> --image <file> [--memory <MiB>] [--processors <number>]]
 rusterpret cache [prune [--all] [--dry-run]]
 ```
@@ -1688,6 +1691,21 @@ Avec `--port`, il sert aussi le site à un navigateur.
 libre comprise, en secondes entières de 1 à 3600. La valeur par défaut est 30. Depuis la 0.1.32,
 c'est aussi le plus longtemps qu'une requête attend la bibliothèque standard quand un serveur qui a
 démarré sans elle la prépare.
+
+`--analysis-memory` (depuis la 0.1.41) est le plus grand espace d'adressage que reçoit un processus
+d'analyse d'une page, en MiB de 1024 à 1048576. Sans elle, il n'y a pas de telle limite, comme
+avant : une source qui fait construire au compilateur quelque chose d'énorme prend ce que le système
+donne jusqu'à la limite de temps. Avec elle, le processus d'analyse est démarré par `/bin/sh` avec
+`ulimit -v` ; le nombre est vérifié comme nombre et remis comme argument, jamais comme texte du
+shell. Une source que la limite arrête reçoit la réponse que lui donne le compilateur, avec son
+diagnostic là où il en a un (« tried to allocate more memory than available to compiler ») et sinon
+avec 503 et la phrase que le processus d'analyse s'est terminé et a peut-être atteint sa limite ; la
+requête suivante est servie par un nouveau processus. Si le système refuse la limite, le serveur ne
+démarre pas (code de sortie 2). `about` de l'interface la montre comme `analysis_memory_mib`. Trois
+choses qu'elle ne fait pas : elle borne l'espace d'adressage, qui est plus que la mémoire utilisée,
+si bien qu'une limite en dessous d'environ 2048 peut arrêter une analyse ordinaire ; elle ne borne
+pas les appels de cargo pour les dépendances d'un projet, ni la préparation de la bibliothèque
+standard ; et macOS accepte l'option et ne l'applique pas, ce que le démarrage dit dans une ligne.
 
 `--cargo-limit` est le temps que peut durer un appel de cargo, pour les dépendances d'un projet et
 pour la bibliothèque standard, en secondes entières de 1 à 3600. La valeur par défaut est 600.
@@ -2002,8 +2020,14 @@ compilateur sont en anglais.
   préparer à nouveau.
 - Un thread par connexion, pas de keep-alive. C'est un serveur de développement pour une seule machine.
 - Quand l'interpréteur arrête lui-même une page, à une limite ou devant quelque chose qu'il ne sait
-  pas exécuter, la sortie qui se trouvait encore dans le tampon de la sortie standard est perdue. Tout
-  ce qui précède le dernier saut de ligne est dans le journal.
+  pas exécuter, la sortie qui se trouvait encore dans le tampon de la sortie standard est écrite
+  dans le journal depuis la 0.1.41 ; jusqu'à la 0.1.40, elle était perdue après le dernier saut de
+  ligne. Elle est encore perdue quand la page est arrêtée pendant qu'elle affiche, à l'intérieur d'un
+  `Display` propre par exemple, parce que la sortie standard est alors verrouillée. Pour cela, la
+  fermeture de la bibliothèque standard tourne après l'arrêt, avec une marge de 1,000,000 pas. Un
+  allocateur global de la page peut y tourner quand le tampon est libéré, et ce qu'il y fait se
+  produit : il peut écrire un fichier dans le dossier servi ou afficher un second message. La
+  réponse reste celle de l'arrêt.
 - Le serveur MCP n'envoie aucune notification. Un client apprend qu'un fichier a changé quand il
   redemande. Il a été vérifié avec le client TypeScript officiel pour MCP, et sur un Mac avec
   Codex CLI 0.174.0 et Claude Code 2.1.336 (0.1.14) ; aucun assistant ne l'a piloté sous Linux.

@@ -745,7 +745,11 @@ puede fijar `[patch]`, `[source]`, `paths` e `include` para la preparación. Sin
 interfaz, un nombre de `[env]` llega a una página o a una biblioteca que pregunta por él con `env!`
 u `option_env!`, como de forma nativa. Un nombre que empieza por `RUSTERPRET_` está reservado para
 Rusterpret: desde la 0.1.27 una configuración que fija uno bajo `[env]`, con o sin `force`, recibe
-un 501 con ese nombre, con y sin la interfaz. Mientras la interfaz está activa, un proyecto recibe un 501
+un 501 con ese nombre, con y sin la interfaz. Desde la 0.1.41 vale lo mismo para una variable que
+el cargador de programas o una shell leen en un arranque (`LD_*`, `DYLD_*`, `BASH_ENV`, `ENV`,
+`BASH_FUNC_*`, `SHELLOPTS`, `BASHOPTS`, `PS4`, `IFS`): el proyecto recibe un 501, con la interfaz y
+sin ella. De la 0.1.16 a la 0.1.40 `LD_PRELOAD` bajo `[env]` cargaba la biblioteca que nombra en el
+compilador y en los procesos de Rusterpret. Mientras la interfaz está activa, un proyecto recibe un 501
 en cuanto una configuración de cargo que vale para él fija `[env]`, pregunte la página por lo que
 pregunte, y la respuesta no nombra ningún nombre, ningún valor ni ningún archivo. Mientras la
 interfaz está activa, protege contra lo que puede escribir un programa que la maneja o una página,
@@ -1632,8 +1636,8 @@ sigue abierto, consulta [Límites conocidos](#límites-conocidos-de-la-0139).
 ## Línea de comandos
 
 ```
-rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--cargo-limit <seconds>] [--lock-limit <seconds>] [--api [--host <name>]]
-rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api] [--host <name>]] [--analysis-limit <seconds>] [--cargo-limit <seconds>] [--lock-limit <seconds>]
+rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--analysis-memory <MiB>] [--cargo-limit <seconds>] [--lock-limit <seconds>] [--api [--host <name>]]
+rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api] [--host <name>]] [--analysis-limit <seconds>] [--analysis-memory <MiB>] [--cargo-limit <seconds>] [--lock-limit <seconds>]
 rusterpret playground [--port <port>] [--preview-port <port> | --one-address] [--sessions <number>] [--idle <seconds>] [--lifetime <seconds>] [--call-limit <seconds>] [--host <name>] [--machine <program> --kernel <file> --image <file> [--memory <MiB>] [--processors <number>]]
 rusterpret cache [prune [--all] [--dry-run]]
 ```
@@ -1661,6 +1665,21 @@ puerto. Con `--port` sirve además el sitio a un navegador.
 análisis libre, en segundos enteros de 1 a 3600. El valor por defecto es 30. Desde la 0.1.32 es
 también lo máximo que una petición espera a la biblioteca estándar cuando un servidor que arrancó
 sin ella la prepara.
+
+`--analysis-memory` (desde la 0.1.41) es el máximo de espacio de direcciones que recibe un proceso
+de análisis de una página, en MiB de 1024 a 1048576. Sin ella no hay tal límite, como antes: una
+fuente que hace que el compilador construya algo enorme toma lo que el sistema da hasta el límite
+de tiempo. Con ella el proceso de análisis se arranca a través de `/bin/sh` con `ulimit -v`; el
+número se comprueba como número y se pasa como argumento, nunca como texto de la shell. Una fuente
+que el límite detiene recibe la respuesta que le da el compilador, con su diagnóstico donde lo tiene
+(«tried to allocate more memory than available to compiler») y si no con 503 y la frase de que el
+proceso de análisis terminó y puede haber alcanzado su límite; la siguiente petición la atiende un
+proceso nuevo. Si el sistema rechaza el límite, el servidor no arranca (código de salida 2). `about`
+de la interfaz lo muestra como `analysis_memory_mib`. Tres cosas que no hace: limita el espacio de
+direcciones, que es más que la memoria en uso, así que un límite por debajo de unos 2048 puede
+detener un análisis corriente; no limita las llamadas de cargo para las dependencias de un
+proyecto, ni la preparación de la biblioteca estándar; y macOS acepta la opción y no la aplica, lo
+que el arranque dice en una línea.
 
 `--cargo-limit` es el tiempo que puede durar una llamada de cargo, para las dependencias de un
 proyecto y para la biblioteca estándar, en segundos enteros de 1 a 3600. El valor por defecto
@@ -1966,9 +1985,14 @@ están en inglés.
 - Solo se conserva el contenido más reciente de cada página. Volver a un contenido anterior hace que se
   prepare de nuevo.
 - Un hilo por conexión, sin keep-alive. Es un servidor de desarrollo para una sola máquina.
-- Cuando el propio intérprete detiene una página, en un límite o ante algo que no puede ejecutar, se
-  pierde la salida que aún quedaba en el búfer de la salida estándar. Todo hasta el último salto de
-  línea está en el log.
+- Cuando el propio intérprete detiene una página, en un límite o ante algo que no puede ejecutar, la
+  salida que aún quedaba en el búfer de la salida estándar se escribe en el log desde la 0.1.41;
+  hasta la 0.1.40 se perdía tras el último salto de línea. Se sigue perdiendo cuando la página se
+  detiene mientras imprime, dentro de un `Display` propio por ejemplo, porque la salida estándar
+  está bloqueada entonces. Para ello el cierre de la biblioteca estándar se ejecuta después de la
+  detención, con un margen de 1,000,000 de pasos. Un asignador global de la página puede ejecutarse
+  en él cuando se libera el búfer, y lo que hace allí ocurre: puede escribir un archivo en la
+  carpeta servida o imprimir un segundo mensaje. La respuesta sigue siendo la de la detención.
 - El servidor MCP no envía notificaciones. Un cliente se entera de que un archivo cambió cuando vuelve
   a preguntar. Se comprobó con el cliente oficial de MCP para TypeScript, y en un Mac con Codex CLI
   0.174.0 y Claude Code 2.1.336 (0.1.14); ningún asistente lo ha manejado en Linux.

@@ -11,6 +11,72 @@ Les mesures ont leur place dans [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ---
 
+## 0.1.41 (2026-12-26)
+
+**Une correction de sécurité, pour quiconque sert un projet qu'il n'a pas écrit lui-même : mettez à jour.** De la 0.1.16 à la 0.1.40, un projet pouvait faire charger une bibliothèque dans le compilateur et dans les propres processus de Rusterpret par sa configuration de cargo, sans l'interface pour les programmes (la première section ci-dessous). Tant que vous n'avez pas mis à jour, ne servez sans `--api` que des projets dont vous connaissez la configuration de cargo.
+
+À côté de cela, la 0.1.41 ferme deux des résultats faux que l'inventaire gardait pour plus tard, ajoute en option une limite de mémoire pour une analyse, et change la façon dont une release est mesurée après l'erreur de la 0.1.40, dont l'affirmation sur la 0.1.39 est corrigée dans la section de la 0.1.40 ci-dessous.
+
+### Sécurité : une variable d'un chargeur sous `[env]` d'un projet (0.1.16 à 0.1.40)
+
+- **Ce qui était faux.** Une configuration de cargo dans le projet peut définir des variables pour les programmes que cargo démarre (`[env]`). Avec `LD_PRELOAD` à cet endroit, la bibliothèque qu'elle nomme était chargée dans le compilateur que cargo démarrait pour les dépendances et dans les propres processus de Rusterpret pour celles-ci, et depuis la 0.1.20, quand l'analyse a reçu les variables de `[env]`, aussi dans le processus d'analyse d'une page : du code natif étranger sur le chemin d'une requête, sans l'interface pour les programmes. Derrière l'interface, `[env]` était déjà refusé dans son ensemble. Trouvé par la revue de la 0.1.41, qui a vu le chargeur tenter de charger le fichier dans le processus d'analyse.
+- **Depuis quand, par une exécution et non par une supposition.** Une bibliothèque qui note le programme dans lequel elle a été chargée, nommée sous `[env]`, avec les compilations de la 0.1.15, de la 0.1.16 et de la 0.1.17 et les 0.1.25, 0.1.30, 0.1.35 et 0.1.40 installées : la 0.1.15 ne l'a chargée dans rien, chacune des suivantes dans `rustc` et dans `rusterpret`, et chacune a répondu à la page avec 200 (`research/2026-12-26-0.1.41/loader-variable/`). Les versions intermédiaires n'ont pas été exécutées.
+- **La correction.** Un projet dont la configuration définit une variable que le chargeur de programmes ou un shell lit à un démarrage reçoit un 501 et une phrase qui la nomme, avec l'interface et sans, avant que cargo compile quoi que ce soit : `LD_*` (ld.so), `DYLD_*` (dyld), et pour le shell `BASH_ENV`, `ENV`, `BASH_FUNC_*`, `SHELLOPTS`, `BASHOPTS`, `PS4` et `IFS`. Laisser silencieusement la variable de côté n'a pas été retenu : `env!` d'une page verrait alors une autre valeur que nativement. Comme seconde borne, ces noms ne sont jamais remis à un processus d'analyse depuis une configuration. Ce que l'utilisateur définit dans l'environnement du serveur lui-même reste tel quel : c'est sa machine.
+- **Ce que ce n'est pas.** Nativement, `cargo run` d'un tel projet charge la même bibliothèque dans le même compilateur sur la même machine : le projet est celui du développeur. La correction tient la règle de ce projet, qu'aucun code natif étranger ne tourne sur le chemin d'une requête. Les flags qui font charger du code au compilateur (`-Zcodegen-backend`, les plugins de LLVM) étaient déjà refusés : des flags d'une configuration, seules huit sortes et deux réglages de `-C` sont repris. Une dépendance dont la préparation exécuterait nativement du code propre est refusée avant que cargo soit sollicité pour compiler, comme avant.
+
+### Ce qu'une page arrêtée avait affiché
+
+- **Le tampon de la sortie standard est écrit quand l'interpréteur arrête une page** (W6) : à la limite de pas, de la pile, de la profondeur ou de la mémoire, devant quelque chose qu'il ne sait pas exécuter et lors d'un refus de l'interface. Jusqu'à la 0.1.40, ce qu'une page avait affiché après son dernier saut de ligne était alors perdu. L'interpréteur exécute désormais la fermeture de la bibliothèque standard (`std::rt::cleanup`) après l'arrêt, sur une pile neuve et avec une marge de 1,000,000 pas, et reprend ce qu'elle écrit ; les pas et le message de la réponse restent ceux de l'arrêt.
+- **Ce qui peut tourner dans cette marge :** la fermeture elle-même, et du code de la page là où la fermeture l'atteint. Montré pour un allocateur global de la page, qui libère le tampon : avec un `dealloc` qui ne se termine jamais, le tampon est dans le journal, la marge s'épuise, et la réponse est celle de l'arrêt, après le même temps. Ce qu'un tel allocateur fait dans la marge se produit : la revue en a fait écrire un fichier dans le dossier servi et paniquer un autre, ce qui a mis un second message dans le journal à côté de celui de l'arrêt. Aucun hook de panique de la page n'a tourné, et rien n'a bloqué.
+- **Toujours perdu :** ce qui se trouvait dans le tampon d'une page arrêtée pendant qu'elle affichait, à l'intérieur d'un `Display` propre par exemple. La sortie standard est alors verrouillée, et la fermeture ne prend le verrou que s'il est libre, comme nativement.
+
+### Une page qui ferme un flux standard
+
+- **`close` des descripteurs 0, 1 et 2 réussit une fois** (W8) et répond « bad file descriptor » la deuxième fois. Ce qu'une page affiche sur une sortie standard ou une sortie d'erreur fermée reçoit cette erreur, que la bibliothèque standard avale, et une lecture d'une entrée standard fermée aussi. Comparé au programme natif : la ligne avant la fermeture est affichée, rien après, le flush réussit, la réponse est la même. La 0.1.40 affichait la ligne après la fermeture. `fcntl` et `isatty` sur un flux standard fermé répondent aussi « bad file descriptor » (F23 de la revue, trouvé sur le premier candidat : ils répondaient comme pour un flux ouvert).
+- **Un descripteur ouvert ou copié après une telle fermeture est refusé avec 501.** Nativement, il reçoit le numéro libre 0, 1 ou 2, et ce que la page affiche ensuite va dans ce fichier : le programme natif a laissé `into the file 4` dans le fichier. Attribuer le numéro de cette façon n'est pas construit, et une réponse qui avale le texte serait un troisième résultat. Deux autres cas que la revue a trouvés, plus anciens que cette version, sont désormais refusés avec 501 au lieu de répondre autrement que nativement : une copie d'un flux standard ouvert (`try_clone` de la sortie standard donnait « bad file descriptor »), et une écriture sur l'entrée standard.
+
+### Une limite de mémoire pour une analyse
+
+- **`--analysis-memory <MiB>`, désactivé par défaut** (H5) : une analyse avait une limite de temps et aucune de mémoire, et une source qui fait construire au compilateur quelque chose d'énorme prenait ce que le système donnait. Avec l'option, un processus d'analyse d'une page est démarré par `/bin/sh` avec `ulimit -v`, de 1024 à 1048576 MiB d'espace d'adressage. Le texte du shell est fixe, le nombre est vérifié et remis comme argument, et le shell est nommé par son chemin. Avec 4096, un static de 16 GiB reçoit le diagnostic du compilateur (« tried to allocate more memory than available to compiler ») en 12 ms, et la page suivante est servie.
+- **Là où la limite termine un processus sans diagnostic,** la réponse est le 503 d'un processus d'analyse qui s'est terminé, avec la phrase qu'il a peut-être atteint sa limite ; un nouveau processus sert la requête suivante. La phrase ne figure que là où le processus a été terminé par un signal ; un processus d'analyse qui n'a pas pu être démarré reçoit la réponse sans elle (N2 de la revue).
+- **Si le système refuse la limite, le serveur ne démarre pas** et dit pourquoi, avec le code de sortie 2 : aucune analyse ne tourne sans borne là où une borne a été demandée.
+- **Par l'interface,** `about` montre `analysis_memory_mib`, le nombre ou null.
+- **Ce qu'elle ne fait pas :** ce n'est pas une valeur par défaut ; elle borne l'espace d'adressage, non la mémoire utilisée ; les appels de cargo pour les dépendances et la préparation de la bibliothèque standard ne sont pas bornés ; macOS accepte l'option et ne l'applique pas, et le démarrage le dit.
+
+### La mesure d'une release
+
+- **Les deux programmes d'une mesure sont des programmes installés.** Le candidat est empaqueté et le paquet installé hors du checkout, comme la version précédente est installée depuis crates.io ; `measure.py` le prend avec `--newer`, note la taille et les premiers chiffres du hash des deux programmes, et dit s'ils sont compilés de la même façon. La procédure de release demande cela à la place de « compilation contre compilation », que la 0.1.40 avait introduit un jour plus tôt et qui mesurait deux programmes qu'aucun utilisateur n'a.
+- **Ce que vaut une différence allant jusqu'à 2.5 pour cent dans les sections plus anciennes** figure désormais dans `BENCHMARKS.md` : 140 passages qui nomment un gain, une perte ou un prix ont été lus, 46 tiennent, 57 sont de la taille que donne le découpage d'une compilation, 27 d'entre eux sans le dire, et 37 sont ouverts (`research/2026-12-26-0.1.41/retrospective.md`). Aucun ancien chiffre n'a été modifié.
+
+### Pas encore pris en charge dans la 0.1.41
+
+- Ce que liste la 0.1.40, et : un descripteur ouvert ou copié après qu'un flux standard a été fermé.
+
+### Tests
+
+- `what_stands_in_the_buffer_of_standard_output_is_logged_when_the_interpreter_stops_a_page` : trois limites et une page arrêtée pendant qu'elle affiche ; sans la modification, il est rouge.
+- `the_closing_after_a_stop_is_bounded_where_code_of_the_page_runs_in_it`.
+- `closed_standard_streams_answer_like_native_rust` compile la page nativement et compare huit cas avec elle.
+- `a_page_that_closes_standard_output_prints_nothing_more_and_ends_as_natively`, `a_file_opened_after_standard_output_was_closed_is_refused_where_natively_it_takes_its_number` et `a_closed_standard_stream_answers_calls_on_it_as_the_native_program` (une deuxième fermeture, `fcntl`, `isatty` et une lecture, avec les nombres qu'a affichés le programme natif).
+- Le test d'un verrou qui termine une requête à sa limite tient aussi que ce que la page avait affiché est noté dans le journal après cet arrêt.
+- `a_limit_of_memory_bounds_an_analysis_process_and_the_server_keeps_serving`, `a_limit_of_memory_the_system_refuses_ends_the_start_and_no_server_runs_without_it` (Linux), `the_limit_of_memory_of_an_analysis_is_shown_through_the_interface`, et cinq valeurs fausses de l'option parmi les mauvaises invocations, dont `4096; id`.
+- `a_library_named_for_the_loader_under_env_of_a_project_is_loaded_into_no_process` (Linux) compile la bibliothèque qui note où elle a été chargée et tient qu'elle n'est chargée nulle part ; sans le refus, il est rouge. `a_variable_of_a_loader_or_a_shell_under_env_of_a_project_is_refused_and_starts_nothing` nomme dix variables.
+- `what_is_not_built_for_a_standard_stream_is_refused_and_the_rest_is_as_natively` : l'errno de `isatty` sur un flux fermé, une écriture sur une entrée standard fermée et sur une ouverte, une copie de la sortie standard.
+- Le test d'une limite que le système refuse a une borne de temps ; sans elle, il bloquait avec une faute introduite (T15 de la revue).
+- `the_measurement_says_whether_the_two_programs_are_built_alike` connaît les quatre paires d'un programme installé et d'une compilation d'un checkout.
+
+### Mesuré
+
+La mesure du candidat installé face à la 0.1.40 telle qu'installée tourne avant le tag ; ses chiffres prennent la place de cette phrase.
+
+### Vérification de la 0.1.41
+
+`testctl.py full` sur l'état du tag est la dernière étape avant celui-ci ; son résultat prend la place de cette phrase.
+
+Un agent de l'équipe qui n'a pas écrit le code a vérifié la 0.1.41 en plusieurs tours face à la 0.1.40 publiée (branche `review-0.1.41`, `research/2026-12-26-0.1.41-review/` sur celle-ci). Sur le premier candidat `a9636f71`, il a trouvé que `fcntl` et `isatty` répondaient pour un flux standard fermé comme pour un flux ouvert (F23), corrigé ; sur `82918200`, il a vérifié la nouvelle option comme un appel d'un outil étranger, avec six fautes introduites, toutes trouvées ; sur `1e395f69`, il n'a trouvé aucune réponse fausse, et sur 54 cas de flux standard face au programme natif, 29 ont répondu comme nativement, 25 ont été refusés et aucun n'a été un troisième résultat, là où la 0.1.40 en avait 14. Il a trouvé la variable du chargeur sous `[env]`, plus ancienne que le candidat (P1), trois fautes que ses mutations pouvaient introduire sans être vues (T14), un test sans borne de temps (T15) et une phrase trompeuse (N2) ; les quatre sont intégrés. Son avis sur le dernier delta prend la place de cette phrase.
+
+Rien de la 0.1.41 n'a tourné sur macOS : l'agent sur le Mac n'était plus disponible à partir du soir du 2026-12-25. Ni le dernier delta et le tag de la 0.1.39, ni la 0.1.40, ni la 0.1.41 n'y ont été exécutés ; le refus de `DYLD_*` sous `[env]` n'a tourné que comme nom, et la limite de mémoire n'y est pas appliquée (P31 de l'inventaire). Le coordinateur a décidé le 2026-12-26 qu'une correction de sécurité ne l'attend pas. L'exécution sera ajoutée ici quand elle sera là.
+
 ## 0.1.40 (2026-12-26)
 
 La 0.1.40 rend à l'interpréteur la vitesse de la 0.1.38. La 0.1.39 exécutait le code qui ne fait qu'interpréter environ 2 pour cent plus lentement, alors qu'aucune ligne de l'interpréteur n'avait changé : le nouveau code de la préparation avait déplacé la façon dont le compilateur découpe le programme en unités d'une compilation release. La compilation release est désormais une seule unité. Rien de ce que répond une page ne change.

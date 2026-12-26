@@ -740,7 +740,11 @@ komutunla aynı güvenle hazırlar: senin ortamınla ve hazırlık için hâlâ 
 içindeki bir ad, onu `env!` ya da `option_env!` ile soran bir sayfaya ya da kütüphaneye, yerelde
 olduğu gibi ulaşır. `RUSTERPRET_` ile başlayan bir ad Rusterpret'e ayrılmıştır: 0.1.27'den beri
 `[env]` altında böyle bir ad ayarlayan bir yapılandırma, `force` olsun olmasın, arayüz açıkken de
-kapalıyken de bu adla birlikte 501 alır. Arayüz açıkken ise, proje için geçerli bir cargo yapılandırması `[env]`
+kapalıyken de bu adla birlikte 501 alır. 0.1.41'den beri aynısı, programların yükleyicisinin ya da
+bir kabuğun başlatmada okuduğu bir değişken için de geçerlidir (`LD_*`, `DYLD_*`, `BASH_ENV`, `ENV`,
+`BASH_FUNC_*`, `SHELLOPTS`, `BASHOPTS`, `PS4`, `IFS`): proje, arayüz açıkken de kapalıyken de 501
+alır. 0.1.16'dan 0.1.40'a kadar `[env]` altındaki `LD_PRELOAD`, adını verdiği kütüphaneyi derleyiciye
+ve Rusterpret'in süreçlerine yüklüyordu. Arayüz açıkken ise, proje için geçerli bir cargo yapılandırması `[env]`
 ayarladığı anda, sayfa ne sorarsa sorsun proje 501 alır; yanıt hiçbir adı, hiçbir değeri ve hiçbir
 dosyayı anmaz. Arayüz açıkken, onu yöneten bir programın ya da bir sayfanın yazabildiklerine, yani
 sunulan klasörün noktasız dosyalarına karşı korur: bunlar `Cargo.toml` yazabilir ama hiçbir `.cargo`
@@ -1605,8 +1609,8 @@ denetlendi. Makinenin açılıp açılmadığı, neye mal olduğu ve dayanıp da
 ## Komut satırı
 
 ```
-rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--cargo-limit <seconds>] [--lock-limit <seconds>] [--api [--host <name>]]
-rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api] [--host <name>]] [--analysis-limit <seconds>] [--cargo-limit <seconds>] [--lock-limit <seconds>]
+rusterpret [serve] [<folder> | <file.rs>] [--port <port>] [--analysis-limit <seconds>] [--analysis-memory <MiB>] [--cargo-limit <seconds>] [--lock-limit <seconds>] [--api [--host <name>]]
+rusterpret mcp [<folder> | <file.rs>] [--port <port> [--api] [--host <name>]] [--analysis-limit <seconds>] [--analysis-memory <MiB>] [--cargo-limit <seconds>] [--lock-limit <seconds>]
 rusterpret playground [--port <port>] [--preview-port <port> | --one-address] [--sessions <number>] [--idle <seconds>] [--lifetime <seconds>] [--call-limit <seconds>] [--host <name>] [--machine <program> --kernel <file> --image <file> [--memory <MiB>] [--processors <number>]]
 rusterpret cache [prune [--all] [--dry-run]]
 ```
@@ -1635,6 +1639,20 @@ dinlemez. `--port` ile siteyi bir tarayıcıya da sunar.
 süredir; 1 ile 3600 arasında tam saniye olarak verilir. Varsayılan değer 30'dur. 0.1.32'den beri bu,
 standart kütüphane olmadan başlamış bir sunucu onu hazırlarken bir isteğin standart kütüphaneyi
 bekleyeceği en uzun süredir de.
+
+`--analysis-memory` (0.1.41'den beri), bir sayfanın tek bir analiz sürecinin alabileceği en fazla
+adres alanıdır; 1024 ile 1048576 arasında MiB olarak verilir. Onsuz, önceden olduğu gibi böyle bir
+sınır yoktur: derleyiciye devasa bir şey inşa ettiren kaynak, süre sınırına kadar sistemin verdiğini
+alır. Onunla analiz süreci `/bin/sh` üzerinden `ulimit -v` ile başlatılır; sayı bir sayı olarak
+denetlenir ve kabuğun metni olarak değil, her zaman bir argüman olarak aktarılır. Sınırın durdurduğu
+kaynak, derleyicinin yanıtladığı gibi yanıtlanır: bir tanısı varsa onunla ("tried to allocate more
+memory than available to compiler"), yoksa 503 ve analiz sürecinin sona erdiği ve sınırına ulaşmış
+olabileceği cümlesiyle; sonraki isteğe yeni bir süreç yanıt verir. Sistem sınırı reddederse sunucu
+başlamaz (çıkış kodu 2). Arayüzün `about` çağrısı onu `analysis_memory_mib` olarak gösterir. Yapmadığı
+üç şey: kullanılan bellekten daha fazlası olan adres alanını sınırlar, bu yüzden yaklaşık 2048'in
+altındaki bir sınır sıradan bir analizi durdurabilir; bir projenin bağımlılıkları için cargo
+çağrılarını ve standart kütüphanenin hazırlığını sınırlamaz; macOS ise seçeneği kabul eder ama
+uygulamaz, bunu da başlangıç bir satırla söyler.
 
 `--cargo-limit`, bir cargo çağrısının sürebileceği süredir; bir projenin bağımlılıkları ve standart
 kütüphane için geçerlidir, 1 ile 3600 arasında tam saniye olarak verilir. Varsayılan değer
@@ -1941,7 +1959,13 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
   hazırlanır.
 - Bağlantı başına bir thread, keep-alive yok. Bu, tek bir makine için bir geliştirme sunucusudur.
 - Yorumlayıcı bir sayfayı kendisi durdurduğunda, bir sınırda ya da çalıştıramadığı bir şeyde, standart
-  çıktının tamponunda hâlâ duran çıktı kaybolur. Son satır sonuna kadar olan her şey log'dadır.
+  çıktının tamponunda hâlâ duran çıktı 0.1.41'den beri log'a yazılır; 0.1.40'a kadar son satır
+  sonundan sonrası kayboluyordu. Sayfa yazdırırken, örneğin kendine ait bir `Display` içinde
+  durdurulduğunda hâlâ kaybolur, çünkü standart çıktı o anda kilitlidir. Bunun için standart
+  kütüphanenin kapanışı durdurmadan sonra 1,000,000 adımlık bir payla çalışır. Sayfanın global bir
+  ayırıcısı, tampon serbest bırakılırken bu payın içinde çalışabilir ve orada yaptığı gerçekleşir:
+  sunulan klasörde bir dosya yazabilir ya da ikinci bir mesaj yazdırabilir. Yanıt, durdurmanın yanıtı
+  olarak kalır.
 - MCP sunucusu bildirim göndermez. Bir istemci, değişen bir dosyayı yeniden sorduğunda öğrenir.
   Sunucu, MCP'nin resmî TypeScript istemcisiyle ve bir Mac'te Codex CLI 0.174.0 ile Claude Code
   2.1.336 ile denetlendi (0.1.14); Linux'ta hiçbir asistan onu kullanmadı.

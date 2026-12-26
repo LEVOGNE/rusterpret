@@ -10,6 +10,72 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 
 ---
 
+## 0.1.41 (2026-12-26)
+
+**Bir güvenlik düzeltmesi, kendi yazmadığı bir projeyi sunan herkes için: güncelleyin.** 0.1.16'dan 0.1.40'a kadar bir proje, cargo yapılandırması üzerinden, programlar için arayüz olmadan, derleyiciye ve Rusterpret'in kendi süreçlerine bir kütüphane yükletebiliyordu (aşağıdaki ilk bölüm). Güncelleyene kadar `--api` olmadan yalnızca cargo yapılandırmasını bildiğiniz projeleri sunun.
+
+Bunun yanında 0.1.41, envanterin sonraya bıraktığı yanlış sonuçlardan ikisini kapatır, bir analiz için bir bellek sınırını seçenek olarak ekler ve 0.1.40'ın hatasından sonra bir release'in nasıl ölçüldüğünü değiştirir; 0.1.40'ın 0.1.39 hakkındaki iddiası aşağıdaki 0.1.40 bölümünde düzeltilmiştir.
+
+### Güvenlik: bir projenin `[env]` altındaki bir yükleyici değişkeni (0.1.16'dan 0.1.40'a kadar)
+
+- **Yanlış olan.** Projedeki bir cargo yapılandırması, cargo'nun başlattığı programlar için değişkenler ayarlayabilir (`[env]`). Orada `LD_PRELOAD` ile, adını verdiği kütüphane, cargo'nun bağımlılıklar için başlattığı derleyiciye ve onlar için Rusterpret'in kendi süreçlerine yükleniyordu, 0.1.20'den beri, yani analizin `[env]` değişkenlerini aldığından beri, bir sayfanın analiz sürecine de: bir isteğin yolunda, programlar için arayüz olmadan yabancı yerel kod. Arayüzün arkasında `[env]` zaten bütünüyle reddediliyordu. 0.1.41'in incelemesi buldu; yükleyicinin dosyayı analiz sürecine yüklemeye çalıştığını gördü.
+- **Ne zamandan beri, bir tahminle değil bir çalıştırmayla.** Yüklendiği programı not eden ve `[env]` altında adı verilen bir kütüphane, 0.1.15, 0.1.16 ve 0.1.17 derlemeleriyle ve kurulu 0.1.25, 0.1.30, 0.1.35 ve 0.1.40 ile: 0.1.15 onu hiçbir şeye yüklemedi, sonrakilerin her biri `rustc` ve `rusterpret` içine yükledi ve her biri sayfayı 200 ile yanıtladı (`research/2026-12-26-0.1.41/loader-variable/`). Aradaki sürümler çalıştırılmadı.
+- **Düzeltme.** Yapılandırması, programların yükleyicisinin ya da bir kabuğun başlatmada okuduğu bir değişkeni ayarlayan bir proje, cargo herhangi bir şeyi derlemeden önce, arayüz açıkken de kapalıyken de, 501 ve onu adlandıran bir cümleyle yanıtlanır: `LD_*` (ld.so), `DYLD_*` (dyld) ve kabuk için `BASH_ENV`, `ENV`, `BASH_FUNC_*`, `SHELLOPTS`, `BASHOPTS`, `PS4` ve `IFS`. Değişkeni sessizce dışarıda bırakmak seçilmedi: bir sayfanın `env!` çağrısı o zaman yereldekinden başka bir değer görürdü. İkinci bir sınır olarak bu adlar bir yapılandırmadan hiçbir zaman bir analiz sürecine aktarılmaz. Kullanıcının sunucunun kendi ortamında ayarladığı olduğu gibi kalır: orası onun makinesidir.
+- **Ne olmadığı.** Yerelde böyle bir projenin `cargo run` komutu aynı kütüphaneyi aynı makinedeki aynı derleyiciye yükler: proje geliştiricinin kendisinindir. Düzeltme bu projenin kuralını tutar: bir isteğin yolunda hiçbir yabancı yerel kod çalışmaz. Derleyiciye kod yükleten bayraklar (`-Zcodegen-backend`, LLVM eklentileri) zaten reddediliyordu: bir yapılandırmanın bayraklarından yalnızca sekiz tür ve `-C`'nin iki ayarı alınır. Hazırlığı yerelde kendine ait kod çalıştıracak bir bağımlılık, önceden olduğu gibi, cargo'dan derlemesi istenmeden önce reddedilir.
+
+### Durdurulmuş bir sayfanın yazdırdıkları
+
+- **Yorumlayıcı bir sayfayı durdurduğunda standart çıktının tamponu yazılır** (W6): adım, yığın, derinlik ya da bellek sınırında, çalıştıramadığı bir şeyde ve arayüzün bir reddinde. 0.1.40'a kadar bir sayfanın son satır sonundan sonra yazdırdığı o zaman kayboluyordu. Yorumlayıcı artık durdurmadan sonra standart kütüphanenin kapanışını (`std::rt::cleanup`) yeni bir yığın üzerinde ve 1,000,000 adımlık bir payla çalıştırır ve onun yazdığını alır; yanıtın adımları ve mesajı durdurmanınkiler olarak kalır.
+- **O payın içinde ne çalışabilir:** kapanışın kendisi ve kapanışın ulaştığı yerde sayfanın kodu. Tamponu serbest bırakan, sayfanın global bir ayırıcısı için gösterildi: hiç bitmeyen bir `dealloc` ile tampon log'dadır, pay tükenir ve yanıt, aynı süreden sonra, durdurmanın yanıtıdır. Böyle bir ayırıcının payın içinde yaptığı gerçekleşir: inceleme birine sunulan klasörde bir dosya yazdırdı ve birini panikletti; bu, log'a durdurmanın mesajının yanına ikinci bir mesaj koydu. Sayfanın hiçbir panik kancası çalışmadı ve hiçbir şey takılmadı.
+- **Hâlâ kaybolan:** yazdırırken, örneğin kendine ait bir `Display` içinde durdurulan bir sayfanın tamponunda duran. Standart çıktı o zaman kilitlidir ve kapanış kilidi yalnızca serbestse alır, yereldeki gibi.
+
+### Bir standart akışı kapatan bir sayfa
+
+- **0, 1 ve 2 tanımlayıcılarının `close` çağrısı bir kez başarılı olur** (W8) ve ikinci kez "bad file descriptor" yanıtını verir. Bir sayfanın kapalı bir standart çıktıya ya da hataya yazdırdığı, standart kütüphanenin yuttuğu bu hatayla yanıtlanır, kapalı bir standart girdiden bir okuma da öyle. Yerel programla karşılaştırıldı: kapatmadan önceki satır yazdırılır, sonrasında hiçbir şey, flush başarılı olur, yanıt aynıdır. 0.1.40 kapatmadan sonraki satırı yazdırıyordu. Kapalı bir standart akış üzerinde `fcntl` ve `isatty` de "bad file descriptor" yanıtını verir (incelemenin F23 maddesi, ilk adayda bulundu: açık bir akış için olduğu gibi yanıt veriyorlardı).
+- **Böyle bir kapatmadan sonra açılan ya da kopyalanan bir tanımlayıcı 501 ile reddedilir.** Yerelde boş 0, 1 ya da 2 numarasını alır ve sayfanın sonradan yazdırdığı o dosyaya gider: yerel program dosyada `into the file 4` bıraktı. Numarayı bu biçimde vermek inşa edilmedi ve metni yutan bir yanıt üçüncü bir sonuç olurdu. İncelemenin bulduğu, bu sürümden daha eski iki durum daha artık yereldekinden farklı yanıt vermek yerine 501 ile reddedilir: açık bir standart akışın kopyası (standart çıktının `try_clone` çağrısı "bad file descriptor" veriyordu) ve standart girdiye bir yazma.
+
+### Bir analiz için bir bellek sınırı
+
+- **`--analysis-memory <MiB>`, varsayılan olarak kapalı** (H5): bir analizin bir süre sınırı vardı ama bellek sınırı yoktu ve derleyiciye devasa bir şey inşa ettiren kaynak sistemin verdiğini alıyordu. Seçenekle bir sayfanın analiz süreci `/bin/sh` üzerinden `ulimit -v` ile, 1024'ten 1048576 MiB'a kadar adres alanıyla başlatılır. Kabuğun metni sabittir, sayı denetlenir ve bir argüman olarak aktarılır, kabuk da yoluyla adlandırılır. 4096 ile 16 GiB'lık bir static, 12 ms'de derleyicinin tanısıyla ("tried to allocate more memory than available to compiler") yanıtlanır ve sonraki sayfa sunulur.
+- **Sınırın bir süreci tanı olmadan sonlandırdığı yerde** yanıt, sona eren bir analiz sürecinin 503'üdür, sınırına ulaşmış olabileceği cümlesiyle; sonraki isteğe yeni bir süreç yanıt verir. Cümle yalnızca sürecin bir sinyalle sonlandırıldığı yerde durur; başlatılamayan bir analiz süreci onsuz yanıtlanır (incelemenin N2 maddesi).
+- **Sistem sınırı reddederse sunucu başlamaz** ve nedenini 2 çıkış koduyla söyler: bir sınırın istendiği yerde hiçbir analiz sınırsız çalışmaz.
+- **Arayüz üzerinden** `about`, `analysis_memory_mib` değerini, sayıyı ya da null'u gösterir.
+- **Yapmadığı:** varsayılan değildir; kullanılan belleği değil adres alanını sınırlar; bağımlılıklar için cargo çağrıları ve standart kütüphanenin hazırlığı sınırlanmaz; macOS seçeneği kabul eder ama uygulamaz ve başlangıç bunu söyler.
+
+### Bir release'in ölçümü
+
+- **Bir ölçümün iki programı da kurulu programlardır.** Aday paketlenir ve paket checkout'un dışına kurulur, önceki sürümün crates.io'dan kurulması gibi; `measure.py` onu `--newer` ile alır, iki programın boyutunu ve hash'inin ilk hanelerini günlüğe yazar ve aynı biçimde derlenip derlenmediklerini söyler. Release yöntemi bunu, 0.1.40'ın bir gün önce getirdiği ve hiçbir kullanıcının sahip olmadığı iki programı ölçen "derlemeye karşı derleme" yerine ister.
+- **Eski bölümlerdeki yüzde 2.5'e kadar bir farkın değeri** artık `BENCHMARKS.md` içinde durur: bir kazanç, bir kayıp ya da bir bedel adlandıran 140 pasaj okundu, 46'sı geçerli kalır, 57'si bir derlemenin bölünmesinin verdiği büyüklüktedir, bunların 27'si bunu söylemeden, ve 37'si açıktır (`research/2026-12-26-0.1.41/retrospective.md`). Hiçbir eski sayı değiştirilmedi.
+
+### 0.1.41'de henüz desteklenmeyenler
+
+- 0.1.40'ın listeledikleri ve: bir standart akış kapatıldıktan sonra açılan ya da kopyalanan bir tanımlayıcı.
+
+### Testler
+
+- `what_stands_in_the_buffer_of_standard_output_is_logged_when_the_interpreter_stops_a_page`: üç sınır ve yazdırırken durdurulan bir sayfa; değişiklik olmadan kırmızıdır.
+- `the_closing_after_a_stop_is_bounded_where_code_of_the_page_runs_in_it`.
+- `closed_standard_streams_answer_like_native_rust`, sayfayı yerel olarak derler ve sekiz durumu onunla karşılaştırır.
+- `a_page_that_closes_standard_output_prints_nothing_more_and_ends_as_natively`, `a_file_opened_after_standard_output_was_closed_is_refused_where_natively_it_takes_its_number` ve `a_closed_standard_stream_answers_calls_on_it_as_the_native_program` (ikinci bir kapatma, `fcntl`, `isatty` ve bir okuma, yerel programın yazdırdığı sayılarla).
+- Bir isteği sınırında sonlandıran bir kilidin testi, sayfanın yazdırdığının o durdurmadan sonra log'a yazıldığını da tutar.
+- `a_limit_of_memory_bounds_an_analysis_process_and_the_server_keeps_serving`, `a_limit_of_memory_the_system_refuses_ends_the_start_and_no_server_runs_without_it` (Linux), `the_limit_of_memory_of_an_analysis_is_shown_through_the_interface` ve hatalı çağrılar arasında seçeneğin beş yanlış değeri, bunlardan biri `4096; id`.
+- `a_library_named_for_the_loader_under_env_of_a_project_is_loaded_into_no_process` (Linux), nereye yüklendiğini not eden kütüphaneyi derler ve hiçbir yere yüklenmediğini tutar; ret olmadan kırmızıdır. `a_variable_of_a_loader_or_a_shell_under_env_of_a_project_is_refused_and_starts_nothing` on değişken adlandırır.
+- `what_is_not_built_for_a_standard_stream_is_refused_and_the_rest_is_as_natively`: kapalı bir akış üzerinde `isatty`'nin errno'su, kapalı ve açık bir standart girdiye bir yazma, standart çıktının bir kopyası.
+- Sistemin reddettiği bir sınırın testinin bir süre sınırı vardır; o olmadan, konulan bir hatayla takılıyordu (incelemenin T15 maddesi).
+- `the_measurement_says_whether_the_two_programs_are_built_alike`, kurulu bir program ile bir checkout derlemesinin dört çiftini tanır.
+
+### Ölçülenler
+
+Kurulu adayın, kurulduğu haliyle 0.1.40'a karşı ölçümü etiketten önce çalışır; sayıları bu cümlenin yerini alır.
+
+### 0.1.41'in doğrulanması
+
+Etiketin durumu üzerinde `testctl.py full`, ondan önceki son adımdır; sonucu bu cümlenin yerini alır.
+
+Kodu yazmamış olan takımdan bir ajan 0.1.41'i yayımlanmış 0.1.40'a karşı turlar halinde inceledi (`review-0.1.41` dalı, orada `research/2026-12-26-0.1.41-review/`). İlk aday `a9636f71` üzerinde `fcntl` ve `isatty`'nin kapalı bir standart akış için açık bir akış için olduğu gibi yanıt verdiğini buldu (F23), düzeltildi; `82918200` üzerinde yeni seçeneği yabancı bir aracın çağrısı olarak denetledi, konulan altı hatayla, hepsi bulundu; `1e395f69` üzerinde hiçbir yanlış yanıt bulmadı ve yerel programa karşı standart akışların 54 durumunda 29'u yereldeki gibi yanıt verdi, 25'i reddedildi ve hiçbiri üçüncü bir sonuç değildi; 0.1.40'ta bu 14 idi. Adaydan daha eski olan `[env]` altındaki yükleyici değişkenini (P1), mutasyonlarının görünmeden koyabildiği üç hatayı (T14), süre sınırı olmayan bir testi (T15) ve yanıltıcı bir cümleyi (N2) buldu; dördü de işlendi. Son delta hakkındaki sözü bu cümlenin yerini alır.
+
+0.1.41'in hiçbir kısmı macOS'ta çalışmadı: Mac'teki ajan 2026-12-25 akşamından itibaren erişilebilir değildi. Ne 0.1.39'un son deltası ve etiketi ne 0.1.40 ne de 0.1.41 orada çalıştırıldı; `[env]` altında `DYLD_*` reddi yalnızca bir ad olarak çalıştı ve bellek sınırı orada uygulanmaz (envanterin P31 maddesi). Koordinatör 2026-12-26'da bir güvenlik düzeltmesinin bunu beklemeyeceğine karar verdi. Çalıştırma geldiğinde buraya eklenir.
+
 ## 0.1.40 (2026-12-26)
 
 0.1.40, yorumlayıcıya 0.1.38'in hızını geri verir. 0.1.39, yalnızca yorumlayan kodu yaklaşık yüzde 2 daha yavaş çalıştırıyordu, oysa yorumlayıcının hiçbir satırı değişmemişti: hazırlığın yeni kodu, derleyicinin programı bir release derlemesinin birimlerine nasıl böldüğünü kaydırmıştı. Release derlemesi artık tek bir birimdir. Bir sayfanın verdiği yanıtlarda hiçbir şey değişmez.

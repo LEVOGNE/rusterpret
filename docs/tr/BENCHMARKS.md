@@ -45,6 +45,49 @@ programa karşı çalıştırır, her çalıştırmadan önce sayfa önbelleğin
 süreçlerin kullandığını sayar ve bir bölümün diğer ölçümlerini yapar. `CONTRIBUTING.md` aşamalarını
 anlatır.
 
+## Eski bölümlerdeki yüzde 2.5'e kadar bir farkın değeri
+
+2026-12-26'da, 0.1.41 ile eklendi. 0.1.39'a kadar Rusterpret'in release derlemesi 16 birime
+bölünüyordu ve bu bölünme derlemenin klasörüne bağlıydı: aynı kaynak, iki klasörde derlendiğinde,
+yalnızca yorumlayan kodu yaklaşık yüzde 2.5'e kadar farklı hızlarda çalıştırıyordu (değişiklik
+günlüğü, "0.1.40'ın yayını"). Aşağıdaki bölümlerin tümü böyle derlemelerle ölçüldü, çoğu
+crates.io'dan kurulmuş bir programa karşı bir checkout'un derlemesi olarak. Dolayısıyla süresi
+yorumlayıcının süresi olan bir istekte, iki sürüm arasındaki bu büyüklükte bir fark, hiçbirinde
+programların bir farkı olarak gösterilmiş değildir. Eski sayılar ölçüldükleri gibi kalır; bu paragraf
+onların nasıl okunacağını söyler.
+
+Bütün bölümler ve envanter, iki sürüm ya da iki derleme arasında bir kazanç, bir kayıp ya da bir
+bedel adlandıran cümleler için okundu: 140 pasaj (`research/2026-12-26-0.1.41/retrospective.md`, her
+pasaj, sayıları ve yüzde olarak farkıyla; tablolar yalnızca bir pasajın onlara işaret ettiği yerde
+okundu, ham dosyalar ise hiç okunmadı).
+
+- **46'sı geçerli kalır:** fark yüzde 2.5'in çok üstündedir ya da yorumlayıcının hızına bağlı
+  değildir. Aralarında 0.1.23'ün hazırlık başına 2.6 ms'si, yaklaşık yüzde 40, nedeni kodda ve
+  düzeltmeden sonra ortadan kalkmış; 0.1.27'nin erken yanıtı, yüzde 7 ila 8, iki program aynı
+  biçimde derlendiğinde ve Mac'te de; 0.1.39'un bağımlılıklarının hazırlık başına 113 ms'si.
+- **57'si bir derlemenin verdiği büyüklüktedir.** Bunların 30'u bunu kendisi söyler ("derlemeyi
+  izler", "kazanç yok"). 27'si bunu söylemeden durur ya da programda bir neden adlandırır ve
+  gösterilmiş değildir: her şeyden önce 0.1.6'daki `math.rs`, bir farkın "diğer yarısı" koda
+  verilmişti, iki derleme arasında yüzde 2.7, aynı tabloda aynı kaynağın iki derlemesi arasındaki
+  yüzde 3.7'nin yanında; 0.1.17'de küçük bir sayfanın değişikliğinden sonraki istek, yüzde 1.1 ila
+  1.9, "her hazırlıkta sayfanın denetimine" verilmişti; ve 0.1.39'un yüzde 2.3'ü, aşağıdaki 0.1.39
+  bölümünde, envanterde ve 0.1.40'ın hatalarında hazırlığın yeni koduna verilmişti, orada düzeltme
+  cümlenin yanında durur. Nedensiz ve kuşkusuz duranlar: 0.1.35'in fib(27) ve adım sınırı, yüzde
+  3.3 ve 3.6 daha düşük, 0.1.24'ün "daha hızlı olan ve incelenmeyen" sekiz satırı, ve 0.1.30'un
+  fib(27)'si, yüzde 2.6 daha düşük.
+- **37'si açıktır:** bir derlemenin açıklayabileceğinden daha büyük ve hiç açıklanmamış. İki kurulu
+  sürüm arasındaki en büyüğü, 0.1.23'ün adım sınırıdır; 517 ila 524 ms'den 489 ila 498 ms'ye düştü ve
+  orada kaldı. Kurulu 0.1.36'nın sabah 31.5 ila 31.7 ms süren fib(27)'yi 36.6 ila 37.7 ms'de
+  çalıştırdığı akşam da bir derleme meselesi değildir: tek bir ikili dosya, yüzde 15.
+
+0.1.40'tan beri derleme tek bir birimdir ve 0.1.41'den beri bir release, iki programı da kurulduğu
+haliyle ölçülür.
+
+## 0.1.41
+
+İki programın da bir kullanıcının kurduğu haliyle ilk ölçümü. Sayıları etiketten önce bu cümlenin
+yerini alır.
+
 ## 0.1.40
 
 **Yayından sonra düzeltildi:** bu bölümün sayıları checkout derlemelerini karşılaştırır. Ardından
