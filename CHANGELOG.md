@@ -65,6 +65,7 @@ Not the full measurement of a release: 0.1.43 corrects two wrong answers, and th
 - **The request stopped by the step limit:** 477.877 and 480.983 ms with 0.1.40, 485.836 and 484.701 ms with 0.1.41, 483.655 and 482.837 ms with 0.1.42, 483.645 and 485.103 ms with 0.1.43.
 - **The same rounds one state of the program earlier** (before the correction of F25) gave 31.931 and 31.625 ms, 31.986 and 31.977 ms, 32.033 and 31.991 ms, 31.858 and 31.937 ms for the four versions.
 - What changed on the way of a request: the walk of a path reads two numbers from the table of the target instead of one constant, and for a target of Apple it asks whether a folder is the folder of a copy. Not measured apart.
+- **Added on 2026-12-27, the full measurement on a quiet machine:** every phase of `measure.py`, from 23:04 to 00:39, with 0.1.42 and 0.1.43 as installed from crates.io; all 37 waits for a load below 0.9 reached it (`BENCHMARKS.md`, `research/2026-12-26-0.1.43/measurement-full/`). Ten of twelve requests overlap, two lie lower and none higher. fib(27) takes 31.696 to 31.764 ms beside 31.549 to 32.250 ms, the request stopped by the step limit 477.198 to 486.877 ms beside 484.081 to 491.646 ms. One example program, `math.rs`, lies 1.6 percent higher, below the threshold. The first start with an empty cache folder, `endurance`, the pages with the interface, the playground and a project with a crate are as with 0.1.42.
 
 ### Verification of 0.1.43
 

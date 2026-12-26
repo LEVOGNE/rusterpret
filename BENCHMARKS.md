@@ -158,6 +158,64 @@ programs of a round. 15 rounds in turn, twice, the second time in reverse order,
 - **Not looked for:** which property of the machine code moves the time. The arms for it, the
   alignment of the loop and of functions and the order of the functions, are open (M16).
 
+### The full measurement of 0.1.43, added on 2026-12-27
+
+Measured from 23:04 on 2026-12-26 to 00:39 on a quiet machine, after the publication. Every phase of
+`measure.py` ran with both programs as installed from crates.io, 0.1.42 with 2,713,472 bytes and
+0.1.43 with 2,732,456 bytes; the log says "built alike"
+(`research/2026-12-26-0.1.43/measurement-full/`). All 37 waits for a load below 0.9 reached it, the
+longest after 125 s, and other processes used 0.02 to 0.06 processors during a run. The pressure of
+input and output the kernel reports, read every 30 s through the whole run, was 0.1 percent of the
+last 10 s in median, 32.5 percent at the p95 and 67.6 percent at most. The lowest and the highest
+median and p95 of three runs in turn, milliseconds.
+
+| Measurement | Samples | 0.1.42 median | 0.1.42 p95 | 0.1.43 median | 0.1.43 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| process start until the port is open | 20 | 7.440 to 7.734 | 7.844 to 9.228 | 7.261 to 7.405 | 8.131 to 10.013 |
+| first request of a fresh process | 20 | 36.762 to 43.773 | 55.036 to 59.571 | 36.113 to 38.825 | 45.850 to 53.892 |
+| request on a reused version, 7 lines | 5,000 | 0.182 to 0.190 | 0.240 to 0.254 | 0.161 to 0.199 | 0.202 to 0.239 |
+| request after an edit, 7 lines | 300 | 6.239 to 6.281 | 8.779 to 9.139 | 6.167 to 6.279 | 7.710 to 9.616 |
+| request after an edit, 59 lines | 300 | 7.925 to 8.017 | 10.648 to 11.719 | 7.951 to 8.020 | 9.214 to 11.012 |
+| request after an edit, type error | 300 | 10.395 to 10.568 | 11.598 to 14.906 | 10.399 to 10.516 | 12.537 to 15.151 |
+| request after an edit, 196 lines | 300 | 35.620 to 36.155 | 45.862 to 48.930 | 35.727 to 36.115 | 45.803 to 50.111 |
+| request after an edit of a module, 101 lines | 300 | 24.802 to 24.908 | 33.791 to 34.264 | 24.771 to 24.868 | 32.709 to 33.838 |
+| request fib(27) interpreted | 30 | 31.549 to 32.250 | 33.128 to 34.580 | 31.696 to 31.764 | 32.655 to 33.166 |
+| request stopped by the step limit | 10 | 484.081 to 491.646 | 496.290 to 505.831 | 477.198 to 486.877 | 486.261 to 507.262 |
+| form that stores a case (`sync_all`) | 300 | 66.984 to 67.043 | 78.158 to 78.186 | 66.993 to 67.096 | 78.152 to 100.675 |
+| form for a case that is stored already | 300 | 0.424 to 0.460 | 0.528 to 0.769 | 0.414 to 0.422 | 0.705 to 0.735 |
+
+- **The medians of ten rows overlap with those of 0.1.42, two lie lower and none higher:** the
+  process start, 7.261 to 7.405 ms beside 7.440 to 7.734 ms, and the form for a case that is stored
+  already, 0.414 to 0.422 ms beside 0.424 to 0.460 ms. Nothing in 0.1.43 was changed for either, and
+  neither is taken for a gain.
+- **The rows of the interpreter overlap:** fib(27) takes 31.696 to 31.764 ms beside 31.549 to 32.250
+  ms, the request stopped by the step limit 477.198 to 486.877 ms beside 484.081 to 491.646 ms. It
+  agrees with the rounds in turn above.
+- **Of the eleven example programs one lies outside,** `math.rs` with 3.267 to 3.315 ms beside 3.215
+  to 3.252 ms, 1.6 percent higher with the same steps: below the threshold of 4 percent, named and
+  not read as a loss.
+- **The first start with an empty cache folder** takes 14.29 to 14.96 s with 0.1.43 and 14.61 to
+  14.74 s with 0.1.42, three starts each in turn.
+- **`endurance`, three runs:** a preparation of 196 lines takes 35.4 to 35.6 ms in median with one
+  client and 35.5 to 35.7 ms with four clients on four pages on a quiet machine, and 100.9 to 101.6
+  ms while every processor is busy. After 5,001 preparations of one client the analysis process
+  holds 62.2 to 62.7 MiB of anonymous memory.
+- **24 pages, each asked once and edited twice, with the interface:** the server holds 43.5 MiB of
+  anonymous memory at the end with both programs, the analysis process 132.2 MiB with 0.1.43 and
+  135.1 MiB with 0.1.42.
+- **The long run of `measure.py`, four clients on four pages,** 100,000 preparations with 0.1.43 and
+  20,000 with 0.1.42: after 20,000 the analysis processes hold 338.9 MiB of anonymous memory where
+  0.1.42 holds 319.7 MiB, and 353.3 MiB after 100,000. One of the four of 0.1.43 stood at the higher
+  step of about 93 MiB from 20,000 on, the others near 73 MiB, as the four of 0.1.42 (M1 of the
+  inventory).
+- **The playground, three runs of 15 sessions:** a save until the preview shows it takes 20.9 to
+  21.1 ms in median; both processes of a session hold 147.3 to 147.9 MiB after 200 saves.
+- **A project with a crate, three runs:** the first start prepares the dependencies in 392 to 412
+  ms, later starts take 125 to 129 ms; the request after a change of the page takes 6.82 to 6.92 ms
+  in median, after a change of `Cargo.toml` 131.7 to 133.4 ms. With one package of other overflow
+  checks later starts take 248.48 to 248.94 ms and the request after a change of `Cargo.toml` 246.29
+  to 248.21 ms.
+
 ### 0.1.43 on a Mac, added on 2026-12-26
 
 Single runs of the published 0.1.43 on a Mac with Apple Silicon (macOS 27.3,
