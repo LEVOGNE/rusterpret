@@ -896,7 +896,8 @@ abgelehnt, und eine Ablehnung nennt kein Paket einer lokalen Bibliothek. Eine Se
 Bibliothek, die mit `env!` oder `option_env!` nach einer Variablen fragt, die cargo für ein Paket
 setzt, wie `CARGO_PKG_NAME`, bekommt den Wert, den `cargo run` ihr gibt, und ohne Schnittstelle auch
 einen Namen aus `[env]` der Konfiguration von cargo; eine Variable, die cargo und die Toolchain für
-den Bau selbst setzen, wie `LD_LIBRARY_PATH`, bekommt eine 501, die sie nennt. Seit 0.1.20 werden
+den Bau selbst setzen, wie `LD_LIBRARY_PATH`, bekommt eine 501, die sie nennt (für die
+Namen von macOS, `DYLD_LIBRARY_PATH` und `DYLD_FALLBACK_LIBRARY_PATH`, nicht unter macOS ausgeführt). Seit 0.1.20 werden
 zehn Flags für den Compiler so übernommen, wie `cargo run` sie übernimmt, aus `build.rustflags` oder
 `target.<…>.rustflags` in einer Konfiguration von cargo und aus `RUSTFLAGS` und seinen Verwandten in
 der Umgebung des Servers: `--cfg`, `--check-cfg`, die Lint-Stufen `-A`, `-W`, `-D`, `-F` und
@@ -1023,7 +1024,8 @@ Vektoroperationen über die hinaus, die die Bibliothek für Text verwendet, `f16
 Fast-Math-Intrinsics. Schon bei der Vorbereitung der Seite abgelehnt, in der Seite, einer lokalen
 Bibliothek oder einer Crate von crates.io gleichermaßen: eine Funktion, die der Lader des Systems
 vor oder nach `main` ausführt, weil ein Static sie in `.preinit_array`, `.init_array` oder
-`.fini_array` legt (auf macOS `__mod_init_func` und `__mod_term_func`), oder seit 0.1.30 in `.ctors`
+`.fini_array` legt (auf macOS `__mod_init_func` und `__mod_term_func`; der Test dazu wurde nicht unter
+macOS ausgeführt), oder seit 0.1.30 in `.ctors`
 oder `.dtors`, die nur manche Linker ausführen, Assembler mit `global_asm!`, eine nackte Funktion
 und ein `asm!` irgendwo im Code, weil sein Text nicht gelesen wird, und eine
 Funktion oder ein Static, die unter einem festen Symbolnamen mit `#[no_mangle]` oder
@@ -1717,7 +1719,8 @@ mehr ist als der genutzte Speicher, sodass eine Grenze unter etwa 2048 eine gew�
 stoppen kann; sie begrenzt weder die Aufrufe von cargo für die Abhängigkeiten eines Projekts noch
 die Vorbereitung der Standardbibliothek; und unter macOS, das keine Grenze des Adressraums hat,
 die sich setzen ließe, wird die Option angenommen und begrenzt nichts, was der Start in einer Zeile
-sagt und `about` der Schnittstelle als `analysis_memory_enforced`. In 0.1.41 war das versprochen
+sagt und `about` der Schnittstelle als `analysis_memory_enforced` (für 0.1.42 auf einem Mac
+ausgeführt, siehe den Changelog). In 0.1.41 war das versprochen
 und nicht so: Unter macOS endete der Server bei seinem Start mit Exit-Code 2, wenn die Option
 angegeben war (korrigiert in 0.1.42).
 
@@ -2078,7 +2081,8 @@ Compilers sind englisch.
   ändert oder der Server startet. Ein Server, der eine einzelne Datei ausliefert, liest keine
   `Cargo.toml`. Mit eingeschalteter Schnittstelle startet der Server nicht, wenn der Cache-Ordner im
   ausgelieferten Ordner unter einem ersten Namen ohne Punkt liegt, wie `~/Library/Caches/rusterpret`
-  unter macOS, wenn der Home-Ordner selbst ausgeliefert wird; `RUSTERPRET_CACHE` nennt dann einen
+  unter macOS, wenn der Home-Ordner selbst ausgeliefert wird (dieser Fall wurde nicht unter macOS
+  ausgeführt); `RUSTERPRET_CACHE` nennt dann einen
   anderen Ordner. Was cargo geprüft hat, bleibt im Cache-Ordner, in einem Ordner je Projekt.
 - Seit 0.1.20 bekommen eine Seite und eine lokale Bibliothek aus cargos eigenen Aufrufen des
   Compilers, was cargo einem Paket nativ gibt: die Stufen von `[lints]` in `Cargo.toml`, zehn Flags

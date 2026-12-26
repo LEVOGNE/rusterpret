@@ -870,7 +870,8 @@ kütüphane de reddedilir ve bir ret, yerel bir kütüphanenin hiçbir paketini 
 `option_env!` ile cargo'nun bir paket için ayarladığı bir değişkeni, örneğin `CARGO_PKG_NAME`'i
 soran bir sayfa ya da kütüphane, `cargo run` komutunun ona verdiği değeri alır; arayüz kapalıyken
 cargo yapılandırmasının `[env]` içindeki bir adı da öyle. Cargo'nun ve toolchain'in derlemenin
-kendisi için ayarladığı bir değişken, örneğin `LD_LIBRARY_PATH`, onu adlandıran bir 501 alır.
+kendisi için ayarladığı bir değişken, örneğin `LD_LIBRARY_PATH`, onu adlandıran bir 501 alır (macOS'un adları
+`DYLD_LIBRARY_PATH` ve `DYLD_FALLBACK_LIBRARY_PATH` için macOS'ta çalıştırılmadı).
 0.1.20'den beri on derleyici bayrağı, `cargo run` nasıl alıyorsa öyle alınır; bir cargo
 yapılandırmasındaki `build.rustflags` ya da `target.<…>.rustflags` ayarından ve sunucunun
 ortamındaki `RUSTFLAGS` ile akrabalarından: `--cfg`, `--check-cfg`, lint düzeyleri `-A`, `-W`, `-D`,
@@ -992,7 +993,8 @@ crates.io dışındaki bir registry'den gelen crate'ler, yabancı fonksiyonlar, 
 kütüphanenin metin için kullandıklarının ötesindeki vektör işlemleri, `f16`, `f128` ve fast-math
 intrinsic'leri. Sayfa hazırlanırken, sayfada, yerel bir kütüphanede ya da crates.io'dan bir crate'te
 aynı şekilde reddedilenler: bir static onu `.preinit_array`, `.init_array` ya da `.fini_array` içine
-koyduğu için (macOS'ta `__mod_init_func` ve `__mod_term_func`) ya da 0.1.30'dan beri yalnızca bazı
+koyduğu için (macOS'ta `__mod_init_func` ve `__mod_term_func`; bunun testi
+macOS'ta çalıştırılmadı) ya da 0.1.30'dan beri yalnızca bazı
 bağlayıcıların çalıştırdığı `.ctors` veya `.dtors` içine koyduğu için sistemin yükleyicisinin
 `main`'den önce ya da sonra çalıştırdığı bir fonksiyon, `global_asm!` ile assembly, çıplak bir
 fonksiyon ve kodun herhangi bir yerindeki bir `asm!`, çünkü metni okunmaz, ve `#[no_mangle]` ya da
@@ -1654,7 +1656,8 @@ başlamaz (çıkış kodu 2). Arayüzün `about` çağrısı onu `analysis_memor
 altındaki bir sınır sıradan bir analizi durdurabilir; bir projenin bağımlılıkları için cargo
 çağrılarını ve standart kütüphanenin hazırlığını sınırlamaz; ve ayarlanacak bir adres alanı sınırı
 olmayan macOS'ta seçenek kabul edilir ve hiçbir şeyi sınırlamaz; bunu başlangıç bir satırla,
-arayüzün `about` çağrısı da `analysis_memory_enforced` olarak söyler. 0.1.41'de bu söz verilmişti
+arayüzün `about` çağrısı da `analysis_memory_enforced` olarak söyler (0.1.42 için bir Mac'te
+çalıştırıldı, changelog'a bakın). 0.1.41'de bu söz verilmişti
 ama öyle değildi: macOS'ta seçenek verildiğinde sunucu başlangıcında çıkış kodu 2 ile sona eriyordu
 (0.1.42'de düzeltildi).
 
@@ -2001,7 +2004,8 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
   `Cargo.lock` ya da bir cargo yapılandırma dosyası değişene ya da sunucu başlayana kadar saklanır.
   Tek bir dosya sunan bir sunucu hiçbir `Cargo.toml` okumaz. Arayüz açıkken, önbellek klasörü
   sunulan klasörün içinde noktasız bir ilk adın altındaysa sunucu başlamaz; örneğin macOS'te kişi
-  kendi ev klasörünü sunduğunda `~/Library/Caches/rusterpret` böyledir ve `RUSTERPRET_CACHE` o zaman
+  kendi ev klasörünü sunduğunda `~/Library/Caches/rusterpret` böyledir (bu durum macOS'ta
+  çalıştırılmadı) ve `RUSTERPRET_CACHE` o zaman
   başka bir klasörü adlandırır. Cargo'nun denetledikleri önbellek klasöründe, proje başına bir
   klasörde kalır.
 - 0.1.20'den beri bir sayfa ve yerel bir kütüphane, cargo'nun bir pakete native olarak verdiklerini

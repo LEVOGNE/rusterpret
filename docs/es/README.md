@@ -878,7 +878,8 @@ biblioteca local. Una página o una biblioteca que pregunta con `env!` u `option
 variable que cargo fija para un paquete, como `CARGO_PKG_NAME`, recibe el valor que le da
 `cargo run`, y sin la interfaz también un nombre de `[env]` de la configuración de cargo; una
 variable que cargo y la toolchain fijan para la propia compilación, como `LD_LIBRARY_PATH`, recibe
-un 501 que la nombra. Desde la 0.1.20 diez flags para el compilador se toman como los toma
+un 501 que la nombra (para los nombres de macOS, `DYLD_LIBRARY_PATH` y
+`DYLD_FALLBACK_LIBRARY_PATH`, no ejecutado en macOS). Desde la 0.1.20 diez flags para el compilador se toman como los toma
 `cargo run`, de `build.rustflags` o `target.<…>.rustflags` en una configuración de cargo y de
 `RUSTFLAGS` y sus parientes en el entorno del servidor: `--cfg`, `--check-cfg`, los niveles de lint
 `-A`, `-W`, `-D`, `-F` y `--force-warn`, `--cap-lints`, `-C overflow-checks` y
@@ -1001,7 +1002,7 @@ más allá de las que la biblioteca usa para el texto, `f16`, `f128` y los intr�
 Rechazado ya al preparar la página, en la página, una biblioteca local o un crate de crates.io por
 igual: una función que el cargador del sistema ejecuta antes o después de `main` porque un static la
 pone en `.preinit_array`, `.init_array` o `.fini_array` (en macOS `__mod_init_func` y
-`__mod_term_func`), o desde la 0.1.30 en `.ctors` o `.dtors`, que solo algunos enlazadores
+`__mod_term_func`; su prueba no se ejecutó en macOS), o desde la 0.1.30 en `.ctors` o `.dtors`, que solo algunos enlazadores
 ejecutan, el ensamblador con `global_asm!`, una función desnuda y un `asm!` en cualquier
 parte del código, porque su texto no se lee, y una función o un static exportados con un nombre de
 símbolo fijo mediante `#[no_mangle]` o `#[export_name]`, que de forma nativa pueden ocupar el lugar
@@ -1680,7 +1681,7 @@ direcciones, que es más que la memoria en uso, así que un límite por debajo d
 detener un análisis corriente; no limita las llamadas de cargo para las dependencias de un
 proyecto, ni la preparación de la biblioteca estándar; y en macOS, que no tiene ningún límite de
 espacio de direcciones que fijar, la opción se acepta y no limita nada, lo que el arranque dice en
-una línea y `about` de la interfaz como `analysis_memory_enforced`. En la 0.1.41 eso se prometió y
+una línea y `about` de la interfaz como `analysis_memory_enforced` (ejecutado en un Mac para la 0.1.42, véase el changelog). En la 0.1.41 eso se prometió y
 no era así: en macOS el servidor terminaba en su arranque con código de salida 2 cuando se daba la
 opción (corregido en la 0.1.42).
 
@@ -2030,7 +2031,7 @@ están en inglés.
   servidor. Un servidor que sirve un solo archivo no lee ningún `Cargo.toml`. Con la interfaz
   activa, el servidor no arranca cuando la carpeta de caché está dentro de la carpeta servida bajo
   un primer nombre sin punto, como `~/Library/Caches/rusterpret` en macOS cuando se sirve la propia
-  carpeta personal; `RUSTERPRET_CACHE` nombra entonces otra carpeta. Lo que cargo comprobó se queda
+  carpeta personal (ese caso no se ejecutó en macOS); `RUSTERPRET_CACHE` nombra entonces otra carpeta. Lo que cargo comprobó se queda
   en la carpeta de caché, en una carpeta por proyecto.
 - Desde la 0.1.20 una página y una biblioteca local reciben de las propias llamadas de cargo al
   compilador lo que cargo da a un paquete de forma nativa: los niveles de `[lints]` en `Cargo.toml`,

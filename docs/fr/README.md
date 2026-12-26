@@ -888,7 +888,8 @@ et un refus ne nomme aucun paquet d'une bibliothèque locale. Une page ou une bi
 demande avec `env!` ou `option_env!` une variable que cargo définit pour un paquet, comme
 `CARGO_PKG_NAME`, reçoit la valeur que `cargo run` lui donne, et sans l'interface un nom de `[env]`
 de la configuration de cargo aussi ; une variable que cargo et la toolchain définissent pour le
-build lui-même, comme `LD_LIBRARY_PATH`, reçoit un 501 qui la nomme. Depuis la 0.1.20, dix flags
+build lui-même, comme `LD_LIBRARY_PATH`, reçoit un 501 qui la nomme (pour les noms de macOS,
+`DYLD_LIBRARY_PATH` et `DYLD_FALLBACK_LIBRARY_PATH`, non exécuté sur macOS). Depuis la 0.1.20, dix flags
 pour le compilateur sont repris comme `cargo run` les reprend, depuis `build.rustflags` ou
 `target.<…>.rustflags` dans une configuration de cargo et depuis `RUSTFLAGS` et ses parents dans
 l'environnement du serveur : `--cfg`, `--check-cfg`, les niveaux de lint `-A`, `-W`, `-D`, `-F` et
@@ -1018,7 +1019,8 @@ externes, l'assembleur en ligne, les opérations vectorielles au-delà de celles
 utilise pour le texte, `f16`, `f128` et les intrinsèques fast-math. Refusé dès la préparation de la
 page, dans la page, une bibliothèque locale ou une crate de crates.io de la même façon : une
 fonction que le chargeur du système exécute avant ou après `main` parce qu'un static la place dans
-`.preinit_array`, `.init_array` ou `.fini_array` (sur macOS `__mod_init_func` et `__mod_term_func`),
+`.preinit_array`, `.init_array` ou `.fini_array` (sur macOS `__mod_init_func` et `__mod_term_func` ; le test n'en a pas été
+exécuté sur macOS),
 ou depuis la 0.1.30 dans `.ctors` ou `.dtors`, que seuls certains éditeurs de liens exécutent,
 l'assembleur avec `global_asm!`, une fonction nue et un `asm!` où que ce soit dans le code, parce
 que son texte n'est pas lu, et une fonction ou un static exportés sous un nom de symbole fixe avec
@@ -1708,7 +1710,7 @@ si bien qu'une limite en dessous d'environ 2048 peut arrêter une analyse ordina
 pas les appels de cargo pour les dépendances d'un projet, ni la préparation de la bibliothèque
 standard ; et sur macOS, qui n'a pas de limite d'espace d'adressage à fixer, l'option est acceptée
 et ne borne rien, ce que le démarrage dit dans une ligne et `about` de l'interface comme
-`analysis_memory_enforced`. Dans la 0.1.41, cela était promis et n'était pas le cas : sur macOS, le
+`analysis_memory_enforced` (exécuté sur un Mac pour la 0.1.42, voir le journal des modifications). Dans la 0.1.41, cela était promis et n'était pas le cas : sur macOS, le
 serveur se terminait à son démarrage avec le code de sortie 2 quand l'option était donnée (corrigé
 dans la 0.1.42).
 
@@ -2065,7 +2067,7 @@ compilateur sont en anglais.
   change, ou que le serveur démarre. Un serveur qui sert un seul fichier ne lit aucun `Cargo.toml`.
   Avec l'interface active, le serveur ne démarre pas quand le dossier de cache se trouve dans le
   dossier servi sous un premier nom sans point, comme `~/Library/Caches/rusterpret` sur macOS quand
-  on sert son propre dossier personnel ; `RUSTERPRET_CACHE` nomme alors un autre dossier. Ce que
+  on sert son propre dossier personnel (ce cas n'a pas été exécuté sur macOS) ; `RUSTERPRET_CACHE` nomme alors un autre dossier. Ce que
   cargo a vérifié reste dans le dossier de cache, dans un dossier par projet.
 - Depuis la 0.1.20, une page et une bibliothèque locale reçoivent des propres appels du compilateur
   par cargo ce que cargo donne nativement à un paquet : les niveaux de `[lints]` dans `Cargo.toml`,
