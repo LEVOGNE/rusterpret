@@ -52,8 +52,11 @@ a measurement are built the same way: every phase of `measure.py` ran on the rel
 after 115 s, and other processes used 0.01 to 0.04 processors during a run, counted in every phase
 now (see the changelog). The pressure of input and output the kernel reports, read every 30 s, was
 0.1 percent of the last 10 s in median, 38.9 percent at the p95 and 71.9 percent at most. The same
-against the release build of 0.1.39 runs before the tag; its numbers take the place of this
-sentence (`research/2026-12-25-0.1.40/`).
+against the release build of 0.1.39 (`4dfd9470`, 3,081,352 bytes) ran from 00:25 to 02:05: all 38
+waits reached the load, the longest after 185 s; one run of the phase `reread` was repeated,
+because other processes had used 1.41 processors during it, and other processes used 0.02 to 0.04
+processors during the runs that were kept; the pressure was 0.1 percent in median, 40.7 percent at
+the p95 and 68.9 percent at most (`research/2026-12-25-0.1.40/`).
 
 | Environment | Value |
 | --- | --- |
@@ -104,8 +107,34 @@ milliseconds.
   0.1.39, inside the spread of its rounds (8.648 to 9.116, 8.678 to 8.925 and 8.735 to 9.475 ms).
   One unit gives fib(27) and the step limit the speed of 0.1.38 back and does not make every
   program faster (`interpreter-speed/rounds-7-pages.txt`).
+Against the release build of 0.1.39:
+
+| Measurement | Samples | 0.1.39 median | 0.1.39 p95 | 0.1.40 median | 0.1.40 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| process start until the port is open | 20 | 7.019 to 7.049 | 7.827 to 7.840 | 7.042 to 7.219 | 7.967 to 8.006 |
+| first request of a fresh process | 20 | 37.140 to 39.416 | 47.076 to 59.883 | 36.040 to 46.635 | 49.816 to 59.186 |
+| request on a reused version, 7 lines | 5,000 | 0.163 to 0.183 | 0.215 to 0.227 | 0.159 to 0.207 | 0.209 to 0.262 |
+| request after an edit, 7 lines | 300 | 6.153 to 6.313 | 7.138 to 8.637 | 6.229 to 6.333 | 6.976 to 8.897 |
+| request after an edit, 59 lines | 300 | 7.936 to 8.083 | 9.190 to 11.022 | 7.912 to 8.060 | 9.032 to 11.495 |
+| request after an edit, type error | 300 | 10.352 to 10.613 | 11.123 to 15.514 | 10.316 to 10.501 | 11.000 to 11.784 |
+| request after an edit, 196 lines | 300 | 35.883 to 36.007 | 47.265 to 49.326 | 35.720 to 35.817 | 43.931 to 49.109 |
+| request after an edit of a module, 101 lines | 300 | 24.629 to 24.805 | 33.080 to 33.883 | 24.552 to 24.939 | 32.611 to 34.918 |
+| request fib(27) interpreted | 30 | 31.692 to 32.241 | 32.830 to 36.758 | 31.089 to 31.117 | 32.559 to 32.773 |
+| request stopped by the step limit | 10 | 486.391 to 491.181 | 493.962 to 506.474 | 472.841 to 477.433 | 484.453 to 490.227 |
+| form that stores a case (`sync_all`) | 300 | 67.156 to 78.110 | 78.979 to 79.062 | 77.784 to 78.124 | 78.990 to 79.306 |
+| form for a case that is stored already | 300 | 0.415 to 0.457 | 0.743 to 0.777 | 0.419 to 0.443 | 0.524 to 0.791 |
+
+- **Three rows lie lower with 0.1.40 and none higher:** fib(27), 31.089 to 31.117 ms beside 31.692
+  to 32.241 ms, the request stopped by the step limit, 472.841 to 477.433 ms beside 486.391 to
+  491.181 ms, and the request after an edit of 196 lines, 35.720 to 35.817 ms beside 35.883 to
+  36.007 ms. This is the loss of 0.1.39, given back.
+- **Of the eleven example programs two lie higher than with 0.1.39:** `system.rs`, whose steps
+  differ from run to run, with 0.495 to 0.519 ms beside 0.480 to 0.487 ms, and `math.rs` with 3.232
+  to 3.250 ms beside 3.115 to 3.219 ms; against 0.1.38 `math.rs` overlapped, and in the 15 rounds
+  in turn it took 3.400 ms beside 3.372 ms of 0.1.39, 0.8 percent more.
 - **The first start with an empty cache folder** takes 14.49 to 14.79 s with 0.1.40 and 14.69 to
-  14.85 s with 0.1.38, three starts each in turn.
+  14.85 s with 0.1.38, three starts each in turn; in the second measurement 14.49 to 14.79 s
+  beside 14.64 to 14.83 s with 0.1.39.
 - **`endurance`, three runs:** a preparation of 196 lines takes 35.3 to 35.6 ms in median with one
   client and 35.5 to 35.7 ms with four clients on four pages on a quiet machine, and 97.9 to
   101.7 ms while every processor is busy.
@@ -115,10 +144,13 @@ milliseconds.
 - **The long run of `measure.py`, four clients on four pages,** 100,000 preparations with 0.1.40
   and 20,000 with 0.1.38: after 100,000 the four analysis processes of 0.1.40 hold 75.0, 73.4,
   73.5 and 93.2 MiB of anonymous memory, 343.5 MiB together; after 20,000 those of 0.1.38 hold
-  92.9, 73.9, 73.0 and 93.1 MiB, 361.0 MiB together (M1 of the inventory: the steps of about
-  19 MiB come at another moment in every run).
+  92.9, 73.9, 73.0 and 93.1 MiB, 361.0 MiB together. In the second measurement those of 0.1.40
+  hold 92.4, 93.4, 92.2 and 87.0 MiB after 100,000, 393.4 MiB together, and those of 0.1.39 72.7,
+  65.3, 57.0 and 86.9 MiB after 20,000: the same program, 50 MiB apart between two runs (M1 of the
+  inventory: the steps of about 19 MiB come at another moment in every run).
 - **The playground, three runs of 15 sessions:** a save until the preview shows it takes 20.8 to
-  21.1 ms in median; both processes of a session hold 148.0 to 162.5 MiB after 200 saves.
+  21.1 ms in median, and 21.5 to 21.7 ms in the second measurement; both processes of a session
+  hold 147.6 to 162.6 MiB after 200 saves.
 
 ### A page of a project in 0.1.40
 
