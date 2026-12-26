@@ -1,0 +1,15 @@
+ Downloading crates ...
+  Downloaded rusterpret v0.1.41
+    Updating crates.io index
+  Installing rusterpret v0.1.41
+warning: default toolchain implicitly overridden with `nightly-2026-11-14-aarch64-apple-darwin` by environment variable
+  |
+  = help: use `cargo +stable install` if you meant to use the stable toolchain
+  = note: rustup selects the toolchain based on the parent environment and not the environment of the package being installed
+    Updating crates.io index
+    Updating crates.io index
+   Compiling rusterpret v0.1.41
+    Finished `release` profile [optimized] target(s) in 18.72s
+   Replacing [Prüfordner]/old/bin/rusterpret
+    Replaced package `rusterpret v0.1.40` with `rusterpret v0.1.41` (executable `rusterpret`)
+warning: be sure to add `[Prüfordner]/old/bin` to your PATH to be able to run the installed binaries

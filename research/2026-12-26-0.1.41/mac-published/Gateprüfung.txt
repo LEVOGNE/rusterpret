@@ -1,0 +1,16 @@
+fn behind_the_interface_no_spelling_of_the_folder_of_the_configuration_of_cargo_is_written() {
+    if !Ground::runs("the test", &["isolation-probe"]) {
+        return;
+    }
+fn behind_the_interface_an_included_file_swapped_for_a_link_before_cargo_reads_it_is_refused() {
+    if !Ground::runs("the test", &["fs-links", "fs-race", "isolation-probe"]) {
+        return;
+    }
+fn behind_the_interface_an_included_file_that_starts_to_include_outside_before_cargo_reads_it_is_refused()
+ {
+    if !Ground::runs("the test", &["fs-race", "isolation-probe"]) {
+        return;
+    }
+#[cfg(target_os = "linux")]
+#[test]
+fn a_library_named_for_the_loader_under_env_of_a_project_is_loaded_into_no_process() {

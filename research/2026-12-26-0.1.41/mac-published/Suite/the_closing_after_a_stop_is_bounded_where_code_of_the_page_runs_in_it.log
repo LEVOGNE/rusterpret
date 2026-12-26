@@ -1,0 +1,11 @@
+
+running 1 test
+test the_closing_after_a_stop_is_bounded_where_code_of_the_page_runs_in_it ... ok
+
+successes:
+
+successes:
+    the_closing_after_a_stop_is_bounded_where_code_of_the_page_runs_in_it
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 528 filtered out; finished in 12.38s
+

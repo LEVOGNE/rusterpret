@@ -1,0 +1,4 @@
+rustup 1.29.3 (edbc831ce 2026-11-02)
+info: This is the version for the rustup toolchain manager, not the rustc compiler.
+info: the currently active `rustc` version is `rustc 1.100.1 (20ddd0171 2026-11-25)`
+Rustup-Datei zuletzt geändert am Dec  1 16:51:41 2026

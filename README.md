@@ -1613,8 +1613,9 @@ refuses the limit, the server does not start (exit 2). `about` of the interface 
 the memory in use, so a limit below about 2048 can stop an ordinary analysis; it does not bound
 the calls of cargo for the dependencies of a project, nor the preparation of the standard library;
 and on macOS, which has no limit of address space to set, the option is taken and bounds
-nothing, which the start says in a line. In 0.1.41 that was promised and not so: on macOS the
-server ended at its start with exit 2 when the option was given (corrected in 0.1.42).
+nothing, which the start says in a line and `about` of the interface as
+`analysis_memory_enforced`. In 0.1.41 that was promised and not so: on macOS the server ended at
+its start with exit 2 when the option was given (corrected in 0.1.42).
 
 `--cargo-limit` is the time one call of cargo may take, for the dependencies of a project and for
 the standard library, in whole seconds from 1 to 3600. The default is 600. After it the call is

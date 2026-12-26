@@ -1,0 +1,11 @@
+
+running 1 test
+test what_stands_in_the_buffer_of_standard_output_is_logged_when_the_interpreter_stops_a_page ... ok
+
+successes:
+
+successes:
+    what_stands_in_the_buffer_of_standard_output_is_logged_when_the_interpreter_stops_a_page
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 528 filtered out; finished in 12.30s
+

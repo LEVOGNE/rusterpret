@@ -1,0 +1,13 @@
+{"test": "closed_standard_streams_answer_like_native_rust", "x": 0, "status": 200, "nativ": "0 -1 9", "interpreter": "0 -1 9"}
+{"test": "closed_standard_streams_answer_like_native_rust", "x": 1, "status": 200, "nativ": "-1 9", "interpreter": "-1 9"}
+{"test": "closed_standard_streams_answer_like_native_rust", "x": 2, "status": 200, "nativ": "0 9", "interpreter": "0 9"}
+{"test": "closed_standard_streams_answer_like_native_rust", "x": 3, "status": 200, "nativ": "-1 9", "interpreter": "-1 9"}
+{"test": "closed_standard_streams_answer_like_native_rust", "x": 4, "status": 200, "nativ": "-1 9", "interpreter": "-1 9"}
+{"test": "closed_standard_streams_answer_like_native_rust", "x": 5, "status": 200, "nativ": "true", "interpreter": "true"}
+{"test": "closed_standard_streams_answer_like_native_rust", "x": 6, "status": 200, "nativ": "-1 9", "interpreter": "-1 9"}
+{"test": "closed_standard_streams_answer_like_native_rust", "x": 7, "status": 200, "nativ": "-1 -1 9", "interpreter": "-1 -1 9"}
+{"test": "a_closed_standard_stream_answers_calls_on_it_as_the_native_program", "x": 1, "status": 200, "nativ": "0 -1 9", "interpreter": "0 -1 9"}
+{"test": "a_closed_standard_stream_answers_calls_on_it_as_the_native_program", "x": 2, "status": 200, "nativ": "-1 9 0 9", "interpreter": "-1 9 0 9"}
+{"test": "a_closed_standard_stream_answers_calls_on_it_as_the_native_program", "x": 3, "status": 200, "nativ": "-1 9", "interpreter": "-1 9"}
+{"test": "what_is_not_built_for_a_standard_stream_is_refused_and_the_rest_is_as_natively", "x": 1, "status": 200, "nativ": "0 9", "interpreter": "0 9"}
+{"test": "what_is_not_built_for_a_standard_stream_is_refused_and_the_rest_is_as_natively", "x": 2, "status": 200, "nativ": "-1 9", "interpreter": "-1 9"}

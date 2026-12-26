@@ -1,0 +1,19 @@
+Mac17,6
+Apple M5 Max
+18
+68719476736
+ProductName:		macOS
+ProductVersion:		27.3
+BuildVersion:		26C62
+SDK 27.3
+rustc 1.102.0-nightly (5f4effd57 2026-11-13)
+binary: rustc
+commit-hash: 5f4effd579500175af844241eb179e756190f1e7
+commit-date: 2026-11-13
+host: aarch64-apple-darwin
+release: 1.102.0-nightly
+LLVM version: 23.1.5
+cargo 1.102.0-nightly (ede6cefea 2026-11-11)
+Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded

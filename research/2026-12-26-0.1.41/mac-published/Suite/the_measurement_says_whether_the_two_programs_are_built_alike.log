@@ -1,0 +1,11 @@
+
+running 1 test
+test the_measurement_says_whether_the_two_programs_are_built_alike ... ok
+
+successes:
+
+successes:
+    the_measurement_says_whether_the_two_programs_are_built_alike
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 528 filtered out; finished in 0.05s
+

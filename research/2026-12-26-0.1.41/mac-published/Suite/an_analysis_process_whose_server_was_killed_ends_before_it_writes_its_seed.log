@@ -1,0 +1,11 @@
+
+running 1 test
+test an_analysis_process_whose_server_was_killed_ends_before_it_writes_its_seed ... ok
+
+successes:
+
+successes:
+    an_analysis_process_whose_server_was_killed_ends_before_it_writes_its_seed
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 528 filtered out; finished in 0.36s
+

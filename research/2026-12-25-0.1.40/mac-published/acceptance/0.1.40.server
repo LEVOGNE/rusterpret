@@ -1,0 +1,6 @@
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret 0.1.40 serving <PRIVATE>/site/page.rs
+http://127.0.0.1:26900/
+rusterpret: the cache folder holds 1 prepared library of other versions, 99 MB for the libraries alone; `rusterpret cache` lists them with what else they hold, and `rusterpret cache prune` removes those no server uses
+prepared <PRIVATE>/site/page.rs version 1 in 163 ms (ready, 1079 library functions kept, 0 translated, 1079 sent)
+GET / -> 200 OK X-Rusterpret-Steps=479 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh

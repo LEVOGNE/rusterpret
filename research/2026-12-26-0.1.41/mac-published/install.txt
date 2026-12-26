@@ -1,0 +1,4 @@
+cargo 0 17.882 rusterpret 0.1.41
+installer 0 19.114 rusterpret 0.1.41
+old 0 20.556 rusterpret 0.1.40
+update 0 18.739 rusterpret 0.1.41

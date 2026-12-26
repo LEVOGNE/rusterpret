@@ -1,0 +1,1 @@
+Vor den vier gewerteten HTTP-Paaren beantwortete 0.1.39 einen Aufwärmaufruf mit HTTP 200 und 196418. Das Prüfskript hatte zunächst fälschlich 317811 erwartet und brach ab. Nach Korrektur des Sollwerts auf 196418 wurden die Messungen mit frischen Site- und Cacheverzeichnissen begonnen. Keine Zeit aus diesem Vorlauf ist in fib.jsonl oder der Auswertung enthalten.

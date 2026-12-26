@@ -292,6 +292,12 @@ Gegen den Release-Build von 0.1.39:
   Checkouts in 24.5 s, und sein erster Start mit einem leeren Cache-Ordner gibt die Adresse nach
   14.9 s aus (`research/2026-12-25-0.1.40/installation.txt`). Der einzeilige Installer lädt das Crate
   vor demselben Build herunter; seine Zeit mit 0.1.40 steht im Changelog, unter der Veröffentlichung.
+- **Am 2026-12-26 ergänzt, auf einem Mac** (M5 Max, `aarch64-apple-darwin`, am Netzteil, mit anderer
+  Arbeit auf der Maschine und ohne ruhigen Lauf zum Vergleich; `research/2026-12-25-0.1.40/mac-published/`):
+  `cargo install --locked`, je vier gepaarte Installationen, bei warmen Downloads, dauerte im Median
+  11.326 s mit 0.1.39 und 15.477 s mit 0.1.40, 4.157 s oder 36.7 Prozent mehr. fib(27), je 120
+  Anfragen an die beiden installierten Programme, dauerte im Median 21.637 ms mit 0.1.39 und
+  20.668 ms mit 0.1.40, beim p95 22.945 und 21.909 ms: 4.1 Prozent weniger mit einer Einheit.
 
 ## 0.1.39
 

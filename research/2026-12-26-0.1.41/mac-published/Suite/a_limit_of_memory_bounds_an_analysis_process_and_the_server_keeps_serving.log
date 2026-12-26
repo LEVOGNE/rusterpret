@@ -1,0 +1,26 @@
+
+running 1 test
+test a_limit_of_memory_bounds_an_analysis_process_and_the_server_keeps_serving ... FAILED
+
+successes:
+
+successes:
+
+failures:
+
+---- a_limit_of_memory_bounds_an_analysis_process_and_the_server_keeps_serving stdout ----
+
+thread 'a_limit_of_memory_bounds_an_analysis_process_and_the_server_keeps_serving' (27638809) panicked at tests/acceptance.rs:960:17:
+rusterpret ended during startup with exit status: 2
+its standard output:
+
+its standard error:
+rusterpret: the limit of memory of an analysis process (`--analysis-memory 4096`) cannot be set, and the server does not start without it: `/bin/sh` refused it: /bin/sh: line 0: ulimit: virtual memory: cannot modify limit: Invalid argument
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_limit_of_memory_bounds_an_analysis_process_and_the_server_keeps_serving
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 528 filtered out; finished in 0.03s
+

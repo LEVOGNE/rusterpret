@@ -280,6 +280,12 @@ Against the release build of 0.1.39:
   and its first start with an empty cache folder prints the address after 14.9 s
   (`research/2026-12-25-0.1.40/installation.txt`). The one-line installer downloads the crate
   before the same build; its time with 0.1.40 is in the changelog, under the publication.
+- **Added on 2026-12-26, on a Mac** (M5 Max, `aarch64-apple-darwin`, on mains power, with other
+  work on the machine and no quiet run for reference; `research/2026-12-25-0.1.40/mac-published/`):
+  `cargo install --locked`, four paired installations each, the downloads warm, took 11.326 s with
+  0.1.39 and 15.477 s with 0.1.40 in median, 4.157 s or 36.7 percent more. fib(27), 120 requests
+  each to the two installed programs, took 21.637 ms with 0.1.39 and 20.668 ms with 0.1.40 in
+  median, 22.945 and 21.909 ms at the p95: 4.1 percent less with one unit.
 
 ## 0.1.39
 

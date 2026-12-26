@@ -294,6 +294,13 @@ Frente a la compilación release de la 0.1.39:
   (`research/2026-12-25-0.1.40/installation.txt`). El instalador de una línea descarga el crate
   antes de la misma compilación; su tiempo con la 0.1.40 está en el registro de cambios, en la
   publicación.
+- **Añadido el 2026-12-26, en un Mac** (M5 Max, `aarch64-apple-darwin`, conectado a la red
+  eléctrica, con otro trabajo en la máquina y sin una ejecución en reposo como referencia;
+  `research/2026-12-25-0.1.40/mac-published/`): `cargo install --locked`, cuatro instalaciones
+  emparejadas cada una, con las descargas en caliente, tardó 11.326 s con la 0.1.39 y 15.477 s con
+  la 0.1.40 en la mediana, 4.157 s o un 36.7 por ciento más. fib(27), 120 peticiones a cada uno de
+  los dos programas instalados, tardó 21.637 ms con la 0.1.39 y 20.668 ms con la 0.1.40 en la
+  mediana, 22.945 y 21.909 ms en el p95: un 4.1 por ciento menos con una sola unidad.
 
 ## 0.1.39
 

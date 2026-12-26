@@ -1,0 +1,11 @@
+  Installing rusterpret v0.1.39
+warning: default toolchain implicitly overridden with `nightly-2026-11-14-aarch64-apple-darwin` by environment variable
+  |
+  = help: use `cargo +stable install` if you meant to use the stable toolchain
+  = note: rustup selects the toolchain based on the parent environment and not the environment of the package being installed
+   Compiling rusterpret v0.1.39
+    Finished `release` profile [optimized] target(s) in 12.04s
+  Installing <PRIVATE>/upgrade/bin/rusterpret
+   Installed package `rusterpret v0.1.39` (executable `rusterpret`)
+warning: be sure to add `<PRIVATE>/upgrade/bin` to your PATH to be able to run the installed binaries
+rusterpret 0.1.39

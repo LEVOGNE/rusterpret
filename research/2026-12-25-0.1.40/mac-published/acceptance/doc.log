@@ -1,0 +1,9 @@
+   Compiling rusterpret v0.1.40 (<PRIVATE>/tag)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.26s
+     Running tests/acceptance.rs (<PRIVATE>/doc-build/debug/build/rusterpret/1585f16d96ec2b95/out/acceptance-1585f16d96ec2b95)
+
+running 1 test
+test documents_and_installer_stay_in_step ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 518 filtered out; finished in 0.06s
+

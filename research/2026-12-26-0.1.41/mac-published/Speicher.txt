@@ -1,0 +1,2 @@
+rusterpret: the limit of memory of an analysis process (`--analysis-memory 4096`) cannot be set, and the server does not start without it: `/bin/sh` refused it: /bin/sh: line 0: ulimit: virtual memory: cannot modify limit: Invalid argument
+Exit 2

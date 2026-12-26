@@ -1652,8 +1652,11 @@ olabileceği cümlesiyle; sonraki isteğe yeni bir süreç yanıt verir. Sistem 
 başlamaz (çıkış kodu 2). Arayüzün `about` çağrısı onu `analysis_memory_mib` olarak gösterir. Yapmadığı
 üç şey: kullanılan bellekten daha fazlası olan adres alanını sınırlar, bu yüzden yaklaşık 2048'in
 altındaki bir sınır sıradan bir analizi durdurabilir; bir projenin bağımlılıkları için cargo
-çağrılarını ve standart kütüphanenin hazırlığını sınırlamaz; macOS ise seçeneği kabul eder ama
-uygulamaz, bunu da başlangıç bir satırla söyler.
+çağrılarını ve standart kütüphanenin hazırlığını sınırlamaz; ve macOS'ta seçenek 0.1.41'de
+kullanılamaz: bu cümle, macOS'un onu kabul ettiğini ve hiçbir şeyi sınırlamadığını bir satırla
+söylediğini yazıyordu, ama macOS'ta ayarlanacak bir adres alanı sınırı yoktur ve seçenek
+verildiğinde sunucu başlangıcında çıkış kodu 2 ile sona erer. Yayından sonra bir Mac'te bulundu;
+sonraki sürüm bunu düzeltir.
 
 `--cargo-limit`, bir cargo çağrısının sürebileceği süredir; bir projenin bağımlılıkları ve standart
 kütüphane için geçerlidir, 1 ile 3600 arasında tam saniye olarak verilir. Varsayılan değer

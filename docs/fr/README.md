@@ -1706,7 +1706,10 @@ démarre pas (code de sortie 2). `about` de l'interface la montre comme `analysi
 choses qu'elle ne fait pas : elle borne l'espace d'adressage, qui est plus que la mémoire utilisée,
 si bien qu'une limite en dessous d'environ 2048 peut arrêter une analyse ordinaire ; elle ne borne
 pas les appels de cargo pour les dépendances d'un projet, ni la préparation de la bibliothèque
-standard ; et macOS accepte l'option et ne l'applique pas, ce que le démarrage dit dans une ligne.
+standard ; et sur macOS l'option ne peut pas être utilisée dans la 0.1.41 : cette phrase disait que
+macOS l'accepte et dit dans une ligne qu'elle ne borne rien, mais macOS n'a pas de limite d'espace
+d'adressage à fixer, et le serveur se termine à son démarrage avec le code de sortie 2 quand l'option
+est donnée. Trouvé sur un Mac après la publication ; la version suivante le corrige.
 
 `--cargo-limit` est le temps que peut durer un appel de cargo, pour les dépendances d'un projet et
 pour la bibliothèque standard, en secondes entières de 1 à 3600. La valeur par défaut est 600.

@@ -1,0 +1,4 @@
+{"lauf": "Kaltstart und Edit", "pid": 66756, "cache": "cold-cache", "leer": true, "adresse_s": 8.287950250029098, "antwort_s": 8.432708500011358, "status": 200, "body": "41", "cargo": "41", "gleich": true}
+{"lauf": "Kaltstart und Edit", "pid": 66756, "cache": "cold-cache", "leer": true, "adresse_s": 8.287950250029098, "antwort_s": 8.780005874985363, "status": 200, "body": "42", "cargo": "42", "gleich": true}
+{"lauf": "0.1.40", "pid": 67883, "cache": "update-cache", "leer": true, "adresse_s": 8.304404208960477, "antwort_s": 8.455962167005055, "status": 200, "body": "41", "cargo": "41", "gleich": true}
+{"lauf": "0.1.41", "pid": 70165, "cache": "update-cache", "leer": false, "adresse_s": 8.754913875018246, "antwort_s": 8.92353708401788, "status": 200, "body": "41", "cargo": "41", "gleich": true}
