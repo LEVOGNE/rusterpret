@@ -1,0 +1,1 @@
+{"cache": "<probe>/home/Library/Caches/rusterpret", "before": false, "after": true, "entries": ["0.1.42-2-nightly-2026-11-14-aarch64-apple-darwin"], "lines": ["rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...", "rusterpret 0.1.42 serving <probe>/sites/simple", "http://127.0.0.1:23420/"]}

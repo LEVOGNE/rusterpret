@@ -1,0 +1,28 @@
+Used TCP ports: 29540, 29541, 29542, 29543, 29544
+Bind address in the exact tag source:
+24747:        TcpListener::bind((Ipv4Addr::LOCALHOST, port))
+Assigned TCP port range: 29540-29559
+lsof exit 1, empty output
+127.0.0.1:29540 bind available
+127.0.0.1:29541 bind available
+127.0.0.1:29542 bind available
+127.0.0.1:29543 bind available
+127.0.0.1:29544 bind available
+127.0.0.1:29545 bind available
+127.0.0.1:29546 bind available
+127.0.0.1:29547 bind available
+127.0.0.1:29548 bind available
+127.0.0.1:29549 bind available
+127.0.0.1:29550 bind available
+127.0.0.1:29551 bind available
+127.0.0.1:29552 bind available
+127.0.0.1:29553 bind available
+127.0.0.1:29554 bind available
+127.0.0.1:29555 bind available
+127.0.0.1:29556 bind available
+127.0.0.1:29557 bind available
+127.0.0.1:29558 bind available
+127.0.0.1:29559 bind available
+Private checkout status (porcelain):
+Filesystem:
+   File System Personality:   APFS

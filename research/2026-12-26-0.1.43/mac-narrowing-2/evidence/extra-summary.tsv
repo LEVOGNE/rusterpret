@@ -1,0 +1,39 @@
+Block	Modus	Fall	Operation	HTTP	Nativ	Rusterpret	Vergleich
+B15	http	32	read	200	Ok([102, 105, 120, 116, 117, 114, 101, 10])	Ok([102, 105, 120, 116, 117, 114, 101, 10])	gleich
+B15	http	32	metadata	200	Ok((true, 8))	Ok((true, 8))	gleich
+B15	http	32	read_dir	200	Ok(["datei.txt"])	Ok(["datei.txt"])	gleich
+B15	http	32	symlink_metadata	200	Ok(true)	Ok(true)	gleich
+B15	http	32	read_link	200	Ok("kette-01")	Ok("kette-01")	gleich
+B15	http	32	open_write	200	Ok(())	Ok(())	gleich
+B15	http	32	fs_write	200	Ok(())	Ok(())	gleich
+B15	http	33	read	200	Err(FilesystemLoop, errno=Some(62))	Ok([102, 105, 120, 116, 117, 114, 101, 10])	abweichend
+B15	http	33	metadata	200	Err(FilesystemLoop, errno=Some(62))	Ok((true, 8))	abweichend
+B15	http	33	read_dir	200	Err(FilesystemLoop, errno=Some(62))	Ok(["datei.txt"])	abweichend
+B15	http	33	symlink_metadata	200	Ok(true)	Ok(true)	gleich
+B15	http	33	read_link	200	Ok("kette-01")	Ok("kette-01")	gleich
+B15	http	33	open_write	200	Err(FilesystemLoop, errno=Some(62))	Ok(())	abweichend
+B15	http	33	fs_write	200	Err(FilesystemLoop, errno=Some(62))	Ok(())	abweichend
+B15	http	40	read	200	Err(FilesystemLoop, errno=Some(62))	Ok([102, 105, 120, 116, 117, 114, 101, 10])	abweichend
+B15	http	40	metadata	200	Err(FilesystemLoop, errno=Some(62))	Ok((true, 8))	abweichend
+B15	http	40	read_dir	200	Err(FilesystemLoop, errno=Some(62))	Ok(["datei.txt"])	abweichend
+B15	http	40	symlink_metadata	200	Ok(true)	Ok(true)	gleich
+B15	http	40	read_link	200	Ok("kette-01")	Ok("kette-01")	gleich
+B15	http	40	open_write	200	Err(FilesystemLoop, errno=Some(62))	Ok(())	abweichend
+B15	http	40	fs_write	200	Err(FilesystemLoop, errno=Some(62))	Ok(())	abweichend
+B15	http	16+17	read	200	Err(FilesystemLoop, errno=Some(62))	Ok([102, 105, 120, 116, 117, 114, 101, 10])	abweichend
+B15	http	16+17	metadata	200	Err(FilesystemLoop, errno=Some(62))	Ok((true, 8))	abweichend
+B15	http	16+17	read_dir	200	Err(FilesystemLoop, errno=Some(62))	Ok(["datei.txt"])	abweichend
+B15	http	16+17	symlink_metadata	200	Ok(true)	Ok(true)	gleich
+B15	http	16+17	read_link	200	Ok("kette-01")	Ok("kette-01")	gleich
+B15	http	16+17	open_write	200	Err(FilesystemLoop, errno=Some(62))	Ok(())	abweichend
+B15	http	16+17	fs_write	200	Err(FilesystemLoop, errno=Some(62))	Ok(())	abweichend
+B15	api	16+17	read	200	Err(FilesystemLoop, errno=Some(62))	Ok([102, 105, 120, 116, 117, 114, 101, 10])	abweichend
+B15	api	16+17	metadata	200	Err(FilesystemLoop, errno=Some(62))	Ok((true, 8))	abweichend
+B15	api	16+17	read_dir	200	Err(FilesystemLoop, errno=Some(62))	Ok(["datei.txt"])	abweichend
+B15	api	16+17	symlink_metadata	200	Ok(true)	Ok(true)	gleich
+B15	api	16+17	read_link	200	Ok("kette-01")	Ok("kette-01")	gleich
+B15	api	16+17	open_write	200	Err(FilesystemLoop, errno=Some(62))	Ok(())	abweichend
+B15	api	16+17	fs_write	200	Err(FilesystemLoop, errno=Some(62))	Ok(())	abweichend
+B11	http	hidden	copy	200	true	false	abweichend
+B11	http	acl	copy	200	[]	[]	gleich
+B11	http	resource	copy	200	{"exit": 0, "stdout": "52 53 52 43 2D 50 52 4F 42 45 00 FF \n", "stderr": ""}	null	abweichend

@@ -1,0 +1,6 @@
+{"native": false, "set": [0, ""], "source_attr": [0, "k: v"]}
+{"api": false, "status": 200, "body": "Ok(8)", "kind": null, "seconds": 0.034199791960418224}
+{"native": false, "result_bytes": "666978747572650a", "source_bytes": "666978747572650a", "dest_attr": [0, ""]}
+{"native": true, "set": [0, ""], "source_attr": [0, "k: v"]}
+{"native": [0, "Ok(8)"]}
+{"native": true, "result_bytes": "666978747572650a", "source_bytes": "666978747572650a", "dest_attr": [0, "k: v"]}

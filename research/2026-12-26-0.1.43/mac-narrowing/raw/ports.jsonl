@@ -1,0 +1,6 @@
+{"phase": "before", "port": 20920, "exit": 1, "stdout": "", "stderr": ""}
+{"phase": "before", "port": 20921, "exit": 1, "stdout": "", "stderr": ""}
+{"phase": "during", "port": 20920, "bind": "127.0.0.1:20920", "owner_verified": true}
+{"phase": "during", "port": 20921, "bind": "127.0.0.1:20921", "owner_verified": true}
+{"phase": "after", "port": 20920, "exit": 1, "stdout": "", "stderr": ""}
+{"phase": "after", "port": 20921, "exit": 1, "stdout": "", "stderr": ""}

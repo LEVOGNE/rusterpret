@@ -1,0 +1,4 @@
+{"kind": "fs", "mode": "native", "action": "generate-lockfile", "exit": 0, "stdout": "", "stderr": ""}
+{"kind": "fs", "mode": "http", "action": "generate-lockfile", "exit": 0, "stdout": "", "stderr": ""}
+{"kind": "util", "mode": "native", "action": "generate-lockfile", "exit": 0, "stdout": "", "stderr": ""}
+{"kind": "util", "mode": "http", "action": "generate-lockfile", "exit": 0, "stdout": "", "stderr": ""}

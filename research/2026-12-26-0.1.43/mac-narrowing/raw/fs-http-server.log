@@ -1,0 +1,26 @@
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret: preparing the dependencies of <WORK>/fixtures/fs-http with cargo ...
+prepared the dependencies of <WORK>/fixtures/fs-http in 269 ms (ready, no dependencies)
+rusterpret 0.1.42 serving <WORK>/fixtures/fs-http
+http://127.0.0.1:20920/
+prepared index.rs version 1 in 147 ms (ready, 1079 library functions kept, 176 translated, 1255 sent)
+GET /?op=read&case=31 -> 200 OK X-Rusterpret-Steps=3351 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+GET /?op=metadata&case=31 -> 200 OK X-Rusterpret-Steps=12612 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?op=canonicalize&case=31 -> 200 OK X-Rusterpret-Steps=14465 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?op=read&case=32 -> 200 OK X-Rusterpret-Steps=3351 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?op=metadata&case=32 -> 200 OK X-Rusterpret-Steps=12638 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?op=canonicalize&case=32 -> 200 OK X-Rusterpret-Steps=14465 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?op=read&case=33 -> 200 OK X-Rusterpret-Steps=3351 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?op=metadata&case=33 -> 200 OK X-Rusterpret-Steps=12638 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?op=canonicalize&case=33 -> 200 OK X-Rusterpret-Steps=14465 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?op=read&case=40 -> 200 OK X-Rusterpret-Steps=3351 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?op=metadata&case=40 -> 200 OK X-Rusterpret-Steps=12638 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?op=canonicalize&case=40 -> 200 OK X-Rusterpret-Steps=14465 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?op=read&case=loop -> 200 OK X-Rusterpret-Steps=5542 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?op=metadata&case=loop -> 200 OK X-Rusterpret-Steps=5406 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?op=canonicalize&case=loop -> 200 OK X-Rusterpret-Steps=5359 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?op=copy&case=mode640 -> 200 OK X-Rusterpret-Steps=3237 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?op=copy&case=mode755 -> 200 OK X-Rusterpret-Steps=3237 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?op=copy&case=mtime -> 200 OK X-Rusterpret-Steps=3369 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?op=copy&case=sourceattr -> 200 OK X-Rusterpret-Steps=3627 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /?op=copy&case=targetattr -> 200 OK X-Rusterpret-Steps=4399 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused

@@ -1,0 +1,6 @@
+rusterpret: preparing the dependencies of <WORK>/fixtures/util-http with cargo ...
+prepared the dependencies of <WORK>/fixtures/util-http in 242 ms (ready, no dependencies)
+rusterpret 0.1.42 serving <WORK>/fixtures/util-http
+http://127.0.0.1:20921/
+prepared index.rs version 1 in 24 ms (unsupported)
+GET / -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh

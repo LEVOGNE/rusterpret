@@ -1,0 +1,7 @@
+20:00:32 load 2.72 <work>/install/bin/rusterpret is version 0.1.42, started in 7.69 s
+20:00:32 load 2.72 <work>/install/bin/rusterpret is version 0.1.42, started in 0.02 s
+20:00:32 load 2.72 <work>/install/bin/rusterpret has 2370464 bytes, sha256 2938b14cbe3851bc
+20:00:32 load 2.72 <work>/install/bin/rusterpret has 2370464 bytes, sha256 2938b14cbe3851bc
+20:00:32 load 2.72 built alike: both programs are installed ones, and the newer one is the program a user installs
+20:00:33 load 2.66 pages-older.txt done
+20:00:34 load 2.66 pages.txt done

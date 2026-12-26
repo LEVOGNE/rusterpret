@@ -100,7 +100,9 @@ about 15 seconds, once, and needs no network. Since 0.1.29 there are two prepare
 about 101 MB each: one for `rusterpret serve` without the interface and one, whose files name the
 toolchain by the placeholder `<toolchain>`, for the interface for programs (`--api`,
 `rusterpret mcp`, the playground). A machine that uses both ways keeps both, and the first start in
-the second way prepares the second one, again about 15 seconds.
+the second way prepares the second one, again about 15 seconds. The 15 seconds are those of the
+Linux machine of the measurements; on a Mac with Apple Silicon three first starts in turn took 7.4,
+8.1 and 8.5 seconds with 0.1.42.
 
 On a Mac the script first checks for the Command Line Tools of Xcode, which every Rust program needs
 for linking. If they are missing, it stops before downloading anything and names the command that
@@ -844,8 +846,9 @@ on, a library below a name with a dot is refused as well, and a refusal names no
 library. A page or a library that asks with `env!` or `option_env!` for a variable cargo sets for a
 package, such as `CARGO_PKG_NAME`, gets the value `cargo run` gives it, and without the interface a
 name from `[env]` of the configuration of cargo as well; a variable that cargo and the toolchain set
-for the build itself, such as `LD_LIBRARY_PATH`, is answered with 501 that names it (for the
-names of macOS, `DYLD_LIBRARY_PATH` and `DYLD_FALLBACK_LIBRARY_PATH`, not run on macOS). Since 0.1.20
+for the build itself, such as `LD_LIBRARY_PATH`, is answered with 501 that names it (the names of
+macOS are `DYLD_LIBRARY_PATH` and `DYLD_FALLBACK_LIBRARY_PATH`; the second was run on a Mac with
+0.1.42, the first was not). Since 0.1.20
 ten flags for the compiler are taken as `cargo run` takes them, from `build.rustflags` or
 `target.<…>.rustflags` in a configuration of cargo and from `RUSTFLAGS` and its relatives in the
 environment of the server: `--cfg`, `--check-cfg`, the lint levels `-A`, `-W`, `-D`, `-F` and
@@ -961,17 +964,17 @@ crates.io, foreign functions, inline assembly, vector operations beyond the ones
 for text, `f16`, `f128` and the fast-math intrinsics. Refused when the page is prepared, in the
 page, a local library or a crate from crates.io alike: a function that the loader of the system runs
 before or after `main` because a static puts it into `.preinit_array`, `.init_array` or
-`.fini_array` (on macOS `__mod_init_func` and `__mod_term_func`; the test of it was not run on
-macOS), or since 0.1.30 into `.ctors` or
+`.fini_array` (on macOS `__mod_init_func` and `__mod_term_func`, run on a Mac with 0.1.42 for a
+page and a local library, not for a crate from crates.io), or since 0.1.30 into `.ctors` or
 `.dtors`, which only some linkers run, assembly with `global_asm!`, a
 naked function and an `asm!` anywhere in the code, because its text is not read, and a function or a
 static exported under a fixed symbol name with `#[no_mangle]` or `#[export_name]`, which natively
 can take the place of a function of the C library, and a native library named with
 `#[link(name = …)]` that no crate of the toolchain names, or one of another kind or with a modifier
 than the toolchain uses, whose initializers the loader would run, and an item marked
-`#[rustc_std_internal_symbol]` by hand outside `#[global_allocator]`. On macOS the rule for native
-libraries also refuses `util`, `pthread` and `dl`, which a Mac would link; that was seen interpreted
-on Linux only.
+`#[rustc_std_internal_symbol]` by hand outside `#[global_allocator]`. On macOS `pthread` and `dl`
+are taken, as on Linux, and `util` is refused with 501, though cargo links it natively there (run
+on a Mac with 0.1.42).
 
 ## How it works
 
@@ -1834,6 +1837,15 @@ English.
 
 ## Known limits of 0.1.42
 
+- **On macOS two answers differ from the native program without a word,** found on a Mac on
+  2026-12-26 and to be corrected in the next version. A path that leads over more than 32 symbolic
+  links is followed, up to 40, where macOS answers "too many levels of symbolic links" after 32, and
+  after 33 for `fs::canonicalize`. And `fs::copy` copies the bytes, the permissions and the times of
+  a file, but not its extended attributes, its flags and its resource fork, which the native program
+  copies; a target that exists keeps attributes of its own, which natively it loses. Until then, do
+  not copy files that carry such attributes through Rusterpret on macOS. On Linux both are as
+  natively, run with chains of 39 to 42 links and with an extended attribute
+  (`research/2026-12-26-0.1.43/`).
 - While the interface is on, a crate is compiled from the files of its own folder alone, so a
   crate that includes a file outside it does not compile there, and a page or a local library
   takes in a file by a relative path or by the placeholder of a crate, not by an absolute path. A
@@ -1950,7 +1962,7 @@ English.
   configuration file of cargo changes or the server starts. A server that serves one file reads no
   `Cargo.toml`. With the interface on, the server does not start when the cache folder lies inside
   the served folder below a first name without a dot, as `~/Library/Caches/rusterpret` on macOS does
-  when the home folder itself is served (that case was not run on macOS); `RUSTERPRET_CACHE` names another folder then. What cargo
+  when the home folder itself is served (run on a Mac with 0.1.42, with a home folder made for the check); `RUSTERPRET_CACHE` names another folder then. What cargo
   checked stays in the cache folder, in a folder for each project.
 - Since 0.1.20 a page and a local library get from cargo's own calls of the compiler what cargo
   gives a package natively: the levels of `[lints]` in `Cargo.toml`, ten flags for the compiler from
