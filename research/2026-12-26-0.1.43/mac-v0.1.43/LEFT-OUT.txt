@@ -1,0 +1,1 @@
+Of the archive macOS-v0.1.43.tar.gz (SHA-256 0190121c2aa00a57b1b23260f8cb2943643dfc25cdf8380b7bb994f5ca84019d) two files are left out, by the rule that no file with a name of a person or an account in it is copied: Bericht.md and install-probes.sh, each of which names the account of the repository in an address. Every other file of the archive is in this folder.

@@ -1,0 +1,5 @@
+rusterpret 0.1.43 serving <pruefroot>/p35-site
+http://127.0.0.1:22744/
+api http://127.0.0.1:22744/.rusterpret/api and mcp http://127.0.0.1:22744/.rusterpret/mcp, token [anonymisiert]
+prepared index.rs version 1 in 22 ms (ready, 1079 library functions kept, 98 translated, 1177 sent)
+GET /?dest=volume/api.txt -> 200 OK X-Rusterpret-Steps=2318 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh

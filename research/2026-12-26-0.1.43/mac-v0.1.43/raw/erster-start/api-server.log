@@ -1,0 +1,4 @@
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret 0.1.43 serving <pruefroot>/probe-site
+http://127.0.0.1:22741/
+api http://127.0.0.1:22741/.rusterpret/api and mcp http://127.0.0.1:22741/.rusterpret/mcp, token [anonymisiert]

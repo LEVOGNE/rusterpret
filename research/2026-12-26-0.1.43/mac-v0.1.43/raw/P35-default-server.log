@@ -1,0 +1,4 @@
+rusterpret 0.1.43 serving <pruefroot>/p35-site
+http://127.0.0.1:22743/
+prepared index.rs version 1 in 25 ms (ready, 1079 library functions kept, 98 translated, 1177 sent)
+GET /?dest=volume/default.txt -> 200 OK X-Rusterpret-Steps=2276 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh

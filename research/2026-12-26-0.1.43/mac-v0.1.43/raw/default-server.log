@@ -1,0 +1,8 @@
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret 0.1.43 serving <pruefroot>/probe-site
+http://127.0.0.1:22742/
+prepared copies.rs version 1 in 158 ms (ready, 1079 library functions kept, 98 translated, 1177 sent)
+GET /copies?dest=default.txt -> 200 OK X-Rusterpret-Steps=2282 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+prepared links.rs version 1 in 12 ms (ready, 1079 library functions kept, 90 translated, 90 sent)
+GET /links?count=32 -> 200 OK X-Rusterpret-Steps=3200 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+GET /links?count=33 -> 200 OK X-Rusterpret-Steps=4558 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused

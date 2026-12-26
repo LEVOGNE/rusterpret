@@ -1,0 +1,14 @@
+{"label": "image-create", "exit": 0}
+{"label": "image-attach", "exit": 0}
+{"label": "device-check", "source_device": 16777233, "target_device": 16777239}
+{"label": "P35", "native_exit": 0, "bytes": 6}
+{"label": "P35-native-metadata", "source": {"sha256": "f2beed145e2ef891664638c35ab58410659860b041a0d991a1ebb23e11f4c993", "mode": "0o640", "device": 16777233, "mtime_ns": 1700000123123456789, "flags": 1, "xattr": ["72", "65", "6C", "65", "61", "73", "65", "2D", "30", "31", "34", "33"]}, "target": {"sha256": "f2beed145e2ef891664638c35ab58410659860b041a0d991a1ebb23e11f4c993", "mode": "0o640", "device": 16777239, "mtime_ns": 1700000123123456789, "flags": 1, "xattr": ["72", "65", "6C", "65", "61", "73", "65", "2D", "30", "31", "34", "33"]}, "remnants": []}
+{"label": "P35-default", "pid": "Server-5", "api": false, "cache_empty": false, "port": 22743, "address_seconds": 0.027}
+{"label": "P35-default", "pid": "Server-5", "status": 200, "bytes": 6, "seconds": 0.028, "start_to_body_seconds": 0.055, "native_equal": null}
+{"label": "P35-default-metadata", "source": {"sha256": "f2beed145e2ef891664638c35ab58410659860b041a0d991a1ebb23e11f4c993", "mode": "0o640", "device": 16777233, "mtime_ns": 1700000123123456789, "flags": 1, "xattr": ["72", "65", "6C", "65", "61", "73", "65", "2D", "30", "31", "34", "33"]}, "target": {"sha256": "f2beed145e2ef891664638c35ab58410659860b041a0d991a1ebb23e11f4c993", "mode": "0o640", "device": 16777239, "mtime_ns": 1700000123123456789, "flags": 1, "xattr": ["72", "65", "6C", "65", "61", "73", "65", "2D", "30", "31", "34", "33"]}, "remnants": []}
+{"label": "P35-default", "pid": "Server-5", "exit": -15}
+{"label": "P35-api", "pid": "Server-6", "api": true, "cache_empty": false, "port": 22744, "address_seconds": 0.032}
+{"label": "P35-api", "pid": "Server-6", "status": 200, "bytes": 6, "seconds": 0.024, "start_to_body_seconds": 0.056, "native_equal": null}
+{"label": "P35-api-metadata", "source": {"sha256": "f2beed145e2ef891664638c35ab58410659860b041a0d991a1ebb23e11f4c993", "mode": "0o640", "device": 16777233, "mtime_ns": 1700000123123456789, "flags": 1, "xattr": ["72", "65", "6C", "65", "61", "73", "65", "2D", "30", "31", "34", "33"]}, "target": {"sha256": "f2beed145e2ef891664638c35ab58410659860b041a0d991a1ebb23e11f4c993", "mode": "0o640", "device": 16777239, "mtime_ns": 1700000123123456789, "flags": 1, "xattr": ["72", "65", "6C", "65", "61", "73", "65", "2D", "30", "31", "34", "33"]}, "remnants": []}
+{"label": "P35-api", "pid": "Server-6", "exit": -15}
+{"label": "image-detach", "exit": 0, "device": "/dev/disk4", "mount_released": true}

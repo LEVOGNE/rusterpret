@@ -1,0 +1,20 @@
+{"label": "page", "native_exit": 0, "bytes": 28}
+{"label": "edit", "native_exit": 0, "bytes": 29}
+{"label": "B11", "native_exit": 0, "bytes": 6}
+{"label": "B11-native-metadata", "source": {"sha256": "f2beed145e2ef891664638c35ab58410659860b041a0d991a1ebb23e11f4c993", "mode": "0o640", "device": 16777233, "mtime_ns": 1700000123123456789, "flags": 1, "xattr": ["72", "65", "6C", "65", "61", "73", "65", "2D", "30", "31", "34", "33"]}, "target": {"sha256": "f2beed145e2ef891664638c35ab58410659860b041a0d991a1ebb23e11f4c993", "mode": "0o640", "device": 16777233, "mtime_ns": 1700000123123456789, "flags": 1, "xattr": ["72", "65", "6C", "65", "61", "73", "65", "2D", "30", "31", "34", "33"]}, "remnants": []}
+{"label": "B15-32", "native_exit": 0, "bytes": 6}
+{"label": "B15-33", "native_exit": 0, "bytes": 31}
+{"label": "api", "pid": "Server-1", "api": true, "cache_empty": true, "port": 22741, "address_seconds": 8.702}
+{"label": "page", "pid": "Server-1", "status": 200, "bytes": 28, "seconds": 0.161, "start_to_body_seconds": 8.864, "native_equal": true}
+{"label": "edit", "pid": "Server-1", "status": 200, "bytes": 29, "seconds": 0.003, "start_to_body_seconds": 8.867, "native_equal": true}
+{"label": "B11-api", "pid": "Server-1", "status": 200, "bytes": 6, "seconds": 0.015, "start_to_body_seconds": 8.883, "native_equal": true}
+{"label": "B11-api-metadata", "source": {"sha256": "f2beed145e2ef891664638c35ab58410659860b041a0d991a1ebb23e11f4c993", "mode": "0o640", "device": 16777233, "mtime_ns": 1700000123123456789, "flags": 1, "xattr": ["72", "65", "6C", "65", "61", "73", "65", "2D", "30", "31", "34", "33"]}, "target": {"sha256": "f2beed145e2ef891664638c35ab58410659860b041a0d991a1ebb23e11f4c993", "mode": "0o640", "device": 16777233, "mtime_ns": 1700000123123456789, "flags": 1, "xattr": ["72", "65", "6C", "65", "61", "73", "65", "2D", "30", "31", "34", "33"]}, "remnants": []}
+{"label": "B15-api-32", "pid": "Server-1", "status": 200, "bytes": 6, "seconds": 0.014, "start_to_body_seconds": 8.904, "native_equal": true}
+{"label": "B15-api-33", "pid": "Server-1", "status": 200, "bytes": 31, "seconds": 0.001, "start_to_body_seconds": 8.905, "native_equal": true}
+{"label": "api", "pid": "Server-1", "exit": -15}
+{"label": "default", "pid": "Server-2", "api": false, "cache_empty": false, "port": 22742, "address_seconds": 8.112}
+{"label": "B11-default", "pid": "Server-2", "status": 200, "bytes": 6, "seconds": 0.16, "start_to_body_seconds": 8.273, "native_equal": true}
+{"label": "B11-default-metadata", "source": {"sha256": "f2beed145e2ef891664638c35ab58410659860b041a0d991a1ebb23e11f4c993", "mode": "0o640", "device": 16777233, "mtime_ns": 1700000123123456789, "flags": 1, "xattr": ["72", "65", "6C", "65", "61", "73", "65", "2D", "30", "31", "34", "33"]}, "target": {"sha256": "f2beed145e2ef891664638c35ab58410659860b041a0d991a1ebb23e11f4c993", "mode": "0o640", "device": 16777233, "mtime_ns": 1700000123123456789, "flags": 1, "xattr": ["72", "65", "6C", "65", "61", "73", "65", "2D", "30", "31", "34", "33"]}, "remnants": []}
+{"label": "B15-default-32", "pid": "Server-2", "status": 200, "bytes": 6, "seconds": 0.013, "start_to_body_seconds": 8.292, "native_equal": true}
+{"label": "B15-default-33", "pid": "Server-2", "status": 200, "bytes": 31, "seconds": 0.001, "start_to_body_seconds": 8.293, "native_equal": true}
+{"label": "default", "pid": "Server-2", "exit": -15}

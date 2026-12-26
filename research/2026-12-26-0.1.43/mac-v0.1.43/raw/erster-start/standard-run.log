@@ -1,0 +1,20 @@
+{"label": "page", "native_exit": 0, "bytes": 28}
+{"label": "edit", "native_exit": 0, "bytes": 29}
+{"label": "B11", "native_exit": 0, "bytes": 6}
+{"label": "B11-native-metadata", "source": {"sha256": "f2beed145e2ef891664638c35ab58410659860b041a0d991a1ebb23e11f4c993", "mode": "0o640", "device": 16777233, "mtime_ns": 1700000123123456789, "flags": 1, "xattr": ["72", "65", "6C", "65", "61", "73", "65", "2D", "30", "31", "34", "33"]}, "target": {"sha256": "f2beed145e2ef891664638c35ab58410659860b041a0d991a1ebb23e11f4c993", "mode": "0o640", "device": 16777233, "mtime_ns": 1700000123123456789, "flags": 1, "xattr": ["72", "65", "6C", "65", "61", "73", "65", "2D", "30", "31", "34", "33"]}, "remnants": []}
+{"label": "B15-32", "native_exit": 0, "bytes": 6}
+{"label": "B15-33", "native_exit": 0, "bytes": 31}
+{"label": "api", "pid": "Server-7", "api": true, "cache_empty": true, "port": 22741, "address_seconds": 11.222}
+{"label": "api", "pid": "Server-7", "exit": -15}
+Traceback (most recent call last):
+  File "<pruefroot>/probes.py", line 233, in <module>
+    {"update":update,"standard":standard}[mode]()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "<pruefroot>/probes.py", line 177, in standard
+    http(ctx,"page",expected=first)
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<pruefroot>/probes.py", line 61, in http
+    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=180)
+           ^^^^^^^^^^^
+AttributeError: 'function' object has no attribute 'client'
+exit=1

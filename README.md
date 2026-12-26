@@ -1849,8 +1849,9 @@ English.
   it opened and is empty. Where the file system names no file by its identity or takes no hard link,
   a copy is answered with 501. That no page reaches the folder of a copy under any name was run on
   Linux with the standard library of macOS interpreted, and not on macOS; a copy from one volume to
-  another was not run on macOS either. A path over more than 32 symbolic links, or of 1,024 bytes
-  and more, ends on macOS as natively since 0.1.43 (run on a Mac).
+  another was run on a Mac after the publication and gives what the native copy gives. A path over
+  more than 32 symbolic links, or of 1,024 bytes and more, ends on macOS as natively since 0.1.43
+  (run on a Mac).
 - While the interface is on, a crate is compiled from the files of its own folder alone, so a
   crate that includes a file outside it does not compile there, and a page or a local library
   takes in a file by a relative path or by the placeholder of a crate, not by an absolute path. A

@@ -1,0 +1,13 @@
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret 0.1.43 serving <pruefroot>/probe-site
+http://127.0.0.1:22741/
+api http://127.0.0.1:22741/.rusterpret/api and mcp http://127.0.0.1:22741/.rusterpret/mcp, token [anonymisiert]
+prepared index.rs version 1 in 158 ms (ready, 1079 library functions kept, 0 translated, 1079 sent)
+GET / -> 200 OK X-Rusterpret-Steps=479 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+prepared index.rs version 2 in 2 ms (ready, 1079 library functions kept, 0 translated, 0 sent)
+GET / -> 200 OK X-Rusterpret-Steps=479 X-Rusterpret-Version=2 X-Rusterpret-Prepared=fresh
+prepared copies.rs version 1 in 14 ms (ready, 1079 library functions kept, 98 translated, 98 sent)
+GET /copies?dest=api.txt -> 200 OK X-Rusterpret-Steps=2234 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+prepared links.rs version 1 in 13 ms (ready, 1079 library functions kept, 90 translated, 90 sent)
+GET /links?count=32 -> 200 OK X-Rusterpret-Steps=3200 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+GET /links?count=33 -> 200 OK X-Rusterpret-Steps=4558 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused

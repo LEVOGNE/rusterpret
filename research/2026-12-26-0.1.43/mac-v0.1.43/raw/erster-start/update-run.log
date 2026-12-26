@@ -1,0 +1,14 @@
+{"label": "update-0.1.42", "pid": "Server-8", "api": true, "cache_empty": true, "port": 22740, "address_seconds": 11.511}
+{"label": "update-0.1.42", "pid": "Server-8", "exit": -15}
+Traceback (most recent call last):
+  File "<pruefroot>/probes.py", line 233, in <module>
+    {"update":update,"standard":standard}[mode]()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "<pruefroot>/probes.py", line 138, in update
+    http(ctx, f"update-{version}", expected=b"update probe")
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<pruefroot>/probes.py", line 61, in http
+    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=180)
+           ^^^^^^^^^^^
+AttributeError: 'function' object has no attribute 'client'
+exit=1

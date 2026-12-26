@@ -1,0 +1,14 @@
+ Downloading crates ...
+  Downloaded rusterpret v0.1.43
+    Updating crates.io index
+  Installing rusterpret v0.1.43
+    Updating crates.io index
+    Updating crates.io index
+   Compiling rusterpret v0.1.43
+    Finished `release` profile [optimized] target(s) in 17.61s
+   Replacing <pruefroot>/update/bin/rusterpret
+    Replaced package `rusterpret v0.1.42` with `rusterpret v0.1.43` (executable `rusterpret`)
+real 17.63
+user 17.21
+sys 0.40
+exit=0

@@ -1,0 +1,7 @@
+{"label": "update-0.1.42", "pid": "Server-3", "api": true, "cache_empty": true, "port": 22740, "address_seconds": 8.656}
+{"label": "update-0.1.42", "pid": "Server-3", "status": 200, "bytes": 12, "seconds": 0.155, "start_to_body_seconds": 8.811, "native_equal": true}
+{"label": "update-0.1.42", "pid": "Server-3", "exit": -15}
+{"label": "update-0.1.43", "pid": "Server-4", "api": true, "cache_empty": false, "port": 22740, "address_seconds": 7.761}
+{"label": "update-0.1.43", "pid": "Server-4", "status": 200, "bytes": 12, "seconds": 0.149, "start_to_body_seconds": 7.91, "native_equal": true}
+{"label": "update-0.1.43", "pid": "Server-4", "exit": -15}
+exit=0

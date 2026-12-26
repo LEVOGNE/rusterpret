@@ -158,6 +158,22 @@ programs of a round. 15 rounds in turn, twice, the second time in reverse order,
 - **Not looked for:** which property of the machine code moves the time. The arms for it, the
   alignment of the loop and of functions and the order of the functions, are open (M16).
 
+### 0.1.43 on a Mac, added on 2026-12-26
+
+Single runs of the published 0.1.43 on a Mac with Apple Silicon (macOS 27.3,
+`aarch64-apple-darwin`), taken by the agent "Rusterpret Debugger" in the acceptance of the tag, not
+by `measure.py` and not on a machine known to be quiet: the first two installations ran side by side
+for a while (`research/2026-12-26-0.1.43/mac-v0.1.43/`).
+
+| What | Seconds |
+| --- | ---: |
+| installer of the tag, into an empty place | 18.62 |
+| `cargo install rusterpret@0.1.43 --locked` | 18.62 |
+| the one line of the README | 18.14 |
+| update from 0.1.42 with `cargo install --locked` | 17.63 |
+| first start with an empty cache folder, until the address is printed | 8.702 |
+| the same start, until the first answer is complete | 8.864 |
+
 ## 0.1.42
 
 Measured on 2026-12-26 on the Linux machine described under 0.0.3, with the same toolchain, from

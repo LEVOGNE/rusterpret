@@ -1,0 +1,77 @@
+rustup 1.29.3 (edbc831ce 2026-11-02)
+info: This is the version for the rustup toolchain manager, not the rustc compiler.
+info: the currently active `rustc` version is `rustc 1.100.1 (20ddd0171 2026-11-25)`
+stable-aarch64-apple-darwin (active, default)
+nightly-aarch64-apple-darwin
+nightly-2026-11-14-aarch64-apple-darwin
+1.89.0-aarch64-apple-darwin
+1.92.0-aarch64-apple-darwin
+stable-aarch64-apple-darwin
+cargo-aarch64-apple-darwin
+clippy-aarch64-apple-darwin
+llvm-tools-aarch64-apple-darwin
+rust-analyzer-aarch64-apple-darwin
+rust-docs-aarch64-apple-darwin
+rust-src
+rust-std-aarch64-apple-darwin
+rust-std-aarch64-pc-windows-msvc
+rust-std-aarch64-unknown-freebsd
+rust-std-aarch64-unknown-linux-gnu
+rust-std-aarch64-unknown-linux-musl
+rust-std-i686-pc-windows-msvc
+rust-std-wasm32-unknown-unknown
+rust-std-x86_64-pc-windows-msvc
+rust-std-x86_64-unknown-freebsd
+rust-std-x86_64-unknown-linux-gnu
+rustc-aarch64-apple-darwin
+rustfmt-aarch64-apple-darwin
+nightly-aarch64-apple-darwin
+cargo-aarch64-apple-darwin
+miri-aarch64-apple-darwin
+rust-src
+rust-std-aarch64-apple-darwin
+rustc-aarch64-apple-darwin
+nightly-2026-11-14-aarch64-apple-darwin
+cargo-aarch64-apple-darwin
+clippy-aarch64-apple-darwin
+llvm-tools-aarch64-apple-darwin
+rust-src
+rust-std-aarch64-apple-darwin
+rustc-aarch64-apple-darwin
+rustc-dev-aarch64-apple-darwin
+rustfmt-aarch64-apple-darwin
+1.89.0-aarch64-apple-darwin
+cargo-aarch64-apple-darwin
+rust-std-aarch64-apple-darwin
+rustc-aarch64-apple-darwin
+1.92.0-aarch64-apple-darwin
+cargo-aarch64-apple-darwin
+rust-std-aarch64-apple-darwin
+rustc-aarch64-apple-darwin
+Default host: aarch64-apple-darwin
+rustup home:  <home>/.rustup
+
+installed toolchains
+--------------------
+stable-aarch64-apple-darwin (active, default)
+nightly-aarch64-apple-darwin
+nightly-2026-11-14-aarch64-apple-darwin
+1.89.0-aarch64-apple-darwin
+1.92.0-aarch64-apple-darwin
+
+active toolchain
+----------------
+name: stable-aarch64-apple-darwin
+active because: it's the default toolchain
+installed targets:
+  aarch64-apple-darwin
+  aarch64-pc-windows-msvc
+  aarch64-unknown-freebsd
+  aarch64-unknown-linux-gnu
+  aarch64-unknown-linux-musl
+  i686-pc-windows-msvc
+  wasm32-unknown-unknown
+  x86_64-pc-windows-msvc
+  x86_64-unknown-freebsd
+  x86_64-unknown-linux-gnu
+6e498e531090a72487d943bb075e69d820fa144bd6ee858e92b34950901c87ea  <home>/.rustup/settings.toml
