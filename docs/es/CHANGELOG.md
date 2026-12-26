@@ -20,7 +20,7 @@ La 0.1.42 corrige una cosa que la 0.1.41 dijo y no hizo: en macOS el servidor te
 - **Qué estaba mal.** La 0.1.41 decía que macOS acepta `--analysis-memory`, no la aplica y lo dice en el arranque. En un Mac el servidor terminaba en su arranque con código de salida 2 y las palabras de la shell «ulimit: virtual memory: cannot modify limit: Invalid argument»: macOS no tiene ningún límite de espacio de direcciones que fijar, la sonda del arranque fallaba, y nunca se llegaba a la línea prometida. Lo encontró la comprobación de la 0.1.41 publicada en un Mac, donde una prueba de la suite estuvo en rojo por ello. No se respondió nada erróneo; la opción no se podía usar allí en absoluto.
 - **La corrección.** En macOS no hay ni la sonda ni la shell alrededor del proceso de análisis: la opción se acepta, el arranque dice en una línea que allí un proceso de análisis no tiene límite, y la frase sobre un límite que puede haberse alcanzado no se añade a una respuesta. En Linux nada cambia.
 - **Si el límite se aplica se dice como dato.** `about` de la interfaz muestra `analysis_memory_enforced` junto a `analysis_memory_mib`: true en Linux, false en macOS, null sin la opción, para que un programa que maneja Rusterpret no tome un número por un límite.
-- **No ejecutado por quien lo escribió:** el camino de macOS no se puede compilar ni ejecutar en la máquina Linux; la prueba nombra lo que espera allí, y el Mac la ejecuta. La ejecución ocupa el lugar de esta frase antes de la etiqueta.
+- **No ejecutado por quien lo escribió:** el camino de macOS no se puede compilar ni ejecutar en la máquina Linux; la prueba nombra lo que espera allí, y el Mac la ejecutó en el candidato antes de la etiqueta (véase «Verificación»).
 
 ### Pruebas
 
@@ -41,7 +41,7 @@ En una máquina en reposo, una hora después de que terminara la comprobación d
 
 Un agente del equipo que no escribió el código leyó los dos deltas del programa, `53256034` y `6e00004e`, y no encontró nada: en Linux nada cambia, el límite llega a un proceso de análisis por un solo camino y allí no puede perderse en silencio, y el campo de `about` y el comportamiento dependen de los mismos dos valores. Leyó y no compiló ni ejecutó.
 
-La ejecución en un Mac es el paso antes de la etiqueta; su resultado ocupa el lugar de esta frase.
+En un Mac con Apple Silicon (macOS 27.3), el agente «Rusterpret Debugger» ejecutó el candidato de forma nativa en `aarch64-apple-darwin`, el camino de macOS en `6e00004e` y los documentos en `7c9f64ba`, cuyo programa es el mismo (`research/2026-12-26-0.1.42/mac-6e00004e/`, `mac-7c9f64ba/`). Instalado con `cargo install --locked --path`, el comando arrancó con `--analysis-memory 4096`, imprimió la línea de que un proceso de análisis no está acotado allí y sirvió una página con 200. `a_limit_of_memory_bounds_an_analysis_process_and_the_server_keeps_serving` pasó: una respuesta, el proceso de análisis terminado, un 503 sin la frase sobre un límite, y la respuesta siguiente. `about` mostró `analysis_memory_mib` 4096 y `analysis_memory_enforced` false a través de la interfaz y a través de MCP, y ambos null sin la opción; los valores `12` y `x` terminaron con código de salida 2 y el uso. La suite se ejecutó con 530 casos y uno en rojo, la prueba de los documentos, cuyas traducciones no estaban en ese commit; pasó por completo en `7c9f64ba`, igual que la prueba del instalador. La suite no se ejecutó una segunda vez.
 
 ### Lo que dicen los documentos sobre macOS
 

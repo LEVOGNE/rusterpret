@@ -19,7 +19,7 @@ dersler. En yeni sürüm en üstte. Tarihler `YYYY-MM-DD` biçimindedir.
 - **Yanlış olan.** 0.1.41, macOS'un `--analysis-memory` seçeneğini kabul ettiğini, uygulamadığını ve bunu başlangıçta söylediğini söylüyordu. Bir Mac'te sunucu başlangıcında çıkış kodu 2 ile ve kabuğun "ulimit: virtual memory: cannot modify limit: Invalid argument" sözleriyle sona erdi: macOS'ta ayarlanacak bir adres alanı sınırı yoktur, başlangıçtaki yoklama başarısız oldu ve söz verilen satıra hiç ulaşılmadı. Yayımlanmış 0.1.41'in bir Mac'teki denetimiyle bulundu; orada test paketinin bir testi bu yüzden kırmızıydı. Hiçbir yanlış yanıt verilmedi; seçenek orada hiç kullanılamıyordu.
 - **Düzeltme.** macOS'ta ne yoklama ne de analiz sürecinin etrafındaki kabuk vardır: seçenek kabul edilir, başlangıç bir satırla bir analiz sürecinin orada sınırlanmadığını söyler ve ulaşılmış olabilecek bir sınıra dair cümle bir yanıta eklenmez. Linux'ta hiçbir şey değişmez.
 - **Sınırın geçerli olup olmadığı veri olarak söylenir.** Arayüzün `about` çağrısı `analysis_memory_mib` değerinin yanında `analysis_memory_enforced` değerini gösterir: Linux'ta true, macOS'ta false, seçenek olmadan null; böylece Rusterpret'i yöneten bir program bir sayıyı bir sınır sanmaz.
-- **Onu yazan tarafından çalıştırılmadı:** macOS yolu Linux makinesinde derlenemez ve çalıştırılamaz; test orada ne beklediğini adlandırır ve Mac onu çalıştırır. Çalıştırma, etiketten önce bu cümlenin yerini alır.
+- **Onu yazan tarafından çalıştırılmadı:** macOS yolu Linux makinesinde derlenemez ve çalıştırılamaz; test orada ne beklediğini adlandırır ve Mac onu etiketten önce aday üzerinde çalıştırdı (bkz. "0.1.42'nin doğrulanması").
 
 ### Testler
 
@@ -40,7 +40,7 @@ Sakin bir makinede, sistemin günlük denetimi bittikten bir saat sonra: `measur
 
 Kodu yazmamış olan takımdan bir ajan programın iki deltasını, `53256034` ve `6e00004e`, okudu ve hiçbir şey bulmadı: Linux'ta hiçbir şey değişmez, sınır bir analiz sürecine yalnızca tek bir yoldan ulaşır ve orada sessizce kaybolamaz, ve `about` alanı ile davranış aynı iki değere bağlıdır. Okudu; derlemedi ve çalıştırmadı.
 
-Bir Mac'teki çalıştırma etiketten önceki adımdır; sonucu bu cümlenin yerini alır.
+Apple Silicon'lu bir Mac'te (macOS 27.3) "Rusterpret Debugger" ajanı adayı `aarch64-apple-darwin` üzerinde yerelde çalıştırdı: macOS yolunu `6e00004e` üzerinde, belgeleri ise programı aynı olan `7c9f64ba` üzerinde (`research/2026-12-26-0.1.42/mac-6e00004e/`, `mac-7c9f64ba/`). `cargo install --locked --path` ile kurulan komut `--analysis-memory 4096` ile başladı, bir analiz sürecinin orada sınırlanmadığını söyleyen satırı yazdırdı ve bir sayfayı 200 ile sundu. `a_limit_of_memory_bounds_an_analysis_process_and_the_server_keeps_serving` geçti: bir yanıt, sona eren analiz süreci, bir sınıra dair cümle içermeyen bir 503 ve sonraki yanıt. `about`, arayüz ve MCP üzerinden `analysis_memory_mib` için 4096 ve `analysis_memory_enforced` için false gösterdi, seçenek olmadan ikisi de null; `12` ve `x` değerleri çıkış kodu 2 ve kullanım bilgisiyle sona erdi. Takım 530 vaka ve bir kırmızıyla çalıştı: belgelerin testi, çünkü çevirileri o commit'te henüz yoktu; `7c9f64ba` üzerinde tamamen geçti, kurucunun testi de. Takım ikinci kez çalıştırılmadı.
 
 ### Belgelerin macOS hakkında söyledikleri
 
