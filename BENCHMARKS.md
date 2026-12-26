@@ -69,7 +69,7 @@ passage points to one, and the raw files not at all).
   the request after a change of a small page in 0.1.17, 1.1 to 1.9 percent, given to "the check of
   the page at every preparation"; and the 2.3 percent of 0.1.39, given to the new code of the
   preparation in the section of 0.1.39 below, in the inventory and in the mistakes of 0.1.40,
-  where the correction stands beside the sentence. Without a cause and without a doubt stand
+  where the correction stands beside the sentence. Without a cause and without a reservation stand
   fib(27) and the step limit of 0.1.35, 3.3 and 3.6 percent lower, eight rows of 0.1.24 that were
   "faster and were not looked into", and fib(27) of 0.1.30, 2.6 percent lower.
 - **37 are open:** larger than a build explains and never explained. The largest between two

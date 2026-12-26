@@ -12778,7 +12778,16 @@ impl Environment {
     }
 
     const LOADERS: [&'static str; 3] = ["LD_", "DYLD_", "BASH_FUNC_"];
-    const STARTED: [&'static str; 6] = ["BASH_ENV", "ENV", "SHELLOPTS", "BASHOPTS", "PS4", "IFS"];
+    const STARTED: [&'static str; 8] = [
+        "GCONV_PATH",
+        "GETCONF_DIR",
+        "BASH_ENV",
+        "ENV",
+        "SHELLOPTS",
+        "BASHOPTS",
+        "PS4",
+        "IFS",
+    ];
 
     fn loading(name: &str) -> bool {
         Self::LOADERS.iter().any(|loader| name.starts_with(loader)) || Self::STARTED.contains(&name)
@@ -18708,7 +18717,7 @@ impl Crates {
             }
             if Environment::loading(name) {
                 findings.push(format!(
-                    "a configuration of cargo sets `{name}` under `[env]`, a variable the loader of programs or a shell reads when a program starts: natively the compiler and the program start with it, and Rusterpret starts no process with such a variable of a project"
+                    "a configuration of cargo sets `{name}` under `[env]`, a variable by which the loader of programs, the C library or a shell loads code into a program: natively the compiler and the program start with it, and Rusterpret starts no process with such a variable of a project"
                 ));
             }
         }

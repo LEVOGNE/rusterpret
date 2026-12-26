@@ -11625,7 +11625,7 @@ fn what_is_not_built_for_a_standard_stream_is_refused_and_the_rest_is_as_nativel
 fn a_variable_of_a_loader_or_a_shell_under_env_of_a_project_is_refused_and_starts_nothing() {
     let sentence = |name: &str| {
         format!(
-            "a configuration of cargo sets `{name}` under `[env]`, a variable the loader of programs or a shell reads when a program starts"
+            "a configuration of cargo sets `{name}` under `[env]`, a variable by which the loader of programs, the C library or a shell loads code into a program"
         )
     };
     for (round, name) in [
@@ -11633,6 +11633,8 @@ fn a_variable_of_a_loader_or_a_shell_under_env_of_a_project_is_refused_and_start
         "LD_AUDIT",
         "LD_LIBRARY_PATH",
         "DYLD_INSERT_LIBRARIES",
+        "GCONV_PATH",
+        "GETCONF_DIR",
         "BASH_ENV",
         "ENV",
         "BASH_FUNC_ulimit%%",
@@ -11664,6 +11666,27 @@ fn a_variable_of_a_loader_or_a_shell_under_env_of_a_project_is_refused_and_start
             "{name}: {}",
             reply.body
         );
+    }
+    for (round, name) in ["ENVIRONMENT", "ENV_NAME", "LDFLAGS", "RUST_LOG", "PS1"]
+        .into_iter()
+        .enumerate()
+    {
+        let config = format!("[env]\n\"{name}\" = \"ordinary\"\n");
+        let live = Live::folder_with(
+            &format!("ordinary-name-{round}"),
+            &[
+                ("index.rs", Live::DOUBLED),
+                (".cargo/config.toml", config.as_str()),
+                (
+                    "Cargo.toml",
+                    "[package]\nname = \"page\"\nversion = \"0.1.0\"\nedition = \"2024\"\npublish = false\n\n[lib]\npath = \"index.rs\"\n",
+                ),
+                ("src/main.rs", "fn main() {}\n"),
+            ],
+            &["--port", "0"],
+        );
+        let reply = live.get("/?x=7");
+        assert_eq!((reply.status, reply.body.as_str()), (200, "14"), "{name}");
     }
 }
 
