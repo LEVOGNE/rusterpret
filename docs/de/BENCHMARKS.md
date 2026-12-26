@@ -71,9 +71,9 @@ höchstens bei 68.9 Prozent (`research/2026-12-25-0.1.40/`).
 | System | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, läuft seit dem Neustart vom 2026-12-25 um 05:31 |
 | Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
 | Build | Profil `release` mit `codegen-units = 1`, Binärdatei von 2,705,688 Bytes, der Build des Commits `c674ffa8` |
-| Verglichen mit | dem Release-Build des Checkouts von 0.1.38 (`e5876431`), Vorgaben von cargo, 3,036,104 Bytes |
+| Verglichen mit | den Release-Builds der Checkouts von 0.1.38 (`e5876431`, 3,036,104 Bytes) und von 0.1.39 (`4dfd9470`, 3,081,352 Bytes), Vorgaben von cargo |
 | Limits | 100,000,000 Schritte, 1,000 verschachtelte Aufrufe, ein Stack von 4 MiB und ein Heap von 64 MiB pro Anfrage |
-| Last | alle 37 Wartezeiten auf eine Last unter 0.9 erreichten sie; andere Prozesse nutzten während eines Laufs 0.01 bis 0.04 Prozessoren; kein Lauf wurde wiederholt |
+| Last | alle 37 und alle 38 Wartezeiten auf eine Last unter 0.9 erreichten sie; andere Prozesse nutzten während der behaltenen Läufe 0.01 bis 0.04 Prozessoren; in der zweiten Messung wurde ein Lauf von `reread` wiederholt |
 | Prozessortakt | Governor `schedutil` mit `acpi-cpufreq`: Der Prozessor senkt seinen Takt, wenn er nichts zu tun hat |
 
 ### Anfragen in 0.1.40
@@ -150,9 +150,9 @@ Gegen den Release-Build von 0.1.39:
   und 135.7 MiB mit 0.1.38.
 - **Der lange Lauf von `measure.py`, vier Clients auf vier Seiten,** 100,000 Vorbereitungen mit
   0.1.40 und 20,000 mit 0.1.38: Nach 100,000 halten die vier Analyseprozesse von 0.1.40 75.0, 73.4,
-  73.5 und 93.2 MiB anonymen Speicher, zusammen 343.5 MiB; nach 20,000 halten die von 0.1.38 92.9,
-  73.9, 73.0 und 93.1 MiB, zusammen 361.0 MiB. In der zweiten Messung halten die von 0.1.40 nach
-  100,000 92.4, 93.4, 92.2 und 87.0 MiB, zusammen 393.4 MiB, und die von 0.1.39 nach 20,000 72.7,
+  73.5 und 93.2 MiB anonymen Speicher, mit dem Server 343.5 MiB; nach 20,000 halten die von 0.1.38 92.9,
+  73.9, 73.0 und 93.1 MiB, mit dem Server 361.0 MiB. In der zweiten Messung halten die von 0.1.40 nach
+  100,000 92.4, 93.4, 92.2 und 87.0 MiB, mit dem Server 393.4 MiB, und die von 0.1.39 nach 20,000 72.7,
   65.3, 57.0 und 86.9 MiB: dasselbe Programm, 50 MiB auseinander zwischen zwei Läufen (M1 der
   Bestandsaufnahme: Die Stufen von etwa 19 MiB kommen in jedem Lauf zu einem anderen Zeitpunkt).
 - **Der Playground, drei Läufe mit 15 Sitzungen:** Ein Speichern, bis die Vorschau es zeigt, dauert

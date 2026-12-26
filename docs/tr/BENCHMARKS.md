@@ -69,9 +69,9 @@ p95'te yüzde 40.7 ve en fazla yüzde 68.9 idi (`research/2026-12-25-0.1.40/`).
 | Sistem | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, 2026-12-25 05:31'deki yeniden başlatmadan beri çalışıyor |
 | Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
 | Derleme | `codegen-units = 1` ile `release` profili, 2,705,688 baytlık ikili dosya, `c674ffa8` commit'inin derlemesi |
-| Karşılaştırılan | 0.1.38'in checkout'unun (`e5876431`) release derlemesi, cargo varsayılanları, 3,036,104 bayt |
+| Karşılaştırılan | 0.1.38'in (`e5876431`, 3,036,104 bayt) ve 0.1.39'un (`4dfd9470`, 3,081,352 bayt) checkout'larının release derlemeleri, cargo varsayılanları |
 | Sınırlar | istek başına 100,000,000 adım, 1,000 iç içe çağrı, 4 MiB'lık bir yığın ve 64 MiB'lık bir heap |
-| Yük | 37 beklemenin tümü 0.9'un altında bir yüke ulaştı; başka süreçler bir çalıştırma sırasında 0.01 ila 0.04 işlemci kullandı; hiçbir çalıştırma tekrarlanmadı |
+| Yük | 37 ve 38 beklemenin tümü 0.9'un altında bir yüke ulaştı; tutulan çalıştırmalar sırasında başka süreçler 0.01 ila 0.04 işlemci kullandı; ikinci ölçümde `reread` aşamasının bir çalıştırması tekrarlandı |
 | İşlemci saat hızı | `acpi-cpufreq` ile `schedutil` governor'ı: işlemci, yapacak işi olmadığında saat hızını düşürür |
 
 ### 0.1.40'ta istekler
@@ -148,9 +148,9 @@ milisaniye.
   MiB.
 - **`measure.py` betiğinin uzun çalıştırması, dört sayfada dört istemci,** 0.1.40 ile 100,000 ve
   0.1.38 ile 20,000 hazırlık: 100,000'den sonra 0.1.40'ın dört analiz süreci 75.0, 73.4, 73.5 ve
-  93.2 MiB anonim bellek tutar, toplam 343.5 MiB; 20,000'den sonra 0.1.38'inkiler 92.9, 73.9, 73.0
-  ve 93.1 MiB tutar, toplam 361.0 MiB. İkinci ölçümde 0.1.40'ınkiler 100,000'den sonra 92.4, 93.4,
-  92.2 ve 87.0 MiB tutar, toplam 393.4 MiB, 0.1.39'unkiler ise 20,000'den sonra 72.7, 65.3, 57.0 ve
+  93.2 MiB anonim bellek tutar, sunucuyla birlikte 343.5 MiB; 20,000'den sonra 0.1.38'inkiler 92.9, 73.9, 73.0
+  ve 93.1 MiB tutar, sunucuyla birlikte 361.0 MiB. İkinci ölçümde 0.1.40'ınkiler 100,000'den sonra 92.4, 93.4,
+  92.2 ve 87.0 MiB tutar, sunucuyla birlikte 393.4 MiB, 0.1.39'unkiler ise 20,000'den sonra 72.7, 65.3, 57.0 ve
   86.9 MiB: aynı program, iki çalıştırma arasında 50 MiB fark (envanterin M1 maddesi: yaklaşık 19
   MiB'lık basamaklar her çalıştırmada başka bir anda gelir).
 - **Playground, 15 oturumluk üç çalıştırma:** bir kaydetmeden önizlemenin onu göstermesine kadar

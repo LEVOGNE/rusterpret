@@ -69,9 +69,9 @@ del 0.1 por ciento de mediana, del 40.7 por ciento en el p95 y del 68.9 por cien
 | Sistema | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, en marcha desde el reinicio del 2026-12-25 a las 05:31 |
 | Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
 | Compilación | perfil `release` con `codegen-units = 1`, binario de 2,705,688 bytes, la compilación del commit `c674ffa8` |
-| Comparado con | la compilación release del checkout de la 0.1.38 (`e5876431`), valores por defecto de cargo, 3,036,104 bytes |
+| Comparado con | las compilaciones release de los checkouts de la 0.1.38 (`e5876431`, 3,036,104 bytes) y de la 0.1.39 (`4dfd9470`, 3,081,352 bytes), valores por defecto de cargo |
 | Límites | 100,000,000 de pasos, 1,000 llamadas anidadas, una pila de 4 MiB y un heap de 64 MiB por petición |
-| Carga | las 37 esperas a una carga por debajo de 0.9 la alcanzaron; otros procesos usaron 0.01 a 0.04 procesadores durante una ejecución; no se repitió ninguna ejecución |
+| Carga | las 37 y las 38 esperas a una carga por debajo de 0.9 la alcanzaron todas; otros procesos usaron 0.01 a 0.04 procesadores durante las ejecuciones que se conservaron; en la segunda medición se repitió una ejecución de `reread` |
 | Reloj del procesador | regulador `schedutil` con `acpi-cpufreq`: el procesador baja su frecuencia de reloj cuando no tiene nada que hacer |
 
 ### Peticiones en la 0.1.40
@@ -148,9 +148,9 @@ Frente a la compilación release de la 0.1.39:
   0.1.40 y 135.7 MiB con la 0.1.38.
 - **La ejecución larga de `measure.py`, cuatro clientes en cuatro páginas,** 100,000 preparaciones
   con la 0.1.40 y 20,000 con la 0.1.38: tras 100,000 los cuatro procesos de análisis de la 0.1.40
-  retienen 75.0, 73.4, 73.5 y 93.2 MiB de memoria anónima, 343.5 MiB en total; tras 20,000 los de la
-  0.1.38 retienen 92.9, 73.9, 73.0 y 93.1 MiB, 361.0 MiB en total. En la segunda medición los de la
-  0.1.40 retienen 92.4, 93.4, 92.2 y 87.0 MiB tras 100,000, 393.4 MiB en total, y los de la 0.1.39
+  retienen 75.0, 73.4, 73.5 y 93.2 MiB de memoria anónima, 343.5 MiB con el servidor; tras 20,000 los de la
+  0.1.38 retienen 92.9, 73.9, 73.0 y 93.1 MiB, 361.0 MiB con el servidor. En la segunda medición los de la
+  0.1.40 retienen 92.4, 93.4, 92.2 y 87.0 MiB tras 100,000, 393.4 MiB con el servidor, y los de la 0.1.39
   72.7, 65.3, 57.0 y 86.9 MiB tras 20,000: el mismo programa, a 50 MiB de distancia entre dos
   ejecuciones (M1 del inventario: los escalones de unos 19 MiB llegan en otro momento en cada
   ejecución).

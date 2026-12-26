@@ -74,9 +74,9 @@ cent en médiane, de 40.7 pour cent au p95 et de 68.9 pour cent au plus
 | Système | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, en marche depuis le redémarrage du 2026-12-25 à 05:31 |
 | Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
 | Compilation | profil `release` avec `codegen-units = 1`, binaire de 2,705,688 octets, la compilation du commit `c674ffa8` |
-| Comparé avec | la compilation release du checkout de la 0.1.38 (`e5876431`), valeurs par défaut de cargo, 3,036,104 octets |
+| Comparé avec | les compilations release des checkouts de la 0.1.38 (`e5876431`, 3,036,104 octets) et de la 0.1.39 (`4dfd9470`, 3,081,352 octets), valeurs par défaut de cargo |
 | Limites | 100,000,000 pas, 1,000 appels imbriqués, une pile de 4 MiB et un tas de 64 MiB par requête |
-| Charge | les 37 attentes d'une charge inférieure à 0.9 l'ont toutes atteinte ; d'autres processus ont utilisé 0.01 à 0.04 processeur pendant une exécution ; aucune exécution n'a été répétée |
+| Charge | les 37 et les 38 attentes d'une charge inférieure à 0.9 l'ont toutes atteinte ; d'autres processus ont utilisé 0.01 à 0.04 processeur pendant les exécutions conservées ; dans la deuxième mesure, une exécution de `reread` a été répétée |
 | Fréquence du processeur | gouverneur `schedutil` avec `acpi-cpufreq` : le processeur abaisse sa fréquence quand il n'a rien à faire |
 
 ### Requêtes dans la 0.1.40
@@ -154,12 +154,12 @@ Face à la compilation release de la 0.1.39 :
   avec la 0.1.40 et 135.7 MiB avec la 0.1.38.
 - **La longue exécution de `measure.py`, quatre clients sur quatre pages,** 100,000 préparations
   avec la 0.1.40 et 20,000 avec la 0.1.38 : après 100,000 les quatre processus d'analyse de la
-  0.1.40 tiennent 75.0, 73.4, 73.5 et 93.2 MiB de mémoire anonyme, 343.5 MiB ensemble ; après
-  20,000 ceux de la 0.1.38 tiennent 92.9, 73.9, 73.0 et 93.1 MiB, 361.0 MiB ensemble. Dans la
-  deuxième mesure, ceux de la 0.1.40 tiennent 92.4, 93.4, 92.2 et 87.0 MiB après 100,000, 393.4 MiB
-  ensemble, et ceux de la 0.1.39 72.7, 65.3, 57.0 et 86.9 MiB après 20,000 : le même programme, à
-  50 MiB d'écart entre deux exécutions (M1 de l'inventaire : les marches d'environ 19 MiB viennent à
-  un autre moment dans chaque exécution).
+  0.1.40 tiennent 75.0, 73.4, 73.5 et 93.2 MiB de mémoire anonyme, 343.5 MiB avec le serveur ;
+  après 20,000 ceux de la 0.1.38 tiennent 92.9, 73.9, 73.0 et 93.1 MiB, 361.0 MiB avec le serveur.
+  Dans la deuxième mesure, ceux de la 0.1.40 tiennent 92.4, 93.4, 92.2 et 87.0 MiB après 100,000,
+  393.4 MiB avec le serveur, et ceux de la 0.1.39 72.7, 65.3, 57.0 et 86.9 MiB après 20,000 : le
+  même programme, à 50 MiB d'écart entre deux exécutions (M1 de l'inventaire : les marches d'environ
+  19 MiB viennent à un autre moment dans chaque exécution).
 - **Le playground, trois exécutions de 15 sessions :** un enregistrement jusqu'à ce que l'aperçu le
   montre prend 20.8 à 21.1 ms en médiane, et 21.5 à 21.7 ms dans la deuxième mesure ; les deux
   processus d'une session tiennent 147.6 à 162.6 MiB après 200 enregistrements.
