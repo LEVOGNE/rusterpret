@@ -89,8 +89,94 @@ gemessen, wie sie installiert werden.
 
 ## 0.1.42
 
-Die Messung des installierten Kandidaten gegen das installierte 0.1.41 läuft vor dem Tag; ihre
-Zahlen treten an die Stelle dieses Satzes.
+Gemessen am 2026-12-26 auf der unter 0.0.3 beschriebenen Linux-Maschine, mit derselben Toolchain,
+von 15:39 bis 17:18, auf einer ruhigen Maschine: Die tägliche Prüfung des Systems hatte eine Stunde
+zuvor geendet, alle 37 Wartezeiten auf eine Last unter 0.9 erreichten sie, die längste nach 120 s,
+und andere Prozesse nutzten während eines Laufs 0.01 bis 0.05 Prozessoren. Der Druck von Ein- und
+Ausgabe, den der Kernel meldet, alle 30 s gelesen, lag im Median bei 0.1 Prozent der letzten 10 s,
+beim p95 bei 43.4 Prozent und höchstens bei 76.0 Prozent. Es ist die erste vollständige Messung mit
+beiden Programmen so, wie ein Nutzer sie installiert: Jede Phase von `measure.py` lief mit 0.1.41
+von crates.io (2,712,784 Bytes) und 0.1.42 aus seinem paketierten Crate, außerhalb des Checkouts
+installiert (2,713,392 Bytes). Was sich auf dem Weg einer Anfrage geändert hat: nichts; das
+Programm unterscheidet sich von 0.1.41 in einem Feld von `about` und darin, was es unter macOS tut
+(`research/2026-12-26-0.1.42/measurement/`).
+
+| Umgebung | Wert |
+| --- | --- |
+| Maschine | AMD Ryzen 9 3950X, 16 Kerne, 32 Threads, 60 GiB Arbeitsspeicher |
+| Platte der gemessenen Ordner | WDC WD30EFRX, eine Festplatte von 3 TB, die sich dreht, mit ext4 (`noatime`) |
+| System | Ubuntu 26.04.1 LTS, Linux 7.0.0-48, `x86_64-unknown-linux-gnu`, läuft seit dem Neustart vom 2026-12-25 um 05:31 |
+| Toolchain | rustc 1.102.0-nightly (5f4effd57 2026-11-13), `nightly-2026-11-14`, LLVM 23.1.5 |
+| Build | Profil `release` mit `codegen-units = 1`, installiert aus dem paketierten Crate von `55c3be90`, 2,713,392 Bytes |
+| Verglichen mit | `rusterpret` 0.1.41, wie von crates.io installiert, 2,712,784 Bytes |
+| Limits | 100,000,000 Schritte, 1,000 verschachtelte Aufrufe, ein Stack von 4 MiB und ein Heap von 64 MiB pro Anfrage |
+| Last | alle 37 Wartezeiten auf eine Last unter 0.9 erreichten sie; andere Prozesse nutzten während eines Laufs 0.01 bis 0.05 Prozessoren; kein Lauf wurde wiederholt |
+| Prozessortakt | Governor `schedutil` mit `acpi-cpufreq`: Der Prozessor senkt seinen Takt, wenn er nichts zu tun hat |
+
+### Anfragen in 0.1.42
+
+Drei Läufe des Benchmarks je Programm im Wechsel, ohne die Schnittstelle, die Bibliothek vor jedem
+Lauf aus dem Seitencache entfernt. Der niedrigste und der höchste Median und p95 der drei Läufe, in
+Millisekunden.
+
+| Messung | Messwerte | 0.1.41 Median | 0.1.41 p95 | 0.1.42 Median | 0.1.42 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Prozessstart, bis der Port offen ist | 20 | 7.063 bis 7.211 | 8.012 bis 11.171 | 7.008 bis 7.579 | 10.160 bis 10.706 |
+| Erste Anfrage eines frischen Prozesses | 20 | 36.958 bis 43.299 | 58.220 bis 61.837 | 34.421 bis 36.118 | 46.112 bis 49.371 |
+| Anfrage auf eine wiederverwendete Version, 7 Zeilen | 5,000 | 0.147 bis 0.197 | 0.177 bis 0.257 | 0.147 bis 0.211 | 0.180 bis 0.277 |
+| Anfrage nach einer Änderung, 7 Zeilen | 300 | 6.119 bis 6.278 | 7.072 bis 9.016 | 6.165 bis 6.304 | 8.214 bis 8.867 |
+| Anfrage nach einer Änderung, 59 Zeilen | 300 | 7.862 bis 7.965 | 10.226 bis 11.810 | 7.748 bis 7.936 | 8.565 bis 10.705 |
+| Anfrage nach einer Änderung, Typfehler | 300 | 10.369 bis 10.468 | 12.930 bis 14.543 | 10.408 bis 10.444 | 11.381 bis 14.196 |
+| Anfrage nach einer Änderung, 196 Zeilen | 300 | 35.498 bis 35.687 | 45.312 bis 47.789 | 35.496 bis 35.578 | 44.973 bis 47.931 |
+| Anfrage nach einer Änderung an einem Modul, 101 Zeilen | 300 | 24.590 bis 24.927 | 32.646 bis 34.094 | 24.713 bis 24.769 | 33.436 bis 34.465 |
+| Anfrage fib(27), interpretiert | 30 | 31.123 bis 31.776 | 32.700 bis 32.940 | 32.400 bis 32.751 | 33.493 bis 34.334 |
+| Anfrage, vom Schrittlimit gestoppt | 10 | 477.383 bis 493.654 | 493.527 bis 506.611 | 485.802 bis 496.059 | 504.489 bis 508.129 |
+| Formular, das einen Vorgang speichert (`sync_all`) | 300 | 77.609 bis 89.265 | 79.053 bis 101.091 | 77.990 bis 144.610 | 79.044 bis 223.396 |
+| Formular für einen Vorgang, der schon gespeichert ist | 300 | 0.427 bis 0.447 | 0.541 bis 0.766 | 0.410 bis 0.440 | 0.729 bis 0.786 |
+
+- **fib(27) liegt mit 0.1.42 höher, und keine Zeile des Interpreters hat sich geändert:** 32.400
+  bis 32.751 ms neben 31.123 bis 31.776 ms, etwa 3 Prozent. Noch einmal betrachtet mit den
+  installierten Programmen im Wechsel, 15 Runden, der Median der Runden, zweimal: 31.563 ms mit
+  0.1.40, 31.887 ms mit 0.1.41 und 32.679 ms mit 0.1.42, und im zweiten Durchgang 31.451, 31.773
+  und 32.122 ms; der Build des Checkouts von 0.1.42 brauchte in diesem Durchgang 32.120 ms, so viel
+  wie der installierte. Der Interpreter wurde also mit jeder der beiden Versionen, deren Änderungen
+  anderswo liegen, 1 bis 2.5 Prozent langsamer. Eine Einheit machte den Build in jedem Ordner
+  gleich, wie die beiden Builds von 0.1.42 zeigen; sie hielt die Geschwindigkeit des Interpreters
+  nicht von Code getrennt, der anderswo hinzukam, was 0.1.40 gesagt hatte. Die Ursache wurde nicht
+  gesucht (M16 der Bestandsaufnahme).
+- **Die vom Schrittlimit gestoppte Anfrage überlappt,** 485.802 bis 496.059 ms neben 477.383 bis
+  493.654 ms, und in den Runden im Wechsel dauerte sie 478.736, 476.336 und 481.956 ms, dann
+  474.455, 477.209 und 485.617 ms: Sie neigt sich in dieselbe Richtung, um weniger.
+- **Die erste Anfrage eines frischen Prozesses liegt niedriger,** 34.421 bis 36.118 ms neben 36.958
+  bis 43.299 ms; nicht als Gewinn gewertet. Die zehn anderen Zeilen überlappen.
+- **Von den elf Beispielprogrammen liegen zwei niedriger und eines höher:** `doubled.rs` mit 0.148
+  bis 0.162 ms neben 0.167 bis 0.199 ms, `abstractions.rs` mit 0.375 bis 0.386 ms neben 0.414 bis
+  0.433 ms und `details.rs` mit 0.836 bis 0.857 ms neben 0.805 bis 0.813 ms.
+- **Der erste Start mit einem leeren Cache-Ordner** dauert 14.57 bis 14.86 s mit 0.1.42 und 14.73
+  bis 14.83 s mit 0.1.41, je drei Starts im Wechsel.
+- **`endurance`, drei Läufe:** Eine Vorbereitung von 196 Zeilen dauert im Median 35.3 bis 35.7 ms
+  mit einem Client und 35.4 bis 35.7 ms mit vier Clients auf vier Seiten auf einer ruhigen Maschine,
+  und 98.6 bis 100.9 ms, während jeder Prozessor beschäftigt ist.
+- **24 Seiten, jede einmal angefragt und zweimal geändert, mit der Schnittstelle:** Der Server hält
+  am Ende mit beiden Programmen 43.5 MiB anonymen Speicher, der Analyseprozess 133.2 MiB mit 0.1.42
+  und 133.1 MiB mit 0.1.41.
+- **Der lange Lauf von `measure.py`, vier Clients auf vier Seiten,** 100,000 Vorbereitungen mit
+  0.1.42 und 20,000 mit 0.1.41: Nach 100,000 halten die vier Analyseprozesse von 0.1.42 94.0, 75.4,
+  68.0 und 93.5 MiB anonymen Speicher, mit dem Server 358.6 MiB; nach 20,000 halten die von 0.1.41
+  72.3, 73.8, 73.4 und 72.4 MiB, mit dem Server 317.5 MiB (M1 der Bestandsaufnahme).
+- **Der Playground, drei Läufe mit 15 Sitzungen:** Ein Speichern, bis die Vorschau es zeigt, dauert
+  im Median 20.7 bis 21.0 ms; beide Prozesse einer Sitzung halten 148.3 bis 148.4 MiB nach 200
+  Speichervorgängen.
+
+### Eine Seite eines Projekts in 0.1.42
+
+- **Ein Projekt, dessen Pakete die Prüfungen der Seite teilen, drei Läufe:** Der erste Start
+  bereitet die Abhängigkeiten in 436 bis 458 ms vor, spätere Starts in 126 bis 127 ms; die Anfrage
+  nach einer Änderung der Seite dauert im Median 6.78 bis 6.93 ms, nach einer Änderung von
+  `Cargo.toml` 132.0 bis 133.3 ms.
+- **Ein Projekt, in dem ein Paket andere Überlaufprüfungen hat, drei Läufe:** Der erste Start
+  dauert 703.50 bis 735.94 ms, bis die Adresse ausgegeben ist, spätere Starts im Median 245.98 bis
+  249.25 ms, die Anfrage nach einer Änderung von `Cargo.toml` 245.05 bis 247.57 ms.
 
 ## 0.1.41
 
