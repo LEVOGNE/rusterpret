@@ -14,6 +14,9 @@
 | `LOCPATH`, `NLSPATH`, `TZDIR`, `HOSTALIASES`, `LOCALDOMAIN`, `RESOLV_HOST_CONF`, `RES_OPTIONS`, `NIS_PATH` | glibc | no: data | no |
 | `MALLOC_TRACE` | glibc | no: names a file that is written | no |
 | `GLIBC_TUNABLES` | glibc | no | no |
+| `OPENSSL_CONF`, `OPENSSL_ENGINES` | OpenSSL | yes, where a program uses OpenSSL; neither the compiler nor the analysis process nor `/bin/sh` does | no: no process behind `[env]` reads them |
+| `GCC_EXEC_PREFIX`, `COMPILER_PATH`, `LIBRARY_PATH` | the driver of a linker | they steer what a linker runs and links; a check starts no linker | no: no process behind `[env]` reads them |
+| `TERMINFO` | terminal libraries | no: data | no |
 | `TMPDIR` | glibc, the compiler | no: a place that is written | no (L9 of the inventory) |
 
 Does a process behind `[env]` ask for a conversion? One run under `strace -f -e trace=openat,open` of the installed 0.1.40, a project with a local dependency and `GCONV_PATH` under `[env]`, answer 200: 100 processes and threads, 1637 lines, the compiler among them, and no line with `gconv`. So not in this run; a diagnostic in another locale or another path of the compiler was not tried.
