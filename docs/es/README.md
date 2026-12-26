@@ -103,7 +103,9 @@ tarda unos 15 segundos, una sola vez, y no necesita red. Desde la 0.1.29 hay dos
 preparadas de unos 101 MB cada una: una para `rusterpret serve` sin la interfaz y otra, cuyos
 archivos nombran la toolchain por el marcador `<toolchain>`, para la interfaz para programas
 (`--api`, `rusterpret mcp`, el playground). Una máquina que usa ambos caminos guarda las dos, y el
-primer arranque en el segundo camino prepara la segunda, de nuevo unos 15 segundos.
+primer arranque en el segundo camino prepara la segunda, de nuevo unos 15 segundos. Los 15 segundos
+son los de la máquina Linux de las mediciones; en un Mac con Apple Silicon, tres primeros arranques
+seguidos tardaron 7.4, 8.1 y 8.5 segundos con la 0.1.42.
 
 En un Mac, el script comprueba primero si están las Command Line Tools de Xcode, que todo programa de
 Rust necesita para enlazar. Si faltan, se detiene antes de descargar nada e indica el comando que las
@@ -878,8 +880,8 @@ biblioteca local. Una página o una biblioteca que pregunta con `env!` u `option
 variable que cargo fija para un paquete, como `CARGO_PKG_NAME`, recibe el valor que le da
 `cargo run`, y sin la interfaz también un nombre de `[env]` de la configuración de cargo; una
 variable que cargo y la toolchain fijan para la propia compilación, como `LD_LIBRARY_PATH`, recibe
-un 501 que la nombra (para los nombres de macOS, `DYLD_LIBRARY_PATH` y
-`DYLD_FALLBACK_LIBRARY_PATH`, no ejecutado en macOS). Desde la 0.1.20 diez flags para el compilador se toman como los toma
+un 501 que la nombra (los nombres de macOS son `DYLD_LIBRARY_PATH` y
+`DYLD_FALLBACK_LIBRARY_PATH`; el segundo se ejecutó en un Mac con la 0.1.42, el primero no). Desde la 0.1.20 diez flags para el compilador se toman como los toma
 `cargo run`, de `build.rustflags` o `target.<…>.rustflags` en una configuración de cargo y de
 `RUSTFLAGS` y sus parientes en el entorno del servidor: `--cfg`, `--check-cfg`, los niveles de lint
 `-A`, `-W`, `-D`, `-F` y `--force-warn`, `--cap-lints`, `-C overflow-checks` y
@@ -1002,16 +1004,17 @@ más allá de las que la biblioteca usa para el texto, `f16`, `f128` y los intr�
 Rechazado ya al preparar la página, en la página, una biblioteca local o un crate de crates.io por
 igual: una función que el cargador del sistema ejecuta antes o después de `main` porque un static la
 pone en `.preinit_array`, `.init_array` o `.fini_array` (en macOS `__mod_init_func` y
-`__mod_term_func`; su prueba no se ejecutó en macOS), o desde la 0.1.30 en `.ctors` o `.dtors`, que solo algunos enlazadores
+`__mod_term_func`, ejecutado en un Mac con la 0.1.42 para una página y una biblioteca local, no
+para un crate de crates.io), o desde la 0.1.30 en `.ctors` o `.dtors`, que solo algunos enlazadores
 ejecutan, el ensamblador con `global_asm!`, una función desnuda y un `asm!` en cualquier
 parte del código, porque su texto no se lee, y una función o un static exportados con un nombre de
 símbolo fijo mediante `#[no_mangle]` o `#[export_name]`, que de forma nativa pueden ocupar el lugar
 de una función de la biblioteca de C, y una biblioteca nativa nombrada con `#[link(name = …)]` que
 ningún crate de la toolchain nombra, o una de otra clase o con un modificador distinto de los de la
 toolchain, cuyos inicializadores ejecutaría el cargador, y un elemento marcado a mano con
-`#[rustc_std_internal_symbol]` fuera de `#[global_allocator]`. En macOS la regla para las
-bibliotecas nativas rechaza también `util`, `pthread` y `dl`, que un Mac enlazaría; eso solo se vio
-interpretado en Linux.
+`#[rustc_std_internal_symbol]` fuera de `#[global_allocator]`. En macOS `pthread` y `dl`
+se aceptan, como en Linux, y `util` se rechaza con 501, aunque allí cargo lo enlaza de forma nativa
+(ejecutado en un Mac con la 0.1.42).
 
 ## Cómo funciona
 
@@ -1907,6 +1910,15 @@ están en inglés.
 
 ## Límites conocidos de la 0.1.42
 
+- **En macOS dos respuestas difieren del programa nativo sin aviso alguno,** halladas en un Mac el
+  2026-12-26 y pendientes de corregir en la próxima versión. Una ruta que pasa por más de 32 enlaces
+  simbólicos se sigue, hasta 40, donde macOS responde «demasiados niveles de enlaces simbólicos»
+  después de 32, y después de 33 para `fs::canonicalize`. Y `fs::copy` copia los bytes, los permisos
+  y las marcas de tiempo de un archivo, pero no sus atributos extendidos, sus flags ni su resource
+  fork, que el programa nativo copia; un destino que ya existe conserva atributos propios, que de
+  forma nativa pierde. Hasta entonces, no copies con Rusterpret en macOS archivos que lleven tales
+  atributos. En Linux ambos casos son como en el programa nativo, ejecutados con cadenas de 39 a 42
+  enlaces y con un atributo extendido (`research/2026-12-26-0.1.43/`).
 - Mientras la interfaz está activa, un crate se compila solo a partir de los archivos de su propia
   carpeta, así que un crate que incorpora un archivo fuera de ella no compila allí, y una página o
   una biblioteca local incorporan un archivo por una ruta relativa o por el marcador de un crate, no
@@ -2031,7 +2043,7 @@ están en inglés.
   servidor. Un servidor que sirve un solo archivo no lee ningún `Cargo.toml`. Con la interfaz
   activa, el servidor no arranca cuando la carpeta de caché está dentro de la carpeta servida bajo
   un primer nombre sin punto, como `~/Library/Caches/rusterpret` en macOS cuando se sirve la propia
-  carpeta personal (ese caso no se ejecutó en macOS); `RUSTERPRET_CACHE` nombra entonces otra carpeta. Lo que cargo comprobó se queda
+  carpeta personal (ejecutado en un Mac con la 0.1.42, con una carpeta personal creada para la comprobación); `RUSTERPRET_CACHE` nombra entonces otra carpeta. Lo que cargo comprobó se queda
   en la carpeta de caché, en una carpeta por proyecto.
 - Desde la 0.1.20 una página y una biblioteca local reciben de las propias llamadas de cargo al
   compilador lo que cargo da a un paquete de forma nativa: los niveles de `[lints]` en `Cargo.toml`,

@@ -104,7 +104,9 @@ dauert etwa 15 Sekunden, einmalig, und braucht kein Netz. Seit 0.1.29 gibt es zw
 Bibliotheken von je etwa 101 MB: eine für `rusterpret serve` ohne die Schnittstelle und eine, deren
 Dateien die Toolchain beim Platzhalter `<toolchain>` nennen, für die Schnittstelle für Programme
 (`--api`, `rusterpret mcp`, den Playground). Eine Maschine, die beide Wege nutzt, behält beide, und
-der erste Start auf dem zweiten Weg bereitet die zweite vor, wieder etwa 15 Sekunden.
+der erste Start auf dem zweiten Weg bereitet die zweite vor, wieder etwa 15 Sekunden. Die 15
+Sekunden sind die der Linux-Maschine der Messungen; auf einem Mac mit Apple Silicon dauerten drei
+erste Starts nacheinander mit 0.1.42 7.4, 8.1 und 8.5 Sekunden.
 
 Auf dem Mac prüft das Skript zuerst, ob die Command Line Tools von Xcode da sind, die jedes
 Rust-Programm zum Linken braucht. Fehlen sie, hört es auf, bevor es etwas herunterlädt, und nennt den
@@ -896,8 +898,9 @@ abgelehnt, und eine Ablehnung nennt kein Paket einer lokalen Bibliothek. Eine Se
 Bibliothek, die mit `env!` oder `option_env!` nach einer Variablen fragt, die cargo für ein Paket
 setzt, wie `CARGO_PKG_NAME`, bekommt den Wert, den `cargo run` ihr gibt, und ohne Schnittstelle auch
 einen Namen aus `[env]` der Konfiguration von cargo; eine Variable, die cargo und die Toolchain für
-den Bau selbst setzen, wie `LD_LIBRARY_PATH`, bekommt eine 501, die sie nennt (für die
-Namen von macOS, `DYLD_LIBRARY_PATH` und `DYLD_FALLBACK_LIBRARY_PATH`, nicht unter macOS ausgeführt). Seit 0.1.20 werden
+den Bau selbst setzen, wie `LD_LIBRARY_PATH`, bekommt eine 501, die sie nennt (die
+Namen von macOS sind `DYLD_LIBRARY_PATH` und `DYLD_FALLBACK_LIBRARY_PATH`; der zweite wurde auf
+einem Mac mit 0.1.42 ausgeführt, der erste nicht). Seit 0.1.20 werden
 zehn Flags für den Compiler so übernommen, wie `cargo run` sie übernimmt, aus `build.rustflags` oder
 `target.<…>.rustflags` in einer Konfiguration von cargo und aus `RUSTFLAGS` und seinen Verwandten in
 der Umgebung des Servers: `--cfg`, `--check-cfg`, die Lint-Stufen `-A`, `-W`, `-D`, `-F` und
@@ -1024,18 +1027,18 @@ Vektoroperationen über die hinaus, die die Bibliothek für Text verwendet, `f16
 Fast-Math-Intrinsics. Schon bei der Vorbereitung der Seite abgelehnt, in der Seite, einer lokalen
 Bibliothek oder einer Crate von crates.io gleichermaßen: eine Funktion, die der Lader des Systems
 vor oder nach `main` ausführt, weil ein Static sie in `.preinit_array`, `.init_array` oder
-`.fini_array` legt (auf macOS `__mod_init_func` und `__mod_term_func`; der Test dazu wurde nicht unter
-macOS ausgeführt), oder seit 0.1.30 in `.ctors`
-oder `.dtors`, die nur manche Linker ausführen, Assembler mit `global_asm!`, eine nackte Funktion
-und ein `asm!` irgendwo im Code, weil sein Text nicht gelesen wird, und eine
-Funktion oder ein Static, die unter einem festen Symbolnamen mit `#[no_mangle]` oder
+`.fini_array` legt (auf macOS `__mod_init_func` und `__mod_term_func`, auf einem Mac mit 0.1.42
+für eine Seite und eine lokale Bibliothek ausgeführt, nicht für eine Crate von crates.io), oder
+seit 0.1.30 in `.ctors` oder `.dtors`, die nur manche Linker ausführen, Assembler mit
+`global_asm!`, eine nackte Funktion und ein `asm!` irgendwo im Code, weil sein Text nicht gelesen
+wird, und eine Funktion oder ein Static, die unter einem festen Symbolnamen mit `#[no_mangle]` oder
 `#[export_name]` exportiert werden und nativ an die Stelle einer Funktion der C-Bibliothek treten
 können, und eine native Bibliothek, die mit `#[link(name = …)]` genannt wird und die keine Crate der
 Toolchain nennt, oder eine einer anderen Art oder mit einem Modifikator als bei der Toolchain, deren
 Initialisierer der Lader ausführen würde, und ein Item, das von Hand mit
 `#[rustc_std_internal_symbol]` gekennzeichnet ist, außerhalb von `#[global_allocator]`. Unter macOS
-lehnt die Regel für native Bibliotheken auch `util`, `pthread` und `dl` ab, die ein Mac linken
-würde; das wurde nur unter Linux interpretiert gesehen.
+werden `pthread` und `dl` wie unter Linux übernommen, und `util` wird mit 501 abgelehnt, obwohl
+cargo es dort nativ linkt (auf einem Mac mit 0.1.42 ausgeführt).
 
 ## So funktioniert es
 
@@ -1949,6 +1952,15 @@ Compilers sind englisch.
 
 ## Bekannte Grenzen von 0.1.42
 
+- **Unter macOS weichen zwei Antworten ohne ein Wort vom nativen Programm ab,** gefunden auf einem
+  Mac am 2026-12-26 und in der nächsten Version zu korrigieren. Einem Pfad, der über mehr als 32
+  symbolische Links führt, wird bis zu 40 gefolgt, wo macOS nach 32, bei `fs::canonicalize` nach 33,
+  mit „zu viele Ebenen symbolischer Links“ antwortet. Und `fs::copy` kopiert die Bytes, die Rechte
+  und die Zeiten einer Datei, aber nicht ihre erweiterten Attribute, ihre Flags und ihren Resource
+  Fork, die das native Programm kopiert; ein Ziel, das schon existiert, behält eigene Attribute, die
+  es nativ verliert. Bis dahin Dateien, die solche Attribute tragen, unter macOS nicht über
+  Rusterpret kopieren. Unter Linux verhält sich beides wie nativ, ausgeführt mit Ketten von 39 bis
+  42 Links und mit einem erweiterten Attribut (`research/2026-12-26-0.1.43/`).
 - Solange die Schnittstelle eingeschaltet ist, wird ein Crate allein aus den Dateien seines eigenen
   Ordners kompiliert, ein Crate, das eine Datei außerhalb davon einbindet, kompiliert dort also
   nicht, und eine Seite oder eine lokale Bibliothek bindet eine Datei über einen relativen Pfad oder
@@ -2081,8 +2093,8 @@ Compilers sind englisch.
   ändert oder der Server startet. Ein Server, der eine einzelne Datei ausliefert, liest keine
   `Cargo.toml`. Mit eingeschalteter Schnittstelle startet der Server nicht, wenn der Cache-Ordner im
   ausgelieferten Ordner unter einem ersten Namen ohne Punkt liegt, wie `~/Library/Caches/rusterpret`
-  unter macOS, wenn der Home-Ordner selbst ausgeliefert wird (dieser Fall wurde nicht unter macOS
-  ausgeführt); `RUSTERPRET_CACHE` nennt dann einen
+  unter macOS, wenn der Home-Ordner selbst ausgeliefert wird (auf einem Mac mit 0.1.42 ausgeführt,
+  mit einem für die Prüfung angelegten Home-Ordner); `RUSTERPRET_CACHE` nennt dann einen
   anderen Ordner. Was cargo geprüft hat, bleibt im Cache-Ordner, in einem Ordner je Projekt.
 - Seit 0.1.20 bekommen eine Seite und eine lokale Bibliothek aus cargos eigenen Aufrufen des
   Compilers, was cargo einem Paket nativ gibt: die Stufen von `[lints]` in `Cargo.toml`, zehn Flags

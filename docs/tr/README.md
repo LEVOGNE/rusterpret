@@ -101,7 +101,9 @@ saniye sürer, bir kereliğine yapılır ve ağ bağlantısı gerektirmez. 0.1.2
 101 MB olan iki hazırlanmış kütüphane vardır: biri arayüz olmadan `rusterpret serve` için, diğeri
 ise dosyaları toolchain'i `<toolchain>` yer tutucusuyla adlandıran ve programlar için arayüze
 (`--api`, `rusterpret mcp`, playground) ayrılan kütüphane. İki yolu da kullanan bir makine ikisini
-de tutar ve ikinci yoldaki ilk başlatma ikincisini hazırlar, yine yaklaşık 15 saniye.
+de tutar ve ikinci yoldaki ilk başlatma ikincisini hazırlar, yine yaklaşık 15 saniye. Bu 15 saniye
+ölçümlerin yapıldığı Linux makinesine aittir; Apple Silicon'lu bir Mac'te 0.1.42 ile art arda üç ilk
+başlatma 7.4, 8.1 ve 8.5 saniye sürdü.
 
 Mac'te betik önce, her Rust programının bağlama (linking) için ihtiyaç duyduğu Xcode Command Line
 Tools'un kurulu olup olmadığını denetler. Eksikse hiçbir şey indirmeden durur ve onları kuran komutu
@@ -871,7 +873,8 @@ kütüphane de reddedilir ve bir ret, yerel bir kütüphanenin hiçbir paketini 
 soran bir sayfa ya da kütüphane, `cargo run` komutunun ona verdiği değeri alır; arayüz kapalıyken
 cargo yapılandırmasının `[env]` içindeki bir adı da öyle. Cargo'nun ve toolchain'in derlemenin
 kendisi için ayarladığı bir değişken, örneğin `LD_LIBRARY_PATH`, onu adlandıran bir 501 alır (macOS'un adları
-`DYLD_LIBRARY_PATH` ve `DYLD_FALLBACK_LIBRARY_PATH` için macOS'ta çalıştırılmadı).
+`DYLD_LIBRARY_PATH` ve `DYLD_FALLBACK_LIBRARY_PATH`'tir; ikincisi bir Mac'te 0.1.42 ile çalıştırıldı,
+birincisi çalıştırılmadı).
 0.1.20'den beri on derleyici bayrağı, `cargo run` nasıl alıyorsa öyle alınır; bir cargo
 yapılandırmasındaki `build.rustflags` ya da `target.<…>.rustflags` ayarından ve sunucunun
 ortamındaki `RUSTFLAGS` ile akrabalarından: `--cfg`, `--check-cfg`, lint düzeyleri `-A`, `-W`, `-D`,
@@ -993,8 +996,8 @@ crates.io dışındaki bir registry'den gelen crate'ler, yabancı fonksiyonlar, 
 kütüphanenin metin için kullandıklarının ötesindeki vektör işlemleri, `f16`, `f128` ve fast-math
 intrinsic'leri. Sayfa hazırlanırken, sayfada, yerel bir kütüphanede ya da crates.io'dan bir crate'te
 aynı şekilde reddedilenler: bir static onu `.preinit_array`, `.init_array` ya da `.fini_array` içine
-koyduğu için (macOS'ta `__mod_init_func` ve `__mod_term_func`; bunun testi
-macOS'ta çalıştırılmadı) ya da 0.1.30'dan beri yalnızca bazı
+koyduğu için (macOS'ta `__mod_init_func` ve `__mod_term_func`; bir Mac'te 0.1.42 ile bir sayfa ve yerel bir
+kütüphane için çalıştırıldı, crates.io'dan bir crate için çalıştırılmadı) ya da 0.1.30'dan beri yalnızca bazı
 bağlayıcıların çalıştırdığı `.ctors` veya `.dtors` içine koyduğu için sistemin yükleyicisinin
 `main`'den önce ya da sonra çalıştırdığı bir fonksiyon, `global_asm!` ile assembly, çıplak bir
 fonksiyon ve kodun herhangi bir yerindeki bir `asm!`, çünkü metni okunmaz, ve `#[no_mangle]` ya da
@@ -1003,8 +1006,8 @@ bir fonksiyonunun yerini alabilen bir fonksiyon ya da static, ve `#[link(name = 
 adlandırılan, araç zincirinin hiçbir crate'inin adlandırmadığı ve ya da araç zincirininkinden farklı
 bir türde veya bir değiştiriciyle olan ve yükleyicinin başlatıcılarını çalıştıracağı native bir
 kütüphane, ve `#[global_allocator]` dışında elle `#[rustc_std_internal_symbol]` ile işaretlenmiş bir
-öğe. macOS'te native kütüphaneler kuralı, bir Mac'in bağlayacağı `util`, `pthread` ve `dl`
-kütüphanelerini de reddeder; bu yalnızca Linux'ta yorumlanarak görüldü.
+öğe. macOS'te `pthread` ve `dl`, Linux'ta olduğu gibi alınır; `util` ise cargo onu orada native olarak
+bağladığı hâlde 501 ile reddedilir (bir Mac'te 0.1.42 ile çalıştırıldı).
 
 ## Nasıl çalışır
 
@@ -1882,6 +1885,16 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
 
 ## 0.1.42 sürümünün bilinen sınırları
 
+- **macOS'te iki yanıt native programdan hiçbir uyarı vermeden farklıdır;** bunlar 2026-12-26'da bir
+  Mac'te bulundu ve bir sonraki sürümde düzeltilecek. 32'den fazla sembolik bağlantı üzerinden giden
+  bir yol 40'a kadar izlenir; macOS ise 32'den sonra, `fs::canonicalize` için de 33'ten sonra “too
+  many levels of symbolic links” yanıtını verir. Ayrıca `fs::copy` bir dosyanın baytlarını, izinlerini
+  ve zamanlarını kopyalar, ama native programın kopyaladığı genişletilmiş özniteliklerini,
+  bayraklarını ve kaynak çatalını (resource fork) kopyalamaz; var olan bir hedef kendi özniteliklerini
+  korur, native olarak ise onları kaybeder. O zamana kadar bu tür öznitelikler taşıyan dosyaları
+  macOS'te Rusterpret üzerinden kopyalama. Linux'ta ikisi de native olarak olduğu gibidir; bu, 39 ila
+  42 bağlantılık zincirlerle ve bir genişletilmiş öznitelikle çalıştırıldı
+  (`research/2026-12-26-0.1.43/`).
 - Arayüz açıkken bir crate yalnızca kendi klasörünün dosyalarından derlenir; bu yüzden onun
   dışındaki bir dosyayı içine alan bir crate orada derlenmez, bir sayfa ya da yerel bir kütüphane de
   bir dosyayı mutlak bir yolla değil, göreli bir yolla ya da bir crate'in yer tutucusuyla içine
@@ -2004,8 +2017,8 @@ Fransızca, Türkçe ve Arapça. Programın kendi mesajları ve derleyicinin tan
   `Cargo.lock` ya da bir cargo yapılandırma dosyası değişene ya da sunucu başlayana kadar saklanır.
   Tek bir dosya sunan bir sunucu hiçbir `Cargo.toml` okumaz. Arayüz açıkken, önbellek klasörü
   sunulan klasörün içinde noktasız bir ilk adın altındaysa sunucu başlamaz; örneğin macOS'te kişi
-  kendi ev klasörünü sunduğunda `~/Library/Caches/rusterpret` böyledir (bu durum macOS'ta
-  çalıştırılmadı) ve `RUSTERPRET_CACHE` o zaman
+  kendi ev klasörünü sunduğunda `~/Library/Caches/rusterpret` böyledir (bir Mac'te 0.1.42 ile,
+  denetim için oluşturulmuş bir ev klasörüyle çalıştırıldı) ve `RUSTERPRET_CACHE` o zaman
   başka bir klasörü adlandırır. Cargo'nun denetledikleri önbellek klasöründe, proje başına bir
   klasörde kalır.
 - 0.1.20'den beri bir sayfa ve yerel bir kütüphane, cargo'nun bir pakete native olarak verdiklerini

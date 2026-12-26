@@ -105,7 +105,9 @@ y a deux bibliothèques préparées d'environ 101 MB chacune : une pour `rusterp
 l'interface et une, dont les fichiers nomment la toolchain par le substitut `<toolchain>`, pour
 l'interface pour les programmes (`--api`, `rusterpret mcp`, le playground). Une machine qui utilise
 les deux voies garde les deux, et le premier démarrage dans la seconde voie prépare la seconde, de
-nouveau environ 15 secondes.
+nouveau environ 15 secondes. Ces 15 secondes sont celles de la machine Linux des mesures ; sur un Mac
+avec Apple Silicon, trois premiers démarrages successifs ont pris 7.4, 8.1 et 8.5 secondes avec la
+0.1.42.
 
 Sur un Mac, le script vérifie d'abord la présence des Command Line Tools de Xcode, dont tout programme
 Rust a besoin pour l'édition de liens. S'ils manquent, il s'arrête avant de télécharger quoi que ce
@@ -888,8 +890,9 @@ et un refus ne nomme aucun paquet d'une bibliothèque locale. Une page ou une bi
 demande avec `env!` ou `option_env!` une variable que cargo définit pour un paquet, comme
 `CARGO_PKG_NAME`, reçoit la valeur que `cargo run` lui donne, et sans l'interface un nom de `[env]`
 de la configuration de cargo aussi ; une variable que cargo et la toolchain définissent pour le
-build lui-même, comme `LD_LIBRARY_PATH`, reçoit un 501 qui la nomme (pour les noms de macOS,
-`DYLD_LIBRARY_PATH` et `DYLD_FALLBACK_LIBRARY_PATH`, non exécuté sur macOS). Depuis la 0.1.20, dix flags
+build lui-même, comme `LD_LIBRARY_PATH`, reçoit un 501 qui la nomme (les noms de macOS sont
+`DYLD_LIBRARY_PATH` et `DYLD_FALLBACK_LIBRARY_PATH` ; le second a été exécuté sur un Mac avec la
+0.1.42, le premier non). Depuis la 0.1.20, dix flags
 pour le compilateur sont repris comme `cargo run` les reprend, depuis `build.rustflags` ou
 `target.<…>.rustflags` dans une configuration de cargo et depuis `RUSTFLAGS` et ses parents dans
 l'environnement du serveur : `--cfg`, `--check-cfg`, les niveaux de lint `-A`, `-W`, `-D`, `-F` et
@@ -1019,8 +1022,9 @@ externes, l'assembleur en ligne, les opérations vectorielles au-delà de celles
 utilise pour le texte, `f16`, `f128` et les intrinsèques fast-math. Refusé dès la préparation de la
 page, dans la page, une bibliothèque locale ou une crate de crates.io de la même façon : une
 fonction que le chargeur du système exécute avant ou après `main` parce qu'un static la place dans
-`.preinit_array`, `.init_array` ou `.fini_array` (sur macOS `__mod_init_func` et `__mod_term_func` ; le test n'en a pas été
-exécuté sur macOS),
+`.preinit_array`, `.init_array` ou `.fini_array` (sur macOS `__mod_init_func` et `__mod_term_func`,
+exécuté sur un Mac avec la 0.1.42 pour une page et une bibliothèque locale, pas pour une crate de
+crates.io),
 ou depuis la 0.1.30 dans `.ctors` ou `.dtors`, que seuls certains éditeurs de liens exécutent,
 l'assembleur avec `global_asm!`, une fonction nue et un `asm!` où que ce soit dans le code, parce
 que son texte n'est pas lu, et une fonction ou un static exportés sous un nom de symbole fixe avec
@@ -1028,9 +1032,9 @@ que son texte n'est pas lu, et une fonction ou un static exportés sous un nom d
 bibliothèque C, et une bibliothèque native nommée avec `#[link(name = …)]` qu'aucune crate de la
 toolchain ne nomme, ou d'un autre genre ou avec un modificateur que ceux de la toolchain, dont le
 chargeur exécuterait les initialiseurs, et un élément marqué à la main avec
-`#[rustc_std_internal_symbol]` hors de `#[global_allocator]`. Sous macOS, la règle pour les
-bibliothèques natives refuse aussi `util`, `pthread` et `dl`, qu'un Mac lierait ; cela n'a été vu
-qu'interprété sous Linux.
+`#[rustc_std_internal_symbol]` hors de `#[global_allocator]`. Sous macOS, `pthread` et `dl` sont
+acceptées, comme sous Linux, et `util` est refusée avec 501, bien que cargo la lie nativement sur ce
+système (exécuté sur un Mac avec la 0.1.42).
 
 ## Fonctionnement
 
@@ -1940,6 +1944,15 @@ compilateur sont en anglais.
 
 ## Limites connues de la 0.1.42
 
+- **Sous macOS, deux réponses diffèrent du programme natif sans un mot,** constaté sur un Mac le
+  2026-12-26 et à corriger dans la prochaine version. Un chemin qui passe par plus de 32 liens
+  symboliques est suivi, jusqu'à 40, là où macOS répond « trop de niveaux de liens symboliques »
+  après 32, et après 33 pour `fs::canonicalize`. Et `fs::copy` copie les octets, les permissions et
+  les dates d'un fichier, mais pas ses attributs étendus, ses flags ni sa resource fork, que le
+  programme natif copie ; une cible qui existe garde ses propres attributs, qu'elle perd en natif.
+  D'ici là, ne copiez pas par Rusterpret sous macOS des fichiers qui portent de tels attributs.
+  Sous Linux, les deux se comportent comme en natif, exécuté avec des chaînes de 39 à 42 liens et
+  avec un attribut étendu (`research/2026-12-26-0.1.43/`).
 - Tant que l'interface est active, un crate est compilé à partir des seuls fichiers de son propre
   dossier, donc un crate qui inclut un fichier hors de celui-ci n'y compile pas, et une page ou une
   bibliothèque locale inclut un fichier par un chemin relatif ou par le substitut d'un crate, non
@@ -2067,7 +2080,7 @@ compilateur sont en anglais.
   change, ou que le serveur démarre. Un serveur qui sert un seul fichier ne lit aucun `Cargo.toml`.
   Avec l'interface active, le serveur ne démarre pas quand le dossier de cache se trouve dans le
   dossier servi sous un premier nom sans point, comme `~/Library/Caches/rusterpret` sur macOS quand
-  on sert son propre dossier personnel (ce cas n'a pas été exécuté sur macOS) ; `RUSTERPRET_CACHE` nomme alors un autre dossier. Ce que
+  on sert son propre dossier personnel (exécuté sur un Mac avec la 0.1.42, avec un dossier personnel créé pour la vérification) ; `RUSTERPRET_CACHE` nomme alors un autre dossier. Ce que
   cargo a vérifié reste dans le dossier de cache, dans un dossier par projet.
 - Depuis la 0.1.20, une page et une bibliothèque locale reçoivent des propres appels du compilateur
   par cargo ce que cargo donne nativement à un paquet : les niveaux de `[lints]` dans `Cargo.toml`,
