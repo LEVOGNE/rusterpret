@@ -1,0 +1,10 @@
+  Installing rusterpret v0.1.42 ([privat]/repo)
+warning: default toolchain implicitly overridden with `nightly-2026-11-14-aarch64-apple-darwin` by rustup toolchain file
+  |
+  = help: use `cargo +stable install` if you meant to use the stable toolchain
+  = note: rustup selects the toolchain based on the parent environment and not the environment of the package being installed
+   Compiling rusterpret v0.1.42 ([privat]/repo)
+    Finished `release` profile [optimized] target(s) in 19.00s
+  Installing [privat]/install/bin/rusterpret
+   Installed package `rusterpret v0.1.42 ([privat]/repo)` (executable `rusterpret`)
+warning: be sure to add `[privat]/install/bin` to your PATH to be able to run the installed binaries

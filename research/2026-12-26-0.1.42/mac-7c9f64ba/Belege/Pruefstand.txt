@@ -1,0 +1,31 @@
+7c9f64ba231e6838916555208444cddc868f4d81
+6e00004eacbe58c1a2aa8f6573eeec12f7a852af
+[toolchain]
+channel = "nightly-2026-11-14"
+profile = "minimal"
+components = ["rustc-dev", "llvm-tools", "rust-src", "rustfmt", "clippy"]
+Darwin arm64
+rustc 1.102.0-nightly (5f4effd57 2026-11-13)
+binary: rustc
+commit-hash: 5f4effd579500175af844241eb179e756190f1e7
+commit-date: 2026-11-13
+host: aarch64-apple-darwin
+release: 1.102.0-nightly
+LLVM version: 23.1.5
+cargo 1.102.0-nightly (ede6cefea 2026-11-11)
+release: 1.102.0-nightly
+commit-hash: ede6cefea9731cb595942338824c2f9a610b8189
+commit-date: 2026-11-11
+host: aarch64-apple-darwin
+libgit2: 1.9.6 (sys:0.21.0 vendored)
+libcurl: 8.14.1 (sys:0.4.90+curl-8.21.0 system ssl:LibreSSL/3.3.6 (SecureTransport))
+ssl: OpenSSL 3.6.3 9 Jun 2026
+os: Mac OS 27.3.0 [64-bit]
+src vorher 736c11122b5c13e650082aedfc7e709ccecdc648
+src nachher 736c11122b5c13e650082aedfc7e709ccecdc648
+tests vorher 1b4a767abf8d41e7f2c641a8b8a77936eeaebb18
+tests nachher 658f319a3d119bbde4b340c151e91ceff371f1a8
+Diffstat src und tests
+ tests/acceptance.rs | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+Exit des Diffs für Cargo.toml, Cargo.lock, rust-toolchain.toml und install.sh: 0

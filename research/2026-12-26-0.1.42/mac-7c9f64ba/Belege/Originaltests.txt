@@ -1,0 +1,131 @@
+10959 fn documents_and_installer_stay_in_step() {
+10960     for name in Document::NAMES {
+10961         let original = Document::read(name).shape();
+10962         for language in Document::LANGUAGES {
+10963             let path = format!("docs/{language}/{name}");
+10964             let translated = Document::read(&path).shape();
+10965             assert_eq!(
+10966                 translated.0, original.0,
+10967                 "{path}: code blocks differ from {name}"
+10968             );
+10969             assert_eq!(
+10970                 translated.1, original.1,
+10971                 "{path}: headings differ from {name}"
+10972             );
+10973             assert_eq!(
+10974                 translated.2, original.2,
+10975                 "{path}: table rows differ from {name}"
+10976             );
+10977         }
+10978     }
+10979     let translated = Document::LANGUAGES.iter().flat_map(|language| {
+10980         Document::NAMES
+10981             .iter()
+10982             .map(move |name| format!("docs/{language}/{name}"))
+10983     });
+10984     let written = Document::NAMES
+10985         .iter()
+10986         .map(|name| name.to_string())
+10987         .chain([String::from("CONTRIBUTING.md")])
+10988         .chain(translated);
+10989     for path in written {
+10990         let text = Document::read(&path).0;
+10991         let left = text
+10992             .split("{{")
+10993             .skip(1)
+10994             .any(|rest| rest.starts_with(|first: char| first.is_ascii_uppercase()));
+10995         assert!(
+10996             !left,
+10997             "{path}: a placeholder for a number was left in the text"
+10998         );
+10999         let between: Vec<&str> = text.split('@').collect();
+11000         let marked = between.iter().skip(1).rev().skip(1).any(|word| {
+11001             !word.is_empty()
+11002                 && word
+11003                     .chars()
+11004                     .all(|letter| letter.is_ascii_uppercase() || letter == '_')
+11005         });
+11006         assert!(!marked, "{path}: a placeholder was left in the text");
+11007     }
+11008     let version = env!("CARGO_PKG_VERSION");
+11009     let pinned = Document::read("rust-toolchain.toml").0;
+11010     let channel = pinned
+11011         .lines()
+11012         .find_map(|line| line.strip_prefix("channel = "))
+11013         .expect("channel in rust-toolchain.toml");
+11014     let installer = Document::read("install.sh").0;
+11015     assert!(
+11016         installer.contains(&format!("version=\"{version}\"")),
+11017         "install.sh names another version"
+11018     );
+11019     assert!(
+11020         installer.contains(&format!("toolchain={channel}")),
+11021         "install.sh names another toolchain"
+11022     );
+11023     let readme = Document::read("README.md").0;
+11024     assert!(
+11025         readme.contains(&format!("rusterpret@{version}")),
+11026         "README.md names another version"
+11027     );
+11028     assert!(
+11029         readme.contains(channel.trim_matches('"')),
+11030         "README.md names another toolchain"
+11031     );
+11032 }
+11033 
+11034 #[test]
+11035 fn the_installer_installs_the_toolchain_without_updating_rustup_itself() {
+11036     let place =
+11037         Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("installer-{}", std::process::id()));
+11038     let tools = place.join("tools");
+11039     let home = place.join("home");
+11040     fs::create_dir_all(&tools).expect("a folder of tools");
+11041     fs::create_dir_all(&home).expect("a home");
+11042     let record = place.join("calls.txt");
+11043     let rustup = format!(
+11044         "#!/bin/sh\necho \"$*\" >> '{}'\nif [ \"$1\" = toolchain ] && [ \"$2\" = install ]; then\n    for argument in \"$@\"; do\n        [ \"$argument\" = --no-self-update ] && exit 0\n    done\n    echo 'error: rustup could not update itself' >&2\n    exit 1\nfi\nexit 0\n",
+11045         record.display()
+11046     );
+11047     for (name, text) in [
+11048         ("rustup", rustup.as_str()),
+11049         ("cc", "#!/bin/sh\nexit 0\n"),
+11050         (
+11051             "xcode-select",
+11052             "#!/bin/sh\necho /Library/Developer/CommandLineTools\n",
+11053         ),
+11054     ] {
+11055         let path = tools.join(name);
+11056         fs::write(&path, text).expect("a tool");
+11057         fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).expect("an executable tool");
+11058     }
+11059     let installer = Path::new(env!("CARGO_MANIFEST_DIR")).join("install.sh");
+11060     let ran = Command::new("/bin/sh")
+11061         .arg(&installer)
+11062         .env_clear()
+11063         .env("PATH", format!("{}:/usr/bin:/bin", tools.display()))
+11064         .env("HOME", &home)
+11065         .output()
+11066         .expect("the installer runs");
+11067     let calls = fs::read_to_string(&record).unwrap_or_default();
+11068     assert!(
+11069         ran.status.success(),
+11070         "{}\n{}\n{calls}",
+11071         String::from_utf8_lossy(&ran.stdout),
+11072         String::from_utf8_lossy(&ran.stderr)
+11073     );
+11074     let lines: Vec<&str> = calls.lines().collect();
+11075     assert_eq!(lines.len(), 2, "{calls}");
+11076     assert!(
+11077         lines[0].starts_with("toolchain install ") && lines[0].contains(" --no-self-update"),
+11078         "{calls}"
+11079     );
+11080     assert!(
+11081         lines[1].starts_with("run ")
+11082             && lines[1].ends_with(&format!(
+11083                 "cargo install rusterpret@{}",
+11084                 env!("CARGO_PKG_VERSION")
+11085             )),
+11086         "{calls}"
+11087     );
+11088     let _ = fs::remove_dir_all(&place);
+11089 }

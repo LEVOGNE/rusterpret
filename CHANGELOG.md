@@ -19,7 +19,7 @@ Measurements belong in [`BENCHMARKS.md`](BENCHMARKS.md).
 - **What was wrong.** 0.1.41 said that macOS takes `--analysis-memory`, does not enforce it, and says so at the start. On a Mac the server ended at its start with exit 2 and the words of the shell, "ulimit: virtual memory: cannot modify limit: Invalid argument": macOS has no limit of address space to set, the probe at the start failed, and the line that was promised was never reached. Found by the check of the published 0.1.41 on a Mac, where one test of the suite was red for it. Nothing wrong was answered; the option could not be used there at all.
 - **The correction.** On macOS there is neither the probe nor the shell around the analysis process: the option is taken, the start says in a line that an analysis process is not bounded there, and the sentence about a limit that may have been reached is not added to an answer. On Linux nothing changes.
 - **Whether the limit holds is told as data.** `about` of the interface shows `analysis_memory_enforced` beside `analysis_memory_mib`: true on Linux, false on macOS, null without the option, so that a program that drives Rusterpret does not take a number for a bound.
-- **Not run by the one who wrote it:** the way of macOS cannot be built or run on the Linux machine; the test names what it expects there, and the Mac runs it. The run takes the place of this sentence before the tag.
+- **Not run by the one who wrote it:** the way of macOS cannot be built or run on the Linux machine; the test names what it expects there, and the Mac ran it on the candidate before the tag (see "Verification").
 
 ### Tests
 
@@ -40,7 +40,7 @@ On a quiet machine, an hour after the daily check of the system had ended: every
 
 An agent of the team that did not write the code read the two deltas of the program, `53256034` and `6e00004e`, and found nothing: on Linux nothing changes, the limit reaches an analysis process by one way alone and cannot be lost silently there, and the field of `about` and the behaviour hang on the same two values. It read and did not build or run.
 
-The run on a Mac is the step before the tag; its result takes the place of this sentence.
+On a Mac with Apple Silicon (macOS 27.3) the agent "Rusterpret Debugger" ran the candidate natively on `aarch64-apple-darwin`, the way of macOS on `6e00004e` and the documents on `7c9f64ba`, whose program is the same (`research/2026-12-26-0.1.42/mac-6e00004e/`, `mac-7c9f64ba/`). Installed with `cargo install --locked --path`, the command started with `--analysis-memory 4096`, printed the line that an analysis process is not bounded there, and served a page with 200. `a_limit_of_memory_bounds_an_analysis_process_and_the_server_keeps_serving` passed: an answer, the analysis process ended, a 503 without the sentence about a limit, and the next answer. `about` showed `analysis_memory_mib` 4096 and `analysis_memory_enforced` false over the interface and over MCP, and both null without the option; the values `12` and `x` ended with exit 2 and the usage. The suite ran with 530 cases and one red, the test of the documents, whose translations were not in on that commit; it passed in full on `7c9f64ba`, as did the test of the installer. The suite was not run a second time.
 
 ### What the documents say about macOS
 
