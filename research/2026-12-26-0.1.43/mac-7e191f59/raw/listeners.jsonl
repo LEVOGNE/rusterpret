@@ -1,0 +1,7 @@
+{"label": "reserved-names", "api": false, "addresses": ["127.0.0.1:21660"], "exit": 0}
+{"label": "unicode-http", "api": false, "addresses": ["127.0.0.1:21660"], "exit": 0}
+{"label": "unicode-api", "api": true, "addresses": ["127.0.0.1:21661"], "exit": 0}
+{"label": "copies-http", "api": false, "addresses": ["127.0.0.1:21660"], "exit": 0}
+{"label": "copies-api", "api": true, "addresses": ["127.0.0.1:21661"], "exit": 0}
+{"label": "archive1", "api": false, "addresses": ["127.0.0.1:21660"], "exit": 0}
+{"label": "extra-http", "api": false, "addresses": ["127.0.0.1:21660"], "exit": 0}

@@ -1,0 +1,23 @@
+  1412	  setting of cargo in the environment of the server refuses the project with 501 without a name,
+  1413	  whatever the page asks for. Every other variable of the server, such as `HOME`, is absent, and the
+  1414	  answer is the same whether the server has it or not, so no page can learn which names you have
+  1415	  set,
+  1416	- a running page reaches with `std::fs` only the same files: the served file alone when one file
+  1417	  is served, and otherwise no path with a part that starts with a dot. Another path ends the request
+  1418	  with 501, as a path outside the folder does, and so does a listing that reaches such a name, and a
+  1419	  link to such a name. A page moves links as natively, because every path the server, the
+  1420	  interface and the compiler check is used where it was checked, and it makes them as natively,
+  1481	  `include_bytes!` with the real path of the toolchain are refused as every absolute path is, so a
+  1482	  right guess is answered as a wrong one. Until 0.1.28 `include!` or `#[path]` with a guessed path
+  1483	  into those sources compiled only when the guess was right,
+  1484	- **the number of the server's process is known to a program,** as natively:
+  1485	  `std::process::id()` gives it, and the text of a panic nobody caught names the thread.
+  1486	
+  1487	Without the interface nothing changes: `rusterpret serve` compiles what you wrote, with the files
+  1488	and the environment you gave it, and a running page reaches every file below the folder, also one
+  1489	whose name starts with a dot. A running page reaches the environment in no mode, because the
+  1490	interpreter does not run that call yet.
+  1491	
+  1492	## A playground in the browser
+  1493	
+1375:            Fault::Hidden(path) => write!(

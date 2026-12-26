@@ -1,0 +1,7 @@
+21:03:01
+load 1.09, 15 rounds in turn, median of 30 requests fib(27) and of 5 requests ended by the step limit, ms
+installed-0.1.43	fib(27) 31.504 to 32.708, median of the rounds 31.937	step limit (500) 470.075 to 496.958, median of the rounds 484.515
+installed-0.1.42	fib(27) 31.484 to 32.729, median of the rounds 31.991	step limit (500) 465.866 to 490.210, median of the rounds 484.085
+installed-0.1.41	fib(27) 31.671 to 32.215, median of the rounds 31.977	step limit (500) 470.386 to 488.971, median of the rounds 483.765
+installed-0.1.40	fib(27) 31.177 to 31.909, median of the rounds 31.625	step limit (500) 463.888 to 485.397, median of the rounds 480.556
+21:07:18

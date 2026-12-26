@@ -1,0 +1,7 @@
+- a running page reaches with `std::fs` only the same files: the served file alone when one file
+  is served, and otherwise no path with a part that starts with a dot. Another path ends the request
+  with 501, as a path outside the folder does, and so does a listing that reaches such a name, and a
+  link to such a name. A page moves links as natively, because every path the server, the
+Without the interface nothing changes: `rusterpret serve` compiles what you wrote, with the files
+and the environment you gave it, and a running page reaches every file below the folder, also one
+whose name starts with a dot. A running page reaches the environment in no mode, because the

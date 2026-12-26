@@ -1,0 +1,12 @@
+control	2713392 bytes	text 2282389	sha256 609d57cecf6adb56	built in 23.8 s
+small-before-machine	2713736 bytes	text 2282653	sha256 c2c3ae4b68a94172	built in 24.2 s
+large-before-machine	2715840 bytes	text 2284577	sha256 e5885528354d02f7	built in 23.3 s
+small-before-workers	2713744 bytes	text 2282661	sha256 a0b5f4f8ccabdd83	built in 24.3 s
+large-before-workers	2715832 bytes	text 2284585	sha256 a7f66f208f210c7e	built in 23.2 s
+small-before-crates	2713744 bytes	text 2282661	sha256 df66407253781cc1	built in 22.9 s
+large-before-crates	2715832 bytes	text 2284585	sha256 1931a4f93b1e13af	built in 24.2 s
+small-before-cli	2713744 bytes	text 2282661	sha256 cb896eaca4c7c718	built in 23.5 s
+large-before-cli	2715832 bytes	text 2284585	sha256 5c46faade3f00d40	built in 23.7 s
+small-at-the-end	2713744 bytes	text 2282661	sha256 cc3ebc857b0c1d36	built in 23.5 s
+large-at-the-end	2715832 bytes	text 2284585	sha256 9e3ec036950b7cd9	built in 23.8 s
+control-again	2713392 bytes	text 2282389	sha256 609d57cecf6adb56	built in 23.5 s

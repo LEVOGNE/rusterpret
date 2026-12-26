@@ -1,0 +1,6 @@
+rusterpret 0.1.43 serving <fixtures>/extra-http/http
+http://127.0.0.1:21660/
+prepared compare.rs version 1 in 39 ms (ready, 1079 library functions kept, 338 translated, 1417 sent)
+GET /compare?op=copy&id=copy-hidden -> 200 OK X-Rusterpret-Steps=3543 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+GET /compare?op=copy&id=copy-acl -> 200 OK X-Rusterpret-Steps=3789 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /compare?op=copy&id=copy-resource -> 200 OK X-Rusterpret-Steps=3591 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused

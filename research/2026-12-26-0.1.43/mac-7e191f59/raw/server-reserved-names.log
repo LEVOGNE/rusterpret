@@ -1,0 +1,7 @@
+rusterpret: preparing the standard library for interpretation (once, about 15 seconds) ...
+rusterpret 0.1.43 serving <fixtures>/reserved-names/http
+http://127.0.0.1:21660/
+prepared create.rs version 1 in 53 ms (ready, 1079 library functions kept, 73 translated, 1152 sent)
+GET /create?name=.rusterpret-copy-x -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+GET /create?name=.Rusterpret-Copy-x -> 501 Not Implemented X-Rusterpret-Error=unsupported X-Rusterpret-Error-Kind=unsupported X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /create?name=ordinary.txt -> 200 OK X-Rusterpret-Steps=1894 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused

@@ -1,0 +1,5 @@
+   Compiling port-proof v0.1.0 (<work>/port-proof)
+    Finished `release` profile [optimized] target(s) in 0.22s
+     Running `<work>/runner <work>/proof-target/release/port-proof proof`
+child bound assigned port 26800
+parent and child port proof passed

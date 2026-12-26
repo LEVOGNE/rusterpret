@@ -1,0 +1,12 @@
+rusterpret 0.1.42 serving <fixtures>/extra-api/api
+http://127.0.0.1:28221/
+api http://127.0.0.1:28221/.rusterpret/api and mcp http://127.0.0.1:28221/.rusterpret/mcp, token from RUSTERPRET_TOKEN
+prepared compare.rs version 1 in 41 ms (ready, 1079 library functions kept, 339 translated, 1418 sent)
+GET /compare?op=read&id=double-read -> 200 OK X-Rusterpret-Steps=5523 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+GET /compare?op=metadata&id=double-metadata -> 200 OK X-Rusterpret-Steps=5439 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /compare?op=read_dir&id=double-read_dir -> 200 OK X-Rusterpret-Steps=5463 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /compare?op=symlink_metadata&id=double-symlink_metadata -> 200 OK X-Rusterpret-Steps=3852 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /compare?op=read_link&id=double-read_link -> 200 OK X-Rusterpret-Steps=5311 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /compare?op=open_write&id=double-open_write -> 200 OK X-Rusterpret-Steps=5635 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /compare?op=fs_write&id=double-fs_write -> 200 OK X-Rusterpret-Steps=5666 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /compare?op=open_create&id=33-open_create -> 200 OK X-Rusterpret-Steps=5132 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused

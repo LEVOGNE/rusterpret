@@ -1,0 +1,8 @@
+rusterpret 0.1.43 serving <fixtures>/archive1/http
+http://127.0.0.1:21660/
+prepared narrow.rs version 1 in 84 ms (ready, 1079 library functions kept, 176 translated, 1255 sent)
+GET /narrow?op=copy&case=mode640 -> 200 OK X-Rusterpret-Steps=3237 X-Rusterpret-Version=1 X-Rusterpret-Prepared=fresh
+GET /narrow?op=copy&case=mode755 -> 200 OK X-Rusterpret-Steps=3237 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /narrow?op=copy&case=mtime -> 200 OK X-Rusterpret-Steps=3369 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /narrow?op=copy&case=sourceattr -> 200 OK X-Rusterpret-Steps=3627 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused
+GET /narrow?op=copy&case=targetattr -> 200 OK X-Rusterpret-Steps=4399 X-Rusterpret-Version=1 X-Rusterpret-Prepared=reused

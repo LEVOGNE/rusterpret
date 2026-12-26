@@ -86,6 +86,88 @@ leyeron).
 Desde la 0.1.40 la compilación es una sola unidad, y desde la 0.1.41 un release se mide con ambos
 programas tal como se instalan.
 
+## 0.1.43
+
+Medido el 2026-12-26 en la máquina Linux descrita en la 0.0.3, con la misma toolchain. **No es la
+medición completa de un release:** la 0.1.43 corrige dos respuestas erróneas, y el coordinador
+decidió que no espera a `measure.py`, cuyas fases siguen y se añaden abajo. Lo que hay aquí son
+rondas por turnos de programas instalados, y el ensayo que hay detrás del umbral que el
+procedimiento de release tiene a partir de esta versión.
+
+### Los programas instalados por turnos en la 0.1.43
+
+15 rondas, cada programa arrancado por turnos, la mediana de 30 peticiones fib(27) y de 5 peticiones
+terminadas por el límite de pasos por ronda; la mediana de las rondas, milisegundos. Dos veces, la
+segunda en orden inverso, de 21:18 a 21:27, con una carga de 1.1 a 1.2. De la 0.1.40 a la 0.1.42 tal
+como se instalan desde crates.io, la 0.1.43 desde su crate empaquetado de `084df2e4`, instalado
+fuera del checkout (2,732,376 bytes) (`research/2026-12-26-0.1.43/rounds/`).
+
+| Programa | fib(27), primera pasada | fib(27), en orden inverso | límite de pasos, primera pasada | límite de pasos, en orden inverso |
+| --- | ---: | ---: | ---: | ---: |
+| 0.1.40 | 31.619 | 31.647 | 477.877 | 480.983 |
+| 0.1.41 | 31.908 | 31.997 | 485.836 | 484.701 |
+| 0.1.42 | 31.919 | 31.936 | 483.655 | 482.837 |
+| 0.1.43 | 31.737 | 32.028 | 483.645 | 485.103 |
+
+- **La 0.1.43 junto a la 0.1.42:** fib(27) un 0.6 por ciento más baja y un 0.3 por ciento más alta,
+  el límite de pasos igual y un 0.5 por ciento más alto. Junto a la versión fija 0.1.40: fib(27) un
+  0.4 y un 1.2 por ciento más alta, el límite de pasos un 1.2 y un 0.9 por ciento más alto. Todo por
+  debajo del umbral del 4 por ciento: ninguna diferencia que esta medición pueda distinguir.
+- **El 3 por ciento de la 0.1.42 no aparece aquí.** La medición completa de la 0.1.42 mostró fib(27)
+  alrededor de un 3 por ciento por encima de la 0.1.41, y las rondas de aquella tarde entre un 1 y
+  un 2.5 por ciento. En estas rondas las dos tardan 31.908 y 31.919 ms, luego 31.997 y 31.936 ms.
+  Los programas son los mismos archivos que entonces.
+- **Un estado del programa antes,** antes de la última corrección de la revisión, de 20:58 a 21:07:
+  31.931, 31.986, 32.033 y 31.858 ms para las cuatro versiones, luego 31.625, 31.977, 31.991 y
+  31.937 ms (`research/2026-12-26-0.1.43/rounds/before-f25/`).
+
+### Una función sin sentido (M16)
+
+La pregunta era cuánto se mueve la velocidad de un mismo intérprete cuando se añade código junto a
+él. Se compilaron once programas a partir de la fuente de la 0.1.42 con
+`cargo install --locked --path`, uno tras otro desde la misma carpeta: la fuente sin cambios, y diez
+veces la fuente con una función añadida que nada necesita, una pequeña (una expresión) o una grande
+(un bucle con cinco brazos que dan formato a texto), en uno de cinco lugares del archivo (delante
+del intérprete, delante de los procesos del análisis, delante de la preparación de crates, delante
+de la línea de comandos, al final), llamada una vez al inicio del programa. El programa sin cambios
+tiene los bytes de la 0.1.42 instalada desde su crate empaquetado, y compilado dos veces tuvo los
+mismos bytes. Corrió como dos de los doce programas de una ronda. 15 rondas por turnos, dos veces,
+la segunda en orden inverso, de 19:52 a 20:21, con una carga de 1.1; fib(27), la mediana de las
+rondas, milisegundos (`research/2026-12-26-0.1.43/one-function/`).
+
+| Programa | primera pasada | en orden inverso |
+| --- | ---: | ---: |
+| sin cambios | 32.126 | 32.376 |
+| sin cambios, el mismo archivo otra vez | 32.589 | 32.071 |
+| pequeña, delante del intérprete | 31.426 | 31.464 |
+| grande, delante del intérprete | 31.497 | 31.558 |
+| pequeña, delante de los procesos del análisis | 31.835 | 31.757 |
+| grande, delante de los procesos del análisis | 32.033 | 31.959 |
+| pequeña, delante de la preparación de crates | 31.785 | 31.810 |
+| grande, delante de la preparación de crates | 32.094 | 32.065 |
+| pequeña, delante de la línea de comandos | 31.865 | 31.897 |
+| grande, delante de la línea de comandos | 32.032 | 32.027 |
+| pequeña, al final | 31.804 | 31.814 |
+| grande, al final | 32.060 | 31.939 |
+
+- **Un programa junto a sí mismo:** los dos arranques del mismo archivo quedan a un 1.4 por ciento
+  de distancia en la primera pasada y a un 1.0 por ciento en la segunda, y uno de ellos se mueve un
+  1.6 por ciento entre las pasadas.
+- **Una función mueve el intérprete alrededor de un 2 por ciento:** con la función delante del
+  intérprete, pequeña o grande, fib(27) tarda 31.4 a 31.6 ms en ambas pasadas, junto a 32.1 a 32.6
+  ms del programa sin cambios. No lo causa el orden de los programas en una ronda: la pasada en
+  orden inverso muestra lo mismo.
+- **Toda la dispersión** de los once programas va de 31.426 a 32.589 ms, un 3.7 por ciento del más
+  bajo.
+- **El umbral.** A partir de la 0.1.43, para una fila cuyo tiempo es el tiempo del intérprete, una
+  diferencia entre dos versiones cuenta como pérdida o ganancia solo por encima del 4 por ciento, en
+  rondas por turnos de programas instalados, repetidas una vez en orden inverso. Las rondas corren
+  también contra una versión fija, la 0.1.40 tal como se instala, con el mismo umbral para la
+  distancia a ella. La regla dice lo que esta medición no puede distinguir; no dice que por debajo
+  no haya nada.
+- **No buscado:** qué propiedad del código máquina mueve el tiempo. Las vías para averiguarlo, la
+  alineación del bucle y de las funciones y el orden de las funciones, siguen abiertas (M16).
+
 ## 0.1.42
 
 Medido el 2026-12-26 en la máquina Linux descrita en la 0.0.3, con la misma toolchain, de 15:39 a

@@ -83,6 +83,82 @@ okundu, ham dosyalar ise hiç okunmadı).
 0.1.40'tan beri derleme tek bir birimdir ve 0.1.41'den beri bir release, iki programı da kurulduğu
 haliyle ölçülür.
 
+## 0.1.43
+
+2026-12-26'da, 0.0.3 altında anlatılan Linux makinesinde, aynı toolchain'le ölçüldü. **Bir release'in
+tam ölçümü değil:** 0.1.43 iki yanlış yanıtı düzeltir ve koordinatör, aşamaları ardından gelecek ve
+aşağıya eklenecek olan `measure.py` betiğini beklemeyeceğine karar verdi. Burada duranlar, kurulu
+programların sırayla turları ve release yönteminin bu sürümden itibaren sahip olduğu eşiğin
+arkasındaki denemedir.
+
+### 0.1.43'te sırayla kurulu programlar
+
+15 tur, her program sırayla başlatıldı, tur başına 30 fib(27) isteğinin ve adım sınırının sona
+erdirdiği 5 isteğin medyanı; turların medyanı, milisaniye. İki kez, ikincisi ters sırayla, 21:18'den
+21:27'ye kadar, 1.1 ila 1.2'lik bir yükte. 0.1.40 ile 0.1.42 arası crates.io'dan kuruldukları
+haliyle, 0.1.43 ise `084df2e4` commit'inin paketlenmiş crate'inden, checkout'un dışına kuruldu
+(2,732,376 bayt) (`research/2026-12-26-0.1.43/rounds/`).
+
+| Program | fib(27), ilk geçiş | fib(27), ters | adım sınırı, ilk geçiş | adım sınırı, ters |
+| --- | ---: | ---: | ---: | ---: |
+| 0.1.40 | 31.619 | 31.647 | 477.877 | 480.983 |
+| 0.1.41 | 31.908 | 31.997 | 485.836 | 484.701 |
+| 0.1.42 | 31.919 | 31.936 | 483.655 | 482.837 |
+| 0.1.43 | 31.737 | 32.028 | 483.645 | 485.103 |
+
+- **0.1.42'nin yanında 0.1.43:** fib(27) yüzde 0.6 daha düşük ve yüzde 0.3 daha yüksek, adım sınırı
+  aynı ve yüzde 0.5 daha yüksek. Sabit sürüm 0.1.40'ın yanında: fib(27) yüzde 0.4 ve 1.2 daha
+  yüksek, adım sınırı yüzde 1.2 ve 0.9 daha yüksek. Hepsi yüzde 4'lük eşiğin altında: bu ölçümün
+  söyleyebileceği bir fark yok.
+- **0.1.42'nin yüzde 3'ü burada yok.** 0.1.42'nin tam ölçümü fib(27)'yi 0.1.41'in yaklaşık yüzde 3
+  üzerinde gösterdi, o öğleden sonranın turları ise yüzde 1 ila 2.5 üzerinde. Bu turlarda ikisi
+  31.908 ve 31.919 ms, ardından 31.997 ve 31.936 ms sürer. Programlar o zamanki dosyaların aynısıdır.
+- **Programın bir önceki durumu,** incelemenin son düzeltmesinden önce, 20:58'den 21:07'ye kadar:
+  dört sürüm için 31.931, 31.986, 32.033 ve 31.858 ms, ardından 31.625, 31.977, 31.991 ve 31.937 ms
+  (`research/2026-12-26-0.1.43/rounds/before-f25/`).
+
+### Anlamsız bir işlev (M16)
+
+Soru, bir yorumlayıcının hızının yanına kod eklendiğinde ne kadar kaydığıydı. 0.1.42'nin kaynağından
+`cargo install --locked --path` ile, aynı klasörden birbiri ardına on bir program derlendi: kaynak
+değiştirilmeden, ve on kez, kaynağa hiçbir şeyin ihtiyaç duymadığı bir işlev eklenerek; küçük bir
+işlev (tek bir ifade) ya da büyük bir işlev (metin biçimlendiren beş kollu bir döngü), dosyanın beş
+yerinden birinde (yorumlayıcının önünde, analizin süreçlerinin önünde, crate'lerin hazırlığının
+önünde, komut satırının önünde, sonda), programın başlangıcında bir kez çağrılarak. Değiştirilmemiş
+program, paketlenmiş crate'inden kurulan 0.1.42'nin baytlarına sahiptir ve iki kez derlendiğinde
+aynı baytlara sahipti. Bir turun on iki programından ikisi olarak çalıştı. Sırayla 15 tur, iki kez,
+ikincisi ters sırayla, 19:52'den 20:21'e kadar, 1.1'lik bir yükte; fib(27), turların medyanı,
+milisaniye (`research/2026-12-26-0.1.43/one-function/`).
+
+| Program | ilk geçiş | ters |
+| --- | ---: | ---: |
+| değiştirilmemiş | 32.126 | 32.376 |
+| değiştirilmemiş, yine aynı dosya | 32.589 | 32.071 |
+| küçük, yorumlayıcının önünde | 31.426 | 31.464 |
+| büyük, yorumlayıcının önünde | 31.497 | 31.558 |
+| küçük, analizin süreçlerinin önünde | 31.835 | 31.757 |
+| büyük, analizin süreçlerinin önünde | 32.033 | 31.959 |
+| küçük, crate'lerin hazırlığının önünde | 31.785 | 31.810 |
+| büyük, crate'lerin hazırlığının önünde | 32.094 | 32.065 |
+| küçük, komut satırının önünde | 31.865 | 31.897 |
+| büyük, komut satırının önünde | 32.032 | 32.027 |
+| küçük, sonda | 31.804 | 31.814 |
+| büyük, sonda | 32.060 | 31.939 |
+
+- **Bir program kendi yanında:** aynı dosyanın iki başlatması ilk geçişte yüzde 1.4, ikincisinde
+  yüzde 1.0 ayrı durur ve biri geçişler arasında yüzde 1.6 kayar.
+- **Tek bir işlev yorumlayıcıyı yaklaşık yüzde 2 kaydırır:** işlev yorumlayıcının önündeyken, küçük
+  ya da büyük, fib(27) iki geçişte de 31.4 ila 31.6 ms sürer, değiştirilmemiş programın 32.1 ila
+  32.6 ms'sinin yanında. Bunu bir turdaki programların sırası yapmaz: ters geçiş aynısını gösterir.
+- **Bütün yayılım** on bir programda 31.426 ila 32.589 ms'dir, en düşüğün yüzde 3.7'si.
+- **Eşik.** 0.1.43'ten itibaren, zamanı yorumlayıcının zamanı olan bir satır için iki sürüm
+  arasındaki bir fark ancak yüzde 4'ün üzerinde bir kayıp ya da kazanç sayılır; kurulu programların
+  sırayla turlarında, bir kez ters sırayla tekrarlanarak. Turlar ayrıca sabit bir sürüme, kurulduğu
+  haliyle 0.1.40'a karşı da çalışır; ona olan uzaklık için de aynı eşik geçerlidir. Kural, bu
+  ölçümün neyi ayırt edemediğini söyler; altında hiçbir şeyin olmadığını söylemez.
+- **Aranmayan:** makine kodunun hangi özelliğinin zamanı kaydırdığı. Bunun kolları, döngünün ve
+  işlevlerin hizalaması ve işlevlerin sırası, açıktır (M16).
+
 ## 0.1.42
 
 2026-12-26'da, 0.0.3 altında anlatılan Linux makinesinde, aynı toolchain'le, 15:39'dan 17:18'e

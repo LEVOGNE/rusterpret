@@ -4628,6 +4628,536 @@ impl Foreign {
 }
 
 #[test]
+fn a_path_over_many_links_or_of_many_bytes_ends_where_the_system_of_the_target_ends_it() {
+    const PAGE: &str = r#"use std::fs;
+
+pub fn run(way: &str, count: &str) -> String {
+    let chain = format!("chains/{count}/link-{count}");
+    let told = match way {
+        "read" => fs::read(&chain).map(|bytes| bytes.len().to_string()),
+        "data" => fs::metadata(&chain).map(|data| data.len().to_string()),
+        "real" => fs::canonicalize(&chain).map(|real| format!("{:?}", real.file_name())),
+        "open" => fs::OpenOptions::new().write(true).open(&chain).map(|_| String::new()),
+        "list" => fs::read_dir(format!("chains/{count}/dir-{count}")).map(|entries| entries.count().to_string()),
+        "through" => fs::read(format!("chains/{count}/dir-{count}/inner.txt")).map(|bytes| bytes.len().to_string()),
+        "twice" => fs::read(format!("chains/16/dir-16/back/chains/{count}/link-{count}")).map(|bytes| bytes.len().to_string()),
+        "first" => fs::symlink_metadata(&chain).map(|data| data.file_type().is_symlink().to_string()),
+        "body" => fs::read_link(&chain).map(|body| body.display().to_string()),
+        _ => {
+            let bytes: usize = count.parse().unwrap_or(0);
+            let mut path = String::new();
+            while path.len() + 12 <= bytes {
+                path.push_str("./");
+            }
+            if path.len() + 10 < bytes {
+                path.push('/');
+            }
+            path.push_str("target.txt");
+            assert_eq!(path.len(), bytes);
+            fs::read(&path).map(|found| found.len().to_string())
+        }
+    };
+    format!("{:?}", told.map_err(|error| (error.kind(), error.raw_os_error())))
+}
+"#;
+    const CHAINS: [usize; 9] = [16, 17, 31, 32, 33, 34, 40, 41, 42];
+    const WAYS: [&str; 9] = [
+        "read", "data", "real", "open", "list", "through", "twice", "first", "body",
+    ];
+    const LENGTHS: [usize; 6] = [1022, 1023, 1024, 4094, 4095, 4096];
+    let live = Live::folder("links", &[("index.rs", Live::DOUBLED), ("links.rs", PAGE)]);
+    let work = live.directory.join("native");
+    let main = "\nfn main() {\n    let mut given = std::env::args().skip(1);\n    let (way, count) = (given.next().unwrap_or_default(), given.next().unwrap_or_default());\n    print!(\"{}\", run(&way, &count));\n}\n";
+    let binary = Process::built("links.rs", PAGE, main, &work);
+    let folder = work.join("folder");
+    for place in [folder.clone(), live.site("")] {
+        fs::create_dir_all(place.join("real")).expect("the folder the chains of folders lead to");
+        fs::write(place.join("target.txt"), "x").expect("the file the chains lead to");
+        fs::write(place.join("real/inner.txt"), "in").expect("a file in that folder");
+        std::os::unix::fs::symlink("..", place.join("real/back")).expect("a link back to the top");
+        for count in CHAINS {
+            let chain = place.join(format!("chains/{count}"));
+            fs::create_dir_all(&chain).expect("the folder of a chain");
+            for (kind, end) in [("link", "../../target.txt"), ("dir", "../../real")] {
+                std::os::unix::fs::symlink(end, chain.join(format!("{kind}-1")))
+                    .expect("the first link of a chain");
+                for step in 2..=count {
+                    std::os::unix::fs::symlink(
+                        format!("{kind}-{}", step - 1),
+                        chain.join(format!("{kind}-{step}")),
+                    )
+                    .expect("a link of a chain");
+                }
+            }
+        }
+    }
+    let foreign = Foreign::elsewhere() && Foreign::apple();
+    let ended = |links: usize, most: usize, fine: &str| match links > most {
+        true => String::from("Err((FilesystemLoop, Some(62)))"),
+        false => format!("Ok({fine:?})"),
+    };
+    let mut cases: Vec<(&str, String)> = Vec::new();
+    for way in WAYS {
+        cases.extend(CHAINS.iter().map(|count| (way, count.to_string())));
+    }
+    cases.extend(LENGTHS.iter().map(|bytes| ("long", bytes.to_string())));
+    for (way, count) in cases {
+        let reply = live.get(&format!("/links?way={way}&count={count}"));
+        assert_eq!(reply.status, 200, "{way} {count}: {}", reply.body);
+        let number: usize = count.parse().expect("a number");
+        let expected = match foreign {
+            false => {
+                let native = Command::new(&binary)
+                    .args([way, count.as_str()])
+                    .current_dir(&folder)
+                    .output()
+                    .expect("the native program must run");
+                assert!(native.status.success(), "{way} {count}");
+                String::from_utf8_lossy(&native.stdout).into_owned()
+            }
+            true => match way {
+                "read" | "data" => ended(number, 32, "1"),
+                "open" => ended(number, 32, ""),
+                "real" => ended(number, 33, "Some(\"target.txt\")"),
+                "list" => ended(number, 32, "2"),
+                "through" => ended(number, 32, "2"),
+                "twice" => ended(number + 17, 32, "1"),
+                "first" => String::from("Ok(\"true\")"),
+                "body" => format!(
+                    "Ok({:?})",
+                    match number {
+                        1 => String::from("../../target.txt"),
+                        _ => format!("link-{}", number - 1),
+                    }
+                ),
+                _ => match number >= 1024 {
+                    true => String::from("Err((InvalidFilename, Some(63)))"),
+                    false => String::from("Ok(\"1\")"),
+                },
+            },
+        };
+        assert_eq!(reply.body, expected, "{way} {count}");
+    }
+}
+
+struct Copies;
+
+impl Copies {
+    const PAGE: &'static str = r#"use std::fs;
+
+pub fn run(case: &str) -> String {
+    let copied = match case {
+        "new" => fs::copy("plain.txt", "made-new.txt"),
+        "kept" => fs::copy("modes.txt", "made-modes.txt"),
+        "tool" => fs::copy("tool.sh", "made-tool.sh"),
+        "over" => fs::copy("plain.txt", "there.txt"),
+        "shut" => fs::copy("plain.txt", "shut.txt"),
+        "from-link" => fs::copy("link-to-plain", "made-from-link.txt"),
+        "to-link" => fs::copy("plain.txt", "link-to-there"),
+        "to-loose" => fs::copy("plain.txt", "link-to-nothing"),
+        "folder" => fs::copy("folder", "made-folder"),
+        "into" => fs::copy("plain.txt", "folder"),
+        "same" => fs::copy("same.txt", "same.txt"),
+        "missing" => fs::copy("absent.txt", "made-absent.txt"),
+        "nowhere" => fs::copy("plain.txt", "absent/made.txt"),
+        "empty" => fs::copy("empty.txt", "made-empty.txt"),
+        "large" => fs::copy("large.bin", "made-large.bin"),
+        "carried" => fs::copy("carried.txt", "made-carried.txt"),
+        "marked" => fs::copy("carried.txt", "marked.txt"),
+        _ => fs::copy("plain.txt", ".rusterpret-copy-named"),
+    };
+    format!("{:?}", copied.map_err(|error| (error.kind(), error.raw_os_error())))
+}
+"#;
+    const CASES: [&'static str; 17] = [
+        "new",
+        "kept",
+        "tool",
+        "over",
+        "shut",
+        "from-link",
+        "to-link",
+        "to-loose",
+        "folder",
+        "into",
+        "same",
+        "missing",
+        "nowhere",
+        "empty",
+        "large",
+        "carried",
+        "marked",
+    ];
+    const OLD: u64 = 1_500_000_000;
+
+    fn laid(place: &Path) {
+        fs::create_dir_all(place.join("folder")).expect("a folder");
+        let files: [(&str, &[u8], u32); 10] = [
+            ("plain.txt", b"plain bytes\n", 0o644),
+            ("modes.txt", b"with modes\n", 0o640),
+            ("tool.sh", b"#!/bin/sh\n", 0o755),
+            ("there.txt", b"what was there before, and longer\n", 0o600),
+            ("shut.txt", b"shut\n", 0o444),
+            ("same.txt", b"the same file\n", 0o644),
+            ("empty.txt", b"", 0o644),
+            ("carried.txt", b"carried\n", 0o644),
+            ("marked.txt", b"marked before\n", 0o644),
+            ("large.bin", &[7u8; 3 * 1024 * 1024 + 5], 0o600),
+        ];
+        for (name, bytes, mode) in files {
+            let path = place.join(name);
+            fs::write(&path, bytes).expect("a file of the table");
+            fs::set_permissions(&path, fs::Permissions::from_mode(mode)).expect("its mode");
+            let old = SystemTime::UNIX_EPOCH + Duration::from_secs(Self::OLD);
+            fs::File::options()
+                .write(mode & 0o200 != 0)
+                .read(true)
+                .open(&path)
+                .and_then(|file| file.set_modified(old))
+                .or_else(|_| Self::aged(&path))
+                .expect("its time");
+        }
+        for (name, target) in [
+            ("link-to-plain", "plain.txt"),
+            ("link-to-there", "there.txt"),
+            ("link-to-nothing", "nothing.txt"),
+        ] {
+            std::os::unix::fs::symlink(target, place.join(name)).expect("a link of the table");
+        }
+        if cfg!(target_os = "macos") {
+            Self::dressed(place);
+        }
+    }
+
+    fn aged(path: &Path) -> std::io::Result<()> {
+        let stamp = Command::new("touch")
+            .args(["-t", "201707140240.00"])
+            .arg(path)
+            .status()?;
+        match stamp.success() {
+            true => Ok(()),
+            false => Err(std::io::Error::other("touch failed")),
+        }
+    }
+
+    fn dressed(place: &Path) {
+        let ran = |program: &str, arguments: &[&str]| {
+            let done = Command::new(program)
+                .args(arguments)
+                .current_dir(place)
+                .output()
+                .expect("a tool of macOS must run");
+            assert!(
+                done.status.success(),
+                "{program} {arguments:?}: {}",
+                String::from_utf8_lossy(&done.stderr)
+            );
+        };
+        ran(
+            "xattr",
+            &["-w", "com.example.kept", "of the source", "carried.txt"],
+        );
+        ran(
+            "xattr",
+            &["-w", "com.example.own", "of the target", "marked.txt"],
+        );
+        ran("chflags", &["hidden", "carried.txt"]);
+        ran("chmod", &["+a", "everyone deny delete", "carried.txt"]);
+        fs::write(
+            place.join("carried.txt/..namedfork/rsrc"),
+            b"a resource fork",
+        )
+        .expect("a resource fork");
+    }
+
+    fn state(place: &Path) -> Vec<String> {
+        use std::os::unix::fs::MetadataExt;
+        let mut names: Vec<String> = fs::read_dir(place)
+            .expect("the folder of the table")
+            .filter_map(|entry| entry.ok())
+            .map(|entry| entry.file_name().to_string_lossy().into_owned())
+            .filter(|name| !name.ends_with(".rs"))
+            .collect();
+        names.sort();
+        let mut told = Vec::new();
+        for name in names {
+            let path = place.join(&name);
+            let data = fs::symlink_metadata(&path).expect("an entry of the table");
+            let content = match data.is_file() {
+                true => fs::read(&path)
+                    .map(|bytes| {
+                        format!(
+                            "{} bytes, sum {}",
+                            bytes.len(),
+                            bytes.iter().fold(0u64, |sum, byte| sum
+                                .wrapping_mul(31)
+                                .wrapping_add(u64::from(*byte)))
+                        )
+                    })
+                    .unwrap_or_else(|error| format!("{:?}", error.kind())),
+                false => String::from("no file"),
+            };
+            let mut line = format!(
+                "{name}: mode {:o}, links {}, old {}, {content}",
+                data.mode(),
+                data.nlink(),
+                data.mtime() as u64 == Self::OLD
+            );
+            if cfg!(target_os = "macos") && data.is_file() {
+                for (program, arguments) in [("xattr", vec!["-l"]), ("ls", vec!["-lOe"])] {
+                    let shown = Command::new(program)
+                        .args(arguments)
+                        .arg(&name)
+                        .current_dir(place)
+                        .output()
+                        .expect("a tool of macOS must run");
+                    let text = String::from_utf8_lossy(&shown.stdout);
+                    let kept: Vec<&str> = text
+                        .lines()
+                        .map(|shown| match program {
+                            "ls" => shown.split_whitespace().nth(4).unwrap_or(shown),
+                            _ => shown,
+                        })
+                        .collect();
+                    line.push_str(&format!(", {program} {kept:?}"));
+                }
+                let fork = fs::read(path.join("..namedfork/rsrc")).map(|bytes| bytes.len());
+                line.push_str(&format!(", fork {fork:?}"));
+            }
+            told.push(line);
+        }
+        told
+    }
+}
+
+#[test]
+fn a_copy_of_a_file_is_what_the_native_program_makes_of_it() {
+    for (name, options) in [
+        ("copies", &["--port", "0"][..]),
+        ("copies-interface", &["--port", "0", "--api"][..]),
+    ] {
+        let live = Live::folder_with(
+            name,
+            &[("index.rs", Live::DOUBLED), ("copies.rs", Copies::PAGE)],
+            options,
+        );
+        let work = live.directory.join("native");
+        let main = "\nfn main() {\n    print!(\"{}\", run(&std::env::args().nth(1).unwrap_or_default()));\n}\n";
+        let binary = Process::built("copies.rs", Copies::PAGE, main, &work);
+        let folder = work.join("folder");
+        let site = live.site("");
+        for place in [&folder, &site] {
+            Copies::laid(place);
+        }
+        for case in Copies::CASES {
+            let native = Command::new(&binary)
+                .arg(case)
+                .current_dir(&folder)
+                .output()
+                .expect("the native program must run");
+            assert!(native.status.success(), "{case}");
+            let reply = live.get(&format!("/copies?case={case}"));
+            assert_eq!(reply.status, 200, "{case}: {}", reply.body);
+            assert_eq!(
+                reply.body,
+                Foreign::expected(&String::from_utf8_lossy(&native.stdout)),
+                "{case}"
+            );
+        }
+        assert_eq!(Copies::state(&site), Copies::state(&folder));
+        let probed = Ground::runs("the probe of the reserved name", &["copy-staging"]);
+        let named = match probed {
+            true => live.get("/copies?case=named"),
+            false => continue,
+        };
+        match Foreign::apple() {
+            true => {
+                assert_eq!(named.status, 501, "{}", named.body);
+                assert!(
+                    named.body.contains(
+                        "which is or could be the folder Rusterpret copies a file through on macOS (its name begins with `.rusterpret-copy-`)"
+                    ),
+                    "{}",
+                    named.body
+                );
+                assert!(!site.join(".rusterpret-copy-named").exists());
+            }
+            false if options.contains(&"--api") => assert_eq!(named.status, 501, "{}", named.body),
+            false => assert_eq!((named.status, named.body.as_str()), (200, "Ok(12)")),
+        }
+        let left: Vec<String> = Copies::state(&site)
+            .into_iter()
+            .filter(|line| {
+                line.starts_with(".rusterpret-copy-") && !line.starts_with(".rusterpret-copy-named")
+            })
+            .collect();
+        assert!(left.is_empty(), "{left:?}");
+    }
+}
+
+#[test]
+fn no_page_reaches_the_folder_a_copy_is_made_through_under_any_name() {
+    const ENTER: &str = r#"use std::fs;
+
+pub fn run(way: &str, path: &str) -> String {
+    let told = match way {
+        "write" => fs::write(path, "planted").map(|()| String::new()),
+        "link" => std::os::unix::fs::symlink("/etc/hostname", path).map(|()| String::new()),
+        "remove" => fs::remove_dir(path).map(|()| String::new()),
+        "list" => fs::read_dir(path).map(|entries| entries.count().to_string()),
+        _ => fs::rename(path, "taken").map(|()| String::new()),
+    };
+    format!("{:?}", told.map_err(|error| error.kind()))
+}
+"#;
+    const REFUSED: &str = "which is or could be the folder Rusterpret copies a file through on macOS (its name begins with `.rusterpret-copy-`)";
+    if !Foreign::apple() || !Ground::runs("the test", &["copy-staging"]) {
+        return;
+    }
+    let gate = Gate::open();
+    let live = Live::watched(
+        "copy-folder",
+        &[
+            ("index.rs", Live::DOUBLED),
+            ("copies.rs", Copies::PAGE),
+            ("enter.rs", ENTER),
+        ],
+        &gate,
+        &["--port", "0"],
+        &[],
+    );
+    let site = live.site("");
+    fs::write(site.join("plain.txt"), "plain bytes\n").expect("the file to copy");
+    thread::scope(|scope| {
+        let copied = scope.spawn(|| live.get("/copies?case=new"));
+        let held = loop {
+            let held = gate.any();
+            match held.page.starts_with("copying ") {
+                true => break held,
+                false => held.release(),
+            }
+        };
+        let staged: Vec<String> = fs::read_dir(&site)
+            .expect("the served folder")
+            .filter_map(|entry| entry.ok())
+            .map(|entry| entry.file_name().to_string_lossy().into_owned())
+            .filter(|name| name.starts_with(".rusterpret-copy-"))
+            .collect();
+        assert_eq!(staged.len(), 1, "{staged:?}");
+        let made = fs::metadata(site.join(&staged[0])).expect("the folder of the copy");
+        assert_eq!(made.permissions().mode() & 0o777, 0o700);
+        fs::rename(site.join(&staged[0]), site.join("moved"))
+            .expect("the folder under another name");
+        for (way, path) in [
+            ("write", "moved/copy"),
+            ("link", "moved/copy"),
+            ("list", "moved"),
+            ("remove", "moved"),
+            ("rename", "moved"),
+            ("write", ".Rusterpret-Copy-x/copy"),
+            ("write", ".ru%C5%BFterpret-copy-x"),
+            ("write", ".ru%EF%AC%86erpret-copy-x"),
+            ("write", ".rus%E2%80%8Dterpret-copy-x"),
+            ("list", ".RUSTERPRET-COPY-"),
+        ] {
+            let reply = gate.waved(|| live.get(&format!("/enter?way={way}&path={path}")));
+            assert_eq!(reply.status, 501, "{way} {path}: {}", reply.body);
+            assert!(reply.body.contains(REFUSED), "{way} {path}: {}", reply.body);
+        }
+        assert!(site.join("moved").is_dir());
+        assert!(
+            fs::read_dir(site.join("moved"))
+                .expect("the folder")
+                .next()
+                .is_none()
+        );
+        fs::rename(site.join("moved"), site.join(&staged[0]))
+            .expect("the folder under its name again");
+        held.release();
+        let reply = gate.waved(|| copied.join().expect("the request that copies"));
+        assert_eq!((reply.status, reply.body.as_str()), (200, "Ok(12)"));
+    });
+    assert_eq!(
+        fs::read(site.join("made-new.txt")).expect("the copy"),
+        b"plain bytes\n"
+    );
+    let left: Vec<String> = fs::read_dir(&site)
+        .expect("the served folder")
+        .filter_map(|entry| entry.ok())
+        .map(|entry| entry.file_name().to_string_lossy().into_owned())
+        .filter(|name| name.starts_with(".rusterpret-copy-") || name == "moved" || name == "taken")
+        .collect();
+    assert!(left.is_empty(), "{left:?}");
+    for name in [
+        ".r%C3%A9sum%C3%A9",
+        ".rest",
+        ".rusterpret-copied",
+        "%C5%BF.txt",
+    ] {
+        let plain = gate.waved(|| live.get(&format!("/enter?way=write&path={name}")));
+        assert_eq!(
+            (plain.status, plain.body.as_str()),
+            (200, "Ok(\"\")"),
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn a_name_outside_ascii_is_reached_as_natively() {
+    const PAGE: &str = r#"use std::fs;
+
+pub fn run(name: &str) -> String {
+    let written = fs::write(name, name.as_bytes()).map_err(|error| error.kind());
+    let read = fs::read_to_string(name).map_err(|error| error.kind());
+    let copied = fs::copy(name, format!("{name}.copy")).map_err(|error| error.kind());
+    let listed = fs::read_dir(".").map(|entries| {
+        entries.filter_map(|entry| entry.ok()).filter(|entry| entry.file_name().to_string_lossy() == name).count()
+    }).map_err(|error| error.kind());
+    format!("{written:?} {read:?} {copied:?} {listed:?}")
+}
+"#;
+    const NAMES: [(&str, &str); 10] = [
+        ("%E2%80%8Fmarked.txt", "\u{200f}marked.txt"),
+        ("%C3%BCbersicht.txt", "übersicht.txt"),
+        ("%C3%84rger.txt", "Ärger.txt"),
+        ("%E6%97%A5%E6%9C%AC.txt", "日本.txt"),
+        (".r%C3%A9sum%C3%A9", ".résumé"),
+        (".%C3%BC", ".ü"),
+        ("%C5%BF.txt", "ſ.txt"),
+        ("%C3%9F.txt", "ß.txt"),
+        (".rest", ".rest"),
+        (".rusterpret-copied", ".rusterpret-copied"),
+    ];
+    let live = Live::folder("names", &[("index.rs", Live::DOUBLED), ("names.rs", PAGE)]);
+    let work = live.directory.join("native");
+    let main = "\nfn main() {\n    print!(\"{}\", run(&std::env::args().nth(1).unwrap_or_default()));\n}\n";
+    let binary = Process::built("names.rs", PAGE, main, &work);
+    let folder = work.join("folder");
+    fs::create_dir_all(&folder).expect("the folder of the native program");
+    for (asked, name) in NAMES {
+        let native = Command::new(&binary)
+            .arg(name)
+            .current_dir(&folder)
+            .output()
+            .expect("the native program must run");
+        assert!(native.status.success(), "{name}");
+        let reply = live.get(&format!("/names?name={asked}"));
+        assert_eq!(reply.status, 200, "{name}: {}", reply.body);
+        assert_eq!(
+            reply.body,
+            String::from_utf8_lossy(&native.stdout),
+            "{name}"
+        );
+        assert_eq!(
+            fs::read(live.site(name)).expect("the file of the page"),
+            fs::read(folder.join(name)).expect("the file of the native program"),
+            "{name}"
+        );
+    }
+}
+
+#[test]
 fn files_answer_like_native_rust() {
     let live = Live::folder(
         "files",
@@ -37770,10 +38300,11 @@ impl Ground {
     const FOREIGN: &'static str = "wasm32-unknown-unknown";
     const SKIPS: &'static str = "RUSTERPRET_TEST_SKIPS";
     const SWITCH: &'static str = "RUSTERPRET_TEST_SKIP";
-    const KINDS: [&'static str; 19] = [
+    const KINDS: [&'static str; 20] = [
         "allocator-symbols",
         "case-folding",
         "compiler-redirect",
+        "copy-staging",
         "device-files",
         "duration",
         "fifo",

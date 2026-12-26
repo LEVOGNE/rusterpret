@@ -1,0 +1,46 @@
+4631:fn a_path_over_many_links_or_of_many_bytes_ends_where_the_system_of_the_target_ends_it() {
+4934:fn a_copy_of_a_file_is_what_the_native_program_makes_of_it() {
+5107:fn a_name_outside_ascii_is_reached_as_natively() {
+5161:fn files_answer_like_native_rust() {
+5197:fn a_page_reaches_files_only_inside_its_folder() {
+        }
+        for case in Copies::CASES {
+            let native = Command::new(&binary)
+                .arg(case)
+                .current_dir(&folder)
+                .output()
+                .expect("the native program must run");
+            assert!(native.status.success(), "{case}");
+            let reply = live.get(&format!("/copies?case={case}"));
+            assert_eq!(reply.status, 200, "{case}: {}", reply.body);
+            assert_eq!(
+                reply.body,
+                Foreign::expected(&String::from_utf8_lossy(&native.stdout)),
+                "{case}"
+            );
+        }
+        assert_eq!(Copies::state(&site), Copies::state(&folder));
+        let probed = Ground::runs("the probe of the reserved name", &["copy-staging"]);
+        let named = match probed {
+            true => live.get("/copies?case=named"),
+            false => continue,
+        };
+        match Foreign::apple() {
+            true => {
+    const REFUSED: &str = "which is or could be the folder Rusterpret copies a file through on macOS (its name begins with `.rusterpret-copy-`)";
+    if !Foreign::apple() || !Ground::runs("the test", &["copy-staging"]) {
+        return;
+    }
+    let gate = Gate::open();
+    let live = Live::watched(
+        "copy-folder",
+        &[
+fn a_page_reaches_files_only_inside_its_folder() {
+    if !Ground::runs("the test", &["fifo", "isolation-probe"]) {
+        return;
+    }
+    if !Ground::stands("the test", &[Ground::LINK, Ground::HARD, Ground::PIPE]) {
+        return;
+    }
+    let source = "use std::fs;\n\npub fn run(path: &str, text: Option<&str>) -> String {\n    let result = match text {\n        Some(text) => fs::write(path, text).map(|()| String::new()),\n        None => fs::read_to_string(path),\n    };\n    format!(\"{:?}\", result.map_err(|error| error.kind()))\n}\n";
+    let listing = "pub fn run() -> usize {\n    std::fs::read_dir(\".\").map(|entries| entries.count()).unwrap_or(0)\n}\n";
