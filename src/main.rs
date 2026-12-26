@@ -3673,7 +3673,7 @@ impl Files {
                 .iter()
                 .any(|(first, last)| (*first..=*last).contains(&letter))
             {
-                return true;
+                continue;
             }
             let mut plain = [0; 4];
             let folded = match Self::FOLDED.iter().find(|(from, _)| *from == letter) {

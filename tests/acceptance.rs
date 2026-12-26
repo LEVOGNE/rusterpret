@@ -5117,7 +5117,8 @@ pub fn run(name: &str) -> String {
     format!("{written:?} {read:?} {copied:?} {listed:?}")
 }
 "#;
-    const NAMES: [(&str, &str); 9] = [
+    const NAMES: [(&str, &str); 10] = [
+        ("%E2%80%8Fmarked.txt", "\u{200f}marked.txt"),
         ("%C3%BCbersicht.txt", "übersicht.txt"),
         ("%C3%84rger.txt", "Ärger.txt"),
         ("%E6%97%A5%E6%9C%AC.txt", "日本.txt"),
